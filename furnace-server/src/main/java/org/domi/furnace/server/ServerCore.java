@@ -1290,7 +1290,10 @@ public final class ServerCore {
     /** 전역 박동의 다음 마감(바닐라 nextTickTimeNanos, System.nanoTime 기준) — 박동이 없으면(시험) 0. */
     private volatile java.util.function.LongSupplier tickDeadline = () -> 0L;
 
-    public void tickDeadline(java.util.function.LongSupplier s) { this.tickDeadline = s; }
+    public void tickDeadline(java.util.function.LongSupplier s) {
+        this.tickDeadline = s;
+        org.domi.furnace.server.world.CommandDrainGate.tickDeadline(s);
+    }
 
     /** 바닐라 MinecraftServer.nextTickTimeNanos: 다음 서버 틱 마감(nanoTime). 아무 스레드. */
     public long nextTickNanos() { return tickDeadline.getAsLong(); }

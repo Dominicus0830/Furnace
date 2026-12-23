@@ -173,6 +173,34 @@ class CommandRegionDrainTest {
         assertEquals(1, run("setblock 0 70 0 minecraft:gold_block").result(), "돌려준 뒤에도 region 이 보통으로 돈다");
     }
 
+    /** 예산을 다 써도 다음 전역 틱까지 시간이 남았으면 쉬는 region 의 짧은 작업은 이어서 돌고, 마감이 지났으면(밀린 서버) 예전처럼 물러난다. */
+    @Test
+    void shortCommandWorkUsesTheTimeLeftBeforeTheNextGlobalTick() throws Exception {
+        drain(true);
+        try {
+            assertTrue(ranHereWithoutBudget(1_000_000_000L, 200), "남는 시간에 이어서 돈다");
+            assertFalse(ranHereWithoutBudget(-1L, 20), "마감이 지났으면 region 에 보낸다");
+        } finally {
+            CommandDrainGate.tickDeadline(() -> 0L);
+            CommandDrainGate.newGlobalTick();
+        }
+    }
+
+    private boolean ranHereWithoutBudget(long untilDeadline, int tries) throws Exception {
+        CommandDrainGate.tickDeadline(() -> System.nanoTime() + untilDeadline);
+        for (int i = 0; i < tries; i++) {
+            var ran = new java.util.concurrent.CompletableFuture<Boolean>();
+            sched.global().execute(() -> {
+                Thread global = Thread.currentThread();
+                CommandDrainGate.newGlobalTick();
+                CommandDrainGate.charge(CommandDrainGate.budgetNanos());
+                CommandDrainGate.inCommandScope(() -> core.world().runAtNowIfIdle(0, 0, r -> ran.complete(Thread.currentThread() == global && r.isOwnerThread())));
+            });
+            if (ran.get(10, TimeUnit.SECONDS)) return true;
+        }
+        return false;
+    }
+
     @Test
     void shortCommandWorkNeverOvertakesWorkSentEarlier() throws Exception {
         for (int i = 0; i < 200; i++) {
