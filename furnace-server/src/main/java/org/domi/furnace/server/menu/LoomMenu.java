@@ -105,7 +105,7 @@ public class LoomMenu extends AbstractContainerMenu {
         return out;
     }
 
-    private boolean isValidPatternIndex(int i) { return i >= 0 && i < selectablePatterns.size(); }
+    public boolean isValidPatternIndex(int i) { return i >= 0 && i < selectablePatterns.size(); }
 
     private static int layerCount(ItemStack banner) {
         return ItemTools.component(banner, "minecraft:banner_patterns") instanceof List<?> l ? l.size() : 0;

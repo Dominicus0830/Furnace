@@ -139,3 +139,26 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
   quickMoveStack(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack; -> quickMoveStack check=menu copy hand
 class net.minecraft.world.inventory.InventoryMenu = menu.InventoryMenu kind=menu
   clearCraftingContent()V -> clearCraftingContent check=menu hand
+
+# 창 묶음 5(2026-12-23): 닫기·칸 비우기·거래 옮기기 등 — 서버에 같은 동작이 있는 것
+class net.minecraft.world.inventory.ChestMenu = menu.ChestMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.DispenserMenu = menu.DispenserMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.HopperMenu = menu.HopperMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.ShulkerBoxMenu = menu.ShulkerBoxMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.InventoryMenu = menu.InventoryMenu kind=menu
+  removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
+class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
+  clearCraftingContent()V -> clearCraftingContent check=menu
+class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
+  tryMoveItems(I)V -> tryMoveItems check=menu
+class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
+  #5b748215b0(I)Z -> isValidRecipeIndex check=menu
+  #a67c2e7bd2()V -> setupResultSlot check=menu
+class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
+  #efad98a031(I)Z -> isValidPatternIndex check=menu
+class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
+  setEnchantmentSeed(I)V -> setEnchantmentSeed check=menu

@@ -84,7 +84,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
         return true;
     }
 
-    private boolean isValidRecipeIndex(int i) { return i >= 0 && i < recipes.size(); }
+    public boolean isValidRecipeIndex(int i) { return i >= 0 && i < recipes.size(); }
 
     @Override
     public void slotsChanged(Container container) {
@@ -104,7 +104,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
         if (!stack.isEmpty() && rm != null) recipes = rm.findStonecutting(stack);
     }
 
-    private void setupResultSlot() {
+    public void setupResultSlot() {
         RecipeManager rm = owner.recipes();
         if (!recipes.isEmpty() && isValidRecipeIndex(selectedRecipeIndex.get()) && rm != null) {
             StonecuttingEntry e = recipes.get(selectedRecipeIndex.get());
