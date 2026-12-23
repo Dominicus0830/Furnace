@@ -28,7 +28,8 @@ public class EndCrystal extends Entity {
         time++;
         checkInsideBlocks();
         Pos p = blockPosition();
-        if (level.dragonFight() != null && org.domi.furnace.server.block.B.isAir(level.getBlockState(p))) {
+        if (level.dragonFight() != null && org.domi.furnace.server.block.B.isAir(level.getBlockState(p))
+                && level.gameEvents().blockIgnite(level.dimension(), p, this)) {
             level.setBlock(p, org.domi.furnace.server.block.types.BaseFireBlock.getState(level, p), 3);
         }
     }

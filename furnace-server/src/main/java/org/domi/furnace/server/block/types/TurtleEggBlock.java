@@ -22,28 +22,28 @@ public class TurtleEggBlock extends BlockBehavior {
     /** stepOn: 웅크리지 않았으면 1/100 로 알 하나를 깬다. */
     @Override
     public void stepOn(BlockLevel level, Pos pos, int state, org.domi.furnace.server.entity.Entity entity) {
-        if (!entity.isSteppingCarefully()) destroyEgg(level, state, pos, canDestroyEgg(level, entity), 100);
+        if (!entity.isSteppingCarefully()) destroyEgg(level, state, pos, canDestroyEgg(level, entity), 100, entity);
         super.stepOn(level, pos, state, entity);
     }
 
     /** fallOn: 좀비(종류 포함)가 아니면 1/3 로 알 하나를 깬다. 그다음 기본 낙하 피해. */
     @Override
     public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
-        if (!(entity instanceof org.domi.furnace.server.entity.Zombie)) destroyEgg(level, state, pos, canDestroyEgg(level, entity), 3);
+        if (!(entity instanceof org.domi.furnace.server.entity.Zombie)) destroyEgg(level, state, pos, canDestroyEgg(level, entity), 3, entity);
         super.fallOn(level, state, pos, entity, fallDistance);
     }
 
     /** 플레이어(Entity 가 아니다) 쪽 stepOn — 플레이어는 늘 깰 수 있다. */
-    public void stepOnPlayer(BlockLevel level, Pos pos, int state, boolean sneaking) {
-        if (!sneaking) destroyEgg(level, state, pos, true, 100);
+    public void stepOnPlayer(BlockLevel level, Pos pos, int state, boolean sneaking, org.domi.furnace.server.entity.Player player) {
+        if (!sneaking) destroyEgg(level, state, pos, true, 100, player);
     }
 
     /** 플레이어 쪽 fallOn(낙하 피해는 PlayerVitals 가 따로 준다). */
-    public void fallOnPlayer(BlockLevel level, Pos pos, int state) { destroyEgg(level, state, pos, true, 3); }
+    public void fallOnPlayer(BlockLevel level, Pos pos, int state, org.domi.furnace.server.entity.Player player) { destroyEgg(level, state, pos, true, 3, player); }
 
-    /** destroyEgg: 깰 수 있는 엔티티면 레벨 난수 nextInt(chance) == 0 일 때 알 하나 줄이기. */
-    private void destroyEgg(BlockLevel level, int state, Pos pos, boolean canDestroy, int chance) {
-        if (canDestroy && level.random().nextInt(chance) == 0 && B.is(state, block)) decreaseEggs(level, pos, state);
+    /** destroyEgg: 깰 수 있는 엔티티면 레벨 난수 nextInt(chance) == 0 일 때 알 하나 줄이기(그 앞에 PlayerInteractEvent(PHYSICAL)·EntityInteractEvent). */
+    private void destroyEgg(BlockLevel level, int state, Pos pos, boolean canDestroy, int chance, Object who) {
+        if (canDestroy && level.random().nextInt(chance) == 0 && B.is(state, block) && B.physical(level, who, pos, state)) decreaseEggs(level, pos, state);
     }
 
     /** canDestroyEgg: 거북·박쥐는 못 깨고, 생물이면 mobGriefing 일 때(플레이어는 늘). */

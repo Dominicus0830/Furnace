@@ -95,6 +95,14 @@ public final class B {
         return actor == null || !(actor.handle() instanceof org.domi.furnace.server.entity.Rider who) || entityChange(level, who, pos, newState, false);
     }
 
+    /**
+     * 몸으로 블록을 건드리기 직전(밟기·내려앉기·지나가기): 플레이어면 PlayerInteractEvent(PHYSICAL), 엔티티면 EntityInteractEvent. false 면 그 반응을 하지 않는다.
+     */
+    public static boolean physical(BlockLevel level, Object who, Pos pos, int state) {
+        if (who instanceof org.domi.furnace.server.entity.Player p) return level.gameEvents().playerPhysicalInteract(p, pos, state);
+        return !(who instanceof org.domi.furnace.server.entity.Entity e) || level.gameEvents().entityInteract(level.dimension(), e, pos);
+    }
+
     /** 플레이어가 손으로 열매를 따기 직전(PlayerHarvestBlockEvent). 떨어뜨릴 것들, 취소면 null. 플레이어가 아니면 묻지 않는다. */
     public static java.util.List<org.domi.furnace.server.entity.ItemStack> harvest(BlockLevel level, BlockActor actor, Pos pos, org.domi.furnace.server.entity.ItemStack drop) {
         return actor != null && actor.handle() instanceof org.domi.furnace.server.entity.Player p

@@ -45,13 +45,17 @@ public final class InteractWithDoor {
                 int state = level.getBlockState(prevPos);
                 if (DoorBlock.isWoodenDoor(state)) {
                     DoorBlock door = (DoorBlock) B.behavior(state);
-                    if (!door.isOpen(state)) door.setOpen(null, level, state, prevPos, true);
+                    if (!door.isOpen(state)) {
+                        if (!level.gameEvents().entityInteract(level.dimension(), mob, prevPos)) return false;   // CraftBukkit: 막으면 이번 행동은 여기서 끝
+                        door.setOpen(null, level, state, prevPos, true);
+                    }
                     doors = rememberDoorToClose(mob, doors, level, prevPos);
                 }
                 int state2 = level.getBlockState(nextPos);
                 if (DoorBlock.isWoodenDoor(state2)) {
                     DoorBlock door = (DoorBlock) B.behavior(state2);
                     if (!door.isOpen(state2)) {
+                        if (!level.gameEvents().entityInteract(level.dimension(), mob, nextPos)) return false;
                         door.setOpen(null, level, state2, nextPos, true);
                         doors = rememberDoorToClose(mob, doors, level, nextPos);
                     }

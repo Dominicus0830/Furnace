@@ -101,7 +101,7 @@ public class Ocelot extends Animal {
         if ((temptGoal == null || temptGoal.isRunning()) && !isTrusting() && isFood(held)
                 && distSqr(p) < 9.0) {
             usePlayerItem(p, hand, held);
-            if (random.nextInt(3) == 0) {
+            if (random.nextInt(3) == 0 && level.gameEvents().entityTame(this, p)) {   // CraftBukkit EntityTameEvent: 막으면 실패한 것처럼
                 setTrusting(true);
                 spawnTrustingParticles(true);
                 broadcastEntityEvent((byte) 41);

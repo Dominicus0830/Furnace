@@ -91,6 +91,7 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
             if (b != null) arrow = level.firstArrowIn(b[0] + pos.x(), b[1] + pos.y(), b[2] + pos.z(), b[3] + pos.x(), b[4] + pos.y(), b[5] + pos.z());
         }
         boolean pressed = arrow != null;
+        if (pressed && !POWERED.is(state) && !B.physical(level, arrow, pos, state)) return;   // CraftBukkit: 화살이 누르는 순간의 EntityInteractEvent
         if (pressed != POWERED.is(state)
                 && level.gameEvents().blockRedstone(level.dimension(), pos, state, pressed ? 0 : 15, pressed ? 15 : 0) > 0 != pressed) {
             pressed = !pressed;   // 플러그인 BlockRedstoneEvent 가 되돌림

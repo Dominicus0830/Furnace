@@ -81,11 +81,12 @@ public class VillagerMakeLove extends Behavior<Villager> {
     private static Villager breed(ChunkLevel level, Villager v, Villager t) {
         Villager child = (Villager) v.getBreedOffspring(level, t);
         if (child == null) return null;
-        v.setAge(6000);
-        t.setAge(6000);
         child.setAge(-24000);
         child.moveTo(v.x(), v.y(), v.z(), 0.0F, 0.0F);
-        level.addFreshEntityWithPassengers(child);
+        if (level.gameEvents().entityBreed(child, v, t, null, null, 0) < 0) return null;   // CraftBukkit EntityBreedEvent: 막히면 부모 나이도 그대로
+        v.setAge(6000);
+        t.setAge(6000);
+        level.addFreshEntityWithPassengers(child.spawnReason("BREEDING"));
         child.broadcastEntityEvent((byte) 12);
         return child;
     }

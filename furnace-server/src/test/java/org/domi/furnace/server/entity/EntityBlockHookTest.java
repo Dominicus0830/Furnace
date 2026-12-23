@@ -236,11 +236,11 @@ class EntityBlockHookTest {
         // 플레이어: mobGriefing 과 상관없이 깬다, 웅크리면 밟아도 안 깬다
         level.griefing = false;
         var egg = (TurtleEggBlock) B.behavior(eggs);
-        for (int i = 0; i < 1000; i++) egg.stepOnPlayer(level, AT, level.getBlockState(AT), true);
+        for (int i = 0; i < 1000; i++) egg.stepOnPlayer(level, AT, level.getBlockState(AT), true, null);
         assertEquals(3, B.prop("eggs").intValue(level.getBlockState(AT)));
-        for (int i = 0; i < 2000 && B.prop("eggs").intValue(level.getBlockState(AT)) == 3; i++) egg.stepOnPlayer(level, AT, level.getBlockState(AT), false);
+        for (int i = 0; i < 2000 && B.prop("eggs").intValue(level.getBlockState(AT)) == 3; i++) egg.stepOnPlayer(level, AT, level.getBlockState(AT), false, null);
         assertEquals(2, B.prop("eggs").intValue(level.getBlockState(AT)));
-        for (int i = 0; i < 300 && B.is(level.getBlockState(AT), B.id("minecraft:turtle_egg")); i++) egg.fallOnPlayer(level, AT, level.getBlockState(AT));
+        for (int i = 0; i < 300 && B.is(level.getBlockState(AT), B.id("minecraft:turtle_egg")); i++) egg.fallOnPlayer(level, AT, level.getBlockState(AT), null);
         assertTrue(B.isAir(level.getBlockState(AT)), "마지막 알이 깨지면 블록이 없어진다");
     }
 

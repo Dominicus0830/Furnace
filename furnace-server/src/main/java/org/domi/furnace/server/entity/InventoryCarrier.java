@@ -15,6 +15,8 @@ public interface InventoryCarrier {
         if (mob.wantsToPickUp(stack)) {
             MobInventory inv = carrier.getInventory();
             if (!inv.canAddItem(stack)) return;
+            if (!mob.level().gameEvents().mobPickup(mob, itemEntity, inv.copy().addItem(stack).count(), false)) return;
+            stack = itemEntity.getItem();   // 처리기가 바꿨을 수 있다
             mob.onItemPickup(itemEntity);
             int n = stack.count();
             ItemStack remaining = inv.addItem(stack);

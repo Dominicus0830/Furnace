@@ -57,6 +57,7 @@ public class CakeBlock extends org.domi.furnace.server.block.BlockBehavior {
         }
         player.awardStat("minecraft:eat_cake_slice");
         player.eat(2, 0.1F);
+        player.resyncVitals();   // Paper: 클라이언트가 미리 올린 허기와 이벤트가 정한 값이 다를 수 있어 늘 다시 보낸다
         level.gameEvent("minecraft:eat", pos, player, -1);
         if (bites < 6) {
             level.setBlock(pos, BITES.withInt(state, bites + 1), 3);

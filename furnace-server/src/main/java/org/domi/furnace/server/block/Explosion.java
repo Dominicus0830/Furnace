@@ -840,7 +840,8 @@ public final class Explosion {
             RandomSource fireRandom = RandomSource.createFor(RandomSeeds.combine(Double.doubleToLongBits(x),
                     RandomSeeds.combine(Double.doubleToLongBits(y), Double.doubleToLongBits(z))), RandomSeeds.Purpose.EXPLOSION);
             for (Pos pos : toBlow) {
-                if (fireRandom.nextInt(3) == 0 && BlockInfo.get().isAir(level.getBlockState(pos)) && isSolidRender(level.getBlockState(pos.below()))) {
+                if (fireRandom.nextInt(3) == 0 && BlockInfo.get().isAir(level.getBlockState(pos)) && isSolidRender(level.getBlockState(pos.below()))
+                        && level.gameEvents().blockIgniteByExplosion(level.dimension(), pos, source, sourcePlayer)) {
                     level.setBlock(pos, org.domi.furnace.server.block.types.BaseFireBlock.getState(level, pos), 3, 512);
                 }
             }
