@@ -7,7 +7,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.OminousItemSpawner")
-public class OminousItemSpawner extends Entity {
+public class OminousItemSpawner extends Entity implements ProjectileSolid {
 
     /** getPistonPushReaction = IGNORE. */
     @Override

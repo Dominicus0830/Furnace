@@ -420,6 +420,12 @@ public final class StructureEngine {
 
     public void startGate(StartGate g) { this.startGate = g; }
 
+    /** 새 시작점마다 플러그인에게 묻는 중인가. */
+    public boolean askingStarts() {
+        StartGate g = startGate;
+        return g != null && g.active();
+    }
+
     /** 같은 월드의 생성기를 갈아 끼울 때: 이벤트를 묻는 곳을 물려받는다. */
     public void gatesFrom(StructureEngine old) {
         startGate = old.startGate;

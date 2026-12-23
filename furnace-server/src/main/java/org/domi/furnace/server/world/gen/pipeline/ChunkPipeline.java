@@ -394,6 +394,8 @@ public final class ChunkPipeline {
     private final ConcurrentHashMap<Long, CompletableFuture<Proto>> sharedPristine = new ConcurrentHashMap<>();
     /** 장식용 구조물 시작점(요청 단계에서 있는지 보고, 레인에서 처음 것만 넣는다). */
     private final ConcurrentHashMap<Long, List<StructureStart>> decoStarts = new ConcurrentHashMap<>();
+    /** 계산 중이거나 아직 decoStarts 에 안 넣은 시작점 — 옆 청크들이 같은 것을 다시 계산하지 않고 나눠 쓴다. */
+    private final ConcurrentHashMap<Long, CompletableFuture<List<StructureStart>>> decoStartsPending = new ConcurrentHashMap<>();
     // ---- 아래는 장식 레인 전용 ----
     private final java.util.HashMap<Long, Proto> store = new java.util.HashMap<>();
     // 오래 쓰이지 않았지만 다시 만들 수 없는 청크(이웃 장식이 써 넣은 시야 가장자리 등) — 섹션을 압축해 따로 둔다.
@@ -451,14 +453,15 @@ public final class ChunkPipeline {
                 if (decoStarts.containsKey(key)) continue;
                 List<StructureStart> cached = source.cachedStructureStarts(nx, nz);
                 starts.put(key, cached != null ? CompletableFuture.completedFuture(cached)
-                    : CompletableFuture.supplyAsync(() -> source.structureStartsFresh(nx, nz), genPool));
+                    : decoStartsPending.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(() -> source.structureStartsFresh(nx, nz), genPool)));
             }
         }
         List<CompletableFuture<?>> all = new ArrayList<>(protos.size() + starts.size());
         all.addAll(protos);
         all.addAll(starts.values());
         return CompletableFuture.allOf(all.toArray(new CompletableFuture[0]))
-            .thenApplyAsync(__ -> finalizeShared(cx, cz, protos, starts), lane);
+            .thenApplyAsync(__ -> finalizeShared(cx, cz, protos, starts), lane)
+            .whenComplete((c, failed) -> starts.forEach(decoStartsPending::remove));   // 성공이면 decoStarts 에 있고, 실패면 다음 요청이 새로 계산한다
     }
 
     private ChunkColumn finalizeShared(int cx, int cz, List<CompletableFuture<Proto>> protos,

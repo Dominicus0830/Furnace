@@ -22,7 +22,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.item.FallingBlockEntity")
-public class FallingBlockEntity extends Entity {
+public class FallingBlockEntity extends Entity implements ProjectileSolid {
     @Override public boolean onlyOpCanSetNbt() { return true; }
 
     public static final int DATA_START_POS = EntityDataIds.FallingBlockEntity_DATA_START_POS;

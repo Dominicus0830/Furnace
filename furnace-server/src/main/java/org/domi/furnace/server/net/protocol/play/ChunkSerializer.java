@@ -1,4 +1,4 @@
-// ChunkColumn을 level_chunk_with_light body로 직렬화(섹션 팰릿 + heightmap NBT + 풀 skylight)
+// ChunkColumn을 level_chunk_with_light body로 직렬화(섹션 팰릿 + heightmap NBT + 빛)
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -71,12 +71,13 @@ public final class ChunkSerializer {
         byte[][] sky = snap.light() == null ? null : snap.light().sky();
         byte[][] blk = snap.light() == null ? null : snap.light().block();
         BitSet skyMask = new BitSet(LIGHT_SECTIONS), blockMask = new BitSet(LIGHT_SECTIONS), emptySky = new BitSet(LIGHT_SECTIONS), emptyBlock = new BitSet(LIGHT_SECTIONS);
+        int skyEnd = hasSkyLight ? sentSkySections(snap, sky, lightBase) : 0;
         for (int i = 0; i < LIGHT_SECTIONS; i++) {
             if (sky == null) {
-                if (hasSkyLight) skyMask.set(i);     // 빛이 없는 청크: 예전 동작(하늘빛 전부 15)
+                if (i < skyEnd) skyMask.set(i);     // 빛이 없는 청크: 예전 동작(하늘빛 전부 15)
                 continue;
             }
-            if (hasSkyLight) {
+            if (i < skyEnd) {
                 if (isZero(sky[lightBase + i])) emptySky.set(i); else skyMask.set(i);
             }
             if (isZero(blk[lightBase + i])) emptyBlock.set(i); else blockMask.set(i);
@@ -101,6 +102,26 @@ public final class ChunkSerializer {
         if (bi == null || !Palette.writeIndexed(data, bi, 4, 8)) Palette.write(data, s.blocks(), blockDirectBits, 4, 8);  // 블록
         FirstSeenIndex ci = s.biomeIndex();
         if (ci == null || !Palette.writeIndexed(data, ci, 1, 3)) Palette.write(data, s.biomes(), biomeDirectBits, 1, 3);  // 바이옴
+    }
+
+    /**
+     * 하늘빛을 보낼 빛 섹션 수(아래에서부터). 가장 높은 블록 섹션의 바로 위 섹션보다 높고 끝까지 모두 15 인 층은 마스크에도 넣지 않는다 — 바닐라 서버에는
+     * 블록에서 한 섹션 넘게 떨어진 하늘에 빛 층이 아예 없고(getDataLayerData 가 null), 클라이언트는 층이 없는 하늘을 15 로 읽는다.
+     */
+    private static int sentSkySections(ChunkSnapshot snap, byte[][] sky, int lightBase) {
+        ChunkSnapshot.Section[] secs = snap.sections();
+        int top = secs.length - 1;
+        while (top >= 0 && secs[top].packetNonEmpty() == 0) top--;
+        int end = secs.length + 2;                                    // 블록 섹션 k 는 빛 섹션 k + 1
+        while (end > top + 3 && (sky == null || isFull(sky[lightBase + end - 1]))) end--;
+        return end;
+    }
+
+    private static boolean isFull(byte[] a) {
+        if (org.domi.furnace.server.light.ChunkLight.isKnownFull(a)) return true;
+        if (org.domi.furnace.server.light.ChunkLight.isKnownZero(a)) return false;
+        for (byte b : a) if (b != -1) return false;
+        return true;
     }
 
     private static boolean isZero(byte[] a) {

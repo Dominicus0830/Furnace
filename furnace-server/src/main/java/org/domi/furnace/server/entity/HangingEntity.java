@@ -11,7 +11,7 @@ import org.domi.furnace.server.block.types.DiodeBlock;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.decoration.HangingEntity")
-public abstract class HangingEntity extends Entity {
+public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     /** BlockAttachedEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
     @Override
