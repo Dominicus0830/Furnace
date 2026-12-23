@@ -24,6 +24,9 @@ class BooleanProperty {
     public String getName(Boolean value) { return value.toString(); }
 
     @Override
+    public int getIdFor(Boolean value) { return value.booleanValue() ? 1 : 0; }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         return o instanceof BooleanProperty p && super.equals(o) && values.equals(p.values);

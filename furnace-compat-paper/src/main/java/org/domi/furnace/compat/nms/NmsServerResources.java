@@ -13,9 +13,15 @@ public final class NmsServerResources {
 
     private NmsServerResources() {}
 
-    private record Current(Internals.DataResources view, MinecraftServer.ReloadableResources resources) {}
+    private record Current(Internals.DataResources view, MinecraftServer.ReloadableResources resources, NmsAdvancementManager advancements) {}
 
     private static volatile Current current;
+
+    /** {@code MinecraftServer#getAdvancements} 가 주는 것과 같은 발전 과제 표({@code CraftAdvancement#getHandle}). */
+    public static NmsAdvancementManager advancements(MinecraftServer self) {
+        resources(self);
+        return current.advancements();
+    }
 
     /** 리다이렉트 접근자. 서버가 데이터 팩을 읽지 않았으면(데이터 없이 띄운 시험 서버) 자원이 없다. */
     public static MinecraftServer.ReloadableResources resources(MinecraftServer self) {
@@ -26,9 +32,10 @@ public final class NmsServerResources {
         synchronized (NmsServerResources.class) {
             c = current;
             if (c != null && c.view() == view) return c.resources();
+            var advancements = new NmsAdvancementManager();
             var managers = new ReloadableServerResources(NmsCommands.commands(), self.reloadableRegistries(), new NmsRecipeManager(),
-                    new NmsAdvancementManager(), NmsFunctions.library(self));
-            current = c = new Current(view, new MinecraftServer.ReloadableResources(new NmsResourceManager(view), managers));
+                    advancements, NmsFunctions.library(self));
+            current = c = new Current(view, new MinecraftServer.ReloadableResources(new NmsResourceManager(view), managers), advancements);
             return c.resources();
         }
     }

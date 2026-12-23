@@ -139,7 +139,10 @@ public class RedStoneWireBlock extends BlockBehavior {
         return B.isFaceSturdy(state, level, pos, Dir.UP) || B.is(state, HOPPER);
     }
 
-    private void updatePowerStrength(BlockLevel level, Pos pos, int state) {
+    /** 플러그인 어댑터용. Paper 는 설정에 따라 다른 계산기를 고르지만 여기서는 바닐라 것 하나다. */
+    public void updateSurroundingRedstone(BlockLevel level, Pos pos, int state, Pos source) { updatePowerStrength(level, pos, state); }
+
+    public void updatePowerStrength(BlockLevel level, Pos pos, int state) {
         int target = calculateTargetStrength(level, pos);
         int old = POWER.intValue(state);
         if (old != target) target = level.gameEvents().blockRedstone(level.dimension(), pos, state, old, target);   // 플러그인 BlockRedstoneEvent
@@ -167,7 +170,7 @@ public class RedStoneWireBlock extends BlockBehavior {
         return out;
     }
 
-    private int calculateTargetStrength(BlockLevel level, Pos pos) {
+    public int calculateTargetStrength(BlockLevel level, Pos pos) {
         boolean[] flag = NO_SIGNAL.get();
         boolean was = flag[0];
         flag[0] = true;

@@ -37,6 +37,9 @@ class Property {
 
     public abstract Optional<T> getValue(String name);
 
+    /** Paper: 가능한 값 가운데 몇 번째인지(없으면 -1). */
+    public abstract int getIdFor(T value);
+
     @Override
     public String toString() {
         return getClass().getSimpleName() + "{name=" + name + ", clazz=" + clazz + ", values=" + getPossibleValues() + "}";

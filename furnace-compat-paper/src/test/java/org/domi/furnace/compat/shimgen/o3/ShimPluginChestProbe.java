@@ -76,6 +76,37 @@ public final class ShimPluginChestProbe {
             check(out, "server brewing fuel", 0, ((org.bukkit.inventory.view.BrewingStandView) serverView).getFuelLevel());
             p.closeInventory();
             server.tick(2);
+            // 서버 창 보기의 값 메서드(furnaceView$…): 베틀 무늬, 신호기 효과, 마법 부여 씨앗, 석재 절단기 번호
+            for (Material block : new Material[] {Material.LOOM, Material.BEACON, Material.ENCHANTING_TABLE, Material.STONECUTTER}) {
+                server.onRegion(spot, () -> {
+                    at.getBlock().setType(block);
+                    return null;
+                });
+                server.tick(2);
+                t.sendPacket(0x38, b -> {
+                    Types.writeVarInt(b, 0);
+                    b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
+                    Types.writeVarInt(b, 1);
+                    b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
+                    b.writeBoolean(false);
+                    Types.writeVarInt(b, 1);
+                });
+                server.tick(3);
+                Object menu = FieldRedirects.get$Player$containerMenu(sp);
+                if (block == Material.LOOM) {
+                    check(out, "server loom index", false, invokeDeclared(menu, "isValidPatternIndex", 0));
+                } else if (block == Material.BEACON) {
+                    check(out, "server beacon effect", null, menu.getClass().getMethod("getPrimaryEffect").invoke(menu));
+                    menu.getClass().getMethod("updateEffects", java.util.Optional.class, java.util.Optional.class).invoke(menu, java.util.Optional.empty(), java.util.Optional.empty());
+                } else if (block == Material.ENCHANTING_TABLE) {
+                    menu.getClass().getMethod("setEnchantmentSeed", int.class).invoke(menu, 1234);
+                    check(out, "server enchant seed", 1234, menu.getClass().getMethod("getEnchantmentSeed").invoke(menu));
+                } else {
+                    check(out, "server stonecutter index", false, invokeDeclared(menu, "isValidRecipeIndex", 0));
+                }
+                p.closeInventory();
+                server.tick(2);
+            }
 
             t.close();
             server.tick(2);
@@ -156,5 +187,11 @@ public final class ShimPluginChestProbe {
             server.close();
         }
         return out;
+    }
+
+    private static Object invokeDeclared(Object menu, String name, int arg) throws Exception {
+        var m = menu.getClass().getDeclaredMethod(name, int.class);
+        m.setAccessible(true);
+        return m.invoke(menu, arg);
     }
 }

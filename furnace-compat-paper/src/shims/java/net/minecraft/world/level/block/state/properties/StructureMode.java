@@ -10,4 +10,8 @@ enum StructureMode {
 
     @Override
     public String getSerializedName() { return name; }
+
+    public net.minecraft.network.chat.Component getDisplayName() {
+        return net.minecraft.network.chat.Component.translatable("structure_block.mode_info." + name);
+    }
 }

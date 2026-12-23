@@ -92,6 +92,12 @@ class Item {
         return (block ? "block." : "item.") + key.substring(0, c) + "." + key.substring(c + 1).replace('/', '.');
     }
 
+    /** Paper: 늘 item.&lt;이름공간&gt;.&lt;경로&gt; (블록 아이템의 block 키는 getDescriptionId 가 고른다). */
+    protected String getOrCreateDescriptionId() {
+        int c = key.indexOf(':');
+        return "item." + key.substring(0, c) + "." + key.substring(c + 1).replace('/', '.');
+    }
+
     /** 블록과 이름이 같지만 아이템 키를 쓰는 아이템. */
     private static final java.util.Set<String> ITEM_NAMED = java.util.Set.of("minecraft:wheat", "minecraft:nether_wart");
 

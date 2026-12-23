@@ -6,4 +6,8 @@ class StonecutterMenu {
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, Slot slot) {
         return slot.container != getSlot(1).container;
     }
+
+    public boolean furnaceView$isValidRecipeIndex(int index) {
+        return index >= 0 && index < (int) org.domi.furnace.compat.nms.NmsMenuCalls.call(this, "getNumRecipes");
+    }
 }
