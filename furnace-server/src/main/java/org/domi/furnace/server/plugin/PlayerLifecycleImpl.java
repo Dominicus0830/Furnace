@@ -38,6 +38,9 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
+    public boolean isEntering(Player player) { return player instanceof PlayerHandle ph && ph.handle().entering(); }
+
+    @Override
     public boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at) {
         var c = connection(player);
         if (c == null) return false;

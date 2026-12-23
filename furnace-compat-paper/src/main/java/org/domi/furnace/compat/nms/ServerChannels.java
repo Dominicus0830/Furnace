@@ -147,6 +147,7 @@ public final class ServerChannels {
 
         @Override
         public void entering(Object real, org.domi.furnace.api.entity.Player player) {
+            org.domi.furnace.compat.paper.Compat.entered(player);
             WireLink link = anyLink ? WireLink.of(real) : null;
             if (link != null) link.connection().compatEntering(player);
         }
