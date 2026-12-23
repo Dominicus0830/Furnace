@@ -4072,6 +4072,7 @@ C	net/minecraft/world/item/BowItem	33	net/minecraft/world/item/ProjectileWeaponI
 C	net/minecraft/world/item/BrushItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/BucketItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/DispensibleContainerItem	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/BucketItem	content	Lnet/minecraft/world/level/material/Fluid;	17	-
+F	net/minecraft/world/item/BucketItem	itemLeftInHandAfterPlayerBucketEmptyEvent	Lnet/minecraft/world/item/ItemStack;	10	-
 C	net/minecraft/world/item/BundleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/ChorusFruitItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/CompassItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -4188,6 +4189,7 @@ C	net/minecraft/world/item/ShieldItem	33	net/minecraft/world/item/Item	net/minec
 C	net/minecraft/world/item/ShovelItem	33	net/minecraft/world/item/DiggerItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SignApplicator	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SignItem	33	net/minecraft/world/item/StandingAndWallBlockItem	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/item/SignItem	openSign	Lnet/minecraft/core/BlockPos;	9	-
 C	net/minecraft/world/item/SmithingTemplateItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SnowballItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/ProjectileItem	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SolidBucketItem	33	net/minecraft/world/item/BlockItem	net/minecraft/world/item/DispensibleContainerItem	-	-	paper-server-1.21.1
@@ -4802,6 +4804,7 @@ F	net/minecraft/world/level/block/Rotation	CLOCKWISE_90	Lnet/minecraft/world/lev
 F	net/minecraft/world/level/block/Rotation	COUNTERCLOCKWISE_90	Lnet/minecraft/world/level/block/Rotation;	16409	-
 F	net/minecraft/world/level/block/Rotation	NONE	Lnet/minecraft/world/level/block/Rotation;	16409	-
 C	net/minecraft/world/level/block/SaplingBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/SaplingBlock	treeType	Lorg/bukkit/TreeType;	9	-
 C	net/minecraft/world/level/block/ScaffoldingBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SculkBehaviour	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SculkBlock	33	net/minecraft/world/level/block/DropExperienceBlock	net/minecraft/world/level/block/SculkBehaviour	-	-	paper-server-1.21.1
