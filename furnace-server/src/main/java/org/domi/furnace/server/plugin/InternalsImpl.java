@@ -955,6 +955,32 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public org.domi.furnace.api.internal.WireInternals wire(Object channel) {
+        var access = new org.domi.furnace.server.net.WireAccess((io.netty.channel.Channel) channel);
+        return new org.domi.furnace.api.internal.WireInternals() {
+            @Override
+            public Stage stage() {
+                return switch (access.stage()) {
+                    case HANDSHAKE -> Stage.HANDSHAKE;
+                    case STATUS -> Stage.STATUS;
+                    case LOGIN -> Stage.LOGIN;
+                    case CONFIGURATION -> Stage.CONFIGURATION;
+                    case PLAY -> Stage.PLAY;
+                };
+            }
+
+            @Override
+            public boolean admit() { return access.admit(); }
+
+            @Override
+            public boolean defer(Runnable task) { return access.defer(task); }
+
+            @Override
+            public void dropped() { access.dropped(); }
+        };
+    }
+
+    @Override
     public org.domi.furnace.api.internal.SharedFrame sharedFrame(Object message) {
         return message instanceof org.domi.furnace.server.net.io.CompressionEncoder.Precompressed p && p.body() != null
                 ? new org.domi.furnace.api.internal.SharedFrame(p, p.packetId(), p.body()) : null;

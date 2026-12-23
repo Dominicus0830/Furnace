@@ -54,6 +54,7 @@ public final class PipelineTap implements ConnectionInternals.Tap {
     @Override
     public ClientboundPacket outbound(ClientboundPacket value) {
         tick();
+        if (!connection.compatObjectsOut() && !DeliveredPackets.watched(value.type())) return value;   // 라이브러리만 보는 접속(번들 때문에 건 걸개)
         Packet<?> shim = show(value);
         if (shim == null) return value;
         Object[] shown = plainValues(shim);

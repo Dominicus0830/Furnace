@@ -98,8 +98,7 @@ public class Guardian extends Monster {
     @Override
     public float getWalkTargetValue(Pos pos, ChunkLevel level) {
         if (!Fluids.isWater(level.getFluidState(pos))) return super.getWalkTargetValue(pos, level);
-        float f = level.getMaxLocalRawBrightness(pos) / 15.0F;
-        return 10.0F + f / (4.0F - 3.0F * f);   // 10 + getPathfindingCostFromLightLevels
+        return 10.0F + level.getPathfindingCostFromLightLevels(pos);
     }
 
     @Override

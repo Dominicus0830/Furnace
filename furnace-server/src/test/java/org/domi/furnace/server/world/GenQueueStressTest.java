@@ -170,8 +170,8 @@ class GenQueueStressTest {
         // 남은 플레이어도 끊고 잦아들기를 기다린다 — 끊긴 사람 요청은 취소되고 진행 중인 것은 끝난다
         for (Player p : ps) p.markDisconnected();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
-        Map<Long, ?> loading = field(w, "loading");
-        Map<Long, ?> genTickets = field(w, "genTickets");
+        LongTable<?> loading = field(w, "loading");
+        LongTable<?> genTickets = field(w, "genTickets");
         while (System.nanoTime() < deadline) {
             boolean quiet = q.queuedGen() == 0 && loading.isEmpty() && genTickets.isEmpty();
             for (Player p : ps) quiet &= p.chunkPrefetches().isEmpty() && p.genPrefetches().isEmpty();

@@ -43,7 +43,8 @@ import org.domi.furnace.api.world.BlockFace;
  *   <li>Furnace 타입 레코드 12종(이동·상호작용·블록 캐기·블록에 쓰기·채팅·명령 등)은 여기서 직접 바꾼다. 값은 바닐라 와이어가 담는 그대로다 —
  *       블록에 쓰기의 칸 안 위치는 float(바닐라가 맞은 점 − 블록 좌표를 float 로 쓴다), 상호작용 위치도 float.</li>
  *   <li>그 밖(범용 GenericPacket 종류)은 스키마 다리({@link SchemaPacketBridge#toFurnaceReceived}·{@link SchemaPacketReverse}).</li>
- *   <li>인벤토리 클릭(container_click)은 스키마 다리가 바뀐 칸 표까지 바꾼다. 플러그인 메시지(custom_payload)는 아직 바꾸지 않는다 — 까닭을 밝혀 거절한다.</li>
+ *   <li>인벤토리 클릭(container_click)은 스키마 다리가 바뀐 칸 표까지 바꾼다. 플러그인 메시지(custom_payload)는
+ *       본문 바이트로 오간다({@link PacketBytes} — 전체 껍데기에서만, 없으면 까닭을 밝혀 거절한다).</li>
  * </ul>
  * 왕복: {@code toFurnace(fromFurnace(p)).equals(p)}.
  */
@@ -70,6 +71,16 @@ public final class ServerboundBridge {
 
     /** 이 종류를 shim 으로 오갈 수 없는 까닭(되면 null). 종류만 본다 — 값에 따라 실패할 수는 있다. */
     public static String refusal(PacketType<?> t) {
+        String why = valueRefusal(t);
+        return why == null || byBytes(t) ? null : why;
+    }
+
+    /** 값끼리 바로 바꾸는 다리가 없어 본문 바이트로 오가는 종류인가. */
+    private static boolean byBytes(PacketType<?> t) {
+        return t.direction() == PacketDirection.SERVERBOUND && valueRefusal(t) != null && PacketBytes.supports(t);
+    }
+
+    private static String valueRefusal(PacketType<?> t) {
         if (t.direction() != PacketDirection.SERVERBOUND) return "not a serverbound kind";
         if (t == PacketTypes.Serverbound.CUSTOM_PAYLOAD) {
             return "there is no shim yet for the plugin message body (CustomPacketPayload) - receive it with Bukkit registerIncomingPluginChannel or the Furnace packet API";
@@ -102,6 +113,7 @@ public final class ServerboundBridge {
     public static Packet<?> fromFurnace(ServerboundPacket p) {
         String why = refusal(p.type());
         if (why != null) throw new UnsupportedNmsCall("fromFurnace(" + p.type() + ")", why);
+        if (byBytes(p.type())) return PacketBytes.fromFurnace(p);
         return switch (p) {
             case GenericPacket g -> SchemaPacketReverse.fromFurnace(g);
             case ServerboundChatCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(c.command());
@@ -136,6 +148,14 @@ public final class ServerboundBridge {
         };
     }
 
+    /**
+     * 리스너가 손대지 않았으면 {@link #toFurnace} 가 돌려줄 값(비교 기준).
+     *
+     * @param shown 리스너에게 보일 shim — 값끼리 바꾸는 종류는 이것을 바로 되돌려 본다. 본문 바이트로 오가는 종류는 안에 버퍼를 담을 수 있어(한 번 읽으면
+     *              비워진다) 따로 만든 것을 되돌린다
+     */
+    public static ServerboundPacket untouched(ServerboundPacket p, Packet<?> shown) { return toFurnace(byBytes(p.type()) ? fromFurnace(p) : shown); }
+
     private static Packet<?> move(ServerboundMovePlayerPacket m) {
         if (m.hasPosition() && m.hasRotation()) {
             return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(m.x(), m.y(), m.z(), m.yaw(), m.pitch(), m.onGround());
@@ -163,6 +183,7 @@ public final class ServerboundBridge {
         }
         String why = refusal(t);
         if (why != null) throw new UnsupportedNmsCall(call, why);
+        if (byBytes(t)) return (ServerboundPacket) PacketBytes.toFurnace(t, shim);
         if (!t.typed()) return SchemaPacketBridge.toFurnaceReceived((SchemaPacket) shim);
         return switch (shim) {
             case net.minecraft.network.protocol.game.ServerboundChatCommandPacket c -> new ServerboundChatCommandPacket(need(c.command(), "command"));
