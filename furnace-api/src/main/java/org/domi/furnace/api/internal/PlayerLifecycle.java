@@ -36,4 +36,10 @@ public interface PlayerLifecycle {
      * 이루어진 약속이고(월드 편입은 곧 뒤따른다), 다른 스레드는 전역 스레드가 끝낼 때까지 기다린 뒤 돌려받는다.
      */
     java.util.concurrent.CompletableFuture<Void> place(Player player);
+
+    /**
+     * 접속시키기 전의 월드 밖 플레이어에게 틱 몸통을 건다: 접속자가 된 뒤 region 틱마다 {@code tick} 을 부르고 서버의 플레이어 틱(물리·체력·쿨다운)은 돌지 않는다
+     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다).
+     */
+    void drive(Player player, Runnable tick);
 }

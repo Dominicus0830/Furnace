@@ -22,6 +22,12 @@
 | `tickBreaking` | 안 함 | 캐기는 패킷이 시작한다(플러그인이 부르는 길은 5단계) |
 | 다른 region 넘기기·청크 구독·보내기·승객 | 서버 | |
 
+## 4단계에서 실제로 넣은 것
+- `placeNewPlayer` 가 `PlayerLifecycle.drive` 로 객체의 `tick()` 을 걸고, `Region.tickDriven` 이 region 틱마다 한 번 부른다. 서버는 `doTick`·`aiStep` 을 부르지 않으므로, 플러그인이 `doTick` 을 부르지 않는 가짜 플레이어는 제자리에 있다.
+- `aiStep` 의 이동은 `LivingEntity#travel` 의 Paper 몸통이 객체 위에서 돈다. 발 칸(`inBlockState`)은 서버 물리가 없으니 읽을 때 그 자리에서 구한다.
+- 하위 클래스를 만든 플러그인이 꺼지면 다음 틱에 내보낸다(Paper 에 없는 안전장치). 틱이 던지면 그 플레이어는 처음 한 번만 알린다.
+- 표의 "몸통" 칸 가운데 지도·마법·아이템 동작·`pushEntities`·`touchEntities`·화살 수·위치 효과는 아직 덤 틱 몸통에 없다(5단계).
+
 ## 남은 확인
-- 월드 밖 `tickDetached` 의 카운터(`tick`·`doTick`·`aiStep`)와 접속 뒤 몸통(`furnacePlayerTick`)이 겹치지 않는지.
-- 서버 `Region` 이 부를 다리: `DrivenPlayer` 에 호환 계층이 거는 `Runnable body`(없으면 보통 플레이어 틱).
+- Paper 실제 jar 와 `tick`·`travel`·`aiStep` 횟수·차례를 견주는 일(러너).
+- `jumpFromGround` 를 플레이어에게 직접 부르는 길(지금 `LivingEntity` 몸통 그대로).

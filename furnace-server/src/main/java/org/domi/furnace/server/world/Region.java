@@ -1902,9 +1902,13 @@ public final class Region {
             if (p.kickReason() == null && !(p instanceof org.domi.furnace.server.entity.DrivenPlayer) && org.domi.furnace.server.entity.PlayerIdle.timedOut(System.currentTimeMillis(), p.lastActionTime(), idleMinutes)) {
                 p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.idling")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.IDLING);
             }
-            p.tickCooldowns();
-            p.tickAttackStrength();
-            p.tickSwing();
+            // 플러그인이 만든 접속자(placeNewPlayer): 아래의 서버 몸통 대신 객체의 tick() 이 정한다(Paper 는 doTick 을 부르지 않는다)
+            var driven = p instanceof org.domi.furnace.server.entity.DrivenPlayer d && d.body() != null ? d : null;
+            if (driven == null) {
+                p.tickCooldowns();
+                p.tickAttackStrength();
+                p.tickSwing();
+            }
             p.tickRiding();
             tickCamera(p);
             // 바닐라 ChunkMap.move — 이동 패킷마다 엔티티 보임을 다시 본다(탄 동안은 회전 패킷이 매 틱 온다)
@@ -1925,6 +1929,11 @@ public final class Region {
             if (players.get(p.entityId()) != p) continue;   // 맡긴 작업이 다른 region 의 탈것에 태웠다 — 남은 틱은 그 region 이
             var worldTp = p.takeWorldTeleport();
             if (worldTp != null && sendAcrossForPlugin(p, worldTp)) { players.remove(p.entityId()); continue; }
+            if (driven != null) {
+                tickDriven(driven);
+                finishPlayerTick(p, handoff);
+                continue;
+            }
             if (level != null) org.domi.furnace.server.entity.PlayerSleeping.tick(p, level);   // Player.tick 머리의 잠 카운터·침대 확인
             tickVitals(p);
             org.domi.furnace.server.entity.PlayerShoulders.tick(p);   // 어깨 몹 울음·내려놓기 조건(aiStep 끝)
@@ -1962,21 +1971,7 @@ public final class Region {
             touchEntities(p);
             tickBreaking(p);
             broadcastInventory(p);
-            if (players.get(p.entityId()) != p) continue;
-            if (handoffChunk(p) != null) {
-                // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
-                players.remove(p.entityId());
-                handoff.add(p);
-                continue;
-            }
-            if (p.chunkUntracked()) {
-                // 바닐라 ChunkMap.removeEntity(죽고 20틱 뒤 remove(KILLED) → onDestroyed): 청크 추적에서 빠졌다 — 더 보내지 않고 구독(=플레이어 티켓)을 푼다
-                if (!p.loadedChunks().isEmpty() || p.queuedCenter() != null || !p.pendingChunks().isEmpty()) dropChunkTracking(p);
-            } else {
-                updateChunks(p);
-                sendQueuedChunks(p);
-                loadCornerChunks(p);
-            }
+            finishPlayerTick(p, handoff);
         }
         if (level != null) {   // 플레이어를 뿌리로 둔 승객들(엔티티가 뿌리인 묶음은 엔티티 틱이 이미 돌았다)
             for (Player p : players.values().toArray(new Player[0])) {
@@ -3300,6 +3295,40 @@ public final class Region {
                     inWall, p.inPowderSnowThisTick(), groundNotAir);
         }
         return s;
+    }
+
+    /** 플레이어 틱의 끝: 다른 region 으로 넘기기, 청크 구독·보내기. */
+    private void finishPlayerTick(Player p, List<Player> handoff) {
+        if (players.get(p.entityId()) != p) return;
+        if (handoffChunk(p) != null) {
+            // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
+            players.remove(p.entityId());
+            handoff.add(p);
+            return;
+        }
+        if (p.chunkUntracked()) {
+            // 바닐라 ChunkMap.removeEntity(죽고 20틱 뒤 remove(KILLED) → onDestroyed): 청크 추적에서 빠졌다 — 더 보내지 않고 구독(=플레이어 티켓)을 푼다
+            if (!p.loadedChunks().isEmpty() || p.queuedCenter() != null || !p.pendingChunks().isEmpty()) dropChunkTracking(p);
+        } else {
+            updateChunks(p);
+            sendQueuedChunks(p);
+            loadCornerChunks(p);
+        }
+    }
+
+    /** 플러그인이 만든 접속자의 틱: 객체의 tick()(docs/compat/plugin-made-player-tick-table-2026-12-23.md) 뒤에 서버가 가진 일(차원 이동·보임)만 한다. */
+    private void tickDriven(org.domi.furnace.server.entity.DrivenPlayer p) {
+        try {
+            p.body().run();
+        } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {   // 플러그인 코드 — region 틱은 계속
+            if (p.firstBodyFailure()) LOG.warn(Lang.t("entity.driven-tick-failed", p.name()), e);
+        }
+        if (players.get(p.entityId()) != p) return;
+        if (level != null && checkInsidePortals(p)) { players.remove(p.entityId()); return; }
+        if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); return; }
+        p.syncLivingFlags();
+        p.syncEquipment();
+        broadcastInventory(p);
     }
 
     private void tickVitals(Player p) {
