@@ -58,7 +58,7 @@ public final class BlockCommands {
         BlockStateArgument.BlockInput input = BlockStateArgument.getBlock(c, "block");
         Pos pos = new Pos(p[0], p[1], p[2]);
         PostMessages post = new PostMessages();
-        return post.finish(source, EntityOps.atRegion(source.level(), pos.x(), pos.z(), region -> {
+        return post.finish(source, EntityOps.atRegionQuick(source.level(), pos.x(), pos.z(), region -> {
             {
                 RegionLevel level = region.level();
                 checkLoaded(level, pos);
@@ -106,7 +106,8 @@ public final class BlockCommands {
         int minX = Math.min(a[0], b[0]), minY = Math.min(a[1], b[1]), minZ = Math.min(a[2], b[2]);
         int maxX = Math.max(a[0], b[0]), maxY = Math.max(a[1], b[1]), maxZ = Math.max(a[2], b[2]);
         PostMessages post = new PostMessages();
-        return post.finish(source, EntityOps.atRegion(source.level(), minX, minZ, region -> {
+        boolean small = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1) <= SMALL_FILL;
+        EntityOps.RegionTask<Integer> body = region -> {
             {
                 RegionLevel level = region.level();
                 checkLoaded(level, from);
@@ -126,8 +127,12 @@ public final class BlockCommands {
                 post.success(source, () -> Text.translatable("commands.fill.success", n), true);
                 return n;
             }
-        }));
+        };
+        return post.finish(source, small ? EntityOps.atRegionQuick(source.level(), minX, minZ, body) : EntityOps.atRegion(source.level(), minX, minZ, body));
     }
+
+    /** 이만큼까지의 /fill 은 함수 파일에서 줄줄이 부르는 작은 채우기로 보고 setblock 처럼 그 자리에서 돌린다(약 3ms 이하). 큰 것은 전역 스레드를 붙잡지 않게 보낸다. */
+    private static final int SMALL_FILL = 4096;
 
     /** 바닐라 fillBlocks 본문: 상자를 z → y → x 순으로 놓은 뒤 바뀐 칸마다 blockUpdated. 바뀐 칸 수. 상자 전체가 이 region 에 로드돼 있어야 한다. */
     static int fillArea(RegionLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Mode mode,

@@ -26,6 +26,9 @@ public final class LiveGrid {
     private final RegionLevel level;
     private final int centerX, centerZ, radius, size;
     private final ChunkColumn[] live, copy;
+    /** 사본을 뜬 때의 구역 객체와 바뀜 표(칸마다 {실제, 사본}) — 둘 다 그대로인 구역은 옮길 칸이 없다. */
+    private final ChunkSection[][] taken;
+    private final int[][] takenVersions;
     public final FeatureWorldView view;
     /** 구조물 몹(T-221): 배치 중 마무리한 몹 — 사본을 반영할 때 레벨에 넣는다. */
     private final java.util.List<Entity> pendingMobs = new java.util.ArrayList<>();
@@ -42,6 +45,8 @@ public final class LiveGrid {
         this.size = 2 * radius + 1;
         live = new ChunkColumn[size * size];
         copy = new ChunkColumn[size * size];
+        taken = new ChunkSection[size * size][];
+        takenVersions = new int[size * size][];
         int[][] biomes = new int[size * size][];
         for (int dz = -radius; dz <= radius; dz++) {
             for (int dx = -radius; dx <= radius; dx++) {
@@ -51,10 +56,30 @@ public final class LiveGrid {
                 live[i] = col;
                 copy[i] = col.copy();   // blockEntities 는 얕은 복사(같은 BE 객체) — 월드젠 코드는 BE 를 고치지 않고 생성 NBT 만 남긴다는 전제
                 biomes[i] = biomeIds(col);
+                remember(i);
             }
         }
         view = FeatureWorldView.liveGrid(copy, biomes, centerX, centerZ, radius, seed);
         view.customBlocks((x, y, z, state, row) -> customCells.add(new CustomCell(new Pos(x, y, z), state, row)));
+    }
+
+    private void remember(int i) {
+        int n = live[i].sectionCount();
+        ChunkSection[] sec = taken[i] = new ChunkSection[n * 2];
+        int[] ver = takenVersions[i] = new int[n * 2];
+        for (int s = 0; s < n; s++) {
+            sec[s * 2] = live[i].sectionForRead(s);
+            sec[s * 2 + 1] = copy[i].sectionForRead(s);
+            ver[s * 2] = sec[s * 2].version();
+            ver[s * 2 + 1] = sec[s * 2 + 1].version();
+        }
+    }
+
+    /** 사본을 뜬 뒤 실제 구역도 사본 구역도 쓰인 적이 없는가 — 그러면 두 쪽 칸이 모두 같다. */
+    private boolean untouched(int i, int s) {
+        ChunkSection a = live[i].sectionForRead(s), b = copy[i].sectionForRead(s);
+        return a == taken[i][s * 2] && b == taken[i][s * 2 + 1] && a.version() == takenVersions[i][s * 2] && b.version() == takenVersions[i][s * 2 + 1]
+                && !a.scratchOpen() && !b.scratchOpen();
     }
 
     /**
@@ -105,6 +130,11 @@ public final class LiveGrid {
             if (l == null) continue;
             int ox = (centerX + (i % size) - radius) * 16, oz = (centerZ + (i / size) - radius) * 16;
             for (int y = l.minY(); y <= l.maxY(); y++) {
+                // 작은 구조물은 격자의 거의 모든 구역을 건드리지 않는다. 앞 구역을 옮기다 이웃 갱신이 이 구역을 바꿨으면 원래대로 칸마다 본다
+                if ((y - l.minY() & 15) == 0 && untouched(i, y - l.minY() >> 4)) {
+                    y += 15;
+                    continue;
+                }
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
                         int s = cp.getBlock(x, y, z);

@@ -253,7 +253,7 @@ public final class DataCommands {
     static <T> CompletableFuture<T> atBlockEntity(World world, Pos pos, Op<T> op) {
         ChunkPos cp = ChunkPos.ofBlock(pos.x(), pos.z());
         if (world.regionizer().ownerOf(cp.x(), cp.z()) == null) return CompletableFuture.failedFuture(BlockPosArgument.ERROR_NOT_LOADED.create());
-        CompletableFuture<T> f = world.submitAtOwnedChunk(cp, region -> {
+        CompletableFuture<T> f = world.submitQuickAtOwnedChunk(cp, region -> {
             try {
                 var level = region.level();
                 if (level == null || !level.hasChunkAt(pos)) throw BlockPosArgument.ERROR_NOT_LOADED.create();

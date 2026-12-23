@@ -287,7 +287,7 @@ public final class ExecuteCommands {
         // 조회성: 주인 region 이 없으면 region 을 만들지 말고 바로 "로드 안 됨"으로 끝낸다(runAtRequested 와 같은 원칙).
         if (level.regionizer().ownerOf(bx >> 4, bz >> 4) == null) throw BlockPosArgument.ERROR_NOT_LOADED.create();
         var type = HeightmapTypeArgument.getHeightmap(c, "heightmap");
-        CompletableFuture<Integer> height = level.submitAtOwnedChunk(new ChunkPos(bx >> 4, bz >> 4), r -> r.heightAt(type, bx, bz));
+        CompletableFuture<Integer> height = level.submitQuickAtOwnedChunk(new ChunkPos(bx >> 4, bz >> 4), r -> r.heightAt(type, bx, bz));
         if (height == null) throw BlockPosArgument.ERROR_NOT_LOADED.create();
         return onGlobal(source, height, h -> {
             if (h == Integer.MIN_VALUE) throw BlockPosArgument.ERROR_NOT_LOADED.create();

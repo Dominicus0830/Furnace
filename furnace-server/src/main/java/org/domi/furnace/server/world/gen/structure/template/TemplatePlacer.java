@@ -73,7 +73,8 @@ public final class TemplatePlacer {
         var custom = view.customBlocks() == null || t.customBlocks().isEmpty() ? null : new CustomCells(t);
         List<BlockInfo> processed = processBlockInfos(ctx, posX, posY, posZ, pivX, pivY, pivZ, st, list, custom == null ? null : custom.originals);
         int index = -1;
-        List<int[]> flowing = new ArrayList<>(), sources = new ArrayList<>();   // list(흐르는 물 위치), list2(source)
+        List<int[]> flowing = new ArrayList<>();   // list(흐르는 물 위치)
+        java.util.Set<org.domi.furnace.server.block.Pos> sources = new java.util.HashSet<>();   // list2(source) — 있는지만 묻는다
         List<BlockInfo> placed = new ArrayList<>();
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
@@ -124,7 +125,7 @@ public final class TemplatePlacer {
             }
             if (prevFluid >= 0) {
                 if (isSourceFluid(org.domi.furnace.server.world.gen.feature.FeatureWorldView.fluidTypeOf(state))) {
-                    sources.add(new int[]{x, y, z});
+                    sources.add(new org.domi.furnace.server.block.Pos(x, y, z));
                 } else if (table.has(state, "waterlogged")) {
                     placeLiquid(view, table, x, y, z, state, prevFluid);
                     if (!isSourceFluid(prevFluid)) flowing.add(new int[]{x, y, z});   // 바닐라: 이전 유체가 source 가 아니면(빈 유체 포함) 전파 후보
@@ -145,9 +146,7 @@ public final class TemplatePlacer {
                 for (int i = 0; i < dirs.length && !isSourceFluid(f); i++) {
                     int nx = p[0] + dirs[i][0], ny = p[1] + dirs[i][1], nz = p[2] + dirs[i][2];
                     int f2 = org.domi.furnace.server.world.gen.feature.FeatureWorldView.fluidTypeOf(view.getBlock(nx, ny, nz));
-                    boolean inSources = false;
-                    for (int[] s : sources) if (s[0] == nx && s[1] == ny && s[2] == nz) { inSources = true; break; }
-                    if (isSourceFluid(f2) && !inSources) f = f2;
+                    if (isSourceFluid(f2) && !sources.contains(new org.domi.furnace.server.block.Pos(nx, ny, nz))) f = f2;
                 }
                 if (isSourceFluid(f)) {
                     int s = view.getBlock(p[0], p[1], p[2]);
