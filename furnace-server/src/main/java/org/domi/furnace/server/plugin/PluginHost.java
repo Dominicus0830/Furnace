@@ -302,7 +302,9 @@ public final class PluginHost implements Furnace {
 
     /** 내린 월드의 손잡이를 걷는다(다시 같은 키로 올리면 새 손잡이). */
     public void worldDetached(org.domi.furnace.server.world.World w) {
-        worldHandles.computeIfPresent(w.dimension(), (k, h) -> h.handle() == w ? null : h);
+        var h = worldHandles.get(w.dimension());
+        if (h == null || h.handle() != w || !worldHandles.remove(w.dimension(), h)) return;
+        h.gone.run();
     }
 
     /** 켜져 있는 플러그인이 등록한 차원 타입 정의(W2), 없거나 꺼졌으면 null. */
@@ -682,6 +684,12 @@ public final class PluginHost implements Furnace {
     private record OnlineSnapshot(Player[] source, long epoch, List<PlayerHandle> handles) {}
 
     private volatile OnlineSnapshot onlineSnapshot;
+
+    /** 지금 접속자 배열의 것이 아닌 목록을 놓는다({@code ServerCore#dropStaleRoster}). */
+    public void dropStaleOnlineSnapshot() {
+        OnlineSnapshot s = onlineSnapshot;
+        if (s != null && s.source != core.world().onlineArray()) onlineSnapshot = null;
+    }
 
     /**
      * 접속 중(끊기지 않은) 플레이어, 서버 접속 순(Paper getOnlinePlayers 와 같다 — 리스폰한 플레이어는 끝으로).

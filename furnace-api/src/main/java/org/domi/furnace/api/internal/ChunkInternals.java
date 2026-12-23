@@ -33,6 +33,15 @@ public interface ChunkInternals {
     /** 지금 스레드가 그 청크를 가진 region 스레드인가(전역 빌림 구간이면 빌려 본다). 아무 스레드. */
     boolean ownsChunk(World world, int chunkX, int chunkZ);
 
+    /**
+     * 그 청크의 살아 있는 엔티티(플레이어 포함). 아무 스레드 — Paper 의 {@code Chunk#getEntities}·{@code ChunkEntitySlices} 는 비동기에서도 읽는다.
+     * region 스레드·전역 빌림 구간이면 {@link World#entitiesInChunkNow} 와 같고, 그 밖의 스레드는 기다리지 않고 색인의 그 순간 사본을 돌려준다.
+     */
+    List<org.domi.furnace.api.entity.Entity> entitiesInChunkAnyThread(World world, int chunkX, int chunkZ);
+
+    /** 상자와 겹치는 엔티티. 아무 스레드 — Paper 의 NMS {@code Level#getEntities} 는 비동기에서도 읽는다. 스레드 규칙은 위와 같다. */
+    List<org.domi.furnace.api.entity.Entity> entitiesInBoxAnyThread(World world, org.domi.furnace.api.world.Aabb box);
+
     /** 그 칸의 블록 상태 번호. 높이 밖은 공기(0)를 돌려주지 않으므로 요청하지 말 것. 높이 밖은 부르는 쪽이 거른다. 로드돼 있지 않으면 -1. */
     int stateIdNow(World world, int x, int y, int z);
 
@@ -362,6 +371,18 @@ public interface ChunkInternals {
      * 그 값, 나머지는 0. 소유 스레드가 아니면 ThreadOwnershipException.
      */
     int blockEffectNow(World world, int kind, int x, int y, int z, int a, int b, int c, long other);
+
+    /**
+     * 그 조각이 상태 a 에는 아무 일도 하지 않는가(이웃 갱신에 반응 없는 블록에 보낸 이웃 갱신) — 부르는 쪽이 맞춤 지점까지 건너뛴다. 아무 스레드.
+     */
+    default boolean blockEffectInert(int kind, int a) { return false; }
+
+    /**
+     * 이 스레드가 이미 가진 region 에 올라온 청크들의 shim 을 한 번에: (chunkX+dx, chunkZ+dz), dx·dz = -radius..radius 를 z 먼저 순서로 out 에 넣는다(붙은 shim 이
+     * 없으면 null). 돌려주는 값은 이 길로 답하지 못한 칸(다른 region 이거나 안 올라온 청크)의 비트. 가운데 청크부터 답하지 못하면 -1 — 부르는 쪽이
+     * {@link #isLoaded}·{@link #ownsChunk}·{@link #chunkShim} 으로 간다.
+     */
+    default int ownedChunkShims(World world, int chunkX, int chunkZ, int radius, Object[] out) { return -1; }
 
     /** 관심 지점 조회의 종류({@link #poiQueryNow}): 반경 안 기록 목록. */
     int POI_RANGE = 0, POI_SQUARE = 1, POI_CHUNK = 2, POI_TAKE = 3, POI_RELEASE = 4, POI_EXISTS = 5, POI_TYPE = 6, POI_FREE_TICKETS = 7, POI_SECTIONS_TO_VILLAGE = 8;

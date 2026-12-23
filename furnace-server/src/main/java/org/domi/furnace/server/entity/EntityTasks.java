@@ -42,6 +42,13 @@ public final class EntityTasks {
 
     public EntityTasks(Object owner) { this.owner = owner; }
 
+    /** 월드에 오르지 못한 엔티티(취소된 발사): 손잡이를 든 플러그인이 계속 읽고 쓰게 retire 뒤에도 쥔다(손잡이와 함께 사라진다). */
+    private volatile Entity kept;
+
+    public void keep(Entity e) { kept = e; }
+
+    public Entity kept() { return kept; }
+
     /** 이 대기열의 엔티티 — 작업 안(소유 스레드)에서 쓴다. retire 뒤면 null. */
     public Object owner() { return owner; }
 

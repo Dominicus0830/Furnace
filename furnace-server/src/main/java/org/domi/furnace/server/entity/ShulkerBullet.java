@@ -14,7 +14,7 @@ import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.ShulkerBullet")
-public class ShulkerBullet extends Projectile {
+public class ShulkerBullet extends Projectile implements ProjectileSolid {
     private static final double SPEED = 0.15;
     private Targetable finalTarget;
     private int currentMoveDirection = -1;
@@ -27,7 +27,7 @@ public class ShulkerBullet extends Projectile {
         noPhysics = true;
     }
 
-    public ShulkerBullet(ChunkLevel level, int id, LivingEntity owner, Targetable target, int axis) {
+    public ShulkerBullet(ChunkLevel level, int id, Targetable owner, Targetable target, int axis) {
         this(level, id);
         setOwner(owner);
         AABB b = owner.boundingBox();
@@ -215,7 +215,7 @@ public class ShulkerBullet extends Projectile {
         Targetable owner = getOwner();
         Damage dmg = new Damage("mob_projectile", false, false, false);
         boolean ok;
-        if (target instanceof LivingEntity le) ok = le.hurtByVia(dmg, 4.0F, owner, this);
+        if (EntityTarget.unwrap(target) instanceof Entity le) ok = le.hurtByVia(dmg, 4.0F, owner, this);
         else ok = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 4.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         if (ok) {
             MobEffectInstance lev = new MobEffectInstance(MobEffect.LEVITATION, 200);

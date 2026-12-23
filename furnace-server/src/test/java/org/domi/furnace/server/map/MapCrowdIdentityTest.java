@@ -69,6 +69,61 @@ class MapCrowdIdentityTest {
         return out;
     }
 
+    /** 나간 사람을 이름만 남긴 자리로 바꿔도({@link MapData#playerGone}) 남은 사람이 보는 패킷·목록·표식이 바닐라처럼 붙들 때와 같다. */
+    @Test
+    void releasingGonePlayersSendsTheSamePackets() {
+        for (int seed = 0; seed < 60; seed++) assertEquals(leaving(seed, false), leaving(seed, true), "seed " + seed);
+    }
+
+    private static List<String> leaving(int seed, boolean release) {
+        SplittableRandom r = new SplittableRandom(seed);
+        MapData d = MapData.createFresh(0, 0, (byte) 0, true, false, MapData.OVERWORLD);
+        Viewer[] all = new Viewer[8];
+        List<String> out = new ArrayList<>();
+        ItemStack stack = new ItemStack(1, 1);
+        for (int t = 0; t < 120; t++) {
+            for (int i = 0; i < all.length; i++) {
+                if (all[i] != null && r.nextInt(15) == 0) {
+                    all[i].gone = true;
+                    if (release) d.playerGone(all[i]);
+                    all[i] = null;
+                } else if (all[i] == null && r.nextInt(4) == 0) {   // 다시 들어온 같은 이름의 새 객체
+                    all[i] = new Viewer();
+                    all[i].name = "P" + i;
+                }
+                Viewer v = all[i];
+                if (v == null) continue;
+                if (r.nextInt(8) == 0) v.holding = !v.holding;
+                v.x = r.nextInt(-90, 90);
+                v.z = r.nextInt(-90, 90);
+            }
+            boolean framed = r.nextInt(3) == 0;
+            for (Viewer v : all) {
+                if (v == null || !framed && !v.holding || r.nextInt(3) == 0) continue;
+                d.tickCarriedBy(v, stack, 1, framed ? new MapData.Frame(5, 60, 3, 90, 100) : null, 0L, Map.of());
+                record(out, d, v);
+            }
+            StringBuilder names = new StringBuilder();
+            for (MapData.Viewer v : d.carriers()) names.append(v.name()).append(v.removed()).append(' ');
+            out.add(names + "|" + d.decorations().keySet() + "|" + d.trackedDecorationCount());
+        }
+        return out;
+    }
+
+    /** 자기만 든 지도를 들고 나간 플레이어를 지도가 붙들지 않는다. 나간 뒤 늦게 온 갱신도 마찬가지다. */
+    @Test
+    void leavingPlayerIsNotHeldByTheMap() {
+        MapData d = MapData.createFresh(0, 0, (byte) 0, true, false, MapData.OVERWORLD);
+        var p = new org.domi.furnace.server.entity.Player(1, java.util.UUID.randomUUID(), "Holder", new io.netty.channel.embedded.EmbeddedChannel());
+        d.holding(p);
+        assertEquals(List.of(p), d.carriers());
+        p.markDisconnected();
+        assertEquals(List.of("Holder"), d.carriers().stream().map(MapData.Viewer::name).toList(), "자리와 표식은 다음 갱신까지 남는다");
+        assertEquals(0, d.carriers().stream().filter(v -> v == p).count());
+        d.holding(p);
+        assertEquals(0, d.carriers().stream().filter(v -> v == p).count(), "나간 뒤 늦게 온 갱신");
+    }
+
     private static void record(List<String> out, MapData d, Viewer v) {
         MapItemData p = d.getUpdatePacket(1, v);
         out.add(v.name + "=" + (p == null ? "-" : MapPacketTest.hex(p).hashCode()));

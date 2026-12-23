@@ -59,7 +59,7 @@ public abstract class MetadataStoreBase<T> {
         }
     }
 
-    /** 그 플러그인이 붙인 값을 모두 뗀다(Paper 는 /reload 때 부른다). */
+    /** 그 플러그인이 붙인 값을 모두 뗀다(Paper 는 /reload 때 부른다. 여기서는 플러그인 하나를 다시 읽을 때도). */
     public void removeAll(Plugin owningPlugin) {
         if (owningPlugin == null) throw new IllegalArgumentException("Plugin cannot be null");
         for (Iterator<Map<Plugin, MetadataValue>> it = metadataMap.values().iterator(); it.hasNext(); ) {
@@ -70,6 +70,9 @@ public abstract class MetadataStoreBase<T> {
             }
         }
     }
+
+    /** {@link #disambiguate} 가 prefix 로 시작하는 문자열을 준 값을 모두 버린다. */
+    protected final void removePrefix(String prefix) { metadataMap.keySet().removeIf(k -> k.startsWith(prefix)); }
 
     /** 대상과 열쇠를 저장소 안에서 겹치지 않는 문자열 하나로. */
     protected abstract String disambiguate(T subject, String metadataKey);

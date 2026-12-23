@@ -5,7 +5,6 @@ import com.mojang.serialization.DynamicOps;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.function.DoublePredicate;
 import java.util.function.Predicate;
 import net.minecraft.util.RandomSource;
@@ -21,7 +20,6 @@ import net.minecraft.world.entity.npc.Villager;
  */
 public final class NmsLinkedGossipContainer extends GossipContainer {
 
-    private static final Map<Villager, NmsLinkedGossipContainer> VIEWS = new WeakHashMap<>();
     private static final GossipType[] TYPES = GossipType.values();
 
     private final Villager villager;
@@ -32,9 +30,7 @@ public final class NmsLinkedGossipContainer extends GossipContainer {
 
     /** 필드 읽기: 주민마다 같은 보기(Paper 도 주민마다 하나다). */
     public static GossipContainer of(Villager self) {
-        synchronized (VIEWS) {
-            return VIEWS.computeIfAbsent(self, NmsLinkedGossipContainer::new);
-        }
+        return self.furnacePaperValue("view:gossips", () -> new NmsLinkedGossipContainer(self));   // 전역 약한 맵에 두면 보기가 주민을 붙들어 영영 안 지워진다
     }
 
     private Object edit(String op, UUID target, int type, int value) {

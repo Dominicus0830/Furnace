@@ -599,6 +599,24 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 이 레벨의 차원 타입. */
     public org.domi.furnace.server.world.DimensionType dimensionType() { return services().dimensionType(); }
 
+    /**
+     * 상자(블록 좌표, 양 끝 포함)가 닿는 구역마다 조건을 만족하는 상태가 있을 수도 있는가를 팔레트로 본다. 어느 구역에도 없으면 null — 상자 안에 그런 칸이
+     * 확실히 없다. 이 레벨이 다루지 않는 청크와 세계 높이 밖은 "있을 수도 있음"으로 두어 부른 쪽이 예전처럼 칸을 읽게 한다.
+     */
+    public SectionMask sectionsMaybeHaving(java.util.function.IntPredicate state, int x0, int y0, int z0, int x1, int y1, int z1) {
+        int sx0 = x0 >> 4, sy0 = y0 >> 4, sz0 = z0 >> 4, ny = (y1 >> 4) - sy0 + 1, nz = (z1 >> 4) - sz0 + 1, nx = (x1 >> 4) - sx0 + 1;
+        boolean[] maybe = new boolean[nx * ny * nz];
+        boolean any = false;
+        for (int cx = 0, i = 0; cx < nx; cx++) for (int cz = 0; cz < nz; cz++) {
+            ChunkColumn c = chunk(sx0 + cx, sz0 + cz);
+            for (int cy = 0; cy < ny; cy++, i++) {
+                int sec = c == null ? -1 : sy0 + cy - (c.minY() >> 4);
+                any |= maybe[i] = sec < 0 || sec >= c.sections().length || c.sectionMaybeHas(sec, state);
+            }
+        }
+        return any ? new SectionMask(sx0, sy0, sz0, ny, nz, maybe) : null;
+    }
+
     @Override
     public boolean hasChunkAt(Pos pos) { return chunkAt(pos) != null; }
 
@@ -650,7 +668,7 @@ public abstract class ChunkLevel implements BlockLevel {
                     BlockBehaviors.of(old).updateIndirectNeighbourShapes(old, this, pos, f, recursionLeft - 1);
                     still = false;
                 }
-                if (!still) B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
+                if (!still) neighborUpdater.updateNeighbourShapes(state, pos, f, recursionLeft - 1);
                 BlockBehaviors.of(state).updateIndirectNeighbourShapes(state, this, pos, f, recursionLeft - 1);
             }
             if (!preventPoiUpdated) poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)
@@ -3368,7 +3386,7 @@ public abstract class ChunkLevel implements BlockLevel {
             }
         }
         if (e.overrides == null && e.customTypeKey() != null) gameEvents().customEntityAdded(e);   // 사용자 엔티티 종류: 저장된 동작 다시 달기
-        if (fireEvent && !gameEvents().entitySpawn(e)) {   // 플러그인 EntitySpawnEvent 취소: 추적·리스너 등록 전이라 목록과 레벨만 되돌린다
+        if (fireEvent && !spawnEvent(e)) {   // 플러그인 EntitySpawnEvent 취소: 추적·리스너 등록 전이라 목록과 레벨만 되돌린다
             entities.remove(e);
             indexEntity(e, false);   // 위에서 잡은 UUID 자리를 놓는다
             e.setLevel(before);
@@ -3394,6 +3412,15 @@ public abstract class ChunkLevel implements BlockLevel {
         e.worldKnown = true;
         gameEvents().entityInWorld(e, dimension(), true);   // Paper onTrackingStart 끝의 EntityAddToWorldEvent
         return ADDED;
+    }
+
+    private boolean spawnEvent(Entity e) {
+        e.spawnPending = true;
+        try {
+            return gameEvents().entitySpawn(e);
+        } finally {
+            e.spawnPending = false;
+        }
     }
 
     /** id → 엔티티 색인(월드마다 하나, 어느 스레드에서나 읽는다)에 넣거나 뺀다. 색인이 없는 레벨(시험 레벨)은 아무것도 안 한다. */
@@ -3436,7 +3463,7 @@ public abstract class ChunkLevel implements BlockLevel {
             before.add(x.level());
             x.setLevel(this);
             x.markOrigin(dimension());   // Paper Entity#getOrigin
-            if (!gameEvents().entitySpawn(x)) {
+            if (!spawnEvent(x)) {
                 for (int i = 0; i < eventsFired.size(); i++) {
                     eventsFired.get(i).setLevel(before.get(i));
                     retireApiTasks(eventsFired.get(i));

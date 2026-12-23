@@ -6675,6 +6675,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         // 접속자 집합에서 즉시 뺀다 — adopt 전에 끊긴 경우의 누수를 막고(관찰자는 다음 틱에 탭 제거), 퇴장자는 자기 퇴장 메시지를 받지 않는다(바닐라)
         world.playerOffline(p.entityId());
+        if (core != null) core.dropStaleRoster();
         if (core != null && msg != null) core.broadcastSystemMessage(msg, false);
     }
 

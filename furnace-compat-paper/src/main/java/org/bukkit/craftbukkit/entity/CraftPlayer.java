@@ -2019,6 +2019,24 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void setGlowing(boolean flag) { handle.setGlowingTag(flag); }
 
     @Override
+    public boolean isSilent() { return handle.isSilent(); }
+
+    @Override
+    public void setSilent(boolean flag) { handle.setSilent(flag); }
+
+    @Override
+    public boolean hasGravity() { return !handle.isNoGravity(); }
+
+    @Override
+    public void setGravity(boolean gravity) { handle.setNoGravity(!gravity); }
+
+    @Override
+    public boolean isCustomNameVisible() { return handle.isCustomNameVisible(); }
+
+    @Override
+    public void setCustomNameVisible(boolean flag) { handle.setCustomNameVisible(flag); }
+
+    @Override
     public int getFireTicks() { return handle.fireTicks(); }
 
     @Override

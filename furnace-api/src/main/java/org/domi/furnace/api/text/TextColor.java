@@ -68,7 +68,12 @@ public final class TextColor {
     char legacyCode() { return legacyCode; }
 
     /** "#RRGGBB"(대문자, 바닐라 formatValue). */
-    public String asHexString() { return String.format("#%06X", value); }
+    public String asHexString() {
+        char[] c = new char[7];
+        c[0] = '#';
+        for (int i = 0; i < 6; i++) c[6 - i] = "0123456789ABCDEF".charAt(value >>> (4 * i) & 15);
+        return new String(c);
+    }
 
     /** 직렬화 값. 이름 있는 색은 이름, 아니면 "#RRGGBB" 다(바닐라 TextColor.serialize). */
     public String serialize() { return name != null ? name : asHexString(); }

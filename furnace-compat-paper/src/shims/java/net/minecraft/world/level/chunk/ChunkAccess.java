@@ -1025,7 +1025,12 @@ class ChunkAccess {
      * 주인이 아니거나 내린 청크면 아무것도 하지 않는다.
      */
     public void furnaceOwnerSyncAt(int y) {
-        if (furnaceMirror.dead() || !furnaceOwner()) return;
+        if (!furnaceMirror.dead() && furnaceOwner()) furnaceOwnedSyncAt(y);
+    }
+
+    /** {@link #furnaceOwnerSyncAt} 과 같되 부른 쪽이 주인임을 이미 안다({@code ChunkInternals#ownedChunkShims} 가 준 shim). */
+    public void furnaceOwnedSyncAt(int y) {
+        if (furnaceMirror.dead()) return;
         if (isOutsideBuildHeight(y)) furnaceMirror.ownerSyncIfDirty();
         else furnaceMirror.ownerSync(slotOf(y));
     }

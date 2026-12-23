@@ -1277,7 +1277,10 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         return m != null && m.pluginOwner() instanceof MenuSession ms && ms.player() == this ? ms.api() : null;
     }
 
-    /** 접속이 끊겼다 — 보스바·사이드바가 쥔 구독을 푼다(패킷 없이). */
+    /** 접속이 끝나면 할 일(호환 계층이 접속마다 만든 것을 놓는다). */
+    final GoneTasks gone = new GoneTasks();
+
+    /** 접속이 끊겼다 — 보스바·사이드바가 쥔 구독을 풀고(패킷 없이) {@link #gone} 에 맡긴 일을 한다. */
     public void dispose() {
         for (BossBarBinding b : bossBars.values()) b.detach();
         bossBars.clear();
@@ -1285,6 +1288,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
             if (sidebar != null) sidebar.detach();
             sidebar = null;
         }
+        gone.run();
     }
 
     @Override
@@ -1761,6 +1765,30 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void setGlowingTag(boolean glowing) { p.setGlowingTag(glowing); }
+
+    @Override
+    public boolean isSilent() { return p.vitals().silent(); }
+
+    @Override
+    public void setSilent(boolean silent) { p.vitals().setSilent(silent); }
+
+    @Override
+    public boolean isNoGravity() { return p.vitals().noGravity(); }
+
+    @Override
+    public void setNoGravity(boolean noGravity) { p.vitals().setNoGravity(noGravity); }
+
+    @Override
+    public boolean isCustomNameVisible() { return p.vitals().customNameVisible(); }
+
+    @Override
+    public void setCustomNameVisible(boolean visible) { p.vitals().setCustomNameVisible(visible); }
+
+    @Override
+    public float bodyYaw() { return p.yBodyRot(); }
+
+    @Override
+    public void setBodyYaw(float yaw) { p.setYBodyRot(yaw); }
 
     @Override
     public int fireTicks() { return p.remainingFireTicks(); }

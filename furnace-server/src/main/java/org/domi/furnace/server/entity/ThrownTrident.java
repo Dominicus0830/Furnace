@@ -16,6 +16,7 @@ public class ThrownTrident extends AbstractArrow {
     public ThrownTrident(ChunkLevel level, int id) {
         super(EntityType.TRIDENT, level, id);
         setSoundEvent("item.trident.hit_ground");
+        setBaseDamage(8.0);   // Paper: 삼지창 기본 피해
     }
 
     public ThrownTrident(ChunkLevel level, int id, Targetable owner, ItemStack stack) {
@@ -85,13 +86,13 @@ public class ThrownTrident extends AbstractArrow {
     @Override
     protected void onHitEntity(Hit hit) {
         Targetable target = hit.target();
-        float damage = 8.0F + impalingBonus(target);
+        float damage = (float) getBaseDamage() + impalingBonus(target);   // Paper: 기본 8.0, 플러그인 setDamage 가 바꾼다
         Targetable owner = getOwner();
         Damage dmg = new Damage("trident", false, false, false);
         dealtDamage = true;
         boolean hurt;
         if (target instanceof LivingEntity le) hurt = le.hurtByVia(dmg, damage, owner == null ? null : owner, this);
-        else if (target instanceof AbstractArrow.CartTarget ct) hurt = ct.cart.hurtByVia(dmg, damage, owner, this);   // 수레: 삼지창도 화살이라 직접 원인·주인을 넘긴다
+        else if (target instanceof EntityTarget w) hurt = w.entity.hurtByVia(dmg, damage, owner, this);   // 생물이 아닌 것: 삼지창도 화살이라 직접 원인·주인을 넘긴다
         else if (target instanceof Player pl) hurt = pl.hurtByVia(dmg, damage, owner, this);   // 화살과 같은 길: 주인이 플레이어면 죽인 공로·pvp 를 그 플레이어로 본다
         else hurt = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, damage, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         if (hurt) {

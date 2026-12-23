@@ -255,6 +255,14 @@ public final class ServerCore {
 
         public long dayTime() { return world.clock().dayTime(); }
 
+        public org.domi.furnace.server.loot.LootStack smeltingResult(org.domi.furnace.server.loot.LootStack item) {
+            var dp = dataPacks;
+            if (dp == null) return null;
+            ItemStack in = dp.network().toItemStack(item);
+            var e = in == null ? null : dp.recipes().findCooking("minecraft:smelting", in);
+            return e == null ? null : lootStack(e.recipe().result().stack(dp.recipes().context()));
+        }
+
         // 하늘빛 없는 차원(네더·엔드)은 비 세기가 늘 0 — 바닐라 advanceWeatherCycle 이 hasSkyLight 일 때만 바꾼다
         public boolean isRaining() { return world.dimensionType().hasSkyLight() && world.clock().isRaining(); }
 
@@ -2755,6 +2763,16 @@ public final class ServerCore {
     private record ByUuid(Player[] source, Map<UUID, Player> map) {}
 
     private volatile ByUuid byUuid;
+
+    /**
+     * 퇴장으로 접속자 배열이 바뀐 뒤: 옛 배열에 맞춘 색인·목록을 놓는다. 다음에 찾을 때 어차피 다시 만들지만, 모두 나간 서버는 찾는 일이 없어
+     * 그때까지 마지막 접속자들이 통째로 남는다.
+     */
+    public void dropStaleRoster() {
+        ByUuid s = byUuid;
+        if (s != null && s.source != world.onlineArray()) byUuid = null;
+        pluginHost.dropStaleOnlineSnapshot();
+    }
 
     /** 플레이어의 지금 게임 프로필(Paper getGameProfile) — op·화이트리스트·밴·권한은 엔티티 UUID 가 아니라 이것으로 본다. */
     public static GameProfile profileOf(Player p) { return p.profile(); }

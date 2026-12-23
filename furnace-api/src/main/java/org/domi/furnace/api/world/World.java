@@ -265,6 +265,15 @@ public interface World {
     }
 
     /**
+     * Paper LivingEntity#launchProjectile: shooter(살아 있는 것·플레이어)의 시선으로 kind(snowball·arrow·tipped_arrow·splash_potion … 네임스페이스 없는 종류)
+     * 투사체를 만들고, velocity 가 있으면 속도를 그것으로 바꾸고, beforeAdd 로 다듬은 뒤 ProjectileLaunchEvent 를 거쳐 월드에 넣는다. 취소돼도 만든 것을 돌려준다.
+     * shooter 를 가진 스레드에서만. 그 종류를 쏠 수 없으면(모르는 종류, 플레이어가 아닌 것의 낚시찌) null.
+     */
+    default Entity launchProjectileNow(Entity shooter, String kind, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
+        throw new UnsupportedOperationException("launchProjectileNow");
+    }
+
+    /**
      * Paper CraftWorld#strikeLightning: 번개를 만들어 LightningStrikeEvent(CUSTOM)를 거쳐 월드에 넣는다. effect 가 참이면 피해·불이 없는 보이기용.
      * 이벤트가 취소돼도 만든 번개를 돌려준다(Paper 와 같다). center 칸을 가진 region 스레드에서만 된다.
      */

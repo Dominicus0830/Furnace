@@ -460,6 +460,17 @@ public final class Region {
         }
     }
 
+    /** 명령 큐가 이 자리에서 돌리는 작업 하나(전역 스레드가 쥔 채, 틱 사이 — Regionizer.runIdleNow). 부른 쪽은 이미 명령 범위 안이다. */
+    void runIdleTask(Consumer<Region> task) {
+        if (level != null) level.chunkUnloaded();
+        betweenTicks = true;
+        try {
+            runTask(task);
+        } finally {
+            betweenTicks = false;
+        }
+    }
+
     /**
      * 그 청크가 지금 이 region 것인가. 큐에 넣은 뒤 돌기 전에 그 구역이 다른 region 으로 나뉘어 갔거나(나누기는 큐를 옮기지만
      * 넣는 쪽과 경합할 수 있다) 지워졌으면 아니다 — 그런 작업은 지금 주인에게 다시 보낸다. 틱 중에는 이 region 의 구역이 빠지지 않는다(더해질 수는 있다).
@@ -754,11 +765,13 @@ public final class Region {
         final GenQueue.Ticket ticket = background ? GenQueue.Ticket.forBackground() : new GenQueue.Ticket(prefetch, keepAlive, owner);
         world.putGenTicket(key, ticket);
         java.util.concurrent.Executor genExec = world.genExecutor(cp.x(), cp.z(), ticket);
+        // 내린 월드의 남은 요청은 만들지 않는다 — 스폰 청크를 준비하다 내리면 그 수십 개를 다 만드는 동안 월드를 통째로 붙들었다
+        java.util.function.BooleanSupplier start = () -> !world.isUnloaded() && ticket.tryStart();
         CompletableFuture<ChunkColumn> sourceFuture =
                 world.worldSource() instanceof org.domi.furnace.server.world.gen.AnvilWorldSource anvil
-                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioReadLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, ticket::tryStart)
+                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioReadLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, start)
                         : CompletableFuture.supplyAsync(() -> {
-                            if (!ticket.tryStart()) throw new java.util.concurrent.CancellationException("generation request cancelled: out of view");
+                            if (!start.getAsBoolean()) throw new java.util.concurrent.CancellationException("generation request cancelled: out of view");
                             ChunkColumn made = world.worldSource().generate(cp.x(), cp.z());
                             if (made != null) made.newlyCreated(true);   // 저장소가 없는 월드 소스는 늘 새로 만든다
                             return made;

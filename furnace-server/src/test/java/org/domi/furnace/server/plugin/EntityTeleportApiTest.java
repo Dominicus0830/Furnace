@@ -135,6 +135,17 @@ class EntityTeleportApiTest {
         assertEquals(new Location(NETHER, 40.5, -50, 40.5, 30f, 20f), events.get(1)[1], "두 번째는 changeDimension 의 도착 위치");
     }
 
+    /** Paper restoreFrom 의 setHandle: 플러그인 쪽 객체는 차원을 건너도 그 객체다 — 새 엔티티가 붙들지 않으면 마지막 피해 같은 것이 GC 에 사라진다. */
+    @Test
+    void crossWorldKeepsThePluginSideObject() throws Exception {
+        Object[] spawned = spawnCow();
+        var h = (org.domi.furnace.api.entity.Entity) spawned[1];
+        Object view = new Object();
+        h.retainPluginView(view);
+        assertTrue(h.teleport(new Location(NETHER, 40.5, -50, 40.5)).get(30, TimeUnit.SECONDS));
+        assertSame(view, find(nether, (UUID) spawned[0], 40.5, 40.5).pluginView());
+    }
+
     @Test
     void cancelKeepsEntityWhereItIs() throws Exception {
         record(e -> true);

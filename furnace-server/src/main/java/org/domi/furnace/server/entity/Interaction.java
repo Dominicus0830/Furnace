@@ -70,6 +70,9 @@ public class Interaction extends Entity {
 
     @Override public boolean isPickable() { return true; }
 
+    /** 바닐라 Interaction.canBeHitByProjectile: 투사체는 지나간다. */
+    @Override public boolean canBeHitByProjectile() { return false; }
+
     /**
      * 바닐라 skipAttackInteraction: 때린 플레이어와 게임 시각을 기록하고 player_hurt_entity(일반 피해 1/받은 피해, 막지 않음)를 낸다.
      * response 가 꺼져 있으면 true(일반 공격 처리를 건너뜀), 켜져 있으면 false(공격 소리·소모는 평소대로).

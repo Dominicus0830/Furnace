@@ -25,6 +25,7 @@ import org.domi.furnace.server.command.brigadier.Suggestion;
 import org.domi.furnace.server.command.brigadier.Suggestions;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.api.text.Text;
+import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.domi.furnace.server.VanillaPort;
@@ -199,51 +200,59 @@ public final class Commands {
         if (out != null) source.sendFailure(out);
     }
 
-    /** 플레이어가 쓸 수 있는 노드만 담은 명령 트리를 보낸다. */
-    public void sendCommands(Player player) {
-        // Paper: 트리는 비동기 스레드에서 만들고 PlayerCommandSendEvent 는 메인 스레드에서 — 네트워크·비동기 스레드에서 불렀으면 전역 스레드로 넘긴다
-        var events = server.events();
-        if (!server.scheduler().isTickThread()
-                && (events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class)
-                || events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class))) {
-            try {
-                server.scheduler().global().execute(() -> {
-                    if (!player.isDisconnected()) player.send(treeFor(CommandSource.player(server, player)));
-                });
-                return;
-            } catch (java.util.concurrent.RejectedExecutionException closed) {
-                // 서버가 멈추는 중 — 이 스레드에서 보낸다
-            }
-        }
-        player.send(treeFor(CommandSource.player(server, player)));
-    }
-
     /**
-     * source 가 쓸 수 있는 명령 트리. 플레이어 소스면 PlayerCommandSendEvent(구독자가 있을 때만)를 부르고 처리기가 뺀 최상위 이름을 트리에서 뺀다 —
-     * 접속 때(PlayerJoinEvent 뒤, 구독자가 있을 때 — Paper 순서)·권한 변경·명령 등록 변경·Player.updateCommands 가 모두 이 길로 온다.
+     * 플레이어가 쓸 수 있는 노드만 담은 명령 트리를 보낸다. 부른 스레드는 기다리지 않는다 — 접속 때(PlayerJoinEvent 뒤, 구독자가 있을 때)·부활·차원 이동·권한 변경·
+     * 명령 등록 변경·Player.updateCommands 가 모두 이 길로 오고, 플러그인이 많으면 트리 하나에 수 ms~수십 ms 가 든다.
+     *
+     * <p>Paper sendCommands 순서: 비동기 스레드에서 트리를 거르고 AsyncPlayerSendCommandsEvent(hasFiredAsync=false) → 메인(전역 스레드)에서 같은 이벤트(true) →
+     * PlayerCommandSendEvent → 전송. 두 이벤트는 구독자가 있을 때만 만든다.
      */
-    public CommandTreePacket treeFor(CommandSource source) {
-        Player player = source.getPlayer();
-        var events = server.events();
-        boolean sendEvent = player != null && events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class);
-        boolean treeEvent = player != null && events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class);
-        if (!sendEvent && !treeEvent) {
-            return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced());
-        }
-        java.util.function.Consumer<java.util.Set<String>> names = !sendEvent ? null : n -> {
-            var ev = events.call(new org.domi.furnace.api.event.player.PlayerCommandSendEvent(server.plugins().player(player), n));
-            n.retainAll(ev.commands());   // 처리기가 뺀 이름만 뺀다(더한 이름은 무시)
-        };
-        if (!treeEvent) return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), names);
-        // Paper sendCommands: 트리를 비동기 스레드에서 만들어 AsyncPlayerSendCommandsEvent(hasFiredAsync=false) → 메인에서 같은 이벤트(true) → PlayerCommandSendEvent → 전송.
-        var apiPlayer = server.plugins().player(player);
-        return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced(), client -> {
-            runAsyncPhase(() -> events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, true, client, false)));
-            runGlobalPhase(() -> events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, false, client, true)));
-        }, names);
+    public void sendCommands(Player player) {
+        int ticket = player.askCommandTree();
+        CommandSource source = CommandSource.player(server, player);
+        onTreeThread(player, () -> {
+            var tree = CommandTreePacket.toClient(dispatcher.getRoot(), source, sendNamespaced());
+            var events = server.events();
+            boolean sendEvent = events.hasSubscribers(org.domi.furnace.api.event.player.PlayerCommandSendEvent.class);
+            boolean treeEvent = events.hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class);
+            if (!sendEvent && !treeEvent) {
+                player.sendCommandTree(ticket, CommandTreePacket.fromClient(tree));
+                return;
+            }
+            var apiPlayer = server.plugins().player(player);
+            java.util.Set<String> names = CommandTreePacket.rootNames(tree);   // PlayerCommandSendEvent 는 처리기가 트리를 고치기 전의 이름을 본다
+            if (treeEvent) events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, true, tree, false));
+            Runnable main = () -> {
+                if (player.isDisconnected()) return;
+                if (treeEvent) events.call(new org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent(apiPlayer, false, tree, true));
+                if (sendEvent) {
+                    var kept = events.call(new org.domi.furnace.api.event.player.PlayerCommandSendEvent(apiPlayer, new java.util.LinkedHashSet<>(names))).commands();
+                    for (String n : names) if (!kept.contains(n)) tree.removeChild(n);   // 처리기가 뺀 이름만 뺀다(더한 이름은 무시)
+                }
+                onTreeThread(player, () -> player.sendCommandTree(ticket, CommandTreePacket.fromClient(tree)));
+            };
+            try {
+                server.scheduler().global().execute(main);
+            } catch (java.util.concurrent.RejectedExecutionException closed) {
+                main.run();   // 서버가 멈추는 중
+            }
+        });
     }
 
-    /** Paper "Paper Async Command Builder Thread Pool" 자리 — 이벤트 처리기가 전역 스레드를 막지 않게 별도 스레드에서 돌리고 끝나길 기다린다. */
+    private static void onTreeThread(Player player, Runnable work) {
+        COMMAND_BUILDER_POOL.execute(() -> {
+            try {
+                if (!player.isDisconnected()) work.run();
+            } catch (RuntimeException | Error e) {
+                log.error(Lang.t("cmd.tree-failed", player.name()), e);
+            }
+        });
+    }
+
+    /** source 가 쓸 수 있는 명령 트리(이벤트 없이 부른 스레드에서). */
+    public CommandTreePacket treeFor(CommandSource source) { return CommandTreePacket.forSource(dispatcher.getRoot(), source, sendNamespaced()); }
+
+    /** Paper "Paper Async Command Builder Thread Pool" 자리. */
     private static final java.util.concurrent.ExecutorService COMMAND_BUILDER_POOL = java.util.concurrent.Executors.newFixedThreadPool(2, new java.util.concurrent.ThreadFactory() {
         private final java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
 
@@ -254,40 +263,6 @@ public final class Commands {
             return t;
         }
     });
-
-    private static final long PHASE_WAIT_SECONDS = 10;
-
-    private void runAsyncPhase(Runnable r) {
-        join(COMMAND_BUILDER_POOL.submit(r));
-    }
-
-    /** 전역 스레드에서 돌린다(이미 전역 스레드면 바로). 전역 스레드가 안 돌아 시간이 지나면 이 스레드에서 돌린다. */
-    private void runGlobalPhase(Runnable r) {
-        var global = server.scheduler().global();
-        if (((ThreadOwner) global).isOwnerThread()) {
-            r.run();
-            return;
-        }
-        var done = new java.util.concurrent.CompletableFuture<Void>();
-        global.execute(() -> {
-            try { r.run(); done.complete(null); } catch (Throwable t) { done.completeExceptionally(t); }
-        });
-        join(done);
-    }
-
-    private static void join(java.util.concurrent.Future<?> f) {
-        try {
-            f.get(PHASE_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (java.util.concurrent.ExecutionException e) {
-            if (e.getCause() instanceof RuntimeException re) throw re;
-            throw new IllegalStateException(e.getCause());
-        } catch (java.util.concurrent.TimeoutException e) {
-            throw new IllegalStateException("AsyncPlayerSendCommandsEvent timed out", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        }
-    }
 
     /**
      * AsyncPlayerSendSuggestionsEvent(Paper): 구독자가 있을 때만 부른다. 후보가 비면 취소된 채로 불리고, 취소로 끝나면 null(보내지 않음).

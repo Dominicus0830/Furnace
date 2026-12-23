@@ -289,6 +289,16 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void whenGone(org.domi.furnace.api.entity.Player player, Runnable task) {
+        if (player instanceof PlayerHandle ph) ph.gone.add(task);
+    }
+
+    @Override
+    public void whenUnloaded(org.domi.furnace.api.world.World world, Runnable task) {
+        if (world instanceof WorldHandle wh) wh.gone.add(task);
+    }
+
+    @Override
     public java.util.List<java.util.UUID> trackingPlayers(Entity entity) {
         java.util.List<Player> viewers = java.util.List.of();
         if (entity instanceof PlayerHandle ph) {
@@ -650,10 +660,12 @@ public final class InternalsImpl implements Internals {
             return type.isInstance(p) ? type.cast(p) : cast(p, type, "player " + p.name());
         }
         if (entity instanceof EntityHandle eh) {
-            if (!(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) {
+            // 지워지면 대기열이 엔티티를 놓는다 — 그 뒤에는 핸들이 기억한 마지막 객체(Paper 는 참조를 든 플러그인이 계속 읽고 쓴다)
+            var e = eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity now ? now : eh.lastServerEntity();
+            if (e == null || (eh.tasks().owner() != e || e.isRemoved()) && !(e.isRemoved() && ownsRemoved(e))) {
                 throw new IllegalStateException("the entity is gone: " + eh.uniqueId());
             }
-            if (!ownsOnCurrentThread(e)) throw notOwner("entity " + eh.type());
+            if (!e.isRemoved() && !ownsOnCurrentThread(e)) throw notOwner("entity " + eh.type());
             return type.isInstance(e) ? type.cast(e) : cast(e, type, "entity " + eh.type());
         }
         throw ChunkInternalsImpl.ForeignEntity.reject(entity, "not an entity handle created by the Furnace server");
@@ -665,6 +677,11 @@ public final class InternalsImpl implements Internals {
     }
 
     /** 지금 스레드가 e 를 가진 region 을 돌리는 중인가 — e 가 있는 청크의 주인 region 이 이 스레드이고 그 region 에 e 가 들어 있어야 한다. */
+    /** 지워진 엔티티(취소된 발사 등): Paper 처럼 계속 읽고 쓴다. 판정은 핸들의 isOwnedByCurrentThread 와 같다. */
+    private boolean ownsRemoved(org.domi.furnace.server.entity.Entity e) {
+        return org.domi.furnace.server.world.RegionBorrow.claimEntity(e) || e.level().isOwnerThread();
+    }
+
     private boolean ownsOnCurrentThread(org.domi.furnace.server.entity.Entity e) {
         World w = host.core().world(e.dimensionKey());
         if (w == null) return false;

@@ -109,7 +109,7 @@ public final class PaperSpawnEntities {
         return e;
     }
 
-    private static ItemStack stack(String name) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), 1); }
+    static ItemStack stack(String name) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), 1); }
 
     private static Pos containing(double x, double y, double z) {
         return new Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));

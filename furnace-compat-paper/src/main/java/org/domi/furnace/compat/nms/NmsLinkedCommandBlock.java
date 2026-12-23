@@ -1,6 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import java.lang.ref.WeakReference;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BaseCommandBlock;
@@ -22,12 +21,12 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
     /** Paper 설정 {@code command-blocks.permissions-level} 의 기본값(바닐라 명령 블록은 늘 2). */
     private static final int COMMAND_BLOCK_PERMISSION_LEVEL = 2;
 
-    private final WeakReference<CommandBlockEntity> be;
+    private final CommandBlockEntity be;
     private final NmsCommandBlockState state;
 
     public NmsLinkedCommandBlock(CommandBlockEntity be) {
         super();
-        this.be = new WeakReference<>(be);
+        this.be = be;
         this.state = new NmsCommandBlockState(new NmsCommandBlockState.Host() {
             @Override public boolean detached() { return false; }
 
@@ -35,11 +34,7 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
         });
     }
 
-    private CommandBlockEntity entity() {
-        CommandBlockEntity e = be.get();
-        if (e == null) throw new IllegalStateException("the command block entity of this view was garbage collected");
-        return e;
-    }
+    private CommandBlockEntity entity() { return be; }
 
     @Override
     public boolean furnaceBound() { return state != null; }

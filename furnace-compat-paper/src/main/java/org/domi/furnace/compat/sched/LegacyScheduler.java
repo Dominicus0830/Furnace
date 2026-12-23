@@ -7,7 +7,7 @@
 //    그래서 모든 옛 작업이 한 박자를 공유하고, 같은 틱 안의 순서가 Bukkit 과 같으며(반복 작업은 처음 만든 순서를 지킨다),
 //    작업 안에서 runTask 를 하면 같은 틱에 이어서 돈다. 반복 작업의 다음 회차는 이번 비움이 끝난 뒤 들어간다.
 //    운영 서버에서 박동의 간격은 서버의 전역 지연(벽시계 50ms, 느리면 밀림)을 따르고, 시험 서버에서는 tick() 한 번이 한 박동이다.
-//  - 비동기 작업은 자기 대기열(PriorityQueue)을 따로 갖고, 박동은 "이번 틱" 메시지를 관리 스레드("Craft Async Scheduler Management Thread", 하나)에 보낼 뿐이다 —
+//  - 비동기 작업은 자기 대기열을 따로 갖고, 박동은 "이번 틱" 메시지를 관리 스레드("Craft Async Scheduler Management Thread", 하나)에 보낼 뿐이다 —
 //    대기열을 비우고 풀로 넘기는 일은 관리 스레드가 한다(Paper Improved-Async-Task-Scheduler: 전역 스레드는 비동기 작업의 정리·스레드 만들기를 안 한다).
 //    박동은 비동기 메시지를 동기 대기열 비우기보다 먼저 보낸다(CraftScheduler.mainThreadHeartbeat 순서) — 그래서 동기 작업이 같은 틱에 건 비동기 작업은 다음 틱에 돈다.
 //    풀은 Paper 1.21.1 CraftAsyncScheduler 와 같은 모양이다: 코어 4·최대 무제한·30초 놀면 정리·대기열 없음(SynchronousQueue), 스레드 이름
@@ -24,8 +24,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -76,11 +76,15 @@ public final class LegacyScheduler {
     /** 몸통이 도는 중인 비동기 작업(취소됐어도 끝나기 전까지 남는다). */
     private final Map<Integer, Task> asyncRunning = new ConcurrentHashMap<>();
     private final PluginTaskBook<Task> book = new PluginTaskBook<>(Task::cancel);
-    /** 동기 대기열: (다음 실행 틱, 번호) 순. queue 의 모니터로 보호한다. */
-    private final PriorityQueue<Task> queue = new PriorityQueue<>(
+    /**
+     * 동기 대기열: (다음 실행 틱, 번호) 순. queue 의 모니터로 보호한다. 취소한 작업을 바로 빼려고 힙이 아니라 트리다
+     * (Paper 도 다음 틱에 뺀다) — 남겨 두면 긴 지연을 걸고 취소하는 플러그인(전투 시간 재기 등)의 작업과 그것이 쥔 플레이어가 원래 돌 틱까지 남는다.
+     * nextRun 은 대기열 밖에서만 바꾼다.
+     */
+    private final TreeSet<Task> queue = new TreeSet<>(
             Comparator.<Task>comparingLong(t -> t.nextRun).thenComparingInt(t -> t.id));
     /** 비동기 대기열(CraftAsyncScheduler.pending): 관리 스레드가 비운다. asyncQueue 의 모니터로 보호한다. */
-    private final PriorityQueue<Task> asyncQueue = new PriorityQueue<>(
+    private final TreeSet<Task> asyncQueue = new TreeSet<>(
             Comparator.<Task>comparingLong(t -> t.nextRun).thenComparingInt(t -> t.id));
     /** CraftAsyncScheduler.management: 비동기 대기열을 비우고 풀로 넘기는 스레드 하나. */
     private final ExecutorService management = Executors.newSingleThreadExecutor(r -> {
@@ -400,11 +404,11 @@ public final class LegacyScheduler {
         Task t = new Task(ids.incrementAndGet(), plugin, runnable, sync, period, onCancel, syncCall);
         tasks.put(t.id, t);
         book.add(plugin, t);
-        PriorityQueue<Task> q = sync ? queue : asyncQueue;
+        TreeSet<Task> q = sync ? queue : asyncQueue;
         synchronized (q) {
             // 비동기는 지연 0 도 다음 틱(Paper 는 "이번 틱 비우기" 와 겹치면 같은 틱에 돌 수 있는 경합이 있지만, 여기서는 항상 다음 틱으로 못 박는다)
             t.nextRun = tick + (sync ? delay : Math.max(1L, delay));
-            q.add(t);
+            if (!t.cancelled) q.add(t);   // 표에 넣은 뒤 다른 스레드가 이미 취소했을 수 있다
         }
         return t;
     }
@@ -437,9 +441,10 @@ public final class LegacyScheduler {
             while (true) {
                 Task t;
                 synchronized (asyncQueue) {
-                    t = asyncQueue.peek();
-                    if (t == null || t.nextRun > now) break;
-                    asyncQueue.poll();
+                    if (asyncQueue.isEmpty()) break;
+                    t = asyncQueue.first();
+                    if (t.nextRun > now) break;
+                    asyncQueue.pollFirst();
                 }
                 if (t.cancelled) continue;
                 t.arrive(now);
@@ -463,9 +468,10 @@ public final class LegacyScheduler {
         while (true) {
             Task t;
             synchronized (queue) {
-                t = queue.peek();
-                if (t == null || t.nextRun > now) break;
-                queue.poll();
+                if (queue.isEmpty()) break;
+                t = queue.first();
+                if (t.nextRun > now) break;
+                queue.pollFirst();
             }
             if (t.cancelled) continue;
             t.arrive(now);
@@ -619,7 +625,16 @@ public final class LegacyScheduler {
             cancelled = true;
             tasks.remove(id);
             book.remove(plugin, this);
+            unqueue();
             return true;
+        }
+
+        /** 대기열에서 뺀다. 도는 중이라 대기열에 없으면 아무 일도 없다(다시 넣는 쪽이 같은 모니터 안에서 cancelled 를 본다). */
+        private void unqueue() {
+            TreeSet<Task> q = sync ? queue : asyncQueue;
+            synchronized (q) {
+                q.remove(this);
+            }
         }
 
         @Override
@@ -643,6 +658,7 @@ public final class LegacyScheduler {
             cancelled = true;
             tasks.remove(id);
             book.remove(plugin, this);
+            unqueue();
             if (onCancel != null && claimed.compareAndSet(false, true)) onCancel.run();
         }
     }

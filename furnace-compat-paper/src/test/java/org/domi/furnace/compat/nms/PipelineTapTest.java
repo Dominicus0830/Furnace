@@ -249,6 +249,33 @@ class PipelineTapTest {
         assertTrue(tp.isConnected());
     }
 
+    /** 처리기가 받은 shim 의 필드를 리플렉션으로 고치고 같은 객체를 넘겨도(흔한 플러그인 방법) 고친 값이 나간다. 값이 숫자뿐인 패킷은 되돌려 견주지 않는 짧은 길이 있다. */
+    @Test
+    void editingNumbersInsideTheSamePacketObjectReachesTheClient() throws Exception {
+        Handler h = add();
+        var field = java.util.Arrays.stream(ClientboundSetTimePacket.class.getDeclaredFields()).filter(f -> f.getName().equals("gameTime")).findFirst().orElseThrow();
+        field.setAccessible(true);
+        java.util.function.Consumer<Object> edit = p -> {
+            if (!(p instanceof ClientboundSetTimePacket t) || t.getGameTime() != -72) return;
+            try {
+                field.set(t, -73L);
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+        };
+        h.onWrite = p -> {
+            if (p instanceof ClientboundBundlePacket b) b.subPackets().forEach(edit);
+            else edit.accept(p);
+            return p;
+        };
+        tp.clearReceived();
+        player.sendPacket(time(-71));
+        player.sendPacket(time(-72));
+        player.sendPacketBundle(time(-72), time(-74));
+        settle();
+        assertEquals(List.of(-71L, -73L, -73L, -74L), tp.received(PacketTypes.Clientbound.SET_TIME).stream().map(t -> t.gameTime()).filter(t -> t < 0).toList());
+    }
+
     @Test
     void handlerSeesChangesAndDropsWhatTheClientSends() throws Exception {
         Handler h = add();

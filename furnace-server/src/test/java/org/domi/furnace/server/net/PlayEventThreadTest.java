@@ -297,4 +297,35 @@ class PlayEventThreadTest {
         assertEquals("PlayerLinksSendEvent global", log.get(0));
         assertTrue(log.stream().allMatch(l -> l.endsWith(" global")), log.toString());
     }
+
+    /** 명령 트리를 고치는 처리기가 막혀 있어도 그것을 시킨 region 틱은 기다리지 않는다(부활·차원 이동 때마다 틱이 멈추면 안 된다). */
+    @Test
+    void regionTicksDoNotWaitForTheCommandTree() throws Exception {
+        CountDownLatch entered = new CountDownLatch(1), gate = new CountDownLatch(1);
+        try (TestClient c = TestClient.join(port, "Alex")) {
+            Player p = online(c);
+            on(org.domi.furnace.api.event.player.AsyncPlayerSendCommandsEvent.class, e -> {
+                if (e.hasFiredAsync()) return;
+                entered.countDown();
+                try {
+                    assertTrue(gate.await(15, TimeUnit.SECONDS));
+                } catch (InterruptedException x) {
+                    throw new AssertionError(x);
+                }
+            });
+            on(PlayerCommandSendEvent.class, e -> { });
+            CountDownLatch returned = new CountDownLatch(1);
+            p.runOnOwner(() -> {
+                core.sendPlayerPermissionLevel(p);
+                returned.countDown();
+            });
+            assertTrue(entered.await(15, TimeUnit.SECONDS));
+            assertTrue(returned.await(5, TimeUnit.SECONDS), "region 틱은 이어진다");
+            gate.countDown();
+            until(() -> log.contains("PlayerCommandSendEvent global"), "두 이벤트가 차례로 불린다: " + log);
+        }
+        assertEquals(3, log.size(), log.toString());
+        assertTrue(log.get(0).startsWith("AsyncPlayerSendCommandsEvent Furnace Async Command Builder"), log.get(0));
+        assertEquals(List.of("AsyncPlayerSendCommandsEvent global", "PlayerCommandSendEvent global"), log.subList(1, 3));
+    }
 }

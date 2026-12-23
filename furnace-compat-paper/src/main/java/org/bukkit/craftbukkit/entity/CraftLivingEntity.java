@@ -20,7 +20,19 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public <T extends org.bukkit.entity.Projectile> T launchProjectile(Class<? extends T> projectile, org.bukkit.util.Vector velocity,
                                                                        java.util.function.Consumer<? super T> function) {
-        throw new UnsupportedFeature("LivingEntity#launchProjectile", "the Furnace handle has no way yet to launch a projectile");
+        String kind = org.domi.furnace.compat.paper.ProjectileKinds.of(projectile);
+        if (velocity != null) velocity.checkFinite();
+        double[] v = velocity == null ? null : new double[] {velocity.getX(), velocity.getY(), velocity.getZ()};
+        var world = ((org.bukkit.craftbukkit.CraftWorld) getWorld()).furnaceHandle();
+        var made = kind == null ? null : world.launchProjectileNow(furnaceHandle(), kind, v, function == null ? null : e -> {
+            @SuppressWarnings("unchecked")
+            T before = (T) org.domi.furnace.compat.paper.Compat.entity(e);
+            function.accept(before);
+        });
+        com.google.common.base.Preconditions.checkArgument(made != null, "Projectile (%s) not supported", projectile.getName());
+        @SuppressWarnings("unchecked")
+        T out = (T) org.domi.furnace.compat.paper.Compat.entity(made);
+        return out;
     }
 
     private org.domi.furnace.api.entity.LivingEntity living() { return (org.domi.furnace.api.entity.LivingEntity) furnaceHandle(); }

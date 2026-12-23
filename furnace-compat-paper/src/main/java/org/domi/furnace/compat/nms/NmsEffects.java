@@ -35,6 +35,11 @@ public final class NmsEffects {
         World w = world(level, what);
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         var br = NmsChunks.bridge();
+        if (br.blockEffectInert(kind, a)) return;   // 돌·흙처럼 이웃 갱신에 반응 없는 블록 — WorldEdit 이 놓은 칸마다 여섯 번 보낸다
+        if (syncOwned(br, w, kind, x, y, z)) {
+            br.blockEffectNow(w, kind, x, y, z, a, b, c, other);
+            return;
+        }
         if (!br.isLoaded(w, x >> 4, z >> 4)) return;
         if (br.ownsChunk(w, x >> 4, z >> 4)) {
             syncAround(w, kind, x, y, z);
@@ -114,14 +119,33 @@ public final class NmsEffects {
      * 그 청크는 맞추지 않는다(설계 3장 한계). 변경 방송·POI·예약 틱은 원점 칸만 본다 — 원점 청크만 맞춘다.
      */
     private static void syncAround(World w, int kind, int x, int y, int z) {
-        int cx = x >> 4, cz = z >> 4;
-        int r = kind == SEND_BLOCK_UPDATED || kind == BLOCK_CHANGED || kind == POI || kind == POI_ADD || kind == POI_REMOVE || kind == SCHEDULE_BLOCK_TICK || kind == SCHEDULE_FLUID_TICK ? 0 : 1;
         var b = NmsChunks.bridge();
+        if (syncOwned(b, w, kind, x, y, z)) return;
+        int cx = x >> 4, cz = z >> 4, r = radius(kind);
         for (int dz = -r; dz <= r; dz++) {
-            for (int dx = -r; dx <= r; dx++) {
-                if (b.chunkShim(w, cx + dx, cz + dz) instanceof net.minecraft.world.level.chunk.ChunkAccess c) c.furnaceOwnerSyncAt(y);
-            }
+            for (int dx = -r; dx <= r; dx++) syncChunk(b, w, cx + dx, cz + dz, y);
         }
+    }
+
+    /** {@link #syncAround} 의 빠른 길: 원점 청크를 이미 가졌을 때만(아니면 거짓 — 아무것도 안 했다). 청크 표를 칸마다 열여덟 번 찾지 않는다. */
+    private static boolean syncOwned(ChunkInternals b, World w, int kind, int x, int y, int z) {
+        int cx = x >> 4, cz = z >> 4, r = radius(kind);
+        Object[] shims = new Object[(2 * r + 1) * (2 * r + 1)];
+        int missing = b.ownedChunkShims(w, cx, cz, r, shims);
+        if (missing == -1) return false;
+        for (int i = 0; i < shims.length; i++) {
+            if ((missing >> i & 1) != 0) syncChunk(b, w, cx + i % (2 * r + 1) - r, cz + i / (2 * r + 1) - r, y);
+            else if (shims[i] instanceof net.minecraft.world.level.chunk.ChunkAccess c) c.furnaceOwnedSyncAt(y);
+        }
+        return true;
+    }
+
+    private static void syncChunk(ChunkInternals b, World w, int cx, int cz, int y) {
+        if (b.chunkShim(w, cx, cz) instanceof net.minecraft.world.level.chunk.ChunkAccess c) c.furnaceOwnerSyncAt(y);
+    }
+
+    private static int radius(int kind) {
+        return kind == SEND_BLOCK_UPDATED || kind == BLOCK_CHANGED || kind == POI || kind == POI_ADD || kind == POI_REMOVE || kind == SCHEDULE_BLOCK_TICK || kind == SCHEDULE_FLUID_TICK ? 0 : 1;
     }
 
     /** 시험용 — 그 조각의 실패 경고를 이미 냈는가. */

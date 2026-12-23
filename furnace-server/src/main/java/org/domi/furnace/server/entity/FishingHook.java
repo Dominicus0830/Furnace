@@ -296,7 +296,7 @@ public class FishingHook extends Projectile {
     public void setHookedInField(Object e) { hookedIn = e; }
 
     private void setHookedEntity(Object e) {
-        hookedIn = e;
+        hookedIn = EntityTarget.unwrap(e);
         entityData.set(DATA_HOOKED_ENTITY, e == null ? 0 : hId() + 1);
     }
 

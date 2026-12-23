@@ -100,6 +100,8 @@ public final class ApiConvert {
     public static int stateId(BlockData data, BlockRegistry blocks) {
         int def = blocks.defaultStateId(data.type());   // 모르는 블록이면 IllegalArgumentException
         if (data.properties().isEmpty()) return def;
+        LastState last = lastState;
+        if (last != null && last.data == data && last.blocks == blocks) return last.id;
         Map<String, String> merged = new TreeMap<>(block(def, blocks).properties());
         for (var e : data.properties().entrySet()) {
             if (!merged.containsKey(e.getKey())) throw new IllegalArgumentException("no such property: " + data);
@@ -107,8 +109,13 @@ public final class ApiConvert {
         }
         int id = blocks.exactStateId(org.domi.furnace.server.world.BlockStateKey.of(data.type(), merged));
         if (id < 0) throw new IllegalArgumentException("unknown block state: " + data);
+        lastState = new LastState(data, blocks, id);
         return id;
     }
+
+    /** 마지막에 푼 (불변 값 객체 → 번호). 같은 BlockData 로 수만 칸을 채우는 플러그인이 칸마다 속성 표를 새로 만들지 않게. 불변 묶음이라 경합해도 옳다. */
+    private record LastState(BlockData data, BlockRegistry blocks, int id) {}
+    private static LastState lastState;
 
     // ------------------------------------------------------------------ 창
 

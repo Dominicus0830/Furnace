@@ -377,7 +377,10 @@ public final class ChunkPipeline {
     private static final class Proto {
         final int cx, cz;
         ChunkColumn col;
-        final int[] biomeIds;
+        private int[] biomeIds;      // 압축해 둔 동안은 null(biomes)
+        private int[] biomeTable;    // 압축: 나온 순서대로의 바이옴
+        private byte[] biomeCells;   // 압축: 칸마다 biomeTable 의 자리(한 가지뿐이면 null)
+        private int biomeCount;
         final Set<String> biomeNames;
         boolean decorated;   // 이 origin 의 장식을 마쳤다
         boolean spilled;     // 이웃(또는 자신)의 장식이 이 청크에 썼을 수 있다 — 버리면 다시 만들 수 없다
@@ -389,11 +392,50 @@ public final class ChunkPipeline {
         Proto(int cx, int cz, ChunkColumn col, int[] biomeIds, Set<String> biomeNames) {
             this.cx = cx; this.cz = cz; this.col = col; this.biomeIds = biomeIds; this.biomeNames = biomeNames;
         }
+
+        /** 칸(4×4×4)별 바이옴. 압축돼 있으면 펼친다 — 식으면 {@link #pack} 이 다시 압축한다. */
+        int[] biomes() {
+            int[] ids = biomeIds;
+            if (ids != null) return ids;
+            ids = new int[biomeCount];
+            if (biomeCells == null) java.util.Arrays.fill(ids, biomeTable[0]);
+            else for (int i = 0; i < ids.length; i++) ids[i] = biomeTable[biomeCells[i] & 0xFF];
+            biomeIds = ids;
+            return ids;
+        }
+
+        /** 바이옴 표를 압축한다(청크당 6KB → 보통 1.5KB 이하). 값은 그대로다. */
+        void packBiomes() {
+            int[] ids = biomeIds;
+            if (ids == null || ids.length == 0) return;
+            if (biomeTable == null) {   // 바이옴은 만든 뒤 안 바뀌어 한 번 만든 압축본을 계속 쓴다
+                int[] table = new int[8];
+                byte[] cells = new byte[ids.length];
+                int n = 0, last = 0;
+                for (int i = 0; i < ids.length; i++) {
+                    if (n == 0 || table[last] != ids[i]) {
+                        for (last = 0; last < n && table[last] != ids[i]; ) last++;
+                        if (last == n) {
+                            if (n == 256) return;   // 한 청크에 256가지가 넘는다 — 펼친 채로 둔다
+                            if (n == table.length) table = java.util.Arrays.copyOf(table, n * 2);
+                            table[n++] = ids[i];
+                        }
+                    }
+                    cells[i] = (byte) last;
+                }
+                biomeCount = ids.length;
+                biomeCells = n == 1 ? null : cells;
+                biomeTable = java.util.Arrays.copyOf(table, n);
+            }
+            biomeIds = null;
+        }
     }
 
     private final ConcurrentHashMap<Long, CompletableFuture<Proto>> sharedPristine = new ConcurrentHashMap<>();
     /** 장식용 구조물 시작점(요청 단계에서 있는지 보고, 레인에서 처음 것만 넣는다). */
     private final ConcurrentHashMap<Long, List<StructureStart>> decoStarts = new ConcurrentHashMap<>();
+    /** 계산 중이거나 아직 decoStarts 에 안 넣은 시작점 — 옆 청크들이 같은 것을 다시 계산하지 않고 나눠 쓴다. */
+    private final ConcurrentHashMap<Long, CompletableFuture<List<StructureStart>>> decoStartsPending = new ConcurrentHashMap<>();
     // ---- 아래는 장식 레인 전용 ----
     private final java.util.HashMap<Long, Proto> store = new java.util.HashMap<>();
     // 오래 쓰이지 않았지만 다시 만들 수 없는 청크(이웃 장식이 써 넣은 시야 가장자리 등) — 섹션을 압축해 따로 둔다.
@@ -451,14 +493,15 @@ public final class ChunkPipeline {
                 if (decoStarts.containsKey(key)) continue;
                 List<StructureStart> cached = source.cachedStructureStarts(nx, nz);
                 starts.put(key, cached != null ? CompletableFuture.completedFuture(cached)
-                    : CompletableFuture.supplyAsync(() -> source.structureStartsFresh(nx, nz), genPool));
+                    : decoStartsPending.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(() -> source.structureStartsFresh(nx, nz), genPool)));
             }
         }
         List<CompletableFuture<?>> all = new ArrayList<>(protos.size() + starts.size());
         all.addAll(protos);
         all.addAll(starts.values());
         return CompletableFuture.allOf(all.toArray(new CompletableFuture[0]))
-            .thenApplyAsync(__ -> finalizeShared(cx, cz, protos, starts), lane);
+            .thenApplyAsync(__ -> finalizeShared(cx, cz, protos, starts), lane)
+            .whenComplete((c, failed) -> starts.forEach(decoStartsPending::remove));   // 성공이면 decoStarts 에 있고, 실패면 다음 요청이 새로 계산한다
     }
 
     private ChunkColumn finalizeShared(int cx, int cz, List<CompletableFuture<Proto>> protos,
@@ -531,7 +574,7 @@ public final class ChunkPipeline {
         Proto[] grid = gridAround(ox, oz);
         ChunkColumn[] cols = new ChunkColumn[grid.length];
         int[][] biomes = new int[grid.length][];
-        for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomeIds; }
+        for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomes(); }
         FeatureWorldView view = new FeatureWorldView(cols, biomes, ox, oz, ox, oz, GRID_RADIUS, false, source.seed()).generating();
         Set<String> neighborBiomes = new java.util.HashSet<>();
         for (int sdz = -1; sdz <= 1; sdz++)
@@ -564,7 +607,7 @@ public final class ChunkPipeline {
         Proto[] grid = gridAround(c.cx, c.cz);
         ChunkColumn[] cols = new ChunkColumn[grid.length];
         int[][] biomes = new int[grid.length][];
-        for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomeIds; }
+        for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomes(); }
         FeatureWorldView view = new FeatureWorldView(cols, biomes, c.cx, c.cz, c.cx, c.cz, GRID_RADIUS, true, source.seed()).generating();
         List<int[]> fluidTicks = postProcessMarks(view, marks, c.cx, c.cz);
         c.col.clearPostProcessMarks();
@@ -689,6 +732,7 @@ public final class ChunkPipeline {
 
     /** 펼친 섹션을 팔레트로 압축한다(청크당 약 180KB → 25KB). 블록은 그대로라 장식 결과가 같다. */
     private static void pack(Proto p) {
+        p.packBiomes();
         if (p.packed) return;
         p.packed = true;
         p.opened = p.col.openSections();
@@ -703,11 +747,17 @@ public final class ChunkPipeline {
         if (idlePackArmed) return;
         idlePackArmed = true;
         long seen = finalizes;
-        CompletableFuture.delayedExecutor(idlePackMillis, java.util.concurrent.TimeUnit.MILLISECONDS, lane).execute(() -> {
-            idlePackArmed = false;
-            if (finalizes != seen) armIdlePack();
-            else for (Proto p : store.values()) pack(p);
+        var ref = new java.lang.ref.WeakReference<>(this);   // 예약이 내린 월드의 생성기를 붙들지 않게
+        CompletableFuture.delayedExecutor(idlePackMillis, java.util.concurrent.TimeUnit.MILLISECONDS, Runnable::run).execute(() -> {
+            ChunkPipeline p = ref.get();
+            if (p != null) p.lane.execute(() -> p.idlePackDue(seen));
         });
+    }
+
+    private void idlePackDue(long seen) {
+        idlePackArmed = false;
+        if (finalizes != seen) armIdlePack();
+        else for (Proto p : store.values()) pack(p);
     }
 
     /** 시험용: 저장소를 지금 모두 압축한다. */
@@ -717,8 +767,8 @@ public final class ChunkPipeline {
     int unpackedProtos() {
         return CompletableFuture.supplyAsync(() -> {
             int n = 0;
-            for (Proto p : store.values()) if (p.col.anyScratchOpen()) n++;
-            for (Proto p : parked.values()) if (p.col.anyScratchOpen()) n++;
+            for (Proto p : store.values()) if (p.col.anyScratchOpen() || p.biomeIds != null) n++;
+            for (Proto p : parked.values()) if (p.col.anyScratchOpen() || p.biomeIds != null) n++;
             return n;
         }, lane).join();
     }
