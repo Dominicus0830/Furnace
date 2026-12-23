@@ -21,6 +21,8 @@ public enum Pose {
     SHOOTING("shooting"),
     INHALING("inhaling");
 
+    private static final Pose[] BY_ID = values();
+
     private final String key;
 
     Pose(String key) { this.key = key; }
@@ -31,7 +33,7 @@ public enum Pose {
     public int id() { return ordinal(); }
 
     public static Pose byId(int id) {
-        Pose[] v = values();
+        Pose[] v = BY_ID;
         return id >= 0 && id < v.length ? v[id] : STANDING;
     }
 

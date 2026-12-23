@@ -16,17 +16,18 @@ import org.domi.furnace.compat.nms.NmsPacketCodecs;
  */
 public class PacketDecoder<T extends PacketListener> extends ByteToMessageDecoder {
 
-    private final ProtocolInfo<T> protocolInfo;
+    /** 바닐라에서는 단계마다 처리기를 새로 만든다. 여기서는 한 처리기가 {@link Connection} 이 알려 주는 단계를 따라간다. */
+    volatile ProtocolInfo<T> protocolInfo;
 
     public PacketDecoder(ProtocolInfo<T> protocolInfo) { this.protocolInfo = protocolInfo; }
 
-    /** 패킷 바이트가 지나는 접속이면 진짜 채널과 잇는 처리기 — 플러그인 처리기를 지난 본문을 서버에 넘긴다(해석은 서버가 한다). */
-    volatile org.domi.furnace.compat.nms.WireLink wire;
+    /** 패킷 바이트가 지나는 접속이면 그 연결 — 플러그인 처리기를 지난 본문을 서버에 넘긴다(뒤에 패킷 객체를 보는 처리기가 있으면 풀어서 보인다). */
+    volatile Connection wired;
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-        org.domi.furnace.compat.nms.WireLink w = wire;
-        if (w != null && msg instanceof ByteBuf) w.toServer(msg);
+        Connection c = wired;
+        if (c != null && msg instanceof ByteBuf body) c.compatDecoded(ctx, body);
         else super.channelRead(ctx, msg);
     }
 

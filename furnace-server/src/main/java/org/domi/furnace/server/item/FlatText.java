@@ -21,11 +21,34 @@ public final class FlatText {
 
     /** 저장 문자열 → 바닐라가 다시 쓸 정규 문자열. */
     public static String canonical(String stored) {
-        return stable(parse(stored));
+        if (stored.length() > MAX_REMEMBERED) return stable(parse0(stored));
+        int slot = slot(stored);
+        Known k = KNOWN[slot];
+        if (k == null || !k.stored.equals(stored)) KNOWN[slot] = k = new Known(stored, stable(parse0(stored)));
+        return k.canonical;
     }
+
+    /** 최근에 푼 글(이름·설명은 같은 글이 되풀이된다). 글만으로 정해지는 값이라 버릴 때가 없고, 칸이 겹치면 새 것이 덮는다. */
+    private record Known(String stored, String canonical) {}
+
+    private record KnownText(String stored, Text text) {}
+
+    private static int slot(String stored) { return (stored.hashCode() * 0x9E3779B9) >>> (32 - 10); }
+
+    private static final int MAX_REMEMBERED = 512;
+    private static final Known[] KNOWN = new Known[1 << 10];
+    private static final KnownText[] TEXTS = new KnownText[1 << 10];
 
     /** 저장 문자열 → 텍스트. */
     public static Text parse(String stored) {
+        if (stored.length() > MAX_REMEMBERED) return parse0(stored);
+        int slot = slot(stored);
+        KnownText k = TEXTS[slot];
+        if (k == null || !k.stored.equals(stored)) TEXTS[slot] = k = new KnownText(stored, parse0(stored));
+        return k.text;
+    }
+
+    private static Text parse0(String stored) {
         JsonElement e;
         try {
             e = JsonParser.parseString(stored);   // Gson 기본(관대): 따옴표 없는 낱말도 문자열

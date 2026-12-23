@@ -19,7 +19,6 @@ public class Giant extends Monster {
 
     @Override
     public float getWalkTargetValue(Pos pos, ChunkLevel level) {
-        float f = level.getMaxLocalRawBrightness(pos) / 15.0F;
-        return f / (4.0F - 3.0F * f) - 0.5F;
+        return level.getPathfindingCostFromLightLevels(pos);
     }
 }

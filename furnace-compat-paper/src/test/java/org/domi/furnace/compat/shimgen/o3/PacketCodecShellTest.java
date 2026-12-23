@@ -45,6 +45,12 @@ class PacketCodecShellTest {
     private static final Set<String> ITEM_KINDS = Set.of("clientbound/container_set_content", "clientbound/container_set_slot", "clientbound/set_equipment",
             "clientbound/set_entity_data", "serverbound/container_click", "serverbound/set_creative_mode_slot");
 
+    /** 값끼리 바꾸는 다리가 없어 본문 바이트로 보여 주는 종류 — 다리를 지난 패킷도 바닐라 바이트 그대로여야 한다. */
+    private static final Set<String> SHOWN_BY_BYTES = Set.of("clientbound/block_entity_data", "clientbound/boss_event", "clientbound/commands",
+            "clientbound/explode", "clientbound/level_particles", "clientbound/login", "clientbound/map_item_data", "clientbound/merchant_offers",
+            "clientbound/open_screen", "clientbound/recipe", "clientbound/respawn", "clientbound/server_links", "clientbound/set_objective",
+            "clientbound/set_player_team", "clientbound/update_advancements", "clientbound/update_recipes", "clientbound/update_tags", "serverbound/custom_payload");
+
     @Test
     @SuppressWarnings("unchecked")
     void rewritesVanillaFramesByteForByte() throws Exception {
@@ -81,9 +87,11 @@ class PacketCodecShellTest {
             Map<String, String> failures = new TreeMap<>();
             List<String> empty = new ArrayList<>();
             Set<String> unusedGaps = new java.util.TreeSet<>(GAPS.keySet());
+            Set<String> compared = new java.util.HashSet<>();
             int kinds = 0, frames = 0;
             try {
                 var rewrite = sp.getMethod("rewrite", boolean.class, byte[].class);
+                var shown = sp.getMethod("shown", boolean.class, byte[].class);
                 var shimLeft = sp.getMethod("left", boolean.class, byte[].class);
                 for (boolean cb : new boolean[] {true, false}) {
                     for (var e : new TreeMap<>((Map<String, Integer>) vp.getMethod("kinds", boolean.class).invoke(null, cb)).entrySet()) {
@@ -112,6 +120,13 @@ class PacketCodecShellTest {
                                 continue;
                             }
                             if (why != null) failures.merge(name, why, (a, b) -> a.contains(b) || a.length() > 1500 ? a : a + "\n    " + b);
+                            if (!SHOWN_BY_BYTES.contains(name)) continue;
+                            Thread.currentThread().setContextClassLoader(shim);
+                            Object through = shown.invoke(null, cb, frame);
+                            if (through == null) continue;
+                            compared.add(name);
+                            String lost = through instanceof byte[] b ? difference(frame, b, null, false) : String.valueOf(through);
+                            if (lost != null) failures.merge(name + " (shown)", lost, (a, b) -> a.contains(b) || a.length() > 1500 ? a : a + "\n    " + b);
                         }
                     }
                 }
@@ -120,6 +135,8 @@ class PacketCodecShellTest {
                 System.out.println("[packet-codec] kinds " + kinds + ", frames " + frames + ", no sample " + empty + ", failing " + failures.keySet());
                 assertEquals(List.of(), empty, "kinds without a vanilla sample");
                 assertTrue(failures.isEmpty(), () -> "bytes differ from vanilla: " + failures);
+                assertEquals(SHOWN_BY_BYTES, compared, "kinds shown through their bytes that had a sample the server accepts");
+                assertEquals(Set.of("clientbound/bundle_delimiter"), ((Map<String, String>) sp.getMethod("notShown").invoke(null)).keySet(), "kinds that packet listeners cannot see");
                 assertEquals(Set.of(), unusedGaps, "gaps that are fixed now - remove them");
                 // 바닐라에도 STREAM_CODEC 이 없는 셋(묶음은 규약이 풀고, 플러그인 메시지는 단계마다 코덱이 따로다)
                 declared.values().removeIf("ok"::equals);

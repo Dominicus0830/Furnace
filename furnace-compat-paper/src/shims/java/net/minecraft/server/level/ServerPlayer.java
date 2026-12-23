@@ -64,6 +64,7 @@ class ServerPlayer {
         // Paper placeNewPlayer 는 늘 새 처리기를 단다(플러그인이 미리 단 것은 갈아 끼운다)
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
         transferCookieConnection = connection;
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().drive(cp.furnaceHandle(), furnaceBody());
         var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
         if (placed.isCompletedExceptionally()) placed.join();   // Paper 처럼 부른 쪽으로 던진다
         // 보통은 여기서 이미 끝났다 — 그 자리에서 해 오류가 부른 쪽에 보이게 한다. 앞 사람을 내보내야 했던 때처럼 늦게 끝나면 뒤에서 한다.
@@ -75,6 +76,23 @@ class ServerPlayer {
                 return null;
             });
         }
+    }
+
+    /** region 틱마다 도는 몸통: 이 객체의 {@code tick()}(하위 클래스의 재정의). 만든 플러그인이 꺼졌으면 내보낸다 — 닫힌 클래스 로더를 부르지 않게(Paper 에는 없는 안전장치). */
+    private Runnable furnaceBody() {
+        org.bukkit.plugin.Plugin owner = null;
+        if (getClass() != ServerPlayer.class) {
+            try {
+                owner = org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass());
+            } catch (IllegalArgumentException | IllegalStateException notAPluginClass) {
+                // 플러그인 로더 밖의 하위 클래스(시험 등) — 끌 플러그인이 없다
+            }
+        }
+        org.bukkit.plugin.Plugin made = owner;
+        return () -> {
+            if (made != null && !made.isEnabled()) getBukkitEntity().kickPlayer("Plugin disabled");
+            else tick();
+        };
     }
 
     /** 접속이 끝난 뒤: 저장이 없던 플레이어는 접속 전에 플러그인이 넣어 둔 물건을 서버 인벤토리에 옮긴다(Paper 는 같은 인벤토리 객체다). */
