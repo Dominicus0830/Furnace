@@ -114,7 +114,26 @@ class ServerGamePacketListenerImpl {
      * 바닐라 연결 틱. Furnace 는 서버가 이 연결의 몫(블록 변경 확인 알림·이동 검증 기준 맞추기·플레이어 틱·방치 확인)을 매 틱 스스로 하므로 따로 할 일이 없다.
      * 플러그인(GSit 등)은 텔레포트 직후에 부른다. Paper 와의 차이: 이 호출만큼 플레이어가 한 틱 더 돌지는 않는다(docs/user-todo/entries/2026-12-22-nms-connection-tick.md).
      */
-    public void tick() {}
+    public void tick() {
+        if (furnaceOwn) furnaceKeepConnectionAlive();   // 떨어진 처리기: 서버가 돌리지 않으므로 keep-alive 판정만(이동 검증은 없다)
+    }
+
+    /** Paper keepConnectionAlive(전체 껍데기의 몸통) — 하위 클래스가 덮었으면 그것이 불린다. */
+    private void furnaceKeepConnectionAlive() {
+        try {
+            var method = ServerCommonPacketListenerImpl.class.getDeclaredMethod("keepConnectionAlive");
+            method.setAccessible(true);
+            method.invoke(this);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error err) throw err;
+            throw new IllegalStateException("keepConnectionAlive", e);
+        } catch (NoSuchMethodException e) {
+            // 전체 껍데기가 없는 구성: 부를 몸통이 없다
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("keepConnectionAlive", e);
+        }
+    }
 
     /** 바닐라: 이동 검증의 처음·마지막 좋은 위치를 지금 위치로 맞춘다(플러그인이 플레이어를 탈것에 태운 직후 불러 되돌림 판정을 막는다). */
     public void resetPosition() {
@@ -272,6 +291,13 @@ class ServerGamePacketListenerImpl {
     // ---- 채팅 서명(docs/compat/player-lifecycle-chat-signing-2026-12-23.md): 값의 주인은 서버다 ----
 
     private org.domi.furnace.compat.nms.NmsChatSigning.Views furnaceChat;
+    private org.domi.furnace.compat.nms.NmsChatSigning.Own furnaceOwnChat;
+
+    /** 호환 모듈 전용: 떨어진 처리기의 채팅 서명 칸(서버에 물을 접속이 없어 바닐라 생성자처럼 새로 만든다). */
+    public synchronized org.domi.furnace.compat.nms.NmsChatSigning.Own furnaceOwnChat() {
+        if (furnaceOwnChat == null) furnaceOwnChat = new org.domi.furnace.compat.nms.NmsChatSigning.Own(player);
+        return furnaceOwnChat;
+    }
 
     /** 호환 모듈 전용: 이 접속의 채팅 서명 보기(하나). */
     public synchronized org.domi.furnace.compat.nms.NmsChatSigning.Views furnaceChat() {
