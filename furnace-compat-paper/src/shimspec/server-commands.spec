@@ -165,6 +165,8 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   keepAliveChallenge:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveChallenge port write
   latency:I => org.domi.furnace.compat.nms.NmsServerFields.listenerLatency port write
 class net.minecraft.server.network.ServerConnectionListener
+  # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
+  server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.connectionListenerServer pure
 class net.minecraft.server.network.ServerGamePacketListenerImpl
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.listenerChatSession read=any
 class net.minecraft.server.packs.PackResources
