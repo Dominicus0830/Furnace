@@ -1015,6 +1015,11 @@ C	net/minecraft/tags/TagNetworkSerialization	33	java/lang/Object	-	-	-	paper-ser
 Q	net/minecraft/tags/TagNetworkSerialization
 C	net/minecraft/tags/TagNetworkSerialization$NetworkPayload	49	java/lang/Object	-	-	25	paper-server-1.21.1
 Q	net/minecraft/tags/TagNetworkSerialization$NetworkPayload
+C	net/minecraft/util/ColorRGBA	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/util/ColorRGBA
+R	net/minecraft/util/ColorRGBA	rgba	I	-
+X	net/minecraft/util/ColorRGBA	toString
+M	net/minecraft/util/ColorRGBA	<init>	(I)V	1	-
 C	net/minecraft/util/DirectoryLock	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.21.1
 C	net/minecraft/util/InclusiveRange	65585	java/lang/Record	-	<T::Ljava/lang/Comparable<TT;>;>Ljava/lang/Record;	-	paper-server-1.21.1
 Q	net/minecraft/util/InclusiveRange
@@ -4702,6 +4707,8 @@ F	net/minecraft/world/level/block/AbstractSkullBlock	type	Lnet/minecraft/world/l
 C	net/minecraft/world/level/block/AirBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AmethystBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AmethystClusterBlock	33	net/minecraft/world/level/block/AmethystBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/AmethystClusterBlock	aabbOffset	F	18	-
+F	net/minecraft/world/level/block/AmethystClusterBlock	height	F	18	-
 C	net/minecraft/world/level/block/AnvilBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/AttachedStemBlock	33	net/minecraft/world/level/block/BushBlock	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/AttachedStemBlock	fruit	Lnet/minecraft/resources/ResourceKey;	18	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/block/Block;>;
@@ -4759,6 +4766,7 @@ F	net/minecraft/world/level/block/CampfireBlock	fireDamage	I	18	-
 F	net/minecraft/world/level/block/CampfireBlock	spawnParticles	Z	18	-
 C	net/minecraft/world/level/block/CandleBlock	33	net/minecraft/world/level/block/AbstractCandleBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CandleCakeBlock	33	net/minecraft/world/level/block/AbstractCandleBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/CandleCakeBlock	candleBlock	Lnet/minecraft/world/level/block/CandleBlock;	18	-
 C	net/minecraft/world/level/block/CarpetBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CarrotBlock	33	net/minecraft/world/level/block/CropBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CartographyTableBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -4782,6 +4790,7 @@ F	net/minecraft/world/level/block/ChorusFlowerBlock	plant	Lnet/minecraft/world/l
 C	net/minecraft/world/level/block/ChorusPlantBlock	33	net/minecraft/world/level/block/PipeBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/CocoaBlock	33	net/minecraft/world/level/block/HorizontalDirectionalBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/ColoredFallingBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/ColoredFallingBlock	dustColor	Lnet/minecraft/util/ColorRGBA;	18	-
 C	net/minecraft/world/level/block/CommandBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/GameMasterBlock	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/CommandBlock	automatic	Z	18	-
 C	net/minecraft/world/level/block/ComparatorBlock	33	net/minecraft/world/level/block/DiodeBlock	net/minecraft/world/level/block/EntityBlock	-	-	paper-server-1.21.1
@@ -4909,6 +4918,9 @@ C	net/minecraft/world/level/block/MangroveRootsBlock	33	net/minecraft/world/leve
 C	net/minecraft/world/level/block/MossBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MudBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MultifaceBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/MultifaceBlock	canMirrorX	Z	18	-
+F	net/minecraft/world/level/block/MultifaceBlock	canMirrorZ	Z	18	-
+F	net/minecraft/world/level/block/MultifaceBlock	canRotate	Z	18	-
 C	net/minecraft/world/level/block/MultifaceSpreader	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/block/MultifaceSpreader
 M	net/minecraft/world/level/block/MultifaceSpreader	<init>	(Lnet/minecraft/world/level/block/MultifaceBlock;)V	1	-

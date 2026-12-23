@@ -118,6 +118,20 @@ public final class NmsBlockFields {
         return SPREADERS.computeIfAbsent(self, b -> new net.minecraft.world.level.block.MultifaceSpreader((net.minecraft.world.level.block.MultifaceBlock) b));
     }
 
+    public static float amethystHeight(Block self) { return Float.parseFloat(param(self, "height")); }
+
+    public static float amethystAabbOffset(Block self) { return Float.parseFloat(param(self, "aabb_offset")); }
+
+    /** 정의 인자 falling_dust_color({@code #AARRGGBB}). */
+    public static net.minecraft.util.ColorRGBA dustColor(Block self) {
+        return new net.minecraft.util.ColorRGBA(Integer.parseUnsignedInt(param(self, "falling_dust_color").substring(1), 16));
+    }
+
+    public static net.minecraft.world.level.block.CandleBlock candleBlock(Block self) { return (net.minecraft.world.level.block.CandleBlock) blockParam(self, "candle"); }
+
+    /** 바닐라 1.21.1 덩굴·발광 이끼·스컬크 정맥은 {@code isFaceSupported} 가 모든 면에 참이라 돌리기·뒤집기가 다 된다. */
+    public static boolean multifaceTurns(Block self) { return true; }
+
     /** 인자가 가리키는 블록(감염 블록의 숙주·콘크리트 가루의 굳은 블록·죽은 산호·덫줄 갈고리·후렴 줄기·솔질 뒤 블록 등). */
     private static Block blockParam(Block self, String name) { return NmsBlocks.get(param(self, name)); }
 
