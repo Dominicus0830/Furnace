@@ -79,3 +79,6 @@ jvm.args
 # 서버 콘솔 명령 기록(JLine)
 .console_history
 __pycache__/
+
+# javac 인자 파일(로컬 컴파일 부산물)
+javac.*.args

@@ -85,6 +85,14 @@ class PlayerList {
     /** Paper: 발전 과제·태그·레시피를 다시 읽어 접속자에게 보낸다(Bukkit updateResources 와 같은 길 — 전역 스레드에서 돈다). */
     public void reloadResources() { CraftServer.INSTANCE.updateResources(); }
 
+    /** 바닐라 reloadTagData: 태그만 모두에게 다시 보낸다. */
+    public void reloadTagData() { org.domi.furnace.api.internal.Internals.get().broadcastTags(); }
+
+    /**
+     * 전용 서버의 loadAndSaveFiles 순서(밴·IP 밴·운영자·허용 목록). 읽기에서 입출력 오류가 난 목록은 쓰지 않는다.
+     */
+    public void loadAndSaveFiles() { org.domi.furnace.compat.nms.NmsStoredLists.loadAndSave((PlayerList) this); }
+
     /** 바닐라 removeAll: 접속자를 모두 서버 종료 문구로 내보낸다. */
     public void removeAll() { removeAll(false); }
 
