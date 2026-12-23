@@ -77,7 +77,10 @@ class SpectateAcrossDimensionsTest {
         p.vitals().setGameMode(GameMode.SPECTATOR);
         p.applyMove(0.5, -60, 0.5, 0, 0, true);
         var changes = new LinkedBlockingQueue<Object[]>();
-        p.dimensionChanger((target, t, cd) -> changes.add(new Object[] {target, t}));
+        p.worldTeleporter(w -> {   // 다른 월드로 가는 관전은 /tp 처럼 플러그인 텔레포트 길(PlayerTeleportEvent)로 간다
+            changes.add(new Object[] {w.target(), w});
+            w.done().accept(true);
+        });
         p.teleporter(t -> p.send(new SyncPlayerPosition(t[0], t[1], t[2], 0f, 0f, 1)));
         var adopted = new CountDownLatch(1);
         core.world().runAt(0.5, 0.5, r -> {

@@ -26,7 +26,8 @@ public class SculkShriekerBlock extends BaseEntityBlock {
     public static void stepOnBy(BlockLevel level, Pos pos, int state, Object entity) {
         if (level instanceof org.domi.furnace.server.block.ChunkLevel cl) {
             var p = org.domi.furnace.server.block.entity.SculkShriekerBlockEntity.tryGetPlayer(entity);
-            if (p != null && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkShriekerBlockEntity be) be.tryShriek(cl, p);
+            // Paper: 비명을 부른 플레이어(탈것·투사체·던진 아이템의 주인일 수 있다)의 PlayerInteractEvent(PHYSICAL)
+            if (p != null && B.physical(level, p, pos, state) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkShriekerBlockEntity be) be.tryShriek(cl, p);
         }
     }
 

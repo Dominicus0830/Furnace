@@ -52,9 +52,20 @@ public class Pig extends Animal {
         if (level.difficulty() != 0) {
             ZombifiedPiglin piglin = new ZombifiedPiglin(level, level.nextEntityId());
             piglin.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:golden_sword"), 1));
+            // 바닐라 Pig.thunderHit 은 convertTo 를 쓰지 않는다: 무적과 탄 것은 넘기지 않는다
+            piglin.moveTo(x(), y(), z(), yRot(), xRot());
+            piglin.setNoAi(isNoAi());
+            if (isBaby()) piglin.setBabyForConversion(true);
+            if (hasCustomName()) {
+                piglin.setCustomName(getCustomName());
+                piglin.setCustomNameVisible(isCustomNameVisible());
+            }
             piglin.persistenceRequired = true;
-            var converted = convertTo(piglin, false, "LIGHTNING");
-            if (converted != null) converted.setInvulnerable(false);   // 바닐라 Pig.thunderHit 은 무적을 넘기지 않는다
+            piglin.spawnReason("LIGHTNING");
+            // Paper PigZapEvent. 뒤의 것은 Furnace 플러그인 몫이다(Paper 는 돼지에서 EntityTransformEvent 를 부르지 않아 호환 계층이 거른다)
+            if (!level.gameEvents().entityZap(this, bolt, piglin) || !level.gameEvents().entityTransform(this, piglin, "LIGHTNING")) return;
+            level.addFreshEntity(piglin);
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         } else {
             super.thunderHit(level, bolt);
         }

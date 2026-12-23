@@ -2019,6 +2019,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setArrowCount(int count) { p.runOnOwnerOrNow(() -> p.setArrowCount(count)); }
 
     @Override
+    public void changeArrowCount(int count) { p.runOnOwnerOrNow(() -> p.changeArrowCount(count, false)); }
+
+    @Override
     public int removeArrowTime() { return p.removeArrowTime(); }
 
     @Override

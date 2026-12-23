@@ -117,7 +117,8 @@ public class CampfireBlock extends BaseEntityBlock {
     public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
                                 org.domi.furnace.server.entity.Projectile projectile) {
         Pos pos = hit.blockPos();
-        if (projectile.isOnFire() && projectile.mayInteract(level, pos) && !LIT.is(state) && !WATERLOGGED.is(state)) {
+        if (projectile.isOnFire() && projectile.mayInteract(level, pos) && !LIT.is(state) && !WATERLOGGED.is(state)
+                && level.gameEvents().blockIgnite(level.dimension(), pos, projectile)) {
             level.setBlock(pos, LIT.with(state, true), 11);
         }
     }

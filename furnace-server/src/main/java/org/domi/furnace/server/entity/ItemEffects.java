@@ -67,12 +67,13 @@ public final class ItemEffects {
             Vec3 old = new Vec3(p.x(), p.y(), p.z());
             double[] to = randomTeleportTarget(p, level, d0, d1, d2);
             if (to != null) {
-                p.teleportTo(to[0], to[1], to[2]);
+                var at = p.teleportTo(to[0], to[1], to[2], p.yaw(), p.pitch(), "CHORUS_FRUIT");
+                if (at == null) break;   // Paper: 이벤트를 취소하면 더 시도하지 않는다
                 var ev = new EntityEvent(p.entityId(), (byte) 46);   // 순간이동 입자
                 p.send(ev);
                 p.vitals().broadcastToTrackers(ev);
                 level.gameEvent(GameEvent.TELEPORT, old, GameEventContext.of(p));
-                level.playSound(null, to[0], to[1], to[2], "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);
+                level.playSound(null, at.x(), at.y(), at.z(), "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);
                 p.vitals().resetFallDistance();
                 break;
             }

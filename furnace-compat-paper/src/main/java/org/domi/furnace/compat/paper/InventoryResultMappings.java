@@ -22,7 +22,7 @@ final class InventoryResultMappings {
     static java.util.function.Function<String, org.bukkit.inventory.Recipe> recipeLookup =
             id -> Compat.furnace().recipes().get(id).map(r -> CompatRecipes.toBukkit(id, r)).orElse(null);
 
-    private static org.bukkit.inventory.Recipe bukkitRecipe(String id) { return recipeLookup.apply(id); }
+    static org.bukkit.inventory.Recipe bukkitRecipe(String id) { return recipeLookup.apply(id); }
 
     private static ItemStack furnace(org.bukkit.inventory.ItemStack b) { return CompatItems.toFurnace(b); }
 

@@ -76,6 +76,7 @@ public class RemoveBlockGoal extends MoveToBlockGoal {
                 if (ticksSinceReachedGoal % 6 == 0) playDestroyProgressSound(level, blockPos);
             }
             if (ticksSinceReachedGoal > 60) {
+                if (!level.gameEvents().entityInteract(level.dimension(), removerMob, pos)) return;   // CraftBukkit: 막으면 다음 틱에 다시 묻는다
                 level.removeBlock(pos, false);
                 for (int i = 0; i < 20; i++) {
                     double dx = random.nextGaussian() * 0.02, dy = random.nextGaussian() * 0.02, dz = random.nextGaussian() * 0.02;

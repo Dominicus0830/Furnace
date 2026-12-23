@@ -216,7 +216,7 @@ public final class PlayerMelee {
                     target.x(), target.y() + target.bbHeight() * 0.5, target.z(), (int) (dealt * 0.5), 0.1, 0.0, 0.1, 0.2);
         }
         if (isLiving(target)) p.awardStat("minecraft:damage_dealt", Math.round((before - healthOf(target)) * 10.0F));
-        p.vitals().causeFoodExhaustion(0.1F);
+        p.vitals().causeFoodExhaustion(0.1F, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.ATTACK);
         return new Result(true, cost);
     }
 

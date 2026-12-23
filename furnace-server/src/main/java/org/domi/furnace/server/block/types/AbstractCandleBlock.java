@@ -26,7 +26,7 @@ public abstract class AbstractCandleBlock extends BlockBehavior {
     @Override
     public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
                                 org.domi.furnace.server.entity.Projectile projectile) {
-        if (projectile.isOnFire() && canBeLit(state)) setLit(level, state, hit.blockPos(), true);
+        if (projectile.isOnFire() && canBeLit(state) && level.gameEvents().blockIgnite(level.dimension(), hit.blockPos(), projectile)) setLit(level, state, hit.blockPos(), true);
     }
 
     protected boolean canBeLit(int state) { return !LIT.is(state); }

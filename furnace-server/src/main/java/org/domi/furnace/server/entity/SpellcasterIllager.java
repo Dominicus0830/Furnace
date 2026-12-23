@@ -113,6 +113,7 @@ public abstract class SpellcasterIllager extends AbstractIllager {
         public void tick() {
             attackWarmupDelay--;
             if (attackWarmupDelay == 0) {
+                if (!level.gameEvents().spellCast(SpellcasterIllager.this, getSpell().name())) return;   // EntitySpellCastEvent
                 performSpellCasting();
                 playSound(getCastingSoundEvent(), 1.0F, 1.0F);
             }

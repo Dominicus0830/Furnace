@@ -34,6 +34,12 @@ public interface ChatInternals {
 
         /** 꾸민 내용(바꾸지 않으면 받은 것 그대로). */
         Text decorate(Player player, Text message);
+
+        /** 명령의 메시지 인자를 꾸밀 일이 있는가. */
+        default boolean activeForCommands() { return false; }
+
+        /** 명령(/say·/me·/msg·/teammsg)의 메시지 인자를 꾸민 내용. 보낸 이가 플레이어가 아니면 player 는 null. 채팅 실행기 스레드에서. */
+        default Text decorateCommand(Player player, Text message) { return message; }
     }
 
     /**

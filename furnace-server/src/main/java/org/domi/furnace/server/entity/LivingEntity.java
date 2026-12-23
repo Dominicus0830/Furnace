@@ -1438,6 +1438,24 @@ public abstract class LivingEntity extends Entity implements Targetable {
         afterDeath(credit);
     }
 
+    /**
+     * CraftBukkit callEntityDeathEvent 를 die 밖에서 부르는 곳(갑옷 거치대가 부서질 때, 갑옷 거치대·엔더 드래곤의 kill): 드롭 목록과 경험치로
+     * EntityDeathEvent 를 부르고, 취소가 아니면 사망 소리를 낸다(듣는 쪽이 없어도 Paper 처럼 낸다). 드롭을 떨구는 일은 부른 쪽이 한다.
+     */
+    protected final org.domi.furnace.server.plugin.GameEvents.EntityDeathOutcome killEvent(Damage source, Targetable attacker, java.util.List<ItemStack> drops, boolean silent) {
+        var ge = level.gameEvents();
+        String name = getDeathSound();
+        var ds = new org.domi.furnace.api.event.entity.DeathSound(!silent && !isSilent(), soundKey(name), soundSource(), getSoundVolume(), getVoicePitch());
+        int exp = experienceDropAllowed() ? getExperienceReward() : 0;
+        var out = !ge.wantsEntityDeath() ? new org.domi.furnace.server.plugin.GameEvents.EntityDeathOutcome(false, 0f, drops, exp, ds)
+                : ge.entityDeath(this, drops, exp, org.domi.furnace.server.entity.damage.DeathSource.of(source.type(), attacker instanceof Rider r ? r : null, pendingDirect, pendingEventPos), ds);
+        if (!out.cancelled() && out.sound().audible()) {
+            var s = out.sound();
+            level.playSound(null, x(), y(), z(), s.sound(), s.category(), s.volume(), s.pitch());
+        }
+        return out;
+    }
+
     private static String soundKey(String name) { return name == null || name.indexOf(':') >= 0 ? name : "minecraft:" + name; }
 
     /** 사망 이벤트를 부르기 전 드롭을 모으는 중이면 그 목록(아니면 null) — spawnAtLocation 이 아이템 엔티티를 넣지 않고 여기에 둔다. */
@@ -1731,7 +1749,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 몸에 박힌 화살 수(DATA_ARROW_COUNT). */
     public int getArrowCount() { return (Integer) entityData.get(DATA_ARROW_COUNT); }
 
+    /** 값만 바꾼다(이벤트 없음). */
     public void setArrowCount(int n) { entityData.set(DATA_ARROW_COUNT, n); }
+
+    /** CraftBukkit setArrowCount(int, boolean): ArrowBodyCountChangeEvent 뒤에 바꾼다. */
+    public void changeArrowCount(int n) {
+        Integer now = level.gameEvents().arrowCountChange(this, getArrowCount(), n, false);
+        if (now != null) setArrowCount(now);
+    }
 
     /** 다음 벌침이 빠질 때까지 남은 틱(바닐라 removeStingerTime). */
     public int removeStingerTime;
@@ -1746,7 +1771,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         int n = getArrowCount();
         if (n > 0) {
             if (removeArrowTime <= 0) removeArrowTime = 20 * (30 - n);
-            if (--removeArrowTime <= 0) setArrowCount(n - 1);
+            if (--removeArrowTime <= 0) changeArrowCount(n - 1);
         }
         int stingers = getStingerCount();
         if (stingers > 0) {
@@ -2363,6 +2388,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.randomTeleport(x, y, z, particleEffects): 발밑이 단단한 곳까지 내려가 몸이 들어가는지 보고 옮긴다. 실패하면 제자리. */
     public boolean randomTeleport(double nx, double ny, double nz, boolean particleEffects) {
+        return Boolean.TRUE.equals(tryRandomTeleport(nx, ny, nz, particleEffects));
+    }
+
+    /** 위와 같고 EntityTeleportEvent 가 취소됐으면(도착을 비워도) null — 후렴과는 그때 더 시도하지 않는다(Paper Optional.empty). */
+    public Boolean tryRandomTeleport(double nx, double ny, double nz, boolean particleEffects) {
         double ox = x(), oy = y(), oz = z();
         double d3 = ny;
         boolean ok = false;
@@ -2385,7 +2415,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
             }
         }
         if (!ok) return false;
-        teleportTo(nx, d3, nz);
+        var to = level.gameEvents().entityTeleport(this, new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimensionKey(), nx, d3, nz, yRot(), xRot()));
+        if (to == null) return null;
+        teleportTo(to.x(), to.y(), to.z());   // Paper: 자리만 쓴다(월드·시선은 버린다)
         if (particleEffects) broadcastEntityEvent((byte) 46);
         if (this instanceof PathfinderMob m) m.getNavigation().stop();
         return true;

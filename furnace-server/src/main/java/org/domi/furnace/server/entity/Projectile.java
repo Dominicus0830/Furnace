@@ -126,7 +126,7 @@ public abstract class Projectile extends Entity {
 
     private boolean pluginAllowsHit(Hit hit) {
         var ge = level.gameEvents();
-        if (!ge.has(org.domi.furnace.api.event.entity.ProjectileHitEvent.class)) return true;
+        if (!ge.has(org.domi.furnace.api.event.entity.ProjectileHitEvent.class) && !ge.has(org.domi.furnace.api.event.entity.ProjectileCollideEvent.class)) return true;
         Targetable t = hit.target();
         Entity hitEntity = t instanceof EnderDragonPart part ? part.parent : t instanceof Entity e ? e : null;
         Player hitPlayer = t instanceof Player p ? p : null;

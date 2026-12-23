@@ -20,7 +20,9 @@ final class CaveVines {
         if (!BERRIES.is(state)) return InteractionResult.PASS;
         // CraftBukkit: EntityChangeBlockEvent 를 막으면 따지 않고 SUCCESS
         if (!B.entityChange(level, entity, pos, BERRIES.with(state, false))) return InteractionResult.SUCCESS;
-        level.popResource(pos, B.stack("minecraft:glow_berries", 1));
+        var drops = B.harvest(level, entity, pos, B.stack("minecraft:glow_berries", 1));
+        if (drops == null) return InteractionResult.SUCCESS;
+        for (var drop : drops) level.popResource(pos, drop);
         float pitch = level.random().nextFloat() * (1.2F - 0.8F) + 0.8F;
         level.playSound(null, pos, "minecraft:block.cave_vines.pick_berries", "blocks", 1.0F, pitch);
         int s = BERRIES.with(state, false);

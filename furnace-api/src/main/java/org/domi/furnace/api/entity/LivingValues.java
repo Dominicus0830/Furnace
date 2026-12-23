@@ -89,8 +89,11 @@ public interface LivingValues extends EntityValues {
     /** 몸에 박힌 화살 수(바닐라 getArrowCount, 엔티티 데이터 12). */
     default int arrowCount() { throw new UnsupportedOperationException("arrowCount"); }
 
-    /** 바닐라 setArrowCount(이벤트 없이 값만 바꾼다 — 화살 수 변경 이벤트는 호출 쪽이 낸다). */
+    /** 바닐라 setArrowCount(이벤트 없이 값만 바꾼다. 이벤트를 거치려면 changeArrowCount). */
     default void setArrowCount(int count) { throw new UnsupportedOperationException("setArrowCount"); }
+
+    /** ArrowBodyCountChangeEvent 를 먼저 알리고, 취소되지 않으면 그 이벤트의 새 수로 바꾼다. */
+    default void changeArrowCount(int count) { throw new UnsupportedOperationException("changeArrowCount"); }
 
     /** 다음 화살이 빠질 때까지 남은 틱(바닐라 removeArrowTime). */
     default int removeArrowTime() { throw new UnsupportedOperationException("removeArrowTime"); }

@@ -25,6 +25,7 @@ public final class AssignProfessionFromJobSite {
                 if (level.dimension().equals(g.dimension())) {
                     PoiType type = level.poiManager().getType(g.pos());
                     String prof = type == null ? null : Villager.professionForJobSite(type);
+                    if (prof != null) prof = level.gameEvents().villagerCareer(villager, prof, true);   // VillagerCareerChangeEvent
                     if (prof != null) {
                         villager.setProfession(prof);
                         villager.refreshBrain(level);

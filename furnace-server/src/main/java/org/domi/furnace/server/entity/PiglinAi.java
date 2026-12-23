@@ -197,10 +197,14 @@ public final class PiglinAi {
         stopWalking(piglin);
         ItemStack stack;
         if (ItemTools.itemName(itemEntity.getItem()).equals("minecraft:gold_nugget")) {
+            if (!piglin.level().gameEvents().mobPickup(piglin, itemEntity, 0, false)) return;
+            piglin.onItemPickup(itemEntity);
             itemEntity.broadcastTake(piglin, itemEntity.getItem().count());
             stack = itemEntity.getItem();
             itemEntity.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         } else {
+            if (!piglin.level().gameEvents().mobPickup(piglin, itemEntity, itemEntity.getItem().count() - 1, false)) return;
+            piglin.onItemPickup(itemEntity);
             itemEntity.broadcastTake(piglin, 1);
             stack = removeOneItemFromItemEntity(itemEntity);
         }
@@ -236,7 +240,8 @@ public final class PiglinAi {
         if (piglin.isAdult()) {
             boolean bartering = isBarterCurrency(off, piglin);
             if (shouldBarter && bartering) {
-                throwItems(piglin, getBarterResponseItems(piglin));
+                List<ItemStack> outcome = piglin.level().gameEvents().piglinBarter(piglin, off, getBarterResponseItems(piglin));   // PiglinBarterEvent
+                if (outcome != null) throwItems(piglin, outcome);
             } else if (!bartering) {
                 boolean equipped = !piglin.equipItemIfPossible(off).isEmpty();
                 if (!equipped) putInInventory(piglin, off);

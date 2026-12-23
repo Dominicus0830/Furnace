@@ -95,9 +95,27 @@ public final class MessageArgument implements ArgumentType<MessageArgument.Messa
             CommandContext<CommandSource> ctx, String name, int result,
             java.util.function.Consumer<org.domi.furnace.server.chat.PlayerChatMessage> callback) {
         return resolveChatMessage(ctx.getSource(), ctx.getArgument(name, Message.class), name).thenApply(m -> {
-            callback.accept(m);
+            var chat = ctx.getSource().getServer().plugins().internals().chat();
+            if (chat.decoratesCommands()) decorateThen(ctx.getSource(), chat, m, ctx.getSource().signedArgument(name) != null, callback);
+            else callback.accept(m);
             return result;
         });
+    }
+
+    /**
+     * Paper resolveSignedMessage·resolveDisguisedMessage: 명령 결과는 바로 돌려주고, 메시지는 꾸밈 이벤트(비동기)가 끝난 뒤 전역 스레드에서 보낸다.
+     * 서명된 명령이면 그 플레이어의 채팅 사슬에 이어 뒤에 친 채팅이 앞지르지 않게 한다.
+     */
+    private static void decorateThen(CommandSource source, org.domi.furnace.server.plugin.ChatInternalsImpl chat, org.domi.furnace.server.chat.PlayerChatMessage message,
+                                     boolean signed, java.util.function.Consumer<org.domi.furnace.server.chat.PlayerChatMessage> callback) {
+        var player = source.getPlayer();
+        var global = source.getServer().scheduler().global();
+        java.util.function.Supplier<java.util.concurrent.CompletableFuture<?>> step = () -> {
+            var decorated = chat.decorateCommand(player, message);
+            return global.execute(() -> callback.accept(decorated));
+        };
+        if (signed && player != null && player.chat().chain().appendThen(step)) return;
+        org.domi.furnace.server.chat.ChatChain.executor().execute(step::get);
     }
 
     /** {@link #resolveChatMessage} 의 동기판(빌림 구간 안 — 선택자를 바로 푼다). */

@@ -67,7 +67,9 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
         int age = AGE.intValue(state);
         if (age > 1) {
             int n = 1 + level.random().nextInt(2);
-            level.popResource(pos, B.stack("minecraft:sweet_berries", n + (age == 3 ? 1 : 0)));
+            var drops = B.harvest(level, player, pos, B.stack("minecraft:sweet_berries", n + (age == 3 ? 1 : 0)));
+            if (drops == null) return InteractionResult.SUCCESS;   // CraftBukkit: 이벤트를 막으면 따지 않고 SUCCESS
+            for (ItemStack drop : drops) level.popResource(pos, drop);
             level.playSound(null, pos, "minecraft:block.sweet_berry_bush.pick_berries", "blocks", 1.0F, 0.8F + level.random().nextFloat() * 0.4F);
             int s = AGE.withInt(state, 1);
             level.setBlock(pos, s, 2);

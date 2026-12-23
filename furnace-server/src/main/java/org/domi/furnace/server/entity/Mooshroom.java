@@ -124,13 +124,19 @@ public class Mooshroom extends Cow {
     void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, this, "entity.mooshroom.shear", source, 1.0F, 1.0F);
         Cow cow = new Cow(level, level.nextEntityId());
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("explosion"), x(), y() + 0.5 * dimH, z(), 1, 0.0, 0.0, 0.0, 0.0F);
         cow.moveTo(x(), y(), z(), yRot(), xRot());
         cow.setHealth(health());
         cow.setYBodyRot(yBodyRot());
-        cow.setYHeadRot(yHeadRot());
-        cow.setAge(getAge());
-        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
+        if (hasCustomName()) {
+            cow.setCustomName(getCustomName());
+            cow.setCustomNameVisible(isCustomNameVisible());
+        }
+        if (isPersistenceRequired()) cow.setPersistenceRequired();
+        cow.setInvulnerable(isInvulnerable());
+        if (!level.gameEvents().entityTransform(this, cow, "SHEARED")) return;   // CraftBukkit EntityTransformEvent
         level.addFreshEntity(cow.spawnReason("SHEARED"));
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         for (ItemStack drop : drops) {
             dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y() + dimH, z(), drop));
         }

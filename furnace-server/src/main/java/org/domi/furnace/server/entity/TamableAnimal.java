@@ -168,7 +168,10 @@ public abstract class TamableAnimal extends Animal {
 
     private boolean maybeTeleportTo(int x, int y, int z) {
         if (!canTeleportTo(new Pos(x, y, z))) return false;
-        moveTo(x + 0.5, y, z + 0.5, yRot(), xRot());
+        var to = level.gameEvents().entityTeleport(this,
+                new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimensionKey(), x + 0.5, y, z + 0.5, yRot(), xRot()));
+        if (to == null) return false;
+        moveTo(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
         navigation.stop();
         return true;
     }

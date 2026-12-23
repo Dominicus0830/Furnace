@@ -476,6 +476,14 @@ public final class LegacyScheduler {
         }
     }
 
+    /** 작업이 던진 오류를 로그 뒤에 넘겨받는다(Bukkit 손잡이는 이 코어가 모르므로 겉껍데기가 꽂는다). */
+    @FunctionalInterface
+    public interface FailureHook { void failed(LegacyTask task, String message, Throwable error); }
+
+    private static volatile FailureHook failureHook;
+
+    public static void failureHook(FailureHook hook) { failureHook = hook; }
+
     private final class Task implements LegacyTask {
         final int id;
         final FurnacePlugin plugin;
@@ -587,7 +595,10 @@ public final class LegacyScheduler {
             try (PrimaryThread.Scope ignored = sync ? PrimaryThread.enter() : null) {
                 body.run();
             } catch (Throwable t) {
-                plugin.logger().log(Level.WARNING, "Task #" + id + " for " + plugin.description().fullName() + " generated an exception", t);
+                String message = "Task #" + id + " for " + plugin.description().fullName() + " generated an exception";
+                plugin.logger().log(Level.WARNING, message, t);
+                FailureHook hook = failureHook;
+                if (hook != null) hook.failed(this, message, t);
             } finally {
                 timing.stop(t0);
                 running.decrementAndGet();

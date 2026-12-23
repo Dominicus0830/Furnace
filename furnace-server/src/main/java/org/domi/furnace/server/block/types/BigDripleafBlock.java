@@ -105,7 +105,7 @@ public class BigDripleafBlock extends HorizontalDirectionalBlock implements Bone
 
     /** entityInside 본문 — 플레이어(Entity 가 아니다)는 Region 이 땅 디딤·발 높이로 부른다. */
     public void entityInsideAt(int state, BlockLevel level, Pos pos, boolean onGround, double y, org.domi.furnace.server.entity.Rider who) {
-        if ("none".equals(TILT.valueName(state)) && canEntityTilt(pos, onGround, y) && !level.hasNeighborSignal(pos)) {
+        if ("none".equals(TILT.valueName(state)) && canEntityTilt(pos, onGround, y) && !level.hasNeighborSignal(pos) && B.physical(level, who, pos, state)) {
             setTiltAndScheduleTick(state, level, pos, "unstable", false, who);
         }
     }

@@ -27,6 +27,8 @@ final class Mappings {
         PaperEventMappings.register();
         PlayerEntityEventMappings.register();
         EntityEventMappings.register();
+        PotionMobMappings.register();
+        PlayerRaidMappings.register();
         InventoryResultMappings.register();
         registerEntityInteract();
         registerInteractAndBlocks();
@@ -1180,7 +1182,7 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.block.BlockIgniteEvent.class, org.bukkit.event.block.BlockIgniteEvent.class,
                 f -> new org.bukkit.event.block.BlockIgniteEvent(Compat.block(f.world(), f.pos()),
                         org.bukkit.event.block.BlockIgniteEvent.IgniteCause.valueOf(f.cause().name()),
-                        f.player() == null ? null : p(f.player()),
+                        f.ignitingEntity() == null ? null : f.player() != null ? p(f.player()) : Compat.entity(f.ignitingEntity()),
                         f.ignitingPos() == null ? null : Compat.block(f.world(), f.ignitingPos())), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BlockRedstoneEvent.class, org.bukkit.event.block.BlockRedstoneEvent.class,
                 f -> new org.bukkit.event.block.BlockRedstoneEvent(Compat.block(f.world(), f.pos()), f.oldCurrent(), f.newCurrent()),

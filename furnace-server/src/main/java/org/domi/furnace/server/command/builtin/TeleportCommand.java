@@ -96,7 +96,7 @@ public final class TeleportCommand {
                 yaw = r[0];
                 pitch = r[1];
             }
-            var move = Teleports.teleport(source, t, dimension, pos[0], pos[1], pos[2], yaw, pitch);
+            var move = Teleports.teleport(source, t, dimension, pos[0], pos[1], pos[2], yaw, pitch, true);
             if (look != null && t instanceof org.domi.furnace.server.entity.Player pl) {
                 // 바닐라 ServerPlayer.lookAt: 옮긴 뒤 player_look_at 을 보낸다(앵커는 발 — 엔티티 대상도 점으로 보낸다, 결과 회전은 같다)
                 double[] pt = look.point();
@@ -125,7 +125,7 @@ public final class TeleportCommand {
         String dimension = destination.dimensionKey();
         float yaw = Teleports.wrapDegrees(destination.riderYRot()), pitch = Teleports.wrapDegrees(destination.riderXRot());
         List<CompletableFuture<Void>> moves = new java.util.ArrayList<>(targets.size());
-        for (Rider t : targets) moves.add(Teleports.teleport(source, t, dimension, x, y, z, yaw, pitch));
+        for (Rider t : targets) moves.add(Teleports.teleport(source, t, dimension, x, y, z, yaw, pitch, true));
         return EntityOps.awaitAsync(source, CompletableFuture.allOf(moves.toArray(new CompletableFuture[0])), v -> {
             if (targets.size() == 1) {
                 source.sendSuccess(() -> Text.translatable("commands.teleport.success.entity.single", targets.get(0).displayName(), destination.displayName()), true);

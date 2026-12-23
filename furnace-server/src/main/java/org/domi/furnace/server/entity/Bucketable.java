@@ -61,13 +61,18 @@ public interface Bucketable {
     }
 
     /**
-     * Bucketable.bucketMobPickup: 물 양동이를 든 손으로 살아 있는 몹을 우클릭하면 소리 → 양동이에 담기 → 손 교체(남으면 인벤토리·바닥) →
+     * Bucketable.bucketMobPickup: 물 양동이를 든 손으로 살아 있는 몹을 우클릭하면 양동이에 담기 → 이벤트(Paper) → 소리 → 손 교체(남으면 인벤토리·바닥) →
      * filled_bucket 발전 과제 → 몹 제거. 처리했으면 true. 소유 region 스레드에서 부른다.
      */
     static boolean bucketMobPickup(Player p, int hand, ItemStack held, Mob mob, org.domi.furnace.server.world.Region region) {
         if (!(mob instanceof Bucketable b) || !ItemTools.itemName(held).equals("minecraft:water_bucket") || !mob.isAlive()) return false;
+        ItemStack bucket = mob.level().gameEvents().bucketEntity(p, mob, held, b.saveToBucketTag(b.getBucketItemStack()), hand);
+        if (bucket == null) {   // Paper: 막으면 창과 엔티티 모습을 다시 보내고 FAIL
+            org.domi.furnace.server.plugin.ClientResync.inventory(p);
+            if (mob.tracker != null) p.sendBundle(mob.tracker.pairingPackets());
+            return true;
+        }
         mob.playSound(b.getPickupSound(), 1.0F, 1.0F);
-        ItemStack bucket = b.saveToBucketTag(b.getBucketItemStack());
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
         // ItemUtils.createFilledResult(held, player, bucket, preventDuplicates=false): 무한 재료면 그대로 두고 채운 것은 인벤토리(안 되면 바닥)로

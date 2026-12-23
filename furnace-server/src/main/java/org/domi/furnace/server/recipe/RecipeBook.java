@@ -70,11 +70,14 @@ public final class RecipeBook {
      * 바닐라 ServerRecipeBook.addRecipes — 모르는 일반 레시피만 배우고 강조한다(특수 레시피 제외).
      * @return 새로 배운 id(비었으면 패킷을 보내지 않는다)
      */
-    public synchronized List<ResourceId> addRecipes(Collection<ResourceId> ids, RecipeManager recipes) {
+    public synchronized List<ResourceId> addRecipes(Collection<ResourceId> ids, RecipeManager recipes) { return addRecipes(ids, recipes, id -> true); }
+
+    /** Paper: 레시피마다 PlayerRecipeDiscoverEvent 를 묻고(allow), 막으면 그 레시피만 건너뛴다. */
+    public synchronized List<ResourceId> addRecipes(Collection<ResourceId> ids, RecipeManager recipes, java.util.function.Predicate<ResourceId> allow) {
         List<ResourceId> added = new ArrayList<>();
         for (ResourceId id : ids) {
             Recipe r = recipes.recipe(id);
-            if (r == null || known.contains(id) || r instanceof Recipe.Special) continue;
+            if (r == null || known.contains(id) || r instanceof Recipe.Special || !allow.test(id)) continue;
             known.add(id);
             highlight.add(id);
             added.add(id);

@@ -336,6 +336,30 @@ class PluginApiStage3Test {
 
     // ------------------------------------------------------------------ 투사체 적중
 
+    /** Paper ProjectileCollideEvent: 엔티티에 맞으면 먼저 불리고, 취소하면 뒤이은 ProjectileHitEvent 가 취소된 채 시작한다. */
+    @Test
+    void cancelledCollideCancelsTheHit() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.entity.ProjectileCollideEvent.class, e -> {
+            log.add("collide " + e.collidedWith().type());
+            e.setCancelled(true);
+        });
+        on(ProjectileHitEvent.class, e -> log.add("hit " + e.hitEntity().type() + " " + e.isCancelled()));
+        boolean alive = at(r -> {
+            var cow = new Cow(r.level(), r.level().nextEntityId());
+            cow.moveTo(8.5, -45, 8.5, 0, 0);
+            r.level().addFreshEntity(cow);
+            Snowball s = new Snowball(r.level(), r.level().nextEntityId());
+            s.moveTo(8.5, -43.0, 8.5, 0, 0);
+            s.setDeltaMovement(0, -1.0, 0);
+            r.level().addFreshEntity(s);
+            s.tick();
+            return !s.isRemoved();
+        });
+        assertEquals(List.of("collide minecraft:cow", "hit minecraft:cow true"), log);
+        assertTrue(alive);
+    }
+
     @Test
     void projectileHitCancelLetsSnowballFlyOn() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();

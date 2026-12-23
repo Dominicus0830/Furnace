@@ -1,4 +1,5 @@
-// 생물(플레이어)이 바닥 아이템을 줍기 직전에 아이템 엔티티를 가진 region 스레드에서 불린다. 취소하면 줍지 않는다.
+// 생물(플레이어와 몹)이 바닥 아이템을 줍기 직전에 아이템 엔티티를 가진 region 스레드에서 불린다. 취소하면 줍지 않는다.
+// 몹이 들 수 없거나 지금 든 것보다 나쁜 물건은 Paper 처럼 이미 취소된 채로 불린다 — 취소를 풀면 줍는다.
 package org.domi.furnace.api.event.entity;
 
 import org.domi.furnace.api.entity.Entity;

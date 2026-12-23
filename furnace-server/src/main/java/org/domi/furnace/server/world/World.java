@@ -767,7 +767,7 @@ public final class World {
             boolean ok;
             try {
                 byte[] bytes = NbtIo.toBytes(anvil.codec().toNbt(snapF), "");
-                ok = runWithRetry(() -> anvil.store().writeChunk(cx, cz, bytes), Lang.t("world.what-chunk-save", cx, cz));
+                ok = runWithRetry(() -> anvil.store().writeChunk(cx, cz, bytes), Lang.t("world.what-chunk-save", cx, cz), e -> reportSaveError("chunk", cx, cz, e));
             } catch (Exception e) {
                 org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.chunk-serialize-failed", cx, cz), e);
                 ok = false;
@@ -952,11 +952,19 @@ public final class World {
         return ioLanes == null ? Runnable::run : ioLanes.lane(chunkX, chunkZ);
     }
 
+    /** 끝내 못 쓴 저장을 플러그인에 알린다(Paper RegionFileStorage.write 자리). 파일 스레드에서 부른다. */
+    private void reportSaveError(String what, int chunkX, int chunkZ, Exception error) {
+        levelServices.gameEvents().internalError("Failed to save " + what + " " + chunkX + "," + chunkZ + " in " + dimension(), error, true);
+    }
+
     @FunctionalInterface
     interface IoAction { void run() throws Exception; }
 
     /** 실패하면 saveRetryBackoffMs 만큼 기다리며 재시도. 끝내 실패하면 false. 같은 레인에서 기다리므로 뒤 작업이 앞지르지 않는다. */
-    static boolean runWithRetry(IoAction action, String what) {
+    static boolean runWithRetry(IoAction action, String what) { return runWithRetry(action, what, null); }
+
+    /** gaveUp 은 끝내 실패했을 때 마지막 오류를 받는다(없으면 null). */
+    static boolean runWithRetry(IoAction action, String what, java.util.function.Consumer<Exception> gaveUp) {
         long[] backoff = saveRetryBackoffMs;
         for (int attempt = 0; ; attempt++) {
             try {
@@ -966,6 +974,7 @@ public final class World {
                 var log = org.slf4j.LoggerFactory.getLogger(World.class);
                 if (attempt >= backoff.length) {
                     log.error(Lang.t("world.save-gave-up", what, attempt + 1), e);
+                    if (gaveUp != null) gaveUp.accept(e);
                     return false;
                 }
                 log.warn(Lang.t("world.save-retry", what, attempt + 1, backoff[attempt], e.toString()));
@@ -1164,7 +1173,7 @@ public final class World {
                 synchronized (anvil.entityLock(chunkX, chunkZ)) {   // 덧붙이기(읽고·쓰기)와 엇갈리지 않게
                     anvil.writeEntities(chunkX, chunkZ, root);
                 }
-            }, Lang.t("world.what-entity-save", chunkX, chunkZ));
+            }, Lang.t("world.what-entity-save", chunkX, chunkZ), e -> reportSaveError("entities of chunk", chunkX, chunkZ, e));
             if (!ok) saveFailures.incrementAndGet();
         });
     }
@@ -1173,7 +1182,7 @@ public final class World {
     public void savePoiAsync(int chunkX, int chunkZ, NbtCompound root) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.poiStore() == null) return;
         ioLane(chunkX, chunkZ).execute(() -> {
-            boolean ok = runWithRetry(() -> anvil.writePoi(chunkX, chunkZ, root), Lang.t("world.what-poi-save", chunkX, chunkZ));
+            boolean ok = runWithRetry(() -> anvil.writePoi(chunkX, chunkZ, root), Lang.t("world.what-poi-save", chunkX, chunkZ), e -> reportSaveError("poi of chunk", chunkX, chunkZ, e));
             if (!ok) saveFailures.incrementAndGet();
         });
     }

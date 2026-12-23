@@ -54,9 +54,9 @@ public class SculkSensorBlock extends BaseEntityBlock {
         super.stepOn(level, pos, state, entity);
     }
 
-    /** 밟기 공통(엔티티·플레이어). */
+    /** 밟기 공통(엔티티·플레이어). 쉬고 있으면 PlayerInteractEvent(PHYSICAL)·EntityInteractEvent 를 먼저 묻는다. */
     public static void stepOnBy(BlockLevel level, Pos pos, int state, Object entity, org.domi.furnace.server.entity.Vec3 entityPos) {
-        if (canActivate(state) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkSensorBlockEntity be
+        if (canActivate(state) && B.physical(level, entity, pos, state) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkSensorBlockEntity be
                 && level instanceof org.domi.furnace.server.block.ChunkLevel cl
                 && be.getVibrationUser().canReceiveVibration(cl, pos, org.domi.furnace.server.world.gameevent.GameEvent.STEP,
                         org.domi.furnace.server.world.gameevent.GameEventContext.ofState(state))) {

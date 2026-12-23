@@ -509,12 +509,15 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public int getArrowsStuck() { return getArrowsInBody(); }
 
     @Override
-    public void setArrowsStuck(int arrows) { lvWrite(s -> s.setArrowCount(arrows), "LivingEntity#setArrowsStuck"); }
+    public void setArrowsStuck(int arrows) { lvWrite(s -> s.changeArrowCount(arrows), "LivingEntity#setArrowsStuck"); }
 
     @Override
     public void setArrowsInBody(int count, boolean fireEvent) {
         com.google.common.base.Preconditions.checkArgument(count >= 0, "New arrow amount must be >= 0");
-        lvWrite(s -> s.setArrowCount(count), "LivingEntity#setArrowsInBody");
+        lvWrite(s -> {
+            if (fireEvent) s.changeArrowCount(count);
+            else s.setArrowCount(count);
+        }, "LivingEntity#setArrowsInBody");
     }
 
     @Override

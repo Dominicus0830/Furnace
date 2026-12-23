@@ -253,6 +253,12 @@ public interface GameEvents {
     /** EntityPickupItemEvent(플레이어가 줍는 경우). 줍기를 진행하면 true. */
     default boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) { return !precancelled; }
 
+    /**
+     * EntityPickupItemEvent(몹이 줍는 경우). remaining 은 줍고 나서 바닥에 남을 개수, precancelled 는 바닐라라면 줍지 않을 상황 —
+     * Paper 처럼 취소된 채로 부르고, 처리기가 취소를 풀면 줍는다. 줍기를 진행하면 true.
+     */
+    default boolean mobPickup(org.domi.furnace.server.entity.Mob who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) { return !precancelled; }
+
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 
     default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return inventoryOpen(p, menu, org.domi.furnace.api.text.Text.empty()) != null; }
@@ -707,11 +713,11 @@ public interface GameEvents {
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 
-    /** 플레이어가 활로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
+    /** 플레이어가 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
     default boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
 
-    /** 몹(해골류)이 활로 쏜 화살을 월드에 넣기 직전(Paper EntityShootBowEvent, 주 손). false 면 취소(화살은 버려지고 소리도 없다). */
-    default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) { return true; }
+    /** 몹이 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). false 면 취소(발사체는 버려지고 거기서 끝난다). */
+    default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
 
     /** 몹이 다른 몹으로 바뀌기 직전(Paper EntityTransformEvent, reason 은 CraftBukkit SpawnReason 이름과 같은 이름). false 면 취소. */
     default boolean entityTransform(Entity from, Entity to, String reason) { return true; }
@@ -857,6 +863,15 @@ public interface GameEvents {
 
     /** 불이 붙기 직전(cause: IGNITE_*). false 면 취소. */
     default boolean blockIgnite(String dimension, Pos pos, int cause, Pos ignitingPos, Player player) { return true; }
+
+    /**
+     * CraftEventFactory.callBlockIgniteEvent(level, pos, igniter): 엔티티가 불을 붙이기 직전. 원인은 엔티티 종류로 정하고(엔드 수정·번개·화염구·화살, 나머지는
+     * FLINT_AND_STEEL), 투사체면 쏜 쪽이 불을 붙인 엔티티다. false 면 취소.
+     */
+    default boolean blockIgnite(String dimension, Pos pos, Entity igniter) { return true; }
+
+    /** 폭발이 불을 놓기 직전. source 는 터진 엔티티, sourcePlayer 는 플레이어가 폭발 엔티티일 때(둘 다 없을 수 있다). false 면 취소. */
+    default boolean blockIgniteByExplosion(String dimension, Pos pos, Entity source, Player sourcePlayer) { return true; }
 
     int IGNITE_SPREAD = 0, IGNITE_LAVA = 1, IGNITE_FLINT_AND_STEEL = 2, IGNITE_FIREBALL = 3;
 
@@ -1434,4 +1449,106 @@ public interface GameEvents {
 
     /** 깃펜 책 저장·서명 직전(연결 스레드): 최종 값, null 이면 취소. */
     default BookEdit editBook(Player p, int slot, java.util.List<String> previousPages, java.util.List<String> pages, String title) { return new BookEdit(pages, title); }
+
+    /** 투척 물약이 걸 대상과 세기(Paper PotionSplashEvent). 쓸 표, 취소면 null. */
+    default java.util.Map<org.domi.furnace.server.entity.Rider, Double> potionSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, java.util.Map<org.domi.furnace.server.entity.Rider, Double> affected) { return affected; }
+
+    /** 물병이 적실 대상: 다칠 것, 물기를 채울 것, 불이 꺼질 것. */
+    record WaterSplash(java.util.List<org.domi.furnace.server.entity.Rider> damage, java.util.List<org.domi.furnace.server.entity.Rider> rehydrate, java.util.List<org.domi.furnace.server.entity.Rider> extinguish) {}
+
+    /** 물이 든 투척 물약(Paper WaterBottleSplashEvent). 쓸 대상, 취소면 null. */
+    default WaterSplash waterSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, WaterSplash given) { return given; }
+
+    /** 지속 물약의 구름을 넣기 직전(LingeringPotionSplashEvent): 빈 구름을 넣어도 되는지, 취소면 null. */
+    default Boolean lingeringSplash(Entity potion, org.domi.furnace.server.entity.Projectile.Hit hit, Entity cloud) { return false; }
+
+    /** 경험치 병의 경험치와 깨지는 효과(ExpBottleEvent). */
+    record ExpBottle(int experience, boolean showEffect) {}
+
+    default ExpBottle expBottle(Entity bottle, org.domi.furnace.server.entity.Projectile.Hit hit, int experience) { return new ExpBottle(experience, true); }
+
+    /** 효과 구름이 걸 대상(AreaEffectCloudApplyEvent). 쓸 목록, 취소면 빈 목록. */
+    default java.util.List<org.domi.furnace.server.entity.Rider> cloudApply(Entity cloud, java.util.List<org.domi.furnace.server.entity.Rider> targets) { return targets; }
+
+    /** 스포너가 만든 엔티티를 넣기 직전(SpawnerSpawnEvent). 스포너 수레면 spawner 가 null. 취소면 false. */
+    default boolean spawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
+
+    /** 시련 스포너가 만든 엔티티를 넣기 직전(TrialSpawnerSpawnEvent). 취소면 false. */
+    default boolean trialSpawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
+
+    /** 번개를 맞은 돼지·주민이 바뀌기 직전(Paper PigZapEvent·EntityZapEvent). 취소면 false. */
+    default boolean entityZap(Entity e, Entity bolt, Entity replacement) { return true; }
+
+    /** 주민 직업이 바뀌기 직전(VillagerCareerChangeEvent). 쓸 직업(짧은 이름), 취소면 null. */
+    default String villagerCareer(org.domi.furnace.server.entity.Villager v, String profession, boolean employed) { return profession; }
+
+    /** 동물이 사랑 모드에 들기 직전(EntityEnterLoveModeEvent). 이어질 틱 수, 취소면 null. */
+    default Integer enterLoveMode(Entity animal, Player player, int ticks) { return ticks; }
+
+    /** 우민이 주문을 쓰기 직전(EntitySpellCastEvent). 취소면 false. */
+    default boolean spellCast(Entity caster, String spell) { return true; }
+
+    /** 박쥐가 깨거나 매달리기 직전(BatToggleSleepEvent). 취소면 false. */
+    default boolean batToggleSleep(Entity bat, boolean awake) { return true; }
+
+    /** 피글린의 물물교환 답례(PiglinBarterEvent). 던질 목록, 취소면 null. */
+    default java.util.List<ItemStack> piglinBarter(Entity piglin, ItemStack input, java.util.List<ItemStack> outcome) { return outcome; }
+
+    /** 탄 말이 뛰려 할 때(HorseJumpEvent). 취소면 false. */
+    default boolean horseJump(Entity horse, float power) { return true; }
+
+    /** 스트라이더가 떨기 시작하거나 멈추기 직전(StriderTemperatureChangeEvent). 취소면 false. */
+    default boolean striderTemperature(Entity strider, boolean shivering) { return true; }
+
+    /** 마녀가 물약을 마시려 손에 쥐기 직전(Paper WitchReadyPotionEvent). 쥘 물약, 취소면 빈 아이템. */
+    default ItemStack witchReadyPotion(Entity witch, ItemStack potion) { return potion; }
+
+    /** 거북·개구리·스니퍼가 알을 갖기 직전(Paper EntityFertilizeEggEvent). 쓸 경험치, 취소면 null. */
+    default Integer fertilizeEgg(Entity mother, Entity father, Player breeder, ItemStack bredWith, int experience) { return experience; }
+
+    /** 몸에 박힌 화살 수가 바뀌기 직전(ArrowBodyCountChangeEvent). 쓸 수, 취소면 null. */
+    default Integer arrowCountChange(org.domi.furnace.server.entity.Rider e, int oldAmount, int newAmount, boolean reset) { return newAmount; }
+
+    /** 허기 소모가 쌓이기 직전(EntityExhaustionEvent). 쌓을 양, 취소면 NaN. */
+    default float exhaustion(Player p, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason reason, float amount) { return amount; }
+
+    /** 모르던 조합법을 배우기 직전(PlayerRecipeDiscoverEvent). 취소면 false. */
+    default boolean recipeDiscover(Player p, String recipe) { return true; }
+
+    /** 조합법 책에서 누른 조합법과 모두 채우기. */
+    record RecipeClick(String recipe, boolean makeAll) {}
+
+    /** 조합법 책 누르기(Paper PlayerRecipeBookClickEvent). 쓸 값, 취소면 null. */
+    default RecipeClick recipeBookClick(Player p, String recipe, boolean makeAll) { return new RecipeClick(recipe, makeAll); }
+
+    default boolean wantsRecipeBookSettings() { return false; }
+
+    /** 조합법 책 설정이 바뀌기 직전(PlayerRecipeBookSettingsChangeEvent). type 은 바닐라 순서(제작대·화로·용광로·훈연기). */
+    default void recipeBookSettings(Player p, int type, boolean open, boolean filtering) {}
+
+    /** 열매를 손으로 따기 직전(PlayerHarvestBlockEvent). 떨어뜨릴 것들, 취소면 null. */
+    default java.util.List<ItemStack> harvestBlock(Player p, String dimension, Pos pos, int state, java.util.List<ItemStack> drops) { return drops; }
+
+    /** 물 양동이로 몹을 담기 직전(PlayerBucketEntityEvent·PlayerBucketFishEvent). 받을 양동이, 취소면 null. */
+    default ItemStack bucketEntity(Player p, Entity mob, ItemStack held, ItemStack filled, int hand) { return filled; }
+
+    default boolean wantsUseUnknownEntity() { return false; }
+
+    /** 서버에 없는 엔티티 번호를 누르거나 때림(Paper PlayerUseUnknownEntityEvent). at 은 누른 자리 {x, y, z} 또는 null. */
+    default void useUnknownEntity(Player p, int entityId, boolean attack, int hand, double[] at) {}
+
+    /** 습격을 일으키거나 키우기 직전(RaidTriggerEvent). 취소면 false. */
+    default boolean raidTrigger(org.domi.furnace.server.world.raid.Raid raid, Player player) { return true; }
+
+    /** 파도 하나가 다 나온 직후(RaidSpawnWaveEvent). */
+    default void raidSpawnWave(org.domi.furnace.server.world.raid.Raid raid, Entity leader, java.util.List<? extends Entity> raiders) {}
+
+    /** 습격이 이기거나 진 직후(RaidFinishEvent). */
+    default void raidFinish(org.domi.furnace.server.world.raid.Raid raid, java.util.List<Player> winners) {}
+
+    /** 습격이 멈추기 직전(RaidStopEvent). */
+    default void raidStop(org.domi.furnace.server.world.raid.Raid raid, org.domi.furnace.api.event.world.RaidStopEvent.Reason reason) {}
+
+    /** 서버가 넘기고 계속 도는 안쪽 오류(ServerInternalErrorEvent). async 는 틱 스레드 밖(파일 스레드)인가. */
+    default void internalError(String message, Throwable error, boolean async) {}
 }

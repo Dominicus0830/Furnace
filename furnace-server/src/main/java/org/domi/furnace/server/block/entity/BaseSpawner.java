@@ -189,14 +189,16 @@ public abstract class BaseSpawner {
                 if (sd.equipment() instanceof NbtCompound eq) mob.equip(level, eq);
             }
             e.spawnedViaMobSpawner = true;
-            if (!level.addFreshEntityWithPassengers(e.spawnReason("SPAWNER"))) {
+            e.spawnReason("SPAWNER");
+            spawned = true;   // Paper: 이벤트를 취소해도 스폰한 것처럼 다음 주기를 기다린다
+            if (!level.gameEvents().spawnerSpawn(e, level.dimension(), level.getBlockEntity(pos) instanceof SpawnerBlockEntity ? pos : null)) continue;
+            if (!level.addFreshEntityWithPassengers(e)) {
                 delay(level, pos);
                 return;
             }
             level.levelEvent(null, 2004, pos, 0);
             level.gameEventFrom("minecraft:entity_place", at, e, level.getBlockState(at));
             if (e instanceof Mob mob) mob.spawnAnim();
-            spawned = true;
         }
         if (spawned) delay(level, pos);
     }

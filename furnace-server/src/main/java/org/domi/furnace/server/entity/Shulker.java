@@ -257,6 +257,10 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
                         && level.noCollision(this, new AABB(p.x(), p.y(), p.z(), p.x() + 1.0, p.y() + 1.0, p.z() + 1.0).deflate(1.0E-6))) {
                     int d = findAttachableSurface(p);
                     if (d >= 0) {
+                        var to = level.gameEvents().entityTeleport(this,
+                                new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimensionKey(), p.x(), p.y(), p.z(), yRot(), xRot()));
+                        if (to == null) return false;
+                        p = new Pos(floor(to.x()), floor(to.y()), floor(to.z()));   // Paper: 이벤트가 정한 칸(월드는 버린다)
                         setAttachFace(d);
                         playSound("entity.shulker.teleport", 1.0F, 1.0F);
                         setPos(p.x() + 0.5, p.y(), p.z() + 0.5);

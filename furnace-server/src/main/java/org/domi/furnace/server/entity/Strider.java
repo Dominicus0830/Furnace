@@ -162,7 +162,8 @@ public class Strider extends Animal {
             int below = level.getBlockState(getOnPosLegacy());
             boolean warm = B.isTag(here, "minecraft:strider_warm_blocks") || B.isTag(below, "minecraft:strider_warm_blocks") || fluidHeight(false) > 0.0;
             boolean vehicleSuffocating = vehicle() instanceof Strider s && s.isSuffocating();
-            setSuffocating(!warm || vehicleSuffocating);
+            boolean cold = !warm || vehicleSuffocating;
+            if (cold != isSuffocating() && level.gameEvents().striderTemperature(this, cold)) setSuffocating(cold);   // StriderTemperatureChangeEvent
         }
         super.tick();
         floatStrider();

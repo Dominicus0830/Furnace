@@ -69,7 +69,7 @@ class PlayerVitalsTest {
         v.onMove(0, 0, 0, false, true, false, false, water, false, null, landing, false);   // 착지 패킷
     }
 
-    private static final PlayerVitals.Surroundings DRY = new PlayerVitals.Surroundings(true, false, false, false, null, false, -64);
+    static final PlayerVitals.Surroundings DRY = new PlayerVitals.Surroundings(true, false, false, false, null, false, -64);
 
     @Test
     void fallDamageIsCeilOfDistanceMinusThree() {

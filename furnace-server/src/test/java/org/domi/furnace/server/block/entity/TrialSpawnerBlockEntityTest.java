@@ -443,6 +443,37 @@ class TrialSpawnerBlockEntityTest {
         assertEquals(TrialSpawnerState.ACTIVE, be.getState());
     }
 
+    /** TrialSpawnerSpawnEvent: 취소하면 넣지 않고 세지도 않는다. */
+    @Test
+    void spawnCancelKeepsTheMobOut() {
+        boolean[] allow = {false};
+        int[] asked = {0};
+        Lvl level = new Lvl(7) {
+            @Override
+            public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override
+                    public boolean trialSpawnerSpawn(Entity e, String dimension, Pos spawner) {
+                        asked[0]++;
+                        assertEquals(POS, spawner);
+                        return allow[0];
+                    }
+                };
+            }
+        };
+        var be = place(level, "active", false, activeTag(0));
+        player(level, P1, 1.5, -60, 4.5);
+        level.time = scanTime(1000) + 1;
+        TrialSpawnerData d = be.trialSpawner().getData();
+        for (int i = 0; i < 400 && asked[0] == 0; i++) be.tick(level);   // 자리가 맞을 때까지(취소는 다음 시각을 미루지 않는다)
+        assertEquals(1, asked[0]);
+        assertEquals(0, d.totalMobsSpawned());
+        assertTrue(level.entities().tickSnapshot().isEmpty());
+        allow[0] = true;
+        for (int i = 0; i < 400 && d.totalMobsSpawned() == 0; i++) be.tick(level);
+        assertEquals(1, d.totalMobsSpawned());
+    }
+
     @Test
     void activeFinishesWhenAllSpawnedAndAllDeadThenWaitsForRewardEjection() {
         Lvl level = new Lvl(9);

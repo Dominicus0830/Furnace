@@ -177,4 +177,28 @@ class SpawnerBlockEntityTest {
             assertTrue(be.spawner().spawnDelay() >= 200, "다음 주기를 기다린다: " + be.spawner().spawnDelay());
         }
     }
+
+    /** SpawnerSpawnEvent: 취소하면 월드에 넣지 않지만 스폰한 것처럼 다음 주기를 기다린다. */
+    @Test
+    void spawnerSpawnCancelCountsAsSpawned() {
+        for (boolean allow : new boolean[] {false, true}) {
+            Lvl level = new Lvl(3);
+            int[] asked = {0};
+            level.events = new org.domi.furnace.server.plugin.GameEvents() {
+                @Override public boolean spawnerSpawn(org.domi.furnace.server.entity.Entity e, String dimension, Pos spawner) {
+                    asked[0]++;
+                    assertEquals("minecraft:zombie", e.type().name());
+                    assertEquals(POS, spawner);
+                    return allow;
+                }
+            };
+            NbtCompound data = spawnData("minecraft:zombie", false);
+            data.putCompound("custom_spawn_rules", new NbtCompound());   // 밝기 제한 없음
+            var be = placed(level, tag(0, data, 4));
+            be.tick(level);
+            assertTrue(asked[0] > 0);
+            assertEquals(allow, !level.entities().tickSnapshot().isEmpty());
+            assertTrue(be.spawner().spawnDelay() >= 200, "다음 주기를 기다린다: " + be.spawner().spawnDelay());
+        }
+    }
 }

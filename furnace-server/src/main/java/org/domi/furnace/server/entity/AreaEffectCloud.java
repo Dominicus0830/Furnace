@@ -215,17 +215,21 @@ public class AreaEffectCloud extends Entity {
         List<Object> targets = new ArrayList<>();
         for (Entity e : level.getEntities(this, boundingBox(), en -> en instanceof LivingEntity le && le.isAffectedByPotions())) targets.add(e);
         level.forEachPlayerIn(boundingBox(), p -> { if (!(p.vitals().health() <= 0.0F)) targets.add(p); });   // 죽어 가는 대상은 건너뜀(isAffectedByPotions)
+        List<Rider> hit = new ArrayList<>();
         for (Object t : targets) {
             if (victims.containsKey(t)) continue;
             if (t instanceof LivingEntity le && effects.stream().noneMatch(le::canBeAffected)) continue;   // 걸 수 있는 효과가 하나도 없으면(언데드의 재생·독 등)
             double tx = t instanceof Player p ? p.x() : ((Entity) t).x(), tz = t instanceof Player p ? p.z() : ((Entity) t).z();
             double dx = tx - x(), dz = tz - z();
             if (dx * dx + dz * dz > radius * radius) continue;
+            hit.add((Rider) t);
+        }
+        // Paper AreaEffectCloudApplyEvent: 닿은 것들을 먼저 모아 한 번 알리고, 남은 것에만 건다(취소면 빈 목록)
+        for (Rider t : targets.isEmpty() ? hit : level.gameEvents().cloudApply(this, hit)) {
             victims.put(t, tickCount + reapplicationDelay);
             for (MobEffectInstance mi : effects) {
                 if (mi.effect().isInstantaneous()) {
-                    if (t instanceof Player p) p.vitals().applyInstantaneousEffect(mi.effect(), mi.amplifier(), 0.5);
-                    else mi.effect().applyInstantenousEffect(((LivingEntity) t).effectHost(), mi.amplifier(), 0.5);
+                    ThrownPotion.applyInstant(t, mi, 0.5, this, getOwner());   // 즉시 피해는 indirectMagic(구름, 주인)
                 } else if (t instanceof Player p) {
                     p.vitals().addEffect(new MobEffectInstance(mi), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
                 } else {

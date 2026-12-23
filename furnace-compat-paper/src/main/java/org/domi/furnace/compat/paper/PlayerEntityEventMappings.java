@@ -214,6 +214,8 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityTransformEvent.class, org.bukkit.event.entity.EntityTransformEvent.class,
                 f -> {
                     var from = Compat.entity(f.entity());
+                    // Paper 는 번개 맞은 돼지에서 이 이벤트를 부르지 않는다(PigZapEvent 뿐이고 처리기 목록이 다르다)
+                    if (from instanceof org.bukkit.entity.Pig && f.reason() == org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.LIGHTNING) return null;
                     var to = new java.util.ArrayList<org.bukkit.entity.Entity>();
                     for (var e : f.transformedEntities()) if (Compat.entity(e) != null) to.add(Compat.entity(e));
                     if (from == null || to.isEmpty()) return null;

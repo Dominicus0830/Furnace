@@ -285,7 +285,14 @@ public abstract class ChunkLevel implements BlockLevel {
             if (border == null) border = borderBounds();
             if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
             int s = getBlockState(p);
-            if (be.isValid(s)) be.tick(this);
+            if (!be.isValid(s)) continue;
+            try {
+                be.tick(this);
+            } catch (RuntimeException | LinkageError | StackOverflowError ex) {   // Paper: 그 블록 엔티티만 빼고 틱은 계속한다
+                org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.block-entity-tick-failed", be.getClass().getSimpleName(), p), ex);
+                gameEvents().internalError("BlockEntity threw exception at " + dimension() + ":" + p.x() + "," + p.y() + "," + p.z(), ex, false);
+                removeBlockEntity(p);
+            }
         }
         while (blockEntityTickers.size() > w) blockEntityTickers.remove(blockEntityTickers.size() - 1);
         tickingBlockEntities = false;
@@ -3524,8 +3531,9 @@ public abstract class ChunkLevel implements BlockLevel {
             // (새로 생기는 것만 막는다) — 도미니코 결정 2026-12-04(docs/user-todo/entries/2026-12-04-spawn-animals-discard.md): Paper 처럼 남긴다.
             try {
                 e.checkDespawn();   // 바닐라도 범위 검사 앞에서 부르고, 지워져도 그 틱의 tick 은 그대로 간다
-            } catch (RuntimeException ex) {
+            } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-check-failed", e), ex);
+                reportEntityError(e.x(), e.y(), e.z(), ex);
                 e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);
                 continue;
             }
@@ -3543,11 +3551,17 @@ public abstract class ChunkLevel implements BlockLevel {
                 if (active) e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
                 else e.inactiveTick();
                 if (e.isVehicle()) for (var r : e.passengers()) tickPassenger(e, r);
-            } catch (RuntimeException ex) {
+            } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", e), ex);
+                reportEntityError(e.x(), e.y(), e.z(), ex);
                 e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);
             }
         }
+    }
+
+    /** Paper Level.guardEntityTick 의 문구로 알린다(지우기 전에). */
+    private void reportEntityError(double x, double y, double z, Throwable error) {
+        gameEvents().internalError("Entity threw exception at " + dimension() + ":" + x + "," + y + "," + z, error, false);
     }
 
     /**
@@ -3558,8 +3572,9 @@ public abstract class ChunkLevel implements BlockLevel {
         for (var r : vehicle.passengers()) {
             try {
                 tickPassenger(vehicle, r);
-            } catch (RuntimeException ex) {
+            } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", r), ex);
+                reportEntityError(r.x(), r.y(), r.z(), ex);
                 if (r instanceof Entity e) e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);   // 뿌리는 플레이어라 지우지 않는다
             }
         }
