@@ -30,6 +30,7 @@ Furnace 는 첫 기동 때 이 파일들에서 **Furnace 에 같은 뜻의 키�
 | `paper-world-defaults.yml` `chunks.auto-save-interval`(틱) 또는 `bukkit.yml` `ticks-per.autosave` | `autosave-ticks` | `default` 면 bukkit.yml 값을 따른다. 6000(둘 다 기본)이면 안 옮김 |
 | `paper-world-defaults.yml` `chunks.delay-chunk-unloads-by`(숫자만=초, `10s`·`2m`·`1h`·`1d` 하나) | `chunk-eviction-grace-ticks` | 틱 = 초 × 20. `500ms`·`1m 30s` 같은 복합·밀리초 표기는 Paper 가 다르게 읽는 것으로 알려져 읽지 않고 "직접 확인"으로 돌린다. Paper 기본(10s)이면 안 옮김 — Furnace 기본은 100틱(5초) |
 | `paper-global.yml` `item-validation.display-name` | `limits.item.display-name` | 기본 8192 와 다를 때만 |
+| `paper-global.yml` `spam-limiter.incoming-packet-threshold` | `limits.use-window-ms` | 기본 300 과 다를 때만 |
 | 〃 `item-validation.loc-name` | `limits.item.item-name` | 가장 가까운 대응. 기본 8192 와 다를 때만 |
 | 〃 `item-validation.lore-line` | `limits.item.lore-line` | 기본 8192 와 다를 때만 |
 | 〃 `item-validation.book.author` | `limits.item.book-author` | 기본 8192 와 다를 때만 |
@@ -50,7 +51,7 @@ Furnace 는 첫 기동 때 이 파일들에서 **Furnace 에 같은 뜻의 키�
 | `bukkit.yml settings.world-container` | 명령줄 `--universe` |
 | `spigot.yml world-settings.<월드>.view-distance`·`simulation-distance`(숫자) | `server.properties` 의 서버 전체 값 하나(월드별 값 없음) |
 
-**대응 없음** — 아직 키가 없는 것(바닐라 값으로 동작): `spam-limiter.*`(탭 완성·레시피 패킷 도배 제한), `spawn-limits`·`ticks-per`(자동 저장 제외)·`world-settings.*`·`entities.*`·`environment.*`·`hopper.*`·`collisions.*`·`tick-rates.*`·`messages.*`·`commands.*`·`settings.*` 의 Bukkit/Spigot 전용 동작 등.
+**대응 없음** — 아직 키가 없는 것(바닐라 값으로 동작): `spam-limiter` 의 나머지(탭 완성·레시피 패킷 도배 제한), `spawn-limits`·`ticks-per`(자동 저장 제외)·`world-settings.*`·`entities.*`·`environment.*`·`hopper.*`·`collisions.*`·`tick-rates.*`·`messages.*`·`commands.*`·`settings.*` 의 Bukkit/Spigot 전용 동작 등.
 **비목표**로 못박은 것: `unsupported-settings.*`(익스플로잇 허용), `anti-xray.*`, `player-shuffle`, 속성 상한 변경, `feature-seeds.*`, 저장 끄기. (이유는 보고서에 키마다 적힌다.)
 위 어디에도 없는 키는 **모르는 키**로 묶어 첫 세 개를 보여 준다 — 새 Paper 버전의 설정이 늘 때 눈에 띄게 하려는 것이다.
 
