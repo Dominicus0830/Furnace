@@ -159,6 +159,11 @@ PR 은 서버 시험 약 5,200개 중 **이 변경이 실제로 실행되는 시
 - 서버 시험 조각 이름의 `/n` 은 그 PR 의 조각 수다(전체 실행이면 `MAX_SHARDS`).
 - 의심스러우면 라벨 `full-tests`. 고르기가 놓쳐서 병합 뒤 기준 브랜치 전체에서 빨강이 나오면 그 PR 을 되돌리거나 바로 고치고, **놓친 사례를 `tools/ci/test_test_impact.py` 에 시험으로 추가**한다(왜 놓쳤는지 이 문서에도 적는다).
 
+### 손으로 띄우기
+- `gh api -X POST repos/<저장소>/actions/workflows/ci.yml/dispatches -f ref=claude/quirky-wright-lra834` — 그 브랜치 최신 커밋에 언제나 전체를 돈다.
+- 병합 열차가 올린 커밋에는 push 실행이 생기지 않는다. `runner-train` 라벨 PR 은 단독 검사를 건너뛰고, 러너 관문은 영향 선택이 "전체"면 서버 시험을 CI 에 맡긴다.
+  그래서 핵심 코드를 고친 묶음은 서버 시험이 안 돈 채 들어갈 수 있다(12-23 #1577). 열차가 묶음을 올린 뒤 이것을 한 번 띄운다.
+
 ### 유지
 - 시험이 저장소 밖 파일(`../docs`, `../tools`)을 읽으면 `tools/ci/test-selection-rules.txt` 에 `reads` 규칙을 같이 넣는다(`test_test_impact.py` 의 점검이 빠진 폴더를 찾는다). 항상 돌릴 넓은 시험은 `always` 줄.
 - 조각 수(`MAX_SHARDS`, 폴백 `|| 6` 과 `[1,…]` 목록)·표 조각 수(`IMPACT_SHARDS`)는 한 수로 맞아야 한다 — `test_test_impact.py` 가 확인한다.

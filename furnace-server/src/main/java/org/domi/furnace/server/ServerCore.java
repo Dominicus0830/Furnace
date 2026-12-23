@@ -255,6 +255,14 @@ public final class ServerCore {
 
         public long dayTime() { return world.clock().dayTime(); }
 
+        public org.domi.furnace.server.loot.LootStack smeltingResult(org.domi.furnace.server.loot.LootStack item) {
+            var dp = dataPacks;
+            if (dp == null) return null;
+            ItemStack in = dp.network().toItemStack(item);
+            var e = in == null ? null : dp.recipes().findCooking("minecraft:smelting", in);
+            return e == null ? null : lootStack(e.recipe().result().stack(dp.recipes().context()));
+        }
+
         // 하늘빛 없는 차원(네더·엔드)은 비 세기가 늘 0 — 바닐라 advanceWeatherCycle 이 hasSkyLight 일 때만 바꾼다
         public boolean isRaining() { return world.dimensionType().hasSkyLight() && world.clock().isRaining(); }
 
