@@ -1,4 +1,5 @@
 // 바닐라 RailState: 레일 하나의 연결(최대 둘)을 계산하고, 이웃 레일과 이어 모양을 바꾼다.
+// Paper 처럼 이웃 알림 도중 사라진 레일은 잇지 않는다 — 바닐라는 없어진 칸을 레일로 되살리거나(복사 버그) 없는 레일 쪽으로 방향을 튼다.
 package org.domi.furnace.server.block.types;
 
 import java.util.ArrayList;
@@ -25,6 +26,9 @@ final class RailState {
         this.isStraight = ((BaseRailBlock) B.behavior(state)).isStraight();
         updateConnections(BaseRailBlock.shape(state));
     }
+
+    /** 이 칸이 아직 같은 레일인가(앞선 setBlock 의 이웃 알림이 레일을 떨궜으면 false). */
+    private boolean isValid() { return B.block(level.getBlockState(pos)) == B.block(state); }
 
     List<Pos> connections() { return connections; }
 
@@ -85,6 +89,7 @@ final class RailState {
     private boolean canConnectTo(RailState other) { return connected(other) || connections.size() != 2; }
 
     private void connectTo(RailState other) {
+        if (!isValid() || !other.isValid()) return;
         connections.add(other.pos);
         Pos n = pos.north(), s = pos.south(), w = pos.west(), e = pos.east();
         boolean cn = hasConnection(n), cs = hasConnection(s), cw = hasConnection(w), ce = hasConnection(e);
@@ -163,9 +168,10 @@ final class RailState {
         state = BaseRailBlock.SHAPE.with(state, shape);
         if (alwaysPlace || level.getBlockState(pos) != state) {
             level.setBlock(pos, state, 3);
+            if (!isValid()) return this;
             for (int i = 0; i < connections.size(); i++) {
                 RailState r = getRail(connections.get(i));
-                if (r != null) {
+                if (r != null && r.isValid()) {
                     r.removeSoftConnections();
                     if (r.canConnectTo(this)) r.connectTo(this);
                 }
@@ -174,5 +180,6 @@ final class RailState {
         return this;
     }
 
-    int state() { return state; }
+    /** 놓은 뒤의 실제 칸(Paper): 그 사이 바뀌었으면 바뀐 상태다. */
+    int state() { return level.getBlockState(pos); }
 }
