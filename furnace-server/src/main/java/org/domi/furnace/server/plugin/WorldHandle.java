@@ -942,6 +942,25 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
+    public Entity launchProjectileNow(Entity shooter, String kind, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
+        var at = shooter.location();
+        Region r = loadedOwnedRegion(new BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())), "launchProjectileNow");
+        if (r == null) throw new IllegalStateException("the chunk is not loaded: " + at);
+        var level = r.level();
+        var internal = (org.domi.furnace.server.entity.Targetable) host.internals().entityNow(shooter, Object.class);
+        var proj = org.domi.furnace.server.entity.ProjectileLaunching.create(level, internal, kind);
+        if (proj == null) return null;
+        if (velocity != null) {
+            proj.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
+            proj.hurtMarked = true;
+        }
+        Entity out = EntityHandle.of(host, proj);
+        if (beforeAdd != null) beforeAdd.accept(out);
+        level.addFreshEntity(proj);   // Paper 는 결과를 보지 않는다(취소돼도 만든 투사체를 돌려준다)
+        return out;
+    }
+
+    @Override
     public Entity spawnWithSetupNow(String type, Location at, String reason, boolean randomizeData, java.util.function.Consumer<Entity> beforeAdd) {
         String id = spawnableId(type, at);
         ChunkPos cp = ChunkPos.ofBlock(at.x(), at.z());
@@ -2258,6 +2277,41 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             for (var p : r.players().values()) {
                 if (!p.isDisconnected() && p.isAlive() && inChunk(p.x(), p.z(), chunkX, chunkZ)) out.add(host.player(p));
             }
+        }
+        return out;
+    }
+
+    /** 이 스레드가 region 을 가졌거나 빌릴 수 있는가(region 스레드·전역 빌림 구간). */
+    private boolean mayOwnRegions() {
+        return org.domi.furnace.server.world.RegionBorrow.active() || world.regionizer().ownedByCurrentThread() != null;
+    }
+
+    /**
+     * {@link org.domi.furnace.api.internal.ChunkInternals#entitiesInChunkAnyThread}: 비동기 스레드는 동시 색인만 훑는다 — region 을 기다리지 않으므로
+     * 그 스레드를 기다리는 region 과 서로 설 일이 없다. 차례는 id 순(플레이어는 뒤).
+     */
+    List<Entity> entitiesInChunkAnyThread(int chunkX, int chunkZ) {
+        if (mayOwnRegions()) return entitiesInChunkNow(chunkX, chunkZ);
+        return entitiesFromIndex(e -> e.isAlive() && inChunk(e.x(), e.z(), chunkX, chunkZ),
+                p -> p.isAlive() && inChunk(p.x(), p.z(), chunkX, chunkZ));
+    }
+
+    /** {@link org.domi.furnace.api.internal.ChunkInternals#entitiesInBoxAnyThread}: 위와 같은 길. */
+    List<Entity> entitiesInBoxAnyThread(org.domi.furnace.api.world.Aabb box) {
+        if (mayOwnRegions()) return entitiesInBoxNow(box);
+        var bb = ApiBoxes.of(box);
+        return entitiesFromIndex(e -> !e.isRemoved() && e.boundingBox().intersects(bb), p -> p.boundingBox().intersects(bb));
+    }
+
+    private List<Entity> entitiesFromIndex(java.util.function.Predicate<org.domi.furnace.server.entity.Entity> entity,
+                                           java.util.function.Predicate<org.domi.furnace.server.entity.Player> player) {
+        List<org.domi.furnace.server.entity.Entity> found = new ArrayList<>();
+        for (var e : world.entityIndex().values()) if (entity.test(e)) found.add(e);
+        found.sort(java.util.Comparator.comparingInt(org.domi.furnace.server.entity.Entity::id));
+        List<Entity> out = new ArrayList<>(found.size());
+        for (var e : found) out.add(EntityHandle.of(host, e));
+        for (var p : core().players()) {
+            if (!p.isDisconnected() && world.dimension().equals(p.dimension()) && player.test(p)) out.add(host.player(p));
         }
         return out;
     }

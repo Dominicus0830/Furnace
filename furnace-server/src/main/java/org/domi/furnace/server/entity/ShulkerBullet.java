@@ -27,7 +27,7 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         noPhysics = true;
     }
 
-    public ShulkerBullet(ChunkLevel level, int id, LivingEntity owner, Targetable target, int axis) {
+    public ShulkerBullet(ChunkLevel level, int id, Targetable owner, Targetable target, int axis) {
         this(level, id);
         setOwner(owner);
         AABB b = owner.boundingBox();

@@ -91,6 +91,12 @@ public abstract non-sealed class Entity implements Rider {
 
     protected final EntityType type;
     private final int id;
+    /** 플러그인 쪽 감싸개(호환 계층의 Bukkit 엔티티). 엔티티와 수명을 같이 한다 — 서버는 내용을 보지 않는다. */
+    private volatile Object pluginView;
+
+    public void retainPluginView(Object view) {
+        if (pluginView != view) pluginView = view;
+    }
     protected UUID uuid;
     protected ChunkLevel level;
     protected final RandomSource random;
@@ -1512,6 +1518,9 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 월드에 들어왔다고 알렸는가(EntityAddToWorldEvent·EntityRemoveFromWorldEvent 를 짝 맞춘다). region 을 넘어도 그대로. */
     public boolean worldKnown;
+
+    /** 스폰 이벤트를 부르는 중(월드에 넣기 전): Paper 처럼 그동안 isValid·isInWorld 는 거짓이다. */
+    public boolean spawnPending;
 
     /** Paper spawnAtLocation(ItemEntity): EntityDropItemEvent 를 거쳐 넣는다. 취소면 null. */
     public ItemEntity dropItemEntity(ItemEntity item) {

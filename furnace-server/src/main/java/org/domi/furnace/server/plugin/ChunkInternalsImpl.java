@@ -55,6 +55,16 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public void unloaded(Object mirror) { ((ChunkMirror) mirror).unloaded(); }
     }
 
+    @Override
+    public java.util.List<org.domi.furnace.api.entity.Entity> entitiesInChunkAnyThread(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        return handle(world).entitiesInChunkAnyThread(chunkX, chunkZ);
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.entity.Entity> entitiesInBoxAnyThread(org.domi.furnace.api.world.World world, org.domi.furnace.api.world.Aabb box) {
+        return handle(world).entitiesInBoxAnyThread(box);
+    }
+
     private static WorldHandle handle(org.domi.furnace.api.world.World w) {
         if (w instanceof WorldHandle wh) return wh;
         throw new IllegalArgumentException("not a world handle created by the Furnace server: " + w);
