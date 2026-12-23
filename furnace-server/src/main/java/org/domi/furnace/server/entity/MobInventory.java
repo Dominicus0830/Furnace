@@ -16,6 +16,13 @@ public class MobInventory {
         Arrays.fill(items, ItemStack.EMPTY);
     }
 
+    /** 바닐라 new SimpleContainer(items…): 같은 내용의 사본(넣어 보기만 할 때). */
+    public MobInventory copy() {
+        MobInventory c = new MobInventory(items.length);
+        System.arraycopy(items, 0, c.items, 0, items.length);
+        return c;
+    }
+
     public int size() { return items.length; }
 
     public ItemStack get(int i) { return i >= 0 && i < items.length ? items[i] : ItemStack.EMPTY; }

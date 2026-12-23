@@ -1438,6 +1438,24 @@ public abstract class LivingEntity extends Entity implements Targetable {
         afterDeath(credit);
     }
 
+    /**
+     * CraftBukkit callEntityDeathEvent 를 die 밖에서 부르는 곳(갑옷 거치대가 부서질 때, 갑옷 거치대·엔더 드래곤의 kill): 드롭 목록과 경험치로
+     * EntityDeathEvent 를 부르고, 취소가 아니면 사망 소리를 낸다(듣는 쪽이 없어도 Paper 처럼 낸다). 드롭을 떨구는 일은 부른 쪽이 한다.
+     */
+    protected final org.domi.furnace.server.plugin.GameEvents.EntityDeathOutcome killEvent(Damage source, Targetable attacker, java.util.List<ItemStack> drops, boolean silent) {
+        var ge = level.gameEvents();
+        String name = getDeathSound();
+        var ds = new org.domi.furnace.api.event.entity.DeathSound(!silent && !isSilent(), soundKey(name), soundSource(), getSoundVolume(), getVoicePitch());
+        int exp = experienceDropAllowed() ? getExperienceReward() : 0;
+        var out = !ge.wantsEntityDeath() ? new org.domi.furnace.server.plugin.GameEvents.EntityDeathOutcome(false, 0f, drops, exp, ds)
+                : ge.entityDeath(this, drops, exp, org.domi.furnace.server.entity.damage.DeathSource.of(source.type(), attacker instanceof Rider r ? r : null, pendingDirect, pendingEventPos), ds);
+        if (!out.cancelled() && out.sound().audible()) {
+            var s = out.sound();
+            level.playSound(null, x(), y(), z(), s.sound(), s.category(), s.volume(), s.pitch());
+        }
+        return out;
+    }
+
     private static String soundKey(String name) { return name == null || name.indexOf(':') >= 0 ? name : "minecraft:" + name; }
 
     /** 사망 이벤트를 부르기 전 드롭을 모으는 중이면 그 목록(아니면 null) — spawnAtLocation 이 아이템 엔티티를 넣지 않고 여기에 둔다. */

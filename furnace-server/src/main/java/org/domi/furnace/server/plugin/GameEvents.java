@@ -253,6 +253,12 @@ public interface GameEvents {
     /** EntityPickupItemEvent(플레이어가 줍는 경우). 줍기를 진행하면 true. */
     default boolean entityPickup(Player who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) { return !precancelled; }
 
+    /**
+     * EntityPickupItemEvent(몹이 줍는 경우). remaining 은 줍고 나서 바닥에 남을 개수, precancelled 는 바닐라라면 줍지 않을 상황 —
+     * Paper 처럼 취소된 채로 부르고, 처리기가 취소를 풀면 줍는다. 줍기를 진행하면 true.
+     */
+    default boolean mobPickup(org.domi.furnace.server.entity.Mob who, org.domi.furnace.server.entity.ItemEntity item, int remaining, boolean precancelled) { return !precancelled; }
+
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 
     default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return inventoryOpen(p, menu, org.domi.furnace.api.text.Text.empty()) != null; }
@@ -673,11 +679,11 @@ public interface GameEvents {
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 
-    /** 플레이어가 활로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
+    /** 플레이어가 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
     default boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
 
-    /** 몹(해골류)이 활로 쏜 화살을 월드에 넣기 직전(Paper EntityShootBowEvent, 주 손). false 면 취소(화살은 버려지고 소리도 없다). */
-    default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) { return true; }
+    /** 몹이 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). false 면 취소(발사체는 버려지고 거기서 끝난다). */
+    default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
 
     /** 몹이 다른 몹으로 바뀌기 직전(Paper EntityTransformEvent, reason 은 CraftBukkit SpawnReason 이름과 같은 이름). false 면 취소. */
     default boolean entityTransform(Entity from, Entity to, String reason) { return true; }
@@ -823,6 +829,15 @@ public interface GameEvents {
 
     /** 불이 붙기 직전(cause: IGNITE_*). false 면 취소. */
     default boolean blockIgnite(String dimension, Pos pos, int cause, Pos ignitingPos, Player player) { return true; }
+
+    /**
+     * CraftEventFactory.callBlockIgniteEvent(level, pos, igniter): 엔티티가 불을 붙이기 직전. 원인은 엔티티 종류로 정하고(엔드 수정·번개·화염구·화살, 나머지는
+     * FLINT_AND_STEEL), 투사체면 쏜 쪽이 불을 붙인 엔티티다. false 면 취소.
+     */
+    default boolean blockIgnite(String dimension, Pos pos, Entity igniter) { return true; }
+
+    /** 폭발이 불을 놓기 직전. source 는 터진 엔티티, sourcePlayer 는 플레이어가 폭발 엔티티일 때(둘 다 없을 수 있다). false 면 취소. */
+    default boolean blockIgniteByExplosion(String dimension, Pos pos, Entity source, Player sourcePlayer) { return true; }
 
     int IGNITE_SPREAD = 0, IGNITE_LAVA = 1, IGNITE_FLINT_AND_STEEL = 2, IGNITE_FIREBALL = 3;
 

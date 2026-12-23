@@ -29,7 +29,7 @@ public class SmallFireball extends Fireball {
         Targetable owner = getOwner();
         if (!(owner instanceof Mob) || level.gameRule("mobGriefing")) {
             Pos pos = hit.blockPos().relative(hit.face());
-            if (level.isEmptyBlock(pos)) level.setBlock(pos, BaseFireBlock.getState(level, pos), 3);
+            if (level.isEmptyBlock(pos) && level.gameEvents().blockIgnite(level.dimension(), pos, this)) level.setBlock(pos, BaseFireBlock.getState(level, pos), 3);
         }
     }
 

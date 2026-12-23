@@ -137,8 +137,8 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         double dz = target.z() - z();
         double h = Math.sqrt(dx * dx + dz * dz);
         arrow.shoot(dx, dy + h * 0.2F, dz, 1.6F, 14 - level.difficulty() * 4);
-        // Paper: EntityShootBowEvent(주 손, force 0.8) → 취소면 화살을 버리고 끝(소리 없음), 아니면 월드에 넣은 뒤 소리
-        if (!level.gameEvents().mobShootBow(this, getMainHandItem(), arrow.getPickupItem(), arrow, 0.8F)) return;
+        // Paper: EntityShootBowEvent(당기던 손, force 0.8) → 취소면 화살을 버리고 끝(소리 없음), 아니면 월드에 넣은 뒤 소리
+        if (!level.gameEvents().mobShootBow(this, getMainHandItem(), arrow.getPickupItem(), arrow, hand, 0.8F)) return;
         level.addFreshEntity(arrow);
         playSound("entity.skeleton.shoot", 1.0F, 1.0F / (random.nextFloat() * 0.4F + 0.8F));
     }

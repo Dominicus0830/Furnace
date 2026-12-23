@@ -32,7 +32,7 @@ class ShootBowEventTest {
                     log.add(projectile.getClass().getSimpleName() + ":" + force + ":" + hand);
                     return !cancel;
                 }
-                @Override public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, float force) {
+                @Override public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
                     log.add("mob:" + shooter.getClass().getSimpleName() + ":" + force);
                     return !cancel;
                 }

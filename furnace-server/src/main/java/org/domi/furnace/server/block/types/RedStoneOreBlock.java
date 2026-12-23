@@ -32,9 +32,9 @@ public class RedStoneOreBlock extends BlockBehavior {
         super.stepOn(level, pos, state, entity);
     }
 
-    /** who: 밟은 엔티티나 플레이어(EntityChangeBlockEvent 의 주체). */
+    /** who: 밟은 엔티티나 플레이어(이벤트의 주체). 이미 켜져 있어도 PlayerInteractEvent(PHYSICAL)·EntityInteractEvent 는 부른다(Paper). */
     public static void stepOnBy(BlockLevel level, Pos pos, int state, boolean steppingCarefully, org.domi.furnace.server.entity.Rider who) {
-        if (!steppingCarefully) interact(state, level, pos, who);
+        if (!steppingCarefully && B.physical(level, who, pos, state)) interact(state, level, pos, who);
     }
 
     @Override

@@ -842,7 +842,12 @@ public final class PlayerVitals {
         if (lvl != Integer.MIN_VALUE) food.add(lvl - old, sat[0]);
     }
 
-    public synchronized void eat(int nutrition, float saturationModifier) { food.eat(nutrition, saturationModifier); }
+    /** CraftBukkit(케이크·포화 효과): FoodLevelChangeEvent(허기 + 영양, 아이템 없음)를 부르고, 취소가 아니면 이벤트의 수치와 지금 수치의 차이로 FoodData.eat. */
+    public synchronized void eat(int nutrition, float saturationModifier) {
+        int old = food.foodLevel();
+        int lvl = env.gameEvents().foodLevelChange(player, old + nutrition, null);
+        if (lvl != Integer.MIN_VALUE) food.eat(lvl - old, saturationModifier);
+    }
 
     /** 바닐라 Player.causeFoodExhaustion: 무적 능력이면 무시. */
     public synchronized void causeFoodExhaustion(float amount) { causeFoodExhaustion(amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.UNKNOWN); }
@@ -2485,7 +2490,7 @@ public final class PlayerVitals {
 
         public void causeFoodExhaustion(float amount) { PlayerVitals.this.causeFoodExhaustion(amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.HUNGER_EFFECT); }
 
-        public void eat(int nutrition, float saturationModifier) { food.eat(nutrition, saturationModifier); }
+        public void eat(int nutrition, float saturationModifier) { PlayerVitals.this.eat(nutrition, saturationModifier); }
 
         public float absorption() { return absorption; }
 

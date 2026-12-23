@@ -17,6 +17,12 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
     public static final int DATA_CHARGING_STATE = EntityDataIds.Pillager_IS_CHARGING_CROSSBOW;
     private final ItemStack[] inventory = new ItemStack[5];
 
+    /** Pillager.pickUpItem: 현수막만 습격자 규칙으로 줍고 다른 것은 줍지 않는다(바닐라의 나머지 갈래는 흰 현수막만 보는데 그것도 현수막이라 닿지 않는다). */
+    @Override
+    protected void pickUpItem(ItemEntity ie) {
+        if (ItemTools.itemName(ie.getItem()).endsWith("_banner")) super.pickUpItem(ie);
+    }
+
     public int inventorySize() { return inventory.length; }
 
     public ItemStack inventoryItem(int i) { return inventory[i]; }

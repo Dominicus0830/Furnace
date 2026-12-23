@@ -409,10 +409,11 @@ public class Panda extends Animal {
 
     @Override
     protected void pickUpItem(ItemEntity ie) {
-        ItemStack stack = ie.getItem();
-        if (getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && isPandaItem(ie)) {
+        if (level.gameEvents().mobPickup(this, ie, 0, !(getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && isPandaItem(ie)))) {
             onItemPickup(ie);
-            setItemSlotAndDropWhenKilled(EquipmentSlot.MAINHAND, stack);
+            ItemStack stack = ie.getItem();
+            setItemSlot(EquipmentSlot.MAINHAND, stack);
+            setDropChance(EquipmentSlot.MAINHAND, 2.0F);
             ie.broadcastTake(this, stack.count());
             ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         }

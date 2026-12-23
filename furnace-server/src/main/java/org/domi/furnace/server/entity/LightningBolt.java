@@ -145,14 +145,14 @@ public class LightningBolt extends Entity {
         if (visualOnly || isEffect || !level.gameRule("doFireTick")) return;
         Pos pos = blockPosition();
         int fire = BaseFireBlock.getState(level, pos);
-        if (B.isAir(level.getBlockState(pos)) && B.canSurvive(fire, level, pos)) {
+        if (B.isAir(level.getBlockState(pos)) && B.canSurvive(fire, level, pos) && level.gameEvents().blockIgnite(level.dimension(), pos, this)) {
             level.setBlockAndUpdate(pos, fire);
             blocksSetOnFire++;
         }
         for (int i = 0; i < extra; i++) {
             Pos p = pos.offset(random.nextInt(3) - 1, random.nextInt(3) - 1, random.nextInt(3) - 1);
             int f = BaseFireBlock.getState(level, p);
-            if (B.isAir(level.getBlockState(p)) && B.canSurvive(f, level, p)) {
+            if (B.isAir(level.getBlockState(p)) && B.canSurvive(f, level, p) && level.gameEvents().blockIgnite(level.dimension(), p, this)) {
                 level.setBlockAndUpdate(p, f);
                 blocksSetOnFire++;
             }

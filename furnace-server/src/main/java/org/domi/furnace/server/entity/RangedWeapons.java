@@ -344,8 +344,8 @@ public final class RangedWeapons {
             Projectile proj = createProjectile(level, p, weapon, ammo, crit, crossbow);
             if (crossbow) crossbowShootProjectile(level, p, proj, i, speed, inaccuracy, angle);
             else proj.shootFromRotation(p.pitch(), p.yaw() + angle, 0.0F, speed, inaccuracy, p.knownMovement(), p.onGround());
-            // Paper ProjectileWeaponItem.shoot: 발사체를 쏜 뒤 EntityShootBowEvent(활만 — 쇠뇌는 따로), 취소면 발사체를 버리고 끝낸다(탄약은 이미 소비된 채)
-            if (!crossbow && !level.gameEvents().entityShootBow(p, weapon, ammo, proj, hand, speed)) return SHOT_CANCELLED;
+            // Paper ProjectileWeaponItem.shoot: 발사체를 쏜 뒤 EntityShootBowEvent(활·쇠뇌), 취소면 발사체를 버리고 끝낸다(탄약은 이미 소비된 채)
+            if (!level.gameEvents().entityShootBow(p, weapon, ammo, proj, hand, speed)) return SHOT_CANCELLED;
             if (!level.addFreshEntity(proj)) continue;   // 플러그인이 발사를 취소: 이 발은 내구도도 쓰지 않는다
             launched++;
             BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), crossbow && isFirework(ammo) ? 3 : 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
