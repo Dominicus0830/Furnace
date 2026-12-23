@@ -233,5 +233,68 @@ final class BlockWorldMappings {
                 f -> new org.bukkit.event.block.SculkBloomEvent(Compat.block(f.world(), f.pos()), f.charge()),
                 (f, b) -> f.setCharge(b.getCharge()),
                 (f, b) -> b.setCharge(f.charge()));
+        // TNTPrimeEvent 는 Bukkit 것과 Paper 것 둘이 있고 불리는 원인이 다르다(Bukkit 먼저, Paper 는 취소 안 됐을 때)
+        EventBridge.reg(org.domi.furnace.api.event.block.TntPrimeEvent.class, org.bukkit.event.block.TNTPrimeEvent.class,
+                f -> f.cause() == org.domi.furnace.api.event.block.TntPrimeEvent.Cause.EXPLODED ? null
+                        : new org.bukkit.event.block.TNTPrimeEvent(Compat.block(f.world(), f.pos()), org.bukkit.event.block.TNTPrimeEvent.PrimeCause.valueOf(f.cause().name()),
+                                f.entity() == null ? null : Compat.entity(f.entity()), f.source() == null ? null : Compat.block(f.world(), f.source())),
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.TntPrimeEvent.class, com.destroystokyo.paper.event.block.TNTPrimeEvent.class,
+                f -> {
+                    var reason = switch (f.cause()) {
+                        case FIRE -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE;
+                        case REDSTONE -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.REDSTONE;
+                        case PLAYER -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.ITEM;
+                        case PROJECTILE -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.PROJECTILE;
+                        case EXPLODED -> com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION;
+                        default -> null;
+                    };
+                    return reason == null || f.isCancelled() ? null
+                            : new com.destroystokyo.paper.event.block.TNTPrimeEvent(Compat.block(f.world(), f.pos()), reason, f.entity() == null ? null : Compat.entity(f.entity()));
+                },
+                (f, b) -> {});
+        // Paper BlockBreakProgressUpdateEvent: 부수는 금(취소 없음)
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockBreakProgressUpdateEvent.class, io.papermc.paper.event.block.BlockBreakProgressUpdateEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    return e == null ? null : new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(Compat.block(f.world(), f.pos()), f.progress(), e);
+                },
+                (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockDispenseLootEvent.class, org.bukkit.event.block.BlockDispenseLootEvent.class,
+                f -> {
+                    var loot = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
+                    for (var s : f.loot()) loot.add(CompatItems.copyOf(s));
+                    return new org.bukkit.event.block.BlockDispenseLootEvent(f.player() == null ? null : (org.bukkit.entity.Player) Compat.entity(f.player()), Compat.block(f.world(), f.pos()), loot);
+                },
+                (f, b) -> {
+                    var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
+                    for (var s : b.getDispensedLoot()) out.add(CompatItems.toFurnace(s));
+                    if (!out.equals(f.loot())) f.setLoot(out);
+                });
+        EventBridge.reg(org.domi.furnace.api.event.block.VaultDisplayItemEvent.class, org.bukkit.event.block.VaultDisplayItemEvent.class,
+                f -> new org.bukkit.event.block.VaultDisplayItemEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item())),
+                (f, b) -> {
+                    var item = CompatItems.toFurnace(b.getDisplayItem());
+                    if (!item.equals(f.item())) f.setItem(item);
+                });
+        EventBridge.reg(org.domi.furnace.api.event.block.BlockShearEntityEvent.class, org.bukkit.event.block.BlockShearEntityEvent.class,
+                f -> {
+                    var e = Compat.entity(f.entity());
+                    if (e == null) return null;
+                    var drops = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
+                    for (var s : f.drops()) drops.add(CompatItems.copyOf(s));
+                    return new org.bukkit.event.block.BlockShearEntityEvent(Compat.block(f.world(), f.pos()), e, CompatItems.copyOf(f.tool()), drops);
+                },
+                (f, b) -> {
+                    var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
+                    for (var s : b.getDrops()) out.add(CompatItems.toFurnace(s));
+                    if (!out.equals(f.drops())) f.setDrops(out);
+                });
+        EventBridge.reg(org.domi.furnace.api.event.block.FluidLevelChangeEvent.class, org.bukkit.event.block.FluidLevelChangeEvent.class,
+                f -> new org.bukkit.event.block.FluidLevelChangeEvent(Compat.block(f.world(), f.pos()), CompatBlockData.of(f.newData())),
+                (f, b) -> {
+                    var data = ((CompatBlockData) b.getNewData()).furnace();
+                    if (!data.equals(f.newData())) f.setNewData(data);
+                });
     }
 }

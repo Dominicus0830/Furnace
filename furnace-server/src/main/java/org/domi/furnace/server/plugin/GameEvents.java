@@ -935,6 +935,9 @@ public interface GameEvents {
     record AnvilPrepared(ItemStack result, int repairCost, int maximumRepairCost) {}
 
     /** 모루 결과를 정한 직후: 바꾼 값, null 이면 그대로(구독자 없음 포함). */
+    /** 작업대 결과가 정해진 직후(PrepareResultEvent): 바뀐 결과, 그대로면 null. */
+    default ItemStack prepareResult(Player p, AbstractContainerMenu menu, ItemStack result) { return null; }
+
     default AnvilPrepared prepareAnvil(Player p, AbstractContainerMenu menu, ItemStack result, int repairCost, int maximumRepairCost, String renameText) { return null; }
 
     /** 모루 손상 결과: 취소거나, 손상된 뒤 모양(anvil·chipped_anvil·damaged_anvil, 없애면 null). */
@@ -1052,6 +1055,30 @@ public interface GameEvents {
 
     /** 스컬크 덩어리가 생기기 직전(SculkBloomEvent): 처리기가 정한 전하, 취소면 -1. */
     default int sculkBloom(String dimension, org.domi.furnace.server.block.Pos at, int charge) { return charge; }
+
+    /** TNT 점화 직전(TNTPrimeEvent): 거짓이면 점화하지 않는다. cause 는 TntPrimeEvent.Cause 이름, who 는 일으킨 쪽. */
+    default boolean tntPrime(String dimension, org.domi.furnace.server.block.Pos pos, String cause, Object who, org.domi.furnace.server.block.Pos source) { return true; }
+
+    /** 부수는 금이 바뀔 때(BlockBreakProgressUpdateEvent). progress 는 0~1. */
+    default void blockBreakProgress(String dimension, org.domi.furnace.server.block.Pos pos, float progress, Object breaker) {}
+
+    default boolean wantsBlockBreakProgress() { return false; }
+
+    /** 금고·시련 생성기가 보상을 내기 직전(BlockDispenseLootEvent): 낼 아이템, 취소면 null. who 는 없으면 null. */
+    default java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot) { return loot; }
+
+    /** 금고의 전시 아이템을 바꾸기 직전(VaultDisplayItemEvent): 보일 아이템, 취소면 null. */
+    default ItemStack vaultDisplayItem(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack item) { return item; }
+
+    /** 발사기 가위를 듣는 처리기가 있는가. */
+    default boolean wantsBlockShear() { return false; }
+
+    /** 발사기의 가위가 동물을 깎기 직전(BlockShearEntityEvent): 떨어질 아이템, 취소면 null. */
+    default java.util.List<ItemStack> blockShearEntity(String dimension, org.domi.furnace.server.block.Pos dispenser, org.domi.furnace.server.entity.Entity target,
+                                                       ItemStack tool, java.util.List<ItemStack> drops) { return drops; }
+
+    /** 흐르는 액체의 양이 바뀌기 직전(FluidLevelChangeEvent): 놓을 블록 상태, 취소면 -1. */
+    default int fluidLevelChange(String dimension, org.domi.furnace.server.block.Pos pos, int newState) { return newState; }
 
     /** 스펀지 흡수를 듣는 처리기가 있는가. */
     default boolean wantsSpongeAbsorb() { return false; }

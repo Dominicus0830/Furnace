@@ -25,9 +25,11 @@ public class LoomMenu extends AbstractContainerMenu {
     private final Container inputContainer;
     private final Container outputContainer = new SimpleContainer(1);
     private final Slot bannerSlot, dyeSlot, patternSlot, resultSlot;
+    private final MenuPlayer owner;
 
     public LoomMenu(int containerId, Container playerInventory, MenuPlayer owner, int[] blockPos, BlockAccess access) {
         super("minecraft:loom", containerId);
+        this.owner = owner;
         this.blockPos = blockPos;
         this.access = access;
         this.inputContainer = new SimpleContainer(3) {
@@ -152,6 +154,7 @@ public class LoomMenu extends AbstractContainerMenu {
             selectablePatterns = List.of();
             selectedBannerPatternIndex.set(-1);
         }
+        firePrepareResult(owner, resultSlot);
     }
 
     private void setupResultSlot(String pattern) {

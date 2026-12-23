@@ -192,18 +192,37 @@ public final class DispenserEquip {
     // ------------------------------------------------------------------ 가위·솔
 
     /** 가위: 관전자가 아닌 생물 중 깎을 수 있는 첫째(양·버섯소·눈 골렘·보그드)를 깎는다(소리 분류 blocks). */
-    public static boolean shear(ChunkLevel level, Pos pos) {
+    public static boolean shear(ChunkLevel level, Pos dispenser, Pos pos, ItemStack tool) {
+        boolean events = level.gameEvents().wantsBlockShear();
         for (LivingEntity e : livingIn(level, pos)) {
             if (e.isSpectator()) continue;
-            if (e instanceof Sheep s && s.readyForShearing()) s.shear("blocks");
-            else if (e instanceof Mooshroom m && m.readyForShearing()) m.shear("blocks");
-            else if (e instanceof SnowGolem g && g.readyForShearing()) g.shear("blocks");
-            else if (e instanceof Bogged b && b.readyForShearing()) b.shear("blocks");
-            else continue;
+            if (!readyToShear(e)) continue;
+            List<ItemStack> drops = null;
+            if (events) {
+                // Paper: 기본 아이템을 먼저 뽑고 BlockShearEntityEvent 뒤에 깎는다
+                drops = level.gameEvents().blockShearEntity(level.dimension(), dispenser, e, tool, defaultDrops(e));
+                if (drops == null) continue;
+            }
+            if (e instanceof Sheep s) s.shear("blocks", drops != null ? drops : s.defaultDrops());
+            else if (e instanceof Mooshroom m) m.shear("blocks", drops != null ? drops : m.defaultDrops());
+            else if (e instanceof SnowGolem g) g.shear("blocks", drops != null ? drops : g.defaultDrops());
+            else if (e instanceof Bogged b) b.shear("blocks", drops != null ? drops : b.defaultDrops());
             level.gameEvent("minecraft:shear", pos, null, -1);
             return true;
         }
         return false;
+    }
+
+    private static boolean readyToShear(LivingEntity e) {
+        return e instanceof Sheep s && s.readyForShearing() || e instanceof Mooshroom m && m.readyForShearing()
+                || e instanceof SnowGolem g && g.readyForShearing() || e instanceof Bogged b && b.readyForShearing();
+    }
+
+    private static List<ItemStack> defaultDrops(LivingEntity e) {
+        if (e instanceof Sheep s) return s.defaultDrops();
+        if (e instanceof Mooshroom m) return m.defaultDrops();
+        if (e instanceof SnowGolem g) return g.defaultDrops();
+        return ((Bogged) e).defaultDrops();
     }
 
     /** 솔: 관전자가 아닌 아르마딜로가 있으면 첫째부터 비늘을 턴다. 하나라도 턴 게 있으면 true. 없으면 false, 아르마딜로가 하나도 없으면 null. */

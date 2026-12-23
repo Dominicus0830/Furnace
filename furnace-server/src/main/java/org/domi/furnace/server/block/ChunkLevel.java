@@ -766,6 +766,12 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public void destroyBlockProgress(int breakerId, Pos pos, int progress) {
+        if (gameEvents().wantsBlockBreakProgress()) {
+            // Paper: 부수는 엔티티를 찾을 수 있을 때만, 패킷을 보내기 전에
+            Object[] breaker = {entities.get(breakerId)};
+            if (breaker[0] == null) services().forEachConnectedPlayer(p -> { if (p.entityId() == breakerId) breaker[0] = p; });
+            if (breaker[0] != null) gameEvents().blockBreakProgress(dimension(), pos, Math.clamp(progress, 0, 10) / 10.0F, breaker[0]);
+        }
         var pkt = new org.domi.furnace.server.net.protocol.play.BlockDestruction(breakerId, pos.x(), pos.y(), pos.z(), progress);
         services().forEachConnectedPlayer(p -> {
             if (p.entityId() == breakerId) return;

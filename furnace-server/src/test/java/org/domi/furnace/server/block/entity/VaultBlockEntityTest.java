@@ -419,6 +419,32 @@ class VaultBlockEntityTest {
         assertEquals(1, ok.hand.count());
     }
 
+    private static Object field(Object o, String name) throws Exception {
+        var f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(o);
+    }
+
+    @Test
+    void cancelledLootAndDisplayEventsKeepTheVaultAsItIs() throws Exception {
+        var level = new TrialSpawnerBlockEntityTest.Lvl(5) {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public java.util.List<ItemStack> blockDispenseLoot(String d, Pos p, Object who, java.util.List<ItemStack> loot) { return null; }
+                    @Override public ItemStack vaultDisplayItem(String d, Pos p, ItemStack item) { return null; }
+                };
+            }
+        };
+        level.loot.put(REWARD, List.of(DIAMOND2));
+        var be = place(level, "active", false, config("minecraft:trial_key", 1, REWARD));
+        VaultBlockEntity.Server.cycleDisplayItemFromLootTable(level, VaultState.ACTIVE, (VaultConfig) field(be, "config"), be.sharedData(), POS);
+        assertTrue(be.sharedData().displayItem().isEmpty(), "전시 아이템은 그대로");
+        Actor a = new Actor(P1, stack("trial_key", 2));
+        assertTrue(VaultBlockEntity.Server.tryInsertKey(level, POS, be.blockState(), be, a, 0, a.hand));
+        assertEquals(1, a.hand.count(), "Paper: 열쇠는 쓴 뒤에 묻는다");
+        assertEquals(VaultState.ACTIVE, be.getVaultState());
+    }
+
     @Test
     void alreadyRewardedPlayerIsRejectedAndKeyKept() {
         var level = new TrialSpawnerBlockEntityTest.Lvl(5);

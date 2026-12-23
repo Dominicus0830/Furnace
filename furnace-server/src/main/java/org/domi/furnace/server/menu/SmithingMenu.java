@@ -64,6 +64,12 @@ public class SmithingMenu extends ItemCombinerMenu {
         }
     }
 
+    @Override
+    public void slotsChanged(Container container) {
+        super.slotsChanged(container);
+        if (container == inputSlots) firePrepareResult(player, getSlot(3));
+    }
+
     @Override protected boolean canMoveIntoInputSlots(ItemStack stack) { return firstFreeAccepting(stack) >= 0; }
 
     @Override protected int getSlotToQuickMoveTo(ItemStack stack) { return Math.max(firstFreeAccepting(stack), 0); }
