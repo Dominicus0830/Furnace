@@ -107,6 +107,26 @@ class PortBridgePlayerReceiverTest {
         });
     }
 
+    /** 손 shim 의 깃발·칸 쓰기와 이어진 필드 읽기가 접속한 플레이어에게 된다. */
+    @Test
+    void handWrittenWritesAndFieldReadsReachTheServerPlayer() {
+        on(() -> {
+            player.setInvisible(true);
+            assertTrue(bukkit.isInvisible());
+            player.setInvisible(false);
+            assertFalse(bukkit.isInvisible());
+            player.setGlowingTag(true);
+            assertTrue(bukkit.isGlowing());
+            player.setGlowingTag(false);
+            player.setTicksFrozen(30);
+            assertEquals(30, bukkit.getFreezeTicks());
+            player.setTicksFrozen(0);
+            var p = serverPlayer();
+            assertEquals(p.motion().oldX(), org.domi.furnace.compat.nms.NmsEntityServerFields.entityXOld(player));
+            return null;
+        });
+    }
+
     /** {@code Entity}·{@code LivingEntity} 스텁을 플레이어에게 전부 불러 본다: 하나도 거절되지 않는다. */
     @Test
     void everyEntityStubAcceptsAPlayer() {
@@ -138,5 +158,39 @@ class PortBridgePlayerReceiverTest {
             return out;
         });
         assertEquals(List.of(), refused);
+    }
+
+    /** 자리·각도 쓰기는 Paper 처럼 서버 값만 바꾼다. */
+    @Test
+    void movementWritesReachTheServerPlayer() {
+        on(() -> {
+            var p = serverPlayer();
+            double x = p.x(), y = p.y(), z = p.z();
+            float yaw = p.yaw(), pitch = p.pitch();
+            boolean ground = p.onGround();
+            player.setPos(x + 0.25, y, z);
+            assertEquals(x + 0.25, p.x());
+            player.setPosRaw(x, y, z + 0.25);
+            assertEquals(z + 0.25, p.z());
+            player.setYRot(33.0F);
+            player.setXRot(12.0F);
+            assertEquals(33.0F, p.yaw());
+            assertEquals(12.0F, p.pitch());
+            player.setRot(45.0F, -10.0F);
+            assertEquals(45.0F, p.yaw());
+            player.setYHeadRot(5.0F);   // 거절하지 않는다(머리 각도 = 몸 각도)
+            player.setOnGround(!ground);
+            assertEquals(!ground, p.onGround());
+            player.absMoveTo(x, y, z, 370.0F, 100.0F);
+            assertEquals(10.0F, p.yaw(), 1.0E-4F);
+            assertEquals(90.0F, p.pitch());
+            assertEquals(x, p.motion().oldX());
+            player.setPos(x, y, z);
+            player.setYRot(yaw);
+            player.setXRot(pitch);
+            player.setOnGround(ground);
+            player.teleportTo(x, y, z);
+            return null;
+        });
     }
 }

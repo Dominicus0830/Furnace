@@ -727,6 +727,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         else if (wire != null) wire.close();   // 게임에 들어가기 전 — 이유를 보여 줄 서버 쪽 처리자가 아직 없다
     }
 
+    /** 바닐라: 끊는 이유 묶음으로 끊는다 — 이유 글은 {@link #disconnect(Component)} 와 같은 길로 간다. */
+    public void disconnect(DisconnectionDetails details) { disconnect(details.reason()); }
+
     /** 호환 모듈 전용: 접속이 끝났다 — 가상 채널을 닫는다(패킷 라이브러리가 자기 처리기·프록시를 걷는다). */
     public void disconnected() {
         synchronized (this) {

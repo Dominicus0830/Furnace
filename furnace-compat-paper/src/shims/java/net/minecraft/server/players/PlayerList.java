@@ -82,6 +82,9 @@ class PlayerList {
     /** Paper saveAll(간격): Furnace 는 플레이어별 마지막 저장 시각을 내지 않아 간격과 상관없이 접속자를 모두 저장한다. */
     public void saveAll(int interval) { saveAll(); }
 
+    /** Paper: 발전 과제·태그·레시피를 다시 읽어 접속자에게 보낸다(Bukkit updateResources 와 같은 길 — 전역 스레드에서 돈다). */
+    public void reloadResources() { CraftServer.INSTANCE.updateResources(); }
+
     /** 바닐라 removeAll: 접속자를 모두 서버 종료 문구로 내보낸다. */
     public void removeAll() { removeAll(false); }
 

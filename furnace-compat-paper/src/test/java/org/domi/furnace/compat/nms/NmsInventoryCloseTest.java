@@ -101,6 +101,12 @@ class NmsInventoryCloseTest {
     }
 
     @Test
+    void packetHandleGoesThroughTheServer() {
+        new net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket(5).handle(bukkit.getHandle().connection);
+        server.tickUntil(() -> bukkit.getInventory().getHeldItemSlot() == 5, "Packet#handle 가 든 칸을 바꿈");
+    }
+
+    @Test
     void unloadedCloseFiresAndReturnsToInventory() {
         openBox();
         bukkit.getHandle().closeUnloadedInventory(InventoryCloseEvent.Reason.UNLOADED);
