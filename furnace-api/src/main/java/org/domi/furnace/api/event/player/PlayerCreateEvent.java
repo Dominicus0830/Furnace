@@ -14,10 +14,20 @@ public final class PlayerCreateEvent extends PlayerEvent {
 
     private final PlayerConnection connection;
 
+    private final boolean pluginMade;
+
     public PlayerCreateEvent(Player player, PlayerConnection connection) {
+        this(player, connection, false);
+    }
+
+    public PlayerCreateEvent(Player player, PlayerConnection connection, boolean pluginMade) {
         super(player);
         this.connection = connection;
+        this.pluginMade = pluginMade;
     }
+
+    /** 플러그인이 직접 만들어 접속시킨 플레이어(클라이언트가 없다). Bukkit PlayerLoginEvent 는 이때 부르지 않는다(Paper placeNewPlayer 와 같다). */
+    public boolean pluginMade() { return pluginMade; }
 
     public PlayerConnection connection() { return connection; }
 

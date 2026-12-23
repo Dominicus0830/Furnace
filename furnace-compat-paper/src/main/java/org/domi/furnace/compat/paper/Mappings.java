@@ -1282,6 +1282,7 @@ final class Mappings {
         // Bukkit PlayerLoginEvent 는 Player 객체가 필요하다 — Furnace 에서 그것이 처음 생기는 PlayerCreateEvent 에 잇는다(compat-luckperms 문서)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerCreateEvent.class, org.bukkit.event.player.PlayerLoginEvent.class,
                 f -> {
+                    if (f.pluginMade()) return null;   // Paper placeNewPlayer 는 PlayerLoginEvent 를 부르지 않는다
                     var a = address(f.connection());
                     return new org.bukkit.event.player.PlayerLoginEvent(p(f.player()), hostname(f.connection()), a, a);
                 },

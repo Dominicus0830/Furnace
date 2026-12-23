@@ -45,6 +45,9 @@ public final class ShimPluginNpcProbe {
         }
 
         @EventHandler
+        public void login(org.bukkit.event.player.PlayerLoginEvent e) { events.add("login " + e.getPlayer().getName()); }
+
+        @EventHandler
         public void quit(PlayerQuitEvent e) { events.add("quit " + e.getPlayer().getName()); }
     }
 
@@ -117,6 +120,7 @@ public final class ShimPluginNpcProbe {
             check(out, "join event fired before return", true, inside.get(3));
             check(out, "join event carries the plugin's object", true, inside.get(4));
             server.tick(3);
+            check(out, "no PlayerLoginEvent for a placed player (Paper)", false, seen.events.contains("login GlobalNpc"));
             var bukkit = npc.getBukkitEntity();
             check(out, "getHandle is the plugin's ServerPlayer", true, ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayer(bukkit.getUniqueId())).getHandle() == npc);
             check(out, "stands where the plugin put it", at.getX() + " " + at.getZ(), bukkit.getLocation().getX() + " " + bukkit.getLocation().getZ());
