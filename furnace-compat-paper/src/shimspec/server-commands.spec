@@ -178,6 +178,8 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   closed:Z => org.domi.furnace.compat.nms.NmsServerFields.closed port write
   closedListenerTime:J => org.domi.furnace.compat.nms.NmsServerFields.closedListenerTime port write
   latency:I => org.domi.furnace.compat.nms.NmsServerFields.listenerLatency port write
+# 설정 단계로 되돌린 접속의 처리자(2026-12-23): returnToWorld 만
+class net.minecraft.server.network.ServerConfigurationPacketListenerImpl
 class net.minecraft.server.network.ServerConnectionListener
   # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.connectionListenerServer pure
