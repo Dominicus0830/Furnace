@@ -5,3 +5,5 @@
 - Paper `handleCustomPayload` 는 브랜드를 적은 **다음에** 스레드를 넘긴다. 지역 밖 스레드에서 부르면 브랜드 적기가 주인 지역을 기다린다.
 - 처리 수는 `ConnectionHandler.handlePlay` 의 `LongAdder` + 여기를 거쳐 넘긴 수다.
 - `BlockableEventLoop#executeIfPossible` 은 연결 줄(`links`)이 이미 채운다. 손으로 더하면 `checkLinks` 가 "line not used" 로 막는다.
+
+- 글 코덱(4장): `TranslatableContents` 의 조각 캐시만 했다. `createCodec`·`hasAnyTranslations` 는 월드·청크 스레드의 `Style`·`PaperAdventure` PR(1509·1516)과 같은 파일이라 병합된 뒤 다시 잰다.
