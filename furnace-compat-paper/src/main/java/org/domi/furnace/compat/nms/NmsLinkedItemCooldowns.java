@@ -3,7 +3,6 @@ package org.domi.furnace.compat.nms;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +19,6 @@ import net.minecraft.world.item.ServerItemCooldowns;
  */
 public final class NmsLinkedItemCooldowns extends ServerItemCooldowns implements NmsBoundView {
 
-    private static final Map<ServerPlayer, NmsLinkedItemCooldowns> VIEWS = new WeakHashMap<>();
     private static final String KEY = "ItemCooldowns#";
 
     private final ServerPlayer player;
@@ -33,9 +31,8 @@ public final class NmsLinkedItemCooldowns extends ServerItemCooldowns implements
     /** 필드 읽기: 플레이어마다 같은 보기(Paper 도 플레이어마다 하나다). */
     public static ItemCooldowns of(net.minecraft.world.entity.player.Player self) {
         if (!(self instanceof ServerPlayer sp)) throw new UnsupportedNmsCall("Player#cooldowns", "only server players have an item cooldown table");
-        synchronized (VIEWS) {
-            return VIEWS.computeIfAbsent(sp, NmsLinkedItemCooldowns::new);
-        }
+        // 플레이어 자신의 칸: 보기가 플레이어를 붙들어 전역 약한 맵에 두면 영영 안 지워지고, 같은 사람이 다시 들어오면(같은 UUID 라 같은 열쇠) 옛 접속의 보기가 나온다
+        return sp.furnacePaperValue("view:cooldowns", () -> new NmsLinkedItemCooldowns(sp));
     }
 
     private Object edit(String what, String op, Item item, int ticks) {

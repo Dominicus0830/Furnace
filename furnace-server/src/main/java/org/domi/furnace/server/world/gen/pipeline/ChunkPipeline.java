@@ -703,11 +703,17 @@ public final class ChunkPipeline {
         if (idlePackArmed) return;
         idlePackArmed = true;
         long seen = finalizes;
-        CompletableFuture.delayedExecutor(idlePackMillis, java.util.concurrent.TimeUnit.MILLISECONDS, lane).execute(() -> {
-            idlePackArmed = false;
-            if (finalizes != seen) armIdlePack();
-            else for (Proto p : store.values()) pack(p);
+        var ref = new java.lang.ref.WeakReference<>(this);   // 예약이 내린 월드의 생성기를 붙들지 않게
+        CompletableFuture.delayedExecutor(idlePackMillis, java.util.concurrent.TimeUnit.MILLISECONDS, Runnable::run).execute(() -> {
+            ChunkPipeline p = ref.get();
+            if (p != null) p.lane.execute(() -> p.idlePackDue(seen));
         });
+    }
+
+    private void idlePackDue(long seen) {
+        idlePackArmed = false;
+        if (finalizes != seen) armIdlePack();
+        else for (Proto p : store.values()) pack(p);
     }
 
     /** 시험용: 저장소를 지금 모두 압축한다. */

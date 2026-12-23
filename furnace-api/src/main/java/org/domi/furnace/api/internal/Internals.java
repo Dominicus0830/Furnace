@@ -205,6 +205,15 @@ public interface Internals {
      */
     default java.util.List<java.util.UUID> trackingPlayers(org.domi.furnace.api.entity.Entity entity) { throw new UnsupportedOperationException("trackingPlayers"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 그 접속이 끝나 접속자 목록에서 빠진 뒤(퇴장 이벤트·저장 다음, 로그인 거부도) 한 번 부른다. 이미 끝났으면 그 자리에서 부른다.
+     * 접속마다 만든 것을 놓는 자리다 — 부르는 스레드는 정해지지 않았으니 짧게 끝낸다. 서버의 플레이어가 아니면 아무것도 하지 않는다.
+     */
+    default void whenGone(org.domi.furnace.api.entity.Player player, Runnable task) { }
+
+    /** <b>호환 어댑터 전용</b>: 그 월드를 목록에서 뗀 뒤(내리기 이벤트 다음) 한 번 부른다. 이미 뗐으면 그 자리에서. 규칙은 {@link #whenGone} 과 같다. */
+    default void whenUnloaded(org.domi.furnace.api.world.World world, Runnable task) { }
+
     /** <b>호환 어댑터 전용</b>: 바닐라 {@code GameProfileCache#add} — 사용자 캐시(usercache.json)에 넣고(만료 한 달 뒤) 저장한다. 아무 스레드. */
     default void profileCacheAdd(org.domi.furnace.api.entity.ProfileData profile) { throw new UnsupportedOperationException("profileCacheAdd"); }
 

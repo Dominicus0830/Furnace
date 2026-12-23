@@ -6,7 +6,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.scores.ChatFormatting;
@@ -139,9 +138,6 @@ final class ScoreboardInternalsImpl {
 
     private static final class MainBoard implements ScoreboardInternals.Board {
         final ServerScoreboard board;
-        private final Map<Objective, Obj> objectives = new WeakHashMap<>();
-        private final Map<PlayerTeam, Tm> teams = new WeakHashMap<>();
-
         private final java.util.concurrent.ConcurrentMap<Object, Object> attachments = new java.util.concurrent.ConcurrentHashMap<>();
 
         MainBoard(ServerScoreboard board) { this.board = board; }
@@ -149,17 +145,11 @@ final class ScoreboardInternalsImpl {
         @Override public java.util.concurrent.ConcurrentMap<Object, Object> attachments() { return attachments; }
 
         Obj wrap(Objective o) {
-            if (o == null) return null;
-            synchronized (objectives) {
-                return objectives.computeIfAbsent(o, Obj::new);
-            }
+            return o == null ? null : (Obj) o.apiHandle(() -> new Obj(o));
         }
 
         Tm wrap(PlayerTeam t) {
-            if (t == null) return null;
-            synchronized (teams) {
-                return teams.computeIfAbsent(t, Tm::new);
-            }
+            return t == null ? null : (Tm) t.apiHandle(() -> new Tm(t));
         }
 
         private Objective unwrap(ScoreboardInternals.Objective o) {
@@ -296,7 +286,18 @@ final class ScoreboardInternalsImpl {
         };
     }
 
-    private record Obj(Objective o) implements ScoreboardInternals.Objective {
+    private static final class Obj implements ScoreboardInternals.Objective {
+        final Objective o;
+        private Object view;
+
+        @Override
+        public synchronized <T> T view(Class<T> type, java.util.function.Supplier<T> make) {
+            if (!type.isInstance(view)) view = make.get();
+            return type.cast(view);
+        }
+
+        Obj(Objective o) { this.o = o; }
+
         @Override public String name() { return o.name(); }
 
         @Override public String criteria() { return o.criteria().name(); }
@@ -321,13 +322,21 @@ final class ScoreboardInternalsImpl {
 
         @Override public void numberFormat(ScoreboardInternals.NumberFormat format) { o.numberFormat(fromApi(format)); }
 
-        // 같은 서버 목표면 같은 손잡이(캐시)라 정체성 비교로 충분하다
-        @Override public boolean equals(Object other) { return this == other; }
-
-        @Override public int hashCode() { return System.identityHashCode(o); }
+        // 같은 서버 목표면 같은 손잡이(목표가 든다)라 정체성 비교로 충분하다
     }
 
-    private record Tm(PlayerTeam t) implements ScoreboardInternals.Team {
+    private static final class Tm implements ScoreboardInternals.Team {
+        final PlayerTeam t;
+        private Object view;
+
+        @Override
+        public synchronized <T> T view(Class<T> type, java.util.function.Supplier<T> make) {
+            if (!type.isInstance(view)) view = make.get();
+            return type.cast(view);
+        }
+
+        Tm(PlayerTeam t) { this.t = t; }
+
         @Override public String name() { return t.name(); }
 
         @Override public Text displayName() { return t.displayName(); }
@@ -371,9 +380,5 @@ final class ScoreboardInternalsImpl {
         @Override public void collisionRule(String value) { t.collisionRule(collision(value)); }
 
         @Override public List<String> players() { return t.playersCopy(); }
-
-        @Override public boolean equals(Object other) { return this == other; }
-
-        @Override public int hashCode() { return System.identityHashCode(t); }
     }
 }

@@ -1,7 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +17,8 @@ import org.domi.furnace.api.internal.ChunkInternals.EntityEdit;
  */
 public final class NmsLinkedPortalProcessor extends PortalProcessor {
 
-    private static final Map<Entity, NmsLinkedPortalProcessor> VIEWS = new WeakHashMap<>();
+    /** 엔티티 자신의 칸(값이 엔티티를 붙들어 전역 약한 맵에 두면 영영 안 지워진다). */
+    private static final String VIEW = "view:portalProcess";
     private static final String[] PORTALS = {"minecraft:nether_portal", "minecraft:end_portal", "minecraft:end_gateway"};
 
     private final Entity entity;
@@ -35,9 +34,9 @@ public final class NmsLinkedPortalProcessor extends PortalProcessor {
     public static PortalProcessor read(Entity entity) {
         var s = (EntityEdit.PortalState) entity.furnacePortalEdit("Entity#portalProcess", new EntityEdit.OnPortal("state", 0));
         if (s == null) return null;
-        synchronized (VIEWS) {
-            NmsLinkedPortalProcessor v = VIEWS.get(entity);
-            if (v == null || v.token != s.token()) VIEWS.put(entity, v = new NmsLinkedPortalProcessor(entity, s));
+        synchronized (entity) {
+            NmsLinkedPortalProcessor v = (NmsLinkedPortalProcessor) entity.furnacePaperValue(VIEW);
+            if (v == null || v.token != s.token()) entity.furnaceSetPaperValue(VIEW, v = new NmsLinkedPortalProcessor(entity, s));
             else v.syncEntry(s);
             return v;
         }
