@@ -2764,6 +2764,36 @@ public final class World {
         });
     }
 
+    /** {@link #completeTravel} 과 같되 here 면 부른 스레드에서 곧바로 계산하고 arrive 까지 부른다(전역 빌림 구간 — {@link #travelReadyHere}). 못 하면 arrive(null, null). */
+    public void completeTravel(org.domi.furnace.server.entity.PortalTravel plan, boolean here,
+                        java.util.function.BiConsumer<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.entity.DimensionTransition> arrive) {
+        if (!here) {
+            completeTravel(plan, arrive);
+            return;
+        }
+        if (!travelReadyHere(plan.centerX(), plan.centerZ(), plan.createRadius())) {
+            arrive.accept(null, null);
+            return;
+        }
+        var lvl = regionizer.ownerOf(plan.centerX() >> 4, plan.centerZ() >> 4).level();
+        var t = plan.complete().apply(lvl);
+        arrive.accept(t == null ? null : lvl, t);
+    }
+
+    /** 전역 스레드의 빌림 구간에서: (x, z) 둘레 radius 블록의 청크를 올리고 한 region 으로 빌렸는가. */
+    boolean travelReadyHere(int x, int z, int radius) {
+        int ccx = x >> 4, ccz = z >> 4, r = radius <= 0 ? 0 : (radius + 15) >> 4;
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) if (!RegionBorrow.loadChunkForPrimary(this, ccx + dx, ccz + dz)) return false;
+        }
+        if (!RegionBorrow.claimChunk(this, ccx, ccz)) return false;
+        Region owner = regionizer.ownerOf(ccx, ccz);
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) if (!regionizer.owns(owner, ccx + dx, ccz + dz) || loadedChunk(ccx + dx, ccz + dz) == null) return false;
+        }
+        return true;
+    }
+
     /**
      * plan 의 탐색·생성 반경 청크를 올리고 한 region 에 모이면 그 region 스레드에서 task(레벨). 청크 준비에 실패하면 task(null).
      * plan.complete 는 쓰지 않는다.

@@ -140,7 +140,8 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   stats:Lnet/minecraft/stats/ServerStatsCounter; => org.domi.furnace.compat.nms.NmsServerFields.playerStats read=any
   recipeBook:Lnet/minecraft/stats/ServerRecipeBook; => org.domi.furnace.compat.nms.NmsServerFields.playerRecipeBook read=any
   textFilter:Lnet/minecraft/server/network/TextFilter; => org.domi.furnace.compat.nms.NmsServerFields.playerTextFilter pure
-  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession read=any
+  # 탭 목록에 알리는 세션(2026-12-23 쓰기까지) — 해독에 쓰는 것은 연결 쪽 칸
+  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession port write
   language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
   # 발전 과제(2026-12-18): 플레이어마다 하나인 보기 — 달성·취소·보내기는 서버 진행으로, 트리거는 연결 줄(8-server-commands-stats.links)이 서버로
   advancements:Lnet/minecraft/server/PlayerAdvancements; => org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements read=any
@@ -178,7 +179,12 @@ class net.minecraft.server.network.ServerConnectionListener
   # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.connectionListenerServer pure
 class net.minecraft.server.network.ServerGamePacketListenerImpl
-  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.listenerChatSession read=any
+  # 채팅 서명(2026-12-23, docs/compat/player-lifecycle-chat-signing-2026-12-23.md): 서버 값을 보는 하위 클래스. 바꾸는 일은 손 몸통(resetPlayerChatState)이 서버에 맡긴다
+  chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsChatSigning.session read=any
+  signedMessageDecoder:Lnet/minecraft/network/chat/SignedMessageChain$Decoder; => org.domi.furnace.compat.nms.NmsChatSigning.decoder read=any
+  lastSeenMessages:Lnet/minecraft/network/chat/LastSeenMessagesValidator; => org.domi.furnace.compat.nms.NmsChatSigning.lastSeen read=any
+  messageSignatureCache:Lnet/minecraft/network/chat/MessageSignatureCache; => org.domi.furnace.compat.nms.NmsChatSigning.signatures read=any
+  chatMessageChain:Lnet/minecraft/util/FutureChain; => org.domi.furnace.compat.nms.NmsChatSigning.chain read=any
 class net.minecraft.server.packs.PackResources
 class net.minecraft.server.packs.PackType
   CLIENT_RESOURCES = ("assets")

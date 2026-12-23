@@ -40,11 +40,12 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
     private PaperChat() {}
 
     /** 이 서버의 채팅 다리에 꽂는다(여러 번 불러도 같다). 다리가 없는 서버(시험용 가짜)면 아무 일도 없다. */
-    static void install(Furnace server) {
+    public static void install(Furnace server) {
         try {
             var chat = server.internals().chat();
             chat.phase(INSTANCE);
             chat.decorator(INSTANCE);
+            chat.spamExclusions(() -> org.spigotmc.SpigotConfig.spamExclusions);
         } catch (UnsupportedOperationException ignored) {
             // 채팅 다리가 없는 서버
         }

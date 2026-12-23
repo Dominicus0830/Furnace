@@ -70,3 +70,26 @@ ref net.minecraft.world.level.gameevent.PositionSource
   getPosition
   getType
 ref net.minecraft.network.chat.PlayerChatMessage
+  signedContent
+# 채팅 서명(2026-12-23): 서버 값을 보는 하위 클래스(NmsChatSigning)의 상위
+ref net.minecraft.network.chat.SignedMessageChain
+ref net.minecraft.network.chat.SignedMessageChain$Decoder
+  unpack
+  setChainBroken
+ref net.minecraft.network.chat.SignedMessageChain$DecodeException
+  <init>(Lnet/minecraft/network/chat/Component;Lorg/bukkit/event/player/PlayerKickEvent$Cause;)V
+ref net.minecraft.network.chat.LastSeenMessagesValidator
+  <init>
+  addPending
+  trackedMessagesCount
+  applyOffset
+  applyUpdate
+ref net.minecraft.network.chat.MessageSignatureCache
+  <init>
+  pack
+  unpack
+  push(Lnet/minecraft/network/chat/SignedMessageBody;Lnet/minecraft/network/chat/MessageSignature;)V
+ref net.minecraft.util.FutureChain
+  <init>
+  append
+  close

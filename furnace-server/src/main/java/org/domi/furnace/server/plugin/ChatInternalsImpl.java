@@ -133,4 +133,19 @@ public final class ChatInternalsImpl implements ChatInternals {
         }
         return new ChatType.Bound(type, name, target);
     }
+
+    @Override
+    public org.domi.furnace.api.internal.ChatSigning signing(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a player of this server: " + player);
+        return new ChatSigningImpl(host.core(), ph.handle());
+    }
+
+    @Override
+    public Object message(org.domi.furnace.api.internal.ChatSigning.Message m) { return ChatSigningImpl.message(m); }
+
+    @Override
+    public org.domi.furnace.api.internal.ChatSigning.Message describe(Object handle) { return ChatSigningImpl.describe((PlayerChatMessage) handle); }
+
+    @Override
+    public void spamExclusions(java.util.function.Supplier<java.util.List<String>> prefixes) { host.core().spamExclusions(prefixes); }
 }

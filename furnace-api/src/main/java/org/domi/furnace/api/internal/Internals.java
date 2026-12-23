@@ -570,6 +570,9 @@ public interface Internals {
     /** 플레이어 통계 다리(호환 계층 전용). */
     default StatsInternals stats() { throw new UnsupportedOperationException("stats"); }
 
+    /** 접속자의 되살리기·내보내기 다리(호환 계층 전용). */
+    default PlayerLifecycle lifecycle() { throw new UnsupportedOperationException("lifecycle"); }
+
     /** 채팅 다리(호환 계층 전용). */
     default ChatInternals chat() { throw new UnsupportedOperationException("chat"); }
 
@@ -638,6 +641,9 @@ public interface Internals {
 
     /** 지금 레시피 원문: 데이터 팩 파일에서 읽은 레시피만 원문이 있다(플러그인이 더한 레시피는 {@code recipes()} API 값). 서버에 데이터 팩이 없으면 null. */
     default DataSources recipeSources() { throw new UnsupportedOperationException("recipeSources"); }
+
+    /** 서버가 처리한 플레이 패킷 수. */
+    default long playPacketsProcessed() { throw new UnsupportedOperationException("playPacketsProcessed"); }
 
     /** 팩 하나의 파일을 연다(바닐라 {@code Pack.open}) — 켜지지 않은 팩도. 모르는 팩이면 null. 다 쓰면 닫는다. */
     default PackFiles packOpen(String id) { throw new UnsupportedOperationException("packOpen"); }

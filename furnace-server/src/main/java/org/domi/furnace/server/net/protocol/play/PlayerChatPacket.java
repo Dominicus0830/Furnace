@@ -18,7 +18,10 @@ public final class PlayerChatPacket implements Packet {
     private final byte[] body;
 
     /** 수신자의 시그니처 캐시로 본문을 압축해 바로 직렬화한다(캐시는 이후 push 로 바뀌므로). */
-    public PlayerChatPacket(PlayerChatMessage m, MessageSignatureCache cache, ChatType.Bound bound) {
+    public PlayerChatPacket(PlayerChatMessage m, MessageSignatureCache cache, ChatType.Bound bound) { this(m, cache, bound, null); }
+
+    /** @param mask 가려진 글자 자리(플러그인이 만든 것 — 서버에는 텍스트 필터가 없다), 없으면 null */
+    public PlayerChatPacket(PlayerChatMessage m, MessageSignatureCache cache, ChatType.Bound bound, java.util.BitSet mask) {
         ByteBuf b = io.netty.buffer.Unpooled.buffer();
         try {
             Types.writeUuid(b, m.link().sender());
@@ -28,7 +31,14 @@ public final class PlayerChatPacket implements Packet {
             m.signedBody().writePacked(b, cache);
             b.writeBoolean(m.unsignedContent() != null);
             if (m.unsignedContent() != null) b.writeBytes(m.unsignedContent().networkNbt());
-            Types.writeVarInt(b, 0);                 // FilterMask.PASS_THROUGH(텍스트 필터는 없다)
+            if (mask == null) {
+                Types.writeVarInt(b, 0);             // FilterMask.PASS_THROUGH
+            } else {
+                Types.writeVarInt(b, 2);             // PARTIALLY_FILTERED
+                long[] words = mask.toLongArray();
+                Types.writeVarInt(b, words.length);
+                for (long w : words) b.writeLong(w);
+            }
             bound.write(b);
             body = new byte[b.readableBytes()];
             b.readBytes(body);

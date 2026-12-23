@@ -45,6 +45,9 @@ class DimensionChangeTest {
     static final DimensionType TEST_NETHER = new DimensionType("minecraft:the_nether", "minecraft:the_nether", -64, 384, 384,
             false, true, true, false, 8.0, 18000L, false, true, true, NoiseWorldSource.Dimension.NETHER);
 
+    static final DimensionType TEST_END = new DimensionType("minecraft:the_end", "minecraft:the_end", -64, 384, 384,
+            false, false, false, false, 1.0, 6000L, false, true, true, NoiseWorldSource.Dimension.END);
+
     @BeforeAll
     static void items() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
@@ -80,15 +83,18 @@ class DimensionChangeTest {
         }
     }
 
-    private void start(SpawnPoint spawn) throws Exception {
+    private void start(SpawnPoint spawn) throws Exception { start(spawn, TEST_NETHER, false); }
+
+    /** 둘째 차원의 종류를 정하고, inSecond 면 그 차원에서 접속을 시작한다(nether 칸이 둘째 차원). */
+    private void start(SpawnPoint spawn, DimensionType second, boolean inSecond) throws Exception {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
         io = org.domi.furnace.server.TestServers.ioPool();
         var pool = new ChunkWorkerPool(1);
         over = new World(new SuperflatWorldSource(reg, 0), pool, sched, 1, 16, 2, 2, reg.directBits(), 7, io);
-        Path netherDir = TEST_NETHER.storageDir(tmp);
+        Path netherDir = second.storageDir(tmp);
         var src = new AnvilWorldSource(tmp, new RegionFileStore(netherDir), new AnvilChunkCodec(reg, 0), new SuperflatWorldSource(reg, 0));
-        nether = new World(TEST_NETHER, src, pool, sched, 1, 4, 1, 2, 2, reg.directBits(), 7, io, io);
+        nether = new World(second, src, pool, sched, 1, 4, 1, 2, 2, reg.directBits(), 7, io, io);
         for (World w : List.of(over, nether)) {
             w.configurePersistence(Integer.MAX_VALUE, 100);
             w.worldDir(tmp);
@@ -97,7 +103,7 @@ class DimensionChangeTest {
         Dimensions dims = new Dimensions();
         dims.register(over);
         dims.register(nether);
-        handler = new ConnectionHandler("t", -1, sched, over, new EntityIdAllocator());
+        handler = new ConnectionHandler("t", -1, sched, inSecond ? nether : over, new EntityIdAllocator());
         ch = new ConcurrentEmbeddedChannel(handler);
         ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
@@ -297,6 +303,48 @@ class DimensionChangeTest {
         assertFalse(out.contains(Respawn.ID), "리스폰 패킷이 나갔다: " + hex(out));
         assertEquals("minecraft:overworld", p.dimension());
         assertSame(over, field("world"));
+    }
+
+    /**
+     * 엔드에서 나가는 문(크레딧을 이미 본 플레이어): Paper findRespawnPositionAndUseSpawnBlock 처럼 자리를 정한 뒤 아직 엔드에 있을 때 PlayerRespawnEvent(END_PORTAL) 를
+     * 부르고, 처리기가 바꾼 자리로 간다.
+     */
+    @Test
+    void leavingTheEndAsksTheRespawnEventAndFollowsIt() throws Exception {
+        start(new SpawnPoint(16, -60, 0, 0f), TEST_END, true);
+        Player p = (Player) field("player");
+        p.seenCredits = true;
+        List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        nether.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(nether.levelServices()) {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public boolean listensPlayerRespawn() { return true; }
+                    @Override public TeleportTarget playerRespawn(Player pl, TeleportTarget at, boolean worldSpawn, int kind,
+                                                                  org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) {
+                        asked.add(reason + " from " + pl.dimension() + " to " + at.dimension() + " worldSpawn=" + worldSpawn);
+                        return new TeleportTarget(at.dimension(), 24.5, -58, 8.5, 90f, 0f);
+                    }
+                };
+            }
+        });
+        nether.submitAtChunk(new ChunkPos(1, 0), r -> {
+            r.level().setBlock(new Pos(16, -60, 0), B.defaultState("minecraft:end_portal"), 18);
+            return null;
+        }).get();
+        drain();
+        over.startTicking();
+        nether.startTicking();
+        List<Integer> out = new ArrayList<>();
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (field("world") != over || !out.contains(SetHeldSlot.ID)) {
+            out.addAll(drain());
+            assertTrue(System.nanoTime() < deadline, "오버월드로 나가지 않음: " + asked + " " + hex(out));
+            Thread.sleep(10);
+        }
+        assertEquals(List.of("END_PORTAL from minecraft:the_end to minecraft:overworld worldSpawn=true"), asked);
+        assertEquals("minecraft:overworld", p.dimension());
+        assertEquals(24.5, (double) field("ix"), 1e-9);
+        assertEquals(8.5, (double) field("iz"), 1e-9);
     }
 
     /** 플레이어 위에 탄 것은 포털을 함께 건너지 않는다(바닐라 ServerPlayer.changeDimension: 옛 레벨에서 지워지며 승객이 그 자리에 내린다). */

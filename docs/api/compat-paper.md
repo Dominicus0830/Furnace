@@ -31,7 +31,7 @@
 | `PlayerCommandSendEvent` | `PlayerCommandSendEvent` | 빼낸 최상위 명령 이름(클라이언트 명령 트리에서 사라진다). 접속(구독자가 있으면 `PlayerJoinEvent` 뒤 — Paper 와 같은 순서, 접속 트리는 걸러서 한 번만)·권한 변경·명령 등록 변경·`updateCommands` 때. 더한 이름은 무시(Paper 와 같다) |
 | `com.destroystokyo.paper.event.server.AsyncTabCompleteEvent` | `AsyncTabCompleteEvent` | 후보 문자열·handled·취소. 플레이어 Tab 과 콘솔 입력줄(콘솔은 Paper 처럼 덮어쓰지 않고 명령 트리 후보 뒤에 handled 후보를 덧붙인다). Adventure 판 `Completion`·`completions()` 는 없다(NoSuchMethodError) |
 | `PlayerMoveEvent` / `PlayerTeleportEvent` | 같은 이름 | 취소. `PlayerMoveEvent` 는 CraftBukkit 간격(거리² > 1/256 또는 회전 합 > 10°, 시선만 돌려도 발화)으로 온다 |
-| `PlayerRespawnEvent` | 같은 이름 | 부활 위치 |
+| `PlayerRespawnEvent` | 같은 이름 | 부활 위치(다른 월드 포함), 까닭·깃발 |
 | `PlayerChangedWorldEvent`, `PlayerGameModeChangeEvent`, `PlayerToggleSneak/Sprint/FlightEvent` | 같은 이름 | 취소 |
 | `PlayerCommandPreprocessEvent` | 같은 이름 | 명령 문자열, 취소 |
 | `PlayerLevelChangeEvent`, `PlayerExpChangeEvent` | 같은 이름 | 경험치 양 |

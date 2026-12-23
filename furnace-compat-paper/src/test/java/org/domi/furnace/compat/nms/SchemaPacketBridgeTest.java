@@ -50,11 +50,11 @@ class SchemaPacketBridgeTest {
             }
             // 다리 없는 종류는 값 shim 이 아직 빈 껍데기다(BlockEntityType·MessageSignature.Packed·ChatType.Bound·GlobalPos·ServerLinks.UntrustedEntry)
             // merchant_offers·update_tags 는 E5 에서 서버 범용 코덱이 읽게 됐으나(손 코덱) 아직 다리가 없다
-            assertEquals(Set.of("block_entity_data", "delete_chat", "disguised_chat", "login", "merchant_offers", "respawn", "server_links",
+            assertEquals(Set.of("block_entity_data", "login", "merchant_offers", "respawn", "server_links",
                     "update_tags"), missing,
                     "다리 " + bridged.size() + "종: " + bridged);
             // game·common 67(set_score 는 E4c-2 숫자 형식 shim 으로, open_screen 은 MenuType 등록 이름으로) + cookie_request·pong_response(play 연결로도 나가는 cookie·ping 단계)
-            assertEquals(69, bridged.size(), bridged.toString());
+            assertEquals(71, bridged.size(), bridged.toString());
             assertTrue(bridged.containsAll(Set.of("cookie_request", "pong_response", "set_score", "open_screen")), bridged.toString());
         }
     }
@@ -73,8 +73,8 @@ class SchemaPacketBridgeTest {
             // E5 복잡한 종류(입자·폭발·명령 트리·서명 채팅·레시피 둘·발전 과제·번들 구분자)는 서버가 읽게 됐으나 아직 다리가 없다.
             // 청크·빛은 범용 다리가 아니라 손으로 쓴 shim(ChunkPacketBridge, T-182)이 다룬다 — 시험 ChunkPacketShimTest
             assertEquals(Set.of("boss_event", "bundle_delimiter", "commands", "explode", "level_chunk_with_light", "level_particles", "light_update",
-                    "player_chat", "recipe", "update_advancements", "update_recipes"), missing, "다리 " + bridged.size() + "종: " + bridged);
-            assertEquals(Set.of("award_stats", "damage_event", "map_item_data", "move_entity_pos", "move_entity_pos_rot", "move_entity_rot", "player_abilities", "player_look_at",
+                    "recipe", "update_advancements", "update_recipes"), missing, "다리 " + bridged.size() + "종: " + bridged);
+            assertEquals(Set.of("award_stats", "damage_event", "map_item_data", "move_entity_pos", "move_entity_pos_rot", "move_entity_rot", "player_abilities", "player_chat", "player_look_at",
                     "player_position", "section_blocks_update", "set_equipment", "set_experience", "set_objective", "set_player_team", "stop_sound",
                     "update_attributes"), bridged);
         }

@@ -46,7 +46,7 @@ public final class SchemaPacketBridge {
 
     /** 이 다리가 값을 바꿀 줄 아는 타입 와이어(나머지 — global_pos 등 — 는 shim 이 아직 빈 껍데기다). */
     private static final Set<String> WIRES = Set.of("component", "identifier", "block_pos", "item_stack", "block_state", "nbt", "i64", "vec3", "registry_id",
-            "number_format", "argument_signatures", "chat_session", "last_seen_update");
+            "number_format", "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound");
 
     private static final Set<String> REGISTRY_IDS = Set.of("net.minecraft.world.item.Item", "net.minecraft.world.level.block.Block",
             "net.minecraft.world.entity.EntityType", "net.minecraft.world.inventory.MenuType");
@@ -188,6 +188,21 @@ public final class SchemaPacketBridge {
         return c.apply(v[i], at + "." + p.fields().get(i));
     }
 
+    /** 서명 채팅: 본문·가린 글자는 채팅 값 변환으로, 나머지는 이름 그대로. */
+    private static LinkedHashMap<String, Object> playerChat(Object[] v, Plan p, String at) {
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i < p.names().size(); i++) {
+            String n = p.names().get(i);
+            m.put(n, switch (n) {
+                case "signature" -> java.util.Optional.ofNullable((net.minecraft.network.chat.MessageSignature) v[i]).map(net.minecraft.network.chat.MessageSignature::bytes);
+                case "body" -> ChatValues.packedBody(v[i], at + ".body");
+                case "filter_mask" -> ChatValues.filterMask(v[i], at + ".filterMask");
+                default -> g(v, p, i, at);
+            });
+        }
+        return m;
+    }
+
     /** 범용 변환한 필드를 그대로 손 코덱 이름으로(이름 = snake_case, 순서는 order). */
     private static Custom reorder(String... order) {
         return (v, p, at) -> {
@@ -239,6 +254,7 @@ public final class SchemaPacketBridge {
             case "set_equipment" -> SchemaPacketBridge::equipment;
             case "section_blocks_update" -> SchemaPacketBridge::sectionBlocks;
             case "damage_event" -> SchemaPacketBridge::damageEvent;
+            case "player_chat" -> SchemaPacketBridge::playerChat;
             case "set_player_team" -> SchemaPacketBridge::playerTeam;
             case "set_objective" -> SchemaPacketBridge::objective;
             case "update_attributes" -> SchemaPacketBridge::attributes;
@@ -675,6 +691,8 @@ public final class SchemaPacketBridge {
                 case "argument_signatures" -> ChatValues::argumentSignatures;
                 case "chat_session" -> ChatValues::chatSession;
                 case "last_seen_update" -> ChatValues::lastSeen;
+                case "message_signature_packed" -> ChatValues::packedSignature;
+                case "chat_type_bound" -> ChatValues::chatType;
                 default -> throw new NoBridge("wire " + w);
             };
         }
