@@ -349,6 +349,9 @@ public class Strider extends Animal {
         @Override public boolean shouldRecalculatePath() { return tryTicks % 20 == 0; }
 
         @Override
+        protected java.util.function.IntPredicate targetStates() { return s -> B.is(s, "minecraft:lava"); }
+
+        @Override
         protected boolean isValidTarget(BlockLevel lv, Pos pos) {
             return B.is(lv.getBlockState(pos), "minecraft:lava") && Pathfinding.isPathfindable(lv.getBlockState(pos.above()), Pathfinding.LAND);
         }

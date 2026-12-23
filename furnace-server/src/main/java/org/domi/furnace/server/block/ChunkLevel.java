@@ -599,6 +599,24 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 이 레벨의 차원 타입. */
     public org.domi.furnace.server.world.DimensionType dimensionType() { return services().dimensionType(); }
 
+    /**
+     * 상자(블록 좌표, 양 끝 포함)가 닿는 구역마다 조건을 만족하는 상태가 있을 수도 있는가를 팔레트로 본다. 어느 구역에도 없으면 null — 상자 안에 그런 칸이
+     * 확실히 없다. 이 레벨이 다루지 않는 청크와 세계 높이 밖은 "있을 수도 있음"으로 두어 부른 쪽이 예전처럼 칸을 읽게 한다.
+     */
+    public SectionMask sectionsMaybeHaving(java.util.function.IntPredicate state, int x0, int y0, int z0, int x1, int y1, int z1) {
+        int sx0 = x0 >> 4, sy0 = y0 >> 4, sz0 = z0 >> 4, ny = (y1 >> 4) - sy0 + 1, nz = (z1 >> 4) - sz0 + 1, nx = (x1 >> 4) - sx0 + 1;
+        boolean[] maybe = new boolean[nx * ny * nz];
+        boolean any = false;
+        for (int cx = 0, i = 0; cx < nx; cx++) for (int cz = 0; cz < nz; cz++) {
+            ChunkColumn c = chunk(sx0 + cx, sz0 + cz);
+            for (int cy = 0; cy < ny; cy++, i++) {
+                int sec = c == null ? -1 : sy0 + cy - (c.minY() >> 4);
+                any |= maybe[i] = sec < 0 || sec >= c.sections().length || c.sectionMaybeHas(sec, state);
+            }
+        }
+        return any ? new SectionMask(sx0, sy0, sz0, ny, nz, maybe) : null;
+    }
+
     @Override
     public boolean hasChunkAt(Pos pos) { return chunkAt(pos) != null; }
 

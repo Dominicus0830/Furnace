@@ -16,7 +16,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.vehicle.Boat")
-public class Boat extends Entity implements Leashable, HardCollider {
+public class Boat extends Entity implements Leashable, HardCollider, ProjectileSolid {
 
     /** VehicleEntity: 8 맞은 시간, 9 맞은 방향, 10 피해. Boat: 11 종류, 12·13 왼쪽·오른쪽 노, 14 거품 시간. */
     public static final int DATA_ID_HURT = EntityDataIds.VehicleEntity_DATA_ID_HURT, DATA_ID_HURTDIR = EntityDataIds.VehicleEntity_DATA_ID_HURTDIR, DATA_ID_DAMAGE = EntityDataIds.VehicleEntity_DATA_ID_DAMAGE, DATA_ID_TYPE = EntityDataIds.Boat_DATA_ID_TYPE, DATA_ID_PADDLE_LEFT = EntityDataIds.Boat_DATA_ID_PADDLE_LEFT,
