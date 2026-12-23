@@ -26,6 +26,7 @@ public class FurnaceBurnEvent extends BlockEvent implements Cancellable {
     private final ItemStack fuel;
     private int burnTime;
     private boolean burning;
+    private boolean consumeFuel = true;
 
     public FurnaceBurnEvent(Block furnace, ItemStack fuel, int burnTime) {
         super(furnace);
@@ -43,4 +44,9 @@ public class FurnaceBurnEvent extends BlockEvent implements Cancellable {
     public boolean isBurning() { return burning; }
 
     public void setBurning(boolean burning) { this.burning = burning; }
+
+    /** Paper: 연료를 하나 쓸지(불이 켜지는지와 따로). */
+    public boolean willConsumeFuel() { return consumeFuel; }
+
+    public void setConsumeFuel(boolean consumeFuel) { this.consumeFuel = consumeFuel; }
 }
