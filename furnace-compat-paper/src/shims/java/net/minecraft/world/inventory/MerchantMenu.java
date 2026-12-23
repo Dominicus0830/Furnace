@@ -11,4 +11,7 @@ class MerchantMenu {
     public void furnaceView$tryMoveItems(int index) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$tryMoveItems(this, index); }
 
     public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$removed(this, player); }
+
+    /** 상인의 overrideOffers 로 넘기는데 주민·떠돌이 상인·플러그인 상인 모두 빈 몸통이다 — 거래를 바꾸려면 getOffers() 의 목록을 고친다. */
+    public void furnaceView$setOffers(net.minecraft.world.item.trading.MerchantOffers offers) {}
 }

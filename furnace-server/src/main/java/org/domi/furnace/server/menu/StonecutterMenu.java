@@ -96,7 +96,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
         firePrepareResult(owner, resultSlot);
     }
 
-    private void setupRecipeList(ItemStack stack) {
+    public void setupRecipeList(ItemStack stack) {
         recipes = new ArrayList<>();
         selectedRecipeIndex.set(-1);
         resultSlot.set(ItemStack.EMPTY);
@@ -104,7 +104,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
         if (!stack.isEmpty() && rm != null) recipes = rm.findStonecutting(stack);
     }
 
-    private void setupResultSlot() {
+    public void setupResultSlot() {
         RecipeManager rm = owner.recipes();
         if (!recipes.isEmpty() && isValidRecipeIndex(selectedRecipeIndex.get()) && rm != null) {
             StonecuttingEntry e = recipes.get(selectedRecipeIndex.get());
