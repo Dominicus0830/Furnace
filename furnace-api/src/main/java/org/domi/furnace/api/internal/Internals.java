@@ -211,12 +211,6 @@ public interface Internals {
      */
     default void whenGone(org.domi.furnace.api.entity.Player player, Runnable task) { }
 
-    /**
-     * <b>호환 어댑터 전용</b>: 서버 엔티티가 메모리에 있는 동안 이 객체도 붙들어 둔다(엔티티마다 하나, null 이면 놓는다). 엔티티가 거둬지면 함께 거둬지므로
-     * 이 객체가 그 엔티티를 도로 가리켜도 새지 않는다. 플레이어와 월드 밖 엔티티는 어댑터가 따로 들고 있어 아무것도 하지 않는다. 아무 스레드.
-     */
-    default void keepWithEntity(org.domi.furnace.api.entity.Entity entity, Object value) { }
-
     /** <b>호환 어댑터 전용</b>: 그 월드를 목록에서 뗀 뒤(내리기 이벤트 다음) 한 번 부른다. 이미 뗐으면 그 자리에서. 규칙은 {@link #whenGone} 과 같다. */
     default void whenUnloaded(org.domi.furnace.api.world.World world, Runnable task) { }
 

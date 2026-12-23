@@ -173,7 +173,7 @@ public class CraftEntity implements Entity {
 
     /**
      * 마지막으로 취소되지 않은 피해 이벤트. 이벤트가 이 객체를(때린 쪽도) 들고 있어 서버 전체 표에 두면 나간 플레이어·사라진 몹이 통째로 남는다.
-     * 그래서 이 객체의 칸에 두고, 이 객체는 엔티티가 사는 동안 엔티티가 붙든다.
+     * 그래서 이 객체의 칸에 둔다(이 객체는 엔티티가 사는 동안 엔티티가 붙든다 — {@code Entity#retainPluginView}).
      */
     private volatile org.bukkit.event.entity.EntityDamageEvent lastDamageCause;
 
@@ -181,10 +181,7 @@ public class CraftEntity implements Entity {
     public org.bukkit.event.entity.EntityDamageEvent getLastDamageCause() { return lastDamageCause; }
 
     @Override
-    public void setLastDamageCause(org.bukkit.event.entity.EntityDamageEvent event) {
-        lastDamageCause = event;
-        CompatInternals.get().keepWithEntity(handle, event == null ? null : this);
-    }
+    public void setLastDamageCause(org.bukkit.event.entity.EntityDamageEvent event) { lastDamageCause = event; }
 
     /**
      * 지금 위치. 소유 스레드(이벤트 처리기·entityScheduler 작업·옛 동기 작업의 빌림 구간)면 엔티티의 지금 값을 읽는다 — CraftBukkit 의 NMS 엔티티는
