@@ -2111,6 +2111,12 @@ public final class World {
         return r;
     }
 
+    /** 그 청크의 주인 region 스레드에서 호출 중이면 그 region, 아니면 null({@link #ownsChunkOnCurrentThread} 와 주인 찾기를 한 번에). */
+    public Region regionOnCurrentThread(int cx, int cz) {
+        Region r = regionizer.ownerOf(cx, cz);
+        return r != null && r.isOwnerThread() ? r : null;
+    }
+
     /** 그 청크의 주인 region 스레드서 호출 중인가(다른 region 의 청크를 몰래 읽지 않기 위해). */
     public boolean ownsChunkOnCurrentThread(int cx, int cz) {
         Region r = regionizer.ownerOf(cx, cz);
