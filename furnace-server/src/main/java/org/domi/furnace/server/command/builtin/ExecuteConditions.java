@@ -246,7 +246,7 @@ final class ExecuteConditions {
     private static <T> CompletableFuture<T> atLoaded(CommandSource source, Pos p, LevelRead<T> read) throws CommandSyntaxException {
         World w = source.level();
         ChunkPos cp = new ChunkPos(p.x() >> 4, p.z() >> 4);
-        CompletableFuture<T> f = w.regionizer().ownerOf(cp.x(), cp.z()) == null ? null : w.submitAtOwnedChunk(cp, r -> {
+        CompletableFuture<T> f = w.regionizer().ownerOf(cp.x(), cp.z()) == null ? null : w.submitQuickAtOwnedChunk(cp, r -> {
             try {
                 RegionLevel level = r.level();
                 checkLoaded(level, p);
@@ -279,7 +279,7 @@ final class ExecuteConditions {
         ChunkPos cp = new ChunkPos(p.x() >> 4, p.z() >> 4);
         World w = s.level();
         if (w.regionizer().ownerOf(cp.x(), cp.z()) == null) return CompletableFuture.completedFuture(false);
-        CompletableFuture<Boolean> f = w.submitAtOwnedChunk(cp, r -> r.isEntityTickingLoaded(cp.x(), cp.z()));
+        CompletableFuture<Boolean> f = w.submitQuickAtOwnedChunk(cp, r -> r.isEntityTickingLoaded(cp.x(), cp.z()));
         return f == null ? CompletableFuture.completedFuture(false) : f;
     }
 
@@ -295,7 +295,7 @@ final class ExecuteConditions {
         return ExecuteCommands.<Boolean, CompletableFuture<Integer>>onGlobal(s, loaded, ok -> {
             ChunkPos qc = new ChunkPos(q[0] >> 2, q[2] >> 2);
             if (w.regionizer().ownerOf(qc.x(), qc.z()) == null) return CompletableFuture.completedFuture(-1);
-            CompletableFuture<Integer> id = w.submitAtOwnedChunk(qc, r -> r.biomeIdAtQuart(q[0], q[1], q[2]));
+            CompletableFuture<Integer> id = w.submitQuickAtOwnedChunk(qc, r -> r.biomeIdAtQuart(q[0], q[1], q[2]));
             return id == null ? CompletableFuture.completedFuture(-1) : id;
         }).thenCompose(f -> f).thenApply(id -> {
             if (id < 0) {

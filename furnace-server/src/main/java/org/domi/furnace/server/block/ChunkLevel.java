@@ -650,7 +650,7 @@ public abstract class ChunkLevel implements BlockLevel {
                     BlockBehaviors.of(old).updateIndirectNeighbourShapes(old, this, pos, f, recursionLeft - 1);
                     still = false;
                 }
-                if (!still) B.updateNeighbourShapes(state, this, pos, f, recursionLeft - 1);
+                if (!still) neighborUpdater.updateNeighbourShapes(state, pos, f, recursionLeft - 1);
                 BlockBehaviors.of(state).updateIndirectNeighbourShapes(state, this, pos, f, recursionLeft - 1);
             }
             if (!preventPoiUpdated) poiManager.onBlockStateChange(pos, old, now);   // 바닐라 onBlockStateChange(server.execute 로 미루지 않고 바로)

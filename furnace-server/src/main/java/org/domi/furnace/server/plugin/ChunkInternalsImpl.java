@@ -76,7 +76,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public boolean isLoaded(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
-        return handle(world).handle().isChunkLoaded(chunkX, chunkZ);
+        return loadedAny(world, chunkX, chunkZ) != null;
     }
 
     @Override
@@ -130,7 +130,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public boolean ownsChunk(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
-        return org.domi.furnace.server.world.RegionBorrow.claimChunk(handle(world).handle(), chunkX, chunkZ);
+        WorldHandle h = handle(world);
+        return h.ownedFast(chunkX, chunkZ) != null || org.domi.furnace.server.world.RegionBorrow.claimChunk(h.handle(), chunkX, chunkZ);
     }
 
     /**
@@ -139,6 +140,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
      */
     private static Region ownedLoaded(org.domi.furnace.api.world.World world, int cx, int cz, String what) {
         WorldHandle h = handle(world);
+        Region fast = h.ownedLoadedFast(cx, cz);
+        if (fast != null) return fast;
         if (!h.handle().isChunkLoaded(cx, cz)) return null;
         return h.ownedRegion(new BlockPos(cx << 4, 0, cz << 4), what);
     }
@@ -146,7 +149,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 소유 스레드 확인(아니면 ThreadOwnershipException) 뒤 그 청크(로드돼 있지 않으면 null). */
     private static ChunkColumn column(org.domi.furnace.api.world.World world, int cx, int cz, String what) {
         Region r = ownedLoaded(world, cx, cz, what);
-        return r == null ? null : r.loadedOwnedChunk(cx, cz);
+        return r == null ? null : r.level().ownedColumn(cx, cz);
     }
 
     private static ChunkSection section(org.domi.furnace.api.world.World world, int cx, int index, int cz, String what) {
@@ -250,6 +253,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public boolean setBlockNow(org.domi.furnace.api.world.World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth) {
+        Region fast = handle(world).ownedLoadedFast(x >> 4, z >> 4);
+        if (fast != null) return fast.level().setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
         Region r = ownedLoaded(world, x >> 4, z >> 4, "Level#setBlock");
         RegionLevel lv = r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
         return lv != null && lv.setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
@@ -636,6 +641,28 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     /** T-204: 쪼갠 Level.setBlock 조각 — 서버 setBlock 과 같은 코드(ChunkLevel·BlockBehavior·B). */
     @Override
+    public boolean blockEffectInert(int kind, int a) {
+        return kind == EFFECT_NEIGHBOR_CHANGED && a >= 0 && a < org.domi.furnace.server.block.Blocks.get().stateCount()
+                && (org.domi.furnace.server.block.BlockBehaviors.inert(a) & org.domi.furnace.server.block.BlockBehaviors.NEIGHBOR_INERT) != 0;
+    }
+
+    @Override
+    public int ownedChunkShims(org.domi.furnace.api.world.World world, int chunkX, int chunkZ, int radius, Object[] out) {
+        Region r = handle(world).ownedLoadedFast(chunkX, chunkZ);
+        if (r == null) return -1;
+        RegionLevel lv = r.level();
+        int missing = 0, i = 0;
+        for (int dz = -radius; dz <= radius; dz++) {
+            for (int dx = -radius; dx <= radius; dx++, i++) {
+                ChunkColumn c = lv.ownedColumn(chunkX + dx, chunkZ + dz);
+                if (c == null) missing |= 1 << i;
+                else out[i] = c.viewHolder();
+            }
+        }
+        return missing;
+    }
+
+    @Override
     public int blockEffectNow(org.domi.furnace.api.world.World world, int kind, int x, int y, int z, int a, int b, int c, long other) {
         if (kind < 0 || kind >= EFFECT_NAMES.length) throw new IllegalArgumentException("unknown block effect " + kind);
         RegionLevel lv = ownedLevel(world, x, z, EFFECT_NAMES[kind]);
@@ -732,7 +759,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     /** 로드된 컬럼(아무 스레드, 최근 값 — 공개 스냅샷·shim 칸만 만진다). */
     private static ChunkColumn loadedAny(org.domi.furnace.api.world.World world, int cx, int cz) {
-        return handle(world).handle().loadedChunkColumn(cx, cz);
+        WorldHandle h = handle(world);
+        ChunkColumn hint = h.hintedColumn(cx, cz);
+        return hint != null ? hint : h.handle().loadedChunkColumn(cx, cz);
     }
 
     @Override
@@ -1016,7 +1045,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 주인 스레드의 로드된 그 칸 레벨(아니면 null — 소유 스레드가 아니면 ThreadOwnershipException). */
     static RegionLevel ownedLevel(org.domi.furnace.api.world.World world, int x, int z, String what) {
         Region r = ownedLoaded(world, x >> 4, z >> 4, what);
-        return r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
+        return r == null || !r.level().hasChunk(x >> 4, z >> 4) ? null : r.level();
     }
 
     @Override

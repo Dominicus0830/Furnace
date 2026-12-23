@@ -443,14 +443,17 @@ public class CraftBlock implements Block {
     private void setWithoutPhysics(CompatBlockData d) {
         int state = Compat.furnace().blockTypes().stateId(d.furnace());
         var world = furnaceWorld();
-        Runnable write = () -> org.domi.furnace.compat.nms.NmsChunks.bridge().setBlockNow(world, pos.x(), pos.y(), pos.z(), state, 2 | 16 | 1024, 512);
         try {
-            write.run();
+            if (writeWithoutPhysics(world, state)) return;   // 바뀌었다 — 거짓이면 이미 그 상태거나 못 놓은 것이라 아래에서 가린다
         } catch (ThreadOwnershipException notOwner) {
-            Owned.write(world.scheduler(pos).execute(write), "Block#setBlockData" + pos);
+            Owned.write(world.scheduler(pos).execute(() -> writeWithoutPhysics(world, state)), "Block#setBlockData" + pos);
             return;
         }
         if (!sameAsNow(furnaceBlock(), d.furnace())) throw new IllegalStateException("could not change the block - the chunk is not loaded or the height is out of range (Furnace does not load chunks synchronously): " + pos);
+    }
+
+    private boolean writeWithoutPhysics(org.domi.furnace.api.world.World world, int state) {
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().setBlockNow(world, pos.x(), pos.y(), pos.z(), state, 2 | 16 | 1024, 512);
     }
 
     private static boolean sameAsNow(org.domi.furnace.api.world.Block block, org.domi.furnace.api.world.BlockData want) {

@@ -451,6 +451,17 @@ public final class Region {
         }
     }
 
+    /** 명령 큐가 이 자리에서 돌리는 작업 하나(전역 스레드가 쥔 채, 틱 사이 — Regionizer.runIdleNow). 부른 쪽은 이미 명령 범위 안이다. */
+    void runIdleTask(Consumer<Region> task) {
+        if (level != null) level.chunkUnloaded();
+        betweenTicks = true;
+        try {
+            runTask(task);
+        } finally {
+            betweenTicks = false;
+        }
+    }
+
     /**
      * 그 청크가 지금 이 region 것인가. 큐에 넣은 뒤 돌기 전에 그 구역이 다른 region 으로 나뉘어 갔거나(나누기는 큐를 옮기지만
      * 넣는 쪽과 경합할 수 있다) 지워졌으면 아니다 — 그런 작업은 지금 주인에게 다시 보낸다. 틱 중에는 이 region 의 구역이 빠지지 않는다(더해질 수는 있다).

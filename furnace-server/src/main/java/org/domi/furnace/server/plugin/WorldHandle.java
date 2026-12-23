@@ -269,10 +269,41 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return ownedRegion(pos, what);
     }
 
+    /** 빠른 길이 마지막에 쓴 region(힌트 — 여러 스레드가 덮어써도 쓸 때마다 확인한다). */
+    private Region lastFast;
+
+    /**
+     * {@link #loadedOwnedRegion} 의 빠른 길: 이 스레드가 이미 가진 region 에 그 청크가 올라와 있으면 그 region, 아니면 null(부른 쪽이 위 길로 간다).
+     * 플러그인이 칸을 수만 개 읽고 쓸 때 칸마다 청크 표를 네 번 찾고 오류 문구를 만들던 것을 region 찾기 한 번으로 줄인다.
+     */
+    Region ownedLoadedFast(int chunkX, int chunkZ) {
+        Region r = ownedFast(chunkX, chunkZ);
+        if (r != null) world.syncMirrorIfPending(r, chunkX, chunkZ);   // 맞춤 지점(ownedRegion 과 같다)
+        return r;
+    }
+
+    /** 이 스레드가 마지막 빠른 길의 region 을 아직 가졌고 그 청크가 거기 올라와 있으면 그 컬럼, 아니면 null(모른다 — 청크 표를 볼 것). 다른 스레드에는 비교 하나. */
+    org.domi.furnace.server.world.ChunkColumn hintedColumn(int chunkX, int chunkZ) {
+        Region r = lastFast;
+        return r == null || !r.isOwnerThread() ? null : r.level().ownedColumn(chunkX, chunkZ);
+    }
+
+    /** {@link #ownedLoadedFast} 에서 거울 맞추기를 뺀 것(소유만 묻는다). */
+    Region ownedFast(int chunkX, int chunkZ) {
+        Region r = lastFast;
+        if (r == null || !r.isOwnerThread() || !r.level().hasChunk(chunkX, chunkZ)) {   // hasChunk 가 그 region 의 것인지까지 본다 — 낡은 기억이면 다시 찾는다
+            r = world.regionizer().ownerOf(chunkX, chunkZ);
+            if (r == null || !r.isOwnerThread() || !r.level().hasChunk(chunkX, chunkZ)) return null;
+            lastFast = r;
+        }
+        return r;
+    }
+
     /** 소유 스레드 전용 동기 쓰기(Block.set). */
     boolean setNow(BlockPos pos, BlockData data) {
         int state = ApiConvert.stateId(data, world.blockRegistry());
-        Region r = loadedOwnedRegion(pos, "Block.set(" + pos + ")");
+        Region r = ownedLoadedFast(pos.chunkX(), pos.chunkZ());
+        if (r == null) r = loadedOwnedRegion(pos, "Block.set(" + pos + ")");
         return r != null && placeOwned(r, pos, state);
     }
 
@@ -280,7 +311,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public Optional<BlockSnapshot> blockNow(BlockPos pos) {
         // Paper Level#getBlockState: 높이 밖은 청크를 보지 않고 void_air(Multiverse 가 월드 높이 위까지 훑는 안전 검사)
         if (!inHeight(pos.y())) return Optional.of(new BlockSnapshot(world.dimension(), pos, ApiConvert.block(org.domi.furnace.server.world.StateIds.VOID_AIR, world.blockRegistry())));
-        Region r = loadedOwnedRegion(pos, "blockNow(" + pos + ")");
+        Region r = ownedLoadedFast(pos.chunkX(), pos.chunkZ());
+        if (r != null) return Optional.of(new BlockSnapshot(world.dimension(), pos, ApiConvert.block(r.level().getBlockState(pos.x(), pos.y(), pos.z()), world.blockRegistry())));
+        r = loadedOwnedRegion(pos, "blockNow(" + pos + ")");
         return r == null ? Optional.empty() : read(r, pos);
     }
 

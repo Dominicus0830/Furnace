@@ -79,6 +79,12 @@ public final class RegionLevel extends ChunkLevel {
         return c;
     }
 
+    /** 그 청크가 이 region 에 올라와 있는가(칸 조회 캐시를 쓴다 — 소유 스레드 전용). */
+    public boolean hasChunk(int chunkX, int chunkZ) { return chunk(chunkX, chunkZ) != null; }
+
+    /** {@link #hasChunk} 의 컬럼(없거나 다른 region 것이면 null). */
+    public ChunkColumn ownedColumn(int chunkX, int chunkZ) { return chunk(chunkX, chunkZ); }
+
     @Override
     public int getBlockState(int x, int y, int z) {
         ChunkColumn c = y < minY || y >= maxY ? null : chunk(x >> 4, z >> 4);
