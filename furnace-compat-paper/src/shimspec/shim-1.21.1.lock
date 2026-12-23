@@ -521,6 +521,7 @@ C	net/minecraft/network/protocol/common/ClientboundDisconnectPacket	65585	java/l
 R	net/minecraft/network/protocol/common/ClientboundDisconnectPacket	reason	Lnet/minecraft/network/chat/Component;	-
 C	net/minecraft/network/protocol/common/ServerCommonPacketListener	1537	java/lang/Object	net/minecraft/network/protocol/cookie/ServerCookiePacketListener,net/minecraft/network/protocol/game/ServerPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/common/custom/CustomPacketPayload	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener	1537	java/lang/Object	net/minecraft/network/protocol/common/ServerCommonPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/cookie/ServerCookiePacketListener	1537	java/lang/Object	net/minecraft/network/protocol/game/ServerPacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/game/ClientboundClearTitlesPacket	33	java/lang/Object	net/minecraft/network/protocol/Packet	Ljava/lang/Object;Lnet/minecraft/network/protocol/Packet<Lnet/minecraft/network/protocol/game/ClientGamePacketListener;>;	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket	33	java/lang/Object	net/minecraft/network/protocol/Packet	Ljava/lang/Object;Lnet/minecraft/network/protocol/Packet<Lnet/minecraft/network/protocol/game/ClientGamePacketListener;>;	-	paper-server-1.21.1
@@ -897,6 +898,7 @@ F	net/minecraft/server/network/ServerCommonPacketListenerImpl	keepAliveTime	J	2	
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	latency	I	2	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	processedDisconnect	Z	1	-
 F	net/minecraft/server/network/ServerCommonPacketListenerImpl	server	Lnet/minecraft/server/MinecraftServer;	20	-
+C	net/minecraft/server/network/ServerConfigurationPacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/ServerConnectionListener	33	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/server/network/ServerConnectionListener	server	Lnet/minecraft/server/MinecraftServer;	16	-
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	net/minecraft/server/network/ServerCommonPacketListenerImpl	net/minecraft/network/protocol/game/ServerGamePacketListener,net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener	-	-	paper-server-1.21.1
@@ -7017,6 +7019,8 @@ H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handleCustomP
 H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handleKeepAlive	(Lnet/minecraft/network/protocol/common/ServerboundKeepAlivePacket;)V	1025	-
 H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handlePong	(Lnet/minecraft/network/protocol/common/ServerboundPongPacket;)V	1025	-
 H	net/minecraft/network/protocol/common/ServerCommonPacketListener	handleResourcePackResponse	(Lnet/minecraft/network/protocol/common/ServerboundResourcePackPacket;)V	1025	-
+H	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener	handleConfigurationFinished	(Lnet/minecraft/network/protocol/configuration/ServerboundFinishConfigurationPacket;)V	1025	-
+H	net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener	handleSelectKnownPacks	(Lnet/minecraft/network/protocol/configuration/ServerboundSelectKnownPacks;)V	1025	-
 H	net/minecraft/network/protocol/cookie/ServerCookiePacketListener	handleCookieResponse	(Lnet/minecraft/network/protocol/cookie/ServerboundCookieResponsePacket;)V	1025	-
 H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleAcceptTeleportPacket	(Lnet/minecraft/network/protocol/game/ServerboundAcceptTeleportationPacket;)V	1025	-
 H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleAnimate	(Lnet/minecraft/network/protocol/game/ServerboundSwingPacket;)V	1025	-
