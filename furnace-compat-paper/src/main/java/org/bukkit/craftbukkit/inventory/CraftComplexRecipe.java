@@ -10,6 +10,8 @@ public class CraftComplexRecipe extends CraftingRecipe implements CraftRecipe, C
 
     public CraftComplexRecipe(NamespacedKey key, ItemStack result) { super(key, result); }
 
+    public CraftComplexRecipe(NamespacedKey key, ItemStack result, net.minecraft.world.item.crafting.CustomRecipe recipe) { super(key, result); }
+
     @Override
     public void addToCraftingManager() {
         if (org.domi.furnace.compat.paper.Compat.furnace().recipes().get(getKey().toString()).isPresent()) {

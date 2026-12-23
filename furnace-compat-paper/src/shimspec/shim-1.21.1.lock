@@ -3822,6 +3822,7 @@ C	net/minecraft/world/entity/player/StackedContents	33	java/lang/Object	-	-	-	pa
 Q	net/minecraft/world/entity/player/StackedContents
 F	net/minecraft/world/entity/player/StackedContents	contents	Lit/unimi/dsi/fastutil/ints/Int2IntMap;	17	-
 M	net/minecraft/world/entity/player/StackedContents	<init>	()V	1	-
+M	net/minecraft/world/entity/player/StackedContents	accountStack	(Lnet/minecraft/world/item/ItemStack;I)V	1	-
 M	net/minecraft/world/entity/player/StackedContents	getStackingIndex	(Lnet/minecraft/world/item/ItemStack;)I	9	-
 M	net/minecraft/world/entity/player/StackedContents	put	(II)V	1	-
 M	net/minecraft/world/entity/player/StackedContents	take	(II)I	1	-
@@ -4420,6 +4421,8 @@ F	net/minecraft/world/item/crafting/CraftingBookCategory	MISC	Lnet/minecraft/wor
 F	net/minecraft/world/item/crafting/CraftingBookCategory	REDSTONE	Lnet/minecraft/world/item/crafting/CraftingBookCategory;	16409	-
 C	net/minecraft/world/item/crafting/CraftingInput	33	java/lang/Object	net/minecraft/world/item/crafting/RecipeInput	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/crafting/CraftingRecipe	1537	java/lang/Object	net/minecraft/world/item/crafting/Recipe	Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<Lnet/minecraft/world/item/crafting/CraftingInput;>;	-	paper-server-1.21.1
+C	net/minecraft/world/item/crafting/CustomRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/CraftingRecipe	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/crafting/CustomRecipe
 C	net/minecraft/world/item/crafting/Recipe	1537	java/lang/Object	-	<T::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/world/item/crafting/RecipeHolder	65585	java/lang/Record	-	<T::Lnet/minecraft/world/item/crafting/Recipe<*>;>Ljava/lang/Record;	-	paper-server-1.21.1
 R	net/minecraft/world/item/crafting/RecipeHolder	id	Lnet/minecraft/resources/ResourceLocation;	-
