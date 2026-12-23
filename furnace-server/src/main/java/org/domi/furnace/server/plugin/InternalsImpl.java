@@ -473,6 +473,13 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public double[] moveEventBase(org.domi.furnace.api.entity.Player player) {
+        if (!(player instanceof PlayerHandle ph) || !ph.handle().moveEventBaseSet()) return null;
+        var p = ph.handle();
+        return new double[] {p.moveEventX(), p.moveEventY(), p.moveEventZ(), p.moveEventYaw(), p.moveEventPitch()};
+    }
+
+    @Override
     public boolean awaitingTeleport(org.domi.furnace.api.entity.Player player) {
         return player instanceof PlayerHandle ph && org.domi.furnace.server.net.KeepAliveState.awaitingTeleport(ph.handle().connection());
     }
