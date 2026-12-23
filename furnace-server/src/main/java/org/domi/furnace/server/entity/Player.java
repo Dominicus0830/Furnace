@@ -3365,12 +3365,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /** Inventory.contains(predicate): 칸 전체(주·핫바·갑옷·왼손 — 제작 칸 제외). */
-    @Override public boolean holdsMap(java.util.function.Predicate<ItemStack> predicate) {
+    @Override public boolean holdsMap(java.util.function.Predicate<ItemStack> predicate) { return findMap(predicate, -1) >= 0; }
+
+    @Override public int findMap(java.util.function.Predicate<ItemStack> predicate, int hint) {
+        if (hint >= 5) {
+            ItemStack s = inventory.get(hint);
+            if (!s.isEmpty() && predicate.test(s)) return hint;
+        }
         for (int slot = 5; slot < PlayerInventory.SIZE; slot++) {
             ItemStack s = inventory.get(slot);
-            if (!s.isEmpty() && predicate.test(s)) return true;
+            if (!s.isEmpty() && predicate.test(s)) return slot;
         }
-        return false;
+        return -1;
     }
 
     // ------------------------------------------------------------------ 관전 시점(/spectate, 관전자의 왼쪽 클릭) — 바닐라 ServerPlayer.camera

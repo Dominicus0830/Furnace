@@ -117,8 +117,9 @@ public final class MapItems {
         var pos = frame.pos();
         MapData.Frame info = new MapData.Frame(pos.x(), pos.y(), pos.z(), org.domi.furnace.server.block.Dir.to2D(frame.direction()) * 90, frame.id());
         Map<String, MapData.Marker> markers = markers(stack);
+        boolean scan = true;
         for (Player p : viewers) {
-            data.tickCarriedBy(p, stack, id, info, dayTime, markers);
+            scan = data.tickCarriedBy(p, stack, id, info, dayTime, markers, scan);
             MapItemData packet = data.getUpdatePacket(id, p);
             if (packet != null) p.send(packet);
         }
