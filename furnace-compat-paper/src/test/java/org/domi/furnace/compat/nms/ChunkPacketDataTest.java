@@ -57,6 +57,9 @@ class ChunkPacketDataTest {
             var blocks = List.of(Blocks.STONE, Blocks.DIRT, Blocks.OAK_PLANKS, Blocks.GLASS, Blocks.SAND, Blocks.GRAVEL, Blocks.COBBLESTONE,
                     Blocks.BRICKS, Blocks.OBSIDIAN, Blocks.BOOKSHELF, Blocks.GOLD_ORE, Blocks.IRON_ORE, Blocks.COAL_ORE, Blocks.DIAMOND_ORE,
                     Blocks.NETHERRACK, Blocks.END_STONE, Blocks.CLAY, Blocks.ICE);
+            // 서버 팔레트에 옛 항목이 남는 구역(놓았다 바꾼 블록)
+            level.setBlock(base.offset(0, 0, 0), Blocks.EMERALD_BLOCK.defaultBlockState(), 3);
+            level.setBlock(base.offset(0, 0, 0), Blocks.STONE.defaultBlockState(), 3);
             for (int i = 0; i < blocks.size(); i++) level.setBlock(base.offset(i % 16, i / 16, 3), blocks.get(i).defaultBlockState(), 3);
             level.setBlock(base.offset(1, 3, 1), Blocks.CHEST.defaultBlockState(), 3);
             level.setBlock(base.offset(2, 3, 2), Blocks.BEACON.defaultBlockState(), 3);
