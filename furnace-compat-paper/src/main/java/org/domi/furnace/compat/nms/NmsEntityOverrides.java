@@ -144,6 +144,16 @@ public final class NmsEntityOverrides extends EntityOverrides {
         return new IllegalStateException(e);
     }
 
+    private static final Set<Class<?>> PLACED_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * 플러그인이 만든 플레이어를 접속시킬 때({@code placeNewPlayer}): 그 하위 클래스의 재정의는 서버가 아직 부르지 않는다
+     * (docs/compat/plugin-made-player-2026-12-23.md 4~7단계에서 잇는다) — 클래스마다 한 번 알린다.
+     */
+    public static void warnPlacedPlayer(Class<?> type) {
+        if (pluginClass(type) && PLACED_WARNED.add(type)) warnUnhooked(type, Set.of());
+    }
+
     /** 플러그인 클래스인가(shim 사슬 밖): net.minecraft 밖이거나 shim 과 다른 로더. */
     private static boolean pluginClass(Class<?> k) {
         return !k.getName().startsWith("net.minecraft.") || k.getClassLoader() != net.minecraft.world.entity.Entity.class.getClassLoader();

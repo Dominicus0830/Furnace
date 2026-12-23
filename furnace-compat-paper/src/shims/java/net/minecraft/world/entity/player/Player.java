@@ -71,6 +71,16 @@ class Player {
 
     private volatile Inventory furnaceInventory;
 
+    /** 호환 모듈 전용: 월드 밖 플레이어가 접속자가 될 때(placeNewPlayer) 제 칸에 만든 인벤토리·엔더 상자·창 보기를 버려 서버 것을 비추게 한다. 돌려주는 값은 버린 인벤토리(없으면 null). */
+    protected synchronized Inventory furnaceForgetContainers() {
+        Inventory old = furnaceInventory;
+        furnaceInventory = null;
+        furnaceEnderChest = null;
+        furnaceInventoryMenu = null;
+        furnaceContainerMenu = null;
+        return old;
+    }
+
     /** 바닐라 getInventory: 접속한 플레이어는 서버 인벤토리를 비춘 {@link Inventory}, 월드에 없는 플레이어는 제 칸의 인벤토리. 플레이어마다 같은 객체. */
     public Inventory getInventory() {
         Inventory i = furnaceInventory;

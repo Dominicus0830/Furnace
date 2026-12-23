@@ -30,4 +30,10 @@ public interface PlayerLifecycle {
      * @return 이벤트가 정한 퇴장 문구. 없거나 이미 나갔으면 null
      */
     Text leave(Player player, Text message, Text why, boolean broadcast);
+
+    /**
+     * Paper {@code PlayerList#placeNewPlayer}: 월드 밖 플레이어({@code ChunkInternals#detachedPlayer})를 접속자로 만든다. 틱 스레드에서 부르면 보통 돌아올 때 이미
+     * 이루어진 약속이고(월드 편입은 곧 뒤따른다), 다른 스레드는 전역 스레드가 끝낼 때까지 기다린 뒤 돌려받는다.
+     */
+    java.util.concurrent.CompletableFuture<Void> place(Player player);
 }

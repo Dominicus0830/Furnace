@@ -1,0 +1,122 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/**
+ * 플러그인이 만든 플레이어를 접속시키기(Paper {@code PlayerList#placeNewPlayer}, docs/compat/plugin-made-player-2026-12-23.md 3단계) — 전체 껍데기 쪽.
+ * {@link PluginNpcShellTest} 가 전체 껍데기 로더에 올려 부른다. NPC 플러그인과 같은 순서로 만들고 접속시키고 내보낸다.
+ */
+public final class ShimPluginNpcProbe {
+    private ShimPluginNpcProbe() {}
+
+    static void check(List<String> out, String what, Object expected, Object actual) {
+        if (!java.util.Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
+    }
+
+    public static final class Seen implements Listener {
+        public final List<String> events = new java.util.concurrent.CopyOnWriteArrayList<>();
+        public volatile org.bukkit.entity.Player joined;
+
+        @EventHandler
+        public void join(PlayerJoinEvent e) {
+            joined = e.getPlayer();
+            events.add("join " + e.getPlayer().getName());
+        }
+
+        @EventHandler
+        public void quit(PlayerQuitEvent e) { events.add("quit " + e.getPlayer().getName()); }
+    }
+
+    /** NPC 플러그인이 하는 일: 프로필 → ServerPlayer → Connection → 처리자 → placeNewPlayer. */
+    private static ServerPlayer place(String name, Location at) {
+        MinecraftServer server = MinecraftServer.getServer();
+        var level = ((CraftWorld) at.getWorld()).getHandle();
+        var profile = new GameProfile(UUID.nameUUIDFromBytes(("npc:" + name).getBytes()), name);
+        var npc = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
+        npc.getBukkitEntity().getInventory().setItem(3, new ItemStack(Material.STICK, 5));
+        npc.absMoveTo(at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F);
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        npc.connection = new ServerGamePacketListenerImpl(server, connection, npc, cookie);
+        server.getPlayerList().placeNewPlayer(connection, npc, cookie);
+        return npc;
+    }
+
+    public static List<String> run() throws Exception {
+        List<String> out = new ArrayList<>();
+        var jar = org.domi.furnace.compat.paper.fixtures.Jars.bukkit(java.nio.file.Files.createTempDirectory("npc").resolve("order.jar"), "plugin.yml",
+                "name: Order\nversion: '1'\nmain: org.domi.furnace.compat.paper.fixtures.OrderPlugin\napi-version: '1.21'\n",
+                org.domi.furnace.compat.paper.fixtures.OrderPlugin.class);
+        FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
+        try {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            Seen seen = new Seen();
+            var plugin = Bukkit.getPluginManager().getPlugin("Order");
+            Bukkit.getPluginManager().registerEvents(seen, plugin);
+            var spawn = Bukkit.getWorlds().get(0).getSpawnLocation();
+            var at = new Location(spawn.getWorld(), spawn.getX() + 4.5, spawn.getY() + 1, spawn.getZ() + 2.5);
+            server.loadChunk(at.getBlockX() >> 4, at.getBlockZ() >> 4);
+
+            // 전역 스레드에서 부르면 돌아올 때 접속자 목록·접속 이벤트까지 끝나 있다(Paper)
+            List<Object> inside = server.onGlobal(() -> {
+                ServerPlayer npc = place("GlobalNpc", at);
+                var bukkit = npc.getBukkitEntity();
+                return List.of(npc, bukkit.isOnline(), Bukkit.getPlayer(bukkit.getUniqueId()) == bukkit,
+                        seen.events.contains("join GlobalNpc"), seen.joined == bukkit);
+            });
+            ServerPlayer npc = (ServerPlayer) inside.get(0);
+            check(out, "online on return", true, inside.get(1));
+            check(out, "Bukkit.getPlayer gives the plugin's object", true, inside.get(2));
+            check(out, "join event fired before return", true, inside.get(3));
+            check(out, "join event carries the plugin's object", true, inside.get(4));
+            server.tick(3);
+            var bukkit = npc.getBukkitEntity();
+            check(out, "getHandle is the plugin's ServerPlayer", true, ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayer(bukkit.getUniqueId())).getHandle() == npc);
+            check(out, "stands where the plugin put it", at.getX() + " " + at.getZ(), bukkit.getLocation().getX() + " " + bukkit.getLocation().getZ());
+            check(out, "keeps the item set before placement", 5, bukkit.getInventory().getItem(3) == null ? 0 : bukkit.getInventory().getItem(3).getAmount());
+            check(out, "NMS inventory is the live one", 5, npc.getInventory().getItem(3).getCount());
+            check(out, "listed in the world", true, bukkit.getWorld().getPlayers().contains(bukkit));
+
+            server.onGlobal(() -> {
+                MinecraftServer.getServer().getPlayerList().remove(npc);
+                return null;
+            });
+            server.tick(3);
+            check(out, "quit event", true, seen.events.contains("quit GlobalNpc"));
+            check(out, "gone", null, Bukkit.getPlayer(bukkit.getUniqueId()));
+
+            // 다른 스레드에서 부르면 전역 스레드가 끝낼 때까지 기다린다
+            ServerPlayer other = place("AsyncNpc", at);
+            check(out, "async: online on return", true, other.getBukkitEntity().isOnline());
+            check(out, "async: join fired", true, seen.events.contains("join AsyncNpc"));
+            server.tick(3);
+            other.getBukkitEntity().kickPlayer("bye");
+            server.tick(5);
+            check(out, "async: quit after kick", true, seen.events.contains("quit AsyncNpc"));
+            return out;
+        } finally {
+            server.close();
+        }
+    }
+}

@@ -14,6 +14,15 @@ class ServerGamePacketListenerImpl {
         this.player = player;
     }
 
+    /**
+     * 바닐라 생성자(플러그인이 직접 만든다). Paper 와 다른 점: 넘긴 {@code connection} 은 아직 쓰지 않고 이 플레이어의 연결을 쓴다({@code placeNewPlayer} 는
+     * 어느 쪽이든 {@code player.connection} 이 이미 있으면 그대로 둔다).
+     */
+    public ServerGamePacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection, ServerPlayer player,
+                                        CommonListenerCookie clientData) {
+        this(player);
+    }
+
     public ServerPlayer getPlayer() { return player; }
 
     /** 바닐라: 접속이 끊겼을 때의 처리(보통 퇴장 문구). */

@@ -873,6 +873,11 @@ M	net/minecraft/server/level/Ticket	<init>	(Lnet/minecraft/server/level/TicketTy
 M	net/minecraft/server/level/Ticket	compareTo	(Lnet/minecraft/server/level/Ticket;)I	1	(Lnet/minecraft/server/level/Ticket<*>;)I
 C	net/minecraft/server/level/TicketType	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.1
 C	net/minecraft/server/level/progress/ChunkProgressListener	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/server/network/CommonListenerCookie	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+R	net/minecraft/server/network/CommonListenerCookie	gameProfile	Lcom/mojang/authlib/GameProfile;	-
+R	net/minecraft/server/network/CommonListenerCookie	latency	I	-
+R	net/minecraft/server/network/CommonListenerCookie	clientInformation	Lnet/minecraft/server/level/ClientInformation;	-
+R	net/minecraft/server/network/CommonListenerCookie	transferred	Z	-
 C	net/minecraft/server/network/FilteredText	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/network/FilteredText
 R	net/minecraft/server/network/FilteredText	raw	Ljava/lang/String;	-
