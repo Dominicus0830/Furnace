@@ -40,8 +40,18 @@ class NamedFieldsSpecTest {
     /** 서버에 칸이 없고 보기가 Paper 의 늘 같은 값을 주는 칸(읽기 전용) — 시련 스포너 엔티티 고르기(Paper 블록 엔티티가 늘 SELECT_FROM_LEVEL). */
     private static final java.util.Set<String> VIEW_ONLY = java.util.Set.of("TrialSpawner#entitySelector");
 
+    /** 서버에 칸이 없고 보기가 제 값을 주는데 대입도 받는 칸 — 스컬크 퍼짐의 월드는 그 촉매의 월드이고, 같은 값만 다시 넣을 수 있다(NmsSculk). */
+    private static final java.util.Set<String> VIEW_WORLD = java.util.Set.of("SculkSpreader#level");
+
     /** 서버에 같은 이름 클래스가 없고 다른 서버 객체의 칸을 보기가 조작으로 읽고 쓰는 칸 → 그 서버 클래스·필드(있는지만 본다). ItemCooldowns 는 서버 플레이어가 표를 든다(2026-12-21). */
     private static final Map<String, String[]> ELSEWHERE = Map.ofEntries(
+            // 스컬크 촉매의 덩어리(2026-12-23): 서버 클래스가 블록 종류 꾸러미(block.types)에 있고, 보기가 NamedBlockEntityFields#writeSculk 로 읽고 쓴다
+            Map.entry("SculkSpreader#cursors", new String[] {"org.domi.furnace.server.block.types.SculkSpreader", "cursors"}),
+            Map.entry("ChargeCursor#pos", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "pos"}),
+            Map.entry("ChargeCursor#charge", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "charge"}),
+            Map.entry("ChargeCursor#updateDelay", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "updateDelay"}),
+            Map.entry("ChargeCursor#decayDelay", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "decayDelay"}),
+            Map.entry("ChargeCursor#facings", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "facings"}),
             // 드래곤 전투: 형이 다른 값은 DragonFightCalls 가 바꿔 읽고 쓴다
             Map.entry("EndDragonFight#dragonUUID", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "dragonUUID"}),
             Map.entry("EndDragonFight#portalLocation", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "portalLocation"}),
@@ -112,6 +122,7 @@ class NamedFieldsSpecTest {
                         if (List.of(rhs).contains("write")) problems.add(where + " — 보기만의 칸은 읽기 전용");
                         continue;
                     }
+                    if (VIEW_WORLD.contains(simple + "#" + name)) continue;
                     String[] elsewhere = ELSEWHERE.get(simple + "#" + name);
                     if (elsewhere != null) {
                         try {
