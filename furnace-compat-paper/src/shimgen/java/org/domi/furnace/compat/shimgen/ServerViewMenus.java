@@ -28,6 +28,8 @@ final class ServerViewMenus {
     /** 손 AbstractContainerMenu 의 판정 메서드: 서버가 연 창의 보기인가. */
     static final String VIEW_TEST = "furnaceServerView";
     private static final String BUKKIT_VIEW_PACKAGE = "org/bukkit/craftbukkit/inventory/";
+    /** 서버 창 보기에서 대신 도는 손 메서드 이름의 앞머리, 그리고 {@link #guard} 의 상위 이름 자리에 쓰는 표지. */
+    static final String VIEW_HOOK = "furnaceView$";
     private static final String PLAYER = "net/minecraft/world/entity/player/Player";
     private static final String SHIM_CTOR_PREFIX = "<init>(Lorg/domi/furnace/compat/nms/ShimCtor;";
 
@@ -132,6 +134,24 @@ final class ServerViewMenus {
         return null;
     }
 
+    /** 손 조각이 서버 창 보기 몫으로 {@code furnaceView$이름} 을 같은 서술자로 선언한 창 클래스면 참. */
+    boolean hasViewHook(String n, String name, String desc) {
+        for (String s = n; s != null && is(s); s = supers.get(s)) {
+            byte[] b = existing.apply(s);
+            if (b == null) return false;
+            boolean[] found = {false};
+            new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String m, String d, String signature, String[] exceptions) {
+                    if (m.equals(VIEW_HOOK + name) && d.equals(desc)) found[0] = true;
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            if (found[0]) return true;
+        }
+        return false;
+    }
+
     /** {@code super.name(args)} 를 그대로 돌려주는 곧은 코드(지역 변수·프레임 없음). superName 은 n 의 바로 위. */
     static void superCall(MethodVisitor mv, String superName, String name, String desc) {
         org.objectweb.asm.Type mt = org.objectweb.asm.Type.getMethodType(desc);
@@ -165,6 +185,17 @@ final class ServerViewMenus {
         mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, VIEW_TEST, "()Z", false);
         mv.visitJumpInsn(Opcodes.IFEQ, go);
         if (OwnGoals.VIEW_CAN_USE.equals(superName)) OwnGoals.serverCanUse(mv);   // 목표의 canUse: Goal 에서 추상이라 상위 대신 서버 목표에 바로 묻는다
+        else if (VIEW_HOOK.equals(superName)) {
+            org.objectweb.asm.Type mt = org.objectweb.asm.Type.getMethodType(desc);
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            int slot = 1;
+            for (org.objectweb.asm.Type a : mt.getArgumentTypes()) {
+                mv.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+                slot += a.getSize();
+            }
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, VIEW_HOOK + name, desc, false);
+            mv.visitInsn(mt.getReturnType().getOpcode(Opcodes.IRETURN));
+        }
         else if (superName == null && name.equals("getBukkitView") && desc.startsWith("()L" + BUKKIT_VIEW_PACKAGE)) {   // 서버 창의 Bukkit 보기는 손 상위가 안다(종류별 보기는 형 변환)
             String result = desc.substring(3, desc.length() - 1);
             mv.visitVarInsn(Opcodes.ALOAD, 0);

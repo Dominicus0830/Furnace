@@ -10,4 +10,6 @@ class LoomMenu {
     public Slot getPatternSlot() { return getSlot(2); }
 
     public Slot getResultSlot() { return getSlot(3); }
+
+    public boolean furnaceView$isValidPatternIndex(int index) { return index >= 0 && index < org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.LoomMenu$furnacePatternCount(this); }
 }

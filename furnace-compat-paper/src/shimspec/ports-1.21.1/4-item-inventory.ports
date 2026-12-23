@@ -150,3 +150,15 @@ class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
   createResult()V -> createResult check=menu
 class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
   #d1ca0c5e1a()V -> refreshRecipeResult check=menu
+# 서버 창 보기의 값 메서드(12-23): 손 조각의 furnaceView$… 가 이 스텁을 부른다(hand — 플러그인이 만든 창의 Paper 몸통은 그대로)
+class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
+  furnacePrimaryEffect()Ljava/lang/String; -> primaryEffectName check=menu hand
+  furnaceSecondaryEffect()Ljava/lang/String; -> secondaryEffectName check=menu hand
+  furnaceChooseEffects(Ljava/lang/String;Ljava/lang/String;)V -> chooseEffects check=menu hand
+class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
+  furnacePatternCount()I -> selectablePatternCount check=menu hand
+class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
+  setEnchantmentSeed(I)V -> setEnchantmentSeed check=menu hand
+class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
+  tryMoveItems(I)V -> tryMoveItems check=menu hand
+

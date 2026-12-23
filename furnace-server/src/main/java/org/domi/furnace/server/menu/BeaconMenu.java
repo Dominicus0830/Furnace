@@ -97,6 +97,16 @@ public class BeaconMenu extends AbstractContainerMenu {
         }
     }
 
+    /** 플러그인 창 보기(NMS)용: 지금 고른 효과 이름, 없으면 빈 글. */
+    public String primaryEffectName() { return nameOrEmpty(dataValue(1)); }
+
+    public String secondaryEffectName() { return nameOrEmpty(dataValue(2)); }
+
+    private static String nameOrEmpty(int v) { String n = decode(v); return n == null ? "" : n; }
+
+    /** {@link #updateEffects} 의 빈 글 꼴(빈 글 = 없음). */
+    public void chooseEffects(String primary, String secondary) { updateEffects(primary.isEmpty() ? null : primary, secondary.isEmpty() ? null : secondary); }
+
     public boolean hasPayment() { return !paymentContainer.get(0).isEmpty(); }
 
     @Override
