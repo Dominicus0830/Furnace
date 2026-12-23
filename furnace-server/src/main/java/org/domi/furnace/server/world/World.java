@@ -768,7 +768,7 @@ public final class World {
             col.lightStaleSeq(0);
         }
         final long staleSeqF = staleSeq;
-        ioLane(cx, cz).execute(() -> {
+        ioWriteLane(cx, cz).execute(() -> {
             boolean ok;
             try {
                 byte[] bytes = NbtIo.toBytes(anvil.codec().toNbt(snapF), "");
@@ -955,6 +955,16 @@ public final class World {
     /** 그 청크가 든 region 파일의 직렬 IO 레인. */
     public java.util.concurrent.Executor ioLane(int chunkX, int chunkZ) {
         return ioLanes == null ? Runnable::run : ioLanes.lane(chunkX, chunkZ);
+    }
+
+    /** 그 청크 하나만 쓰는 저장의 레인({@link #ioLane} 과 같은 순서). */
+    private java.util.concurrent.Executor ioWriteLane(int chunkX, int chunkZ) {
+        return ioLanes == null ? Runnable::run : ioLanes.writeLane(chunkX, chunkZ);
+    }
+
+    /** 그 청크만 읽는 작업의 레인 — 그 청크에 밀린 저장이 없으면 다른 청크의 밀린 저장을 앞지른다. */
+    java.util.concurrent.Executor ioReadLane(int chunkX, int chunkZ) {
+        return ioLanes == null ? Runnable::run : ioLanes.readLane(chunkX, chunkZ);
     }
 
     /** 끝내 못 쓴 저장을 플러그인에 알린다(Paper RegionFileStorage.write 자리). 파일 스레드에서 부른다. */
@@ -1167,13 +1177,13 @@ public final class World {
                 org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.entity-read-failed", chunkX, chunkZ), e);
                 return null;
             }
-        }, ioLane(chunkX, chunkZ));
+        }, ioReadLane(chunkX, chunkZ));
     }
 
     /** owner 스레드서 만든 엔티티 묶음을 IO 레인서 entities/ 에 쓴다. 엔티티는 자동 저장마다 다시 쓰므로 되돌리기 없이 재시도만. */
     public void saveEntitiesAsync(int chunkX, int chunkZ, NbtCompound root) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null || !chunkSaving(chunkX, chunkZ)) return;
-        ioLane(chunkX, chunkZ).execute(() -> {
+        ioWriteLane(chunkX, chunkZ).execute(() -> {
             boolean ok = runWithRetry(() -> {
                 synchronized (anvil.entityLock(chunkX, chunkZ)) {   // 덧붙이기(읽고·쓰기)와 엇갈리지 않게
                     anvil.writeEntities(chunkX, chunkZ, root);
@@ -1186,7 +1196,7 @@ public final class World {
     /** owner 스레드서 만든 POI 묶음을 IO 레인서 poi/ 에 쓴다. */
     public void savePoiAsync(int chunkX, int chunkZ, NbtCompound root) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.poiStore() == null) return;
-        ioLane(chunkX, chunkZ).execute(() -> {
+        ioWriteLane(chunkX, chunkZ).execute(() -> {
             boolean ok = runWithRetry(() -> anvil.writePoi(chunkX, chunkZ, root), Lang.t("world.what-poi-save", chunkX, chunkZ), e -> reportSaveError("poi of chunk", chunkX, chunkZ, e));
             if (!ok) saveFailures.incrementAndGet();
         });
@@ -1195,7 +1205,7 @@ public final class World {
     /** 디스크의 그 청크 엔티티 묶음에 덧붙인다(읽고 → 더하고 → 쓰기, 그 청크 엔티티 잠금 안에서). */
     public void appendEntitiesAsync(int chunkX, int chunkZ, List<NbtCompound> tags) {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null) return;
-        ioLane(chunkX, chunkZ).execute(() -> {
+        ioWriteLane(chunkX, chunkZ).execute(() -> {
             synchronized (anvil.entityLock(chunkX, chunkZ)) {
                 try {
                     anvil.appendEntities(chunkX, chunkZ, tags);

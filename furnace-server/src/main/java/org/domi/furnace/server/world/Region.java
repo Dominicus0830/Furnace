@@ -751,7 +751,7 @@ public final class Region {
         java.util.concurrent.Executor genExec = world.genExecutor(cp.x(), cp.z(), ticket);
         CompletableFuture<ChunkColumn> sourceFuture =
                 world.worldSource() instanceof org.domi.furnace.server.world.gen.AnvilWorldSource anvil
-                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, ticket::tryStart)
+                        ? anvil.loadChunkAsync(cp.x(), cp.z(), world.ioReadLane(cp.x(), cp.z()), world.ioDecodeExecutor(), genExec, ticket::tryStart)
                         : CompletableFuture.supplyAsync(() -> {
                             if (!ticket.tryStart()) throw new java.util.concurrent.CancellationException("generation request cancelled: out of view");
                             ChunkColumn made = world.worldSource().generate(cp.x(), cp.z());
