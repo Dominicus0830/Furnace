@@ -150,6 +150,11 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wRegionTickStart, wRegionTickEnd;
     private final EventBusImpl.Flag wEntitiesLoad;
     private final EventBusImpl.Flag wChunkPopulate;
+    private final EventBusImpl.Flag wPlayerChunkLoad;
+    private final EventBusImpl.Flag wPlayerChunkUnload;
+    private final EventBusImpl.Flag wStructureStart;
+    private final EventBusImpl.Flag wStructureGenerate;
+    private final EventBusImpl.Flag wStructuresLocate;
     private final EventBusImpl.Flag wWorldSave;
     private final EventBusImpl.Flag wChunkUnload;
     private final EventBusImpl.Flag wPlayerItemHeld;
@@ -178,7 +183,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wWitchThrowPotion;
     private final EventBusImpl.Flag wPotionSplash, wWaterSplash, wLingeringSplash, wExpBottle, wCloudApply, wProjectileCollide, wSpawnerSpawn, wTrialSpawnerSpawn, wEntityZap, wVillagerCareer;
     private final EventBusImpl.Flag wEnterLove, wSpellCast, wBatSleep, wPiglinBarter, wHorseJump, wStriderTemp, wWitchReady, wFertilizeEgg, wArrowCount;
-    private final EventBusImpl.Flag wExhaustion, wRecipeDiscover, wRecipeClick, wRecipeSettings, wHarvest, wBucketEntity, wPlayerChunkLoad, wPlayerChunkUnload, wUnknownEntity, wRaidTrigger, wRaidWave, wRaidFinish, wRaidStop, wInternalError;
+    private final EventBusImpl.Flag wExhaustion, wRecipeDiscover, wRecipeClick, wRecipeSettings, wHarvest, wBucketEntity, wUnknownEntity, wRaidTrigger, wRaidWave, wRaidFinish, wRaidStop, wInternalError;
     private final EventBusImpl.Flag wEntityDye;
     private final EventBusImpl.Flag wWardenAngerChange;
     private final EventBusImpl.Flag wPufferFishStateChange;
@@ -365,6 +370,11 @@ public final class PluginGameEvents implements GameEvents {
         wRegionTickEnd = b.flag(org.domi.furnace.api.event.server.RegionTickEndEvent.class);
         wEntitiesLoad = b.flag(org.domi.furnace.api.event.world.EntitiesLoadEvent.class);
         wChunkPopulate = b.flag(org.domi.furnace.api.event.world.ChunkPopulateEvent.class);
+        wPlayerChunkLoad = b.flag(org.domi.furnace.api.event.player.PlayerChunkLoadEvent.class);
+        wPlayerChunkUnload = b.flag(org.domi.furnace.api.event.player.PlayerChunkUnloadEvent.class);
+        wStructureStart = b.flag(org.domi.furnace.api.event.world.StructureStartEvent.class);
+        wStructureGenerate = b.flag(org.domi.furnace.api.event.world.StructureGenerateEvent.class);
+        wStructuresLocate = b.flag(org.domi.furnace.api.event.world.StructuresLocateEvent.class);
         wWorldSave = b.flag(org.domi.furnace.api.event.world.WorldSaveEvent.class);
         wChunkUnload = b.flag(ChunkUnloadEvent.class);
         wPlayerItemHeld = b.flag(PlayerItemHeldEvent.class);
@@ -417,8 +427,6 @@ public final class PluginGameEvents implements GameEvents {
         wRecipeSettings = b.flag(org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent.class);
         wHarvest = b.flag(org.domi.furnace.api.event.player.PlayerHarvestBlockEvent.class);
         wBucketEntity = b.flag(org.domi.furnace.api.event.player.PlayerBucketEntityEvent.class);
-        wPlayerChunkLoad = b.flag(org.domi.furnace.api.event.player.PlayerChunkLoadEvent.class);
-        wPlayerChunkUnload = b.flag(org.domi.furnace.api.event.player.PlayerChunkUnloadEvent.class);
         wUnknownEntity = b.flag(org.domi.furnace.api.event.player.PlayerUseUnknownEntityEvent.class);
         wRaidTrigger = b.flag(org.domi.furnace.api.event.world.RaidTriggerEvent.class);
         wRaidWave = b.flag(org.domi.furnace.api.event.world.RaidSpawnWaveEvent.class);
@@ -1378,6 +1386,62 @@ public final class PluginGameEvents implements GameEvents {
     @Override
     public void chunkPopulate(String dimension, int cx, int cz) {
         if (wChunkPopulate.on()) bus().call(new org.domi.furnace.api.event.world.ChunkPopulateEvent(dimension, cx, cz));
+    }
+
+    @Override
+    public boolean wantsPlayerChunkLoad() { return wPlayerChunkLoad.on(); }
+
+    @Override
+    public void playerChunkLoad(Player p, String dimension, int cx, int cz) {
+        if (wPlayerChunkLoad.on()) bus().call(new org.domi.furnace.api.event.player.PlayerChunkLoadEvent(host.player(p), dimension, cx, cz));
+    }
+
+    @Override
+    public boolean wantsPlayerChunkUnload() { return wPlayerChunkUnload.on(); }
+
+    @Override
+    public void playerChunkUnload(Player p, String dimension, int cx, int cz) {
+        if (wPlayerChunkUnload.on()) bus().call(new org.domi.furnace.api.event.player.PlayerChunkUnloadEvent(host.player(p), dimension, cx, cz));
+    }
+
+    @Override
+    public boolean wantsStructureStart() { return wStructureStart.on(); }
+
+    @Override
+    public boolean structureStart(String dimension, org.domi.furnace.server.world.gen.structure.StructureStart start) {
+        if (!wStructureStart.on()) return true;
+        var b = start.boundingBox();
+        return !bus().call(new org.domi.furnace.api.event.world.StructureStartEvent(dimension, start.structureId(),
+                new org.domi.furnace.api.world.StructureStartInfo.Box(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()),
+                start.chunkX(), start.chunkZ())).isCancelled();
+    }
+
+    @Override
+    public boolean wantsStructureGenerate() { return wStructureGenerate.on(); }
+
+    @Override
+    public org.domi.furnace.server.world.gen.structure.template.PlaceHook structureGenerate(String dimension,
+            org.domi.furnace.server.world.gen.feature.FeatureWorldView view, org.domi.furnace.server.world.gen.structure.StructureStart start,
+            org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause, org.domi.furnace.server.world.gen.structure.BoundingBox b, int cx, int cz) {
+        if (!wStructureGenerate.on()) return null;
+        var ev = bus().call(new org.domi.furnace.api.event.world.StructureGenerateEvent(dimension, view.isGenerating(), cause, start.structureId(),
+                new org.domi.furnace.api.world.StructureStartInfo.Box(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()), cx, cz));
+        if (ev.transforms().isEmpty()) return null;
+        var blocks = host.core().world().blockRegistry();
+        return new TransformHook(java.util.List.copyOf(ev.transforms()), org.domi.furnace.server.world.gen.GenHooks.regionOver(view, cx, cz, dimension, view.worldSeed(),
+                blocks, host.core().registries().entries("minecraft:worldgen/biome")), blocks, view.isGenerating());
+    }
+
+    @Override
+    public org.domi.furnace.server.world.gen.WorldLocate.StructureSearch structuresLocate(String dimension,
+                                                                                         org.domi.furnace.server.world.gen.WorldLocate.StructureSearch s) {
+        if (!wStructuresLocate.on() || s.structures().isEmpty()) return s;   // Paper: 찾을 것이 없으면 부르지 않는다
+        var ev = bus().call(new org.domi.furnace.api.event.world.StructuresLocateEvent(dimension,
+                new org.domi.furnace.api.world.BlockPos(s.x(), s.y(), s.z()), s.structures(), s.radius(), s.skipKnown()));
+        if (ev.isCancelled()) return s.answered(null);
+        var r = ev.result();
+        if (r != null) return s.answered(new org.domi.furnace.server.world.gen.structure.StructureLocator.Found(r.x(), r.y(), r.z(), r.structure()));
+        return new org.domi.furnace.server.world.gen.WorldLocate.StructureSearch(ev.structures(), s.x(), s.y(), s.z(), ev.radius(), ev.findUnexplored());
     }
 
     @Override
@@ -3553,20 +3617,6 @@ public final class PluginGameEvents implements GameEvents {
         var given = ApiConvert.item(filled, items());
         var ev = bus().call(new org.domi.furnace.api.event.player.PlayerBucketEntityEvent(host.player(p), EntityHandle.of(host, mob), ApiConvert.item(held, items()), given, handOf(hand)));
         return ev.isCancelled() ? null : fromApi(ev.entityBucket(), given, filled);
-    }
-
-    @Override public boolean wantsPlayerChunkLoad() { return wPlayerChunkLoad.on(); }
-
-    @Override
-    public void playerChunkLoad(Player p, String dimension, int cx, int cz) {
-        if (wPlayerChunkLoad.on()) bus().call(new org.domi.furnace.api.event.player.PlayerChunkLoadEvent(host.player(p), dimension, cx, cz));
-    }
-
-    @Override public boolean wantsPlayerChunkUnload() { return wPlayerChunkUnload.on(); }
-
-    @Override
-    public void playerChunkUnload(Player p, String dimension, int cx, int cz) {
-        if (wPlayerChunkUnload.on()) bus().call(new org.domi.furnace.api.event.player.PlayerChunkUnloadEvent(host.player(p), dimension, cx, cz));
     }
 
     @Override public boolean wantsUseUnknownEntity() { return wUnknownEntity.on(); }

@@ -204,14 +204,13 @@ public abstract class StructurePiece {
         if (!writableBox.isInside(wx, wy, wz) || view.getBlock(wx, wy, wz) == chestStateId) {
             return false;
         }
-        view.setBlock(wx, wy, wz, chestStateId);
         long seed = random.nextLong();
         org.domi.furnace.server.net.io.nbt.NbtCompound nbt = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         nbt.putString("id", "minecraft:chest");
         nbt.putInt("x", wx); nbt.putInt("y", wy); nbt.putInt("z", wz);
         nbt.putString("LootTable", lootTable);
         nbt.putLong("LootTableSeed", seed);
-        view.putGeneratedBlockEntity(wx, wy, wz, nbt);
+        view.setBlockEntity(wx, wy, wz, chestStateId, nbt);
         return true;
     }
 
@@ -224,6 +223,20 @@ public abstract class StructurePiece {
         "minecraft:nether_brick_fence", "minecraft:torch", "minecraft:wall_torch", "minecraft:oak_fence", "minecraft:spruce_fence",
         "minecraft:dark_oak_fence", "minecraft:acacia_fence", "minecraft:birch_fence", "minecraft:jungle_fence", "minecraft:ladder",
         "minecraft:iron_bars");
+
+    private static volatile java.util.BitSet shapeCheckStates;
+
+    /** 그 상태가 SHAPE_CHECK_BLOCKS 의 블록인가. */
+    public static boolean shapeChecked(int state) {
+        java.util.BitSet b = shapeCheckStates;
+        if (b == null) {
+            var blocks = org.domi.furnace.server.block.Blocks.get();
+            b = new java.util.BitSet();
+            for (int s = 0; s < blocks.stateCount(); s++) if (SHAPE_CHECK_BLOCKS.contains(blocks.nameOfState(s))) b.set(s);
+            shapeCheckStates = b;
+        }
+        return b.get(state);
+    }
 
     private int pieceMirror() {
         return (orientation == Direction.SOUTH || orientation == Direction.WEST)
@@ -240,17 +253,21 @@ public abstract class StructurePiece {
     /** 훅: 해당 로컬 칸에 쓸 수 있는가(바닐라 canBeReplaced). */
     protected boolean canBeReplaced(PostCtx c, int x, int y, int z, BoundingBox box) { return true; }
 
+    /** 조각 방향으로 뒤집고 돌린 상태. */
+    protected int turned(PostCtx c, int state) {
+        int m = pieceMirror(), r = pieceRotation();
+        return m != org.domi.furnace.server.world.gen.structure.template.BlockStateTable.NONE
+            || r != org.domi.furnace.server.world.gen.structure.template.BlockStateTable.ROT_NONE ? c.table().transform(state, m, r) : state;
+    }
+
     /** 바닐라 placeBlock(level, state, x, y, z, box). */
     protected void placeBlock(PostCtx c, int state, int x, int y, int z, BoundingBox box) {
         int wx = getWorldX(x, z), wy = getWorldY(y), wz = getWorldZ(x, z);
         if (!box.isInside(wx, wy, wz)) return;
         if (!canBeReplaced(c, x, y, z, box)) return;
-        int m = pieceMirror(), r = pieceRotation();
-        if (m != org.domi.furnace.server.world.gen.structure.template.BlockStateTable.NONE
-            || r != org.domi.furnace.server.world.gen.structure.template.BlockStateTable.ROT_NONE) {
-            state = c.table().transform(state, m, r);
-        }
+        state = turned(c, state);
         c.view.setBlock(wx, wy, wz, state);
+        if (c.view.transformsBlocks()) return;   // Paper: 변형기가 있으면 유체 예약·모양 검사는 바뀐 상태로 setCraftBlock 이 했다
         // 바닐라 StructurePiece.placeBlock: 놓은 칸의 유체가 비어 있지 않으면 scheduleTick(pos, 유체, 0)(A06-03)
         c.view.scheduleFluidTickIfFluid(wx, wy, wz, 0);
         if (SHAPE_CHECK_BLOCKS.contains(c.table().name(state))) c.view.markPosForPostprocessing(wx, wy, wz);
@@ -406,14 +423,13 @@ public abstract class StructurePiece {
         String chest = "minecraft:chest";
         if (!box.isInside(wx, wy, wz) || c.table().name(c.view.getBlock(wx, wy, wz)).equals(chest)) return false;
         if (state < 0) state = reorientChest(c, wx, wy, wz, c.blocks().defaultStateId(chest));
-        c.view.setBlock(wx, wy, wz, state);
         long seed = c.random.nextLong();
         org.domi.furnace.server.net.io.nbt.NbtCompound nbt = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         nbt.putString("id", "minecraft:chest");
         nbt.putInt("x", wx); nbt.putInt("y", wy); nbt.putInt("z", wz);
         nbt.putString("LootTable", loot);
         nbt.putLong("LootTableSeed", seed);
-        c.view.putGeneratedBlockEntity(wx, wy, wz, nbt);
+        c.view.setBlockEntity(wx, wy, wz, state, nbt);
         return true;
     }
 

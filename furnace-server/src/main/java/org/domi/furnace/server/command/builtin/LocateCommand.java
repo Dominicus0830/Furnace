@@ -16,7 +16,7 @@ import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
-import org.domi.furnace.server.world.gen.NoiseWorldSource;
+import org.domi.furnace.server.world.gen.WorldLocate;
 import org.domi.furnace.server.world.gen.structure.StructureLocator;
 import org.domi.furnace.server.world.gen.structure.StructureRegistry;
 import org.domi.furnace.server.i18n.Lang;
@@ -76,14 +76,14 @@ public final class LocateCommand {
         ResourceOrTagKeyArgument.Result arg = ResourceOrTagKeyArgument.get(c, "structure");
         List<String> ids = resolve(arg);
         if (ids == null) throw ERROR_STRUCTURE_INVALID.create(arg.printable());
-        NoiseWorldSource gen = NoiseWorldSource.of(source.level().worldSource());
-        if (gen == null) throw ERROR_STRUCTURE_NOT_FOUND.create(arg.printable());
         // BlockPos.containing(source.getPosition())
         int ox = (int) Math.floor(source.x()), oy = (int) Math.floor(source.y()), oz = (int) Math.floor(source.z());
         long t0 = System.nanoTime();
+        var world = source.level();
+        var search = WorldLocate.begin(world, ids, ox, oy, oz, MAX_STRUCTURE_SEARCH_RADIUS, false);   // 플러그인 이벤트는 명령 스레드에서
         java.util.concurrent.CompletableFuture<StructureLocator.Found> found = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             try {
-                return gen.structureLocator().findNearest(ids, ox, oy, oz, MAX_STRUCTURE_SEARCH_RADIUS);
+                return WorldLocate.run(world, search);
             } catch (RuntimeException e) {
                 LOG.warn(Lang.t("locate.failed"), e);
                 return null;

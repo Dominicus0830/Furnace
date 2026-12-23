@@ -131,7 +131,7 @@ class PluginLevelStructureTest {
         BoundingBox b = start.boundingBox();
         for (int cz = b.minZ() >> 4; cz <= b.maxZ() >> 4; cz++)
             for (int cx = b.minX() >> 4; cx <= b.maxX() >> 4; cx++)
-                LiveStructures.placeInChunk(l, gen, start, chunkBox(cx, cz), cx, cz, new JavaRandomWorldgen(random), () -> levelRandom, session, sink);
+                LiveStructures.placeInChunk(l, gen, start, chunkBox(cx, cz), cx, cz, new JavaRandomWorldgen(random), () -> levelRandom, session, sink, org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION);
     }
 
     @Test
@@ -189,7 +189,7 @@ class PluginLevelStructureTest {
             for (int cz = b.minZ() >> 4; cz <= b.maxZ() >> 4; cz++)
                 for (int cx = b.minX() >> 4; cx <= b.maxX() >> 4; cx++)
                     LiveStructures.placeInChunk(l, gen, start, chunkBox(cx, cz), cx, cz, new JavaRandomWorldgen(new Random(5L)),
-                            () -> { levelRandomAsks[0]++; return levelRandom; }, new LiveStructures.Session(), sink);
+                            () -> { levelRandomAsks[0]++; return levelRandom; }, new LiveStructures.Session(), sink, org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION);
             assertEquals(before, dump(l, box), "통로 판은 월드를 바꾸지 않는다");
             assertTrue(sink.count("minecraft:sandstone") > 50, "피라미드 몸체: " + sink.writes.size());
             assertTrue(levelRandomAsks[0] > 0, "지하실은 레벨 난수에서 뽑는다");
@@ -216,7 +216,7 @@ class PluginLevelStructureTest {
             for (int cz = room.minZ() >> 4; cz <= room.maxZ() >> 4; cz++)
                 for (int cx = room.minX() >> 4; cx <= room.maxX() >> 4; cx++)
                     LiveStructures.placeInChunk(l, gen, start, chunkBox(cx, cz), cx, cz, new JavaRandomWorldgen(new Random(3L)),
-                            () -> { throw new UnsupportedOperationException("Not supported yet."); }, new LiveStructures.Session(), sink);
+                            () -> { throw new UnsupportedOperationException("Not supported yet."); }, new LiveStructures.Session(), sink, org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION);
             assertEquals(1, sink.count("minecraft:spawner"), "차원문 방의 스포너");
             return null;
         });
@@ -329,7 +329,7 @@ class PluginLevelStructureTest {
             assertNotNull(start);
             // 로드되지 않은 청크(30, 30)에 놓으려 하면 닿지 못한다
             assertThrows(IllegalStateException.class, () -> LiveStructures.placeInChunk(l, gen, start, chunkBox(30, 30), 30, 30,
-                    new JavaRandomWorldgen(new Random(1L)), Random::new, new LiveStructures.Session(), new Recorder()));
+                    new JavaRandomWorldgen(new Random(1L)), Random::new, new LiveStructures.Session(), new Recorder(), org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION));
             return null;
         });
     }

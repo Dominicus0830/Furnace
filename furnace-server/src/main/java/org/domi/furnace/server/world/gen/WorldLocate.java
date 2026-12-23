@@ -45,13 +45,33 @@ public final class WorldLocate {
         return null;
     }
 
+    /** 구조물 찾기 하나. answered 면 플러그인이 답을 정했다(answer 가 null 이면 못 찾은 것) — 찾지 않는다. */
+    public record StructureSearch(List<String> structures, int x, int y, int z, int radius, boolean skipKnown, boolean answered, StructureLocator.Found answer) {
+
+        public StructureSearch(List<String> structures, int x, int y, int z, int radius, boolean skipKnown) {
+            this(structures, x, y, z, radius, skipKnown, false, null);
+        }
+
+        public StructureSearch answered(StructureLocator.Found answer) { return new StructureSearch(structures, x, y, z, radius, skipKnown, true, answer); }
+    }
+
     /**
-     * 가장 가까운 구조물(findNearestMapStructure). searchRadius 는 청크, skipKnown 이면 이미 찾아 둔 시작점은 건너뛴다.
-     * 구조물을 만들지 않는 월드(노이즈 생성기가 아님)면 null.
+     * 가장 가까운 구조물 찾기의 앞부분: 플러그인에게 알리고(StructuresLocateEvent — 부른 스레드에서) 무엇을 찾을지 정한다.
+     * 찾기({@link #run})는 다른 스레드에서 해도 된다. searchRadius 는 청크, skipKnown 이면 이미 찾아 둔 시작점은 건너뛴다.
      */
-    public static StructureLocator.Found structure(World world, List<String> structureIds, int ox, int oy, int oz, int searchRadius, boolean skipKnown) {
+    public static StructureSearch begin(World world, List<String> structureIds, int ox, int oy, int oz, int searchRadius, boolean skipKnown) {
+        return world.levelServices().gameEvents().structuresLocate(world.dimension(), new StructureSearch(structureIds, ox, oy, oz, searchRadius, skipKnown));
+    }
+
+    /** {@link #begin} 이 정한 찾기를 한다(findNearestMapStructure). 구조물을 만들지 않는 월드(노이즈 생성기가 아님)면 null. */
+    public static StructureLocator.Found run(World world, StructureSearch s) {
+        if (s.answered()) return s.answer();
         NoiseWorldSource gen = NoiseWorldSource.of(world.worldSource());
-        if (gen == null) return null;
-        return gen.structureLocator().findNearest(structureIds, ox, oy, oz, searchRadius, skipKnown);
+        return gen == null ? null : gen.structureLocator().findNearest(s.structures(), s.x(), s.y(), s.z(), s.radius(), s.skipKnown());
+    }
+
+    /** 가장 가까운 구조물을 이 스레드에서 바로 찾는다. */
+    public static StructureLocator.Found structure(World world, List<String> structureIds, int ox, int oy, int oz, int searchRadius, boolean skipKnown) {
+        return run(world, begin(world, structureIds, ox, oy, oz, searchRadius, skipKnown));
     }
 }

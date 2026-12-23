@@ -10,8 +10,6 @@ Paper 바이트코드와 견주다 적어 둔 것:
 - **습격을 막으면 습격 징조 효과가 사라진다.** `RaidTriggerEvent` 때 Paper 는 새 습격을 아직 목록에 넣지 않았다. 여기서는 먼저 넣고 막히면 뺀다.
   이벤트 안에서 `setBadOmenLevel` 이나 PDC 를 쓰면 번호로 습격을 찾아 쓰기 때문이다. 이벤트 안에서 `World#getRaids` 를 부르면 새 습격이 보이는 것만 다르다.
 - **`RaidStopEvent`** 는 다섯 자리에서만 부른다. 게임 규칙 `disableRaids` 로 멈출 때는 Paper 도 부르지 않는다. 진 습격은 멈춤이 아니라 `RaidFinishEvent`(빈 목록)다.
-- **`PlayerChunkLoadEvent`** 는 청크 패킷을 쓴 바로 뒤 같은 자리에서 불려야 한다(플러그인이 여기서 가짜 블록을 덧그린다). 본문이 다른 스레드에서 만들어지면 플레이어 스레드로 넘긴다.
-  그 사이 시야를 벗어나면 `PlayerChunkLoadEvent` 도 `PlayerChunkUnloadEvent` 도 부르지 않는다. 청크를 통째로 다시 보낼 때(`World#refreshChunk`)와 월드를 옮길 때는 Paper 처럼 부르지 않는다.
 - **조합법 책 누르기**는 Paper 이벤트가 끝난 뒤 Bukkit 의 낡은 같은 이름 이벤트를 따로 부른다. 다리에서는 한 Furnace 이벤트의 두 짝이라 우선순위 순서로 섞여 불린다.
   Paper 처리기가 먼저 막으면 Bukkit 이벤트는 오지 않고, 그런 조합법이 없을 때도 오지 않는다(Paper 와 같다).
 - **모르는 엔티티 누르기**는 거리를 재지 않는다. 다른 region 에 있는 엔티티는 모르는 것이 아니므로 월드 색인으로 한 번 더 확인한다.

@@ -58,7 +58,7 @@ class BukkitPlayerSpectatorApiTest {
             pa.setSpectatorTarget(null);
             server.tick(5);
             assertNull(pa.getSpectatorTarget());
-            assertEquals(java.util.List.of("stop Rhea Sol", "tp SPECTATE"), log);
+            assertEquals(java.util.List.of("stop Rhea Sol"), log, "Paper 는 제자리 보정이면 텔레포트 이벤트를 부르지 않는다(SPIGOT-5171)");
         }
     }
 

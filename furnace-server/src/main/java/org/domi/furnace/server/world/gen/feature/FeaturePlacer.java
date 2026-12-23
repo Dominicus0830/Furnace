@@ -107,7 +107,8 @@ public final class FeaturePlacer {
                             // 바닐라: 호출마다 새 쓰기 상자(getWritableArea: 월드의 맨 아래·맨 위 층은 뺀다) — 조각이 상자를 넓혀도(네더 화석) 다음 시작점에 새지 않는다
                             BoundingBox writableBox = new BoundingBox(
                                 cx * 16, view.minBuildHeight() + 1, cz * 16, cx * 16 + 15, view.maxBuildHeight() - 1, cz * 16 + 15);
-                            start.placeInChunk(structureEngine, view, featureRandom, regionRandom, writableBox, cx, cz);
+                            start.placeInChunk(structureEngine, view, featureRandom, regionRandom, writableBox, cx, cz,
+                                    org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION);
                         }
                     }
                     m++;

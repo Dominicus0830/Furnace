@@ -2,6 +2,7 @@
 // 바닐라는 시작 청크를 STRUCTURE_STARTS 까지 불러 그 시작점 객체에 더하고 청크 NBT `starts.<id>.references` 로 남긴다.
 // Furnace 는 시작 청크를 만들지 않고 찾으므로 (구조물 id, 시작 청크) → 값을 차원마다 여기 모아 두고,
 // 청크를 저장할 때 그 값을 시작점 NBT 에 쓴다. 아직 만들어지지 않은 시작 청크의 값은 data/furnace_structure_references.dat 에 남긴다.
+// 플러그인이 거절한 시작점(StructureStartEvent)도 같은 파일에 남긴다.
 package org.domi.furnace.server.world.gen.structure;
 
 import org.domi.furnace.api.GameVersion;
@@ -89,6 +90,20 @@ public final class StructureReferences {
         known.merge(new Key(structureId, ChunkStructures.chunkLong(chunkX, chunkZ)), references, Math::max);
     }
 
+    /** 플러그인이 거절한 시작점(StructureStartEvent 취소) — 그 구조물은 이 월드에 없다. */
+    private final java.util.Set<Key> refused = ConcurrentHashMap.newKeySet();
+
+    public boolean anyRefused() { return !refused.isEmpty(); }
+
+    public boolean refused(String structureId, int chunkX, int chunkZ) {
+        return refused.contains(new Key(structureId, ChunkStructures.chunkLong(chunkX, chunkZ)));
+    }
+
+    /** 그 시작점을 거절된 것으로 남긴다(data 파일에 저장된다). */
+    public void refuse(String structureId, int chunkX, int chunkZ) {
+        if (refused.add(new Key(structureId, ChunkStructures.chunkLong(chunkX, chunkZ)))) dirty = true;
+    }
+
     // ------------------------------------------------------------------ 저장
 
     private void load() {
@@ -105,12 +120,19 @@ public final class StructureReferences {
                     }
                 }
             }
+            if (data.tags().get("Refused") instanceof NbtList list) {
+                for (Object o : list.items()) {
+                    if (o instanceof NbtCompound c && c.tags().get("id") instanceof String id && c.tags().get("Pos") instanceof long[] pos && pos.length > 0) {
+                        refused.add(new Key(id, pos[0]));
+                    }
+                }
+            }
         } catch (IOException | RuntimeException e) {
             LOG.warn(Lang.t("structref.read-failed", f.getFileName()), e);
         }
     }
 
-    /** 바뀐 것이 있으면 references 가 1 이상인 시작점만 쓴다. */
+    /** 바뀐 것이 있으면 references 가 1 이상인 시작점과 거절된 시작점만 쓴다. */
     public void saveIfDirty() {
         Path f = file;
         if (f == null || !dirty) return;
@@ -127,6 +149,16 @@ public final class StructureReferences {
             }
             NbtCompound data = new NbtCompound();
             data.putList("References", list);
+            if (!refused.isEmpty()) {
+                NbtList no = new NbtList(NbtIo.TAG_COMPOUND);
+                for (Key k : refused) {
+                    NbtCompound c = new NbtCompound();
+                    c.putString("id", k.id());
+                    c.putLongArray("Pos", new long[] {k.chunk()});
+                    no.add(c);
+                }
+                data.putList("Refused", no);
+            }
             NbtCompound root = new NbtCompound();
             root.putCompound("data", data);
             root.putInt("DataVersion", DATA_VERSION);

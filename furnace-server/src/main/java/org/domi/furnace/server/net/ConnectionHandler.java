@@ -2498,9 +2498,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         world.runAt(sx, sz, r -> {
             r.adopt(p);
             p.joinHurry(null);
-            if (p.gameEvents().wantsPlayerChunkLoad()) {   // 편입 전에 보낸 스폰 청크의 몫
-                for (ChunkPos cp : spawnChunks) if (p.loadedChunks().contains(cp)) p.gameEvents().playerChunkLoad(p, world.dimension(), cp.x(), cp.z());
-            }
             org.domi.furnace.server.entity.PlayerVehicleSave.restore(p, r.level(), savedRoot);   // placeNewPlayer 의 RootVehicle
         });
         spawnChunksDelivered = true;

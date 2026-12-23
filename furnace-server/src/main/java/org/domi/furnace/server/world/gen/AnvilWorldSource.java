@@ -60,6 +60,7 @@ public final class AnvilWorldSource implements WorldSource {
         NoiseWorldSource from = NoiseWorldSource.of(base), to = NoiseWorldSource.of(next);
         if (from != null && to != null && from != to) to.bindLevelServices(from.levelServicesBinding());   // 그 월드의 난이도·시간(구조물 몹)
         if (from != null && to != null && from != to && from.generatorOverride() != null) to.generatorOverride(from.generatorOverride());   // 바꿔 끼운 생성기
+        if (from != null && to != null && from != to) to.structureEngine().gatesFrom(from.structureEngine());   // 구조물 이벤트
         if (from != null && to != null && from != to) to.structureEngine().templateManager(from.structureEngine().templateManager());
         base = next;
         bindReferences(next);

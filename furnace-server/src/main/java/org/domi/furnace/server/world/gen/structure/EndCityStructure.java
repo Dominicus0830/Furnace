@@ -76,7 +76,7 @@ public final class EndCityStructure extends StructureType {
                 }
             } else if (c.writableBox.isInside(x, y, z)) {   // && Level.isInSpawnableBounds(pos)
                 if (marker.startsWith("Sentry")) {
-                    c.view.addEntity("minecraft:shulker", x + 0.5, y, z + 0.5, 0.0F, 0.0F);
+                    c.view.addEntity("minecraft:shulker", x + 0.5, y, z + 0.5, 0.0F, 0.0F, null);
                 } else if (marker.startsWith("Elytra")) {
                     addElytraFrame(c, x, y, z, rotateSouth(settings.rotation));
                 }
@@ -104,19 +104,20 @@ public final class EndCityStructure extends StructureType {
             case 5 -> 270.0F;
             default -> 0.0F;
         };
-        NbtCompound nbt = c.view.addEntity("minecraft:item_frame", x + 0.5 - sx * 0.46875, y + 0.5, z + 0.5 - sz * 0.46875, yaw, 0.0F);
-        nbt.putInt("TileX", x);
-        nbt.putInt("TileY", y);
-        nbt.putInt("TileZ", z);
-        nbt.putByte("Facing", (byte) facing3d);
-        NbtCompound item = new NbtCompound();
-        item.putString("id", "minecraft:elytra");
-        item.putInt("count", 1);
-        nbt.putCompound("Item", item);
-        nbt.putByte("ItemRotation", (byte) 0);
-        nbt.put("ItemDropChance", 1.0F);
-        nbt.putByte("Invisible", (byte) 0);
-        nbt.putByte("Fixed", (byte) 0);
+        c.view.addEntity("minecraft:item_frame", x + 0.5 - sx * 0.46875, y + 0.5, z + 0.5 - sz * 0.46875, yaw, 0.0F, nbt -> {
+            nbt.putInt("TileX", x);
+            nbt.putInt("TileY", y);
+            nbt.putInt("TileZ", z);
+            nbt.putByte("Facing", (byte) facing3d);
+            NbtCompound item = new NbtCompound();
+            item.putString("id", "minecraft:elytra");
+            item.putInt("count", 1);
+            nbt.putCompound("Item", item);
+            nbt.putByte("ItemRotation", (byte) 0);
+            nbt.put("ItemDropChance", 1.0F);
+            nbt.putByte("Invisible", (byte) 0);
+            nbt.putByte("Fixed", (byte) 0);
+        });
     }
 
     // ------------------------------------------------------------------ 생성기

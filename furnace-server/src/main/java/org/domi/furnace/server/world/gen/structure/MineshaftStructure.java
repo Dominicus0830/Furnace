@@ -334,9 +334,10 @@ public final class MineshaftStructure extends StructureType {
                 placeBlock(c, rail, x, y, z, box);
                 c.view.prepareEntity();   // new MinecartChest(world.getLevel(), …) 가 시드 뽑기보다 먼저
                 long seed = c.random.nextLong();
-                NbtCompound cart = c.view.addEntity("minecraft:chest_minecart", wx + 0.5, wy + 0.5, wz + 0.5, 0.0F, 0.0F);
-                cart.putString("LootTable", LOOT);
-                cart.putLong("LootTableSeed", seed);
+                c.view.addEntity("minecraft:chest_minecart", wx + 0.5, wy + 0.5, wz + 0.5, 0.0F, 0.0F, cart -> {
+                    cart.putString("LootTable", LOOT);
+                    cart.putLong("LootTableSeed", seed);
+                });
                 return true;
             }
             return false;
@@ -372,8 +373,7 @@ public final class MineshaftStructure extends StructureType {
                     int wx = getWorldX(1, sz), wy = getWorldY(0), wz = getWorldZ(1, sz);
                     if (box.isInside(wx, wy, wz) && isInterior(c, 1, 0, sz, box)) {
                         hasPlacedSpider = true;
-                        c.view.setBlock(wx, wy, wz, s.spawner);
-                        putCaveSpiderSpawner(c, wx, wy, wz);
+                        putCaveSpiderSpawner(c, wx, wy, wz, s.spawner);
                     }
                 }
             }
@@ -398,7 +398,7 @@ public final class MineshaftStructure extends StructureType {
          * 스포너 블록 엔티티 — SpawnerBlockEntity.setEntityId(cave_spider, random): SpawnPotentials 가 비어 있어 가중 선택이
          * 난수를 소비하지 않으므로 random 소비는 없다. 저장 NBT 는 기본 BaseSpawner 필드 + SpawnData.entity.id.
          */
-        private void putCaveSpiderSpawner(PostCtx c, int wx, int wy, int wz) {
+        private void putCaveSpiderSpawner(PostCtx c, int wx, int wy, int wz, int spawner) {
             NbtCompound nbt = new NbtCompound();
             nbt.putString("id", "minecraft:mob_spawner");
             nbt.putInt("x", wx);
@@ -417,7 +417,7 @@ public final class MineshaftStructure extends StructureType {
             spawnData.putCompound("entity", entity);
             nbt.putCompound("SpawnData", spawnData);
             nbt.putList("SpawnPotentials", new NbtList((byte) 10));
-            c.view.putGeneratedBlockEntity(wx, wy, wz, nbt);
+            c.view.setBlockEntity(wx, wy, wz, spawner, nbt);
         }
 
         /** placeSupport(level, box, minX, minY, z, maxY, maxX, random) */
