@@ -145,13 +145,15 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return RegionFuture.wrap(f != null ? f : CompletableFuture.completedFuture(false));
     }
 
-    /** 소유 스레드에서: 그 칸을 state 로 바꾸고 방송한다(청크가 없거나 높이 밖이면 false). */
+    /**
+     * 소유 스레드에서: 그 칸을 state 로 바꾼다(청크가 없거나 높이 밖이면 false). 클라이언트에는 바닐라·Paper 처럼 틱 끝에 구역별로 묶어 보낸다 —
+     * 여기서 바로 보내면 칸마다 패킷이 하나씩 나간다.
+     */
     private boolean placeOwned(Region r, BlockPos pos, int state) {
-        if (!inHeight(pos.y()) || !r.chunkLoaded(new ChunkPos(pos.chunkX(), pos.chunkZ()))) return false;
+        if (!inHeight(pos.y())) return false;
         var level = r.level();
-        boolean ok = level.setBlock(new Pos(pos.x(), pos.y(), pos.z()), state, 11);
-        level.broadcastChanges();
-        return ok;
+        Pos p = new Pos(pos.x(), pos.y(), pos.z());
+        return level.hasChunkAt(p) && level.setBlock(p, state, 11);
     }
 
     // ------------------------------------------------------------------ 빠른 블록 쓰기(E7)
@@ -2472,7 +2474,6 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             if (behavior instanceof org.domi.furnace.server.block.types.IceBlock ice) ice.afterDestroy(level, p, nms);
             else if (behavior instanceof org.domi.furnace.server.block.types.TurtleEggBlock egg) egg.decreaseEggs(level, p, state);
         }
-        level.broadcastChanges();
         return destroyed && result;
     }
 

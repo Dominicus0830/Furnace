@@ -340,4 +340,30 @@ class BlockEditApiTest {
         // 빛도 이미 계산돼 있다(청크 패킷에 실린다)
         assertTrue(atRegion(A, r -> r.level().getBlockLight(new Pos(0, -56, 0))) > 0);
     }
+
+    /** 플러그인이 한 틱에 칸마다 Block.set 을 불러도 클라이언트에는 바닐라·Paper 처럼 틱 끝에 구역별로 묶어 한 번 간다(칸마다 패킷 하나가 아니다). */
+    @Test
+    void settingManyBlocksInOneTickSendsOneSectionUpdate() throws Exception {
+        var w = api();
+        EmbeddedChannel ch = new ConcurrentEmbeddedChannel();
+        Player p = new Player(1, UUID.randomUUID(), "P", ch);
+        org.domi.furnace.server.world.WorldTestAccess.subscribeReady(core.world(), new ChunkPos(0, 0), p);
+        ids(ch);
+        w.scheduler(new BlockPos(0, -48, 0)).submit(() -> {
+            for (int y = -48; y < -32; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                assertTrue(w.block(new BlockPos(x, y, z)).set(BlockData.of("stone")));
+            }
+            return null;
+        }).get(10, TimeUnit.SECONDS);
+        int block = org.domi.furnace.server.net.protocol.play.BlockUpdate.ID;
+        List<Integer> before = ids(ch);
+        assertFalse(before.contains(block) || before.contains(SectionBlocksUpdate.ID), "틱 끝 전에는 보내지 않는다");
+        atRegion(A, r -> {
+            r.level().broadcastChanges();   // 이 시험 서버는 틱을 돌지 않는다 — RegionLevel 틱 끝이 하는 일
+            return null;
+        });
+        List<Integer> seen = ids(ch);
+        assertEquals(1, seen.stream().filter(id -> id == SectionBlocksUpdate.ID).count(), "구역 하나에 구역 갱신 하나: " + seen);
+        assertFalse(seen.contains(block), "칸 하나짜리 갱신은 없다: " + seen);
+    }
 }
