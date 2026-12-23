@@ -90,6 +90,9 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
         return super.incrementStateId();
     }
 
+    /** 결과 칸은 모아 담기에서 뺀다. */
+    public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, Slot slot) { return slot.index != RESULT_SLOT; }
+
     /** 접속한 플레이어의 인벤토리 창: 그 플레이어가 지금 보는 Bukkit 창(열린 창이 없으면 플레이어 인벤토리 보기). 제 칸의 인벤토리 창은 제 칸을 보이는 창이 없다. */
     @Override
     public org.bukkit.inventory.InventoryView getBukkitView() {

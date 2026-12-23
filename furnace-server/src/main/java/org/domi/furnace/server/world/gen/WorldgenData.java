@@ -47,7 +47,7 @@ public final class WorldgenData {
 
     /** 서버 자원에 들어 있는 바닐라 노이즈 설정인가. */
     static boolean bundledNoiseSettings(ResourceId id) {
-        return WorldgenData.class.getClassLoader().getResource("worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/noise_settings/" + id.path() + ".json") != null;
+        return org.domi.furnace.server.data.BuiltinResources.url("worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/noise_settings/" + id.path() + ".json") != null;
     }
 
     /** 이 자료가 겹쳐 보는 데이터 팩. */
@@ -221,8 +221,7 @@ public final class WorldgenData {
     }
 
     private JsonElement loadResource(String resourcePath) {
-        ClassLoader cl = WorldgenData.class.getClassLoader();
-        InputStream is = cl.getResourceAsStream(resourcePath);
+        InputStream is = org.domi.furnace.server.data.BuiltinResources.stream(resourcePath);
         if (is == null) return null;
         try (Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader);

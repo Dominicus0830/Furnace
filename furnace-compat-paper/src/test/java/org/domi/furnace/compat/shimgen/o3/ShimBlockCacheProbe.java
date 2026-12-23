@@ -81,6 +81,10 @@ public final class ShimBlockCacheProbe {
             check(out, "water fluid", Blocks.WATER.defaultBlockState().getFluidState(), fluid);
             check(out, "item id", "item.minecraft.apple", call(net.minecraft.world.item.Items.APPLE, "getOrCreateDescriptionId"));
             check(out, "structure mode name", true, net.minecraft.world.level.block.state.properties.StructureMode.SAVE.getDisplayName() != null);
+            var spreader = call(Blocks.SCULK_VEIN, "getSpreader");
+            var sameSpace = call(Blocks.SCULK_VEIN, "getSameSpaceSpreader");
+            check(out, "vein spreaders", true, spreader != null && sameSpace != null && spreader != sameSpace);
+            check(out, "vein spreader same object", true, spreader == call(Blocks.SCULK_VEIN, "getSpreader"));
         } finally {
             server.close();
         }

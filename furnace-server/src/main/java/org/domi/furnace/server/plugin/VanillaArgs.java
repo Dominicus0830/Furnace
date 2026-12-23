@@ -238,6 +238,9 @@ final class VanillaArgs {
         }
 
         @Override
+        public String onlyType() { return selector.onlyType(); }
+
+        @Override
         public List<org.domi.furnace.api.entity.Entity> resolve(CommandSourceView view) {
             CommandSource src = source(host, view);
             try {

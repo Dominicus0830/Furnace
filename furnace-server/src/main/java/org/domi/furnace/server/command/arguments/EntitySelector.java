@@ -39,6 +39,7 @@ public final class EntitySelector {
     final String playerName;
     final UUID entityUUID;
     final boolean usesSelector;
+    String onlyType;                 // 읽개가 만든 뒤 한 번 적는다(바닐라 EntitySelector.type)
 
     EntitySelector(int maxResults, boolean includesEntities, boolean worldLimited, List<Predicate<Rider>> predicates,
                    List<java.util.function.BiPredicate<org.domi.furnace.server.scores.Scoreboard, Rider>> boardPredicates,
@@ -72,6 +73,8 @@ public final class EntitySelector {
     public boolean isSelfSelector() { return currentEntity; }
 
     public boolean usesSelector() { return usesSelector; }
+
+    public String onlyType() { return onlyType; }
 
     private void checkPermissions(CommandSource source) throws CommandSyntaxException {
         if (usesSelector && !source.hasPermission(2)) throw EntitySelectorParser.ERROR_SELECTORS_NOT_ALLOWED.create();

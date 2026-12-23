@@ -258,3 +258,6 @@ class net.minecraft.world.level.block.MultifaceBlock
   canRotate:Z => NmsBlockFields.multifaceTurns pure
   canMirrorX:Z => NmsBlockFields.multifaceTurns pure
   canMirrorZ:Z => NmsBlockFields.multifaceTurns pure
+class net.minecraft.world.level.block.SculkVeinBlock
+  veinSpreader:Lnet/minecraft/world/level/block/MultifaceSpreader; => NmsBlockFields.veinSpreader pure
+  sameSpaceSpreader:Lnet/minecraft/world/level/block/MultifaceSpreader; => NmsBlockFields.sameSpaceSpreader pure

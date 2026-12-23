@@ -43,6 +43,11 @@ public final class Main {
         System.exit(ok ? 0 : 1);
     }
 
+    /** 같은 JVM 에서 한 모드를 돌린다(첫 기동 껍데기 만들기 — {@code System.exit} 없이). */
+    public static void execute(String... args) throws IOException {
+        if (!run(Options.parse(args))) throw new IOException("vanilla-extract failed: " + String.join(" ", args));
+    }
+
     static boolean run(Options o) throws IOException {
         if (o.mode == Options.Mode.SIG_TABLE) return SigTableCommand.run(o);
         if (o.mode == Options.Mode.REPORTS) {

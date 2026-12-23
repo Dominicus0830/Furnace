@@ -73,6 +73,9 @@ public enum VanillaArg {
     /** 엔티티 선택자. 출처의 권한·위치로 푼다. 틀리면 {@link CommandParseException}(문구만, 입력 자리 없음). */
     public interface Selector {
         List<Entity> resolve(CommandSourceView source);
+
+        /** 선택자가 한 종류만 고르면(@p·@a·@r, 부정 아닌 {@code type=}) 그 종류 이름, 아니면 null. */
+        default String onlyType() { return null; }
     }
 
     /** 프로필 인자. 이름이면 사용자 캐시, 선택자면 접속한 플레이어. */
