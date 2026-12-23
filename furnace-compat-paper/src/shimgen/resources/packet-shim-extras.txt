@@ -354,10 +354,34 @@ public int getEntityId() { return entityId; }
 
 public boolean isAttack() { return action.getType() == ActionType.ATTACK; }
 
+private static Action readInteraction(net.minecraft.network.FriendlyByteBuf buf) {
+    return new InteractionAction(buf.readEnum(net.minecraft.world.InteractionHand.class));
+}
+
+// 선 위의 차례는 위치(float 셋) 다음 손
+private static Action readInteractionAt(net.minecraft.network.FriendlyByteBuf buf) {
+    var location = new net.minecraft.world.phys.Vec3(buf.readFloat(), buf.readFloat(), buf.readFloat());
+    return new InteractionAtLocationAction(buf.readEnum(net.minecraft.world.InteractionHand.class), location);
+}
+
 @@ net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket
 // Paper 편의 생성자(Orebfuscator): 칸 집합을 그 순서대로 위치 배열로, 상태 배열은 받은 그대로.
 public ClientboundSectionBlocksUpdatePacket(net.minecraft.core.SectionPos sectionPos, it.unimi.dsi.fastutil.shorts.ShortSet positions,
         net.minecraft.world.level.block.state.BlockState[] states) {
     this(sectionPos, positions.toShortArray(), states);
+}
+
+// Paper ActionType 은 상수마다 동작을 읽는 함수를 가진다(2026-12-23). 상수 선언은 생성기가 하므로 이름으로 고른다.
+@@ net.minecraft.network.protocol.game.ServerboundInteractPacket$ActionType
+final java.util.function.Function<net.minecraft.network.FriendlyByteBuf, Action> reader;
+
+ActionType(java.util.function.Function<net.minecraft.network.FriendlyByteBuf, Action> reader) { this.reader = reader; }
+
+ActionType() {
+    this.reader = switch (name()) {
+        case "INTERACT" -> ServerboundInteractPacket::readInteraction;
+        case "INTERACT_AT" -> ServerboundInteractPacket::readInteractionAt;
+        default -> in -> ATTACK_ACTION;
+    };
 }
 
