@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.BannerBlockEntity;
+import org.domi.furnace.server.block.entity.BeaconBlockEntity;
 import org.domi.furnace.server.block.entity.BellBlockEntity;
 import org.domi.furnace.server.block.entity.BlockEntity;
 import org.domi.furnace.server.block.entity.BrewingStandBlockEntity;
@@ -16,6 +17,7 @@ import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
 import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
 import org.domi.furnace.server.block.entity.SkullBlockEntity;
+import org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity;
 import org.domi.furnace.server.block.entity.VaultBlockEntity;
 import org.domi.furnace.server.block.entity.VaultConfig;
 import org.domi.furnace.server.block.entity.VaultSharedData;
@@ -150,6 +152,9 @@ final class BlockEntityValueOps {
     @SuppressWarnings("unchecked")
     static boolean write(BlockEntity be, String key, Object value) {
         switch (key) {
+            // 값이 아니라 "서버 틱 한 번"(NMS 틱·틱커)
+            case "BeaconBlockEntity#tick" -> as(be, BeaconBlockEntity.class, key).tickByPlugin();
+            case "TrialSpawnerBlockEntity#tick" -> as(be, TrialSpawnerBlockEntity.class, key).tickByPlugin();
             case "ContainerBlockEntity#items" -> writeItems(as(be, ContainerBlockEntity.class, key).items, key, value);
             case "AbstractFurnaceBlockEntity#recipesUsed" -> {   // {이름: 횟수, 뺄 것은 null} — 적힌 것만 바꾼다
                 if (!(value instanceof Map<?, ?> patch)) throw new IllegalArgumentException(key + " takes a map of recipe counts: " + value);

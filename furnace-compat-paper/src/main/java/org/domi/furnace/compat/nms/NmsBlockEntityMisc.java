@@ -183,10 +183,11 @@ public final class NmsBlockEntityMisc {
         }
     }
 
-    /** 바닐라 생성자가 넘기는 레시피 종류(용광로·훈연기·화로). */
+    /** 바닐라 생성자가 넘기는 레시피 종류. 네 인자 생성자로 만든 것은 받은 값, 그 밖은 용광로·훈연기·화로 클래스로 정한다. */
     public static RecipeType<?> furnaceRecipes(BlockEntity be) {
-        if (be instanceof net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity) return recipeType("BLASTING");
-        return be instanceof net.minecraft.world.level.block.entity.SmokerBlockEntity ? recipeType("SMOKING") : recipeType("SMELTING");
+        String name = be instanceof net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity ? "BLASTING"
+                : be instanceof net.minecraft.world.level.block.entity.SmokerBlockEntity ? "SMOKING" : "SMELTING";
+        return (RecipeType<?>) be.furnaceOwn("recipeType", () -> recipeType(name));
     }
 
     /** 마지막에 맞은 레시피를 기억하는 찾개(바닐라 createCheck) — 블록 엔티티마다 하나. */

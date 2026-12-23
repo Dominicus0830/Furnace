@@ -139,6 +139,17 @@ public final class NmsItemFields {
         return entity(p.substring(0, p.length() - "_spawn_egg".length()));
     }
 
+    public static int spawnEggBackground(Item self) { return spawnEggColor(self, 0); }
+
+    public static int spawnEggHighlight(Item self) { return spawnEggColor(self, 1); }
+
+    private static int spawnEggColor(Item self, int layer) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(spawnEggType(self));
+        int rgb = org.domi.furnace.api.Furnace.server().gameRegistries().spawnEggColor(id.toString(), layer);
+        if (rgb < 0) throw new IllegalStateException("no spawn egg color for " + id);
+        return rgb;
+    }
+
     /** 바닐라 SpawnEggItem.BY_ID(생성자가 넣는 엔티티 종류 → 알 표): 처음 쓸 때 아이템 표에서 짠다. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static java.util.Map spawnEggs() {

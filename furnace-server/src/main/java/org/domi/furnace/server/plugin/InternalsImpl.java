@@ -38,6 +38,9 @@ public final class InternalsImpl implements Internals {
     ChunkInternalsImpl chunksImpl() { return chunks; }
 
     InternalsImpl(PluginHost host) {
+        // 배포 jar 의 블록·아이템 표는 cache/ 에 있다 — 호환 계층이 읽을 곳을 알린다(플러그인을 읽기 전)
+        java.nio.file.Path tables = org.domi.furnace.server.data.BuiltinResources.tablesRoot();
+        if (tables != null) org.domi.furnace.api.internal.BuiltinTables.install(tables);
         this.host = host;
         this.chunks = new ChunkInternalsImpl(host);
         this.levels = new LevelInternalsImpl(host);

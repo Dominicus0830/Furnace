@@ -59,6 +59,9 @@ class ServerPlayer {
                 info.textFilteringEnabled(), info.allowsListing());
     }
 
+    /** Paper: 인벤토리 창에 리스너·동기기를 잇는다. Furnace 는 접속 때 서버가 이미 잇는다 — 여기서는 NMS 쪽 창이 있게만 한다. */
+    public void initInventoryMenu() { furnaceRefreshMenus(); }
+
     private static CraftPlayer detachedCraftPlayer(ServerLevel level, com.mojang.authlib.GameProfile profile) {
         java.util.Objects.requireNonNull(level, "level");
         java.util.Objects.requireNonNull(profile, "profile");
