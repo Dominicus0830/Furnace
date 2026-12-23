@@ -816,6 +816,15 @@ public final class PluginHost implements Furnace {
         return internals;
     }
 
+    /** 서버 코드 전용: 부른 쪽을 보지 않는 {@link #internals()}(스택 훑기는 한 번에 수 µs 라 플러그인이 틱마다 부르는 길에 두지 않는다). */
+    public InternalsImpl internalsQuiet() { return internals; }
+
+    /** 서버 코드가 손잡이를 거치지 않는 자리에서 쓰는 지금 서버의 다리. 시험용 가짜 서버면 공개 길로 꺼낸다. */
+    public static org.domi.furnace.api.internal.Internals currentInternals() {
+        var server = org.domi.furnace.api.Furnace.server();
+        return server instanceof PluginHost h ? h.internals : server.internals();
+    }
+
     /** 서버 종료 마지막 — 비동기 실행기·접속 이벤트 실행기를 닫는다(도는 작업은 끝까지 간다). */
     public void close() {
         attributeLimits.clear();

@@ -62,7 +62,12 @@ class LagSceneBench {
     }
 
     public static void main(String[] a) throws Exception {
-        for (String s : a) run(s);
+        try {
+            for (String s : a) run(s);
+        } catch (Throwable t) {   // region 스레드가 남아 JVM 이 끝나지 않는다
+            t.printStackTrace();
+            System.exit(1);
+        }
         System.exit(0);
     }
 
@@ -89,6 +94,7 @@ class LagSceneBench {
         w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
             @Override public boolean gameRule(String name) { return (f[0].equals("natural") || !name.equals("doMobSpawning")) && super.gameRule(name); }
             @Override public int gameRuleInt(String name) {
+                if (name.equals("commandModificationBlockLimit")) return 32768;   // 바닐라 기본값
                 return name.equals("randomTickSpeed") ? Integer.getInteger("furnace.bench.randomTicks", 0) : super.gameRuleInt(name);
             }
         });
@@ -108,6 +114,9 @@ class LagSceneBench {
                 org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.SpawnEntity.ID,
                 org.domi.furnace.server.net.protocol.play.MapItemData.ID);
         long[] sentCount = new long[1];
+        boolean wire = Boolean.getBoolean("furnace.bench.wire");   // 나간 것 모두(개수·바이트·차례대로 해시)
+        var wireCrc = new java.util.zip.CRC32();
+        long[] wireSum = new long[2];
         for (int i = 0; i < nPlayers; i++) {
             sent[i] = new java.util.zip.CRC32();
             var ch = new ConcurrentEmbeddedChannel();
@@ -180,6 +189,11 @@ class LagSceneBench {
                     ch.runPendingTasks();
                     Object o;
                     while ((o = ch.readOutbound()) != null) {
+                        if (wire && o instanceof io.netty.buffer.ByteBuf w1 && w1.isReadable()) {
+                            wireCrc.update(w1.nioBuffer());
+                            wireSum[0]++;
+                            wireSum[1] += w1.readableBytes();
+                        }
                         if (pspan > 0 && o instanceof io.netty.buffer.ByteBuf b && b.isReadable() && seenIds.contains(org.domi.furnace.server.net.io.Types.readVarInt(b.duplicate()))) {
                             sent[i].update(b.nioBuffer());
                             sentCount[0]++;
@@ -223,6 +237,7 @@ class LagSceneBench {
                 hash[0] += " sent=" + sentCount[0] + "/" + Long.toHexString(all);
             }
         }).get();
+        if (wire) hash[0] += " wire=" + wireSum[0] + "/" + wireSum[1] + "B/" + Long.toHexString(wireCrc.getValue());
         int from = Math.min(skip, done - 1), n = done - from;
         long sum = 0, over = 0, act2 = 0;
         long[] ph = new long[phases[0].length];
@@ -277,6 +292,17 @@ class LagSceneBench {
             l.setBlock(new Pos(i, y, b), glass, 2);
             l.setBlock(new Pos(a, y, i), glass, 2);
             l.setBlock(new Pos(b, y, i), glass, 2);
+        }
+    }
+
+    /** 여러 블록이 섞인 덩어리(꽉 찬 블록·투명·모양이 이웃에 따라 바뀌는 것·블록 엔티티·빛). */
+    private static void mixed(RegionLevel l, int x0, int y0, int z0, int side) {
+        java.util.Random q = new java.util.Random(5);
+        int[] pool = {st("stone"), st("stone"), st("stone"), st("dirt"), st("dirt"), st("oak_planks"), st("glass"), st("oak_stairs"), st("oak_fence"), st("cobblestone_wall"), st("air"), st("air"),
+                st("glowstone"), st("oak_slab"), st("chest"), st("oak_leaves")};
+        for (int y = 0; y < side; y++) for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) {
+            int s = pool[q.nextInt(q.nextInt(16) == 0 ? 16 : 14)];
+            l.setBlock(new Pos(x0 + x, y0 + y, z0 + z), s, 2);
         }
     }
 
@@ -554,6 +580,78 @@ class LagSceneBench {
                             if (lv.setBlock(p, to, 2)) changed.add(p);
                         }
                         for (Pos p : changed) lv.blockUpdated(p, B.block(lv.getBlockState(p)));
+                    }
+                };
+            }
+            case "fillcmd" -> {   // fillcmd:<블록>:<개수>:<주기>[:<소 수>] — /fill 본문 그대로, 32×32×32 를 놓았다 지운다. 소는 둘레를 돌아다닌다(길 다시 찾기 몫)
+                int count = Integer.parseInt(f[2]), period = Integer.parseInt(f[3]), s = st(f[1]), air = st("air");
+                for (int i = 0, n = f.length > 4 ? Integer.parseInt(f[4]) : 0; i < n; i++) {
+                    Entity e = Entities.create(l, "minecraft:cow");
+                    e.moveTo(-64 + rnd.nextDouble() * 128, Y, 66 + rnd.nextDouble() * 24, rnd.nextFloat() * 360, 0);
+                    l.addFreshEntity(e);
+                }
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    for (int c = 0; c < count; c++) {
+                        int x0 = -64 + c % 4 * 32, z0 = -64 + c / 4 % 4 * 32, y0 = Y + c / 16 * 32;
+                        org.domi.furnace.server.command.builtin.BlockCommandBenchAccess.fill(lv, x0, y0, z0, x0 + 31, y0 + 31, z0 + 31, t / period % 2 == 0 ? s : air);
+                    }
+                };
+            }
+            case "clone" -> {   // clone:<개수>:<주기> — 돌·유리·계단·상자·흙이 섞인 32×32×32 를 /clone 본문 그대로 옮기고, 다음 번엔 빈 곳을 옮겨 지운다
+                int count = Integer.parseInt(f[1]), period = Integer.parseInt(f[2]);
+                mixed(l, -64, Y, -64, 32);
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    boolean put = t / period % 2 == 0;
+                    for (int c = 1; c <= count; c++) {
+                        int x0 = -64 + c % 4 * 32, z0 = -64 + c / 4 % 4 * 32, y0 = Y + c / 16 * 32, from = put ? Y : Y + 160;
+                        org.domi.furnace.server.command.builtin.BlockCommandBenchAccess.clone(lv, -64, from, -64, -33, from + 31, -33, x0, y0, z0);
+                    }
+                };
+            }
+            case "api", "nophysics" -> {   // api:<블록|mixed>:<개수>:<주기> — 플러그인이 칸마다 Block.set(setType). nophysics 는 setType(…, false) 의 깃발로
+                int count = Integer.parseInt(f[2]), period = Integer.parseInt(f[3]);
+                boolean api = f[0].equals("api");
+                var handle = api ? new org.domi.furnace.server.plugin.WorldHandleBenchAccess(l.world()) : null;
+                var data = org.domi.furnace.api.world.BlockData.parse(f[1]);
+                int s = st(f[1]), air = st("air");
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    boolean put = t / period % 2 == 0;
+                    for (int c = 0; c < count; c++) {
+                        int x0 = -64 + c % 4 * 32, z0 = -64 + c / 4 % 4 * 32, y0 = Y + c / 16 * 32;
+                        for (int x = x0; x < x0 + 32; x++) for (int y = y0; y < y0 + 32; y++) for (int z = z0; z < z0 + 32; z++) {
+                            if (api) handle.set(x, y, z, put ? data : org.domi.furnace.api.world.BlockData.AIR);
+                            else lv.setBlock(new Pos(x, y, z), put ? s : air, 2 | 16 | 1024);
+                        }
+                    }
+                };
+            }
+            case "edits" -> {   // edits:<블록>:<개수>:<주기> — 빠른 블록 쓰기(World.editBlocks 기본 모드)
+                int count = Integer.parseInt(f[2]), period = Integer.parseInt(f[3]), s = st(f[1]), air = st("air");
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    BlockEditBuffer buf = new BlockEditBuffer(lv.minBuildHeight(), lv.maxBuildHeight());
+                    for (int c = 0; c < count; c++) {
+                        int x0 = -64 + c % 4 * 32, z0 = -64 + c / 4 % 4 * 32, y0 = Y + c / 16 * 32;
+                        for (int x = x0; x < x0 + 32; x++) for (int y = y0; y < y0 + 32; y++) for (int z = z0; z < z0 + 32; z++) buf.set(x, y, z, t / period % 2 == 0 ? s : air);
+                    }
+                    BlockEdits.applyNow(java.util.Map.of(lv.world().regionAt(new RegionPos(0, 0)), buf.chunks()), buf, new BlockEdits.Mode(11, false, false, false, 0));
+                };
+            }
+            case "template" -> {   // template:<한 변>:<개수>:<주기> — 구조물 템플릿 놓기(사본 격자 → 월드에 옮기기)
+                int side = Integer.parseInt(f[1]), count = Integer.parseInt(f[2]), period = Integer.parseInt(f[3]);
+                mixed(l, -64, Y, -64, side);
+                return (lv, t) -> {
+                    if (t % period != 0) return;
+                    for (int c = 1; c <= count; c++) {
+                        int x0 = -64 + c % 2 * 64, z0 = -64 + c / 2 % 2 * 64;
+                        LiveGrid grid = LiveGrid.covering(lv, x0 >> 4, z0 >> 4, x0 + side - 1 >> 4, z0 + side - 1 >> 4, 0);
+                        boolean put = t / period % 2 == 0;
+                        for (int y = 0; y < side; y++) for (int z = 0; z < side; z++) for (int x = 0; x < side; x++)
+                            grid.view.trySetBlock(x0 + x, Y + y, z0 + z, put ? lv.getBlockState(new Pos(-64 + x, Y + y, -64 + z)) : 0);
+                        grid.commit(2);
                     }
                 };
             }

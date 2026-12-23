@@ -331,7 +331,7 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
         @Override
         public CompletableFuture<SignedMessage> resolveSignedMessage(final String argumentName, final CommandContext<CommandSourceStack> context) {
             final VanillaArg.Message response = context.getArgument(argumentName, SignedMessageResolverImpl.class).message;
-            return org.domi.furnace.api.Furnace.server().internals().chat().commandMessage(BrigadierCommands.view(context.getSource()), argumentName, response)
+            return org.domi.furnace.compat.CompatInternals.get().chat().commandMessage(BrigadierCommands.view(context.getSource()), argumentName, response)
                     .thenApply(org.domi.furnace.compat.paper.PaperChat::adventureView);
         }
     }

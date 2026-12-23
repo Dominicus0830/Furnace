@@ -720,7 +720,7 @@ class Entity {
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
             if (org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.api.Furnace.server().scheduler().isTickThread()) throw notOwner;
             try {
-                return org.domi.furnace.api.internal.Internals.get().withEntity(h, Object.class, ignored -> b.entityEditNow(h, op))
+                return org.domi.furnace.compat.CompatInternals.get().withEntity(h, Object.class, ignored -> b.entityEditNow(h, op))
                         .get(org.domi.furnace.compat.nms.NmsOwner.WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();

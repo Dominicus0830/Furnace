@@ -50,7 +50,7 @@ class LevelSettings {
     /** 서버 월드면 서버 기본 게임 모드(server.properties gamemode). */
     public GameType gameType() {
         if (live == null) return gameType;
-        return GameType.byName(org.domi.furnace.api.internal.Internals.get().scratchWorlds().defaultGameType());
+        return GameType.byName(org.domi.furnace.compat.CompatInternals.get().scratchWorlds().defaultGameType());
     }
 
     public boolean hardcore() { return live == null ? hardcore : live.isHardcore(); }

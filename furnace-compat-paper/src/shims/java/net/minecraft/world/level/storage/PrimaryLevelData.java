@@ -200,7 +200,7 @@ class PrimaryLevelData {
 
     private SpecialWorldProperty special() {
         if (live == null) return specialWorldProperty;
-        return switch (org.domi.furnace.api.Furnace.server().internals().scratchWorlds().generatorKind(live.furnaceHandle())) {
+        return switch (org.domi.furnace.compat.CompatInternals.get().scratchWorlds().generatorKind(live.furnaceHandle())) {
             case "flat" -> SpecialWorldProperty.FLAT;
             case "debug" -> SpecialWorldProperty.DEBUG;
             default -> SpecialWorldProperty.NONE;
@@ -453,7 +453,7 @@ class PrimaryLevelData {
         if (live == null) {
             scratchGameType = type;
         } else if (mainWorld()) {   // 바닐라: 서버의 기본 게임 모드는 주 월드의 값이다
-            org.domi.furnace.api.internal.Internals.get().setDefaultGameMode(type.getName());
+            org.domi.furnace.compat.CompatInternals.get().setDefaultGameMode(type.getName());
         } else if (type != getGameType()) {
             throw new UnsupportedNmsCall("PrimaryLevelData#setGameType", "the default game mode belongs to the main world");
         }

@@ -1280,7 +1280,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void sendMessage(net.kyori.adventure.text.Component message, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
         if (!handle.isOnline()) return;
         org.domi.furnace.api.text.Text text = local(AdventureBridge.text(message));
-        org.domi.furnace.api.Furnace.server().internals().chat().sendDisguised(handle, text, boundChatType.type().key().asString(),
+        org.domi.furnace.compat.CompatInternals.get().chat().sendDisguised(handle, text, boundChatType.type().key().asString(),
                 local(AdventureBridge.textOrEmpty(boundChatType.name())), boundChatType.target() == null ? null : local(AdventureBridge.text(boundChatType.target())));
     }
 
@@ -1292,7 +1292,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void sendMessage(net.kyori.adventure.chat.SignedMessage signedMessage, net.kyori.adventure.chat.ChatType.Bound boundChatType) {
         if (!handle.isOnline()) return;
         if (signedMessage instanceof org.domi.furnace.compat.paper.PaperChat.View view) {
-            org.domi.furnace.api.Furnace.server().internals().chat().sendSigned(handle, view.handle(), boundChatType.type().key().asString(),
+            org.domi.furnace.compat.CompatInternals.get().chat().sendSigned(handle, view.handle(), boundChatType.type().key().asString(),
                     local(AdventureBridge.textOrEmpty(boundChatType.name())), boundChatType.target() == null ? null : local(AdventureBridge.text(boundChatType.target())));
             return;
         }

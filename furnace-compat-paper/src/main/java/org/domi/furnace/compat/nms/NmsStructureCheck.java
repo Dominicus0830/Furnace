@@ -7,7 +7,6 @@ import net.minecraft.world.level.levelgen.structure.StructureCheck;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.internal.GeneratorInternals;
 import org.domi.furnace.api.world.World;
 
@@ -49,7 +48,7 @@ public final class NmsStructureCheck extends StructureCheck {
     public StructureCheckResult checkStart(ChunkPos pos, Structure structure, StructurePlacement placement, boolean skipReferencedStructures) {
         String id = id(structure);
         if (id == null) return StructureCheckResult.START_NOT_PRESENT;
-        return switch (Furnace.server().internals().generators().structurePresence(world, id, pos.x, pos.z, skipReferencedStructures)) {
+        return switch (org.domi.furnace.compat.CompatInternals.get().generators().structurePresence(world, id, pos.x, pos.z, skipReferencedStructures)) {
             case GeneratorInternals.STRUCTURE_PRESENT -> StructureCheckResult.START_PRESENT;
             case GeneratorInternals.STRUCTURE_EXPECTED -> StructureCheckResult.CHUNK_LOAD_NEEDED;
             default -> StructureCheckResult.START_NOT_PRESENT;
@@ -63,6 +62,6 @@ public final class NmsStructureCheck extends StructureCheck {
     @Override
     public void incrementReference(ChunkPos pos, Structure structure) {
         String id = id(structure);
-        if (id != null) Furnace.server().internals().generators().addStructureReference(world, id, pos.x, pos.z);
+        if (id != null) org.domi.furnace.compat.CompatInternals.get().generators().addStructureReference(world, id, pos.x, pos.z);
     }
 }

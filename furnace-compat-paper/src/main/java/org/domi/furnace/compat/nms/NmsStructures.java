@@ -21,7 +21,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.internal.FeatureInternals;
 import org.domi.furnace.api.world.World;
 
@@ -76,7 +75,7 @@ public final class NmsStructures {
         }
         FeatureInternals.StructureStartHandle h;
         try {
-            h = Furnace.server().internals().features().generateStructure(world, key.toString(), chunkPos.x, chunkPos.z, id -> {
+            h = org.domi.furnace.compat.CompatInternals.get().features().generateStructure(world, key.toString(), chunkPos.x, chunkPos.z, id -> {
                 Holder<Biome> biome = NmsChunks.biome(id);
                 if (biome == null) throw new IllegalStateException("biome missing from the NMS biome table: " + id);
                 try {
@@ -157,7 +156,7 @@ public final class NmsStructures {
             throw new UnsupportedNmsCall(target + "(captureBlockStates)",
                     "writing to the world without neighbour updates while recording the old states does not exist on the server yet");
         }
-        var features = Furnace.server().internals().features();
+        var features = org.domi.furnace.compat.CompatInternals.get().features();
         FeatureInternals.LevelSink sink = direct ? null : NmsFeatures.levelSink(level);
         Object session = direct ? null : session(features, level, server);
         int[] box = {chunkBox.minX(), chunkBox.minY(), chunkBox.minZ(), chunkBox.maxX(), chunkBox.maxY(), chunkBox.maxZ()};

@@ -12,7 +12,9 @@ import org.domi.furnace.server.menu.ClickType;
 
 public interface GameEvents {
 
-    GameEvents NONE = new GameEvents() {};
+    GameEvents NONE = new GameEvents() {
+        @Override public boolean wantsBlockPhysics() { return false; }
+    };
 
     /**
      * 피해 직전 — 돌려주는 값이 새 피해량, 음수면 취소. 소유 region 스레드에서.

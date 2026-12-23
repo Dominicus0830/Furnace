@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import java.util.function.Supplier;
-import org.domi.furnace.api.internal.Internals;
+import org.domi.furnace.compat.CompatInternals;
 
 /**
  * /perf 기록 중 {@code MinecraftServer#getProfiler} 가 주는 프로파일러(2026-12-18): 플러그인의 push·pop·센 값을 서버 /perf 보고서로 보낸다.
@@ -17,11 +17,11 @@ public final class NmsPerfProfiler implements net.minecraft.util.profiling.Profi
 
     @Override public void endTick() {}
 
-    @Override public void push(String name) { Internals.get().perfPush(name); }
+    @Override public void push(String name) { CompatInternals.get().perfPush(name); }
 
-    @Override public void push(Supplier<String> name) { Internals.get().perfPush(name.get()); }
+    @Override public void push(Supplier<String> name) { CompatInternals.get().perfPush(name.get()); }
 
-    @Override public void pop() { Internals.get().perfPop(); }
+    @Override public void pop() { CompatInternals.get().perfPop(); }
 
     @Override public void popPush(String name) {
         pop();
@@ -35,7 +35,7 @@ public final class NmsPerfProfiler implements net.minecraft.util.profiling.Profi
 
     @Override public void markForCharting(net.minecraft.util.profiling.metrics.MetricCategory category) {}
 
-    @Override public void incrementCounter(String name, int amount) { Internals.get().perfCount(name, amount); }
+    @Override public void incrementCounter(String name, int amount) { CompatInternals.get().perfCount(name, amount); }
 
-    @Override public void incrementCounter(Supplier<String> name, int amount) { Internals.get().perfCount(name.get(), amount); }
+    @Override public void incrementCounter(Supplier<String> name, int amount) { CompatInternals.get().perfCount(name.get(), amount); }
 }

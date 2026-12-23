@@ -174,7 +174,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ) {
         int id;
         try {
-            id = org.domi.furnace.api.Furnace.server().internals().chunks().noiseBiome(furnace(), quartX, quartY, quartZ);
+            id = org.domi.furnace.compat.nms.NmsChunks.bridge().noiseBiome(furnace(), quartX, quartY, quartZ);
         } catch (UnsupportedOperationException e) {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Level#getUncachedNoiseBiome", e.getMessage());
         }

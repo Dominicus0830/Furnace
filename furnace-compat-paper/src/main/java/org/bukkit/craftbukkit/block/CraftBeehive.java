@@ -61,7 +61,7 @@ public class CraftBeehive extends CraftBlockEntityState implements org.bukkit.bl
         com.google.common.base.Preconditions.checkArgument(entity != null, "Entity must not be null");
         if (getEntityCount() >= getMaxEntities()) return;   // Paper addOccupant: 한도 안일 때만
         var handle = ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle();
-        var saved = org.domi.furnace.api.Furnace.server().internals().chunks().entitySaveAsPassengerNow(handle);
+        var saved = org.domi.furnace.compat.nms.NmsChunks.bridge().entitySaveAsPassengerNow(handle);
         org.domi.furnace.api.nbt.NbtCompound data = saved == null ? new org.domi.furnace.api.nbt.NbtCompound() : saved.copy();
         for (String k : org.domi.furnace.compat.nms.NmsBeehive.ignoredBeeTags()) data.remove(k);
         var occupant = new org.domi.furnace.api.nbt.NbtCompound();
@@ -72,7 +72,7 @@ public class CraftBeehive extends CraftBlockEntityState implements org.bukkit.bl
         list.add(occupant);
         snapshotNbt().putList(BEES, list);
         // Paper(러너 실측): 사본에 담아도 벌은 바로 월드에서 사라진다(discard(ENTER_BLOCK)). 소리·게임 이벤트는 level 이 있을 때만이라 사본에는 없다.
-        org.domi.furnace.api.Furnace.server().internals().chunks().entityRemoveNow(handle, "DISCARDED", "ENTER_BLOCK");
+        org.domi.furnace.compat.nms.NmsChunks.bridge().entityRemoveNow(handle, "DISCARDED", "ENTER_BLOCK");
     }
 
     @Override
