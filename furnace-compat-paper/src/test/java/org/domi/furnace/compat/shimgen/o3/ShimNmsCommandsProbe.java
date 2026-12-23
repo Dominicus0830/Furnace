@@ -59,6 +59,23 @@ public final class ShimNmsCommandsProbe {
                 + ";say=" + (say == null ? "none" : say.getName() + ":" + say.getChildren().size() + ":" + say.canUse(console()));
     }
 
+    /** 바닐라 생성자·validate: 새 디스패처에 등록한 뿌리, 콘솔 권한, 서버로 가는 실행. */
+    public static String vanillaRegistry() throws Exception {
+        Class<?> selection = Class.forName("net.minecraft.commands.Commands$CommandSelection", true, ShimNmsCommandsProbe.class.getClassLoader());
+        Class<?> context = Class.forName("net.minecraft.commands.CommandBuildContext", true, ShimNmsCommandsProbe.class.getClassLoader());
+        var ctor = net.minecraft.commands.Commands.class.getConstructor(selection, context);
+        Object dedicated = selection.getEnumConstants()[1];
+        Object ctx = Class.forName("org.domi.furnace.compat.nms.NmsCommandRegistry", true, ShimNmsCommandsProbe.class.getClassLoader())
+                .getMethod("validationContext").invoke(null);
+        var made = (net.minecraft.commands.Commands) ctor.newInstance(dedicated, ctx);
+        net.minecraft.commands.Commands.class.getMethod("validate").invoke(null);
+        var d = made.getDispatcher();
+        var root = d.getRoot();
+        boolean all = root.getChild("give") != null && root.getChild("ban") != null && root.getChild("minecraft:tp") != null
+                && root.getChild("debugconfig") == null && root.getChild("publish") == null;
+        return "roots=" + all + ";can=" + root.getChild("say").canUse(console()) + ";run=" + d.execute("say probe", console());
+    }
+
     /** 서버 명령 하나를 디스패처로 그 자리에서 실행한 결과 수. */
     public static int executeSay() throws Exception {
         return net.minecraft.server.MinecraftServer.getServer().getCommands().getDispatcher().execute("say probe", console());
