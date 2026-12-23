@@ -2527,9 +2527,16 @@ final class BodyCopies {
             m.generated = g.shells.contains(n);
             m.hand = !m.generated && g.existing.has(n);
             m.library = !m.generated && !m.hand;
+            if (n.equals("com/mojang/brigadier/tree/CommandNode")) paperBrigadier(m);
         }
         models.put(n, m);
         return m;
+    }
+
+    /** Paper 가 Brigadier 에 더한 멤버 — 실행 때 {@code BrigadierPatch} 가 같은 것을 넣는다(바닐라 라이브러리 jar 에는 없다). */
+    private static void paperBrigadier(Model m) {
+        m.methods.put("removeCommand(Ljava/lang/String;)V", Opcodes.ACC_PUBLIC);
+        m.fields.put("clientNode:Lcom/mojang/brigadier/tree/CommandNode;", Opcodes.ACC_PUBLIC);
     }
 
     private static Model read(byte[] b) {

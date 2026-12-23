@@ -412,6 +412,9 @@ public interface Furnace {
     /** furnace.properties 의 bungeecord(BungeeCord 레거시 IP 포워딩, Spigot settings.bungeecord)가 켜졌는가. */
     default boolean bungeeCordForwarding() { return false; }
 
+    /** furnace.properties {@code commands.send-namespaced}: 접속자에게 "minecraft:이름" 별칭도 보내는가(Paper spigot.yml 과 같은 뜻). */
+    default boolean sendNamespacedCommands() { return true; }
+
     /** server.properties 의 online-mode(접속할 때 Mojang 세션 인증을 하는가). 프록시 뒤라 false 로 둔 서버면 false. */
     default boolean onlineMode() { throw new UnsupportedOperationException("onlineMode"); }
 

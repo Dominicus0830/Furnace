@@ -26,8 +26,20 @@ under META-INF/furnace/libraries/. Each is licensed under its own terms.
   Copyright (c) 2015-2024 JOML (Kai Burjack and contributors)
   MIT License — https://github.com/JOML-CI/JOML/blob/main/LICENSE
 
-그 밖에 서버 jar 에 풀어 넣은 런타임 의존(Netty, Gson, SLF4J, Logback, JLine, aircompressor,
-ASM 등)은 각 프로젝트의 라이선스를 따른다(이 파일은 그 목록을 아직 담지 않는다).
+그 밖에 서버 jar 에 풀어 넣거나 함께 싣는 라이브러리. 라이선스 전문은 licenses/ 아래에 있고 서버 jar 의 META-INF/furnace/licenses/ 에도 싣는다.
+- Netty (Apache 2.0) — licenses/third-party/netty-NOTICE.txt
+- Gson, aircompressor, Error Prone annotations (Apache 2.0) — licenses/LICENSE-APACHE-2.0.txt
+- SLF4J (MIT) — licenses/third-party/slf4j-LICENSE.txt
+- Logback (EPL 1.0 또는 LGPL 2.1) — licenses/third-party/logback-LICENSE.txt, EPL-1.0.txt
+- JLine (BSD 3-Clause) — licenses/third-party/jline-LICENSE.txt
+- ASM (BSD 3-Clause) — licenses/third-party/asm-LICENSE.txt
+- JOML (MIT) — licenses/third-party/joml-LICENSE.txt
+
+Paper (https://github.com/PaperMC/Paper): 호환 jar(furnace-compat-paper.jar, furnace-compat-shells.jar)에는 Paper 서버에서 복사한 코드와 클래스
+(ca/spottedleaf 포함)가 들어 있다. Paper 는 Spigot·Bukkit·CraftBukkit 에서 이어받아 GPL-3.0 이고, 일부 기여자의 코드는 MIT 다 —
+licenses/third-party/paper-LICENSE.md, paper-MIT.md, GPL 전문은 LICENSE.
+The compatibility jars contain code and classes copied from the Paper server; see licenses/third-party/paper-LICENSE.md.
+
 Bukkit·Paper 가 싣는 나머지 라이브러리(Adventure, Brigadier, authlib 등)는 서버 jar 에 싣지 않고
 필요할 때 원 저장소에서 내려받는다.
 단 Brigadier 의 `com.mojang.brigadier.Message` 인터페이스(메서드 하나)는 같은 모양으로 호환 jar 에 싣는다

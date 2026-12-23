@@ -23,7 +23,7 @@ public final class ItemRegistry {
     public static ItemRegistry load(String resourcePath) {
         Map<Integer, String> map = new HashMap<>();
         ClassLoader cl = ItemRegistry.class.getClassLoader();
-        try (InputStream in = cl.getResourceAsStream(resourcePath)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(resourcePath)) {
             if (in == null) throw new IllegalStateException("item resource is missing: " + resourcePath);
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

@@ -35,7 +35,7 @@ public final class BiomeTags {
 
     private static void add(Set<String> out, String tag) {
         String path = "worldgen/" + GameVersion.RESOURCE_TAG + "/tags/worldgen/biome/" + tag.substring("minecraft:".length()) + ".json";
-        try (InputStream in = BiomeTags.class.getClassLoader().getResourceAsStream(path)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(path)) {
             if (in == null) throw new IllegalArgumentException("no such biome tag: " + tag);
             JsonObject j = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             for (JsonElement v : j.getAsJsonArray("values")) {

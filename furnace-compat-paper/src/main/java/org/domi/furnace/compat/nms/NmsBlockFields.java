@@ -118,6 +118,42 @@ public final class NmsBlockFields {
         return SPREADERS.computeIfAbsent(self, b -> new net.minecraft.world.level.block.MultifaceSpreader((net.minecraft.world.level.block.MultifaceBlock) b));
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<Block, Object[]> VEIN_SPREADERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static net.minecraft.world.level.block.MultifaceSpreader veinSpreader(Block self) {
+        return (net.minecraft.world.level.block.MultifaceSpreader) veinSpreaders(self)[0];
+    }
+
+    public static net.minecraft.world.level.block.MultifaceSpreader sameSpaceSpreader(Block self) {
+        return (net.minecraft.world.level.block.MultifaceSpreader) veinSpreaders(self)[1];
+    }
+
+    /** 바닐라 SculkVeinBlock 생성자의 퍼짐 둘. 설정 클래스는 Paper 몸통 그대로인 안쪽 클래스라 반사로 만든다. */
+    private static Object[] veinSpreaders(Block self) {
+        return VEIN_SPREADERS.computeIfAbsent(self, b -> {
+            try {
+                ClassLoader loader = b.getClass().getClassLoader();
+                String vein = "net.minecraft.world.level.block.SculkVeinBlock";
+                Class<?> veinClass = Class.forName(vein, false, loader);
+                Class<?> typeClass = Class.forName("net.minecraft.world.level.block.MultifaceSpreader$SpreadType", false, loader);
+                Class<?> configClass = Class.forName("net.minecraft.world.level.block.MultifaceSpreader$SpreadConfig", false, loader);
+                var config = Class.forName(vein + "$SculkVeinSpreaderConfig", true, loader)
+                        .getDeclaredConstructor(veinClass, veinClass, typeClass.arrayType());
+                config.setAccessible(true);
+                var spreader = Class.forName("net.minecraft.world.level.block.MultifaceSpreader", true, loader).getConstructor(configClass);
+                Object all = java.lang.reflect.Array.newInstance(typeClass, typeClass.getEnumConstants().length);
+                for (int i = 0; i < typeClass.getEnumConstants().length; i++) java.lang.reflect.Array.set(all, i, typeClass.getEnumConstants()[i]);
+                Object samePosition = java.lang.reflect.Array.newInstance(typeClass, 1);
+                java.lang.reflect.Array.set(samePosition, 0, typeClass.getEnumConstants()[0]);
+                return new Object[] {
+                        spreader.newInstance(config.newInstance(b, b, all)),
+                        spreader.newInstance(config.newInstance(b, b, samePosition))};
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("SculkVeinBlock spreaders", e);
+            }
+        });
+    }
+
     public static float amethystHeight(Block self) { return Float.parseFloat(param(self, "height")); }
 
     public static float amethystAabbOffset(Block self) { return Float.parseFloat(param(self, "aabb_offset")); }
@@ -422,6 +458,31 @@ public final class NmsBlockFields {
 
     /** 바닐라 PistonBaseBlock.isSticky: 정의 인자 sticky. */
     public static boolean pistonSticky(Block self) { return Boolean.parseBoolean(param(self, "sticky")); }
+
+    /** 바닐라 SaplingBlock.treeGrower: 정의 인자 tree 의 이름 — 정적 상수(TreeGrower.OAK …)와 같은 객체. */
+    public static net.minecraft.world.level.block.grower.TreeGrower treeGrower(Block self) {
+        String n = param(self, "tree");
+        try {   // 나무 이름과 상수 이름이 같다(oak → OAK) — Paper 처럼 == 로 견줄 수 있는 같은 객체
+            return (net.minecraft.world.level.block.grower.TreeGrower) Class.forName("net.minecraft.world.level.block.grower.TreeGrower", true,
+                    NmsBlockFields.class.getClassLoader()).getField(n.toUpperCase(java.util.Locale.ROOT)).get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("unknown tree " + n + " of " + self, e);
+        }
+    }
+
+    /** 바닐라 AbstractCauldronBlock.interactions: 물·가루눈은 정의 인자 interactions, 빈 가마솥·용암은 생성자 상수. */
+    public static net.minecraft.core.cauldron.CauldronInteraction.InteractionMap cauldronInteractions(Block self) {
+        return switch (self.furnaceKey().toString()) {
+            case "minecraft:cauldron" -> NmsCauldrons.constant("EMPTY");
+            case "minecraft:lava_cauldron" -> NmsCauldrons.constant("LAVA");
+            default -> {
+                String n = param(self, "interactions");
+                var map = NmsCauldrons.named(n);
+                if (map == null) throw new IllegalStateException("unknown cauldron table " + n + " of " + self);
+                yield map;
+            }
+        };
+    }
 
     /** 바닐라 LayeredCauldronBlock.precipitationType: 정의 인자 precipitation(rain·snow). */
     public static net.minecraft.world.level.biome.Biome.Precipitation precipitation(Block self) {

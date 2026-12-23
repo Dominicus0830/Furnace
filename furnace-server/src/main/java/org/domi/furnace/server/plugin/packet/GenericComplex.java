@@ -222,7 +222,7 @@ final class GenericComplex {
         static final Set<String> NAMES = load();
 
         private static Set<String> load() {
-            try (var in = GenericComplex.class.getClassLoader().getResourceAsStream("registries/client-registries-" + GameVersion.RESOURCE_TAG + ".txt")) {
+            try (var in = org.domi.furnace.server.data.BuiltinResources.stream("registries/client-registries-" + GameVersion.RESOURCE_TAG + ".txt")) {
                 if (in == null) throw new IllegalStateException("registries/client-registries-" + GameVersion.RESOURCE_TAG + ".txt is missing");
                 Set<String> names = new HashSet<>();
                 for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {

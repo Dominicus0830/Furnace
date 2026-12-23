@@ -42,6 +42,19 @@ class ServerGamePacketListenerImpl {
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), why, true);
     }
 
+    /** Paper 비공개 fireFailMove: 마지막으로 {@code PlayerMoveEvent} 를 견준 자리(없으면 지금 자리)에서 시도한 자리로의 실패 이벤트를 부른다. */
+    private io.papermc.paper.event.player.PlayerFailMoveEvent fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason reason,
+            double x, double y, double z, float yaw, float pitch, boolean warn) {
+        org.bukkit.entity.Player bukkit = player.getBukkitEntity();
+        double[] base = org.domi.furnace.api.Furnace.server().internals().moveEventBase(player.getBukkitEntity().furnaceHandle());
+        org.bukkit.Location from = base == null ? bukkit.getLocation()
+                : new org.bukkit.Location(bukkit.getWorld(), base[0], base[1], base[2], (float) base[3], (float) base[4]);
+        var event = new io.papermc.paper.event.player.PlayerFailMoveEvent(bukkit, reason, false, warn, from,
+                new org.bukkit.Location(bukkit.getWorld(), x, y, z, yaw, pitch));
+        event.callEvent();
+        return event;
+    }
+
     /**
      * 바닐라: seq 번 블록 요청까지 처리했다고 알린다(NMS shim 5d — Axiom 블록 놓기). 알림은 그 플레이어가 선 칸의 region 틱 끝, 그 틱의 블록 변경 방송 뒤에
      * 나간다(바닐라: 다음 연결 틱 첫머리 — 같은 차례). 아무 스레드. 음수면 바닐라처럼 IllegalArgumentException.

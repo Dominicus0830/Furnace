@@ -46,7 +46,7 @@ public final class BlockAttrs {
     }
 
     static BlockAttrs load(String resource) {
-        try (InputStream in = BlockAttrs.class.getClassLoader().getResourceAsStream(resource)) {
+        try (InputStream in = org.domi.furnace.server.data.BuiltinResources.stream(resource)) {
             if (in == null) throw new IllegalStateException("block attribute resource is missing: " + resource);
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line = r.readLine();

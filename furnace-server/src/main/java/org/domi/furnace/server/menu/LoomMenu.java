@@ -23,9 +23,23 @@ public class LoomMenu extends AbstractContainerMenu {
     private List<String> selectablePatterns = List.of();
     private long lastSoundTime;
     private final Container inputContainer;
-    private final Container outputContainer = new SimpleContainer(1);
+    private final Container outputContainer = new SimpleContainer(1) {
+        @Override public void setChanged() {
+            super.setChanged();
+            fireUpdate();   // Paper 는 결과 칸이 바뀔 때도 알린다
+        }
+    };
     private final Slot bannerSlot, dyeSlot, patternSlot, resultSlot;
     private final MenuPlayer owner;
+
+    /** Paper {@code registerUpdateListener}: 재료가 바뀔 때마다 부른다(하나만, 새로 달면 갈아 끼운다). */
+    private Runnable updateListener;
+
+    public void setUpdateListener(Runnable listener) { this.updateListener = listener; }
+
+    private void fireUpdate() {
+        if (updateListener != null) updateListener.run();
+    }
 
     public LoomMenu(int containerId, Container playerInventory, MenuPlayer owner, int[] blockPos, BlockAccess access) {
         super("minecraft:loom", containerId);
@@ -36,6 +50,7 @@ public class LoomMenu extends AbstractContainerMenu {
             @Override public void setChanged() {
                 super.setChanged();
                 slotsChanged(this);
+                fireUpdate();
             }
         };
         bannerSlot = addSlot(new Slot(inputContainer, 0) {
@@ -97,7 +112,7 @@ public class LoomMenu extends AbstractContainerMenu {
         return false;
     }
 
-    private List<String> getSelectablePatterns(ItemStack pattern) {
+    public List<String> getSelectablePatterns(ItemStack pattern) {
         String tag = pattern.isEmpty() ? "minecraft:no_item_required" : patternTag(pattern);
         List<String> out = new ArrayList<>();
         if (tag == null) return out;
@@ -159,7 +174,7 @@ public class LoomMenu extends AbstractContainerMenu {
         firePrepareResult(owner, resultSlot);
     }
 
-    private void setupResultSlot(String pattern) {
+    public void setupResultSlot(String pattern) {
         ItemStack banner = bannerSlot.getItem(), dye = dyeSlot.getItem();
         ItemStack out = ItemStack.EMPTY;
         if (!banner.isEmpty() && !dye.isEmpty()) {

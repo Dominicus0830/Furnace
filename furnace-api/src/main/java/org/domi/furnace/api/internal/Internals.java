@@ -385,6 +385,9 @@ public interface Internals {
     /** 그 연결이 순간이동 확인을 기다리는 중인가. */
     default boolean awaitingTeleport(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("awaitingTeleport"); }
 
+    /** 마지막으로 {@code PlayerMoveEvent} 를 견준 자리 {x, y, z, yaw, pitch}. 아직 없으면 null. */
+    default double[] moveEventBase(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("moveEventBase"); }
+
     /** 바닐라·Paper {@code checkLimit}: 그 시각의 사용 요청을 받아도 되는가. 서버 연결이 없으면 참. */
     default boolean allowUse(org.domi.furnace.api.entity.Player player, long millis) { throw new UnsupportedOperationException("allowUse"); }
 

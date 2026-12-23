@@ -110,7 +110,7 @@ public final class WorldgenIndex {
         if (colon >= 0 && !id.startsWith("minecraft:")) return null;   // 내장 데이터는 minecraft 이름뿐
         String path = colon >= 0 ? id.substring(colon + 1) : id;
         if (dir == null) return PARAMETER_LISTS.containsKey("minecraft:" + path) ? "{\"preset\":\"minecraft:" + path + "\"}" : null;
-        try (var in = WorldgenIndex.class.getClassLoader().getResourceAsStream(dir + "/" + path + ".json")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream(dir + "/" + path + ".json")) {
             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException ex) {
             throw new java.io.UncheckedIOException(ex);
@@ -118,12 +118,11 @@ public final class WorldgenIndex {
     }
 
     private static Map<String, String> load(String dir) {
-        ClassLoader cl = WorldgenIndex.class.getClassLoader();
-        List<String> ids = listIds(cl, dir);
+        List<String> ids = listIds(dir);
         Collections.sort(ids);
         Map<String, String> out = new LinkedHashMap<>();
         for (String id : ids) {
-            try (var in = cl.getResourceAsStream(dir + "/" + id + ".json")) {
+            try (var in = org.domi.furnace.server.data.BuiltinResources.stream(dir + "/" + id + ".json")) {
                 if (in == null) continue;
                 try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
                     JsonElement e = JsonParser.parseReader(r);
@@ -144,8 +143,8 @@ public final class WorldgenIndex {
     }
 
     /** 폴더 아래 모든 .json 의 폴더 기준 경로(확장자 없이, 예 "oak", "ore/x"). 폴더 파일이든 jar 안이든 읽는다. */
-    static List<String> listIds(ClassLoader cl, String resourceDir) {
-        URL url = cl.getResource(resourceDir);
+    static List<String> listIds(String resourceDir) {
+        URL url = org.domi.furnace.server.data.BuiltinResources.url(resourceDir);
         if (url == null) return new ArrayList<>();
         try {
             URI uri = url.toURI();

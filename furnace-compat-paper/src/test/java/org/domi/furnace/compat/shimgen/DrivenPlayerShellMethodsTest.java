@@ -67,6 +67,8 @@ class DrivenPlayerShellMethodsTest {
         missing.removeAll(table);
         Set<String> gone = new TreeSet<>(table);
         gone.removeAll(shell);
+        // shim 은 Entity#getBukkitSender 를 CommandSource 의 default 로 준다(클래스에는 없지만 플러그인 하위 클래스는 재정의할 수 있다 — 표에 남긴다)
+        gone.remove("getBukkitSender(Lnet/minecraft/commands/CommandSourceStack;)Lorg/bukkit/command/CommandSender;");
         assertEquals(new TreeSet<>(SHELL_ONLY) + " []", missing + " " + gone, "methods only in the shells / only in the table");
     }
 

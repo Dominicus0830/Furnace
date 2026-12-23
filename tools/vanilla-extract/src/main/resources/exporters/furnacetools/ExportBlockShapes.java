@@ -35,6 +35,10 @@ public class ExportBlockShapes {
                 // 위치에 따라 어긋나는 블록(꽃·대나무 등): (0,0,0)의 어긋남을 빼서 기준 모양으로(어긋남 식은 Furnace 가 계산)
                 Vec3 off = st.getOffset(EmptyBlockGetter.INSTANCE, ZERO);
                 boolean offset = off.x() != 0 || off.y() != 0 || off.z() != 0 || !st.getOffset(EmptyBlockGetter.INSTANCE, new BlockPos(5, 0, 11)).equals(off);
+                // 어긋남 종류가 있어도 getShape 가 더하지 않는 블록(키 큰 식물 등)은 외곽이 위치와 무관하다 — 빼면 밀린 모양이 된다
+                if (offset && st.getShape(EmptyBlockGetter.INSTANCE, ZERO).toAabbs().equals(st.getShape(EmptyBlockGetter.INSTANCE, new BlockPos(5, 0, 11)).toAabbs())) {
+                    off = Vec3.ZERO;   // 표시(o)는 남긴다
+                }
                 rows.add(id + " " + sid(st.getShape(EmptyBlockGetter.INSTANCE, ZERO), off) + " " + sid(st.getCollisionShape(EmptyBlockGetter.INSTANCE, ZERO), off)
                         + " " + sid(st.getBlockSupportShape(EmptyBlockGetter.INSTANCE, ZERO), off)
                         + " " + sid(st.getOcclusionShape(EmptyBlockGetter.INSTANCE, ZERO), off) + " " + sid(st.getInteractionShape(EmptyBlockGetter.INSTANCE, ZERO), off) + (offset ? " o" : ""));

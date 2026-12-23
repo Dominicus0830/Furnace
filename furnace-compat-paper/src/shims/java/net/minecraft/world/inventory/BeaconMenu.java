@@ -10,4 +10,6 @@ class BeaconMenu {
     public void furnaceView$updateEffects(java.util.Optional primary, java.util.Optional secondary) {
         org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.BeaconMenu$furnaceChooseEffects(this, org.domi.furnace.compat.nms.NmsMenuValues.effectName(primary), org.domi.furnace.compat.nms.NmsMenuValues.effectName(secondary));
     }
+
+    public void furnaceView$removed(net.minecraft.world.entity.player.Player player) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.BeaconMenu$removed(this, player); }
 }

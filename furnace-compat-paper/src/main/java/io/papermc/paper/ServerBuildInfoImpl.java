@@ -9,7 +9,7 @@ import net.kyori.adventure.key.Key;
 /**
  * Paper 1.21.1 {@code ServerBuildInfoImpl}(레코드). Paper 는 서버 jar 매니페스트(Brand-Id·Build-Number·Git-*)에서 읽지만 Furnace 는 매니페스트가 없어
  * 같은 기본값을 쓴다: 브랜드 키 {@code papermc:paper}(Paper 호환 플러그인이 비교하는 값), 이름 "Furnace"({@code Bukkit.getName()} 과 같음),
- * 빌드 번호·git 은 없음(Paper 의 "개발 빌드" 경로 → 버전 글 {@code 1.21.1-DEV}), 빌드 시각은 서버 부팅 시각.
+ * 빌드 번호는 공개 빌드 이름의 번호, git 커밋은 서버 jar 매니페스트 값(개발 빌드는 번호 없음 → {@code 1.21.1-DEV}), 빌드 시각은 서버 부팅 시각.
  */
 public record ServerBuildInfoImpl(
         Key brandId, String brandName, String minecraftVersionId, String minecraftVersionName,
@@ -20,7 +20,8 @@ public record ServerBuildInfoImpl(
 
     public ServerBuildInfoImpl() {
         this(BRAND_PAPER_ID, "Furnace", net.minecraft.SharedConstants.getCurrentVersion().getId(), net.minecraft.SharedConstants.getCurrentVersion().getName(),
-                OptionalInt.empty(), BOOT_TIME, Optional.empty(), Optional.empty());
+                org.domi.furnace.api.BuildVersion.current().map(v -> OptionalInt.of(v.number())).orElse(OptionalInt.empty()),
+                BOOT_TIME, Optional.empty(), org.domi.furnace.api.BuildVersion.gitCommit().filter(c -> !c.isEmpty()));
     }
 
     @Override

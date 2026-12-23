@@ -6,6 +6,7 @@
 #       GH_TOKEN=<토큰> train.sh loop <분> — <분> 동안 돈다(워크플로 runner-train 이 부른다). 줄이 남아 있으면 바퀴 사이에 쉬지 않고(20초) 바로 다음 바퀴,
 #                                           줄이 비면 5분마다 본다(작업 방식 평가 12-19 수리 1: 예전엔 바퀴마다 무조건 15분 쉬어 간격 중앙값이 30분이었다).
 set -uo pipefail
+unset RUNNER_TRACKING_ID   # 12-23 도미니코 허락: 다른 러너 작업이 끝날 때 러너가 그 작업 표지가 붙은 프로세스를 정리하며, 함께 쓰던 gradle 데몬까지 꺼 버렸다
 # 12-22 도미니코 허락: 나눈 두 반쪽을 둘째 자리에서 동시에 돌린다(TRAIN_PARALLEL 기본 켬). 싼 선별(TRAIN_SCREEN)도 12-22 08:35 허락으로 켬.
 G=/work/gate; R=${R:-$G/repo-train}; GSLOT=${GSLOT:-trainv}; TRAIN_PARALLEL=${TRAIN_PARALLEL-1}; TRAIN_SCREEN=${TRAIN_SCREEN-1}; BASE=claude/quirky-wright-lra834; REPO=Dominicus0830/Furnace
 LABEL=${TRAIN_LABEL:-runner-train}; TOKEN=${GH_TOKEN:-}; [ -z "$TOKEN" ] && [ -z "${TRAIN_DRY:-}" ] && { echo "토큰이 필요하다"; exit 2; }
