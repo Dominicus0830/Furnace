@@ -297,7 +297,7 @@ public abstract class AbstractArrow extends Projectile {
         Hit best = super.findHitEntity(fx, fy, fz, tx, ty, tz);
         AABB box = boundingBox().expandTowards(vx(), vy(), vz()).inflate(1.0);
         double bestD = best == null ? Double.MAX_VALUE : (best.x() - fx) * (best.x() - fx) + (best.y() - fy) * (best.y() - fy) + (best.z() - fz) * (best.z() - fz);
-        for (Entity e : level.getEntities(this, box, x -> x instanceof AbstractMinecart m && m.isPickable())) {
+        for (Entity e : level.getEntitiesOfType(AbstractMinecart.class, box, Entity::isPickable)) {
             CartTarget ct = new CartTarget((AbstractMinecart) e);
             if (!canHitTarget(ct) || !shouldHit(ct)) continue;
             double[] p = clipTarget(ct, fx, fy, fz, tx, ty, tz);

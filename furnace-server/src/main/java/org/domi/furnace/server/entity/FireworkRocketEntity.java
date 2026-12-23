@@ -251,7 +251,7 @@ public class FireworkRocketEntity extends Projectile {
             }
         }
         AABB box = boundingBox().inflate(5.0);
-        for (Entity e : level.getEntities(this, box, en -> en instanceof LivingEntity)) {
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, null)) {
             if ((Object) e == attachedNow) continue;   // 바닐라: living != attachedToEntity (붙은 대상은 위에서 따로 맞았다)
             double d = (e.x() - x()) * (e.x() - x()) + (e.y() - y()) * (e.y() - y()) + (e.z() - z()) * (e.z() - z());
             if (d > 25.0 || !canSee(e.x(), e.y(), e.z()) && !canSee(e.x(), e.y() + 0.5 * e.bbHeight(), e.z())) continue;

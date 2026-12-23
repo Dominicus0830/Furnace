@@ -29,25 +29,13 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
     protected final int maxLongJumpHeight;
     protected final int maxLongJumpWidth;
     protected final float maxJumpVelocity;
-    protected List<PossibleJump> jumpCandidates = new ArrayList<>();
+    protected JumpCandidates jumpCandidates = new JumpCandidates();
     protected Optional<double[]> initialPosition = Optional.empty();
     protected double[] chosenJump;
     protected int findJumpTries;
     protected long prepareJumpStart;
     private final Function<E, String> getJumpSound;
     private final BiPredicate<E, Pos> acceptableLandingSpot;
-
-    public static class PossibleJump {
-        final Pos pos;
-        final int weight;
-
-        public PossibleJump(Pos pos, int weight) {
-            this.pos = pos;
-            this.weight = weight;
-        }
-
-        public Pos pos() { return pos; }
-    }
 
     public LongJumpToRandomPos(UniformInt time, int height, int width, float vel, Function<E, String> sound) {
         this(time, height, width, vel, sound, LongJumpToRandomPos::defaultAcceptableLandingSpot);
@@ -94,17 +82,7 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
         chosenJump = null;
         findJumpTries = FIND_JUMP_TRIES;
         initialPosition = Optional.of(new double[] {mob.x(), mob.y(), mob.z()});
-        Pos pos = mob.blockPosition();
-        jumpCandidates = new ArrayList<>();
-        for (int z = pos.z() - maxLongJumpWidth; z <= pos.z() + maxLongJumpWidth; z++) {
-            for (int y = pos.y() - maxLongJumpHeight; y <= pos.y() + maxLongJumpHeight; y++) {
-                for (int x = pos.x() - maxLongJumpWidth; x <= pos.x() + maxLongJumpWidth; x++) {
-                    if (x == pos.x() && y == pos.y() && z == pos.z()) continue;
-                    int dx = pos.x() - x, dy = pos.y() - y, dz = pos.z() - z;
-                    jumpCandidates.add(new PossibleJump(new Pos(x, y, z), (int) Math.ceil((double) (dx * dx + dy * dy + dz * dz))));
-                }
-            }
-        }
+        jumpCandidates = new JumpCandidates(mob.blockPosition(), maxLongJumpWidth, maxLongJumpHeight);
     }
 
     @Override
@@ -121,15 +99,15 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
             }
         } else {
             findJumpTries--;
-            pickCandidate(level, mob, gameTime);
+            // 후보마다 길을 찾는다(평평한 땅이면 한 틱에 수백 번) — 몹도 블록도 그대로라 칸 판정을 이어 쓴다
+            mob.getNavigation().batch(() -> pickCandidate(level, mob, gameTime));
         }
     }
 
     protected void pickCandidate(ChunkLevel level, E mob, long gameTime) {
         while (!jumpCandidates.isEmpty()) {
-            Optional<PossibleJump> c = getJumpCandidate(level);
-            if (c.isEmpty()) continue;
-            Pos pos = c.get().pos();
+            Pos pos = getJumpCandidate(level);
+            if (pos == null) continue;
             if (isAcceptableLandingPosition(level, mob, pos)) {
                 double[] center = {pos.x() + 0.5, pos.y(), pos.z() + 0.5};
                 double[] jump = calculateOptimalJumpVector(mob, center);
@@ -146,23 +124,8 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
         }
     }
 
-    protected Optional<PossibleJump> getJumpCandidate(ChunkLevel level) {
-        long total = 0;
-        for (PossibleJump j : jumpCandidates) total += j.weight;
-        Optional<PossibleJump> r = Optional.empty();
-        if (total > 0) {
-            int roll = level.random().nextInt((int) total);
-            for (PossibleJump j : jumpCandidates) {
-                roll -= j.weight;
-                if (roll < 0) {
-                    r = Optional.of(j);
-                    break;
-                }
-            }
-        }
-        r.ifPresent(jumpCandidates::remove);
-        return r;
-    }
+    /** 다음 후보(고르면 목록에서 빠진다). 없으면 null. */
+    protected Pos getJumpCandidate(ChunkLevel level) { return jumpCandidates.take(level.random()); }
 
     private boolean isAcceptableLandingPosition(ChunkLevel level, E mob, Pos pos) {
         Pos here = mob.blockPosition();

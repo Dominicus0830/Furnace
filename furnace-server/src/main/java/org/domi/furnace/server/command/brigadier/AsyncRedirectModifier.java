@@ -10,6 +10,21 @@ public interface AsyncRedirectModifier<S> extends RedirectModifier<S> {
 
     CompletableFuture<Collection<S>> applyAsync(CommandContext<S> context) throws CommandSyntaxException;
 
+    /**
+     * 서버 상태를 읽기만 하는가(as·at·if 등). 참이면 소스가 여럿일 때 앞 소스의 답을 기다리지 않고 한꺼번에 물어볼 수 있다 —
+     * 답은 여전히 소스 순서대로 받는다. 엔티티를 만드는 summon 처럼 순서가 결과를 바꾸는 수정자는 거짓이어야 한다.
+     */
+    default boolean readsOnly() { return false; }
+
+    /** m 을 {@link #readsOnly} 로 표시한다. */
+    static <S> AsyncRedirectModifier<S> reading(AsyncRedirectModifier<S> m) {
+        return new AsyncRedirectModifier<>() {
+            @Override public CompletableFuture<Collection<S>> applyAsync(CommandContext<S> context) throws CommandSyntaxException { return m.applyAsync(context); }
+
+            @Override public boolean readsOnly() { return true; }
+        };
+    }
+
     @Override
     default Collection<S> apply(CommandContext<S> context) throws CommandSyntaxException {
         CompletableFuture<Collection<S>> f = applyAsync(context);
