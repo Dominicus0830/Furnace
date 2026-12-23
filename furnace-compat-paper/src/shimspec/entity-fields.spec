@@ -488,10 +488,10 @@ class net.minecraft.world.entity.monster.Slime  owner=org.domi.furnace.compat.nm
   wasOnGround:Z => server read=owner write
   canWander:Z => server read=owner write
 class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  restoreFrom -> org.domi.furnace.compat.nms.NmsEntityOps.restoreVex write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Vex.class, "DATA_FLAGS_ID")
   # <<< 엔티티 데이터 칸 상수
+  restoreFrom -> org.domi.furnace.compat.nms.NmsEntityOps.restoreVex write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   hasLimitedLife:Z => server read=owner write
   limitedLifeTicks:I => server read=owner write

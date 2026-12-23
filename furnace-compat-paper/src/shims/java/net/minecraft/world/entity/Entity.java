@@ -1921,7 +1921,7 @@ class Entity {
     public void restoreFrom(Entity original) { furnaceRestoreBase(original); }
 
     /** 호환 모듈 전용: {@link #restoreFrom} 의 몸통(하위 종류의 연결 함수가 {@code super.restoreFrom} 대신 부른다). */
-    public final void furnaceRestoreBase(Entity original) {
+    public void furnaceRestoreBase(Entity original) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#restoreFrom");
         net.minecraft.nbt.CompoundTag tag = original.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         tag.remove("Dimension");
