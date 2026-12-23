@@ -50,6 +50,7 @@ ref net.minecraft.world.level.lighting.LayerLightSectionStorage
 # 예약 함수(PrimaryLevelData.getScheduledEvents, 2026-12-23) — 서버 큐의 보기(NmsScheduledEvents)
 ref net.minecraft.world.level.timers.TimerQueue
   <init>(Lnet/minecraft/world/level/timers/TimerCallbacks;)V
+  <init>(Lnet/minecraft/world/level/timers/TimerCallbacks;Ljava/util/stream/Stream;)V
   schedule
   remove
   getEventsIds
@@ -60,8 +61,15 @@ ref net.minecraft.world.level.timers.TimerCallbacks
   serialize
   deserialize
 ref net.minecraft.world.level.timers.TimerCallback
-ref net.minecraft.world.level.border.WorldBorder$Settings
-  <init>(Lnet/minecraft/world/level/border/WorldBorder;)V
+# level.dat 의 Data 묶음 읽기·쓰기(PrimaryLevelData.parse·createTag, 2026-12-23)
+ref net.minecraft.world.level.storage.LevelVersion
+  parse
+  levelDataVersion()I
+ref net.minecraft.core.UUIDUtil
+  CODEC
+ref net.minecraft.world.level.levelgen.WorldDimensions
+ref net.minecraft.world.level.levelgen.WorldGenSettings
+  encode(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/world/level/levelgen/WorldOptions;Lnet/minecraft/world/level/levelgen/WorldDimensions;)Lcom/mojang/serialization/DataResult;
 # 포털 찾기(ServerLevel.getPortalForcer, 2026-12-23) — Paper 몸통이 관심 지점·블록을 레벨로 읽는다
 ref net.minecraft.world.level.portal.PortalForcer
   <init>

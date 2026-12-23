@@ -18,6 +18,12 @@ class ServerPlayer {
     /** 바닐라처럼 공개 필드(Paper 도 같다): 게임 모드·블록 부수기(NMS shim 3번 묶음). */
     public final ServerPlayerGameMode gameMode;
 
+    /** Paper: 이 플레이어 둘레의 몹 수(종류마다)와, 자리를 못 찾아 쉬는 수. {@link ServerChunkCache#getLastSpawnState()} 를 셀 때 채운다. */
+    public final int[] mobCounts = new int[net.minecraft.world.entity.MobCategory.values().length];
+    public final int[] mobBackoffCounts = new int[net.minecraft.world.entity.MobCategory.values().length];
+    /** Paper: 이번 틱의 자연 스폰 반경 이벤트. 듣는 플러그인이 없으면 부르지 않으므로 null 이다(반경은 월드 설정 값). */
+    public com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent playerNaturallySpawnedEvent;
+
     /** 호환 모듈 전용(CraftPlayer 가 만든다). */
     public ServerPlayer(CraftPlayer bukkit) {
         super(org.domi.furnace.compat.nms.ShimCtor.carrying(bukkit));

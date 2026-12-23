@@ -71,6 +71,22 @@ public class Heightmap {
         return chunk.furnaceFirstAvailable(type, x & 15, z & 15);
     }
 
+    /** 바닐라: 칸 번호(x + z*16)로. */
+    private int getFirstAvailable(int index) { return getFirstAvailable(index & 15, index >> 4); }
+
+    /** 바닐라: 그 칸의 값(첫 빈 y)을 그대로 넣는다. */
+    private void setHeight(int x, int z, int height) {
+        int index = x + z * 16, value = height - chunk.getMinBuildHeight();
+        if (own != null) {
+            own[index] = value;
+            return;
+        }
+        long[] raw = getRawData();
+        int bits = 32 - Integer.numberOfLeadingZeros(chunk.getHeight()), perLong = 64 / bits, shift = index % perLong * bits;
+        raw[index / perLong] = raw[index / perLong] & ~((1L << bits) - 1L << shift) | (long) value << shift;
+        setRawData(chunk, type, raw);
+    }
+
     public int getHighestTaken(int x, int z) { return getFirstAvailable(x, z) - 1; }
 
     /**

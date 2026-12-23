@@ -23,6 +23,8 @@ public class SpigotConfig {
     public static int tabComplete = 0;
     /** commands.spam-exclusions */
     public static java.util.List<String> spamExclusions = java.util.Arrays.asList("/skill");
+    /** world-settings.default.below-zero-generation-in-existing-chunks — 옛 판 청크의 y 0 아래를 새로 만들지(청크 변환기가 읽는다) */
+    public static boolean belowZeroGenerationInExistingChunks = true;
     /** commands.silent-commandblock-console */
     public static boolean silentCommandBlocks = false;
     /** messages.restart */

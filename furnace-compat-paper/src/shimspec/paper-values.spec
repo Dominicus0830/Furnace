@@ -10,7 +10,19 @@ ref net.minecraft.network.protocol.status.ServerStatus$Version
 ref net.minecraft.network.protocol.status.ServerStatus$Favicon
 ref net.minecraft.network.protocol.status.ServerStatus
 ref net.minecraft.server.ServerLinks
+  <init>(Ljava/util/List;)V
+ref net.minecraft.server.ServerLinks$Entry
+  knownType
+  custom
+ref net.minecraft.server.ServerLinks$KnownLinkType
+  values
 ref net.minecraft.server.ServerLinks$UntrustedEntry
+ref net.minecraft.server.network.TextFilterClient
+  close
+ref net.minecraft.world.item.alchemy.PotionBrewing
+  bootstrap
+  addPotionMix
+  removePotionMix
 ref net.minecraft.stats.RecipeBookSettings
   <init>()V
   isOpen(Lnet/minecraft/world/inventory/RecipeBookType;)Z
@@ -36,6 +48,7 @@ ref net.minecraft.world.level.Explosion
   getIndirectSourceEntity
   wasCanceled
   excludeSourceFromDamage
+  source
 ref net.minecraft.world.level.Explosion$BlockInteraction
   KEEP
   DESTROY
@@ -55,6 +68,7 @@ ref net.minecraft.network.chat.FilterMask
 # 손 shim(상수만 있던 값)을 걷어낸 것
 ref net.minecraft.world.level.WorldDataConfiguration
   DEFAULT
+  CODEC
 ref net.minecraft.world.level.DataPackConfig
 ref net.minecraft.core.RegistrationInfo
   BUILT_IN

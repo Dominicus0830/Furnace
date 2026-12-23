@@ -227,6 +227,24 @@ final class LevelInternalsImpl implements LevelInternals {
     }
 
     @Override
+    public void weatherStrength(World world, float rain, float thunder) { world(world).clock().setStrength(rain, thunder); }
+
+    @Override
+    public void resetEmptyTime(World world) { world(world).resetEmptyTime(); }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<int[]> chunkStages(World world) {
+        List<int[]> parts = new ArrayList<>();
+        var fs = world(world).forEachRegionOwnedNow(r -> {
+            int[] mine = r.chunkStages();
+            synchronized (parts) { parts.add(mine); }
+        });
+        return java.util.concurrent.CompletableFuture.allOf(fs.toArray(new java.util.concurrent.CompletableFuture[0])).thenApply(v -> {
+            synchronized (parts) { return parts.stream().flatMapToInt(java.util.Arrays::stream).toArray(); }
+        });
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound savedDragonFight(World world) {
         var d = world(world).savedDragonFight();
         return d == null ? null : ApiNbt.toApi(d);

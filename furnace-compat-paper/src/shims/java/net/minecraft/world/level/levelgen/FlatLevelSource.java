@@ -7,8 +7,10 @@ import org.domi.furnace.compat.nms.NmsPaperBody;
 /** 바닐라 평지 생성기(Mojang 이름, T-203 — 패키지는 바닐라 {@code world.level.levelgen.FlatLevelSource}). */
 class FlatLevelSource {
 
-    /** Paper 칸: 평지 설정. 서버 월드의 것은 null 이다({@link #settings}). */
+    /** Paper 칸: 플러그인이 만든 평지 생성기의 설정. 서버 월드의 것은 null 이다({@link #settings}). */
     private final net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings settings;
+    /** 서버 월드의 설정(처음 물을 때 서버 값으로 만든다. 서버 월드의 층은 바뀌지 않는다). */
+    private volatile net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings furnaceSettings;
 
     /** 호환 모듈 전용. */
     public FlatLevelSource(org.domi.furnace.api.world.World world) {
@@ -16,10 +18,12 @@ class FlatLevelSource {
         this.settings = null;
     }
 
-    /** 바닐라 settings: 플러그인이 만든 평지 생성기의 설정. */
+    /** 바닐라 settings: 평지 설정(층·바이옴·지형지물·호수·구조물 묶음). */
     public net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings settings() {
-        if (settings == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("FlatLevelSource#settings", "the server does not expose the layers of its flat worlds");
-        return settings;
+        if (settings != null) return settings;
+        var s = furnaceSettings;
+        if (s == null) furnaceSettings = s = org.domi.furnace.compat.nms.NmsFlatSettings.of(furnaceWorld());
+        return s;
     }
 
     /** 바닐라 createState: 평지 설정이 고른 묶음만(고르지 않았으면 전부). 서버 월드는 서버가 읽은 평지 설정을 쓴다. */

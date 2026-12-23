@@ -135,7 +135,7 @@ public final class InternalsImpl implements Internals {
         var core = host.core();
         var p = core.settings().get();
         ResourcePack pack = java.util.Optional.ofNullable(core.serverResourcePack()).map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
-        return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, p.allowFlight, p.hardcore,
+        return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, core.allowFlight(), p.hardcore,
                 core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
                 p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
                 java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
@@ -474,6 +474,30 @@ public final class InternalsImpl implements Internals {
         if (uri == null) return null;
         return java.util.Base64.getDecoder().decode(uri.substring(uri.indexOf(',') + 1));
     }
+
+    @Override
+    public void setAllowFlight(boolean value) { host.core().allowFlight(value); }
+
+    @Override
+    public boolean pvpSetting() { return host.core().pvpSetting(); }
+
+    @Override
+    public void setPvpSetting(boolean value) { host.core().pvpSetting(value); }
+
+    @Override
+    public void setOnlineMode(boolean value) { host.core().onlineMode(value); }
+
+    @Override
+    public boolean preventProxyConnections() { return host.core().requireLogin().preventProxyConnections(); }
+
+    @Override
+    public void setPreventProxyConnections(boolean value) { host.core().requireLogin().preventProxyConnections(value); }
+
+    @Override
+    public java.security.KeyPair loginKeyPair() { return host.core().requireLogin().keyPair(); }
+
+    @Override
+    public void setLoginKeyPair(java.security.KeyPair keys) { host.core().requireLogin().keyPair(keys); }
 
     @Override
     public void setIdleTimeout(int minutes) { host.core().settings().update(p -> p.playerIdleTimeout.with(minutes)); }

@@ -75,11 +75,23 @@ public interface LevelInternals {
     /** 그 월드의 비·천둥을 바꾼다(null 이면 그대로). cause 는 날씨 이벤트에 실을 까닭(WeatherChangeEvent.Cause 이름). */
     void changeWeather(World world, Boolean raining, Boolean thundering, String cause);
 
+    /** 비·천둥의 세기(0~1)를 곧바로 정한다(음수면 그대로). 다음 틱부터 서버 날씨가 이 값에서 이어 간다. */
+    void weatherStrength(World world, float rain, float thunder);
+
+    /** 플레이어 없는 월드가 엔티티 틱을 쉬기까지 세는 수를 0 으로. */
+    void resetEmptyTime(World world);
+
     /**
      * 그 월드의 region 을 모두 이 스레드가 갖게 한다(빌림 — 바쁜 region 은 틱이 끝나기를 기다린다). 월드 전체를 더해 바로 돌려주는 Bukkit 읽기용.
      * 비동기 스레드처럼 region 을 가질 수 없는 곳이면 거짓(그 스레드는 Future 를 기다릴 수 있다).
      */
     boolean claimWorld(World world);
+
+    /**
+     * 그 월드에 로드된 청크마다 {x, z, 단계}(이어 붙인 배열, 단계는 {@link ChunkInternals#fullChunkStatusNow} 와 같은 번호). region 마다 그 region 에서 읽는다 —
+     * 부른 스레드가 다 갖고 있으면({@link #claimWorld}) 끝난 Future 다.
+     */
+    java.util.concurrent.CompletableFuture<int[]> chunkStages(World world);
 
     /** 마지막으로 저장한 드래곤 전투 값(바닐라 EndDragonFight.Data 의 NBT). 전투가 없는 월드면 null. */
     NbtCompound savedDragonFight(World world);

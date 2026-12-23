@@ -30,6 +30,22 @@ public interface DataResult<R> {
     /** 성공이거나 일부 값이 있는 오류일 때의 값. */
     Optional<R> resultOrPartial();
 
+    /** 오류면 문구를 넘기고 일부 값을 준다. */
+    default Optional<R> resultOrPartial(java.util.function.Consumer<String> onError) {
+        error().ifPresent(e -> onError.accept(e.message()));
+        return resultOrPartial();
+    }
+
+    default DataResult<R> ifSuccess(java.util.function.Consumer<? super R> ifSuccess) {
+        result().ifPresent(ifSuccess);
+        return this;
+    }
+
+    default DataResult<R> ifError(java.util.function.Consumer<? super Error<R>> ifError) {
+        error().ifPresent(ifError);
+        return this;
+    }
+
     <E extends Throwable> R getOrThrow(Function<String, E> onError) throws E;
 
     default R getOrThrow() { return getOrThrow(IllegalStateException::new); }

@@ -758,8 +758,7 @@ public final class PluginHost implements Furnace {
 
     @Override
     public boolean onlineMode() {
-        var s = core.settings();
-        return s != null && s.get().onlineMode;   // server.properties 가 없는 시험 서버는 오프라인 접속만 받는다
+        return core.onlineMode();
     }
 
     /** {@link org.domi.furnace.api.internal.Internals#compatOption} 의 값(다리 {@link InternalsImpl} 가 부른다). */

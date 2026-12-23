@@ -2,6 +2,7 @@
 # Rewrite: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest -Dfurnace.craftLive.write=true (only after checking nothing went away)
 org/bukkit/craftbukkit/CraftChunk 35 447f3f20d238b7c6
 org/bukkit/craftbukkit/CraftChunkSnapshot 17 8cd55804720af49e
+org/bukkit/craftbukkit/CraftGameEvent 2 9f698d5b352c5d7f
 org/bukkit/craftbukkit/CraftJukeboxSong 3 8b4a7e1503c06d7b
 org/bukkit/craftbukkit/CraftLootTable 4 ab0ba08f58cfb0db
 org/bukkit/craftbukkit/CraftMusicInstrument 2 9f698d5b352c5d7f
