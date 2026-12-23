@@ -97,6 +97,9 @@ public class RemoveBlockGoal extends MoveToBlockGoal {
     }
 
     @Override
+    protected java.util.function.IntPredicate targetStates() { return s -> B.is(s, blockToRemove); }
+
+    @Override
     protected boolean isValidTarget(BlockLevel level, Pos pos) {
         // 바닐라: getChunk(FULL, false) 가 없으면 거짓
         if (!level.hasChunkAt(pos)) return false;

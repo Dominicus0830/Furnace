@@ -401,4 +401,24 @@ class ItemFunctionsTest {
                 + "{\"source\":\"missing\",\"target\":\"x\",\"op\":\"replace\"}]}", st, new LootParams().with(LootParams.THIS_ENTITY, self), 1L);
         assertNotNull(out.get("minecraft:custom_data"), "맞는 연산이 없으면 컴포넌트를 건드리지 않는다");
     }
+
+    /** SmeltItemFunction: 구운 결과의 컴포넌트를 살리고 개수는 원래 것. 레시피가 없으면 그대로. */
+    @Test
+    void furnaceSmeltKeepsCountAndResultComponents() {
+        LootWorld w = new LootWorld() {
+            public NoiseRandom random() { return new LegacyRandom(1L); }
+            public NoiseRandom randomSequence(ResourceId id) { return new LegacyRandom(1L); }
+            public LootStack smeltingResult(LootStack s) {
+                return s.is("minecraft:porkchop") ? LootStack.of("minecraft:cooked_porkchop", 1, java.util.Map.of("minecraft:max_stack_size", 16)) : null;
+            }
+        };
+        LootFunction f = LootFunction.parse(JsonParser.parseString("{\"function\":\"minecraft:furnace_smelt\"}"), regs);
+        LootContext ctx = new LootContext(null, w, new LootParams(), new LegacyRandom(1L));
+        LootStack cooked = f.apply(new LootStack("minecraft:porkchop", 3), ctx);
+        assertEquals("minecraft:cooked_porkchop", cooked.item());
+        assertEquals(3, cooked.count());
+        assertEquals(16, cooked.patch().get("minecraft:max_stack_size"));
+        LootStack stone = new LootStack("minecraft:bone", 2);
+        assertSame(stone, f.apply(stone, ctx));
+    }
 }

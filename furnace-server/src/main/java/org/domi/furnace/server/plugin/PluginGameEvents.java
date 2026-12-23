@@ -3490,7 +3490,7 @@ public final class PluginGameEvents implements GameEvents {
     /** 맞은 것을 API 로: 엔티티(용 몸통 조각은 용) 하나 또는 블록과 면. */
     private org.domi.furnace.api.entity.Entity hitEntity(org.domi.furnace.server.entity.Projectile.Hit hit) {
         if (hit == null || !hit.isEntity()) return null;
-        var t = hit.target();
+        var t = org.domi.furnace.server.entity.EntityTarget.unwrap(hit.target());
         if (t instanceof Player p) return host.player(p);
         return t instanceof org.domi.furnace.server.entity.EnderDragonPart part ? EntityHandle.of(host, part.parent) : t instanceof Entity e ? EntityHandle.of(host, e) : null;
     }

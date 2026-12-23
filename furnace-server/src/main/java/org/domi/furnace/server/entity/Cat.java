@@ -347,6 +347,9 @@ public class Cat extends TamableAnimal {
         }
 
         @Override
+        protected java.util.function.IntPredicate targetStates() { return s -> org.domi.furnace.server.block.B.isTag(s, "minecraft:beds"); }
+
+        @Override
         protected boolean isValidTarget(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
             return level.isEmptyBlock(pos.above()) && org.domi.furnace.server.block.B.isTag(level.getBlockState(pos), "minecraft:beds");
         }
@@ -379,6 +382,11 @@ public class Cat extends TamableAnimal {
         public void tick() {
             super.tick();
             cat.setInSittingPose(isReachedTarget());
+        }
+
+        @Override
+        protected java.util.function.IntPredicate targetStates() {
+            return s -> org.domi.furnace.server.block.B.is(s, "minecraft:chest") || org.domi.furnace.server.block.B.is(s, "minecraft:furnace") || org.domi.furnace.server.block.B.isTag(s, "minecraft:beds");
         }
 
         @Override
