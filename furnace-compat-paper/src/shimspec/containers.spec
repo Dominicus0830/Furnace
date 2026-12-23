@@ -83,3 +83,4 @@ class net.minecraft.world.inventory.ContainerListener
   dataChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V
 class net.minecraft.world.inventory.StackedContentsCompatible
   fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
+ref net.minecraft.world.CompoundContainer

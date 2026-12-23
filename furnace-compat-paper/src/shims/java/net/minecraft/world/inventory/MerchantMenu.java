@@ -5,6 +5,14 @@ class MerchantMenu {
 
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, Slot slot) { return false; }
 
+    /** 서버가 연 거래 창의 Bukkit 보기. 플러그인이 만든 거래 창은 {@code UnsupportedNmsCall}. */
+    public org.bukkit.craftbukkit.inventory.view.CraftMerchantView getBukkitView() {
+        if (!furnaceServerView()) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("MerchantMenu#getBukkitView", "a merchant menu a plugin created is not a window of the server");
+        }
+        return (org.bukkit.craftbukkit.inventory.view.CraftMerchantView) furnaceServerBukkitView(org.bukkit.craftbukkit.inventory.view.CraftMerchantView.class);
+    }
+
     /** 거래 소리는 서버 창이 스스로 낸다(Paper 의 서버 쪽 호출도 들리는 효과가 없다). */
     public void furnaceView$playTradeSound() {}
 

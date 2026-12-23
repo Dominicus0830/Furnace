@@ -111,6 +111,7 @@ public final class ShimMenuInnerProbe {
                 menu.setSynchronizer(null);
                 plugin(out);
                 factories(sp, out);
+                views(sp, out);
                 return null;
             });
             p.closeInventory();
@@ -124,6 +125,8 @@ public final class ShimMenuInnerProbe {
             server.onRegion(spot, () -> {
                 try {
                     AbstractContainerMenu menu = FieldRedirects.get$Player$containerMenu(sp);
+                    Object merchantView = call(menu, "getBukkitView");
+                    if (!(merchantView instanceof org.bukkit.inventory.view.MerchantView)) out.add("merchant view: " + merchantView);
                     Object offers = call(menu, "getOffers");
                     if (offers != call(menu, "getOffers")) out.add("getOffers gave another list object");
                     if (((List<?>) offers).size() != 1) out.add("offers: " + ((List<?>) offers).size());
@@ -188,6 +191,31 @@ public final class ShimMenuInnerProbe {
                 }
                 return null;
             });
+            p.closeInventory();
+            server.tick(2);
+            server.onRegion(spot, () -> {
+                at.getBlock().setType(Material.SMITHING_TABLE);
+                return null;
+            });
+            server.tick(2);
+            t.sendPacket(0x38, b -> {
+                Types.writeVarInt(b, 0);
+                b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
+                Types.writeVarInt(b, 1);
+                b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
+                b.writeBoolean(false);
+                Types.writeVarInt(b, 3);
+            });
+            server.tick(3);
+            server.onRegion(spot, () -> {
+                try {
+                    var view = (org.bukkit.inventory.InventoryView) call(FieldRedirects.get$Player$containerMenu(sp), "getBukkitView");
+                    if (view.getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.SMITHING) out.add("smithing view: " + view.getTopInventory().getType());
+                } catch (Throwable e) {
+                    out.add("smithing view: " + trace(e.getCause() == null ? e : e.getCause()));
+                }
+                return null;
+            });
             t.close();
         } finally {
             if (packs != null) packs.close();
@@ -221,6 +249,30 @@ public final class ShimMenuInnerProbe {
             }
         } catch (Exception e) {
             out.add("factories: " + trace(e));
+        }
+    }
+
+    /** 창의 Bukkit 보기: 인벤토리 창, 플러그인이 만든 상자(한 칸짜리·큰 상자). */
+    private static void views(ServerPlayer sp, List<String> out) {
+        try {
+            var type = Class.forName("net.minecraft.world.inventory.MenuType");
+            var chest = (AbstractContainerMenu) on(type.getField("GENERIC_9x3").get(null), "create", 140, sp.getInventory());
+            var view = (org.bukkit.inventory.InventoryView) call(chest, "getBukkitView");
+            if (view.getTopInventory().getSize() != 27) out.add("chest view size: " + view.getTopInventory().getSize());
+            var box = Class.forName("net.minecraft.world.CompoundContainer").getConstructor(net.minecraft.world.Container.class, net.minecraft.world.Container.class)
+                    .newInstance(new net.minecraft.world.SimpleContainer(27), new net.minecraft.world.SimpleContainer(27));
+            var six = (AbstractContainerMenu) Class.forName("net.minecraft.world.inventory.ChestMenu")
+                    .getMethod("sixRows", int.class, net.minecraft.world.entity.player.Inventory.class, net.minecraft.world.Container.class)
+                    .invoke(null, 141, sp.getInventory(), box);
+            var large = (org.bukkit.inventory.InventoryView) call(six, "getBukkitView");
+            if (large.getTopInventory().getSize() != 54 || !(large.getTopInventory() instanceof org.bukkit.inventory.DoubleChestInventory)) {
+                out.add("double chest view: " + large.getTopInventory());
+            }
+            var inventoryMenu = FieldRedirects.get$Player$inventoryMenu(sp);
+            var mine = (org.bukkit.inventory.InventoryView) call(inventoryMenu, "getBukkitView");
+            if (mine == null) out.add("no inventory view");
+        } catch (Throwable e) {
+            out.add("views: " + trace(e.getCause() == null ? e : e.getCause()));
         }
     }
 

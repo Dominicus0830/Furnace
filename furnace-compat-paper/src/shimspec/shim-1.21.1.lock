@@ -1234,6 +1234,8 @@ M	net/minecraft/util/valueproviders/WeightedListInt	getMinValue	()I	1	-
 M	net/minecraft/util/valueproviders/WeightedListInt	sample	(Lnet/minecraft/util/RandomSource;)I	1	-
 C	net/minecraft/world/BossEvent	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/Clearable	1537	java/lang/Object	-	-	-	paper-server-1.21.1
+C	net/minecraft/world/CompoundContainer	33	java/lang/Object	net/minecraft/world/Container	-	-	paper-server-1.21.1
+Q	net/minecraft/world/CompoundContainer
 C	net/minecraft/world/Container	1537	java/lang/Object	net/minecraft/world/Clearable	-	-	paper-server-1.21.1
 F	net/minecraft/world/Container	DEFAULT_DISTANCE_BUFFER	F	25	-
 F	net/minecraft/world/Container	MAX_STACK	I	25	-
