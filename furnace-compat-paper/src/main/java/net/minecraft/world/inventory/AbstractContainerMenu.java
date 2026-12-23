@@ -199,9 +199,16 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#getBukkitView", "a menu object a plugin created is not a window of the server");
     }
 
-    /** 호환 모듈 전용 — 서버가 연 창의 보기가 덮어쓴 Paper {@code getBukkitView()}(공변 반환형)의 몫: 그 플레이어가 지금 보는 Bukkit 창. */
-    public final org.bukkit.craftbukkit.inventory.CraftInventoryView furnaceServerBukkitView() {
-        return (org.bukkit.craftbukkit.inventory.CraftInventoryView) org.domi.furnace.compat.nms.NmsMenus.bukkitView(mirror.inventory().player, mirror.live());
+    /**
+     * 호환 모듈 전용 — 서버가 연 창의 보기가 덮어쓴 Paper {@code getBukkitView()}(공변 반환형)의 몫: 그 플레이어가 지금 보는 Bukkit 창.
+     * 열린 창이 그 종류의 보기가 아니면(Bukkit 이 만든 인벤토리를 연 창) {@code UnsupportedNmsCall}.
+     */
+    public final Object furnaceServerBukkitView(Class<?> type) {
+        var view = org.domi.furnace.compat.nms.NmsMenus.bukkitView(mirror.inventory().player, mirror.live());
+        if (!type.isInstance(view)) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AbstractContainerMenu#getBukkitView", "the open window has no " + type.getSimpleName());
+        }
+        return view;
     }
 
     /**
