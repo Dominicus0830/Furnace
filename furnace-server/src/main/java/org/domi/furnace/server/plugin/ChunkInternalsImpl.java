@@ -3736,6 +3736,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public int inventoryChangesNow(org.domi.furnace.api.entity.Player player) {
+        return serverPlayer(player, "Inventory#getTimesChanged").inventory().changes();
+    }
+
+    @Override
+    public String useItemOnAsPlayer(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Player player, int hand, int x, int y, int z,
+                                    int face, double hitX, double hitY, double hitZ, boolean inside) {
+        String what = "ServerPlayerGameMode#useItemOn";
+        if (!(player instanceof PlayerHandle ph)) throw new IllegalArgumentException("not a server player: " + player);
+        Region r = ownedLoaded(world, x >> 4, z >> 4, what);
+        if (r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4))) {
+            throw new IllegalStateException(what + ": the chunk at " + x + ", " + z + " is not loaded");
+        }
+        var p = ph.handle();
+        if (p.isDetached()) throw new IllegalArgumentException(what + ": the player is not connected");
+        var hit = new org.domi.furnace.server.block.Hit(new Pos(x, y, z), face, hitX, hitY, hitZ, inside);
+        return r.useItemOnAsPlayer(p, hand, hit).name();
+    }
+
+    @Override
     public BlockDestroy destroyBlockAsPlayer(org.domi.furnace.api.world.World world, org.domi.furnace.api.entity.Player player, int x, int y, int z,
                                              org.domi.furnace.api.item.ItemStack main, org.domi.furnace.api.item.ItemStack off) {
         String what = "ServerPlayerGameMode#destroyBlock";

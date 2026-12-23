@@ -1160,6 +1160,21 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("destroyBlockAsPlayer");
     }
 
+    /** 접속한 플레이어 인벤토리의 칸이 바뀐 횟수({@code Inventory#getTimesChanged}). 아무 스레드. */
+    default int inventoryChangesNow(org.domi.furnace.api.entity.Player player) {
+        throw new UnsupportedOperationException("inventoryChangesNow");
+    }
+
+    /**
+     * 칸 (x, z) 의 주인 스레드. 바닐라 {@code ServerPlayerGameMode#useItemOn}: 접속한 플레이어가 지금 손에 든 것으로 그 블록을 우클릭한 것과 같은
+     * 처리(PlayerInteractEvent → 블록 반응 → 아이템 사용). 거리·보호 검사와 팔 휘두르기는 하지 않는다(그것은 패킷 처리 쪽 일). face 는 바닐라
+     * Direction 번호, hit* 는 맞은 점. 돌려주는 값은 InteractionResult 이름. 청크가 로드되지 않았으면 IllegalStateException.
+     */
+    default String useItemOnAsPlayer(World world, org.domi.furnace.api.entity.Player player, int hand, int x, int y, int z, int face,
+                                     double hitX, double hitY, double hitZ, boolean inside) {
+        throw new UnsupportedOperationException("useItemOnAsPlayer");
+    }
+
     /** {@link #destroyBlockAsPlayer} 의 결과: 부쉈는가, 쓴 뒤 두 손(접속한 플레이어는 null). */
     record BlockDestroy(boolean destroyed, org.domi.furnace.api.item.ItemStack mainHand, org.domi.furnace.api.item.ItemStack offHand) {}
 

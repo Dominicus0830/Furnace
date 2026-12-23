@@ -55,6 +55,7 @@ class net.minecraft.world.entity.ai.goal.GoalSelector
   setControlFlag -> @hand read=any
   inactiveTick -> @hand read=any
   hasTasks -> @hand read=any
+  <init> -> @hand
 class net.minecraft.world.entity.ai.goal.AvoidEntityGoal
   maxDist:F => goal port
   sprintSpeedModifier:D => goal port
