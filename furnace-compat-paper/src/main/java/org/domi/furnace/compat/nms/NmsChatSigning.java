@@ -37,23 +37,39 @@ public final class NmsChatSigning {
 
     private NmsChatSigning() {}
 
-    /** 접속 하나의 보기 넷(처리기가 하나 들고 있어 물을 때마다 같은 객체다 — Paper 몸통은 이 객체를 잠근다). */
+    /** 접속 하나의 보기 넷(처리기가 하나 들고 있어 물을 때마다 같은 객체다 — Paper 몸통은 이 객체를 잠근다). 저마다 처음 물을 때 만든다. */
     public static final class Views {
         private final ChatSigning server;
-        private final Decoder decoder;
-        private final Validator lastSeen;
-        private final Cache signatures;
-        private final Chain chain;
         private final net.minecraft.server.level.ServerPlayer player;
+        private Decoder decoder;
+        private Validator lastSeen;
+        private Cache signatures;
+        private Chain chain;
         private RemoteChatSession session;
 
         public Views(ServerGamePacketListenerImpl listener) {
             this.player = listener.player;
             this.server = chat().signing(listener.player.getBukkitEntity().furnaceHandle());
-            this.decoder = new Decoder(server);
-            this.lastSeen = new Validator(server);
-            this.signatures = new Cache(server);
-            this.chain = new Chain(server);
+        }
+
+        private synchronized Decoder decoder() {
+            if (decoder == null) decoder = new Decoder(server);
+            return decoder;
+        }
+
+        private synchronized Validator lastSeen() {
+            if (lastSeen == null) lastSeen = new Validator(server);
+            return lastSeen;
+        }
+
+        private synchronized Cache signatures() {
+            if (signatures == null) signatures = new Cache(server);
+            return signatures;
+        }
+
+        private synchronized Chain chain() {
+            if (chain == null) chain = new Chain(server);
+            return chain;
         }
 
         /** 같은 세션이면 같은 객체(키 서명 배열 때문에 레코드 equals 가 배열 동일성을 본다). 플레이어 칸과 같은 세션이면 그 객체다. */
@@ -69,13 +85,13 @@ public final class NmsChatSigning {
 
     // ------------------------------------------------------------------ 칸(=> 줄)
 
-    public static SignedMessageChain.Decoder decoder(ServerGamePacketListenerImpl self) { return self.furnaceChat().decoder; }
+    public static SignedMessageChain.Decoder decoder(ServerGamePacketListenerImpl self) { return self.furnaceChat().decoder(); }
 
-    public static LastSeenMessagesValidator lastSeen(ServerGamePacketListenerImpl self) { return self.furnaceChat().lastSeen; }
+    public static LastSeenMessagesValidator lastSeen(ServerGamePacketListenerImpl self) { return self.furnaceChat().lastSeen(); }
 
-    public static MessageSignatureCache signatures(ServerGamePacketListenerImpl self) { return self.furnaceChat().signatures; }
+    public static MessageSignatureCache signatures(ServerGamePacketListenerImpl self) { return self.furnaceChat().signatures(); }
 
-    public static FutureChain chain(ServerGamePacketListenerImpl self) { return self.furnaceChat().chain; }
+    public static FutureChain chain(ServerGamePacketListenerImpl self) { return self.furnaceChat().chain(); }
 
     public static RemoteChatSession session(ServerGamePacketListenerImpl self) { return self.furnaceChat().session(); }
 
