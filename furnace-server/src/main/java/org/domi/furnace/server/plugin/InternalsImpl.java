@@ -896,6 +896,39 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public PackFiles packOpen(String id) {
+        var repo = packs();
+        var p = repo == null ? null : repo.pack(java.util.Objects.requireNonNull(id, "id"));
+        if (p == null) return null;
+        var open = p.open();
+        return new PackFiles() {
+            @Override
+            public java.util.concurrent.Callable<java.io.InputStream> root(String path) {
+                var s = open.getRootResource(path);
+                return s == null ? null : s::get;
+            }
+
+            @Override
+            public java.util.concurrent.Callable<java.io.InputStream> resource(String namespace, String path) {
+                var rid = org.domi.furnace.server.data.ResourceId.tryBuild(namespace, path);
+                var s = rid == null ? null : open.getResource(rid);
+                return s == null ? null : s::get;
+            }
+
+            @Override
+            public void list(String namespace, String dir, java.util.function.BiConsumer<String, java.util.concurrent.Callable<java.io.InputStream>> out) {
+                open.listResources(namespace, dir, (rid, s) -> out.accept(rid.namespace() + ":" + rid.path(), s::get));
+            }
+
+            @Override
+            public java.util.Set<String> namespaces() { return open.namespaces(); }
+
+            @Override
+            public void close() { open.close(); }
+        };
+    }
+
+    @Override
     public void packSetSelected(java.util.Collection<String> ids) {
         var repo = packs();
         if (repo == null) throw new UnsupportedOperationException("this server has no data packs");

@@ -285,3 +285,7 @@ ref net.minecraft.server.level.PlayerMap
   addPlayer
   getAllPlayers
   ignored
+# PackResources#getMetadataSection 의 인자(2026-12-23)
+ref net.minecraft.server.packs.metadata.MetadataSectionSerializer
+  getMetadataSectionName
+  fromJson

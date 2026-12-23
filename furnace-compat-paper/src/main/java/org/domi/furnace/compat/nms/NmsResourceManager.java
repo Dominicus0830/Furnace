@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import net.minecraft.server.packs.resources.IoSupplier;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -38,8 +39,13 @@ final class NmsResourceManager implements CloseableResourceManager {
     private Resource resource(Internals.DataResources.Resource r) {
         PackResources source = packs.get(r.packId());
         if (source == null) source = new NmsPackRepository.Opened(r.packId());
-        var open = r.open();
-        return new Resource(source, () -> {
+        return new Resource(source, supplier(r.open()));
+    }
+
+    /** 서버의 열기를 바닐라 {@code IoSupplier} 로. 없으면 null. */
+    static IoSupplier<InputStream> supplier(java.util.concurrent.Callable<InputStream> open) {
+        if (open == null) return null;
+        return () -> {
             try {
                 return open.call();
             } catch (IOException e) {
@@ -49,7 +55,7 @@ final class NmsResourceManager implements CloseableResourceManager {
             } catch (Exception e) {
                 throw NmsResourceManager.<RuntimeException>sneaky(new IOException(e));
             }
-        });
+        };
     }
 
     @SuppressWarnings("unchecked")
