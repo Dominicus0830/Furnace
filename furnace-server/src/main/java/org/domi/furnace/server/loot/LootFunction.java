@@ -138,8 +138,11 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
             }
             case "minecraft:furnace_smelt" -> (s, c) -> {
                 if (s.isEmpty()) return s;
-                String out = c.world().smeltingResult(s.item());
-                if (out != null) return new LootStack(out, s.count());
+                LootStack out = c.world().smeltingResult(s);
+                if (out != null && !out.isEmpty()) {
+                    out.setCount(s.count());
+                    return out;
+                }
                 LOG.warn("Couldn't smelt {} because there is no smelting recipe", s);
                 return s;
             };

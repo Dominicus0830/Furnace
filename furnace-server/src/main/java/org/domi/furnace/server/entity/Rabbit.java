@@ -397,6 +397,9 @@ public class Rabbit extends Animal {
         }
 
         @Override
+        protected java.util.function.IntPredicate targetStates() { return s -> B.is(s, "minecraft:farmland"); }
+
+        @Override
         protected boolean isValidTarget(BlockLevel level, Pos pos) {
             int state = level.getBlockState(pos);
             if (B.is(state, "minecraft:farmland") && wantsToRaid && !canRaid) {

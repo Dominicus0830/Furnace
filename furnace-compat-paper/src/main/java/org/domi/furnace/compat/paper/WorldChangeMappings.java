@@ -259,9 +259,12 @@ final class WorldChangeMappings {
                 f -> {
                     var e = Compat.entity(f.entity());
                     if (e == null || e instanceof org.bukkit.entity.Player) return null;
-                    // Paper doEntityAddEventCalling: 투사체는 ProjectileLaunchEvent, 탈것은 VehicleCreateEvent, 번개는 LightningStrikeEvent 로 나가고
-                    // EntitySpawnEvent 는 그 밖의 것만 받는다. 서버의 ProjectileLaunchEvent 는 EntitySpawnEvent 의 하위라 여기로 오므로 걸러 낸다.
-                    if (f instanceof org.domi.furnace.api.event.entity.ProjectileLaunchEvent || notEntitySpawnKind(f.entity().type())) return null;
+                    // Paper doEntityAddEventCalling: 투사체는 ProjectileLaunchEvent(처리기 목록이 같아 EntitySpawnEvent 리스너도 받는다),
+                    // 탈것은 VehicleCreateEvent, 번개는 LightningStrikeEvent 로 나간다.
+                    if (notEntitySpawnKind(f.entity().type())) return null;
+                    if (f instanceof org.domi.furnace.api.event.entity.ProjectileLaunchEvent && e instanceof org.bukkit.entity.Projectile) {
+                        return new org.bukkit.event.entity.ProjectileLaunchEvent(e);
+                    }
                     if (f instanceof org.domi.furnace.api.event.entity.ItemSpawnEvent && e instanceof org.bukkit.entity.Item item) {
                         return new org.bukkit.event.entity.ItemSpawnEvent(item);
                     }

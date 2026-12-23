@@ -18,8 +18,8 @@ public interface LootWorld {
 
     default boolean isThundering() { return false; }
 
-    /** 제련 결과 아이템 id(레시피가 없으면 null). */
-    default String smeltingResult(String item) { return null; }
+    /** 화로에서 구운 결과(getRecipeFor(SMELTING).getResultItem — 레시피가 없으면 null). 개수는 부르는 쪽이 원래 개수로 맞춘다. */
+    default LootStack smeltingResult(LootStack item) { return null; }
 
     /** 점수판 값(대상·목표·점수가 없으면 null). target = this/attacker/direct_attacker/attacking_player 또는 "fixed:<이름>". */
     default Integer score(LootContext ctx, String target, String objective) { return null; }
