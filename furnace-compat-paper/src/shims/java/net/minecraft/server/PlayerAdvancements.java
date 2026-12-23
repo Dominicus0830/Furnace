@@ -77,6 +77,49 @@ class PlayerAdvancements {
         return p != null && p.revoke(criterionName);
     }
 
+    /** 바닐라 비공개 asData: 하나라도 이룬 진행. */
+    private PlayerAdvancements.Data asData() { return org.domi.furnace.compat.nms.NmsAdvancementData.read(PlayerAdvancements.Data.CODEC, api()); }
+
+    /** 바닐라 비공개 applyFrom: 보상·알림 없이 진행만 덮어 넣는다. */
+    private void applyFrom(ServerAdvancementManager manager, PlayerAdvancements.Data data) {
+        org.domi.furnace.compat.nms.NmsAdvancementData.apply(PlayerAdvancements.Data.CODEC, api(), data);
+    }
+
+    /** 바닐라 비공개 startProgress: 그 진행을 과제의 조건에 맞춰 서버에 넣는다. */
+    private void startProgress(AdvancementHolder advancement, net.minecraft.advancements.AdvancementProgress progress) {
+        progress.update(advancement.value().requirements());
+        org.domi.furnace.compat.nms.NmsAdvancementData.apply(api(), advancement, progress);
+    }
+
+    /** 바닐라 비공개 load: 저장 파일을 지금 과제 표로 다시 읽는다. */
+    private void load(ServerAdvancementManager manager) {
+        var api = api();
+        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsReload(api);
+    }
+
+    private void markForVisibilityUpdate(AdvancementHolder advancement) {
+        var api = api();
+        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsMarkVisibility(api, advancement.id().toString());
+    }
+
+    /** 처음 쓸 때 서버가 보이는 집합을 베낀다. 여기서 바꾼 것은 서버로 보내지 않는다(서버는 같은 식으로 스스로 센다). */
+    private java.util.Set<String> furnaceVisible;
+
+    private void updateTreeVisibility(net.minecraft.advancements.AdvancementNode root, java.util.Set<AdvancementHolder> added,
+                                      java.util.Set<net.minecraft.resources.ResourceLocation> removed) {
+        if (furnaceVisible == null) {
+            var api = api();
+            furnaceVisible = new java.util.HashSet<>(api == null ? java.util.Set.<String>of() : org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsVisible(api));
+        }
+        net.minecraft.server.advancements.AdvancementVisibilityEvaluator.evaluateVisibility(root, node -> getOrStartProgress(node.holder()).isDone(),
+                (node, visible) -> {
+                    AdvancementHolder holder = node.holder();
+                    if (visible) {
+                        if (furnaceVisible.add(holder.id().toString())) added.add(holder);
+                    } else if (furnaceVisible.remove(holder.id().toString())) removed.add(holder.id());
+                });
+    }
+
     /** 바닐라 flushDirty: 바뀐 진행을 그 플레이어에게 바로 보낸다(서버가 틱마다도 보낸다). 인자 플레이어는 바닐라처럼 받는 쪽이다. */
     public void flushDirty(ServerPlayer player) {
         if (player.furnaceDetached()) return;

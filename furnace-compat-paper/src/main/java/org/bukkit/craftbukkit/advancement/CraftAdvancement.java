@@ -17,9 +17,25 @@ import org.domi.furnace.compat.paper.Compat;
 public class CraftAdvancement implements Advancement {
 
     private final String key;
+    /** 플러그인이 감싼 손잡이({@code AdvancementHolder#toBukkit}). 서버 목록에서 만든 것은 null — 부를 때 지금 목록에서 찾는다. */
+    private final net.minecraft.advancements.AdvancementHolder handle;
 
     public CraftAdvancement(String key) {
         this.key = key;
+        this.handle = null;
+    }
+
+    /** Paper 생성자. */
+    public CraftAdvancement(net.minecraft.advancements.AdvancementHolder handle) {
+        this.key = handle.id().toString();
+        this.handle = handle;
+    }
+
+    /** Paper getHandle: 이 과제의 NMS 손잡이(서버 목록의 것 — {@code MinecraftServer#getAdvancements} 의 {@code get} 과 같은 객체). */
+    public net.minecraft.advancements.AdvancementHolder getHandle() {
+        if (handle != null) return handle;
+        var now = org.domi.furnace.compat.nms.NmsServerResources.advancements(net.minecraft.server.MinecraftServer.getServer()).get(net.minecraft.resources.ResourceLocation.parse(key));
+        return Objects.requireNonNull(now, () -> "Advancement not loaded: " + key);
     }
 
     /** 서버 목록에 있는 과제만 감싼다. 없으면 null(Paper getAdvancement). */
