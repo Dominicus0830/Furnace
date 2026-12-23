@@ -69,7 +69,7 @@ public class RedstoneTorchBlock extends BaseTorchBlock {
     @Override
     public boolean isSignalSource(int state) { return true; }
 
-    private static boolean isToggledTooFrequently(BlockLevel level, Pos pos, boolean add) {
+    public static boolean isToggledTooFrequently(BlockLevel level, Pos pos, boolean add) {
         var toggles = level.redstoneTorchToggles();
         if (add) toggles.add(pos, level.gameTime());
         return toggles.count(pos) >= MAX_RECENT_TOGGLES;

@@ -3146,6 +3146,7 @@ final class BodyCopies {
         }
         mv.visitCode();
         String up = menus.isGoal(owner) && (mn.name + mn.desc).equals(OwnGoals.CAN_USE) ? OwnGoals.VIEW_CAN_USE
+                : menus.hasViewHook(owner, mn.name, mn.desc) ? ServerViewMenus.VIEW_HOOK
                 : menus.handSuper(owner, mn.name + mn.desc) == null ? null : model(owner).superName;
         ServerViewMenus.guard(mv, owner, mn.name, mn.desc, !frameAtStart, up);
         copy.instructions.accept(mv);

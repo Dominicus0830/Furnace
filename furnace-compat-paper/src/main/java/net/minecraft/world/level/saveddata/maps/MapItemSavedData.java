@@ -34,6 +34,15 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
      */
     public final java.util.Map<String, MapDecoration> decorations;
     private final NmsMapCarriers carriers = new NmsMapCarriers(this);
+    /** Paper 공개 필드: 깃발 표식(id → 깃발). 읽을 때마다 {@link #getBanners} 를 비춘다 — 넣고 빼는 것은 {@link #toggleBanner} 라 직접 쓰면 UnsupportedOperationException. */
+    public final java.util.Map<String, MapBanner> bannerMarkers = new java.util.AbstractMap<>() {
+        @Override
+        public java.util.Set<java.util.Map.Entry<String, MapBanner>> entrySet() {
+            var out = new java.util.LinkedHashMap<String, MapBanner>();
+            for (MapBanner b : getBanners()) out.put("banner-" + b.pos().getX() + "," + b.pos().getY() + "," + b.pos().getZ(), b);   // 바닐라 MapBanner#getId
+            return java.util.Collections.unmodifiableMap(out).entrySet();
+        }
+    };
     /** 바닐라 공개 필드: 이 지도를 든 사람들. 서버 목록을 읽을 때마다 비춘다 — 넣고 빼는 것은 서버({@link #tickCarriedBy}·{@link #getHoldingPlayer})가 해서 직접 쓰면 UnsupportedOperationException. */
     public final java.util.List<HoldingPlayer> carriedBy = carriers.list();
     /** 바닐라 공개 필드: 플레이어 → 든 사람({@link #carriedBy} 와 같은 보기). */

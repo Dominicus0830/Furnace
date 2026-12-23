@@ -4,4 +4,6 @@ package net.minecraft.world.inventory;
 class MerchantMenu {
 
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, Slot slot) { return false; }
+
+    public void furnaceView$tryMoveItems(int index) { org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.MerchantMenu$tryMoveItems(this, index); }
 }

@@ -25,6 +25,19 @@ public final class ShimBlockCacheProbe {
 
     static boolean faceEmpty(BlockState s, Direction d) { return s.getFaceOcclusionShape(null, BlockPos.ZERO, d).furnaceBoxes().length == 0; }
 
+    static Object call(Object target, String name, Object... args) throws Exception {
+        for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) {
+            for (var m : c.getDeclaredMethods()) {
+                if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                    m.setAccessible(true);
+                    return m.invoke(target, args);
+                }
+            }
+        }
+        throw new NoSuchMethodException(name);
+    }
+
+    @SuppressWarnings("unchecked")
     public static List<String> run() throws Exception {
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start();
         List<String> out = new ArrayList<>();
@@ -44,6 +57,30 @@ public final class ShimBlockCacheProbe {
             check(out, "bottom slab up", true, faceEmpty(slab, Direction.UP));
             // 두 번째 물음은 같은 값(캐시)
             check(out, "stone skylight again", false, stone.propagatesSkylightDown(null, BlockPos.ZERO));
+            // 플러그인이 새로 만든 상태: 속성과 블록 성질을 읽을 수 있고 표준 객체는 아니다
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            var type = (net.minecraft.world.level.block.state.properties.Property) Blocks.OAK_SLAB.getStateDefinition().getProperty("type");
+            BlockState top = (BlockState) slab.cycle(type);
+            var values = new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>>(top.getValues());
+            BlockState made = new BlockState(Blocks.OAK_SLAB, values, null);
+            check(out, "made state is new object", false, made == top);
+            check(out, "made block", Blocks.OAK_SLAB, made.getBlock());
+            check(out, "made type", top.getValue(type), made.getValue(type));
+            check(out, "made state id", top.furnaceStateId(), made.furnaceStateId());
+            check(out, "made face up", faceEmpty(top, Direction.UP), faceEmpty(made, Direction.UP));
+            // 값 메서드(2026-12-23): 속성 번호, 담장 모양 번호, 액체 상태, 표시 이름
+            var power = (net.minecraft.world.level.block.state.properties.IntegerProperty) Blocks.REDSTONE_WIRE.getStateDefinition().getProperty("power");
+            check(out, "power id", 7, power.getIdFor(7));
+            check(out, "power id out of range", -1, power.getIdFor(16));
+            check(out, "slab type id", 2, ((net.minecraft.world.level.block.state.properties.Property<net.minecraft.world.level.block.state.properties.SlabType>)
+                    (Object) type).getIdFor(net.minecraft.world.level.block.state.properties.SlabType.DOUBLE));
+            var north = (net.minecraft.world.level.block.state.properties.Property<Boolean>) (Object) Blocks.OAK_FENCE.getStateDefinition().getProperty("north");
+            BlockState fence = Blocks.OAK_FENCE.defaultBlockState().setValue(north, true);
+            check(out, "fence index north", 4, call(Blocks.OAK_FENCE, "getAABBIndex", fence));
+            var fluid = (net.minecraft.world.level.material.FluidState) call(Blocks.WATER, "getFluidState", Blocks.WATER.defaultBlockState());
+            check(out, "water fluid", Blocks.WATER.defaultBlockState().getFluidState(), fluid);
+            check(out, "item id", "item.minecraft.apple", call(net.minecraft.world.item.Items.APPLE, "getOrCreateDescriptionId"));
+            check(out, "structure mode name", true, net.minecraft.world.level.block.state.properties.StructureMode.SAVE.getDisplayName() != null);
         } finally {
             server.close();
         }

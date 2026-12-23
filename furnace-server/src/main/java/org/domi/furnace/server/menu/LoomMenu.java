@@ -76,6 +76,8 @@ public class LoomMenu extends AbstractContainerMenu {
 
     public List<String> selectablePatterns() { return selectablePatterns; }
 
+    public int selectablePatternCount() { return selectablePatterns.size(); }
+
     public int selectedBannerPatternIndex() { return selectedBannerPatternIndex.get(); }
 
     @Override public int[] containerBlockPos() { return blockPos; }

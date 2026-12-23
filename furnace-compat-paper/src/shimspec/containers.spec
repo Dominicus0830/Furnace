@@ -31,8 +31,10 @@ class net.minecraft.world.inventory.RecipeBookMenu
   getSize
   shouldMoveToInventory
 # 위 메서드의 서술자에 나오는 형식(선언만)
+ref net.minecraft.world.item.crafting.CustomRecipe
 ref net.minecraft.world.entity.player.StackedContents
   <init>()V
+  accountStack(Lnet/minecraft/world/item/ItemStack;I)V
   contents
   getStackingIndex
   take

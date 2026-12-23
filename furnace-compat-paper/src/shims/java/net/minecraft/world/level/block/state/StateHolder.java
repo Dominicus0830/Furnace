@@ -33,6 +33,12 @@ class StateHolder {
         this.propertiesCodec = createPropertiesCodec();
     }
 
+    /** Paper 생성자. 코덱은 넘겨받은 것 대신 늘 만드는 것을 쓴다. */
+    protected StateHolder(O owner, it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<Property<?>, Comparable<?>> values,
+            com.mojang.serialization.MapCodec<S> propertiesCodec) {
+        this(owner, (Map<Property<?>, Comparable<?>>) values);
+    }
+
     /** DFU 가 보일 때만 코덱을 만든다(DFU 타입은 이 클래스를 로드할 때가 아니라 여기서 처음 쓰인다). */
     private com.mojang.serialization.MapCodec<S> createPropertiesCodec() {
         if (!org.domi.furnace.compat.nms.NmsDfu.visible()) return null;

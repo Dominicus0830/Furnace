@@ -64,4 +64,15 @@ public class CraftSign extends CraftBlockEntityState implements org.bukkit.block
         front.applyTo();
         back.applyTo();
     }
+
+    /** Paper: 표지판 네 줄. 모자라거나 null 인 줄은 빈 글. */
+    public static net.minecraft.network.chat.Component[] sanitizeLines(java.util.List<? extends net.kyori.adventure.text.Component> lines) {
+        net.minecraft.network.chat.Component[] out = new net.minecraft.network.chat.Component[4];
+        for (int i = 0; i < 4; i++) {
+            out[i] = i < lines.size() && lines.get(i) != null
+                    ? io.papermc.paper.adventure.PaperAdventure.asVanilla((net.kyori.adventure.text.Component) lines.get(i))
+                    : net.minecraft.network.chat.Component.literal("");
+        }
+        return out;
+    }
 }

@@ -70,6 +70,12 @@ class BlockBehaviour {
             this.destroySpeed = org.domi.furnace.compat.nms.NmsBlockStates.table().destroySpeed()[furnaceStateId];
         }
 
+        /** Paper 생성자 — {@code BlockState} 의 것 참고. */
+        protected BlockStateBase(Block owner, it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<Property<?>, Comparable<?>> values,
+            com.mojang.serialization.MapCodec<BlockState> propertiesCodec) {
+            this(owner, (Map<Property<?>, Comparable<?>>) values, owner.furnaceStateIdOf(values));
+        }
+
         /** 호환 모듈 전용 — 바닐라 상태 번호(= {@code Block.getId(this)}). */
         public final int furnaceStateId() { return furnaceStateId; }
 
