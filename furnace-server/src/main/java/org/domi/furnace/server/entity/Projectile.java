@@ -299,8 +299,9 @@ public abstract class Projectile extends Entity {
         double[] bestP = null;
         // 바닐라 Level.getEntities: 드래곤이 잡히면 바로 뒤에 파트 8개를 상자 검사 없이 조건만으로 붙인다
         java.util.List<Targetable> cands = new java.util.ArrayList<>();
-        for (Entity e : level.getEntities(this, box, x -> true)) {
-            if (e instanceof Targetable t) cands.add(t);
+        // 맞을 수 있는 종류만 훑는다 — 투사체·아이템이 몰린 곳에서 서로를 모두 견주지 않는다
+        for (Entity e : level.getEntitiesOfType(Targetable.class, box, x -> x != this)) {
+            cands.add((Targetable) e);
             if (e instanceof EnderDragon d) java.util.Collections.addAll(cands, d.subEntities);
         }
         for (Targetable t : cands) {

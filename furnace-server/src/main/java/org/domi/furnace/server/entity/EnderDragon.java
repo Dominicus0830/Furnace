@@ -273,7 +273,7 @@ public class EnderDragon extends Mob implements Enemy {
         if (random.nextInt(10) == 0) {
             EndCrystal best = null;
             double bestD = Double.MAX_VALUE;
-            for (Entity e : level.getEntities(this, boundingBox().inflate(32.0), en -> en instanceof EndCrystal)) {
+            for (Entity e : level.getEntitiesOfType(EndCrystal.class, boundingBox().inflate(32.0), null)) {
                 double dx = e.x() - x(), dy = e.y() - y(), dz = e.z() - z();
                 double d = dx * dx + dy * dy + dz * dz;
                 if (d < bestD) {
@@ -293,7 +293,7 @@ public class EnderDragon extends Mob implements Enemy {
     private void knockBack(AABB box) {
         AABB bb = body.boundingBox();
         double cx = (bb.minX() + bb.maxX()) / 2.0, cz = (bb.minZ() + bb.maxZ()) / 2.0;
-        for (Entity e : level.getEntities(this, box, en -> en instanceof LivingEntity)) {
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, en -> en != this)) {
             LivingEntity le = (LivingEntity) e;
             double dx = e.x() - cx, dz = e.z() - cz;
             double d = Math.max(dx * dx + dz * dz, 0.1);
@@ -319,7 +319,7 @@ public class EnderDragon extends Mob implements Enemy {
 
     /** 머리·목에 닿은 것에 10 피해. */
     private void hurtAll(AABB box) {
-        for (Entity e : level.getEntities(this, box, en -> en instanceof LivingEntity)) {
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, en -> en != this)) {
             ((LivingEntity) e).hurtByMob(new Damage("mob_attack", false, false, false), 10.0F, this);
             EnchantEffects.thorns(level, (LivingEntity) e, this);
         }
