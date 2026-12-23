@@ -52,6 +52,8 @@ class net.minecraft.world.item.DyeItem
 class net.minecraft.world.item.SpawnEggItem
   defaultType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.spawnEggType pure
   BY_ID = org.domi.furnace.compat.nms.NmsItemFields.spawnEggs()
+  backgroundColor:I => NmsItemFields.spawnEggBackground pure   # 알 색은 서버 표(첫 기동 때 바닐라 jar 에서 뽑는다)
+  highlightColor:I => NmsItemFields.spawnEggHighlight pure
 class net.minecraft.world.item.BucketItem
   content:Lnet/minecraft/world/level/material/Fluid; => NmsItemFields.bucketContent pure
   # 게으른 정적 칸: Paper 도 처음엔 null 이고 쓰는 곳이 모두 Paper 몸통(양동이 비우기 이벤트가 잠깐 담는다)

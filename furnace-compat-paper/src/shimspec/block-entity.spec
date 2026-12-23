@@ -36,7 +36,13 @@ class net.minecraft.world.level.block.entity.BarrelBlockEntity
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 ref net.minecraft.world.level.block.entity.BeaconBlockEntity$BeaconBeamSection
   <init>(I)V
+# 블록 엔티티 틱(12-23): 플러그인이 부르는 틱·틱커는 서버 블록 엔티티의 틱을 그 칸의 주인 스레드에서 한 번 돌린다(광선 훑기·효과·이벤트는 서버 몫)
+ref net.minecraft.world.level.block.entity.BlockEntityTicker
+  tick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+class net.minecraft.world.level.block.TrialSpawnerBlock
+  getTicker -> org.domi.furnace.compat.nms.NmsBlockEntityTicks.trialSpawnerTicker read=any
 class net.minecraft.world.level.block.entity.BeaconBlockEntity
+  tick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BeaconBlockEntity;)V -> org.domi.furnace.compat.nms.NmsBlockEntityTicks.beacon read=any   # 스레드 규칙은 블록 엔티티 쓰기 경로가 본다
   beamSections:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBeaconBeams.sections pure   # 색 구간은 서버에 없어 물을 때 블록을 훑는다
   dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.beaconData port   # 창 숫자(12-22 2차)
   primaryPower:Lnet/minecraft/core/Holder; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary port write   # 서버 신호기 효과(12-22)

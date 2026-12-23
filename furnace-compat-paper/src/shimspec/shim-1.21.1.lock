@@ -4406,7 +4406,9 @@ C	net/minecraft/world/item/SolidBucketItem	33	net/minecraft/world/item/BlockItem
 F	net/minecraft/world/item/SolidBucketItem	placeSound	Lnet/minecraft/sounds/SoundEvent;	18	-
 C	net/minecraft/world/item/SpawnEggItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/item/SpawnEggItem	BY_ID	Ljava/util/Map;	26	Ljava/util/Map<Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/Mob;>;Lnet/minecraft/world/item/SpawnEggItem;>;
+F	net/minecraft/world/item/SpawnEggItem	backgroundColor	I	18	-
 F	net/minecraft/world/item/SpawnEggItem	defaultType	Lnet/minecraft/world/entity/EntityType;	18	Lnet/minecraft/world/entity/EntityType<*>;
+F	net/minecraft/world/item/SpawnEggItem	highlightColor	I	18	-
 C	net/minecraft/world/item/SpectralArrowItem	33	net/minecraft/world/item/ArrowItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SplashPotionItem	33	net/minecraft/world/item/ThrowablePotionItem	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/item/SpyglassItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.21.1
@@ -5189,6 +5191,7 @@ C	net/minecraft/world/level/block/TrapDoorBlock	33	net/minecraft/world/level/blo
 F	net/minecraft/world/level/block/TrapDoorBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/TrappedChestBlock	33	net/minecraft/world/level/block/ChestBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/TrialSpawnerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
+M	net/minecraft/world/level/block/TrialSpawnerBlock	getTicker	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/block/entity/BlockEntityTicker;	1	<T:Lnet/minecraft/world/level/block/entity/BlockEntity;>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntityType<TT;>;)Lnet/minecraft/world/level/block/entity/BlockEntityTicker<TT;>;
 C	net/minecraft/world/level/block/TripWireBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/TripWireBlock	hook	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/TripWireHookBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -5276,6 +5279,7 @@ F	net/minecraft/world/level/block/entity/BeaconBlockEntity	lockKey	Lnet/minecraf
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	name	Lnet/minecraft/network/chat/Component;	1	-
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	primaryPower	Lnet/minecraft/core/Holder;	1	Lnet/minecraft/core/Holder<Lnet/minecraft/world/effect/MobEffect;>;
 F	net/minecraft/world/level/block/entity/BeaconBlockEntity	secondaryPower	Lnet/minecraft/core/Holder;	1	Lnet/minecraft/core/Holder<Lnet/minecraft/world/effect/MobEffect;>;
+M	net/minecraft/world/level/block/entity/BeaconBlockEntity	tick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BeaconBlockEntity;)V	9	-
 C	net/minecraft/world/level/block/entity/BeaconBlockEntity$BeaconBeamSection	33	java/lang/Object	-	-	9	paper-server-1.21.1
 Q	net/minecraft/world/level/block/entity/BeaconBlockEntity$BeaconBeamSection
 M	net/minecraft/world/level/block/entity/BeaconBlockEntity$BeaconBeamSection	<init>	(I)V	1	-
@@ -5308,6 +5312,10 @@ F	net/minecraft/world/level/block/entity/BellBlockEntity	ticks	I	1	-
 C	net/minecraft/world/level/block/entity/BlastFurnaceBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/entity/BlockEntity	1057	java/lang/Object	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BlockEntity	persistentDataContainer	Lorg/bukkit/craftbukkit/persistence/CraftPersistentDataContainer;	1	-
+C	net/minecraft/world/level/block/entity/BlockEntityTicker	1537	java/lang/Object	-	<T:Lnet/minecraft/world/level/block/entity/BlockEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/BlockEntityTicker
+A	net/minecraft/world/level/block/entity/BlockEntityTicker	Ljava/lang/FunctionalInterface;
+M	net/minecraft/world/level/block/entity/BlockEntityTicker	tick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	1025	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;TT;)V
 C	net/minecraft/world/level/block/entity/BlockEntityType	33	java/lang/Object	-	<T:Lnet/minecraft/world/level/block/entity/BlockEntity;>Ljava/lang/Object;	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/BlockEntityType	builtInRegistryHolder	Lnet/minecraft/core/Holder$Reference;	18	Lnet/minecraft/core/Holder$Reference<Lnet/minecraft/world/level/block/entity/BlockEntityType<*>;>;
 C	net/minecraft/world/level/block/entity/BrewingStandBlockEntity	33	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer	-	-	paper-server-1.21.1
