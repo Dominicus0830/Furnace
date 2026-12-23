@@ -4450,6 +4450,10 @@ R	net/minecraft/world/item/alchemy/PotionContents	customColor	Ljava/util/Optiona
 R	net/minecraft/world/item/alchemy/PotionContents	customEffects	Ljava/util/List;	Ljava/util/List<Lnet/minecraft/world/effect/MobEffectInstance;>;
 C	net/minecraft/world/item/component/CustomModelData	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/item/component/CustomModelData	value	I	-
+C	net/minecraft/world/item/component/ItemAttributeModifiers	65585	java/lang/Record	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/item/component/ItemAttributeModifiers
+R	net/minecraft/world/item/component/ItemAttributeModifiers	modifiers	Ljava/util/List;	-
+R	net/minecraft/world/item/component/ItemAttributeModifiers	showInTooltip	Z	-
 C	net/minecraft/world/item/component/ResolvableProfile	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 R	net/minecraft/world/item/component/ResolvableProfile	name	Ljava/util/Optional;	Ljava/util/Optional<Ljava/lang/String;>;
 R	net/minecraft/world/item/component/ResolvableProfile	id	Ljava/util/Optional;	Ljava/util/Optional<Ljava/util/UUID;>;
@@ -5041,6 +5045,12 @@ C	net/minecraft/world/level/block/MagmaBlock	33	net/minecraft/world/level/block/
 C	net/minecraft/world/level/block/MangroveLeavesBlock	33	net/minecraft/world/level/block/LeavesBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MangrovePropaguleBlock	33	net/minecraft/world/level/block/SaplingBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MangroveRootsBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/Mirror	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/Mirror;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.1
+E	net/minecraft/world/level/block/Mirror	3
+F	net/minecraft/world/level/block/Mirror	FRONT_BACK	Lnet/minecraft/world/level/block/Mirror;	16409	-
+F	net/minecraft/world/level/block/Mirror	LEFT_RIGHT	Lnet/minecraft/world/level/block/Mirror;	16409	-
+F	net/minecraft/world/level/block/Mirror	NONE	Lnet/minecraft/world/level/block/Mirror;	16409	-
+M	net/minecraft/world/level/block/Mirror	symbol	()Lnet/minecraft/network/chat/Component;	1	-
 C	net/minecraft/world/level/block/MossBlock	33	net/minecraft/world/level/block/Block	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MudBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/MultifaceBlock	1057	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
@@ -5101,6 +5111,17 @@ C	net/minecraft/world/level/block/SculkBlock	33	net/minecraft/world/level/block/
 C	net/minecraft/world/level/block/SculkCatalystBlock	33	net/minecraft/world/level/block/BaseEntityBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SculkSensorBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/SculkShriekerBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/SculkSpreader	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	net/minecraft/world/level/block/SculkSpreader
+F	net/minecraft/world/level/block/SculkSpreader	cursors	Ljava/util/List;	2	Ljava/util/List<Lnet/minecraft/world/level/block/SculkSpreader$ChargeCursor;>;
+F	net/minecraft/world/level/block/SculkSpreader	level	Lnet/minecraft/world/level/Level;	1	-
+C	net/minecraft/world/level/block/SculkSpreader$ChargeCursor	33	java/lang/Object	-	-	9	paper-server-1.21.1
+Q	net/minecraft/world/level/block/SculkSpreader$ChargeCursor
+F	net/minecraft/world/level/block/SculkSpreader$ChargeCursor	charge	I	0	-
+F	net/minecraft/world/level/block/SculkSpreader$ChargeCursor	decayDelay	I	2	-
+F	net/minecraft/world/level/block/SculkSpreader$ChargeCursor	facings	Ljava/util/Set;	2	Ljava/util/Set<Lnet/minecraft/core/Direction;>;
+F	net/minecraft/world/level/block/SculkSpreader$ChargeCursor	pos	Lnet/minecraft/core/BlockPos;	2	-
+F	net/minecraft/world/level/block/SculkSpreader$ChargeCursor	updateDelay	I	2	-
 C	net/minecraft/world/level/block/SculkVeinBlock	33	net/minecraft/world/level/block/MultifaceBlock	net/minecraft/world/level/block/SculkBehaviour,net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/SculkVeinBlock	sameSpaceSpreader	Lnet/minecraft/world/level/block/MultifaceSpreader;	18	-
 F	net/minecraft/world/level/block/SculkVeinBlock	veinSpreader	Lnet/minecraft/world/level/block/MultifaceSpreader;	18	-
@@ -5435,7 +5456,10 @@ C	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	1057	n
 F	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	lootTable	Lnet/minecraft/resources/ResourceKey;	1	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
 F	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	lootTableSeed	J	1	-
 F	net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
-C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	-	-	paper-server-1.21.1
+C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider	Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/level/gameevent/GameEventListener$Provider<Lnet/minecraft/world/level/block/entity/SculkCatalystBlockEntity$CatalystListener;>;	-	paper-server-1.21.1
+F	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity	catalystListener	Lnet/minecraft/world/level/block/entity/SculkCatalystBlockEntity$CatalystListener;	18	-
+C	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity$CatalystListener	33	java/lang/Object	net/minecraft/world/level/gameevent/GameEventListener	-	9	paper-server-1.21.1
+Q	net/minecraft/world/level/block/entity/SculkCatalystBlockEntity$CatalystListener
 C	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/level/gameevent/GameEventListener$Provider,net/minecraft/world/level/gameevent/vibrations/VibrationSystem	Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/level/gameevent/GameEventListener$Provider<Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Listener;>;Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem;	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	lastVibrationFrequency	I	1	-
 F	net/minecraft/world/level/block/entity/SculkSensorBlockEntity	rangeOverride	Ljava/lang/Integer;	1	-
@@ -7247,6 +7271,7 @@ H	net/minecraft/world/level/block/ChangeOverTimeBlock	getNext	(Lnet/minecraft/wo
 H	net/minecraft/world/level/block/LiquidBlockContainer	canPlaceLiquid	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z	1025	-
 H	net/minecraft/world/level/block/LiquidBlockContainer	placeLiquid	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Z	1025	-
 H	net/minecraft/world/level/block/Portal	getPortalDestination	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/portal/DimensionTransition;	1025	-
+H	net/minecraft/world/level/block/SculkBehaviour	attemptUseCharge	(Lnet/minecraft/world/level/block/SculkSpreader$ChargeCursor;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/block/SculkSpreader;Z)I	1025	-
 H	net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	1025	-
 H	net/minecraft/world/level/block/entity/Hopper	getLevelX	()D	1025	-
 H	net/minecraft/world/level/block/entity/Hopper	getLevelY	()D	1025	-

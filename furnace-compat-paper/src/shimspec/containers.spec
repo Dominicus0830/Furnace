@@ -84,3 +84,4 @@ class net.minecraft.world.inventory.ContainerListener
 class net.minecraft.world.inventory.StackedContentsCompatible
   fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
 ref net.minecraft.world.CompoundContainer
+ref net.minecraft.world.item.component.ItemAttributeModifiers
