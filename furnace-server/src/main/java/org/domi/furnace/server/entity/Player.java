@@ -916,6 +916,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         bumpRoster();
         org.domi.furnace.server.entity.view.EntityViewRules.playerGone(this);   // 이 접속으로 건 보이기·변장 규칙
         apiTasks.retire();   // 플러그인 EntityScheduler: 접속 종료 = 엔티티가 사라짐
+        for (var m : heldMaps) release(m);
     }
 
     // ------------------------------------------------------------------ 플러그인(EntityScheduler·영속 데이터)
@@ -3313,6 +3314,23 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     // ---- 지도(MapData.Viewer)
     @Override public boolean removed() { return disconnected; }
+
+    /** 나를 든 사람으로 적어 둔 지도들 — 나갈 때 지도 쪽에서 나를 놓게 한다. */
+    private final java.util.Set<org.domi.furnace.server.map.MapData> heldMaps = java.util.concurrent.ConcurrentHashMap.newKeySet(1);
+
+    @Override
+    public void mapHeld(org.domi.furnace.server.map.MapData map) {
+        heldMaps.add(map);
+        if (disconnected) release(map);   // 나가는 중에 region 이 한 번 더 갱신했다(다른 지도의 잠금은 잡지 않는다)
+    }
+
+    @Override
+    public void mapDropped(org.domi.furnace.server.map.MapData map) { heldMaps.remove(map); }
+
+    private void release(org.domi.furnace.server.map.MapData map) {
+        heldMaps.remove(map);
+        map.playerGone(this);
+    }
 
     // 지금 있는 차원(레벨 키). 차원 이동 때 연결 스레드가 바꾸고 어디서나 읽는다.
     private volatile String dimension = "minecraft:overworld";
