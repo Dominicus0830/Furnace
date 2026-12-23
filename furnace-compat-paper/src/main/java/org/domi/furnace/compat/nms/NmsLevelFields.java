@@ -21,4 +21,32 @@ public final class NmsLevelFields {
 
     /** {@code Level.thunderLevel}: 서버 날씨 시계의 천둥 세기(보간 전, 비 세기를 곱하지 않은 값). */
     public static float thunderLevel(net.minecraft.world.level.Level self) { return self.getWorld().furnaceHandle().thunderStrength(); }
+
+    /** {@code ServerLevel.structureCheck}. */
+    public static net.minecraft.world.level.levelgen.structure.StructureCheck structureCheck(net.minecraft.server.level.ServerLevel self) { return self.furnaceStructureCheck(); }
+
+    /** {@code ServerLevel.wireHandler}: 대체 레드스톤 계산기(alternate-current). 서버 레드스톤은 이것을 쓰지 않고, 플러그인이 부르면 이 레벨에 쓴다. */
+    public static alternate.current.wire.WireHandler wireHandler(net.minecraft.server.level.ServerLevel self) { return self.furnaceWireHandler(); }
+
+    /** {@code DistanceManager.playersPerChunk}: 플레이어가 있는 청크 → 그 플레이어들(지금 자리로 만든 사본 — 서버가 플레이어를 옮길 때 스스로 센다). */
+    public static it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.objects.ObjectSet<net.minecraft.server.level.ServerPlayer>> playersPerChunk(
+            net.minecraft.server.level.DistanceManager self) {
+        var out = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.objects.ObjectSet<net.minecraft.server.level.ServerPlayer>>();
+        for (var p : self.moonrise$getChunkMap().level.players()) {
+            out.computeIfAbsent(p.chunkPosition().toLong(), k -> new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>()).add(p);
+        }
+        return it.unimi.dsi.fastutil.longs.Long2ObjectMaps.unmodifiable(out);
+    }
+
+    /** 폭발 가림 값 한 틱치. */
+    public record Densities(long tick, java.util.Map<Object, Object> values) {}
+
+    /** {@code Level.explosionDensityCache}: Paper 는 틱마다 비운다 — 틱이 바뀌면 새 표를 준다. 여러 region 이 함께 써도 되는 표다. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static java.util.Map explosionDensityCache(net.minecraft.world.level.Level self) {
+        long now = org.domi.furnace.api.Furnace.server().currentTick();
+        Densities d = self.furnaceDensities;
+        if (d == null || d.tick() != now) self.furnaceDensities = d = new Densities(now, new java.util.concurrent.ConcurrentHashMap<>());
+        return d.values();
+    }
 }

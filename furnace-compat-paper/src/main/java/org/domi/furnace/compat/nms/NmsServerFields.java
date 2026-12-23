@@ -181,15 +181,6 @@ public final class NmsServerFields {
         return locale == null ? "en_us" : locale.toString().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** {@code MinecraftServer.onlineMode}: server.properties online-mode. */
-    public static boolean onlineMode(MinecraftServer self) { return org.domi.furnace.compat.paper.Compat.furnace().onlineMode(); }
-
-    /** {@code MinecraftServer.port}: 서버가 듣는 포트(바닐라 전용 서버는 시작 때 설정 값으로 맞춘다). */
-    public static int port(MinecraftServer self) { return org.domi.furnace.api.internal.Internals.get().serverSettings().port(); }
-
-    /** {@code MinecraftServer.singleplayerProfile}: 전용 서버는 늘 null(싱글플레이 열기 서버가 아니다). */
-    public static com.mojang.authlib.GameProfile singleplayerProfile(MinecraftServer self) { return null; }
-
     /** {@code StatsCounter.stats}: 서버 통계를 비추는 맵 보기(통계 보기마다 하나). 서버에 주인이 없는 통계 객체는 이 서버에서 만들어지지 않는다. */
     public static it.unimi.dsi.fastutil.objects.Object2IntMap statsMap(net.minecraft.stats.StatsCounter self) {
         if (self instanceof net.minecraft.stats.ServerStatsCounter server) return server.furnaceStatsView();

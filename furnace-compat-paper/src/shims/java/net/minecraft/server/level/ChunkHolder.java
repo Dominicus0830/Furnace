@@ -57,6 +57,13 @@ class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.
         throw new UnsupportedOperationException("the server records sent chunks itself (chunk " + pos + ")");
     }
 
+    /** 바닐라: 그 구역의 빛을 이번 틱 끝에 보는 사람들에게 다시 보낸다. 다른 스레드에서 부르면 그 청크의 region 에 맡긴다. */
+    public void sectionLightChanged(net.minecraft.world.level.LightLayer lightType, int y) {
+        var w = level.getWorld().furnaceHandle();
+        org.domi.furnace.compat.nms.NmsOwner.call(w, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(), "ChunkHolder#sectionLightChanged",
+                () -> org.domi.furnace.compat.nms.NmsChunks.bridge().markLightChangedNow(w, pos.x, y, pos.z, lightType == net.minecraft.world.level.LightLayer.SKY));
+    }
+
     public final boolean moonrise$hasChunkBeenSent() { return !moonrise$getPlayers(false).isEmpty(); }
 
     public final boolean moonrise$hasChunkBeenSent(ServerPlayer to) { return level.getChunkSource().chunkMap.isChunkTracked(to, pos.x, pos.z); }

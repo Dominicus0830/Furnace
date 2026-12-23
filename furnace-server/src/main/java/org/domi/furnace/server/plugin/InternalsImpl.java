@@ -135,7 +135,7 @@ public final class InternalsImpl implements Internals {
         var core = host.core();
         var p = core.settings().get();
         ResourcePack pack = java.util.Optional.ofNullable(core.serverResourcePack()).map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
-        return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, p.allowFlight, p.hardcore,
+        return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, core.allowFlight(), p.hardcore,
                 core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
                 p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
                 java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
@@ -474,6 +474,30 @@ public final class InternalsImpl implements Internals {
         if (uri == null) return null;
         return java.util.Base64.getDecoder().decode(uri.substring(uri.indexOf(',') + 1));
     }
+
+    @Override
+    public void setAllowFlight(boolean value) { host.core().allowFlight(value); }
+
+    @Override
+    public boolean pvpSetting() { return host.core().pvpSetting(); }
+
+    @Override
+    public void setPvpSetting(boolean value) { host.core().pvpSetting(value); }
+
+    @Override
+    public void setOnlineMode(boolean value) { host.core().onlineMode(value); }
+
+    @Override
+    public boolean preventProxyConnections() { return host.core().requireLogin().preventProxyConnections(); }
+
+    @Override
+    public void setPreventProxyConnections(boolean value) { host.core().requireLogin().preventProxyConnections(value); }
+
+    @Override
+    public java.security.KeyPair loginKeyPair() { return host.core().requireLogin().keyPair(); }
+
+    @Override
+    public void setLoginKeyPair(java.security.KeyPair keys) { host.core().requireLogin().keyPair(keys); }
 
     @Override
     public void setIdleTimeout(int minutes) { host.core().settings().update(p -> p.playerIdleTimeout.with(minutes)); }
@@ -893,6 +917,39 @@ public final class InternalsImpl implements Internals {
         };
         return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
                 p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+    }
+
+    @Override
+    public PackFiles packOpen(String id) {
+        var repo = packs();
+        var p = repo == null ? null : repo.pack(java.util.Objects.requireNonNull(id, "id"));
+        if (p == null) return null;
+        var open = p.open();
+        return new PackFiles() {
+            @Override
+            public java.util.concurrent.Callable<java.io.InputStream> root(String path) {
+                var s = open.getRootResource(path);
+                return s == null ? null : s::get;
+            }
+
+            @Override
+            public java.util.concurrent.Callable<java.io.InputStream> resource(String namespace, String path) {
+                var rid = org.domi.furnace.server.data.ResourceId.tryBuild(namespace, path);
+                var s = rid == null ? null : open.getResource(rid);
+                return s == null ? null : s::get;
+            }
+
+            @Override
+            public void list(String namespace, String dir, java.util.function.BiConsumer<String, java.util.concurrent.Callable<java.io.InputStream>> out) {
+                open.listResources(namespace, dir, (rid, s) -> out.accept(rid.namespace() + ":" + rid.path(), s::get));
+            }
+
+            @Override
+            public java.util.Set<String> namespaces() { return open.namespaces(); }
+
+            @Override
+            public void close() { open.close(); }
+        };
     }
 
     @Override

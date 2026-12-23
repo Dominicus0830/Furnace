@@ -29,13 +29,20 @@ public class PaperPotionBrewer implements PotionBrewer {
     public void addPotionMix(PotionMix potionMix) {
         NmsChunks.bridge().addPotionMix(potionMix.getKey().toString(), CompatItems.toFurnace(potionMix.getResult()),
                 choice(potionMix.getInput()), choice(potionMix.getIngredient()));
+        org.domi.furnace.compat.nms.NmsPotionBrewing.added(potionMix);
     }
 
     @Override
-    public void removePotionMix(NamespacedKey key) { NmsChunks.bridge().removePotionMix(key.toString()); }
+    public void removePotionMix(NamespacedKey key) {
+        NmsChunks.bridge().removePotionMix(key.toString());
+        org.domi.furnace.compat.nms.NmsPotionBrewing.removed(key);
+    }
 
     @Override
-    public void resetPotionMixes() { NmsChunks.bridge().resetPotionMixes(); }
+    public void resetPotionMixes() {
+        NmsChunks.bridge().resetPotionMixes();
+        org.domi.furnace.compat.nms.NmsPotionBrewing.reset();
+    }
 
     /** Paper PaperPotionMix#convert: 조건 하나를 서버 아이템 조건으로(Bukkit 사본으로 바꿔 RecipeChoice 에 묻는다). */
     private static java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> choice(org.bukkit.inventory.RecipeChoice choice) {

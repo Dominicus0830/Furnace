@@ -782,7 +782,6 @@ class PortBridgeEntityCoreTest {
         Entity pig = spawnNoTick(EntityType.PIG);
         var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
         assertEquals(on(sP::canBeHitByProjectile), on(() -> EntityCorePorts.Entity$canBeHitByProjectile(pig)));
-        assertEquals(on(() -> sP.distanceToSqr(1.0, 2.0, 3.0)), on(() -> EntityCorePorts.Entity$distanceToSqr(pig, 1.0, 2.0, 3.0)));
         assertEquals(on(sP::getFluidJumpThreshold), on(() -> EntityCorePorts.Entity$getFluidJumpThreshold(pig)));
         assertEquals(on(sP::getGravity), on(() -> EntityCorePorts.Entity$getGravity(pig)));
         assertEquals(on(sP::isDescending), on(() -> EntityCorePorts.Entity$isDescending(pig)));

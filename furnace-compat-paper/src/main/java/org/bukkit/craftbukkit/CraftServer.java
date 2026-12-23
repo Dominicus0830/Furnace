@@ -1360,6 +1360,9 @@ public final class CraftServer implements Server {
         };
     }
 
+    /** Paper: {@link #getSpawnLimit} 에서 검사를 뺀 것 — 한도가 없는 종류(MISC)는 -1. */
+    public int getSpawnLimitUnsafe(org.bukkit.entity.SpawnCategory spawnCategory) { return validForLimits(spawnCategory) ? getSpawnLimit(spawnCategory) : -1; }
+
     @Override
     public int getTicksPerSpawns(org.bukkit.entity.SpawnCategory spawnCategory) {
         com.google.common.base.Preconditions.checkArgument(spawnCategory != null, "SpawnCategory cannot be null");

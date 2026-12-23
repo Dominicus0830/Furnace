@@ -147,6 +147,29 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 플레이어 잠수 시간(분, 0 = 끔) — /setidletimeout 과 같이 server.properties 에 쓴다. */
     default void setIdleTimeout(int minutes) { throw new UnsupportedOperationException("setIdleTimeout"); }
 
+    /** <b>호환 어댑터 전용</b>: 날기 허용(allow-flight)을 지금부터 바꾼다. server.properties 는 그대로이고, /reload 하면 파일 값으로 돌아간다(Paper 와 같음). */
+    default void setAllowFlight(boolean value) { throw new UnsupportedOperationException("setAllowFlight"); }
+
+    /** <b>호환 어댑터 전용</b>: 서버의 PVP 값(바닐라 {@code MinecraftServer#isPvpAllowed}). 월드의 PVP 는 월드마다 따로라 이 값을 바꿔도 그대로다. */
+    default boolean pvpSetting() { throw new UnsupportedOperationException("pvpSetting"); }
+
+    /** server.properties 는 그대로이고, /reload 하면 파일 값으로 돌아간다. */
+    default void setPvpSetting(boolean value) { throw new UnsupportedOperationException("setPvpSetting"); }
+
+    /** <b>호환 어댑터 전용</b>: 정품 확인(online-mode)을 바꾼다. 바꾼 뒤 시작하는 로그인부터 쓰이고 server.properties 는 그대로다. */
+    default void setOnlineMode(boolean value) { throw new UnsupportedOperationException("setOnlineMode"); }
+
+    /** <b>호환 어댑터 전용</b>: 정품 확인 때 접속 주소도 견주는가(prevent-proxy-connections, 지금 값). */
+    default boolean preventProxyConnections() { throw new UnsupportedOperationException("preventProxyConnections"); }
+
+    default void setPreventProxyConnections(boolean value) { throw new UnsupportedOperationException("setPreventProxyConnections"); }
+
+    /** <b>호환 어댑터 전용</b>: 로그인 암호화에 쓰는 서버 열쇠 쌍(바닐라 {@code MinecraftServer#getKeyPair}). */
+    default java.security.KeyPair loginKeyPair() { throw new UnsupportedOperationException("loginKeyPair"); }
+
+    /** 새 열쇠 쌍은 바꾼 뒤 시작하는 로그인부터 쓰인다. */
+    default void setLoginKeyPair(java.security.KeyPair keys) { throw new UnsupportedOperationException("setLoginKeyPair"); }
+
     /**
      * <b>호환 어댑터 전용</b>: 접속 가능 인원을 지금부터 바꾼다(Bukkit setMaxPlayers — 바닐라·Paper 처럼 server.properties 는 그대로, 재시작하면 원래 값).
      * 이미 접속한 사람은 내보내지 않는다. 상태 응답·접속 거절 판정·/list 가 새 값을 쓴다. 0 이하여도 받는다(Paper 와 같음).
@@ -615,6 +638,25 @@ public interface Internals {
 
     /** 지금 레시피 원문: 데이터 팩 파일에서 읽은 레시피만 원문이 있다(플러그인이 더한 레시피는 {@code recipes()} API 값). 서버에 데이터 팩이 없으면 null. */
     default DataSources recipeSources() { throw new UnsupportedOperationException("recipeSources"); }
+
+    /** 팩 하나의 파일을 연다(바닐라 {@code Pack.open}) — 켜지지 않은 팩도. 모르는 팩이면 null. 다 쓰면 닫는다. */
+    default PackFiles packOpen(String id) { throw new UnsupportedOperationException("packOpen"); }
+
+    /** 연 팩의 파일(읽기 전용). 데이터 팩이므로 {@code data/<이름공간>/<경로>} 와 루트 파일만. 경로 검사는 부르는 쪽 몫. */
+    interface PackFiles extends AutoCloseable {
+        /** 팩 루트의 파일("pack.mcmeta" 등), 없으면 null. */
+        java.util.concurrent.Callable<java.io.InputStream> root(String path);
+
+        java.util.concurrent.Callable<java.io.InputStream> resource(String namespace, String path);
+
+        /** 폴더 아래 모든 파일. 첫 인자는 {@code 이름공간:경로}. */
+        void list(String namespace, String dir, java.util.function.BiConsumer<String, java.util.concurrent.Callable<java.io.InputStream>> out);
+
+        java.util.Set<String> namespaces();
+
+        @Override
+        void close();
+    }
 
     /** 지금 데이터 팩 자원(바닐라 {@code MinecraftServer.getResourceManager}) — 다시 읽을 때마다 새 객체. 서버에 데이터 팩이 없으면 null. */
     default DataResources dataResources() { throw new UnsupportedOperationException("dataResources"); }

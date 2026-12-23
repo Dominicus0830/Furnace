@@ -36,6 +36,9 @@ import org.domi.furnace.compat.nms.NmsPoiTypes;
  */
 class PoiManager {
 
+    /** Paper: 마을 중심까지의 거리 표를 그 구역만 고친다. 거리는 서버의 저장소가 세므로 여기 표는 없다. */
+    private void updateDistanceTracking(long section) {}
+
     /** Paper {@code PoiManager.Occupancy}. */
     public enum Occupancy {
         HAS_SPACE(PoiRecord::hasSpace), IS_OCCUPIED(PoiRecord::isOccupied), ANY(r -> true);

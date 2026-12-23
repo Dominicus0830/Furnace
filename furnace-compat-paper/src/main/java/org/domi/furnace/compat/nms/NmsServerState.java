@@ -22,13 +22,42 @@ public final class NmsServerState {
 
     public static void motd(MinecraftServer self, net.kyori.adventure.text.Component value) { CraftServer.INSTANCE.motd(value); }
 
+    /** 플러그인이 바꾼 주소·포트 — Paper 도 켠 뒤에는 읽는 값만 바뀌고 듣는 소켓은 그대로다. */
+    private static volatile java.util.Optional<String> localIp;
+    private static volatile Integer port;
+
     /** {@code MinecraftServer.localIp}: {@code server-ip}(바닐라 {@code DedicatedServerProperties#serverIp}, 기본 빈 글). */
-    public static String localIp(MinecraftServer self) { return Internals.get().serverProperties().getProperty("server-ip", ""); }
+    public static String localIp(MinecraftServer self) {
+        var set = localIp;
+        return set != null ? set.orElse(null) : Internals.get().serverProperties().getProperty("server-ip", "");
+    }
+
+    public static void localIp(MinecraftServer self, String value) { localIp = java.util.Optional.ofNullable(value); }
+
+    /** {@code MinecraftServer.port}: 서버가 듣는 포트(바닐라 전용 서버는 시작 때 설정 값으로 맞춘다). */
+    public static int port(MinecraftServer self) {
+        Integer set = port;
+        return set != null ? set : Internals.get().serverSettings().port();
+    }
+
+    public static void port(MinecraftServer self, int value) { port = value; }
+
+    /** {@code MinecraftServer.keyPair}: 로그인 암호화에 쓰는 서버 열쇠 쌍. 바꾸면 그 뒤에 시작하는 로그인부터 쓴다. */
+    public static java.security.KeyPair keyPair(MinecraftServer self) { return Internals.get().loginKeyPair(); }
+
+    public static void keyPair(MinecraftServer self, java.security.KeyPair value) { Internals.get().setLoginKeyPair(value); }
+
+    /** {@code MinecraftServer.onlineMode}: 정품 확인(server.properties online-mode). 바꾸면 그 뒤에 시작하는 로그인부터 쓴다. */
+    public static boolean onlineMode(MinecraftServer self) { return org.domi.furnace.compat.paper.Compat.furnace().onlineMode(); }
+
+    public static void onlineMode(MinecraftServer self, boolean value) { Internals.get().setOnlineMode(value); }
 
     /** {@code MinecraftServer.preventProxyConnections}: {@code prevent-proxy-connections}(기본 false). */
     public static boolean preventProxyConnections(MinecraftServer self) {
-        return Boolean.parseBoolean(Internals.get().serverProperties().getProperty("prevent-proxy-connections", "false"));
+        return Internals.get().preventProxyConnections();
     }
+
+    public static void preventProxyConnections(MinecraftServer self, boolean value) { Internals.get().setPreventProxyConnections(value); }
 
     private static volatile net.minecraft.server.Services services;
 
@@ -82,10 +111,14 @@ public final class NmsServerState {
     /** {@code MinecraftServer.allowFlight}: {@code allow-flight}(바닐라 {@code DedicatedServerProperties#allowFlight}). */
     public static boolean allowFlight(MinecraftServer self) { return CraftServer.INSTANCE.getAllowFlight(); }
 
+    public static void allowFlight(MinecraftServer self, boolean value) { Internals.get().setAllowFlight(value); }
+
     /** {@code MinecraftServer.pvp}: {@code pvp}(기본 true). */
     public static boolean pvp(MinecraftServer self) {
-        return Boolean.parseBoolean(Internals.get().serverProperties().getProperty("pvp", "true"));
+        return Internals.get().pvpSetting();
     }
+
+    public static void pvp(MinecraftServer self, boolean value) { Internals.get().setPvpSetting(value); }
 
     /** {@code PlayerList.viewDistance}: 서버 시야 거리(Furnace 서버의 현재 값). */
     public static int viewDistance(net.minecraft.server.players.PlayerList self) { return CraftServer.INSTANCE.getViewDistance(); }
@@ -145,4 +178,37 @@ public final class NmsServerState {
         for (int i = 0; i < RECENT_TPS.length && i < now.length; i++) RECENT_TPS[i] = Double.isNaN(now[i]) ? 20.0 : now[i];
         return RECENT_TPS;
     }
+
+    /** {@code MinecraftServer.levels}: 불러온 월드(차원 키 → 레벨)의 사본. */
+    public static java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, net.minecraft.server.level.ServerLevel> levels(MinecraftServer self) {
+        var out = new java.util.LinkedHashMap<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, net.minecraft.server.level.ServerLevel>();
+        for (var l : self.getAllLevels()) out.put(l.dimension(), l);
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /**
+     * 바닐라 addLevel·removeLevel 이 새 표를 통째로 넣는다. 이미 불러온 월드를 다시 넣어 표가 그대로면 할 일이 없다(여기서 얻는 레벨은 모두 서버가 이미 돌린다).
+     * 서버가 돌리지 않는 레벨을 끼우거나 월드를 표에서만 빼는 것은 할 수 없다.
+     */
+    public static void levels(MinecraftServer self,
+                              java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, net.minecraft.server.level.ServerLevel> value) {
+        if (!levels(self).equals(value)) {
+            throw new UnsupportedNmsCall("MinecraftServer#levels", "the level table follows the worlds the server runs - load or unload a world with Bukkit#createWorld or"
+                    + " Bukkit#unloadWorld");
+        }
+    }
+
+    /** {@code DedicatedServer.serverLinks}: 서버 링크 목록(Bukkit {@code getServerLinks} 와 같은 값의 사본). */
+    public static net.minecraft.server.ServerLinks serverLinks(net.minecraft.server.dedicated.DedicatedServer self) {
+        var known = net.minecraft.server.ServerLinks.KnownLinkType.values();
+        var out = new java.util.ArrayList<net.minecraft.server.ServerLinks.Entry>();
+        for (var l : org.domi.furnace.compat.paper.Compat.furnace().serverLinks().links()) {
+            out.add(l.type() != null ? net.minecraft.server.ServerLinks.Entry.knownType(known[l.type().ordinal()], l.url())
+                    : net.minecraft.server.ServerLinks.Entry.custom(net.minecraft.network.chat.Component.fromFurnace(l.label()), l.url()));
+        }
+        return new net.minecraft.server.ServerLinks(out);
+    }
+
+    /** {@code DedicatedServer.textFilterClient}: 바깥 글 거르기 서버(Realms 용) 연결 — Furnace 에는 없다. */
+    public static net.minecraft.server.network.TextFilterClient textFilterClient(net.minecraft.server.dedicated.DedicatedServer self) { return null; }
 }

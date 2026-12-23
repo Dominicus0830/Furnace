@@ -27,7 +27,7 @@ public final class ShimBlockComponentsProbe {
         boolean isStatic = self instanceof Class<?>;
         for (Class<?> c = isStatic ? (Class<?>) self : self.getClass(); c != null; c = c.getSuperclass()) {
             for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                if (!m.getName().equals(name) || m.getParameterCount() != args.length || m.isSynthetic() || m.isBridge()) continue;
+                if (!m.getName().equals(name) || m.getParameterCount() != args.length || m.isSynthetic() || m.isBridge() || !accepts(m.getParameterTypes(), args)) continue;
                 m.setAccessible(true);
                 try {
                     return m.invoke(isStatic ? null : self, args);
@@ -37,6 +37,15 @@ public final class ShimBlockComponentsProbe {
             }
         }
         throw new NoSuchMethodException(self + "#" + name + "/" + args.length);
+    }
+
+    /** 인자를 받을 수 있는 메서드인가 — 이름과 개수가 같은 메서드가 여럿이면 getDeclaredMethods 순서가 실행마다 달라 형으로 골라야 한다. */
+    private static boolean accepts(Class<?>[] types, Object[] args) {
+        for (int i = 0; i < types.length; i++) {
+            Class<?> t = java.lang.invoke.MethodType.methodType(types[i]).wrap().returnType();
+            if (args[i] == null ? types[i].isPrimitive() : !t.isInstance(args[i])) return false;
+        }
+        return true;
     }
 
     public static List<String> run() throws Exception {

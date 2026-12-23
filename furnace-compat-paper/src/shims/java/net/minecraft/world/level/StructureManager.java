@@ -18,7 +18,7 @@ class StructureManager {
 
     /** 호환 모듈 전용: 서버 레벨의 관리자. */
     public StructureManager(org.domi.furnace.api.world.World world, LevelAccessor level) {
-        this(world, level, ((net.minecraft.server.level.ServerLevel) level).getServer().getWorldData().worldGenOptions(), org.domi.furnace.compat.nms.NmsStructureCheck.of((net.minecraft.server.level.ServerLevel) level));
+        this(world, level, ((net.minecraft.server.level.ServerLevel) level).getServer().getWorldData().worldGenOptions(), ((net.minecraft.server.level.ServerLevel) level).furnaceStructureCheck());
     }
 
     private StructureManager(org.domi.furnace.api.world.World world, LevelAccessor level, net.minecraft.world.level.levelgen.WorldOptions worldOptions,

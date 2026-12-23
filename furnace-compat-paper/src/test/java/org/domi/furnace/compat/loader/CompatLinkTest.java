@@ -78,6 +78,8 @@ class CompatLinkTest {
             if (n.equals("org.domi.furnace.compat.nms.NmsLevelCodecs")) continue;   // DFU 의 DynamicOps 를 직접 씀 — 드래곤 전투 저장 값·게임 이벤트 묶음을 부를 때만 올라간다
             if (n.equals("org.domi.furnace.compat.nms.NmsStateCodec")) continue;   // DataFixerUpper 의 MapCodec 을 상속 — NmsDfu.visible() 일 때만 올린다
             // DataFixerUpper 의 Codec 을 구현(5e-2) — BlockState.CODEC 은 NmsDfu.visible() 일 때만, 나머지는 DFU 를 쓰는 플러그인이 부를 때만 올린다
+            // 마우스 올림 글의 종류별 코덱 — Codec 을 구현, NmsHoverCodecs 가 DFU 가 보일 때만 올린다
+            if (n.equals("net.minecraft.network.chat.NmsHoverCodecs$Contents") || n.equals("net.minecraft.network.chat.NmsHoverCodecs$Legacy")) continue;
             if (n.equals("org.domi.furnace.compat.nms.NmsCodecs") || n.startsWith("org.domi.furnace.compat.nms.NmsCodecs$")) continue;
             try {
                 Class<?> c = Class.forName(n, false, loader);   // 상위 타입이 라이브러리면 여기서 실패한다

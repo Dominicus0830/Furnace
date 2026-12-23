@@ -145,4 +145,25 @@ class PacketValueShimsTest {
         Method getType = action.getDeclaredMethod("getType");
         assertEquals("net.minecraft.network.protocol.game.ServerboundInteractPacket$ActionType", getType.getReturnType().getName());
     }
+
+    /** Paper ActionType 의 읽기 함수: 상수마다 그 동작을 선에서 읽는다. */
+    @Test
+    void interactActionTypesReadTheirActions() throws Exception {
+        var type = Class.forName("net.minecraft.network.protocol.game.ServerboundInteractPacket$ActionType");
+        var reader = type.getDeclaredField("reader");
+        reader.setAccessible(true);
+        for (Object constant : type.getEnumConstants()) {
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            String name = ((Enum<?>) constant).name();
+            if (name.equals("INTERACT_AT")) buf.writeFloat(1.5f).writeFloat(2f).writeFloat(-3f);
+            if (!name.equals("ATTACK")) buf.writeVarInt(1);   // 왼손·오른손 중 OFF_HAND
+            @SuppressWarnings("unchecked")
+            var read = (java.util.function.Function<Object, Object>) reader.get(constant);
+            Object action = read.apply(buf);
+            assertEquals(0, buf.readableBytes(), name);
+            var getType = Class.forName("net.minecraft.network.protocol.game.ServerboundInteractPacket$Action").getDeclaredMethod("getType");
+            getType.setAccessible(true);
+            assertEquals(constant, getType.invoke(action), name);
+        }
+    }
 }

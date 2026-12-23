@@ -231,8 +231,28 @@ public abstract class ChunkLevel implements BlockLevel {
     private final long[] tickMemoKey = new long[64];
     private final boolean[] tickMemoVal = new boolean[64], tickMemoUsed = new boolean[64];
 
+    /** 블록 엔티티 말고 틱 목록에 든 것(바닐라 addBlockEntityTicker 는 아무 TickingBlockEntity 나 받는다 — 플러그인이 넣는다). */
+    public interface ExtraTicker {
+        Pos pos();
+
+        boolean removed();
+
+        void tick();
+    }
+
+    private final java.util.ArrayList<ExtraTicker> extraTickers = new java.util.ArrayList<>();
+
+    /** 다음 블록 엔티티 틱부터 블록 엔티티들 뒤에 돈다. 이 레벨의 소유 스레드에서. */
+    public void addExtraTicker(ExtraTicker t) { extraTickers.add(java.util.Objects.requireNonNull(t)); }
+
     /** 바닐라 Level.blockEntityTickers.size() — 틱 목록의 크기(Paper getTickableTileEntityCount). 이 레벨의 소유 스레드에서. */
-    public int tickerCount() { return blockEntityTickers.size(); }
+    public int tickerCount() { return blockEntityTickers.size() + extraTickers.size(); }
+
+    /** 틱 목록에 든 것을 도는 순서로 훑는다(지워졌지만 아직 안 빠진 것도 — 바닐라 목록과 같다). 이 레벨의 소유 스레드에서. */
+    public void forEachTicker(java.util.function.Consumer<BlockEntity> blockEntities, java.util.function.Consumer<ExtraTicker> extras) {
+        blockEntityTickers.forEach(blockEntities);
+        extraTickers.forEach(extras);
+    }
 
     /** addBlockEntityTicker: 틱 도중에 생긴 것은 다음 틱부터. */
     protected void addTicker(BlockEntity be) {
@@ -296,6 +316,30 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         while (blockEntityTickers.size() > w) blockEntityTickers.remove(blockEntityTickers.size() - 1);
         tickingBlockEntities = false;
+        if (!extraTickers.isEmpty()) tickExtras(ticking);
+    }
+
+    /** 플러그인이 넣은 것들: 블록 엔티티와 같은 조건(틱 받는 청크, 보더 안). 도는 동안 넣은 것은 다음 틱부터, 예외를 던진 것은 뺀다. */
+    private void tickExtras(java.util.function.LongPredicate ticking) {
+        double[] border = borderBounds();
+        var now = java.util.List.copyOf(extraTickers);
+        java.util.Set<ExtraTicker> gone = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (ExtraTicker t : now) {
+            try {
+                if (t.removed()) {
+                    gone.add(t);
+                    continue;
+                }
+                Pos p = t.pos();
+                if (!ticking.test((long) (p.x() >> 4) << 32 | (p.z() >> 4) & 0xFFFFFFFFL)) continue;
+                if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
+                t.tick();
+            } catch (RuntimeException | LinkageError | StackOverflowError ex) {
+                gone.add(t);
+                org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.plugin-ticker-failed", t), ex);
+            }
+        }
+        if (!gone.isEmpty()) extraTickers.removeIf(gone::contains);
     }
 
     // ------------------------------------------------------------------ 읽기
@@ -1173,6 +1217,8 @@ public abstract class ChunkLevel implements BlockLevel {
         blockEntityTickers.addAll(other.blockEntityTickers);
         blockEntityTickers.addAll(other.pendingTickers);
         other.blockEntityTickers.clear();
+        extraTickers.addAll(other.extraTickers);
+        other.extraTickers.clear();
         other.pendingTickers.clear();
         for (Entity e : other.entities.all()) e.setLevel(this);
         entities.absorb(other.entities);
@@ -1225,6 +1271,12 @@ public abstract class ChunkLevel implements BlockLevel {
                 }
             }
         }
+        extraTickers.removeIf(t -> {
+            Pos p = t.pos();
+            if (!inTarget.test(p.x() >> 4, p.z() >> 4)) return false;
+            target.extraTickers.add(t);
+            return true;
+        });
         for (Entity e : entities.splitTo(target.entities, inTarget::test)) {
             e.setLevel(target);
             if (e.tracker != null) target.adoptTracker(e);
@@ -1284,6 +1336,9 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** lightNewChunk 동안 그 청크 자신의 빛이 바뀌었다(저장 빛이 이웃과 어긋나 가장자리 맞추기가 고쳤다). */
     private boolean initialLightChanged;
+
+    /** 바닐라 ChunkHolder.sectionLightChanged(플러그인이 부른다): 이 구역의 빛을 틱 끝에 다시 보낸다. */
+    public void markSectionLight(int sx, int sy, int sz, boolean sky) { markLightChanged(sx, sy, sz, sky); }
 
     private void markLightChanged(int sx, int sy, int sz, boolean sky) {
         if (initialLightChunk != Long.MIN_VALUE && initialLightChunk == ((long) sx << 32 | (sz & 0xFFFFFFFFL))) {

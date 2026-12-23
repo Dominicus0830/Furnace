@@ -87,7 +87,7 @@ public final class ServerChannels {
 
     private static SocketAddress bound() {
         String ip = NmsServerState.localIp(null);
-        int port = NmsServerFields.port(null);
+        int port = org.domi.furnace.api.internal.Internals.get().serverSettings().port();
         return ip == null || ip.isEmpty() ? new InetSocketAddress(port) : new InetSocketAddress(ip, port);
     }
 
