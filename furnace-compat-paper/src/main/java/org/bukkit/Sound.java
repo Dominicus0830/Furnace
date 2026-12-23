@@ -5,8 +5,8 @@ package org.bukkit;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 바닐라 소리. Paper 는 adventure Sound.Type 도 구현하지만 Adventure 는 쓸 때만 받아 오므로 여기서는 빼 두었다. */
-public enum Sound implements Keyed {
+/** 바닐라 소리. Paper 처럼 adventure {@code Sound.Type} 이기도 하다(Paper 몸통이 이 값을 그대로 {@code Sound.sound} 에 넘긴다). */
+public enum Sound implements Keyed, net.kyori.adventure.sound.Sound.Type {
     AMBIENT_BASALT_DELTAS_ADDITIONS("ambient.basalt_deltas.additions"),
     AMBIENT_BASALT_DELTAS_LOOP("ambient.basalt_deltas.loop"),
     AMBIENT_BASALT_DELTAS_MOOD("ambient.basalt_deltas.mood"),
@@ -1633,6 +1633,9 @@ public enum Sound implements Keyed {
     @Deprecated
     @Override
     public NamespacedKey getKey() { return key; }
+
+    @Override
+    public net.kyori.adventure.key.Key key() { return key; }
 
     /** 호환 모듈 전용 — 키로 찾기(없으면 null). */
     public static Sound byKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key); }

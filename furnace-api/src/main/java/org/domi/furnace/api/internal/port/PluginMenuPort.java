@@ -143,6 +143,24 @@ public interface PluginMenuPort {
 
     int keyOf(Object token);
 
+    /** 플러그인의 {@code ContainerListener}(menuInner {@code addListener}·{@code removeListener}). equals 는 플러그인 객체의 것이다. */
+    interface ListenerHook {
+        void slotChanged(int slot, ItemStack before, ItemStack after);
+
+        void dataChanged(int id, int value);
+    }
+
+    /** 플러그인의 {@code ContainerSynchronizer}(menuInner {@code setSynchronizer}). */
+    interface SyncHook {
+        void initial(ItemStack[] items, ItemStack carried, int[] data);
+
+        void slot(int slot, ItemStack stack);
+
+        void carried(ItemStack stack);
+
+        void data(int id, int value);
+    }
+
     // ------------------------------------------------------------------ 플러그인이 직접 만든 창(2단계)
 
     /**

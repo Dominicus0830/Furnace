@@ -42,7 +42,7 @@ class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
   setXp(I)V -> setXp check=menu
   getFutureTraderXp()I -> getFutureTraderXp check=menu
 class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
-  setSlotState(IZ)V -> setSlotState check=menu
+  furnaceSetSlotState(IZ)V -> setSlotState check=menu hand
 class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=menu
   isLit()Z -> isLit check=menu
   getBurnProgress()F -> getBurnProgress check=menu
@@ -63,8 +63,8 @@ class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
 class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
   getSelectedRecipeIndex()I -> selectedRecipeIndex check=menu
 class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
-  isPowered()Z -> isPowered check=menu
-  isSlotDisabled(I)Z -> isSlotDisabled check=menu
+  furnaceIsPowered()Z -> isPowered check=menu hand
+  furnaceIsSlotDisabled(I)Z -> isSlotDisabled check=menu hand
 class net.minecraft.world.inventory.ItemCombinerMenu = menu.ItemCombinerMenu kind=menu
   getResultSlot()I -> resultSlot check=menu
 # 창 묶음 3(2026-12-05, 738 의 item 인자): 아이템 복사본을 넘기는 줄
@@ -149,7 +149,7 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
 class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
   createResult()V -> createResult check=menu
 class net.minecraft.world.inventory.CrafterMenu = menu.CrafterMenu kind=menu
-  #d1ca0c5e1a()V -> refreshRecipeResult check=menu
+  furnaceRefreshRecipeResult()V -> refreshRecipeResult check=menu hand
 # 서버 창 보기의 값 메서드(12-23): 손 조각의 furnaceView$… 가 이 스텁을 부른다(hand — 플러그인이 만든 창의 Paper 몸통은 그대로)
 class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
   furnacePrimaryEffect()Ljava/lang/String; -> primaryEffectName check=menu hand

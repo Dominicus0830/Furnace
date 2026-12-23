@@ -17,6 +17,12 @@ public class CraftInventoryDoubleChest extends CraftInventory implements DoubleC
         this.right = right;
     }
 
+    /** Paper: NMS 합친 컨테이너의 두 반쪽을 감싼다. */
+    public CraftInventoryDoubleChest(net.minecraft.world.CompoundContainer block) {
+        this(new CraftInventory(org.domi.furnace.compat.nms.NmsHoppers.half(block, "container1")),
+                new CraftInventory(org.domi.furnace.compat.nms.NmsHoppers.half(block, "container2")));
+    }
+
     /** 두 반쪽(살아 있는 인벤토리)을 합친다. */
     public static CraftInventoryDoubleChest of(Inventory left, Inventory right) {
         return new CraftInventoryDoubleChest((CraftInventory) left, (CraftInventory) right);
