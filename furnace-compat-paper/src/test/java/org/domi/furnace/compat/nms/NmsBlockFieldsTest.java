@@ -175,4 +175,20 @@ class NmsBlockFieldsTest {
         assertEquals("trim_pattern.minecraft.coast",
             ((net.minecraft.network.chat.contents.TranslatableContents) NmsSmithingTemplates.upgradeDescription(item("coast_armor_trim_smithing_template")).getContents()).getKey());
     }
+
+    @org.junit.jupiter.api.Test
+    void definitionParameterFields() {
+        assertEquals(7f, NmsBlockFields.amethystHeight(b("amethyst_cluster")));
+        assertEquals(3f, NmsBlockFields.amethystAabbOffset(b("amethyst_cluster")));
+        assertEquals(new net.minecraft.util.ColorRGBA(0x00DBD3A0), NmsBlockFields.dustColor(b("sand")));
+        assertSame(b("candle"), NmsBlockFields.candleBlock(b("candle_cake")));
+    }
+
+    @org.junit.jupiter.api.Test
+    void beaconBeamColors() {
+        assertEquals(net.minecraft.world.item.DyeColor.WHITE, NmsBeaconBeams.beamColor("beacon"));
+        assertEquals(net.minecraft.world.item.DyeColor.LIGHT_BLUE, NmsBeaconBeams.beamColor("light_blue_stained_glass_pane"));
+        org.junit.jupiter.api.Assertions.assertNull(NmsBeaconBeams.beamColor("glass"));
+        assertEquals(0xFF7F3F00, NmsBeaconBeams.average(0xFFFF0000, 0xFF007F00));
+    }
 }

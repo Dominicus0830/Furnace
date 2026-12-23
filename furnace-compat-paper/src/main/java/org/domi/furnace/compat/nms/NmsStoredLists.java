@@ -60,6 +60,37 @@ public final class NmsStoredLists {
     /** 허용 목록을 지금 쓰는가(서버 값, 읽기 전용 — 켜고 끄기는 Bukkit setWhitelist·PlayerList#setUsingWhiteList 길). */
     public static boolean doWhiteList(PlayerList self) { return org.bukkit.craftbukkit.CraftServer.INSTANCE.hasWhitelist(); }
 
+    /** Paper DedicatedPlayerList 의 순서. 깨진 파일은 Paper 의 읽기가 .backup 으로 옮겨 남긴다. 그 밖의 읽기 실패(입출력)는 경고만 하고 그 목록을 쓰지 않는다. */
+    public static void loadAndSave(PlayerList self) {
+        boolean bansRead = load(bans(self));
+        if (bansRead) save(bans(self));
+        if (load(ipBans(self))) save(ipBans(self));
+        boolean opsRead = load(ops(self));
+        boolean whitelistRead = load(whitelist(self));
+        if (opsRead) save(ops(self));
+        if (whitelistRead && !whitelist(self).getFile().exists()) save(whitelist(self));
+    }
+
+    private static boolean load(StoredUserList<?, ?> list) {
+        try {
+            list.load();
+            return true;
+        } catch (Exception e) {
+            LOG.warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.stored-list-load-failed", list.getFile().getName()), e);
+            return false;
+        }
+    }
+
+    private static void save(StoredUserList<?, ?> list) {
+        try {
+            list.save();
+        } catch (Exception e) {
+            LOG.warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.stored-list-save-failed", list.getFile().getName()), e);
+        }
+    }
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(NmsStoredLists.class);
+
     private static StoredUserList<?, ?> list(String name, Class<?> type) {
         Furnace server = Furnace.server();
         Built b = BUILT.get(name);

@@ -676,6 +676,7 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopUsingItem
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.AnimateHurt
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.DefaultCall
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.PlayerTick
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCombat)) {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
