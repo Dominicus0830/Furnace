@@ -58,6 +58,29 @@ public final class NmsMobEffectOps {
         return java.util.Collections.unmodifiableMap(out);   // 사본이라 여기에 넣은 것은 서버에 닿지 않는다 — 조용히 버리지 않고 던진다
     }
 
+    /**
+     * Paper 공개 필드 {@code LivingEntity.activeEffects} 자리(명세 {@code activeEffects =>} 줄): 지금 걸린 효과를 비추는 읽기 전용 맵. 읽는 값은
+     * {@code getEffect} 처럼 사본이다. 맵에 직접 쓰기는 속성·패킷을 건너뛰는 길이라 UnsupportedOperationException. 월드에 없는 생물은 빈 맵.
+     */
+    public static Map<Holder<MobEffect>, MobEffectInstance> activeEffects(net.minecraft.world.entity.LivingEntity self) {
+        return new java.util.AbstractMap<>() {
+            @Override
+            public java.util.Set<Map.Entry<Holder<MobEffect>, MobEffectInstance>> entrySet() {
+                return self.furnaceHandleOrNull() == null ? java.util.Set.of() : self.getActiveEffectsMap().entrySet();
+            }
+
+            @Override
+            public boolean containsKey(Object key) { return get(key) != null; }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public MobEffectInstance get(Object key) {
+                if (!(key instanceof Holder<?> h) || self.furnaceHandleOrNull() == null) return null;
+                return self.getEffect((Holder<MobEffect>) h);
+            }
+        };
+    }
+
     public static MobEffectInstance get(LivingEntity e, Holder<MobEffect> effect) {
         String k = key(effect);
         java.util.Optional<org.domi.furnace.api.entity.MobEffect> m = e instanceof Player p

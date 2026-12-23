@@ -24,7 +24,7 @@ public final class DataComponents {
     private DataComponents() {}
 
     public static final DataComponentType<CustomData> CUSTOM_DATA = new Type<String, CustomData>("minecraft:custom_data", ItemComponent.raw("custom_data"),
-            snbt -> CustomData.of(net.minecraft.nbt.TagParser.parseTag(snbt)), d -> d.copyTag().toString());
+            snbt -> CustomData.of(net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.api.nbt.NbtCompound.parse(snbt))), d -> d.copyTag().toString());
     public static final DataComponentType<Integer> MAX_STACK_SIZE = same("minecraft:max_stack_size", ItemComponents.MAX_STACK_SIZE);
     public static final DataComponentType<Integer> MAX_DAMAGE = same("minecraft:max_damage", ItemComponents.MAX_DAMAGE);
     public static final DataComponentType<Integer> DAMAGE = same("minecraft:damage", ItemComponents.DAMAGE);
