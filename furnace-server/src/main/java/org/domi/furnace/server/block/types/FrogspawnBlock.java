@@ -1,4 +1,4 @@
-// 바닐라 FrogspawnBlock: 개구리알. 물 원천 위(그 칸은 비어 있음)에서만 산다. 3600~12000틱 뒤 부화(올챙이 2~6마리).
+// 바닐라 FrogspawnBlock: 개구리알. 물 원천 위(그 칸은 비어 있음)에서만 산다. 3600~11999틱 뒤 부화(올챙이 2~6마리).
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
@@ -12,6 +12,13 @@ import org.domi.furnace.server.block.RandomSource;
 @VanillaPort("net.minecraft.world.level.block.FrogspawnBlock")
 public class FrogspawnBlock extends BlockBehavior {
 
+    /** 바닐라 정적 minHatchTickDelay·maxHatchTickDelay: 플러그인(NMS)이 바꿀 수 있어 region 스레드들이 함께 읽는다. 한 쌍으로 바꾼다. */
+    private static volatile int[] hatchDelay = {3600, 12000};
+
+    public static void setHatchDelay(int min, int max) { hatchDelay = new int[] {min, max}; }
+
+    public static void setDefaultHatchDelay() { setHatchDelay(3600, 12000); }
+
     public FrogspawnBlock(int block) { super(block); }
 
     @Override
@@ -19,7 +26,8 @@ public class FrogspawnBlock extends BlockBehavior {
 
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
-        level.scheduleTick(pos, block, level.random().nextIntBetweenInclusive(3600, 12000));
+        int[] delay = hatchDelay;
+        level.scheduleTick(pos, block, level.random().nextIntBetweenInclusive(delay[0], delay[1] - 1));   // 바닐라 nextInt(min, max): 위 끝은 안 나온다
     }
 
     @Override

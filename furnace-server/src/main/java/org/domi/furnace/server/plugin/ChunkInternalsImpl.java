@@ -1322,6 +1322,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (edit instanceof EntityEdit.GetRandom) {   // 주인 검사(entityNow) 뒤 서버 플레이어 난수 그대로
                 return new ServerEntityRandom(org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class).random());
             }
+            if (edit instanceof EntityEdit.PlayerTick t) {
+                var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                var region = sp.ownerRegion;
+                if (region == null) throw new IllegalStateException("the player is not in the world right now");
+                region.extraPlayerTick(sp, t.method());
+                return null;
+            }
             if (edit instanceof EntityEdit.TeleportSameLevel t) {   // 바닐라 moveTo: 좌표·각도만 서버 쪽에서 바꾼다(클라이언트에 알리지 않음)
                 var sp = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 sp.setPosRaw(t.x(), t.y(), t.z());
@@ -1426,6 +1433,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         var e = org.domi.furnace.api.Furnace.server().internals().entityNow(entity, org.domi.furnace.server.entity.Entity.class);
         switch (edit) {
+            case EntityEdit.PlayerTick t -> throw new IllegalArgumentException("only a player has this tick method: " + t.method());
             case EntityEdit.SaveWithoutId s -> {
                 return ApiNbt.toApi(org.domi.furnace.server.command.builtin.DataCommands.entityData(e));
             }

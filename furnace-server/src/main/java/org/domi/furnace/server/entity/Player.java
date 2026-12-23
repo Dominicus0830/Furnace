@@ -1927,6 +1927,10 @@ public final class Player implements Targetable, Rider, org.domi.furnace.server.
      * doTick = 공격 쿨다운·아이템 재사용 대기·피격 틱·팔 휘두름·몸통 각도, baseTick = 피격 틱, aiStep = 팔 휘두름. 물리 이동·효과·피해는 월드가 있어야
      * 해서 하지 않는다.
      */
+    public synchronized void startExtraBaseTick() {
+        oAttackAnim = attackAnim;
+    }
+
     public synchronized void tickDetached(String method) {
         switch (method) {
             case "tick" -> {
