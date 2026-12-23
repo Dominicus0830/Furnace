@@ -393,3 +393,11 @@ class net.minecraft.world.level.block.MushroomBlock = block.types.MushroomBlock 
   growMushroom(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z -> growMushroom check=pos
 class net.minecraft.world.level.block.FungusBlock = block.types.FungusBlock kind=block
   performBonemeal(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> performBonemeal check=pos
+class net.minecraft.world.level.block.DropperBlock = block.types.DropperBlock kind=block
+  dispenseFrom(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V -> dispenseFrom check=pos
+class net.minecraft.world.level.block.CrafterBlock = block.types.CrafterBlock kind=block
+  dispenseFrom(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V -> dispenseFrom check=pos
+class net.minecraft.world.level.block.piston.PistonBaseBlock = block.types.PistonBaseBlock kind=block
+  #145b872701(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> checkIfExtend check=pos
+class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWireBlock kind=block
+  updateShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState; -> updateShape check=pos

@@ -43,7 +43,7 @@ public class CrafterMenu extends ContainerBackedMenu implements MenuListener {
     public CrafterBlockEntity crafter() { return be; }
 
     /** 바닐라 refreshRecipeResult: 서버 플레이어일 때 지금 격자의 레시피 결과를 미리보기 칸에. */
-    private void refreshRecipeResult() {
+    public void refreshRecipeResult() {
         var rm = owner == null ? null : owner.recipes();
         ItemStack out = ItemStack.EMPTY;
         if (rm != null) {
