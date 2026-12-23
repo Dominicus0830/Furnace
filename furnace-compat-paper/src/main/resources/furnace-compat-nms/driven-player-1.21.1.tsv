@@ -756,7 +756,7 @@ ServerPlayer	giveExperienceLevels(I)V	todo
 ServerPlayer	giveExperiencePoints(I)V	todo
 ServerPlayer	hasChangedDimension()V	todo
 ServerPlayer	hasDisconnected()Z	todo
-ServerPlayer	hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z	todo
+ServerPlayer	hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z	linked	DrivenVitals#hurt
 ServerPlayer	indicateDamage(DD)V	inner
 ServerPlayer	initInventoryMenu()V	todo
 ServerPlayer	initMenu(Lnet/minecraft/world/inventory/AbstractContainerMenu;)V	inner

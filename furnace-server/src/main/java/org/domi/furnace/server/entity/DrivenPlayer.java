@@ -31,6 +31,22 @@ public final class DrivenPlayer extends Player {
         return true;
     }
 
+    /** 플러그인 객체가 {@code hurt} 를 재정의했을 때 서버 피해가 먼저 가는 곳(Paper 의 가상 호출). */
+    public interface HurtHook {
+        boolean hurt(org.domi.furnace.server.entity.damage.DamageType type, float amount, Rider causing, Rider direct, double[] position, Object replay);
+    }
+
+    private volatile HurtHook hurtHook;
+
+    public void hurtHook(HurtHook hook) { hurtHook = hook; }
+
+    HurtHook hurtHook() { return hurtHook; }
+
+    /** 재정의 안의 {@code super.hurt}: 가로채지 않고 서버 피해를 돈다. replay 는 {@link HurtHook} 이 받은 것(같은 종류면 원래 값 그대로), 아니면 null. */
+    public boolean hurtDefault(Object replay, java.util.function.Supplier<org.domi.furnace.server.entity.damage.DamageSource> source, float amount) {
+        return ((DrivenVitals) vitals()).hurtDefault(replay, source, amount);
+    }
+
     @Override
     PlayerVitals newVitals() { return new DrivenVitals(this); }
 }

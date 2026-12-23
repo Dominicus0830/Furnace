@@ -51,9 +51,9 @@ public interface PlayerLifecycle {
 
     /**
      * 접속시키기 전의 월드 밖 플레이어에게 틱 몸통을 건다: 접속자가 된 뒤 region 틱마다 {@code tick} 을 부르고 서버의 플레이어 틱(물리·체력·쿨다운)은 돌지 않는다
-     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다).
+     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다). {@code hurt} 가 있으면(객체가 {@code hurt} 를 재정의) 서버가 주는 피해가 먼저 거기로 간다.
      */
-    void drive(Player player, Runnable tick);
+    void drive(Player player, Runnable tick, EntityOverrides hurt);
 
     /**
      * 설정 단계로 되돌리기(Paper {@code switchToConfig}): 퇴장 처리(PlayerQuitEvent·저장·알림)를 하고 접속은 남긴 채 설정 단계로 보낸다.

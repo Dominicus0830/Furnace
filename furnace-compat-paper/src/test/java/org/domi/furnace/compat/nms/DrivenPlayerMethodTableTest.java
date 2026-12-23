@@ -18,7 +18,7 @@ class DrivenPlayerMethodTableTest {
     static final String TABLE = "/furnace-compat-nms/driven-player-1.21.1.tsv";
 
     /** 아직 잇지 않은 바깥 입구 수. 이으면 이 수도 줄인다. */
-    private static final int TODO = 438;
+    private static final int TODO = 437;
 
     private static final Set<String> STATUSES = Set.of("inner", "todo", "linked", "unused", "uncalled");
     private static final List<String> OWNERS = List.of("ServerPlayer", "Player", "LivingEntity", "Entity");
