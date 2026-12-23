@@ -80,6 +80,15 @@ public final class PlayerTeam {
         this.displayNameStyle = Style.empty().insertion(name).hoverEvent(HoverEvent.showText(Text.text(name)));
     }
 
+    /** 플러그인 다리 손잡이(팀과 함께 사라진다 — 손잡이가 이 객체를 붙들어 전역 약한 맵에 두면 지운 뒤에도 남는다). */
+    private Object apiHandle;
+
+    /** 이 객체의 손잡이 하나(처음이면 만든다). */
+    public synchronized Object apiHandle(java.util.function.Supplier<Object> make) {
+        if (apiHandle == null) apiHandle = make.get();
+        return apiHandle;
+    }
+
     public Scoreboard scoreboard() { return scoreboard; }
 
     public String name() { return name; }

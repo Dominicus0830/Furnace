@@ -87,4 +87,19 @@ class BukkitLoginEventTest {
             assertEquals(List.of("login:KICK_WHITELIST:true", "join"), w.log);
         }
     }
+
+    @Test
+    void aPlayerFirstSeenAtLoginIsReleasedAfterQuit() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            Watch w = new Watch();
+            Bukkit.getPluginManager().registerEvents(w, Bukkit.getPluginManager().getPlugin("Recorder"));
+            var dana = server.join("Dana");
+            server.tick(2);
+            var handle = dana.player();
+            dana.close();
+            server.tick(5);
+            assertEquals(0, Compat.playerCacheSize(), "로그인 단계에서 만든 객체도 나가면 표가 놓는다");
+            assertSame(w.players.get(0), Compat.player(handle), "들고 있는 동안은 같은 객체다");
+        }
+    }
 }
