@@ -285,6 +285,36 @@ class DataUpgradeTest {
 
     // ---- JSON ----
 
+    /** 원본 DataConverter 는 영웅 UUID 를 습격 번호로 골라 읽었다(vendor patch). 목록이 없는 지도도 함께 본다. */
+    @Test
+    void oldRaidsAndSparseMap_areUpgraded() {
+        NbtList raids = new NbtList((byte) 10);
+        for (long raid = 0; raid < 2; raid++) {
+            NbtList heroes = new NbtList((byte) 10);
+            for (long hero = 0; hero < 2 - raid; hero++) {
+                NbtCompound uuid = new NbtCompound();
+                uuid.putLong("UUIDMost", raid * 10 + hero);
+                uuid.putLong("UUIDLeast", 7);
+                heroes.add(uuid);
+            }
+            NbtCompound r = new NbtCompound();
+            r.putList("HeroesOfTheVillage", heroes);
+            raids.add(r);
+        }
+        NbtCompound data = new NbtCompound();
+        data.putList("Raids", raids);
+        NbtCompound root = new NbtCompound();
+        root.putCompound("data", data);
+        NbtCompound out = DataUpgrade.upgrade(DataUpgrade.Kind.RAIDS, root, "raids");
+        NbtList outRaids = (NbtList) out.getCompound("data").tags().get("Raids");
+        NbtList first = (NbtList) ((NbtCompound) outRaids.items().get(0)).tags().get("HeroesOfTheVillage");
+        assertArrayEquals(new int[] {0, 1, 0, 7}, (int[]) first.items().get(1));
+
+        NbtCompound map = new NbtCompound();
+        map.putCompound("data", new NbtCompound());
+        assertEquals(DataUpgrade.CURRENT, DataUpgrade.upgrade(DataUpgrade.Kind.MAP_DATA, map, "map_0").tags().get("DataVersion"));
+    }
+
     @Test
     void oldStats_areUpgraded() {
         JsonObject old = JsonParser.parseString("{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":7}}}").getAsJsonObject();

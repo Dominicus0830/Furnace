@@ -540,7 +540,7 @@ public final class V2514 {
                     raid.setList("HeroesOfTheVillage", newHeros);
 
                     for (int k = 0, klen = heros.size(); k < klen; ++k) {
-                        final MapType<String> uuidOld = heros.getMap(i);
+                        final MapType<String> uuidOld = heros.getMap(k);   // Furnace: 원본은 습격 번호 i 를 썼다
                         final int[] uuidNew = createUUIDFromLongs(uuidOld, "UUIDMost", "UUIDLeast");
                         if (uuidNew != null) {
                             newHeros.addIntArray(uuidNew);

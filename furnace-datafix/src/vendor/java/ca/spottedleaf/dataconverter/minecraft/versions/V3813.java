@@ -97,7 +97,8 @@ public final class V3813 {
                 }
 
                 final ListType banners = data.getList("banners", ObjectType.MAP);
-                for (int i = 0, len = banners.size(); i < len; ++i) {
+                // Furnace: 현수막 목록이 없는 지도(바닐라는 그대로 읽는다)
+                for (int i = 0, len = banners == null ? 0 : banners.size(); i < len; ++i) {
                     final MapType<String> banner = banners.getMap(i);
 
                     RenameHelper.renameSingle(banner, "Pos", "pos");

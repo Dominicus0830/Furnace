@@ -231,6 +231,31 @@ diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V1506.java b/ca/spot
      }
  
      private static Pair<Integer, String> getLayerInfoFromString(final String layerString) {
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V2514.java b/ca/spottedleaf/dataconverter/minecraft/versions/V2514.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V2514.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V2514.java
+@@ -540,7 +540,7 @@
+                     raid.setList("HeroesOfTheVillage", newHeros);
+ 
+                     for (int k = 0, klen = heros.size(); k < klen; ++k) {
+-                        final MapType<String> uuidOld = heros.getMap(i);
++                        final MapType<String> uuidOld = heros.getMap(k);   // Furnace: 원본은 습격 번호 i 를 썼다
+                         final int[] uuidNew = createUUIDFromLongs(uuidOld, "UUIDMost", "UUIDLeast");
+                         if (uuidNew != null) {
+                             newHeros.addIntArray(uuidNew);
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V3813.java b/ca/spottedleaf/dataconverter/minecraft/versions/V3813.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V3813.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V3813.java
+@@ -97,7 +97,8 @@
+                 }
+ 
+                 final ListType banners = data.getList("banners", ObjectType.MAP);
+-                for (int i = 0, len = banners.size(); i < len; ++i) {
++                // Furnace: 현수막 목록이 없는 지도(바닐라는 그대로 읽는다)
++                for (int i = 0, len = banners == null ? 0 : banners.size(); i < len; ++i) {
+                     final MapType<String> banner = banners.getMap(i);
+ 
+                     RenameHelper.renameSingle(banner, "Pos", "pos");
 diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java b/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java
 --- a/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java
 +++ b/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java

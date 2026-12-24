@@ -8,3 +8,5 @@
 - 바닐라와 견주기: `python3 tools/datafix/compare/run.py 1.21.1 1.21.3 --work <빈 폴더>`. 2026-12-25 결과: 청크 1,130(바닐라가 고친 것 1,013)·엔티티 묶음 7·POI 2·level.dat·저장 데이터 4·플레이어·통계·발전 과제 차이 0.
   **다음 마크 판으로 올릴 때마다 다시 돌린다**(patch 로 맞춘 곳 말고도 새 차이가 날 수 있다).
 - 서버는 `furnace-datafix` 를 컴파일 때 보지 않는다. 호환 껍데기에 Paper 의 `ca.spottedleaf.dataconverter` 가 따로 있어 자기 로더(자기 것 먼저)로 올린다.
+
+- 원본 DataConverter 의 버그 둘을 patch 에서 고쳤다: V3813 은 `banners` 없는 지도에서 NPE(바닐라는 읽는다), V2514 는 영웅 UUID 를 습격 번호로 골랐다. DataVersion 이 없는 저장 데이터는 바닐라처럼 1343 으로 보고 올리므로, 손으로 만든 빠진 것 많은 파일도 변환기를 지난다(`recipe.MapExtendTest` 가 잡았다).
