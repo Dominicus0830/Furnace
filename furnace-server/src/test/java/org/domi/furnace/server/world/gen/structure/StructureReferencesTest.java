@@ -127,6 +127,7 @@ class StructureReferencesTest {
         structures.putCompound("starts", starts);
         NbtCompound root = new NbtCompound();
         root.putCompound("structures", structures);
+        root.putInt("DataVersion", AnvilChunkCodec.DATA_VERSION);   // 없으면 1.9 앞 청크로 본다
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         NbtIo.write(new DataOutputStream(bos), root, "");
         store.writeChunk(5, 6, bos.toByteArray());
