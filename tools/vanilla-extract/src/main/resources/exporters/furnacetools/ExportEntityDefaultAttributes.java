@@ -22,7 +22,9 @@ public class ExportEntityDefaultAttributes {
             if (!DefaultAttributes.hasSupplier(type)) continue;
             AttributeSupplier s = DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) type);
             for (int i = 0; i < BuiltInRegistries.ATTRIBUTE.size(); i++) {
-                Holder<Attribute> h = BuiltInRegistries.ATTRIBUTE.getHolder(i).orElseThrow();
+                // 1.21.3 부터 getHolder(int) → get(int)
+                String byId = Vanilla.has(net.minecraft.core.Registry.class, "getHolder", 1) ? "getHolder" : "get";
+                Holder<Attribute> h = (Holder<Attribute>) ((java.util.Optional<?>) Vanilla.call(BuiltInRegistries.ATTRIBUTE, byId, i)).orElseThrow();
                 if (!s.hasAttribute(h)) continue;
                 out.println(BuiltInRegistries.ENTITY_TYPE.getKey(type) + " " + BuiltInRegistries.ATTRIBUTE.getKey(h.value()) + " " + s.getBaseValue(h));
                 n++;

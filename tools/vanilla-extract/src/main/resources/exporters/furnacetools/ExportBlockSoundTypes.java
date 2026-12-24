@@ -83,7 +83,7 @@ public class ExportBlockSoundTypes {
     }
 
     static String ev(SoundEvent e) {
-        String s = e.getLocation().toString();
+        String s = Vanilla.soundId(e);
         return s.startsWith("minecraft:") ? s.substring("minecraft:".length()) : s;
     }
 

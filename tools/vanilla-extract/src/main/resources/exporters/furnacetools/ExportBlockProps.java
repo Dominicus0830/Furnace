@@ -43,7 +43,7 @@ public class ExportBlockProps {
                 String[] snd = sounds(st);
                 w.println(reg.getKey(block) + " " + b((boolean) g(p, "hasCollision")) + " " + g(p, "explosionResistance") + " " + b((boolean) g(p, "requiresCorrectToolForDrops")) + " " + b((boolean) g(p, "isRandomlyTicking")) + " " + g(p, "friction") + " " + g(p, "speedFactor") + " " + g(p, "jumpFactor") + " " + b((boolean) g(p, "canOcclude"))
                         + " " + b((boolean) g(p, "ignitedByLava")) + " " + ((Enum<?>) g(p, "pushReaction")).name().toLowerCase() + " " + b((boolean) g(p, "replaceable")) + " " + b((boolean) g(p, "dynamicShape")) + " " + (g(p, "offsetFunction") != null ? 1 : 0)
-                        + " " + st.getVolume() + " " + st.getPitch() + " " + String.join(" ", snd) + " " + block.getLootTable().location()
+                        + " " + st.getVolume() + " " + st.getPitch() + " " + String.join(" ", snd) + " " + lootTable(block)
                         + " " + b((boolean) g(p, "forceSolidOn")) + " " + b((boolean) g(p, "forceSolidOff")) + " " + b((boolean) g(p, "spawnTerrainParticles")) + " " + offsetType(block, g(p, "offsetFunction")));
                 for (BlockState t : block.getStateDefinition().getPossibleStates()) {
                     StringBuilder sb = new StringBuilder().append(Block.getId(t));
@@ -63,6 +63,13 @@ public class ExportBlockProps {
         System.out.println("done");
     }
 
+    /** 전리품 표 식별자. 1.21.3 부터 Optional(없으면 예전의 빈 표 이름을 그대로 적는다). */
+    static Object lootTable(Block block) {
+        Object key = Vanilla.call(block, "getLootTable");
+        if (key instanceof java.util.Optional<?> o) return o.map(Vanilla::location).map(Object::toString).orElse("minecraft:empty");
+        return Vanilla.location(key);
+    }
+
     /** Properties 의 패키지 비공개 필드를 읽는다. */
     static Object g(Object o, String name) throws Exception {
         Field f = BlockBehaviour.Properties.class.getDeclaredField(name);
@@ -76,7 +83,10 @@ public class ExportBlockProps {
         if (f == null) return "none";
         BlockBehaviour.OffsetFunction o = (BlockBehaviour.OffsetFunction) f;
         for (BlockPos pos : new BlockPos[] {BlockPos.ZERO, new BlockPos(3, 64, 7), new BlockPos(-11, 70, 5), new BlockPos(29, 64, -17)}) {
-            if (o.evaluate(block.defaultBlockState(), EmptyBlockGetter.INSTANCE, pos).y != 0.0) return "xyz";
+            // 1.21.3 부터 (상태, 위치)
+            Object[] args = Vanilla.has(BlockBehaviour.OffsetFunction.class, "evaluate", 2)
+                    ? new Object[] {block.defaultBlockState(), pos} : new Object[] {block.defaultBlockState(), EmptyBlockGetter.INSTANCE, pos};
+            if (((net.minecraft.world.phys.Vec3) Vanilla.call(o, "evaluate", args)).y != 0.0) return "xyz";
         }
         return "xz";
     }
@@ -88,7 +98,7 @@ public class ExportBlockProps {
             if (Modifier.isStatic(f.getModifiers()) || f.getType() == float.class) continue;
             f.setAccessible(true);
             Object v = f.get(st);
-            out.add(v instanceof SoundEvent e ? e.getLocation().toString() : String.valueOf(v));
+            out.add(v instanceof SoundEvent e ? Vanilla.soundId(e) : String.valueOf(v));
         }
         return out.toArray(new String[0]);
     }
