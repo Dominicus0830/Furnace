@@ -288,7 +288,9 @@ jobs:
       - name: CI 도구 시험
         id: ci-tools-test
         continue-on-error: true
-        run: python3 -I tools/ci/test_test_impact.py
+        run: |
+          python3 -I tools/ci/test_test_impact.py
+          python3 -I tools/mcup/test_ledger.py
       - name: API 테스트
         id: api-test
         continue-on-error: true
@@ -410,6 +412,16 @@ jobs:
       # 배포 jar 는 블록·아이템 표를 싣지 않고 첫 기동 때 추출기로 만든다 — 추출 결과가 저장소의 커밋된 표(시험이 읽는 것)와 같은지 본다
       - name: 추출기 결과 = 커밋된 표
         run: ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc=$(sed -n 's/^mc.version=//p' gradle/minecraft.properties) -Pmode=verify -Pprotocol=767
+      # 이식 장부: 적힌 지문이 바닐라 jar 의 본문과 맞는지, 장부의 기준 판에서 지금 판까지 처리하지 않은 바뀐 메서드가 없는지(tools/mcup/README.md)
+      - name: 이식 장부
+        run: |
+          mc=$(sed -n 's/^mc.version=//p' gradle/minecraft.properties)
+          base=$(cat tools/mcup/ledger/BASE)
+          for v in $(printf '%s\n' "$base" "$mc" | sort -u); do
+            [ -f ~/.cache/furnace-vanilla-extract/"$v"/work/server-mojmap.jar ] || ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc="$v" -Pmode=sig-table
+            python3 tools/mcup/mcup.py prepare "$v"
+          done
+          python3 tools/mcup/mcup.py check "$mc"
       - name: 대조 시험 보고서 올리기
         if: failure()
         uses: actions/upload-artifact@v4
