@@ -1,7 +1,7 @@
 // 비교 측정용 봇 무리. 프로세스 하나가 봇 여러 명을 몬다(run.py 가 여러 프로세스로 나눠 띄운다).
 // 서버 종류를 가리지 않게 클라이언트에서 보이는 것만 잰다. 걷기는 실제 클라이언트처럼 "받은 청크 안으로만" 간다
 // (받지 못한 청크 앞에서는 멈춰 기다린다 — 안 올라온 땅으로 걷는 것을 거절하는 서버가 있어 그대로 밀면 비교가 안 된다).
-// 사용: node bots.js '<설정 JSON>'  /  표준 입력: measure(측정·걷기 시작) · report(결과 한 줄) · quit
+// 사용: node bots.js '<설정 JSON>'  /  표준 입력: measure(측정·걷기 시작) · reset(시야 받은 때 다시 재기) · report(결과 한 줄) · quit
 'use strict';
 const path = require('path');
 const zlib = require('zlib');
@@ -160,6 +160,8 @@ function report() {
       let k = 0;          // 봇마다 0.5초에 한 번, 시각을 흩어서(Furnace 의 limits.use-window-ms=300 보다 드물게)
       setInterval(() => { const n = bots.length; for (let i = k % 10; i < n; i += 10) probe(bots[i]); k++; }, 50);
       console.log('MEASURING');
+    } else if (cmd === 'reset') {       // 순간이동 뒤: 시야를 다 받은 때를 다시 잰다
+      for (const s of bots) { s.fullAt = null; s.joinAt = now(); }
     } else if (cmd === 'report') {
       console.log('RESULT ' + JSON.stringify(report()));
     } else if (cmd === 'quit') {

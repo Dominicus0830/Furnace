@@ -413,10 +413,17 @@ def scene_explore(c, world, secs, spread=False):
     srv.send('gamemode creative @a')
     if spread:
         time.sleep(3)
-        for i in range(n):
-            a = 2 * 3.141592653589793 * i / n
-            srv.send(f'tp b{i} {int(30000 * a / 6.283) - 15000} 150 {((i % 2) * 2 - 1) * 3000}')
+        spots = [(int(30000 * (2 * 3.141592653589793 * i / n) / 6.283) - 15000, ((i % 2) * 2 - 1) * 3000) for i in range(n)]
+        # 도착할 청크를 먼저 올려 둔다. 안 올라온 곳에 60명을 한꺼번에 보내면 Paper 는 주 스레드가 한 명씩 청크를 기다리며
+        # 수 분 멈춰, 재는 구간에 청크를 하나도 못 보낸다(2026-12-24 1·2회차).
+        for x, z in spots:
+            srv.run(f'forceload add {x} {z}', r'Marked|No chunks', 900)
+        for i, (x, z) in enumerate(spots):
+            srv.send(f'tp b{i} {x} 150 {z}')
+        srv.sync()
         time.sleep(3)
+        b.send('reset')             # 시야를 다 받았는지는 옮긴 자리에서 다시 본다
+        srv.send('forceload remove all')
     t0 = time.monotonic()
     c.all_full(n, 300)
     warm = time.monotonic() - t0
@@ -734,7 +741,7 @@ SCENES = {
 
 
 # 재는 법이 바뀐 장면의 판 번호. 예전 판의 결과는 건너뛰지 않고 다시 재며 보고서에서도 뺀다.
-SCENE_VERSION = {'tnt24': 2, 'tnt40': 2}
+SCENE_VERSION = {'tnt24': 2, 'tnt40': 2, 'spread60': 2}
 # 잠깐 몰리는 장면. /mspt 는 최근 100틱(5초) 창이라 앞뒤의 한가한 틱이 섞이므로 평균은 싣지 않는다(최악·걸린 시간·클릭 반응을 본다).
 # gametime 도 Furnace 는 region 틱과 따로 가므로 '걸린 틱'은 서버끼리 견줄 수 없다.
 BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40', 'sand')
