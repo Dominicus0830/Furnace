@@ -1,6 +1,6 @@
 # mcup — 마크 버전업 지도
 
-판 사이에 바닐라 코드가 얼마나 바뀌는지, 그중 Furnace 의 어디를 고쳐야 하는지 세는 도구와, 어디까지 옮겼는지 적는 **이식 장부**다. 설계는 `docs/roadmap/version-upgrade-tooling-2026-12-24.md`. 작업 카드(M3)는 아직 없다.
+판 사이에 바닐라 코드가 얼마나 바뀌는지, 그중 Furnace 의 어디를 고쳐야 하는지 세는 도구와, 어디까지 옮겼는지 적는 **이식 장부**다. 설계는 `docs/roadmap/version-upgrade-tooling-2026-12-24.md`.
 
 ```
 ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc=1.21.4 -Pmode=sig-table   # 판마다 한 번(jar 준비)
@@ -10,6 +10,7 @@ python3 tools/mcup/mcup.py route 1.21.1,1.21.4,1.21.8,1.21.11                   
 python3 tools/vanilla-port/vanilla-port-map.py                                  # ledger 앞에 한 번
 python3 tools/mcup/mcup.py ledger 1.21.1 1.21.4 --server-jar <서버 클래스 jar>  # 고칠 Furnace 메서드
 python3 tools/mcup/mcup.py shim 1.21.1 1.21.4                                   # 연결 줄이 새 판에서 통하는지
+python3 tools/mcup/shimtry.py 1.21.3                                            # 새 판 표로 shim 생성기를 끝까지 돌려 못 만드는 것 뽑기
 ```
 
 - `shim` 은 판마다 Paper 서버 서명표도 필요하다(`tools/cloud/prepare-shim-env.sh` 가 만드는 `sig-table-paper-server.tsv.gz`).
@@ -48,6 +49,25 @@ python3 tools/mcup/mcup.py check 1.21.3               # 남은 일이 있으면 
    ```
    이름은 `짧은클래스.메서드`, 같은 이름이 여럿이면 `메서드(서술자)` 까지, 클래스 하나를 통째로 적으려면 `클래스.*` 다. 틀린 이름이나 없는 Furnace 위치가 하나라도 있으면 아무것도 적지 않는다.
 3. `check 1.21.3` 이 0 이면 `advance 1.21.3` 으로 기준 판을 옮긴다. 이름만 바뀐 메서드는 이때 저절로 따라간다.
+
+## 작업 카드
+
+남은 일을 스레드 하나가 읽고 바로 고칠 수 있는 글로 만든다. 판마다 바닐라 jar 가 준비돼 있어야 한다(위 `sig-table`·`prepare`).
+
+```
+python3 tools/mcup/mcup.py cards 1.21.3                    # 캐시의 cards/1.21.1-1.21.3/index.md
+python3 tools/mcup/mcup.py cards 1.21.3 --area entity      # 한 영역만
+python3 tools/mcup/mcup.py cards 1.21.3 --only Zombie      # 바닐라 클래스 하나만
+```
+
+- **카드에는 바닐라 이름과 디컴파일한 코드가 들어 있다. 커밋하거나 공유 폴더에 두지 않는다**(저장소·`/mnt/project-files` 아래로는 만들지 않는다). 커밋하는 것은 도구뿐이다.
+- 종류는 셋이다. `bundle/`: 같은 고침이 세 곳 이상(명령 수준에서 빠지고 더해진 이름이 같은 것). `<영역>/`: 바닐라 클래스마다 한 장(길면 여러 장). `check/`: 장부가 `표`·`해당없음` 인 것.
+- 메서드마다 ① 기준 판 본문 전체에 새 판의 차이를 `-`·`+` 로 겹친 것 ② 지금 Furnace 코드(파일·줄) ③ `done` 명령이 있다. ①과 ②를 견주면 Furnace 가 옛 본문과 다른 곳도 보인다. 장부가 사람이 적은 줄(위치만 찾은 것)이면 특히 견준다.
+- 장부가 클래스까지만 가리키면 그 파일에서 바닐라 이름이 나오는 줄과 가까운 메서드를 붙인다. 이름으로 찾은 것이라 틀릴 수 있다.
+- 본문은 Vineflower 1.11.1 로 푼다(첫 실행 때 Maven Central 에서 받아 sha256 확인, `FURNACE_DECOMPILER=<jar>` 로 대신 줄 수 있다). 인자 이름은 `$$0` 식이고 지역 변수는 자료형에서 지은 이름이다. 레코드의 생성자 인자 이름은 `b`·`c` 처럼 깨져 보인다(이름 푼 jar 에 레코드 구성 요소 이름이 안 풀려 있다).
+- 컴파일러가 만드는 생성자·`switch` 표처럼 원문에 없는 것은 명령 토큰의 차이를 보인다.
+- 한 묶음의 메서드는 클래스 카드에 다시 나오지 않는다. 남은 일 하나는 꼭 한 장에만 있다.
+- 시험: `python3 -I tools/mcup/test_cards.py`(바닐라 jar 없이 1초).
 
 ### 새 판을 장부에 더 준비할 때
 `fill 1.21.4 --server-jar furnace-server/build/libs/furnace-server-plain.jar --list` 가 기계가 짚을 수 있는 것을 적고, 못 짚은 것을 보여 준다. 짚는 차례는 `@VanillaPort` 로 짝지은 클래스의 같은 이름 → 주석이 그 바닐라 메서드를 말하는 곳 → 본문이 매우 비슷한 곳이고, 어느 것인지 근거 칸에 남는다. 나머지는 사람이 `done` 으로 적는다.

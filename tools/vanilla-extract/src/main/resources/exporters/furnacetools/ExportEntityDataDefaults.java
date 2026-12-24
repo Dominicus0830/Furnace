@@ -68,7 +68,8 @@ public class ExportEntityDataDefaults {
             for (int id = 0; id < first.size(); id++) {
                 String defined = first.get(id)[0], now = first.get(id)[1];
                 for (List<String[]> r : runs) {
-                    if (!r.get(id)[0].equals(defined)) throw new IllegalStateException(kind + " slot " + id + ": defined value differs between instances");
+                    // 1.21.11 은 좀비 주민의 정의 값도 난수다: 생성 뒤 값과 같은 방식(??)으로 합친다
+                    defined = merge(defined, r.get(id)[0]);
                     now = merge(now, r.get(id)[1]);
                 }
                 out.add(kind + " " + id + " " + defined + " " + (now.equals(defined) ? "=" : now));
@@ -128,7 +129,7 @@ public class ExportEntityDataDefaults {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static String encode(String serName, EntityDataSerializer ser, Object v, RegistryAccess access) {
         if (BY_KEY.contains(serName)) {
-            return "@" + ((Holder<?>) v).unwrapKey().orElseThrow(() -> new IllegalStateException("direct holder in " + serName)).location();
+            return "@" + ((Holder<?>) v).unwrapKey().map(Vanilla::location).orElseThrow(() -> new IllegalStateException("direct holder in " + serName));
         }
         ByteBuf raw = Unpooled.buffer();
         ser.codec().encode(new RegistryFriendlyByteBuf(raw, access), v);
@@ -175,13 +176,14 @@ public class ExportEntityDataDefaults {
         var lookup = VanillaRegistries.createLookup();
         Map<ResourceKey<?>, Registry<?>> data = new HashMap<>();
         lookup.listRegistries().forEach(k -> {
-            ResourceKey key = (ResourceKey) k;
-            if (BuiltInRegistries.REGISTRY.containsKey(key.location())) return;   // 내장 레지스트리는 그대로(번호가 등록 차례)
+            // 1.21.3 부터 listRegistries 는 키가 아니라 RegistryLookup 을 준다
+            ResourceKey key = (Object) k instanceof ResourceKey<?> direct ? direct : (ResourceKey) Vanilla.call(k, "key");
+            if ((boolean) Vanilla.call(BuiltInRegistries.REGISTRY, "containsKey", Vanilla.location(key))) return;   // 내장 레지스트리는 그대로(번호가 등록 차례)
             net.minecraft.core.HolderLookup.RegistryLookup rl = lookup.lookupOrThrow(key);
             MappedRegistry r = new MappedRegistry(key, com.mojang.serialization.Lifecycle.stable());
             // 진짜 서버는 데이터 팩 파일을 이름순(TreeMap)으로 읽어 등록한다 — getAny()(그림 처음 값)가 이 차례를 따른다
             ((java.util.stream.Stream<?>) rl.listElements())
-                    .sorted(java.util.Comparator.comparing(ref -> ((Holder.Reference<?>) ref).key().location().toString())).forEach(ref -> Registry.register(r, ((Holder.Reference) ref).key(), ((Holder.Reference) ref).value()));
+                    .sorted(java.util.Comparator.comparing(ref -> Vanilla.location(((Holder.Reference<?>) ref).key()).toString())).forEach(ref -> Registry.register(r, ((Holder.Reference) ref).key(), ((Holder.Reference) ref).value()));
             data.put(key, r.freeze());
         });
         List<Registry<?>> all = new ArrayList<>(data.values());
@@ -198,7 +200,9 @@ public class ExportEntityDataDefaults {
         put(u, level, Level.class, "random", RandomSource.create(0L));
         put(u, level, Level.class, "threadSafeRandom", RandomSource.createThreadSafe());
         put(u, level, Level.class, "registryAccess", access);
-        put(u, level, Level.class, "profiler", (java.util.function.Supplier<?>) () -> InactiveProfiler.INSTANCE);
+        // 1.21.3 부터 Level 에 profiler 칸이 없다(스레드별 Profiler.get)
+        if (java.util.Arrays.stream(Level.class.getDeclaredFields()).anyMatch(f -> f.getName().equals("profiler")))
+            put(u, level, Level.class, "profiler", (java.util.function.Supplier<?>) () -> InactiveProfiler.INSTANCE);
         put(u, level, Level.class, "damageSources", new DamageSources(access));
         // 마을 주민 뇌는 시각을, 위더 보스바는 표시 이름(팀 → 점수판)을 읽는다: 시각 0 인 세계 정보, 빈 점수판을 가진 서버
         put(u, level, Level.class, "levelData", java.lang.reflect.Proxy.newProxyInstance(ExportEntityDataDefaults.class.getClassLoader(),
@@ -207,7 +211,35 @@ public class ExportEntityDataDefaults {
         put(u, server, net.minecraft.server.MinecraftServer.class, "scoreboard",
                 new net.minecraft.server.ServerScoreboard((net.minecraft.server.MinecraftServer) server));
         put(u, level, ServerLevel.class, "server", server);
+        // 1.21.3 부터 광산수레 생성자가 기능 깃발(월드 데이터)을, 드라운드 생성자가 해수면 높이(청크 생성기)를 읽는다
+        put(u, server, net.minecraft.server.MinecraftServer.class, "worldData", java.lang.reflect.Proxy.newProxyInstance(ExportEntityDataDefaults.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.storage.WorldData.class},
+                (proxy, m, args) -> m.getName().equals("enabledFeatures") ? net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS : zero(m.getReturnType())));
+        put(u, level, ServerLevel.class, "chunkSource", chunkSource(u));
+        // 1.21.5 부터 좀비 주민의 정의 값이 태어난 곳의 바이옴(주민 종류)을 읽는다: 어디나 평원
+        Object plains = access.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+        Object biomes = java.lang.reflect.Proxy.newProxyInstance(ExportEntityDataDefaults.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.biome.BiomeManager.NoiseBiomeSource.class}, (proxy, m, args) -> plains);
+        put(u, level, Level.class, "biomeManager", new net.minecraft.world.level.biome.BiomeManager(
+                (net.minecraft.world.level.biome.BiomeManager.NoiseBiomeSource) biomes, 0L));
+        // 1.21.11 부터 주민이 환경 속성(시각·바이옴 값)을 읽는다: 층이 없는 빈 것(속성마다 기본값)
+        if (java.util.Arrays.stream(ServerLevel.class.getDeclaredFields()).anyMatch(f -> f.getName().equals("environmentAttributes"))) {
+            Object builder = Vanilla.callStatic(Class.forName("net.minecraft.world.attribute.EnvironmentAttributeSystem"), "builder");
+            put(u, level, ServerLevel.class, "environmentAttributes", Vanilla.call(builder, "build"));
+        }
         return level;
+    }
+
+    /** getGenerator().getSeaLevel() 만 답하는 청크 공급원(평지 생성기). */
+    static Object chunkSource(sun.misc.Unsafe u) throws Exception {
+        Object source = u.allocateInstance(net.minecraft.server.level.ServerChunkCache.class);
+        Object map = u.allocateInstance(net.minecraft.server.level.ChunkMap.class);
+        var context = net.minecraft.world.level.chunk.status.WorldGenContext.class.getDeclaredConstructors()[0];
+        Object[] args = new Object[context.getParameterCount()];
+        args[1] = u.allocateInstance(net.minecraft.world.level.levelgen.FlatLevelSource.class);
+        put(u, map, net.minecraft.server.level.ChunkMap.class, "worldGenContext", context.newInstance(args));
+        put(u, source, net.minecraft.server.level.ServerChunkCache.class, "chunkMap", map);
+        return source;
     }
 
     static Object zero(Class<?> t) {
