@@ -157,6 +157,11 @@ class TabCompleteAndCommandSendTest {
         }
     }
 
+    /** 트리는 명령 스레드 → 전역 → 명령 스레드를 거쳐 온다 — 틱 수가 아니라 도착을 기다린다. */
+    private static void awaitTree(FurnaceTestServer server, TestPlayer tp) {
+        server.tickUntil(() -> !tp.received(PacketTypes.Clientbound.COMMANDS).isEmpty(), "command tree sent to the client");
+    }
+
     @Test
     void commandSendEventTrimsTheTreeAtJoinAndOnUpdate() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
@@ -167,6 +172,7 @@ class TabCompleteAndCommandSendTest {
                 c.getCommands().add("not-a-command");   // 더한 이름은 무시된다
             });
             TestPlayer tp = server.join("Dana");
+            awaitTree(server, tp);
             server.tick(2);
             var trees = tp.received(PacketTypes.Clientbound.COMMANDS);
             assertFalse(trees.isEmpty());
@@ -179,6 +185,7 @@ class TabCompleteAndCommandSendTest {
             RecorderPlugin.SEEN.clear();
             tp.clearReceived();
             server.api().commands().updateCommands(tp.player());
+            awaitTree(server, tp);
             server.tick(2);
             var later = tp.received(PacketTypes.Clientbound.COMMANDS);
             assertEquals(1, later.size());
@@ -193,6 +200,7 @@ class TabCompleteAndCommandSendTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             RecorderPlugin.ACTIONS.put("PlayerCommandSendEvent", e -> ((org.bukkit.event.player.PlayerCommandSendEvent) e).getCommands().remove("list"));
             TestPlayer tp = server.join("Dana");
+            awaitTree(server, tp);
             server.tick(4);
             int join = -1, send = -1;
             for (int i = 0; i < RecorderPlugin.SEEN.size(); i++) {
