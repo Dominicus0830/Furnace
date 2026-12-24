@@ -71,6 +71,7 @@ class PortBridgeContainerMirrorTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         TestPlayer tp = server.join("BoxPorter");
         server.tick(3);
+        server.awaitPlayersTicking();
         handle = tp.player();
         var sp = ((PlayerHandle) handle).handle();
         menu = new Probe();

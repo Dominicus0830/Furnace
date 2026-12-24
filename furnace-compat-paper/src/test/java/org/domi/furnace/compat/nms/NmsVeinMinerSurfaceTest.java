@@ -46,6 +46,7 @@ class NmsVeinMinerSurfaceTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Veiner");
         server.tick(3);
+        server.awaitPlayersTicking();
         bukkit = (CraftPlayer) Compat.player(tp.player());
         handle = bukkit.getHandle();
         level = ((CraftWorld) bukkit.getWorld()).getHandle();
