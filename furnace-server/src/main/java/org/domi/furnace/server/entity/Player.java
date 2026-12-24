@@ -1028,11 +1028,42 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public Channel channel() { return channel; }
 
     /** 패킷을 이 플레이어 채널로 전송(IO eventLoop 마샬). region 스레드서 호출 안전. */
-    public void send(Packet packet) { send(packet, () -> true); }
+    public void send(Packet packet) { send(packet, ALWAYS); }
+
+    private static final java.util.function.BooleanSupplier ALWAYS = () -> true;
+
+    // 묶어 보내기: 주인 region 스레드가 켜 둔 동안 그 스레드의 send(packet) 는 모았다가 이벤트 루프 작업 하나로 나간다.
+    // gatherThread 는 켠 스레드만 자기 자신으로 바꾸므로 다른 스레드가 읽어도 "내 것이 아님"이다. gathered 는 켠 스레드만 만진다.
+    private Thread gatherThread;
+    private java.util.ArrayList<Packet> gathered;
+
+    /** 이 스레드의 {@link #send(Packet)} 를 모으기 시작한다(주인 region 스레드에서). 꼭 {@link #endGather} 로 닫는다. */
+    public void beginGather() {
+        if (gathered == null) gathered = new java.util.ArrayList<>();
+        gatherThread = Thread.currentThread();
+    }
+
+    /** 모은 것을 보내고 그만 모은다. */
+    public void endGather() {
+        flushGathered();
+        gatherThread = null;
+    }
+
+    /** 모은 것을 지금 내보낸다 — 다른 길(묶음·플러그인)로 보낼 것이 그 뒤에 오게. 모으는 중이 아니거나 다른 스레드면 아무것도 안 한다. */
+    public void flushGathered() {
+        if (gatherThread != Thread.currentThread() || gathered.isEmpty()) return;
+        java.util.ArrayList<Packet> list = gathered;
+        gathered = new java.util.ArrayList<>(list.size());   // 보낸 목록은 이벤트 루프가 읽는다
+        runOnLoop(() -> writeAll(list));
+    }
 
     /** 이벤트 루프에서 쓰는 순간 current 가 거짓이면 버린다(리스폰 전에 모은 낡은 상태 패킷이 Respawn 뒤에 가지 않게). */
     public void send(Packet packet, java.util.function.BooleanSupplier current) {
         observeOutgoing(packet);   // Paper 처럼 부른 스레드에서 곧바로 — 이벤트 루프가 밀려도 보낸 직후 읽으면 새 값이다
+        if (current == ALWAYS && gatherThread == Thread.currentThread()) {
+            gathered.add(packet);
+            return;
+        }
         runOnLoop(() -> {
             if (!current.getAsBoolean()) return;
             if (writeViewed(packet) > 0) scheduleFlush();
@@ -1046,20 +1077,36 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void sendAll(java.util.List<? extends Packet> packets) {
         if (packets.isEmpty()) return;
         for (int i = 0; i < packets.size(); i++) observeOutgoing(packets.get(i));
-        runOnLoop(() -> {
-            int written = 0;
-            RuntimeException failed = null;
+        runOnLoop(() -> writeAll(packets));
+    }
+
+    /** 이벤트 루프에서: 차례대로 쓰고 flush 를 건다. */
+    private void writeAll(java.util.List<? extends Packet> packets) {
+        int written = 0;
+        RuntimeException failed = null;
+        try (org.domi.furnace.server.net.io.PacketRun run = org.domi.furnace.server.net.io.PacketRun.open(channel)) {
             for (int i = 0; i < packets.size(); i++) {
                 try {
-                    written += writeViewed(packets.get(i));
+                    written += run == null ? writeViewed(packets.get(i)) : runViewed(run, packets.get(i));
                 } catch (RuntimeException e) {
                     if (failed == null) failed = e;
                     else failed.addSuppressed(e);
                 }
             }
-            if (written > 0) scheduleFlush();
-            if (failed != null) throw failed;
-        });
+        }
+        if (written > 0) scheduleFlush();
+        if (failed != null) throw failed;
+    }
+
+    /** {@link #writeViewed} 의 이어 쓰기판. */
+    private int runViewed(org.domi.furnace.server.net.io.PacketRun run, Packet packet) {
+        Object view = viewRewriter.rewrite(this, packet);
+        if (view instanceof Packet[] many) {
+            int n = 0;
+            for (Packet one : many) if (run.add(one)) n++;
+            return n;
+        }
+        return view instanceof Packet one && run.add(one) ? 1 : 0;
     }
 
     /** 바닐라 번들 안 패킷 상한(BundlerInfo: 클라이언트가 4096 개를 넘으면 연결을 끊는다). */
@@ -1176,6 +1223,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     private void runOnLoop(Runnable task) {
         if (channel == null) return;   // 연결 없는 플레이어(월드에 없는 플레이어·시험용) — 보낼 곳이 없다
+        flushGathered();   // 먼저 모은 것이 앞에 나간다
         if (!entering && org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
         try {
             channel.eventLoop().execute(holdSends ? () -> holdOrRun(task) : task);

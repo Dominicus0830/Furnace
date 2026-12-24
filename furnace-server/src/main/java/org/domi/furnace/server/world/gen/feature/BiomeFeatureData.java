@@ -962,7 +962,6 @@ public final class BiomeFeatureData {
                 kelpTopStates[age - 20] = registry.stateIdOrAir("minecraft:kelp", Map.of("age", Integer.toString(age)));
             }
             return new KelpFeature(
-                registry.stateIdOrAir("minecraft:kelp"),
                 registry.stateIdOrAir("minecraft:kelp_plant"),
                 kelpTopStates,
                 registry.stateIdOrAir("minecraft:magma_block"));
@@ -996,17 +995,15 @@ public final class BiomeFeatureData {
             boolean wall = config.has("can_place_on_wall") && config.get("can_place_on_wall").getAsBoolean();
             float spreading = config.has("chance_of_spreading") ? config.get("chance_of_spreading").getAsFloat() : 0.5f;
             Set<Integer> on = blockStates(config.get("can_be_placed_on"));
+            boolean[] table = new boolean[registry.totalStateCount()];
+            for (int id : on) table[id] = true;
             // 바닐라 코덱도 MultifaceBlock(발광 이끼·스컬크 정맥) 만 받는다
-            return switch (block) {
-                case "minecraft:sculk_vein" -> {
-                    boolean[] table = new boolean[registry.totalStateCount()];
-                    for (int id : on) table[id] = true;
-                    yield new MultifaceGrowthFeature(sculkBlocks().veinSpreader, searchRange, floor, ceiling, wall, spreading, table);
-                }
-                case "minecraft:glow_lichen" -> new GlowLichenFeature(searchRange, ceiling, floor, wall, spreading, on,
-                    registry.stateIdOrAir("minecraft:glow_lichen"));
+            MultifaceSpreader spreader = switch (block) {
+                case "minecraft:sculk_vein" -> sculkBlocks().veinSpreader;
+                case "minecraft:glow_lichen" -> new MultifaceSpreader(multifaceEnv(), multifaceEnv().glowLichenBase, false, MultifaceSpreader.ALL_SPREAD_TYPES);
                 default -> throw new IllegalArgumentException("growth block should be a multiface block: " + block);
             };
+            return new MultifaceGrowthFeature(spreader, searchRange, floor, ceiling, wall, spreading, table);
         }
 
         private ConfiguredFeature parseDisk(JsonObject config) {
@@ -1062,7 +1059,6 @@ public final class BiomeFeatureData {
         private static double number(JsonObject o, String key, double fallback) { return o.has(key) ? o.get(key).getAsDouble() : fallback; }
 
         private ConfiguredFeature parseTree(JsonObject config) {
-            buildVineNonAttachable();
             return new TreeFeature(new TreeConfig(
                 parseToPlaceProvider(config.getAsJsonObject("trunk_provider")),
                 parseToPlaceProvider(config.getAsJsonObject("dirt_provider")),
@@ -1103,45 +1099,9 @@ public final class BiomeFeatureData {
                 "honey_level", "0"));
         }
 
-        // VinesFeature용 부착 불가 블록 집합 — vanilla canAttachTo(지지면/충돌면 full 판정)의 블랙리스트 근사.
-        // 잎(leaves)은 충돌면이 full이라 부착 가능하므로 포함하지 않는다.
         private ConfiguredFeature parseVines() {
-            Set<Integer> nonAttachable = buildVineNonAttachable();
-            Map<String, String> upProps = new LinkedHashMap<>(Map.of(
-                "east", "false", "north", "false", "south", "false", "up", "false", "west", "false"));
-            upProps.put("up", "true");
-            return new VinesFeature(nonAttachable, buildVineStates(),
-                registry.stateIdOrAir("minecraft:vine", upProps));
-        }
-
-        private Set<Integer> buildVineNonAttachable() {
-            HashSet<Integer> nonAttachable = new HashSet<>();
-            for (String name : new String[]{
-                "minecraft:air", "minecraft:cave_air", "minecraft:void_air",
-                "minecraft:water", "minecraft:lava",
-                "minecraft:short_grass", "minecraft:fern", "minecraft:dead_bush", "minecraft:tall_grass",
-                "minecraft:large_fern", "minecraft:sunflower", "minecraft:lilac", "minecraft:rose_bush",
-                "minecraft:peony", "minecraft:seagrass", "minecraft:tall_seagrass",
-                "minecraft:vine", "minecraft:glow_lichen", "minecraft:hanging_roots", "minecraft:pitcher_plant",
-                "minecraft:dandelion", "minecraft:poppy", "minecraft:blue_orchid", "minecraft:allium",
-                "minecraft:azure_bluet", "minecraft:red_tulip", "minecraft:orange_tulip", "minecraft:white_tulip",
-                "minecraft:pink_tulip", "minecraft:oxeye_daisy", "minecraft:cornflower", "minecraft:lily_of_the_valley",
-                "minecraft:brown_mushroom", "minecraft:red_mushroom", "minecraft:cocoa",
-                "minecraft:melon_stem", "minecraft:pumpkin_stem", "minecraft:attached_melon_stem", "minecraft:attached_pumpkin_stem",
-                "minecraft:lily_pad", "minecraft:sugar_cane", "minecraft:bamboo", "minecraft:bamboo_sapling",
-                "minecraft:snow", "minecraft:cactus", "minecraft:moss_carpet", "minecraft:pink_petals",
-                "minecraft:oak_sapling", "minecraft:spruce_sapling", "minecraft:birch_sapling", "minecraft:jungle_sapling",
-                "minecraft:acacia_sapling", "minecraft:dark_oak_sapling", "minecraft:cherry_sapling", "minecraft:mangrove_propagule",
-                "minecraft:sweet_berry_bush", "minecraft:torch", "minecraft:sea_pickle", "minecraft:spore_blossom",
-                "minecraft:small_dripleaf", "minecraft:big_dripleaf", "minecraft:big_dripleaf_stem",
-                "minecraft:cave_vines", "minecraft:cave_vines_plant", "minecraft:pointed_dripstone",
-                "minecraft:azalea", "minecraft:flowering_azalea", "minecraft:sculk_vein"
-            }) {
-                nonAttachable.addAll(registry.stateIdsForBlock(name));
-            }
-            Set<Integer> frozen = Set.copyOf(nonAttachable);
-            VineSupport.init(frozen);
-            return frozen;
+            return new VinesFeature(org.domi.furnace.server.world.block.BlockShapes.of(registry), buildVineStates(),
+                registry.stateIdOrAir("minecraft:vine", Map.of("east", "false", "north", "false", "south", "false", "up", "true", "west", "false")));
         }
 
         private int[] buildVineStates() {
@@ -1479,8 +1439,7 @@ public final class BiomeFeatureData {
                 case "minecraft:in_square" -> out.add(new PlacementModifier.InSquarePlacement());
                 case "minecraft:height_range" -> out.add(new PlacementModifier.HeightRangePlacement(heightProvider(json.getAsJsonObject("height"))));
                 case "minecraft:biome" -> out.add(new PlacementModifier.BiomeFilter());
-                case "minecraft:heightmap" -> out.add(new PlacementModifier.HeightmapPlacement(
-                    parseHeightmapType(json), genMinY >= 0 || Boolean.getBoolean("furnace.exactMB")));   // 네더·엔드(최저 y 0)는 정확한 MOTION_BLOCKING
+                case "minecraft:heightmap" -> out.add(new PlacementModifier.HeightmapPlacement(parseHeightmapType(json)));
                 case "minecraft:surface_water_depth_filter" -> out.add(
                     new PlacementModifier.SurfaceWaterDepthFilterPlacement(json.get("max_water_depth").getAsInt()));
                 case "minecraft:noise_threshold_count" -> out.add(new PlacementModifier.NoiseThresholdCountPlacement(

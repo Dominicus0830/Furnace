@@ -179,8 +179,9 @@ public final class PoiLocator {
             }
             if (bytes == null) return null;
             var nbt = org.domi.furnace.server.net.io.nbt.NbtIo.read(new DataInputStream(new ByteArrayInputStream(bytes)));
-            return PoiChunk.load(nbt, minSection, sectionCount);
-        } catch (java.io.IOException e) {
+            return PoiChunk.load(org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.POI_CHUNK, nbt, "poi " + cp.x() + " " + cp.z()),
+                    minSection, sectionCount);
+        } catch (java.io.IOException | org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {   // 검색에서만 쓴다 — 파일은 건드리지 않는다
             org.slf4j.LoggerFactory.getLogger(PoiLocator.class).warn(Lang.t("poi.read-failed", cp.x(), cp.z()), e);
             return null;
         }

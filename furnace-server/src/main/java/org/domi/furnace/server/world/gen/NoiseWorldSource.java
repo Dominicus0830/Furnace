@@ -1561,6 +1561,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     private void decorateNative(FeatureWorldView view, Set<String> neighborBiomes, int ox, int oz,
                                 List<org.domi.furnace.server.world.gen.structure.StructureStart> starts) {
+        view.skyLight(dimension == Dimension.OVERWORLD);
         GenHooks hooks = genHooks;
         if (featurePlacer != null) featurePlacer.decorate(view, neighborBiomes, ox, oz, starts, hooks);
         if (hooks != null) hooks.decorate(view, ox, oz, GenHooks.decorationSeed(seed, ox, oz));

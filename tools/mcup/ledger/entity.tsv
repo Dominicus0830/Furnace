@@ -813,6 +813,7 @@ b1a3106126dd	ee67ba38a0d5	옮김	주석	entity.PlayerVitals#baseExperienceReward
 6be44eb3960c	078cdcbab8cf	옮김	사람	entity.PlayerVitals#hurt,entity.PlayerVitals#scaleForDifficulty
 e9e4508a8708	1da035828f30	옮김	주석	entity.PlayerVitals#isInvulnerableTo
 5093839f46fc	9217d44dc04e	옮김	사람	entity.PlayerVitals#tick,entity.Player
+5a5ec728d744	b1374892f187	옮김	사람	entity.PlayerVitals#turtleHelmetTick
 2701ee754dc3	1b080c7cdf19	옮김	사람	entity.PlayerVitals$DeathOutcome
 11d96f0950d0	697d97885f6e	옮김	이름	entity.PolarBear#createAttributes
 70d18c0e480e	6e8f0182b76d	옮김	이름	entity.PolarBear#getBreedOffspring
@@ -1246,4 +1247,3 @@ f28daad8b47b	58e065d710d0	해당없음	사람	클라이언트 화면에서만 �
 f8589d4e9bcd	6de773861b18	해당없음	사람	클라이언트 화면에서만 쓴다
 8eebc6c0231b	e953cadeff90	해당없음	사람	클라이언트가 조종한다
 d24f92e5a5ce	2390c396d9cd	해당없음	사람	클라이언트가 조종한다
-5a5ec728d744	b1374892f187	빠짐	사람	L-01 거북 등딱지를 쓰면 물 밖에서 물속 호흡 10초를 주는 동작이 없다

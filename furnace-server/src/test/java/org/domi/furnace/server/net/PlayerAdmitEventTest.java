@@ -107,6 +107,7 @@ class PlayerAdmitEventTest {
             release.complete(null);
             enter(c);
             c.await(SystemChat.ID, b -> b.toString(StandardCharsets.UTF_8).contains("sent at login"));
+            until(() -> log.size() >= 3, "접속 이벤트가 불린다");   // 채팅이 먼저 닿을 수 있다
         }
         assertEquals(List.of("admit:Alex:ALLOWED:true:true", "create", "join"), log);
         assertSame(players.get(0), players.get(1));

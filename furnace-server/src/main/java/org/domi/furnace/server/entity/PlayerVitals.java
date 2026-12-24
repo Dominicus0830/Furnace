@@ -1415,6 +1415,7 @@ public class PlayerVitals {
             player.send(new PlayerCombatKill(player.entityId(), Text.empty()));
         }
         player.removeEntitiesOnShoulder();   // ServerPlayer.die: 어깨의 몹을 내려놓는다
+        if (env.gameRule(player.dimension(), "forgiveDeadPlayers")) onOwnerThread(() -> tellNeutralMobsThatIDied(player, death));
         DeathListener l = deathListener;
         if (l != null) l.onDeath(outcome.keepInventory(), outcome.drops(), loot, outcome.itemsToKeep());
         onOwnerThread(() -> dropDeathExperience(death, player.uuid()));   // dropAllDeathLoot 의 dropExperience(전리품 다음). 관전자는 기본 0 이라 구슬이 없다.
@@ -1557,6 +1558,23 @@ public class PlayerVitals {
     }
 
     /** 플레이어 소유 스레드에서 실행(region 에 붙은 적 없는 시험 플레이어는 바로). 순서는 보존된다. */
+    /** 바닐라 Player.turtleHelmetTick: 거북 등딱지를 쓰고 눈이 물 밖이면 물속 호흡 200틱(입자 없음·아이콘 있음)을 계속 다시 건다. */
+    private void turtleHelmetTick(boolean eyeInWater) {
+        PlayerInventory inv = player.inventory();
+        if (eyeInWater || inv == null) return;
+        ItemStack head = inv.get(PlayerInventory.windowSlot(39));
+        if (head.isEmpty() || !"minecraft:turtle_helmet".equals(org.domi.furnace.server.item.ItemTools.itemName(head))) return;
+        addEffect(new MobEffectInstance(MobEffect.WATER_BREATHING, 200, 0, false, false, true), Cause.TURTLE_HELMET);
+    }
+
+    /** 바닐라 ServerPlayer.tellNeutralMobsThatIDied: 죽은 칸에서 가로 32·세로 10칸 안의 중립 몹에게 알린다(화낸 상대면 푼다). */
+    private static void tellNeutralMobsThatIDied(Player dead, Death death) {
+        if (death.level == null) return;
+        int x = (int) Math.floor(death.x), y = (int) Math.floor(death.y), z = (int) Math.floor(death.z);
+        var box = new AABB(x - 32, y - 10, z - 32, x + 33, y + 11, z + 33);
+        for (Mob m : death.level.getEntitiesOfClass(Mob.class, box, e -> e instanceof NeutralMob)) ((NeutralMob) m).playerDied(dead);
+    }
+
     private void onOwnerThread(Runnable task) {
         if (player.ownerRegion == null) task.run();
         else player.runOnOwner(task);
@@ -1956,6 +1974,7 @@ public class PlayerVitals {
         // 냉각 피해는 aiStep 이라 baseTick 끝의 효과 틱(btn.aw 765 eo) 피해보다 뒤다
         if (freezeHurt) hurt(DamageType.byKey("freeze"), 1.0f);
         applyPendingStarve();
+        if (parts.food() && s.chunkLoaded()) turtleHelmetTick(s.eyeInWater());   // Player.tick: 허기 틱 뒤
         final int epoch;
         int levelFrom = -1, levelTo = -1;
         synchronized (this) {

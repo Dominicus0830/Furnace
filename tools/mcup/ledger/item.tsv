@@ -52,6 +52,7 @@ e3604b49387f	2ddb8cad057f	옮김	주석	block.ItemUse#filledMapOn
 5fd5064260b8	b2814591112b	옮김	주석	block.ItemUse#fireworkUse
 92119e3bae29	9e4afb22fcc9	옮김	사람	block.ItemUse#goatHornUse
 5b8328d7fb2d	973192eb1f5b	옮김	주석	block.ItemUse#hangingOn
+257d5e78cc5d	07351b762c15	옮김	사람	block.ItemUse#knowledgeBookUse
 1052f76842ee	6cbbe39120ed	옮김	주석	block.ItemUse#potionOn
 41742b255ebc	7d1a49aeee2f	옮김	이름	block.ItemUse#use
 b8262dada7a2	c705293a6ed8	옮김	이름	block.ItemUse#use
@@ -573,4 +574,3 @@ ddfc11a4b180	76cbd1acccb0	해당없음	사람	클라이언트 화면에서만 �
 f5418686085c	b742c7b6653f	해당없음	사람	클라이언트 화면에서만 쓴다
 fb830113bff4	f8bdb3f06507	해당없음	사람	클라이언트 화면에서만 쓴다
 fecb5dea00a5	b74d21552b2a	해당없음	사람	클라이언트 화면에서만 쓴다
-257d5e78cc5d	07351b762c15	빠짐	사람	L-04 지식의 책을 써도 제작법이 열리지 않는다

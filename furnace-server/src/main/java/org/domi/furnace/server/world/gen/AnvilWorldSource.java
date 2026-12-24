@@ -11,8 +11,9 @@ import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.world.ChunkColumn;
 import org.domi.furnace.server.world.anvil.AnvilChunkCodec;
 import org.domi.furnace.server.world.anvil.RegionFileStore;
+import org.domi.furnace.server.datafix.DataUpgrade;
+import org.domi.furnace.server.world.anvil.DataUpgradeException;
 import org.domi.furnace.server.world.anvil.NewerDataVersionException;
-import org.domi.furnace.server.world.anvil.OlderDataVersionException;
 import org.domi.furnace.server.world.anvil.UnsupportedDataVersionException;
 import org.domi.furnace.server.world.anvil.RegionFile;
 import java.io.IOException;
@@ -75,7 +76,7 @@ public final class AnvilWorldSource implements WorldSource {
         try {
             RegionFile.Payload p = store.readPayload(chunkX, chunkZ);
             if (p == null) return -1;
-            NbtCompound root = NbtIo.read(p.decompress());
+            NbtCompound root = DataUpgrade.upgrade(DataUpgrade.Kind.CHUNK, NbtIo.read(p.decompress()), "structures " + chunkX + " " + chunkZ);
             if (root.tags().get("structures") instanceof NbtCompound s && s.tags().get("starts") instanceof NbtCompound starts
                     && starts.tags().get(structureId) instanceof NbtCompound st && !"INVALID".equals(st.tags().get("id"))) {
                 return st.getIntOr0("references");
@@ -91,7 +92,7 @@ public final class AnvilWorldSource implements WorldSource {
         try {
             RegionFile.Payload p = store.readPayload(chunkX, chunkZ);
             if (p == null) return null;
-            NbtCompound root = NbtIo.read(p.decompress());
+            NbtCompound root = DataUpgrade.upgrade(DataUpgrade.Kind.CHUNK, NbtIo.read(p.decompress()), "structures " + chunkX + " " + chunkZ);
             if (!AnvilChunkCodec.isFull(root)) return null;
             java.util.Set<String> out = new java.util.HashSet<>();
             if (root.tags().get("structures") instanceof NbtCompound s && s.tags().get("starts") instanceof NbtCompound starts) {
@@ -299,12 +300,34 @@ public final class AnvilWorldSource implements WorldSource {
     private ChunkColumn decodeChunk(byte[] nbtBytes) throws IOException {
         NbtCompound nbt = NbtIo.read(nbtBytes);
         NewerDataVersionException.check(nbt);
-        OlderDataVersionException.check(nbt, Lang.t("anvil.what-chunk", nbt.tags().get("xPos") instanceof Number x ? x.intValue() : 0, nbt.tags().get("zPos") instanceof Number z ? z.intValue() : 0));
-        ChunkColumn col = codec.fromNbt(nbt);
+        int version = DataUpgrade.versionOf(nbt, DataUpgrade.Kind.CHUNK);
+        ChunkColumn col = DataUpgrade.needsUpgrade(version) ? decodeOld(nbt, version) : codec.fromNbt(nbt);
         WorldSource b = useBase();   // 읽은 청크도 바탕의 구조물 references 에 묶인다
         if (col != null && b instanceof NoiseWorldSource n) col.structures().attach(n.structureEngine().references());
         if (col != null) col.clearDirty();
         return col;
+    }
+
+    /**
+     * 옛 판 청크를 올려 읽는다. 올리거나 올린 것을 읽다 실패하면 깨진 청크로 다루지 않고 DataUpgradeException — 새로 생성해 덮지 않는다.
+     * 1.18 앞 지형에서 올라오다 만 청크(below_zero_retrogen)와, 다 만든 청크였는데 올린 뒤 아닌 것도 같다.
+     */
+    private ChunkColumn decodeOld(NbtCompound nbt, int version) {
+        String what = Lang.t("anvil.what-chunk", nbt.tags().get("xPos") instanceof Number x ? x.intValue() : 0, nbt.tags().get("zPos") instanceof Number z ? z.intValue() : 0);
+        boolean wasFull = AnvilChunkCodec.isFull(nbt);   // 변환기가 받은 객체를 고치므로 먼저 본다
+        NbtCompound upgraded = DataUpgrade.upgrade(DataUpgrade.Kind.CHUNK, nbt, version, what);
+        if (upgraded.tags().get("DataVersion") instanceof Number v && v.intValue() == version) return codec.fromNbt(upgraded);   // 올리지 않고 열기(탈출구)
+        try {
+            if (upgraded.tags().get("below_zero_retrogen") instanceof NbtCompound retrogen
+                    && retrogen.tags().get("target_status") instanceof String target && target.endsWith("full")) {
+                throw new IllegalStateException("chunk from before 1.18 is still waiting for below-zero generation");
+            }
+            ChunkColumn col = codec.fromNbt(upgraded);
+            if (col == null && wasFull) throw new IllegalStateException("a full chunk is not full after the upgrade");
+            return col;
+        } catch (RuntimeException e) {
+            throw new DataUpgradeException(what, version, e);
+        }
     }
 
     public RegionFileStore store() { return store; }
@@ -355,7 +378,10 @@ public final class AnvilWorldSource implements WorldSource {
 
     public RegionFileStore poiStore() { return poiStore; }
 
-    /** 디스크의 POI 묶음을 청크에 붙인다(복구는 올릴 때). 읽기 실패는 경고만 — 블록에서 다시 만든다. */
+    /**
+     * 디스크의 POI 묶음을 청크에 붙인다(복구는 올릴 때). 읽기 실패는 경고만 — 블록에서 다시 만든다.
+     * 옛 판 묶음을 올리다 실패하면 청크를 올리지 않는다(올리면 다음 저장이 그 묶음을 덮는다).
+     */
     private ChunkColumn withPoi(int chunkX, int chunkZ, ChunkColumn col) {
         RegionFileStore ps = poiStore;
         if (ps == null || col == null) return col;
@@ -364,7 +390,10 @@ public final class AnvilWorldSource implements WorldSource {
             synchronized (poiLock(chunkX, chunkZ)) {
                 bytes = ps.readChunk(chunkX, chunkZ);
             }
-            if (bytes != null) col.poiNbt(NbtIo.read(bytes));
+            if (bytes != null) col.poiNbt(DataUpgrade.upgrade(DataUpgrade.Kind.POI_CHUNK, NbtIo.read(bytes), "poi " + chunkX + " " + chunkZ));
+        } catch (UnsupportedDataVersionException e) {
+            refusedNewer.put(chunkKey(chunkX, chunkZ), e);
+            throw e;
         } catch (IOException e) {
             org.slf4j.LoggerFactory.getLogger(AnvilWorldSource.class).warn(Lang.t("anvil.poi-read-failed", chunkX, chunkZ), e);
         }
@@ -393,7 +422,7 @@ public final class AnvilWorldSource implements WorldSource {
         RegionFileStore es = entityStore;
         if (es == null) return null;
         byte[] bytes = es.readChunk(chunkX, chunkZ);
-        return bytes == null ? null : NbtIo.read(bytes);
+        return bytes == null ? null : DataUpgrade.upgrade(DataUpgrade.Kind.ENTITY_CHUNK, NbtIo.read(bytes), "entities " + chunkX + " " + chunkZ);
     }
 
     /**

@@ -3742,6 +3742,18 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         boolean checkAbsent = absent || graceOpen;
         graceOpen = absent;
+        // 사람마다 이번 순회의 패킷을 모아 이벤트 루프 작업 하나로 보낸다. 다른 region 으로 넘어가는 중인 사람은 그쪽 스레드가 모으므로 건드리지 않는다
+        java.util.List<Player> gathering = new java.util.ArrayList<>(seenIndex.size());
+        for (Player p : seenIndex.keySet()) if (present.test(p) && !p.isDisconnected()) gathering.add(p);
+        for (Player p : gathering) p.beginGather();
+        try {
+            trackEach(ticking, present, checkAbsent);
+        } finally {
+            for (Player p : gathering) p.endGather();
+        }
+    }
+
+    private void trackEach(java.util.function.LongPredicate ticking, java.util.function.Predicate<Player> present, boolean checkAbsent) {
         Iterable<Player> players = null;
         for (Entity e : entities.tickSnapshot()) {
             EntityTracker t = e.tracker;
