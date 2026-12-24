@@ -182,7 +182,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     public void setBaby(boolean baby) {
         entityData.set(DATA_BABY, baby);
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
-        speed.removeModifier(BABY_MODIFIER_ID);
+        speed.materialize().removeModifier(BABY_MODIFIER_ID);
         if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, 0.2F, AttributeModifier.ADD_MULTIPLIED_BASE));
     }
 

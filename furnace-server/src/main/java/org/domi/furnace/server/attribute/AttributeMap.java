@@ -200,6 +200,6 @@ public final class AttributeMap {
                 }
             }
         }
-        dirty.clear();
+        // 바닐라는 읽은 속성을 바뀐 것으로 남긴다(페어링 뒤 첫 갱신에 한 번 더 나간다)
     }
 }

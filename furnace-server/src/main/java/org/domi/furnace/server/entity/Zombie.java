@@ -402,7 +402,7 @@ public class Zombie extends Monster {
     public void setBaby(boolean baby) {
         entityData.set(DATA_BABY, baby);
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
-        speed.removeModifier(BABY_MODIFIER_ID);
+        speed.materialize().removeModifier(BABY_MODIFIER_ID);
         if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, 0.5, AttributeModifier.ADD_MULTIPLIED_BASE));
     }
 
