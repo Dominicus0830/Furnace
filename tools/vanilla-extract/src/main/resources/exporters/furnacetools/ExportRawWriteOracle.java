@@ -46,7 +46,7 @@ public class ExportRawWriteOracle {
         // 공기 판정·흥미로운 상태(ExportSectionOracle 의 깃발과 같은 규칙: 1 = 놓으면 nonEmpty+1(공기 아님))
         int[] flags = new int[n];
         for (int s = 0; s < n; s++) {
-            LevelChunkSection inc = new LevelChunkSection(new PalettedContainer<BlockState>(ids, air, PalettedContainer.Strategy.SECTION_STATES), null);
+            LevelChunkSection inc = new LevelChunkSection(container(ids, air), null);
             inc.setBlockState(0, 0, 0, ids.byId(s));
             int[] c = counts(inc);
             flags[s] = (c[0] == 1 ? 1 : 0) | (c[1] == 1 ? 2 : 0) | (c[2] == 1 ? 4 : 0);
@@ -61,14 +61,14 @@ public class ExportRawWriteOracle {
             RawCase rc = RawCase.make(seed, n, pool);
             LevelChunkSection[] secs = new LevelChunkSection[24];
             for (int si = 0; si < 24; si++) {
-                PalettedContainer<BlockState> raw = new PalettedContainer<BlockState>(ids, air, PalettedContainer.Strategy.SECTION_STATES);
+                PalettedContainer<BlockState> raw = container(ids, air);
                 for (int i = 0; i < 4096; i++) {
                     int s = rc.cells[(si * 16 + (i >> 8)) * 256 + (i & 255)];
                     if (s != 0) raw.set(i & 15, i >> 8, (i >> 4) & 15, ids.byId(s));
                 }
                 secs[si] = new LevelChunkSection(raw, null);   // 디스크에서 읽은 섹션처럼 개수를 다시 센다
             }
-            ProtoChunk chunk = new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, secs, new ProtoChunkTicks<Block>(), new ProtoChunkTicks<Fluid>(), LevelHeightAccessor.create(-64, 384), null, null);
+            ProtoChunk chunk = protoChunk(secs);
             Heightmap.primeHeightmaps(chunk, EnumSet.copyOf(Arrays.asList(types)));
             for (int k = 0; k < rc.kind.length; k++) {
                 int x = rc.x[k], y = rc.y[k], z = rc.z[k], kind = rc.kind[k];
@@ -111,6 +111,32 @@ public class ExportRawWriteOracle {
         try (Writer w = new OutputStreamWriter(new FileOutputStream(a[0]), "UTF-8")) { w.write(out.toString()); }
         System.out.printf("부트스트랩+깃발 %d ms, 청크 %d개 %d ms, 연산 종류별 %s%n", (t1 - t0) / 1_000_000, CASES, (t2 - t1) / 1_000_000,
             Arrays.toString(kinds));
+    }
+
+    /** 블록 상태 섹션 컨테이너. 1.21.9 부터 (기본값, Strategy). */
+    @SuppressWarnings("unchecked")
+    static PalettedContainer<BlockState> container(IdMapper<BlockState> ids, BlockState air) throws Exception {
+        for (var c : PalettedContainer.class.getConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length == 3 && p[0] == net.minecraft.core.IdMap.class)
+                return (PalettedContainer<BlockState>) c.newInstance(ids, air, p[2].getField("SECTION_STATES").get(null));
+            if (p.length == 2)
+                return (PalettedContainer<BlockState>) c.newInstance(air, Vanilla.callStatic(p[1], "createForBlockStates", ids));
+        }
+        throw new IllegalStateException("PalettedContainer 생성자 모양이 바뀌었다 — 도구를 맞춰야 한다");
+    }
+
+    /** 빈 청크에 섹션 24개를 끼운 ProtoChunk. 1.21.9 부터 높이 다음에 컨테이너 공장을 받는다(섹션이 다 있어 쓰지 않는다). */
+    static ProtoChunk protoChunk(LevelChunkSection[] secs) throws Exception {
+        for (var c : ProtoChunk.class.getConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length < 8 || p[2] != LevelChunkSection[].class) continue;
+            Object[] args = new Object[p.length];
+            Object[] first = {new ChunkPos(0, 0), UpgradeData.EMPTY, secs, new ProtoChunkTicks<Block>(), new ProtoChunkTicks<Fluid>(), LevelHeightAccessor.create(-64, 384)};
+            System.arraycopy(first, 0, args, 0, first.length);
+            return (ProtoChunk) c.newInstance(args);
+        }
+        throw new IllegalStateException("ProtoChunk 생성자 모양이 바뀌었다 — 도구를 맞춰야 한다");
     }
 
     static int[] counts(LevelChunkSection s) throws Exception {

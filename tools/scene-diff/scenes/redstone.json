@@ -1,0 +1,50 @@
+{
+  "about": "레드스톤: 신호선·중계기·횃불 반전·비교기(상자)·관측기·끈끈이 피스톤",
+  "watch": [[-4, -61, -4, 20, -56, 20]],
+  "setup": [
+    "fill 1 -60 0 6 -60 0 minecraft:redstone_wire",
+    "setblock 7 -60 0 minecraft:repeater[facing=west,delay=3]",
+    "setblock 8 -60 0 minecraft:redstone_wire",
+    "setblock 9 -60 0 minecraft:redstone_lamp",
+
+    "setblock 0 -60 4 minecraft:chest[facing=north]",
+    "setblock 1 -60 4 minecraft:comparator[facing=west]",
+    "fill 2 -60 4 5 -60 4 minecraft:redstone_wire",
+
+    "setblock 2 -60 8 minecraft:stone",
+    "setblock 3 -60 8 minecraft:redstone_wall_torch[facing=east]",
+    "setblock 4 -60 8 minecraft:redstone_wire",
+    "setblock 5 -60 8 minecraft:redstone_lamp",
+
+    "fill 4 -61 12 5 -61 12 minecraft:air",
+    "setblock 1 -60 12 minecraft:observer[facing=west]",
+    "setblock 2 -60 12 minecraft:redstone_wire",
+    "setblock 3 -60 12 minecraft:sticky_piston[facing=east]",
+    "setblock 4 -60 12 minecraft:slime_block",
+    "setblock 4 -59 12 minecraft:stone",
+    "setblock 5 -60 12 minecraft:oak_planks"
+  ],
+  "steps": [
+    {"check": "준비"},
+    {"cmd": "setblock 0 -60 0 minecraft:redstone_block"},
+    {"cmd": "item replace block 0 -60 4 container.0 with minecraft:stone 64"},
+    {"cmd": "item replace block 0 -60 4 container.1 with minecraft:ender_pearl 16"},
+    {"cmd": "setblock 1 -60 8 minecraft:redstone_block"},
+    {"cmd": "setblock 0 -60 12 minecraft:stone"},
+    {"step": 1}, {"check": "1틱"},
+    {"step": 2}, {"check": "3틱"},
+    {"step": 5}, {"check": "8틱"},
+    {"step": 20}, {"check": "28틱"},
+    {"cmd": "setblock 0 -60 0 minecraft:air"},
+    {"cmd": "setblock 1 -60 8 minecraft:air"},
+    {"cmd": "setblock 0 -60 12 minecraft:cobblestone"},
+    {"step": 2}, {"check": "끄고 2틱"},
+    {"step": 20}, {"check": "끄고 22틱"},
+    {"cmd": "setblock 3 -60 11 minecraft:redstone_block"},
+    {"step": 1}, {"check": "피스톤 미는 중"},
+    {"step": 4}, {"check": "피스톤 뻗음"},
+    {"cmd": "setblock 3 -60 11 minecraft:air"},
+    {"step": 1}, {"check": "피스톤 당기는 중"},
+    {"step": 4}, {"check": "피스톤 당김"}
+  ]
+}

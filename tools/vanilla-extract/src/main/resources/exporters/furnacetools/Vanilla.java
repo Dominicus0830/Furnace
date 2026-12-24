@@ -1,5 +1,7 @@
 package furnacetools;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.nio.file.Path;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -29,6 +31,68 @@ public final class Vanilla {
         String v = System.getProperty("furnace.repo");
         if (v == null) throw new IllegalStateException("-Dfurnace.repo 가 없다 — 도구는 vanilla-extract 실행기로 돌린다");
         return Path.of(v);
+    }
+
+    // ---- 판마다 모양이 바뀐 바닐라 호출 ----
+    // 도구 소스 하나가 여러 판에서 컴파일되어야 하므로, 판마다 서명이 달라진 것은 실행 중에 있는 쪽을 골라 부른다.
+    // 어느 쪽도 없으면 예외로 그 도구가 실패한다(조용히 건너뛰지 않는다).
+
+    /** 그 이름과 인자 수의 public 메서드가 있는가. */
+    public static boolean has(Class<?> type, String name, int params) {
+        for (Method m : type.getMethods()) if (m.getName().equals(name) && m.getParameterCount() == params) return true;
+        return false;
+    }
+
+    /** 이름과 인자가 맞는 public 메서드를 부른다. */
+    public static Object call(Object target, String name, Object... args) {
+        return invoke(target.getClass(), target, name, args);
+    }
+
+    /** 이름과 인자가 맞는 public static 메서드를 부른다. */
+    public static Object callStatic(Class<?> type, String name, Object... args) {
+        return invoke(type, null, name, args);
+    }
+
+    private static Object invoke(Class<?> type, Object target, String name, Object[] args) {
+        for (Method m : type.getMethods()) {
+            if (!m.getName().equals(name) || !fits(m.getParameterTypes(), args)) continue;
+            try {
+                m.setAccessible(true);   // 비공개 클래스가 구현한 public 메서드
+                return m.invoke(target, args);
+            } catch (InvocationTargetException e) {
+                if (e.getCause() instanceof RuntimeException r) throw r;
+                if (e.getCause() instanceof Error r) throw r;
+                throw new IllegalStateException(e.getCause());
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new IllegalStateException("이 판에 없는 메서드: " + type.getName() + "#" + name + "(인자 " + args.length + "개) — 도구를 맞춰야 한다");
+    }
+
+    private static boolean fits(Class<?>[] params, Object[] args) {
+        if (params.length != args.length) return false;
+        for (int i = 0; i < params.length; i++) {
+            Class<?> p = params[i];
+            if (p.isPrimitive()) p = java.lang.invoke.MethodType.methodType(p).wrap().returnType();
+            if (args[i] == null ? params[i].isPrimitive() : !p.isInstance(args[i])) return false;
+        }
+        return true;
+    }
+
+    /** ResourceKey 의 식별자(1.21.11 부터 location() → identifier()). toString 은 `네임스페이스:경로`. */
+    public static Object location(Object key) {
+        return call(key, has(key.getClass(), "identifier", 0) ? "identifier" : "location");
+    }
+
+    /** ResourceKey 식별자의 경로 부분. */
+    public static String path(Object key) {
+        return (String) call(location(key), "getPath");
+    }
+
+    /** SoundEvent 의 식별자 문자열(1.21.3 부터 record: getLocation() → location()). */
+    public static String soundId(Object soundEvent) {
+        return call(soundEvent, has(soundEvent.getClass(), "getLocation", 0) ? "getLocation" : "location").toString();
     }
 
     /**

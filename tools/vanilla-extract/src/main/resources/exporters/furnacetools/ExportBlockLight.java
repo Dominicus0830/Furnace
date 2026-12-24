@@ -21,7 +21,7 @@ public class ExportBlockLight {
         int n = 0;
         for (Block block : reg) {
             for (BlockState st : block.getStateDefinition().getPossibleStates()) {
-                lb.append(Integer.toHexString(st.getLightBlock(EmptyBlockGetter.INSTANCE, new BlockPos(0, 0, 0))));
+                lb.append(Integer.toHexString(lightBlock(st)));
                 us.append(st.useShapeForLightOcclusion() ? '1' : '0');
                 co.append(st.canOcclude() ? '1' : '0');
                 n++;
@@ -33,5 +33,11 @@ public class ExportBlockLight {
             out.println(co);
         }
         System.out.println("exported " + n);
+    }
+
+    /** 1.21.3 부터 인자 없음. */
+    static int lightBlock(BlockState st) {
+        Object[] args = Vanilla.has(st.getClass(), "getLightBlock", 0) ? new Object[0] : new Object[] {EmptyBlockGetter.INSTANCE, new BlockPos(0, 0, 0)};
+        return (int) Vanilla.call(st, "getLightBlock", args);
     }
 }

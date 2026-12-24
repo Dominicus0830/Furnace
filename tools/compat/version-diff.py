@@ -93,7 +93,7 @@ class Sig:
         for r in read_tsv(path):
             if r[0] == "C":
                 self.classes[r[2]] = (acc(r[1]), r[3], r[4], r[5], acc(r[6]))
-            else:
+            elif r[0] in ("M", "F"):   # 형식 2·3 이 더한 줄(레코드 성분 R·애노테이션 A·상수 K·열거형 E)은 선언 차이에 쓰지 않는다
                 self.members[r[2]][(r[0], r[3], r[4])] = (acc(r[1]), r[5])
 
 
