@@ -29,8 +29,14 @@ class ServerPlayer {
         super(org.domi.furnace.compat.nms.ShimCtor.carrying(bukkit));
         this.furnaceDetached = false;
         this.gameMode = new ServerPlayerGameMode(this);
-        this.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
-        this.transferCookieConnection = this.connection;
+        if (!org.domi.furnace.compat.paper.Compat.isEntering(bukkit.furnaceHandle())) furnaceEntered();
+    }
+
+    /** 호환 모듈 전용: 플레이 단계의 연결을 단다. 로그인·구성 단계의 플레이어는 Paper 처럼 {@link #connection} 이 null 이고 월드에 들어갈 때 불린다. */
+    public void furnaceEntered() {
+        if (connection != null) return;
+        connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
+        transferCookieConnection = connection;
     }
 
     /**
@@ -614,7 +620,7 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsChunks.bridge().resendItemInHandsNow(getBukkitEntity().furnaceHandle());
     }
 
-    /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어는 null. */
+    /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어와 로그인·구성 단계의 플레이어는 null. */
     public net.minecraft.server.network.ServerGamePacketListenerImpl connection;
 
     /** Paper: 쿠키·전송 요청을 받는 연결. PacketEvents(GrimAC)가 이 타입의 필드를 찾아 플레이어 연결을 읽는다. */

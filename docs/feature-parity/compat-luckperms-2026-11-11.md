@@ -34,17 +34,15 @@
 ## 접속 이벤트 순서
 
 Bukkit 순서 그대로: `AsyncPlayerPreLoginEvent`(가상 스레드, `isAsynchronous()==true`) → `PlayerLoginEvent`(Player 있음) → `PlayerJoinEvent`.
-Bukkit `PlayerLoginEvent` 는 Player 객체가 있어야 하는데, Furnace 는 Player 를 구성 단계가 끝난 뒤 만든다. 그래서 그것이 처음 생기는 `PlayerCreateEvent`
-(플레이 패킷을 하나도 보내기 전)에 잇는다. 거부하면 월드에 넣지 않고 그 사유로 끊는다 — 접속·퇴장 이벤트도, 플레이어 데이터 저장도 없다.
+Bukkit `PlayerLoginEvent` 는 로그인 단계의 `PlayerAdmitEvent` 에 잇는다(2026-12-23 부터 — `context-notes/2026-12-23-player-login-event-stage.md`. 그 전에는 구성 단계 뒤의
+`PlayerCreateEvent`). 거부하면 로그인 단계의 끊기 패킷으로 끊는다 — 접속·퇴장 이벤트도, 플레이어 데이터 저장도 없다.
 
 ## Paper 와 다른 점(남은 차이)
 
 (독립 검토에서 고친 것: 재접속한 CraftPlayer 가 권한 구독에서 빠지던 것 — CraftBukkit 처럼 세션까지 보는 `equals`/`hashCode` 와 옛 객체 `retire()`; 허용 상태에서 미리 넣은 사전 로그인 사유가 지워지던 것; 모르는 Plugin 객체의 첨부가 재계산을 깨뜨리던 것; 생성 거부 뒤 도착한 플레이 패킷.)
 
-1. **`PlayerLoginEvent` 의 처음 결과는 늘 ALLOWED.** Furnace 는 바닐라 접속 검사(밴·화이트리스트·인원 초과)를 로그인 단계에서 먼저 끝낸다. 그래서 바닐라가 막은
-   접속을 Bukkit 플러그인이 이 이벤트로 허용할 수는 없다(예약 자리·밴 우회 플러그인). Furnace 쪽 `PlayerLoginEvent`(이름·UUID 만, 로그인 단계)로는 된다.
-   후속 후보: Bukkit 처리기가 있을 때 바닐라 거부를 생성 시점까지 미뤄 Bukkit 이벤트에 그 결과로 보이기.
-2. 로그인 거부의 끊기 패킷이 로그인 단계가 아니라 플레이 단계 `Disconnect` 다(사유 문자는 같고, 클라이언트 화면 제목이 다를 수 있다 — 가정, 실제 클라이언트 확인 필요).
+1. (고침 2026-12-23) `PlayerLoginEvent` 의 처음 결과가 늘 ALLOWED 이던 것.
+2. (고침 2026-12-23) 로그인 거부가 플레이 단계 `Disconnect` 로 나가던 것.
 3. `getRealAddress()` 는 `getAddress()` 와 같다(프록시 포워딩 전 소켓 주소를 따로 들지 않는다).
 4. `getOfflinePlayer(String)` 은 online-mode 에서도 Mojang 에 묻지 않는다. 서버가 모르는 이름이면 오프라인 UUID 를 준다(Paper 는 막고 기다리며 묻는다).
    `CraftOfflinePlayer` 는 캐시하지 않는다(같음은 UUID 로 — CraftBukkit 과 같다).
@@ -53,7 +51,7 @@ Bukkit `PlayerLoginEvent` 는 Player 객체가 있어야 하는데, Furnace 는 
 6. LuckPerms 의 콘솔·명령 블록 감시 주입(CraftBukkit `ServerCommandSender.perm`)은 그 클래스가 없어 LuckPerms 가 조용히 건너뛴다(LuckPerms 의 verbose 가 콘솔 판정을 못 본다).
 7. `RemoteServerCommandEvent` 는 RCON 연결 스레드에서 불린다(Paper 는 주 스레드). 콘솔의 `ServerCommandEvent` 도 콘솔 입력 스레드에서 부르는 기존 규칙과 같다.
    취소하면 빈 응답을 돌려준다(Paper `DedicatedServer.runCommand` — 가정, Paper 원문 대조 필요).
-8. 같은 UUID 로 이미 접속해 있던 세션은 로그인 단계에서 먼저 끊긴다. 그래서 Bukkit `PlayerLoginEvent` 로 새 접속을 거부해도 기존 세션은 이미 끊겼다(CraftBukkit 은 이벤트를 통과한 뒤 끊는다 — 독립 검토 지적, 확신 중).
+8. (차이 아님) 같은 UUID 로 이미 접속해 있던 세션은 `PlayerLoginEvent` 전에 끊긴다 — Paper 1.21.1 `canPlayerLogin` 도 이벤트 전에 내보낸다(바이트코드 확인).
 9. Furnace 명령(`/op`·`/deop`)으로 OP 가 바뀌면 Bukkit 쪽 유효 권한 목록(`getEffectivePermissions`)·기본값 구독은 다음 재계산까지 낡는다. `hasPermission` 은 Furnace 판정에 묻으므로 맞다. LuckPerms 를 주입한 상태에서는 영향이 없다.
 10. 꺼진 플러그인의 Bukkit 첨부는 Furnace 쪽에서는 떨어지지만(서버가 플러그인 첨부를 걷는다) Bukkit 쪽 목록에는 남는다.
 11. 없는 멤버: Paper Adventure 쪽(`kickMessage(Component)` 등)·`PlayerProfile`, `Player#spigot()`. 부르면 `NoSuchMethodError`.
