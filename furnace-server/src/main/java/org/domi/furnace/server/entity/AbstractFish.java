@@ -124,7 +124,7 @@ public abstract class AbstractFish extends WaterAnimal implements Bucketable {
                     fish.setDeltaMovement(fish.vx(), fish.vy() + fish.getSpeed() * (dy / d) * 0.1, fish.vz());
                 }
                 if (dx != 0.0 || dz != 0.0) {
-                    float target = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+                    float target = (float) (Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
                     fish.setYRot(rotlerp(fish.yRot(), target, 90.0F));
                     fish.yBodyRot = fish.yRot();
                 }

@@ -241,7 +241,7 @@ public class Turtle extends Animal {
                     mob.setSpeed(0.0F);
                 } else {
                     dy /= d;
-                    float target = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+                    float target = (float) (Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
                     turtle.setYRot(rotlerp(turtle.yRot(), target, 90.0F));
                     turtle.setYBodyRot(turtle.yRot());
                     float speed = (float) (speedModifier * turtle.attributeValue(Attribute.MOVEMENT_SPEED));

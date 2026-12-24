@@ -720,7 +720,7 @@ public class Fox extends Animal {
                 } else {
                     double h = Math.sqrt(vx * vx + vz * vz);
                     double len = Math.sqrt(vx * vx + vy * vy + vz * vz);
-                    double d = Math.signum(-vy) * Math.acos(h / len) * 180.0F / (float) Math.PI;
+                    double d = Math.signum(-vy) * Math.acos(h / len) * (double) (180.0F / (float) Math.PI);
                     setXRot((float) d);
                 }
             }

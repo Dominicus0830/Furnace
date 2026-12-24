@@ -122,12 +122,14 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         tag.putShort("fuse", (short) getFuse());
+        tag.putCompound("block_state", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(getBlockState()));
         if (ownerUuid != null) tag.putIntArray("owner", uuidToInts(ownerUuid));
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         setFuse(tag.getIntOr0("fuse") == 0 && !tag.contains("fuse") ? 80 : tag.getIntOr0("fuse"));
+        if (tag.tags().get("block_state") instanceof NbtCompound c) setBlockState(org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c));
         if (tag.tags().get("owner") instanceof int[] u && u.length == 4) ownerUuid = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
     }
 }

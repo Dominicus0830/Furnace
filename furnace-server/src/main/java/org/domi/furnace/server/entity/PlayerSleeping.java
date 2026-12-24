@@ -190,7 +190,7 @@ public final class PlayerSleeping {
             dx /= len;
             dz /= len;
         }
-        return (float) wrapDegrees(Mth.atan2(dz, dx) * 180.0F / (float) Math.PI - 90.0);
+        return (float) wrapDegrees(Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI) - 90.0);
     }
 
     /** Mth.wrapDegrees(double). */

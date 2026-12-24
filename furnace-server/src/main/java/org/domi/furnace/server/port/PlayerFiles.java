@@ -169,6 +169,7 @@ public final class PlayerFiles implements PlayerFilePort {
         p.loadTags(root);
         p.mergePersistentData(root);
         p.loadFire(root);
+        p.loadMotion(root);
     }
 
     @Override
@@ -177,6 +178,7 @@ public final class PlayerFiles implements PlayerFilePort {
         var root = ApiNbt.toServer(tag);
         p.loadAttributes(root);   // 바닐라 순서: attributes → active_effects → Health
         p.vitals().load(root);
+        p.loadSleepTimer(root);
         if (root.tags().get("recipeBook") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound book) p.recipeBook().merge(book, core().recipes());
         p.seenCredits = root.getBoolean("seenCredits");
         p.loadShoulders(root);

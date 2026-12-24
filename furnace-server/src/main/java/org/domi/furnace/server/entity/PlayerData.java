@@ -530,6 +530,7 @@ public final class PlayerData {
         rot.add(yaw); rot.add(pitch);
         root.putList("Rotation", rot);
         root.putByte("OnGround", (byte) (onGround ? 1 : 0));
+        if (!root.contains("Brain")) root.putCompound("Brain", LivingEntity.emptyBrain());   // 플레이어 Brain 은 기억이 없다. 파일에 있던 것은 둔다
         root.putIntArray("UUID", uuidToIntArray(id));
         root.putInt("DataVersion", DATA_VERSION);
         if (!root.contains("Dimension")) root.putString("Dimension", "minecraft:overworld");
@@ -680,7 +681,8 @@ public final class PlayerData {
         p.saveShoulders(root);
         p.saveFire(root);
         p.saveAttributes(root);
-        fill(root, p.uuid(), p.x(), p.y(), p.z(), p.yaw(), p.pitch(), p.onGround(), slots);
+        p.saveMotion(root);
+        fill(root, p.uuid(), p.x(), p.y(), p.z(), p.yaw(), p.pitch(), p.motion().serverOnGround(), slots);
         root.tags().remove("DataVersion");
         root.tags().remove(FURNACE_CRAFTING);
         if (items != null) {
@@ -710,7 +712,8 @@ public final class PlayerData {
         p.saveShoulders(root);
         p.saveFire(root);
         p.saveAttributes(root);
-        fill(root, p.uuid(), p.x(), p.y(), p.z(), p.yaw(), p.pitch(), p.onGround(), windowSlots);
+        p.saveMotion(root);
+        fill(root, p.uuid(), p.x(), p.y(), p.z(), p.yaw(), p.pitch(), p.motion().serverOnGround(), windowSlots);
         return root;
     }
 

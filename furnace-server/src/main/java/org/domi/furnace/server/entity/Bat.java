@@ -115,7 +115,7 @@ public class Bat extends PathfinderMob {
             double my = vy() + (Math.signum(e) * 0.7F - vy()) * 0.1F;
             double mz = vz() + (Math.signum(f) * 0.5 - vz()) * 0.1F;
             setDeltaMovement(mx, my, mz);
-            float g = (float) (Mth.atan2(mz, mx) * 180.0F / (float) Math.PI) - 90.0F;
+            float g = (float) (Mth.atan2(mz, mx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
             float h = Mth.wrapDegrees(g - yRot());
             zza = 0.5F;
             setYRot(yRot() + h);

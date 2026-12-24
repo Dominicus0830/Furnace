@@ -46,8 +46,8 @@ public abstract class ThrowableProjectile extends Projectile {
         double dx = vx(), dy = vy(), dz = vz();
         double nx = x() + dx, ny = y() + dy, nz = z() + dz;
         double h = Math.sqrt(dx * dx + dz * dz);
-        setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dx, dz) * 180.0F / (float) Math.PI)));
-        setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, h) * 180.0F / (float) Math.PI)));
+        setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dx, dz) * (double) (180.0F / (float) Math.PI))));
+        setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, h) * (double) (180.0F / (float) Math.PI))));
         float inertia = isInWater() ? 0.8F : 0.99F;
         setDeltaMovement(dx * inertia, dy * inertia, dz * inertia);
         applyGravity();

@@ -67,7 +67,7 @@ public class SignBlockEntity extends BlockEntity {
     public boolean isFacingFrontText(double playerX, double playerZ, float yRot, double centerX, double centerZ) {
         double dx = playerX - (pos.x() + centerX);
         double dz = playerZ - (pos.z() + centerZ);
-        float f = (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+        float f = (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
         return org.domi.furnace.server.entity.ai.control.Mth.degreesDifferenceAbs(yRot, f) <= 90.0F;
     }
 

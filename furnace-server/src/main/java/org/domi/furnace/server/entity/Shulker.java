@@ -310,7 +310,7 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
     }
 
     public void setRawPeekAmount(int v) {
-        attributes().get(Attribute.ARMOR).removeModifier(COVERED_ARMOR_MODIFIER_ID);
+        attributes().get(Attribute.ARMOR).materialize().removeModifier(COVERED_ARMOR_MODIFIER_ID);
         if (v == 0) {
             attributes().get(Attribute.ARMOR).addOrReplaceModifier(COVERED_ARMOR_MODIFIER);
             playSound("entity.shulker.close", 1.0F, 1.0F);

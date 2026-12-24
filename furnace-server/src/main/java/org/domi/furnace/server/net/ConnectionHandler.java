@@ -2298,7 +2298,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
                 onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
                     World w = world;
-                    writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, ig, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
+                    writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
                     var io = w.playerIo();
                     var dir = w.worldDir();
                     p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));   // RootVehicle 은 주인 region 이 덧쓴다
@@ -2376,6 +2376,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (saved != null && saved.root() != null) {
             p.loadAttributes(saved.root());   // 바닐라 순서: attributes → active_effects → Health
             vitals.load(saved.root());
+            p.loadSleepTimer(saved.root());
         }
         org.domi.furnace.server.world.GameMode forced = coreJ != null ? coreJ.forcedGameMode() : null;
         org.domi.furnace.server.world.GameMode defaultMode = coreJ != null ? coreJ.defaultGameMode() : org.domi.furnace.server.world.GameMode.CREATIVE;
@@ -2561,6 +2562,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.loadPersistentData(saved.root());
             p.loadShoulders(saved.root());
             p.loadFire(saved.root());
+            p.loadMotion(saved.root());
         }
         // Paper placeNewPlayer(Fire-PlayerJoinEvent-when-Player-is-actually-ready): 위치 → server_data → 접속자 목록에 넣기(탭·추적 보류)
         // → 보스바 → PlayerJoinEvent·접속 알림 → 탭(본인, 그다음 기존 접속자) → sendLevelInfo → 청크 중심 → 인벤토리
@@ -6824,14 +6826,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void saveOnLine(Player p, org.domi.furnace.server.entity.PlayerData.QuitSave quitSave) {
         final double sx = ix, sy = iy, sz = iz;
         final float syaw = iyaw, spitch = ipitch;
-        final boolean sg = ig;
         final long seq = org.domi.furnace.server.entity.PlayerData.nextSeq();
         final World w = world;
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable save = () -> {
             if (!done.compareAndSet(false, true)) return;
             try {
-                writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, sg, seq);
+                writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, seq);
             } finally {
                 quitSave.release();
             }
@@ -6860,21 +6861,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = player;
         if (p == null) return;
         // IO 전용 최신 위치(Player.x()는 region drain 전이면 0,0,0)
-        writePlayerSnapshot(p, world, ix, iy, iz, iyaw, ipitch, ig, org.domi.furnace.server.entity.PlayerData.nextSeq());
+        writePlayerSnapshot(p, world, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq());
     }
 
     /** 인벤토리·나머지 필드를 지금 떠서 플레이어 데이터 직렬 실행기에 넣는다. 위치·순서 번호는 부르는 쪽이 뜬 값. 어느 스레드에서나. */
-    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, boolean sg, long seq) {
-        writePlayerSnapshot(p, world, sx, sy, sz, syaw, spitch, sg, seq, true, null);
+    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, long seq) {
+        writePlayerSnapshot(p, world, sx, sy, sz, syaw, spitch, seq, true, null);
     }
 
     /**
      * @param statsToo 통계·발전 과제도 쓴다(퇴장·자동 저장 — 바닐라 savePlayerData). Paper saveData 는 플레이어 파일만 쓴다.
      * @param written 파일을 다 쓰면(또는 못 쓰면) 완료한다. null 이면 알리지 않는다.
      */
-    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, boolean sg, long seq,
+    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, long seq,
                                      boolean statsToo, java.util.concurrent.CompletableFuture<Void> written) {
         final ItemStack[] snapshot = inv.snapshot();
+        final boolean onGround = p.motion().serverOnGround();   // 바닐라 onGround 한 칸(패킷 값 또는 서버 travel 의 결과) — 패킷 값(ig)만이 아니다
         final var extra = p.vitals().saveData();
         extra.putInt("SelectedItemSlot", inv.selected());
         if (org.domi.furnace.server.entity.PlayerData.hasItemRegistry()) {   // 엔더 상자(바닐라 EnderItems)
@@ -6888,6 +6890,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.saveShoulders(extra);
         p.saveFire(extra);
         p.saveAttributes(extra);
+        p.saveMotion(extra);
         p.savePlayHistory(extra);
         final var advancements = statsToo ? p.advancements() : null;
         final var statsToSave = statsToo ? p.stats() : null;
@@ -6895,7 +6898,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             world.playerIo().execute(() -> {   // 읽기와 같은 직렬 실행기(UUID 별 저장→재접속 읽기 순서)
                 try {
                     org.domi.furnace.server.entity.PlayerData.saveSequenced(seq, world.worldDir(), p.uuid(),
-                            sx, sy, sz, syaw, spitch, sg, snapshot, extra);
+                            sx, sy, sz, syaw, spitch, onGround, snapshot, extra);
                     if (written != null) written.complete(null);
                     if (statsToSave != null) statsToSave.save();
                     if (advancements != null) advancements.save();   // 바닐라 savePlayerData: 플레이어 NBT·통계·발전 과제

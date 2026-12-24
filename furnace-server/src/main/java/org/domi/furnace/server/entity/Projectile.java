@@ -260,8 +260,8 @@ public abstract class Projectile extends Entity {
         setDeltaMovement(sx, sy, sz);
         hasImpulse = true;
         double h = Math.sqrt(sx * sx + sz * sz);
-        setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(sx, sz) * 180.0F / (float) Math.PI));
-        setXRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(sy, h) * 180.0F / (float) Math.PI));
+        setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(sx, sz) * (double) (180.0F / (float) Math.PI)));
+        setXRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(sy, h) * (double) (180.0F / (float) Math.PI)));
         yRotO = yRot();
         xRotO = xRot();
     }
