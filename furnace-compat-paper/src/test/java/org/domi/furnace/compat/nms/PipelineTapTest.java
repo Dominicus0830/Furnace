@@ -23,6 +23,7 @@ import java.util.function.Function;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import org.bukkit.Bukkit;
@@ -247,6 +248,64 @@ class PipelineTapTest {
         settle();
         assertTrue(tp.received(PacketTypes.Clientbound.SET_TIME).stream().noneMatch(t -> t.gameTime() == 4 || t.gameTime() == 5), "묶음을 버린다");
         assertTrue(tp.isConnected());
+    }
+
+    private static org.domi.furnace.api.packet.clientbound.ClientboundSetHealthPacket food(int food) {
+        return new org.domi.furnace.api.packet.clientbound.ClientboundSetHealthPacket(20f, food, 5f);
+    }
+
+    /** 값을 그대로 넘기거나 {@code food} 필드를 리플렉션으로 고쳐 같은 객체를 넘기는 처리기. */
+    private static void setFood(Object packet, int food) {
+        try {
+            var f = ClientboundSetHealthPacket.class.getDeclaredField("food");
+            f.setAccessible(true);
+            f.setInt(packet, food);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** 처리기가 받은 shim 의 필드를 리플렉션으로 고치고 같은 객체를 넘겨도(흔한 플러그인 방법) 고친 값이 나간다. 값이 숫자뿐인 패킷은 되돌려 견주지 않는 짧은 길이 있다. */
+    @Test
+    void editingNumbersInsideTheSamePacketObjectReachesTheClient() throws Exception {
+        Handler h = add();
+        java.util.function.Consumer<Object> edit = p -> {
+            if (p instanceof ClientboundSetHealthPacket t && t.getFood() == -72) setFood(t, -73);
+        };
+        h.onWrite = p -> {
+            if (p instanceof ClientboundBundlePacket b) b.subPackets().forEach(edit);
+            else edit.accept(p);
+            return p;
+        };
+        tp.clearReceived();
+        player.sendPacket(food(-71));
+        player.sendPacket(food(-72));
+        player.sendPacketBundle(food(-72), food(-74));
+        settle();
+        assertEquals(List.of(-71, -73, -73, -74), tp.received(PacketTypes.Clientbound.SET_HEALTH).stream().map(t -> t.food()).filter(t -> t < 0).toList());
+    }
+
+    /** 같은 패킷이 여러 접속에 나가면 처리기는 같은 객체를 다시 볼 수 있지만, 앞에서 고친 것은 다음 것에 남지 않는다. */
+    @Test
+    void anEditedPacketObjectIsNeverShownAgain() throws Exception {
+        Handler h = add();
+        List<Integer> seen = new CopyOnWriteArrayList<>();
+        h.onWrite = p -> {
+            if (!(p instanceof ClientboundSetHealthPacket t) || t.getFood() >= 0) return p;
+            seen.add(t.getFood());
+            if (seen.size() == 1 || seen.size() == 4) setFood(t, -90 - seen.size());
+            return p;
+        };
+        var same = food(-72);   // 서버가 여러 접속에 내는 패킷처럼 같은 값이 거듭 걸개를 지난다
+        List<Integer> sent = new CopyOnWriteArrayList<>();
+        PipelineTap tap = new PipelineTap(c, player);
+        c.channel.eventLoop().submit(() -> {
+            for (int i = 0; i < 5; i++) sent.add(((org.domi.furnace.api.packet.clientbound.ClientboundSetHealthPacket) tap.outbound(same)).food());
+        }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(List.of(-72, -72, -72, -72, -72), seen, "처리기는 늘 서버가 보낸 값을 본다");
+        assertEquals(List.of(-91, -72, -72, -94, -72), sent);
+        var objects = h.sent(ClientboundSetHealthPacket.class).stream().filter(t -> t.getFood() < 0).toList();
+        assertSame(objects.get(1), objects.get(2), "손대지 않은 객체는 다시 쓴다(Paper 도 한 객체를 모든 접속에 보낸다)");
     }
 
     @Test

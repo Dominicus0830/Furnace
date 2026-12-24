@@ -28,7 +28,7 @@
 | `PlayerJoinEvent` / `PlayerQuitEvent` | 같은 이름 | 입·퇴장 메시지 |
 | `PlayerKickEvent` | `PlayerKickEvent` | 사유, 취소 |
 | `AsyncPlayerChatEvent` | `AsyncChatEvent` | 메시지, 서식(`setFormat`), 취소 |
-| `PlayerCommandSendEvent` | `PlayerCommandSendEvent` | 빼낸 최상위 명령 이름(클라이언트 명령 트리에서 사라진다). 접속(구독자가 있으면 `PlayerJoinEvent` 뒤 — Paper 와 같은 순서, 접속 트리는 걸러서 한 번만)·권한 변경·명령 등록 변경·`updateCommands` 때. 더한 이름은 무시(Paper 와 같다) |
+| `PlayerCommandSendEvent` | `PlayerCommandSendEvent` | 빼낸 최상위 명령 이름(클라이언트 명령 트리에서 사라진다). 접속(구독자가 있으면 `PlayerJoinEvent` 뒤 — Paper 와 같은 순서, 접속 트리는 걸러서 한 번만)·권한 변경·명령 등록 변경·`updateCommands` 때. 언제나 전역 스레드. 더한 이름은 무시(Paper 와 같다) |
 | `com.destroystokyo.paper.event.server.AsyncTabCompleteEvent` | `AsyncTabCompleteEvent` | 후보 문자열·handled·취소. 플레이어 Tab 과 콘솔 입력줄(콘솔은 Paper 처럼 덮어쓰지 않고 명령 트리 후보 뒤에 handled 후보를 덧붙인다). Adventure 판 `Completion`·`completions()` 는 없다(NoSuchMethodError) |
 | `PlayerMoveEvent` / `PlayerTeleportEvent` | 같은 이름 | 취소. `PlayerMoveEvent` 는 CraftBukkit 간격(거리² > 1/256 또는 회전 합 > 10°, 시선만 돌려도 발화)으로 온다 |
 | `PlayerRespawnEvent` | 같은 이름 | 부활 위치(다른 월드 포함), 까닭·깃발 |
@@ -158,7 +158,7 @@ Furnace 이벤트가 알리지 않는 값은 지어내지 않는다. 읽기는 �
 
 `PermissibleBase`·`PermissionAttachment`·`PermissionAttachmentInfo`·`PermissionRemovedExecutor` 와 `Permissible` 의 첨부 메서드, `CraftHumanEntity.perm`(정확히 `PermissibleBase`, 권한 플러그인이 리플렉션으로 바꿔 끼운다), `Bukkit.getUnsafe()`(`UnsafeValues`/`CraftMagicNumbers`), `getOnlineMode`·`getOfflinePlayer`·`getOperators`, `Player#locale`·`updateCommands`. Bukkit 첨부는 같은 플러그인의 Furnace 첨부로 옮겨져 Furnace 쪽 판정에도 들어가고, 권한 객체를 바꿔 끼우면(LuckPerms) Furnace 쪽 판정도 그 객체에 맡긴다(서버 API `PermissionOverride`). 정확한 `PermissibleBase` 는 지금 끼워져 있을 때만 Furnace 판정에 묻는다(바꿔 끼운 객체가 옛 객체에 되물어도 재귀 없음). 아직: RCON 으로 친 Bukkit 플러그인 명령의 발신자는 `ConsoleCommandSender` 이고 출력이 콘솔로 간다(Paper 는 RCON 응답).
 
-이벤트 표에 더하는 것: `AsyncPlayerPreLoginEvent`(Furnace `AsyncPlayerPreLoginEvent`, 결과·사유 되돌림, 접속 이벤트 전용 스레드 `User Authenticator #N`), `PlayerLoginEvent`(Furnace `PlayerCreateEvent` — Player 가 처음 생기는 때, 거부하면 월드에 넣지 않고 끊음), `RemoteServerCommandEvent`(Furnace `RemoteServerCommandEvent`, RCON 연결 스레드, 취소·명령 바꾸기; 발신자는 `RemoteConsoleCommandSender`). 설계·Paper 와 다른 점: `docs/feature-parity/compat-luckperms-2026-11-11.md`. 시험: `BukkitPermissionsTest`, 봇 `tools/bot-test/round-lp/lp.js`.
+이벤트 표에 더하는 것: `AsyncPlayerPreLoginEvent`(Furnace `AsyncPlayerPreLoginEvent`, 결과·사유 되돌림, 접속 이벤트 전용 스레드 `User Authenticator #N`), `PlayerLoginEvent`(Furnace `PlayerAdmitEvent` — 로그인 단계에서 Player 가 처음 생기는 때, 처음 값은 서버의 접속 검사 결과이고 허용·거부를 바꿀 수 있음), `RemoteServerCommandEvent`(Furnace `RemoteServerCommandEvent`, RCON 연결 스레드, 취소·명령 바꾸기; 발신자는 `RemoteConsoleCommandSender`). 설계·Paper 와 다른 점: `docs/feature-parity/compat-luckperms-2026-11-11.md`. 시험: `BukkitPermissionsTest`, 봇 `tools/bot-test/round-lp/lp.js`.
 
 ## 스레드 (H2 가 H1 에 넘긴 D1·D2 에 대한 결정)
 

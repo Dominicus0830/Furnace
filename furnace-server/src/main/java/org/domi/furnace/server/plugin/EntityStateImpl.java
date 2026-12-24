@@ -74,6 +74,12 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     }
 
     @Override
+    public boolean isSpawning() {
+        check();
+        return e.spawnPending && !e.isRemoved();
+    }
+
+    @Override
     public void remove() {
         if (!writable()) return;
         e.pluginRemoved = true;

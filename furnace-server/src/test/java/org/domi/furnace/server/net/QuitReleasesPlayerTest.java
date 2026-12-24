@@ -75,4 +75,20 @@ class QuitReleasesPlayerTest {
         assertTrue(until(() -> gone.stream().allMatch(r -> r.get() == null), 80, true),
                 () -> "나간 플레이어 " + gone.stream().filter(r -> r.get() != null).count() + "/" + gone.size() + " 명을 아직 붙들고 있다");
     }
+
+    /** 모두 나간 뒤에는 접속자를 찾는 일이 없다 — 마지막으로 만든 색인·목록이 옛 접속자를 들고 기다리지 않는다. */
+    @Test
+    void lookupsMadeWhileOnlineDoNotKeepTheLastPlayers() throws Exception {
+        List<WeakReference<Player>> gone = List.of(lookUpAndQuit("LastOne"));
+        assertTrue(until(() -> core.world().onlineArray().length == 0, 1000, false), "나간다");
+        assertTrue(until(() -> gone.get(0).get() == null, 80, true), "마지막 접속자를 색인이나 목록이 아직 붙들고 있다");
+    }
+
+    private WeakReference<Player> lookUpAndQuit(String name) throws Exception {
+        try (TestClient c = TestClient.join(port, name)) {
+            assertTrue(until(() -> core.playerByUuid(c.uuid) != null && core.playerByUuid(c.uuid).ownerRegion != null, 1000, false), "월드에 들어온다");
+            assertEquals(1, core.plugins().onlinePlayers().size());
+            return new WeakReference<>(core.playerByUuid(c.uuid));
+        }
+    }
 }

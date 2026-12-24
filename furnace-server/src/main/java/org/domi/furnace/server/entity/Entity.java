@@ -97,6 +97,10 @@ public abstract non-sealed class Entity implements Rider {
     public void retainPluginView(Object view) {
         if (pluginView != view) pluginView = view;
     }
+
+    /** 붙들고 있는 플러그인 쪽 감싸개(없으면 null). */
+    public Object pluginView() { return pluginView; }
+
     protected UUID uuid;
     protected ChunkLevel level;
     protected final RandomSource random;
@@ -2773,6 +2777,7 @@ public abstract non-sealed class Entity implements Rider {
             }
             apiTasks = t;
         }
+        if (t.owner() instanceof Entity old && old.pluginView != null) retainPluginView(old.pluginView);   // 플러그인 쪽 객체도 따라온다(그 안의 마지막 피해 등)
         t.rebind(this);
     }
 

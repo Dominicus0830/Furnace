@@ -169,7 +169,7 @@ class BukkitViewDistanceReviewTest {
         return sb.toString().trim();
     }
 
-    /** PlayerLoginEvent(Furnace PlayerCreateEvent — 플레이 login 패킷 전)에서 setViewDistance: 반경 패킷이 login 보다 먼저 가는가. */
+    /** PlayerLoginEvent(로그인 단계)에서 setViewDistance: 반경 패킷이 login 보다 먼저 가는가. */
     @Test
     void setInLoginEvent_packetOrder() throws Exception {
         try (FurnaceTestServer server = start(8, 6)) {

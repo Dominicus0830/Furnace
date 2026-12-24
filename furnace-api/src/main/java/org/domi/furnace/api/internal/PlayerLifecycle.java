@@ -51,9 +51,15 @@ public interface PlayerLifecycle {
 
     /**
      * 접속시키기 전의 월드 밖 플레이어에게 틱 몸통을 건다: 접속자가 된 뒤 region 틱마다 {@code tick} 을 부르고 서버의 플레이어 틱(물리·체력·쿨다운)은 돌지 않는다
-     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다).
+     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다). {@code hurt}·{@code knockback} 이 있으면(객체가 그 메서드를 재정의) 서버가 주는 피해·넉백이
+     * 먼저 거기로 간다.
      */
-    void drive(Player player, Runnable tick);
+    void drive(Player player, Runnable tick, EntityOverrides hurt, Knockback knockback);
+
+    /** 재정의한 {@code knockback(세기, dx, dz, 공격자, 까닭)}. 까닭은 Paper {@code EntityKnockbackEvent.Cause} 이름. 주인 region 스레드. */
+    interface Knockback {
+        void knockback(double strength, double dx, double dz, org.domi.furnace.api.entity.Entity attacker, String cause);
+    }
 
     /**
      * 설정 단계로 되돌리기(Paper {@code switchToConfig}): 퇴장 처리(PlayerQuitEvent·저장·알림)를 하고 접속은 남긴 채 설정 단계로 보낸다.
@@ -63,6 +69,9 @@ public interface PlayerLifecycle {
 
     /** 설정 단계에 붙들어 둔 접속을 다시 월드로 보낸다(PlayerJoinEvent 가 다시 난다). 그런 접속이 없으면 거짓. */
     boolean returnToWorld(java.util.UUID uuid);
+
+    /** 로그인·구성 단계의 플레이어 객체인가({@code PlayerAdmitEvent} 가 준 것, 월드에 들어가기 시작하면 거짓). */
+    boolean isEntering(Player player);
 
     /** 설정 단계에 잡아 둔 접속인가({@link #returnToWorld} 가 되돌릴 수 있다). */
     boolean isHeld(java.util.UUID uuid);

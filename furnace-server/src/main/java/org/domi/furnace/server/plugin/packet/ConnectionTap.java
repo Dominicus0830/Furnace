@@ -13,8 +13,8 @@ public interface ConnectionTap {
 
     boolean wantsInbound(PacketType<?> type);
 
-    /** 같은 객체 = 손대지 않음, null = 버림, 다른 객체 = 대신 보낼 것. */
-    ClientboundPacket outbound(ClientboundPacket packet);
+    /** 같은 객체 = 손대지 않음, null = 버림, 다른 객체 = 대신 보낼 것. body 는 이미 써 둔 본문(id 빼고) — 없으면 null. */
+    ClientboundPacket outbound(ClientboundPacket packet, byte[] body);
 
     /** 보낼 순서대로 받은 {@link Item} 이나 새 {@link ClientboundPacket}. 비었거나 null 이면 번들을 버린다. */
     List<?> outboundBundle(List<Item> items);

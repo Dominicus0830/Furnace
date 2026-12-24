@@ -1767,6 +1767,30 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setGlowingTag(boolean glowing) { p.setGlowingTag(glowing); }
 
     @Override
+    public boolean isSilent() { return p.vitals().silent(); }
+
+    @Override
+    public void setSilent(boolean silent) { p.vitals().setSilent(silent); }
+
+    @Override
+    public boolean isNoGravity() { return p.vitals().noGravity(); }
+
+    @Override
+    public void setNoGravity(boolean noGravity) { p.vitals().setNoGravity(noGravity); }
+
+    @Override
+    public boolean isCustomNameVisible() { return p.vitals().customNameVisible(); }
+
+    @Override
+    public void setCustomNameVisible(boolean visible) { p.vitals().setCustomNameVisible(visible); }
+
+    @Override
+    public float bodyYaw() { return p.yBodyRot(); }
+
+    @Override
+    public void setBodyYaw(float yaw) { p.setYBodyRot(yaw); }
+
+    @Override
     public int fireTicks() { return p.remainingFireTicks(); }
 
     @Override

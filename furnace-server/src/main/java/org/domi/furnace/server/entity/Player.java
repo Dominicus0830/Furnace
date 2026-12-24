@@ -657,7 +657,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
     }
     /** 퇴장 때 탈것 처리를 마쳤다(두 번 하지 않는다). */
-    boolean quitMountHandled;
+    volatile boolean quitMountHandled;
 
     /** 나가거나 다시 태어나 옛 플레이어가 사라진 경우(바닐라는 옛 ServerPlayer 를 지운다): 내릴 자리 없이 연결만 끊는다. */
     public void detachFromVehicle() { Entity.unlinkVehicle(this); }
@@ -1176,7 +1176,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     private void runOnLoop(Runnable task) {
         if (channel == null) return;   // 연결 없는 플레이어(월드에 없는 플레이어·시험용) — 보낼 곳이 없다
-        if (org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
+        if (!entering && org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
         try {
             channel.eventLoop().execute(holdSends ? () -> holdOrRun(task) : task);
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
@@ -1196,9 +1196,26 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 아직 아무 데도 공개하지 않은 플레이어의 보내기를 모으기 시작한다. */
     public void holdSends() {
+        if (holdSends) return;   // 로그인 단계부터 모으고 있었다
         heldSends = new java.util.ArrayDeque<>();
         holdSends = true;
     }
+
+    /**
+     * 로그인·구성 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
+     */
+    private volatile boolean entering;
+
+    public boolean entering() { return entering; }
+
+    /** 아직 아무 데도 공개하지 않은 플레이어를 로그인 단계의 플레이어로 삼는다. */
+    public void beginEntering() {
+        holdSends();
+        entering = true;
+    }
+
+    /** 플레이 단계로 넘어왔다 — 모은 보내기는 {@link #releaseSends} 때 나간다. */
+    public void endEntering() { entering = false; }
 
     /** 모은 보내기를 이 시점의 차례에 내보낸다(부르기 전에 낸 것 다음, 뒤에 낼 것 앞). 모으지 않았으면 아무것도 하지 않는다. */
     public void releaseSends() {
@@ -1340,6 +1357,21 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void advancements(org.domi.furnace.server.advancement.PlayerAdvancements a) { this.advancements = a; }
 
+    private final java.util.concurrent.atomic.AtomicInteger commandTreesAsked = new java.util.concurrent.atomic.AtomicInteger();
+    private int commandTreeSent;   // 이벤트 루프에서만
+
+    /** 명령 트리를 새로 만들기 시작한다. 돌려준 차례를 {@link #sendCommandTree} 에 넘긴다. 아무 스레드. */
+    public int askCommandTree() { return commandTreesAsked.incrementAndGet(); }
+
+    /** 만든 명령 트리를 보낸다. 트리는 여러 스레드에서 만들어지므로 나중에 시작한 것이 이미 나갔으면 버린다(낡은 권한의 트리가 마지막에 남지 않게). */
+    public void sendCommandTree(int ticket, Packet tree) {
+        send(tree, () -> {
+            if (ticket - commandTreeSent <= 0) return false;
+            commandTreeSent = ticket;
+            return true;
+        });
+    }
+
     /** 레시피 북(바닐라 ServerRecipeBook). */
     public org.domi.furnace.server.recipe.RecipeBook recipeBook() { return recipeBook; }
 
@@ -1469,7 +1501,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     @Override
     public org.domi.furnace.server.block.Pos blockPosition() { return new org.domi.furnace.server.block.Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)); }
 
-    @Override public boolean isAlive() { return !vitals.isDeadOrDying(); }
+    /** LivingEntity.isAlive: 제거되지 않았고(퇴장 처리 뒤·엔드 크레딧 중이면 거짓) 체력이 있다 — 나간 플레이어를 몹이 계속 노리지 않는다. */
+    @Override public boolean isAlive() { return !removedFromLevel && !quitMountHandled && !vitals.isDeadOrDying(); }
 
     /** Player.canBeSeenAsEnemy: 무적 능력(크리에이티브·관전자)이 없고 살아 있다. */
     @Override

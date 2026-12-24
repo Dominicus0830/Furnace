@@ -344,7 +344,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
 
     static {
         String es = "EntityState#", ev = "EntityValues#", ls = "LivingEntityState#", as = "ArmorStandState#", ai = "AttributeInstance#";
-        for (String n : new String[] {"uniqueId", "type", "isValid", "remove", "location"}) POLICY.put(es + n, Policy.OVERRIDE);
+        for (String n : new String[] {"uniqueId", "type", "isValid", "isSpawning", "remove", "location"}) POLICY.put(es + n, Policy.OVERRIDE);
         for (String n : new String[] {"headYaw", "customName", "isCustomNameVisible", "isSilent", "isNoGravity", "isInvulnerable", "hasGlowingTag", "isInvisible", "boundingBox",
                 "noPhysics", "alwaysTickActive", "trackingRange", "trackingInterval", "pose", "fixedPose", "fireTicks", "tags"}) POLICY.put(es + n, Policy.READ);
         for (String n : new String[] {"setCustomName", "setCustomNameVisible", "setSilent", "setNoGravity", "setInvulnerable", "setGlowingTag", "setNoPhysics", "setAlwaysTickActive", "setTrackingRange", "setTrackingInterval", "setPose", "setFireTicks", "addTag", "removeTag"}) {
@@ -514,6 +514,8 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
                     return src.kind();
                 case "isValid":
                     return DetachedEntityHandle.this.isValid();
+                case "isSpawning":   // 월드 밖 객체는 스폰 중이 아니다
+                    return false;
                 case "location":
                     return DetachedEntityHandle.this.location();
                 case "collidesAt", "collidesIn":   // 월드 밖 세션에는 블록이 없어 늘 "안 걸림" 이 된다

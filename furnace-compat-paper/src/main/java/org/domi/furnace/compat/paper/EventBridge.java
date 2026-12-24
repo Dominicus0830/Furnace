@@ -197,10 +197,13 @@ public final class EventBridge {
         if (ms == null) return java.util.List.of();   // 플러그인 자기 이벤트 — callEvent 로만 불린다
         java.util.List<org.domi.furnace.api.event.EventSubscription> subs = new java.util.ArrayList<>(ms.size());
         for (Mapping<?, ?> m : ms) subs.add(subscribe(owner, m, priority, registered));
-        // 로그인 거부가 확정되면(Furnace MONITOR — 모든 처리기 뒤) 그 접속용으로 만든 CraftPlayer 를 걷는다: 권한 구독·플레이어 표에 남지 않게(PR #210 검토 R4)
+        // 로그인 거부가 확정되면(Furnace MONITOR — 모든 처리기 뒤) 그 접속용으로 만든 CraftPlayer 를 걷는다: 권한 구독·플레이어 표에 남지 않게(PR #210 검토 R4).
+        // 접속 이벤트를 지난 뒤 월드에 들어오기 전에 끊긴 것도 걷는다(퇴장 이벤트가 없다).
         if (owning == org.bukkit.event.player.PlayerLoginEvent.class && owner.markBridged("login-denied-cleanup")) {
-            Furnace.server().events().subscribe(owner, org.domi.furnace.api.event.player.PlayerCreateEvent.class,
+            Furnace.server().events().subscribe(owner, org.domi.furnace.api.event.player.PlayerAdmitEvent.class,
                     org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> { if (!f.isAllowed()) Compat.forgetDenied(f.player()); });
+            Furnace.server().events().subscribe(owner, org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class,
+                    org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> { if (!f.joined()) Compat.forgetGoneEntering(); });
         }
         watchQuit(owner);
         return subs;
@@ -249,10 +252,10 @@ public final class EventBridge {
                 org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> {
                     if (f.isCancelled()) return;
                     var b = map.bukkitFor(f);
-                    if (b != null) Compat.lastDamageCause(f.entity().uniqueId(), b);
+                    if (b != null && Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e) e.setLastDamageCause(b);
                 });
         var respawn = events.subscribe(owner, org.domi.furnace.api.event.player.PlayerRespawnEvent.class,
-                org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> Compat.lastDamageCause(f.player().uniqueId(), null));
+                org.domi.furnace.api.event.EventPriority.MONITOR, false, f -> Compat.player(f.player()).setLastDamageCause(null));
         return java.util.List.of(damage, respawn);
     }
 

@@ -1279,27 +1279,23 @@ final class Mappings {
                     String m = Compat.legacy(f.kickMessage());
                     if (b.getLoginResult() != r || !Objects.equals(b.getKickMessage(), m)) b.disallow(r, m);
                 });
-        // Bukkit PlayerLoginEvent 는 Player 객체가 필요하다 — Furnace 에서 그것이 처음 생기는 PlayerCreateEvent 에 잇는다(compat-luckperms 문서)
-        EventBridge.reg(org.domi.furnace.api.event.player.PlayerCreateEvent.class, org.bukkit.event.player.PlayerLoginEvent.class,
+        // Paper canPlayerLogin: 접속 검사 뒤, 플레이어 객체가 처음 생긴 로그인 단계에서. 처음 값은 검사 결과라 만석·화이트리스트·밴을 플러그인이 풀 수 있다
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerAdmitEvent.class, org.bukkit.event.player.PlayerLoginEvent.class,
                 f -> {
-                    if (f.pluginMade()) return null;   // Paper placeNewPlayer 는 PlayerLoginEvent 를 부르지 않는다
                     var a = address(f.connection());
-                    return new org.bukkit.event.player.PlayerLoginEvent(p(f.player()), hostname(f.connection()), a, a);
+                    var b = new org.bukkit.event.player.PlayerLoginEvent(p(f.player()), hostname(f.connection()), a, a);
+                    loginResult(f, b);
+                    return b;
                 },
                 (f, b) -> {
                     if (b.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
                         if (!f.isAllowed()) f.allow();
-                    } else if (f.isAllowed() || !Objects.equals(b.getKickMessage(), Compat.legacy(f.kickMessage()))) {
-                        f.disallow(Compat.text(b.getKickMessage() == null ? "" : b.getKickMessage()));
+                        return;
                     }
+                    var r = org.domi.furnace.api.event.player.PlayerLoginEvent.Result.valueOf(b.getResult().name());
+                    if (r != f.result() || !Objects.equals(b.kickMessage(), AdventureBridge.component(f.kickMessage()))) f.disallow(r, AdventureBridge.textOrEmpty(b.kickMessage()));
                 },
-                (f, b) -> {
-                    boolean bAllowed = b.getResult() == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED;
-                    if (f.isAllowed() && !bAllowed) b.allow();
-                    else if (!f.isAllowed() && (bAllowed || !Objects.equals(b.getKickMessage(), Compat.legacy(f.kickMessage())))) {
-                        b.disallow(bAllowed ? org.bukkit.event.player.PlayerLoginEvent.Result.KICK_OTHER : b.getResult(), Compat.legacy(f.kickMessage()));
-                    }
-                });
+                Mappings::loginResult);
         EventBridge.reg(org.domi.furnace.api.event.server.RemoteServerCommandEvent.class, org.bukkit.event.server.RemoteServerCommandEvent.class,
                 f -> new org.bukkit.event.server.RemoteServerCommandEvent(Compat.sender(f.sender()), f.command()),
                 (f, b) -> {
@@ -1320,5 +1316,14 @@ final class Mappings {
 
     private static org.bukkit.util.Vector vector(org.domi.furnace.api.math.Vector3d v) {
         return v == null ? new org.bukkit.util.Vector(0, 0, 0) : new org.bukkit.util.Vector(v.x(), v.y(), v.z());
+    }
+
+    private static void loginResult(org.domi.furnace.api.event.player.PlayerAdmitEvent f, org.bukkit.event.player.PlayerLoginEvent b) {
+        var r = org.bukkit.event.player.PlayerLoginEvent.Result.valueOf(f.result().name());
+        if (r == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
+            if (b.getResult() != r) b.allow();
+        } else if (b.getResult() != r || !Objects.equals(b.kickMessage(), AdventureBridge.component(f.kickMessage()))) {
+            b.disallow(r, AdventureBridge.component(f.kickMessage()));
+        }
     }
 }

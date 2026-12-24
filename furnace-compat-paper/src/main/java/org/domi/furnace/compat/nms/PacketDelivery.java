@@ -100,7 +100,7 @@ public final class PacketDelivery {
     public static boolean reversible(org.domi.furnace.api.packet.PacketType<?> t) { return irreversibleReason(t) == null; }
 
     /** 값끼리 바로 되돌리는 다리가 없어 본문 바이트로 되돌리는 종류인가. */
-    private static boolean byBytes(org.domi.furnace.api.packet.PacketType<?> t) { return valueReason(t) != null && PacketBytes.supports(t); }
+    static boolean byBytes(org.domi.furnace.api.packet.PacketType<?> t) { return valueReason(t) != null && PacketBytes.supports(t); }
 
     /**
      * Furnace → shim → Furnace 가 값을 그대로 돌려주는 종류(청크·빛·플러그인 메시지 — 시험이 지킨다). 다리는 이 종류에서 비교 기준을 다시 변환하지 않고

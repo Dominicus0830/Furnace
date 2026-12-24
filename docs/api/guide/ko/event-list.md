@@ -20,6 +20,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `AsyncPlayerPreLoginEvent` | 인증이 끝난 뒤 접속을 받기 전에 불립니다. 블로킹 작업(DB 조회 등)을 해도 되는 비동기 스레드에서 불립니다. 거부하면 사유와 함께 끊습니다. |  | `disallow`·`allow` |
 | `AsyncPlayerSendCommandsEvent` | 플레이어에게 명령 트리를 보내기 직전에 두 번 불립니다(Paper AsyncPlayerSendCommandsEvent): 먼저 비동기(hasFiredAsync()==false), 이어서 전역 스레드에서 동기(true). root() 는 그 플레이어 몫으로 걸러 만든 복사본입니다. |  |  |
 | `AsyncPlayerSendSuggestionsEvent` | 클라이언트에 명령 자동완성 응답을 보내기 직전에 불립니다(Paper AsyncPlayerSendSuggestionsEvent). 후보가 비어 있으면 취소된 채로 불립니다 — 취소를 풀면 빈 응답도 보냅니다. 후보를 바꾸면 바꾼 목록이 나가고, 취소하면 아무것도 보내지 않습니다. | ○ | `setRange` |
+| `PlayerAdmitEvent` | 접속 검사(밴, 화이트리스트, 인원)가 끝나고 플레이어 객체가 처음 생긴 때 전역 스레드에서 불립니다. 아직 로그인 단계입니다. 처음 값은 검사 결과이고 이 이벤트의 결과가 접속을 정합니다. 권한을 보고 만석인 서버에 들여보내는 자리입니다. |  | `disallow`·`allow` |
 | `PlayerAdvancementDoneEvent` | 발전 과제를 막 달성했을 때(보상을 주기 직전) 발전 과제를 준 스레드에서 불립니다. 보통 플레이어 region 이고 /advancement 는 명령 스레드입니다. 채팅 알림 문구를 바꾸거나 null 로 해서 알리지 않을 수 있습니다. |  | `setMessage` |
 | `PlayerArmSwingEvent` | 클라이언트가 팔을 휘두르는 패킷(swing)을 보냈을 때(Paper PlayerArmSwingEvent). 플레이어를 소유한 region 스레드에서, 왼쪽 클릭 알림(LEFT_CLICK_AIR) 뒤에 불립니다. 취소하면 휘두르는 동작을 보는 사람에게 보내지 않습니다(Paper 와 같습니다). | ○ |  |
 | `PlayerArmorChangeEvent` | 플레이어의 방어구 칸(머리·가슴·다리·발) 아이템이 바뀐 걸 region 틱이 알아챌 때 그 플레이어의 region 스레드에서 불립니다(Paper PlayerArmorChangeEvent). 접속 직후 첫 동기에도(옛 아이템이 빈 칸) Paper 처럼 입고 있는 방어구마다 불립니다. 취소할 수 없습니다. |  |  |
@@ -38,7 +39,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `PlayerCommandPreprocessEvent` | 플레이어 명령 실행 직전에 불립니다. "/명령 인자" 전체를 담고 있고, 취소하거나 바꿀 수 있습니다(바꾸면 서명 없는 명령으로 실행합니다). 채팅 명령은 전역 스레드에서 불립니다(Paper 의 주 스레드와 같습니다). 표지판 명령(하위 이벤트)은 그 표지판의 region 스레드에서 옵니다. | ○ | `message` |
 | `PlayerCommandSendEvent` | 플레이어에게 명령 트리를 보내기 직전(접속, 권한 변경, 명령 등록 변경, Player.updateCommands)에 불립니다. 바닐라 sendCommands 에 해당합니다(Paper PlayerCommandSendEvent). commands() 는 그 플레이어가 쓸 수 있는 최상위 명령 이름입니다. |  |  |
 | `PlayerConnectionCloseEvent` | 인증을 마친 연결이 닫히면 불립니다(Paper PlayerConnectionCloseEvent). 로그인·구성 단계에서 끊겨 플레이어 객체가 한 번도 생기지 않은 접속도 여기로 옵니다. 월드에 들어왔던 플레이어는 PlayerQuitEvent 뒤에 불립니다. |  |  |
-| `PlayerCreateEvent` | 플레이어 객체가 막 만들어졌을 때(구성이 끝나고 플레이에 들어가는 시점, 저장 데이터를 읽은 직후) 전역 스레드에서 불립니다. 클라이언트에게 플레이 패킷(login, 권한 레벨, 명령 트리)을 하나도 보내기 전이고 아직 월드에 들어가지 않았습니다. |  | `disallow`·`allow` |
+| `PlayerCreateEvent` | 플레이에 들어가는 시점(구성이 끝나고 저장 데이터를 읽은 직후)에 전역 스레드에서 불립니다. 클라이언트에게 플레이 패킷(login, 권한 레벨, 명령 트리)을 하나도 보내기 전이고 아직 월드에 들어가지 않았습니다. |  | `disallow`·`allow` |
 | `PlayerCriticalHitEvent` | 플레이어가 생물을 근접 공격할 때 치명타인지 정하는 자리. 공격자를 가진 region 스레드에서 피해 이벤트보다 먼저 불립니다. 처리기가 없으면 바닐라 그대로입니다(떨어지는 중·땅에 닿지 않음·세게 때림 … 이면 1.5배). |  | `setCritical`·`setMultiplier` |
 | `PlayerDeathEvent` | 플레이어 사망. 사망 메시지(null 이면 알리지 않음), 떨어뜨릴 아이템, 떨어뜨릴 경험치, 인벤토리와 경험치 유지 여부를 바꿀 수 있습니다. 피해를 준 쪽의 스레드(소유 region 이나 명령 스레드)에서 불립니다. 사망 소리(`deathSound`)를 바꾸거나 끌 수 있습니다. | ○ | `deathMessage`·`keepInventory`·`keepLevel`·`droppedExp`·`newExp`·`newLevel`·`newTotalExp`·`shouldDropExperience` 등 |
 | `PlayerDeepSleepEvent` | 플레이어가 침대에서 100틱을 채워 깊이 잠들 때(밤을 넘기는 데 세어지게 될 때) 플레이어를 가진 region 스레드에서 불립니다(Paper PlayerDeepSleepEvent). | ○ |  |

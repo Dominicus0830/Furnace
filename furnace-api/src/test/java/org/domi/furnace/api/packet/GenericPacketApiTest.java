@@ -38,6 +38,45 @@ class GenericPacketApiTest {
         assertEquals(List.of("payload", "list"), q.names());
     }
 
+    /** 이름·값 목록으로 만든 묶음은 맵으로 만든 것과 같다(필드가 많아 맵으로 찾는 묶음도). */
+    @Test
+    void structsFromListsEqualStructsFromMaps() {
+        for (int n : new int[] {0, 1, 5, 16, 17, 40}) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            for (int i = 0; i < n; i++) m.put("f" + i, i % 2 == 0 ? (Object) i : "v" + i);
+            var a = PacketStruct.of(m);
+            var b = PacketStruct.of(List.copyOf(m.keySet()), List.copyOf(m.values()));
+            var c = PacketStruct.of();
+            for (var e : m.entrySet()) c = c.with(e.getKey(), e.getValue());
+            for (var s : List.of(b, c)) {
+                assertEquals(a, s);
+                assertEquals(a.hashCode(), s.hashCode());
+                assertEquals(m.toString(), s.toString());
+                assertEquals(List.copyOf(m.keySet()), s.names());
+                assertEquals(m, s.asMap());
+                for (var e : m.entrySet()) assertEquals(e.getValue(), s.get(e.getKey()));
+                assertFalse(s.has("f" + n));
+                assertThrows(IllegalArgumentException.class, () -> s.get("f" + n));
+            }
+            if (n > 1) {
+                assertEquals("z", b.with("f1", "z").get("f1"));
+                assertEquals("v1", b.get("f1"), "원래 묶음은 그대로");
+                List<String> twice = new ArrayList<>(m.keySet());
+                twice.set(n - 1, "f0");
+                assertThrows(IllegalArgumentException.class, () -> PacketStruct.of(twice, List.copyOf(m.values())));
+            }
+        }
+        assertNotEquals(PacketStruct.of().with("a", 1).with("b", 2), PacketStruct.of().with("b", 2).with("a", 1), "순서도 값이다");
+        assertThrows(IllegalArgumentException.class, () -> PacketStruct.of(List.of("a"), List.of()));
+    }
+
+    @Test
+    void hexColorsKeepTheVanillaSpelling() {
+        for (int v : new int[] {0, 1, 0xABC, 0x0F0F0F, 0xFFFFFF, 0x12EFCD}) {
+            assertEquals(String.format("#%06X", v), org.domi.furnace.api.text.TextColor.color(v).asHexString());
+        }
+    }
+
     @Test
     void mutableValuesAreCopiedEvenInsideOptionalsAndLists() {
         var tag = new org.domi.furnace.api.nbt.NbtCompound();

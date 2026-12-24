@@ -39,6 +39,28 @@ class BukkitPlayerStateApiTest {
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
+    /** 플레이어의 공통 엔티티 표시(CoreProtect 가 플레이어가 죽을 때 isCustomNameVisible 을 부른다) — 예전엔 UnsupportedFeature 였다. */
+    @Test
+    void commonEntityFlagsWorkOnPlayers() {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
+            TestPlayer dana = server.join("Dana");
+            server.tick(2);
+            Player p = Compat.player(dana.player());
+            assertFalse(p.isCustomNameVisible());
+            assertFalse(p.isSilent());
+            assertTrue(p.hasGravity());
+            p.setCustomNameVisible(true);
+            p.setSilent(true);
+            p.setGravity(false);
+            server.tick(2);
+            assertTrue(p.isCustomNameVisible());
+            assertTrue(p.isSilent());
+            assertFalse(p.hasGravity());
+            p.setBodyYaw(30.0F);
+            assertEquals(30.0F, p.getBodyYaw());
+        }
+    }
+
     @Test
     void chatRunsTheChatPathAndCommandsLikeTheTypedLine() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {

@@ -1467,6 +1467,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     if (c.hook() != org.domi.furnace.server.entity.EntityHooks.HURT || !(c.args().get(0) instanceof org.domi.furnace.api.internal.EntityOverrides.Hurt h)) {
                         throw new IllegalArgumentException("a connected player has no default body for hook " + c.hook());
                     }
+                    if (sp instanceof org.domi.furnace.server.entity.DrivenPlayer d) {   // 재정의 안의 super.hurt
+                        return d.hurtDefault(h.origin(), () -> damageSourceOf(sp.currentLevel, h), h.amount());
+                    }
                     return sp.vitals().hurt(damageSourceOf(sp.currentLevel, h), h.amount());
                 }
                 return null;

@@ -6,6 +6,7 @@ package org.domi.furnace.server.plugin.packet;
 
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -206,16 +207,18 @@ public final class GenericCodec {
     // ------------------------------------------------------------------ 묶음
 
     static PacketStruct readStruct(Compiled c, ByteBuf b) {
-        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        List<String> names = c.names();
+        Object[] values = new Object[names.size()];
         if (c.hand() != null) {
             Map<String, Object> got = new java.util.HashMap<>();
             c.hand().read(b, got);
-            if (!got.keySet().equals(Set.copyOf(c.names()))) throw new IllegalStateException("the hand codec read the fields " + got.keySet() + " ≠ " + c.names());
-            for (String n : c.names()) m.put(n, got.get(n));
+            boolean all = got.size() == values.length;
+            for (int i = 0; i < values.length; i++) all &= (values[i] = got.get(names.get(i))) != null;
+            if (!all) throw new IllegalStateException("the hand codec read the fields " + got.keySet() + " ≠ " + names);
         } else {
-            for (int i = 0; i < c.nodes().size(); i++) m.put(c.names().get(i), c.nodes().get(i).read(b));
+            for (int i = 0; i < values.length; i++) values[i] = c.nodes().get(i).read(b);
         }
-        return PacketStruct.of(m);
+        return PacketStruct.of(names, Arrays.asList(values));
     }
 
     static void writeStruct(Compiled c, PacketStruct s, ByteBuf o, String where) {

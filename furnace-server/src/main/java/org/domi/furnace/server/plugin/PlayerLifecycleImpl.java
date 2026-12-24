@@ -13,6 +13,8 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
 
     private final PluginHost host;
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(PlayerLifecycleImpl.class);
+
     PlayerLifecycleImpl(PluginHost host) { this.host = host; }
 
     private static org.domi.furnace.server.entity.Player.InventoryHost connection(Player player) {
@@ -36,6 +38,9 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
         };
         return new LoginRefusal(result, r.message());
     }
+
+    @Override
+    public boolean isEntering(Player player) { return player instanceof PlayerHandle ph && ph.handle().entering(); }
 
     @Override
     public boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at) {
@@ -62,11 +67,21 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
-    public void drive(Player player, Runnable tick) {
+    public void drive(Player player, Runnable tick, org.domi.furnace.api.internal.EntityOverrides hurt, Knockback knockback) {
         if (!(player instanceof PlayerHandle ph) || !(ph.handle() instanceof org.domi.furnace.server.entity.DrivenPlayer driven)) {
             throw new IllegalArgumentException("not a player made by detachedPlayer: " + player);
         }
         driven.body(tick);
+        if (hurt != null) driven.hurtHook(hurtHook(driven, hurt));
+        if (knockback != null) {
+            driven.knockbackHook((strength, dx, dz, attacker, cause) -> {
+                try {
+                    knockback.knockback(strength, dx, dz, apiOf(attacker), cause);
+                } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {   // 플러그인 코드
+                    LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-knockback-failed", player.name()), e);
+                }
+            });
+        }
     }
 
     @Override
@@ -90,5 +105,24 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     public Text leave(Player player, Text message, Text why, boolean broadcast) {
         var c = connection(player);
         return c == null ? null : c.leave(message, why, broadcast);
+    }
+
+    private org.domi.furnace.server.entity.DrivenPlayer.HurtHook hurtHook(org.domi.furnace.server.entity.DrivenPlayer player,
+                                                                           org.domi.furnace.api.internal.EntityOverrides overrides) {
+        return (type, amount, causing, direct, position, replay) -> {
+            String key = type.key().indexOf(':') < 0 ? "minecraft:" + type.key() : type.key();
+            try {
+                return overrides.hurt(new org.domi.furnace.api.internal.EntityOverrides.Hurt(key, amount, apiOf(causing), apiOf(direct),
+                        position == null ? null : position.clone(), replay));
+            } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {   // 플러그인 코드 — 피해를 주던 region 틱은 계속
+                LOG.warn(org.domi.furnace.server.i18n.Lang.t("entity.driven-hurt-failed", player.name()), e);
+                return false;
+            }
+        };
+    }
+
+    private org.domi.furnace.api.entity.Entity apiOf(Object who) {
+        return who instanceof org.domi.furnace.server.entity.Player p ? host.player(p)
+                : who instanceof org.domi.furnace.server.entity.Entity e ? EntityHandle.of(host, e) : null;
     }
 }
