@@ -19,16 +19,19 @@ class ServerLoginPacketListenerImpl {
     }
 
     /** 바닐라: 이유를 알리고 끊는다. */
-    public void disconnect(Component reason) { connection.compatLoginDisconnect(reason); }
+    public void disconnect(Component reason) {
+        connection.send(new net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket(reason));
+        connection.disconnect(reason);
+    }
 
     /** Spigot: 글로 끊는다. */
     public void disconnect(String reason) { disconnect(Component.literal(reason)); }
 
     /** Paper: 사전 로그인 이벤트 — 서버가 {@link #startClientVerification} 에 이어 부르므로 여기서는 아무것도 하지 않는다(두 번 불리지 않게). */
-    public void callPlayerPreLoginEvents(GameProfile profile) {}
+    private GameProfile callPlayerPreLoginEvents(GameProfile profile) { return profile; }
 
     /** 바닐라: 이 프로필로 검증을 시작한다. */
-    public void startClientVerification(GameProfile profile) {
+    void startClientVerification(GameProfile profile) {
         authenticatedProfile = profile;
         connection.compatVerify(profile);
     }

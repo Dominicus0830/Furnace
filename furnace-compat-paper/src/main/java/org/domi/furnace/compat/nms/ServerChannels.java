@@ -195,6 +195,8 @@ public final class ServerChannels {
         org.domi.furnace.api.internal.ConnectionInternals server = CompatInternals.get().connection(player);
         if (server == null) return null;
         Connection connection = linkNow((Channel) server.channel()).connection();
+        // 로그인 단계에 이미 달아 둔 처리기가 있으면 그것 — 바닐라처럼 연결마다 하나다
+        if (connection.getPacketListener() instanceof ServerLoginPacketListenerImpl current) return current;
         var info = player.connection();
         var listener = new ServerLoginPacketListenerImpl(MinecraftServer.getServer(), connection,
                 info != null && info.isTransferred());

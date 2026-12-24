@@ -406,12 +406,6 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         wire.server().verify(profile.getId(), profile.getName(), properties, address);
     }
 
-    /** 호환 모듈 전용: 로그인 단계 연결을 이유를 알리고 끊는다(네트워크 스레드에서 — 알림이 나간 뒤 닫는다). */
-    public void compatLoginDisconnect(net.minecraft.network.chat.Component reason) {
-        send(new net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket(reason));
-        if (wire != null) wire.execute(() -> wire.execute(wire::close));
-    }
-
     /** 호환 모듈 전용: 로그인 단계의 처리자를 단다. 게임 중 되돌아온 접속이면 있던 것을 둔다. */
     public void compatLogin(PacketListener listener, java.net.SocketAddress from) {
         if (packetListener != null) return;
@@ -1013,6 +1007,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 바닐라: 이유를 보여 주며 끊는다. */
     public void disconnect(Component reason) {
         if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) l.disconnect(reason);
+        // 로그인 처리자는 끊기 전에 알림 패킷을 보낸다 — 그것이 나간 뒤에 닫는다
+        else if (wire != null && packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl) wire.execute(() -> wire.execute(wire::close));
         else if (wire != null) wire.close();   // 게임에 들어가기 전 — 이유를 보여 줄 서버 쪽 처리자가 아직 없다
     }
 
