@@ -106,7 +106,20 @@ public final class Preparer {
                     "net.minecraft.data.Main", "--all", "--output", generated.toString()), dir);
             Files.writeString(genStamp, stamp);
         }
+        // piston 의 version.json 에는 프로토콜 번호가 없다: 서버 jar 안의 version.json 에서 읽는다
+        if (protocol < 0) protocol = protocolInJar(un.serverJar());
         return new Prepared(o.mc, serverJar, un.serverJar(), mappingsFile.orElse(null), un.libraries(), generated, protocol, mappingsFile.isPresent());
+    }
+
+    static int protocolInJar(Path innerJar) throws IOException {
+        try (ZipFile zf = new ZipFile(innerJar.toFile())) {
+            var entry = zf.getEntry("version.json");
+            if (entry == null) return -1;
+            try (var in = zf.getInputStream(entry)) {
+                var json = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+                return json.has("protocol_version") ? json.get("protocol_version").getAsInt() : -1;
+            }
+        }
     }
 
     /** 대응표 파일과 난독화 원본 jar 로 이름 변환기를 만든다(포팅 점검이 이전 도구 클래스를 풀 때 쓴다). */

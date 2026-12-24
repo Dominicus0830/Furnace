@@ -15,12 +15,22 @@ public class ExportCraftRemainders {
         out.println("# 자동 생성(" + Vanilla.generator("ExportCraftRemainders") + ", 바닐라 " + Vanilla.mc() + "): 아이템 제작후남는아이템");
         int n = 0;
         for (Item item : reg) {
-            if (item.hasCraftingRemainingItem()) {
-                out.println(reg.getKey(item) + " " + reg.getKey(item.getCraftingRemainingItem()));
+            Item left = remainder(item);
+            if (left != null) {
+                out.println(reg.getKey(item) + " " + reg.getKey(left));
                 n++;
             }
         }
         out.close();
         System.out.println("exported " + n);
+    }
+
+    /** 1.21.3 부터 getCraftingRemainder() 가 ItemStack 을 돌려준다. */
+    static Item remainder(Item item) {
+        if (Vanilla.has(Item.class, "hasCraftingRemainingItem", 0)) {
+            return (boolean) Vanilla.call(item, "hasCraftingRemainingItem") ? (Item) Vanilla.call(item, "getCraftingRemainingItem") : null;
+        }
+        Object stack = Vanilla.call(item, "getCraftingRemainder");
+        return (boolean) Vanilla.call(stack, "isEmpty") ? null : (Item) Vanilla.call(stack, "getItem");
     }
 }
