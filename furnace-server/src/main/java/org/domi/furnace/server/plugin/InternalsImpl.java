@@ -972,6 +972,13 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public void acceptChannel(Object channel, java.util.function.Supplier<java.net.SocketAddress> remote) {
+        var acceptor = host.core().channelAcceptor();
+        if (acceptor == null) throw new IllegalStateException("the network server is not running");
+        acceptor.accept((io.netty.channel.Channel) channel, remote);
+    }
+
+    @Override
     public org.domi.furnace.api.internal.WireInternals wire(Object channel) {
         var access = new org.domi.furnace.server.net.WireAccess((io.netty.channel.Channel) channel);
         return new org.domi.furnace.api.internal.WireInternals() {
@@ -991,6 +998,11 @@ public final class InternalsImpl implements Internals {
 
             @Override
             public boolean defer(Runnable task) { return access.defer(task); }
+
+            @Override
+            public void verify(java.util.UUID id, String name, java.util.List<String[]> properties, java.net.SocketAddress address) {
+                access.verify(id, name, properties, address);
+            }
 
             @Override
             public void dropped() { access.dropped(); }

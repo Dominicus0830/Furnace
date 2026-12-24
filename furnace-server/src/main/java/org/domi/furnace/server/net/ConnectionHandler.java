@@ -516,6 +516,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     void dropped() { lastDropped = true; }
 
+    /** 플러그인이 로그인 인사를 가로채 이 프로필로 잇는다({@code WireInternals.verify}). 연결 스레드. */
+    void verifyAs(org.domi.furnace.server.players.GameProfile profile, java.net.SocketAddress from) {
+        if (closing || dropInput || ctx == null || state != ConnectionState.LOGIN || loginPhase != LoginPhase.HELLO) return;
+        if (from instanceof java.net.InetSocketAddress isa && !isa.equals(ctx.channel().remoteAddress())) forwardedAddress = isa;
+        startVerifying(ctx, profile);
+    }
+
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, ByteBuf frame) {
         this.ctx = ctx;
@@ -1281,7 +1288,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     java.net.SocketAddress clientAddress(ChannelHandlerContext ctx) {
         if (forwardedAddress != null) return forwardedAddress;
         java.net.InetSocketAddress proxied = ProxyProtocolHandler.sourceOf(ctx.channel());   // PROXY 프로토콜 헤더로 받은 실제 주소
-        return proxied != null ? proxied : ctx.channel().remoteAddress();
+        if (proxied != null) return proxied;
+        var adopted = ctx.channel().attr(WireAccess.ADOPTED_REMOTE).get();
+        java.net.SocketAddress named = adopted == null ? null : adopted.get();
+        return named != null ? named : ctx.channel().remoteAddress();
     }
 
     /** 바닐라 handleKey: 토큰 확인 → 공유 비밀 복호화 → 스트림 암호 켜기 → 세션 서버에 hasJoined(비동기). */

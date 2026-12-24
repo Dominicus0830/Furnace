@@ -181,6 +181,11 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             decoder.protocolInfo = WirePackets.info(now, PacketFlow.SERVERBOUND);
             encoder.protocolInfo = WirePackets.info(now, PacketFlow.CLIENTBOUND);
             stage = now;
+            // Paper: 로그인 단계의 처리자를 처리기가 볼 수 있게 — Floodgate 는 이것으로 자기 프로필을 넣고 로그인을 잇는다
+            if (now == Stage.LOGIN && packetListener == null && org.domi.furnace.api.Furnace.serverOrNull() != null) {
+                compatLogin(new net.minecraft.server.network.ServerLoginPacketListenerImpl(net.minecraft.server.MinecraftServer.getServer(), this, false),
+                        wire.real().remoteAddress());
+            }
         }
         return now;
     }
@@ -387,6 +392,18 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         c.packetListener = listener;
         c.compatRescanHandlers();
         return c;
+    }
+
+    /** 호환 모듈 전용: 플러그인이 이 프로필로 로그인을 잇는다({@code ServerLoginPacketListenerImpl#startClientVerification}). 아무 스레드. */
+    public void compatVerify(com.mojang.authlib.GameProfile profile) {
+        if (wire == null) return;
+        if (!wire.inNetworkThread()) {
+            wire.execute(() -> compatVerify(profile));
+            return;
+        }
+        java.util.List<String[]> properties = new java.util.ArrayList<>();
+        for (var p : profile.getProperties().values()) properties.add(new String[] {p.name(), p.value(), p.signature()});
+        wire.server().verify(profile.getId(), profile.getName(), properties, address);
     }
 
     /** 호환 모듈 전용: 로그인 단계의 처리자를 단다. 게임 중 되돌아온 접속이면 있던 것을 둔다. */
@@ -990,6 +1007,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 바닐라: 이유를 보여 주며 끊는다. */
     public void disconnect(Component reason) {
         if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) l.disconnect(reason);
+        // 로그인 처리자는 끊기 전에 알림 패킷을 보낸다 — 그것이 나간 뒤에 닫는다
+        else if (wire != null && packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl) wire.execute(() -> wire.execute(wire::close));
         else if (wire != null) wire.close();   // 게임에 들어가기 전 — 이유를 보여 줄 서버 쪽 처리자가 아직 없다
     }
 

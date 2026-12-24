@@ -634,6 +634,14 @@ public interface Internals {
      */
     default void onChannelOpen(ChannelHook hook) { throw new UnsupportedOperationException("onChannelOpen"); }
 
+    /**
+     * <b>호환 어댑터 전용</b>: 플러그인이 만든 채널(Geyser 직접 연결의 프로세스 안 채널)을 서버의 새 접속으로 받는다 — 진짜 소켓 접속과 같은 처리기를
+     * 달고 {@link #onChannelOpen} 걸개도 부른다. 그 채널의 네트워크 스레드, 등록 중(아직 아무것도 읽기 전)에 부른다. 불안정.
+     *
+     * @param remote 그 접속의 클라이언트 주소를 물을 때마다 부른다(null 을 돌려주면 채널의 주소)
+     */
+    default void acceptChannel(Object channel, java.util.function.Supplier<java.net.SocketAddress> remote) { throw new UnsupportedOperationException("acceptChannel"); }
+
     /** <b>호환 어댑터 전용</b>: {@link #onChannelOpen} 의 채널 하나의 단계와 받기 제한. 불안정. */
     default WireInternals wire(Object channel) { throw new UnsupportedOperationException("wire"); }
 

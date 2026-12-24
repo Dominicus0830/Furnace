@@ -290,11 +290,15 @@ ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
 # 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 로그인 단계 플레이어의 transferCookieConnection 이 쓴다
-ref net.minecraft.server.network.ServerLoginPacketListenerImpl
-  <init>(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/Connection;Z)V
-  authenticatedProfile
-  connection
-  disconnect(Lnet/minecraft/network/chat/Component;)V
+class net.minecraft.server.network.ServerLoginPacketListenerImpl
+  <init> -> @hand
+  authenticatedProfile = @hand
+  connection = @hand
+  # 로그인 인사를 가로채는 플러그인(Floodgate)이 자기 프로필로 로그인을 잇는다(2026-12-24)
+  disconnect(Lnet/minecraft/network/chat/Component;)V -> @hand pure
+  disconnect(Ljava/lang/String;)V -> @hand pure
+  callPlayerPreLoginEvents -> @hand pure
+  startClientVerification -> @hand pure
 # 서비스 묶음(2026-12-18): MinecraftServer.services 가 세션 서비스·공개키·프로필 저장소·사용자 캐시로 만든다
 # (레코드 틀은 정준 생성자만 — 마지막 칸 Paper 설정 형식은 손 클래스 io.papermc.paper.configuration.PaperConfigurations)
 ref net.minecraft.server.Services

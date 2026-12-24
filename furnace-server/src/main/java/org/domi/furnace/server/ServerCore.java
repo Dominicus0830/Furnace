@@ -990,6 +990,15 @@ public final class ServerCore {
 
     public org.domi.furnace.server.net.ChannelHooks channelHooks() { return channelHooks; }
 
+    /** 플러그인이 만든 채널을 접속으로 받는 자리(네트워크 서버가 켜질 때 건다). */
+    private volatile java.util.function.BiConsumer<io.netty.channel.Channel, java.util.function.Supplier<java.net.SocketAddress>> channelAcceptor;
+
+    public void channelAcceptor(java.util.function.BiConsumer<io.netty.channel.Channel, java.util.function.Supplier<java.net.SocketAddress>> acceptor) {
+        this.channelAcceptor = acceptor;
+    }
+
+    public java.util.function.BiConsumer<io.netty.channel.Channel, java.util.function.Supplier<java.net.SocketAddress>> channelAcceptor() { return channelAcceptor; }
+
     /** 접속 처리가 쓰는 로그인 맥락(MOTD·최대 인원·아이콘의 살아 있는 값을 가진다). 로그인 맥락이 {@code core(...)} 로 스스로 붙인다. */
     public void attachLogin(org.domi.furnace.server.net.ServerLoginContext login) { this.login = login; }
 

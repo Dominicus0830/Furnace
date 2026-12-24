@@ -75,6 +75,11 @@ public final class NetworkServer {
         this.scheduler = scheduler;
         this.world = world;
         this.idAllocator = idAllocator;
+        // 소켓을 열기 전부터 받는다: Geyser 는 켜질 때(start 전) 자기 채널로 한 번 접속해 본다
+        if (loginContext.core != null) loginContext.core.channelAcceptor((ch, remote) -> {
+            ch.attr(WireAccess.ADOPTED_REMOTE).set(remote);
+            configure(ch, true);
+        });
     }
 
     /** 이 주소에만 묶는다(null = 모든 주소, 기본). 시험 서버는 127.0.0.1 — start 전에 부른다. */
@@ -152,6 +157,31 @@ public final class NetworkServer {
         return entered;
     }
 
+    /** 새 접속의 처리기를 단다. {@code adopted} 면 플러그인이 만든 채널이다(PROXY 헤더가 없다). */
+    private void configure(io.netty.channel.Channel ch, boolean adopted) {
+        allChannels.add(ch);
+        ConnectionLimits limits = loginContext.limits();
+        if (limits.proxyProtocol() && !adopted) {
+            // PROXY 헤더는 연결의 첫 바이트들 — 다른 어떤 핸들러보다 앞에서 읽는다.
+            ch.pipeline().addLast("haproxySniffer", new ProxyProtocolHandler.Sniffer(proxyWarned))
+                    .addLast("haproxyDecoder", new io.netty.handler.codec.haproxy.HAProxyMessageDecoder())
+                    .addLast("haproxyHandler", new ProxyProtocolHandler(limits, proxyWarned, loginContext.logIps));
+        }
+        ch.pipeline()
+                .addLast("readTimeout", new io.netty.handler.timeout.ReadTimeoutHandler(
+                        readTimeoutSeconds > 0 ? readTimeoutSeconds : limits.readTimeoutSeconds()))
+                .addLast("writabilityGuard", new WritabilityGuard(loginContext.logIps))
+                .addLast("legacyPing", new LegacyPingHandler(loginContext.motd, loginContext.maxPlayers, GameVersion.MINECRAFT,
+                        () -> (int) world.onlinePlayers().stream().filter(p -> !p.isDisconnected()).count()))
+                .addLast("frameDecoder", new FrameDecoder())
+                .addLast("frameEncoder", new FrameEncoder())
+                .addLast("handler",
+                        new ConnectionHandler(loginContext, compressionThreshold,
+                                scheduler, world, idAllocator));
+        ChannelHooks hook = loginContext.core == null ? null : loginContext.core.channelHooks();
+        if (hook != null) hook.opened(ch);   // 플러그인이 접속 통로에 끼어들 때만 — 핸드셰이크를 읽기 전
+    }
+
     /** 서버 기동. 실제 바인딩된 포트 반환(port=0이면 OS 배정 포트). */
     public int start() {
         org.domi.furnace.server.net.io.SharedChunkFrames.precompressThreshold(compressionThreshold);   // 청크 풀에서 본문을 미리 압축(M12)
@@ -193,29 +223,7 @@ public final class NetworkServer {
                         new io.netty.channel.WriteBufferWaterMark(512 * 1024, 2 * 1024 * 1024))
                 .childHandler(new ChannelInitializer<io.netty.channel.Channel>() {
                     @Override
-                    protected void initChannel(io.netty.channel.Channel ch) {
-                        allChannels.add(ch);
-                        ConnectionLimits limits = loginContext.limits();
-                        if (limits.proxyProtocol()) {
-                            // PROXY 헤더는 연결의 첫 바이트들 — 다른 어떤 핸들러보다 앞에서 읽는다.
-                            ch.pipeline().addLast("haproxySniffer", new ProxyProtocolHandler.Sniffer(proxyWarned))
-                                    .addLast("haproxyDecoder", new io.netty.handler.codec.haproxy.HAProxyMessageDecoder())
-                                    .addLast("haproxyHandler", new ProxyProtocolHandler(limits, proxyWarned, loginContext.logIps));
-                        }
-                        ch.pipeline()
-                                .addLast("readTimeout", new io.netty.handler.timeout.ReadTimeoutHandler(
-                                        readTimeoutSeconds > 0 ? readTimeoutSeconds : limits.readTimeoutSeconds()))
-                                .addLast("writabilityGuard", new WritabilityGuard(loginContext.logIps))
-                                .addLast("legacyPing", new LegacyPingHandler(loginContext.motd, loginContext.maxPlayers, GameVersion.MINECRAFT,
-                                        () -> (int) world.onlinePlayers().stream().filter(p -> !p.isDisconnected()).count()))
-                                .addLast("frameDecoder", new FrameDecoder())
-                                .addLast("frameEncoder", new FrameEncoder())
-                                .addLast("handler",
-                                        new ConnectionHandler(loginContext, compressionThreshold,
-                                                scheduler, world, idAllocator));
-                        ChannelHooks hook = loginContext.core == null ? null : loginContext.core.channelHooks();
-                        if (hook != null) hook.opened(ch);   // 플러그인이 접속 통로에 끼어들 때만 — 핸드셰이크를 읽기 전
-                    }
+                    protected void initChannel(io.netty.channel.Channel ch) { configure(ch, false); }
                 });
         try {
             channel = (bindHost != null ? b.bind(bindHost, port) : b.bind(port)).syncUninterruptibly().channel();
@@ -232,6 +240,7 @@ public final class NetworkServer {
 
     public void stop() {
         org.domi.furnace.server.net.io.SharedChunkFrames.clearPrecompressThreshold(compressionThreshold);   // 다른 서버가 넣은 값은 건드리지 않는다
+        if (loginContext.core != null) loginContext.core.channelAcceptor(null);
         if (channel != null) channel.close().syncUninterruptibly();
         // 접속 중인 연결에는 사유를 알리고 닫는다(예전엔 사유 없이 끊겨 클라가 "Connection lost"만 봤다).
         for (Channel c : allChannels) {
