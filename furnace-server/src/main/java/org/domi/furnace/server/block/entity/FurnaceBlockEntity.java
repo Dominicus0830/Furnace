@@ -103,7 +103,11 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         tag.putCompound("RecipesUsed", used);
     }
 
-    public static int burnDuration(ItemStack fuel) { return FuelRegistry.burnTime(fuel); }
+    /** 바닐라 getBurnDuration: 용광로·훈연기는 화로의 절반만 태운다(SmokerBlockEntity·BlastFurnaceBlockEntity 재정의). */
+    public int burnDuration(ItemStack fuel) {
+        int ticks = FuelRegistry.burnTime(fuel);
+        return "furnace".equals(blockName) ? ticks : ticks / 2;
+    }
 
     private RecipeManager recipes(BlockLevel level) { return level.recipes() instanceof RecipeManager rm ? rm : null; }
 
