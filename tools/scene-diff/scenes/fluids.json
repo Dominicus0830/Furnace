@@ -1,0 +1,24 @@
+{
+  "about": "유체: 물·용암 퍼짐, 만나서 생기는 블록, 무한 물 원천, 물 잠긴 블록",
+  "watch": [[-10, -63, -10, 22, -57, 26]],
+  "setup": [
+    "fill -2 -61 -2 8 -61 8 minecraft:stone",
+    "setblock 3 -60 6 minecraft:oak_fence",
+    "setblock 5 -60 1 minecraft:oak_stairs[facing=east]",
+    "fill 0 -61 16 8 -61 16 minecraft:air",
+    "setblock 10 -60 0 minecraft:stone"
+  ],
+  "steps": [
+    {"check": "준비"},
+    {"cmd": "setblock 0 -60 3 minecraft:water"},
+    {"cmd": "setblock 10 -60 3 minecraft:lava"},
+    {"cmd": "setblock 1 -61 16 minecraft:water"},
+    {"cmd": "setblock 3 -61 16 minecraft:water"},
+    {"step": 5}, {"check": "5틱"},
+    {"step": 10}, {"check": "15틱"},
+    {"step": 45}, {"check": "60틱"},
+    {"step": 140}, {"check": "200틱"},
+    {"cmd": "setblock 0 -60 3 minecraft:air"},
+    {"step": 40}, {"check": "물 치우고 40틱"}
+  ]
+}
