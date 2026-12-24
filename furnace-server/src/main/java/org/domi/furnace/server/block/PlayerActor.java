@@ -51,6 +51,7 @@ public class PlayerActor implements BlockActor {
         changed[hand] = true;
     }
 
+    @Override public void touchSubmergedMiningSpeed() { player.attributes().get(org.domi.furnace.server.attribute.Attribute.SUBMERGED_MINING_SPEED).materialize(); }
     @Override public Object handle() { return player; }
     @Override public java.util.UUID uuid() { return player.uuid(); }
     @Override public float luck() { return (float) org.domi.furnace.server.entity.PlayerAttributes.value(player, org.domi.furnace.server.attribute.Attribute.LUCK); }

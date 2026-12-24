@@ -1,4 +1,4 @@
-// 플레이어 속성 저장·복원(바닐라 LivingEntity "attributes"): 기본값과 /attribute 수정자는 남고, 장비·효과·달리기 수정자(transient)는 빠진다.
+// 플레이어 속성 저장·복원(바닐라 LivingEntity "attributes"): 기본값·/attribute 수정자·효과 수정자(permanent)는 남고, 장비·달리기 수정자(transient)는 빠진다.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -54,7 +54,7 @@ class PlayerAttributeSaveTest {
         assertTrue(hasModifier(entry(list, Attribute.ATTACK_DAMAGE), "test:cmd"));
         NbtCompound speed = entry(list, Attribute.MOVEMENT_SPEED);
         assertFalse(hasModifier(speed, "minecraft:sprinting"), "달리기는 transient");
-        assertFalse(speed.tags().containsKey("modifiers"), "효과 수정자도 transient");
+        assertTrue(hasModifier(speed, "minecraft:effect.speed"), "바닐라 MobEffect 는 addPermanentModifier 라 효과 수정자는 저장한다");
     }
 
     @Test

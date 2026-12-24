@@ -190,8 +190,8 @@ public abstract class AbstractArrow extends Projectile {
         double dmx = vx(), dmy = vy(), dmz = vz();
         if (xRotO == 0.0F && yRotO == 0.0F) {
             double h = Math.sqrt(dmx * dmx + dmz * dmz);
-            setYRot((float) (Mth.atan2(dmx, dmz) * 180.0F / (float) Math.PI));
-            setXRot((float) (Mth.atan2(dmy, h) * 180.0F / (float) Math.PI));
+            setYRot((float) (Mth.atan2(dmx, dmz) * (double) (180.0F / (float) Math.PI)));
+            setXRot((float) (Mth.atan2(dmy, h) * (double) (180.0F / (float) Math.PI)));
             yRotO = yRot();
             xRotO = xRot();
         }
@@ -250,9 +250,9 @@ public abstract class AbstractArrow extends Projectile {
         dmz = vz();
         double nx = x() + dmx, ny = y() + dmy, nz = z() + dmz;
         double h = Math.sqrt(dmx * dmx + dmz * dmz);
-        if (noPhysics) setYRot((float) (Mth.atan2(-dmx, -dmz) * 180.0F / (float) Math.PI));
-        else setYRot((float) (Mth.atan2(dmx, dmz) * 180.0F / (float) Math.PI));
-        setXRot((float) (Mth.atan2(dmy, h) * 180.0F / (float) Math.PI));
+        if (noPhysics) setYRot((float) (Mth.atan2(-dmx, -dmz) * (double) (180.0F / (float) Math.PI)));
+        else setYRot((float) (Mth.atan2(dmx, dmz) * (double) (180.0F / (float) Math.PI)));
+        setXRot((float) (Mth.atan2(dmy, h) * (double) (180.0F / (float) Math.PI)));
         setXRot(lerpRotation(xRotO, xRot()));
         setYRot(lerpRotation(yRotO, yRot()));
         float inertia = 0.99F;
@@ -474,6 +474,7 @@ public abstract class AbstractArrow extends Projectile {
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putShort("life", (short) life);
+        if (lastState >= 0) tag.putCompound("inBlockState", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(lastState));
         tag.putByte("shake", (byte) shakeTime);
         tag.putBoolean("inGround", inGround);
         tag.putByte("pickup", (byte) pickup.ordinal());
@@ -481,6 +482,8 @@ public abstract class AbstractArrow extends Projectile {
         tag.putBoolean("crit", isCritArrow());
         tag.putByte("PierceLevel", getPierceLevel());
         tag.putString("SoundEvent", soundEvent.indexOf(':') < 0 ? "minecraft:" + soundEvent : soundEvent);
+        tag.putCompound("item", ItemStackNbt.write(getPickupItem()));
+        if (firedFromWeapon != null && !firedFromWeapon.isEmpty()) tag.putCompound("weapon", ItemStackNbt.write(firedFromWeapon));
     }
 
     @Override
@@ -495,6 +498,15 @@ public abstract class AbstractArrow extends Projectile {
         setCritArrow(tag.getBoolean("crit"));
         setPierceLevel((byte) tag.getIntOr0("PierceLevel"));
         if (tag.tags().get("SoundEvent") instanceof String s) soundEvent = s.replace("minecraft:", "");
+        if (tag.tags().get("inBlockState") instanceof NbtCompound c) lastState = org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c);
+        if (tag.tags().get("item") instanceof NbtCompound c) {   // 옛 파일에는 없다 — 기본 줍는 아이템
+            ItemStack s = ItemStackNbt.read(c);
+            if (!s.isEmpty()) setPickupItemStack(s);   // 화살은 potion_contents 로 효과·색을 다시 정한다
+        }
+        if (tag.tags().get("weapon") instanceof NbtCompound c) {
+            ItemStack s = ItemStackNbt.read(c);
+            if (!s.isEmpty()) firedFromWeapon = s;
+        }
     }
 
     @Override public boolean isPickable() { return !inGround; }

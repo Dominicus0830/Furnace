@@ -308,7 +308,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
                     .add(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED, 1.0).add(org.domi.furnace.server.attribute.Attribute.SUBMERGED_MINING_SPEED, 0.2)
                     .add(org.domi.furnace.server.attribute.Attribute.SNEAKING_SPEED, 0.3).add(org.domi.furnace.server.attribute.Attribute.MINING_EFFICIENCY, 0.0)
                     .add(org.domi.furnace.server.attribute.Attribute.SWEEPING_DAMAGE_RATIO, 0.0);
-            attributes = m;
+            attributes = m.supplierDone();
         }
         return attributes;
     }
@@ -836,6 +836,33 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             if (Float.isNaN(seconds)) return;
         }
         igniteForTicks(Entity.floor(seconds * 20.0F));
+    }
+
+    /** 저장 꼴의 Motion·PortalCooldown·SleepTimer(바닐라 Entity·Player 의 저장, 아무 스레드). OnGround 는 {@link PlayerData} 의 fill 이 쓴다. */
+    public void saveMotion(org.domi.furnace.server.net.io.nbt.NbtCompound out) {
+        double[] v = motion.velocity();
+        var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_DOUBLE);
+        list.add(v[0]);
+        list.add(v[1]);
+        list.add(v[2]);
+        out.putList("Motion", list);
+        out.putInt("PortalCooldown", portalCooldown);
+        out.putShort("SleepTimer", (short) sleepCounter);
+    }
+
+    /** 바닐라 Entity.load 의 Motion(칸마다 10 을 넘으면 0)·OnGround·PortalCooldown. region 에 넣기 전이나 주인 스레드에서만. */
+    public void loadMotion(org.domi.furnace.server.net.io.nbt.NbtCompound in) {
+        double[] v = new double[3];
+        if (in.tags().get("Motion") instanceof org.domi.furnace.server.net.io.nbt.NbtList l && l.size() == 3) {
+            for (int i = 0; i < 3; i++) if (l.get(i) instanceof Number n && Math.abs(n.doubleValue()) <= 10.0) v[i] = n.doubleValue();
+        }
+        motion.restore(v[0], v[1], v[2], in.getBoolean("OnGround"));
+        portalCooldown = in.getIntOr0("PortalCooldown");
+    }
+
+    /** 바닐라 Player.readAdditionalSaveData 의 SleepTimer. */
+    public void loadSleepTimer(org.domi.furnace.server.net.io.nbt.NbtCompound in) {
+        sleepCounter = in.tags().get("SleepTimer") instanceof Number n ? n.shortValue() : 0;
     }
 
     /** 저장 꼴의 Fire(short). */
@@ -2063,7 +2090,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         float yaw = yaw(), body = yBodyRot, target = body;
         yBodyRotO = body;
         if (dx * dx + dz * dz > 0.0025000002F) {
-            float dir = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+            float dir = (float) (Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
             float diff = Math.abs(Mth.wrapDegrees(yaw) - dir);
             target = 95.0F < diff && diff < 265.0F ? dir - 180.0F : dir;
         }
@@ -2553,6 +2580,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     public void syncAttributes() {
         var map = attributes();
+        // 바닐라가 매 틱 getAttribute 로 만드는 것: removeFrost(이동 속도), ServerPlayer.updatePlayerAttributes(상호작용 거리 둘)
+        map.get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).materialize();
+        map.get(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE).materialize();
+        map.get(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE).materialize();
         boolean changed = !attributeInputsKnown;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = equipment(slot), last = attributeEquipment[slot.ordinal()];
@@ -2576,7 +2607,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             reconcileModifiers(map, effects, sprint);
         }
         pushVitalsInputs(map, effects);
-        refreshAttributesSave(map);
+        refreshAttributesSave(map, effects);
         attributeView = map.snapshot();   // 버전이 같으면 이전 것 그대로
         boolean first = !armorAttributesSent;
         java.util.List<org.domi.furnace.server.attribute.AttributeInstance> out = first ? map.syncable() : map.takeDirty();
@@ -2656,17 +2687,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
     }
 
-    // 속성 저장(바닐라 LivingEntity "attributes"): 기본값 + /attribute 로 단 수정자. 장비·효과·달리기·위치 효과 수정자(managedModifiers)는
-    // 바닐라 transient 라 빼고 저장한다. 저장은 연결 스레드에서 하므로 소유 스레드가 바뀔 때마다 불변 스냅샷을 떠 둔다.
+    // 속성 저장(바닐라 LivingEntity "attributes"): 만들어진 속성의 기본값 + permanent 수정자(/attribute·상태 효과). 장비·달리기·위치 효과 수정자
+    // (managedModifiers 중 효과 밖)는 바닐라 transient 라 빼고 저장한다. 저장은 연결 스레드에서 하므로 소유 스레드가 바뀔 때마다 불변 스냅샷을 떠 둔다.
     private int attributesSaveVersion = -1;
     private volatile org.domi.furnace.server.net.io.nbt.NbtList attributesSave;
 
-    private void refreshAttributesSave(org.domi.furnace.server.attribute.AttributeMap map) {
+    private void refreshAttributesSave(org.domi.furnace.server.attribute.AttributeMap map,
+            java.util.List<org.domi.furnace.server.effect.MobEffectInstance> effects) {
         if (map.version() == attributesSaveVersion && attributesSave != null) return;
         attributesSaveVersion = map.version();
         attributesSave = map.save((a, id) -> {
             var managed = managedModifiers.get(a);
-            return managed != null && managed.contains(id);
+            return managed != null && managed.contains(id) && !PlayerAttributes.effectModifiers(a, effects).containsKey(id);
         });
     }
 

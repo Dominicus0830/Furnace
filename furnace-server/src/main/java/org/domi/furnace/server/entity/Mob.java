@@ -370,8 +370,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         double dx = t.x() - x(), dz = t.z() - z();
         double dy = t.eyeY() - eyeY();
         double h = Math.sqrt(dx * dx + dz * dz);
-        float yaw = (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
-        float pitch = (float) (-(org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, h) * 180.0F / (float) Math.PI));
+        float yaw = (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
+        float pitch = (float) (-(org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, h) * (double) (180.0F / (float) Math.PI)));
         setXRot(rotateTo(xRot(), pitch, maxXRotIncrease));
         setYRot(rotateTo(yRot(), yaw, maxYRotIncrease));
     }

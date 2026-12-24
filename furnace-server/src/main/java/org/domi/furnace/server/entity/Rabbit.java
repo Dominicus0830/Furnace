@@ -153,7 +153,7 @@ public class Rabbit extends Animal {
     }
 
     private void facePoint(double px, double pz) {
-        setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(pz - z(), px - x()) * 180.0F / (float) Math.PI) - 90.0F);
+        setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(pz - z(), px - x()) * (double) (180.0F / (float) Math.PI)) - 90.0F);
     }
 
     private void enableJumpControl() { ((RabbitJumpControl) jumpControl).setCanJump(true); }
@@ -197,7 +197,7 @@ public class Rabbit extends Animal {
             attributes().get(Attribute.ATTACK_DAMAGE).addOrReplaceTransientModifier(new AttributeModifier(EVIL_ATTACK_MODIFIER, 5.0, AttributeModifier.ADD_VALUE));
             if (!hasCustomName()) setCustomName(org.domi.furnace.api.text.Text.translatable("entity.minecraft.killer_bunny"));   // 이름 없으면 킬러 토끼
         } else {
-            attributes().get(Attribute.ATTACK_DAMAGE).removeModifier(EVIL_ATTACK_MODIFIER);
+            attributes().get(Attribute.ATTACK_DAMAGE).materialize().removeModifier(EVIL_ATTACK_MODIFIER);
         }
         entityData.set(DATA_TYPE, v);
     }

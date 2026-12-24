@@ -15,7 +15,7 @@ public final class NbtList {
         this.elementType = elementType;
     }
 
-    public void add(Object v) { items.add(v); }
+    public void add(Object v) { items.add(NbtCompound.canonicalZero(v)); }
     public Object get(int i) { return items.get(i); }
     public int size() { return items.size(); }
     public byte elementType() { return elementType; }
@@ -36,14 +36,14 @@ public final class NbtList {
     /** ListTag.addTag(i, tag): 종류가 맞으면 끼워 넣고 true. */
     public boolean addTag(int i, Object v, byte type) {
         if (!updateType(type)) return false;
-        items.add(i, v);
+        items.add(i, NbtCompound.canonicalZero(v));
         return true;
     }
 
     /** ListTag.setTag(i, tag): 종류가 맞으면 바꾸고 true. */
     public boolean setTag(int i, Object v, byte type) {
         if (!updateType(type)) return false;
-        items.set(i, v);
+        items.set(i, NbtCompound.canonicalZero(v));
         return true;
     }
 

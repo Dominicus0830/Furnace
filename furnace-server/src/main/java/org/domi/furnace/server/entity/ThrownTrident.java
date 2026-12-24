@@ -179,17 +179,12 @@ public class ThrownTrident extends AbstractArrow {
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("DealtDamage", dealtDamage);
-        tag.putCompound("item", ItemStackNbt.write(getPickupItem()));
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         dealtDamage = tag.getBoolean("DealtDamage");
-        if (tag.tags().get("item") instanceof NbtCompound c) {
-            ItemStack s = ItemStackNbt.read(c);
-            if (!s.isEmpty()) pickupItem = s;
-        }
         entityData.set(DATA_LOYALTY, loyaltyOf(getPickupItem()));
     }
 }

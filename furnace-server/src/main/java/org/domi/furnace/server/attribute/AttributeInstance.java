@@ -17,6 +17,8 @@ public final class AttributeInstance {
     private double cached;
     private boolean dirty = true;
     private final Runnable onDirty;
+    // 바닐라 AttributeMap.attributes 에 실제로 만들어진 인스턴스인가. 공급자 틀(AttributeSupplier)의 값만 읽은 속성은 저장·전송하지 않는다.
+    private boolean present;
 
     public AttributeInstance(Attribute attribute, Runnable onDirty) {
         this.attribute = attribute;
@@ -28,8 +30,25 @@ public final class AttributeInstance {
 
     public double baseValue() { return base; }
 
+    public boolean present() { return present; }
+
+    /** 바닐라 LivingEntity.getAttribute: 값이 그대로여도 처음이면 만들고 바뀐 것으로 친다(createInstance → replaceFrom → setDirty). */
+    public AttributeInstance materialize() {
+        if (!present) setDirty();
+        return this;
+    }
+
+    /** 새로 만들었지만 바뀐 것으로 치지 않는다(바닐라 registerAttribute). */
+    void markPresent() { present = true; }
+
+    /** 공급자 틀로 되돌린다({@link AttributeMap#supplierDone}). */
+    void unmaterialize() { present = false; }
+
     public void setBaseValue(double v) {
-        if (v == base) return;
+        if (v == base) {
+            materialize();   // 바닐라는 getAttribute 를 거친 뒤 setBaseValue 를 부른다
+            return;
+        }
         base = v;
         setDirty();
     }
@@ -117,6 +136,7 @@ public final class AttributeInstance {
     /** 값이 바뀐 것으로 친다(바닐라 setDirty): 다시 계산하고, 모음의 보낼 목록·갱신 목록에 든다. */
     void setDirty() {
         dirty = true;
+        present = true;
         onDirty.run();
     }
 

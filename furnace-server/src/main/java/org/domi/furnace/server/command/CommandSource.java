@@ -245,8 +245,8 @@ public final class CommandSource {
         double[] from = anchorPosition();
         double dx = tx - from[0], dy = ty - from[1], dz = tz - from[2];
         double dxz = Math.sqrt(dx * dx + dz * dz);
-        float nxRot = wrapDegrees((float) (-(Math.atan2(dy, dxz) * 180.0F / (float) Math.PI)));
-        float nyRot = wrapDegrees((float) (Math.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F);
+        float nxRot = wrapDegrees((float) (-(Math.atan2(dy, dxz) * (double) (180.0F / (float) Math.PI))));
+        float nyRot = wrapDegrees((float) (Math.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F);
         return withRotation(nyRot, nxRot);
     }
 

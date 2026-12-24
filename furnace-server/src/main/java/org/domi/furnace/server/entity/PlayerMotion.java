@@ -163,6 +163,15 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
+    /** 저장 파일의 Motion·OnGround 를 되살린다(바닐라 Entity.load). region 에 넣기 전이나 주인 스레드에서만. */
+    void restore(double x, double y, double z, boolean ground) {
+        vx = x;
+        vy = y;
+        vz = z;
+        onGround = ground;
+        publish();
+    }
+
     /** 바닐라 {@code onGround} 한 칸의 지금 값(패킷 값 또는 서버 travel 의 충돌 결과). */
     public boolean serverOnGround() { return published.onGround(); }
 

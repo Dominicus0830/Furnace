@@ -170,6 +170,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     private AttributeMap attributes;
 
+    /** 바닐라 Brain.serializeStart 의 빈 모양: {memories:{}}. */
+    static NbtCompound emptyBrain() {
+        NbtCompound brain = new NbtCompound();
+        brain.putCompound("memories", new NbtCompound());
+        return brain;
+    }
+
     /** 종류별 속성 공급자(바닐라 AttributeSupplier): 이 엔티티가 가지는 속성과 기본값. 하위 클래스가 덧붙인다(필드를 쓰지 말 것). */
     protected void createAttributes(AttributeMap map) {   // LivingEntity.createLivingAttributes
         map.add(Attribute.MAX_HEALTH, 20.0).add(Attribute.KNOCKBACK_RESISTANCE, 0.0).add(Attribute.MOVEMENT_SPEED, 0.7)
@@ -184,6 +191,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (attributes == null) {
             attributes = new AttributeMap();
             createAttributes(attributes);
+            attributes.supplierDone();
         }
         return attributes;
     }
@@ -1799,7 +1807,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         float f = (float) (dx * dx + dz * dz);
         float body = yBodyRot;
         if (f > 0.0025000002F) {
-            float dir = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+            float dir = (float) (Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
             float diff = Math.abs(Mth.wrapDegrees(yRot()) - dir);
             body = 95.0F < diff && diff < 265.0F ? dir - 180.0F : dir;
         }
@@ -1926,7 +1934,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** removeFrost(btn.dY): 이동 속도에 얼음 수정자가 있으면 뗀다. */
     protected void removeFrost() {
         var inst = attributes().get(Attribute.MOVEMENT_SPEED);
-        if (inst != null) inst.removeModifier(POWDER_SNOW_SPEED_MODIFIER);
+        if (inst != null) inst.materialize().removeModifier(POWDER_SNOW_SPEED_MODIFIER);   // 매 틱 getAttribute — 그래서 모든 생물이 이동 속도를 저장·전송한다
     }
 
     /** tryAddFrost(btn.dZ): 발밑(0.2 아래) 칸이 공기가 아니고 얼음 틱이 있으면 −0.05 × 언 비율(더하기)을 단다. */
@@ -2205,7 +2213,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                     dx /= len;
                     dz /= len;
                 }
-                float yr = (float) Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI - 90.0));
+                float yr = (float) Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI) - 90.0));
                 setPos(v.x(), v.y(), v.z());
                 setYRot(yr);
                 setXRot(0.0F);
@@ -2360,7 +2368,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public boolean canBreatheUnderwater() { return type.is("minecraft:can_breathe_under_water"); }
 
-    protected int decreaseAirSupply(int air) { return air - 1; }
+    protected int decreaseAirSupply(int air) {
+        var bonus = attributes().get(Attribute.OXYGEN_BONUS);
+        if (bonus != null) bonus.materialize();   // 바닐라 getAttribute(OXYGEN_BONUS)
+        return air - 1;
+    }
 
     protected int increaseAirSupply(int air) { return Math.min(air + 4, maxAirSupplyNow()); }
 
@@ -2512,7 +2524,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         tag.putInt("HurtByTimestamp", hurtByTimestamp);
         tag.putShort("DeathTime", (short) deathTime);
         tag.putFloat("AbsorptionAmount", absorptionAmount);
-        tag.putList("attributes", attributes().save());   // transient 수정자(얼음·장비·효과 …)는 AttributeMap 이 뺀다
+        tag.putList("attributes", attributes().save());   // transient 수정자(얼음·장비 …)는 AttributeMap 이 뺀다
+        tag.putCompound("Brain", emptyBrain());   // 바닐라는 모든 생물이 Brain 을 적는다(기억 없는 것은 빈 memories). Mob 이 기억이 있으면 덮어쓴다
         if (!activeEffects.isEmpty()) {
             var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
             for (var e : activeEffects.values()) list.add(e.save());

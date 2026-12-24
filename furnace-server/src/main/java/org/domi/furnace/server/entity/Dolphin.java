@@ -405,7 +405,7 @@ public class Dolphin extends WaterAnimal {
                 dolphin.setXRot(dolphin.xRot() + 0.2F * Mth.wrapDegrees(0.0F - dolphin.xRot()));
             } else if (vx * vx + vy * vy + vz * vz > 1.0E-5F) {
                 double h = Math.sqrt(vx * vx + vz * vz);
-                double d = Math.atan2(-vy, h) * 180.0F / (float) Math.PI;
+                double d = Math.atan2(-vy, h) * (double) (180.0F / (float) Math.PI);
                 dolphin.setXRot((float) d);
             }
         }
