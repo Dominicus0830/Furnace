@@ -89,6 +89,7 @@ class CancelResyncE2ETest {
 
     @BeforeAll
     static void install() {
+        org.domi.furnace.server.data.DynamicRegistries.install(null);   // 앞서 돈 시험이 남긴 데이터 팩 레지스트리(paper:raw 면 채팅 줄이 서명 채팅으로 간다)를 내장 목록으로
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
     }
 
