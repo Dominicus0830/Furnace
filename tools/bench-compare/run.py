@@ -129,6 +129,11 @@ class Window:
 
     def __init__(self, srv):
         self.srv, self.rss, self.ticks, self.halt = srv, [], [], threading.Event()
+        self.end = None
+
+    def cut(self):
+        """지금까지만 잰다(뒤에 부르면 다시 정한다). 작업이 끝난 뒤의 한가한 시간이 평균에 섞이지 않게."""
+        self.end = (time.monotonic(), self.srv.cpu_seconds(), len(self.rss))
 
     def __enter__(self):
         self.t0, self.cpu0, self.from_line = time.monotonic(), self.srv.cpu_seconds(), self.srv.mark()
@@ -148,6 +153,10 @@ class Window:
 
     def __exit__(self, *exc):
         self.halt.set(); self.thread.join()
+        if self.end:
+            t, cpu, n = self.end
+            self.seconds, self.cpu, self.rss = t - self.t0, cpu - self.cpu0, self.rss[:n]
+            return
         self.seconds = time.monotonic() - self.t0
         try:
             self.cpu = self.srv.cpu_seconds() - self.cpu0
@@ -359,6 +368,10 @@ class Ctx:
                 return r
             time.sleep(2)
 
+    def cut(self):
+        self.window.cut()
+        self.cut_report = self.bot.report()
+
     def close(self):
         for b in self.bots:
             b.close()
@@ -450,14 +463,17 @@ def flat_stage(c, bots, pos=(0, 20, 0), datapack=None, box=64):
 
 
 def measured(c, srv, b, secs, during=None):
-    """봇 반응 시간 + 서버 CPU·틱 시간. during 이 있으면 그것이 끝날 때까지, 없으면 secs 초."""
+    """봇 반응 시간 + 서버 CPU·틱 시간. during 이 있으면 그것이 끝날 때까지, 없으면 secs 초.
+    during 이 c.cut() 을 부르면 마지막으로 부른 때까지만 잰다."""
+    c.cut_report = None
     with Window(srv) as w:
+        c.window, c.bot = w, b
         b.send('measure')
         t0 = time.monotonic()
         extra = during() if during else time.sleep(c.secs(secs))
-        took = time.monotonic() - t0
+        took = (w.end[0] if w.end else time.monotonic()) - t0
         time.sleep(1)
-        r = b.report()
+        r = c.cut_report or b.report()
     out = bot_metrics(r)
     out.update(w.metrics())
     out['block_updates_per_s'] = round(r['blockUpdates'] / max(1, r['elapsed']), 1)
@@ -537,6 +553,11 @@ def scene_function(c):
     return dict(out, **res)
 
 
+# 폭발에 튕긴 TNT 몇십 개는 틱이 돌지 않는 청크(붙잡아 둔 땅과 봇 시뮬레이션 거리 밖)에 떨어져 도화선이 멈춘다.
+# 그래서 0개를 기다리지 않고, 개수가 이만큼(초와 게임 틱 둘 다) 그대로면 끝난 것으로 본다. 도화선은 길어야 80틱이다.
+TNT_QUIET_S, TNT_QUIET_TICKS = 15, 200
+
+
 def scene_tnt(c, side):
     if c.args.scale < 1:
         side = 8
@@ -547,16 +568,22 @@ def scene_tnt(c, side):
     srv.sync(); time.sleep(5)
     seen = []
 
+    def gametime():
+        return int(srv.sync()[1].group(1))
+
     def work():
         srv.send(f'summon minecraft:tnt 0.5 {-60 + side} 0.5 {{fuse:10}}')
-        end, zero = time.monotonic() + 1200, 0
-        while time.monotonic() < end and zero < 2:
-            time.sleep(1)
-            seen.append(count_entities(srv, 'minecraft:tnt'))
-            zero = zero + 1 if seen[-1] == 0 else 0
-    g0 = int(srv.sync()[1].group(1))
+        end, last, changed_t, changed_g = time.monotonic() + 1200, None, 0, 0
+        while time.monotonic() < end:
+            time.sleep(0.5)
+            n, g, now = count_entities(srv, 'minecraft:tnt'), gametime(), time.monotonic()
+            seen.append(n)
+            if n != last:           # 여기까지만 잰다(걸린 시간·틱·CPU·클릭 반응)
+                last, changed_t, changed_g = n, now, g
+                c.cut()
+            elif now - changed_t >= TNT_QUIET_S and g - changed_g >= TNT_QUIET_TICKS:
+                break
     out, _ = measured(c, srv, b, 0, work)
-    out['ticks'] = int(srv.sync()[1].group(1)) - g0
     time.sleep(3)
     out['tnt_left'] = count_entities(srv, 'minecraft:tnt')
     out['tnt_blocks'] = side ** 3
@@ -706,6 +733,17 @@ SCENES = {
 }
 
 
+# 재는 법이 바뀐 장면의 판 번호. 예전 판의 결과는 건너뛰지 않고 다시 재며 보고서에서도 뺀다.
+SCENE_VERSION = {'tnt24': 2, 'tnt40': 2}
+# 잠깐 몰리는 장면. /mspt 는 최근 100틱(5초) 창이라 앞뒤의 한가한 틱이 섞이므로 평균은 싣지 않는다(최악·걸린 시간·클릭 반응을 본다).
+# gametime 도 Furnace 는 region 틱과 따로 가므로 '걸린 틱'은 서버끼리 견줄 수 없다.
+BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40')
+
+
+def current(rec):
+    return rec.get('v', 1) == SCENE_VERSION.get(rec['scene'], 1)
+
+
 # ------------------------------------------------------------------ 명령
 
 def cmd_setup(args):
@@ -805,7 +843,7 @@ def cmd_bench(args):
     if results.exists():
         for line in results.read_text().splitlines():
             r = json.loads(line)
-            if r['ok']:
+            if r['ok'] and current(r):
                 done.add((r['scene'], r['server'], r['rep']))
     names = args.scenes.split(',') if args.scenes else list(SCENES)
     unknown = [n for n in names if n not in SCENES]
@@ -823,7 +861,7 @@ def cmd_bench(args):
                 busy = wait_idle(args.max_busy)
                 c = Ctx(args, server, f'{scene}-{server}-{rep}')
                 log(f'[{rep + 1}/{args.reps}] {title} — {server} (시작 전 CPU {busy}%)')
-                rec = {'scene': scene, 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
+                rec = {'scene': scene, 'v': SCENE_VERSION.get(scene, 1), 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
                 t0 = time.monotonic()
                 try:
                     rec.update(ok=True, metrics=fn(c))
@@ -850,9 +888,9 @@ METRIC = {
     'walked_pct': '걸은 거리(목표의 %)', 'stall_pct': '땅이 없어 멈춘 시간(%)', 'warmup_s': '출발 전 시야 채우기(초, 300 에서 끊고 출발)', 'save_flush_s': '전부 저장(초)',
     'ack_p50': '클릭 반응 중앙값(ms)', 'ack_p99': '클릭 반응 느린 1%(ms)', 'ack_max': '클릭 반응 최악(ms)',
     'mspt_avg': '틱 시간 평균(ms, 서버 값)', 'mspt_max': '틱 시간 최악(ms, 서버 값)', 'cpu_pct': 'CPU 평균(%, 1코어=100)', 'cpu_s': '쓴 CPU 시간(초)',
-    'took_s': '작업이 끝나기까지(초)', 'ticks': '걸린 게임 틱', 'fill_stone_s': '채우기(초)', 'fill_replace_s': '바꾸기(초)', 'fill_air_s': '지우기(초)',
+    'took_s': '작업이 끝나기까지(초)', 'fill_stone_s': '채우기(초)', 'fill_replace_s': '바꾸기(초)', 'fill_air_s': '지우기(초)',
     'fill_stone_blocks': '채운 블록', 'fill_replace_blocks': '바꾼 블록', 'fill_air_blocks': '지운 블록', 'clone_s': '복제(초)', 'clone_blocks': '복제한 블록',
-    'function_s': '함수 실행(초)', 'function_commands': '명령 수', 'function_blocks_ok': '놓인 블록', 'tnt_blocks': 'TNT 수', 'tnt_left': '남은 TNT',
+    'function_s': '함수 실행(초)', 'function_commands': '명령 수', 'function_blocks_ok': '놓인 블록', 'tnt_blocks': 'TNT 수', 'tnt_left': '남은 TNT(틱 안 도는 땅에 떨어진 것)',
     'max_primed': '동시에 날던 TNT 최대', 'crater_blocks': '부서진 바닥 블록', 'entities_summoned': '소환한 수', 'entities_after': '측정 뒤 남은 수',
     'block_updates_per_s': '봇이 받은 블록 변경/초', 'clocks': '시계 수', 'hoppers': '호퍼 수', 'water_on_floor': '바닥에 닿은 물 칸',
     'sand_placed': '놓은 모래', 'sand_landed': '내려앉은 모래', 'corrections': '서버가 되돌린 횟수', 'bots_alive': '끝까지 접속한 봇',
@@ -877,12 +915,16 @@ def cmd_report(args):
     rows = {}
     for line in (work / 'results.jsonl').read_text().splitlines():
         r = json.loads(line)
-        rows[(r['scene'], r['server'], r['rep'])] = r       # 다시 잰 판은 뒤의 것
+        if current(r):
+            rows[(r['scene'], r['server'], r['rep'])] = r       # 다시 잰 판은 뒤의 것
     env = json.loads((work / 'environment.json').read_text())
     md = ['# Furnace · Paper · Purpur 1.21.1 비교', '', '각 칸은 **중앙값 (최소~최대)** 이다. 실패한 판은 숫자에서 빼고 아래에 적는다.', '',
           '## 조건', ''] + [f'- {k}: {v}' for k, v in env.items()]
     md += [f'- 데우기: {", ".join(f"`{n}`" for n in WARMED)} 장면은 차린 뒤 {max(5, TICK_WARMUP * env["scale"]):g}초 돌리고 잰다(모든 서버 똑같이). '
-           '나머지 장면은 데우지 않는다.', '']
+           '나머지 장면은 데우지 않는다.',
+           f'- TNT: 남은 개수가 {TNT_QUIET_S}초({TNT_QUIET_TICKS}틱) 넘게 그대로면 끝난 것으로 보고, 마지막으로 줄어든 때까지만 잰다. '
+           '남은 TNT 는 튕겨서 틱이 돌지 않는 땅에 떨어진 것이다.',
+           f'- {", ".join(f"`{n}`" for n in BURST)} 는 틱 시간 평균을 싣지 않는다. 서버의 5초 창에 앞뒤 한가한 틱이 섞이기 때문이다.', '']
     busy = [r for r in rows.values() if r.get('busy_pct', 0) > 10]
     md += [f'다른 일이 돌던 채(CPU 10% 넘게) 시작한 판: {len(busy)}/{len(rows)}' + (' — ' + ', '.join(f'{r["scene"]}·{LABEL[r["server"]]}·{r["rep"] + 1}' for r in busy) if busy else ''), '']
     for scene, (title, servers, _) in SCENES.items():
@@ -894,6 +936,8 @@ def cmd_report(args):
         for s in got:
             for r in recs[s]:
                 keys += [k for k in r.get('metrics', {}) if k not in keys]
+        if scene in BURST:
+            keys = [k for k in keys if k not in ('mspt_avg', 'ticks')]
         md += [f'## {title} (`{scene}`)', '', '| 항목 | ' + ' | '.join(LABEL[s] for s in got) + ' |', '|---|' + '---|' * len(got)]
         md.append('| 성공한 판 | ' + ' | '.join(f'{sum(r["ok"] for r in recs[s])}/{len(recs[s])}' for s in got) + ' |')
         for k in keys:
