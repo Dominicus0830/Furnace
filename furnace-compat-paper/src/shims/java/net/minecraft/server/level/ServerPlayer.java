@@ -31,7 +31,13 @@ class ServerPlayer {
         super(org.domi.furnace.compat.nms.ShimCtor.carrying(bukkit));
         this.furnaceDetached = false;
         this.gameMode = new ServerPlayerGameMode(this);
-        if (!org.domi.furnace.compat.paper.Compat.isEntering(bukkit.furnaceHandle())) furnaceEntered();
+        if (org.domi.furnace.compat.paper.Compat.isEntering(bukkit.furnaceHandle())) {
+            var login = org.domi.furnace.compat.nms.ServerChannels.loginListener(bukkit.furnaceHandle());
+            if (login != null) login.authenticatedProfile = getGameProfile();
+            transferCookieConnection = login;
+        } else {
+            furnaceEntered();
+        }
     }
 
     /** 호환 모듈 전용: 플레이 단계의 연결을 단다. 로그인·구성 단계의 플레이어는 Paper 처럼 {@link #connection} 이 null 이고 월드에 들어갈 때 불린다. */
@@ -633,7 +639,7 @@ class ServerPlayer {
     /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어와 로그인·구성 단계의 플레이어는 null. */
     public net.minecraft.server.network.ServerGamePacketListenerImpl connection;
 
-    /** Paper: 쿠키·전송 요청을 받는 연결. PacketEvents(GrimAC)가 이 타입의 필드를 찾아 플레이어 연결을 읽는다. */
+    /** Paper: 쿠키·전송 요청을 받는 연결. 로그인 단계에는 로그인 처리기다. PacketEvents(GrimAC)가 이 타입의 필드를 찾아 플레이어 연결을 읽는다. */
     public CraftPlayer.TransferCookieConnection transferCookieConnection;
 
     /** 바닐라 {@code Player#causeFoodExhaustion}: 소모를 더한다(무적 능력이면 무시, 최대 40). 까닭 없이 부르면 UNKNOWN(Paper). */

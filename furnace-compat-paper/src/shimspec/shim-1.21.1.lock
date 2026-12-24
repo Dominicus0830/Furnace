@@ -928,7 +928,9 @@ F	net/minecraft/server/network/ServerGamePacketListenerImpl	messageSignatureCach
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	signedMessageDecoder	Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	2	-
 C	net/minecraft/server/network/ServerLoginPacketListenerImpl	33	java/lang/Object	net/minecraft/network/protocol/login/ServerLoginPacketListener,net/minecraft/network/TickablePacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
 Q	net/minecraft/server/network/ServerLoginPacketListenerImpl
+F	net/minecraft/server/network/ServerLoginPacketListenerImpl	authenticatedProfile	Lcom/mojang/authlib/GameProfile;	1	-
 F	net/minecraft/server/network/ServerLoginPacketListenerImpl	connection	Lnet/minecraft/network/Connection;	17	-
+M	net/minecraft/server/network/ServerLoginPacketListenerImpl	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/Connection;Z)V	1	-
 M	net/minecraft/server/network/ServerLoginPacketListenerImpl	disconnect	(Lnet/minecraft/network/chat/Component;)V	1	-
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/TextFilter	1537	java/lang/Object	-	-	-	paper-server-1.21.1

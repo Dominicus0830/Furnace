@@ -177,6 +177,7 @@ class PlayerList {
         MinecraftServer server = MinecraftServer.getServer();
         ServerPlayer player = new ServerPlayer(server, server.getLevel(net.minecraft.world.level.Level.OVERWORLD), profile,
                 net.minecraft.server.level.ClientInformation.createDefault());
+        player.transferCookieConnection = listener;
         CraftPlayer bukkit = player.getBukkitEntity();
         var event = new org.bukkit.event.player.PlayerLoginEvent(bukkit, listener.connection.hostname,
                 ((java.net.InetSocketAddress) address).getAddress(),
