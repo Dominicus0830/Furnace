@@ -18,6 +18,8 @@ public final class PostMessages {
         queue.add(() -> source.sendSuccess(() -> t, allowLogging));
     }
 
+    private synchronized boolean isEmpty() { return queue.isEmpty(); }
+
     private synchronized List<Runnable> drain() {
         List<Runnable> out = new ArrayList<>(queue);
         queue.clear();
@@ -26,6 +28,7 @@ public final class PostMessages {
 
     /** f 가 끝난 뒤 전역 스레드에서 모은 메시지를 보내고 f 의 값을 돌려주는 future(f 가 실패하면 보내지 않는다). */
     public CompletableFuture<Integer> after(CommandSource source, CompletableFuture<Integer> f) {
+        if (f.isDone() && !f.isCompletedExceptionally() && isEmpty()) return f;
         return EntityOps.awaitAsync(source, f, n -> {
             for (Runnable r : drain()) r.run();
             return CompletableFuture.completedFuture(n);

@@ -103,8 +103,22 @@ public final class Compat {
         @SuppressWarnings("removal")
         private volatile org.bukkit.plugin.SimplePluginManager pluginManager;
 
+        /** 상태 번호 → Material. 읽을 때 채운다(값이 정해져 있어 겹쳐 채워도 같다). 청크 다리가 없는 서버(시험용)면 chunks 가 null 이고 쓰지 않는다. */
+        final Material[] materials;
+        final org.domi.furnace.api.internal.ChunkInternals chunks;
+
         State(Furnace furnace) {
             this.furnace = furnace;
+            org.domi.furnace.api.internal.ChunkInternals bridge = null;
+            Material[] table = null;
+            try {
+                bridge = furnace.internals().chunks();
+                table = new Material[furnace.blockTypes().stateCount()];
+            } catch (UnsupportedOperationException noBridge) {
+                bridge = null;
+            }
+            chunks = bridge;
+            materials = table;
             installPermissionOverride(furnace, this);
         }
 
@@ -427,6 +441,25 @@ public final class Compat {
     }
 
     public static Block block(String dimension, BlockPos pos) { return org.bukkit.craftbukkit.block.CraftBlock.of(dimension, pos); }
+
+    /**
+     * 이 스레드가 이미 가진 칸의 Material — 손잡이·스냅샷을 거치지 않고 상태 번호로 바로. 모르면(다른 스레드 것, 안 올라온 청크, Bukkit 에 없는 블록) null 이고
+     * 부르는 쪽이 {@code Block#data} 로 간다.
+     */
+    public static Material ownedMaterial(String dimension, org.domi.furnace.api.world.BlockPos pos) {
+        State s = state();
+        if (s.chunks == null) return null;
+        org.domi.furnace.api.world.World w = s.furnace.world(dimension);
+        int id = w == null ? -1 : s.chunks.ownedBlockState(w, pos.x(), pos.y(), pos.z());
+        if (id < 0 || id >= s.materials.length) return null;
+        Material m = s.materials[id];
+        if (m == null) {
+            var data = s.furnace.blockTypes().byStateId(id).orElse(null);
+            if (data == null) return null;
+            s.materials[id] = m = material(data.type());
+        }
+        return m;
+    }
 
     /** minecraft:stone → STONE. 모르는 종류(플러그인 블록)는 AIR 가 아니라 null 이 아닌 값을 줄 수 없어 UnsupportedFeature. */
     public static Material material(String blockType) {

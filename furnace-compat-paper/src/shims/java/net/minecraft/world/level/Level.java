@@ -432,7 +432,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         BlockState captured = capturedState(pos);
         if (captured != null) return captured;
         if (isOutsideBuildHeight(pos)) return Blocks.VOID_AIR.defaultBlockState();
-        return getChunk(pos.getX() >> 4, pos.getZ() >> 4).getBlockState(pos);
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        var b = NmsChunks.bridge();
+        Object mine = b.ownedColumn(furnace(), cx, cz);
+        if (mine != null && b.columnShim(mine) instanceof LevelChunk c) return c.furnaceOwnedState(mine, pos);   // 이미 가진 청크: 한 번만 찾는다
+        return getChunk(cx, cz).getBlockState(pos);
     }
 
     /** Paper: 높이 밖은 void_air, 청크가 로드돼 있지 않으면 null. */
@@ -477,7 +481,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         if (!capturedTileEntities.isEmpty() && (captured = capturedTileEntities.get(pos)) != null) return captured;   // Paper: 기록된 블록 엔티티가 먼저
         if (isOutsideBuildHeight(pos)) return null;
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
-        if (!hasChunk(cx, cz) || !NmsChunks.bridge().ownsChunk(furnace(), cx, cz)) return null;
+        if (NmsChunks.bridge().ownedColumn(furnace(), cx, cz) == null && (!hasChunk(cx, cz) || !NmsChunks.bridge().ownsChunk(furnace(), cx, cz))) return null;
         return getChunk(cx, cz).getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
     }
 

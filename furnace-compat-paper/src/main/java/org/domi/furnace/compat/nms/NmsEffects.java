@@ -35,7 +35,8 @@ public final class NmsEffects {
         World w = world(level, what);
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         var br = NmsChunks.bridge();
-        if (br.blockEffectInert(kind, a)) return;   // 돌·흙처럼 이웃 갱신에 반응 없는 블록 — WorldEdit 이 놓은 칸마다 여섯 번 보낸다
+        if (br.blockEffectInert(kind, a, b)) return;   // 돌·흙처럼 반응 없는 블록 — WorldEdit 이 놓은 칸마다 열 번쯤 보낸다
+        if (kind == NEIGHBOUR_SHAPES && quietShapes(br, w, x, y, z)) return;
         if (syncOwned(br, w, kind, x, y, z)) {
             br.blockEffectNow(w, kind, x, y, z, a, b, c, other);
             return;
@@ -47,6 +48,27 @@ public final class NmsEffects {
             return;
         }
         submit(w, kind, x, y, z, a, b, c, other, what, NmsCaller.pluginName(), true);
+    }
+
+    /**
+     * 주인: 둘레 여섯 칸이 모두 모양 갱신에 반응 없는 블록인가. 여섯 칸이 든 청크 자리만 맞추고 본다 — 번질 것이 없으면 둘레 아홉 청크를 다 맞출 까닭이 없다.
+     * 모르면(주인이 아니거나 shim 이 없는 청크) 거짓.
+     */
+    private static boolean quietShapes(ChunkInternals b, World w, int x, int y, int z) {
+        int cx = x >> 4, cz = z >> 4, lx = x & 15, ly = y & 15, lz = z & 15;
+        if (!(b.ownedChunkShim(w, cx, cz) instanceof net.minecraft.world.level.chunk.ChunkAccess c)) return false;
+        c.furnaceOwnedSyncAt(y);
+        if (ly == 0) c.furnaceOwnedSyncAt(y - 1);
+        else if (ly == 15) c.furnaceOwnedSyncAt(y + 1);
+        if (lx == 0 && !syncOwnedChunk(b, w, cx - 1, cz, y) || lx == 15 && !syncOwnedChunk(b, w, cx + 1, cz, y)
+                || lz == 0 && !syncOwnedChunk(b, w, cx, cz - 1, y) || lz == 15 && !syncOwnedChunk(b, w, cx, cz + 1, y)) return false;
+        return b.neighbourShapesQuiet(w, x, y, z);
+    }
+
+    private static boolean syncOwnedChunk(ChunkInternals b, World w, int cx, int cz, int y) {
+        if (!(b.ownedChunkShim(w, cx, cz) instanceof net.minecraft.world.level.chunk.ChunkAccess c)) return false;
+        c.furnaceOwnedSyncAt(y);
+        return true;
     }
 
     /** 받은 스레드가 주인이 아니었다(보낸 사이 region 이 나뉘거나 합쳐졌다). */

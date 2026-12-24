@@ -150,6 +150,7 @@ public final class NmsChunks {
     public static net.minecraft.world.level.chunk.LevelChunk loadedChunk(net.minecraft.world.level.Level level, int chunkX, int chunkZ) {
         World w = level.getWorld().furnaceHandle();
         ChunkInternals b = bridge();
+        if (b.ownedChunkShim(w, chunkX, chunkZ) instanceof net.minecraft.world.level.chunk.LevelChunk mine) return mine;   // 주인 스레드: 청크 표를 한 번만
         boolean owner = b.ownsChunk(w, chunkX, chunkZ);
         if (!owner && b.chunkView(w, chunkX, chunkZ) == null) return null;   // 로드 안 됨, 또는 공개본 없음(부탁해 둠)
         if (b.chunkShim(w, chunkX, chunkZ) instanceof net.minecraft.world.level.chunk.LevelChunk c) return c;

@@ -194,10 +194,13 @@ class NeighborUpdaterOrderTest {
 
     @Test
     void inertTable_knowsWhoReacts() {
-        int both = BlockBehaviors.SHAPE_INERT | BlockBehaviors.NEIGHBOR_INERT;
-        for (String s : List.of("stone", "air", "dirt", "glass", "oak_planks")) assertEquals(both, BlockBehaviors.inert(B.defaultState("minecraft:" + s)), s);
+        int both = BlockBehaviors.SHAPE_INERT | BlockBehaviors.NEIGHBOR_INERT, place = BlockBehaviors.PLACE_INERT;
+        for (String s : List.of("stone", "air", "dirt", "glass", "oak_planks")) assertEquals(both | place, BlockBehaviors.inert(B.defaultState("minecraft:" + s)), s);
         for (String s : List.of("redstone_wire", "water", "sand", "torch", "oak_fence", "oak_leaves", "observer")) {
-            assertNotEquals(both, BlockBehaviors.inert(B.defaultState("minecraft:" + s)), s);
+            assertNotEquals(both, BlockBehaviors.inert(B.defaultState("minecraft:" + s)) & both, s);
+        }
+        for (String s : List.of("redstone_wire", "water", "sand", "observer", "fire", "tnt", "piston")) {
+            assertEquals(0, BlockBehaviors.inert(B.defaultState("minecraft:" + s)) & place, s + " 은 놓이면 할 일이 있다");
         }
     }
 }

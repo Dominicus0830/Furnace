@@ -38,6 +38,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         this.spawnPolicy = new SpawnPolicyImpl(world.spawnPolicy());
     }
 
+    PluginHost host() { return host; }
+
     /** 월드를 내리면 할 일(호환 계층이 월드마다 만든 것을 놓는다). */
     final GoneTasks gone = new GoneTasks();
 
@@ -118,7 +120,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return out;
     }
 
-    private boolean inHeight(int y) { return y >= world.dimensionType().minY() && y < world.dimensionType().maxY(); }
+    boolean inHeight(int y) { return y >= world.dimensionType().minY() && y < world.dimensionType().maxY(); }
 
     private Optional<BlockSnapshot> read(Region r, BlockPos pos) {
         ChunkPos cp = new ChunkPos(pos.chunkX(), pos.chunkZ());
