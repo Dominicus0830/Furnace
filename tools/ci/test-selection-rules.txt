@@ -55,6 +55,7 @@ reads tools/vanilla-data/** tools[/"', ]+vanilla-data
 reads tools/compat/** tools[/"', ]+compat
 ignore tools/bot-test/**
 ignore tools/parity-audit/**
+ignore tools/mcup/**
 ignore tools/block-oracle/**
 ignore tools/user-todo-combined.sh
 # ---- 나머지 문서·부속 파일 ----

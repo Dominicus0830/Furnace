@@ -60,7 +60,7 @@ def read_tokens(path, skip=SKIP):
     lists = collections.defaultdict(lambda: collections.defaultdict(list))
     with gzip.open(path, "rt", encoding="utf-8") as f:
         for line in f:
-            owner, name, desc, tokens = line.rstrip("\n").split("\t")
+            owner, name, desc, tokens = line.rstrip("\n").split("\t")[:4]
             if skip and skip.match(owner):
                 continue
             if name.startswith("lambda$"):
@@ -329,6 +329,10 @@ def main():
     c = sub.add_parser("route"); c.add_argument("routes", nargs="+"); c.set_defaults(run=cmd_route)
     c = sub.add_parser("ledger"); c.add_argument("a"); c.add_argument("b"); c.add_argument("--server-jar", required=True); c.set_defaults(run=cmd_ledger)
     c = sub.add_parser("shim"); c.add_argument("a"); c.add_argument("b"); c.set_defaults(run=cmd_shim)
+    import ledger                      # 이식 장부 명령: fill·done·status·todo·check·advance·tidy·lint
+    ledger.add_commands(sub)
+    import cards                       # 작업 카드
+    cards.add_commands(sub)
     o = p.parse_args()
     o.run(o)
 
