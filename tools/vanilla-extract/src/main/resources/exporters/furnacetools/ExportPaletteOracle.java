@@ -67,25 +67,25 @@ public class ExportPaletteOracle {
             }
             Object[] vals = values;
             java.util.function.IntFunction<Object> val = i -> vals != null ? vals[i] : ids.byId(i);
-            PalettedContainer.Strategy strategy = c.biomeStrategy ? PalettedContainer.Strategy.SECTION_BIOMES : PalettedContainer.Strategy.SECTION_STATES;
+            Object strategy = strategy(idmap, c.biomeStrategy);
             PalettedContainer pc;
             LevelChunkSection section = null;
             if (c.kind == Cases.DEFAULT || c.kind == Cases.SECTION) {
-                pc = new PalettedContainer(idmap, val.apply(c.pal[0]), strategy);
+                pc = container(idmap, val.apply(c.pal[0]), strategy);
             } else {
-                PalettedContainer.Strategy confFrom = c.kind == Cases.CTOR_MISMATCH ? PalettedContainer.Strategy.SECTION_STATES : strategy;
-                var conf = confFrom.getConfiguration(idmap, c.ctorBits);   // Configuration 은 private 레코드라 이름을 못 쓴다
-                BitStorage storage = c.ctorBits == 0 ? new ZeroBitStorage(strategy.size()) : new SimpleBitStorage(c.ctorBits, strategy.size(), c.ctorCells);
+                Object confFrom = c.kind == Cases.CTOR_MISMATCH ? strategy(idmap, false) : strategy;
+                BitStorage storage = c.ctorBits == 0 ? new ZeroBitStorage(size(strategy)) : new SimpleBitStorage(c.ctorBits, size(strategy), c.ctorCells);
                 List list = new ArrayList();
                 for (int v : c.ctorList) list.add(val.apply(v));
-                pc = new PalettedContainer(idmap, strategy, conf, storage, list);
+                pc = prebuilt(idmap, strategy, confFrom, c.ctorBits, storage, list);
             }
             if (c.kind == Cases.SECTION) {
                 Integer[] bi = new Integer[70];
                 for (int i = 0; i < bi.length; i++) bi[i] = Integer.valueOf(i);
-                section = new LevelChunkSection(pc, new PalettedContainer(new IntIds(bi), bi[c.biome], PalettedContainer.Strategy.SECTION_BIOMES));
+                IntIds biomeIds = new IntIds(bi);
+                section = new LevelChunkSection((PalettedContainer) pc, (PalettedContainer) container(biomeIds, bi[c.biome], strategy(biomeIds, true)));
             }
-            int size = strategy.size(), side = c.biomeStrategy ? 4 : 16, sh = c.biomeStrategy ? 2 : 4;
+            int size = size(strategy), side = c.biomeStrategy ? 4 : 16, sh = c.biomeStrategy ? 2 : 4;
             String err = "-";
             for (int k = 0; k < c.opIdx.length; k++) {
                 int i = c.opIdx[k] % size;
@@ -116,6 +116,63 @@ public class ExportPaletteOracle {
         }
         try (Writer w = new OutputStreamWriter(new FileOutputStream(a[0]), "UTF-8")) { w.write(out.toString()); }
         System.out.println("case " + Cases.COUNT + "개, 바이옴 " + biomes);
+    }
+
+    // 1.21.9 부터 PalettedContainer.Strategy(상수 둘) 대신 world.level.chunk.Strategy(레지스트리별 객체)다.
+
+    static boolean oldStrategy() {
+        for (Class<?> n : PalettedContainer.class.getDeclaredClasses()) if (n.getSimpleName().equals("Strategy")) return true;
+        return false;
+    }
+
+    static Object strategy(IdMap<?> ids, boolean biomes) throws Exception {
+        if (oldStrategy()) {
+            for (Class<?> n : PalettedContainer.class.getDeclaredClasses())
+                if (n.getSimpleName().equals("Strategy")) return n.getField(biomes ? "SECTION_BIOMES" : "SECTION_STATES").get(null);
+        }
+        return Vanilla.callStatic(Class.forName("net.minecraft.world.level.chunk.Strategy"), biomes ? "createForBiomes" : "createForBlockStates", ids);
+    }
+
+    static int size(Object strategy) {
+        return (int) Vanilla.call(strategy, oldStrategy() ? "size" : "entryCount");
+    }
+
+    static PalettedContainer<?> container(IdMap<?> ids, Object defaultValue, Object strategy) throws Exception {
+        for (var c : PalettedContainer.class.getConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length == 3 && p[0] == IdMap.class) return (PalettedContainer<?>) c.newInstance(ids, defaultValue, strategy);
+            if (p.length == 2) return (PalettedContainer<?>) c.newInstance(defaultValue, strategy);
+        }
+        throw new IllegalStateException("PalettedContainer 생성자 모양이 바뀌었다 — 도구를 맞춰야 한다");
+    }
+
+    /** 설정(팔레트 종류)·저장소·값 목록을 정해 만든 컨테이너. 설정은 confFrom 전략의 bits 칸 것이다. */
+    static PalettedContainer<?> prebuilt(IdMap<?> ids, Object strategy, Object confFrom, int bits, BitStorage storage, List<?> list) throws Exception {
+        if (oldStrategy()) {
+            Object conf = method(confFrom.getClass(), "getConfiguration", 2).invoke(confFrom, ids, bits);
+            for (var c : PalettedContainer.class.getConstructors()) if (c.getParameterCount() == 5) return (PalettedContainer<?>) c.newInstance(ids, strategy, conf, storage, list);
+        } else {
+            Object conf = method(confFrom.getClass(), "getConfigurationForBitCount", 1).invoke(confFrom, bits);
+            Object palette = method(conf.getClass(), "createPalette", 2).invoke(conf, strategy, list);
+            for (var c : PalettedContainer.class.getDeclaredConstructors()) {
+                if (c.getParameterCount() != 4) continue;
+                c.setAccessible(true);
+                return (PalettedContainer<?>) c.newInstance(strategy, conf, storage, palette);
+            }
+        }
+        throw new IllegalStateException("PalettedContainer 생성자 모양이 바뀌었다 — 도구를 맞춰야 한다");
+    }
+
+    /** 공개가 아닌 것까지, 상위 클래스를 따라 이름과 인자 수로 찾는다. */
+    static java.lang.reflect.Method method(Class<?> type, String name, int params) {
+        for (Class<?> k = type; k != null; k = k.getSuperclass()) {
+            for (var m : k.getDeclaredMethods()) {
+                if (!m.getName().equals(name) || m.getParameterCount() != params || m.isBridge() || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
+                m.setAccessible(true);
+                return m;
+            }
+        }
+        throw new IllegalStateException("없는 메서드: " + type.getName() + "#" + name);
     }
 
     interface Writes { void to(FriendlyByteBuf buf) throws Exception; }

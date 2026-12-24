@@ -1,0 +1,36 @@
+{
+  "about": "깔때기 이동·화로·용광로·양조기·공급기의 블록 엔티티 상태",
+  "watch": [[-4, -61, -4, 24, -54, 12]],
+  "setup": [
+    "setblock 0 -58 0 minecraft:chest",
+    "setblock 0 -59 0 minecraft:hopper",
+    "setblock 0 -60 0 minecraft:barrel",
+    "setblock 4 -60 0 minecraft:furnace",
+    "setblock 4 -59 0 minecraft:hopper",
+    "setblock 8 -60 0 minecraft:blast_furnace",
+    "setblock 12 -60 0 minecraft:brewing_stand",
+    "setblock 16 -60 0 minecraft:dropper[facing=east]",
+    "setblock 17 -60 0 minecraft:barrel",
+    "setblock 20 -60 0 minecraft:smoker"
+  ],
+  "steps": [
+    {"cmd": "item replace block 0 -58 0 container.0 with minecraft:cobblestone 10"},
+    {"cmd": "item replace block 0 -58 0 container.5 with minecraft:ender_pearl 20"},
+    {"cmd": "item replace block 4 -60 0 container.1 with minecraft:coal 2"},
+    {"cmd": "item replace block 4 -59 0 container.0 with minecraft:raw_iron 5"},
+    {"cmd": "item replace block 8 -60 0 container.0 with minecraft:raw_gold 3"},
+    {"cmd": "item replace block 8 -60 0 container.1 with minecraft:lava_bucket"},
+    {"cmd": "item replace block 12 -60 0 container.0 with minecraft:potion[potion_contents={potion:\"minecraft:water\"}]"},
+    {"cmd": "item replace block 12 -60 0 container.3 with minecraft:nether_wart"},
+    {"cmd": "item replace block 12 -60 0 container.4 with minecraft:blaze_powder"},
+    {"cmd": "item replace block 16 -60 0 container.4 with minecraft:stone 3"},
+    {"cmd": "item replace block 20 -60 0 container.0 with minecraft:beef 2"},
+    {"cmd": "item replace block 20 -60 0 container.1 with minecraft:stick 8"},
+    {"step": 1}, {"check": "1틱"},
+    {"cmd": "setblock 15 -60 0 minecraft:redstone_block"},
+    {"step": 9}, {"check": "10틱"},
+    {"cmd": "setblock 15 -60 0 minecraft:air"},
+    {"step": 90}, {"check": "100틱"},
+    {"step": 320}, {"check": "420틱"}
+  ]
+}
