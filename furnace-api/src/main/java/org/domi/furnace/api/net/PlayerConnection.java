@@ -101,7 +101,7 @@ public interface PlayerConnection {
     default void onResourcePackStatus(UUID id, java.util.function.Consumer<ResourcePackStatus> callback) { throw new UnsupportedOperationException("onResourcePackStatus"); }
 
     /**
-     * 클라이언트에 저장된 쿠키를 읽어 오게 한다(구성 단계만). 키는 {@code namespace:path} 꼴이다. 없는 쿠키는 null 로 완료된다.
+     * 클라이언트에 저장된 쿠키를 읽어 오게 한다(구성·플레이 단계, 그리고 로그인 단계의 {@code PlayerAdmitEvent} 처리기 안 — 이때는 답이 올 때까지 로그인을 잇지 않는다). 키는 {@code namespace:path} 꼴이다. 없는 쿠키는 null 로 완료된다.
      * 같은 키를 이미 기다리는 중이면 그 Future 를 돌려준다.
      */
     CompletableFuture<byte[]> requestCookie(String key);

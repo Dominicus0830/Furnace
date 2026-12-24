@@ -33,8 +33,7 @@ ProtocolLib 5.4.0 을 Paper 1.21.1 과 Furnace 에 나란히 넣고, 모든 종�
 - 압축 알림(SET_COMPRESSION)을 리스너가 버리면 압축을 켜지 않는다. 바닐라도 그 패킷이 나간 뒤에 켠다.
 
 ## 남은 차이
-- 로그인·설정 단계의 `PacketEvent#getPlayer()` 는 임시 플레이어다(`isPlayerTemporary() == true`, 주소는 맞고 이름은 `UNKNOWN[주소]`).
-  Paper 1.21.1 은 로그인 중에 플레이어 객체를 만들어 `PlayerLoginEvent` 를 부르지만 Furnace 는 설정이 끝난 뒤에 만든다. 이름은 로그인 시작 패킷에서 읽을 수 있다.
+- (고침) 로그인·설정 단계의 `PacketEvent#getPlayer()` 가 임시 플레이어이던 것: `2026-12-23-player-login-event-stage.md`.
 - 전체 껍데기가 없는 서버(껍데기 만들기를 끈 경우)에서는 예전처럼 게임 중의 일부 종류만 보인다.
 
 ## 시험

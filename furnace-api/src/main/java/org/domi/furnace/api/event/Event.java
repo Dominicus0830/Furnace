@@ -9,7 +9,7 @@
 //     PlayerHandshakeEvent, PlayerLoginEvent, ServerListPingEvent 가 이에 해당한다.
 //     Paper 에서 동기인 이벤트이므로 옮겨 온 코드가 놀라지 않게 isAsync() 는 false 로 둔다.
 //     그래도 월드·엔티티 상태는 비동기 이벤트처럼 스케줄러(player.scheduler() 등)로 넘긴다.
-//     접속·퇴장(PlayerCreateEvent, PlayerSpawnLocationEvent, PlayerJoinEvent, PlayerQuitEvent)과 PlayerLinksSendEvent, PlayerChannelEvent, PluginMessageEvent, 명령 이벤트는 전역 스레드다 — openRegionAccess 로 월드를 바로 만질 수 있다.
+//     접속·퇴장(PlayerAdmitEvent, PlayerCreateEvent, PlayerSpawnLocationEvent, PlayerJoinEvent, PlayerQuitEvent)과 PlayerLinksSendEvent, PlayerChannelEvent, PluginMessageEvent, 명령 이벤트는 전역 스레드다 — openRegionAccess 로 월드를 바로 만질 수 있다.
 //     게임 중 이벤트(리스폰, 창 열기·닫기, 언어 변경, 리소스 팩 응답, 도전 과제)는 그 플레이어가 선 region 의 틱 스레드다.
 //     각 이벤트 문서가 발화 스레드를 적는다.
 package org.domi.furnace.api.event;

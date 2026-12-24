@@ -447,7 +447,7 @@ public final class ProtocolLibBridge {
 
     private static net.minecraft.network.Connection connection(org.domi.furnace.api.entity.Player p) {
         org.bukkit.craftbukkit.entity.CraftPlayer cp = Compat.existingPlayer(p);
-        if (cp != null && cp.peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp) return sp.connection.compatConnection();
+        if (cp != null && cp.peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) return sp.connection.compatConnection();
         return org.domi.furnace.compat.nms.ServerChannels.connectionOf(() -> p);   // 막 들어오는 플레이어 — 라이브러리는 접속이 열릴 때 이미 주입했다
     }
 
