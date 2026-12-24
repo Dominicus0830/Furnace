@@ -1,6 +1,6 @@
 // lake — 바닐라 LakeFeature(minecraft:lake, 1.21.1에서는 용암 호수만 사용) 포팅. RNG 소비 순서까지 1:1.
-// 상태 제공자는 둘 다 simple_state_provider라 RNG를 쓰지 않는다. 바닐라가 쓰는 스케줄 틱·후처리 표시(markAboveForPostProcessing)는
-// 월드젠 산출 블록에 영향이 없어 생략한다.
+// 상태 제공자는 둘 다 simple_state_provider라 RNG를 쓰지 않는다. 바닐라가 공기 칸에 거는
+// 공기 블록 예약 틱은 아무 일도 하지 않아 생략한다.
 package org.domi.furnace.server.world.gen.feature;
 
 import java.util.HashSet;
@@ -81,6 +81,7 @@ public final class LakeFeature implements ConfiguredFeature {
                         int state = view.getBlock(x + dx, y + dy, z + dz);
                         if (!featuresCannotReplace.contains(state)) {
                             view.setBlock(x + dx, y + dy, z + dz, dy >= 4 ? caveAir : fluid);
+                            if (dy >= 4) view.markAboveForPostProcessing(x + dx, y + dy, z + dz);
                         }
                     }
                 }
@@ -95,6 +96,7 @@ public final class LakeFeature implements ConfiguredFeature {
                             int state = view.getBlock(x + dx, y + dy, z + dz);
                             if (attrs.isSolid(state) && !lavaPoolStoneCannotReplace.contains(state)) {
                                 view.setBlock(x + dx, y + dy, z + dz, barrier);
+                                view.markAboveForPostProcessing(x + dx, y + dy, z + dz);
                             }
                         }
                     }

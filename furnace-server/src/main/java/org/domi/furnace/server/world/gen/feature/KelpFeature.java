@@ -1,7 +1,7 @@
 package org.domi.furnace.server.world.gen.feature;
 
 import org.domi.furnace.server.world.StateIds;
-import org.domi.furnace.server.world.ChunkColumn;
+import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.KelpFeature")
@@ -9,15 +9,12 @@ public final class KelpFeature implements ConfiguredFeature {
 
     private static final int WATER_MIN_STATE = StateIds.WATER_FIRST;
     private static final int WATER_MAX_STATE = StateIds.WATER_LAST;
-    private static final int WATER_SOURCE_STATE = StateIds.WATER_SOURCE;
 
-    private final int kelpDefaultStateId;
     private final int kelpPlantStateId;
     private final int[] kelpTopStateIds;
     private final int magmaBlockStateId;
 
-    public KelpFeature(int kelpDefaultStateId, int kelpPlantStateId, int[] kelpTopStateIds, int magmaBlockStateId) {
-        this.kelpDefaultStateId = kelpDefaultStateId;
+    public KelpFeature(int kelpPlantStateId, int[] kelpTopStateIds, int magmaBlockStateId) {
         this.kelpPlantStateId = kelpPlantStateId;
         this.kelpTopStateIds = kelpTopStateIds.clone();
         this.magmaBlockStateId = magmaBlockStateId;
@@ -29,7 +26,7 @@ public final class KelpFeature implements ConfiguredFeature {
         if (placeY < view.minY() || placeY >= (view.maxY() + 1)) {
             return false;
         }
-        if (!isSourceWater(view.getBlock(x, placeY, z))) return false;
+        if (!isWater(view.getBlock(x, placeY, z))) return false;
 
         int placed = 0;
         int height = random.nextInt(10) + 1;
@@ -40,7 +37,7 @@ public final class KelpFeature implements ConfiguredFeature {
             int above = (currentY + 1 < (view.maxY() + 1))
                 ? view.getBlock(x, currentY + 1, z)
                 : 0;
-            if (isSourceWater(current) && isSourceWater(above) && canGrowInto(view.getBlock(x, currentY - 1, z))) {
+            if (isWater(current) && isWater(above) && canSurviveOn(view.getBlock(x, currentY - 1, z))) {
                 if (offset == height) {
                     view.setBlock(x, currentY, z, kelpTopState(random));
                     placed++;
@@ -49,7 +46,8 @@ public final class KelpFeature implements ConfiguredFeature {
                 }
             } else if (offset > 0) {
                 int belowY = currentY - 1;
-                if (canGrowInto(view.getBlock(x, belowY - 1, z)) && view.getBlock(x, belowY, z) != kelpDefaultStateId) {
+                int under = view.getBlock(x, belowY - 1, z);
+                if (canSurviveOn(under) && !isKelp(under)) {
                     view.setBlock(x, belowY, z, kelpTopState(random));
                     placed++;
                 }
@@ -61,8 +59,14 @@ public final class KelpFeature implements ConfiguredFeature {
         return placed > 0;
     }
 
-    private boolean canGrowInto(int below) {
-        return below == kelpPlantStateId || (below != 0 && !isWater(below) && below != magmaBlockStateId);
+    /** GrowingPlantBlock.canSurvive(자라는 방향 UP) + KelpBlock.canAttachTo: 마그마가 아니고, 켈프이거나 윗면이 단단한 블록 위. */
+    private boolean canSurviveOn(int below) {
+        if (below == magmaBlockStateId) return false;
+        return isKelp(below) || below == kelpPlantStateId || BlockAttrs.get().isFaceSturdy(below, BlockAttrs.UP);
+    }
+
+    private static boolean isKelp(int stateId) {
+        return stateId >= StateIds.KELP_FIRST && stateId <= StateIds.KELP_LAST;
     }
 
     private int kelpTopState(WorldgenRandom random) {
@@ -71,9 +75,5 @@ public final class KelpFeature implements ConfiguredFeature {
 
     private static boolean isWater(int stateId) {
         return stateId >= WATER_MIN_STATE && stateId <= WATER_MAX_STATE;
-    }
-
-    private static boolean isSourceWater(int stateId) {
-        return stateId == WATER_SOURCE_STATE;
     }
 }

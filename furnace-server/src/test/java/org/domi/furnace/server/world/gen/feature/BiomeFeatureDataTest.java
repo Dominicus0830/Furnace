@@ -57,7 +57,7 @@ class BiomeFeatureDataTest {
                 f.feature() instanceof RandomPatchFeature
                     || f.feature() instanceof NoopFeature
                     || f.feature() instanceof RandomSelectorFeature
-                    || f.feature() instanceof GlowLichenFeature
+                    || f.feature() instanceof MultifaceGrowthFeature
                     || f.feature() instanceof TreeFeature,
                 "step9 entry는 구현된 vegetation feature 또는 placeholder여야 함: " + f.feature());
             if (f.feature() instanceof RandomPatchFeature || f.feature() instanceof RandomSelectorFeature) {

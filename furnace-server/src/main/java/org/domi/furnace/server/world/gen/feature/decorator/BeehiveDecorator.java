@@ -1,14 +1,17 @@
 package org.domi.furnace.server.world.gen.feature.decorator;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.SplittableRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
+import org.domi.furnace.server.world.gen.feature.FeatureWorldView;
 import org.domi.furnace.server.world.gen.feature.TreeFeature;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.treedecorators.BeehiveDecorator")
 public record BeehiveDecorator(float probability) implements TreeDecorator {
     // vanilla WORLDGEN_FACING = SOUTH, SPAWN_DIRECTIONS = HORIZONTAL(NORTH,EAST,SOUTH,WEST)에서 SOUTH의
-    // opposite(NORTH)를 뺀 나머지 — 순서 EAST, SOUTH, WEST 그대로 유지(shuffle 순서가 RNG 소비 순서에 영향).
+    // opposite(NORTH)를 뺀 나머지.
     private static final TreeFeature.Direction[] SPAWN_DIRECTIONS = {
         TreeFeature.Direction.EAST, TreeFeature.Direction.SOUTH, TreeFeature.Direction.WEST
     };
@@ -33,7 +36,7 @@ public record BeehiveDecorator(float probability) implements TreeDecorator {
         }
         if (candidates.isEmpty()) return;
 
-        shuffle(candidates, context);
+        shuffle(candidates, context.view());
 
         BlockPos chosen = null;
         for (BlockPos pos : candidates) {
@@ -68,13 +71,16 @@ public record BeehiveDecorator(float probability) implements TreeDecorator {
 
     private static final java.util.Set<String> BEEHIVE = java.util.Set.of("minecraft:beehive");
 
-    // vanilla Util.shuffle과 동일한 Fisher-Yates(뒤에서부터, nextInt(i)로 스왑).
-    private static void shuffle(List<BlockPos> list, Context context) {
-        for (int i = list.size(); i > 1; i--) {
-            int j = context.random().nextInt(i);
-            BlockPos tmp = list.get(i - 1);
-            list.set(i - 1, list.get(j));
-            list.set(j, tmp);
+    /**
+     * 바닐라는 {@code Collections.shuffle(list)} — 월드젠 난수를 쓰지 않고 시드도 없다(바닐라끼리도 벌집 자리는 매번 다르다). 월드젠 난수를 쓰면
+     * 뒤따르는 벌 수와 같은 조각의 다음 나무들이 모두 어긋난다. 청크 생성은 다시 만들어도 같게 자리로 씨앗을 정한다.
+     */
+    private static void shuffle(List<BlockPos> list, FeatureWorldView view) {
+        if (!view.isGenerating()) {
+            Collections.shuffle(list);
+            return;
         }
+        BlockPos p = list.get(0);
+        Collections.shuffle(list, new SplittableRandom(p.x() * 341873128712L + p.z() * 132897987541L + p.y()));
     }
 }

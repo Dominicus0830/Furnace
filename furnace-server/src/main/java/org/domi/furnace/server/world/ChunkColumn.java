@@ -661,10 +661,31 @@ public final class ChunkColumn {
 
     public void clearGeneratedFluidTicks() { generatedFluidTicks = null; }
 
+    // 바닐라 ProtoChunk 의 블록 예약 틱 — 생성 중 updateShape 가 예약한 나뭇잎(거리 다시 재기)·떨어지는 블록. 키는 유체 틱과 같은 칸 배치, 값 = 예약할 때의 상태.
+    private java.util.LinkedHashMap<Long, Integer> generatedBlockTicks;
+
+    /** 생성 중 블록 예약 틱(로컬 x, z + 월드 y). 바닐라처럼 돌 때 블록 종류가 바뀌었으면 아무 일도 없으므로 칸마다 마지막 상태만 남긴다. */
+    public void scheduleGeneratedBlockTick(int lx, int y, int lz, int state) {
+        if (generatedBlockTicks == null) generatedBlockTicks = new java.util.LinkedHashMap<>();
+        generatedBlockTicks.put(((long) lx << 40) | ((long) lz << 32) | (y & 0xFFFFFFFFL), state);
+    }
+
+    /** 생성 중 블록 예약 틱 {lx, y, lz, 상태} 목록(예약 순서). */
+    public java.util.List<int[]> generatedBlockTicks() {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        if (generatedBlockTicks != null) {
+            generatedBlockTicks.forEach((k, s) -> out.add(new int[] {(int) (k >> 40) & 0xFF, (int) (long) k, (int) (k >> 32) & 0xFF, s}));
+        }
+        return out;
+    }
+
+    public void clearGeneratedBlockTicks() { generatedBlockTicks = null; }
+
     /** 복사본에 후처리 표시·생성 유체 틱을 함께 넘긴다(노이즈·카버 단계 표시가 pristine 복사에서 빠지지 않게). */
     private void copyGenerationMarksTo(ChunkColumn c) {
         if (postProcessMarks != null) c.postProcessMarks = new java.util.LinkedHashSet<>(postProcessMarks);
         if (generatedFluidTicks != null) c.generatedFluidTicks = new java.util.LinkedHashMap<>(generatedFluidTicks);
+        if (generatedBlockTicks != null) c.generatedBlockTicks = new java.util.LinkedHashMap<>(generatedBlockTicks);
     }
 
     // 월드젠 중 구조물 등이 스폰한 엔티티(NBT: id, Pos, Rotation …) — 청크 로드/저장 쪽에서 소비한다.
