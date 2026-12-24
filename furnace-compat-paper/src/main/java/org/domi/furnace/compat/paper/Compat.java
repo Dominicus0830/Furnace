@@ -53,7 +53,12 @@ public final class Compat {
         final ConcurrentHashMap<String, java.lang.ref.WeakReference<CraftWorld>> scratch = new ConcurrentHashMap<>();
         final ConcurrentHashMap<UUID, CraftPlayer> players = new ConcurrentHashMap<>();
         /**
-         * 월드에 없는 플레이어(NMS 로 만든 ServerPlayer — T-212, 접속이 끝난 플레이어)의 CraftPlayer. 접속이 끊긴 것으로 보여 {@link #players} 정리에 지워지므로 따로 둔다.
+         * 로그인·구성 단계의 플레이어(PlayerLoginEvent 가 받은 객체). 아직 접속자가 아니다 — 같은 UUID 의 접속자가 있어도 그 CraftPlayer 를 {@link #players} 에서
+         * 밀어내지 않게 따로 두고, 월드에 들어오면 옮긴다.
+         */
+        final ConcurrentHashMap<org.domi.furnace.api.entity.Player, CraftPlayer> entering = new ConcurrentHashMap<>();
+        /**
+         * 월드에 없는 플레이어(NMS 로 만든 ServerPlayer — T-212, 접속이 끝났거나 새 접속에 밀려난 플레이어)의 CraftPlayer. 접속이 끊긴 것으로 보여 {@link #players} 정리에 지워지므로 따로 둔다.
          * 그 ServerPlayer 를 만든 플러그인이 놓으면 함께 사라지게 키·값 모두 약하게 든다(CraftPlayer 가 핸들을 쥐어 값이 강하면 키가 안 사라진다).
          */
         final java.util.Map<org.domi.furnace.api.entity.Player, java.lang.ref.WeakReference<CraftPlayer>> detached =
@@ -489,6 +494,9 @@ public final class Compat {
         }
         CraftPlayer c = s.players.get(p.uniqueId());
         if (c != null && c.furnaceHandle() == p) return c;
+        CraftPlayer early = entering(s, p);
+        if (early != null) return early;
+        if (c != null && !p.isOnline() && c.furnaceHandle().isOnline()) return afterGone(s, p);   // 다시 들어온 사람의 객체를 옛 접속의 늦은 이벤트가 밀어내지 않게
         int size = s.players.size();
         if (size > s.playerPruneAt) {
             s.players.values().removeIf(x -> {
@@ -520,15 +528,19 @@ public final class Compat {
             if (cur == null) {
                 if (s.players.putIfAbsent(p.uniqueId(), fresh) != null) continue;
             } else if (s.players.replace(p.uniqueId(), cur, fresh)) {
-                cur.retire();   // 옛 접속의 권한 구독·거울을 걷는다(새 객체는 다른 핸들이라 영향 없다)
+                replacedBy(s, cur);
             } else {
                 continue;
             }
             if (made != null) made.recalculatePermissions();   // 월드 밖에서 만든 객체 — 접속자로서 다시 계산한다
-            // 접속이 끝나면 표가 놓는다 — 붙들고 있으면 나간 사람의 서버 플레이어(발전 과제·인벤토리 …)가 표를 훑을 때까지 통째로 남는다
-            s.furnace.internals().whenGone(p, () -> release(s, p));
+            releaseWhenGone(s, p);
             return fresh;
         }
+    }
+
+    /** 접속이 끝나면 표가 놓는다 — 붙들고 있으면 나간 사람의 서버 플레이어(발전 과제·인벤토리 …)가 표를 훑을 때까지 통째로 남는다. */
+    private static void releaseWhenGone(State s, org.domi.furnace.api.entity.Player p) {
+        s.furnace.internals().whenGone(p, () -> release(s, p));
     }
 
     /** 접속이 끝난 플레이어의 CraftPlayer 를 약하게만 든다: 플러그인이 아직 들고 있으면 늘 그 객체이고, 아무도 안 들면 거둬진다. */
@@ -549,6 +561,59 @@ public final class Compat {
             s.detached.put(p, new java.lang.ref.WeakReference<>(fresh));
             return fresh;
         }
+    }
+
+    /** 로그인·구성 단계 플레이어의 CraftPlayer(처음이면 만든다). 월드에 들어왔으면 그 객체를 접속자 표로 옮겨 준다. 둘 다 아니면 null. */
+    private static CraftPlayer entering(State s, org.domi.furnace.api.entity.Player p) {
+        CraftPlayer c = s.entering.isEmpty() ? null : s.entering.get(p);
+        if (!isEntering(p)) {
+            if (c == null) return null;
+            if (c.peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp) sp.furnaceEntered();
+            CraftPlayer old = s.players.put(p.uniqueId(), c);
+            if (old != null && old != c) replacedBy(s, old);
+            s.entering.remove(p, c);
+            releaseWhenGone(s, p);
+            return c;
+        }
+        if (c != null) return c;
+        forgetGoneEntering();
+        org.domi.furnace.compat.nms.ServerChannels.install();   // 월드에 들어갈 때 entered 가 불리게
+        CraftPlayer fresh = create(p);
+        CraftPlayer won = s.entering.putIfAbsent(p, fresh);
+        if (won == null) return fresh;
+        fresh.retire();
+        won.recalculatePermissions();   // player 와 같은 까닭 — 진 쪽이 이긴 쪽의 구독 칸을 지웠을 수 있다
+        return won;
+    }
+
+    /** 옛 접속의 객체가 표에서 밀려났다: 권한 구독·거울을 걷는다(새 객체는 다른 핸들이라 영향 없다). */
+    private static void replacedBy(State s, CraftPlayer old) {
+        old.retire();
+        s.detached.put(old.furnaceHandle(), new java.lang.ref.WeakReference<>(old));
+    }
+
+    /** 로그인 단계에서 만든 플레이어가 월드에 들어간다(첫 플레이 패킷 전) — 그 객체를 접속자 표로 옮기고 NMS 연결을 단다. */
+    public static void entered(org.domi.furnace.api.entity.Player p) {
+        State s = state;
+        if (s != null && !s.entering.isEmpty()) entering(s, p);
+    }
+
+    /** 로그인·구성 단계의 플레이어인가. */
+    public static boolean isEntering(org.domi.furnace.api.entity.Player p) {
+        try {
+            return org.domi.furnace.compat.CompatInternals.get().lifecycle().isEntering(p);
+        } catch (UnsupportedOperationException e) {
+            return false;   // 접속 단계가 없는 서버(시험용 가짜 등)
+        }
+    }
+
+    /** 월드에 들어오기 전에 끊긴 접속의 CraftPlayer 를 걷는다. */
+    static void forgetGoneEntering() {
+        State s = state;
+        if (s == null || s.entering.isEmpty()) return;
+        s.entering.forEach((p, c) -> {
+            if (!p.isOnline() && s.entering.remove(p, c)) c.retire();
+        });
     }
 
     /**
@@ -634,6 +699,8 @@ public final class Compat {
     static void forgetDenied(org.domi.furnace.api.entity.Player p) {
         State s = state;
         if (s == null || p == null) return;
+        CraftPlayer early = s.entering.remove(p);
+        if (early != null) early.retire();
         s.players.computeIfPresent(p.uniqueId(), (k, cur) -> {
             if (cur.furnaceHandle() != p) return cur;
             cur.retire();
@@ -661,6 +728,7 @@ public final class Compat {
         if (s == null) return null;
         CraftPlayer c = s.players.get(p.uniqueId());
         if (c != null && c.furnaceHandle() == p) return c;
+        if (!s.entering.isEmpty() && (c = s.entering.get(p)) != null) return c;
         return p.isOnline() ? null : detachedOf(s, p);
     }
 

@@ -1176,7 +1176,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     private void runOnLoop(Runnable task) {
         if (channel == null) return;   // 연결 없는 플레이어(월드에 없는 플레이어·시험용) — 보낼 곳이 없다
-        if (org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
+        if (!entering && org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
         try {
             channel.eventLoop().execute(holdSends ? () -> holdOrRun(task) : task);
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
@@ -1196,9 +1196,26 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 아직 아무 데도 공개하지 않은 플레이어의 보내기를 모으기 시작한다. */
     public void holdSends() {
+        if (holdSends) return;   // 로그인 단계부터 모으고 있었다
         heldSends = new java.util.ArrayDeque<>();
         holdSends = true;
     }
+
+    /**
+     * 로그인·구성 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
+     */
+    private volatile boolean entering;
+
+    public boolean entering() { return entering; }
+
+    /** 아직 아무 데도 공개하지 않은 플레이어를 로그인 단계의 플레이어로 삼는다. */
+    public void beginEntering() {
+        holdSends();
+        entering = true;
+    }
+
+    /** 플레이 단계로 넘어왔다 — 모은 보내기는 {@link #releaseSends} 때 나간다. */
+    public void endEntering() { entering = false; }
 
     /** 모은 보내기를 이 시점의 차례에 내보낸다(부르기 전에 낸 것 다음, 뒤에 낼 것 앞). 모으지 않았으면 아무것도 하지 않는다. */
     public void releaseSends() {

@@ -70,6 +70,9 @@ public interface PlayerLifecycle {
     /** 설정 단계에 붙들어 둔 접속을 다시 월드로 보낸다(PlayerJoinEvent 가 다시 난다). 그런 접속이 없으면 거짓. */
     boolean returnToWorld(java.util.UUID uuid);
 
+    /** 로그인·구성 단계의 플레이어 객체인가({@code PlayerAdmitEvent} 가 준 것, 월드에 들어가기 시작하면 거짓). */
+    boolean isEntering(Player player);
+
     /** 설정 단계에 잡아 둔 접속인가({@link #returnToWorld} 가 되돌릴 수 있다). */
     boolean isHeld(java.util.UUID uuid);
 }
