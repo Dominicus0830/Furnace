@@ -150,7 +150,7 @@ public final class ShimPluginNpcProbe {
         server.getPlayerList().placeNewPlayer(connection, npc, cookie);
         var placed = npc.getBukkitEntity().getLocation();
         PLACED.put(name, placed.getX() + " " + placed.getZ());
-        npc.getBukkitEntity().teleport(new Location(at.getWorld(), at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F));   // NPC 플러그인은 접속 뒤에 옮긴다
+        if (!"AsyncNpc".equals(name)) npc.getBukkitEntity().teleport(new Location(at.getWorld(), at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F));   // NPC 플러그인은 접속 뒤에 옮긴다(다른 스레드 것은 옮기지 않는다)
         return npc;
     }
 
@@ -183,6 +183,8 @@ public final class ShimPluginNpcProbe {
             check(out, "join event fired before return", true, inside.get(3));
             check(out, "join event carries the plugin's object", true, inside.get(4));
             server.tick(3);
+            var moved = npc.getBukkitEntity();
+            for (int i = 0; i < 100 && moved.getLocation().getX() != at.getX(); i++) server.tick(1);   // 옮기기는 뒤 틱에 끝날 수 있다
             check(out, "no PlayerLoginEvent for a placed player (Paper)", false, seen.events.contains("login GlobalNpc"));
             var bukkit = npc.getBukkitEntity();
             check(out, "getHandle is the plugin's ServerPlayer", true, ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayer(bukkit.getUniqueId())).getHandle() == npc);
@@ -219,7 +221,7 @@ public final class ShimPluginNpcProbe {
             check(out, "async: join fired", true, seen.events.contains("join AsyncNpc"));
             server.tick(3);
             other.getBukkitEntity().kickPlayer("bye");
-            server.tick(5);
+            for (int i = 0; i < 100 && !seen.events.contains("quit AsyncNpc"); i++) server.tick(1);
             check(out, "async: quit after kick", true, seen.events.contains("quit AsyncNpc"));
             // 4단계: 서버가 region 틱마다 tick() 을 한 번 부르고 doTick·aiStep 은 부르지 않는다
             var high = new Location(at.getWorld(), at.getX() + 3, at.getY() + 20, at.getZ());
@@ -232,6 +234,7 @@ public final class ShimPluginNpcProbe {
                 npc2.getBukkitEntity().teleport(high);   // 접속은 월드 스폰에서(Paper) — 플러그인이 옮긴다
                 return npc2;
             });
+            for (int i = 0; i < 100 && walker.getBukkitEntity().getLocation().getX() != high.getX(); i++) server.tick(1);
             server.tick(5);
             int before = walker.ticks.get();
             server.tick(10);
