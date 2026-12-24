@@ -560,7 +560,6 @@ C	net/minecraft/network/protocol/game/VecDeltaCodec	33	java/lang/Object	-	-	-	pa
 Q	net/minecraft/network/protocol/game/VecDeltaCodec
 M	net/minecraft/network/protocol/game/VecDeltaCodec	<init>	()V	1	-
 C	net/minecraft/network/protocol/login/ServerLoginPacketListener	1537	java/lang/Object	net/minecraft/network/protocol/cookie/ServerCookiePacketListener,net/minecraft/network/protocol/game/ServerPacketListener	-	-	paper-server-1.21.1
-Q	net/minecraft/network/protocol/login/ServerLoginPacketListener
 C	net/minecraft/network/protocol/ping/ServerPingPacketListener	1537	java/lang/Object	net/minecraft/network/PacketListener	-	-	paper-server-1.21.1
 C	net/minecraft/network/protocol/status/ServerStatus	65585	java/lang/Record	-	-	-	paper-server-1.21.1
 Q	net/minecraft/network/protocol/status/ServerStatus
@@ -927,11 +926,13 @@ F	net/minecraft/server/network/ServerGamePacketListenerImpl	lastSeenMessages	Lne
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	messageSignatureCache	Lnet/minecraft/network/chat/MessageSignatureCache;	18	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	signedMessageDecoder	Lnet/minecraft/network/chat/SignedMessageChain$Decoder;	2	-
 C	net/minecraft/server/network/ServerLoginPacketListenerImpl	33	java/lang/Object	net/minecraft/network/protocol/login/ServerLoginPacketListener,net/minecraft/network/TickablePacketListener,org/bukkit/craftbukkit/entity/CraftPlayer$TransferCookieConnection	-	-	paper-server-1.21.1
-Q	net/minecraft/server/network/ServerLoginPacketListenerImpl
 F	net/minecraft/server/network/ServerLoginPacketListenerImpl	authenticatedProfile	Lcom/mojang/authlib/GameProfile;	1	-
 F	net/minecraft/server/network/ServerLoginPacketListenerImpl	connection	Lnet/minecraft/network/Connection;	17	-
 M	net/minecraft/server/network/ServerLoginPacketListenerImpl	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/Connection;Z)V	1	-
+M	net/minecraft/server/network/ServerLoginPacketListenerImpl	callPlayerPreLoginEvents	(Lcom/mojang/authlib/GameProfile;)Lcom/mojang/authlib/GameProfile;	2	-
+M	net/minecraft/server/network/ServerLoginPacketListenerImpl	disconnect	(Ljava/lang/String;)V	131073	-
 M	net/minecraft/server/network/ServerLoginPacketListenerImpl	disconnect	(Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/server/network/ServerLoginPacketListenerImpl	startClientVerification	(Lcom/mojang/authlib/GameProfile;)V	0	-
 C	net/minecraft/server/network/ServerPlayerConnection	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/server/network/TextFilter	1537	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/server/network/TextFilter
@@ -7149,6 +7150,10 @@ H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleSignedChatC
 H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleTeleportToEntityPacket	(Lnet/minecraft/network/protocol/game/ServerboundTeleportToEntityPacket;)V	1025	-
 H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleUseItem	(Lnet/minecraft/network/protocol/game/ServerboundUseItemPacket;)V	1025	-
 H	net/minecraft/network/protocol/game/ServerGamePacketListener	handleUseItemOn	(Lnet/minecraft/network/protocol/game/ServerboundUseItemOnPacket;)V	1025	-
+H	net/minecraft/network/protocol/login/ServerLoginPacketListener	handleCustomQueryPacket	(Lnet/minecraft/network/protocol/login/ServerboundCustomQueryAnswerPacket;)V	1025	-
+H	net/minecraft/network/protocol/login/ServerLoginPacketListener	handleHello	(Lnet/minecraft/network/protocol/login/ServerboundHelloPacket;)V	1025	-
+H	net/minecraft/network/protocol/login/ServerLoginPacketListener	handleKey	(Lnet/minecraft/network/protocol/login/ServerboundKeyPacket;)V	1025	-
+H	net/minecraft/network/protocol/login/ServerLoginPacketListener	handleLoginAcknowledgement	(Lnet/minecraft/network/protocol/login/ServerboundLoginAcknowledgedPacket;)V	1025	-
 H	net/minecraft/network/protocol/ping/ServerPingPacketListener	handlePingRequest	(Lnet/minecraft/network/protocol/ping/ServerboundPingRequestPacket;)V	1025	-
 H	net/minecraft/server/ServerInterface	getLevelIdName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getPlayerNames	()[Ljava/lang/String;	1025	-

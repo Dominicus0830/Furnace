@@ -107,15 +107,33 @@ public final class ServerChannels {
     private static final class Child extends ChannelInitializer<Channel> {
         @Override
         protected void initChannel(Channel channel) {
-            ((VirtualChannel) channel).wire().connection().compatConfigure();
+            if (!(channel instanceof VirtualChannel virtual)) {
+                adopt(channel);
+                return;
+            }
+            virtual.wire().connection().compatConfigure();
             ChannelInitializeListenerHolder.callListeners(channel);
         }
 
         @Override
         public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
-            ((VirtualChannel) ctx.channel()).initFailure = cause;
+            if (ctx.channel() instanceof VirtualChannel virtual) virtual.initFailure = cause;
             super.exceptionCaught(ctx, cause);
         }
+    }
+
+    /** 바닐라 처리기 이름 자리만 잡는다 — 플러그인이 이름을 보고 앞뒤에 처리기를 단다(Geyser 의 압축 끄개는 {@code "encoder"} 뒤). */
+    private static final class Named extends io.netty.channel.ChannelHandlerAdapter {}
+
+    /**
+     * 플러그인이 자기가 만든 채널에 바닐라 접속 초기화를 불렀다(Geyser 직접 연결: 프로세스 안 채널, 감싼 채널을 넘긴다). Furnace 의 접속 처리기를 그
+     * 채널에 달아 진짜 접속처럼 받는다.
+     */
+    private static void adopt(Channel channel) {
+        io.netty.channel.ChannelPipeline p = channel.pipeline();
+        CompatInternals.get().acceptChannel(p.channel(), channel::remoteAddress);
+        p.addBefore("frameDecoder", "splitter", new Named());
+        for (String name : new String[] {"decoder", "prepender", "encoder", "packet_handler"}) p.addBefore("handler", name, new Named());
     }
 
     private static final Child ORIGINAL = new Child();
