@@ -230,6 +230,7 @@ application {
 }
 
 tasks.named<JavaExec>("run") {
+    classpath += files(configurations.named("datafix"), tasks.named("datafixTestLibraries"))
     System.getProperties().forEach { k, v ->
         if (k.toString().startsWith("furnace.")) systemProperty(k.toString(), v.toString())
     }
@@ -245,6 +246,7 @@ tasks.test {
     // 20ms 로는 CI 처럼 바쁜 러너에서 다른 region 왕복이 늦어 CommandBlockOneTickTest 가 자주 실패했다(2026-11-05~07 집계 24건, 서버 동작 문제가 아니라 시험 시간 예산 문제).
     // 시험은 "그 틱 안에 끝난다"는 동작을 보는 것이라 예산 크기에는 기대지 않는다. 직접 정한 값(-Dfurnace.commandBlockWaitMicros=…)이 있으면 아래 반복문이 덮어쓴다.
     systemProperty("furnace.language", "en")   // 문구를 확인하는 시험이 실행 환경 언어에 흔들리지 않게
+    systemProperty("furnace.datafix.dir", layout.buildDirectory.dir("datafix-cache").get().asFile.absolutePath)
     systemProperty("furnace.commandBlockWaitMicros", "500000")
     // @NoRetry 시험이 실패하면 NoRetryFailureListener 가 여기에 적는다. CI 의 재시도 단계가 읽는다(.github/workflows/ci.yml). 시작 전에 지운다.
     val noRetryReport = layout.buildDirectory.file("no-retry-failures.txt").get().asFile
@@ -510,7 +512,27 @@ val compatEmbeddedJar = tasks.register<Jar>("compatEmbeddedJar") {
     from(layout.buildDirectory.dir("compat-index"))
     into("META-INF/furnace/shellgen") { from(shellgen) }
 }
-distributions { main { contents { into("lib") { from(bundledLibrariesJar); from(compatEmbeddedJar) } } } }
+// 옛 판 데이터 변환기(furnace-datafix): 모듈 jar 와 그 라이브러리를 META-INF/furnace/datafix/ 에 jar 째로 실은 것. 서버는 옛 데이터를 만났을 때만 꺼낸다(DataUpgradeLoader).
+// Guava 는 위 bundledLibraries 의 것을 같이 쓴다.
+val datafix by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+dependencies { datafix(project(path = ":furnace-datafix", configuration = "embeddedElements")) }
+distributions { main { contents { into("lib") { from(bundledLibrariesJar); from(compatEmbeddedJar); from(datafix) } } } }
+// 시험·gradle run 은 lib/ 없이 돈다 — 같은 jar 를 클래스패스에 올린다. 시험에는 Guava 를 datafix 자리에 jar 째로만 둔다(클래스는 올리지 않는다).
+val datafixTestLibraries = tasks.register<Jar>("datafixTestLibraries") {
+    archiveFileName = "furnace-datafix-test-libraries.jar"
+    destinationDirectory = layout.buildDirectory.dir("datafix-test-libraries")
+    into("META-INF/furnace/datafix") {
+        from(configurations.detachedConfiguration(dependencies.create("com.google.guava:guava:32.1.2-jre"), dependencies.create("com.google.guava:failureaccess:1.0.1"))
+            .also { it.isTransitive = false })
+    }
+}
+dependencies {
+    testRuntimeOnly(files(datafix))
+    testRuntimeOnly(files(datafixTestLibraries))
+}
 val fatJar = tasks.register<Jar>("fatJar") {
     group = "build"
     // 런타임 의존성(furnace-api jar 등)을 먼저 만들어야 zipTree 로 합칠 수 있다
@@ -523,6 +545,7 @@ val fatJar = tasks.register<Jar>("fatJar") {
     dependsOn(compatShells)
     dependsOn(compatIndex)
     dependsOn(tablegen)
+    dependsOn(datafix)
     description = "서버와 모든 런타임 의존성을 담은 단일 실행 jar"
     archiveFileName = "furnace-server.jar"
     // Implementation-Version = Furnace 빌드 버전(루트 build.gradle.kts, 태그 규칙은 docs/ops/version-tags.md). 마크 버전은 별도 상수.
@@ -549,6 +572,7 @@ val fatJar = tasks.register<Jar>("fatJar") {
     into("META-INF/furnace/shellgen") { from(shellgen) }
     into("META-INF/furnace/tablegen") { from(tablegen) }
     into("META-INF/furnace/libraries") { from(bundledLibraries) }
+    from({ datafix.files.map { zipTree(it) } }) { include("META-INF/furnace/datafix/**") }
     // 실린 라이브러리의 라이선스 고지(Apache 2.0) — 저장소 최상위 NOTICE·LICENSE-APACHE-2.0 과 같은 파일
     into("META-INF/furnace/libraries") { from(rootProject.file("NOTICE")); from(rootProject.file("licenses/LICENSE-APACHE-2.0.txt")) }
     // Furnace(GPL-3.0)·furnace-api(MIT)·제3자 라이선스 전문. 의존 jar 의 같은 이름 파일은 하나만 남으므로 여기 따로 싣는다.

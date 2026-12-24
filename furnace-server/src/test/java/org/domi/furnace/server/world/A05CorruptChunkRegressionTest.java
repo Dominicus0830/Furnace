@@ -223,13 +223,13 @@ class A05CorruptChunkRegressionTest {
         }
     }
 
-    // ---- A05-04: 옛 판 청크는 올리지도, 새로 생성해 덮지도 않는다 ----
+    // ---- A05-04: 올리지 못하는 옛 판(1.18 앞) 청크는 올리지도, 새로 생성해 덮지도 않는다. 그 위의 옛 판은 올려 읽는다(DataUpgradeTest) ----
 
     @Test
     void olderDataVersionChunk_isNotRegeneratedNorOverwritten(@TempDir Path dir) throws Exception {
         AnvilChunkCodec codec = new AnvilChunkCodec(REG, 0);
         NbtCompound root = codec.toNbt(new SuperflatWorldSource(REG, 0).generate(0, 0), 0, 0);
-        root.putInt("DataVersion", 3700);   // 1.20.4
+        root.putInt("DataVersion", 2730);   // 1.17.1
         byte[] bytes = NbtIo.toBytes(root, "");
         RegionFileStore store = new RegionFileStore(dir);
         store.writeChunk(0, 0, bytes);
@@ -250,7 +250,7 @@ class A05CorruptChunkRegressionTest {
     void olderDataVersionChunk_opensWithOverride(@TempDir Path dir) throws Exception {
         AnvilChunkCodec codec = new AnvilChunkCodec(REG, 0);
         NbtCompound root = codec.toNbt(new SuperflatWorldSource(REG, 0).generate(0, 0), 0, 0);
-        root.putInt("DataVersion", 3700);
+        root.putInt("DataVersion", 2730);
         RegionFileStore store = new RegionFileStore(dir);
         store.writeChunk(0, 0, NbtIo.toBytes(root, ""));
         AnvilWorldSource src = new AnvilWorldSource(dir, store, codec, new SuperflatWorldSource(REG, 0));
@@ -265,16 +265,16 @@ class A05CorruptChunkRegressionTest {
     }
 
     @Test
-    void chunkBoundary_3944Refused_3945Loads(@TempDir Path dir) throws Exception {
+    void chunkBoundary_2859Refused_2860Loads(@TempDir Path dir) throws Exception {
         AnvilChunkCodec codec = new AnvilChunkCodec(REG, 0);
         RegionFileStore store = new RegionFileStore(dir);
         AnvilWorldSource src = new AnvilWorldSource(dir, store, codec, new SuperflatWorldSource(REG, 0));
         try {
             NbtCompound old = codec.toNbt(new SuperflatWorldSource(REG, 0).generate(0, 0), 0, 0);
-            old.putInt("DataVersion", 3944);
+            old.putInt("DataVersion", 2859);
             store.writeChunk(0, 0, NbtIo.toBytes(old, ""));
             NbtCompound ok = codec.toNbt(new SuperflatWorldSource(REG, 0).generate(1, 0), 1, 0);
-            ok.putInt("DataVersion", 3945);
+            ok.putInt("DataVersion", 2860);
             store.writeChunk(1, 0, NbtIo.toBytes(ok, ""));
             assertThrows(org.domi.furnace.server.world.anvil.OlderDataVersionException.class, () -> src.generate(0, 0));
             assertNotNull(src.generate(1, 0));

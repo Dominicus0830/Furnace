@@ -27,6 +27,8 @@ under META-INF/furnace/libraries/. Each is licensed under its own terms.
   MIT License — https://github.com/JOML-CI/JOML/blob/main/LICENSE
 
 그 밖에 서버 jar 에 풀어 넣거나 함께 싣는 라이브러리. 라이선스 전문은 licenses/ 아래에 있고 서버 jar 의 META-INF/furnace/licenses/ 에도 싣는다.
+- DataConverter (https://github.com/PaperMC/DataConverter, GPL-3.0 — LICENSE): furnace-datafix 에 고쳐 가져왔다(tools/datafix/, 옛 판 데이터 변환).
+  함께 싣는 fastutil-core·Apache Commons Lang (Apache 2.0) — licenses/LICENSE-APACHE-2.0.txt
 - Netty (Apache 2.0) — licenses/third-party/netty-NOTICE.txt
 - Gson, aircompressor, Error Prone annotations (Apache 2.0) — licenses/LICENSE-APACHE-2.0.txt
 - SLF4J (MIT) — licenses/third-party/slf4j-LICENSE.txt

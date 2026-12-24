@@ -1,0 +1,338 @@
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/MCVersions.java b/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
+--- a/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
++++ b/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
+@@ -552,7 +552,7 @@
+     public static final int V1_21_2_RC1           = 4078;
+     public static final int V1_21_2_RC2           = 4079;
+     public static final int V1_21_2               = 4080;
+-    public static final int V1_21_3               = 4072;
++    public static final int V1_21_3               = 4082;   // Furnace: 원본 4072 는 24w40a 와 겹쳐 기동마다 경고가 났다
+ 
+     private MCVersions() {}
+ }
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java b/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java
+--- a/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java
++++ b/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java
+@@ -15,10 +15,10 @@
+ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+ import it.unimi.dsi.fastutil.ints.IntArrayList;
+ import it.unimi.dsi.fastutil.ints.IntIterator;
+-import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+ import org.domi.furnace.datafix.shim.PackedBitStorage;
+ import org.slf4j.Logger;
+ import java.util.Arrays;
++import java.util.IdentityHashMap;
+ import java.util.BitSet;
+ import java.util.HashMap;
+ import java.util.Iterator;
+@@ -847,52 +847,29 @@
+     static class Section {
+         final Palette palette = new Palette();
+ 
+-        static final class Palette extends Reference2IntOpenHashMap<MapType<String>> {
++        // Furnace: 원본은 fastutil Reference2IntOpenHashMap 을 상속한다(fastutil-core 에 없음). 같은 객체를 열쇠로 하는 IdentityHashMap 으로 바꿨다.
++        static final class Palette {
+ 
+             final ListType paletteStates = Types.NBT.createEmptyList();
+ 
+-            private int find(final MapType<String> k) {
+-                if (((k) == (null)))
+-                    return containsNullKey ? n : -(n + 1);
+-                MapType<String> curr;
+-                final Object[] key = this.key;
+-                int pos;
+-                // The starting point.
+-                if (((curr = (MapType<String>)key[pos = (it.unimi.dsi.fastutil.HashCommon.mix(System.identityHashCode(k))) & mask]) == (null)))
+-                    return -(pos + 1);
+-                if (((k) == (curr)))
+-                    return pos;
+-                // There's always an unused entry.
+-                while (true) {
+-                    if (((curr = (MapType<String>)key[pos = (pos + 1) & mask]) == (null)))
+-                        return -(pos + 1);
+-                    if (((k) == (curr)))
+-                        return pos;
+-                }
+-            }
+-
+-            private void insert(final int pos, final MapType<String> k, final int v) {
+-                if (pos == n)
+-                    containsNullKey = true;
+-                ((Object[])key)[pos] = k;
+-                value[pos] = v;
+-                if (size++ >= maxFill)
+-                    rehash(arraySize(size + 1, f));
+-            }
+-
++            private final IdentityHashMap<MapType<String>, Integer> ids = new IdentityHashMap<>();
+             private MapType<String>[] byId = new MapType[4];
+             private MapType<String> last = null;
+ 
++            public int size() {
++                return this.ids.size();
++            }
++
+             public int getOrCreateId(final MapType<String> k) {
+                 if (k == this.last) {
+-                    return this.size - 1;
++                    return this.ids.size() - 1;
+                 }
+-                final int pos = find(k);
+-                if (pos >= 0) {
+-                    return this.value[pos];
++                final Integer existing = this.ids.get(k);
++                if (existing != null) {
++                    return existing.intValue();
+                 }
+ 
+-                final int insert = this.size;
++                final int insert = this.ids.size();
+                 MapType<String> inPalette = k;
+ 
+                 if ("%%FILTER_ME%%".equals(getName(k))) {
+@@ -909,7 +886,7 @@
+ 
+                 this.last = k;
+ 
+-                this.insert(-pos - 1, k, insert);
++                this.ids.put(k, Integer.valueOf(insert));
+ 
+                 return insert;
+             }
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperBlockFlatteningV1450.java b/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperBlockFlatteningV1450.java
+--- a/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperBlockFlatteningV1450.java
++++ b/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperBlockFlatteningV1450.java
+@@ -106,6 +106,12 @@
+         return ret == null ? old : ret.getString("Name");
+     }
+ 
++    // Furnace: 1.12 블록 이름 → 숫자 블록 id(바닐라 EntityBlockStateFix.getBlockId 자리 — 모르는 이름은 0).
++    public static int getIdForOldName(final String old) {
++        final int id = ID_BY_OLD_NAME.getInt(old);
++        return id < 0 ? 0 : id >> 4;
++    }
++
+     public static String getNameForId(final int block) {
+         final MapType<String> nbt = getNBTForIdRaw(block);
+         return nbt == null ? "minecraft:air" : nbt.getString("Name");
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java b/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
+--- a/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
++++ b/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
+@@ -59,7 +59,7 @@
+         try {
+             registerAll();
+         } catch (final Throwable thr) {
+-            LOGGER.error(LogUtils.FATAL_MARKER, "Failed to register data converters", thr);
++            LOGGER.error("Failed to register data converters", thr);
+             throw new RuntimeException(thr);
+         }
+         final long end = System.nanoTime();
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V1451.java b/ca/spottedleaf/dataconverter/minecraft/versions/V1451.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V1451.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V1451.java
+@@ -22,8 +22,6 @@
+ import ca.spottedleaf.dataconverter.types.Types;
+ import com.google.common.base.Splitter;
+ import org.domi.furnace.datafix.shim.ResourceLocation;
+-import net.minecraft.util.datafix.fixes.BlockStateData;
+-import net.minecraft.util.datafix.fixes.EntityBlockStateFix;
+ import org.apache.commons.lang3.math.NumberUtils;
+ import java.util.Iterator;
+ import java.util.List;
+@@ -227,10 +225,10 @@
+                             List<String> list2 = BLOCK_SPLITTER.splitToList(string3);
+                             int l = ((String)list2.get(0)).equals("minecraft") ? 1 : 0;
+                             String string5 = (String)list2.get(l);
+-                            int m = j == 3 ? EntityBlockStateFix.getBlockId("minecraft:" + string5) : NumberUtils.toInt(string5, 0);
++                            int m = j == 3 ? HelperBlockFlatteningV1450.getIdForOldName("minecraft:" + string5) : NumberUtils.toInt(string5, 0);
+                             int n = l + 1;
+                             int o = list2.size() > n ? NumberUtils.toInt((String)list2.get(n), 0) : 0;
+-                            return (k == 1 ? "" : k + "*") + BlockStateData.getTag(m << 4 | o).get("Name").asString("");
++                            return (k == 1 ? "" : k + "*") + HelperBlockFlatteningV1450.getNameForId(m << 4 | o);
+                         }).collect(Collectors.joining(",")));
+ 
+                         while(iterator.hasNext()) {
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V1506.java b/ca/spottedleaf/dataconverter/minecraft/versions/V1506.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V1506.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V1506.java
+@@ -3,20 +3,15 @@
+ import ca.spottedleaf.dataconverter.converters.DataConverter;
+ import ca.spottedleaf.dataconverter.minecraft.MCVersions;
+ import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
++import ca.spottedleaf.dataconverter.types.ListType;
+ import ca.spottedleaf.dataconverter.types.MapType;
++import ca.spottedleaf.dataconverter.types.Types;
+ import ca.spottedleaf.dataconverter.types.json.JsonMapType;
+ import ca.spottedleaf.dataconverter.types.json.JsonTypeUtil;
+-import ca.spottedleaf.dataconverter.types.nbt.NBTMapType;
+ import com.google.common.base.Splitter;
+-import com.google.common.collect.ImmutableMap;
+ import com.google.common.collect.Lists;
+ import com.google.common.collect.Maps;
+ import org.domi.furnace.datafix.shim.Pair;
+-import com.mojang.serialization.Dynamic;
+-import com.mojang.serialization.DynamicOps;
+-import org.domi.furnace.server.net.io.nbt.NbtCompound;
+-import net.minecraft.nbt.NbtOps;
+-import net.minecraft.nbt.Tag;
+ import org.domi.furnace.datafix.shim.GsonHelper;
+ import java.util.ArrayList;
+ import java.util.Collections;
+@@ -25,7 +20,6 @@
+ import java.util.List;
+ import java.util.Locale;
+ import java.util.Map;
+-import java.util.stream.Collectors;
+ 
+ public final class V1506 {
+ 
+@@ -124,14 +118,8 @@
+         });
+     }
+ 
+-    private static MapType<String> convert(final String param0) {
+-        final Dynamic<Tag> dynamic = convert(param0, NbtOps.INSTANCE);
+-
+-        return new NBTMapType((NbtCompound)dynamic.getValue());
+-    }
+-
+-    // Yeah I ain't touching that. This is basically magic value hell.
+-    private static <T> Dynamic<T> convert(final String generatorSettings, final DynamicOps<T> ops) {
++    // Furnace: 원본은 DFU Dynamic 으로 만든 뒤 NbtCompound 로 되돌린다. 같은 꼴을 MapType 으로 바로 만든다.
++    private static MapType<String> convert(final String generatorSettings) {
+         final Iterator<String> splitSettings = Splitter.on(';').split(generatorSettings).iterator();
+         String biome = "minecraft:plains";
+         final Map<String, Map<String, String>> structures = Maps.newHashMap();
+@@ -177,9 +165,24 @@
+             structures.put("village", Maps.newHashMap());
+         }
+ 
+-        final T layerTag = ops.createList(layers.stream().map((param1x) -> ops.createMap(ImmutableMap.of(ops.createString("height"), ops.createInt(param1x.getFirst()), ops.createString("block"), ops.createString(param1x.getSecond())))));
+-        final T structuresTag = ops.createMap(structures.entrySet().stream().map((param1x) -> Pair.of(ops.createString(param1x.getKey().toLowerCase(Locale.ROOT)), ops.createMap(param1x.getValue().entrySet().stream().map((param1xx) -> Pair.of(ops.createString(param1xx.getKey()), ops.createString(param1xx.getValue()))).collect(Collectors.toMap(Pair::getFirst, Pair::getSecond))))).collect(Collectors.toMap(Pair::getFirst, Pair::getSecond)));
+-        return new Dynamic<>(ops, ops.createMap(ImmutableMap.of(ops.createString("layers"), layerTag, ops.createString("biome"), ops.createString(biome), ops.createString("structures"), structuresTag)));
++        final ListType layerList = Types.NBT.createEmptyList();
++        for (final Pair<Integer, String> layer : layers) {
++            final MapType<String> entry = Types.NBT.createEmptyMap();
++            entry.setInt("height", layer.getFirst().intValue());
++            entry.setString("block", layer.getSecond());
++            layerList.addMap(entry);
++        }
++        final MapType<String> structureMap = Types.NBT.createEmptyMap();
++        for (final Map.Entry<String, Map<String, String>> structure : structures.entrySet()) {
++            final MapType<String> config = Types.NBT.createEmptyMap();
++            structure.getValue().forEach(config::setString);
++            structureMap.setMap(structure.getKey().toLowerCase(Locale.ROOT), config);
++        }
++        final MapType<String> ret = Types.NBT.createEmptyMap();
++        ret.setList("layers", layerList);
++        ret.setString("biome", biome);
++        ret.setMap("structures", structureMap);
++        return ret;
+     }
+ 
+     private static Pair<Integer, String> getLayerInfoFromString(final String layerString) {
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java b/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V3818.java
+@@ -3,7 +3,6 @@
+ import ca.spottedleaf.dataconverter.converters.DataConverter;
+ import ca.spottedleaf.dataconverter.converters.datatypes.DataWalker;
+ import ca.spottedleaf.dataconverter.minecraft.MCVersions;
+-import ca.spottedleaf.dataconverter.minecraft.converters.custom.V3818_Commands;
+ import ca.spottedleaf.dataconverter.minecraft.converters.helpers.RenameHelper;
+ import ca.spottedleaf.dataconverter.minecraft.converters.itemstack.ConverterItemStackToDataComponents;
+ import ca.spottedleaf.dataconverter.minecraft.converters.particle.ConverterParticleToNBT;
+@@ -298,8 +297,7 @@
+             return null;
+         });
+ 
+-        // Custom converter for converting commands inside signs, books, command blocks
+-        V3818_Commands.register_5();
++        // Furnace: Paper 의 명령 글 고치기(V3818_Commands)는 뺐다 — 바닐라는 표지판·책·명령 블록의 명령을 고치지 않는다.
+ 
+         // Step 6
+         MCTypeRegistry.ENTITY.addConverterForId("minecraft:area_effect_cloud", new DataConverter<>(VERSION, 6) {
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V4061.java b/ca/spottedleaf/dataconverter/minecraft/versions/V4061.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V4061.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V4061.java
+@@ -8,6 +8,7 @@
+ import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
+ import org.domi.furnace.datafix.shim.Pair;
+ import org.domi.furnace.server.net.io.nbt.NbtCompound;
++import org.domi.furnace.server.net.io.nbt.NbtTags;
+ import org.domi.furnace.datafix.shim.TagParser;
+ import java.util.HashMap;
+ import java.util.Map;
+@@ -41,7 +42,7 @@
+         final MapType<String> normalMapType = new NBTMapType(normalNBT);
+         final NbtCompound ominousNBT = parseNBT(ominoussNBT);
+ 
+-        final NbtCompound ominousMerged = normalNBT.copy().merge(ominousNBT);
++        final NbtCompound ominousMerged = NbtTags.merge(normalNBT.copy(), ominousNBT);
+ 
+         CONVERT_MAP.put(Pair.of(normalMapType, new NBTMapType(ominousNBT)), fullKey);
+         CONVERT_MAP.put(Pair.of(normalMapType, new NBTMapType(ominousMerged)), fullKey);
+@@ -58,27 +59,27 @@
+ 
+     private static NbtCompound removeDefaults(final NbtCompound config) {
+         if (config.getInt("spawn_range") == 4) {
+-            config.remove("spawn_range");
++            config.tags().remove("spawn_range");
+         }
+ 
+         if (config.getFloat("total_mobs") == 6.0F) {
+-            config.remove("total_mobs");
++            config.tags().remove("total_mobs");
+         }
+ 
+         if (config.getFloat("simultaneous_mobs") == 2.0F) {
+-            config.remove("simultaneous_mobs");
++            config.tags().remove("simultaneous_mobs");
+         }
+ 
+         if (config.getFloat("total_mobs_added_per_player") == 2.0F) {
+-            config.remove("total_mobs_added_per_player");
++            config.tags().remove("total_mobs_added_per_player");
+         }
+ 
+         if (config.getFloat("simultaneous_mobs_added_per_player") == 1.0F) {
+-            config.remove("simultaneous_mobs_added_per_player");
++            config.tags().remove("simultaneous_mobs_added_per_player");
+         }
+ 
+         if (config.getInt("ticks_between_spawn") == 40) {
+-            config.remove("ticks_between_spawn");
++            config.tags().remove("ticks_between_spawn");
+         }
+ 
+         return config;
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V4067.java b/ca/spottedleaf/dataconverter/minecraft/versions/V4067.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V4067.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V4067.java
+@@ -122,7 +122,7 @@
+                 }
+ 
+                 final String type = data.getString("Type");
+-                data.remove("Type");
++                // Furnace: 원본은 Type 을 지운다. 바닐라 1.21.3 은 남긴다(1.21.1 월드를 두 변환기로 올려 견준 결과).
+ 
+                 if (normalBoat) {
+                     data.setString("id", NORMAL_REMAPPING.getOrDefault(type, "minecraft:oak_boat"));
+diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V704.java b/ca/spottedleaf/dataconverter/minecraft/versions/V704.java
+--- a/ca/spottedleaf/dataconverter/minecraft/versions/V704.java
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V704.java
+@@ -13,14 +13,6 @@
+ import ca.spottedleaf.dataconverter.types.MapType;
+ import ca.spottedleaf.dataconverter.util.Long2ObjectArraySortedMap;
+ import org.domi.furnace.datafix.shim.LogUtils;
+-import net.minecraft.core.BlockPos;
+-import net.minecraft.core.registries.BuiltInRegistries;
+-import net.minecraft.world.item.BlockItem;
+-import net.minecraft.world.item.Item;
+-import net.minecraft.world.level.block.Block;
+-import net.minecraft.world.level.block.EntityBlock;
+-import net.minecraft.world.level.block.entity.BlockEntity;
+-import net.minecraft.world.level.block.entity.BlockEntityType;
+ import org.slf4j.Logger;
+ import java.util.HashMap;
+ import java.util.Map;

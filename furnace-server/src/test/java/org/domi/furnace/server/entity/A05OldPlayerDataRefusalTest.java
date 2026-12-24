@@ -1,5 +1,5 @@
-// A05-04: 이 서버보다 옛 판(픽서 없음)·새 판으로 저장된 플레이어 파일은 열지 않는다. 깨진 파일이 아니므로 .corrupt 로 옮기거나 .dat_old 로 바꿔 읽지 않고
-// 파일을 그대로 둔다(그러면 접속이 거부되고, 새 플레이어로 덮어써 인벤토리가 사라지는 일이 없다).
+// A05-04: 새 판으로 저장된 플레이어 파일은 열지 않는다. 깨진 파일이 아니므로 .corrupt 로 옮기거나 .dat_old 로 바꿔 읽지 않고
+// 파일을 그대로 둔다(그러면 접속이 거부되고, 새 플레이어로 덮어써 인벤토리가 사라지는 일이 없다). 옛 판 파일은 올려 읽는다(못 올리면 같은 거부 — DataUpgradeTest).
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -28,12 +28,11 @@ class A05OldPlayerDataRefusalTest {
     }
 
     @Test
-    void olderPlayerFile_isRefusedAndKeptAsIs() throws Exception {
+    void olderPlayerFile_isUpgradedAndKeptAsIs() throws Exception {
         UUID id = UUID.randomUUID();
         saveWithDataVersion(id, 3700);
         byte[] before = Files.readAllBytes(dat(id));
-        assertThrows(OlderDataVersionException.class, () -> PlayerData.load(world, id));
-        assertThrows(OlderDataVersionException.class, () -> PlayerData.load(world, id));   // 두 번째에도 파일이 그 자리에 있다
+        assertNotNull(PlayerData.load(world, id));
         assertArrayEquals(before, Files.readAllBytes(dat(id)));
         assertFalse(Files.exists(dat(id).resolveSibling(id + ".dat.corrupt")), "깨진 파일로 다루지 않는다");
     }
@@ -66,10 +65,10 @@ class A05OldPlayerDataRefusalTest {
     }
 
     @Test
-    void boundary_3944Refused_3945And3953Load() throws Exception {   // 바닐라 1.21.1 DataFixers 마지막 스키마 3945
+    void boundary_3944Upgraded_3945And3953ReadAsIs() throws Exception {   // 바닐라 1.21.1 DataFixers 마지막 스키마 3945
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
         saveWithDataVersion(a, 3944);
-        assertThrows(OlderDataVersionException.class, () -> PlayerData.load(world, a));
+        assertEquals(3955, PlayerData.load(world, a).root().getInt("DataVersion"));
         saveWithDataVersion(b, 3945);
         assertNotNull(PlayerData.load(world, b));
         saveWithDataVersion(c, 3953);
