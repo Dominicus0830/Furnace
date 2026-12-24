@@ -234,7 +234,8 @@ class EntityViewTrackerTest {
         Zombie z = new Zombie(level, level.nextEntityId());
         z.moveTo(0.5, -60, 0.5, 0, 0);
         EntityViewRules.setAppearance(PLUGIN_A, z.uuid(), null, as("minecraft:armor_stand"), null, false);
-        // 갑옷 거치대는 살아 있는 것 — 속성은 보낸다
+        // 갑옷 거치대는 살아 있는 것 — 속성은 보낸다(바닐라처럼 만들어진 속성만 있으므로 첫 틱 앞인 시험에서는 하나를 만든다)
+        z.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).materialize();
         level.addFreshEntity(z);
         List<Integer> asStand = drainIds(a);
         assertTrue(asStand.contains(UpdateAttributes.ID), asStand.toString());

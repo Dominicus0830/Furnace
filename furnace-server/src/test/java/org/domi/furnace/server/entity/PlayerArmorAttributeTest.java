@@ -48,7 +48,7 @@ class PlayerArmorAttributeTest {
     }
 
     @Test
-    void joinSendsAllSyncableOnceThenOnlyOnChange() {
+    void joinSendsCreatedSyncableOnceThenOnlyOnChange() {
         var env = new PlayerVitalsTest.TestEnv();
         var p = player(env);
         p.syncEquipment();
@@ -56,7 +56,7 @@ class PlayerArmorAttributeTest {
         var u = last(env);
         assertEquals(5, u.entityId());
         assertEquals(p.attributes().syncable().size(), u.attributes().size());
-        assertEquals(0.0, value(u, Attribute.ARMOR));
+        assertTrue(u.attributes().stream().noneMatch(i -> i.attribute() == Attribute.ARMOR), "바닐라는 아직 만들지 않은 속성을 보내지 않는다");
         p.syncEquipment();
         assertEquals(1, sent(env).size(), "안 바뀌면 다시 보내지 않는다");
     }

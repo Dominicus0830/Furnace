@@ -65,7 +65,13 @@ public final class SynchedData {
     }
 
     private static boolean same(int serializer, Object a, Object b) {
-        return serializer == SetEntityData.SERIALIZER_ITEM ? a == b : Objects.equals(a, b);
+        if (serializer == SetEntityData.SERIALIZER_ITEM) return a == b;
+        // 값이 배열인 것은 바닐라 객체(Rotations·Vector3f·Quaternionf)의 equals 처럼 내용으로 견준다 — Rotations 는 ==, JOML 은 비트
+        if (a instanceof float[] x && b instanceof float[] y) {
+            if (serializer != SetEntityData.SERIALIZER_ROTATIONS) return java.util.Arrays.equals(x, y);
+            return x[0] == y[0] && x[1] == y[1] && x[2] == y[2];
+        }
+        return Objects.equals(a, b);
     }
 
     /** 바닐라에서 값 객체를 제자리에서 바꾸는 경우(스택 줄이기): 값만 바꾸고 dirty 로 두지 않는다. */

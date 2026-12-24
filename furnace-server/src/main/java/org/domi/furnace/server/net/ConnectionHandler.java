@@ -6283,6 +6283,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var level = region.level();
             level.ackBlockChangesUpTo(actor, seq);
             ItemStack head = inv.get(5);
+            boolean[] cancelled = new boolean[1];   // 플러그인이 우클릭·설치를 취소했나(되돌려 보낼 때 블록 엔티티까지)
             var pa = new org.domi.furnace.server.block.BreakerActor(actor, main, off, head, permission, false, heldSlot) {
                 @Override
                 protected void brokenEvent(int h, ItemStack broken) { region.broadcastEntityEvent(actor, (byte) (47 + h)); }
@@ -6344,7 +6345,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     org.domi.furnace.server.ServerCore pc = login.core;
                     if (pc == null || !pc.gameEvents().wantsBlockPlace()) return true;
                     boolean ok = pc.gameEvents().blockPlace(actor, p, state, level.getBlockState(p), against, before, hand == 0);
-                    if (!ok) org.domi.furnace.server.plugin.ClientResync.hands(actor);   // 클라이언트가 먼저 줄인 손 아이템을 되돌린다(칸은 호출 뒤 sendBlockState)
+                    if (!ok) {
+                        cancelled[0] = true;
+                        org.domi.furnace.server.plugin.ClientResync.hands(actor);   // 클라이언트가 먼저 줄인 손 아이템을 되돌린다(칸은 호출 뒤 sendBlockState)
+                    }
                     return ok;
                 }
             };
@@ -6357,16 +6361,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return;
             }
             if (actor.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷: 클라이언트 예측만 되돌린다
-                sendBlockState(actor, region, pos);
-                sendBlockState(actor, region, pos.relative(face));
+                sendBlockState(actor, region, pos, true);
+                sendBlockState(actor, region, pos.relative(face), true);
                 org.domi.furnace.server.plugin.ClientResync.hand(actor, hand);
                 return;
             }
             int maxY = level.maxBuildHeight();
             if (bp[1] < maxY) {
                 org.domi.furnace.server.ServerCore c = login.core;
-                if ((c == null || c.mayInteract(actor, bp[0], bp[2]))
-                        && interactAllowed(c, actor, hand, bp, face, before, handSlot, level, pos)) {   // 플러그인 PlayerInteractEvent
+                boolean may = c == null || c.mayInteract(actor, bp[0], bp[2]);
+                if (may && !interactAllowed(c, actor, hand, bp, face, before, handSlot, level, pos)) cancelled[0] = true;   // 플러그인 PlayerInteractEvent
+                else if (may) {
                     var r = org.domi.furnace.server.block.BlockPlacement.useItemOn(level, pa, hand, hit);
                     if (r.consumesAction()) pa.trigger("minecraft:any_block_use", pos, before);
                     if (face == org.domi.furnace.server.block.Dir.UP && !r.consumesAction() && bp[1] >= maxY - 1
@@ -6378,8 +6383,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             } else {
                 actor.sendSystemMessage(org.domi.furnace.server.block.BlockPlacement.tooHigh(maxY - 1), true);
             }
-            sendBlockState(actor, region, pos);
-            sendBlockState(actor, region, pos.relative(face));
+            sendBlockState(actor, region, pos, cancelled[0]);
+            sendBlockState(actor, region, pos.relative(face), cancelled[0]);
             for (int h = 0; h < 2; h++) {
                 if (!pa.handChanged(h)) continue;
                 int slot = h == 0 ? heldSlot : 45;
@@ -6422,18 +6427,23 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return false;
     }
 
-    /** 그 칸의 지금 상태를 행위자에게(ClientboundBlockUpdatePacket(level, pos)). 다른 region 의 칸은 그 region 에서 읽어 보낸다. */
-    private void sendBlockState(Player actor, Region here, org.domi.furnace.server.block.Pos p) {
-        if (p.y() < world.dimensionType().minY() || p.y() >= world.dimensionType().maxY()) {
-            org.domi.furnace.server.plugin.ClientResync.block(actor, here.level(), p);
-            return;
-        }
-        if (here.level().hasChunkAt(p)) {
-            org.domi.furnace.server.plugin.ClientResync.block(actor, here.level(), p);
+    /**
+     * 그 칸의 지금 상태를 행위자에게(바닐라 ClientboundBlockUpdatePacket(level, pos) 하나). 플러그인이 취소한 우클릭(withEntity)이면 블록 엔티티까지
+     * (docs/api/event-cancel-contract.md). 다른 region 의 칸은 그 region 에서 읽어 보낸다.
+     */
+    private void sendBlockState(Player actor, Region here, org.domi.furnace.server.block.Pos p, boolean withEntity) {
+        boolean inWorld = p.y() >= world.dimensionType().minY() && p.y() < world.dimensionType().maxY();
+        if (!inWorld || here.level().hasChunkAt(p)) {
+            if (withEntity) org.domi.furnace.server.plugin.ClientResync.block(actor, here.level(), p);
+            else actor.send(new org.domi.furnace.server.net.protocol.play.BlockUpdate(p.x(), p.y(), p.z(), here.level().clientBlockState(p)));
             return;
         }
         // 다른 region 의 칸(합쳐지기 전). 주인이 없는 칸이면 클라도 그 청크가 없다 — 보낼 것 없음.
-        if (world.regionizer().ownerOf(p.x() >> 4, p.z() >> 4) != null) world.runAt(p.x(), p.z(), r -> r.resendBlock(actor, p.x(), p.y(), p.z()));
+        if (world.regionizer().ownerOf(p.x() >> 4, p.z() >> 4) == null) return;
+        world.runAt(p.x(), p.z(), r -> {
+            if (withEntity) r.resendBlock(actor, p.x(), p.y(), p.z());
+            else r.resendBlockState(actor, p.x(), p.y(), p.z());
+        });
     }
 
     /** 위치 기준 발전 과제(placed_block·item_used_on_block·default_block_use·any_block_use). */

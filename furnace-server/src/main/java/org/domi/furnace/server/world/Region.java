@@ -1174,6 +1174,14 @@ public final class Region {
         org.domi.furnace.server.plugin.ClientResync.block(actor, level(), new org.domi.furnace.server.block.Pos(bx, by, bz));
     }
 
+    /** {@link #resendBlock} 중 블록 상태만(바닐라 ClientboundBlockUpdatePacket). */
+    public void resendBlockState(Player actor, int bx, int by, int bz) {
+        world.assertOwns(this);
+        if (ownedChunk(bx >> 4, bz >> 4) == null) return;
+        var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
+        actor.send(new org.domi.furnace.server.net.protocol.play.BlockUpdate(bx, by, bz, level().clientBlockState(pos)));
+    }
+
     /** 틱 끝(이 region 을 돌린 워커): 관측용 예약 틱 수를 맞춘다. 블록 레벨을 아직 만들지 않았으면 예약도 없다. */
     void noteScheduledTicks() {
         RegionLevel l = level;
