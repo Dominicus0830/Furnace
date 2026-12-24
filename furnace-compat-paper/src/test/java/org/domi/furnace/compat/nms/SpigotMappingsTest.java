@@ -150,7 +150,8 @@ class SpigotMappingsTest {
             assertNull(SpigotMappings.forPlugin("RegB"));
             assertEquals("net.minecraft.server.level.ServerPlayer", CraftNames.resolve("net.minecraft.server.level.EntityPlayer", "RegA"));
             assertEquals("[Lnet.minecraft.server.level.ServerPlayer;", CraftNames.resolve("[Lnet.minecraft.server.level.EntityPlayer;", "RegA"));
-            assertEquals("net.minecraft.server.level.EntityPlayer", CraftNames.resolve("net.minecraft.server.level.EntityPlayer", "RegB"));
+            // 표를 쓰지 않는 플러그인도 Spigot 클래스 이름은 풀린다(Paper 와 같다, SpigotClassAliases)
+            assertEquals("net.minecraft.server.level.ServerPlayer", CraftNames.resolve("net.minecraft.server.level.EntityPlayer", "RegB"));
         } finally {
             SpigotMappings.register("RegA", null);
         }

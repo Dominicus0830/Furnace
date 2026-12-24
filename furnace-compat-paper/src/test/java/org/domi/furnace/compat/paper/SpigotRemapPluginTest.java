@@ -290,7 +290,9 @@ class SpigotRemapPluginTest {
         try (FurnaceTestServer server = start(pluginJar("mojang"), "files")) {
             assertEquals(Boolean.TRUE, NmsProbe.get("enabled"));
             assertTrue(NmsProbe.get("direct") instanceof LinkageError, "Mojang 이름이라고 밝힌 jar 는 바꾸지 않는다 — Spigot 이름은 shim 에 없다: " + NmsProbe.get("direct"));
-            assertTrue(NmsProbe.get("reflect") instanceof ClassNotFoundException, String.valueOf(NmsProbe.get("reflect")));
+            // 클래스 이름은 Paper 처럼 풀린다. 멤버 이름은 아직 풀지 않는다(Paper 1.21.1-133 은 멤버도 푼다)
+            assertEquals("net.minecraft.core.BlockPos", NmsProbe.get("reflect.class"));
+            assertTrue(NmsProbe.get("reflect") instanceof NoSuchFieldException, String.valueOf(NmsProbe.get("reflect")));
         }
     }
 

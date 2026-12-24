@@ -184,10 +184,10 @@ class DimensionChangeTest {
             at = i;
         }
         assertEquals("minecraft:the_nether", p.dimension());
-        // 1/8 좌표(16.5 → 2.06 → 블록 2)에 지옥문을 만들고 그 사각형 안의 같은 상대 위치로: (3.0, −59.7, 0.5)
+        // 1/8 좌표(16.5 → 2.06 → 블록 2)에 지옥문을 만들고 그 사각형 안의 같은 상대 위치로(바닥에 서 있었으므로 바닥): (3.0, −60.0, 0.5)
         double x = (double) field("ix"), y = (double) field("iy"), z = (double) field("iz");
         assertEquals(3.0, x, 1e-9);
-        assertEquals(-59.7, y, 1e-5);
+        assertEquals(-60.0, y, 1e-5);
         assertEquals(0.5, z, 1e-9);
         assertTrue(B.is(nether.submitAtChunk(new ChunkPos(0, 0), r -> r.level().getBlockState(new Pos(2, -60, 0))).get(), "minecraft:nether_portal"));
         assertTrue(B.is(nether.submitAtChunk(new ChunkPos(0, 0), r -> r.level().getBlockState(new Pos(1, -61, 0))).get(), "minecraft:obsidian"));

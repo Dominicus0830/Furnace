@@ -2477,7 +2477,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     org.domi.furnace.server.entity.EnderChestInventory.SIZE));
         }
         p.inventoryMenu().addSlotListener(menus);   // 바닐라 initInventoryMenu: 리스너(inventory_changed) 먼저, 동기기는 첫 패킷 때
-        if (!driven) sy += 0.05; // 지면 살짝 위서 스폰 — 동기 청크 위로 살짝 떨어져 안착(clip/immovable 없이 자연 착지). 가짜 플레이어는 Paper 처럼 정확히 그 자리.
         spawnX = sx; spawnY = sy; spawnZ = sz; spawnYaw = syaw; spawnPitch = spitch;
         ix = sx; iy = sy; iz = sz; iyaw = syaw; ipitch = spitch; ig = true;
         // 바닐라 placeNewPlayer 처럼 레벨 정보(보더·시간·인벤토리)를 보내기 전에 접속자 목록에 올린다 — 명령·방송이 곧바로 이 플레이어를 본다.
