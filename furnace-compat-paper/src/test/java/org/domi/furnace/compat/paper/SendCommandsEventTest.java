@@ -72,6 +72,12 @@ class SendCommandsEventTest {
             });
             TestPlayer tp = server.join("Dana");
             server.tick(2);
+            // 첫 단계는 비동기라 고친 트리가 2틱 뒤에 올 수도 있다 — 두 단계가 끝나 새 명령이 실린 트리를 기다린다
+            for (int i = 0; i < 100; i++) {
+                var got = tp.received(PacketTypes.Clientbound.COMMANDS);
+                if (!got.isEmpty() && rootNames(got.get(got.size() - 1)).contains("newcmd")) break;
+                server.tick(1);
+            }
             var trees = tp.received(PacketTypes.Clientbound.COMMANDS);
             assertFalse(trees.isEmpty());
             var last = trees.get(trees.size() - 1);
