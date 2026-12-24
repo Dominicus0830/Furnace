@@ -15,6 +15,8 @@ import java.util.zip.GZIPInputStream;
 import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.gen.feature.BlockTags;
+import org.domi.furnace.server.world.gen.feature.FluidKind;
+import org.domi.furnace.server.world.gen.feature.FluidKinds;
 import org.domi.furnace.server.world.gen.structure.template.BlockStateTable;
 
 public final class BlockShapes {
@@ -58,15 +60,22 @@ public final class BlockShapes {
         return s;
     }
 
+    /** 서버 기본 블록 표의 모양 규칙. */
+    public static BlockShapes shared() { return of(BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt")); }
+
     // ------------------------------------------------------------------ 군 분류
 
     private static final byte NONE = 0, FENCE = 1, BARS = 2, GATE = 3, WALL = 4, STAIRS = 5, DOOR = 6, DOUBLE_PLANT = 7, BUSH = 8,
         CARPET = 9, CHEST = 10, TORCH = 11, WALL_TORCH = 12, LADDER = 13, LANTERN = 14, SNOW = 15, SNOWY = 16, BED = 17,
         TRIPWIRE = 18, TRIPWIRE_HOOK = 19, FACE_ATTACHED = 20, PRESSURE_PLATE = 21, SIGN = 22, WALL_SIGN = 23, BANNER = 24,
-        WALL_BANNER = 25, CAMPFIRE = 26, RAIL = 27, VINE = 28, SEA_PICKLE = 29, ATTACHED_STEM = 30, SOUL_FIRE = 31, MULTIFACE = 32;
+        WALL_BANNER = 25, CAMPFIRE = 26, RAIL = 27, VINE = 28, SEA_PICKLE = 29, ATTACHED_STEM = 30, SOUL_FIRE = 31, MULTIFACE = 32,
+        SIDE_STURDY = 33, GROUND_STURDY = 34, HANGING_ROOTS = 35, SPORE_BLOSSOM = 36, COCOA = 37, BIG_DRIPLEAF = 38, PROPAGULE = 39,
+        POINTED_DRIPSTONE = 40, CHORUS_PLANT = 41;
 
     // BushBlock.mayPlaceOn 변형
-    private static final byte PLACE_DIRT = 1, PLACE_FARMLAND = 2, PLACE_DEAD_BUSH = 3, PLACE_SOUL_SAND = 4;
+    private static final byte PLACE_DIRT = 1, PLACE_FARMLAND = 2, PLACE_DEAD_BUSH = 3, PLACE_SOUL_SAND = 4,
+        PLACE_CLAY = 5, PLACE_NYLIUM = 6, PLACE_FUNGUS = 7, PLACE_WITHER_ROSE = 8, PLACE_SEAGRASS = 9, PLACE_LILY_PAD = 10, PLACE_MUSHROOM = 11,
+        PLACE_SMALL_DRIPLEAF = 12, PLACE_BAMBOO = 13;
 
     private final BlockRegistry registry;
     private final BlockStateTable table;
@@ -75,11 +84,17 @@ public final class BlockShapes {
     private final byte[] placeOn;
     private final boolean[] fences, woodenFences, walls, stairs, exceptions, barsLike, fenceGates, wallPostOverride;
     private final boolean[] unstableBottomCenter, dirtTag, snowTag, snowCanSurvive, snowCannotSurvive, deadBushPlaceOn, farmland, soulSand, hayBlock;
+    private final boolean[] nylium, soulSoil, clay, mycelium, netherrack, magma, ice, mushroomGrow, smallDripleafOn, bigDripleafOn, bambooOn, jungleLogs,
+        mangroveLeaves, endStone, chorusFlower;
+    private final int bigDripleafStem;
     private final boolean[] isChest, isSnowLayer, isTripwire, isTripwireHook, isVineBlock;
     private final byte[] wallTests;
     private final byte[] centerMask, rigidMask, nonEmptyMask;
 
     private final org.domi.furnace.server.net.registry.TagSet tagSrc;
+
+    private final boolean[] logs, falling;
+    private final byte[] leafDistance;   // 나뭇잎 상태의 distance, 나뭇잎이 아니면 -1
 
     private BlockShapes(BlockRegistry registry, org.domi.furnace.server.net.registry.TagSet tagSrc) {
         this.registry = registry;
@@ -104,6 +119,26 @@ public final class BlockShapes {
         this.farmland = flag(n, Set.of("minecraft:farmland"));
         this.soulSand = flag(n, Set.of("minecraft:soul_sand"));
         this.hayBlock = flag(n, Set.of("minecraft:hay_block"));
+        this.nylium = flag(n, tag("minecraft:nylium"));
+        this.soulSoil = flag(n, Set.of("minecraft:soul_soil"));
+        this.clay = flag(n, Set.of("minecraft:clay"));
+        this.mycelium = flag(n, Set.of("minecraft:mycelium"));
+        this.netherrack = flag(n, Set.of("minecraft:netherrack"));
+        this.magma = flag(n, Set.of("minecraft:magma_block"));
+        this.ice = flag(n, Set.of("minecraft:ice", "minecraft:frosted_ice"));
+        this.mushroomGrow = flag(n, tag("minecraft:mushroom_grow_block"));
+        this.smallDripleafOn = flag(n, tag("minecraft:small_dripleaf_placeable"));
+        this.bigDripleafOn = flag(n, tag("minecraft:big_dripleaf_placeable"));
+        this.bambooOn = flag(n, tag("minecraft:bamboo_plantable_on"));
+        this.jungleLogs = flag(n, tag("minecraft:jungle_logs"));
+        this.logs = flag(n, tag("minecraft:logs"));
+        this.leafDistance = buildLeafDistance();
+        this.falling = new boolean[n];
+        for (int s = 0; s < n; s++) falling[s] = falls(registry.nameOf(s));
+        this.mangroveLeaves = flag(n, Set.of("minecraft:mangrove_leaves"));
+        this.endStone = flag(n, Set.of("minecraft:end_stone"));
+        this.chorusFlower = flag(n, Set.of("minecraft:chorus_flower"));
+        this.bigDripleafStem = registry.stateIdOrAir("minecraft:big_dripleaf_stem");
         this.isChest = flag(n, Set.of("minecraft:chest", "minecraft:trapped_chest"));
         this.isSnowLayer = flag(n, Set.of("minecraft:snow"));
         this.isTripwire = flag(n, Set.of("minecraft:tripwire"));
@@ -138,14 +173,14 @@ public final class BlockShapes {
         byte fam = NONE;
         byte place = 0;
         if (name.endsWith("_door")) fam = DOOR;
-        else if (Set.of("tall_grass", "large_fern", "sunflower", "lilac", "rose_bush", "peony").contains(name)) { fam = DOUBLE_PLANT; place = PLACE_DIRT; }
-        else if (name.endsWith("_sapling") || Set.of("dandelion", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip", "orange_tulip",
+        else if (Set.of("tall_grass", "large_fern", "sunflower", "lilac", "rose_bush", "peony", "pitcher_plant").contains(name)) { fam = DOUBLE_PLANT; place = PLACE_DIRT; }
+        else if (name.endsWith("_sapling") && !name.equals("bamboo_sapling") || Set.of("dandelion", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip", "orange_tulip",
             "white_tulip", "pink_tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley", "torchflower", "short_grass", "fern",
-            "sweet_berry_bush").contains(name)) { fam = BUSH; place = PLACE_DIRT; }
+            "sweet_berry_bush", "pink_petals").contains(name)) { fam = BUSH; place = PLACE_DIRT; }
         else if (Set.of("wheat", "carrots", "potatoes", "beetroots", "melon_stem", "pumpkin_stem").contains(name)) { fam = BUSH; place = PLACE_FARMLAND; }
         else if (name.equals("dead_bush")) { fam = BUSH; place = PLACE_DEAD_BUSH; }
         else if (name.equals("nether_wart")) { fam = BUSH; place = PLACE_SOUL_SAND; }
-        else if (name.equals("attached_melon_stem") || name.equals("attached_pumpkin_stem")) { fam = ATTACHED_STEM; place = PLACE_DIRT; }
+        else if (name.equals("attached_melon_stem") || name.equals("attached_pumpkin_stem")) { fam = ATTACHED_STEM; place = PLACE_FARMLAND; }
         else if (name.endsWith("_carpet")) fam = CARPET;
         else if (name.equals("chest") || name.equals("trapped_chest")) fam = CHEST;
         else if (name.equals("torch") || name.equals("soul_torch") || name.equals("redstone_torch")) fam = TORCH;
@@ -168,6 +203,25 @@ public final class BlockShapes {
         else if (name.equals("vine")) fam = VINE;
         else if (name.equals("sea_pickle")) fam = SEA_PICKLE;
         else if (name.equals("soul_fire")) fam = SOUL_FIRE;
+        else if (name.equals("azalea") || name.equals("flowering_azalea")) { fam = BUSH; place = PLACE_CLAY; }
+        else if (name.equals("crimson_roots") || name.equals("warped_roots") || name.equals("nether_sprouts")) { fam = BUSH; place = PLACE_NYLIUM; }
+        else if (name.equals("crimson_fungus") || name.equals("warped_fungus")) { fam = BUSH; place = PLACE_FUNGUS; }
+        else if (name.equals("wither_rose")) { fam = BUSH; place = PLACE_WITHER_ROSE; }
+        else if (name.equals("seagrass")) { fam = BUSH; place = PLACE_SEAGRASS; }
+        else if (name.equals("tall_seagrass")) { fam = DOUBLE_PLANT; place = PLACE_SEAGRASS; }
+        else if (name.equals("lily_pad")) { fam = BUSH; place = PLACE_LILY_PAD; }
+        else if (name.equals("brown_mushroom") || name.equals("red_mushroom")) { fam = BUSH; place = PLACE_MUSHROOM; }
+        else if (name.equals("small_dripleaf")) { fam = DOUBLE_PLANT; place = PLACE_SMALL_DRIPLEAF; }
+        else if (name.equals("bamboo_sapling")) { fam = BUSH; place = PLACE_BAMBOO; }
+        else if (name.equals("mangrove_propagule")) { fam = PROPAGULE; place = PLACE_CLAY; }
+        else if (name.endsWith("_coral_wall_fan") || name.equals("amethyst_cluster") || name.endsWith("_amethyst_bud")) fam = SIDE_STURDY;
+        else if (name.endsWith("_coral") || name.endsWith("_coral_fan")) fam = GROUND_STURDY;
+        else if (name.equals("hanging_roots")) fam = HANGING_ROOTS;
+        else if (name.equals("spore_blossom")) fam = SPORE_BLOSSOM;
+        else if (name.equals("cocoa")) fam = COCOA;
+        else if (name.equals("big_dripleaf")) fam = BIG_DRIPLEAF;
+        else if (name.equals("pointed_dripstone")) fam = POINTED_DRIPSTONE;
+        else if (name.equals("chorus_plant")) fam = CHORUS_PLANT;
         else if (name.equals("glow_lichen") || name.equals("sculk_vein")) fam = MULTIFACE;
         if (fam == NONE) return;
         for (int id : registry.stateIdsForBlock(b)) { family[id] = fam; placeOn[id] = place; }
@@ -177,6 +231,63 @@ public final class BlockShapes {
         boolean[] arr = new boolean[n];
         for (String name : names) for (int id : registry.stateIdsForBlock(name)) arr[id] = true;
         return arr;
+    }
+
+    // ------------------------------------------------------------------ updateShape 가 예약하는 틱
+
+    /** 상태의 블록 이름. */
+    public String nameOf(int state) { return registry.nameOf(state); }
+
+    /** FallingBlock·BrushableBlock — updateShape 마다 2 틱 뒤 떨어질지 본다. */
+    private static boolean falls(String block) {
+        String b = block.startsWith("minecraft:") ? block.substring(10) : block;
+        return switch (b) {
+            case "sand", "red_sand", "gravel", "suspicious_sand", "suspicious_gravel", "dragon_egg", "anvil", "chipped_anvil", "damaged_anvil" -> true;
+            default -> b.endsWith("_concrete_powder");
+        };
+    }
+
+    private byte[] buildLeafDistance() {
+        byte[] d = new byte[registry.totalStateCount()];
+        java.util.Arrays.fill(d, (byte) -1);
+        for (int s = 0; s < d.length; s++) {
+            String v = registry.nameOf(s).endsWith("_leaves") ? table.prop(s, "distance") : null;
+            if (v != null) d[s] = Byte.parseByte(v);
+        }
+        return d;
+    }
+
+    /** LeavesBlock.getDistanceAt: 통나무 0, 나뭇잎은 그 거리, 그 밖은 7. */
+    private int distanceAt(int state) { return logs[state] ? 0 : leafDistance[state] >= 0 ? leafDistance[state] : 7; }
+
+    /** 이 상태의 updateShape 가 자기 블록 틱을 예약하는가 — 나뭇잎(거리가 달라질 수 있을 때)과 떨어지는 블록. */
+    public boolean ticksOnShape(int state, int neighbor) {
+        if (falling[state]) return true;
+        if (leafDistance[state] < 0) return false;
+        int d = distanceAt(neighbor) + 1;
+        return d != 1 || leafDistance[state] != d;
+    }
+
+    /**
+     * 이 상태의 updateShape 가 자기 유체 틱을 예약하는가 — 물·용암은 자기나 이웃이 원천일 때(LiquidBlock), 그 밖의 물 든 블록(침수·켈프·해초)은 늘,
+     * 키 큰 해초(DoublePlantBlock)만 예외.
+     */
+    public boolean ticksFluidOnShape(int state, int neighbor) {
+        FluidKind k = FluidKinds.shared().of(state);
+        if (k == FluidKind.EMPTY) return false;
+        String block = nameOf(state);
+        if (block.equals("minecraft:water") || block.equals("minecraft:lava")) return isSource(k) || isSource(FluidKinds.shared().of(neighbor));
+        return !block.equals("minecraft:tall_seagrass");
+    }
+
+    private static boolean isSource(FluidKind k) { return k == FluidKind.WATER || k == FluidKind.LAVA; }
+
+    /** 나뭇잎 틱(LeavesBlock.updateDistance)이 지금 그대로면 거리를 바꾸는가. 떨어지는 블록은 늘 참. neighbors 는 여섯 이웃 상태. */
+    public boolean shapeTickMatters(int state, int... neighbors) {
+        if (leafDistance[state] < 0) return true;
+        int d = 7;
+        for (int n : neighbors) d = Math.min(d, distanceAt(n) + 1);
+        return d != leafDistance[state];
     }
 
     private static Set<String> tag(String t) { return new HashSet<>(BlockTags.get().blocksOf(t)); }
@@ -255,6 +366,7 @@ public final class BlockShapes {
             case CARPET:
             case SNOW:
             case SEA_PICKLE:
+            case PROPAGULE:
                 return canSurvive(level, state, x, y, z) ? state : 0;
             case ATTACHED_STEM: {
                 // StemBlock 쪽 열매가 사라지면 줄기로 되돌아감 — 열매 블록 이름 판단
@@ -268,6 +380,7 @@ public final class BlockShapes {
             case LADDER:
             case WALL_SIGN:
             case WALL_BANNER:
+            case SIDE_STURDY:
                 return opposite(dir) == fromName(table.prop(state, "facing")) && !canSurvive(level, state, x, y, z) ? 0 : state;
             case LANTERN: {
                 int connected = "true".equals(table.prop(state, "hanging")) ? DOWN : UP;
@@ -295,6 +408,21 @@ public final class BlockShapes {
                 return canSurvive(level, state, x, y, z) ? state : 0;
             case MULTIFACE:
                 return multiface(state, dir, neighbor);
+            case GROUND_STURDY:
+                return dir == DOWN && !sturdy(neighbor, UP) ? 0 : state;
+            case HANGING_ROOTS:
+            case SPORE_BLOSSOM:
+                return dir == UP && !canSurvive(level, state, x, y, z) ? 0 : state;
+            case COCOA:
+                return dir == fromName(table.prop(state, "facing")) && !jungleLogs[neighbor] ? 0 : state;
+            case BIG_DRIPLEAF:
+                if (dir == DOWN) return canSurvive(level, state, x, y, z) ? state : 0;
+                return dir == UP && family[neighbor] == BIG_DRIPLEAF ? bigDripleafStem(state) : state;
+            case POINTED_DRIPSTONE:
+                return dripstone(level, state, dir, x, y, z);
+            case CHORUS_PLANT:
+                if (!canSurvive(level, state, x, y, z)) return state;   // 예약 틱으로 부서진다
+                return with(state, NAME[dir], family[neighbor] == CHORUS_PLANT || chorusFlower[neighbor] || dir == DOWN && endStone[neighbor]);
             default:
                 return state;
         }
@@ -329,14 +457,36 @@ public final class BlockShapes {
                 return "lower".equals(table.prop(state, "half")) ? sturdy(below, UP) : sameBlock(below, state) && "lower".equals(table.prop(below, "half"));
             case DOUBLE_PLANT:
                 if ("upper".equals(table.prop(state, "half"))) return sameBlock(below, state) && "lower".equals(table.prop(below, "half"));
-                return mayPlaceOn(state, below);
+                return mayPlaceOn(level, state, below, x, y, z);
             case BUSH:
             case ATTACHED_STEM:
-                return mayPlaceOn(state, below);
+                return mayPlaceOn(level, state, below, x, y, z);
             case CARPET:
                 return !attrs.isAir(below);
+            case GROUND_STURDY:
+                return sturdy(below, UP);
+            case HANGING_ROOTS:
+                return sturdy(level.getBlock(x, y + 1, z), DOWN);
+            case SPORE_BLOSSOM:
+                return canSupportCenter(level, x, y + 1, z, DOWN) && !fluid(level.getBlock(x, y, z)).isWater();
+            case COCOA: {
+                int facing = fromName(table.prop(state, "facing"));
+                return jungleLogs[level.getBlock(x + DX[facing], y, z + DZ[facing])];
+            }
+            case BIG_DRIPLEAF:
+                return family[below] == BIG_DRIPLEAF || sameBlock(below, bigDripleafStem) || bigDripleafOn[below];
+            case PROPAGULE:
+                return "true".equals(table.prop(state, "hanging")) ? mangroveLeaves[level.getBlock(x, y + 1, z)] : mayPlaceOn(level, state, below, x, y, z);
+            case POINTED_DRIPSTONE: {
+                int tip = fromName(table.prop(state, "vertical_direction"));
+                int support = level.getBlock(x, y - DY[tip], z);
+                return sturdy(support, tip) || isDripstone(support, tip);
+            }
+            case CHORUS_PLANT:
+                return chorusSurvives(level, below, x, y, z);
             case TORCH:
                 return canSupportCenter(level, x, y - 1, z, UP);
+            case SIDE_STURDY:
             case WALL_TORCH: {
                 int facing = fromName(table.prop(state, "facing"));
                 int o = opposite(facing);
@@ -396,13 +546,70 @@ public final class BlockShapes {
         return soulFireBaseCache[below];
     }
 
-    private boolean mayPlaceOn(int state, int below) {
+    private static org.domi.furnace.server.world.gen.feature.FluidKind fluid(int state) {
+        return org.domi.furnace.server.world.gen.feature.FluidKinds.shared().of(state);
+    }
+
+    /** mayPlaceOn(below, level, pos.below()). (x,y,z) 는 식물 자리. */
+    private boolean mayPlaceOn(ShapeLevel level, int state, int below, int x, int y, int z) {
         return switch (placeOn[state]) {
             case PLACE_FARMLAND -> farmland[below];
             case PLACE_DEAD_BUSH -> deadBushPlaceOn[below];
             case PLACE_SOUL_SAND -> soulSand[below];
+            case PLACE_CLAY -> clay[below] || dirtTag[below] || farmland[below];
+            case PLACE_NYLIUM -> nylium[below] || soulSoil[below] || dirtTag[below] || farmland[below];
+            case PLACE_FUNGUS -> nylium[below] || mycelium[below] || soulSoil[below] || dirtTag[below] || farmland[below];
+            case PLACE_WITHER_ROSE -> dirtTag[below] || farmland[below] || netherrack[below] || soulSand[below] || soulSoil[below];
+            case PLACE_SEAGRASS -> sturdy(below, UP) && !magma[below];
+            case PLACE_LILY_PAD -> (fluid(below) == WATER_SOURCE || ice[below]) && fluid(level.getBlock(x, y, z)) == NO_FLUID;
+            // MushroomBlock 은 균사류가 아니면 밝기도 본다. 여기서는 빛을 모르므로 바닥만 본다(생성 중 빛은 바닐라에서도 빛 스레드의 때에 달렸다).
+            case PLACE_MUSHROOM -> mushroomGrow[below] || attrs.isSolidRender(below);
+            case PLACE_SMALL_DRIPLEAF -> smallDripleafOn[below]
+                || fluid(level.getBlock(x, y, z)) == WATER_SOURCE && (dirtTag[below] || farmland[below]);
+            case PLACE_BAMBOO -> bambooOn[below];
             default -> dirtTag[below] || farmland[below];
         };
+    }
+
+    private static final org.domi.furnace.server.world.gen.feature.FluidKind WATER_SOURCE = org.domi.furnace.server.world.gen.feature.FluidKind.WATER;
+    private static final org.domi.furnace.server.world.gen.feature.FluidKind NO_FLUID = org.domi.furnace.server.world.gen.feature.FluidKind.EMPTY;
+
+    /** Blocks.BIG_DRIPLEAF_STEM.withPropertiesOf(state) — facing·waterlogged 를 옮긴다. */
+    private int bigDripleafStem(int state) {
+        return with(with(bigDripleafStem, "facing", table.prop(state, "facing")), "waterlogged", table.prop(state, "waterlogged"));
+    }
+
+    private boolean isDripstone(int state, int tip) {
+        return family[state] == POINTED_DRIPSTONE && fromName(table.prop(state, "vertical_direction")) == tip;
+    }
+
+    /** PointedDripstoneBlock.updateShape: 지지를 잃으면 예약 틱(상태는 그대로), 아니면 굵기를 다시 정한다. */
+    private int dripstone(ShapeLevel level, int state, int dir, int x, int y, int z) {
+        if (isHorizontal(dir)) return state;
+        int tip = fromName(table.prop(state, "vertical_direction"));
+        if (dir == opposite(tip) && !canSurvive(level, state, x, y, z)) return state;
+        return with(state, "thickness", dripstoneThickness(level, x, y, z, tip, "tip_merge".equals(table.prop(state, "thickness"))));
+    }
+
+    private String dripstoneThickness(ShapeLevel level, int x, int y, int z, int tip, boolean merged) {
+        int front = level.getBlock(x, y + DY[tip], z);
+        if (isDripstone(front, opposite(tip))) return merged || "tip_merge".equals(table.prop(front, "thickness")) ? "tip_merge" : "tip";
+        if (!isDripstone(front, tip)) return "tip";
+        String t = table.prop(front, "thickness");
+        if (t.equals("tip") || t.equals("tip_merge")) return "frustum";
+        return isDripstone(level.getBlock(x, y - DY[tip], z), tip) ? "middle" : "base";
+    }
+
+    /** ChorusPlantBlock.canSurvive. */
+    private boolean chorusSurvives(ShapeLevel level, int below, int x, int y, int z) {
+        boolean between = !attrs.isAir(level.getBlock(x, y + 1, z)) && !attrs.isAir(below);
+        for (int d : new int[]{NORTH, EAST, SOUTH, WEST}) {
+            if (family[level.getBlock(x + DX[d], y, z + DZ[d])] != CHORUS_PLANT) continue;
+            if (between) return false;
+            int under = level.getBlock(x + DX[d], y - 1, z + DZ[d]);
+            if (family[under] == CHORUS_PLANT || endStone[under]) return true;
+        }
+        return family[below] == CHORUS_PLANT || endStone[below];
     }
 
     private int faceAttachedDir(int state) {
@@ -480,6 +687,12 @@ public final class BlockShapes {
     private boolean faceFull(int state, int face) {
         return attrs.isFaceSturdy(state, face) || attrs.isCollisionFaceFull(state, face);
     }
+
+    /** #minecraft:mushroom_grow_block — 밝기와 상관없이 버섯이 산다. */
+    public boolean growsMushrooms(int state) { return mushroomGrow[state]; }
+
+    /** MultifaceBlock.canAttachTo: dir 쪽 이웃 neighbor 의 이쪽 면이 지지 모양이나 충돌 모양으로 가득한가. */
+    public boolean canAttachTo(int neighbor, int dir) { return faceFull(neighbor, opposite(dir)); }
 
     /** VineBlock.isAcceptableNeighbour(level, pos, dir) = canAttachTo: 이웃의 dir.opposite 면이 가득. */
     private boolean acceptable(ShapeLevel level, int x, int y, int z, int dir) {

@@ -212,7 +212,6 @@ public sealed interface PlacementModifier
         }
     }
 
-    /** heightmap 타입별로 vanilla 높이맵 의미를 근사한다. */
     // 디버그: -Dfurnace.hmwatch=x,z — 해당 칸의 heightmap 조회 결과를 stdout에 남긴다.
     static final int[] HM_WATCH = parseHmWatch(System.getProperty("furnace.hmwatch"));
 
@@ -222,38 +221,36 @@ public sealed interface PlacementModifier
         return new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())};
     }
 
-    record HeightmapPlacement(Type type, boolean exactMotionBlocking) implements PlacementModifier {
-        public HeightmapPlacement(Type type) {
-            this(type, false);
-        }
-
+    record HeightmapPlacement(Type type) implements PlacementModifier {
         enum Type {
             WORLD_SURFACE,
             WORLD_SURFACE_WG,
             MOTION_BLOCKING,
             MOTION_BLOCKING_NO_LEAVES,
             OCEAN_FLOOR,
-            OCEAN_FLOOR_WG
+            OCEAN_FLOOR_WG;
+
+            /** 바닐라 getHeight(type, x, z): 그 높이맵의 맨 위 블록 바로 위 칸. */
+            int height(FeatureWorldView view, int x, int z) {
+                return switch (this) {
+                    case OCEAN_FLOOR -> view.getOceanFloorY(x, z) + 1;
+                    case OCEAN_FLOOR_WG -> view.getWgOceanFloorHeight(x, z);
+                    case WORLD_SURFACE -> view.getSurfaceY(x, z) + 1;
+                    case WORLD_SURFACE_WG -> view.getWorldSurfaceWgY(x, z) + 1;
+                    // blocksMotion || 유체 — 풀·꽃·버섯처럼 막지 않는 식물은 높이에 들지 않는다
+                    case MOTION_BLOCKING -> view.getMotionBlockingY(x, z) + 1;
+                    case MOTION_BLOCKING_NO_LEAVES -> view.getMotionBlockingNoLeavesY(x, z) + 1;
+                };
+            }
         }
 
         @Override
         public Stream<BlockPos> filter(FeatureWorldView view, WorldgenRandom random, BlockPos pos) {
-            int y = switch (type) {
-                case OCEAN_FLOOR -> view.getOceanFloorY(pos.x(), pos.z()) + 1;
-                case OCEAN_FLOOR_WG -> view.getWgOceanFloorHeight(pos.x(), pos.z());
-                case WORLD_SURFACE -> view.getSurfaceY(pos.x(), pos.z()) + 1;
-                case WORLD_SURFACE_WG -> view.getWorldSurfaceWgY(pos.x(), pos.z()) + 1;
-                // exactMotionBlocking(네더·엔드 차원): vanilla MOTION_BLOCKING(blocksMotion || 유체) 라이브 높이맵 — chorus 처럼
-                // blocksMotion 이 아닌 식물은 높이에 반영되지 않는다(엔드 chorus_plant 가 같은 청크 앞선 식물 위로 올라타지 않음, 순정 월드로 확인).
-                // 오버월드는 기존 근사(비공기 표면)를 유지한다 — 진짜 MB 로 바꾸면 FeatureSpillParityTest cherryGrove(순정 .mca 정답지)가
-                // 89→144 로 악화돼 별도 원인 조사 전에는 건드리지 않는다.
-                case MOTION_BLOCKING -> (exactMotionBlocking ? view.getMotionBlockingY(pos.x(), pos.z()) : view.getSurfaceY(pos.x(), pos.z())) + 1;
-                case MOTION_BLOCKING_NO_LEAVES -> (exactMotionBlocking ? view.getMotionBlockingNoLeavesY(pos.x(), pos.z()) : view.getSurfaceY(pos.x(), pos.z())) + 1;
-            };
+            int y = type.height(view, pos.x(), pos.z());
             if (HM_WATCH != null && HM_WATCH[0] == pos.x() && HM_WATCH[1] == pos.z()) {
                 System.out.println("FURNACE_HMWATCH " + type + " x=" + pos.x() + " z=" + pos.z() + " -> y=" + y);
             }
-            if (y < view.minY()) return Stream.empty();
+            if (y <= view.minY()) return Stream.empty();
             return Stream.of(new BlockPos(pos.x(), y, pos.z()));
         }
     }
@@ -362,12 +359,7 @@ public sealed interface PlacementModifier
     record SurfaceRelativeThresholdFilter(HeightmapPlacement.Type heightmap, int minRelative, int maxRelative) implements PlacementModifier {
         @Override
         public Stream<BlockPos> filter(FeatureWorldView view, WorldgenRandom random, BlockPos pos) {
-            int surfaceY = switch (heightmap) {
-                case OCEAN_FLOOR_WG -> view.getWgOceanFloorHeight(pos.x(), pos.z());
-                case OCEAN_FLOOR -> view.getOceanFloorY(pos.x(), pos.z());
-                case WORLD_SURFACE_WG -> view.getWorldSurfaceWgY(pos.x(), pos.z());
-                case WORLD_SURFACE, MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES -> view.getSurfaceY(pos.x(), pos.z());
-            };
+            int surfaceY = heightmap.height(view, pos.x(), pos.z());
             int relativeY = pos.y() - surfaceY;
             return relativeY >= minRelative && relativeY <= maxRelative ? Stream.of(pos) : Stream.empty();
         }

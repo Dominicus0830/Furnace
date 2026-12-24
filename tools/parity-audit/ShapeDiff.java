@@ -22,6 +22,7 @@ public class ShapeDiff {
             int dir = Integer.parseInt(t[1]);
             int[] cells = new int[27];
             for (int i = 0; i < 27; i++) cells[i] = Integer.parseInt(t[2 + i]);
+            cells[13] = state;   // 벡터의 가운데 칸 번호는 후보에서 뽑힌 값이고 실제로는 중심 블록이 놓였다
             int expected = Integer.parseInt(t[29]);
             ShapeLevel level = (x, y, z) -> (x < 0 || x > 2 || y < 0 || y > 2 || z < 0 || z > 2) ? 0 : cells[x + y * 3 + z * 9];
             int[] dx = {0, 0, 0, 0, -1, 1}, dy = {-1, 1, 0, 0, 0, 0}, dz = {0, 0, -1, 1, 0, 0};

@@ -7,6 +7,8 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.domi.furnace.server.world.block.BlockShapes;
+import org.domi.furnace.server.world.block.ShapeUpdater;
 import org.domi.furnace.server.world.ChunkColumn;
 import org.domi.furnace.server.world.gen.carver.RandomTrace;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
@@ -206,8 +208,7 @@ public final class TreeFeature implements ConfiguredFeature {
 
     // vanilla StructureTemplate.updateShapeAtEdge(level, 3, shape, ...) — DiscreteVoxelShape.forAllFaces 순서(Z축 선 →
     // Y축 선 → X축 선, 선의 첫 칸은 음의 방향 면·마지막 칸은 양의 방향 면)로 shape 가장자리 면마다 양쪽 블록의
-    // updateShape를 호출한다. 이 포팅에서는 상태를 바꾸는 vine(VineBlock.updateShape)만 반영한다
-    // (잎은 틱 예약만, 통나무는 변화 없음). 다른 나무가 먼저 늘어뜨린 vine이 새 잎에 덮여 지지를 잃으면 여기서 사라진다.
+    // updateShape를 호출한다: 지지를 잃은 덩굴·발광 이끼, 반쪽이 잎에 덮인 두 칸 꽃, 흙이 된 자리 옆 식물이 여기서 사라진다.
     private void updateShapeAtEdge(FeatureWorldView view, Bounds b, VisitMask mask) {
         int sx = b.maxX() - b.minX() + 1;
         int sy = b.maxY() - b.minY() + 1;
@@ -251,9 +252,6 @@ public final class TreeFeature implements ConfiguredFeature {
         int x = b.minX() + c[0];
         int y = b.minY() + c[1];
         int z = b.minZ() + c[2];
-        int nx = x + dir.dx();
-        int ny = y + dir.dy();
-        int nz = z + dir.dz();
         if (view.edgeUpdater() != null) {   // 통로 모드(T-211): 바닐라처럼 나무 feature 안에서 바로, 실제 블록 동작으로
             view.edgeUpdater().update(x, y, z, dir.dx(), dir.dy(), dir.dz());
             return;
@@ -262,12 +260,7 @@ public final class TreeFeature implements ConfiguredFeature {
             view.recordLiveEdge(x, y, z, dir.dx(), dir.dy(), dir.dz());
             return;
         }
-        int state = view.getBlock(x, y, z);
-        int neighbor = view.getBlock(nx, ny, nz);
-        int newState = VineSupport.updateShape(view, state, dir, x, y, z);
-        if (newState != state) view.setBlock(x, y, z, newState);
-        int newNeighbor = VineSupport.updateShape(view, neighbor, dir.opposite(), nx, ny, nz);
-        if (newNeighbor != neighbor) view.setBlock(nx, ny, nz, newNeighbor);
+        ShapeUpdater.updateEdge(view, BlockShapes.shared(), x, y, z, dir.ordinal());
     }
 
     // Reads DISTANCE property from any leaf block state ID.

@@ -35,7 +35,6 @@ class KelpFeatureTest {
             topStates[age - 20] = registry.stateIdOrAir("minecraft:kelp", Map.of("age", Integer.toString(age)));
         }
         KelpFeature feature = new KelpFeature(
-            registry.defaultStateId("minecraft:kelp"),
             registry.defaultStateId("minecraft:kelp_plant"),
             topStates,
             registry.defaultStateId("minecraft:magma_block"));

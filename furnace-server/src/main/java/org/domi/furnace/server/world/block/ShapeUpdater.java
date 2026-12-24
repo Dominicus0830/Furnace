@@ -65,16 +65,23 @@ public final class ShapeUpdater {
             view.edgeUpdater().update(x, y, z, BlockShapes.DX[dir], BlockShapes.DY[dir], BlockShapes.DZ[dir], writeFlags);
             return;
         }
+        updateEdge(view, shapes, x, y, z, dir);
+    }
+
+    /** updateShapeAtEdge 의 면 하나: (x,y,z) 와 dir 쪽 이웃이 서로의 모양을 다시 정한다. dir 은 BlockShapes 방향 번호. */
+    public static void updateEdge(FeatureWorldView view, BlockShapes shapes, int x, int y, int z, int dir) {
         int nx = x + BlockShapes.DX[dir];
         int ny = y + BlockShapes.DY[dir];
         int nz = z + BlockShapes.DZ[dir];
         int state = view.getBlock(x, y, z);
         int neighbor = view.getBlock(nx, ny, nz);
+        view.scheduleShapeTicks(shapes, state, neighbor, x, y, z);
         int newState = shapes.updateShape(view, state, dir, neighbor, x, y, z);
         if (newState != state) {
             if (view.keepsShape(x, y, z)) newState = state;
             else view.trySetBlock(x, y, z, newState);
         }
+        view.scheduleShapeTicks(shapes, neighbor, newState, nx, ny, nz);
         int newNeighbor = shapes.updateShape(view, neighbor, BlockShapes.opposite(dir), newState, nx, ny, nz);
         if (newNeighbor != neighbor && !view.keepsShape(nx, ny, nz)) view.trySetBlock(nx, ny, nz, newNeighbor);
     }
