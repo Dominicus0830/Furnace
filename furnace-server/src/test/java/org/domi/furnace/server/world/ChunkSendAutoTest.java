@@ -17,6 +17,7 @@ import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
+import org.domi.furnace.server.world.gen.AnvilWorldSource;
 import org.domi.furnace.server.world.gen.SuperflatWorldSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ class ChunkSendAutoTest {
     private FurnaceSchedulerImpl sched;
     private ExecutorService io;
     private World w;
+    private org.domi.furnace.server.world.anvil.RegionFileStore store;
     private final RegionPos rp = new RegionPos(0, 0);
 
     private World world(boolean auto) {
@@ -44,9 +46,11 @@ class ChunkSendAutoTest {
     }
 
     @AfterEach
-    void close() {
+    void close() throws Exception {
         if (io != null) io.shutdown();
+        if (io != null) io.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS);
         if (sched != null) sched.close();
+        if (store != null) store.closeAll();   // @TempDir 를 지우기 전에 region 파일을 닫는다
     }
 
     private Player join(EmbeddedChannel ch) throws Exception {
@@ -152,6 +156,31 @@ class ChunkSendAutoTest {
         assertEquals(total, sent, "시야 안 청크가 모두 와야 한다");
         for (int[] x : batches) assertEquals(x[1], x[0], "배치마다 Finished 수 == 실제 보낸 청크 수");
         assertTrue(p.pendingChunks().isEmpty());
+    }
+
+    /** 디스크에 있는 청크는 생성 상한(16)이 아니라 auto 전송 상한(64)까지 함께 읽는다. 생성 상한으로 묶으면 틱마다 16개씩만 들어온다. */
+    @Test
+    void chunksOnDisk_arePrefetchedPastTheGenerationCap(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        sched = new FurnaceSchedulerImpl(50_000_000L, 1);
+        BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+        io = Executors.newSingleThreadExecutor();
+        store = new org.domi.furnace.server.world.anvil.RegionFileStore(dir);
+        for (ChunkPos c : ChunkTrackingViewTest.vanillaSet(0, 0, VD)) store.writeChunk(c.x(), c.z(), new byte[] {0});   // 있기만 하면 된다
+        var source = new AnvilWorldSource(dir, store, new org.domi.furnace.server.world.anvil.AnvilChunkCodec(reg, 0),
+                new SuperflatWorldSource(reg, 0));
+        w = new World(source, new ChunkWorkerPool(1), sched, sched.regionThreadCount(), 16, VD, VD, reg.directBits(), 7, io);
+        w.configureStreaming(0, Config.CHUNKS_PER_TICK_AUTO);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        io.execute(() -> { try { release.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } });
+        try {
+            Player p = join(new ConcurrentEmbeddedChannel());
+            tick();
+            int expected = Math.min(ChunkTrackingViewTest.vanillaCount(VD), Math.max(w.maxChunkSendsInFlight(), Region.AUTO_MAX_CHUNKS_PER_TICK));
+            assertEquals(expected, p.chunkPrefetches().size(), "읽기가 끝나기 전 첫 틱에 건 수");
+            assertTrue(p.genPrefetches().isEmpty(), "디스크에 있는 청크는 생성 칸을 쓰지 않는다");
+        } finally {
+            release.countDown();
+        }
     }
 
     private static void drainTrackingOpen(EmbeddedChannel ch, List<int[]> batches, int[] open, boolean[] inBatch) {
