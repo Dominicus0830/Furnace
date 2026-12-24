@@ -162,6 +162,7 @@ e6da9911d3dd	982a97160509	옮김	주석	entity.PlayerSleeping#startSleepInBed
 e6ea262ffc75	ddb46a1ca390	옮김	사람	entity.PlayerVitals
 7aed37f129d8	888d5a658230	옮김	사람	entity.PlayerVitals#die
 4e7c86124107	1d1c052a5bf4	옮김	주석	entity.PlayerVitals#hurt
+32a77a25cd6f	2f2a9a402d1a	옮김	사람	entity.PlayerVitals#tellNeutralMobsThatIDied
 82d9b36fd635	8e3732e4f533	옮김	사람	entity.PlayerVitals#tick,map.MapItems#tick
 1b162cac15af	045fcadb5502	옮김	사람	entity.Vec3
 88c09c28a124	bc16d3707252	옮김	이름	entity.Vec3#<clinit>
@@ -489,7 +490,6 @@ d026fde4d1e9	ab85c25ac89e	해당없음	사람	시작할 때 진행률 글자만 
 b654d367dfdd	e16a83a51a4f	해당없음	사람	자료를 읽을 때 경고만 남긴다
 d823af7a9cff	02401b3f11c9	해당없음	사람	자료를 읽을 때 경고만 남긴다
 f1dda2c6dbb6	dddb8cbc6c88	해당없음	사람	클라이언트 화면에서만 쓴다
-32a77a25cd6f	2f2a9a402d1a	빠짐	사람	L-03 플레이어가 죽어도 화난 중립 몹이 용서하지 않는다(NeutralMob#playerDied 를 부르는 곳이 없다)
 aa3081616f50	3529369e4815	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 c4d324e7b86a	ddb25e22ad87	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 d60137073139	4bc9458f63a3	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
