@@ -28,6 +28,7 @@ class DragonParityRecheckTest {
         p.vitals().env(new PlayerVitalsTest.TestEnv());
         p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
         p.applyMove(x, y, z, 0, 0, true);
+        p.dimension(level.dimension());   // 몹은 다른 차원의 플레이어를 보지 못한다(hasLineOfSight)
         level.player = p;
         return p;
     }
