@@ -232,6 +232,7 @@ public final class EntityTracker {
 
     /** addPairing: 스폰 묶음(add_entity, 데이터, 속도). */
     private void addPairing(Player p) {
+        p.flushGathered();   // 처리기가 이 연결에 바로 쓰는 것보다 앞에
         // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 보는 사람 목록에는 있되 스폰 묶음을 보내지 않는다
         if (entity.level() != null && !entity.level().gameEvents().playerTrackEntity(p, entity)) return;
         sendPairing(p);
@@ -244,6 +245,7 @@ public final class EntityTracker {
     }
 
     private void untracked(Player p) {
+        p.flushGathered();
         if (entity.level() != null) entity.level().gameEvents().playerUntrackEntity(p, entity);
     }
 
