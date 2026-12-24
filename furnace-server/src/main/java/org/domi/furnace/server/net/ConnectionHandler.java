@@ -1462,8 +1462,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 접속을 받기로 했다: 압축 → 중복 접속 정리 → 로그인 성공. */
     private void acceptLogin(ChannelHandlerContext ctx, org.domi.furnace.server.players.GameProfile profile) {
         lastDropped = false;
-        if (compressionThreshold >= 0) send(ctx, new SetCompression(compressionThreshold)); // 비압축으로 나감
-        if (compressionThreshold >= 0 && !lastDropped) {   // 바닐라: 그 패킷이 나간 뒤에 압축을 켠다 — 플러그인이 버렸으면 켜지 않는다
+        // 플러그인이 넘긴 메모리 채널(Geyser 직접 연결)은 압축하지 않는다 — 바닐라 isMemoryConnection 과 같은 뜻. Geyser 의 채널은 LocalChannel 을 감싼 것이라 표지로 본다.
+        // Paper 에서도 Geyser 의 압축 끄개가 압축을 못 켜게 하는 자리다(여기서는 켜 두면 끄개가 처리기만 떼어 접속이 끊긴다).
+        boolean compress = compressionThreshold >= 0 && !ctx.channel().hasAttr(WireAccess.ADOPTED_REMOTE)
+                && !(ctx.channel() instanceof io.netty.channel.local.LocalChannel);
+        if (compress) send(ctx, new SetCompression(compressionThreshold)); // 비압축으로 나감
+        if (compress && !lastDropped) {   // 바닐라: 그 패킷이 나간 뒤에 압축을 켠다 — 플러그인이 버렸으면 켜지 않는다
             ctx.pipeline().addAfter("frameDecoder", "decompress", new CompressionDecoder(compressionThreshold));
             ctx.pipeline().addAfter("frameEncoder", "compress", new CompressionEncoder(compressionThreshold));
             ChannelHooks hook = login.core == null ? null : login.core.channelHooks();
