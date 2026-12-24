@@ -24,6 +24,15 @@ public interface WireInternals {
      */
     boolean defer(Runnable task);
 
+    /**
+     * 플러그인이 로그인 인사를 가로채 자기 프로필로 로그인을 잇는다(NMS {@code startClientVerification} — Floodgate 등): 사전 로그인 이벤트부터
+     * 서버가 이어 간다. 인사를 서버가 이미 받았거나 로그인 단계가 아니면 아무것도 하지 않는다.
+     *
+     * @param properties 프로필 속성 — {이름, 값, 서명(없으면 null)}
+     * @param address    플러그인이 알려 준 클라이언트 주소(없으면 null)
+     */
+    void verify(java.util.UUID id, String name, java.util.List<String[]> properties, java.net.SocketAddress address);
+
     /** 서버가 지금 쓰고 있는 패킷을 플러그인이 버렸다. */
     void dropped();
 }

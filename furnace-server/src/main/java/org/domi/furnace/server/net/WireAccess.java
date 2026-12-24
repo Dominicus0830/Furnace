@@ -14,6 +14,9 @@ public final class WireAccess {
     /** 이 접속의 지금 처리기(게임 중 설정 단계로 돌아가면 새 처리기로 바뀐다). */
     static final AttributeKey<ConnectionHandler> HANDLER = AttributeKey.valueOf("furnace:connection_handler");
 
+    /** 플러그인이 만든 채널(프로세스 안 연결)의 클라이언트 주소 — 그 채널의 주소 칸은 쓸 수 없다. */
+    static final AttributeKey<java.util.function.Supplier<java.net.SocketAddress>> ADOPTED_REMOTE = AttributeKey.valueOf("furnace:adopted_remote");
+
     private final Attribute<ConnectionHandler> handler;
 
     public WireAccess(Channel channel) { this.handler = channel.attr(HANDLER); }
@@ -31,6 +34,14 @@ public final class WireAccess {
     public boolean defer(Runnable task) {
         ConnectionHandler h = handler.get();
         return h != null && h.defer(task);
+    }
+
+    public void verify(java.util.UUID id, String name, java.util.List<String[]> properties, java.net.SocketAddress address) {
+        ConnectionHandler h = handler.get();
+        if (h == null) return;
+        var list = new java.util.ArrayList<org.domi.furnace.server.players.GameProfile.Property>(properties.size());
+        for (String[] p : properties) list.add(new org.domi.furnace.server.players.GameProfile.Property(p[0], p[1], p[2]));
+        h.verifyAs(new org.domi.furnace.server.players.GameProfile(id, name, java.util.List.copyOf(list)), address);
     }
 
     public void dropped() {
