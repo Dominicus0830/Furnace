@@ -154,6 +154,15 @@ public final class NeighborUpdater {
         return true;
     }
 
+    /** 그 칸 둘레 여섯 칸에 모양 갱신을 보내도 아무 일도 없는가({@link #nothingAround} 의 모양 갱신 판). */
+    boolean quietShapesAround(int x, int y, int z) {
+        if (count > 0 || maxChained == 0 || level.gameEvents().wantsBlockPhysics()) return false;
+        for (int d = 0; d < 6; d++) {
+            if (!inert(level.getBlockState(x + Dir.DX[d], y + Dir.DY[d], z + Dir.DZ[d]), BlockBehaviors.SHAPE_INERT)) return false;
+        }
+        return true;
+    }
+
     /** B.updateNeighbourShapes 와 같다 — 모양 갱신에 반응 없는 이웃은 좌표 객체도 요청도 만들지 않고 지난다. */
     void updateNeighbourShapes(int state, Pos pos, int flags, int recursionLeft) {
         boolean plain = count == 0 && maxChained != 0 && !level.gameEvents().wantsBlockPhysics();

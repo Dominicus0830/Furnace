@@ -41,14 +41,28 @@ public class MassBench extends JavaPlugin {
         }
         try { java.nio.file.Files.writeString(java.nio.file.Path.of("trace-" + how + ".txt"), out, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException e) { e.printStackTrace(); }
     }
+    /** 시험용: -Dmb.sample=<스레드 이름> 의 줄기를 2ms 마다 떠서 표본 파일로(JFR 이 깊은 줄기를 놓칠 때). */
+    static void sampler(String name) {
+        Thread t = new Thread(() -> {
+            Thread target = Thread.getAllStackTraces().keySet().stream().filter(x -> x.getName().equals(name)).findFirst().orElseThrow();
+            StringBuilder out = new StringBuilder(); long end = System.nanoTime() + 20_000_000_000L;
+            while (System.nanoTime() < end) {
+                try { Thread.sleep(2); } catch (InterruptedException e) { return; }
+                StackTraceElement[] st = target.getStackTrace(); if (st.length < 8 || target.getState() != Thread.State.RUNNABLE) continue;
+                out.append("S\n"); for (StackTraceElement e : st) out.append(e.getClassName()).append('.').append(e.getMethodName()).append(':').append(e.getLineNumber()).append('\n');
+            }
+            try { java.nio.file.Files.writeString(java.nio.file.Path.of("samples.txt"), out); } catch (java.io.IOException e) { e.printStackTrace(); }
+        }, "sampler"); t.setDaemon(true); t.start();
+    }
     void begin() {
+        if (System.getProperty("mb.sample") != null) sampler(System.getProperty("mb.sample"));
         w = Bukkit.getWorlds().get(0);
         cmd("forceload add -32 -32 159 159"); cmd("gamerule doMobSpawning false"); cmd("gamerule maxCommandChainLength 1000000"); cmd("gamerule commandModificationBlockLimit 1000000");
         BlockData stone = Material.STONE.createBlockData(), air = Material.AIR.createBlockData();
         if (Boolean.getBoolean("mb.verify")) { cmd("gamerule randomTickSpeed 0"); cmd("gamerule doTileDrops false"); Bukkit.getScheduler().runTaskLater(this, () -> verify(Integer.getInteger("mb.from", 0)), 60); return; }
         scenes.add(new Scene("settype", i -> { Material m = i % 2 == 0 ? Material.STONE : Material.AIR; for (int y = Y; y < Y + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) w.getBlockAt(x, y, z).setType(m); }));
         scenes.add(new Scene("nophysics", i -> area(false, i % 2 == 0 ? stone : air)));
-        scenes.add(new Scene("gettype", i -> { int n = 0; for (int y = Y; y < Y + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (w.getBlockAt(x, y, z).getType() == Material.STONE) n++; if (n < 0) System.out.println(n); }));
+        scenes.add(new Scene("gettype", i -> { int n = 0; for (int k = Integer.getInteger("mb.inner", 1); k > 0; k--) for (int y = Y; y < Y + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) if (w.getBlockAt(x, y, z).getType() == Material.STONE) n++; if (n < 0) System.out.println(n); }));
         BlockData stair = Bukkit.createBlockData("oak_stairs[facing=east,half=top]");
         scenes.add(new Scene("stairs", i -> area(true, i % 2 == 0 ? stair : air)));
         scenes.add(new Scene("state", i -> { Material m = i % 2 == 0 ? Material.STONE : Material.AIR; for (int y = Y; y < Y + H; y++) for (int z = 0; z < S; z++) for (int x = 0; x < S; x++) { BlockState st = w.getBlockAt(x, y, z).getState(); st.setType(m); st.update(true, false); } }));

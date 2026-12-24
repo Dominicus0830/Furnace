@@ -114,7 +114,10 @@ public class CraftBlock implements Block {
     public Chunk getChunk() { return new org.bukkit.craftbukkit.CraftChunk(dimension, pos.chunkX(), pos.chunkZ()); }
 
     @Override
-    public Material getType() { return Compat.material(currentData().type()); }
+    public Material getType() {
+        Material now = shown == null ? Compat.ownedMaterial(dimension, pos) : null;
+        return now != null ? now : Compat.material(currentData().type());
+    }
 
     @Override
     public BlockData getBlockData() { return CompatBlockData.of(currentData()); }

@@ -71,7 +71,8 @@ class SendCommandsEventTest {
                 assertFalse(c.getCommands().contains("newcmd"));
             });
             TestPlayer tp = server.join("Dana");
-            server.tick(2);
+            // 트리는 명령 스레드 → 전역 → 명령 스레드를 거쳐 온다 — 틱 수가 아니라 도착을 기다린다
+            server.tickUntil(() -> !tp.received(PacketTypes.Clientbound.COMMANDS).isEmpty(), "command tree sent to the client");
             var trees = tp.received(PacketTypes.Clientbound.COMMANDS);
             assertFalse(trees.isEmpty());
             var last = trees.get(trees.size() - 1);

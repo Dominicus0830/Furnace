@@ -43,7 +43,8 @@ public final class NmsBlocks {
     private static final class Table {
         final NmsDefaultedRegistry<Block> registry = REGISTRY;
         final Block[] byBase;
-        final int[] baseIds;
+        /** 상태 번호 → 상태. 블록을 읽을 때마다 거치므로 찾지 않고 배열 칸 하나로. */
+        final BlockState[] states;
         final int stateCount;
         final Map<String, Block> byItem = new HashMap<>();
 
@@ -54,7 +55,7 @@ public final class NmsBlocks {
             }
             blocks.sort(Comparator.comparingInt(Block::furnaceBaseStateId));
             byBase = blocks.toArray(Block[]::new);
-            baseIds = new int[byBase.length];
+            int[] baseIds = new int[byBase.length];
             int next = 0;
             for (int i = 0; i < byBase.length; i++) {
                 Block b = byBase[i];
@@ -64,6 +65,10 @@ public final class NmsBlocks {
                 baseIds[i] = next;
                 next += b.furnaceStateCount();
                 registry.add(b.furnaceKey(), b);
+            }
+            states = new BlockState[next];
+            for (int i = 0; i < byBase.length; i++) {
+                for (int k = 0; k < byBase[i].furnaceStateCount(); k++) states[baseIds[i] + k] = byBase[i].furnaceState(k);
             }
             if (next != types.stateCount()) throw new IllegalStateException("state count differs: block sum=" + next + " server=" + types.stateCount());
             stateCount = next;
@@ -114,12 +119,8 @@ public final class NmsBlocks {
 
     /** 상태 번호의 상태. 범위 밖이면 null. */
     public static BlockState state(int id) {
-        Table t = table();
-        if (id < 0 || id >= t.stateCount) return null;
-        int i = java.util.Arrays.binarySearch(t.baseIds, id);
-        if (i < 0) i = -i - 2;
-        Block b = t.byBase[i];
-        return b.furnaceState(id - t.baseIds[i]);
+        BlockState[] all = table().states;
+        return id < 0 || id >= all.length ? null : all[id];
     }
 
     /** 상태 번호의 개수(1.21.1 = 26684). */

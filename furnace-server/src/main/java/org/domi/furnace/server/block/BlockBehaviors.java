@@ -10,13 +10,15 @@ public final class BlockBehaviors {
 
     private static final Map<String, IntFunction<BlockBehavior>> FACTORIES = new HashMap<>();
     private static volatile BlockBehavior[] byBlock;
-    /** 상태별 이웃 반응 없음 표({@link #SHAPE_INERT}·{@link #NEIGHBOR_INERT}). byBlock 보다 먼저 채운다. */
+    /** 상태별 이웃 반응 없음 표({@link #SHAPE_INERT}·{@link #NEIGHBOR_INERT}·{@link #PLACE_INERT}). byBlock 보다 먼저 채운다. */
     private static byte[] inert;
 
     /** updateShape·updateIndirectNeighbourShapes 를 재정의하지 않은 블록: 이웃 모양이 바뀌어도 자기 상태 그대로고 아무 일도 하지 않는다. */
     public static final int SHAPE_INERT = 1;
     /** neighborChanged 를 재정의하지 않은 블록: 이웃 갱신을 받아도 아무 일도 하지 않는다. */
     public static final int NEIGHBOR_INERT = 2;
+    /** onPlace 를 재정의하지 않은 블록: 놓여도 아무 일도 하지 않는다. */
+    public static final int PLACE_INERT = 4;
 
     /** 정의 종류(예 "minecraft:stair")에 동작 생성자를 등록한다. */
     static void register(String type, IntFunction<BlockBehavior> factory) { FACTORIES.put(type, factory); }
@@ -68,7 +70,8 @@ public final class BlockBehaviors {
         for (int s = 0; s < out.length; s++) {
             out[s] = byClass.computeIfAbsent(arr[b.blockOf(s)].getClass(), c -> (byte) (
                     (overrides(c, "updateShape") || overrides(c, "updateIndirectNeighbourShapes") ? 0 : SHAPE_INERT)
-                    | (overrides(c, "neighborChanged") ? 0 : NEIGHBOR_INERT)));
+                    | (overrides(c, "neighborChanged") ? 0 : NEIGHBOR_INERT)
+                    | (overrides(c, "onPlace") ? 0 : PLACE_INERT)));
         }
         return out;
     }
