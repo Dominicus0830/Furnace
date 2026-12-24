@@ -737,7 +737,9 @@ SCENES = {
 SCENE_VERSION = {'tnt24': 2, 'tnt40': 2}
 # 잠깐 몰리는 장면. /mspt 는 최근 100틱(5초) 창이라 앞뒤의 한가한 틱이 섞이므로 평균은 싣지 않는다(최악·걸린 시간·클릭 반응을 본다).
 # gametime 도 Furnace 는 region 틱과 따로 가므로 '걸린 틱'은 서버끼리 견줄 수 없다.
-BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40')
+BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40', 'sand')
+# 봇 이벤트 루프가 이만큼(ms, p99) 밀리면 클릭 반응에 봇이 밀린 시간이 섞인다. 그 장면은 클릭 반응을 싣지 않는다.
+BOT_LAG_LIMIT = 500
 
 
 def current(rec):
@@ -938,6 +940,10 @@ def cmd_report(args):
                 keys += [k for k in r.get('metrics', {}) if k not in keys]
         if scene in BURST:
             keys = [k for k in keys if k not in ('mspt_avg', 'ticks')]
+        lags = {s: [r['metrics']['bot_lag_p99'] for r in recs[s] if r['ok'] and r['metrics'].get('bot_lag_p99') is not None] for s in got}
+        lagged = any(v and med(v) >= BOT_LAG_LIMIT for v in lags.values())
+        if lagged:
+            keys = [k for k in keys if not k.startswith('ack_')]
         md += [f'## {title} (`{scene}`)', '', '| 항목 | ' + ' | '.join(LABEL[s] for s in got) + ' |', '|---|' + '---|' * len(got)]
         md.append('| 성공한 판 | ' + ' | '.join(f'{sum(r["ok"] for r in recs[s])}/{len(recs[s])}' for s in got) + ' |')
         for k in keys:
@@ -946,6 +952,8 @@ def cmd_report(args):
                 vs = [r['metrics'][k] for r in recs[s] if r['ok'] and r['metrics'].get(k) is not None]
                 cells.append('—' if not vs else fmt(med(vs)) if min(vs) == max(vs) else f'{fmt(med(vs))} ({fmt(min(vs))}~{fmt(max(vs))})')
             md.append(f'| {METRIC.get(k, k)} | ' + ' | '.join(cells) + ' |')
+        if lagged:
+            md += ['', f'클릭 반응은 싣지 않는다. 봇이 받은 패킷을 푸느라 밀려(지연 p99 {BOT_LAG_LIMIT}ms 이상) 서버 차이를 가릴 수 없다.']
         same = terrain_match(work, scene, got, recs)
         if same:
             md += ['', '지형 확인(같은 청크의 높이맵이 Paper 와 같은 비율): ' + ', '.join(f'{LABEL[s]} {v}' for s, v in same.items())]
