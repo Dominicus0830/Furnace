@@ -4037,7 +4037,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** 바닐라 handleInteract: 6칸(제곱 36) 안의 엔티티만. 공격(1)은 때리고, 상호작용(0·2)은 주민이면 거래 화면을 연다. */
+    /** 바닐라·Paper handleInteract: 손이 닿는 엔티티만(상호작용 거리 + 1). 공격(1)은 때리고, 상호작용(0·2)은 주민이면 거래 화면을 연다. */
     private void handleInteractEntity(org.domi.furnace.server.world.Region region, Player p, int entityId, int action, int hand, float hitX, float hitY, float hitZ) {
         if (action != 1 && p.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
@@ -4045,12 +4045,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         Player tp = region.players().get(entityId);
         if (tp != null) {   // 다른 플레이어: 공격만(상호작용은 플레이어에게 할 것이 없다). 관전자는 공격 대신 시점이라 넘어간다
-            double dx = p.x() - tp.x(), dy = p.y() + 1.62 - tp.y(), dz = p.z() - tp.z();
-            if (action == 1 && dx * dx + dy * dy + dz * dz < 36.0) {
+            boolean inReach = p.canInteractWithEntity(tp.boundingBox(), 1.0);
+            if (action == 1 && inReach) {
                 // ServerPlayer.attack: 관전자는 때리지 않고 그 대상의 시점으로
                 if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { if (tp != p) region.setCamera(p, tp); }
                 else region.attackPlayer(p, tp);
-            } else if (action != 1 && tp != p && dx * dx + dy * dy + dz * dz < 36.0) {
+            } else if (action != 1 && tp != p && inReach) {
                 final ItemStack held = p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45);
                 var ge = region.level().gameEvents();
                 if (action == 2 ? ge.playerInteractAtEntity(p, tp, hand, held, hitX, hitY, hitZ) : ge.playerInteractPlayer(p, tp, hand, held)) {
@@ -4067,13 +4067,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (int k = 1; k <= 8 && e == null; k++) {
                 if (region.level().entities().get(entityId - k) instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
                     var part = dragon.partById(entityId);
-                    // 바닐라 handleInteract: canInteractWithEntity(대상 상자, 1.0) — 상자와 눈 위치 거리² < (3 + 1)²
-                    var bb = part.boundingBox();
-                    double ex = p.x(), ey = p.y() + 1.62, ez = p.z();
-                    double dx = Math.max(Math.max(bb.minX() - ex, ex - bb.maxX()), 0.0);
-                    double dy = Math.max(Math.max(bb.minY() - ey, ey - bb.maxY()), 0.0);
-                    double dz = Math.max(Math.max(bb.minZ() - ez, ez - bb.maxZ()), 0.0);
-                    if (action == 1 && dragon.isAlive() && dx * dx + dy * dy + dz * dz < 16.0) region.attackDragonPart(p, part);
+                    if (action == 1 && dragon.isAlive() && p.canInteractWithEntity(part.boundingBox(), 1.0)) region.attackDragonPart(p, part);
                     return;
                 }
             }
@@ -4083,8 +4077,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (elsewhere == null || elsewhere == e) p.gameEvents().useUnknownEntity(p, entityId, action == 1, action == 1 ? 0 : hand, action == 2 ? new double[] {hitX, hitY, hitZ} : null);
         }
         if (e == null || e.isRemoved()) return;
-        double dx = p.x() - e.x(), dy = p.y() + 1.62 - e.y(), dz = p.z() - e.z();
-        if (dx * dx + dy * dy + dz * dz >= 36.0) return;
+        if (!p.canInteractWithEntity(e.boundingBox(), 1.0)) return;
         if (action != 1) {
             var ge = region.level().gameEvents();
             boolean go = action == 2 ? ge.playerInteractAtEntity(p, e, hand, heldBefore, hitX, hitY, hitZ) : ge.playerInteractEntity(p, e, hand, heldBefore);
@@ -4882,15 +4875,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return e == null ? 0 : e.minCost(level);
         }
 
-        /** canInteractWithEntity(box, buffer): 눈 위치에서 상자까지 거리² < (엔티티 상호작용 거리 3 + buffer)². */
-        @Override public boolean canInteractWithEntity(org.domi.furnace.server.entity.AABB box, double buffer) {
-            double ex = p.x(), ey = p.eyeY(), ez = p.z();
-            double dx = Math.max(Math.max(box.minX() - ex, ex - box.maxX()), 0.0);
-            double dy = Math.max(Math.max(box.minY() - ey, ey - box.maxY()), 0.0);
-            double dz = Math.max(Math.max(box.minZ() - ez, ez - box.maxZ()), 0.0);
-            double r = 3.0 + buffer;
-            return dx * dx + dy * dy + dz * dz < r * r;
-        }
+        @Override public boolean canInteractWithEntity(org.domi.furnace.server.entity.AABB box, double buffer) { return p.canInteractWithEntity(box, buffer); }
+
+        @Override public boolean canReachBlock(int[] pos, double buffer) { return p.canInteractWithBlock(pos[0], pos[1], pos[2], buffer); }
 
         @Override public boolean isRiding(Object entity) { return p.vehicle() == entity; }
 

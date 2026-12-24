@@ -1740,7 +1740,7 @@ public final class ServerCore {
 
     /**
      * Paper MinecraftServer.setDifficulty(level, difficulty, ignoreLock): 그 월드 level.dat 만 바꾼다(하드코어면 HARD, 잠겼고 ignoreLock 이
-     * 아니면 그대로). Paper 는 접속자에게 ChangeDifficulty 를 보내지 않는다 — 다음 접속·리스폰·차원 이동 때 보인다. 플러그인 난이도 프로필은 내린다.
+     * 아니면 그대로). 그 월드의 접속자에게 ChangeDifficulty 를 보낸다(Paper PrimaryLevelData.setDifficulty). 플러그인 난이도 프로필은 내린다.
      */
     public void setDifficulty(World w, org.domi.furnace.server.world.Difficulty difficulty, boolean ignoreLock) {
         var d = difficultyOf(w);
@@ -1749,6 +1749,8 @@ public final class ServerCore {
             clearProfileState();
             d.set(d.hardcore() ? org.domi.furnace.server.world.Difficulty.HARD : difficulty);
         }
+        var packet = difficultyPacket(w);
+        for (Player p : players()) if (world(p.dimension()) == w) p.send(packet);
     }
 
     /** 모든 월드를 한 난이도로(Furnace API DifficultySettings.setDifficulty) — 하드코어 월드는 HARD, 접속자에게 자기 월드 값을 알린다. 프로필은 내린다. */
