@@ -8,3 +8,5 @@ furnace-compat-paper/src/shimspec/links-*/*.links merge=union
 furnace-compat-paper/src/shimspec/links-*/*.auto.links !merge
 # 수리 2(2026-12-19): 영역별 *.spec 도 같은 식으로 합친다(87번 손 충돌 가운데 .spec 끝에 줄을 더한 것이 많았다). 겹친 선언은 PortSpec/생성기가 잡고, 열차는 합친 결과를 곧바로 컴파일·대조한다.
 furnace-compat-paper/src/shimspec/*.spec merge=union
+# 이식 장부(2026-12-25): 한 줄이 바닐라 메서드 하나다. 두 가지에서 같은 메서드를 적어 열쇠가 겹치면 mcup.py lint 가 잡고 mcup.py tidy 가 고친다.
+tools/mcup/ledger/*.tsv merge=union
