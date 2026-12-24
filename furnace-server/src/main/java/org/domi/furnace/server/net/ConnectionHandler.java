@@ -4076,6 +4076,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return;
             }
         }
+        if (action != 0 || p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) {
+            interactEntity(region, p, e, action, hand, hitY, heldBefore);
+            return;
+        }
+        // Player.interactOn: 크리에이티브는 상호작용이 줄인 손 스택의 개수를 되돌린다(INTERACT_AT 은 아니다)
+        final int slot = hand == 0 ? p.inventory().heldWindowSlot() : 45;
+        final ItemStack inHand = p.inventory().get(slot);
+        interactEntity(region, p, e, action, hand, hitY, heldBefore);
+        ItemStack after = p.inventory().get(slot), kept = org.domi.furnace.server.block.BlockPlacement.creativeKeeps(inHand, after);
+        if (kept != after) p.inventory().set(slot, kept);
+    }
+
+    /** {@link #handleInteractEntity} 의 상호작용 몸통: 거리·플러그인 이벤트를 지난 뒤. */
+    private void interactEntity(org.domi.furnace.server.world.Region region, Player p, org.domi.furnace.server.entity.Entity e, int action, int hand, float hitY,
+            ItemStack heldBefore) {
         var hooks = e.overrides;
         if (action == 0 && hooks != null && hooks.interact(p, hand)) {   // 사용자 엔티티 종류의 상호작용(Entity#interact 재정의)
             interactedWith(p, heldBefore, e);
