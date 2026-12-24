@@ -85,6 +85,29 @@ class FurnaceCookSpeedMultiplierTest {
         assertEquals(2.0, be.cookSpeedMultiplier);
     }
 
+    /** 바닐라: 용광로·훈연기는 연료를 절반만 태운다. 석탄 1개로 화로 1600틱, 용광로·훈연기 800틱 — 구운 개수는 셋 다 8개. */
+    @Test
+    void blastFurnaceAndSmokerBurnFuelHalfAsLong() throws Exception {
+        String[][] cases = {{"furnace", "raw_iron", "1600"}, {"blast_furnace", "raw_iron", "800"}, {"smoker", "beef", "800"}};
+        for (String[] c : cases) {
+            Rig r = rig(c[0]);
+            var be = r.be();
+            setInput(r, item(c[1], 64));
+            be.items[1] = item("coal", 1);
+            be.tick(r.level());
+            assertEquals(Integer.parseInt(c[2]), be.litTime, c[0]);
+            assertEquals(Integer.parseInt(c[2]), be.litDuration, c[0]);
+            be.load(be.saveWithoutMetadata());
+            assertEquals(0, be.litDuration, c[0] + ": 연료 칸이 비면 0");
+            be.items[1] = item("coal", 1);
+            be.load(be.saveWithoutMetadata());
+            assertEquals(Integer.parseInt(c[2]), be.litDuration, c[0] + ": 불러올 때 남은 연료로 다시 잰다");
+            be.items[1] = ItemStack.EMPTY;
+            for (int i = 0; i < 1700; i++) be.tick(r.level());
+            assertEquals(8, be.items[2].count(), c[0]);
+        }
+    }
+
     /** 굽기를 마친 뒤 다시 잰 총 시간에도 배율이 걸린다(Paper getTotalCookTime(…, multiplier)). 용광로 레시피 시간 100 기준. */
     @Test
     void blastFurnaceAndPostCompletionTotalUseMultiplier() throws Exception {

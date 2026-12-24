@@ -219,7 +219,7 @@ public abstract class DragonPhase {
                     Vec3 toTarget = new Vec3(attackTarget.x() - dragon.x(), 0.0, attackTarget.z() - dragon.z()).normalize();
                     Vec3 facing = new Vec3(Mth.sin(dragon.yRot() * (float) (Math.PI / 180.0)), 0.0, -Mth.cos(dragon.yRot() * (float) (Math.PI / 180.0))).normalize();
                     float f1 = (float) facing.dot(toTarget);
-                    float f = (float) (Math.acos(f1) * 180.0F / (float) Math.PI);
+                    float f = (float) (Math.acos(f1) * (double) (180.0F / (float) Math.PI));
                     f += 0.5F;
                     if (fireballCharge >= 5 && f >= 0.0F && f < 10.0F) {
                         Vec3 view = dragon.viewVector(dragon.xRot(), dragon.yRot());
@@ -460,10 +460,10 @@ public abstract class DragonPhase {
                     Vec3 v = new Vec3(le.x() - dragon.x(), 0.0, le.z() - dragon.z()).normalize();
                     Vec3 v1 = new Vec3(Mth.sin(dragon.yRot() * (float) (Math.PI / 180.0)), 0.0, -Mth.cos(dragon.yRot() * (float) (Math.PI / 180.0))).normalize();
                     float f = (float) v1.dot(v);
-                    float f1 = (float) (Math.acos(f) * 180.0F / (float) Math.PI) + 0.5F;
+                    float f1 = (float) (Math.acos(f) * (double) (180.0F / (float) Math.PI)) + 0.5F;
                     if (f1 < 0.0F || f1 > 10.0F) {
                         double d0 = le.x() - dragon.head.x(), d1 = le.z() - dragon.head.z();
-                        double d2 = Math.clamp(EnderDragon.wrapDegrees(180.0 - Mth.atan2(d0, d1) * 180.0F / (float) Math.PI - dragon.yRot()), -100.0, 100.0);
+                        double d2 = Math.clamp(EnderDragon.wrapDegrees(180.0 - Mth.atan2(d0, d1) * (double) (180.0F / (float) Math.PI) - dragon.yRot()), -100.0, 100.0);
                         dragon.yRotA *= 0.8F;
                         float f2 = (float) Math.sqrt(d0 * d0 + d1 * d1) + 1.0F;
                         float f3 = f2;

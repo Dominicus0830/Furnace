@@ -23,6 +23,7 @@ public final class PlayerDataReload {
         p.loadTags(root);
         p.mergePersistentData(root);
         p.loadFire(root);
+        p.loadMotion(root);
         // Entity.load 의 Pos·Rotation: Paper 는 서버 위치만 바꾸고 클라이언트는 다음 이동 검사에서 그 자리로 당겨진다. 저장된 차원은 보지 않는다.
         p.correctTo(saved.x(), saved.y(), saved.z(), saved.yaw(), saved.pitch());
         return true;
@@ -42,6 +43,7 @@ public final class PlayerDataReload {
     private static void additional(Player p, NbtCompound root, org.domi.furnace.server.entity.ItemStack[] slots, RecipeManager recipes) {
         p.loadAttributes(root);   // 바닐라 순서: attributes → active_effects → Health
         p.vitals().reload(root);
+        p.loadSleepTimer(root);
         int selected = root.getIntOr0("SelectedItemSlot");
         try (var held = p.menuLock().hold()) {   // 클라이언트 인벤토리는 다음 틱 broadcastChanges 가 맞춘다(Paper 와 같다)
             p.inventory().load(slots);

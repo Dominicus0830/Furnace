@@ -449,4 +449,20 @@ class PlayerVitalsTest {
         assertEquals(7, values[1]);
         assertEquals(2, p.stats().get("minecraft:jump"), "취소하면 올리지 않는다");
     }
+
+    /** 바닐라 Player.enchantmentSeed: 새 플레이어는 0 이고, 저장본에서 읽은 값이 0 이면 그때 뽑는다. */
+    @Test
+    void newPlayerHasZeroEnchantmentSeedUntilLoaded() {
+        assertEquals(0, v.enchantmentSeed());
+        var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        tag.putInt("XpSeed", 1234);
+        v.load(tag);
+        assertEquals(1234, v.enchantmentSeed());
+        boolean drawn = false;
+        for (int i = 0; i < 3 && !drawn; i++) {
+            v.load(new org.domi.furnace.server.net.io.nbt.NbtCompound());
+            drawn = v.enchantmentSeed() != 0;
+        }
+        assertTrue(drawn, "저장본의 0 은 새 시드로");
+    }
 }

@@ -22,7 +22,7 @@ public final class NbtCompound {
 
     public void putByte(String k, byte v) { tags.put(k, v); }
     public void putInt(String k, int v) { tags.put(k, v); }
-    public void putDouble(String k, double v) { tags.put(k, v); }
+    public void putDouble(String k, double v) { tags.put(k, v == 0.0 ? 0.0 : v); }
     public void putLong(String k, long v) { tags.put(k, v); }
     public void putByteArray(String k, byte[] v) { tags.put(k, v); }
     public void putString(String k, String v) { tags.put(k, v); }
@@ -30,9 +30,16 @@ public final class NbtCompound {
     public void putIntArray(String k, int[] v) { tags.put(k, v); }
     public void putList(String k, NbtList v) { tags.put(k, v); }
     public void putCompound(String k, NbtCompound v) { tags.put(k, v); }
-    public void put(String k, Object v) { tags.put(k, v); }
+    public void put(String k, Object v) { tags.put(k, canonicalZero(v)); }
     public void putShort(String k, short v) { tags.put(k, v); }
-    public void putFloat(String k, float v) { tags.put(k, v); }
+    public void putFloat(String k, float v) { tags.put(k, v == 0.0F ? 0.0F : v); }
+
+    /** 바닐라 DoubleTag·FloatTag.valueOf: -0.0 은 +0.0 으로 적힌다. */
+    static Object canonicalZero(Object v) {
+        if (v instanceof Double d && d == 0.0) return 0.0;
+        if (v instanceof Float f && f == 0.0F) return 0.0F;
+        return v;
+    }
     public void putBoolean(String k, boolean v) { tags.put(k, (byte) (v ? 1 : 0)); }
 
     /** 바닐라 contains(k, 99): 숫자 태그(byte..double)인가. */

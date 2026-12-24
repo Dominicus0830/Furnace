@@ -32,7 +32,10 @@ public final class AttributeMap {
             byId[k.id()] = self[0];
             return self[0];
         });
-        if (added[0]) version++;   // 새 속성도 저장·스냅샷에 들어가므로 바뀐 것으로 센다(바닐라 registerAttribute 처럼 클라이언트로는 보내지 않는다)
+        if (added[0]) {
+            r.markPresent();
+            version++;   // 새 속성도 저장·스냅샷에 들어가므로 바뀐 것으로 센다(바닐라 registerAttribute 처럼 클라이언트로는 보내지 않는다)
+        }
         return r;
     }
 
@@ -40,6 +43,17 @@ public final class AttributeMap {
         register(a).setBaseValue(base);
         dirty.clear();
         toUpdate.clear();   // 처음 설정은 바뀜으로 치지 않는다(처음 보일 때 전부 보낸다)
+        return this;
+    }
+
+    /**
+     * 공급자(바닐라 AttributeSupplier) 채우기가 끝났다. 지금 있는 것은 값만 읽히는 틀이고, 저장·전송 목록에는 그 뒤에 실제로 쓰인 것
+     * ({@link AttributeInstance#materialize})만 든다. {@link #snapshot}(플러그인이 보는 값)은 그대로 전부다.
+     */
+    public AttributeMap supplierDone() {
+        for (AttributeInstance i : instances.values()) i.unmaterialize();
+        dirty.clear();
+        toUpdate.clear();
         return this;
     }
 
@@ -88,10 +102,10 @@ public final class AttributeMap {
         return i == null ? a.defaultValue() : i.baseValue();
     }
 
-    /** 처음 보일 때 보낼 속성들(syncable 전부). */
+    /** 처음 보일 때 보낼 속성들(바닐라 getSyncableAttributes: 만들어진 것 중 syncable). */
     public List<AttributeInstance> syncable() {
         List<AttributeInstance> out = new ArrayList<>();
-        for (AttributeInstance i : instances.values()) if (i.attribute().syncable()) out.add(i);
+        for (AttributeInstance i : instances.values()) if (i.present() && i.attribute().syncable()) out.add(i);
         return out;
     }
 
@@ -144,10 +158,11 @@ public final class AttributeMap {
 
     public NbtList save() { return save((a, id) -> false); }
 
-    /** skip 이 참인 수정자는 빼고 저장한다(바닐라 AttributeInstance.save 는 permanent 수정자만 — 장비·효과 같은 transient 는 뺀다). */
+    /** 바닐라처럼 만들어진 속성만, 그중 skip 이 참인 수정자는 빼고 저장한다(바닐라 AttributeInstance.save 는 permanent 수정자만 — 장비 같은 transient 는 뺀다). */
     public NbtList save(java.util.function.BiPredicate<Attribute, String> skip) {
         NbtList list = new NbtList((byte) 10);
         for (AttributeInstance i : instances.values()) {
+            if (!i.present()) continue;
             NbtCompound t = new NbtCompound();
             t.putString("id", i.attribute().name());
             t.put("base", i.baseValue());
@@ -173,6 +188,7 @@ public final class AttributeMap {
             Attribute a = Attribute.byName(id);
             AttributeInstance i = a == null ? null : instances.get(a);
             if (i == null) continue;
+            i.materialize();   // 바닐라 load 는 getInstance 를 거친다 — 파일에 있던 속성은 값이 같아도 다시 저장한다
             if (t.tags().get("base") instanceof Number n) i.setBaseValue(n.doubleValue());
             i.removeModifiers();   // 바닐라 load 는 비우지 않는다(만들 때 단 기본 수정자는 남는다) — 달라질 수 있는 가정: 저장 목록이 그 상태를 이미 담는다
             if (t.tags().get("modifiers") instanceof NbtList mods) {
@@ -184,6 +200,6 @@ public final class AttributeMap {
                 }
             }
         }
-        dirty.clear();
+        // 바닐라는 읽은 속성을 바뀐 것으로 남긴다(페어링 뒤 첫 갱신에 한 번 더 나간다)
     }
 }

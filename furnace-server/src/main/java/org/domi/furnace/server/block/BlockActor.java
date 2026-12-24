@@ -151,6 +151,9 @@ public interface BlockActor {
     /** 눈이 물에 잠겼는가(Entity.isEyeInFluid(#water) — 지난 틱 값). */
     default boolean eyeInWater() { return false; }
 
+    /** 바닐라 getDestroySpeed 는 물속에서 getAttribute(SUBMERGED_MINING_SPEED) 를 거친다(그 속성이 저장·전송 대상이 된다). */
+    default void touchSubmergedMiningSpeed() {}
+
     /** 머리 칸 장비(물속 채굴 속도 — 친수성). */
     default ItemStack headItem() { return ItemStack.EMPTY; }
 
@@ -197,6 +200,7 @@ public interface BlockActor {
         f *= (float) org.domi.furnace.server.entity.PlayerAttributes.value(
                 org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED, hand, armor, fx);
         if (eyeInWater()) {
+            touchSubmergedMiningSpeed();
             f *= (float) org.domi.furnace.server.entity.PlayerAttributes.value(
                     org.domi.furnace.server.attribute.Attribute.SUBMERGED_MINING_SPEED, hand, armor, fx);
         }

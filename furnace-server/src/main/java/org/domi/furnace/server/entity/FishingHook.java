@@ -81,8 +81,8 @@ public class FishingHook extends Projectile {
         vy *= my;
         vz *= mz;
         setDeltaMovement(vx, vy, vz);
-        setYRot((float) (Mth.atan2(vx, vz) * 180.0F / (float) Math.PI));
-        setXRot((float) (Mth.atan2(vy, Math.sqrt(vx * vx + vz * vz)) * 180.0F / (float) Math.PI));
+        setYRot((float) (Mth.atan2(vx, vz) * (double) (180.0F / (float) Math.PI)));
+        setXRot((float) (Mth.atan2(vy, Math.sqrt(vx * vx + vz * vz)) * (double) (180.0F / (float) Math.PI)));
         yRotO = yRot();
         xRotO = xRot();
     }
@@ -225,8 +225,8 @@ public class FishingHook extends Projectile {
     /** Projectile.updateRotation. */
     private void updateRotation() {
         double h = Math.sqrt(vx() * vx() + vz() * vz());
-        setXRot(lerpRotation(xRotO, (float) (Mth.atan2(vy(), h) * 180.0F / (float) Math.PI)));
-        setYRot(lerpRotation(yRotO, (float) (Mth.atan2(vx(), vz()) * 180.0F / (float) Math.PI)));
+        setXRot(lerpRotation(xRotO, (float) (Mth.atan2(vy(), h) * (double) (180.0F / (float) Math.PI))));
+        setYRot(lerpRotation(yRotO, (float) (Mth.atan2(vx(), vz()) * (double) (180.0F / (float) Math.PI))));
     }
 
     /** shouldStopFishing: 소유자가 살아 있고 어느 손에든 낚싯대가 있고 32 칸 안이면 계속, 아니면 없앤다. */

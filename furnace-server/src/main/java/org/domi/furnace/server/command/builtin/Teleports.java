@@ -32,8 +32,8 @@ public final class Teleports {
     public static float[] lookAt(double x, double y, double z, double[] target) {
         double dx = target[0] - x, dy = target[1] - y, dz = target[2] - z;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
-        float pitch = wrapDegrees((float) -(org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, horizontal) * 180.0F / (float) Math.PI));
-        float yaw = wrapDegrees((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F);
+        float pitch = wrapDegrees((float) -(org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, horizontal) * (double) (180.0F / (float) Math.PI)));
+        float yaw = wrapDegrees((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F);
         return new float[] {yaw, pitch};
     }
 

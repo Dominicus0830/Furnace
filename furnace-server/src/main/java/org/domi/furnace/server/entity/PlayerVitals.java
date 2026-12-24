@@ -263,7 +263,6 @@ public class PlayerVitals {
 
     public PlayerVitals(Player player) {
         this.player = player;
-        this.xpSeed = java.util.concurrent.ThreadLocalRandom.current().nextInt();
     }
 
     public void env(Env env) { this.env = env; }
@@ -553,7 +552,7 @@ public class PlayerVitals {
         Packet abilitiesPkt;
         synchronized (this) {
             if (mode == gameMode) return false;
-            previousGameMode = gameMode;
+            previousGameMode = gameMode;   // Paper 와 같다(바닐라 1.21.1 은 이전 모드를 바꾸지 않는다 — 플러그인 getPreviousGameMode 때문에 Paper 를 따름)
             gameMode = mode;
             abilities.applyGameMode(mode);
             abilitiesPkt = abilities.packet();
@@ -792,6 +791,7 @@ public class PlayerVitals {
      * b 가 0 이하면 난수를 쓰지 않고 1 깎는다(단락 평가 그대로). 난수는 플레이어 난수.
      */
     private int decreaseAirSupply(int current) {
+        player.attributes().get(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS).materialize();   // 바닐라 getAttribute
         double b = oxygenBonus;
         return b > 0.0 && player.random().nextDouble() >= 1.0 / (b + 1.0) ? current : current - 1;
     }
@@ -975,7 +975,7 @@ public class PlayerVitals {
     /** 바닐라 ServerPlayer.indicateDamage: 방패로 막지 않았으면 피격 방향(도)을 hurt_animation 으로 보낸다(화면 기울임). */
     private void indicateDamage(double dx, double dz) {
         if (lastHurtBlocked) return;
-        hurtDir = (float) (Math.atan2(dz, dx) * 180.0F / (float) Math.PI - player.yaw());
+        hurtDir = (float) (Math.atan2(dz, dx) * (double) (180.0F / (float) Math.PI) - player.yaw());
         player.send(new org.domi.furnace.server.net.protocol.play.HurtAnimation(player.entityId(), hurtDir));
     }
 

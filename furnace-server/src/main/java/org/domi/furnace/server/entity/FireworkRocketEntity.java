@@ -194,8 +194,8 @@ public class FireworkRocketEntity extends Projectile {
             }
         }
         double h = Math.sqrt(vx() * vx() + vz() * vz());
-        setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vx(), vz()) * 180.0F / (float) Math.PI)));
-        setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vy(), h) * 180.0F / (float) Math.PI)));
+        setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vx(), vz()) * (double) (180.0F / (float) Math.PI))));
+        setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vy(), h) * (double) (180.0F / (float) Math.PI))));
         if (life == 0 && !isSilent()) level.playSound(null, x(), y(), z(), "minecraft:entity.firework_rocket.launch", "ambient", 3.0F, 1.0F);
         life++;
         if (life > lifetime && level.gameEvents().fireworkExplode(this)) explode();   // Bukkit FireworkExplodeEvent

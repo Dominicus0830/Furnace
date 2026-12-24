@@ -194,8 +194,8 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         double mx = vx(), my = vy(), mz = vz();
         if (mx * mx + my * my + mz * mz != 0.0) {
             double h = Math.sqrt(mx * mx + mz * mz);
-            setYRot((float) (Mth.atan2(mz, mx) * 180.0F / (float) Math.PI) + 90.0F);
-            setXRot((float) (Mth.atan2(h, my) * 180.0F / (float) Math.PI) - 90.0F);
+            setYRot((float) (Mth.atan2(mz, mx) * (double) (180.0F / (float) Math.PI)) + 90.0F);
+            setXRot((float) (Mth.atan2(h, my) * (double) (180.0F / (float) Math.PI)) - 90.0F);
             while (xRot() - xRotO < -180.0F) xRotO -= 360.0F;
             while (xRot() - xRotO >= 180.0F) xRotO += 360.0F;
             while (yRot() - yRotO < -180.0F) yRotO -= 360.0F;

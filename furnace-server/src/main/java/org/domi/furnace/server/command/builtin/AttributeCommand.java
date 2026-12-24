@@ -223,7 +223,7 @@ public final class AttributeCommand {
     }
 
     static int opRemoveModifier(CommandSource s, Rider r, Attribute a, String id) throws CommandSyntaxException {
-        if (!instance(r, a).removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
+        if (!instance(r, a).materialize().removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
         s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.remove.success", id, attrName(a), name(r)), true);
         return 1;
     }

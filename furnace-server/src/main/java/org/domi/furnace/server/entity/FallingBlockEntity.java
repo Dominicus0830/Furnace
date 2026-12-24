@@ -19,6 +19,7 @@ import org.domi.furnace.server.block.types.AnvilBlock;
 import org.domi.furnace.server.block.types.ConcretePowderBlock;
 import org.domi.furnace.server.block.types.FallingBlock;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.protocol.play.BlockUpdate;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.item.FallingBlockEntity")
@@ -157,6 +158,8 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
                                 return;
                             }
                             if (level.setBlock(pos, place, 3)) {
+                                // 바닐라: 틱 끝 청크 묶음을 기다리지 않고 바로 알린다(엔티티가 먼저 사라져 칸이 비어 보이지 않게).
+                                if (tracker != null) tracker.broadcast(new BlockUpdate(pos.x(), pos.y(), pos.z(), level.clientBlockState(pos)));
                                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                                 behavior.onLand(level, pos, place, replaced, isSilent());
                                 applyBlockData(pos, place);

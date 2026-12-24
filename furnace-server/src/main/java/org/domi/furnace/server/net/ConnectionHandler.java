@@ -2308,7 +2308,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
                 onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
                     World w = world;
-                    writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, ig, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
+                    writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
                     var io = w.playerIo();
                     var dir = w.worldDir();
                     p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));   // RootVehicle 은 주인 region 이 덧쓴다
@@ -2386,6 +2386,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (saved != null && saved.root() != null) {
             p.loadAttributes(saved.root());   // 바닐라 순서: attributes → active_effects → Health
             vitals.load(saved.root());
+            p.loadSleepTimer(saved.root());
         }
         org.domi.furnace.server.world.GameMode forced = coreJ != null ? coreJ.forcedGameMode() : null;
         org.domi.furnace.server.world.GameMode defaultMode = coreJ != null ? coreJ.defaultGameMode() : org.domi.furnace.server.world.GameMode.CREATIVE;
@@ -2571,6 +2572,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.loadPersistentData(saved.root());
             p.loadShoulders(saved.root());
             p.loadFire(saved.root());
+            p.loadMotion(saved.root());
         }
         // Paper placeNewPlayer(Fire-PlayerJoinEvent-when-Player-is-actually-ready): 위치 → server_data → 접속자 목록에 넣기(탭·추적 보류)
         // → 보스바 → PlayerJoinEvent·접속 알림 → 탭(본인, 그다음 기존 접속자) → sendLevelInfo → 청크 중심 → 인벤토리
@@ -6291,6 +6293,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var level = region.level();
             level.ackBlockChangesUpTo(actor, seq);
             ItemStack head = inv.get(5);
+            boolean[] cancelled = new boolean[1];   // 플러그인이 우클릭·설치를 취소했나(되돌려 보낼 때 블록 엔티티까지)
             var pa = new org.domi.furnace.server.block.BreakerActor(actor, main, off, head, permission, false, heldSlot) {
                 @Override
                 protected void brokenEvent(int h, ItemStack broken) { region.broadcastEntityEvent(actor, (byte) (47 + h)); }
@@ -6352,7 +6355,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     org.domi.furnace.server.ServerCore pc = login.core;
                     if (pc == null || !pc.gameEvents().wantsBlockPlace()) return true;
                     boolean ok = pc.gameEvents().blockPlace(actor, p, state, level.getBlockState(p), against, before, hand == 0);
-                    if (!ok) org.domi.furnace.server.plugin.ClientResync.hands(actor);   // 클라이언트가 먼저 줄인 손 아이템을 되돌린다(칸은 호출 뒤 sendBlockState)
+                    if (!ok) {
+                        cancelled[0] = true;
+                        org.domi.furnace.server.plugin.ClientResync.hands(actor);   // 클라이언트가 먼저 줄인 손 아이템을 되돌린다(칸은 호출 뒤 sendBlockState)
+                    }
                     return ok;
                 }
             };
@@ -6365,16 +6371,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return;
             }
             if (actor.followsBehaviorUse(hand, false)) {   // 플러그인 아이템 동작이 받아들인 클릭에 딸려 온 왼손 패킷: 클라이언트 예측만 되돌린다
-                sendBlockState(actor, region, pos);
-                sendBlockState(actor, region, pos.relative(face));
+                sendBlockState(actor, region, pos, true);
+                sendBlockState(actor, region, pos.relative(face), true);
                 org.domi.furnace.server.plugin.ClientResync.hand(actor, hand);
                 return;
             }
             int maxY = level.maxBuildHeight();
             if (bp[1] < maxY) {
                 org.domi.furnace.server.ServerCore c = login.core;
-                if ((c == null || c.mayInteract(actor, bp[0], bp[2]))
-                        && interactAllowed(c, actor, hand, bp, face, before, handSlot, level, pos)) {   // 플러그인 PlayerInteractEvent
+                boolean may = c == null || c.mayInteract(actor, bp[0], bp[2]);
+                if (may && !interactAllowed(c, actor, hand, bp, face, before, handSlot, level, pos)) cancelled[0] = true;   // 플러그인 PlayerInteractEvent
+                else if (may) {
                     var r = org.domi.furnace.server.block.BlockPlacement.useItemOn(level, pa, hand, hit);
                     if (r.consumesAction()) pa.trigger("minecraft:any_block_use", pos, before);
                     if (face == org.domi.furnace.server.block.Dir.UP && !r.consumesAction() && bp[1] >= maxY - 1
@@ -6386,8 +6393,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             } else {
                 actor.sendSystemMessage(org.domi.furnace.server.block.BlockPlacement.tooHigh(maxY - 1), true);
             }
-            sendBlockState(actor, region, pos);
-            sendBlockState(actor, region, pos.relative(face));
+            sendBlockState(actor, region, pos, cancelled[0]);
+            sendBlockState(actor, region, pos.relative(face), cancelled[0]);
             for (int h = 0; h < 2; h++) {
                 if (!pa.handChanged(h)) continue;
                 int slot = h == 0 ? heldSlot : 45;
@@ -6430,18 +6437,23 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return false;
     }
 
-    /** 그 칸의 지금 상태를 행위자에게(ClientboundBlockUpdatePacket(level, pos)). 다른 region 의 칸은 그 region 에서 읽어 보낸다. */
-    private void sendBlockState(Player actor, Region here, org.domi.furnace.server.block.Pos p) {
-        if (p.y() < world.dimensionType().minY() || p.y() >= world.dimensionType().maxY()) {
-            org.domi.furnace.server.plugin.ClientResync.block(actor, here.level(), p);
-            return;
-        }
-        if (here.level().hasChunkAt(p)) {
-            org.domi.furnace.server.plugin.ClientResync.block(actor, here.level(), p);
+    /**
+     * 그 칸의 지금 상태를 행위자에게(바닐라 ClientboundBlockUpdatePacket(level, pos) 하나). 플러그인이 취소한 우클릭(withEntity)이면 블록 엔티티까지
+     * (docs/api/event-cancel-contract.md). 다른 region 의 칸은 그 region 에서 읽어 보낸다.
+     */
+    private void sendBlockState(Player actor, Region here, org.domi.furnace.server.block.Pos p, boolean withEntity) {
+        boolean inWorld = p.y() >= world.dimensionType().minY() && p.y() < world.dimensionType().maxY();
+        if (!inWorld || here.level().hasChunkAt(p)) {
+            if (withEntity) org.domi.furnace.server.plugin.ClientResync.block(actor, here.level(), p);
+            else actor.send(new org.domi.furnace.server.net.protocol.play.BlockUpdate(p.x(), p.y(), p.z(), here.level().clientBlockState(p)));
             return;
         }
         // 다른 region 의 칸(합쳐지기 전). 주인이 없는 칸이면 클라도 그 청크가 없다 — 보낼 것 없음.
-        if (world.regionizer().ownerOf(p.x() >> 4, p.z() >> 4) != null) world.runAt(p.x(), p.z(), r -> r.resendBlock(actor, p.x(), p.y(), p.z()));
+        if (world.regionizer().ownerOf(p.x() >> 4, p.z() >> 4) == null) return;
+        world.runAt(p.x(), p.z(), r -> {
+            if (withEntity) r.resendBlock(actor, p.x(), p.y(), p.z());
+            else r.resendBlockState(actor, p.x(), p.y(), p.z());
+        });
     }
 
     /** 위치 기준 발전 과제(placed_block·item_used_on_block·default_block_use·any_block_use). */
@@ -6834,14 +6846,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void saveOnLine(Player p, org.domi.furnace.server.entity.PlayerData.QuitSave quitSave) {
         final double sx = ix, sy = iy, sz = iz;
         final float syaw = iyaw, spitch = ipitch;
-        final boolean sg = ig;
         final long seq = org.domi.furnace.server.entity.PlayerData.nextSeq();
         final World w = world;
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable save = () -> {
             if (!done.compareAndSet(false, true)) return;
             try {
-                writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, sg, seq);
+                writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, seq);
             } finally {
                 quitSave.release();
             }
@@ -6870,21 +6881,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = player;
         if (p == null) return;
         // IO 전용 최신 위치(Player.x()는 region drain 전이면 0,0,0)
-        writePlayerSnapshot(p, world, ix, iy, iz, iyaw, ipitch, ig, org.domi.furnace.server.entity.PlayerData.nextSeq());
+        writePlayerSnapshot(p, world, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq());
     }
 
     /** 인벤토리·나머지 필드를 지금 떠서 플레이어 데이터 직렬 실행기에 넣는다. 위치·순서 번호는 부르는 쪽이 뜬 값. 어느 스레드에서나. */
-    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, boolean sg, long seq) {
-        writePlayerSnapshot(p, world, sx, sy, sz, syaw, spitch, sg, seq, true, null);
+    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, long seq) {
+        writePlayerSnapshot(p, world, sx, sy, sz, syaw, spitch, seq, true, null);
     }
 
     /**
      * @param statsToo 통계·발전 과제도 쓴다(퇴장·자동 저장 — 바닐라 savePlayerData). Paper saveData 는 플레이어 파일만 쓴다.
      * @param written 파일을 다 쓰면(또는 못 쓰면) 완료한다. null 이면 알리지 않는다.
      */
-    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, boolean sg, long seq,
+    private void writePlayerSnapshot(Player p, World world, double sx, double sy, double sz, float syaw, float spitch, long seq,
                                      boolean statsToo, java.util.concurrent.CompletableFuture<Void> written) {
         final ItemStack[] snapshot = inv.snapshot();
+        final boolean onGround = p.motion().serverOnGround();   // 바닐라 onGround 한 칸(패킷 값 또는 서버 travel 의 결과) — 패킷 값(ig)만이 아니다
         final var extra = p.vitals().saveData();
         extra.putInt("SelectedItemSlot", inv.selected());
         if (org.domi.furnace.server.entity.PlayerData.hasItemRegistry()) {   // 엔더 상자(바닐라 EnderItems)
@@ -6898,6 +6910,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.saveShoulders(extra);
         p.saveFire(extra);
         p.saveAttributes(extra);
+        p.saveMotion(extra);
         p.savePlayHistory(extra);
         final var advancements = statsToo ? p.advancements() : null;
         final var statsToSave = statsToo ? p.stats() : null;
@@ -6905,7 +6918,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             world.playerIo().execute(() -> {   // 읽기와 같은 직렬 실행기(UUID 별 저장→재접속 읽기 순서)
                 try {
                     org.domi.furnace.server.entity.PlayerData.saveSequenced(seq, world.worldDir(), p.uuid(),
-                            sx, sy, sz, syaw, spitch, sg, snapshot, extra);
+                            sx, sy, sz, syaw, spitch, onGround, snapshot, extra);
                     if (written != null) written.complete(null);
                     if (statsToSave != null) statsToSave.save();
                     if (advancements != null) advancements.save();   // 바닐라 savePlayerData: 플레이어 NBT·통계·발전 과제

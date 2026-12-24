@@ -170,7 +170,7 @@ public class Guardian extends Monster {
                 double dx = wantedX - guardian.x(), dy = wantedY - guardian.y(), dz = wantedZ - guardian.z();
                 double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 double nx = dx / len, ny = dy / len, nz = dz / len;
-                float target = (float) (Mth.atan2(dz, dx) * 180.0F / (float) Math.PI) - 90.0F;
+                float target = (float) (Mth.atan2(dz, dx) * (double) (180.0F / (float) Math.PI)) - 90.0F;
                 guardian.setYRot(rotlerp(guardian.yRot(), target, 90.0F));
                 guardian.setYBodyRot(guardian.yRot());
                 float speed = (float) (speedModifier * guardian.attributeValue(Attribute.MOVEMENT_SPEED));

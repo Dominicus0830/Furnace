@@ -79,8 +79,8 @@ public class EyeOfEnder extends Entity {
         double mx = vx(), my = vy(), mz = vz();
         double nx = x() + mx, ny = y() + my, nz = z() + mz;
         double h = Math.sqrt(mx * mx + mz * mz);
-        setXRot(Projectile.lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(my, h) * 180.0F / (float) Math.PI)));
-        setYRot(Projectile.lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mx, mz) * 180.0F / (float) Math.PI)));
+        setXRot(Projectile.lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(my, h) * (double) (180.0F / (float) Math.PI))));
+        setYRot(Projectile.lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mx, mz) * (double) (180.0F / (float) Math.PI))));
         double ddx = tx - nx, ddz = tz - nz;
         float dist = (float) Math.sqrt(ddx * ddx + ddz * ddz);
         float ang = (float) org.domi.furnace.server.entity.ai.control.Mth.atan2(ddz, ddx);

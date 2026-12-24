@@ -1174,6 +1174,14 @@ public final class Region {
         org.domi.furnace.server.plugin.ClientResync.block(actor, level(), new org.domi.furnace.server.block.Pos(bx, by, bz));
     }
 
+    /** {@link #resendBlock} 중 블록 상태만(바닐라 ClientboundBlockUpdatePacket). */
+    public void resendBlockState(Player actor, int bx, int by, int bz) {
+        world.assertOwns(this);
+        if (ownedChunk(bx >> 4, bz >> 4) == null) return;
+        var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
+        actor.send(new org.domi.furnace.server.net.protocol.play.BlockUpdate(bx, by, bz, level().clientBlockState(pos)));
+    }
+
     /** 틱 끝(이 region 을 돌린 워커): 관측용 예약 틱 수를 맞춘다. 블록 레벨을 아직 만들지 않았으면 예약도 없다. */
     void noteScheduledTicks() {
         RegionLevel l = level;
@@ -4395,7 +4403,7 @@ public final class Region {
 
     /**
      * chunks-per-tick=auto: 바닐라 PlayerChunkSender 처럼 이미 로드된(준비된) 청크만, 클라이언트가 알린 속도(최대 64/틱)만큼 배치로 보낸다.
-     * 아직 없는 청크는 가까운 것부터 생성·디스크 로드를 미리 걸어 두고(동시 진행 상한 world.maxChunkSendsInFlight), 다 되면 다음 틱에 보낸다.
+     * 아직 없는 청크는 가까운 것부터 생성·디스크 로드를 미리 걸어 두고(동시 생성 상한 world.maxChunkSendsInFlight, 디스크 읽기는 64), 다 되면 다음 틱에 보낸다.
      * 예전 방식(숫자)은 준비 안 된 청크도 배치에 넣어 배치 끝(Finished)이 가장 느린 생성을 기다렸고, 동시 진행 상한이 이미 있는 청크까지 막았다.
      */
     private void sendQueuedChunksAuto(Player p) {
@@ -4404,7 +4412,10 @@ public final class Region {
         boolean batchOpen = p.chunkBatchOpen();
         int adaptive = p.chunkSendRate().nextBudget();   // 미확인 배치가 한도면 0 — 그래도 생성 요청은 계속 건다
         int budget = batchOpen ? 0 : p.capChunkBudget(Math.min(Math.max(adaptive, 0), AUTO_MAX_CHUNKS_PER_TICK));
-        int genSlots = world.maxChunkSendsInFlight() - p.chunkPrefetches().size();
+        // 디스크에 있는 청크는 읽기가 싸다. 생성과 같은 상한(4코어에서 16)으로 묶으면 틱마다 16개씩밖에 못 채워, 만든 땅의 시야 32 가
+        // 13초 걸렸다(Paper 11초). 디스크 읽기는 auto 전송 상한(64)까지 걸고, 새로 만드는 청크는 예전 상한을 그대로 쓴다.
+        int loadSlots = Math.max(world.maxChunkSendsInFlight(), AUTO_MAX_CHUNKS_PER_TICK) - p.chunkPrefetches().size();
+        int genSlots = world.maxChunkSendsInFlight() - p.genPrefetches().size();
         // 생성 칸(T-170): 디스크에 없는 청크는 이 수까지만 건다. 다 차면 생성 거리를 넘긴 미리 불러오기 몇 개만 더 보고 그만 훑는다.
         int genFree = Integer.MIN_VALUE;   // 디스크에 없는 청크를 처음 만날 때 센다(원하기 시작한 사람을 바로 인원에 넣으려고)
         int genMisses = 0;
@@ -4417,7 +4428,7 @@ public final class Region {
         // 바닐라 ChunkMap.skipPlayer: 청크를 만들지 않는 관전자는 미리 불러오기(생성·디스크 로드)를 걸지 않고 이미 로드된 것만 받는다
         boolean loadedOnly = skipsGeneration(p);
         var it = p.pendingChunks().iterator();
-        while (it.hasNext() && (batch.size() < budget || (genSlots > 0 && genMisses < GEN_FULL_SCAN) || bodySlots > 0) && scanned++ < AUTO_SCAN_LIMIT) {
+        while (it.hasNext() && (batch.size() < budget || (loadSlots > 0 && genMisses < GEN_FULL_SCAN) || bodySlots > 0) && scanned++ < AUTO_SCAN_LIMIT) {
             ChunkPos cp = it.next();
             if (world.isChunkLoaded(cp.x(), cp.z())) {
                 boolean room = batch.size() < budget;
@@ -4433,16 +4444,16 @@ public final class Region {
                 } else {
                     bodySlots--;   // 창은 배치 다음의 로드된 청크 수 — 준비된 것도 센다(예산 0 인 틱에 대기열 끝까지 훑지 않게)
                 }
-            } else if (!loadedOnly && genSlots > 0 && genMisses < GEN_FULL_SCAN && !p.chunkPrefetches().contains(cp)) {
+            } else if (!loadedOnly && loadSlots > 0 && genMisses < GEN_FULL_SCAN && !p.chunkPrefetches().contains(cp)) {
                 boolean gen = !world.knownOnDisk(cp.x(), cp.z());
                 if (gen && genFree == Integer.MIN_VALUE) genFree = genFree(p);
-                if (gen && (genFree <= 0 || !takeGenToken())) {   // 생성 칸이 없다 — 디스크 청크만 계속 건다
+                if (gen && (genSlots <= 0 || genFree <= 0 || !takeGenToken())) {   // 생성 칸이 없다 — 디스크 청크만 계속 건다
                     genMisses++;
                     continue;
                 }
                 if (!p.chunkPrefetches().add(cp)) { if (gen) releaseGenToken(); continue; }
-                genSlots--;
-                if (gen) { p.genPrefetches().add(cp); genFree--; }
+                loadSlots--;
+                if (gen) { p.genPrefetches().add(cp); genFree--; genSlots--; }
                 // 구독은 updateChunks 가 해 두었으므로 로드된 뒤 유휴 정리로 내려가지 않는다(evictIdleChunks 는 구독자가 있으면 건너뛴다).
                 startPrefetch(p, cp, gen);
             }

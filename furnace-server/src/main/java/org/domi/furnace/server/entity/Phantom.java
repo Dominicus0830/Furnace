@@ -178,7 +178,7 @@ public class Phantom extends FlyingMob implements Enemy {
                 phantom.setYBodyRot(phantom.yRot());
                 if (Mth.degreesDifferenceAbs(oldYRot, phantom.yRot()) < 3.0F) speed = Mth.approach(speed, 1.8F, 0.005F * (1.8F / speed));
                 else speed = Mth.approach(speed, 0.2F, 0.025F);
-                float xr = (float) (-(Mth.atan2(-dy, h) * 180.0F / (float) Math.PI));
+                float xr = (float) (-(Mth.atan2(-dy, h) * (double) (180.0F / (float) Math.PI)));
                 phantom.setXRot(xr);
                 float yaw = phantom.yRot() + 90.0F;
                 double mx = speed * Mth.cos(yaw * (float) (Math.PI / 180.0)) * Math.abs(dx / len);

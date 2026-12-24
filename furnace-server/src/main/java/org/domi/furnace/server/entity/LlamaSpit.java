@@ -28,8 +28,8 @@ public class LlamaSpit extends Projectile {
         if (hit != null) hitTargetOrDeflectSelf(hit);
         double nx = x() + dx, ny = y() + dy, nz = z() + dz;
         double h = Math.sqrt(dx * dx + dz * dz);
-        setYRot(lerpRotation(yRotO, (float) (Mth.atan2(dx, dz) * 180.0F / (float) Math.PI)));
-        setXRot(lerpRotation(xRotO, (float) (Mth.atan2(dy, h) * 180.0F / (float) Math.PI)));
+        setYRot(lerpRotation(yRotO, (float) (Mth.atan2(dx, dz) * (double) (180.0F / (float) Math.PI))));
+        setXRot(lerpRotation(xRotO, (float) (Mth.atan2(dy, h) * (double) (180.0F / (float) Math.PI))));
         if (noAirInBox()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (isInWater()) {
