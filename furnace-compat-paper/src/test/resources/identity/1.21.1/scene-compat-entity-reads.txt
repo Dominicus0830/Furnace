@@ -130,9 +130,9 @@ entity minecraft:zombie_horse 87774babc832930f
 entity minecraft:zombie_villager 57cfd76eebe00f78
 entity minecraft:zombified_piglin e607a61ab69a1cc9
 wrap same-object=true uuid=true id=true cached=true
-player f0c89f152ce14355
+player e56d0d0eb24670b6
 live spawned valid=true x=4.5 z=4.5
 live after-teleport x=9.5 z=7.5 valid=true
 live health before=10.0 after-set=3.0
 live after-remove valid=false dead=true
-TOTAL 8150eb900a224949 lines=136
+TOTAL bab37905208d2da5 lines=136
