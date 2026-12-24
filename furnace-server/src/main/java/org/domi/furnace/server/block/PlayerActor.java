@@ -124,13 +124,11 @@ public class PlayerActor implements BlockActor {
         return player.vitals().setRespawnPosition(dimension, pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()}, angle, forced, sendMessage, cause);
     }
 
-    /** 블록 상호작용 거리 판정(Player.canInteractWithBlock): 블록 상자와 눈 사이 거리 < 사거리 + buffer. 크리에이티브 사거리 5.0. */
+    @Override
+    public double blockInteractionRange() { return player.blockInteractionRange(); }
+
+    /** 블록 상호작용 거리 판정(Player.canInteractWithBlock): 블록 상자와 눈 사이 거리 < 사거리 + buffer. */
     public boolean canInteractWithBlock(Pos pos, double buffer) {
-        double r = (isCreative() ? 5.0 : 4.5) + buffer;
-        double ex = x(), ey = y() + eyeHeight(), ez = z();
-        double dx = Math.max(Math.max(pos.x() - ex, ex - (pos.x() + 1)), 0.0);
-        double dy = Math.max(Math.max(pos.y() - ey, ey - (pos.y() + 1)), 0.0);
-        double dz = Math.max(Math.max(pos.z() - ez, ez - (pos.z() + 1)), 0.0);
-        return dx * dx + dy * dy + dz * dz < r * r;
+        return player.canInteractWithBlock(pos.x(), pos.y(), pos.z(), buffer);
     }
 }

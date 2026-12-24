@@ -65,7 +65,7 @@ public class Endermite extends Monster {
     @Override
     protected void aiStep() {
         super.aiStep();
-        if (!hasCustomName()) life++;
+        if (!isPersistenceRequired()) life++;
         if (life >= 2400) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 

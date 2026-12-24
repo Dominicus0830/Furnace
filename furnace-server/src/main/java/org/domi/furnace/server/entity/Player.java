@@ -2536,6 +2536,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         map.get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).materialize();
         map.get(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE).materialize();
         map.get(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE).materialize();
+        // 바닐라·Paper ServerPlayer.updatePlayerAttributes: 크리에이티브면 손이 닿는 거리가 늘어난다(저장하지 않는 수정자)
+        boolean creative = gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE;
+        creativeModifier(map.get(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE), CREATIVE_BLOCK_REACH, creative);
+        creativeModifier(map.get(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE), CREATIVE_ENTITY_REACH, creative);
         boolean changed = !attributeInputsKnown;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = equipment(slot), last = attributeEquipment[slot.ordinal()];
@@ -2574,6 +2578,43 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (clientBreakSpeed != 1.0) {   // 진짜 값이 방금 나갔다 — 캐는 중인 사용자 블록 배율을 다시 씌운다
             for (var i : out) if (i.attribute() == org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED) { sendClientBreakSpeed(); break; }
         }
+    }
+
+    private static final org.domi.furnace.server.attribute.AttributeModifier CREATIVE_BLOCK_REACH = new org.domi.furnace.server.attribute.AttributeModifier(
+            "minecraft:creative_mode_block_range", 0.5, org.domi.furnace.server.attribute.AttributeModifier.ADD_VALUE);
+    private static final org.domi.furnace.server.attribute.AttributeModifier CREATIVE_ENTITY_REACH = new org.domi.furnace.server.attribute.AttributeModifier(
+            "minecraft:creative_mode_entity_range", 2.0, org.domi.furnace.server.attribute.AttributeModifier.ADD_VALUE);
+
+    private static void creativeModifier(org.domi.furnace.server.attribute.AttributeInstance inst,
+            org.domi.furnace.server.attribute.AttributeModifier modifier, boolean creative) {
+        if (creative) inst.addOrReplaceTransientModifier(modifier);
+        else inst.removeModifier(modifier.id());
+    }
+
+    /** 바닐라 Player.blockInteractionRange. */
+    public double blockInteractionRange() { return attributes().value(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE); }
+
+    /** 바닐라 Player.entityInteractionRange. */
+    public double entityInteractionRange() { return attributes().value(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE); }
+
+    /** 바닐라 Player.canInteractWithEntity(box, buffer): 눈에서 상자까지 거리² < (엔티티 상호작용 거리 + buffer)². */
+    public boolean canInteractWithEntity(AABB box, double buffer) {
+        double ex = x(), ey = eyeY(), ez = z();
+        double dx = Math.max(Math.max(box.minX() - ex, ex - box.maxX()), 0.0);
+        double dy = Math.max(Math.max(box.minY() - ey, ey - box.maxY()), 0.0);
+        double dz = Math.max(Math.max(box.minZ() - ez, ez - box.maxZ()), 0.0);
+        double r = entityInteractionRange() + buffer;
+        return dx * dx + dy * dy + dz * dz < r * r;
+    }
+
+    /** 바닐라 Player.canInteractWithBlock(pos, buffer): 눈에서 블록 칸까지 거리² < (블록 상호작용 거리 + buffer)². */
+    public boolean canInteractWithBlock(int x, int y, int z, double buffer) {
+        double ex = x(), ey = eyeY(), ez = z();
+        double dx = Math.max(Math.max(x - ex, ex - (x + 1)), 0.0);
+        double dy = Math.max(Math.max(y - ey, ey - (y + 1)), 0.0);
+        double dz = Math.max(Math.max(z - ez, ez - (z + 1)), 0.0);
+        double r = blockInteractionRange() + buffer;
+        return dx * dx + dy * dy + dz * dz < r * r;
     }
 
     /** 본인 클라이언트에만 보인 block_break_speed 배율(1 = 진짜 값). 서버 속성은 바꾸지 않는다. region 스레드 전용. */

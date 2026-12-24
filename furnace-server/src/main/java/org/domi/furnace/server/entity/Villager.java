@@ -906,13 +906,14 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         t.putCompound("buy", writeCost(o.baseCostA()));
         o.costB().ifPresent(b -> t.putCompound("buyB", writeCost(b)));
         t.putCompound("sell", writeStack(o.result()));
-        t.putInt("uses", o.uses());
-        t.putInt("maxUses", o.maxUses());
-        t.putBoolean("rewardExp", o.rewardExp());
-        t.putInt("xp", o.xp());
-        t.putFloat("priceMultiplier", o.priceMultiplier());
-        t.putInt("specialPrice", o.specialPriceDiff());
-        t.putInt("demand", o.demand());
+        // 바닐라 MerchantOffer.CODEC 의 optionalFieldOf: 기본값인 칸은 적지 않는다(readOffer 가 같은 기본값으로 읽는다)
+        if (o.uses() != 0) t.putInt("uses", o.uses());
+        if (o.maxUses() != 4) t.putInt("maxUses", o.maxUses());
+        if (!o.rewardExp()) t.putBoolean("rewardExp", false);
+        if (o.xp() != 1) t.putInt("xp", o.xp());
+        if (o.priceMultiplier() != 0.0F) t.putFloat("priceMultiplier", o.priceMultiplier());
+        if (o.specialPriceDiff() != 0) t.putInt("specialPrice", o.specialPriceDiff());
+        if (o.demand() != 0) t.putInt("demand", o.demand());
         return t;
     }
 

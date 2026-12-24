@@ -145,6 +145,9 @@ public class ArmorStand extends LivingEntity {
 
     public boolean isMarker() { return flag(FLAG_MARKER); }
 
+    /** 바닐라 ArmorStand.isEffectiveAi: 물리(marker 도 NoGravity 도 아님)가 있을 때만 움직인다. */
+    @Override protected boolean isEffectiveAi() { return super.isEffectiveAi() && !isMarker() && !isNoGravity(); }
+
     /** getPistonPushReaction: 마커면 IGNORE. */
     @Override
     public boolean ignoresPistonPush() { return isMarker(); }

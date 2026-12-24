@@ -28,7 +28,7 @@ public final class Brushing {
      * 블록에 맞았으면 그 결과, 아니면(빗나감·엔티티가 앞) null. 시선은 현재 회전(바닐라는 xRotO/yRotO — 틱 시작 값과 같다고 가정).
      */
     public static Clip.Result calculateBlockHit(ChunkLevel level, BlockActor actor, Player p) {
-        double range = p.attributes().value(Attribute.BLOCK_INTERACTION_RANGE) + (actor.isCreative() ? 0.5 : 0.0);
+        double range = actor.blockInteractionRange();
         double[] v = Clip.viewVector(actor.xRot(), actor.yRot());
         double vx = v[0] * range, vy = v[1] * range, vz = v[2] * range;
         double ex = actor.x(), ey = actor.y() + actor.eyeHeight(), ez = actor.z();
