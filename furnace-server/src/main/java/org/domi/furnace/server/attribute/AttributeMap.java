@@ -102,10 +102,10 @@ public final class AttributeMap {
         return i == null ? a.defaultValue() : i.baseValue();
     }
 
-    /** 처음 보일 때 보낼 속성들(syncable 전부). */
+    /** 처음 보일 때 보낼 속성들(바닐라 getSyncableAttributes: 만들어진 것 중 syncable). */
     public List<AttributeInstance> syncable() {
         List<AttributeInstance> out = new ArrayList<>();
-        for (AttributeInstance i : instances.values()) if (i.attribute().syncable()) out.add(i);
+        for (AttributeInstance i : instances.values()) if (i.present() && i.attribute().syncable()) out.add(i);
         return out;
     }
 
@@ -200,6 +200,6 @@ public final class AttributeMap {
                 }
             }
         }
-        dirty.clear();
+        // 바닐라는 읽은 속성을 바뀐 것으로 남긴다(페어링 뒤 첫 갱신에 한 번 더 나간다)
     }
 }

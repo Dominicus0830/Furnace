@@ -44,25 +44,19 @@ class PlayerAttributeSyncTest {
     }
 
     @Test
-    void joinSendsEverySyncableAttributeWithPlayerBaseValues() {
+    void joinSendsOnlyCreatedAttributesWithPlayerBaseValues() {
         var env = new PlayerVitalsTest.TestEnv();
         var p = player(env);
         p.syncAttributes();
         var u = last(env);
-        for (Attribute a : new Attribute[] {Attribute.MAX_HEALTH, Attribute.MOVEMENT_SPEED, Attribute.ATTACK_SPEED, Attribute.MOVEMENT_EFFICIENCY,
-                Attribute.WATER_MOVEMENT_EFFICIENCY, Attribute.OXYGEN_BONUS, Attribute.SNEAKING_SPEED, Attribute.SUBMERGED_MINING_SPEED}) {
-            assertNotNull(find(u, a), a.name());
-        }
-        assertEquals(20.0, find(u, Attribute.MAX_HEALTH).baseValue());
+        // 바닐라는 getAttribute 로 만든 것만 보낸다: removeFrost(이동 속도)와 updatePlayerAttributes(상호작용 거리 둘). 나머지는 클라이언트 기본값이 같다
+        assertEquals(java.util.Set.of(Attribute.MOVEMENT_SPEED, Attribute.BLOCK_INTERACTION_RANGE, Attribute.ENTITY_INTERACTION_RANGE),
+                u.attributes().stream().map(i -> i.attribute()).collect(java.util.stream.Collectors.toSet()));
         // Player.createAttributes: movement_speed 0.1F(레지스트리 기본 0.7 이 아니다)
         assertEquals((double) 0.1F, find(u, Attribute.MOVEMENT_SPEED).baseValue());
-        assertEquals(4.0, find(u, Attribute.ATTACK_SPEED).baseValue());
-        assertEquals(0.3, find(u, Attribute.SNEAKING_SPEED).baseValue());
-        assertEquals(0.2, find(u, Attribute.SUBMERGED_MINING_SPEED).baseValue());
-        // 서버 전용 속성(attack_damage, attack_knockback, knockback_resistance 등)은 보내지 않는다
-        assertNull(find(u, Attribute.ATTACK_DAMAGE));
-        assertNull(find(u, Attribute.KNOCKBACK_RESISTANCE));
-        assertNull(find(u, Attribute.ATTACK_KNOCKBACK));
+        assertEquals(4.0, p.attributes().baseValue(Attribute.ATTACK_SPEED));
+        assertEquals(0.3, p.attributes().baseValue(Attribute.SNEAKING_SPEED));
+        assertEquals(0.2, p.attributes().baseValue(Attribute.SUBMERGED_MINING_SPEED));
         assertNotNull(p.pairingAttributes(), "새로 보게 된 사람에게 줄 스냅샷");
         assertEquals(u.attributes().size(), p.pairingAttributes().attributes().size());
     }
@@ -136,8 +130,8 @@ class PlayerAttributeSyncTest {
         var p = player(env);
         p.syncAttributes();
         var u = last(env);
-        p.attributes().get(Attribute.MAX_HEALTH).setBaseValue(30.0);
-        assertEquals(20.0, find(u, Attribute.MAX_HEALTH).baseValue(), "이미 만든 패킷은 이후 변경에 영향받지 않는다");
+        p.attributes().get(Attribute.MOVEMENT_SPEED).setBaseValue(0.2);
+        assertEquals((double) 0.1F, find(u, Attribute.MOVEMENT_SPEED).baseValue(), "이미 만든 패킷은 이후 변경에 영향받지 않는다");
     }
 
     @Test
