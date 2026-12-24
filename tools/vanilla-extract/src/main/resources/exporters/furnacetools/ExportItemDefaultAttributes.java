@@ -22,7 +22,9 @@ public class ExportItemDefaultAttributes {
         Pattern p = Pattern.compile("minecraft:attribute / ([^\\]]+)\\]");
         int n = 0;
         for (Item item : reg) {
-            for (ItemAttributeModifiers.Entry e : item.getDefaultAttributeModifiers().modifiers()) {
+            // 1.21.3 부터 이 메서드가 없고 방어구 수정자도 아이템 컴포넌트(components_<판>.json.gz)에 있다: 이 표는 머리말만 남는다
+            if (!Vanilla.has(Item.class, "getDefaultAttributeModifiers", 0)) break;
+            for (ItemAttributeModifiers.Entry e : ((ItemAttributeModifiers) Vanilla.call(item, "getDefaultAttributeModifiers")).modifiers()) {
                 Matcher m = p.matcher(String.valueOf(e.attribute()));
                 String attr = m.find() ? m.group(1) : String.valueOf(e.attribute());
                 out.println(reg.getKey(item) + " " + attr + " " + e.modifier().id() + " " + e.modifier().amount() + " " + OPS[e.modifier().operation().ordinal()] + " " + SLOTS[e.slot().ordinal()]);

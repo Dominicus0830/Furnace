@@ -17,10 +17,18 @@ public class ExportItemProps {
         int n = 0;
         for (Item item : reg) {
             ItemStack stack = new ItemStack(item);
-            out.println(reg.getKey(item) + " " + stack.getMaxStackSize() + " " + stack.getMaxDamage() + " " + item.getEnchantmentValue());
+            out.println(reg.getKey(item) + " " + stack.getMaxStackSize() + " " + stack.getMaxDamage() + " " + enchantmentValue(item));
             n++;
         }
         out.close();
         System.out.println("exported " + n);
+    }
+
+    /** 1.21.3 부터 코드가 아니라 `enchantable` 기본 컴포넌트다(없으면 0). */
+    static int enchantmentValue(Item item) throws Exception {
+        if (Vanilla.has(Item.class, "getEnchantmentValue", 0)) return (int) Vanilla.call(item, "getEnchantmentValue");
+        Object type = Class.forName("net.minecraft.core.component.DataComponents").getField("ENCHANTABLE").get(null);
+        Object enchantable = Vanilla.call(item.components(), "get", type);
+        return enchantable == null ? 0 : (int) Vanilla.call(enchantable, "value");
     }
 }
