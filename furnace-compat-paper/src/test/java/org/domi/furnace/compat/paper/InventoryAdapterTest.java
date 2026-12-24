@@ -51,6 +51,7 @@ class InventoryAdapterTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("Dana");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         at = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
         player = Compat.player(tp.player());

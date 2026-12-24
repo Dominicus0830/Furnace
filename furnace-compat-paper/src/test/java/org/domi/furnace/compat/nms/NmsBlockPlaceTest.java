@@ -77,6 +77,7 @@ class NmsBlockPlaceTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Placer");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         cx = Math.floorDiv((int) Math.floor(loc.x()), 16);
         cz = Math.floorDiv((int) Math.floor(loc.z()), 16);

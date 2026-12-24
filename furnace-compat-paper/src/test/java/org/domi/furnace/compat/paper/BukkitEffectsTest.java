@@ -51,6 +51,7 @@ class BukkitEffectsTest {
             ta.sync();
             tb.sync();
             server.tick(2);
+            server.awaitPlayersTicking();
             var now = ta.player().location();
             if (now.equals(loc) && i > 0) break;
             loc = now;
