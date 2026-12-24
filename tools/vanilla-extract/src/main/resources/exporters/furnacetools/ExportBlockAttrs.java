@@ -36,13 +36,19 @@ public class ExportBlockAttrs {
                 for (int i = 0; i < dirs.length; i++) if (Block.isFaceFull(collision, dirs[i])) cmask |= 1 << i;
                 boolean collisionEmpty = collision.isEmpty();
                 out.print(b(st.isAir()) + b(st.canOcclude()) + b(st.canBeReplaced()) + b(st.liquid()) + b(st.blocksMotion()) + b(st.isSolid())
-                        + b(st.isSolidRender(EmptyBlockGetter.INSTANCE, ZERO)) + b(collisionEmpty) + " " + st.getLightEmission() + " " + mask + " " + ordinal + " " + cmask + "\n");
+                        + b(solidRender(st)) + b(collisionEmpty) + " " + st.getLightEmission() + " " + mask + " " + ordinal + " " + cmask + "\n");
                 id++;
             }
             ordinal++;
         }
         out.close();
         System.out.println("exported " + id);
+    }
+
+    /** 1.21.3 부터 인자 없음. */
+    static boolean solidRender(BlockState st) {
+        Object[] args = Vanilla.has(st.getClass(), "isSolidRender", 0) ? new Object[0] : new Object[] {EmptyBlockGetter.INSTANCE, ZERO};
+        return (boolean) Vanilla.call(st, "isSolidRender", args);
     }
 
     static String b(boolean v) { return v ? "1" : "0"; }

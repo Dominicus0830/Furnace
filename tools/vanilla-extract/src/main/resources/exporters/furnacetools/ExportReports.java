@@ -159,6 +159,11 @@ public class ExportReports {
         try (PrintStream o = open(out)) {
             o.print("# 자동 생성: tools/vanilla-data/extract_builtin_registries.py (바닐라 " + mc + " reports/registries.json). 직접 수정하지 말 것.\n");
             for (String reg : regs) {
+                // 판마다 없어지는 레지스트리가 있다(예: armor_material 은 1.21.3 부터 없다)
+                if (!reports.has(reg)) {
+                    System.out.println("이 판에 없는 레지스트리: " + reg);
+                    continue;
+                }
                 TreeMap<Integer, String> byId = new TreeMap<>();
                 for (var e : reports.getAsJsonObject(reg).getAsJsonObject("entries").entrySet())
                     byId.put(e.getValue().getAsJsonObject().get("protocol_id").getAsInt(), e.getKey());

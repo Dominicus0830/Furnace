@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.SharedConstants;
-import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.PacketType;
 
@@ -54,7 +53,7 @@ public class ExportProtocolIds {
                     f.setAccessible(true);
                     PacketType<?> t = (PacketType<?>) f.get(null);
                     holderOf.put(t, e.getKey());
-                    out.println("type " + e.getKey() + " " + flow(t.flow()) + " " + t.id().getPath());
+                    out.println("type " + e.getKey() + " " + flow(t.flow()) + " " + path(t));
                 }
             }
             for (var e : PROTOCOLS.entrySet()) {
@@ -62,16 +61,17 @@ public class ExportProtocolIds {
                 // 방향마다 한 개의 등록부(ProtocolInfo.Unbound). 클라이언트 쪽 → 서버 쪽 순서가 아니라 "첫 패킷의 방향"으로 정렬한다(clientbound 먼저).
                 Map<String, List<String>> byFlow = new LinkedHashMap<>();
                 for (Field f : c.getDeclaredFields()) {
-                    if (!Modifier.isStatic(f.getModifiers()) || f.getType() != ProtocolInfo.Unbound.class) continue;
+                    if (!Modifier.isStatic(f.getModifiers())) continue;
                     f.setAccessible(true);
-                    Object unbound = f.get(null);
-                    List<PacketType<?>> order = listPackets(unbound);
+                    Object lister = lister(f.get(null));
+                    if (lister == null) continue;   // 등록부가 아닌 상수
+                    List<PacketType<?>> order = listPackets(lister);
                     if (order.isEmpty()) continue;
                     String flow = flow(order.get(0).flow());
                     List<String> lines = new ArrayList<>();
                     for (int i = 0; i < order.size(); i++) {
                         PacketType<?> t = order.get(i);
-                        lines.add("id " + e.getKey() + " " + flow + " " + i + " " + holderOf.get(t) + ":" + t.id().getPath());
+                        lines.add("id " + e.getKey() + " " + flow + " " + i + " " + holderOf.get(t) + ":" + path(t));
                     }
                     byFlow.put(flow, lines);
                 }
@@ -81,18 +81,33 @@ public class ExportProtocolIds {
         System.out.println("protocol " + protocol);
     }
 
-    /** ProtocolInfo.Unbound.listPackets(visitor) 가 방문하는 패킷 종류를 등록 순서로(방문자의 인자 구성은 판마다 달라 프록시로 받는다). */
-    static List<PacketType<?>> listPackets(Object unbound) throws Exception {
+    static String path(PacketType<?> t) {
+        return (String) Vanilla.call(Vanilla.call(t, "id"), "getPath");
+    }
+
+    /**
+     * 정적 상수가 패킷 등록부면 listPackets(visitor) 를 가진 객체를 돌려준다. 1.21.4 까지는 ProtocolInfo.Unbound 자신이고,
+     * 그 뒤 판은 details() 가 돌려주는 객체다.
+     */
+    static Object lister(Object constant) {
+        if (constant == null) return null;
+        if (Vanilla.has(constant.getClass(), "listPackets", 1)) return constant;
+        return Vanilla.has(constant.getClass(), "details", 0) ? Vanilla.call(constant, "details") : null;
+    }
+
+    /** listPackets(visitor) 가 방문하는 패킷 종류를 등록 순서로(방문자의 인자 구성은 판마다 달라 프록시로 받는다). */
+    static List<PacketType<?>> listPackets(Object lister) throws Exception {
         List<PacketType<?>> res = new ArrayList<>();
         Method m = null;
-        for (Method x : ProtocolInfo.Unbound.class.getMethods()) if (x.getName().equals("listPackets")) m = x;
-        if (m == null) throw new IllegalStateException("ProtocolInfo.Unbound.listPackets 가 없다 — 이 판은 도구를 새로 맞춰야 한다");
+        for (Method x : lister.getClass().getMethods()) if (x.getName().equals("listPackets") && x.getParameterCount() == 1) m = x;
+        if (m == null) throw new IllegalStateException("listPackets 가 없다 — 이 판은 도구를 새로 맞춰야 한다");
+        m.setAccessible(true);
         Class<?> visitor = m.getParameterTypes()[0];
         InvocationHandler h = (proxy, method, args) -> {
             if (method.getName().equals("accept") && args != null && args.length > 0 && args[0] instanceof PacketType<?> t) res.add(t);
             return null;
         };
-        m.invoke(unbound, Proxy.newProxyInstance(ExportProtocolIds.class.getClassLoader(), new Class<?>[] {visitor}, h));
+        m.invoke(lister, Proxy.newProxyInstance(ExportProtocolIds.class.getClassLoader(), new Class<?>[] {visitor}, h));
         return res;
     }
 }

@@ -43,7 +43,7 @@ public class ExportTables {
         int i = 0;
         blocks(a[i++], a[i++]);
         fire(a[i++]);
-        items(a[i++], a[i++]);
+        items(data, a[i++], a[i++]);
         entityMeta(a[i++]);
         paintings(data, a[i++]);
         try (PrintStream out = open(a[i++])) {
@@ -111,18 +111,23 @@ public class ExportTables {
         }
     }
 
-    static void items(String ids, String eggs) throws IOException {
+    static void items(HolderLookup.Provider data, String ids, String eggs) throws IOException {
         Map<String, Integer> byName = new TreeMap<>();
         for (Item item : BuiltInRegistries.ITEM) byName.put(BuiltInRegistries.ITEM.getKey(item).toString(), BuiltInRegistries.ITEM.getId(item));
         try (PrintStream out = open(ids)) {
             byName.forEach((k, v) -> out.print(k + " " + v + "\n"));
         }
         try (PrintStream out = open(eggs)) {
-            out.print("# 스폰 알 색(바닐라 1.21.1 Items 의 SpawnEggItem 생성자 인자, Paper 서버 jar 바이트코드에서 추출): 엔티티종류 배경색 점색(0xRRGGBB)\n");
+            // 1.21.4 부터 알 색은 클라이언트 아이템 모델에만 있고 서버 jar 에는 없다
+            if (!Vanilla.has(SpawnEggItem.class, "getColor", 1)) {
+                out.print("# 바닐라 " + Vanilla.mc() + " 서버 jar 에는 스폰 알 색이 없다(클라이언트 아이템 모델이 가진다).\n");
+                return;
+            }
+            out.print("# 스폰 알 색(바닐라 " + Vanilla.mc() + " Items 의 SpawnEggItem 생성자 인자, Paper 서버 jar 바이트코드에서 추출): 엔티티종류 배경색 점색(0xRRGGBB)\n");
             for (Item item : BuiltInRegistries.ITEM)
                 if (item instanceof SpawnEggItem egg)
-                    out.print(BuiltInRegistries.ENTITY_TYPE.getKey(egg.getType(new net.minecraft.world.item.ItemStack(egg))) + " "
-                            + (egg.getColor(0) & 0xFFFFFF) + " " + (egg.getColor(1) & 0xFFFFFF) + "\n");
+                    out.print(BuiltInRegistries.ENTITY_TYPE.getKey((EntityType<?>) Vanilla.call(egg, "getType", new net.minecraft.world.item.ItemStack(egg))) + " "
+                            + ((int) Vanilla.call(egg, "getColor", 0) & 0xFFFFFF) + " " + ((int) Vanilla.call(egg, "getColor", 1) & 0xFFFFFF) + "\n");
         }
     }
 
@@ -142,7 +147,7 @@ public class ExportTables {
     static void paintings(HolderLookup.Provider data, String path) throws IOException {
         Map<String, String> rows = new TreeMap<>();
         data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h ->
-                rows.put(h.key().location().getPath(), h.value().width() + " " + h.value().height()));
+                rows.put(Vanilla.path(h.key()), h.value().width() + " " + h.value().height()));
         try (PrintStream out = open(path)) {
             rows.forEach((k, v) -> out.print(k + " " + v + "\n"));
         }
@@ -152,13 +157,16 @@ public class ExportTables {
         var presets = MultiNoiseBiomeSourceParameterList.knownPresets();
         TreeSet<String> overworldBiomes = new TreeSet<>();
         for (var e : presets.entrySet()) {
-            boolean isNether = e.getKey().id().getPath().equals("nether");
+            // 1.21.3 에는 실험 기능용 overworld_winter_drop 프리셋도 있다: 기본 데이터팩의 두 프리셋만 뽑는다
+            String preset = (String) Vanilla.call(Vanilla.call(e.getKey(), "id"), "getPath");
+            if (!preset.equals("overworld") && !preset.equals("nether")) continue;
+            boolean isNether = preset.equals("nether");
             List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> list = e.getValue().values();
             try (PrintStream out = open(isNether ? nether : overworld)) {
                 out.print("[\n");
                 for (int n = 0; n < list.size(); n++) {
                     Climate.ParameterPoint p = list.get(n).getFirst();
-                    String biome = list.get(n).getSecond().location().toString();
+                    String biome = Vanilla.location(list.get(n).getSecond()).toString();
                     if (!isNether) overworldBiomes.add(biome);
                     out.print("  {\"biome\":\"" + biome + "\",\"temperature\":" + range(p.temperature()) + ",\"humidity\":" + range(p.humidity())
                             + ",\"continentalness\":" + range(p.continentalness()) + ",\"erosion\":" + range(p.erosion()) + ",\"depth\":" + range(p.depth())
@@ -169,7 +177,7 @@ public class ExportTables {
         }
         HolderLookup.RegistryLookup<Biome> biomes = data.lookupOrThrow(Registries.BIOME);
         Map<String, Biome> all = new TreeMap<>();
-        biomes.listElements().forEach(h -> all.put(h.key().location().toString(), h.value()));
+        biomes.listElements().forEach(h -> all.put(Vanilla.location(h.key()).toString(), h.value()));
         try (PrintStream out = open(temperatures)) {
             out.print("{\n");
             int n = 0;
@@ -188,9 +196,7 @@ public class ExportTables {
             Map<String, Object> lists = new TreeMap<>();
             for (MobCategory cat : MobCategory.values()) {
                 List<Object> entries = new ArrayList<>();
-                for (MobSpawnSettings.SpawnerData d : s.getMobs(cat).unwrap())
-                    entries.add(new TreeMap<>(Map.of("type", BuiltInRegistries.ENTITY_TYPE.getKey(d.type).toString(),
-                            "weight", d.getWeight().asInt(), "minCount", d.minCount, "maxCount", d.maxCount)));
+                for (Object d : (List<?>) Vanilla.call(s.getMobs(cat), "unwrap")) entries.add(spawner(d));
                 lists.put(cat.getName(), entries);
             }
             json.put(name, new TreeMap<>(Map.of("costs", costs, "prob", s.getCreatureProbability(), "spawners", lists)));
@@ -200,23 +206,50 @@ public class ExportTables {
         }
     }
 
+    /** 스폰 목록 한 줄. 1.21.5 부터 무게가 SpawnerData 밖(Weighted)에 있고 SpawnerData 는 record 다. */
+    static Map<String, Object> spawner(Object d) {
+        Object type, weight, min, max;
+        if (d instanceof MobSpawnSettings.SpawnerData) {
+            type = field(d, "type");
+            min = field(d, "minCount");
+            max = field(d, "maxCount");
+            weight = Vanilla.call(Vanilla.call(d, "getWeight"), "asInt");
+        } else {
+            Object data = Vanilla.call(d, "value");
+            type = Vanilla.call(data, "type");
+            min = Vanilla.call(data, "minCount");
+            max = Vanilla.call(data, "maxCount");
+            weight = Vanilla.call(d, "weight");
+        }
+        return new TreeMap<>(Map.of("type", BuiltInRegistries.ENTITY_TYPE.getKey((EntityType<?>) type).toString(),
+                "weight", weight, "minCount", min, "maxCount", max));
+    }
+
+    static Object field(Object o, String name) {
+        try {
+            return o.getClass().getField(name).get(o);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** 접속 때 보내는 동기화 레지스트리의 항목, 그리고 클라이언트가 아는 레지스트리 이름 전부. */
     static void registries(HolderLookup.Provider data, String synced, String client) throws IOException {
         TreeSet<String> names = new TreeSet<>();
-        for (var r : BuiltInRegistries.REGISTRY) names.add(r.key().location().toString());
+        for (var r : BuiltInRegistries.REGISTRY) names.add(Vanilla.location(r.key()).toString());
         TreeSet<String> remote = new TreeSet<>();
         try (PrintStream out = open(synced)) {
             for (var reg : RegistryDataLoader.SYNCHRONIZED_REGISTRIES) {
-                String name = reg.key().location().toString();
+                String name = Vanilla.location(reg.key()).toString();
                 remote.add(name);
                 TreeSet<String> elements = new TreeSet<>();
-                data.lookupOrThrow(reg.key()).listElementIds().forEach(k -> elements.add(k.location().toString()));
+                data.lookupOrThrow(reg.key()).listElementIds().forEach(k -> elements.add(Vanilla.location(k).toString()));
                 for (String e : elements) out.print(name + " " + e + "\n");
             }
         }
         try (PrintStream out = open(client)) {
-            out.print("# 바닐라 1.21.1 클라이언트가 가진 레지스트리 이름(RegistryAccess 정적 층 + 원격 층). 명령 인자 registry_key·update_tags 쓰기 검사용.\n");
-            out.print("# 정적 78개: 바닐라 서버 jar 의 BuiltInRegistries.REGISTRY 를 돌려 뽑음. 동기화 11개: RegistrySynchronization.NETWORKABLE_REGISTRIES(= registries/1.21.1.txt 의 첫 열).\n");
+            out.print("# 바닐라 " + Vanilla.mc() + " 클라이언트가 가진 레지스트리 이름(RegistryAccess 정적 층 + 원격 층). 명령 인자 registry_key·update_tags 쓰기 검사용.\n");
+            out.print("# 정적 " + names.size() + "개: 바닐라 서버 jar 의 BuiltInRegistries.REGISTRY 를 돌려 뽑음. 동기화 " + remote.size() + "개: RegistrySynchronization.NETWORKABLE_REGISTRIES(= registries/" + Vanilla.mc() + ".txt 의 첫 열).\n");
             for (String n : names) out.print(n + "\n");
             for (String n : remote) out.print(n + "\n");
         }

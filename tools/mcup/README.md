@@ -10,6 +10,7 @@ python3 tools/mcup/mcup.py route 1.21.1,1.21.4,1.21.8,1.21.11                   
 python3 tools/vanilla-port/vanilla-port-map.py                                  # ledger 앞에 한 번
 python3 tools/mcup/mcup.py ledger 1.21.1 1.21.4 --server-jar <서버 클래스 jar>  # 고칠 Furnace 메서드
 python3 tools/mcup/mcup.py shim 1.21.1 1.21.4                                   # 연결 줄이 새 판에서 통하는지
+python3 tools/mcup/shimtry.py 1.21.3                                            # 새 판 표로 shim 생성기를 끝까지 돌려 못 만드는 것 뽑기
 ```
 
 - `shim` 은 판마다 Paper 서버 서명표도 필요하다(`tools/cloud/prepare-shim-env.sh` 가 만드는 `sig-table-paper-server.tsv.gz`).

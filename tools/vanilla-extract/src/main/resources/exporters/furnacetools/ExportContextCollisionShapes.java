@@ -39,10 +39,6 @@ public class ExportContextCollisionShapes {
         Registry<Block> reg = BuiltInRegistries.BLOCK;
         Map<String, Block> blocks = new HashMap<>();
         for (Block b : reg) blocks.put(reg.getKey(b).toString(), b);
-        // EntityCollisionContext 의 생성자는 보호돼 있어 리플렉션으로 연다.
-        Constructor<EntityCollisionContext> ctxNew = EntityCollisionContext.class.getDeclaredConstructor(boolean.class, double.class, ItemStack.class, Predicate.class, Entity.class);
-        ctxNew.setAccessible(true);
-        ItemStack emptyStack = ItemStack.EMPTY;
         CollisionContext emptyCtx = CollisionContext.empty();
         BlockPos pos = new BlockPos(0, 64, 0);
         BlockGetter level = (BlockGetter) Proxy.newProxyInstance(ExportContextCollisionShapes.class.getClassLoader(), new Class<?>[] {BlockGetter.class}, (proxy, m, a) -> {
@@ -51,7 +47,7 @@ public class ExportContextCollisionShapes {
                 case "getBlockState": throw new IllegalStateException("getBlockState 를 묻지 않아야 한다");
                 case "getBlockEntity": return null;
                 case "getHeight": return 384;
-                case "getMinBuildHeight": return -64;
+                case "getMinBuildHeight", "getMinY": return -64;
                 default:
                     if (m.isDefault()) return InvocationHandler.invokeDefault(proxy, m, a);
                     throw new IllegalStateException(m.toString());
@@ -76,7 +72,7 @@ public class ExportContextCollisionShapes {
             fluidAbove = fluids.get("empty");
             out.add(row("scaffolding", props(s), "none", "empty", s.getCollisionShape(level, pos, emptyCtx))); n++;
             for (double o : offs) for (boolean desc : new boolean[] {false, true}) {
-                CollisionContext ctx = ctxNew.newInstance(desc, 64 + o, emptyStack, (Predicate<FluidState>) f -> false, null);
+                CollisionContext ctx = context(desc, 64 + o, f -> false);
                 out.add(row("scaffolding", props(s), ctxKey(64 + o, desc, false, false), "empty", s.getCollisionShape(level, pos, ctx))); n++;
             }
         }
@@ -90,7 +86,7 @@ public class ExportContextCollisionShapes {
                         boolean w = (stand & 1) != 0, l = (stand & 2) != 0;
                         Predicate<FluidState> p = f -> w && waterFluids.contains(f) || l && lavaFluids.contains(f);
                         boolean desc = stand == 3;   // 웅크림은 액체 모양에 영향이 없어야 한다 — 한 경우만 섞는다
-                        CollisionContext ctx = ctxNew.newInstance(desc, 64 + o, emptyStack, p, null);
+                        CollisionContext ctx = context(desc, 64 + o, p);
                         out.add(row(liquid, props(s), ctxKey(64 + o, desc, w, l), fa.getKey(), s.getCollisionShape(level, pos, ctx))); n++;
                     }
                 }
@@ -104,6 +100,33 @@ public class ExportContextCollisionShapes {
             for (String r : out) ps.println(r);
         }
         System.out.println("rows " + n + " shapes " + shapeIds.size());
+    }
+
+    /**
+     * 발높이·웅크림·서 있을 수 있는 유체를 정한 문맥. EntityCollisionContext 의 생성자는 보호돼 있어 리플렉션으로 연다.
+     * 판마다 모양: (웅크림, 발높이, 든 것, 유체 조건, 엔티티) → 1.21.6 부터 둘째에 placement → 1.21.11 부터 유체 조건 대신 boolean(alwaysCollideWithFluid).
+     * 마지막 모양은 조건을 엔티티에게 묻으므로, 엔티티 없는 문맥을 감싸 canStandOnFluid 만 바닐라 식(같은 종류의 유체가 위에 없어야 함)으로 답한다.
+     */
+    static CollisionContext context(boolean desc, double bottom, Predicate<FluidState> stand) throws Exception {
+        for (Constructor<?> c : EntityCollisionContext.class.getDeclaredConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            Object[] args;
+            if (p.length == 5 && p[3] == Predicate.class) args = new Object[] {desc, bottom, ItemStack.EMPTY, stand, null};
+            else if (p.length == 6 && p[4] == Predicate.class) args = new Object[] {desc, false, bottom, ItemStack.EMPTY, stand, null};
+            else if (p.length == 6 && p[4] == boolean.class) args = new Object[] {desc, false, bottom, ItemStack.EMPTY, false, null};
+            else continue;
+            c.setAccessible(true);
+            CollisionContext real = (CollisionContext) c.newInstance(args);
+            if (p.length == 5 || p[4] == Predicate.class) return real;
+            return (CollisionContext) Proxy.newProxyInstance(ExportContextCollisionShapes.class.getClassLoader(), new Class<?>[] {CollisionContext.class}, (proxy, m, a) -> {
+                if (m.getName().equals("canStandOnFluid")) {
+                    FluidState above = (FluidState) a[0], fluid = (FluidState) a[1];
+                    return stand.test(fluid) && !above.getType().isSame(fluid.getType());
+                }
+                return m.invoke(real, a);
+            });
+        }
+        throw new IllegalStateException("EntityCollisionContext 생성자 모양이 바뀌었다 — 도구를 맞춰야 한다");
     }
 
     static List<String> out;
