@@ -35,3 +35,6 @@
 ## 5단계(행동 입구) 진행
 - `hurt`: 객체가 재정의했으면 서버의 모든 피해 입구(`PlayerVitals#hurt`)가 무적·난이도 확인 전에 객체를 먼저 부른다. `super.hurt` 는 서버 피해를 한 번 돈다. 재정의가 `false` 를 돌려주고 `super` 를 안 부르면 피해도 넉백도 없다.
 - `knockback(세기, dx, dz, 공격자, 까닭)`: 객체가 재정의했으면 서버 넉백이 객체를 부른다. `super.knockback` 은 객체 위에서 Paper 몸통(이벤트 포함)이 돈다.
+- `die`·`isPushable`: 객체가 재정의했으면 서버의 죽음·밀림 판정이 객체를 부른다. `super.die` 는 서버 죽음 처리를 한 번 돈다.
+- 밀기(`push`)는 서버가 플레이어를 클라이언트 속도로만 다뤄 아직 안 이었다.
+- `isInvulnerableTo`·`canBeSeenAsEnemy`·`canBeSeenByAnyone`: 객체가 재정의했으면 서버 판정이 객체에게 묻는다.

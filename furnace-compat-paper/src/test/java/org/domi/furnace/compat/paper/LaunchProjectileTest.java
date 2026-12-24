@@ -35,6 +35,7 @@ class LaunchProjectileTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             var p = server.join("Dana").player();
             server.tick(3);
+            server.awaitPlayersTicking();   // 부하가 크면 3틱 안에 아직 region 에 안 붙어 있다
             var at = p.location();
             var pig = server.await(server.overworld().spawnEntity("minecraft:pig", at));
             BlockPos cell = new BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));

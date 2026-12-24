@@ -183,6 +183,28 @@ class CommandBlockTest {
         assertTrue(l.hasScheduledTick(P, B.id("repeating_command_block")), "신호가 있으면 1틱 뒤 다시");
     }
 
+    /** /setblock … repeating_command_block{auto:1b}: 레벨에 놓인 채 읽으면 바닐라 loadAdditional → setAutomatic 이 한 틱 뒤 실행을 예약한다. */
+    @Test
+    void loadingAlwaysActiveTagInLevelSchedules() {
+        for (String block : List.of("repeating_command_block", "command_block", "chain_command_block")) {
+            var l = new Lvl();
+            var be = put(l, P, block, "east", false, "");
+            NbtCompound tag = new NbtCompound();
+            tag.putString("Command", "r");
+            tag.putBoolean("auto", true);
+            be.loadWithComponentsInLevel(l, tag);
+            assertTrue(be.isAutomatic());
+            assertEquals(!block.startsWith("chain"), l.hasScheduledTick(P, B.id(block)), block);
+        }
+        var l = new Lvl();
+        var be = put(l, P, "repeating_command_block", "east", false, "");
+        NbtCompound tag = new NbtCompound();
+        tag.putBoolean("auto", true);
+        tag.putBoolean("powered", true);
+        be.loadWithComponentsInLevel(l, tag);
+        assertFalse(l.hasScheduledTick(P, B.id("repeating_command_block")), "이미 신호가 있던 블록은 새로 예약하지 않는다");
+    }
+
     @Test
     void neighborChangedSchedulesOnceOnNewSignal() {
         var l = new Lvl() {

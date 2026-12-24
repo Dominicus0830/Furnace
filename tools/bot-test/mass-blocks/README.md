@@ -13,3 +13,6 @@
 - `-Dmb.dump=true` 를 더하면 칸마다 상태를 `dump-<방법>.txt` 로, `-Dmb.trace=true` 는 틱마다 바뀐 칸을 `trace-<방법>.txt` 로 남긴다(Paper 와 `diff`). `-Dmb.from=1` 은 앞 방법 건너뛰기.
 
 물 흐름·관찰자 때문에 Paper 와는 해시가 아니라 종류별 개수로 견준다. 결과: `docs/feature-parity/context-notes/2026-12-24-mass-block-changes.md`.
+
+함수가 한 틱 안에 끝나는지와 매 틱 도는 데이터 팩 값: `python3 packs.py split|tick|cmdblock <서버>/world/datapacks/mb` 로 데이터 팩을 만들고 `-Dmb.split=900` 또는 `-Dmb.packs=400`(명령 블록은 300)으로
+띄운다. `-Dmb.mobs=N` 은 주민 800×N 을 더한다. 결과: `docs/feature-parity/context-notes/2026-12-24-function-one-tick.md`.

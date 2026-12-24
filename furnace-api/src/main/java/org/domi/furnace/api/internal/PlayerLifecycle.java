@@ -51,10 +51,19 @@ public interface PlayerLifecycle {
 
     /**
      * 접속시키기 전의 월드 밖 플레이어에게 틱 몸통을 건다: 접속자가 된 뒤 region 틱마다 {@code tick} 을 부르고 서버의 플레이어 틱(물리·체력·쿨다운)은 돌지 않는다
-     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다). {@code hurt}·{@code knockback} 이 있으면(객체가 그 메서드를 재정의) 서버가 주는 피해·넉백이
-     * 먼저 거기로 간다.
+     * (Paper 는 플러그인이 만든 플레이어의 {@code doTick} 을 부르지 않는다). {@code hooks} 는 객체가 재정의한 메서드만 담는다 — 서버의 그 일이 먼저 거기로 간다.
      */
-    void drive(Player player, Runnable tick, EntityOverrides hurt, Knockback knockback);
+    void drive(Player player, Runnable tick, Hooks hooks);
+
+    /** 객체가 재정의한 메서드(재정의하지 않은 것은 null). 주인 region 스레드에서 부른다. */
+    record Hooks(EntityOverrides hurt, Knockback knockback, Die die, java.util.function.BooleanSupplier pushable,
+                 java.util.function.Predicate<EntityOverrides.Hurt> invulnerableTo, java.util.function.BooleanSupplier seenAsEnemy,
+                 java.util.function.BooleanSupplier seenByAnyone) {}
+
+    /** 재정의한 {@code die(DamageSource)}. 안의 {@code super.die} 는 서버 죽음 처리를 한 번 돈다. */
+    interface Die {
+        void die(EntityOverrides.Hurt source);
+    }
 
     /** 재정의한 {@code knockback(세기, dx, dz, 공격자, 까닭)}. 까닭은 Paper {@code EntityKnockbackEvent.Cause} 이름. 주인 region 스레드. */
     interface Knockback {

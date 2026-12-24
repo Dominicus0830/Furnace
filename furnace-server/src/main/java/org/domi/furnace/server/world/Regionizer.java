@@ -423,6 +423,7 @@ public final class Regionizer {
     /** 그 청크의 주인 region 큐에 작업을 넣는다. 구역이 없으면 만든다. */
     void enqueue(long chunkKey, java.util.function.Consumer<Region> task) {
         boolean command = CommandDrainGate.inScope();
+        if (command && CommandHold.take(this, chunkKey, task)) return;
         enqueue(chunkKey, task, org.domi.furnace.server.sched.GlobalThread.isGlobalThread() || command, command);
     }
 
@@ -450,6 +451,7 @@ public final class Regionizer {
     /** 주인 region 이 이미 있을 때만 작업을 넣는다(조회성 — region 을 만들지 않는다). 주인이 없으면(그 사이 없어졌어도) false. */
     boolean enqueueIfOwned(long chunkKey, java.util.function.Consumer<Region> task) {
         boolean command = CommandDrainGate.inScope();
+        if (command && ownerOf(chunkX(chunkKey), chunkZ(chunkKey)) != null && CommandHold.take(this, chunkKey, task)) return true;
         boolean urgent = org.domi.furnace.server.sched.GlobalThread.isGlobalThread() || command;
         Region r = offer(chunkX(chunkKey), chunkZ(chunkKey), new Region.Task(chunkKey, task, urgent, command));
         if (r == null) {
@@ -604,7 +606,30 @@ public final class Regionizer {
      * 살아 있는 region 마다 한 번씩 작업(저장·종료 정리). 그 region 큐에 바로 넣는다 — 합쳐지면 흡수한 쪽에서 돌고,
      * 돌기 전에 나뉘면 나뉜 조각마다 한 번씩 돈다(future 는 모든 조각이 끝나야 완료).
      */
-    List<java.util.concurrent.CompletableFuture<Void>> forEachRegion(java.util.function.Consumer<Region> task) { return forEachRegion(r -> true, task); }
+    List<java.util.concurrent.CompletableFuture<Void>> forEachRegion(java.util.function.Consumer<Region> task) {
+        List<Region> held = CommandDrainGate.inScope() ? CommandHold.claimAll(this) : null;
+        if (held == null) return forEachRegion(r -> true, task);
+        List<java.util.concurrent.CompletableFuture<Void>> out = new ArrayList<>(held.size());
+        for (Region r : held) {
+            RegionWide w = new RegionWide(task);
+            r.runHeldTask(w);
+            out.add(w.done);
+        }
+        return out;
+    }
+
+    /** 이 region 들을 곧 빌린다(on) — 쉬는 것은 새 틱을 시작하지 않고 기다린다. 다 빌렸거나 그만두면 off. */
+    void wantAll(List<Region> rs, boolean on) {
+        lock.lock();
+        try {
+            for (Region r : rs) {
+                if (on) r.borrowWanted++;
+                else unwant(r);
+            }
+        } finally {
+            lock.unlock();
+        }
+    }
 
     private List<java.util.concurrent.CompletableFuture<Void>> forEachRegion(java.util.function.Predicate<Region> which, java.util.function.Consumer<Region> task) {
         List<java.util.concurrent.CompletableFuture<Void>> out = new ArrayList<>();

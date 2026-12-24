@@ -54,7 +54,40 @@ public class MassBench extends JavaPlugin {
             try { java.nio.file.Files.writeString(java.nio.file.Path.of("samples.txt"), out); } catch (java.io.IOException e) { e.printStackTrace(); }
         }, "sampler"); t.setDaemon(true); t.start();
     }
+    /** -Dmb.split=<틱>: 데이터 팩만 돌리고 그 틱 뒤 점수판(mb)을 찍는다 — 함수가 한 틱 안에 끝났는지. */
+    /** -Dmb.packs=<틱>: 매 틱 도는 데이터 팩 값 — 그 틱 동안 서버 스레드들이 쓴 CPU(틱당 ms)와 두 구역이 실제로 돈 틱(소의 나이). -Dmb.mobs=true 면 구역마다 주민 400. */
+    void packs(int n) { w = Bukkit.getWorlds().get(0);
+        if (System.getProperty("mb.sample") != null) sampler(System.getProperty("mb.sample")); for (int i = Integer.getInteger("mb.mobs", 0); i > 0; i--) cmd("function mb:mobs");
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            Map<String, Long> cpu = cpu(); long t0 = System.nanoTime(); int[] a = ages(); int fn0 = fns();
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                double sec = (System.nanoTime() - t0) / 1e9; int fn1 = fns(); int[] b = ages(); Map<String, Long> now = cpu(); StringBuilder o = new StringBuilder();
+                now.forEach((k, v) -> { double ms = (v - cpu.getOrDefault(k, 0L)) / 1e6 / n; if (ms > 0.05) o.append(String.format(" %s=%.2f", k, ms)); });
+                System.out.println(String.format("MB PACKS global-tps=%.1f fn-runs/s=%.1f region-tps=%.1f,%.1f cpu-ms/tick:%s", n / sec, (fn1 - fn0) / sec, (b[0] - a[0]) / sec, (b[1] - a[1]) / sec, o)); System.out.println("MB END");
+            }, n);
+        }, 400);
+    }
+    static int fns() { return Bukkit.getScoreboardManager().getMainScoreboard().getObjective("mb").getScore("#a").getScore(); }
+    int[] ages() {
+        int[] r = new int[2]; int i = 0;
+        for (String k : new String[] {"clock0", "clock3200"}) { for (var e : w.getEntities()) if (e.getScoreboardTags().contains(k)) r[i] = ((org.bukkit.entity.Cow) e).getAge(); i++; }
+        return r;
+    }
+    static Map<String, Long> cpu() {
+        var mx = java.lang.management.ManagementFactory.getThreadMXBean(); Map<String, Long> m = new TreeMap<>();
+        for (Thread t : Thread.getAllStackTraces().keySet()) { String k = t.getName().replaceAll("[0-9]+", "").replaceAll("-+$", ""); if (k.startsWith("furnace") || k.startsWith("Server thread")) m.merge(k, mx.getThreadCpuTime(t.threadId()), Long::sum); }
+        return m;
+    }
     void begin() {
+        if (Integer.getInteger("mb.packs") != null) { Bukkit.getScheduler().runTaskLater(this, () -> packs(Integer.getInteger("mb.packs")), 100); return; }
+        if (Integer.getInteger("mb.split") != null) {
+            for (int i = Integer.getInteger("mb.mobs", 0); i > 0; i--) cmd("function mb:mobs");
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                var sb = Bukkit.getScoreboardManager().getMainScoreboard(); var o = sb.getObjective("mb"); TreeMap<String, Integer> t = new TreeMap<>();
+                for (String e : sb.getEntries()) if (!e.startsWith("#") && o.getScore(e).isScoreSet()) t.put(e, o.getScore(e).getScore());
+                System.out.println("MB SPLIT " + t); System.out.println("MB END");
+            }, Integer.getInteger("mb.split")); return;
+        }
         if (System.getProperty("mb.sample") != null) sampler(System.getProperty("mb.sample"));
         w = Bukkit.getWorlds().get(0);
         cmd("forceload add -32 -32 159 159"); cmd("gamerule doMobSpawning false"); cmd("gamerule maxCommandChainLength 1000000"); cmd("gamerule commandModificationBlockLimit 1000000");

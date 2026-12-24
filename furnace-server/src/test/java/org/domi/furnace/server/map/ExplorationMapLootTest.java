@@ -27,12 +27,18 @@ import org.domi.furnace.server.world.ChestBlockEntity;
 import org.domi.furnace.server.world.Difficulty;
 import org.domi.furnace.server.world.GameMode;
 import org.domi.furnace.server.world.storage.LevelData;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ExplorationMapLootTest {
     @TempDir Path tmp;
+    private DataPackManager packs;
+
+    /** 데이터 팩을 닫아야 전역 동기화 레지스트리(paper:raw 채팅 종류 등)가 내장 목록으로 돌아간다 — 안 닫으면 같은 JVM 의 다음 시험이 이어받는다. */
+    @AfterEach
+    void closePacks() { if (packs != null) packs.close(); }
 
     private ServerCore noiseCore() {
         return TestServers.core(tmp, new FurnaceSchedulerImpl(50_000_000L, 1),
@@ -72,7 +78,8 @@ class ExplorationMapLootTest {
         Assumptions.assumeTrue(Files.isDirectory(vanilla.resolve("data/minecraft/loot_table")), "로컬 바닐라 데이터 없음");
         ServerCore core = noiseCore();
         var ld = LevelData.create("world", 1234L, true, false, GameMode.SURVIVAL, false, Difficulty.EASY, List.of("vanilla"), List.of());
-        core.dataPacks(DataPackManager.start(vanilla, tmp, ld, RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of()));
+        packs = DataPackManager.start(vanilla, tmp, ld, RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
+        core.dataPacks(packs);
         var reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
         World extra = new World(NoiseWorldSource.overworld(777L, reg, RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")),
                 new ChunkWorkerPool(1), new FurnaceSchedulerImpl(50_000_000L, 1), 1, 16, 2, 2, reg.directBits(), 7, TestServers.ioPool());

@@ -29,13 +29,15 @@ class ServerCommonPacketListenerImpl {
      */
     public ServerCommonPacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection,
                                           CommonListenerCookie clientData, ServerPlayer player) {
-        if (!player.furnaceOutsideWorld()) {
-            throw new UnsupportedOperationException("a connected player keeps the server's own packet listener; this constructor is only for a player made with the ServerPlayer constructor");
+        boolean placed = !player.furnaceOutsideWorld() && player.furnacePluginMade();
+        if (!player.furnaceOutsideWorld() && !placed) {
+            throw new UnsupportedOperationException("a connected player keeps the server's own packet listener; this constructor is only for a player made with the ServerPlayer constructor or placed by a plugin");
         }
         this.player = player;
         this.connection = java.util.Objects.requireNonNull(connection, "connection");
-        this.furnaceOwn = true;
-        this.furnaceKeepAlive = new org.domi.furnace.compat.nms.NmsServerFields.DetachedKeepAlive();
+        // 접속시킨 가짜 플레이어에 갈아 끼운 처리기: 보내기는 넘긴 연결의 send(Paper 와 같다), 내보내기는 서버로
+        this.furnaceOwn = !placed;
+        this.furnaceKeepAlive = placed ? null : new org.domi.furnace.compat.nms.NmsServerFields.DetachedKeepAlive();
         this.furnaceLatency = clientData == null ? 0 : clientData.latency();
     }
 
@@ -107,6 +109,7 @@ class ServerCommonPacketListenerImpl {
      * 퇴장 이벤트 처리기 안에서는 참이다(Paper 도 끊김 처리 표시 뒤 PlayerQuitEvent).
      */
     public final boolean isDisconnected() {
+        if (!furnaceOwn && player.furnacePluginMade() && !f().isOnline()) return true;
         return !connection.isConnecting() && !connection.isConnected() || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this);
     }
 

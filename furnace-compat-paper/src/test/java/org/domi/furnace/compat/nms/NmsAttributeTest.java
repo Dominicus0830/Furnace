@@ -57,6 +57,7 @@ class NmsAttributeTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Digger");
         server.tick(3);
+        server.awaitPlayersTicking();
         bukkit = (CraftPlayer) Compat.player(tp.player());
         handle = bukkit.getHandle();
         var loc = tp.player().location();

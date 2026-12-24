@@ -68,6 +68,21 @@ public final class ShimPluginNpcProbe {
             knockbacks.incrementAndGet();   // 넉백을 막는 NPC: super 를 부르지 않는다
         }
 
+        public final java.util.concurrent.atomic.AtomicInteger deaths = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override
+        public void die(net.minecraft.world.damagesource.DamageSource source) {
+            deaths.incrementAndGet();
+            super.die(source);
+        }
+
+        public volatile boolean invulnerable;
+
+        // 손 shim 에는 없는 메서드라 @Override·super 를 못 쓴다(전체 껍데기에는 있다)
+        public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+            return invulnerable;
+        }
+
         @Override
         public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
             hurts.incrementAndGet();
@@ -97,6 +112,28 @@ public final class ShimPluginNpcProbe {
         return new org.domi.furnace.api.world.BlockPos(l.getBlockX(), l.getBlockY(), l.getBlockZ());
     }
 
+    /** 보내는 패킷을 적는 플러그인 접속. */
+    public static final class Recording extends Connection {
+        public final List<String> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        Recording() { super(PacketFlow.SERVERBOUND); }
+
+        @Override
+        public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.add(packet.getClass().getSimpleName()); }
+    }
+
+    private static final java.util.Map<String, String> PLACED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** fakeplayer 처럼 접속 뒤에 갈아 끼우는 처리기. */
+    public static final class Listening extends ServerGamePacketListenerImpl {
+        public final List<String> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        Listening(MinecraftServer server, Connection connection, ServerPlayer player, CommonListenerCookie cookie) { super(server, connection, player, cookie); }
+
+        @Override
+        public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.add(packet.getClass().getSimpleName()); }
+    }
+
     /** NPC 플러그인이 하는 일: 프로필 → ServerPlayer → Connection → 처리자 → placeNewPlayer. */
     private static ServerPlayer place(String name, Location at) {
         MinecraftServer server = MinecraftServer.getServer();
@@ -111,6 +148,9 @@ public final class ShimPluginNpcProbe {
         if (npc.connection != own) throw new AssertionError("the constructor attaches itself to the player");
         own.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));   // 이어지지 않은 연결 — 조용히 버린다
         server.getPlayerList().placeNewPlayer(connection, npc, cookie);
+        var placed = npc.getBukkitEntity().getLocation();
+        PLACED.put(name, placed.getX() + " " + placed.getZ());
+        if (!"AsyncNpc".equals(name)) npc.getBukkitEntity().teleport(new Location(at.getWorld(), at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F));   // NPC 플러그인은 접속 뒤에 옮긴다(다른 스레드 것은 옮기지 않는다)
         return npc;
     }
 
@@ -128,6 +168,7 @@ public final class ShimPluginNpcProbe {
             var spawn = Bukkit.getWorlds().get(0).getSpawnLocation();
             var at = new Location(spawn.getWorld(), spawn.getX() + 4.5, spawn.getY() + 1, spawn.getZ() + 2.5);
             server.loadChunk(at.getBlockX() >> 4, at.getBlockZ() >> 4);
+            server.onGlobal(() -> Bukkit.getWorlds().get(0).setGameRule(org.bukkit.GameRule.SPAWN_RADIUS, 0));
 
             // 전역 스레드에서 부르면 돌아올 때 접속자 목록·접속 이벤트까지 끝나 있다(Paper)
             List<Object> inside = server.onGlobal(() -> {
@@ -142,24 +183,29 @@ public final class ShimPluginNpcProbe {
             check(out, "join event fired before return", true, inside.get(3));
             check(out, "join event carries the plugin's object", true, inside.get(4));
             server.tick(3);
+            var moved = npc.getBukkitEntity();
+            for (int i = 0; i < 100 && moved.getLocation().getX() != at.getX(); i++) server.tick(1);   // 옮기기는 뒤 틱에 끝날 수 있다
             check(out, "no PlayerLoginEvent for a placed player (Paper)", false, seen.events.contains("login GlobalNpc"));
             var bukkit = npc.getBukkitEntity();
             check(out, "getHandle is the plugin's ServerPlayer", true, ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayer(bukkit.getUniqueId())).getHandle() == npc);
-            check(out, "stands where the plugin put it", at.getX() + " " + at.getZ(), bukkit.getLocation().getX() + " " + bukkit.getLocation().getZ());
+            check(out, "a new player goes to the world spawn (Paper)", (spawn.getBlockX() + 0.5) + " " + (spawn.getBlockZ() + 0.5), PLACED.get("GlobalNpc"));
+            check(out, "stands where the plugin moved it", at.getX() + " " + at.getZ(), bukkit.getLocation().getX() + " " + bukkit.getLocation().getZ());
             check(out, "keeps the item set before placement", 5, bukkit.getInventory().getItem(3) == null ? 0 : bukkit.getInventory().getItem(3).getAmount());
             check(out, "NMS inventory is the live one", 5, npc.getInventory().getItem(3).getCount());
             check(out, "listed in the world", true, bukkit.getWorld().getPlayers().contains(bukkit));
 
-            boolean refused = server.onGlobal(() -> {
-                try {
-                    new ServerGamePacketListenerImpl(MinecraftServer.getServer(), new Connection(PacketFlow.SERVERBOUND), npc,
-                            CommonListenerCookie.createInitial(npc.getGameProfile(), false));
-                    return false;
-                } catch (UnsupportedOperationException expected) {
-                    return true;
-                }
+            Listening listening = server.onGlobal(() -> {
+                var made = new Listening(MinecraftServer.getServer(), new Connection(PacketFlow.SERVERBOUND), npc,
+                        CommonListenerCookie.createInitial(npc.getGameProfile(), false));
+                if (npc.connection != made) throw new AssertionError("the constructor attaches itself to the placed player");
+                return made;
             });
-            check(out, "a connected player keeps the server listener", true, refused);
+            server.onGlobal(() -> {
+                bukkit.sendMessage("hello");
+                return null;
+            });
+            server.tick(3);
+            check(out, "server packets reach the replaced listener", true, listening.sent.contains("ClientboundSystemChatPacket"));
 
             server.onGlobal(() -> {
                 MinecraftServer.getServer().getPlayerList().remove(npc);
@@ -175,7 +221,7 @@ public final class ShimPluginNpcProbe {
             check(out, "async: join fired", true, seen.events.contains("join AsyncNpc"));
             server.tick(3);
             other.getBukkitEntity().kickPlayer("bye");
-            server.tick(5);
+            for (int i = 0; i < 100 && !seen.events.contains("quit AsyncNpc"); i++) server.tick(1);
             check(out, "async: quit after kick", true, seen.events.contains("quit AsyncNpc"));
             // 4단계: 서버가 region 틱마다 tick() 을 한 번 부르고 doTick·aiStep 은 부르지 않는다
             var high = new Location(at.getWorld(), at.getX() + 3, at.getY() + 20, at.getZ());
@@ -185,8 +231,10 @@ public final class ShimPluginNpcProbe {
                 npc2.absMoveTo(high.getX(), high.getY(), high.getZ(), 0.0F, 0.0F);
                 MinecraftServer.getServer().getPlayerList().placeNewPlayer(new Connection(PacketFlow.SERVERBOUND), npc2,
                         CommonListenerCookie.createInitial(profile, false));
+                npc2.getBukkitEntity().teleport(high);   // 접속은 월드 스폰에서(Paper) — 플러그인이 옮긴다
                 return npc2;
             });
+            for (int i = 0; i < 100 && walker.getBukkitEntity().getLocation().getX() != high.getX(); i++) server.tick(1);
             server.tick(5);
             int before = walker.ticks.get();
             server.tick(10);
@@ -218,6 +266,36 @@ public final class ShimPluginNpcProbe {
             walker.knockbacks.set(0);
             server.onRegion(at(walker), () -> { walker.getBukkitEntity().knockback(0.4, 1.0, 0.0); return null; });
             check(out, "knockback override is asked", 1, walker.knockbacks.get());
+            walker.invulnerable = true;
+            server.tick(30);
+            double before5 = walker.getBukkitEntity().getHealth();
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(4.0); return null; });
+            check(out, "invulnerable override blocks damage", before5, walker.getBukkitEntity().getHealth());
+            walker.invulnerable = false;
+            server.onRegion(at(walker), () -> { walker.getBukkitEntity().damage(100.0); return null; });
+            server.tick(3);
+            check(out, "die override is asked once", 1, walker.deaths.get());
+            check(out, "super.die kills", 0.0, walker.getBukkitEntity().getHealth());
+            // 6단계: send 를 재정의한 접속은 서버가 보내는 패킷을 받는다
+            Recording recording = new Recording();
+            ServerPlayer listened = server.onGlobal(() -> {
+                var profile = new GameProfile(UUID.nameUUIDFromBytes("npc:Heard".getBytes()), "Heard");
+                var npc3 = new ServerPlayer(MinecraftServer.getServer(), ((CraftWorld) high.getWorld()).getHandle(), profile, ClientInformation.createDefault());
+                npc3.absMoveTo(at.getX(), at.getY(), at.getZ(), 0.0F, 0.0F);
+                MinecraftServer.getServer().getPlayerList().placeNewPlayer(recording, npc3, CommonListenerCookie.createInitial(profile, false));
+                return npc3;
+            });
+            server.tick(3);
+            recording.sent.clear();
+            server.onGlobal(() -> {
+                listened.getBukkitEntity().sendMessage("hi");
+                listened.getBukkitEntity().setPlayerListHeader("head");
+                listened.getBukkitEntity().sendActionBar("bar");
+                return null;
+            });
+            for (int i = 0; i < 100 && !recording.sent.contains("ClientboundSystemChatPacket"); i++) server.tick(1);   // region 과 연결 이벤트 루프를 거쳐 온다
+            check(out, "the plugin connection receives the chat packet " + recording.sent.stream().distinct().toList(), true,
+                    recording.sent.contains("ClientboundSystemChatPacket"));
             return out;
         } finally {
             server.close();

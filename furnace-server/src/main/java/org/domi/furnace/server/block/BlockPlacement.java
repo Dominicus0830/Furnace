@@ -56,16 +56,22 @@ public final class BlockPlacement {
         if (!stack.isEmpty() && !player.isOnCooldown(stack.itemId())) {
             InteractionResult r = useOn(level, player, hand, hit);
             if (player.isCreative()) {
-                // 바닐라는 원래 스택 객체의 개수를 되돌린다 — 손이 같은 스택(개수만 바뀐 것)을 들고 있을 때만 해당
-                ItemStack cur = player.itemInHand(hand);
-                if (cur != stack && cur.count() != stack.count() && cur.itemId() == stack.itemId() && cur.patch().equals(stack.patch())) {
-                    player.setItemInHand(hand, stack);
-                }
+                ItemStack cur = player.itemInHand(hand), kept = creativeKeeps(stack, cur);
+                if (kept != cur) player.setItemInHand(hand, kept);
             }
             if (r.consumesAction()) player.trigger("minecraft:item_used_on_block", pos, copy);
             return r;
         }
         return InteractionResult.PASS;
+    }
+
+    /**
+     * 크리에이티브 useOn·interactOn 뒤 손의 스택: 바닐라는 쓰기 전 스택 객체의 개수를 되돌리므로 하나뿐이던 알도 남는다.
+     * 여기서는 스택이 불변이라 손이 비었거나 같은 것의 개수만 바뀌었으면 {@code before}, 다른 것으로 바뀌었으면 그대로 {@code after}.
+     */
+    public static ItemStack creativeKeeps(ItemStack before, ItemStack after) {
+        if (before.isEmpty() || after == before) return after;
+        return after.isEmpty() || after.count() != before.count() && after.sameItemSameComponents(before) ? before : after;
     }
 
     /** 바닐라 getMenuProvider 가 블록 엔티티 자체인 용기 종류(BaseEntityBlock: 블록 엔티티가 MenuProvider). 엔더 상자·모닥불·책장·항아리는 아니다. */

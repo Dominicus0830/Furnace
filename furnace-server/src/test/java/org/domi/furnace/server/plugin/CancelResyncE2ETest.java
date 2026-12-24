@@ -89,6 +89,7 @@ class CancelResyncE2ETest {
 
     @BeforeAll
     static void install() {
+        org.domi.furnace.server.data.DynamicRegistries.install(null);   // 앞서 돈 시험이 남긴 데이터 팩 레지스트리(paper:raw 면 채팅 줄이 서명 채팅으로 간다)를 내장 목록으로
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
     }
 
@@ -483,6 +484,40 @@ class CancelResyncE2ETest {
         assertEquals(List.of("minecraft:cow"), log);
         assertEquals(4, count(HOT0), "취소하면 밀을 먹이지 않는다");
         assertEquals(0, (int) at(r -> cow[0].inLoveTime()), "사랑 상태가 되지 않는다");
+    }
+
+    /** 크리에이티브는 useOn·interactOn 이 줄인 손 스택의 개수를 되돌린다: 하나뿐인 스폰 알·끈이 없어지지 않는다. */
+    @Test
+    void creativeKeepsLastItem() throws Exception {
+        p.vitals().setGameMode(GameMode.CREATIVE);
+        for (int hand = 0; hand < 2; hand++) {
+            int h = hand, slot = hand == 0 ? HOT0 : 45;
+            give(HOT0, "minecraft:air", 0);
+            give(slot, "minecraft:pig_spawn_egg", 1);
+            useItemOn(h, gx, GY, gz, 1, 20 + h);
+            until(() -> entities("minecraft:pig") == h + 1, "돼지 소환");
+            assertEquals(1, count(slot), "알이 남는다(손 " + h + ")");
+        }
+        give(45, "minecraft:air", 0);
+        give(HOT0, "minecraft:lead", 1);
+        var cow = at(r -> {
+            var c = new Cow(r.level(), r.level().nextEntityId());
+            c.moveTo(p.x() + 1.5, p.y(), p.z(), 0, 0);
+            r.level().addFreshEntity(c);
+            return c;
+        });
+        send(frame(0x16, b -> { Types.writeVarInt(b, cow.id()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
+        until(cow::isLeashed, "끈 묶기");
+        tick(1);
+        assertEquals(1, count(HOT0), "끈이 남는다");
+    }
+
+    private long entities(String type) {
+        try {
+            return at(r -> r.level().entities().tickSnapshot().stream().filter(e -> e.typeName().equals(type)).count());
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     private void interactAt(int eid, float x, float y, float z) {

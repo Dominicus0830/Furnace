@@ -1540,8 +1540,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             World at = login.core.world(p.dimension());   // 저장 파일에 차원이 있으면 onEnterPlay 가 다시 고른다
             if (at != null) world = at;
         }
-        // 저장이 없는 가짜 플레이어는 플러그인이 둔 자리에 선다(Paper 는 객체의 지금 자리를 쓴다 — 흩뿌리지 않는다)
-        firstSpawn = new org.domi.furnace.server.world.RespawnFinder.Spot(p.x(), p.y(), p.z(), p.yaw());
         spawnWaitCut = true;   // 받을 클라이언트가 없으니 스폰 청크를 기다리지 않고 바로 region 에 넣는다
     }
 
@@ -1563,6 +1561,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (entered[0]) completeDriven(null);   // 저장 파일이 바빠 다시 읽기를 걸었으면 그 길(replayPendingFrames)이 끝낸다
         });
         return handled[0];
+    }
+
+    /** 처음 들어오는 가짜 플레이어의 자리: 월드 스폰(청크가 이 스레드에 있으면 spawnRadius 흩뿌림까지, 아니면 스폰 지점 그대로). */
+    private org.domi.furnace.server.world.RespawnFinder.Spot drivenSpawn() {
+        SpawnPoint ws = world.defaultSpawn();
+        var plain = new org.domi.furnace.server.world.RespawnFinder.Spot(ws.playerX(), ws.playerY(), ws.playerZ(), 0.0F);
+        if (login.core == null) return plain;
+        var spot = new org.domi.furnace.server.world.RespawnFinder.Spot[1];
+        org.domi.furnace.server.world.RespawnFinder.worldSpawn(world, world.levelServices().gameRuleInt("spawnRadius"), world.levelServices().worldAdventure(),
+                org.domi.furnace.server.block.CollisionContext.newPlayer(ws.y() + 1), ws.x() + 0.5, ws.z() + 0.5, true, s -> spot[0] = s);
+        return spot[0] != null ? spot[0] : plain;
     }
 
     /** 이벤트 루프에서: 같은 UUID 로 접속 중인 사람을 내보낸 뒤 저장 파일을 읽어 들어간다(접속자 목록·추적은 UUID 하나를 전제한다). */
@@ -2390,11 +2399,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         SpawnPoint fallbackSpawn = world.defaultSpawn();
         var first = firstSpawn;
         firstSpawn = null;
+        // Paper placeNewPlayer: 저장이 없는 플레이어는 플러그인이 둔 자리가 아니라 그 월드의 스폰에 선다
+        if (driven && saved == null) first = drivenSpawn();
         double sx = saved != null ? saved.x() : first != null ? first.x() : fallbackSpawn.playerX();
         double sy = saved != null ? saved.y() : first != null ? first.y() : fallbackSpawn.playerY();
         double sz = saved != null ? saved.z() : first != null ? first.z() : fallbackSpawn.playerZ();
         float syaw = saved != null ? saved.yaw() : first != null ? first.yaw() : 0.0F;
-        float spitch = saved != null ? saved.pitch() : driven ? p.pitch() : 0f;
+        float spitch = saved != null ? saved.pitch() : 0f;
         // 플러그인 PlayerSpawnLocationEvent: 차원을 알리기(LoginPlay) 전에 첫 위치·차원을 바꿀 수 있다. 없는 차원이면 무시.
         if (coreJ != null && coreJ.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerSpawnLocationEvent.class)) {
             var ev = coreJ.events().call(new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(coreJ.plugins().player(p),
@@ -2465,7 +2476,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     org.domi.furnace.server.entity.EnderChestInventory.SIZE));
         }
         p.inventoryMenu().addSlotListener(menus);   // 바닐라 initInventoryMenu: 리스너(inventory_changed) 먼저, 동기기는 첫 패킷 때
-        sy += 0.05; // 지면 살짝 위서 스폰 — 동기 청크 위로 살짝 떨어져 안착(clip/immovable 없이 자연 착지).
+        if (!driven) sy += 0.05; // 지면 살짝 위서 스폰 — 동기 청크 위로 살짝 떨어져 안착(clip/immovable 없이 자연 착지). 가짜 플레이어는 Paper 처럼 정확히 그 자리.
         spawnX = sx; spawnY = sy; spawnZ = sz; spawnYaw = syaw; spawnPitch = spitch;
         ix = sx; iy = sy; iz = sz; iyaw = syaw; ipitch = spitch; ig = true;
         // 바닐라 placeNewPlayer 처럼 레벨 정보(보더·시간·인벤토리)를 보내기 전에 접속자 목록에 올린다 — 명령·방송이 곧바로 이 플레이어를 본다.
@@ -4076,6 +4087,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return;
             }
         }
+        if (action != 0 || p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) {
+            interactEntity(region, p, e, action, hand, hitY, heldBefore);
+            return;
+        }
+        // Player.interactOn: 크리에이티브는 상호작용이 줄인 손 스택의 개수를 되돌린다(INTERACT_AT 은 아니다)
+        final int slot = hand == 0 ? p.inventory().heldWindowSlot() : 45;
+        final ItemStack inHand = p.inventory().get(slot);
+        interactEntity(region, p, e, action, hand, hitY, heldBefore);
+        ItemStack after = p.inventory().get(slot), kept = org.domi.furnace.server.block.BlockPlacement.creativeKeeps(inHand, after);
+        if (kept != after) p.inventory().set(slot, kept);
+    }
+
+    /** {@link #handleInteractEntity} 의 상호작용 몸통: 거리·플러그인 이벤트를 지난 뒤. */
+    private void interactEntity(org.domi.furnace.server.world.Region region, Player p, org.domi.furnace.server.entity.Entity e, int action, int hand, float hitY,
+            ItemStack heldBefore) {
         var hooks = e.overrides;
         if (action == 0 && hooks != null && hooks.interact(p, hand)) {   // 사용자 엔티티 종류의 상호작용(Entity#interact 재정의)
             interactedWith(p, heldBefore, e);

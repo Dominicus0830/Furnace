@@ -39,6 +39,7 @@ class ProtectionApiTest {
             events.subscribe(plugin, BlockPlaceEvent.class, e -> { if (e.pos().x() == 3) e.setCancelled(true); });
             TestPlayer tp = server.join("Dana");
             server.tick(2);
+            server.awaitPlayersTicking();
             tp.sync();
             var at = tp.player().location();
             int y = (int) Math.floor(at.y()) - 1;
@@ -78,6 +79,7 @@ class ProtectionApiTest {
             events.subscribe(plugin, EntityDamageEvent.class, EventPriority.MONITOR, false, e -> cancellers.add(e.cancelledBy()));
             TestPlayer tp = server.join("Dana");
             server.tick(2);
+            server.awaitPlayersTicking();
             tp.sync();
             var at = tp.player().location();
             var pos = new BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));

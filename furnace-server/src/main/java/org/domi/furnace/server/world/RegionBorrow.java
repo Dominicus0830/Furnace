@@ -94,6 +94,56 @@ public final class RegionBorrow {
         return s;
     }
 
+    /**
+     * region 스레드가 전역(명령) 결과를 기다리며 잠깐 선다. 서 있는 동안 전역 스레드가 이 스레드의 region 을 빌려 쓸 수 있고(명령 블록이 부른 함수 — 바닐라는 그 틱 안에서
+     * 함수를 끝낸다), 빌려 갔으면 돌려받을 때까지 선다. clean 은 이 스레드가 모니터를 쥐지 않았음을 이미 안다는 뜻이다(전역 스레드가 재지 않는다).
+     * 서 있는 동안 모니터를 쥐지 않은 것으로 재였으면(또는 clean 이면) 참.
+     */
+    static boolean parkLending(Object blocker, long nanos, boolean clean) {
+        Scope s = scope();
+        if (s == null) {
+            java.util.concurrent.locks.LockSupport.parkNanos(blocker, nanos);
+            return clean;
+        }
+        synchronized (s) {
+            s.park(null);
+            if (clean) s.lendState = 1;
+        }
+        java.util.concurrent.locks.LockSupport.parkNanos(blocker, nanos);
+        boolean lendable;
+        synchronized (s) {
+            lendable = s.lendState == 1;
+        }
+        while (!s.tryResume()) java.util.concurrent.locks.LockSupport.parkNanos(blocker, 100_000L);
+        return lendable;
+    }
+
+    /** 모니터를 쥐지 않은 것으로 재인 호출 줄기들({@link #stackSignature}). */
+    private static final java.util.Set<Long> CLEAN_STACKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final int CLEAN_STACKS_MAX = 4096;
+    private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /**
+     * 지금 스레드의 호출 줄기를 나타내는 값(클래스·메서드·바이트코드 자리). 자바의 synchronized 는 메서드와 바이트코드 자리로 정해지므로, 줄기가 같으면 쥔 모니터도 같다 —
+     * 명령 블록마다 남의 스레드를 세워 모니터를 재는 일(getThreadInfo, 명령 블록 값의 60%)을 같은 줄기에서는 한 번만 하게 한다.
+     */
+    static long stackSignature() {
+        return WALKER.walk(frames -> {
+            long[] h = {1125899906842597L};
+            frames.forEach(f -> {
+                h[0] = h[0] * 31 + System.identityHashCode(f.getDeclaringClass());
+                h[0] = h[0] * 31 + f.getMethodName().hashCode();
+                h[0] = h[0] * 31 + f.getByteCodeIndex();
+                h[0] ^= h[0] >>> 29;
+            });
+            return h[0];
+        });
+    }
+
+    static boolean knownClean(long signature) { return CLEAN_STACKS.contains(signature); }
+
+    static void rememberClean(long signature) { if (CLEAN_STACKS.size() < CLEAN_STACKS_MAX) CLEAN_STACKS.add(signature); }
+
     /** 지금 스레드에 열린 빌림 구간이 있는가. */
     public static boolean active() { return OPEN.get() > 0 && CURRENT.get() != null; }
 

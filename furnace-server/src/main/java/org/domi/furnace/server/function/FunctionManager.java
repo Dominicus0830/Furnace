@@ -56,11 +56,17 @@ public final class FunctionManager {
     public void tick() {
         if (ticking.isEmpty() && (!postReload || library.tag(LOAD_FUNCTION_TAG).isEmpty())) return;
         checkThread();
-        if (postReload) {
-            postReload = false;
-            executeTagFunctions(library.tag(LOAD_FUNCTION_TAG), Trigger.LOAD);
+        // 한 틱의 함수들은 사이에 월드가 움직이지 않고 이어서 돈다 — 만진 region 을 함수마다 놓지 않고 묶음 끝까지 쥔다(바쁜 region 의 틱을 함수마다 기다리지 않게)
+        var hold = org.domi.furnace.server.world.CommandHold.open();
+        try {
+            if (postReload) {
+                postReload = false;
+                executeTagFunctions(library.tag(LOAD_FUNCTION_TAG), Trigger.LOAD);
+            }
+            executeTagFunctions(ticking, Trigger.TICK);
+        } finally {
+            if (hold != null) hold.close();
         }
-        executeTagFunctions(ticking, Trigger.TICK);
     }
 
     private void executeTagFunctions(Collection<CommandFunction> functions, Trigger trigger) {
