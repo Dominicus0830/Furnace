@@ -200,7 +200,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
     public static void warnPlacedPlayer(Class<?> type) {
         if (pluginClass(type) && PLACED_WARNED.add(type)) {
             // 접속시킨 플레이어에게 서버가 부르는(또는 Paper 도 부르지 않는) 것: tick·aiStep·hurt
-            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("knockback", KNOCKBACK), key("die", DIE), key("isPushable", new Class<?>[0]), key("isInvulnerableTo", DIE),
+            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("doTick", new Class<?>[0]), key("knockback", KNOCKBACK), key("die", DIE), key("isPushable", new Class<?>[0]), key("isInvulnerableTo", DIE),
                     key("canBeSeenAsEnemy", new Class<?>[0]), key("canBeSeenByAnyone", new Class<?>[0]),
                     key("hurt", new Class<?>[] {net.minecraft.world.damagesource.DamageSource.class, float.class})));
         }
@@ -232,7 +232,8 @@ public final class NmsEntityOverrides extends EntityOverrides {
                 break;
             }
         }
-        warnUnhooked(type, hooked);
+        // 플레이어 하위 클래스는 접속시킬 때 알린다(warnPlacedPlayer) — 걸리는 입구가 그때 이어진다
+        if (!net.minecraft.server.level.ServerPlayer.class.isAssignableFrom(type)) warnUnhooked(type, hooked);
         return mask == 0 ? NONE : new Info(mask, handles);
     }
 

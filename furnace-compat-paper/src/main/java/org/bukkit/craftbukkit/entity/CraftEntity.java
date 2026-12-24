@@ -251,6 +251,8 @@ public class CraftEntity implements Entity {
      */
     @Override
     public boolean isValid() {
+        // 플레이어: Paper 는 isAlive 를 본다 — 죽어서 되살아나기를 기다리는 동안 false(isDead true)
+        if (handle instanceof org.domi.furnace.api.entity.Player p) return p.isValid() && p.health() > 0f;
         if (!EntityStates.live(handle)) return handle.isValid();
         try {
             return EntityStates.read(handle, EntityState.class,

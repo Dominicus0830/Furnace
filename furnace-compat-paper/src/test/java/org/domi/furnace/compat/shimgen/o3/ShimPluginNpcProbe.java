@@ -122,6 +122,18 @@ public final class ShimPluginNpcProbe {
         public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.add(packet.getClass().getSimpleName()); }
     }
 
+    private static final java.util.Map<String, String> PLACED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** fakeplayer 처럼 접속 뒤에 갈아 끼우는 처리기. */
+    public static final class Listening extends ServerGamePacketListenerImpl {
+        public final List<String> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        Listening(MinecraftServer server, Connection connection, ServerPlayer player, CommonListenerCookie cookie) { super(server, connection, player, cookie); }
+
+        @Override
+        public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.add(packet.getClass().getSimpleName()); }
+    }
+
     /** NPC 플러그인이 하는 일: 프로필 → ServerPlayer → Connection → 처리자 → placeNewPlayer. */
     private static ServerPlayer place(String name, Location at) {
         MinecraftServer server = MinecraftServer.getServer();
@@ -136,6 +148,9 @@ public final class ShimPluginNpcProbe {
         if (npc.connection != own) throw new AssertionError("the constructor attaches itself to the player");
         own.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));   // 이어지지 않은 연결 — 조용히 버린다
         server.getPlayerList().placeNewPlayer(connection, npc, cookie);
+        var placed = npc.getBukkitEntity().getLocation();
+        PLACED.put(name, placed.getX() + " " + placed.getZ());
+        npc.getBukkitEntity().teleport(new Location(at.getWorld(), at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F));   // NPC 플러그인은 접속 뒤에 옮긴다
         return npc;
     }
 
@@ -153,6 +168,7 @@ public final class ShimPluginNpcProbe {
             var spawn = Bukkit.getWorlds().get(0).getSpawnLocation();
             var at = new Location(spawn.getWorld(), spawn.getX() + 4.5, spawn.getY() + 1, spawn.getZ() + 2.5);
             server.loadChunk(at.getBlockX() >> 4, at.getBlockZ() >> 4);
+            server.onGlobal(() -> Bukkit.getWorlds().get(0).setGameRule(org.bukkit.GameRule.SPAWN_RADIUS, 0));
 
             // 전역 스레드에서 부르면 돌아올 때 접속자 목록·접속 이벤트까지 끝나 있다(Paper)
             List<Object> inside = server.onGlobal(() -> {
@@ -170,21 +186,24 @@ public final class ShimPluginNpcProbe {
             check(out, "no PlayerLoginEvent for a placed player (Paper)", false, seen.events.contains("login GlobalNpc"));
             var bukkit = npc.getBukkitEntity();
             check(out, "getHandle is the plugin's ServerPlayer", true, ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayer(bukkit.getUniqueId())).getHandle() == npc);
-            check(out, "stands where the plugin put it", at.getX() + " " + at.getZ(), bukkit.getLocation().getX() + " " + bukkit.getLocation().getZ());
+            check(out, "a new player goes to the world spawn (Paper)", (spawn.getBlockX() + 0.5) + " " + (spawn.getBlockZ() + 0.5), PLACED.get("GlobalNpc"));
+            check(out, "stands where the plugin moved it", at.getX() + " " + at.getZ(), bukkit.getLocation().getX() + " " + bukkit.getLocation().getZ());
             check(out, "keeps the item set before placement", 5, bukkit.getInventory().getItem(3) == null ? 0 : bukkit.getInventory().getItem(3).getAmount());
             check(out, "NMS inventory is the live one", 5, npc.getInventory().getItem(3).getCount());
             check(out, "listed in the world", true, bukkit.getWorld().getPlayers().contains(bukkit));
 
-            boolean refused = server.onGlobal(() -> {
-                try {
-                    new ServerGamePacketListenerImpl(MinecraftServer.getServer(), new Connection(PacketFlow.SERVERBOUND), npc,
-                            CommonListenerCookie.createInitial(npc.getGameProfile(), false));
-                    return false;
-                } catch (UnsupportedOperationException expected) {
-                    return true;
-                }
+            Listening listening = server.onGlobal(() -> {
+                var made = new Listening(MinecraftServer.getServer(), new Connection(PacketFlow.SERVERBOUND), npc,
+                        CommonListenerCookie.createInitial(npc.getGameProfile(), false));
+                if (npc.connection != made) throw new AssertionError("the constructor attaches itself to the placed player");
+                return made;
             });
-            check(out, "a connected player keeps the server listener", true, refused);
+            server.onGlobal(() -> {
+                bukkit.sendMessage("hello");
+                return null;
+            });
+            server.tick(3);
+            check(out, "server packets reach the replaced listener", true, listening.sent.contains("ClientboundSystemChatPacket"));
 
             server.onGlobal(() -> {
                 MinecraftServer.getServer().getPlayerList().remove(npc);
@@ -210,6 +229,7 @@ public final class ShimPluginNpcProbe {
                 npc2.absMoveTo(high.getX(), high.getY(), high.getZ(), 0.0F, 0.0F);
                 MinecraftServer.getServer().getPlayerList().placeNewPlayer(new Connection(PacketFlow.SERVERBOUND), npc2,
                         CommonListenerCookie.createInitial(profile, false));
+                npc2.getBukkitEntity().teleport(high);   // 접속은 월드 스폰에서(Paper) — 플러그인이 옮긴다
                 return npc2;
             });
             server.tick(5);

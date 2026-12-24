@@ -722,7 +722,7 @@ ServerPlayer	dismountTo(DDD)V	inner
 ServerPlayer	displayClientMessage(Lnet/minecraft/network/chat/Component;Z)V	todo
 ServerPlayer	doCheckFallDamage(DDDZ)V	todo
 ServerPlayer	doCloseContainer()V	todo
-ServerPlayer	doTick()V	todo
+ServerPlayer	doTick()V	uncalled	Paper 도 가짜 플레이어에는 안 부름(플러그인이 직접 — Paper 1.21.1 실측)
 ServerPlayer	drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;	todo
 ServerPlayer	drop(Lnet/minecraft/world/item/ItemStack;ZZZ)Lnet/minecraft/world/entity/item/ItemEntity;	todo
 ServerPlayer	drop(Z)Z	todo
@@ -847,7 +847,7 @@ ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDFF)V	uncalled
 ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDFFLorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)V	todo
 ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z	todo
 ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FFLorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)Z	todo
-ServerPlayer	tick()V	todo
+ServerPlayer	tick()V	linked	Region#tickDriven → 객체의 tick()
 ServerPlayer	tickWeather()V	todo
 ServerPlayer	toString()Ljava/lang/String;	inner
 ServerPlayer	trackEnteredOrExitedLavaOnVehicle()V	inner

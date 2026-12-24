@@ -17,25 +17,31 @@ import org.slf4j.LoggerFactory;
 public final class PluginConnectionTap implements ConnectionInternals.Tap {
 
     private final Connection connection;
-    /** 한 칸짜리 {@code send(Packet)} 를 재정의했는가. 아니면 바닐라 순서(2칸 → 3칸)로 부른다. */
-    private final boolean single;
+    /** 접속시킨 객체 — 플러그인이 {@code connection} 처리기를 갈아 끼웠으면 Paper 처럼 그 처리기로 보낸다. */
+    private final net.minecraft.server.level.ServerPlayer player;
     private boolean failed;
 
-    private PluginConnectionTap(Connection connection, boolean single) {
+    private PluginConnectionTap(Connection connection, net.minecraft.server.level.ServerPlayer player) {
         this.connection = connection;
-        this.single = single;
+        this.player = player;
     }
 
-    /** 그 객체가 {@code send} 를 재정의했으면 걸개, 아니면 null(패킷을 만들지 않는다). */
-    public static PluginConnectionTap of(Connection connection) {
-        if (connection == null) return null;
-        boolean single = false, other = false;
-        for (Class<?> k = connection.getClass(); k != Connection.class; k = k.getSuperclass()) {
-            single |= declaresSend(k, Packet.class);
-            other |= declaresSend(k, Packet.class, PacketSendListener.class) || declaresSend(k, Packet.class, PacketSendListener.class, boolean.class);
-        }
-        return single || other ? new PluginConnectionTap(connection, single) : null;
+    /** 접속시킨 플레이어의 걸개. 연결도 처리기도 {@code send} 를 재정의하지 않았으면 패킷을 만들지 않고 버린다. */
+    public static PluginConnectionTap of(Connection connection, net.minecraft.server.level.ServerPlayer player) {
+        return connection == null ? null : new PluginConnectionTap(connection, player);
     }
+
+    private static final ClassValue<Integer> SENDS = new ClassValue<>() {
+        @Override
+        protected Integer computeValue(Class<?> type) {
+            int found = 0;
+            for (Class<?> k = type; k != null && k != Connection.class && k != net.minecraft.server.network.ServerGamePacketListenerImpl.class; k = k.getSuperclass()) {
+                if (declaresSend(k, Packet.class)) found |= 1;
+                if (declaresSend(k, Packet.class, PacketSendListener.class) || declaresSend(k, Packet.class, PacketSendListener.class, boolean.class)) found |= 2;
+            }
+            return found;
+        }
+    };
 
     private static boolean declaresSend(Class<?> k, Class<?>... params) {
         try {
@@ -55,9 +61,13 @@ public final class PluginConnectionTap implements ConnectionInternals.Tap {
     @Override
     public ClientboundPacket outbound(ClientboundPacket value) {
         try {
-            if (PacketDelivery.quickRefusal(value) == null) {
+            var listener = player.connection;
+            boolean replaced = listener != null && SENDS.get(listener.getClass()) != 0;
+            int sends = replaced ? 0 : SENDS.get(connection.getClass());
+            if ((replaced || sends != 0) && PacketDelivery.quickRefusal(value) == null) {
                 Packet<?> packet = PacketDelivery.fromFurnace(value);
-                if (single) connection.send(packet);
+                if (replaced) listener.send(packet);
+                else if ((sends & 1) != 0) connection.send(packet);   // 한 칸짜리를 재정의하지 않았으면 바닐라 순서(2칸 → 3칸)
                 else connection.send(packet, (PacketSendListener) null);
             }
         } catch (RuntimeException | LinkageError e) {   // 플러그인 코드 또는 바꾸지 못하는 값

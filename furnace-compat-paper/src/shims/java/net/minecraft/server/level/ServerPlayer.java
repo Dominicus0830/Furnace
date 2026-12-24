@@ -14,6 +14,8 @@ class ServerPlayer {
 
     /** 바닐라 생성자로 만든, 월드·접속자 목록에 없는 플레이어인가. */
     private volatile boolean furnaceDetached;
+    /** 플러그인이 만들어 placeNewPlayer 로 접속시킨 플레이어인가. */
+    private volatile boolean furnacePluginMade;
 
     /** 바닐라처럼 공개 필드(Paper 도 같다): 게임 모드·블록 부수기(NMS shim 3번 묶음). */
     public final ServerPlayerGameMode gameMode;
@@ -67,6 +69,7 @@ class ServerPlayer {
         var old = furnaceForgetContainers();
         menuToken = null;
         furnaceDetached = false;
+        furnacePluginMade = true;
         // Paper placeNewPlayer 는 늘 새 처리기를 단다(플러그인이 미리 단 것은 갈아 끼운다)
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
         transferCookieConnection = connection;
@@ -74,7 +77,7 @@ class ServerPlayer {
                 org.domi.furnace.compat.nms.NmsEntityOverrides.playerHooks(this));
         var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
         if (placed.isCompletedExceptionally()) placed.join();   // Paper 처럼 부른 쪽으로 던진다
-        var tap = org.domi.furnace.compat.nms.PluginConnectionTap.of(given);
+        var tap = org.domi.furnace.compat.nms.PluginConnectionTap.of(given, this);
         // 보통은 여기서 이미 끝났다 — 그 자리에서 해 오류가 부른 쪽에 보이게 한다. 앞 사람을 내보내야 했던 때처럼 늦게 끝나면 뒤에서 한다.
         if (placed.isDone()) {
             furnaceAfterPlaced(old, hadSave, tap);
@@ -392,6 +395,9 @@ class ServerPlayer {
 
     @Override
     public boolean furnaceOutsideWorld() { return furnaceDetached; }
+
+    /** 호환 모듈 전용: {@link #furnacePluginMade}. */
+    public boolean furnacePluginMade() { return furnacePluginMade; }
 
     // ------------------------------------------------------------------ 저장 꼴 읽기·쓰기(월드 밖 플레이어 — docs/compat/offline-players-2026-12-22.md)
 
