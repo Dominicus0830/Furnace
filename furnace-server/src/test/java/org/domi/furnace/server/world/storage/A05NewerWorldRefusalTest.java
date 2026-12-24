@@ -74,15 +74,15 @@ class A05NewerWorldRefusalTest {
         }
     }
 
-    // ---- A05-04: 옛 판(픽서 없음)은 열지 않는다 ----
+    // ---- A05-04: 올리지 못하는 옛 판(1.18 앞)은 열지 않는다. 그 위의 옛 판은 올려 연다(DataUpgradeTest) ----
 
     @Test
     void olderLevelDat_isRefusedAndLeftUntouched(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 3700, 3700, "1.20.4", "main");
+        writeLevel(dir.resolve("level.dat"), 2730, 2730, "1.17.1", "main");
         byte[] before = Files.readAllBytes(dir.resolve("level.dat"));
         try (LevelStorage ls = LevelStorage.open(dir)) {
             var e = assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
-            assertTrue(e.getMessage().contains("3700"), e.getMessage());
+            assertTrue(e.getMessage().contains("2730"), e.getMessage());
         }
         assertArrayEquals(before, Files.readAllBytes(dir.resolve("level.dat")), "level.dat 을 건드리지 않는다");
         assertFalse(Files.exists(dir.resolve("level.dat_old")));
@@ -98,7 +98,7 @@ class A05NewerWorldRefusalTest {
 
     @Test
     void olderWorld_opensWithOverride(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 3700, 3700, "1.20.4", "main");
+        writeLevel(dir.resolve("level.dat"), 2730, 2730, "1.17.1", "main");
         System.setProperty(org.domi.furnace.server.world.anvil.OlderDataVersionException.IGNORE_PROPERTY, "true");
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertNotNull(ls.loadLevelData());
@@ -119,13 +119,13 @@ class A05NewerWorldRefusalTest {
     }
 
     @Test
-    void levelDatBoundary_3944Refused_3945And3953Open(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 3944, 3944, "1.20.6", "main");
+    void levelDatBoundary_2859Refused_2860AndLaterOpen(@TempDir Path dir) throws Exception {
+        writeLevel(dir.resolve("level.dat"), 2859, 2859, "1.17.1", "main");
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
         }
-        for (int v : new int[] {3945, 3953}) {
-            writeLevel(dir.resolve("level.dat"), v, v, "1.21", "main");
+        for (int v : new int[] {2860, 3944, 3945, 3953}) {
+            writeLevel(dir.resolve("level.dat"), v, v, "1.x", "main");
             try (LevelStorage ls = LevelStorage.open(dir)) {
                 assertNotNull(ls.loadLevelData(), "데이터 버전 " + v);
             }

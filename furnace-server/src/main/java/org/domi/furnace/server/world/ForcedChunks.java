@@ -47,9 +47,11 @@ public final class ForcedChunks {
     private void load() {
         if (file == null || !Files.isRegularFile(file)) return;
         try (InputStream in = Files.newInputStream(file)) {
-            NbtCompound root = NbtIo.readGzip(in);
+            NbtCompound root = org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.FORCED_CHUNKS, NbtIo.readGzip(in), "chunks.dat");
             NbtCompound data = root.contains("data") ? root.getCompound("data") : root;
             if (data.tags().get("Forced") instanceof long[] forced) for (long k : forced) chunks.put(k, true);
+        } catch (org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {
+            throw e;   // 옛 판 올림 실패 — 빈 값으로 시작해 덮지 않는다
         } catch (IOException | RuntimeException e) {
             LOG.warn(Lang.t("forced.read-failed"), e);
         }

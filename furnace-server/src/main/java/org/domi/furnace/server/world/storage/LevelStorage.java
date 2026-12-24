@@ -8,6 +8,8 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import org.domi.furnace.server.datafix.DataUpgrade;
+import org.domi.furnace.server.world.anvil.UnsupportedDataVersionException;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.i18n.Lang;
@@ -75,7 +77,7 @@ public final class LevelStorage implements AutoCloseable {
             if (!root.contains("Data")) throw new IOException("missing Data tag: " + p);
             NbtCompound data = root.getCompound("Data");
             checkVersion(p, data);
-            return LevelData.fromNbt(data);
+            return LevelData.fromNbt(upgrade(p, data));
         }
     }
 
@@ -100,20 +102,50 @@ public final class LevelStorage implements AutoCloseable {
             log.error(Lang.t("level.series-mismatch", p, series, name));
             throw new IncompatibleWorldException("world from a different version series: " + series + " (" + name + ")");
         }
-        int dataVersion = data.tags().get("DataVersion") instanceof Number n ? n.intValue()
-                : version != null && version.tags().get("Id") instanceof Number id ? id.intValue() : -1;
+        int dataVersion = dataVersionOf(data);
         int current = org.domi.furnace.server.world.anvil.NewerDataVersionException.CURRENT;
         if (dataVersion > current && !org.domi.furnace.server.world.anvil.NewerDataVersionException.ignored()) {
             log.info("This world was created by an incompatible version.");
             log.error(Lang.t("level.newer-version", p, name, dataVersion, current, org.domi.furnace.server.world.anvil.NewerDataVersionException.IGNORE_PROPERTY));
             throw new IncompatibleWorldException("world from a newer version: data version " + dataVersion + " > " + current + " (" + name + ")");
         }
-        // A05-04: 옛 판 월드는 청크·플레이어·엔티티를 올리는 데이터 픽서가 아직 없어 그대로 열면 아이템 개수·마법 부여·블록이 사라진다
-        int minReadable = org.domi.furnace.server.world.anvil.OlderDataVersionException.MIN_READABLE;
+        // A05-04: 1.18 앞의 월드는 올려 읽지 못한다(DataUpgrade.TERRAIN_FLOOR). 그 위의 옛 판은 읽으면서 올린다
+        int minReadable = DataUpgrade.TERRAIN_FLOOR;
         if (dataVersion < minReadable && !org.domi.furnace.server.world.anvil.OlderDataVersionException.ignored()) {
             log.info("This world was created by an incompatible version.");
             log.error(Lang.t("level.older-version", p, name, dataVersion, current, org.domi.furnace.server.world.anvil.OlderDataVersionException.IGNORE_PROPERTY));
             throw new IncompatibleWorldException("world from an older version: data version " + dataVersion + " < " + minReadable + " (" + name + ")");
+        }
+    }
+
+    /** Data.DataVersion, 없으면 Data.Version.Id, 둘 다 없으면 -1. */
+    private static int dataVersionOf(NbtCompound data) {
+        if (data.tags().get("DataVersion") instanceof Number n) return n.intValue();
+        return data.tags().get("Version") instanceof NbtCompound v && v.tags().get("Id") instanceof Number id ? id.intValue() : -1;
+    }
+
+    /**
+     * 바닐라 LevelStorageSource.readLevelDataTagFixed: 옛 판이면 Data 는 LEVEL, 그 안의 Player·WorldGenSettings 는 따로 올린다.
+     * 올리지 못하면 IncompatibleWorldException — 깨진 파일로 다뤄 level.dat_old 로 되돌리지 않는다.
+     */
+    private static NbtCompound upgrade(Path p, NbtCompound data) throws IncompatibleWorldException {
+        int version = dataVersionOf(data);
+        if (!DataUpgrade.needsUpgrade(version)) return data;
+        try {
+            NbtCompound out = DataUpgrade.upgrade(DataUpgrade.Kind.LEVEL, data, version, p.toString());
+            if (dataVersionOf(out) == version) return out;   // 올리지 않고 열기(탈출구)
+            if (out.tags().get("Player") instanceof NbtCompound player) {
+                out.putCompound("Player", DataUpgrade.upgrade(DataUpgrade.Kind.PLAYER, player, version, p + " Player"));
+            }
+            if (out.tags().get("WorldGenSettings") instanceof NbtCompound gen) {
+                NbtCompound upgraded = DataUpgrade.upgrade(DataUpgrade.Kind.WORLD_GEN_SETTINGS, gen, version, p + " WorldGenSettings");
+                upgraded.tags().remove("DataVersion");
+                out.putCompound("WorldGenSettings", upgraded);
+            }
+            return out;
+        } catch (UnsupportedDataVersionException e) {
+            log.error(e.getMessage(), e.getCause());
+            throw new IncompatibleWorldException(e.getMessage());
         }
     }
 

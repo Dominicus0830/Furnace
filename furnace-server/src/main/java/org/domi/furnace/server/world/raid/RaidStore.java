@@ -61,9 +61,11 @@ public final class RaidStore {
     private void load() {
         if (file == null || !Files.isRegularFile(file)) return;
         try (InputStream in = Files.newInputStream(file)) {
-            NbtCompound root = NbtIo.readGzip(in);
+            NbtCompound root = org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.RAIDS, NbtIo.readGzip(in), file.getFileName().toString());
             NbtCompound data = root.contains("data") ? root.getCompound("data") : root;
             loadData(data);
+        } catch (org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {
+            throw e;   // 옛 판 올림 실패 — 빈 값으로 시작해 덮지 않는다
         } catch (IOException | RuntimeException e) {
             LOG.warn(Lang.t("raids.read-failed"), e);
         }

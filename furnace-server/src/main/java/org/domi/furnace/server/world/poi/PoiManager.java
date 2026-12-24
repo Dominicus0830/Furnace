@@ -226,6 +226,7 @@ public final class PoiManager {
             colGen = 1;
         }
         int found = MAX_VILLAGE_DISTANCE + 1;
+        if (lastAllEmpty && (lastAllEmpty = allEmpty(sx, sz, limit))) return found;
         search:
         for (int d = 0; d <= limit; d++) {
             for (int x = sx - d; x <= sx + d; x++) {
@@ -250,8 +251,27 @@ public final class PoiManager {
                 }
             }
         }
-        java.util.Arrays.fill(colScratch, null);   // 청크 참조를 붙잡아 두지 않는다
+        boolean any = false;
+        for (int i = 0; i < w * w; i++) {   // 청크 참조를 붙잡아 두지 않는다
+            if (colScratch[i] != null) any = true;
+            colScratch[i] = null;
+        }
+        lastAllEmpty = !any && found > limit;
         return found;
+    }
+
+    /** 바로 앞 조회의 창에 POI 가 있는 열이 하나도 없었다 — 답이 아니라 다음 조회를 어느 순서로 훑을지만 정한다. */
+    private boolean lastAllEmpty;
+
+    /** 창 안에 POI 가 있는 열이 없는가. 껍질마다 돌면 한 열을 여러 번 들르므로(13×13 창에서 455번) 마을이 없는 곳은 한 번씩만 본다. */
+    private boolean allEmpty(int sx, int sz, int limit) {
+        for (int x = sx - limit; x <= sx + limit; x++) {
+            for (int z = sz - limit; z <= sz + limit; z++) {
+                PoiChunk c = columns.poi(x, z);
+                if (c != null && c.hasSections()) return false;
+            }
+        }
+        return true;
     }
 
     /** 이 섹션이 마을 중심인가(= sectionsToVillage(x, y, z) == 0). 올라온 열만 본다. */

@@ -45,13 +45,14 @@ class FeatureSpillParityTest {
 
     // maxMismatch>0: 아직 root cause가 안 잡힌 잔여 mismatch를 회귀 없이 상한만 고정(기존
     // spill_seed51532_5_7_improves/borderTree_improves와 동일 패턴).
-    private void assertSpillParity(long seed, int cx, int cz, int maxMismatch) throws Exception {
+    private void assertSpillParity(long seed, int cx, int cz, int maxMismatch, int... order) throws Exception {
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
         Map<Integer, String> oracleIdToName = loadIdToName("/blocks/" + GameVersion.RESOURCE_TAG + ".txt");
         RegistrySet registries = RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt");
 
         NoiseWorldSource source = NoiseWorldSource.overworld(seed, reg, registries);
         source.structureEngine().setStructuresEnabled(false);   // 이 fixture 는 generate-structures=false 로 만든 순정 월드 — 구조물(광산 등) 제외
+        for (int i = 0; i < order.length; i += 2) source.pipeline().decorateNext(order[i], order[i + 1]).join();
         ChunkColumn col = source.generateWithFeatures(cx, cz);
 
         String fixtureName = "/worldgen/fixtures/" + GameVersion.RESOURCE_TAG + "/featurespill_" + seed + "_" + cx + "_" + cz + ".bin";
@@ -237,7 +238,29 @@ class FeatureSpillParityTest {
     // mca-groundtruth-migration(2026-08-18): 정답지를 실서버 .mca로 교체 — 89 mismatch(oracle 기준 111보다
     // 오히려 작음). 상한을 실측치로 조임.
     @Test void spill_seed51532_17_m14_cherryGrove() throws Exception {
-        assertSpillParity(51532L, 17, -14, 89);
+        // 2026-12-24: 남은 차이는 모두 장식 순서였다 — 바닐라를 여러 순서로 돌려 이 정답지와 0칸 차이인 순서를 찾았고, 그 순서로 장식하면
+        // Furnace 도 0칸이다(순서가 다른 바닐라끼리는 142~383칸 다르다). context-notes/2026-12-24-worldgen-order-compare.md
+        assertSpillParity(51532L, 17, -14, 0, 15, -14, 15, -13, 15, -12, 16, -14, 16, -13, 16, -12, 15, -15, 16, -15, 17, -12, 17, -13, 17, -15, 17, -14,
+            15, -16, 16, -16, 17, -16, 18, -13, 18, -12, 18, -16, 18, -15, 18, -14, 19, -16, 19, -15, 19, -14, 19, -13, 19, -12);
+    }
+
+    /** 숲 청크에는 거리를 다시 잴 잎의 예약 틱이 남는다(바닐라 ProtoChunk block_ticks) — 이미 맞는 잎은 빼므로 전부보다 훨씬 적다. */
+    @Test void generatedForestChunkKeepsLeafTicks() {
+        NoiseWorldSource source = NoiseWorldSource.overworld(51532L, BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt"),
+            RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
+        ChunkColumn col = source.generateWithFeatures(17, -14);
+        var ticks = (org.domi.furnace.server.net.io.nbt.NbtList) col.extraNbt().tags().get("block_ticks");
+        int leaves = 0;
+        for (Object o : ticks.items()) {
+            var t = (org.domi.furnace.server.net.io.nbt.NbtCompound) o;
+            if (!t.getString("i").endsWith("_leaves")) continue;
+            leaves++;
+            assertEquals(17, t.getIntOr0("x") >> 4);
+            assertEquals(-14, t.getIntOr0("z") >> 4);
+            assertEquals(0, t.getIntOr0("t"));
+        }
+        assertTrue(leaves > 0);
+        assertTrue(col.generatedBlockTicks().isEmpty());
     }
 
     /**

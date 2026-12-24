@@ -2,6 +2,7 @@ package org.domi.furnace.server.world.gen.pipeline;
 
 import org.domi.furnace.server.i18n.Lang;
 import org.domi.furnace.server.world.ChunkColumn;
+import org.domi.furnace.server.world.StateIds;
 import org.domi.furnace.server.world.gen.NoiseWorldSource;
 import org.domi.furnace.server.world.gen.feature.FeatureWorldView;
 import org.domi.furnace.server.world.gen.structure.BoundingBox;
@@ -311,7 +312,11 @@ public final class ChunkPipeline {
             String name = e.table().name(state);
             if (name.equals("minecraft:water") || name.equals("minecraft:lava")) continue;
             int s2 = org.domi.furnace.server.world.block.ShapeUpdater.updateFromNeighbourShapes(view, e.shapes(), state, x, y, z);
+            if ((s2 == StateIds.BROWN_MUSHROOM || s2 == StateIds.RED_MUSHROOM) && !e.shapes().growsMushrooms(view.getBlock(x, y - 1, z))
+                && org.domi.furnace.server.world.gen.feature.WorldgenLight.blockLightAtLeast(view, x, y, z, 13)) s2 = StateIds.AIR;
             if (s2 != state && !view.keepsShape(x, y, z)) view.setBlock(x, y, z, s2);
+            // MagmaBlock.updateShape: 위가 물이면 20 틱 뒤 거품 기둥을 세운다
+            if (state == StateIds.MAGMA_BLOCK && isWaterBlock(view.getBlock(x, y + 1, z))) fluidTicks.add(new int[] {x, y, z, MAGMA_TICK});
         }
         return fluidTicks;
     }
@@ -323,7 +328,15 @@ public final class ChunkPipeline {
      * 돌린 뒤에 ProtoChunk 예약을 푼다 — 여기서는 같은 틱에 먼저 돌도록 0 틱 예약을 앞에 둔다), 그다음 생성 중 예약 순서.
      * 같은 칸·종류는 하나만(서버 예약 틱도 칸·종류로 겹치지 않는다).
      */
-    static void finishFluidTicks(ChunkColumn col, int cx, int cz, List<int[]> postProcessFluids) {
+    static void finishFluidTicks(ChunkColumn col, int cx, int cz, List<int[]> postProcessed) {
+        List<int[]> postProcessFluids = new ArrayList<>(postProcessed.size());
+        var blockTicks = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+        for (int[] t : postProcessed) {
+            if (t[3] == MAGMA_TICK) blockTicks.add(savedTick("minecraft:magma_block", t[0], t[1], t[2], 20));
+            else postProcessFluids.add(t);
+        }
+        addGeneratedBlockTicks(blockTicks, col, cx, cz);
+        if (!blockTicks.items().isEmpty()) extraNbtOf(col).putList("block_ticks", blockTicks);
         List<int[]> gen = col.generatedFluidTicks();
         col.clearGeneratedFluidTicks();
         if (postProcessFluids.isEmpty() && gen.isEmpty()) return;
@@ -331,9 +344,38 @@ public final class ChunkPipeline {
         java.util.Set<Long> seen = new java.util.HashSet<>();
         for (int[] t : postProcessFluids) addFluidTick(list, seen, t[0], t[1], t[2], t[3]);
         for (int[] t : gen) addFluidTick(list, seen, cx * 16 + t[0], t[1], cz * 16 + t[2], t[3]);
+        extraNbtOf(col).putList("fluid_ticks", list);
+    }
+
+    /**
+     * 생성 중 updateShape 가 예약한 블록 틱(ProtoChunkTicks 라 지연 0). 바닐라는 나무 겉쪽 잎을 거의 다 예약하지만(숲 청크마다 200개 남짓) 대부분은 거리가 이미 맞아
+     * 아무것도 안 바꾼다 — 이웃이 바뀌면 그때 이웃 갱신이 다시 예약하므로, 거리가 실제로 달라질 잎과 이웃 청크에 닿은 잎만 남긴다.
+     */
+    private static void addGeneratedBlockTicks(org.domi.furnace.server.net.io.nbt.NbtList out, ChunkColumn col, int cx, int cz) {
+        List<int[]> ticks = col.generatedBlockTicks();
+        if (ticks.isEmpty()) return;
+        col.clearGeneratedBlockTicks();
+        var shapes = org.domi.furnace.server.world.block.BlockShapes.shared();
+        for (int[] t : ticks) {
+            int x = t[0], y = t[1], z = t[2], state = col.getBlock(x, y, z);
+            String block = shapes.nameOf(state);
+            if (!block.equals(shapes.nameOf(t[3]))) continue;   // 그 사이 다른 블록이 됐다 — 바닐라도 돌 때 버린다
+            boolean inside = x > 0 && x < 15 && z > 0 && z < 15 && y > col.minY() && y < col.maxY();
+            if (inside && !shapes.shapeTickMatters(state, col.getBlock(x, y - 1, z), col.getBlock(x, y + 1, z), col.getBlock(x, y, z - 1),
+                col.getBlock(x, y, z + 1), col.getBlock(x - 1, y, z), col.getBlock(x + 1, y, z))) continue;
+            out.add(savedTick(block, cx * 16 + x, y, cz * 16 + z, 0));
+        }
+    }
+
+    /** postProcessMarks 결과에서 유체 대신 마그마 블록 예약 틱을 뜻하는 종류 번호(Fluids.T_* 밖). */
+    private static final int MAGMA_TICK = -1;
+
+    private static boolean isWaterBlock(int state) { return state >= StateIds.WATER_FIRST && state <= StateIds.WATER_LAST; }
+
+    private static org.domi.furnace.server.net.io.nbt.NbtCompound extraNbtOf(ChunkColumn col) {
         var extra = col.extraNbt();
         if (extra == null) col.extraNbt(extra = new org.domi.furnace.server.net.io.nbt.NbtCompound());
-        extra.putList("fluid_ticks", list);
+        return extra;
     }
 
     private static final String[] FLUID_NAMES = {"minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava"};
@@ -341,14 +383,19 @@ public final class ChunkPipeline {
     private static void addFluidTick(org.domi.furnace.server.net.io.nbt.NbtList list, java.util.Set<Long> seen, int x, int y, int z, int type) {
         if (type <= 0 || type >= FLUID_NAMES.length) return;
         if (!seen.add((x & 15) | (z & 15) << 4 | (long) type << 8 | (long) y << 12)) return;   // 한 청크 안의 칸·종류
+        list.add(savedTick(FLUID_NAMES[type], x, y, z, 0));
+    }
+
+    /** 바닐라 SavedTick 저장 형식. */
+    private static org.domi.furnace.server.net.io.nbt.NbtCompound savedTick(String type, int x, int y, int z, int delay) {
         var e = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        e.putString("i", FLUID_NAMES[type]);
+        e.putString("i", type);
         e.putInt("x", x);
         e.putInt("y", y);
         e.putInt("z", z);
-        e.putInt("t", 0);
+        e.putInt("t", delay);
         e.putInt("p", 0);
-        list.add(e);
+        return e;
     }
 
     // ================================================================== 공유 월드 장식(서버 경로)
@@ -480,11 +527,25 @@ public final class ChunkPipeline {
 
     /** 서버 경로: 공유 월드에서 장식을 한 번씩만 해 청크를 완성한다. 돌려준 객체는 호출자 소유(더는 건드리지 않는다). */
     public CompletableFuture<ChunkColumn> generateShared(int cx, int cz) {
-        List<CompletableFuture<Proto>> protos = new ArrayList<>(49);
-        for (int dz = -3; dz <= 3; dz++)
-            for (int dx = -3; dx <= 3; dx++)
+        return onLane(cx, cz, 1, () -> finalizeShared(cx, cz));
+    }
+
+    /** 대조용: 이 청크의 장식을 지금 차례에 한다(이미 했으면 그대로). 바닐라가 장식한 순서를 따라 부르면 그 순서의 월드가 나온다(앞의 것이 끝난 뒤 다음을 부를 것). */
+    public CompletableFuture<Void> decorateNext(int ox, int oz) {
+        return onLane(ox, oz, 0, () -> {
+            if (!decoratedKeys.contains(chunkKey(ox, oz))) decorateShared(store.get(chunkKey(ox, oz)));
+            return null;
+        });
+    }
+
+    /** (cx, cz) 에서 reach 칸 안의 청크를 장식하는 데 필요한 것(5×5 원형, 반경 8 시작점)을 모은 뒤 장식 레인에서 job 을 돌린다. */
+    private <T> CompletableFuture<T> onLane(int cx, int cz, int reach, java.util.function.Supplier<T> job) {
+        int pr = GRID_RADIUS + reach;
+        List<CompletableFuture<Proto>> protos = new ArrayList<>((2 * pr + 1) * (2 * pr + 1));
+        for (int dz = -pr; dz <= pr; dz++)
+            for (int dx = -pr; dx <= pr; dx++)
                 protos.add(sharedPristineFor(cx + dx, cz + dz));
-        int r = STRUCTURE_START_RADIUS + 1;
+        int r = STRUCTURE_START_RADIUS + reach;
         Map<Long, CompletableFuture<List<StructureStart>>> starts = new java.util.HashMap<>();
         for (int dz = -r; dz <= r; dz++) {
             for (int dx = -r; dx <= r; dx++) {
@@ -500,12 +561,14 @@ public final class ChunkPipeline {
         all.addAll(protos);
         all.addAll(starts.values());
         return CompletableFuture.allOf(all.toArray(new CompletableFuture[0]))
-            .thenApplyAsync(__ -> finalizeShared(cx, cz, protos, starts), lane)
+            .thenApplyAsync(__ -> {
+                load(protos, starts);
+                return job.get();
+            }, lane)
             .whenComplete((c, failed) -> starts.forEach(decoStartsPending::remove));   // 성공이면 decoStarts 에 있고, 실패면 다음 요청이 새로 계산한다
     }
 
-    private ChunkColumn finalizeShared(int cx, int cz, List<CompletableFuture<Proto>> protos,
-                                       Map<Long, CompletableFuture<List<StructureStart>>> starts) {
+    private void load(List<CompletableFuture<Proto>> protos, Map<Long, CompletableFuture<List<StructureStart>>> starts) {
         long now = ++useClock;
         for (CompletableFuture<Proto> f : protos) {
             Proto p = f.join();
@@ -519,7 +582,9 @@ public final class ChunkPipeline {
             in.lastUse = now;
         }
         for (Map.Entry<Long, CompletableFuture<List<StructureStart>>> e : starts.entrySet()) decoStarts.putIfAbsent(e.getKey(), e.getValue().join());
+    }
 
+    private ChunkColumn finalizeShared(int cx, int cz) {
         long ck = chunkKey(cx, cz);
         Proto c = store.get(ck);
         if (c.finalized || finalizedKeys.contains(ck)) {

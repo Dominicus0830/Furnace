@@ -337,6 +337,14 @@ public final class PacketServiceImpl implements PacketService {
             return out;
         }
 
+        @Override
+        public boolean watches(org.domi.furnace.server.net.protocol.Packet packet) {
+            if (connection != null) return true;
+            Reg[][] table = outbound;
+            int id = packet.id();
+            return id >= 0 && id < table.length && table[id] != null;
+        }
+
         /** 걸개를 거치지 않는 패킷: 조용히 보낸 것, 처리기를 이미 지난 것. */
         private static boolean skipsTap(org.domi.furnace.server.net.protocol.Packet original) {
             return original instanceof RawPacket r && (r.silent() || r.pastTap());

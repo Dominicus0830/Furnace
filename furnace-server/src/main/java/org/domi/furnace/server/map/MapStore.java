@@ -81,7 +81,7 @@ public final class MapStore {
                 return null;
             }
             try (InputStream in = Files.newInputStream(f)) {
-                NbtCompound root = NbtIo.readGzip(in);
+                NbtCompound root = org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.MAP_DATA, NbtIo.readGzip(in), "map_" + id);
                 NbtCompound data = root.contains("data") ? root.getCompound("data") : root;
                 MapData loaded = MapData.load(data);
                 MapData prev = CACHE.putIfAbsent(id, loaded);
@@ -122,20 +122,28 @@ public final class MapStore {
 
     private static void loadIdsLocked() {
         if (idsLoaded) return;
-        idsLoaded = true;
         Path dir = dataDir;
-        if (dir == null) return;
+        if (dir == null) {
+            idsLoaded = true;
+            return;
+        }
         Path f = dir.resolve("idcounts.dat");
         try {
-            if (!Files.isRegularFile(f)) return;
+            if (!Files.isRegularFile(f)) {
+                idsLoaded = true;
+                return;
+            }
             try (InputStream in = Files.newInputStream(f)) {
-                NbtCompound root = NbtIo.readGzip(in);
+                NbtCompound root = org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.MAP_INDEX, NbtIo.readGzip(in), "idcounts");
                 NbtCompound data = root.contains("data") ? root.getCompound("data") : root;
                 if (data.containsNumber("map")) lastId = data.getIntOr0("map");
             }
+        } catch (org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {
+            throw e;   // 옛 판 올림 실패 — 0 부터 다시 매겨 있는 지도를 덮지 않는다(다음에 다시 읽는다)
         } catch (IOException | RuntimeException e) {
             LOG.warn(Lang.t("map.idcounts-read-failed"), e);
         }
+        idsLoaded = true;
     }
 
     /** 바뀐 지도와 idcounts 를 저장한다(자동 저장·/save-all·종료). 어느 스레드에서든. */

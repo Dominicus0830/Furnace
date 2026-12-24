@@ -31,6 +31,12 @@ public final class PacketTaps {
         return out;
     }
 
+    /** {@link #outbound} 를 거쳐야 하는 패킷인가(채널 이벤트 루프에서). 거짓이면 거쳐도 그대로 나온다. */
+    public static boolean watches(Channel ch, Packet packet) {
+        PacketTap tap = ch.attr(PacketTap.KEY).get();
+        return tap != null && tap.watches(packet);
+    }
+
     /** 이 연결의 번들을 {@link #outboundBundle} 로 통째로 넘겨야 하는가(채널 이벤트 루프에서). */
     public static boolean tapsBundles(Channel ch) {
         PacketTap tap = ch.attr(PacketTap.KEY).get();

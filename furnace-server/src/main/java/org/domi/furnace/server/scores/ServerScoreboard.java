@@ -58,8 +58,10 @@ public final class ServerScoreboard extends Scoreboard {
         ServerScoreboard b = new ServerScoreboard(players, f);
         if (f != null && Files.isRegularFile(f)) {
             try (InputStream in = Files.newInputStream(f)) {
-                NbtCompound root = NbtIo.readGzip(in);
+                NbtCompound root = org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.SCOREBOARD, NbtIo.readGzip(in), "scoreboard");
                 b.load(root.tags().get("data") instanceof NbtCompound d ? d : root);
+            } catch (org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {
+                throw e;   // 옛 판 올림 실패 — 빈 점수판으로 시작해 덮지 않는다
             } catch (IOException | RuntimeException e) {
                 LOG.warn(Lang.t("scoreboard.read-failed"), e);
             }

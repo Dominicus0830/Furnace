@@ -1,7 +1,9 @@
 package org.domi.furnace.server.world.gen.feature;
 
+import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.ChunkColumn;
 import org.domi.furnace.server.world.ChunkSection;
+import org.domi.furnace.server.world.StateIds;
 
 public final class FeatureWorldView implements org.domi.furnace.server.world.block.ShapeLevel {
     private final ChunkColumn col;
@@ -344,6 +346,14 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
         }
     }
 
+    /** 바닐라 Feature.markAboveForPostProcessing: 위 두 칸을 공기를 만날 때까지 표시한다(받침이 바뀐 식물이 후처리에서 사라진다). */
+    public void markAboveForPostProcessing(int x, int y, int z) {
+        for (int up = y + 1; up <= y + 2; up++) {
+            if (BlockAttrs.get().isAir(getBlock(x, up, z))) return;
+            markPosForPostprocessing(x, up, z);
+        }
+    }
+
     /** 바닐라 level.getChunk(pos).markPosForPostprocessing(pos). */
     public void markPosForPostprocessing(int worldX, int worldY, int worldZ) {
         if (gridCols != null) {
@@ -374,6 +384,16 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
         }
         if (!inCenterChunk(worldX, worldZ)) return;
         col.scheduleGeneratedFluidTick(worldX - cx * 16, worldY, worldZ - cz * 16, fluidType, d);
+    }
+
+    /** 생성 중 updateShape 가 예약하는 블록 틱(나뭇잎·떨어지는 블록)과 유체 틱. 실제 월드에 심을 때는 그 레벨의 가장자리 갱신이 따로 예약한다. */
+    public void scheduleShapeTicks(org.domi.furnace.server.world.block.BlockShapes shapes, int state, int neighbor, int worldX, int worldY, int worldZ) {
+        if (!generating || gridCols == null || !inWorldY(worldY)) return;
+        if (shapes.ticksFluidOnShape(state, neighbor)) scheduleFluidTickIfFluid(worldX, worldY, worldZ, 0);
+        if (!shapes.ticksOnShape(state, neighbor)) return;
+        int nx = Math.floorDiv(worldX, 16), nz = Math.floorDiv(worldZ, 16);
+        // 예약은 쓰기 범위(±1) 밖 이웃에도 걸린다 — 범위 끝에 놓인 잎이 그 너머 잎을 건드린다
+        if (inReadRange(nx, nz) && cell(nx, nz) != null) cell(nx, nz).scheduleGeneratedBlockTick(worldX - nx * 16, worldY, worldZ - nz * 16, state);
     }
 
     /** 그 칸 블록 상태의 유체 종류(Fluids.T_*, 없으면 0) — 바닐라 BlockState.getFluidState().getType(). */
@@ -429,11 +449,17 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
      * (라이브 MOTION_BLOCKING 대신 얼어붙은 WG를 쓰는 이유: 같은 decoration 패스에서 먼저 놓인 mushroom
      * 자신이 "지면"으로 잡혀 다음 시도의 판정을 오염시키는 자기간섭을 피하기 위함 — mushroom은 vanilla에서
      * 빛을 막지 않는 블록이라 원래 광량 계산에 영향을 주면 안 된다.)
+     * 하늘빛이 없는 차원(네더·엔드)은 늘 거짓 — 생성 중 블록 빛은 아직 0 이라 바닐라도 어디서나 버섯을 놓는다(네더 천장 위 포함).
      * MushroomBlock.canSurvive(하늘이 열린 곳은 mushroom_grow_block 지면이 아니면 생존 불가) 판정에만 쓰인다.
      */
     public boolean isOpenToSky(int worldX, int worldY, int worldZ) {
-        return getWorldSurfaceWgY(worldX, worldZ) < worldY;
+        return skyLight && getWorldSurfaceWgY(worldX, worldZ) < worldY;
     }
+
+    private boolean skyLight = true;
+
+    /** 하늘빛이 있는 차원인가(DimensionType.hasSkyLight). 기본 참. */
+    public void skyLight(boolean v) { skyLight = v; }
 
     /** WORLD_SURFACE_WG 전용 — carve 완료 이후 값이 얼어붙는다(getSurfaceY의 MOTION_BLOCKING류와 대응). */
     public int getWorldSurfaceWgY(int worldX, int worldZ) {
@@ -641,6 +667,10 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
         if (sink != null && !sinkSetBlock(worldX, worldY, worldZ, stateId)) return;
         debugSetBlockCalls++;
         neighbor.setBlock(worldX - nx * 16, worldY, worldZ - nz * 16, stateId);
+        // 바닐라 WorldGenRegion.setBlock: hasPostProcess 인 상태(마그마·버섯)는 후처리 표시
+        if (generating && (stateId == StateIds.MAGMA_BLOCK || stateId == StateIds.BROWN_MUSHROOM || stateId == StateIds.RED_MUSHROOM)) {
+            neighbor.markPosForPostprocessing(worldX - nx * 16, worldY, worldZ - nz * 16);
+        }
         if (writeLog != null) writeLog.add(new long[]{worldX, worldY, worldZ, liveWriteFlags});
     }
 

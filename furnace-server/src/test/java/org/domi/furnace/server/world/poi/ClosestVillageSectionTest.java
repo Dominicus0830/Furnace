@@ -154,4 +154,33 @@ class ClosestVillageSectionTest {
         int[] sp = {0, 0, 0};
         assertSame(sp, poi.closestVillageSection(sp, 2));
     }
+
+    /** 빈 곳만 묻다가 마을이 생기고 청크가 내려가도 바로 다음 물음부터 맞는 답을 낸다(빈 창 빠른 길은 답을 기억하지 않는다). */
+    @Test
+    void distanceFollowsChangesAfterEmptyWindows() {
+        Random r = new Random(0xE7);
+        int near = 0, far = 0;
+        for (int round = 0; round < 40; round++) {
+            Map<Long, PoiChunk> cols = new HashMap<>();
+            PoiManager poi = randomWorld(r, 12, 0, cols);
+            for (int step = 0; step < 60; step++) {
+                if (r.nextInt(6) == 0) {
+                    Pos p = new Pos(r.nextInt(400) - 200, r.nextInt(300) - 50, r.nextInt(400) - 200);
+                    poi.add(p, PoiTypes.HOME);
+                    if (r.nextInt(3) != 0) poi.take(t -> true, (t, q) -> q.equals(p), p, 0);
+                }
+                if (r.nextInt(8) == 0) cols.remove(((long) (r.nextInt(25) - 12) << 32) | ((r.nextInt(25) - 12) & 0xFFFFFFFFL));
+                if (r.nextInt(25) == 0) cols.clear();
+                List<int[]> centers = centersOf(cols);
+                for (int q = 0; q < 4; q++) {
+                    int x = r.nextInt(29) - 14, y = r.nextInt(24) - 4, z = r.nextInt(29) - 14, want = dist(centers, x, y, z);
+                    assertEquals(want, poi.sectionsToVillage(x, y, z), "round " + round + " step " + step);
+                    for (int i = 0; i <= 6; i++) assertEquals(want <= i, poi.isCloseToVillage(new Pos(x * 16 + 3, y * 16 + 5, z * 16 + 7), i));
+                    if (want <= 6) near++;
+                    else far++;
+                }
+            }
+        }
+        assertTrue(near > 500 && far > 500, near + "/" + far);
+    }
 }

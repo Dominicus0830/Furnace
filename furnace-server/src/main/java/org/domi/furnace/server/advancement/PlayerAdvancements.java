@@ -2,6 +2,8 @@
 // 변경 모아 보내기(flushDirty). 모음 종류(LinkedHashMap/HashSet)가 바닐라와 같아야 패킷·파일 순서가 같다.
 package org.domi.furnace.server.advancement;
 
+import org.domi.furnace.server.datafix.DataUpgrade;
+import org.domi.furnace.server.world.anvil.UnsupportedDataVersionException;
 import org.domi.furnace.api.GameVersion;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -129,12 +131,23 @@ public final class PlayerAdvancements {
         }
         if (opened != null) {
             try (Reader r = opened) {
-                applyEntries(JsonParser.parseReader(r).getAsJsonObject());
+                applyEntries(upgraded(JsonParser.parseReader(r).getAsJsonObject()));
+            } catch (UnsupportedDataVersionException e) {
+                loadFailed = true;   // 옛 판 진행을 올리지 못했다 — 파일을 그대로 둔다
+                log.error(e.getMessage(), e.getCause());
             } catch (IOException | RuntimeException e) {
                 log.error("Couldn't parse player advancements in {}", file, e);
             }
         }
         for (Advancement a : manager.all()) registerListeners(a);
+    }
+
+    /** 바닐라처럼 DataVersion 을 떼고 올린다(없으면 1343). */
+    private JsonObject upgraded(JsonObject root) {
+        int version = DataUpgrade.versionOf(root, DataUpgrade.Kind.ADVANCEMENTS);
+        if (!DataUpgrade.needsUpgrade(version)) return root;
+        root.remove("DataVersion");
+        return DataUpgrade.upgrade(DataUpgrade.Kind.ADVANCEMENTS, root, version, "advancements " + uuid);
     }
 
     /** 바닐라 applyFrom: 과제마다 진행을 바꿔 넣는다(보상·알림·이벤트 없음). 리스너는 건드리지 않고 바꾼 과제들을 돌려준다. */
@@ -215,8 +228,8 @@ public final class PlayerAdvancements {
     public synchronized void save() {
         JsonObject root = toJson();
         root.addProperty("DataVersion", DATA_VERSION);
+        if (loadFailed) return;   // 읽지 못한 진행을 빈 것으로 덮지 않는다
         if (backend != null) {
-            if (loadFailed) return;   // 읽지 못한 진행을 빈 것으로 덮지 않는다
             try {
                 java.io.StringWriter sw = new java.io.StringWriter();
                 GSON.toJson(root, GSON.newJsonWriter(sw));

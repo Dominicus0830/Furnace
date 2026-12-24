@@ -40,6 +40,7 @@ public final class DiskFeature implements ConfiguredFeature {
                 for (int by = maxY; by > minY; by--) {
                     if (!target.test(view, bx, by, bz)) continue;
                     view.setBlock(bx, by, bz, stateFor(view, random, bx, by, bz));
+                    view.markAboveForPostProcessing(bx, by, bz);
                     placed = true;
                 }
             }

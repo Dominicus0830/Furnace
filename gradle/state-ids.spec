@@ -20,6 +20,8 @@ LAVA_FIRST           first  minecraft:lava
 LAVA_LAST            last   minecraft:lava
 BEDROCK              first  minecraft:bedrock
 MAGMA_BLOCK          first  minecraft:magma_block
+BROWN_MUSHROOM       first  minecraft:brown_mushroom
+RED_MUSHROOM         first  minecraft:red_mushroom
 
 # 잎 — 열 종류가 oak 부터 flowering_azalea 까지 이어 붙어 있다. 블록마다 28칸, 그 안에서 distance 가 4칸 보폭.
 LEAVES_FIRST         first  minecraft:oak_leaves
@@ -38,6 +40,8 @@ VINE_FIRST           first  minecraft:vine
 VINE_LAST            last   minecraft:vine
 GLOW_LICHEN_FIRST    first  minecraft:glow_lichen
 GLOW_LICHEN_LAST     last   minecraft:glow_lichen
+KELP_FIRST           first  minecraft:kelp
+KELP_LAST            last   minecraft:kelp
 
 # 나무가 덮어 쓸 수 있는 풀·뿌리
 SHORT_GRASS          first  minecraft:short_grass
