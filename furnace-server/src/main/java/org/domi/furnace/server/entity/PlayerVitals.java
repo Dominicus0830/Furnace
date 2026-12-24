@@ -263,7 +263,6 @@ public class PlayerVitals {
 
     public PlayerVitals(Player player) {
         this.player = player;
-        this.xpSeed = java.util.concurrent.ThreadLocalRandom.current().nextInt();
     }
 
     public void env(Env env) { this.env = env; }

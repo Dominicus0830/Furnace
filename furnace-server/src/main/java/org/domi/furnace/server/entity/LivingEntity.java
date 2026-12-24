@@ -2485,6 +2485,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** LivingEntity.checkFallDamage: 땅에 닿으면 착지 블록 입자(onChangedBlock 은 아직 없다), 끝에서 lastClimbablePos 를 지운다. */
     @Override
     protected void checkFallDamage(double dy, boolean ground, int state, org.domi.furnace.server.block.Pos pos) {
+        // 바닐라: 이번 이동으로 물에 들어왔으면 여기서 한 번 더 물살에 밀린다(다음 baseTick 보다 앞).
+        if (!isInWater()) updateInWaterStateAndDoWaterCurrentPushing();
         if (ground && fallDistance > 0.0F) {
             onChangedBlock();
             LandingParticles.spawn(level, x(), y(), z(), blockPosition(), pos, state, fallDistance, attributeValue(Attribute.SAFE_FALL_DISTANCE));
