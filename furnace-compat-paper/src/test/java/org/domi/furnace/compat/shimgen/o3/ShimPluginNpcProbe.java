@@ -293,7 +293,7 @@ public final class ShimPluginNpcProbe {
                 listened.getBukkitEntity().sendActionBar("bar");
                 return null;
             });
-            server.tick(10);
+            for (int i = 0; i < 100 && !recording.sent.contains("ClientboundSystemChatPacket"); i++) server.tick(1);   // region 과 연결 이벤트 루프를 거쳐 온다
             check(out, "the plugin connection receives the chat packet " + recording.sent.stream().distinct().toList(), true,
                     recording.sent.contains("ClientboundSystemChatPacket"));
             return out;
