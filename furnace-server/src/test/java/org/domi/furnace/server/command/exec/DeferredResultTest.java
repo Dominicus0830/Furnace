@@ -38,7 +38,10 @@ public class DeferredResultTest {
     }
 
     @AfterEach
-    void tearDown() { sched.close(); }
+    void tearDown() {
+        org.domi.furnace.server.config.OperatorOptions.install(null);
+        sched.close();
+    }
 
     /** region 스레드에서 소를 n 마리 올린다. */
     public static Cow[] spawnCows(ServerCore core, int n) throws InterruptedException {
@@ -96,6 +99,7 @@ public class DeferredResultTest {
 
     @Test
     void secondTopLevelCommandStartsAfterFirstCompletes() throws Exception {
+        CommandRegionDrainTest.drain(false);   // 켜져 있으면 region 을 쥐고 그 자리에서 끝낸다(CommandHold) — 여기서는 늦게 오는 결과의 순서를 본다
         List<String> order = Collections.synchronizedList(new ArrayList<>());
         var d = core.commands().getDispatcher();
         d.register(LiteralArgumentBuilder.<CommandSource>literal("probe").executes(c -> {

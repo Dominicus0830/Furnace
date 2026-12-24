@@ -150,6 +150,19 @@ class NmsSideEffectsTest {
         assertNotEquals(0, truth(siteB(1).getX() + 1, Y + 1, siteB(1).getZ()), "옆으로 흘렀다");
     }
 
+    /** 청크 가장자리(lx 0): 옆 청크의 울타리가 모양 갱신으로 이어진다 — 둘레 여섯 칸이 조용한지 볼 때 옆 청크 칸도 본다. */
+    @Test
+    void fenceAcrossChunkEdgeConnects() {
+        BlockPos a = siteA(-1).offset(-4, 0, 0), b = siteB(-1).offset(-4, 0, 0);
+        assertEquals(0, b.getX() & 15);
+        for (BlockPos o : new BlockPos[] {a, b}) quiet(o.offset(-1, 0, 0), Blocks.OAK_FENCE.defaultBlockState());
+        server.tick(2);
+        vanilla(a, Blocks.STONE.defaultBlockState());
+        split(b, Blocks.STONE.defaultBlockState());
+        assertArrayEquals(box(a), box(b));
+        assertNotEquals(Blocks.OAK_FENCE.defaultBlockState().furnaceStateId(), truth(b.getX() - 1, Y, b.getZ()), "울타리가 돌에 이어졌다");
+    }
+
     /** 받침을 치우면 횃불이 모양 갱신(updateNeighbourShapes)으로 떨어진다. */
     @Test
     void torchLosesSupport() {

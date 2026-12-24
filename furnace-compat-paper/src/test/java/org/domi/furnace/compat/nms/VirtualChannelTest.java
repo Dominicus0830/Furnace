@@ -257,7 +257,7 @@ class VirtualChannelTest {
             t.start();
             t.join();   // 비동기 스레드에서는 맡기고 바로 돌아온다
             long until = System.nanoTime() + 5_000_000_000L;
-            while (!NmsServerFields.processedDisconnect(listener) && System.nanoTime() < until) {
+            while ((!NmsServerFields.processedDisconnect(listener) || p.isConnected()) && System.nanoTime() < until) {   // 시험 클라이언트는 끊김 패킷을 제 읽기 스레드에서 조금 늦게 본다
                 server.tick();
                 Thread.sleep(10);
             }

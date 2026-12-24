@@ -152,10 +152,11 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
 
     // ------------------------------------------------------------------ 주인 스레드의 맞춤 지점(호환 모듈)
 
-    /** 주인: 그 섹션 자리가 바뀌었거나 일지가 있으면 맞춘다(그 칸을 읽고 쓰기 전). 비용은 정체성 비교 몇 개. */
-    void ownerSync(int slot) {
-        if (dead || syncing) return;
-        if (dirty || slotChanged(slot)) syncFromCompat();
+    /** 주인: 그 섹션 자리가 바뀌었거나 일지가 있으면 맞춘다(그 칸을 읽고 쓰기 전). 비용은 정체성 비교 몇 개. 맞췄으면 참. */
+    boolean ownerSync(int slot) {
+        if (dead || syncing || !dirty && !slotChanged(slot)) return false;
+        syncFromCompat();
+        return true;
     }
 
     /** 주인: 일지가 있으면 맞춘다(하이트맵·블록 엔티티 읽기 전). */

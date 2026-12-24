@@ -99,10 +99,12 @@ public final class CommandQueue {
         boolean handled = false;
         ExecutionContext prevDriving = driving;
         driving = ctx;
+        org.domi.furnace.server.world.CommandHold hold = org.domi.furnace.server.world.CommandHold.open();   // 만진 region 을 이 컨텍스트가 끝날 때까지 쥔다(P-O11-11)
         org.domi.furnace.server.world.CommandDrainGate.enterScope();   // 이 안에서 region 에 넣는 작업은 명령 큐 즉시 처리 문 대상(O11 P-O11-01)
         try {
             if (body != null) body.run();
             ctx.run();
+            org.domi.furnace.server.world.CommandHold.drain();   // region 을 오간 단계를 이 자리에서 이어 돌린다 — 끝나거나, 정말 기다릴 것만 남을 때까지
             handled = true;
         } catch (Exception e) {
             handled = true;
@@ -110,6 +112,7 @@ public final class CommandQueue {
             ctx.abort();
         } finally {
             org.domi.furnace.server.world.CommandDrainGate.exitScope();
+            if (hold != null) hold.close();
             driving = prevDriving;
             if (!handled) ctx.abort();   // Error: 컨텍스트를 끝내고 그대로 던진다(큐가 막히지 않게)
             if (ctx.isFinished() && current == ctx) {
@@ -130,15 +133,17 @@ public final class CommandQueue {
     /** 아무 스레드에서 와도 전역으로 넘긴다. 종료 뒤·실행기 거부는 조용히 버린다(설계 §5 I6). */
     private void hop(Runnable task) {
         if (closed) return;
+        Runnable guarded = () -> {
+            if (closed) return;
+            try {
+                task.run();
+            } catch (Throwable t) {
+                log.error(Lang.t("cmdqueue.complete-failed"), t);
+            }
+        };
+        if (org.domi.furnace.server.world.CommandHold.defer(guarded)) return;
         try {
-            global.execute(() -> {
-                if (closed) return;
-                try {
-                    task.run();
-                } catch (Throwable t) {
-                    log.error(Lang.t("cmdqueue.complete-failed"), t);
-                }
-            });
+            global.execute(guarded);
         } catch (RejectedExecutionException ignored) {
             // 전역 스레드가 이미 닫혔다
         }

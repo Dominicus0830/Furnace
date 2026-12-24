@@ -864,6 +864,9 @@ public abstract class ChunkLevel implements BlockLevel {
     @Override
     public void updateNeighborsAt(Pos pos, int sourceBlock) { neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, -1); }
 
+    /** 그 칸 둘레 여섯 칸 모두 모양 갱신에 반응이 없고 지켜보는 플러그인도 없는가(연쇄 도중이면 거짓). */
+    public boolean neighbourShapesQuiet(int x, int y, int z) { return neighborUpdater.quietShapesAround(x, y, z); }
+
     @Override
     public void updateNeighborsAtExceptFromFacing(Pos pos, int sourceBlock, int skipDir) {
         neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, skipDir);

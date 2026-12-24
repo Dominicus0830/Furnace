@@ -26,6 +26,8 @@ public class CommandBlockEntity extends BlockEntity {
     private static final int COMMAND_BLOCK = B.id("command_block"), REPEATING = B.id("repeating_command_block"), CHAIN = B.id("chain_command_block");
 
     private boolean powered, conditionMet, auto;
+    /** 마지막 load 직전의 auto — {@link #afterLoad} 가 새로 켜졌는지 본다. */
+    private boolean autoBeforeLoad;
 
     private final BaseCommandBlock logic = new BaseCommandBlock() {
         @Override protected Pos blockPos() { return pos; }
@@ -146,7 +148,17 @@ public class CommandBlockEntity extends BlockEntity {
         logic.load(tag);
         powered = tag.getBoolean("powered");
         conditionMet = tag.getBoolean("conditionMet");
-        auto = tag.getBoolean("auto");   // 로드 때는 레벨이 없어 예약하지 않는다
+        autoBeforeLoad = auto;
+        auto = tag.getBoolean("auto");   // 청크를 읽을 때는 레벨이 없어 예약하지 않는다(예약 틱은 청크에 따로 저장된다)
+    }
+
+    /** 레벨에 놓인 채 읽었으면(/setblock·/data·/clone·구조물) loadAdditional 안의 setAutomatic: 항상 활성이 새로 켜졌을 때 한 틱 뒤 실행을 예약한다. */
+    @Override
+    public void afterLoad(BlockLevel level) {
+        boolean now = auto;
+        auto = autoBeforeLoad;
+        setAutomatic(now, level);
+        autoBeforeLoad = now;
     }
 
     /** 사용자 지정 이름 컴포넌트. */

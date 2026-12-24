@@ -651,9 +651,61 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     /** T-204: 쪼갠 Level.setBlock 조각 — 서버 setBlock 과 같은 코드(ChunkLevel·BlockBehavior·B). */
     @Override
-    public boolean blockEffectInert(int kind, int a) {
-        return kind == EFFECT_NEIGHBOR_CHANGED && a >= 0 && a < org.domi.furnace.server.block.Blocks.get().stateCount()
-                && (org.domi.furnace.server.block.BlockBehaviors.inert(a) & org.domi.furnace.server.block.BlockBehaviors.NEIGHBOR_INERT) != 0;
+    public boolean blockEffectInert(int kind, int a, int b) {
+        int bit = switch (kind) {
+            case EFFECT_NEIGHBOR_CHANGED -> org.domi.furnace.server.block.BlockBehaviors.NEIGHBOR_INERT;
+            case EFFECT_INDIRECT_SHAPES -> org.domi.furnace.server.block.BlockBehaviors.SHAPE_INERT;
+            case EFFECT_ON_PLACE -> org.domi.furnace.server.block.BlockBehaviors.PLACE_INERT;
+            case EFFECT_POI -> 0;
+            default -> -1;
+        };
+        if (bit < 0) return false;
+        int n = org.domi.furnace.server.block.Blocks.get().stateCount();
+        if (a < 0 || a >= n || kind != EFFECT_INDIRECT_SHAPES && (b < 0 || b >= n)) return false;
+        if (kind == EFFECT_POI) return org.domi.furnace.server.world.poi.PoiTypes.forState(a) == org.domi.furnace.server.world.poi.PoiTypes.forState(b);
+        return (org.domi.furnace.server.block.BlockBehaviors.inert(a) & bit) != 0;
+    }
+
+    @Override
+    public boolean neighbourShapesQuiet(org.domi.furnace.api.world.World world, int x, int y, int z) {
+        Region r = handle(world).ownedFast(x >> 4, z >> 4);
+        return r != null && r.level().neighbourShapesQuiet(x, y, z);
+    }
+
+    @Override
+    public Object ownedChunkShim(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        ChunkColumn c = ownedColumnFast(world, chunkX, chunkZ);
+        return c == null ? null : c.viewHolder();
+    }
+
+    @Override
+    public Object ownedColumn(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) { return ownedColumnFast(world, chunkX, chunkZ); }
+
+    @Override
+    public int ownedBlockState(org.domi.furnace.api.world.World world, int x, int y, int z) {
+        if (!(world instanceof WorldHandle h)) return -1;
+        ChunkColumn c = h.hintedColumn(x >> 4, z >> 4);
+        if (c != null && !c.mirrorPending() && h.inHeight(y)) return c.getBlock(x & 15, y, z & 15);   // 청크를 한 번만 찾는다
+        Region r = h.ownedLoadedFast(x >> 4, z >> 4);
+        return r == null ? -1 : r.level().getBlockState(x, y, z);
+    }
+
+    @Override
+    public Object columnShim(Object column) { return ((ChunkColumn) column).viewHolder(); }
+
+    @Override
+    public int columnVanillaState(Object column, int x, int y, int z) {
+        ChunkColumn c = (ChunkColumn) column;
+        return c.sectionVanillaHasOnlyAir(y) ? 0 : c.getBlock(x & 15, y, z & 15);
+    }
+
+    /** 이 스레드가 가진 region 의 컬럼을 한 번만 찾아서(다른 region 이거나 안 올라왔으면 null). */
+    private static ChunkColumn ownedColumnFast(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        WorldHandle h = handle(world);
+        ChunkColumn c = h.hintedColumn(chunkX, chunkZ);
+        if (c != null) return c;
+        Region r = h.ownedFast(chunkX, chunkZ);
+        return r == null ? null : r.level().ownedColumn(chunkX, chunkZ);
     }
 
     @Override
@@ -942,6 +994,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
         var t = w.dimensionType();
         if (y < t.minY() || y >= t.maxY()) return false;
         int cx = x >> 4, cz = z >> 4;
+        Region mine = h.ownedLoadedFast(cx, cz);
+        if (mine != null) return mine.level().checkLightAt(x, y, z);
         if (!w.isChunkLoaded(cx, cz)) return false;
         if (org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) {
             Region r = h.ownedRegion(new BlockPos(x, y, z), "LevelLightEngine#checkBlock");   // 거울 대기가 있으면 먼저 들여온다(맞춤 지점)
