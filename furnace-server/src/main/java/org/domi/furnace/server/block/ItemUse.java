@@ -28,6 +28,8 @@ import org.domi.furnace.server.item.ItemTools;
 })
 public final class ItemUse {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ItemUse.class);
+
     private ItemUse() {}
 
     /** InteractionResultHolder<ItemStack>. */
@@ -113,6 +115,7 @@ public final class ItemUse {
             case "minecraft:firework_rocket": return fireworkUse(level, player, hand, stack);
             case "minecraft:goat_horn": return goatHornUse(level, player, hand, stack);
             case "minecraft:bundle": return bundleUse(level, player, stack);
+            case "minecraft:knowledge_book": return knowledgeBookUse(level, player, stack);
             case "minecraft:writable_book", "minecraft:written_book": {   // WritableBookItem/WrittenBookItem.use: openItemGui(서버는 서명된 책만 open_book) + 사용 통계, CONSUME
                 ItemStack shown = stack;
                 if (n.equals("minecraft:written_book")) shown = openWrittenBook(level, player, hand, stack);
@@ -227,6 +230,31 @@ public final class ItemUse {
         }
         out.put("resolved", true);
         return ItemTools.with(stack, "minecraft:written_book_content", out);
+    }
+
+    // ------------------------------------------------------------------ 지식의 책(KnowledgeBookItem.use)
+
+    /**
+     * KnowledgeBookItem.use: 먼저 책 한 권을 쓴다(크리에이티브 제외). 적힌 제작법이 없거나 하나라도 모르는 이름이면 아무것도 열지 않고 FAIL,
+     * 아니면 모두 열고(PlayerRecipeDiscoverEvent) 사용 통계 후 CONSUME.
+     */
+    private static Holder knowledgeBookUse(BlockLevel level, BlockActor player, ItemStack stack) {
+        Object comp = ItemTools.component(stack, "minecraft:recipes");
+        ItemStack left = player.isCreative() ? stack : stack.withCount(stack.count() - 1);
+        if (!(comp instanceof java.util.List<?> names) || names.isEmpty()
+                || !(level.recipes() instanceof org.domi.furnace.server.recipe.RecipeManager rm)) return Holder.fail(left);
+        java.util.List<org.domi.furnace.server.data.ResourceId> ids = new java.util.ArrayList<>(names.size());
+        for (Object name : names) {
+            var id = org.domi.furnace.server.data.ResourceId.parse((String) name);
+            if (rm.recipe(id) == null) {
+                log.error("Invalid recipe: {}", id);
+                return Holder.fail(left);
+            }
+            ids.add(id);
+        }
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player p) p.awardRecipes(ids, rm);
+        player.awardStat("minecraft:used:minecraft:knowledge_book");
+        return Holder.success(left);
     }
 
     // ------------------------------------------------------------------ 가방(BundleItem.use)
