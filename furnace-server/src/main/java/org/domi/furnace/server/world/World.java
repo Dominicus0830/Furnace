@@ -1182,8 +1182,8 @@ public final class World {
                 synchronized (anvil.entityLock(chunkX, chunkZ)) {
                     return anvil.readEntities(chunkX, chunkZ);
                 }
-            } catch (org.domi.furnace.server.world.anvil.StorageBackendException e) {
-                throw e;   // 플러그인 백엔드: 빈 엔티티로 올려 덮어쓰지 않게 실패로 넘긴다(Region.loadEntities)
+            } catch (org.domi.furnace.server.world.anvil.StorageBackendException | org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {
+                throw e;   // 플러그인 백엔드·옛 판 올림 실패: 빈 엔티티로 올려 덮어쓰지 않게 실패로 넘긴다(Region.loadEntities)
             } catch (Exception e) {
                 org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.entity-read-failed", chunkX, chunkZ), e);
                 return null;

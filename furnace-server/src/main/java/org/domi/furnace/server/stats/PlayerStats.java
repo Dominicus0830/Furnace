@@ -2,6 +2,8 @@
 // 값은 int 로 포화 덧셈하고, 바뀐 것만 모아 두었다가 클라이언트가 요청하면(client_command REQUEST_STATS) award_stats 로 보낸다.
 package org.domi.furnace.server.stats;
 
+import org.domi.furnace.server.datafix.DataUpgrade;
+import org.domi.furnace.server.world.anvil.UnsupportedDataVersionException;
 import org.domi.furnace.api.GameVersion;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -171,6 +173,7 @@ public final class PlayerStats {
         if (opened == null) return;
         try (Reader r = opened) {
             JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
+            root = DataUpgrade.upgrade(DataUpgrade.Kind.STATS, root, DataUpgrade.versionOf(root, DataUpgrade.Kind.STATS), "stats " + uuid);
             if (!root.has("stats")) return;
             for (var t : root.getAsJsonObject("stats").entrySet()) {
                 if (registryOf(t.getKey()) == null) {
@@ -186,6 +189,9 @@ public final class PlayerStats {
                     if (v.getValue().isJsonPrimitive() && v.getValue().getAsJsonPrimitive().isNumber()) values.put(s, v.getValue().getAsInt());
                 }
             }
+        } catch (UnsupportedDataVersionException e) {
+            loadFailed = true;   // 옛 판 통계를 올리지 못했다 — 파일을 그대로 둔다
+            log.error(e.getMessage(), e.getCause());
         } catch (IOException | RuntimeException e) {
             log.error("Couldn't read statistics file {}", file, e);
         }
@@ -201,8 +207,8 @@ public final class PlayerStats {
         JsonObject root = new JsonObject();
         root.add("stats", stats);
         root.addProperty("DataVersion", GameVersion.DATA_VERSION);
+        if (loadFailed) return;   // 읽지 못한 통계를 빈 것으로 덮지 않는다
         if (backend != null) {
-            if (loadFailed) return;   // 읽지 못한 통계를 빈 것으로 덮지 않는다
             try {
                 backend.write(org.domi.furnace.api.storage.PlayerStorage.Kind.STATS, uuid, root.toString().getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {

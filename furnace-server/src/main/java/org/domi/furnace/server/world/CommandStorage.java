@@ -54,12 +54,14 @@ public final class CommandStorage {
         Path f = file(ns);
         if (!Files.isRegularFile(f)) return null;
         try (InputStream in = Files.newInputStream(f)) {
-            NbtCompound root = NbtIo.readGzip(in);
+            NbtCompound root = org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.COMMAND_STORAGE, NbtIo.readGzip(in), f.getFileName().toString());
             NbtCompound data = root.tags().get("data") instanceof NbtCompound d ? d : new NbtCompound();
             NbtCompound contents = data.tags().get("contents") instanceof NbtCompound c ? c : new NbtCompound();
             Map<String, NbtCompound> m = new HashMap<>();
             for (var e : contents.tags().entrySet()) m.put(e.getKey(), e.getValue() instanceof NbtCompound c ? c : new NbtCompound());
             return m;
+        } catch (org.domi.furnace.server.world.anvil.UnsupportedDataVersionException e) {
+            throw e;   // 옛 판 올림 실패 — 빈 값으로 시작해 덮지 않는다
         } catch (IOException | RuntimeException e) {
             LOG.warn(Lang.t("cmdstorage.read-failed", f), e);
             return null;
