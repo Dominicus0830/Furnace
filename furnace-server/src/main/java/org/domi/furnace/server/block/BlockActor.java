@@ -32,6 +32,9 @@ public interface BlockActor {
 
     boolean isCreative();
 
+    /** Player.blockInteractionRange(속성 값). 가짜 행위자는 바닐라 기본값(4.5, 크리에이티브 +0.5). */
+    default double blockInteractionRange() { return isCreative() ? 5.0 : 4.5; }
+
     int permissionLevel();
 
     ItemStack itemInHand(int hand);

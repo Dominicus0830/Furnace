@@ -13,8 +13,8 @@ import org.domi.furnace.test.TestPlayer;
 import org.junit.jupiter.api.*;
 
 /**
- * Paper 처럼 난이도는 월드마다(level.dat): CraftWorld#setDifficulty·/difficulty 는 그 월드만, 새 추가 월드는 EASY, 접속자에게는 보내지 않고
- * 다음 리스폰·이동 때 보인다. Furnace API 의 서버 전체 setDifficulty 는 모든 월드 + 알림.
+ * Paper 처럼 난이도는 월드마다(level.dat): CraftWorld#setDifficulty·/difficulty 는 그 월드만, 새 추가 월드는 EASY, 그 월드의 접속자에게
+ * ChangeDifficulty 를 보낸다(Paper PrimaryLevelData.setDifficulty). Furnace API 의 서버 전체 setDifficulty 는 모든 월드 + 알림.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BukkitWorldDifficultyTest {
@@ -53,7 +53,7 @@ class BukkitWorldDifficultyTest {
         assertEquals(Difficulty.HARD, main.getDifficulty());
         assertEquals(Difficulty.PEACEFUL, extra.getDifficulty());
         server.tick(2);
-        assertEquals(before, mira.received(PacketTypes.Clientbound.CHANGE_DIFFICULTY).size(), "Paper setDifficulty 는 접속자에게 보내지 않는다");
+        assertEquals(before + 1, mira.received(PacketTypes.Clientbound.CHANGE_DIFFICULTY).size(), "그 월드 접속자만 받는다(추가 월드 것은 안 받는다)");
 
         // 블록 레벨(몹 스폰·피해)이 보는 값도 그 월드 것
         var core = server.internals();

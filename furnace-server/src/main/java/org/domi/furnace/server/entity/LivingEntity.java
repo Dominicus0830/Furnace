@@ -1657,6 +1657,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         int oldAir = getAirSupply();
         LocationEffects.tick(level, locationHost);
         super.baseTick();
+        if (fireImmune()) clearFire();   // 바닐라 LivingEntity.baseTick: 불에 안 타는 생물은 불이 남지 않는다
         if (isAlive()) {
             if (isInWall()) hurt(new Damage("in_wall", false, false, false), 1.0F);
             if (isEyeInWater() && !B.is(level.getBlockState(new org.domi.furnace.server.block.Pos((int) Math.floor(x()), (int) Math.floor(eyeY()), (int) Math.floor(z()))), "minecraft:bubble_column")) {
@@ -1849,6 +1850,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** LivingEntity.aiStep(vanilla m_) 의 서버 쪽: 작은 속도 지우기 → AI → 점프 → 이동. */
     protected void aiStep() {
         if (noJumpDelay > 0) noJumpDelay--;
+        if (!isEffectiveAi()) setDeltaMovement(vx() * 0.98, vy() * 0.98, vz() * 0.98);   // 바닐라: AI 가 없으면 밀린 속도가 매 틱 줄어든다
         double vx = vx(), vy = vy(), vz = vz();
         if (Math.abs(vx) < 0.003) vx = 0.0;
         if (Math.abs(vy) < 0.003) vy = 0.0;

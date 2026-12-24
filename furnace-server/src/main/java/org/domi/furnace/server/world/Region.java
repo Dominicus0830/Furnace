@@ -3026,7 +3026,7 @@ public final class Region {
         if (!ev.wantsInteract()) return;
         double ex = p.x(), ey = p.eyeY(), ez = p.z();
         double[] v = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-        double reach = p.gameMode() == GameMode.CREATIVE ? 5.0 : 4.5;
+        double reach = Math.max(p.blockInteractionRange(), p.entityInteractionRange());   // Paper handleAnimate
         double tx = ex + v[0] * reach, ty = ey + v[1] * reach, tz = ez + v[2] * reach;
         if (!org.domi.furnace.server.block.Clip.clip(level(), ex, ey, ez, tx, ty, tz, org.domi.furnace.server.block.Clip.FluidMode.NONE).miss()) return;
         var sweep = new org.domi.furnace.server.entity.AABB(Math.min(ex, tx), Math.min(ey, ty), Math.min(ez, tz),
