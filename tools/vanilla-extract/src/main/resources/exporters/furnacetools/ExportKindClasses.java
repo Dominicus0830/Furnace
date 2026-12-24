@@ -35,7 +35,8 @@ public class ExportKindClasses {
                 if (t == EntityType.PLAYER) continue;
                 Class<?> c = entityClass(t);
                 if (Modifier.isAbstract(c.getModifiers())) throw new IllegalStateException("abstract entity class " + c + " for " + t);
-                c.getDeclaredConstructor(EntityType.class, net.minecraft.world.level.Level.class);   // 없으면 NoSuchMethodException
+                // shim 생성기(T-232)는 (EntityType, Level) 생성자를 쓴다. 1.21.3 부터 배·광산수레처럼 없는 종류가 있어 알려만 준다
+                if (!hasEntityConstructor(c)) System.out.println("no (EntityType, Level) constructor: " + BuiltInRegistries.ENTITY_TYPE.getKey(t) + " " + c.getName());
                 Object e;
                 try {
                     e = factory(t).create(t, null);
@@ -51,6 +52,15 @@ public class ExportKindClasses {
             System.out.println("entity kinds checked by creating them without a level: " + made);
         }
         System.out.println("done");
+    }
+
+    static boolean hasEntityConstructor(Class<?> c) {
+        try {
+            c.getDeclaredConstructor(EntityType.class, net.minecraft.world.level.Level.class);
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
     }
 
     /** 종류의 공장(바닐라 private 필드 — create(Level) 은 레벨의 기능 플래그부터 읽어 레벨 없이 못 부른다). */

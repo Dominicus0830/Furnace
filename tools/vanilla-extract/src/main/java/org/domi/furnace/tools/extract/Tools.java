@@ -76,7 +76,7 @@ public final class Tools {
         ALL.put("palette-oracle", new Tool("palette-oracle", "furnacetools.ExportPaletteOracle",
                 List.of(Output.gz(C + "n2b/{mc}/palette-oracle.txt.gz")), List.of("{out0}", "{serverJar}"), true, "떨어진 PalettedContainer·섹션 직렬화 정답표"));
         // 데이터 생성기 출력(JSON)을 읽는 도구
-        report("tags", List.of("tags", "{generated}", "{repo}/" + S + "registries/{mc}.txt", "{out0}", "{mc}"),
+        report("tags", List.of("tags", "{generated}", "{fresh:" + S + "registries/{mc}.txt}", "{out0}", "{mc}"),
                 "Update Tags 리소스(숫자 id)", Output.of(S + "registries/tags-{mc}.txt"));
         report("builtin-registries", List.of("builtin", "{generated}/reports/registries.json", "{out0}", "{mc}"),
                 "내장 레지스트리 protocol_id 순서", Output.of(S + "registries/builtin-{mc}.txt"));

@@ -165,7 +165,7 @@ public final class Runner {
                 res.addAll(o.toolArgs.getOrDefault(t.id(), List.of()));
                 continue;
             }
-            String v = a.replace("{serverJar}", p.serverJar().toString())
+            String v = fresh(a).replace("{serverJar}", p.serverJar().toString())
                     .replace("{generated}", p.generated().toString())
                     .replace("{repo}", o.repo.toString().replace('\\', '/'))
                     .replace("{scratch}", o.out.resolve("scratch").toString().replace('\\', '/'))
@@ -179,6 +179,17 @@ public final class Runner {
         return res;
     }
 
+
+    /**
+     * {@code {fresh:<저장소 경로>}}: 앞 도구가 이번 실행에서 새로 쓴 파일이 있으면 그것, 없으면(그 도구만 따로 돌릴 때) 저장소의 커밋된 파일.
+     * 새 판에는 커밋된 파일이 없다.
+     */
+    private String fresh(String arg) {
+        if (!arg.startsWith("{fresh:") || !arg.endsWith("}")) return arg;
+        String rel = Tools.fill(arg.substring("{fresh:".length(), arg.length() - 1), o.mc, p.protocol());
+        Path staged = o.out.resolve(rel);
+        return (Files.isRegularFile(staged) ? staged : o.repo.resolve(rel)).toString().replace('\\', '/');
+    }
 
     static Path stripGz(Path p) {
         String n = p.getFileName().toString();
