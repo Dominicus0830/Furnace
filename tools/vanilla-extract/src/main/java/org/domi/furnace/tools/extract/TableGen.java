@@ -105,7 +105,9 @@ public final class TableGen {
                     for (Path x : outs) a.add(x.toString());
                 } else {
                     for (String template : t.args()) {
-                        String v = template.replace("{serverJar}", p.serverJar().toString())
+                        // 첫 기동에는 저장소가 없다: {fresh:…} 는 앞 도구가 결과 폴더에 쓴 파일이다
+                        String t2 = template.startsWith("{fresh:") ? "{repo}/" + template.substring("{fresh:".length(), template.length() - 1) : template;
+                        String v = t2.replace("{serverJar}", p.serverJar().toString())
                                 .replace("{generated}", p.generated().toString())
                                 .replace("{repo}/" + RESOURCES, out.toString().replace('\\', '/') + "/")
                                 .replace("{mc}", mc);

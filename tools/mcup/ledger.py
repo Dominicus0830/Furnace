@@ -60,7 +60,7 @@ class Version:
                 if not mcup.SKIP.match(part[0]):
                     raw[part[0]][(part[1], part[2])] = (part[3], part[4], [x for x in part[5].split(",") if x])
         self.name = name
-        self.units, self.words = {}, {}
+        self.units, self.words, self.coarse = {}, {}, {}
         for owner, methods in raw.items():
             lambdas = {n: v for (n, _), v in methods.items() if n.startswith("lambda$")}
             self.units[owner] = {}
@@ -69,6 +69,7 @@ class Version:
                     fine, coarse = [], []
                     self._fold(value, lambdas, set(), fine, coarse)
                     self.units[owner][(n, d)] = " { ".join(fine)
+                    self.coarse[(owner, n, d)] = " { ".join(coarse)          # 카드의 "같은 고침" 묶음용
                     self.words[(owner, n, d)] = words(" ".join(coarse))
         names = collections.Counter(mcup.short(o) for o in self.units)
         self.shared = {n for n, count in names.items() if count > 1}
@@ -478,9 +479,9 @@ def record(ledger, side, line, places):
     return len(targets)
 
 
-def keep(ledger, target, pattern):
+def keep(work, pattern):
     """이미 적힌 상태와 위치를 그대로 두고, 새 본문을 보았다고만 적는다."""
-    work = Work(target, ledger)
+    ledger, target = work.ledger, work.b.name
     owner, found = select(work.b.units, pattern)
     if owner and pattern.endswith(".*"):
         before = next((a for a, b in work.diff.classes.items() if b == owner), None) if work.diff else owner
@@ -519,9 +520,10 @@ def cmd_done(o):
             if len(given) > 1 or not o.what or not (given or o.mc):
                 sys.exit("바닐라 메서드와 함께 --at, --table, --na, --missing 가운데 하나를 준다. 위치가 그대로면 --mc 만 준다")
             lines = [f"{w}\t{given[0][0]}\t{given[0][1]}" for w in o.what] if given else []
+            work = None if given else Work(o.mc, ledger)          # 이름을 여럿 주어도 두 판은 한 번만 읽는다
             for pattern in o.what if not given else ():
                 try:
-                    count += keep(ledger, o.mc, pattern)
+                    count += keep(work, pattern)
                 except ValueError as e:
                     errors.append(str(e))
         for line in lines:

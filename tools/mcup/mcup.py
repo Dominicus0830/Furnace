@@ -331,6 +331,8 @@ def main():
     c = sub.add_parser("shim"); c.add_argument("a"); c.add_argument("b"); c.set_defaults(run=cmd_shim)
     import ledger                      # 이식 장부 명령: fill·done·status·todo·check·advance·tidy·lint
     ledger.add_commands(sub)
+    import cards                       # 작업 카드
+    cards.add_commands(sub)
     o = p.parse_args()
     o.run(o)
 
