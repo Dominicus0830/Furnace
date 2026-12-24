@@ -1,0 +1,34 @@
+{
+  "about": "떨어지는 블록·TNT·아이템·화살·수레·갑옷 거치대의 위치와 속도",
+  "watch": [[-12, -63, -12, 30, -40, 30]],
+  "setup": [
+    "fill 0 -60 8 6 -60 8 minecraft:powered_rail[shape=east_west]",
+    "setblock 0 -61 8 minecraft:redstone_block",
+    "setblock 12 -60 0 minecraft:stone",
+    "fill 14 -61 14 26 -61 26 minecraft:obsidian",
+    "setblock 21 -60 20 minecraft:glass"
+  ],
+  "steps": [
+    {"check": "준비"},
+    {"cmd": "setblock 0 -50 0 minecraft:sand"},
+    {"cmd": "setblock 2 -52 0 minecraft:gravel"},
+    {"cmd": "setblock 4 -48 0 minecraft:red_sand"},
+    {"cmd": "setblock 6 -50 0 minecraft:white_concrete_powder"},
+    {"cmd": "setblock 6 -60 0 minecraft:water"},
+    {"cmd": "summon minecraft:armor_stand 8 -55 0 {Tags:[\"stand\"]}"},
+    {"cmd": "summon minecraft:item 10 -55 0 {Tags:[\"item\"],Item:{id:\"minecraft:diamond\",count:3},Motion:[0.05,0.2,0.0],PickupDelay:32767}"},
+    {"cmd": "summon minecraft:arrow 0 -57 4 {Tags:[\"arrow\"],Motion:[1.0,0.2,0.0]}"},
+    {"cmd": "summon minecraft:minecart 0 -60 8 {Tags:[\"cart\"],Motion:[0.3,0.0,0.0]}"},
+    {"cmd": "summon minecraft:boat 3 -55 12 {Tags:[\"boat\"]}"},
+    {"cmd": "summon minecraft:falling_block 14 -50 0 {Tags:[\"fall\"],BlockState:{Name:\"minecraft:oak_planks\"},Time:1}"},
+    {"step": 1}, {"check": "1틱"},
+    {"step": 4}, {"check": "5틱"},
+    {"step": 10}, {"check": "15틱"},
+    {"step": 45}, {"check": "60틱"},
+    {"cmd": "summon minecraft:item 18.5 -60 20.5 {Tags:[\"near\"],Item:{id:\"minecraft:diamond\",count:1},Motion:[0.0,0.0,0.0],PickupDelay:32767}"},
+    {"cmd": "summon minecraft:minecart 20.5 -60 23.5 {Tags:[\"pushed\"]}"},
+    {"cmd": "summon minecraft:tnt 20.5 -60 20.5 {Tags:[\"tnt\"],fuse:30,Motion:[0.0,0.0,0.0]}"},
+    {"step": 15}, {"check": "TNT 도중"},
+    {"step": 40}, {"check": "TNT 뒤"}
+  ]
+}
