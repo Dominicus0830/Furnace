@@ -16,7 +16,7 @@ class ConfigLoaderTest {
         assertEquals(25565, c.port());
         assertEquals(256, c.compressionThreshold());
         assertEquals(5, c.viewDistance());
-        assertEquals(8, c.entityViewDistance());
+        assertEquals(Config.MAX_VIEW_DISTANCE, c.entityViewDistance());
         assertEquals(3, c.regionSectionShift());   // 기본: 구역 8×8 청크(T-101, 4 였다)
         assertTrue(c.regionThreads() >= 1);
         assertEquals("world", c.levelName());

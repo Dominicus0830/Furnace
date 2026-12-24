@@ -30,10 +30,12 @@ public final class ConfigMigration {
      * 이 서버가 쓰는 설정 형식 버전.
      * 2: plugins.compat.nms.spigot-mappings 기본 off → download(2026-11-12 도미니코 결정 — Bukkit 플러그인 폴더에 넣으면 바로 돈다).
      * 3: region-section-shift 기본 4 → 3(T-101, 2026-11-14 도미니코 결정).
+     * 4: entity-view-distance 기본 8(상한) → 상한 없음. 자동으로 적혀 있던 8 은 주석으로 돌린다 — 엔티티가 보이는 거리는 Paper 처럼
+     *    server.properties entity-broadcast-range-percentage 가 정한다(2026-12-24 도미니코).
      */
-    public static final int CURRENT = 3;
+    public static final int CURRENT = 4;
 
-    /** 옛 기본값으로 적힌 줄을 새 기본값으로 바꾼다(옛 값과 정확히 같은 줄만 — 다른 값을 적은 사람은 그대로). */
+    /** 옛 기본값으로 적힌 줄을 새 기본값으로 바꾼다(옛 값과 정확히 같은 줄만 — 다른 값을 적은 사람은 그대로). newValue 가 null 이면 줄을 주석으로 돌린다. */
     public record DefaultChange(String key, String oldValue, String newValue) {}
 
     /** from 버전의 파일을 from+1 로 올리는 단계. renames: 옛 키 → 새 키, removes: 없어진 키(주석 처리한다), defaults: 기본값이 바뀐 키. */
@@ -46,7 +48,9 @@ public final class ConfigMigration {
             new Step(1, Map.of(), List.of(), List.of(
                     new DefaultChange("plugins.compat.nms.spigot-mappings", "off", "download"))),
             new Step(2, Map.of(), List.of(), List.of(
-                    new DefaultChange("region-section-shift", "4", "3"))));
+                    new DefaultChange("region-section-shift", "4", "3"))),
+            new Step(3, Map.of(), List.of(), List.of(
+                    new DefaultChange("entity-view-distance", "8", null))));
 
     /** changes: 파일에 한 일을 사람 말로, backup: 옛 파일을 복사해 둔 곳. */
     public record Result(int from, int to, List<String> changes, Path backup) {}
@@ -160,6 +164,11 @@ public final class ConfigMigration {
         for (int i = 0; i < lines.size(); i++) {
             Matcher m = p.matcher(lines.get(i));
             if (!m.matches()) continue;
+            if (d.newValue() == null) {
+                lines.set(i, latin("# " + Lang.t("cfg.file.default-removed") + " ") + lines.get(i).strip());
+                changes.add(defaultChangeMark() + Lang.t("cfg.change-default-removed", d.key(), d.oldValue()));
+                continue;
+            }
             lines.set(i, m.group(1) + d.newValue());
             changes.add(defaultChangeMark() + Lang.t("cfg.change-default", d.key(), d.oldValue(), d.newValue()));
         }

@@ -18,7 +18,7 @@ class ServerPropertiesTest {
     private static final List<String> VANILLA_DEFAULT = List.of(
             "#Minecraft server properties",
             "accepts-transfers=false", "allow-flight=false", "allow-nether=true", "broadcast-console-to-ops=true",
-            "broadcast-rcon-to-ops=true", "bug-report-link=", "difficulty=easy", "enable-command-block=false",
+            "broadcast-rcon-to-ops=true", "bug-report-link=", "debug=false", "difficulty=easy", "enable-command-block=false",
             "enable-jmx-monitoring=false", "enable-query=false", "enable-rcon=false", "enable-status=true",
             "enforce-secure-profile=true", "enforce-whitelist=false", "entity-broadcast-range-percentage=100",
             "force-gamemode=false", "function-permission-level=2", "gamemode=survival", "generate-structures=true",

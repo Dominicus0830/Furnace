@@ -48,7 +48,7 @@ public final class OptionKeys {
     private static final List<Option> FIXED = List.of(
             // 기본 틀
             new Option("tick-nanos", "number", "50000000"),
-            new Option("entity-view-distance", "number", "8"),
+            new Option("entity-view-distance", "number", "32"),
             new Option("region-section-shift", "number", "3"),
             new Option("region-merge-radius", "number", "1"),
             new Option("light.async", "ON/OFF", "false"),

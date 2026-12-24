@@ -106,7 +106,7 @@ class ConfigToolsTest {
     @Test
     void presetOverridesExplicitDefaultsButNotCustomValues() throws IOException {
         // 자동 생성 파일처럼 기본값이 명시돼 있어도 프리셋이 적용돼야 한다
-        Properties p = FurnaceProps.read(write("config.preset=performance\nentity-view-distance=8\nchunk-eviction-grace-ticks=77\n"));
+        Properties p = FurnaceProps.read(write("config.preset=performance\nentity-view-distance=32\nchunk-eviction-grace-ticks=77\n"));
         assertEquals("6", p.getProperty("entity-view-distance"));
         assertEquals("77", p.getProperty("chunk-eviction-grace-ticks"));
     }
@@ -220,6 +220,21 @@ class ConfigToolsTest {
         assertNull(ConfigMigration.run(f, warn()), "새로 만든 파일은 다음 기동에 마이그레이션(백업)이 돌지 않는다");
         assertEquals("download", FurnaceProps.readRaw(f).getProperty("plugins.compat.nms.spigot-mappings"));
         assertEquals("3", FurnaceProps.readRaw(f).getProperty("region-section-shift"));
+    }
+
+    @Test
+    void version3CommentsOutTheAutoWrittenEntityViewDistanceOnly() throws IOException {
+        Path f = write("config-version=3\nentity-view-distance=8\n");
+        assertNotNull(ConfigMigration.run(f, w -> {}));
+        assertNull(FurnaceProps.readRaw(f).getProperty("entity-view-distance"));
+        // 옮긴 뒤 다시 적은 8 은 상한으로 남는다
+        Files.writeString(f, "entity-view-distance=8\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.APPEND);
+        assertNull(ConfigMigration.run(f, w -> {}));
+        assertEquals("8", FurnaceProps.readRaw(f).getProperty("entity-view-distance"));
+        // 직접 바꾼 값은 그대로
+        Path g = write("config-version=3\nentity-view-distance=6\n");
+        assertNotNull(ConfigMigration.run(g, w -> {}));
+        assertEquals("6", FurnaceProps.readRaw(g).getProperty("entity-view-distance"));
     }
 
     @Test

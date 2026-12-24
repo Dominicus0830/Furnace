@@ -49,7 +49,7 @@ public final class FurnacePropertiesFile {
                 opt("io-threads", d.ioThreads(), "cfg.help.io-threads"),
                 opt("autosave-ticks", d.autosaveTicks(), "cfg.help.autosave-ticks"),
                 opt("chunk-eviction-grace-ticks", d.chunkEvictionGraceTicks(), "cfg.help.chunk-eviction-grace-ticks"),
-                opt("entity-view-distance", d.entityViewDistance(), "cfg.help.entity-view-distance"),
+                commented("entity-view-distance", "", "cfg.help.entity-view-distance"),
                 opt("worlds.autoload", "", "cfg.help.worlds.autoload"),
                 commented("dimension-seed.the_nether", "", "cfg.help.dimension-seed.the_nether"),
                 commented("dimension-seed.the_end", "", "cfg.help.dimension-seed.the_end"),
