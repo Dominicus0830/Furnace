@@ -205,7 +205,7 @@ public final class ShimAttributeLeashProbe {
         on(() -> level.addFreshEntity(made, SpawnReason.CUSTOM));
         check(out, "after joining", 12.0, on(() -> made.getAttributes().getValue(Attributes.MAX_HEALTH)));
         var cow = (LivingEntity) spawn(EntityType.COW, 3.5, 0.5);
-        server.tick(2);
+        server.tick(8);   // 첫 틱이 이동 속도를 만든다(바닐라 removeFrost 의 getAttribute) — 추적기가 보낼 때까지
         on(() -> {
             var map = cow.getAttributes();
             check(out, "settled", List.of(), names(map.getAttributesToUpdate()));
