@@ -9,6 +9,7 @@
 - `-Dmb.only=settype,function,…` 장면 고르기: settype nophysics gettype stairs state fill function clone fillbiome weset(WorldEdit·FastAsyncWorldEdit 가 있을 때).
 - `-Dmb.reps=8` 반복(앞 2번은 버린다). `call` 부른 쪽이 붙잡힌 시간, `gap` 그 뒤 가장 긴 틱 간격, `done` 마지막 칸이 바뀔 때까지(ms, 가운데값).
 - `-Dmb.verify=true` 섞은 블록 6,144칸을 네 방법으로 놓고 100틱 뒤 블록 해시를 찍는다(고치기 전·뒤 비교용).
+- `-Dmb.inner=60` 은 gettype 을 한 번에 60번 읽는다(너무 짧은 장면용). `-Dmb.sample=furnace-global` 은 그 스레드의 줄기를 20초 동안 2ms 마다 떠 `samples.txt` 로(JFR 이 깊은 줄기를 놓칠 때).
 - `-Dmb.dump=true` 를 더하면 칸마다 상태를 `dump-<방법>.txt` 로, `-Dmb.trace=true` 는 틱마다 바뀐 칸을 `trace-<방법>.txt` 로 남긴다(Paper 와 `diff`). `-Dmb.from=1` 은 앞 방법 건너뛰기.
 
 물 흐름·관찰자 때문에 Paper 와는 해시가 아니라 종류별 개수로 견준다. 결과: `docs/feature-parity/context-notes/2026-12-24-mass-block-changes.md`.

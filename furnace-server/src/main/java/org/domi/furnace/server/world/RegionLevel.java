@@ -29,6 +29,9 @@ public final class RegionLevel extends ChunkLevel {
     private int cacheBits = SMALL_BITS;
     private int[] cacheX = new int[1 << 2 * SMALL_BITS], cacheZ = new int[1 << 2 * SMALL_BITS];
     private ChunkColumn[] cacheCol = new ChunkColumn[1 << 2 * SMALL_BITS];
+    /** 마지막으로 비운 뒤 채운 칸 번호(겹칠 수 있다)와 그 횟수 — 횟수가 배열보다 크면 번호를 다 적지 못한 것이다. */
+    private final int[] cacheSlots = new int[32];
+    private int cacheFilled;
 
     RegionLevel(Region region, World world) {
         super(world.levelServices().maxChainedNeighborUpdates(), RandomSeeds.world(world.dimension(), world.levelName()));
@@ -75,6 +78,8 @@ public final class RegionLevel extends ChunkLevel {
             cacheX[i] = chunkX;
             cacheZ[i] = chunkZ;
             cacheCol[i] = c;
+            if (cacheFilled < cacheSlots.length) cacheSlots[cacheFilled] = i;
+            cacheFilled++;
         }
         return c;
     }
@@ -109,7 +114,12 @@ public final class RegionLevel extends ChunkLevel {
     /** 이 청크가 내려가거나 다른 객체로 바뀌었다 — 조회 캐시에서 그 칸만 비운다(다른 청크의 주인은 그대로다). */
     void chunkUnloaded(int chunkX, int chunkZ) { cacheCol[cacheSlot(chunkX, chunkZ, cacheBits)] = null; }
 
-    private void clearChunkCache() { java.util.Arrays.fill(cacheCol, null); }
+    /** 채운 칸만 비운다(많이 채웠으면 통째로) — 명령 하나마다 비워지므로(Region.runIdleTask) 1024칸을 매번 쓸면 setblock 한 줄 값의 17% 였다. */
+    private void clearChunkCache() {
+        if (cacheFilled > cacheSlots.length) java.util.Arrays.fill(cacheCol, null);
+        else for (int i = 0; i < cacheFilled; i++) cacheCol[cacheSlots[i]] = null;
+        cacheFilled = 0;
+    }
 
     @Override
     protected void markDirty(int chunkX, int chunkZ) { region.markChunkDirty(new ChunkPos(chunkX, chunkZ)); }
@@ -385,6 +395,7 @@ public final class RegionLevel extends ChunkLevel {
             cacheX = new int[1 << 2 * LARGE_BITS];
             cacheZ = new int[1 << 2 * LARGE_BITS];
             cacheCol = new ChunkColumn[1 << 2 * LARGE_BITS];
+            cacheFilled = 0;
         }   // 캐시는 틱을 넘겨 쓴다 — 합치기(absorbFrom)·나누기(splitInto)·빌림·청크 내리기가 저마다 비운다
         java.util.function.LongPredicate zoneFrozen = null;
         if (zones != null && zones.anyFrozen()) {   // 얼린 구역의 청크는 블록 틱 범위 밖처럼 — 예약은 남아 있다가 풀리면 돈다

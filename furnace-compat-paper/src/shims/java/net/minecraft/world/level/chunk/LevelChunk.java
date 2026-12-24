@@ -113,11 +113,25 @@ class LevelChunk {
         int y = pos.getY();
         if (isOutsideBuildHeight(y)) return Blocks.AIR.defaultBlockState();
         if (furnaceLoose()) return FurnaceLooseLevelChunk.getBlockState(this, pos);
-        if (!furnaceMirror.dead() && furnaceOwner()) return NmsChunks.state(furnaceVanillaStateIdAt(pos.getX(), y, pos.getZ()));   // 맞춘 뒤 살아 있는 값
+        if (!furnaceMirror.dead()) {
+            var b = NmsChunks.bridge();
+            Object mine = b.ownedColumn(furnaceWorld, chunkPos.x, chunkPos.z);
+            if (mine != null && b.columnShim(mine) != this) mine = null;   // 옛 로드의 shim
+            // 이미 가진 청크이고 들여올 쓰기도 없다: 한 번 찾은 컬럼에서 바로(들여왔으면 그 반응이 컬럼을 갈았을 수 있어 아래에서 다시 찾는다)
+            if (mine != null && !furnaceMirror.ownerSync(getSectionIndex(y))) return NmsChunks.state(b.columnVanillaState(mine, pos.getX(), y, pos.getZ()));
+            if (furnaceOwner()) return NmsChunks.state(furnaceVanillaStateIdAt(pos.getX(), y, pos.getZ()));   // 맞춘 뒤 살아 있는 값
+        }
         // 다른 스레드·내린 청크: 바닐라처럼 섹션 배열을 거친다 — 플러그인이 넣은 섹션·자기 쓰기·떼어 낸 내용을 그대로 읽는다(N2b-4)
         LevelChunkSection s = sections[getSectionIndex(y)];
         if (s == null || s.hasOnlyAir()) return Blocks.AIR.defaultBlockState();
         return s.getBlockState(pos.getX() & 15, y & 15, pos.getZ() & 15);
+    }
+
+    /** 호환 모듈 전용: 주인 스레드가 이미 찾은 이 청크의 컬럼({@code ChunkInternals#ownedColumn})에서 읽는 {@link #getBlockState}. y 는 높이 안. */
+    public BlockState furnaceOwnedState(Object column, BlockPos pos) {
+        int y = pos.getY();
+        if (furnaceMirror.dead() || furnaceMirror.ownerSync(getSectionIndex(y))) return getBlockState(pos);
+        return NmsChunks.state(NmsChunks.bridge().columnVanillaState(column, pos.getX(), y, pos.getZ()));
     }
 
     public FluidState getFluidState(int x, int y, int z) { return getBlockState(new BlockPos(x, y, z)).getFluidState(); }

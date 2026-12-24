@@ -487,7 +487,7 @@ public final class RegionBorrow {
         void close() {
             if (closed) return;
             closed = true;
-            if (CURRENT.get() == this) CURRENT.remove();
+            if (CURRENT.get() == this) CURRENT.set(null);   // remove 는 다음 set 이 칸을 다시 만들며 표를 쓸어 본다(명령 한 줄마다 열고 닫힌다)
             PARTIES.remove(owner, this);
             if (globalScope == this) globalScope = null;
             OPEN.decrementAndGet();

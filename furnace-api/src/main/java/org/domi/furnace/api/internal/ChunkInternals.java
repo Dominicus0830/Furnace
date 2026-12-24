@@ -373,9 +373,34 @@ public interface ChunkInternals {
     int blockEffectNow(World world, int kind, int x, int y, int z, int a, int b, int c, long other);
 
     /**
-     * 그 조각이 상태 a 에는 아무 일도 하지 않는가(이웃 갱신에 반응 없는 블록에 보낸 이웃 갱신) — 부르는 쪽이 맞춤 지점까지 건너뛴다. 아무 스레드.
+     * 그 조각이 상태 a·b 만 보고도 아무 일도 하지 않는가(이웃 갱신·놓기에 반응 없는 블록, 관심 지점이 아닌 블록끼리의 바뀜) — 부르는 쪽이 맞춤 지점까지
+     * 건너뛴다. 번호가 이상하면 거짓({@link #blockEffectNow} 가 예외를 낸다). 아무 스레드.
      */
-    default boolean blockEffectInert(int kind, int a) { return false; }
+    default boolean blockEffectInert(int kind, int a, int b) { return false; }
+
+    /**
+     * 그 칸 둘레 여섯 칸이 모두 모양 갱신에 반응 없는 블록이라 UPDATE_NEIGHBOUR_SHAPES 를 보내도 아무 일도 없는가. 이 스레드가 이미 가진 청크만 답하고, 모르면
+     * 거짓. 부르는 쪽이 여섯 칸이 든 청크의 거울을 먼저 맞춘다.
+     */
+    default boolean neighbourShapesQuiet(World world, int x, int y, int z) { return false; }
+
+    /** 이 스레드가 이미 가진 region 에 올라온 청크의 shim. 붙은 것이 없거나 이 길로 모르면 null({@link #ownsChunk}·{@link #chunkShim} 으로 간다). */
+    default Object ownedChunkShim(World world, int chunkX, int chunkZ) { return null; }
+
+    /**
+     * 이 스레드가 이미 가진 region 에 올라온 청크의 컬럼(불투명), 이 길로 모르면 null. 부른 자리에서 {@link #columnShim}·{@link #columnVanillaState} 에
+     * 넘기는 데만 쓰고 쥐고 있지 않는다.
+     */
+    default Object ownedColumn(World world, int chunkX, int chunkZ) { return null; }
+
+    /** 이 스레드가 이미 가진 칸의 상태 번호(World#blockNow 와 같은 값 — 높이 밖은 void_air). 다른 스레드 것이거나 안 올라왔거나 이 서버의 월드가 아니면 -1. */
+    default int ownedBlockState(World world, int x, int y, int z) { return -1; }
+
+    /** {@link #ownedColumn} 의 컬럼에 붙은 shim(없으면 null). */
+    default Object columnShim(Object column) { return null; }
+
+    /** {@link #ownedColumn} 의 컬럼에서 읽는 {@link #vanillaStateIdNow}(y 는 높이 안). */
+    default int columnVanillaState(Object column, int x, int y, int z) { throw new UnsupportedOperationException(); }
 
     /**
      * 이 스레드가 이미 가진 region 에 올라온 청크들의 shim 을 한 번에: (chunkX+dx, chunkZ+dz), dx·dz = -radius..radius 를 z 먼저 순서로 out 에 넣는다(붙은 shim 이

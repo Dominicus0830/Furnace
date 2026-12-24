@@ -9,6 +9,7 @@
 //
 // 예산: 한 전역 틱에 급한 작업 실행 시간(Region.runUrgentTasks)의 합이 명령 블록 예산(-Dfurnace.commandBlockWaitMicros, 기본 20ms)을 넘으면
 // 문이 닫혀 예전처럼 region 의 다음 틱에 작업이 돈다(결과는 같고 시간만 늦어진다). drain 차례 하나도 남은 예산을 마감으로 받아 넘으면 멈춘다. 다음 전역 틱에 되살아난다.
+// 예외: 전역 스레드가 쉬는 region 에서 직접 돌리는 짧은 작업(Regionizer.runIdleNow)은 다음 전역 틱까지 남는 시간도 쓴다({@link #spare}).
 // 끄기: furnace.properties commands.region-drain=false (명령 블록의 즉시 처리는 따로 항상 동작).
 package org.domi.furnace.server.world;
 
@@ -56,6 +57,23 @@ public final class CommandDrainGate {
     /** 지금 명령 작업을 곧바로 돌려도 되는가(옵션이 켜져 있고 이번 틱 예산이 남았다). */
     static boolean open() {
         return USED.get() < Region.URGENT_WAIT_BUDGET_NANOS && OperatorOptions.current().commandRegionDrain();
+    }
+
+    /** 전역 스레드의 다음 틱 마감(System.nanoTime 기준, 박동이 없으면 0). */
+    private static volatile java.util.function.LongSupplier tickDeadline = () -> 0L;
+    /** 다음 틱 마감 앞에 남겨 두는 시간 — 이보다 가까우면 여유 시간을 쓰지 않는다. */
+    private static final long SPARE_MARGIN_NANOS = 8_000_000L;
+
+    public static void tickDeadline(java.util.function.LongSupplier s) { tickDeadline = s; }
+
+    /**
+     * 예산은 다 썼지만 전역 스레드가 다음 틱까지 할 일 없이 남는 시간이 있는가. 전역 스레드가 쉬는 region 을 쥐고 그 자리에서 돌리는 작업
+     * (Regionizer.runIdleNow)만 묻는다 — 어느 틱도 미루지 않고, 긴 함수가 여러 틱에 덜 나뉘어 한 틱에 끝내는 바닐라에 더 가까워진다.
+     * 밀린 서버는 마감이 이미 지나 거짓이다.
+     */
+    static boolean spare() {
+        long deadline = tickDeadline.getAsLong();
+        return deadline != 0L && deadline - System.nanoTime() > SPARE_MARGIN_NANOS && OperatorOptions.current().commandRegionDrain();
     }
 
     /** 이번 틱에 남은 예산(ns, 0 이상). */
