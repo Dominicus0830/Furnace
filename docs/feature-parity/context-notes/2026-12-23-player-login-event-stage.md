@@ -18,7 +18,7 @@ ProtocolLib 리스너가 로그인·설정 단계에서 받는 플레이어 이�
 ## 함정
 - 로그인 단계에서 `ServerPlayer#connection` 을 만들어 주면 플레이 패킷 걸개가 너무 일찍 걸려 게임 중 나가는 패킷이 하나도 안 보였다. Paper 처럼 null 이어야 한다.
 - 끊긴 옛 접속의 이벤트가 region 틱에서 늦게 오면(자연 스폰·청크) 접속 중인 사람의 CraftPlayer 가 표에서 밀려나 권한 플러그인이 끼운 객체가 사라졌다(예전부터 있던
-  오류). 옛 접속의 객체는 `State#replaced` 에서 준다.
+  오류). 옛 접속의 객체는 `State#detached` 에서 준다.
 
 ## 시험
 `PlayerAdmitEventTest`(서버), `BukkitLoginEventTest`(호환). 실제 ProtocolLib 5.4.0 으로 핸드셰이크·상태·로그인·설정 단계의 모든 종류에서 플레이어 이름과 임시 여부가 Paper 와 같음을 확인했다.

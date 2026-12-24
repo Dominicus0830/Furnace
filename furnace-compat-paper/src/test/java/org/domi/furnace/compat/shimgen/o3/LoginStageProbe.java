@@ -230,7 +230,13 @@ public final class LoginStageProbe {
 
     /** 실패 글 목록. 비었으면 통과. */
     public static List<String> run() throws Exception {
-        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start()) {
+        var jar = org.domi.furnace.compat.paper.fixtures.Jars.bukkit(java.nio.file.Files.createTempDirectory("login-stage").resolve("order.jar"), "plugin.yml", """
+                name: Order
+                version: '1'
+                main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
+                api-version: '1.21'
+                """, org.domi.furnace.compat.paper.fixtures.OrderPlugin.class);
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).pluginJar(jar).start()) {
             org.bukkit.Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
             server.tick(1);
             // 시험 서버의 문은 압축을 쓰지 않는다 — 같은 월드에 압축을 쓰는 문을 하나 더 연다(운영 서버 기본값)
@@ -293,6 +299,15 @@ public final class LoginStageProbe {
             Connection.compatCoverHandlersOf(null);
         }
         scenario("netty handler", () -> { nettyHandler(port); return null; });
+        // packetevents 처럼 PlayerLoginEvent 에서 접속의 채널을 찾는다 — 열릴 때 끼어든 플러그인이 없는 접속과 있는 접속
+        scenario("login event", () -> { loginEvent(server, port, "Plain"); return null; });
+        var key = net.kyori.adventure.key.Key.key("test", "login_event");
+        ChannelInitializeListenerHolder.addListener(key, ch -> ch.pipeline().addBefore("packet_handler", "early", new ChannelDuplexHandler()));
+        try {
+            scenario("login event of an intercepted connection", () -> { loginEvent(server, port, "Hooked"); return null; });
+        } finally {
+            ChannelInitializeListenerHolder.removeListener(key);
+        }
     }
 
     private static void reset(Library lib) {
@@ -478,5 +493,75 @@ public final class LoginStageProbe {
             ChannelInitializeListenerHolder.removeListener(key);
         }
         same(List.of("ClientIntentionPacket", "ServerboundStatusRequestPacket", "ClientboundStatusResponsePacket"), List.copyOf(seen), "a plain netty handler");
+    }
+
+    /** 로그인 이벤트 때의 플레이어: 게임 연결은 아직 없고 {@code transferCookieConnection} 이 로그인 처리기이며, 거기서 찾은 채널이 게임 중에도 같다. */
+    private static void loginEvent(FurnaceTestServer server, int port, String name) throws Exception {
+        var listener = new org.bukkit.event.Listener() {};
+        var joining = new java.util.concurrent.atomic.AtomicReference<net.minecraft.server.level.ServerPlayer>();
+        var link = new java.util.concurrent.atomic.AtomicReference<Connection>();
+        List<String> sent = new CopyOnWriteArrayList<>();
+        org.bukkit.Bukkit.getPluginManager().registerEvent(org.bukkit.event.player.PlayerLoginEvent.class, listener, org.bukkit.event.EventPriority.NORMAL, (l, e) -> {
+            var player = ((org.bukkit.craftbukkit.entity.CraftPlayer) ((org.bukkit.event.player.PlayerLoginEvent) e).getPlayer()).getHandle();
+            same(true, player.connection == null, name + ": no game connection yet");
+            if (player.transferCookieConnection == null || player.transferCookieConnection.getClass() != net.minecraft.server.network.ServerLoginPacketListenerImpl.class) {
+                FAILURES.add(name + ": the login listener was " + player.transferCookieConnection);
+                return;
+            }
+            var login = (net.minecraft.server.network.ServerLoginPacketListenerImpl) player.transferCookieConnection;
+            same(net.minecraft.network.ConnectionProtocol.LOGIN, login.getProtocol(), name + ": protocol");
+            same(false, login.isTransferred(), name + ": transferred");
+            same(player.getGameProfile(), login.authenticatedProfile, name + ": profile");
+            same(true, login.connection.isConnected() && login.connection.channel.isActive(), name + ": connected");
+            same(true, login.connection.getPacketListener() == login, name + ": packet listener");
+            if (player.getBukkitEntity().getName().endsWith("Out")) {
+                login.kickPlayer(Component.literal("kicked at login"), org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN);
+                return;
+            }
+            joining.set(player);
+            link.set(login.connection);
+            login.connection.channel.pipeline().addBefore("packet_handler", "from_login", new ChannelDuplexHandler() {
+                @Override
+                public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+                    sent.add(msg.getClass().getSimpleName());
+                    super.write(ctx, msg, promise);
+                }
+            });
+        }, org.bukkit.Bukkit.getPluginManager().getPlugin("Order"));
+        try {
+            whileTicking(server, () -> {
+                try (Client c = new Client(port, 2)) {
+                    c.hello(name);
+                    same(true, has(c.success(), name), name + ": login success");
+                    c.enter();
+                    var player = joining.get();
+                    same(true, player != null && player.connection != null && player.connection.connection == link.get(), name + ": the same connection in the game");
+                    same(true, player != null && player.transferCookieConnection == player.connection, name + ": the game listener takes over");
+                    same(true, sent.contains("ClientboundGameProfilePacket") && sent.contains("ClientboundLoginPacket"), name + ": a handler added at login sees " + sent);
+                }
+                return null;
+            });
+            whileTicking(server, () -> {
+                try (Client c = new Client(port, 2)) {
+                    c.hello(name + "Out");
+                    same(true, has(c.next(), "kicked at login"), name + ": disconnect text at login");
+                    same(true, c.next() == null, name + ": closed");
+                }
+                return null;
+            });
+        } finally {
+            org.bukkit.event.HandlerList.unregisterAll(listener);
+        }
+    }
+
+    /** 전역 스레드가 도는 동안 클라이언트 쪽을 다른 스레드에서 한다. */
+    private static void whileTicking(FurnaceTestServer server, Callable<Void> client) throws Exception {
+        var done = new java.util.concurrent.FutureTask<>(client);
+        Thread.ofPlatform().daemon().start(done);
+        for (int i = 0; i < 600 && !done.isDone(); i++) {
+            server.tick(1);
+            Thread.sleep(10);
+        }
+        done.get(10, java.util.concurrent.TimeUnit.SECONDS);
     }
 }

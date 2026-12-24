@@ -389,6 +389,13 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         return c;
     }
 
+    /** 호환 모듈 전용: 로그인 단계의 처리자를 단다. 게임 중 되돌아온 접속이면 있던 것을 둔다. */
+    public void compatLogin(PacketListener listener, java.net.SocketAddress from) {
+        if (packetListener != null) return;
+        if (address == null) address = from;
+        packetListener = listener;
+    }
+
     /** 호환 모듈 전용: 게임 중 설정 단계로 넘어갔다 — 처리자를 바꾼다. */
     public void compatConfigurationListener(net.minecraft.server.network.ServerCommonPacketListenerImpl listener) {
         synchronized (this) {
