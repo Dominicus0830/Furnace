@@ -31,6 +31,7 @@ import org.domi.furnace.compat.nms.WirePackets;
  * 접속이 열릴 때 끼어든 플러그인이 있으면({@link org.domi.furnace.compat.nms.ServerChannels}) 핸드셰이크부터 이 연결이 있다. 게임에 들어가기 전 단계의 패킷은
  * 서버가 값으로 주고받지 않으므로 본문 바이트를 여기서 패킷으로 풀어 같은 파이프라인을 지나게 한다({@link #compatWireWrite}·{@link #compatDecoded}).
  */
+@org.domi.furnace.compat.nms.NmsInheritable
 public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 바닐라: 이 연결의 Netty 채널(패킷 라이브러리가 갈아 끼울 수 있게 비정적·비 final). */

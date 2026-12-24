@@ -3,6 +3,7 @@ package net.minecraft.server.network;
 import net.minecraft.server.level.ServerPlayer;
 
 /** 서버 쪽 게임 처리자 shim(Mojang 이름, H7c). {@code ServerPlayer#connection} 이 이것이다. */
+@org.domi.furnace.compat.nms.NmsInheritable
 class ServerGamePacketListenerImpl {
 
     /** 바닐라처럼 공개 필드. */

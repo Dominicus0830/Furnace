@@ -327,7 +327,7 @@ LivingEntity	canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z	todo
 LivingEntity	canAttack(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;)Z	uncalled
 LivingEntity	canAttackType(Lnet/minecraft/world/entity/EntityType;)Z	todo
 LivingEntity	canBeAffected(Lnet/minecraft/world/effect/MobEffectInstance;)Z	inner
-LivingEntity	canBeSeenByAnyone()Z	todo
+LivingEntity	canBeSeenByAnyone()Z	linked	DrivenPlayer#canBeSeenByAnyone
 LivingEntity	canCollideWithBukkit(Lnet/minecraft/world/entity/Entity;)Z	todo
 LivingEntity	canDisableShield()Z	inner
 LivingEntity	canFreeze()Z	inner
@@ -452,7 +452,7 @@ LivingEntity	isHolding(Lnet/minecraft/world/item/Item;)Z	todo
 LivingEntity	isInWall()Z	inner
 LivingEntity	isInvertedHealAndHarm()Z	todo
 LivingEntity	isPickable()Z	todo
-LivingEntity	isPushable()Z	todo
+LivingEntity	isPushable()Z	linked	DrivenPlayer#isPushableByEntities
 LivingEntity	isSensitiveToWater()Z	todo
 LivingEntity	isSleeping()Z	todo
 LivingEntity	isSuppressingSlidingDownLadder()Z	inner
@@ -545,7 +545,7 @@ Player	blockActionRestricted(Lnet/minecraft/world/level/Level;Lnet/minecraft/cor
 Player	blockInteractionRange()D	todo
 Player	blockUsingShield(Lnet/minecraft/world/entity/LivingEntity;)V	inner
 Player	canBeHitByProjectile()Z	todo
-Player	canBeSeenAsEnemy()Z	todo
+Player	canBeSeenAsEnemy()Z	linked	DrivenPlayer#canBeSeenAsEnemy
 Player	canEat(Z)Z	todo
 Player	canInteractWithBlock(Lnet/minecraft/core/BlockPos;D)Z	todo
 Player	canInteractWithEntity(Lnet/minecraft/world/entity/Entity;D)Z	todo
@@ -716,13 +716,13 @@ ServerPlayer	copyRespawnPosition(Lnet/minecraft/server/level/ServerPlayer;)V	unc
 ServerPlayer	createCommonSpawnInfo(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/network/protocol/game/CommonPlayerSpawnInfo;	todo
 ServerPlayer	createItemCooldowns()Lnet/minecraft/world/item/ItemCooldowns;	inner
 ServerPlayer	crit(Lnet/minecraft/world/entity/Entity;)V	inner
-ServerPlayer	die(Lnet/minecraft/world/damagesource/DamageSource;)V	inner
+ServerPlayer	die(Lnet/minecraft/world/damagesource/DamageSource;)V	linked	DrivenVitals#die
 ServerPlayer	disconnect()V	todo
 ServerPlayer	dismountTo(DDD)V	inner
 ServerPlayer	displayClientMessage(Lnet/minecraft/network/chat/Component;Z)V	todo
 ServerPlayer	doCheckFallDamage(DDDZ)V	todo
 ServerPlayer	doCloseContainer()V	todo
-ServerPlayer	doTick()V	todo
+ServerPlayer	doTick()V	uncalled	Paper 도 가짜 플레이어에는 안 부름(플러그인이 직접 — Paper 1.21.1 실측)
 ServerPlayer	drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;	todo
 ServerPlayer	drop(Lnet/minecraft/world/item/ItemStack;ZZZ)Lnet/minecraft/world/entity/item/ItemEntity;	todo
 ServerPlayer	drop(Z)Z	todo
@@ -763,7 +763,7 @@ ServerPlayer	initMenu(Lnet/minecraft/world/inventory/AbstractContainerMenu;)V	in
 ServerPlayer	isChangingDimension()Z	todo
 ServerPlayer	isCreative()Z	todo
 ServerPlayer	isImmobile()Z	todo
-ServerPlayer	isInvulnerableTo(Lnet/minecraft/world/damagesource/DamageSource;)Z	todo
+ServerPlayer	isInvulnerableTo(Lnet/minecraft/world/damagesource/DamageSource;)Z	linked	DrivenVitals#isInvulnerableTo
 ServerPlayer	isRespawnForced()Z	inner
 ServerPlayer	isSpectator()Z	todo
 ServerPlayer	isTextFilteringEnabled()Z	todo
@@ -847,7 +847,7 @@ ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDFF)V	uncalled
 ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDFFLorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)V	todo
 ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z	todo
 ServerPlayer	teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FFLorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)Z	todo
-ServerPlayer	tick()V	todo
+ServerPlayer	tick()V	linked	Region#tickDriven → 객체의 tick()
 ServerPlayer	tickWeather()V	todo
 ServerPlayer	toString()Ljava/lang/String;	inner
 ServerPlayer	trackEnteredOrExitedLavaOnVehicle()V	inner

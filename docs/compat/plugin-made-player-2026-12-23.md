@@ -99,7 +99,7 @@ Paper 의 차례를 지킨다: 저장 읽기 → 자리 정하기와 `PlayerSpaw
 - 서버: 소켓 없는 `DrivenChannel` 과 보통 접속 길(`ConnectionHandler#onEnterPlay`)을 그대로 쓴다. 틱 스레드(전역·region)에서 부르면 돌아올 때 접속자 목록·접속 이벤트까지 끝나 있고, 월드(region) 편입은 곧 뒤따른다. 그 밖의 스레드는 전역 스레드가 끝낼 때까지 기다린다.
 - region 틱에서 불러도 그 자리에서 한다(위 표의 "다른 region" 도 같다 — 편입은 뒤따른다). 접속 이벤트는 부른 스레드에서 난다.
 - 같은 UUID 가 접속 중이거나 그 저장이 아직 나가는 중이면 앞 사람을 내보낸 뒤 들어가며, 이때는 돌아온 뒤에 끝난다(틱 스레드는 기다리지 않는다).
-- 플러그인이 넘긴 `Connection` 객체는 아직 쓰지 않는다. `player.connection` 은 Furnace 가 만든 것이다(6단계).
+- 플러그인이 넘긴 `Connection` 객체는 `send` 를 재정의했을 때만 서버 패킷을 받는다(6단계, `PluginConnectionTap`). 부르는 곳은 그 접속의 이벤트 루프다(Paper 는 보내는 스레드). `player.connection` 은 Furnace 가 만든 것이고, 플러그인이 나중에 자기 처리기로 바꿔도 서버는 그 `send` 를 부르지 않는다.
 - 하위 클래스의 재정의는 아직 서버가 부르지 않는다. 접속 때 클래스마다 한 번 콘솔에 알린다. 그 전까지 서버는 이 플레이어를 보통 플레이어처럼 틱한다(4단계가 바꾼다).
 - Paper `placeNewPlayer` 처럼 Bukkit `PlayerLoginEvent` 는 부르지 않는다. Furnace `PlayerCreateEvent` 는 부르며 `pluginMade()` 로 구별한다.
 - 플러그인이 꺼질 때 내보내는 안전장치는 서버가 플러그인 클래스를 부르기 시작하는 4단계에서 넣는다.
@@ -175,3 +175,25 @@ Paper 의 차례를 지킨다: 저장 읽기 → 자리 정하기와 `PlayerSpaw
 - Paper 몸통을 매 틱 돌릴 때 접속한 플레이어라서 거절하는 자리가 몇 개인지(0단계 PR 이 병합되면 센다).
 - 바깥 438개 중 우리 서버에 쓸 자리가 없는 것이 몇 개인지(2단계의 표에서 나온다).
 - `ServerPlayer` 를 상속하는 실제 봇 플러그인의 동작. 공개 플러그인 하나를 골라 7단계에서 올려 본다.
+
+## Paper 1.21.1 과 직접 견준 결과 (2026-12-24)
+
+같은 시험 플러그인(`ServerPlayer` 하위 클래스와 `Connection` 하위 클래스를 만들어 `placeNewPlayer`, 접속 뒤 처리자 갈아 끼우기)을 Paper 1.21.1-133 과 Furnace 에서 돌려 로그를 견줬다.
+
+**고친 차이**
+- 플러그인의 `Connection`·`ServerGamePacketListenerImpl` 하위 클래스가 만들어지지 않았다(등급 C). 이제 상속된다. 접속시킨 가짜 플레이어에 새 처리자를 다는 생성자도 Paper 처럼 받고, 서버 패킷은 갈아 끼운 처리자의 `send` 로 간다.
+- 저장이 없는 가짜 플레이어가 플러그인이 둔 자리에 섰다. Paper 는 월드 스폰으로 옮긴다(`spawnRadius` 흩뿌림 포함). 플러그인은 접속 뒤에 옮긴다. 3단계에서 "Paper 는 객체의 지금 자리를 쓴다"고 적은 것은 틀렸다.
+- 죽어서 되살아나기를 기다리는 플레이어의 `isDead()` 가 false, `isValid()` 가 true 였다(모든 플레이어).
+
+**같은 것**: 접속 이벤트·`getPlayer`·접속자 목록, `tick()` 만 서버가 부르고 `doTick()` 은 안 부름, `hurt`·`isInvulnerableTo`·`knockback`·`die`·밀림·보임 재정의 불림, 피해·죽음 값과 이벤트, 패킷 받기, 되살아남, 내보내기.
+
+**남은 차이**
+- 다른 스레드에서 한 쓰기(`damage`, `knockback`)는 그 플레이어의 region 틱에 적용된다. 부른 바로 뒤에 읽으면 아직 옛 값이다(접속자 전부 같음).
+- 갈아 끼운 처리자가 `send(Packet)` 한 칸짜리만 재정의했을 때, Paper 는 두 칸짜리로 보내는 채팅 같은 패킷을 그 재정의로 보내지 않는다. Furnace 는 모두 보낸다.
+- 첫 `super.isInvulnerableTo` 는 Paper 월드 설정을 만들며 `Items` 정적 값 경고가 한 번 나고 그 틱이 늦어진다(플러그인이 `paperConfig()` 를 읽을 때 공통).
+
+**공개 플러그인이 재정의하는 것**
+- tanyaofei/minecraft-fakeplayer(1.21): `placeNewPlayer` 를 쓴다. `ServerPlayer` 는 상속하지 않고 `doTick()` 을 직접 부른다. `Connection`(`send`, `isConnected`)과 처리자(`send`)를 상속한다 — 위에서 이었다. 표의 todo 가운데 새로 이을 것은 없다.
+- Citizens2: `ServerPlayer` 를 상속하지만(`EntityHumanNPC`) `placeNewPlayer` 로 접속시키는지는 확인하지 못했다. 최신 버전 소스에서 본 재정의 중 아직 안 이은 것: `push`, `causeFallDamage`, `onClimbable`, `getBukkitEntity`, `broadcastToPlayer`, `getAdvancements`, `getStats`, `getTabListDisplayName`, `getPistonPushReaction`, `remove`.
+
+**안 이은 목록**: `furnace-compat-paper/src/main/resources/furnace-compat-nms/driven-player-1.21.1.tsv` 의 `todo` 430줄. 재정의하면 콘솔에 알린다.

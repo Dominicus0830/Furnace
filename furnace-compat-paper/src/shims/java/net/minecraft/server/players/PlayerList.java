@@ -26,7 +26,7 @@ class PlayerList {
     public void placeNewPlayer(net.minecraft.network.Connection connection, ServerPlayer player,
                                net.minecraft.server.network.CommonListenerCookie clientData) {
         java.util.Objects.requireNonNull(player, "player");
-        player.furnacePlace();   // cookie 의 클라이언트 설정은 Paper 처럼 쓰지 않는다(ServerPlayer 생성자가 받은 것이 든다)
+        player.furnacePlace(connection);   // cookie 의 클라이언트 설정은 Paper 처럼 쓰지 않는다(ServerPlayer 생성자가 받은 것이 든다)
     }
 
     /** 지금 접속한 플레이어들(접속 순서와 무관한 서버 순서)의 사본. */
