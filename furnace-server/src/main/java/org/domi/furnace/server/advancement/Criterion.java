@@ -38,7 +38,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             "brewed_potion", "construct_beacon", "used_ender_eye", "summoned_entity", "bred_animals", "location", "slept_in_bed",
             "cured_zombie_villager", "villager_trade", "item_durability_changed", "levitation", "changed_dimension", "tick", "tame_animal",
             "placed_block", "consume_item", "effects_changed", "used_totem", "nether_travel", "fishing_rod_hooked", "channeled_lightning",
-            "shot_crossbow", "killed_by_crossbow", "hero_of_the_village", "voluntary_exile", "slide_down_block", "bee_nest_destroyed",
+            "shot_crossbow", "killed_by_arrow", "hero_of_the_village", "voluntary_exile", "slide_down_block", "bee_nest_destroyed",
             "target_hit", "item_used_on_block", "default_block_use", "any_block_use", "player_generates_container_loot",
             "thrown_item_picked_up_by_entity", "thrown_item_picked_up_by_player", "player_interacted_with_entity", "started_riding",
             "lightning_strike", "using_item", "fall_from_height", "ride_entity_in_lava", "kill_mob_near_sculk_catalyst",
@@ -153,8 +153,8 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     /** fishing_rod_hooked: 낚싯대, 걸린 엔티티 문맥, 걸린 것이 아이템 엔티티면 그 스택(아니면 null), 건진 전리품들. */
     public record FishingEvent(LootStack rod, LootContext hooked, LootStack hookedItem, List<LootStack> loot) {}
 
-    /** channeled_lightning·killed_by_crossbow: 피해자 문맥들(killed_by_crossbow 는 서로 다른 종류 수도). */
-    public record VictimsEvent(List<LootContext> victims, int uniqueTypes) {}
+    /** channeled_lightning·killed_by_arrow: 피해자 문맥들(killed_by_arrow 는 서로 다른 종류 수와 쏜 무기도, 무기가 없으면 null). */
+    public record VictimsEvent(List<LootContext> victims, int uniqueTypes, LootStack weapon) {}
 
     /** target_hit: 투사체 문맥과 신호 세기. */
     public record TargetHitEvent(LootContext projectile, int signal) {}
@@ -490,11 +490,13 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                     return true;
                 };
             }
-            case "minecraft:killed_by_crossbow" -> {
+            case "minecraft:killed_by_arrow" -> {
                 List<List<LootCondition>> victims = condList(c, "victims", regs);
                 Bounds unique = Bounds.parse(c.get("unique_entity_types"));
+                ItemPredicate weapon = item(c, "fired_from_weapon", regs);
                 yield (ev, r) -> {
                     VictimsEvent v = (VictimsEvent) ev;
+                    if (weapon != null && (v.weapon() == null || !weapon.test(v.weapon(), r))) return false;
                     List<LootContext> left = new ArrayList<>(v.victims());
                     for (var want : victims) {   // 조건마다 아직 안 쓴 피해자 하나씩
                         boolean found = false;

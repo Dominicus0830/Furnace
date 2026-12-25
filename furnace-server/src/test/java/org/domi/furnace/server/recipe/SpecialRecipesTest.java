@@ -80,7 +80,7 @@ class SpecialRecipesTest {
 
     @Test
     void mapCloning_makesNPlusOne() {
-        ItemStack filled = new ItemStack(item("filled_map").itemId(), 1);
+        ItemStack filled = ItemTools.with(item("filled_map"), "minecraft:map_id", 0);
         ItemStack out = craft(grid(3, 1, filled, item("map"), item("map")));
         assertEquals("minecraft:filled_map", name(out));
         assertEquals(3, out.count());

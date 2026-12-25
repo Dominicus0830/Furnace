@@ -270,8 +270,9 @@ public final class PluginRecipes implements RecipeRegistry {
         for (Player p : host.core().players()) forget(p, gone);
     }
 
+    /** 내려간 레시피는 표시 번호가 이미 없으므로 REMOVE 없이 잊고, 이어지는 책 새로 채우기로 알린다(Paper reloadRecipes). */
     private static void forget(Player p, List<ResourceId> ids) {
-        p.recipeBook().removeRecipes(ids);   // TODO(1.21.3 레시피 묶음): 잊은 것이 있으면 recipe_book_remove(표시 번호)
+        p.recipeBook().removeRecipes(ids);
     }
 
     /** 바뀐 레시피 목록을 접속자 모두에게 다시 보내고, 내려간 레시피는 레시피 북에서 잊게 한다. */
@@ -280,6 +281,7 @@ public final class PluginRecipes implements RecipeRegistry {
         for (Player p : host.core().players()) {
             if (!gone.isEmpty()) forget(p, gone);
             p.send(packet);
+            p.sendRecipeBook(rm);   // 표시 번호가 바뀔 수 있다
         }
     }
 }

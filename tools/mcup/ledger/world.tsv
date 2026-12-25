@@ -202,86 +202,122 @@ ef240b106835	27c60b65454c	옮김	이름	light.SkyLightEngine
 669c0e5f2ba1	f7a12f0a926c	옮김	사람	light.SkyLightEngine#scanDown
 92c12d435c1f	b5c1b2b22fe5	옮김	사람	light.SkyLightEngine#scanDown
 1523a8b1bc61	7d48d879e39b	옮김	사람	loot.ItemFunctions
+162bc360dd6f	d3537cacd89f	옮김	사람	loot.ItemFunctions
+26bbfd2a7f83	928b52fd98eb	옮김	사람	loot.ItemFunctions
 6667118b8bdc	f6c7bca0b364	옮김	사람	loot.ItemFunctions
-7c7734be62f6	5d2877ba6422	옮김	사람	loot.ItemFunctions
+7c7734be62f6	be22d4a9de2e	옮김	사람	loot.ItemFunctions
 85e820943945	95d37945e066	옮김	사람	loot.ItemFunctions
 c618ed3cf92c	80a7f9419dcf	옮김	사람	loot.ItemFunctions
 dfcba214ec10	8d50df76a3e8	옮김	사람	loot.ItemFunctions
 e3b5fe194789	5de109d11117	옮김	사람	loot.ItemFunctions
-506d820c0000	e614ae5d3150	옮김	사람	loot.ItemFunctions#fillPlayerHead
+f82df8465396	b2cf52aca341	옮김	사람	loot.ItemFunctions
+506d820c0000	9d38b2543d8b	옮김	사람	loot.ItemFunctions#fillPlayerHead
 5e6f07fe7634	a509e492f2d8	옮김	사람	loot.ItemFunctions#fillPlayerHead
-d8e639ef5a09	457caf594c7c	옮김	사람	loot.ItemFunctions#setAttributes
-e6fe1da14861	456086b5f5b6	옮김	사람	loot.ItemFunctions#setLore
+d8e639ef5a09	567455b33773	옮김	사람	loot.ItemFunctions#setAttributes
+e6fe1da14861	599c5b5f44b3	옮김	사람	loot.ItemFunctions#setLore
+0532ce86caa4	07bcf6b545c9	옮김	사람	loot.LootCondition
 089a8c74d8b6	0f12f229d58e	옮김	사람	loot.LootCondition
+0a786baf31f6	bcbf6dfbfc46	옮김	사람	loot.LootCondition
+0ffc9c2e0d7a	f251c53c34e7	옮김	사람	loot.LootCondition
 1bb233cb58a0	d05d977a0c6e	옮김	사람	loot.LootCondition
 2aaf24799bc8	370e89a3336f	옮김	사람	loot.LootCondition
 418bd39aab04	1162e3314bdc	옮김	사람	loot.LootCondition
 4ae5b4851a83	c47ea2c0b052	옮김	사람	loot.LootCondition
+545a8de772cd	27d881052367	옮김	사람	loot.LootCondition
 57f5598d7f3b	6ae1da3a8d6b	옮김	사람	loot.LootCondition
 715f3c207174	03a6067e5583	옮김	사람	loot.LootCondition
 7676fd80fedf	ad57d4f4f9d0	옮김	사람	loot.LootCondition
+7d6526db1c17	f251c53c34e7	옮김	사람	loot.LootCondition
+8250e9c72893	370180003a84	옮김	사람	loot.LootCondition
 8ad017b209ff	1bf897fd8acb	옮김	사람	loot.LootCondition
 8bf10033994b	70bce348224d	옮김	사람	loot.LootCondition
+9088d97f643f	ff9d1734c62d	옮김	사람	loot.LootCondition
+97206cd4ff91	b1cf7798639a	옮김	사람	loot.LootCondition
+9a75eb2e5ea0	127bb7fd9139	옮김	사람	loot.LootCondition
 9c0c63098ba3	e0bb8a0d25b6	옮김	사람	loot.LootCondition
 ab3860d1ce42	a80c95154d65	옮김	사람	loot.LootCondition
 af86350714c8	4ceb67c3096f	옮김	사람	loot.LootCondition
 b1180ddaa24f	aea68f63ad4b	옮김	사람	loot.LootCondition
 b990f6669b48	80979c3a9872	옮김	사람	loot.LootCondition
 c55bb427e1c1	34f8bff7f314	옮김	사람	loot.LootCondition
+cc0ced3437fb	84c65448292c	옮김	사람	loot.LootCondition
 cddcea043358	cf14e1e058fe	옮김	사람	loot.LootCondition
 d2c922a49bf5	a5368442b263	옮김	사람	loot.LootCondition
+ef479c2d8261	3309342e365a	옮김	사람	loot.LootCondition
 f26c504f765f	6199e3c8ecda	옮김	사람	loot.LootCondition
 f429305f44b7	25263123b930	옮김	사람	loot.LootCondition
 fdf0387b70a6	12fe78d34399	옮김	사람	loot.LootCondition
+06387acbe819	2ceb2935c303	옮김	사람	loot.LootCondition,loot.NumberProvider
 1a54d0fb7bb0	175395663d8c	옮김	사람	loot.LootCondition,loot.NumberProvider
 7181efd26816	ced7a3374d22	옮김	사람	loot.LootCondition,loot.NumberProvider
 ce4d71eb6558	ba00361292d1	옮김	사람	loot.LootCondition,loot.NumberProvider
-37889adc124d	844c3f5e21e8	옮김	사람	loot.LootContext
-b9a6c9a0a08f	4bbc921e6b2b	옮김	사람	loot.LootContext
-b4dd76d09755	4e897f970432	옮김	이름	loot.LootContext#hasParam
-1f976be7032c	1f8feabeb0e3	옮김	사람	loot.LootData
-2daea8ed9bea	87f705cd7fcf	옮김	사람	loot.LootData
-b7d70c42a841	f88ee38bfd45	옮김	이름	loot.LootData#<clinit>
+f2955f977cc9	928b52fd98eb	옮김	사람	loot.LootCondition,loot.NumberProvider
+202b98dd52fa	d96925059412	옮김	사람	loot.LootContext
+2099358157a9	cc85d2578329	옮김	사람	loot.LootContext
+55397675fc9a	69160773a795	옮김	사람	loot.LootContext
+1f976be7032c	b87902f3db6e	옮김	사람	loot.LootData
+b7d70c42a841	4cee2765408d	옮김	사람	loot.LootData#<clinit>
+57402356fa3d	8ab682d7891f	옮김	사람	loot.LootEntry
 742df3ed2f42	0dff92723caf	옮김	사람	loot.LootEntry
+91fabfdeb540	d442dc6d60ab	옮김	사람	loot.LootEntry
 dc7dd90e9370	3788dfb470ec	옮김	사람	loot.LootEntry
+ec71b6a3855c	8b7f3453e282	옮김	사람	loot.LootEntry
 04483cbe55ec	9a5bb8b74a94	옮김	사람	loot.LootFunction,loot.ItemFunctions
 0ea03e86a4c5	f6753fb0e497	옮김	사람	loot.LootFunction,loot.ItemFunctions
+1882bd4c88ab	88fb817983e5	옮김	사람	loot.LootFunction,loot.ItemFunctions
 212f4a3c9c06	b4687440f195	옮김	사람	loot.LootFunction,loot.ItemFunctions
 248eea007301	9438503094f8	옮김	사람	loot.LootFunction,loot.ItemFunctions
 2778266c10f1	c5eaa76d3b8b	옮김	사람	loot.LootFunction,loot.ItemFunctions
+2842192f4b55	516fd32e8710	옮김	사람	loot.LootFunction,loot.ItemFunctions
 2cbc36de2992	7b4e45129075	옮김	사람	loot.LootFunction,loot.ItemFunctions
 2d0d8e48a713	453b4a6e2a52	옮김	사람	loot.LootFunction,loot.ItemFunctions
+3b9abd5ad015	ecdad128e4eb	옮김	사람	loot.LootFunction,loot.ItemFunctions
 487e2f31e56b	1e89ea6a5dce	옮김	사람	loot.LootFunction,loot.ItemFunctions
 4ff50cbfd5f7	834be70f5fc3	옮김	사람	loot.LootFunction,loot.ItemFunctions
+56a28e022160	20976105981e	옮김	사람	loot.LootFunction,loot.ItemFunctions
 5f2ec9f696c9	81529e76f7d5	옮김	사람	loot.LootFunction,loot.ItemFunctions
 6d10bed161ef	8bea94afac47	옮김	사람	loot.LootFunction,loot.ItemFunctions
 6d4729f669cf	1c86853b212a	옮김	사람	loot.LootFunction,loot.ItemFunctions
 7574bdf14973	72fe0222a2f3	옮김	사람	loot.LootFunction,loot.ItemFunctions
 769d72aba479	c67ed8b94fde	옮김	사람	loot.LootFunction,loot.ItemFunctions
+7b2a4e76ab4b	1d3d99105ed8	옮김	사람	loot.LootFunction,loot.ItemFunctions
+7d14753baa31	a6cba7a4964b	옮김	사람	loot.LootFunction,loot.ItemFunctions
+84983008e704	37f6e6d316f4	옮김	사람	loot.LootFunction,loot.ItemFunctions
 9da12f6498c9	7810b76f3205	옮김	사람	loot.LootFunction,loot.ItemFunctions
 a316fd296537	32157812d996	옮김	사람	loot.LootFunction,loot.ItemFunctions
 a636c0ac3169	038c80a5ad3b	옮김	사람	loot.LootFunction,loot.ItemFunctions
+aab64dace926	0219c276ce30	옮김	사람	loot.LootFunction,loot.ItemFunctions
 b21d98039c9d	487aeebed6e6	옮김	사람	loot.LootFunction,loot.ItemFunctions
+bcb2b11aae39	291c2d142c54	옮김	사람	loot.LootFunction,loot.ItemFunctions
+c0b085adadb2	f251c53c34e7	옮김	사람	loot.LootFunction,loot.ItemFunctions
 c83aaa8c5b9f	d1b2eac5da41	옮김	사람	loot.LootFunction,loot.ItemFunctions
 cb0712ef2e37	290176ed3332	옮김	사람	loot.LootFunction,loot.ItemFunctions
+d187f9d17daf	efc02bf002a9	옮김	사람	loot.LootFunction,loot.ItemFunctions
 fdcc9e1b319f	5b30ef3b6a63	옮김	사람	loot.LootFunction,loot.ItemFunctions
-281460f863de	0eb066f39512	옮김	사람	loot.LootParams
+00a827d37930	631b17d6b71d	옮김	사람	loot.LootParams
+089bdd8761bb	4e2b8989dda0	옮김	사람	loot.LootParams
+19d07666e9a5	844c3f5e21e8	옮김	사람	loot.LootParams
 39aad6d005a6	4fd26d10e6d8	옮김	사람	loot.LootParams
 4183c84b74eb	e6b7d8886a1f	옮김	사람	loot.LootParams
 46653cd2dcb1	9a0d432d4596	옮김	사람	loot.LootParams
-4a97c7a56ced	4fd26d10e6d8	옮김	사람	loot.LootParams
 59fae372d8b2	c8f0ab943ebd	옮김	사람	loot.LootParams
-5b324c899753	9cf4f1065889	옮김	사람	loot.LootParams
-788aaa8fe7d5	a7a44ee271b5	옮김	사람	loot.LootParams
+665b17e9959a	786cc9a1cb15	옮김	사람	loot.LootParams
+788aaa8fe7d5	9bf070d622c0	옮김	사람	loot.LootParams
 791f706bc27f	0eb066f39512	옮김	사람	loot.LootParams
+7c7ce384c484	1934dd73801e	옮김	사람	loot.LootParams
 a162bafff0ac	0397adc774b6	옮김	사람	loot.LootParams
+a77336fd6990	57cc4106ed55	옮김	사람	loot.LootParams
 b53967519807	022b7fa03f58	옮김	사람	loot.LootParams
 d0a88bbc3ccf	9872d46c5a15	옮김	사람	loot.LootParams
-dcaea6763df0	0eb066f39512	옮김	사람	loot.LootParams
+ef98622a5d73	7b90d199b864	옮김	사람	loot.LootParams
 f804aa97ed5b	c63dde2ba71e	옮김	사람	loot.LootParams
+f8bf12aa00fb	0756a0ffb317	옮김	사람	loot.LootParams
 29f454f3ad14	b537ab7aea47	옮김	사람	loot.LootTable
+cf71d3ea654f	b537ab7aea47	옮김	사람	loot.LootTable
 1894ebbe02df	9026e286f885	옮김	주석	loot.LootTable#context
+1ed6e2ec01b1	c1ac86074e0d	옮김	사람	loot.LootTable#context
 38a6b3ae276c	3192fc5bca35	옮김	사람	loot.NumberProvider
+fd306a8a89fc	7df3e4052587	옮김	사람	loot.NumberProvider
 0d399c375137	370db092b94c	옮김	이름	map.MapData#<init>
 9ee4ea75fff9	8404b8e76520	옮김	이름	map.MapData#addDecoration
 476fcbaf2959	344525200cd2	옮김	이름	map.MapData#locked
@@ -521,33 +557,55 @@ eafe73023a34	b7bbfab78c39	표	사람	tables
 bd842fcebd89	9cfd84fea8a5	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	0f36e84d0128	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	e0b39c4c0d0c	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+015d2de65c27	-	해당없음	사람	1.21.3 에서 사라져 정리함
+01a3766ddad6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0af71381784f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0b03ca43f939	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1726226df3b2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1e7bdaeb9564	-	해당없음	사람	1.21.3 에서 사라져 정리함
+281460f863de	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2a5df5ce3dc0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2daea8ed9bea	-	해당없음	사람	1.21.3 에서 사라져 정리함
+34a8abd73281	-	해당없음	사람	1.21.3 에서 사라져 정리함
 34ae85367ece	-	해당없음	사람	1.21.3 에서 사라져 정리함
 36349e81b379	-	해당없음	사람	1.21.3 에서 사라져 정리함
+37889adc124d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 39b9b525ca0d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3ee06d18e7df	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3f59eacfd24e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+41d693533f5e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 472652f2456b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4a97c7a56ced	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5001e170b320	-	해당없음	사람	1.21.3 에서 사라져 정리함
 524c12140b60	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5b324c899753	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5bc19779f768	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5fc5b5ba4136	-	해당없음	사람	1.21.3 에서 사라져 정리함
 62ad688d9e5f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6722835a1a45	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6fd8af7d1e42	-	해당없음	사람	1.21.3 에서 사라져 정리함
 71d08a620d76	-	해당없음	사람	1.21.3 에서 사라져 정리함
+78447b79d139	-	해당없음	사람	1.21.3 에서 사라져 정리함
 80297b879035	-	해당없음	사람	1.21.3 에서 사라져 정리함
 808de469c02c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8a093bfd3fe3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8d24a1af33a5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9342a34eef45	-	해당없음	사람	1.21.3 에서 사라져 정리함
 94a4e1b83ab7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b3fb3cc09a09	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b4dd76d09755	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b9a6c9a0a08f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c111655ee216	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c6c02c0300bc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+dcaea6763df0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e06bafc6540a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e38b466bf56f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e48d6efb342e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ebb81efb2a19	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ef48ced4887b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f28a3abdffb8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fbfee7ad191f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+fc7a4f6b9ecf	-	해당없음	사람	1.21.3 에서 사라져 정리함
 93ba3b9f3660	cfda4e9f0836	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 0082f3b44012	852e9c37c9bb	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -602,8 +660,13 @@ ac97995b3967	44f2053b1917	해당없음	사람	새 광산 수레 실험 기능의
 c353f242175d	5db8e08d02aa	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 d026fde4d1e9	ab85c25ac89e	해당없음	사람	시작할 때 진행률 글자만 만든다
 7d8e8def9c5a	9c78a02d2f73	해당없음	사람	싱글플레이 월드 고르기 화면에서만 쓴다
+14bba85802ad	ccf236114d62	해당없음	사람	자료를 읽을 때 경고만 남긴다
+185f93ea6aae	7cd17551f09a	해당없음	사람	자료를 읽을 때 경고만 남긴다
+235cc9ff6324	3262a64ff8eb	해당없음	사람	자료를 읽을 때 경고만 남긴다
 50d3a2a9228d	08594720fd70	해당없음	사람	자료를 읽을 때 경고만 남긴다
-b654d367dfdd	e16a83a51a4f	해당없음	사람	자료를 읽을 때 경고만 남긴다
+7d386ab5665e	c3ed59b03d9f	해당없음	사람	자료를 읽을 때 경고만 남긴다
+a3b5456d9abc	0237847ac97d	해당없음	사람	자료를 읽을 때 경고만 남긴다
+b654d367dfdd	f1b9715a3038	해당없음	사람	자료를 읽을 때 경고만 남긴다
 d823af7a9cff	02401b3f11c9	해당없음	사람	자료를 읽을 때 경고만 남긴다
 f1dda2c6dbb6	dddb8cbc6c88	해당없음	사람	클라이언트 화면에서만 쓴다
 29da7312531d	f11dbd63dde5	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
