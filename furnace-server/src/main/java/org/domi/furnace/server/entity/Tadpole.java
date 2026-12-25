@@ -49,7 +49,7 @@ public class Tadpole extends AbstractFish {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 6.0);
+        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 6.0).add(Attribute.TEMPT_RANGE, 10.0);
     }
 
     @Override
@@ -136,6 +136,8 @@ public class Tadpole extends AbstractFish {
         frog.moveTo(x(), y(), z(), yRot(), xRot());
         frog.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(frog.blockPosition()));
         frog.setNoAi(isNoAi());
+        frog.setDeltaMovement(vx(), vy(), vz());   // ConversionType.SINGLE
+        frog.setInvulnerable(isInvulnerable());
         if (hasCustomName()) {
             frog.setCustomName(getCustomName());
             frog.setCustomNameVisible(isCustomNameVisible());

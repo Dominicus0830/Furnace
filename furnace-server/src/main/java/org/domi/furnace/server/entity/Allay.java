@@ -67,7 +67,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 20.0).add(Attribute.FLYING_SPEED, 0.1F).add(Attribute.MOVEMENT_SPEED, 0.1F).add(Attribute.ATTACK_DAMAGE, 2.0).add(Attribute.FOLLOW_RANGE, 48.0);
+        map.add(Attribute.MAX_HEALTH, 20.0).add(Attribute.FLYING_SPEED, 0.1F).add(Attribute.MOVEMENT_SPEED, 0.1F).add(Attribute.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -76,6 +76,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         nav.setCanOpenDoors(false);
         nav.setCanFloat(true);
         nav.setCanPassDoors(true);
+        nav.setRequiredPathLength(48.0F);
         return nav;
     }
 
@@ -221,7 +222,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         if (duplicationCooldown == 0L && !canDuplicate()) entityData.set(DATA_CAN_DUPLICATE, true);
     }
 
-    private boolean isDuplicationItem(ItemStack s) { return !s.isEmpty() && s.itemId() == ItemContext.id("minecraft:item", "amethyst_shard"); }
+    private boolean isDuplicationItem(ItemStack s) { return !s.isEmpty() && org.domi.furnace.server.item.ItemTags.is(s, "minecraft:duplicates_allays"); }
 
     public Allay duplicateAllay() {
         Allay copy = new Allay(level, level.nextEntityId());
@@ -338,7 +339,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
             var liked = getBrain().getMemory(MemoryModuleType.LIKED_NOTEBLOCK_POSITION);
             if (liked.isEmpty()) return true;
             var g = liked.get();
-            return g.dimension().equals(level.dimension()) && g.pos().equals(pos);
+            return g.isCloseEnough(level.dimension(), blockPosition(), 1024) && g.pos().equals(pos);
         }
 
         @Override

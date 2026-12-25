@@ -133,9 +133,10 @@ public class Armadillo extends Animal {
         armadilloBrain().tick(level, this);
         ArmadilloAi.updateActivity(this);
         if (isAlive() && !isBaby() && --scuteTime <= 0) {
-            playSound("entity.armadillo.scute_drop", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
-            spawnAtLocation(new ItemStack(ItemContext.id("minecraft:item", "armadillo_scute"), 1));
-            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_PLACE);
+            if (dropFromGiftLootTable("minecraft:gameplay/armadillo_shed", this::spawnAtLocation)) {
+                playSound("entity.armadillo.scute_drop", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+                gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_PLACE);
+            }
             scuteTime = pickNextScuteDropTime();
         }
         super.customServerAiStep();
@@ -234,10 +235,7 @@ public class Armadillo extends Animal {
     }
 
     @Override
-    public void ageUp(int seconds, boolean forced) {
-        if (isBaby() && forced) makeSound("entity.armadillo.eat");
-        super.ageUp(seconds, forced);
-    }
+    protected void playEatingSound() { makeSound("entity.armadillo.eat"); }
 
     public boolean brushOffScute() {
         if (isBaby()) return false;
@@ -248,12 +246,6 @@ public class Armadillo extends Animal {
     }
 
     public boolean canStayRolledUp() { return !isPanicking() && !isInLiquid() && !isLeashed() && !isPassenger() && !isVehicle(); }
-
-    @Override
-    public void setInLove(Player cause) {
-        super.setInLove(cause);
-        makeSound("entity.armadillo.eat");
-    }
 
     @Override public boolean canFallInLove() { return super.canFallInLove() && !isScared(); }
 

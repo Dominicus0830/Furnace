@@ -49,6 +49,7 @@ public class Fox extends Animal {
         setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.DANGER_OTHER, 0.0F);
         setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.DAMAGE_OTHER, 0.0F);
         setCanPickUpLoot(true);
+        getNavigation().setRequiredPathLength(32.0F);
     }
 
     /** 발사기는 주 손에만, 줍기가 켜져 있을 때만. */
@@ -398,10 +399,7 @@ public class Fox extends Animal {
     }
 
     @Override
-    protected void usePlayerItem(Player p, int hand, ItemStack held) {
-        if (isFood(held)) playSound("entity.fox.eat", 1.0F, 1.0F);
-        super.usePlayerItem(p, hand, held);
-    }
+    protected void playEatingSound() { playSound("entity.fox.eat", 1.0F, 1.0F); }
 
     @Override
     public String getAmbientSound() {

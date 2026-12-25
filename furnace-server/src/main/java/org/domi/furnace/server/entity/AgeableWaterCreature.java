@@ -11,6 +11,10 @@ public abstract class AgeableWaterCreature extends AgeableMob {
         setPathfindingMalus(PathType.WATER, 0.0F);
     }
 
+    /** 맬 수 없다(돌고래·오징어는 true 로 재정의). */
+    @Override
+    public boolean canBeLeashed() { return false; }
+
     @Override
     public int getAmbientSoundInterval() { return 120; }
 

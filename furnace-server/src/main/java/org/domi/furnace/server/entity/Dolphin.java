@@ -27,7 +27,12 @@ public class Dolphin extends AgeableWaterCreature {
     public boolean canBeLeashed() { return true; }
 
 
-    // TODO(1.21.3 엔티티 묶음): 새끼로 태어날 확률(finalizeSpawn), 새끼 크기·행동
+    @Override
+    protected float babyScale() { return 0.65F; }
+
+    @Override
+    public boolean canAttackType(Targetable t) { return !isBaby() && super.canAttackType(t); }
+
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Dolphin(level, level.nextEntityId()); }
 
@@ -43,10 +48,10 @@ public class Dolphin extends AgeableWaterCreature {
     }
 
     @Override
-    public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
+    public AgeableMob.GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, AgeableMob.GroupData data) {
         setAirSupply(getMaxAirSupply());
         setXRot(0.0F);
-        super.finalizeSpawn(r, difficulty);
+        return super.finalizeSpawn(r, difficulty, data != null ? data : new AgeableMob.GroupData(0.1F));
     }
 
     @Override
@@ -194,8 +199,14 @@ public class Dolphin extends AgeableWaterCreature {
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         if (!held.isEmpty() && ItemTags.is(held, "minecraft:fishes")) {
             playSound("entity.dolphin.eat", 1.0F, 1.0F);
-            setGotFish(true);
-            usePlayerItem(p, hand, held);
+            if (isBaby()) {
+                int age = getAge();
+                usePlayerItem(p, hand, held);
+                ageUp((int) (-age / 20 * 0.1F), true);
+            } else {
+                setGotFish(true);
+                usePlayerItem(p, hand, held);
+            }
             return true;
         }
         return super.interact(p, hand, held, region);
@@ -203,7 +214,7 @@ public class Dolphin extends AgeableWaterCreature {
 
     @Override
     protected void travel(float inX, float inY, float inZ) {
-        if (isEffectiveAi() && isInWater()) {
+        if (isControlledByLocalInstance() && isInWater()) {
             moveRelative(getSpeed(), inX, inY, inZ);
             move(MOVER_SELF, vx(), vy(), vz());
             setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);

@@ -100,7 +100,7 @@ public class Mooshroom extends Cow {
 
     private boolean shearToCow(Player p, int hand, ItemStack held) {
         if (!level.gameEvents().playerShearEntity(p, this, held, hand)) return false;
-        shear("players");
+        shear("players", defaultDrops(held));
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);   // 바닐라: shear 뒤 플레이어가 원인
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
@@ -110,23 +110,25 @@ public class Mooshroom extends Cow {
         return true;
     }
 
-    /** Shearable.shear(source): 소리 → 소로 바뀌고 버섯 5개. */
-    public void shear(String source) { shear(source, defaultDrops()); }
+    /** Shearable.shear(source): 소리 → 버섯(전리품 표)을 떨구고 소로 바뀐다. */
+    public void shear(String source) { shear(source, defaultDrops(ItemStack.EMPTY)); }
 
-    java.util.List<ItemStack> defaultDrops() {
-        String item = mushroomType().equals("red") ? "red_mushroom" : "brown_mushroom";
+    /** 표 shearing/mooshroom(종류별 버섯 5개). 하나씩 나눠 떨어뜨린다. */
+    java.util.List<ItemStack> defaultDrops(ItemStack tool) {
         var out = new java.util.ArrayList<ItemStack>(5);
-        for (int i = 0; i < 5; i++) out.add(new ItemStack(ItemContext.id("minecraft:item", item), 1));
+        for (ItemStack s : level.shearingLoot("minecraft:shearing/mooshroom", lootEntity(), x(), y(), z(), tool)) {
+            for (int i = 0; i < s.count(); i++) out.add(s.withCount(1));
+        }
         return out;
     }
 
     void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, this, "entity.mooshroom.shear", source, 1.0F, 1.0F);
         Cow cow = new Cow(level, level.nextEntityId());
-        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("explosion"), x(), y() + 0.5 * dimH, z(), 1, 0.0, 0.0, 0.0, 0.0F);
         cow.moveTo(x(), y(), z(), yRot(), xRot());
-        cow.setHealth(health());
+        cow.setDeltaMovement(vx(), vy(), vz());   // ConversionType.SINGLE: 체력은 넘기지 않는다
         cow.setYBodyRot(yBodyRot());
+        cow.setNoAi(isNoAi());
         if (hasCustomName()) {
             cow.setCustomName(getCustomName());
             cow.setCustomNameVisible(isCustomNameVisible());
@@ -134,11 +136,12 @@ public class Mooshroom extends Cow {
         if (isPersistenceRequired()) cow.setPersistenceRequired();
         cow.setInvulnerable(isInvulnerable());
         if (!level.gameEvents().entityTransform(this, cow, "SHEARED")) return;   // CraftBukkit EntityTransformEvent
-        level.addFreshEntity(cow.spawnReason("SHEARED"));
-        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
-        for (ItemStack drop : drops) {
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("explosion"), x(), y() + 0.5 * dimH, z(), 1, 0.0, 0.0, 0.0, 0.0F);
+        for (ItemStack drop : drops) {   // 바닐라: 전리품을 소보다 먼저 월드에 넣는다
             dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y() + dimH, z(), drop));
         }
+        level.addFreshEntity(cow.spawnReason("SHEARED"));
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
     }
 
     @Override

@@ -223,7 +223,7 @@ class PotionMobEventHooksTest {
             assertEquals(allow, villager.isRemoved());
             assertEquals(allow ? 1 : 0, level.all(ZombifiedPiglin.class).size());
             assertEquals(allow ? 1 : 0, level.all(Witch.class).size());
-            if (allow) assertFalse(level.all(ZombifiedPiglin.class).get(0).isInvulnerable(), "바닐라는 무적을 넘기지 않는다");
+            if (allow) assertTrue(level.all(ZombifiedPiglin.class).get(0).isInvulnerable(), "1.21.3 convertCommon 은 무적을 넘긴다");
         }
     }
 

@@ -21,6 +21,9 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Hoglin extends Animal implements Enemy, HoglinBase {
     /** canBeLeashed(디컴파일 y): Hoglin(clh)은 Enemy 여도 맬 수 있다. */
     @Override
+    protected boolean hasTemptRange() { return false; }
+
+    @Override
     public boolean canBeLeashed() { return true; }
 
 

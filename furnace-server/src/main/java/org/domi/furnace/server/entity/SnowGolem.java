@@ -84,15 +84,15 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
         double dz = target.z() - z();
         double h = Math.sqrt(dx * dx + dz * dz) * 0.2F;
         snowball.shoot(dx, dy + h, dz, 1.6F, 12.0F);
-        playSound("entity.snow_golem.shoot", 1.0F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
         level.addFreshEntity(snowball);
+        playSound("entity.snow_golem.shoot", 1.0F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
     }
 
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         if (!held.isEmpty() && ItemTools.itemName(held).equals("minecraft:shears") && readyForShearing()) {
             if (!level.gameEvents().playerShearEntity(p, this, held, hand)) return false;
-            shear("players");
+            shear("players", defaultDrops(held));
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);   // 바닐라: shear 뒤 플레이어가 원인
             hurtHeldItem(p, hand, held, 1);
             return true;
@@ -100,9 +100,9 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
         return false;
     }
 
-    public void shear(String source) { shear(source, defaultDrops()); }
+    public void shear(String source) { shear(source, defaultDrops(ItemStack.EMPTY)); }
 
-    java.util.List<ItemStack> defaultDrops() { return java.util.List.of(new ItemStack(ItemContext.id("minecraft:item", "carved_pumpkin"), 1)); }
+    java.util.List<ItemStack> defaultDrops(ItemStack tool) { return level.shearingLoot("minecraft:shearing/snow_golem", lootEntity(), x(), y(), z(), tool); }
 
     void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, this, "entity.snow_golem.shear", source, 1.0F, 1.0F);

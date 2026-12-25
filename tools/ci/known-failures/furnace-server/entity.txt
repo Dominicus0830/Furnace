@@ -1,1 +1,0 @@
-org.domi.furnace.server.attribute.DefaultAttributesParityTest#everyServerMobHasExactlyTheVanillaAttributes

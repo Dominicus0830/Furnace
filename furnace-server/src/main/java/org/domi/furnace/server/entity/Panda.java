@@ -337,7 +337,7 @@ public class Panda extends Animal {
         if (isEating()) {
             addEatingParticles();
             if (getEatCounter() > 80 && random.nextInt(20) == 1) {
-                if (getEatCounter() > 100 && isFoodOrCake(getItemBySlot(EquipmentSlot.MAINHAND))) {
+                if (getEatCounter() > 100 && eatsFromGround(getItemBySlot(EquipmentSlot.MAINHAND))) {
                     setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
                     gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EAT);   // cft:343
                     sit(false);
@@ -402,11 +402,11 @@ public class Panda extends Animal {
             }
         }
         if (level.gameRule("doMobLoot")) {
-            for (ItemStack s : level.entityDrops("minecraft:gameplay/panda_sneeze", lootEntity(), x(), y(), z(), "generic", null, null, 0L)) spawnAtLocation(s);
+            dropFromGiftLootTable("minecraft:gameplay/panda_sneeze", this::spawnAtLocation);
         }
     }
 
-    public boolean isFoodOrCake(ItemStack s) { return isFood(s) || ItemTools.itemName(s).equals("minecraft:cake"); }
+    private static boolean eatsFromGround(ItemStack s) { return ItemTags.is(s, "minecraft:panda_eats_from_ground"); }
 
     @Override
     public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:panda_food"); }
@@ -425,8 +425,7 @@ public class Panda extends Animal {
 
     static boolean isPandaItem(ItemEntity ie) {
         ItemStack s = ie.getItem();
-        String n = ItemTools.itemName(s);
-        return (n.equals("minecraft:bamboo") || n.equals("minecraft:cake")) && ie.isAlive() && !ie.hasPickUpDelay();
+        return eatsFromGround(s) && ie.isAlive() && !ie.hasPickUpDelay();
     }
 
     @Override
@@ -467,6 +466,7 @@ public class Panda extends Animal {
                 setItemSlot(EquipmentSlot.MAINHAND, held.withCount(1));
                 usePlayerItem(p, hand, held);
             }
+            p.swing(hand, true);
             return true;
         }
         return false;

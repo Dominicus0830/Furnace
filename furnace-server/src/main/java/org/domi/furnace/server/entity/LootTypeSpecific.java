@@ -56,7 +56,7 @@ final class LootTypeSpecific {
             case "minecraft:parrot": return byIndex(PARROT, nbt(e).getInt("Variant"));
             case "minecraft:rabbit": return rabbit(nbt(e).getInt("RabbitType"));
             case "minecraft:tropical_fish": return tropical(nbt(e).getInt("Variant"));
-            case "minecraft:salmon": return ((Salmon) e).variantName();
+            case "minecraft:salmon": return ((Salmon) e).variant();
             case "minecraft:villager": return id(nbt(e).getCompound("VillagerData").getString("type"));
             default: return null;
         }
