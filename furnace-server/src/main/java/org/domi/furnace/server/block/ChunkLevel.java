@@ -2049,6 +2049,11 @@ public abstract class ChunkLevel implements BlockLevel {
         return services().giftLoot(lootTable, self, x, y, z);
     }
 
+    /** 가위질 전리품 평가(services 위임). */
+    public java.util.List<ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, ItemStack tool) {
+        return services().shearingLoot(lootTable, self, x, y, z, tool);
+    }
+
     /** 서명된 책 쪽 글 풀기(services 위임). */
     public java.util.concurrent.CompletableFuture<org.domi.furnace.api.text.Text> resolveBookText(Object player, org.domi.furnace.api.text.Text text) {
         return services().resolveBookText(player, text);

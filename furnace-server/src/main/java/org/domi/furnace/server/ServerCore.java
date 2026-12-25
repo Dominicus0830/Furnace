@@ -2064,6 +2064,9 @@ public final class ServerCore {
         public java.util.List<ItemStack> giftLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z) {
             return ServerCore.this.giftLoot(lootWorld, lootTable, self, x, y, z);
         }
+        public java.util.List<ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, ItemStack tool) {
+            return ServerCore.this.giftLoot(lootWorld, lootTable, self, x, y, z, tool);
+        }
         public java.util.concurrent.CompletableFuture<org.domi.furnace.api.text.Text> resolveBookText(Object player, org.domi.furnace.api.text.Text text) {
             return ServerCore.this.resolveBookText(player, text);
         }
@@ -2393,6 +2396,10 @@ public final class ServerCore {
         @Override public java.util.List<ItemStack> giftLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z) {
             return ServerCore.this.giftLoot(lw, lootTable, self, x, y, z);
         }
+        @Override public java.util.List<ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
+                                                                ItemStack tool) {
+            return ServerCore.this.giftLoot(lw, lootTable, self, x, y, z, tool);
+        }
         @Override public java.util.concurrent.CompletableFuture<org.domi.furnace.api.text.Text> resolveBookText(Object player, org.domi.furnace.api.text.Text text) {
             return ServerCore.this.resolveBookText(player, text);
         }
@@ -2601,6 +2608,12 @@ public final class ServerCore {
     /** 바닐라 GiveGiftToHero.getItemToThrow: 표를 GIFT 문맥(origin, this_entity)으로 평가. */
     java.util.List<ItemStack> giftLoot(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, org.domi.furnace.server.loot.LootEntity self,
             double x, double y, double z) {
+        return giftLoot(lootWorld, lootTable, self, x, y, z, null);
+    }
+
+    /** tool 이 있으면 가위질 문맥(origin, this_entity, tool). */
+    private java.util.List<ItemStack> giftLoot(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, org.domi.furnace.server.loot.LootEntity self,
+            double x, double y, double z, ItemStack tool) {
         var dp = dataPacks;
         if (dp == null || dp.loot() == null) return java.util.List.of();
         var loot = dp.loot();
@@ -2608,6 +2621,7 @@ public final class ServerCore {
         var params = new org.domi.furnace.server.loot.LootParams()
                 .with(org.domi.furnace.server.loot.LootParams.ORIGIN, new double[]{x, y, z})
                 .with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, self);
+        if (tool != null) params.with(org.domi.furnace.server.loot.LootParams.TOOL, lootStack(tool));
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         for (var st : table.getRandomItems(table.context(loot, lootWorld, params, 0L))) {
             ItemStack is = dp.network().toItemStack(st);

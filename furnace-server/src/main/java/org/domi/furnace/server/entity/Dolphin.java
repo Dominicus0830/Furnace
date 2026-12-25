@@ -52,6 +52,10 @@ public class Dolphin extends AgeableWaterCreature {
     @Override
     protected void handleAirSupply(int previousAir) { }
 
+    /** 발사기는 주 손에만, 줍기가 켜져 있을 때만. */
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.MAINHAND && canPickUpLoot(); }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();

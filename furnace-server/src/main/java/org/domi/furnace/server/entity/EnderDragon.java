@@ -209,6 +209,7 @@ public class EnderDragon extends Mob implements Enemy {
             double d5 = 0.8 + 0.15 * (dir.dot(facing) + 1.0) / 2.0;
             setDeltaMovement(vx() * d5, vy() * 0.91F, vz() * d5);
         }
+        applyEffectsFromBlocks();
         yBodyRot = yRot();
         double[][] old = new double[subEntities.length][];
         for (int j = 0; j < subEntities.length; j++) old[j] = new double[] {subEntities[j].x, subEntities[j].y, subEntities[j].z};

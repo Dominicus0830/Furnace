@@ -216,6 +216,7 @@ public class FishingHook extends Projectile {
         }
         if (!Fluids.isWater(fluid)) setDeltaMovement(vx(), vy() - 0.03, vz());
         move(MOVER_SELF, vx(), vy(), vz());
+        applyEffectsFromBlocks();
         updateRotation();
         if (currentState == FishHookState.FLYING && (onGround() || horizontalCollision)) setDeltaMovement(0.0, 0.0, 0.0);
         setDeltaMovement(vx() * 0.92, vy() * 0.92, vz() * 0.92);

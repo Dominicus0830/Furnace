@@ -28,7 +28,7 @@ public class EndCrystal extends Entity implements ProjectileSolid {
     @Override
     public void tick() {
         time++;
-        checkInsideBlocks();
+        applyEffectsFromBlocks();
         Pos p = blockPosition();
         if (level.dragonFight() != null && org.domi.furnace.server.block.B.isAir(level.getBlockState(p))
                 && level.gameEvents().blockIgnite(level.dimension(), p, this)) {

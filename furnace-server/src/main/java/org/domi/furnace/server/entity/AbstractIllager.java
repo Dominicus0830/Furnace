@@ -30,10 +30,10 @@ public abstract class AbstractIllager extends Raider {
         return target instanceof Villager v && v.isBaby() ? false : super.canAttackType(target);
     }
 
-    /** AbstractIllager.isAlliedTo: 같은 팀이면 동맹, 아니면 일러저 친구 태그끼리는 둘 다 팀이 없을 때 동맹. */
+    /** 같은 팀이면 동맹, 아니면 일러저 친구 태그끼리는 둘 다 팀이 없을 때 동맹. */
     @Override
-    public boolean isAlliedTo(Targetable other) {
-        if (super.isAlliedTo(other)) return true;
+    public boolean considersEntityAsAlly(Targetable other) {
+        if (super.considersEntityAsAlly(other)) return true;
         if (other instanceof Entity e && e.type().is("minecraft:illager_friends")) return getTeam() == null && e.getTeam() == null;
         return false;
     }

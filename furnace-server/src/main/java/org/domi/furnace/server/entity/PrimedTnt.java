@@ -81,6 +81,7 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
     public void tick() {
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
+        applyEffectsFromBlocks();
         setDeltaMovement(vx() * 0.98, vy() * 0.98, vz() * 0.98);
         if (onGround()) setDeltaMovement(vx() * 0.7, vy() * -0.5, vz() * 0.7);
         int i = getFuse() - 1;
