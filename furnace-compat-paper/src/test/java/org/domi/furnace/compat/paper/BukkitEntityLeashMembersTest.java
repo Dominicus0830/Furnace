@@ -102,7 +102,7 @@ class BukkitEntityLeashMembersTest {
     /** 1.21 보트도 바닐라 Leashable — Paper Boat 가 io.papermc.paper.entity.Leashable 을 잇는다. */
     @Test
     void boatIsLeashable() {
-        Boat boat = spawn(EntityType.BOAT, 0);
+        Boat boat = spawn(EntityType.OAK_BOAT, 0);
         Chicken holder = spawn(EntityType.CHICKEN, 3);
         try {
             assertTrue(boat instanceof io.papermc.paper.entity.Leashable);
