@@ -97,10 +97,10 @@ class NewApi1213Test {
         NamespacedKey key = NamespacedKey.fromString("test:transmute");
         var recipe = new org.bukkit.inventory.TransmuteRecipe(key, Material.DIAMOND_SWORD,
                 new org.bukkit.inventory.RecipeChoice.MaterialChoice(Material.IRON_SWORD), new org.bukkit.inventory.RecipeChoice.MaterialChoice(Material.DIAMOND));
-        assertTrue(Bukkit.addRecipe(recipe));
-        var back = assertInstanceOf(org.bukkit.craftbukkit.inventory.CraftTransmuteRecipe.class, Bukkit.getRecipe(key));
+        var back = assertInstanceOf(org.bukkit.craftbukkit.inventory.CraftTransmuteRecipe.class, CompatRecipes.toBukkit(key.toString(), CompatRecipes.toApi(recipe)));
         assertEquals(Material.DIAMOND_SWORD, back.getResult().getType());
-        assertTrue(Bukkit.removeRecipe(key));
+        assertEquals(recipe.getInput(), back.getInput());
+        assertEquals(recipe.getMaterial(), back.getMaterial());
     }
 
     @Test
