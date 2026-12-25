@@ -27,6 +27,9 @@ public class ArmorStand extends LivingEntity {
     /** ArmorStand.isAffectedByPotions = false. */
     @Override public boolean isAffectedByPotions() { return false; }
 
+    /** ArmorStand.ignoreExplosion: 블록 같은 엔티티를 건드리지 않는 폭발이거나 투명이면 지나간다. */
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return !explosion.shouldAffectBlocklikeEntities() || isInvisible(); }
+
     /** ArmorStand.isPushable = false. */
     @Override public boolean isPushable() { return false; }
 
@@ -34,7 +37,7 @@ public class ArmorStand extends LivingEntity {
     @Override
     protected void pushEntities() {
         if (level == null) return;
-        for (Entity e : level.getEntitiesOfType(AbstractMinecart.class, boundingBox(), en -> ((AbstractMinecart) en).getMinecartType() == AbstractMinecart.Type.RIDEABLE)) {
+        for (Entity e : level.getEntitiesOfType(AbstractMinecart.class, boundingBox(), en -> ((AbstractMinecart) en).isRideable())) {
             double dx = x() - e.x(), dy = y() - e.y(), dz = z() - e.z();
             if (dx * dx + dy * dy + dz * dz <= 0.2) e.push(this);
         }

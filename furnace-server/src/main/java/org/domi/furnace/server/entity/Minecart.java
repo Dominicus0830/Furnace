@@ -12,10 +12,10 @@ public class Minecart extends AbstractMinecart {
 
     @Override protected String dropItem() { return "minecraft:minecart"; }
 
-    /** interact: 웅크렸거나 이미 누가 탔으면 넘기고, 아니면 탄다. */
+    /** interact: 웅크렸거나 이미 누가 탔으면 넘기고, 아니면 탄다. 바닐라 서버는 태우기를 두 번 불러 탄 뒤에도 PASS 를 돌려준다. */
     public boolean interact(Player p, int hand) {
-        if (p.sneaking() || isVehicle()) return false;
-        return p.startRiding(this, false);
+        if (!p.sneaking() && !isVehicle()) p.startRiding(this, false);
+        return false;
     }
 
     /** activateMinecart: 켜진 활성화 레일이면 승객을 내리고, 맞은 시간이 0 이면 흔들림(피해 50). */

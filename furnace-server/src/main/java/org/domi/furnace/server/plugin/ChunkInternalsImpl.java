@@ -5157,13 +5157,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
      * 다른 엔티티(Entity): 살아 있고 조종하는 승객이 플레이어면 그 플레이어의 것, 아니면 지금 속도.
      */
     private static double[] knownMovement(org.domi.furnace.server.entity.Rider r) {
-        if (r instanceof org.domi.furnace.server.entity.Player p) {
-            var v = p.vehicle();
-            return v != null && v.getControllingPassenger() != p ? knownMovement(v) : p.knownMovement();
-        }
-        var e = (org.domi.furnace.server.entity.Entity) r;
-        if (e.getControllingPassenger() instanceof org.domi.furnace.server.entity.Player cp && e.isAlive()) return knownMovement(cp);
-        return new double[] {e.vx(), e.vy(), e.vz()};
+        var v = r instanceof org.domi.furnace.server.entity.Player p ? p.getKnownMovement() : ((org.domi.furnace.server.entity.Entity) r).getKnownMovement();
+        return new double[] {v.x(), v.y(), v.z()};
     }
 
     // ---- 월드 밖 엔티티 상태 호출 재생·서버 입구 오류(어댑터 경계: api.internal 을 쓰는 서버 클래스는 이 다리 하나)

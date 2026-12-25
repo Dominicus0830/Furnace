@@ -13,6 +13,9 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.decoration.HangingEntity")
 public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
+    /** BlockAttachedEntity.ignoreExplosion: 블록 같은 엔티티를 건드리지 않는 폭발(윈드 차지·물속)은 그냥 지나간다. */
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return !explosion.shouldAffectBlocklikeEntities(); }
+
     /** BlockAttachedEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
     @Override
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {}

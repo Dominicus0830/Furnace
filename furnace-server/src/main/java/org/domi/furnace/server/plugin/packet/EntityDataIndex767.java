@@ -1,4 +1,4 @@
-// 1.21.1 메타데이터 칸 번호 표: EntityDataKeys 의 칸마다 번호. 서버 엔티티 정의(entityData.define)에서 만들었다.
+// 메타데이터 칸 번호 표: EntityDataKeys 의 칸마다 번호. 서버 엔티티 정의(entityData.define)에서 만들었다.
 // EntityDataKeysTest 가 서버 엔티티를 만들어 같은 번호·같은 값 종류로 정의돼 있는지 하나하나 대조한다(틀리면 시험이 실패).
 package org.domi.furnace.server.plugin.packet;
 
@@ -17,6 +17,10 @@ final class EntityDataIndex767 {
         Map<EntityDataKey<?>, Integer> m = new IdentityHashMap<>();
         m.put(EntityDataKeys.AbstractArrow.FLAGS, 8);
         m.put(EntityDataKeys.AbstractArrow.PIERCE_LEVEL, 9);
+        m.put(EntityDataKeys.AbstractArrow.IN_GROUND, 10);
+        m.put(EntityDataKeys.AbstractBoat.PADDLE_LEFT, 11);
+        m.put(EntityDataKeys.AbstractBoat.PADDLE_RIGHT, 12);
+        m.put(EntityDataKeys.AbstractBoat.BUBBLE_TIME, 13);
         m.put(EntityDataKeys.AbstractChestedHorse.CHEST, 18);
         m.put(EntityDataKeys.AbstractFish.FROM_BUCKET, 16);
         m.put(EntityDataKeys.AbstractHorse.FLAGS, 17);
@@ -35,7 +39,7 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.AreaEffectCloud.PARTICLE, 10);
         m.put(EntityDataKeys.Armadillo.STATE, 17);
         m.put(EntityDataKeys.ArmorStand.CLIENT_FLAGS, 15);
-        m.put(EntityDataKeys.Arrow.EFFECT_COLOR, 10);
+        m.put(EntityDataKeys.Arrow.EFFECT_COLOR, 11);
         m.put(EntityDataKeys.Axolotl.VARIANT, 17);
         m.put(EntityDataKeys.Axolotl.PLAYING_DEAD, 18);
         m.put(EntityDataKeys.Axolotl.FROM_BUCKET, 19);
@@ -43,10 +47,6 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.Bee.FLAGS, 17);
         m.put(EntityDataKeys.Bee.REMAINING_ANGER_TIME, 18);
         m.put(EntityDataKeys.Blaze.FLAGS, 16);
-        m.put(EntityDataKeys.Boat.TYPE, 11);
-        m.put(EntityDataKeys.Boat.PADDLE_LEFT, 12);
-        m.put(EntityDataKeys.Boat.PADDLE_RIGHT, 13);
-        m.put(EntityDataKeys.Boat.BUBBLE_TIME, 14);
         m.put(EntityDataKeys.Bogged.SHEARED, 16);
         m.put(EntityDataKeys.Camel.DASH, 18);
         m.put(EntityDataKeys.Camel.LAST_POSE_CHANGE_TICK, 19);
@@ -80,9 +80,9 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.TextDisplay.BACKGROUND_COLOR, 25);
         m.put(EntityDataKeys.TextDisplay.TEXT_OPACITY, 26);
         m.put(EntityDataKeys.TextDisplay.STYLE_FLAGS, 27);
-        m.put(EntityDataKeys.Dolphin.TREASURE_POS, 16);
-        m.put(EntityDataKeys.Dolphin.GOT_FISH, 17);
-        m.put(EntityDataKeys.Dolphin.MOISTNESS_LEVEL, 18);
+        m.put(EntityDataKeys.Dolphin.TREASURE_POS, 17);
+        m.put(EntityDataKeys.Dolphin.GOT_FISH, 18);
+        m.put(EntityDataKeys.Dolphin.MOISTNESS_LEVEL, 19);
         m.put(EntityDataKeys.EndCrystal.BEAM_TARGET, 8);
         m.put(EntityDataKeys.EndCrystal.SHOW_BOTTOM, 9);
         m.put(EntityDataKeys.EnderDragon.PHASE, 16);
@@ -112,7 +112,7 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.Frog.VARIANT, 17);
         m.put(EntityDataKeys.Frog.TONGUE_TARGET, 18);
         m.put(EntityDataKeys.Ghast.IS_CHARGING, 16);
-        m.put(EntityDataKeys.GlowSquid.DARK_TICKS_REMAINING, 16);
+        m.put(EntityDataKeys.GlowSquid.DARK_TICKS_REMAINING, 17);
         m.put(EntityDataKeys.Goat.IS_SCREAMING_GOAT, 17);
         m.put(EntityDataKeys.Goat.HAS_LEFT_HORN, 18);
         m.put(EntityDataKeys.Goat.HAS_RIGHT_HORN, 19);
@@ -164,6 +164,7 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.Pufferfish.PUFF_STATE, 17);
         m.put(EntityDataKeys.Rabbit.TYPE, 17);
         m.put(EntityDataKeys.Raider.IS_CELEBRATING, 16);
+        m.put(EntityDataKeys.Salmon.TYPE, 17);
         m.put(EntityDataKeys.Sheep.WOOL, 17);
         m.put(EntityDataKeys.Shulker.ATTACH_FACE, 16);
         m.put(EntityDataKeys.Shulker.PEEK, 17);
@@ -181,8 +182,8 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.TamableAnimal.FLAGS, 17);
         m.put(EntityDataKeys.TamableAnimal.OWNER_UUID, 18);
         m.put(EntityDataKeys.ThrowableItemProjectile.ITEM_STACK, 8);
-        m.put(EntityDataKeys.ThrownTrident.LOYALTY, 10);
-        m.put(EntityDataKeys.ThrownTrident.FOIL, 11);
+        m.put(EntityDataKeys.ThrownTrident.LOYALTY, 11);
+        m.put(EntityDataKeys.ThrownTrident.FOIL, 12);
         m.put(EntityDataKeys.TropicalFish.TYPE_VARIANT, 17);
         m.put(EntityDataKeys.Turtle.HOME_POS, 17);
         m.put(EntityDataKeys.Turtle.HAS_EGG, 18);

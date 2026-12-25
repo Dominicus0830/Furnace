@@ -192,11 +192,15 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         return true;
     }
 
-    /** destroy(source): 지우고 엔티티 드롭 규칙이면 배 아이템(TODO(이름표): 사용자 지정 이름을 아이템 이름으로). attacker 는 부순 쪽(없으면 null). */
+    /** destroy(source): 지우고 엔티티 드롭 규칙이면 배 아이템(붙은 이름은 아이템 이름으로). attacker 는 부순 쪽(없으면 null). */
     protected void destroy(Targetable attacker) {
         kill();
-        if (level.gameRule("doEntityDrops")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", dropItem().substring(10)), 1));
+        if (level.gameRule("doEntityDrops")) spawnAtLocation(VehicleRules.dropWithName(this, dropItem()));
     }
+
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return VehicleRules.ignoreExplosion(level, explosion); }
+
+    @Override public int getDimensionChangingDelay() { return VehicleRules.DIMENSION_CHANGING_DELAY; }
 
     /** Entity.spawnAtLocation(stack): 발 위치에 아이템 엔티티(줍기 지연 10). */
     protected void spawnAtLocation(ItemStack stack) {
@@ -440,7 +444,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             waterLevel = y() + bbHeight() * 1.0;
             double ny = getWaterLevelAbove() - bbHeight() + 0.101;
             if (level.noCollision(this, boundingBox().move(0.0, ny - y(), 0.0))) {
-                setPos(x(), ny, z());
+                move(MOVER_SELF, 0.0, ny - y(), 0.0);   // Paper: 자리를 바로 옮기지 않고 부딪힘을 거쳐 옮긴다
                 setDeltaMovement(vx(), 0.0, vz());
                 lastYd = 0.0;
             }
