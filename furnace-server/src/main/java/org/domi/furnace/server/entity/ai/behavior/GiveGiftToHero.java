@@ -1,15 +1,13 @@
 // 바닐라 GiveGiftToHero(100): 보이는 가장 가까운 플레이어가 마을의 영웅이면 600틱(그다음은 600~6600틱, 레벨 난수) 뒤 다가가
-// 5칸 안에서 20틱이 지나면 선물을 던진다. 아기는 양귀비, 직업이 있으면 gameplay/hero_of_the_village/<직업>_gift 표(GIFT), 나머지는 밀 씨앗.
+// 5칸 안에서 20틱이 지나면 선물을 던진다. 아기·직업·무직 모두 gameplay/hero_of_the_village/ 의 선물 표(baby_gift·<직업>_gift·unemployed_gift)를 굴린다.
 package org.domi.furnace.server.entity.ai.behavior;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.effect.MobEffect;
-import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.Villager;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
@@ -77,14 +75,13 @@ public class GiveGiftToHero extends Behavior<Villager> {
     }
 
     private void throwGift(ChunkLevel level, Villager v, Player p) {
-        for (ItemStack s : getItemToThrow(level, v)) BehaviorUtils.throwItem(v, s, new double[] {p.x(), p.y(), p.z()});
+        v.dropFromGiftLootTable(getLootTableToThrow(v), s -> BehaviorUtils.throwItem(v, s, new double[] {p.x(), p.y(), p.z()}));
     }
 
-    private static List<ItemStack> getItemToThrow(ChunkLevel level, Villager v) {
-        if (v.isBaby()) return List.of(B.stack("minecraft:poppy", 1));
+    private static String getLootTableToThrow(Villager v) {
         String prof = v.profession();
-        if (GIFT_PROFESSIONS.contains(prof)) return level.giftLoot("minecraft:gameplay/hero_of_the_village/" + prof + "_gift", v.lootEntity(), v.x(), v.y(), v.z());
-        return List.of(B.stack("minecraft:wheat_seeds", 1));
+        String name = v.isBaby() ? "baby" : GIFT_PROFESSIONS.contains(prof) ? prof : "unemployed";
+        return "minecraft:gameplay/hero_of_the_village/" + name + "_gift";
     }
 
     private static boolean isHeroVisible(Villager v) { return getNearestTargetableHero(v).isPresent(); }

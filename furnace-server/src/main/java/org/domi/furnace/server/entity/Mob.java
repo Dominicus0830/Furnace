@@ -308,6 +308,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** 바닐라 ConversionType.SINGLE: 자리·속도·승객·장비·피격 상태를 옮기고 {@link #copyOnConversion} 을 한다. */
     public <T extends Mob> T convertTo(T target, boolean keepEquipment, boolean preserveCanPickUpLoot, String spawnReason) {
+        return convertTo(target, keepEquipment, preserveCanPickUpLoot, spawnReason, t -> {});
+    }
+
+    /** afterCopy 는 상태를 옮긴 뒤, 월드에 넣기 전에 돈다(바닐라 convertTo 의 마무리 함수). */
+    public <T extends Mob> T convertTo(T target, boolean keepEquipment, boolean preserveCanPickUpLoot, String spawnReason,
+            java.util.function.Consumer<? super T> afterCopy) {
         if (isRemoved() || target == null) return null;
         target.spawnReason(spawnReason);
         target.moveTo(x(), y(), z(), yRot(), xRot());
@@ -331,6 +337,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         getSleepingPos().ifPresent(target::setSleepingPos);
         Rider holder = getLeashHolder();
         copyOnConversion(target, preserveCanPickUpLoot, getTeam());
+        afterCopy.accept(target);
         if (!level.gameEvents().entityTransform(this, target, spawnReason)) return null;   // Paper EntityTransformEvent 취소(장비는 이미 옮겨진 채, Paper 와 같다)
         level.addFreshEntity(target);
         if (holder != null) target.setLeashedTo(holder, true);
