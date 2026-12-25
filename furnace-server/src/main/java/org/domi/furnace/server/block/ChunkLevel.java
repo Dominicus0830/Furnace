@@ -4080,6 +4080,13 @@ public abstract class ChunkLevel implements BlockLevel {
         for (Player p : trackingPlayers()) if (viewer == null || viewer == p) t.updatePlayer(p, viewers);   // 이 region 의 플레이어만(다른 차원 좌표와 섞이지 않게)
     }
 
+    /** 바닐라 ChunkMap.removeEntity(플레이어): 죽고 20틱 뒤 그 플레이어가 보던 엔티티를 모두 지우라고 보낸다. */
+    public void playerUntracked(Player p) {
+        p.releaseAllTracks();
+        for (Entity e : entities.all()) if (e.tracker != null) e.tracker.removePlayer(p);
+        seenIndex.remove(p);
+    }
+
     /** 플레이어가 나갔다 — 보는 목록에서 뺀다(패킷 없이). */
     public void playerLeft(Player p) {
         for (Entity e : entities.all()) if (e.tracker != null) e.tracker.removePlayer(p);
