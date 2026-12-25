@@ -89,7 +89,8 @@ final class ShimPaperValueChecks {
         if (knockback > 0) want.add("knockback_resistance " + knockback);
         want.replaceAll(s -> s + " ADD_VALUE " + slot + " armor." + piece);
         List<String> got = new ArrayList<>();
-        for (Object e : (List<?>) call(call(item, "getDefaultAttributeModifiers"), "modifiers")) {
+        Object type = Class.forName("net.minecraft.core.component.DataComponents").getField("ATTRIBUTE_MODIFIERS").get(null);
+        for (Object e : (List<?>) call(on(call(item, "components"), "get", type), "modifiers")) {
             Object modifier = call(e, "modifier");
             Object key = ((java.util.Optional<?>) call(call(e, "attribute"), "unwrapKey")).orElseThrow();
             got.add(call(call(key, "location"), "getPath") + " " + call(modifier, "amount") + " " + call(modifier, "operation") + " "
@@ -101,8 +102,7 @@ final class ShimPaperValueChecks {
     /** 울타리 가림 모양: 이음 16가지 모두의 상자 모음(기둥 + 이은 쪽 팔). */
     private static void fence(ServerPlayer sp, List<String> out) throws Exception {
         Object fence = Class.forName("net.minecraft.world.level.block.Blocks").getField("OAK_FENCE").get(null);
-        var get = fence.getClass().getDeclaredMethod("getOcclusionShape", net.minecraft.world.level.block.state.BlockState.class,
-                Class.forName("net.minecraft.world.level.BlockGetter"), BlockPos.class);
+        var get = fence.getClass().getDeclaredMethod("getOcclusionShape", net.minecraft.world.level.block.state.BlockState.class);
         get.setAccessible(true);
         String[] directions = {"north", "east", "south", "west"};
         double[][] arms = {{0.4375, 0.375, 0, 0.5625, 0.9375, 0.375}, {0.625, 0.375, 0.4375, 1, 0.9375, 0.5625},
@@ -116,7 +116,7 @@ final class ShimPaperValueChecks {
                 want.add(java.util.Arrays.toString(arms[d]));
             }
             var got = new java.util.TreeSet<String>();
-            for (Object box : (List<?>) call(get.invoke(fence, state, sp.level(), new BlockPos(0, 64, 0)), "toAabbs")) {
+            for (Object box : (List<?>) call(get.invoke(fence, state), "toAabbs")) {
                 double[] v = new double[6];
                 String[] names = {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"};
                 for (int i = 0; i < 6; i++) v[i] = box.getClass().getField(names[i]).getDouble(box);
@@ -179,23 +179,24 @@ final class ShimPaperValueChecks {
             hit = c.newInstance(Class.forName("net.minecraft.world.phys.Vec3").getField("ZERO").get(null),
                     Class.forName("net.minecraft.core.Direction").getField("UP").get(null), pos, false);
         }
+        Object success = Class.forName("net.minecraft.world.InteractionResult").getField("SUCCESS").get(null);
         for (String side : new String[] {"side", "none"}) {
             Object before = on(sp.level(), "getBlockState", pos);
             Object result = use.invoke(wire, before, sp.level(), pos, sp, hit);
             String after = String.valueOf(on(sp.level(), "getBlockState", pos));
-            if (!"SUCCESS".equals(((Enum<?>) result).name()) || !after.contains("east=" + side + ",north=" + side + ",power=0,south=" + side + ",west=" + side)) {
+            if (result != success || !after.contains("east=" + side + ",north=" + side + ",power=0,south=" + side + ",west=" + side)) {
                 out.add("redstone toggle to " + side + ": " + result + " " + after);
             }
         }
     }
 
-    /** Paper TrialSpawnerBlockEntity: 같은 입력을 loadAdditional 한 뒤의 저장 꼴. */
+    /** Paper TrialSpawnerBlockEntity: 같은 입력을 loadAdditional 한 뒤의 저장 꼴(1.21.3 부터 불길한 설정이 보통 설정을 물려받지 않는다). */
     private static void trialSpawner(ServerPlayer sp, BlockPos pos, List<String> out) throws Exception {
         var parser = Class.forName("net.minecraft.nbt.TagParser").getMethod("parseTag", String.class);
         Object in = parser.invoke(null, "{normal_config:{simultaneous_mobs:3.0f,total_mobs:7.0f,spawn_range:5},ominous_config:{total_mobs:9.0f},"
                 + "target_cooldown_length:1200,required_player_range:20,cooldown_ends_at:5L,total_mobs_spawned:2}");
         Object want = parser.invoke(null, "{cooldown_ends_at:5L,normal_config:{simultaneous_mobs:3.0f,spawn_range:5,total_mobs:7.0f},"
-                + "ominous_config:{simultaneous_mobs:3.0f,spawn_range:5,total_mobs:9.0f},required_player_range:20,target_cooldown_length:1200,total_mobs_spawned:2}");
+                + "ominous_config:{total_mobs:9.0f},required_player_range:20,target_cooldown_length:1200,total_mobs_spawned:2}");
         Object be = on(sp.level(), "getBlockEntity", pos);
         Object registries = call(sp.level(), "registryAccess");
         for (var m : be.getClass().getDeclaredMethods()) {

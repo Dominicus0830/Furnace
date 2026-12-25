@@ -180,8 +180,10 @@ public final class ShimHopperProbe {
         var cf = (org.bukkit.block.Campfire) w.getBlockAt(3, 120, 3).getState();
         cf.setCookTimeTotal(0, 2);
         cf.update();
-        call(nms("entity.CampfireBlockEntity"), "cookTick", level, pos, level.getBlockState(pos), be);
-        call(nms("entity.CampfireBlockEntity"), "cookTick", level, pos, level.getBlockState(pos), be);
+        Object recipes = net.minecraft.world.item.crafting.RecipeManager.class.getMethod("createCheck", Class.forName("net.minecraft.world.item.crafting.RecipeType"))
+                .invoke(null, Class.forName("net.minecraft.world.item.crafting.RecipeType").getField("CAMPFIRE_COOKING").get(null));
+        call(nms("entity.CampfireBlockEntity"), "cookTick", level, pos, level.getBlockState(pos), be, recipes);
+        call(nms("entity.CampfireBlockEntity"), "cookTick", level, pos, level.getBlockState(pos), be, recipes);
         var items = (java.util.List<?>) call(be, "getItems");
         check(out, "cooked food left the campfire", true, ((ItemStack) items.get(0)).isEmpty());
     }

@@ -17,19 +17,17 @@ import org.junit.jupiter.api.Test;
 @Tag("full-shells")
 class DedicatedSettingsShellTest {
 
-    /** 바닐라 DedicatedServer 가 위 server.properties 로 내는 값(엔티티 추적 거리 = 64 × 150 / 100). */
+    /** 바닐라 DedicatedServer 가 위 server.properties 로 내는 값(엔티티 추적 거리 = 64 × 150 / 100). 1.21.2 부터 하드코어는 만들어 둔 월드의 값이라 이 파일을 따르지 않는다. */
     static final String WANT = """
             isCommandBlockEnabled=true
             isSpawningMonsters=false
-            isSpawningAnimals=false
-            areNpcsEnabled=false
             hidesOnlinePlayers=true
             repliesToStatus=false
             logIPs=false
             acceptsTransfers=true
             shouldRconBroadcast=false
             isEpollEnabled=false
-            isHardcore=true
+            isHardcore=false
             getSpawnProtectionRadius=7
             getCompressionThreshold=128
             getOperatorUserPermissionLevel=3

@@ -1290,6 +1290,16 @@ public interface ChunkInternals {
      */
     default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative) { throw new UnsupportedOperationException("playerCorrectNow"); }
 
+    /** 도착 속도(vx, vy, vz)까지 정하는 판(바닐라 {@code internalTeleport(PositionMoveRotation, Set<Relative>)}). 속도 쪽 상대 비트의 축은 움직이던 속도에 더한다. */
+    default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, double vx, double vy, double vz, float yaw, float pitch, int relative) { throw new UnsupportedOperationException("playerCorrectNow"); }
+
+    /**
+     * Paper {@code ServerPlayer#teleport(TeleportTransition)} 의 같은 레벨 가지: PlayerTeleportEvent 를 거쳐 속도와 상대 축({@code Entity.TP_RELATIVE_*})째 옮긴다.
+     * flags 는 {@code Entity.TP_RETAIN_*}. 취소됐거나 옮길 수 없으면 false.
+     */
+    default boolean playerTransitionNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, double vx, double vy, double vz, float yaw, float pitch,
+                                        int relative, String cause, int flags) { throw new UnsupportedOperationException("playerTransitionNow"); }
+
     /**
      * Paper {@code ServerGamePacketListenerImpl#teleport(…, Set<RelativeMovement>, TeleportCause)} 의 이벤트 부분: PlayerTeleportEvent(원인 이름·상대 비트)를
      * 부르고 취소됐으면 null, 아니면 이벤트가 정한 {x, y, z, yaw, pitch}(처리기가 setTo 로 바꿨으면 그 값 — 월드는 보지 않는다). 아무 스레드.

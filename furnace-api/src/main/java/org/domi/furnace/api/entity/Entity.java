@@ -136,8 +136,14 @@ public interface Entity {
     int TP_RETAIN_PASSENGERS = 2;
     /** Paper TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY: 플레이어의 열린 창을 닫지 않는다. */
     int TP_RETAIN_OPEN_INVENTORY = 4;
-    /** Paper TeleportFlag.Relative X·Y·Z·YAW·PITCH: 그 축은 목적지 값을 지금 값에 더한다(플레이어만). */
+    /** 그 축은 목적지 값을 지금 값에 더한다(플레이어만). */
     int TP_RELATIVE_X = 8, TP_RELATIVE_Y = 16, TP_RELATIVE_Z = 32, TP_RELATIVE_YAW = 64, TP_RELATIVE_PITCH = 128;
+    /** Paper TeleportFlag.Relative VELOCITY_X·Y·Z: 그 축의 움직이던 속도를 잇는다(플레이어만. 없으면 멈춘 채 도착한다). */
+    int TP_RELATIVE_VELOCITY_X = 256, TP_RELATIVE_VELOCITY_Y = 512, TP_RELATIVE_VELOCITY_Z = 1024;
+    /** Paper TeleportFlag.Relative VELOCITY_ROTATION: 잇는 속도를 시선이 돌아간 만큼 돌린다. */
+    int TP_RELATIVE_VELOCITY_ROTATION = 2048;
+    /** 위 속도 비트 넷. */
+    int TP_RELATIVE_VELOCITY = TP_RELATIVE_VELOCITY_X | TP_RELATIVE_VELOCITY_Y | TP_RELATIVE_VELOCITY_Z | TP_RELATIVE_VELOCITY_ROTATION;
 
     /** Paper teleport(loc, cause, TeleportFlag...) — flags 는 위 TP_* 비트. 0 이면 {@link #teleport(Location, String)} 과 같다. 모르는 구현은 플래그를 무시한다. */
     default CompletableFuture<Boolean> teleport(Location to, String cause, int flags) { return teleport(to, cause); }

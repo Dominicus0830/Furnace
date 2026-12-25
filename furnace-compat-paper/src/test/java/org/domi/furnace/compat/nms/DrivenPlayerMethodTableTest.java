@@ -17,8 +17,8 @@ class DrivenPlayerMethodTableTest {
 
     static final String TABLE = "/furnace-compat-nms/driven-player-1.21.3.tsv";
 
-    /** 아직 잇지 않은 바깥 입구 수. 이으면 이 수도 줄인다. */
-    private static final int TODO = 430;
+    /** 아직 잇지 않은 바깥 입구 수(1.21.3 에서 새로 생기거나 서명이 바뀐 메서드를 넣고 다시 센 값). 이으면 이 수도 줄인다. */
+    private static final int TODO = 456;
 
     private static final Set<String> STATUSES = Set.of("inner", "todo", "linked", "unused", "uncalled");
     private static final List<String> OWNERS = List.of("ServerPlayer", "Player", "LivingEntity", "Entity");
@@ -37,7 +37,7 @@ class DrivenPlayerMethodTableTest {
     @Test
     void everyOverridableMethodHasOneRow() throws IOException {
         List<Row> rows = rows();
-        assertEquals(857, rows.size());
+        assertEquals(886, rows.size());
         var seen = new HashSet<String>();
         for (Row r : rows) {
             assertTrue(OWNERS.contains(r.owner()), r.toString());
@@ -46,8 +46,8 @@ class DrivenPlayerMethodTableTest {
             if (r.status().equals("linked") || r.status().equals("unused")) assertTrue(!r.note().isBlank(), "needs a note: " + r);
         }
         Map<String, Long> count = rows.stream().collect(Collectors.groupingBy(Row::status, Collectors.counting()));
-        assertEquals(302, count.get("inner"));
-        assertEquals(117, count.get("uncalled"));
+        assertEquals(312, count.get("inner"));
+        assertEquals(110, count.get("uncalled"));
         assertEquals(TODO, count.getOrDefault("todo", 0L).intValue(), "todo rows only shrink; lower TODO with the table");
     }
 }

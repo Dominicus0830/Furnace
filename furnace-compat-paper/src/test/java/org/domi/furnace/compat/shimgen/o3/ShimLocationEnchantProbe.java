@@ -83,7 +83,8 @@ public final class ShimLocationEnchantProbe {
         var base = org.domi.furnace.server.net.registry.RegistrySet.current();
         var defs = new ArrayList<org.domi.furnace.server.data.DynamicRegistries.Contribution>();
         for (String id : base.entries("minecraft:enchantment")) {
-            String effects = id.equals("minecraft:soul_speed") ? "'minecraft:location_changed':[" + attribute("movement_speed", 0.05) + "," + attribute("movement_efficiency", 1.0) + "]" : "";
+            String effects = id.equals("minecraft:soul_speed") ? "'minecraft:location_changed':[{effect:{type:'minecraft:all_of',effects:["
+                    + attribute("movement_speed", 0.05) + "," + attribute("movement_efficiency", 1.0) + "]}}]" : "";
             defs.add(new org.domi.furnace.server.data.DynamicRegistries.Contribution("test", "minecraft:enchantment", id, com.google.gson.JsonParser.parseString(
                     "{description:'test',supported_items:'minecraft:diamond_boots',weight:1,max_level:3,anvil_cost:1,slots:['feet'],"
                             + "min_cost:{base:1,per_level_above_first:1},max_cost:{base:9,per_level_above_first:1},effects:{" + effects + "}}").getAsJsonObject()));
@@ -92,7 +93,7 @@ public final class ShimLocationEnchantProbe {
     }
 
     private static String attribute(String name, double amount) {
-        return "{effect:{type:'minecraft:attribute',attribute:'minecraft:generic." + name + "',id:'minecraft:enchantment.soul_speed',amount:" + amount + ",operation:'add_value'}}";
+        return "{type:'minecraft:attribute',attribute:'minecraft:" + name + "',id:'minecraft:enchantment.soul_speed',amount:" + amount + ",operation:'add_value'}";
     }
 
     private static void soulSpeed(List<String> out) {
@@ -119,7 +120,8 @@ public final class ShimLocationEnchantProbe {
             var map = mob.activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET);
             check(out, "one enchantment is on", 1, map.size());
             Set<?> effects = map.isEmpty() ? Set.of() : map.values().iterator().next();
-            check(out, "speed and efficiency", true, effects.size() >= 2);
+            // 1.21.3 부터 속도와 움직임 효율이 all_of 하나로 묶여 함께 켜지고 꺼진다(둘째 효과는 확률로 켜지는 닳기)
+            check(out, "speed and efficiency are one effect", true, effects.size() >= 1 && effects.iterator().next().getClass().getName().endsWith("AllOf$LocationBasedEffects"));
             check(out, "same map every time", true, map == mob.activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET));
             check(out, "efficiency", 1.0, mob.getAttributeValue(Attributes.MOVEMENT_EFFICIENCY));
 

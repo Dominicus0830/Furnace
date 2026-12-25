@@ -145,7 +145,7 @@ class CraftBridgeTest {
                 checked++;
             }
             assertEquals(List.of(), bad);
-            assertEquals(128, checked, "관측표 엔티티 종류 수");
+            assertEquals(148, checked, "관측표 엔티티 종류 수");
 
             // 3) 던지는 getHandle() 이 남은 Craft 클래스
             Set<String> merged = new HashSet<>();

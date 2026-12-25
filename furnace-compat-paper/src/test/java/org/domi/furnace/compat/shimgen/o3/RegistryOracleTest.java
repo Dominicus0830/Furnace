@@ -59,6 +59,10 @@ class RegistryOracleTest {
             try {
                 String regs = (String) sp.getMethod("bootstrapRegistries").invoke(null);
                 assertTrue(!regs.isEmpty(), "no bootstrap registry was created");
+                // 손으로 적은 서버 표: 번호가 어긋나면 클라이언트가 다른 블록 엔티티로 읽는다
+                String types = (String) vp.getMethod("dump", String.class).invoke(null, "minecraft:block_entity_type");
+                assertEquals(types.lines().map(l -> l.split(" ")[1]).toList(),
+                        List.of(org.domi.furnace.server.block.entity.BlockEntity.TYPES), "server block entity type ids");
                 for (String reg : regs.split(",")) {
                     if (reg.startsWith("!")) {
                         emptyFields++;

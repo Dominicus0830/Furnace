@@ -14,7 +14,7 @@ import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 피해 출처 만들기(Paper 1.21.1 DamageSources 와 같은 메서드·형식). 엔티티가 없는 출처는 만들 때 한 번 만들어 두고 같은 객체를 돌려준다(바닐라와 같다 —
+ * 피해 출처 만들기(Paper DamageSources 와 같은 메서드·형식). 엔티티가 없는 출처는 만들 때 한 번 만들어 두고 같은 객체를 돌려준다(바닐라와 같다 —
  * 그래서 {@code sweep()} 처럼 자기를 고치는 Paper 메서드를 그 객체에 부르면 공유 객체가 바뀐다. Paper 도 그렇다).
  */
 public class DamageSources {
@@ -32,6 +32,7 @@ public class DamageSources {
     private final DamageSource starve;
     private final DamageSource cactus;
     private final DamageSource fall;
+    private final DamageSource enderPearl;
     private final DamageSource flyIntoWall;
     private final DamageSource fellOutOfWorld;
     private final DamageSource generic;
@@ -63,6 +64,7 @@ public class DamageSources {
         this.starve = source(DamageTypes.STARVE);
         this.cactus = source(DamageTypes.CACTUS);
         this.fall = source(DamageTypes.FALL);
+        this.enderPearl = source(DamageTypes.ENDER_PEARL);
         this.flyIntoWall = source(DamageTypes.FLY_INTO_WALL);
         this.fellOutOfWorld = source(DamageTypes.FELL_OUT_OF_WORLD);
         this.generic = source(DamageTypes.GENERIC);
@@ -112,6 +114,8 @@ public class DamageSources {
     public DamageSource cactus() { return cactus; }
 
     public DamageSource fall() { return fall; }
+
+    public DamageSource enderPearl() { return enderPearl; }
 
     public DamageSource flyIntoWall() { return flyIntoWall; }
 

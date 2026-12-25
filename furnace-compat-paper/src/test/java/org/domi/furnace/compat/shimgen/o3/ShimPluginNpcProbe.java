@@ -79,7 +79,7 @@ public final class ShimPluginNpcProbe {
         public volatile boolean invulnerable;
 
         // 손 shim 에는 없는 메서드라 @Override·super 를 못 쓴다(전체 껍데기에는 있다)
-        public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        public boolean isInvulnerableTo(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
             return invulnerable;
         }
 
@@ -204,7 +204,7 @@ public final class ShimPluginNpcProbe {
                 bukkit.sendMessage("hello");
                 return null;
             });
-            server.tick(3);
+            for (int i = 0; i < 100 && !listening.sent.contains("ClientboundSystemChatPacket"); i++) server.tick(1);   // 통로의 이벤트 루프를 거쳐 온다
             check(out, "server packets reach the replaced listener", true, listening.sent.contains("ClientboundSystemChatPacket"));
 
             server.onGlobal(() -> {

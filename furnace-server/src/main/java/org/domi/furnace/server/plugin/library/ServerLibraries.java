@@ -3,7 +3,7 @@
 //  - Guava(+failureaccess)·SnakeYAML·JOML(2026-11-24, 호환 계층이 늘 기대고 Mth 정적 필드가 닿는다) 은 서버 jar 에 jar 그대로 싣는다(bundled, 사용자 결정 5 정정 2026-11-12). 내려받지 않고 서버 jar 에서 캐시로 꺼낸다.
 //    패키지 이름은 바꾸지 않는다(재배치 없음 — 플러그인이 com.google.common·org.yaml.snakeyaml 을 그대로 쓴다). 서버 로더에는 풀지 않는다.
 //    서버 jar 에 없으면(gradle 개발 실행·시험) 예전처럼 Maven Central 에서 받는다. 나머지(Adventure 포함)는 필요할 때 받는다.
-//  - 버전·sha256 은 코드에 고정한다. 바닐라 1.21.1 서버 jar 의 META-INF/libraries.list 에 있는 것(Guava·fastutil·JOML·commons-*·log4j-api,
+//  - 버전·sha256 은 코드에 고정한다. 바닐라 1.21.3 서버 jar 의 META-INF/libraries.list 에 있는 것(Guava·fastutil·JOML·commons-*·log4j-api,
 //    그리고 Mojang 저장소에만 있는 Brigadier·authlib·DataFixerUpper)은 Mojang 이 적은 sha256 을 그대로 쓰고, 나머지(Adventure·SnakeYAML·BungeeChat 등)는
 //    Maven Central 의 jar 를 받아 잰 값이다(2026-11-08). 다른 바이트는 받지도 쓰지도 않는다.
 //  - 저장소는 Maven Central, Mojang 라이브러리 3개만 libraries.minecraft.net(plugins.compat.libraries.mojang=false 면 빼고 경고).
@@ -148,26 +148,26 @@ public final class ServerLibraries {
                     new Artifact("org.apache.logging.log4j:log4j-core:2.22.1", "46dccecac556623d8e2ce8648496824a82951d139062a4e61148aff1a25ed18d", C),
                     new Artifact("org.apache.logging.log4j:log4j-iostreams:2.22.1", "ecf583f2c73042a1d60f9a59937bda70b2a9146f6aa502db0926fca10e940af6", C)),
                     List.of("org/apache/logging/log4j/"), List.of()),
-            // Paper 1.21.1 이 서버 jar 에 싣는 JDBC 드라이버 둘(META-INF/libraries.list 의 sha256 그대로, N2b-6). 플러그인이 Class.forName("org.sqlite.JDBC") 처럼
+            // Paper 1.21.3 이 서버 jar 에 싣는 JDBC 드라이버 둘(META-INF/libraries.list 의 sha256 그대로, N2b-6). 플러그인이 Class.forName("org.sqlite.JDBC") 처럼
             // 이름으로만 찾아도(FAWE 기록 DB) 점 표기 표지로 잡힌다.
             new Group("sqlite-jdbc", "SQLite JDBC driver (shipped by Paper)", List.of(
-                    new Artifact("org.xerial:sqlite-jdbc:3.46.0.0", "e697df15be3f95219d80773c5f1002030e33e932adda186c1c86fd51df6691a9", C)),
+                    new Artifact("org.xerial:sqlite-jdbc:3.46.1.3", "4a4832720a65eaf7f4d6fd7ede52087b994dc5633c076f9e994dc0c8b4b0b4fa", C)),
                     // 드라이버 이름 없이 주소만 쓰는 플러그인도 있다(DriverManager.getConnection("jdbc:sqlite:…"), SimpleLogin 2026-12-21) — 주소 앞머리도 표지
                     // 실행 중에 스스로 라이브러리를 받는 플러그인은 jar 에 좌표 이름만 있다(SayanVanish 의 StickyNote) — Paper 는 드라이버가 늘 있다
                     List.of("org/sqlite/", "jdbc:sqlite:", "sqlite-jdbc"), List.of()),
             new Group("mysql-connector-j", "MySQL JDBC driver (shipped by Paper)", List.of(
-                    new Artifact("com.mysql:mysql-connector-j:8.4.0", "d77962877d010777cff997015da90ee689f0f4bb76848340e1488f2b83332af5", C)),
+                    new Artifact("com.mysql:mysql-connector-j:9.1.0", "8776e2ebc46072c9a47ea59d98298c4273bd9f16a7b26b5dfa4744535aa26c62", C)),
                     List.of("com/mysql/cj/", "com/mysql/jdbc/", "jdbc:mysql:", "mysql-connector-j"), List.of()),
             new Group("brigadier", "Mojang Brigadier", List.of(
                     new Artifact("com.mojang:brigadier:1.3.10", "c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75", M)),
                     // Paper Brigadier 명령 API(Commands·CommandSourceStack·CustomArgumentType)만 보이는 플러그인도 Brigadier 트리를 만든다
                     List.of("com/mojang/brigadier/", org.domi.furnace.server.plugin.CompatPackages.paperBrigadierPackage()), List.of()),
             new Group("authlib", "Mojang authlib (GameProfile, Property)", List.of(
-                    new Artifact("com.mojang:authlib:6.0.54", "319ea7b53b5e52f62ad3e2b81e9db7f0751240edac548bd74f5f19e35dc21a3b", M)),
+                    new Artifact("com.mojang:authlib:6.0.55", "c7676b1766e06e57f8284a3bc7f114976b8dfbb467bd59fbb9444203c045a86f", M)),
                     List.of("com/mojang/authlib/"), List.of("guava", "commons-io", "commons-lang3")),
             // 바닐라·Paper 가 싣는 com.mojang:logging(LogUtils.getLogger 등 — slf4j 위에 있다). Veinminer 가 그대로 쓴다(2026-12-21 실측)
             new Group("mojang-logging", "Mojang logging (LogUtils)", List.of(
-                    new Artifact("com.mojang:logging:1.2.7", "3dc3190204bac5f4184d8405bfe1f724f73a6a15a0d3f36ec7f69e6872c1a76c", M)),
+                    new Artifact("com.mojang:logging:1.4.9", "01306cf798c46dba0e72c769a67b96f71cb7492a1572a74ef4d8268e3f9ffb9d", M)),
                     List.of("com/mojang/logging/"), List.of()),
             new Group("datafixerupper", "Mojang DataFixerUpper (Codec, DynamicOps)", List.of(
                     new Artifact("com.mojang:datafixerupper:8.0.16", "ffc138bc2596c291781b0d5e211ccac51f0f2345f27fc2742f335cedf7e2870d", M)),

@@ -456,6 +456,12 @@ public final class NmsBlockFields {
                 Integer.parseInt(param(self, "experience/max_inclusive")));
     }
 
+    /** 바닐라 BonemealableFeaturePlacerBlock.feature: 정의 인자 feature. */
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> bonemealFeature(Block self) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE,
+                net.minecraft.resources.ResourceLocation.parse(param(self, "feature")));
+    }
+
     /** 바닐라 PistonBaseBlock.isSticky: 정의 인자 sticky. */
     public static boolean pistonSticky(Block self) { return Boolean.parseBoolean(param(self, "sticky")); }
 

@@ -246,11 +246,32 @@ public final class FullShells {
         });
         System.out.println("[full-shells] Paper-internal interfaces restored: " + internalInterfaces);
         System.out.println("[full-shells] " + FieldOrder.apply(classes, System.getProperty(BodyCopies.PAPER_JAR_PROP, "")));
+        List<String> stale = staleViewHooks(classes);
+        if (!stale.isEmpty()) throw new IllegalStateException("furnaceView$ hooks that match no Paper method (renamed or reshaped in this version):\n" + String.join("\n", stale));
         List<String> gone = WholeClasses.missing(existing.whole, n -> classes.containsKey(n) ? classes.get(n) : existing.bytesOf(n));
         if (!gone.isEmpty()) throw new IllegalStateException("packages carried whole (WholeClasses) use members missing from the shim world:\n" + String.join("\n", gone));
         classes.putAll(existing.whole);
         System.out.println("[full-shells] classes carried whole: " + existing.whole.size());
         return merge;
+    }
+
+    /** 서버 창 보기 손 메서드({@code furnaceView$이름}) 가운데 같은 이름·서술자의 Paper 메서드가 없는 것 — 아무도 부르지 않아 창이 조용히 던지는 껍데기로 남는다. */
+    private List<String> staleViewHooks(Map<String, byte[]> classes) {
+        List<String> out = new ArrayList<>();
+        for (var e : classes.entrySet()) {
+            if (!e.getKey().startsWith("net/minecraft/world/inventory/")) continue;
+            new ClassReader(e.getValue()).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int acc, String name, String desc, String sig, String[] ex) {
+                    if (name.startsWith(ServerViewMenus.VIEW_HOOK)) {
+                        String real = name.substring(ServerViewMenus.VIEW_HOOK.length());
+                        if (paper.members(e.getKey()).stream().noneMatch(m -> m.kind() == 'M' && m.name().equals(real) && m.desc().equals(desc))) out.add(e.getKey() + "#" + real + desc);
+                    }
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
+        return out;
     }
 
     /** 클래스 → 상속 목록에 되돌린 Paper 내부 인터페이스. */

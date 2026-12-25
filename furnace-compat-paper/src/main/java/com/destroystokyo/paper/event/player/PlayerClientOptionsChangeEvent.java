@@ -2,6 +2,7 @@ package com.destroystokyo.paper.event.player;
 
 import com.destroystokyo.paper.ClientOption;
 import com.destroystokyo.paper.ClientOption.ChatVisibility;
+import com.destroystokyo.paper.ClientOption.ParticleVisibility;
 import com.destroystokyo.paper.SkinParts;
 import java.util.Map;
 import org.bukkit.entity.Player;
@@ -25,6 +26,7 @@ public class PlayerClientOptionsChangeEvent extends PlayerEvent {
     private final MainHand mainHand;
     private final boolean allowsServerListings;
     private final boolean textFilteringEnabled;
+    private final ParticleVisibility particleVisibility;
 
     @Deprecated
     public PlayerClientOptionsChangeEvent(final Player player, final String locale, final int viewDistance, final ChatVisibility chatVisibility, final boolean chatColors, final SkinParts skinParts, final MainHand mainHand) {
@@ -37,6 +39,7 @@ public class PlayerClientOptionsChangeEvent extends PlayerEvent {
         this.mainHand = mainHand;
         this.allowsServerListings = false;
         this.textFilteringEnabled = false;
+        this.particleVisibility = ParticleVisibility.ALL;
     }
 
     @ApiStatus.Internal
@@ -51,6 +54,7 @@ public class PlayerClientOptionsChangeEvent extends PlayerEvent {
         this.mainHand = (MainHand) options.get(ClientOption.MAIN_HAND);
         this.allowsServerListings = (boolean) options.get(ClientOption.ALLOW_SERVER_LISTINGS);
         this.textFilteringEnabled = (boolean) options.get(ClientOption.TEXT_FILTERING_ENABLED);
+        this.particleVisibility = (ParticleVisibility) options.get(ClientOption.PARTICLE_VISIBILITY);
     }
 
     public String getLocale() {
@@ -115,6 +119,14 @@ public class PlayerClientOptionsChangeEvent extends PlayerEvent {
 
     public boolean hasTextFilteringChanged() {
         return this.textFilteringEnabled != this.player.getClientOption(ClientOption.TEXT_FILTERING_ENABLED);
+    }
+
+    public ParticleVisibility getParticleVisibility() {
+        return this.particleVisibility;
+    }
+
+    public boolean hasParticleVisibilityChanged() {
+        return this.particleVisibility != this.player.getClientOption(ClientOption.PARTICLE_VISIBILITY);
     }
 
     @Override

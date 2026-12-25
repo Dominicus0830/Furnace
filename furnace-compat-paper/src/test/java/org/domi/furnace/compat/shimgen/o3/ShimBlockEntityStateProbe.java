@@ -169,7 +169,7 @@ public final class ShimBlockEntityStateProbe {
                 {Material.DECORATED_POT, "{LootTable:\"minecraft:pots/trial_chambers/corridor\",LootTableSeed:7L}"},
                 {Material.CAMPFIRE, "{Items:[{Slot:1b,id:\"minecraft:potato\",count:1}],CookingTimes:[I;1,2,3,4],CookingTotalTimes:[I;100,200,300,400]}"},
                 {Material.FURNACE, "{BurnTime:5s,CookTime:6s,CookTimeTotal:200s,RecipesUsed:{\"a:one\":2,\"a:two\":3}}"},
-                {Material.PLAYER_HEAD, "{profile:{name:\"Steve\"},note_block_sound:\"a:b\"}"},
+                {Material.PLAYER_HEAD, "{profile:{name:\"no!such\"},note_block_sound:\"a:b\"}"},   // 진짜 이름이면 인터넷이 되는 기계에서 조회 결과로 바뀐다
                 {Material.BREWING_STAND, "{BrewTime:20s,Fuel:3b,Items:[{Slot:3b,id:\"minecraft:nether_wart\",count:2}]}"},
                 {Material.VAULT, "{config:{loot_table:\"a:b\",activation_range:2.0d,key_item:" + stack + "},server_data:{rewarded_players:[[I;1,2,3,4]],state_updating_resumes_at:9L,"
                         + "items_to_eject:[" + stack + "]},shared_data:{display_item:" + stack + ",connected_players:[[I;5,6,7,8]],connected_particles_range:3.0d}}"},

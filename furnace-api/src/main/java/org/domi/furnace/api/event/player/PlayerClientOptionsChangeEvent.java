@@ -14,8 +14,9 @@ public final class PlayerClientOptionsChangeEvent extends PlayerEvent {
     private final boolean rightHanded;
     private final boolean textFiltering;
     private final boolean allowsListing;
+    private final int particleStatus;
 
-    public PlayerClientOptionsChangeEvent(Player player, String locale, int viewDistance, int chatVisibility, boolean chatColors, int skinParts, boolean rightHanded, boolean textFiltering, boolean allowsListing) {
+    public PlayerClientOptionsChangeEvent(Player player, String locale, int viewDistance, int chatVisibility, boolean chatColors, int skinParts, boolean rightHanded, boolean textFiltering, boolean allowsListing, int particleStatus) {
         super(player);
         this.locale = locale;
         this.viewDistance = viewDistance;
@@ -25,6 +26,7 @@ public final class PlayerClientOptionsChangeEvent extends PlayerEvent {
         this.rightHanded = rightHanded;
         this.textFiltering = textFiltering;
         this.allowsListing = allowsListing;
+        this.particleStatus = particleStatus;
     }
 
     /** 언어(예: ko_kr). */
@@ -50,4 +52,7 @@ public final class PlayerClientOptionsChangeEvent extends PlayerEvent {
 
     /** 서버 목록에 이름이 보여도 되는가. */
     public boolean allowsListing() { return allowsListing; }
+
+    /** 입자: 0 전부, 1 줄임, 2 최소. */
+    public int particleStatus() { return particleStatus; }
 }

@@ -2,6 +2,8 @@ package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
@@ -68,11 +70,11 @@ class NmsConnectionTeleportTest {
             server.tick(2);
             assertEquals(12.5, cp.getLocation().getX(), 1e-6);
 
-            // 지금 자리와 같으면 이벤트 없이 false
+            // 지금 자리와 같으면 이벤트 없이 보정만 하고 true
             mode[0] = "none";
             int before = events.get();
             var here = cp.getLocation();
-            assertFalse(conn.teleport(here.getX(), here.getY(), here.getZ(), here.getYaw(), here.getPitch(), TeleportCause.PLUGIN));
+            assertTrue(conn.teleport(here.getX(), here.getY(), here.getZ(), here.getYaw(), here.getPitch(), TeleportCause.PLUGIN));
             assertEquals(before, events.get());
 
             // 이벤트 없는 두 판은 이벤트를 부르지 않는다(Location 판·internalTeleport), NaN 각도는 0
@@ -81,6 +83,48 @@ class NmsConnectionTeleportTest {
             server.tick(2);
             assertEquals(5.5, cp.getLocation().getX(), 1e-6);
             assertEquals(before, events.get());
+
+            // 도착 속도와 속도 쪽 상대 깃발이 클라이언트까지 간다
+            tp.clearReceived();
+            conn.internalTeleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(6.5, 66.0, 6.5), new net.minecraft.world.phys.Vec3(0.25, 0.5, -0.75), 0f, 0f),
+                    EnumSet.of(net.minecraft.world.entity.Relative.DELTA_X, net.minecraft.world.entity.Relative.ROTATE_DELTA));
+            tp.flushReceived();
+            server.tick(2);
+            tp.flushReceived();
+            pk = tp.received(PacketTypes.Clientbound.PLAYER_POSITION).stream().filter(q -> q.x() == 6.5).findFirst().orElseThrow();
+            assertEquals(EnumSet.of(Relative.DELTA_X, Relative.ROTATE_DELTA), pk.relative());
+            assertEquals(0.25, pk.deltaX());
+            assertEquals(0.5, pk.deltaY());
+            assertEquals(-0.75, pk.deltaZ());
+
+            // ServerPlayer.teleport(전이): 처리기가 두면 전이 그대로, 옮기면 그 자리에 속도 0, 취소면 null
+            var level = handle.serverLevel();
+            var arrived = new AtomicInteger();
+            var go = new net.minecraft.world.level.portal.TeleportTransition(level, new net.minecraft.world.phys.Vec3(1.0, 67.0, 8.5),
+                    new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0), 0f, 0f, false, false, EnumSet.of(net.minecraft.world.entity.Relative.X),
+                    e -> arrived.incrementAndGet(), TeleportCause.PLUGIN);
+            tp.clearReceived();
+            assertSame(handle, handle.teleport(go));
+            tp.flushReceived();
+            server.tick(2);
+            tp.flushReceived();
+            pk = tp.received(PacketTypes.Clientbound.PLAYER_POSITION).stream().filter(q -> q.y() == 67.0).findFirst().orElseThrow();
+            assertEquals(EnumSet.of(Relative.X), pk.relative());
+            assertEquals(0.5, pk.deltaY());
+            assertEquals(7.5, cp.getLocation().getX(), 1e-6);
+            assertEquals(before + 1, events.get());
+            mode[0] = "setTo";
+            tp.clearReceived();
+            assertSame(handle, handle.teleport(go));
+            tp.flushReceived();
+            server.tick(2);
+            tp.flushReceived();
+            pk = tp.received(PacketTypes.Clientbound.PLAYER_POSITION).stream().filter(q -> q.y() == 70.0).findFirst().orElseThrow();
+            assertEquals(Set.of(), pk.relative());
+            assertEquals(0.0, pk.deltaY());
+            mode[0] = "cancel";
+            assertNull(handle.teleport(go));
+            assertEquals(2, arrived.get(), "도착 뒤 처리는 옮긴 때만");
             sub.unsubscribe();
         }
     }

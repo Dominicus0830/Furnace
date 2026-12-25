@@ -214,6 +214,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     /** 플러그인이 최고 속도를 정했는가(새 움직임은 정하지 않으면 게임 규칙 minecartMaxSpeed). */
     public boolean maxSpeedSet;
     public boolean slowWhenEmpty = true;
+    /** Paper Frictional.frictionState(0 NOT_SET, 1 FALSE, 2 TRUE) — 저장 키 Paper.FrictionState. */
+    public int frictionState;
     public double derailedX = 0.5, derailedY = 0.5, derailedZ = 0.5;
     public double flyingX = 0.95, flyingY = 0.95, flyingZ = 0.95;
 
@@ -504,6 +506,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         }
         tag.putBoolean("FlippedRotation", flipped);
         tag.putBoolean("HasTicked", firstTick);   // 바닐라가 이름과 반대로 첫 틱 여부를 넣는다
+        if (frictionState != 0) tag.putString("Paper.FrictionState", LivingEntity.FRICTION_NAMES[frictionState]);
     }
 
     @Override
@@ -515,5 +518,9 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         }
         flipped = tag.getBoolean("FlippedRotation");
         firstTick = tag.getBoolean("HasTicked");
+        if (tag.contains("Paper.FrictionState")) {
+            int read = java.util.Arrays.asList(LivingEntity.FRICTION_NAMES).indexOf(tag.getString("Paper.FrictionState"));
+            if (read >= 0) frictionState = read;   // Paper: 모르는 이름은 그대로 둔다
+        }
     }
 }

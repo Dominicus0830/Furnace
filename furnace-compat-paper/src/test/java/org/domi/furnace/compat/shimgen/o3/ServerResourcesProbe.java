@@ -175,7 +175,7 @@ public final class ServerResourcesProbe {
                         return e.getMessage();
                     }
                 });
-                check(out, "duplicate add", "Duplicate recipe ignored with ID probe:copy", dup);
+                check(out, "duplicate add", "Duplicate recipe ignored with ID ResourceKey[minecraft:recipe / probe:copy]", dup);
             }
             check(out, "nms remove", true, rm.removeRecipe(recipeKey("probe:exact")));
             check(out, "removed from server", null, Bukkit.getRecipe(key));

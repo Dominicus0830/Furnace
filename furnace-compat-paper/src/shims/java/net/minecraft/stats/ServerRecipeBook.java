@@ -25,13 +25,24 @@ import org.domi.furnace.compat.paper.Compat;
  */
 class ServerRecipeBook {
 
+    /** 이 책이 비추는 서버 플레이어. 플러그인이 만든 책이면 null 이고 제 칸(설정·발견·강조)을 쓴다. */
     private final UUID owner;
+    private final java.util.Set<ResourceKey<Recipe<?>>> ownKnown, ownHighlight;
 
-    /** 바닐라 생성자. 주인은 첫 {@code addRecipes}/{@code removeRecipes} 의 플레이어로 정해진다. */
-    public ServerRecipeBook(ServerRecipeBook.DisplayResolver displays) { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.owner = null; }
+    /** 바닐라 생성자: 서버 플레이어와 이어지지 않은 제 책. */
+    public ServerRecipeBook(ServerRecipeBook.DisplayResolver displays) {
+        super();
+        this.owner = null;
+        this.ownKnown = new java.util.LinkedHashSet<>();
+        this.ownHighlight = new java.util.LinkedHashSet<>();
+    }
 
     /** 호환 모듈 전용. */
-    public ServerRecipeBook(UUID owner) { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.owner = java.util.Objects.requireNonNull(owner, "owner"); }
+    public ServerRecipeBook(UUID owner) {
+        super(org.domi.furnace.compat.nms.ShimCtor.TAG);
+        this.owner = java.util.Objects.requireNonNull(owner, "owner");
+        this.ownKnown = this.ownHighlight = null;
+    }
 
     private Player handle() { return owner == null ? null : Compat.furnace().player(owner); }
 
@@ -75,18 +86,19 @@ class ServerRecipeBook {
     }
 
     public boolean contains(ResourceKey<Recipe<?>> key) {
+        if (owner == null) return ownKnown.contains(key);
         Player p = handle();
         return p != null && p.hasDiscoveredRecipe(id(key));
     }
 
     /** 바닐라 {@code known}: 발견한 레시피 번호의 산 집합 보기(넣기·빼기는 발견·잊기와 같다). */
     public java.util.Set<ResourceKey<Recipe<?>>> furnaceKnown() {
-        return new KeyView(false);
+        return owner == null ? ownKnown : new KeyView(false);
     }
 
     /** 바닐라 {@code highlight}: 강조 중인 레시피 번호의 산 집합 보기. */
     public java.util.Set<ResourceKey<Recipe<?>>> furnaceHighlight() {
-        return new KeyView(true);
+        return owner == null ? ownHighlight : new KeyView(true);
     }
 
     private final class KeyView extends java.util.AbstractSet<ResourceKey<Recipe<?>>> {
@@ -139,11 +151,22 @@ class ServerRecipeBook {
 
     private static int index(RecipeBookType type) { return type.ordinal(); }
 
-    public boolean isOpen(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookOpen(index(type)); }
+    public boolean isOpen(RecipeBookType type) {
+        if (owner == null) return furnaceOwnSettings().isOpen(type);
+        Player p = handle(); return p != null && p.recipeBookOpen(index(type));
+    }
 
-    public boolean isFiltering(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookFiltering(index(type)); }
+    public boolean isFiltering(RecipeBookType type) {
+        if (owner == null) return furnaceOwnSettings().isFiltering(type);
+        Player p = handle(); return p != null && p.recipeBookFiltering(index(type));
+    }
 
     public void setBookSetting(RecipeBookType type, boolean open, boolean filtering) {
+        if (owner == null) {
+            furnaceOwnSettings().setOpen(type, open);
+            furnaceOwnSettings().setFiltering(type, filtering);
+            return;
+        }
         Player p = handle();
         if (p != null) p.setRecipeBookSetting(index(type), open, filtering);
     }
@@ -168,11 +191,39 @@ class ServerRecipeBook {
     public void removeHighlight(ResourceKey<Recipe<?>> key) { furnaceHighlight().remove(key); }
 
     public CompoundTag toNbt() {
+        if (owner == null) {
+            CompoundTag tag = new CompoundTag();
+            furnaceOwnSettings().write(tag);
+            tag.put("recipes", names(ownKnown));
+            tag.put("toBeDisplayed", names(ownHighlight));
+            return tag;
+        }
         Player p = handle();
         return p == null ? new CompoundTag() : CompoundTag.fromFurnace(p.recipeBookNbt());
     }
 
+    private static net.minecraft.nbt.ListTag names(java.util.Set<ResourceKey<Recipe<?>>> keys) {
+        var list = new net.minecraft.nbt.ListTag();
+        for (var k : keys) list.add(net.minecraft.nbt.StringTag.valueOf(id(k)));
+        return list;
+    }
+
+    private static void load(net.minecraft.nbt.ListTag list, java.util.Set<ResourceKey<Recipe<?>>> into, java.util.function.Predicate<ResourceKey<Recipe<?>>> valid) {
+        for (int i = 0; i < list.size(); i++) {
+            ResourceLocation id = ResourceLocation.tryParse(list.getString(i));
+            ResourceKey<Recipe<?>> key = id == null ? null : ResourceKey.create(Registries.RECIPE, id);
+            if (key != null && valid.test(key)) into.add(key);
+            else org.slf4j.LoggerFactory.getLogger(ServerRecipeBook.class).error("Tried to load {} recipe: {} removed now.", id == null ? "improperly formatted" : "unrecognized", list.getString(i));
+        }
+    }
+
     public void fromNbt(CompoundTag tag, java.util.function.Predicate<ResourceKey<Recipe<?>>> valid) {
+        if (owner == null) {
+            setBookSettings(RecipeBookSettings.read(tag));
+            load(tag.getList("recipes", 8), ownKnown, valid);
+            load(tag.getList("toBeDisplayed", 8), ownHighlight, valid);
+            return;
+        }
         Player p = handle();
         if (p != null) p.loadRecipeBookNbt(tag.furnace());
     }

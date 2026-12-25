@@ -57,6 +57,9 @@ final class GenericComplex {
     private static final Node I32 = GenericCodec.integer("i32", Integer.class);
     private static final Node I16_INT = GenericCodec.integer("i16", Integer.class);
     private static final Node U8 = GenericCodec.integer("u8", Integer.class);
+    /** 바닐라 ROTATION_BYTE: 도(float) ↔ 한 바이트(256 = 한 바퀴, 쓸 때 내림). */
+    private static final Node DEGREES = node(Float.class, b -> b.readByte() * 360 / 256.0F,
+            (o, v) -> o.writeByte((byte) (int) Math.floor((Float) v * 256.0F / 360.0F)));
     private static final Compiled EMPTY = GenericCodec.shape(List.of(), List.of(), null);
 
     /** 이 종류의 손 코덱(없으면 null). */
@@ -71,7 +74,9 @@ final class GenericComplex {
             case "explode" -> new Seq()
                     .f("center", GenericCodec.VEC3).f("player_knockback", GenericCodec.optional(GenericCodec.VEC3, false))
                     .f("explosion_particle", particle(c)).f("explosion_sound", c.fieldNode(d, "explosionSound")).build();
-            case "move_minecart_along_track" -> throw new GenericCodec.Unsupported("the 1.21.3 wire has no hand codec yet");
+            case "move_minecart_along_track" -> new Seq().f("entity_id", VARINT)
+                    .f("lerp_steps", GenericCodec.list(struct(List.of("position", "movement", "y_rot", "x_rot", "weight"),
+                            List.of(GenericCodec.VEC3, GenericCodec.VEC3, DEGREES, DEGREES, F32)), false)).build();
             case "light_update" -> new Seq().f("x", VARINT).f("z", VARINT).f("light_data", LIGHT_DATA).build();
             case "level_chunk_with_light" -> new Seq().f("x", I32).f("z", I32).f("chunk_data", chunkData()).f("light_data", LIGHT_DATA).build();
             case "commands" -> commands();

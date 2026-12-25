@@ -94,6 +94,11 @@ public interface BlockStateInternals {
      */
     String blockParam(int stateId, String name);
 
+    /** 바닐라 {@code RedStoneWireBlock.shouldSignal}: 이 스레드에서 레드스톤 가루가 신호를 내는가. */
+    boolean wireShouldSignal();
+
+    void wireShouldSignal(boolean value);
+
     /**
      * 그 상태의 블록 소리 종류(바닐라 BlockBehaviour.soundType — 블록 속성의 sound, 상태와 무관): {@code "크기 높이 부수기 걸음 놓기 맞기 떨어짐"}
      * (소리 이름은 minecraft: 포함). 모르는 번호면 null. 고정 표.

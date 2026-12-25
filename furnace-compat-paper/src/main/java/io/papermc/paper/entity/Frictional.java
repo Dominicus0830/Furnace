@@ -2,7 +2,7 @@ package io.papermc.paper.entity;
 
 import net.kyori.adventure.util.TriState;
 
-/** Paper API: 마찰을 켜고 끄는 엔티티(아이템·생물). */
+/** Paper API: 마찰을 켜고 끄는 엔티티(아이템·생물·수레). */
 public interface Frictional {
 
     /** 마찰 상태. NOT_SET 이면 바닐라 규칙대로. */

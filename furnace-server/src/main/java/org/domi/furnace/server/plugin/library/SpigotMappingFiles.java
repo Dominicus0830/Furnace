@@ -3,8 +3,8 @@
 //    Spigot 이름 NMS 플러그인(매니페스트에 paperweight-mappings-namespace: mojang 이 없고 net.minecraft 를 가리키는 jar)이 있을 때만 받는다 — 판정은 호환 어댑터가 jar 를 훑으며 한다.
 //  - 1순위는 서버 jar 에 실린 대응표(SpigotMappingBundle, Paper 가 jar 에 넣는 것과 같은 구조 — 2026-12-21 도미니코 결정). 받기는 번들이 없거나 풀지 못할 때의 예비 경로다.
 //    받은 파일은 운영자 캐시에만 남는다(docs/policy/licensing.md).
-//  - Mojang server.txt: 주소·sha1·크기를 코드에 고정했다. 값은 Mojang 버전 목록 → 1.21.1 버전 파일(piston-meta, sha1 82ba6501…)의
-//    downloads.server_mappings 에서 옮겼고, 같은 파일의 downloads.server.sha1(59353fb4…)이 저장소의 바닐라 1.21.1 서버 jar 해시와 같음을 확인했다(2026-11-08).
+//  - Mojang server.txt: 주소·sha1·크기를 코드에 고정했다. 값은 Mojang 버전 목록 → 1.21.3 버전 파일(piston-meta, sha1 2f218380…)의
+//    downloads.server_mappings 에서 옮겼고, 같은 파일의 downloads.server.sha1(45810d23…)이 바닐라 1.21.3 서버 jar 해시와 같음을 확인했다(2026-12-25).
 //  - Spigot BuildData(클래스·멤버 csrg): Spigot 은 체크섬을 내지 않는다. hub.spigotmc.org/versions/1.21.3.json 의 BuildData 커밋에 고정해 받고,
 //    그 커밋의 info.json 이 가리키는 Mojang 매핑이 위 sha1 과 같은지 확인한 뒤, 처음 받은 커밋·sha256 을 잠금 파일(spigot-mappings.lock)에 적는다.
 //    그 뒤로는 다른 커밋·다른 바이트를 받지도 쓰지도 않는다(의도한 갱신이면 잠금 파일을 지운다).
@@ -40,8 +40,8 @@ public final class SpigotMappingFiles {
 
     public static final String MINECRAFT = GameVersion.MINECRAFT;
     /** Mojang 공식 서버 매핑(ProGuard). 주소의 경로가 곧 sha1 이다. */
-    public static final String MOJANG_SHA1 = "03f8985492bda0afc0898465341eb0acef35f570";
-    public static final long MOJANG_SIZE = 7_456_063L;
+    public static final String MOJANG_SHA1 = "c70e10f72ea65bb97e156143fd97c852dc958325";
+    public static final long MOJANG_SIZE = 7_841_795L;
     public static final URI MOJANG_MAPPINGS = URI.create("https://piston-data.mojang.com/v1/objects/" + MOJANG_SHA1 + "/server.txt");
     /** Spigot 버전 파일(refs.BuildData = BuildData 저장소 커밋). */
     public static final URI SPIGOT_VERSION = URI.create("https://hub.spigotmc.org/versions/" + MINECRAFT + ".json");

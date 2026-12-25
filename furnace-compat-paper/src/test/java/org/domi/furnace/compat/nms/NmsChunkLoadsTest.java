@@ -61,7 +61,7 @@ class NmsChunkLoadsTest {
                 api-version: '1.21'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar).start();
-        world = new WorldCreator("maps").type(WorldType.FLAT).createWorld();
+        world = new WorldCreator("maps").type(WorldType.FLAT).generateStructures(false).createWorld();   // 씨앗이 무작위라 마을 상자가 시험 청크에 걸릴 수 있다
         level = ((CraftWorld) world).getHandle();
     }
 

@@ -16,6 +16,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
@@ -46,11 +47,36 @@ final class WholeClasses {
                 ZipEntry e = en.nextElement();
                 if (!e.getName().endsWith(".class") || !whole(e.getName())) continue;
                 try (InputStream in = z.getInputStream(e)) {
-                    out.put(e.getName().substring(0, e.getName().length() - 6), in.readAllBytes());
+                    out.put(e.getName().substring(0, e.getName().length() - 6), plainLoggers(in.readAllBytes()));
                 }
             }
         }
         return out;
+    }
+
+    /** Paper 가 라이브러리에 더한 {@code LogUtils.getClassLogger()} 부름만 같은 뜻의 slf4j 부름으로 바꾼다({@link BodyCopies#isClassLogger}). */
+    private static byte[] plainLoggers(byte[] b) {
+        ClassReader r = new ClassReader(b);
+        ClassWriter w = new ClassWriter(r, 0);
+        boolean[] hit = {false};
+        r.accept(new ClassVisitor(Opcodes.ASM9, w) {
+            @Override
+            public MethodVisitor visitMethod(int acc, String name, String desc, String sig, String[] ex) {
+                return new MethodVisitor(Opcodes.ASM9, super.visitMethod(acc, name, desc, sig, ex)) {
+                    @Override
+                    public void visitMethodInsn(int op, String owner, String n, String d, boolean itf) {
+                        if (!BodyCopies.isClassLogger(owner, n)) {
+                            super.visitMethodInsn(op, owner, n, d, itf);
+                            return;
+                        }
+                        hit[0] = true;
+                        super.visitLdcInsn(BodyCopies.loggerName(r.getClassName()));
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, "org/slf4j/LoggerFactory", "getLogger", "(Ljava/lang/String;)Lorg/slf4j/Logger;", false);
+                    }
+                };
+            }
+        }, 0);
+        return hit[0] ? w.toByteArray() : b;
     }
 
     /** 옮긴 클래스가 부르거나 읽는 NMS 멤버 가운데 shim 세계에 없는 것(있으면 실행 때 NoSuchMethodError 가 난다). bytes: 클래스 바이트(없으면 null). */

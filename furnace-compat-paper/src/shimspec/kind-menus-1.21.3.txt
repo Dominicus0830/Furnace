@@ -1,4 +1,4 @@
-# 창 종류 → 바닐라 창 클래스(M 줄). 정답: 바닐라 MenuType 정적 초기화의 등록 순서와 생성자 참조(1.21.1, javap 로 확인). 클래스는 shell 을 가진 것만.
+# 창 종류 → 바닐라 창 클래스(M 줄). 정답: 바닐라 MenuType 정적 초기화의 등록 순서와 생성자 참조(1.21.3, javap 로 확인). 클래스는 shell 을 가진 것만.
 M minecraft:generic_9x1 net.minecraft.world.inventory.ChestMenu
 M minecraft:generic_9x2 net.minecraft.world.inventory.ChestMenu
 M minecraft:generic_9x3 net.minecraft.world.inventory.ChestMenu

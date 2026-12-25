@@ -106,8 +106,8 @@ public final class ShimVehicleHorseProbe {
     private static void boat(List<String> out) {
         Entity b = make(EntityType.OAK_BOAT);
         level.addFreshEntity(b, SpawnReason.CUSTOM);
-        float[] paddles = (float[]) get(b, "Boat$paddlePositions");
-        check(out, "paddles", true, paddles.length == 2 && paddles == get(b, "Boat$paddlePositions"));
+        float[] paddles = (float[]) get(b, "AbstractBoat$paddlePositions");
+        check(out, "paddles", true, paddles.length == 2 && paddles == get(b, "AbstractBoat$paddlePositions"));
         call(b, "setPaddleState", true, false);
         check(out, "nobody rows", 0.0F, call(b, "getRowingTime", 0, 1.0F));   // 바닐라 getPaddleState 는 조종하는 이가 있어야 참
         Entity pig = make(EntityType.PIG);

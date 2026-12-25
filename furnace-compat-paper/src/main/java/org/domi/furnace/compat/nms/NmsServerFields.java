@@ -230,6 +230,12 @@ public final class NmsServerFields {
         return ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(target)).getHandle();
     }
 
+    /** {@code ServerPlayer.particleStatus}: 클라이언트가 보낸 입자 설정(월드 밖 플레이어는 바닐라 기본 ALL). */
+    public static net.minecraft.server.level.ParticleStatus playerParticleStatus(ServerPlayer self) {
+        if (self.furnaceDetached()) return net.minecraft.server.level.ParticleStatus.ALL;
+        return net.minecraft.server.level.ParticleStatus.values()[self.getBukkitEntity().furnaceHandle().particleStatus()];
+    }
+
     /** {@code ServerPlayer.chatVisibility}: 클라이언트가 보낸 채팅 설정(월드 밖 플레이어는 바닐라 기본 FULL). */
     public static net.minecraft.world.entity.player.ChatVisiblity playerChatVisibility(ServerPlayer self) {
         if (self.furnaceDetached()) return net.minecraft.world.entity.player.ChatVisiblity.FULL;
@@ -284,10 +290,10 @@ public final class NmsServerFields {
         return self.furnaceHighlight();
     }
 
-    /** {@code RecipeBook.bookSettings}: 서버 설정을 모은 사본(바꿔도 서버에 안 들어간다 — 바꾸는 길은 {@code setBookSetting}). */
+    /** {@code RecipeBook.bookSettings}: 플러그인이 만든 책이면 제 설정, 서버 책이면 서버 설정을 모은 사본(바꿔도 서버에 안 들어간다 — 바꾸는 길은 {@code setBookSetting}). */
     public static net.minecraft.stats.RecipeBookSettings recipeBookSettings(net.minecraft.stats.RecipeBook self) {
-        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.getBookSettings()
-                : self.furnaceOwnSettings() != null ? self.furnaceOwnSettings() : new net.minecraft.stats.RecipeBookSettings();
+        if (self.furnaceOwnSettings() != null) return self.furnaceOwnSettings();
+        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.getBookSettings() : new net.minecraft.stats.RecipeBookSettings();
     }
 
     /** {@code ServerPlayer.textFilter}: Furnace 는 채팅 필터 서비스를 쓰지 않아 바닐라·Paper 의 "필터 없음" 값(DUMMY)이다. */
@@ -299,7 +305,7 @@ public final class NmsServerFields {
         }
     }
 
-    /** {@code MinecraftServer.fuelValues}: 연료 표(바닐라 표를 지금 태그로 처음 물을 때 짠다). */
+    /** {@code MinecraftServer.fuelValues}: 연료 표(데이터를 다시 읽을 때까지 같은 객체). */
     public static net.minecraft.world.level.block.entity.FuelValues fuelValues(MinecraftServer self) { return self.fuelValues(); }
 
     /** 바닐라 ServerLevel.sleepStatus: 그 차원 서버 잠 상태의 보기({@link NmsSleepStatus}, 레벨마다 하나). */

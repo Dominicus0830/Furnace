@@ -539,15 +539,18 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /**
      * 클라이언트 설정(ClientInformation)을 서버 상태에 적용한다 — 접속·설정 패킷이 하는 것과 같다(바닐라 ServerPlayer#updateOptions 의 상태 부분).
-     * chatVisibility 0 전부·1 시스템만·2 숨김, mainHand 0 왼손·1 오른손. 주인 스레드로 넘겨 처리하고 기다린다.
+     * chatVisibility 0 전부·1 시스템만·2 숨김, mainHand 0 왼손·1 오른손, particleStatus 0 전부·1 줄임·2 최소. 주인 스레드로 넘겨 처리하고 기다린다.
      */
     default void applyClientInformation(String locale, int viewDistance, int chatVisibility, boolean chatColors, int skinParts, int mainHand,
-                                        boolean textFiltering, boolean allowsListing) {
+                                        boolean textFiltering, boolean allowsListing, int particleStatus) {
         throw new UnsupportedOperationException("applyClientInformation");
     }
 
     /** 클라이언트 텍스트 필터링 사용(client_information). */
     default boolean textFilteringEnabled() { throw new UnsupportedOperationException("textFilteringEnabled"); }
+
+    /** 클라이언트 입자 설정: 0 전부, 1 줄임, 2 최소(client_information). */
+    default int particleStatus() { throw new UnsupportedOperationException("particleStatus"); }
 
     /** PROXY 프로토콜(HAProxy) 머리를 받았을 때 그 프록시 쪽(소켓 상대) 주소, 아니면 null(Paper getHAProxyAddress). */
     default java.net.InetSocketAddress haProxyAddress() { throw new UnsupportedOperationException("haProxyAddress"); }

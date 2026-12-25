@@ -1,0 +1,127 @@
+package org.domi.furnace.compat.shimgen.o3;
+
+import static org.domi.furnace.compat.shimgen.o3.ShimDragonWitherProbe.call;
+import static org.domi.furnace.compat.shimgen.o3.ShimDragonWitherProbe.check;
+import static org.domi.furnace.compat.shimgen.o3.ShimDragonWitherProbe.get;
+import static org.domi.furnace.compat.shimgen.o3.ShimDragonWitherProbe.set;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
+import net.kyori.adventure.util.TriState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.craftbukkit.CraftServer;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.EnderPearl;
+import org.bukkit.entity.minecart.ExplosiveMinecart;
+import org.domi.furnace.compat.paper.Compat;
+import org.domi.furnace.test.FurnaceTestServer;
+
+/** 블록 효과 훑기·이름 풀이 명령 출처·가루 신호 표시·수레 마찰·폭발 수레 세기·누른 키·던진 진주 — 전체 껍데기 쪽({@link MotionFieldsShellTest}). */
+public final class ShimMotionFieldsProbe {
+    private static FurnaceTestServer server;
+    private static org.domi.furnace.api.world.BlockPos at;
+
+    private ShimMotionFieldsProbe() {}
+
+    private static <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
+
+    public static List<String> run() throws Exception {
+        List<String> out = new ArrayList<>();
+        try (FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).start()) {
+            server = s;
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var tp = server.join("Mover");
+            server.awaitPlayersTicking();
+            var loc = tp.player().location();
+            at = new org.domi.furnace.api.world.BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
+            CraftWorld world = (CraftWorld) Bukkit.getWorlds().get(0);
+            ServerPlayer player = ((CraftPlayer) Compat.player(tp.player())).getHandle();
+            on(() -> {
+                blocks(out, world);
+                minecart(out, world);
+                player(out, player);
+                return null;
+            });
+        }
+        return out;
+    }
+
+    private static void blocks(List<String> out, CraftWorld world) {
+        ServerLevel level = world.getHandle();
+        int x = at.x() + 3, y = at.y() + 1, z = at.z() + 3;
+        world.getBlockAt(x, y, z).setType(Material.CACTUS, false);
+        Cow cow = world.spawn(new Location(world, x + 0.5, y, z + 0.5), Cow.class);
+        Entity handle = ((CraftEntity) cow).getHandle();
+        double before = cow.getHealth();
+        call(handle, "applyEffectsFromBlocks");
+        check(out, "cactus hurts through applyEffectsFromBlocks", true, cow.getHealth() < before);
+        check(out, "no movement is left", List.of(), get(handle, "Entity$movementThisTick"));
+        check(out, "no block is left", Set.of(), get(handle, "Entity$blocksInside"));
+        var source = (net.minecraft.commands.CommandSourceStack) call(handle, "createCommandSourceStackForNameResolution", level);
+        check(out, "name resolution sender", cow, source.getBukkitSender());
+        cow.remove();
+        world.getBlockAt(x, y, z).setType(Material.AIR, false);
+
+        // 가루 옆의 가루는 재는 동안 신호를 내지 않는다
+        world.getBlockAt(x, y - 1, z).setType(Material.STONE, false);
+        world.getBlockAt(x, y, z).setType(Material.REDSTONE_WIRE, false);
+        Object wire = net.minecraft.world.level.block.Blocks.REDSTONE_WIRE;
+        BlockPos pos = new BlockPos(x, y, z);
+        check(out, "wire alone", 0, call(wire, "getBlockSignal", level, pos));
+        world.getBlockAt(x + 1, y, z).setType(Material.REDSTONE_BLOCK, false);
+        check(out, "wire next to a redstone block", 15, call(wire, "getBlockSignal", level, pos));
+        check(out, "wires signal again", true, get(wire, "RedStoneWireBlock$shouldSignal"));
+        world.getBlockAt(x + 1, y, z).setType(Material.AIR, false);
+        world.getBlockAt(x, y, z).setType(Material.AIR, false);
+    }
+
+    private static void minecart(List<String> out, CraftWorld world) {
+        ExplosiveMinecart cart = world.spawn(new Location(world, at.x() + 5.5, at.y() + 1, at.z() + 0.5), ExplosiveMinecart.class);
+        Object handle = ((CraftEntity) cart).getHandle();
+        Object behavior = get(handle, "AbstractMinecart$behavior");
+        check(out, "friction starts unset", TriState.NOT_SET, get(handle, "AbstractMinecart$frictionState"));
+        check(out, "empty cart slows down", 0.96, call(behavior, "getSlowdownFactor"));
+        cart.setFrictionState(TriState.FALSE);
+        check(out, "friction set by the API", TriState.FALSE, get(handle, "AbstractMinecart$frictionState"));
+        check(out, "frictionless cart", 1.0, call(behavior, "getSlowdownFactor"));
+        set(handle, "AbstractMinecart$frictionState", TriState.TRUE);
+        check(out, "friction set by the field", TriState.TRUE, cart.getFrictionState());
+        check(out, "explosion power", 4.0F, get(handle, "MinecartTNT$explosionPowerBase"));
+        set(handle, "MinecartTNT$explosionPowerBase", 2.5F);
+        check(out, "explosion power set", 2.5F, get(handle, "MinecartTNT$explosionPowerBase"));
+        cart.remove();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void player(List<String> out, ServerPlayer player) {
+        var keys = new net.minecraft.world.entity.player.Input(true, false, true, false, false, false, true);
+        call(player, "setLastClientInput", keys);
+        check(out, "last client input", keys, call(player, "getLastClientInput"));
+        check(out, "the API sees it", true, player.getBukkitEntity().getCurrentInput().isForward());
+        check(out, "move intent points somewhere", true, ((net.minecraft.world.phys.Vec3) call(player, "getLastClientMoveIntent")).length() > 0.9);
+        call(player, "setLastClientInput", new net.minecraft.world.entity.player.Input(false, false, false, false, false, false, false));
+        check(out, "particle setting", net.minecraft.server.level.ParticleStatus.ALL, get(player, "ServerPlayer$particleStatus"));
+
+        EnderPearl pearl = player.getBukkitEntity().launchProjectile(EnderPearl.class);
+        Object handle = ((CraftEntity) pearl).getHandle();
+        var pearls = (Set<Object>) call(player, "getEnderPearls");
+        check(out, "thrown pearl is listed", List.of(handle), List.copyOf(pearls));
+        call(player, "deregisterEnderPearl", handle);
+        check(out, "pearl taken out", 0, pearls.size());
+        call(player, "registerEnderPearl", handle);
+        check(out, "pearl put back", true, pearls.contains(handle));
+        pearl.remove();
+        check(out, "removed pearl leaves", 0, pearls.size());
+    }
+}

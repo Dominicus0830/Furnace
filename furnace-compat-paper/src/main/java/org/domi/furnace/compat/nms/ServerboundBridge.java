@@ -142,7 +142,7 @@ public final class ServerboundBridge {
                 // 바닐라 읽기와 같다: 맞은 점 = 블록 좌표 + (double) 칸 안 위치(float)
                 Vec3 at = new Vec3((double) pos.getX() + (double) c.cursorX(), (double) pos.getY() + (double) c.cursorY(), (double) pos.getZ() + (double) c.cursorZ());
                 yield new net.minecraft.network.protocol.game.ServerboundUseItemOnPacket(hand(c.hand()),
-                        new BlockHitResult(at, Direction.valueOf(c.face().name()), pos, c.insideBlock()), c.sequence());
+                        new BlockHitResult(at, Direction.valueOf(c.face().name()), pos, c.insideBlock(), c.worldBorderHit()), c.sequence());
             }
             case ServerboundUseItemPacket c -> new net.minecraft.network.protocol.game.ServerboundUseItemPacket(hand(c.hand()), c.sequence(), c.yaw(), c.pitch());
             default -> throw new UnsupportedNmsCall("fromFurnace(" + p.type() + ")", "there is no shim bridge for this typed record kind yet");
@@ -233,7 +233,7 @@ public final class ServerboundBridge {
         Vec3 at = need(hit.getLocation(), "blockHit.location");
         // 바닐라 쓰기와 같다: 칸 안 위치 = (float) (맞은 점 − 블록 좌표)
         return new ServerboundUseItemOnPacket(hand(c.getHand(), "hand"), pos.furnace(), BlockFace.valueOf(need(hit.getDirection(), "blockHit.direction").name()),
-                (float) (at.x - (double) pos.getX()), (float) (at.y - (double) pos.getY()), (float) (at.z - (double) pos.getZ()), hit.isInside(), c.getSequence());
+                (float) (at.x - (double) pos.getX()), (float) (at.y - (double) pos.getY()), (float) (at.z - (double) pos.getZ()), hit.isInside(), hit.isWorldBorderHit(), c.getSequence());
     }
 
     // ------------------------------------------------------------------ 바닐라에서도 private 인 모양(반사)

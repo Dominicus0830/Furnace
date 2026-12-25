@@ -350,6 +350,7 @@ final class EntityEventMappings {
                     m.put(com.destroystokyo.paper.ClientOption.MAIN_HAND, f.rightHanded() ? org.bukkit.inventory.MainHand.RIGHT : org.bukkit.inventory.MainHand.LEFT);
                     m.put(com.destroystokyo.paper.ClientOption.ALLOW_SERVER_LISTINGS, f.allowsListing());
                     m.put(com.destroystokyo.paper.ClientOption.TEXT_FILTERING_ENABLED, f.textFiltering());
+                    m.put(com.destroystokyo.paper.ClientOption.PARTICLE_VISIBILITY, com.destroystokyo.paper.ClientOption.ParticleVisibility.values()[f.particleStatus()]);
                     return new com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent(p(f.player()), m);
                 }, (f, b) -> {});
         // Paper 는 바꾸기 전의 손(getMainArm)을 싣는다

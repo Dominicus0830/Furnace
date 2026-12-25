@@ -706,7 +706,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.raid.RaidStopEvent.class, () -> new org.domi.furnace.api.event.world.RaidStopEvent(raid3, org.domi.furnace.api.event.world.RaidStopEvent.Reason.TIMEOUT));
             fire.put(io.papermc.paper.event.player.PlayerNameEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNameEntityEvent(p, pig, org.domi.furnace.api.text.Text.text("Ham"), true));
             fire.put(io.papermc.paper.event.player.PlayerShieldDisableEvent.class, () -> new org.domi.furnace.api.event.player.PlayerShieldDisableEvent(p, pig, 100));
-            fire.put(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(p, "ko_kr", 8, 0, true, 127, true, false, true));
+            fire.put(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(p, "ko_kr", 8, 0, true, 127, true, false, true, 1));
             fire.put(org.bukkit.event.player.PlayerChangedMainHandEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChangedMainHandEvent(p, false));
             fire.put(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent(p, 8));
             var profile = new org.domi.furnace.api.entity.ProfileData(java.util.UUID.randomUUID(), "Prof");

@@ -62,10 +62,10 @@ final class ParticleFields {
         };
     }
 
-    /** 바닐라 1.21.3 와이어의 색(0xAARRGGBB, 불투명): 채널은 ARGB.as8BitChannel 처럼 floor(v*255). */
-    private static int rgb(float r, float g, float b) { return 0xFF000000 | to8(r) << 16 | to8(g) << 8 | to8(b); }
+    /** 바닐라 1.21.3 와이어의 색(0xRRGGBB, 알파는 0): 서버와 Bukkit(Color.asRGB)이 보내는 꼴. 반올림이라 정수에서 온 채널은 그대로 돌아온다. */
+    private static int rgb(float r, float g, float b) { return to8(r) << 16 | to8(g) << 8 | to8(b); }
 
-    private static int to8(float v) { return (int) Math.floor(v * 255.0F) & 255; }
+    private static int to8(float v) { return Math.round(v * 255.0F) & 255; }
 
     private static float channel(int argb, int shift) { return (argb >>> shift & 255) / 255.0F; }
 }

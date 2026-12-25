@@ -403,6 +403,8 @@ final class BodyCopies {
             "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$LazyEntityCollisionContext",
             // 정수 비트 계산(정적 메서드뿐, 상태 없음): GoalSelector 의 깃발 훑기
             "ca/spottedleaf/concurrentutil/util/IntegerUtil",
+            // 세계의 가벼운 난수(ServerLevel.simpleRandom): 씨앗 한 칸과 바닐라 난수 계산뿐
+            "ca/spottedleaf/moonrise/common/util/SimpleThreadUnsafeRandom",
             // SNBT 파서의 깊이 제한 예외: TagParser.increaseDepth 가 던진다(정적 예외 종류 하나뿐)
             "io/papermc/paper/brigadier/TagParseCommandSyntaxException",
             // 양조기 창의 숫자 세 칸(양조 시간 기본값만 다르다)과 명령 소스 감싸개(모두 넘겨주기만 한다)
@@ -1229,7 +1231,7 @@ final class BodyCopies {
     private boolean onlyReadElsewhere(String n, String fname, String fdesc, Set<String> users) {
         if (!users.contains(n)) return false;
         for (String u : users) {
-            if (u.equals(n)) continue;
+            if (u.equals(n) || u.startsWith("net/minecraft/data/loot/")) continue;   // 전리품표 데이터 생성기는 서버가 돌리지 않는다
             ClassNode c = paperNode(u);
             if (c == null) return false;
             for (MethodNode mn : c.methods) {
@@ -1760,6 +1762,9 @@ final class BodyCopies {
     static boolean isClassLogger(String owner, String name) {
         return owner.equals("com/mojang/logging/LogUtils") && name.equals("getClassLogger");
     }
+
+    /** {@code getClassLogger} 가 쓰는 이름: 클래스의 짧은 이름. */
+    static String loggerName(String owner) { return owner.substring(Math.max(owner.lastIndexOf('/'), owner.lastIndexOf('$')) + 1); }
 
     /** 몸통이 닿는 라이브러리 클래스 가운데 실행 때 없을 수 있는 것(없으면 null). LogUtils.getLogger() 는 바꿔 쓰므로 뺀다. */
     private String missingLib(MethodNode mn) {
@@ -3207,7 +3212,7 @@ final class BodyCopies {
                     return;
                 }
                 if (isClassLogger(o, name)) {   // 부른 클래스(=자기 클래스)의 짧은 이름으로 만든 기록기
-                    super.visitLdcInsn(owner.substring(Math.max(owner.lastIndexOf('/'), owner.lastIndexOf('$')) + 1));
+                    super.visitLdcInsn(loggerName(owner));
                     super.visitMethodInsn(Opcodes.INVOKESTATIC, "org/slf4j/LoggerFactory", "getLogger", "(Ljava/lang/String;)Lorg/slf4j/Logger;", false);
                     return;
                 }

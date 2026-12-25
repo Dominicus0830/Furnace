@@ -1070,14 +1070,13 @@ final class Mappings {
 
     // ------------------------------------------------------------------ 블록 클릭·단축 칸·블록 갱신·화로 (FAWE 묶음)
 
-    /** Entity.TP_RELATIVE_* 비트 → Paper Relative 집합. */
+    /** Entity.TP_RELATIVE_VELOCITY_* 비트 → Paper Relative 집합. 자리·시선 축은 이 판의 Paper 이벤트에 나오지 않는다(CraftPlayer.deltaRelativeToAPI 가 null). */
     static java.util.Set<io.papermc.paper.entity.TeleportFlag.Relative> relativeFlagSet(int bits) {
         var set = java.util.EnumSet.noneOf(io.papermc.paper.entity.TeleportFlag.Relative.class);
-        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.X);
-        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.Y);
-        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.Z);
-        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.YAW);
-        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.PITCH);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_X) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_X);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_Y) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Y);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_Z) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Z);
+        if ((bits & org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_ROTATION) != 0) set.add(io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_ROTATION);
         return set;
     }
 

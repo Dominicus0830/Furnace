@@ -40,20 +40,20 @@ class TeleportFlagTest {
     void stop() { server.close(); }
 
     @Test
-    void relativeFlagsAddToCurrentPositionAndShowInEvent() {
+    void relativeFlagsKeepVelocityNotPosition() {
         var flagsSeen = new java.util.concurrent.CopyOnWriteArrayList<Integer>();
         server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class), org.domi.furnace.api.event.player.PlayerTeleportEvent.class,
                 org.domi.furnace.api.event.EventPriority.NORMAL, false, e -> flagsSeen.add(e.relativeFlags()));
-        double x0 = p.getLocation().getX();
         double y0 = p.getLocation().getY();
-        assertTrue(p.teleport(new Location(w, 2.0, 0.0, 0.0), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z));
+        // 옛 이름 X·Y 도 이 판에서는 속도 축이라 자리는 절대값이다
+        assertTrue(p.teleport(new Location(w, 2.0, y0, 3.0), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.VELOCITY_ROTATION));
         server.tick(2);
-        assertEquals(x0 + 2.0, p.getLocation().getX(), 1e-6);
+        assertEquals(2.0, p.getLocation().getX(), 1e-6);
         assertEquals(y0, p.getLocation().getY(), 1e-6);
         assertFalse(flagsSeen.isEmpty());
         int bits = flagsSeen.get(flagsSeen.size() - 1);
-        assertEquals(org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z, bits);
-        assertEquals(java.util.Set.of(TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z), Mappings.relativeFlagSet(bits));
+        assertEquals(org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_ROTATION, bits);
+        assertEquals(java.util.Set.of(TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_ROTATION), Mappings.relativeFlagSet(bits));
     }
 
     @Test
@@ -80,19 +80,19 @@ class TeleportFlagTest {
     }
 
     @Test
-    void relativeAxesGoToClientAsPerAxisFlags() {
+    void velocityAxesGoToClientAsPerAxisFlags() {
         tpl.clearReceived();
-        double x0 = p.getLocation().getX(), y0 = p.getLocation().getY(), z0 = p.getLocation().getZ();
-        assertTrue(p.teleport(new Location(w, 2.0, y0 + 5.0, z0 + 1.0, 30f, 10f), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.Z));
+        double y0 = p.getLocation().getY();
+        assertTrue(p.teleport(new Location(w, 4.0, y0 + 5.0, 1.0, 30f, 10f), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Z));
         server.tick(2);
         tpl.flushReceived();
         var pk = tpl.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.PLAYER_POSITION).stream()
-                .filter(q -> q.x() == 2.0).findFirst().orElseThrow();
-        assertEquals(java.util.EnumSet.of(org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.X,
-                org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.Z), pk.relative(), "X·Z 만 상대, Y·회전은 절대");
+                .filter(q -> q.x() == 4.0).findFirst().orElseThrow();
+        assertEquals(java.util.EnumSet.of(org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.DELTA_X,
+                org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.DELTA_Z), pk.relative(), "X·Z 속도만 잇고 자리·회전은 절대");
         assertEquals(y0 + 5.0, pk.y(), 1e-6);
         assertEquals(30f, pk.yRot());
-        assertEquals(x0 + 2.0, p.getLocation().getX(), 1e-6);
+        assertEquals(4.0, p.getLocation().getX(), 1e-6);
         assertEquals(y0 + 5.0, p.getLocation().getY(), 1e-6);
     }
 

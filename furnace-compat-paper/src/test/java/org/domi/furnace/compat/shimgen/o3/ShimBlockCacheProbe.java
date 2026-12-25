@@ -88,7 +88,7 @@ public final class ShimBlockCacheProbe {
             check(out, "fence index north", 4, call(Blocks.OAK_FENCE, "getAABBIndex", fence));
             var fluid = (net.minecraft.world.level.material.FluidState) call(Blocks.WATER, "getFluidState", Blocks.WATER.defaultBlockState());
             check(out, "water fluid", Blocks.WATER.defaultBlockState().getFluidState(), fluid);
-            check(out, "item id", "item.minecraft.apple", call(net.minecraft.world.item.Items.APPLE, "getOrCreateDescriptionId"));
+            check(out, "item id", "item.minecraft.apple", call(net.minecraft.world.item.Items.APPLE, "getDescriptionId"));
             check(out, "structure mode name", true, net.minecraft.world.level.block.state.properties.StructureMode.SAVE.getDisplayName() != null);
             var spreader = call(Blocks.SCULK_VEIN, "getSpreader");
             var sameSpace = call(Blocks.SCULK_VEIN, "getSameSpaceSpreader");

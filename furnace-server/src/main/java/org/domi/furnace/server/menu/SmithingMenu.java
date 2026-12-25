@@ -66,7 +66,9 @@ public class SmithingMenu extends ItemCombinerMenu {
         firePrepareResult(player, getSlot(RESULT_SLOT));
     }
 
-    @Override protected boolean canMoveIntoInputSlots(ItemStack stack) {
+    public boolean hasRecipeError() { return hasRecipeError.get() > 0; }
+
+    @Override public boolean canMoveIntoInputSlots(ItemStack stack) {
         for (int i = 0; i < 3; i++) if (mayPlaceInput(i, stack) && !getSlot(i).hasItem()) return true;
         return false;
     }

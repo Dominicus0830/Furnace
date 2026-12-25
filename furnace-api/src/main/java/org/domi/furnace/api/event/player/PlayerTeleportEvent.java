@@ -31,7 +31,7 @@ public final class PlayerTeleportEvent extends PlayerEvent implements Cancellabl
         this(player, from, to, cause, 0);
     }
 
-    /** relativeFlags: {@link org.domi.furnace.api.entity.Entity} 의 TP_RELATIVE_* 비트 — 플러그인 teleport 에 Relative TeleportFlag 를 줬을 때(그 축의 to 값은 지금 값에 더하는 변위). */
+    /** relativeFlags: {@link org.domi.furnace.api.entity.Entity} 의 TP_RELATIVE_* 비트 — 자리·시선 축이면 그 축의 to 값은 지금 값에 더하는 변위이고, 속도 비트면 움직이던 속도를 잇는다. */
     public PlayerTeleportEvent(Player player, Location from, Location to, String cause, int relativeFlags) {
         super(player);
         this.from = from;

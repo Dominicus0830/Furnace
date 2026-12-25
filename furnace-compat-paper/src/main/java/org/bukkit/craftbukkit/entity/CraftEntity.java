@@ -428,11 +428,10 @@ public class CraftEntity implements Entity {
             if (f == io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_VEHICLE) bits |= org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE;
             else if (f == io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS) bits |= org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS;
             else if (f == io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY) bits |= org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY;
-            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.X) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
-            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.Y) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
-            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.Z) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
-            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.YAW) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
-            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.PITCH) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_X) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_X;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Y) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_Y;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Z) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_Z;
+            else if (f == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_ROTATION) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_ROTATION;
         }
         return bits;
     }

@@ -498,6 +498,10 @@ public final class ShimBlockProbe {
         sam.setAccessible(true);
         String fnName = fn.getName();   // 껍데기 중첩 클래스는 getSimpleName 이 바깥 이름을 달고 나온다 — 마지막 $ 뒤로 견준다
         StringBuilder s = new StringBuilder(fnName.substring(Math.max(fnName.lastIndexOf('.'), fnName.lastIndexOf('$')) + 1)).append(':');
+        if (fnName.equals("net.minecraft.resources.DependantName")) {   // 블록 이름에서 나오는 값(번역 열쇠·전리품 표)
+            Block block = (Block) states.get(0).getClass().getMethod("getBlock").invoke(states.get(0));
+            return s.append(sam.invoke(v, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow())).toString();
+        }
         for (Object st : states) {
             int n = sam.getParameterCount();
             if (n == 1) {
@@ -507,8 +511,8 @@ public final class ShimBlockProbe {
             } else if (n == 3 && sam.getReturnType() == boolean.class) {
                 Object r = sam.invoke(v, st, empty, BlockPos.ZERO);
                 s.append(r instanceof Boolean x ? (x ? '1' : '0') : String.valueOf(r));
-            } else if (n == 3) {
-                for (BlockPos q : OFFSET_PROBES) s.append(sam.invoke(v, st, empty, q)).append('/');
+            } else if (n == 2) {   // 어긋남 함수(1.21.3 부터 세계 없이 자리만 받는다)
+                for (BlockPos q : OFFSET_PROBES) s.append(sam.invoke(v, st, q)).append('/');
             } else {
                 for (Object mob : mobs) s.append((Boolean) sam.invoke(v, st, empty, BlockPos.ZERO, mob) ? '1' : '0');
             }
@@ -519,11 +523,10 @@ public final class ShimBlockProbe {
 
     /** 상태 어긋남·블록 기능 집합 되짚기(12-05): 블록마다 기본 상태의 hasOffsetFunction·getOffset(빈 세계, 탐침 위치 셋)과 requiredFeatures 가 바닐라 집합인가. */
     public static String stateOffsets() throws Exception {
-        Object empty = Class.forName("net.minecraft.world.level.EmptyBlockGetter", true, LOADER).getField("INSTANCE").get(null);
         Object vanillaSet = Class.forName("net.minecraft.world.flag.FeatureFlags", true, LOADER).getField("VANILLA_SET").get(null);
         Class<?> base = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase", true, LOADER);
         java.lang.reflect.Method has = base.getMethod("hasOffsetFunction");
-        java.lang.reflect.Method off = base.getMethod("getOffset", Class.forName("net.minecraft.world.level.BlockGetter", true, LOADER), BlockPos.class);
+        java.lang.reflect.Method off = base.getMethod("getOffset", BlockPos.class);
         java.lang.reflect.Method feats = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getMethod("requiredFeatures");
         StringBuilder out = new StringBuilder();
         for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
@@ -531,7 +534,7 @@ public final class ShimBlockProbe {
             out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
                 try {
                     StringBuilder s = new StringBuilder().append(has.invoke(st)).append(' ');
-                    for (BlockPos q : OFFSET_PROBES) s.append(off.invoke(st, empty, q)).append('/');
+                    for (BlockPos q : OFFSET_PROBES) s.append(off.invoke(st, q)).append('/');
                     return s.append(' ').append(feats.invoke(b).equals(vanillaSet) ? "VANILLA_SET" : "OTHER");
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();
@@ -600,7 +603,11 @@ public final class ShimBlockProbe {
         java.lang.reflect.Array.set(like, 2, items.getField("OAK_PLANKS").get(null));
         Class<?> ingredient = Class.forName("net.minecraft.world.item.crafting.Ingredient", true, LOADER);
         Object ing = ingredient.getMethod("of", like.getClass()).invoke(null, like);
-        out.append("stackingIds\t").append(cell(() -> ingredient.getMethod("getStackingIds").invoke(ing))).append('\n');
+        out.append("stackingIds\t").append(cell(() -> {   // 1.21.3 부터 쌓기 번호 대신 아이템 손잡이 목록
+            java.util.List<Object> names = new java.util.ArrayList<>();
+            for (Object h : (java.util.List<?>) ingredient.getMethod("items").invoke(ing)) names.add(h.getClass().getMethod("getRegisteredName").invoke(h));
+            return names;
+        })).append('\n');
         return out.toString();
     }
 
@@ -677,7 +684,7 @@ public final class ShimBlockProbe {
                     Object contents = desc.getClass().getMethod("getContents").invoke(desc);
                     s.append(' ').append(contents.getClass().getMethod("getKey").invoke(contents));
                     Object loot = type.getMethod("getDefaultLootTable").invoke(t);
-                    s.append(' ').append(loot.getClass().getMethod("location").invoke(loot));
+                    s.append(' ').append(loot instanceof java.util.Optional<?> o ? String.valueOf(o.orElse(null)) : "?");   // 전리품 표가 없는 종류도 있다
                     return s.append(' ').append(type.getMethod("requiredFeatures").invoke(t).equals(vanillaSet) ? "VANILLA_SET" : "OTHER");
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();

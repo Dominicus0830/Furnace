@@ -110,6 +110,8 @@ class net.minecraft.world.level.block.CoralPlantBlock
 ref net.minecraft.world.level.biome.Biome$Precipitation   # 가마솥 날씨 필드 형식 — Paper 껍데기가 이긴다
 ref net.minecraft.world.item.component.SuspiciousStewEffects   # 꽃의 수상한 스튜 효과 — Paper 껍데기가 이긴다
 ref net.minecraft.world.item.component.SuspiciousStewEffects$Entry
+class net.minecraft.world.level.block.BonemealableFeaturePlacerBlock
+  feature:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.bonemealFeature pure
 class net.minecraft.world.level.block.DropExperienceBlock
   xpRange:Lnet/minecraft/util/valueproviders/IntProvider; => NmsBlockFields.xpRange pure
 class net.minecraft.world.level.block.piston.PistonBaseBlock
@@ -255,6 +257,8 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
   emissiveRendering(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   offsetType
   noTerrainParticles
+  setId
+  overrideDescription
   instrument(Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   replaceable()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
 ref net.minecraft.world.level.block.state.BlockBehaviour$StatePredicate

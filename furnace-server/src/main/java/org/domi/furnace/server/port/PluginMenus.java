@@ -153,11 +153,6 @@ public final class PluginMenus implements PluginMenuPort {
                 switch (what) {
                     case "updateListener": cutter.setUpdateListener((Runnable) a); return null;
                     case "recipeIds": return cutter.recipeIds();
-                    case "setRecipeIds": {
-                        @SuppressWarnings("unchecked") var ids = (java.util.List<String>) a;
-                        if (!cutter.setRecipeIds(ids)) throw new PortRefused("StonecutterMenu#getRecipes", "not a stonecutting recipe of this server: " + ids);
-                        return null;
-                    }
                     default: break;
                 }
             } else if (m instanceof org.domi.furnace.server.menu.MerchantMenu merchant && what.equals("payment")) {
