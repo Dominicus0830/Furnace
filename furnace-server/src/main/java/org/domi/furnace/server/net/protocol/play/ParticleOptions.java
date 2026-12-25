@@ -39,14 +39,6 @@ public sealed interface ParticleOptions {
         @Override public void writeData(ByteBuf buf) { Types.writeVarInt(buf, blockState); }
     }
 
-    /** TargetColorParticleOption(trail): 목표 Vec3(double×3), 색 int. */
-    record Trail(double x, double y, double z, int color) implements ParticleOptions {
-        @Override public String type() { return "minecraft:trail"; }
-        @Override public void writeData(ByteBuf buf) {
-            buf.writeDouble(x); buf.writeDouble(y); buf.writeDouble(z); buf.writeInt(color);
-        }
-    }
-
     /** DustParticleOptions(dust): 색 Vector3f(float×3), 크기 float(0.01~4 로 죔). */
     record Dust(float r, float g, float b, float scale) implements ParticleOptions {
         public Dust { scale = Math.max(0.01F, Math.min(4.0F, scale)); }
