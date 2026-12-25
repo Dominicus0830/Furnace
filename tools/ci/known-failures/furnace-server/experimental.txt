@@ -1,0 +1,7 @@
+org.domi.furnace.server.block.BlockTypesTest#everyDefinitionType_hasPortedBehavior
+org.domi.furnace.server.entity.EntityDataDefaultsTest#everyKindStartsWithVanillaSlotValues
+org.domi.furnace.server.entity.SummonAllTypesLoadTest#emptyNbtLoadsWithoutException
+org.domi.furnace.server.plugin.EntityDataSlotsTest#everyKindMatchesTheLayoutAndTheVanillaTable
+org.domi.furnace.server.plugin.EntityDataSlotsTest#makingSlotsDoesNotTouchEntityIdsOrWorldRandom
+org.domi.furnace.server.plugin.packet.EntityDataKeysTest#everyKeyMatchesItsServerOwner
+org.domi.furnace.server.plugin.packet.EntityDataKeysTest#layoutResourceMatchesServerEntities
