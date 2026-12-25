@@ -3,7 +3,6 @@ org.domi.furnace.compat.paper.BukkitEntityInventoryHolderMembersTest#holders
 org.domi.furnace.compat.paper.BukkitEntityKindsTest#vehiclesAndProjectilesHavePaperTypes
 org.domi.furnace.compat.paper.BukkitEntityLeashMembersTest#boatIsLeashable
 org.domi.furnace.compat.paper.BukkitEntityVehicleMembersTest#boat
-org.domi.furnace.compat.paper.BukkitItemStackPaperMethodsTest#useDuration
 org.domi.furnace.compat.paper.BukkitLootableInventoryTest#entityContainersKeepRefillRecord
 org.domi.furnace.compat.paper.BukkitLootableMembersTest#chestMinecartAndBoatHoldAnUnopenedTable
 org.domi.furnace.compat.paper.BukkitValueTypesTest#attributeMatchesTheRegistry

@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -17,7 +18,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.item.ItemStack;
@@ -116,7 +116,7 @@ class NmsFakePlayerItemUseTest {
         ItemStack stone = new ItemStack(Items.STONE, 2);
         BlockHitResult hit = aim(stone, base, Direction.UP);
         InteractionResult r = stone.useOn(new UseOnContext(fake, InteractionHand.MAIN_HAND, hit));
-        assertEquals(InteractionResult.SUCCESS, r);
+        assertSame(InteractionResult.SUCCESS, r);   // 1.21.3 의 BlockItem#place
         assertSame(Blocks.STONE.defaultBlockState(), get(base.above()));
         assertEquals(1, stone.getCount(), "바닐라처럼 손의 그 스택 객체가 줄어든다");
         assertSame(stone, fake.getItemInHand(InteractionHand.MAIN_HAND));
@@ -139,7 +139,7 @@ class NmsFakePlayerItemUseTest {
         set(base, Blocks.FLOWER_POT.defaultBlockState());
         ItemStack flower = new ItemStack(Items.DANDELION, 1);
         BlockHitResult hit = aim(flower, base, Direction.UP);
-        ItemInteractionResult r = get(base).useItemOn(flower, level, fake, InteractionHand.MAIN_HAND, hit);
+        InteractionResult r = get(base).useItemOn(flower, level, fake, InteractionHand.MAIN_HAND, hit);
         assertTrue(r.consumesAction());
         assertSame(Blocks.POTTED_DANDELION.defaultBlockState(), get(base));
         assertEquals(0, flower.getCount());
@@ -151,16 +151,16 @@ class NmsFakePlayerItemUseTest {
         ItemStack apple = new ItemStack(Items.APPLE, 1);
         aim(apple, base, Direction.UP);
         var r = Items.APPLE.use(level, fake, InteractionHand.MAIN_HAND);
-        assertEquals(InteractionResult.FAIL, r.getResult(), "배가 부르면 못 먹는다(Item#use fail)");
-        assertSame(apple, r.getObject());
+        assertEquals(InteractionResult.FAIL, r, "배가 부르면 못 먹는다(Item#use fail)");
+        assertSame(apple, fake.getItemInHand(InteractionHand.MAIN_HAND));
 
         ItemStack golden = new ItemStack(Items.GOLDEN_APPLE, 1);
         aim(golden, base, Direction.UP);
-        assertEquals(InteractionResult.CONSUME, Items.GOLDEN_APPLE.use(level, fake, InteractionHand.MAIN_HAND).getResult());
+        assertEquals(InteractionResult.CONSUME, Items.GOLDEN_APPLE.use(level, fake, InteractionHand.MAIN_HAND));
 
         ItemStack honey = new ItemStack(Items.HONEY_BOTTLE, 1);
         aim(honey, base, Direction.UP);
-        assertEquals(InteractionResult.CONSUME, Items.HONEY_BOTTLE.use(level, fake, InteractionHand.MAIN_HAND).getResult(),
+        assertEquals(InteractionResult.CONSUME, Items.HONEY_BOTTLE.use(level, fake, InteractionHand.MAIN_HAND),
                 "꿀 병은 배가 불러도 마신다(HoneyBottleItem: startUsingInstantly)");
     }
 
@@ -174,23 +174,24 @@ class NmsFakePlayerItemUseTest {
             fake.setItemInHand(InteractionHand.MAIN_HAND, one);
             fake.absMoveTo(water.getX() + 0.5, water.getY() + 1, water.getZ() + 0.5, 0.0F, 90.0F);   // 물 바로 위에서 아래를 본다
             var r = Items.BUCKET.use(level, fake, InteractionHand.MAIN_HAND);
-            assertEquals(InteractionResult.SUCCESS, r.getResult());
-            assertSame(Items.WATER_BUCKET, r.getObject().getItem());
+            var filled = assertInstanceOf(InteractionResult.Success.class, r);
+            assertEquals(InteractionResult.SwingSource.CLIENT, filled.swingSource());
+            assertSame(Items.WATER_BUCKET, filled.heldItemTransformedTo().getItem());
             assertTrue(one.isEmpty(), "손의 양동이 객체는 다 써서 빈 스택");
 
             set(water, Blocks.WATER.defaultBlockState());
             ItemStack two = new ItemStack(Items.BUCKET, 2);
             fake.setItemInHand(InteractionHand.MAIN_HAND, two);
             var r2 = Items.BUCKET.use(level, fake, InteractionHand.MAIN_HAND);
-            assertEquals(InteractionResult.SUCCESS, r2.getResult());
-            assertSame(two, r2.getObject());
+            assertEquals(InteractionResult.SUCCESS, r2);
+            assertSame(two, fake.getItemInHand(InteractionHand.MAIN_HAND));
             assertEquals(1, two.getCount());
         } finally {
             set(water, Blocks.AIR.defaultBlockState());
         }
     }
 
-    /** FAWE simulateItemUse 그대로: useOn 이 SUCCESS 가 아니면 블록 useItemOn, 그다음 Item#use. 1.21.2 부터 설치 결과가 SUCCESS 라 첫 줄에서 끝난다. */
+    /** FAWE simulateItemUse 그대로: useOn 이 SUCCESS 가 아니면 블록 useItemOn, 그다음 Item#use. 1.21.3 의 블록 놓기는 SUCCESS 라 첫 갈래에서 끝난다. */
     @Test
     void faweSimulateItemUseFlow() {
         ItemStack stack = new ItemStack(Items.STONE, 1);
@@ -198,9 +199,9 @@ class NmsFakePlayerItemUseTest {
         InteractionResult result = stack.useOn(new UseOnContext(fake, InteractionHand.MAIN_HAND, hit));
         if (result != InteractionResult.SUCCESS) {
             if (get(base).useItemOn(stack, level, fake, InteractionHand.MAIN_HAND, hit).consumesAction()) result = InteractionResult.SUCCESS;
-            else result = stack.getItem().use(level, fake, InteractionHand.MAIN_HAND).getResult();
+            else result = stack.getItem().use(level, fake, InteractionHand.MAIN_HAND);
         }
-        assertTrue(result == InteractionResult.SUCCESS);
+        assertSame(InteractionResult.SUCCESS, result);
         assertSame(Blocks.STONE.defaultBlockState(), get(base.above()));
     }
 
@@ -211,15 +212,15 @@ class NmsFakePlayerItemUseTest {
         aim(bow, base, Direction.UP);
         fake.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         var r = Items.BOW.use(level, fake, InteractionHand.MAIN_HAND);
-        assertEquals(InteractionResult.FAIL, r.getResult());
-        assertSame(bow, r.getObject());
+        assertEquals(InteractionResult.FAIL, r);
+        assertSame(bow, fake.getItemInHand(InteractionHand.MAIN_HAND));
 
         ItemStack arrows = new ItemStack(Items.ARROW, 5);
         fake.setItemInHand(InteractionHand.OFF_HAND, arrows);
         try {
             var r2 = Items.BOW.use(level, fake, InteractionHand.MAIN_HAND);
-            assertEquals(InteractionResult.CONSUME, r2.getResult());
-            assertSame(bow, r2.getObject());
+            assertEquals(InteractionResult.CONSUME, r2);
+            assertSame(bow, fake.getItemInHand(InteractionHand.MAIN_HAND));
             assertEquals(5, arrows.getCount());
             assertSame(arrows, fake.getItemInHand(InteractionHand.OFF_HAND));
         } finally {
@@ -232,13 +233,13 @@ class NmsFakePlayerItemUseTest {
     void tridentStartsUnlessTooDamaged() {
         ItemStack trident = new ItemStack(Items.TRIDENT, 1);
         aim(trident, base, Direction.UP);
-        assertEquals(InteractionResult.CONSUME, Items.TRIDENT.use(level, fake, InteractionHand.MAIN_HAND).getResult());
+        assertEquals(InteractionResult.CONSUME, Items.TRIDENT.use(level, fake, InteractionHand.MAIN_HAND));
 
         ItemStack worn = ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:trident", 1).withComponent("minecraft:damage", "249"), 1);
         aim(worn, base, Direction.UP);
         var r = Items.TRIDENT.use(level, fake, InteractionHand.MAIN_HAND);
-        assertEquals(InteractionResult.FAIL, r.getResult());
-        assertSame(worn, r.getObject());
+        assertEquals(InteractionResult.FAIL, r);
+        assertSame(worn, fake.getItemInHand(InteractionHand.MAIN_HAND));
     }
 
     /**
@@ -250,11 +251,11 @@ class NmsFakePlayerItemUseTest {
         ItemStack empty = new ItemStack(Items.CROSSBOW, 1);
         aim(empty, base, Direction.UP);
         fake.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        assertEquals(InteractionResult.FAIL, Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND).getResult());
+        assertEquals(InteractionResult.FAIL, Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND));
         ItemStack arrows = new ItemStack(Items.ARROW, 3);
         fake.setItemInHand(InteractionHand.OFF_HAND, arrows);
         try {
-            assertEquals(InteractionResult.CONSUME, Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND).getResult());
+            assertEquals(InteractionResult.CONSUME, Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND));
             assertEquals(3, arrows.getCount(), "장전 시작만으로는 화살을 쓰지 않는다");
         } finally {
             fake.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -273,13 +274,13 @@ class NmsFakePlayerItemUseTest {
             fake.setItemInHand(InteractionHand.MAIN_HAND, charged);
             fake.absMoveTo(target.getX() + 0.5, target.getY() + 1, target.getZ() + 0.5, 0.0F, 90.0F);   // 돌 바로 위에서 아래로 쏜다
             var r = Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND);
-            assertEquals(InteractionResult.CONSUME, r.getResult());
-            assertSame(charged, r.getObject());
+            assertEquals(InteractionResult.CONSUME, r);
+            assertSame(charged, fake.getItemInHand(InteractionHand.MAIN_HAND));
             assertSame(charged, fake.getItemInHand(InteractionHand.MAIN_HAND));
             assertEquals(1, charged.getDamageValue());
             assertEquals(List.of("minecraft:arrow true"), launched);
             server.tick(5);   // 쏜 쪽이 월드에 없는 플레이어인 화살이 돌에 박혀도 탈이 없다
-            assertTrue(Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND).getResult() == InteractionResult.FAIL, "장전이 비었다");
+            assertTrue(Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND) == InteractionResult.FAIL, "장전이 비었다");
         } finally {
             sub.unsubscribe();
             set(target, Blocks.AIR.defaultBlockState());

@@ -3,8 +3,6 @@ package org.domi.furnace.compat.nms;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -29,36 +27,50 @@ public final class NmsItemUse {
         InteractionHand hand = ctx.getHand();
         BlockHitResult hit = ctx.furnaceHitResult();
         var r = call(fake, ctx.getLevel(), ChunkInternals.ItemUseKind.USE_ON, hand, ctx.getItemInHand(), null, -1, hit, what);
-        return InteractionResult.valueOf(r.result());
+        return result(r.result());
     }
 
     /** 바닐라 {@code BlockStateBase#useItemOn(stack, level, player, hand, hit)} — 그 상태 객체의 블록으로. */
-    public static ItemInteractionResult useItemOn(int state, ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
+    public static InteractionResult useItemOn(int state, ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
         String what = "BlockState#useItemOn";
         ServerPlayer fake = detached(player, what);
         var r = call(fake, level, ChunkInternals.ItemUseKind.USE_ITEM_ON, hand, null, stack, state, hit, what);
-        return ItemInteractionResult.valueOf(r.result());
+        return result(r.result());
     }
 
-    /** 바닐라 {@code Item#use(level, player, hand)}. 돌려준 스택이 손의 것과 같은 종류면 그 손 객체다(바닐라: 그 자리에서 줄인 스택). */
-    public static InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    /**
+     * 바닐라 {@code Item#use(level, player, hand)}. 바뀐 스택이 손의 것과 같은 종류면 그 손 객체를 고치고 상수를 그대로 돌려준다(바닐라: 그 자리에서 줄인
+     * 스택). 다른 종류면 {@code heldItemTransformedTo} 로 새 스택을 든 결과다.
+     */
+    public static InteractionResult use(Level level, Player player, InteractionHand hand) {
         String what = "Item#use";
         ServerPlayer fake = detached(player, what);
         var r = call(fake, level, ChunkInternals.ItemUseKind.USE, hand, null, null, -1, null, what);
         ItemStack held = fake.getItemInHand(hand);
         var used = r.used();
-        ItemStack out;
-        if (used.equals(held.furnaceValue())) out = held;
-        else if (sameKind(held, used)) {
+        InteractionResult result = result(r.result());
+        if (used.equals(held.furnaceValue())) return result;
+        if (sameKind(held, used)) {
             apply(held, used);
-            out = held;
-        } else {
-            // 바닐라 ItemUtils.createFilledResult(양동이·병 채우기): 손의 그 객체를 하나 줄이고(1 개면 빈 스택) 채운 것을 돌려준다. 다른 종류를
-            // 돌려주는 Item#use 는 이 길뿐이다(2 개 이상이면 줄인 손 객체를 돌려주므로 위의 같은 종류 갈래)
-            if (held != ItemStack.EMPTY && !held.isEmpty()) held.shrink(1);
-            out = ItemStack.fromFurnace(used, used.amount());
+            return result;
         }
-        return new InteractionResultHolder<>(InteractionResult.valueOf(r.result()), out);
+        // 바닐라 ItemUtils.createFilledResult(양동이·병 채우기): 손의 그 객체를 하나 줄이고(1 개면 빈 스택) 채운 것을 돌려준다. 다른 종류를
+        // 돌려주는 Item#use 는 이 길뿐이다(2 개 이상이면 줄인 손 객체를 돌려주므로 위의 같은 종류 갈래)
+        if (held != ItemStack.EMPTY && !held.isEmpty()) held.shrink(1);
+        return result instanceof InteractionResult.Success s ? s.heldItemTransformedTo(ItemStack.fromFurnace(used, used.amount())) : result;
+    }
+
+    /** 서버가 넘긴 결과 이름 → 바닐라 상수(플러그인은 {@code ==} 로 견준다). */
+    static InteractionResult result(String name) {
+        return switch (name) {
+            case "SUCCESS" -> InteractionResult.SUCCESS;
+            case "SUCCESS_SERVER" -> InteractionResult.SUCCESS_SERVER;
+            case "CONSUME" -> InteractionResult.CONSUME;
+            case "FAIL" -> InteractionResult.FAIL;
+            case "PASS" -> InteractionResult.PASS;
+            case "TRY_WITH_EMPTY_HAND" -> InteractionResult.TRY_WITH_EMPTY_HAND;
+            default -> throw new IllegalArgumentException("unknown interaction result " + name);
+        };
     }
 
     private static ServerPlayer detached(Player player, String what) {

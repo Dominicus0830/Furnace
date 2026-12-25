@@ -65,7 +65,6 @@ org.domi.furnace.compat.nms.port.PortBridgeEntityCoreTest#batchSevenLines
 org.domi.furnace.compat.nms.port.PortBridgeLevelTest#bannerBeaconSkullNameFieldsReachTheServerBlockEntity
 org.domi.furnace.compat.nms.port.PortBridgeLevelTest#containerNameAndLockKeyFieldsReachTheServerContainer
 org.domi.furnace.compat.nms.port.PortBridgeLevelTest#detachedContainerNameAndLockKeyAreKeptInItsSavedForm
-org.domi.furnace.compat.nms.port.PortBridgeValueKindsTest#soundAndTextLinesMatchTheServer
 org.domi.furnace.compat.shimgen.CraftHierarchyTest#craftDeclarationsMatchPaperOrAreListed
 org.domi.furnace.compat.shimgen.LinkInferTest#adoptRewritesOnlyMachineFilesWithShapeProof
 org.domi.furnace.compat.shimgen.ShimSpecBuildTest#generatedClassesMatchTheLockedDeclarations
