@@ -1,7 +1,7 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
 af3bf5ce2072	6a25fc1ed286	옮김	주석	ServerCore#unpackLoot
 aa24758351aa	14273eba7678	옮김	이름	attribute.Attribute#<clinit>
-9389d4692191	06fb347a5d51	옮김	이름	attribute.AttributeMap#load
+9389d4692191	3c3e1737867f	옮김	이름	attribute.AttributeMap#load
 7a78ef6009c7	f786e743b1f1	옮김	사람	attribute.DefaultAttributes
 2cf9ab1d2cd2	7b975c4ad9f6	옮김	사람	block.BlockActor
 53b3be3c31f2	e3f53fd73411	옮김	주석	block.BlockActor#destroySpeed
@@ -25,7 +25,7 @@ b54a884c27e8	96d64acf3f06	옮김	사람	command.ItemSlots
 bf12eeeb1c78	e341f2a3e8fb	옮김	사람	effect.MobEffect
 df58950f94cf	21dcd9726c95	옮김	사람	effect.MobEffect
 f2181869d8f2	8d530af46a68	옮김	사람	effect.MobEffect
-44ca42c080b1	b58c83ce62ae	옮김	이름	effect.MobEffect#<init>
+44ca42c080b1	0326be054b8d	옮김	이름	effect.MobEffect#<init>
 334eeead1b36	9a31ebb2a15c	옮김	이름	effect.MobEffect#applyEffectTick
 6510c246095e	a2e48b9ca7a7	옮김	이름	effect.MobEffect#applyInstantenousEffect
 7404970fdadb	023d4b262379	옮김	이름	effect.MobEffectInstance#tick
@@ -38,19 +38,19 @@ d5920f37608a	19cf3809a016	옮김	주석	effect.MobEffectTriggers#onMobHurt
 a082cfd4586f	d1697696f6f9	옮김	이름	effect.MobEffectTriggers#onMobRemoved
 b8399325e9ff	d53cdcbf204e	옮김	주석	effect.MobEffectTriggers#onMobRemoved
 70d68cc0337a	c7395d56f828	옮김	이름	effect.MobEffectTriggers#spawnSilverfish
-7d8af55ce86c	b2e2e6e88a6b	옮김	이름	effect.MobEffectTriggers#spawnSlimeOffspring
+7d8af55ce86c	f89708b5c09f	옮김	이름	effect.MobEffectTriggers#spawnSlimeOffspring
 c6d5ad9f3652	9ee04de36952	옮김	사람	entity.AbstractArrow
 70a69b232282	1cf639711aac	옮김	이름	entity.AbstractArrow#<init>
 ef2692326f2b	3ee2f061e4ec	옮김	사람	entity.AbstractArrow#<init>
-0a5a17f54139	506a901a9f6f	옮김	이름	entity.AbstractArrow#addAdditionalSaveData
+0a5a17f54139	a81cd3883f1b	옮김	이름	entity.AbstractArrow#addAdditionalSaveData
 3a919d2c6ec1	accd92b6bb73	옮김	주석	entity.AbstractArrow#canHit
 2d8846e35289	3525fe2016ad	옮김	이름	entity.AbstractArrow#defineSynchedData
-d015f5a7a3cf	f31f81a50afc	옮김	이름	entity.AbstractArrow#isPickable
+d015f5a7a3cf	0f87b8a8358d	옮김	이름	entity.AbstractArrow#isPickable
 f82aa6e1c46c	78cfa62c0d39	옮김	이름	entity.AbstractArrow#onHitBlock
 fc49f045bca8	b5ad2600f79e	옮김	이름	entity.AbstractArrow#onHitEntity
-6554c04ad130	67f0d0a5efba	옮김	이름	entity.AbstractArrow#playerTouch
+6554c04ad130	7325edbaf541	옮김	이름	entity.AbstractArrow#playerTouch
 8834f9cdc9ad	cc6d95ab156a	옮김	이름	entity.AbstractArrow#readAdditionalSaveData
-22b116f9827a	05244fe522f5	옮김	이름	entity.AbstractArrow#shouldFall
+22b116f9827a	622f50181bad	옮김	이름	entity.AbstractArrow#shouldFall
 3da659574735	ee9dae216b94	옮김	이름	entity.AbstractArrow#startFalling
 b9fb8c93a8b7	612f8b93bc8f	옮김	이름	entity.AbstractArrow#tick
 fed5ecff9929	a8465dbdfcb0	옮김	이름	entity.AbstractChestedHorse#dropEquipment
@@ -69,7 +69,7 @@ fed5ecff9929	a8465dbdfcb0	옮김	이름	entity.AbstractChestedHorse#dropEquipmen
 9a2632e4f74c	636ff7e2b875	옮김	사람	entity.AbstractHurtingProjectile#hurtBody
 8101636cfe90	4ae575859add	옮김	이름	entity.AbstractHurtingProjectile#tick
 c6c4e2c136fc	672318cec36f	옮김	이름	entity.AbstractIllager#isAlliedTo
-5fea2f206eaa	e53d132d1ac5	옮김	이름	entity.AbstractMinecart#<clinit>
+5fea2f206eaa	8a58cbf5bbe3	옮김	이름	entity.AbstractMinecart#<clinit>
 2d29f0418264	68148b0d9f5e	옮김	이름	entity.AbstractMinecart#<init>
 9713d7bf32a8	1079a0efa875	옮김	이름	entity.AbstractMinecart#<init>
 fa6e82a556ce	ec1c27fc2bb8	옮김	이름	entity.AbstractMinecart#addAdditionalSaveData
@@ -101,9 +101,9 @@ ab1cdb86cc92	890fb66c1404	옮김	이름	entity.AbstractMinecartContainer#setLoot
 c75a18403d5a	f0191cf3d16c	옮김	이름	entity.AbstractPiglin#isHoldingMeleeWeapon
 d736161c52e5	05b265065438	옮김	이름	entity.AbstractSkeleton#performRangedAttack
 74c9e4054a61	9aadce263888	옮김	사람	entity.AbstractVillager
-f8b5b8c030c1	88638c18dd22	옮김	사람	entity.AbstractWindCharge#explodeAt
+f8b5b8c030c1	fe371868a1c7	옮김	사람	entity.AbstractWindCharge#explodeAt
 b30efadd7ca2	41cf48b6b916	옮김	사람	entity.AbstractWindCharge#hurtBody
-cd3b8c7f8243	6ae6780c6d73	옮김	이름	entity.AbstractWindCharge#onHitBlock
+cd3b8c7f8243	9fbcb8415908	옮김	이름	entity.AbstractWindCharge#onHitBlock
 736e445841de	2763535f22ae	옮김	이름	entity.AbstractWindCharge#onHitEntity
 214a393c0237	0707d18eb243	옮김	이름	entity.AbstractWindCharge#tick
 754bb156c11a	e2a4a66f0181	옮김	이름	entity.AgeableMob#ageBoundaryReached
@@ -112,7 +112,7 @@ cd3b8c7f8243	6ae6780c6d73	옮김	이름	entity.AbstractWindCharge#onHitBlock
 4942f2b4cb0e	9a18e76ca9d2	옮김	이름	entity.Allay#createNavigation
 6e1754de02dc	8c87c5610e2e	옮김	이름	entity.Allay#customServerAiStep
 8c96926b9f60	731928818922	옮김	이름	entity.Allay#dropEquipment
-d1ad54bf751d	cf8b402549c4	옮김	이름	entity.Allay#duplicateAllay
+d1ad54bf751d	468fb66deb92	옮김	이름	entity.Allay#duplicateAllay
 761dad6014a9	ac6975face44	옮김	사람	entity.Allay#hurtByBody
 8f49e1963e46	ab3bc829fbb3	옮김	사람	entity.Allay#interact
 253c28fe2198	e1855b050bd2	옮김	이름	entity.Allay#isDuplicationItem
@@ -127,13 +127,13 @@ bab9f91c57d5	289f5e477670	옮김	사람	entity.Animal
 5cb8bd1ba1a6	de92a4cded34	옮김	사람	entity.Animal#interact
 82be507a8dd9	f01defdfb9ae	옮김	사람	entity.Animal#interact
 1acbe601b199	651b792ff81c	옮김	이름	entity.AreaEffectCloud#tick
-8bc4b8d437b4	9e989e7dc482	옮김	이름	entity.AreaEffectCloud#updateColor
+8bc4b8d437b4	44b274695b67	옮김	이름	entity.AreaEffectCloud#updateColor
 460cdf84d76d	e3c30f226924	옮김	이름	entity.Armadillo#actuallyHurt
 b09c02c14766	57e8dab75e92	옮김	이름	entity.Armadillo#ageUp
 b2f86eec297c	c45f09377a0d	옮김	이름	entity.Armadillo#brushOffScute
 7550e6f2d144	fa91336a813c	옮김	이름	entity.Armadillo#createAttributes
 136d89beb789	96bf206fd38a	옮김	이름	entity.Armadillo#customServerAiStep
-2d9e9ad876cd	bc091e01a20a	옮김	이름	entity.Armadillo#getBreedOffspring
+2d9e9ad876cd	f8de42f4bcf0	옮김	이름	entity.Armadillo#getBreedOffspring
 58a325452a0a	6e8720eb364f	옮김	사람	entity.Armadillo#hurtByBody
 a77e8dd32351	b5ec7eba9613	옮김	사람	entity.Armadillo#interact
 e83fd014bdb2	f7a139ce0958	옮김	이름	entity.Armadillo#setInLove
@@ -146,12 +146,12 @@ a369549e9a5a	208b48fe6597	옮김	이름	entity.ArmorStand#addAdditionalSaveData
 204dfedf7bb8	fba60251e20c	옮김	사람	entity.ArmorStand#interactAt
 67a156563ea9	a555812362a9	옮김	이름	entity.ArmorStand#interactAt
 94b801a2baf9	f95c96738591	옮김	이름	entity.ArmorStand#isDisabled
-df88fab51eab	8f6571d8aff1	옮김	사람	entity.Arrow
+df88fab51eab	aa9528b4aa7d	옮김	사람	entity.Arrow
 c98a8424a856	94cf69c9a74f	옮김	이름	entity.Axolotl#<init>
 52ce895d79d7	1b57f2ef4b95	옮김	이름	entity.Axolotl#baseTick
 5dca2fb9d55f	78fd943eb75d	옮김	이름	entity.Axolotl#createAttributes
 c37224674d50	737d053d016d	옮김	이름	entity.Axolotl#customServerAiStep
-635460fb1265	b49193953cb9	옮김	이름	entity.Axolotl#getBreedOffspring
+635460fb1265	5ff0996ab774	옮김	이름	entity.Axolotl#getBreedOffspring
 08f1ad1163a9	102ed8012f4e	옮김	이름	entity.Axolotl#handleAirSupply
 e27bbad2e25d	a3032cf5dcb6	옮김	사람	entity.Axolotl#hurtByBody
 cadcbd2cbaf6	f571fadf4f24	옮김	이름	entity.Axolotl#onStopAttacking
@@ -163,7 +163,7 @@ eca5a60ef8bb	33d57c7a8500	옮김	이름	entity.Bat#customServerAiStep
 4f0095fe1fd3	3892f36fd30f	옮김	이름	entity.Bee#createNavigation
 663b4665c013	d6094f0c6da3	옮김	이름	entity.Bee#customServerAiStep
 4ea0ab222504	327d179193a2	옮김	이름	entity.Bee#doHurtTarget
-5fbde24bd525	98cc1f4475a9	옮김	이름	entity.Bee#getBreedOffspring
+5fbde24bd525	14eeb2bf506c	옮김	이름	entity.Bee#getBreedOffspring
 571d8e0e913e	933a3b0c1313	옮김	사람	entity.Bee#hurtByBody
 7ad421ccd1d3	7d335f6202e6	옮김	이름	entity.Bee#isFlowerValid
 366935516c4f	b668345425f3	옮김	이름	entity.Bee#isHiveNearFire
@@ -240,8 +240,6 @@ b61b67ca2017	0afde8d07b8a	옮김	이름	entity.Boat#push
 48ef199839c7	eb23880c1b46	옮김	이름	entity.Boat#remove
 2ec36777509e	479fe472cb4f	옮김	이름	entity.Boat#setBubbleTime
 de3df6baa6e1	52ba38544dae	옮김	이름	entity.Boat#setPaddleState
-4e150f1e243f	3a19bc5dfd46	옮김	이름	entity.Boat#setVariant
-7086976fffda	c4336a4b1ca8	옮김	이름	entity.Boat#setVariant
 c1e7d535dadd	451884e7afad	옮김	이름	entity.Boat#tick
 3c4949bf24e1	2e1fbdfc3179	옮김	이름	entity.Boat#tickBubbleColumn
 736cbe900191	fd1541524c29	옮김	이름	entity.Boat$Status
@@ -253,7 +251,6 @@ d118e499f5cd	38740bb2aed0	옮김	이름	entity.Boat$Type#byId
 2e078ca9276b	44ec973d682e	옮김	사람	entity.Boat$Type#byName
 36a695be1f5d	44ec973d682e	옮김	사람	entity.Boat$Type#byName
 5d07943b1071	44ec973d682e	옮김	사람	entity.Boat$Type#byName
-4ce96b51494a	8fea2ea480c1	옮김	사람	entity.Boat$Type#planks
 6aa00fe80b48	1435d1997cb3	옮김	사람	entity.Bogged#interact
 233c47831827	c69ca8892c2e	옮김	사람	entity.Bogged#shear
 e57568d88acf	273eb3f48385	옮김	이름	entity.Bogged#shear
@@ -270,13 +267,14 @@ f8165194fb73	1a1ce46effc0	옮김	이름	entity.BreezeWindCharge#<init>
 ba41bd199dcc	f3d3163f951f	옮김	이름	entity.Bucketable#bucketMobPickup
 a59c03a0c86d	0245869ce084	옮김	이름	entity.Camel#actuallyHurt
 9b99799e8965	a75009e45136	옮김	이름	entity.Camel#customServerAiStep
-7d926666f261	e930fafe0e08	옮김	이름	entity.Camel#getBreedOffspring
+7d926666f261	3327de8a4987	옮김	이름	entity.Camel#getBreedOffspring
 15f95efd8ed0	66369343fdf6	옮김	사람	entity.Camel#interact
 85c9fe23ed49	f89497cf7ed8	옮김	이름	entity.Camel#updateWalkAnimation
 08c456032b27	aba760431ce6	옮김	이름	entity.Cat#createAttributes
-3d7889b16f27	9e487e27bdde	옮김	이름	entity.Cat#defineSynchedData
+3d7889b16f27	baeb14a4c2c9	옮김	이름	entity.Cat#defineSynchedData
+0a7262658fc3	233850597889	옮김	이름	entity.Cat#finalizeSpawn
 4d44b5389da6	86155c76375b	옮김	이름	entity.Cat#finalizeSpawn
-989889b637c4	2d4e2ed6f89c	옮김	이름	entity.Cat#getBreedOffspring
+989889b637c4	77d3ddb0bb91	옮김	이름	entity.Cat#getBreedOffspring
 8564d01fe022	033f25ca21b6	옮김	이름	entity.Cat#handleLieDown
 6522cc0aa822	3f9f42471ece	옮김	사람	entity.Cat#interact
 d6e53ea826bf	684bc90bb569	옮김	이름	entity.Cat#readAdditionalSaveData
@@ -294,7 +292,6 @@ ea5e11d18850	23162add0c0a	옮김	사람	entity.ChestBoat#chestVehicleItems
 f20116099b82	55ce80e58eb2	옮김	사람	entity.ChestBoat#chestVehicleItems
 77285a63c092	ebc9f6b1d282	옮김	이름	entity.ChestBoat#destroy
 208fc960ccd3	f7111ccedac1	옮김	사람	entity.ChestBoat#destroy,entity.AbstractMinecartContainer#destroy
-f6371b92d797	411c7f06d29d	옮김	사람	entity.ChestBoat#dropItem
 b6b3957195f6	dc3477d8d6ee	옮김	이름	entity.ChestBoat#getItem
 a43254d52494	9a31ebb2a15c	옮김	이름	entity.ChestBoat#getMaxPassengers
 d50921f42c9e	7b9844f859e6	옮김	이름	entity.ChestBoat#getSinglePassengerXOffset
@@ -310,7 +307,7 @@ ea8a7d7534e4	2e9bbc4e2b7f	옮김	이름	entity.ChestBoat#openCustomInventoryScre
 37a1253681f8	4a2569aa353c	옮김	이름	entity.ChestBoat#stopOpen
 0c07159f2d87	b5331d199ef2	옮김	이름	entity.Chicken#aiStep
 1cb3384f3e94	82ae624c0b00	옮김	이름	entity.Chicken#createAttributes
-b72e881484b1	0c7d873c5648	옮김	이름	entity.Chicken#getBreedOffspring
+b72e881484b1	3b02e94c17e1	옮김	이름	entity.Chicken#getBreedOffspring
 d80b83e4550d	5fb9e147c0e4	옮김	사람	entity.Chicken#getExperienceReward
 ecb9849e947b	7fad6d4162c1	옮김	사람	entity.Consuming#tick
 f052acabd21b	63ee4478e18e	옮김	사람	entity.Consuming#tick,entity.PlayerVitals#eat
@@ -320,7 +317,7 @@ c4050510677c	cf3f3b7f0d6d	옮김	사람	entity.ContainerEntity
 d05c6c6521fe	eea4d1b768d6	옮김	사람	entity.ContainerEntity
 2447383a832b	2e1b7fc25bae	옮김	이름	entity.ContainerEntity#interactWithContainerVehicle
 4cbf73ba2890	8c000a1cc3be	옮김	이름	entity.Cow#createAttributes
-e7e71a80b2e5	b43dab4de0ab	옮김	이름	entity.Cow#getBreedOffspring
+e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
 41bfd3a31f41	bd362ed58b25	옮김	사람	entity.Cow#interact
 4f90d4d128fb	9a31ebb2a15c	옮김	이름	entity.Creeper#doHurtTarget
 cd0ece788d25	49f6e5c7426a	옮김	이름	entity.Creeper#dropCustomDeathLoot
@@ -344,7 +341,7 @@ e6b05f9050b0	b14a65fa0c2a	옮김	사람	entity.Dolphin#interact
 c94d429cad63	4ef55548e268	옮김	이름	entity.Dolphin#tick
 22593a66dcbb	0a383b3cf811	옮김	이름	entity.Dolphin#travel
 74038714c268	abd5fae35804	옮김	이름	entity.Dolphin$DolphinSwimWithPlayerGoal#canUse
-5241ea3e3e6d	60ed37f1e396	옮김	이름	entity.Donkey#getBreedOffspring
+5241ea3e3e6d	3509ef7e7d46	옮김	이름	entity.Donkey#getBreedOffspring
 9ae6411b7516	41cf48b6b916	옮김	사람	entity.DragonFireball#hurtBody
 050922b335ef	09090f634b23	옮김	사람	entity.DragonPhase
 28651da0a83e	996aafb4900f	옮김	사람	entity.DragonPhase
@@ -387,7 +384,7 @@ e039e08a043e	9e32fcce831e	옮김	이름	entity.EnderDragonPart#hurt
 0089c7415ca8	50564221d6ed	옮김	사람	entity.Enderman#hurtByBody
 e2e7f6c80cab	5c662573f0bc	옮김	사람	entity.Enderman#hurtByBody
 5ccbafadb94b	7f1f36c119fa	옮김	이름	entity.Enderman#isLookingAtMe
-96d8e2cd074f	2e7222845b40	옮김	이름	entity.Enderman#teleport
+96d8e2cd074f	db5f78ffbfc1	옮김	이름	entity.Enderman#teleport
 5bacca36246a	0d1f33134472	옮김	이름	entity.Enderman$EndermanFreezeWhenLookedAt#canUse
 61683294a686	7832c5dc6b45	옮김	이름	entity.Enderman$EndermanLeaveBlockGoal#canUse
 1b2a315d441b	6437f3d3e9d7	옮김	이름	entity.Enderman$EndermanLookForPlayerGoal#<init>
@@ -404,7 +401,7 @@ f4e5dda207cf	daa12117c60b	옮김	사람	entity.Entities#create,entity.Entities#l
 bc854b8d6ab3	73c570be9d00	옮김	사람	entity.Entity#canChangeDimensions
 ea0d483f43dc	9a31ebb2a15c	옮김	이름	entity.Entity#canChangeDimensions
 fd50e1a25e02	e9e998811460	옮김	이름	entity.Entity#changeDimension
-2dd8730f0361	cbb4951840af	옮김	이름	entity.Entity#checkBelowWorld
+2dd8730f0361	19da13e649dc	옮김	이름	entity.Entity#checkBelowWorld
 b0483ce7bccc	ca9a3f8c3bbf	옮김	이름	entity.Entity#checkInsideBlocks
 e4f96a5f5251	785e93d5cdcf	옮김	이름	entity.Entity#getViewXRot
 eff87eb35ff5	ba856659bee0	옮김	이름	entity.Entity#getViewYRot
@@ -443,7 +440,7 @@ a29b458bd7a4	19e97fc971d0	옮김	사람	entity.Evoker
 633f89ce7511	faed2a9f8c54	옮김	이름	entity.Evoker#isAlliedTo
 001a78ea9fd6	80c6d2efdc34	옮김	이름	entity.Evoker#registerGoals
 ebd852c81280	8d5672ffe052	옮김	이름	entity.Evoker$EvokerSummonSpellGoal#canUse
-da1181ec97d6	a97bc614d9c8	옮김	이름	entity.Evoker$EvokerSummonSpellGoal#performSpellCasting
+da1181ec97d6	8fe7bacfe0cd	옮김	이름	entity.Evoker$EvokerSummonSpellGoal#performSpellCasting
 e2c3daad901d	ac68c9bfffe7	옮김	이름	entity.Evoker$EvokerWololoSpellGoal#canUse
 aa4fc7b7a263	b31cf24149e3	옮김	이름	entity.EvokerFangs#dealDamageTo
 1aa5cbdfa767	6bacabcf7cc4	옮김	모양	entity.ExperienceOrb#hurtBody
@@ -480,7 +477,7 @@ b0cfa72e623a	719426cb1817	옮김	사람	entity.Fox#foxTypeId
 c17a3cd562fb	553ff48ca962	옮김	사람	entity.Fox#foxTypeId
 db967b952ced	5908bb5cd436	옮김	사람	entity.Fox#foxTypeId
 e2b5fd062cd8	2cebaebe0841	옮김	사람	entity.Fox#foxTypeId
-cfc389c86755	f13ed32ef4a9	옮김	이름	entity.Fox#getBreedOffspring
+cfc389c86755	1fbff9c7339d	옮김	이름	entity.Fox#getBreedOffspring
 8e588018d46d	aa8ef5a1ac91	옮김	이름	entity.Fox#pickUpItem
 40826fce3286	9a84af9c6f15	옮김	이름	entity.Fox#readAdditionalSaveData
 91380098323f	7778e91472cb	옮김	사람	entity.Fox#setFoxType
@@ -497,9 +494,10 @@ e959c5cf1c97	ef2c4c918401	옮김	이름	entity.Fox$FoxMeleeAttackGoal#checkAndPe
 7cae0fa007be	46058181ca54	옮김	이름	entity.Fox$FoxPounceGoal#tick
 02264359b67c	9b92055ce15c	옮김	이름	entity.Frog#createAttributes
 b2a308ecbe46	51d251002a0a	옮김	이름	entity.Frog#customServerAiStep
-5277656b1442	3e4c9afd60da	옮김	이름	entity.Frog#defineSynchedData
+5277656b1442	a84bd0ebc00e	옮김	이름	entity.Frog#defineSynchedData
 8268620a54d4	b40a19c68367	옮김	이름	entity.Frog#finalizeSpawn
-4afdc6c7a0d2	2c5491b52d78	옮김	이름	entity.Frog#getBreedOffspring
+b48fa6916d56	a8b3205a7940	옮김	이름	entity.Frog#finalizeSpawn
+4afdc6c7a0d2	9557276112cf	옮김	이름	entity.Frog#getBreedOffspring
 b2b3ecd2c3fc	15f203b5ee0f	옮김	이름	entity.Frog#readAdditionalSaveData
 4fd60615ac44	09d3c9aff293	옮김	이름	entity.Frog#updateWalkAnimation
 2c4659db482c	97a4a63a008a	옮김	이름	entity.FrogAi#initIdleActivity
@@ -511,7 +509,7 @@ d7698678d75f	4cbc51ead559	옮김	사람	entity.Ghast#hurtByBody
 1aaa257b9202	4686477a02a5	옮김	이름	entity.Goat#createAttributes
 f26f78c1bd80	f3d2b83f7134	옮김	이름	entity.Goat#createHorn
 484bd4d415f0	d69f95f9e7f9	옮김	이름	entity.Goat#customServerAiStep
-734abf1babfa	fb27c7d8a5d0	옮김	이름	entity.Goat#getBreedOffspring
+734abf1babfa	d6b60db3bc9c	옮김	이름	entity.Goat#getBreedOffspring
 cfe9150046e8	edc8353dfb84	옮김	사람	entity.Goat#interact
 82873db14c08	8a4c5b2a49a5	옮김	이름	entity.GoatAi#<clinit>
 615b010aab2d	90c507aa5355	옮김	이름	entity.GoatAi#initRamActivity
@@ -525,16 +523,16 @@ f8252f926238	54e358515c3e	옮김	사람	entity.Hoglin
 ae40151dd3c1	d21234d2a53a	옮김	이름	entity.Hoglin#customServerAiStep
 b86f67e01bfe	bd10f40ed504	옮김	이름	entity.Hoglin#doHurtTarget
 ba1d6b738155	54f6dc3fcb01	옮김	이름	entity.Hoglin#finishConversion
-30e684b7e3b3	e0435ac13641	옮김	이름	entity.Hoglin#getBreedOffspring
+30e684b7e3b3	bf2a4fd9a03a	옮김	이름	entity.Hoglin#getBreedOffspring
 b66a6fabd824	3509d92410b2	옮김	사람	entity.Hoglin#hurtByBody
-d9772524d351	f01e8ce197d0	옮김	사람	entity.Hoglin#interact
+d9772524d351	281d8a11ad12	옮김	사람	entity.Hoglin#interact
 5a74c52f1da1	c56dc27a15f5	옮김	이름	entity.HoglinAi#findNearestValidAttackTarget
 f80b97e18081	f68e8487c3ab	옮김	이름	entity.HoglinAi#initIdleActivity
 5ae94c5d725c	35d7d81ff9c8	옮김	이름	entity.HoglinAi#maybeRetaliate
 d7a6ccca25ef	f86978fb6008	옮김	모양	entity.HoglinAi#onHurtBy
 c2b54676a5c9	1b2ae112653e	옮김	이름	entity.HoglinBase#hurtAndThrowTarget
 23b2939dca57	959acedf12c0	옮김	이름	entity.Horse#containerChanged
-15a82cb2b5d6	a2e6b733054b	옮김	이름	entity.Horse#getBreedOffspring
+15a82cb2b5d6	cf466769f522	옮김	이름	entity.Horse#getBreedOffspring
 eed240dcb822	ad1b355d1b59	옮김	사람	entity.Horse#interact
 b59e3edd07ba	d3d11efc3ec5	옮김	이름	entity.Horse#isBodyArmorItem
 447772527f7f	f05558c27514	옮김	이름	entity.Husk#doHurtTarget
@@ -602,7 +600,7 @@ eae9ea645208	60a27b5a9eac	옮김	이름	entity.LivingEntity#isInvulnerableTo
 cf7942b1bc91	ae23762a253a	옮김	이름	entity.LivingEntity#onEffectRemoved
 9aad4a33417a	79da3e70e066	옮김	이름	entity.LivingEntity#onEquipItem
 9a685b15725a	ebde91b2875b	옮김	이름	entity.LivingEntity#pushEntities
-9e84b13e5e83	4ce33b74a810	옮김	이름	entity.LivingEntity#randomTeleport
+9e84b13e5e83	0d6b3c5d0006	옮김	이름	entity.LivingEntity#randomTeleport
 41b3c8a85dd7	6af12c80ed65	옮김	이름	entity.LivingEntity#remove
 c2bda85c787a	147e4fde7471	옮김	이름	entity.LivingEntity#removeAllEffects
 82246e1dd563	f31a7f18a13e	옮김	이름	entity.LivingEntity#removeEffect
@@ -620,7 +618,7 @@ c8fe826376b0	6405fad52719	옮김	이름	entity.Llama#causeFallDamage
 fa850f2b4e02	a57ec7f88e81	옮김	이름	entity.Llama#createAttributes
 2a2398bb71e1	e0a9d9f09a19	옮김	사람	entity.Llama#followMother
 3b743c0f25ce	a17716f4b820	옮김	이름	entity.Llama#isBodyArmorItem
-f2c5963daf84	cc4fe6284ed4	옮김	이름	entity.Llama#makeNewLlama
+f2c5963daf84	bdc0a1ebd291	옮김	이름	entity.Llama#makeNewLlama
 211edc386b69	a347995006b1	옮김	이름	entity.Llama#spit
 9289956bb878	63ef2fbb3726	옮김	이름	entity.LlamaSpit#onHitEntity
 28970ae10b02	c6b2409efe67	옮김	사람	entity.LocationEffects#tick
@@ -678,7 +676,7 @@ d384d9246a70	74c6c125194a	옮김	이름	entity.Mob#convertTo
 135b86d62d09	9d726eb51456	옮김	이름	entity.Mob#dropPreservedEquipment
 666347e451ef	0c641ad98e0f	옮김	이름	entity.Mob#dropPreservedEquipment
 d3417d62c80f	1da26eb5b94e	옮김	이름	entity.Mob#equipItemIfPossible
-4fb6830c162c	a694ff30fed7	옮김	이름	entity.Mob#interact
+4fb6830c162c	a2d495a84e1f	옮김	이름	entity.Mob#interact
 ffd73238cd6e	339b33cdb255	옮김	사람	entity.Mob#interact,entity.ItemEffects#spawnEggOffspring
 ec1e042f118a	4fa6dea89b7d	옮김	이름	entity.Mob#pickUpItem
 f049a3b414b1	9de142b59c9d	옮김	이름	entity.Mob#populateDefaultEquipmentEnchantments
@@ -716,24 +714,24 @@ f9c7471a878b	24ddd656b58d	옮김	사람	entity.Mooshroom#mushroomType
 2e95106a9b3a	27dd19aca197	옮김	사람	entity.Mooshroom#setMushroomType
 ae9249817faf	188bdb8a50b4	옮김	이름	entity.Mooshroom#shear
 515058c863dd	ba789993ce41	옮김	이름	entity.Mooshroom#thunderHit
-8635c47ccdc3	181f473c9ca5	옮김	이름	entity.Mule#getBreedOffspring
+8635c47ccdc3	eee2229a2dd6	옮김	이름	entity.Mule#getBreedOffspring
 f97c9164ba6c	6ed9b1f18bca	옮김	이름	entity.NeutralMob#isAngryAt
 f818c244c981	b21fb3bd18e7	옮김	이름	entity.NeutralMob#playerDied
 1aec4ab42cdc	aba760431ce6	옮김	이름	entity.Ocelot#createAttributes
-e72da245bb68	e09c95c00e92	옮김	이름	entity.Ocelot#getBreedOffspring
+e72da245bb68	b62da8646642	옮김	이름	entity.Ocelot#getBreedOffspring
 8844f9d93739	cc8e496ebad9	옮김	사람	entity.Ocelot#interact
 b5e38efd1fe2	18cb5531dc47	옮김	이름	entity.OminousItemSpawner#spawnItem
 191a74b7df8c	33f0bb682a6d	옮김	사람	entity.OminousItemSpawner#tick
 ac3ec4f6bc2f	2b1a606fdc27	옮김	이름	entity.OminousItemSpawner#tick
 f3b3270ff0fc	175c002304fd	옮김	사람	entity.Painting
-e132054f580c	ea6bcd507350	옮김	이름	entity.Painting#create
-1ae2b6796316	a127f47be657	옮김	이름	entity.Painting#defineSynchedData
+e132054f580c	9af8dcdaae72	옮김	이름	entity.Painting#create
+1ae2b6796316	be9aae123a31	옮김	이름	entity.Painting#defineSynchedData
 39f1eec95289	c036dafc376b	옮김	이름	entity.Painting#dropItem
 dc18994fd9a8	2b7480d98acc	옮김	사람	entity.Panda#<init>
 f9e6e7e5a88f	c23a67dd76da	옮김	이름	entity.Panda#afterSneeze
 9c8afa8e1550	c7c2f53b5a72	옮김	이름	entity.Panda#createAttributes
 a14554ece723	2f9a560c3ad8	옮김	이름	entity.Panda#doHurtTarget
-be6afd35a6f3	1e50dd19d033	옮김	이름	entity.Panda#getBreedOffspring
+be6afd35a6f3	1dfcd09ee59d	옮김	이름	entity.Panda#getBreedOffspring
 a2cf88b64591	bb66d77d5e46	옮김	이름	entity.Panda#handleEating
 f97673bb611b	3b920e24739c	옮김	사람	entity.Panda#hurtByBody
 3e4caf734408	ac537e050a7c	옮김	사람	entity.Panda#interact
@@ -754,7 +752,7 @@ cbff9bdca499	1d7d34bbec51	옮김	이름	entity.Parrot#<clinit>
 00f213620c4e	3fdc71c993dc	옮김	이름	entity.Phantom$PhantomSweepAttackGoal#tick
 27345327c913	63262a27fb57	옮김	이름	entity.Pig#createAttributes
 094b9b995faf	3c11448d7484	옮김	이름	entity.Pig#dropEquipment
-400be94c6254	7972e5f2482f	옮김	이름	entity.Pig#getBreedOffspring
+400be94c6254	eda746b30493	옮김	이름	entity.Pig#getBreedOffspring
 cc9ab8f9bef5	893af6aad0e1	옮김	사람	entity.Pig#interact
 e2b0b976a75d	62c5dea20501	옮김	이름	entity.Pig#thunderHit
 3b3c2b7c3bb9	7f0d1bb8d067	옮김	이름	entity.Piglin#canReplaceCurrentItem
@@ -806,7 +804,7 @@ c037e8f2bc79	832c346a3022	옮김	사람	entity.PlayerMelee#attack
 1f6c71b38f21	53051ce0913e	옮김	주석	entity.PlayerMotion#aiStepAndTravel
 6f4535ffd17e	7d1a44e82355	옮김	사람	entity.PlayerMotion#aiStepAndTravel,entity.PlayerVitals#tick
 7ae6ea23d375	a472d913039f	옮김	사람	entity.PlayerMotion#jumpFromGround
-b127f83a33f8	839a803cc151	옮김	주석	entity.PlayerShoulders#respawn
+b127f83a33f8	f43c523bde53	옮김	주석	entity.PlayerShoulders#respawn
 b1a3106126dd	ee67ba38a0d5	옮김	주석	entity.PlayerVitals#baseExperienceReward
 10d459308607	d504249d6bbb	옮김	사람	entity.PlayerVitals#fallDamage
 1ca4a145da1e	e599d21c4210	옮김	사람	entity.PlayerVitals#hurt
@@ -816,7 +814,7 @@ e9e4508a8708	1da035828f30	옮김	주석	entity.PlayerVitals#isInvulnerableTo
 5a5ec728d744	b1374892f187	옮김	사람	entity.PlayerVitals#turtleHelmetTick
 2701ee754dc3	1b080c7cdf19	옮김	사람	entity.PlayerVitals$DeathOutcome
 11d96f0950d0	697d97885f6e	옮김	이름	entity.PolarBear#createAttributes
-70d18c0e480e	6e8f0182b76d	옮김	이름	entity.PolarBear#getBreedOffspring
+70d18c0e480e	1a761cbc3bd7	옮김	이름	entity.PolarBear#getBreedOffspring
 13f1d64fcb88	fa2675529a15	옮김	이름	entity.PolarBear$PolarBearMeleeAttackGoal#checkAndPerformAttack
 21e235997403	2c7fe38150b8	옮김	이름	entity.PrimedTnt#<init>
 b926ac491c03	8c796133871d	옮김	이름	entity.PrimedTnt#addAdditionalSaveData
@@ -836,7 +834,7 @@ ecf6add4fddf	1470233b3060	옮김	이름	entity.Pufferfish#aiStep
 c1b064c2c03f	13115d2c4e54	옮김	이름	entity.Pufferfish#touch
 ce5e1a3adb3e	902eced4569e	옮김	이름	entity.Pufferfish$PufferfishPuffGoal#canUse
 d3b4e1217378	ec9c3cc5b38e	옮김	이름	entity.Rabbit#createAttributes
-20e27659047d	078eb3c04274	옮김	이름	entity.Rabbit#getBreedOffspring
+20e27659047d	e73d75de5daa	옮김	이름	entity.Rabbit#getBreedOffspring
 d6f678c06c85	b19186146b28	옮김	이름	entity.Rabbit$RaidGardenGoal#canUse
 48934d587a0d	38985d1dd943	옮김	사람	entity.Raider
 69d92091d313	9e4b01f4d292	옮김	사람	entity.Raider#defineSynchedData
@@ -867,10 +865,10 @@ a238ca1c9642	4e024c9b17bd	옮김	이름	entity.Sheep#shear
 8ff0c78af408	ef7535f0d772	옮김	주석	entity.Shields#blockUsingShield
 7f8aa52c9cc3	67c378fba105	옮김	주석	entity.Shields#disableShield
 b954f6ce6882	053048f5c2b6	옮김	주석	entity.Shields#isDamageSourceBlocked
-e6d96ed13691	9092e7ea8283	옮김	이름	entity.Shulker#<clinit>
-ff219fa10343	d0ac963f43f6	옮김	이름	entity.Shulker#hitByShulkerBullet
+e6d96ed13691	9916bb1a1d18	옮김	이름	entity.Shulker#<clinit>
+ff219fa10343	45f275d9b71c	옮김	이름	entity.Shulker#hitByShulkerBullet
 dc36b2d57932	44a37b1b36bc	옮김	사람	entity.Shulker#hurtByBody
-e3235d6b8d33	099a2d00c128	옮김	이름	entity.Shulker#teleportSomewhere
+e3235d6b8d33	07b0ee6a59d1	옮김	이름	entity.Shulker#teleportSomewhere
 e3d220ec0e44	72119fe149ca	옮김	사람	entity.ShulkerBullet#hurtByBody
 ea0ff7dfb005	141948c9ff17	옮김	이름	entity.ShulkerBullet#onHitEntity
 aa7629ecea72	78bf8300a5cb	옮김	이름	entity.ShulkerBullet#tick
@@ -879,8 +877,11 @@ aa7629ecea72	78bf8300a5cb	옮김	이름	entity.ShulkerBullet#tick
 1c49311d717a	e2759d1a5804	옮김	이름	entity.Silverfish$SilverfishWakeUpFriendsGoal#tick
 a9ef63560f8d	4e5b499569fb	옮김	이름	entity.Skeleton#doFreezeConversion
 7abb17fced6e	a29d90eddaea	옮김	이름	entity.Skeleton#dropCustomDeathLoot
+0c6b18913a6e	0f564081e2d2	옮김	사람	entity.SkeletonHorse
+207a17d58c43	3cafaf2ff709	옮김	사람	entity.SkeletonHorse
+87e88c5503f5	e995fa17ac82	옮김	사람	entity.SkeletonHorse
 a19a316af043	ae9d52c8b786	옮김	사람	entity.SkeletonHorse
-73007c59d960	ea4a18c04013	옮김	이름	entity.SkeletonHorse#getBreedOffspring
+73007c59d960	9efbd1d6e9a7	옮김	이름	entity.SkeletonHorse#getBreedOffspring
 016eecee357f	c5cc27bc1b43	옮김	이름	entity.Slime#dealDamage
 58bdb6bb4a6b	61619b887b0e	옮김	이름	entity.Slime#remove
 2c34b2babced	2b346babe781	옮김	이름	entity.Slime#tick
@@ -889,7 +890,7 @@ a19a316af043	ae9d52c8b786	옮김	사람	entity.SkeletonHorse
 11dca801e3b0	d94547c2805c	옮김	이름	entity.Sniffer#createAttributes
 65c2720058cc	07ece312fb72	옮김	이름	entity.Sniffer#customServerAiStep
 f3d85087f576	b49bfa3f3a55	옮김	이름	entity.Sniffer#dropSeed
-ac5760d45d8a	e1b336281f0b	옮김	이름	entity.Sniffer#getBreedOffspring
+ac5760d45d8a	d3cdaa638efc	옮김	이름	entity.Sniffer#getBreedOffspring
 f881070bc891	fc2814874f08	옮김	사람	entity.Sniffer#interact
 5c4ed766bb77	31599290895a	옮김	이름	entity.SnowGolem#aiStep
 e23bb4be7f60	b3c030d44e67	옮김	사람	entity.SnowGolem#interact
@@ -898,8 +899,9 @@ c44e6c2bc6c4	cc1357e96d9c	옮김	이름	entity.SnowGolem#performRangedAttack
 4721a3ddbed0	efcf85ccc06c	옮김	이름	entity.Snowball#<init>
 4a5e98add8dc	d4a7f9a531b5	옮김	이름	entity.Snowball#<init>
 cd4fb5c35a9e	4f41478cd279	옮김	이름	entity.Snowball#onHitEntity
-4b8a16c853d2	19ebb994c296	옮김	사람	entity.SpectralArrow
+4b8a16c853d2	02a3be1e5d91	옮김	사람	entity.SpectralArrow
 c5ce92285da9	a10949d010eb	옮김	이름	entity.SpellcasterIllager#customServerAiStep
+249e6009fc2b	52c4d31fbc74	옮김	이름	entity.Spider#finalizeSpawn
 9884243620af	7ee3d809ffa6	옮김	이름	entity.Spider#finalizeSpawn
 1d3035e7539f	0f3e9309a39d	옮김	이름	entity.Squid#<init>
 8cfe609809c9	1d457fe38c85	옮김	이름	entity.Squid#aiStep
@@ -914,7 +916,8 @@ d9f61cc38eab	9c9d2e52026a	옮김	이름	entity.Squid$SquidFleeGoal#tick
 1ffc2aa5d3cc	6059368212be	옮김	이름	entity.Strider#createAttributes
 fd0d4defca9b	3c11448d7484	옮김	이름	entity.Strider#dropEquipment
 2f884df3691c	e45942072b8f	옮김	이름	entity.Strider#finalizeSpawn
-c89717684a35	0df9754acf32	옮김	이름	entity.Strider#getBreedOffspring
+b59c96548cd4	c0f1caccbbb8	옮김	이름	entity.Strider#finalizeSpawn
+c89717684a35	56c03fa1bd9e	옮김	이름	entity.Strider#getBreedOffspring
 c59c4dce651a	87bfa578bdb4	옮김	주석	entity.Strider#interact
 f7aa8fd9958f	17f67d7fe4d4	옮김	이름	entity.Strider#tick
 b8ce89ef02d8	f3413da90f07	옮김	이름	entity.Tadpole#ageUp
@@ -930,7 +933,7 @@ f8b1bcf9d103	f4fce4ec0bfa	옮김	이름	entity.ThrowableProjectile
 450fea20b1ec	2f5e85c6ceb7	옮김	이름	entity.ThrowableProjectile#tick
 0073f43ae089	ab955c6b8e02	옮김	이름	entity.ThrownEgg#<init>
 f4b343878936	d80d6a9c98f7	옮김	이름	entity.ThrownEgg#<init>
-6694b91940f1	d77dffb7be83	옮김	이름	entity.ThrownEgg#onHit
+6694b91940f1	fb26d331b758	옮김	이름	entity.ThrownEgg#onHit
 824aa46daee5	b924bea79817	옮김	이름	entity.ThrownEgg#onHitEntity
 118c00c884a5	305787b8c46c	옮김	이름	entity.ThrownEnderpearl#<init>
 b2fa7a20962e	d3fa69b4157d	옮김	이름	entity.ThrownEnderpearl#<init>
@@ -947,11 +950,11 @@ c7f8820ec748	8e521eb23bf6	옮김	이름	entity.ThrownPotion#onHit
 75be3a30c3b0	4df72b3e7157	옮김	사람	entity.ThrownTrident#onHitBlock
 52bf7173630a	2d6aa61b8694	옮김	이름	entity.ThrownTrident#onHitEntity
 48ff0b8d9998	855f3d6c72cf	옮김	이름	entity.ThrownTrident#tick
-7e368f0db06d	d5a0ac5ffcae	옮김	이름	entity.TraderLlama#makeNewLlama
+7e368f0db06d	d161996707b5	옮김	이름	entity.TraderLlama#makeNewLlama
 949227b6f457	84b5bb7ae91a	옮김	이름	entity.TraderLlama#registerGoals
 298ca4aa4c39	ccdb97767ede	옮김	이름	entity.Turtle#ageBoundaryReached
 0c9bc045d74a	7c81b3646f55	옮김	이름	entity.Turtle#createAttributes
-2726a7b09ada	94b5a1df0866	옮김	이름	entity.Turtle#getBreedOffspring
+2726a7b09ada	b3b810622c94	옮김	이름	entity.Turtle#getBreedOffspring
 979c37bcfb30	59334b816317	옮김	이름	entity.Turtle#thunderHit
 31acb52dcba1	eda61633aee2	옮김	이름	entity.Turtle$TurtleBreedGoal#breed
 777c499dfeb7	865b3fa808dc	옮김	사람	entity.Vex#moveBody
@@ -1004,17 +1007,18 @@ d0dcd0b28b7b	ed07ee09dc38	옮김	이름	entity.WitherSkeleton#doHurtTarget
 712b16ce0996	41cf48b6b916	옮김	사람	entity.WitherSkull#hurtBody
 e01ef32eb22e	4bd70777f791	옮김	이름	entity.WitherSkull#onHit
 8513aad7c55b	2d1cbed3ed86	옮김	이름	entity.WitherSkull#onHitEntity
+1b269754fc76	1e71c3bdce1f	옮김	사람	entity.Wolf
 7c20167d6d7b	fd91c8a0756a	옮김	사람	entity.Wolf
 17d2302f63d7	1a7a7e424391	옮김	이름	entity.Wolf#actuallyHurt
 f20284b2b3eb	803ecab8020b	옮김	사람	entity.Wolf#armorAbsorbs
 0ef09aea1283	7a1e71ef3f66	옮김	이름	entity.Wolf#createAttributes
-45501811ab0c	6c31dd8f16ca	옮김	이름	entity.Wolf#defineSynchedData
-5eed9a0a1bf4	209039183a15	옮김	이름	entity.Wolf#getBreedOffspring
+45501811ab0c	187895eaf7e9	옮김	이름	entity.Wolf#defineSynchedData
+5eed9a0a1bf4	ba65cfe70165	옮김	이름	entity.Wolf#getBreedOffspring
 964b658bd36d	6613905bdb74	옮김	이름	entity.Wolf#hasArmor
 655818a05cc0	de1e5e710b47	옮김	사람	entity.Wolf#hurtByBody
 301aa68aeae8	938097682b0e	옮김	사람	entity.Wolf#interact
 a289bfa89e12	0314338f69b0	옮김	이름	entity.Wolf#isWet
-8de2fff14ed6	94d554c3d3ac	옮김	이름	entity.Wolf#readAdditionalSaveData
+8de2fff14ed6	6c4a40bf3ab2	옮김	이름	entity.Wolf#readAdditionalSaveData
 2590393dc01b	d9d95b9c22a5	옮김	이름	entity.Zoglin#customServerAiStep
 9a5ca7c54906	93d219ce1e4d	옮김	이름	entity.Zoglin#doHurtTarget
 0efa5b6b5093	fa0fe54e3467	옮김	이름	entity.Zoglin#findNearestValidAttackTarget
@@ -1031,7 +1035,7 @@ b05863f360d4	356cccbbe5ba	옮김	주석	entity.Zombie#hurtByBody
 ea1d6e6566c2	7b5fa2871d78	옮김	이름	entity.Zombie#killedEntity
 6023632d0b42	14a580016ec0	옮김	이름	entity.Zombie#setCanBreakDoors
 7e2fd72c4c0f	9a31ebb2a15c	옮김	이름	entity.Zombie#supportsBreakDoorGoal
-f20544b5ce32	491217eb88a7	옮김	이름	entity.ZombieHorse#getBreedOffspring
+f20544b5ce32	e78160b38aa0	옮김	이름	entity.ZombieHorse#getBreedOffspring
 5b72b0a440db	a7a703f6e5a8	옮김	이름	entity.ZombieVillager#finishConversion
 23258831d844	c63c5814ca13	옮김	사람	entity.ZombieVillager#interact
 31051f33685b	729c9055e0e5	옮김	이름	entity.ZombifiedPiglin#customServerAiStep
@@ -1062,7 +1066,7 @@ a194c8670df9	7b088d67bcab	옮김	이름	entity.ai.brain.NearestVisibleLivingEnti
 c3dccaea6c5c	9525996fc4af	옮김	이름	entity.ai.brain.Sensor#isEntityTargetable
 90070abe0637	02d4d78f06b3	옮김	이름	entity.ai.brain.Sensor#tick
 cfc9d8f393e1	aba5735e1907	옮김	이름	entity.ai.control.LookControl#rotateTowards
-e3ab7f3b2cd5	21c681b7b622	옮김	사람	entity.ai.control.ShulkerLookControl#getYRotD
+e3ab7f3b2cd5	d9d3f4f75199	옮김	사람	entity.ai.control.ShulkerLookControl#getYRotD
 4ed24c4caaf2	76dfedabb0f6	옮김	이름	entity.ai.control.SmoothSwimmingMoveControl#tick
 008cf1776608	ce81f3c3c3f8	옮김	이름	entity.ai.goal.AvoidEntityGoal#<init>
 d4c52de011ca	471a3d501d67	옮김	이름	entity.ai.goal.AvoidEntityGoal#canUse
@@ -1114,8 +1118,13 @@ e9518710add8	77946775e927	옮김	사람	entity.ai.util.FlyingRandomPos
 169e9006e012	813b635ace55	옮김	이름	entity.ai.util.GoalUtils#isOutsideLimits
 3857f08e9313	12cb6a7e59a1	옮김	이름	entity.ai.util.RandomPos#moveUpOutOfSolid
 4e545f27c423	88664304b888	옮김	이름	entity.ai.util.RandomPos#moveUpToAboveSolid
+3f761bb0116f	dcdde2f038a9	옮김	사람	entity.damage.DamageSource,block.Explosion
 686159fc9afb	acadcf47f5ef	옮김	사람	entity.damage.DamageSource,block.Explosion
-fa25fe7e32a8	f27bd53fc2ab	옮김	이름	entity.spawn.CatSpawner#spawnCat
+726636705ebd	50e3b1aa65af	옮김	사람	entity.damage.DamageSource,block.Explosion
+d295e9b3f55b	2103053fc2fc	옮김	사람	entity.damage.DamageSource,block.Explosion
+f99e5db0bbca	0b79bb9ee5b9	옮김	사람	entity.damage.DamageSource,block.Explosion
+fc967b786306	334633cf115a	옮김	사람	entity.damage.DamageSource,block.Explosion
+fa25fe7e32a8	a0263192b30f	옮김	이름	entity.spawn.CatSpawner#spawnCat
 272048c68b3e	e4adbaa975b0	옮김	사람	entity.spawn.SpawnPlacements
 30be2ec14412	493393d36e7e	옮김	사람	entity.spawn.SpawnPlacements
 437024249bab	f076265ebd65	옮김	사람	entity.spawn.SpawnPlacements
@@ -1160,90 +1169,104 @@ fc22eec8d098	e69b313083da	옮김	사람	recipe.StackedContents$Picker
 f4c8a04e7bbd	90407989442f	옮김	이름	recipe.StackedContents$Picker#tryPick
 49428fc93dd2	6ecfd6e1fe6a	옮김	이름	recipe.StackedContents$Picker#visit
 89a6684f557b	2c33707ee54d	옮김	사람	trade.VillagerTrades#enchantBookForEmeralds
-f157a8cc9064	508d80af5a6e	옮김	사람	trade.VillagerTrades#enchantedItemForEmeralds
-31a6374ebc5a	6c882fcc68a6	옮김	사람	trade.VillagerTrades#tippedArrowForItemsAndEmeralds
+f157a8cc9064	ec09e3b8c677	옮김	사람	trade.VillagerTrades#enchantedItemForEmeralds
+31a6374ebc5a	ce0214891387	옮김	사람	trade.VillagerTrades#tippedArrowForItemsAndEmeralds
 140c35d0c3c2	44850cb7a264	옮김	주석	world.Region#throwItem
-9d8e345ca1af	c305609e6aad	옮김	주석	world.Region#useItemOnEntity
+9d8e345ca1af	b4abfa19a3c4	옮김	주석	world.Region#useItemOnEntity
 c4124b42c924	71ba23fb9339	옮김	이름	world.poi.PoiManager#<init>
 3bb5375ccf98	44fe32ce9538	옮김	이름	world.poi.PoiManager#getInChunk
 6fdedd765b4c	b64cfc8606e3	옮김	사람	world.poi.PoiRecord
 7c9440c09614	f372a5e38ebf	옮김	사람	world.poi.PoiSection#load,world.poi.PoiSection#save
-b2184930e904	ee63df62df09	옮김	사람	world.poi.PoiTypes#reg
+b2184930e904	7a4a1aa91608	옮김	사람	world.poi.PoiTypes#reg
 f4beb053bcbf	cf2bbf3f8bfb	옮김	이름	world.raid.Raid#<clinit>
 2c4f39e7a977	d2bb562b4f18	옮김	이름	world.raid.Raid#findRandomSpawnPos
 956700f03d7f	c2dfa2d50ee4	옮김	이름	world.raid.Raid#getValidSpawnPos
 c5e2bda87687	0e35a490db05	옮김	이름	world.raid.Raid#setLeader
-deeec9283255	aa1c7f67ad87	옮김	이름	world.raid.Raid#spawnGroup
+deeec9283255	e580f313e649	옮김	이름	world.raid.Raid#spawnGroup
 4f72ba60ff72	a31948ef89b6	옮김	이름	world.raid.Raid#tick
 e200faeea7d2	ef3e5331e279	옮김	이름	world.raid.Raid#updateRaiders
 19de0e4fd422	01ae6d2557b0	옮김	사람	world.raid.Raids
 b8e626ba1f25	d3d021879f49	옮김	사람	world.raid.Raids
+144e81c8b371	3a615b159abf	표	사람	tables
+41201923c03f	840403bff0f9	표	사람	tables
+43947dd5dcdf	92e9902db77f	표	사람	tables
+52db98bc4644	375ea2b7b22f	표	사람	tables
 54b51ef983bd	232d1097759f	표	사람	tables
-af5f0eee63e3	4387aa1660db	표	사람	tables
+5616690d1bbe	adc739f2c069	표	사람	tables
+7c6a0c2deef7	678ecca76f87	표	사람	tables
+93989f81ed94	7305768d4701	표	사람	tables
+af5f0eee63e3	b6cb056a94ca	표	사람	tables
 b6c9d4b46f51	ef5ec4229462	표	사람	tables
 c475a1ea4626	d9f5e4aa5b07	표	사람	tables
-cd50ccd52b1a	a1ff4233358f	표	사람	tables
+c4ade9e1b3ac	7d3325afa143	표	사람	tables
+cd50ccd52b1a	dad3e691a742	표	사람	tables
 e377b0f9988e	602a36019b2f	표	사람	tables
-3980f81243ee	aa23fa4f5aa6	해당없음	사람	바닐라에서도 부르는 곳이 없다
-3cf888db9063	ac9d695b9d24	해당없음	사람	바닐라에서도 부르는 곳이 없다
-ead2991efbe1	6ae1d3061909	해당없음	사람	바닐라에서도 부르는 곳이 없다
-83619ca5ffec	9cdb2ac6d5b7	해당없음	사람	컴파일러가 만든 switch 표
-9e010a507108	c77931fa1c7a	해당없음	사람	컴파일러가 만든 switch 표
-ef7e22f3412a	63f8e5b4977c	해당없음	사람	컴파일러가 만든 switch 표
+039683213e35	-	해당없음	사람	1.21.3 에서 사라져 정리함
+03c592acca6f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+09e52eff5078	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0bf06582ee91	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0d59a18cda83	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0fa49b6d2a92	-	해당없음	사람	1.21.3 에서 사라져 정리함
+10311077116d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1b40060940a3	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2dc7d675e79e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+310abe2b1e74	-	해당없음	사람	1.21.3 에서 사라져 정리함
+37783d76fe56	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3980f81243ee	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3cf888db9063	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4ce96b51494a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4e150f1e243f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4ea0dd4a245c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5477af40d323	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5d90a15aa1b1	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6e3d85b033b8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7086976fffda	-	해당없음	사람	1.21.3 에서 사라져 정리함
+761871cbdda7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+76e58a4c1a13	-	해당없음	사람	1.21.3 에서 사라져 정리함
+774adbbdea0e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+82d5e76b4031	-	해당없음	사람	1.21.3 에서 사라져 정리함
+83619ca5ffec	-	해당없음	사람	1.21.3 에서 사라져 정리함
+87bd684a2a35	-	해당없음	사람	1.21.3 에서 사라져 정리함
+899a76256467	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8c80071ed28d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8cc4bee1a527	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8eebc6c0231b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+941e5d516a18	-	해당없음	사람	1.21.3 에서 사라져 정리함
+97a2620a054c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9e010a507108	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a424ec522423	-	해당없음	사람	1.21.3 에서 사라져 정리함
+bf229d3e51db	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c3c1ce7b3e62	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d24f92e5a5ce	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e7049abbbc81	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ead2991efbe1	-	해당없음	사람	1.21.3 에서 사라져 정리함
+eb6f0cf714a2	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ef7e22f3412a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f28daad8b47b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f6371b92d797	-	해당없음	사람	1.21.3 에서 사라져 정리함
 034c3770965e	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
-039683213e35	e4dbb104b9fe	해당없음	사람	클라이언트 화면에서만 쓴다
-03c592acca6f	d3207f817a52	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	69ddc617e6b0	해당없음	사람	클라이언트 화면에서만 쓴다
-09e52eff5078	6468d0b0a806	해당없음	사람	클라이언트 화면에서만 쓴다
-0bf06582ee91	c194625640e4	해당없음	사람	클라이언트 화면에서만 쓴다
-0d59a18cda83	633eb1c05c49	해당없음	사람	클라이언트 화면에서만 쓴다
-0fa49b6d2a92	adfd18b97ee3	해당없음	사람	클라이언트 화면에서만 쓴다
-10311077116d	00b287bd2bc0	해당없음	사람	클라이언트 화면에서만 쓴다
 1ac812d1d87f	cfa78f337597	해당없음	사람	클라이언트 화면에서만 쓴다
-1b40060940a3	7523ca736962	해당없음	사람	클라이언트 화면에서만 쓴다
 208cc097a3f8	c194625640e4	해당없음	사람	클라이언트 화면에서만 쓴다
 284245a2621b	9bf4d442261a	해당없음	사람	클라이언트 화면에서만 쓴다
 2958201f4b68	1c2bbc9fc8c8	해당없음	사람	클라이언트 화면에서만 쓴다
-2dc7d675e79e	cd6343e9df6a	해당없음	사람	클라이언트 화면에서만 쓴다
 2f5861860e41	65b9e7b3a4f8	해당없음	사람	클라이언트 화면에서만 쓴다
-310abe2b1e74	7323df98b888	해당없음	사람	클라이언트 화면에서만 쓴다
-37e1f20b060e	c78d99647c17	해당없음	사람	클라이언트 화면에서만 쓴다
+37e1f20b060e	3c86af5df73d	해당없음	사람	클라이언트 화면에서만 쓴다
 41bb8856d805	645edaee3824	해당없음	사람	클라이언트 화면에서만 쓴다
-4ea0dd4a245c	6759bc26edd7	해당없음	사람	클라이언트 화면에서만 쓴다
-5477af40d323	7f3ab5ef5010	해당없음	사람	클라이언트 화면에서만 쓴다
-5d90a15aa1b1	a3dbf0c9c78c	해당없음	사람	클라이언트 화면에서만 쓴다
 5fabe312c517	2e9a45e5f7a8	해당없음	사람	클라이언트 화면에서만 쓴다
 695f7122b97d	6e870faea55a	해당없음	사람	클라이언트 화면에서만 쓴다
-6e3d85b033b8	f6aa68f98b96	해당없음	사람	클라이언트 화면에서만 쓴다
 713bcf0dc699	287e6174343d	해당없음	사람	클라이언트 화면에서만 쓴다
-761871cbdda7	ccadc7ba3838	해당없음	사람	클라이언트 화면에서만 쓴다
-76e58a4c1a13	b4a7b2948dc9	해당없음	사람	클라이언트 화면에서만 쓴다
-774adbbdea0e	01f05f865b64	해당없음	사람	클라이언트 화면에서만 쓴다
 7f4fb3c73afc	ffe31ce1dd9d	해당없음	사람	클라이언트 화면에서만 쓴다
-82d5e76b4031	d11c87208145	해당없음	사람	클라이언트 화면에서만 쓴다
 842623ed381d	a1bc58b39b2f	해당없음	사람	클라이언트 화면에서만 쓴다
 8517e9b573e8	b0f15c408907	해당없음	사람	클라이언트 화면에서만 쓴다
-87bd684a2a35	ff64aca4d26f	해당없음	사람	클라이언트 화면에서만 쓴다
-8c80071ed28d	44cf8a165d58	해당없음	사람	클라이언트 화면에서만 쓴다
-8cc4bee1a527	3144484ca804	해당없음	사람	클라이언트 화면에서만 쓴다
 8e386899548c	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
-941e5d516a18	970c686447cd	해당없음	사람	클라이언트 화면에서만 쓴다
-97a2620a054c	a0605f02b40a	해당없음	사람	클라이언트 화면에서만 쓴다
-a424ec522423	dcf1bd9be216	해당없음	사람	클라이언트 화면에서만 쓴다
 a539d20d5689	3fd7c93cc8a8	해당없음	사람	클라이언트 화면에서만 쓴다
 b847a298fe18	9cddf5a5f79d	해당없음	사람	클라이언트 화면에서만 쓴다
-bf229d3e51db	82d96954a481	해당없음	사람	클라이언트 화면에서만 쓴다
-c3c1ce7b3e62	6830f931acdf	해당없음	사람	클라이언트 화면에서만 쓴다
 d07525c46bf2	adfd18b97ee3	해당없음	사람	클라이언트 화면에서만 쓴다
 d4e754367b8a	9d44208f86b6	해당없음	사람	클라이언트 화면에서만 쓴다
 d4f49e2b04df	4784012c2c72	해당없음	사람	클라이언트 화면에서만 쓴다
 da34aadf15c0	d3207f817a52	해당없음	사람	클라이언트 화면에서만 쓴다
 dc4060b08aa7	6830f931acdf	해당없음	사람	클라이언트 화면에서만 쓴다
 e52640c035cb	42f023f38251	해당없음	사람	클라이언트 화면에서만 쓴다
-e7049abbbc81	66d74a035f35	해당없음	사람	클라이언트 화면에서만 쓴다
 eb09481241c9	cd6343e9df6a	해당없음	사람	클라이언트 화면에서만 쓴다
-eb6f0cf714a2	bc1ae353d277	해당없음	사람	클라이언트 화면에서만 쓴다
-f28daad8b47b	58e065d710d0	해당없음	사람	클라이언트 화면에서만 쓴다
 f8589d4e9bcd	6de773861b18	해당없음	사람	클라이언트 화면에서만 쓴다
-8eebc6c0231b	e953cadeff90	해당없음	사람	클라이언트가 조종한다
-d24f92e5a5ce	2390c396d9cd	해당없음	사람	클라이언트가 조종한다

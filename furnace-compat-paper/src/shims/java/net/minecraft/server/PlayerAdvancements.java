@@ -271,7 +271,7 @@ class PlayerAdvancements {
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("net.minecraft.server.PlayerAdvancements");
     /** 1.21.1 세계 데이터 판. 이보다 낮은 파일은 올리지 않고 그대로 둔다. */
-    private static final int DATA_VERSION = 3955;
+    private static final int DATA_VERSION = org.domi.furnace.api.GameVersion.DATA_VERSION;
 
     private static org.bukkit.advancement.Advancement furnaceBukkit(AdvancementHolder advancement) {
         var id = advancement.id();

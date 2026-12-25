@@ -4,13 +4,13 @@ import net.minecraft.core.Holder;
 import org.domi.furnace.compat.nms.NmsSounds;
 
 /**
- * 바닐라 소리 상수(Mojang 이름 shim, easy-nms E4c-1b). 필드 1603개 — 선언 순서·필드 타입(SoundEvent · Holder.Reference · Holder)은 바닐라 1.21.1 서버 jar 의
+ * 바닐라 소리 상수(Mojang 이름 shim, easy-nms E4c-1b). 필드 1629개 — 선언 순서·필드 타입(SoundEvent · Holder.Reference · Holder)은 바닐라 1.21.3 서버 jar 의
  * SoundEvents 에서 옮겼고, 소리 이름은 서버 내장 레지스트리(builtin-1.21.3.txt, 바닐라 번호 순)와 같다. 값은 {@code BuiltInRegistries.SOUND_EVENT} 의 같은 객체다.
- * 필드 이름은 규칙(앞의 entity·block·item·event·particle·enchant 마디를 떼고 점을 _ 로)과 예외 표로 만들고, 1.21.1 Mojang 이름 디컴파일 소스와
+ * 필드 이름은 규칙(앞의 entity·block·item·event·particle·enchant 마디를 떼고 점을 _ 로)과 예외 표로 만들었고, 1.21.1 때 Mojang 이름 디컴파일 소스와
  * 1603개 모두 대조했다(PR #263 검토, docs/feature-parity/context-notes/2026-11-12-easy-nms-e4c.md).
  * {@code GOAT_HORN_SOUND_VARIANTS}(Guava ImmutableList)는 두지 않았다 — 서버 제공 Guava 는 그것을 쓰는 플러그인이 있을 때만 붙어, 필드 타입이
  * ImmutableList 면 Guava 가 없을 때 {@code SoundEvents.class.getFields()} 같은 리플렉션이 NoClassDefFoundError 로 깨진다. 부르면 없는 필드다.
- * <p>일회성 생성기로 만든 파일이다(필드 종류 목록이 바닐라 jar 에서 나와 생성기는 커밋하지 않는다). 고칠 때는 문서의 이름 예외 표도 함께 고친다.
+ * <p>일회성 생성기로 만든 파일이다(필드 종류 목록이 바닐라 jar 에서 나와 생성기는 커밋하지 않는다). 1.21.3 은 이름 푼 바닐라 클래스의 필드 이름과 소리 이름을 그대로 다시 뽑았다.
  */
 public final class SoundEvents {
 
@@ -226,6 +226,7 @@ public final class SoundEvents {
     public static final SoundEvent BUBBLE_COLUMN_UPWARDS_INSIDE = NmsSounds.event("block.bubble_column.upwards_inside");
     public static final SoundEvent BUBBLE_COLUMN_WHIRLPOOL_AMBIENT = NmsSounds.event("block.bubble_column.whirlpool_ambient");
     public static final SoundEvent BUBBLE_COLUMN_WHIRLPOOL_INSIDE = NmsSounds.event("block.bubble_column.whirlpool_inside");
+    public static final SoundEvent BUBBLE_POP = NmsSounds.event("ui.hud.bubble_pop");
     public static final SoundEvent BUCKET_EMPTY = NmsSounds.event("item.bucket.empty");
     public static final SoundEvent BUCKET_EMPTY_AXOLOTL = NmsSounds.event("item.bucket.empty_axolotl");
     public static final SoundEvent BUCKET_EMPTY_FISH = NmsSounds.event("item.bucket.empty_fish");
@@ -240,6 +241,7 @@ public final class SoundEvents {
     public static final SoundEvent BUCKET_FILL_TADPOLE = NmsSounds.event("item.bucket.fill_tadpole");
     public static final SoundEvent BUNDLE_DROP_CONTENTS = NmsSounds.event("item.bundle.drop_contents");
     public static final SoundEvent BUNDLE_INSERT = NmsSounds.event("item.bundle.insert");
+    public static final SoundEvent BUNDLE_INSERT_FAIL = NmsSounds.event("item.bundle.insert_fail");
     public static final SoundEvent BUNDLE_REMOVE_ONE = NmsSounds.event("item.bundle.remove_one");
     public static final SoundEvent CAKE_ADD_CANDLE = NmsSounds.event("block.cake.add_candle");
     public static final SoundEvent CALCITE_BREAK = NmsSounds.event("block.calcite.break");
@@ -388,6 +390,24 @@ public final class SoundEvents {
     public static final SoundEvent COW_STEP = NmsSounds.event("entity.cow.step");
     public static final SoundEvent CRAFTER_CRAFT = NmsSounds.event("block.crafter.craft");
     public static final SoundEvent CRAFTER_FAIL = NmsSounds.event("block.crafter.fail");
+    public static final SoundEvent CREAKING_AMBIENT = NmsSounds.event("entity.creaking.ambient");
+    public static final SoundEvent CREAKING_ACTIVATE = NmsSounds.event("entity.creaking.activate");
+    public static final SoundEvent CREAKING_DEACTIVATE = NmsSounds.event("entity.creaking.deactivate");
+    public static final SoundEvent CREAKING_ATTACK = NmsSounds.event("entity.creaking.attack");
+    public static final SoundEvent CREAKING_DEATH = NmsSounds.event("entity.creaking.death");
+    public static final SoundEvent CREAKING_STEP = NmsSounds.event("entity.creaking.step");
+    public static final SoundEvent CREAKING_FREEZE = NmsSounds.event("entity.creaking.freeze");
+    public static final SoundEvent CREAKING_UNFREEZE = NmsSounds.event("entity.creaking.unfreeze");
+    public static final SoundEvent CREAKING_SPAWN = NmsSounds.event("entity.creaking.spawn");
+    public static final SoundEvent CREAKING_SWAY = NmsSounds.event("entity.creaking.sway");
+    public static final SoundEvent CREAKING_HEART_BREAK = NmsSounds.event("block.creaking_heart.break");
+    public static final SoundEvent CREAKING_HEART_FALL = NmsSounds.event("block.creaking_heart.fall");
+    public static final SoundEvent CREAKING_HEART_HIT = NmsSounds.event("block.creaking_heart.hit");
+    public static final SoundEvent CREAKING_HEART_HURT = NmsSounds.event("block.creaking_heart.hurt");
+    public static final SoundEvent CREAKING_HEART_PLACE = NmsSounds.event("block.creaking_heart.place");
+    public static final SoundEvent CREAKING_HEART_STEP = NmsSounds.event("block.creaking_heart.step");
+    public static final SoundEvent CREAKING_HEART_IDLE = NmsSounds.event("block.creaking_heart.idle");
+    public static final SoundEvent CREAKING_HEART_SPAWN = NmsSounds.event("block.creaking_heart.spawn");
     public static final SoundEvent CREEPER_DEATH = NmsSounds.event("entity.creeper.death");
     public static final SoundEvent CREEPER_HURT = NmsSounds.event("entity.creeper.hurt");
     public static final SoundEvent CREEPER_PRIMED = NmsSounds.event("entity.creeper.primed");
@@ -590,8 +610,8 @@ public final class SoundEvents {
     public static final SoundEvent GENERIC_BIG_FALL = NmsSounds.event("entity.generic.big_fall");
     public static final SoundEvent GENERIC_BURN = NmsSounds.event("entity.generic.burn");
     public static final SoundEvent GENERIC_DEATH = NmsSounds.event("entity.generic.death");
-    public static final SoundEvent GENERIC_DRINK = NmsSounds.event("entity.generic.drink");
-    public static final SoundEvent GENERIC_EAT = NmsSounds.event("entity.generic.eat");
+    public static final Holder.Reference<SoundEvent> GENERIC_DRINK = NmsSounds.reference("entity.generic.drink");
+    public static final Holder.Reference<SoundEvent> GENERIC_EAT = NmsSounds.reference("entity.generic.eat");
     public static final Holder.Reference<SoundEvent> GENERIC_EXPLODE = NmsSounds.reference("entity.generic.explode");
     public static final SoundEvent GENERIC_EXTINGUISH_FIRE = NmsSounds.event("entity.generic.extinguish_fire");
     public static final SoundEvent GENERIC_HURT = NmsSounds.event("entity.generic.hurt");
@@ -633,7 +653,6 @@ public final class SoundEvents {
     public static final SoundEvent GOAT_PREPARE_RAM = NmsSounds.event("entity.goat.prepare_ram");
     public static final SoundEvent GOAT_RAM_IMPACT = NmsSounds.event("entity.goat.ram_impact");
     public static final SoundEvent GOAT_HORN_BREAK = NmsSounds.event("entity.goat.horn_break");
-    public static final SoundEvent GOAT_HORN_PLAY = NmsSounds.event("item.goat_horn.play");
     public static final SoundEvent GOAT_SCREAMING_AMBIENT = NmsSounds.event("entity.goat.screaming.ambient");
     public static final SoundEvent GOAT_SCREAMING_DEATH = NmsSounds.event("entity.goat.screaming.death");
     public static final SoundEvent GOAT_SCREAMING_EAT = NmsSounds.event("entity.goat.screaming.eat");
@@ -642,7 +661,6 @@ public final class SoundEvents {
     public static final SoundEvent GOAT_SCREAMING_MILK = NmsSounds.event("entity.goat.screaming.milk");
     public static final SoundEvent GOAT_SCREAMING_PREPARE_RAM = NmsSounds.event("entity.goat.screaming.prepare_ram");
     public static final SoundEvent GOAT_SCREAMING_RAM_IMPACT = NmsSounds.event("entity.goat.screaming.ram_impact");
-    public static final SoundEvent GOAT_SCREAMING_HORN_BREAK = NmsSounds.event("entity.goat.screaming.horn_break");
     public static final SoundEvent GOAT_STEP = NmsSounds.event("entity.goat.step");
     public static final SoundEvent GRASS_BREAK = NmsSounds.event("block.grass.break");
     public static final SoundEvent GRASS_FALL = NmsSounds.event("block.grass.fall");
@@ -721,11 +739,11 @@ public final class SoundEvents {
     public static final SoundEvent HONEY_BLOCK_SLIDE = NmsSounds.event("block.honey_block.slide");
     public static final SoundEvent HONEY_BLOCK_STEP = NmsSounds.event("block.honey_block.step");
     public static final SoundEvent HONEYCOMB_WAX_ON = NmsSounds.event("item.honeycomb.wax_on");
-    public static final SoundEvent HONEY_DRINK = NmsSounds.event("item.honey_bottle.drink");
+    public static final Holder.Reference<SoundEvent> HONEY_DRINK = NmsSounds.reference("item.honey_bottle.drink");
     public static final int GOAT_HORN_VARIANT_COUNT = 8;
     public static final SoundEvent HORSE_AMBIENT = NmsSounds.event("entity.horse.ambient");
     public static final SoundEvent HORSE_ANGRY = NmsSounds.event("entity.horse.angry");
-    public static final SoundEvent HORSE_ARMOR = NmsSounds.event("entity.horse.armor");
+    public static final Holder.Reference<SoundEvent> HORSE_ARMOR = NmsSounds.reference("entity.horse.armor");
     public static final SoundEvent HORSE_BREATHE = NmsSounds.event("entity.horse.breathe");
     public static final SoundEvent HORSE_DEATH = NmsSounds.event("entity.horse.death");
     public static final SoundEvent HORSE_EAT = NmsSounds.event("entity.horse.eat");
@@ -1020,9 +1038,10 @@ public final class SoundEvents {
     public static final SoundEvent OCELOT_HURT = NmsSounds.event("entity.ocelot.hurt");
     public static final SoundEvent OCELOT_AMBIENT = NmsSounds.event("entity.ocelot.ambient");
     public static final SoundEvent OCELOT_DEATH = NmsSounds.event("entity.ocelot.death");
-    public static final SoundEvent OMINOUS_BOTTLE_DISPOSE = NmsSounds.event("item.ominous_bottle.dispose");
+    public static final Holder.Reference<SoundEvent> OMINOUS_BOTTLE_DISPOSE = NmsSounds.reference("item.ominous_bottle.dispose");
     public static final SoundEvent PAINTING_BREAK = NmsSounds.event("entity.painting.break");
     public static final SoundEvent PAINTING_PLACE = NmsSounds.event("entity.painting.place");
+    public static final SoundEvent PALE_HANGING_MOSS_IDLE = NmsSounds.event("block.pale_hanging_moss.idle");
     public static final SoundEvent PANDA_PRE_SNEEZE = NmsSounds.event("entity.panda.pre_sneeze");
     public static final SoundEvent PANDA_SNEEZE = NmsSounds.event("entity.panda.sneeze");
     public static final SoundEvent PANDA_AMBIENT = NmsSounds.event("entity.panda.ambient");
@@ -1042,6 +1061,7 @@ public final class SoundEvents {
     public static final SoundEvent PARROT_IMITATE_BLAZE = NmsSounds.event("entity.parrot.imitate.blaze");
     public static final SoundEvent PARROT_IMITATE_BOGGED = NmsSounds.event("entity.parrot.imitate.bogged");
     public static final SoundEvent PARROT_IMITATE_BREEZE = NmsSounds.event("entity.parrot.imitate.breeze");
+    public static final SoundEvent PARROT_IMITATE_CREAKING = NmsSounds.event("entity.parrot.imitate.creaking");
     public static final SoundEvent PARROT_IMITATE_CREEPER = NmsSounds.event("entity.parrot.imitate.creeper");
     public static final SoundEvent PARROT_IMITATE_DROWNED = NmsSounds.event("entity.parrot.imitate.drowned");
     public static final SoundEvent PARROT_IMITATE_ELDER_GUARDIAN = NmsSounds.event("entity.parrot.imitate.elder_guardian");
@@ -1306,6 +1326,11 @@ public final class SoundEvents {
     public static final SoundEvent SOUL_SOIL_HIT = NmsSounds.event("block.soul_soil.hit");
     public static final SoundEvent SOUL_SOIL_FALL = NmsSounds.event("block.soul_soil.fall");
     public static final Holder.Reference<SoundEvent> SOUL_ESCAPE = NmsSounds.reference("particle.soul_escape");
+    public static final SoundEvent SPAWNER_BREAK = NmsSounds.event("block.spawner.break");
+    public static final SoundEvent SPAWNER_FALL = NmsSounds.event("block.spawner.fall");
+    public static final SoundEvent SPAWNER_HIT = NmsSounds.event("block.spawner.hit");
+    public static final SoundEvent SPAWNER_PLACE = NmsSounds.event("block.spawner.place");
+    public static final SoundEvent SPAWNER_STEP = NmsSounds.event("block.spawner.step");
     public static final SoundEvent SPORE_BLOSSOM_BREAK = NmsSounds.event("block.spore_blossom.break");
     public static final SoundEvent SPORE_BLOSSOM_FALL = NmsSounds.event("block.spore_blossom.fall");
     public static final SoundEvent SPORE_BLOSSOM_HIT = NmsSounds.event("block.spore_blossom.hit");

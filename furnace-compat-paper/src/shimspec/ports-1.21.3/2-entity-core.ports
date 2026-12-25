@@ -204,7 +204,6 @@ class net.minecraft.world.entity.monster.ZombieVillager = entity.ZombieVillager 
   setVillagerXp(I)V -> setVillagerXp check=entity
 class net.minecraft.world.entity.animal.Squid = entity.Squid kind=entity
   hasMovementVector()Z -> hasMovementVector check=entity
-# TODO(1.21.3 shim)   setMovementVector(FFF)V -> setMovementVector check=entity
 class net.minecraft.world.entity.vehicle.AbstractMinecart = entity.AbstractMinecart kind=entity
   isOnRails()Z -> isOnRails check=entity
 # 7차(2026-12-04): 엔티티 공통(무적·레일 쿨다운·불 시간)·아이템 줍기 지연·위더 곁다리 표적·보트 노·판다·아르마딜로 겁먹음·크리퍼 머리 드롭·슬라임 작음 —
@@ -222,9 +221,9 @@ class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
 class net.minecraft.world.entity.boss.wither.WitherBoss = entity.WitherBoss kind=entity
   getAlternativeTarget(I)I -> getAlternativeTarget check=entity
   setAlternativeTarget(II)V -> setAlternativeTarget check=entity
-class net.minecraft.world.entity.vehicle.Boat = entity.Boat kind=entity
-# TODO(1.21.3 shim)   setPaddleState(ZZ)V -> setPaddleState check=entity
-# TODO(1.21.3 shim)   getPaddleState(I)Z -> getPaddleState check=entity
+class net.minecraft.world.entity.vehicle.AbstractBoat = entity.Boat kind=entity
+  setPaddleState(ZZ)V -> setPaddleState check=entity
+  getPaddleState(I)Z -> getPaddleState check=entity
 class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
   isScared()Z -> isScared check=entity
 class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity

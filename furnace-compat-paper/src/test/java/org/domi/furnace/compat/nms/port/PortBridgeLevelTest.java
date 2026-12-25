@@ -131,10 +131,10 @@ class PortBridgeLevelTest {
         BlockPos p = new BlockPos(baseX + 3, Y, baseZ + 3);
         int stone = org.domi.furnace.server.block.Blocks.get().blockOf(Blocks.STONE.furnaceBaseStateId());
         assertFalse(on(p, () -> serverLevel(p).hasScheduledTick(pos(p), stone)));
-        run(p, () -> LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, Blocks.STONE, 40));
+        run(p, () -> LevelChunkStoragePorts.ScheduledTickAccess$scheduleTick(level, p, Blocks.STONE, 40));
         assertTrue(on(p, () -> serverLevel(p).hasScheduledTick(pos(p), stone)), "scheduled on the owner thread");
         BlockPos q = new BlockPos(baseX + 5, Y, baseZ + 3);
-        LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, q, Blocks.STONE, 40);   // 시험 스레드(틱 스레드 아님): 주인에게 넘겨 기다린다
+        LevelChunkStoragePorts.ScheduledTickAccess$scheduleTick(level, q, Blocks.STONE, 40);   // 시험 스레드(틱 스레드 아님): 주인에게 넘겨 기다린다
         assertTrue(on(q, () -> serverLevel(q).hasScheduledTick(pos(q), stone)), "scheduled after waiting for the owner");
     }
 
@@ -143,7 +143,7 @@ class PortBridgeLevelTest {
         BlockPos p = new BlockPos(baseX + 7, Y, baseZ + 3);
         RuntimeException e = server.onGlobal(() -> {
             try {
-                LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, Blocks.STONE, 40);
+                LevelChunkStoragePorts.ScheduledTickAccess$scheduleTick(level, p, Blocks.STONE, 40);
                 return null;
             } catch (RuntimeException x) {
                 return x;
@@ -155,8 +155,8 @@ class PortBridgeLevelTest {
     @Test
     void blockArgumentMustBeABlock() {
         BlockPos p = new BlockPos(baseX + 9, Y, baseZ + 3);
-        assertThrows(UnsupportedNmsCall.class, () -> run(p, () -> LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, new Object(), 1)));
-        assertThrows(NullPointerException.class, () -> run(p, () -> LevelChunkStoragePorts.LevelAccessor$scheduleTick(level, p, (Block) null, 1)));
+        assertThrows(UnsupportedNmsCall.class, () -> run(p, () -> LevelChunkStoragePorts.ScheduledTickAccess$scheduleTick(level, p, new Object(), 1)));
+        assertThrows(NullPointerException.class, () -> run(p, () -> LevelChunkStoragePorts.ScheduledTickAccess$scheduleTick(level, p, (Block) null, 1)));
     }
 
     // ───────────── kind=blockentity, check=pos ─────────────

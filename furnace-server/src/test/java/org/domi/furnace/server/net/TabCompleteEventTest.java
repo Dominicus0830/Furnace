@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TabCompleteEventTest {
 
-    private static final int SUGGEST_REQUEST = 0x0B, SUGGEST_RESPONSE = 0x10;
+    private static final int SUGGEST_REQUEST = org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, SUGGEST_RESPONSE = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS;
 
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;

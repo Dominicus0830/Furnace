@@ -141,7 +141,7 @@ class RidingTest {
         assertEquals(5, Types.readVarInt(b));
         assertEquals(129, Types.readVarInt(b));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x5F, SetPassengers.ID);
+        assertEquals(0x65, SetPassengers.ID);
         ByteBuf m = Unpooled.buffer();
         new org.domi.furnace.server.net.protocol.play.MoveVehicle(1.5, 2.5, 3.5, 90.0F, -10.0F).write(m);
         assertEquals(1.5, m.readDouble());

@@ -136,15 +136,15 @@ class ConnectionDefenseTest {
     void commandLength_tighterLimitKicks_vanillaLimitStays() {
         Rig tight = rig(limits("limits.command-length", "10"));
         tight.handler.state(ConnectionState.PLAY);
-        tight.ch.writeInbound(frame(0x04, b -> Types.writeString(b, "x".repeat(11))));
+        tight.ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, "x".repeat(11))));
         assertFalse(tight.ch.isOpen(), "11자 명령은 상한 10 을 넘는다");
         tight.ch.finishAndReleaseAll();
 
         Rig vanilla = rig(ConnectionLimits.DEFAULT);
         vanilla.handler.state(ConnectionState.PLAY);
-        vanilla.ch.writeInbound(frame(0x04, b -> Types.writeString(b, "x".repeat(256))));
+        vanilla.ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, "x".repeat(256))));
         assertTrue(vanilla.ch.isOpen(), "256자(바닐라 상한)는 받는다");
-        vanilla.ch.writeInbound(frame(0x04, b -> Types.writeString(b, "x".repeat(257))));
+        vanilla.ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, "x".repeat(257))));
         assertFalse(vanilla.ch.isOpen(), "257자는 바닐라처럼 거부");
         vanilla.ch.finishAndReleaseAll();
     }

@@ -23,7 +23,7 @@ class LevelParticlesTest {
 
     @Test
     void id_and_registry_matchVanilla() {
-        assertEquals(41, LevelParticles.ID);   // packets.json: minecraft:level_particles = 41
+        assertEquals(42, LevelParticles.ID);   // packets.json: minecraft:level_particles
         assertEquals(109, ParticleOptions.Registry.names().size());
         assertEquals(13, ParticleOptions.Registry.id("minecraft:dust"));
         assertEquals(34, ParticleOptions.Registry.id("minecraft:sculk_soul"));

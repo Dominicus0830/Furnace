@@ -114,7 +114,7 @@ class ItemEffectsTest {
     void openBookPacketBytes() {
         var buf = Unpooled.buffer();
         new OpenBook(1).write(buf);
-        assertEquals(0x32, OpenBook.ID);
+        assertEquals(0x34, OpenBook.ID);
         assertArrayEquals(new byte[] {1}, java.util.Arrays.copyOf(buf.array(), buf.readableBytes()));
     }
 

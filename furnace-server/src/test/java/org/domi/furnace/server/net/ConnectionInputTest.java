@@ -238,7 +238,8 @@ class ConnectionInputTest {
         while ((o = ch.readOutbound()) != null) {
             ByteBuf bb = (ByteBuf) o;
             if (Types.readVarInt(bb) == SyncPlayerPosition.ID) {
-                bb.skipBytes(24);                       // x,y,z
+                Types.readVarInt(bb);                   // 텔레포트 번호
+                bb.skipBytes(48);                       // 위치·속도
                 rot = new float[]{bb.readFloat(), bb.readFloat()};
             }
             bb.release();
@@ -278,7 +279,7 @@ class ConnectionInputTest {
                 0, -60, 0, 0f, 0f, true, saved);
         join(new SpawnPoint(0, -60, 0, 0f));
         assertEquals(1, count(joinOut, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CONTAINER_SET_CONTENT), "container 0 내용이 접속 때 전송돼야 한다");
-        assertEquals(1, count(joinOut, 0x53), "선택 슬롯(Set Held Item)이 전송돼야 한다");
+        assertEquals(1, count(joinOut, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_HELD_SLOT), "선택 슬롯(Set Held Item)이 전송돼야 한다");
     }
 
     private static void writeStrictSlot(ByteBuf b, int count, int itemId, int numAdd) {
@@ -487,8 +488,8 @@ class ConnectionInputTest {
         List<int[]> out = drainOutbound();
         int open = -1, content = -1;
         for (int i = 0; i < out.size(); i++) {
-            if (out.get(i)[0] == 0x33 && open < 0) open = i;
-            if (out.get(i)[0] == 0x13 && content < 0) content = i;
+            if (out.get(i)[0] == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_OPEN_SCREEN && open < 0) open = i;
+            if (out.get(i)[0] == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CONTAINER_SET_CONTENT && content < 0) content = i;
         }
         assertTrue(open >= 0 && content > open, "open_screen 뒤에 container_set_content");
     }
@@ -753,7 +754,7 @@ class ConnectionInputTest {
         p.awardStat("minecraft:crafted:minecraft:stick", 4);
         drainOutbound();
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> Types.writeVarInt(b, 1)));
-        assertEquals(1, count(drainOutbound(), 0x04));
+        assertEquals(1, count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_AWARD_STATS));
     }
 
     @Test

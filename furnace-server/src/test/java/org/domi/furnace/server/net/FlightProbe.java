@@ -33,7 +33,7 @@ class FlightProbe {
                     ByteBuf f = c.read();
                     int id = Types.readVarInt(f);
                     switch (id) {
-                        case 0x27 -> {
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT -> {
                             int x = f.readInt(), z = f.readInt();
                             long k = key(x, z);
                             have.add(k);
@@ -41,15 +41,14 @@ class FlightProbe {
                             Long t = wanted.remove(k);
                             if (t != null) latencies.add(System.nanoTime() - t);
                         }
-                        case 0x21 -> { long k = f.readLong(); have.remove(key((int) k, (int) (k >> 32))); have.remove(k); }
-                        case 0x0C -> { batches.incrementAndGet(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(64f)); }
-                        case 0x26 -> { long v = f.readLong(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
-                        case 0x40 -> {
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_FORGET_LEVEL_CHUNK -> { long k = f.readLong(); have.remove(key((int) k, (int) (k >> 32))); have.remove(k); }
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED -> { batches.incrementAndGet(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(64f)); }
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE -> { long v = f.readLong(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {
+                            teleport.set(Types.readVarInt(f));
                             synchronized (lock) {
                                 pos[0] = f.readDouble(); pos[1] = f.readDouble(); pos[2] = f.readDouble();
                             }
-                            f.readFloat(); f.readFloat(); f.readByte();
-                            teleport.set(Types.readVarInt(f));
                             resyncs.incrementAndGet();
                             if (resyncs.get() > 1) { int tid = teleport.get(); c.write(0x00, b -> Types.writeVarInt(b, tid)); }
                         }

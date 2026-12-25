@@ -48,13 +48,14 @@ class ScenarioBot {
                     ByteBuf f = c.read();
                     int id = Types.readVarInt(f);
                     switch (id) {
-                        case 0x26 -> { long v = f.readLong(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }          // keep_alive
-                        case 0x0C -> c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(64f));                                     // chunk_batch_finished
-                        case 0x40 -> {                                                                          // player_position
-                            double x = f.readDouble(), y = f.readDouble(), z = f.readDouble();
-                            float yaw = f.readFloat(), pitch = f.readFloat();
-                            byte flags = f.readByte();
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE -> { long v = f.readLong(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }          // keep_alive
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED -> c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(64f));                                     // chunk_batch_finished
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {                                                                          // player_position
                             int tid = Types.readVarInt(f);
+                            double x = f.readDouble(), y = f.readDouble(), z = f.readDouble();
+                            f.skipBytes(8 * 3);   // 속도
+                            float yaw = f.readFloat(), pitch = f.readFloat();
+                            int flags = f.readInt();
                             synchronized (lock) {
                                 pos[0] = (flags & 1) != 0 ? pos[0] + x : x;
                                 pos[1] = (flags & 2) != 0 ? pos[1] + y : y;
@@ -191,6 +192,6 @@ class ScenarioBot {
     }
 
     private static void command(TestClient c, String cmd) throws Exception {
-        c.write(0x04, b -> Types.writeString(b, cmd));
+        c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, cmd));
     }
 }

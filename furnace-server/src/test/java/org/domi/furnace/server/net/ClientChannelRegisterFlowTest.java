@@ -84,8 +84,8 @@ class ClientChannelRegisterFlowTest {
         Player p = (Player) field("player");
         assertEquals("fabric", p.clientBrand(), "구성 단계 brand 가 Player 에 넘어간다");
         assertEquals(Set.of("mod:a", "mod:b"), p.pluginChannels().snapshot());
-        ch.writeInbound(payload(0x12, PluginChannels.UNREGISTER, "mod:a".getBytes(StandardCharsets.UTF_8)));
-        ch.writeInbound(payload(0x12, PluginChannels.REGISTER, "mod:c".getBytes(StandardCharsets.UTF_8)));
+        ch.writeInbound(payload(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.UNREGISTER, "mod:a".getBytes(StandardCharsets.UTF_8)));
+        ch.writeInbound(payload(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.REGISTER, "mod:c".getBytes(StandardCharsets.UTF_8)));
         ch.runPendingTasks();
         assertEquals(Set.of("mod:b", "mod:c"), p.pluginChannels().snapshot());
         ch.close();

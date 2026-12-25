@@ -1,6 +1,6 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
 70b22ffb0705	d7cdaaea6c9e	옮김	사람	ServerCore#detectRateSpam
-f5eb4076dc04	98398ffa9d08	옮김	이름	chat.ChatType#bind
+f5eb4076dc04	4bbe2bfaba2a	옮김	이름	chat.ChatType#bind
 70b03b04c7f4	4d2c8af0b37f	옮김	사람	command.ComponentUtils
 a112b9be37cd	30b92502a768	옮김	사람	command.ComponentUtils
 c4df5ba0e9e0	336446d77976	옮김	사람	command.ComponentUtils
@@ -85,7 +85,6 @@ f7e0f8e33cf5	563c5c201b73	옮김	사람	net.io.Types
 85827067de47	f9fcf276e1b7	옮김	사람	net.protocol.login.LoginSuccess
 c136772874e2	9a31ebb2a15c	옮김	사람	net.protocol.login.LoginSuccess
 d72d8305470f	3dbfe9dc70a3	옮김	이름	net.protocol.login.LoginSuccess#<init>
-0393e40176f4	d17db49051f5	옮김	이름	net.protocol.login.LoginSuccess#strictErrorHandling
 26f0fca7a578	e7c585613052	옮김	사람	net.protocol.play.AddEntity
 8238fe11a5cf	8e0fe91ac4ea	옮김	사람	net.protocol.play.AddEntity
 95a6608096b9	52c65c4202ec	옮김	사람	net.protocol.play.AddEntity
@@ -126,28 +125,13 @@ f3f7b2de7d60	5aa1196003d5	옮김	이름	net.protocol.play.MerchantOffersPacket#w
 24b8549a6f84	e4bfc00c3bed	옮김	사람	net.protocol.play.MoveEntity
 dc2031ae46aa	61875d5b6378	옮김	사람	net.protocol.play.MoveEntity
 95e1aaf198e4	2823728e0c68	옮김	사람	net.protocol.play.OpenScreen
-692d5897797e	48b8bc715690	옮김	사람	net.protocol.play.PlaceGhostRecipe
-b1bc4069f49a	063175b1f1d1	옮김	사람	net.protocol.play.PlaceGhostRecipe
-f6ec66994a99	ffbfea7bae36	옮김	사람	net.protocol.play.PlaceGhostRecipe
-1d074f7dc38f	ef0ed171e45b	옮김	이름	net.protocol.play.PlaceGhostRecipe#<init>
-f9fabbdaac00	ea4a4405f42f	옮김	이름	net.protocol.play.PlaceGhostRecipe#<init>
-d688fc3224dc	aa96b2579a7b	옮김	이름	net.protocol.play.PlaceGhostRecipe#write
+692d5897797e	48b8bc715690	옮김	사람	recipe.RecipeBook
+f9fabbdaac00	ea4a4405f42f	옮김	이름	recipe.RecipeBook
 199f75138a5c	905c365b540a	옮김	사람	net.protocol.play.PlayerInfoLatency
 3aad8804dacf	eb4a3877bc6c	옮김	사람	net.protocol.play.PlayerInfoLatency
 4384bd78243e	226bac43b602	옮김	사람	net.protocol.play.PlayerInfoLatency
 526d008b7bc6	dd73bb902838	옮김	이름	net.protocol.play.PlayerInfoUpdate$Entry#<init>
 6b894e235761	ff660f90ede8	옮김	이름	net.protocol.play.PlayerInfoUpdate$Entry#<init>
-00ddf3dd0667	fd1541524c29	옮김	사람	net.protocol.play.RecipeBookUpdate
-49990bf8b0b9	85ee5cf71275	옮김	사람	net.protocol.play.RecipeBookUpdate
-5d153b62c21f	997ac3cb7bb0	옮김	사람	net.protocol.play.RecipeBookUpdate
-90e118813b7e	3acf32341c8a	옮김	사람	net.protocol.play.RecipeBookUpdate
-93408f4c8194	4ff93c0f604c	옮김	사람	net.protocol.play.RecipeBookUpdate
-a0040d6a4fb4	3b7c91f48665	옮김	사람	net.protocol.play.RecipeBookUpdate
-a6d91ff4fd83	aa546ddd39d4	옮김	사람	net.protocol.play.RecipeBookUpdate
-e7c5beedb81f	de1971239bc1	옮김	사람	net.protocol.play.RecipeBookUpdate
-299274317ba0	67fef34b1b1b	옮김	이름	net.protocol.play.RecipeBookUpdate#<init>
-3a43af5ba83a	4837ba81d656	옮김	이름	net.protocol.play.RecipeBookUpdate#<init>
-2aaa0527a1ca	2bcebfd49fcf	옮김	이름	net.protocol.play.RecipeBookUpdate#write
 876ed208b8b5	3caf4c7dabe9	옮김	사람	net.protocol.play.RotateHead
 4fa21939c842	2a78b39ecd9a	옮김	이름	net.protocol.play.SetEquipment#<init>
 cd7d9c934be2	30ccb2a3a66b	옮김	사람	net.protocol.play.SetHeldSlot
@@ -182,11 +166,34 @@ c7e478925a44	25f5ea41c19a	옮김	이름	net.protocol.play.TeleportEntity#<init>
 3c13d5e1e726	539bb0a8d86e	옮김	사람	net.protocol.play.UpdateRecipes
 f147fed4ea0f	de1971239bc1	옮김	사람	net.protocol.play.UpdateRecipes
 adca6502868d	4996c154217d	옮김	이름	net.protocol.play.UpdateRecipes#<init>
+084071e3c992	e651f164c47f	표	사람	tables
 2fe72f2fab23	4c0a960ae14f	표	사람	tables
+2ff883787805	e9afd644645b	표	사람	tables
 69f2846318d0	750b1d3abeb7	표	사람	tables
+79940689d1b2	0c954059a186	표	사람	tables
 84eedfac173a	fd1511b4ccc3	표	사람	tables
 99c322f5d4c8	0f5b814884f6	표	사람	tables
+d308d232e2f3	6ff0c75f4956	표	사람	tables
 3e576f66da90	7abbb61f8945	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
+527cbc369658	a2fe2f7bd07c	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
+00ddf3dd0667	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0393e40176f4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1d074f7dc38f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+299274317ba0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2aaa0527a1ca	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3a43af5ba83a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+49990bf8b0b9	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5592d060c70c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5bef63f49d07	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5d153b62c21f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+90e118813b7e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+93408f4c8194	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a0040d6a4fb4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a6d91ff4fd83	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b1bc4069f49a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d688fc3224dc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e7c5beedb81f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f6ec66994a99	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0c11ac58309d	a7d28c9afe4c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 2be570b593d0	1a526768dd8c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 69dc21118998	86e35f3196dc	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
@@ -194,8 +201,6 @@ dad4cac26790	0306fb472561	해당없음	사람	자료를 다시 읽는 순서 틀
 e1287719de26	55f44aea5012	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 5042fe52beb0	d81cc452ed04	해당없음	사람	클라이언트 화면에서만 쓴다
 115c8c3a099a	1245e9b32211	해당없음	사람	클라이언트가 받는 쪽 코드
-5592d060c70c	90ee22943e3e	해당없음	사람	클라이언트가 받는 쪽 코드
-5bef63f49d07	150f81de1873	해당없음	사람	클라이언트가 받는 쪽 코드
 16942f04ea27	9e6d2b09fac4	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 67a8cf86bba1	4391deecbc0c	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 94fc1c688266	5b5e78cc32d5	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다

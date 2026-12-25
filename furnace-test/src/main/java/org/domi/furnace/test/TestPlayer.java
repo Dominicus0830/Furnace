@@ -145,7 +145,7 @@ public final class TestPlayer implements AutoCloseable {
         write(0x07, b -> Types.writeVarInt(b, 0));   // known packs: 없음
         await(0x03, 0x02);                       // finish configuration (0x02 = 구성 단계 끊기)
         write(0x03, null);                       // ack → 플레이
-        await(0x2B, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT);                       // login(play)
+        await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LOGIN, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT);                       // login(play)
         codec = server.internals().plugins().packetsImpl().codec();
         int[] ping = codec.ids(PacketTypes.Clientbound.PING);
         pingId = ping.length > 0 ? ping[0] : -1;
@@ -191,17 +191,16 @@ public final class TestPlayer implements AutoCloseable {
                 ByteBuf forRecord = f.duplicate();   // 답을 먼저 하고(느린 디코드가 keep-alive 를 늦추지 않게) 모으기는 뒤에
                 try {
                     switch (id) {
-                        case 0x26 -> {   // keep_alive → 그대로 되돌린다
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE -> {   // keep_alive → 그대로 되돌린다
                             long v = f.readLong();
-                            reply(0x18, b -> b.writeLong(v));
+                            reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v));
                         }
-                        case 0x40 -> {   // player_position → accept_teleportation
-                            f.skipBytes(8 * 3 + 4 * 2 + 1);
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {   // player_position → accept_teleportation
                             int tp = Types.readVarInt(f);
                             reply(0x00, b -> Types.writeVarInt(b, tp));
                         }
-                        case 0x0C -> reply(0x08, b -> b.writeFloat(25.0f));   // chunk_batch_finished → chunk_batch_received
-                        case 0x1D -> {   // disconnect
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED -> reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(25.0f));   // chunk_batch_finished → chunk_batch_received
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT -> {   // disconnect
                             disconnectReason = "disconnect";
                             connected = false;
                         }
@@ -248,7 +247,7 @@ public final class TestPlayer implements AutoCloseable {
     /** 명령을 보낸다(앞의 '/' 는 떼어 보낸다). 서버가 처리한 뒤 돌아온다. */
     public TestPlayer command(String command) {
         String c = command.startsWith("/") ? command.substring(1) : command;
-        send(0x04, b -> Types.writeString(b, c));   // chat_command(서명 없음)
+        send(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, c));   // chat_command(서명 없음)
         sync();
         return this;
     }
@@ -258,7 +257,7 @@ public final class TestPlayer implements AutoCloseable {
      * 틱을 내지 않으므로 시간 초과까지 막힌다 — 그런 시험은 다른 스레드에서 보내고 시험 스레드가 tick() 을 낸다(ChatThreadDeadlockTest).
      */
     public TestPlayer chat(String message) {
-        send(0x06, b -> {
+        send(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, b -> {
             Types.writeString(b, message);
             b.writeLong(System.currentTimeMillis());
             b.writeLong(0L);

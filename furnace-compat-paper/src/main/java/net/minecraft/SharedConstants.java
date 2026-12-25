@@ -1,21 +1,21 @@
 package net.minecraft;
 
 /**
- * 게임 공용 상수(Mojang 이름 shim, N2b-6). 값은 바닐라 1.21.1 그대로. 개발용 DEBUG_* 상수와 netty 누수 감지 수준은 두지 않았다.
+ * 게임 공용 상수(Mojang 이름 shim, N2b-6). 판마다 바뀌는 값은 GameVersion 에서 온다. 개발용 DEBUG_* 상수와 netty 누수 감지 수준은 두지 않았다.
  * FAWE 1.21.1 어댑터가 {@code getCurrentVersion().getDataVersion().getVersion()} 이 3953·3955 인지로 지원 판을 고른다.
  */
 public class SharedConstants {
 
     public static final boolean SNAPSHOT = false;
-    public static final int WORLD_VERSION = 3955;
+    public static final int WORLD_VERSION = org.domi.furnace.api.GameVersion.DATA_VERSION;
     public static final String SERIES = "main";
-    public static final String VERSION_STRING = "1.21.1";
-    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 767;
+    public static final String VERSION_STRING = org.domi.furnace.api.GameVersion.MINECRAFT;
+    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = org.domi.furnace.api.GameVersion.PROTOCOL;
     public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 204;
     public static final int SNBT_NAG_VERSION = 3937;
     public static final boolean CRASH_EAGERLY = false;
-    public static final int RESOURCE_PACK_FORMAT = 34;
-    public static final int DATA_PACK_FORMAT = 48;
+    public static final int RESOURCE_PACK_FORMAT = 42;
+    public static final int DATA_PACK_FORMAT = org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA;
     public static final int LANGUAGE_FORMAT = 1;
     public static final int REPORT_FORMAT_VERSION = 1;
     public static final String DATA_VERSION_TAG = "DataVersion";

@@ -48,7 +48,6 @@ class PacketCapture {
                     case "play" -> {
                         if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE) { long v = f.readLong(); raw.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
                         else if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION) {
-                            f.skipBytes(8 * 3 + 4 * 2 + 1);
                             int tid = Types.readVarInt(f);
                             raw.write(0x00, b -> Types.writeVarInt(b, tid));
                         }

@@ -4,7 +4,7 @@ ccf72466ccbf	27d8bedddb49	옮김	사람	FurnaceMain
 cee086dc77c2	b6e3cc4b18e3	옮김	사람	FurnaceMain
 f2771c8c9a86	153b5b3d5532	옮김	사람	FurnaceMain
 c7ebb8f72fca	ce63ff65acc4	옮김	사람	FurnaceMain#applyLevelType
-d75f8b83d048	723e9611fbb8	옮김	사람	FurnaceMain,world.WorldManager#createNow
+d75f8b83d048	3ad35c9a06e5	옮김	사람	FurnaceMain,world.WorldManager#createNow
 12e06f9da720	9a31ebb2a15c	옮김	사람	ServerCore
 2c7209bbd59f	5380c71fa644	옮김	사람	ServerCore
 6fc51cc8dc9d	88a6c0dc9bf0	옮김	사람	ServerCore
@@ -37,11 +37,13 @@ fdb0f3a26c33	b2a31901850f	옮김	사람	advancement.AdvancementManager#load
 6c32ec7b0dc0	cad643b3f8e2	옮김	사람	advancement.Criterion,entity.AdvTriggers
 74120aef3cea	31fda5222fc2	옮김	사람	advancement.Criterion,entity.AdvTriggers
 76b287d9b228	b37d199a0ec3	옮김	사람	advancement.Criterion,entity.AdvTriggers
+906181aba45b	d6b0a40f63e6	옮김	사람	advancement.Criterion,entity.AdvTriggers
 a0895e58c09d	95569492f622	옮김	사람	advancement.Criterion,entity.AdvTriggers
 a5d9d89c4ca4	1f9c1ac141fa	옮김	사람	advancement.Criterion,entity.AdvTriggers
 ae336789de81	1986257fe455	옮김	사람	advancement.Criterion,entity.AdvTriggers
 cb6c4735d6a3	8e2ad68f195b	옮김	사람	advancement.Criterion,entity.AdvTriggers
 88ba8fd1beca	324cbbb8c783	옮김	이름	advancement.PlayerAdvancements#award
+4506a9b25abf	a199f51e47e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 afcdeb8a347e	352ee92abd50	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 3c2ea47c0624	c6e23d99adb5	옮김	주석	block.Clip#nearest
 97e0260bc46b	d8ea702ccf68	옮김	주석	block.Clip#nearest
@@ -58,6 +60,7 @@ a297245e1569	631d37c03259	옮김	사람	block.Pos#z
 219cdc5c8bdb	8c64eb98e451	옮김	이름	block.dispenser.DispenseBehaviors
 22d9c9a54ee1	5ea3952fb2fc	옮김	이름	block.dispenser.DispenseBehaviors
 258cbf858b45	833bc39fa889	옮김	이름	block.dispenser.DispenseBehaviors
+2830fedcc9e8	485855681930	옮김	사람	block.dispenser.DispenseBehaviors
 313d6f34c098	099a1ed9bbae	옮김	이름	block.dispenser.DispenseBehaviors
 31711aeba8c4	67c3d12114a3	옮김	이름	block.dispenser.DispenseBehaviors
 38c3ee82c996	ba707fe996a8	옮김	이름	block.dispenser.DispenseBehaviors
@@ -87,7 +90,7 @@ f9d5a5b00347	d755ab164887	옮김	이름	block.dispenser.DispenseBehaviors
 e252902f23ac	eacb363877d7	옮김	주석	data.DataPackManager#reload
 d41bee35b5ce	76c319ace257	옮김	이름	data.DynamicRegistries#<clinit>
 35d6b28928b1	0112e272134a	옮김	사람	data.DynamicRegistries#load
-84403f01b03a	105e9c51b37a	옮김	사람	data.DynamicRegistries#load
+84403f01b03a	b08c4016e40e	옮김	사람	data.DynamicRegistries#load
 a1cd1575b965	b6590268c6f2	옮김	사람	data.DynamicRegistries#load
 a5c9214ea320	ce6431b2f944	옮김	사람	data.DynamicRegistries#load
 bc834ab08354	84e4f8c2aa46	옮김	사람	data.DynamicRegistries#load
@@ -112,7 +115,7 @@ eeac555d509c	5028d7327518	옮김	이름	function.FunctionManager#execute
 14216ec7259d	8c8f8b70883e	옮김	이름	function.FunctionManager#executeTagFunctions
 aa4b689eff4b	39ac49d31561	옮김	사람	function.FunctionManager#replaceLibrary
 fc46d40eb3c9	87ccc521e5d8	옮김	이름	item.Codecs#<clinit>
-a7bb4d602270	374d461a27c7	옮김	사람	item.ComponentPatch
+a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
 2fbbf879c3cc	11baa81fb5e6	옮김	이름	item.DataComponents#<clinit>
 98099ec7d0c3	8cc2168a2e13	옮김	이름	item.ItemTags#<clinit>
 5982edc80693	9518638513eb	옮김	사람	loot.EntityPredicate
@@ -143,10 +146,14 @@ f9956faaf0bd	7464cce3ed35	옮김	이름	menu.ServerPlaceRecipe#recipeClicked
 7564e2268d97	d85d6365b268	옮김	이름	menu.ServerPlaceRecipe#testClearGrid
 5a5a59f254b2	1e67a87024a3	옮김	사람	net.protocol.Language
 4cf186e02a94	bee327a2cab0	옮김	사람	net.protocol.play.ParticleOptions
+60ec3a8d1452	2cb5fff83ef6	옮김	사람	net.protocol.play.ParticleOptions
 678efa0cdaf5	77e899f9671c	옮김	사람	net.protocol.play.ParticleOptions
+9b28d5ba1e23	340d8c1eefc1	옮김	사람	net.protocol.play.ParticleOptions
 af74598672a4	4ab9167ae077	옮김	사람	net.protocol.play.ParticleOptions
+be96f12c0eaa	bee470a7c02b	옮김	사람	net.protocol.play.ParticleOptions
 c1d614519736	6fab454a3698	옮김	사람	net.protocol.play.ParticleOptions
 c299fc1e4615	4f4d9fa09b7a	옮김	사람	net.protocol.play.ParticleOptions
+c8eb42296674	849da261a220	옮김	사람	net.protocol.play.ParticleOptions
 097f83d944d4	1f94c91ec203	옮김	사람	net.protocol.play.SoundPacket
 45a203eabc00	c7caa02b78ca	옮김	사람	net.registry.RegistrySet
 c1f05102327a	bb760998c418	옮김	사람	net.registry.RegistrySet
@@ -154,51 +161,136 @@ a3219fef653c	22c070bc93d4	옮김	사람	net.registry.TagSet
 a9991139f863	5afe10ecc66a	옮김	사람	net.registry.TagSet
 c2d2a0f54ad9	eae1faf355bf	옮김	사람	net.registry.TagSet
 e65acf3c597c	4a09c58fced4	옮김	사람	net.registry.TagSet
-969034828b85	0a9b87a01ceb	옮김	사람	recipe.Ingredient#parse
+969034828b85	fd3155379c28	옮김	사람	recipe.Ingredient#parse
 2dfb511c47aa	009c98e06d5d	옮김	사람	recipe.RecipeBook
 694cfd97a21b	8a175defb99e	옮김	사람	recipe.RecipeBook
 9d26788e4ab0	92abf228c590	옮김	사람	recipe.RecipeBook
 ed8f8b9b2e34	e128a3fba100	옮김	이름	recipe.RecipeBook#<init>
 f5b80f6c6b5b	8a196624f2ff	옮김	이름	recipe.RecipeBook#addRecipes
-ccc0dea852fa	b62869c90d7f	옮김	사람	recipe.RecipeBook#initPacket
+ccc0dea852fa	b62869c90d7f	옮김	사람	recipe.RecipeBook
 01958cecdfeb	8b6809727664	옮김	사람	recipe.RecipeBook#load
 052bb92f712f	9284127b15d6	옮김	주석	recipe.RecipeBook#merge
-1178bb6232a6	6f5b8432ef9d	옮김	사람	recipe.RecipeBook#packet
 6ebc096befb2	453d35b516f9	옮김	이름	recipe.RecipeBook#removeRecipes
 76e0201c3dca	5c122996b66f	옮김	사람	recipe.RecipeBook#save
 e1fab3018507	ce89f30ab23f	옮김	주석	world.gen.AnvilWorldSource#corrupt
+37da659d0012	5d536b137370	표	사람	GameVersion
+3e0c0c7462fc	f1f8a6515e7b	표	사람	GameVersion
 698d3452ef8e	3e60ea233bf6	표	사람	GameVersion
 b65baf5c8521	f564e4e4ed8b	표	사람	GameVersion
+012b4dea83be	c07f3cce60f7	표	사람	tables
+0dcbb98641c3	2f5932f394e0	표	사람	tables
+1c731da4fe05	e9a6f97c3c72	표	사람	tables
 2b3c0dd67fdd	d09cff69e145	표	사람	tables
 5401de5509c1	4a00bf37e483	표	사람	tables
+84e4460214fd	ee5e9dca9c62	표	사람	tables
 8727e4d197cc	6b403d5a566a	표	사람	tables
+8b12faa69373	fe8884bd4ed5	표	사람	tables
 9f21746ceccc	10b0e668b957	표	사람	tables
+b2a23d39a589	95e68ba1e949	표	사람	tables
+bf6ac3fea551	248acba983d0	표	사람	tables
 d549c345d4ca	5dbe0f42e90b	표	사람	tables
+dd0819902c68	a36f730eb3da	표	사람	tables
 e1d5e669c99e	abfc185b5ec4	표	사람	tables
 e242f5dc8548	d583e60ea07d	표	사람	tables
+f19fff1ebe32	d84c932ac922	표	사람	tables
+f1afe7787815	937aa0965266	표	사람	tables
+f53bd66a2dc7	d2c2b570f634	표	사람	tables
+f5f10f888409	e6786cfe8d3a	표	사람	tables
+0015223f2fb4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+018bb258502e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0514f513a34f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0926e0940b45	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0991a0719e04	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0d165f8a8b31	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1178bb6232a6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+12939d2ea69a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+13cecae70917	-	해당없음	사람	1.21.3 에서 사라져 정리함
+182cdab53cfc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1a9429cd3a84	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1dab98f590da	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2a86ba6699c6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2c8252187f0b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3442b490aa91	-	해당없음	사람	1.21.3 에서 사라져 정리함
+370fab4ff5d8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3bf0a3692b10	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3d9c4ee7aa7a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3eb177bff855	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3f170b572018	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4b7258eea743	-	해당없음	사람	1.21.3 에서 사라져 정리함
+55af4ca974a7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+55dbc10a01c9	-	해당없음	사람	1.21.3 에서 사라져 정리함
+571be80e2849	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5ad15cbece19	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5eab927193df	-	해당없음	사람	1.21.3 에서 사라져 정리함
+690dd68886e9	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6bd6d2093a25	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7194eabbf915	-	해당없음	사람	1.21.3 에서 사라져 정리함
+74c5831aeb04	-	해당없음	사람	1.21.3 에서 사라져 정리함
+75d0ac13749e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7773032cfdf3	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7ce6aa5c8102	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7d9fb3bc5127	-	해당없음	사람	1.21.3 에서 사라져 정리함
+80b0b89195d7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+81c059e46064	-	해당없음	사람	1.21.3 에서 사라져 정리함
+832f55f710f4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+881c69f5937e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+899ae9878fb6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8a7c4162d6aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9a2fb0545dce	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a24c591cbf90	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ad721146478f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ad83afba7c9c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ae4187e05f48	-	해당없음	사람	1.21.3 에서 사라져 정리함
+af3441e40755	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b0fdc34b7111	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b32e63b8986e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b9aaf1b0e2db	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c0682b24673e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c19fc573ee70	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c333a137968d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c37c525feca0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ca4d4af7d4ef	-	해당없음	사람	1.21.3 에서 사라져 정리함
+cc0694e50f27	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ccfb0f81833f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+cdca08afa167	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ceb3ba371f49	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d0eb53ce6314	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d738f7d2845b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d7f0b0f034aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d85f8c41615c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+db212bc01c48	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e33fe068b8a0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+eb58c1d5e9c6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+eb5dbd4c6ec1	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f1dfe8c389bb	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f25259138de7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f87e3ed9ec63	-	해당없음	사람	1.21.3 에서 사라져 정리함
 51c51341e6d9	cccbedf92818	해당없음	사람	개발용 검사
 3af33b5d5227	0a02cb810911	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 b6c34403e025	e5c6378737c8	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 0906cc8928ca	2cb64a075c6b	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
-0926e0940b45	244325f3882e	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+0bbf78d92a51	9fbd10e5358f	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 12497dfd51ba	70e21db0d263	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
-182cdab53cfc	f9deef1ed756	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 2067cfaaf349	92cf153e4074	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 2995adb230dd	c81074982ad6	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 2f4543edc7f8	7dc3dc611675	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
-370fab4ff5d8	c1a4acb0ebff	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+3652fa24368f	0a09d367838a	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 398967204e30	b3ad90c8bf43	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 39aa6081018b	5cda0b0245e3	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+3abe75ab2c13	1d6347f6ba7a	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 444ece01beca	62f4035ccc6f	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+467439560041	f2d4907fc0fb	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+526c9c2ce7f5	02931ef26b1e	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 6593ca4134e3	0d5560eae7a4	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 6d52d2934b5c	75cfd706e31e	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 712f53901d30	e7ce5e09029b	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
-7194eabbf915	28109460c170	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
-7ce6aa5c8102	c59df8dcfd5f	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+76e78c6ba69d	1d6347f6ba7a	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+78429f139bab	8d8ca1f07014	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+857c764e107f	9caff7b7d37b	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 8bdc9731f3b2	ae2bdcd92a80	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+9d6939e2a894	e3d31ecbf79f	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 a219ec7b100f	2b66b5170359	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
-ae4187e05f48	18c60afa1242	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
-b32e63b8986e	9a953435339c	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+bae040a6e6fc	fe0d5e67fdef	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 c32a531698a6	a6b2da13f644	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 d49662590134	82e1c1980986	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 7b51976a828a	5c99fb78fa1d	해당없음	사람	메모리가 모자랄 때 쓰는 예비 공간일 뿐이다
@@ -209,29 +301,24 @@ d49662590134	82e1c1980986	해당없음	사람	등록부 조회 틀이고 결과�
 a8b3e8ceac91	bc078cd46309	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 d430623af1d1	8d6a510e4648	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 dae2cdc11c46	202a2cbc4f77	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
-13cecae70917	1092bac2e02e	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 2af436482902	bf2466179f29	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 3cd2cbb3b177	e4c24c08abe0	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 60696ddd218b	8e70d7c6139d	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 7cd510eed781	620e73ed94fe	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
-80b0b89195d7	069c44046b29	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 8941a2d35147	8ac175f65f4a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 a11525836573	4c2e32f189ab	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
-b6e6b024df58	035880217182	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
+b6e6b024df58	585daf79600a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 f0758f8a2a11	3ee025b94529	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 031877945736	3688f301a63a	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 595fd7976f89	bd4a1fde5bdd	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 5f7684367425	f60e1e0c7262	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
-881c69f5937e	3b8ba6fbb420	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 ac5c00710e8b	8edff3540e77	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 aeee2f27eb8c	aa0dc328dd66	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 b27c70213f2a	ab234c304aaa	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
-c19fc573ee70	cf69c595221f	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 cbbfa9550d69	14abc4174b3d	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 da3808d06836	1bc71378b6e5	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
-f25259138de7	eaed0b7b8958	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 32301a9c8e77	7617e3cb4cae	해당없음	사람	싱글플레이 화면에 알릴 때만 쓴다
-d24f0559f983	f8024f72a421	해당없음	사람	싱글플레이 화면에 알릴 때만 쓴다
+d24f0559f983	618f60457f00	해당없음	사람	싱글플레이 화면에 알릴 때만 쓴다
 64bf593fb2cc	6d425942a63f	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 bf2b67ceb154	79327e98dd42	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 71f7e991f65d	224fa096a35a	해당없음	사람	자료 생성기가 쓰는 조립 도우미
@@ -241,8 +328,7 @@ b4c9e04612f3	224fa096a35a	해당없음	사람	자료 생성기가 쓰는 조립 
 d81b605e37f3	b55c44b86e98	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 e32f3644461b	1d80acbc431c	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 fc59455b5ae8	b8490dc7699a	해당없음	사람	자료 생성기가 쓰는 조립 도우미
-018bb258502e	5324d4226550	해당없음	사람	클라이언트 화면에서만 쓴다
 2e821d59295d	9a5e719a9ed1	해당없음	사람	클라이언트 화면에서만 쓴다
 ba0be3db1a6e	107f87317dbc	해당없음	사람	클라이언트 화면에서만 쓴다
-ceaf97b6e17b	e5dd9bf752a6	해당없음	사람	클라이언트 화면에서만 쓴다
+ceaf97b6e17b	f0b822773d0f	해당없음	사람	클라이언트 화면에서만 쓴다
 83be901ae1e6	acbb63ac0dfc	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다

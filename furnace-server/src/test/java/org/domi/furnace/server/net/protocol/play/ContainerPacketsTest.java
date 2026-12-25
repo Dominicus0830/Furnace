@@ -12,7 +12,7 @@ class ContainerPacketsTest {
 
     @Test
     void openScreen_id_and_wireLayout() {
-        assertEquals(0x33, OpenScreen.ID);
+        assertEquals(0x35, OpenScreen.ID);
         org.domi.furnace.api.text.Text title = org.domi.furnace.api.text.Text.translatable("container.chest");
         OpenScreen p = new OpenScreen(3, 2, title);
         ByteBuf buf = Unpooled.buffer();

@@ -2,6 +2,7 @@
 package org.domi.furnace.server.net.protocol.play;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.domi.furnace.server.net.io.Types;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,8 @@ class PlayPacketsTest {
         assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
-        buf.skipBytes(Double.BYTES * 3); // x, y, z
+        assertEquals(42, Types.readVarInt(buf));
+        buf.skipBytes(Double.BYTES * 6); // 위치·속도
         assertEquals(90f, buf.readFloat());
         assertEquals(10f, buf.readFloat());
         buf.release();
