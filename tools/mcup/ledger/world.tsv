@@ -784,6 +784,15 @@ e593ea01aa3f	fca391d7c825	옮김	사람	world.gen.feature.PlacementModifier
 677c6906f3eb	a303373b3adb	옮김	사람	world.gen.feature.TreeFeature
 dbb58b44163f	4ea7c1af0acd	옮김	사람	world.gen.feature.TreeFeature#place
 f040e791f41e	5886b3462805	옮김	사람	world.gen.feature.decorator.BeehiveDecorator#place
+2550c42527ea	18d1204ce917	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
+498ae96ae048	da29d936b6e2	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
+6882c8715393	a79a3bf17687	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
+8fe2fbe24a27	12307de49f4a	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
+351457b9d26a	c80b11e56720	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+6731e75ba678	7afce98a96e5	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+7fe0cd42b217	b0373634a0ec	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+9cd8aa6d8233	103d0e32b75c	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+eb6555a48287	6fbe16773039	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
 68fecbb44f10	61188df51a47	옮김	사람	world.gen.feature.foliage.FoliagePlacer#tryPlaceLeaf
 0c9ba9d525bc	f74aaa72f751	옮김	사람	world.gen.pipeline.ChunkPipeline
 1e164eb49e5a	ed28f55a583b	옮김	사람	world.gen.pipeline.ChunkPipeline

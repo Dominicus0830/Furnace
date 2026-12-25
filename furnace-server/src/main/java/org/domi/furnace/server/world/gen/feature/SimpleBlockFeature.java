@@ -56,6 +56,11 @@ public final class SimpleBlockFeature implements ConfiguredFeature {
                 int upper = survival.withWaterlogged(survival.upperOf(stateId), survival.isWaterAt(view, x, y + 1, z));
                 view.setBlock(x, y, z, lower);
                 view.setBlock(x, y + 1, z, upper);
+            } else if (org.domi.furnace.server.block.BlockBehaviors.of(stateId) instanceof org.domi.furnace.server.block.types.MossyCarpetBlock carpet) {
+                // 창백한 이끼 양탄자: 덧자란 면의 난수는 지형지물 난수가 아니라 WorldGenLevel.getRandom()
+                var region = view.regionRandom();
+                carpet.placeAt(BlockSurvival.writableLevel(view), new org.domi.furnace.server.block.Pos(x, y, z),
+                        region != null ? region::nextBoolean : random::nextBoolean, 2);
             } else {
                 view.setBlock(x, y, z, stateId);
             }

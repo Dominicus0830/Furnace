@@ -57,6 +57,7 @@ public final class CompatBlockStates {
             case "minecraft:crafter" -> new org.bukkit.craftbukkit.block.CraftCrafter(dimension, pos, data);
             case "minecraft:trial_spawner" -> new org.bukkit.craftbukkit.block.CraftTrialSpawner(dimension, pos, data);
             case "minecraft:vault" -> new org.bukkit.craftbukkit.block.CraftVault(dimension, pos, data);
+            case "minecraft:creaking_heart" -> new org.bukkit.craftbukkit.block.CraftCreakingHeart(dimension, pos, data);
             default -> new org.bukkit.craftbukkit.block.CraftBlockState(dimension, pos, data);
         };
     }

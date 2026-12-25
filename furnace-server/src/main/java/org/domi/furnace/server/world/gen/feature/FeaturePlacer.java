@@ -78,6 +78,7 @@ public final class FeaturePlacer {
         // 구조물 몹·플러그인 영역 소환의 world(WorldGenRegion): 같은 레벨 난수·그 청크 참조 시작점·서버 레벨 값(T-221) — 장식을 끈 청크도(populator 소환)
         view.setMobEnv(org.domi.furnace.server.world.gen.structure.StructureMobs.generation(view, regionRandom, starts, levelServices.get(),
                 structureEngine));
+        view.setRegionRandom(regionRandom);
         if (hooks != null && !hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.DECORATION, cx, cz)) return;
         boolean vanillaFeatures = hooks == null || hooks.vanilla(org.domi.furnace.api.worldgen.GenerationStage.FEATURES, cx, cz);
         WorldgenRandom random = new XoroshiroWorldgenRandom();

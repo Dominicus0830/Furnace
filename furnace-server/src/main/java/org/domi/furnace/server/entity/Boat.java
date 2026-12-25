@@ -270,7 +270,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             for (Entity e : near) {
                 if (e.hasPassenger(this)) continue;
                 if (canBoard && passengers().size() < getMaxPassengers() && !e.isPassenger() && hasEnoughSpaceFor(e) && e instanceof LivingEntity
-                        && !(e instanceof WaterAnimal)) {
+                        && !(e instanceof WaterAnimal) && !(e instanceof Creaking)) {
                     e.startRiding(this);
                 } else {
                     push(e);

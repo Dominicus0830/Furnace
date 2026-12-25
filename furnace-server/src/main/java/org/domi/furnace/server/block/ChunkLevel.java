@@ -4279,6 +4279,7 @@ public abstract class ChunkLevel implements BlockLevel {
         // 첫 검사에서 건너뛴다(문맥도 만들지 않는다). CollisionContext.of 와 같은 판정(Mob.canStandOnFluid(원천))
         boolean standsOnFluid = ctx != null ? ctx.standsOnAnyFluid()
                 : self instanceof org.domi.furnace.server.entity.Mob m && (m.canStandOnFluid(Fluids.WATER_SOURCE) || m.canStandOnFluid(Fluids.LAVA_SOURCE));
+        Pos[] ignored = self instanceof org.domi.furnace.server.entity.AbstractMinecart cart ? cart.ignoredCollisionBlocks() : null;
         int x0 = Entity.floor(box.minX() - 1.0E-7) - 1, x1 = Entity.floor(box.maxX() + 1.0E-7) + 1;
         int y0 = Entity.floor(box.minY() - 1.0E-7) - 1, y1 = Entity.floor(box.maxY() + 1.0E-7) + 1;
         int z0 = Entity.floor(box.minZ() - 1.0E-7) - 1, z1 = Entity.floor(box.maxZ() + 1.0E-7) + 1;
@@ -4333,6 +4334,7 @@ public abstract class ChunkLevel implements BlockLevel {
                         int kind = f & CollisionTable.KIND;
                         if (kind == CollisionTable.NONE || (f & CollisionTable.FLUID) != 0 && !standsOnFluid) continue;
                         if (edges == 1 && (f & CollisionTable.LARGE) == 0 || edges == 2 && (f & CollisionTable.PISTON) == 0) continue;
+                        if (ignored != null && ignores(ignored, x, y, z)) continue;
                         Shape shape;
                         if (kind == CollisionTable.STATIC) {
                             shape = shapes[state];
@@ -4351,6 +4353,11 @@ public abstract class ChunkLevel implements BlockLevel {
                 }
             }
         }
+    }
+
+    private static boolean ignores(Pos[] blocks, int x, int y, int z) {
+        for (Pos p : blocks) if (p.x() == x && p.y() == y && p.z() == z) return true;
+        return false;
     }
 
     /** getBlockCollisions(entity, box): 몸통과 겹치는 블록 충돌 모양들. */

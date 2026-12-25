@@ -419,6 +419,65 @@ a6b9f5d0ceb4	cf3f3b7f0d6d	옮김	사람	entity.ContainerEntity
 4cbf73ba2890	eb40e64e287e	옮김	사람	entity.Cow#createAttributes
 e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
 41bfd3a31f41	f6bf77be044f	옮김	사람	entity.Cow#interact
+10a83f5aa8ec	8e4910521d9c	옮김	사람	entity.Creaking
+13065126ca9e	912366221389	옮김	사람	entity.Creaking
+148a0cbe9b23	8f647950d92a	옮김	사람	entity.Creaking
+1848beb1733a	40786d546344	옮김	사람	entity.Creaking
+285834850bae	321bcc41cb0e	옮김	사람	entity.Creaking
+3f87eb9200f9	1d36e2fab4ff	옮김	사람	entity.Creaking
+4ac7799f938d	88885c02f07f	옮김	사람	entity.Creaking
+52afe28a4e15	88885c02f07f	옮김	사람	entity.Creaking
+556eb7cb1e25	6c9427f91676	옮김	사람	entity.Creaking
+57e27563e0da	db0d736129d4	옮김	사람	entity.Creaking
+5c15712f52b7	397df32bf298	옮김	사람	entity.Creaking
+63493e68827c	a033dee625c5	옮김	사람	entity.Creaking
+63c582f536b8	25f9a07c1c70	옮김	사람	entity.Creaking
+6feb567dae4b	da939cc2ae66	옮김	사람	entity.Creaking
+725822756a65	d01247d4f1c7	옮김	사람	entity.Creaking
+7e0e810a5db9	3085143018d3	옮김	사람	entity.Creaking
+7e2b9ab821b1	d98bf6ea082d	옮김	사람	entity.Creaking
+828be7bfeda5	0f4cf61726cf	옮김	사람	entity.Creaking
+90b61162c9b8	1af17f3f4621	옮김	사람	entity.Creaking
+93b5502d7c71	a56f350841c2	옮김	사람	entity.Creaking
+9503ad49b8f4	62ec3cbd2a21	옮김	사람	entity.Creaking
+9b51f180674f	7c3a38179674	옮김	사람	entity.Creaking
+a27992dd0027	29666798d608	옮김	사람	entity.Creaking
+b2ffacac60a3	a432fe5508cc	옮김	사람	entity.Creaking
+bce115d34dfe	8cbb76fd5a45	옮김	사람	entity.Creaking
+c250d86ac27b	a8f6a15fdc15	옮김	사람	entity.Creaking
+c41866be2c56	991563552fe0	옮김	사람	entity.Creaking
+ccbff7e3e119	3085143018d3	옮김	사람	entity.Creaking
+d01e58151ccc	b2927136f8c9	옮김	사람	entity.Creaking
+e7498fa126a2	88885c02f07f	옮김	사람	entity.Creaking
+e9534e486cc9	88885c02f07f	옮김	사람	entity.Creaking
+f17cb3f12afd	8bd9d446b263	옮김	사람	entity.Creaking
+f553480ed2c0	5016548c0a15	옮김	사람	entity.Creaking
+10e74a5cf1db	b0d28c52232f	옮김	사람	entity.CreakingAi
+2714b45ea1a8	cedb2517ba5c	옮김	사람	entity.CreakingAi
+3763bff75178	2399cea67609	옮김	사람	entity.CreakingAi
+3d4e44b41c81	2ac23fd7820b	옮김	사람	entity.CreakingAi
+6d5e5bc3f3c3	f0e82ee4f987	옮김	사람	entity.CreakingAi
+846bd1f55a81	80f266b7564b	옮김	사람	entity.CreakingAi
+ac2757ee20b5	ec3ae926187d	옮김	사람	entity.CreakingAi
+c630bf6a9e80	e128a3fba100	옮김	사람	entity.CreakingAi
+dd452a8770c4	857aaff91394	옮김	사람	entity.CreakingAi
+e19f3121d0b1	ede52eff96d4	옮김	사람	entity.CreakingAi
+1659fc81470a	41cf48b6b916	옮김	사람	entity.CreakingTransient
+2383497a8cf9	d429f602d8e4	옮김	사람	entity.CreakingTransient
+36ec06680521	412db5b5a4c7	옮김	사람	entity.CreakingTransient
+7214fe77601e	902464f1ee48	옮김	사람	entity.CreakingTransient
+75f18f0c98f5	b5e746f8df42	옮김	사람	entity.CreakingTransient
+78788b694721	3085143018d3	옮김	사람	entity.CreakingTransient
+86c64063fd15	41cf48b6b916	옮김	사람	entity.CreakingTransient
+8e9ad62bdc64	c9f5563101dd	옮김	사람	entity.CreakingTransient
+9419253ddc60	41cf48b6b916	옮김	사람	entity.CreakingTransient
+a134c69d9de9	5c5b6f9ac25d	옮김	사람	entity.CreakingTransient
+a40356343ad1	d3fa69b4157d	옮김	사람	entity.CreakingTransient
+aa81eb1e7bd8	fea50c2c3438	옮김	사람	entity.CreakingTransient
+c368e11b8f1b	4da590429a59	옮김	사람	entity.CreakingTransient
+cb6d4b7c18fe	5abcab7451e9	옮김	사람	entity.CreakingTransient
+ce8811700260	d9ed92957042	옮김	사람	entity.CreakingTransient
+de4291bbbe89	e6b873c9fa55	옮김	사람	entity.CreakingTransient
 4f90d4d128fb	9a31ebb2a15c	옮김	이름	entity.Creeper#doHurtTarget
 da875bde2f63	9a31ebb2a15c	옮김	사람	entity.Creeper#doHurtTarget
 cd0ece788d25	fda67d90fc95	옮김	사람	entity.Creeper#dropCustomDeathLoot
@@ -987,6 +1046,27 @@ ae9249817faf	188bdb8a50b4	옮김	이름	entity.Mooshroom#shear
 f97c9164ba6c	6ed9b1f18bca	옮김	이름	entity.NeutralMob#isAngryAt
 9e813ed8e252	0bb7eb2ecd02	옮김	사람	entity.NeutralMob#playerDied
 f818c244c981	b21fb3bd18e7	옮김	이름	entity.NeutralMob#playerDied
+023f85ed0ffe	13767945f9fd	옮김	사람	entity.NewMinecartBehavior
+23f70db919a2	2ac3c4d4750d	옮김	사람	entity.NewMinecartBehavior
+370ca8c1ef97	7ee173ba174b	옮김	사람	entity.NewMinecartBehavior
+385f07084c8a	7c09aeca1546	옮김	사람	entity.NewMinecartBehavior
+5bfd001f57e0	26d5aefae4fc	옮김	사람	entity.NewMinecartBehavior
+5d6e14cbf5fb	db0ee963fe31	옮김	사람	entity.NewMinecartBehavior
+6cf77cd5660d	0b206acc91ee	옮김	사람	entity.NewMinecartBehavior
+72ac1e4f83cc	49b9f79ad299	옮김	사람	entity.NewMinecartBehavior
+76e4d117a805	110636c01d01	옮김	사람	entity.NewMinecartBehavior
+7d88fa55d780	26611a6829b1	옮김	사람	entity.NewMinecartBehavior
+8cea0e97501b	11b25bbb069a	옮김	사람	entity.NewMinecartBehavior
+9f679113176b	6335a3a9ca83	옮김	사람	entity.NewMinecartBehavior
+a0a8f7f0e0dd	70adf20b84d7	옮김	사람	entity.NewMinecartBehavior
+bb404d78d41e	94e7024977dd	옮김	사람	entity.NewMinecartBehavior
+bc374c1dc1b8	b35cb0c4bd71	옮김	사람	entity.NewMinecartBehavior
+c885f4eff376	c3c12c7d4258	옮김	사람	entity.NewMinecartBehavior
+d27f1f8c1bd2	116f6f34c339	옮김	사람	entity.NewMinecartBehavior
+e51d624e5045	403a04fb21bb	옮김	사람	entity.NewMinecartBehavior
+e80db99620fe	0ef8cf81de86	옮김	사람	entity.NewMinecartBehavior
+edac90ce561c	78f098398b6c	옮김	사람	entity.NewMinecartBehavior
+ee0a1f184c70	a820463714a5	옮김	사람	entity.NewMinecartBehavior
 1aec4ab42cdc	a666360cec09	옮김	사람	entity.Ocelot#createAttributes
 e72da245bb68	b62da8646642	옮김	이름	entity.Ocelot#getBreedOffspring
 8844f9d93739	7e748d661887	옮김	사람	entity.Ocelot#interact
@@ -1641,6 +1721,13 @@ bf9ee5365158	f5431dcb5d3b	옮김	사람	entity.spawn.SpawnReason
 6d7b28618163	117e557e4522	옮김	사람	net.ConnectionHandler
 9e6fdf4aaebe	abc7d561c2c9	옮김	사람	net.ConnectionHandler
 d9bea4ca6e5c	bcfb52dfb277	옮김	사람	net.ConnectionHandler
+04e74a5aaf6f	74cd10d86d96	옮김	사람	net.protocol.play.MoveMinecart
+12dd33f5d752	058328eab368	옮김	사람	net.protocol.play.MoveMinecart
+637bdcd32e54	33a8f12c9c8d	옮김	사람	net.protocol.play.MoveMinecart
+6755ec631edf	19db53f2a8e4	옮김	사람	net.protocol.play.MoveMinecart
+959d6ce455a3	095b4061f6c3	옮김	사람	net.protocol.play.MoveMinecart
+b4d817a2345b	436b51f0c128	옮김	사람	net.protocol.play.MoveMinecart
+ccc809ec7611	583daedd4c76	옮김	사람	net.protocol.play.MoveMinecart
 d8fc1495b490	693a3676ce53	옮김	사람	net.protocol.play.SetPlayerInventory
 67b2f712f2ab	359895af8b05	옮김	사람	net.protocol.play.SyncPlayerPosition
 037bfdd16f82	a5dc0f672c29	옮김	사람	recipe.StackedContents
@@ -2126,6 +2213,7 @@ d0907bd86d33	cd3efa99ee1e	해당없음	사람	Paper 시험용 접근자
 da4787236fce	80d82f89c29f	해당없음	사람	Paper 시험용 접근자
 eb4c31d19304	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
+5227e92b5702	9ba7f1200d69	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 35ddff3f34b3	a44a5503e529	해당없음	사람	말 갑옷은 내구도가 없어 닳지 않는다
 11948267fbff	8964a9d65145	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 8151f6fb1d89	ef1ef1ed4e80	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
@@ -2135,6 +2223,22 @@ daabc990a9e1	c43fb03dd79e	해당없음	사람	엔드에서 돌아올 때만 쓴�
 46d2116dcc70	9020108b7920	해당없음	사람	클라이언트 애니메이션
 818ba397d22e	996f5514ad41	해당없음	사람	클라이언트 애니메이션
 4942d6849b61	e617ca9aa094	해당없음	사람	클라이언트 애니메이션에만 쓰는 값
+0105d789c277	fe6f884fa916	해당없음	사람	클라이언트 전용(화면 보간·효과)
+03da4d46f7ea	351e933893f2	해당없음	사람	클라이언트 전용(화면 보간·효과)
+0a321daa760a	1a8cc0909865	해당없음	사람	클라이언트 전용(화면 보간·효과)
+1b7d3f4e31e0	6bbbf99cd20b	해당없음	사람	클라이언트 전용(화면 보간·효과)
+34792013f7ac	d3ff0170799c	해당없음	사람	클라이언트 전용(화면 보간·효과)
+400e597f45c3	5a55a27cde13	해당없음	사람	클라이언트 전용(화면 보간·효과)
+701a96b3c067	ff791a1f2104	해당없음	사람	클라이언트 전용(화면 보간·효과)
+84341e07e27c	aa40e1adbdd8	해당없음	사람	클라이언트 전용(화면 보간·효과)
+8988e5b60078	3221bba548bd	해당없음	사람	클라이언트 전용(화면 보간·효과)
+8a05d2751838	b58fddbc93ce	해당없음	사람	클라이언트 전용(화면 보간·효과)
+970369a3996e	329bb6af743e	해당없음	사람	클라이언트 전용(화면 보간·효과)
+a112c0217cd1	f81925874adb	해당없음	사람	클라이언트 전용(화면 보간·효과)
+bee1a4dd8965	a9c830c1d79f	해당없음	사람	클라이언트 전용(화면 보간·효과)
+d7eb6b707d77	44292d309bd3	해당없음	사람	클라이언트 전용(화면 보간·효과)
+e3940dc82fab	d7a495213c80	해당없음	사람	클라이언트 전용(화면 보간·효과)
+f3aeaed34834	64424a020235	해당없음	사람	클라이언트 전용(화면 보간·효과)
 034c3770965e	7b3c4eb4cef1	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	69ddc617e6b0	해당없음	사람	클라이언트 화면에서만 쓴다
 0770bb14e701	41cf48b6b916	해당없음	사람	클라이언트 화면에서만 쓴다

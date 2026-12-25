@@ -101,6 +101,7 @@ public final class ItemPredicateArgument implements ArgumentType<ItemPredicateAr
         }
         ResourceId id = ResourceLocationArgument.id().parse(reader);
         Integer num = ItemContext.id("minecraft:item", id.toString());
+        if (num != null && !org.domi.furnace.server.data.FeatureFlags.elementEnabled(id.toString())) num = null;
         if (num == null) {
             String key = id.toString();   // 플러그인이 등록한 사용자 아이템이면 그 키를 단 것만
             if (org.domi.furnace.server.item.CustomItemLookup.find(key) != null) return s -> !s.isEmpty() && key.equals(org.domi.furnace.server.item.CustomItemLookup.keyOf(s));

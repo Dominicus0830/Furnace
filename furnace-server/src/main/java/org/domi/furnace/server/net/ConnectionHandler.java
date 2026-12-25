@@ -3364,7 +3364,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player cp = player;
                 boolean creative = cp != null && cp.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE && !cp.vitals().isDeadOrDying();
                 boolean inSlot = slot >= 1 && slot < org.domi.furnace.server.entity.PlayerInventory.SIZE;
-                boolean valid = validStack(stack);
+                boolean valid = validStack(stack) && org.domi.furnace.server.data.FeatureFlags.stackEnabled(stack);   // 바닐라: 기능이 꺼진 아이템은 무시
                 // Paper InventoryCreativeEvent: 버리기(-) 는 늘, 칸 놓기는 그 칸의 지금 아이템과 다를 때
                 if (creative && (inSlot || slot < 0)) {
                     onLine(cp, r -> {   // 인벤토리 줄(A04)
@@ -6349,6 +6349,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             final ItemStack before = hand == 0 ? main : off;
             var level = region.level();
             level.ackBlockChangesUpTo(actor, seq);
+            if (!org.domi.furnace.server.data.FeatureFlags.stackEnabled(before)) return;   // 바닐라 handleUseItemOn: 기능이 꺼진 아이템을 든 손은 아무것도 안 한다
             ItemStack head = inv.get(5);
             boolean[] cancelled = new boolean[1];   // 플러그인이 우클릭·설치를 취소했나(되돌려 보낼 때 블록 엔티티까지)
             var pa = new org.domi.furnace.server.block.BreakerActor(actor, main, off, head, permission, false, heldSlot) {

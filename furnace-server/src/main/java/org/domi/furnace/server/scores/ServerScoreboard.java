@@ -66,7 +66,8 @@ public final class ServerScoreboard extends Scoreboard {
                 LOG.warn(Lang.t("scoreboard.read-failed"), e);
             }
         }
-        b.dirty = false;
+        // 바닐라 1.21.3 DimensionDataStorage.set 은 새로 만든 저장값을 dirty 로 표시한다 — 새 월드도 빈 scoreboard.dat 을 쓴다.
+        b.dirty = f != null && !Files.exists(f);
         return b;
     }
 

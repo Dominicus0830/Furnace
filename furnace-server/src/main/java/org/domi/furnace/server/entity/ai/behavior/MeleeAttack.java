@@ -13,6 +13,7 @@ public final class MeleeAttack {
 
     public static OneShot<Mob> create(int cooldownBetweenAttacks) { return create(mob -> true, cooldownBetweenAttacks); }
 
+    /** canAttack 이 거짓이면 때리지 않는다(크리킹: 움직일 수 있을 때만). */
     public static OneShot<Mob> create(java.util.function.Predicate<Mob> canAttack, int cooldownBetweenAttacks) {
         return new OneShot<>() {
             @Override

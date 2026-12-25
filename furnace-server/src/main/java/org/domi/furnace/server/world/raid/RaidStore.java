@@ -59,7 +59,8 @@ public final class RaidStore {
     private static long key(int cx, int cz) { return (long) cx << 32 | cz & 0xFFFFFFFFL; }
 
     private void load() {
-        if (file == null || !Files.isRegularFile(file)) return;
+        if (file == null) return;
+        if (!Files.isRegularFile(file)) { dirty = true; return; }   // 바닐라 Raids() 는 setDirty — 새 월드도 빈 raids.dat 을 쓴다
         try (InputStream in = Files.newInputStream(file)) {
             NbtCompound root = org.domi.furnace.server.datafix.DataUpgrade.upgrade(org.domi.furnace.server.datafix.DataUpgrade.Kind.RAIDS, NbtIo.readGzip(in), file.getFileName().toString());
             NbtCompound data = root.contains("data") ? root.getCompound("data") : root;

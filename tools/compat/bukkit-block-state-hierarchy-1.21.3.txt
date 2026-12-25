@@ -53,6 +53,7 @@ T brushable_block CraftBrushableBlock CraftBlockEntityState org.bukkit.block.Bru
 T crafter CraftCrafter CraftLootable org.bukkit.block.Crafter
 T trial_spawner CraftTrialSpawner CraftBlockEntityState org.bukkit.block.TrialSpawner
 T vault CraftVault CraftBlockEntityState org.bukkit.block.Vault
+T creaking_heart CraftCreakingHeart CraftBlockEntityState org.bukkit.block.CreakingHeart
 I org.bukkit.block.TileState org.bukkit.block.BlockState
 I org.bukkit.block.Lockable
 I org.bukkit.block.Lidded
@@ -109,3 +110,4 @@ I org.bukkit.block.Skull org.bukkit.block.TileState
 I org.bukkit.block.Structure org.bukkit.block.TileState
 I org.bukkit.block.TrialSpawner org.bukkit.block.TileState
 I org.bukkit.block.Vault org.bukkit.block.TileState
+I org.bukkit.block.CreakingHeart org.bukkit.block.TileState

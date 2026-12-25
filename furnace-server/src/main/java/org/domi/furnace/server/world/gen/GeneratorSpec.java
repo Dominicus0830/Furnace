@@ -117,14 +117,9 @@ public record GeneratorSpec(String settingsId, JsonObject inlineSettings, Biomes
 
     /** multi_noise 프리셋 이름 → 파라미터 목록. 팩이 그 이름을 다른 프리셋으로 이었으면 따라간다. */
     private static JsonArray preset(String id, WorldgenData data) {
-        WorldgenPacks.Item it = data.packs().item(WorldgenPacks.Kind.PARAMETER_LIST, ResourceId.parse(id));
-        String preset = it != null ? id(it.json().getAsJsonObject().get("preset")) : id;
-        for (NoiseWorldSource.Dimension d : NoiseWorldSource.Dimension.values()) {
-            if (d.biomeParameters != null && preset.equals(d == NoiseWorldSource.Dimension.OVERWORLD ? "minecraft:overworld" : "minecraft:nether")) {
-                return data.resourceArray(d.biomeParameters);
-            }
-        }
-        throw new IllegalArgumentException("unknown biome parameter list " + id);
+        String file = data.parameterListFile(id);
+        if (file == null) throw new IllegalArgumentException("unknown biome parameter list " + id);
+        return data.resourceArray(file);
     }
 
     /** Climate.ParameterList 코덱의 목록 → biome_parameters 형식(양자화한 정수). 레지스트리에 없는 바이옴은 알리고 뺀다. */

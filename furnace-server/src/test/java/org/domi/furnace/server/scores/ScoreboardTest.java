@@ -139,6 +139,12 @@ class ScoreboardTest {
     }
 
     @Test
+    void newWorldWritesEmptyScoreboard() {
+        ServerScoreboard.open(List::of, tmp).saveIfDirty();   // 바닐라 1.21.3 처럼 아무것도 안 해도 파일이 생긴다
+        assertTrue(java.nio.file.Files.isRegularFile(tmp.resolve("data").resolve("scoreboard.dat")));
+    }
+
+    @Test
     void teamMembership() {
         ServerScoreboard b = new ServerScoreboard(List::of, null);
         PlayerTeam a = b.addPlayerTeam("a"), c = b.addPlayerTeam("c");

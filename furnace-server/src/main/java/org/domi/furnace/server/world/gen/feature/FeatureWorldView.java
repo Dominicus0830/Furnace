@@ -300,6 +300,13 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
     /** 몹을 만들고 마무리할 world(배치 길마다 — 월드젠 장식·실제 레벨·플러그인 레벨). */
     private org.domi.furnace.server.world.gen.structure.StructureMobs.Env mobEnv;
 
+    /** WorldGenLevel.getRandom() — 장식 중인 청크의 region 난수. 없으면(살아 있는 배치) null 이고 부른 쪽이 지형지물 난수를 쓴다. */
+    private org.domi.furnace.server.world.gen.noise.NoiseRandom regionRandom;
+
+    public void setRegionRandom(org.domi.furnace.server.world.gen.noise.NoiseRandom random) { this.regionRandom = random; }
+
+    public org.domi.furnace.server.world.gen.noise.NoiseRandom regionRandom() { return regionRandom; }
+
     public void setMobEnv(org.domi.furnace.server.world.gen.structure.StructureMobs.Env env) { this.mobEnv = env; }
 
     public org.domi.furnace.server.world.gen.structure.StructureMobs.Env mobEnv() { return mobEnv; }

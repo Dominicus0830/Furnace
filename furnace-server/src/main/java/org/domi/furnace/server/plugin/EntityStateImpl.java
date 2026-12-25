@@ -3589,7 +3589,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public double minecartDamage() { check(); return cart().getDamage(); }
         @Override public void setMinecartDamage(double v) { var m = cart(); if (writable()) m.setDamage((float) v); }
         @Override public double minecartMaxSpeed() { check(); return cart().maxSpeed; }
-        @Override public void setMinecartMaxSpeed(double v) { var m = cart(); if (writable() && v >= 0) m.maxSpeed = v; }
+        @Override public void setMinecartMaxSpeed(double v) { var m = cart(); if (writable() && v >= 0) { m.maxSpeed = v; m.maxSpeedSet = true; } }
         @Override public boolean minecartSlowWhenEmpty() { check(); return cart().slowWhenEmpty; }
         @Override public void setMinecartSlowWhenEmpty(boolean v) { var m = cart(); if (writable()) m.slowWhenEmpty = v; }
 

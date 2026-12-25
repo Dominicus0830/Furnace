@@ -15,6 +15,7 @@ import org.domi.furnace.server.net.protocol.play.RemoveEntities;
 import org.domi.furnace.server.net.protocol.play.RotateHead;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.net.protocol.play.SetEntityMotion;
+import org.domi.furnace.server.net.protocol.play.MoveMinecart;
 import org.domi.furnace.server.net.protocol.play.EntityPositionSync;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.EntityTracker")
@@ -331,6 +332,14 @@ public final class EntityTracker {
                 sendHurtMarked();
                 return;
             }
+            if (entity instanceof AbstractMinecart cart && cart.getBehavior() instanceof NewMinecartBehavior behavior) {
+                sendMinecartSteps(behavior);
+                sendHeadRotation();
+                entity.hasImpulse = false;
+                tickCount++;
+                sendHurtMarked();
+                return;
+            }
             teleportDelay++;
             int yr = angle(entity.yRot()), xr = angle(entity.xRot());
             double px = entity.x(), py = entity.y(), pz = entity.z();
@@ -387,6 +396,30 @@ public final class EntityTracker {
         }
         tickCount++;
         sendHurtMarked();
+    }
+
+    /** ServerEntity.handleMinecartPosRot: 새 광산 수레는 이동·속도 패킷 대신 모인 걸음을 보낸다. */
+    private void sendMinecartSteps(NewMinecartBehavior behavior) {
+        sendDirtyEntityData();
+        int yr = angle(entity.yRot()), xr = angle(entity.xRot());
+        double px = entity.x(), py = entity.y(), pz = entity.z();
+        if (behavior.lerpSteps.isEmpty()) {
+            double ddx = px - baseX, ddy = py - baseY, ddz = pz - baseZ;
+            boolean moved = ddx * ddx + ddy * ddy + ddz * ddz >= 7.6293945E-6F || tickCount % 60 == 0;
+            double mx = entity.vx() - lastVx, my = entity.vy() - lastVy, mz = entity.vz() - lastVz;
+            if (moved || Math.abs(yr - yRotp) >= 1 || Math.abs(xr - xRotp) >= 1 || mx * mx + my * my + mz * mz > 1.0E-7) {
+                broadcast(new MoveMinecart(entity.id(), List.of(new MoveMinecart.Step(new Vec3(px, py, pz),
+                        new Vec3(entity.vx(), entity.vy(), entity.vz()), entity.yRot(), entity.xRot(), 1.0F))));
+            }
+        } else {
+            broadcast(new MoveMinecart(entity.id(), List.copyOf(behavior.lerpSteps)));
+            behavior.lerpSteps.clear();
+        }
+        yRotp = yr;
+        xRotp = xr;
+        baseX = px;
+        baseY = py;
+        baseZ = pz;
     }
 
     private void sendHeadRotation() {
