@@ -5889,6 +5889,7 @@ M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	overrideLootTa
 M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	pushReaction	(Lnet/minecraft/world/level/material/PushReaction;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	1	-
 M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	randomTicks	()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	1	-
 M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	replaceable	()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	1	-
+M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	requiredFeatures	([Lnet/minecraft/world/flag/FeatureFlag;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	129	-
 M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	requiresCorrectToolForDrops	()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	1	-
 M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	sound	(Lnet/minecraft/world/level/block/SoundType;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	1	-
 M	net/minecraft/world/level/block/state/BlockBehaviour$Properties	speedFactor	(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	1	-
