@@ -1,6 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import ca.spottedleaf.moonrise.common.util.WorldUtil;
+import ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO;
 import ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk;
 import java.util.HashMap;
 import java.util.List;
@@ -36,17 +37,14 @@ public final class NmsPoiChunks {
         PoiManager poi = level.getPoiManager();
         List<PoiRecord> records = List.of();
         try {
-            CompoundTag saved = poi.moonrise$read(x, z);
+            CompoundTag saved = MoonriseRegionFileIO.loadData(level, x, z, MoonriseRegionFileIO.RegionFileType.POI_DATA,
+                    MoonriseRegionFileIO.getIOBlockingPriorityForCurrentThread());
             if (saved != null) records = records(PoiChunk.parse(level, x, z, saved));
         } catch (java.io.IOException | RuntimeException e) {
             NmsChunkLoads.failed(level, x, z, e);
         }
         return build(level, x, z, records, (chunk, y, before) -> {
-            try {
-                poi.moonrise$write(x, z, chunk.save());
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
+            MoonriseRegionFileIO.scheduleSave(level, x, z, chunk.save(), MoonriseRegionFileIO.RegionFileType.POI_DATA);
         });
     }
 

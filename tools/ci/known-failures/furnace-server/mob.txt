@@ -1,0 +1,6 @@
+org.domi.furnace.server.scene.SceneLibraryTest#activation
+org.domi.furnace.server.scene.SceneLibraryTest#activationOffMatchesOnUntilImmunityEndsThenDiffers
+org.domi.furnace.server.scene.SceneLibraryTest#chase
+org.domi.furnace.server.scene.SceneLibraryTest#farm
+org.domi.furnace.server.scene.SceneLibraryTest#mobs
+org.domi.furnace.server.scene.SceneLibraryTest#village

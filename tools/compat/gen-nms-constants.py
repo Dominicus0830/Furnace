@@ -6,6 +6,8 @@ import os
 ROOT = os.getcwd()
 SRC = os.path.join(ROOT, 'furnace-server/src/main/resources/registries/builtin-1.21.3.txt')
 JAVA = os.path.join(ROOT, 'furnace-compat-paper/src/main/java')
+FRAGMENT_JAVA = os.path.join(ROOT, 'furnace-compat-paper/src/shims/java')   # 명세 멤버가 붙는 손 조각
+FRAGMENTS = {'Blocks'}
 
 TARGETS = [
     # (레지스트리, 패키지, 클래스, 값 타입, 표 클래스, 설명)
@@ -20,27 +22,30 @@ for line in open(SRC, encoding='utf-8'):
     reg, key = line.split()
     lines_by_reg.setdefault(reg, []).append(key)
 
-# 바닐라 필드 이름이 등록 이름과 다른 것(Paper 1.21.1 Blocks 바이트코드로 확인)
+# 바닐라 필드 이름이 등록 이름과 다른 것(Paper 1.21.3 Blocks 바이트코드로 확인)
 FIELD_NAMES = {
     'minecraft:potted_azalea_bush': 'POTTED_AZALEA',
     'minecraft:potted_flowering_azalea_bush': 'POTTED_FLOWERING_AZALEA',
 }
 
+ITEM_FIELD_NAMES = {'minecraft:cut_sandstone_slab': 'CUT_STANDSTONE_SLAB'}   # 바닐라 오타 그대로
+
 for reg, pkg, cls, typ, table, desc in TARGETS:
+    field_names = FIELD_NAMES if cls == 'Blocks' else ITEM_FIELD_NAMES
     names = lines_by_reg[reg]
     out = [
         f'package {pkg};', '',
         f'import org.domi.furnace.compat.nms.{table};', '',
         '/**',
-        f' * {desc} 상수(Mojang 이름 shim, N0). 바닐라 1.21.1 {desc} 레지스트리 순서 그대로({len(names)}개, 바닐라 클래스의 같은 타입 필드 수와 같다),',
+        f' * {desc} 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 {desc} 레지스트리 순서 그대로({len(names)}개, 바닐라 클래스의 같은 타입 필드 수와 같다),',
         ' * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).',
         f' * 값은 {{@link {table}}} 표의 같은 객체라 {{@code ==}} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.',
         ' */',
-        f'public final class {cls} {{', '', f'    private {cls}() {{}}', '',
+        f'{"class" if cls in FRAGMENTS else "public final class"} {cls} {{', '', f'    private {cls}() {{}}', '',
     ]
-    out += [f'    public static final {typ} {FIELD_NAMES.get(n, n.split(":")[1].upper())} = {table}.get("{n}");' for n in names]
+    out += [f'    public static final {typ} {field_names.get(n, n.split(":")[1].upper())} = {table}.get("{n}");' for n in names]
     out.append('}')
-    path = os.path.join(JAVA, *pkg.split('.'), cls + '.java')
+    path = os.path.join(FRAGMENT_JAVA if cls in FRAGMENTS else JAVA, *pkg.split('.'), cls + '.java')
     with open(path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(out) + '\n')
     print(cls, len(names))
@@ -77,15 +82,18 @@ for line in open(TAGS, encoding='utf-8'):
     reg, tag = line.split()[:2]
     tags_by_reg.setdefault(reg, []).append(tag)
 
+# 실험 데이터 팩(winter_drop)에만 있는 태그 — 바닐라 클래스에는 상수가 있다
+PACK_TAGS = ['minecraft:pale_oak_logs']
+
 for reg, cls, typ, imp, key, desc in TAG_TARGETS:
-    tags = tags_by_reg[reg]
+    tags = sorted(tags_by_reg[reg] + PACK_TAGS)
     out = [
         'package net.minecraft.tags;', '',
         'import net.minecraft.core.registries.Registries;',
         'import net.minecraft.resources.ResourceLocation;',
         f'import {imp};', '',
         '/**',
-        f' * 바닐라 {desc} 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.1 데이터의 {desc} 태그 {len(tags)}개(바닐라 클래스의 TagKey 필드 수와 같다).',
+        f' * 바닐라 {desc} 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 데이터의 {desc} 태그 {len(tags)}개(바닐라 클래스의 TagKey 필드 수와 같다).',
         ' * 필드 이름은 경로 대문자이고 mineable/x → MINEABLE_WITH_X, enchantable/x → X_ENCHANTABLE, 규칙 밖 이름 둘은 생성기 FIELD_EXCEPTIONS(가정: 필드 이름은 난독화 jar 에 없어 확인하지 못했다).',
         ' * 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.',
         ' */',

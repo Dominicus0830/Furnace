@@ -101,7 +101,7 @@ class PacketShimVanillaBehaviorTest {
                         c.send(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 20, 5f));
                         c.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(0.5f, 30, 2));
                         c.send(new net.minecraft.network.protocol.game.ClientboundOpenScreenPacket(1, null, null));
-                        c.send(new net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket(null));
+                        c.send(new net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket(null, null));
                         c.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(null));
                         c.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(
                                 new net.minecraft.network.protocol.common.custom.DiscardedPayload(null, null)));

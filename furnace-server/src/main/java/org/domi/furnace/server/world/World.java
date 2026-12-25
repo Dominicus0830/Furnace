@@ -824,6 +824,13 @@ public final class World {
     /** 저장 역압: 레인이 밀려 있으면 이번 틱 저장 제출을 멈춘다. 월드를 내리며 저장하는 동안(forceSave)·백업 기준점 저장 중은 미루지 않는다. */
     public boolean ioBackedUp() { return !forceSave && snapshotSaves.get() == 0 && ioBacklog() >= ioBacklogLimit; }
 
+    private final AutosavePace autosavePace = new AutosavePace(System.nanoTime());
+
+    /** 자동 저장이 청크 하나를 지금 저장해도 되는가(월드 전체가 함께 쓰는 속도). 월드를 내리는 동안·백업 기준점 저장 중은 막지 않는다. */
+    boolean autosaveTurn() {
+        return forceSave || snapshotSaves.get() != 0 || autosavePace.take(System.nanoTime(), loadedChunkCount(), autosaveTicks);
+    }
+
     // ------------------------------------------------------------------ 틱 붙잡기(백업 기준점·빈 서버 일시정지)
 
     private final java.util.concurrent.atomic.AtomicInteger tickHolds = new java.util.concurrent.atomic.AtomicInteger();
@@ -1569,6 +1576,9 @@ public final class World {
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { World.this.forEachConnectedPlayerHere(c); }
 
         @Override
+        public Player onlinePlayer(java.util.UUID id) { return World.this.onlinePlayer(id); }
+
+        @Override
         public PlayerRoster.Level playerIndex() { return World.this.playerIndex(); }
 
         @Override
@@ -1746,6 +1756,12 @@ public final class World {
      */
     public Player[] onlineArray() { return online.array; }
     public Player onlinePlayer(int eid) { return online.map.get(eid); }
+
+    /** 어느 차원에 있든 끊기지 않은 그 UUID 의 접속자. 없으면 null. */
+    public Player onlinePlayer(java.util.UUID id) {
+        for (Player p : online.map.values()) if (!p.isDisconnected() && id.equals(p.uuid())) return p;
+        return null;
+    }
     public SpawnPoint defaultSpawn() { return defaultSpawn; }
 
     /** 클라이언트가 보낸 아이템 id가 유효한가. 레지스트리가 없으면(테스트) 양수만 확인한다. */

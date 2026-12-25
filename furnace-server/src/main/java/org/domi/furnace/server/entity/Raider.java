@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.entity.ai.navigation.Path;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.spawn.SpawnReason;
 import org.domi.furnace.server.item.ItemTools;
@@ -160,9 +161,8 @@ public abstract class Raider extends Monster {
     }
 
     /**
-     * Raid.getLeaderBannerInstance: 불길한 깃발(흰 깃발 + 무늬 8겹, 추가 툴팁 숨김, 이름 block.minecraft.ominous_banner 금색).
-     * 바닐라 1.21.1(coi.a, 바이트코드 대조): 구성 요소는 banner_patterns·hide_additional_tooltip·item_name 셋뿐이고,
-     * 이름은 번역 키에 금색(GOLD) 스타일을 입힌 것이다. 희귀도 구성 요소는 없다(깃발은 기본 common).
+     * Raid.getOminousBannerInstance: 불길한 깃발(흰 깃발 + 무늬 8겹, 추가 툴팁 숨김, 이름 block.minecraft.ominous_banner, 희귀도 uncommon).
+     * 1.21.3 은 이름에 금색을 입히지 않고 희귀도 구성 요소를 둔다.
      */
     public static ItemStack leaderBanner() {
         ItemStack s = stackOf("minecraft:white_banner");
@@ -178,7 +178,8 @@ public abstract class Raider extends Monster {
         }
         s = ItemTools.with(s, "minecraft:banner_patterns", list);
         s = ItemTools.with(s, "minecraft:hide_additional_tooltip", Map.of());
-        return ItemTools.with(s, "minecraft:item_name", "{\"translate\":\"block.minecraft.ominous_banner\",\"color\":\"gold\"}");
+        s = ItemTools.with(s, "minecraft:item_name", "{\"translate\":\"block.minecraft.ominous_banner\"}");
+        return ItemTools.with(s, "minecraft:rarity", "uncommon");
     }
 
     /** PatrollingMonster.canBeLeader(약탈수·마녀는 거짓으로 덮어쓴다). */
@@ -435,9 +436,12 @@ public abstract class Raider extends Monster {
     /** getCurrentRaid() != null(보류 중인 번호 포함). */
     private boolean hasRaidRef() { return currentRaid != null || pendingRaidId >= 0; }
 
-    /** Raider.ObtainRaidLeaderBannerGoal: 습격 중 파도 대장이 없으면 근처(16, 8, 16)의 불길한 깃발로 가서 줍는다. */
+    /** Raider.ObtainRaidLeaderBannerGoal: 습격 중 파도 대장이 없으면 추적 범위 안(높이 8)의 닿을 수 있는 불길한 깃발로 가서 줍는다. */
     public static class ObtainRaidLeaderBannerGoal extends org.domi.furnace.server.entity.ai.Goal {
         private final Raider mob;
+        private Map<Integer, Long> unreachable = new java.util.HashMap<>();   // 깃발 엔티티 번호 → 다시 볼 게임 시각
+        private Path pathToBanner;
+        private ItemEntity pursued;
 
         public ObtainRaidLeaderBannerGoal(Raider mob) {
             this.mob = mob;
@@ -449,29 +453,56 @@ public abstract class Raider extends Monster {
             return !ie.hasPickUpDelay() && ie.isAlive() && matches(ie.getItem(), leaderBanner());
         }
 
+        private boolean cannotPickUpBanner() {
+            if (!mob.hasActiveRaid() || mob.getCurrentRaid().isOver() || !mob.canBeLeader()) return true;
+            if (matches(mob.getItemBySlot(EquipmentSlot.HEAD), leaderBanner())) return true;
+            Raider leader = mob.getCurrentRaid().getLeader(mob.getWave());
+            return leader != null && leader.isAlive();
+        }
+
         @Override
         public boolean canUse() {
-            var raid = mob.getCurrentRaid();
-            if (mob.hasActiveRaid() && !raid.isOver() && mob.canBeLeader() && !matches(mob.getItemBySlot(EquipmentSlot.HEAD), leaderBanner())) {
-                Raider leader = raid.getLeader(mob.getWave());
-                if (leader == null || !leader.isAlive()) {
-                    List<ItemEntity> list = mob.level().getEntitiesOfClass(ItemEntity.class, mob.boundingBox().inflate(16.0, 8.0, 16.0), ObtainRaidLeaderBannerGoal::allowed);
-                    if (!list.isEmpty()) return mob.getNavigation().moveToEntity(list.get(0), 1.15F);
+            if (cannotPickUpBanner()) return false;
+            Map<Integer, Long> next = new java.util.HashMap<>();
+            double range = mob.attributeValue(org.domi.furnace.server.attribute.Attribute.FOLLOW_RANGE);
+            for (ItemEntity ie : mob.level().getEntitiesOfClass(ItemEntity.class, mob.boundingBox().inflate(range, 8.0, range), ObtainRaidLeaderBannerGoal::allowed)) {
+                long retry = unreachable.getOrDefault(ie.id(), Long.MIN_VALUE);
+                if (mob.level().gameTime() < retry) {
+                    next.put(ie.id(), retry);
+                    continue;
                 }
+                Path path = mob.getNavigation().createPathToEntity(ie, 1);
+                if (path != null && path.canReach()) {
+                    pathToBanner = path;
+                    pursued = ie;
+                    return true;
+                }
+                next.put(ie.id(), mob.level().gameTime() + 600L);
             }
+            unreachable = next;
             return false;
         }
 
         @Override
+        public boolean canContinueToUse() {
+            if (pursued == null || pathToBanner == null || pursued.isRemoved() || pathToBanner.isDone()) return false;
+            return !cannotPickUpBanner();
+        }
+
+        @Override
+        public void start() { mob.getNavigation().moveTo(pathToBanner, 1.15F); }
+
+        @Override
+        public void stop() {
+            pathToBanner = null;
+            pursued = null;
+        }
+
+        @Override
         public void tick() {
-            Pos t = mob.getNavigation().getTargetPos();
-            if (t != null) {
-                double dx = t.x() + 0.5 - mob.x(), dy = t.y() + 0.5 - mob.y(), dz = t.z() + 0.5 - mob.z();
-                if (dx * dx + dy * dy + dz * dz < 1.414 * 1.414) {
-                    List<ItemEntity> list = mob.level().getEntitiesOfClass(ItemEntity.class, mob.boundingBox().inflate(4.0, 4.0, 4.0), ObtainRaidLeaderBannerGoal::allowed);
-                    if (!list.isEmpty()) mob.pickUpItem(list.get(0));
-                }
-            }
+            if (pursued == null) return;
+            double dx = pursued.x() - mob.x(), dy = pursued.y() - mob.y(), dz = pursued.z() - mob.z();
+            if (dx * dx + dy * dy + dz * dz < 1.414 * 1.414) mob.pickUpItem(pursued);
         }
     }
 

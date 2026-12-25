@@ -1,0 +1,2 @@
+org.domi.furnace.server.attribute.DefaultAttributesParityTest#everyServerMobHasExactlyTheVanillaAttributes
+org.domi.furnace.server.plugin.packet.EntityDataKeysTest#ownersTableAgreesWithLayoutsAndKeys

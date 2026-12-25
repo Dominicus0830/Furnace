@@ -169,11 +169,11 @@ public final class ShimNmsCommandsProbe {
         from.addChild(lit);
         var map = new java.util.HashMap<>();
         map.put(from, root);
-        invoke(commands, "fillUsableCommands", from, root, stack, map);
+        invoke(commands, "fillUsableCommands", from.getChildren(), root, stack, map);
         out.append("filled=").append(root.getChild("abc") != null && root.getChild("abc").getChild("def") != null);
         var player = ms.getPlayerList().getPlayers().get(0);
         invoke(commands, "runSync", player, new ArrayList<>(List.of("abc")), root);
-        invoke(commands, "sendAsync", player);
+        invoke(commands, "sendAsync", player, from.getChildren());
         server.tick(2);
         var parse = commands.getDispatcher().parse("nothing here", stack);
         Object chain = invoke(commands, "finishParsing", parse, "nothing here", stack, "nothing here");

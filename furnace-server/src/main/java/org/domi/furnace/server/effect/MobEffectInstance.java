@@ -74,7 +74,7 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
 
     /** 바닐라 LivingEntity.areAllEffectsAmbient: 모든 효과가 환경 효과인가(비어 있으면 true). */
     public static boolean allAmbient(java.util.Collection<MobEffectInstance> effects) {
-        for (MobEffectInstance e : effects) if (!e.ambient) return false;
+        for (MobEffectInstance e : effects) if (e.visible && !e.ambient) return false;   // 입자가 안 보이는 효과는 세지 않는다
         return true;
     }
 

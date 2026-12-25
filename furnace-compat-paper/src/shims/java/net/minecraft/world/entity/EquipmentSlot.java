@@ -28,8 +28,8 @@ enum EquipmentSlot {
     /** 바닐라 getIndex(base): base + 번호. */
     public int getIndex(int base) { return base + getIndex(); }
 
-    /** 바닐라 getFilterFlag. */
-    public int getFilterFlag() {
+    /** 바닐라 getId: 저장·묶음 번호(맨손 0, 발 1 … 머리 4, 보조 손 5, 몸 6). */
+    public int getId() {
         return switch (this) {
             case MAINHAND -> 0;
             case FEET -> 1;
@@ -40,6 +40,9 @@ enum EquipmentSlot {
             case BODY -> 6;
         };
     }
+
+    /** 바닐라 getFilterBit(offset): offset + getId. */
+    public int getFilterBit(int offset) { return offset + getId(); }
 
     /** 바닐라 limit: 갑옷·몸 칸은 한 개만(countLimit 1), 손 칸은 제한 없음(0). 제한이 있으면 그만큼 떼어 낸 묶음을 준다. */
     public net.minecraft.world.item.ItemStack limit(net.minecraft.world.item.ItemStack stack) { return isArmor() ? stack.split(1) : stack; }

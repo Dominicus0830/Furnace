@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -134,13 +135,13 @@ class NmsEntitySubclassTest {
         } finally {
             on(() -> { plain.getBukkitEntity().remove(); return null; });
         }
-        var vanilla = EntityType.ARMOR_STAND.create(level);
+        var vanilla = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         assertNull(NmsEntityOverrides.of(vanilla));
     }
 
     @Test
     void tickOnAWorldEntityIsOneDefaultTickAndADetachedEntityRefuses() {
-        var stand = EntityType.ARMOR_STAND.create(level);
+        var stand = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         assertThrows(UnsupportedNmsCall.class, stand::tick, "월드 밖 엔티티는 틱할 레벨이 없다");
         stand.moveTo(at.x() + 2.5, at.y() + 0.25, at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(stand, SpawnReason.CUSTOM)));
@@ -273,7 +274,7 @@ class NmsEntitySubclassTest {
 
     @Test
     void aRidingSubclassGetsItsRideTickInsteadOfTick() {
-        var pig = EntityType.PIG.create(level);
+        var pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.moveTo(at.x() + 6.5, at.y() - 3, at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         FullSeat seat = new FullSeat(level, at.x() + 6.5, at.y() - 2, at.z() + 0.5);
@@ -307,13 +308,13 @@ class NmsEntitySubclassTest {
             }
             return null;
         });
-        var pig = EntityType.PIG.create(level);
+        var pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.moveTo(bx + 0.5, by + 1, bz + 0.5, 0.0F, 0.0F);
         var dry = new DryPig(level);
         dry.moveTo(bx + 1.5, by + 1, bz + 0.5, 0.0F, 0.0F);
-        var z1 = EntityType.ZOMBIE.create(level);
+        var z1 = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z1.moveTo(bx + 0.5, by + 2, bz + 0.5, 0.0F, 0.0F);
-        var z2 = EntityType.ZOMBIE.create(level);
+        var z2 = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z2.moveTo(bx + 1.5, by + 2, bz + 0.5, 0.0F, 0.0F);
         for (var e : java.util.List.of(pig, dry, z1, z2)) assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
@@ -340,11 +341,11 @@ class NmsEntitySubclassTest {
         Guarded(Level level) { super(EntityType.ZOMBIE, level); }
 
         @Override
-        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
             calls++;
             last = source;
             lastAmount = amount;
-            return scale != 0 && super.hurt(source, amount * scale);
+            return scale != 0 && super.hurtServer(level, source, amount * scale);
         }
     }
 
@@ -397,19 +398,19 @@ class NmsEntitySubclassTest {
 
     @Test
     void hurtOnAVanillaShimRunsTheServerDamage() {
-        var z = EntityType.ZOMBIE.create(level);
+        var z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.moveTo(at.x() + 7.5, at.y() - 3, at.z() + 2.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
         try {
             float h0 = health(z);
-            assertTrue(on(() -> z.hurt(z.damageSources().generic(), 4.0F)));
+            assertTrue(on(() -> z.hurtServer(level, z.damageSources().generic(), 4.0F)));
             assertEquals(h0 - 4.0F, health(z), 1e-4);
-            assertFalse(on(() -> z.hurt(z.damageSources().generic(), 1.0F)), "무적 창 안의 작은 피해는 받지 않는다(바닐라)");
+            assertFalse(on(() -> z.hurtServer(level, z.damageSources().generic(), 1.0F)), "무적 창 안의 작은 피해는 받지 않는다(바닐라)");
         } finally {
             on(() -> { z.getBukkitEntity().remove(); return null; });
         }
-        var detached = EntityType.ZOMBIE.create(level);
-        assertThrows(UnsupportedNmsCall.class, () -> detached.hurt(detached.damageSources().generic(), 1.0F));
+        var detached = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        assertThrows(UnsupportedNmsCall.class, () -> detached.hurtOrSimulate(detached.damageSources().generic(), 1.0F));
     }
 
     /** 좌석 생성자 꼴(GSit): 월드 밖에서 부른 이식 줄 설정자(무적·작게·바닥판 없음)는 넣을 때 재생돼 서버 엔티티에 들어간다(전체 껍데기의 멤버가 부르는 스텁 그대로). */
@@ -440,7 +441,7 @@ class NmsEntitySubclassTest {
         var player = Bukkit.getPlayer("Seats");
         var loc = tp.player().location();
         BlockPos p = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
-        var pig = EntityType.PIG.create(level);
+        var pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.moveTo(loc.x(), loc.y(), loc.z(), 0.0F, 0.0F);
         assertTrue(server.onRegion(p, () -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         try {

@@ -60,7 +60,7 @@ public final class NmsLootRegistries {
                     r.add(id, LootTable.furnaceOf(s, LootContextParamSets.furnaceByName(bridge.lootParamSet(s))));
                 }
             }
-            if (r.getHolder(ResourceLocation.withDefaultNamespace("empty")).isEmpty()) r.add(ResourceLocation.withDefaultNamespace("empty"), LootTable.EMPTY);
+            if (r.get(ResourceLocation.withDefaultNamespace("empty")).isEmpty()) r.add(ResourceLocation.withDefaultNamespace("empty"), LootTable.EMPTY);
             tables = new Built(server, src, r);
             return r;
         }

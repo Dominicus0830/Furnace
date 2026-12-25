@@ -80,7 +80,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
     @Override
     public void tick(BlockLevel level) {
         ItemStack fuelStack = items[4];
-        if (fuel <= 0 && "minecraft:blaze_powder".equals(org.domi.furnace.server.item.ItemTools.itemName(fuelStack))) {
+        if (fuel <= 0 && org.domi.furnace.server.item.PotionBrewing.isFuel(fuelStack)) {
             var burn = level.gameEvents().brewingFuel(level.dimension(), pos, fuelStack, 20);   // 플러그인 BrewingStandFuelEvent
             if (burn == null) return;
             fuel = burn.fuelPower();

@@ -768,16 +768,19 @@ public abstract class LivingEntity extends Entity implements Targetable {
             activeEffects.put(incoming.effect(), incoming);
             if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), incoming, true));
             onEffectAdded(incoming);
+            String sound = incoming.effect().soundOnAdded();
+            if (sound != null) level.playSound(null, x(), y(), z(), sound, soundSource(), 1.0F, 1.0F);
             changed = true;
         } else if (override) {
             existing.update(incoming);
-            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing, true));
+            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing, false));
             onEffectUpdated(existing);
             changed = true;
         } else {
             if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
             changed = false;
         }
+        incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
         return changed;
     }
 
@@ -817,7 +820,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void onEffectAdded(org.domi.furnace.server.effect.MobEffectInstance i) {
         updateEffectStatus();
         applyEffectAttributes(i);
-        i.effect().onEffectStarted(effectHost, i.amplifier());
     }
 
     protected void onEffectUpdated(org.domi.furnace.server.effect.MobEffectInstance i) {
@@ -867,11 +869,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /**
      * Paper removeAllEffects(원인): 효과마다 EntityPotionEffectEvent(CLEARED)를 내고 취소되지 않은 것만 지운다(취소된 효과는 남는다).
-     * 돌려줌: 있던 효과 수(취소된 것 포함 — Paper 는 "하나라도 있었는가"를 돌려준다).
+     * 돌려줌: 지운 효과 수.
      */
     public int removeAllEffects(EntityPotionEffectEvent.Cause cause) {
-        int n = activeEffects.size();
-        var removed = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>(n);
+        var removed = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>(activeEffects.size());
         for (var e : new java.util.ArrayList<>(activeEffects.values())) {
             if (activeEffects.get(e.effect()) != e) continue;   // 앞선 구독자가 이미 바꿨다
             if (firePotion(e, null, cause, EntityPotionEffectEvent.Action.CLEARED)) continue;
@@ -879,7 +880,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             removed.add(e);
         }
         if (!removed.isEmpty()) onEffectsRemoved(removed);
-        return n;
+        return removed.size();
     }
 
     /** 효과를 없애는 변경의 EntityPotionEffectEvent(override 는 Paper 처럼 참). 취소면 true. */
@@ -949,7 +950,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             for (var e : new java.util.ArrayList<>(activeEffects.values())) {
                 if (activeEffects.get(e.effect()) != e) continue;
                 boolean alive = e.tick(effectHost, tickCount, () -> {
-                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, true));
+                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
                 }, () -> { });
                 if (!alive) {
                     if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
@@ -1863,14 +1864,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.refreshDirtyAttributes → onAttributeUpdated: 최대 체력이 바뀌어 체력이 넘치면 깎는다. (흡수 상한은 흡수 미구현) */
     protected void refreshDirtyAttributes() {
-        for (Attribute a : attributes().takeToUpdate()) {
-            if (a == Attribute.MAX_HEALTH) {
-                float max = maxHealth();
-                if (health() > max) setHealth(max);
-            } else if (a == Attribute.MAX_ABSORPTION) {
-                float max = (float) attributeValue(Attribute.MAX_ABSORPTION);
-                if (absorptionAmount > max) setAbsorptionAmount(max);
-            }
+        for (Attribute a : attributes().takeToUpdate()) onAttributeUpdated(a);
+    }
+
+    protected void onAttributeUpdated(Attribute a) {
+        if (a == Attribute.MAX_HEALTH) {
+            float max = maxHealth();
+            if (health() > max) setHealth(max);
+        } else if (a == Attribute.MAX_ABSORPTION) {
+            float max = (float) attributeValue(Attribute.MAX_ABSORPTION);
+            if (absorptionAmount > max) setAbsorptionAmount(max);
         }
     }
 
@@ -2099,12 +2102,28 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     private static boolean sameStack(ItemStack a, ItemStack b) { return a.itemId() == b.itemId() && a.count() == b.count() && a.patch().equals(b.patch()) || a.isEmpty() && b.isEmpty(); }
 
+    /** 두 손의 아이템이 서로 바뀌었을 때의 엔티티 이벤트. */
+    static final byte HAND_SWAP_EVENT = 55;
+
+    /** handleHandSwap: 두 손이 함께 바뀌었고 새 것이 서로의 지난 것이면 두 칸을 목록에서 빼고 true(장비 패킷 대신 이벤트 55 를 보낸다). */
+    static boolean handSwap(java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> changes, ItemStack lastMain, ItemStack lastOff) {
+        ItemStack main = null, off = null;
+        for (var c : changes) {
+            if (c.slot() == EquipmentSlot.MAINHAND) main = c.stack();
+            else if (c.slot() == EquipmentSlot.OFFHAND) off = c.stack();
+        }
+        if (main == null || off == null || !sameStack(main, lastOff) || !sameStack(off, lastMain)) return false;
+        changes.removeIf(c -> c.slot() == EquipmentSlot.MAINHAND || c.slot() == EquipmentSlot.OFFHAND);
+        return true;
+    }
+
     /**
      * detectEquipmentUpdates → collectEquipmentChanges: 바뀐 칸의 속성 수정자(방어·공격력 …)를 갈아 끼우고 장비 패킷을 보낸다.
      * 수정자 id 가 같은 것은 먼저 지우고 다시 단다(transient).
      */
     protected void detectEquipmentUpdates() {
         java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> changes = null;
+        ItemStack lastMain = lastEquipment(EquipmentSlot.MAINHAND), lastOff = lastEquipment(EquipmentSlot.OFFHAND);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = getItemBySlot(slot);
             ItemStack last = lastEquipmentItems.getOrDefault(slot, ItemStack.EMPTY);
@@ -2147,7 +2166,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
             }
             if (slot == EquipmentSlot.FEET) locationEffects.run(level, locationHost);
         }
-        if (changes != null && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
+        if (changes != null && handSwap(changes, lastMain, lastOff)) broadcastEntityEvent(HAND_SWAP_EVENT);
+        if (changes != null && !changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
     }
 
     /** LivingEntity.igniteForTicks: 태우는 시간 속성(burning_time)을 곱해 올림한다(불 보호 인챈트가 줄인다). */

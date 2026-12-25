@@ -173,10 +173,6 @@ public class Sheep extends Animal {
         }
     }
 
-    /** Sheep.getDefaultLootTable: 깎였으면 종류 기본 표(entities/sheep, 양고기), 아니면 색별 표. */
-    @Override
-    public String lootTable() { return isSheared() ? super.lootTable() : "minecraft:entities/sheep/" + getColor().key(); }
-
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
         Sheep child = new Sheep(level, level.nextEntityId());

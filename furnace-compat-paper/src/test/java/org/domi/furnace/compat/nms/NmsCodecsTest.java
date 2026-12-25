@@ -210,22 +210,22 @@ class NmsCodecsTest {
 
     @Test
     void biomesRoundTripIncludingTheGlobalPalette() {
-        Registry<Biome> reg = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME);
+        Registry<Biome> reg = RegistryAccess.SERVER.lookupOrThrow(Registries.BIOME);
         IdMap<Holder<Biome>> ids = reg.asHolderIdMap();
-        Holder<Biome> plains = reg.getHolderOrThrow(Biomes.PLAINS);
+        Holder<Biome> plains = reg.getOrThrow(Biomes.PLAINS);
         Codec<PalettedContainerRO<Holder<Biome>>> codec = PalettedContainer.codecRO(ids, reg.holderByNameCodec(), PalettedContainer.Strategy.SECTION_BIOMES, plains);
 
         PalettedContainer<Holder<Biome>> c = new PalettedContainer<>(ids, plains, PalettedContainer.Strategy.SECTION_BIOMES);
-        c.set(0, 0, 0, reg.getHolderOrThrow(Biomes.DESERT));
+        c.set(0, 0, 0, reg.getOrThrow(Biomes.DESERT));
         CompoundTag tag = (CompoundTag) encode(codec, c);
         assertEquals(List.of("minecraft:desert", "minecraft:plains"), tag.getList("palette", Tag.TAG_STRING).stream().map(Tag::getAsString).toList());
         assertEquals(1, ((LongArrayTag) tag.get("data")).getAsLongArray().length, "64 칸 × 1 비트, 팔레트는 0번 칸부터 처음 나온 순서");
         PalettedContainerRO<Holder<Biome>> back = codec.parse(NbtOps.INSTANCE, tag).getOrThrow(IllegalStateException::new);
-        assertSame(reg.getHolderOrThrow(Biomes.DESERT), back.get(0, 0, 0));
+        assertSame(reg.getOrThrow(Biomes.DESERT), back.get(0, 0, 0));
         assertSame(plains, back.get(3, 3, 3));
 
         // 9개 이상(4 비트 이상)이면 전역 팔레트 — 저장 꼴은 팔레트 번호, 읽으면 레지스트리 번호로 바꿔 담는다
-        List<Holder.Reference<Biome>> many = reg.holders().limit(12).toList();
+        List<Holder.Reference<Biome>> many = reg.listElements().limit(12).toList();
         PalettedContainer<Holder<Biome>> g = new PalettedContainer<>(ids, plains, PalettedContainer.Strategy.SECTION_BIOMES);
         for (int i = 0; i < many.size(); i++) g.set(i & 3, i >> 2 & 3, i >> 4, many.get(i));
         CompoundTag gt = (CompoundTag) encode(codec, g);
@@ -242,12 +242,12 @@ class NmsCodecsTest {
 
     @Test
     void holderByNameCodecRefusesAnUnregisteredHolder() {
-        Registry<Biome> reg = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME);
-        Holder<Biome> direct = Holder.direct(reg.getHolderOrThrow(Biomes.PLAINS).value());
+        Registry<Biome> reg = RegistryAccess.SERVER.lookupOrThrow(Registries.BIOME);
+        Holder<Biome> direct = Holder.direct(reg.getOrThrow(Biomes.PLAINS).value());
         String m = error(reg.holderByNameCodec().encodeStart(NbtOps.INSTANCE, direct));
         assertTrue(m.startsWith("Unregistered holder in ResourceKey[minecraft:root / minecraft:worldgen/biome]: "), m);
         assertNotNull(reg.byNameCodec());
-        assertEquals("minecraft:plains", reg.holderByNameCodec().encodeStart(NbtOps.INSTANCE, reg.getHolderOrThrow(Biomes.PLAINS))
+        assertEquals("minecraft:plains", reg.holderByNameCodec().encodeStart(NbtOps.INSTANCE, reg.getOrThrow(Biomes.PLAINS))
                 .getOrThrow(IllegalStateException::new).getAsString());
     }
 }

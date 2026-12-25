@@ -42,6 +42,7 @@ public final class FishingRods {
                 if (p.fishing == hook) p.fishing = null;
                 return true;
             }
+            hook.applyOnProjectileSpawned(stack);
             p.awardStat("minecraft:used:minecraft:fishing_rod", 1);
             playerEvent(level, p, org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_START);
         }

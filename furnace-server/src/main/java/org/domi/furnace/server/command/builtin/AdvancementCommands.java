@@ -16,7 +16,7 @@ import org.domi.furnace.server.advancement.PlayerAdvancements;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.arguments.EntityArgument;
-import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
+import org.domi.furnace.server.command.arguments.ResourceKeyArgument;
 import org.domi.furnace.server.command.brigadier.Arguments;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
@@ -69,22 +69,22 @@ public final class AdvancementCommands {
 
     private static LiteralArgumentBuilder<CommandSource> branch(Action action) {
         return literal(action == Action.GRANT ? "grant" : "revoke").then(argument("targets", EntityArgument.players())
-                .then(literal("only").then(argument("advancement", ResourceLocationArgument.id()).suggests(SUGGEST_ADVANCEMENTS)
+                .then(literal("only").then(argument("advancement", ResourceKeyArgument.serverKey("minecraft:advancement", SUGGEST_ADVANCEMENTS))
                         .executes(c -> perform(c, action, Mode.ONLY))
                         .then(argument("criterion", Arguments.greedyString())
                                 .suggests((c, b) -> SharedSuggestions.suggest(advancement(c).criteria().keySet(), b))
                                 .executes(c -> performCriterion(c, action, c.getArgument("criterion", String.class))))))
-                .then(literal("from").then(argument("advancement", ResourceLocationArgument.id()).suggests(SUGGEST_ADVANCEMENTS)
+                .then(literal("from").then(argument("advancement", ResourceKeyArgument.serverKey("minecraft:advancement", SUGGEST_ADVANCEMENTS))
                         .executes(c -> perform(c, action, Mode.FROM))))
-                .then(literal("until").then(argument("advancement", ResourceLocationArgument.id()).suggests(SUGGEST_ADVANCEMENTS)
+                .then(literal("until").then(argument("advancement", ResourceKeyArgument.serverKey("minecraft:advancement", SUGGEST_ADVANCEMENTS))
                         .executes(c -> perform(c, action, Mode.UNTIL))))
-                .then(literal("through").then(argument("advancement", ResourceLocationArgument.id()).suggests(SUGGEST_ADVANCEMENTS)
+                .then(literal("through").then(argument("advancement", ResourceKeyArgument.serverKey("minecraft:advancement", SUGGEST_ADVANCEMENTS))
                         .executes(c -> perform(c, action, Mode.THROUGH))))
                 .then(literal("everything").executes(c -> performAll(c, action))));
     }
 
     private static Advancement advancement(CommandContext<CommandSource> c) throws CommandSyntaxException {
-        var id = ResourceLocationArgument.getId(c, "advancement");
+        var id = ResourceKeyArgument.get(c, "advancement");
         AdvancementManager m = manager(c.getSource());
         Advancement a = m == null ? null : m.get(id);
         if (a == null) throw ERROR_UNKNOWN.create(id.toString());

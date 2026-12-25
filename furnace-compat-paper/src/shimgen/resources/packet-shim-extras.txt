@@ -144,8 +144,8 @@ public ClientboundMapItemDataPacket(net.minecraft.world.level.saveddata.maps.Map
 public short getXa() { return xa; }
 public short getYa() { return ya; }
 public short getZa() { return za; }
-public byte getyRot() { return yRot; }
-public byte getxRot() { return xRot; }
+public float getyRot() { return net.minecraft.util.Mth.unpackDegrees(yRot); }
+public float getxRot() { return net.minecraft.util.Mth.unpackDegrees(xRot); }
 public boolean isOnGround() { return onGround; }
 public boolean hasRotation() { return hasRot; }
 public boolean hasPosition() { return hasPos; }
@@ -185,6 +185,7 @@ public static final byte KEEP_ALL_DATA = 3;
 public boolean shouldKeep(byte flag) { return (dataToKeep & flag) != 0; }
 
 @@ net.minecraft.network.protocol.game.ClientboundRotateHeadPacket
+public float getYHeadRot() { return net.minecraft.util.Mth.unpackDegrees(yHeadRot); }
 public ClientboundRotateHeadPacket(net.minecraft.world.entity.Entity entity, byte yHeadRot) { this(entity.getId(), yHeadRot); }
 
 @@ net.minecraft.network.protocol.game.ClientboundSetCameraPacket

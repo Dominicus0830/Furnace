@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -66,7 +67,7 @@ class NmsEntitySettersTest {
 
     @Test
     void detachedSettersAreReplayedWhenAdded() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         e.setRot(450.0F, 30.0F);
         e.setYRot(Float.NaN);   // 바닐라: 유한하지 않은 값은 버린다
@@ -102,10 +103,10 @@ class NmsEntitySettersTest {
     /** 월드 밖 기록은 섞어 불러도 부른 차례대로 재생된다: 나중 호출이 이긴다(바닐라와 같은 마지막 값). */
     @Test
     void detachedSettersAndMovesReplayInCallOrder() {
-        Entity a = EntityType.ARMOR_STAND.create(level);
+        Entity a = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         a.setPos(at.x() + 0.5, at.y(), at.z() + 5.5);
         a.moveTo(at.x() + 1.5, at.y(), at.z() + 6.5, 10.0F, 0.0F);
-        Entity b = EntityType.ARMOR_STAND.create(level);
+        Entity b = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         b.moveTo(at.x() + 1.5, at.y(), at.z() + 7.5, 20.0F, 0.0F);
         b.setPos(at.x() + 2.5, at.y(), at.z() + 7.5);
         b.setYRot(30.0F);
@@ -127,7 +128,7 @@ class NmsEntitySettersTest {
 
     @Test
     void liveSettersChangeTheServerEntityOnItsOwner() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.moveTo(at.x() + 3.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
@@ -164,7 +165,7 @@ class NmsEntitySettersTest {
 
     @Test
     void liveSetterFromAWorkerThreadWaitsForTheOwner() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
@@ -193,10 +194,10 @@ class NmsEntitySettersTest {
                 rows++;
             }
         }
-        assertEquals(129, rows);
+        assertEquals(149, rows);
         long constants = java.util.Arrays.stream(EntityType.class.getFields())
                 .filter(f -> Modifier.isStatic(f.getModifiers()) && f.getType() == EntityType.class).count();
-        assertEquals(130, constants, "바닐라 1.21.1 EntityType 상수 수(PLAYER 포함)");
+        assertEquals(150, constants, "바닐라 1.21.3 EntityType 상수 수(PLAYER 포함)");
     }
 
     /** 장비 칸: Paper 1.21.1 정적 초기화의 값(종류·번호·필터 번호·이름)과 byName. */
@@ -217,7 +218,8 @@ class NmsEntitySettersTest {
             assertEquals(w[1], s.getType().name(), s.name());
             assertEquals(w[2], s.getIndex(), s.name());
             assertEquals((int) w[2] + 10, s.getIndex(10), s.name());
-            assertEquals(w[3], s.getFilterFlag(), s.name());
+            assertEquals(w[3], s.getId(), s.name());
+            assertEquals((int) w[3] + 8, s.getFilterBit(8), s.name());
             assertEquals(w[4], s.getName());
             assertEquals(w[4], s.getSerializedName());
             assertEquals(w[5], s.isArmor(), s.name());
@@ -234,17 +236,21 @@ class NmsEntitySettersTest {
         try (var in = java.nio.file.Files.lines(java.nio.file.Path.of("src/shimspec/kind-classes-1.21.3.txt"))) {
             for (String line : (Iterable<String>) in.filter(l -> l.startsWith("E "))::iterator) {
                 Class<?> c = Class.forName(line.split(" ")[2]);
-                var k = c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class);
+                // 1.21.2: 배·뗏목은 떨어뜨릴 아이템 공급자를 하나 더 받는다
+                boolean boat = net.minecraft.world.entity.vehicle.AbstractBoat.class.isAssignableFrom(c);
+                var k = boat ? c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class, java.util.function.Supplier.class)
+                        : c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class);
                 assertTrue(Modifier.isPublic(k.getModifiers()), c.getName());
-                // 129개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
+                // 149개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
                 var type = (EntityType<?>) EntityType.class.getField(
                         line.split(" ")[1].substring("minecraft:".length()).toUpperCase(java.util.Locale.ROOT)).get(null);
-                var e = (Entity) k.newInstance(type, level);
+                java.util.function.Supplier<?> drop = () -> net.minecraft.world.item.Items.STICK;
+                var e = (Entity) (boat ? k.newInstance(type, level, drop) : k.newInstance(type, level));
                 assertSame(type, e.getType(), c.getName());
                 made++;
             }
         }
-        assertEquals(129, made);
+        assertEquals(149, made);
         var shulker = new net.minecraft.world.entity.monster.Shulker(EntityType.SHULKER, level);
         assertSame(EntityType.SHULKER, shulker.getType());
         var text = new net.minecraft.world.entity.Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
@@ -293,7 +299,7 @@ class NmsEntitySettersTest {
     @Test
     void connectedPlayerMountsAndDismounts() {
         var nms = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
-        Entity pig = EntityType.PIG.create(level);
+        Entity pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         try {

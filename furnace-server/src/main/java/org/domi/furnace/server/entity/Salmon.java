@@ -78,6 +78,9 @@ public class Salmon extends AbstractSchoolingFish {
         entityData.define(DATA_TYPE, SetEntityData.SERIALIZER_STRING, "medium");
     }
 
+    /** 크기 변종 이름(small·medium·large). 전리품 조건이 읽는다. */
+    String variantName() { return (String) entityData.get(DATA_TYPE); }
+
     @Override public int getMaxSchoolSize() { return 5; }
 
     @Override public String getAmbientSound() { return "entity.salmon.ambient"; }

@@ -7,33 +7,37 @@ interface LevelHeightAccessor {
 
     int getHeight();
 
-    int getMinBuildHeight();
+    int getMinY();
 
-    default int getMaxBuildHeight() { return getMinBuildHeight() + getHeight(); }
+    /** 가장 높은 칸(포함). 1.21.1 의 최대 높이보다 하나 작다. */
+    default int getMaxY() { return getMinY() + getHeight() - 1; }
 
-    default int getSectionsCount() { return getMaxSection() - getMinSection(); }
+    default int getSectionsCount() { return getMaxSectionY() - getMinSectionY() + 1; }
 
-    default int getMinSection() { return getMinBuildHeight() >> 4; }
+    default int getMinSectionY() { return getMinY() >> 4; }
 
-    default int getMaxSection() { return ((getMaxBuildHeight() - 1) >> 4) + 1; }
+    /** 맨 위 섹션(포함). */
+    default int getMaxSectionY() { return getMaxY() >> 4; }
+
+    default boolean isInsideBuildHeight(int y) { return y >= getMinY() && y <= getMaxY(); }
 
     default boolean isOutsideBuildHeight(BlockPos pos) { return isOutsideBuildHeight(pos.getY()); }
 
-    default boolean isOutsideBuildHeight(int y) { return y < getMinBuildHeight() || y >= getMaxBuildHeight(); }
+    default boolean isOutsideBuildHeight(int y) { return y < getMinY() || y > getMaxY(); }
 
     default int getSectionIndex(int y) { return getSectionIndexFromSectionY(y >> 4); }
 
-    default int getSectionIndexFromSectionY(int sectionY) { return sectionY - getMinSection(); }
+    default int getSectionIndexFromSectionY(int sectionY) { return sectionY - getMinSectionY(); }
 
-    default int getSectionYFromSectionIndex(int index) { return index + getMinSection(); }
+    default int getSectionYFromSectionIndex(int index) { return index + getMinSectionY(); }
 
-    static LevelHeightAccessor create(int minBuildHeight, int height) {
+    static LevelHeightAccessor create(int minY, int height) {
         return new LevelHeightAccessor() {
             @Override
             public int getHeight() { return height; }
 
             @Override
-            public int getMinBuildHeight() { return minBuildHeight; }
+            public int getMinY() { return minY; }
         };
     }
 }

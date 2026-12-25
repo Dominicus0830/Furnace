@@ -86,7 +86,11 @@ public enum Direction implements net.minecraft.util.StringRepresentable {
 
     public int getStepZ() { return normal.getZ(); }
 
-    public Vec3i getNormal() { return normal; }
+    /** 이 방향의 한 칸 벡터(정수). */
+    public Vec3i getUnitVec3i() { return normal; }
+
+    /** 이 방향의 한 칸 벡터(실수). */
+    public net.minecraft.world.phys.Vec3 getUnitVec3() { return new net.minecraft.world.phys.Vec3(normal.getX(), normal.getY(), normal.getZ()); }
 
     public String getName() { return name; }
 
@@ -122,11 +126,11 @@ public enum Direction implements net.minecraft.util.StringRepresentable {
 
     public static Direction get(AxisDirection dir, Axis axis) { return fromAxisAndDirection(axis, dir); }
 
-    /** 바닐라 getNearest: 인자를 float 로 바꾼 뒤 float 판으로(큰 값에서 double 곱과 결과가 다르다 — T-235 차분 시험이 찾음). */
-    public static Direction getNearest(double x, double y, double z) { return getNearest((float) x, (float) y, (float) z); }
+    /** 바닐라 getApproximateNearest: 인자를 float 로 바꾼 뒤 float 판으로(큰 값에서 double 곱과 결과가 다르다 — T-235 차분 시험이 찾음). */
+    public static Direction getApproximateNearest(double x, double y, double z) { return getApproximateNearest((float) x, (float) y, (float) z); }
 
     /** 법선과의 내적(float 셈)이 가장 큰 방향, 같으면 앞 순서. 모두 Float.MIN_VALUE 이하면 NORTH. */
-    public static Direction getNearest(float x, float y, float z) {
+    public static Direction getApproximateNearest(float x, float y, float z) {
         Direction best = NORTH;
         float max = Float.MIN_VALUE;
         for (Direction d : BY_3D) {
@@ -138,6 +142,19 @@ public enum Direction implements net.minecraft.util.StringRepresentable {
         }
         return best;
     }
+
+    public static Direction getApproximateNearest(net.minecraft.world.phys.Vec3 v) { return getApproximateNearest(v.x, v.y, v.z); }
+
+    /** 바닐라 1.21.2: 절댓값이 가장 큰 축 하나의 방향, 둘 이상이 같으면 fallback. */
+    public static Direction getNearest(int x, int y, int z, Direction fallback) {
+        int ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
+        if (ax > az && ax > ay) return x < 0 ? WEST : EAST;
+        if (az > ax && az > ay) return z < 0 ? NORTH : SOUTH;
+        if (ay > ax && ay > az) return y < 0 ? DOWN : UP;
+        return fallback;
+    }
+
+    public static Direction getNearest(Vec3i v, Direction fallback) { return getNearest(v.getX(), v.getY(), v.getZ(), fallback); }
 
     @Override
     public String toString() { return name; }

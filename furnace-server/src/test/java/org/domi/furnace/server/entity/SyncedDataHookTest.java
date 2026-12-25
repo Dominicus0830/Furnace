@@ -55,9 +55,9 @@ class SyncedDataHookTest {
         box = interaction.boundingBox();
         assertEquals(2.5, box.maxX() - box.minX(), 1e-9);
         assertEquals(0.75, box.maxY() - box.minY(), 1e-6);
-        // 바닐라 훅은 상자만 바꾼다: 몸 크기(getBbWidth)는 종류 기본 0×0 이고 자세가 바뀔 때만 칸을 따른다
-        assertEquals(0.0F, interaction.bbWidth());
-        assertEquals(0.0F, interaction.bbHeight());
+        // 1.21.3 의 훅은 refreshDimensions: 몸 크기(getBbWidth)도 칸을 따른다
+        assertEquals(2.5F, interaction.bbWidth());
+        assertEquals(0.75F, interaction.bbHeight());
 
         var zombie = (Zombie) Entities.create(level, "minecraft:zombie");
         zombie.entityData().set(Zombie.DATA_BABY, true);

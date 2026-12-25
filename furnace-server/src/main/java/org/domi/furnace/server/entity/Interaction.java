@@ -30,8 +30,8 @@ public class Interaction extends Entity {
     }
 
     /**
-     * 바닐라 makeBoundingBox: 상자는 늘 칸의 너비·높이로 만든다(getDimensions() = scalable(width, height)). 몸 크기(dimW·dimH·눈 높이)는
-     * 종류 기본값(0×0) 그대로이고 자세가 바뀔 때({@link #refreshDimensions})만 칸을 따라간다 — 칸 쓰기는 상자만 바꾼다.
+     * 바닐라 makeBoundingBox: 상자는 늘 칸의 너비·높이로 만든다(getDimensions() = scalable(width, height)). 몸 크기(dimW·dimH·눈 높이)도
+     * 칸이 바뀔 때마다 따라간다({@link #refreshDimensions}).
      */
     @Override
     protected AABB makeBb(double px, double py, double pz) {
@@ -55,11 +55,11 @@ public class Interaction extends Entity {
 
     public void setHeight(float h) { entityData.set(DATA_HEIGHT, h); }
 
-    /** Interaction.onSyncedDataUpdated: 너비·높이 칸이 바뀌면 상자만 다시 만든다(Entity 다음, setBoundingBox(makeBoundingBox())). */
+    /** Interaction.onSyncedDataUpdated: 너비·높이 칸이 바뀌면 몸 크기를 다시 잡는다(Entity 다음). */
     @Override
     protected void onSyncedDataUpdated(int index) {
         super.onSyncedDataUpdated(index);
-        if (index == DATA_HEIGHT || index == DATA_WIDTH) refreshBoundingBox();
+        if (index == DATA_HEIGHT || index == DATA_WIDTH) refreshDimensions();
     }
 
     public void setResponse(boolean r) { entityData.set(DATA_RESPONSE, r); }

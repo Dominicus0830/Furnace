@@ -178,10 +178,10 @@ public final class ShimGenerator {
 
     Result generate() throws IOException {
         // 잠금을 풀 때와 같은 규칙으로 엔티티 종류 상위 사슬의 바닐라 생성자를 명세에 더한다(ShimLock.resolve 1a)
-        java.util.function.Predicate<String> declaresFresh = n -> lock.members(n).stream()
-                .anyMatch(m -> m.kind() == 'M' && m.name().equals("<init>") && m.desc().equals(ShimSpec.FRESH_CTOR_DESC));
-        spec.dropMissingFresh(declaresFresh);
-        spec.addFreshAncestors(n -> { ShimLock.Cls c = lock.classes.get(n); return c == null ? null : c.superName(); }, declaresFresh);
+        java.util.function.Function<String, String> freshOf = n -> ShimSpec.freshCtor(d -> lock.members(n).stream()
+                .anyMatch(m -> m.kind() == 'M' && m.name().equals("<init>") && m.desc().equals(d)));
+        spec.fitFresh(freshOf);
+        spec.addFreshAncestors(n -> { ShimLock.Cls c = lock.classes.get(n); return c == null ? null : c.superName(); }, freshOf);
         bind();
         classify();
         if (!problems.isEmpty()) throw fail();
@@ -681,7 +681,8 @@ public final class ShimGenerator {
                     }
                 }
                 case FRESH -> sb.append(in).append(head).append(" { this(").append(SHIM_CTOR)
-                        .append(".carrying(new org.domi.furnace.compat.nms.NmsEntityKinds.Fresh(a0, a1))); }\n");
+                        .append(".carrying(new org.domi.furnace.compat.nms.NmsEntityKinds.Fresh(a0, a1)));")
+                        .append(ShimSpec.FRESH_BOAT_CTOR_DESC.equals(m.desc()) ? " org.domi.furnace.compat.nms.NmsEntityFields.boatDropItem(this, a2);" : "").append(" }\n");
                 case DELEGATE, SELF -> {
                     if (m.name().equals("<init>")) { problems.add(b.spec().where() + ": constructors take @empty or @hand"); continue; }
                     if (m.isAbstract()) continue;   // classify 가 이미 알렸다

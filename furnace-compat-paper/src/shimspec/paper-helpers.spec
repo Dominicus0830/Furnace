@@ -121,6 +121,7 @@ ref net.minecraft.advancements.critereon.ItemSubPredicate
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
 ref net.minecraft.world.LockCode
-# TODO(1.21.3 shim)   <init>(Ljava/lang/String;)V
-# TODO(1.21.3 shim)   key()Ljava/lang/String;
+  CODEC
   NO_LOCK
+ref net.minecraft.advancements.critereon.ItemPredicate
+  test(Lnet/minecraft/world/item/ItemStack;)Z

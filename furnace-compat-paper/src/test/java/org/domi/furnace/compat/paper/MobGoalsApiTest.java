@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import org.bukkit.Bukkit;
@@ -63,7 +64,7 @@ class MobGoalsApiTest {
     <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
 
     <T extends Mob> T spawn(EntityType<?> type, Class<T> api, double dx) {
-        net.minecraft.world.entity.Mob m = (net.minecraft.world.entity.Mob) type.create(level);
+        net.minecraft.world.entity.Mob m = (net.minecraft.world.entity.Mob) type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         return api.cast(m.getBukkitEntity());

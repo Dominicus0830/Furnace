@@ -295,7 +295,7 @@ public abstract non-sealed class Entity implements Rider {
 
     public void setYRot(float v) { if (Float.isFinite(v)) yRot = v; }
 
-    public void setXRot(float v) { if (Float.isFinite(v)) xRot = v; }
+    public void setXRot(float v) { if (Float.isFinite(v)) xRot = Math.clamp(v % 360.0F, -90.0F, 90.0F); }
 
     /** 머리 방향(살아 있는 것만 따로 — 나머지는 0). */
     public float yHeadRot() { return 0.0F; }
@@ -693,8 +693,6 @@ public abstract non-sealed class Entity implements Rider {
         inBlockState = -1;
         if (vehicle != null && vehicle.isRemoved()) stopRiding();
         if (boardingCooldown > 0) boardingCooldown--;
-        xRotO = xRot;
-        yRotO = yRot;
         handlePortalEntry();
         wasInPowderSnow = isInPowderSnow;
         isInPowderSnow = false;
@@ -756,6 +754,18 @@ public abstract non-sealed class Entity implements Rider {
         return !passengers.isEmpty() && passengers.get(0) instanceof Player ? Player.DIMENSION_CHANGING_DELAY : 300;
     }
 
+    /** getKnownMovement: 살아 있고 플레이어가 조종하면 그 플레이어가 알린 움직임, 아니면 지금 속도. */
+    public Vec3 getKnownMovement() { return isAlive() && getControllingPassenger() instanceof Player p ? p.getKnownMovement() : new Vec3(vx(), vy(), vz()); }
+
+    /** getInputVector(입력, 속도, 방향): 길이 1 을 넘으면 줄이고 방향만큼 돌린다. */
+    static Vec3 getInputVector(Vec3 v, float speed, float yaw) {
+        double d = v.lengthSqr();
+        if (d < 1.0E-7) return Vec3.ZERO;
+        v = (d > 1.0 ? v.normalize() : v).scale(speed);
+        float sin = org.domi.furnace.server.entity.ai.control.Mth.sin(yaw * (float) (Math.PI / 180.0)), cos = org.domi.furnace.server.entity.ai.control.Mth.cos(yaw * (float) (Math.PI / 180.0));
+        return new Vec3(v.x() * cos - v.z() * sin, v.y(), v.z() * cos + v.x() * sin);
+    }
+
     public void setPortalCooldown() { portalCooldown = getDimensionChangingDelay(); }
 
     public boolean isOnPortalCooldown() { return portalCooldown > 0; }
@@ -774,15 +784,15 @@ public abstract non-sealed class Entity implements Rider {
         return true;
     }
 
-    /** setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 들어온 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
+    /** setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 다른 포털이면 새로 시작, 같은 포털이면 이번 틱에 처음 닿은 자리만 적는다. */
     public void setAsInsidePortal(Portal portal, Pos pos) {
         if (isOnPortalCooldown()) {
             setPortalCooldown();
-        } else if (portalProcess != null && portalProcess.isSamePortal(portal)) {
+        } else if (portalProcess == null || !portalProcess.isSamePortal(portal)) {
+            portalProcess = new PortalProcessor(portal, pos);
+        } else if (!portalProcess.isInsidePortalThisTick()) {
             portalProcess.updateEntryPosition(pos);
             portalProcess.setAsInsidePortalThisTick(true);
-        } else {
-            portalProcess = new PortalProcessor(portal, pos);
         }
     }
 
@@ -1880,8 +1890,8 @@ public abstract non-sealed class Entity implements Rider {
 
     // ------------------------------------------------------------------ 이동 방출(바닐라 Entity.move 의 MovementEmission 부분)
 
-    /** walkDist·moveDist·flyDist, nextStep. */
-    public float walkDist, moveDist, flyDist;
+    /** moveDist·flyDist, nextStep. */
+    public float moveDist, flyDist;
     protected float nextStep = 1.0F;
 
     /** Entity.MovementEmission: 소리·게임 이벤트를 내는가. */
@@ -1948,13 +1958,12 @@ public abstract non-sealed class Entity implements Rider {
     private void applyMovementEmission(Pos legacyOnPos, int legacyOnState, double mx, double my, double mz, double dx, double dy, double dz) {
         MovementEmission em = getMovementEmission();
         if (!em.emitsAnything() || isPassenger()) return;
-        flyDist += (float) (Math.sqrt(mx * mx + my * my + mz * mz) * 0.6);
         Pos onPos = getOnPos();
         int onState = level.getBlockState(onPos);
         boolean climbable = B.isTag(onState, "minecraft:climbable") || B.is(onState, POWDER_SNOW);
-        double ey = climbable ? my : 0.0;
-        walkDist += (float) Math.sqrt(mx * mx + mz * mz) * 0.6F;
-        moveDist += (float) Math.sqrt(mx * mx + ey * ey + mz * mz) * 0.6F;
+        float moved = (float) (Math.sqrt(mx * mx + my * my + mz * mz) * 0.6F), walked = (float) (Math.sqrt(mx * mx + mz * mz) * 0.6F);
+        moveDist += climbable ? moved : walked;
+        flyDist += moved;
         if (moveDist > nextStep && !B.isAir(onState)) {
             boolean same = onPos.equals(legacyOnPos);
             boolean any = vibrationAndSoundEffectsFromBlock(legacyOnPos, legacyOnState, em.emitsSounds(), same, dy);
@@ -2809,6 +2818,7 @@ public abstract non-sealed class Entity implements Rider {
         double my = motion == null || motion.size() < 3 ? 0 : num(motion, 1);
         double mz = motion == null || motion.size() < 3 ? 0 : num(motion, 2);
         setDeltaMovement(Math.abs(mx) > 10.0 ? 0.0 : mx, Math.abs(my) > 10.0 ? 0.0 : my, Math.abs(mz) > 10.0 ? 0.0 : mz);
+        hasImpulse = true;
         double px = pos == null || pos.size() < 3 ? 0 : num(pos, 0);
         double py = pos == null || pos.size() < 3 ? 0 : num(pos, 1);
         double pz = pos == null || pos.size() < 3 ? 0 : num(pos, 2);
@@ -3096,6 +3106,7 @@ public abstract non-sealed class Entity implements Rider {
             if (v instanceof Player && v.isRemoved() || r instanceof Player && r.isRemoved()) return false;
         }
         if (v instanceof Entity ve && !ve.couldAcceptPassenger()) return false;
+        if (!force && !(v instanceof Entity ve && ve.shouldSave())) return false;   // 저장하지 않는 종류(플레이어·낚시찌)에는 강제로만 탄다(Paper)
         if (r.hasIndirectPassenger(v)) return false;
         if (!force && !(r.canRide(v) && (v instanceof Entity ve ? ve.canAddPassenger(r) : !v.isVehicle()))) return false;
         if (events && !gameEventsOf(v).entityMount(r, v)) return false;   // 플러그인 VehicleEnterEvent·EntityMountEvent 취소
@@ -3292,7 +3303,7 @@ public abstract non-sealed class Entity implements Rider {
 
     /**
      * LivingEntity.dismountVehicle 의 내릴 자리: 승객이 지워졌으면 그 자리, 탈것이 남아 있고 차원문 블록 위가 아니면 탈것이 정한 자리, 아니면
-     * 제자리에서 둘 중 높은 y.
+     * 제자리에서 둘 중 높은 y — 몸이 4 이하면 거기서 가장 가까운 빈 곳.
      */
     static Vec3 dismountSpot(Rider r, Rider v) {
         if (r.isRemoved()) return new Vec3(r.x(), r.y(), r.z());
@@ -3300,7 +3311,13 @@ public abstract non-sealed class Entity implements Rider {
         if (!v.isRemoved() && (level == null || !org.domi.furnace.server.block.B.isTag(level.getBlockState(v.blockPosition()), "minecraft:portals"))) {
             return v.getDismountLocationForPassenger(r);
         }
-        return new Vec3(r.x(), Math.max(r.y(), v.y()), r.z());
+        double py = Math.max(r.y(), v.y());
+        float w = r.bbWidth(), h = r.bbHeight();
+        if (level == null || w > 4.0F || h > 4.0F) return new Vec3(r.x(), py, r.z());
+        double half = h / 2.0, cy = py + half;
+        double[] free = org.domi.furnace.server.block.FreePosition.find(level, org.domi.furnace.server.block.CollisionContext.of(r),
+                org.domi.furnace.server.block.FreePosition.ofSize(r.x(), cy, r.z(), w, h, w), r.x(), cy, r.z(), w, h, w);
+        return free == null ? new Vec3(r.x(), py, r.z()) : new Vec3(free[0], free[1] - half, free[2]);
     }
 
     @Override

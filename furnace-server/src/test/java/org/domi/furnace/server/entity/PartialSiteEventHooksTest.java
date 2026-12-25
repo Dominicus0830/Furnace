@@ -230,10 +230,13 @@ class PartialSiteEventHooksTest {
                 {"diamond_chestplate", "netherite_chestplate", false}, {"netherite_chestplate", "diamond_chestplate", true},
                 {"iron_chestplate", "elytra", true}, {"bow", "bow", false}, {"bow", "crossbow", false},
         };
-        for (Object[] c : cases) assertEquals(c[2], z.canReplaceCurrentItem(B.stack("minecraft:" + c[0], 1), B.stack("minecraft:" + c[1], 1)), c[0] + " → " + c[1]);
+        for (Object[] c : cases) {
+            var candidate = B.stack("minecraft:" + c[0], 1);
+            assertEquals(c[2], z.canReplaceCurrentItem(candidate, B.stack("minecraft:" + c[1], 1), z.equipmentSlotFor(candidate)), c[0] + " → " + c[1]);
+        }
         ItemStack worn = ItemTools.with(B.stack("minecraft:bow", 1), "minecraft:damage", 10);
-        assertTrue(z.canReplaceCurrentItem(B.stack("minecraft:bow", 1), worn), "덜 닳은 활");
-        assertFalse(z.canReplaceCurrentItem(worn, B.stack("minecraft:bow", 1)));
+        assertTrue(z.canReplaceCurrentItem(B.stack("minecraft:bow", 1), worn, EquipmentSlot.MAINHAND), "덜 닳은 활");
+        assertFalse(z.canReplaceCurrentItem(worn, B.stack("minecraft:bow", 1), EquipmentSlot.MAINHAND));
     }
 
     @Test

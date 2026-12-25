@@ -43,9 +43,9 @@ public class CraftEntitySnapshot implements EntitySnapshot {
 
     private net.minecraft.world.entity.Entity createInternal(World world) {
         net.minecraft.server.level.ServerLevel level = ((CraftWorld) world).getHandle();
-        net.minecraft.world.entity.Entity internal = net.minecraft.world.entity.EntityType.loadEntityRecursive(data, level, java.util.function.Function.identity());
+        net.minecraft.world.entity.Entity internal = net.minecraft.world.entity.EntityType.loadEntityRecursive(data, level, net.minecraft.world.entity.EntitySpawnReason.LOAD, java.util.function.Function.identity());
         if (internal == null) { // 일부 엔티티(낚시찌·플레이어 등)는 loadEntityRecursive 로 못 만든다
-            internal = net.minecraft.world.entity.EntityType.by(data).orElse(null) instanceof net.minecraft.world.entity.EntityType<?> t ? t.create(level) : null;
+            internal = net.minecraft.world.entity.EntityType.by(data).orElse(null) instanceof net.minecraft.world.entity.EntityType<?> t ? t.create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD) : null;
         }
         com.google.common.base.Preconditions.checkArgument(internal != null, "Error creating new entity.");
         internal.load(data);

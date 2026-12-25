@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# 바닐라 1.21.1 블록 엔티티 클래스 계층(Mojang 이름)을 shim 소스로 만든다 — N2b-6.
+# 바닐라 1.21.3 블록 엔티티 클래스 계층(Mojang 이름)을 shim 소스로 만든다 — N2b-6.
 # 플러그인이 `instanceof ChestBlockEntity`·`SignBlockEntity`·`AbstractFurnaceBlockEntity` 처럼 종류별 클래스로 가르는 코드가 돌게 하려는 것이다.
 # 종류별 필드·메서드(컨테이너·틱 등)는 두지 않는다 — 저장·읽기는 BlockEntity 가 서버의 NBT 로 한다.
-# 계층은 바닐라 1.21.1 BlockEntityType 등록 표와 각 클래스의 extends 를 따른다(타입 id → 클래스).
+# 계층은 바닐라 1.21.3 BlockEntityType 등록 표와 각 클래스의 extends 를 따른다(타입 id → 클래스).
 # 2026-11-24(T-229 이전): 손 shim 이 아니라 조각(src/shims/java)과 명세(src/shimspec/block-entity.spec)를 낸다 — 머리(접근·상위·인터페이스)는 생성기가 잠금 파일로 붙인다.
 # 사용: python3 tools/compat/gen-nms-block-entities.py   (저장소 루트에서) 뒤에 :furnace-compat-paper:shimLock
 import os
@@ -39,6 +39,7 @@ CONCRETE = [
     ("comparator", "ComparatorBlockEntity", "BlockEntity"),
     ("conduit", "ConduitBlockEntity", "BlockEntity"),
     ("crafter", "CrafterBlockEntity", "RandomizableContainerBlockEntity"),
+    ("creaking_heart", "CreakingHeartBlockEntity", "BlockEntity"),
     ("daylight_detector", "DaylightDetectorBlockEntity", "BlockEntity"),
     ("decorated_pot", "DecoratedPotBlockEntity", "BlockEntity"),
     ("dispenser", "DispenserBlockEntity", "RandomizableContainerBlockEntity"),
@@ -155,7 +156,7 @@ MAIN = "furnace-compat-paper/src/main/java/"
 
 # 몸통을 손으로 쓴 조각(Container 몸통 — NmsBlockContainer 로 잇는다) — 이 스크립트는 명세 줄만 내고 조각 파일은 덮어쓰지 않는다
 HAND_FRAGMENT = {"BaseContainerBlockEntity", "DecoratedPotBlockEntity", "JukeboxBlockEntity", "ChiseledBookShelfBlockEntity", "SpawnerBlockEntity",
-                 "AbstractFurnaceBlockEntity", "ShulkerBoxBlockEntity"}   # 뒤 둘은 생성자(2026-12-23)
+                 "AbstractFurnaceBlockEntity", "ShulkerBoxBlockEntity", "CreakingHeartBlockEntity"}   # 뒤 셋은 생성자
 
 
 def write(path, text):

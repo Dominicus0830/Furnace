@@ -11,6 +11,8 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 public class MinecartHopper extends AbstractMinecartContainer implements org.domi.furnace.server.block.entity.Hopper {
 
     private boolean enabled = true;
+    /** 이 틱에 이미 빨아들였는가(새 움직임은 한 틱에 여러 걸음을 걷는다). */
+    private boolean consumedItemThisFrame;
 
     public MinecartHopper(ChunkLevel level, int id) { super(EntityType.HOPPER_MINECART, level, id, 5); }
 
@@ -40,8 +42,20 @@ public class MinecartHopper extends AbstractMinecartContainer implements org.dom
     /** MinecartHopper.tick: 살아 있고 켜져 있으면 빨아들인다(setChanged 는 엔티티에서 할 일이 없다). */
     @Override
     public void tick() {
+        consumedItemThisFrame = false;
         super.tick();
-        if (isAlive() && isEnabled()) suckInItems();
+        tryConsumeItems();
+    }
+
+    @Override
+    protected double makeStepAlongTrack(org.domi.furnace.server.block.Pos pos, String shape, double remaining) {
+        double left = super.makeStepAlongTrack(pos, shape, remaining);
+        tryConsumeItems();
+        return left;
+    }
+
+    private void tryConsumeItems() {
+        if (isAlive() && isEnabled() && !consumedItemThisFrame && suckInItems()) consumedItemThisFrame = true;
     }
 
     /** suckInItems: 깔때기 규칙 → 수레 상자를 옆으로 0.25 넓힌 안의 살아 있는 아이템 엔티티. */

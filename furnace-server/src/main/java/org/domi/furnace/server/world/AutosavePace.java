@@ -1,0 +1,38 @@
+// 자동 저장의 속도 조절. 월드의 region 들은 같은 박자(5분)에 자동 저장을 시작한다. region 마다 틱 예산만 지키면 region 이 많을 때
+// 청크 수천 개를 몇 초에 몰아 저장하고, 저장용 사본·NBT 가 한꺼번에 살아 있어 바로 그때의 메모리 청소가 가장 길어진다(60명이 흩어진 장면).
+// 바닐라·Paper 도 청크 저장은 틱마다 조금씩 한다. 여기서는 월드 전체가 이 문 하나를 지나며 저장한다. 무엇을 저장하는지는 바뀌지 않는다.
+package org.domi.furnace.server.world;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+final class AutosavePace {
+
+    /** 청크가 적어도 이만큼(초당)은 저장한다. */
+    static final int MIN_PER_SECOND = 160;
+    /** 올라온 청크가 모두 바뀌었어도 이 안에 끝나게 한다. 자동 저장 간격의 1/4 이 더 짧으면 그쪽. */
+    private static final long SPREAD_NANOS = 60_000_000_000L;
+    /** 쉬는 동안 쌓이는 몫(2틱 치). region 하나가 틱마다 한 번만 와도 제 속도를 다 쓴다. */
+    static final long BURST_NANOS = 100_000_000L;
+
+    /** 다음 하나가 지나가도 되는 시각(System.nanoTime 자리). */
+    private final AtomicLong next;
+
+    AutosavePace(long now) { next = new AtomicLong(now); }
+
+    /** 청크 하나를 지금 저장해도 되는가. 된다면 한 자리를 쓴다. 여러 region 스레드가 함께 부른다. */
+    boolean take(long now, int loadedChunks, int autosaveTicks) {
+        long step = stepNanos(loadedChunks, autosaveTicks);
+        while (true) {
+            long at = next.get();
+            if (at - now > 0) return false;
+            long from = Math.max(at - now, -BURST_NANOS);
+            if (next.compareAndSet(at, now + from + step)) return true;
+        }
+    }
+
+    /** 청크 하나당 간격(나노초). */
+    static long stepNanos(int loadedChunks, int autosaveTicks) {
+        long spread = Math.min(SPREAD_NANOS, Math.max(1, autosaveTicks) * 50_000_000L / 4);
+        return Math.max(1, Math.min(1_000_000_000L / MIN_PER_SECOND, spread / Math.max(1, loadedChunks)));
+    }
+}

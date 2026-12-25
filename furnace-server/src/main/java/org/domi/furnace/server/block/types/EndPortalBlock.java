@@ -7,7 +7,6 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
-import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.Relative;
 import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.entity.Entity;
@@ -32,16 +31,9 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
         return new org.domi.furnace.server.block.entity.EndPortalBlockEntity(pos, state);
     }
 
-    /** 모양 box(0, 6, 0, 16, 12, 16) 과 몸통이 겹치면(Shapes.joinIsNotEmpty) 포털 안이다. */
-    public static boolean insideShape(AABB box, Pos pos) {
-        double x0 = pos.x(), y0 = pos.y() + 0.375, z0 = pos.z(), x1 = pos.x() + 1.0, y1 = pos.y() + 0.75, z1 = pos.z() + 1.0;
-        return box.maxX() - x0 > 1.0E-7 && x1 - box.minX() > 1.0E-7 && box.maxY() - y0 > 1.0E-7 && y1 - box.minY() > 1.0E-7
-                && box.maxZ() - z0 > 1.0E-7 && z1 - box.minZ() > 1.0E-7;
-    }
-
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
-        if (entity.canUsePortal(false) && insideShape(entity.boundingBox(), pos)
+        if (entity.canUsePortal(false)
                 && level.gameEvents().entityPortalEnter(entity, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) entity.setAsInsidePortal(this, pos);
     }
 

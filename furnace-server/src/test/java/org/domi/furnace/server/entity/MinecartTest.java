@@ -20,6 +20,7 @@ class MinecartTest {
     static void install() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        org.domi.furnace.server.item.ItemContext.installTags(org.domi.furnace.server.item.ItemContext.gameplayTags());
     }
 
     private static final double Y = -60;
@@ -56,6 +57,12 @@ class MinecartTest {
             if (e instanceof ItemEntity ie && !ie.isRemoved() && org.domi.furnace.server.item.ItemTools.itemName(ie.getItem()).equals(item)) n += ie.getItem().count();
         }
         return n;
+    }
+
+    private static java.util.List<ItemStack> drops(BlockPlacementTest.TestLevel level) {
+        var out = new java.util.ArrayList<ItemStack>();
+        for (Entity e : level.entities().all()) if (e instanceof ItemEntity ie) out.add(ie.getItem());
+        return out;
     }
 
     @Test
@@ -157,13 +164,12 @@ class MinecartTest {
         Minecart m = cart(level, 0.5, Y + 0.0625, 0.5);
         Player p = new Player(970, UUID.randomUUID(), "rider", new ConcurrentEmbeddedChannel());
         p.teleporter(t -> {});
-        assertTrue(m.interact(p, 0));
+        assertFalse(m.interact(p, 0), "바닐라 서버는 태우기를 두 번 불러 탄 뒤에도 PASS");
         assertSame(m, p.vehicle());
         p.setClientInput(1);
         tick(m);
-        // 가정: 서버 플레이어 속도 = 앞 입력 0.98 × 공중 속도 0.02 × 0.91 (yaw 0 → +z). 수레가 거의 멈췄으면 그 0.1 배를 더한다.
-        double pz = 1.0F * 0.98F * 0.02F * 0.91F;
-        double v = pz * 0.1;
+        // 누른 방향(yaw 0 → +z)의 길이 1 벡터 × 0.001 을 거의 멈춘 수레에 더한다
+        double v = 0.001;
         assertEquals(0.5 + v * 0.75, m.z(), 1e-9, "탄 수레는 0.75 배로 움직인다");
         assertEquals(v * 0.997, m.vz(), 1e-9, "탄 수레 감속 0.997");
         assertFalse(m.interact(new Player(971, UUID.randomUUID(), "other", new ConcurrentEmbeddedChannel()), 0), "이미 누가 탔다");
@@ -279,14 +285,58 @@ class MinecartTest {
         f.interact(p, 0);
         assertEquals(3600, f.fuel());
         assertEquals(1, p.inventory().get(p.inventory().heldWindowSlot()).count());
-        assertEquals(f.x() - p.x(), f.xPush, 1e-12);
-        f.xPush = 1.0;
-        f.zPush = 0.0;
+        assertEquals(f.x() - p.x(), f.push.x(), 1e-12);
+        f.push = new Vec3(1.0, 0.0, 0.0);
         tick(f);
         // 미는 중: (0 × 0.8 + 1) → 기본 감속 0.96
         assertEquals(1.0 * 0.96, f.vx(), 1e-12);
         assertEquals(3599, f.fuel());
         assertTrue((Boolean) f.entityData().get(MinecartFurnace.DATA_ID_FUEL));
+    }
+
+    /** 미는 화로 수레는 미는 힘을 가는 쪽으로 돌린다. 최고 속도는 보통 수레의 절반. */
+    @Test
+    void furnaceCartTurnsItsPushAlongTheTrack() {
+        var level = floor();
+        for (int x = -6; x <= 6; x++) rail(level, new Pos(x, -60, 0), "minecraft:rail", "east_west");
+        MinecartFurnace f = (MinecartFurnace) AbstractMinecart.create(level, 0.5, Y + 0.0625, 0.5, AbstractMinecart.Type.FURNACE);
+        level.addFreshEntity(f);
+        f.setFuel(100);
+        f.push = new Vec3(3.0, 0.0, 4.0);
+        f.setDeltaMovement(0.1, 0.0, 0.0);
+        tick(f);
+        // 속도에는 이 틱의 중력 -0.04 가 남아 있어 미는 힘도 그만큼 아래로 기운다
+        double px = 5.0 * 0.1 / Math.sqrt(0.1 * 0.1 + 0.04 * 0.04);
+        assertEquals(px, f.push.x(), 1e-12, "세기 5 는 그대로, 속도의 축으로");
+        assertEquals(5.0, f.push.length(), 1e-12);
+        assertEquals(0.0, f.push.z(), 1e-12);
+        assertEquals((0.1 * 0.8 + px) * 0.96, f.vx(), 1e-12);
+        double x0 = f.x();
+        tick(f);
+        assertEquals(0.2, f.x() - x0, 1e-12, "0.4 의 절반");
+    }
+
+    /** explosion_power·FlippedRotation·HasTicked 저장, 이름표는 떨어진 수레 아이템에 남는다. */
+    @Test
+    void newSaveFieldsAndNamedDrop() {
+        var level = floor();
+        MinecartTNT t = (MinecartTNT) AbstractMinecart.create(level, 0.5, Y, 0.5, AbstractMinecart.Type.TNT);
+        assertFalse(t.save().contains("explosion_power"), "기본 4 는 적지 않는다");
+        assertTrue(t.save().getBoolean("HasTicked"), "아직 한 번도 안 돈 수레가 1");
+        t.explosionPowerBase = 200.0F;
+        t.setFlipped(true);
+        var lt = (MinecartTNT) Entities.load(level, t.save());
+        assertEquals(128.0F, lt.explosionPowerBase, "읽을 때 0~128 로 자른다");
+        assertTrue(lt.isFlipped());
+        assertTrue(lt.isFirstTick());
+
+        Minecart m = cart(level, 2.5, Y, 0.5);
+        tick(m);
+        assertFalse(m.save().getBoolean("HasTicked"));
+        m.setCustomName(org.domi.furnace.api.text.Text.text("내 수레"));
+        m.hurtBy(new Entity.Damage("player_attack", false, false, false), 5.0F, null);
+        ItemStack drop = drops(level).get(0);
+        assertEquals(m.getCustomName().toJson(), org.domi.furnace.server.item.ItemTools.component(drop, "minecraft:custom_name"));
     }
 
     @Test
@@ -306,12 +356,10 @@ class MinecartTest {
 
         MinecartFurnace f = (MinecartFurnace) AbstractMinecart.create(level, 0.5, Y, 0.5, AbstractMinecart.Type.FURNACE);
         f.setFuel(1234);
-        f.xPush = 0.25;
-        f.zPush = -0.5;
+        f.push = new Vec3(0.25, 0.0, -0.5);
         var lf = (MinecartFurnace) Entities.load(level, f.save());
         assertEquals(1234, lf.fuel());
-        assertEquals(0.25, lf.xPush);
-        assertEquals(-0.5, lf.zPush);
+        assertEquals(new Vec3(0.25, 0.0, -0.5), lf.push);
         assertFalse(lf.hasCustomDisplay());
 
         MinecartTNT t = (MinecartTNT) AbstractMinecart.create(level, 0.5, Y, 0.5, AbstractMinecart.Type.TNT);

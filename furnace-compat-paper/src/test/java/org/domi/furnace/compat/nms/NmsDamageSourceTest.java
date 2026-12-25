@@ -66,7 +66,7 @@ class NmsDamageSourceTest {
         server.tick(3);
         player = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
         level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-        types = RegistryAccess.SERVER.registryOrThrow(Registries.DAMAGE_TYPE);
+        types = RegistryAccess.SERVER.lookupOrThrow(Registries.DAMAGE_TYPE);
     }
 
     @AfterAll
@@ -92,7 +92,7 @@ class NmsDamageSourceTest {
         assertEquals(org.domi.furnace.api.Furnace.server().gameRegistries().entries("minecraft:damage_type"), order);
         for (String id : files) {
             String json = Files.readString(DATA.resolve("damage_type/" + id.substring(10) + ".json"));
-            DamageType t = types.get(ResourceLocation.parse(id));
+            DamageType t = types.getValue(ResourceLocation.parse(id));
             assertEquals(field(json, "message_id"), t.msgId(), id);
             assertEquals(Float.parseFloat(field(json, "exhaustion")), t.exhaustion(), id);
             assertEquals(field(json, "scaling"), t.scaling().getSerializedName(), id);
@@ -129,7 +129,7 @@ class NmsDamageSourceTest {
             Matcher m = Pattern.compile("\"(minecraft:[a-z_]+)\"").matcher(json);
             while (m.find()) want.add(m.group(1));
             TreeSet<String> got = new TreeSet<>();
-            for (var h : types.getOrCreateTag(tag)) got.add(h.getRegisteredName());
+            for (var h : types.getOrThrow(tag)) got.add(h.getRegisteredName());
             assertEquals(want, got, tag.toString());
         }
         assertTrue(level.damageSources().fall().is(DamageTypeTags.IS_FALL));
@@ -180,7 +180,7 @@ class NmsDamageSourceTest {
     @Test
     void paperMarksFollowPaperCopyRules() {
         var ds = level.damageSources();
-        DamageSource plain = new DamageSource(types.getHolderOrThrow(DamageTypes.GENERIC));
+        DamageSource plain = new DamageSource(types.getOrThrow(DamageTypes.GENERIC));
         assertSame(plain, plain.sweep());   // 자기를 고친다
         assertTrue(plain.isSweep());
         assertSame(plain, plain.critical());

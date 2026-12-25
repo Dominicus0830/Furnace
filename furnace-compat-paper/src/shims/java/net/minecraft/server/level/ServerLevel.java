@@ -333,6 +333,9 @@ class ServerLevel {
     public void setDayTime(long time) { getWorld().furnaceHandle().setDayTime(time); }
 
     /** 바닐라 getGameRules: 레벨 데이터의 규칙 묶음 — 서버 월드면 그 월드를 보는 묶음({@link net.minecraft.world.level.GameRules}). */
+    /** 바닐라 getSeaLevel: 이 차원 지형 생성기의 해수면(1.21.2 부터 차원마다 다르다). */
+    public int getSeaLevel() { return getWorld().getSeaLevel(); }
+
     public net.minecraft.world.level.GameRules getGameRules() { return serverLevelData.getGameRules(); }
 
     private volatile net.minecraft.world.level.StructureManager structureManager;

@@ -724,12 +724,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return missing;
     }
 
-    /** 이웃 갱신의 방향: 0 이면 없음, 아니면 번호 + 1. */
-    private static org.domi.furnace.server.block.Orientation orientation(int code) {
-        if (code < 0 || code > 48) throw new IllegalArgumentException("unknown orientation " + code);
-        return code == 0 ? null : org.domi.furnace.server.block.Orientation.fromIndex(code - 1);
-    }
-
     @Override
     public int blockEffectNow(org.domi.furnace.api.world.World world, int kind, int x, int y, int z, int a, int b, int c, long other) {
         if (kind < 0 || kind >= EFFECT_NAMES.length) throw new IllegalArgumentException("unknown block effect " + kind);
@@ -789,13 +783,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EFFECT_OUTPUT_SIGNAL -> lv.updateNeighbourForOutputSignal(p, org.domi.furnace.server.block.B.block(a));
             case EFFECT_POI -> lv.poiManager().onBlockStateChange(p, a, b);
             case EFFECT_ON_PLACE -> beh.onPlace(a, lv, p, b, c != 0);
-            case EFFECT_NEIGHBOR_CHANGED -> beh.neighborChanged(a, lv, p, org.domi.furnace.server.block.B.block(b), orientation(c >> 1), (c & 1) != 0);
+            case EFFECT_NEIGHBOR_CHANGED -> beh.neighborChanged(a, lv, p, org.domi.furnace.server.block.B.block(b), org.domi.furnace.server.port.PortKinds.orientation(c >> 1), (c & 1) != 0);
             case EFFECT_UPDATER_NEIGHBORS -> {
                 if (b < -1 || b > 5) throw new IllegalArgumentException("unknown direction " + b);
-                lv.updateNeighborsAtExceptFromFacing(p, org.domi.furnace.server.block.B.block(a), b, orientation(c));
+                lv.updateNeighborsAtExceptFromFacing(p, org.domi.furnace.server.block.B.block(a), b, org.domi.furnace.server.port.PortKinds.orientation(c));
             }
-            case EFFECT_UPDATER_NEIGHBOR -> lv.neighborChanged(p, org.domi.furnace.server.block.B.block(a), orientation(c));
-            case EFFECT_UPDATER_NEIGHBOR_STATE -> lv.neighborChanged(a, p, org.domi.furnace.server.block.B.block(b), orientation(c >> 1), (c & 1) != 0);
+            case EFFECT_UPDATER_NEIGHBOR -> lv.neighborChanged(p, org.domi.furnace.server.block.B.block(a), org.domi.furnace.server.port.PortKinds.orientation(c));
+            case EFFECT_UPDATER_NEIGHBOR_STATE -> lv.neighborChanged(a, p, org.domi.furnace.server.block.B.block(b), org.domi.furnace.server.port.PortKinds.orientation(c >> 1), (c & 1) != 0);
             case EFFECT_UPDATER_SHAPE -> {
                 int dir = Math.floorMod(c, 8);
                 if (dir > 5) throw new IllegalArgumentException("unknown direction " + dir);
@@ -5157,13 +5151,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
      * 다른 엔티티(Entity): 살아 있고 조종하는 승객이 플레이어면 그 플레이어의 것, 아니면 지금 속도.
      */
     private static double[] knownMovement(org.domi.furnace.server.entity.Rider r) {
-        if (r instanceof org.domi.furnace.server.entity.Player p) {
-            var v = p.vehicle();
-            return v != null && v.getControllingPassenger() != p ? knownMovement(v) : p.knownMovement();
-        }
-        var e = (org.domi.furnace.server.entity.Entity) r;
-        if (e.getControllingPassenger() instanceof org.domi.furnace.server.entity.Player cp && e.isAlive()) return knownMovement(cp);
-        return new double[] {e.vx(), e.vy(), e.vz()};
+        var v = r instanceof org.domi.furnace.server.entity.Player p ? p.getKnownMovement() : ((org.domi.furnace.server.entity.Entity) r).getKnownMovement();
+        return new double[] {v.x(), v.y(), v.z()};
     }
 
     // ---- 월드 밖 엔티티 상태 호출 재생·서버 입구 오류(어댑터 경계: api.internal 을 쓰는 서버 클래스는 이 다리 하나)
@@ -6103,9 +6092,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     List<LootStack> loot = stacks(a.items());
                     yield adv -> adv.triggerFishing(rod, e, hookedItem, loot);
                 }
-                case "minecraft:channeled_lightning", "minecraft:killed_by_crossbow" -> {
+                case "minecraft:channeled_lightning", "minecraft:killed_by_arrow" -> {
                     List<LootEntity> victims = entities(a.entities());
-                    yield adv -> adv.triggerVictims(t, victims);
+                    LootStack weapon = stack(a.item());
+                    yield adv -> adv.triggerVictims(t, victims, weapon);
                 }
                 case "minecraft:bee_nest_destroyed" -> {
                     LootBlockState s = state(a.blockState());

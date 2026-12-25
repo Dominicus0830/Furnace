@@ -110,6 +110,7 @@ public final class DataPackManager implements AutoCloseable {
             m.tagRegistries = new TagRegistries(m.dynamic.registries());
             m.network = new org.domi.furnace.server.loot.NetworkComponents(m.tagRegistries);
             DynamicRegistries.install(m.dynamic);
+            org.domi.furnace.server.block.entity.TrialSpawnerConfigs.install(rm);
             org.domi.furnace.server.world.gen.WorldgenPacks.install(m.worldgen, rm);   // 전리품 조건이 구조물 태그를 읽기 전
             m.apply(m.loadFrom(rm, true));
         } catch (RuntimeException e) {

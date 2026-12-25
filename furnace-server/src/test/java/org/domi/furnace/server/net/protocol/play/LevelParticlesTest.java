@@ -29,7 +29,7 @@ class LevelParticlesTest {
         assertEquals(34, ParticleOptions.Registry.id("minecraft:sculk_soul"));
         assertEquals(27, ParticleOptions.Registry.id("minecraft:sonic_boom"));
         assertEquals(45, ParticleOptions.Registry.id("minecraft:vibration"));
-        assertEquals(108, ParticleOptions.Registry.id("minecraft:trial_omen"));
+        assertEquals(109, ParticleOptions.Registry.id("minecraft:trial_omen"));
     }
 
     @Test
@@ -53,9 +53,7 @@ class LevelParticlesTest {
         ByteBuf b = encode(new LevelParticles(true, 0, 0, 0, 0, 0, 0, 0, 1, new ParticleOptions.Dust(1.0F, 0.5F, 0.25F, 9.0F)));
         b.skipBytes(1 + 24 + 16 + 4);
         assertEquals(13, Types.readVarInt(b));
-        assertEquals(1.0F, b.readFloat());
-        assertEquals(0.5F, b.readFloat());
-        assertEquals(0.25F, b.readFloat());
+        assertEquals(0xFF8040, b.readInt());   // 색은 Int 하나
         assertEquals(4.0F, b.readFloat());   // 크기는 4 로 죈다
         assertEquals(0, b.readableBytes());
     }
@@ -65,7 +63,8 @@ class LevelParticlesTest {
         ByteBuf b = Unpooled.buffer();
         new ParticleOptions.DustTransition(1, 0, 0, 0, 0, 1, 0.001F).write(b);
         assertEquals(14, Types.readVarInt(b));
-        for (float f : new float[] {1, 0, 0, 0, 0, 1}) assertEquals(f, b.readFloat());
+        assertEquals(0xFF0000, b.readInt());
+        assertEquals(0x0000FF, b.readInt());
         assertEquals(0.01F, b.readFloat());
         assertEquals(0, b.readableBytes());
 

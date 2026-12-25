@@ -113,8 +113,8 @@ public final class ItemUse {
             case "minecraft:firework_rocket": return fireworkUse(level, player, hand, stack);
             case "minecraft:goat_horn": return goatHornUse(level, player, hand, stack);
             case "minecraft:knowledge_book": return knowledgeBookUse(level, player, hand, stack);
-            case "minecraft:writable_book", "minecraft:written_book": {   // WritableBookItem/WrittenBookItem.use: openItemGui(서버는 서명된 책만 open_book) + 사용 통계, SUCCESS
-                ItemStack shown = n.equals("minecraft:written_book") ? openWrittenBook(level, player, hand, stack) : stack;
+            case "minecraft:writable_book", "minecraft:written_book": {   // WritableBookItem/WrittenBookItem.use: openItemGui(written_book_content 가 있으면 open_book) + 사용 통계, SUCCESS
+                ItemStack shown = ItemTools.component(stack, "minecraft:written_book_content") != null ? openWrittenBook(level, player, hand, stack) : stack;
                 player.awardStat("minecraft:used:" + n);
                 return shown == stack ? InteractionResult.SUCCESS : InteractionResult.SUCCESS.heldItemTransformedTo(shown);
             }
@@ -349,7 +349,7 @@ public final class ItemUse {
             }
             consume = launch.consume();
         }
-        if (!cl.addFreshEntity(proj)) {   // 플러그인이 던지기를 취소: 소모 없이, 클라이언트가 줄인 손 아이템을 되돌린다
+        if (!proj.spawnInto(cl, stack)) {   // 플러그인이 던지기를 취소: 소모 없이, 클라이언트가 줄인 손 아이템을 되돌린다
             player.resyncHands();
             return InteractionResult.FAIL;
         }
@@ -920,6 +920,7 @@ public final class ItemUse {
             player.resyncHands();
             return InteractionResult.SUCCESS;
         }
+        rocket.applyOnProjectileSpawned(stack);
         player.awardStat("minecraft:used:minecraft:firework_rocket");
         if (!boost.consume() || player.isCreative()) {
             if (!boost.consume() && !player.isCreative()) player.resyncHands();
@@ -951,6 +952,7 @@ public final class ItemUse {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
+        rocket.applyOnProjectileSpawned(stack);
         if (consume) {
             if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         } else if (!player.isCreative()) player.resyncHands();
@@ -1147,8 +1149,9 @@ public final class ItemUse {
                 int cur = level.getBlockState(p);
                 if (B.is(cur, WATER) && Fluids.amount(level.getFluidState(p)) == 8) {
                     level.setBlock(p, s, 3);
-                } else if (B.is(cur, SEAGRASS) && r.nextInt(10) == 0) {
-                    ((BonemealableBlock) B.behavior(cur)).performBonemeal(level, r, p, cur);
+                } else if (B.is(cur, SEAGRASS) && B.behavior(cur) instanceof BonemealableBlock grass
+                        && grass.isValidBonemealTarget(level, p, cur) && r.nextInt(10) == 0) {
+                    grass.performBonemeal(level, r, p, cur);
                 }
             }
         }
@@ -1407,7 +1410,11 @@ public final class ItemUse {
             if (boosted) {
                 BlockBreaking.hurtAndBreak(v.level(), player, hand, stack, warped ? 1 : 7);
                 ItemStack now = player.itemInHand(hand);
-                if (now.isEmpty()) now = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "fishing_rod"), 1);
+                if (now.isEmpty()) {
+                    // hurtAndConvertOnBreak: 부서지면 컴포넌트(이름·마법 부여 등)를 그대로 가진 새 낚싯대가 된다
+                    var rod = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "fishing_rod"), 1, stack.patch());
+                    now = org.domi.furnace.server.item.ItemTools.with(rod, "minecraft:damage", 0);
+                }
                 return InteractionResult.SUCCESS_SERVER.heldItemTransformedTo(now);
             }
         }
@@ -1438,7 +1445,6 @@ public final class ItemUse {
         cl.playSound(null, player.x(), player.y(), player.z(), "minecraft:entity.ender_eye.launch", "neutral", 1.0F, pitch);
         ItemStack rest = player.instabuild() ? stack : stack.withCount(stack.count() - 1);
         player.awardStat("minecraft:used:" + name(stack));
-        player.swing(hand);
         return InteractionResult.SUCCESS_SERVER.heldItemTransformedTo(rest);
     }
 

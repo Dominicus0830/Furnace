@@ -957,4 +957,7 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
      * @param map The map to be sent
      */
     void sendMap(@org.jetbrains.annotations.NotNull org.bukkit.map.MapView map);
+
+    /** 지금 누르고 있는 키. */
+    org.bukkit.Input getCurrentInput();
 }

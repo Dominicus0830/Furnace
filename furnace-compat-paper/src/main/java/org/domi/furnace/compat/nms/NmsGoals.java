@@ -672,13 +672,24 @@ public final class NmsGoals {
      * (같은 엔티티는 같은 shim 객체). 주인 스레드가 쥐지 않은 후보·판정 안의 다른 region 읽기는 그 후보만 거짓. 예외·꺼짐은 {@link #items} 와 같다.
      * 판정 하나를 여러 몹이 나눠 쓰면 서로 다른 region 스레드가 동시에 부를 수 있다(스레드 안전하게 쓸 것).
      */
+    public static ChunkInternals.GoalEntities targets(net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector test) {
+        java.util.Objects.requireNonNull(test, "predicate");
+        return entities(test, t -> t.level() instanceof net.minecraft.server.level.ServerLevel level && test.test(t, level));
+    }
+
+    /** {@link #targets} 의 레벨 없는 판정 꼴. */
     public static ChunkInternals.GoalEntities entities(java.util.function.Predicate<? super net.minecraft.world.entity.LivingEntity> test) {
         java.util.Objects.requireNonNull(test, "predicate");
-        var plugin = providing(test);
+        return entities(test, test);
+    }
+
+    /** @param given 플러그인이 준 판정 객체(그 플러그인을 찾는 데 쓴다) */
+    private static ChunkInternals.GoalEntities entities(Object given, java.util.function.Predicate<? super net.minecraft.world.entity.LivingEntity> test) {
+        var plugin = providing(given);
         return new ChunkInternals.GoalEntities(h -> {
             var handle = ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(h)).getHandle();
             return handle instanceof net.minecraft.world.entity.LivingEntity le && test.test(le);
-        }, plugin != null ? plugin.getName() : test.getClass().getName(), plugin != null ? plugin::isEnabled : null);
+        }, plugin != null ? plugin.getName() : given.getClass().getName(), plugin != null ? plugin::isEnabled : null);
     }
 
     private static final String DAMAGE_TYPE_REGISTRY = "minecraft:damage_type";

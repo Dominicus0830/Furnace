@@ -184,7 +184,7 @@ class TagParityTest {
     /** R3: Paper 1.21.1 의 Fluid 는 EMPTY 가 맨 앞이다. */
     @Test
     void fluidHasEmptyFirstLikePaper() {
-        assertEquals(List.of("EMPTY", "WATER", "FLOWING_WATER", "LAVA", "FLOWING_LAVA"), java.util.Arrays.stream(Fluid.values()).map(Enum::name).toList());
+        assertEquals(List.of("EMPTY", "WATER", "FLOWING_WATER", "LAVA", "FLOWING_LAVA"), java.util.Arrays.stream(Fluid.values()).map(Fluid::name).toList());
         assertEquals(NamespacedKey.minecraft("empty"), Fluid.EMPTY.getKey());
     }
 

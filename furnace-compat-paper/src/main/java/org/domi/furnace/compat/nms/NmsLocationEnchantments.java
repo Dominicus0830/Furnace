@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.ConditionalEffect;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -21,9 +22,14 @@ public final class NmsLocationEnchantments {
     /** 서버가 켜고 끄는 것(서버 LocationEffects). */
     private static final List<String> SERVER_RUN = List.of("minecraft:soul_speed", "minecraft:frost_walker");
 
-    /** map(엔티티가 든 맵, 처음이면 null)을 서버 상태로 맞춰 돌려준다. */
-    public static Map<Enchantment, Set<EnchantmentLocationBasedEffect>> refresh(LivingEntity self, Map<Enchantment, Set<EnchantmentLocationBasedEffect>> map) {
+    /** 칸마다 하나인 맵 자리. */
+    @SuppressWarnings("unchecked")
+    public static Map<Enchantment, Set<EnchantmentLocationBasedEffect>>[] slots() { return new Map[EquipmentSlot.values().length]; }
+
+    /** map(엔티티가 그 칸에 든 맵, 처음이면 null)을 서버 상태로 맞춰 돌려준다. */
+    public static Map<Enchantment, Set<EnchantmentLocationBasedEffect>> refresh(LivingEntity self, EquipmentSlot slot, Map<Enchantment, Set<EnchantmentLocationBasedEffect>> map) {
         if (map == null) map = new IdentityHashMap<>(2);
+        if (slot != EquipmentSlot.FEET) return map;   // 서버가 돌리는 둘은 신발에만 붙는다
         String active = (String) NmsEntityFields.named(self, "LivingEntity#activeLocationEffects");
         if (map.isEmpty() && active.isEmpty()) return map;
         for (String id : SERVER_RUN) {

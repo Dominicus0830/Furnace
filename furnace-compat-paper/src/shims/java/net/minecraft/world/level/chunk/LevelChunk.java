@@ -51,7 +51,7 @@ class LevelChunk {
                       net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block> blockTicks,
                       net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.material.Fluid> fluidTicks, long inhabitedTime,
                       LevelChunkSection[] sections, PostLoadProcessor postLoad, net.minecraft.world.level.levelgen.blending.BlendingData blendingData) {
-        super(pos, upgradeData, level, net.minecraft.server.MinecraftServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME),
+        super(pos, upgradeData, level, net.minecraft.server.MinecraftServer.getServer().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME),
                 inhabitedTime, sections, blendingData);
         this.loaded = false;
         this.level = (net.minecraft.server.level.ServerLevel) level;
@@ -81,7 +81,7 @@ class LevelChunk {
         starlight$setSkyNibbles(from.starlight$getSkyNibbles());
         starlight$setSkyEmptinessMap(from.starlight$getSkyEmptinessMap());
         starlight$setBlockEmptinessMap(from.starlight$getBlockEmptinessMap());
-        setUnsaved(true);
+        markUnsaved();
     }
 
     private LevelChunk(Level level, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {

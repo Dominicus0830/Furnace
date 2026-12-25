@@ -127,7 +127,7 @@ public final class NmsBlocks {
     public static int stateCount() { return table().stateCount; }
 
     /** 이름의 블록. 모르면 공기(바닐라 DefaultedRegistry.get 과 같다). */
-    public static Block get(String key) { return table().registry.get(ResourceLocation.parse(key)); }
+    public static Block get(String key) { return table().registry.getValue(ResourceLocation.parse(key)); }
 
     private static final java.util.concurrent.ConcurrentHashMap<Block, net.minecraft.world.item.DyeColor> BEAM_COLORS = new java.util.concurrent.ConcurrentHashMap<>();
 

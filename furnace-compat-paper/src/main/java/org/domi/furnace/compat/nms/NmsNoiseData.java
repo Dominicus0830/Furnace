@@ -61,14 +61,14 @@ public final class NmsNoiseData {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> HolderGetter<T> noises() {
         var served = served(NOISE);
-        return served != null ? (HolderGetter) served.asLookup() : (HolderGetter) built().noises;
+        return served != null ? (HolderGetter) served : (HolderGetter) built().noises;
     }
 
     /** 밀도 함수 조회기(바닐라 {@code Registries.DENSITY_FUNCTION}). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> HolderGetter<T> densityFunctions() {
         var served = served(DENSITY_FUNCTION);
-        return served != null ? (HolderGetter) served.asLookup() : (HolderGetter) built().densityFunctions;
+        return served != null ? (HolderGetter) served : (HolderGetter) built().densityFunctions;
     }
 
     /** 서버가 읽은 정의로 만든 레지스트리. 코덱 라이브러리나 값 클래스가 없으면 null. */
@@ -86,7 +86,7 @@ public final class NmsNoiseData {
     private static Holder.Reference<Object> settingsHolder(String id) {
         ResourceLocation at = ResourceLocation.parse(id);
         var served = served(NOISE_SETTINGS);
-        return served != null ? served.getHolder(at).orElse(null) : built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, at));
+        return served != null ? served.get(at).orElse(null) : built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, at));
     }
 
     /**

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -56,7 +57,7 @@ class PortBridgeEntityArgsTest {
     <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
 
     Entity spawn(EntityType<?> type, double dx) {
-        Entity e = type.create(level);
+        Entity e = type.create(level, EntitySpawnReason.COMMAND);
         e.setPos(new Vec3(at.x() + 0.5 + dx, at.y() + 3, at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         server.tick(1);
@@ -117,7 +118,7 @@ class PortBridgeEntityArgsTest {
         // 다른 region(멀리 — 청크를 불러 둔다)의 소: 받는 쪽 돼지 주인 스레드가 소의 region 을 빌려 읽는다
         BlockPos far = new BlockPos(at.x() + 2048, at.y(), at.z() + 2048);
         server.loadChunk(far.x() >> 4, far.z() >> 4);
-        Entity cow = EntityType.COW.create(level);
+        Entity cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
         cow.setPos(new Vec3(far.x() + 0.5, at.y() + 3, far.z() + 0.5));
         assertTrue(server.onRegion(far, () -> level.addFreshEntity(cow, SpawnReason.CUSTOM)));
         server.tick(1);

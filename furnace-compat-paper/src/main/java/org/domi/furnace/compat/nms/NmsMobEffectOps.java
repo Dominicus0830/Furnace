@@ -33,7 +33,7 @@ public final class NmsMobEffectOps {
     }
 
     static MobEffectInstance nms(org.domi.furnace.api.entity.MobEffect m) {
-        Holder<MobEffect> h = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(m.type()))
+        Holder<MobEffect> h = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(m.type()))
                 .orElseThrow(() -> new IllegalArgumentException("unknown effect: " + m.type()));
         return new MobEffectInstance(h, m.duration(), m.amplifier(), m.ambient(), m.particles(), m.icon());
     }
@@ -143,7 +143,7 @@ public final class NmsMobEffectOps {
     /** Paper removeAllEffects(): 원인 UNKNOWN. */
     public static boolean removeAll(LivingEntity e) { return removeAll(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN); }
 
-    /** Paper removeAllEffects(원인): 하나라도 있었으면 true(취소된 것 포함). */
+    /** Paper removeAllEffects(원인): 하나라도 지웠으면 true. */
     public static boolean removeAll(LivingEntity e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
         if (e instanceof Player p) {
             boolean had = !p.effects().isEmpty();

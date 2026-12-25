@@ -107,11 +107,7 @@ final class CompatEntityKinds {
             case "minecraft:trident" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftTrident.class : null;
             case "minecraft:lightning_bolt" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftLightningStrike.class : null;
             case "minecraft:shulker_bullet" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftShulkerBullet.class : null;
-            case "minecraft:acacia_boat", "minecraft:birch_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:jungle_boat",
-                 "minecraft:mangrove_boat", "minecraft:oak_boat", "minecraft:pale_oak_boat", "minecraft:spruce_boat", "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBoat.class : null;
             case "minecraft:llama_spit" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftLlamaSpit.class : null;
-            case "minecraft:acacia_chest_boat", "minecraft:birch_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:jungle_chest_boat",
-                 "minecraft:mangrove_chest_boat", "minecraft:oak_chest_boat", "minecraft:pale_oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftChestBoat.class : null;
             case "minecraft:ominous_item_spawner" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftOminousItemSpawner.class : null;
             case "minecraft:marker" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftMarker.class : null;
             case "minecraft:block_display" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBlockDisplay.class : null;
@@ -137,6 +133,28 @@ final class CompatEntityKinds {
             case "minecraft:hopper_minecart" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftMinecartHopper.class : null;
             case "minecraft:spawner_minecart" -> h instanceof org.domi.furnace.api.entity.Entity ? CraftAccess.CRAFT_MINECART_MOB_SPAWNER : null;
             case "minecraft:fishing_bobber" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftFishHook.class : null;
+            case "minecraft:acacia_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftAcaciaBoat.class : null;
+            case "minecraft:acacia_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftAcaciaChestBoat.class : null;
+            case "minecraft:birch_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftBirchBoat.class : null;
+            case "minecraft:birch_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftBirchChestBoat.class : null;
+            case "minecraft:cherry_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftCherryBoat.class : null;
+            case "minecraft:cherry_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftCherryChestBoat.class : null;
+            case "minecraft:dark_oak_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftDarkOakBoat.class : null;
+            case "minecraft:dark_oak_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftDarkOakChestBoat.class : null;
+            case "minecraft:jungle_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftJungleBoat.class : null;
+            case "minecraft:jungle_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftJungleChestBoat.class : null;
+            case "minecraft:mangrove_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftMangroveBoat.class : null;
+            case "minecraft:mangrove_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftMangroveChestBoat.class : null;
+            case "minecraft:oak_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftOakBoat.class : null;
+            case "minecraft:oak_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftOakChestBoat.class : null;
+            case "minecraft:pale_oak_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftPaleOakBoat.class : null;
+            case "minecraft:pale_oak_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftPaleOakChestBoat.class : null;
+            case "minecraft:spruce_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftSpruceBoat.class : null;
+            case "minecraft:spruce_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftSpruceChestBoat.class : null;
+            case "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftBambooRaft.class : null;
+            case "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftBambooChestRaft.class : null;
+            case "minecraft:creaking" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftCreaking.class : null;
+            case "minecraft:creaking_transient" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftCreakingTransient.class : null;
             default -> null;
         };
     }
@@ -242,11 +260,7 @@ final class CompatEntityKinds {
             case "minecraft:trident" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftTrident(x) : null;
             case "minecraft:lightning_bolt" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftLightningStrike(x) : null;
             case "minecraft:shulker_bullet" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftShulkerBullet(x) : null;
-            case "minecraft:acacia_boat", "minecraft:birch_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:jungle_boat",
-                 "minecraft:mangrove_boat", "minecraft:oak_boat", "minecraft:pale_oak_boat", "minecraft:spruce_boat", "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBoat(x) : null;
             case "minecraft:llama_spit" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftLlamaSpit(x) : null;
-            case "minecraft:acacia_chest_boat", "minecraft:birch_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:jungle_chest_boat",
-                 "minecraft:mangrove_chest_boat", "minecraft:oak_chest_boat", "minecraft:pale_oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftChestBoat(x) : null;
             case "minecraft:ominous_item_spawner" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftOminousItemSpawner(x) : null;
             case "minecraft:marker" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftMarker(x) : null;
             case "minecraft:block_display" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBlockDisplay(x) : null;
@@ -272,6 +286,28 @@ final class CompatEntityKinds {
             case "minecraft:hopper_minecart" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftMinecartHopper(x) : null;
             case "minecraft:spawner_minecart" -> h instanceof org.domi.furnace.api.entity.Entity x ? CraftAccess.newCraftMinecartMobSpawner(x) : null;
             case "minecraft:fishing_bobber" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftFishHook(x) : null;
+            case "minecraft:acacia_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftAcaciaBoat(x) : null;
+            case "minecraft:acacia_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftAcaciaChestBoat(x) : null;
+            case "minecraft:birch_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftBirchBoat(x) : null;
+            case "minecraft:birch_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftBirchChestBoat(x) : null;
+            case "minecraft:cherry_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftCherryBoat(x) : null;
+            case "minecraft:cherry_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftCherryChestBoat(x) : null;
+            case "minecraft:dark_oak_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftDarkOakBoat(x) : null;
+            case "minecraft:dark_oak_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftDarkOakChestBoat(x) : null;
+            case "minecraft:jungle_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftJungleBoat(x) : null;
+            case "minecraft:jungle_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftJungleChestBoat(x) : null;
+            case "minecraft:mangrove_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftMangroveBoat(x) : null;
+            case "minecraft:mangrove_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftMangroveChestBoat(x) : null;
+            case "minecraft:oak_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftOakBoat(x) : null;
+            case "minecraft:oak_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftOakChestBoat(x) : null;
+            case "minecraft:pale_oak_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftPaleOakBoat(x) : null;
+            case "minecraft:pale_oak_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftPaleOakChestBoat(x) : null;
+            case "minecraft:spruce_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftSpruceBoat(x) : null;
+            case "minecraft:spruce_chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftSpruceChestBoat(x) : null;
+            case "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftBambooRaft(x) : null;
+            case "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftBambooChestRaft(x) : null;
+            case "minecraft:creaking" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftCreaking(x) : null;
+            case "minecraft:creaking_transient" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftCreakingTransient(x) : null;
             default -> null;
         };
     }

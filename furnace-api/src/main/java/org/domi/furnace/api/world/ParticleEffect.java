@@ -7,7 +7,7 @@ import org.domi.furnace.api.item.ItemStack;
 
 /**
  * 입자 종류(minecraft:flame)와 그 종류가 받는 옵션. 옵션이 없는 종류는 {@link #of(String)}, 나머지는 각 record 로 만든다.
- * 키는 1.21.1 particle_type 레지스트리 이름이다(모르는 이름은 보낼 때 IllegalArgumentException).
+ * 키는 1.21.3 particle_type 레지스트리 이름이다(모르는 이름은 보낼 때 IllegalArgumentException).
  */
 public sealed interface ParticleEffect {
 
@@ -15,12 +15,13 @@ public sealed interface ParticleEffect {
     String type();
 
     /** 블록 상태를 받는 종류(BlockParticleOption). */
-    Set<String> BLOCK_TYPES = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar");
+    Set<String> BLOCK_TYPES = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar",
+            "minecraft:block_crumble");
 
     /** 옵션을 받는 종류 전부(이 밖의 종류는 옵션이 없다). */
     Set<String> WITH_OPTIONS = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar",
             "minecraft:dust", "minecraft:dust_color_transition", "minecraft:entity_effect", "minecraft:item", "minecraft:vibration",
-            "minecraft:sculk_charge", "minecraft:shriek");
+            "minecraft:sculk_charge", "minecraft:shriek", "minecraft:block_crumble", "minecraft:trail");
 
     private static String key(String type) {
         Objects.requireNonNull(type, "type");
@@ -80,6 +81,12 @@ public sealed interface ParticleEffect {
     /** shriek 의 나타나기까지 지연 틱. */
     record Shriek(int delay) implements ParticleEffect {
         @Override public String type() { return "minecraft:shriek"; }
+    }
+
+    /** trail 입자가 향하는 곳과 색(0xRRGGBB). */
+    record Trail(double x, double y, double z, int rgb) implements ParticleEffect {
+        public Trail { rgb &= 0xFFFFFF; }
+        @Override public String type() { return "minecraft:trail"; }
     }
 
     /**

@@ -97,24 +97,32 @@ class NmsLegacyHelpersTest {
         assertEquals("item.minecraft.nether_wart", Item.byKey("minecraft:nether_wart").getDescriptionId(), "ItemNameBlockItem");
         assertEquals("item.minecraft.wheat_seeds", Item.byKey("minecraft:wheat_seeds").getDescriptionId());
         assertEquals("item.minecraft.powder_snow_bucket", Item.byKey("minecraft:powder_snow_bucket").getDescriptionId());
-        assertEquals("block.minecraft.stone", stack("minecraft:stone", Map.of()).getDescriptionId());
+        assertEquals("block.minecraft.stone", key(stack("minecraft:stone", Map.of())));
+    }
+
+    /** 스택 이름(getHoverName — 사용자 이름이 없으면 getItemName)의 번역 키. */
+    static String key(ItemStack stack) {
+        return ((net.minecraft.network.chat.contents.TranslatableContents) stack.getHoverName().getContents()).getKey();
     }
 
     @Test
-    void stackDescriptionIdsOfPotionsShieldsAndCompasses() {
+    void stackNamesOfPotionsShieldsAndCompasses() {
         assertEquals("item.minecraft.potion.effect.swiftness",
-                stack("minecraft:potion", Map.of("minecraft:potion_contents", "{potion:\"minecraft:long_swiftness\"}")).getDescriptionId());
+                key(stack("minecraft:potion", Map.of("minecraft:potion_contents", "{potion:\"minecraft:long_swiftness\"}"))));
         assertEquals("item.minecraft.splash_potion.effect.water",
-                stack("minecraft:splash_potion", Map.of("minecraft:potion_contents", "\"minecraft:water\"")).getDescriptionId(), "짧은 꼴");
+                key(stack("minecraft:splash_potion", Map.of("minecraft:potion_contents", "\"minecraft:water\""))), "짧은 꼴");
         assertEquals("item.minecraft.lingering_potion.effect.turtle_master",
-                stack("minecraft:lingering_potion", Map.of("minecraft:potion_contents", "{potion:\"minecraft:strong_turtle_master\"}")).getDescriptionId());
-        assertEquals("item.minecraft.tipped_arrow.effect.empty", stack("minecraft:tipped_arrow", Map.of()).getDescriptionId(), "물약이 없으면 empty");
+                key(stack("minecraft:lingering_potion", Map.of("minecraft:potion_contents", "{potion:\"minecraft:strong_turtle_master\"}"))));
+        assertEquals("item.minecraft.tipped_arrow.effect.empty", key(stack("minecraft:tipped_arrow", Map.of("minecraft:potion_contents", "{}"))), "물약이 없으면 empty");
         assertEquals("item.minecraft.potion.effect.empty",
-                stack("minecraft:potion", Map.of("minecraft:potion_contents", "{custom_color:255}")).getDescriptionId());
-        assertEquals("item.minecraft.shield.red", stack("minecraft:shield", Map.of("minecraft:base_color", "\"red\"")).getDescriptionId());
-        assertEquals("item.minecraft.shield", stack("minecraft:shield", Map.of()).getDescriptionId());
+                key(stack("minecraft:potion", Map.of("minecraft:potion_contents", "{custom_color:255}"))));
+        assertEquals("item.minecraft.potion.effect.brew",
+                key(stack("minecraft:potion", Map.of("minecraft:potion_contents", "{potion:\"minecraft:water\",custom_name:\"brew\"}"))), "1.21.2 custom_name");
+        assertEquals("item.minecraft.shield.red", key(stack("minecraft:shield", Map.of("minecraft:base_color", "\"red\""))));
+        assertEquals("item.minecraft.shield", key(stack("minecraft:shield", Map.of())));
         assertEquals("item.minecraft.lodestone_compass",
-                stack("minecraft:compass", Map.of("minecraft:lodestone_tracker", "{tracked:0b}")).getDescriptionId());
-        assertEquals("item.minecraft.compass", stack("minecraft:compass", Map.of()).getDescriptionId());
+                key(stack("minecraft:compass", Map.of("minecraft:lodestone_tracker", "{tracked:0b}"))));
+        assertEquals("item.minecraft.compass", key(stack("minecraft:compass", Map.of())));
+        assertEquals("block.minecraft.player_head.named", key(stack("minecraft:player_head", Map.of("minecraft:profile", "{name:\"Steve\"}"))));
     }
 }

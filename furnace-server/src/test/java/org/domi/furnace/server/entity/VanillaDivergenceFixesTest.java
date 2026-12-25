@@ -10,17 +10,18 @@ import org.junit.jupiter.api.Test;
 
 class VanillaDivergenceFixesTest {
 
-    /** 바닐라 Entity.getDimensionChangingDelay: 첫 승객이 ServerPlayer 면 그 값(10), 아니면 300. */
+    /** 바닐라 Entity.getDimensionChangingDelay: 첫 승객이 ServerPlayer 면 그 값(10), 아니면 300. 탈것은 늘 10. */
     @Test
     void dimensionChangingDelay_isPlayerValueWhenFirstPassengerIsPlayer() {
         var level = new SkeletonCombatTest.ArenaLevel();
         var cart = AbstractMinecart.create(level, 0.5, -60.0, 0.5, AbstractMinecart.Type.RIDEABLE);
         level.addFreshEntity(cart);
-        assertEquals(300, cart.getDimensionChangingDelay());
+        assertEquals(10, cart.getDimensionChangingDelay(), "탈것은 비어 있어도 10");
         var zb = new Zombie(level, level.nextEntityId());
         level.addFreshEntity(zb);
+        assertEquals(300, zb.getDimensionChangingDelay());
         assertTrue(zb.startRiding(cart, true));
-        assertEquals(300, cart.getDimensionChangingDelay(), "첫 승객이 플레이어가 아니면 300");
+        assertEquals(10, cart.getDimensionChangingDelay());
         zb.removeVehicle();
         var p = new Player(9, UUID.randomUUID(), "Rider", new ConcurrentEmbeddedChannel());
         assertTrue(p.startRiding(cart, true));

@@ -153,7 +153,7 @@ public final class NmsEntityCommonFields {
 
     @SuppressWarnings("unchecked")
     private static com.mojang.serialization.Codec<PotionContents> contentsCodec() {
-        var type = NmsDataComponentTypes.registry().get(net.minecraft.resources.ResourceLocation.parse("minecraft:potion_contents"));
+        var type = NmsDataComponentTypes.registry().getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:potion_contents"));
         return (com.mojang.serialization.Codec<PotionContents>) type.codec();
     }
 
@@ -176,13 +176,13 @@ public final class NmsEntityCommonFields {
     /** {@code AbstractArrow.soundEvent}: 땅에 박힐 때의 소리. */
     public static net.minecraft.sounds.SoundEvent soundEvent(net.minecraft.world.entity.projectile.AbstractArrow self) {
         var id = net.minecraft.resources.ResourceLocation.parse((String) named(self, "AbstractArrow#soundEvent"));
-        var known = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id);
+        var known = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(id);
         return known != null ? known : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id);
     }
 
     public static void soundEvent(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.sounds.SoundEvent v) {
         // 서버는 바닐라 소리를 이름공간 없이 든다
-        var id = v.getLocation();
+        var id = v.location();
         set(self, "AbstractArrow#soundEvent", id.getNamespace().equals("minecraft") ? id.getPath() : id.toString());
     }
 

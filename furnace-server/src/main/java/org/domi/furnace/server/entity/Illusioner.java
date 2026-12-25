@@ -24,6 +24,7 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
 
     @Override
     protected void registerGoals() {
+        // 1.21.3: 삐걱대는 것(Creaking) 피하기 목표는 새 몹 묶음에서 넣는다
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new SpellcasterCastingSpellGoal());
@@ -57,7 +58,7 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
         arrow.shoot(dx, dy + h * 0.2F, dz, 1.6F, 14 - level.difficulty() * 4);
         // Paper: EntityShootBowEvent(당기던 손, force 0.8) → 취소면 화살을 버리고 끝, 아니면 월드에 넣은 뒤 소리
         if (!level.gameEvents().mobShootBow(this, getMainHandItem(), arrow.getPickupItem(), arrow, getWeaponHoldingHand("minecraft:bow"), 0.8F)) return;
-        level.addFreshEntity(arrow);
+        arrow.spawnInto(level, arrow.getPickupItem());
         playSound("entity.skeleton.shoot", 1.0F, 1.0F / (random.nextFloat() * 0.4F + 0.8F));
     }
 

@@ -88,6 +88,13 @@ final class ShimSpec {
 
     /** 엔티티 종류 클래스의 바닐라 생성자 서술자({@link Body#FRESH}). */
     static final String FRESH_CTOR_DESC = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V";
+    /** 1.21.2 부터 배·뗏목의 생성자: 셋째 인자는 부서질 때 떨어뜨릴 아이템. */
+    static final String FRESH_BOAT_CTOR_DESC = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V";
+
+    /** 클래스가 스스로 선언한 생성자 가운데 FRESH 로 붙일 것의 서술자(없으면 null). declares: 생성자 서술자 → 선언했는지. */
+    static String freshCtor(java.util.function.Predicate<String> declares) {
+        return declares.test(FRESH_CTOR_DESC) ? FRESH_CTOR_DESC : declares.test(FRESH_BOAT_CTOR_DESC) ? FRESH_BOAT_CTOR_DESC : null;
+    }
 
     /** 멤버 줄. desc 는 적힌 만큼(없으면 null, 메서드는 "(…)" 만 적어도 된다). write 는 리다이렉트 줄의 쓰기 허용({@code write} 낱말), finalWrite 는 바닐라 final 필드의 생성자 쓰기({@code write-final}). */
     record Member(String name, String desc, Body body, String target, Kind kind, String file, int line, boolean write, boolean finalWrite) {
@@ -165,29 +172,32 @@ final class ShimSpec {
         }
         // 엔티티 종류 클래스: 바닐라 생성자 (EntityType, Level) — 플러그인이 new Shulker(EntityType.SHULKER, level) 처럼 직접 만든다
         for (String[] k : kinds) {
-            if (k[0].equals("E") && firstLine.containsKey(k[2])) addFresh(k[2], file, firstLine.get(k[2]));
+            if (k[0].equals("E") && firstLine.containsKey(k[2])) addFresh(k[2], FRESH_CTOR_DESC, file, firstLine.get(k[2]));
         }
     }
 
     /** 클래스(점 이름)에 FRESH 생성자를 붙인다(이미 있으면 그대로). 명세에 없는 클래스는 멤버 하나뿐인 class 줄로 더한다. */
-    private void addFresh(String cls, String file, int line) {
+    private void addFresh(String cls, String desc, String file, int line) {
         Cls c = classes.get(cls);
         if (c == null) c = new Cls(cls, null, List.of(), file, line);
-        for (Member m : c.members()) if (m.name().equals("<init>") && FRESH_CTOR_DESC.equals(m.desc())) return;
+        for (Member m : c.members()) if (m.name().equals("<init>") && desc.equals(m.desc())) return;
         List<Member> ms = new ArrayList<>(c.members());
-        ms.add(new Member("<init>", FRESH_CTOR_DESC, Body.FRESH, null, null, file, line));
+        ms.add(new Member("<init>", desc, Body.FRESH, null, null, file, line));
         classes.put(cls, new Cls(c.name(), c.owner(), List.copyOf(ms), c.file(), c.line(), c.ref()));
     }
 
     /**
-     * 종류 표 때문에 붙인 FRESH 생성자 가운데 바닐라에 없는 것을 뺀다. 1.21.3 의 배·뗏목은 {@code (EntityType, Level, Supplier)} 만 있다.
-     * declares: 클래스(내부 이름)가 {@code (EntityType, Level)} 생성자를 스스로 선언하는지.
+     * 종류 표 때문에 붙인 FRESH 생성자를 그 클래스가 실제로 선언한 모양으로 바꾸고(1.21.3 의 배·뗏목은 {@code (EntityType, Level, Supplier)}), 없으면 뺀다.
+     * freshOf: 클래스(내부 이름) → {@link #freshCtor} 의 서술자.
      */
-    void dropMissingFresh(java.util.function.Predicate<String> declares) {
+    void fitFresh(java.util.function.Function<String, String> freshOf) {
         for (Cls c : List.copyOf(classes.values())) {
             boolean fresh = c.members().stream().anyMatch(m -> m.body() == Body.FRESH);
-            if (!fresh || declares.test(c.name().replace('.', '/'))) continue;
-            List<Member> rest = c.members().stream().filter(m -> m.body() != Body.FRESH).toList();
+            if (!fresh) continue;
+            String desc = freshOf.apply(c.name().replace('.', '/'));
+            if (FRESH_CTOR_DESC.equals(desc)) continue;
+            List<Member> rest = c.members().stream().filter(m -> m.body() != Body.FRESH || desc != null)
+                    .map(m -> m.body() != Body.FRESH ? m : new Member(m.name(), desc, Body.FRESH, null, null, m.file(), m.line())).toList();
             classes.put(c.name(), new Cls(c.name(), c.owner(), rest, c.file(), c.line(), c.ref()));
         }
     }
@@ -198,15 +208,16 @@ final class ShimSpec {
      * 이 생성자가 없으면 그 사슬을 거치는 생성자(투사체·수레·몹의 다른 모양 생성자)와 그것을 부르는 Paper 몸통이 모두 막힌다. FRESH 는 표지를 실어
      * 그 클래스의 생성기 전용 생성자로 넘기므로 {@code EntityType#create} 와 같은 월드 밖 엔티티가 된다(객체의 클래스는 {@code new} 한 클래스).
      * 사슬은 판에 따라 바뀌므로 명세에 적지 않고 잠금(서명표)에서 푼다: {@code superOf} 는 내부 이름의 상위(모르면 null),
-     * {@code declaresFresh} 는 그 클래스가 바닐라 생성자 {@code (EntityType, Level)} 를 선언하는가. 잠금을 풀 때와 생성할 때 같은 규칙으로 부른다.
+     * {@code freshOf} 는 그 클래스가 선언한 바닐라 생성자의 서술자({@link #freshCtor}). 잠금을 풀 때와 생성할 때 같은 규칙으로 부른다.
      */
-    void addFreshAncestors(java.util.function.Function<String, String> superOf, java.util.function.Predicate<String> declaresFresh) {
+    void addFreshAncestors(java.util.function.Function<String, String> superOf, java.util.function.Function<String, String> freshOf) {
         for (String[] k : List.copyOf(kinds)) {
             if (!k[0].equals("E")) continue;
             Cls kind = classes.get(k[2]);
             String n = superOf.apply(k[2].replace('.', '/'));
             while (n != null && n.startsWith("net/minecraft/")) {
-                if (declaresFresh.test(n)) addFresh(n.replace('/', '.'), kind.file(), kind.line());
+                String desc = freshOf.apply(n);
+                if (desc != null) addFresh(n.replace('/', '.'), desc, kind.file(), kind.line());
                 n = superOf.apply(n);
             }
         }

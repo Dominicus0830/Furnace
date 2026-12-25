@@ -35,6 +35,9 @@ public class VegetationFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> FLOWER_CHERRY = key("flower_cherry");
     public static final ResourceKey<ConfiguredFeature<?, ?>> FOREST_FLOWERS = key("forest_flowers");
     public static final ResourceKey<ConfiguredFeature<?, ?>> DARK_FOREST_VEGETATION = key("dark_forest_vegetation");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_GARDEN_VEGETATION = key("pale_garden_vegetation");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_MOSS_VEGETATION = key("pale_moss_vegetation");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_MOSS_PATCH_BONEMEAL = key("pale_moss_patch_bonemeal");
     public static final ResourceKey<ConfiguredFeature<?, ?>> TREES_FLOWER_FOREST = key("trees_flower_forest");
     public static final ResourceKey<ConfiguredFeature<?, ?>> MEADOW_TREES = key("meadow_trees");
     public static final ResourceKey<ConfiguredFeature<?, ?>> TREES_TAIGA = key("trees_taiga");

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -91,7 +92,7 @@ public final class ShimHeldPartsProbe {
     }
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
@@ -278,11 +279,10 @@ public final class ShimHeldPartsProbe {
 
     private static void madeByPlugins(List<String> out, ServerPlayer sp) {
         on(() -> {
-            var hook = (net.minecraft.world.entity.projectile.FishingHook) construct(net.minecraft.world.entity.projectile.FishingHook.class, sp, level, 3, 200);
+            var hook = (net.minecraft.world.entity.projectile.FishingHook) construct(net.minecraft.world.entity.projectile.FishingHook.class, sp, level, 3, 200, new ItemStack(Items.FISHING_ROD));
             check(out, "luck", 3, get(hook, "FishingHook$luck"));
             check(out, "lure speed", 200, get(hook, "FishingHook$lureSpeed"));
             check(out, "owner", sp, call(hook, "getOwner"));
-            check(out, "hooks are never culled", true, get(hook, "Entity$noCulling"));
             var speed = hook.getDeltaMovement();
             check(out, "thrown", true, speed.lengthSqr() > 0.01);
             check(out, "hook added", true, level.addFreshEntity(hook));
@@ -299,7 +299,7 @@ public final class ShimHeldPartsProbe {
                 net.minecraft.world.entity.EntityType.HOPPER_MINECART, net.minecraft.world.entity.EntityType.COMMAND_BLOCK_MINECART)) {
             on(() -> {
                 var made = (Entity) callStatic(cart, "createMinecart", level, at.x() + 0.5, (double) at.y(), at.z() + 0.5, type,
-                        net.minecraft.world.entity.EntitySpawnReason.DISPENSER, new ItemStack(Items.MINECART), null);
+                        EntitySpawnReason.DISPENSER, new ItemStack(Items.MINECART), null);
                 check(out, type + " cart type", type, made.getType());
                 if (type == net.minecraft.world.entity.EntityType.SPAWNER_MINECART) {
                     Object spawner = call(made, "getSpawner");
@@ -343,7 +343,6 @@ public final class ShimHeldPartsProbe {
         set(cow, "Entity$preserveMotion", true);
         cow.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         check(out, "kept on request", new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0), cow.getDeltaMovement());
-        check(out, "cows are culled", false, get(cow, "Entity$noCulling"));
-        check(out, "an empty display is not culled", true, get(make(EntityType.TEXT_DISPLAY, 0.5, 0.5), "Entity$noCulling"));
+        check(out, "an empty display is not culled", true, get(make(EntityType.TEXT_DISPLAY, 0.5, 0.5), "Display$noCulling"));
     }
 }

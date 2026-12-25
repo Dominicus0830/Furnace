@@ -44,6 +44,6 @@ public final class NmsItems {
         ResourceLocation id = ResourceLocation.parse(key);
         DefaultedRegistry<Item> r = registry();
         if (!r.containsKey(id) && Furnace.server().gameRegistries().builtIn("minecraft:item").contains(id.toString())) return Item.byKey(id.toString());
-        return r.get(id);
+        return r.getValue(id);
     }
 }

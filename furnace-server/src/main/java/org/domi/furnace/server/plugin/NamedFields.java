@@ -69,7 +69,7 @@ final class NamedFields {
                 } catch (NoSuchFieldException e) {
                     return NONE;
                 }
-                if (Modifier.isStatic(f.getModifiers()) || !(f.getType().isPrimitive() || f.getType().isEnum())) return NONE;
+                if (Modifier.isStatic(f.getModifiers()) || !(f.getType().isPrimitive() || f.getType().isEnum() || f.getType() == String.class)) return NONE;
                 try {
                     VarHandle vh = MethodHandles.privateLookupIn(x, MethodHandles.lookup()).unreflectVarHandle(f);
                     return new Slot(vh, f.getType(), MethodType.methodType(f.getType()).wrap().returnType(), !Modifier.isFinal(f.getModifiers()));

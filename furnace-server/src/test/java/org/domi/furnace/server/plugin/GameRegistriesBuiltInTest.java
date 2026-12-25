@@ -9,7 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** GameRegistries.builtIn: 바닐라 1.21.1 reports/registries.json 의 protocol_id 순(NMS 호환 레지스트리 shim 의 바탕). */
+/** GameRegistries.builtIn: 바닐라 reports/registries.json 의 protocol_id 순(NMS 호환 레지스트리 shim 의 바탕). */
 class GameRegistriesBuiltInTest {
 
     // 태그 보기는 ItemContext 에 걸린 태그를 읽는다. 같은 JVM 의 앞선 시험(조리법 시험 등)이 합성 태그를 걸어 둔 채면 순서에 따라 깨졌다 —
@@ -36,7 +36,7 @@ class GameRegistriesBuiltInTest {
         var blocks = g.builtIn("minecraft:block");
         assertEquals(1084, blocks.size());
         assertEquals("minecraft:air", blocks.get(0));
-        assertEquals(130, g.builtIn("minecraft:entity_type").size());
+        assertEquals(150, g.builtIn("minecraft:entity_type").size());
         assertEquals(java.util.List.of("minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava"),
                 g.builtIn("minecraft:fluid"));
         assertTrue(g.builtIn("minecraft:worldgen/biome").isEmpty(), "동기화(데이터 팩) 레지스트리는 내장 목록이 아니다");

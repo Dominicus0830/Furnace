@@ -131,18 +131,21 @@ class PlayerEnchantAttributeTest {
         assertTrue(p.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier("minecraft:enchantment.soul_speed/feet"));
         assertEquals(attr(p, Attribute.MOVEMENT_SPEED), PlayerAttributes.value(p, Attribute.MOVEMENT_SPEED), 1e-9);
 
-        // 점프로 다른 칸의 공중: 영혼 블록이 아니어도 활성 속도는 유지, 이동 효율은 꺼진다
+        // 점프로 다른 칸의 공중: 영혼 블록이 아니어도 둘 다 유지한다(1.21.2 부터 한 묶음)
         p.applyMove(1.5, -58, 0.5, 0, 0, false);
         PlayerLocationEffects.tick(p, level, () -> false);
         assertTrue(p.locationEffects.soulSpeedActive());
-        assertFalse(p.locationEffects.soulEfficiencyActive());
-        assertEquals(0.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
+        assertTrue(p.locationEffects.soulEfficiencyActive());
+        assertEquals(1.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
 
-        // 영혼 블록이 아닌 곳에 착지하면 속도도 꺼진다
+        // 영혼 블록이 아닌 곳에 착지하면 둘 다 꺼진다
         p.applyMove(2.5, -60, 0.5, 0, 0, true);
         PlayerLocationEffects.tick(p, level, () -> false);
         assertFalse(p.locationEffects.soulSpeedActive());
+        assertFalse(p.locationEffects.soulEfficiencyActive());
+        assertEquals(0.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
         assertEquals(0.1F, attr(p, Attribute.MOVEMENT_SPEED), 1e-9);
+        assertEquals(0.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
         assertFalse(p.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier("minecraft:enchantment.soul_speed/feet"));
     }
 
@@ -156,7 +159,7 @@ class PlayerEnchantAttributeTest {
         p.setFallFlying(true);
         PlayerLocationEffects.tick(p, level, () -> true);
         assertFalse(p.locationEffects.soulSpeedActive(), "겉날개 비행 중");
-        assertTrue(p.locationEffects.soulEfficiencyActive(), "이동 효율은 비행과 무관(영혼 블록 위면 켜진다)");
+        assertFalse(p.locationEffects.soulEfficiencyActive(), "이동 효율도 같은 조건을 본다(1.21.2 부터)");
     }
 
     @Test

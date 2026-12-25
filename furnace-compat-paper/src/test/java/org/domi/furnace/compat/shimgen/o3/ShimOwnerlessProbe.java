@@ -24,7 +24,7 @@ import org.domi.furnace.test.FurnaceTestServer;
 import org.domi.furnace.test.TestPlayer;
 
 /**
- * 서버에 주인이 없는 객체({@code new StatsCounter()}·{@code new RecipeBook()}·{@code new GoalSelector(…)}), 인벤토리 변경 수,
+ * 서버에 주인이 없는 객체({@code new StatsCounter()}·{@code new RecipeBook()}·{@code new GoalSelector()}), 인벤토리 변경 수,
  * {@code ServerPlayerGameMode#useItemOn} — 전체 껍데기 쪽. {@link OwnerlessShellTest} 가 부른다.
  */
 public final class ShimOwnerlessProbe {
@@ -95,7 +95,7 @@ public final class ShimOwnerlessProbe {
             known.add(id);
             check(out, "book contains", true, call(book, "contains", id));
 
-            GoalSelector selector = new GoalSelector(() -> null);
+            GoalSelector selector = new GoalSelector();
             Recorder low = new Recorder("low"), high = new Recorder("high");
             selector.addGoal(5, low);
             selector.tick();

@@ -10,6 +10,9 @@ public interface WritableRegistry<T> extends Registry<T> {
 
     Holder.Reference<T> register(ResourceKey<T> key, T value, RegistrationInfo info);
 
+    /** 얼기 전에 태그의 구성원을 정한다(얼어 있으면 {@code IllegalStateException}). */
+    void bindTag(net.minecraft.tags.TagKey<T> tag, java.util.List<Holder<T>> entries);
+
     boolean isEmpty();
 
     HolderGetter<T> createRegistrationLookup();

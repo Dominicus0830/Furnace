@@ -47,7 +47,7 @@ class NmsDimensionDataStorageTest {
     void readsCurrentVersionFilesLikeVanilla(@TempDir Path dir) throws Exception {
         NbtIo.writeCompressed(file(42, net.minecraft.SharedConstants.WORLD_VERSION), dir.resolve("gz.dat"));
         NbtIo.write(file(7, net.minecraft.SharedConstants.WORLD_VERSION + 5), dir.resolve("raw.dat"));
-        var storage = new DimensionDataStorage(dir.toFile(), null, null);
+        var storage = new DimensionDataStorage(dir, null, null);
         Counter gz = storage.get(FACTORY, "gz");
         assertEquals(42, gz.value);
         assertSame(gz, storage.computeIfAbsent(FACTORY, "gz"));
@@ -62,17 +62,17 @@ class NmsDimensionDataStorageTest {
         Path old = dir.resolve("old.dat");
         NbtIo.writeCompressed(file(3, 3700), old);
         byte[] before = Files.readAllBytes(old);
-        var storage = new DimensionDataStorage(dir.toFile(), null, null);
+        var storage = new DimensionDataStorage(dir, null, null);
         assertNull(storage.get(FACTORY, "old"));
         assertThrows(UnsupportedNmsCall.class, () -> storage.computeIfAbsent(FACTORY, "old"));
         assertThrows(UnsupportedNmsCall.class, () -> storage.set("old", new Counter()));
-        storage.save(false);   // 캐시에 null 만 있다 — 아무것도 쓰지 않는다
+        storage.saveAndJoin();   // 캐시에 null 만 있다 — 아무것도 쓰지 않는다
         assertTrue(java.util.Arrays.equals(before, Files.readAllBytes(old)));
     }
 
     @Test
     void serverOwnedNamesAreRefused(@TempDir Path dir) {
-        var storage = new DimensionDataStorage(dir.toFile(), null, null);
+        var storage = new DimensionDataStorage(dir, null, null);
         for (String id : new String[] {"raids", "raids_end", "idcounts", "map_3", "scoreboard", "command_storage_minecraft", "random_sequences", "chunks",
                 "furnace_light_stale"}) {
             assertTrue(DimensionDataStorage.serverOwned(id), id);

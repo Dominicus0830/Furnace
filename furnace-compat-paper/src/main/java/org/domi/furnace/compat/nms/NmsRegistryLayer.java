@@ -48,7 +48,7 @@ public record NmsRegistryLayer(int from, int to) implements RegistryAccess.Froze
     }
 
     @Override
-    public <E> Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> key) { return has(key) ? RegistryAccess.SERVER.registry(key) : Optional.empty(); }
+    public <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> key) { return has(key) ? RegistryAccess.SERVER.lookup(key) : Optional.empty(); }
 
     @Override
     public Stream<RegistryAccess.RegistryEntry<?>> registries() { return RegistryAccess.SERVER.registries().filter(e -> has(e.key())); }

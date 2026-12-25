@@ -21,32 +21,50 @@ public final class ItemEffects {
     /** Instrument(sound_event, use_duration 틱, range). */
     public record Instrument(String sound, int useDuration, float range) { }
 
-    /** 염소 뿔 악기 8종(Instruments.bootstrap): 소리는 item.goat_horn.sound.N, 사용 140틱, 범위 256. */
-    private static final String[] GOAT_HORNS = {"ponder", "sing", "seek", "feel", "admire", "call", "yearn", "dream"};
-
     /**
-     * getInstrument(stack): instrument 컴포넌트(이름 또는 직접 정의), 없으면 goat_horns 태그의 첫 번째(ponder_goat_horn).
-     * 모르는 이름이면 null(FAIL).
+     * InstrumentItem.getInstrument: instrument 컴포넌트(이름 또는 직접 정의), 없으면 goat_horns 태그의 첫 번째. 레지스트리(데이터 팩의 instrument/*.json)에
+     * 없는 이름이면 null(FAIL).
      */
     public static Instrument instrumentOf(ItemStack horn) {
-        Object c = ItemTools.component(horn, "minecraft:instrument");
-        if (c == null) return goatHorn(0);
-        if (c instanceof String id) {
-            for (int i = 0; i < GOAT_HORNS.length; i++) if (id.equals("minecraft:" + GOAT_HORNS[i] + "_goat_horn")) return goatHorn(i);
-            return null;
-        }
+        Object c = instrumentHolder(horn);
         if (c instanceof java.util.Map<?, ?> m) {
             Object se = m.get("sound_event");
-            String sound = se instanceof String s ? s : se instanceof java.util.Map<?, ?> sm ? String.valueOf(sm.get("sound_id")) : null;
-            if (sound == null) return null;
-            int dur = m.get("use_duration") instanceof Number n ? (int) Math.floor(n.floatValue() * 20.0F) : 0;   // 초
-            float range = m.get("range") instanceof Number n ? n.floatValue() : 0.0F;
-            return new Instrument(sound, dur, range);
+            Object sound = se instanceof java.util.Map<?, ?> sm ? sm.get("sound_id") : se;
+            if (!(sound instanceof String s)) return null;
+            return instrument(s, m.get("use_duration") instanceof Number n ? n.floatValue() : 0.0F, m.get("range") instanceof Number n ? n.floatValue() : 0.0F);
+        }
+        if (!(c instanceof String id)) return null;
+        var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
+        var def = dyn == null ? null : dyn.definition("minecraft:instrument", id);
+        if (def != null) {
+            var se = def.get("sound_event");
+            String s = se.isJsonObject() ? se.getAsJsonObject().get("sound_id").getAsString() : se.getAsString();
+            return instrument(s.indexOf(':') < 0 ? "minecraft:" + s : s, def.get("use_duration").getAsFloat(), def.get("range").getAsFloat());
+        }
+        // 바닐라 데이터를 읽지 못한 환경(시험 등)의 내장 악기 8종
+        for (int i = 0; i < GOAT_HORNS.length; i++) {
+            if (id.equals("minecraft:" + GOAT_HORNS[i] + "_goat_horn")) return instrument("minecraft:item.goat_horn.sound." + i, 7.0F, 256.0F);
         }
         return null;
     }
 
-    private static Instrument goatHorn(int i) { return new Instrument("minecraft:item.goat_horn.sound." + i, 140, 256.0F); }
+    /** 뿔의 악기: 레지스트리 이름(namespace 포함) 또는 직접 정의(Map). 컴포넌트가 없으면 goat_horns 태그의 첫 번째, 태그도 비면 null. */
+    public static Object instrumentHolder(ItemStack horn) {
+        Object c = ItemTools.component(horn, "minecraft:instrument");
+        if (c instanceof String id) return id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        if (c != null) return c;
+        if (!org.domi.furnace.server.item.ItemContext.installed()
+                || !org.domi.furnace.server.item.ItemContext.hasTag("minecraft:instrument", "minecraft:goat_horns")) return "minecraft:ponder_goat_horn";
+        int[] tag = org.domi.furnace.server.item.ItemContext.tagEntries("minecraft:instrument", "minecraft:goat_horns");
+        return tag.length == 0 ? null : org.domi.furnace.server.item.ItemContext.name("minecraft:instrument", tag[0]);
+    }
+
+    private static final String[] GOAT_HORNS = {"ponder", "sing", "seek", "feel", "admire", "call", "yearn", "dream"};
+
+    /** use_duration 은 초, 사용 시간·재사용 대기는 Mth.floor(초 × 20) 틱. */
+    private static Instrument instrument(String sound, float seconds, float range) {
+        return new Instrument(sound, (int) Math.floor(seconds * 20.0F), range);
+    }
 
     // ------------------------------------------------------------------ 순간이동 자리(합창 열매 — Consumables 가 쓴다)
 

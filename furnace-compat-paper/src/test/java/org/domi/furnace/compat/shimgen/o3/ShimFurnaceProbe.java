@@ -20,7 +20,7 @@ import org.domi.furnace.test.FurnaceTestServer;
 /**
  * 화로 태우기·굽기 필드와 연료 표(2026-12-20) — 전체 껍데기 쪽. {@link FurnaceShellTest} 가 전체 껍데기 로더에 올려 부른다.
  * NMS 화로의 litTime·litDuration·cookingProgress·cookingTotalTime(과 창 숫자 칸 dataAccess)이 서버 화로(그리고 Bukkit Furnace)와 같이 움직이는지,
- * Paper 연료 표(getFuel·getBurnDuration·isFuel)가 바닐라 값인지 본다.
+ * Paper 연료 표(FuelValues·getBurnDuration)가 바닐라 값인지 본다.
  */
 public final class ShimFurnaceProbe {
     private ShimFurnaceProbe() {}
@@ -71,16 +71,15 @@ public final class ShimFurnaceProbe {
     /** 그 칸의 region 스레드에서. */
     static void inRegion(List<String> out, World w) throws Exception {
         Class<?> abs = Class.forName("net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity");
-        // 연료 표: Paper getFuel 이 짜는 바닐라 값(태울 수 없는 나무는 빠진다)
-        @SuppressWarnings("unchecked") Map<Object, Integer> fuel = (Map<Object, Integer>) call(abs, "getFuel");
-        check(out, "same fuel map", true, fuel == call(abs, "getFuel"));
-        check(out, "coal", 1600, fuel.get(Items.COAL));
-        check(out, "lava bucket", 20000, fuel.get(Items.LAVA_BUCKET));
-        check(out, "oak planks", 300, fuel.get(Items.OAK_PLANKS));
-        check(out, "stick", 100, fuel.get(Items.STICK));
-        check(out, "crimson planks", null, fuel.get(Items.CRIMSON_PLANKS));
-        check(out, "isFuel coal", true, call(abs, "isFuel", new ItemStack(Items.COAL)));
-        check(out, "isFuel stone", false, call(abs, "isFuel", new ItemStack(Items.STONE)));
+        // 연료 표(1.21.3): 서버가 들고 있는 FuelValues 하나
+        ServerLevel level = ((CraftWorld) w).getHandle();
+        Object fuel = call(level, "fuelValues");
+        check(out, "same fuel table", true, fuel == call(level, "fuelValues"));
+        for (Object[] row : new Object[][] {{Items.COAL, 1600}, {Items.LAVA_BUCKET, 20000}, {Items.OAK_PLANKS, 300}, {Items.STICK, 100}, {Items.CRIMSON_PLANKS, 0}}) {
+            check(out, "fuel " + row[0], row[1], call(fuel, "burnDuration", new ItemStack((net.minecraft.world.level.ItemLike) row[0])));
+        }
+        check(out, "isFuel coal", true, call(fuel, "isFuel", new ItemStack(Items.COAL)));
+        check(out, "isFuel stone", false, call(fuel, "isFuel", new ItemStack(Items.STONE)));
 
         org.bukkit.block.Block b = w.getBlockAt(3, 120, 3);
         b.setType(Material.FURNACE);
@@ -90,10 +89,9 @@ public final class ShimFurnaceProbe {
         f.setCookTimeTotal(200);
         f.update(true);
 
-        ServerLevel level = ((CraftWorld) w).getHandle();
         Object be = level.getBlockEntity(new BlockPos(3, 120, 3));
-        check(out, "burn duration coal", 1600, call(be, "getBurnDuration", new ItemStack(Items.COAL)));
-        check(out, "burn duration empty", 0, call(be, "getBurnDuration", ItemStack.EMPTY));
+        check(out, "burn duration coal", 1600, call(be, "getBurnDuration", fuel, new ItemStack(Items.COAL)));
+        check(out, "burn duration empty", 0, call(be, "getBurnDuration", fuel, ItemStack.EMPTY));
         check(out, "isLit", true, call(be, "isLit"));
         // 창 숫자 칸: 서버 값을 읽고, 쓰면 서버·Bukkit 에 보인다
         Object data = call(Class.forName("org.domi.furnace.compat.nms.NmsFurnaceData"), "dataAccess", be);

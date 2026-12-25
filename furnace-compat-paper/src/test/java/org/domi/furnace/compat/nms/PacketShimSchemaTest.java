@@ -117,7 +117,7 @@ class PacketShimSchemaTest {
         assertTrue(pos.hasPosition());
         assertFalse(pos.hasRotation());
         var rot = new ClientboundMoveEntityPacket.Rot(7, (byte) 64, (byte) -32, false);
-        assertEquals(64, rot.getyRot());
+        assertEquals(90f, rot.getyRot());   // 1.21.2 부터 도
         assertFalse(rot.hasPosition());
     }
 

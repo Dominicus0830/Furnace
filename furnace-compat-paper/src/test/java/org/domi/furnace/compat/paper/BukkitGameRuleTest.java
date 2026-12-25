@@ -21,7 +21,7 @@ import org.junit.jupiter.api.*;
 
 /**
  * T-141 E4a: GameRule 상수·World 게임 규칙 읽기/쓰기·WorldGameRuleChangeEvent·keepSpawnInMemory.
- * 기대값은 Paper 1.21.1 CraftWorld(getGameRuleValue 모르는 이름 "", setGameRuleValue null·모르는 이름 false, isGameRule 빈 이름 IAE,
+ * 기대값은 Paper CraftWorld(getGameRuleValue 모르는 이름 "", setGameRuleValue null·모르는 이름 false, isGameRule 빈 이름 IAE,
  * setGameRule 범위 검사 없음, 정수 deserialize 실패 0)와 Add-WorldGameRuleChangeEvent 패치(/gamerule 취소해도 성공 알림은 지금 값).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -60,7 +60,7 @@ class BukkitGameRuleTest {
 
     @Test
     void constantsAreTheVanillaTable() {
-        assertEquals(51, GameRule.values().length);
+        assertEquals(53, GameRule.values().length);
         assertEquals(GameRules.RULES.keySet(), Arrays.stream(GameRule.values()).map(GameRule::getName).collect(Collectors.toSet()));
         for (GameRule<?> r : GameRule.values())
             assertEquals(GameRules.RULES.get(r.getName()).isBoolean(), r.getType() == Boolean.class, r.getName());
@@ -79,11 +79,13 @@ class BukkitGameRuleTest {
         assertEquals("true", world.getGameRuleValue("doFireTick"));
         assertEquals(Boolean.FALSE, world.getGameRuleValue(GameRule.KEEP_INVENTORY));
         assertNull(world.getGameRuleValue((String) null));
-        assertEquals("", world.getGameRuleValue("noSuchRule"), "Paper: 모르는 이름은 빈 문자열");
+        assertThrows(IllegalArgumentException.class, () -> world.getGameRuleValue("noSuchRule"), "Paper 1.21.3: 모르는 이름은 예외");
+        assertFalse(world.isGameRule("minecartMaxSpeed"), "실험 기능이 꺼져 있으면 없는 규칙");
+        assertThrows(IllegalArgumentException.class, () -> world.getGameRuleValue(GameRule.MINECART_MAX_SPEED));
         assertEquals(3, world.getGameRuleDefault(GameRule.RANDOM_TICK_SPEED));
         assertEquals(2, world.getGameRuleDefault(GameRule.SPAWN_CHUNK_RADIUS));
         assertEquals(Boolean.TRUE, world.getGameRuleDefault(GameRule.DO_DAYLIGHT_CYCLE));
-        assertEquals(GameRules.RULES.keySet(), Set.of(world.getGameRules()));
+        assertEquals(GameRules.RULES.values().stream().filter(GameRules.Rule::available).map(GameRules.Rule::name).collect(Collectors.toSet()), Set.of(world.getGameRules()));
         assertTrue(world.isGameRule("mobGriefing"));
         assertFalse(world.isGameRule("furnace:custom"));
         assertThrows(IllegalArgumentException.class, () -> world.isGameRule(""));

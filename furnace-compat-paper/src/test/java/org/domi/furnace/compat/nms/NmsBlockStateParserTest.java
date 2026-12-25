@@ -153,7 +153,7 @@ class NmsBlockStateParserTest {
 
     @Test
     void parsesAndFailsLikePaper() {
-        HolderLookup<Block> lookup = BuiltInRegistries.BLOCK.asLookup();
+        HolderLookup<Block> lookup = BuiltInRegistries.BLOCK;
         List<String> got = new ArrayList<>();
         for (String c : CASES) {
             for (int mode = 0; mode < 3; mode++) {
@@ -194,7 +194,7 @@ class NmsBlockStateParserTest {
 
     @Test
     void resultsCarryTheParsedObjects() throws Exception {
-        HolderLookup<Block> lookup = BuiltInRegistries.BLOCK.asLookup();
+        HolderLookup<Block> lookup = BuiltInRegistries.BLOCK;
         var b = BlockStateParser.parseForTesting(lookup, "oak_log[axis=x]", false).left().orElseThrow();
         assertSame(Blocks.OAK_LOG, b.blockState().getBlock());
         var t = BlockStateParser.parseForTesting(lookup, "#minecraft:logs", false).right().orElseThrow();

@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -129,7 +130,7 @@ class NmsEntityRandomFieldTest {
 
     @Test
     void liveZombieRandomIsTheServerRandom() {
-        Entity z = EntityType.ZOMBIE.create(level);
+        Entity z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
         var s = serverOf(z);
@@ -142,7 +143,7 @@ class NmsEntityRandomFieldTest {
 
     @Test
     void detachedRandomStateCarriesIntoTheWorld() {
-        Entity z = EntityType.ZOMBIE.create(level);
+        Entity z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.setPos(new Vec3(at.x() + 1.5, at.y(), at.z() + 0.5));
         call("seed", z, 42L);
         LegacyRandomSource ref = new LegacyRandomSource(42L);

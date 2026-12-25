@@ -122,8 +122,6 @@ public final class ShimSpawningProbe {
         part("small values", () -> {
             ServerLevel.class.getMethod("moonrise$setLastMidTickFailure", long.class).invoke(level, 7L);
             check("mid tick failure", 7L, ServerLevel.class.getMethod("moonrise$getLastMidTickFailure").invoke(level));
-            check("timings do nothing", false, level.timings.chunkTicks == null);
-            level.timings.chunkTicks.startTiming().stopTiming();
         });
     }
 
@@ -166,8 +164,9 @@ public final class ShimSpawningProbe {
         at(server, level, here, () -> {
             before[0] = level.getChunkSource().getLastSpawnState().getMobCategoryCounts().getInt(MobCategory.MONSTER);
             Location where = new Location(level.getWorld(), here.getMinBlockX() + 8.5, player.getY() + 1, here.getMinBlockZ() + 8.5);
-            for (int i = 0; i < 3; i++) level.getWorld().spawnEntity(where, EntityType.ZOMBIE, SpawnReason.NATURAL);
-            level.getWorld().spawnEntity(where, EntityType.ZOMBIE, SpawnReason.CUSTOM);
+            // 좀비는 쓰지 않는다: 아기 좀비가 닭을 타고 나오면(마리마다 약 0.24%) 탄 몹은 바닐라 규칙(requiresCustomPersistence)으로 세지 않는다
+            for (int i = 0; i < 3; i++) level.getWorld().spawnEntity(where, EntityType.SKELETON, SpawnReason.NATURAL);
+            level.getWorld().spawnEntity(where, EntityType.SKELETON, SpawnReason.CUSTOM);
         });
         server.tick(1);
         at(server, level, here, () -> {

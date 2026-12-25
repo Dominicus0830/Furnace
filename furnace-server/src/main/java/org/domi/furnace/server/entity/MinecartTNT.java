@@ -1,5 +1,5 @@
 // 바닐라 MinecartTNT: 켜진 활성화 레일·불·폭발로 도화선(80 틱), 빠르게 부딪히거나 3 넘게 떨어지면 바로 터진다.
-// 세기 4 + 난수 × 1.5 × min(√속도², 5). 도화선이 탄 동안 자기 폭발은 레일(과 위가 레일인 칸)을 부수지 않는다.
+// 세기 바탕(explosion_power, 기본 4) + 난수 × 1.5 × min(√속도², 5). 도화선이 탄 동안 자기 폭발은 레일(과 위가 레일인 칸)을 부수지 않는다.
 // 불붙은 화살에 맞으면(hurt 의 직접 원인) 화살 속도²로 바로 터지고, 폭발 피해의 원인은 화살을 쏜 쪽이다.
 package org.domi.furnace.server.entity;
 
@@ -11,7 +11,11 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.vehicle.MinecartTNT")
 public class MinecartTNT extends AbstractMinecart {
 
+    private static final float DEFAULT_EXPLOSION_POWER_BASE = 4.0F;
+
     private int fuse = -1;
+    /** explosion_power: 폭발 세기의 바탕(0~128). */
+    public float explosionPowerBase = DEFAULT_EXPLOSION_POWER_BASE;
 
     public MinecartTNT(ChunkLevel level, int id) { super(EntityType.TNT_MINECART, level, id); }
 
@@ -73,14 +77,14 @@ public class MinecartTNT extends AbstractMinecart {
         return hurtBy(source, amount, attacker);
     }
 
-    /** explode(power): 세기 4 + 난수 × 1.5 × min(√power, 5) 의 TNT 폭발 뒤 지운다. */
+    /** explode(power): 세기 바탕 + 난수 × 1.5 × min(√power, 5) 의 TNT 폭발 뒤 지운다. */
     protected void explode(double power) { explode(null, power); }
 
     /** explode(damageSource, power): causing 이 폭발 피해의 원인(없으면 이 수레). */
     protected void explode(Targetable causing, double power) {
         double d = Math.sqrt(power);
         if (d > 5.0) d = 5.0;
-        var prime = level.gameEvents().explosionPrime(this, (float) (4.0 + random.nextDouble() * 1.5 * d), false);
+        var prime = level.gameEvents().explosionPrime(this, (float) (explosionPowerBase + random.nextDouble() * 1.5 * d), false);
         if (prime == null) {   // Paper: 취소하면 불이 꺼지고 수레는 남는다
             fuse = -1;
             return;
@@ -128,11 +132,13 @@ public class MinecartTNT extends AbstractMinecart {
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("TNTFuse", fuse);
+        if (explosionPowerBase != DEFAULT_EXPLOSION_POWER_BASE) tag.putFloat("explosion_power", explosionPowerBase);
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         if (tag.containsNumber("TNTFuse")) fuse = tag.getIntOr0("TNTFuse");
+        if (tag.containsNumber("explosion_power")) explosionPowerBase = Math.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F);
     }
 }

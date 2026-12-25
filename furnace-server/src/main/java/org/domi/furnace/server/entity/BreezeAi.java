@@ -38,7 +38,7 @@ public final class BreezeAi {
                 Map.entry(2, new SlideBehavior(20, 40)),
                 Map.entry(3, new RunOne<Breeze>(List.<Map.Entry<? extends BehaviorControl<? super Breeze>, Integer>>of(Map.entry(new DoNothing(20, 100), 1), Map.entry(RandomStroll.stroll(0.6F), 2))))));
         brain.addActivityWithConditions(Activity.FIGHT, List.of(
-                Map.entry(0, StopAttackingIfTargetInvalid.<Breeze>create((Targetable t) -> !Sensor.isEntityAttackable(breeze, t))),
+                Map.entry(0, StopAttackingIfTargetInvalid.<Breeze>create(Sensor.wasEntityAttackableLastNTicks(breeze, 100).negate())),
                 Map.entry(1, new ShootBehavior()),
                 Map.entry(2, new JumpBehavior()),
                 Map.entry(3, new StuckBehavior()),
@@ -68,7 +68,8 @@ public final class BreezeAi {
 
     static boolean hasLineOfSight(Breeze breeze, double[] to) {
         double dx = to[0] - breeze.x(), dy = to[1] - breeze.y(), dz = to[2] - breeze.z();
-        if (dx * dx + dy * dy + dz * dz > 50.0) return false;
+        double range = Math.max(50.0, breeze.attributeValue(org.domi.furnace.server.attribute.Attribute.FOLLOW_RANGE));   // BreezeUtil.getMaxLineOfSightTestRange
+        if (dx * dx + dy * dy + dz * dz > range * range) return false;
         return Clip.clipCollider(breeze.level(), org.domi.furnace.server.block.CollisionContext.of(breeze), breeze.x(), breeze.y(), breeze.z(), to[0], to[1], to[2]).miss();
     }
 

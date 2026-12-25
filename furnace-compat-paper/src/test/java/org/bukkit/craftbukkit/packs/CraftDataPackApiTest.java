@@ -49,7 +49,8 @@ class CraftDataPackApiTest {
             assertThrows(IllegalArgumentException.class, () -> m.getEnabledDataPacks(null));
             assertTrue(m.isEnabledByFeature(Material.STONE, world));
             assertTrue(m.isEnabledByFeature(EntityType.ZOMBIE, world));
-            assertFalse(m.isEnabledByFeature(Material.BUNDLE, world), "bundle 플래그가 꺼져 있다");
+            assertTrue(m.isEnabledByFeature(Material.BUNDLE, world), "1.21.2 부터 꾸러미는 늘 켜져 있다");
+            assertFalse(m.isEnabledByFeature(Material.PALE_OAK_LOG, world), "winter_drop 플래그가 꺼져 있다");
         }
     }
 }

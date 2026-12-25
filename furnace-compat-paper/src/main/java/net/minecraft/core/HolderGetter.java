@@ -22,14 +22,17 @@ public interface HolderGetter<T> {
     /** 레지스트리 키로 조회기를 고르는 묶음. */
     interface Provider {
 
-        <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registry);
+        <T> Optional<? extends HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registry);
 
         default <T> HolderGetter<T> lookupOrThrow(ResourceKey<? extends Registry<? extends T>> registry) {
-            return this.<T>lookup(registry).orElseThrow(() -> new IllegalStateException("Missing registry: " + registry));
+            Optional<? extends HolderGetter<T>> found = this.<T>lookup(registry);
+            if (found.isEmpty()) throw new IllegalStateException("Registry " + registry.location() + " not found");
+            return found.get();
         }
 
-        default <T> Optional<Holder.Reference<T>> get(ResourceKey<? extends Registry<? extends T>> registry, ResourceKey<T> key) {
-            return this.<T>lookup(registry).flatMap(g -> g.get(key));
+        /** 바닐라: 키가 제 레지스트리를 알므로 키 하나로 찾는다. */
+        default <T> Optional<Holder.Reference<T>> get(ResourceKey<T> key) {
+            return this.<T>lookup(key.registryKey()).flatMap(g -> g.get(key));
         }
     }
 }

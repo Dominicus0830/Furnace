@@ -32,6 +32,12 @@ public final class EntityStackConfig {
      */
     public static void apply(ChunkLevel level, ItemStack stack, BlockActor player, Entity entity) {
         if (stack == null || stack.isEmpty() || entity == null) return;
+        applyName(stack, entity);
+        if (ItemTools.component(stack, ENTITY_DATA) instanceof NbtCompound data && !data.tags().isEmpty()) updateCustomEntityTag(player, entity, data);
+    }
+
+    /** 아이템의 custom_name 을 엔티티 이름으로. */
+    static void applyName(ItemStack stack, Entity entity) {
         if (ItemTools.component(stack, "minecraft:custom_name") instanceof String json) {
             try {
                 entity.setCustomName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
@@ -39,7 +45,6 @@ public final class EntityStackConfig {
                 // 읽을 수 없는 이름은 이름 없이
             }
         }
-        if (ItemTools.component(stack, ENTITY_DATA) instanceof NbtCompound data && !data.tags().isEmpty()) updateCustomEntityTag(player, entity, data);
     }
 
     /**

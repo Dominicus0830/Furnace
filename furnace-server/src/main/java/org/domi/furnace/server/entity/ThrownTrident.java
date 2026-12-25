@@ -1,4 +1,4 @@
-// 바닐라 ThrownTrident: 던진 삼지창. 피해 8, 맞히면 튕겨 나가고(속도 ×(-0.01,-0.1,-0.01)), 충성 마법이 있으면 던진 뒤 주인에게 돌아온다.
+// 바닐라 ThrownTrident: 던진 삼지창. 피해 8, 맞히면 튕겨 나가고(뒤집어 반 속도에서 ×(0.02,0.2,0.02)), 충성 마법이 있으면 던진 뒤 주인에게 돌아온다.
 // 집전(channeling): 뇌우 중 하늘이 보이는 대상을 맞히거나 피뢰침을 맞히면 번개(마법 효과 summon_entity + play_sound). 꿰뚫기(impaling) 피해 추가.
 package org.domi.furnace.server.entity;
 
@@ -21,6 +21,7 @@ public class ThrownTrident extends AbstractArrow {
 
     public ThrownTrident(ChunkLevel level, int id, Targetable owner, ItemStack stack) {
         this(level, id);
+        EntityStackConfig.applyName(stack, this);
         pickupItem = stack;
         setPos(owner.x(), owner.eyeY() - 0.1F, owner.z());
         setOwner(owner);
@@ -64,8 +65,12 @@ public class ThrownTrident extends AbstractArrow {
                 }
                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
             } else {
-                setNoPhysics(true);
                 double dx = owner.x() - x(), dy = owner.eyeY() - y(), dz = owner.z() - z();
+                if (!(owner instanceof Player) && Math.sqrt(dx * dx + dy * dy + dz * dz) < owner.bbWidth() + 1.0) {   // 플레이어가 아닌 주인은 줍지 못하니 닿으면 사라진다
+                    discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                    return;
+                }
+                setNoPhysics(true);
                 setPosRaw(x(), y() + dy * 0.015 * loyalty, z());
                 double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 double d = 0.05 * loyalty;
@@ -103,7 +108,8 @@ public class ThrownTrident extends AbstractArrow {
                 doPostHurtEffects(le);
             }
         }
-        setDeltaMovement(vx() * -0.01, vy() * -0.1, vz() * -0.01);
+        deflect(Deflection.REVERSE, target, getOwner(), false);
+        setDeltaMovement(vx() * 0.02, vy() * 0.2, vz() * 0.02);
         playSound("item.trident.hit", 1.0F, 1.0F);
     }
 

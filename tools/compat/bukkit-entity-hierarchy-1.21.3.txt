@@ -106,9 +106,7 @@ T END_CRYSTAL org.bukkit.entity.EnderCrystal CraftEnderCrystal
 T TRIDENT org.bukkit.entity.Trident CraftTrident
 T LIGHTNING_BOLT org.bukkit.entity.LightningStrike CraftLightningStrike
 T SHULKER_BULLET org.bukkit.entity.ShulkerBullet CraftShulkerBullet
-T BOAT org.bukkit.entity.Boat CraftBoat
 T LLAMA_SPIT org.bukkit.entity.LlamaSpit CraftLlamaSpit
-T CHEST_BOAT org.bukkit.entity.ChestBoat CraftChestBoat
 T OMINOUS_ITEM_SPAWNER org.bukkit.entity.OminousItemSpawner CraftOminousItemSpawner
 T MARKER org.bukkit.entity.Marker CraftMarker
 T BLOCK_DISPLAY org.bukkit.entity.BlockDisplay CraftBlockDisplay
@@ -136,6 +134,28 @@ T HOPPER_MINECART org.bukkit.entity.minecart.HopperMinecart CraftMinecartHopper
 T SPAWNER_MINECART org.bukkit.entity.minecart.SpawnerMinecart CraftMinecartMobSpawner
 T FISHING_BOBBER org.bukkit.entity.FishHook CraftFishHook
 T PLAYER org.bukkit.entity.Player CraftPlayer
+T ACACIA_BOAT org.bukkit.entity.boat.AcaciaBoat boat.CraftAcaciaBoat
+T ACACIA_CHEST_BOAT org.bukkit.entity.boat.AcaciaChestBoat boat.CraftAcaciaChestBoat
+T BIRCH_BOAT org.bukkit.entity.boat.BirchBoat boat.CraftBirchBoat
+T BIRCH_CHEST_BOAT org.bukkit.entity.boat.BirchChestBoat boat.CraftBirchChestBoat
+T CHERRY_BOAT org.bukkit.entity.boat.CherryBoat boat.CraftCherryBoat
+T CHERRY_CHEST_BOAT org.bukkit.entity.boat.CherryChestBoat boat.CraftCherryChestBoat
+T DARK_OAK_BOAT org.bukkit.entity.boat.DarkOakBoat boat.CraftDarkOakBoat
+T DARK_OAK_CHEST_BOAT org.bukkit.entity.boat.DarkOakChestBoat boat.CraftDarkOakChestBoat
+T JUNGLE_BOAT org.bukkit.entity.boat.JungleBoat boat.CraftJungleBoat
+T JUNGLE_CHEST_BOAT org.bukkit.entity.boat.JungleChestBoat boat.CraftJungleChestBoat
+T MANGROVE_BOAT org.bukkit.entity.boat.MangroveBoat boat.CraftMangroveBoat
+T MANGROVE_CHEST_BOAT org.bukkit.entity.boat.MangroveChestBoat boat.CraftMangroveChestBoat
+T OAK_BOAT org.bukkit.entity.boat.OakBoat boat.CraftOakBoat
+T OAK_CHEST_BOAT org.bukkit.entity.boat.OakChestBoat boat.CraftOakChestBoat
+T PALE_OAK_BOAT org.bukkit.entity.boat.PaleOakBoat boat.CraftPaleOakBoat
+T PALE_OAK_CHEST_BOAT org.bukkit.entity.boat.PaleOakChestBoat boat.CraftPaleOakChestBoat
+T SPRUCE_BOAT org.bukkit.entity.boat.SpruceBoat boat.CraftSpruceBoat
+T SPRUCE_CHEST_BOAT org.bukkit.entity.boat.SpruceChestBoat boat.CraftSpruceChestBoat
+T BAMBOO_RAFT org.bukkit.entity.boat.BambooRaft boat.CraftBambooRaft
+T BAMBOO_CHEST_RAFT org.bukkit.entity.boat.BambooChestRaft boat.CraftBambooChestRaft
+T CREAKING org.bukkit.entity.Creaking CraftCreaking
+T CREAKING_TRANSIENT org.bukkit.entity.CreakingTransient CraftCreakingTransient
 I org.bukkit.entity.AbstractArrow org.bukkit.entity.Projectile
 I org.bukkit.entity.AbstractHorse org.bukkit.entity.Vehicle org.bukkit.entity.Tameable
 I org.bukkit.entity.AbstractSkeleton org.bukkit.entity.Monster
@@ -174,7 +194,7 @@ I org.bukkit.entity.Creature org.bukkit.entity.Mob
 I org.bukkit.entity.Creeper org.bukkit.entity.Monster
 I org.bukkit.entity.Damageable org.bukkit.entity.Entity
 I org.bukkit.entity.Display org.bukkit.entity.Entity
-I org.bukkit.entity.Dolphin org.bukkit.entity.WaterMob
+I org.bukkit.entity.Dolphin org.bukkit.entity.Ageable org.bukkit.entity.WaterMob
 I org.bukkit.entity.Donkey org.bukkit.entity.ChestedHorse
 I org.bukkit.entity.DragonFireball org.bukkit.entity.Fireball
 I org.bukkit.entity.Drowned org.bukkit.entity.Zombie
@@ -270,7 +290,7 @@ I org.bukkit.entity.Snowman org.bukkit.entity.Golem
 I org.bukkit.entity.SpectralArrow org.bukkit.entity.AbstractArrow
 I org.bukkit.entity.Spellcaster org.bukkit.entity.Illager
 I org.bukkit.entity.Spider org.bukkit.entity.Monster
-I org.bukkit.entity.Squid org.bukkit.entity.WaterMob
+I org.bukkit.entity.Squid org.bukkit.entity.Ageable org.bukkit.entity.WaterMob
 I org.bukkit.entity.Steerable org.bukkit.entity.Animals
 I org.bukkit.entity.Stray org.bukkit.entity.AbstractSkeleton
 I org.bukkit.entity.Strider org.bukkit.entity.Steerable org.bukkit.entity.Vehicle
@@ -310,3 +330,25 @@ I org.bukkit.entity.minecart.RideableMinecart org.bukkit.entity.Minecart
 I org.bukkit.entity.minecart.SpawnerMinecart org.bukkit.entity.Minecart
 I org.bukkit.entity.minecart.StorageMinecart org.bukkit.entity.Minecart
 I io.papermc.paper.entity.SchoolableFish org.bukkit.entity.Fish
+I org.bukkit.entity.boat.AcaciaBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.AcaciaChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.BirchBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.BirchChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.CherryBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.CherryChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.DarkOakBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.DarkOakChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.JungleBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.JungleChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.MangroveBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.MangroveChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.OakBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.OakChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.PaleOakBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.PaleOakChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.SpruceBoat org.bukkit.entity.Boat
+I org.bukkit.entity.boat.SpruceChestBoat org.bukkit.entity.ChestBoat
+I org.bukkit.entity.boat.BambooRaft org.bukkit.entity.Boat
+I org.bukkit.entity.boat.BambooChestRaft org.bukkit.entity.ChestBoat
+I org.bukkit.entity.Creaking org.bukkit.entity.Monster
+I org.bukkit.entity.CreakingTransient org.bukkit.entity.Creaking

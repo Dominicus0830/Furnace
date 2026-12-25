@@ -174,9 +174,9 @@ public class VaultBlockEntity extends BlockEntity {
 
         static boolean shouldCycleDisplayItem(long gameTime, VaultState state) { return gameTime % DISPLAY_CYCLE_TICKS == 0L && state == VaultState.ACTIVE; }
 
-        /** canEjectReward: 전리품 표가 비어 있지 않고, 열쇠가 있고, 비활성이 아니다. */
+        /** canEjectReward: 열쇠가 있고 비활성이 아니다. */
         static boolean canEjectReward(VaultConfig config, VaultState state) {
-            return !config.lootTable().equals(VaultConfig.EMPTY_LOOT_TABLE) && !config.keyItem().isEmpty() && state != VaultState.INACTIVE;
+            return !config.keyItem().isEmpty() && state != VaultState.INACTIVE;
         }
 
         /** cycleDisplayItemFromLootTable: 보상을 줄 수 없으면 비우고, 아니면 (덮어쓴) 표에서 레벨 난수로 뽑은 항목 중 하나. */
@@ -196,13 +196,13 @@ public class VaultBlockEntity extends BlockEntity {
             return items.isEmpty() ? ItemStack.EMPTY : items.get(level.random().nextInt(items.size()));
         }
 
-        private static List<ItemStack> resolveItemsToEject(ChunkLevel level, VaultConfig config, Pos pos, BlockActor player) {
+        private static List<ItemStack> resolveItemsToEject(ChunkLevel level, VaultConfig config, Pos pos, BlockActor player, ItemStack key) {
             LootEntity self = new LootEntity() {
                 @Override public String type() { return "minecraft:player"; }
                 @Override public double[] position() { return new double[] {player.x(), player.y(), player.z()}; }
                 @Override public float luck() { return player.luck(); }
             };
-            return level.lootItems(config.lootTable(), new double[] {pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5}, self, player.luck(), 0L, null);
+            return level.vaultLoot(config.lootTable(), new double[] {pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5}, self, player.luck(), key);
         }
 
         /** isValidToInsert: 같은 아이템·같은 컴포넌트이고 개수가 열쇠 이상. */
@@ -232,7 +232,7 @@ public class VaultBlockEntity extends BlockEntity {
             } else if (sd.hasRewardedPlayer(player.uuid())) {
                 playInsertFailSound(level, sd, pos, "minecraft:block.vault.reject_rewarded_player");
             } else {
-                List<ItemStack> rewards = resolveItemsToEject(level, config, pos, player);
+                List<ItemStack> rewards = resolveItemsToEject(level, config, pos, player, stack);
                 if (!rewards.isEmpty()) {
                     player.awardStat("minecraft:used:" + ItemTools.itemName(stack));
                     if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - config.keyItem().count()));

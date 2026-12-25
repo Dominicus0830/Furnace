@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -137,7 +138,7 @@ public final class PortalCooldownsProbe {
             });
 
             // ---- 몹(플레이어 아닌 엔티티): Paper 몸통 setAsInsidePortal 이 처리기를 만들어 필드에 쓴다
-            Mob pig = (Mob) EntityType.PIG.create(level);
+            Mob pig = (Mob) EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
             pig.moveTo(at.x() + 2.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             if (!on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM))) throw new IllegalStateException("pig not added");
             onRun(() -> insidePortal(pig, end, p1));

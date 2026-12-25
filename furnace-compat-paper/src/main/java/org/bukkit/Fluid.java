@@ -1,17 +1,18 @@
+// 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
+// fluid 레지스트리 1.21.3 의 5 종.
 package org.bukkit;
 
-import java.util.Locale;
+public interface Fluid extends org.bukkit.util.OldEnum<Fluid>, org.bukkit.Keyed {
 
-/** 유체 종류(Paper 1.21.1). 바닐라 유체 레지스트리 순서대로 빈 유체(EMPTY)가 맨 앞에 있다 — Paper 의 Add-missing-Fluid-type 와 같다. */
-public enum Fluid implements Keyed {
-    EMPTY,
-    WATER,
-    FLOWING_WATER,
-    LAVA,
-    FLOWING_LAVA;
+    Fluid EMPTY = org.bukkit.craftbukkit.CraftFluid.create("empty");
+    Fluid WATER = org.bukkit.craftbukkit.CraftFluid.create("water");
+    Fluid FLOWING_WATER = org.bukkit.craftbukkit.CraftFluid.create("flowing_water");
+    Fluid LAVA = org.bukkit.craftbukkit.CraftFluid.create("lava");
+    Fluid FLOWING_LAVA = org.bukkit.craftbukkit.CraftFluid.create("flowing_lava");
 
-    private final NamespacedKey key = NamespacedKey.minecraft(name().toLowerCase(Locale.ROOT));
+    /** 이름(상수 이름)으로 찾는다. 없으면 IllegalArgumentException, null 은 NullPointerException(열거형과 같다). */
+    static Fluid valueOf(String name) { return org.bukkit.craftbukkit.CraftFluid.valueOf(name); }
 
-    @Override
-    public NamespacedKey getKey() { return key; }
+    /** 선언 순서의 새 배열. */
+    static Fluid[] values() { return org.bukkit.craftbukkit.CraftFluid.values(); }
 }

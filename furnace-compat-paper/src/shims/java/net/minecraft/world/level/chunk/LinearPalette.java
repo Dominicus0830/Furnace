@@ -86,5 +86,5 @@ class LinearPalette {
     public int getSize() { return size; }
 
     @Override
-    public Palette<T> copy() { return new LinearPalette<>(registry, values.clone(), resizeHandler, bits, size); }
+    public Palette<T> copy(PaletteResize<T> resizeHandler) { return new LinearPalette<>(registry, values.clone(), resizeHandler, bits, size); }
 }

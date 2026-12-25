@@ -2,7 +2,6 @@
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
-import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.AbstractHurtingProjectile")
@@ -52,25 +51,28 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     @Override
     public void tick() {
         Targetable owner = getOwner();
+        applyInertia();
         if ((owner == null || owner.isAlive()) && level.hasChunkAt(blockPosition())) {
+            Hit hit = findHitOnMove();
+            rotateTowardsMovement(0.2F);
+            if (hit != null) setPos(hit.x(), hit.y(), hit.z());
+            else setPos(x() + vx(), y() + vy(), z() + vz());
+            applyEffectsFromBlocks();
             super.tick();
             if (shouldBurn()) igniteForSeconds(1.0F);   // 바닐라·Paper: 1초(20틱) 붙임 — Paper 는 매 틱 EntityCombustEvent
-            Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-            if (hit != null) hitTargetOrDeflectSelf(hit);
-            double dx = vx(), dy = vy(), dz = vz();
-            double nx = x() + dx, ny = y() + dy, nz = z() + dz;
-            double h = Math.sqrt(dx * dx + dz * dz);
-            setYRot(lerpRotation(yRotO, (float) (Mth.atan2(dx, dz) * (double) (180.0F / (float) Math.PI))));
-            setXRot(lerpRotation(xRotO, (float) (Mth.atan2(dy, h) * (double) (180.0F / (float) Math.PI))));
-            float inertia = isInWater() ? getLiquidInertia() : getInertia();
-            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            double ux = len < 1.0E-5F ? 0.0 : dx / len, uy = len < 1.0E-5F ? 0.0 : dy / len, uz = len < 1.0E-5F ? 0.0 : dz / len;
-            setDeltaMovement((dx + ux * accelerationPower) * inertia, (dy + uy * accelerationPower) * inertia, (dz + uz * accelerationPower) * inertia);
-            setPos(nx, ny, nz);
-            applyEffectsFromBlocks();
+            if (hit != null && isAlive()) hitTargetOrDeflectSelf(hit);
         } else {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         }
+    }
+
+    /** 가는 방향으로 accelerationPower 만큼 빨라진 뒤 공기(액체) 저항. */
+    private void applyInertia() {
+        double dx = vx(), dy = vy(), dz = vz();
+        float inertia = isInWater() ? getLiquidInertia() : getInertia();
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double ux = len < 1.0E-5F ? 0.0 : dx / len, uy = len < 1.0E-5F ? 0.0 : dy / len, uz = len < 1.0E-5F ? 0.0 : dz / len;
+        setDeltaMovement((dx + ux * accelerationPower) * inertia, (dy + uy * accelerationPower) * inertia, (dz + uz * accelerationPower) * inertia);
     }
 
     /** cne.onDeflection: 쳐서 튕기면 가속을 처음 값으로, 그 밖에는 반으로. */
@@ -79,9 +81,6 @@ public abstract class AbstractHurtingProjectile extends Projectile {
         if (byAttack) accelerationPower = INITIAL_ACCELERATION_POWER;
         else accelerationPower *= 0.5;
     }
-
-    /** cne.hurt: 무적이 아니면 맞은 것으로 친다(아무 일도 없다). */
-    @Override protected boolean hurtBody(Damage source, float amount) { return !isInvulnerableTo(source); }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {

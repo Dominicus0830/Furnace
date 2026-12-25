@@ -164,7 +164,7 @@ public final class ShimStructureTemplatesProbe {
         BlockPos gold = new BlockPos(6, 100, 4);
         var at = new org.domi.furnace.api.world.BlockPos(6, 100, 4);
         check("reads through", Blocks.GOLD_BLOCK.defaultBlockState(), server.onRegion(at, () -> a.getBlockState(gold)));
-        check("height", level.getMinBuildHeight(), a.getMinBuildHeight());
+        check("height", level.getMinY(), a.getMinY());
         check("no transformer", null, call(access, t, "getStructureTransformer", new Class<?>[0]));
         check("writes through", Blocks.DIRT.defaultBlockState(), server.onRegion(at, () -> {
             a.setBlock(gold, Blocks.DIRT.defaultBlockState(), 2);
