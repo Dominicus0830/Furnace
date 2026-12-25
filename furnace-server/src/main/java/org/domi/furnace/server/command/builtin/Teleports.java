@@ -48,7 +48,7 @@ public final class Teleports {
      * 대상을 dimension 의 (x, y, z) 로 옮기고 회전을 맞춘다(바닐라 TeleportCommand.performTeleport → Entity.teleportTo(level, …)).
      * 일은 대상의 주인 스레드로 보낸다.
      * 플레이어: 목적 레벨에 포스트 텔레포트 티켓(5틱), 탈것에서 내리고, 자던 중이면 깨운 뒤 같은 차원이면 연결의 보정 텔레포트,
-     * 다른 차원이면 Paper 처럼 플러그인 텔레포트와 같은 길(CraftPlayer.teleport). 어느 쪽이든 PlayerTeleportEvent 의 원인은 COMMAND.
+     * 다른 차원이면 바닐라처럼 차원 이동 길(속도는 DELTA 축만 잇는다). 어느 쪽이든 PlayerTeleportEvent 의 원인은 COMMAND.
      * entityEvent 면 그 밖의 엔티티는 EntityTeleportEvent 를 거친다(/tp 만 — /spreadplayers 는 Paper 도 부르지 않는다). 취소하면 그 엔티티만 그대로다.
      * 그 밖, 같은 차원: 위치·회전, 승객 자리, 수평 이동만 남기고(y 속도 0) 땅에 선 상태로, 길 찾기 중단.
      * 그 밖, 다른 차원: 승객을 내리고 목적 차원에 새로 만든다(속도 그대로 — 바닐라는 속도·땅·길 찾기 손질을 옛 엔티티에 한다).
@@ -126,7 +126,7 @@ public final class Teleports {
                     done.complete(null);
                 } else {
                     // 취소됐거나 옮길 수 없으면 거짓 — 명령은 바닐라처럼 성공으로 센다
-                    if (!p.pluginTeleportToWorld(source.getServer().world(dimension), x, y, z, yaw, pitch, "COMMAND", 0, ok -> done.complete(null),
+                    if (!p.commandTeleportToWorld(source.getServer().world(dimension), x, y, z, yaw, pitch, relatives, ok -> done.complete(null),
                             source.getServer()::world)) done.complete(null);
                 }
             } catch (Throwable t) {
