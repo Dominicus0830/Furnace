@@ -14,11 +14,11 @@ import net.minecraft.server.level.ServerLevel;
 /**
  * 바닐라 게임 규칙 묶음(Mojang 이름 shim, T-203·NMS shim 5c). 규칙 종류 표·값 객체·번호 배열은 바닐라 짜임 그대로다(복사·저장·옮기기·명령 인자는
  * Paper 몸통이 이 표로 돈다). 다만 월드의 묶음은 값을 베끼지 않는다: 값 객체가 그 월드의 규칙(/gamerule·Bukkit {@code World#setGameRule} 과 같은
- * 상태)을 읽고 쓴다. 아무 스레드에서 읽고 쓴다. 월드 없이 만든 묶음({@code new GameRules()}·{@code copy()})은 기본값(또는 복사한 때의 값)에서
+ * 상태)을 읽고 쓴다. 아무 스레드에서 읽고 쓴다. 월드 없이 만든 묶음({@code new GameRules(기능)}·{@code copy()})은 기본값(또는 복사한 때의 값)에서
  * 시작하는 따로 떨어진 값이다.
  * <p>월드 값 쓰기는 {@code /gamerule} 처럼 서버가 효과·알림까지 하고 그 월드만 바뀐다. 이벤트({@code WorldGameRuleChangeEvent})는 바닐라 명령 길
  * ({@code setFromArgument})에서만 낸다 — Paper 와 같다.
- * 규칙 상수 51개는 바닐라 1.21.1 순서·이름·갈래·기본값 그대로다(서버 jar 에서 기계로 뽑음).
+ * 규칙 상수 53개는 바닐라 1.21.3 순서·이름·갈래·기본값 그대로다(서버 jar 에서 기계로 뽑음).
  */
 class GameRules {
 
@@ -44,6 +44,7 @@ class GameRules {
     public static final Key<BooleanValue> RULE_REDUCEDDEBUGINFO = register("reducedDebugInfo", Category.MISC, BooleanValue.create(false, GameRules::reducedDebugInfo));
     public static final Key<BooleanValue> RULE_SPECTATORSGENERATECHUNKS = register("spectatorsGenerateChunks", Category.PLAYER, BooleanValue.create(true));
     public static final Key<IntegerValue> RULE_SPAWN_RADIUS = register("spawnRadius", Category.PLAYER, IntegerValue.create(10));
+    public static final Key<BooleanValue> RULE_DISABLE_PLAYER_MOVEMENT_CHECK = register("disablePlayerMovementCheck", Category.PLAYER, BooleanValue.create(false));
     public static final Key<BooleanValue> RULE_DISABLE_ELYTRA_MOVEMENT_CHECK = register("disableElytraMovementCheck", Category.PLAYER, BooleanValue.create(false));
     public static final Key<IntegerValue> RULE_MAX_ENTITY_CRAMMING = register("maxEntityCramming", Category.MOBS, IntegerValue.create(24));
     public static final Key<BooleanValue> RULE_WEATHER_CYCLE = register("doWeatherCycle", Category.UPDATES, BooleanValue.create(true));
@@ -76,10 +77,12 @@ class GameRules {
     public static final Key<BooleanValue> RULE_GLOBAL_SOUND_EVENTS = register("globalSoundEvents", Category.MISC, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_DO_VINES_SPREAD = register("doVinesSpread", Category.UPDATES, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_ENDER_PEARLS_VANISH_ON_DEATH = register("enderPearlsVanishOnDeath", Category.PLAYER, BooleanValue.create(true));
-    public static final Key<IntegerValue> RULE_SPAWN_CHUNK_RADIUS = register("spawnChunkRadius", Category.MISC, IntegerValue.create(2, 0, 32, (l, v) -> { }));
-
+    public static final Key<IntegerValue> RULE_MINECART_MAX_SPEED = register("minecartMaxSpeed", Category.MISC,
+            IntegerValue.create(8, 1, 1000, net.minecraft.world.flag.FeatureFlagSet.of(net.minecraft.world.flag.FeatureFlags.MINECART_IMPROVEMENTS), (l, v) -> { }));
+    public static final Key<IntegerValue> RULE_SPAWN_CHUNK_RADIUS = register("spawnChunkRadius", Category.MISC, IntegerValue.create(2, 0, 32, net.minecraft.world.flag.FeatureFlagSet.of(), (l, v) -> { }));
     private final Map<Key<?>, Value<?>> rules;
     private final Value<?>[] gameruleArray;
+    private final net.minecraft.world.flag.FeatureFlagSet enabledFeatures;
 
     private static <T extends Value<T>> Key<T> register(String name, Category category, Type<T> type) {
         Key<T> key = new Key<>(name, category);
@@ -99,7 +102,7 @@ class GameRules {
 
     /** 호환 모듈 전용 — 월드의 규칙을 보는 묶음(서버가 모르는 규칙, 곧 플러그인이 표에 더한 규칙은 이 묶음 안의 값이다). */
     public static GameRules furnaceOf(org.domi.furnace.api.world.World world) {
-        GameRules rules = new GameRules();
+        GameRules rules = new GameRules(net.minecraft.server.MinecraftServer.getServer().overworld().enabledFeatures());
         var known = org.domi.furnace.api.Furnace.server().gameRules();
         rules.rules.forEach((key, value) -> {
             if (known.find(key.id).isPresent()) value.world = world;
@@ -108,16 +111,20 @@ class GameRules {
         return rules;
     }
 
-    public GameRules() { this(defaults()); }
+    /** 바닐라 생성자: 그 기능 집합에서 쓸 수 있는 규칙의 기본값. */
+    public GameRules(net.minecraft.world.flag.FeatureFlagSet enabledFeatures) { this(defaults(enabledFeatures), enabledFeatures); }
 
-    private static Map<Key<?>, Value<?>> defaults() {
+    private static Map<Key<?>, Value<?>> defaults(net.minecraft.world.flag.FeatureFlagSet enabledFeatures) {
         var values = com.google.common.collect.ImmutableMap.<Key<?>, Value<?>>builder();
-        GAME_RULE_TYPES.forEach((key, type) -> values.put(key, type.createRule()));
+        GAME_RULE_TYPES.forEach((key, type) -> {
+            if (type.requiredFeatures.isSubsetOf(enabledFeatures)) values.put(key, type.createRule());
+        });
         return values.build();
     }
 
-    private GameRules(Map<Key<?>, Value<?>> rules) {
+    private GameRules(Map<Key<?>, Value<?>> rules, net.minecraft.world.flag.FeatureFlagSet enabledFeatures) {
         this.rules = rules;
+        this.enabledFeatures = enabledFeatures;
         int size = 0;
         for (Key<?> key : rules.keySet()) size = Math.max(size, key.gameRuleIndex + 1);
         gameruleArray = new Value<?>[size];
@@ -189,15 +196,21 @@ class GameRules {
         private final Function<Type<T>, T> constructor;
         final BiConsumer<ServerLevel, T> callback;
         private final VisitorCaller<T> visitorCaller;
+        final net.minecraft.world.flag.FeatureFlagSet requiredFeatures;
 
-        Type(Supplier<ArgumentType<?>> argument, Function<Type<T>, T> constructor, BiConsumer<ServerLevel, T> callback, VisitorCaller<T> visitorCaller) {
+        Type(Supplier<ArgumentType<?>> argument, Function<Type<T>, T> constructor, BiConsumer<ServerLevel, T> callback, VisitorCaller<T> visitorCaller,
+             net.minecraft.world.flag.FeatureFlagSet requiredFeatures) {
             this.argument = argument;
             this.constructor = constructor;
             this.callback = callback;
             this.visitorCaller = visitorCaller;
+            this.requiredFeatures = requiredFeatures;
         }
 
         public T createRule() { return constructor.apply(this); }
+
+        /** 바닐라: 이 규칙이 있으려면 켜져 있어야 하는 기능(마인카트 최고 속도 = 마인카트 개선). */
+        public net.minecraft.world.flag.FeatureFlagSet requiredFeatures() { return requiredFeatures; }
     }
 
     interface VisitorCaller<T extends Value<T>> {
@@ -262,7 +275,8 @@ class GameRules {
         private boolean loose;
 
         static Type<BooleanValue> create(boolean initial, BiConsumer<ServerLevel, BooleanValue> callback) {
-            return new Type<>(BoolArgumentType::bool, type -> new BooleanValue(type, initial), callback, GameRuleTypeVisitor::visitBoolean);
+            return new Type<>(BoolArgumentType::bool, type -> new BooleanValue(type, initial), callback, GameRuleTypeVisitor::visitBoolean,
+                    net.minecraft.world.flag.FeatureFlagSet.of());
         }
 
         static Type<BooleanValue> create(boolean initial) { return create(initial, (level, value) -> { }); }
@@ -314,12 +328,14 @@ class GameRules {
         private int loose;
 
         private static Type<IntegerValue> create(int initial, BiConsumer<ServerLevel, IntegerValue> callback) {
-            return new Type<>(IntegerArgumentType::integer, type -> new IntegerValue(type, initial), callback, GameRuleTypeVisitor::visitInteger);
+            return new Type<>(IntegerArgumentType::integer, type -> new IntegerValue(type, initial), callback, GameRuleTypeVisitor::visitInteger,
+                    net.minecraft.world.flag.FeatureFlagSet.of());
         }
 
-        static Type<IntegerValue> create(int initial, int min, int max, BiConsumer<ServerLevel, IntegerValue> callback) {
+        static Type<IntegerValue> create(int initial, int min, int max, net.minecraft.world.flag.FeatureFlagSet requiredFeatures, BiConsumer<ServerLevel, IntegerValue> callback) {
             // Object 를 거친 형 변환: Brigadier 가 없는 서버에서도 이 클래스가 검증되게 한다(변환 명령은 검증 때 형을 읽지 않는다)
-            return new Type<>(() -> (ArgumentType<?>) (Object) IntegerArgumentType.integer(min, max), type -> new IntegerValue(type, initial), callback, GameRuleTypeVisitor::visitInteger);
+            return new Type<>(() -> (ArgumentType<?>) (Object) IntegerArgumentType.integer(min, max), type -> new IntegerValue(type, initial), callback,
+                    GameRuleTypeVisitor::visitInteger, requiredFeatures);
         }
 
         static Type<IntegerValue> create(int initial) { return create(initial, (level, value) -> { }); }

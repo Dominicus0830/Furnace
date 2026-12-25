@@ -159,7 +159,7 @@ class NmsChunkInternalsPathsTest {
             var section = chunk.getSection(idx);
             section.setBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15, gold, false);
             chunk.heightmaps.get(Heightmap.Types.MOTION_BLOCKING).update(p.getX() & 15, p.getY(), p.getZ() & 15, gold);
-            chunk.setUnsaved(true);
+            chunk.markUnsaved();
             var readBack = section.getBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
             var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z));
             var players = holder.playerProvider.getPlayers(holder.getPos(), false);

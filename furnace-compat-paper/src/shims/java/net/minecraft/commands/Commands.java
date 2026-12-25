@@ -86,8 +86,8 @@ class Commands {
         org.domi.furnace.compat.command.BrigadierCommands.performLine(line, source);
     }
 
-    /** Paper 비공개 sendAsync: 서버의 명령 트리 보내기(같은 이벤트)를 탄다 — 거울의 그림자 노드는 뿌리만 있어 여기서 트리를 짓지 않는다. */
-    private void sendAsync(net.minecraft.server.level.ServerPlayer player) { sendCommands(player); }
+    /** Paper 비공개 sendAsync: 묶음은 쓰지 않고 서버의 명령 트리 보내기(같은 이벤트)를 탄다 — 거울의 그림자 노드는 뿌리만 있어 여기서 트리를 짓지 않는다. */
+    private void sendAsync(net.minecraft.server.level.ServerPlayer player, java.util.Collection<com.mojang.brigadier.tree.CommandNode<CommandSourceStack>> dispatcherRootChildren) { sendCommands(player); }
 
     /**
      * Paper 비공개 runSync: 같은 길(서버가 {@code PlayerCommandSendEvent} 를 부르고 보낸다). Brigadier 트리를 패킷으로 바꾸는 길이 없어

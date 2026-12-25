@@ -8,14 +8,13 @@ public class BlockPos extends Vec3i {
 
     public static final BlockPos ZERO = new BlockPos(0, 0, 0);
 
-    private static final int PACKED_X_LENGTH = 26;   // 1 + log2(smallestEncompassingPowerOfTwo(30000000))
-    private static final int PACKED_Z_LENGTH = PACKED_X_LENGTH;
-    public static final int PACKED_Y_LENGTH = 64 - PACKED_X_LENGTH - PACKED_Z_LENGTH;
-    private static final long PACKED_X_MASK = (1L << PACKED_X_LENGTH) - 1L;
+    private static final int PACKED_HORIZONTAL_LENGTH = 26;   // 1 + log2(smallestEncompassingPowerOfTwo(30000000))
+    public static final int PACKED_Y_LENGTH = 64 - PACKED_HORIZONTAL_LENGTH - PACKED_HORIZONTAL_LENGTH;
+    private static final long PACKED_X_MASK = (1L << PACKED_HORIZONTAL_LENGTH) - 1L;
     private static final long PACKED_Y_MASK = (1L << PACKED_Y_LENGTH) - 1L;
-    private static final long PACKED_Z_MASK = (1L << PACKED_Z_LENGTH) - 1L;
+    private static final long PACKED_Z_MASK = (1L << PACKED_HORIZONTAL_LENGTH) - 1L;
     private static final int Z_OFFSET = PACKED_Y_LENGTH;
-    private static final int X_OFFSET = PACKED_Y_LENGTH + PACKED_Z_LENGTH;
+    private static final int X_OFFSET = PACKED_Y_LENGTH + PACKED_HORIZONTAL_LENGTH;
 
     public BlockPos(int x, int y, int z) { super(x, y, z); }
 
@@ -31,11 +30,11 @@ public class BlockPos extends Vec3i {
 
     public static long offset(long packed, int dx, int dy, int dz) { return asLong(getX(packed) + dx, getY(packed) + dy, getZ(packed) + dz); }
 
-    public static int getX(long packed) { return (int) (packed << 64 - X_OFFSET - PACKED_X_LENGTH >> 64 - PACKED_X_LENGTH); }
+    public static int getX(long packed) { return (int) (packed << 64 - X_OFFSET - PACKED_HORIZONTAL_LENGTH >> 64 - PACKED_HORIZONTAL_LENGTH); }
 
     public static int getY(long packed) { return (int) (packed << 64 - PACKED_Y_LENGTH >> 64 - PACKED_Y_LENGTH); }
 
-    public static int getZ(long packed) { return (int) (packed << 64 - Z_OFFSET - PACKED_Z_LENGTH >> 64 - PACKED_Z_LENGTH); }
+    public static int getZ(long packed) { return (int) (packed << 64 - Z_OFFSET - PACKED_HORIZONTAL_LENGTH >> 64 - PACKED_HORIZONTAL_LENGTH); }
 
     public static BlockPos of(long packed) { return new BlockPos(getX(packed), getY(packed), getZ(packed)); }
 

@@ -352,8 +352,6 @@ public final class Mth {
         }
     }
 
-    public static int color(float r, float g, float b) { return argb(0, floor(r * 255.0F), floor(g * 255.0F), floor(b * 255.0F)); }
-
     public static int hsvToRgb(float hue, float saturation, float value) { return hsvToArgb(hue, saturation, value, 0); }
 
     public static int hsvToArgb(float hue, float saturation, float value, int alpha) {
@@ -451,4 +449,10 @@ public final class Mth {
 
     /** 바닐라 easeInOutSine: 처음과 끝이 느린 이징. */
     public static float easeInOutSine(float t) { return -(cos((float) Math.PI * t) - 1.0F) / 2.0F; }
+
+    /** 바닐라 packDegrees: 각도를 한 바이트로(256 이 한 바퀴). */
+    public static byte packDegrees(float degrees) { return (byte) floor(degrees * 256.0F / 360.0F); }
+
+    /** 바닐라 unpackDegrees: 한 바이트 각도를 도로. */
+    public static float unpackDegrees(byte packed) { return (float) (packed * 360) / 256.0F; }
 }

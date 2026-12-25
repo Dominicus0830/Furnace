@@ -52,7 +52,7 @@ import org.objectweb.asm.Opcodes;
  *   <li>칸 일지(D1): 섹션 setBlockState·LevelChunk.setBlockState 는 쓴 스레드가 곧바로 자기 쓰기를 읽고, 주인이 틱을 기다리지 않고 재생한다.</li>
  *   <li>FAWE 꼴(2.16.2 PaperweightGetBlocks): 개수 필드 setShort 0 → 새 섹션 → Object[] VarHandle CAS(이름 힌트 없는 클래스) → biomes 필드 대입,
  *       PalettedContainer.data 리플렉션 읽기. 변환한 플러그인 클래스를 실제로 돌린다.</li>
- *   <li>알림 없는 쓰기(장벽 밖 AASTORE)는 틱 끝 훑기가, 주인 스레드의 AASTORE 는 맞춤 지점(setUnsaved·그 칸 읽기)이 잡는다.</li>
+ *   <li>알림 없는 쓰기(장벽 밖 AASTORE)는 틱 끝 훑기가, 주인 스레드의 AASTORE 는 맞춤 지점(markUnsaved·그 칸 읽기)이 잡는다.</li>
  * </ul>
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -437,7 +437,7 @@ class NmsMirrorTest {
         assertEquals(0, truth(x, y, z));
     }
 
-    /** 주인 스레드의 AASTORE: 그 칸을 읽기 전·setUnsaved 에서 맞춘다(같은 작업 안). */
+    /** 주인 스레드의 AASTORE: 그 칸을 읽기 전·markUnsaved 에서 맞춘다(같은 작업 안). */
     @Test
     void ownerArrayStoreSyncsAtSyncPoints() {
         int qx = cx + 1, qz = cz + 1, si = 21;
@@ -452,7 +452,7 @@ class NmsMirrorTest {
             assertEquals(stone.furnaceStateId(), server.internals().world().regionizer().ownerOf(qx, qz).getBlock(x, y, z));
             LevelChunkSection cur = c.getSections()[si];
             c.getSections()[si] = (LevelChunkSection) call("newSection", cur, 1, 9, 14, air);
-            c.setUnsaved(true);   // 바닐라 의미가 있는 맞춤 지점
+            c.markUnsaved();   // 바닐라 의미가 있는 맞춤 지점
             assertEquals(0, server.internals().world().regionizer().ownerOf(qx, qz).getBlock(x, y, z));
             assertTrue(column(qx, qz).dirty());
             return null;

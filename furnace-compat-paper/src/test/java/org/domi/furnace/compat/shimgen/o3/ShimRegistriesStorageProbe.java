@@ -226,7 +226,7 @@ public final class ShimRegistriesStorageProbe {
 
     @SuppressWarnings("unchecked")
     private static PrimaryLevelData data(ServerLevel level, String name) throws Exception {
-        var settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+        var settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.HARD, true, new GameRules(net.minecraft.world.flag.FeatureFlags.VANILLA_SET), WorldDataConfiguration.DEFAULT);
         var d = new PrimaryLevelData(settings, new WorldOptions(77L, true, false), PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
         var stems = new NmsMappedRegistry<LevelStem>((net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<LevelStem>>) (net.minecraft.resources.ResourceKey<?>) Registries.LEVEL_STEM);
         stems.add(ResourceLocation.parse("overworld"), new LevelStem(Holder.direct(made(0, 64, OptionalLong.empty())), level.getChunkSource().getGenerator()));

@@ -1889,13 +1889,23 @@ class Entity {
     protected void handlePortal() { furnaceDefaultCall("Entity#handlePortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
 
     /**
-     * 바닐라 {@code hurt(DamageSource, float)}: 월드의 엔티티면 서버 피해 한 번(무적·피해 이벤트·방어·죽음 — 하위 클래스의 {@code super.hurt}, 바닐라 엔티티를 직접 칠 때도).
+     * 바닐라 {@code hurtServer(ServerLevel, DamageSource, float)}: 월드의 엔티티면 서버 피해 한 번(무적·피해 이벤트·방어·죽음 — 하위 클래스의 {@code super.hurtServer}, 바닐라 엔티티를 직접 칠 때도).
      * 서버가 걸개로 넘긴 출처를 그대로 주면 원래 서버 값 그대로 쓴다. 월드 밖은 UnsupportedNmsCall(피해를 처리할 월드가 없다).
      */
-    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        return (Boolean) furnaceDefaultCall("Entity#hurt", org.domi.furnace.api.internal.EntityOverrides.HURT,
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return (Boolean) furnaceDefaultCall("Entity#hurtServer", org.domi.furnace.api.internal.EntityOverrides.HURT,
                 org.domi.furnace.compat.nms.NmsEntityOverrides.hurtOf(source, amount));
     }
+
+    /** 바닐라(1.21.2): 서버 레벨이면 {@link #hurtServer} 를 부른다. */
+    public final void hurt(net.minecraft.world.damagesource.DamageSource source, float amount) { hurtOrSimulate(source, amount); }
+
+    /** 바닐라: 서버 레벨이면 {@link #hurtServer}, 아니면 {@link #hurtClient}. */
+    public final boolean hurtOrSimulate(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return level() instanceof net.minecraft.server.level.ServerLevel level ? hurtServer(level, source, amount) : hurtClient(source);
+    }
+
+    public boolean hurtClient(net.minecraft.world.damagesource.DamageSource source) { return false; }
 
     /** 걸개 메서드의 서버 기본 몸통 한 번({@code EntityEdit.DefaultCall}). */
     private Object furnaceDefaultCall(String what, int hook, Object... args) {

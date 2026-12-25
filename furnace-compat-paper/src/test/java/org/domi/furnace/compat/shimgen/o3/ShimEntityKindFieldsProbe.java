@@ -243,7 +243,7 @@ public final class ShimEntityKindFieldsProbe {
         on(() -> {
             check(out, "no damage yet", null, last(cow));
             DamageSource by = level.damageSources().playerAttack(sp);
-            check(out, "cow hurt", true, cow.hurt(by, 1.0F));
+            check(out, "cow hurt", true, cow.hurtServer(level, by, 1.0F));
             DamageSource last = last(cow);
             check(out, "last damage type", "player", last == null ? null : last.getMsgId());
             check(out, "last damage attacker", true, last != null && last.getEntity() == sp && last.getDirectEntity() == sp);

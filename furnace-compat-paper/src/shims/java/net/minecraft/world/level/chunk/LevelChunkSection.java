@@ -351,11 +351,9 @@ class LevelChunkSection {
     /** 블록 상태 컨테이너(떨어진 섹션은 진짜, 보기는 읽기 전용 보기 — 늘 같은 객체). */
     public PalettedContainer<BlockState> getStates() { return states; }
 
-    /** Paper(moonrise): 한 칸보다 큰 충돌 상자를 가졌거나 움직이는 피스톤인 칸의 수. 물을 때 센다. */
-    public final int moonrise$getSpecialCollidingBlocks() {
-        int[] n = new int[1];
-        states.count((state, k) -> { if (org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube(state) || state.is(Blocks.MOVING_PISTON)) n[0] += k; });
-        return n[0];
+    /** Paper(moonrise): 한 칸보다 큰 충돌 상자를 가졌거나 움직이는 피스톤인 칸이 있는가. */
+    public final boolean moonrise$hasSpecialCollidingBlocks() {
+        return states.maybeHas(state -> org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube(state) || state.is(Blocks.MOVING_PISTON));
     }
 
     /** 바이옴 컨테이너(4×4×4). */

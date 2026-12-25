@@ -32,7 +32,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
             new Hook(HANDLE_PORTAL, "handlePortal"),
             new Hook(AFFECTED_BY_FLUIDS, "isAffectedByFluids"),
             new Hook(DISMOUNTS_UNDERWATER, "dismountsUnderwater"),
-            new Hook(HURT, "hurt", net.minecraft.world.damagesource.DamageSource.class, float.class));
+            new Hook(HURT, "hurtServer", net.minecraft.server.level.ServerLevel.class, net.minecraft.world.damagesource.DamageSource.class, float.class));
 
     /** 클래스마다: 재정의 비트와 비트 자리별 재정의 메서드 손잡이(protected 메서드도 부른다 — 가상 호출이라 더 아래 재정의로 간다). */
     private record Info(int mask, MethodHandle[] handles) {}
@@ -126,7 +126,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
 
     @Override
     public boolean hurt(Hurt hurt) {
-        return (Boolean) call2(HURT, sourceOf(hurt), hurt.amount());
+        return (Boolean) call3(HURT, shim.level(), sourceOf(hurt), hurt.amount());
     }
 
     /** 서버가 넘긴 피해 → 바닐라 DamageSource(원래 서버 값을 달아 둔다). 엔티티는 그 손잡이의 shim. */
@@ -139,10 +139,10 @@ public final class NmsEntityOverrides extends EntityOverrides {
                 p == null ? null : new net.minecraft.world.phys.Vec3(p[0], p[1], p[2])).furnaceOrigin(h.origin());
     }
 
-    /** 바닐라 DamageSource → 서버로 보낼 피해(shim {@code Entity#hurt} — 플러그인 재정의 안의 super.hurt 나 바닐라 엔티티 직접 피해). */
+    /** 바닐라 DamageSource → 서버로 보낼 피해(shim {@code Entity#hurtServer} — 플러그인 재정의 안의 super.hurtServer 나 바닐라 엔티티 직접 피해). */
     public static Hurt hurtOf(net.minecraft.world.damagesource.DamageSource source, float amount) {
         String type = source.typeHolder().unwrapKey().map(k -> k.location().toString())
-                .orElseThrow(() -> new IllegalArgumentException("Entity#hurt: damage type " + source.type().msgId() + " is not registered"));
+                .orElseThrow(() -> new IllegalArgumentException("Entity#hurtServer: damage type " + source.type().msgId() + " is not registered"));
         var pos = source.sourcePositionRaw();
         return new Hurt(type, amount, api(source.getEntity()), api(source.getDirectEntity()),
                 pos == null ? null : new double[] {pos.x, pos.y, pos.z}, source.furnaceOrigin());
@@ -184,6 +184,14 @@ public final class NmsEntityOverrides extends EntityOverrides {
         }
     }
 
+    private Object call3(int bit, Object a, Object b, Object c) {
+        try {
+            return (Object) handles[Integer.numberOfTrailingZeros(bit)].invokeExact((Object) shim, a, b, c);
+        } catch (Throwable e) {
+            throw rethrow(e);
+        }
+    }
+
     private static RuntimeException rethrow(Throwable e) {
         if (e instanceof RuntimeException r) return r;
         if (e instanceof StackOverflowError) return new IllegalStateException(e);
@@ -202,7 +210,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
             // 접속시킨 플레이어에게 서버가 부르는(또는 Paper 도 부르지 않는) 것: tick·aiStep·hurt
             warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("doTick", new Class<?>[0]), key("knockback", KNOCKBACK), key("die", DIE), key("isPushable", new Class<?>[0]), key("isInvulnerableTo", DIE),
                     key("canBeSeenAsEnemy", new Class<?>[0]), key("canBeSeenByAnyone", new Class<?>[0]),
-                    key("hurt", new Class<?>[] {net.minecraft.world.damagesource.DamageSource.class, float.class})));
+                    key("hurtServer", new Class<?>[] {net.minecraft.server.level.ServerLevel.class, net.minecraft.world.damagesource.DamageSource.class, float.class})));
         }
     }
 

@@ -27,7 +27,7 @@ class DistanceManager {
 
     protected abstract ChunkHolder updateChunkScheduling(long pos, int level, ChunkHolder holder, int oldLevel);
 
-    public ChunkHolderManager getChunkHolderManager() { return moonrise$getChunkMap().level.furnaceChunkScheduler().chunkHolderManager; }
+    public final ChunkHolderManager moonrise$getChunkHolderManager() { return moonrise$getChunkMap().level.furnaceChunkScheduler().chunkHolderManager; }
 
     // ------------------------------------------------------------------ 플레이어 둘레
 

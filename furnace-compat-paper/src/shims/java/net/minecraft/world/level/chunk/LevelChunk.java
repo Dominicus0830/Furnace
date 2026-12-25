@@ -81,7 +81,7 @@ class LevelChunk {
         starlight$setSkyNibbles(from.starlight$getSkyNibbles());
         starlight$setSkyEmptinessMap(from.starlight$getSkyEmptinessMap());
         starlight$setBlockEmptinessMap(from.starlight$getBlockEmptinessMap());
-        setUnsaved(true);
+        markUnsaved();
     }
 
     private LevelChunk(Level level, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {

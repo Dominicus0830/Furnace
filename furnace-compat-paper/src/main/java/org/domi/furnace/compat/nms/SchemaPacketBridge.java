@@ -818,8 +818,8 @@ public final class SchemaPacketBridge {
             }
             if (registry.equals("SoundEvent") && h.value() instanceof net.minecraft.sounds.SoundEvent s) {
                 LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-                m.put("sound_id", s.getLocation().toString());
-                m.put("range", fixedRange(s));
+                m.put("sound_id", s.location().toString());
+                m.put("range", s.fixedRange());
                 return PacketStruct.of(m);
             }
             if (registry.equals("MobEffect") && h.value() instanceof net.minecraft.world.effect.MobEffect e) {
@@ -833,27 +833,6 @@ public final class SchemaPacketBridge {
             }
         }
         throw new IllegalArgumentException(at + ": " + registry + " is not a Holder or has no value: " + v);
-    }
-
-    /** SoundEvent 의 private fixedRange()(바닐라와 같은 private 멤버라 반사로 읽는다). */
-    private static final java.lang.reflect.Method FIXED_RANGE;
-
-    static {
-        try {
-            FIXED_RANGE = net.minecraft.sounds.SoundEvent.class.getDeclaredMethod("fixedRange");
-            FIXED_RANGE.setAccessible(true);
-        } catch (NoSuchMethodException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    static Optional<Float> fixedRange(net.minecraft.sounds.SoundEvent s) {
-        try {
-            return (Optional<Float>) FIXED_RANGE.invoke(s);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /**

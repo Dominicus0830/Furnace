@@ -84,6 +84,8 @@ class net.minecraft.world.inventory.StackedContentsCompatible
   fillStackedContents
 ref net.minecraft.world.CompoundContainer
 ref net.minecraft.world.item.component.ItemAttributeModifiers
+# 모루·대장장이 창 생성자가 받는 칸 배치(1.21.2)
+ref net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition
 # 제작대 창의 자리(12-23): 플러그인이 만든 창은 생성자 값, 서버 창 보기는 창이 매인 블록 자리
 class net.minecraft.world.inventory.CraftingMenu
   access:Lnet/minecraft/world/inventory/ContainerLevelAccess; => org.domi.furnace.compat.nms.NmsMenuAccess.access port write-final

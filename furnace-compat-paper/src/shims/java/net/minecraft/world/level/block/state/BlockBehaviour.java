@@ -24,6 +24,14 @@ class BlockBehaviour {
         return (java.util.Optional) org.domi.furnace.compat.nms.NmsBlockFields.drops(this);
     }
 
+    /** 바닐라 getDescriptionId: 블록의 번역 키. 벽에 붙는 짝(횃불·머리·표지판·현수막)은 1.21.2 부터 서 있는 짝의 키다(산호 부채는 자기 키). */
+    public final String getDescriptionId() {
+        net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) (Object) this);
+        String path = key.getPath();
+        if (!path.endsWith("_fan")) path = path.replace("wall_", "");
+        return "block." + key.getNamespace() + "." + path.replace('/', '.');
+    }
+
     /** 블록 상태의 바탕. 값은 같은 블록의 상태 표에서 찾는다. */
     public abstract static class BlockStateBase extends StateHolder<Block, BlockState> {
 

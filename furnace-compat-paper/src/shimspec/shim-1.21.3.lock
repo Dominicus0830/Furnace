@@ -4313,6 +4313,8 @@ C	net/minecraft/world/inventory/FurnaceMenu	33	net/minecraft/world/inventory/Abs
 C	net/minecraft/world/inventory/GrindstoneMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/inventory/HopperMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/inventory/ItemCombinerMenu	1057	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.3
+C	net/minecraft/world/inventory/ItemCombinerMenuSlotDefinition	33	java/lang/Object	-	-	-	paper-server-1.21.3
+Q	net/minecraft/world/inventory/ItemCombinerMenuSlotDefinition
 C	net/minecraft/world/inventory/LecternMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/inventory/LoomMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/inventory/MenuConstructor	1537	java/lang/Object	-	-	-	paper-server-1.21.3

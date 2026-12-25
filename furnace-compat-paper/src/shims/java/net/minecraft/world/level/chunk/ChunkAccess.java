@@ -226,7 +226,7 @@ class ChunkAccess {
     /** 바닐라 ChunkAccess.setLightCorrect: 표시를 바꾸고 저장 표시를 세운다(설계 R5c — 바닐라처럼). 빛을 다시 계산하지는 않는다. */
     public void setLightCorrect(boolean correct) {
         this.isLightCorrect = correct;
-        setUnsaved(true);
+        markUnsaved();
     }
 
     @Override
@@ -301,21 +301,26 @@ class ChunkAccess {
 
     public ChunkStatus getPersistedStatus() { return ChunkStatus.FULL; }
 
-    /**
-     * 저장 대상 표시. true 면 서버가 이 청크를 저장 대상으로 표시한다. false(이미 저장됐다고 알림)는 Furnace 가 따로 저장 시점을 관리해 무시한다.
-     */
-    public void setUnsaved(boolean unsaved) {
+    /** 바닐라 markUnsaved(1.21.2 부터 setUnsaved(true) 대신): 서버가 이 청크를 저장 대상으로 표시한다. */
+    public void markUnsaved() {
         if (furnaceLoose()) {
-            furnaceUnsaved = unsaved;
+            furnaceUnsaved = true;
             return;
         }
-        if (!unsaved || furnaceMirror.dead()) return;   // 내린 청크의 shim — 바닐라: 죽은 LevelChunk 의 표시는 월드에 닿지 않는다
+        if (furnaceMirror.dead()) return;   // 내린 청크의 shim — 바닐라: 죽은 LevelChunk 의 표시는 월드에 닿지 않는다
         if (!furnaceOwner()) {   // 다른 스레드(FAWE 작업 스레드 등): 거울 일지 — 주인이 앞선 쓰기를 들여온 뒤 그 순서대로 저장 표시(N2b-4)
             furnaceMirror.unsaved();
             return;
         }
         furnaceMirror.ownerSyncAll();   // 맞춤 지점: 거울을 먼저 들여온 뒤 저장 표시(D3 — 들여온 섹션이 저장된다)
-        if (!NmsChunks.bridge().markUnsavedNow(furnaceWorld, pos.x, pos.z)) throw notLoaded("ChunkAccess#setUnsaved");
+        if (!NmsChunks.bridge().markUnsavedNow(furnaceWorld, pos.x, pos.z)) throw notLoaded("ChunkAccess#markUnsaved");
+    }
+
+    /** 바닐라 tryMarkSaved: 저장할 변경이 있으면 저장했다고 적고 참. Furnace 청크는 서버가 저장 시점을 관리해 표시를 지우지 않는다. */
+    public boolean tryMarkSaved() {
+        if (!isUnsaved()) return false;
+        if (furnaceLoose()) furnaceUnsaved = false;
+        return true;
     }
 
     /** 바닐라 isUnsaved: 저장할 변경이 있는가. 서버 청크는 서버 값(주인 스레드에서). */

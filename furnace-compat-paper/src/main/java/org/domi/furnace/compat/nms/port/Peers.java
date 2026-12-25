@@ -372,7 +372,7 @@ public final class Peers {
     public static String soundName(Object v, String what) {
         if (v == null) return null;
         if (v instanceof net.minecraft.sounds.SoundEvent e) {
-            net.minecraft.resources.ResourceLocation l = e.getLocation();
+            net.minecraft.resources.ResourceLocation l = e.location();
             return "minecraft".equals(l.getNamespace()) ? l.getPath() : l.toString();
         }
         throw new UnsupportedNmsCall(what, "expected a SoundEvent, got " + typeOf(v));

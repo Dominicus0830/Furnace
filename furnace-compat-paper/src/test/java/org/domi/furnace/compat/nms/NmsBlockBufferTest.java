@@ -145,7 +145,7 @@ class NmsBlockBufferTest {
         if (section.hasOnlyAir() != wasAir) {
             level.getChunkSource().getLightEngine().updateSectionStatus(SectionPos.of(p), section.hasOnlyAir());   // Furnace: 할 일이 없다
         }
-        chunk.setUnsaved(true);
+        chunk.markUnsaved();
         return light;
     }
 

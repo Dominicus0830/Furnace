@@ -19,7 +19,7 @@ class GoalSelector {
     /** 몹에 붙지 않은 선택기의 몸통(서버 몹의 선택기면 null). */
     private final org.domi.furnace.compat.nms.NmsLooseGoals furnaceLoose;
 
-    public GoalSelector(java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller> profiler) {
+    public GoalSelector() {
         super();
         this.furnaceMob = null;
         this.furnaceTargets = false;

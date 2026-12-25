@@ -96,9 +96,8 @@ public final class ShimChunkSystemProbe {
             server.onRegion(at, () -> {
                 var chunk = level.getChunkAt(pos);
                 var section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
-                int before = section.moonrise$getSpecialCollidingBlocks();
                 level.setBlock(pos, Blocks.OAK_FENCE.defaultBlockState(), 2);
-                check(out, "a fence is a special colliding block", before + 1, section.moonrise$getSpecialCollidingBlocks());
+                check(out, "a fence is a special colliding block", true, section.moonrise$hasSpecialCollidingBlocks());
                 return null;
             });
 

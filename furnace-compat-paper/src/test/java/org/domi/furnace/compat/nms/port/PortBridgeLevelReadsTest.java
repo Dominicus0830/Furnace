@@ -347,6 +347,6 @@ class PortBridgeLevelReadsTest {
             return new boolean[] {before, col.dirty()};
         });
         assertFalse(dirty[0], "clean after a flush");
-        assertTrue(dirty[1], "setUnsaved(true): the chunk itself is dirty after blockEntityChanged");
+        assertTrue(dirty[1], "markUnsaved(): the chunk itself is dirty after blockEntityChanged");
     }
 }

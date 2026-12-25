@@ -224,8 +224,8 @@ public final class TypedPacketBridge {
         if (h instanceof net.minecraft.core.Holder<?> holder && holder.unwrapKey().isPresent()) {
             name = holder.unwrapKey().get().location().toString();
         } else if (h instanceof net.minecraft.core.Holder<?> holder && holder.value() instanceof net.minecraft.sounds.SoundEvent e) {
-            name = e.getLocation().toString();
-            range = SchemaPacketBridge.fixedRange(e).orElse(null);
+            name = e.location().toString();
+            range = e.fixedRange().orElse(null);
         } else {
             throw new IllegalArgumentException(at + ".sound must be a SoundEvent Holder: " + h);
         }

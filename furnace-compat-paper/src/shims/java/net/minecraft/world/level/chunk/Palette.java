@@ -22,7 +22,7 @@ interface Palette {
 
     int getSize();
 
-    Palette<T> copy();
+    Palette<T> copy(PaletteResize<T> resizeHandler);
 
     interface Factory {
         <A> Palette<A> create(int bits, IdMap<A> registry, PaletteResize<A> resizeHandler, List<A> values);

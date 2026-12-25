@@ -94,7 +94,7 @@ public class Vec3 implements Position {
     }
 
     public Vec3 relative(Direction d, double n) {
-        Vec3i v = d.getNormal();
+        Vec3i v = d.getUnitVec3i();
         return new Vec3(x + n * v.getX(), y + n * v.getY(), z + n * v.getZ());
     }
 

@@ -142,7 +142,6 @@ class Block {
     }
 
     /** Paper 시간 측정(1.21.1 에서 더는 재지 않는다). */
-    public co.aikar.timings.Timing getTiming() { return co.aikar.timings.NullTimingHandler.NULL; }
 
     /** 호환 모듈 전용 — 그 속성값들의 상태 번호. 빠진 속성은 기본 상태의 값, 블록에 없는 속성은 안 본다. */
     @SuppressWarnings("unchecked")
@@ -276,9 +275,6 @@ class Block {
         org.domi.furnace.compat.nms.NmsEffects.place(level, pos, org.domi.furnace.api.internal.ChunkInternals.PLACE_SET_PLACED_BY, state.furnaceStateId(),
                 who, item, false, "Block#setPlacedBy");
     }
-
-    /** 바닐라 Util.makeDescriptionId("block", 키). */
-    public String getDescriptionId() { return "block." + key.getNamespace() + "." + key.getPath().replace('/', '.'); }
 
     public Holder.Reference<Block> builtInRegistryHolder() {
         return BuiltInRegistries.BLOCK.get(key).orElseThrow();

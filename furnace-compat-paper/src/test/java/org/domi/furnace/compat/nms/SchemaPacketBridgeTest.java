@@ -217,7 +217,7 @@ class SchemaPacketBridgeTest {
             assertEquals(1603, n);
             for (String id : ids) if (!covered.contains(id)) assertTrue(id.startsWith("minecraft:item.goat_horn.sound."), id);
             assertEquals(8, net.minecraft.sounds.SoundEvents.GOAT_HORN_VARIANT_COUNT);
-            assertEquals("minecraft:entity.pig.ambient", net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getLocation().toString());
+            assertEquals("minecraft:entity.pig.ambient", net.minecraft.sounds.SoundEvents.PIG_AMBIENT.location().toString());
             assertEquals(ids.indexOf("minecraft:ambient.cave"), sounds.getId(net.minecraft.sounds.SoundEvents.AMBIENT_CAVE.value()));
             assertEquals(16f, net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getRange(0.5f));
             assertEquals(32f, net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getRange(2f));
@@ -248,7 +248,7 @@ class SchemaPacketBridgeTest {
                     "MOOSHROOM_MILK_SUSPICIOUSLY", "BREEZE_WIND_CHARGE_BURST", "BRUSH_SAND_COMPLETED", "MUSIC_BIOME_DEEP_DARK", "APPLY_EFFECT_BAD_OMEN")) {
                 assertNotNull(net.minecraft.sounds.SoundEvents.class.getField(name), name);
             }
-            assertEquals("minecraft:block.sculk.spread", net.minecraft.sounds.SoundEvents.SCULK_BLOCK_SPREAD.getLocation().toString());
+            assertEquals("minecraft:block.sculk.spread", net.minecraft.sounds.SoundEvents.SCULK_BLOCK_SPREAD.location().toString());
             assertTrue(net.minecraft.world.effect.MobEffects.HEAL.value() instanceof net.minecraft.world.effect.InstantenousMobEffect);
             assertTrue(net.minecraft.world.effect.MobEffects.HEAL.value().isInstantenous());
             assertTrue(net.minecraft.world.effect.MobEffects.SATURATION.value().isInstantenous());

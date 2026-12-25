@@ -205,10 +205,4 @@ class PlayerList {
         return component;
     }
 
-    /** Paper placeNewPlayer 의 끝: 인벤토리 창을 잇고 접속 기록 한 줄을 남긴다(Paper 의 충돌 팀 설정은 Furnace 에 없다). */
-    public void onPlayerJoinFinish(ServerPlayer player, net.minecraft.server.level.ServerLevel level, String address) {
-        player.initInventoryMenu();
-        org.slf4j.LoggerFactory.getLogger(net.minecraft.server.players.PlayerList.class).info("{}[{}] logged in with entity id {} at ([{}]{}, {}, {})",
-                player.getName().getString(), address, player.getId(), level.getWorld().getName(), player.getX(), player.getY(), player.getZ());
-    }
 }

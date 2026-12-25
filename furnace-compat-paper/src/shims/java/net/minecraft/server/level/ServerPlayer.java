@@ -754,4 +754,7 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#restoreFrom");
         org.domi.furnace.compat.nms.NmsPlayerRestore.restore(this, old, alive);
     }
+
+    /** Paper: 탭 목록 순서. 서버에 순서를 바꾸는 길이 없어 늘 기본값 0 이다(서버도 0 을 보낸다). */
+    public int getTabListOrder() { return 0; }
 }

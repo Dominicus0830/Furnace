@@ -225,9 +225,9 @@ class Raid {
 
     private void setCenter(BlockPos pos) { call("setCenter", 0, 0, null, pos, false); }
 
-    private java.util.Optional<BlockPos> getValidSpawnPos(int proximity) { return java.util.Optional.ofNullable(pos(call("getValidSpawnPos", proximity, 0, null, null, false))); }
+    private java.util.Optional<BlockPos> getValidSpawnPos() { return java.util.Optional.ofNullable(findRandomSpawnPos(8)); }
 
-    private BlockPos findRandomSpawnPos(int proximity, int tries) { return pos(call("findRandomSpawnPos", proximity, tries, null, null, false)); }
+    private BlockPos findRandomSpawnPos(int tries) { return pos(call("findRandomSpawnPos", 0, tries, null, null, false)); }
 
     public void setLeader(int wave, Raider raider) { call("setLeader", wave, 0, raider, null, false); }
 

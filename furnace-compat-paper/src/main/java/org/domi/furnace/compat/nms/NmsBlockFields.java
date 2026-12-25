@@ -411,8 +411,8 @@ public final class NmsBlockFields {
                 var c = (net.minecraft.world.level.block.SoundType) f.get(null);
                 if (c == null) continue;
                 // 서버 표와 같은 꼴(float 의 문자열 + 소리 이름). 같은 꼴 상수가 둘이면 앞 선언(바닐라 블록이 쓰는 쪽은 정답기가 확인)
-                m.putIfAbsent(c.getVolume() + " " + c.getPitch() + " " + c.getBreakSound().getLocation() + " " + c.getStepSound().getLocation() + " "
-                        + c.getPlaceSound().getLocation() + " " + c.getHitSound().getLocation() + " " + c.getFallSound().getLocation(), c);
+                m.putIfAbsent(c.getVolume() + " " + c.getPitch() + " " + c.getBreakSound().location() + " " + c.getStepSound().location() + " "
+                        + c.getPlaceSound().location() + " " + c.getHitSound().location() + " " + c.getFallSound().location(), c);
             } catch (IllegalAccessException e) {
                 throw new IllegalStateException(e);
             }

@@ -341,11 +341,11 @@ class NmsEntitySubclassTest {
         Guarded(Level level) { super(EntityType.ZOMBIE, level); }
 
         @Override
-        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
             calls++;
             last = source;
             lastAmount = amount;
-            return scale != 0 && super.hurt(source, amount * scale);
+            return scale != 0 && super.hurtServer(level, source, amount * scale);
         }
     }
 
@@ -403,14 +403,14 @@ class NmsEntitySubclassTest {
         assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
         try {
             float h0 = health(z);
-            assertTrue(on(() -> z.hurt(z.damageSources().generic(), 4.0F)));
+            assertTrue(on(() -> z.hurtServer(level, z.damageSources().generic(), 4.0F)));
             assertEquals(h0 - 4.0F, health(z), 1e-4);
-            assertFalse(on(() -> z.hurt(z.damageSources().generic(), 1.0F)), "무적 창 안의 작은 피해는 받지 않는다(바닐라)");
+            assertFalse(on(() -> z.hurtServer(level, z.damageSources().generic(), 1.0F)), "무적 창 안의 작은 피해는 받지 않는다(바닐라)");
         } finally {
             on(() -> { z.getBukkitEntity().remove(); return null; });
         }
         var detached = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-        assertThrows(UnsupportedNmsCall.class, () -> detached.hurt(detached.damageSources().generic(), 1.0F));
+        assertThrows(UnsupportedNmsCall.class, () -> detached.hurtOrSimulate(detached.damageSources().generic(), 1.0F));
     }
 
     /** 좌석 생성자 꼴(GSit): 월드 밖에서 부른 이식 줄 설정자(무적·작게·바닥판 없음)는 넣을 때 재생돼 서버 엔티티에 들어간다(전체 껍데기의 멤버가 부르는 스텁 그대로). */

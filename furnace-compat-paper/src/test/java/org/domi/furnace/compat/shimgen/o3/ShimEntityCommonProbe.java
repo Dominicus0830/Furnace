@@ -272,7 +272,7 @@ public final class ShimEntityCommonProbe {
         check(out, "sheep eats", 1.0F, call(sheep, "getHeadEatPositionScale", 0.0F));
         Entity arrow = make(EntityType.ARROW);
         var bell = BuiltInRegistries.SOUND_EVENT.getValue(ResourceLocation.parse("minecraft:block.bell.use"));
-        check(out, "arrow sound", "minecraft:entity.arrow.hit", ((net.minecraft.sounds.SoundEvent) call(arrow, "getHitGroundSoundEvent")).getLocation().toString());
+        check(out, "arrow sound", "minecraft:entity.arrow.hit", ((net.minecraft.sounds.SoundEvent) call(arrow, "getHitGroundSoundEvent")).location().toString());
         call(arrow, "setSoundEvent", bell);
         level.addFreshEntity(arrow, SpawnReason.CUSTOM);
         check(out, "written arrow sound", org.bukkit.Sound.BLOCK_BELL_USE, ((org.bukkit.entity.AbstractArrow) arrow.getBukkitEntity()).getHitSound());

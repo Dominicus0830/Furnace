@@ -215,7 +215,7 @@ public final class ShimPluginChunkProbe {
         check("no start", null, c.getStartForStructure(village));
         check("starts", Map.of(), c.getAllStarts());
         check("unsaved", true, c.isUnsaved());
-        c.setUnsaved(false);
+        check("mark saved", true, c.tryMarkSaved());
         check("saved", false, c.isUnsaved());
         c.setInhabitedTime(5);
         c.incrementInhabitedTime(3);

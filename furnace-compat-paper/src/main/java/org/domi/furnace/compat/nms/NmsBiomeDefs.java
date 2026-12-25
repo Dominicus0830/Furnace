@@ -61,7 +61,7 @@ public final class NmsBiomeDefs {
     }
 
     static String soundId(Holder<SoundEvent> h) {
-        return h.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> h.value().getLocation().toString());
+        return h.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> h.value().location().toString());
     }
 
     /** 색만 든 효과에 서버 정의의 소리·음악·입자를 더한다. */

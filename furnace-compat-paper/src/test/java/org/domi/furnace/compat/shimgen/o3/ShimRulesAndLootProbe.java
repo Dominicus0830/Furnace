@@ -32,6 +32,9 @@ import org.domi.furnace.test.FurnaceTestServer;
 
 /** 전체 껍데기 쪽 — {@link RulesAndLootShellTest} 가 전체 껍데기 로더에 올려 부른다. Paper 몸통만 있는 멤버는 반사로 부른다. */
 public final class ShimRulesAndLootProbe {
+
+    /** 바닐라 기능만 켠 월드의 규칙(마인카트 최고 속도는 마인카트 개선이 켜져야 있다). */
+    private static final net.minecraft.world.flag.FeatureFlagSet LOOSE = net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
     private ShimRulesAndLootProbe() {}
 
     static void check(List<String> out, String what, Object expected, Object actual) { ShimBlockComponentsProbe.check(out, what, expected, actual); }
@@ -82,24 +85,24 @@ public final class ShimRulesAndLootProbe {
 
         call(live, "assignFrom", copy, level);
         check(out, "assigned to the world", 7, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
-        call(live, "assignFrom", new GameRules(), level);
+        call(live, "assignFrom", new GameRules(LOOSE), level);
         check(out, "defaults assigned to the world", 3, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
         check(out, "bad number", false, live.getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).tryDeserialize("99"));
         check(out, "bad number leaves the value", 2, live.getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS));
 
         List<String> seen = new ArrayList<>();
-        call(GameRules.class, "visitGameRuleTypes", new GameRules.GameRuleTypeVisitor() {
+        call(live, "visitGameRuleTypes", new GameRules.GameRuleTypeVisitor() {
             @Override public void visitBoolean(GameRules.Key<GameRules.BooleanValue> key, GameRules.Type<GameRules.BooleanValue> type) { seen.add("b " + key.getId()); }
             @Override public void visitInteger(GameRules.Key<GameRules.IntegerValue> key, GameRules.Type<GameRules.IntegerValue> type) { seen.add("i " + key.getId()); }
         });
-        check(out, "visited rules", 51, seen.size());
+        check(out, "visited rules", 52, seen.size());
         check(out, "first visited (by name)", "b announceAdvancements", seen.get(0));
         check(out, "server defaults", true, sameDefaults());
     }
 
     /** 표에 적은 기본값이 서버 기본값과 같다. */
     static boolean sameDefaults() throws Exception {
-        GameRules fresh = new GameRules();
+        GameRules fresh = new GameRules(LOOSE);
         for (var rule : org.bukkit.GameRule.values()) {
             for (var f : GameRules.class.getFields()) {
                 if (f.getType() != GameRules.Key.class || !((GameRules.Key<?>) f.get(null)).getId().equals(rule.getName())) continue;
@@ -117,7 +120,7 @@ public final class ShimRulesAndLootProbe {
         @SuppressWarnings("unchecked")
         GameRules.Key<GameRules.BooleanValue> key = (GameRules.Key<GameRules.BooleanValue>) call(GameRules.class, "register", "probeRule", GameRules.Category.MISC, type);
         try {
-            check(out, "plugin rule default", true, new GameRules().getBoolean(key));
+            check(out, "plugin rule default", true, new GameRules(LOOSE).getBoolean(key));
             check(out, "category", "gamerule.category.misc", key.getCategory().getDescriptionId());
             try {
                 call(GameRules.class, "register", "probeRule", GameRules.Category.MISC, type);

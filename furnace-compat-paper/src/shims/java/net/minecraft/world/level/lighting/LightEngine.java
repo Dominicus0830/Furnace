@@ -32,7 +32,6 @@ class LightEngine {
     private final LongOpenHashSet blockNodesToCheck = new LongOpenHashSet(MIN_QUEUE_SIZE, 0.5F);
     private final LongArrayFIFOQueue decreaseQueue = new LongArrayFIFOQueue();
     private final LongArrayFIFOQueue increaseQueue = new LongArrayFIFOQueue();
-    private final BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
     private final long[] lastChunkPos = new long[CACHE_SIZE];
     private final LightChunk[] lastChunk = new LightChunk[CACHE_SIZE];
 

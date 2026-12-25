@@ -182,7 +182,7 @@ public final class NmsEntityCommonFields {
 
     public static void soundEvent(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.sounds.SoundEvent v) {
         // 서버는 바닐라 소리를 이름공간 없이 든다
-        var id = v.getLocation();
+        var id = v.location();
         set(self, "AbstractArrow#soundEvent", id.getNamespace().equals("minecraft") ? id.getPath() : id.toString());
     }
 
