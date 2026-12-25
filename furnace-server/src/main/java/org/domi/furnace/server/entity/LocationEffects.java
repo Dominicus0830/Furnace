@@ -104,9 +104,7 @@ public final class LocationEffects {
         if (ItemTools.enchantmentLevel(boots, FROST_WALKER) > 0) freeze = false;
     }
 
-    /**
-     * collectEquipmentChanges 에서 발 장비가 바뀜: 옛 것이 켠 효과를 끄고 새 것을 한 번 돌린다(다 닳은 것은 돌리지 않는다).
-     */
+    /** collectEquipmentChanges 에서 발 장비가 바뀜: 옛 것이 켠 효과를 끄고 새 것을 돌린다(다 닳았으면 안 돌린다). */
     void bootsChanged(ChunkLevel level, Host h, ItemStack last, ItemStack now) {
         stop(h, last);
         if (!ItemTools.isBroken(now)) run(level, h);

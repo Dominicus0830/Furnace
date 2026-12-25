@@ -656,22 +656,6 @@ public final class ItemUse {
         return BlockPlacement.place(e, new PlaceContext(level, player, hand, stack, above.hit()));
     }
 
-    /** Equipable.getEquipSound — 갑옷 재질별. */
-    public static String equipSound(String n) {
-        if (n.equals("minecraft:elytra")) return "minecraft:item.armor.equip_elytra";
-        if (n.endsWith("_carpet")) return "minecraft:entity.llama.swag";   // WoolCarpetBlock(장착 아이템인 양털 양탄자만 여기 온다)
-        String m = n.substring("minecraft:".length());
-        if (m.startsWith("leather_")) return "minecraft:item.armor.equip_leather";
-        if (m.startsWith("chainmail_")) return "minecraft:item.armor.equip_chain";
-        if (m.startsWith("iron_")) return "minecraft:item.armor.equip_iron";
-        if (m.startsWith("golden_")) return "minecraft:item.armor.equip_gold";
-        if (m.startsWith("diamond_")) return "minecraft:item.armor.equip_diamond";
-        if (m.startsWith("turtle_")) return "minecraft:item.armor.equip_turtle";
-        if (m.startsWith("netherite_")) return "minecraft:item.armor.equip_netherite";
-        if (m.startsWith("wolf_")) return "minecraft:item.armor.equip_wolf";
-        return "minecraft:item.armor.equip_generic";
-    }
-
     /**
      * Equippable.swapWithEquipmentSlot: 플레이어가 못 쓰는 칸(몸통)이면 PASS. 입은 것이 귀속 저주이거나(크리에이티브 제외) 같은 아이템이면 FAIL.
      * 하나 들었으면 입은 것과 맞바꾸고, 여럿이면 하나만 입고 입었던 것은 인벤토리(안 되면 바닥)로.

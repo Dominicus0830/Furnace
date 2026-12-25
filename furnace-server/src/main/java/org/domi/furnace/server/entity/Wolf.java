@@ -371,6 +371,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     private boolean armorAbsorbs(Damage source) { return hasArmor() && !DamageType.keyHasTag(source.type(), "bypasses_wolf_armor"); }
 
+    @Override protected void hurtArmor(Damage source, float amount) { doHurtEquipment(source, amount, EquipmentSlot.BODY); }
+
     @Override protected String getHurtSound(Damage source) { return armorAbsorbs(source) ? "item.wolf_armor.damage" : "entity.wolf.hurt"; }
 
     /** Crackiness.WOLF_ARMOR.byDamage: 남은 비율(float) < 0.32 매우 금, < 0.69 금, < 0.95 약간 금, 아니면 없음. 닳는 아이템이 아니면 0. */

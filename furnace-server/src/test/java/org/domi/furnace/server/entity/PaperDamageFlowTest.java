@@ -1,4 +1,4 @@
-// 생물 피해를 Paper 1.21.1 LivingEntity.hurt/actuallyHurt 대로 끝내는지(플러그인이 없어도): 단계 합, 무적 창, 마녀 자기 물약, 늑대 갑옷,
+// 생물 피해를 Paper 1.21.3 LivingEntity.hurtServer/actuallyHurt 대로 끝내는지(플러그인이 없어도): 단계 합, 무적 창, 마녀 자기 물약, 늑대 갑옷,
 // 피해 이벤트에서 단계를 바꾼 뒤의 Furnace 피해 계산 이벤트. 기대값은 Paper 빌드 133 바이트코드를 손으로 따라 계산했다.
 package org.domi.furnace.server.entity;
 
@@ -64,38 +64,37 @@ class PaperDamageFlowTest {
     }
 
     @Test
-    void windowHitWithLessThanLastHurtLeftDoesNotHealByDefault() {
+    void windowHitTakesOffTheEarlierDamageBeforeArmor() {
         var z = zombie(new EventLevel(), 20f);
         assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 5f));
         float afterFirst = z.health();
         assertTrue(z.invulnerableTime > 10, "무적 창 안");
-        // 창 검사는 받은 값(7 > lastHurt 5)으로 통과, (방어 뒤 최종 7) - lastHurt 5 는 음수 — 기본 설정은 0 으로 막아 체력이 그대로
-        assertTrue(paperArmorOnly(7f, 20f) - 5f < 0f);
         assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f));
-        assertEquals(afterFirst, z.health(), 0f, "damage.invulnerable-window-heal 꺼짐: 체력이 늘지 않는다");
+        assertEquals(afterFirst - paperArmorOnly(2f, 20f), z.health(), 0f, "바닐라 actuallyHurt(7 - 5)");
         assertFalse(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f), "lastHurt 7 이하는 이벤트 앞에서 끝");
     }
 
     @Test
-    void windowHealSettingFollowsPaperAndHeals() {
-        var before = org.domi.furnace.server.config.EntityHandleSettings.current();
-        var d = before;
-        org.domi.furnace.server.config.EntityHandleSettings.install(new org.domi.furnace.server.config.EntityHandleSettings(
-                d.itemMerge(), d.expMerge(), d.maxEntityCollisions(), d.trackingEnabled(), d.trackPlayers(), d.trackAnimals(),
-                d.trackMonsters(), d.trackMisc(), d.trackDisplay(), d.trackOther(), d.itemMergeIntoTicking(), d.skipUnpushableCollisions(),
-                d.allowPlayerCrammingDamage(), true));
-        try {
-            var z = zombie(new EventLevel(), 20f);
-            assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 5f));
-            float afterFirst = z.health();
-            // Paper: 체력에는 (방어 뒤 최종 7) - lastHurt 5 — 방어가 세면 음수라 몹 체력이 찬다
-            assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f));
-            float f = paperArmorOnly(7f, 20f) - 5f;
-            assertTrue(f < 0f);
-            assertEquals(Math.min(z.maxHealth(), afterFirst - f), z.health(), 1e-6f);
-        } finally {
-            org.domi.furnace.server.config.EntityHandleSettings.install(before);
+    void brokenDamageNumbersKillInsteadOfPoisoningHealth() {
+        for (float bad : new float[] {Float.NaN, Float.POSITIVE_INFINITY}) {
+            var z = zombie(new EventLevel(), 0f);
+            assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), bad));
+            assertEquals(0f, z.health(), 0f);
         }
+    }
+
+    @Test
+    void shieldFacesWhereTheHeadLooks() {
+        var level = new EventLevel();
+        var z = zombie(level, 0f);
+        z.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(ItemContext.id("minecraft:item", "shield"), 1));
+        z.startUsingItem(1);
+        z.useItemRemaining -= 10;
+        z.setYRot(180f);   // 몸은 북쪽, 머리는 때린 쪽(남쪽)
+        z.setYHeadRot(0f);
+        var other = zombie(level, 0f);
+        other.moveTo(0.5, -60, 2.5, 0, 0);
+        assertFalse(z.hurtBy(new Entity.Damage("mob_attack", false, false, false), 5f, other), "막았다");
     }
 
     @Test

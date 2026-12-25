@@ -1815,44 +1815,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         });
     }
 
-    /**
-     * Player.hurtArmor → doHurtEquipment: 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
-     * TODO(불 저항 아이템).
-     */
-    public void hurtArmor(float amount) { hurtArmor(amount, null); }
+    /** Player.hurtArmor: 발부터 머리까지 닳는다. */
+    public void hurtArmor(String damageType, float amount, Object attacker) {
+        EnchantEffects.doHurtEquipment(currentLevel, this, damageType, attacker, amount, EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD);
+    }
 
-    public void hurtArmor(float amount, Object attacker) { hurtEquipment(amount, 0, 3, attacker); }
-
-    /** Player.hurtHelmet(cmx.c) → doHurtEquipment(HEAD): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
-    public void hurtHelmet(float amount) { hurtHelmet(amount, null); }
-
-    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker); }
-
-    /** doHurtEquipment: 방어구 칸 first..last(0 머리 .. 3 발) 중 방어구가 max(1, 피해/4) 내구도를 잃는다. */
-    private void hurtEquipment(float amount, int first, int last, Object attacker) {
-        if (amount <= 0.0F) return;   // Inventory.hurtArmor: 피해 0(방패로 막음)이면 그대로
-        amount /= 4.0F;
-        if (amount < 1.0F) amount = 1.0F;
-        int n = (int) amount;
-        for (int i = first; i <= last; i++) {
-            int ws = 5 + i;
-            ItemStack stack = inventory.get(ws);
-            String name = stack.isEmpty() ? "" : org.domi.furnace.server.item.ItemTools.itemName(stack);
-            boolean armorItem = name.endsWith("_helmet") || name.endsWith("_chestplate") || name.endsWith("_leggings") || name.endsWith("_boots");
-            if (!armorItem || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
-            // ItemStack.hurtAndBreak: 내구성 인챈트 확률(레벨 난수)·PlayerItemDamageEvent·PlayerItemBreakEvent
-            boolean[] broke = {false};
-            ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
-            if (result == stack) continue;
-            int nd = broke[0] ? org.domi.furnace.server.item.ItemTools.damage(stack) + n : org.domi.furnace.server.item.ItemTools.damage(result);
-            AdvTriggers.durability(this, stack, broke[0] ? Math.max(nd, org.domi.furnace.server.item.ItemTools.maxDamage(stack)) : nd);
-            inventory.set(ws, result);
-            if (broke[0]) {
-                var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, (byte) (49 + i));
-                send(ev);
-                vitals.broadcastToTrackers(ev);
-            }
-        }
+    /** Player.hurtHelmet: 투구만 닳는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
+    public void hurtHelmet(String damageType, float amount, Object attacker) {
+        EnchantEffects.doHurtEquipment(currentLevel, this, damageType, attacker, amount, EquipmentSlot.HEAD);
     }
 
     /** 방어구 칸(머리 5·가슴 6·다리 7·발 8)의 armor 속성 합 — 플레이어 기본 방어 0. */
@@ -2231,8 +2201,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public int fallFlyTicks;
     /** LivingEntity.swimAmount(O): 헤엄 자세로 기우는 정도(서버 계산에는 안 쓰인다 — 플러그인이 읽는다). */
     public float swimAmount, swimAmountO;
-    /** 서버가 굴리는 deltaMovement(비행 중에만 갱신 — 충돌 피해·로켓 가속에 쓴다). */
-    public double flyVx, flyVy, flyVz;
     private boolean sharedFlagsForce;
 
     public void setJumping(boolean v) { inputJumping = v; }
@@ -2245,7 +2213,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void forceSharedFlagsResend() { sharedFlagsForce = true; }
 
     /** 서버가 아는 deltaMovement: 비행 중이면 굴리는 값, 아니면 마지막 이동 패킷 변위. */
-    public double[] serverMovement() { return fallFlying ? new double[] {flyVx, flyVy, flyVz} : knownMovement(); }
+    public double[] serverMovement() { return fallFlying ? motion.velocity() : knownMovement(); }
 
     private org.domi.furnace.server.block.Pos sentSleepingPos;
 
@@ -3083,7 +3051,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
         if (org.domi.furnace.server.menu.Stacks.isSameItemSameComponents(oldItem, newItem) || oldItem.isEmpty() && newItem.isEmpty()) return;
         if (vitals().tickCount() == 0 || gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-        boolean sound = !newItem.isEmpty() && DispenserEquip.equipableSlot(newItem) == slot;
+        var equip = org.domi.furnace.server.item.Equippable.of(newItem);
+        boolean sound = equip != null && equip.slot() == slot;
         boolean event = slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR;
         if (!sound && !event) return;
         if (sound) random().nextLong();   // playSeededSound 의 씨앗(엔티티 난수)
@@ -3091,7 +3060,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         Runnable effect = () -> {
             var level = currentLevel;
             if (level == null) return;
-            if (sound) level.playSound(null, x, y, z, org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(newItem)), "players", 1.0F, 1.0F);
+            if (sound) level.playSound(null, x, y, z, equip.equipSound(), "players", 1.0F, 1.0F);
             if (event) DispenserEquip.equipEvent(level, x, y, z, this, newItem);
         };
         if (ownerRegion == null) effect.run();
