@@ -1,5 +1,5 @@
 // 바닐라 MinecartFurnace: 석탄·숯 하나로 3600 틱(최대 32000) 연료. 연료가 있으면 플레이어 반대쪽으로 민다(PushX·PushZ).
-// 최고 속도 4(물속 3) 블록/초. 연기 입자 난수(4 분의 1)는 서버에서도 쓴다.
+// 최고 속도는 보통 수레의 절반(물속은 물속 속도의 3/4). 연기 입자 난수(4 분의 1)는 서버에서도 쓴다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.B;
@@ -15,7 +15,7 @@ public class MinecartFurnace extends AbstractMinecart {
     public static final int DATA_ID_FUEL = EntityDataIds.MinecartFurnace_DATA_ID_FUEL;
 
     private int fuel;
-    public double xPush, zPush;
+    public Vec3 push = Vec3.ZERO;
 
     public MinecartFurnace(ChunkLevel level, int id) { super(EntityType.FURNACE_MINECART, level, id); }
 
@@ -41,10 +41,7 @@ public class MinecartFurnace extends AbstractMinecart {
     public void tick() {
         super.tick();
         if (fuel > 0) fuel--;
-        if (fuel <= 0) {
-            xPush = 0.0;
-            zPush = 0.0;
-        }
+        if (fuel <= 0) push = Vec3.ZERO;
         setHasFuel(fuel > 0);
         if (hasFuel() && random.nextInt(4) == 0) {
             // addParticle(LARGE_SMOKE) — 서버에서는 보이지 않지만 난수는 쓴다
@@ -52,40 +49,25 @@ public class MinecartFurnace extends AbstractMinecart {
     }
 
     @Override
-    protected double getMaxSpeed() { return (isInWater() ? 3.0 : 4.0) / 20.0; }
+    protected double getMaxSpeed() { return isInWater() ? super.getMaxSpeed() * 0.75 : super.getMaxSpeed() * 0.5; }
 
-    /** moveAlongTrack: 그 뒤 미는 방향을 지금 속도 방향으로 돌린다(세기는 그대로). */
+    /** applyNaturalSlowdown: 미는 중이면 미는 방향을 지금 가는 쪽으로 돌려 0.8 배 + 미는 힘(물속 0.1 배), 아니면 0.98 배 — 그 뒤 기본 감속. */
     @Override
-    protected void moveAlongTrack(Pos pos, int state) {
-        super.moveAlongTrack(pos, state);
-        double v = vx() * vx() + vz() * vz();
-        double p = xPush * xPush + zPush * zPush;
-        if (p > 1.0E-4 && v > 0.001) {
-            double a = Math.sqrt(v), b = Math.sqrt(p);
-            xPush = vx() / a * b;
-            zPush = vz() / a * b;
+    protected Vec3 applyNaturalSlowdown(Vec3 v) {
+        Vec3 out;
+        if (push.lengthSqr() > 1.0E-7) {
+            push = calculateNewPushAlong(v);
+            out = new Vec3(v.x() * 0.8 + push.x(), v.y() * 0.0 + push.y(), v.z() * 0.8 + push.z());
+            if (isInWater()) out = out.scale(0.1);
+        } else {
+            out = v.multiply(0.98, 0.0, 0.98);
         }
+        return super.applyNaturalSlowdown(out);
     }
 
-    /** applyNaturalSlowdown: 미는 중이면 0.8 배 + 미는 방향 단위 벡터(물속 0.1 배), 아니면 0.98 배 — 그 뒤 기본 감속. */
-    @Override
-    protected void applyNaturalSlowdown() {
-        double d = xPush * xPush + zPush * zPush;
-        if (d > 1.0E-7) {
-            d = Math.sqrt(d);
-            xPush /= d;
-            zPush /= d;
-            double x = vx() * 0.8 + xPush, y = vy() * 0.0, z = vz() * 0.8 + zPush;
-            if (isInWater()) {
-                x *= 0.1;
-                y *= 0.1;
-                z *= 0.1;
-            }
-            setDeltaMovement(x, y, z);
-        } else {
-            setDeltaMovement(vx() * 0.98, vy() * 0.0, vz() * 0.98);
-        }
-        super.applyNaturalSlowdown();
+    /** calculateNewPushAlong: 움직이는 중이면 세기는 그대로 두고 속도의 축을 따라 민다. */
+    private Vec3 calculateNewPushAlong(Vec3 v) {
+        return push.horizontalDistanceSqr() > 1.0E-4 && v.horizontalDistanceSqr() > 0.001 ? push.projectedOn(v).normalize().scale(push.length()) : push;
     }
 
     /** interact: 석탄·숯이면 하나 써서(크리에이티브 제외) 연료 +3600, 연료가 있으면 플레이어 반대쪽으로 민다. */
@@ -93,14 +75,11 @@ public class MinecartFurnace extends AbstractMinecart {
         var inv = p.inventory();
         int slot = hand == 0 ? inv.heldWindowSlot() : 45;
         ItemStack s = inv.get(slot);
-        if ((B.holds(s, "coal") || B.holds(s, "charcoal")) && fuel + 3600 <= 32000) {
+        if (B.holdsTag(s, "minecraft:furnace_minecart_fuel") && fuel + 3600 <= 32000) {
             if (!p.hasInfiniteMaterials()) inv.set(slot, s.withCount(s.count() - 1));
             fuel += 3600;
         }
-        if (fuel > 0) {
-            xPush = x() - p.x();
-            zPush = z() - p.z();
-        }
+        if (fuel > 0) push = new Vec3(x() - p.x(), 0.0, z() - p.z());
         return true;
     }
 
@@ -113,16 +92,15 @@ public class MinecartFurnace extends AbstractMinecart {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putDouble("PushX", xPush);
-        tag.putDouble("PushZ", zPush);
+        tag.putDouble("PushX", push.x());
+        tag.putDouble("PushZ", push.z());
         tag.putShort("Fuel", (short) fuel);
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        xPush = tag.getDouble("PushX");
-        zPush = tag.getDouble("PushZ");
+        push = new Vec3(tag.getDouble("PushX"), 0.0, tag.getDouble("PushZ"));
         fuel = tag.getShort("Fuel");
     }
 }

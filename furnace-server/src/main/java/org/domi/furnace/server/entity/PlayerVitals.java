@@ -2712,12 +2712,12 @@ public class PlayerVitals {
 
     /**
      * Paper removeAllEffects(원인): 효과마다 EntityPotionEffectEvent(CLEARED)를 내고 취소되지 않은 것만 지운다.
-     * 돌려줌: 있던 효과 수(취소된 것 포함 — Paper 는 "하나라도 있었는가").
+     * 돌려줌: 지운 효과 수.
      */
     public int removeAllEffects(Cause cause) {
         java.util.List<MobEffectInstance> all;
         synchronized (this) { all = new java.util.ArrayList<>(effects.values()); }
-        boolean any = false;
+        int removed = 0;
         for (MobEffectInstance e : all) {
             synchronized (this) { if (effects.get(e.effect()) != e) continue; }
             if (potionCancelled(e, cause, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.CLEARED)) continue;
@@ -2725,12 +2725,12 @@ public class PlayerVitals {
                 if (effects.get(e.effect()) != e) continue;
                 effects.remove(e.effect());
                 onEffectRemovedLocked(e);
-                any = true;
+                removed++;
             }
         }
         flushEffectPackets();
-        if (any) notifyEffectsChanged();
-        return all.size();
+        if (removed > 0) notifyEffectsChanged();
+        return removed;
     }
 
     private void onEffectRemovedLocked(MobEffectInstance e) {

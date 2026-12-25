@@ -938,6 +938,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** ServerPlayer.getLastClientInput 의 비트. */
     public int clientInput() { return clientInput; }
 
+    /** ServerPlayer.getLastClientMoveIntent: 누른 이동 키가 가리키는 월드 방향(길이 1 이하). */
+    public Vec3 getLastClientMoveIntent() { return Entity.getInputVector(new Vec3(inputXxa, 0.0, inputZza), 1.0F, yaw()); }
+
     private static float axis(int keys, int plus, int minus) {
         boolean p = (keys & plus) != 0, m = (keys & minus) != 0;
         return p == m ? 0.0F : p ? 1.0F : -1.0F;
@@ -2485,10 +2488,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 바뀐 장비를 보는 사람에게(본인 제외 — 바닐라 ChunkMap.broadcast). */
     public void syncEquipment() {
+        ItemStack lastMain = lastEquipment(EquipmentSlot.MAINHAND), lastOff = lastEquipment(EquipmentSlot.OFFHAND);
         var changes = equipmentChanges();
         if (changes != null) {
             pairingEquipmentSnap = buildPairingEquipment();
-            vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, changes));
+            if (LivingEntity.handSwap(changes, lastMain, lastOff)) {
+                vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, LivingEntity.HAND_SWAP_EVENT));
+            }
+            if (!changes.isEmpty()) vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, changes));
         }
         syncAttributes();
     }
@@ -4020,15 +4027,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public boolean isOnPortalCooldown() { return portalCooldown > 0; }
 
-    /** Entity.setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
+    /** Entity.setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 다른 포털이면 새로 시작, 같은 포털이면 이번 틱에 처음 닿은 자리만 적는다. */
     public void setAsInsidePortal(Portal portal, org.domi.furnace.server.block.Pos pos) {
         if (isOnPortalCooldown()) {
             portalCooldown = DIMENSION_CHANGING_DELAY;
-        } else if (portalProcess != null && portalProcess.isSamePortal(portal)) {
+        } else if (portalProcess == null || !portalProcess.isSamePortal(portal)) {
+            portalProcess = new PortalProcessor(portal, pos);
+        } else if (!portalProcess.isInsidePortalThisTick()) {
             portalProcess.updateEntryPosition(pos);
             portalProcess.setAsInsidePortalThisTick(true);
-        } else {
-            portalProcess = new PortalProcessor(portal, pos);
         }
     }
 
@@ -4166,6 +4173,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 마지막으로 받은 이동 패킷의 이동량(블록/틱) — 던지기 속도에 더해진다(바닐라 getKnownMovement). */
     public double[] knownMovement() { return new double[] {moveDx, moveDy, moveDz}; }
+
+    /** ServerPlayer.getKnownMovement: 남이 조종하는 탈것에 탔으면 그 탈것의 것, 아니면 클라이언트가 마지막으로 알린 움직임. */
+    public Vec3 getKnownMovement() {
+        if (vehicle instanceof Entity v && v.getControllingPassenger() != this) return v.getKnownMovement();
+        return new Vec3(moveDx, moveDy, moveDz);
+    }
 
     /** 바닐라 setKnownMovement: 다음 이동 패킷이 덮어쓴다. */
     public void setKnownMovement(double[] v) { moveDx = v[0]; moveDy = v[1]; moveDz = v[2]; }

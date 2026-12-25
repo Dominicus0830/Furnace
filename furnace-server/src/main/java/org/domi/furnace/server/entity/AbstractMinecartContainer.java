@@ -80,14 +80,14 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
 
     /** applyNaturalSlowdown: 0.98 + (전리품 표가 없으면) (15 − 찬 정도 신호) × 0.001, 물속이면 0.95 배. 세로는 0. */
     @Override
-    protected void applyNaturalSlowdown() {
+    protected Vec3 applyNaturalSlowdown(Vec3 v) {
         float f = 0.98F;
         if (lootTable == null) {
             int i = 15 - redstoneSignal();
             f += i * 0.001F;
         }
         if (isInWater()) f *= 0.95F;
-        setDeltaMovement(vx() * f, vy() * 0.0, vz() * f);
+        return v.multiply(f, 0.0, f);
     }
 
     /** AbstractContainerMenu.getRedstoneSignalFromContainer(this). */

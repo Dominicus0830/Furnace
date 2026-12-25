@@ -19,6 +19,17 @@ public record Vec3(double x, double y, double z) {
 
     public Vec3 subtract(double dx, double dy, double dz) { return new Vec3(x - dx, y - dy, z - dz); }
 
+    public double lengthSqr() { return x * x + y * y + z * z; }
+
+    public double length() { return Math.sqrt(x * x + y * y + z * z); }
+
+    public double horizontalDistanceSqr() { return x * x + z * z; }
+
+    public Vec3 horizontal() { return new Vec3(x, 0.0, z); }
+
+    /** projectedOn(o): o 방향 성분(o 가 0 이면 그대로 o). */
+    public Vec3 projectedOn(Vec3 o) { return o.lengthSqr() == 0.0 ? o : o.scale(dot(o)).scale(1.0 / o.lengthSqr()); }
+
     /** normalize: 길이 1e-5F 미만이면 0. */
     public Vec3 normalize() {
         double d = Math.sqrt(x * x + y * y + z * z);

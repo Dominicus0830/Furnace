@@ -248,6 +248,19 @@ public final class EntityDataKeys {
         public static final EntityDataKey<Byte> FLAGS = k("AbstractArrow", "flags", EntityDataType.BYTE);
         /** 1.21.1 칸 9. */
         public static final EntityDataKey<Byte> PIERCE_LEVEL = k("AbstractArrow", "pierce_level", EntityDataType.BYTE);
+        /** 칸 10: 블록에 박혀 있는가. */
+        public static final EntityDataKey<Boolean> IN_GROUND = k("AbstractArrow", "in_ground", EntityDataType.BOOLEAN);
+    }
+
+    /** 바닐라 AbstractBoat(나무 종류별 배·뗏목과 상자 배). 나무 종류는 메타데이터가 아니라 엔티티 종류로 나뉜다. */
+    public static final class AbstractBoat {
+        private AbstractBoat() {}
+        /** 칸 11. */
+        public static final EntityDataKey<Boolean> PADDLE_LEFT = k("AbstractBoat", "paddle_left", EntityDataType.BOOLEAN);
+        /** 칸 12. */
+        public static final EntityDataKey<Boolean> PADDLE_RIGHT = k("AbstractBoat", "paddle_right", EntityDataType.BOOLEAN);
+        /** 칸 13. */
+        public static final EntityDataKey<Integer> BUBBLE_TIME = k("AbstractBoat", "bubble_time", EntityDataType.INT);
     }
 
     /** 바닐라 AbstractChestedHorse. */
@@ -326,7 +339,7 @@ public final class EntityDataKeys {
     /** 바닐라 Arrow. */
     public static final class Arrow {
         private Arrow() {}
-        /** 1.21.1 칸 10. */
+        /** 칸 11. */
         public static final EntityDataKey<Integer> EFFECT_COLOR = k("Arrow", "effect_color", EntityDataType.INT);
     }
 
@@ -362,19 +375,6 @@ public final class EntityDataKeys {
         private Blaze() {}
         /** 1.21.1 칸 16. */
         public static final EntityDataKey<Byte> FLAGS = k("Blaze", "flags", EntityDataType.BYTE);
-    }
-
-    /** 바닐라 Boat. */
-    public static final class Boat {
-        private Boat() {}
-        /** 1.21.1 칸 11. */
-        public static final EntityDataKey<Integer> TYPE = k("Boat", "type", EntityDataType.INT);
-        /** 1.21.1 칸 12. */
-        public static final EntityDataKey<Boolean> PADDLE_LEFT = k("Boat", "paddle_left", EntityDataType.BOOLEAN);
-        /** 1.21.1 칸 13. */
-        public static final EntityDataKey<Boolean> PADDLE_RIGHT = k("Boat", "paddle_right", EntityDataType.BOOLEAN);
-        /** 1.21.1 칸 14. */
-        public static final EntityDataKey<Integer> BUBBLE_TIME = k("Boat", "bubble_time", EntityDataType.INT);
     }
 
     /** 바닐라 Bogged. */
@@ -420,11 +420,11 @@ public final class EntityDataKeys {
     /** 바닐라 Dolphin. */
     public static final class Dolphin {
         private Dolphin() {}
-        /** 1.21.1 칸 16. */
+        /** 칸 17. */
         public static final EntityDataKey<BlockPos> TREASURE_POS = k("Dolphin", "treasure_pos", EntityDataType.BLOCK_POS);
-        /** 1.21.1 칸 17. */
+        /** 칸 18. */
         public static final EntityDataKey<Boolean> GOT_FISH = k("Dolphin", "got_fish", EntityDataType.BOOLEAN);
-        /** 1.21.1 칸 18. */
+        /** 칸 19. */
         public static final EntityDataKey<Integer> MOISTNESS_LEVEL = k("Dolphin", "moistness_level", EntityDataType.INT);
     }
 
@@ -528,7 +528,7 @@ public final class EntityDataKeys {
     /** 바닐라 GlowSquid. */
     public static final class GlowSquid {
         private GlowSquid() {}
-        /** 1.21.1 칸 16. */
+        /** 칸 17. */
         public static final EntityDataKey<Integer> DARK_TICKS_REMAINING = k("GlowSquid", "dark_ticks_remaining", EntityDataType.INT);
     }
 
@@ -737,6 +737,13 @@ public final class EntityDataKeys {
         public static final EntityDataKey<Boolean> IS_CELEBRATING = k("Raider", "is_celebrating", EntityDataType.BOOLEAN);
     }
 
+    /** 바닐라 Salmon. */
+    public static final class Salmon {
+        private Salmon() {}
+        /** 칸 17: 크기 이름(small·medium·large). */
+        public static final EntityDataKey<String> TYPE = k("Salmon", "type", EntityDataType.STRING);
+    }
+
     /** 바닐라 Sheep. */
     public static final class Sheep {
         private Sheep() {}
@@ -829,9 +836,9 @@ public final class EntityDataKeys {
     /** 바닐라 ThrownTrident. */
     public static final class ThrownTrident {
         private ThrownTrident() {}
-        /** 1.21.1 칸 10. */
+        /** 칸 11. */
         public static final EntityDataKey<Byte> LOYALTY = k("ThrownTrident", "loyalty", EntityDataType.BYTE);
-        /** 1.21.1 칸 11. */
+        /** 칸 12. */
         public static final EntityDataKey<Boolean> FOIL = k("ThrownTrident", "foil", EntityDataType.BOOLEAN);
     }
 
