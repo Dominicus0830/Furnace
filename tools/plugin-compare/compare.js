@@ -112,7 +112,7 @@ class Server {
 // 한 쪽(Paper 또는 Furnace) 실행에서 관측한 것. 각본 단계마다 칸 하나.
 class Record {
   constructor () { this.steps = []; this.open('기동') }
-  open (label) { this.current = { label, chat: [], actionbar: [], title: [], sound: [], block: {}, log: [], error: [], state: null }; this.steps.push(this.current) }
+  open (label) { this.current = { label, chat: [], actionbar: [], title: [], sound: [], block: {}, payload: [], log: [], error: [], state: null }; this.steps.push(this.current) }
   push (kind, value) { this.current[kind].push(value) }
   log (line) {
     if (/\b(ERROR|SEVERE|FATAL|WARN)\b|Exception|^\s+at |Caused by:/.test(line)) this.current.log.push(line)
@@ -200,6 +200,11 @@ async function connect (server, name, record, version = '1.21.1') {
   bot._client.on('set_title_subtitle', p => record.push('title', 'subtitle ' + text(p.text, bot)))
   bot.on('soundEffectHeard', s => record.push('sound', s))
   bot.on('blockUpdate', (before, after) => { if (after && (!before || before.stateId !== after.stateId)) record.current.block[`${after.position.x},${after.position.y},${after.position.z}`] = `${after.name} ${JSON.stringify(after.getProperties())}` })
+  bot._client.on('custom_payload', p => {
+    if (p.channel === 'minecraft:brand') return
+    const data = p.channel === 'minecraft:register' ? String(p.data).split(/[\0,]/).filter(Boolean).sort().join(' ') : `${p.data.length}바이트 ${p.data.toString('hex').slice(0, 96)}`
+    record.push('payload', `${p.channel} ${data}`)
+  })
   bot.on('kicked', reason => record.push('error', 'kicked ' + text(reason, bot)))
   bot.on('error', error => record.push('error', String(error.message)))
   bot.on('end', reason => { bot.gone = true; if (!bot.leaving) record.push('error', 'disconnected ' + reason) })
@@ -215,6 +220,8 @@ async function act (step, ctx) {
   const bot = ctx.bots[step.bot || ctx.first]
   if (step.console !== undefined) ctx.server.console(step.console)
   else if (step.chat !== undefined) bot.chat(step.chat)
+  else if (step.register) bot._client.write('custom_payload', { channel: 'minecraft:register', data: Buffer.from(step.register.join('\0')) })
+  else if (step.payload) bot._client.write('custom_payload', { channel: step.payload.channel, data: Buffer.from(step.payload.hex || '', 'hex') })
   else if (step.join) ctx.bots[step.join] = await connect(ctx.server, step.join, ctx.record, step.version)
   else if (step.quit) { const b = ctx.bots[step.quit]; b.leaving = true; b.quit(); delete ctx.bots[step.quit] }
   else if (step.move) {

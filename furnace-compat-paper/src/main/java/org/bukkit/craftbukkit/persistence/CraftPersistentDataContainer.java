@@ -121,6 +121,82 @@ public class CraftPersistentDataContainer extends io.papermc.paper.persistence.P
     /** Paper {@code getTag}: 항목 하나의 값(사본, 없으면 null). */
     public net.minecraft.nbt.Tag getTag(String key) { return toTagCompound().get(key); }
 
+    /**
+     * Paper {@code getRaw()}: 항목 지도. 플러그인(NBT-API)이 이 지도를 직접 고치므로 읽기·쓰기가 몸에 바로 닿는 보기다.
+     * 값은 사본이라 꺼낸 태그를 고친 뒤에는 다시 {@code put} 해야 남는다.
+     */
+    public java.util.Map<String, net.minecraft.nbt.Tag> getRaw() {
+        return new java.util.AbstractMap<>() {
+            @Override
+            public java.util.Set<Entry<String, net.minecraft.nbt.Tag>> entrySet() {
+                return new java.util.AbstractSet<>() {
+                    @Override
+                    public java.util.Iterator<Entry<String, net.minecraft.nbt.Tag>> iterator() {
+                        net.minecraft.nbt.CompoundTag now = toTagCompound();
+                        java.util.Iterator<String> keys = new java.util.ArrayList<>(now.getAllKeys()).iterator();
+                        return new java.util.Iterator<>() {
+                            private String last;
+
+                            @Override
+                            public boolean hasNext() { return keys.hasNext(); }
+
+                            @Override
+                            public Entry<String, net.minecraft.nbt.Tag> next() {
+                                last = keys.next();
+                                return new SimpleEntry<>(last, now.get(last)) {
+                                    @Override
+                                    public net.minecraft.nbt.Tag setValue(net.minecraft.nbt.Tag value) {
+                                        CraftPersistentDataContainer.this.put(getKey(), value);
+                                        return super.setValue(value);
+                                    }
+                                };
+                            }
+
+                            @Override
+                            public void remove() {
+                                if (last == null) throw new IllegalStateException();
+                                removeRaw(last);
+                                last = null;
+                            }
+                        };
+                    }
+
+                    @Override
+                    public int size() { return toTagCompound().getAllKeys().size(); }
+                };
+            }
+
+            @Override
+            public net.minecraft.nbt.Tag get(Object key) { return key instanceof String k ? getTag(k) : null; }
+
+            @Override
+            public boolean containsKey(Object key) { return get(key) != null; }
+
+            @Override
+            public net.minecraft.nbt.Tag put(String key, net.minecraft.nbt.Tag value) {
+                net.minecraft.nbt.Tag before = getTag(key);
+                CraftPersistentDataContainer.this.put(key, value);
+                return before;
+            }
+
+            @Override
+            public net.minecraft.nbt.Tag remove(Object key) {
+                net.minecraft.nbt.Tag before = get(key);
+                if (before != null) removeRaw((String) key);
+                return before;
+            }
+        };
+    }
+
+    private void removeRaw(String key) {
+        if (body instanceof org.domi.furnace.compat.paper.PdcBody b) {
+            b.removeRaw(key);
+            return;
+        }
+        NamespacedKey parsed = NamespacedKey.fromString(key);
+        if (parsed != null) body.remove(parsed);
+    }
+
     @Override
     public boolean equals(Object o) { return o instanceof CraftPersistentDataContainer c && body.equals(c.body); }
 

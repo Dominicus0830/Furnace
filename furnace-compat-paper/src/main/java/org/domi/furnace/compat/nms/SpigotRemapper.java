@@ -79,7 +79,7 @@ final class SpigotRemapper extends Remapper {
     private String inheritedField(String owner, String name, String descriptor) {
         if (ownHeads == null) return name;
         for (String a : nmsAncestors(owner, name + ' ' + descriptor)) {
-            String r = mappings.mapFieldInherited(a, name, this::supers);
+            String r = mappings.mapFieldInherited(a, name, descriptor, this::supers);
             if (r != null) return r;
         }
         return name;

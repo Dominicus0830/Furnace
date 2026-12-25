@@ -38,7 +38,7 @@ final class NbtPersistentData implements PersistentDataContainer {
 
     @Override
     public Object raw(String key) {
-        Object v = tag.tags().get(PersistentDataType.checkKey(key));
+        Object v = tag.tags().get(rawKey(key));
         return v == null ? null : toRaw(v);
     }
 
@@ -139,6 +139,12 @@ final class NbtPersistentData implements PersistentDataContainer {
     @Override
     public boolean isEmpty() { return tag.tags().isEmpty(); }
 
+    /** 종류 없는 읽기·쓰기의 키: Paper 는 원시 지도에 "namespace:path" 꼴이 아닌 이름도 담는다(NBT-API 가 쓴다). 종류 있는 접근만 꼴을 따진다. */
+    private static String rawKey(String key) {
+        if (key == null) throw new IllegalArgumentException("the key is null");
+        return key;
+    }
+
     private void writable() {
         if (readOnly) throw new UnsupportedOperationException("this is a read-only copy - edit it inside editPersistentData");
     }
@@ -154,7 +160,7 @@ final class NbtPersistentData implements PersistentDataContainer {
     @Override
     public void setRaw(String key, Object value) {
         writable();
-        PersistentDataType.checkKey(key);
+        rawKey(key);
         if (value == null) throw new IllegalArgumentException("the value is null - use remove to delete");
         tag.tags().put(key, rawToNbt(value));
     }
@@ -182,7 +188,7 @@ final class NbtPersistentData implements PersistentDataContainer {
     @Override
     public void remove(String key) {
         writable();
-        tag.tags().remove(PersistentDataType.checkKey(key));
+        tag.tags().remove(rawKey(key));
     }
 
     @Override

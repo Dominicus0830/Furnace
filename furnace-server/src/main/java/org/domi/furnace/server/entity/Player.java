@@ -723,17 +723,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * ServerPlayer.startRiding. 플레이어 위에 타면 바닐라처럼 그 자리에서 탈것 위로 옮기고 보정 텔레포트를 보낸 뒤 탈것의 상태 효과를 알린다
-     * (엔티티 탈것은 다음 탑승 틱이 자리를 맞추고, 효과는 추적기가 보는 사람 모두에게 이미 보낸다).
+     * ServerPlayer.startRiding. 바닐라처럼 그 자리에서 탈것 위로 옮기고 보정 텔레포트를 보낸다. 플레이어 위에 타면 탈것의 상태 효과도 알린다
+     * (엔티티 탈것의 효과는 추적기가 보는 사람 모두에게 이미 보낸다).
      */
     @Override
     public boolean startRiding(Rider v, boolean force) {
         if (!Entity.mount(this, v, force)) return false;
-        if (v instanceof Player vp) {
-            vp.positionRider(this);
-            correctTo(x, y, z, yaw, pitch);
-            for (var pkt : vp.vitals().effectPackets()) send(pkt);
-        }
+        v.positionRider(this);
+        correctTo(x, y, z, yaw, pitch);
+        if (v instanceof Player vp) for (var pkt : vp.vitals().effectPackets()) send(pkt);
         return true;
     }
 
@@ -749,11 +747,23 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     @Override public void setDismountReason(org.domi.furnace.api.event.entity.DismountReason reason) { dismountReason = reason; }
 
+    private static final double[] DISMOUNTING = new double[0];
+    /** 내림 이벤트 동안만 non-null: 그사이 요청된 보정 텔레포트 목적지(없으면 {@link #DISMOUNTING}). region 스레드 전용. */
+    private double[] dismountCorrection;
+
     /** ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo(연결이 순간이동시킨다). */
     @Override
     public void stopRiding() {
         Rider v = vehicle;
-        Entity.unlinkVehicle(this);
+        double[] before = dismountCorrection;
+        dismountCorrection = DISMOUNTING;
+        double[] moved;
+        try {
+            Entity.unlinkVehicle(this);
+        } finally {
+            moved = dismountCorrection;
+            dismountCorrection = before;
+        }
         if (v == null || v == vehicle) return;
         if (v instanceof Player vp) {
             // 내린 사람에게 먼저 알린다 — 클라이언트가 아직 탄 줄 알면 아래 텔레포트한 자리를 탈것 위로 되돌린다. 나머지 보는 사람은 틱 끝(Region.syncPlayerPassengers)
@@ -761,6 +771,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             for (var e : vp.vitals().activeEffects()) send(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(vp.entityId(), e.effect().registryId()));
         }
         Vec3 p = Entity.dismountSpot(this, v);
+        // 내림 이벤트에서 플러그인이 플레이어를 옮기고 탈것을 지웠으면(GSit) 바닐라처럼 옮긴 자리에서 내린다 — 보정 텔레포트는 연결 스레드가 나중에 반영한다
+        if (moved != DISMOUNTING && v.isRemoved()) p = new Vec3(moved[0], Math.max(moved[1], v.y()), moved[2]);
         pending = null;
         setRidingPos(p.x(), p.y(), p.z());
         if (!isDisconnected()) teleportTo(p.x(), p.y(), p.z());   // 함께 끊겼으면(서버 종료) 보낼 연결이 없다
@@ -2356,7 +2368,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void timeEntitySatOnShoulder(long t) { synchronized (shoulderLock) { timeEntitySatOnShoulder = t; } }
 
-    private static boolean shoulderDiffers(org.domi.furnace.server.net.io.nbt.NbtCompound a, org.domi.furnace.server.net.io.nbt.NbtCompound b) {
+    public static boolean shoulderDiffers(org.domi.furnace.server.net.io.nbt.NbtCompound a, org.domi.furnace.server.net.io.nbt.NbtCompound b) {
         boolean ea = a == null || a.tags().isEmpty(), eb = b == null || b.tags().isEmpty();
         return !(ea && eb) && a != b;
     }
@@ -2386,6 +2398,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** ServerPlayer.updateOptions: 스킨 부위 비트와 주 손(0 왼손, 1 오른손). */
     public void setMainArm(int arm) { mainArm = (byte) (arm == 0 ? 0 : 1); }
+    public byte skinParts() { return skinParts; }
+    public void setSkinParts(int parts) { skinParts = (byte) parts; }
+    /** 플러그인의 entityData 어깨 칸 쓰기(Paper 처럼 값만 바꾼다 — 비우면 어깨의 앵무새는 되돌아오지 않는다). */
+    public void nmsShoulder(boolean left, org.domi.furnace.server.net.io.nbt.NbtCompound t) { if (left) setShoulderLeft(t); else setShoulderRight(t); }
 
     public void clientOptions(int skinParts, int mainArm) {
         this.skinParts = (byte) skinParts;
@@ -3943,6 +3959,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 서버 보정 텔레포트(이동 검증 되돌림 등) — 플러그인 이벤트를 거치지 않는다(취소되면 클라이언트와 위치가 영구히 어긋난다). */
     public void correctTo(double x, double y, double z, float yaw, float pitch) {
+        if (dismountCorrection != null) dismountCorrection = new double[] {x, y, z};
         var t = teleporter;
         if (t != null) t.accept(new double[] {x, y, z, yaw, pitch});
     }
