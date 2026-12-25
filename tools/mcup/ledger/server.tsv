@@ -155,6 +155,8 @@ aa4b689eff4b	4723ca74cfba	옮김	사람	function.FunctionManager
 eeac555d509c	07361303b6c2	옮김	사람	function.FunctionManager
 a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
 2fbbf879c3cc	11baa81fb5e6	옮김	이름	item.DataComponents#<clinit>
+2fbbf879c3cc	ea0c43bc8b9d	옮김	사람	item.DataComponents
+98099ec7d0c3	8cc2168a2e13	옮김	이름	item.ItemTags#<clinit>
 5982edc80693	9518638513eb	옮김	사람	loot.EntityPredicate
 710326d66a45	f8f4abcb09fa	옮김	사람	loot.EntityPredicate
 79ff1511d119	2fce86c5dd8d	옮김	사람	loot.EntityPredicate
@@ -580,6 +582,18 @@ e1ceb2e73dad	e128a3fba100	해당없음	사람	색 계산 도우미가 ARGB 로 �
 f0353e32187a	b987e5a424c3	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f471970b02a8	ce596fc4cb0a	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 fa447a20e40f	f70812225947	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+6ba714d09490	5655b8353ef6	해당없음	사람	번역 빠짐 검사 — 개발용
+b8b02c0aa155	551e60e7d00f	해당없음	사람	번역 빠짐 검사 — 개발용
+4ff7cf719a7e	16072fd6f60e	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+640c4a953793	53d3e12b0d8f	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+f4b942bf3528	07bd6ab66664	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+cc4be244f15c	db1ec505ca5b	해당없음	사람	새로 만든 스택에만 불러 결과가 같다
+2af436482902	bf2466179f29	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
+3cd2cbb3b177	e4c24c08abe0	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
+60696ddd218b	8e70d7c6139d	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
+7cd510eed781	620e73ed94fe	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
+8941a2d35147	8ac175f65f4a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
+a11525836573	4c2e32f189ab	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 b6e6b024df58	585daf79600a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 f0758f8a2a11	3ee025b94529	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 090d21052e74	60d7510eef6e	해당없음	사람	소리 이벤트가 record 로 바뀐 것이며 번호와 패킷 바이트는 같다

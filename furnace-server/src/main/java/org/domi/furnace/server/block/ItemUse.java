@@ -920,6 +920,7 @@ public final class ItemUse {
             player.resyncHands();
             return InteractionResult.SUCCESS;
         }
+        rocket.applyOnProjectileSpawned(stack);
         player.awardStat("minecraft:used:minecraft:firework_rocket");
         if (!boost.consume() || player.isCreative()) {
             if (!boost.consume() && !player.isCreative()) player.resyncHands();
@@ -951,6 +952,7 @@ public final class ItemUse {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
+        rocket.applyOnProjectileSpawned(stack);
         if (consume) {
             if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         } else if (!player.isCreative()) player.resyncHands();
