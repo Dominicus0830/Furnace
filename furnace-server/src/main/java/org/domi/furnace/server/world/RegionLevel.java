@@ -123,7 +123,13 @@ public final class RegionLevel extends ChunkLevel {
     }
 
     @Override
-    protected void markDirty(int chunkX, int chunkZ) { region.markChunkDirty(new ChunkPos(chunkX, chunkZ)); }
+    protected void markDirty(int chunkX, int chunkZ) {
+        ChunkPos cp = lastDirty;   // 깔때기 수천 개가 같은 청크를 거듭 표시한다 — 좌표 객체를 다시 쓴다
+        if (cp.x() != chunkX || cp.z() != chunkZ) lastDirty = cp = new ChunkPos(chunkX, chunkZ);
+        region.markChunkDirty(cp);
+    }
+
+    private ChunkPos lastDirty = new ChunkPos(0, 0);
 
     @Override
     protected LightStaleChunks lightStale() { return world.lightStale(); }

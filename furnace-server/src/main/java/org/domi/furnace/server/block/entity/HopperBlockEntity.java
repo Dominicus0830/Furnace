@@ -171,8 +171,17 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
     private static int[] getSlots(Inv c, int dir) {
         int[] f = c.slotsForFace(dir);
         if (f != null) return f;
-        int[] a = new int[c.size()];
-        for (int i = 0; i < a.length; i++) a[i] = i;
+        int n = c.size();
+        return n < ALL_SLOTS.length ? ALL_SLOTS[n] : allSlots(n);
+    }
+
+    /** 면별 용기가 아닌 용기의 칸 번호 0..n-1(읽기만 한다) — 깔때기마다 틱마다 만들지 않게 큰 상자 크기까지 미리 둔다. */
+    private static final int[][] ALL_SLOTS = new int[55][];
+    static { for (int n = 0; n < ALL_SLOTS.length; n++) ALL_SLOTS[n] = allSlots(n); }
+
+    private static int[] allSlots(int n) {
+        int[] a = new int[n];
+        for (int i = 0; i < n; i++) a[i] = i;
         return a;
     }
 
