@@ -20,7 +20,16 @@ public final class FeatureFlags {
     private static volatile Set<String> enabled = DEFAULT;
 
     /** 이 서버 월드에 켜진 기능 플래그(데이터 팩 구성이 정해질 때마다 DataPackManager 가 건다). */
-    public static void install(Set<String> flags) { enabled = Set.copyOf(flags); }
+    public static void install(Set<String> flags) {
+        enabled = Set.copyOf(flags);
+        redstoneExperiments = enabled.contains(REDSTONE_EXPERIMENTS);
+    }
+
+    public static final String REDSTONE_EXPERIMENTS = "minecraft:redstone_experiments";
+    private static volatile boolean redstoneExperiments;
+
+    /** 레드스톤 실험 기능이 켜졌는가 — 이웃 갱신마다 물으므로 따로 들고 있다. */
+    public static boolean redstoneExperiments() { return redstoneExperiments; }
 
     /** 아이템·기능이 켜져 있는가(ItemStack.isItemEnabled / Level.enabledFeatures().contains). 바닐라 플래그는 늘 켜져 있다. */
     public static boolean isEnabled(String flag) { return VANILLA.equals(flag) || enabled.contains(flag); }

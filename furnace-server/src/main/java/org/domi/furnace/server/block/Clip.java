@@ -49,10 +49,14 @@ public final class Clip {
 
     /**
      * BlockGetter.clip(ClipContext(from, to, VISUAL, NONE, CollisionContext.empty())) — 시선 검사(시련 생성기·금고 감지기)처럼 시각 모양으로 본다.
-     * 바닐라에서 VISUAL 을 쓰는 곳은 모두 문맥 없음이다.
      */
     public static Result clipVisual(BlockLevel level, double fx, double fy, double fz, double tx, double ty, double tz) {
         return clip(level, fx, fy, fz, tx, ty, tz, FluidMode.NONE, VISUAL, CollisionContext.EMPTY);
+    }
+
+    /** 보는 엔티티의 문맥이 있는 시각 모양 검사(LivingEntity.isLookingAtMe — 삐걱이). */
+    public static Result clipVisual(BlockLevel level, CollisionContext ctx, double fx, double fy, double fz, double tx, double ty, double tz) {
+        return clip(level, fx, fy, fz, tx, ty, tz, FluidMode.NONE, VISUAL, ctx);
     }
 
     /**

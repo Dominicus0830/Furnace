@@ -72,10 +72,15 @@ public interface Targetable {
     default org.domi.furnace.server.scores.PlayerTeam team() { return null; }
 
     /**
-     * Entity.isAlliedTo(entity): 같은 팀이면 참(팀이 없으면 거짓). 길들인 동물·일러저·소환사가 덮어쓴다.
+     * Entity.isAlliedTo(entity): 자기 자신이거나, 둘 중 한쪽이라도 상대를 아군으로 보면 참. 덮어쓰지 않는다 — 종류별 규칙은 {@link #considersEntityAsAlly}.
      * 몹이 대상을 고를 때(TargetingConditions)·피해를 줄 때(쓸기·충격파·송곳니)의 아군 판정.
      */
     default boolean isAlliedTo(Targetable other) {
+        return other != null && (this == other || considersEntityAsAlly(other) || other.considersEntityAsAlly(this));
+    }
+
+    /** Entity.considersEntityAsAlly: 내 쪽에서 본 아군. 기본은 같은 팀(팀이 없으면 거짓)이고 길들인 동물·일러저·소환사가 덮어쓴다. */
+    default boolean considersEntityAsAlly(Targetable other) {
         var mine = team();
         return mine != null && other != null && mine.isAlliedTo(other.team());
     }

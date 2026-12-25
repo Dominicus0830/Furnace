@@ -115,6 +115,10 @@ public final class ItemEntity extends Entity {
     @Override
     protected double defaultGravity() { return 0.04; }
 
+    /** 타 없어질 때는 늘, 그 전에는 10틱마다. */
+    @Override
+    protected boolean shouldPlayLavaHurtSound() { return health <= 0 || tickCount % 10 == 0; }
+
     @Override
     public boolean fireImmune() { return !ItemTools.canBeHurtBy(getItem(), "in_fire") || super.fireImmune(); }
 
@@ -145,6 +149,7 @@ public final class ItemEntity extends Entity {
         if (noPhysics) moveTowardsClosestSpace(x(), (boundingBox().minY() + boundingBox().maxY()) / 2.0, z());
         if (!onGround() || vx() * vx() + vz() * vz() > 1.0E-5F || (tickCount + id()) % 4 == 0) {
             move(MOVER_SELF, vx(), vy(), vz());
+            applyEffectsFromBlocks();
             float f = 0.98F;
             if (frictionState == 1) f = 1.0F;
             else if (onGround()) f = frictionBelow() * 0.98F;

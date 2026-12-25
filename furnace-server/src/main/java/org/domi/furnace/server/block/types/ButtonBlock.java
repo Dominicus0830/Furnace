@@ -2,6 +2,7 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
 import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
@@ -10,6 +11,7 @@ import org.domi.furnace.server.block.BlockSetType;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -106,7 +108,9 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     private void updateNeighbours(int state, BlockLevel level, Pos pos) {
-        level.updateNeighborsAt(pos, block);
-        level.updateNeighborsAt(pos.relative(Dir.opposite(getConnectedDirection(state))), block);
+        int back = Dir.opposite(getConnectedDirection(state));
+        Orientation o = ExperimentalRedstoneUtils.initialOrientation(level, back, Dir.horizontal(back) ? Dir.UP : Dir.byName(FACING.valueName(state)));
+        level.updateNeighborsAt(pos, block, o);
+        level.updateNeighborsAt(pos.relative(back), block, o);
     }
 }

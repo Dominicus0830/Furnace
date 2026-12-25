@@ -1,8 +1,8 @@
-// 폭발이 레벨 난수를 바닐라 1.21.1 서버와 같은 횟수·순서로 쓰는가, 부술 칸 순서(섞기 전 HashSet 순서 + Util.shuffle)가 같은가.
-// 바닐라 모형은 1.21.1 소스(Explosion.explode·finalizeExplosion, ServerLevel.explode, Util.shuffle, Vec3i.hashCode)를 그대로 옮긴 것이고,
+// 폭발이 레벨 난수를 바닐라 1.21.3 서버와 같은 횟수·순서로 쓰는가, 부술 칸 순서(섞기 전 HashSet 순서 + Util.shuffle)가 같은가.
+// 바닐라 모형은 1.21.3 소스(ServerExplosion.explode, ServerLevel.explode, Util.shuffle, Vec3i.hashCode)를 그대로 옮긴 것이고,
 // 난수는 java.util.Random(바닐라 LegacyRandomSource 의 nextFloat·nextInt(bound) 와 같은 LCG)으로 Furnace 구현과 따로 돌린다.
-// 바닐라 서버의 폭발은 레벨 난수를 ① 광선마다 nextFloat 한 번 ② interactsWithBlocks 면 Util.shuffle 만 쓴다:
-// 소리는 isClientSide 에서만(서버는 ClientboundExplodePacket 에 실어 보냄), 불은 폭발 자신의 난수(Explosion.random)를 쓴다.
+// 바닐라 서버의 폭발은 레벨 난수를 ① 광선마다 nextFloat 한 번 ② interactsWithBlocks 면 Util.shuffle ③ 불 폭발이면 칸마다 nextInt(3) 만 쓴다:
+// 소리는 isClientSide 에서만(서버는 ClientboundExplodePacket 에 실어 보냄).
 package org.domi.furnace.server.block;
 
 import org.domi.furnace.api.GameVersion;
@@ -66,6 +66,16 @@ class ExplosionVanillaRandomTest {
      * getBlockExplosionResistance 가 Optional.empty() 라 광선 세기가 걸음마다 0.225 씩만 준다. 공기 칸도 toBlow 에 들어간다.
      */
     static List<BP> vanillaToBlow(Random r, double x, double y, double z, float radius) {
+        List<BP> list = vanillaRays(r, x, y, z, radius);
+        for (int n = list.size(); n > 1; n--) {   // Util.shuffle
+            int j = r.nextInt(n);
+            list.set(n - 1, list.set(j, list.get(n - 1)));
+        }
+        return list;
+    }
+
+    /** 섞기 전 목록(calculateExplodedPositions). */
+    private static List<BP> vanillaRays(Random r, double x, double y, double z, float radius) {
         Set<BP> set = new HashSet<>();
         for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) for (int k = 0; k < 16; k++) {
             if (i != 0 && i != 15 && j != 0 && j != 15 && k != 0 && k != 15) continue;
@@ -85,15 +95,10 @@ class ExplosionVanillaRandomTest {
                 pz += dz * 0.30000001192092896;
             }
         }
-        List<BP> list = new ArrayList<>(set);   // ObjectArrayList.addAll(HashSet) = 그 반복 순서
-        for (int n = list.size(); n > 1; n--) {   // Util.shuffle
-            int j = r.nextInt(n);
-            list.set(n - 1, list.set(j, list.get(n - 1)));
-        }
-        return list;
+        return new ArrayList<>(set);   // ObjectArrayList(HashSet) = 그 반복 순서
     }
 
-    /** Paper(CraftBukkit) finalizeExplosion: 섞은 목록을 뒤에서부터 훑어 공기가 아닌 칸만 남긴다(isAir 는 칸마다 시험이 정한다). */
+    /** Paper(CraftBukkit) interactWithBlocks: 섞은 목록을 뒤에서부터 훑어 공기가 아닌 칸만 남긴다(isAir 는 칸마다 시험이 정한다). */
     static List<BP> paperBlockList(List<BP> shuffled, java.util.function.Predicate<BP> air) {
         List<BP> out = new ArrayList<>(shuffled.size());
         for (int i = shuffled.size() - 1; i >= 0; i--) if (!air.test(shuffled.get(i))) out.add(shuffled.get(i));
@@ -128,7 +133,7 @@ class ExplosionVanillaRandomTest {
         SeededLevel level = new SeededLevel(1L);
         level.explode(null, 8.5, 100.5, 8.5, 3.0F, false, Explosion.BlockInteraction.DESTROY);
         level.explode(null, 8.5, 100.5, 8.5, 3.0F, false, Explosion.BlockInteraction.KEEP);
-        // 클라이언트는 ClientboundExplodePacket 의 소리로 재생한다(ClientPacketListener.handleExplosion → finalizeExplosion)
+        // 클라이언트는 ClientboundExplodePacket 의 소리로 재생한다(ClientPacketListener.handleExplosion)
         assertEquals(List.of(), level.sounds, "서버가 따로 소리 패킷을 보내면 클라이언트가 두 번 듣는다");
     }
 
@@ -151,10 +156,10 @@ class ExplosionVanillaRandomTest {
         SeededLevel level = new SeededLevel(seed);
         Explosion e = new Explosion(level, null, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK)
                 .withCalculator(new Explosion.WindCalculator(null), 0, 0, "minecraft:entity.wind_charge.wind_burst");
-        e.explode();
+        e.hurtPhase();
         // 광선은 공중에서, 섞은 뒤의 Paper 목록 단계는 모든 칸이 돌인 것으로 본다 — 목록이 섞은 순서를 뒤집은 것인지 본다
         level.solidView = org.domi.furnace.server.block.B.defaultState(org.domi.furnace.server.block.B.id("minecraft:stone"));
-        e.finalizeExplosion(false);
+        e.blockPhase();
 
         Random model = new Random(seed);
         List<BP> expected = vanillaToBlow(model, x, y, z, radius);
@@ -164,8 +169,8 @@ class ExplosionVanillaRandomTest {
     }
 
     @Test
-    void fireExplosion_doesNotUseLevelRandomForFire() {
-        // 바닐라 불 붙이기는 폭발 자신의 난수(Explosion.random)를 쓴다 → 레벨 난수는 불 없는 폭발과 같다
+    void fireExplosion_usesLevelRandomPerListedCell() {
+        // 불 자리는 목록의 칸마다 레벨 난수 nextInt(3) 한 번이다. 부수는 폭발의 목록에는 공기 칸이 없고(Paper), KEEP 은 섞지 않은 목록 그대로다
         long seed = 9L;
         double x = 8.5, y = 100.5, z = 8.5;
         SeededLevel level = new SeededLevel(seed);
@@ -173,11 +178,26 @@ class ExplosionVanillaRandomTest {
         Random model = new Random(seed);
         vanillaToBlow(model, x, y, z, 3.0F);
         assertEquals(model.nextInt(), level.random().nextInt());
+
+        level = new SeededLevel(seed);
+        level.explode(null, x, y, z, 3.0F, true, Explosion.BlockInteraction.KEEP);
+        model = new Random(seed);
+        int cells = vanillaRays(model, x, y, z, 3.0F).size();
+        assertTrue(cells > 300);
+        for (int i = 0; i < cells; i++) model.nextInt(3);
+        assertEquals(model.nextInt(), level.random().nextInt());
     }
 
     @Test
-    void keepExplosion_clearsToBlowAfterFinalize() {
-        // 바닐라 ServerLevel.explode: interactsWithBlocks() 가 거짓이면 clearToBlow() — 패킷도 빈 목록으로 나간다
+    void tinyExplosion_doesNothing() {
+        // Paper: 반경 0.1 미만이면 난수도 쓰지 않는다
+        SeededLevel level = new SeededLevel(3L);
+        level.explode(null, 8.5, 100.5, 8.5, 0.05F, true, Explosion.BlockInteraction.DESTROY);
+        assertEquals(new Random(3L).nextInt(), level.random().nextInt());
+    }
+
+    @Test
+    void keepExplosion_reportsNoBlownBlocks() {
         SeededLevel level = new SeededLevel(5L);
         Explosion e = level.explode(null, 8.5, 100.5, 8.5, 3.0F, false, Explosion.BlockInteraction.KEEP);
         assertEquals(List.of(), e.toBlow());

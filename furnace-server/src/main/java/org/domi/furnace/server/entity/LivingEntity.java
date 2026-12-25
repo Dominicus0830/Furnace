@@ -38,6 +38,63 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** Paper LivingEntity.bukkitPickUpLoot: 몹이 아닌 생물의 줍기 허용(플러그인 값만 — 몹은 Mob.canPickUpLoot). */
     public boolean bukkitPickUpLoot;
 
+    /** 떨어진 아이템을 줍는가. 몹만 켤 수 있다. */
+    public boolean canPickUpLoot() { return false; }
+
+    /** 발사기가 이 칸(비어 있고 쓸 수 있는)에 장비를 입힐 수 있는가. */
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return true; }
+
+    /** 지금 중력: 떨어지는 중에 느린 낙하 효과가 있으면 0.01 까지만. */
+    protected double getEffectiveGravity() {
+        double g = isNoGravity() ? 0.0 : attributeValue(Attribute.GRAVITY);
+        return vy() <= 0.0 && hasEffect(org.domi.furnace.server.effect.MobEffect.SLOW_FALLING) ? Math.min(g, 0.01) : g;
+    }
+
+    /** 플레이어 looker 가 나의 높이 eyeYs 가운데 하나를 바라보고 있고 그 사이가 막히지 않았는가. scaled 면 멀수록 더 정확히 봐야 한다. */
+    public boolean isLookingAtMe(Player looker, double tolerance, boolean scaled, boolean visual, java.util.function.Predicate<Player> filter, double... eyeYs) {
+        if (!filter.test(looker)) return false;
+        double[] v = org.domi.furnace.server.block.Clip.viewVector(looker.pitch(), looker.yaw());
+        Vec3 view = new Vec3(v[0], v[1], v[2]).normalize();
+        for (double eyeY : eyeYs) {
+            Vec3 to = new Vec3(x() - looker.x(), eyeY - looker.eyeY(), z() - looker.z());
+            double len = Math.sqrt(to.x() * to.x() + to.y() * to.y() + to.z() * to.z());
+            if (view.dot(to.normalize()) > 1.0 - tolerance / (scaled ? len : 1.0)) {
+                return looker.dimension().equals(level.dimension())
+                        && lineOfSight(level, org.domi.furnace.server.block.CollisionContext.of(looker), looker.x(), looker.eyeY(), looker.z(), x(), eyeY, z(), visual);
+            }
+        }
+        return false;
+    }
+
+    /** 시선을 숨기는 것(조각된 호박 등 #gaze_disguise_equipment)을 머리에 쓰지 않은 플레이어인가. */
+    public static boolean notWearingDisguise(Player p) {
+        return !org.domi.furnace.server.item.ItemTags.is(p.equipment(EquipmentSlot.HEAD), "minecraft:gaze_disguise_equipment");
+    }
+
+    /** LivingEntity.hasLineOfSight 의 광선: 128칸 안이고 충돌 모양(visual 이면 보이는 모양)에 막히지 않는다. */
+    static boolean lineOfSight(ChunkLevel level, org.domi.furnace.server.block.CollisionContext ctx, double fx, double fy, double fz,
+                               double tx, double ty, double tz, boolean visual) {
+        double dx = tx - fx, dy = ty - fy, dz = tz - fz;
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 128.0) return false;
+        return (visual ? org.domi.furnace.server.block.Clip.clipVisual(level, ctx, fx, fy, fz, tx, ty, tz)
+                : org.domi.furnace.server.block.Clip.clipCollider(level, ctx, fx, fy, fz, tx, ty, tz)).miss();
+    }
+
+    /** 선물 전리품 표를 굴려 하나씩 넘긴다. 나온 것이 있으면 참. */
+    public final boolean dropFromGiftLootTable(String table, java.util.function.Consumer<ItemStack> drop) {
+        return dropEach(level.giftLoot(table, lootEntity(), x(), y(), z()), drop);
+    }
+
+    /** 가위질 전리품 표를 가위와 함께 굴려 하나씩 넘긴다. */
+    protected final void dropFromShearingLootTable(String table, ItemStack tool, java.util.function.Consumer<ItemStack> drop) {
+        dropEach(level.shearingLoot(table, lootEntity(), x(), y(), z(), tool), drop);
+    }
+
+    private static boolean dropEach(java.util.List<ItemStack> items, java.util.function.Consumer<ItemStack> drop) {
+        items.forEach(drop);
+        return !items.isEmpty();
+    }
+
     /** 마지막 피해량(바닐라 lastHurt). */
     public float lastHurt() { return lastHurt; }
 
@@ -149,7 +206,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     /** 서버가 AI 를 돌리는 쪽인가(isEffectiveAi — 서버에서는 항상). */
-    protected boolean isEffectiveAi() { return true; }
 
     protected LivingEntity(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
@@ -466,10 +522,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     /** LivingEntity.isBlocking: 쓰는 아이템이 방패(BLOCK 애니메이션)이고 72000 - 남은 틱 ≥ 5. */
-    public boolean isBlocking() {
-        if (!isUsingItem()) return false;
+    public boolean isBlocking() { return getItemBlockingWith() != null; }
+
+    /** 지금 막고 있는 방패(막는 중이 아니면 null). */
+    public ItemStack getItemBlockingWith() {
+        if (!isUsingItem()) return null;
         ItemStack s = getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldBlockingDelay;
+        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldBlockingDelay ? s : null;
     }
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸을 벗어나면 discard 가 아니라 out_of_world 4 피해(죽음 처리·무적 시간 창을 거친다). */
@@ -777,7 +836,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public boolean removeEffect(org.domi.furnace.server.effect.MobEffect effect, EntityPotionEffectEvent.Cause cause) {
         var e = removeEffectNoUpdate(effect, cause);
         if (e == null) return false;
-        onEffectRemoved(e);
+        onEffectsRemoved(java.util.List.of(e));
         return true;
     }
 
@@ -805,12 +864,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     public int removeAllEffects(EntityPotionEffectEvent.Cause cause) {
         int n = activeEffects.size();
+        var removed = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>(n);
         for (var e : new java.util.ArrayList<>(activeEffects.values())) {
             if (activeEffects.get(e.effect()) != e) continue;   // 앞선 구독자가 이미 바꿨다
             if (firePotion(e, null, cause, EntityPotionEffectEvent.Action.CLEARED)) continue;
             activeEffects.remove(e.effect());
-            onEffectRemoved(e);
+            removed.add(e);
         }
+        if (!removed.isEmpty()) onEffectsRemoved(removed);
         return n;
     }
 
@@ -857,14 +918,17 @@ public abstract class LivingEntity extends Entity implements Targetable {
     private boolean isTickingEffects;
     private final java.util.List<ProcessableEffect> effectsToProcess = new java.util.ArrayList<>();
 
-    protected void onEffectRemoved(org.domi.furnace.server.effect.MobEffectInstance e) {
+    /** LivingEntity.onEffectsRemoved: 목록에서 이미 빠진 효과들의 속성 수정자를 떼고 알린 뒤, 바뀐 속성을 한 번만 반영한다. */
+    protected void onEffectsRemoved(java.util.Collection<org.domi.furnace.server.effect.MobEffectInstance> removed) {
         updateEffectStatus();
-        for (Object[] m : e.effect().attributeModifiers()) {
-            Attribute a = Attribute.byName((String) m[0]);
-            if (a != null && attributes().get(a) != null) attributes().get(a).removeModifier((String) m[1]);
+        for (var e : removed) {
+            for (Object[] m : e.effect().attributeModifiers()) {
+                Attribute a = Attribute.byName((String) m[0]);
+                if (a != null && attributes().get(a) != null) attributes().get(a).removeModifier((String) m[1]);
+            }
+            if (tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(id(), e.effect().registryId()));
         }
         if (health() > maxHealth()) setHealth(maxHealth());
-        if (tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(id(), e.effect().registryId()));
     }
 
     /**
@@ -883,7 +947,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 if (!alive) {
                     if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
                         activeEffects.remove(e.effect());
-                        onEffectRemoved(e);
+                        onEffectsRemoved(java.util.List.of(e));
                     }
                 } else if (e.duration() % 600 == 0) {
                     if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
@@ -962,13 +1026,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /**
      * travelRidden(player, input): tickRidden 뒤, 서버에서는 조종이 클라이언트 쪽(isControlledByLocalInstance 거짓)이라
-     * 스스로 움직이지 않고 속도를 지운 채 칸 안 블록 동작만 본다. 위치는 move_vehicle 이 정한다.
+     * 스스로 움직이지 않고 속도만 지운다. 위치는 move_vehicle 이 정한다.
      */
     protected void travelRidden(Player p) {
         tickRidden(p);
-        calculateEntityAnimation(false);   // 바닐라 else 갈래(조종이 로컬 인스턴스가 아님): 애니메이션 → 속도 지우기 → 칸 안 블록
         setDeltaMovement(0.0, 0.0, 0.0);
-        checkInsideBlocks();
     }
 
     /** tickRidden(player, input): 탄 플레이어 쪽 회전 등(종류별). */
@@ -1471,12 +1533,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public void setDeathLootTableSeed(long seed) { deathLootTableSeed = seed; }
 
-    /** 종류의 기본 표: minecraft:entities/<이름>. */
+    /** 종류의 기본 표: minecraft:entities/<이름>. 표가 없는 종류는 null 이고 아무것도 떨구지 않는다. */
     public String lootTable() { return "minecraft:entities/" + type.name().substring("minecraft:".length()); }
 
     protected void dropFromLootTable(Damage source, boolean byPlayer) {
+        String table = deathLootTable != null ? deathLootTable : lootTable();
+        if (table == null) return;
         Player killer = byPlayer ? lastHurtByPlayer : null;
-        for (ItemStack s : level.entityDrops(deathLootTable != null ? deathLootTable : lootTable(), lootEntity(), x(), y(), z(), source.type(), killer, killer, deathLootTableSeed)) spawnAtLocation(s);
+        for (ItemStack s : level.entityDrops(table, lootEntity(), x(), y(), z(), source.type(), killer, killer, deathLootTableSeed)) spawnAtLocation(s);
     }
 
     protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {}
@@ -1823,7 +1887,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
         } else if (isEffectiveAi()) {
             serverAiStep();
         }
-        if (isSensitiveToWater() && isInWaterRainOrBubble()) hurt(new Damage("drown", false, false, false), 1.0F);
         if (jumping && isAffectedByFluidsEntry()) {
             double d3 = isInLava() ? fluidHeight(false) : fluidHeight(true);
             boolean inWater = isInWater() && d3 > 0.0;
@@ -1853,8 +1916,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (hasEffect(org.domi.furnace.server.effect.MobEffect.SLOW_FALLING) || hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION)) resetFallDistance();
         if (getControllingPassenger() instanceof Player p && isAlive()) travelRidden(p);
         else travel(xxa, yya, zza);   // btn.a(exc): isControlledByLocalInstance(→ isEffectiveAi = !NoAI)가 아니면 움직이지 않는다 — NoAI 몹은 떨어지지도 밀리지도 않는다
+        applyEffectsFromBlocks();
+        calculateEntityAnimation(this instanceof FlyingAnimal);
         tickFreezing();
         pushEntities();
+        if (isSensitiveToWater() && isInWaterRainOrBubble()) hurt(new Damage("drown", false, false, false), 1.0F);
         if (level != null && level.gameEvents().listensEntityMove()) fireMove();
     }
 
@@ -2233,7 +2299,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void jumpFromGround() {
         float power = getJumpPower();
         if (power <= 1.0E-5F) return;
-        setDeltaMovement(vx(), power, vz());
+        setDeltaMovement(vx(), Math.max(power, vy()), vz());
         hasImpulse = true;
     }
 
@@ -2242,20 +2308,20 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * 이동 뒤 y 속도에 중력을 빼고 0.98, 수평은 마찰×0.91. TODO(물·용암·사다리·겉날개): 유체 이동, 오르기.
      */
     protected void travel(float inX, float inY, float inZ) {
-        // 바닐라 travel(Vec3): isControlledByLocalInstance 갈래 뒤에 늘 calculateEntityAnimation(this instanceof FlyingAnimal)
-        if (isEffectiveAi()) org.domi.furnace.server.entity.motion.Travel.travel(motionBody, inX, inY, inZ);   // 몹·플레이어 공용(설계 player-server-velocity 1단계)
-        calculateEntityAnimation(this instanceof FlyingAnimal);
+        if (isControlledByLocalInstance()) org.domi.furnace.server.entity.motion.Travel.travel(motionBody, inX, inY, inZ);   // 몹·플레이어 공용(설계 player-server-velocity 1단계)
     }
 
     /** 바닐라 LivingEntity.walkAnimation: 걷기 애니메이션 상태(서버에서는 calculateEntityAnimation 만 갱신한다). */
     public final WalkAnimationState walkAnimation = new WalkAnimationState();
 
-    /** calculateEntityAnimation(flying): 지난 틱 이후 움직인 거리(날면 y 포함)로 걷기 애니메이션을 갱신한다. */
+    /** calculateEntityAnimation(flying): 이동과 블록 효과 뒤에 aiStep 이 부른다. 지난 틱 이후 움직인 거리(날면 y 포함)로 걷기 애니메이션을 갱신한다. */
     public void calculateEntityAnimation(boolean flying) {
         double dx = x() - xo;
         double dy = flying ? y() - yo : 0.0;
         double dz = z() - zo;
-        updateWalkAnimation((float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+        float moved = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (!isPassenger() && isAlive()) updateWalkAnimation(moved);
+        else walkAnimation.stop();
     }
 
     /** updateWalkAnimation(distance): 기본은 min(거리×4, 1) 쪽으로 0.4. 낙타·개구리가 덮는다. */

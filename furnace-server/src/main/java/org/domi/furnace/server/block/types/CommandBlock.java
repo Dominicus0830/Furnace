@@ -12,6 +12,7 @@ import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -51,7 +52,7 @@ public class CommandBlock extends BaseEntityBlock {
 
     /** neighborChanged: 신호가 새로 켜지고(자동이 아니고 체인이 아니면) 조건 판정을 해 두고 1틱 뒤 실행 예약. */
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (level.getBlockEntity(pos) instanceof CommandBlockEntity be) {
             boolean powered = level.hasNeighborSignal(pos);
             boolean was = be.isPowered();

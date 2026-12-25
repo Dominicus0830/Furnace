@@ -1052,7 +1052,6 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
                 .excludeSourceFromDamage(excludeSource);
         if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
         e.explode();
-        e.finalizeExplosion(true);
         return !e.wasCanceled();
     }
 
@@ -1075,7 +1074,6 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
         if (spec.rules() != null) e.withCalculator(ExplosionRulesCalculator.of(host, spec.rules()), 22, 21, "minecraft:entity.generic.explode");
         e.explode();
-        e.finalizeExplosion(true);
         List<BlockPos> blown = new ArrayList<>(e.toBlow().size());
         for (var p : e.toBlow()) blown.add(new BlockPos(p.x(), p.y(), p.z()));
         var hit = new java.util.LinkedHashMap<org.domi.furnace.api.entity.Player, org.domi.furnace.api.math.Vector3d>();

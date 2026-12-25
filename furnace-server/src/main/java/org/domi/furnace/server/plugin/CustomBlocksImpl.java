@@ -774,7 +774,12 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         @Override public void updateIndirectNeighbourShapes(int state, BlockLevel level, Pos pos, int flags, int recursionLeft) {}
 
         @Override
-        public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+        public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, org.domi.furnace.server.block.Orientation orientation, boolean moved) {
+            neighborChangedFrom(state, level, pos, sourceBlock, orientation, moved, pos);
+        }
+
+        @Override
+        public void neighborChangedFrom(int state, BlockLevel level, Pos pos, int sourceBlock, org.domi.furnace.server.block.Orientation orientation, boolean moved, Pos sourcePos) {
             var h = handle(level, pos, null);
             call(reg, "neighborChanged", () -> behavior().neighborChanged(h, new BlockPos(sourcePos.x(), sourcePos.y(), sourcePos.z())));
         }

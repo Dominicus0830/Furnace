@@ -88,7 +88,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
     @Override
     protected void travel(float inX, float inY, float inZ) {
-        if (isEffectiveAi()) {
+        if (isControlledByLocalInstance()) {
             if (isInWater()) {
                 moveRelative(0.02F, inX, inY, inZ);
                 move(MOVER_SELF, vx(), vy(), vz());
@@ -103,7 +103,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
                 setDeltaMovement(vx() * 0.91F, vy() * 0.91F, vz() * 0.91F);
             }
         }
-        calculateEntityAnimation(false);   // 바닐라 Allay.travel: 제어 갈래 뒤에 늘
     }
 
     @Override
@@ -143,6 +142,8 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     }
 
     @Override public boolean canPickUpLoot() { return !isOnPickupCooldown() && hasItemInHand(); }
+
+    @Override protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return false; }
 
     public boolean hasItemInHand() { return !getItemBySlot(EquipmentSlot.MAINHAND).isEmpty(); }
 

@@ -167,7 +167,7 @@ public class BlockPlacementTest {
                 return super.getBlockState(p);
             }
         }, 100);
-        u.updateNeighborsAtExceptFromFacing(c, B.block("minecraft:air"), -1);
+        u.updateNeighborsAtExceptFromFacing(c, B.block("minecraft:air"), -1, null);
         assertEquals(List.of("west", "east", "down", "up", "north", "south"), seen);
     }
 

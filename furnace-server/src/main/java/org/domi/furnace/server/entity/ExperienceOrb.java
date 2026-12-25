@@ -127,6 +127,7 @@ public final class ExperienceOrb extends Entity {
             }
         }
         move(MOVER_SELF, vx(), vy(), vz());
+        applyEffectsFromBlocks();
         float f = 0.98F;
         if (onGround()) f = frictionBelow() * 0.98F;
         setDeltaMovement(vx() * f, vy() * 0.98, vz() * f);

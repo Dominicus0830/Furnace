@@ -105,8 +105,8 @@ class NeighborUpdaterOrderTest {
                 u[0] = new NeighborUpdater(level, max);
                 send[0] = (kind, pos, skip) -> {
                     switch (kind) {
-                        case 0 -> u[0].updateNeighborsAtExceptFromFacing(pos, 0, skip);
-                        case 1 -> u[0].neighborChanged(pos.above(), 0, pos);
+                        case 0 -> u[0].updateNeighborsAtExceptFromFacing(pos, 0, skip, null);
+                        case 1 -> u[0].neighborChanged(pos.above(), 0, null);
                         default -> u[0].shapeUpdate(Dir.UP, 0, pos.north(), pos, 3, 512);
                     }
                 };
@@ -121,7 +121,7 @@ class NeighborUpdaterOrderTest {
                         };
                     }
                     case 1 -> () -> {
-                        ref.hit(pos.above(), pos, send[1]);
+                        ref.hit(pos.above(), pos.above(), send[1]);   // 한 칸만 알린 갱신의 원천은 그 칸 자신(Paper 1.21.3)
                         return false;
                     };
                     default -> () -> {
