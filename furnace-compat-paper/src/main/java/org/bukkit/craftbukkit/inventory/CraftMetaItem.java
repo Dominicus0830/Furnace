@@ -118,6 +118,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (kind == MetaKind.SUSPICIOUS_STEW) return new CraftMetaSuspiciousStew(work, flags, pdc);
         if (kind == MetaKind.SPAWN_EGG) return new CraftMetaSpawnEgg(work, flags, pdc);
         if (kind == MetaKind.TROPICAL_FISH_BUCKET) return new CraftMetaTropicalFishBucket(work, flags, pdc);
+        if (kind == MetaKind.ARMOR_STAND) return new CraftMetaArmorStand(work, flags, pdc);
         if (kind == MetaKind.AXOLOTL_BUCKET) return new CraftMetaAxolotlBucket(work, flags, pdc);
         if (kind == MetaKind.OMINOUS_BOTTLE) return new CraftMetaOminousBottle(work, flags, pdc);
         if (kind == MetaKind.MUSIC_INSTRUMENT) return new CraftMetaMusicInstrument(work, flags, pdc);
@@ -518,6 +519,130 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     public void setFood(org.bukkit.inventory.meta.components.FoodComponent food) {
         if (food == null) clearComponent("minecraft:food");
         else setComponent("minecraft:food", org.domi.furnace.compat.paper.ComponentCodecs.foodTo(food));
+    }
+
+    // ---- 1.21.2+ 컴포넌트(Paper: 패치 칸만 본다)
+
+    @Override
+    public boolean hasEnchantable() { return patched("minecraft:enchantable"); }
+
+    @Override
+    public int getEnchantable() {
+        com.google.common.base.Preconditions.checkState(hasEnchantable(), "We don't have Enchantable! Check hasEnchantable first!");
+        return nbt("minecraft:enchantable").getInt("value");
+    }
+
+    @Override
+    public void setEnchantable(Integer enchantable) {
+        com.google.common.base.Preconditions.checkArgument(enchantable == null || enchantable > 0, "Enchantability must be positive");
+        if (enchantable == null) clearComponent("minecraft:enchantable");
+        else {
+            NbtCompound c = new NbtCompound();
+            c.putInt("value", enchantable);
+            setComponent("minecraft:enchantable", Snbt.write(c));
+        }
+    }
+
+    @Override
+    public boolean hasTooltipStyle() { return patched("minecraft:tooltip_style"); }
+
+    @Override
+    public org.bukkit.NamespacedKey getTooltipStyle() { return keyComponent("minecraft:tooltip_style"); }
+
+    @Override
+    public void setTooltipStyle(org.bukkit.NamespacedKey tooltipStyle) { setKeyComponent("minecraft:tooltip_style", tooltipStyle); }
+
+    @Override
+    public boolean hasItemModel() { return patched("minecraft:item_model"); }
+
+    @Override
+    public org.bukkit.NamespacedKey getItemModel() { return keyComponent("minecraft:item_model"); }
+
+    @Override
+    public void setItemModel(org.bukkit.NamespacedKey itemModel) { setKeyComponent("minecraft:item_model", itemModel); }
+
+    private org.bukkit.NamespacedKey keyComponent(String id) {
+        return patched(id) && org.domi.furnace.api.nbt.Snbt.parse(work.components().get(id)) instanceof String v ? org.bukkit.NamespacedKey.fromString(v) : null;
+    }
+
+    private void setKeyComponent(String id, org.bukkit.NamespacedKey key) {
+        if (key == null) clearComponent(id);
+        else setComponent(id, org.domi.furnace.api.nbt.Snbt.write(key.toString()));
+    }
+
+    private NbtCompound nbt(String id) { return NbtCompound.parse(work.components().get(id)); }
+
+    @Override
+    public boolean isGlider() { return patched("minecraft:glider"); }
+
+    @Override
+    public void setGlider(boolean glider) {
+        if (glider) setComponent("minecraft:glider", "{}");
+        else clearComponent("minecraft:glider");
+    }
+
+    @Override
+    public boolean hasDamageResistant() { return patched("minecraft:damage_resistant"); }
+
+    @Override
+    public org.bukkit.Tag<org.bukkit.damage.DamageType> getDamageResistant() {
+        if (!hasDamageResistant()) return null;
+        String types = work.get(ItemComponents.DAMAGE_RESISTANT);
+        return org.bukkit.Bukkit.getTag("damage_types", org.bukkit.NamespacedKey.fromString(types.substring(1)), org.bukkit.damage.DamageType.class);
+    }
+
+    @Override
+    public void setDamageResistant(org.bukkit.Tag<org.bukkit.damage.DamageType> tag) {
+        if (tag == null) clearComponent("minecraft:damage_resistant");
+        else work = work.with(ItemComponents.DAMAGE_RESISTANT, "#" + ((org.bukkit.craftbukkit.tag.CraftDamageTag) tag).getKey());
+    }
+
+    @Override
+    public boolean hasUseRemainder() { return patched("minecraft:use_remainder"); }
+
+    @Override
+    public org.bukkit.inventory.ItemStack getUseRemainder() {
+        if (!hasUseRemainder()) return null;
+        return org.domi.furnace.compat.paper.CompatItems.copyOf(ItemStack.fromNbt(nbt("minecraft:use_remainder")));
+    }
+
+    @Override
+    public void setUseRemainder(org.bukkit.inventory.ItemStack remainder) {
+        com.google.common.base.Preconditions.checkArgument(remainder == null || !remainder.isEmpty(), "Item cannot be empty");
+        if (remainder == null) clearComponent("minecraft:use_remainder");
+        else setComponent("minecraft:use_remainder", Snbt.write(org.domi.furnace.compat.paper.CompatItems.toFurnace(remainder).toNbt()));
+    }
+
+    @Override
+    public boolean hasUseCooldown() { return patched("minecraft:use_cooldown"); }
+
+    @Override
+    public org.bukkit.inventory.meta.components.UseCooldownComponent getUseCooldown() {
+        return hasUseCooldown() ? org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent.fromNbt(nbt("minecraft:use_cooldown"))
+                : org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent.defaults();
+    }
+
+    @Override
+    public void setUseCooldown(org.bukkit.inventory.meta.components.UseCooldownComponent cooldown) {
+        if (cooldown == null) clearComponent("minecraft:use_cooldown");
+        else setComponent("minecraft:use_cooldown",
+                Snbt.write(((org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent) cooldown).toNbt()));
+    }
+
+    @Override
+    public boolean hasEquippable() { return patched("minecraft:equippable"); }
+
+    @Override
+    public org.bukkit.inventory.meta.components.EquippableComponent getEquippable() {
+        return hasEquippable() ? org.bukkit.craftbukkit.inventory.components.CraftEquippableComponent.fromNbt(nbt("minecraft:equippable"))
+                : org.bukkit.craftbukkit.inventory.components.CraftEquippableComponent.defaults();
+    }
+
+    @Override
+    public void setEquippable(org.bukkit.inventory.meta.components.EquippableComponent equippable) {
+        if (equippable == null) clearComponent("minecraft:equippable");
+        else setComponent("minecraft:equippable",
+                Snbt.write(((org.bukkit.craftbukkit.inventory.components.CraftEquippableComponent) equippable).toNbt()));
     }
 
     @Override

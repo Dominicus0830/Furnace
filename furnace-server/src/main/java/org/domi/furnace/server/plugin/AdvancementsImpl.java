@@ -115,7 +115,7 @@ final class AdvancementsImpl implements Advancements {
         if (a == null) return null;
         var d = a.display();
         return new Info(a.id().toString(), List.copyOf(a.criteria().keySet()), d == null ? null : display(d), PlayerAdvancements.name(a),
-                a.parent() == null ? null : a.parent().toString());
+                a.parent() == null ? null : a.parent().toString(), a.requirements());
     }
 
     private Display display(DisplayInfo d) {

@@ -9,6 +9,12 @@ public interface FeatureFlag extends Keyed {
 
     FeatureFlag TRADE_REBALANCE = FeatureFlagImpl.create("trade_rebalance");
 
+    FeatureFlag WINTER_DROP = FeatureFlagImpl.create("winter_drop");
+
+    FeatureFlag REDSTONE_EXPERIMENTS = FeatureFlagImpl.create("redstone_experiments");
+
+    FeatureFlag MINECART_IMPROVEMENTS = FeatureFlagImpl.create("minecart_improvements");
+
     @Deprecated(since = "1.20")
     FeatureFlag UPDATE_1_20 = new FeatureFlagImpl.Deprecated(NamespacedKey.minecraft("update_1_20"));
 

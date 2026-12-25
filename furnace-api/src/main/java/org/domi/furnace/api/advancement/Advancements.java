@@ -32,8 +32,9 @@ public interface Advancements {
      * @param display 표시 정보, 없으면 null
      * @param name 바닐라 Advancement.name — 표시 정보가 없으면 id 글자
      * @param parent 부모 id 또는 null
+     * @param requirements 달성 조건(묶음마다 하나 이상을 채워야 하는 기준 이름들)
      */
-    record Info(String key, List<String> criteria, Display display, Text name, String parent) {}
+    record Info(String key, List<String> criteria, Display display, Text name, String parent, List<List<String>> requirements) {}
 
     /** 한 플레이어의 한 과제 진행(바닐라 AdvancementProgress + PlayerAdvancements.award·revoke). */
     interface Progress {

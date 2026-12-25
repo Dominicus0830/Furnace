@@ -48,5 +48,12 @@ public interface PotionMeta extends ItemMeta {
 
     void setCustomName(String customName);
 
+    /** Paper 1.21.2+: potion_contents 의 custom_name(아이템 이름을 만드는 물약 이름). */
+    default boolean hasCustomPotionName() { return hasCustomName(); }
+
+    default String getCustomPotionName() { return getCustomName(); }
+
+    default void setCustomPotionName(String customName) { setCustomName(customName); }
+
     PotionMeta clone();
 }

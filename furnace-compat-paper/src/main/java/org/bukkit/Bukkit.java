@@ -199,6 +199,14 @@ public final class Bukkit {
 
     public static void setMaxPlayers(int maxPlayers) { s().setMaxPlayers(maxPlayers); }
 
+    public static int getPauseWhenEmptyTime() { return s().getPauseWhenEmptyTime(); }
+
+    public static void setPauseWhenEmptyTime(int seconds) { s().setPauseWhenEmptyTime(seconds); }
+
+    public static boolean isOwnedByCurrentRegion(World world, int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
+        return s().isOwnedByCurrentRegion(world, minChunkX, minChunkZ, maxChunkX, maxChunkZ);
+    }
+
     public static void setWhitelistEnforced(boolean value) { s().setWhitelistEnforced(value); }
 
     public static org.bukkit.util.CachedServerIcon loadServerIcon(java.io.File file) throws IllegalArgumentException, Exception { return s().loadServerIcon(file); }

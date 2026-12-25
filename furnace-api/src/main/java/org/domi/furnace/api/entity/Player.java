@@ -286,6 +286,23 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 주 손이 왼손인가(클라이언트 설정). */
     default boolean leftHanded() { throw new UnsupportedOperationException("leftHanded"); }
 
+    /** 그 스택이 속한 재사용 대기 묶음(use_cooldown 의 cooldown_group, 없으면 아이템 이름). */
+    default String cooldownGroup(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("cooldownGroup"); }
+
+    /** 그 묶음의 남은 재사용 대기 틱(없으면 0). */
+    default int groupCooldown(String group) { throw new UnsupportedOperationException("groupCooldown"); }
+
+    /** 그 묶음에 재사용 대기를 건다(클라이언트에 알림). */
+    default void setGroupCooldown(String group, int ticks) { throw new UnsupportedOperationException("setGroupCooldown"); }
+
+    /** 탭 목록 순서(Paper getPlayerListOrder). */
+    default int playerListOrder() { throw new UnsupportedOperationException("playerListOrder"); }
+
+    default void setPlayerListOrder(int order) { throw new UnsupportedOperationException("setPlayerListOrder"); }
+
+    /** 이 플레이어가 던져 아직 날고 있는 엔더 진주(바닐라 ServerPlayer.getEnderPearls). */
+    default java.util.List<org.domi.furnace.api.entity.Entity> enderPearls() { throw new UnsupportedOperationException("enderPearls"); }
+
     /** 그 아이템의 남은 재사용 대기 틱(없으면 0). itemKey 는 "minecraft:ender_pearl" 꼴. */
     default int itemCooldown(String itemKey) { throw new UnsupportedOperationException("itemCooldown"); }
 

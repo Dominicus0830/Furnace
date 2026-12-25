@@ -97,6 +97,9 @@ public interface UnsafeValues {
     /** Paper: 그 칸의 바이옴 키(월드는 흔든 값). */
     NamespacedKey getBiomeKey(RegionAccessor accessor, int x, int y, int z);
 
+    /** Paper 1.21.3: 열거에 없는 바이옴을 뜻하는 값. */
+    default org.bukkit.block.Biome getCustomBiome() { return org.bukkit.block.Biome.CUSTOM; }
+
     /** Paper: 명령 아이템 문법(아이템[컴포넌트=값])의 컴포넌트를 stack 에 덧붙이고 그 stack 을 돌려준다. 읽을 수 없으면 오류 로그만 남긴다. */
     org.bukkit.inventory.ItemStack modifyItemStack(org.bukkit.inventory.ItemStack stack, String arguments);
 

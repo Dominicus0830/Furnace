@@ -349,6 +349,15 @@ art_members = """
 
     default net.kyori.adventure.key.Key key() { return getKey(); }
 
+    /** 그림 파일 이름(painting_variant 의 asset_id). */
+    net.kyori.adventure.key.Key assetId();
+
+    /** 제목(painting_variant 의 title). 없으면 null. */
+    net.kyori.adventure.text.Component title();
+
+    /** 작가(painting_variant 의 author). 없으면 null. */
+    net.kyori.adventure.text.Component author();
+
     /** @deprecated 옛 번호로 찾기(없으면 null). */
     @Deprecated
     static Art getById(int id) {
@@ -385,6 +394,25 @@ old_enum("org/bukkit/attribute/Attribute.java", "Attribute", "org.bukkit.craftbu
     }
 """)
 
+art_text = """
+    @Override
+    public net.kyori.adventure.key.Key assetId() { return key(); }
+
+    @Override
+    public net.kyori.adventure.text.Component title() {
+        return net.kyori.adventure.text.Component.translatable("painting.minecraft." + key.getKey() + ".title", net.kyori.adventure.text.format.NamedTextColor.YELLOW);
+    }
+
+    /** 작가 칸이 없는 그림(데이터 값)은 null. */
+    @Override
+    public net.kyori.adventure.text.Component author() {
+        return switch (key.getKey()) {
+            case "earth", "fire", "water", "wind", "wither" -> null;
+            default -> net.kyori.adventure.text.Component.translatable("painting.minecraft." + key.getKey() + ".author", net.kyori.adventure.text.format.NamedTextColor.GRAY);
+        };
+    }
+"""
+
 art_size = """
     /** 가로·세로 블록 수(painting_variant 1.21.3 데이터 값). */
     private int[] size() {
@@ -400,7 +428,7 @@ craft_value("org.bukkit.craftbukkit.CraftFluid", "org.bukkit.Fluid", "net.minecr
 craft_value("org.bukkit.craftbukkit.block.CraftBiome", "org.bukkit.block.Biome", "net.minecraft.world.level.biome.Biome",
             not_linked("CraftBiome"))
 craft_value("org.bukkit.craftbukkit.CraftArt", "org.bukkit.Art", "net.minecraft.world.entity.decoration.PaintingVariant",
-            not_linked("CraftArt"), '\n    /** 가로 블록 수. */\n    @Override\n    public int getBlockWidth() { return size()[0]; }\n\n    /** 세로 블록 수. */\n    @Override\n    public int getBlockHeight() { return size()[1]; }\n\n    @Override\n    @Deprecated\n    public int getId() { return ordinal; }\n\n    /** 이름으로 찾기(대소문자·밑줄 무시, 없으면 null). */\n    public static Art byName(String name) {\n        String n = name.toLowerCase(Locale.ROOT).replace("_", "");\n        for (Art a : values()) if (a.getKey().getKey().replace("_", "").equals(n)) return a;\n        return null;\n    }\n' + art_size)
+            not_linked("CraftArt"), '\n    /** 가로 블록 수. */\n    @Override\n    public int getBlockWidth() { return size()[0]; }\n\n    /** 세로 블록 수. */\n    @Override\n    public int getBlockHeight() { return size()[1]; }\n\n    @Override\n    @Deprecated\n    public int getId() { return ordinal; }\n\n    /** 이름으로 찾기(대소문자·밑줄 무시, 없으면 null). */\n    public static Art byName(String name) {\n        String n = name.toLowerCase(Locale.ROOT).replace("_", "");\n        for (Art a : values()) if (a.getKey().getKey().replace("_", "").equals(n)) return a;\n        return null;\n    }\n' + art_text + art_size)
 craft_value("org.bukkit.craftbukkit.attribute.CraftAttribute", "org.bukkit.attribute.Attribute",
             "net.minecraft.world.entity.ai.attributes.Attribute", looked_up("ATTRIBUTE"))
 

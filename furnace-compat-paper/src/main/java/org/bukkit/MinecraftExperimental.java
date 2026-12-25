@@ -47,6 +47,6 @@ public @interface MinecraftExperimental {
     @ApiStatus.Internal
     public enum Requires {
 
-        BUNDLE, TRADE_REBALANCE // Paper
+        WINTER_DROP, TRADE_REBALANCE, REDSTONE_EXPERIMENTS, MINECART_IMPROVEMENTS // Paper
     }
 }

@@ -16,6 +16,11 @@ public interface Vault extends Directional {
         ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("vault_state", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 
+    /** Paper 1.21.3 이름(vault_state). */
+    default Vault.State getVaultState() { return getTrialSpawnerState(); }
+
+    default void setVaultState(Vault.State state) { setTrialSpawnerState(state); }
+
     default boolean isOminous() {
         return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("ominous");
     }

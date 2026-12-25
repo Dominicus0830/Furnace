@@ -408,6 +408,20 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     default java.util.concurrent.CompletableFuture<Chunk> getChunkAtAsyncUrgently(Block block, boolean gen) { return getChunkAtAsync(block.getX() >> 4, block.getZ() >> 4, gen, true); }
 
+    default void getChunkAtAsync(int x, int z, boolean gen, boolean urgent, java.util.function.Consumer<? super Chunk> cb) {
+        org.domi.furnace.compat.paper.ChunkCallbacks.run(getChunkAtAsync(x, z, gen, urgent), cb);
+    }
+
+    /** Paper: 네모 안의 청크를 모두 불러온(없으면 만든) 뒤 onLoad 를 한 번 부른다. */
+    default void getChunksAtAsync(int minX, int minZ, int maxX, int maxZ, boolean urgent, Runnable onLoad) {
+        java.util.List<java.util.concurrent.CompletableFuture<Chunk>> loads = new java.util.ArrayList<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) loads.add(getChunkAtAsync(x, z, true, urgent));
+        }
+        java.util.concurrent.CompletableFuture<Void> all = java.util.concurrent.CompletableFuture.allOf(loads.toArray(new java.util.concurrent.CompletableFuture<?>[0]));
+        org.domi.furnace.compat.paper.ChunkCallbacks.run(all, done -> onLoad.run());
+    }
+
     /** 콜백판: 예외는 Paper 처럼 "Exception in chunk load callback" 경고로 남긴다. */
     default void getChunkAtAsync(int x, int z, java.util.function.Consumer<? super Chunk> cb) { org.domi.furnace.compat.paper.ChunkCallbacks.run(getChunkAtAsync(x, z, true), cb); }
 

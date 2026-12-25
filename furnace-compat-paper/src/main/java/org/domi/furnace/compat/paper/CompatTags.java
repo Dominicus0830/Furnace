@@ -60,6 +60,7 @@ public final class CompatTags {
         if (kind == ITEMS) return new org.bukkit.craftbukkit.tag.CraftItemTag(kind, key);
         if (kind == FLUIDS) return new org.bukkit.craftbukkit.tag.CraftFluidTag(kind, key);
         if (kind == ENTITY_TYPES) return new org.bukkit.craftbukkit.tag.CraftEntityTag(kind, key);
+        if (kind == DAMAGE_TYPES) return new org.bukkit.craftbukkit.tag.CraftDamageTag(kind, key);
         return new io.papermc.paper.CraftGameEventTag(kind, key);
     }
 
@@ -82,6 +83,9 @@ public final class CompatTags {
             case Tag.REGISTRY_GAME_EVENTS:
                 if (clazz != GameEvent.class) throw new IllegalArgumentException("GameEvent namespace (" + registry + ") must have GameEvent type");
                 return GAME_EVENTS;
+            case "damage_types":
+                if (clazz != org.bukkit.damage.DamageType.class) throw new IllegalArgumentException("DamageType namespace (" + registry + ") must have DamageType type");
+                return DAMAGE_TYPES;
             default:
                 throw new IllegalArgumentException();
         }
@@ -96,6 +100,9 @@ public final class CompatTags {
             k -> Registry.ENTITY_TYPE.get(k), v -> v instanceof EntityType t && t != EntityType.UNKNOWN);
     private static final Kind GAME_EVENTS = new Kind(Tag.REGISTRY_GAME_EVENTS, "minecraft:game_event", GameEvent.class,
             GameEvent::getByKey, v -> v instanceof GameEvent);
+
+    private static final Kind DAMAGE_TYPES = new Kind("damage_types", "minecraft:damage_type", org.bukkit.damage.DamageType.class,
+            k -> Registry.DAMAGE_TYPE.get(k), v -> v instanceof org.bukkit.damage.DamageType);
 
     private static Material materialOf(NamespacedKey key, boolean block) {
         if (!NamespacedKey.MINECRAFT.equals(key.getNamespace())) return null;   // 데이터 팩이 더한 다른 이름공간 항목은 Bukkit 재료로 없다

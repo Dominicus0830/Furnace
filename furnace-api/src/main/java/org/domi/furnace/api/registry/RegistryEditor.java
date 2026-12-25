@@ -40,6 +40,22 @@ public interface RegistryEditor {
     /** 고정하기 전 한 번. 항목을 더하려면 adder 를 쓴다(더한 항목에도 enchantmentAdded 가 불린다). */
     default void enchantmentsFreeze(EnchantmentAdder adder) {}
 
+    /** 그림 변종(minecraft:painting_variant) 항목 사건을 받는 처리기가 있는가. */
+    default boolean wantsPaintingVariants() { return false; }
+
+    /** 그림 변종 하나를 더하는 중이다. 돌려준 정의가 다르면 그것으로 바꾼다. */
+    default PaintingVariant paintingVariantAdded(String key, PaintingVariant variant) { return variant; }
+
+    /** 고정하기 전 한 번. 항목을 더하려면 adder 를 쓴다(더한 항목에도 paintingVariantAdded 가 불린다). */
+    default void paintingVariantsFreeze(PaintingVariantAdder adder) {}
+
+    /** 고정 단계에서 그림 변종을 더하는 손잡이. 약속은 {@link EnchantmentAdder} 와 같다. */
+    interface PaintingVariantAdder {
+        void add(String key, PaintingVariant variant);
+
+        boolean contains(String key);
+    }
+
     /** 고정 단계에서 마법부여를 더하는 손잡이. 키는 "namespace:path". 이미 있는 키면 IllegalArgumentException. */
     interface EnchantmentAdder {
         void add(String key, EnchantmentDefinition definition);

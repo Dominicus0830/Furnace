@@ -121,6 +121,7 @@ public final class DynamicRegistries {
                 }
             }
             if (editor != null && registry.equals("minecraft:enchantment") && wantsEnchantments(editor)) editEnchantments(entries, editor);
+            if (editor != null && registry.equals("minecraft:painting_variant") && wantsPaintingVariants(editor)) editPaintingVariants(entries, editor);
             // 내장 목록(바닐라 core 팩)은 늘 있다 — 바닐라 데이터를 읽지 못하고 돌 때(시험 등)도 번호가 클라와 맞게 정의 없이 넣는다
             for (String b : base.entries(registry)) entries.putIfAbsent(ResourceId.parse(b), new Def(null, true, null));
             List<String> ids = new ArrayList<>(entries.size());
@@ -224,6 +225,54 @@ public final class DynamicRegistries {
             entries.put(id, new Def(merged, false, EDITOR_SOURCE));
         } catch (RuntimeException e) {
             log.error("A registry editor failed on the enchantment {}; it stays as defined", id, e);
+        }
+    }
+
+    private static boolean wantsPaintingVariants(org.domi.furnace.api.registry.RegistryEditor editor) {
+        try {
+            return editor.wantsPaintingVariants();
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed to answer for minecraft:painting_variant", e);
+            return false;
+        }
+    }
+
+    /** {@link #editEnchantments} 와 같은 순서: 항목마다 추가 사건, 다 읽은 뒤 고정 사건. */
+    private static void editPaintingVariants(Map<ResourceId, Def> entries, org.domi.furnace.api.registry.RegistryEditor editor) {
+        for (var e : new ArrayList<>(entries.entrySet())) {
+            if (e.getValue().json() != null) applyPaintingVariantEdit(entries, e.getKey(), e.getValue(), editor);
+        }
+        try {
+            editor.paintingVariantsFreeze(new org.domi.furnace.api.registry.RegistryEditor.PaintingVariantAdder() {
+                @Override
+                public void add(String key, org.domi.furnace.api.registry.PaintingVariant variant) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    if (id == null) throw new IllegalArgumentException("invalid key (namespace:path): " + key);
+                    if (entries.containsKey(id)) throw new IllegalArgumentException("Tried to register a duplicate key: " + id);
+                    Def added = new Def(PaintingVariantCodec.json(variant), false, EDITOR_SOURCE);
+                    entries.put(id, added);
+                    applyPaintingVariantEdit(entries, id, added, editor);
+                }
+
+                @Override
+                public boolean contains(String key) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    return id != null && entries.containsKey(id);
+                }
+            });
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed while freezing minecraft:painting_variant", e);
+        }
+    }
+
+    private static void applyPaintingVariantEdit(Map<ResourceId, Def> entries, ResourceId id, Def d, org.domi.furnace.api.registry.RegistryEditor editor) {
+        try {
+            var old = PaintingVariantCodec.definition(d.json());
+            var edited = editor.paintingVariantAdded(id.toString(), old);
+            if (edited == null || edited.equals(old)) return;
+            entries.put(id, new Def(PaintingVariantCodec.json(edited), false, EDITOR_SOURCE));
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed on the painting variant {}; it stays as defined", id, e);
         }
     }
 

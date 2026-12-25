@@ -364,7 +364,11 @@ public enum EntityEffect {
     /**
      * {@link org.bukkit.inventory.EquipmentSlot#BODY} armor piece breaks
      */
-    BODY_BREAK(65, LivingEntity.class);
+    BODY_BREAK(65, LivingEntity.class),
+    /**
+     * Creaking shakes when hit while being protected
+     */
+    SHAKE(66, org.bukkit.entity.CreakingTransient.class);
     // Paper end - add missing EntityEffect
 
     private final byte data;

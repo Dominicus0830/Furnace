@@ -14,4 +14,7 @@ public interface Lockable {
 
     /** 이 이름을 단 아이템만 열 수 있게 잠근다. null·빈 문자열이면 잠금을 푼다. */
     void setLock(String key);
+
+    /** 이 아이템과 같은 종류이고 같은 덧붙인 구성 요소를 가진 아이템만 열 수 있게 잠근다. null 이면 잠금을 푼다. */
+    void setLockItem(org.bukkit.inventory.ItemStack key);
 }

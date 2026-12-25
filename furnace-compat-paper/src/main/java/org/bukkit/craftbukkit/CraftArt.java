@@ -80,6 +80,23 @@ public class CraftArt implements Art, org.bukkit.craftbukkit.util.Handleable<net
         return null;
     }
 
+    @Override
+    public net.kyori.adventure.key.Key assetId() { return key(); }
+
+    @Override
+    public net.kyori.adventure.text.Component title() {
+        return net.kyori.adventure.text.Component.translatable("painting.minecraft." + key.getKey() + ".title", net.kyori.adventure.text.format.NamedTextColor.YELLOW);
+    }
+
+    /** 작가 칸이 없는 그림(데이터 값)은 null. */
+    @Override
+    public net.kyori.adventure.text.Component author() {
+        return switch (key.getKey()) {
+            case "earth", "fire", "water", "wind", "wither" -> null;
+            default -> net.kyori.adventure.text.Component.translatable("painting.minecraft." + key.getKey() + ".author", net.kyori.adventure.text.format.NamedTextColor.GRAY);
+        };
+    }
+
     /** 가로·세로 블록 수(painting_variant 1.21.3 데이터 값). */
     private int[] size() {
         return switch (key.getKey()) {
