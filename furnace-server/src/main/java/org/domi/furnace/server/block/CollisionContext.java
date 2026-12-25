@@ -92,6 +92,7 @@ public final class CollisionContext {
 
     /** CollisionContext.of(entity, true): 다른 값은 그대로 두고 어느 원천 유체 위에나 설 수 있는 것으로 — 발보다 낮은 원천이 단단해진다(스폰 자리 찾기). */
     public CollisionContext standingOnFluids() {
+        if (this == EMPTY) return this;   // 엔티티가 없으면 빈 문맥 그대로
         return new CollisionContext(entity, descending, entityBottom, true, true, detached, walksOnPowderSnow, fallingBlock, fallDistance);
     }
 

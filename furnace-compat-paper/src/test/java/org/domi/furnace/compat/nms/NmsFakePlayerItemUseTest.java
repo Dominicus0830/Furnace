@@ -116,7 +116,7 @@ class NmsFakePlayerItemUseTest {
         ItemStack stone = new ItemStack(Items.STONE, 2);
         BlockHitResult hit = aim(stone, base, Direction.UP);
         InteractionResult r = stone.useOn(new UseOnContext(fake, InteractionHand.MAIN_HAND, hit));
-        assertEquals(InteractionResult.CONSUME, r);   // 서버의 BlockItem#place 는 sidedSuccess(false)
+        assertEquals(InteractionResult.SUCCESS, r);
         assertSame(Blocks.STONE.defaultBlockState(), get(base.above()));
         assertEquals(1, stone.getCount(), "바닐라처럼 손의 그 스택 객체가 줄어든다");
         assertSame(stone, fake.getItemInHand(InteractionHand.MAIN_HAND));
@@ -174,7 +174,7 @@ class NmsFakePlayerItemUseTest {
             fake.setItemInHand(InteractionHand.MAIN_HAND, one);
             fake.absMoveTo(water.getX() + 0.5, water.getY() + 1, water.getZ() + 0.5, 0.0F, 90.0F);   // 물 바로 위에서 아래를 본다
             var r = Items.BUCKET.use(level, fake, InteractionHand.MAIN_HAND);
-            assertEquals(InteractionResult.CONSUME, r.getResult());
+            assertEquals(InteractionResult.SUCCESS, r.getResult());
             assertSame(Items.WATER_BUCKET, r.getObject().getItem());
             assertTrue(one.isEmpty(), "손의 양동이 객체는 다 써서 빈 스택");
 
@@ -182,7 +182,7 @@ class NmsFakePlayerItemUseTest {
             ItemStack two = new ItemStack(Items.BUCKET, 2);
             fake.setItemInHand(InteractionHand.MAIN_HAND, two);
             var r2 = Items.BUCKET.use(level, fake, InteractionHand.MAIN_HAND);
-            assertEquals(InteractionResult.CONSUME, r2.getResult());
+            assertEquals(InteractionResult.SUCCESS, r2.getResult());
             assertSame(two, r2.getObject());
             assertEquals(1, two.getCount());
         } finally {
@@ -190,7 +190,7 @@ class NmsFakePlayerItemUseTest {
         }
     }
 
-    /** FAWE simulateItemUse 그대로: useOn 이 SUCCESS 가 아니면 블록 useItemOn, 그다음 Item#use. 서버 결과는 CONSUME 이라 Paper 처럼 거짓이다. */
+    /** FAWE simulateItemUse 그대로: useOn 이 SUCCESS 가 아니면 블록 useItemOn, 그다음 Item#use. 1.21.2 부터 설치 결과가 SUCCESS 라 첫 줄에서 끝난다. */
     @Test
     void faweSimulateItemUseFlow() {
         ItemStack stack = new ItemStack(Items.STONE, 1);
@@ -200,7 +200,7 @@ class NmsFakePlayerItemUseTest {
             if (get(base).useItemOn(stack, level, fake, InteractionHand.MAIN_HAND, hit).consumesAction()) result = InteractionResult.SUCCESS;
             else result = stack.getItem().use(level, fake, InteractionHand.MAIN_HAND).getResult();
         }
-        assertFalse(result == InteractionResult.SUCCESS);
+        assertTrue(result == InteractionResult.SUCCESS);
         assertSame(Blocks.STONE.defaultBlockState(), get(base.above()));
     }
 

@@ -95,11 +95,6 @@ db8dbf3bd001	5d2e2e20f57d	옮김	주석	block.Explosion#indirectSourceEntity
 c2d33d9288e3	fd1541524c29	옮김	이름	block.Explosion$BlockInteraction
 126a75f4a644	cb385e7f3fb5	옮김	사람	block.Explosion$BlockInteraction#<clinit>
 96534e1c2346	a364d79dce91	옮김	사람	block.Explosion$BlockInteraction#shouldAffectBlocklikeEntities
-20ada1784d86	bfd4edc4a6b1	옮김	사람	block.Hit
-46cb700f0d51	a5c6c589a5a1	옮김	사람	block.Hit
-6d30e4a1abaf	c41c6f85b25f	옮김	사람	block.Hit
-f92006cd3f4d	37077d73bb98	옮김	이름	block.Hit#<init>
-126a75f4a644	3215c7d5f0c5	옮김	이름	block.Explosion$BlockInteraction#<clinit>
 f95c3903c464	318a0972de29	옮김	이름	block.Hit#<init>
 0564c127a736	fd1541524c29	옮김	사람	block.InteractionResult
 05867c23e488	9a758d95f75f	옮김	사람	block.InteractionResult
@@ -140,22 +135,22 @@ af0464c9969f	fa0212a30a1d	옮김	이름	block.types.PortalShape#getDistanceUntil
 5b40078dccb4	51eda89e2cb7	옮김	이름	block.types.PortalShape#hasTopFrame
 b32cf14dbc68	9ff68953e236	옮김	이름	block.types.PortalShape#isValid
 0733cf714020	9527d884aed0	옮김	사람	data.FeatureFlags
-4e4c256fe115	949ab202dd04	옮김	사람	entity.DimensionTransition
-593f3cb688d4	a8a92be729c3	옮김	사람	entity.DimensionTransition
-60d1f10995bb	290f4574fd30	옮김	사람	entity.DimensionTransition
-6ce10e19c0ea	a51a65f1144b	옮김	사람	entity.DimensionTransition
-6e13dd9d1687	ed8cf317bc82	옮김	사람	entity.DimensionTransition
-8ae0027490a9	3fd3041bc19c	옮김	사람	entity.DimensionTransition
-928aa0db47da	9385e4278454	옮김	사람	entity.DimensionTransition
-eb2d0dfd0119	20bec549d461	옮김	사람	entity.DimensionTransition
-7731bbaaa251	65c85016f152	옮김	이름	entity.DimensionTransition#<init>
-a10cac1839cd	8420e67ae988	옮김	이름	entity.DimensionTransition#<init>
-bf9901282d67	2976c8db65ca	옮김	이름	entity.DimensionTransition#<init>
-28415d2748ed	28435b42b1aa	옮김	이름	entity.DimensionTransition#missingRespawnBlock
-7148006064c1	9fc5277290ca	옮김	이름	entity.DimensionTransition#missingRespawnBlock
-32c31a6ab18c	fa81fa193c9a	옮김	이름	entity.DimensionTransition#newLevel
-7da0bb8eab86	583daedd4c76	옮김	이름	entity.DimensionTransition#xRot
-39b1f6155807	095b4061f6c3	옮김	이름	entity.DimensionTransition#yRot
+4e4c256fe115	949ab202dd04	옮김	사람	entity.TeleportTransition
+593f3cb688d4	a8a92be729c3	옮김	사람	entity.TeleportTransition
+60d1f10995bb	290f4574fd30	옮김	사람	entity.TeleportTransition
+6ce10e19c0ea	a51a65f1144b	옮김	사람	entity.TeleportTransition
+6e13dd9d1687	ed8cf317bc82	옮김	사람	entity.TeleportTransition
+8ae0027490a9	3fd3041bc19c	옮김	사람	entity.TeleportTransition
+928aa0db47da	9385e4278454	옮김	사람	entity.TeleportTransition
+eb2d0dfd0119	20bec549d461	옮김	사람	entity.TeleportTransition
+7731bbaaa251	65c85016f152	옮김	이름	entity.TeleportTransition#<init>
+a10cac1839cd	8420e67ae988	옮김	이름	entity.TeleportTransition#<init>
+bf9901282d67	2976c8db65ca	옮김	이름	entity.TeleportTransition#<init>
+28415d2748ed	28435b42b1aa	옮김	이름	world.RespawnFinder
+7148006064c1	9fc5277290ca	옮김	이름	world.RespawnFinder
+32c31a6ab18c	fa81fa193c9a	옮김	이름	entity.TeleportTransition
+7da0bb8eab86	583daedd4c76	옮김	이름	entity.TeleportTransition
+39b1f6155807	095b4061f6c3	옮김	이름	entity.TeleportTransition
 6cc73e2f00fb	1ac52c66c505	옮김	사람	entity.EndDragonFight
 e34416bb22dd	588d9df1a0fa	옮김	사람	entity.EndDragonFight
 7d2810317ad9	cc0502620846	옮김	이름	entity.EndDragonFight#createNewDragon
@@ -585,9 +580,9 @@ e27b2ea60f0b	e0b39c4c0d0c	해당없음	사람	1.13 이전 청크를 올릴 때�
 5fc5b5ba4136	-	해당없음	사람	1.21.3 에서 사라져 정리함
 62ad688d9e5f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 64bde41b6849	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6722835a1a45	-	해당없음	사람	1.21.3 에서 사라져 정리함
 686b20963bd8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6b2e49908ca3	-	해당없음	사람	1.21.3 에서 사라져 정리함
-6722835a1a45	-	해당없음	사람	1.21.3 에서 사라져 정리함
 71d08a620d76	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7b8c7f3b9d8e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 80297b879035	-	해당없음	사람	1.21.3 에서 사라져 정리함

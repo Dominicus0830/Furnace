@@ -383,9 +383,9 @@ ab41a21b2623	9f3b4ecb0f41	옮김	사람	item.JukeboxSongs
 a0c612ee6b0b	d768bdc2831f	옮김	사람	item.PotionBrewing
 a1ced52855b5	cc21529e7016	옮김	사람	item.PotionBrewing
 b7357c9ac455	63f010ea690b	옮김	사람	item.PotionBrewing
-10865ea518d2	51eb541cc026	옮김	이름	item.RepairMaterials
-a70377e42e7a	941c9486f32a	옮김	이름	item.RepairMaterials
-62d4089e46b8	ac21b47ad54b	옮김	사람	item.RepairMaterials#ingredientFor
+10865ea518d2	51eb541cc026	옮김	이름	item.ItemTools
+a70377e42e7a	941c9486f32a	옮김	이름	item.ItemTools
+62d4089e46b8	ac21b47ad54b	옮김	사람	item.ItemTools
 983e39dabf41	a48d278f9964	옮김	이름	loot.Enchantments#enchantItem
 322ba40a25a1	64795f5dfe68	옮김	이름	map.MapRenderer#update
 608f01363e0a	03cb7bb8a196	옮김	사람	menu.AbstractContainerMenu
