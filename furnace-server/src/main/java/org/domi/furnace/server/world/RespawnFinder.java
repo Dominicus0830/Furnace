@@ -32,7 +32,7 @@ public final class RespawnFinder {
 
     /**
      * 첫 단계의 결과. transition 이 있으면 그 차원 그 자리(level 은 그 차원 region 레벨). 없으면 오버월드 월드 스폰으로 가고,
-     * missing 이면 리스폰 블록이 없다는 알림(리스폰 지점은 이어받지 않는다). depleteSoundSeed 는 리스폰 자리 칸이 정박기면 그 소리 씨앗.
+     * missing 이면 리스폰 블록이 없다는 알림(리스폰 지점은 이어받지 않는다). depleteSoundSeed 는 리스폰 지점 칸이 정박기면 그 소리 씨앗.
      */
     public record Outcome(World world, TeleportTransition transition, boolean missing, Long depleteSoundSeed, int kind) {
         public Outcome(World world, TeleportTransition transition, boolean missing, Long depleteSoundSeed) {
@@ -76,9 +76,8 @@ public final class RespawnFinder {
             Spot s = findRespawnAndUseSpawnBlock(level, pos, angle, forced, keepAllPlayerData);
             if (s == null) return null;
             kind[0] = s.kind();
-            // PlayerList.respawn: keepAllPlayerData 가 아니면 리스폰 자리 칸이 정박기일 때 deplete 소리(씨앗 = 레벨 난수)
-            if (!keepAllPlayerData && B.is(level.getBlockState(new Pos((int) Math.floor(s.x()), (int) Math.floor(s.y()), (int) Math.floor(s.z()))),
-                    "minecraft:respawn_anchor")) {
+            // PlayerList.respawn: keepAllPlayerData 가 아니면 리스폰 지점 칸이 정박기일 때 deplete 소리(씨앗 = 레벨 난수)
+            if (!keepAllPlayerData && B.is(level.getBlockState(pos), "minecraft:respawn_anchor")) {
                 seed[0] = level.random().nextLong();
             }
             return new TeleportTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, s.yaw(), 0.0F);

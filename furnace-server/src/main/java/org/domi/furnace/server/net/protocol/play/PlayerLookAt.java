@@ -17,6 +17,11 @@ public record PlayerLookAt(int anchor, double x, double y, double z, int entityI
         return new PlayerLookAt(anchor, x, y, z, -1, 0);
     }
 
+    /** 엔티티를 바라보기(ServerPlayer.lookAt(anchor, entity, toAnchor)). */
+    public static PlayerLookAt atEntity(int anchor, double x, double y, double z, int entityId, int entityAnchor) {
+        return new PlayerLookAt(anchor, x, y, z, entityId, entityAnchor);
+    }
+
     @Override
     public int id() { return ID; }
 

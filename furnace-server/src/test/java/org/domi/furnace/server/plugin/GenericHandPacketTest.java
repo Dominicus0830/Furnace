@@ -97,7 +97,7 @@ class GenericHandPacketTest {
         assertEquals(List.of(PacketField.of("experience_progress", Float.class), PacketField.of("experience_level", Integer.class),
                 PacketField.of("total_experience", Integer.class)), core.plugins().packets().fields(Clientbound.SET_EXPERIENCE));
         vanilla("02", g(Serverbound.PLAYER_ABILITIES, "is_flying", true));
-        vanilla("3f7ae148bf00000003", g(Serverbound.PLAYER_INPUT, "xxa", 0.98f, "zza", -0.5f, "is_jumping", true, "is_shift_key_down", true));
+        vanilla("30", g(Serverbound.PLAYER_INPUT, "forward", false, "backward", false, "left", false, "right", false, "jump", true, "shift", true, "sprint", false));
         vanilla("000000c000005004067361792068690205", g(Serverbound.SET_COMMAND_BLOCK, "pos", new BlockPos(3, 4, 5), "command", "say hi", "mode", "REDSTONE",
                 "track_output", true, "conditional", false, "automatic", true));
         vanilla("000000c00000500403020f6d696e6563726166743a686f757365fd0030300100020301783f00000094b4e4f4cb0305",
@@ -106,8 +106,8 @@ class GenericHandPacketTest {
                         "integrity", 0.5f, "seed", 123456789012L, "ignore_entities", true, "show_air", false, "show_bounding_box", true));
         vanilla("ac020001fffe0003804000", raw(Clientbound.MOVE_ENTITY_POS_ROT, "entity_id", 300, "xa", (short) 1, "ya", (short) -2, "za", (short) 3,
                 "y_rot", (byte) -128, "x_rot", (byte) 64, "on_ground", false));
-        vanilla("3ff00000000000004050000000000000c00c00000000000042b40000c12000001505", raw(Clientbound.PLAYER_POSITION, "x", 1.0, "y", 64.0, "z", -3.5,
-                "y_rot", 90f, "x_rot", -10f, "relative_arguments", List.of("X", "Z", "X_ROT"), "id", 5));
+        vanilla("053ff00000000000004050000000000000c00c000000000000" + "0".repeat(48) + "42b40000c120000000000015", raw(Clientbound.PLAYER_POSITION, "id", 5, "x", 1.0, "y", 64.0, "z", -3.5,
+                "delta_x", 0.0, "delta_y", 0.0, "delta_z", 0.0, "y_rot", 90f, "x_rot", -10f, "relatives", List.of("X", "Z", "X_ROT")));
     }
 
     @Test
@@ -125,7 +125,7 @@ class GenericHandPacketTest {
         vanilla("036f626a01", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 1, "parameters", Optional.empty()));
         vanilla("036f626a020800024869000100", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
                 "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER", "number_format", Optional.of(s("type", "minecraft:blank"))))));
-        vanilla("0509000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
+        vanilla("050a000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
                 "source_position", Optional.empty()));
         vanilla("05000809013ff8000000000000c000000000000000400a000000000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:arrow",
                 "source_cause_id", 7, "source_direct_id", 8, "source_position", Optional.of(s("x", 1.5, "y", -2.0, "z", 3.25))));
@@ -139,7 +139,7 @@ class GenericHandPacketTest {
                         "number_format", Optional.of(s("type", "minecraft:styled", "style", style))))));
         vanilla("055374657665036f626a0701080002486901020800024869", raw(Clientbound.SET_SCORE, "owner", "Steve", "objective_name", "obj", "score", 7,
                 "display", Optional.of(Text.text("Hi")), "number_format", Optional.of(s("type", "minecraft:fixed", "value", Text.text("Hi")))));
-        vanilla("0000004000009ffb2b0a00", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
+        vanilla("0000004000009ffb2c0a00", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
         // 이름공간 없는 형식 이름은 minecraft: 로 읽힌다
         java.util.function.Function<PacketStruct, Raw> score = nf -> raw(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1,
                 "display", Optional.empty(), "number_format", Optional.of(nf));
@@ -164,11 +164,11 @@ class GenericHandPacketTest {
 
         var blocks = raw(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0x123456789L, "positions", List.of((short) 0, (short) 4095, (short) 0x123),
                 "states", List.of(BlockData.of("minecraft:stone"), BlockData.AIR, BlockData.of("minecraft:oak_log").with("axis", "z")));
-        vanilla("0000000123456789038020ff1fa38221", blocks);
+        vanilla("0000000123456789038020ff1fa3c222", blocks);
 
-        vanilla("039003fc19010601000503a506000000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
+        vanilla("039003fc19010601000503bb06000000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
                 "button_num", 1, "click_type", "PICKUP_ALL", "changed_slots", List.of(s("slot", 5, "item", dia)), "carried_item", ItemStack.EMPTY));
-        vanilla("0001002400010003a5060000", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
+        vanilla("0001002400010003bb060000", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
                 "click_type", "QUICK_MOVE", "changed_slots", List.of(), "carried_item", dia));
     }
 

@@ -16,7 +16,8 @@ public sealed interface Particle {
     String type();
 
     /** 블록 상태를 옵션으로 갖는 종류(BlockParticleOption). */
-    Set<String> BLOCK_TYPES = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar");
+    Set<String> BLOCK_TYPES = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar",
+            "minecraft:block_crumble");
 
     /** 옵션 없는 종류. 옵션이 필요한 종류 이름이면 IllegalArgumentException. */
     static Particle of(String type) {
@@ -50,7 +51,7 @@ public sealed interface Particle {
         }
     }
 
-    /** block·block_marker·falling_dust·dust_pillar. */
+    /** block·block_marker·falling_dust·dust_pillar·block_crumble. */
     record Block(String type, BlockData block) implements Particle {
         public Block {
             type = ns(type);
@@ -79,6 +80,11 @@ public sealed interface Particle {
             type = ns(type);
             if (Kind.of(type) != Kind.COLOR) throw new IllegalArgumentException(type + " is not a color particle");
         }
+    }
+
+    /** trail: 날아가 닿을 자리와 색 0xRRGGBB. */
+    record Trail(double targetX, double targetY, double targetZ, int color) implements Particle {
+        @Override public String type() { return "minecraft:trail"; }
     }
 
     /** item: 비어 있지 않은 아이템(바닐라도 빈 스택은 거부). */
@@ -131,7 +137,7 @@ public sealed interface Particle {
     /** 종류 이름별 옵션 모양. */
     enum Kind {
         SIMPLE("of"), BLOCK("block"), DUST("dust"), DUST_TRANSITION("dustTransition"), COLOR("entityEffect"), ITEM("item"),
-        SCULK_CHARGE("SculkCharge"), SHRIEK("Shriek"), VIBRATION("Vibration");
+        TRAIL("Trail"), SCULK_CHARGE("SculkCharge"), SHRIEK("Shriek"), VIBRATION("Vibration");
 
         final String factory;
 
@@ -144,6 +150,7 @@ public sealed interface Particle {
                 case "minecraft:dust_color_transition" -> DUST_TRANSITION;
                 case "minecraft:entity_effect" -> COLOR;
                 case "minecraft:item" -> ITEM;
+                case "minecraft:trail" -> TRAIL;
                 case "minecraft:sculk_charge" -> SCULK_CHARGE;
                 case "minecraft:shriek" -> SHRIEK;
                 case "minecraft:vibration" -> VIBRATION;

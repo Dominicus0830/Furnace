@@ -125,6 +125,7 @@ public final class NmsParticles {
                     (net.minecraft.world.item.ItemStack) SchemaPacketReverse.itemStack(i.item(), at));
             case Particle.SculkCharge s -> new SculkChargeParticleOptions(s.roll());
             case Particle.Shriek s -> new ShriekParticleOption(s.delay());
+            case Particle.Trail t -> throw new UnsupportedNmsCall(at, "the minecraft:trail particle cannot be converted to NMS yet");
             case Particle.Vibration v -> throw new UnsupportedNmsCall(at, "vibration particles need position sources, which the shim does not have yet");
         };
     }

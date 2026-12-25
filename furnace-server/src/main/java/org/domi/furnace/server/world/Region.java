@@ -2230,6 +2230,7 @@ public final class Region {
         boolean any = false;
         p.validatesMoves = true;   // 이 region 이 검증한다 — 연결은 위치를 발행하지 않고 검증 대기열에 넣는다
         while ((m = p.pollMove()) != null) {
+            if (m == Player.MoveSample.TICK_END) { p.handleClientTickEnd(); continue; }
             any = true;
             org.domi.furnace.server.entity.PlayerMoveValidator.Check packet = m.check();   // 패킷의 감기지 않은 시선 — CraftBukkit 은 to.setYaw(packet.yRot) 원값끼리 비교한다
             if (m.teleport()) {
