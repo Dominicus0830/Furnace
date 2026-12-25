@@ -179,6 +179,7 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
+        if (!level.gameRule("mobGriefing") && attacker instanceof Mob) return false;
         if (!isRemoved()) {
             var cause = source.explosion() ? HangingBreakEvent.Cause.EXPLOSION : attacker != null ? HangingBreakEvent.Cause.ENTITY : HangingBreakEvent.Cause.DEFAULT;
             if (!level.gameEvents().hangingBreak(this, cause, attacker) || isRemoved()) return true;

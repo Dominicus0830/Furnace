@@ -47,7 +47,10 @@ public class OminousItemSpawner extends Entity implements ProjectileSolid {
     @Override
     public void tick() {
         super.tick();
-        if (tickCount == spawnItemAfterTicks - 36L) level.playSound(null, x(), y(), z(), "minecraft:block.trial_spawner.about_to_spawn_item", "hostile", 1.0F, 1.0F);
+        if (tickCount == spawnItemAfterTicks - 36L) {
+            var p = blockPosition();
+            level.playSound(null, p.x() + 0.5, p.y() + 0.5, p.z() + 0.5, "minecraft:block.trial_spawner.about_to_spawn_item", "neutral", 1.0F, 1.0F);
+        }
         if (tickCount >= spawnItemAfterTicks) {
             spawnItem();
             kill();
@@ -57,10 +60,14 @@ public class OminousItemSpawner extends Entity implements ProjectileSolid {
     private void spawnItem() {
         ItemStack stack = getItem();
         if (stack.isEmpty()) return;
-        Entity out = org.domi.furnace.server.block.dispenser.DispenseBehaviors.projectileDown(level, x(), y(), z(), blockPosition(), stack);
-        if (out instanceof AbstractArrow arrow) arrow.pickup = AbstractArrow.Pickup.DISALLOWED;   // AbstractArrow.setOwner: 주인이 OminousItemSpawner 면 줍기 불가
-        if (out == null) out = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
-        level.addFreshEntity(out);
+        Entity out = org.domi.furnace.server.block.dispenser.DispenseBehaviors.spawnProjectileDown(level, x(), y(), z(), blockPosition(), stack);
+        if (out instanceof Projectile proj) {
+            proj.setOwnerUuid(uuid());   // 바닐라는 월드에 넣은 뒤 setOwner(생성기) — 생성기는 이 틱에 사라지므로 UUID 만 남는다
+            if (proj instanceof AbstractArrow arrow) arrow.pickup = AbstractArrow.Pickup.DISALLOWED;   // AbstractArrow.setOwner: 주인이 OminousItemSpawner 면 줍기 불가
+        } else {
+            out = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
+            level.addFreshEntity(out);
+        }
         level.levelEvent(null, 3021, blockPosition(), 1);
         level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_PLACE, new Vec3(x(), y(), z()),
                 org.domi.furnace.server.world.gameevent.GameEventContext.of(out));   // btu:w 나온 엔티티가 출처, 자리는 생성기

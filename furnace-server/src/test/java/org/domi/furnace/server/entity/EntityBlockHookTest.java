@@ -184,7 +184,7 @@ class EntityBlockHookTest {
         var cow = mob(level, "cow", AT.x() + 0.5, AT.y(), AT.z() + 0.5);
         B.behavior(level.getBlockState(AT)).entityInside(level.getBlockState(AT), level, AT, cow);
         assertTrue(B.is(level.getBlockState(AT), B.id("minecraft:lily_pad")));
-        var boat = mob(level, "boat", AT.x() + 0.5, AT.y(), AT.z() + 0.5);
+        var boat = mob(level, "oak_boat", AT.x() + 0.5, AT.y(), AT.z() + 0.5);
         B.behavior(level.getBlockState(AT)).entityInside(level.getBlockState(AT), level, AT, boat);
         assertTrue(B.isAir(level.getBlockState(AT)));
 

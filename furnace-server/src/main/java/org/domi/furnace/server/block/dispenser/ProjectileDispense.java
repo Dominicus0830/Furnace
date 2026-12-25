@@ -80,13 +80,14 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
     }
 
     /**
-     * OminousItemSpawner.spawnItem 의 ProjectileItem 경로: asProjectile(level, 위치, 스택, 아래) → shoot(아래, 힘, 흩어짐) → 설정이 정한 이벤트(기본 1002 는 정하지 않은 것).
-     * 아직 월드에 넣지 않은 투사체를 돌려준다. (바닐라는 소유자를 생성기 엔티티로 두지만 생물이 아니라 여기서는 두지 않는다 — 생성기는 같은 틱에 사라진다.)
+     * OminousItemSpawner.spawnItem 의 ProjectileItem 경로: 설정이 정한 이벤트(기본 1002 는 정하지 않은 것) → asProjectile(level, 위치, 스택, 아래) → shoot(아래, 힘, 흩어짐) → 월드에 넣기.
+     * 소유자는 월드에 넣은 뒤 부른 쪽이 정한다.
      */
     Projectile launchDown(ChunkLevel level, double x, double y, double z, org.domi.furnace.server.block.Pos eventPos, ItemStack stack) {
+        if (event != 1002) level.levelEvent(null, event, eventPos, 0);
         Projectile proj = factory.create(level, x, y, z, stack, Dir.DOWN);
         if (shoots) proj.shoot(Dir.DX[Dir.DOWN], Dir.DY[Dir.DOWN], Dir.DZ[Dir.DOWN], power, uncertainty);
-        if (event != 1002) level.levelEvent(null, event, eventPos, 0);
+        proj.spawnInto(level, stack);
         return proj;
     }
 

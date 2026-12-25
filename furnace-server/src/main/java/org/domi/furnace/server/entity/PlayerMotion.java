@@ -501,12 +501,12 @@ public final class PlayerMotion implements MotionBody {
             } else if (beh instanceof PowderSnowBlock) {
                 if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
             } else if (beh instanceof BubbleColumnBlock) {
-                boolean drag = BubbleColumnBlock.isDrag(st);
+                boolean drag = BubbleColumnBlock.isDrag(st), flying = p.vitals().isFlying();   // 날고 있으면 끌리지 않는다(입자는 그대로)
                 if (B.isAir(level.getBlockState(pos.above()))) {
-                    vy = BubbleColumnBlock.aboveVy(drag, vy);
+                    if (!flying) vy = BubbleColumnBlock.aboveVy(drag, vy);
                     BubbleColumnBlock.aboveParticleDraws(level);
                 } else {
-                    vy = BubbleColumnBlock.insideVy(drag, vy);
+                    if (!flying) vy = BubbleColumnBlock.insideVy(drag, vy);
                 }
             } else if (!slid && beh instanceof HoneyBlock
                     && HoneyBlock.isSlidingDown(pos, onGround, sx, sy, sz, vy, p.bbWidth())) {
