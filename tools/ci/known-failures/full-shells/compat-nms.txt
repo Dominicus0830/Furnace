@@ -7,7 +7,6 @@ org.domi.furnace.compat.shimgen.o3.AttributeLeashShellTest#attributesBlendAndLea
 org.domi.furnace.compat.shimgen.o3.BlockCacheShellTest#cacheValuesMatchVanilla
 org.domi.furnace.compat.shimgen.o3.BlockEntityStateShellTest#innerStateFollowsTheServer
 org.domi.furnace.compat.shimgen.o3.BlockStateOracleTest#linkedBlockStateMembersMatchVanilla
-org.domi.furnace.compat.shimgen.o3.ChunkSystemShellTest#chunkSystemLeftoversReachTheServer
 org.domi.furnace.compat.shimgen.o3.DedicatedSettingsShellTest#paperDedicatedServerBodiesReadTheServerProperties
 org.domi.furnace.compat.shimgen.o3.DimensionShellTest#entitiesMoveBetweenLevelsAndStandsBreak
 org.domi.furnace.compat.shimgen.o3.DispenserRegistryShellTest#pluginBehaviorRunsOnServerDispenser
