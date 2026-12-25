@@ -110,6 +110,10 @@ b5095fa90eaa	6eaaf3690608	옮김	이름	net.protocol.play.ContainerSetSlot#write
 c0cb35a94108	1a8d94322388	옮김	사람	net.protocol.play.Cooldown
 ed64ea447840	ac060a7e249b	옮김	이름	net.protocol.play.Cooldown#<init>
 f53295950930	4ddba5145b08	옮김	사람	net.protocol.play.CustomPayloadPacket
+12b675a4178c	7b39e1cb92bc	옮김	사람	net.protocol.play.ExplodePacket
+34223e5c1f30	dc5dbf7094ec	옮김	사람	net.protocol.play.ExplodePacket
+914fe290a78d	192ca56c97bb	옮김	사람	net.protocol.play.ExplodePacket
+c59141590332	7726564e4e38	옮김	사람	net.protocol.play.ExplodePacket
 d4b7e67efa24	06232db41304	옮김	사람	net.protocol.play.ExplodePacket
 06acc1b79a6e	12ce655b76ec	옮김	사람	net.protocol.play.ExplodePacket#<init>
 6173b772dccd	9368d9be7926	옮김	이름	net.protocol.play.ExplodePacket#<init>
