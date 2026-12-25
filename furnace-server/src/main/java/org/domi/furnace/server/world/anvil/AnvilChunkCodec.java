@@ -218,7 +218,7 @@ public final class AnvilChunkCodec {
             if (furnaceTag.tags().get("LootTableSeed") instanceof Long seed) e.putLong("LootTableSeed", seed);
         }
         if (furnaceTag != null) {   // 이름·잠금·남은 컴포넌트·플러그인 영속 데이터(예전엔 스냅숏에만 있고 디스크에 안 적혔다)
-            for (String k : new String[] {"CustomName", "Lock", "components", org.domi.furnace.server.block.entity.BlockEntity.BUKKIT_VALUES}) {
+            for (String k : new String[] {"CustomName", "lock", "components", org.domi.furnace.server.block.entity.BlockEntity.BUKKIT_VALUES}) {
                 if (furnaceTag.contains(k)) e.put(k, furnaceTag.tags().get(k));
             }
         }
@@ -562,7 +562,7 @@ public final class AnvilChunkCodec {
             chest.lootSeed = e.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
         }
         chest.customName = e.tags().get("CustomName") instanceof String n ? n : null;
-        chest.lock = e.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
+        chest.lock = org.domi.furnace.server.item.LockCode.load(e);
         chest.readBukkitValues(e);
         chest.loadComponents(e);
         return chest;

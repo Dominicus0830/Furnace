@@ -3090,8 +3090,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> { }   // client_tick_end: TODO(1.21.3 통신 묶음) 이 틱에 이동이 없었으면 knownMovement 0
             case PacketIds.PLAY_SERVERBOUND_BUNDLE_ITEM_SELECTED -> {   // bundle_item_selected: 칸, 고른 번호(-1 = 없음)
-                Types.readVarInt(frame);
-                Types.readVarInt(frame);   // TODO(1.21.3 아이템 묶음): 열린 창의 꾸러미에서 고른 칸(setSelectedBundleItemIndex)
+                int slotId = Types.readVarInt(frame), selected = Types.readVarInt(frame);
+                Player p = player;
+                if (p != null) onLineAwait(p, r -> handleBundleItemSelected(r, p, slotId, selected));   // 앞뒤 클릭과 차례대로 — 인벤토리 줄(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND -> { // client_command: 0 = 리스폰, 1 = 통계 요청
                 touchLastAction();
@@ -3845,6 +3846,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             menu.broadcastChanges();
         };
+        if (bp == null) {
+            try (var menuHeld = p.menuLock().hold()) { body.run(); }   // 인벤토리 줄(지금 스레드)
+            return null;
+        }
+        return runOnMenuBlock(here, p, menu, bp, body);
+    }
+
+    /** 바닐라 handleBundleItemSelectedPacket: 열린 창의 그 칸에 있는 꾸러미에서 고른 아이템을 바꾼다. */
+    private java.util.concurrent.CompletableFuture<?> handleBundleItemSelected(org.domi.furnace.server.world.Region here, Player p, int slotId, int selected) {
+        var menu = p.containerMenu();
+        if (menu == null || p.vitals().isDeadOrDying()) return null;
+        Runnable body = () -> {
+            if (p.containerMenu() == menu && !p.vitals().isDeadOrDying()) menu.setSelectedBundleItemIndex(slotId, selected);
+        };
+        int[] bp = menu.containerBlockPos();
         if (bp == null) {
             try (var menuHeld = p.menuLock().hold()) { body.run(); }   // 인벤토리 줄(지금 스레드)
             return null;
@@ -4841,11 +4857,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             world.runAt(px, pz, region -> region.level().awardExperience(px, py, pz, amount, org.domi.furnace.server.entity.ExperienceOrb.FURNACE, who, null));
         }
 
-        /** Bundle 소리: 본인은 빼고(클라이언트가 직접 낸다), 높이는 0.8 + 레벨 난수 × 0.4. */
+        /** Bundle 소리: 본인은 빼고(클라이언트가 직접 낸다), 높이는 0.8 + 레벨 난수 × 0.4(못 담는 소리는 1). */
         @Override public void playBundleSound(String sound) {
             double px = p.x(), pz = p.z();
-            world.runAt(px, pz, region -> org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, region.level(), sound, 0.8F,
-                    0.8F + region.level().random().nextFloat() * 0.4F));
+            boolean fail = sound.equals("minecraft:item.bundle.insert_fail");
+            world.runAt(px, pz, region -> org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, region.level(), sound, fail ? 1.0F : 0.8F,
+                    fail ? 1.0F : 0.8F + region.level().random().nextFloat() * 0.4F));
         }
 
         @Override public int experienceLevel() { return p.vitals().xpLevel(); }
@@ -7704,7 +7721,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * block.chest.locked 소리를 그 플레이어에게만(playNotifySound — 씨앗은 플레이어 난수) 보내고 막는다. 구독자가 있으면 이벤트가 결과(ALLOW·DENY)·
      * 열쇠·알림 글·소리를 바꿀 수 있다 — 잠기지 않은 블록·관전자에게도 불린다(Paper 와 같다). held 는 누를 때의 주 손(null 이면 지금 손).
      */
-    private boolean canUnlock(Player p, ItemStack held, String dim, org.domi.furnace.server.block.Pos pos, String lock, Text displayName) {
+    private boolean canUnlock(Player p, ItemStack held, String dim, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.item.LockCode lock, Text displayName) {
         ItemStack key = held != null ? held : p.inventory().get(p.inventory().heldWindowSlot());
         var c = login.core;
         var events = c == null ? null : c.gameEvents();
@@ -7712,14 +7729,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var ev = events == null || !events.wantsBlockLockCheck() ? null
                 : events.blockLockCheck(p, dim, pos, lock, key, Text.translatable("container.isLocked", displayName), CHEST_LOCKED);
         if (ev == null) {
-            if (p.isSpectator() || org.domi.furnace.server.block.entity.ContainerBlockEntity.unlocksWith(lock, key)) return true;
+            if (p.isSpectator() || org.domi.furnace.server.item.LockCode.unlocks(lock, key)) return true;
             denyLocked(p, Text.translatable("container.isLocked", displayName), CHEST_LOCKED);
             return false;
         }
         var result = ev.result();
         if (result == org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.ALLOW) return true;
         if (result == org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.DENY || (!p.isSpectator()
-                && !org.domi.furnace.server.block.entity.ContainerBlockEntity.unlocksWith(lock,
+                && !org.domi.furnace.server.item.LockCode.unlocks(lock,
                         ev.isUsingCustomKeyItem() ? org.domi.furnace.server.plugin.ApiConvert.item(ev.keyItem(), world.itemRegistry()) : key))) {
             denyLocked(p, ev.lockedMessage(), ev.lockedSound());
             return false;

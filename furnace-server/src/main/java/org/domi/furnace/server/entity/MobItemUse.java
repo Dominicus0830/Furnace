@@ -18,7 +18,6 @@ public final class MobItemUse {
             case "minecraft:crossbow": return RangedWeapons.crossbowUseDuration(s);
             case "minecraft:spyglass": return 1200;
             case "minecraft:brush": return 200;
-            case "minecraft:bundle": return 200;
             case "minecraft:ender_eye": return 0;
             case "minecraft:goat_horn": {
                 var inst = ItemEffects.instrumentOf(s);   // InstrumentItem: 악기가 없으면 0
@@ -26,6 +25,7 @@ public final class MobItemUse {
             }
             default: break;
         }
+        if (org.domi.furnace.server.menu.BundleContents.isBundle(s)) return Bundles.USE_TICKS;
         var c = Consumables.of(s);
         return c == null ? 0 : Consumables.consumeTicks(c);
     }

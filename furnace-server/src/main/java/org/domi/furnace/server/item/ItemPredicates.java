@@ -6,6 +6,7 @@
 package org.domi.furnace.server.item;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -90,6 +91,70 @@ public final class ItemPredicates {
         }
         return List.copyOf(out);
     }
+
+    /** 술어의 저장 코덱(ItemPredicate.CODEC): 서버 레지스트리로 검사하고 바닐라가 쓰는 모양으로 맞춘다. 하위 술어 값은 읽은 모양 그대로 둔다. */
+    public static final PCodec CODEC = new PCodec() {
+        private final PCodec items = Codecs.holderSet("minecraft:item");
+
+        public Object normalize(Object in) {
+            Map<String, Object> m = Val.map(in);
+            parse(m, RegistryView.SERVER);
+            Map<String, Object> out = new LinkedHashMap<>();
+            if (m.get("items") != null) out.put("items", items.normalize(m.get("items")));
+            if (m.get("count") != null) {
+                IntBounds b = IntBounds.parse(m.get("count"));
+                if (b.min() != null && b.min().equals(b.max())) {
+                    out.put("count", b.min());
+                } else if (b.min() != null || b.max() != null) {
+                    Map<String, Object> range = new LinkedHashMap<>();
+                    if (b.min() != null) range.put("min", b.min());
+                    if (b.max() != null) range.put("max", b.max());
+                    out.put("count", range);
+                }
+            }
+            if (m.get("components") != null) {
+                Map<String, Object> comps = new LinkedHashMap<>();
+                for (var e : Val.map(m.get("components")).entrySet()) {
+                    ComponentType t = DataComponents.require(resourceLocation(e.getKey()));
+                    comps.put(t.name(), t.normalize(e.getValue()));
+                }
+                if (!comps.isEmpty()) out.put("components", comps);
+            }
+            if (m.get("predicates") != null) {
+                Map<String, Object> subs = new LinkedHashMap<>();
+                for (var e : Val.map(m.get("predicates")).entrySet()) {
+                    Object v = Val.map(PCodec.COMPOUND.normalize(java.util.Collections.singletonMap("v", e.getValue()))).get("v");
+                    subs.put(resourceLocation(e.getKey()), v);
+                }
+                if (!subs.isEmpty()) out.put("predicates", subs);
+            }
+            return out;
+        }
+
+        public Object toNbt(Object v) {
+            Map<String, Object> m = Val.map(v);
+            NbtCompound out = new NbtCompound();
+            if (m.get("items") != null) out.put("items", items.toNbt(m.get("items")));
+            if (m.get("count") instanceof Integer n) {
+                out.putInt("count", n);
+            } else if (m.get("count") != null) {
+                NbtCompound range = new NbtCompound();
+                Val.map(m.get("count")).forEach((k, n) -> range.putInt(k, Val.number(n).intValue()));
+                out.putCompound("count", range);
+            }
+            if (m.get("components") != null) {
+                NbtCompound comps = new NbtCompound();
+                Val.map(m.get("components")).forEach((k, c) -> comps.put(k, DataComponents.require(k).persistent().toNbt(c)));
+                out.putCompound("components", comps);
+            }
+            if (m.get("predicates") != null) {
+                NbtCompound subs = new NbtCompound();
+                Val.map(m.get("predicates")).forEach(subs::put);
+                out.putCompound("predicates", subs.copy());
+            }
+            return out;
+        }
+    };
 
     // ------------------------------------------------------------------ 하위 술어(ItemSubPredicates)
 
