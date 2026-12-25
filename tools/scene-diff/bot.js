@@ -12,7 +12,7 @@ const mc = load('minecraft-protocol')
 const NOISE = new Set(['keep_alive', 'ping', 'ping_response', 'update_time', 'map_chunk', 'update_light', 'chunk_batch_start',
   'chunk_batch_finished', 'chunk_biomes', 'unload_chunk', 'update_view_position', 'update_view_distance', 'bundle_delimiter',
   'player_info', 'playerlist_header', 'statistics', 'declare_commands', 'declare_recipes', 'tags', 'unlock_recipes', 'advancements',
-  'custom_payload', 'server_data', 'set_ticking_state', 'step_tick'])
+  'custom_payload', 'server_data', 'set_ticking_state', 'step_tick', 'recipe_book_add', 'recipe_book_remove', 'recipe_book_settings'])
 const ENTITY_FIELDS = new Set(['entityId', 'entityIds', 'passengers', 'vehicleId', 'holdingEntityId', 'attachedEntityId',
   'collectedEntityId', 'collectorEntityId', 'cameraId'])
 const VOLATILE = { sound_effect: ['seed'], entity_sound_effect: ['seed'], window_items: ['stateId'], set_slot: ['stateId'], position: ['teleportId'] }
@@ -21,7 +21,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 let client = null
 let data = null
-let self = { id: null, uuid: null, pos: { x: 0, y: 0, z: 0 } }
+let self = { id: null, uuid: null, pos: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0 }
 let sequence = 0
 let acked = 0
 let windowState = { id: 0, stateId: 0 }
@@ -71,10 +71,14 @@ function onPacket (params, meta) {
   if (name === 'open_window') windowState = { id: params.windowId, stateId: 0 }
   if (name === 'window_items' || name === 'set_slot') windowState.stateId = params.stateId
   if (name === 'position') {
-    const f = typeof params.flags === 'number' ? params.flags : 0
-    self.pos = { x: (f & 1 ? self.pos.x : 0) + params.x, y: (f & 2 ? self.pos.y : 0) + params.y, z: (f & 4 ? self.pos.z : 0) + params.z }
+    // 1.21.1 은 비트 수, 1.21.3 부터는 축 이름표({x, y, z, yaw, pitch, dx, …})로 온다
+    const f = params.flags || 0
+    const relative = (bit, axis) => typeof f === 'number' ? (f & bit) !== 0 : !!f[axis]
+    self.pos = { x: (relative(1, 'x') ? self.pos.x : 0) + params.x, y: (relative(2, 'y') ? self.pos.y : 0) + params.y, z: (relative(4, 'z') ? self.pos.z : 0) + params.z }
+    self.yaw = (relative(8, 'yaw') ? self.yaw : 0) + params.yaw
+    self.pitch = (relative(16, 'pitch') ? self.pitch : 0) + params.pitch
     client.write('teleport_confirm', { teleportId: params.teleportId })
-    client.write('position_look', { ...self.pos, yaw: params.yaw, pitch: params.pitch, onGround: false })
+    client.write('position_look', { ...self.pos, yaw: self.yaw, pitch: self.pitch, ...ground(false) })
   }
   if (name === 'chunk_batch_finished') client.write('chunk_batch_received', { chunksPerTick: 64 })
   if (NOISE.has(name)) return
@@ -90,6 +94,8 @@ async function acknowledged (seq) {
 }
 
 const xyz = a => ({ x: a[0], y: a[1], z: a[2] })
+// 땅에 닿음: 1.21.1 은 onGround, 1.21.3 부터는 flags 안에 벽 부딪힘과 함께 보낸다(쓰지 않는 칸은 무시된다)
+const ground = on => ({ onGround: on, flags: { onGround: on, hasHorizontalCollision: false } })
 
 const OPS = {
   async join ({ port, name, version }) {
@@ -99,7 +105,7 @@ const OPS = {
     client.on('error', e => { process.stderr.write(e.stack + '\n') })
     client.on('end', reason => { ended = String(reason) })
     client.on('success', p => { self.uuid = p.uuid })
-    client.on('login', () => client.write('settings', { locale: 'en_us', viewDistance: 4, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true }))
+    client.on('login', () => client.write('settings', { locale: 'en_us', viewDistance: 4, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true, particleStatus: 'all' }))
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('접속 시간 초과')), 60000)
       client.once('position', () => { clearTimeout(timer); resolve() })
@@ -139,7 +145,30 @@ const OPS = {
   },
 
   async held ({ slot }) { client.write('held_item_slot', { slotId: slot }); return {} },
-  async look ({ yaw, pitch }) { client.write('look', { yaw, pitch, onGround: true }); return {} },
+  async look ({ yaw, pitch }) {
+    self.yaw = yaw
+    self.pitch = pitch
+    client.write('look', { yaw, pitch, ...ground(true) })
+    return {}
+  },
+  // 지금 자리에서 (dx, dy, dz) 만큼 걷는다
+  async move ({ by, on = true }) {
+    self.pos = { x: self.pos.x + by[0], y: self.pos.y + by[1], z: self.pos.z + by[2] }
+    client.write('position', { ...self.pos, ...ground(on) })
+    return {}
+  },
+  // 1.21.3: 누른 키(forward backward left right jump shift sprint)
+  async input ({ keys = [] }) {
+    client.write('player_input', { inputs: Object.fromEntries(keys.map(k => [k, true])) })
+    return {}
+  },
+  // 조종하는 탈것을 (x, y, z) 로 옮긴다
+  async vehicle ({ pos, yaw = 0, pitch = 0 }) {
+    self.pos = xyz(pos)
+    client.write('vehicle_move', { ...self.pos, yaw, pitch })
+    return {}
+  },
+  async action ({ name }) { client.write('entity_action', { entityId: self.id, actionId: name, jumpBoost: 0 }); return {} },
   async swing ({ hand = 0 }) { client.write('arm_animation', { hand }); return {} },
   async command ({ command }) { client.write('chat_command', { command }); return {} },
 
