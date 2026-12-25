@@ -118,6 +118,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (kind == MetaKind.SUSPICIOUS_STEW) return new CraftMetaSuspiciousStew(work, flags, pdc);
         if (kind == MetaKind.SPAWN_EGG) return new CraftMetaSpawnEgg(work, flags, pdc);
         if (kind == MetaKind.TROPICAL_FISH_BUCKET) return new CraftMetaTropicalFishBucket(work, flags, pdc);
+        if (kind == MetaKind.ARMOR_STAND) return new CraftMetaArmorStand(work, flags, pdc);
         if (kind == MetaKind.AXOLOTL_BUCKET) return new CraftMetaAxolotlBucket(work, flags, pdc);
         if (kind == MetaKind.OMINOUS_BOTTLE) return new CraftMetaOminousBottle(work, flags, pdc);
         if (kind == MetaKind.MUSIC_INSTRUMENT) return new CraftMetaMusicInstrument(work, flags, pdc);
