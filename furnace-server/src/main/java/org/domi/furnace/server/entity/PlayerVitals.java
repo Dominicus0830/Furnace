@@ -2641,7 +2641,6 @@ public class PlayerVitals {
             if (existing == null) {
                 effects.put(incoming.effect(), incoming);
                 pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), incoming, true));
-                incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
                 changed = true;
             } else if (override) {
                 existing.update(incoming);
@@ -2651,7 +2650,10 @@ public class PlayerVitals {
                 if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
                 changed = false;
             }
+            incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
         }
+        String sound = existing == null ? incoming.effect().soundOnAdded() : null;
+        if (sound != null && player.currentLevel != null) player.currentLevel.playSound(null, player.x(), player.y(), player.z(), sound, "players", 1.0F, 1.0F);
         flushEffectPackets();
         runPendingEffectHurts();
         if (changed) notifyEffectsChanged(source);

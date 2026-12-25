@@ -498,6 +498,42 @@ class CancelResyncE2ETest {
         assertEquals(0, (int) at(r -> cow[0].inLoveTime()), "사랑 상태가 되지 않는다");
     }
 
+    /** ServerPlayerGameMode.useItem 의 끝: 손의 스택이 갈리면 칸 하나씩이 아니라 인벤토리 전체를 보낸다. 쓰기 시작한 것(먹기)은 보내지 않는다. */
+    @Test
+    void useThatChangesTheHandSendsTheWholeInventory() throws Exception {
+        give(HOT0, "minecraft:elytra", 1);
+        tick(2);
+        drain();
+        out.clear();
+        useItem(0, 41);
+        until(() -> count(6) == 1 && count(HOT0) == 0, "겉날개 입기");
+        await(ContainerSetContent.ID, k -> k.buf().readByte() == 0, "인벤토리 전체");
+        assertTrue(none(ContainerSetSlot.ID, k -> setSlot(k, 0, 6, 1)), "흉갑 칸을 따로 보내지 않는다");
+        give(HOT0, "minecraft:golden_apple", 2);
+        tick(2);
+        drain();
+        out.clear();
+        useItem(0, 42);
+        until(() -> p.usingHand == 0, "먹기 시작");
+        assertTrue(none(ContainerSetContent.ID, k -> true), "쓰는 중이면 보내지 않는다");
+    }
+
+    /** handleUseItem 은 무엇을 쓰든 보낸 시선으로 먼저 돌린다(먹기·방패도). */
+    @Test
+    void useItemTurnsThePlayerFirst() throws Exception {
+        int seq = 50;
+        for (String item : List.of("minecraft:golden_apple", "minecraft:shield")) {
+            give(HOT0, item, 1);
+            float yaw = seq, pitch = seq - 40;
+            int n = seq++;
+            send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, n); b.writeFloat(yaw); b.writeFloat(pitch); }));
+            until(() -> p.usingHand == 0, item + " 쓰기 시작");
+            assertEquals(yaw, p.yaw());
+            assertEquals(pitch, p.pitch());
+            p.stopUsingItem();
+        }
+    }
+
     /** 크리에이티브는 useOn·interactOn 이 줄인 손 스택의 개수를 되돌린다: 하나뿐인 스폰 알·끈이 없어지지 않는다. */
     @Test
     void creativeKeepsLastItem() throws Exception {
