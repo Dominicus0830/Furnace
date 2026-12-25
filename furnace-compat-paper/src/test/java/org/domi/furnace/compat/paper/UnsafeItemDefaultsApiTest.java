@@ -67,7 +67,7 @@ class UnsafeItemDefaultsApiTest {
         assertThrows(IllegalStateException.class, apple::getBlockType);
         assertEquals(org.bukkit.inventory.ItemRarity.COMMON, stone.getItemRarity());
         assertEquals(org.bukkit.inventory.ItemRarity.EPIC, Material.DRAGON_EGG.asItemType().getItemRarity());
-        assertEquals(org.bukkit.inventory.ItemRarity.RARE, Material.GOLDEN_APPLE.asItemType().getItemRarity());
+        assertEquals(org.bukkit.inventory.ItemRarity.RARE, Material.ENCHANTED_GOLDEN_APPLE.asItemType().getItemRarity());
     }
 
     @Test
