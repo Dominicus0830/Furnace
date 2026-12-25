@@ -6,7 +6,7 @@ class CandleCakeBlock {
     public static net.minecraft.world.level.block.state.BlockState byCandle(CandleBlock candle) {
         var name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(candle);
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK
-                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(name.getNamespace(), name.getPath() + "_cake"))
+                .getValue(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(name.getNamespace(), name.getPath() + "_cake"))
                 .defaultBlockState();
     }
 }

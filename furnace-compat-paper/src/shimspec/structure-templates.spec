@@ -17,6 +17,8 @@ ref net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplat
 ref net.minecraft.world.entity.EntitySpawnReason
   COMMAND
   DISPENSER
+  LOAD
+  STRUCTURE
 ref net.minecraft.world.level.levelgen.WorldgenRandom
   <init>
   setDecorationSeed

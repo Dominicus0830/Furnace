@@ -70,7 +70,7 @@ public final class NmsStructures {
         }
         if (seed != world.seed()) throw new UnsupportedNmsCall(target, "the seed must be the world's seed (" + world.seed() + "), not " + seed);
         var chunks = NmsChunks.bridge();
-        if (heightAccessor.getMinBuildHeight() != chunks.minY(world) || heightAccessor.getHeight() != chunks.height(world)) {
+        if (heightAccessor.getMinY() != chunks.minY(world) || heightAccessor.getHeight() != chunks.height(world)) {
             throw new UnsupportedNmsCall(target, "the height accessor must have the world's build height");
         }
         FeatureInternals.StructureStartHandle h;
@@ -121,7 +121,7 @@ public final class NmsStructures {
         return level.getWorld().furnaceHandle().locateStructureNow(center.getX(), center.getY(), center.getZ(), radius, skipReferenced, java.util.List.copyOf(byId.keySet()))
                 .map(f -> {
                     Holder<Structure> h = byId.get(f.structure());   // 플러그인(StructuresLocateEvent)이 다른 구조물로 답했으면 등록표에서
-                    if (h == null) h = registry.wrapAsHolder(registry.get(net.minecraft.resources.ResourceLocation.parse(f.structure())));
+                    if (h == null) h = registry.wrapAsHolder(registry.getValue(net.minecraft.resources.ResourceLocation.parse(f.structure())));
                     return com.mojang.datafixers.util.Pair.of(new net.minecraft.core.BlockPos(f.x(), f.y(), f.z()), h);
                 }).orElse(null);
     }

@@ -3095,7 +3095,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT -> { // player_input: 누른 키 비트(1 앞, 2 뒤, 4 왼, 8 오른, 16 점프, 32 웅크림, 64 달리기)
                 int keys = frame.readUnsignedByte();
                 Player p = player;
-                if (p != null) p.setClientInput(keys);
+                if (p != null) {
+                    boolean changed = keys != p.clientInput();
+                    p.setClientInput(keys);
+                    if (changed && pluginEvents().has(org.domi.furnace.api.event.player.PlayerInputEvent.class)) {
+                        p.runOnOwner(() -> pluginEvents().playerInput(p, keys));
+                    }
+                }
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> {   // client_tick_end: 이 틱에 이동이 없었으면 knownMovement 0
                 Player p = player;
@@ -3437,6 +3443,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor == null || !acceptsUse(actor)) break;
                 actor.resetLastActionTime();
+                if (!actor.inventory().get(hand == 0 ? actor.inventory().heldWindowSlot() : 45).isEmpty()) {   // absRotateTo: 저장·다음 이동 발행도 보낸 시선을 쓴다
+                    iyaw = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yRot);
+                    ipitch = Math.clamp(org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(xRot), -90.0F, 90.0F);
+                }
                 onLine(actor, region -> region.handleUseItem(actor, hand, seq, yRot, xRot));   // 손의 아이템을 쓴다 — 인벤토리 줄(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK -> { // Container Click: containerId, stateId, slotNum, button, clickType, changedSlots, carried
@@ -7787,6 +7797,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 막힌 알림: 글은 액션 바, 소리는 그 플레이어 자리에서 그 플레이어에게만. null 이면 보내지 않는다. */
     private static void denyLocked(Player p, Text message, org.domi.furnace.api.audience.Sound sound) {
+        p.nextContainerCounter();   // openMenu 는 창을 만들어 보기 전에 번호부터 올린다
         if (message != null) p.sendSystemMessage(message, true);
         if (sound == null) return;
         // 플레이어 난수는 그 플레이어의 region 스레드에서만 — 큰 상자를 경계 너머에서 연 드문 경우는 씨앗만 따로(들리는 소리 이름·크기는 같다)

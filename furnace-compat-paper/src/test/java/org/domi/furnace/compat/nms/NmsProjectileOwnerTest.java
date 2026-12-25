@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.domi.furnace.api.world.BlockPos;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -54,7 +55,7 @@ class NmsProjectileOwnerTest {
     @Test
     void ownerSetBeforeAddingSurvivesAndPlayerOwnerAllowsPickup() {
         Entity arrow = on(() -> {
-            Entity n = EntityType.ARROW.create(level);
+            Entity n = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
             n.absMoveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
             ((AbstractArrow) n).setOwner(owner.getHandle());
             assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
@@ -68,7 +69,7 @@ class NmsProjectileOwnerTest {
     @Test
     void ownerSetInTheWorldAndNullIsIgnored() {
         Entity arrow = on(() -> {
-            Entity n = EntityType.ARROW.create(level);
+            Entity n = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
             n.absMoveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
             assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
             return n;

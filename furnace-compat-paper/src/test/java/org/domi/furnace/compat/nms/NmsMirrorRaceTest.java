@@ -109,7 +109,7 @@ class NmsMirrorRaceTest {
 
     ChunkColumn column(int chunkX, int chunkZ) { return region(chunkX, chunkZ).loadedOwnedChunk(chunkX, chunkZ); }
 
-    int y0(int si) { return level.getMinBuildHeight() + si * 16; }
+    int y0(int si) { return level.getMinY() + si * 16; }
 
     /** 서버 칸(주인 스레드에서 서버를 바로 — 맞춤 지점이 아니다). */
     int truth(int x, int y, int z) { return on(x >> 4, z >> 4, () -> region(x >> 4, z >> 4).getBlock(x, y, z)); }

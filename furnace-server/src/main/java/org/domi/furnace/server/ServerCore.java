@@ -264,7 +264,7 @@ public final class ServerCore {
         }
 
         // 하늘빛 없는 차원(네더·엔드)은 비 세기가 늘 0 — 바닐라 advanceWeatherCycle 이 hasSkyLight 일 때만 바꾼다
-        public boolean isRaining() { return world.dimensionType().hasSkyLight() && world.clock().isRaining(); }
+        public boolean isRaining() { return world.dimensionType().hasSkyLight() && !world.dimensionType().hasCeiling() && world.clock().isRaining(); }
 
         public boolean isThundering() { return world.dimensionType().hasSkyLight() && !world.dimensionType().hasCeiling() && world.clock().isThundering(); }
 
@@ -2043,6 +2043,7 @@ public final class ServerCore {
         public int maxChainedNeighborUpdates() { return settings.get().maxChainedNeighborUpdates; }
         public void forEachPlayer(java.util.function.Consumer<Player> c) { world.forEachPlayerHere(c); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
+        public void forEachServerPlayer(java.util.function.Consumer<Player> c) { for (Player p : players()) c.accept(p); }
 
         @Override
         public Player onlinePlayer(UUID id) { return world.onlinePlayer(id); }
@@ -2372,7 +2373,7 @@ public final class ServerCore {
             return new int[] {sp.x(), sp.y(), sp.z()};
         }
         @Override public org.domi.furnace.server.world.DimensionType dimensionType() { return w.dimensionType(); }
-        @Override public boolean isRaining() { return sky() && w.clock().isRaining(); }
+        @Override public boolean isRaining() { return sky() && !w.dimensionType().hasCeiling() && w.clock().isRaining(); }
         @Override public boolean isThundering() { return sky() && !w.dimensionType().hasCeiling() && w.clock().isThundering(); }
         @Override public float rainLevel() { return sky() ? w.clock().rainLevel() : 0f; }
         @Override public float rainLevel(float delta) { return sky() ? w.clock().rainLevel(delta) : 0f; }
@@ -2380,6 +2381,7 @@ public final class ServerCore {
         @Override public float thunderLevel() { return sky() ? w.clock().thunderLevel() : 0f; }
         @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { w.forEachPlayerHere(c); }
         @Override public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { w.forEachConnectedPlayerHere(c); }
+        @Override public void forEachServerPlayer(java.util.function.Consumer<Player> c) { for (Player p : players()) c.accept(p); }
         @Override public Player onlinePlayer(UUID id) { return w.onlinePlayer(id); }
         @Override public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return w.playerIndex(); }
         @Override public org.domi.furnace.server.block.LevelServices.DimensionTravel dimensionTravel() { return w.travelService(); }

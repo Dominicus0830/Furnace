@@ -8,6 +8,7 @@ Bukkit 의 옛 이름(DROPPED_ITEM·PRIMED_TNT·SPLASH_POTION 같은 이전 세�
 레지스트리가 바뀌면 다시 돌려 커밋한다. 호환 시험(RegistryValueTypesTest)이 어긋남을 잡는다.
 """
 import os
+import re
 
 here = os.path.dirname(os.path.abspath(__file__))
 repo = os.path.join(here, "..", "..")
@@ -64,7 +65,7 @@ def entry(n):
     return "    %s(\"%s\", %s.class, %s%s)" % (n.upper(), n, c, i, ", false" if n in NOT_SPAWNABLE else "")
 lines = ",\n".join(entry(n) for n in entities)
 write("org/bukkit/entity/EntityType.java", """// 이 파일은 tools/compat/gen-bukkit-registries.py 가 만든다 — 손으로 고치지 않는다.
-// 엔티티 종류 레지스트리 1.21.1. 상수 이름은 키를 대문자로 한 것이다(Bukkit 의 옛 별칭은 두지 않았다).
+// 엔티티 종류 레지스트리 1.21.3. 상수 이름은 키를 대문자로 한 것이다(Bukkit 의 옛 별칭은 두지 않았다).
 package org.bukkit.entity;
 
 import java.util.HashMap;
@@ -175,120 +176,12 @@ public enum EntityType implements Keyed, org.bukkit.Translatable, net.kyori.adve
 }
 """ % lines)
 
-ench = keys_of("1.21.1.txt", "minecraft:enchantment")
+ench = keys_of("1.21.3.txt", "minecraft:enchantment")
 consts = "\n".join("    public static final Enchantment %s = create(\"%s\");" % (n.upper(), n) for n in ench)
-write("org/bukkit/enchantments/Enchantment.java", """// 이 파일은 tools/compat/gen-bukkit-registries.py 가 만든다 — 손으로 고치지 않는다.
-// 마법 부여 레지스트리 1.21.1. 상수 이름은 키를 대문자로 한 것이다.
-package org.bukkit.enchantments;
-
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.Map;
-import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
-
-/**
- * 마법 부여 종류. 키(minecraft:sharpness)로 구분한다. 최대 레벨·비용·붙는 아이템·함께 못 붙는 것은 서버 정의(데이터 팩이 바꿀 수 있음,
- * {@code gameRegistries().enchantment})에서 읽는다 — Paper CraftEnchantment 가 NMS 정의에서 읽는 것과 같은 값.
- */
-public class Enchantment implements Keyed {
-
-    private static final Map<String, Enchantment> BY_KEY = new LinkedHashMap<>();
-
-%s
-
-    private final NamespacedKey key;
-
-    protected Enchantment(NamespacedKey key) { this.key = key; }
-
-    private static Enchantment create(String path) {
-        Enchantment e = new org.bukkit.craftbukkit.enchantments.CraftEnchantment(NamespacedKey.minecraft(path), null);
-        BY_KEY.put(path, e);
-        return e;
-    }
-
-    @Override
-    public NamespacedKey getKey() { return key; }
-
-    /** 키로 찾는다(minecraft 네임스페이스만). 없으면 null. */
-    public static Enchantment getByKey(NamespacedKey key) {
-        if (key == null || !NamespacedKey.MINECRAFT.equals(key.getNamespace())) return null;
-        return BY_KEY.get(key.getKey());
-    }
-
-    /**
-     * @deprecated 키 문자열(소문자로 바꿔 읽는다)로 찾는다. null 이면 null. 옛 이름(DAMAGE_ALL)은 Paper 처럼 클래스를 올릴 때 바꾼 다리
-     * (compat.nms.ApiRenames)가 먼저 새 이름으로 바꿔 넘긴다.
-     */
-    @Deprecated
-    public static Enchantment getByName(String name) {
-        if (name == null) return null;
-        return getByKey(NamespacedKey.fromString(name.toLowerCase(Locale.ROOT)));
-    }
-
-    /** "minecraft:sharpness"·"sharpness"·"SHARPNESS" 로 찾는다. 없으면 null. */
-    public static Enchantment fromKey(String name) {
-        if (name == null) return null;
-        String k = name.strip().toLowerCase(Locale.ROOT);
-        if (k.startsWith("minecraft:")) k = k.substring("minecraft:".length());
-        return BY_KEY.get(k);
-    }
-
-    /** 모든 마법 부여(키 순). */
-    public static Iterable<Enchantment> all() { return Collections.unmodifiableCollection(BY_KEY.values()); }
-
-    private org.domi.furnace.api.registry.EnchantmentDefinition definition() {
-        return registries().enchantment(key.toString()).orElseThrow(() -> new IllegalStateException("the server has no definition for enchantment " + key));
-    }
-
-    private static org.domi.furnace.api.registry.GameRegistries registries() { return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries(); }
-
-    /** 묶음(태그 "#…" 하나 또는 id 목록)에 id 가 드는가 — 바닐라 HolderSet.contains. */
-    private static boolean contains(String registry, java.util.List<String> set, String id) {
-        if (set.size() == 1 && set.get(0).startsWith("#")) return registries().isTagged(registry, set.get(0).substring(1), id);
-        return set.contains(id);
-    }
-
-    public int getMaxLevel() { return definition().maxLevel(); }
-
-    /** 바닐라 Enchantment.getMinLevel 은 늘 1. */
-    public int getStartLevel() { return 1; }
-
-    /** Paper: handle.canEnchant(asNMSCopy(item)) = 붙는 아이템 묶음에 그 아이템 종류가 드는가(빈 스택은 공기). */
-    public boolean canEnchantItem(org.bukkit.inventory.ItemStack item) {
-        String id = item == null ? "minecraft:air" : item.getType().getKey().toString();
-        return contains("minecraft:item", definition().supportedItems(), id);
-    }
-
-    /** Paper: !Enchantment.areCompatible — 같은 것이거나 어느 한쪽의 함께 못 붙는 묶음에 다른 쪽이 들면 충돌. */
-    public boolean conflictsWith(Enchantment other) {
-        if (other == null) return false;
-        if (other.equals(this)) return true;
-        String a = key.toString(), b = other.key.toString();
-        return contains("minecraft:enchantment", definition().exclusiveSet(), b) || contains("minecraft:enchantment", other.definition().exclusiveSet(), a);
-    }
-
-    public boolean isTreasure() { return registries().isTagged("minecraft:enchantment", "minecraft:treasure", key.toString()); }
-
-    public boolean isCursed() { return registries().isTagged("minecraft:enchantment", "minecraft:curse", key.toString()); }
-
-    public int getWeight() { return definition().weight(); }
-
-    public int getAnvilCost() { return definition().anvilCost(); }
-
-    public int getMinModifiedCost(int level) { return definition().minCost().at(level); }
-
-    public int getMaxModifiedCost(int level) { return definition().maxCost().at(level); }
-
-    @Override
-    public boolean equals(Object o) { return o instanceof Enchantment e && e.key.equals(key); }
-
-    @Override
-    public int hashCode() { return key.hashCode(); }
-
-    @Override
-    public String toString() { return "Enchantment[" + key + "]"; }
-}
-""" % consts)
+# Enchantment 는 상수 아래에 손으로 더한 메서드가 있어 상수 구역만 갈아 끼운다.
+path = os.path.join(src, "org/bukkit/enchantments/Enchantment.java")
+with open(path, encoding="utf-8") as f:
+    old = f.read()
+block = list(re.finditer(r"(?m)^    public static final Enchantment \w+ = create\(\"\w+\"\);\n", old))
+write("org/bukkit/enchantments/Enchantment.java", old[:block[0].start()] + consts + "\n" + old[block[-1].end():])
 print("entities:", len(entities), "enchantments:", len(ench))

@@ -86,8 +86,7 @@ public abstract class AbstractPiglin extends Monster {
 
     /** 주 손에 든 것이 도구·검 같은 TieredItem 인가. */
     public boolean isHoldingMeleeWeapon() {
-        String n = org.domi.furnace.server.item.ItemTools.itemName(getItemBySlot(EquipmentSlot.MAINHAND));
-        return n.endsWith("_sword") || n.endsWith("_axe") || n.endsWith("_pickaxe") || n.endsWith("_shovel") || n.endsWith("_hoe");
+        return org.domi.furnace.server.item.ItemTools.component(getItemBySlot(EquipmentSlot.MAINHAND), org.domi.furnace.server.item.ItemTools.TOOL) != null;
     }
 
     @Override public Targetable getTarget() { return getTargetFromBrain(); }

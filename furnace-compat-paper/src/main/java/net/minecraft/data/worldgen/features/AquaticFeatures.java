@@ -13,7 +13,6 @@ public class AquaticFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> SEAGRASS_MID = key("seagrass_mid");
     public static final ResourceKey<ConfiguredFeature<?, ?>> SEAGRASS_TALL = key("seagrass_tall");
     public static final ResourceKey<ConfiguredFeature<?, ?>> SEA_PICKLE = key("sea_pickle");
-    public static final ResourceKey<ConfiguredFeature<?, ?>> SEAGRASS_SIMPLE = key("seagrass_simple");
     public static final ResourceKey<ConfiguredFeature<?, ?>> KELP = key("kelp");
     public static final ResourceKey<ConfiguredFeature<?, ?>> WARM_OCEAN_VEGETATION = key("warm_ocean_vegetation");
 

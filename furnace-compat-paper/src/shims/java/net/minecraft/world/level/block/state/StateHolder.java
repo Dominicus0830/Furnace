@@ -58,7 +58,7 @@ class StateHolder {
 
     public <T extends Comparable<T>> S cycle(Property<T> property) { return setValue(property, findNextInCollection(property.getPossibleValues(), getValue(property))); }
 
-    protected static <T> T findNextInCollection(Collection<T> values, T current) {
+    protected static <T> T findNextInCollection(java.util.List<T> values, T current) {
         Iterator<T> it = values.iterator();
         while (it.hasNext()) {
             if (it.next().equals(current)) return it.hasNext() ? it.next() : values.iterator().next();

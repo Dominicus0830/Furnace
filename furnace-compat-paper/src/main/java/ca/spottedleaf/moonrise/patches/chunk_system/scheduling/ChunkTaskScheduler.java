@@ -1,6 +1,6 @@
 package ca.spottedleaf.moonrise.patches.chunk_system.scheduling;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
+import ca.spottedleaf.concurrentutil.util.Priority;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ChunkLevel;
@@ -53,30 +53,30 @@ public final class ChunkTaskScheduler {
     /** Paper: 그 단계까지 불러오는 티켓의 수준. */
     public static int getTicketLevel(ChunkStatus status) { return ChunkLevel.byStatus(status); }
 
-    private static void check(PrioritisedExecutor.Priority priority) {
-        if (!PrioritisedExecutor.Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority " + priority);
+    private static void check(Priority priority) {
+        if (!Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority " + priority);
     }
 
     /** 서버의 청크 작업은 그 청크의 주인 스레드가 돌린다 — 주 스레드가 대신 돌려 줄 것이 없어 늘 거짓이다. */
     public boolean executeMainThreadTask() { return false; }
 
-    public void raisePriority(int x, int z, PrioritisedExecutor.Priority priority) { check(priority); }
+    public void raisePriority(int x, int z, Priority priority) { check(priority); }
 
-    public void setPriority(int x, int z, PrioritisedExecutor.Priority priority) { check(priority); }
+    public void setPriority(int x, int z, Priority priority) { check(priority); }
 
-    public void lowerPriority(int x, int z, PrioritisedExecutor.Priority priority) { check(priority); }
+    public void lowerPriority(int x, int z, Priority priority) { check(priority); }
 
-    public void scheduleTickingState(int chunkX, int chunkZ, FullChunkStatus toStatus, boolean addTicket, PrioritisedExecutor.Priority priority, Consumer<LevelChunk> onComplete) {
+    public void scheduleTickingState(int chunkX, int chunkZ, FullChunkStatus toStatus, boolean addTicket, Priority priority, Consumer<LevelChunk> onComplete) {
         check(priority);
         NmsChunkLoads.scheduleTicking(world, chunkX, chunkZ, toStatus, addTicket, onComplete);
     }
 
-    public void scheduleChunkLoad(int chunkX, int chunkZ, boolean gen, ChunkStatus toStatus, boolean addTicket, PrioritisedExecutor.Priority priority, Consumer<ChunkAccess> onComplete) {
+    public void scheduleChunkLoad(int chunkX, int chunkZ, boolean gen, ChunkStatus toStatus, boolean addTicket, Priority priority, Consumer<ChunkAccess> onComplete) {
         check(priority);
         NmsChunkLoads.schedule(world, chunkX, chunkZ, gen, toStatus, addTicket, onComplete);
     }
 
-    public void scheduleChunkLoad(int chunkX, int chunkZ, ChunkStatus toStatus, boolean addTicket, PrioritisedExecutor.Priority priority, Consumer<ChunkAccess> onComplete) {
+    public void scheduleChunkLoad(int chunkX, int chunkZ, ChunkStatus toStatus, boolean addTicket, Priority priority, Consumer<ChunkAccess> onComplete) {
         scheduleChunkLoad(chunkX, chunkZ, true, toStatus, addTicket, priority, onComplete);
     }
 

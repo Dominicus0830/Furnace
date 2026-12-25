@@ -68,7 +68,7 @@ class CraftConvertTest {
                 bad.add(v + ": " + e);
             }
         }
-        Registry<Object> nms = (Registry<Object>) RegistryAccess.SERVER.registry((ResourceKey) key).orElseThrow();
+        Registry<Object> nms = (Registry<Object>) RegistryAccess.SERVER.lookup((ResourceKey) key).orElseThrow();
         int nmsCount = 0;
         for (Object m : nms) {
             nmsCount++;

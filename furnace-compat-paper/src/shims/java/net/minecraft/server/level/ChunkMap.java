@@ -234,14 +234,14 @@ class ChunkMap {
     }
 
     /** Paper: 저장된 그 청크의 NBT 를 바꾼다(null 이면 지운다) — 서버의 IO 차례에 넣고 기다리지 않는다. Paper 와 같이 null 을 돌려준다. 아무 스레드. */
-    public java.util.concurrent.CompletableFuture<Void> write(ChunkPos pos, net.minecraft.nbt.CompoundTag tag) {
-        ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.scheduleSave(level, pos.x, pos.z, tag,
-                ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA);
+    public java.util.concurrent.CompletableFuture<Void> write(ChunkPos pos, java.util.function.Supplier<net.minecraft.nbt.CompoundTag> tag) {
+        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.scheduleSave(level, pos.x, pos.z, tag.get(),
+                ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA);
         return null;
     }
 
     /** Paper: 지금까지 넣은 지역 파일 읽기·쓰기가 끝날 때까지 기다린다(모든 월드). */
-    public void flushWorker() { ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.flush(); }
+    public void flushWorker() { ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush(level); }
 
     /** 바닐라: 그 청크들의 바이옴을 다시 보낸다 — Furnace 는 청크를 통째로 다시 보낸다(Paper World#refreshChunk). */
     public void resendBiomesForChunks(List<net.minecraft.world.level.chunk.ChunkAccess> chunks) {

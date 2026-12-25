@@ -72,13 +72,13 @@ class BukkitPlayerExpSpeedTest {
         assertEquals(0.4F, p.getWalkSpeed(), 1e-6);
         assertEquals(0.5F, p.getFlySpeed(), 1e-6);
         server.tick();   // 플레이어 속성 쓰기는 소유 스레드에서(시험 스레드는 주인이 아니다)
-        assertEquals(0.2F, p.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED).getBaseValue(), 1e-6, "걷기 속도는 이동 속도 속성 기본값도 바꾼다");
+        assertEquals(0.2F, p.getAttribute(Attribute.MOVEMENT_SPEED).getBaseValue(), 1e-6, "걷기 속도는 이동 속도 속성 기본값도 바꾼다");
         var e = assertThrows(IllegalArgumentException.class, () -> p.setWalkSpeed(2F));
         assertEquals("Speed value (2.0) need to be between -1f and 1f", e.getMessage());
         p.setWalkSpeed(0.2F);
         p.setFlySpeed(0.1F);
         server.tick();
-        assertEquals(0.1F, p.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED).getBaseValue(), 1e-6);
+        assertEquals(0.1F, p.getAttribute(Attribute.MOVEMENT_SPEED).getBaseValue(), 1e-6);
     }
 
     @Test

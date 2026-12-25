@@ -19,14 +19,14 @@ import org.domi.furnace.api.nbt.Snbt;
 
 /**
  * 잠금 조건(1.21.2~ {@code LockCode(ItemPredicate)}) ↔ 저장 꼴. 종류·개수·컴포넌트를 옮긴다.
- * 하위 술어({@code predicates})가 든 조건은 서버에서는 그대로 지켜지지만 Mojang 이름 객체로는 옮기지 않아 거절한다.
+ * 하위 술어({@code predicates})가 든 조건은 Paper 코덱({@link NmsBlockEntityCodecs})으로 옮긴다(전체 껍데기에서만 된다).
  */
 final class NmsLockCodes {
 
     private NmsLockCodes() {}
 
     static LockCode decode(String key, NbtCompound tag) {
-        if (tag.contains("predicates") && !tag.getCompound("predicates").keys().isEmpty()) throw refused(key);
+        if (tag.contains("predicates") && !tag.getCompound("predicates").keys().isEmpty()) return NmsBlockEntityCodecs.lock(tag);
         Optional<HolderSet<Item>> items = tag.contains("items") ? Optional.of(NmsEnchantments.holderSet(BuiltInRegistries.ITEM, Registries.ITEM, names(tag.get("items")))) : Optional.empty();
         DataComponentPredicate components = tag.contains("components")
                 ? NmsComponentCodecs.decode(componentCodec(key), key, Snbt.write(tag.get("components"))) : DataComponentPredicate.EMPTY;
@@ -35,7 +35,7 @@ final class NmsLockCodes {
 
     static NbtCompound encode(String key, LockCode code) {
         ItemPredicate p = code.predicate();
-        if (!p.subPredicates().isEmpty()) throw refused(key);
+        if (!p.subPredicates().isEmpty()) return NmsBlockEntityCodecs.save(code);
         NbtCompound out = new NbtCompound();
         p.items().ifPresent(set -> {
             if (set.unwrapKey().isPresent()) {

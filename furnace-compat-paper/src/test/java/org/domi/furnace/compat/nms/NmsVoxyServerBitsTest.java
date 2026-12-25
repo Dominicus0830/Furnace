@@ -89,8 +89,8 @@ class NmsVoxyServerBitsTest {
         assertEquals(64, keys.size());
         assertEquals("minecraft:plains", Biomes.PLAINS.location().toString());
         assertEquals("minecraft:worldgen/biome", Biomes.PLAINS.registry().toString());
-        var reg = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME);
-        for (ResourceKey<Biome> k : keys) assertTrue(reg.getHolder(k).isPresent(), "서버 바이옴에 있다: " + k);
+        var reg = RegistryAccess.SERVER.lookupOrThrow(Registries.BIOME);
+        for (ResourceKey<Biome> k : keys) assertTrue(reg.get(k).isPresent(), "서버 바이옴에 있다: " + k);
         assertEquals(reg.keySet().size(), keys.size(), "1.21.1 바이옴 수와 같다");
     }
 
@@ -98,10 +98,10 @@ class NmsVoxyServerBitsTest {
     void entityTypeRegistryIsDefaultedToPig() {
         var reg = BuiltInRegistries.ENTITY_TYPE;
         assertEquals(ResourceLocation.withDefaultNamespace("pig"), reg.getDefaultKey());
-        assertSame(reg.get(ResourceLocation.withDefaultNamespace("pig")), reg.get(ResourceLocation.withDefaultNamespace("nope")), "없는 이름은 기본값(돼지)");
+        assertSame(reg.getValue(ResourceLocation.withDefaultNamespace("pig")), reg.getValue(ResourceLocation.withDefaultNamespace("nope")), "없는 이름은 기본값(돼지)");
         assertEquals(ResourceLocation.withDefaultNamespace("player"), reg.getKey(EntityType.PLAYER));
         assertSame(EntityType.PLAYER, reg.byId(reg.getId(EntityType.PLAYER)));
-        assertSame(reg, RegistryAccess.SERVER.registryOrThrow(Registries.ENTITY_TYPE));
+        assertSame(reg, RegistryAccess.SERVER.lookupOrThrow(Registries.ENTITY_TYPE));
     }
 
     @Test

@@ -121,7 +121,7 @@ class EnderEyeUseTest {
         u.hands[0] = eyes(3);
         InteractionResult r = ItemUse.useItem(level, u, 0);
 
-        assertEquals("SUCCESS_SERVER", r.name(), "서버가 팔을 한 번 더 휘두른다");
+        assertEquals("SUCCESS_SERVER", r.name(), "부른 쪽이 팔을 휘두른다");
         assertEquals(List.of("minecraft:eye_of_ender_located@0,-60,0/100"), asked, "플레이어 칸에서 반경 100 으로 조회");
         var eyesNow = eyesIn(level);
         assertEquals(1, eyesNow.size());

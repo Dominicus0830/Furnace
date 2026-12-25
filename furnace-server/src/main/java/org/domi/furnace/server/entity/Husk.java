@@ -8,6 +8,8 @@ import org.domi.furnace.server.effect.MobEffectInstance;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Husk")
 public class Husk extends Zombie {
 
+    @Override protected Zombie newReinforcement() { return new Husk(level, level.nextEntityId()); }
+
     public Husk(ChunkLevel level, int id) { super(EntityType.HUSK, level, id); }
 
     @Override protected boolean isSunSensitive() { return false; }

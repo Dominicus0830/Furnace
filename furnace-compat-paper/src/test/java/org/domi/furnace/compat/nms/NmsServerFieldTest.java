@@ -101,7 +101,8 @@ class NmsServerFieldTest {
     void sourceIsTheEntityForPlayersAndTheServerForConsole() throws Exception {
         var player = (net.minecraft.server.level.ServerPlayer) ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
         var stack = CommandSourceStack.furnaceOf(Compat.player(tp.player()));
-        assertSame(player, call("source", stack), "바닐라: 플레이어 명령의 source 는 그 ServerPlayer");
+        assertSame(player.commandSource(), call("source", stack), "1.21.2: 플레이어 명령의 source 는 ServerPlayer 가 든 CommandSource");
+        assertSame(player, stack.getEntity());
         var console = CommandSourceStack.furnaceOf(CraftServer.INSTANCE.getConsoleSender());
         assertSame(MinecraftServer.getServer(), call("source", console), "바닐라: 콘솔 명령의 source 는 서버");
     }

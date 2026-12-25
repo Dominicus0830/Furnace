@@ -56,11 +56,19 @@ public final class NmsBlockStateFields {
     /** Paper(starlight) initCache: {@code canOcclude & useShapeForLightOcclusion}(생성자 값 둘의 논리곱 그대로). */
     public static boolean isConditionallyFullOpaque(BlockBehaviour.BlockStateBase self) { return self.canOcclude() & self.useShapeForLightOcclusion(); }
 
-    /** Paper(starlight) initCache: 캐시가 없거나 isConditionallyFullOpaque 면 −1, 아니면 캐시 lightBlock. */
-    public static int opacityIfCached(BlockBehaviour.BlockStateBase self) {
-        if (!cached(self) || isConditionallyFullOpaque(self)) return -1;
-        return self.getLightBlock(null, null);
-    }
+    // 1.21.2 부터 상태에 한 번 정해 두는 빛·가림 값: 같은 이름의 메서드와 같은 값이다
+    public static int lightBlock(BlockBehaviour.BlockStateBase self) { return self.getLightBlock(); }
+
+    public static boolean solidRender(BlockBehaviour.BlockStateBase self) { return self.isSolidRender(); }
+
+    public static boolean propagatesSkylightDown(BlockBehaviour.BlockStateBase self) { return self.propagatesSkylightDown(); }
+
+    public static net.minecraft.world.phys.shapes.VoxelShape occlusionShape(BlockBehaviour.BlockStateBase self) { return self.getOcclusionShape(); }
+
+    public static net.minecraft.world.phys.shapes.VoxelShape[] occlusionShapesByFace(BlockBehaviour.BlockStateBase self) { return self.furnaceOcclusionFaces(); }
+
+    /** Paper(moonrise) initCache: 캐시 있는 공기만 참. */
+    public static boolean emptyConstantCollisionShape(BlockBehaviour.BlockStateBase self) { return self.moonrise$emptyContextCollisionShape(); }
 
     /** Paper(moonrise) initCache: 캐시가 있으면 캐시 충돌 모양이 비었는가, 없으면 거짓. */
     public static boolean emptyCollisionShape(BlockBehaviour.BlockStateBase self) {

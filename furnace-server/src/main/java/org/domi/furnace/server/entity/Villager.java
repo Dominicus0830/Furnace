@@ -89,6 +89,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         super(EntityType.VILLAGER, level, id);
         if (getNavigation() instanceof org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation g) g.setCanOpenDoors(true);
         getNavigation().setCanFloat(true);
+        getNavigation().setRequiredPathLength(48.0F);
         setCanPickUpLoot(true);
         setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.DANGER_FIRE, 16.0F);   // AbstractVillager 생성자
         setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.DAMAGE_FIRE, -1.0F);
@@ -422,8 +423,6 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
 
     /** FOOD_POINTS: 빵 4, 감자·당근·비트 1. */
     public static final java.util.Map<String, Integer> FOOD_POINTS = java.util.Map.of("minecraft:bread", 4, "minecraft:potato", 1, "minecraft:carrot", 1, "minecraft:beetroot", 1);
-    private static final java.util.Set<String> WANTED_ITEMS = java.util.Set.of("minecraft:bread", "minecraft:potato", "minecraft:carrot", "minecraft:wheat",
-            "minecraft:wheat_seeds", "minecraft:beetroot", "minecraft:beetroot_seeds", "minecraft:torchflower_seeds", "minecraft:pitcher_pod");
     private static final int BREEDING_FOOD_THRESHOLD = 12;
 
     @Override public MobInventory getInventory() { return inventory; }
@@ -459,7 +458,10 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     /** ItemTags.VILLAGER_PLANTABLE_SEEDS: 데이터 팩 태그가 걸려 있으면 그것을, 아니면 바닐라 기본 태그를 본다. */
     public static boolean isPlantableSeed(ItemStack s) {
         if (s.isEmpty()) return false;
-        String tag = "minecraft:villager_plantable_seeds";
+        return hasItemTag(s, "minecraft:villager_plantable_seeds");
+    }
+
+    private static boolean hasItemTag(ItemStack s, String tag) {
         return ItemContext.hasTag("minecraft:item", tag) ? ItemContext.isInTag("minecraft:item", tag, s.itemId()) : org.domi.furnace.server.item.ItemTags.is(s, tag);
     }
 
@@ -488,7 +490,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     @Override
     public boolean wantsToPickUp(ItemStack stack) {
         String n = ItemTools.itemName(stack);
-        return (WANTED_ITEMS.contains(n) || requestedItems(profession()).contains(n)) && inventory.canAddItem(stack);
+        return (hasItemTag(stack, "minecraft:villager_picks_up") || requestedItems(profession()).contains(n)) && inventory.canAddItem(stack);
     }
 
     @Override
@@ -569,19 +571,10 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         if (level.difficulty() != 0) {
             Witch witch = new Witch(level, level.nextEntityId());
             if (!level.gameEvents().entityZap(this, bolt, witch)) return;   // Paper EntityZapEvent: 자리를 잡기 전
-            witch.moveTo(x(), y(), z(), yRot(), xRot());
-            witch.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(witch.blockPosition()));
-            witch.setNoAi(isNoAi());
-            if (hasCustomName()) {
-                witch.setCustomName(getCustomName());
-                witch.setCustomNameVisible(isCustomNameVisible());
-            }
-            witch.persistenceRequired = true;
-            witch.spawnReason("LIGHTNING");
-            if (!level.gameEvents().entityTransform(this, witch, "LIGHTNING")) return;   // CraftBukkit EntityTransformEvent
-            level.addFreshEntity(witch);
-            releaseAllPois();
-            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
+            if (convertTo(witch, false, false, "LIGHTNING", w -> {
+                w.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(w.blockPosition()));
+                w.persistenceRequired = true;
+            }) != null) releaseAllPois();
         } else {
             super.thunderHit(level, bolt);
         }
@@ -590,7 +583,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     @Override
     protected void createAttributes(org.domi.furnace.server.attribute.AttributeMap map) {
         super.createAttributes(map);
-        map.add(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED, 0.5).add(org.domi.furnace.server.attribute.Attribute.FOLLOW_RANGE, 48.0);
+        map.add(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED, 0.5);
     }
 
     @Override
@@ -874,7 +867,6 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         numberOfRestocksToday = tag.getIntOr0("RestocksToday");
         if (tag.contains("AssignProfessionWhenSpawned")) assignProfessionWhenSpawned = tag.getBoolean("AssignProfessionWhenSpawned");
         readInventoryFromSave(tag);
-        setCanPickUpLoot(true);
         refreshBrain(level);
         offers = null;
         if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList list) {

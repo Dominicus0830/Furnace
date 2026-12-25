@@ -23,7 +23,7 @@ class FreezeTopLayerFeatureTest {
         int water = REG.defaultStateId("minecraft:water");
         int stone = REG.defaultStateId("minecraft:stone");
         FeatureWorldView view = viewWithWaterAndStone(water, stone);
-        FreezeTopLayerFeature freeze = new FreezeTopLayerFeature(REG, new float[]{0.0f}, new boolean[]{false});
+        FreezeTopLayerFeature freeze = new FreezeTopLayerFeature(REG, new float[]{0.0f}, new boolean[]{false}, 63);
 
         assertTrue(freeze.place(view, new WorldgenRandom(), 0, 0, 0));
 
@@ -38,7 +38,7 @@ class FreezeTopLayerFeatureTest {
         int water = REG.defaultStateId("minecraft:water");
         int stone = REG.defaultStateId("minecraft:stone");
         FeatureWorldView view = viewWithWaterAndStone(water, stone);
-        FreezeTopLayerFeature freeze = new FreezeTopLayerFeature(REG, new float[]{0.8f}, new boolean[]{false});
+        FreezeTopLayerFeature freeze = new FreezeTopLayerFeature(REG, new float[]{0.8f}, new boolean[]{false}, 63);
 
         freeze.place(view, new WorldgenRandom(), 0, 0, 0);
 
@@ -52,7 +52,7 @@ class FreezeTopLayerFeatureTest {
         ChunkColumn col = new ChunkColumn(0);
         col.setBlock(2, 70, 2, grass);
         FeatureWorldView view = new FeatureWorldView(col, 0, 0, new int[ChunkColumn.SECTION_COUNT * 64]);
-        new FreezeTopLayerFeature(REG, new float[]{0.0f}, new boolean[]{false}).place(view, new WorldgenRandom(), 0, 0, 0);
+        new FreezeTopLayerFeature(REG, new float[]{0.0f}, new boolean[]{false}, 63).place(view, new WorldgenRandom(), 0, 0, 0);
 
         assertEquals(REG.stateIdOrAir("minecraft:grass_block", java.util.Map.of("snowy", "true")), view.getBlock(2, 70, 2));
         assertEquals(REG.defaultStateId("minecraft:snow"), view.getBlock(2, 71, 2));

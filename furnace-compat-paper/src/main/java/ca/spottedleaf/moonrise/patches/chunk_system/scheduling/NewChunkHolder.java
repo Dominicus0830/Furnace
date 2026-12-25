@@ -1,6 +1,6 @@
 package ca.spottedleaf.moonrise.patches.chunk_system.scheduling;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
+import ca.spottedleaf.concurrentutil.util.Priority;
 import ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkLevel;
@@ -71,11 +71,11 @@ public final class NewChunkHolder {
 
     public PoiChunk getPoiChunk() { return scheduler.chunkHolderManager.getPoiChunkIfLoaded(chunkX, chunkZ, false); }
 
-    public void raisePriority(PrioritisedExecutor.Priority priority) { scheduler.raisePriority(chunkX, chunkZ, priority); }
+    public void raisePriority(Priority priority) { scheduler.raisePriority(chunkX, chunkZ, priority); }
 
-    public void setPriority(PrioritisedExecutor.Priority priority) { scheduler.setPriority(chunkX, chunkZ, priority); }
+    public void setPriority(Priority priority) { scheduler.setPriority(chunkX, chunkZ, priority); }
 
-    public void lowerPriority(PrioritisedExecutor.Priority priority) { scheduler.lowerPriority(chunkX, chunkZ, priority); }
+    public void lowerPriority(Priority priority) { scheduler.lowerPriority(chunkX, chunkZ, priority); }
 
     @Override
     public boolean equals(Object o) { return o instanceof NewChunkHolder h && h.world == world && h.chunkX == chunkX && h.chunkZ == chunkZ; }

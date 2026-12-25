@@ -463,7 +463,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
         var target = org.domi.furnace.compat.paper.SpawnTarget.of(this, clazz);
         var data = handle.createEntityDataNow(target.type().getKey().toString(), Compat.location(location), true);
-        net.minecraft.world.entity.Entity made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(data), getHandle())
+        net.minecraft.world.entity.Entity made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(data), getHandle(), net.minecraft.world.entity.EntitySpawnReason.LOAD)
                 .orElseThrow(() -> new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName()));
         if (target.prepare() != null) target.prepare().accept(made.getBukkitEntity());
         return made;

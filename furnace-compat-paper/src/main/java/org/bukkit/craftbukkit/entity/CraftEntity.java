@@ -509,7 +509,7 @@ public class CraftEntity implements Entity {
     private net.minecraft.world.entity.Entity copy(net.minecraft.world.level.Level level) {
         var tag = new net.minecraft.nbt.CompoundTag();
         getHandle().saveAsPassenger(tag, false);
-        return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, java.util.function.Function.identity());
+        return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, net.minecraft.world.entity.EntitySpawnReason.LOAD, java.util.function.Function.identity());
     }
 
     @Override

@@ -47,7 +47,7 @@ python3 run.py fourway --old /tmp/scene-old --new /tmp/scene-new --mc-old 1.21.1
   "setup": ["명령"], "steps": [ ... ], "ignore": [{"key": "정규식", "why": "까닭"}] }
 ```
 - 단계: `{"cmd": "명령"}`, `{"step": 틱}`, `{"check": "이름"}`, `{"ask": "명령"}`(답 줄을 견준다), `{"bot": 동작, …}`.
-- 봇 동작: `held`(slot) `look`(yaw,pitch) `use_on`(pos,face,hand,cursor) `use_item` `dig`(pos,face,finish) `swing` `sneak`(on) `command`(command) `use_entity`(type,mouse) `click`(slot,button,mode) `close` `move`(by [dx,dy,dz], on) `vehicle`(pos,yaw,pitch: 모는 탈것을 옮긴다) `input`(keys, 1.21.3 부터) `action`(name: 활강 시작 같은 동작). 봇 이름은 `Scene` 이고 시킨 패킷만 보낸다. 아이템은 `item replace entity Scene …` 으로 쥐여 준다.
+- 봇 동작: `held`(slot) `look`(yaw,pitch) `use_on`(pos,face,hand,cursor) `use_item` `dig`(pos,face,finish) `swing` `sneak`(on) `command`(command) `use_entity`(type,mouse) `click`(slot,button,mode) `close` `move`(by [dx,dy,dz], on) `vehicle`(pos,yaw,pitch: 모는 탈것을 옮긴다) `input`(keys, 1.21.3 부터) `action`(name: 활강 시작 같은 동작) `release`(쓰기 놓기) `select_bundle`(1.21.3 꾸러미 고르기). 봇 이름은 `Scene` 이고 시킨 패킷만 보낸다. 아이템은 `item replace entity Scene …` 으로 쥐여 준다.
 - 평지 윗면은 y=-61, 블록을 놓는 높이는 y=-60. `watch` 밖의 블록·엔티티는 보지 않는다.
 - `ignore` 는 까닭(`why`)이 있어야 하고, **고칠 차이를 가리는 데 쓰지 않는다.**
 
@@ -55,5 +55,6 @@ python3 run.py fourway --old /tmp/scene-old --new /tmp/scene-new --mc-old 1.21.1
 - 각본에 없는 상황은 보지 않는다. 자연 생성 몹·무작위 틱·날씨는 껐다. AI 몹의 움직임처럼 바닐라끼리도 갈리는 값은 빠진다.
 - 패킷은 순서를 보지 않는다(점검 사이에 받은 것의 모음). 청크·빛 패킷은 뺐고 블록은 저장본으로 본다.
 - 바닐라 두 번이 우연히 같게 나온 무작위 값은 거짓 차이가 될 수 있다. `--vanilla-runs 3` 으로 확인한다.
-- 1.21.3 에서 아는 차이(고치지 않는다): 삼지창 피해 8.0 과 갑옷 거치대가 탈것에서 내릴 때 속도 0(Paper 동작), 빈 상자 뗏목의 빈 `Items` 목록(Paper), 예약 틱 delay 1 차이(저장 시각).
-- 봇 패킷(`bot.js`)·게임 규칙 이름(`run.py` 의 `RULES`)·장면 명령은 1.21.1 과 1.21.3 에서만 확인했다. 새 판에서는 이 셋을 맞춰야 할 수 있다(1.21.11 은 게임 규칙 이름이 바뀐다 — 가정, 확인 안 함).
+- `vehicles`·`projectiles` 에 남는 차이(고치지 않는다): 삼지창 피해 8.0 과 갑옷 거치대가 탈것에서 내릴 때 속도 0(Paper 동작), 빈 상자 뗏목의 빈 `Items` 목록(Paper), 예약 틱 delay 1 차이(저장 시각).
+- 봇 패킷(`bot.js`)과 장면 명령은 1.21.1 과 1.21.3 에서 확인했다. 새 판에서는 봇 패킷·게임 규칙 이름(`run.py` 의 `RULES`)·장면 명령을 맞춰야 할 수 있다(1.21.11 은 게임 규칙 이름이 바뀐다 — 가정, 확인 안 함).
+- 1.21.3 에서 `items`·`item_storage` 에 남는 차이(2026-12-25, 고치지 않고 보이게 둠): 자기 엔티티 메타데이터가 한 틱 안팎으로 묶이는 자리, 같은 효과를 다시 걸 때 바닐라가 한 번 더 보내는 최대 흡수 속성, 얼어 있는 세상에서 상자를 닫을 때 0명 알림이 두 번 가는 것, 통을 열 때 되돌려 보내는 블록이 열기 전 상태인 것.

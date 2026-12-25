@@ -177,6 +177,12 @@ const OPS = {
     return {}
   },
 
+  // 쓰던 아이템을 놓는다(활·방패·먹다 말기)
+  async release () { client.write('block_dig', { status: 5, location: xyz([0, 0, 0]), face: 0, sequence: 0 }); return {} },
+
+  // 꾸러미의 고른 칸(1.21.3 부터). index -1 은 고르지 않음
+  async select_bundle ({ slot, index }) { client.write('select_bundle_item', { slotId: slot, selectedItemIndex: index }); return {} },
+
   // 가장 가까운 그 종류 엔티티. mouse 0=상호작용, 1=공격
   async use_entity ({ type, mouse = 0, hand = 0, sneaking = false }) {
     const distance = e => (e.x - self.pos.x) ** 2 + (e.y - self.pos.y) ** 2 + (e.z - self.pos.z) ** 2

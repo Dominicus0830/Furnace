@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -75,8 +76,8 @@ public final class ShimBrainProbe {
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            Mob villager = (Mob) EntityType.VILLAGER.create(level);
-            Mob pig = (Mob) EntityType.PIG.create(level);
+            Mob villager = (Mob) EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+            Mob pig = (Mob) EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
             villager.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
             pig.setPos(new Vec3(at.x() + 2.5, at.y(), at.z() + 0.5));
             on(() -> level.addFreshEntity(villager, SpawnReason.CUSTOM) && level.addFreshEntity(pig, SpawnReason.CUSTOM));

@@ -139,6 +139,15 @@ class PalettedContainer {
         this.data = data;
     }
 
+    /** Paper: 사본 — 팔레트가 늘 때 알릴 곳은 이 새 컨테이너다. */
+    private PalettedContainer(PalettedContainer<T> container, T[] presetValues) {
+        this.presetValues = presetValues;
+        this.registry = container.registry;
+        this.strategy = container.strategy;
+        this.furnaceSource = null;
+        this.data = container.data.copy(this);
+    }
+
     /** 바닐라: 모든 칸이 value 인 컨테이너(값 하나 팔레트, 0 비트). */
     public PalettedContainer(IdMap<T> registry, T value, Strategy strategy) {
         this(registry, value, strategy, null);
@@ -663,7 +672,7 @@ class PalettedContainer {
     public PalettedContainer<T> copy() {
         FurnaceSource src = liveSource();
         if (src != null) return furnaceMaterialize(src);
-        return new PalettedContainer<>(registry, strategy, data.copy(), presetValues);
+        return new PalettedContainer<>(this, presetValues);
     }
 
     /** 바닐라: 팔레트 0번 값으로 채운 새 컨테이너. */
@@ -843,8 +852,24 @@ class PalettedContainer {
     /** 바닐라 Mth.ceillog2(0 과 1 은 0). */
     static int ceillog2(int n) { return n <= 1 ? 0 : 32 - Integer.numberOfLeadingZeros(n - 1); }
 
-    /** 설정·저장소·팔레트 한 벌(바닐라 레코드, Paper 처럼 공개). 필드 이름이 바닐라와 같아 리플렉션으로 읽힌다. */
-    public static record Data<T>(Configuration<T> configuration, BitStorage storage, Palette<T> palette) {
+    /** 설정·저장소·팔레트 한 벌(Paper 1.21.3 처럼 레코드가 아닌 공개 클래스 — equals 는 같은 객체). 필드 이름이 바닐라와 같아 리플렉션으로 읽힌다. */
+    public static final class Data<T> {
+
+        private final Configuration<T> configuration;
+        private final BitStorage storage;
+        private final Palette<T> palette;
+
+        public Data(Configuration<T> configuration, BitStorage storage, Palette<T> palette) {
+            this.configuration = configuration;
+            this.storage = storage;
+            this.palette = palette;
+        }
+
+        public Configuration<T> configuration() { return configuration; }
+
+        public BitStorage storage() { return storage; }
+
+        public Palette<T> palette() { return palette; }
 
         /** 다른 팔레트·저장소의 칸 값을 이 데이터로 옮겨 담는다(이 팔레트에 차례로 번호를 매긴다). */
         public void copyFrom(Palette<T> fromPalette, BitStorage fromStorage) {
@@ -871,7 +896,7 @@ class PalettedContainer {
             buf.writeLongArray(storage.getRaw());
         }
 
-        public Data<T> copy() { return new Data<>(configuration, storage.copy(), palette.copy()); }
+        public Data<T> copy(PaletteResize<T> resizeHandler) { return new Data<>(configuration, storage.copy(), palette.copy(resizeHandler)); }
     }
 
     /** 팔레트 종류와 비트 수(바닐라 레코드, Paper 처럼 공개). 같은 (종류, 비트)면 equals. */

@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.entity.ConduitBlockEntity;
 import net.minecraft.world.level.block.entity.CrafterBlockEntity;
+import net.minecraft.world.level.block.entity.CreakingHeartBlockEntity;
 import net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
@@ -51,9 +52,9 @@ import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 
 /**
- * 블록 엔티티 종류 id → 바닐라 1.21.1 클래스 표(N2b-6). {@code EntityBlock.newBlockEntity} 가 종류에 맞는 클래스를 만들어 주어,
+ * 블록 엔티티 종류 id → 바닐라 1.21.3 클래스 표(N2b-6). {@code EntityBlock.newBlockEntity} 가 종류에 맞는 클래스를 만들어 주어,
  * 플러그인의 {@code instanceof ChestBlockEntity}·{@code SignBlockEntity}·{@code AbstractFurnaceBlockEntity} 같은 종류별 판별이 Paper 와 같게 돈다.
- * 표에 없는 종류(바닐라 1.21.1 에 없는 id)는 종류만 아는 일반 {@link BlockEntity} 로 만든다.
+ * 표에 없는 종류(바닐라 1.21.3 에 없는 id)는 종류만 아는 일반 {@link BlockEntity} 로 만든다.
  */
 public final class NmsBlockEntityClasses {
 
@@ -92,6 +93,7 @@ public final class NmsBlockEntityClasses {
             case "minecraft:comparator" -> new ComparatorBlockEntity(pos, state);
             case "minecraft:conduit" -> new ConduitBlockEntity(pos, state);
             case "minecraft:crafter" -> new CrafterBlockEntity(pos, state);
+            case "minecraft:creaking_heart" -> new CreakingHeartBlockEntity(pos, state);
             case "minecraft:daylight_detector" -> new DaylightDetectorBlockEntity(pos, state);
             case "minecraft:decorated_pot" -> new DecoratedPotBlockEntity(pos, state);
             case "minecraft:dispenser" -> new DispenserBlockEntity(pos, state);

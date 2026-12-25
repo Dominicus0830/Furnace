@@ -10,7 +10,7 @@ class BlockEntityType {
 
     private static final java.util.concurrent.ConcurrentHashMap<String, BlockEntityType<?>> BY_KEY = new java.util.concurrent.ConcurrentHashMap<>();
 
-    // 바닐라 1.21.1 종류 상수. 이름은 필드 이름의 소문자이고, 레지스트리도 같은 객체를 쓴다(furnaceTyped).
+    // 바닐라 1.21.3 종류 상수. 이름은 필드 이름의 소문자이고, 레지스트리도 같은 객체를 쓴다(furnaceTyped).
     public static final BlockEntityType<BannerBlockEntity> BANNER = typed("minecraft:banner");
     public static final BlockEntityType<BarrelBlockEntity> BARREL = typed("minecraft:barrel");
     public static final BlockEntityType<BeaconBlockEntity> BEACON = typed("minecraft:beacon");
@@ -28,6 +28,7 @@ class BlockEntityType {
     public static final BlockEntityType<ComparatorBlockEntity> COMPARATOR = typed("minecraft:comparator");
     public static final BlockEntityType<ConduitBlockEntity> CONDUIT = typed("minecraft:conduit");
     public static final BlockEntityType<CrafterBlockEntity> CRAFTER = typed("minecraft:crafter");
+    public static final BlockEntityType<CreakingHeartBlockEntity> CREAKING_HEART = typed("minecraft:creaking_heart");
     public static final BlockEntityType<DaylightDetectorBlockEntity> DAYLIGHT_DETECTOR = typed("minecraft:daylight_detector");
     public static final BlockEntityType<DecoratedPotBlockEntity> DECORATED_POT = typed("minecraft:decorated_pot");
     public static final BlockEntityType<DispenserBlockEntity> DISPENSER = typed("minecraft:dispenser");
@@ -114,7 +115,7 @@ class BlockEntityType {
 
     /** 호환 모듈 전용(N2b-6): 키("minecraft:chest")의 레지스트리 값. 모르는 키면 IllegalArgumentException. */
     public static BlockEntityType<?> furnaceOf(String key) {
-        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(ResourceLocation.parse(key));
+        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(ResourceLocation.parse(key));
         if (t == null) throw new IllegalArgumentException("unknown block entity type: " + key);
         return t;
     }

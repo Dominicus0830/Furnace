@@ -88,10 +88,10 @@ public final class ShimRegistryProbe {
      * 만든 것이 아니면 "-", 스택에 값이 없으면 "absent", 던지면 "!" + 예외 클래스.
      */
     public static String component(String itemId, String componentId) {
-        var type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse(componentId));
+        var type = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(ResourceLocation.parse(componentId));
         if (!(type instanceof net.minecraft.core.component.DataComponents.Type<?, ?> t) || !t.furnacePaperBuilt()) return "-";
         try {
-            var stack = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId)));
+            var stack = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse(itemId)));
             return encode(t, stack);
         } catch (VirtualMachineError e) {
             throw e;
@@ -110,11 +110,11 @@ public final class ShimRegistryProbe {
     public static String stacks() throws Exception {
         var provider = net.minecraft.core.RegistryAccess.SERVER;
         StringBuilder sb = new StringBuilder();
-        var stone = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("stone")), 32);
-        var sword = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("diamond_sword")));
+        var stone = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("stone")), 32);
+        var sword = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("diamond_sword")));
         sword.set(net.minecraft.core.component.DataComponents.DAMAGE, 5);
         sword.set(net.minecraft.core.component.DataComponents.REPAIR_COST, 3);
-        var pick = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("iron_pickaxe")));
+        var pick = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("iron_pickaxe")));
         pick.remove(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE);
         for (var s : List.of(stone, sword, pick, net.minecraft.world.item.ItemStack.EMPTY)) sb.append(shellCall(s, "saveOptional", provider)).append('\n');
         return sb.toString();

@@ -66,30 +66,11 @@ class-access	org/bukkit/craftbukkit/metadata/BlockMetadataStore	-	shim 만 final
 class-access	org/bukkit/craftbukkit/metadata/EntityMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/PlayerMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/WorldMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-class-kind	net/minecraft/sounds/SoundEvent	-	shim=class ref=record	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 class-kind	net/minecraft/world/item/enchantment/Enchantment	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/biome/Biome$ClimateSettings	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-class-kind	net/minecraft/world/level/chunk/PalettedContainer$Data	-	shim=record ref=class	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 class-kind	net/minecraft/world/level/dimension/DimensionType	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/levelgen/feature/ConfiguredFeature	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/core/Direction	getNearest(DDD)Lnet/minecraft/core/Direction;	기준=#ed6c22e3a39b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/Direction	getNearest(FFF)Lnet/minecraft/core/Direction;	기준=#ed6c22e3a39b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/HolderGetter$Provider	get(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;	기준=#d7ff303977f8	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/Registry	get(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;	기준=#77cd73ed1e90	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/Registry	get(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	기준=#77cd73ed1e90	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/Registry	getOrThrow(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;	기준=#54ffc2b62c87	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/particles/DustColorTransitionOptions	<init>(Lorg/joml/Vector3f;Lorg/joml/Vector3f;F)V	기준=#fc406726d675	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/particles/DustColorTransitionOptions	SCULK_PARTICLE_COLOR : Lorg/joml/Vector3f;	기준=#906e873053ad	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/particles/DustParticleOptions	<init>(Lorg/joml/Vector3f;F)V	기준=#625e5ae83839	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/particles/DustParticleOptions	REDSTONE_PARTICLE_COLOR : Lorg/joml/Vector3f;	기준=#906e873053ad	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/network/protocol/game/ClientboundMoveEntityPacket	getxRot()B	기준=#6c043a3d7c88	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/network/protocol/game/ClientboundMoveEntityPacket	getyRot()B	기준=#6c043a3d7c88	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket$Entry	<init>(Ljava/util/UUID;Lcom/mojang/authlib/GameProfile;ZILnet/minecraft/world/level/GameType;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/RemoteChatSession$Data;)V	기준=#3157b6031e02	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/network/protocol/game/ClientboundRotateHeadPacket	getYHeadRot()B	기준=#6c043a3d7c88	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/server/MinecraftServer	<init>()V	기준=#a1afecae589a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/server/level/ChunkHolder	blockChanged(Lnet/minecraft/core/BlockPos;)V	기준=#5bc8b5053e77	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/server/level/ChunkHolder	sectionLightChanged(Lnet/minecraft/world/level/LightLayer;I)V	기준=#8d1c0ab7dd96	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/server/level/ChunkMap	write(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/CompoundTag;)Ljava/util/concurrent/CompletableFuture;	기준=#fdad8dc8b996	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/server/level/ServerLevel	<init>(Lorg/bukkit/craftbukkit/CraftWorld;)V	기준=#dc662cdd2622	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/level/WorldGenRegion	<init>()V	기준=#5de543eae622	손 참조 틀(@NmsShellRef, 12-16) — 서명 형식 자리만 둔다(Furnace 는 생성 구역 레벨을 만들지 않는다), 실행 때는 껍데기 jar 의 진짜 클래스(Paper)가 이긴다
 descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Lnet/minecraft/server/level/ServerPlayer;)V	기준=#fbeac183052e	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -97,49 +78,20 @@ descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Ln
 descriptor	net/minecraft/server/network/ServerConfigurationPacketListenerImpl	<init>(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/Connection;)V	기준=#fbeac183052e	의도한 차이 — 호환 모듈 전용: 설정 단계로 되돌린 접속의 처리자가 같은 연결을 이어받는다(서버·쿠키 인자는 서버가 든다)
 descriptor	net/minecraft/server/network/ServerConnectionListener	<init>()V	기준=#da5dd4413f4c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/players/PlayerList	<init>()V	기준=#55f9078556d4	의도 — 접속자에서 그때그때 만드는 상태 없는 보기라 바닐라 생성자(서버·레지스트리·플레이어 저장소)를 두지 않는다. 플러그인은 MinecraftServer#getPlayerList 로 얻는다(NMS shim 2번 묶음)
-descriptor	net/minecraft/world/entity/Entity	hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z	기준=#10eb63fe1670	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/EntityType	create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	기준=#bdf853c34ef8	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/EntityType	create(Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/entity/Entity;	기준=#bdf853c34ef8	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/EntityType	getDefaultLootTable()Lnet/minecraft/resources/ResourceKey;	기준=#d6fcf52b78a4	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/EntityType	loadEntityRecursive(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Ljava/util/function/Function;)Lnet/minecraft/world/entity/Entity;	기준=#8ade82ace647	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/LivingEntity	activeLocationDependentEnchantments()Ljava/util/Map;	기준=#d1041bbe2065	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Mob	customServerAiStep()V	기준=#d9bd7cf50094	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/ai/goal/GoalSelector	<init>(Ljava/util/function/Supplier;)V	기준=#8db329472a27	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal	<init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;IZZLjava/util/function/Predicate;)V	기준=#dde8708fb367	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal	<init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;ZLjava/util/function/Predicate;)V	기준=#dde8708fb367	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/vehicle/NewMinecartBehavior$MinecartStep	<init>()V	기준=#188cc1a09059	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/food/FoodData	<init>(Lnet/minecraft/world/entity/player/Player;)V	기준=#8db329472a27	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/inventory/ItemCombinerMenu	<init>(Lnet/minecraft/world/inventory/MenuType;ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V	기준=#f93769efc4dc	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/GameRules	<init>()V	기준=#426bee8c1fe6	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/Level	<init>(Lorg/bukkit/craftbukkit/CraftWorld;)V	기준=#182dda9accaa	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/StructureManager	<init>(Lorg/domi/furnace/api/world/World;Lnet/minecraft/world/level/LevelAccessor;)V	기준=#6cba03060849	의도한 차이 — Furnace 구조물 관리자는 서버 레벨의 손잡이(월드 + Paper 가 공개한 level 칸)다. 구조물 확인 표·월드 설정은 서버가 가진다
-descriptor	net/minecraft/world/level/block/FenceBlock	getOcclusionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;	기준=#45fc7ea98fc0	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/block/entity/BannerBlockEntity	<init>(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	기준=#4676080f9a16	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/block/entity/BedBlockEntity	<init>(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	기준=#4676080f9a16	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	<init>(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	기준=#4668c643b2ee	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/block/state/BlockBehaviour	<init>()V	기준=#f4a2e6c33a1c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour	getLootTable()Lnet/minecraft/resources/ResourceKey;	기준=#d6fcf52b78a4	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getFaceOcclusionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/phys/shapes/VoxelShape;	기준=#1266e007ec5e	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getLightBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	기준=#9fb4a7c6e01b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getOcclusionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;	기준=#43a2ddfed6cf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isSolidRender(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	기준=#fc0aebeb51c2	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	propagatesSkylightDown(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	기준=#fc0aebeb51c2	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/block/state/StateDefinition	<init>(Ljava/lang/Object;Ljava/util/Map;Ljava/util/List;)V	기준=#8c55a48276f5	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/block/state/StateHolder	findNextInCollection(Ljava/util/Collection;Ljava/lang/Object;)Ljava/lang/Object;	기준=#624af3433593	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/chunk/GlobalPalette	copy()Lnet/minecraft/world/level/chunk/Palette;	기준=#7db49f82e193	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/chunk/HashMapPalette	copy()Lnet/minecraft/world/level/chunk/Palette;	기준=#7db49f82e193	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/chunk/LinearPalette	copy()Lnet/minecraft/world/level/chunk/Palette;	기준=#7db49f82e193	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/chunk/Palette	copy()Lnet/minecraft/world/level/chunk/Palette;	기준=#7db49f82e193	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/chunk/PalettedContainer$Data	copy()Lnet/minecraft/world/level/chunk/PalettedContainer$Data;	기준=#881b9bcf413e	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/chunk/SingleValuePalette	copy()Lnet/minecraft/world/level/chunk/Palette;	기준=#7db49f82e193	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/levelgen/DebugLevelSource	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#130e3a69d752	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/levelgen/FlatLevelSource	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#e0e48b9b6782	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#25fef0f6278f	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/levelgen/structure/StructureStart	<init>(Lnet/minecraft/world/level/levelgen/structure/Structure;Lnet/minecraft/world/level/ChunkPos;ILorg/domi/furnace/api/world/World;Lorg/domi/furnace/api/internal/FeatureInternals$StructureStartHandle;)V	기준=#a7fba518c357	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/lighting/LevelLightEngine	<init>(Lnet/minecraft/world/level/Level;)V	기준=#1bebfd298383	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/world/level/lighting/LightEngine	hasDifferentLightProperties(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Z	기준=#0a0a82c0d6ba	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/material/FluidState	tick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	기준=#5fdfba294956	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/storage/DimensionDataStorage	<init>(Ljava/io/File;Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/core/HolderLookup$Provider;)V	기준=#c0aca97f05c1	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
+descriptor	org/bukkit/craftbukkit/CraftInput	<init>(I)V	기준=#b446f7444cc6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftRegistry	<init>(Lorg/bukkit/Registry;)V	기준=#0c6905bfb000	T-264 P2d: Furnace 레지스트리 본체를 감싸는 얇은 Craft 래퍼 — Furnace 생성자(본체, WritableCraftRegistry 가 다른 패키지라 protected)는 그대로 둔다(설계 3.1, P3 에서 함께 정리), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/CraftServer	getGlobalRegionScheduler()Lio/papermc/paper/threadedregions/scheduler/GlobalRegionScheduler;	기준=#9230d4d483c6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftServer	getOnlinePlayers()Ljava/util/Collection;	기준=#a40f2ec84257	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -232,7 +184,6 @@ descriptor	org/bukkit/craftbukkit/entity/CraftBlaze	<init>(Lorg/domi/furnace/api
 descriptor	org/bukkit/craftbukkit/entity/CraftBlockAttachedEntity	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#3f7ee6ed47e7	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
 descriptor	org/bukkit/craftbukkit/entity/CraftBlockDisplay	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#5110bee3534a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	org/bukkit/craftbukkit/entity/CraftBoat	getHandle()Lnet/minecraft/world/entity/vehicle/Boat;	기준=#66b4a3c5b6d0	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftBogged	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#b75d1f81e72f	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftBreeze	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#de5ff21f5ba9	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftBreezeWindCharge	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8928af0e1397	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -245,6 +196,8 @@ descriptor	org/bukkit/craftbukkit/entity/CraftChicken	<init>(Lorg/domi/furnace/a
 descriptor	org/bukkit/craftbukkit/entity/CraftCod	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#51fb1f27e57d	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftComplexPart	<init>(Lorg/domi/furnace/compat/paper/DragonPartHandle;)V	기준=#8e313339c0f1	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftCow	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#0a50dac59206	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/CraftCreaking	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#eb45a335af15	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/CraftCreakingTransient	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#3950ae702ce8	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftCreature	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#040f57cc9b36	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftCreeper	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#49a9d78c5189	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftDisplay	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#39f1002baacb	T-264 P1: Paper 상위 사슬의 중간 계층을 새로 만듦 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
@@ -374,6 +327,26 @@ descriptor	org/bukkit/craftbukkit/entity/CraftWolf	<init>(Lorg/domi/furnace/api/
 descriptor	org/bukkit/craftbukkit/entity/CraftZoglin	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#ddc191c38e5a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftZombie	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#67f35f4ab1f6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftZombieHorse	<init>(Lorg/domi/furnace/api/entity/Mob;)V	기준=#f51f781065bd	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftAcaciaBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftAcaciaChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftBambooChestRaft	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftBambooRaft	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftBirchBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftBirchChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftCherryBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftCherryChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftDarkOakBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftDarkOakChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftJungleBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftJungleChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftMangroveBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftMangroveChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftOakBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftOakChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftPaleOakBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftPaleOakChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftSpruceBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#8b12f3378bb7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
+descriptor	org/bukkit/craftbukkit/entity/boat/CraftSpruceChestBoat	<init>(Lorg/domi/furnace/api/entity/Entity;)V	기준=#05b8dace7c8b	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/generator/structure/CraftGeneratedStructure	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/StructureStartInfo;)V	기준=#83c29221f43f	의도한 차이 — Paper 는 NMS StructureStart 를 감싸지만 Furnace 는 구조물 시작점의 관측 사본(StructureStartInfo)과 차원 이름을 쥔다
 descriptor	org/bukkit/craftbukkit/generator/structure/CraftStructurePiece	<init>(Lorg/domi/furnace/api/world/StructureStartInfo$Box;)V	기준=#142e204ed719	의도한 차이 — Paper 는 NMS StructurePiece 를 감싸지만 Furnace 는 그 조각의 상자 사본을 쥔다
 descriptor	org/bukkit/craftbukkit/help/SimpleHelpMap	<init>()V	기준=#9dae1eb74072	T-264 P2a: Furnace 클래스를 Paper 이름으로 옮김 — Furnace 생성자(핸들)는 그대로 둔다(설계 3.1), Paper 생성자는 T-261 껍데기 멤버가 합친다
@@ -423,42 +396,17 @@ member-access	net/minecraft/world/item/context/UseOnContext	<init>(Lnet/minecraf
 member-access	net/minecraft/world/level/block/entity/SignBlockEntity	<init>(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/world/level/chunk/ChunkSource	<init>()V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/level/ServerChunkCache$MainThreadExecutor	-	shim=java/lang/Object ref=#6311fde52300	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	net/minecraft/sounds/SoundEvent	-	shim=java/lang/Object ref=#e7f93413726d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	net/minecraft/world/entity/vehicle/NewMinecartBehavior	-	shim=java/lang/Object ref=#4154422f788e	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	net/minecraft/world/item/enchantment/Enchantment	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	net/minecraft/world/level/ChunkPos$1	-	shim=java/util/Spliterators$AbstractSpliterator ref=#c1307bf3492c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	net/minecraft/world/level/biome/Biome$ClimateSettings	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	net/minecraft/world/level/chunk/PalettedContainer$Data	-	shim=java/lang/Record ref=#c1307bf3492c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	net/minecraft/world/level/dimension/DimensionType	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/level/levelgen/feature/ConfiguredFeature	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	org/bukkit/craftbukkit/CraftWorld$1	-	shim=java/lang/Object ref=#46f29ec627df	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	org/bukkit/craftbukkit/entity/CraftDolphin	-	shim=org/bukkit/craftbukkit/entity/CraftWaterMob ref=#44aa4a56c3de	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	org/bukkit/craftbukkit/entity/CraftEntity$1	-	shim=org/bukkit/entity/Entity$Spigot ref=#c1307bf3492c	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	org/bukkit/craftbukkit/entity/CraftSquid	-	shim=org/bukkit/craftbukkit/entity/CraftWaterMob ref=#44aa4a56c3de	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/commands/CommandBuildContext	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 type-missing	net/minecraft/core/DefaultedRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/HolderLookup$Provider	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#679487917646	손 참조 틀(@NmsShellRef, 12-16) — 축소 빌드·시험 대체물이라 추상, 실행 때는 껍데기 jar 의 진짜 클래스(Paper)가 이긴다 (Keyable 은 손 Registry 에도 없다)
-type-missing	net/minecraft/core/MappedRegistry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/Registry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/Registry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/Registry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
+type-missing	net/minecraft/core/MappedRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/core/Registry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/core/Registry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/RegistryAccess	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/RegistryAccess$Frozen	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 type-missing	net/minecraft/core/WritableRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 type-missing	net/minecraft/nbt/ByteArrayTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/nbt/ByteTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/nbt/CompoundTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -480,12 +428,8 @@ type-missing	net/minecraft/world/item/component/ItemLore	-	#df582c8d1b8c	미분�
 type-missing	net/minecraft/world/item/enchantment/ItemEnchantments	-	#df582c8d1b8c	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/CraftOfflinePlayer	-	#9315bc151baa	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/CraftServer$1	-	#182022f11298	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	org/bukkit/craftbukkit/CraftSound	-	#80a3e37d9b3d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	org/bukkit/craftbukkit/CraftSound	-	#9e324518c54a	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 type-missing	org/bukkit/craftbukkit/block/banner/CraftPatternType	-	#9e324518c54a	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftAbstractVillager	-	#6deb800b98e4	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftGlowSquid	-	#44aa4a56c3de	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	org/bukkit/craftbukkit/entity/CraftGlowSquid	-	#fbd006675ab6	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftVillager	-	#6deb800b98e4	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/entity/CraftWanderingTrader	-	#6deb800b98e4	T-264 P1: 상위 사슬을 Paper 대로 맞추자 처음 드러난 차이 — 이 API·Paper 내부 형식이 Furnace 에 아직 없다. 그 형식을 들여오는 작업(설계 5장)이 이 줄을 지운다
 type-missing	org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial	-	#9e324518c54a	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

@@ -126,7 +126,7 @@ class NmsFaweSurfaceTest {
     @Test
     void blockStatePropertiesMatchPaperAndAreTheBlocksOwnObjects() throws Exception {
         List<String> rows = lines("/n2b/" + GameVersion.RESOURCE_TAG + "/block-state-properties.tsv", false);
-        assertEquals(114, rows.size());
+        assertEquals(116, rows.size());
         List<String> seen = new ArrayList<>();
         for (Field f : BlockStateProperties.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !(f.get(null) instanceof Property<?> p)) continue;
@@ -134,13 +134,13 @@ class NmsFaweSurfaceTest {
         }
         assertEquals(rows, seen, "필드 순서·종류·이름·값 순서까지 Paper 와 같다");
         // 블록이 쓰는 속성과 같은 객체(바닐라에서도 블록들이 이 상수를 나눠 쓴다)
-        Block furnace = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("furnace"));
+        Block furnace = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("furnace"));
         assertSame(BlockStateProperties.HORIZONTAL_FACING, furnace.getStateDefinition().getProperty("facing"));
-        Block piston = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("piston"));
+        Block piston = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("piston"));
         assertSame(BlockStateProperties.FACING, piston.getStateDefinition().getProperty("facing"));
-        Block hopper = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("hopper"));
+        Block hopper = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("hopper"));
         assertSame(BlockStateProperties.FACING_HOPPER, hopper.getStateDefinition().getProperty("facing"));
-        Block water = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("water"));
+        Block water = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("water"));
         assertSame(BlockStateProperties.LEVEL, water.getStateDefinition().getProperty("level"));
     }
 
@@ -152,7 +152,7 @@ class NmsFaweSurfaceTest {
     }
 
     /**
-     * FAWE PaperweightBlockMaterial 이 읽는 술어를 상태 26,684 개 모두 Paper 와 견준다. 피스톤 반응은 Paper 값이다 — Paper 는 부술 수 없는 블록 10종
+     * FAWE PaperweightBlockMaterial 이 읽는 술어를 상태 27,318 개 모두 Paper 와 견준다. 피스톤 반응은 Paper 값이다 — Paper 는 부술 수 없는 블록 10종
      * (기반암·차단벽·엔드 차원문 틀 등)을 늘 BLOCK 으로 준다(바닐라 블록 속성은 NORMAL).
      */
     @Test
@@ -168,7 +168,7 @@ class NmsFaweSurfaceTest {
             int id = Integer.parseInt(c[0]);
             BlockState s = Block.stateById(id);
             Block b = s.getBlock();
-            String mine = id + "\t" + s.getLightBlock(g, z) + "\t" + bit(s.isSolidRender(g, z)) + "\t" + bit(s.canOcclude()) + "\t"
+            String mine = id + "\t" + s.getLightBlock() + "\t" + bit(s.isSolidRender()) + "\t" + bit(s.canOcclude()) + "\t"
                     + bit(Block.isShapeFullBlock(s.getShape(g, z))) + "\t" + bit(s.isSignalSource()) + "\t" + s.getLightEmission() + "\t"
                     + s.getPistonPushReaction().name() + "\t" + bit(s.blocksMotion()) + "\t" + bit(s.canBeReplaced()) + "\t" + bit(s.getFluidState().is(Fluids.EMPTY)) + "\t"
                     + s.destroySpeed + "\t" + b.getExplosionResistance() + "\t" + b.getFriction() + "\t" + b.defaultMapColor().col + "\t"

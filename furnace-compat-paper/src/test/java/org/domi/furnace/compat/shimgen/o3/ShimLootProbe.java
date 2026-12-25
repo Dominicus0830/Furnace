@@ -72,7 +72,7 @@ public final class ShimLootProbe {
     public static String decoded(String registry, String id, String codecOwner, String codecField) throws Exception {
         var holder = MinecraftServer.getServer().reloadableRegistries();
         net.minecraft.core.HolderGetter.Provider lookup = holder.lookup();
-        var h = (java.util.Optional<?>) lookup.get((ResourceKey) key(registry), ResourceKey.create((ResourceKey) key(registry), ResourceLocation.parse(id)));
+        var h = (java.util.Optional<?>) lookup.get(ResourceKey.create((ResourceKey) key(registry), ResourceLocation.parse(id)));
         if (h.isEmpty()) return registry + " " + id + " -";
         Object value = ((net.minecraft.core.Holder<?>) h.get()).value();
         var codec = (com.mojang.serialization.Codec<Object>) Class.forName(codecOwner).getField(codecField).get(null);

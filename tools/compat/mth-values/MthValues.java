@@ -76,7 +76,6 @@ public final class MthValues {
         guard("e.ofo steps", () -> Mth.outFromOrigin(5, 0, 10, 0));
         p("e.ofo small", Arrays.toString(Mth.outFromOrigin(0, 0, 0).toArray()));
         p("e.q", Mth.quantize(-7.5, 4));
-        p("e.col", Mth.color(1.5F, -0.5F, Float.NaN));
         p("e.uuid", Mth.createInsecureUUID(RandomSource.create(1L)));
         org.joml.Vector3f[] axes = {new org.joml.Vector3f(1, 0, 0), new org.joml.Vector3f(0, 1, 0), new org.joml.Vector3f(0, 0, 1), new org.joml.Vector3f(0.6F, 0.0F, 0.8F)};
         org.joml.Quaternionf[] quats = {new org.joml.Quaternionf(0.1F, 0.2F, 0.3F, 0.9F), new org.joml.Quaternionf(0F, 0F, 0F, 1F), new org.joml.Quaternionf(0.5F, -0.5F, 0.5F, 0.5F)};
@@ -96,7 +95,7 @@ public final class MthValues {
     for(double x:ds)for(double y:ds){ p("l2"+x+","+y,Mth.length(x,y)); p("l3"+x+","+y,Mth.length(x,y,x-y)); p("ls"+x+","+y,Mth.lengthSquared(x,y)); p("atan2"+x+","+y,Mth.atan2(x,y)); p("rotd"+x+","+y,Mth.rotLerp(0.3,x,y)); p("lerp2"+x+","+y,Mth.lerp2(0.2,0.7,x,y,y,x*2)); }
     for(double x:ds){ p("fis"+x,Mth.fastInvSqrt(x)); p("sd"+x,Mth.smoothstepDerivative(x)); p("wob"+x,Mth.wobble(x)); p("fic"+x,Mth.fastInvCubeRoot((float)x));}
     float[] fs={-190f,-10f,0f,0.5f,45f,170f,359f};
-    for(float x:fs)for(float y:fs){ p("ap"+x+","+y,Mth.approach(x,y,3.5f)); p("apd"+x+","+y,Mth.approachDegrees(x,y,3.5f)); p("dda"+x+","+y,Mth.degreesDifferenceAbs(x,y)); p("rl"+x+","+y,Mth.rotLerp(0.4f,x,y)); p("rin"+x+","+y,Mth.rotateIfNecessary(x,y,20f)); p("tw"+x+","+y,Mth.triangleWave(x,y==0?1:y)); p("cat"+x+","+y,Mth.catmullrom(0.3f,x,y,x*2,y*3)); p("li"+x+","+y,Mth.lerpInt(0.3f,(int)x,(int)y)); p("ld"+x+","+y,Mth.lerpDiscrete(0.3f,(int)x,(int)y)); p("ls3"+x+","+y,Mth.lengthSquared(x,y,1f)); p("col"+x+","+y,Mth.color(Math.abs(x%1),Math.abs(y%1),0.5f)); p("hsv"+x+","+y,Mth.hsvToArgb(Math.abs(x%1),Math.abs(y%1),0.8f,255)); }
+    for(float x:fs)for(float y:fs){ p("ap"+x+","+y,Mth.approach(x,y,3.5f)); p("apd"+x+","+y,Mth.approachDegrees(x,y,3.5f)); p("dda"+x+","+y,Mth.degreesDifferenceAbs(x,y)); p("rl"+x+","+y,Mth.rotLerp(0.4f,x,y)); p("rin"+x+","+y,Mth.rotateIfNecessary(x,y,20f)); p("tw"+x+","+y,Mth.triangleWave(x,y==0?1:y)); p("cat"+x+","+y,Mth.catmullrom(0.3f,x,y,x*2,y*3)); p("li"+x+","+y,Mth.lerpInt(0.3f,(int)x,(int)y)); p("ld"+x+","+y,Mth.lerpDiscrete(0.3f,(int)x,(int)y)); p("ls3"+x+","+y,Mth.lengthSquared(x,y,1f)); p("hsv"+x+","+y,Mth.hsvToArgb(Math.abs(x%1),Math.abs(y%1),0.8f,255)); }
     p("bs",Mth.binarySearch(0,1000,i->i*i>=5000));
     RandomSource r=RandomSource.create(42L);
     for(int i=0;i<5;i++){ p("ni",Mth.nextInt(r,3,9)); p("nf",Mth.nextFloat(r,1f,4f)); p("nd",Mth.nextDouble(r,-2,2)); p("rb",Mth.randomBetween(r,0f,2f)); p("rbi",Mth.randomBetweenInclusive(r,5,8)); p("norm",Mth.normal(r,1f,2f)); p("uuid",Mth.createInsecureUUID(r)); }

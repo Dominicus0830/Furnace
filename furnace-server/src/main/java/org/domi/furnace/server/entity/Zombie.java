@@ -128,7 +128,7 @@ public class Zombie extends Monster {
         if (target == null) target = attacker;
         if (target != null && level.difficulty() == 3 && random.nextFloat() < attributeValue(Attribute.SPAWN_REINFORCEMENTS) && level.gameRule("doMobSpawning")) {
             int bx = floor(x()), by = floor(y()), bz = floor(z());
-            Zombie zombie = new Zombie(level, level.nextEntityId());
+            Zombie zombie = newReinforcement();
             for (int i = 0; i < 50; i++) {
                 int x = bx + nextIntBetween(7, 40) * nextIntBetween(-1, 1);
                 int y = by + nextIntBetween(7, 40) * nextIntBetween(-1, 1);
@@ -138,7 +138,8 @@ public class Zombie extends Monster {
                         && org.domi.furnace.server.entity.spawn.SpawnPlacements.checkSpawnRules(type().name(), level,
                                 org.domi.furnace.server.entity.spawn.SpawnReason.REINFORCEMENT, pos, level.random())) {
                     zombie.setPos(x, y, z);
-                    if (!hasNearbyAlivePlayer(x, y, z, 7.0) && zombie.checkSpawnObstruction(level) && level.noCollision(zombie, zombie.boundingBox())) {
+                    if (!hasNearbyAlivePlayer(x, y, z, 7.0) && level.isUnobstructed(org.domi.furnace.server.entity.spawn.NaturalSpawner.shapeOf(zombie.boundingBox())) && level.noCollision(zombie, zombie.boundingBox())
+                            && (zombie.canSpawnInLiquids() || !level.containsAnyLiquid(zombie.boundingBox()))) {
                         zombie.setTarget(target, TargetReason.REINFORCEMENT_TARGET, true);
                         zombie.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(zombie.blockPosition()));
                         level.addFreshEntityWithPassengers(zombie.spawnReason("REINFORCEMENTS"));
@@ -200,7 +201,7 @@ public class Zombie extends Monster {
      * 그다음 finalizeSpawn(CONVERSION)·데이터·소문·거래·경험치를 채운다. 못 바꾸면 null.
      */
     public static ZombieVillager zombifyVillager(ChunkLevel level, Villager v, org.domi.furnace.server.block.Pos pos, boolean silent) {
-        ZombieVillager zv = v.convertTo(new ZombieVillager(level, level.nextEntityId()), false, "INFECTION");
+        ZombieVillager zv = v.convertTo(new ZombieVillager(level, level.nextEntityId()), true, "INFECTION");
         if (zv == null) return null;
         int[] d = v.villagerData();
         zv.finalizeSpawnForConversion(level.random(), level.getCurrentDifficultyAt(zv.blockPosition()));
@@ -220,7 +221,7 @@ public class Zombie extends Monster {
 
     /** Zombie.setCanBreakDoors: 땅 길찾기일 때만, 문을 열 수 있게 하고 문 부수기 목표(우선순위 1)를 붙이거나 뗀다. */
     public void setCanBreakDoors(boolean v) {
-        if (supportsBreakDoorGoal() && org.domi.furnace.server.entity.ai.util.GoalUtils.hasGroundPathNavigation(this)) {
+        if (org.domi.furnace.server.entity.ai.util.GoalUtils.hasGroundPathNavigation(this)) {
             if (canBreakDoors != v) {
                 canBreakDoors = v;
                 ((org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation) getNavigation()).setCanOpenDoors(v);
@@ -233,10 +234,14 @@ public class Zombie extends Monster {
         }
     }
 
-    protected boolean supportsBreakDoorGoal() { return true; }
+    /** Paper CraftZombie.supportsBreakingDoors — 1.21.3 은 늘 참. */
+    public boolean supportsBreakingDoors() { return true; }
 
-    /** Paper CraftZombie.supportsBreakingDoors. */
-    public boolean supportsBreakingDoors() { return supportsBreakDoorGoal(); }
+    /** 지원군으로 부를 좀비(1.21.3: 부른 쪽과 같은 종류). */
+    protected Zombie newReinforcement() { return new Zombie(level, level.nextEntityId()); }
+
+    /** Zombie.canSpawnInLiquids: 지원군이 액체 속에 나올 수 있는가. */
+    protected boolean canSpawnInLiquids() { return false; }
 
     // ---- 물속 변환 (Zombie.tick / startUnderWaterConversion / doUnderWaterConversion)
     private int inWaterTime;
@@ -273,7 +278,6 @@ public class Zombie extends Monster {
         Zombie z = convertTo(target, true, "DROWNED");
         if (z != null) {
             z.handleAttributes(z.level.getCurrentDifficultyAt(z.blockPosition()).specialMultiplier());
-            z.setCanBreakDoors(z.supportsBreakDoorGoal() && canBreakDoors());
             if (!isSilent()) level.levelEvent(null, 1040, blockPosition(), 0);
         }
     }
@@ -315,12 +319,13 @@ public class Zombie extends Monster {
         // 난수를 쓰지 않는다(예전 nextBoolean 은 모든 좀비 스폰의 난수를 한 번 더 소비하던 오류).
         boolean baby = getSpawnAsBabyOdds(r);
         boolean jockey = true;
-        finishFinalizeSpawn(r, difficulty, baby, jockey);
+        finishFinalizeSpawn(r, difficulty, baby, jockey, false);
     }
 
     /** 감염·변환으로 만든 좀비용: 그룹 데이터 (false, true) 라서 아기·기수 난수를 뽑지 않는다. */
     public void finalizeSpawnForConversion(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
-        finalizeSpawnWithGroup(r, difficulty, false, true);
+        super.finalizeSpawn(r, difficulty);
+        finishFinalizeSpawn(r, difficulty, false, true, true);   // 1.21.3: 변환이면 줍기 가능·기본 장비를 굴리지 않는다
     }
 
     /** 그룹 데이터 ZombieGroupData(baby, canSpawnJockey) 를 받은 finalizeSpawn — 아기 난수는 부른 쪽이 이미 뽑았다(스트라이더 기수 등). */
@@ -328,10 +333,10 @@ public class Zombie extends Monster {
         super.finalizeSpawn(r, difficulty);
         float special = difficulty.specialMultiplier();
         setCanPickUpLoot(r.nextFloat() < 0.55F * special);
-        finishFinalizeSpawn(r, difficulty, baby, canSpawnJockey);
+        finishFinalizeSpawn(r, difficulty, baby, canSpawnJockey, false);
     }
 
-    private void finishFinalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, boolean baby, boolean jockey) {
+    private void finishFinalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, boolean baby, boolean jockey, boolean conversion) {
         float special = difficulty.specialMultiplier();
         if (baby) {
             setBaby(true);
@@ -353,9 +358,11 @@ public class Zombie extends Monster {
                 }
             }
         }
-        setCanBreakDoors(supportsBreakDoorGoal() && r.nextFloat() < special * 0.1F);
-        populateDefaultEquipmentSlots(r, difficulty);
-        populateDefaultEquipmentEnchantments(r, difficulty);
+        setCanBreakDoors(r.nextFloat() < special * 0.1F);
+        if (!conversion) {
+            populateDefaultEquipmentSlots(r, difficulty);
+            populateDefaultEquipmentEnchantments(r, difficulty);
+        }
         if (getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
             java.time.LocalDate today = java.time.LocalDate.now();
             if (today.getMonthValue() == 10 && today.getDayOfMonth() == 31 && r.nextFloat() < 0.25F) {
@@ -390,7 +397,7 @@ public class Zombie extends Monster {
                     AttributeModifier.ADD_VALUE));
             attributes().get(Attribute.MAX_HEALTH).addOrReplaceModifier(new AttributeModifier("minecraft:leader_zombie_bonus", random.nextDouble() * 3.0 + 1.0,
                     AttributeModifier.ADD_MULTIPLIED_TOTAL));
-            setCanBreakDoors(supportsBreakDoorGoal());
+            setCanBreakDoors(true);
         }
     }
 

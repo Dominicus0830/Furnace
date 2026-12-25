@@ -60,7 +60,7 @@ public final class NmsLinkedPortalProcessor extends PortalProcessor {
         entity.furnacePortalEdit(what, new EntityEdit.OnPortal("set", 0, portal, at.getX(), at.getY(), at.getZ(), value.getPortalTime(), value.isInsidePortalThisTick()));
     }
 
-    private static Portal portal(String name) { return (Portal) BuiltInRegistries.BLOCK.get(ResourceLocation.parse(name)); }
+    private static Portal portal(String name) { return (Portal) BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(name)); }
 
     private Object edit(String what, String op, int x, int y, int z, boolean flag) {
         return entity.furnacePortalEdit("PortalProcessor#" + what, new EntityEdit.OnPortal(op, token, null, x, y, z, 0, flag));

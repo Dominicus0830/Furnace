@@ -24,8 +24,6 @@ class Inventory {
     public static final int INVENTORY_SIZE = 36;
     public static final int SLOT_OFFHAND = 40;
     public static final int NOT_FOUND_INDEX = -1;
-    public static final int[] ALL_ARMOR_SLOTS = {0, 1, 2, 3};
-    public static final int[] HELMET_SLOT_ONLY = {3};
 
     private static final int SIZE = 41;
 

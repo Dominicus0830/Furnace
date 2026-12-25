@@ -370,7 +370,7 @@ public final class PacketShimGenerator {
                 sb.append(vis).append(st).append(abs ? "abstract " : "").append("class ").append(name).append(impl).append(" {\n");
                 fields(sb, s.fields(), s.javaPackage(), abs ? "protected" : "private");
                 if (!s.fields().isEmpty()) ctor(sb, name, s.fields(), s.javaPackage(), abs ? "protected" : (s.publicConstructor() ? "public" : "private"), extra);
-                getters(sb, s.fields(), s.javaPackage());
+                getters(sb, s.fields(), s.javaPackage(), extra);
             }
         }
         if (!extra.isEmpty()) sb.append('\n').append(extra);
@@ -435,7 +435,7 @@ public final class PacketShimGenerator {
                         && !extra.contains("FriendlyByteBuf buf)") && !PAPER_BUFFER_CTOR.contains(key)) {
                     bufCtor(sb, name, key, own, pkg);
                 }
-                getters(sb, own, pkg);
+                getters(sb, own, pkg, extra);
                 if (inheritsPacket && own.isEmpty()) {
                     values = schema.struct(schema.resolve(p.superType().name(), pkg)).orElseThrow().fields();
                 }
@@ -494,10 +494,11 @@ public final class PacketShimGenerator {
         sb.append("    }\n");
     }
 
-    private void getters(StringBuilder sb, List<FieldDef> fields, String pkg) {
+    /** 필드 읽기 메서드. 덧붙임이 같은 이름을 정했으면(각도를 float 로 돌려주는 것 등) 그쪽이 이긴다. */
+    private void getters(StringBuilder sb, List<FieldDef> fields, String pkg, String extra) {
         boolean first = true;
         for (FieldDef f : fields) {
-            if (f.accessor() == null) continue;
+            if (f.accessor() == null || extra != null && extra.contains(' ' + f.accessor() + "() {")) continue;
             if (first) { sb.append('\n'); first = false; }
             sb.append("    public ").append(java(f.type(), pkg)).append(' ').append(f.accessor()).append("() { return ").append(f.name()).append("; }\n");
         }

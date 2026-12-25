@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import org.domi.furnace.api.internal.ChunkInternals;
 
-/** 디스크에 저장된 청크 NBT 읽기·쓰기(NMS shim 5e — 바닐라 ChunkStorage#read, Paper RegionFileIOThread). 종류 번호는 {@link ChunkInternals#STORED_CHUNK} 차례. */
+/** 디스크에 저장된 청크 NBT 읽기·쓰기(NMS shim 5e — 바닐라 ChunkStorage#read, Paper MoonriseRegionFileIO). 종류 번호는 {@link ChunkInternals#STORED_CHUNK} 차례. */
 public final class NmsStorage {
 
     private NmsStorage() {}
@@ -64,7 +64,7 @@ public final class NmsStorage {
         }
     }
 
-    /** 지금까지 넣은 읽기·쓰기가 끝날 때까지 기다린다(모든 월드 — Paper RegionFileIOThread#flush). */
+    /** 지금까지 넣은 읽기·쓰기가 끝날 때까지 기다린다(모든 월드 — Paper MoonriseRegionFileIO#flush). */
     public static void barrier() throws IOException {
         for (var w : org.domi.furnace.api.Furnace.server().worlds()) NmsLevelStorages.await(NmsChunks.bridge().storedBarrier(w));
     }

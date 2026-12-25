@@ -137,13 +137,11 @@ public final class ShimPluginChestProbe {
                     declared(menu, "setupResultSlot", new Class<?>[] {empty.getClass(), empty.getClass(), empty.getClass()}, empty, empty, empty);
                 } else if (block == Material.SMITHING_TABLE) {
                     var dirt = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 1);
-                    check(out, "server smithing no slot for dirt", java.util.OptionalInt.empty(),
-                            declared(menu, "findSlotToQuickMoveTo", new Class<?>[] {dirt.getClass()}, dirt));
+                    check(out, "server smithing no slot for dirt", false, declared(menu, "canMoveIntoInputSlots", new Class<?>[] {dirt.getClass()}, dirt));
                 } else {
-                    declared(menu, "setupResultSlot");
+                    declared(menu, "setupResultSlot", new Class<?>[] {int.class}, 0);
                     var none = net.minecraft.world.item.ItemStack.EMPTY;
-                    declared(menu, "setupRecipeList", new Class<?>[] {net.minecraft.world.Container.class, none.getClass()},
-                            new net.minecraft.world.SimpleContainer(1), none);
+                    declared(menu, "setupRecipeList", new Class<?>[] {none.getClass()}, none);
                     check(out, "server stonecutter index", false, invokeDeclared(menu, "isValidRecipeIndex", 0));
                     var calls = new java.util.concurrent.atomic.AtomicInteger();
                     declared(menu, "registerUpdateListener", new Class<?>[] {Runnable.class}, (Runnable) calls::incrementAndGet);

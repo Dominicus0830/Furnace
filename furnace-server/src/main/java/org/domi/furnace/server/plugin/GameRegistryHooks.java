@@ -73,8 +73,8 @@ final class GameRegistryHooks {
             o.addProperty("asset_id", id(v.assetId()));
             o.addProperty("height", v.height());
             o.addProperty("width", v.width());
-            if (v.title() != null) o.add("title", com.google.gson.JsonParser.parseString(v.title().toJson()));
-            if (v.author() != null) o.add("author", com.google.gson.JsonParser.parseString(v.author().toJson()));
+            if (v.title() != null) o.add("title", JsonParser.parseString(v.title().toJson()));
+            if (v.author() != null) o.add("author", JsonParser.parseString(v.author().toJson()));
             add("minecraft:painting_variant", key, o);
         }
 

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -49,7 +50,7 @@ class PortBridgeEntityArgTest {
         var loc = tp.player().location();
         at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
         level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-        pig = EntityType.PIG.create(level);
+        pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         server.tick(2);
@@ -110,7 +111,7 @@ class PortBridgeEntityArgTest {
     void anEntityOfAnotherRegionThreadIsRefusedNotWaitedFor() {
         // 시험 스레드는 틱 스레드가 아니라 칸의 주인에게 넘겨 기다리고, 넘어간 region 스레드가 엔티티 주인이면 통과한다(위 두 시험).
         // 엔티티가 아직 월드에 없으면(EntityType#create 만 한 것) 서버 짝이 없어 정직하게 거절한다.
-        Entity loose = EntityType.PIG.create(level);
+        Entity loose = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         assertThrows(UnsupportedNmsCall.class, () -> BlockPorts.SlimeBlock$stepOn(Blocks.SLIME_BLOCK, level, nmsPos(), Blocks.SLIME_BLOCK.defaultBlockState(), loose));
     }
 }

@@ -473,7 +473,7 @@ public final class GenericCodec {
                 case "argument_signatures" -> GenericHand.ARGUMENT_SIGNATURES;
                 case "last_seen_update" -> GenericHand.LAST_SEEN_UPDATE;
                 case "server_link" -> GenericHand.SERVER_LINK;
-                case "varint" -> integer("varint", Integer.class);
+                case "varint", "recipe_display_id" -> integer("varint", Integer.class);
                 case "registry_id" -> {
                     String reg = REGISTRY_IDS.get(bin);
                     if (reg == null) throw new Unsupported("registry id " + bin);

@@ -64,7 +64,7 @@ class SingleValuePalette {
 
     /** 바닐라: 값이 하나라 사본 대신 자기 자신. */
     @Override
-    public Palette<T> copy() {
+    public Palette<T> copy(PaletteResize<T> resizeHandler) {
         if (value == null) throw new IllegalStateException("Use of an uninitialized palette");
         return this;
     }

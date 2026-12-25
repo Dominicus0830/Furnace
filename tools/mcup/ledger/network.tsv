@@ -278,6 +278,10 @@ f53295950930	ad5381a90460	옮김	사람	net.protocol.play.CustomPayloadPacket
 936bd3a9c880	85395d5be569	옮김	사람	net.protocol.play.EntityPositionSync
 9f564e49c444	90ee22943e3e	옮김	사람	net.protocol.play.EntityPositionSync
 ea94cf6ec7a3	febdb1589b2f	옮김	사람	net.protocol.play.EntityPositionSync
+12b675a4178c	7b39e1cb92bc	옮김	사람	net.protocol.play.ExplodePacket
+34223e5c1f30	dc5dbf7094ec	옮김	사람	net.protocol.play.ExplodePacket
+914fe290a78d	192ca56c97bb	옮김	사람	net.protocol.play.ExplodePacket
+c59141590332	7726564e4e38	옮김	사람	net.protocol.play.ExplodePacket
 d4b7e67efa24	06232db41304	옮김	사람	net.protocol.play.ExplodePacket
 06acc1b79a6e	12ce655b76ec	옮김	사람	net.protocol.play.ExplodePacket#<init>
 6173b772dccd	9368d9be7926	옮김	이름	net.protocol.play.ExplodePacket#<init>

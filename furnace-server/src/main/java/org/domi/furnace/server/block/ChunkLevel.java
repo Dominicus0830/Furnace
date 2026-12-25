@@ -1203,7 +1203,7 @@ public abstract class ChunkLevel implements BlockLevel {
                     B.form(this, top, blocks.defaultState(SNOW), UPDATE_ALL);   // 플러그인 BlockFormEvent
                 }
             }
-            String precip = climate.precipitationAt(below.x(), below.y(), below.z());
+            String precip = climate.precipitationAt(below.x(), below.y(), below.z(), seaLevel());
             if (!precip.equals(org.domi.furnace.server.world.BiomeWeather.NONE)) {
                 int s = getBlockState(below);
                 BlockBehaviors.of(s).handlePrecipitation(s, this, below, precip);
@@ -1215,7 +1215,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** Biome.shouldFreeze(level, pos, true): 따뜻하지 않고 블록빛 < 10, 물 원천 블록이며 네 옆이 모두 물은 아님(가장자리). */
     private boolean shouldFreeze(org.domi.furnace.server.world.BiomeWeather.Climate c, Pos pos) {
-        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z())) return false;
+        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z(), seaLevel())) return false;
         if (pos.y() < minBuildHeight() || pos.y() >= maxBuildHeight() || getBlockLight(pos) >= 10) return false;
         int s = getBlockState(pos);
         if (blocks.blockOf(s) != WATER_BLOCK || !Fluids.isWaterSource(getFluidState(pos))) return false;
@@ -1225,7 +1225,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** Biome.shouldSnow(level, pos): 따뜻하지 않고 블록빛 < 10, 공기나 눈이며 눈이 살 수 있는 칸. */
     private boolean shouldSnow(org.domi.furnace.server.world.BiomeWeather.Climate c, Pos pos) {
-        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z())) return false;
+        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z(), seaLevel())) return false;
         if (pos.y() < minBuildHeight() || pos.y() >= maxBuildHeight() || getBlockLight(pos) >= 10) return false;
         int s = getBlockState(pos);
         if (!info.isAir(s) && blocks.blockOf(s) != SNOW) return false;
@@ -1586,8 +1586,16 @@ public abstract class ChunkLevel implements BlockLevel {
             levelEvent(null, type, pos, data);
             return;
         }
-        LevelEventPacket pkt = new LevelEventPacket(type, pos.x(), pos.y(), pos.z(), data, true);
-        services().forEachConnectedPlayer(p -> p.send(pkt));
+        // 서버의 모든 플레이어에게, 저마다 듣는 자리로: 32칸 안이면 그 칸, 멀면 그쪽으로 32칸 떨어진 자리, 다른 차원이면 제자리
+        String here = dimension();
+        services().forEachServerPlayer(p -> {
+            org.domi.furnace.server.entity.Vec3 self = new org.domi.furnace.server.entity.Vec3(p.x(), p.y(), p.z()), at = self;
+            if (here.equals(p.dimension())) {
+                org.domi.furnace.server.entity.Vec3 source = new org.domi.furnace.server.entity.Vec3(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5);
+                at = self.distanceToSqr(source.x(), source.y(), source.z()) < 32.0 * 32.0 ? source : self.add(source.subtract(self.x(), self.y(), self.z()).normalize().scale(32.0));
+            }
+            p.send(new LevelEventPacket(type, Entity.floor(at.x()), Entity.floor(at.y()), Entity.floor(at.z()), data, true));
+        });
     }
 
     @Override
@@ -1793,10 +1801,10 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 보더 {minX, minZ, maxX, maxZ}. */
     public double[] borderBounds() { return services().borderBounds(); }
 
-    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX − 1), y, clamp(z, minZ, maxZ − 1)). */
+    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX − 1.0E-5F), y, clamp(z, minZ, maxZ − 1.0E-5F)). */
     public Pos clampToBorder(double x, double y, double z) {
         double[] b = borderBounds();
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - (double) 1.0E-5F)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - (double) 1.0E-5F)));
     }
 
     public Pos clampToBorder(Pos p) { return clampToBorder(p.x(), p.y(), p.z()); }
@@ -1804,7 +1812,7 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 다른 차원 레벨 보더의 clampToBounds(지옥문: 목적 레벨 보더로 출구를 자른다). 그 차원이 이 레벨이면 clampToBorder 와 같다. */
     public Pos clampToBorderOf(String dimension, double x, double y, double z) {
         double[] b = dimension.equals(dimension()) ? borderBounds() : services().borderBoundsOf(dimension);
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - (double) 1.0E-5F)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - (double) 1.0E-5F)));
     }
 
     /** 다른 차원 레벨의 차원 타입(지옥문의 좌표 비). 모르는 이름이면 null. */
@@ -2105,19 +2113,6 @@ public abstract class ChunkLevel implements BlockLevel {
     public boolean spawnMonstersAllowed() { return services().spawnMonsters(); }
 
     public boolean spawnAnimalsAllowed() { return services().spawnAnimals(); }
-
-    public boolean spawnNpcsAllowed() { return services().spawnNpcs(); }
-
-    /**
-     * ServerLevel.shouldDiscardEntity: 동물 스폰이 꺼졌으면 동물·물 동물을 지우고, 그 밖에는 Npc 스폰이 꺼졌을 때 Npc(주민·떠돌이 상인)를 지운다.
-     * Paper 처럼 부르는 곳이 없다(tickEntities 주석) — 바닐라 판정 기록·대조용으로 남긴다.
-     */
-    static boolean shouldDiscardEntity(Entity e, boolean animalsOk, boolean npcsOk) {
-        if (animalsOk || !(e instanceof org.domi.furnace.server.entity.Animal || e instanceof org.domi.furnace.server.entity.WaterAnimal)) {
-            return !npcsOk && (e instanceof org.domi.furnace.server.entity.Villager || e instanceof org.domi.furnace.server.entity.WanderingTrader);
-        }
-        return true;
-    }
 
     /** Level.getNearestPlayer(x, y, z, 거리, ignoreCreativeAndSpectators): 관전자(옵션으로 크리에이티브도) 제외 가장 가까운 플레이어. 거리가 음수면 제한 없음. */
     public Player getNearestPlayer(double x, double y, double z, double dist, boolean ignoreCreative) {
@@ -3196,7 +3191,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (!canSeeSky(pos)) return false;
         if (getMotionBlockingHeight(pos.x(), pos.z()) > pos.y()) return false;
         return org.domi.furnace.server.world.BiomeWeather.RAIN.equals(
-                org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z()));
+                org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z(), seaLevel()));
     }
 
     /** LevelReader.canSeeSky(pos): 그 칸 위로 움직임을 막는 블록이 없다. */
@@ -3629,7 +3624,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * ServerLevel.tick 의 엔티티 람다(aqu.a(brc,bnf,bsr)): entityTickList(섹션이 ENTITY_TICKING — sectionTicking)의 엔티티마다
-     * checkDespawn(바닐라의 앞선 버리기 shouldDiscardEntity 는 Paper 처럼 뺐다) → inEntityTickingRange(ticking)일 때만 탈것 처리·tick. 그래서 시뮬레이션 거리 밖·시야 안의
+     * checkDespawn → inEntityTickingRange(ticking)일 때만 탈것 처리·tick. 그래서 시뮬레이션 거리 밖·시야 안의
      * 얼어붙은 몹도 사라짐 검사는 받는다(A10 검토 R1). 키는 (x << 32 | z).
      */
     public void tickEntities(java.util.function.LongPredicate sectionTicking, java.util.function.LongPredicate ticking) {
@@ -3648,8 +3643,7 @@ public abstract class ChunkLevel implements BlockLevel {
             long key = (long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL;
             if (!sectionTicking.test(key)) continue;
             if (zoneFrozen != null && zoneFrozen.test(key) && !e.carriesPlayer()) continue;
-            // 바닐라는 여기서 shouldDiscardEntity 로 spawn-animals / spawn-npcs=false 일 때 있는 동물·Npc 를 지운다. Paper 1.21.1 은 이 호출을 뺐다
-            // (새로 생기는 것만 막는다) — 도미니코 결정 2026-12-04(docs/user-todo/entries/2026-12-04-spawn-animals-discard.md): Paper 처럼 남긴다.
+            // spawn-animals / spawn-npcs=false 여도 있는 동물·Npc 는 지우지 않는다(1.21.3 부터 바닐라도 같다, 새로 생기는 것만 막는다)
             try {
                 e.checkDespawn();   // 바닐라도 범위 검사 앞에서 부르고, 지워져도 그 틱의 tick 은 그대로 간다
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {

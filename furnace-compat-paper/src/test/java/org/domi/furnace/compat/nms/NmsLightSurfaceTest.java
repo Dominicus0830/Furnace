@@ -173,7 +173,7 @@ class NmsLightSurfaceTest {
         BlockPos p = air(0, 2, 0);
         onRegion(() -> {
             LevelChunk c = level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
-            BlockPos under = new BlockPos(p.getX(), level.getMinBuildHeight() + 1, p.getZ());
+            BlockPos under = new BlockPos(p.getX(), level.getMinY() + 1, p.getZ());
             int blockBefore = engine().getLayerListener(LightLayer.BLOCK).getLightValue(under);
             c.setLightCorrect(false);
             try {
@@ -197,7 +197,7 @@ class NmsLightSurfaceTest {
         BlockPos g = air(6, 3, -6);
         onRegion(() -> {
             LevelChunk c = level.getChunkSource().getChunkNow(g.getX() >> 4, g.getZ() >> 4);
-            int idx = (g.getY() >> 4) - (level.getMinBuildHeight() >> 4);
+            int idx = (g.getY() >> 4) - (level.getMinY() >> 4);
             c.getSection(idx).setBlockState(g.getX() & 15, g.getY() & 15, g.getZ() & 15, Blocks.GLOWSTONE.defaultBlockState());
             return null;
         });
@@ -228,7 +228,7 @@ class NmsLightSurfaceTest {
         BlockPos g = air(-6, 3, 6);
         LevelChunk c = onRegion(() -> level.getChunkSource().getChunkNow(g.getX() >> 4, g.getZ() >> 4));
         assertNotNull(c);
-        int idx = (g.getY() >> 4) - (level.getMinBuildHeight() >> 4);
+        int idx = (g.getY() >> 4) - (level.getMinY() >> 4);
         Throwable[] err = new Throwable[1];
         Thread t = new Thread(() -> {
             try {

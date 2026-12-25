@@ -133,6 +133,12 @@ public final class NmsServerFields {
     /** {@code MinecraftServer.console}: Bukkit 콘솔 보낸이(CraftBukkit 이 더한 필드). */
     public static org.bukkit.command.ConsoleCommandSender console(MinecraftServer self) { return org.bukkit.craftbukkit.CraftServer.INSTANCE.getConsoleSender(); }
 
+    /** 서버 하나에 하나. Furnace 는 묻어 둔 예외가 없어 비어 있고, 플러그인이 더한 것만 담긴다. */
+    private static final class Suppressed { static final net.minecraft.server.SuppressedExceptionCollector ONE = new net.minecraft.server.SuppressedExceptionCollector(); }
+
+    /** {@code MinecraftServer.suppressedExceptions}(1.21.2 부터): 서버 보고서에 적히는 묻어 둔 예외 모음. */
+    public static net.minecraft.server.SuppressedExceptionCollector suppressedExceptions(MinecraftServer self) { return Suppressed.ONE; }
+
     /** {@code MinecraftServer.isDemo}: Furnace 서버는 체험판 모드가 없다(바닐라 {@code --demo} 를 주지 않은 서버와 같다). */
     public static boolean isDemo(MinecraftServer self) { return false; }
 
@@ -293,8 +299,8 @@ public final class NmsServerFields {
         }
     }
 
-    /** {@code MinecraftServer.profiler}: {@code getProfiler()} 와 같은 값(/perf 기록 중이면 플러그인 구간을 보고서에 넣는 프로파일러, 아니면 비활성). */
-    public static net.minecraft.util.profiling.ProfilerFiller profiler(MinecraftServer self) { return self.getProfiler(); }
+    /** {@code MinecraftServer.fuelValues}: 연료 표(바닐라 표를 지금 태그로 처음 물을 때 짠다). */
+    public static net.minecraft.world.level.block.entity.FuelValues fuelValues(MinecraftServer self) { return self.fuelValues(); }
 
     /** 바닐라 ServerLevel.sleepStatus: 그 차원 서버 잠 상태의 보기({@link NmsSleepStatus}, 레벨마다 하나). */
     public static net.minecraft.server.players.SleepStatus levelSleepStatus(ServerLevel self) { return self.furnaceSleepStatus(); }

@@ -43,6 +43,6 @@ public final class NmsNeighborUpdater implements NeighborUpdater {
                 "Level#updateNeighborsAtExceptFromFacing");
     }
 
-    /** 서버로 나르는 방향 번호(없으면 0). TODO(1.21.3 shim): Orientation 껍데기에 멤버가 아직 없어 플러그인이 만들 길이 없다 — 생기면 getIndex() + 1. */
-    public static int code(Orientation o) { return 0; }
+    /** 서버로 나르는 방향 번호(없으면 0, 아니면 getIndex() + 1). */
+    public static int code(Orientation o) { return o == null ? 0 : o.getIndex() + 1; }
 }

@@ -50,16 +50,16 @@ class UnsafeEntityAttributesApiTest {
     @Test
     void defaultsAreTheVanillaSupplierValuesAndCannotBeChanged() {
         Attributable zombie = Bukkit.getUnsafe().getDefaultEntityAttributes(NamespacedKey.minecraft("zombie"));
-        AttributeInstance follow = zombie.getAttribute(Attribute.GENERIC_FOLLOW_RANGE);
+        AttributeInstance follow = zombie.getAttribute(Attribute.FOLLOW_RANGE);
         assertEquals(35.0, follow.getBaseValue());
         assertEquals(35.0, follow.getValue());
         assertEquals(32.0, follow.getDefaultValue());
         assertTrue(follow.getModifiers().isEmpty());
-        assertEquals(0.0, zombie.getAttribute(Attribute.ZOMBIE_SPAWN_REINFORCEMENTS).getBaseValue());
-        assertNull(zombie.getAttribute(Attribute.GENERIC_FLYING_SPEED));
-        assertEquals(10.0, Bukkit.getUnsafe().getDefaultEntityAttributes(NamespacedKey.minecraft("pig")).getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue());
+        assertEquals(0.0, zombie.getAttribute(Attribute.SPAWN_REINFORCEMENTS).getBaseValue());
+        assertNull(zombie.getAttribute(Attribute.FLYING_SPEED));
+        assertEquals(10.0, Bukkit.getUnsafe().getDefaultEntityAttributes(NamespacedKey.minecraft("pig")).getAttribute(Attribute.MAX_HEALTH).getValue());
         assertThrows(UnsupportedOperationException.class, () -> follow.setBaseValue(1));
-        assertThrows(UnsupportedOperationException.class, () -> zombie.registerAttribute(Attribute.GENERIC_LUCK));
+        assertThrows(UnsupportedOperationException.class, () -> zombie.registerAttribute(Attribute.LUCK));
         assertThrows(UnsupportedOperationException.class,
                 () -> follow.addModifier(new org.bukkit.attribute.AttributeModifier(NamespacedKey.minecraft("x"), 1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER)));
     }

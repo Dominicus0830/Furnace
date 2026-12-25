@@ -349,6 +349,8 @@ final class Mappings {
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerToggleSneakEvent.class, org.bukkit.event.player.PlayerToggleSneakEvent.class,
                 f -> new org.bukkit.event.player.PlayerToggleSneakEvent(p(f.player()), f.isSneaking()), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerInputEvent.class, org.bukkit.event.player.PlayerInputEvent.class,
+                f -> new org.bukkit.event.player.PlayerInputEvent(p(f.player()), new org.bukkit.craftbukkit.CraftInput(f.keys())), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerToggleSprintEvent.class, org.bukkit.event.player.PlayerToggleSprintEvent.class,
                 f -> new org.bukkit.event.player.PlayerToggleSprintEvent(p(f.player()), f.isSprinting()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerToggleFlightEvent.class, org.bukkit.event.player.PlayerToggleFlightEvent.class,

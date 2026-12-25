@@ -253,7 +253,7 @@ class ServerChunkCache {
     private net.minecraft.world.level.storage.DimensionDataStorage openDataStorage() {
         if (level.furnaceScratch()) return new net.minecraft.world.level.storage.DimensionDataStorage(null, null, level.registryAccess());
         var world = level.getWorld().furnaceHandle();
-        var d = new net.minecraft.world.level.storage.DimensionDataStorage(world.folder().resolve("data").toFile(), null, level.registryAccess());
+        var d = new net.minecraft.world.level.storage.DimensionDataStorage(world.folder().resolve("data"), null, level.registryAccess());
         NmsChunks.bridge().onSavedDataSave(world, d::furnaceSaveNow);
         return d;
     }

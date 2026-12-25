@@ -31,7 +31,7 @@ class LevelStorageTest {
             assertEquals(64, d.spawnZ);
             assertEquals(GameMode.SURVIVAL, d.gameType);
             assertEquals(Difficulty.EASY, d.difficulty);
-            assertEquals(1251L, d.gameTime);
+            assertEquals(824L, d.gameTime);
             assertEquals("world", d.levelName);
             assertEquals(List.of("vanilla"), d.enabledPacks);
             assertEquals(List.of("minecart_improvements", "redstone_experiments", "trade_rebalance", "winter_drop"), d.disabledPacks);

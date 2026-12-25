@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Bukkit Material 열거형(org.bukkit.Material)을 Furnace 의 블록·아이템 레지스트리(1.21.1)에서 만든다.
 
-  python3 tools/compat/gen-bukkit-material.py > furnace-compat-paper/src/main/java/org/bukkit/Material.java
+  python3 tools/compat/gen-bukkit-material.py furnace-compat-paper/src/main/java/org/bukkit/Material.java
+
+파일을 주면 지금 상수 목록(열거형 첫 줄 ~ 옛 상수 구분선)만 갈아 끼운다. 구분선 아래의 LEGACY_ 상수와 메서드는 손으로 넣은 것이 있어
+생성기의 본문과 다르므로 건드리지 않는다. 인자 없이 돌리면 처음 만들 때의 전체 본문을 찍는다(저장소 파일에 덮어쓰지 않는다).
 
 Bukkit 의 Material 상수 이름은 레지스트리 키(minecraft:oak_planks)를 대문자로 바꾼 것(OAK_PLANKS)이라 같은 규칙으로 만든다.
 레지스트리가 바뀌면(버전 올림) 다시 돌려 커밋한다. 호환 시험(MaterialRegistryTest)이 둘이 어긋나면 실패한다.
@@ -170,7 +173,7 @@ allnames = sorted(bset | iset)
 
 out = []
 out.append("""// 이 파일은 tools/compat/gen-bukkit-material.py 가 만든다 — 손으로 고치지 않는다.
-// Bukkit Material 과 같은 상수 이름(레지스트리 키를 대문자로). 블록·아이템 레지스트리 1.21.1 의 합집합.
+// Bukkit Material 과 같은 상수 이름(레지스트리 키를 대문자로). 블록·아이템 레지스트리의 합집합.
 package org.bukkit;
 
 import java.util.HashMap;
@@ -409,4 +412,13 @@ out.append("""    /** Paper: 옛(LEGACY_) 상수만 번호가 있다 — 지금 
         return data;
     }
 }""")
-sys.stdout.write("\n".join(out) + "\n")
+if len(sys.argv) > 1:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        old = f.read()
+    head = old.index("{\n", old.index("public enum Material")) + 2
+    tail = old.index("    // ----- Legacy Separator")
+    constants = ",\n".join(lines) + ",\n"
+    with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+        f.write(old[:head] + constants + old[tail:])
+else:
+    sys.stdout.write("\n".join(out) + "\n")

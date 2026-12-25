@@ -33,6 +33,7 @@ public class GroundPathNavigation extends PathNavigation {
             Pos below = target.below();
             while (below.y() > level.minBuildHeight() && B.isAir(level.getBlockState(below))) below = below.below();
             if (below.y() > level.minBuildHeight()) return super.createPath(below.above(), accuracy);
+            below = new Pos(below.x(), target.y() + 1, below.z());   // 1.21.3: 아래에 바닥이 없으면 목표 바로 위부터 위로 훑는다
             while (below.y() < level.maxBuildHeight() && B.isAir(level.getBlockState(below))) below = below.above();
             target = below;
         }

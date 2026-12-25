@@ -24,7 +24,7 @@ public final class GoToWantedItem {
                 ItemEntity item = mob.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_WANTED_ITEM).get();
                 if (mob.getBrain().hasMemoryValue(MemoryModuleType.ITEM_PICKUP_COOLDOWN_TICKS) || !canWalk.test(mob)) return false;
                 double dx = item.x() - mob.x(), dy = item.y() - mob.y(), dz = item.z() - mob.z();
-                if (!(dx * dx + dy * dy + dz * dz < (double) maxDistToWalk * maxDistToWalk) || !level.withinBorder(item.blockPosition())) return false;
+                if (!(dx * dx + dy * dy + dz * dz < (double) maxDistToWalk * maxDistToWalk) || !level.withinBorder(item.blockPosition()) || !mob.canPickUpLoot()) return false;
                 mob.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new ItemEntityTracker(item, true));
                 mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new ItemEntityTracker(item, false), speed, 0));
                 return true;

@@ -76,7 +76,7 @@ class Item {
     public static Item byBlock(net.minecraft.world.level.block.Block block) { return block.asItem(); }
 
     public net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder() {
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();
     }
 
     /**
@@ -85,30 +85,29 @@ class Item {
      * 아이템 키를 쓴다. 블록과 이름이 같은데 블록 키가 아닌 아이템은 밀(그냥 Item)과 네더 사마귀(ItemNameBlockItem) 둘뿐이다(1.21.1 jar 의
      * Items 등록 대조).
      */
-    public String getDescriptionId() {
+    public final String getDescriptionId() {
         boolean block = !ITEM_NAMED.contains(key)
                 && net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.ResourceLocation.parse(key));
         int c = key.indexOf(':');
         return (block ? "block." : "item.") + key.substring(0, c) + "." + key.substring(c + 1).replace('/', '.');
     }
 
-    /** Paper: 늘 item.&lt;이름공간&gt;.&lt;경로&gt; (블록 아이템의 block 키는 getDescriptionId 가 고른다). */
-    protected String getOrCreateDescriptionId() {
-        int c = key.indexOf(':');
-        return "item." + key.substring(0, c) + "." + key.substring(c + 1).replace('/', '.');
+    /** 바닐라 getName(): 종류 기본값의 item_name. */
+    public final net.minecraft.network.chat.Component getName() {
+        var name = components().get(net.minecraft.core.component.DataComponents.ITEM_NAME);
+        return name != null ? name : net.minecraft.network.chat.CommonComponents.EMPTY;
+    }
+
+    /** 바닐라 getName(stack): 스택의 item_name. 물약·물약 화살·방패·자석 나침반·머리는 스택에 따라 정한 이름이 먼저다({@code NmsItemNames}). */
+    public net.minecraft.network.chat.Component getName(ItemStack stack) {
+        var own = org.domi.furnace.compat.nms.NmsItemNames.special(this, stack);
+        if (own != null) return own;
+        var name = stack.get(net.minecraft.core.component.DataComponents.ITEM_NAME);
+        return name != null ? name : net.minecraft.network.chat.CommonComponents.EMPTY;
     }
 
     /** 블록과 이름이 같지만 아이템 키를 쓰는 아이템. */
     private static final java.util.Set<String> ITEM_NAMED = java.util.Set.of("minecraft:wheat", "minecraft:nether_wart");
-
-    /**
-     * 바닐라 getDescriptionId(stack): 스택에 따라 키가 바뀌는 아이템 — 자석 나침반(lodestone_tracker 가 있는 나침반), 물약·투척·잔류 물약·물약 화살
-     * (키 + ".effect." + 물약 이름, 물약이 없으면 empty), 바탕색이 있는 방패(키 + "." + 색). 그 밖은 {@link #getDescriptionId()}.
-     */
-    public String getDescriptionId(ItemStack stack) {
-        return org.domi.furnace.compat.paper.ItemTranslationKeys.forStack(key, getDescriptionId(),
-                id -> stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw(id)));
-    }
 
     /** 바닐라 components(): 이 종류의 기본 컴포넌트(서버 아이템 기본값 표). */
     public net.minecraft.core.component.DataComponentMap components() { return org.domi.furnace.compat.nms.NmsStackComponents.prototype(this); }

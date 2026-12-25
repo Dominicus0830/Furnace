@@ -11,8 +11,8 @@ public abstract class ScalableParticleOptionsBase implements ParticleOptions {
 
     public float getScale() { return size; }
 
-    /** 바닐라 Vec3.fromRGB24(rgb).toVector3f(): 채널마다 double 로 255 로 나눈 뒤 float. */
+    /** 바닐라 ARGB.vector3fFromRGB24: 채널마다 255 로 나눈 float. */
     static org.joml.Vector3f rgb(int rgb) {
-        return new org.joml.Vector3f((float) ((rgb >> 16 & 255) / 255.0), (float) ((rgb >> 8 & 255) / 255.0), (float) ((rgb & 255) / 255.0));
+        return new org.joml.Vector3f((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F);
     }
 }

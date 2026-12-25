@@ -1,4 +1,0 @@
-org.domi.furnace.server.block.ScheduledTickSceneGoldenTest#scheduledTickSceneMatchesGolden
-org.domi.furnace.server.scene.SceneLibraryTest#explosion
-org.domi.furnace.server.scene.SceneLibraryTest#fluid
-org.domi.furnace.server.scene.SceneLibraryTest#piston

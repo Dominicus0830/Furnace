@@ -158,7 +158,7 @@ public final class NmsMenuInner {
         // 마법 부여는 데이터 팩 레지스트리 표가 아니라 자기 손 레지스트리를 쓴다
         Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
                 : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
-        Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "getHolder", net.minecraft.resources.ResourceLocation.class,
+        Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "get", net.minecraft.resources.ResourceLocation.class,
                 net.minecraft.resources.ResourceLocation.parse(name));
         return found.orElseThrow(() -> new IllegalStateException(name + " is not in " + registry));
     }

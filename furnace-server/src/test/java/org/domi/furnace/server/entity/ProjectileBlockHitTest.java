@@ -228,6 +228,7 @@ class ProjectileBlockHitTest {
 
     // ------------------------------------------------------------------ 소리·울림·기울기
 
+    /** 1.21.3: 발사체에 맞은 자수정은 chime 만 낸다(hit 소리가 없어졌다). */
     @Test
     void amethystPlaysOnlyTheChime() {
         var level = new Level();

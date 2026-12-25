@@ -70,6 +70,9 @@ public final class MapData {
         /** holdsMap 과 같은 답을 칸 번호로(없으면 -1). hint 는 지난번에 찾은 칸 — 그 칸부터 보면 대부분 한 번에 끝난다. */
         default int findMap(Predicate<ItemStack> predicate, int hint) { return holdsMap(predicate) ? 0 : -1; }
 
+        /** hasMapInvisibilityItemEquipped: 손이 아닌 장비 칸에 #map_invisibility_equipment 를 걸쳤다(남의 지도에 표식이 안 보인다). */
+        default boolean hidesMapMarker() { return false; }
+
         /** 이 지도의 든 사람 목록에 들었다·빠졌다(지도의 잠금 안에서 불린다). */
         default void mapHeld(MapData map) {}
 
@@ -126,7 +129,6 @@ public final class MapData {
         this.trackingPosition = tracking;
         this.unlimitedTracking = unlimited;
         this.locked = locked;
-        setDirty();
     }
 
     /** MapItemSavedData.createFresh: 플레이어 위치를 배율 격자에 맞춰 중심으로 삼는다. */
@@ -276,7 +278,6 @@ public final class MapData {
         d.decorations.putAll(decorations);
         d.trackedDecorationCount = trackedDecorationCount;
         System.arraycopy(colors, 0, d.colors, 0, colors.length);
-        d.setDirty();
         return d;
     }
 
@@ -406,50 +407,55 @@ public final class MapData {
     }
 
     /**
-     * addDecoration(type, level, id, x, z, rot, name): 지도 칸으로 환산해 넣는다. 지도 밖이면 플레이어만 가장자리 표식(PLAYER_OFF_MAP,
-     * 무제한 추적이면 멀리서도 PLAYER_OFF_LIMITS)으로, 나머지는 지운다. dayTime: 네더 지도의 회전 흔들림용(레벨 시각 — 레벨 없이 부르면 null).
+     * addDecoration(type, level, id, x, z, rot, name): 지도 칸으로 환산해 넣는다. 지도 밖이면 플레이어는 가장자리 표식(PLAYER_OFF_MAP,
+     * 무제한 추적이면 멀리서도 PLAYER_OFF_LIMITS)으로, 나머지는 무제한 추적일 때만 남긴다. dayTime: 네더 지도의 회전 흔들림용(레벨 시각 — 레벨 없이 부르면 null).
      */
     public synchronized void addDecoration(MapDecorationType type, Long dayTime, String id, double x, double z, double rot, Text name) {
         int i = 1 << scale;
         float f = (float) (x - centerX) / i;
         float g = (float) (z - centerZ) / i;
-        byte b = (byte) (f * 2.0F + 0.5);
-        byte c = (byte) (g * 2.0F + 0.5);
+        boolean inside = f >= -63.0F && g >= -63.0F && f <= 63.0F && g <= 63.0F;
         byte d;
-        if (f >= -63.0F && g >= -63.0F && f <= 63.0F && g <= 63.0F) {
-            rot += rot < 0.0 ? -8.0 : 8.0;
-            d = (byte) (rot * 16.0 / 360.0);
-            if (THE_NETHER.equals(dimension) && dayTime != null) {   // 네더 지도의 표식은 시각에 따라 돈다(바닐라 Level.NETHER)
-                int k = (int) (dayTime / 10L);
-                d = (byte) (k * k * 34187121 + k * 121 >> 15 & 15);
-            }
-        } else {
-            if (type != MapDecorationType.PLAYER) {
+        if (type != MapDecorationType.PLAYER) {
+            if (!inside && !unlimitedTracking) {
                 removeDecoration(id);
                 return;
             }
+            d = decorationRotation(dayTime, rot);
+        } else if (inside) {
+            d = decorationRotation(dayTime, rot);
+        } else {
             if (Math.abs(f) < 320.0F && Math.abs(g) < 320.0F) {
                 type = MapDecorationType.PLAYER_OFF_MAP;
-            } else {
-                if (!unlimitedTracking) {
-                    removeDecoration(id);
-                    return;
-                }
+            } else if (unlimitedTracking) {
                 type = MapDecorationType.PLAYER_OFF_LIMITS;
+            } else {
+                removeDecoration(id);
+                return;
             }
             d = 0;
-            if (f <= -63.0F) b = -128;
-            if (g <= -63.0F) c = -128;
-            if (f >= 63.0F) b = 127;
-            if (g >= 63.0F) c = 127;
         }
-        Decoration nd = new Decoration(type, b, c, d, name);
+        Decoration nd = new Decoration(type, clampMapCoordinate(f), clampMapCoordinate(g), d, name);
         Decoration old = decorations.put(id, nd);
         if (!nd.equals(old)) {
             if (old != null && old.type().trackCount()) trackedDecorationCount--;
             if (type.trackCount()) trackedDecorationCount++;
             setDecorationsDirty();
         }
+    }
+
+    private byte decorationRotation(Long dayTime, double rot) {
+        if (THE_NETHER.equals(dimension) && dayTime != null) {   // 네더 지도의 표식은 시각에 따라 돈다(바닐라 Level.NETHER)
+            int k = (int) (dayTime / 10L);
+            return (byte) (k * k * 34187121 + k * 121 >> 15 & 15);
+        }
+        rot += rot < 0.0 ? -8.0 : 8.0;
+        return (byte) (rot * 16.0 / 360.0);
+    }
+
+    private static byte clampMapCoordinate(float v) {
+        if (v <= -63.0F) return -128;
+        return v >= 63.0F ? 127 : (byte) (v * 2.0F + 0.5);
     }
 
     /** MapItemSavedData.addDecorationsNbt/addTargetDecoration 의 데이터 쪽: 액자에 걸린 지도를 위해 액자 표식을 지운다(removedFromFrame). */
@@ -504,6 +510,7 @@ public final class MapData {
                 removeDecoration(name);
                 dropped = true;
             }
+            if (!player.equals(h.player) && h.player.hidesMapMarker()) removeDecoration(name);
         }
         if (framed && trackingPosition) {
             Frame existing = frameMarkers.get(frame.key());

@@ -250,13 +250,13 @@ class PortBridgeLevelReadsTest {
         double minX = w.border().getMinX(), maxX = w.border().getMaxX(), minZ = w.border().getMinZ(), maxZ = w.border().getMaxZ();
         double[][] probes = {{0, 64.5, 0}, {1e9, -3.2, -1e9}, {-1e9, 400.9, 1e9}, {100.5, 70.0, -50.5}, {minX - 0.5, 0, maxZ}, {maxX, 5.75, minZ}};
         for (double[] p : probes) {
-            int ex = (int) Math.floor(Math.min(Math.max(p[0], minX), maxX - 1.0D)), ez = (int) Math.floor(Math.min(Math.max(p[2], minZ), maxZ - 1.0D));
+            int ex = (int) Math.floor(Math.min(Math.max(p[0], minX), maxX - (double) 1.0E-5F)), ez = (int) Math.floor(Math.min(Math.max(p[2], minZ), maxZ - (double) 1.0E-5F));
             BlockPos got = LevelChunkStoragePorts.WorldBorder$clampToBounds(border, p[0], p[1], p[2]);
             assertEquals(new BlockPos(ex, (int) Math.floor(p[1]), ez), got, "clamp " + java.util.Arrays.toString(p));
         }
         // BlockPos 인자 꼴은 같은 식에 (double) 좌표
         BlockPos in = new BlockPos(1000000, 70, -1000000);
-        assertEquals(new BlockPos((int) Math.floor(Math.min(Math.max(1000000.0, minX), maxX - 1.0D)), 70, (int) Math.floor(Math.min(Math.max(-1000000.0, minZ), maxZ - 1.0D))),
+        assertEquals(new BlockPos((int) Math.floor(Math.min(Math.max(1000000.0, minX), maxX - (double) 1.0E-5F)), 70, (int) Math.floor(Math.min(Math.max(-1000000.0, minZ), maxZ - (double) 1.0E-5F))),
                 LevelChunkStoragePorts.WorldBorder$clampToBounds$2(border, in));
         server.execute("worldborder set 59999968");
         server.execute("worldborder center 0 0");
@@ -347,6 +347,6 @@ class PortBridgeLevelReadsTest {
             return new boolean[] {before, col.dirty()};
         });
         assertFalse(dirty[0], "clean after a flush");
-        assertTrue(dirty[1], "setUnsaved(true): the chunk itself is dirty after blockEntityChanged");
+        assertTrue(dirty[1], "markUnsaved(): the chunk itself is dirty after blockEntityChanged");
     }
 }

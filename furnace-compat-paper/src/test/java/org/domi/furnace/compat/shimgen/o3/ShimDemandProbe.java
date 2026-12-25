@@ -68,8 +68,7 @@ public final class ShimDemandProbe {
 
     /** 아이템·블록 정의에서 오는 읽기 값(전체 껍데기의 Paper 몸통이 읽는 칸). */
     private static void definitions(List<String> out) throws Exception {
-        Object wolf = item("WOLF_ARMOR"), egg = item("COW_SPAWN_EGG");
-        check(out, "armor body", "CANINE", wolf.getClass().getMethod("getBodyType").invoke(wolf).toString());
+        Object egg = item("COW_SPAWN_EGG");
         var byId = egg.getClass().getMethod("byId", Class.forName("net.minecraft.world.entity.EntityType"));
         Object cow = Class.forName("net.minecraft.world.entity.EntityType").getField("COW").get(null);
         check(out, "spawn egg by type", egg, byId.invoke(null, cow));

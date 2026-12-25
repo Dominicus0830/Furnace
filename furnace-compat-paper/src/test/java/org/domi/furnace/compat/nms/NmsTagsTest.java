@@ -3,6 +3,7 @@ package org.domi.furnace.compat.nms;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -73,8 +74,8 @@ class NmsTagsTest {
     @Test
     void registryTagsAreNamedHolderSets() {
         var reg = BuiltInRegistries.BLOCK;
-        HolderSet.Named<Block> logs = reg.getTag(BlockTags.LOGS).orElseThrow();
-        assertSame(logs, reg.getTag(BlockTags.LOGS).orElseThrow(), "같은 태그면 같은 묶음");
+        HolderSet.Named<Block> logs = reg.get(BlockTags.LOGS).orElseThrow();
+        assertSame(logs, reg.get(BlockTags.LOGS).orElseThrow(), "같은 태그면 같은 묶음");
         assertSame(BlockTags.LOGS, logs.key());
         assertEquals(BlockTags.LOGS, logs.unwrapKey().orElseThrow());
         List<String> want = server.api().gameRegistries().tag("minecraft:block", "minecraft:logs").orElseThrow();
@@ -82,23 +83,20 @@ class NmsTagsTest {
         assertEquals(want.size(), logs.size());
         assertTrue(logs.contains(Blocks.OAK_LOG.builtInRegistryHolder()));
         assertFalse(logs.contains(Blocks.STONE.builtInRegistryHolder()));
-        assertSame(logs.get(0), reg.getHolder(ResourceLocation.parse(want.get(0))).orElseThrow());
+        assertSame(logs.get(0), reg.get(ResourceLocation.parse(want.get(0))).orElseThrow());
         assertTrue(logs.toString().startsWith("NamedSet(TagKey[minecraft:block / minecraft:logs])[[Reference{ResourceKey[minecraft:block / "), logs.toString());
 
         TagKey<Block> none = TagKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace("no_such_tag"));
-        assertTrue(reg.getTag(none).isEmpty());
+        assertTrue(reg.get(none).isEmpty());
         assertFalse(reg.getTagOrEmpty(none).iterator().hasNext());
-        HolderSet.Named<Block> created = reg.getOrCreateTag(none);
-        assertEquals(0, created.size(), "바닐라처럼 없는 태그는 빈 묶음으로 만든다");
-        assertSame(created, reg.getTag(none).orElseThrow(), "바닐라: 만든 묶음은 태그 지도에 들어가 getTag 가 준다(PR #223 검토 R3)");
+        assertThrows(IllegalStateException.class, () -> reg.getOrThrow(none), "바닐라: Missing tag");
         @SuppressWarnings({"unchecked", "rawtypes"})
         TagKey<Block> itemTag = (TagKey) ItemTags.SWORDS;
-        assertTrue(reg.getTag(itemTag).isEmpty(), "다른 레지스트리의 태그");
-        assertTrue(reg.getTagNames().anyMatch(t -> t == BlockTags.LOGS));
-        assertEquals(186, reg.getTagNames().count(), "바닐라 블록 태그 185 + 위에서 만든 빈 묶음");
-        assertTrue(reg.getTagNames().anyMatch(t -> t == none));
+        assertTrue(reg.get(itemTag).isEmpty(), "다른 레지스트리의 태그");
+        assertTrue(reg.listTagIds().anyMatch(t -> t == BlockTags.LOGS));
+        assertEquals(server.api().gameRegistries().tags("minecraft:block").size(), reg.listTagIds().count());
         assertSame(want, server.api().gameRegistries().tag("minecraft:block", "minecraft:logs").orElseThrow(), "같은 태그 표면 같은 목록 객체(shim 캐시의 바탕)");
-        assertTrue(BuiltInRegistries.ITEM.getTag(ItemTags.SWORDS).orElseThrow().contains(Items.DIAMOND_SWORD.builtInRegistryHolder()));
+        assertTrue(BuiltInRegistries.ITEM.get(ItemTags.SWORDS).orElseThrow().contains(Items.DIAMOND_SWORD.builtInRegistryHolder()));
 
         HolderSet<Block> direct = HolderSet.direct(Blocks.STONE.builtInRegistryHolder());
         assertTrue(direct.contains(Blocks.STONE.builtInRegistryHolder()));

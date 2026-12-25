@@ -60,7 +60,7 @@ class NmsChunkPortTest {
 
     @Test
     void isUnsavedFollowsTheServerDirtyFlag() {
-        chunk.setUnsaved(true);
+        chunk.markUnsaved();
         assertTrue(LevelChunkStoragePorts.ChunkAccess$isUnsaved(chunk));
     }
 

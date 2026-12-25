@@ -102,22 +102,23 @@ public final class ShimLevelUpdaterProbe {
 
     private static void neighbors(ServerLevel level, BlockPos pos) throws Exception {
         Block source = Blocks.REDSTONE_BLOCK;
-        Class<?>[] three = {BlockPos.class, Block.class, BlockPos.class};
+        Class<?> way = net.minecraft.world.level.redstone.Orientation.class;
+        Class<?>[] three = {BlockPos.class, Block.class, way};
         level.setBlock(pos.east(), Blocks.REDSTONE_LAMP.defaultBlockState(), QUIET);
         level.setBlock(pos.west(), Blocks.REDSTONE_LAMP.defaultBlockState(), QUIET);
         level.setBlock(pos, source.defaultBlockState(), QUIET);
         check("a quiet change lights nothing", false, has(level.getBlockState(pos.east()), "lit=true"));
-        go(level, ServerLevel.class, "updateNeighborsAtExceptFromFacing", new Class<?>[] {BlockPos.class, Block.class, Direction.class}, pos, source, Direction.EAST);
+        go(level, ServerLevel.class, "updateNeighborsAtExceptFromFacing", new Class<?>[] {BlockPos.class, Block.class, Direction.class, way}, pos, source, Direction.EAST, null);
         check("neighbor updated", true, has(level.getBlockState(pos.west()), "lit=true"));
         check("skipped direction", false, has(level.getBlockState(pos.east()), "lit=true"));
-        go(level, ServerLevel.class, "neighborChanged", three, pos.east(), source, pos);
+        go(level, ServerLevel.class, "neighborChanged", three, pos.east(), source, null);
         check("one neighbor", true, has(level.getBlockState(pos.east()), "lit=true"));
 
         BlockPos up = pos.above(3);
         level.setBlock(up.east(), Blocks.REDSTONE_LAMP.defaultBlockState(), QUIET);
         level.setBlock(up, source.defaultBlockState(), QUIET);
-        go(level, ServerLevel.class, "neighborChanged", new Class<?>[] {BlockState.class, BlockPos.class, Block.class, BlockPos.class, boolean.class},
-                level.getBlockState(up.east()), up.east(), source, up, false);
+        go(level, ServerLevel.class, "neighborChanged", new Class<?>[] {BlockState.class, BlockPos.class, Block.class, way, boolean.class},
+                level.getBlockState(up.east()), up.east(), source, null, false);
         check("one neighbor with its state", true, has(level.getBlockState(up.east()), "lit=true"));
 
         BlockPos fence = pos.above(6);

@@ -1,6 +1,6 @@
 package ca.spottedleaf.moonrise.patches.chunk_system.scheduling;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
+import ca.spottedleaf.concurrentutil.util.Priority;
 import ca.spottedleaf.moonrise.common.util.ChunkSystem;
 import ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -135,11 +135,11 @@ public final class ChunkHolderManager {
 
     public void unblockTicketUpdates(Boolean before) {}
 
-    public void raisePriority(int x, int z, PrioritisedExecutor.Priority priority) { taskScheduler.raisePriority(x, z, priority); }
+    public void raisePriority(int x, int z, Priority priority) { taskScheduler.raisePriority(x, z, priority); }
 
-    public void setPriority(int x, int z, PrioritisedExecutor.Priority priority) { taskScheduler.setPriority(x, z, priority); }
+    public void setPriority(int x, int z, Priority priority) { taskScheduler.setPriority(x, z, priority); }
 
-    public void lowerPriority(int x, int z, PrioritisedExecutor.Priority priority) { taskScheduler.lowerPriority(x, z, priority); }
+    public void lowerPriority(int x, int z, Priority priority) { taskScheduler.lowerPriority(x, z, priority); }
 
     /** 이 월드를 저장한다(Bukkit {@code World#save} 와 같은 길). 임시 레벨은 저장하지 않는다. */
     public void saveAllChunks(boolean flush, boolean shutdown, boolean logProgress) {

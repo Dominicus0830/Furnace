@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -137,7 +138,7 @@ class NmsEntityFieldRedirectTest {
     Object onCall(String name, Object... args) { return on(() -> call(name, args)); }
 
     Entity spawnZombie() {
-        Entity e = EntityType.ZOMBIE.create(level);
+        Entity e = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         server.tick(1);
@@ -196,8 +197,8 @@ class NmsEntityFieldRedirectTest {
     void hurtMarkedSendsTheSamePacketsAsTheServerItself() {
         // 같은 틱에 넣은 좀비 둘: a 는 플러그인 바이트코드(e.setDeltaMovement·e.hurtMarked = true), b 는 서버가 직접 같은 일을 한다.
         // 정기 속도 추적(갱신 주기마다)까지 같은 박자라 두 좀비가 받는 속도 패킷이 같아야 한다 — 표시 몫은 다음 추적 때 한 번.
-        Entity a = EntityType.ZOMBIE.create(level);
-        Entity b = EntityType.ZOMBIE.create(level);
+        Entity a = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        Entity b = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         a.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         b.setPos(new Vec3(at.x() + 2.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(a, SpawnReason.CUSTOM) && level.addFreshEntity(b, SpawnReason.CUSTOM)));
@@ -228,7 +229,7 @@ class NmsEntityFieldRedirectTest {
 
     @Test
     void detachedZombieKeepsWritesAndHandsThemToTheWorld() {
-        Entity z = EntityType.ZOMBIE.create(level);
+        Entity z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         call("hurtTime", z, 6);
         call("hurtDuration", z, 14);

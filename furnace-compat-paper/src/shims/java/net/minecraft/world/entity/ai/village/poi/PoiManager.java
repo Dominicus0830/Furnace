@@ -1,6 +1,5 @@
 package net.minecraft.world.entity.ai.village.poi;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread;
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,21 +68,9 @@ class PoiManager {
     /** 호환 모듈 전용(필드 리다이렉트 {@code world}): 이 저장소가 속한 레벨. */
     public ServerLevel furnaceLevel() { return level; }
 
-    // ------------------------------------------------------------------ 디스크(서버 월드의 poi/ 폴더 — 서버 저장 차례로)
-
+    /** 저장소는 서버가 닫는다 — 아무것도 하지 않는다. */
     @Override
-    public final net.minecraft.nbt.CompoundTag moonrise$read(int chunkX, int chunkZ) throws java.io.IOException {
-        return RegionFileIOThread.loadData(level, chunkX, chunkZ, RegionFileIOThread.RegionFileType.POI_DATA, RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
-    }
-
-    @Override
-    public final void moonrise$write(int chunkX, int chunkZ, net.minecraft.nbt.CompoundTag data) throws java.io.IOException {
-        RegionFileIOThread.scheduleSave(level, chunkX, chunkZ, data, RegionFileIOThread.RegionFileType.POI_DATA);
-    }
-
-    /** Paper 와 같이 아무것도 하지 않는다(저장소는 서버가 닫는다). */
-    @Override
-    public final void moonrise$close() throws java.io.IOException {}
+    public final void moonrise$close() {}
 
     // ------------------------------------------------------------------ 서버 조회
 

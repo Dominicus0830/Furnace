@@ -94,7 +94,7 @@ public class Warden extends Monster implements VibrationSystem {
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
         map.add(Attribute.MAX_HEALTH, 500.0).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.KNOCKBACK_RESISTANCE, 1.0)
-                .add(Attribute.ATTACK_KNOCKBACK, 1.5).add(Attribute.ATTACK_DAMAGE, 30.0);
+                .add(Attribute.ATTACK_KNOCKBACK, 1.5).add(Attribute.ATTACK_DAMAGE, 30.0).add(Attribute.FOLLOW_RANGE, 24.0);
     }
 
     @Override

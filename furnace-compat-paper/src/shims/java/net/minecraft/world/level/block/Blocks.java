@@ -3,7 +3,7 @@ package net.minecraft.world.level.block;
 import org.domi.furnace.compat.nms.NmsBlocks;
 
 /**
- * 블록 상수(Mojang 이름 shim, N0). 바닐라 1.21.1 블록 레지스트리 순서 그대로(1060개, 바닐라 클래스의 같은 타입 필드 수와 같다),
+ * 블록 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 블록 레지스트리 순서 그대로(1084개, 바닐라 클래스의 같은 타입 필드 수와 같다),
  * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).
  * 값은 {@link NmsBlocks} 표의 같은 객체라 {@code ==} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -31,6 +31,8 @@ class Blocks {
     public static final Block ACACIA_PLANKS = NmsBlocks.get("minecraft:acacia_planks");
     public static final Block CHERRY_PLANKS = NmsBlocks.get("minecraft:cherry_planks");
     public static final Block DARK_OAK_PLANKS = NmsBlocks.get("minecraft:dark_oak_planks");
+    public static final Block PALE_OAK_WOOD = NmsBlocks.get("minecraft:pale_oak_wood");
+    public static final Block PALE_OAK_PLANKS = NmsBlocks.get("minecraft:pale_oak_planks");
     public static final Block MANGROVE_PLANKS = NmsBlocks.get("minecraft:mangrove_planks");
     public static final Block BAMBOO_PLANKS = NmsBlocks.get("minecraft:bamboo_planks");
     public static final Block BAMBOO_MOSAIC = NmsBlocks.get("minecraft:bamboo_mosaic");
@@ -41,6 +43,7 @@ class Blocks {
     public static final Block ACACIA_SAPLING = NmsBlocks.get("minecraft:acacia_sapling");
     public static final Block CHERRY_SAPLING = NmsBlocks.get("minecraft:cherry_sapling");
     public static final Block DARK_OAK_SAPLING = NmsBlocks.get("minecraft:dark_oak_sapling");
+    public static final Block PALE_OAK_SAPLING = NmsBlocks.get("minecraft:pale_oak_sapling");
     public static final Block MANGROVE_PROPAGULE = NmsBlocks.get("minecraft:mangrove_propagule");
     public static final Block BEDROCK = NmsBlocks.get("minecraft:bedrock");
     public static final Block WATER = NmsBlocks.get("minecraft:water");
@@ -64,6 +67,7 @@ class Blocks {
     public static final Block ACACIA_LOG = NmsBlocks.get("minecraft:acacia_log");
     public static final Block CHERRY_LOG = NmsBlocks.get("minecraft:cherry_log");
     public static final Block DARK_OAK_LOG = NmsBlocks.get("minecraft:dark_oak_log");
+    public static final Block PALE_OAK_LOG = NmsBlocks.get("minecraft:pale_oak_log");
     public static final Block MANGROVE_LOG = NmsBlocks.get("minecraft:mangrove_log");
     public static final Block MANGROVE_ROOTS = NmsBlocks.get("minecraft:mangrove_roots");
     public static final Block MUDDY_MANGROVE_ROOTS = NmsBlocks.get("minecraft:muddy_mangrove_roots");
@@ -74,6 +78,7 @@ class Blocks {
     public static final Block STRIPPED_ACACIA_LOG = NmsBlocks.get("minecraft:stripped_acacia_log");
     public static final Block STRIPPED_CHERRY_LOG = NmsBlocks.get("minecraft:stripped_cherry_log");
     public static final Block STRIPPED_DARK_OAK_LOG = NmsBlocks.get("minecraft:stripped_dark_oak_log");
+    public static final Block STRIPPED_PALE_OAK_LOG = NmsBlocks.get("minecraft:stripped_pale_oak_log");
     public static final Block STRIPPED_OAK_LOG = NmsBlocks.get("minecraft:stripped_oak_log");
     public static final Block STRIPPED_MANGROVE_LOG = NmsBlocks.get("minecraft:stripped_mangrove_log");
     public static final Block STRIPPED_BAMBOO_BLOCK = NmsBlocks.get("minecraft:stripped_bamboo_block");
@@ -92,6 +97,7 @@ class Blocks {
     public static final Block STRIPPED_ACACIA_WOOD = NmsBlocks.get("minecraft:stripped_acacia_wood");
     public static final Block STRIPPED_CHERRY_WOOD = NmsBlocks.get("minecraft:stripped_cherry_wood");
     public static final Block STRIPPED_DARK_OAK_WOOD = NmsBlocks.get("minecraft:stripped_dark_oak_wood");
+    public static final Block STRIPPED_PALE_OAK_WOOD = NmsBlocks.get("minecraft:stripped_pale_oak_wood");
     public static final Block STRIPPED_MANGROVE_WOOD = NmsBlocks.get("minecraft:stripped_mangrove_wood");
     public static final Block OAK_LEAVES = NmsBlocks.get("minecraft:oak_leaves");
     public static final Block SPRUCE_LEAVES = NmsBlocks.get("minecraft:spruce_leaves");
@@ -100,6 +106,7 @@ class Blocks {
     public static final Block ACACIA_LEAVES = NmsBlocks.get("minecraft:acacia_leaves");
     public static final Block CHERRY_LEAVES = NmsBlocks.get("minecraft:cherry_leaves");
     public static final Block DARK_OAK_LEAVES = NmsBlocks.get("minecraft:dark_oak_leaves");
+    public static final Block PALE_OAK_LEAVES = NmsBlocks.get("minecraft:pale_oak_leaves");
     public static final Block MANGROVE_LEAVES = NmsBlocks.get("minecraft:mangrove_leaves");
     public static final Block AZALEA_LEAVES = NmsBlocks.get("minecraft:azalea_leaves");
     public static final Block FLOWERING_AZALEA_LEAVES = NmsBlocks.get("minecraft:flowering_azalea_leaves");
@@ -187,6 +194,7 @@ class Blocks {
     public static final Block FIRE = NmsBlocks.get("minecraft:fire");
     public static final Block SOUL_FIRE = NmsBlocks.get("minecraft:soul_fire");
     public static final Block SPAWNER = NmsBlocks.get("minecraft:spawner");
+    public static final Block CREAKING_HEART = NmsBlocks.get("minecraft:creaking_heart");
     public static final Block OAK_STAIRS = NmsBlocks.get("minecraft:oak_stairs");
     public static final Block CHEST = NmsBlocks.get("minecraft:chest");
     public static final Block REDSTONE_WIRE = NmsBlocks.get("minecraft:redstone_wire");
@@ -204,6 +212,7 @@ class Blocks {
     public static final Block CHERRY_SIGN = NmsBlocks.get("minecraft:cherry_sign");
     public static final Block JUNGLE_SIGN = NmsBlocks.get("minecraft:jungle_sign");
     public static final Block DARK_OAK_SIGN = NmsBlocks.get("minecraft:dark_oak_sign");
+    public static final Block PALE_OAK_SIGN = NmsBlocks.get("minecraft:pale_oak_sign");
     public static final Block MANGROVE_SIGN = NmsBlocks.get("minecraft:mangrove_sign");
     public static final Block BAMBOO_SIGN = NmsBlocks.get("minecraft:bamboo_sign");
     public static final Block OAK_DOOR = NmsBlocks.get("minecraft:oak_door");
@@ -217,6 +226,7 @@ class Blocks {
     public static final Block CHERRY_WALL_SIGN = NmsBlocks.get("minecraft:cherry_wall_sign");
     public static final Block JUNGLE_WALL_SIGN = NmsBlocks.get("minecraft:jungle_wall_sign");
     public static final Block DARK_OAK_WALL_SIGN = NmsBlocks.get("minecraft:dark_oak_wall_sign");
+    public static final Block PALE_OAK_WALL_SIGN = NmsBlocks.get("minecraft:pale_oak_wall_sign");
     public static final Block MANGROVE_WALL_SIGN = NmsBlocks.get("minecraft:mangrove_wall_sign");
     public static final Block BAMBOO_WALL_SIGN = NmsBlocks.get("minecraft:bamboo_wall_sign");
     public static final Block OAK_HANGING_SIGN = NmsBlocks.get("minecraft:oak_hanging_sign");
@@ -226,6 +236,7 @@ class Blocks {
     public static final Block CHERRY_HANGING_SIGN = NmsBlocks.get("minecraft:cherry_hanging_sign");
     public static final Block JUNGLE_HANGING_SIGN = NmsBlocks.get("minecraft:jungle_hanging_sign");
     public static final Block DARK_OAK_HANGING_SIGN = NmsBlocks.get("minecraft:dark_oak_hanging_sign");
+    public static final Block PALE_OAK_HANGING_SIGN = NmsBlocks.get("minecraft:pale_oak_hanging_sign");
     public static final Block CRIMSON_HANGING_SIGN = NmsBlocks.get("minecraft:crimson_hanging_sign");
     public static final Block WARPED_HANGING_SIGN = NmsBlocks.get("minecraft:warped_hanging_sign");
     public static final Block MANGROVE_HANGING_SIGN = NmsBlocks.get("minecraft:mangrove_hanging_sign");
@@ -237,6 +248,7 @@ class Blocks {
     public static final Block CHERRY_WALL_HANGING_SIGN = NmsBlocks.get("minecraft:cherry_wall_hanging_sign");
     public static final Block JUNGLE_WALL_HANGING_SIGN = NmsBlocks.get("minecraft:jungle_wall_hanging_sign");
     public static final Block DARK_OAK_WALL_HANGING_SIGN = NmsBlocks.get("minecraft:dark_oak_wall_hanging_sign");
+    public static final Block PALE_OAK_WALL_HANGING_SIGN = NmsBlocks.get("minecraft:pale_oak_wall_hanging_sign");
     public static final Block MANGROVE_WALL_HANGING_SIGN = NmsBlocks.get("minecraft:mangrove_wall_hanging_sign");
     public static final Block CRIMSON_WALL_HANGING_SIGN = NmsBlocks.get("minecraft:crimson_wall_hanging_sign");
     public static final Block WARPED_WALL_HANGING_SIGN = NmsBlocks.get("minecraft:warped_wall_hanging_sign");
@@ -251,6 +263,7 @@ class Blocks {
     public static final Block ACACIA_PRESSURE_PLATE = NmsBlocks.get("minecraft:acacia_pressure_plate");
     public static final Block CHERRY_PRESSURE_PLATE = NmsBlocks.get("minecraft:cherry_pressure_plate");
     public static final Block DARK_OAK_PRESSURE_PLATE = NmsBlocks.get("minecraft:dark_oak_pressure_plate");
+    public static final Block PALE_OAK_PRESSURE_PLATE = NmsBlocks.get("minecraft:pale_oak_pressure_plate");
     public static final Block MANGROVE_PRESSURE_PLATE = NmsBlocks.get("minecraft:mangrove_pressure_plate");
     public static final Block BAMBOO_PRESSURE_PLATE = NmsBlocks.get("minecraft:bamboo_pressure_plate");
     public static final Block REDSTONE_ORE = NmsBlocks.get("minecraft:redstone_ore");
@@ -302,6 +315,7 @@ class Blocks {
     public static final Block ACACIA_TRAPDOOR = NmsBlocks.get("minecraft:acacia_trapdoor");
     public static final Block CHERRY_TRAPDOOR = NmsBlocks.get("minecraft:cherry_trapdoor");
     public static final Block DARK_OAK_TRAPDOOR = NmsBlocks.get("minecraft:dark_oak_trapdoor");
+    public static final Block PALE_OAK_TRAPDOOR = NmsBlocks.get("minecraft:pale_oak_trapdoor");
     public static final Block MANGROVE_TRAPDOOR = NmsBlocks.get("minecraft:mangrove_trapdoor");
     public static final Block BAMBOO_TRAPDOOR = NmsBlocks.get("minecraft:bamboo_trapdoor");
     public static final Block STONE_BRICKS = NmsBlocks.get("minecraft:stone_bricks");
@@ -375,6 +389,7 @@ class Blocks {
     public static final Block POTTED_ACACIA_SAPLING = NmsBlocks.get("minecraft:potted_acacia_sapling");
     public static final Block POTTED_CHERRY_SAPLING = NmsBlocks.get("minecraft:potted_cherry_sapling");
     public static final Block POTTED_DARK_OAK_SAPLING = NmsBlocks.get("minecraft:potted_dark_oak_sapling");
+    public static final Block POTTED_PALE_OAK_SAPLING = NmsBlocks.get("minecraft:potted_pale_oak_sapling");
     public static final Block POTTED_MANGROVE_PROPAGULE = NmsBlocks.get("minecraft:potted_mangrove_propagule");
     public static final Block POTTED_FERN = NmsBlocks.get("minecraft:potted_fern");
     public static final Block POTTED_DANDELION = NmsBlocks.get("minecraft:potted_dandelion");
@@ -403,6 +418,7 @@ class Blocks {
     public static final Block ACACIA_BUTTON = NmsBlocks.get("minecraft:acacia_button");
     public static final Block CHERRY_BUTTON = NmsBlocks.get("minecraft:cherry_button");
     public static final Block DARK_OAK_BUTTON = NmsBlocks.get("minecraft:dark_oak_button");
+    public static final Block PALE_OAK_BUTTON = NmsBlocks.get("minecraft:pale_oak_button");
     public static final Block MANGROVE_BUTTON = NmsBlocks.get("minecraft:mangrove_button");
     public static final Block BAMBOO_BUTTON = NmsBlocks.get("minecraft:bamboo_button");
     public static final Block SKELETON_SKULL = NmsBlocks.get("minecraft:skeleton_skull");
@@ -471,6 +487,7 @@ class Blocks {
     public static final Block ACACIA_STAIRS = NmsBlocks.get("minecraft:acacia_stairs");
     public static final Block CHERRY_STAIRS = NmsBlocks.get("minecraft:cherry_stairs");
     public static final Block DARK_OAK_STAIRS = NmsBlocks.get("minecraft:dark_oak_stairs");
+    public static final Block PALE_OAK_STAIRS = NmsBlocks.get("minecraft:pale_oak_stairs");
     public static final Block MANGROVE_STAIRS = NmsBlocks.get("minecraft:mangrove_stairs");
     public static final Block BAMBOO_STAIRS = NmsBlocks.get("minecraft:bamboo_stairs");
     public static final Block BAMBOO_MOSAIC_STAIRS = NmsBlocks.get("minecraft:bamboo_mosaic_stairs");
@@ -557,6 +574,7 @@ class Blocks {
     public static final Block ACACIA_SLAB = NmsBlocks.get("minecraft:acacia_slab");
     public static final Block CHERRY_SLAB = NmsBlocks.get("minecraft:cherry_slab");
     public static final Block DARK_OAK_SLAB = NmsBlocks.get("minecraft:dark_oak_slab");
+    public static final Block PALE_OAK_SLAB = NmsBlocks.get("minecraft:pale_oak_slab");
     public static final Block MANGROVE_SLAB = NmsBlocks.get("minecraft:mangrove_slab");
     public static final Block BAMBOO_SLAB = NmsBlocks.get("minecraft:bamboo_slab");
     public static final Block BAMBOO_MOSAIC_SLAB = NmsBlocks.get("minecraft:bamboo_mosaic_slab");
@@ -584,6 +602,7 @@ class Blocks {
     public static final Block ACACIA_FENCE_GATE = NmsBlocks.get("minecraft:acacia_fence_gate");
     public static final Block CHERRY_FENCE_GATE = NmsBlocks.get("minecraft:cherry_fence_gate");
     public static final Block DARK_OAK_FENCE_GATE = NmsBlocks.get("minecraft:dark_oak_fence_gate");
+    public static final Block PALE_OAK_FENCE_GATE = NmsBlocks.get("minecraft:pale_oak_fence_gate");
     public static final Block MANGROVE_FENCE_GATE = NmsBlocks.get("minecraft:mangrove_fence_gate");
     public static final Block BAMBOO_FENCE_GATE = NmsBlocks.get("minecraft:bamboo_fence_gate");
     public static final Block SPRUCE_FENCE = NmsBlocks.get("minecraft:spruce_fence");
@@ -592,6 +611,7 @@ class Blocks {
     public static final Block ACACIA_FENCE = NmsBlocks.get("minecraft:acacia_fence");
     public static final Block CHERRY_FENCE = NmsBlocks.get("minecraft:cherry_fence");
     public static final Block DARK_OAK_FENCE = NmsBlocks.get("minecraft:dark_oak_fence");
+    public static final Block PALE_OAK_FENCE = NmsBlocks.get("minecraft:pale_oak_fence");
     public static final Block MANGROVE_FENCE = NmsBlocks.get("minecraft:mangrove_fence");
     public static final Block BAMBOO_FENCE = NmsBlocks.get("minecraft:bamboo_fence");
     public static final Block SPRUCE_DOOR = NmsBlocks.get("minecraft:spruce_door");
@@ -600,6 +620,7 @@ class Blocks {
     public static final Block ACACIA_DOOR = NmsBlocks.get("minecraft:acacia_door");
     public static final Block CHERRY_DOOR = NmsBlocks.get("minecraft:cherry_door");
     public static final Block DARK_OAK_DOOR = NmsBlocks.get("minecraft:dark_oak_door");
+    public static final Block PALE_OAK_DOOR = NmsBlocks.get("minecraft:pale_oak_door");
     public static final Block MANGROVE_DOOR = NmsBlocks.get("minecraft:mangrove_door");
     public static final Block BAMBOO_DOOR = NmsBlocks.get("minecraft:bamboo_door");
     public static final Block END_ROD = NmsBlocks.get("minecraft:end_rod");
@@ -1071,4 +1092,7 @@ class Blocks {
     public static final Block TRIAL_SPAWNER = NmsBlocks.get("minecraft:trial_spawner");
     public static final Block VAULT = NmsBlocks.get("minecraft:vault");
     public static final Block HEAVY_CORE = NmsBlocks.get("minecraft:heavy_core");
+    public static final Block PALE_MOSS_BLOCK = NmsBlocks.get("minecraft:pale_moss_block");
+    public static final Block PALE_MOSS_CARPET = NmsBlocks.get("minecraft:pale_moss_carpet");
+    public static final Block PALE_HANGING_MOSS = NmsBlocks.get("minecraft:pale_hanging_moss");
 }

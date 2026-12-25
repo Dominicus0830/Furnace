@@ -142,6 +142,8 @@ class PlayerEnchantAttributeTest {
         p.applyMove(2.5, -60, 0.5, 0, 0, true);
         PlayerLocationEffects.tick(p, level, () -> false);
         assertFalse(p.locationEffects.soulSpeedActive());
+        assertFalse(p.locationEffects.soulEfficiencyActive());
+        assertEquals(0.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
         assertEquals(0.1F, attr(p, Attribute.MOVEMENT_SPEED), 1e-9);
         assertEquals(0.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
         assertFalse(p.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier("minecraft:enchantment.soul_speed/feet"));

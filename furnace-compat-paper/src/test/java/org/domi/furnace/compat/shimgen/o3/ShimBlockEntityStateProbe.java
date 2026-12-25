@@ -107,13 +107,13 @@ public final class ShimBlockEntityStateProbe {
         check(out, "furnace check exists", true, NmsBlockEntityMisc.furnaceCheck(f) != null);
         check(out, "furnace ints", "0 0 0 0", ints(f));
         check(out, "furnace slots", "3 true", slots(f, "getItems"));
-        check(out, "furnace used", 0, ((java.util.Map<?, ?>) call(f, "getRecipesUsed")).size());
+        check(out, "furnace used", 0, NmsRecipesUsed.of(f).size());
         check(out, "furnace fresh save", nbt("{BurnTime:0s,CookTime:0s,CookTimeTotal:0s,Items:[],RecipesUsed:{}}"), serverSave(f, level));
         String cooked = "{BurnTime:100s,CookTime:30s,CookTimeTotal:200s,Items:[{Slot:0b,count:3,id:\"minecraft:sand\"}],"
                 + "\"Paper.CookSpeedMultiplier\":2.0d,RecipesUsed:{\"minecraft:glass\":2}}";
         f.loadWithComponents(nbt(cooked), level.registryAccess());
         check(out, "furnace loaded ints", "100 0 30 200", ints(f));
-        check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(ResourceLocation.parse("minecraft:glass")));
+        check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, ResourceLocation.parse("minecraft:glass"))));
         check(out, "furnace loaded save", nbt(cooked), serverSave(f, level));
         check(out, "furnace keeps recipe type", blasting, NmsBlockEntityMisc.furnaceRecipes(f));
 
@@ -159,6 +159,8 @@ public final class ShimBlockEntityStateProbe {
                 {Material.END_GATEWAY, "{Age:77L,exit_portal:[I;1,70,-5],ExactTeleport:1b}"},
                 {Material.CHEST, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}]}"},
                 {Material.CHEST, "{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:55L}"},
+                {Material.CHEST, "{lock:{items:\"minecraft:tripwire_hook\",count:{min:2},components:{\"minecraft:custom_name\":'\"Key\"'}}}"},
+                {Material.BEACON, "{lock:{items:\"minecraft:diamond_sword\"}}"},
                 {Material.BARREL, "{Items:[{Slot:0b,id:\"minecraft:apple\",count:3}]}"},
                 {Material.HOPPER, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}],TransferCooldown:5}"},
                 {Material.SUSPICIOUS_SAND, "{item:" + stack + "}"},
@@ -205,19 +207,25 @@ public final class ShimBlockEntityStateProbe {
                 org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceRecipes(place(w, Material.BLAST_FURNACE)).toString());
     }
 
+    private static net.minecraft.resources.ResourceKey<?> recipe(String id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, ResourceLocation.parse(id));
+    }
+
     /** fastutil 을 만지는 부분. */
     static final class FurnaceRecipes {
         @SuppressWarnings("unchecked")
         static void check(List<String> out, BlockEntity be, Object view) {
-            var m = (it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<ResourceLocation>) view;
-            ResourceLocation x = ResourceLocation.parse("a:x"), y = ResourceLocation.parse("a:y"), z = ResourceLocation.parse("a:z");
+            var m = (it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<net.minecraft.resources.ResourceKey<?>>) view;
+            var x = recipe("a:x");
+            var y = recipe("a:y");
+            var z = recipe("a:z");
             ShimBlockEntityStateProbe.check(out, "same recipe map", true, m == org.domi.furnace.compat.nms.NmsRecipesUsed.of(be));
             ShimBlockEntityStateProbe.check(out, "addTo returns old", 0, m.addTo(x, 1));
             m.addTo(x, 2);
             m.put(y, 5);
             m.put(z, 7);
             ShimBlockEntityStateProbe.check(out, "recipe count", 3, m.getInt(x));
-            for (var it = m.object2IntEntrySet().iterator(); it.hasNext(); ) {
+            for (var it = m.reference2IntEntrySet().iterator(); it.hasNext(); ) {
                 var e = it.next();
                 if (e.getKey().equals(y)) it.remove();
                 else if (e.getKey().equals(z)) e.setValue(9);
@@ -298,7 +306,7 @@ public final class ShimBlockEntityStateProbe {
         check(out, "bed color", net.minecraft.world.item.DyeColor.BLUE, call(bed, "getColor"));
 
         BlockEntity beacon = place(w, Material.BEACON);
-        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse("speed")).orElseThrow();
+        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse("speed")).orElseThrow();
         org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon, speed);
         check(out, "beacon effect", "minecraft:speed", serverSave(beacon, level).getString("primary_effect"));
         check(out, "beacon effect holder", speed, org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon));

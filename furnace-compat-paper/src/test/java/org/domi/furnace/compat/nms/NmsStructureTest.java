@@ -70,7 +70,7 @@ class NmsStructureTest {
         });
     }
 
-    static Structure structure(String id) { return NmsWorldgen.structures().get(ResourceLocation.parse(id)); }
+    static Structure structure(String id) { return NmsWorldgen.structures().getValue(ResourceLocation.parse(id)); }
 
     /** FAWE FaweBlockStateListPopulator 꼴: 쓰기·읽기·시드·난수를 서버 레벨로 돌린다. */
     static final class FawePopulator extends BlockStateListPopulator {
@@ -110,8 +110,8 @@ class NmsStructureTest {
                 ChunkPos min = new ChunkPos(SectionPos.blockToSectionCoord(b.minX()), SectionPos.blockToSectionCoord(b.minZ()));
                 ChunkPos max = new ChunkPos(SectionPos.blockToSectionCoord(b.maxX()), SectionPos.blockToSectionCoord(b.maxZ()));
                 ChunkPos.rangeClosed(min, max).forEach(cp -> start.placeInChunk(populator, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(cp.getMinBlockX(), level.getMinBuildHeight(), cp.getMinBlockZ(), cp.getMaxBlockX(),
-                                level.getMaxBuildHeight(), cp.getMaxBlockZ()), cp));
+                        level.getRandom(), new BoundingBox(cp.getMinBlockX(), level.getMinY(), cp.getMinBlockZ(), cp.getMaxBlockX(),
+                                level.getMaxY(), cp.getMaxBlockZ()), cp));
                 List<CraftBlockState> placed = new ArrayList<>(populator.getList());
                 placed.addAll(level.capturedBlockStates.values());
                 return placed;
@@ -164,11 +164,11 @@ class NmsStructureTest {
         long snow = server.onRegion(new org.domi.furnace.api.world.BlockPos(b.minX(), 64, b.minZ()), () -> {
             ChunkPos.rangeClosed(new ChunkPos(b.minX() >> 4, b.minZ() >> 4), new ChunkPos(b.maxX() >> 4, b.maxZ() >> 4)).forEach(cp ->
                     start.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                            new BoundingBox(cp.getMinBlockX(), level.getMinBuildHeight(), cp.getMinBlockZ(), cp.getMaxBlockX(), level.getMaxBuildHeight(),
+                            new BoundingBox(cp.getMinBlockX(), level.getMinY(), cp.getMinBlockZ(), cp.getMaxBlockX(), level.getMaxY(),
                                     cp.getMaxBlockZ()), cp));
             long n = 0;   // 이글루는 놓을 때 지표 높이로 내려간다(바닐라 IglooPiece) — 높이 전체를 센다
             for (int x = b.minX(); x <= b.maxX(); x++)
-                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++)
+                for (int y = level.getMinY(); y <= level.getMaxY(); y++)
                     for (int z = b.minZ(); z <= b.maxZ(); z++)
                         if (level.getBlockState(new BlockPos(x, y, z)).is(Blocks.SNOW_BLOCK)) n++;
             return n;
@@ -196,7 +196,7 @@ class NmsStructureTest {
             BoundingBox b = start.getBoundingBox();
             ChunkPos.rangeClosed(new ChunkPos(b.minX() >> 4, b.minZ() >> 4), new ChunkPos(b.maxX() >> 4, b.maxZ() >> 4)).forEach(cp ->
                     start.placeInChunk(populator, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                            new BoundingBox(cp.getMinBlockX(), level.getMinBuildHeight(), cp.getMinBlockZ(), cp.getMaxBlockX(), level.getMaxBuildHeight(),
+                            new BoundingBox(cp.getMinBlockX(), level.getMinY(), cp.getMinBlockZ(), cp.getMaxBlockX(), level.getMaxY(),
                                     cp.getMaxBlockZ()), cp));
             return null;
         }));

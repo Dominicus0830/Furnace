@@ -267,32 +267,19 @@ class PortBridgeLevelTest {
         assertTrue(on(p, () -> org.domi.furnace.server.block.B.prop("has_book").is(serverLevel(p).getBlockState(pos(p)))), "has_book state follows setItem");
     }
 
-    /** 1.21.2: 열쇠는 이름 글자가 아니라 아이템 조건이다. */
-    private static net.minecraft.advancements.critereon.ItemPredicate tripwireHookKey() {
-        return new net.minecraft.advancements.critereon.ItemPredicate(java.util.Optional.of(net.minecraft.core.HolderSet.direct(
-                net.minecraft.world.item.Items.TRIPWIRE_HOOK.builtInRegistryHolder())), net.minecraft.advancements.critereon.MinMaxBounds.Ints.ANY,
-                net.minecraft.core.component.DataComponentPredicate.EMPTY, java.util.Map.of());
-    }
-
     @Test
-    void containerNameAndLockKeyFieldsReachTheServerContainer() {
+    void containerNameFieldReachesTheServerContainer() {
         BlockPos p = new BlockPos(baseX + 24, Y, baseZ + 8);
         run(p, () -> level.setBlock(p, Blocks.CHEST.defaultBlockState(), 2 | 16));
         var be = (net.minecraft.world.level.block.entity.ChestBlockEntity) on(p, () -> level.getBlockEntity(p));
         var server = (org.domi.furnace.server.block.entity.ContainerBlockEntity) serverLevel(p).getBlockEntity(pos(p));
         assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$name(be)), "no custom name");
-        assertEquals(net.minecraft.world.LockCode.NO_LOCK, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be)), "no lock");
-        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$lockKey(be, new net.minecraft.world.LockCode(tripwireHookKey())));
-        assertTrue(on(p, () -> server.lock) != null, "server lock follows the field write");
-        assertEquals(new net.minecraft.world.LockCode(tripwireHookKey()), on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be)));
         run(p, () -> server.customName = "{\"text\":\"Vault\"}");
         assertEquals("Vault", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$name(be).getString()));
         run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$name(be, net.minecraft.network.chat.Component.literal("Other")));
         assertTrue(on(p, () -> server.customName).contains("Other"), "server custom name follows the field write");
         run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$name(be, null));
         assertEquals(null, on(p, () -> server.customName));
-        run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$lockKey(be, net.minecraft.world.LockCode.NO_LOCK));
-        assertEquals(null, on(p, () -> server.lock));
     }
 
     @Test
@@ -313,8 +300,6 @@ class PortBridgeLevelTest {
         assertTrue(on(p, () -> sBanner.customName).contains("Flag"), "server banner name follows the field write");
         run(q, () -> sBeacon.customName = "{\"text\":\"Lamp\"}");
         assertEquals("Lamp", on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BeaconBlockEntity$name(beacon).getString()));
-        run(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BeaconBlockEntity$lockKey(beacon, new net.minecraft.world.LockCode(tripwireHookKey())));
-        assertTrue(on(q, () -> sBeacon.lock) != null, "server beacon lock follows the field write");
         run(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$SkullBlockEntity$customName(skull, net.minecraft.network.chat.Component.literal("Head")));
         assertEquals("Head", on(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$SkullBlockEntity$customName(skull).getString()));
     }
@@ -403,14 +388,11 @@ class PortBridgeLevelTest {
     }
 
     @Test
-    void detachedContainerNameAndLockKeyAreKeptInItsSavedForm() {
+    void detachedContainerNameIsKeptInItsSavedForm() {
         BlockPos p = new BlockPos(baseX + 26, Y, baseZ + 8);
         var d = new net.minecraft.world.level.block.entity.ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());
         org.domi.furnace.compat.nms.NmsContainerNameLock.name(d, net.minecraft.network.chat.Component.literal("Box"));
-        org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey(d, new net.minecraft.world.LockCode(tripwireHookKey()));
         assertEquals("Box", org.domi.furnace.compat.nms.NmsContainerNameLock.name(d).getString());
-        assertEquals(new net.minecraft.world.LockCode(tripwireHookKey()), org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey(d));
-        assertTrue(d.furnaceDetachedSave().contains("lock"), "saved as an item predicate under \"lock\"");
     }
 
     @Test

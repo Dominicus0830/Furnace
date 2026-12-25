@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceKey;
  * 블록·아이템·유체·소리·상태 효과·지도 표시 종류·주민 종류·직업·고양이/개구리 무늬(내장), 늑대·그림 무늬(데이터 팩, {@link NmsVariants}), 피해 형식(데이터 팩, {@link NmsDamageTypes}), 마법 부여(데이터 팩, {@link NmsEnchantments}), 차원 타입({@link NmsDimensionTypes}), 바이옴({@link NmsBiomes}), 설정된/배치된 지형지물·구조물·설정된 카버({@link NmsWorldgen}),
  * 그 밖의 내장 레지스트리(속성·데이터 성분·블록 엔티티 종류·청크 단계·관심 지점 — 바닐라처럼 내장 레지스트리 전부가 보인다),
  * 다시 읽히는 전리품 표·조건·아이템 수정자({@link NmsLootRegistries}), 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리({@link NmsDataDrivenRegistries}).
- * 그 밖의 키는 비어 있다({@code registryOrThrow} 는 바닐라 문구 {@code Missing registry: …} 로 던진다).
+ * 그 밖의 키는 비어 있다({@code lookupOrThrow} 는 바닐라 문구 {@code Missing registry: …} 로 던진다).
  */
 public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
@@ -31,7 +31,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     @SuppressWarnings("unchecked")
     @Override
-    public <E> Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> key) {
+    public <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> key) {
         if (key == null) return Optional.empty();
         Registry<?> r = switch (key.location().toString()) {
             case "minecraft:block" -> BuiltInRegistries.BLOCK;
@@ -108,7 +108,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private RegistryEntry<?> entry(ResourceKey<? extends Registry<?>> k) {
-        Registry r = (Registry) ((Optional) this.registry((ResourceKey) k)).orElseThrow();
+        Registry r = (Registry) ((Optional) this.lookup((ResourceKey) k)).orElseThrow();
         return new RegistryEntry(k, r);
     }
 

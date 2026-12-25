@@ -89,5 +89,5 @@ class HashMapPalette {
     public int getSize() { return values.size(); }
 
     @Override
-    public Palette<T> copy() { return new HashMapPalette<>(registry, bits, resizeHandler, values.copy()); }
+    public Palette<T> copy(PaletteResize<T> resizeHandler) { return new HashMapPalette<>(registry, bits, resizeHandler, values.copy()); }
 }

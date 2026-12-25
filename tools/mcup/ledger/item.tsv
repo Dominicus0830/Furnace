@@ -369,10 +369,10 @@ cb2d7afc2098	63d73ab3a53f	옮김	사람	item.ItemNames#name
 cfcfc25cfc50	15d5bff14d33	옮김	사람	item.ItemNames#name
 e97b02a9f4a1	92bdcb1d0778	옮김	사람	item.ItemNames#name
 2c71c3cb99e0	98569f5aeceb	옮김	사람	item.ItemStackCodecs
-10865ea518d2	51eb541cc026	옮김	이름	item.ItemTools
-62d4089e46b8	ac21b47ad54b	옮김	사람	item.ItemTools
 6d623dd62f8f	989dd2332ff4	옮김	사람	item.ItemTools
-a70377e42e7a	941c9486f32a	옮김	이름	item.ItemTools
+10865ea518d2	51eb541cc026	옮김	이름	item.ItemTools#isValidRepairItem
+62d4089e46b8	ac21b47ad54b	옮김	사람	item.ItemTools#isValidRepairItem
+a70377e42e7a	941c9486f32a	옮김	이름	item.ItemTools#isValidRepairItem
 c0e37d366225	5475bc59e389	옮김	사람	item.ItemTools#nextDamageWillBreak
 cab80388a732	4b88b215b97a	옮김	사람	item.ItemTools#nextDamageWillBreak
 039c2c6cc7f5	c51e48e77edd	옮김	사람	item.ItemTooltip

@@ -202,8 +202,8 @@ class GameRegistryTest {
         var cold = BiomeWeather.of("glow:cave");
         assertEquals(0.1f, cold.temperature());
         assertTrue(cold.hasPrecipitation());
-        assertEquals("snow", cold.precipitationAt(0, 64, 0), "온도 0.1 < 0.15 라 눈");
-        assertEquals("none", BiomeWeather.of("glow:meadow").precipitationAt(0, 64, 0));
+        assertEquals("snow", cold.precipitationAt(0, 64, 0, 63), "온도 0.1 < 0.15 라 눈");
+        assertEquals("none", BiomeWeather.of("glow:meadow").precipitationAt(0, 64, 0, 63));
         assertEquals(0.5f, BiomeSpawns.creatureSpawnProbability("glow:cave"));
         var rabbits = BiomeSpawns.mobs("glow:cave", MobCategory.CREATURE);
         assertEquals(List.of(new BiomeSpawns.SpawnerData("minecraft:rabbit", 7, 2, 3)), rabbits);

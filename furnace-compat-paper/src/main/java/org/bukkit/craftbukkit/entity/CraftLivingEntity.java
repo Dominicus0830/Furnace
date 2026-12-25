@@ -816,7 +816,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public void setMaxHealth(double amount) {
         if (!(amount > 0)) throw new IllegalArgumentException("Max health amount (" + amount + ") must be greater than 0");
-        getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).setBaseValue(amount);
+        getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(amount);
         if (getHealth() > amount) setHealth(amount);
     }
 

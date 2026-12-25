@@ -18,16 +18,16 @@ public final class BiomeWeather {
 
         public Climate(float temperature, boolean frozen, boolean hasPrecipitation) { this(temperature, frozen, hasPrecipitation, 0.4F); }
 
-        /** Biome.getTemperature(pos): 높이 보정 온도(frozen 잡음 포함). */
-        public float temperatureAt(int x, int y, int z) { return BiomeClimate.temperature(temperature, frozen, x, y, z); }
+        /** Biome.getTemperature(pos, seaLevel): 높이 보정 온도(frozen 잡음 포함). */
+        public float temperatureAt(int x, int y, int z, int seaLevel) { return BiomeClimate.temperature(temperature, frozen, x, y, z, seaLevel); }
 
-        /** Biome.warmEnoughToRain(pos): 높이 보정 온도 ≥ 0.15. */
-        public boolean warmEnoughToRain(int x, int y, int z) { return !BiomeClimate.coldEnoughToSnow(temperature, frozen, x, y, z); }
+        /** Biome.warmEnoughToRain(pos, seaLevel): 높이 보정 온도 ≥ 0.15. */
+        public boolean warmEnoughToRain(int x, int y, int z, int seaLevel) { return !BiomeClimate.coldEnoughToSnow(temperature, frozen, x, y, z, seaLevel); }
 
         /** Biome.getPrecipitationAt(pos). */
-        public String precipitationAt(int x, int y, int z) {
+        public String precipitationAt(int x, int y, int z, int seaLevel) {
             if (!hasPrecipitation) return NONE;
-            return warmEnoughToRain(x, y, z) ? RAIN : SNOW;
+            return warmEnoughToRain(x, y, z, seaLevel) ? RAIN : SNOW;
         }
     }
 
