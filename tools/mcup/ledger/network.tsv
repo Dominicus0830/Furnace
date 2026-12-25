@@ -1,9 +1,11 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
 70b22ffb0705	6f3006945e26	옮김	사람	ServerCore#detectRateSpam
 f5eb4076dc04	4bbe2bfaba2a	옮김	이름	chat.ChatType#bind
-70b03b04c7f4	4d2c8af0b37f	옮김	사람	command.ComponentUtils
-a112b9be37cd	30b92502a768	옮김	사람	command.ComponentUtils
+48a6afaef7db	1d19988b6d92	옮김	사람	command.ComponentUtils
+a61c3a9d30f3	4b709e2d7f69	옮김	사람	command.ComponentUtils
 c4df5ba0e9e0	336446d77976	옮김	사람	command.ComponentUtils
+a112b9be37cd	ab01ecba041a	옮김	사람	command.ComponentUtils#resolveScore
+70b03b04c7f4	59c42c4aca80	옮김	사람	command.ComponentUtils#resolveSelector
 84282fe7d65a	ad71e4be884f	옮김	사람	data.JsonSources
 6f896be4c201	b1466af57670	옮김	사람	entity.Player#handleClientTickEnd
 f0aa2dd2ce0d	7f1a10f3f207	옮김	사람	entity.Player#handlePlayerKnownMovement
