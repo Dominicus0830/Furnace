@@ -8,7 +8,7 @@ class SpigotClassAliasesTest {
 
     @Test
     void mojangPluginsFindSpigotClassNamesByReflection() {
-        String packet = "net.minecraft.network.protocol.login.ClientboundGameProfilePacket";
+        String packet = "net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket";
         assertEquals(packet, CraftNames.resolve("net.minecraft.network.protocol.login.PacketLoginOutSuccess", "Geyser-Spigot"));
         assertEquals("[L" + packet + ";", CraftNames.resolve("[Lnet.minecraft.network.protocol.login.PacketLoginOutSuccess;", "Geyser-Spigot"));
         assertEquals(packet, CraftNames.resolve(packet, "Geyser-Spigot"));

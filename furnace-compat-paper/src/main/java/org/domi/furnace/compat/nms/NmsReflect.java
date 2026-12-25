@@ -343,7 +343,7 @@ public final class NmsReflect {
         String target = owner.getName() + "#" + member;
         if (absentInPaper(owner, looked)) {
             // 진짜 Paper 1.21.1 에도 없는 이름(옛 판 이름·기능 감지용 후보)이라 같은 예외가 나는 것이다 — 구멍이 아니므로 경고하지 않는다
-            LOG.debug("Plugin {}: the NMS member {} does not exist in Paper 1.21.1 either", plugin, target);
+            LOG.debug("Plugin {}: the NMS member {} does not exist in Paper {} either", plugin, target, org.domi.furnace.api.GameVersion.MINECRAFT);
         } else if (WARNED.add(plugin + "\0" + target)) {
             LOG.warn(CompatLang.t("compat.nms-member-not-found", plugin, target));
         } else {
