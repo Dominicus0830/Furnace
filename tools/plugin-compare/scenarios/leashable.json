@@ -1,0 +1,14 @@
+{
+  "name": "leashable",
+  "plugins": ["leashable-players"],
+  "steps": [
+    {"console": "give Tester lead"},
+    {"join": "Second", "wait": 4000},
+    {"console": "tp Second 2.5 -60 0.5"},
+    {"hold": 0},
+    {"useEntity": "Second", "wait": 3000},
+    {"console": "tp Tester 12.5 -60 0.5", "wait": 4000},
+    {"useEntity": "Second", "wait": 3000},
+    {"quit": "Second"}
+  ]
+}

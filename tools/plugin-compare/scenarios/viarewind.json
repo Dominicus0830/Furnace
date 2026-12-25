@@ -1,0 +1,11 @@
+{
+  "name": "viarewind",
+  "plugins": ["viaversion", "viabackwards", "viarewind"],
+  "version": "1.8.8",
+  "steps": [
+    {"console": "setblock 1 -60 1 chest"},
+    {"chat": "/viaversion list"},
+    {"console": "give Tester stone 3"},
+    {"chat": "안녕"}
+  ]
+}

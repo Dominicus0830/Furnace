@@ -276,8 +276,6 @@ public abstract class AbstractArrow extends Projectile {
 
     protected float waterInertia() { return 0.6F; }
 
-    protected String defaultHitGroundSound() { return "entity.arrow.hit"; }
-
     /** 스스로가 아닌 이동(피스톤 등)으로 박힌 곳에서 떨어지면 떨어지기 시작한다. */
     @Override
     protected void moveBody(int mover, double dx, double dy, double dz) {
@@ -291,7 +289,7 @@ public abstract class AbstractArrow extends Projectile {
 
     private void startFalling() {
         setInGround(false);
-        setDeltaMovement(vx() * random.nextFloat() * 0.2F, vy() * random.nextFloat() * 0.2F, vz() * random.nextFloat() * 0.2F);
+        setDeltaMovement(vx() * (random.nextFloat() * 0.2F), vy() * (random.nextFloat() * 0.2F), vz() * (random.nextFloat() * 0.2F));
         life = 0;
     }
 
@@ -421,7 +419,7 @@ public abstract class AbstractArrow extends Projectile {
         shakeTime = 7;
         setCritArrow(false);
         setPierceLevel((byte) 0);
-        setSoundEvent(defaultHitGroundSound());
+        setSoundEvent("entity.arrow.hit");   // 삼지창도 한 번 박히면 화살 소리로 바뀐다
         piercedEntities = null;
         if (piercedAndKilled != null) piercedAndKilled.clear();
     }

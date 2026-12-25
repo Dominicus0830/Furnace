@@ -18,8 +18,8 @@ NbtCompound state = fixer.fixBlockState(oldState, 1631);           // {Name, Pro
 | `fixEntity` | `id` 가 있는 엔티티(탑승자 포함) |
 
 ## 지원 범위
-- `fromVersion` 이 `minSupportedVersion()`(1452, 1.13 평탄화 직후) ~ `currentVersion()`(3955) 일 때만 고친다. 올리는 목표는 늘 3955 다(중간 판으로 올리는 기능 없음).
-- 1451 이하(1.12 숫자 ID)는 고치지 않는다. 숫자 ID → 1.13 이름은 플러그인(예: FAWE `legacy.json`)이 자기 표로 1631 까지 올린 뒤 부른다.
+- `fromVersion` 이 `minSupportedVersion()`(99) ~ `currentVersion()`(3955) 일 때 고친다. 올리는 목표는 늘 3955 다(중간 판으로 올리는 기능 없음).
+- 1451 이하(1.12 숫자 ID)는 옛 월드 변환기(furnace-datafix, PaperMC DataConverter)로 올린다. 98 이하는 고치지 않는다.
 
 ## 못 고치는 판
 예외 없이 입력 그대로(이름) 또는 **사본**(NBT)을 돌려준다. 이미 3955 인 데이터도 같다. 고쳤는지 알고 싶으면 먼저 `supports(fromVersion)` 로 확인한다.

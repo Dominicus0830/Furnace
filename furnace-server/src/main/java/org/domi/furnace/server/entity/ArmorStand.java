@@ -364,9 +364,7 @@ public class ArmorStand extends LivingEntity {
     }
 
     private boolean brokenByPlayer(Damage source, Targetable attacker) {
-        ItemStack item = new ItemStack(ItemContext.id("minecraft:item", "minecraft:armor_stand"), 1);
-        if (hasCustomName()) item = org.domi.furnace.server.item.ItemTools.with(item, "minecraft:custom_name", getCustomName().toJson());
-        return brokenByAnything(source, attacker, item);
+        return brokenByAnything(source, attacker, namedItem("minecraft:armor_stand"));
     }
 
     /**

@@ -1,0 +1,17 @@
+{
+  "name": "inventoryrollback",
+  "plugins": ["inventoryrollbackplus"],
+  "steps": [
+    {"console": "give Tester diamond 7", "wait": 2000},
+    {"chat": "/irp", "wait": 2500},
+    {"chat": "/irp forcebackup Tester", "wait": 3000},
+    {"console": "clear Tester"},
+    {"chat": "/irp restore Tester", "wait": 3000},
+    {"click": 0, "wait": 2500},
+    {"click": 0, "wait": 2500},
+    {"close": true},
+    {"chat": "/irp help"},
+    {"chat": "/irp version"},
+    {"console": "kill Tester", "wait": 5000}
+  ]
+}

@@ -88,6 +88,14 @@ public abstract class LivePdc implements PersistentDataContainer, PdcBody {
     public Set<NamespacedKey> getKeys() { return access(ItemPdc::getKeys); }
 
     @Override
+    public void removeRaw(String key) {
+        write(p -> {
+            p.removeRaw(key);
+            return null;
+        }, "PersistentDataContainer#remove(" + key + ")");
+    }
+
+    @Override
     public void remove(NamespacedKey key) {
         write(p -> {
             p.remove(key);

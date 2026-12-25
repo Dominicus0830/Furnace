@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 /**
  * 명령 바탕 클래스(Bukkit Command). 이름·별칭·설명·사용법·권한을 들고, 명령 지도({@link CommandMap})에 올라가야 쓸 수 있다.
@@ -176,14 +175,11 @@ public abstract class Command {
         return this;
     }
 
-    /**
-     * 관리자에게 명령 사용을 알리는 줄. Bukkit 은 권한 구독자(bukkit.broadcast.admin)와 게임 규칙에 따라 보내는데
-     * Furnace 호환 계층에는 권한 구독 목록이 없다.
-     */
+    /** 관리자에게 명령 사용을 알리는 줄. Paper 처럼 § 색 코드를 푼 뒤 Component 판으로 보낸다. */
     public static void broadcastCommandMessage(CommandSender source, String message) { broadcastCommandMessage(source, message, true); }
 
     public static void broadcastCommandMessage(CommandSender source, String message, boolean sendToSource) {
-        throw new UnsupportedFeature("Command.broadcastCommandMessage", "there is no permission subscriber list (PluginManager.getPermissionSubscriptions)");
+        broadcastCommandMessage(source, net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(message), sendToSource);
     }
 
     @Override

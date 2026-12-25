@@ -1,0 +1,12 @@
+{
+  "name": "voicechat",
+  "plugins": ["simple-voice-chat"],
+  "steps": [
+    {"register": ["voicechat:secret", "voicechat:state", "voicechat:add_group", "voicechat:joined_group"]},
+    {"payload": {"channel": "voicechat:request_secret", "hex": "00000012"}, "wait": 3000},
+    {"chat": "/voicechat", "wait": 2500},
+    {"chat": "/voicechat help"},
+    {"chat": "/voicechat test Tester", "wait": 2500},
+    {"chat": "/voicechat join x"}
+  ]
+}

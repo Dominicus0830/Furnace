@@ -308,7 +308,7 @@ public final class RegionLevel extends ChunkLevel {
                 z0 = pos.z() - radius, z1 = pos.z() + 1 + radius;
         for (var pl : region.playersView()) {
             if (!(pl.containerMenu() instanceof org.domi.furnace.server.menu.ContainerBackedMenu m) || !owns(m.container(), container)) continue;
-            if (pl.x() + 0.3 > x0 && pl.x() - 0.3 < x1 && pl.y() + 1.8 > y0 && pl.y() < y1 && pl.z() + 0.3 > z0 && pl.z() - 0.3 < z1) n++;
+            if (pl.boundingBox().intersects(x0, y0, z0, x1, y1, z1)) n++;
         }
         return n;
     }

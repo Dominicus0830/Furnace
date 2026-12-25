@@ -173,7 +173,10 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
         RootCommandNode<CommandSourceStack> root = getDispatcher().getRoot();
         String name = node.getLiteral();
         CommandRegistry.RootKind kind = registry().rootKind(name);
-        if (kind == CommandRegistry.RootKind.VANILLA) override = true;
+        if (kind == CommandRegistry.RootKind.VANILLA) {
+            if (org.domi.furnace.api.internal.PaperServerCommands.NAMES.contains(name)) return false;   // Paper 는 서버 명령이 남는다
+            override = true;
+        }
         if (kind == CommandRegistry.RootKind.NONE || override) {
             if (override && kind != CommandRegistry.RootKind.NONE) {
                 registry().removeRoot(owner(), name);

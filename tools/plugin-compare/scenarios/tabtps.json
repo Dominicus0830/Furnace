@@ -1,0 +1,15 @@
+{
+  "name": "tabtps",
+  "plugins": ["tabtps"],
+  "steps": [
+    {"chat": "/tabtps", "wait": 2500},
+    {"chat": "/tps", "wait": 2500},
+    {"chat": "/mspt", "wait": 2500},
+    {"chat": "/memory", "wait": 2500},
+    {"chat": "/tabtps toggle tab", "wait": 3000},
+    {"chat": "/tabtps toggle bossbar", "wait": 3000},
+    {"chat": "/tabtps toggle actionbar", "wait": 3000},
+    {"chat": "/ping", "wait": 2000},
+    {"chat": "/tickinfo", "wait": 2000}
+  ]
+}

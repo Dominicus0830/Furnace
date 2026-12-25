@@ -35,7 +35,7 @@ public class YamlConfiguration extends FileConfiguration {
             toWrite.setHeader(root.getHeader());
             toWrite.setFooter(root.getFooter());
         }
-        String dump = ConfigFormat.YAML.write(toWrite);
+        String dump = ConfigFormat.writeBukkitYaml(toWrite);
         return BLANK_CONFIG.equals(dump) ? "" : dump;   // Paper 처럼 빈 설정은 빈 파일(A15-11)
     }
 
