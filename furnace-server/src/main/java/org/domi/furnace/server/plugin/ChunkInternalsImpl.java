@@ -4347,11 +4347,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     if (ranged != null) {
                         result = ranged;
                         used = ApiConvert.item(actor.itemInHand(hand), items);   // 바닐라: 손의 그 스택(쇠뇌는 쏘며 고친 것)
-                    } else if (org.domi.furnace.server.entity.Consuming.tryStart(p, hand, s)) {   // 먹기·마시기·방패·망원경: startUsingItem → consume
+                    } else if (org.domi.furnace.server.entity.Consuming.startsHere(s) && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, s)) {   // 방패·망원경: startUsingItem → consume
                         result = "CONSUME";
-                        used = ApiConvert.item(s, items);
-                    } else if (org.domi.furnace.server.item.ItemTools.component(s, "minecraft:food") != null) {   // Item#use: 못 먹으면 fail
-                        result = "FAIL";
                         used = ApiConvert.item(s, items);
                     } else {
                         var h = org.domi.furnace.server.block.ItemUse.use(lv, actor, hand, s);

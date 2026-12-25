@@ -67,8 +67,19 @@ public class PlayerActor implements BlockActor {
         player.send(new org.domi.furnace.server.net.protocol.play.BlockEntityDataPacket(pos.x(), pos.y(), pos.z(), blockEntityTypeId, tag));
     }
 
-    @Override public boolean isOnCooldown(int itemId) { return player.isOnCooldown(itemId); }
-    @Override public void addCooldown(int itemId, int ticks) { player.addCooldown(itemId, ticks); }
+    @Override public boolean isOnCooldown(ItemStack stack) { return player.isOnCooldown(stack); }
+    @Override public void addCooldown(ItemStack stack, int ticks) { player.addCooldown(stack, ticks); }
+    @Override public ItemStack afterUse(ItemStack before, ItemStack after) { return org.domi.furnace.server.entity.Consumables.afterUse(player, before, after); }
+
+    @Override
+    public InteractionResult startConsuming(int hand, ItemStack stack) {
+        return switch (org.domi.furnace.server.entity.Consumables.start(player, hand, stack)) {
+            case SKIP -> null;
+            case FAIL -> InteractionResult.FAIL;
+            case STARTED -> InteractionResult.CONSUME;
+            case INSTANT -> InteractionResult.CONSUME.heldItemTransformedTo(org.domi.furnace.server.entity.Consumables.consume(player, stack));
+        };
+    }
     @Override public double[] knownMovement() { return player.knownMovement(); }
     /** open_book 은 손의 책이 바뀌었으면(쪽이 풀렸으면) 칸 갱신이 간 뒤에 보낸다 — {@link #flushOpenBook}. */
     private int pendingOpenBook = -1;

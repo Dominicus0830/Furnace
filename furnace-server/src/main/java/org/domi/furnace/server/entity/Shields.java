@@ -81,7 +81,7 @@ public final class Shields {
     /** ShieldItem.use: 재사용 대기가 아니면 사용 시작(72000). */
     public static boolean tryStart(Player p, int hand, ItemStack s) {
         if (!isShield(s)) return false;
-        if (p.isOnCooldown(s.itemId())) return false;
+        if (p.isOnCooldown(s)) return false;
         p.startUsingItem(hand, USE_DURATION);
         return true;
     }
@@ -143,7 +143,7 @@ public final class Shields {
     /** Player.blockUsingShield(attacker): 막은 쪽이 공격자 쪽으로 0.5 밀리고(blockedByShield, 이어지는 일반 넉백 0.4 로 거의 상쇄), 공격자가 도끼면 disableShield. */
     public static void blockUsingShield(Player p, Targetable attacker) {
         blockedByShield(attacker, p);
-        if (canDisableShield(attacker)) disableShield(p, attacker instanceof Rider r ? r : null);
+        if (isBlocking(p) && canDisableShield(attacker)) disableShield(p, p.inventory().get(usingWindowSlot(p)), attacker instanceof Rider r ? r : null);   // getItemBlockingWith
     }
 
     /** attacker.blockedByShield(defender): 기본은 막은 쪽이 공격자 쪽으로 0.5 밀린다(이어지는 일반 0.4 와 거의 상쇄). 파괴수는 기절·밀치기. */
@@ -153,12 +153,11 @@ public final class Shields {
                 attacker instanceof Rider r ? r : null, "SHIELD_BLOCK");
     }
 
-    /** Player.disableShield: 방패 100틱 대기, 사용 끝, 엔티티 이벤트 30(본인·보는 사람). */
-    static void disableShield(Player p, Rider attacker) {
+    /** Player.disableShield: 막던 방패의 묶음 100틱 대기, 사용 끝, 엔티티 이벤트 30(본인·보는 사람). */
+    static void disableShield(Player p, ItemStack shield, Rider attacker) {
         int ticks = p.gameEvents().shieldDisable(p, attacker, DISABLE_TICKS);   // Paper PlayerShieldDisableEvent
         if (ticks < 0) return;
-        int id = shieldId();
-        if (id >= 0) p.addCooldown(id, ticks);
+        p.addCooldown(shield, ticks);
         p.stopUsingItem();
         var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 30);
         p.send(ev);

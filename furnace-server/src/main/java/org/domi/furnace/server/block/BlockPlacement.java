@@ -53,7 +53,7 @@ public final class BlockPlacement {
                 }
             }
         }
-        if (!stack.isEmpty() && !player.isOnCooldown(stack.itemId())) {
+        if (!stack.isEmpty() && !player.isOnCooldown(stack)) {
             InteractionResult r = useOn(level, player, hand, hit);
             if (player.isCreative()) {
                 ItemStack cur = player.itemInHand(hand), kept = creativeKeeps(stack, cur);
@@ -152,9 +152,12 @@ public final class BlockPlacement {
         };
     }
 
-    /** BlockItem.useOn: 놓지 못했고 음식이면 먹기(아이템 쪽) — 먹기는 아이템 사용 체계에서. */
+    /** BlockItem.useOn: 놓지 못했고 consumable 이 있으면 Item.use(달콤한 열매를 놓을 수 없는 블록에 대고 먹기). */
     private static InteractionResult blockItemUseOn(BlockItems.Entry e, PlaceContext ctx) {
-        return place(e, ctx);
+        InteractionResult r = place(e, ctx);
+        if (r.consumesAction() || ctx.player() == null) return r;
+        InteractionResult eat = ctx.player().startConsuming(ctx.hand(), ctx.itemInHand());
+        return eat != null ? eat : r;
     }
 
     // ------------------------------------------------------------------ BlockItem.place
@@ -377,7 +380,7 @@ public final class BlockPlacement {
 
     /** 바닐라 wasBlockPlacementAttempt: 블록 아이템이나 양동이이고 재사용 대기가 아니면. */
     public static boolean wasBlockPlacementAttempt(BlockActor player, ItemStack stack) {
-        if (stack.isEmpty() || player.isOnCooldown(stack.itemId())) return false;
+        if (stack.isEmpty() || player.isOnCooldown(stack)) return false;
         if (BlockItems.entry(stack.itemId()) != null) return true;
         String n = ItemContext.installed() ? ItemContext.name("minecraft:item", stack.itemId()) : null;
         return n != null && n.endsWith("_bucket") && !n.equals("minecraft:milk_bucket") || "minecraft:bucket".equals(n);

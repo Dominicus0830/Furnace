@@ -37,6 +37,12 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     public boolean canBeLeashed() { return false; }
 
+    /** Consumable.OverrideConsumeSound. */
+    @Override
+    protected String consumeSound(ItemStack stack) {
+        return ItemTools.itemName(stack).equals("minecraft:milk_bucket") ? "minecraft:entity.wandering_trader.drink_milk" : "minecraft:entity.wandering_trader.drink_potion";
+    }
+
 
 
     /** AgeableMob 16 아기 여부, AbstractVillager 17 불만 카운터. */

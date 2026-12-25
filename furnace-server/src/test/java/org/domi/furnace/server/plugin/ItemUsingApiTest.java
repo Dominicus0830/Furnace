@@ -164,6 +164,30 @@ class ItemUsingApiTest {
         assertEquals(-1, p.usingHand);
     }
 
+    /** 바닐라 물약: 손에 남고 인벤토리가 가득이면 use_remainder 유리병을 떨어뜨린다(handleExtraItemsCreatedOnUse). */
+    @Test
+    void extraBottleDropsWhenInventoryIsFull() throws Exception {
+        PlayerInventory inv = holding("minecraft:potion", 2);
+        for (int i = 9; i < 45; i++) if (i != 36) inv.set(i, B.stack("minecraft:stone", 64));
+        Player p = player(inv);
+        int dropped = at(r -> {
+            r.adopt(p);
+            r.handleUseItem(p, 0, 1, 0f, 0f);
+            assertEquals(0, p.usingHand);
+            assertEquals(32, p.usingTicks);
+            for (int i = 0; i < 32; i++) Consuming.tick(p, r);
+            int n = 0;
+            for (var e : r.level().entities().all()) {
+                if (e instanceof org.domi.furnace.server.entity.ItemEntity ie
+                        && "minecraft:glass_bottle".equals(org.domi.furnace.server.item.ItemTools.itemName(ie.getItem()))) n += ie.getItem().count();
+            }
+            return n;
+        });
+        assertEquals(-1, p.usingHand);
+        assertEquals(1, inv.get(36).count());
+        assertEquals(1, dropped);
+    }
+
     @Test
     void changingTheItemCancelsAndUnregisteringStaysSilent() throws Exception {
         Recorder rec = new Recorder(100);
