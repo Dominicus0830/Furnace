@@ -4,7 +4,6 @@
 # 멤버줄: [static ]<NMS 이름><서술자> -> <서버 메서드> check=<pure|pos|…> [live|copy]
 # 값 kind 첫 줄(2026-12-05, 설계 docs/roadmap/port-kinds-batch-2026-12-05.md): dir 인자 — 레드스톤 신호. 바닐라·서버 몸통이 같은 속성·같은 방향 비교
 #   (레버·버튼 POWERED ? 15 : 0 과 getConnectedDirection == 방향, 횃불 LIT && 방향 != UP·벽 횃불 FACING != 방향·아래로만 직접 신호, 걸쇠 FACING == 방향).
-enum net.minecraft.world.InteractionResult = block.InteractionResult
 class net.minecraft.world.level.block.LeverBlock = block.types.LeverBlock kind=block
   getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
 class net.minecraft.world.level.block.ButtonBlock = block.types.ButtonBlock kind=block

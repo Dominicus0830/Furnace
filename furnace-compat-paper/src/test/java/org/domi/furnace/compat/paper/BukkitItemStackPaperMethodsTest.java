@@ -23,23 +23,15 @@ import org.junit.jupiter.api.*;
 class BukkitItemStackPaperMethodsTest {
 
     FurnaceTestServer server;
-    org.domi.furnace.server.net.registry.TagSet tagsBefore;
 
     @BeforeAll
     void start() {
-        // 모루 재료는 repairable 컴포넌트의 아이템 태그로 정해진다 — 데이터 팩 없이 도는 시험 서버라 바닐라 태그를 건다
-        tagsBefore = org.domi.furnace.server.item.ItemContext.tagSet();
-        if (tagsBefore == null) org.domi.furnace.server.item.ItemContext.installTags(org.domi.furnace.server.net.registry.TagSet.load(
-                "registries/tags-" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt"));
         server = FurnaceTestServer.builder().failFast(false).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
     }
 
     @AfterAll
-    void stop() {
-        server.close();
-        org.domi.furnace.server.item.ItemContext.installTags(tagsBefore);
-    }
+    void stop() { server.close(); }
 
     @Test
     void ofChecksItemAndAmount() {

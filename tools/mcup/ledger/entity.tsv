@@ -77,7 +77,6 @@ fb816c4aba2d	f5ddb7614e09	옮김	이름	entity.AbstractMinecart#comeOffTrack
 4321d6b3c15d	1c0e27f83d07	옮김	사람	entity.AbstractMinecart#create
 6ed69701d6c2	bd4369ae2755	옮김	이름	entity.AbstractMinecart#getMaxSpeed
 23e5551ccfd2	d2b25951f2c3	옮김	이름	entity.AbstractMinecart#getMotionDirection
-e4b6959a2257	002e2003d471	옮김	이름	entity.AbstractMinecart#moveAlongTrack
 764fd33e0d93	3ffe797ce37d	옮김	이름	entity.AbstractMinecart#push
 0c690a2ad5a3	6456c8268b8b	옮김	이름	entity.AbstractMinecart#readAdditionalSaveData
 402083cddfb8	3dcf82e844bf	옮김	이름	entity.AbstractMinecart#tick
@@ -693,6 +692,7 @@ f818c244c981	b21fb3bd18e7	옮김	이름	entity.NeutralMob#playerDied
 e72da245bb68	b62da8646642	옮김	이름	entity.Ocelot#getBreedOffspring
 8844f9d93739	cc8e496ebad9	옮김	사람	entity.Ocelot#interact
 38b01b572d70	0ab2139592e3	옮김	사람	entity.OldMinecartBehavior#moveAlongTrack
+e4b6959a2257	002e2003d471	옮김	이름	entity.OldMinecartBehavior#moveAlongTrack
 b5e38efd1fe2	18cb5531dc47	옮김	이름	entity.OminousItemSpawner#spawnItem
 191a74b7df8c	33f0bb682a6d	옮김	사람	entity.OminousItemSpawner#tick
 ac3ec4f6bc2f	2b1a606fdc27	옮김	이름	entity.OminousItemSpawner#tick

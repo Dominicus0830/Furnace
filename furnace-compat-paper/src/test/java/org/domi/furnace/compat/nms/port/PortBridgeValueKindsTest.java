@@ -137,10 +137,10 @@ class PortBridgeValueKindsTest {
         assertNull(Peers.soundOf(null, "t"));
         // 등록 안 된 이름은 범위 고정 없는 새 소리
         assertEquals("plugin:custom", Peers.soundOf("plugin:custom", "t").getLocation().toString());
-        // 블록 소리: 수상한 모래의 솔질 소리 = 서버 블록 정의 값
+        // 블록 소리: 수상한 모래의 솔질 소리 = 서버 블록 정의 값(1.21.3 바닐라는 다 솔질한 소리에도 같은 소리를 넣는다)
         BlockState sand = named("minecraft:suspicious_sand");
         assertEquals("item.brush.brushing.sand", BlockPorts.BrushableBlock$getBrushSound(sand.getBlock()).getLocation().getPath());
-        assertEquals("item.brush.brushing.sand.complete", BlockPorts.BrushableBlock$getBrushCompletedSound(sand.getBlock()).getLocation().getPath());
+        assertEquals("item.brush.brushing.sand", BlockPorts.BrushableBlock$getBrushCompletedSound(sand.getBlock()).getLocation().getPath());
         // 글: 상자 이름(사용자 이름 없음) = 서버 번역 키, 왕복
         BlockPos p = new BlockPos(at.x(), at.y() + 2, at.z());
         on(() -> level.setBlock(p, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2 | 16));
