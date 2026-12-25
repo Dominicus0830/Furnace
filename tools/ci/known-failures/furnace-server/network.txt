@@ -1,0 +1,16 @@
+org.domi.furnace.server.plugin.FieldBackedPacketTest#positionDamageAndEntitySound
+org.domi.furnace.server.plugin.FieldBackedPacketTest#sectionBlocksAndExplosion
+org.domi.furnace.server.plugin.FieldBackedPacketTest#viewAndTickPackets
+org.domi.furnace.server.plugin.GenericComplexPacketTest#particlesExplosionAndLightMatchVanillaBytes
+org.domi.furnace.server.plugin.GenericComplexPacketTest#serverParticlesAndExplosionsReadAsNamedFields
+org.domi.furnace.server.plugin.GenericComplexPacketTest#writesThatVanillaClientsCannotTakeAreRefused
+org.domi.furnace.server.plugin.GenericHandPacketTest#conditionalParts
+org.domi.furnace.server.plugin.GenericHandPacketTest#flagBytesAndWireOrder
+org.domi.furnace.server.plugin.GenericHandPacketTest#listsWithTheirOwnWire
+org.domi.furnace.server.plugin.GenericHandPacketTest#numberFormatsAndBlockEntityTypes
+org.domi.furnace.server.plugin.GenericPacketTest#encodingChecksFieldsKindsAndRanges
+org.domi.furnace.server.plugin.GenericPacketTest#everyGenericKindIsReadableOrSaysWhy
+org.domi.furnace.server.plugin.GenericPacketTest#respawnSpawnInfoStructAndNullableGameType
+org.domi.furnace.server.plugin.GenericPacketTest#simpleKindsWriteVanillaBytes
+org.domi.furnace.server.plugin.PacketApiTest#everyTypedPacketRoundTrips
+org.domi.furnace.server.plugin.PacketApiTest#idTableMatchesServerPacketClasses
