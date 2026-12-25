@@ -29,6 +29,9 @@ c972ece4adbc	2301f494363e	옮김	사람	block.BlockInfo
 f89120ee2e51	2c2a6472385b	옮김	사람	block.BlockSetType#<clinit>
 ebffcd8c0d13	2747435a25ff	옮김	사람	block.ChunkLevel#popResource
 3cb5954f68b9	64d10990dc2d	옮김	주석	block.ChunkLevel#spawnTadpole
+625f23b2dde2	d52ff858f36d	옮김	사람	block.ExperimentalRedstoneUtils
+739c6f2fa268	e128a3fba100	옮김	사람	block.ExperimentalRedstoneUtils
+95c76afaf999	5ba3bbee7c3e	옮김	사람	block.ExperimentalRedstoneUtils
 67e18efe4ed6	eb78de9e3ac5	옮김	사람	block.FluidTicker
 8d279d36c4fd	d53cdcbf204e	옮김	사람	block.FluidTicker
 9c1b5b47f062	d53cdcbf204e	옮김	사람	block.FluidTicker
@@ -157,6 +160,19 @@ caf06c3a9607	fece74b6837b	옮김	사람	block.entity.CampfireBlockEntity#<init>
 669937821772	1bbbfd164f71	옮김	사람	block.entity.ConduitBlockEntity#updateDestroyTarget
 aa44151e117e	989717f88d43	옮김	사람	block.entity.ContainerBlockEntity#load
 5d752247f2b4	5b1d401c55ff	옮김	사람	block.entity.ContainerBlockEntity#saveAdditional
+04de20de10f7	b113f7c1340d	옮김	사람	block.entity.CreakingHeartBlockEntity
+0c693f1189fd	ce9d3fb2f895	옮김	사람	block.entity.CreakingHeartBlockEntity
+10baae1cab39	29e88f61b07e	옮김	사람	block.entity.CreakingHeartBlockEntity
+3f0b9222eb38	95996effed73	옮김	사람	block.entity.CreakingHeartBlockEntity
+413cc5994cdb	a2efde8cfded	옮김	사람	block.entity.CreakingHeartBlockEntity
+64ca6ac24343	ba04a5b3aa7f	옮김	사람	block.entity.CreakingHeartBlockEntity
+80463a5aa7b3	dea8c9754b9d	옮김	사람	block.entity.CreakingHeartBlockEntity
+8cf7dabe8f82	0287d6a0ff5b	옮김	사람	block.entity.CreakingHeartBlockEntity
+981e25f09f02	295b996105cc	옮김	사람	block.entity.CreakingHeartBlockEntity
+99b659703c1e	5eab79b699a1	옮김	사람	block.entity.CreakingHeartBlockEntity
+9f8645a67b7b	d2504bf300fd	옮김	사람	block.entity.CreakingHeartBlockEntity
+d65026e1a753	7796c199e3c9	옮김	사람	block.entity.CreakingHeartBlockEntity
+edeaedcb8c5f	1cfa1a29d083	옮김	사람	block.entity.CreakingHeartBlockEntity
 6055ee320d11	b8557a40748e	옮김	사람	block.entity.EndGatewayBlockEntity#buildExit
 a7b0557cef84	d5d072c03cf0	옮김	사람	block.entity.EndGatewayBlockEntity#findTallestBlock
 5e2cfce3c687	7d56271ca858	옮김	사람	block.entity.FurnaceBlockEntity#<init>
@@ -379,6 +395,27 @@ c5b48d6a5455	379174c21574	옮김	사람	block.types.CoralFanBlock#onPlace
 e8e628a9052f	b2ecc9e1ac9c	옮김	이름	block.types.CoralWallFanBlock#updateShape
 4b4b1464d91d	128fdcd8a915	옮김	사람	block.types.CrafterBlock#useWithoutItem
 2321939d04ab	28976f12f949	옮김	사람	block.types.CraftingTableBlock#useWithoutItem
+00fc3c1307bc	d0745981b2b8	옮김	사람	block.types.CreakingHeartBlock
+14f0cd618269	fa33158fb863	옮김	사람	block.types.CreakingHeartBlock
+3f224ddd18bd	9a31ebb2a15c	옮김	사람	block.types.CreakingHeartBlock
+534b451eb559	d50f86ad5a66	옮김	사람	block.types.CreakingHeartBlock
+55488d440a4b	2d0743b7a6c7	옮김	사람	block.types.CreakingHeartBlock
+555d1f3650dd	7715a55cf52d	옮김	사람	block.types.CreakingHeartBlock
+598ceeee2947	9ed28b62b8c1	옮김	사람	block.types.CreakingHeartBlock
+8598f86023bd	217065eeea98	옮김	사람	block.types.CreakingHeartBlock
+8b82f0caec45	48913b46f101	옮김	사람	block.types.CreakingHeartBlock
+9558aea71723	b4c6c89fd470	옮김	사람	block.types.CreakingHeartBlock
+9bb131718545	9b1a681596b6	옮김	사람	block.types.CreakingHeartBlock
+b6bdcad348f0	455d8f5291db	옮김	사람	block.types.CreakingHeartBlock
+c3a8f1515015	bc78be554583	옮김	사람	block.types.CreakingHeartBlock
+c40fc2d34782	9496f97c3bd1	옮김	사람	block.types.CreakingHeartBlock
+cc3d574afd4e	3cf5f1927e59	옮김	사람	block.types.CreakingHeartBlock
+cc4c2b79292c	a14c9f180fc9	옮김	사람	block.types.CreakingHeartBlock
+cf20e9a7ff4d	2681b068b91e	옮김	사람	block.types.CreakingHeartBlock
+d1fd8cab54ec	80461767f498	옮김	사람	block.types.CreakingHeartBlock
+e221adad47a4	d25defd73058	옮김	사람	block.types.CreakingHeartBlock
+ec81a3bab29b	14a4cca33b6e	옮김	사람	block.types.CreakingHeartBlock
+f1d1526c53d3	44ec973d682e	옮김	사람	block.types.CreakingHeartBlock
 3a2eab1a77c8	66a44e63495b	옮김	사람	block.types.CropBlock#entityInside
 c4e28a65bc8d	fa34a18261c7	옮김	사람	block.types.DaylightDetectorBlock#useWithoutItem
 849c1ed2e666	b9227f172590	옮김	사람	block.types.DecoratedPotBlock#onProjectileHit
@@ -412,6 +449,19 @@ fe37c563ea6a	4d4677ecf52b	옮김	사람	block.types.EndPortalBlock#prepareTravel
 65ce5c43b52e	283e8d540536	옮김	이름	block.types.EnderChestBlock#updateShape
 a19df35ac265	13dee0c27449	옮김	사람	block.types.EnderChestBlock#updateShape
 590e3f1f0f6f	14e15e029b70	옮김	사람	block.types.EnderChestBlock#useWithoutItem
+0987ecd48bb9	6b503bac3de4	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+40c0fdfdf387	3cbfe8443f2b	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+41e0466a5ba5	56d1e3f9f59c	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+45ef84cbaade	67884f89c65c	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+4eaf9954369f	e71b0b05b141	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+69bf0edf1040	3007f73fded7	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+69c54e80b43d	cbb43e33545a	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+6ab0361376d4	a1da757eee10	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+9b409954fdb5	25a4890aa906	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+b5cdc22be93f	98cb79c51092	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+d1fc9f3eca21	9a5e57878c82	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+e21dc5b28b95	478a24db1fa6	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+ef0e46280305	3f5dedbfc720	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
 0f74fdd3fd68	beaf0b61d24f	옮김	사람	block.types.FaceAttachedHorizontalDirectionalBlock#updateShape
 43f1e1afc00b	579795a5dd80	옮김	이름	block.types.FaceAttachedHorizontalDirectionalBlock#updateShape
 6399cefcce4d	2b0fe5f70547	옮김	이름	block.types.FallingBlock#tick
@@ -451,6 +501,21 @@ d5a755c6d95e	90cb4a4a9556	옮김	사람	block.types.GrowingPlantBlock
 94fac73152d7	bfb79ab26309	옮김	이름	block.types.GrowingPlantBlock#getStateForPlacement
 c621ff11be6d	2fa746c86d03	옮김	사람	block.types.GrowingPlantBlock#getStateForPlacement
 d08d360f354d	bfb79ab26309	옮김	사람	block.types.GrowingPlantBlock#getStateForPlacement
+030911896a46	7281a2bd8657	옮김	사람	block.types.HangingMossBlock
+201bd4dbb4af	af1d2c1375de	옮김	사람	block.types.HangingMossBlock
+2edf7bdb23b5	e1195bbf17c4	옮김	사람	block.types.HangingMossBlock
+3ff5a953fe44	f199031690e1	옮김	사람	block.types.HangingMossBlock
+41d40e77bf13	9a31ebb2a15c	옮김	사람	block.types.HangingMossBlock
+6e534cbf0458	77542ef39224	옮김	사람	block.types.HangingMossBlock
+70596affe8dc	ee98044ce449	옮김	사람	block.types.HangingMossBlock
+890d3226a596	52a2801a7767	옮김	사람	block.types.HangingMossBlock
+8ffda97d37c5	2018f2196578	옮김	사람	block.types.HangingMossBlock
+b7e1b97048e5	30c53c09a90d	옮김	사람	block.types.HangingMossBlock
+bf216c48d993	9a31ebb2a15c	옮김	사람	block.types.HangingMossBlock
+c7266e627c9c	378e0dc53c2a	옮김	사람	block.types.HangingMossBlock
+cf541ccaab23	92d14ca8ff2b	옮김	사람	block.types.HangingMossBlock
+dae690688a97	3c162132b706	옮김	사람	block.types.HangingMossBlock
+f0fae24dbb40	b9bce2fe0df9	옮김	사람	block.types.HangingMossBlock
 bcc08c0b67ef	bda06019cf72	옮김	이름	block.types.HangingRootsBlock#updateShape
 e96936696e32	2e8121b7de35	옮김	사람	block.types.HangingRootsBlock#updateShape
 a56c3743f850	4d624a07ea69	옮김	사람	block.types.HeavyCoreBlock
@@ -506,6 +571,31 @@ d0cc2cc51013	7836de8c1d2e	옮김	이름	block.types.MagmaBlock#updateShape
 941faf6ca1b0	2831ed0cc594	옮김	사람	block.types.MangrovePropaguleBlock#updateShape
 7cbbe4a812e1	3c5216fe47bc	옮김	이름	block.types.MangroveRootsBlock#updateShape
 8dc9c000f8c8	5242192f5916	옮김	사람	block.types.MangroveRootsBlock#updateShape
+14249c7c30ce	b2148dc72ab1	옮김	사람	block.types.MossyCarpetBlock
+16814bafa270	3a8609e30dfe	옮김	사람	block.types.MossyCarpetBlock
+233d748fc5af	1c20d23e5a0c	옮김	사람	block.types.MossyCarpetBlock
+27aae2f3d33d	a1517e068489	옮김	사람	block.types.MossyCarpetBlock
+2e9032ce54fd	d7dca844698f	옮김	사람	block.types.MossyCarpetBlock
+3d4053e30841	46f54e560380	옮김	사람	block.types.MossyCarpetBlock
+427b64ff8a92	b7b036978e2b	옮김	사람	block.types.MossyCarpetBlock
+45b9b530f91b	5a71c6db38dc	옮김	사람	block.types.MossyCarpetBlock
+4c3af93df6e0	a18dd95e0922	옮김	사람	block.types.MossyCarpetBlock
+4fac182bed57	018bce8cc942	옮김	사람	block.types.MossyCarpetBlock
+65c72bb21221	4bc8e272b7ad	옮김	사람	block.types.MossyCarpetBlock
+67812c0de5a5	9a31ebb2a15c	옮김	사람	block.types.MossyCarpetBlock
+6a3426ea028c	79fa6815c09a	옮김	사람	block.types.MossyCarpetBlock
+6ca64e2e9987	444a1d6b761f	옮김	사람	block.types.MossyCarpetBlock
+6cf79eef7e19	8eeaf2e07cde	옮김	사람	block.types.MossyCarpetBlock
+77094eecf122	fa64d7db0f46	옮김	사람	block.types.MossyCarpetBlock
+8b11525ea5f2	889f636c1f16	옮김	사람	block.types.MossyCarpetBlock
+a6b896e369fd	b8557e366d86	옮김	사람	block.types.MossyCarpetBlock
+abaea1217f89	9742190c289d	옮김	사람	block.types.MossyCarpetBlock
+b98932feffa8	5dd5fde1515c	옮김	사람	block.types.MossyCarpetBlock
+b9a0fd183395	6eb0b2bb73a8	옮김	사람	block.types.MossyCarpetBlock
+ba0955723814	e40fd14c2bd5	옮김	사람	block.types.MossyCarpetBlock
+dffdf709388f	958134679c75	옮김	사람	block.types.MossyCarpetBlock
+ea28c319829f	41dfe654fdda	옮김	사람	block.types.MossyCarpetBlock
+f34477674a54	66c048c8fb9d	옮김	사람	block.types.MossyCarpetBlock
 736ceee049af	55c561b8c938	옮김	사람	block.types.MultifaceBlock
 0f9b7042a905	36d945fbe120	옮김	사람	block.types.MultifaceBlock#hasAnyFace
 d5430d7d6467	094bc8f1e6a3	옮김	사람	block.types.MultifaceBlock#hasAnyVacantFace
@@ -950,6 +1040,8 @@ c19949a10463	357b275cdc57	해당없음	사람	바닐라 데이터 만들기용(�
 d49031476955	07dedadf5d44	해당없음	사람	바닐라 데이터 만들기용(설정은 데이터 팩에서 읽는다)
 dac710d4102b	f557f159069c	해당없음	사람	바닐라 데이터 만들기용(설정은 데이터 팩에서 읽는다)
 e003e22f3c89	cbba37759c9b	해당없음	사람	옆면 가림 결과를 기억하는 키일 뿐이다
+c3855eff8ef5	e9b752f55be9	해당없음	사람	클라이언트 전용(화면 보간·효과)
+e82a50c5e032	cd5a7d038c33	해당없음	사람	클라이언트 전용(화면 보간·효과)
 0cf60b69b8e8	f0e18f7a36bc	해당없음	사람	클라이언트 화면에서만 쓴다
 22a40b2d0f64	6f3b7a88408d	해당없음	사람	클라이언트 화면에서만 쓴다
 314ed7df9e4a	4ce47676d9a1	해당없음	사람	클라이언트 화면에서만 쓴다

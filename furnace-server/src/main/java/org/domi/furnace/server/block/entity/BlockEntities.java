@@ -17,6 +17,7 @@ public final class BlockEntities {
     private static final Map<String, BiFunction<Pos, Integer, BlockEntity>> FACTORIES = new HashMap<>();
 
     static {
+        FACTORIES.put("minecraft:creaking_heart", CreakingHeartBlockEntity::new);
         FACTORIES.put("minecraft:comparator", ComparatorBlockEntity::new);
         FACTORIES.put("minecraft:daylight_detector", DaylightDetectorBlockEntity::new);
         FACTORIES.put("minecraft:piston", PistonMovingBlockEntity::new);

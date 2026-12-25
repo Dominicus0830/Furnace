@@ -406,6 +406,15 @@ public final class EntityDataKeys {
         public static final EntityDataKey<Integer> COLLAR_COLOR = k("Cat", "collar_color", EntityDataType.INT);
     }
 
+    /** 바닐라 Creaking(1.21.3). */
+    public static final class Creaking {
+        private Creaking() {}
+        /** 칸 16. */
+        public static final EntityDataKey<Boolean> CAN_MOVE = k("Creaking", "can_move", EntityDataType.BOOLEAN);
+        /** 칸 17. */
+        public static final EntityDataKey<Boolean> IS_ACTIVE = k("Creaking", "is_active", EntityDataType.BOOLEAN);
+    }
+
     /** 바닐라 Creeper. */
     public static final class Creeper {
         private Creeper() {}

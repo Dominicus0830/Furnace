@@ -40,12 +40,14 @@ public final class SummonCommand {
         @Override
         public java.util.concurrent.CompletableFuture<org.domi.furnace.server.command.brigadier.Suggestions> getSuggestions(
                 CommandContext<CommandSource> c, org.domi.furnace.server.command.brigadier.SuggestionsBuilder b) {
-            return SharedSuggestions.suggest(EntityTypes.all().stream().filter(SummonCommand::summonable).sorted().toList(), b);
+            return SharedSuggestions.suggest(EntityTypes.all().stream().filter(id -> summonable(id) && org.domi.furnace.server.data.FeatureFlags.elementEnabled(id)).sorted().toList(), b);
         }
     };
 
-    /** EntityType.canSummon: 플레이어와 낚시찌는 소환할 수 없다. */
-    private static boolean summonable(String id) { return !id.equals("minecraft:player") && !id.equals("minecraft:fishing_bobber"); }
+    /** EntityType.canSummon: 플레이어·낚시찌·심장 크리킹은 소환할 수 없다. */
+    private static boolean summonable(String id) {
+        return !id.equals("minecraft:player") && !id.equals("minecraft:fishing_bobber") && !id.equals("minecraft:creaking_transient");
+    }
 
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(literal("summon").requires(s -> s.hasPermission(2))
@@ -70,6 +72,8 @@ public final class SummonCommand {
     public static CompletableFuture<Entity> summonChecked(CommandSource source, org.domi.furnace.server.data.ResourceId rl, double[] pos, NbtCompound nbt,
                                                           boolean randomizeProperties) throws CommandSyntaxException {
         String id = rl.namespace() + ":" + rl.path();
+        if (!org.domi.furnace.server.data.FeatureFlags.elementEnabled(id)) throw new SimpleCommandExceptionType(
+                Text.translatable("argument.resource.not_found", id, "minecraft:entity_type")).create();   // 바닐라 ResourceArgument: 기능이 꺼진 종류는 없는 것
         if (!EntityTypes.isKnown(id) || !summonable(id)) throw new SimpleCommandExceptionType(Text.translatable("entity.not_summonable", id)).create();
         int bx = (int) Math.floor(pos[0]), by = (int) Math.floor(pos[1]), bz = (int) Math.floor(pos[2]);
         if (by < -20000000 || by >= 20000000 || bx < -30000000 || bz < -30000000 || bx >= 30000000 || bz >= 30000000) throw INVALID_POSITION.create();

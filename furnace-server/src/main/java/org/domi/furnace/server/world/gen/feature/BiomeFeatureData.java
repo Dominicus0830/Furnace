@@ -1305,6 +1305,11 @@ public final class BiomeFeatureData {
                     case "minecraft:alter_ground" -> decorators.add(new AlterGroundDecorator(
                         parseToPlaceProvider(obj.getAsJsonObject("provider"))));
                     case "minecraft:attached_to_leaves" -> decorators.add(parseAttachedToLeaves(obj));
+                    case "minecraft:creaking_heart" -> decorators.add(new org.domi.furnace.server.world.gen.feature.decorator.CreakingHeartDecorator(
+                        obj.get("probability").getAsFloat()));
+                    case "minecraft:pale_moss" -> decorators.add(new org.domi.furnace.server.world.gen.feature.decorator.PaleMossDecorator(
+                        obj.get("leaves_probability").getAsFloat(), obj.get("trunk_probability").getAsFloat(), obj.get("ground_probability").getAsFloat(),
+                        configuredFeature("minecraft:pale_moss_patch_bonemeal")));
                     default -> throw new IllegalArgumentException("unknown tree decorator " + obj.get("type"));
                 }
             }

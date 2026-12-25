@@ -298,6 +298,11 @@ f3f7b2de7d60	b4aaa719ccb0	옮김	사람	net.protocol.play.MerchantOffersPacket
 6237f3e4a0fe	db51761ced78	옮김	사람	net.protocol.play.MoveEntity
 dc2031ae46aa	61875d5b6378	옮김	사람	net.protocol.play.MoveEntity
 fc8e16ece2bc	b986b7116d7d	옮김	사람	net.protocol.play.MoveEntity
+3ecd4575dc4c	4a74488e16e4	옮김	사람	net.protocol.play.MoveMinecart
+4bf448c45254	0b977c3d7fb4	옮김	사람	net.protocol.play.MoveMinecart
+828d6a9b9da1	b844a3845f11	옮김	사람	net.protocol.play.MoveMinecart
+b87ad87e357f	3bccf1e0ccba	옮김	사람	net.protocol.play.MoveMinecart
+ca79d163d305	2897289ff5cc	옮김	사람	net.protocol.play.MoveMinecart
 95e1aaf198e4	58ae1435ba01	옮김	사람	net.protocol.play.OpenScreen
 6ded13a0c3ef	063175b1f1d1	옮김	사람	net.protocol.play.PlaceGhostRecipe
 f3e9e80d3919	cd28c8ba2953	옮김	사람	net.protocol.play.PlaceGhostRecipe
@@ -517,6 +522,15 @@ a6eb04f05c8a	405de5cf43bf	해당없음	사람	데이터 다시 읽기 객체 구
 c44d82037cbc	174f13479e45	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 dabfb7c6d178	e53c2c60c637	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 4c3826978c6d	3f75b928f4dd	해당없음	사람	디버그 화면용 패킷
+0c3c33086923	85a5e6294d44	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+204965c2f4fa	1f9bbb583d5f	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+20524fee7d2f	ec23590b85be	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+460f56c6191a	02a281b042d7	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+7c7cf5e0ed90	2960dd600327	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+8ebbb7599386	076f0aaa06d5	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+a4c67fb0061b	a8a92be729c3	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+e36364051953	fba65e3d300b	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+f1d83183c764	fd7e7ceb26e2	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 0c11ac58309d	a7d28c9afe4c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 2be570b593d0	1a526768dd8c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 69dc21118998	86e35f3196dc	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
@@ -524,6 +538,9 @@ dad4cac26790	0306fb472561	해당없음	사람	자료를 다시 읽는 순서 틀
 e1287719de26	55f44aea5012	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 0d6861294e61	612ab577fcfb	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 288ff99a0ad5	00a0ded38529	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
+67bce24d363e	9288a412919b	해당없음	사람	클라이언트 전용(화면 보간·효과)
+d400201400f6	124c0a30ebec	해당없음	사람	클라이언트 전용(화면 보간·효과)
+fdff09566c92	90ee22943e3e	해당없음	사람	클라이언트 전용(화면 보간·효과)
 416cca9928da	538fa37ee1e4	해당없음	사람	클라이언트 화면에서만 쓴다
 5042fe52beb0	d81cc452ed04	해당없음	사람	클라이언트 화면에서만 쓴다
 73ab3cd238ef	90ee22943e3e	해당없음	사람	클라이언트 화면에서만 쓴다

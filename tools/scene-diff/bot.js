@@ -97,10 +97,17 @@ const xyz = a => ({ x: a[0], y: a[1], z: a[2] })
 // 땅에 닿음: 1.21.1 은 onGround, 1.21.3 부터는 flags 안에 벽 부딪힘과 함께 보낸다(쓰지 않는 칸은 무시된다)
 const ground = on => ({ onGround: on, flags: { onGround: on, hasHorizontalCollision: false } })
 
+// minecraft-data 의 1.21.3 수레 걸음 패킷 정의가 틀려(vec3f·f32) 바닐라 형식(double 벡터, 1바이트 회전)으로 바로잡는다
+function fixes (version) {
+  if (version !== '1.21.3') return undefined
+  const step = ['container', [{ name: 'position', type: 'vec3f64' }, { name: 'movement', type: 'vec3f64' }, { name: 'yaw', type: 'i8' }, { name: 'pitch', type: 'i8' }, { name: 'weight', type: 'f32' }]]
+  return { '1.21': { play: { toClient: { types: { packet_move_minecart: ['container', [{ name: 'entityId', type: 'varint' }, { name: 'steps', type: ['array', { countType: 'varint', type: step }] }]] } } } } }
+}
+
 const OPS = {
   async join ({ port, name, version }) {
     data = load('minecraft-data')(version)
-    client = mc.createClient({ host: '127.0.0.1', port, username: name, version, auth: 'offline' })
+    client = mc.createClient({ host: '127.0.0.1', port, username: name, version, auth: 'offline', customPackets: fixes(version) })
     client.on('packet', (params, meta) => { try { onPacket(params, meta) } catch (e) { process.stderr.write(`${meta.name}: ${e.stack}\n`) } })
     client.on('error', e => { process.stderr.write(e.stack + '\n') })
     client.on('end', reason => { ended = String(reason) })

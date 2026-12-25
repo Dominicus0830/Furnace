@@ -1,0 +1,65 @@
+{
+  "about": "1.21.3 minecart_improvements: 동력 레일·꺾임·오르막·감지 레일·충돌·태우기·속도 규칙 (--mc 1.21.3 --scenes 로만)",
+  "properties": {"initial-enabled-packs": "vanilla,minecart_improvements"},
+  "watch": [[-4, -61, -4, 40, -52, 28]],
+  "player": {"pos": [16.5, -52, -2.5], "yaw": 0, "pitch": 60, "gamemode": "creative"},
+  "setup": [
+    "fill 0 -61 0 20 -61 0 minecraft:redstone_block",
+    "setblock -1 -60 0 minecraft:stone",
+    "fill 0 -60 0 20 -60 0 minecraft:powered_rail[shape=east_west]",
+    "setblock 21 -60 0 minecraft:stone",
+
+    "setblock 0 -60 4 minecraft:stone",
+    "fill 1 -60 4 6 -60 4 minecraft:rail[shape=east_west]",
+    "setblock 7 -60 4 minecraft:rail[shape=south_west]",
+    "fill 7 -60 5 7 -60 6 minecraft:rail[shape=north_south]",
+    "setblock 7 -60 7 minecraft:rail[shape=north_east]",
+    "fill 8 -60 7 12 -60 7 minecraft:rail[shape=east_west]",
+
+    "fill 1 -60 10 4 -60 10 minecraft:rail[shape=east_west]",
+    "setblock 5 -60 10 minecraft:rail[shape=ascending_east]",
+    "setblock 6 -60 10 minecraft:stone",
+    "setblock 6 -59 10 minecraft:rail[shape=ascending_east]",
+    "setblock 7 -59 10 minecraft:stone",
+    "setblock 7 -58 10 minecraft:rail[shape=east_west]",
+    "setblock 7 -60 10 minecraft:stone",
+    "setblock 0 -60 10 minecraft:stone",
+
+    "fill 1 -60 13 3 -60 13 minecraft:rail[shape=east_west]",
+    "setblock 4 -60 13 minecraft:detector_rail[shape=east_west]",
+    "setblock 4 -60 14 minecraft:redstone_lamp",
+    "fill 5 -60 13 6 -60 13 minecraft:rail[shape=east_west]",
+    "setblock 7 -60 13 minecraft:powered_rail[shape=east_west]",
+    "fill 8 -60 13 12 -60 13 minecraft:rail[shape=east_west]",
+
+    "fill 0 -60 16 14 -60 16 minecraft:rail[shape=east_west]",
+
+    "fill 0 -60 19 14 -60 19 minecraft:rail[shape=east_west]",
+
+    "fill 0 -60 22 20 -61 22 minecraft:redstone_block",
+    "fill 0 -60 22 20 -60 22 minecraft:powered_rail[shape=east_west]"
+  ],
+  "steps": [
+    {"cmd": "summon minecraft:minecart 0.5 -59.9 0.5"},
+    {"cmd": "summon minecraft:minecart 1.5 -59.9 4.5 {Motion:[0.6d,0.0d,0.0d]}"},
+    {"cmd": "summon minecraft:minecart 1.5 -59.9 10.5 {Motion:[0.8d,0.0d,0.0d]}"},
+    {"cmd": "summon minecraft:minecart 1.5 -59.9 13.5 {Motion:[0.5d,0.0d,0.0d]}"},
+    {"cmd": "summon minecraft:minecart 1.5 -59.9 16.5 {Motion:[0.5d,0.0d,0.0d]}"},
+    {"cmd": "summon minecraft:chest_minecart 6.5 -59.9 16.5"},
+    {"cmd": "summon minecraft:pig 6.5 -60 19.5 {NoAI:1b,Silent:1b}"},
+    {"cmd": "summon minecraft:minecart 1.5 -59.9 19.5 {Motion:[0.5d,0.0d,0.0d]}"},
+    {"check": "준비"},
+    {"step": 1}, {"check": "1틱"},
+    {"step": 1}, {"check": "2틱"},
+    {"step": 3}, {"check": "5틱"},
+    {"step": 5}, {"check": "10틱"},
+    {"step": 10}, {"check": "20틱"},
+    {"step": 20}, {"check": "40틱"},
+    {"cmd": "gamerule minecartMaxSpeed 30"},
+    {"cmd": "summon minecraft:minecart 0.5 -59.9 22.5 {Motion:[1.5d,0.0d,0.0d]}"},
+    {"step": 1}, {"check": "빠른1틱"},
+    {"step": 3}, {"check": "빠른4틱"},
+    {"step": 10}, {"check": "빠른14틱"},
+    {"step": 40}, {"check": "끝"}
+  ]
+}

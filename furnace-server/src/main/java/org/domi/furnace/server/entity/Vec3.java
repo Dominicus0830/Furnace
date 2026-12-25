@@ -19,6 +19,8 @@ public record Vec3(double x, double y, double z) {
 
     public Vec3 subtract(double dx, double dy, double dz) { return new Vec3(x - dx, y - dy, z - dz); }
 
+    public Vec3 subtract(Vec3 o) { return new Vec3(x - o.x, y - o.y, z - o.z); }
+
     public double lengthSqr() { return x * x + y * y + z * z; }
 
     public double length() { return Math.sqrt(x * x + y * y + z * z); }
@@ -42,6 +44,8 @@ public record Vec3(double x, double y, double z) {
         double dx = px - x, dy = py - y, dz = pz - z;
         return dx * dx + dy * dy + dz * dz;
     }
+
+    public double distanceToSqr(Vec3 o) { return distanceToSqr(o.x, o.y, o.z); }
 
     public double horizontalDistance() { return Math.sqrt(x * x + z * z); }
 

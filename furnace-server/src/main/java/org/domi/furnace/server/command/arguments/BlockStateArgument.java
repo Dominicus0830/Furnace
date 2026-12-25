@@ -87,7 +87,7 @@ public final class BlockStateArgument implements ArgumentType<BlockStateArgument
             int start = reader.getCursor();
             ResourceId id = ResourceLocationArgument.id().parse(reader);
             int block = blocks.block(id.toString());
-            if (block < 0) {
+            if (block < 0 || !org.domi.furnace.server.data.FeatureFlags.elementEnabled(id.toString())) {
                 reader.setCursor(start);
                 throw ERROR_UNKNOWN_BLOCK.createWithContext(reader, id.toString());
             }

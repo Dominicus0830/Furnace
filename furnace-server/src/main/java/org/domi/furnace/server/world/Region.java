@@ -2894,7 +2894,7 @@ public final class Region {
         level().ackBlockChangesUpTo(p, seq);
         if (!players.containsKey(p.entityId())) return;
         var actor = breakerActor(p);
-        if (actor.itemInHand(hand).isEmpty()) return;
+        if (actor.itemInHand(hand).isEmpty() || !org.domi.furnace.server.data.FeatureFlags.stackEnabled(actor.itemInHand(hand))) return;
         float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
         if (x != p.pitch() || y != p.yaw()) {   // absRotateTo — 이벤트·먹기·방패보다 먼저
             p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());

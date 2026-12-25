@@ -327,6 +327,7 @@ public interface LevelServices {
             return switch (name) {
                 case "randomTickSpeed" -> 3;
                 case "playersSleepingPercentage" -> 100;
+                case "minecartMaxSpeed" -> 8;
                 default -> 0;
             };
         }

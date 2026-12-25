@@ -51,7 +51,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     protected AbstractMinecart(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
-        behavior = new OldMinecartBehavior(this);   // TODO(1.21.3 실험 묶음): useExperimentalMovement 면 새 움직임
+        behavior = useExperimentalMovement() ? new NewMinecartBehavior(this) : new OldMinecartBehavior(this);
         // blocksBuilding = true
     }
 
@@ -154,6 +154,25 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     public boolean isFirstTick() { return firstTick; }
 
+    /**
+     * 바닐라 MinecartCollisionContext(1.21.3): 새 움직임의 수레가 레일 위에 있으면 레일 아래 칸, 비탈이면 오르는 쪽 옆 칸의 충돌을 없는 것으로 본다.
+     * 그런 칸이 없으면 null.
+     */
+    public Pos[] ignoredCollisionBlocks() {
+        if (!useExperimentalMovement()) return null;
+        Pos pos = getCurrentBlockPosOrRailBelow();
+        int state = level.getBlockState(pos);
+        if (!org.domi.furnace.server.block.types.BaseRailBlock.isRail(state)) return null;
+        Pos side = switch (SHAPE.valueName(state)) {
+            case "ascending_east" -> pos.east();
+            case "ascending_west" -> pos.west();
+            case "ascending_north" -> pos.north();
+            case "ascending_south" -> pos.south();
+            default -> null;
+        };
+        return side == null ? new Pos[] {pos.below()} : new Pos[] {pos.below(), side};
+    }
+
     /** getCurrentBlockPosOrRailBelow: 서 있는 칸, 바로 아래가 레일이면 그 칸. */
     public Pos getCurrentBlockPosOrRailBelow() {
         int i = floor(x()), j = floor(y()), k = floor(z());
@@ -192,6 +211,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     /** Paper 필드: 최고 속도(기본 0.4 = 바닐라 8 블록/초)·빈 수레 감속·탈선 속도 배율(기본 0.5)·비행 속도 배율(기본 0.95). */
     public double maxSpeed = 0.4;
+    /** 플러그인이 최고 속도를 정했는가(새 움직임은 정하지 않으면 게임 규칙 minecartMaxSpeed). */
+    public boolean maxSpeedSet;
     public boolean slowWhenEmpty = true;
     public double derailedX = 0.5, derailedY = 0.5, derailedZ = 0.5;
     public double flyingX = 0.95, flyingY = 0.95, flyingZ = 0.95;
