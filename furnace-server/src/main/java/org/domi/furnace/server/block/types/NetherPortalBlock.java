@@ -40,10 +40,11 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
             while (B.is(level.getBlockState(p), block)) p = p.below();
             if (level instanceof ChunkLevel cl
                     && SpawnPlacements.isValidSpawn(level.getBlockState(p), cl, p, "minecraft:zombified_piglin")) {
-                // EntityType.spawn(level, pos, STRUCTURE): 내려놓기 없음 → 무작위 방향 → finalizeSpawn → 소리 → 탈것째 추가. 쿨다운은 몹에만(1.21.1 바이트코드)
+                // EntityType.spawn(level, pos, STRUCTURE): 내려놓기 없음 → 무작위 방향 → finalizeSpawn → 소리 → 탈것째 추가. 쿨다운은 몹과 그 탈것에
                 Mob mob = cl.spawnMob("minecraft:zombified_piglin", p.above(), false, false, SpawnReason.STRUCTURE, "NETHER_PORTAL");
                 if (mob != null) {
                     mob.setPortalCooldown();
+                    if (mob.vehicle() instanceof Entity ride) ride.setPortalCooldown();
                     mob.fromNetherPortal = true;   // Paper: 포털이 낳은 좀비 피글린
                 }
             }
@@ -75,10 +76,10 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     @Override
     public int getPortalTransitionTime(ChunkLevel level, Entity entity) { return 0; }
 
-    /** 플레이어: max(1, 무적이면 playersNetherPortalCreativeDelay, 아니면 playersNetherPortalDefaultDelay). */
+    /** 플레이어: max(0, 무적이면 playersNetherPortalCreativeDelay, 아니면 playersNetherPortalDefaultDelay). */
     @Override
     public int getPlayerTransitionTime(ChunkLevel level, boolean invulnerable) {
-        return Math.max(1, level.gameRuleInt(invulnerable ? "playersNetherPortalCreativeDelay" : "playersNetherPortalDefaultDelay"));
+        return Math.max(0, level.gameRuleInt(invulnerable ? "playersNetherPortalCreativeDelay" : "playersNetherPortalDefaultDelay"));
     }
 
     /**
@@ -149,8 +150,7 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         int exitAxis = isPortal(exitState) ? axis(exitState) : Dir.AXIS_X;
         double w = rect.axis1Size(), h = rect.axis2Size();
         int rot = srcAxis == exitAxis ? 0 : 90;
-        double vx = srcAxis == exitAxis ? t.vx() : t.vz();
-        double vz = srcAxis == exitAxis ? t.vz() : -t.vx();
+        double[] v = DimensionTransition.rotateDelta(t.vx(), t.vz(), t.yRot(), t.yRot() + rot);
         double d2 = t.width() / 2.0 + (w - t.width()) * rel[0];
         double d3 = (h - t.height()) * rel[1];
         double d4 = 0.5 + rel[2];
@@ -159,6 +159,6 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         double[] p = PortalShape.findCollisionFreePosition(target, t.collision(), px, py, pz, t.width(), t.height());
         // 찾았으면 PLAY_PORTAL_SOUND.then(placePortalTicket(found)), 만들었으면 .then(PLACE_PORTAL_TICKET) — 도착 칸
         Pos ticket = found != null ? found : new Pos(Entity.floor(p[0]), Entity.floor(p[1]), Entity.floor(p[2]));
-        return new DimensionTransition(target, p[0], p[1], p[2], vx, t.vy(), vz, t.yRot() + rot, t.xRot(), true, ticket, false, found == null);
+        return new DimensionTransition(target, p[0], p[1], p[2], v[0], t.vy(), v[1], t.yRot() + rot, t.xRot(), true, ticket, false, found == null);
     }
 }

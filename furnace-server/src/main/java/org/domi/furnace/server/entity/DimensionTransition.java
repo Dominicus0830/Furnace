@@ -36,6 +36,16 @@ public record DimensionTransition(ChunkLevel newLevel, double x, double y, doubl
         return new DimensionTransition(level, nx, ny, nz, nvx, nvy, nvz, nyRot, nxRot, portalSound, ticket, missingRespawnBlock, ticketAtArrival);
     }
 
+    /**
+     * PositionMoveRotation.calculateAbsolute 의 ROTATE_DELTA: 방향이 바뀐 만큼 가로 속도 {x, z} 를 돌린다(Vec3.yRot(옛 방향 - 새 방향)).
+     * 세로 각은 문을 지나도 그대로라 세로 속도는 변하지 않는다.
+     */
+    public static double[] rotateDelta(double vx, double vz, float oldYRot, float newYRot) {
+        float a = (float) Math.toRadians(oldYRot - newYRot);
+        float cos = org.domi.furnace.server.block.Dir.cos(a), sin = org.domi.furnace.server.block.Dir.sin(a);
+        return new double[] {vx * cos + vz * sin, vz * cos - vx * sin};
+    }
+
     /** PLAY_PORTAL_SOUND.then(PLACE_PORTAL_TICKET): 소리 + 도착 칸 티켓(Entity.placePortalTicket(blockPosition)). */
     public static DimensionTransition portal(ChunkLevel newLevel, double x, double y, double z, double vx, double vy, double vz,
                                              float yRot, float xRot) {

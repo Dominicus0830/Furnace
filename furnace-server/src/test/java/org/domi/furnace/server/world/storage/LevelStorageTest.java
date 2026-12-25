@@ -26,15 +26,15 @@ class LevelStorageTest {
             LevelData d = s.loadLevelData();
             assertEquals(1234L, d.seed);
             assertFalse(d.generateFeatures);
-            assertEquals(-400, d.spawnX);
-            assertEquals(65, d.spawnY);
-            assertEquals(-62, d.spawnZ);
+            assertEquals(-528, d.spawnX);
+            assertEquals(69, d.spawnY);
+            assertEquals(64, d.spawnZ);
             assertEquals(GameMode.SURVIVAL, d.gameType);
             assertEquals(Difficulty.EASY, d.difficulty);
-            assertEquals(1299L, d.gameTime);
+            assertEquals(1251L, d.gameTime);
             assertEquals("world", d.levelName);
             assertEquals(List.of("vanilla"), d.enabledPacks);
-            assertEquals(List.of("bundle", "trade_rebalance"), d.disabledPacks);
+            assertEquals(List.of("minecart_improvements", "redstone_experiments", "trade_rebalance", "winter_drop"), d.disabledPacks);
             assertEquals(LevelData.DEFAULT_GAME_RULES, d.gameRules);
             // 바닐라가 쓴 DragonFight 관문 순서 = 우리 계산(LegacyRandom(seed) 셔플)
             NbtCompound out = d.toNbt(0L);

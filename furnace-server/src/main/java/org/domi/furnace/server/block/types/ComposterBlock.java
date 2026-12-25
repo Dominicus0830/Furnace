@@ -25,15 +25,15 @@ public class ComposterBlock extends BlockBehavior {
     /** COMPOSTABLES: 아이템 번호 → 성공 확률. */
     private static final Map<Integer, Float> COMPOSTABLES = new HashMap<>();
     static {
-        add(0.3F, "jungle_leaves oak_leaves spruce_leaves dark_oak_leaves acacia_leaves cherry_leaves birch_leaves azalea_leaves mangrove_leaves "
-                + "oak_sapling spruce_sapling birch_sapling jungle_sapling acacia_sapling cherry_sapling dark_oak_sapling mangrove_propagule "
-                + "beetroot_seeds dried_kelp short_grass kelp melon_seeds pumpkin_seeds seagrass sweet_berries glow_berries wheat_seeds moss_carpet "
+        add(0.3F, "jungle_leaves oak_leaves spruce_leaves dark_oak_leaves pale_oak_leaves acacia_leaves cherry_leaves birch_leaves azalea_leaves mangrove_leaves "
+                + "oak_sapling spruce_sapling birch_sapling jungle_sapling acacia_sapling cherry_sapling dark_oak_sapling pale_oak_sapling mangrove_propagule "
+                + "beetroot_seeds dried_kelp short_grass kelp melon_seeds pumpkin_seeds seagrass sweet_berries glow_berries wheat_seeds moss_carpet pale_moss_carpet pale_hanging_moss "
                 + "pink_petals small_dripleaf hanging_roots mangrove_roots torchflower_seeds pitcher_pod");
         add(0.5F, "dried_kelp_block tall_grass flowering_azalea_leaves cactus sugar_cane vine nether_sprouts weeping_vines twisting_vines melon_slice glow_lichen");
         add(0.65F, "sea_pickle lily_pad pumpkin carved_pumpkin melon apple beetroot carrot cocoa_beans potato wheat brown_mushroom red_mushroom "
                 + "mushroom_stem crimson_fungus warped_fungus nether_wart crimson_roots warped_roots shroomlight dandelion poppy blue_orchid allium "
                 + "azure_bluet red_tulip orange_tulip white_tulip pink_tulip oxeye_daisy cornflower lily_of_the_valley wither_rose fern sunflower "
-                + "lilac rose_bush peony large_fern spore_blossom azalea moss_block big_dripleaf");
+                + "lilac rose_bush peony large_fern spore_blossom azalea moss_block pale_moss_block big_dripleaf");
         add(0.85F, "hay_block brown_mushroom_block red_mushroom_block nether_wart_block warped_wart_block flowering_azalea bread baked_potato cookie "
                 + "torchflower pitcher_plant");
         add(1.0F, "cake pumpkin_pie");

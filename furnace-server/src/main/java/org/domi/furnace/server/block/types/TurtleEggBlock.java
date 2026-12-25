@@ -41,9 +41,9 @@ public class TurtleEggBlock extends BlockBehavior {
     /** 플레이어 쪽 fallOn(낙하 피해는 PlayerVitals 가 따로 준다). */
     public void fallOnPlayer(BlockLevel level, Pos pos, int state, org.domi.furnace.server.entity.Player player) { destroyEgg(level, state, pos, true, 3, player); }
 
-    /** destroyEgg: 깰 수 있는 엔티티면 레벨 난수 nextInt(chance) == 0 일 때 알 하나 줄이기(그 앞에 PlayerInteractEvent(PHYSICAL)·EntityInteractEvent). */
+    /** destroyEgg: 아직 알이고 깰 수 있는 엔티티면 레벨 난수 nextInt(chance) == 0 일 때 알 하나 줄이기(그 앞에 PlayerInteractEvent(PHYSICAL)·EntityInteractEvent). */
     private void destroyEgg(BlockLevel level, int state, Pos pos, boolean canDestroy, int chance, Object who) {
-        if (canDestroy && level.random().nextInt(chance) == 0 && B.is(state, block) && B.physical(level, who, pos, state)) decreaseEggs(level, pos, state);
+        if (B.is(state, block) && canDestroy && level.random().nextInt(chance) == 0 && B.physical(level, who, pos, state)) decreaseEggs(level, pos, state);
     }
 
     /** canDestroyEgg: 거북·박쥐는 못 깨고, 생물이면 mobGriefing 일 때(플레이어는 늘). */

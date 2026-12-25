@@ -78,10 +78,11 @@ public final class PlayerFire {
     }
 
     /** BaseFireBlock.entityInside(플레이어): 불 틱 +1(0 이 되면 8초 붙임)과 불 속 피해(불 1, 영혼 불 2). */
-    public static void fireInside(Player p, float fireDamage, Pos at) {
-        p.setRemainingFireTicks(p.remainingFireTicks() + 1);
-        if (p.remainingFireTicks() == 0) {
-            // Paper EntityCombustByBlockEvent(불 칸, 8초): 취소면 +1 을 되돌린다
+    public static void fireInside(Player p, float fireDamage, Pos at, org.domi.furnace.server.block.RandomSource levelRandom) {
+        // 플레이어는 이미 타는 중이면 레벨 난수로 1~2 를 더한다(BaseFireBlock.entityInside)
+        p.setRemainingFireTicks(p.remainingFireTicks() + (p.remainingFireTicks() < 0 ? 1 : 1 + levelRandom.nextInt(2)));
+        if (p.remainingFireTicks() >= 0) {
+            // Paper EntityCombustByBlockEvent(불 칸, 8초): 취소면 1 을 뺀다
             float d = Combust.event(p.gameEvents(), p, 8.0F, null, at, true);
             if (Float.isNaN(d)) p.setRemainingFireTicks(p.remainingFireTicks() - 1);
             else p.igniteForSeconds(d, false);

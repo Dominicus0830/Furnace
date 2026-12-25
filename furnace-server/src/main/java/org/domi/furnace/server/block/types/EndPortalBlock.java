@@ -68,7 +68,8 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
             return new PortalTravel(key, END_SPAWN_POINT.x(), END_SPAWN_POINT.z(), 0, 2, target -> {
                 // EndPlatformFeature.createEndPlatform(target, BlockPos.containing(spawn).below(), true)
                 EndPlatformFeature.createEndPlatform(target, new Pos(END_SPAWN_POINT.x(), END_SPAWN_POINT.y() - 1, END_SPAWN_POINT.z()), true, t.entity());
-                return DimensionTransition.portal(target, exit.x(), exit.y(), exit.z(), t.vx(), t.vy(), t.vz(), exit.yaw(), exit.pitch());
+                double[] v = DimensionTransition.rotateDelta(t.vx(), t.vz(), t.yRot(), exit.yaw());
+                return DimensionTransition.portal(target, exit.x(), exit.y(), exit.z(), v[0], t.vy(), v[1], exit.yaw(), exit.pitch());
             }, exit, to -> redirected(t, to));
         }
         int[] spawn = level.sharedSpawnPosOf(key);

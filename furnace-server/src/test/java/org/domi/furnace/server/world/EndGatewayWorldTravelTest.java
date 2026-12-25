@@ -103,7 +103,7 @@ class EndGatewayWorldTravelTest {
         assertEquals(12.0F, ta.yRot(), 1e-6);
         assertFalse(ta.portalSound(), "관문은 소리를 내지 않는다(PLACE_PORTAL_TICKET 만)");
         assertNotNull(ta.ticketPos());
-        assertEquals(-1.0, tb.vy(), 1e-9, "엔더 진주는 아래로");
+        assertEquals(0.0, tb.vy(), 1e-9, "엔더 진주는 멈춘 채");
         assertEquals(0.0, tb.vx(), 1e-9);
         assertEquals(ta.x(), tb.x(), 1e-9, "같은 출구");
 

@@ -1,6 +1,6 @@
 // 바닐라 EndGatewayBlock: 엔드 관문. 쿨다운이 아닐 때 들어온 엔티티를 포털 대기에 걸고 쿨다운을 건다. 대기가 차면(0틱 — 바로)
-// 같은 레벨의 출구로 보낸다: 위치는 TheEndGatewayBlockEntity.getPortalPosition 의 바닥 가운데, 속도는 그대로(엔더 진주는 (0, -1, 0)),
-// 회전은 그대로, 도착 칸에 포털 티켓(PLACE_PORTAL_TICKET).
+// 같은 레벨의 출구로 보낸다: 위치는 TheEndGatewayBlockEntity.getPortalPosition 의 바닥 가운데, 속도와 회전은 그대로
+// (엔더 진주는 둘 다 0), 도착 칸에 포털 티켓(PLACE_PORTAL_TICKET).
 // Furnace 는 출구 쪽 청크가 다른 region 스레드 소유이고 아직 없을 수 있어 청크를 비동기로 올린 뒤 그 region 스레드에서 계산한다.
 package org.domi.furnace.server.block.types;
 
@@ -153,13 +153,14 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
     }
 
     /**
-     * DimensionTransition(level, p.getBottomCenter(), 엔더 진주면 (0, -1, 0) 아니면 지금 속도, yRot, xRot, PLACE_PORTAL_TICKET):
+     * DimensionTransition(level, p.getBottomCenter(), 엔더 진주면 속도·회전 0 아니면 지금 것, PLACE_PORTAL_TICKET):
      * 소리 없음, 도착 칸에 포털 티켓.
      */
     static DimensionTransition transition(ChunkLevel level, Pos p, Traveler t) {
         double x = p.x() + 0.5, y = p.y(), z = p.z() + 0.5;
-        double vx = t.enderPearl() ? 0.0 : t.vx(), vy = t.enderPearl() ? -1.0 : t.vy(), vz = t.enderPearl() ? 0.0 : t.vz();
-        return new DimensionTransition(level, x, y, z, vx, vy, vz, t.yRot(), t.xRot(), false,
+        boolean pearl = t.enderPearl();
+        return new DimensionTransition(level, x, y, z, pearl ? 0.0 : t.vx(), pearl ? 0.0 : t.vy(), pearl ? 0.0 : t.vz(),
+                pearl ? 0.0F : t.yRot(), pearl ? 0.0F : t.xRot(), false,
                 new Pos(Entity.floor(x), Entity.floor(y), Entity.floor(z)), false, true);
     }
 }

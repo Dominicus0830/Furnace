@@ -101,11 +101,11 @@ class PlayerInsideShadowTest {
         var p = player(0.75, -50, 0.5);
         p.motion().setVelocity(0.0, -0.5, 0.0);
         p.motion().tick(l);
-        double vyBeforeMoveEnd = -0.5;                   // move 끝의 vy(중력은 그 뒤)
-        double f = -0.05 / vyBeforeMoveEnd;              // vy < -0.13 → 가로도 같은 비율
-        // move 뒤: vy 를 -0.05 로 묶고(가로는 f 배), travel 이 그 뒤 중력과 항력을 건다
-        assertEquals((-0.05 - 0.08) * (double) 0.98F, p.motion().velocity()[1], 1e-12);
-        assertEquals(f, HoneyBlock.slideScale(vyBeforeMoveEnd), 0.0);
+        // move 는 부딪히지 않으므로 travel 끝의 vy 는 중력·항력을 건 값이다. 꿀은 그것을 되돌린 속도(-0.5)로 판정하고 -0.05 를 다시 건 값으로 묶는다
+        double vyAfterTravel = (-0.5 - 0.08) * (double) 0.98F;
+        double f = -0.05 / (vyAfterTravel / 0.98F + 0.08);   // 가로도 같은 비율
+        assertEquals(HoneyBlock.SLIDE_VY, p.motion().velocity()[1], 0.0);
+        assertEquals(f, HoneyBlock.slideScale(vyAfterTravel), 0.0);
         assertEquals(1.0, HoneyBlock.slideScale(-0.1), 0.0, "-0.13 이상이면 가로는 그대로");
     }
 
@@ -116,7 +116,7 @@ class PlayerInsideShadowTest {
         var p = player(0.75, -50, 0.4);
         p.motion().setVelocity(0.0, -0.5, 0.1);   // 면을 따라 z 로 움직인다(꿀 칸 z 0~1 안)
         p.motion().tick(l);
-        double f = -0.05 / -0.5;   // 중력은 move 뒤에 걸리므로 move 끝의 vy 는 -0.5
+        double f = HoneyBlock.slideScale((-0.5 - 0.08) * (double) 0.98F);   // travel 끝의 vy 로 셈한다
         assertEquals(0.1 * f * (double) 0.91F, p.motion().velocity()[2], 1e-12);
     }
 
