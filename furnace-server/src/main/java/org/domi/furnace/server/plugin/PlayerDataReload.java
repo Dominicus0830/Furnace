@@ -52,6 +52,7 @@ public final class PlayerDataReload {
         p.enderChest().load(PlayerData.enderItemsFromNbt(root, EnderChestInventory.SIZE));
         if (root.tags().get("recipeBook") instanceof NbtCompound book) p.recipeBook().merge(book, recipes);
         p.loadPlayHistory(root);
+        p.loadEnteredNether(root);
         p.seenCredits = root.getBoolean("seenCredits");
         p.loadShoulders(root);
         ClientResync.heldSlot(p);
