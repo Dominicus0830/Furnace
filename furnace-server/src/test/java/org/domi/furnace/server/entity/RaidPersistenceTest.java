@@ -85,6 +85,8 @@ class RaidPersistenceTest {
     @Test
     void storeWritesFileAndDistributesByCenterChunk(@TempDir Path dir) throws Exception {
         RaidStore store = RaidStore.open(dir);
+        store.saveIfDirty();
+        assertTrue(Files.isRegularFile(dir.resolve("data").resolve("raids.dat")), "새 월드도 빈 raids.dat 을 쓴다");
         assertEquals(2, store.nextId(), "바닐라 NextAvailableID 는 1 에서 ++ — 첫 번호 2");
         var level = new StoreLevel(store);
         Raid r = new Raid(level, raidTag(2, "ongoing"));

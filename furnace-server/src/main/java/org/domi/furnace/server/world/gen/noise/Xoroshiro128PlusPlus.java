@@ -11,6 +11,9 @@ public final class Xoroshiro128PlusPlus {
     public Xoroshiro128PlusPlus(RandomSupport.Seed128bit seed) {
         this(seed.seedLo(), seed.seedHi());
     }
+    /** 저장용 상태 {seedLo, seedHi}(바닐라 Xoroshiro128PlusPlus.CODEC). */
+    public long[] state() { return new long[] {seedLo, seedHi}; }
+
     public long nextLong() {
         long l = this.seedLo, l1 = this.seedHi;
         long l2 = Long.rotateLeft(l + l1, 17) + l;
