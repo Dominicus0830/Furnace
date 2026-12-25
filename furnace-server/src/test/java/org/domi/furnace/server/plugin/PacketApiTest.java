@@ -246,6 +246,7 @@ class PacketApiTest {
                 new ClientboundSectionBlocksUpdatePacket(0x123456789L, List.of((short) 0, (short) 4095), List.of(org.domi.furnace.api.world.BlockData.of("minecraft:stone"), org.domi.furnace.api.world.BlockData.AIR)),
                 new ClientboundExplodePacket(-10.5, 64, 3.99, new ClientboundExplodePacket.Knockback(0.1, 0.2, -0.3),
                         org.domi.furnace.api.particle.Particle.of("minecraft:explosion_emitter"), "minecraft:entity.generic.explode", false, null),
+                new org.domi.furnace.api.packet.clientbound.ClientboundSetHeldSlotPacket(4),
                 new ClientboundSoundEntityPacket("minecraft:entity.pig.ambient", org.domi.furnace.api.world.SoundCategory.NEUTRAL, 9, 1f, 0.5f, 99L),
                 new ClientboundOpenScreenPacket(3, "minecraft:generic_9x3", Text.text("Shop")),
                 new ClientboundContainerSetSlotPacket(0, 5, 36, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3)),
