@@ -192,13 +192,13 @@ public final class SpawnPlacements {
             case "wolf" -> animalOn("minecraft:wolves_spawnable_on");
             case "ocelot" -> (t, l, r, p, rnd) -> rnd.nextInt(3) != 0;
             case "bat" -> (t, l, r, p, rnd) -> {
-                if (p.y() >= l.seaLevel()) return false;
+                if (p.y() >= l.getWorldSurfaceHeight(p.x(), p.z())) return false;
                 int light = l.getMaxLocalRawBrightness(p);
                 int limit = 4;
                 LocalDate d = LocalDate.now();
                 if (d.getMonthValue() == 10 && d.getDayOfMonth() >= 20 || d.getMonthValue() == 11 && d.getDayOfMonth() <= 3) limit = 7;
                 else if (rnd.nextBoolean()) return false;
-                return light > rnd.nextInt(limit) ? false : mob(t, l, r, p, rnd);
+                return light > rnd.nextInt(limit) ? false : belowIsTag(l, p, "minecraft:bats_spawnable_on") && mob(t, l, r, p, rnd);
             };
             case "endermite" -> (t, l, r, p, rnd) -> anyLightMonster(t, l, r, p, rnd) && (r.isSpawner() || noPlayerNear(l, p));
             case "ghast" -> (t, l, r, p, rnd) -> l.difficulty() != 0 && rnd.nextInt(20) == 0 && anyLightMonster(t, l, r, p, rnd);
