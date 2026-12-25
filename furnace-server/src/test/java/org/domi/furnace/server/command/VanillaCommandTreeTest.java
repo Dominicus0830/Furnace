@@ -185,6 +185,8 @@ class VanillaCommandTreeTest {
                     StandardCharsets.UTF_8)) {
                 vanilla = JsonParser.parseReader(in).getAsJsonObject().getAsJsonObject("children");
             }
+            // 데이터 생성기 나무는 모든 기능 깃발을 켠 것이다. minecartMaxSpeed 는 실험 광산 수레 깃발이 있어야 서버에 보인다(GameRules.visitGameRuleTypes)
+            vanilla.getAsJsonObject("gamerule").getAsJsonObject("children").remove("minecartMaxSpeed");
             int[] root = new int[1];
             // 권한 4(콘솔·OP 4)로 받은 트리: 구현된 모든 명령이 들어 있다
             List<Node> nodes = decode(core.commands().treeFor(CommandSource.forProfile(core, "Op", 4)), root);
