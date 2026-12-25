@@ -37,6 +37,7 @@ db7b1c052c4d	ab1068ab0f66	옮김	이름	block.ChunkLevel#explode
 fc8ef26d1f90	41a90f0caf8e	옮김	이름	block.ChunkLevel#explode
 c10d4b725d87	2c43acb2b970	옮김	이름	block.ChunkLevel#getEntities
 f3c954bd348e	e473787cde79	옮김	이름	block.ChunkLevel#getEntities
+a54289f0a512	048be45265af	옮김	사람	block.ChunkLevel#getNearestPlayer
 79607428b044	808b4c81ffd2	옮김	이름	block.ChunkLevel#isRaining
 f782d04d259f	60e156ad0608	옮김	이름	block.ChunkLevel#isRainingAt
 9aff28fd8380	1069b5cb46ee	옮김	이름	block.ChunkLevel#isThundering
@@ -167,7 +168,13 @@ c66596c26e91	2475258380d4	옮김	이름	entity.EndDragonFight#onCrystalDestroyed
 ae7833383f17	f41b6669bb2a	옮김	이름	entity.EndDragonFight#spawnExitPortal
 073ae368a0b5	976bd2344e5a	옮김	이름	entity.EndDragonFight#spawnNewGateway
 c165ed929c81	a8d2de3e0ce0	옮김	사람	entity.EntityStore
+054997bac761	d352fe5a6a44	옮김	사람	entity.EntityTracker
 06ef15c1e490	048b4a85f03a	옮김	사람	entity.EntityTracker
+37ee58b5566f	c5b1459d081b	옮김	사람	entity.EntityTracker
+787d8cd481bc	723060a8ed66	옮김	사람	entity.EntityTracker
+b1551cb8e77f	8a29f21119f8	옮김	사람	entity.EntityTracker
+b91d746017ff	3fc89bb9f3ca	옮김	사람	entity.EntityTracker
+e35b16b5fd38	b09514bae125	옮김	사람	entity.EntityTracker
 4a50590abe71	9e4a16174f4b	옮김	사람	entity.Player#<init>
 9617f267c742	70ce1ab0d3ee	옮김	사람	entity.Player#startRiding
 90e18273fe05	2f4f1c6131d3	옮김	주석	entity.Player#teleportRelative
@@ -325,7 +332,7 @@ cc0ed65ae8f9	4137b3dc1160	옮김	사람	map.MapStore,world.raid.RaidStore
 a36a9de7304a	1f9f5c8d5442	옮김	사람	net.ConnectionHandler
 c054bb6bbc1f	49a493b7c2ab	옮김	사람	net.ConnectionHandler
 829ec1eb27eb	bbff6202d178	옮김	주석	net.ConnectionHandler#applyDimensionChange
-ee2e57ffb36a	1390072a8cda	옮김	주석	net.ConnectionHandler#handleBlockBreak
+ee2e57ffb36a	6e42c3b4a9c1	옮김	사람	net.ConnectionHandler#handleBlockBreak
 d9458cdcaf25	160df1c78681	옮김	사람	net.ConnectionHandler,entity.Player#setMainArm
 d3cf929f692d	42560c5f668a	옮김	사람	net.ConnectionHandler,entity.PlayerVitals#respawn
 c514451b01d0	75194135fd92	옮김	사람	net.protocol.play.Respawn

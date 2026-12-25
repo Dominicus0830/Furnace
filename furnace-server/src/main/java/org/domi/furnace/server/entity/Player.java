@@ -541,6 +541,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (vehicle != null) applyRotation((float) p[3], (float) p[4], p[5] != 0);
         else {
             applyMove(p[0], p[1], p[2], (float) p[3], (float) p[4], p[5] != 0);
+            handlePlayerKnownMovement(moveDx, moveDy, moveDz);
             motion.packetOnGround(p[5] != 0);
         }
         return true;
@@ -1481,14 +1482,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public org.domi.furnace.server.world.GameMode gameMode() { return vitals.gameMode(); }
 
-    /** ServerGamePacketListenerImpl.dropSpamTickCount: 크리에이티브 버리기 한도(버릴 때 +20, 매 틱 -1, 200 이상이면 막음). */
+    /** ServerGamePacketListenerImpl.dropSpamTickCount: 크리에이티브 버리기 한도(버릴 때 +20, 매 틱 -1, 1480 이상이면 막음). */
     private final java.util.concurrent.atomic.AtomicInteger dropSpam = new java.util.concurrent.atomic.AtomicInteger();
 
     /** 크리에이티브 버리기를 허용하면 +20 하고 참. */
     public boolean tryCreativeDrop() {
         while (true) {
             int v = dropSpam.get();
-            if (v >= 200) return false;
+            if (v >= 1480) return false;
             if (dropSpam.compareAndSet(v, v + 20)) return true;
         }
     }
@@ -3248,6 +3249,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * teleport=true 는 서버가 위치를 정한 것(스폰·리스폰·텔레포트) — 이동량 없이 기준점만 옮긴다.
      */
     public record MoveSample(double x, double y, double z, boolean onGround, boolean teleport, PlayerMoveValidator.Check check) {
+        /** 이동이 아니라 client_tick_end 자리(대기열 안에서 이동 패킷과의 순서를 지킨다). 같은 객체인지로만 가린다. */
+        public static final MoveSample TICK_END = new MoveSample(0, 0, 0, false, false);
         public MoveSample(double x, double y, double z, boolean onGround, boolean teleport) { this(x, y, z, onGround, teleport, null); }
     }
 
@@ -3271,6 +3274,26 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 검증 대기 이동 패킷(연결이 넣고 소유 region 이 순서대로 검증한다). */
     public void pushCheckedMove(PlayerMoveValidator.Check c, boolean onGround) {
         if (moves.size() < 256) moves.add(new MoveSample(c.x(), c.y(), c.z(), onGround, false, c));
+    }
+
+    public void pushTickEnd() {
+        if (moves.size() < 256) moves.add(MoveSample.TICK_END);
+    }
+
+    /** 이번 클라이언트 틱에 이동 패킷의 움직임을 받았는가(receivedMovementThisTick) — 소유 region. */
+    private boolean receivedMovementThisTick;
+
+    /** handlePlayerKnownMovement: 이동 패킷이 옮긴 만큼. 움직였으면 쉬는 시간(idle)도 다시 센다. 소유 region. */
+    public void handlePlayerKnownMovement(double dx, double dy, double dz) {
+        if (dx * dx + dy * dy + dz * dz > 1.0E-5F) resetLastActionTime();
+        moveDx = dx; moveDy = dy; moveDz = dz;
+        receivedMovementThisTick = true;
+    }
+
+    /** handleClientTickEnd: 이 틱에 이동이 없었으면 knownMovement 를 0 으로. */
+    public void handleClientTickEnd() {
+        if (!receivedMovementThisTick) moveDx = moveDy = moveDz = 0.0;
+        receivedMovementThisTick = false;
     }
 
     public void pushTeleport(double x, double y, double z) {

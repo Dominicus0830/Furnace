@@ -93,8 +93,8 @@ public final class EntityTracker {
         return h ^ n;
     }
 
-    /** Mth.floor(deg * 256 / 360). */
-    static int angle(float deg) { return Entity.floor(deg * 256.0F / 360.0F); }
+    /** Mth.packDegrees: floor(deg * 256 / 360) 를 바이트로 감는다(바뀌었는지 비교도 감긴 값으로). */
+    static int angle(float deg) { return (byte) Entity.floor(deg * 256.0F / 360.0F); }
 
     public Entity entity() { return entity; }
 
