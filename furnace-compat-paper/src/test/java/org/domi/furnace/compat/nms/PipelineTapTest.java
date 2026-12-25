@@ -165,7 +165,7 @@ class PipelineTapTest {
             List<net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry> entries = new ArrayList<>();
             for (var e : info.entries()) {
                 entries.add(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(e.profileId(), e.profile(), e.listed(), e.latency(), e.gameMode(),
-                        net.minecraft.network.chat.Component.literal("*" + (e.profile() == null ? "" : e.profile().getName())), e.chatSession()));
+                        net.minecraft.network.chat.Component.literal("*" + (e.profile() == null ? "" : e.profile().getName())), e.listOrder(), e.chatSession()));
             }
             return new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(info.actions(), entries);
         };

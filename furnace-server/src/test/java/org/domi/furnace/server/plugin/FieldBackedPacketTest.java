@@ -144,7 +144,7 @@ class FieldBackedPacketTest {
     @Test
     void levelParticlesCarryEveryParticleShape() {
         var dust = new ClientboundLevelParticlesPacket(true, 1.5, -2.25, 1e7, 0.1f, 0.2f, 0.3f, 1f, 12, new Particle.Dust(1f, 0.5f, 0f, 2.5f));
-        assertEquals("013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d3f8000003f0000000000000040200000",
+        assertEquals("013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0dffff7f0040200000",
                 ByteBufUtil.hexDump(body(dust)), "GenericComplexPacketTest 의 바닐라 바이트");
         var toEntity = new ClientboundLevelParticlesPacket(false, 0, 0, 0, 0f, 0f, 0f, 0f, 0, Particle.Vibration.toEntity(42, 1.62f, 5));
         assertEquals("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
@@ -171,21 +171,21 @@ class FieldBackedPacketTest {
 
     @Test
     void viewAndTickPackets() {
-        assertEquals("fc", ByteBufUtil.hexDump(body(new ClientboundSetCarriedItemPacket(-4))), "i8");
+        assertEquals("fc", ByteBufUtil.hexDump(body(new ClientboundSetHeldSlotPacket(-4))), "i8");
         assertEquals("0ff8ffffff0f", ByteBufUtil.hexDump(body(new ClientboundSetChunkCacheCenterPacket(15, -8))), "varint 두 개(음수는 5바이트)");
         assertEquals("0c", ByteBufUtil.hexDump(body(new ClientboundSetChunkCacheRadiusPacket(12))));
         assertEquals("0a", ByteBufUtil.hexDump(body(new ClientboundSetSimulationDistancePacket(10))));
         assertTrue(ByteBufUtil.hexDump(body(new ClientboundCooldownPacket("minecraft:apple", 20))).endsWith("14"), "아이템 레지스트리 번호 + 틱(varint 20)");
         assertEquals("41a0000001", ByteBufUtil.hexDump(body(new ClientboundTickingStatePacket(20f, true))));
         assertEquals("05", ByteBufUtil.hexDump(body(new ClientboundTickingStepPacket(5))));
-        roundTrip(new ClientboundSetCarriedItemPacket(8));
+        roundTrip(new ClientboundSetHeldSlotPacket(8));
         roundTrip(new ClientboundSetChunkCacheCenterPacket(-100, 3));
         roundTrip(new ClientboundSetChunkCacheRadiusPacket(32));
         roundTrip(new ClientboundSetSimulationDistancePacket(5));
         roundTrip(new ClientboundCooldownPacket("minecraft:ender_pearl", 20));
         roundTrip(new ClientboundTickingStatePacket(2.5f, false));
         roundTrip(new ClientboundTickingStepPacket(100));
-        ClientboundPacket bad = new ClientboundSetCarriedItemPacket(200);   // i8 범위 밖
+        ClientboundPacket bad = new ClientboundSetHeldSlotPacket(200);   // i8 범위 밖
         assertThrows(IllegalArgumentException.class, () -> table.encode(bad, Unpooled.buffer()));
     }
 
@@ -271,7 +271,8 @@ class FieldBackedPacketTest {
     void positionDamageAndEntitySound() {
         var pos = new ClientboundPlayerPositionPacket(1.5, 64, -2.5, 90f, -10f, java.util.EnumSet.of(ClientboundPlayerPositionPacket.Relative.X, ClientboundPlayerPositionPacket.Relative.Y_ROT), 5);
         roundTrip(pos);
-        assertEquals("3ff80000000000004050000000000000c004000000000000" + "42b40000c1200000" + "0905", ByteBufUtil.hexDump(body(pos)), "xyz f64 + 회전 f32 + 상대 비트(X=1, Y_ROT=8) + id varint");
+        assertEquals("05" + "3ff80000000000004050000000000000c004000000000000" + "0".repeat(48) + "42b40000c1200000" + "00000009", ByteBufUtil.hexDump(body(pos)),
+                "id varint + xyz f64 + 속도 f64×3 + 회전 f32 + 상대 비트 i32(X=1, Y_ROT=8)");
         roundTrip(new ClientboundPlayerPositionPacket(0, 0, 0, 0f, 0f, java.util.Set.of(), 1));
         roundTrip(new ClientboundDamageEventPacket(7, "minecraft:fall", -1, -1, null));
         roundTrip(new ClientboundDamageEventPacket(7, "minecraft:player_attack", 3, 4, new double[]{1, 2, 3}));
@@ -291,14 +292,10 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundSectionBlocksUpdatePacket(0L, List.of(), List.of()));
         assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 1), List.of()));
         assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 4096), List.of(org.domi.furnace.api.world.BlockData.AIR)));
-        var ex = new ClientboundExplodePacket(-10.5, 64, 3.99, 4f, List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124)), 0.1f, 0.2f, -0.3f,
-                ClientboundExplodePacket.BlockInteraction.DESTROY, Particle.of("minecraft:explosion"), Particle.of("minecraft:explosion_emitter"),
-                "minecraft:entity.generic.explode", false, null);
+        var ex = new ClientboundExplodePacket(-10.5, 64, 3.99, new ClientboundExplodePacket.Knockback(0.1, 0.2, -0.3),
+                Particle.of("minecraft:explosion_emitter"), "minecraft:entity.generic.explode", false, null);
         roundTrip(ex);
-        roundTrip(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(), 0f, 0f, 0f, ClientboundExplodePacket.BlockInteraction.KEEP, Particle.of("minecraft:explosion"),
-                Particle.of("minecraft:explosion"), "myplugin:boom", true, 12.5f));
-        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(new BlockPos(128, 0, 0)), 0f, 0f, 0f,
-                ClientboundExplodePacket.BlockInteraction.KEEP, Particle.of("minecraft:explosion"), Particle.of("minecraft:explosion"), "minecraft:entity.generic.explode", false, null)));
+        roundTrip(new ClientboundExplodePacket(0, 0, 0, null, Particle.of("minecraft:explosion"), "myplugin:boom", true, 12.5f));
     }
 
     @Test

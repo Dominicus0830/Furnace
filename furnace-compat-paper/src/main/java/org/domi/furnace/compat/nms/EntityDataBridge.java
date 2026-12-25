@@ -170,8 +170,8 @@ final class EntityDataBridge {
 
     private static net.minecraft.world.entity.npc.VillagerData villagerData(org.domi.furnace.api.entity.data.VillagerData d) {
         return new net.minecraft.world.entity.npc.VillagerData(
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.get(net.minecraft.resources.ResourceLocation.parse(d.type())),
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.get(net.minecraft.resources.ResourceLocation.parse(d.profession())), d.level());
+                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getValue(net.minecraft.resources.ResourceLocation.parse(d.type())),
+                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getValue(net.minecraft.resources.ResourceLocation.parse(d.profession())), d.level());
     }
 
     @SuppressWarnings("unchecked")

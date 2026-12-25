@@ -913,7 +913,7 @@ class ConnectionInputTest {
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
             b.writeShort(36); Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 13); Types.writeVarInt(b, 7);   // custom_model_data = 7
+            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 14); Types.writeVarInt(b, 7);   // custom_model_data = 7
         }));
         if (ch.isActive()) settle();
         assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)), slotsOf()[36].patch());
@@ -921,7 +921,7 @@ class ConnectionInputTest {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);   // carried: 컴포넌트 있음
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 13); Types.writeVarInt(b, 7);
+            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 14); Types.writeVarInt(b, 7);
         }));
         if (ch.isActive()) settle();
         assertTrue(ch.isActive(), "컴포넌트 아이템 하나로 접속이 끊겼다");

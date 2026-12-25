@@ -82,6 +82,7 @@ class BukkitSmallEntityMembersTest {
                 assertFalse(vindicator.isJohnny());
                 vindicator.setJohnny(true);
                 assertTrue(vindicator.isJohnny());
+                zoglin.setBaby(false);   // 소환될 때 20% 는 새끼다
                 assertFalse(zoglin.isBaby());
                 zoglin.setBaby(true);
                 assertTrue(zoglin.isBaby());

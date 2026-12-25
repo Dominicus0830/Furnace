@@ -50,12 +50,12 @@ class BukkitAttributeInstanceTest {
         LivingEntity z = (LivingEntity) owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.ZOMBIE));
         try {
             owner(() -> {
-                AttributeInstance hp = z.getAttribute(Attribute.GENERIC_MAX_HEALTH);
+                AttributeInstance hp = z.getAttribute(Attribute.MAX_HEALTH);
                 assertNotNull(hp);
-                assertEquals(Attribute.GENERIC_MAX_HEALTH, hp.getAttribute());
+                assertEquals(Attribute.MAX_HEALTH, hp.getAttribute());
                 assertEquals(20.0, hp.getBaseValue());
                 assertEquals(20.0, hp.getDefaultValue());
-                assertNull(z.getAttribute(Attribute.GENERIC_FLYING_SPEED), "좀비는 비행 속도가 없다");
+                assertNull(z.getAttribute(Attribute.FLYING_SPEED), "좀비는 비행 속도가 없다");
 
                 AttributeModifier m = new AttributeModifier(NamespacedKey.fromString("test:boost"), 10, AttributeModifier.Operation.ADD_NUMBER);
                 hp.addModifier(m);
@@ -68,8 +68,8 @@ class BukkitAttributeInstanceTest {
                 hp.setBaseValue(12);
                 assertEquals(12.0, hp.getValue());
 
-                z.registerAttribute(Attribute.GENERIC_FLYING_SPEED);
-                assertNotNull(z.getAttribute(Attribute.GENERIC_FLYING_SPEED));
+                z.registerAttribute(Attribute.FLYING_SPEED);
+                assertNotNull(z.getAttribute(Attribute.FLYING_SPEED));
                 return null;
             });
         } finally {
@@ -80,7 +80,7 @@ class BukkitAttributeInstanceTest {
     @Test
     void playerAttributes() {
         Player p = Compat.player(tp.player());
-        AttributeInstance speed = p.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED);
+        AttributeInstance speed = p.getAttribute(Attribute.MOVEMENT_SPEED);
         assertNotNull(speed);
         assertEquals((double) 0.1F, speed.getBaseValue(), "바닐라 플레이어 이동 속도 기본값은 float 0.1F");
     }

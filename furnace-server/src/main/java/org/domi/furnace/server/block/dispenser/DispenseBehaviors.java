@@ -1,6 +1,5 @@
 // 바닐라 DispenserBlock.DISPENSER_REGISTRY + DispenseItemBehavior.bootstrap: 아이템별 발사 동작. 없으면 기본(던지기).
-// 등록 순서도 바닐라 그대로(아이템 생성자의 ArmorItem/Elytra/Shield/Minecart 등록 → bootstrap 이 덮어쓴다).
-// 보류(기본 던지기로 둔다): 몹 양동이 6종(물고기·아홀로틀·올챙이 — 몹 양동이 체계 없음), 양탄자 16색(라마 장식 없음).
+// 등록이 없어도 입는 아이템(equippable 컴포넌트)이면 장비 입히기가 기본이다.
 package org.domi.furnace.server.block.dispenser;
 
 import java.util.HashMap;
@@ -58,13 +57,21 @@ public final class DispenseBehaviors {
 
     private static final Prop LIT = B.prop("lit"), HONEY_LEVEL = B.prop("honey_level"), SHAPE = B.prop("shape"), ROTATION = B.prop("rotation");
 
-    /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 기본. */
-    /** ArmorItem.dispenseArmor(source, stack, self): BlockDispenseArmorEvent 를 거쳐 입힌다. 입혔으면(또는 다른 동작이 돌았으면) 남은 스택, 아니면 null. */
-    static ItemStack armorFor(BlockSource s, Pos target, ItemStack stack, DispenseItemBehavior self) {
+    /** EquipmentDispenseItemBehavior: 앞 칸에 입을 생물이 있으면 입히고, 없으면 던진다. */
+    static final DispenseItemBehavior EQUIPMENT = new DefaultDispenseItemBehavior() {
+        @Override
+        protected ItemStack execute(BlockSource s, ItemStack stack) {
+            ItemStack r = dispenseEquipment(s, stack, this);
+            return r != null ? r : super.execute(s, stack);
+        }
+    };
+
+    /** EquipmentDispenseItemBehavior.dispenseEquipment(source, stack, self): BlockDispenseArmorEvent 를 거쳐 입힌다. 입혔으면(또는 다른 동작이 돌았으면) 남은 스택, 아니면 null. */
+    static ItemStack dispenseEquipment(BlockSource s, ItemStack stack, DispenseItemBehavior self) {
         if (!(s.level() instanceof ChunkLevel cl)) return null;
         var ge = cl.gameEvents();
-        if (!ge.wantsBlockDispenseArmor()) return DispenserEquip.dispenseArmor(cl, target, stack);
-        return DispenserEquip.dispenseArmor(cl, target, stack, (e, one) -> ge.blockDispenseArmor(cl.dimension(), s.pos(), e, one), item -> {
+        if (!ge.wantsBlockDispenseArmor()) return DispenserEquip.dispenseEquipment(cl, s.front(), stack);
+        return DispenserEquip.dispenseEquipment(cl, s.front(), stack, (e, one) -> ge.blockDispenseArmor(cl.dimension(), s.pos(), e, one), item -> {
             DispenseItemBehavior other = get(item);
             if (other == DispenseItemBehavior.NOOP || (self != null && other == self)) return false;
             other.dispense(s, item);
@@ -72,6 +79,7 @@ public final class DispenseBehaviors {
         });
     }
 
+    /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 입는 아이템은 장비 입히기, 나머지는 던지기. */
     public static DispenseItemBehavior get(ItemStack stack) {
         String n = ItemTools.itemName(stack);
         DispenseItemBehavior b = PLUGIN.isEmpty() ? null : PLUGIN.get(n);
@@ -79,14 +87,14 @@ public final class DispenseBehaviors {
         b = REGISTRY.get(n);
         if (b != null) return b;
         if (n.endsWith("_spawn_egg")) return SPAWN_EGG;   // SpawnEggItem.eggs() 전부
-        return DEFAULT;
+        return ItemTools.component(stack, "minecraft:equippable") != null ? EQUIPMENT : DEFAULT;
     }
 
     /**
-     * 그 아이템이 ProjectileItem(화살·알·눈덩이·경험치 병·물약·폭죽·화염구·바람 구슬)이면 asProjectile + shoot(아래) 한 투사체(월드에는 아직 안 넣음),
+     * 그 아이템이 ProjectileItem(화살·알·눈덩이·경험치 병·물약·폭죽·화염구·바람 구슬)이면 asProjectile + shoot(아래) 한 투사체를 월드에 넣어 돌려주고(spawnProjectileUsingShoot),
      * 아니면 null. 불길한 아이템 생성기가 쓴다.
      */
-    public static org.domi.furnace.server.entity.Projectile projectileDown(ChunkLevel level, double x, double y, double z, Pos eventPos, ItemStack stack) {
+    public static org.domi.furnace.server.entity.Projectile spawnProjectileDown(ChunkLevel level, double x, double y, double z, Pos eventPos, ItemStack stack) {
         return get(stack) instanceof ProjectileDispense pd ? pd.launchDown(level, x, y, z, eventPos, stack) : null;
     }
 
@@ -152,27 +160,9 @@ public final class DispenseBehaviors {
     };
 
     static {
-        // 아이템 생성자 등록: ArmorItem(갑옷·거북 등딱지·동물 갑옷), 겉날개, 방패 — ArmorItem.DISPENSE_ITEM_BEHAVIOR
-        DispenseItemBehavior armor = new DefaultDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource s, ItemStack stack) {
-                ItemStack r = armorFor(s, s.front(), stack, this);
-                return r != null ? r : super.execute(s, stack);
-            }
-        };
-        for (String m : new String[] {"leather", "chainmail", "iron", "golden", "diamond", "netherite"}) {
-            for (String piece : new String[] {"helmet", "chestplate", "leggings", "boots"}) register(m + "_" + piece, armor);
-        }
-        register("turtle_helmet", armor);
-        register("wolf_armor", armor);
-        for (String m : new String[] {"leather", "iron", "golden", "diamond"}) register(m + "_horse_armor", armor);
-        register("elytra", armor);
-        register("shield", armor);
-        // MinecartItem 생성자
         DispenseItemBehavior cart = new MinecartDispense();
         for (String c : new String[] {"minecart", "chest_minecart", "furnace_minecart", "tnt_minecart", "hopper_minecart", "command_block_minecart"}) register(c, cart);
 
-        // bootstrap
         register("arrow", new ProjectileDispense(ProjectileDispense::arrow));
         register("tipped_arrow", new ProjectileDispense(ProjectileDispense::arrow));
         register("spectral_arrow", new ProjectileDispense(ProjectileDispense::spectralArrow));
@@ -195,19 +185,6 @@ public final class DispenseBehaviors {
                 return r;
             }
         });
-        DispenseItemBehavior horseArmor = new OptionalDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource s, ItemStack stack) {
-                ItemStack r = s.level() instanceof ChunkLevel cl ? DispenserEquip.horseArmor(cl, s.front(), stack) : null;
-                if (r == null) return super.execute(s, stack);
-                setSuccess(true);
-                return r;
-            }
-        };
-        for (String m : new String[] {"leather", "iron", "golden", "diamond"}) register(m + "_horse_armor", horseArmor);
-        // 양탄자 16색: 라마 장식(몸통 칸) — 말 갑옷과 같은 동작(길들인 라마만, isBodyArmorItem 이 양털 카펫만 받는다)
-        for (String c : new String[] {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
-                "blue", "brown", "green", "red", "black"}) register(c + "_carpet", horseArmor);
         register("chest", new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
@@ -319,15 +296,6 @@ public final class DispenseBehaviors {
                 return stack.withCount(stack.count() - 1);
             }
         });
-        DispenseItemBehavior head = new OptionalDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource s, ItemStack stack) {
-                ItemStack r = armorFor(s, s.front(), stack, null);
-                setSuccess(r != null);
-                return r != null ? r : stack;
-            }
-        };
-        for (String h : new String[] {"creeper_head", "zombie_head", "dragon_head", "skeleton_skull", "piglin_head", "player_head"}) register(h, head);
         register("wither_skeleton_skull", new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
@@ -342,7 +310,7 @@ public final class DispenseBehaviors {
                     setSuccess(true);
                     return stack.withCount(stack.count() - 1);
                 }
-                ItemStack r = armorFor(s, p, stack, null);
+                ItemStack r = dispenseEquipment(s, stack, null);
                 setSuccess(r != null);
                 return r != null ? r : stack;
             }
@@ -358,7 +326,7 @@ public final class DispenseBehaviors {
                     setSuccess(true);
                     return stack.withCount(stack.count() - 1);
                 }
-                ItemStack r = armorFor(s, p, stack, null);
+                ItemStack r = dispenseEquipment(s, stack, null);
                 setSuccess(r != null);
                 return r != null ? r : stack;
             }

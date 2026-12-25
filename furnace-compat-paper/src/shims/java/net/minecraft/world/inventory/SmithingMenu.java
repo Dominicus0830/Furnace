@@ -11,9 +11,4 @@ class SmithingMenu {
     public org.bukkit.craftbukkit.inventory.CraftInventoryView getBukkitView() {
         return (org.bukkit.craftbukkit.inventory.CraftInventoryView) furnaceServerBukkitView(org.bukkit.craftbukkit.inventory.CraftInventoryView.class);
     }
-
-    public java.util.OptionalInt furnaceView$findSlotToQuickMoveTo(net.minecraft.world.item.ItemStack stack) {
-        int slot = org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.SmithingMenu$furnaceFirstFree(this, stack);
-        return slot < 0 ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(slot);
-    }
 }

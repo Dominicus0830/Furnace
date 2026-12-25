@@ -104,7 +104,7 @@ final class NmsBootstrapRegistries {
 
         @Override
         public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> registry) {
-            return RegistryAccess.SERVER.<S>registryOrThrow(registry).asLookup();
+            return RegistryAccess.SERVER.<S>lookupOrThrow(registry);
         }
     }
 }

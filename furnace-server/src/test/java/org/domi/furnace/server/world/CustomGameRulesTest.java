@@ -39,6 +39,7 @@ class CustomGameRulesTest {
 
     @Test
     void vanillaOnlyOutputUnchanged() {
-        assertEquals(new GameRules().toStrings().keySet(), GameRules.RULES.keySet());
+        assertEquals(new GameRules().toStrings().keySet(), GameRules.RULES.values().stream().filter(GameRules.Rule::available).map(GameRules.Rule::name)
+                .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new)));
     }
 }

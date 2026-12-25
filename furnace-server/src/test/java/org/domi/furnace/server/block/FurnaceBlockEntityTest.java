@@ -198,7 +198,7 @@ class FurnaceBlockEntityTest {
         });
         var be = new org.domi.furnace.server.block.entity.CampfireBlockEntity(new Pos(1, -60, 1), B.defaultState("minecraft:campfire"));
         var food = org.domi.furnace.server.recipe.SyntheticRecipes.item("raw_iron", 2);
-        assertTrue(be.placeFood(null, 0, food, 600, level));
+        assertTrue(be.placeFood(null, 0, food, level));
         assertEquals(java.util.List.of("minecraft:iron_ingot_from_campfire_cooking_raw_iron:600"), asked);
         assertEquals(77, be.cookingTime[0]);
     }

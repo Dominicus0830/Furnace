@@ -32,7 +32,7 @@ class MobItemUseTest {
     @Test
     void useDurationsMatchVanillaItems() {
         assertEquals(32, MobItemUse.duration(stack("bread", 1)), "음식 기본 1.6초");
-        assertEquals(16, MobItemUse.duration(stack("dried_kelp", 1)), "eat_seconds 0.8");
+        assertEquals(16, MobItemUse.duration(stack("dried_kelp", 1)), "consume_seconds 0.8");
         assertEquals(32, MobItemUse.duration(stack("potion", 1)));
         assertEquals(32, MobItemUse.duration(stack("milk_bucket", 1)));
         assertEquals(32, MobItemUse.duration(stack("ominous_bottle", 1)));
@@ -77,14 +77,14 @@ class MobItemUseTest {
         z.startUsingItem(0);
         for (int i = 0; i < 32; i++) z.tick();
         assertFalse(z.isUsingItem());
-        assertTrue(z.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty(), "몹은 우유를 마셔도 양동이를 받지 않는다(하나 소모)");
+        assertEquals(stack("bucket", 1), z.getItemBySlot(EquipmentSlot.MAINHAND), "use_remainder: 몹도 빈 양동이를 든다");
 
         var potion = org.domi.furnace.server.item.ItemTools.with(stack("potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:invisibility"));
         z.setItemSlot(EquipmentSlot.MAINHAND, potion);
         z.startUsingItem(0);
         for (int i = 0; i < 32; i++) z.tick();
         assertFalse(z.isUsingItem());
-        assertEquals(potion, z.getItemBySlot(EquipmentSlot.MAINHAND), "몹이 마신 물약은 소모되지 않는다(PotionItem — 플레이어만 consume)");
+        assertEquals(stack("glass_bottle", 1), z.getItemBySlot(EquipmentSlot.MAINHAND), "몹이 마신 물약도 유리병이 된다");
     }
     private static Pig pig(BlockPlacementTest.TestLevel level) {
         var p = new Pig(level, level.nextEntityId());
@@ -100,12 +100,9 @@ class MobItemUseTest {
         for (int i = 0; i < 32; i++) e.tick();
     }
 
-    /**
-     * PotionItem.finishUsingItem — Paper 1.21.1 패치(javap: lambda$finishUsingItem$0 이 즉시 효과를 List.add, 지속 효과만 addEffect, 그 뒤 반복문에서
-     * applyInstantenousEffect). 목록 순서가 [즉시 회복, 생명력 강화] 여도 최대 체력이 먼저 오른 뒤 회복된다. 바닐라는 람다에서 바로 적용해 10 에서 막힌다(user-todo U3c).
-     */
+    /** PotionContents.applyToLivingEntity: 목록 순서대로 — 즉시 회복이 최대 체력이 오르기 전이라 10 에서 막힌다. */
     @Test
-    void potionAppliesLastingEffectsBeforeInstant() {
+    void potionAppliesEffectsInListOrder() {
         var level = new BlockPlacementTest.TestLevel();
         var p = pig(level);
         p.setHealth(5.0F);
@@ -114,20 +111,27 @@ class MobItemUseTest {
                 java.util.Map.of("id", "minecraft:health_boost", "amplifier", 1, "duration", 600))));
         drink(p, potion);
         assertEquals(18.0F, p.maxHealth(), "생명력 강화 II: 10 + 8");
-        assertEquals(13.0F, p.health(), "Paper: 최대 체력이 먼저 18 로 오른 뒤 8 회복(바닐라 순서면 10 에서 막힌다)");
+        assertEquals(10.0F, p.health(), "회복이 먼저라 10 에서 막힌다");
     }
 
-    /** Paper 전용 분기(PotionItem.finishUsingItem): 마신 쪽이 죽었고 keepInventory 가 아니면 유리병을 떨어뜨리고 손을 비운다. */
+    /** 물약에 죽어도 손의 물약은 유리병이 된다(1.21.1 Paper 의 유리병 떨구기는 없어졌다). */
     @Test
-    void potionKillingDrinkerDropsBottle() {
+    void potionKillingDrinkerLeavesBottleInHand() {
         var level = new BlockPlacementTest.TestLevel();
         var p = pig(level);
         p.setHealth(1.0F);
         drink(p, org.domi.furnace.server.item.ItemTools.with(stack("potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:harming")));
         assertTrue(p.health() <= 0.0F);
-        assertTrue(p.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty(), "손은 빈다");
-        int bottle = ItemContext.id("minecraft:item", "glass_bottle"), bottles = 0;
-        for (Entity x : level.entities().all()) if (x instanceof ItemEntity ie && ie.getItem().itemId() == bottle) bottles += ie.getItem().count();
-        assertEquals(1, bottles, "유리병 하나를 떨어뜨린다");
+        for (Entity x : level.entities().all()) assertFalse(x instanceof ItemEntity, "떨어진 아이템이 없다");
+    }
+
+    /** teleport_randomly: 지름 16 안에서 옮긴다. */
+    @Test
+    void chorusFruitTeleportsMobWithinEightBlocks() {
+        var level = new BlockPlacementTest.TestLevel();
+        var p = pig(level);
+        ItemStack left = MobItemUse.finish(p, stack("chorus_fruit", 2));
+        assertEquals(1, left.count());
+        assertTrue(Math.abs(p.x() - 0.5) <= 8.0 && Math.abs(p.z() - 0.5) <= 8.0);
     }
 }

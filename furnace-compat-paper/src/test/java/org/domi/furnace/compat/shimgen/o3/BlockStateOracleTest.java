@@ -173,10 +173,10 @@ class BlockStateOracleTest {
                 System.out.println("[block-state-oracle] sound types: blocks=" + vSound.size() + " differ=" + soundDiff.size());
                 assertEquals(List.of(), soundDiff, "block sound types that differ between vanilla and shim");
                 assertTrue(vSound.stream().noneMatch(l -> l.contains("THREW") || l.endsWith("?")), "vanilla sound types resolve");
-                // 갑옷 아이템(ArmorItem.material·type 리다이렉트): 모든 갑옷 아이템의 재질·종류가 같아야 한다
+                // 입는 아이템(equippable 컴포넌트): 모든 갑옷의 칸·겉모습이 같아야 한다
                 String vArmor = v.call("armorItems"), sArmor = s.call("armorItems");
                 System.out.println("[block-state-oracle] armor items: " + vArmor.split("\n").length + " same=" + vArmor.equals(sArmor));
-                assertEquals(vArmor, sArmor, "armor item materials and types");
+                assertEquals(vArmor, sArmor, "armor item slots and models");
                 assertTrue(vArmor.split("\n").length >= 30 && !vArmor.contains("THREW"), "armor coverage: " + vArmor);
                 // 블록 속성 묶음(properties() 리다이렉트 — 서버 블록 표로 다시 짠 Properties): 블록마다 필드 값·함수 적용 값이 같아야 한다
                 List<String> vProps = List.of(v.call("blockProperties").split("\n")), sProps = List.of(s.call("blockProperties").split("\n"));

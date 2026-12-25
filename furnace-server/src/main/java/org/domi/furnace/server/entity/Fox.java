@@ -51,6 +51,10 @@ public class Fox extends Animal {
         setCanPickUpLoot(true);
     }
 
+    /** 발사기는 주 손에만, 줍기가 켜져 있을 때만. */
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.MAINHAND && canPickUpLoot(); }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
@@ -297,7 +301,7 @@ public class Fox extends Animal {
             ItemStack s = getItemBySlot(EquipmentSlot.MAINHAND);
             if (canEat(s)) {
                 if (ticksSinceEaten > 600) {
-                    ItemStack result = finishEating(s);
+                    ItemStack result = MobItemUse.finish(this, s);
                     if (!result.isEmpty()) setItemSlot(EquipmentSlot.MAINHAND, result);
                     else updateItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);   // finishUsingItem 이 제자리에서 다 썼다 — 바닐라는 setItemSlot 을 안 부른다
                     ticksSinceEaten = 0;
@@ -319,26 +323,6 @@ public class Fox extends Animal {
         }
         super.aiStep();
         if (isDefending() && random.nextFloat() < 0.05F) playSound("entity.fox.aggro", 1.0F, 1.0F);
-    }
-
-    /**
-     * ItemStack.finishUsingItem(food) → LivingEntity.eat: 여우 먹는 소리(피치의 난수는 레벨 난수), 효과마다 엔티티 난수 < 확률이면 걸고,
-     * 하나 소비한 뒤 EAT 게임 이벤트.
-     */
-    ItemStack finishEating(ItemStack s) {
-        var lr = level.random();
-        level.playSound(null, x(), y(), z(), "entity.fox.eat", "neutral", 1.0F, 1.0F + (lr.nextFloat() - lr.nextFloat()) * 0.4F);
-        if (ItemTools.component(s, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("effects") instanceof List<?> fx) {
-            for (Object o : fx) {
-                if (o instanceof java.util.Map<?, ?> m && m.get("effect") instanceof java.util.Map<?, ?> e) {
-                    float prob = m.get("probability") instanceof Number x ? x.floatValue() : 1.0F;
-                    if (random.nextFloat() < prob) addEffect(Consuming.fromMap(e));
-                }
-            }
-        }
-        ItemStack rest = s.withCount(s.count() - 1);
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EAT);
-        return rest;
     }
 
     @Override

@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 바닐라 블록 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.1 데이터의 블록 태그 184개(바닐라 클래스의 TagKey 필드 수와 같다).
+ * 바닐라 블록 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 데이터의 블록 태그 186개(바닐라 클래스의 TagKey 필드 수와 같다).
  * 필드 이름은 경로 대문자이고 mineable/x → MINEABLE_WITH_X, enchantable/x → X_ENCHANTABLE, 규칙 밖 이름 둘은 생성기 FIELD_EXCEPTIONS(가정: 필드 이름은 난독화 jar 에 없어 확인하지 못했다).
  * 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -32,6 +32,7 @@ public final class BlockTags {
     public static final TagKey<Block> BANNERS = create("banners");
     public static final TagKey<Block> BASE_STONE_NETHER = create("base_stone_nether");
     public static final TagKey<Block> BASE_STONE_OVERWORLD = create("base_stone_overworld");
+    public static final TagKey<Block> BATS_SPAWNABLE_ON = create("bats_spawnable_on");
     public static final TagKey<Block> BEACON_BASE_BLOCKS = create("beacon_base_blocks");
     public static final TagKey<Block> BEDS = create("beds");
     public static final TagKey<Block> BEE_GROWABLES = create("bee_growables");
@@ -133,6 +134,7 @@ public final class BlockTags {
     public static final TagKey<Block> OCCLUDES_VIBRATION_SIGNALS = create("occludes_vibration_signals");
     public static final TagKey<Block> OVERWORLD_CARVER_REPLACEABLES = create("overworld_carver_replaceables");
     public static final TagKey<Block> OVERWORLD_NATURAL_LOGS = create("overworld_natural_logs");
+    public static final TagKey<Block> PALE_OAK_LOGS = create("pale_oak_logs");
     public static final TagKey<Block> PARROTS_SPAWNABLE_ON = create("parrots_spawnable_on");
     public static final TagKey<Block> PIGLIN_REPELLENTS = create("piglin_repellents");
     public static final TagKey<Block> PLANKS = create("planks");

@@ -301,6 +301,9 @@ class EndGatewayBlockEntityTest {
         for (int i = 0; i < 5 && pearl.x() < 30; i++) level.tick(1);
         assertEquals(40.5, pearl.x(), 0.6, "관문을 지나 출구로");
         assertEquals(40.5, pearl.z(), 1e-9);
-        assertTrue(pearl.vy() < 0 && Math.abs(pearl.vx()) < 1e-9, "진주는 아래로 (0, -1, 0)");
+        assertEquals(0.0, pearl.vx(), 0.0, "진주는 속도 없이 나온다");
+        assertEquals(0.0, pearl.vy(), 0.0);
+        level.tick(1);
+        assertTrue(pearl.vy() < 0 && pearl.vx() == 0.0, "다음 틱부터 아래로 떨어진다");
     }
 }

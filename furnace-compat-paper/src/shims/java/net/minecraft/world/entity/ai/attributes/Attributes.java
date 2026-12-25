@@ -39,6 +39,7 @@ class Attributes {
     public static final Holder<Attribute> STEP_HEIGHT = NmsAttributes.holder("minecraft:step_height");
     public static final Holder<Attribute> SUBMERGED_MINING_SPEED = NmsAttributes.holder("minecraft:submerged_mining_speed");
     public static final Holder<Attribute> SWEEPING_DAMAGE_RATIO = NmsAttributes.holder("minecraft:sweeping_damage_ratio");
+    public static final Holder<Attribute> TEMPT_RANGE = NmsAttributes.holder("minecraft:tempt_range");
     public static final Holder<Attribute> WATER_MOVEMENT_EFFICIENCY = NmsAttributes.holder("minecraft:water_movement_efficiency");
 
     public Attributes() {}

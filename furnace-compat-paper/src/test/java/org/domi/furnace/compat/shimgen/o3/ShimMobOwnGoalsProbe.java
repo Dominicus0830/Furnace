@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -116,7 +117,7 @@ public final class ShimMobOwnGoalsProbe {
     }
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
@@ -264,10 +265,9 @@ public final class ShimMobOwnGoalsProbe {
         check(out, "read food", 12, on(food::getFoodLevel));
         check(out, "regen rate", 10, on(() -> get(food, "FoodData$saturatedRegenRate")));
         var bread = new ItemStack(Items.BREAD);
-        on(() -> { call(food, "eat", bread, foodOf(bread)); return null; });
+        on(() -> { call(food, "eat", foodOf(bread)); return null; });
         check(out, "ate bread", 17, on(food::getFoodLevel));
         on(() -> { call(food, "tick", sp); return null; });
-        check(out, "last food level", 17, on(() -> call(food, "getLastFoodLevel")));
     }
 
     private static Object foodOf(ItemStack stack) {

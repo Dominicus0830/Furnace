@@ -14,7 +14,7 @@ class AnvilMenu {
 
     /** Paper 생성자(플러그인이 만든 모루): 그 인벤토리 주인의 서버 모루를 짝으로 만든다. */
     public AnvilMenu(int containerId, net.minecraft.world.entity.player.Inventory playerInventory, ContainerLevelAccess context) {
-        super(MenuType.furnaceOf("minecraft:anvil"), containerId, playerInventory, context);
+        super(MenuType.furnaceOf("minecraft:anvil"), containerId, playerInventory, context, null);
     }
 
     /** 비용 칸 보기(Paper {@code cost} 필드 리다이렉트가 늘 이 객체를 준다). */

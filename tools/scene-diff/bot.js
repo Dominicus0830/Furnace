@@ -74,7 +74,7 @@ function onPacket (params, meta) {
     const f = typeof params.flags === 'number' ? params.flags : 0
     self.pos = { x: (f & 1 ? self.pos.x : 0) + params.x, y: (f & 2 ? self.pos.y : 0) + params.y, z: (f & 4 ? self.pos.z : 0) + params.z }
     client.write('teleport_confirm', { teleportId: params.teleportId })
-    client.write('position_look', { ...self.pos, yaw: params.yaw, pitch: params.pitch, onGround: false })
+    client.write('position_look', { ...self.pos, yaw: params.yaw, pitch: params.pitch, onGround: false, flags: { onGround: false, hasHorizontalCollision: false } })
   }
   if (name === 'chunk_batch_finished') client.write('chunk_batch_received', { chunksPerTick: 64 })
   if (NOISE.has(name)) return
@@ -139,7 +139,8 @@ const OPS = {
   },
 
   async held ({ slot }) { client.write('held_item_slot', { slotId: slot }); return {} },
-  async look ({ yaw, pitch }) { client.write('look', { yaw, pitch, onGround: true }); return {} },
+  // onGround 는 1.21.1 까지의 칸, flags 는 1.21.3 부터의 칸(판에 없는 칸은 무시된다)
+  async look ({ yaw, pitch }) { client.write('look', { yaw, pitch, onGround: true, flags: { onGround: true, hasHorizontalCollision: false } }); return {} },
   async swing ({ hand = 0 }) { client.write('arm_animation', { hand }); return {} },
   async command ({ command }) { client.write('chat_command', { command }); return {} },
 
@@ -147,6 +148,12 @@ const OPS = {
     client.write('entity_action', { entityId: self.id, actionId: on ? 'start_sneaking' : 'stop_sneaking', jumpBoost: 0 })
     return {}
   },
+
+  // 쓰던 아이템을 놓는다(활·방패·먹다 말기)
+  async release () { client.write('block_dig', { status: 5, location: xyz([0, 0, 0]), face: 0, sequence: 0 }); return {} },
+
+  // 꾸러미의 고른 칸(1.21.3 부터). index -1 은 고르지 않음
+  async select_bundle ({ slot, index }) { client.write('select_bundle_item', { slotId: slot, selectedItemIndex: index }); return {} },
 
   // 가장 가까운 그 종류 엔티티. mouse 0=상호작용, 1=공격
   async use_entity ({ type, mouse = 0, hand = 0, sneaking = false }) {

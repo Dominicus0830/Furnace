@@ -1,6 +1,6 @@
 package ca.spottedleaf.moonrise.common.util;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
+import ca.spottedleaf.concurrentutil.util.Priority;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -24,34 +24,34 @@ public final class ChunkSystem {
 
     private ChunkSystem() {}
 
-    private static void check(final PrioritisedExecutor.Priority priority) {
-        if (!PrioritisedExecutor.Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority " + priority);
+    private static void check(final Priority priority) {
+        if (!Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority " + priority);
     }
 
     public static void scheduleChunkTask(final ServerLevel level, final int chunkX, final int chunkZ, final Runnable run) {
-        scheduleChunkTask(level, chunkX, chunkZ, run, PrioritisedExecutor.Priority.NORMAL);
+        scheduleChunkTask(level, chunkX, chunkZ, run, Priority.NORMAL);
     }
 
     /** 그 청크의 주인 region 스레드에서 돌린다(Paper: 주 스레드의 청크 작업 줄). */
-    public static void scheduleChunkTask(final ServerLevel level, final int chunkX, final int chunkZ, final Runnable run, final PrioritisedExecutor.Priority priority) {
+    public static void scheduleChunkTask(final ServerLevel level, final int chunkX, final int chunkZ, final Runnable run, final Priority priority) {
         check(priority);
         NmsChunkLoads.runAtChunk(level, chunkX, chunkZ, run);
     }
 
     /** gen 이 거짓이면 저장된 청크가 toStatus 에 이를 때만 불러오고, 아니면 onComplete 에 null 을 준다. */
     public static void scheduleChunkLoad(final ServerLevel level, final int chunkX, final int chunkZ, final boolean gen, final ChunkStatus toStatus, final boolean addTicket,
-                                         final PrioritisedExecutor.Priority priority, final Consumer<ChunkAccess> onComplete) {
+                                         final Priority priority, final Consumer<ChunkAccess> onComplete) {
         check(priority);
         NmsChunkLoads.schedule(level, chunkX, chunkZ, gen, toStatus, addTicket, onComplete);
     }
 
     public static void scheduleChunkLoad(final ServerLevel level, final int chunkX, final int chunkZ, final ChunkStatus toStatus, final boolean addTicket,
-                                         final PrioritisedExecutor.Priority priority, final Consumer<ChunkAccess> onComplete) {
+                                         final Priority priority, final Consumer<ChunkAccess> onComplete) {
         scheduleChunkLoad(level, chunkX, chunkZ, true, toStatus, addTicket, priority, onComplete);
     }
 
     public static void scheduleTickingState(final ServerLevel level, final int chunkX, final int chunkZ, final FullChunkStatus toStatus, final boolean addTicket,
-                                            final PrioritisedExecutor.Priority priority, final Consumer<LevelChunk> onComplete) {
+                                            final Priority priority, final Consumer<LevelChunk> onComplete) {
         check(priority);
         NmsChunkLoads.scheduleTicking(level, chunkX, chunkZ, toStatus, addTicket, onComplete);
     }

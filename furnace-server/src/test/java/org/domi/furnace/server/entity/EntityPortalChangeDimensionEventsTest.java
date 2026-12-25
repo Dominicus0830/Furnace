@@ -40,7 +40,7 @@ class EntityPortalChangeDimensionEventsTest {
         @Override public boolean isLevelEnabled(String dimension) { return true; }
 
         @Override
-        public void travel(PortalTravel plan, BiConsumer<ChunkLevel, DimensionTransition> arrive) {
+        public void travel(PortalTravel plan, BiConsumer<ChunkLevel, TeleportTransition> arrive) {
             travels++;
             ChunkLevel lvl = plan.targetDimension().equals(target.dimension) ? target : source;
             arrive.accept(lvl, plan.complete().apply(lvl));
@@ -177,9 +177,9 @@ class EntityPortalChangeDimensionEventsTest {
     @Test
     void redirectedTransitionMovesOnlyAnArrivalTicket() {
         var lvl = new DimensionTestLevel(EndPortalBlock.THE_END);
-        var end = DimensionTransition.portal(lvl, 100.5, 49, 0.5, 0, 0, 0, 90f, 0f);
+        var end = TeleportTransition.portal(lvl, 100.5, 49, 0.5, 90f, 0f, 0);
         assertEquals(new Pos(7, 50, -3), end.redirected(lvl, 7.2, 50, -2.5, 0, 0, 0, 0f, 0f).ticketPos(), "PLACE_PORTAL_TICKET 은 도착 칸");
-        var found = new DimensionTransition(lvl, 3.5, 70, 3.5, 0, 0, 0, 0f, 0f, true, new Pos(3, 70, 2), false);
+        var found = new TeleportTransition(lvl, 3.5, 70, 3.5, 0, 0, 0, 0f, 0f, true, new Pos(3, 70, 2), false);
         assertEquals(new Pos(3, 70, 2), found.redirected(lvl, 50, 70, 50, 0, 0, 0, 0f, 0f).ticketPos(), "찾은 지옥문 칸 티켓은 그대로");
         assertTrue(found.redirected(lvl, 50, 70, 50, 0, 0, 0, 0f, 0f).portalSound(), "도착 뒤 소리도 그대로");
     }

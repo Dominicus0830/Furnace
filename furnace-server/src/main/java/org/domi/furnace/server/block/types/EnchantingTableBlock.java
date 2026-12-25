@@ -33,6 +33,6 @@ public class EnchantingTableBlock extends BaseEntityBlock {
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         player.openEnchanting(pos);   // TODO(블록 엔티티): 화면 이름은 블록 엔티티의 사용자 이름
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 }

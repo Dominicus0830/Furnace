@@ -46,8 +46,10 @@ public final class ChestBlockEntity extends org.domi.furnace.server.block.entity
     @Override protected void openerCountChanged(BlockLevel level, Pos pos, int state, int old, int now) {
         level.blockEvent(pos, B.block(state), 1, now);
         if (type().equals("minecraft:trapped_chest")) {   // TrappedChestBlockEntity: 여는 수가 신호가 된다
-            level.updateNeighborsAt(pos, B.block(state));
-            level.updateNeighborsAt(pos.below(), B.block(state));
+            var o = org.domi.furnace.server.block.ExperimentalRedstoneUtils.initialOrientation(level,
+                    org.domi.furnace.server.block.Dir.opposite(org.domi.furnace.server.block.Dir.byName(B.prop("facing").valueName(state))), org.domi.furnace.server.block.Dir.UP);
+            level.updateNeighborsAt(pos, B.block(state), o);
+            level.updateNeighborsAt(pos.below(), B.block(state), o);
         }
     }
 

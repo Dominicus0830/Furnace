@@ -13,6 +13,9 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.item.ItemEntity")
 public final class ItemEntity extends Entity {
+    /** ItemEntity.ignoreExplosion: 블록 같은 엔티티를 건드리지 않는 폭발은 지나간다. */
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return !explosion.shouldAffectBlocklikeEntities(); }
+
     @Override public boolean isAttackable() { return false; }
 
 
@@ -61,10 +64,10 @@ public final class ItemEntity extends Entity {
         entityData.define(DATA_ITEM, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
     }
 
-    /** 바닐라 ItemEntity.getName: 커스텀 이름, 없으면 든 아이템의 번역 이름. */
+    /** 바닐라 ItemEntity.getName: 커스텀 이름, 없으면 든 아이템의 이름(ItemStack.getItemName — item_name 까지 본다). */
     @Override public org.domi.furnace.api.text.Text getName() {
         var n = getCustomName();
-        return n != null ? n : org.domi.furnace.api.text.Text.translatable(org.domi.furnace.server.item.ItemNames.descriptionId(getItem()));
+        return n != null ? n : org.domi.furnace.server.item.ItemNames.name(getItem());
     }
 
     public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ITEM); }
@@ -115,8 +118,12 @@ public final class ItemEntity extends Entity {
     @Override
     protected double defaultGravity() { return 0.04; }
 
+    /** 타 없어질 때는 늘, 그 전에는 10틱마다. */
     @Override
-    public boolean fireImmune() { return ItemTools.fireResistant(getItem()) || super.fireImmune(); }
+    protected boolean shouldPlayLavaHurtSound() { return health <= 0 || tickCount % 10 == 0; }
+
+    @Override
+    public boolean fireImmune() { return !ItemTools.canBeHurtBy(getItem(), "in_fire") || super.fireImmune(); }
 
     /** 아이템은 0.999999 아래 블록의 미끄러움을 본다. */
     @Override
@@ -145,6 +152,7 @@ public final class ItemEntity extends Entity {
         if (noPhysics) moveTowardsClosestSpace(x(), (boundingBox().minY() + boundingBox().maxY()) / 2.0, z());
         if (!onGround() || vx() * vx() + vz() * vz() > 1.0E-5F || (tickCount + id()) % 4 == 0) {
             move(MOVER_SELF, vx(), vy(), vz());
+            applyEffectsFromBlocks();
             float f = 0.98F;
             if (frictionState == 1) f = 1.0F;
             else if (onGround()) f = frictionBelow() * 0.98F;
@@ -244,9 +252,9 @@ public final class ItemEntity extends Entity {
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
+        if (!level.gameRule("mobGriefing") && attacker instanceof Mob) return false;
         ItemStack s = getItem();
-        if (!s.isEmpty() && "minecraft:nether_star".equals(ItemTools.itemName(s)) && source.explosion()) return false;
-        if (source.fire() && ItemTools.fireResistant(s)) return false;   // canBeHurtBy
+        if (!ItemTools.canBeHurtBy(s, source.type())) return false;
         if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper: 취소나 0 피해면 그대로(체력은 받은 값으로 깎는다)
         markHurt();
         health = (int) ((float) health - amount);

@@ -6,7 +6,6 @@ import java.util.Map;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.server.item.ItemTools;
-import org.domi.furnace.server.item.RepairMaterials;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.world.inventory.AnvilMenu")
@@ -16,6 +15,7 @@ public class AnvilMenu extends ItemCombinerMenu {
 
     private final DataSlot cost = DataSlot.standalone();
     private int repairItemCountCost;
+    private boolean onlyRenaming;
     private String itemName;
 
     public AnvilMenu(int containerId, Container playerInventory, MenuPlayer player, int[] blockPos, BlockAccess access) {
@@ -50,15 +50,15 @@ public class AnvilMenu extends ItemCombinerMenu {
     @Override
     public void onTake(MenuPlayer p, ItemStack stack) {
         if (!p.isCreative()) p.giveExperienceLevels(-cost.get());
-        inputSlots.set(0, ItemStack.EMPTY);
         if (repairItemCountCost > 0) {
             ItemStack add = inputSlots.get(1);
             if (!add.isEmpty() && add.count() > repairItemCountCost) inputSlots.set(1, add.withCount(add.count() - repairItemCountCost));
             else inputSlots.set(1, ItemStack.EMPTY);
-        } else {
+        } else if (!onlyRenaming) {
             inputSlots.set(1, ItemStack.EMPTY);
         }
         cost.set(0);
+        inputSlots.set(0, ItemStack.EMPTY);
         access.anvilUsed(p.isCreative());
     }
 
@@ -106,6 +106,7 @@ public class AnvilMenu extends ItemCombinerMenu {
     @Override
     public void createResult() {
         ItemStack input = inputSlots.get(0);
+        onlyRenaming = false;
         cost.set(1);
         int levelCost = 0;
         long baseCost = 0L;
@@ -119,7 +120,7 @@ public class AnvilMenu extends ItemCombinerMenu {
         if (!addition.isEmpty()) {
             boolean bookLike = ItemTools.component(addition, EnchantTools.STORED) != null
                     || "minecraft:enchanted_book".equals(ItemTools.itemName(addition));
-            if (ItemTools.isDamageable(result) && RepairMaterials.isValidRepairItem(input, addition)) {
+            if (ItemTools.isDamageable(result) && ItemTools.isValidRepairItem(input, addition)) {
                 int d = Math.min(ItemTools.damage(result), ItemTools.maxDamage(result) / 4);
                 if (d <= 0) { empty(); return; }
                 int n;
@@ -184,10 +185,13 @@ public class AnvilMenu extends ItemCombinerMenu {
             levelCost += 1;
             result = ItemTools.with(result, "minecraft:custom_name", null);
         }
-        int total = (int) Math.max(0L, Math.min(baseCost + levelCost, Integer.MAX_VALUE));
+        int total = levelCost <= 0 ? 0 : Math.clamp(baseCost + levelCost, 0, Integer.MAX_VALUE);
         cost.set(total);
         if (levelCost <= 0) result = ItemStack.EMPTY;
-        if (renameCost == levelCost && renameCost > 0 && cost.get() >= maximumRepairCost) cost.set(maximumRepairCost - 1);
+        if (renameCost == levelCost && renameCost > 0) {
+            if (cost.get() >= maximumRepairCost) cost.set(maximumRepairCost - 1);
+            onlyRenaming = true;
+        }
         if (cost.get() >= maximumRepairCost && !player.isCreative()) result = ItemStack.EMPTY;
         if (!result.isEmpty()) {
             int rc = repairCost(result);

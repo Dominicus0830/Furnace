@@ -376,11 +376,11 @@ class MobEventHooksTest {
         };
         level.setBlock(at, B.defaultState("minecraft:stone_pressure_plate"), 3);
         var cow = put(level, new Cow(level, level.nextEntityId()), 0.5, 0.5);
-        cow.checkInsideBlocks();
+        cow.applyEffectsFromBlocks();
         assertEquals(List.of(at), seen, "공기 칸에는 부르지 않는다");
         assertEquals("minecraft:stone_pressure_plate[powered=false]", org.domi.furnace.server.block.Blocks.get().describe(level.getBlockState(at)));
         allow[0] = true;
-        cow.checkInsideBlocks();
+        cow.applyEffectsFromBlocks();
         assertEquals("minecraft:stone_pressure_plate[powered=true]", org.domi.furnace.server.block.Blocks.get().describe(level.getBlockState(at)));
     }
 

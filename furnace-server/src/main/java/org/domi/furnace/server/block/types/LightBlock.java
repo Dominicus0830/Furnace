@@ -22,7 +22,7 @@ public class LightBlock extends BlockBehavior {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (player.canUseGameMasterBlocks()) {
             level.setBlock(pos, LEVEL.cycle(state), 2);
-            return InteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS_SERVER;
         }
         return InteractionResult.CONSUME;
     }

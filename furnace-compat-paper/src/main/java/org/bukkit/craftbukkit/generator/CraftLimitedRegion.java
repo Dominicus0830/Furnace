@@ -128,7 +128,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
             throw new UnsupportedFeature("LimitedRegion#spawn(" + clazz.getSimpleName() + ")", "only living entities can be spawned in a region being generated yet (T-218)");
         }
         net.minecraft.world.entity.Entity nms = net.minecraft.world.entity.EntityType
-                .create(net.minecraft.nbt.CompoundTag.fromFurnace(made), ((org.bukkit.craftbukkit.CraftWorld) world).getHandle())
+                .create(net.minecraft.nbt.CompoundTag.fromFurnace(made), ((org.bukkit.craftbukkit.CraftWorld) world).getHandle(), net.minecraft.world.entity.EntitySpawnReason.COMMAND)
                 .orElseThrow(() -> new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName()));
         Object bukkit = nms.getBukkitEntity();
         if (!clazz.isInstance(bukkit)) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());

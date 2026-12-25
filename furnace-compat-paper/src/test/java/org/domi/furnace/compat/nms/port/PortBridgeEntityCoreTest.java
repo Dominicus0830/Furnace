@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -74,7 +75,7 @@ class PortBridgeEntityCoreTest {
     }
 
     Entity spawn(EntityType<?> type) {
-        Entity e = type.create(level);
+        Entity e = type.create(level, EntitySpawnReason.COMMAND);
         e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         spawned.add(e);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
@@ -442,7 +443,7 @@ class PortBridgeEntityCoreTest {
         assertTrue(on(sSt::isSmall));
 
         // 화살은 한 틱 뒤 땅에 박혀 사라지므로 틱 없이 바로 쓴다
-        Entity arrow = EntityType.ARROW.create(level);
+        Entity arrow = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
         arrow.setPos(new Vec3(at.x() + 0.5, at.y() + 5, at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(arrow, SpawnReason.CUSTOM)));
         var sA = serverOf(arrow, org.domi.furnace.server.entity.AbstractArrow.class);
@@ -539,7 +540,7 @@ class PortBridgeEntityCoreTest {
         assertEquals(42, (int) on(() -> EntityCorePorts.WitherBoss$getAlternativeTarget(wither, 1)));
         run(() -> sW.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));
 
-        Entity boat = spawn(EntityType.BOAT);
+        Entity boat = spawn(EntityType.OAK_BOAT);
         var sB = serverOf(boat, org.domi.furnace.server.entity.Boat.class);
         run(() -> EntityCorePorts.AbstractBoat$setPaddleState(boat, true, false));
         assertEquals(on(() -> sB.getPaddleState(0)), on(() -> EntityCorePorts.AbstractBoat$getPaddleState(boat, 0)));
@@ -561,7 +562,7 @@ class PortBridgeEntityCoreTest {
     }
 
     Entity spawnNoTick(EntityType<?> type) {
-        Entity e = type.create(level);
+        Entity e = type.create(level, EntitySpawnReason.COMMAND);
         e.setPos(new Vec3(at.x() + 0.5, at.y() + 3, at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         return e;
@@ -669,7 +670,7 @@ class PortBridgeEntityCoreTest {
         var sW = serverOf(wolf, org.domi.furnace.server.entity.Wolf.class);
         assertEquals(on(sW::canBeLeashed), on(() -> EntityCorePorts.Wolf$canBeLeashed(wolf)));
 
-        Entity arrow = EntityType.ARROW.create(level);
+        Entity arrow = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
         arrow.setPos(new Vec3(at.x() + 0.5, at.y() + 5, at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(arrow, SpawnReason.CUSTOM)));
         var sAr = serverOf(arrow, org.domi.furnace.server.entity.AbstractArrow.class);

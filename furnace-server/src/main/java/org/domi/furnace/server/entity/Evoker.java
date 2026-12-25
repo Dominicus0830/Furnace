@@ -30,6 +30,7 @@ public class Evoker extends SpellcasterIllager {
 
     @Override
     protected void registerGoals() {
+        // 1.21.3: 삐걱대는 것(Creaking) 피하기 목표는 새 몹 묶음에서 넣는다
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new EvokerCastingSpellGoal());
@@ -47,11 +48,10 @@ public class Evoker extends SpellcasterIllager {
     }
 
     @Override
-    public boolean isAlliedTo(Targetable other) {
-        if (other == null) return false;
+    public boolean considersEntityAsAlly(Targetable other) {
         if (other == this) return true;
-        if (super.isAlliedTo(other)) return true;
-        return other instanceof Vex v ? v.getOwner() != null && isAlliedTo(v.getOwner()) : false;
+        if (super.considersEntityAsAlly(other)) return true;
+        return other instanceof Vex v ? v.getOwner() != null && considersEntityAsAlly(v.getOwner()) : false;
     }
 
     @Override public void applyRaidBuffs(int wave, boolean captain) { }

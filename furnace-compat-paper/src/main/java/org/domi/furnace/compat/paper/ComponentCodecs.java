@@ -40,19 +40,6 @@ public final class ComponentCodecs {
         m.put("nutrition", c.getInt("nutrition"));
         m.put("saturation", c.getFloat("saturation"));
         m.put("can-always-eat", c.getBoolean("can_always_eat"));
-        m.put("eat-seconds", c.contains("eat_seconds") ? c.getFloat("eat_seconds") : 1.6f);
-        if (c.contains("using_converts_to")) m.put("using-converts-to", stackOf(c.getCompound("using_converts_to")));
-        List<FoodComponent.FoodEffect> effects = new ArrayList<>();
-        for (Object o : c.getList("effects").values()) {
-            if (!(o instanceof NbtCompound e)) continue;
-            PotionEffect p = effectOf(e.getCompound("effect"));
-            if (p == null) continue;
-            Map<String, Object> em = new LinkedHashMap<>();
-            em.put("effect", p);
-            em.put("probability", e.contains("probability") ? e.getFloat("probability") : 1f);
-            effects.add(new CraftFoodComponent.CraftFoodEffect(em));
-        }
-        m.put("effects", effects);
         return new CraftFoodComponent(m);
     }
 
@@ -61,17 +48,6 @@ public final class ComponentCodecs {
         c.putInt("nutrition", f.getNutrition());
         c.putFloat("saturation", f.getSaturation());
         if (f.canAlwaysEat()) c.putBoolean("can_always_eat", true);
-        if (f.getEatSeconds() != 1.6f) c.putFloat("eat_seconds", f.getEatSeconds());
-        ItemStack conv = f.getUsingConvertsTo();
-        if (conv != null) c.putCompound("using_converts_to", compoundOf(conv));
-        NbtList list = new NbtList();
-        for (FoodComponent.FoodEffect e : f.getEffects()) {
-            NbtCompound ec = new NbtCompound();
-            ec.putCompound("effect", compoundOf(e.getEffect()));
-            if (e.getProbability() != 1f) ec.putFloat("probability", e.getProbability());
-            list.add(ec);
-        }
-        if (!list.isEmpty()) c.putList("effects", list);
         return Snbt.write(c);
     }
 

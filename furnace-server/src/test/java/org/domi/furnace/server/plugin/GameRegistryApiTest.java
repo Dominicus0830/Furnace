@@ -130,8 +130,11 @@ class GameRegistryApiTest {
         assertEquals(List.of("#minecraft:is_savanna"), api.wolfVariant("minecraft:spotted").orElseThrow().biomes());
         assertEquals("minecraft:entity/wolf/wolf_spotted_tame", api.wolfVariant("minecraft:spotted").orElseThrow().tameTexture());
         assertTrue(api.wolfVariant("other:wolf").isEmpty());
-        assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 3, "game:big"), api.paintingVariant("game:big").orElseThrow());
-        assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 2, "minecraft:fighters"), api.paintingVariant("minecraft:fighters").orElseThrow());
+        assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 3, "game:big", org.domi.furnace.api.text.Text.text("Big"), org.domi.furnace.api.text.Text.text("Dom")), api.paintingVariant("game:big").orElseThrow());
+        // 1.21.2 부터 바닐라 그림에도 제목(노랑)·지은이(회색)가 있다
+        assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 2, "minecraft:fighters",
+                org.domi.furnace.api.text.Text.translatable("painting.minecraft.fighters.title").color(org.domi.furnace.api.text.NamedTextColor.YELLOW),
+                org.domi.furnace.api.text.Text.translatable("painting.minecraft.fighters.author").color(org.domi.furnace.api.text.NamedTextColor.GRAY)), api.paintingVariant("minecraft:fighters").orElseThrow());
         assertTrue(api.paintingVariant("minecraft:nope").isEmpty());
         // 마법부여 정의: 플러그인 정의를 JSON 으로 낸 것을 다시 읽으면 같은 값(효과 빼고). 이 시험엔 바닐라 팩이 없어 바닐라 항목은 정의가 없다
         assertEquals(org.domi.furnace.api.registry.EnchantmentDefinition.builder(org.domi.furnace.api.text.Text.text("Zap"))

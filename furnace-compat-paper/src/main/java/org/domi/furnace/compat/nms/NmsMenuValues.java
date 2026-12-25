@@ -12,7 +12,7 @@ public final class NmsMenuValues {
     public static Holder effect(String name) {
         if (name.isEmpty()) return null;
         net.minecraft.core.Registry r = BuiltInRegistries.MOB_EFFECT;
-        return (Holder) r.getHolder(ResourceLocation.parse(name)).orElseThrow();
+        return (Holder) r.get(ResourceLocation.parse(name)).orElseThrow();
     }
 
     public static String effectName(java.util.Optional<?> effect) {

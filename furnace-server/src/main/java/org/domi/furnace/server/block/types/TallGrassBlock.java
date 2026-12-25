@@ -15,14 +15,18 @@ public class TallGrassBlock extends BushBlock implements BonemealableBlock {
     public TallGrassBlock(int block) { super(block); }
 
     @Override
-    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return true; }
+    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) {
+        return B.canSurvive(B.defaultState(grownBlock(state)), level, pos) && level.isEmptyBlock(pos.above());
+    }
 
     @Override
     public boolean isBonemealSuccess(BlockLevel level, RandomSource random, Pos pos, int state) { return true; }
 
     @Override
     public void performBonemeal(BlockLevel level, RandomSource random, Pos pos, int state) {
-        int d = B.defaultState(B.is(state, FERN) ? LARGE_FERN : TALL_GRASS);
-        if (B.canSurvive(d, level, pos) && level.isEmptyBlock(pos.above())) DoublePlantBlock.placeAt(level, d, pos, 2);
+        DoublePlantBlock.placeAt(level, B.defaultState(grownBlock(state)), pos, 2);
     }
+
+    /** getGrownBlock: 고사리는 큰 고사리, 풀은 큰 풀. */
+    private static int grownBlock(int state) { return B.is(state, FERN) ? LARGE_FERN : TALL_GRASS; }
 }

@@ -71,7 +71,6 @@ public final class NmsPlayerRestore {
         NmsFoodFields.saturationLevel(to, NmsFoodFields.saturationLevel(from));
         NmsFoodFields.exhaustionLevel(to, NmsFoodFields.exhaustionLevel(from));
         NmsFoodFields.tickTimer(to, NmsFoodFields.tickTimer(from));
-        NmsFoodFields.lastFoodLevel(to, NmsFoodFields.lastFoodLevel(from));
         NmsFoodFields.saturatedRegenRate(to, NmsFoodFields.saturatedRegenRate(from));
         NmsFoodFields.unsaturatedRegenRate(to, NmsFoodFields.unsaturatedRegenRate(from));
         NmsFoodFields.starvationRate(to, NmsFoodFields.starvationRate(from));

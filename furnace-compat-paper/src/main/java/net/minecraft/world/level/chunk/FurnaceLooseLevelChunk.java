@@ -53,7 +53,7 @@ final class FurnaceLooseLevelChunk {
                 if (be != null) c.addAndRegisterBlockEntity(be);
             }
         }
-        c.setUnsaved(true);
+        c.markUnsaved();
         return old;
     }
 

@@ -52,7 +52,7 @@ public final class NmsBiomeDefs {
     public static Holder<SoundEvent> sound(String id) {
         ResourceLocation loc = ResourceLocation.parse(id);
         try {
-            Optional<Holder.Reference<SoundEvent>> h = NmsSounds.registry().getHolder(loc);
+            Optional<Holder.Reference<SoundEvent>> h = NmsSounds.registry().get(loc);
             if (h.isPresent()) return h.get();
         } catch (RuntimeException | LinkageError noRegistry) {
             // 서버 없이 만든 시험 값
@@ -61,14 +61,14 @@ public final class NmsBiomeDefs {
     }
 
     static String soundId(Holder<SoundEvent> h) {
-        return h.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> h.value().getLocation().toString());
+        return h.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> h.value().location().toString());
     }
 
     /** 색만 든 효과에 서버 정의의 소리·음악·입자를 더한다. */
     public static BiomeSpecialEffects withSounds(BiomeSpecialEffects colors, BiomeDefinition d) {
         Optional<AmbientParticleSettings> particle = Optional.empty();
         if (d.ambientParticle() != null) {
-            var type = NmsParticles.registry().get(ResourceLocation.parse(d.ambientParticle().type()));
+            var type = NmsParticles.registry().getValue(ResourceLocation.parse(d.ambientParticle().type()));
             if (type instanceof net.minecraft.core.particles.ParticleOptions o) particle = Optional.of(new AmbientParticleSettings(o, d.ambientParticle().probability()));
         }
         var mood = d.moodSound();

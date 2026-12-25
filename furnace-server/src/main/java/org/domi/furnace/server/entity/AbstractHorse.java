@@ -187,6 +187,10 @@ public abstract class AbstractHorse extends Animal {
 
     protected String getSaddleSoundEvent() { return "entity.horse.saddle"; }
 
+    /** 길들였으면 말 갑옷은 줍기와 상관없이 입힐 수 있다. */
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.BODY && isTamed() || super.canDispenserEquipIntoSlot(slot); }
+
     /** getControllingPassenger: 안장이 있고 첫 승객이 플레이어면 그가 조종한다. */
     @Override
     public Rider getControllingPassenger() {

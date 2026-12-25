@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
-import ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread;
+import ca.spottedleaf.concurrentutil.util.Priority;
+import ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -34,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * NMS shim 5e: voxy 가 먼 거리 지형을 디스크에서 읽는 두 길 — 바닐라 {@code ChunkMap#read}(설정 background_priority 끔)와 Paper moonrise
- * {@code RegionFileIOThread#loadDataAsync}(기본). 디스크에 저장된 청크 NBT 를 바닐라 꼴 그대로 돌려주는가, 없는 청크는 빈 값인가.
+ * {@code MoonriseRegionFileIO#loadDataAsync}(기본). 디스크에 저장된 청크 NBT 를 바닐라 꼴 그대로 돌려주는가, 없는 청크는 빈 값인가.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsChunkDiskReadTest {
@@ -98,20 +98,20 @@ class NmsChunkDiskReadTest {
     @Test
     void moonriseLoadDataAsyncCallsBackWithTheStoredChunk() throws Exception {
         CompletableFuture<Object[]> got = new CompletableFuture<>();
-        var c = RegionFileIOThread.loadDataAsync(level, cx, cz, RegionFileIOThread.RegionFileType.CHUNK_DATA,
-                (tag, err) -> got.complete(new Object[] {tag, err}), false, PrioritisedExecutor.Priority.LOW);
+        var c = MoonriseRegionFileIO.loadDataAsync(level, cx, cz, MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
+                (tag, err) -> got.complete(new Object[] {tag, err}), false, Priority.LOW);
         Object[] r = got.get(60, TimeUnit.SECONDS);
         assertNull(r[1]);
         assertStoredChunk((CompoundTag) r[0]);
         assertFalse(c.cancel(), "이미 불린 뒤라 취소되지 않는다");
         // 없는 청크: 콜백은 (null, null)
         CompletableFuture<Object[]> none = new CompletableFuture<>();
-        RegionFileIOThread.loadDataAsync(level, 4000, 4000, RegionFileIOThread.RegionFileType.CHUNK_DATA, (tag, err) -> none.complete(new Object[] {tag, err}), false);
+        MoonriseRegionFileIO.loadDataAsync(level, 4000, 4000, MoonriseRegionFileIO.RegionFileType.CHUNK_DATA, (tag, err) -> none.complete(new Object[] {tag, err}), false);
         Object[] n = none.get(60, TimeUnit.SECONDS);
         assertNull(n[0]);
         assertNull(n[1]);
-        assertThrows(IllegalArgumentException.class, () -> RegionFileIOThread.loadDataAsync(level, cx, cz, RegionFileIOThread.RegionFileType.CHUNK_DATA,
-                (tag, err) -> {}, false, PrioritisedExecutor.Priority.COMPLETING));
+        assertThrows(IllegalArgumentException.class, () -> MoonriseRegionFileIO.loadDataAsync(level, cx, cz, MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
+                (tag, err) -> {}, false, Priority.COMPLETING));
     }
 
     /** 콜백은 IO 차례(저장도 맡는다) 밖에서 돈다 — 콜백 안에서 같은 파일을 이어 읽어도 막히지 않는다. */
@@ -119,10 +119,10 @@ class NmsChunkDiskReadTest {
     void callbacksRunOffTheIoLane() throws Exception {
         CompletableFuture<String> thread = new CompletableFuture<>();
         CompletableFuture<CompoundTag> nested = new CompletableFuture<>();
-        RegionFileIOThread.loadDataAsync(level, cx, cz, RegionFileIOThread.RegionFileType.CHUNK_DATA, (tag, err) -> {
+        MoonriseRegionFileIO.loadDataAsync(level, cx, cz, MoonriseRegionFileIO.RegionFileType.CHUNK_DATA, (tag, err) -> {
             thread.complete(Thread.currentThread().getName());
             try {   // 같은 청크(같은 파일·같은 IO 차례)를 콜백 안에서 막고 다시 읽는다
-                nested.complete(RegionFileIOThread.loadData(level, cx, cz, RegionFileIOThread.RegionFileType.CHUNK_DATA, PrioritisedExecutor.Priority.NORMAL));
+                nested.complete(MoonriseRegionFileIO.loadData(level, cx, cz, MoonriseRegionFileIO.RegionFileType.CHUNK_DATA, Priority.NORMAL));
             } catch (Throwable t) {
                 nested.completeExceptionally(t);
             }
@@ -137,22 +137,21 @@ class NmsChunkDiskReadTest {
 
     @Test
     void moonriseLoadDataBlocksForTheStoredChunk() throws Exception {
-        assertStoredChunk(RegionFileIOThread.loadData(level, cx, cz, RegionFileIOThread.RegionFileType.CHUNK_DATA, PrioritisedExecutor.Priority.BLOCKING));
-        assertNull(RegionFileIOThread.loadData(level, 4000, 4000, RegionFileIOThread.RegionFileType.POI_DATA, PrioritisedExecutor.Priority.NORMAL));
-        assertFalse(RegionFileIOThread.isRegionFileThread());
+        assertStoredChunk(MoonriseRegionFileIO.loadData(level, cx, cz, MoonriseRegionFileIO.RegionFileType.CHUNK_DATA, Priority.BLOCKING));
+        assertNull(MoonriseRegionFileIO.loadData(level, 4000, 4000, MoonriseRegionFileIO.RegionFileType.POI_DATA, Priority.NORMAL));
     }
 
     @Test
     void prioritiesLikePaper() {
-        assertEquals(-1, PrioritisedExecutor.Priority.COMPLETING.priority);
-        assertEquals(0, PrioritisedExecutor.Priority.BLOCKING.priority);
-        assertEquals(8, PrioritisedExecutor.Priority.IDLE.priority);
-        assertEquals(10, PrioritisedExecutor.Priority.TOTAL_PRIORITIES);
-        assertEquals(9, PrioritisedExecutor.Priority.TOTAL_SCHEDULABLE_PRIORITIES);
-        assertEquals(4, PrioritisedExecutor.Priority.NORMAL.priority);
-        assertSame(PrioritisedExecutor.Priority.NORMAL, PrioritisedExecutor.Priority.getPriority(4));
-        assertSame(PrioritisedExecutor.Priority.HIGH, PrioritisedExecutor.Priority.max(PrioritisedExecutor.Priority.HIGH, PrioritisedExecutor.Priority.LOW));
-        assertTrue(PrioritisedExecutor.Priority.HIGH.isHigherPriority(PrioritisedExecutor.Priority.LOW));
-        assertFalse(PrioritisedExecutor.Priority.isValidPriority(PrioritisedExecutor.Priority.COMPLETING));
+        assertEquals(-1, Priority.COMPLETING.priority);
+        assertEquals(0, Priority.BLOCKING.priority);
+        assertEquals(8, Priority.IDLE.priority);
+        assertEquals(10, Priority.TOTAL_PRIORITIES);
+        assertEquals(9, Priority.TOTAL_SCHEDULABLE_PRIORITIES);
+        assertEquals(4, Priority.NORMAL.priority);
+        assertSame(Priority.NORMAL, Priority.getPriority(4));
+        assertSame(Priority.HIGH, Priority.max(Priority.HIGH, Priority.LOW));
+        assertTrue(Priority.HIGH.isHigherPriority(Priority.LOW));
+        assertFalse(Priority.isValidPriority(Priority.COMPLETING));
     }
 }

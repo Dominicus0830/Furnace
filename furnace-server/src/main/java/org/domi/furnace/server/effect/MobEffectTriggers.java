@@ -81,7 +81,6 @@ public final class MobEffectTriggers {
                 .withCalculator(WIND_CALC, AbstractWindCharge.GUST_EMITTER_SMALL, AbstractWindCharge.GUST_EMITTER_LARGE, BREEZE_BURST_SOUND);
         if (t.player() != null) e.withSourcePlayer(t.player());
         e.explode();
-        e.finalizeExplosion(true);
     }
 
     // ------------------------------------------------------------------ 거미줄 짜기(weaving)

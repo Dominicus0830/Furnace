@@ -169,7 +169,7 @@ public final class ShimTextValuesProbe {
                 "{chat:{translation_key:\"chat.type.text\",parameters:[\"sender\",\"content\"]},narration:{translation_key:\"x\",parameters:[\"sender\"],style:{italic:1b}}}");
         check("chat type key", "chat.type.text", chat.getClass().getMethod("chat").invoke(chat).toString().replaceAll(".*translationKey=([^,]*),.*", "$1"));
         var synced = (List<?>) Class.forName("net.minecraft.resources.RegistryDataLoader").getField("SYNCHRONIZED_REGISTRIES").get(null);
-        check("synchronized registries", 11, synced.size());
+        check("synchronized registries", 12, synced.size());
         Object enchantment = read(codec("net.minecraft.world.item.enchantment.Enchantment", "DIRECT_CODEC"),
                 "{description:\"Mine\",supported_items:\"minecraft:stone\",weight:5,max_level:2,min_cost:{base:1,per_level_above_first:2},max_cost:{base:3,per_level_above_first:4},"
                         + "anvil_cost:1,slots:[\"any\"]}");

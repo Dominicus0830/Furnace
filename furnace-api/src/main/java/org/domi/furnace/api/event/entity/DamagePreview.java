@@ -1,17 +1,20 @@
-// 서버가 생물 피해에 쓰는 "피해 시점 단계 식"(Paper 1.21.1 LivingEntity.handleEntityDamage 의 단계 식). 서버가 이 식으로 단계 값을 정하고,
+// 서버가 생물 피해에 쓰는 "피해 시점 단계 식"(Paper 1.21.3 LivingEntity.handleEntityDamage 의 단계 식). 서버가 이 식으로 단계 값을 정하고,
 // 피해 이벤트(EntityDamageEvent)에 붙여 Bukkit 호환 계층이 DamageModifier 값과 식을 만든다.
 // 플러그인이 직접 구현하는 것이 아니다(단계 값은 EntityDamageEvent#modifier 로 읽고 바꾼다).
 //
 // 식은 모두 "부를 때"의 엔티티 상태(방어력·효과·장비·방패·흡수 체력)를 읽는다. 맞는 엔티티를 가진 스레드에서, 피해 처리 중에만 부른다.
-// 단계 순서: 얼음 → 투구 → 방패 → 방어력 → 저항 → 마법(보호 인챈트·엔티티 고유) → 흡수. 최종 피해 = 단계 값의 합(Paper getFinalDamage).
+// 단계 순서: 무적 시간 → 얼음 → 투구 → 방패 → 방어력 → 저항 → 마법(보호 인챈트·엔티티 고유) → 흡수. 최종 피해 = 단계 값의 합(Paper getFinalDamage).
 package org.domi.furnace.api.event.entity;
 
 public interface DamagePreview {
 
     /** 단계 번호(Bukkit EntityDamageEvent.DamageModifier 순서). {@link EntityDamageEvent#modifier(int)} 의 칸이다. */
-    int BASE = 0, FREEZING = 1, HARD_HAT = 2, BLOCKING = 3, ARMOR = 4, RESISTANCE = 5, MAGIC = 6, ABSORPTION = 7, COUNT = 8;
+    int BASE = 0, INVULNERABILITY_REDUCTION = 1, FREEZING = 2, HARD_HAT = 3, BLOCKING = 4, ARMOR = 5, RESISTANCE = 6, MAGIC = 7, ABSORPTION = 8, COUNT = 9;
 
-    /** 피해 종류가 minecraft:freeze 인가(이 피해에 얼음 단계가 붙는가). */
+    /** 무적 시간 안에 다시 맞았으면 앞서 받은 피해(그만큼 먼저 뺀다), 아니면 0. */
+    default float windowDamage() { return 0.0F; }
+
+    /** 피해 종류가 #is_freezing 인가(이 피해에 얼음 단계가 붙는가). */
     boolean freezeType();
 
     /** 피해 종류가 #damages_helmet 인가(이 피해에 투구 단계가 붙는가). */
@@ -53,6 +56,10 @@ public interface DamagePreview {
     default double stage(int slot, double f) {
         switch (slot) {
             case BASE: return -0.0;
+            case INVULNERABILITY_REDUCTION: {
+                float last = windowDamage();
+                return last == 0.0F || f < last ? 0.0 : (double) -last;
+            }
             case FREEZING: return freezeExtra() ? -(f - f * 5.0) : -0.0;
             case HARD_HAT: return helmetType() && wearsHelmet() ? -(f - f * 0.75) : -0.0;
             case BLOCKING: return -(blocked() ? f : 0.0);
@@ -62,7 +69,7 @@ public interface DamagePreview {
                 int i = (resistanceAmplifier() + 1) * 5;
                 int j = 25 - i;
                 float f1 = (float) f * (float) j;
-                return -(f - (double) (f1 / 25.0F));
+                return -(f - (double) Math.max(f1 / 25.0F, 0.0F));
             }
             case MAGIC: return -(f - (double) afterMagic((float) f));
             case ABSORPTION: return -Math.max(f - Math.max(f - (double) absorption(), 0.0), 0.0);
@@ -71,28 +78,28 @@ public interface DamagePreview {
     }
 
     /**
-     * 이 피해에 그 단계가 붙는가(Paper CraftEventFactory.handleLivingEntityDamageEvent): BASE·ARMOR·RESISTANCE·MAGIC·ABSORPTION 은 늘,
-     * FREEZING 은 minecraft:freeze 피해만, HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 플레이어만. 붙지 않는 단계의 값은 0 이다.
+     * 이 피해에 그 단계가 붙는가(Paper CraftEventFactory.handleLivingEntityDamageEvent): BASE·INVULNERABILITY_REDUCTION·ARMOR·RESISTANCE·MAGIC·ABSORPTION 은 늘,
+     * FREEZING 은 #is_freezing 피해만, HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 플레이어만. 붙지 않는 단계의 값은 0 이다.
      */
     default boolean included(int slot) {
         switch (slot) {
             case FREEZING: return freezeType();
             case HARD_HAT: return helmetType();
             case BLOCKING: return human();
-            case BASE: case ARMOR: case RESISTANCE: case MAGIC: case ABSORPTION: return true;
+            case BASE: case INVULNERABILITY_REDUCTION: case ARMOR: case RESISTANCE: case MAGIC: case ABSORPTION: return true;
             default: throw new IllegalArgumentException("no such damage modifier: " + slot);
         }
     }
 
     /**
-     * 받은 피해 raw 의 처음 단계 값 8칸(Paper handleEntityDamage): 단계마다 식 값을 float 로 잘라 앞 단계 합에 float 로 더해 가며 다음 단계에 넘긴다.
+     * 받은 피해 raw 의 처음 단계 값 9칸(Paper handleEntityDamage): 단계마다 식 값을 float 로 잘라 앞 단계 합에 float 로 더해 가며 다음 단계에 넘긴다.
      * 붙지 않는 단계는 0(그래도 식은 계산해 다음 단계로 넘긴다 — 몹이 방패로 막으면 BLOCKING 은 빠지고 뒤 단계는 0 에서 계산된다).
      */
     default double[] initial(float raw) {
         double[] m = new double[COUNT];
         m[BASE] = raw;
         float a = raw;
-        for (int slot = FREEZING; slot <= ABSORPTION; slot++) {
+        for (int slot = INVULNERABILITY_REDUCTION; slot <= ABSORPTION; slot++) {
             float v = (float) stage(slot, a);
             if (included(slot)) m[slot] = v;
             a += v;

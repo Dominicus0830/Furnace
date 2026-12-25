@@ -50,11 +50,12 @@ class SchemaPacketBridgeTest {
             }
             // 다리 없는 종류는 값 shim 이 아직 빈 껍데기다(BlockEntityType·MessageSignature.Packed·ChatType.Bound·GlobalPos·ServerLinks.UntrustedEntry)
             // merchant_offers·update_tags 는 E5 에서 서버 범용 코덱이 읽게 됐으나(손 코덱) 아직 다리가 없다
-            assertEquals(Set.of("block_entity_data", "login", "merchant_offers", "respawn", "server_links",
-                    "update_tags"), missing,
+            // explode·조합법 책 셋(1.21.2)은 조합법 표시·입자 값 shim 이 아직 없다
+            assertEquals(Set.of("block_entity_data", "explode", "login", "merchant_offers", "place_ghost_recipe", "recipe_book_add", "recipe_book_settings", "respawn",
+                    "server_links", "update_tags"), missing,
                     "다리 " + bridged.size() + "종: " + bridged);
             // game·common 67(set_score 는 E4c-2 숫자 형식 shim 으로, open_screen 은 MenuType 등록 이름으로) + cookie_request·pong_response(play 연결로도 나가는 cookie·ping 단계)
-            assertEquals(71, bridged.size(), bridged.toString());
+            assertEquals(75, bridged.size(), bridged.toString());
             assertTrue(bridged.containsAll(Set.of("cookie_request", "pong_response", "set_score", "open_screen")), bridged.toString());
         }
     }
@@ -72,8 +73,8 @@ class SchemaPacketBridgeTest {
             }
             // E5 복잡한 종류(입자·폭발·명령 트리·서명 채팅·레시피 둘·발전 과제·번들 구분자)는 서버가 읽게 됐으나 아직 다리가 없다.
             // 청크·빛은 범용 다리가 아니라 손으로 쓴 shim(ChunkPacketBridge, T-182)이 다룬다 — 시험 ChunkPacketShimTest
-            assertEquals(Set.of("boss_event", "bundle_delimiter", "commands", "explode", "level_chunk_with_light", "level_particles", "light_update",
-                    "recipe", "update_advancements", "update_recipes"), missing, "다리 " + bridged.size() + "종: " + bridged);
+            assertEquals(Set.of("boss_event", "bundle_delimiter", "commands", "level_chunk_with_light", "level_particles", "light_update",
+                    "update_advancements", "update_recipes"), missing, "다리 " + bridged.size() + "종: " + bridged);
             assertEquals(Set.of("award_stats", "damage_event", "map_item_data", "move_entity_pos", "move_entity_pos_rot", "move_entity_rot", "player_abilities", "player_chat", "player_look_at",
                     "player_position", "section_blocks_update", "set_equipment", "set_experience", "set_objective", "set_player_team", "stop_sound",
                     "update_attributes"), bridged);
@@ -109,11 +110,11 @@ class SchemaPacketBridgeTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(net.minecraft.network.chat.Component.literal("head"),
                         net.minecraft.network.chat.Component.literal("foot")));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockEventPacket(new net.minecraft.core.BlockPos(2, 3, 4),
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("minecraft:note_block")), 1, 2));
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:note_block")), 1, 2));
                 // 바닐라처럼 명시 와이어 크기로 잘린다: 진행도 -1(u8 → 255 = 지우기), 블록 이벤트 300(u8 → 44), 컨테이너 200(i8 → -56)
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket(777, new net.minecraft.core.BlockPos(5, 6, 7), -1));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockEventPacket(new net.minecraft.core.BlockPos(8, 9, 10),
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("minecraft:chest")), 1, 300));
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:chest")), 1, 300));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(200, 6, 37, item));
                 // 묶음은 번들 하나로
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBundlePacket(List.of(
@@ -145,7 +146,7 @@ class SchemaPacketBridgeTest {
             assertEquals(List.of(1, 2), List.of(block.get("b0"), block.get("b1")));
             assertEquals(255, tp.awaitPacket(PacketTypes.Clientbound.BLOCK_DESTRUCTION, g -> g.entityId() == 777).progress());
             assertEquals(44, tp.awaitPacket(PacketTypes.Clientbound.BLOCK_EVENT, g -> "minecraft:chest".equals(g.get("block"))).get("b1"));
-            assertEquals(-56, tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(37).equals(g.get("slot"))).get("container_id"));
+            assertEquals(200, tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(37).equals(g.get("slot"))).get("container_id"));
             var forget = tp.awaitPacket(PacketTypes.Clientbound.FORGET_LEVEL_CHUNK, g -> Long.valueOf(net.minecraft.world.level.ChunkPos.asLong(100, -7)).equals(g.get("pos")));
             assertNotNull(forget);
             var border = tp.awaitPacket(PacketTypes.Clientbound.SET_CHUNK_CACHE_CENTER, g -> Integer.valueOf(-8).equals(g.get("z")));
@@ -210,27 +211,27 @@ class SchemaPacketBridgeTest {
                 var e = v instanceof net.minecraft.core.Holder<?> h ? (net.minecraft.sounds.SoundEvent) h.value() : (net.minecraft.sounds.SoundEvent) v;
                 var key = sounds.getKey(e);
                 assertNotNull(key, f.getName());
-                assertTrue(sounds.get(key) == e, f.getName());
+                assertTrue(sounds.getValue(key) == e, f.getName());
                 assertTrue(covered.add(key.toString()), "같은 소리 두 번: " + f.getName());
                 n++;
             }
-            assertEquals(1603, n);
+            assertEquals(1628, n);
             for (String id : ids) if (!covered.contains(id)) assertTrue(id.startsWith("minecraft:item.goat_horn.sound."), id);
             assertEquals(8, net.minecraft.sounds.SoundEvents.GOAT_HORN_VARIANT_COUNT);
-            assertEquals("minecraft:entity.pig.ambient", net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getLocation().toString());
+            assertEquals("minecraft:entity.pig.ambient", net.minecraft.sounds.SoundEvents.PIG_AMBIENT.location().toString());
             assertEquals(ids.indexOf("minecraft:ambient.cave"), sounds.getId(net.minecraft.sounds.SoundEvents.AMBIENT_CAVE.value()));
             assertEquals(16f, net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getRange(0.5f));
             assertEquals(32f, net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getRange(2f));
             assertEquals(5f, net.minecraft.sounds.SoundEvent.createFixedRangeEvent(net.minecraft.resources.ResourceLocation.parse("a:b"), 5f).getRange(2f));
             // 기본값 없는 레지스트리(바닐라 MappedRegistry): 모르는 것은 null·-1
-            assertEquals(null, sounds.get(net.minecraft.resources.ResourceLocation.parse("minecraft:nope")));
+            assertEquals(null, sounds.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:nope")));
             assertEquals(-1, sounds.getId(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("a:b"))));
             assertTrue(!(sounds instanceof net.minecraft.core.DefaultedRegistry<?>));
 
             // 효과 39개: 바닐라 이름·순서, 분류·색·즉시 여부는 서버 정의와 같다
             var effects = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT;
             assertEquals(Furnace.server().gameRegistries().builtIn("minecraft:mob_effect"), effects.keySet().stream().map(Object::toString)
-                    .sorted(java.util.Comparator.comparingInt(k -> effects.getId(effects.get(net.minecraft.resources.ResourceLocation.parse(k))))).toList());
+                    .sorted(java.util.Comparator.comparingInt(k -> effects.getId(effects.getValue(net.minecraft.resources.ResourceLocation.parse(k))))).toList());
             var fields = net.minecraft.world.effect.MobEffects.class.getFields();
             assertEquals(39, fields.length);
             for (int i = 0; i < fields.length; i++) {
@@ -248,7 +249,7 @@ class SchemaPacketBridgeTest {
                     "MOOSHROOM_MILK_SUSPICIOUSLY", "BREEZE_WIND_CHARGE_BURST", "BRUSH_SAND_COMPLETED", "MUSIC_BIOME_DEEP_DARK", "APPLY_EFFECT_BAD_OMEN")) {
                 assertNotNull(net.minecraft.sounds.SoundEvents.class.getField(name), name);
             }
-            assertEquals("minecraft:block.sculk.spread", net.minecraft.sounds.SoundEvents.SCULK_BLOCK_SPREAD.getLocation().toString());
+            assertEquals("minecraft:block.sculk.spread", net.minecraft.sounds.SoundEvents.SCULK_BLOCK_SPREAD.location().toString());
             assertTrue(net.minecraft.world.effect.MobEffects.HEAL.value() instanceof net.minecraft.world.effect.InstantenousMobEffect);
             assertTrue(net.minecraft.world.effect.MobEffects.HEAL.value().isInstantenous());
             assertTrue(net.minecraft.world.effect.MobEffects.SATURATION.value().isInstantenous());
@@ -378,8 +379,8 @@ class SchemaPacketBridgeTest {
             var region = new org.domi.furnace.api.world.BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));
             var rl = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) net.minecraft.resources.ResourceLocation::parse;
             var item = net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:iron_helmet", 1), 1);
-            var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:stone")).defaultBlockState();
-            var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:gold_block")).defaultBlockState();
+            var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(rl.apply("minecraft:stone")).defaultBlockState();
+            var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(rl.apply("minecraft:gold_block")).defaultBlockState();
             var game = "net.minecraft.network.protocol.game.";
             server.onRegion(region, () -> {
                 conn.send(construct(net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket.class, true, false, true, false, 0.07f, 0.1f));

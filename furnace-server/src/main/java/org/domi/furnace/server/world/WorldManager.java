@@ -944,7 +944,7 @@ public final class WorldManager {
         World main = dimensions.overworld();
         GameRules rules = main == null ? null : main.gameRules();
         // 파일에 기본값이 아닌 규칙이 있으면 Paper 에서 온 월드의 것 — 버리지 않는다
-        boolean untouched = GameRules.RULES.keySet().stream().allMatch(k -> LevelData.DEFAULT_GAME_RULES.get(k).equals(ld.gameRules.get(k)));
+        boolean untouched = LevelData.DEFAULT_GAME_RULES.entrySet().stream().allMatch(e -> e.getValue().equals(ld.gameRules.get(e.getKey())));
         if (rules != null && untouched) {
             ld.gameRules.clear();
             ld.gameRules.putAll(rules.toStrings());

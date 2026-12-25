@@ -74,11 +74,11 @@ class NmsChunkShimsTest {
 
     @Test
     void heightAccessorMatchesDimension() {
-        assertEquals(-64, level.getMinBuildHeight());
+        assertEquals(-64, level.getMinY());
         assertEquals(384, level.getHeight());
-        assertEquals(320, level.getMaxBuildHeight());
-        assertEquals(-4, level.getMinSection());
-        assertEquals(20, level.getMaxSection());
+        assertEquals(319, level.getMaxY());
+        assertEquals(-4, level.getMinSectionY());
+        assertEquals(19, level.getMaxSectionY());
         assertEquals(24, level.getSectionsCount());
         assertEquals(0, level.getSectionIndex(-64));
         assertEquals(23, level.getSectionIndex(319));

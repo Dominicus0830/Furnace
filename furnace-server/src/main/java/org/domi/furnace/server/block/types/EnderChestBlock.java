@@ -33,7 +33,7 @@ public class EnderChestBlock extends AbstractChestBlock {
             player.awardStat("minecraft:open_enderchest");
             level.angerNearbyPiglins(player, true);
         }
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

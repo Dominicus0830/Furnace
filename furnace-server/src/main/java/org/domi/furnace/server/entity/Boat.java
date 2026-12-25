@@ -66,6 +66,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     private boolean isAboveBubbleColumn, bubbleColumnDirectionIsDown;
 
     private final Type wood;
+    /** 부서질 때 떨어뜨릴 아이템. 처음에는 종류와 이름이 같은 아이템이고, 플러그인이 만든 배는 생성자로 받은 것이다. */
+    private String dropItem;
 
     public Boat(ChunkLevel level, int id) { this(Type.OAK, level, id); }
 
@@ -74,6 +76,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     protected Boat(Type wood, boolean chest, ChunkLevel level, int id) {
         super(EntityType.boat(wood, chest), level, id);
         this.wood = wood;
+        dropItem = type.name();
         // blocksBuilding = true
     }
 
@@ -140,8 +143,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override protected double defaultGravity() { return 0.04; }
 
-    /** getDropItem: 엔티티 종류와 이름이 같은 아이템. */
-    public String dropItem() { return type.name(); }
+    /** getDropItem. */
+    public String dropItem() { return dropItem; }
 
     protected int getMaxPassengers() { return 2; }
 
@@ -161,9 +164,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         Rider r = firstPassenger();
         return r instanceof LivingEntity || r instanceof Player ? r : super.getControllingPassenger();
     }
-
-    /** isControlledByLocalInstance(서버): 플레이어가 조종하면 거짓(클라이언트가 움직인다), 아니면 참. */
-    public boolean isControlledByLocalInstance() { return !(getControllingPassenger() instanceof Player); }
 
     public boolean isUnderWater() { return status == Status.UNDER_WATER || status == Status.UNDER_FLOWING_WATER; }
 
@@ -195,11 +195,15 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         return true;
     }
 
-    /** destroy(source): 지우고 엔티티 드롭 규칙이면 배 아이템(TODO(이름표): 사용자 지정 이름을 아이템 이름으로). attacker 는 부순 쪽(없으면 null). */
+    /** destroy(source): 지우고 엔티티 드롭 규칙이면 배 아이템(붙은 이름은 아이템 이름으로). attacker 는 부순 쪽(없으면 null). */
     protected void destroy(Targetable attacker) {
         kill();
-        if (level.gameRule("doEntityDrops")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", dropItem().substring(10)), 1));
+        if (level.gameRule("doEntityDrops")) spawnAtLocation(VehicleRules.dropWithName(this, dropItem()));
     }
+
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return VehicleRules.ignoreExplosion(level, explosion); }
+
+    @Override public int getDimensionChangingDelay() { return VehicleRules.DIMENSION_CHANGING_DELAY; }
 
     /** Entity.spawnAtLocation(stack): 발 위치에 아이템 엔티티(줍기 지연 10). */
     protected void spawnAtLocation(ItemStack stack) {
@@ -241,6 +245,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             }
             lastTracked = new double[] {x(), y(), z(), yRot(), xRot()};
         }
+        applyEffectsFromBlocks();   // 바닐라가 두 번 부른다 — 압력판·달콤한 열매 덤불 같은 동작도 두 번 일어난다
+        applyEffectsFromBlocks();
         tickBubbleColumn();
         for (int i = 0; i <= 1; i++) {
             if (getPaddleState(i)) {
@@ -258,7 +264,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
                 paddlePositions[i] = 0.0F;
             }
         }
-        checkInsideBlocks();
         List<Entity> near = level.getEntities(this, boundingBox().inflate(0.2F, -0.01F, 0.2F), e -> !e.isSpectator() && e.isPushable() && !e.collisionExempt(this));
         if (!near.isEmpty()) {
             boolean canBoard = !(getControllingPassenger() instanceof Player);
@@ -442,7 +447,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             waterLevel = y() + bbHeight() * 1.0;
             double ny = getWaterLevelAbove() - bbHeight() + 0.101;
             if (level.noCollision(this, boundingBox().move(0.0, ny - y(), 0.0))) {
-                setPos(x(), ny, z());
+                move(MOVER_SELF, 0.0, ny - y(), 0.0);   // Paper: 자리를 바로 옮기지 않고 부딪힘을 거쳐 옮긴다
                 setDeltaMovement(vx(), 0.0, vz());
                 lastYd = 0.0;
             }
@@ -690,7 +695,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             unleash(UnleashReason.DISTANCE, true, true);
         } else if (dist > 6.0) {
             elasticRangeLeashBehaviour(holder, dist);
-            if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;   // checkSlowFallDistance
+            checkSlowFallDistance();
         }
     }
 

@@ -113,7 +113,7 @@ public final class PortGen {
                 case PRIM -> a.add(new Arg(PortSpec.primName(t), "a" + i));
                 case STRING -> a.add(new Arg("String", "a" + i));
                 case UUID -> a.add(new Arg("java.util.UUID", "a" + i));
-                case STATE, BLOCK, DIR -> a.add(new Arg("int", "a" + i));
+                case STATE, BLOCK, DIR, ORIENTATION -> a.add(new Arg("int", "a" + i));
                 case ENUM -> a.add(new Arg("String", "a" + i));
                 case VEC3 -> a.add(new Arg(VEC3, "a" + i));
                 case NBT -> a.add(new Arg(API_NBT, "a" + i));
@@ -125,7 +125,7 @@ public final class PortGen {
                     a.add(new Arg("int", "a" + i + "y"));
                     a.add(new Arg("int", "a" + i + "z"));
                 }
-                case LEVEL -> a.add(new Arg(WORLD, "a" + i));
+                case LEVEL -> { if (!PortSpec.ownLevel(m, i)) a.add(new Arg(WORLD, "a" + i)); }
                 case RANDOM -> a.add(new Arg(RANDOM, "a" + i));
                 case ENTITY_ARG -> a.add(new Arg(ENTITY, "a" + i));
                 case SLOT, CONTAINER -> a.add(new Arg("int", "a" + i));   // 받는 창의 칸 번호(컨테이너는 그것을 쓰는 칸 하나)
@@ -426,8 +426,10 @@ public final class PortGen {
         if (itemRecv) call.append("PortKinds.item(self, ").append(w).append(')').append(m.params().isEmpty() ? "" : ", ");
         List<Integer> inout = inoutArgs(m);
         StringBuilder pre = new StringBuilder(), post = new StringBuilder();
+        int passed = 0;
         for (int i = 0; i < m.params().size(); i++) {
-            if (i > 0) call.append(", ");
+            if (PortSpec.ownLevel(m, i)) continue;   // 서버 메서드는 엔티티 제 레벨을 쓴다
+            if (passed++ > 0) call.append(", ");
             String a = "a" + i;
             if (inout.contains(i)) {
                 // inout(V3, NBT): 서버 태그를 한 번 만들어 넘기고, 부른 뒤 그 태그를 중립 사본에 되쓴다(호환 스텁이 NMS 태그로 다시 되쓴다)
@@ -439,6 +441,7 @@ public final class PortGen {
             call.append(switch (m.pk(i)) {
                 case VALUE -> "toServer$" + m.pvals().get(i).neutralSimple() + "(" + a + ")";
                 case PRIM, STRING, STATE, UUID, DIR -> a;   // dir: 서버 Dir 번호 = 바닐라 서수
+                case ORIENTATION -> "PortKinds.orientation(" + a + ")";   // 0 = 없음(실험 기능이 꺼져 있으면 늘 없음), 아니면 번호 + 1
                 case ENUM -> "PortKinds.enumValue(" + m.penums().get(i).serverFqcn() + ".class, " + a + ", " + w + ")";
                 case VEC3 -> "PortKinds.vec3(" + a + ")";   // 서버는 새 double[3](바닐라 Vec3 는 불변 — 서버가 고쳐도 플러그인 객체는 그대로)
                 case NBT -> "PortKinds.nbt(" + a + ")";   // 깊은 사본(바닐라가 읽기만 하는 줄 — 써 넣는 줄은 inout)
@@ -460,9 +463,9 @@ public final class PortGen {
             // 같은 인자·반환 바꾸기, 받는 쪽만 port.PlayerLines 의 정적 메서드(첫 인자 = 서버 플레이어)
             String tail = retOpen.isEmpty() ? ")" : m.rk() == Kind.ENTITY_ARG ? "), " + w + ")" : "))";
             int from = call.indexOf("." + m.serverName() + "(") + m.serverName().length() + 2;
-            String passed = call.substring(from, call.length() - tail.length());
+            String playerArgs = call.substring(from, call.length() - tail.length());
             playerMethod = "\n    private static " + ret + " " + run + "$player(" + SERVER_PLAYER + " e" + (runArgs.isEmpty() ? "" : ", ") + params(runArgs) + ") {\n        "
-                    + (isVoid ? "" : "return ") + retOpen + "org.domi.furnace.server.port.PlayerLines." + m.serverName() + "(e" + (passed.isEmpty() ? "" : ", " + passed) + tail + ";\n    }\n";
+                    + (isVoid ? "" : "return ") + retOpen + "org.domi.furnace.server.port.PlayerLines." + m.serverName() + "(e" + (playerArgs.isEmpty() ? "" : ", " + playerArgs) + tail + ";\n    }\n";
         }
         b.setLength(b.length() - 8);   // 머리 뒤 들여쓰기("        ")를 되돌리고 줄마다 쓴다
         StringBuilder body = new StringBuilder();
@@ -649,9 +652,13 @@ public final class PortGen {
                     call.add("p" + i + ".getY()");
                     call.add("p" + i + ".getZ()");
                 }
-                case LEVEL -> call.add("Peers.world(" + a + ", " + w + ")");
+                case LEVEL -> {
+                    if (PortSpec.ownLevel(m, i)) b.append("            Peers.ownLevel(self, ").append(a).append(", ").append(w).append(");\n");
+                    else call.add("Peers.world(" + a + ", " + w + ")");
+                }
                 case RANDOM -> call.add("Peers.random(" + a + ", " + w + ")");
                 case DIR -> call.add("Peers.dir(" + a + ", " + w + ")");
+                case ORIENTATION -> call.add("Peers.orientation(" + a + ", " + w + ")");
                 case ENUM -> call.add("Peers.enumName(" + a + ", " + srcName(m.params().get(i)) + ".class, " + w + ")");
                 case VEC3 -> call.add("Peers.vec3(" + a + ", " + w + ")");
                 case NBT -> {

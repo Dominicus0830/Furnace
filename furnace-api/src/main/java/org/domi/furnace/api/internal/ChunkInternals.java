@@ -173,7 +173,7 @@ public interface ChunkInternals {
 
     /**
      * 서버 습격의 바닐라 메서드 하나(12-22, 설계 docs/compat/entity-kind-fields-2026-12-22.md 습격). op 는 바닐라 메서드 이름: tick·updateBossbar·updatePlayers·updateRaiders·
-     * moveRaidCenterToNearbyVillageSection·shouldSpawnGroup·save·removeLeader(wave)·getValidSpawnPos(wave)·findRandomSpawnPos(wave, n)·spawnGroup(pos)·playSound(pos)·setCenter(pos)·
+     * moveRaidCenterToNearbyVillageSection·shouldSpawnGroup·save·removeLeader(wave)·getValidSpawnPos()·findRandomSpawnPos(n)·spawnGroup(pos)·playSound(pos)·setCenter(pos)·
      * setLeader(wave, raider)·addWaveMob(wave, raider, flag)·joinRaid(wave, raider, pos, flag)·removeFromRaid(raider, flag). 안 쓰는 칸은 0·null·false.
      */
     record RaidCall(String op, int wave, int n, java.util.UUID raider, org.domi.furnace.api.world.BlockPos pos, boolean flag) {
@@ -356,11 +356,12 @@ public interface ChunkInternals {
     /** 그 칸부터 (a, b, c) 칸까지(같은 청크 안)의 기다리는 블록 이벤트를 버린다(바닐라 clearBlockEvents). */
     int EFFECT_CLEAR_BLOCK_EVENTS = 20;
     /**
-     * 바닐라 갱신기({@code Level.neighborUpdater})에 넣는 넷 — 갱신이 도는 중이면 그 차례 뒤에 서고, 플러그인 BlockPhysicsEvent 를 거친다. 방향은 {@code Direction.ordinal}.
+     * 바닐라 갱신기({@code Level.neighborUpdater})에 넣는 넷 — 갱신이 도는 중이면 그 차례 뒤에 서고, 플러그인 BlockPhysicsEvent 를 거친다. 방향은 {@code Direction.ordinal},
+     * 갱신이 나르는 방향(Orientation)은 번호 + 1(없으면 0).
      * <ul>
-     *   <li>UPDATER_NEIGHBORS(a 원천 블록, b 건너뛸 방향 또는 -1): updateNeighborsAtExceptFromFacing</li>
-     *   <li>UPDATER_NEIGHBOR(a 원천 블록, other 원천 칸): neighborChanged(pos, block, from) — 그 칸의 상태는 차례가 왔을 때 읽는다</li>
-     *   <li>UPDATER_NEIGHBOR_STATE(a 상태, b 원천 블록, c 피스톤 1/0, other 원천 칸): neighborChanged(state, pos, block, from, moved)</li>
+     *   <li>UPDATER_NEIGHBORS(a 원천 블록, b 건너뛸 방향 또는 -1, c 방향): updateNeighborsAtExceptFromFacing</li>
+     *   <li>UPDATER_NEIGHBOR(a 원천 블록, c 방향): neighborChanged(pos, block, orientation) — 그 칸의 상태는 차례가 왔을 때 읽는다</li>
+     *   <li>UPDATER_NEIGHBOR_STATE(a 상태, b 원천 블록, c 방향 × 2 + 피스톤 1/0): neighborChanged(state, pos, block, orientation, moved)</li>
      *   <li>UPDATER_SHAPE(a 이웃 상태, b 플래그, c 남은 깊이 × 8 + 방향, other 이웃 칸): shapeUpdate</li>
      * </ul>
      */
@@ -1402,7 +1403,7 @@ public interface ChunkInternals {
      *   <li>{@link ItemUseKind#USE_ITEM_ON}: 바닐라 {@code BlockState#useItemOn(stack, level, player, hand, hit)} — 그 상태(state, 블록 상태 번호)와 stack 으로.</li>
      *   <li>{@link ItemUseKind#USE}: 바닐라 {@code Item#use(level, player, hand)} — 맞은 칸은 쓰지 않는다((x, z) 는 플레이어가 선 칸).</li>
      * </ul>
-     * 결과 이름은 바닐라 {@code InteractionResult}(USE_ITEM_ON 은 {@code ItemInteractionResult}) 상수 이름이다. 청크가 로드되지 않았으면
+     * 결과 이름은 바닐라 {@code InteractionResult}(SUCCESS·SUCCESS_SERVER·CONSUME·FAIL·PASS·TRY_WITH_EMPTY_HAND) 상수 이름이다. 청크가 로드되지 않았으면
      * IllegalStateException, 그런 플레이어가 아니면 IllegalArgumentException, 아직 못 하는 아이템(USE 의 활·쇠뇌·삼지창·낚싯대)은
      * UnsupportedOperationException.
      */
@@ -1416,7 +1417,7 @@ public interface ChunkInternals {
     enum ItemUseKind { USE_ON, USE_ITEM_ON, USE }
 
     /**
-     * {@link #useItemNow} 의 결과: 결과 상수 이름, USE 가 돌려준 스택({@code InteractionResultHolder#getObject}, 다른 종류는 null), 쓴 뒤 두 손.
+     * {@link #useItemNow} 의 결과: 결과 상수 이름, USE 뒤 손의 스택({@code Success#heldItemTransformedTo}, 안 바뀌었으면 손에 든 것. 다른 종류는 null), 쓴 뒤 두 손.
      */
     record ItemUse(String result, org.domi.furnace.api.item.ItemStack used, org.domi.furnace.api.item.ItemStack mainHand,
                    org.domi.furnace.api.item.ItemStack offHand) {}

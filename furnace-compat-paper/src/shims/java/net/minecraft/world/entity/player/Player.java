@@ -154,6 +154,12 @@ class Player {
     /** 바닐라 {@code Player#isCreative}: 크리에이티브 모드인가(스펙테이터는 아니다). */
     public boolean isCreative() { return getBukkitEntity().getGameMode() == org.bukkit.GameMode.CREATIVE; }
 
+    /** 바닐라 hasPermissions(단계): 권한 단계가 그 이상인가(op 단계). */
+    public boolean hasPermissions(int level) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Player#hasPermissions");
+        return furnaceLook("Player#hasPermissions").permissionLevel() >= level;
+    }
+
     /** 바닐라: 관리자 블록(명령 블록 등)을 쓸 수 있는가 — 즉시 짓기(크리에이티브)이고 권한 수준 2 이상. */
     public boolean canUseGameMasterBlocks() {
         boolean instabuild = this instanceof net.minecraft.server.level.ServerPlayer sp ? sp.getAbilities().instabuild : isCreative();

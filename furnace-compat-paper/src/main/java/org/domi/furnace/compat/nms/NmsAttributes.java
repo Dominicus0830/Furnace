@@ -68,7 +68,7 @@ public final class NmsAttributes {
 
     /** Attributes 상수용: 이름의 등록된 손잡이. */
     public static Holder<Attribute> holder(String id) {
-        return mapped().getHolder(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server attribute registry: " + id));
+        return mapped().get(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server attribute registry: " + id));
     }
 
     /** 손잡이 → Furnace 속성(등록되지 않은 손잡이는 IllegalArgumentException — 플러그인이 직접 만든 속성은 서버에 없다). */

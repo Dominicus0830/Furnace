@@ -1,5 +1,4 @@
-// 바닐라 1.21.1 AbstractMinecart(+ VehicleEntity 의 피해 부분). 레거시 레일 이동: moveAlongTrack(경사 가속·방향 맞춤·전동 레일 가속/제동·
-// 레일 중심선에 붙이기·높이 보정)과 레일 밖 comeOffTrack. 서버가 전부 움직인다(플레이어가 타도 조종 승객이 없어 move_vehicle 을 받지 않는다).
+// 바닐라 AbstractMinecart(+ VehicleEntity 의 피해 부분). 레일 위 움직임은 MinecartBehavior 가 한다. 서버가 전부 움직인다(플레이어가 타도 조종 승객이 없어 move_vehicle 을 받지 않는다).
 // 바닐라처럼 Entity.baseTick 을 부르지 않는다(불 피해·탑승 기다림 감소가 없다).
 package org.domi.furnace.server.entity;
 
@@ -26,11 +25,11 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     /** AbstractMinecart.Type: 순번 그대로. */
     public enum Type { RIDEABLE, CHEST, FURNACE, TNT, SPAWNER, HOPPER, COMMAND_BLOCK }
 
-    private static final Prop SHAPE = B.prop("shape"), POWERED = B.prop("powered");
-    private static final int POWERED_RAIL = B.id("powered_rail"), ACTIVATOR_RAIL = B.id("activator_rail");
+    static final Prop SHAPE = B.prop("shape"), POWERED = B.prop("powered");
+    static final int POWERED_RAIL = B.id("powered_rail"), ACTIVATOR_RAIL = B.id("activator_rail");
 
     /** EXITS: 레일 모양별 두 출구(Vec3i). 바닐라 표 그대로. */
-    private static int[][] exits(String shape) {
+    static int[][] exits(String shape) {
         return switch (shape) {
             case "north_south" -> new int[][] {{0, 0, -1}, {0, 0, 1}};
             case "east_west" -> new int[][] {{-1, 0, 0}, {1, 0, 0}};
@@ -48,9 +47,11 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     private boolean flipped;
     private boolean onRails;
+    private final MinecartBehavior behavior;
 
     protected AbstractMinecart(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
+        behavior = new OldMinecartBehavior(this);   // TODO(1.21.3 실험 묶음): useExperimentalMovement 면 새 움직임
         // blocksBuilding = true
     }
 
@@ -75,12 +76,22 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
             case COMMAND_BLOCK -> new MinecartCommandBlock(level, level.nextEntityId());
             default -> new Minecart(level, level.nextEntityId());
         };
-        m.setPos(x, y, z);
-        m.xo = x;
-        m.yo = y;
-        m.zo = z;
+        m.setInitialPos(x, y, z);
         return m;
     }
+
+    /** setInitialPos: 자리와 지난 자리를 함께 둔다. */
+    public void setInitialPos(double x, double y, double z) {
+        setPos(x, y, z);
+        xo = x;
+        yo = y;
+        zo = z;
+    }
+
+    public MinecartBehavior getBehavior() { return behavior; }
+
+    /** useExperimentalMovement: 새 광산 수레 움직임(minecart_improvements 실험)을 켰는가. */
+    static boolean useExperimentalMovement() { return org.domi.furnace.server.data.FeatureFlags.isEnabled("minecraft:minecart_improvements"); }
 
     /** AbstractMinecart.createMinecart(…, stack, player): 만들고 위치를 둔 뒤 아이템의 이름·entity_data 를 입힌다. player 가 null 이면 발사기. */
     public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type, ItemStack stack,
@@ -91,6 +102,10 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     }
 
     public abstract Type getMinecartType();
+
+    public final boolean isRideable() { return getMinecartType() == Type.RIDEABLE; }
+
+    public final boolean isFurnace() { return getMinecartType() == Type.FURNACE; }
 
     // ------------------------------------------------------------------ 데이터
 
@@ -131,7 +146,25 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     public boolean isOnRails() { return onRails; }
 
+    public void setOnRails(boolean v) { onRails = v; }
+
     public boolean isFlipped() { return flipped; }
+
+    public void setFlipped(boolean v) { flipped = v; }
+
+    public boolean isFirstTick() { return firstTick; }
+
+    /** getCurrentBlockPosOrRailBelow: 서 있는 칸, 바로 아래가 레일이면 그 칸. */
+    public Pos getCurrentBlockPosOrRailBelow() {
+        int i = floor(x()), j = floor(y()), k = floor(z());
+        if (useExperimentalMovement()) {
+            int below = floor(y() - 0.1 - 1.0E-5F);
+            if (B.isTag(level.getBlockState(new Pos(i, below, k)), "minecraft:rails")) j = below;
+        } else if (B.isTag(level.getBlockState(new Pos(i, j - 1, k)), "minecraft:rails")) {
+            j--;
+        }
+        return new Pos(i, j, k);
+    }
 
     // ------------------------------------------------------------------ 성질
 
@@ -145,14 +178,17 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     @Override public boolean canCollideWithPlayer(Player p) { return p.isPushableByEntities() && !isPassengerOfSameVehicle(p) && collides(p); }
 
     /** VehicleEntityCollisionEvent. */
-    private boolean collides(Rider other) { return level.gameEvents().vehicleEntityCollision(this, other); }
+    boolean collides(Rider other) { return level.gameEvents().vehicleEntityCollision(this, other); }
 
     @Override public boolean collidesOnlyWithHardColliders() { return false; }
 
     @Override protected double defaultGravity() { return isInWater() ? 0.005 : 0.04; }
 
-    /** getMaxSpeed: 물속 4, 아니면 8 블록/초. */
-    protected double getMaxSpeed() { return isInWater() ? maxSpeed / 2.0 : maxSpeed; }
+    protected double getMaxSpeed() { return behavior.getMaxSpeed(); }
+
+    /** getKnownMovement: 조종하는 플레이어의 움직임(없으면 제 속도)을 움직임 방식의 한도로 묶는다. */
+    @Override
+    public Vec3 getKnownMovement() { return behavior.getKnownMovement(super.getKnownMovement()); }
 
     /** Paper 필드: 최고 속도(기본 0.4 = 바닐라 8 블록/초)·빈 수레 감속·탈선 속도 배율(기본 0.5)·비행 속도 배율(기본 0.95). */
     public double maxSpeed = 0.4;
@@ -169,11 +205,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     /** getDropItem: 부서질 때 떨어뜨릴 아이템 이름. */
     protected abstract String dropItem();
 
-    /** getMotionDirection: 뒤집혔으면 반대 방향의 시계 방향, 아니면 보는 방향의 시계 방향. */
-    public int getMotionDirection() {
-        int d = Dir.fromYRot(yRot());
-        return flipped ? Dir.clockWise(Dir.opposite(d)) : Dir.clockWise(d);
-    }
+    public int getMotionDirection() { return behavior.getMotionDirection(); }
 
     // ------------------------------------------------------------------ 피해(VehicleEntity.hurt)
 
@@ -209,11 +241,15 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     /** destroy(source) = destroy(getDropItem()). attacker 는 부순 쪽(없으면 null). */
     protected void destroy(Damage source, Targetable attacker) { destroyAsItem(dropItem()); }
 
-    /** destroy(item): 지우고 엔티티 드롭 규칙이면 그 아이템(TODO(이름표): 사용자 지정 이름을 아이템 이름으로). */
+    /** destroy(item): 지우고 엔티티 드롭 규칙이면 그 아이템(붙은 이름은 아이템 이름으로). */
     protected final void destroyAsItem(String item) {
         kill();
-        if (level.gameRule("doEntityDrops")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", item.substring(10)), 1));
+        if (level.gameRule("doEntityDrops")) spawnAtLocation(VehicleRules.dropWithName(this, item));
     }
+
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return VehicleRules.ignoreExplosion(level, explosion); }
+
+    @Override public int getDimensionChangingDelay() { return VehicleRules.DIMENSION_CHANGING_DELAY; }
 
     /** Entity.spawnAtLocation(stack): 발 위치에 아이템 엔티티(줍기 지연 10). */
     protected void spawnAtLocation(ItemStack stack) {
@@ -227,6 +263,27 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     // ------------------------------------------------------------------ 틱
 
+    /** AbstractMinecart.move: 움직일 때마다(한 틱에 여러 번) 바로 블록 효과를 받는다. */
+    @Override
+    protected void moveBody(int mover, double dx, double dy, double dz) {
+        if (useExperimentalMovement()) {
+            double tx = x() + dx, ty = y() + dy, tz = z() + dz;
+            super.moveBody(mover, dx, dy, dz);
+            if (behavior.pushAndPickupEntities()) super.moveBody(mover, tx - x(), ty - y(), tz - z());
+            if (mover == MOVER_PISTON) onRails = false;
+            return;
+        }
+        super.moveBody(mover, dx, dy, dz);
+        applyEffectsFromBlocks();
+    }
+
+    /** 수레는 지나온 길이 아니라 지금 자리의 칸만 본다(새 움직임은 길을 본다). */
+    @Override
+    public void applyEffectsFromBlocks() {
+        if (useExperimentalMovement()) super.applyEffectsFromBlocks();
+        else applyEffectsFromBlocks(x(), y(), z(), x(), y(), z());
+    }
+
     @Override
     public void tick() {
         double fx = x(), fy = y(), fz = z();   // Paper VehicleMoveEvent: 틱 시작 위치·방향
@@ -235,58 +292,13 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (getDamage() > 0.0F) setDamage(getDamage() - 1.0F);
         checkBelowWorld();
         handlePortalEntry();
-        applyGravity();
-        int i = floor(x()), j = floor(y()), k = floor(z());
-        if (B.isTag(level.getBlockState(new Pos(i, j - 1, k)), "minecraft:rails")) j--;
-        Pos pos = new Pos(i, j, k);
-        int state = level.getBlockState(pos);
-        onRails = BaseRailBlock.isRail(state);
-        if (onRails) {
-            moveAlongTrack(pos, state);
-            if (B.is(state, ACTIVATOR_RAIL)) activateMinecart(i, j, k, POWERED.is(state));
-        } else {
-            comeOffTrack();
-        }
-        checkInsideBlocks();
-        setXRot(0.0F);
-        double d = xo - x(), e = zo - z();
-        if (d * d + e * e > 0.001) {
-            setYRot((float) (Mth.atan2(e, d) * 180.0 / Math.PI));
-            if (flipped) setYRot(yRot() + 180.0F);
-        }
-        double f = Mth.wrapDegrees(yRot() - yRotO);
-        if (f < -170.0 || f >= 170.0) {
-            setYRot(yRot() + 180.0F);
-            flipped = !flipped;
-        }
-        setYRot(yRot() % 360.0F);   // setRot
-        setXRot(xRot() % 360.0F);
+        behavior.tick();
         var events = level.gameEvents();
-        if (events.vehicleTracked()) {   // Paper: setRot 뒤 VehicleUpdateEvent, 위치·방향이 달라졌으면 VehicleMoveEvent
+        if (events.vehicleTracked()) {   // Paper: 움직이고 밀고 태운 뒤 VehicleUpdateEvent, 위치·방향이 달라졌으면 VehicleMoveEvent
             events.vehicleUpdate(this);
             if (Double.doubleToLongBits(fx) != Double.doubleToLongBits(x()) || Double.doubleToLongBits(fy) != Double.doubleToLongBits(y())
                     || Double.doubleToLongBits(fz) != Double.doubleToLongBits(z()) || Float.floatToIntBits(fyaw) != Float.floatToIntBits(yRot())
                     || Float.floatToIntBits(fpitch) != Float.floatToIntBits(xRot())) events.vehicleMove(this, fx, fy, fz, fyaw, fpitch);
-        }
-        AABB box = boundingBox().inflate(0.2F, 0.0, 0.2F);
-        if (getMinecartType() == Type.RIDEABLE && vx() * vx() + vz() * vz() > 0.01) {
-            List<Entity> list = level.getEntities(this, box, en -> !en.isSpectator() && en.isPushable() && !en.collisionExempt(this));
-            for (Entity en : list) {
-                if (!(en instanceof IronGolem) && !(en instanceof AbstractMinecart) && !isVehicle() && !en.isPassenger()) {
-                    if (collides(en)) en.startRiding(this);
-                } else if (isPassengerOfSameVehicle(en) || collides(en)) {
-                    en.push(this);
-                }
-            }
-            // 플레이어는 태우지 않고 Player.push(this)(일반 Entity.push): 수레만 밀린다. 바닐라 목록 안 순서와 달리 엔티티 뒤에 둔다.
-            List<Player> players = new java.util.ArrayList<>();
-            level.forEachPlayerIn(box, players::add);
-            for (Player p : players) if (p.isAlive() && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR
-                    && (isPassengerOfSameVehicle(p) || collides(p))) pushedByPlayer(p);
-        } else {
-            for (Entity en : level.getEntities(this, box, en -> !en.isSpectator())) {
-                if (!hasPassenger(en) && en.isPushable() && en instanceof AbstractMinecart && collides(en)) en.push(this);
-            }
         }
         updateInWaterStateAndDoFluidPushing();
         if (isInLava()) {
@@ -294,25 +306,6 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
             fallDistance *= 0.5F;
         }
         firstTick = false;
-    }
-
-    /** Player 가 나를 미는 일반 Entity.push(this) 의 수레 쪽 몫(플레이어 쪽 속도는 클라이언트 권위라 버린다). */
-    private void pushedByPlayer(Player p) {
-        if (isPassengerOfSameVehicle(p) || noPhysics) return;
-        double dx = x() - p.x(), dz = z() - p.z();
-        double d = Math.max(Math.abs(dx), Math.abs(dz));
-        if (d >= 0.01F) {
-            d = Math.sqrt(d);
-            dx /= d;
-            dz /= d;
-            double f = 1.0 / d;
-            if (f > 1.0) f = 1.0;
-            dx *= f;
-            dz *= f;
-            dx *= 0.05F;
-            dz *= 0.05F;
-            if (!isVehicle() && isPushable()) push(dx, 0.0, dz);
-        }
     }
 
     /** activateMinecart(x, y, z, powered): 활성화 레일 위(종류별). */
@@ -327,176 +320,36 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (!onGround()) setDeltaMovement(vx() * flyingX, vy() * flyingY, vz() * flyingZ);
     }
 
-    /** moveAlongTrack(pos, state): 바닐라 1.21.1 그대로. */
-    protected void moveAlongTrack(Pos pos, int state) {
-        resetFallDistance();
-        double d = x(), e = y(), f = z();
-        Vec3 before = getPos(d, e, f);
-        e = pos.y();
-        boolean powered = false, braking = false;
-        if (B.is(state, POWERED_RAIL)) {
-            powered = POWERED.is(state);
-            braking = !powered;
-        }
-        double g = 0.0078125;
-        if (isInWater()) g *= 0.2;
-        double mx = vx(), my = vy(), mz = vz();
-        String shape = SHAPE.valueName(state);
-        switch (shape) {
-            case "ascending_east" -> { setDeltaMovement(mx - g, my, mz); e++; }
-            case "ascending_west" -> { setDeltaMovement(mx + g, my, mz); e++; }
-            case "ascending_north" -> { setDeltaMovement(mx, my, mz + g); e++; }
-            case "ascending_south" -> { setDeltaMovement(mx, my, mz - g); e++; }
+    /** getRedstoneDirection: 켜진 전동 레일 옆의 단단한 블록이 미는 방향(없으면 0). */
+    public Vec3 getRedstoneDirection(Pos pos) {
+        int state = level.getBlockState(pos);
+        if (!B.is(state, POWERED_RAIL) || !POWERED.is(state)) return Vec3.ZERO;
+        switch (SHAPE.valueName(state)) {
+            case "east_west" -> {
+                if (isRedstoneConductor(pos.west())) return new Vec3(1.0, 0.0, 0.0);
+                if (isRedstoneConductor(pos.east())) return new Vec3(-1.0, 0.0, 0.0);
+            }
+            case "north_south" -> {
+                if (isRedstoneConductor(pos.north())) return new Vec3(0.0, 0.0, 1.0);
+                if (isRedstoneConductor(pos.south())) return new Vec3(0.0, 0.0, -1.0);
+            }
             default -> {}
         }
-        mx = vx();
-        my = vy();
-        mz = vz();
-        int[][] ex = exits(shape);
-        int[] a = ex[0], b = ex[1];
-        double h = b[0] - a[0], i = b[2] - a[2];
-        double j = Math.sqrt(h * h + i * i);
-        double k = mx * h + mz * i;
-        if (k < 0.0) {
-            h = -h;
-            i = -i;
-        }
-        double l = Math.min(2.0, Math.sqrt(mx * mx + mz * mz));
-        setDeltaMovement(l * h / j, my, l * i / j);
-        if (firstPassenger() instanceof Player p) {
-            Vec3 pm = riderDeltaMovement(p);
-            double m = pm.x() * pm.x() + pm.z() * pm.z();
-            double n = vx() * vx() + vz() * vz();
-            if (m > 1.0E-4 && n < 0.01) {
-                setDeltaMovement(vx() + pm.x() * 0.1, vy(), vz() + pm.z() * 0.1);
-                braking = false;
-            }
-        }
-        if (braking) {
-            double o = Math.sqrt(vx() * vx() + vz() * vz());
-            if (o < 0.03) setDeltaMovement(0.0, 0.0, 0.0);
-            else setDeltaMovement(vx() * 0.5, vy() * 0.0, vz() * 0.5);
-        }
-        double p = pos.x() + 0.5 + a[0] * 0.5, q = pos.z() + 0.5 + a[2] * 0.5;
-        double r = pos.x() + 0.5 + b[0] * 0.5, s = pos.z() + 0.5 + b[2] * 0.5;
-        h = r - p;
-        i = s - q;
-        double t;
-        if (h == 0.0) {
-            t = f - pos.z();
-        } else if (i == 0.0) {
-            t = d - pos.x();
-        } else {
-            double u = d - p, v = f - q;
-            t = (u * h + v * i) * 2.0;
-        }
-        d = p + h * t;
-        f = q + i * t;
-        setPos(d, e, f);
-        double w = isVehicle() ? 0.75 : 1.0;
-        double max = getMaxSpeed();
-        move(MOVER_SELF, Math.clamp(w * vx(), -max, max), 0.0, Math.clamp(w * vz(), -max, max));
-        if (a[1] != 0 && floor(x()) - pos.x() == a[0] && floor(z()) - pos.z() == a[2]) {
-            setPos(x(), y() + a[1], z());
-        } else if (b[1] != 0 && floor(x()) - pos.x() == b[0] && floor(z()) - pos.z() == b[2]) {
-            setPos(x(), y() + b[1], z());
-        }
-        applyNaturalSlowdown();
-        Vec3 after = getPos(x(), y(), z());
-        if (after != null && before != null) {
-            double y = (before.y() - after.y()) * 0.05;
-            double z = Math.sqrt(vx() * vx() + vz() * vz());
-            if (z > 0.0) setDeltaMovement(vx() * ((z + y) / z), vy(), vz() * ((z + y) / z));
-            setPos(x(), after.y(), z());
-        }
-        int aa = floor(x()), ab = floor(z());
-        if (aa != pos.x() || ab != pos.z()) {
-            double ac = Math.sqrt(vx() * vx() + vz() * vz());
-            setDeltaMovement(ac * (aa - pos.x()), vy(), ac * (ab - pos.z()));
-        }
-        if (powered) {
-            double ad = Math.sqrt(vx() * vx() + vz() * vz());
-            if (ad > 0.01) {
-                setDeltaMovement(vx() + vx() / ad * 0.06, vy(), vz() + vz() / ad * 0.06);
-            } else {
-                double ae = vx(), af = vz();
-                if ("east_west".equals(shape)) {
-                    if (isRedstoneConductor(pos.west())) ae = 0.02;
-                    else if (isRedstoneConductor(pos.east())) ae = -0.02;
-                } else {
-                    if (!"north_south".equals(shape)) return;
-                    if (isRedstoneConductor(pos.north())) af = 0.02;
-                    else if (isRedstoneConductor(pos.south())) af = -0.02;
-                }
-                setDeltaMovement(ae, vy(), af);
-            }
-        }
+        return Vec3.ZERO;
     }
 
-    /**
-     * 탄 플레이어의 서버 쪽 deltaMovement(가정): 바닐라 ServerPlayer.doTick 의 travel 이 입력(xxa·zza × 0.98)을 공중 속도(0.02, 달리기 0.026)로
-     * moveRelative 한 뒤 공중 마찰 0.91 을 곱한 값. 입력 패킷이 매 틱 온다고 본다.
-     */
-    static Vec3 riderDeltaMovement(Player p) {
-        double ix = p.inputXxa() * 0.98F, iz = p.inputZza() * 0.98F;
-        double len = ix * ix + iz * iz;
-        if (len < 1.0E-7) return Vec3.ZERO;
-        float speed = p.sprinting() ? 0.025999999F : 0.02F;
-        if (len > 1.0) {
-            double n = Math.sqrt(len);
-            ix /= n;
-            iz /= n;
-        }
-        ix *= speed;
-        iz *= speed;
-        float sin = Mth.sin(p.riderYRot() * (float) (Math.PI / 180.0)), cos = Mth.cos(p.riderYRot() * (float) (Math.PI / 180.0));
-        double x = ix * cos - iz * sin, z = iz * cos + ix * sin;
-        return new Vec3(x * 0.91F, 0.0, z * 0.91F);
-    }
+    protected double makeStepAlongTrack(Pos pos, String shape, double remaining) { return behavior.stepAlongTrack(pos, shape, remaining); }
 
-    private boolean isRedstoneConductor(Pos p) {
+    boolean isRedstoneConductor(Pos p) {
         int s = level.getBlockState(p);
         return B.behavior(s).isRedstoneConductor(s, level, p);
     }
 
-    /** applyNaturalSlowdown: 탔으면 0.997, 아니면 0.96(세로는 0), 물속이면 0.95 배 더. */
-    protected void applyNaturalSlowdown() {
-        double d = isVehicle() || !slowWhenEmpty ? 0.997 : 0.96;
-        double x = vx() * d, y = vy() * 0.0, z = vz() * d;
-        if (isInWater()) {
-            x *= 0.95F;
-            y *= 0.95F;
-            z *= 0.95F;
-        }
-        setDeltaMovement(x, y, z);
-    }
-
-    /** getPos(x, y, z): 그 칸이 레일이면 레일 선 위의 점(경사는 높이까지), 아니면 null. */
-    public Vec3 getPos(double x, double y, double z) {
-        int i = floor(x), j = floor(y), k = floor(z);
-        if (B.isTag(level.getBlockState(new Pos(i, j - 1, k)), "minecraft:rails")) j--;
-        int state = level.getBlockState(new Pos(i, j, k));
-        if (!BaseRailBlock.isRail(state)) return null;
-        int[][] ex = exits(SHAPE.valueName(state));
-        int[] a = ex[0], b = ex[1];
-        double d = i + 0.5 + a[0] * 0.5, e = j + 0.0625 + a[1] * 0.5, f = k + 0.5 + a[2] * 0.5;
-        double g = i + 0.5 + b[0] * 0.5, h = j + 0.0625 + b[1] * 0.5, l = k + 0.5 + b[2] * 0.5;
-        double m = g - d, n = (h - e) * 2.0, o = l - f;
-        double t;
-        if (m == 0.0) {
-            t = z - k;
-        } else if (o == 0.0) {
-            t = x - i;
-        } else {
-            double p = x - d, q = z - f;
-            t = (p * m + q * o) * 2.0;
-        }
-        x = d + m * t;
-        y = e + n * t;
-        z = f + o * t;
-        if (n < 0.0) y++;
-        else if (n > 0.0) y += 0.5;
-        return new Vec3(x, y, z);
+    /** applyNaturalSlowdown(velocity): 움직임 방식의 감속을 곱하고(세로는 0) 물속이면 0.95 배 더. */
+    protected Vec3 applyNaturalSlowdown(Vec3 v) {
+        double d = behavior.getSlowdownFactor();
+        Vec3 out = v.multiply(d, 0.0, d);
+        return isInWater() ? out.scale(0.95F) : out;
     }
 
     // ------------------------------------------------------------------ 밀기
@@ -521,21 +374,17 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         dx *= 0.5;
         dz *= 0.5;
         if (en instanceof AbstractMinecart other) {
-            double ox = en.x() - x(), oz = en.z() - z();
-            double ol = Math.sqrt(ox * ox + oz * oz);
-            double nx = ol < 1.0E-5F ? 0.0 : ox / ol, nz = ol < 1.0E-5F ? 0.0 : oz / ol;
-            double vx0 = Mth.cos(yRot() * (float) (Math.PI / 180.0)), vz0 = Mth.sin(yRot() * (float) (Math.PI / 180.0));
-            double vl = Math.sqrt(vx0 * vx0 + vz0 * vz0);
-            double fx = vl < 1.0E-5F ? 0.0 : vx0 / vl, fz = vl < 1.0E-5F ? 0.0 : vz0 / vl;
-            double dot = Math.abs(nx * fx + nz * fz);
-            if (dot < 0.8F) return;
+            boolean experimental = useExperimentalMovement();
+            Vec3 way = (experimental ? new Vec3(vx(), 0.0, vz()) : new Vec3(en.x() - x(), 0.0, en.z() - z())).normalize();
+            Vec3 facing = new Vec3(Mth.cos(yRot() * (float) (Math.PI / 180.0)), 0.0, Mth.sin(yRot() * (float) (Math.PI / 180.0))).normalize();
+            if (!experimental && Math.abs(way.dot(facing)) < 0.8F) return;
             double ax = vx(), ay = vy(), az = vz();
             double bx = en.vx(), by = en.vy(), bz = en.vz();
-            if (other.getMinecartType() == Type.FURNACE && getMinecartType() != Type.FURNACE) {
+            if (other.isFurnace() && !isFurnace()) {
                 setDeltaMovement(ax * 0.2, ay, az * 0.2);
                 push(bx - dx, 0.0, bz - dz);
                 en.setDeltaMovement(bx * 0.95, by, bz * 0.95);
-            } else if (other.getMinecartType() != Type.FURNACE && getMinecartType() == Type.FURNACE) {
+            } else if (!other.isFurnace() && isFurnace()) {
                 en.setDeltaMovement(bx * 0.2, by, bz * 0.2);
                 en.push(ax + dx, 0.0, az + dz);
                 setDeltaMovement(ax * 0.95, ay, az * 0.95);
@@ -632,6 +481,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
             tag.putCompound("DisplayState", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(getDisplayBlockState()));
             tag.putInt("DisplayOffset", getDisplayOffset());
         }
+        tag.putBoolean("FlippedRotation", flipped);
+        tag.putBoolean("HasTicked", firstTick);   // 바닐라가 이름과 반대로 첫 틱 여부를 넣는다
     }
 
     @Override
@@ -641,5 +492,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
                     ? org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c) : B.defaultState("air"));
             setDisplayOffset(tag.getIntOr0("DisplayOffset"));
         }
+        flipped = tag.getBoolean("FlippedRotation");
+        firstTick = tag.getBoolean("HasTicked");
     }
 }

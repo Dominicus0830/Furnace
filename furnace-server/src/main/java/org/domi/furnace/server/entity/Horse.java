@@ -77,6 +77,8 @@ public class Horse extends AbstractHorse {
 
     @Override protected String getEatingSound() { return "entity.horse.eat"; }
 
+    @Override protected void hurtArmor(Damage source, float amount) { doHurtEquipment(source, amount, EquipmentSlot.BODY); }
+
     @Override protected String getHurtSound(Damage source) { return "entity.horse.hurt"; }
 
     @Override protected String getAngrySound() { return "entity.horse.angry"; }

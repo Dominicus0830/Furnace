@@ -54,12 +54,12 @@ public final class NmsLevelStorages {
                 : net.minecraft.world.level.storage.LevelStorageSource.getStorageFolder(levelFolder, access.dimensionType).resolve(FOLDERS[kind]);
     }
 
-    /** 디스크에 저장된 그 청크의 데이터(없으면 빈 것). 읽을 때까지 기다린다(Paper RegionFileIOThread.loadData 와 같은 규칙). */
+    /** 디스크에 저장된 그 청크의 데이터(없으면 빈 것). 읽을 때까지 기다린다(Paper MoonriseRegionFileIO.loadData 와 같은 규칙). */
     public static net.minecraft.nbt.CompoundTag storedChunkTag(ServerLevel level, ChunkPos pos) {
         try {
-            var tag = ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
+            var tag = ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadData(level, pos.x, pos.z,
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.getIOBlockingPriorityForCurrentThread());
             return tag == null ? new net.minecraft.nbt.CompoundTag() : tag;
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -229,7 +229,7 @@ public final class NmsLevelStorages {
         }
     }
 
-    /** 그 레벨의 저장소 셋을 디스크에 내린다(Paper RegionFileIOThread#flushRegionStorages). */
+    /** 그 레벨의 저장소 셋을 디스크에 내린다(Paper MoonriseRegionFileIO#flushRegionStorages). */
     public static void flush(ServerLevel level) throws IOException {
         if (level.furnaceScratch()) {
             for (int kind = 0; kind < FOLDERS.length; kind++) {

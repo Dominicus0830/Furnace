@@ -40,18 +40,19 @@ public class NearestAttackableTargetGoal extends TargetGoal {
         return target != null;
     }
 
-    protected AABB getTargetSearchArea(double range) { return mob.boundingBox().inflate(range, 4.0, range); }
+    protected AABB getTargetSearchArea(double range) { return mob.boundingBox().inflate(range, range, range); }
 
     protected void findTarget() {
+        TargetingConditions conditions = targetConditions.range(getFollowDistance());
         if (targetType == Player.class) {
-            target = mob.level().getNearestPlayer(targetConditions, mob, mob.x(), mob.eyeY(), mob.z());
+            target = mob.level().getNearestPlayer(conditions, mob, mob.x(), mob.eyeY(), mob.z());
         } else {
             @SuppressWarnings("unchecked")
             Class<? extends LivingEntity> cls = (Class<? extends LivingEntity>) targetType;
             double best = -1.0;
             Targetable result = null;
             for (LivingEntity e : mob.level().getEntitiesOfClass(cls, getTargetSearchArea(getFollowDistance()), x -> true)) {
-                if (!targetConditions.test(mob, e)) continue;
+                if (!conditions.test(mob, e)) continue;
                 double dx = e.x() - mob.x(), dy = e.y() - mob.eyeY(), dz = e.z() - mob.z();
                 double d = dx * dx + dy * dy + dz * dz;
                 if (best == -1.0 || d < best) {
@@ -63,7 +64,7 @@ public class NearestAttackableTargetGoal extends TargetGoal {
                 final double[] bestBox = {best};
                 final Targetable[] res = {result};
                 mob.level().forEachPlayerIn(getTargetSearchArea(getFollowDistance()), p -> {
-                    if (!targetConditions.test(mob, p)) return;
+                    if (!conditions.test(mob, p)) return;
                     double dx = p.x() - mob.x(), dy = p.y() - mob.eyeY(), dz = p.z() - mob.z();
                     double d = dx * dx + dy * dy + dz * dz;
                     if (bestBox[0] == -1.0 || d < bestBox[0]) {

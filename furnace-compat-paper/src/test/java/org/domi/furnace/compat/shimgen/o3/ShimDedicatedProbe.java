@@ -51,7 +51,7 @@ public final class ShimDedicatedProbe {
     public static String values() throws Throwable {
         Class<?>[] none = {};
         StringBuilder out = new StringBuilder();
-        for (String n : new String[] {"isCommandBlockEnabled", "isSpawningMonsters", "isSpawningAnimals", "areNpcsEnabled", "hidesOnlinePlayers",
+        for (String n : new String[] {"isCommandBlockEnabled", "isSpawningMonsters", "hidesOnlinePlayers",
                 "repliesToStatus", "logIPs", "acceptsTransfers", "shouldRconBroadcast", "isEpollEnabled", "isHardcore"}) {
             out.append(n).append('=').append(call(n, boolean.class, none)).append('\n');
         }

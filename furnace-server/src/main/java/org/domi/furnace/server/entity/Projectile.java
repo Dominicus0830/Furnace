@@ -21,8 +21,10 @@ public abstract class Projectile extends Entity {
 
     public Pos dispenserSource() { return dispenserSource; }
 
-    /** 맞은 대상: 블록이면 pos·face, 엔티티/플레이어면 target. 빗나감은 null. */
-    public record Hit(Targetable target, Pos blockPos, int face, double x, double y, double z) {
+    /** 맞은 대상: 블록이면 pos·face, 엔티티/플레이어면 target. 월드 보더에 막혔으면 border(그때 pos 는 막힌 칸). 빗나감은 null. */
+    public record Hit(Targetable target, Pos blockPos, int face, double x, double y, double z, boolean border) {
+        public Hit(Targetable target, Pos blockPos, int face, double x, double y, double z) { this(target, blockPos, face, x, y, z, false); }
+
         public boolean isEntity() { return target != null; }
     }
 
@@ -79,7 +81,8 @@ public abstract class Projectile extends Entity {
             case REVERSE -> reverse();
             case NONE -> { }
         }
-        setOwner(newOwner);
+        if (this instanceof AbstractArrow arrow) arrow.setOwner(newOwner, false);   // Paper: 튕겨도 줍기 규칙은 그대로
+        else setOwner(newOwner);
         onDeflection(byAttack);
         return true;
     }
@@ -104,7 +107,7 @@ public abstract class Projectile extends Entity {
 
     /**
      * Projectile.hitTargetOrDeflectSelf: 맞은 엔티티가 튕기는 쪽(브리즈)이면 이 투사체가 튕겨 나가고 onHit 은 부르지 않는다. 튕겼으면 true.
-     * 그 밖에는 redirectable_projectile 을 맞췄을 때 그쪽을 시선 방향으로 튕긴 뒤 onHit.
+     * 그 밖에는 redirectable_projectile 을 맞췄을 때 그쪽을 시선 방향으로 튕긴 뒤 onHit. 월드 보더에 막힌 화살·낚시찌는 보더에서 튕겨 나온다.
      */
     protected boolean hitTargetOrDeflectSelf(Hit hit) {
         hitCancelled = !pluginAllowsHit(hit);
@@ -119,9 +122,16 @@ public abstract class Projectile extends Entity {
             // 바닐라: redirectable_projectile(불덩이·바람 돌격)을 맞히면 그것을 쏜 쪽의 시선 방향으로 튕긴 뒤 onHit
             if (EntityTarget.unwrap(t) instanceof Projectile other && other.isRedirectable()) other.deflect(Deflection.AIM, getOwner(), getOwner(), true);
         }
+        if (hit.border() && shouldBounceOnWorldBorder() && deflect(Deflection.REVERSE, null, getOwner(), false)) {
+            setDeltaMovement(vx() * 0.2, vy() * 0.2, vz() * 0.2);
+            return true;
+        }
         onHit(hit);
         return false;
     }
+
+    /** 월드 보더에 막히면 튕기는가. 아니면 블록에 맞은 것처럼 끝난다. */
+    protected boolean shouldBounceOnWorldBorder() { return false; }
 
     /** Paper Projectile.hitCancelled: 마지막 적중을 플러그인이 취소했는가(관통 화살이 다음 적중 때 본다). */
     protected boolean hitCancelled;
@@ -136,6 +146,9 @@ public abstract class Projectile extends Entity {
         return ge.projectileHit(this, hitEntity, hitPlayer, bp, bp == null ? 0 : level.getBlockState(bp), hit.face());
     }
 
+    /** 투사체는 포털에서 나온 뒤 2틱이면 다시 포털을 쓸 수 있다. */
+    @Override public int getDimensionChangingDelay() { return 2; }
+
     /** 튕김을 받는가(바람 구슬은 처음 5틱 동안 거짓). */
     protected boolean canDeflect() { return true; }
 
@@ -148,11 +161,14 @@ public abstract class Projectile extends Entity {
     public Targetable getOwner() {
         if (owner != null && owner.isAlive()) return owner;
         if (ownerUUID != null) {
-            owner = level.getTargetableByUuid(ownerUUID);
+            owner = findOwner(ownerUUID);
             return owner;
         }
         return null;
     }
+
+    /** 그 UUID 의 주인. 같은 레벨에서만 찾는다(엔더 진주는 모든 레벨에서). */
+    protected Targetable findOwner(UUID id) { return level.getTargetableByUuid(id); }
 
     /** 원인 사슬: [쏜 쪽 shoot](주인을 아는 만큼 — 주인을 찾으러 가지 않는다). */
     @Override
@@ -176,8 +192,7 @@ public abstract class Projectile extends Entity {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
-            ownerUUID = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-            owner = null;
+            setOwnerUuid(new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL));
         }
         leftOwner = tag.getBoolean("LeftOwner");
         hasBeenShot = tag.getBoolean("HasBeenShot");
@@ -281,18 +296,27 @@ public abstract class Projectile extends Entity {
 
     /** 이동 선분에서 맞은 것(블록 → 엔티티 순으로 가장 가까운 것). */
     protected Hit findHit(double fx, double fy, double fz, double tx, double ty, double tz) {
-        Hit best = null;
-        Clip.Result r = Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), fx, fy, fz, tx, ty, tz);   // ProjectileUtil: 투사체 문맥
-        double limit = 1.0;
-        if (!r.miss()) {
-            best = new Hit(null, r.pos(), r.face(), r.x(), r.y(), r.z());
-            tx = r.x();
-            ty = r.y();
-            tz = r.z();
-        }
-        Hit ent = findHitEntity(fx, fy, fz, tx, ty, tz);
-        return ent != null ? ent : best;
+        Hit block = clipIncludingBorder(fx, fy, fz, tx, ty, tz);
+        Hit ent = block == null ? findHitEntity(fx, fy, fz, tx, ty, tz) : findHitEntity(fx, fy, fz, block.x(), block.y(), block.z());
+        return ent != null ? ent : block;
     }
+
+    /** 이번 틱 속도만큼 움직이는 길에서 맞은 것(ProjectileUtil.getHitResultOnMoveVector). */
+    protected final Hit findHitOnMove() { return findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz()); }
+
+    /** CollisionGetter.clipIncludingBorder: 블록 충돌 모양에 맞은 것. 보더 안에서 떠나 보더를 넘으면 넘은 자리를 보더 안쪽으로 당겨 거기서 막힌다. */
+    protected final Hit clipIncludingBorder(double fx, double fy, double fz, double tx, double ty, double tz) {
+        Clip.Result r = Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), fx, fy, fz, tx, ty, tz);   // ProjectileUtil: 투사체 문맥
+        double[] b = level.borderBounds();
+        if (withinBounds(b, fx, fz) && !withinBounds(b, r.x(), r.z())) {
+            double cx = Math.clamp(r.x(), b[0], b[2] - 1.0E-5F), cz = Math.clamp(r.z(), b[1], b[3] - 1.0E-5F);
+            int face = Dir.approximateNearest((float) (r.x() - fx), (float) (r.y() - fy), (float) (r.z() - fz));
+            return new Hit(null, new Pos(floor(cx), floor(r.y()), floor(cz)), face, cx, r.y(), cz, true);
+        }
+        return r.miss() ? null : new Hit(null, r.pos(), r.face(), r.x(), r.y(), r.z());
+    }
+
+    private static boolean withinBounds(double[] b, double x, double z) { return x >= b[0] && x < b[2] && z >= b[1] && z < b[3]; }
 
     protected Hit findHitEntity(double fx, double fy, double fz, double tx, double ty, double tz) {
         AABB box = boundingBox().expandTowards(vx(), vy(), vz()).inflate(1.0);
@@ -339,11 +363,39 @@ public abstract class Projectile extends Entity {
     /** Projectile.calculateHorizontalHurtKnockbackDirection: 기본은 투사체 속도 (x, z). 맞은 쪽은 이 반대로 밀린다. */
     public double[] hurtKnockbackDirection(Targetable target) { return new double[] {vx(), vz()}; }
 
-    /** ProjectileUtil.getEntityHitResult 의 한 칸: 상자를 0.3 키워 선분과 교차(시작점이 안이면 시작점). */
+    /** ProjectileUtil.getEntityHitResult 의 한 칸: 상자를 0.3 키워 선분과 교차. 이미 상자 안에서 떠나면 맞지 않는다(들어가는 면이 없다). */
     protected static double[] clipTarget(Targetable t, double fx, double fy, double fz, double tx, double ty, double tz) {
-        AABB bb = t.boundingBox().inflate(0.3F);
-        if (bb.contains(fx, fy, fz)) return new double[] {fx, fy, fz};
-        return bb.clip(fx, fy, fz, tx, ty, tz);
+        return t.boundingBox().inflate(0.3F).clip(fx, fy, fz, tx, ty, tz);
+    }
+
+    /** 투사체는 다치지 않는다. 무적이 아니면 속도만 다시 보낸다. */
+    @Override
+    protected boolean hurtBody(Damage source, float amount) {
+        if (!isInvulnerableToBase(source)) markHurt();
+        return false;
+    }
+
+    /** Projectile.Delayed.spawn: 월드에 넣고, 들어갔으면 쏜 아이템의 발사체 생성 효과를 건다. 플러그인이 막으면 거짓. */
+    public final boolean spawnInto(ChunkLevel level, ItemStack ammo) {
+        if (!level.addFreshEntity(this)) return false;
+        applyOnProjectileSpawned(ammo);
+        return true;
+    }
+
+    /** 쏜 아이템의 발사체 생성 효과, 그다음 (다른 아이템이면) 쏜 무기의 것. */
+    public void applyOnProjectileSpawned(ItemStack ammo) {
+        onProjectileSpawned(ammo);
+        if (this instanceof AbstractArrow arrow) {
+            ItemStack weapon = arrow.getWeaponItem();
+            if (weapon != null && !weapon.isEmpty() && weapon.itemId() != ammo.itemId()) onProjectileSpawned(weapon);
+        }
+    }
+
+    /** 화염(projectile_spawned → ignite 100초). Paper Ignite 는 주인이 있으면 EntityCombustByEntityEvent(쏜 쪽, 화살). */
+    private void onProjectileSpawned(ItemStack stack) {
+        if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(stack, "minecraft:flame") > 0) {
+            Combust.byEntity(level, this, getOwner() instanceof Rider r ? r : null, 100.0F);
+        }
     }
 
     protected void onHit(Hit hit) {
@@ -395,7 +447,34 @@ public abstract class Projectile extends Entity {
         return type().is("minecraft:impact_projectiles") && level.gameRule("projectilesCanBreakBlocks");
     }
 
-    /** Projectile.updateRotation: 이동 방향으로 0.2 보간. */
+    /** Projectile.updateRotation: 지난 틱 방향에서 이동 방향으로 0.2 만큼 튼다. */
+    protected final void updateRotation() {
+        double h = Math.sqrt(vx() * vx() + vz() * vz());
+        setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vy(), h) * (double) (180.0F / (float) Math.PI))));
+        setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vx(), vz()) * (double) (180.0F / (float) Math.PI))));
+    }
+
+    /** ProjectileUtil.rotateTowardsMovement: 날아가는 방향으로 factor 만큼 튼다(updateRotation 과 각도 기준이 다르다). */
+    protected final void rotateTowardsMovement(float factor) {
+        double mx = vx(), my = vy(), mz = vz();
+        if (mx * mx + my * my + mz * mz == 0.0) return;
+        double h = Math.sqrt(mx * mx + mz * mz);
+        setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mz, mx) * (double) (180.0F / (float) Math.PI)) + 90.0F);
+        setXRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(h, my) * (double) (180.0F / (float) Math.PI)) - 90.0F);
+        while (xRot() - xRotO < -180.0F) xRotO -= 360.0F;
+        while (xRot() - xRotO >= 180.0F) xRotO += 360.0F;
+        while (yRot() - yRotO < -180.0F) yRotO -= 360.0F;
+        while (yRot() - yRotO >= 180.0F) yRotO += 360.0F;
+        setXRot(xRotO + (xRot() - xRotO) * factor);
+        setYRot(yRotO + (yRot() - yRotO) * factor);
+    }
+
+    /** 움직인 자리가 이번 틱에 포털 안이면 바로 포털을 본다(빠른 투사체가 포털을 지나치지 않게). */
+    protected final void handlePortalIfInside() {
+        if (portalProcess != null && portalProcess.isInsidePortalThisTick()) handlePortalEntry();
+    }
+
+    /** 이동 방향으로 0.2 보간. */
     protected static float lerpRotation(float old, float cur) {
         while (cur - old < -180.0F) old -= 360.0F;
         while (cur - old >= 180.0F) old += 360.0F;

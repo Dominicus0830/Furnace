@@ -783,13 +783,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EFFECT_OUTPUT_SIGNAL -> lv.updateNeighbourForOutputSignal(p, org.domi.furnace.server.block.B.block(a));
             case EFFECT_POI -> lv.poiManager().onBlockStateChange(p, a, b);
             case EFFECT_ON_PLACE -> beh.onPlace(a, lv, p, b, c != 0);
-            case EFFECT_NEIGHBOR_CHANGED -> beh.neighborChanged(a, lv, p, org.domi.furnace.server.block.B.block(b), Pos.of(other), c != 0);
+            case EFFECT_NEIGHBOR_CHANGED -> beh.neighborChanged(a, lv, p, org.domi.furnace.server.block.B.block(b), org.domi.furnace.server.port.PortKinds.orientation(c >> 1), (c & 1) != 0);
             case EFFECT_UPDATER_NEIGHBORS -> {
                 if (b < -1 || b > 5) throw new IllegalArgumentException("unknown direction " + b);
-                lv.updateNeighborsAtExceptFromFacing(p, org.domi.furnace.server.block.B.block(a), b);
+                lv.updateNeighborsAtExceptFromFacing(p, org.domi.furnace.server.block.B.block(a), b, org.domi.furnace.server.port.PortKinds.orientation(c));
             }
-            case EFFECT_UPDATER_NEIGHBOR -> lv.neighborChanged(p, org.domi.furnace.server.block.B.block(a), Pos.of(other));
-            case EFFECT_UPDATER_NEIGHBOR_STATE -> lv.neighborChanged(a, p, org.domi.furnace.server.block.B.block(b), Pos.of(other), c != 0);
+            case EFFECT_UPDATER_NEIGHBOR -> lv.neighborChanged(p, org.domi.furnace.server.block.B.block(a), org.domi.furnace.server.port.PortKinds.orientation(c));
+            case EFFECT_UPDATER_NEIGHBOR_STATE -> lv.neighborChanged(a, p, org.domi.furnace.server.block.B.block(b), org.domi.furnace.server.port.PortKinds.orientation(c >> 1), (c & 1) != 0);
             case EFFECT_UPDATER_SHAPE -> {
                 int dir = Math.floorMod(c, 8);
                 if (dir > 5) throw new IllegalArgumentException("unknown direction " + dir);
@@ -1568,8 +1568,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case EntityEdit.SetPosRaw m -> e.setPosRaw(m.x(), m.y(), m.z(), m.force());
             case EntityEdit.TeleportSameLevel t -> {
-                e.teleportSameLevel(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
-                if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(t.yRot());
+                e.teleportSameLevel(t.x(), t.y(), t.z(), 0, t.yRot(), t.xRot());
             }
             case EntityEdit.SetRemoved r -> e.setRemoved(org.domi.furnace.server.entity.Entity.RemovalReason.valueOf(r.reason()),
                     r.cause() == null ? null : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.valueOf(r.cause()));
@@ -1612,7 +1611,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return itemFrame(e).rotation();
             }
             case EntityEdit.SetItemFrameRotation r -> itemFrame(e).setRotation(r.rotation());
-            case EntityEdit.TeleportTo t -> e.teleportSameLevel(t.x(), t.y(), t.z(), e.yRot(), e.xRot());   // 바닐라 moveTo(지금 각도) + teleportPassengers
+            case EntityEdit.TeleportTo t -> e.teleportTo(t.x(), t.y(), t.z());   // 바닐라 moveTo(지금 각도) + teleportPassengers
             case EntityEdit.SetPos p -> applySetter(e, p);
             case EntityEdit.SetRot r -> applySetter(e, r);
             case EntityEdit.SetFlag f -> applySetter(e, f);
@@ -4342,16 +4341,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     if (ranged != null) {
                         result = ranged;
                         used = ApiConvert.item(actor.itemInHand(hand), items);   // 바닐라: 손의 그 스택(쇠뇌는 쏘며 고친 것)
-                    } else if (org.domi.furnace.server.entity.Consuming.tryStart(p, hand, s)) {   // 먹기·마시기·방패·망원경: startUsingItem → consume
+                    } else if (org.domi.furnace.server.entity.Consuming.startsHere(s) && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, s)) {   // 방패·망원경: startUsingItem → consume
                         result = "CONSUME";
-                        used = ApiConvert.item(s, items);
-                    } else if (org.domi.furnace.server.item.ItemTools.component(s, "minecraft:food") != null) {   // Item#use: 못 먹으면 fail
-                        result = "FAIL";
                         used = ApiConvert.item(s, items);
                     } else {
                         var h = org.domi.furnace.server.block.ItemUse.use(lv, actor, hand, s);
-                        result = h.result().name();
-                        used = ApiConvert.item(h.stack(), items);
+                        result = h.name();
+                        var changed = h instanceof org.domi.furnace.server.block.InteractionResult.Success done ? done.heldItemTransformedTo() : null;
+                        used = ApiConvert.item(changed != null ? changed : actor.itemInHand(hand), items);
                     }
                 }
             }
@@ -5154,13 +5151,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
      * 다른 엔티티(Entity): 살아 있고 조종하는 승객이 플레이어면 그 플레이어의 것, 아니면 지금 속도.
      */
     private static double[] knownMovement(org.domi.furnace.server.entity.Rider r) {
-        if (r instanceof org.domi.furnace.server.entity.Player p) {
-            var v = p.vehicle();
-            return v != null && v.getControllingPassenger() != p ? knownMovement(v) : p.knownMovement();
-        }
-        var e = (org.domi.furnace.server.entity.Entity) r;
-        if (e.getControllingPassenger() instanceof org.domi.furnace.server.entity.Player cp && e.isAlive()) return knownMovement(cp);
-        return new double[] {e.vx(), e.vy(), e.vz()};
+        var v = r instanceof org.domi.furnace.server.entity.Player p ? p.getKnownMovement() : ((org.domi.furnace.server.entity.Entity) r).getKnownMovement();
+        return new double[] {v.x(), v.y(), v.z()};
     }
 
     // ---- 월드 밖 엔티티 상태 호출 재생·서버 입구 오류(어댑터 경계: api.internal 을 쓰는 서버 클래스는 이 다리 하나)
@@ -6244,7 +6236,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
             e.levelExplodeOnly();
         }
         e.explode();
-        e.finalizeExplosion(false);
         List<BlockPos> toBlow = new ArrayList<>(e.toBlow().size());
         for (Pos p : e.toBlow()) toBlow.add(new BlockPos(p.x(), p.y(), p.z()));
         var hit = new java.util.LinkedHashMap<org.domi.furnace.api.entity.Player, double[]>();

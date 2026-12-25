@@ -30,7 +30,7 @@ public final class PortSpec {
     /** {@code null=<n>} 표지: n 번째(0부터) 엔티티 인자가 null 을 받는다(바닐라가 null 을 받는 멤버). */
     static boolean nullable(Member m, int i) { return m.flags().contains("null=" + i); }
 
-    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, TEXT, SOUND, SLOT, CONTAINER, OTHER }
+    public enum Kind { VOID, PRIM, STRING, STATE, BLOCK, POS, LEVEL, RANDOM, ENTITY_ARG, ITEM, VALUE, UUID, DIR, ENUM, VEC3, NBT, TEXT, SOUND, SLOT, CONTAINER, ORIENTATION, OTHER }
 
     /** 스레드 소유가 없는 값 kind — 어느 검사 줄에서도 인자로 받는다(값 레코드 VALUE 는 따로, 지금 pure 줄만). */
     static final Set<Kind> PLAIN_VALUE_KINDS = Set.of(Kind.PRIM, Kind.STRING, Kind.UUID, Kind.DIR, Kind.ENUM, Kind.VEC3, Kind.NBT, Kind.ITEM, Kind.TEXT, Kind.SOUND);
@@ -142,6 +142,7 @@ public final class PortSpec {
     static final String CONTAINER_TYPE = "net/minecraft/world/Container";
     static final String BLOCK_TYPE = "net/minecraft/world/level/block/Block";
     static final String DIR_TYPE = "net/minecraft/core/Direction";
+    static final String ORIENTATION_TYPE = "net/minecraft/world/level/redstone/Orientation";
     static final String VEC3_TYPE = "net/minecraft/world/phys/Vec3";
     static final String NBT_TYPE = "net/minecraft/nbt/CompoundTag";
     /** 글(api Text 로 건넌다). MutableComponent 반환도 같은 kind(Component.fromFurnace 가 MutableComponent). */
@@ -603,7 +604,7 @@ public final class PortSpec {
             case ENTITY -> {
                 // 인자는 값뿐(다른 엔티티·레벨을 받는 줄은 그 kind 를 처음 쓰는 PR 에서). 레벨 없는 BlockPos 는 좌표 값이라 받는다(서버 block.Pos)
                 for (int i = 0; i < m.params().size(); i++) {
-                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS && m.pk(i) != Kind.ENTITY_ARG) {
+                    if (!PLAIN_VALUE_KINDS.contains(m.pk(i)) && m.pk(i) != Kind.POS && m.pk(i) != Kind.ENTITY_ARG && !ownLevel(m, i)) {
                         problems.add(w + ": check=" + m.check().text + " takes only primitive and String arguments, value kinds (UUID, dir, enum, vec3, nbt, item, text, sound, BlockPos) and entities for now, not " + m.params().get(i));
                     }
                 }
@@ -619,7 +620,7 @@ public final class PortSpec {
             }
             default -> problems.add(w + ": check=" + m.check().text + " is not available yet - port bridge P2");
         }
-        if (levels > 0 && m.check() != Check.POS) problems.add(w + ": a level argument needs check=pos");
+        if (levels > 0 && m.check() != Check.POS && (levels > 1 || m.check() != Check.ENTITY)) problems.add(w + ": a level argument needs check=pos (check=entity takes one ServerLevel, the entity's own)");
         return problems.size() == before;
     }
 
@@ -652,6 +653,11 @@ public final class PortSpec {
         return Character.toLowerCase(s.charAt(0)) + s.substring(1) + "$" + m.serverName();
     }
 
+    /** check=entity 줄의 ServerLevel 칸(1.21.2~ 엔티티 메서드 첫 인자): 그 엔티티의 레벨이어야 하고(호환이 확인) 서버로 건너지 않는다 — 서버 메서드는 제 레벨을 쓴다. */
+    static boolean ownLevel(Member m, int i) {
+        return m.check() == Check.ENTITY && m.params().get(i).equals("Lnet/minecraft/server/level/ServerLevel;");
+    }
+
     /** 중립 인자 꼴(겹침 판정용). */
     static String neutralDesc(Cls c, Member m) {
         StringBuilder b = new StringBuilder("(");
@@ -670,7 +676,7 @@ public final class PortSpec {
         });
         for (int i = 0; i < m.params().size(); i++) b.append(switch (m.pk(i)) {
             case VALUE -> "V" + m.pvals().get(i).nms();
-            case DIR -> "I";
+            case DIR, ORIENTATION -> "I";
             case ENUM -> "Ljava/lang/String;";
             case VEC3 -> "Vector3d";
             case NBT -> "NbtCompound";
@@ -680,7 +686,7 @@ public final class PortSpec {
             case POS -> "III";
             case STATE, BLOCK -> "I";
             case ENTITY_ARG -> "E";
-            case LEVEL -> "W";
+            case LEVEL -> ownLevel(m, i) ? "" : "W";
             case RANDOM -> "R";
             case SLOT -> "Sl";
             case CONTAINER -> "Ct";
@@ -704,6 +710,7 @@ public final class PortSpec {
         if (n.equals(CONTAINER_TYPE)) return Kind.CONTAINER;
         if (n.equals(BLOCK_TYPE)) return Kind.BLOCK;
         if (n.equals(DIR_TYPE)) return Kind.DIR;
+        if (n.equals(ORIENTATION_TYPE)) return Kind.ORIENTATION;
         if (n.equals(VEC3_TYPE)) return Kind.VEC3;
         if (n.equals(NBT_TYPE)) return Kind.NBT;
         if (TEXT_TYPES.contains(n)) return Kind.TEXT;

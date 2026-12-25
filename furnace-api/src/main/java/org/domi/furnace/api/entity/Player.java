@@ -131,6 +131,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 웅크리기 키를 누르고 있는가(바닐라 isShiftKeyDown). 클라이언트 player_command 로 바뀌며 자세 CROUCHING 과는 다르다. 아무 스레드. */
     default boolean isSneaking() { return false; }
 
+    /** 마지막으로 받은 누른 키 비트({@link org.domi.furnace.api.event.player.PlayerInputEvent#keys()}). */
+    default int inputKeys() { return 0; }
+
     /** 달리는 중인가(바닐라 isSprinting). 클라이언트 player_command 로 바뀐다. 아무 스레드. */
     default boolean isSprinting() { return false; }
 
@@ -772,7 +775,7 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 그 종류를 걷는다(소유 스레드). 있었으면 true. 종류 키는 {@code minecraft:speed} 꼴(네임스페이스를 빼도 된다). */
     default CompletableFuture<Boolean> removeEffect(String type) { return CompletableFuture.failedFuture(new UnsupportedOperationException("removeEffect")); }
 
-    /** 모든 효과를 걷는다(소유 스레드). 있던 개수(EntityPotionEffectEvent 로 취소된 효과도 센다 — 취소된 효과는 남는다). */
+    /** 모든 효과를 걷는다(소유 스레드). 지운 개수(EntityPotionEffectEvent 로 취소된 효과는 남고 세지 않는다). */
     default CompletableFuture<Integer> clearEffects() { return CompletableFuture.failedFuture(new UnsupportedOperationException("clearEffects")); }
 
     /** {@link #addEffect(MobEffect)} 를 그 원인으로 한다(이 세 메서드의 원인 없는 꼴은 PLUGIN). 호환 계층이 NMS 호출의 원인을 넘길 때 쓴다. */

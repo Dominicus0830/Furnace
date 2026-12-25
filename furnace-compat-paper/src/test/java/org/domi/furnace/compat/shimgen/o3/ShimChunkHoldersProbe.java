@@ -1,6 +1,6 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
+import ca.spottedleaf.concurrentutil.util.Priority;
 import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -146,7 +146,7 @@ public final class ShimChunkHoldersProbe {
 
         int far = 900;
         CompletableFuture<List<?>> loaded = new CompletableFuture<>();
-        go(level, "moonrise$loadChunksAsync", far, far + 1, far, far, PrioritisedExecutor.Priority.NORMAL, (Consumer<List<?>>) loaded::complete);
+        go(level, "moonrise$loadChunksAsync", far, far + 1, far, far, Priority.NORMAL, (Consumer<List<?>>) loaded::complete);
         for (int i = 0; i < 400 && !loaded.isDone(); i++) {
             server.tick(1);
             Thread.sleep(5);
@@ -212,7 +212,7 @@ public final class ShimChunkHoldersProbe {
         PoiManager poi = level.getPoiManager();
         BlockPos pos = new BlockPos((px << 4) + 5, 70, (pz << 4) + 6), other = pos.above(3);
         long section = SectionPos.asLong(pos);
-        Holder<PoiType> bell = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.POINT_OF_INTEREST_TYPE).getHolderOrThrow(PoiTypes.MEETING);
+        Holder<PoiType> bell = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.POINT_OF_INTEREST_TYPE).getOrThrow(PoiTypes.MEETING);
         int max = bell.value().maxTickets();
         at(server, level, px, pz, () -> {
             poi.add(pos, bell);

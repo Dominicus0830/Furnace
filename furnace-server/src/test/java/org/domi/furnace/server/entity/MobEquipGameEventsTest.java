@@ -149,7 +149,7 @@ class MobEquipGameEventsTest {
         Horse h = spawn(level, "minecraft:horse");
         h.setBodyArmorItem(item("iron_horse_armor", 1));
         assertEquals(List.of(GameEvent.EQUIP), level.equipEvents());
-        assertEquals(List.of("minecraft:item.armor.equip_iron"), level.sounds);
+        assertEquals(List.of("minecraft:entity.horse.armor"), level.sounds);
         level.clear();
         Wolf w = spawn(level, "minecraft:wolf");
         w.setBodyArmorItem(item("wolf_armor", 1));

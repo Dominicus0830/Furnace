@@ -133,7 +133,7 @@ public final class Crossbow {
             }
             shootProjectile(shooter, proj, j, speed, inaccuracy, angle, target);
             // Paper ProjectileWeaponItem.shoot: EntityShootBowEvent 나 발사체 넣기가 막히면 남은 발도 없이 끝(장전은 이미 비었다)
-            if (!shooter.level().gameEvents().mobShootBow(shooter, crossbow, ammo, proj, hand, speed) || !shooter.level().addFreshEntity(proj)) return;
+            if (!shooter.level().gameEvents().mobShootBow(shooter, crossbow, ammo, proj, hand, speed) || !proj.spawnInto(shooter.level(), ammo)) return;
             shooter.hurtEquipped(slot, isFirework(ammo) ? 3 : 1);
             if (shooter.getItemBySlot(slot).isEmpty()) break;
         }

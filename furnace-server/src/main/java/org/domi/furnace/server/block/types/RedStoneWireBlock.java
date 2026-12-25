@@ -9,11 +9,14 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockInfo;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
+import org.domi.furnace.server.data.FeatureFlags;
 
 @VanillaPort("net.minecraft.world.level.block.RedStoneWireBlock")
 public class RedStoneWireBlock extends BlockBehavior {
@@ -140,9 +143,15 @@ public class RedStoneWireBlock extends BlockBehavior {
     }
 
     /** 플러그인 어댑터용. Paper 는 설정에 따라 다른 계산기를 고르지만 여기서는 바닐라 것 하나다. */
-    public void updateSurroundingRedstone(BlockLevel level, Pos pos, int state, Pos source) { updatePowerStrength(level, pos, state); }
+    public void updateSurroundingRedstone(BlockLevel level, Pos pos, int state, Orientation orientation, boolean added) {
+        updatePowerStrength(level, pos, state, orientation, added);
+    }
 
-    public void updatePowerStrength(BlockLevel level, Pos pos, int state) {
+    /**
+     * updatePowerStrength: 기본 계산(DefaultRedstoneWireEvaluator). orientation·added 는 레드스톤 실험 기능의 계산만 쓴다.
+     * TODO(1.21.3 실험 기능 묶음): FeatureFlags.redstoneExperiments() 면 ExperimentalRedstoneWireEvaluator 로 넘긴다.
+     */
+    public void updatePowerStrength(BlockLevel level, Pos pos, int state, Orientation orientation, boolean added) {
         int target = calculateTargetStrength(level, pos);
         int old = POWER.intValue(state);
         if (old != target) target = level.gameEvents().blockRedstone(level.dimension(), pos, state, old, target);   // 플러그인 BlockRedstoneEvent
@@ -207,7 +216,7 @@ public class RedStoneWireBlock extends BlockBehavior {
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
         if (B.is(oldState, block)) return;
-        updatePowerStrength(level, pos, state);
+        updatePowerStrength(level, pos, state, null, true);
         for (int d : VERTICAL) level.updateNeighborsAt(pos.relative(d), block);
         updateNeighborsOfNeighboringWires(level, pos);
     }
@@ -217,7 +226,7 @@ public class RedStoneWireBlock extends BlockBehavior {
         if (moved || B.is(newState, block)) return;
         super.onRemove(state, level, pos, newState, moved);
         for (int d : Dir.ALL) level.updateNeighborsAt(pos.relative(d), block);
-        updatePowerStrength(level, pos, state);
+        updatePowerStrength(level, pos, state, null, false);
         updateNeighborsOfNeighboringWires(level, pos);
     }
 
@@ -231,9 +240,10 @@ public class RedStoneWireBlock extends BlockBehavior {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
+        if (sourceBlock == block && FeatureFlags.redstoneExperiments()) return;   // 실험 계산은 선끼리의 알림을 스스로 처리한다
         if (canSurvive(state, level, pos)) {
-            updatePowerStrength(level, pos, state);
+            updatePowerStrength(level, pos, state, orientation, false);
         } else {
             level.dropResources(state, pos);
             level.removeBlock(pos, false);
@@ -281,10 +291,11 @@ public class RedStoneWireBlock extends BlockBehavior {
     }
 
     private void updatesOnShapeChange(BlockLevel level, Pos pos, int oldState, int newState) {
+        Orientation o = ExperimentalRedstoneUtils.initialOrientation(level, -1, Dir.UP);
         for (int d : Dir.HORIZONTAL) {
             Pos rel = pos.relative(d);
             if (connected(oldState, d) != connected(newState, d) && conductor(level, level.getBlockState(rel), rel)) {
-                level.updateNeighborsAtExceptFromFacing(rel, B.block(newState), Dir.opposite(d));
+                level.updateNeighborsAtExceptFromFacing(rel, B.block(newState), Dir.opposite(d), ExperimentalRedstoneUtils.withFront(o, d));
             }
         }
     }

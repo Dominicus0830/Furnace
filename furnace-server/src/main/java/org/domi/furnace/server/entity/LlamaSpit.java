@@ -24,12 +24,10 @@ public class LlamaSpit extends Projectile {
     public void tick() {
         super.tick();
         double dx = vx(), dy = vy(), dz = vz();
-        Hit hit = findHit(x(), y(), z(), x() + dx, y() + dy, z() + dz);
+        Hit hit = findHitOnMove();
         if (hit != null) hitTargetOrDeflectSelf(hit);
         double nx = x() + dx, ny = y() + dy, nz = z() + dz;
-        double h = Math.sqrt(dx * dx + dz * dz);
-        setYRot(lerpRotation(yRotO, (float) (Mth.atan2(dx, dz) * (double) (180.0F / (float) Math.PI))));
-        setXRot(lerpRotation(xRotO, (float) (Mth.atan2(dy, h) * (double) (180.0F / (float) Math.PI))));
+        updateRotation();
         if (noAirInBox()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (isInWater()) {

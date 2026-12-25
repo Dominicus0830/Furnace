@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -32,7 +33,7 @@ public final class ShimVehicleHorseProbe {
     private ShimVehicleHorseProbe() {}
 
     private static Entity make(EntityType<?> type) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
         return m;
     }
@@ -48,7 +49,7 @@ public final class ShimVehicleHorseProbe {
             fw.scheduler(new org.domi.furnace.api.world.BlockPos(0, 100, 0)).submit(() -> {
                 container(out, "chest minecart", EntityType.CHEST_MINECART, "AbstractMinecartContainer", 27);
                 container(out, "hopper minecart", EntityType.HOPPER_MINECART, "AbstractMinecartContainer", 5);
-                container(out, "chest boat", EntityType.CHEST_BOAT, "ChestBoat", 27);
+                container(out, "chest boat", EntityType.OAK_CHEST_BOAT, "AbstractChestBoat", 27);
                 boat(out);
                 horse(out);
                 return null;
@@ -88,11 +89,11 @@ public final class ShimVehicleHorseProbe {
         check(out, what + " max stack applies", 16, inv.getItem(3).getAmount());
         // 표: 값만 다룬다 — 칸은 건드리지 않는다
         Object table = org.bukkit.craftbukkit.CraftLootTable.bukkitToMinecraft(org.bukkit.loot.LootTables.SIMPLE_DUNGEON.getLootTable());
-        call(e, "setLootTable", table);
-        check(out, what + " loot table", table, call(e, "getLootTable"));
+        call(e, "setContainerLootTable", table);
+        check(out, what + " loot table", table, call(e, "getContainerLootTable"));
         check(out, what + " raw list keeps the items", 1, ((ItemStack) list.get(1)).getCount());
-        call(e, "setLootTable", new Object[] {null});
-        check(out, what + " loot table cleared", null, call(e, "getLootTable"));
+        call(e, "setContainerLootTable", new Object[] {null});
+        check(out, what + " loot table cleared", null, call(e, "getContainerLootTable"));
         check(out, what + " no viewers", 0, ((List<?>) call(e, "getViewers")).size());
         call(e, "clearItemStacks");
         check(out, what + " cleared", true, inv.isEmpty());
@@ -103,7 +104,7 @@ public final class ShimVehicleHorseProbe {
     }
 
     private static void boat(List<String> out) {
-        Entity b = make(EntityType.BOAT);
+        Entity b = make(EntityType.OAK_BOAT);
         level.addFreshEntity(b, SpawnReason.CUSTOM);
         float[] paddles = (float[]) get(b, "Boat$paddlePositions");
         check(out, "paddles", true, paddles.length == 2 && paddles == get(b, "Boat$paddlePositions"));

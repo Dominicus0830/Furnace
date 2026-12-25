@@ -114,8 +114,8 @@ class BukkitPerWorldStateTest {
         assertTrue(extra.hasStorm());
         assertFalse(main.hasStorm());
 
-        // 월드 없는 묶음(new GameRules())은 기본값에서 시작해 어느 월드도 바꾸지 않는다
-        var loose = new GameRules();
+        // 월드 없는 묶음은 기본값에서 시작해 어느 월드도 바꾸지 않는다
+        var loose = new GameRules(net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
         assertFalse(loose.getBoolean(GameRules.RULE_KEEPINVENTORY));
         loose.getRule(GameRules.RULE_KEEPINVENTORY).set(true, null);
         assertTrue(loose.getBoolean(GameRules.RULE_KEEPINVENTORY));

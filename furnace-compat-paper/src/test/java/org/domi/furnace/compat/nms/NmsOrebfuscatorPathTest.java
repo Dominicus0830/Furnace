@@ -82,12 +82,12 @@ class NmsOrebfuscatorPathTest {
     }
 
     @Test
-    void tagsPairEveryTagNameWithItsSet() {
+    void tagsListEveryTagSet() {
         var pairs = BuiltInRegistries.BLOCK.getTags().toList();
-        var pickaxe = pairs.stream().filter(p -> p.getFirst().location().toString().equals("minecraft:mineable/pickaxe")).findFirst().orElseThrow();
-        assertTrue(pickaxe.getSecond().contains(Blocks.STONE.builtInRegistryHolder()));
-        assertEquals(BuiltInRegistries.BLOCK.getTagNames().toList(), pairs.stream().map(p -> p.getFirst()).toList());
-        for (var p : pairs) assertSame(p.getFirst(), p.getSecond().key());
+        var pickaxe = pairs.stream().filter(p -> p.key().location().toString().equals("minecraft:mineable/pickaxe")).findFirst().orElseThrow();
+        assertTrue(pickaxe.contains(Blocks.STONE.builtInRegistryHolder()));
+        assertEquals(BuiltInRegistries.BLOCK.listTagIds().toList(), pairs.stream().map(p -> p.key()).toList());
+        for (var p : pairs) assertSame(p, BuiltInRegistries.BLOCK.get(p.key()).orElseThrow());
     }
 
     @Test

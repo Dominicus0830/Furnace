@@ -91,7 +91,7 @@ public final class NmsEntityItems {
     }
 
     private static String lootKey(Entity self) {
-        return (self instanceof net.minecraft.world.entity.vehicle.ChestBoat ? "ChestBoat" : "AbstractMinecartContainer") + "#lootTable";
+        return (self instanceof net.minecraft.world.entity.vehicle.AbstractChestBoat ? "ChestBoat" : "AbstractMinecartContainer") + "#lootTable";
     }
 
     /** 아직 안 푼 전리품 표(없으면 null). */

@@ -203,16 +203,24 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
                 .serialize(org.domi.furnace.compat.paper.AdventureBridge.text(customName)));
     }
 
-    /** Lockable#isLocked 의 몸(용기·신호기만 그 인터페이스를 단다). Paper CraftContainer: !lockKey.key().isEmpty(). */
-    public boolean isLocked() { return !getLock().isEmpty(); }
+    /** Lockable#isLocked 의 몸(용기·신호기만 그 인터페이스를 단다). Paper CraftContainer: lockKey != NO_LOCK. */
+    public boolean isLocked() { return snapshot.get("lock") instanceof NbtCompound; }
 
-    /** Lockable#getLock 의 몸: 사본 Lock(없으면 빈 문자열). */
-    public String getLock() { return snapshot.get("Lock") instanceof String k ? k : ""; }
+    /** Lockable#getLock 의 몸: 열쇠 조건에 적힌 아이템 이름(옛 색 글자 꼴). 잠기지 않았거나 이름이 아닌 조건이면 빈 문자열. */
+    public String getLock() {
+        if (!(snapshot.get("lock") instanceof NbtCompound lock) || !(lock.get("components") instanceof NbtCompound c)
+                || !(c.get("minecraft:custom_name") instanceof String name)) return "";
+        return Compat.legacy(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(name));
+    }
 
-    /** Lockable#setLock 의 몸: null·빈 문자열이면 뗀다(바닐라 LockCode.addToTag 는 빈 열쇠를 쓰지 않는다). update 때 실린다. */
+    /** Lockable#setLock 의 몸: 이름이 그것인 아이템만 여는 조건(ItemMeta#setDisplayName 과 같은 이름). null·빈 문자열이면 뗀다. update 때 실린다. */
     public void setLock(String key) {
-        if (key == null || key.isEmpty()) snapshot.remove("Lock");
-        else snapshot.putString("Lock", key);
+        if (key == null || key.isEmpty()) {
+            snapshot.remove("lock");
+            return;
+        }
+        snapshot.putCompound("lock", new NbtCompound().putCompound("components",
+                new NbtCompound().putString("minecraft:custom_name", Compat.text(key).toJson())));
     }
 
     /**

@@ -60,7 +60,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
                     recipeUsed = null;
                 }
                 ItemStack removed = inputSlot.remove(1);
-                if (!removed.isEmpty()) setupResultSlot();
+                if (!removed.isEmpty()) setupResultSlot(selectedRecipeIndex.get());
                 long now = access.gameTime();
                 if (lastSoundTime != now) {
                     access.playSound("minecraft:ui.stonecutter.take_result");
@@ -69,8 +69,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
                 super.onTake(player, stack);
             }
         });
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
         addDataSlot(selectedRecipeIndex);   // 바닐라 DataSlot.standalone() 은 0 에서 시작한다
     }
 
@@ -111,7 +110,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(MenuPlayer player, int id) {
         if (isValidRecipeIndex(id)) {
             selectedRecipeIndex.set(id);
-            setupResultSlot();
+            setupResultSlot(id);
         }
         return true;
     }
@@ -136,14 +135,17 @@ public class StonecutterMenu extends AbstractContainerMenu {
         if (!stack.isEmpty() && rm != null) recipes = rm.findStonecutting(stack);
     }
 
-    public void setupResultSlot() {
+    public void setupResultSlot() { setupResultSlot(selectedRecipeIndex.get()); }
+
+    private void setupResultSlot(int index) {
         RecipeManager rm = owner.recipes();
-        if (!recipes.isEmpty() && isValidRecipeIndex(selectedRecipeIndex.get()) && rm != null) {
-            StonecuttingEntry e = recipes.get(selectedRecipeIndex.get());
+        if (!recipes.isEmpty() && isValidRecipeIndex(index) && rm != null) {
+            StonecuttingEntry e = recipes.get(index);
             recipeUsed = e.id();
             resultSlot.set(e.recipe().result().stack(rm.context()));
         } else {
             resultSlot.set(ItemStack.EMPTY);
+            recipeUsed = null;
         }
         broadcastChanges();
     }
@@ -182,6 +184,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
         else slot.setCountInPlace(stack);
         if (stack.count() == result.count()) return ItemStack.EMPTY;
         slot.onTake(player, stack);
+        if (index == RESULT_SLOT) player.drop(stack, false);   // 다 못 옮긴 결과는 발밑에 떨군다
         broadcastChanges();
         return result;
     }

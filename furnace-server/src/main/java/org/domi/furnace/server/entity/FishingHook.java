@@ -216,18 +216,15 @@ public class FishingHook extends Projectile {
         }
         if (!Fluids.isWater(fluid)) setDeltaMovement(vx(), vy() - 0.03, vz());
         move(MOVER_SELF, vx(), vy(), vz());
+        applyEffectsFromBlocks();
         updateRotation();
         if (currentState == FishHookState.FLYING && (onGround() || horizontalCollision)) setDeltaMovement(0.0, 0.0, 0.0);
         setDeltaMovement(vx() * 0.92, vy() * 0.92, vz() * 0.92);
         setPos(x(), y(), z());   // reapplyPosition
     }
 
-    /** Projectile.updateRotation. */
-    private void updateRotation() {
-        double h = Math.sqrt(vx() * vx() + vz() * vz());
-        setXRot(lerpRotation(xRotO, (float) (Mth.atan2(vy(), h) * (double) (180.0F / (float) Math.PI))));
-        setYRot(lerpRotation(yRotO, (float) (Mth.atan2(vx(), vz()) * (double) (180.0F / (float) Math.PI))));
-    }
+    /** 월드 보더에 막히면 튕겨 나온다. */
+    @Override protected boolean shouldBounceOnWorldBorder() { return true; }
 
     /** shouldStopFishing: 소유자가 살아 있고 어느 손에든 낚싯대가 있고 32 칸 안이면 계속, 아니면 없앤다. */
     boolean shouldStopFishing(Player p) {
@@ -250,31 +247,26 @@ public class FishingHook extends Projectile {
     /** checkCollision: getHitResultOnMoveVector — 블록, 맞출 수 있는 엔티티, 살아 있는 아이템 엔티티 중 가장 가까운 것. */
     private void checkCollision() {
         double fx = x(), fy = y(), fz = z(), tx = fx + vx(), ty = fy + vy(), tz = fz + vz();
-        Clip.Result r = Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), fx, fy, fz, tx, ty, tz);
-        Hit block = null;
-        if (!r.miss()) {
-            block = new Hit(null, r.pos(), r.face(), r.x(), r.y(), r.z());
-            tx = r.x();
-            ty = r.y();
-            tz = r.z();
+        Hit block = clipIncludingBorder(fx, fy, fz, tx, ty, tz);
+        if (block != null) {
+            tx = block.x();
+            ty = block.y();
+            tz = block.z();
         }
         Hit ent = findHitEntity(fx, fy, fz, tx, ty, tz);
         double best = ent == null ? Double.MAX_VALUE : sq(ent.x() - fx, ent.y() - fy, ent.z() - fz);
-        ItemEntity item = null;
         AABB box = boundingBox().expandTowards(vx(), vy(), vz()).inflate(1.0);
         for (Entity e : level.getEntitiesOfType(ItemEntity.class, box, Entity::isAlive)) {
-            AABB bb = e.boundingBox().inflate(0.3F);
-            double[] p = bb.contains(fx, fy, fz) ? new double[] {fx, fy, fz} : bb.clip(fx, fy, fz, tx, ty, tz);
+            double[] p = e.boundingBox().inflate(0.3F).clip(fx, fy, fz, tx, ty, tz);
             if (p == null) continue;
             double d = sq(p[0] - fx, p[1] - fy, p[2] - fz);
             if (d < best) {
                 best = d;
-                item = (ItemEntity) e;
+                ent = new Hit(new EntityTarget(e), null, 0, p[0], p[1], p[2]);
             }
         }
-        if (item != null) setHookedEntity(item);
-        else if (ent != null) onHit(ent);
-        else if (block != null) onHit(block);
+        if (ent != null) hitTargetOrDeflectSelf(ent);
+        else if (block != null) hitTargetOrDeflectSelf(block);
     }
 
     private static double sq(double a, double b, double c) { return a * a + b * b + c * c; }

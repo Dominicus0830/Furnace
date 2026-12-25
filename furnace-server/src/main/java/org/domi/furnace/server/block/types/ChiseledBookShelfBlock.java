@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -28,14 +27,14 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return new ChiseledBookShelfBlockEntity(pos, state); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity be)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (!ChiseledBookShelfBlockEntity.isBook(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (!(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity be)) return InteractionResult.PASS;
+        if (!ChiseledBookShelfBlockEntity.isBook(stack)) return InteractionResult.TRY_WITH_EMPTY_HAND;
         int slot = getHitSlot(hit, state);
-        if (slot < 0) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (SLOT_OCCUPIED[slot].is(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (slot < 0) return InteractionResult.PASS;
+        if (SLOT_OCCUPIED[slot].is(state)) return InteractionResult.TRY_WITH_EMPTY_HAND;
         addBook(level, pos, player, hand, be, stack, slot);
-        return ItemInteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -45,7 +44,7 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
         if (slot < 0) return InteractionResult.PASS;
         if (!SLOT_OCCUPIED[slot].is(state)) return InteractionResult.CONSUME;
         removeBook(level, pos, player, be, slot);
-        return InteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     private static boolean enchanted(ItemStack s) { return "minecraft:enchanted_book".equals(org.domi.furnace.server.item.ItemTools.itemName(s)); }

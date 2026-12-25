@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
@@ -369,7 +370,7 @@ public final class ShimLevelRestProbe {
     }
 
     private static void fromProtoChunk(ServerLevel level) throws Exception {
-        ProtoChunk from = new ProtoChunk(LOOSE, UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level.registryAccess().registryOrThrow(Registries.BIOME), null);
+        ProtoChunk from = new ProtoChunk(LOOSE, UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level.registryAccess().lookupOrThrow(Registries.BIOME), null);
         call(from, ProtoChunk.class, "setPersistedStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
         BlockPos chest = new BlockPos(34, 90, 34), waiting = new BlockPos(35, 90, 34);
         for (BlockPos p : List.of(chest, waiting)) ShimPluginChunkProbe.go(from, "setBlockState", p, Blocks.CHEST.defaultBlockState(), false);
@@ -400,7 +401,7 @@ public final class ShimLevelRestProbe {
 
     private static void emptyChunk(ServerLevel level) throws Exception {
         Constructor<?> make = Class.forName("net.minecraft.world.level.chunk.EmptyLevelChunk").getConstructor(Level.class, ChunkPos.class, Holder.class);
-        LevelChunk c = (LevelChunk) make.newInstance(level, LOOSE, level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.DESERT));
+        LevelChunk c = (LevelChunk) make.newInstance(level, LOOSE, level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.DESERT));
         check("void air", Blocks.VOID_AIR.defaultBlockState(), c.getBlockState(new BlockPos(33, 70, 33)));
         check("nothing is written", null, c.setBlockState(new BlockPos(33, 70, 33), Blocks.STONE.defaultBlockState(), false));
         check("empty", true, ShimPluginChunkProbe.go(c, "isEmpty"));
@@ -467,13 +468,13 @@ public final class ShimLevelRestProbe {
         check("debug info", false, lookup.getDebugInfo().isEmpty());
         check("entity by id", pig.getUniqueId(), level.getEntityOrPart(pig.getEntityId()).getUUID());
         check("no such id", null, level.getEntityOrPart(-12345));
-        var boat = world.spawn(new Location(world, 52, 70, 52), org.bukkit.entity.Boat.class);
+        var boat = world.spawn(new Location(world, 52, 70, 52), org.bukkit.entity.boat.OakBoat.class);
         List<net.minecraft.world.entity.Entity> hard = new ArrayList<>();
         lookup.getHardCollidingEntities(null, new net.minecraft.world.phys.AABB(48, 60, 48, 64, 80, 64), hard, null);
         check("only the boat is hard", List.of(boat.getUniqueId()), hard.stream().map(net.minecraft.world.entity.Entity::getUUID).toList());
         pig.remove();
         boat.remove();
-        var cow = net.minecraft.world.entity.EntityType.COW.create(level);
+        var cow = net.minecraft.world.entity.EntityType.COW.create(level, EntitySpawnReason.COMMAND);
         cow.setPos(56, 70, 56);
         ShimPluginChunkProbe.go(level, "addWorldGenChunkEntities", Stream.of(cow));
         check("generated entity is in the world", true, world.getEntities().stream().anyMatch(e -> e.getUniqueId().equals(cow.getUUID())));
@@ -486,7 +487,7 @@ public final class ShimLevelRestProbe {
         check("collides", true, world.hasCollisionsIn(new BoundingBox(55.5, 90.5, 55.5, 56.5, 90.8, 56.5)));
         check("free", false, world.hasCollisionsIn(new BoundingBox(55.5, 95, 55.5, 56.5, 96, 56.5)));
         check("only touching", false, world.hasCollisionsIn(new BoundingBox(56, 91, 56, 57, 92, 57)));
-        var boat = world.spawn(new Location(world, 52, 100, 52), org.bukkit.entity.Boat.class);
+        var boat = world.spawn(new Location(world, 52, 100, 52), org.bukkit.entity.boat.OakBoat.class);
         check("a boat collides", true, world.hasCollisionsIn(new BoundingBox(51.5, 100.1, 51.5, 52.5, 100.3, 52.5)));
         boat.remove();
         Location from = new Location(world, 54.5, 90.5, 56.5), to = new Location(world, 59.5, 90.5, 56.5);

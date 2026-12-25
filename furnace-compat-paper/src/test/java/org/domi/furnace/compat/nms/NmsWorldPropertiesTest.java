@@ -115,15 +115,21 @@ class NmsWorldPropertiesTest {
         assertEquals(0.2F, free.getFlyingSpeed(), "플레이어 없는 객체는 값만 든다");
     }
 
-    /** 바닐라 규칙 52개(불리언 41·정수 11)가 모두 키로 있고, 읽은 값이 Bukkit 규칙 값과 같다. */
+    /** 바닐라 1.21.3 규칙 53개(불리언 41·정수 12, 그중 minecartMaxSpeed 는 실험을 켠 서버에만)가 모두 키로 있고, 읽은 값이 Bukkit 규칙 값과 같다. */
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void allFiftyTwoRulesRead() throws IllegalAccessException {
+    void everyRuleReads() throws IllegalAccessException {
         GameRules rules = level.getGameRules();
         int bools = 0, ints = 0;
         for (var f : GameRules.class.getFields()) {
             if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != GameRules.Key.class) continue;
             GameRules.Key k = (GameRules.Key) f.get(null);
+            if (k == GameRules.RULE_MINECART_MAX_SPEED) {   // minecart_improvements 가 꺼져 있다
+                ints++;
+                org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> rules.getRule(k));
+                org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> world.getGameRuleValue(org.bukkit.GameRule.MINECART_MAX_SPEED));
+                continue;
+            }
             Object bukkitValue = world.getGameRuleValue(org.bukkit.GameRule.getByName(k.getId()));
             Object v = rules.getRule(k);
             if (v instanceof GameRules.BooleanValue b) {
@@ -137,6 +143,6 @@ class NmsWorldPropertiesTest {
             }
         }
         assertEquals(41, bools);
-        assertEquals(11, ints);
+        assertEquals(12, ints);
     }
 }

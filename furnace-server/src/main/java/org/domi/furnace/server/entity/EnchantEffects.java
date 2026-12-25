@@ -134,6 +134,18 @@ public final class EnchantEffects {
         }
     }
 
+    /** LivingEntity.doHurtEquipment: 맞으면 닳는 장비(damage_on_hurt)이고 그 피해에 견디지 않으면 max(1, 피해 / 4) 만큼 닳는다. */
+    static void doHurtEquipment(ChunkLevel level, Targetable owner, String damageType, Object attacker, float amount, EquipmentSlot... slots) {
+        if (amount <= 0.0F) return;
+        int n = (int) Math.max(1.0F, amount / 4.0F);
+        for (EquipmentSlot slot : slots) {
+            ItemStack stack = stackIn(owner, slot);
+            var equip = org.domi.furnace.server.item.Equippable.of(stack);
+            if (equip == null || !equip.damageOnHurt() || !ItemTools.isDamageable(stack) || !ItemTools.canBeHurtBy(stack, damageType)) continue;
+            damageEquipment(level, owner, slot, stack, n, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
+        }
+    }
+
     /** Bukkit LivingEntity#damageItemStack(칸): ItemStack.hurtAndBreak(amount, owner, slot). slot 은 바닐라 칸 이름(mainhand·head …). */
     public static void damageSlotByApi(ChunkLevel level, Targetable owner, String slot, int amount) {
         EquipmentSlot at = EquipmentSlot.valueOf(slot.toUpperCase(java.util.Locale.ROOT));

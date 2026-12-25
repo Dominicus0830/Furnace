@@ -26,8 +26,8 @@ final class RaidCalls {
             }
             case "save" -> { return ApiNbt.toApi(raid.save()); }
             case "removeLeader" -> raid.removeLeader(c.wave());
-            case "getValidSpawnPos" -> { return api(raid.getValidSpawnPos(c.wave())); }
-            case "findRandomSpawnPos" -> { return api(raid.findRandomSpawnPos(c.wave(), c.n())); }
+            case "getValidSpawnPos" -> { return api(raid.getValidSpawnPos()); }
+            case "findRandomSpawnPos" -> { return api(raid.findRandomSpawnPos(c.n())); }
             case "spawnGroup" -> raid.spawnGroup(pos(c.pos()));
             case "playSound" -> raid.playSound(pos(c.pos()));
             case "setCenter" -> {

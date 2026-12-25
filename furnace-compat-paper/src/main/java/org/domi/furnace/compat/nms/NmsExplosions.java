@@ -78,7 +78,7 @@ public final class NmsExplosions {
             return new ChunkInternals.ExplosionSound(loc.toString(), false, null);
         }
         SoundEvent e = sound.value();
-        return new ChunkInternals.ExplosionSound(e.getLocation().toString(), true, SchemaPacketBridge.fixedRange(e).orElse(null));
+        return new ChunkInternals.ExplosionSound(e.location().toString(), true, e.fixedRange().orElse(null));
     }
 
     /**

@@ -201,7 +201,7 @@ class NmsBlockEntityWriteTest {
         server.tick(1);   // 다른 스레드는 주인이 틱 끝에 낸 공개 판을 읽는다(N2b-3)
     }
 
-    int si(BlockPos p) { return (p.getY() - level.getMinBuildHeight()) >> 4; }
+    int si(BlockPos p) { return (p.getY() - level.getMinY()) >> 4; }
 
     static LevelChunkSection freshWith(LevelChunkSection donor, int lx, int ly, int lz, net.minecraft.world.level.block.state.BlockState state) {
         var s = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES),

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -100,7 +101,7 @@ class NmsEntityEditTest {
 
     @Test
     void ridingAndEjecting() {
-        CraftEntity boat = spawn(org.bukkit.entity.EntityType.BOAT);
+        CraftEntity boat = spawn(org.bukkit.entity.EntityType.OAK_BOAT);
         CraftEntity pig = spawn(org.bukkit.entity.EntityType.PIG);
         Entity b = boat.getHandle(), p = pig.getHandle();
         on(() -> {
@@ -124,7 +125,7 @@ class NmsEntityEditTest {
         // GSit: 의자(armor stand)를 만들고 → 플레이어를 먼저 태우고(startRiding(seat, true)) → 의자를 월드에 넣는다
         CraftEntity pig = spawn(org.bukkit.entity.EntityType.PIG);
         Entity p = pig.getHandle();
-        var seat = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level);
+        var seat = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         on(() -> {
             assertTrue(p.startRiding(seat, true), "월드 밖 탈것에도 일단 탄다(넣을 때 서버가 태운다)");
             assertTrue(level.addFreshEntity(seat));

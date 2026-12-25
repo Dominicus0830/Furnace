@@ -4,7 +4,7 @@ package net.minecraft.world.level.block;
 class BannerBlock {
 
     public static Block byColor(net.minecraft.world.item.DyeColor color) {
-        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
                 net.minecraft.resources.ResourceLocation.withDefaultNamespace(color.getName() + "_banner"));
     }
 }

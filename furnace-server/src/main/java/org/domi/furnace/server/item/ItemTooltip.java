@@ -62,7 +62,7 @@ public final class ItemTooltip {
         if (has(s, "minecraft:custom_name")) name = name.decorate(TextDecoration.ITALIC);
         list.add(name);
         String item = ItemTools.itemName(s);
-        if (!flag.advanced() && !has(s, "minecraft:custom_name") && item.equals("minecraft:filled_map")
+        if (!flag.advanced() && !has(s, "minecraft:custom_name")
                 && ItemTools.component(s, "minecraft:map_id") instanceof Number id) {
             list.add(mapId(id.intValue()));
         }
@@ -80,6 +80,8 @@ public final class ItemTooltip {
         if (ItemTools.component(s, "minecraft:unbreakable") instanceof Map<?, ?> u && shown(u)) {
             out.accept(Text.translatable("item.unbreakable").color(NamedTextColor.BLUE));
         }
+        ItemHoverText.ominousBottle(s, ctx, list);
+        ItemHoverText.stew(s, ctx, list, flag);
         adventure(s, "minecraft:can_break", "item.canBreak", out);
         adventure(s, "minecraft:can_place_on", "item.canPlace", out);
         if (flag.advanced()) {

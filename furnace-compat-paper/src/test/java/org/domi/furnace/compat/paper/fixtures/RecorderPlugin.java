@@ -27,6 +27,7 @@ import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerToggleSprintEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
@@ -322,6 +323,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(PlayerToggleSneakEvent e) { rec(e); }
 
     @EventHandler public void on(PlayerToggleSprintEvent e) { rec(e); }
+    @EventHandler public void on(PlayerInputEvent e) { rec(e); }
 
     @EventHandler public void on(PlayerToggleFlightEvent e) { rec(e); }
 

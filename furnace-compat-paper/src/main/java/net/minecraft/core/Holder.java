@@ -139,11 +139,19 @@ public interface Holder<T> {
             this.key = key;
         }
 
-        /** 바닐라 bindTags. 서버 레지스트리의 손잡이는 태그의 주인이 서버라 받지 않는다(레지스트리 bindTags 와 같은 까닭). */
+        /**
+         * 바닐라 bindTags. 서버 레지스트리의 손잡이는 태그의 주인이 서버라 받지 않는다. 바이옴만 예외다 — 늦게 넣는 플러그인(Terra)이 모두 비운 뒤
+         * {@code bindTag} 로 다시 묶으므로, 그때까지 받은 태그로 보인다({@link #furnaceServerTags}).
+         */
         void bindTags(java.util.Collection<TagKey<T>> tags) {
-            if (owner == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Holder$Reference#bindTags", "tags of a server registry come from the server data packs");
+            if (owner == null && (key == null || !key.isFor(net.minecraft.core.registries.Registries.BIOME))) {
+                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Holder$Reference#bindTags", "tags of a server registry come from the server data packs");
+            }
             this.tags = java.util.Collections.unmodifiableSet(new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(tags));
         }
+
+        /** 호환 모듈 전용 — 서버 레지스트리의 손잡이가 다시 서버의 지금 태그를 보게 한다. */
+        public void furnaceServerTags() { if (owner == null) tags = null; }
 
         @Override
         public boolean canSerializeIn(HolderOwner<T> owner) { return this.owner == null || this.owner.canSerializeIn(owner); }

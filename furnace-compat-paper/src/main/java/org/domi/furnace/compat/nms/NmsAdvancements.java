@@ -173,7 +173,7 @@ public final class NmsAdvancements {
     @SuppressWarnings("unchecked")
     private static net.minecraft.core.Registry<Object> triggers() {
         var r = triggerTypes;
-        if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(ResourceLocation.withDefaultNamespace("trigger_type"));
+        if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.getValue(ResourceLocation.withDefaultNamespace("trigger_type"));
         return r;
     }
 
@@ -299,9 +299,9 @@ public final class NmsAdvancements {
 
     /** RecipeCraftedTrigger: (player, recipeId, ingredients). */
     @LinkTarget(check = "api", mutates = true)
-    public static void recipeCrafted(Object self, ServerPlayer player, ResourceLocation recipe, List<ItemStack> ingredients) {
+    public static void recipeCrafted(Object self, ServerPlayer player, net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>> recipe, List<ItemStack> ingredients) {
         var a = args();
-        a.id = recipe.toString();
+        a.id = recipe.location().toString();
         a.items = ingredients;
         send(self, player, "RecipeCraftedTrigger#trigger", a);
     }
@@ -480,12 +480,21 @@ public final class NmsAdvancements {
         send(self, player, "FishingRodHookedTrigger#trigger", a);
     }
 
-    /** ChanneledLightningTrigger·KilledByCrossbowTrigger: (player, victims). */
+    /** KilledByArrowTrigger: (player, victims, firedFromWeapon). */
+    @LinkTarget(check = "api", mutates = true)
+    public static void killedByArrow(Object self, ServerPlayer player, Collection<Entity> victims, ItemStack weapon) {
+        var a = args();
+        a.entities = new ArrayList<>(victims);
+        a.item = weapon;
+        send(self, player, "KilledByArrowTrigger#trigger", a);
+    }
+
+    /** ChanneledLightningTrigger: (player, victims). */
     @LinkTarget(check = "api", mutates = true)
     public static void victims(Object self, ServerPlayer player, Collection<? extends Entity> victims) {
         var a = args();
         a.entities = new ArrayList<>(victims);
-        send(self, player, "KilledByCrossbowTrigger#trigger", a);
+        send(self, player, "ChanneledLightningTrigger#trigger", a);
     }
 
     /** BeeNestDestroyedTrigger: (player, state, tool, bees). */

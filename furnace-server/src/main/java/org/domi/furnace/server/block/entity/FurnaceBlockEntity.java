@@ -83,7 +83,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         double loaded = tag.contains("Paper.CookSpeedMultiplier") ? tag.getDouble("Paper.CookSpeedMultiplier") : 1.0;
         if (loaded != cookSpeedMultiplier) multiplierChanged = true;
         cookSpeedMultiplier = loaded;
-        litDuration = burnDuration(items[1]);
+        litDuration = 0;   // UNKNOWN_LIT_DURATION: 다음 틱이 연료를 보고 정한다
         recipesUsed.clear();
         if (tag.contains("RecipesUsed")) {
             NbtCompound used = tag.getCompound("RecipesUsed");
@@ -156,6 +156,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (isLit()) litTime--;
         ItemStack fuel = items[1], input = items[0];
         boolean hasInput = !input.isEmpty(), hasFuel = !fuel.isEmpty();
+        if (litDuration == 0 && hasFuel) litDuration = burnDuration(fuel);
         if (isLit() || hasFuel && hasInput) {
             var recipe = hasInput ? find(rm, input) : null;
             int maxStack = 99;

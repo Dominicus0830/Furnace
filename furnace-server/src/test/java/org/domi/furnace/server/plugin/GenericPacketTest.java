@@ -128,7 +128,7 @@ class GenericPacketTest {
                 }
             }
         }
-        assertEquals(145, readable, "범용 코덱이 읽는 종류 수(E4a 102 + E4b-1 20 + E4b-2 11 + E5 12)");
+        assertEquals(153, readable, "범용 코덱이 읽는 종류 수(1.21.1 의 145 에서 둘이 빠지고 1.21.3 의 열이 더해짐)");
         assertTrue(codec.readable(Clientbound.BUNDLE_DELIMITER), "E5: 빈 본문");
     }
 
@@ -147,8 +147,8 @@ class GenericPacketTest {
     @Test
     void simpleKindsWriteVanillaBytes() {
         assertArrayEquals(bytes(0xAC, 0x02), body(GenericPacket.of(Clientbound.SET_CAMERA).with("camera_id", 300)));
-        // horse_screen_open: u8 containerId, varint 열 수, i32 엔티티(바닐라 vw.k·vw.c·vw.p)
-        assertArrayEquals(bytes(0xFF, 0x05, 0, 0, 0x01, 0x00), body(new org.domi.furnace.api.packet.clientbound.ClientboundHorseScreenOpenPacket(255, 5, 256)));
+        // horse_screen_open: varint containerId, varint 열 수, i32 엔티티(바닐라 vw.k·vw.c·vw.p)
+        assertArrayEquals(bytes(0xFF, 0x01, 0x05, 0, 0, 0x01, 0x00), body(new org.domi.furnace.api.packet.clientbound.ClientboundHorseScreenOpenPacket(255, 5, 256)));
         // container_set_data: u8, i16, i16
         assertArrayEquals(bytes(0x02, 0xFF, 0xFF, 0x00, 0x07), body(new org.domi.furnace.api.packet.clientbound.ClientboundContainerSetDataPacket(2, -1, 7)));
         assertEquals(GenericPacket.of(Clientbound.SET_CAMERA).with("camera_id", 300), decode(Clientbound.SET_CAMERA, bytes(0xAC, 0x02)));
@@ -226,7 +226,7 @@ class GenericPacketTest {
     @Test
     void respawnSpawnInfoStructAndNullableGameType() {
         var info = new org.domi.furnace.api.packet.clientbound.PlayerSpawnInfo("minecraft:overworld", "minecraft:overworld", 7L,
-                org.domi.furnace.api.entity.GameMode.CREATIVE, null, false, true, null, 0);
+                org.domi.furnace.api.entity.GameMode.CREATIVE, null, false, true, null, 0, 63);
         var p = new org.domi.furnace.api.packet.clientbound.ClientboundRespawnPacket(info, (byte) 3);
         byte[] b = body(p);
         // dimension_type 번호(holderRegistry, 0) · "minecraft:overworld"(1+19) · seed 8 · game_type u8 · previous i8
@@ -236,7 +236,7 @@ class GenericPacketTest {
         assertEquals(p, codec.decode(Clientbound.RESPAWN, codec.ids(Clientbound.RESPAWN)[0], Unpooled.wrappedBuffer(b)));
         var withInfo = new org.domi.furnace.api.packet.clientbound.PlayerSpawnInfo("minecraft:overworld", "minecraft:overworld", 7L,
                 org.domi.furnace.api.entity.GameMode.CREATIVE, org.domi.furnace.api.entity.GameMode.SURVIVAL, false, true,
-                new org.domi.furnace.api.world.GlobalPos("minecraft:the_nether", new BlockPos(1, 2, 3)), 5);
+                new org.domi.furnace.api.world.GlobalPos("minecraft:the_nether", new BlockPos(1, 2, 3)), 5, 63);
         var withPrev = new org.domi.furnace.api.packet.clientbound.ClientboundRespawnPacket(withInfo, (byte) 3);
         assertEquals(0, body(withPrev)[30]);
         assertEquals(withPrev, codec.decode(Clientbound.RESPAWN, codec.ids(Clientbound.RESPAWN)[0], Unpooled.wrappedBuffer(body(withPrev))));
@@ -270,8 +270,8 @@ class GenericPacketTest {
         assertTrue(e.getMessage().contains("unknown fields [cameraId]"), e.getMessage());
         e = assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.of(Clientbound.SET_CAMERA).with("camera_id", 1L)));
         assertTrue(e.getMessage().contains("Integer"), e.getMessage());
-        e = assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.of(Clientbound.CONTAINER_CLOSE).with("container_id", 256)));
-        assertTrue(e.getMessage().contains("u8"), e.getMessage());
+        e = assertThrows(IllegalArgumentException.class, () -> body(new org.domi.furnace.api.packet.clientbound.ClientboundContainerSetDataPacket(1, 0, 40000)));
+        assertTrue(e.getMessage().contains("i16"), e.getMessage());
         assertThrows(IllegalArgumentException.class, () -> body(entitySound("minecraft:entity.pig.ambient", "LOUD", 1, 0L)), "모르는 enum 이름");
         assertThrows(IllegalArgumentException.class, () -> body(GenericPacket.unreadable(Clientbound.SET_CAMERA)));
         assertEquals(0, body(GenericPacket.of(Clientbound.BUNDLE_DELIMITER)).length, "번들 구분자 본문은 비었다(혼자 보내기는 PacketService 가 막는다)");

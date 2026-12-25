@@ -141,7 +141,7 @@ class PotionEffectEventTest {
                 "MILK:CLEARED:minecraft:speed:0>-:true",
                 "MILK:CLEARED:minecraft:strength:0>-:true"), log);
         assertTrue((Boolean) res[0]);
-        assertEquals(2, res[1], "있던 효과 수(취소된 것 포함)");
+        assertEquals(1, res[1], "지운 효과 수(취소된 것은 빼고)");
         assertTrue((Boolean) res[2], "취소된 효과는 남는다");
         assertFalse((Boolean) res[3]);
     }
@@ -223,7 +223,7 @@ class PotionEffectEventTest {
         var dry = new PlayerVitals.Surroundings(true, false, false, false, null, false, -64);
         for (int i = 0; i < 3 && v.getEffect(MobEffect.GLOWING) != null; i++) v.tick(dry);
         assertNull(v.getEffect(MobEffect.GLOWING), "끝난 효과는 이벤트 뒤 지워진다");
-        assertEquals(1, v.removeAllEffects(Cause.DEATH));
+        assertEquals(0, v.removeAllEffects(Cause.DEATH));
         assertNotNull(v.getEffect(MobEffect.SPEED), "취소된 효과는 남는다(Paper 리스폰 reset 과 같다)");
         assertEquals(List.of(
                 "POTION_SPLASH:ADDED:minecraft:poison:->0:false",

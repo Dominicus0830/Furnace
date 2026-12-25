@@ -11,12 +11,11 @@ public class AmethystBlock extends BlockBehavior {
 
     public AmethystBlock(int block) { super(block); }
 
-    /** onProjectileHit: amethyst_block.hit 다음 chime(높이 0.5 + 레벨 난수 nextFloat × 1.2 를 소리마다 따로). */
+    /** onProjectileHit: chime 만(높이 0.5 + 레벨 난수 nextFloat × 1.2). */
     @Override
     public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
                                 org.domi.furnace.server.entity.Projectile projectile) {
         Pos pos = hit.blockPos();
-        level.playSound(null, pos, "minecraft:block.amethyst_block.hit", "blocks", 1.0F, 0.5F + level.random().nextFloat() * 1.2F);
         level.playSound(null, pos, "minecraft:block.amethyst_block.chime", "blocks", 1.0F, 0.5F + level.random().nextFloat() * 1.2F);
     }
 }

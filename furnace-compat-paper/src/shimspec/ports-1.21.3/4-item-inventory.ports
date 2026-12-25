@@ -29,7 +29,7 @@ class net.minecraft.world.inventory.LecternMenu = menu.LecternMenu kind=menu
 class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
   getEnchantmentSeed()I -> getEnchantmentSeed check=menu
 class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
-# TODO(1.21.3 shim)   getNumRecipes()I -> getNumRecipes check=menu
+  getNumberOfVisibleRecipes()I -> getNumRecipes check=menu
   hasInputItem()Z -> hasInputItem check=menu
 class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
   getTraderLevel()I -> getTraderLevel check=menu
@@ -105,7 +105,6 @@ class net.minecraft.world.inventory.ItemCombinerMenu = menu.ItemCombinerMenu kin
   removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
 class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
   onTake(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V -> onTake check=menu
-# TODO(1.21.3 shim)   mayPickup(Lnet/minecraft/world/entity/player/Player;Z)Z -> mayPickup check=menu
 class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu
   onTake(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V -> onTake check=menu
   mayPickup(Lnet/minecraft/world/entity/player/Player;Z)Z -> mayPickup check=menu
@@ -169,5 +168,3 @@ class net.minecraft.world.inventory.GrindstoneMenu = menu.GrindstoneMenu kind=me
   furnaceCreateResult()V -> createResult check=menu hand
 class net.minecraft.world.inventory.CartographyTableMenu = menu.CartographyMenu kind=menu
   furnaceMapResult(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> setupResultSlot check=menu hand
-class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
-  furnaceFirstFree(Lnet/minecraft/world/item/ItemStack;)I -> firstFreeAccepting check=menu hand

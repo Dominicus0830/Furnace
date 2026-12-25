@@ -33,7 +33,7 @@ class Stat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T> String buildName(StatType<T> type, T value) {
         // 바닐라 BuiltInRegistries.STAT_TYPE — 손 내장 레지스트리 표에 없는 부트스트랩 레지스트리라 이름으로 꺼낸다
-        net.minecraft.core.Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
+        net.minecraft.core.Registry statTypes = RegistryAccess.SERVER.lookupOrThrow(Registries.STAT_TYPE);
         return locationToKey(statTypes.getKey(type)) + ":" + locationToKey(type.getRegistry().getKey(value));
     }
 

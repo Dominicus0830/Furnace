@@ -26,7 +26,7 @@ final class NmsJukeboxSongs {
     private static Holder<SoundEvent> sound(JsonElement e) {
         if (e.isJsonPrimitive()) {
             ResourceLocation id = ResourceLocation.parse(e.getAsString());
-            return BuiltInRegistries.SOUND_EVENT.getHolder(id).orElseThrow(() -> new IllegalStateException("unknown sound event " + id));
+            return BuiltInRegistries.SOUND_EVENT.get(id).orElseThrow(() -> new IllegalStateException("unknown sound event " + id));
         }
         JsonObject o = e.getAsJsonObject();
         ResourceLocation id = ResourceLocation.parse(o.get("sound_id").getAsString());

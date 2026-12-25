@@ -33,7 +33,6 @@ public final class Registries {
     public static final ResourceKey<Registry<net.minecraft.sounds.SoundEvent>> SOUND_EVENT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("sound_event"));
     public static final ResourceKey<Registry<net.minecraft.world.level.block.entity.BlockEntityType<?>>> BLOCK_ENTITY_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("block_entity_type"));
     public static final ResourceKey<Registry<net.minecraft.world.level.saveddata.maps.MapDecorationType>> MAP_DECORATION_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("map_decoration_type"));
-    public static final ResourceKey<Registry<Object>> ARMOR_MATERIAL = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("armor_material"));
     public static final ResourceKey<Registry<net.minecraft.world.inventory.MenuType<?>>> MENU = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("menu"));
     public static final ResourceKey<Registry<Object>> STAT_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("stat_type"));
     public static final ResourceKey<Registry<Object>> CUSTOM_STAT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("custom_stat"));

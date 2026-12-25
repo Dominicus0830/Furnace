@@ -87,7 +87,7 @@ public class BlockStateListPopulator extends DummyGeneratorAccess {
     public LevelAccessor getWorld() { return world; }
 
     @Override
-    public int getMinBuildHeight() { return getWorld().getMinBuildHeight(); }
+    public int getMinY() { return getWorld().getMinY(); }
 
     @Override
     public int getHeight() { return getWorld().getHeight(); }

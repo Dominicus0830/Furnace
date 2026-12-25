@@ -1,5 +1,6 @@
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
@@ -118,6 +119,16 @@ class ItemEntityTest {
         ItemEntity e = item(level, 0.5, -60, 0.5, stack("minecraft:netherite_ingot", 1));
         tick(level, 40);
         assertFalse(e.isRemoved());
+    }
+
+    @Test
+    void damageResistantReadsTheTagOfTheStack() {   // canBeHurtBy: 불이 아니라 아이템에 적힌 피해 태그를 본다
+        ItemStack star = stack("minecraft:nether_star", 1);
+        assertFalse(ItemTools.canBeHurtBy(star, "explosion"));
+        assertTrue(ItemTools.canBeHurtBy(star, "in_fire"));
+        ItemStack dirt = ItemTools.with(stack("minecraft:dirt", 1), "minecraft:damage_resistant", java.util.Map.of("types", "#minecraft:is_fire"));
+        assertFalse(ItemTools.canBeHurtBy(dirt, "lava"));
+        assertTrue(ItemTools.canBeHurtBy(dirt, "cactus"));
     }
 
     @Test

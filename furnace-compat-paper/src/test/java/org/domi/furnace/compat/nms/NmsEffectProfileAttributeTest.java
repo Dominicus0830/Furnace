@@ -547,8 +547,8 @@ class NmsEffectProfileAttributeTest {
     void levelChunkSetBiomeWritesTheQuartCell() {
         BlockPos bp = new BlockPos(at.x(), at.y(), at.z());
         LevelChunk chunk = level.getChunkAt(bp);
-        var reg = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
-        Holder<net.minecraft.world.level.biome.Biome> desert = reg.getHolderOrThrow(Biomes.DESERT);
+        var reg = net.minecraft.core.RegistryAccess.SERVER.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        Holder<net.minecraft.world.level.biome.Biome> desert = reg.getOrThrow(Biomes.DESERT);
         int qx = at.x() >> 2, qy = at.y() >> 2, qz = at.z() >> 2;
         owner(() -> {
             chunk.setBiome(qx, qy, qz, desert);
@@ -556,7 +556,7 @@ class NmsEffectProfileAttributeTest {
             return null;
         });
         assertEquals(org.bukkit.block.Biome.DESERT, owner(() -> bukkit.getWorld().getBiome(at.x(), at.y(), at.z())));
-        Holder<net.minecraft.world.level.biome.Biome> plains = reg.getHolderOrThrow(Biomes.PLAINS);
+        Holder<net.minecraft.world.level.biome.Biome> plains = reg.getOrThrow(Biomes.PLAINS);
         owner(() -> {
             chunk.setBiome(qx, qy, qz, plains);
             return null;

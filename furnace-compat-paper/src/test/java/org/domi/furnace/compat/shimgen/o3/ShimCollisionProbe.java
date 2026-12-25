@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -71,7 +72,7 @@ public final class ShimCollisionProbe {
                         }
                     }
                 }
-                Entity boat = EntityType.BOAT.create(level);
+                Entity boat = EntityType.OAK_BOAT.create(level, EntitySpawnReason.COMMAND);
                 boat.moveTo(at.x() + 4.5, at.y() + 2, at.z() + 4.5, 0.0F, 0.0F);
                 if (!level.addFreshEntity(boat, SpawnReason.CUSTOM)) out.add("boat not added");
                 return null;

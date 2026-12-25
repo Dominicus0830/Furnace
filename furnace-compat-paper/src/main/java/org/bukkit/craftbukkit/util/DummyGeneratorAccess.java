@@ -112,7 +112,7 @@ public class DummyGeneratorAccess implements WorldGenLevel {
     public int getHeight() { throw no(); }
 
     @Override
-    public int getMinBuildHeight() { throw no(); }
+    public int getMinY() { throw no(); }
 
     @Override
     public RegistryAccess registryAccess() { throw no(); }

@@ -232,8 +232,8 @@ class Mob {
         furnaceMobCall("Mob#dropLeash", "dropLeash", 0, broadcastPacket, dropLeash);
     }
 
-    /** 바닐라 {@code customServerAiStep()}: 서버 몹의 같은 가상 메서드 한 번(종류별 AI). 월드 밖은 UnsupportedNmsCall. */
-    protected void customServerAiStep() {
+    /** 바닐라 {@code customServerAiStep(ServerLevel)}: 서버 몹의 같은 가상 메서드 한 번(종류별 AI). 월드 밖은 UnsupportedNmsCall. */
+    protected void customServerAiStep(net.minecraft.server.level.ServerLevel level) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#customServerAiStep");
         furnaceVirtualCall("customServerAiStep");
     }

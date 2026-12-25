@@ -16,6 +16,7 @@ HAS_BOOK	BooleanProperty	has_book	true,false
 INVERTED	BooleanProperty	inverted	true,false
 IN_WALL	BooleanProperty	in_wall	true,false
 LIT	BooleanProperty	lit	true,false
+TIP	BooleanProperty	tip	true,false
 LOCKED	BooleanProperty	locked	true,false
 OCCUPIED	BooleanProperty	occupied	true,false
 OPEN	BooleanProperty	open	true,false
@@ -39,9 +40,9 @@ NORTH	BooleanProperty	north	true,false
 EAST	BooleanProperty	east	true,false
 SOUTH	BooleanProperty	south	true,false
 WEST	BooleanProperty	west	true,false
-FACING	DirectionProperty	facing	north,east,south,west,up,down
-FACING_HOPPER	DirectionProperty	facing	down,north,south,west,east
-HORIZONTAL_FACING	DirectionProperty	facing	north,south,west,east
+FACING	EnumProperty	facing	north,east,south,west,up,down
+FACING_HOPPER	EnumProperty	facing	down,north,south,west,east
+HORIZONTAL_FACING	EnumProperty	facing	north,south,west,east
 FLOWER_AMOUNT	IntegerProperty	flower_amount	1,2,3,4
 ORIENTATION	EnumProperty	orientation	down_east,down_north,down_south,down_west,up_east,up_north,up_south,up_west,west_up,east_up,north_up,south_up
 ATTACH_FACE	EnumProperty	face	floor,wall,ceiling
@@ -97,7 +98,7 @@ STAIRS_SHAPE	EnumProperty	shape	straight,inner_left,inner_right,outer_left,outer
 STRUCTUREBLOCK_MODE	EnumProperty	mode	save,load,corner,data
 BAMBOO_LEAVES	EnumProperty	leaves	none,small,large
 TILT	EnumProperty	tilt	none,unstable,partial,full
-VERTICAL_DIRECTION	DirectionProperty	vertical_direction	up,down
+VERTICAL_DIRECTION	EnumProperty	vertical_direction	up,down
 DRIPSTONE_THICKNESS	EnumProperty	thickness	tip_merge,tip,frustum,middle,base
 SCULK_SENSOR_PHASE	EnumProperty	sculk_sensor_phase	inactive,active,cooldown
 CHISELED_BOOKSHELF_SLOT_0_OCCUPIED	BooleanProperty	slot_0_occupied	true,false
@@ -111,4 +112,5 @@ CRACKED	BooleanProperty	cracked	true,false
 CRAFTING	BooleanProperty	crafting	true,false
 TRIAL_SPAWNER_STATE	EnumProperty	trial_spawner_state	inactive,waiting_for_players,active,waiting_for_reward_ejection,ejecting_reward,cooldown
 VAULT_STATE	EnumProperty	vault_state	inactive,active,unlocking,ejecting
+CREAKING	EnumProperty	creaking	disabled,dormant,active
 OMINOUS	BooleanProperty	ominous	true,false

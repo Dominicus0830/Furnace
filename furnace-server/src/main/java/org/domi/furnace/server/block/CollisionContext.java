@@ -81,13 +81,19 @@ public final class CollisionContext {
      */
     public static CollisionContext of(Rider entity, double bottom) {
         if (entity == null) return EMPTY;
-        // 바닐라 LivingEntity.canStandOnFluid 는 기본 false, 덮어쓰는 것은 Strider 뿐(1.21.1). 플레이어·생물 아닌 엔티티는 언제나 false.
+        // 바닐라 LivingEntity.canStandOnFluid 는 기본 false, 덮어쓰는 것은 Strider 뿐. 플레이어·생물 아닌 엔티티는 언제나 false.
         boolean water = false, lava = false;
         if (entity instanceof Mob m) {
             water = m.canStandOnFluid(Fluids.WATER_SOURCE);
             lava = m.canStandOnFluid(Fluids.LAVA_SOURCE);
         }
         return new CollisionContext(entity, entity.isShiftKeyDown(), bottom, water, lava);
+    }
+
+    /** CollisionContext.of(entity, true): 다른 값은 그대로 두고 어느 원천 유체 위에나 설 수 있는 것으로 — 발보다 낮은 원천이 단단해진다(스폰 자리 찾기). EMPTY 는 엔티티가 없어 그대로다. */
+    public CollisionContext standingOnFluids() {
+        if (this == EMPTY) return this;
+        return new CollisionContext(entity, descending, entityBottom, true, true, detached, walksOnPowderSnow, fallingBlock, fallDistance);
     }
 
     /**

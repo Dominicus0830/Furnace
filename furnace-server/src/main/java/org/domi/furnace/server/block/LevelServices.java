@@ -92,6 +92,16 @@ public interface LevelServices {
      */
     default void forEachConnectedPlayer(Consumer<Player> c) { forEachPlayer(c); }
 
+    /** 차원과 무관하게 서버에 접속한 플레이어 전원(바닐라 {@code PlayerList.getPlayers}). 월드가 하나뿐인 구현은 그 월드의 목록이다. */
+    default void forEachServerPlayer(Consumer<Player> c) { forEachConnectedPlayer(c); }
+
+    /** 어느 레벨에 있든 접속해 있는 그 UUID 의 플레이어. 없으면 null. 서버 없이 쓰는 레벨은 이 레벨에서만 찾는다. */
+    default Player onlinePlayer(java.util.UUID id) {
+        Player[] found = new Player[1];
+        forEachConnectedPlayer(p -> { if (id.equals(p.uuid())) found[0] = p; });
+        return found[0];
+    }
+
     /**
      * forEachPlayer 와 같은 플레이어·같은 순서를 근접 색인으로 거를 수 있는 목록(실서버 월드). null 이면 근접 조회도 forEachPlayer 를
      * 모두 훑는다. forEachPlayer 를 바꿔 쓰는 구현은 이것을 그와 맞게 주거나 null 로 둬야 한다(Delegating 은 넘기지 않는다).
@@ -125,7 +135,7 @@ public interface LevelServices {
          * 목적 차원이 없거나 목적지가 없으면 arrive(null, null) — 부르는 쪽이 되돌린다. 어느 스레드에서 불러도 된다.
          */
         void travel(org.domi.furnace.server.entity.PortalTravel plan,
-                    java.util.function.BiConsumer<ChunkLevel, org.domi.furnace.server.entity.DimensionTransition> arrive);
+                    java.util.function.BiConsumer<ChunkLevel, org.domi.furnace.server.entity.TeleportTransition> arrive);
 
         /** 원천 레벨 스레드에서: 되돌릴 때 그 칸 주인 region 에서 task(그 레벨). */
         void runAtSource(int blockX, int blockZ, java.util.function.Consumer<ChunkLevel> task);
@@ -150,7 +160,7 @@ public interface LevelServices {
          * 목적 레벨 스레드에서: 뗀 승객 플레이어를 탈것과 같은 목적지 t 로 보내고(다른 차원이면 ServerPlayer.changeDimension, 같은 레벨이면
          * connection.teleport), 목적 region 에 편입되면 vehicle 에 startRiding(vehicle, true) 로 다시 태운다. vehicle 이 null 이면 태우지 않는다.
          */
-        default void arrivePassenger(Player p, ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t,
+        default void arrivePassenger(Player p, ChunkLevel target, org.domi.furnace.server.entity.TeleportTransition t,
                                      org.domi.furnace.server.entity.Entity vehicle) {}
 
         /** 원천 레벨 스레드에서: 목적지가 없어 되돌릴 때 뗀 승객 플레이어를 제자리 region 에 되돌리고 vehicle(되살린 탈것)에 다시 태운다. */
@@ -185,6 +195,10 @@ public interface LevelServices {
     default java.util.List<org.domi.furnace.server.entity.ItemStack> giftLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self,
             double x, double y, double z) { return java.util.List.of(); }
 
+    /** 가위질 전리품(SHEARING 문맥: origin·this_entity·tool). 데이터 팩이 없으면 빈 목록. */
+    default java.util.List<org.domi.furnace.server.entity.ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self,
+            double x, double y, double z, org.domi.furnace.server.entity.ItemStack tool) { return java.util.List.of(); }
+
     /**
      * 일반 전리품 평가(시련 방·금고·장비 표): origin·this_entity·luck 로 평가한다. seed != 0 이면 그 시드(Legacy), 아니면 random 이 있으면 그 난수,
      * 아니면 표의 random_sequence/월드 난수. 최대 스택으로 나눈 결과. 데이터 팩이 없으면 빈 목록.
@@ -194,12 +208,18 @@ public interface LevelServices {
         return java.util.List.of();
     }
 
+    /** 금고 보상: 표를 VAULT 문맥(origin, this_entity, tool=꽂은 열쇠, luck)으로, 표의 random_sequence/월드 난수로 평가한다. */
+    default java.util.List<org.domi.furnace.server.entity.ItemStack> vaultLoot(String lootTable, double[] origin,
+            org.domi.furnace.server.loot.LootEntity thisEntity, float luck, org.domi.furnace.server.entity.ItemStack tool) {
+        return lootItems(lootTable, origin, thisEntity, luck, 0L, null);
+    }
+
     /**
-     * 고고학 전리품: 표를 CHEST 문맥(origin, this_entity=플레이어, luck)과 시드로 평가한다(바닐라 BrushableBlockEntity.unpackLootTable).
+     * 고고학 전리품: 표를 ARCHAEOLOGY 문맥(origin, this_entity=플레이어, tool=솔, luck)과 시드로 평가한다(바닐라 BrushableBlockEntity.unpackLootTable).
      * player 는 Player(없으면 null). 데이터 팩이 없으면 빈 목록.
      */
-    default java.util.List<org.domi.furnace.server.entity.ItemStack> chestLoot(String lootTable, long seed, double x, double y, double z,
-            Object player, float luck) { return java.util.List.of(); }
+    default java.util.List<org.domi.furnace.server.entity.ItemStack> archaeologyLoot(String lootTable, long seed, double x, double y, double z,
+            Object player, float luck, org.domi.furnace.server.entity.ItemStack tool) { return java.util.List.of(); }
 
     /**
      * ComponentUtils.updateForEntity(플레이어 소스, 글, 그 플레이어, 0): 서명된 책 쪽 안의 선택자·점수·NBT 글을 값으로 푼다.
@@ -264,7 +284,7 @@ public interface LevelServices {
 
     /** 바닐라 기본값이 false 인 참/거짓 게임룰(DEFAULT 가 참으로 답하지 않을 것들). */
     java.util.Set<String> DEFAULT_FALSE_RULES = java.util.Set.of("lavaSourceConversion", "doImmediateRespawn", "doLimitedCrafting",
-            "universalAnger", "reducedDebugInfo", "disableElytraMovementCheck", "disablePlayerMovementCheck", "disableRaids", "keepInventory", "tntExplosionDropDecay");
+            "universalAnger", "reducedDebugInfo", "disablePlayerMovementCheck", "disableElytraMovementCheck", "disableRaids", "keepInventory", "tntExplosionDropDecay");
 
     /** 표지판 클릭 명령(BlockLevel.runSignCommand). player 는 Player(없으면 null). */
     default void runSignCommand(Player player, int x, int y, int z, String command) {}
@@ -355,6 +375,7 @@ public interface LevelServices {
         public org.domi.furnace.server.world.DimensionType dimensionType() { return d.dimensionType(); }
         public int maxChainedNeighborUpdates() { return d.maxChainedNeighborUpdates(); }
         public void forEachPlayer(Consumer<Player> c) { d.forEachPlayer(c); }
+        public void forEachServerPlayer(Consumer<Player> c) { d.forEachServerPlayer(c); }
         public ChunkLevel otherLevel(String dimension) { return d.otherLevel(dimension); }
         public DimensionTravel dimensionTravel() { return d.dimensionTravel(); }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> blockDrops(String lootTable, int state, double x, double y, double z,
@@ -373,14 +394,23 @@ public interface LevelServices {
                 double x, double y, double z) {
             return d.giftLoot(lootTable, self, x, y, z);
         }
+        public java.util.List<org.domi.furnace.server.entity.ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self,
+                double x, double y, double z, org.domi.furnace.server.entity.ItemStack tool) {
+            return d.shearingLoot(lootTable, self, x, y, z, tool);
+        }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> lootItems(String lootTable, double[] origin,
                 org.domi.furnace.server.loot.LootEntity thisEntity, float luck, long seed, RandomSource random) {
             return d.lootItems(lootTable, origin, thisEntity, luck, seed, random);
         }
 
-        public java.util.List<org.domi.furnace.server.entity.ItemStack> chestLoot(String lootTable, long seed, double x, double y, double z,
-                Object player, float luck) {
-            return d.chestLoot(lootTable, seed, x, y, z, player, luck);
+        public java.util.List<org.domi.furnace.server.entity.ItemStack> vaultLoot(String lootTable, double[] origin,
+                org.domi.furnace.server.loot.LootEntity thisEntity, float luck, org.domi.furnace.server.entity.ItemStack tool) {
+            return d.vaultLoot(lootTable, origin, thisEntity, luck, tool);
+        }
+
+        public java.util.List<org.domi.furnace.server.entity.ItemStack> archaeologyLoot(String lootTable, long seed, double x, double y, double z,
+                Object player, float luck, org.domi.furnace.server.entity.ItemStack tool) {
+            return d.archaeologyLoot(lootTable, seed, x, y, z, player, luck, tool);
         }
         public java.util.concurrent.CompletableFuture<Text> resolveBookText(Object player, Text text) { return d.resolveBookText(player, text); }
         public String biomeAt(int x, int y, int z) { return d.biomeAt(x, y, z); }

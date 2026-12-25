@@ -155,7 +155,7 @@ final class BlockHooksImpl implements BlockHooks, VanillaBlockHooks.Handler {
             if (result == null || result == ItemUseResult.PASS) continue;
             if (ctx.replacement() != null) actor.setItemInHand(hand, ApiConvert.item(ctx.replacement(), items));
             return switch (result) {
-                case SUCCESS -> InteractionResult.SUCCESS;
+                case SUCCESS -> InteractionResult.SUCCESS_SERVER;   // 클라이언트는 이 결과를 모른다
                 case CONSUME -> InteractionResult.CONSUME;
                 default -> InteractionResult.FAIL;
             };

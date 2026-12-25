@@ -61,6 +61,7 @@ class PluginApiFormEventsTest {
     @BeforeAll
     static void install() {
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        ItemContext.installTags(org.domi.furnace.server.net.registry.TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt"));   // 양조 연료는 #brewing_fuel
     }
 
     @BeforeEach

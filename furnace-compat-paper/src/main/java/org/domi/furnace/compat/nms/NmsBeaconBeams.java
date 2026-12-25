@@ -37,7 +37,7 @@ public final class NmsBeaconBeams {
                     section = new BeaconBlockEntity.BeaconBeamSection(color);
                     out.add(section);
                 }
-            } else if (section != null && (state.getLightBlock(level, p) < 15 || state.is(Blocks.BEDROCK))) {
+            } else if (section != null && (state.getLightBlock() < 15 || state.is(Blocks.BEDROCK))) {
                 grow(section);
             } else {
                 out.clear();

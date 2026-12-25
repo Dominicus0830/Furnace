@@ -39,7 +39,7 @@ public final class NmsStageChunk extends ProtoChunk {
     private int wz(int z) { return getPos().z << 4 | (z & 15); }
 
     @Override
-    public int getMinBuildHeight() { return stage != null ? stage.minY() : super.getMinBuildHeight(); }
+    public int getMinY() { return stage != null ? stage.minY() : super.getMinY(); }
 
     @Override
     public int getHeight() { return stage != null ? stage.height() : super.getHeight(); }

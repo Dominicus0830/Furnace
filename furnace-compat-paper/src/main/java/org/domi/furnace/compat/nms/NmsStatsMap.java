@@ -30,7 +30,7 @@ public final class NmsStatsMap extends AbstractObject2IntMap<Stat<?>> {
     /** 서버 안쪽 이름: 사용자 통계(custom)는 {@code minecraft:<이름>}, 나머지는 {@code minecraft:<종류>:<값 키>}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static String serverName(Stat<?> stat) {
-        Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
+        Registry statTypes = RegistryAccess.SERVER.lookupOrThrow(Registries.STAT_TYPE);
         ResourceLocation typeKey = (ResourceLocation) statTypes.getKey(stat.getType());
         ResourceLocation valueKey = (ResourceLocation) ((Registry) stat.getType().getRegistry()).getKey(stat.getValue());
         return "minecraft:custom".equals(typeKey.toString()) ? valueKey.toString() : typeKey + ":" + valueKey;
@@ -39,7 +39,7 @@ public final class NmsStatsMap extends AbstractObject2IntMap<Stat<?>> {
     /** 통계 종류 레지스트리 이름과 그 값의 레지스트리 이름(패킷 손 코덱의 {type, value}). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static String[] typeAndValue(Stat<?> stat) {
-        Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
+        Registry statTypes = RegistryAccess.SERVER.lookupOrThrow(Registries.STAT_TYPE);
         ResourceLocation typeKey = (ResourceLocation) statTypes.getKey(stat.getType());
         ResourceLocation valueKey = (ResourceLocation) ((Registry) stat.getType().getRegistry()).getKey(stat.getValue());
         if (typeKey == null || valueKey == null) throw new IllegalArgumentException("statistic is not in the registries: " + stat);
@@ -49,20 +49,20 @@ public final class NmsStatsMap extends AbstractObject2IntMap<Stat<?>> {
     /** {@link #typeAndValue} 의 거꾸로. 레지스트리에 없으면 null. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Stat<?> statOf(String type, String value) {
-        Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
+        Registry statTypes = RegistryAccess.SERVER.lookupOrThrow(Registries.STAT_TYPE);
         ResourceLocation typeId = ResourceLocation.tryParse(type);
         ResourceLocation valueId = ResourceLocation.tryParse(value);
         if (typeId == null || valueId == null) return null;
-        StatType t = (StatType) statTypes.get(typeId);
+        StatType t = (StatType) statTypes.getValue(typeId);
         if (t == null) return null;
-        Object v = ((Registry) t.getRegistry()).get(valueId);
+        Object v = ((Registry) t.getRegistry()).getValue(valueId);
         return v == null ? null : t.get(v);
     }
 
     /** {@link #serverName} 의 거꾸로. 레지스트리에 없는 이름이면 null. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Stat<?> statOf(String name) {
-        Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
+        Registry statTypes = RegistryAccess.SERVER.lookupOrThrow(Registries.STAT_TYPE);
         String typeKey = "minecraft:custom";
         String valueKey = name;
         if (name.startsWith("minecraft:")) {
@@ -75,9 +75,9 @@ public final class NmsStatsMap extends AbstractObject2IntMap<Stat<?>> {
         ResourceLocation typeId = ResourceLocation.tryParse(typeKey);
         ResourceLocation valueId = ResourceLocation.tryParse(valueKey);
         if (typeId == null || valueId == null) return null;
-        StatType type = (StatType) statTypes.get(typeId);
+        StatType type = (StatType) statTypes.getValue(typeId);
         if (type == null) return null;
-        Object value = ((Registry) type.getRegistry()).get(valueId);
+        Object value = ((Registry) type.getRegistry()).getValue(valueId);
         return value == null ? null : type.get(value);
     }
 

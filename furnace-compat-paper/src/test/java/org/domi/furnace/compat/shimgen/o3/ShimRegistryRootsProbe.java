@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
@@ -96,16 +97,16 @@ public final class ShimRegistryRootsProbe {
         call(reg, "register", ResourceKey.create(key, ResourceLocation.parse("probe:two")), "second", info);
         check(out, "id", 1, reg.getId("second"));
         TagKey<String> tag = TagKey.create(key, ResourceLocation.parse("probe:odd"));
-        HolderSet.Named<String> set = reg.getOrCreateTag(tag);
-        check(out, "empty tag", 0, set.size());
-        check(out, "not tagged yet", false, h.is(tag));
-        call(reg, "bindTags", Map.of(tag, List.of(h)));
-        check(out, "tagged", true, h.is(tag));
+        HolderSet.Named<String> set = ((HolderGetter<String>) call(reg, "createRegistrationLookup")).getOrThrow(tag);
+        check(out, "unbound tag", false, set.isBound());
+        call(reg, "bindTag", tag, List.of(h));
         check(out, "tag contents", List.of(h), set.stream().toList());
+        check(out, "same owner", true, call(set, "canSerializeIn", reg));
+        check(out, "other owner", false, call(set, "canSerializeIn", BuiltInRegistries.BLOCK));
+        call(reg, "freeze");   // 바닐라는 얼릴 때 손잡이에 값과 태그를 묶는다
+        check(out, "tagged", true, h.is(tag));
         check(out, "tag contains", true, set.contains(h));
-        check(out, "same owner", true, call(set, "canSerializeIn", call(reg, "holderOwner")));
-        check(out, "other owner", false, call(set, "canSerializeIn", call(BuiltInRegistries.BLOCK, "holderOwner")));
-        call(reg, "freeze");   // 바닐라는 얼릴 때 손잡이에 값을 묶는다
+        check(out, "same tag", set, reg.get(tag).orElseThrow());
         check(out, "value", "first", h.value());
         check(out, "bound", true, h.isBound());
         try {
@@ -174,7 +175,7 @@ public final class ShimRegistryRootsProbe {
         CompoundTag saved = (CompoundTag) call(t, "save", new CompoundTag());
         check(out, "blocks", 2, saved.getList("blocks", 10).size());
         Object copy = type.getConstructor().newInstance();
-        call(copy, "load", BuiltInRegistries.BLOCK.asLookup(), saved);
+        call(copy, "load", BuiltInRegistries.BLOCK, saved);
         check(out, "loaded size", new Vec3i(2, 1, 1), call(copy, "getSize"));
         check(out, "loaded data", 9, ((CraftPersistentDataContainer) type.getField("persistentDataContainer").get(copy))
                 .get(new NamespacedKey("probe", "n"), PersistentDataType.INTEGER));

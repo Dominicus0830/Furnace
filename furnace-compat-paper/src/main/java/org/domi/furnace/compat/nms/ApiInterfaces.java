@@ -7,7 +7,7 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 예전엔 클래스였다가 인터페이스가 된 Bukkit 형을 부르는 옛 플러그인 바이트코드를 고친다(Paper 1.21.1 CraftBukkit {@code Commodore} 의
+ * 예전엔 클래스였다가 인터페이스가 된 Bukkit 형을 부르는 옛 플러그인 바이트코드를 고친다(Paper 1.21.3 CraftBukkit {@code Commodore} 의
  * {@code CLASS_TO_INTERFACE} 와 같은 표·같은 규칙, api-version 과 상관없이 모든 플러그인).
  * <ul>
  *   <li>{@code INVOKEVIRTUAL} → {@code INVOKEINTERFACE}(그 밖의 호출도 인터페이스 표시) — 안 바꾸면 그 줄에서
@@ -23,15 +23,20 @@ final class ApiInterfaces extends ClassVisitor {
     /** 대신할 클래스가 없다(Paper 표의 "NOP" — 예전 열거형). */
     static final String NOP = "NOP";
 
-    /** 옛 클래스 이름 → 상위 호출·상속을 대신 받을 클래스(Paper 1.21.1 표 그대로). */
-    static final Map<String, String> CLASS_TO_INTERFACE = Map.of(
-            "org/bukkit/inventory/InventoryView", "org/bukkit/craftbukkit/inventory/CraftAbstractInventoryView",
-            "org/bukkit/entity/Villager$Type", NOP,
-            "org/bukkit/entity/Villager$Profession", NOP,
-            "org/bukkit/entity/Frog$Variant", NOP,
-            "org/bukkit/entity/Cat$Type", NOP,
-            "org/bukkit/map/MapCursor$Type", NOP,
-            "org/bukkit/block/banner/PatternType", NOP);
+    /** 옛 클래스 이름 → 상위 호출·상속을 대신 받을 클래스(Paper 1.21.3 표). */
+    static final Map<String, String> CLASS_TO_INTERFACE = Map.ofEntries(
+            Map.entry("org/bukkit/inventory/InventoryView", "org/bukkit/craftbukkit/inventory/CraftAbstractInventoryView"),
+            Map.entry("org/bukkit/entity/Villager$Type", NOP),
+            Map.entry("org/bukkit/entity/Villager$Profession", NOP),
+            Map.entry("org/bukkit/entity/Frog$Variant", NOP),
+            Map.entry("org/bukkit/entity/Cat$Type", NOP),
+            Map.entry("org/bukkit/map/MapCursor$Type", NOP),
+            Map.entry("org/bukkit/block/banner/PatternType", NOP),
+            Map.entry("org/bukkit/Sound", NOP),
+            Map.entry("org/bukkit/Art", NOP),
+            Map.entry("org/bukkit/Fluid", NOP),
+            Map.entry("org/bukkit/attribute/Attribute", NOP),
+            Map.entry("org/bukkit/block/Biome", NOP));
 
     /** 변환기가 클래스를 열어 볼지 고르는 이름(상수 풀에 있어야 바꿀 것이 있다). */
     static final String[] OWNERS = CLASS_TO_INTERFACE.keySet().stream().sorted().toArray(String[]::new);

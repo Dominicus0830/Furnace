@@ -22,10 +22,10 @@ public final class NmsItemFields {
         return id.substring("minecraft:".length());
     }
 
-    /** 바닐라 Item.requiredFeatures: 1.21.1 의 Items 등록에는 requiredFeatures 를 부르는 아이템이 없어 모두 속성 묶음의 기본값(바닐라 기능만)이다 — 가방도. */
-    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return net.minecraft.world.flag.FeatureFlags.VANILLA_SET; }
+    /** 바닐라 Item.requiredFeatures 필드. */
+    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return NmsFeatureFlags.itemField(path(self)); }
 
-    /** 바닐라 MenuType.requiredFeatures: 1.21.1 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
+    /** 바닐라 MenuType.requiredFeatures: 1.21.3 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
     public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(net.minecraft.world.inventory.MenuType<?> self) {
         return net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
     }
@@ -122,7 +122,7 @@ public final class NmsItemFields {
     private static net.minecraft.world.entity.EntityType<?> entity(String path) {
         ResourceLocation id = ResourceLocation.withDefaultNamespace(path);
         if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) throw new IllegalStateException("unknown entity type " + id);
-        return BuiltInRegistries.ENTITY_TYPE.get(id);
+        return BuiltInRegistries.ENTITY_TYPE.getValue(id);
     }
 
     /** 바닐라 SpawnEggItem.defaultType: {@code <엔티티>_spawn_egg}(1.21.1 알 모두 이 규칙 — 종류 표로 확인). */
@@ -164,19 +164,8 @@ public final class NmsItemFields {
     /** 바닐라 HangingEntityItem.type: 그림·아이템 액자·발광 아이템 액자(아이템 이름 = 엔티티 이름). */
     public static net.minecraft.world.entity.EntityType<?> hangingType(Item self) { return entity(path(self)); }
 
-    // 동물 갑옷 그림(바닐라 AnimalArmorItem 생성자): 늑대는 고정 경로, 말은 재질 이름이 붙고, 덧그림은 늑대 갑옷만.
-    public static ResourceLocation armorTexture(Item self) { return ResourceLocation.withDefaultNamespace(armorTexturePath(path(self)) + ".png"); }
-
-    public static ResourceLocation armorOverlayTexture(Item self) {
-        String p = path(self);
-        return p.equals("wolf_armor") ? ResourceLocation.withDefaultNamespace(armorTexturePath(p) + "_overlay.png") : null;
-    }
-
-    private static String armorTexturePath(String p) {
-        return p.equals("wolf_armor") ? "textures/entity/wolf/wolf_armor" : "textures/entity/horse/armor/horse_armor_" + armorMaterial(p);
-    }
-
-    public static boolean boatHasChest(Item self) { String p = path(self); return p.endsWith("_chest_boat") || p.endsWith("_chest_raft"); }
+    /** 바닐라 BoatItem.entityType(아이템 이름 = 엔티티 이름). */
+    public static net.minecraft.world.entity.EntityType<?> boatType(Item self) { return entity(path(self)); }
 
     /** 바닐라: 벽에 걸 때 받치는 방향은 매다는 표지판만 위, 나머지(횃불·표지판·머리·깃발·산호 부채)는 아래. */
     public static net.minecraft.core.Direction attachmentDirection(Item self) {

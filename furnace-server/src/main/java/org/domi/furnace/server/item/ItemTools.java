@@ -2,13 +2,13 @@
 // 컴포넌트 값은 기본값(아이템 보고서) 위에 스택 패치를 얹은 것. 파싱한 Tool 은 컴포넌트 값마다 캐시한다.
 package org.domi.furnace.server.item;
 
-import org.domi.furnace.api.GameVersion;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.loot.ItemData;
 
 @VanillaPort({
@@ -35,9 +35,29 @@ public final class ItemTools {
         return ItemData.vanilla().defaultComponent(itemName(s), name);
     }
 
-    /** 불 피해를 막는 damage_resistant 를 가졌나. TODO(1.21.3 아이템 묶음): 어떤 피해 태그든 보는 ItemStack.canBeHurtBy. */
-    public static boolean fireResistant(ItemStack s) {
-        return component(s, "minecraft:damage_resistant") instanceof Map<?, ?> m && "#minecraft:is_fire".equals(m.get("types"));
+    /** ItemStack.canBeHurtBy: damage_resistant 가 가리키는 피해 태그에 그 피해가 들면 상하지 않는다. */
+    public static boolean canBeHurtBy(ItemStack s, String damageType) {
+        return !(component(s, "minecraft:damage_resistant") instanceof Map<?, ?> m)
+                || !DamageType.keyHasTag(damageType, String.valueOf(m.get("types")).substring(1));
+    }
+
+    /** ItemStack.isValidRepairItem: 고칠 아이템의 repairable 목록(태그·아이템)에 재료가 든다. */
+    public static boolean isValidRepairItem(ItemStack s, ItemStack material) {
+        return component(s, "minecraft:repairable") instanceof Map<?, ?> m && holderSetContains("minecraft:item", m.get("items"), itemName(material));
+    }
+
+    /** ItemStack.isEnchantable: enchantable 이 있고 아직 마법 부여가 없다. */
+    public static boolean isEnchantable(ItemStack s) {
+        return component(s, "minecraft:enchantable") != null && component(s, ENCHANTMENTS) != null && !isEnchanted(s);
+    }
+
+    /** 컴포넌트에 적힌 HolderSet("#태그", 이름 하나, 이름 목록)에 그 이름이 드는가. */
+    public static boolean holderSetContains(String registry, Object set, String name) {
+        if (set instanceof List<?> l) return l.contains(name);
+        if (!(set instanceof String one)) return false;
+        if (!one.startsWith("#")) return one.equals(name);
+        Integer id = ItemContext.id(registry, name);
+        return id != null && ItemContext.isInGameplayTag(registry, one.substring(1), id);
     }
 
     /** 컴포넌트 하나를 (정규화해서) 설정한 새 스택 — 값이 아이템 기본값과 같으면 패치에서 빠진다. value null = 지움. */
@@ -178,6 +198,12 @@ public final class ItemTools {
     /** isDamaged: 부술 수 있는 아이템이고 피해를 입었다. */
     public static boolean isDamaged(ItemStack s) { return isDamageable(s) && damage(s) > 0; }
 
+    /** isBroken: 부술 수 있는 아이템이고 내구도를 다 썼다. */
+    public static boolean isBroken(ItemStack s) { return isDamageable(s) && damage(s) >= maxDamage(s); }
+
+    /** nextDamageWillBreak: 한 번 더 닳으면 부서진다. */
+    public static boolean nextDamageWillBreak(ItemStack s) { return isDamageable(s) && damage(s) >= maxDamage(s) - 1; }
+
     /** isStackable: 최대 개수가 1 보다 크고, 부술 수 있는 아이템이면 멀쩡할 때만. */
     public static boolean isStackable(ItemStack s) {
         return ItemStackCodecs.maxStackSize(s) > 1 && (!isDamageable(s) || !isDamaged(s));
@@ -223,32 +249,7 @@ public final class ItemTools {
     /** 속성 수정자 하나(아이템의 attribute_modifiers 항목). */
     public record AttributeEntry(String type, String id, double amount, String operation, String slot) {}
 
-    private static volatile java.util.Map<String, java.util.List<AttributeEntry>> defaultAttributes;
-
-    /** Item.getDefaultAttributeModifiers 표(방어구 등 — 컴포넌트가 아니라 코드에 있는 것). */
-    private static java.util.Map<String, java.util.List<AttributeEntry>> defaultAttributes() {
-        var d = defaultAttributes;
-        if (d == null) {
-            d = new java.util.HashMap<>();
-            try (var in = org.domi.furnace.server.data.BuiltinResources.stream("items/default_attributes_" + GameVersion.RESOURCE_TAG + ".txt")) {
-                if (in != null) {
-                    var r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
-                    String line;
-                    while ((line = r.readLine()) != null) {
-                        if (line.isBlank() || line.startsWith("#")) continue;
-                        String[] p = line.split(" ");
-                        d.computeIfAbsent(p[0], k -> new java.util.ArrayList<>()).add(new AttributeEntry(p[1], p[2], Double.parseDouble(p[3]), p[4], p[5]));
-                    }
-                }
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
-            defaultAttributes = d;
-        }
-        return d;
-    }
-
-    /** ItemStack.forEachModifier 의 원본 목록: 컴포넌트 attribute_modifiers 가 비어 있으면 아이템 기본값. */
+    /** ItemStack.forEachModifier 의 원본 목록(attribute_modifiers). */
     public static java.util.List<AttributeEntry> attributeEntries(ItemStack s) {
         if (s == null || s.isEmpty()) return java.util.List.of();
         java.util.List<AttributeEntry> out = new java.util.ArrayList<>();
@@ -259,7 +260,7 @@ public final class ItemTools {
                         e.get("operation") == null ? "add_value" : String.valueOf(e.get("operation")), e.get("slot") == null ? "any" : String.valueOf(e.get("slot"))));
             }
         }
-        return out.isEmpty() ? defaultAttributes().getOrDefault(itemName(s), java.util.List.of()) : out;
+        return out;
     }
 
     /** slot 이 그 칸 그룹에 드는가(EquipmentSlotGroup.test): any 모두, hand = 주/보조 손, armor = 방어구 넷. */

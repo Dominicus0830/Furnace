@@ -53,9 +53,9 @@ class ItemMetaAttributeModifiersTest {
         ItemMeta m = new ItemStack(Material.DIAMOND_SWORD).getItemMeta();
         assertFalse(m.hasAttributeModifiers());
         assertNull(m.getAttributeModifiers());
-        assertNull(m.getAttributeModifiers(Attribute.GENERIC_ATTACK_DAMAGE));
+        assertNull(m.getAttributeModifiers(Attribute.ATTACK_DAMAGE));
         assertTrue(m.getAttributeModifiers(EquipmentSlot.HAND).isEmpty());
-        assertFalse(m.removeAttributeModifier(Attribute.GENERIC_ATTACK_DAMAGE));
+        assertFalse(m.removeAttributeModifier(Attribute.ATTACK_DAMAGE));
     }
 
     @Test
@@ -64,16 +64,16 @@ class ItemMetaAttributeModifiersTest {
         ItemMeta m = s.getItemMeta();
         AttributeModifier speed = mod("test:speed", 0.25, EquipmentSlotGroup.MAINHAND);
         AttributeModifier armor = mod("test:armor", 3, EquipmentSlotGroup.ARMOR);
-        assertTrue(m.addAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, speed));
-        assertTrue(m.addAttributeModifier(Attribute.GENERIC_ARMOR, armor));
+        assertTrue(m.addAttributeModifier(Attribute.MOVEMENT_SPEED, speed));
+        assertTrue(m.addAttributeModifier(Attribute.ARMOR, armor));
         // 같은 속성에 같은 키는 거절, 다른 속성이면 괜찮다
-        IllegalArgumentException dup = assertThrows(IllegalArgumentException.class, () -> m.addAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, speed));
+        IllegalArgumentException dup = assertThrows(IllegalArgumentException.class, () -> m.addAttributeModifier(Attribute.MOVEMENT_SPEED, speed));
         assertEquals("Cannot register AttributeModifier. Modifier is already applied! " + speed, dup.getMessage());
         assertThrows(NullPointerException.class, () -> m.addAttributeModifier(null, speed));
 
         assertTrue(m.hasAttributeModifiers());
         assertEquals(2, m.getAttributeModifiers().size());
-        assertEquals(List.of(speed), List.copyOf(m.getAttributeModifiers(Attribute.GENERIC_MOVEMENT_SPEED)));
+        assertEquals(List.of(speed), List.copyOf(m.getAttributeModifiers(Attribute.MOVEMENT_SPEED)));
         assertEquals(1, m.getAttributeModifiers(EquipmentSlot.HAND).size());
         assertEquals(1, m.getAttributeModifiers(EquipmentSlot.CHEST).size());
         assertTrue(m.getAttributeModifiers(EquipmentSlot.OFF_HAND).isEmpty());
@@ -87,8 +87,8 @@ class ItemMetaAttributeModifiersTest {
         ItemMeta back = s.getItemMeta();
         assertEquals(m.getAttributeModifiers(), back.getAttributeModifiers());
         assertTrue(back.removeAttributeModifier(EquipmentSlot.FEET));   // armor 묶음은 발에도 걸린다
-        assertFalse(back.removeAttributeModifier(Attribute.GENERIC_ARMOR));
-        assertTrue(back.removeAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, mod("test:speed", 9, EquipmentSlotGroup.ANY)));   // 키로 찾는다
+        assertFalse(back.removeAttributeModifier(Attribute.ARMOR));
+        assertTrue(back.removeAttributeModifier(Attribute.MOVEMENT_SPEED, mod("test:speed", 9, EquipmentSlotGroup.ANY)));   // 키로 찾는다
         assertFalse(back.hasAttributeModifiers());
     }
 
@@ -106,7 +106,7 @@ class ItemMetaAttributeModifiersTest {
         assertEquals(new ItemStack(Material.DIAMOND_SWORD), sword);
 
         Multimap<Attribute, AttributeModifier> withNulls = LinkedHashMultimap.create();
-        withNulls.put(Attribute.GENERIC_LUCK, mod("test:luck", 1, EquipmentSlotGroup.ANY));
+        withNulls.put(Attribute.LUCK, mod("test:luck", 1, EquipmentSlotGroup.ANY));
         m2.setAttributeModifiers(withNulls);
         assertEquals(1, m2.getAttributeModifiers().size());
     }

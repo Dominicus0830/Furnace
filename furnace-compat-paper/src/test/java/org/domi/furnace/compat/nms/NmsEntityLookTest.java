@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -133,14 +134,14 @@ class NmsEntityLookTest {
         });
 
         Level level = world.getHandle();
-        Entity fresh = EntityType.ZOMBIE.create(level);
+        Entity fresh = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         assertEquals(1.74F, fresh.getEyeHeight(), "월드에 없는 엔티티는 바닐라 생성자의 크기");
         var baby = new net.minecraft.nbt.CompoundTag();
         baby.putBoolean("IsBaby", true);
         fresh.load(baby);
         assertEquals(0.93F, fresh.getEyeHeight(), "load 가 아기로 바꾸면 크기도 따라 바뀐다(서버 규칙 재생)");
         assertEquals(0.975F, fresh.getBbHeight());
-        Entity stand = EntityType.ARMOR_STAND.create(level);
+        Entity stand = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         assertEquals(1.975F, stand.getBbHeight());
         var small = new net.minecraft.nbt.CompoundTag();
         small.putBoolean("Small", true);
@@ -149,7 +150,7 @@ class NmsEntityLookTest {
         assertEquals(0.9875F, stand.getBbHeight());
         assertEquals(0.88875F, stand.getEyeHeight());
         // 자세 칸: 워든이 땅에서 나오는 자세면 키 1.0·눈 0.85(Warden.getDefaultDimensions)
-        Entity warden = EntityType.WARDEN.create(level);
+        Entity warden = EntityType.WARDEN.create(level, EntitySpawnReason.COMMAND);
         assertEquals(2.9F, warden.getBbHeight());
         // 플러그인처럼 보호된 칸 상수를 리플렉션으로 꺼내 쓴다(바닐라 setPose 는 shim 에 아직 없다)
         @SuppressWarnings("unchecked")
@@ -158,7 +159,7 @@ class NmsEntityLookTest {
         assertEquals(1.0F, warden.getBbHeight());
         assertEquals(0.85F, warden.getEyeHeight());
         // 크기 칸: 저장의 Size 2 는 크기 3 — 0.52·3 너비·키, 눈 0.325·3
-        Entity slime = EntityType.SLIME.create(level);
+        Entity slime = EntityType.SLIME.create(level, EntitySpawnReason.COMMAND);
         var size = new net.minecraft.nbt.CompoundTag();
         size.putInt("Size", 2);
         slime.load(size);
@@ -184,7 +185,7 @@ class NmsEntityLookTest {
             return null;
         });
 
-        Entity fresh = EntityType.ZOMBIE.create(world.getHandle());
+        Entity fresh = EntityType.ZOMBIE.create(world.getHandle(), EntitySpawnReason.COMMAND);
         assertBox(fresh.getBoundingBox(), 0, 0, 0, 0.6F, 1.95F);
         fresh.setPos(10.5, 64, -3.25);
         assertBox(fresh.getBoundingBox(), 10.5, 64, -3.25, 0.6F, 1.95F);
@@ -234,7 +235,7 @@ class NmsEntityLookTest {
             return null;
         });
 
-        var fresh = (net.minecraft.world.entity.LivingEntity) EntityType.ZOMBIE.create(world.getHandle());
+        var fresh = (net.minecraft.world.entity.LivingEntity) EntityType.ZOMBIE.create(world.getHandle(), EntitySpawnReason.COMMAND);
         assertFalse(fresh.isUsingItem());
         fresh.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
         assertFalse(fresh.isUsingItem(), "월드 밖 좀비도 빈 손이면 시작하지 않는다");
@@ -254,7 +255,7 @@ class NmsEntityLookTest {
         server.tick(3);   // 게임 시간이 0 이면 −0 = 0 이라 앉음(틱 < 0)을 가릴 수 없다
         long time = world.getGameTime();
         assertTrue(time > 0L);
-        var fresh = (net.minecraft.world.entity.animal.camel.Camel) EntityType.CAMEL.create(world.getHandle());
+        var fresh = (net.minecraft.world.entity.animal.camel.Camel) EntityType.CAMEL.create(world.getHandle(), EntitySpawnReason.COMMAND);
         @SuppressWarnings("unchecked")
         var pose = (net.minecraft.network.syncher.EntityDataAccessor<net.minecraft.world.entity.Pose>) poseAccessor();
         fresh.sitDown();
@@ -281,7 +282,7 @@ class NmsEntityLookTest {
     /** 염소 뿔 달기·떼기(바닐라 addHorns·removeHorns — 두 칸 차례로 쓰기): 월드 밖 염소는 칸으로, 월드의 염소는 서버 염소 칸으로. */
     @Test
     void goatAddsAndRemovesHorns() {
-        var fresh = (net.minecraft.world.entity.animal.goat.Goat) EntityType.GOAT.create(world.getHandle());
+        var fresh = (net.minecraft.world.entity.animal.goat.Goat) EntityType.GOAT.create(world.getHandle(), EntitySpawnReason.COMMAND);
         fresh.removeHorns();
         assertEquals(Boolean.FALSE, goatSlot(fresh, "DATA_HAS_LEFT_HORN"));
         assertEquals(Boolean.FALSE, goatSlot(fresh, "DATA_HAS_RIGHT_HORN"));
@@ -311,10 +312,10 @@ class NmsEntityLookTest {
     @Test
     void tamableAndFoxSitLikePaper() {
         try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
-            var fresh = (net.minecraft.world.entity.animal.Wolf) EntityType.WOLF.create(world.getHandle());
+            var fresh = (net.minecraft.world.entity.animal.Wolf) EntityType.WOLF.create(world.getHandle(), EntitySpawnReason.COMMAND);
             fresh.setInSittingPose(true, false);
             assertEquals(1, ((Byte) tamableFlags(fresh)) & 1, "월드 밖 늑대 앉음 깃발");
-            var freshFox = (net.minecraft.world.entity.animal.Fox) EntityType.FOX.create(world.getHandle());
+            var freshFox = (net.minecraft.world.entity.animal.Fox) EntityType.FOX.create(world.getHandle(), EntitySpawnReason.COMMAND);
             freshFox.setSitting(true, false);   // 기록·재생(예외 없음)
             // 월드 밖 엔티티도 Bukkit 엔티티가 있다: 한 인자 꼴은 그 객체로 Bukkit EntityToggleSitEvent 를 내고, 취소면 그대로, 아니면 이벤트 없이 기록한다
             List<Object> bukkitSeen = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -380,7 +381,7 @@ class NmsEntityLookTest {
      */
     @Test
     void setPoseFollowsPaperFixedPoseAndEvent() {
-        var fresh = EntityType.COW.create(world.getHandle());
+        var fresh = EntityType.COW.create(world.getHandle(), EntitySpawnReason.COMMAND);
         fresh.setPose(net.minecraft.world.entity.Pose.SLEEPING);   // 월드 밖: 기록·재생(예외 없음)
         assertSame(net.minecraft.world.entity.Pose.SLEEPING, poseOf(fresh));
 
@@ -500,7 +501,7 @@ class NmsEntityLookTest {
 
     @Test
     void ridingOnTheOwnerAndFromAnotherThread() throws Exception {
-        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.BOAT));
+        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.OAK_BOAT));
         CraftEntity pig = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.PIG));
         CraftEntity chick = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.CHICKEN));
         Entity b = boat.getHandle(), p = pig.getHandle(), c = chick.getHandle();
@@ -579,7 +580,7 @@ class NmsEntityLookTest {
         var loc = bukkit.getLocation();
         tp.moveTo(loc.getX() + 0.3, loc.getY(), loc.getZ(), true);   // 플레이어가 알린 움직임을 0 이 아니게(마지막 이동 패킷 거리)
         server.tick(2);
-        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(loc, org.bukkit.entity.EntityType.BOAT));
+        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(loc, org.bukkit.entity.EntityType.OAK_BOAT));
         Entity b = boat.getHandle();
         var seen = on(() -> {
             assertTrue(boat.addPassenger(bukkit));

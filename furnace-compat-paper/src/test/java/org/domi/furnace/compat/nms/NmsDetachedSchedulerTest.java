@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.Map;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -61,7 +62,7 @@ class NmsDetachedSchedulerTest {
     <T> T on(java.util.function.Supplier<T> task) { return server.onRegion(at, task); }
 
     Entity create(String id, double dx, double dz) {
-        Entity e = EntityType.byString(id).orElseThrow().create(level);
+        Entity e = EntityType.byString(id).orElseThrow().create(level, EntitySpawnReason.COMMAND);
         e.absMoveTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
         return e;
     }

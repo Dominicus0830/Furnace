@@ -105,7 +105,6 @@ class GenericComplexPacketTest {
         return assertThrows(IllegalArgumentException.class, () -> hex(p)).getMessage();
     }
 
-    private static PacketStruct v3(float x, float y, float z) { return s("x", x, "y", y, "z", z); }
 
     private static final PacketStruct NO_LIGHT = s("sky_y_mask", new long[0], "block_y_mask", new long[0], "empty_sky_y_mask", new long[0],
             "empty_block_y_mask", new long[0], "sky_updates", List.of(), "block_updates", List.of());
@@ -115,18 +114,15 @@ class GenericComplexPacketTest {
     @Test
     void particlesExplosionAndLightMatchVanillaBytes() {
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
-                "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f)),
-                "013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d3f8000003f0000000000000040200000");
+                "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f)),
+                "013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0dffff7f0040200000");
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
                 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905");
-        // to_blow 는 폭발 중심 칸(floor)에서 i8 차이 — -138·191 같은 먼 칸도 i8 안이면 그대로
-        vanilla(raw(Clientbound.EXPLODE, "x", -10.5, "y", 64.0, "z", 3.99, "power", 4f,
-                "to_blow", List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124), new BlockPos(116, 64, 130)),
-                "knockback_x", 0.1f, "knockback_y", 0.2f, "knockback_z", -0.3f, "block_interaction", "DESTROY",
-                "small_explosion_particles", s("type", "minecraft:explosion"), "large_explosion_particles", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f),
-                "explosion_sound", "minecraft:entity.generic.explode"),
-                "c0250000000000004050000000000000400feb851eb851ec4080000003000000817f817f007f3dcccccd3e4ccccdbe99999a01160d3f8000003f0000000000000040200000c104");
+        // 1.21.3 폭발: 중심 f64×3, 밀림 있음(bool + f64×3), 입자(번호 + 옵션), 소리 홀더(번호 + 1)
+        vanilla(raw(Clientbound.EXPLODE, "center", s("x", -10.5, "y", 64.0, "z", 3.99), "player_knockback", Optional.of(s("x", 0.5, "y", 0.25, "z", -1.0)),
+                "explosion_particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f), "explosion_sound", "minecraft:entity.generic.explode"),
+                "c0250000000000004050000000000000400feb851eb851ec013fe00000000000003fd0000000000000bff00000000000000dffff7f0040200000d504");
         vanilla(raw(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
         vanilla(g(Clientbound.BUNDLE_DELIMITER), "");
     }
@@ -172,10 +168,6 @@ class GenericComplexPacketTest {
 
     @Test
     void writesThatVanillaClientsCannotTakeAreRefused() {
-        PacketStruct ex = s("type", "minecraft:explosion");
-        assertTrue(rejected(raw(Clientbound.EXPLODE, "x", 0.0, "y", 0.0, "z", 0.0, "power", 1f, "to_blow", List.of(new BlockPos(128, 0, 0)), "knockback_x", 0f,
-                "knockback_y", 0f, "knockback_z", 0f, "block_interaction", "KEEP", "small_explosion_particles", ex, "large_explosion_particles", ex,
-                "explosion_sound", "minecraft:entity.generic.explode")).contains("i8"));
         PacketStruct light = s("sky_y_mask", new long[]{3}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[2048]), "block_updates", List.of());
         assertTrue(rejected(raw(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("bits of"));
@@ -195,7 +187,7 @@ class GenericComplexPacketTest {
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:nope")));
         // 먼지 크기는 바닐라 생성자처럼 0.01~4 로 죈다
         String clamped = hex(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
-                "max_speed", 0f, "count", 1, "particle", s("type", "dust", "color", v3(0, 0, 0), "scale", 9f)));
+                "max_speed", 0f, "count", 1, "particle", s("type", "dust", "color", 0, "scale", 9f)));
         assertTrue(clamped.endsWith("40800000"), clamped);
     }
 
@@ -363,7 +355,6 @@ class GenericComplexPacketTest {
         assertEquals(true, p.get("override_limiter"));
         List<String> names = new ArrayList<>();
         host.packets().fields(Clientbound.EXPLODE).forEach(f -> names.add(f.name()));
-        assertEquals(List.of("x", "y", "z", "power", "to_blow", "knockback_x", "knockback_y", "knockback_z", "block_interaction",
-                "small_explosion_particles", "large_explosion_particles", "explosion_sound"), names);
+        assertEquals(List.of("center", "player_knockback", "explosion_particle", "explosion_sound"), names);
     }
 }

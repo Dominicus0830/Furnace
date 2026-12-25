@@ -370,14 +370,19 @@ public final class PlayerData {
      * RootVehicle 만 덧쓴다(null 이면 지운다). 탈것은 주인 region 스레드가 떠서 같은 실행기로 넘긴다 — 본체 저장은 이 키를 건드리지 않는다.
      * 파일이 없고 지울 것이면 아무것도 쓰지 않는다.
      */
-    public static void saveRootVehicle(Path worldDir, UUID id, NbtCompound rootVehicle) {
+    public static void saveRootVehicle(Path worldDir, UUID id, NbtCompound rootVehicle) { saveOwnKey(worldDir, id, PlayerVehicleSave.KEY, rootVehicle); }
+
+    /** ender_pearls 만 덧쓴다(null 이면 지운다). 탈것과 같은 규칙이다. */
+    public static void saveEnderPearls(Path worldDir, UUID id, NbtList pearls) { saveOwnKey(worldDir, id, PlayerPearlSave.KEY, pearls); }
+
+    private static void saveOwnKey(Path worldDir, UUID id, String key, Object value) {
         synchronized (lock(id)) {
-            if (rootVehicle == null && !exists(worldDir, id)) return;
+            if (value == null && !exists(worldDir, id)) return;
             NbtCompound root = readExisting(worldDir, id);
-            if (rootVehicle == null) {
-                if (root.tags().remove(PlayerVehicleSave.KEY) == null) return;
+            if (value == null) {
+                if (root.tags().remove(key) == null) return;
             } else {
-                root.put(PlayerVehicleSave.KEY, rootVehicle);
+                root.put(key, value);
             }
             write(worldDir, id, root);
         }
@@ -503,11 +508,13 @@ public final class PlayerData {
         }
     }
 
-    /** PlayerVitals.save 가 쓰는 선택 필드 — 값이 없어지면 파일에서도 지워야 하는 것. */
     /** 덧쓰는 묶음(Paper CraftPlayer.setExtraData 의 "bukkit"·"Paper"). */
     private static final String[] MERGED_KEYS = {"bukkit", "Paper"};
 
-    private static final String[] VITALS_KEYS = {"previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
+    /** PlayerVitals.save·Player.save* 가 있을 때만 쓰는 선택 필드 — 값이 없어지면 파일에서도 지워야 하는 것(안 지우면 끝난 효과가 재접속 때 되살아난다). */
+    private static final String[] VITALS_KEYS = {"active_effects", "TicksFrozen", "current_explosion_impact_pos", "Silent", "NoGravity",
+            "CustomNameVisible", "Glowing", "HasVisualFire", "Bukkit.persist", "Bukkit.invisible", "Bukkit.MaxAirSupply", "Paper.FreezeLock",
+            "Paper.FrictionState", "ShoulderEntityLeft", "ShoulderEntityRight", "previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
             "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "Tags", "BukkitValues"};
 
     /**

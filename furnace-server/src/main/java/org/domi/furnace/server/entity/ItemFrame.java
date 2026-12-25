@@ -1,6 +1,5 @@
 // 바닐라 ItemFrame / GlowItemFrame: 블록 면에 걸리는 액자. 아이템 하나를 넣고(우클릭) 돌리며(8방향), 때리면 아이템이 먼저 빠지고 빈 액자는 부서져 떨어진다.
 // Fixed(고정)면 건드릴 수 없고, Invisible 이면 투명하다. 폭발에는 아이템과 함께 통째로 부서진다.
-// TODO: 지도 아이템(지도 데이터의 액자 연결·배너 확인).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -65,7 +64,7 @@ public class ItemFrame extends HangingEntity {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (fixed) return source.bypassesInvulnerability() && super.hurtByBody(source, amount, attacker);
+        if (fixed) return (source.bypassesInvulnerability() || source.creativeSource()) && super.hurtByBody(source, amount, attacker);
         if (isInvulnerableTo(source)) return false;
         if (!source.explosion() && !getItem().isEmpty()) {
             if (nonLivingDamageCancelled(source, amount, attacker, false, false) || isRemoved()) return true;   // Paper: 취소면 아이템이 남는다(true)
@@ -75,6 +74,7 @@ public class ItemFrame extends HangingEntity {
                 setItem(out, false);
             }
             removeItem(attacker, false);
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, attacker);
             playSound(sound("remove_item"), 1.0F, 1.0F);
             return true;
         }
@@ -85,6 +85,7 @@ public class ItemFrame extends HangingEntity {
     public void dropItem(Targetable attacker) {
         playSound(sound("break"), 1.0F, 1.0F);
         removeItem(attacker, true);
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, attacker);
     }
 
     @Override
@@ -93,7 +94,7 @@ public class ItemFrame extends HangingEntity {
     private void removeItem(Targetable attacker, boolean withFrame) {
         if (fixed) return;
         ItemStack item = getItem();
-        setItem(ItemStack.EMPTY, false);
+        setItem(ItemStack.EMPTY);
         if (!level.gameRule("doEntityDrops")) {
             if (attacker == null) removeFramedMap(item);
             return;
@@ -111,7 +112,7 @@ public class ItemFrame extends HangingEntity {
 
     /** ItemFrame.removeFramedMap: 액자에 걸려 있던 지도면 지도 데이터에서 이 액자 표식을 뗀다. */
     private void removeFramedMap(ItemStack stack) {
-        if (blockPos == null || !org.domi.furnace.server.map.MapItems.isFilledMap(stack)) return;
+        if (blockPos == null || stack.isEmpty()) return;
         var data = org.domi.furnace.server.map.MapStore.of(stack);
         if (data != null) data.removedFromFrame(blockPos.x(), blockPos.y(), blockPos.z(), id());
     }
@@ -163,6 +164,7 @@ public class ItemFrame extends HangingEntity {
         if (updateNeighbours && blockPos != null) level.updateNeighbourForOutputSignal(blockPos, org.domi.furnace.server.block.B.id("minecraft:air"));
     }
 
+    /** ItemFrame.interact: 바닐라 결과가 SUCCESS 면 참(PASS·FAIL 은 거짓). */
     @Override
     public boolean interact(Player p, int hand) {
         if (fixed) return false;
@@ -171,18 +173,21 @@ public class ItemFrame extends HangingEntity {
         ItemStack held = inv.get(ws);
         boolean hasItem = !getItem().isEmpty();
         if (!hasItem) {
-            if (!held.isEmpty() && !isRemoved()) {
-                ItemStack placed = level.gameEvents().itemFrameChange(p, this, held, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE);
-                if (placed == null) return false;   // Paper: InteractionResult.FAIL
-                setItem(placed);
-                if (p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) inv.set(ws, held.withCount(held.count() - 1));
-            }
+            if (held.isEmpty() || isRemoved()) return false;
+            var map = org.domi.furnace.server.map.MapStore.of(held);
+            if (map != null && map.isTrackedCountOverLimit(org.domi.furnace.server.map.MapData.MAX_BANNERS_OR_FRAMES)) return false;
+            ItemStack placed = level.gameEvents().itemFrameChange(p, this, held, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE);
+            if (placed == null) return false;   // Paper: InteractionResult.FAIL
+            setItem(placed);
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, p);
+            if (p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) inv.set(ws, held.withCount(held.count() - 1));
         } else {
             ItemStack kept = level.gameEvents().itemFrameChange(p, this, getItem(), org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.ROTATE);
             if (kept == null) return false;   // Paper: InteractionResult.FAIL
             setItem(kept, false, false);
             playSound(sound("rotate_item"), 1.0F, 1.0F);
             setRotation(rotation() + 1);
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, p);
         }
         return true;
     }

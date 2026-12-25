@@ -12,7 +12,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -74,14 +74,14 @@ public class BeehiveBlock extends BaseEntityBlock {
     public static void dropHoneycomb(BlockLevel level, Pos pos) { level.popResource(pos, B.stack("honeycomb", 3)); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         boolean used = false;
         if (HONEY_LEVEL.intValue(state) >= MAX_HONEY_LEVELS) {
             if (B.holds(stack, "shears")) {
                 var drops = java.util.List.of(B.stack("honeycomb", 3));
                 if (player.handle() instanceof Player p) {
                     drops = level.gameEvents().shearBlock(level.dimension(), pos, p, stack, hand, drops);
-                    if (drops == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+                    if (drops == null) return InteractionResult.PASS;
                 }
                 level.playSound(player, player.x(), player.y(), player.z(), "minecraft:block.beehive.shear", "blocks", 1.0F, 1.0F);
                 for (ItemStack drop : drops) level.popResource(pos, drop);
@@ -110,7 +110,7 @@ public class BeehiveBlock extends BaseEntityBlock {
         } else {
             resetHoneyLevel(level, state, pos);
         }
-        return ItemInteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     private static boolean hiveContainsBees(BlockLevel level, Pos pos) {
@@ -138,6 +138,10 @@ public class BeehiveBlock extends BaseEntityBlock {
         }
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
+
+    /** 폭발에 맞으면(윈드 차지처럼 부수지 않아도) 둘레의 벌이 화낸다. */
+    @Override
+    public void onExplosionHit(int state, BlockLevel level, Pos pos, org.domi.furnace.server.block.Explosion explosion) { angerNearbyBees(level, pos); }
 
     /** getDrops 의 폭발 쪽: TNT·크리퍼·위더 해골·위더·TNT 수레가 부수면 벌을 비상으로 내보낸다(Explosion 이 부른다). */
     public static void onExplodedBy(Object source, Object blockEntity, int state, BlockLevel level) {

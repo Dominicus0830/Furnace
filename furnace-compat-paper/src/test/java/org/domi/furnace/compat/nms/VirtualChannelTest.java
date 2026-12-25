@@ -147,7 +147,7 @@ class VirtualChannelTest {
             p.flushReceived();
             assertEquals(1, seen.size());
             assertInstanceOf(ClientboundSetTimePacket.class, seenPacket.get());
-            assertEquals(List.of("ClientboundSetTimePacket[gameTime=777, dayTime=888]"),
+            assertEquals(List.of("ClientboundSetTimePacket[gameTime=777, dayTime=888, tickDayTime=true]"),
                     p.received(PacketTypes.Clientbound.SET_TIME).stream().map(Object::toString).toList());
 
             // 2) 취소: 작업을 버리면 나가지 않는다
@@ -214,7 +214,7 @@ class VirtualChannelTest {
             assertEquals(List.of("failure"), bad.calls);
             server.tick(1);
             p.flushReceived();
-            assertEquals(List.of("ClientboundSetTimePacket[gameTime=21, dayTime=22]", "ClientboundSetTimePacket[gameTime=31, dayTime=32]"),
+            assertEquals(List.of("ClientboundSetTimePacket[gameTime=21, dayTime=22, tickDayTime=true]", "ClientboundSetTimePacket[gameTime=31, dayTime=32, tickDayTime=true]"),
                     p.received(PacketTypes.Clientbound.SET_TIME).stream().map(Object::toString).toList());
 
             // 3) 라이브러리가 이벤트 루프를 감쌌으면 작업이 실행된 뒤(써진 뒤) 알림

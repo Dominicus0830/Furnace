@@ -25,59 +25,68 @@ public interface HolderLookup<T> extends HolderGetter<T> {
 
         ResourceKey<? extends Registry<? extends T>> key();
 
-        /** 바닐라 registryLifecycle: 서버 레지스트리는 모두 안정이다(실험 데이터 팩의 레지스트리도 서버는 나누지 않는다). */
-        default com.mojang.serialization.Lifecycle registryLifecycle() { return com.mojang.serialization.Lifecycle.stable(); }
+        com.mojang.serialization.Lifecycle registryLifecycle();
 
         default RegistryLookup<T> filterElements(java.util.function.Predicate<T> filter) {
             RegistryLookup<T> self = this;
-            class FurnaceFiltered implements RegistryLookup<T> {
+            class FurnaceFiltered implements Delegate<T> {
                 @Override
-                public ResourceKey<? extends Registry<? extends T>> key() { return self.key(); }
-
-                @Override
-                public com.mojang.serialization.Lifecycle registryLifecycle() { return self.registryLifecycle(); }
+                public RegistryLookup<T> parent() { return self; }
 
                 @Override
                 public Stream<Holder.Reference<T>> listElements() { return self.listElements().filter(h -> filter.test(h.value())); }
 
                 @Override
-                public Stream<HolderSet.Named<T>> listTags() { return self.listTags(); }
-
-                @Override
                 public Optional<Holder.Reference<T>> get(ResourceKey<T> k) { return self.get(k).filter(h -> filter.test(h.value())); }
-
-                @Override
-                public Optional<HolderSet.Named<T>> get(TagKey<T> tag) { return self.get(tag); }
             }
             return new FurnaceFiltered();
+        }
+
+        /** 다른 조회기를 그대로 보는 조회기. 하위가 바꿀 것만 덮어쓴다. */
+        interface Delegate<T> extends RegistryLookup<T> {
+
+            RegistryLookup<T> parent();
+
+            @Override
+            default ResourceKey<? extends Registry<? extends T>> key() { return parent().key(); }
+
+            @Override
+            default com.mojang.serialization.Lifecycle registryLifecycle() { return parent().registryLifecycle(); }
+
+            @Override
+            default Optional<Holder.Reference<T>> get(ResourceKey<T> key) { return parent().get(key); }
+
+            @Override
+            default Stream<Holder.Reference<T>> listElements() { return parent().listElements(); }
+
+            @Override
+            default Optional<HolderSet.Named<T>> get(TagKey<T> tag) { return parent().get(tag); }
+
+            @Override
+            default Stream<HolderSet.Named<T>> listTags() { return parent().listTags(); }
         }
     }
 
     /** 레지스트리 묶음 조회기. */
-    interface Provider {
+    interface Provider extends HolderGetter.Provider {
 
-        Stream<ResourceKey<? extends Registry<?>>> listRegistries();
+        Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys();
 
-        <T> Optional<RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> registry);
+        default Stream<RegistryLookup<?>> listRegistries() { return listRegistryKeys().map(k -> (RegistryLookup<?>) this.lookupOrThrow(k)); }
 
+        @Override
+        <T> Optional<? extends RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> registry);
+
+        @Override
         default <T> RegistryLookup<T> lookupOrThrow(ResourceKey<? extends Registry<? extends T>> registry) {
-            return this.<T>lookup(registry).orElseThrow(() -> new IllegalStateException("Registry " + registry.location() + " not found"));
+            Optional<? extends RegistryLookup<T>> found = this.<T>lookup(registry);
+            if (found.isEmpty()) throw new IllegalStateException("Registry " + registry.location() + " not found");
+            return found.get();
         }
 
         /** 바닐라: 이 묶음으로 레지스트리를 찾는 직렬화 연산(RegistryOps). DataFixerUpper 가 있어야 부를 수 있다. */
         default <V> net.minecraft.resources.RegistryOps<V> createSerializationContext(com.mojang.serialization.DynamicOps<V> ops) {
             return net.minecraft.resources.RegistryOps.create(ops, this);
-        }
-
-        default HolderGetter.Provider asGetterLookup() {
-            Provider self = this;
-            class FurnaceGetter implements HolderGetter.Provider {
-                @Override
-                public <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registry) {
-                    return self.<T>lookup(registry).map(l -> (HolderGetter<T>) l);
-                }
-            }
-            return new FurnaceGetter();
         }
     }
 }

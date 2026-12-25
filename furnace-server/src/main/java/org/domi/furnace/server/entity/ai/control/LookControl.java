@@ -75,7 +75,7 @@ public class LookControl {
         return Math.abs(dz) > 1.0E-5F || Math.abs(dx) > 1.0E-5F ? OptionalDouble.of((float) (Mth.atan2(dz, dx) * 57.2957763671875) - 90.0F) : OptionalDouble.empty();
     }
 
-    protected float rotateTowards(float from, float to, float max) {
+    static float rotateTowards(float from, float to, float max) {
         float diff = Mth.degreesDifference(from, to);
         float step = Math.clamp(diff, -max, max);
         return from + step;

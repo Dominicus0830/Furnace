@@ -84,6 +84,20 @@ public final class Dir {
 
     public static float cos(float f) { return SIN[(int) (f * 10430.378F + 16384.0F) & 65535]; }
 
+    /** Direction.getApproximateNearest(float…): 벡터와 내적이 가장 큰 방향(같으면 앞선 것, 모두 0 이면 북쪽). */
+    public static int approximateNearest(float x, float y, float z) {
+        int best = NORTH;
+        float max = Float.MIN_VALUE;
+        for (int d : ALL) {
+            float dot = x * DX[d] + y * DY[d] + z * DZ[d];
+            if (dot > max) {
+                max = dot;
+                best = d;
+            }
+        }
+        return best;
+    }
+
     /** Direction.orderedByNearest(entity) — 시선에 가까운 순서 6방향. */
     public static int[] orderedByNearest(float xRot, float yRot) {
         float p = xRot * DEG;

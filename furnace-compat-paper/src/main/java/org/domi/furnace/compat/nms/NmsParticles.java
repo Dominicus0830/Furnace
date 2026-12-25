@@ -12,6 +12,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SculkChargeParticleOptions;
 import net.minecraft.core.particles.ShriekParticleOption;
+import net.minecraft.core.particles.TargetColorParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -21,7 +22,7 @@ import org.domi.furnace.api.particle.Particle;
 /**
  * 입자 shim(엔티티 데이터 칸 particle·particles). 내장 레지스트리 {@code minecraft:particle_type} 은 {@link ParticleTypes} 초기화가 차례로 채우고,
  * 그 순서가 서버 내장 목록(바닐라 reports/registries.json)과 같은지 처음 꺼낼 때 본다. 값은 Furnace {@link Particle} 과 성분 그대로 바꾼다
- * (색 벡터·스택은 바닐라처럼 새 객체 — 서버 값과 나누지 않는다). 진동 입자는 위치 원천 shim 이 없어 두 방향 모두 UnsupportedNmsCall.
+ * (스택은 바닐라처럼 새 객체 — 서버 값과 나누지 않는다). 진동 입자는 위치 원천 shim 이 없어 두 방향 모두 UnsupportedNmsCall.
  */
 public final class NmsParticles {
 
@@ -47,11 +48,11 @@ public final class NmsParticles {
     /** 상수를 다 등록시키고 번호 순서가 서버 목록과 같은지 본다. 클래스 초기화 도중(마지막 상수가 아직 없다)이면 false. */
     private static boolean check() {
         if (checked) return true;
-        if (ParticleTypes.OMINOUS_SPAWNING == null) return false;
+        if (ParticleTypes.BLOCK_CRUMBLE == null) return false;
         synchronized (NmsParticles.class) {
             if (checked) return true;
             List<String> have = new java.util.ArrayList<>();
-            REGISTRY.holders().forEach(h -> have.add(h.key().location().toString()));
+            REGISTRY.listElements().forEach(h -> have.add(h.key().location().toString()));
             List<String> want = Furnace.server().gameRegistries().builtIn("minecraft:particle_type");
             if (!have.equals(want)) throw new IllegalStateException("minecraft:particle_type differs from the server list: " + have + " vs " + want);
             checked = true;
@@ -94,13 +95,13 @@ public final class NmsParticles {
         return switch (p) {
             case SimpleParticleType s -> Particle.of(type);
             case BlockParticleOption b -> Particle.block(type, EntityDataBridge.blockData(b.getState(), at));
-            case DustParticleOptions d -> new Particle.Dust(d.getColor().x, d.getColor().y, d.getColor().z, d.getScale());
-            case DustColorTransitionOptions d -> new Particle.DustTransition(d.getFromColor().x, d.getFromColor().y, d.getFromColor().z,
-                    d.getToColor().x, d.getToColor().y, d.getToColor().z, d.getScale());
+            case DustParticleOptions d -> Particle.dust(d.furnaceColor(), d.getScale());
+            case DustColorTransitionOptions d -> Particle.dustTransition(d.furnaceFromColor(), d.furnaceToColor(), d.getScale());
             case ColorParticleOption c -> new Particle.Color(type, c.furnaceColor());
             case ItemParticleOption i -> new Particle.Item(i.getItem().furnaceValue());
             case SculkChargeParticleOptions s -> new Particle.SculkCharge(s.roll());
             case ShriekParticleOption s -> new Particle.Shriek(s.getDelay());
+            case TargetColorParticleOption t -> new Particle.Trail(t.target().x, t.target().y, t.target().z, t.color());
             default -> throw new UnsupportedNmsCall(at, "the " + type + " particle cannot be converted to Furnace yet (" + p.getClass().getName() + ")");
         };
     }
@@ -117,15 +118,22 @@ public final class NmsParticles {
                 yield simple;
             }
             case Particle.Block b -> new BlockParticleOption((ParticleType<BlockParticleOption>) type, SchemaPacketReverse.blockState(b.block(), at));
-            case Particle.Dust d -> new DustParticleOptions(new org.joml.Vector3f(d.red(), d.green(), d.blue()), d.scale());
-            case Particle.DustTransition d -> new DustColorTransitionOptions(new org.joml.Vector3f(d.fromRed(), d.fromGreen(), d.fromBlue()),
-                    new org.joml.Vector3f(d.toRed(), d.toGreen(), d.toBlue()), d.scale());
+            case Particle.Dust d -> new DustParticleOptions(rgb(d.red(), d.green(), d.blue()), d.scale());
+            case Particle.DustTransition d -> new DustColorTransitionOptions(rgb(d.fromRed(), d.fromGreen(), d.fromBlue()),
+                    rgb(d.toRed(), d.toGreen(), d.toBlue()), d.scale());
             case Particle.Color c -> ColorParticleOption.create((ParticleType<ColorParticleOption>) type, c.argb());
             case Particle.Item i -> new ItemParticleOption((ParticleType<ItemParticleOption>) type,
                     (net.minecraft.world.item.ItemStack) SchemaPacketReverse.itemStack(i.item(), at));
             case Particle.SculkCharge s -> new SculkChargeParticleOptions(s.roll());
             case Particle.Shriek s -> new ShriekParticleOption(s.delay());
+            case Particle.Trail t -> new TargetColorParticleOption(
+                    new net.minecraft.world.phys.Vec3(t.targetX(), t.targetY(), t.targetZ()), t.color());
             case Particle.Vibration v -> throw new UnsupportedNmsCall(at, "vibration particles need position sources, which the shim does not have yet");
         };
     }
+
+    /** 0~1 실수 셋 → 0xRRGGBB. 반올림이라 정수에서 온 값은 그대로 돌아온다. */
+    private static int rgb(float r, float g, float b) { return channel(r) << 16 | channel(g) << 8 | channel(b); }
+
+    private static int channel(float v) { return Math.clamp(Math.round(v * 255.0F), 0, 255); }
 }

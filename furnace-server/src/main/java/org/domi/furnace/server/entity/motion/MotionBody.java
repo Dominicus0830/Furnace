@@ -19,6 +19,9 @@ public interface MotionBody {
     /** getYRot. */
     float yRot();
 
+    /** getXRot. */
+    float xRot();
+
     double vx();
 
     double vy();
@@ -67,6 +70,15 @@ public interface MotionBody {
     MobEffectInstance getEffect(MobEffect e);
 
     boolean isNoGravity();
+
+    /** 공유 플래그 7. */
+    boolean isFallFlying();
+
+    /** FlyingAnimal 인가: 공중에서 세로 속도도 가로와 같은 비율로 줄어든다. */
+    boolean isFlyingAnimal();
+
+    /** handleFallFlyingCollisions 의 피해 몫: 떨어진 소리와 fly_into_wall 피해. */
+    void hitWallFallFlying(float damage);
 
     /** LivingEntity.shouldDiscardFriction. */
     boolean shouldDiscardFriction();

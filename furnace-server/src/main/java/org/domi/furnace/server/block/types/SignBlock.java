@@ -7,7 +7,6 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
@@ -124,8 +123,8 @@ public abstract class SignBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return InteractionResult.PASS;
         String app = applicator(stack);
         boolean canApply = app != null && player.mayBuild();
         if (canApply && !sign.isWaxed() && !otherPlayerIsEditingSign(player, sign)) {
@@ -135,10 +134,10 @@ public abstract class SignBlock extends BaseEntityBlock {
                 player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
                 level.gameEvent("minecraft:block_change", sign.pos(), player, sign.blockState());
                 if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));   // consume(1, player)
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -148,12 +147,12 @@ public abstract class SignBlock extends BaseEntityBlock {
         boolean executed = sign.executeClickCommandsIfPresent(player, level, front, player.isTextFilteringEnabled());
         if (sign.isWaxed()) {
             level.playSound(null, sign.pos(), sign.signInteractionFailedSoundEvent(), "blocks", 1.0F, 1.0F);
-            return InteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS_SERVER;
         } else if (executed) {
-            return InteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS_SERVER;
         } else if (!otherPlayerIsEditingSign(player, sign) && player.mayBuild() && sign.text(front).allPlainText(player.isTextFilteringEnabled())) {
             openTextEdit(level, player, sign, front, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT);
-            return InteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS_SERVER;
         }
         return InteractionResult.PASS;
     }

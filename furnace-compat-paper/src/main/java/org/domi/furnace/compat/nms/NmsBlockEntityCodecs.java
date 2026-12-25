@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.LockCode;
 import net.minecraft.world.level.block.entity.vault.VaultConfig;
 import net.minecraft.world.level.gameevent.vibrations.VibrationInfo;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSelector;
@@ -53,4 +54,9 @@ final class NmsBlockEntityCodecs {
     static NbtCompound vibration(VibrationInfo v) { return encode(VibrationInfo.CODEC, v); }
 
     static NbtCompound selector(VibrationSelector v) { return encode(VibrationSelector.CODEC, v); }
+
+    /** 못 읽는 열쇠 조건은 잠기지 않음(바닐라 LockCode.fromTag). */
+    static LockCode lock(NbtCompound saved) { return LockCode.CODEC.parse(ops(), (Tag) CompoundTag.fromFurnace(saved)).result().orElse(LockCode.NO_LOCK); }
+
+    static NbtCompound save(LockCode v) { return encode(LockCode.CODEC, v); }
 }

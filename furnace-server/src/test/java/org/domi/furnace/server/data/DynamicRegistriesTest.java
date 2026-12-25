@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.domi.furnace.server.loot.LootStack;
 import org.domi.furnace.server.loot.EnchantmentToggles;
 import org.domi.furnace.server.loot.Enchantments;
 import org.domi.furnace.server.loot.LootRegistries;
@@ -96,17 +97,18 @@ class DynamicRegistriesTest {
     }
 
     /**
-     * minecraft:core 를 모르는 클라에게 보내는 바닐라 항목의 NBT(숫자 종류까지) — Paper 1.21.1 이 "아는 팩 없음" 답에 보낸 것을 {@link #canonical} 로 적은 값의
-     * SHA-256 앞 16자리(2026-12-22 실측). 채팅 유형은 바닐라 7개만.
+     * minecraft:core 를 모르는 클라에게 보내는 바닐라 항목의 NBT(숫자 종류까지) — 바닐라 1.21.3 의 동기화 코덱(NbtOps)이 쓰는 것을 {@link #canonical} 로 적은 값의
+     * SHA-256 앞 16자리(2026-12-25, 1.21.1 과 같은 항목은 Paper 가 보낸 것과도 같음). 채팅 유형은 바닐라 7개만.
      */
     private static final java.util.Map<String, String> PAPER_FULL_DATA = java.util.Map.ofEntries(
             java.util.Map.entry("minecraft:banner_pattern", "ba9dd5627674504e"),
             java.util.Map.entry("minecraft:chat_type", "f45775429ac2d664"),
-            java.util.Map.entry("minecraft:damage_type", "c89f38f852741718"),
+            java.util.Map.entry("minecraft:damage_type", "9516b465476f76f6"),
             java.util.Map.entry("minecraft:dimension_type", "89aa9e2eb84d9842"),
-            java.util.Map.entry("minecraft:enchantment", "69657628130022ef"),
+            java.util.Map.entry("minecraft:enchantment", "891c980579d159b6"),
+            java.util.Map.entry("minecraft:instrument", "6cd9748facbed998"),
             java.util.Map.entry("minecraft:jukebox_song", "0e6ddb629bffad3e"),
-            java.util.Map.entry("minecraft:painting_variant", "a97c19702647763f"),
+            java.util.Map.entry("minecraft:painting_variant", "9d79ba29b92b0019"),
             java.util.Map.entry("minecraft:trim_material", "336184572856fcd0"),
             java.util.Map.entry("minecraft:trim_pattern", "d663fc1428126639"),
             java.util.Map.entry("minecraft:wolf_variant", "cd45678edf062a75"),
@@ -197,9 +199,21 @@ class DynamicRegistriesTest {
         write(pack.resolve("data/extra/painting_variant/broken.json"), "{\"asset_id\":\"extra:broken\",\"width\":40,\"height\":1}");
         write(pack.resolve("data/minecraft/enchantment/sharpness.json"), Files.readString(VANILLA.resolve("data/minecraft/enchantment/sharpness.json"))
                 .replace("\"max_level\": 5", "\"max_level\": 7"));
+        write(pack.resolve("data/extra/instrument/kazoo.json"),
+                "{\"sound_event\":\"minecraft:block.bell.use\",\"use_duration\":1.5,\"range\":32.0,\"description\":\"Kazoo\"}");
+        write(pack.resolve("data/extra/instrument/silent.json"),
+                "{\"sound_event\":\"minecraft:block.bell.use\",\"use_duration\":0,\"range\":32.0,\"description\":\"x\"}");
         LevelData level = LevelData.create("world", 1L, true, false, GameMode.SURVIVAL, false, Difficulty.EASY, List.of(), List.of());
         try (DataPackManager m = DataPackManager.start(VANILLA, world, level, BUILTIN, true, List.of("vanilla"), List.of())) {
             RegistrySet r = RegistrySet.current();
+            var horn = new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "goat_horn"), 1);
+            var kazoo = org.domi.furnace.server.item.ItemTools.with(horn, "minecraft:instrument", "extra:kazoo");
+            assertEquals(new org.domi.furnace.server.entity.ItemEffects.Instrument("minecraft:block.bell.use", 30, 32.0F),
+                    org.domi.furnace.server.entity.ItemEffects.instrumentOf(kazoo), "데이터 팩 악기");
+            assertEquals(new org.domi.furnace.server.entity.ItemEffects.Instrument("minecraft:item.goat_horn.sound.0", 140, 256.0F),
+                    org.domi.furnace.server.entity.ItemEffects.instrumentOf(horn), "컴포넌트가 없으면 goat_horns 태그의 첫 악기");
+            assertEquals(32.0F, r.data("minecraft:instrument", "extra:kazoo").tags().get("range"));
+            assertFalse(r.entries("minecraft:instrument").contains("extra:silent"), "사용 시간은 양수");
             List<String> wolves = r.entries("minecraft:wolf_variant");
             assertEquals("extra:aaa", wolves.get(0), "경로 'aaa' 가 가장 앞");
             assertEquals(BUILTIN.entries("minecraft:wolf_variant").size() + 1, wolves.size());
@@ -223,14 +237,14 @@ class DynamicRegistriesTest {
         LootRegistries regs = org.domi.furnace.server.loot.VanillaChestLootTest.vanillaLoot().registries();
         boolean seen = false;
         for (long seed = 0; seed < 400 && !seen; seed++) {
-            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), "minecraft:diamond_sword", 30, regs)) {
+            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), new LootStack("minecraft:diamond_sword", 1), 30, regs)) {
                 if (e.id().equals("minecraft:sharpness")) seen = true;
             }
         }
         assertTrue(seen, "끄기 전에는 나온다");
         EnchantmentToggles.disable("test", "minecraft:sharpness");
         for (long seed = 0; seed < 400; seed++) {
-            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), "minecraft:diamond_sword", 30, regs)) {
+            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), new LootStack("minecraft:diamond_sword", 1), 30, regs)) {
                 assertNotEquals("minecraft:sharpness", e.id());
             }
         }

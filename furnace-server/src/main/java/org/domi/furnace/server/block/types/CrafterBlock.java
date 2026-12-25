@@ -12,6 +12,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -43,7 +44,7 @@ public class CrafterBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         boolean signal = level.hasNeighborSignal(pos);
         boolean triggered = TRIGGERED.is(state);
         Object be = level.getBlockEntity(pos);
@@ -91,7 +92,7 @@ public class CrafterBlock extends BaseEntityBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         // 바닐라 useWithoutItem: 블록 엔티티가 제작기면 openMenu, 결과는 CONSUME
         if (level.getBlockEntity(pos) instanceof CrafterBlockEntity) player.openContainer(pos);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /** orientation 이름("north_up")의 앞 방향. */

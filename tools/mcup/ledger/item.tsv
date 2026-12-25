@@ -1,63 +1,98 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
-ac2b3c520965	bb555b08930b	옮김	이름	block.AdventurePredicate
-c597d9e25203	b7b02447cf83	옮김	이름	block.AdventurePredicate
-25553dd5afd1	f54473093ab6	옮김	이름	block.BlockPlacement#place
-2974f9bf6dd0	abea0f8575ba	옮김	이름	block.BlockPlacement#useOn
-933e49332786	433406edf1ee	옮김	이름	block.BlockPlacement#useOn
-0f53bb595338	3200ffbd0f07	옮김	주석	block.ChunkLevel#spawnMobFromBucket
+42898e79fb77	ba5664d66f4e	옮김	사람	block.BlockBreaking#hurtAndBreak
+b9f46e866b84	24c836c4f0ae	옮김	사람	block.BlockBreaking#hurtAndBreak
+c00c48c9ef6b	611b074984b8	옮김	사람	block.BlockBreaking#hurtAndBreak
+0b2740fe3710	5acb927aed74	옮김	사람	block.BlockBreaking#hurtWithoutBreaking
+25553dd5afd1	622695f26391	옮김	사람	block.BlockPlacement
+65f2a5917552	ec98309612d3	옮김	사람	block.BlockPlacement
+933e49332786	b42495d2b484	옮김	사람	block.BlockPlacement
+0f53bb595338	ca87237a0847	옮김	사람	block.ChunkLevel#spawnMobFromBucket
 023f35352437	b5bec5e59b51	옮김	사람	block.ItemUse
-085ac18506f7	779a8913c9d2	옮김	사람	block.ItemUse
+0969a8876a9c	aaf345276aad	옮김	사람	block.ItemUse
 0e868a07a79e	afc7ce6dd360	옮김	사람	block.ItemUse
+1052f76842ee	0151564ed187	옮김	사람	block.ItemUse
+1141787d98f3	263076a2fc11	옮김	사람	block.ItemUse
 13da5ccb7b07	a11237454cf8	옮김	사람	block.ItemUse
 1463d548b6b8	bcb317149c84	옮김	사람	block.ItemUse
 1512319a12f8	692d5944c7f7	옮김	사람	block.ItemUse
-16645dccc37c	d9333442048b	옮김	사람	block.ItemUse
+19ad6d1015c3	74b6a27c7a9c	옮김	사람	block.ItemUse
+2782c19254e3	2cac20ac9149	옮김	사람	block.ItemUse
+2870e10c6856	467e1f61c7e8	옮김	사람	block.ItemUse
 307b6436fb98	b5657587e920	옮김	사람	block.ItemUse
+338a3d956060	abe8f50e08b6	옮김	사람	block.ItemUse
 3af5abc48bfe	d525502590af	옮김	사람	block.ItemUse
+43548d3c87be	102088a96209	옮김	사람	block.ItemUse
 46f636853c51	9a6bdbfe68e1	옮김	사람	block.ItemUse
+4e0df3164838	86f16b05ad2c	옮김	사람	block.ItemUse
 5081717b7931	33c4f9488cd3	옮김	사람	block.ItemUse
 55febc07df8f	b149929c0342	옮김	사람	block.ItemUse
+5743e99ac1d9	ac962b78a819	옮김	사람	block.ItemUse
 5aed375e18e5	54c2920eec0b	옮김	사람	block.ItemUse
+5b8328d7fb2d	3ca2b95364a4	옮김	사람	block.ItemUse
+5d018c6c1ff6	5fab43d2e368	옮김	사람	block.ItemUse
+5fb81f9f2eaf	37f0471ac4cf	옮김	사람	block.ItemUse
+64f92b1082c6	f4512608ddc1	옮김	사람	block.ItemUse
 67d5b0db1eda	4f88bd9c2821	옮김	사람	block.ItemUse
+6a3916defbef	47f4d5b98803	옮김	사람	block.ItemUse
 6aee2655f3d6	e8fc529d8f22	옮김	사람	block.ItemUse
 6d235b68c8c0	ef2243c3506e	옮김	사람	block.ItemUse
+78a89d643342	74311bffedeb	옮김	사람	block.ItemUse
+7e682d2e7b08	8c38ac2664c4	옮김	사람	block.ItemUse
+7f8b88786919	f56cacb302b1	옮김	사람	block.ItemUse
+81a5cf3d06ab	01c5280ada25	옮김	사람	block.ItemUse
 83290ee0dded	23b0fb287deb	옮김	사람	block.ItemUse
+83a3af81bfef	7a4e5d216001	옮김	사람	block.ItemUse
+84f88aecc31f	798503d86576	옮김	사람	block.ItemUse
+895e7947e9d0	43edbcef43a2	옮김	사람	block.ItemUse
+8cfb59c8f253	92eaaf9b63f2	옮김	사람	block.ItemUse
+8e558ba5cb5d	8d979d8bba66	옮김	사람	block.ItemUse
 918c88df3b07	64b9bdcc4ddd	옮김	사람	block.ItemUse
 93a4c2c77d08	7fc104275e11	옮김	사람	block.ItemUse
 960a06a8a45b	4e63d7efcd69	옮김	사람	block.ItemUse
+9dfe4d3aebc8	14f186e612e2	옮김	사람	block.ItemUse
 a317a062fbb3	82ed73841e96	옮김	사람	block.ItemUse
 a5bf3ec74086	5940633ff23e	옮김	사람	block.ItemUse
 a85145e90ecb	433754acd7c9	옮김	사람	block.ItemUse
+ab9f26a24c9f	551d5745d2ee	옮김	사람	block.ItemUse
 ad0f613261db	3b5790095d57	옮김	사람	block.ItemUse
 aea085889f8f	3316549b2668	옮김	사람	block.ItemUse
 b06ef4246832	1fbeac8853d3	옮김	사람	block.ItemUse
-b14e8b0b8726	d9333442048b	옮김	사람	block.ItemUse
+b17d4011c7ea	d4944046535f	옮김	사람	block.ItemUse
+b30094c8cbc3	038629fd1f8b	옮김	사람	block.ItemUse
+bf052d33be06	8ca007522401	옮김	사람	block.ItemUse
 c4eda396004a	dd4d66247f9e	옮김	사람	block.ItemUse
+c57e04af718a	2cac20ac9149	옮김	사람	block.ItemUse
+c7e940d121c5	f8c33a6e48ec	옮김	사람	block.ItemUse
 cb9c0fdba279	8f61639f24ee	옮김	사람	block.ItemUse
+d1fe8ed0649e	1fca3b5b2a27	옮김	사람	block.ItemUse
+d5d6768bbb27	3057061c1894	옮김	사람	block.ItemUse
 d8a2f1196abd	446cc610760f	옮김	사람	block.ItemUse
-f27162c3db13	779a8913c9d2	옮김	사람	block.ItemUse
+dcdab315f422	a216fdbd2fa8	옮김	사람	block.ItemUse
+e3604b49387f	76f189e6f99f	옮김	사람	block.ItemUse
+e76fb74dbc80	8b328eddcbdf	옮김	사람	block.ItemUse
+ea013326afb9	0b6e0ed6edf0	옮김	사람	block.ItemUse
+ea220cd01e04	5a210d97e92f	옮김	사람	block.ItemUse
+f2b32c221890	d8635a5d2807	옮김	사람	block.ItemUse
+fa807c383b06	bd00780e3e06	옮김	사람	block.ItemUse
 fd1c2fb613d6	f718ad525f3d	옮김	사람	block.ItemUse
-eea00dcdfda5	7eaa0cd975c4	옮김	이름	block.ItemUse#<clinit>
+eb2f6addf757	d3b6c5f8214e	옮김	사람	block.ItemUse#axe
 c6c80cbd2935	5bf53a27a28a	옮김	주석	block.ItemUse#bundleUse
-cd22971598fa	9e32003f3bb5	옮김	사람	block.ItemUse#bundleUse
 d795f5cffd91	060bb34df001	옮김	사람	block.ItemUse#bundleUse
-e0a8ac566c95	0c6a02645c2a	옮김	사람	block.ItemUse#bundleUse
-e569351eea86	bd72c45e1656	옮김	사람	block.ItemUse#bundleUse
-78a89d643342	da46c422bfbd	옮김	주석	block.ItemUse#compassOn
+aef4f3191113	ec6d60bf8e5d	옮김	사람	block.ItemUse#debugStickInteraction
 a77265d090bf	db731d5f84e3	옮김	주석	block.ItemUse#emptyMapUse
-1fff7002cf04	d084b7d24a98	옮김	주석	block.ItemUse#equip
-6147d2d62df1	35bd75424271	옮김	주석	block.ItemUse#equipSound
-64db57421b51	3467f3a0baac	옮김	사람	block.ItemUse#equipSound
-f089abb99c2a	a33b46d259d3	옮김	사람	block.ItemUse#equipSound
-e3604b49387f	2ddb8cad057f	옮김	주석	block.ItemUse#filledMapOn
-4e0df3164838	ab9b0838b5c2	옮김	주석	block.ItemUse#fireworkOn
 5fd5064260b8	b2814591112b	옮김	주석	block.ItemUse#fireworkUse
 92119e3bae29	9e4afb22fcc9	옮김	사람	block.ItemUse#goatHornUse
-5b8328d7fb2d	973192eb1f5b	옮김	주석	block.ItemUse#hangingOn
 257d5e78cc5d	07351b762c15	옮김	사람	block.ItemUse#knowledgeBookUse
-1052f76842ee	6cbbe39120ed	옮김	주석	block.ItemUse#potionOn
+4a238b64ceb6	43d4fd5826e4	옮김	사람	block.ItemUse#throwItem
+5eb96e668c31	b14ba64e27c9	옮김	사람	block.ItemUse#throwItem
+94c7a01bfb12	849887b24a2c	옮김	사람	block.ItemUse#throwItem
+9551ee9e078b	8b7e4148bb31	옮김	사람	block.ItemUse#throwItem
+f01a03ff3374	451b947de421	옮김	사람	block.ItemUse#throwItem
+f911725cadfc	b75c7b213a9c	옮김	사람	block.ItemUse#throwItem
 41742b255ebc	7d1a49aeee2f	옮김	이름	block.ItemUse#use
 b8262dada7a2	c705293a6ed8	옮김	이름	block.ItemUse#use
+c7f5fed60425	0b1e2c4c68fe	옮김	사람	block.ItemUse#useItem
+2974f9bf6dd0	b16e4e8ce023	옮김	사람	block.ItemUse#useOn
 75aea187a905	518ff118b0c5	옮김	사람	block.ItemUse,block.dispenser.DispenseBehaviors
 d207e8c2a310	ae3c3973566c	옮김	사람	block.ItemUse,block.dispenser.DispenseBehaviors
 104f15520d1b	7ba812f03e61	옮김	사람	block.ItemUse,block.dispenser.ProjectileDispense
@@ -67,271 +102,435 @@ d207e8c2a310	ae3c3973566c	옮김	사람	block.ItemUse,block.dispenser.DispenseBe
 7f1cf11b2e87	a4cfb6ac3ad1	옮김	사람	block.ItemUse,block.dispenser.ProjectileDispense
 aec35e850270	d90cb54bce09	옮김	사람	block.ItemUse,block.dispenser.ProjectileDispense
 0364c88bcc94	7d1bc7456481	옮김	사람	block.ItemUse,entity.MobItemUse
-1e6608ecac26	cc840d553c1b	옮김	사람	block.dispenser.DispenseBehaviors
-70f4e10fb998	6dc09b3732bf	옮김	사람	block.dispenser.DispenseBehaviors
+1801b45adf8d	1c285989102f	옮김	사람	block.dispenser.ProjectileDispense
+5307c98887d0	188c4d39446c	옮김	사람	block.dispenser.ProjectileDispense
+58ce6f9cc858	31429281ba67	옮김	사람	block.dispenser.ProjectileDispense
+70f4e10fb998	11ef736d8808	옮김	사람	block.dispenser.ProjectileDispense
+bdc5f3b59414	036f3077de4d	옮김	사람	block.dispenser.ProjectileDispense
+c98ceeb9116f	6325d5abe2c6	옮김	사람	block.dispenser.ProjectileDispense
 266da237cb7e	959db6c2301d	옮김	주석	block.entity.JukeboxBlockEntity#insert
 3e5f4dbc4241	7bb2ce12019b	옮김	사람	block.entity.JukeboxBlockEntity#startPlaying
-a1ced52855b5	4f6491dac476	옮김	이름	effect.Potions#<clinit>
+016c411ade0d	347049a4c987	옮김	사람	data.DynamicRegistries,item.ItemHoverText
+0890436056a5	615c6d1baf51	옮김	사람	data.DynamicRegistries,item.ItemHoverText
+ddb1faf19f9b	1dc508b83584	옮김	사람	data.DynamicRegistries,item.ItemHoverText
+f8cc97823c54	d8dd70352098	옮김	사람	data.DynamicRegistries,item.ItemHoverText
 050c1b58e939	3bce6d21ee98	옮김	사람	entity.AbstractHorse,entity.Pig,entity.Strider
+17c0b4bdc5c3	9955d81985ca	옮김	사람	entity.Brushing
+2b2e5fd46b60	77c3c825f4c9	옮김	사람	entity.Brushing
 405aee1ad8b1	0deac16b1765	옮김	사람	entity.Brushing
+805ce08df133	c99363782bc1	옮김	사람	entity.Consumables#afterUse
+d0bd5d385720	7f723dc405fd	옮김	사람	entity.Consumables#afterUse
+df541fcdde8e	732e46d7e97a	옮김	사람	entity.Consumables#afterUse
+f86c23a97c0b	3ba4394adc54	옮김	사람	entity.Consumables#afterUse
+759bbb9733e4	86987ef9b5ec	옮김	사람	entity.Consumables#applyDeathEffects
+6e44e3bb4073	de12096869ae	옮김	사람	entity.Consumables#applyEffects
+773a64932ebc	d98c23df41a9	옮김	사람	entity.Consumables#applyEffects
+f9f7a90c9e9c	0a97290fe948	옮김	사람	entity.Consumables#applyStatusEffects
+277a8f863398	2e2e9c15f690	옮김	사람	entity.Consumables#canConsume
+750f5b2df16f	4fa7518334fa	옮김	사람	entity.Consumables#consume
+c0f81b65d511	c40f064da7a9	옮김	사람	entity.Consumables#consumeTicks
+c64f873bfc3c	0ad7ebab2a93	옮김	사람	entity.Consumables#emitParticlesAndSounds
+97e7b1ffdb48	2e2161b22cba	옮김	사람	entity.Consumables#finishUsing
+b63627508003	9d5d4b07b1b9	옮김	사람	entity.Consumables#finishUsing
+cfcbead16c6b	097f4d824529	옮김	사람	entity.Consumables#finishUsing
+5af13968521d	9ca0ce11a13c	옮김	사람	entity.Consumables#onConsume
+8a3b3db7a508	f7793e8e7747	옮김	사람	entity.Consumables#onConsume
+8b2a33a9ba7a	3227e320f217	옮김	사람	entity.Consumables#onConsume
+b6da45e3e7ef	af8027f4cbe3	옮김	사람	entity.Consumables#onConsume
+fd9a1b705427	723402e6b2a3	옮김	사람	entity.Consumables#removeStatusEffects
+ca4b21463025	67e0102f014a	옮김	사람	entity.Consumables#start
+fad8590152e3	64dfb08a7587	옮김	사람	entity.Consumables#teleportRandomly
+20410d805134	d54d69720c52	옮김	사람	entity.Consumables#useTick
+b62d12eaf08d	30077a1d7509	옮김	사람	entity.Consumables#useTick,entity.Brushing,entity.RangedWeapons#onUseTick
+03111d023df7	7f704dce452f	옮김	사람	entity.Consuming
 0832d79f06b8	7a07a97dae4a	옮김	사람	entity.Consuming
-808e759cef45	f39031386601	옮김	사람	entity.Consuming#potionColor
 c5a6b28ee925	50a7aaee07cb	옮김	사람	entity.Consuming#potionColor
-ede292c4341e	fbb395c517db	옮김	사람	entity.Consuming#potionColor
+00c649d5ddef	42d09f757e34	옮김	사람	entity.Consuming,menu.BundleContents
+0334cc48d0f8	c7a413cffea1	옮김	사람	entity.Consuming,menu.BundleContents
+5d9433eea839	f99bf5865d78	옮김	사람	entity.Consuming,menu.BundleContents
+b25303981951	8e2502cb4315	옮김	사람	entity.Consuming,menu.BundleContents
+b58fbaf2a443	2e7b8ec5efd0	옮김	사람	entity.Consuming,menu.BundleContents
+bcbdffac4ab1	060bad214fea	옮김	사람	entity.Consuming,menu.BundleContents
+c32170fdcf32	40f4ce67ea71	옮김	사람	entity.Consuming,menu.BundleContents
+d25439fa7b5b	8ac07db371b1	옮김	사람	entity.Consuming,menu.BundleContents
+db994c283651	031d81dd3c73	옮김	사람	entity.Consuming,menu.BundleContents
+e0a8ac566c95	d2dccf42e3ae	옮김	사람	entity.Consuming,menu.BundleContents
+e569351eea86	fe86b2afed85	옮김	사람	entity.Consuming,menu.BundleContents
+f8afab7bb7e6	34aadef4682c	옮김	사람	entity.Consuming,menu.BundleContents
 08a1ea17caa1	f4bcdbf227be	옮김	주석	entity.Crossbow#releaseUsing
-15a43fb9f9c1	327059090169	옮김	주석	entity.DispenserEquip#dispenseArmor
-6620993f387a	a24bb0fe009d	옮김	사람	entity.DispenserEquip#dispenseArmor
-748f16401d17	9406c7b310d0	옮김	사람	entity.DispenserEquip#equipableSlot
-a424a45855c3	5d0144d1567f	옮김	사람	entity.DispenserEquip#equipableSlot
-bd82d33fd593	a3ddaf71822f	옮김	사람	entity.DispenserEquip#equipableSlot
-e32ff791324c	24ddd656b58d	옮김	사람	entity.DispenserEquip#equipableSlot
 601d0d79f4b9	64d70cd29918	옮김	사람	entity.DispenserEquip,loot.ItemData
-a1c8e21b9700	76bbdbcbe4b7	옮김	주석	entity.ElytraFlight#isFlyEnabled
-ec19bd82e59e	472e484884da	옮김	사람	entity.EnchantEffects
+8c679ec60411	f931098a9e42	옮김	사람	entity.EnchantEffects
 1b703b516779	10d5a955cb0d	옮김	사람	entity.EnchantEffects,entity.LocationEffects
 442c8bfb6b13	6d3cc871d443	옮김	사람	entity.EnchantEffects,entity.LocationEffects
 a0088650dc1a	2abdd040d791	옮김	사람	entity.EnchantEffects,entity.LocationEffects
 c465f7f35138	d21a97aba4c7	옮김	사람	entity.EnchantEffects,entity.LocationEffects
 d8c094afe79b	7331f7fc5b97	옮김	사람	entity.EnchantEffects,entity.LocationEffects
 1a82ef31e53b	c30237d1e2e0	옮김	사람	entity.FishingRods
+89ae0e57b4ca	a5410e6a5f40	옮김	사람	entity.FishingRods#use
 b051bf50b488	bf2eb43e7214	옮김	사람	entity.ItemDamage,block.BreakerActor,item.ItemTools
-b9f46e866b84	4a4e08c91dc7	옮김	사람	entity.ItemDamage,block.BreakerActor,item.ItemTools
 00e696004c89	24bcb6f83c01	옮김	사람	entity.ItemEffects
 46d0bbef4a0c	ab175afbecd2	옮김	사람	entity.ItemEffects
-b4905c4996e3	87503e81dac9	옮김	사람	entity.ItemEntity
-2643e13ee839	a719fe998dcd	옮김	사람	entity.LocationEffects
-2d0753e4a878	4621a4502545	옮김	사람	entity.LocationEffects
-864e5a6b7797	8607c7f05940	옮김	사람	entity.LocationEffects
-8b704a11cf1d	18842b24e3a1	옮김	주석	entity.MaceSmash#hurtEnemy
+50ff2a63b2ad	180a1aa0db14	옮김	사람	entity.ItemEffects
+86797b0ec5c4	a8faed9c361f	옮김	사람	entity.ItemEffects
+968532dc69d5	5b1eacbad0c0	옮김	사람	entity.ItemEffects
+b4905c4996e3	5e2cc60bf415	옮김	사람	entity.ItemEntity
+59467442c7c2	3b0e30f22aeb	옮김	사람	entity.LeashFenceKnotEntity#bindPlayerMobs
+2643e13ee839	9c4acb7ddedb	옮김	사람	entity.LocationEffects
+2d0753e4a878	2f77ccee114d	옮김	사람	entity.LocationEffects
+643f92378a4d	17f0dbd5aceb	옮김	사람	entity.LocationEffects
+052af1a43e91	abeb82cd021b	옮김	사람	entity.MaceSmash#damageType
+8e07c98e2e31	8b98adc879b4	옮김	사람	entity.MaceSmash#damageType
+27239eed0138	7f78da018bc5	옮김	사람	entity.MaceSmash#hurtEnemy
+8b704a11cf1d	67c18cb1c201	옮김	사람	entity.MaceSmash#hurtEnemy
+0e74b545a5ad	54e8bc85c206	옮김	사람	entity.MobItemUse#anim
+12ce6165d67e	ec9692c37880	옮김	사람	entity.MobItemUse#anim
+1577484d9975	7506e0c59d2f	옮김	사람	entity.MobItemUse#anim
+19da626ce603	3d3e8ce5b802	옮김	사람	entity.MobItemUse#anim
+1fda90ff2fe7	8c32b447d0f0	옮김	사람	entity.MobItemUse#anim
+35ed257465d1	ba4e111c9360	옮김	사람	entity.MobItemUse#anim
+3b52959390a2	5910962ab9f0	옮김	사람	entity.MobItemUse#anim
 3ce5bb3d10a7	6ba671732cc9	옮김	사람	entity.MobItemUse#anim
 4aa1d497c554	83c75ccc5b02	옮김	사람	entity.MobItemUse#anim
-6fa1d4aa8fc2	3e0477d92a2b	옮김	사람	entity.MobItemUse#anim
+4c4b700a94a2	02722d9f126f	옮김	사람	entity.MobItemUse#anim
+57446de5de9b	9d39d0702a2a	옮김	사람	entity.MobItemUse#anim
+6aae4b96c17f	7be8318cdb8b	옮김	사람	entity.MobItemUse#anim
+938f421d6e4c	532ee92084e5	옮김	사람	entity.MobItemUse#anim
 a8b7202b3dc3	8a9e75af99b8	옮김	사람	entity.MobItemUse#anim
 a98baa932325	ac5f72e017c7	옮김	사람	entity.MobItemUse#anim
-b5b733796955	3e0477d92a2b	옮김	사람	entity.MobItemUse#anim
-3eb0c96a7475	cb1ca0bffa24	옮김	사람	entity.MobItemUse#drinkingSound
-9c228f0c33cc	b2f239bc69c6	옮김	주석	entity.MobItemUse#drinkingSound
-2878f58f5fdb	d40a01869cdb	옮김	사람	entity.MobItemUse#duration,entity.Consuming#duration
-4f074eb0c006	98b635d21fc5	옮김	사람	entity.MobItemUse#duration,entity.Consuming#duration
-64f92b1082c6	34b659474c8a	옮김	사람	entity.MobItemUse#duration,entity.Consuming#duration
-ca308ca02bf0	98b635d21fc5	옮김	사람	entity.MobItemUse#duration,entity.Consuming#duration
-a5048d566bfa	e2626301169e	옮김	주석	entity.MobItemUse#eatingSound
-f596a395744c	5f8ebbf51de5	옮김	사람	entity.MobItemUse#eatingSound
-97e7b1ffdb48	52615eeadcc3	옮김	주석	entity.MobItemUse#finish
-4a5b76241f53	aa7190c1e0ed	옮김	사람	entity.MobItemUse#itemFinish
-55e362f54fd1	c3a3335b8113	옮김	사람	entity.MobItemUse#itemFinish
-b63627508003	7afb17988bd0	옮김	주석	entity.MobItemUse#itemFinish
-9aaec6537ebe	5b531efdad0c	옮김	주석	entity.MobItemUse#potion
-b62d12eaf08d	dfdb11e139a6	옮김	사람	entity.MobItemUse,entity.Brushing
+c295b599dc10	44ec973d682e	옮김	사람	entity.MobItemUse#anim
+2878f58f5fdb	2c7faff69a0e	옮김	사람	entity.MobItemUse#duration
 add3a68c24e1	82d9f2ed2716	옮김	사람	entity.MobItemUse,entity.Consuming
 fba13f19b0f5	2ef86bbce5b9	옮김	사람	entity.MobItemUse,entity.Consuming
 6b543efa95ff	4bdcf60bcecc	옮김	사람	entity.Player
+167c5c8fa73c	d53cdcbf204e	옮김	사람	entity.Player#addCooldown
+171db6139cb0	7048b1f6791f	옮김	사람	entity.Player#addCooldown
+4799717c6e86	d53cdcbf204e	옮김	사람	entity.Player#addCooldown
+71e2dc101beb	249e0f12609c	옮김	사람	entity.Player#addCooldown
+88e1d762099f	fa6d1d39942d	옮김	사람	entity.Player#addCooldown
+614a505a8ef9	742ed0d32f80	옮김	사람	entity.Player#cooldownGroup
+63872cbd7919	283931f01896	옮김	사람	entity.Player#isOnCooldown
+855cdfa9f2ec	e3f5e67e7faf	옮김	사람	entity.Player#tickCooldowns
+c543f15fec71	f50fc5f745a4	옮김	사람	entity.PlayerAttributes
+ca0b28c81d23	f50fc5f745a4	옮김	사람	entity.PlayerAttributes
 25be99331068	4cb5401f269b	옮김	사람	entity.PlayerMelee
+368b7f65db2c	720cefb3aa08	옮김	사람	entity.PlayerMelee
+c9b1565331cb	b6f2044452cb	옮김	사람	entity.PlayerMelee#attack,entity.Mob#doHurtTarget
+9c7c7d17f619	988ce07275b3	옮김	사람	entity.PlayerMelee#postAttack
+ec19bd82e59e	f926a7b43a9f	옮김	사람	entity.PlayerMelee#postAttack
 2aba51dc3606	854c02ec8584	옮김	사람	entity.RangedWeapons
+a6c6dd41297b	939635fd5002	옮김	사람	entity.RangedWeapons
+d6e79f9ad0c3	4f8a82263bf4	옮김	사람	entity.RangedWeapons
 f56134000ac4	8173b1e88d78	옮김	사람	entity.RangedWeapons
+6b91893574de	41cf48b6b916	옮김	사람	entity.RangedWeapons#release,entity.Tridents#release
+be386b5fcbcf	82e3dec6f547	옮김	사람	entity.RangedWeapons#release,entity.Tridents#release
+d49832f86f23	cf7de97fe7ed	옮김	사람	entity.RangedWeapons#release,entity.Tridents#release
+e914ccdbe137	a238854fbb29	옮김	사람	entity.RangedWeapons#release,entity.Tridents#release
+f5459c766993	fa4f019d12c8	옮김	사람	entity.RangedWeapons#release,entity.Tridents#release
+34221f73aa0b	0d85e0ba9900	옮김	사람	entity.RangedWeapons#shoot
 47c69e9d71ba	d53cdcbf204e	옮김	사람	entity.RangedWeapons,entity.Tridents,entity.Crossbow
-f5459c766993	fa007c75948d	옮김	사람	entity.RangedWeapons,entity.Tridents,entity.Crossbow
 2a0885aa0a29	b6d931b2045e	옮김	사람	entity.Sheep
 b8bb1ea03eea	641039966417	옮김	주석	entity.Shields#tryStart
-b7357c9ac455	1324bdbfd92e	옮김	사람	entity.ThrownPotion
+2886aa001d18	30e470bce347	옮김	사람	entity.Tridents
 a35ea5c4255a	994327c93395	옮김	사람	entity.Tridents
 8bc603ce0ea6	63dcc0579acd	옮김	이름	item.Codecs
-28c4066a5aaf	b8934347701d	옮김	사람	item.CraftRemainders
-680dfb2fb2ec	7205fe1dabde	옮김	사람	item.CraftRemainders
-9e900d501b59	445649878ed7	옮김	사람	item.EnchantTools
+542a1d889168	4fb1d78cda6d	옮김	사람	item.CraftRemainders
+02868a9b6b68	e837cfc4c72e	옮김	사람	item.DataComponents
+05c8b7e3ec6e	9fd52631f46e	옮김	사람	item.DataComponents
+073a6ea8077a	4fd1723a3171	옮김	사람	item.DataComponents
+08a817f18b6e	c2ac1301770e	옮김	사람	item.DataComponents
+09d4d8bbf320	00575aebb048	옮김	사람	item.DataComponents
+0c34395ae5c1	3e7158b67fda	옮김	사람	item.DataComponents
+116895568ddc	ee75e298d66a	옮김	사람	item.DataComponents
+13a09c807677	517226abcce8	옮김	사람	item.DataComponents
+16168dd1ae9a	1015b208f9f6	옮김	사람	item.DataComponents
+16284ce1700c	b305cc9f257b	옮김	사람	item.DataComponents
+173521dd2a82	dd12d5cf407d	옮김	사람	item.DataComponents
+17ee3b0d45ad	95f1a4eeb0d7	옮김	사람	item.DataComponents
+1fac59e49b94	10427d20daa7	옮김	사람	item.DataComponents
+2995807ed667	fce56396e3d4	옮김	사람	item.DataComponents
+2ee2538c3f9a	c658e2921ac7	옮김	사람	item.DataComponents
+35695da33f56	1d999a2c5331	옮김	사람	item.DataComponents
+3b8be36abdfd	ee031990158f	옮김	사람	item.DataComponents
+4490a774907c	3e7158b67fda	옮김	사람	item.DataComponents
+457b04592af5	42ff93926809	옮김	사람	item.DataComponents
+50a24d46f98e	c2ac1301770e	옮김	사람	item.DataComponents
+54dcebdd33f9	24051ca41548	옮김	사람	item.DataComponents
+56b34df37a5b	71c0492a82ff	옮김	사람	item.DataComponents
+57334e3ff08c	4d738ab31d30	옮김	사람	item.DataComponents
+64ced94c2ef4	27c202c67120	옮김	사람	item.DataComponents
+686de060c84f	36ff7a282da9	옮김	사람	item.DataComponents
+6e82877d8376	1c909810a25e	옮김	사람	item.DataComponents
+6ea8625f36ea	d55ec8bcb3af	옮김	사람	item.DataComponents
+79b0f0124120	3e294736d059	옮김	사람	item.DataComponents
+7b652fd93df0	749735a10b35	옮김	사람	item.DataComponents
+808e759cef45	52d1abf5049d	옮김	사람	item.DataComponents
+8609f60da488	a40ec5635ebf	옮김	사람	item.DataComponents
+8dec12c07237	ffd393c0f3f6	옮김	사람	item.DataComponents
+8f7b403a5a46	37cc8b62f19d	옮김	사람	item.DataComponents
+9676cef3e517	1adae78b46bb	옮김	사람	item.DataComponents
+9a23c2414b6a	dd5c5a9d5787	옮김	사람	item.DataComponents
+a63d0d84b97e	cf790cd1dc80	옮김	사람	item.DataComponents
+a696dd2825a4	815d33d1aba4	옮김	사람	item.DataComponents
+aadbee2d04df	719dda2c4fbd	옮김	사람	item.DataComponents
+ac1858516550	9c186e0f7329	옮김	사람	item.DataComponents
+ac2b3c520965	4984656b6a78	옮김	사람	item.DataComponents
+b3ff6fa8dad8	fd86247c78b1	옮김	사람	item.DataComponents
+b40bf7778f60	6140712a95d5	옮김	사람	item.DataComponents
+b79b7c282051	ee05d7744799	옮김	사람	item.DataComponents
+bc3ace81aaaf	22f4af323d6d	옮김	사람	item.DataComponents
+bd2cb375729f	45ced763ca58	옮김	사람	item.DataComponents
+bf6ef1b74ef9	1aa67a61e113	옮김	사람	item.DataComponents
+bf87c74900c6	08df8d09b35d	옮김	사람	item.DataComponents
+c33f050c47c1	601382f9cf9b	옮김	사람	item.DataComponents
+c3b68cad70e6	d76a81fe610f	옮김	사람	item.DataComponents
+c734b3476828	7d9eea0c9cf7	옮김	사람	item.DataComponents
+c95a8a507c29	10427d20daa7	옮김	사람	item.DataComponents
+cbaf018026c5	f16b368fc72b	옮김	사람	item.DataComponents
+d76c5ba30c67	0052362cb52f	옮김	사람	item.DataComponents
+d852cd3c1f1c	069c6d2acf18	옮김	사람	item.DataComponents
+d98e6eaa094b	fc69039003c2	옮김	사람	item.DataComponents
+d9b1fbdbd045	d1de61ee6933	옮김	사람	item.DataComponents
+e2265a8bb9e2	2daf1b27992d	옮김	사람	item.DataComponents
+e59a11b26b83	8e4961c3b965	옮김	사람	item.DataComponents
+e9626c551b3f	6bd0daaf9110	옮김	사람	item.DataComponents
+ebe3387dacd2	e128a3fba100	옮김	사람	item.DataComponents
+ede292c4341e	43be5d3410a5	옮김	사람	item.DataComponents
+f66da55b3b33	d420e8a085f1	옮김	사람	item.DataComponents
+f7524ba786fc	4b371a426d48	옮김	사람	item.DataComponents
+f97b634690e4	743930974c07	옮김	사람	item.DataComponents
+fbec39c4d73e	744703b3943d	옮김	사람	item.DataComponents
+59f4808885f3	a5b9171b1841	옮김	사람	item.DataComponents,entity.Consumables
+c572022b6fc1	4bdf8a458e9b	옮김	사람	item.DataComponents,entity.Consumables
+fd1e4349f6e0	f7da60fce378	옮김	사람	item.DataComponents,entity.Consumables
+300739b471e7	bd0daddc98d8	옮김	사람	item.DataComponents,item.EnchantTools
+dd79b3355e6f	2a3348505d5c	옮김	사람	item.DataComponents,item.EnchantTools
+de143d2b017e	95f1a4eeb0d7	옮김	사람	item.DataComponents,item.EnchantTools
+04ea4b0e1ed4	7ffffabc68e5	옮김	사람	item.DataComponents,item.ItemTools
+7eae8608f873	3cff5689230f	옮김	사람	item.DataComponents,item.ItemTools
+9b781daae7e5	8763ba7bf270	옮김	사람	item.DataComponents,item.ItemTools
+9d914c2da413	4690b2c78d42	옮김	사람	item.DataComponents,item.ItemTools
+3da2bf58124a	b00bb5997513	옮김	사람	item.EnchantTools
+67a38a613c76	54e2573e2b36	옮김	사람	item.EnchantTools
+864e5a6b7797	c933a5d1fdf3	옮김	사람	item.EnchantTools
+88c4eb849008	54fb878d7f04	옮김	사람	item.EnchantTools
+9e900d501b59	59b8ff0a1e8b	옮김	사람	item.EnchantTools
+bbdaa5a2f3bb	530c27b07262	옮김	사람	item.EnchantTools
+c990029dd428	91159c078c1c	옮김	사람	item.EnchantTools
 843491d9e4b8	23928d458b48	옮김	주석	item.EnchantTools#enchantFromProvider
-d872105fbb6b	ce22c188c089	옮김	사람	item.FuelRegistry#isFuel
-01f91d017800	fab01ad2a71f	옮김	사람	item.ItemHoverText
-04d6078c8f65	ae014b804b4a	옮김	사람	item.ItemHoverText
+1d93c2aa7f0d	ef7c21272d7d	옮김	사람	item.Equippable
+210fc439a800	187298bb0f26	옮김	사람	item.Equippable
+29433cfa2709	52395c0f69b2	옮김	사람	item.Equippable
+29f4fcc5cb28	18263a681ba4	옮김	사람	item.Equippable
+41190f67d75c	2524bd760a62	옮김	사람	item.Equippable
+43c99003d303	a5a587a0d224	옮김	사람	item.Equippable
+4597718d828f	94c594bb7e7c	옮김	사람	item.Equippable
+4ec095423a9d	a1998f019a24	옮김	사람	item.Equippable
+5051d2ad8bc8	f396cd554b8f	옮김	사람	item.Equippable
+5e81f89115b9	923693015c71	옮김	사람	item.Equippable
+617675d8da78	f031392f34a2	옮김	사람	item.Equippable
+6e61c0fa1c87	d6770e300b0a	옮김	사람	item.Equippable
+716ac0262845	555988037e1e	옮김	사람	item.Equippable
+7d15ab50c1c3	0f585ad8e1cd	옮김	사람	item.Equippable
+7d2885d4710c	187b6786f1e0	옮김	사람	item.Equippable
+8d76a5bba08b	fb406208e24a	옮김	사람	item.Equippable
+9305803b6dd1	1744a87387c8	옮김	사람	item.Equippable
+9a8f331109a9	d64e66466203	옮김	사람	item.Equippable
+d396335d32d1	2a8ff100f9f1	옮김	사람	item.Equippable
+db71899b1e35	2a49ed29e123	옮김	사람	item.Equippable
+ef358aa84a1a	ec03c51a7bc5	옮김	사람	item.Equippable
+f96f37e4be63	c2ee24878f67	옮김	사람	item.Equippable
 05eed5f6c236	5e87271fbb23	옮김	이름	item.ItemHoverText
-1d03db7fb75c	784a537a9d40	옮김	사람	item.ItemHoverText
-22ef60f83de5	2791d9672131	옮김	사람	item.ItemHoverText
-26d04e07bb63	c6e263594cf6	옮김	이름	item.ItemHoverText
-359ecaa8b9e2	fc7327d4561b	옮김	사람	item.ItemHoverText
-3e95de76a524	f7405533762e	옮김	사람	item.ItemHoverText
+1d03db7fb75c	1e2dda106ec1	옮김	사람	item.ItemHoverText
+359ecaa8b9e2	4457f2db754d	옮김	사람	item.ItemHoverText
+3e95de76a524	f8715c3f1987	옮김	사람	item.ItemHoverText
 412ec0484c06	d6330459531e	옮김	이름	item.ItemHoverText
-6b81204c7d11	5e87271fbb23	옮김	이름	item.ItemHoverText
-8bdd9ed9dfe6	5e87271fbb23	옮김	이름	item.ItemHoverText
-985d6a0d3e68	2455169d9629	옮김	사람	item.ItemHoverText
+52b1366c6dcb	f918eb9d85e2	옮김	사람	item.ItemHoverText
+c002158e3691	4e327cd259d1	옮김	사람	item.ItemHoverText
 c809dd0b9a54	934db6498606	옮김	이름	item.ItemHoverText
-c9b1290eb238	13b6bfe5e257	옮김	사람	item.ItemHoverText
-d2cd324e64b5	ae014b804b4a	옮김	사람	item.ItemHoverText
+d2cd324e64b5	4f646e15681e	옮김	사람	item.ItemHoverText
 ef75c1d93080	d932b56a3bb1	옮김	이름	item.ItemHoverText
-f21ad8209fdb	a59880002cef	옮김	이름	item.ItemHoverText
-f97b634690e4	d2a684131e7a	옮김	이름	item.ItemHoverText
-56b34df37a5b	07c60fe6100c	옮김	이름	item.ItemHoverText#<clinit>
-6f1452453fa4	74009af2c26b	옮김	이름	item.ItemHoverText#<clinit>
-f55fae895af9	16089c428040	옮김	이름	item.ItemHoverText#<clinit>
+f55fae895af9	a4f175759b61	옮김	사람	item.ItemHoverText
 044065a93336	0b7233b1abe7	옮김	사람	item.ItemHoverText#smithingTemplate
 cc1b904d8a3a	e099d7610aac	옮김	사람	item.ItemHoverText#smithingTemplate
-eeaf5e4d7962	81470b1d8c60	옮김	사람	item.ItemHoverText#smithingTemplate
-1a618a5a6162	6ba81c8f530b	옮김	이름	item.ItemNames
 210e263671b3	d97d47506b37	옮김	사람	item.ItemNames
-63a227309906	97b7f11d04d7	옮김	이름	item.ItemNames
-5453abcfaa5b	015eb22d4b5e	옮김	주석	item.ItemNames#descriptionId
-5bdec3e69653	7ea557868eea	옮김	주석	item.ItemNames#descriptionId
-a61488f94914	a38e1fe37dd9	옮김	사람	item.ItemNames#descriptionId
-e80f2a66bbbf	44182b8ba4f1	옮김	사람	item.ItemNames#descriptionId
-25b610f3164a	78a57cf53200	옮김	주석	item.ItemNames#hoverName
-221c96f43aca	8fabe2e8ce1e	옮김	사람	item.ItemNames#name
-7303be533608	82f520a20809	옮김	주석	item.ItemNames#name
-a6aeabaf2c06	32f6724c5c99	옮김	사람	item.ItemNames#name
-58be5dbfbf4e	6013980c0866	옮김	주석	item.ItemNames#potionName
-ff97826bf69a	895d1fa3876f	옮김	사람	item.ItemPrototypes
-af08069e931a	a1d2cae72322	옮김	이름	item.ItemStackCodecs#<clinit>
-094da3c2afa9	b570d77baaac	옮김	사람	item.ItemTools
-c543f15fec71	9a0f9fac8698	옮김	주석	item.ItemTools#attributeEntries
-ca0b28c81d23	9a0f9fac8698	옮김	주석	item.ItemTools#attributeEntries
-5976b7c5e4b2	0acb505ae4a6	옮김	주석	item.ItemTools#defaultAttributes
-2a3c882b3fb9	06a6bf472e84	옮김	이름	item.ItemTooltip
-bd2cb375729f	b3913c474b3d	옮김	이름	item.ItemTooltip
-7b652fd93df0	a49629c6fc64	옮김	이름	item.ItemTooltip#<clinit>
-7ce3aecef2b6	5039cf8f5b5d	옮김	사람	item.ItemTooltip#adventure
-d011b466ddcb	914f0ff944f5	옮김	사람	item.ItemTooltip#adventure
-41129cc80cfd	b91b0d09db2f	옮김	주석	item.ItemTooltip#lines
-c3b68cad70e6	d789bf066f7b	옮김	사람	item.ItemTooltip#trim
-2395b2cb7890	bdb83ed23445	옮김	사람	item.PotionBrewing
-5f117e4c4ea4	4938ae85c153	옮김	사람	item.PotionBrewing
-a0c612ee6b0b	fa3d680dfb82	옮김	사람	item.PotionBrewing
-10865ea518d2	51eb541cc026	옮김	이름	item.RepairMaterials
-24ebd5fa2b32	7b78e7769e9e	옮김	이름	item.RepairMaterials
-60eb999247fb	a59880002cef	옮김	이름	item.RepairMaterials
-a70377e42e7a	941c9486f32a	옮김	이름	item.RepairMaterials
-27fce88d87ec	30478430debd	옮김	이름	item.RepairMaterials#<clinit>
-ff4c80ae2b0f	a31b12e01704	옮김	이름	item.RepairMaterials#<clinit>
-62d4089e46b8	ac21b47ad54b	옮김	사람	item.RepairMaterials#ingredientFor
-28f3951ed949	511e875507c4	옮김	이름	item.RepairMaterials#isValidRepairItem
-41396e4d0a8a	4560fc49f457	옮김	이름	item.RepairMaterials#isValidRepairItem
-69036c8cd4de	be6be6cd97ad	옮김	이름	item.RepairMaterials#isValidRepairItem
-89b155f30a58	3c6e914f6127	옮김	이름	item.RepairMaterials#isValidRepairItem
-9fc0d30b3193	41cf48b6b916	옮김	이름	item.RepairMaterials#isValidRepairItem
-dac3eb7fbdb6	3d1eae170fb5	옮김	이름	item.RepairMaterials#isValidRepairItem
-c990029dd428	84636e843373	옮김	사람	loot.Enchantment#matchingSlot
+25b610f3164a	30fe39c85be3	옮김	사람	item.ItemNames#hoverName
+cbfdf49ceb2d	bbde3e2ff3cf	옮김	사람	item.ItemNames#hoverName
+0ee226a17859	a7b77b5f0e33	옮김	사람	item.ItemNames#name
+150b1c67165e	c77587c56b99	옮김	사람	item.ItemNames#name
+18c29eb33578	92bdcb1d0778	옮김	사람	item.ItemNames#name
+221c96f43aca	e5e4f08cf401	옮김	사람	item.ItemNames#name
+2d494034d647	7097f601586a	옮김	사람	item.ItemNames#name
+5bdec3e69653	dad3e691a742	옮김	사람	item.ItemNames#name
+7303be533608	3feab937ab2c	옮김	사람	item.ItemNames#name
+7cb414de52c9	d08ea6199594	옮김	사람	item.ItemNames#name
+a6fa577c2f4e	9bfbf4dd457e	옮김	사람	item.ItemNames#name
+aca4e8612e88	15c6937f8641	옮김	사람	item.ItemNames#name
+cb2d7afc2098	63d73ab3a53f	옮김	사람	item.ItemNames#name
+cfcfc25cfc50	15d5bff14d33	옮김	사람	item.ItemNames#name
+e97b02a9f4a1	92bdcb1d0778	옮김	사람	item.ItemNames#name
+2c71c3cb99e0	98569f5aeceb	옮김	사람	item.ItemStackCodecs
+6d623dd62f8f	989dd2332ff4	옮김	사람	item.ItemTools
+10865ea518d2	51eb541cc026	옮김	이름	item.ItemTools#isValidRepairItem
+62d4089e46b8	ac21b47ad54b	옮김	사람	item.ItemTools#isValidRepairItem
+a70377e42e7a	941c9486f32a	옮김	이름	item.ItemTools#isValidRepairItem
+c0e37d366225	5475bc59e389	옮김	사람	item.ItemTools#nextDamageWillBreak
+cab80388a732	4b88b215b97a	옮김	사람	item.ItemTools#nextDamageWillBreak
+039c2c6cc7f5	c51e48e77edd	옮김	사람	item.ItemTooltip
+41129cc80cfd	515f8f2c2148	옮김	사람	item.ItemTooltip
+7ce3aecef2b6	34af88ae6924	옮김	사람	item.ItemTooltip
+d011b466ddcb	5b622f0f36bb	옮김	사람	item.ItemTooltip
+ab41a21b2623	9f3b4ecb0f41	옮김	사람	item.JukeboxSongs
+2395b2cb7890	0c19744cded9	옮김	사람	item.PotionBrewing
+41f1a8de82a8	44ec973d682e	옮김	사람	item.PotionBrewing
+5f117e4c4ea4	a4bbf04ea7d7	옮김	사람	item.PotionBrewing
+a0c612ee6b0b	d768bdc2831f	옮김	사람	item.PotionBrewing
+a1ced52855b5	cc21529e7016	옮김	사람	item.PotionBrewing
+b7357c9ac455	63f010ea690b	옮김	사람	item.PotionBrewing
 983e39dabf41	a48d278f9964	옮김	이름	loot.Enchantments#enchantItem
-67a38a613c76	c9730341b289	옮김	주석	loot.Enchantments#selectForTable
-0f16e77d8bc9	1040258a2adf	옮김	사람	loot.ItemData
-1ac5aad4f98f	41cf48b6b916	옮김	사람	loot.ItemData
-1f52758be917	5b424d1d9391	옮김	사람	loot.ItemData
-c7f9d58ba104	28154a4f9249	옮김	사람	loot.ItemData
-0608f2a38054	042b88ecce79	옮김	사람	loot.LootFunction
-2c3f1d98e9c1	fd201b4397b7	옮김	사람	map.MapItems
-95a295d0077c	41cf48b6b916	옮김	사람	map.MapItems#isFilledMap
 322ba40a25a1	64795f5dfe68	옮김	이름	map.MapRenderer#update
-b25303981951	6929df36142a	옮김	사람	menu.AbstractContainerMenu
-d77e7b4857af	f687de29fbed	옮김	사람	menu.AbstractContainerMenu
-608f01363e0a	afadcd30aee0	옮김	이름	menu.AbstractContainerMenu#clearContainer
-9bde8b4d12d4	14ec0d3ac07c	옮김	이름	menu.AbstractContainerMenu#doClick
-b02434209efa	826a407ae0f8	옮김	이름	menu.AbstractContainerMenu#removed
-40e946c8aa89	efeb0767e09f	옮김	이름	menu.AnvilMenu#<init>
-7489c4a5580f	47e620cf50c7	옮김	이름	menu.AnvilMenu#createResult
-59642464ee82	e016a4941504	옮김	이름	menu.AnvilMenu#onTake
-eeee6f11e0ee	74e6d41659cd	옮김	이름	menu.BeaconMenu#<init>
-ce51bf1da5df	8bee20a7ad53	옮김	이름	menu.BrewingStandMenu#<init>
-01524ab92d9b	88600e90be74	옮김	이름	menu.BrewingStandMenu$FuelSlot#mayPlaceItem
-012a41635c48	a12f1ecf5843	옮김	사람	menu.BundleContents
-123a57217f3f	184645bd8e2f	옮김	사람	menu.BundleContents
-dfb12eaa6914	3a01dd6b3dcb	옮김	사람	menu.BundleContents
-e5aad351a8c4	0d0c041c7ff8	옮김	사람	menu.BundleContents
+608f01363e0a	03cb7bb8a196	옮김	사람	menu.AbstractContainerMenu
+9bde8b4d12d4	933813603d42	옮김	사람	menu.AbstractContainerMenu
+aaebc119aeee	6eba1a62180c	옮김	사람	menu.AbstractContainerMenu
+b02434209efa	06fc3542940c	옮김	사람	menu.AbstractContainerMenu
+40e946c8aa89	efa3b60398e8	옮김	사람	menu.AnvilMenu
+59642464ee82	46904d25520b	옮김	사람	menu.AnvilMenu
+7489c4a5580f	499cef576bf1	옮김	사람	menu.AnvilMenu
+eeee6f11e0ee	e31b0fa1c4f4	옮김	사람	menu.BeaconMenu
+01524ab92d9b	a65c023aa59c	옮김	사람	menu.BrewingStandMenu
+ce51bf1da5df	54fce432c7ec	옮김	사람	menu.BrewingStandMenu
+00b0609dc077	8bef05ef453f	옮김	사람	menu.BundleContents
+012a41635c48	0135cd011a3f	옮김	사람	menu.BundleContents
+027b41d79875	3999cb817626	옮김	사람	menu.BundleContents
+123a57217f3f	17c33a1caff6	옮김	사람	menu.BundleContents
+19b8fe1057bc	2d7581c058c0	옮김	사람	menu.BundleContents
+a332fe8173f7	dedc7280a486	옮김	사람	menu.BundleContents
+a4f38a39ec20	3108abb1b5ff	옮김	사람	menu.BundleContents
+adc445c7c968	14cd0e693685	옮김	사람	menu.BundleContents
+b4356e5a8fab	78ec7f13901e	옮김	사람	menu.BundleContents
+b43bb6f544e6	af042a4dba8d	옮김	사람	menu.BundleContents
+b841ca0b082d	de580dc6f7d5	옮김	사람	menu.BundleContents
+b8b10d42907c	6fc9a7a58c5b	옮김	사람	menu.BundleContents
+b96faa86c8b5	d84078afef3b	옮김	사람	menu.BundleContents
+ba2b65f920e6	6e441b10b16d	옮김	사람	menu.BundleContents
+d77e7b4857af	89f3ebc6d72c	옮김	사람	menu.BundleContents
+dad96789263e	216239a9e7dc	옮김	사람	menu.BundleContents
+dfb12eaa6914	24f554f9f172	옮김	사람	menu.BundleContents
+e5aad351a8c4	2a9ca67d6df0	옮김	사람	menu.BundleContents
+f23e5434c18a	b1f3e0a1a28f	옮김	사람	menu.BundleContents
+fe0282d862a0	5a1b5630a7eb	옮김	사람	menu.BundleContents
 78f3befe2fca	8ec9a2a0caaa	옮김	이름	menu.BundleContents#<init>
-a332fe8173f7	9cde9340529e	옮김	이름	menu.BundleContents#<init>
-ba2b65f920e6	e846dfa93ec4	옮김	이름	menu.BundleContents#removeOne
-fe0282d862a0	3e96ec035190	옮김	이름	menu.BundleContents#tryInsert
-f23e5434c18a	c56cef073ad1	옮김	이름	menu.BundleContents#tryTransfer
-0be337e1a9eb	c354c24ca83b	옮김	이름	menu.CartographyMenu
-a75b01c80255	0b236c632da8	옮김	이름	menu.CartographyMenu#<init>
-fabf237e5dcf	4cb421967dc6	옮김	이름	menu.CartographyMenu#quickMoveStack
-929853263a94	89dddb93478f	옮김	이름	menu.ChestMenu#<init>
-83f6a6746b13	a35d4b6f1441	옮김	사람	menu.CrafterMenu
-801789705286	c6b165e8d3b5	옮김	이름	menu.CrafterMenu#refreshRecipeResult
+0be337e1a9eb	a6b49e604dd8	옮김	사람	menu.CartographyMenu
+a75b01c80255	e585fb3380cc	옮김	사람	menu.CartographyMenu
+fabf237e5dcf	213de09de18b	옮김	사람	menu.CartographyMenu
+929853263a94	55688695f609	옮김	사람	menu.ChestMenu
+9486da1d3203	51b3b2e88e26	옮김	사람	menu.ChestMenu
+801789705286	517c64dc82b2	옮김	사람	menu.CrafterMenu
+83f6a6746b13	e3b069b8ef90	옮김	사람	menu.CrafterMenu
 6c5a01b91567	2daa20ae8510	옮김	이름	menu.CraftingLogic#slotChangedCraftingGrid
-ea2b0b1b6c35	8d341110a982	옮김	이름	menu.CraftingMenu#<init>
-98a0b8bf8e06	c3643adf53e9	옮김	이름	menu.CraftingMenu#clearCraftingContent
-68b6ab464b1a	2dbcbbda97db	옮김	이름	menu.CraftingMenu#fillCraftSlotsStackedContents
+2629d248b331	2f533a0e89ab	옮김	사람	menu.CraftingMenu
+2705d22de172	75f2ec9eef41	옮김	사람	menu.CraftingMenu
+2e9f0c637513	ccbbbba67d96	옮김	사람	menu.CraftingMenu
+482b02d943f7	d91e818db528	옮김	사람	menu.CraftingMenu
+76de490cac4e	fc7c20be0c87	옮김	사람	menu.CraftingMenu
+b0f3e19ad615	5a81b16cb0c9	옮김	사람	menu.CraftingMenu
+ea2b0b1b6c35	912a918560f5	옮김	사람	menu.CraftingMenu
 25d431519725	ad95c38a58fb	옮김	이름	menu.CraftingMenu#finishPlacingRecipe
-0fb6beb1512f	9ca0c7b416e7	옮김	사람	menu.CraftingMenu#gridHeight
-b096f38370ba	1edcef858f0a	옮김	사람	menu.CraftingMenu#gridWidth
-07a4c04dbf00	d3513cba7aa8	옮김	이름	menu.CraftingMenu#recipeMatches
-9a3e4500c469	41cf48b6b916	옮김	사람	menu.CraftingMenu#resultSlotIndex
-482b02d943f7	3c966747be26	옮김	이름	menu.CraftingMenu#slotsChanged
-0946e16cdb8c	4280aa36f4a1	옮김	이름	menu.DispenserMenu#<init>
-88daaef266b2	5eeb7f9bac2f	옮김	이름	menu.EnchantmentMenu#<init>
-bbdaa5a2f3bb	7a99d25ab283	옮김	주석	menu.EnchantmentMenu#getEnchantmentCost
+0946e16cdb8c	5f8f4b88ec4a	옮김	사람	menu.DispenserMenu
+56ec6681f3b1	f7cd440d8310	옮김	사람	menu.DispenserMenu
+88daaef266b2	856e39091f0f	옮김	사람	menu.EnchantmentMenu
 18156b35da54	63e28fb3404a	옮김	이름	menu.EnchantmentMenu#getEnchantmentList
-3da2bf58124a	f2e1dc93fd06	옮김	주석	menu.EnchantmentMenu#isEnchantable
 533a3ac2cfaa	12cde43112b1	옮김	이름	menu.EnchantmentMenu#slotsChanged
-0f184bda05a4	193072a63dcd	옮김	사람	menu.EquipSlots#forItem
-04d3039e2631	9a31ebb2a15c	옮김	사람	menu.FurnaceMenu
+01ae1282ffcb	30593f5b76d0	옮김	사람	menu.FurnaceMenu
+02265ecd13a6	a77775c7beed	옮김	사람	menu.FurnaceMenu
 06a7949c8ca4	c58541314955	옮김	사람	menu.FurnaceMenu
-0b19b17b63aa	4e4cbfb194ac	옮김	사람	menu.FurnaceMenu
-353629b10839	26971c4c687c	옮김	사람	menu.FurnaceMenu
-4ac472286458	4ca31d0914df	옮김	사람	menu.FurnaceMenu
+1ee449847f7c	1fa09d7c592e	옮김	사람	menu.FurnaceMenu
+2cd258558d96	e5beac0bebb2	옮김	사람	menu.FurnaceMenu
+2ef20a34a79e	9f05eb579dfe	옮김	사람	menu.FurnaceMenu
+355e1c9f0718	c3e702430028	옮김	사람	menu.FurnaceMenu
+43f0269921e9	e77722691d0d	옮김	사람	menu.FurnaceMenu
+4a88285ca333	d1db718e058d	옮김	사람	menu.FurnaceMenu
+4cc581db0f24	7822d43a25bb	옮김	사람	menu.FurnaceMenu
+885ca0509ce7	4632bbd4c7e2	옮김	사람	menu.FurnaceMenu
+89bbd1ef1cdf	0ce470c2ea90	옮김	사람	menu.FurnaceMenu
 8b0dabfd23f2	fdc6c07cbfe3	옮김	사람	menu.FurnaceMenu
 92c5d0fa6ba4	0e68b199a150	옮김	사람	menu.FurnaceMenu
-ea8e851eb3cf	9a31ebb2a15c	옮김	사람	menu.FurnaceMenu
+a62aa6093e72	f1e466518026	옮김	사람	menu.FurnaceMenu
+ab171a223ce1	443c3dfb2f2a	옮김	사람	menu.FurnaceMenu
+cd92cff95626	f22aae0c6820	옮김	사람	menu.FurnaceMenu
+d872105fbb6b	1fc1d2a16662	옮김	사람	menu.FurnaceMenu
 8018af5f5761	0441e76e73e2	옮김	이름	menu.FurnaceMenu#<init>
 8e640fd6a56d	575a450528ca	옮김	이름	menu.FurnaceMenu#<init>
-1ee449847f7c	41e6e8a53d30	옮김	이름	menu.FurnaceMenu#canSmelt
-6d86694b473a	185468893aba	옮김	이름	menu.GrindstoneMenu#<init>
-567bb7d9161d	9783803a9070	옮김	이름	menu.HopperMenu#<init>
-bd87b3fcbcce	16185f45e92c	옮김	이름	menu.HorseInventoryMenu#<init>
-266eae00d191	63a9fe7b3962	옮김	이름	menu.HorseInventoryMenu$BodyArmorSlot#mayPlace
-57e539981e07	aace786c7b5c	옮김	이름	menu.InventoryMenu#<init>
-ac8138703df1	b2ec9ab39a64	옮김	이름	menu.InventoryMenu#clearCraftingContent
-e36854d3782e	2dbcbbda97db	옮김	이름	menu.InventoryMenu#fillCraftSlotsStackedContents
-fad059f53344	9ca0c7b416e7	옮김	사람	menu.InventoryMenu#gridHeight
-3dbbdea20e76	1edcef858f0a	옮김	사람	menu.InventoryMenu#gridWidth
-1bd3c1428b29	1ca6b990c71d	옮김	이름	menu.InventoryMenu#recipeMatches
-8a90e5535704	41cf48b6b916	옮김	사람	menu.InventoryMenu#resultSlotIndex
-4b36f276864b	01fe54ea7cb0	옮김	이름	menu.InventoryMenu#slotsChanged
-227adb7cccc7	6770fb10befe	옮김	이름	menu.ItemCombinerMenu
+6d86694b473a	279d13e09634	옮김	사람	menu.GrindstoneMenu
+567bb7d9161d	f909d594596e	옮김	사람	menu.HopperMenu
+266eae00d191	d59cb690dd2a	옮김	사람	menu.HorseInventoryMenu
+bd87b3fcbcce	913a664a8c36	옮김	사람	menu.HorseInventoryMenu
+4b36f276864b	37d7e29e0a13	옮김	사람	menu.InventoryMenu
+521f0e66e0ef	2f533a0e89ab	옮김	사람	menu.InventoryMenu
+5537a5cdf4c6	5f0b339cbba5	옮김	사람	menu.InventoryMenu
+57e539981e07	574099312d67	옮김	사람	menu.InventoryMenu
+c8483441b366	81ed2bc495c6	옮김	사람	menu.InventoryMenu
+09f02ad3fc82	0de426ca1638	옮김	사람	menu.ItemCombinerMenu
 289dacbd503a	5e7160df6f16	옮김	사람	menu.ItemCombinerMenu
-33b6a6f703ac	50c0c1333243	옮김	사람	menu.ItemCombinerMenu
-3d83a16917a4	b9593c1b2938	옮김	사람	menu.ItemCombinerMenu
-82f5c6d15f66	0de426ca1638	옮김	이름	menu.ItemCombinerMenu
-908f91dce973	550f14c7353c	옮김	이름	menu.ItemCombinerMenu
-9b0bdf43409a	6e5d3f55a7f5	옮김	사람	menu.ItemCombinerMenu
+3130cdbe863a	3cfff022f1fa	옮김	사람	menu.ItemCombinerMenu
+33b6a6f703ac	94948a2e34c6	옮김	사람	menu.ItemCombinerMenu
+38cdd024449f	6770fb10befe	옮김	사람	menu.ItemCombinerMenu
+3d83a16917a4	d50f7a0e7d4a	옮김	사람	menu.ItemCombinerMenu
+4ff3741a5ed5	7c1397167a82	옮김	사람	menu.ItemCombinerMenu
+8a1e00ad9069	090bb631fdb6	옮김	사람	menu.ItemCombinerMenu
+92e113016df4	5a5c3108eb8d	옮김	사람	menu.ItemCombinerMenu
+9b0bdf43409a	892b055cc8ef	옮김	사람	menu.ItemCombinerMenu
+9d19cf1357fa	9a31ebb2a15c	옮김	사람	menu.ItemCombinerMenu
 c53421ea0ab7	0b771a7a56e6	옮김	사람	menu.ItemCombinerMenu
-d4c51a874700	41cf48b6b916	옮김	이름	menu.ItemCombinerMenu
-d5088ea6d4fb	090bb631fdb6	옮김	이름	menu.ItemCombinerMenu
-dd77a71b20b9	4d5f49d67e14	옮김	사람	menu.ItemCombinerMenu
+cd2ae829c283	9e261fdbd412	옮김	사람	menu.ItemCombinerMenu
+d02ce91558a8	55a6200fed6f	옮김	사람	menu.ItemCombinerMenu
+d4c51a874700	550f14c7353c	옮김	사람	menu.ItemCombinerMenu
+dc048c87c6ca	7e329e958e19	옮김	사람	menu.ItemCombinerMenu
+e9fff1ec1f3a	41cf48b6b916	옮김	사람	menu.ItemCombinerMenu
 57a547bd9977	764b177063a2	옮김	이름	menu.ItemCombinerMenu#<init>
-c6e2d2dc72f3	88800c0ae201	옮김	이름	menu.ItemCombinerMenu#getSlotToQuickMoveTo
-92e113016df4	14228fca9417	옮김	이름	menu.ItemCombinerMenu#quickMoveStack
-a65d721b5e09	fcceab2704c4	옮김	이름	menu.LoomMenu#<init>
-a22e20a8295e	7a4c0f5fa07b	옮김	이름	menu.MerchantMenu#<init>
-0c2f2d6ccad6	700ad2eececa	옮김	사람	menu.RecipeBookMenu
-24b3915b459b	523650384c0d	옮김	사람	menu.RecipeBookMenu
-5e2af702e1bb	a9e3a49f095c	옮김	사람	menu.RecipeBookMenu
-b428f128bfbb	cd39dbebe7d2	옮김	사람	menu.RecipeBookMenu
-c50455012a58	700ad2eececa	옮김	사람	menu.RecipeBookMenu
-d372771a323c	f18af8da0b23	옮김	사람	menu.RecipeBookMenu
+a65d721b5e09	6ca76a4b98cb	옮김	사람	menu.LoomMenu
+a22e20a8295e	4f3fcc0a05bf	옮김	사람	menu.MerchantMenu
+0bc0df33c25f	2e9c25313f37	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+3bf84b4f3600	d53cdcbf204e	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+4fd283a4754a	f5460d6f7f05	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+59c50e73e2c1	c3e702430028	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+5d576c895716	d53cdcbf204e	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+5db8fd4bb1fd	e6c948df7013	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+60ad87044bca	d0cdc4947d14	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+74934cdb58dd	588babd8ffc1	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+78d5e60eba9c	9f87ee224604	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+9a876eab5064	2dbcbbda97db	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+cf64f2b5ecd4	c349a21d4a08	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
+d11c14fd6fcb	c30ad5ca5fc8	옮김	사람	menu.RecipeBookMenu,menu.CraftingMenu
 8c466bd3b2a8	ede3092aee75	옮김	사람	menu.ResultContainer
 9ac2c85c0bda	4c2d299a58d9	옮김	사람	menu.ResultContainer
-46d3660b1a4c	ea6390ae0783	옮김	이름	menu.ResultSlot#onTake
+05a65b736c8b	fe2a4b62760e	옮김	사람	menu.ResultSlot
+46d3660b1a4c	a25da27415b5	옮김	사람	menu.ResultSlot
+7ba1f089753b	8d2b682981e8	옮김	사람	menu.ResultSlot
 732e2b798c6f	de2c6167f372	옮김	사람	menu.ServerPlaceRecipe
 79a7c746e51c	fd1541524c29	옮김	사람	menu.ServerPlaceRecipe
-2a6ecde399da	06aac2f85823	옮김	이름	menu.ShulkerBoxMenu#<init>
-9ed750de2bd7	8c3f0b783983	옮김	이름	menu.Slot#safeInsert
-7fdced297cf2	d8afa6221916	옮김	이름	menu.SmithingMenu#<init>
-968c345f2a9e	29e10decf737	옮김	이름	menu.SmithingMenu#canMoveIntoInputSlots
-2c8680d49264	fd2ba7f1b55f	옮김	이름	menu.SmithingMenu#createResult
-9d50c62d4a72	6726c6af451e	옮김	사람	menu.SmithingMenu#firstFreeAccepting
-a957742e6523	03c601cda62d	옮김	사람	menu.SmithingMenu#firstFreeAccepting
-2215b39d662b	23329d4e3ef3	옮김	이름	menu.SmithingMenu#getSlotToQuickMoveTo
-933d3ff5ab96	7c9705414edc	옮김	이름	menu.SmithingMenu#mayPickup
+2a6ecde399da	209465ea7faf	옮김	사람	menu.ShulkerBoxMenu
+9ed750de2bd7	f542f6457e44	옮김	사람	menu.Slot
+2c8680d49264	d9233a6edc3f	옮김	사람	menu.SmithingMenu
+4443f22b82ea	8dce5f54ae7f	옮김	사람	menu.SmithingMenu
+725e7ac7c0f3	8f98833eb515	옮김	사람	menu.SmithingMenu
+7fdced297cf2	632d26edaa51	옮김	사람	menu.SmithingMenu
+82e266f9f26a	92f39405f813	옮김	사람	menu.SmithingMenu
+968c345f2a9e	f0ef16cae1d9	옮김	사람	menu.SmithingMenu
+971886a8a1a6	d265d48e91df	옮김	사람	menu.SmithingMenu
 fe2ca9a03316	e8c1123961c5	옮김	사람	menu.SmithingMenu#mayPlaceInput
-248b6a3589cd	b15a2d9bb761	옮김	이름	menu.StonecutterMenu
-ff74c209c986	c41d2dac0d17	옮김	이름	menu.StonecutterMenu#<init>
-d7185b05b3c7	a9f384dc204d	옮김	이름	menu.StonecutterMenu#clickMenuButton
-93e47f52764a	5d769161271a	옮김	이름	menu.StonecutterMenu#getNumRecipes
-0ffb2fa29660	082be634fe87	옮김	이름	menu.StonecutterMenu#hasInputItem
-a79f5e8f12dd	e97a21fc94f7	옮김	이름	menu.StonecutterMenu#isValidRecipeIndex
-28cf2ec0a65f	ca54e62d5634	옮김	이름	menu.StonecutterMenu#quickMoveStack
-c6147b1958b6	de1971239bc1	옮김	사람	menu.StonecutterMenu#recipes
+0ffb2fa29660	a1b0a728d613	옮김	사람	menu.StonecutterMenu
+248b6a3589cd	901dbfd34b7e	옮김	사람	menu.StonecutterMenu
+28cf2ec0a65f	033609a7e187	옮김	사람	menu.StonecutterMenu
+3e15756531df	9983dbe55fb8	옮김	사람	menu.StonecutterMenu
+41a23b91a47c	c6f6a4ec9a29	옮김	사람	menu.StonecutterMenu
+7b16a393b727	1de54c86481c	옮김	사람	menu.StonecutterMenu
+a79f5e8f12dd	4b673d98df9e	옮김	사람	menu.StonecutterMenu
+a9f9d3283c8e	ff3676900a9f	옮김	사람	menu.StonecutterMenu
+c541bbae05a7	70f296f693d9	옮김	사람	menu.StonecutterMenu
+d7185b05b3c7	1a08d78aadb8	옮김	사람	menu.StonecutterMenu
+ff74c209c986	f95a4912527f	옮김	사람	menu.StonecutterMenu
 2ecc04594d51	04229ce368c0	옮김	이름	menu.StonecutterMenu#setupRecipeList
-6cdb0655b00b	d474aab08f16	옮김	사람	menu.StonecutterMenu#setupRecipeList
 a056e982e442	e1fd17202733	옮김	이름	menu.StonecutterMenu#setupResultSlot
-3e15756531df	cef691ef010e	옮김	이름	menu.StonecutterMenu#slotsChanged
 0383668dec90	1482ac1b175d	옮김	사람	recipe.CraftingInput
 190cf3c77451	1482ac1b175d	옮김	사람	recipe.CraftingInput
 7a9a67823320	379583473a63	옮김	사람	recipe.CraftingInput#<init>
@@ -673,7 +872,10 @@ df9958635f79	039795752204	옮김	사람	recipe.SpecialRecipes#matches
 388b62d5acc1	11946a72b0b2	옮김	사람	recipe.SpecialRecipes#remaining
 eaf81b649c9a	7446e11cfe82	옮김	사람	recipe.SpecialRecipes#remaining
 4d024ffb9e3c	8f60e0c0ec90	옮김	사람	recipe.SpecialRecipes#repairPair
-2c71c3cb99e0	9728d8a7ae55	옮김	사람	trade.ItemCost
+6e2b6bfc8119	e128a3fba100	표	사람	items/components
+a209deacfd10	5d1cf177e1aa	표	사람	items/components
+c998f49c1a1b	ceef1eefe50b	표	사람	items/components
+f0f59b72338e	0592b0418177	표	사람	items/components
 0191612d8d61	ad18522ac249	표	사람	tables
 020cbcfd310a	13e19dccd301	표	사람	tables
 02b9ec805a35	5f2cc356efe7	표	사람	tables
@@ -738,53 +940,96 @@ fe5e1339083f	4dfe7d482af0	표	사람	tables
 00524bee24e1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 008ac4047c1c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 01d5d9fdb12f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+01f91d017800	-	해당없음	사람	1.21.3 에서 사라져 정리함
+02a8a95e9d3d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 02e1192ae789	-	해당없음	사람	1.21.3 에서 사라져 정리함
 049c5026b9ee	-	해당없음	사람	1.21.3 에서 사라져 정리함
+04d3039e2631	-	해당없음	사람	1.21.3 에서 사라져 정리함
+04d6078c8f65	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0608f2a38054	-	해당없음	사람	1.21.3 에서 사라져 정리함
 06691b0375f5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 066e7529b749	-	해당없음	사람	1.21.3 에서 사라져 정리함
 06a80c6e7a7a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+07a4c04dbf00	-	해당없음	사람	1.21.3 에서 사라져 정리함
 083eb9346f74	-	해당없음	사람	1.21.3 에서 사라져 정리함
+085ac18506f7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 08d352245f1d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+08fa0d210448	-	해당없음	사람	1.21.3 에서 사라져 정리함
+094da3c2afa9	-	해당없음	사람	1.21.3 에서 사라져 정리함
+09a1f163cb51	-	해당없음	사람	1.21.3 에서 사라져 정리함
+09dc5fe6ba5d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0a7ba73f2b3a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0b19b17b63aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0bb76b21af7c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0bcc5af4a781	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0c2f2d6ccad6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0c31dcc1b1b6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0d0ada19fdcd	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0e6668d897df	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0f16e77d8bc9	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0f184bda05a4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0fb6beb1512f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+108020e0e708	-	해당없음	사람	1.21.3 에서 사라져 정리함
 11f6a1338ae9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 12df007bba01	-	해당없음	사람	1.21.3 에서 사라져 정리함
 148e7ec447b3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 14bd911aa3d2	-	해당없음	사람	1.21.3 에서 사라져 정리함
+15a43fb9f9c1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 16079bba23b7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+16645dccc37c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1999cb7c6873	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1ac5aad4f98f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1bd3c1428b29	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1bd9cfc54b2d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1d00361165e3	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1e6608ecac26	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1e6813897cab	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1f52758be917	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1fff7002cf04	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2215b39d662b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2220ca8f4968	-	해당없음	사람	1.21.3 에서 사라져 정리함
 226997408585	-	해당없음	사람	1.21.3 에서 사라져 정리함
+227adb7cccc7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+22ef60f83de5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 23909b23825a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 23efd6efc95f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2437da6e24f6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+24b3915b459b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+24d4fc8a635c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+24ebd5fa2b32	-	해당없음	사람	1.21.3 에서 사라져 정리함
 267d54f9ff94	-	해당없음	사람	1.21.3 에서 사라져 정리함
 271133201000	-	해당없음	사람	1.21.3 에서 사라져 정리함
+27fce88d87ec	-	해당없음	사람	1.21.3 에서 사라져 정리함
 28ae5a67d998	-	해당없음	사람	1.21.3 에서 사라져 정리함
+28c4066a5aaf	-	해당없음	사람	1.21.3 에서 사라져 정리함
+28f3951ed949	-	해당없음	사람	1.21.3 에서 사라져 정리함
+29a0d89215e9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 29fa5ca84d22	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2a3c882b3fb9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2b906bb1c4ce	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2bbd0e4ddfd5	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2c3f1d98e9c1	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2de9d23f28f5	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2ed71de7fc60	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2f7a2eb84b02	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3095bd9ca0bf	-	해당없음	사람	1.21.3 에서 사라져 정리함
 32e7b2716dd5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 34280dd30a22	-	해당없음	사람	1.21.3 에서 사라져 정리함
+353629b10839	-	해당없음	사람	1.21.3 에서 사라져 정리함
 35437891b17e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 363dd0789895	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3688207b1726	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3694d8f8c000	-	해당없음	사람	1.21.3 에서 사라져 정리함
 388c405ad819	-	해당없음	사람	1.21.3 에서 사라져 정리함
+38d4a848a252	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3bcfd38e8771	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3d4b37f8c22d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3dbbdea20e76	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3ddaa6c71ea9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3dfaed9ae9eb	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3eb0c96a7475	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3f1d2b35f0e6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+41396e4d0a8a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 454ed4f1fd7e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 456d420a91bd	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4613103ad2c7	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -798,83 +1043,144 @@ fe5e1339083f	4dfe7d482af0	표	사람	tables
 49aa0e69c363	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4a4216ad57af	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4a4d18f34e09	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4a5b76241f53	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4ac472286458	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4b2950e8c4ca	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4bbd27be686c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4c7c2a12ed2b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4cd60b9f2c0a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4cfb74bfe37e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4e77a9156bfe	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4f074eb0c006	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4f4dd935e298	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4fb45fafaee0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 510650e0b064	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5128737a10f8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 51e7beaef4d3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 538ca058379d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5453abcfaa5b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+55e362f54fd1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 56eb69f7427b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+58be5dbfbf4e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5976b7c5e4b2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 59c2271c8175	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5b3a5b842ab3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5b9df3241d57	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5c5960c9d7a1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5ced9d2925a7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5e2af702e1bb	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5e69301f0d4e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 606725d081b6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+60eb999247fb	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6104bafa75ee	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6147d2d62df1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 61ff4911ffe9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 621390b7f91e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 62c425f94033	-	해당없음	사람	1.21.3 에서 사라져 정리함
+63a227309906	-	해당없음	사람	1.21.3 에서 사라져 정리함
 63e452bbb467	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6437237de7df	-	해당없음	사람	1.21.3 에서 사라져 정리함
+64db57421b51	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6620993f387a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 68078016d675	-	해당없음	사람	1.21.3 에서 사라져 정리함
+680dfb2fb2ec	-	해당없음	사람	1.21.3 에서 사라져 정리함
+68b6ab464b1a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 68c8b5e1144b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+69036c8cd4de	-	해당없음	사람	1.21.3 에서 사라져 정리함
+69323a24d430	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6b0b3aa67b1c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6b81204c7d11	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6cdb0655b00b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6ded4cafa223	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6fa1d4aa8fc2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7024dd9a25d0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7136edefc998	-	해당없음	사람	1.21.3 에서 사라져 정리함
 71517822cb97	-	해당없음	사람	1.21.3 에서 사라져 정리함
 72ef3cce37a0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7361cf219b6b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7396c09e23a6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+748f16401d17	-	해당없음	사람	1.21.3 에서 사라져 정리함
 77439e75b5de	-	해당없음	사람	1.21.3 에서 사라져 정리함
 781d8a10b01c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 78b35029144c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7aea29236dc4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7b4542ce9621	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7e95efdabf7c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 80a0b17a92ed	-	해당없음	사람	1.21.3 에서 사라져 정리함
+810f2ab943f0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 81145f0770dc	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8146cf9e0be5	-	해당없음	사람	1.21.3 에서 사라져 정리함
+82f5c6d15f66	-	해당없음	사람	1.21.3 에서 사라져 정리함
 837ca2921471	-	해당없음	사람	1.21.3 에서 사라져 정리함
+84bdaa6a250b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 865d17f77a3b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 876836984437	-	해당없음	사람	1.21.3 에서 사라져 정리함
 87862b3789aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
 882286f44869	-	해당없음	사람	1.21.3 에서 사라져 정리함
 89547e872fbd	-	해당없음	사람	1.21.3 에서 사라져 정리함
+89b155f30a58	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8a90e5535704	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8a9e49522390	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8bdd9ed9dfe6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8fb009d8a418	-	해당없음	사람	1.21.3 에서 사라져 정리함
+908f91dce973	-	해당없음	사람	1.21.3 에서 사라져 정리함
 91634b3941c7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 916e38c0dbb8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+933d3ff5ab96	-	해당없음	사람	1.21.3 에서 사라져 정리함
 93cbb9e8b580	-	해당없음	사람	1.21.3 에서 사라져 정리함
+93e47f52764a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+95a295d0077c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 96715515c0ca	-	해당없음	사람	1.21.3 에서 사라져 정리함
+985d6a0d3e68	-	해당없음	사람	1.21.3 에서 사라져 정리함
 988450f73853	-	해당없음	사람	1.21.3 에서 사라져 정리함
+98a0b8bf8e06	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9a3e4500c469	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9aaec6537ebe	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9b0c06199577	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9c228f0c33cc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9d50c62d4a72	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9e8f12bb39de	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9fc0d30b3193	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a04991f11f60	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a10a1d027ae4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a11a0eea7877	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a1c8e21b9700	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a424a45855c3	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a5048d566bfa	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a51d2a5aae4f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a56d76fae97d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a61488f94914	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a6aeabaf2c06	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a7147203fd76	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a71a3f78b39e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a881a76fc630	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a957742e6523	-	해당없음	사람	1.21.3 에서 사라져 정리함
 aa4331cbc5d7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ac45cfa4a22f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ac8138703df1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ae1e8dcc633f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ae21af54bb29	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ae912c16e2e2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 afaaeee1eaed	-	해당없음	사람	1.21.3 에서 사라져 정리함
+afb50fa7b160	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b05decb938ea	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b096f38370ba	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b14e8b0b8726	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b1f67ac37d29	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b2b890d8a8e5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b32e58e1e7a7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b37c32b5e063	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b3d67cac0806	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b428f128bfbb	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b4dbcc7588ff	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b5b733796955	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b70baa5ba6b0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b9f152fbe2fe	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bb0aabe4d706	-	해당없음	사람	1.21.3 에서 사라져 정리함
+bb1ce800f08b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bcabc157c1a4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+bd51c5b5d2db	-	해당없음	사람	1.21.3 에서 사라져 정리함
+bd82d33fd593	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c09588c4322e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c26c60c8ebc7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c273d0deb327	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -882,47 +1188,76 @@ c2e66dc05b23	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c33dbb2cf001	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c37a06ee77c0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c4127f88e84a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c50455012a58	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c518f1baed38	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c597d9e25203	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c5df3dbe9ea5	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c6147b1958b6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c6e2d2dc72f3	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c73612937db4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c7f9d58ba104	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c91401f8ae5c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c98dfa3b5db8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c9b1290eb238	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c9fe029c98ef	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ca308ca02bf0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+cd22971598fa	-	해당없음	사람	1.21.3 에서 사라져 정리함
 cd54e558a1ec	-	해당없음	사람	1.21.3 에서 사라져 정리함
+cdee407a16b2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 cecaa5cd84ee	-	해당없음	사람	1.21.3 에서 사라져 정리함
 cf225304b494	-	해당없음	사람	1.21.3 에서 사라져 정리함
+cfc6a81c5d9b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d000dcebd7cc	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d1c07e10da8c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d2efd6f259ba	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d372771a323c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d405dc046580	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d463e80781eb	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d46f3ca44286	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d5088ea6d4fb	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d57fd689999b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d5a5b55e2651	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d6191c0aebea	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d7f7b053e2c0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d8899de05d53	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d8925e565d62	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d8b29474f0e1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d8e793ef55a3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 da17cf26b064	-	해당없음	사람	1.21.3 에서 사라져 정리함
+dac3eb7fbdb6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+dd77a71b20b9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 dda24994c177	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ddc1ae9775f8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ddc6261163d7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 de987b57c7b5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e1a93815f566	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e32ff791324c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e36854d3782e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e73e09299955	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e80f2a66bbbf	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e8aa3afe19ae	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e8d6fcfb142c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e992ab597361	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ea8e851eb3cf	-	해당없음	사람	1.21.3 에서 사라져 정리함
 edbdc3f85d31	-	해당없음	사람	1.21.3 에서 사라져 정리함
+eeaf5e4d7962	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f089abb99c2a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f27162c3db13	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f2a54ba32ceb	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f50a78658999	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f5418686085c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f596a395744c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f679e2fd3657	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f6844c7e661d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f86d6afb6705	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f9de203af730	-	해당없음	사람	1.21.3 에서 사라져 정리함
+fad059f53344	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fb830113bff4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fbcc9a01a3e6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fc82b5c2dcc6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+fd92bd20fa4f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fecb5dea00a5	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ff4c80ae2b0f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ff67150775f2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fff9ac976027	-	해당없음	사람	1.21.3 에서 사라져 정리함
 07f688d354bf	bb20b6c2cbd6	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
@@ -936,6 +1271,130 @@ f07ae06f8ea9	4bde494d8a54	해당없음	사람	기능 깃발로 꺼진 아이템�
 bb943d7db1c6	f0ffc1c2fc87	해당없음	사람	기능 깃발로 꺼진 아이템의 표시를 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 c788717873e4	2947c9bf6b7c	해당없음	사람	기능 깃발로 꺼진 아이템의 표시를 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 ee757b6c0337	9a31ebb2a15c	해당없음	사람	기능 깃발로 꺼진 아이템의 표시를 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
+0379736c68c2	cbc8b3a07674	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+05c666ab657d	44ec973d682e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+0b5ee9fcf6e1	d2e85a71216c	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+0f29745cfc88	79e17d82827f	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+0f966f4f594f	8726db318e46	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+0fdc46173a27	e0077d142a24	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+12521ca61ebf	2170c7d25ac8	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+19166e1073b4	e26e12447931	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+1a618a5a6162	19720a962a70	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+1c8ea3d4aeeb	74522e348437	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+26d04e07bb63	ce7ef41d20a9	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+2899182d7fff	5c947b9d68b0	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+2aeb1499ef14	5f62d201e4cf	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+2b56ebc0b173	18d0cf68c8ae	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+2d3b66c1477e	57e37fcc22e3	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+308d33e1a3ad	ca00d04eaccb	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+33b2162f4db7	d89ba4ecd5ea	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+383ed16d62d6	b0537018ab64	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+3d162cf5aa6e	fc0faa1e1b15	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+42623143fa54	a86adfc993eb	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+4c6605be771b	b825cb5ed679	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+4daa3aff12a8	0979d44aec47	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+4f1a61a2ea77	918755135c62	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+4fcf6fa838cd	fdf6a4946cda	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+5481b0cc0d98	53851935bee1	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+54d6ef463cae	ec03c51a7bc5	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+5573187e19d7	7f2c736233fc	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+56853ff02900	8779f6d02881	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+570a3008cfbe	d2c4b8d0730e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+5c44b753dcf7	ac21b47ad54b	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+5d1edb18572f	71a5f712a3a7	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+6ec872f761c4	c67629e7100e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+6fcaf9ffa5bf	8e09c7bda2be	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+705754aa901b	c312f4622a53	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+708cbe7a3a2a	26a684c334b0	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+7b8aeb8f47c0	8689caacef6c	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+7f65002fdcbe	eca9557559c0	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+826cad431bb6	746b141cc0d8	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+827868f65248	759337c3748c	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+8502cfce9df8	6cbe5d06a24c	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+8675e43167f9	685ec75ee715	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+90885197aab5	5ba0916ee995	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+91d5430b49f4	2df4de69d14d	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+9574d1a59364	44ec973d682e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+95a6ed51316c	8ef3d7a7ed50	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+9964dc83ef7c	3069ed019248	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+9ea84ee3ecd9	fab2d0f8b0f9	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+a35c367fb6c8	a6ec07ce64d0	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+a9fbb8e019ed	a033434047d0	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+ad1b84a2102d	3069ed019248	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+b79f9a4e0871	7b3457d27dbb	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+b8713098be80	b52cee5dc164	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+c06ab7e05b56	eed835688098	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+c21902b09d45	ca912d051f09	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+c2864345743b	1b0e5e1196eb	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+c895e3b571a5	550d351e7a3b	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+c97a42073f7b	efbfef3f6b60	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+cc5dbac8e19b	6100027b5441	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+d42cea85d1b0	d05cbe55b4bf	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+d5a3e331aea5	9e37da93c9d4	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+d861a45a7052	c3357101b18c	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+dc625a657186	f6c51db3c5da	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+df6c112ad024	eee3c67a0f8e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+e39ab83e1e97	2301f494363e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+e631577ae943	9e510f9ee43e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+e815418501d3	4cb58bcd6300	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+e97b9aa55b92	fb2033a3e82a	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+eea00dcdfda5	4f2472f9bb14	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+f0f599003dde	d05cbe55b4bf	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+f21ad8209fdb	5e87271fbb23	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+faa5a5f5c1f7	b8fa6df9fd8e	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+fc96d51fbd37	7f9af1412251	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+ff97826bf69a	6cee607cab1f	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+fff6379faa60	062308ebe5bf	해당없음	사람	기본 아이템 정의를 만드는 코드 — 값은 추출한 표에 있다
+af08069e931a	063cf9cd15ea	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+0ddd51c12219	69da22eed74a	해당없음	사람	새로 만든 스택에만 불러 결과가 같다
+00f737dd6593	b3608fff1369	해당없음	사람	칸 추가 순서만 묶은 도우미 — 순서는 그대로다
+3e2d0129cdab	79f1c90e5bb6	해당없음	사람	칸 추가 순서만 묶은 도우미 — 순서는 그대로다
+f98ae69a203b	4fb6a491efd0	해당없음	사람	칸 추가 순서만 묶은 도우미 — 순서는 그대로다
+49420e642b67	eb7e828cec36	해당없음	사람	크리에이티브 탭 목록은 클라이언트가 만든다
+61636c809b75	e13f5e65dd5a	해당없음	사람	크리에이티브 탭 목록은 클라이언트가 만든다
+b696b0ae4118	9f5af34649a8	해당없음	사람	크리에이티브 탭 목록은 클라이언트가 만든다
+befb474ab0b5	721bc04a237a	해당없음	사람	크리에이티브 탭 목록은 클라이언트가 만든다
+1278d488c602	c806e86d7752	해당없음	사람	클라이언트 그림
+1321b8a8d611	a6b598ecae05	해당없음	사람	클라이언트 그림
+2c108496a87f	8450cfe546e5	해당없음	사람	클라이언트 그림
+4b90cfbf78b3	2f77753d9fcf	해당없음	사람	클라이언트 그림
+610b54aec58e	02c3bb6baa96	해당없음	사람	클라이언트 그림
+6f1452453fa4	52e5a448f4e8	해당없음	사람	클라이언트 그림
+86867503a7ab	d4b3bc0a2213	해당없음	사람	클라이언트 그림
+895a4f54e060	f95816fa8e1b	해당없음	사람	클라이언트 그림
+a562c5b8fbd0	915d4a02b4ba	해당없음	사람	클라이언트 그림
+bd7e9defc469	2c1c84a65fd5	해당없음	사람	클라이언트 그림
+c324bf85f7f3	10a91d464b6b	해당없음	사람	클라이언트 그림
+04210d9d9028	a437f1bf786b	해당없음	사람	클라이언트 장비 모양 자료
+05cba96c7770	6bdb83f1bab7	해당없음	사람	클라이언트 장비 모양 자료
+162aadcfe226	23b8950a1e27	해당없음	사람	클라이언트 장비 모양 자료
+202ab3999ae3	63c00c03134d	해당없음	사람	클라이언트 장비 모양 자료
+2ee37b193ab7	18100d68f00d	해당없음	사람	클라이언트 장비 모양 자료
+2ff0afd5d8e6	9ef2eb472199	해당없음	사람	클라이언트 장비 모양 자료
+3ae45084bc3e	39550c002f99	해당없음	사람	클라이언트 장비 모양 자료
+41e994351c28	455e9eddff16	해당없음	사람	클라이언트 장비 모양 자료
+473cf7de385d	64ad2ff789ce	해당없음	사람	클라이언트 장비 모양 자료
+57c6f809cccd	78508ba25b8b	해당없음	사람	클라이언트 장비 모양 자료
+58936f396473	e24e34eb7cda	해당없음	사람	클라이언트 장비 모양 자료
+597fc5b160d2	e5ee4f9f33df	해당없음	사람	클라이언트 장비 모양 자료
+59d9f2d9d32e	cf77e0a2ed82	해당없음	사람	클라이언트 장비 모양 자료
+5f43c42ec191	a8f03a0f9da3	해당없음	사람	클라이언트 장비 모양 자료
+604ddfe55596	6ec916771007	해당없음	사람	클라이언트 장비 모양 자료
+6a99ad2c1211	b2fbf8a427e2	해당없음	사람	클라이언트 장비 모양 자료
+73a84f9c8fb1	9f2e03f18471	해당없음	사람	클라이언트 장비 모양 자료
+7e1366c9ba70	51a3e3c58ad4	해당없음	사람	클라이언트 장비 모양 자료
+9db1dfb54f46	4d968d6047eb	해당없음	사람	클라이언트 장비 모양 자료
+a1cdfed942bb	ca547ce72376	해당없음	사람	클라이언트 장비 모양 자료
+a24949edf757	64cb53023771	해당없음	사람	클라이언트 장비 모양 자료
+b33f987d47b5	943cf85d96c9	해당없음	사람	클라이언트 장비 모양 자료
+b450d3ed76e1	617cedb5bd1f	해당없음	사람	클라이언트 장비 모양 자료
+c9d85fce1593	1997a54c9d74	해당없음	사람	클라이언트 장비 모양 자료
+cb35fb9910d6	3ece8e698129	해당없음	사람	클라이언트 장비 모양 자료
+db0a39cffe87	bb0e6f24edb3	해당없음	사람	클라이언트 장비 모양 자료
+e28926318c67	e4d86e2f1227	해당없음	사람	클라이언트 장비 모양 자료
+ec8fa33a7b35	1d65e2b7b4f2	해당없음	사람	클라이언트 장비 모양 자료
+fa3e582d55ce	73693b4771bb	해당없음	사람	클라이언트 장비 모양 자료
+fe3a9ecaa8ec	f8d338af9aa5	해당없음	사람	클라이언트 장비 모양 자료
 02f14bcebc45	8329d65cb63b	해당없음	사람	클라이언트 화면에서만 쓴다
 0c8acfd22749	21b0629b2d09	해당없음	사람	클라이언트 화면에서만 쓴다
 356140670a3c	7999dffb9cd6	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -943,7 +1402,6 @@ ee757b6c0337	9a31ebb2a15c	해당없음	사람	기능 깃발로 꺼진 아이템�
 3d55438c6fa1	a254a0e89d66	해당없음	사람	클라이언트 화면에서만 쓴다
 494c34c10339	78dc38009004	해당없음	사람	클라이언트 화면에서만 쓴다
 8553d5ebad74	91010929b51a	해당없음	사람	클라이언트 화면에서만 쓴다
-86867503a7ab	d13716a5d80f	해당없음	사람	클라이언트 화면에서만 쓴다
 94182cf2e069	3e5d162c5f3f	해당없음	사람	클라이언트 화면에서만 쓴다
 a35cbdf3b826	fc4714cb511b	해당없음	사람	클라이언트 화면에서만 쓴다
 af56d9ae9fa4	3e5d162c5f3f	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -965,3 +1423,5 @@ f96fc31fc482	fceefcd38823	해당없음	사람	클라이언트 화면에서만 �
 bf69a21b78d3	18147dec289e	해당없음	사람	클라이언트 화면에서만 쓴다(서버는 표시를 풀지 않고 보내기만 한다)
 cf1befe4941d	8950caabf68d	해당없음	사람	클라이언트 화면에서만 쓴다(서버는 표시를 풀지 않고 보내기만 한다)
 e9d5ca9f2d51	eb1926a324b5	해당없음	사람	클라이언트 화면에서만 쓴다(서버는 표시를 풀지 않고 보내기만 한다)
+0d6b6e91d02f	e8d756397b64	해당없음	사람	효과 종류 등록 — 이름은 데이터 표에서 읽는다
+5b3ce66f6296	e29c45f68a7d	해당없음	사람	효과 종류 등록 — 이름은 데이터 표에서 읽는다

@@ -163,12 +163,12 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
             targetDeltaZ = Math.clamp(targetDeltaZ * 1.025, -1.0, 1.0);
             setDeltaMovement(vx() + (targetDeltaX - vx()) * 0.2, vy() + (targetDeltaY - vy()) * 0.2, vz() + (targetDeltaZ - vz()) * 0.2);
         }
-        Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-        if (hit != null) hitTargetOrDeflectSelf(hit);
-        if (isRemoved()) return;
-        checkInsideBlocks();
+        Hit hit = findHitOnMove();
         double nx = x() + vx(), ny = y() + vy(), nz = z() + vz();
         setPos(nx, ny, nz);
+        applyEffectsFromBlocks();
+        handlePortalIfInside();
+        if (hit != null && isAlive()) hitTargetOrDeflectSelf(hit);
         rotateTowardsMovement(0.5F);
         if (finalTarget != null && finalTarget.isAlive()) {
             if (flightSteps > 0) {
@@ -186,22 +186,6 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
                     if (axis == Dir.AXIS_X && bp.x() == tp.x() || axis == Dir.AXIS_Z && bp.z() == tp.z() || axis == Dir.AXIS_Y && bp.y() == tp.y()) selectNextMoveDirection(axis);
                 }
             }
-        }
-    }
-
-    /** ProjectileUtil.rotateTowardsMovement(entity, factor) */
-    private void rotateTowardsMovement(float factor) {
-        double mx = vx(), my = vy(), mz = vz();
-        if (mx * mx + my * my + mz * mz != 0.0) {
-            double h = Math.sqrt(mx * mx + mz * mz);
-            setYRot((float) (Mth.atan2(mz, mx) * (double) (180.0F / (float) Math.PI)) + 90.0F);
-            setXRot((float) (Mth.atan2(h, my) * (double) (180.0F / (float) Math.PI)) - 90.0F);
-            while (xRot() - xRotO < -180.0F) xRotO -= 360.0F;
-            while (xRot() - xRotO >= 180.0F) xRotO += 360.0F;
-            while (yRot() - yRotO < -180.0F) yRotO -= 360.0F;
-            while (yRot() - yRotO >= 180.0F) yRotO += 360.0F;
-            setXRot(xRotO + (xRot() - xRotO) * factor);
-            setYRot(yRotO + (yRot() - yRotO) * factor);
         }
     }
 

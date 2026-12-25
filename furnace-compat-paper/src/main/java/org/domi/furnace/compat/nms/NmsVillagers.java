@@ -87,7 +87,7 @@ public final class NmsVillagers {
 
     private static void same(String registry, NmsDefaultedRegistry<?> r) {
         List<String> have = new java.util.ArrayList<>();
-        r.holders().forEach(h -> have.add(h.key().location().toString()));
+        r.listElements().forEach(h -> have.add(h.key().location().toString()));
         List<String> want = Furnace.server().gameRegistries().builtIn(registry);
         if (!have.equals(want)) throw new IllegalStateException(registry + " differs from the server list: " + have + " vs " + want);
     }

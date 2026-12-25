@@ -46,7 +46,7 @@ public final class ItemComponents {
     public static final ItemComponent<Marker> INTANGIBLE_PROJECTILE = new ItemComponent<>("intangible_projectile", Marker.class);
 
     // ---- 문자열·목록·맵
-    /** 통을 여는 열쇠 이름(아이템 이름이 같아야 열린다). */
+    /** 통을 여는 열쇠 이름(아이템 이름이 같아야 열린다). 이름이 아닌 조건으로 잠겼으면 빈 글이고, 조건 전체는 {@code ItemComponent.raw("minecraft:lock")} 로 다룬다. */
     public static final ItemComponent<String> LOCK = new ItemComponent<>("lock", String.class);
     public static final ItemComponent<String> NOTE_BLOCK_SOUND = new ItemComponent<>("note_block_sound", String.class);
     /** 방패·깃발 바탕색(white, orange …). */

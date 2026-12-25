@@ -17,6 +17,7 @@ import org.domi.furnace.server.block.types.CauldronInteraction;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.BookEditing;
 import org.domi.furnace.server.entity.Cow;
+import org.domi.furnace.server.entity.Consumables;
 import org.domi.furnace.server.entity.ItemEffects;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
@@ -42,8 +43,9 @@ class ItemEffectsTest {
         assertEquals("minecraft:item.goat_horn.sound.2", seek.sound());
         Map<String, Object> inline = new LinkedHashMap<>();
         inline.put("sound_event", "minecraft:block.bell.use");
-        inline.put("use_duration", 20);
+        inline.put("use_duration", 1.0F);
         inline.put("range", 8.0F);
+        inline.put("description", "\"종\"");
         var custom = ItemEffects.instrumentOf(ItemTools.with(item("goat_horn", 1), "minecraft:instrument", inline));
         assertEquals(20, custom.useDuration());
         assertEquals(8.0F, custom.range());
@@ -62,7 +64,7 @@ class ItemEffectsTest {
         var played = new ArrayList<String>();
         var cooldown = new int[2];
         var actor = new BlockPlacementTest.Actor() {
-            @Override public void addCooldown(int itemId, int ticks) { cooldown[0] = itemId; cooldown[1] = ticks; }
+            @Override public void addCooldown(ItemStack stack, int ticks) { cooldown[0] = stack.itemId(); cooldown[1] = ticks; }
             @Override public void startUsingItem(int hand, int ticks) { played.add("use" + hand + ":" + ticks); }
             @Override public void awardStat(String s) { played.add(s); }
         };
@@ -148,13 +150,13 @@ class ItemEffectsTest {
         var dyed = ItemTools.with(item("leather_helmet", 1), "minecraft:dyed_color", Map.of("rgb", 255));
         a.hands[0] = dyed;
         var r = CauldronInteraction.WATER.get(dyed).interact(st, level, POS, a, 0, dyed);
-        assertEquals(ItemInteractionResult.sidedSuccess(false), r);
+        assertEquals(InteractionResult.SUCCESS, r);
         assertNull(ItemTools.component(a.hands[0], "minecraft:dyed_color"));
         assertEquals(List.of("minecraft:clean_armor"), a.stats);
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 색 없는 가죽 모자는 넘긴다
         var plain = item("leather_helmet", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND,
                 CauldronInteraction.WATER.get(plain).interact(level.getBlockState(POS), level, POS, a, 0, plain));
         // 깃발: 무늬 두 겹 → 한 겹, 3개 중 1개만 건넨다
         st = waterCauldron(level, 3);
@@ -173,7 +175,7 @@ class ItemEffectsTest {
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 패턴 없는 깃발은 넘긴다
         var bare = item("white_banner", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND,
                 CauldronInteraction.WATER.get(bare).interact(level.getBlockState(POS), level, POS, a, 0, bare));
         // 셜커 상자: 빨간 상자 → 무색 상자
         st = waterCauldron(level, 2);
@@ -193,14 +195,15 @@ class ItemEffectsTest {
         Lvl level = new Lvl();
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         var bottle = ItemTools.with(item("ominous_bottle", 1), "minecraft:ominous_bottle_amplifier", 3);
-        ItemEffects.ominousBottleDrunk(p, level, bottle);
+        p.currentLevel = level;
+        assertTrue(Consumables.finishUsing(p, bottle).isEmpty(), "다 마신다");
         var fx = p.vitals().activeEffects();
         assertEquals(1, fx.size());
         assertEquals(120000, fx.get(0).duration());
         assertEquals(3, fx.get(0).amplifier());
         assertFalse(fx.get(0).visible());
-        assertEquals(1, level.sounds.size());
-        assertTrue(level.sounds.get(0).startsWith("minecraft:item.ominous_bottle.dispose/players/1.0/1.0"));
+        assertEquals(1, level.sounds.stream().filter(s -> s.contains("ominous_bottle")).count());
+        assertTrue(level.sounds.contains("minecraft:item.ominous_bottle.dispose/players/1.0/1.0"), level.sounds.toString());
     }
 
     @Test

@@ -228,7 +228,7 @@ public final class VanillaPacketProbe {
             data(out, EntityDataSerializers.PARTICLE, p);
             data(out, EntityDataSerializers.PARTICLES, List.of(p, ParticleTypes.FLAME));
             send(out, true, "level_particles", new ClientboundLevelParticlesPacket(p, true, 1, 2, 3, 0.1F, 0.2F, 0.3F, 0.5F, 7));
-            send(out, true, "explode", new ClientboundExplodePacket(1, 2, 3, 4, List.of(new BlockPos(1, 2, 3)), null, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY, p, ParticleTypes.EXPLOSION, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE));
+            send(out, true, "explode", new ClientboundExplodePacket(new net.minecraft.world.phys.Vec3(1, 2, 3), java.util.Optional.empty(), p, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE));
         }
         var bar = new net.minecraft.server.level.ServerBossEvent(tr, net.minecraft.world.BossEvent.BossBarColor.GREEN, net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
         bar.setDarkenScreen(true);
@@ -245,8 +245,8 @@ public final class VanillaPacketProbe {
 
     private static List<ParticleOptions> particles(ItemStack item) {
         return List.of(ParticleTypes.FLAME, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
-                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1, 0.5F, 0), 2), new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, item),
-                new net.minecraft.core.particles.DustColorTransitionOptions(new org.joml.Vector3f(1, 0, 0), new org.joml.Vector3f(0, 0, 1), 1),
+                new net.minecraft.core.particles.DustParticleOptions(0xFF8000, 2), new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, item),
+                new net.minecraft.core.particles.DustColorTransitionOptions(0xFF0000, 0x0000FF, 1),
                 net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0x80FF0000), new net.minecraft.core.particles.SculkChargeParticleOptions(0.5F),
                 new net.minecraft.core.particles.ShriekParticleOption(4),
                 new net.minecraft.core.particles.VibrationParticleOption(new net.minecraft.world.level.gameevent.BlockPositionSource(new BlockPos(1, 2, 3)), 20));
@@ -282,7 +282,7 @@ public final class VanillaPacketProbe {
     static RegistryAccess registryAccess() {
         var lookup = VanillaRegistries.createLookup();
         Map<ResourceKey<?>, Registry<?>> data = new HashMap<>();
-        lookup.listRegistries().forEach(k -> {
+        lookup.listRegistryKeys().forEach(k -> {
             ResourceKey key = k;
             if (BuiltInRegistries.REGISTRY.containsKey(key.location())) return;
             net.minecraft.core.HolderLookup.RegistryLookup rl = lookup.lookupOrThrow(key);

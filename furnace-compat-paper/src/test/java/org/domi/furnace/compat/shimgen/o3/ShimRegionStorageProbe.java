@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
-import ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread;
+import ca.spottedleaf.concurrentutil.util.Priority;
+import ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -177,18 +177,16 @@ public final class ShimRegionStorageProbe {
         Path region = tmp.resolve("own").resolve("region");
         ChunkPos pos = new ChunkPos(40, -7), none = new ChunkPos(900, 900);
         ChunkStorage cs = new ChunkStorage(info, region, net.minecraft.util.datafix.DataFixers.getDataFixer(), false);
-        CompletableFuture<Void> w = call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, tag(pos, "own"));
+        CompletableFuture<Void> w = call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, java.util.function.Supplier.class}, pos, (java.util.function.Supplier<CompoundTag>) () -> tag(pos, "own"));
         w.get(60, TimeUnit.SECONDS);
         CompletableFuture<Optional<CompoundTag>> r = call(cs, ChunkStorage.class, "read", new Class<?>[] {ChunkPos.class}, pos);
         check("own chunk storage", "own", mark(r.get(60, TimeUnit.SECONDS).orElse(null)));
         r = call(cs, ChunkStorage.class, "read", new Class<?>[] {ChunkPos.class}, none);
         check("own chunk storage, missing", true, r.get(60, TimeUnit.SECONDS).isEmpty());
-        try {
-            call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, tag(none, "wrong"));
-            OUT.add("mismatched coordinates were stored");
-        } catch (IllegalArgumentException expected) {
-            // Paper: 좌표가 다른 청크 NBT 는 거절
-        }
+        // Paper: 좌표가 다른 청크 NBT 는 거절 — 1.21.3 은 던지지 않고 실패한 future 를 준다
+        CompletableFuture<Void> wrong = call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, java.util.function.Supplier.class}, pos,
+                (java.util.function.Supplier<CompoundTag>) () -> tag(none, "wrong"));
+        check("mismatched coordinates", IllegalArgumentException.class, wrong.isCompletedExceptionally() ? wrong.exceptionNow().getClass() : null);
         check("storage info", info, call(cs, ChunkStorage.class, "storageInfo", new Class<?>[0]));
         call(cs, ChunkStorage.class, "flushWorker", new Class<?>[0]);
         check("own file", true, Files.isRegularFile(region.resolve("r.1.-1.mca")));
@@ -250,7 +248,7 @@ public final class ShimRegionStorageProbe {
         check("server reads the write", "by storage", sw.readStoredAsync(0, pos.x, pos.z).get(60, TimeUnit.SECONDS).getString("probe"));
         write(file, second, nbt(tag(second, "by file")));
         check("read back through the storage", "by file", mark(st.read(second)));
-        map.write(second, tag(second, "by map"));
+        map.write(second, () -> tag(second, "by map"));
         map.flushWorker();
         check("chunk map write", "by map", mark(st.read(second)));
         st.write(second, null);
@@ -268,22 +266,22 @@ public final class ShimRegionStorageProbe {
         // 관심 지점 저장소
         var poi = level.getPoiManager();
         ChunkPos p = new ChunkPos(-9, 12);
-        check("poi: nothing stored", null, poi.moonrise$read(p.x, p.z));
-        poi.moonrise$write(p.x, p.z, tag(p, "poi"));
-        check("poi: read after write", "poi", mark(poi.moonrise$read(p.x, p.z)));
+        check("poi: nothing stored", null, MoonriseRegionFileIO.loadData(level, p.x, p.z, MoonriseRegionFileIO.RegionFileType.POI_DATA, Priority.NORMAL));
+        MoonriseRegionFileIO.scheduleSave(level, p.x, p.z, tag(p, "poi"), MoonriseRegionFileIO.RegionFileType.POI_DATA);
+        check("poi: read after write", "poi", mark(MoonriseRegionFileIO.loadData(level, p.x, p.z, MoonriseRegionFileIO.RegionFileType.POI_DATA, Priority.NORMAL)));
         check("poi storage", "poi", mark(poi.moonrise$getRegionStorage().read(p)));
         check("poi: on the server", "poi", sw.readStoredAsync(1, p.x, p.z).get(60, TimeUnit.SECONDS).getString("probe"));
         check("poi: no pending work", false, call(poi, net.minecraft.world.level.chunk.storage.SectionStorage.class, "hasWork", new Class<?>[0]));
 
         // moonrise 저장 길: 세 종류, 뒤에 부른 읽기가 앞선 저장을 본다
-        for (var type : List.of(RegionFileIOThread.RegionFileType.ENTITY_DATA, RegionFileIOThread.RegionFileType.POI_DATA)) {
-            RegionFileIOThread.scheduleSave(level, 7, 7, tag(new ChunkPos(7, 7), type.name()), type);
-            check("scheduled save", type.name(), mark(RegionFileIOThread.loadData(level, 7, 7, type, PrioritisedExecutor.Priority.BLOCKING)));
-            RegionFileIOThread.scheduleSave(level, 7, 7, null, type, PrioritisedExecutor.Priority.HIGH);
-            check("scheduled removal", null, RegionFileIOThread.loadData(level, 7, 7, type, PrioritisedExecutor.Priority.BLOCKING));
+        for (var type : List.of(MoonriseRegionFileIO.RegionFileType.ENTITY_DATA, MoonriseRegionFileIO.RegionFileType.POI_DATA)) {
+            MoonriseRegionFileIO.scheduleSave(level, 7, 7, tag(new ChunkPos(7, 7), type.name()), type);
+            check("scheduled save", type.name(), mark(MoonriseRegionFileIO.loadData(level, 7, 7, type, Priority.BLOCKING)));
+            MoonriseRegionFileIO.scheduleSave(level, 7, 7, null, type, Priority.HIGH);
+            check("scheduled removal", null, MoonriseRegionFileIO.loadData(level, 7, 7, type, Priority.BLOCKING));
         }
-        RegionFileIOThread.flush();
-        RegionFileIOThread.flushRegionStorages(level);
+        MoonriseRegionFileIO.flush(net.minecraft.server.MinecraftServer.getServer());
+        MoonriseRegionFileIO.flushRegionStorages(level);
 
         // 월드를 내린 뒤 파일이 온전한가(서버와 같은 파일을 따로 연 곳이 없다)
         check("unloaded", true, Bukkit.unloadWorld(world, false));

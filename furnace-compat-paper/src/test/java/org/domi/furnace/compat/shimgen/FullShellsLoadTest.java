@@ -174,7 +174,7 @@ class FullShellsLoadTest {
             validate.invoke(r, key);   // 풀렸으면 통과
             nms.getMethod("freeze").invoke(r);
             assertEquals(true, frozen.get(r), "freeze() closes it again");
-            assertTrue(mapped.getMethod("holderOwner").invoke(r) != null);
+            assertTrue(Class.forName("net.minecraft.core.HolderLookup$RegistryLookup", false, cl).isInstance(r), "1.21.3: a registry is its own lookup");
         }
     }
 

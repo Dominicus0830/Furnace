@@ -16,6 +16,8 @@ public class TreeFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> HUGE_RED_MUSHROOM = key("huge_red_mushroom");
     public static final ResourceKey<ConfiguredFeature<?, ?>> OAK = key("oak");
     public static final ResourceKey<ConfiguredFeature<?, ?>> DARK_OAK = key("dark_oak");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_OAK = key("pale_oak");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_OAK_CREAKING = key("pale_oak_creaking");
     public static final ResourceKey<ConfiguredFeature<?, ?>> BIRCH = key("birch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> ACACIA = key("acacia");
     public static final ResourceKey<ConfiguredFeature<?, ?>> SPRUCE = key("spruce");

@@ -101,7 +101,9 @@ class FurnaceCookSpeedMultiplierTest {
             assertEquals(0, be.litDuration, c[0] + ": 연료 칸이 비면 0");
             be.items[1] = item("coal", 1);
             be.load(be.saveWithoutMetadata());
-            assertEquals(Integer.parseInt(c[2]), be.litDuration, c[0] + ": 불러올 때 남은 연료로 다시 잰다");
+            assertEquals(0, be.litDuration, c[0] + ": 불러올 때는 0");
+            be.tick(r.level());
+            assertEquals(Integer.parseInt(c[2]), be.litDuration, c[0] + ": 첫 틱에 남은 연료로 다시 잰다");
             be.items[1] = ItemStack.EMPTY;
             for (int i = 0; i < 1700; i++) be.tick(r.level());
             assertEquals(8, be.items[2].count(), c[0]);

@@ -151,6 +151,7 @@ public class FireworkRocketEntity extends Projectile {
     @Override
     public void tick() {
         super.tick();
+        Hit hit;
         if (entityData.get(DATA_ATTACHED_TO_TARGET) != null) {
             // 붙은 플레이어의 상태는 같은 region 스레드일 때만 바꾼다. 다른 region 이면 위치(volatile)만 따라가
             // 다음 틱 handOffEntities 가 로켓을 플레이어 region 으로 넘긴다(그 사이 가속은 빠진다).
@@ -164,10 +165,9 @@ public class FireworkRocketEntity extends Projectile {
                 double[] hand;
                 if (p.isFallFlying()) {
                     double[] look = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-                    double[] v = boost(p.flyVx, p.flyVy, p.flyVz, look[0], look[1], look[2]);
-                    p.flyVx = v[0];
-                    p.flyVy = v[1];
-                    p.flyVz = v[2];
+                    double[] v = p.motion().velocity();
+                    v = boost(v[0], v[1], v[2], look[0], look[1], look[2]);
+                    p.motion().setVelocity(v[0], v[1], v[2]);
                     hand = handAngle(p);
                 } else {
                     hand = new double[3];
@@ -176,6 +176,7 @@ public class FireworkRocketEntity extends Projectile {
                 double[] m = p.serverMovement();
                 setDeltaMovement(m[0], m[1], m[2]);
             }
+            hit = findHitOnMove();
         } else {
             if (!isShotAtAngle()) {
                 double d = horizontalCollision ? 1.0 : 1.15;
@@ -183,19 +184,16 @@ public class FireworkRocketEntity extends Projectile {
                 setDeltaMovement(vx(), vy() + 0.04, vz());
             }
             double dx = vx(), dy = vy(), dz = vz();
+            hit = findHitOnMove();   // 움직이기 전 자리에서
             move(MOVER_SELF, dx, dy, dz);
+            applyEffectsFromBlocks();
             setDeltaMovement(dx, dy, dz);
         }
-        if (!noPhysics) {
-            Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-            if (hit != null) {
-                hitTargetOrDeflectSelf(hit);
-                hasImpulse = true;
-            }
+        if (!noPhysics && isAlive() && hit != null) {
+            hitTargetOrDeflectSelf(hit);
+            hasImpulse = true;
         }
-        double h = Math.sqrt(vx() * vx() + vz() * vz());
-        setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vx(), vz()) * (double) (180.0F / (float) Math.PI))));
-        setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vy(), h) * (double) (180.0F / (float) Math.PI))));
+        updateRotation();
         if (life == 0 && !isSilent()) level.playSound(null, x(), y(), z(), "minecraft:entity.firework_rocket.launch", "ambient", 3.0F, 1.0F);
         life++;
         if (life > lifetime && level.gameEvents().fireworkExplode(this)) explode();   // Bukkit FireworkExplodeEvent

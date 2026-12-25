@@ -1,4 +1,4 @@
-// 바닐라 ThrownEnderpearl: 던진 엔더 진주. 맞은 자리로 주인이 순간이동한다. 플레이어 주인만 낙하 피해 5 를 받고 5% 확률로 엔더마이트가 나온다.
+// 바닐라 ThrownEnderpearl: 던진 엔더 진주. 맞은 자리로 주인이 순간이동한다(다른 차원에 있어도). 플레이어 주인만 피해 5 를 받고 5% 확률로 엔더마이트가 나온다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -9,16 +9,95 @@ public class ThrownEnderpearl extends ThrowableProjectile {
 
     @Override protected String defaultItem() { return "minecraft:ender_pearl"; }
 
-    /** ThrownEnderpearl.tick: 던진 플레이어가 죽어 있고 enderPearlsVanishOnDeath 면 사라진다. */
+    /** 청크를 다시 붙들 때까지 남은 틱(바닐라 ticketTimer). */
+    private long ticketTimer;
+
+    private static final int TICKET_RADIUS = 2, TICKET_TICKS = 40;
+
+    @Override
+    public void setOwner(Targetable o) {
+        deregisterFromCurrentOwner();
+        super.setOwner(o);
+        registerToCurrentOwner();
+    }
+
+    @Override
+    public void setOwnerUuid(java.util.UUID id) {
+        deregisterFromCurrentOwner();
+        super.setOwnerUuid(id);
+        registerToCurrentOwner();
+    }
+
+    private void deregisterFromCurrentOwner() {
+        if (getOwner() instanceof Player p) p.deregisterEnderPearl(this);
+    }
+
+    private void registerToCurrentOwner() {
+        if (getOwner() instanceof Player p) p.registerEnderPearl(this);
+    }
+
+    /** 같은 레벨에 없으면 다른 레벨에서도 찾는다. 플레이어가 아닌 주인은 스레드가 달라 같은 레벨에서만 찾는다. */
+    @Override
+    protected Targetable findOwner(java.util.UUID id) {
+        Targetable here = super.findOwner(id);
+        return here != null ? here : level.onlinePlayer(id);
+    }
+
+    /** ThrownEnderpearl.tick: 던진 플레이어가 죽어 있고 그쪽 월드의 enderPearlsVanishOnDeath 면 사라진다. 나는 동안 둘레 청크를 붙든다. */
     @Override
     public void tick() {
-        Targetable o = lastOwner();
-        if (o == null) o = getOwner();   // 디스크에서 UUID 만 읽은 진주: 같은 레벨에서 찾는다
-        if (o instanceof Player p && !p.isDisconnected() && !p.isAlive() && level.gameRule("enderPearlsVanishOnDeath")) {
+        int cx = floor(x()) >> 4, cz = floor(z()) >> 4;
+        Player p = getOwner() instanceof Player o && !o.isDisconnected() ? o : null;
+        if (p != null && !p.isAlive() && (p.currentLevel == null ? level : p.currentLevel).gameRule("enderPearlsVanishOnDeath")) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-            return;
+        } else {
+            super.tick();
         }
-        super.tick();
+        if (!isAlive()) return;
+        int nx = floor(x()) >> 4, nz = floor(z()) >> 4;
+        if ((--ticketTimer <= 0L || cx != nx || cz != nz) && p != null) {
+            p.registerEnderPearl(this);
+            level.resetEmptyTime();
+            holdChunks(level, nx, nz);
+            ticketTimer = TICKET_TICKS - 1;
+        }
+    }
+
+    /** ServerPlayer.placeEnderPearlTicket: 진주 둘레 청크를 잠시 붙든다. */
+    static void holdChunks(ChunkLevel level, int cx, int cz) {
+        if (level instanceof org.domi.furnace.server.world.RegionLevel rl) rl.world().addTicket(cx, cz, TICKET_RADIUS, TICKET_TICKS);
+    }
+
+    /** ThrownEnderpearl.teleport: 어디로 옮겨지든 도착한 자리에 포털 티켓을 둔다. */
+    @Override
+    protected void afterDimensionArrival() {
+        if (level instanceof org.domi.furnace.server.world.RegionLevel rl) rl.world().placePortalTicket(floor(x()), floor(z()));
+    }
+
+    /** 엔드에서 오버월드로는 주인이 크레딧을 본 뒤에만 간다. */
+    @Override
+    public boolean canTeleport(String from, String to) {
+        return super.canTeleport(from, to)
+                && !(from.equals("minecraft:the_end") && to.equals("minecraft:overworld") && getOwner() instanceof Player p && !p.seenCredits);
+    }
+
+    /** 엔드 관문에 닿으면 주인이 닿은 것으로 친다(enter_block 발전 과제). */
+    @Override
+    protected void onInsideBlock(int state) {
+        super.onInsideBlock(state);
+        if (!(org.domi.furnace.server.block.B.behavior(state) instanceof org.domi.furnace.server.block.types.EndGatewayBlock) || !(getOwner() instanceof Player p)) return;
+        p.runOnOwner(() -> {
+            var adv = p.advancements();
+            if (adv != null && adv.hasListeners("minecraft:enter_block") && level instanceof org.domi.furnace.server.world.RegionLevel rl) {
+                adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(rl.world().blockRegistry(), state));
+            }
+        });
+    }
+
+    @Override
+    protected void onRemoval(RemovalReason reason) {
+        if (reason != RemovalReason.UNLOADED_WITH_PLAYER) deregisterFromCurrentOwner();
+        super.onRemoval(reason);
     }
 
     @Override
@@ -39,44 +118,66 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         }
         if (isRemoved()) return;
         Targetable owner = getOwner();
-        // isAllowedToTeleportOwner(같은 차원): 생물은 살아 있고 자고 있지 않을 때, 그 밖의 엔티티는 살아 있을 때
-        if (owner instanceof Player p && !p.isDisconnected() && p.isAlive() && !p.isSleeping()) {
-            if (p.vehicle() != null) Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            // Paper: 순간이동(PlayerTeleportEvent ENDER_PEARL)을 먼저 하고, 취소되면 진주만 사라진다 — 엔더마이트는 도착한 자리에
-            var at = p.pearlTeleport(x(), y(), z());
-            if (at == null) {
-                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
-                return;
-            }
-            if (random.nextFloat() < 0.05F && level.gameRule("doMobSpawning") && at.dimension().equals(p.dimension())) {
-                Endermite mite = new Endermite(level, level.nextEntityId());
-                mite.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
-                level.addFreshEntity(mite);
-            }
-            p.vitals().resetFallDistance();
-            p.vitals().resetCurrentImpulseContext();
-            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F));   // Paper fall().customEventDamager(this)
-            playTeleportSound();
+        // isAllowedToTeleportOwner: 살아 있고 자고 있지 않을 때. 플레이어는 다른 차원에 있어도 된다. 옮길 자리는 맞기 직전(이번 틱을 시작한) 자리다
+        if (owner instanceof Player p) {
+            if (!p.isDisconnected()) teleportPlayer(p);
         } else if (owner instanceof Entity e && (e instanceof LivingEntity le ? le.isAlive() && !le.isSleeping() : e.isAlive())) {
-            // 1.21.1: 플레이어가 아닌 주인은 순간이동·낙하 거리 초기화·소리만(엔더마이트·낙하 피해 없음)
             if (e.vehicle() != null) Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            // Paper Entity.changeDimension: EntityTeleportEvent 가 정한 자리로, 속도는 그대로. 취소해도 낙하 거리와 소리는 간다
-            var to = level.gameEvents().entityChangeDimension(e, new org.domi.furnace.server.plugin.GameEvents.Arrival(e.dimensionKey(), x(), y(), z(), e.yRot(), e.xRot(),
+            // Paper Entity.teleport: EntityTeleportEvent 가 정한 자리로, 속도는 그대로. 취소하면 낙하 거리는 두고 소리만 난다
+            var to = level.gameEvents().entityChangeDimension(e, new org.domi.furnace.server.plugin.GameEvents.Arrival(e.dimensionKey(), xOld, yOld, zOld, e.yRot(), e.xRot(),
                     e.vx(), e.vy(), e.vz()), null, false);
             if (to != null && !e.isRemoved()) {
                 if (to.dimension().equals(e.dimensionKey())) {
-                    e.moveTo(to.x(), to.y(), to.z(), to.yaw(), e.xRot());
-                    e.setDeltaMovement(to.vx(), to.vy(), to.vz());
+                    e.teleportSameDimension(new TeleportTransition(level, to.x(), to.y(), to.z(), to.vx(), to.vy(), to.vz(), to.yaw(), to.pitch()));
                 } else {
-                    e.changeDimensionTo(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.vx(), to.vy(), to.vz(), () -> { });
+                    e.changeDimensionTo(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch(), to.vx(), to.vy(), to.vz(), () -> { });
                 }
+                e.resetFallDistance();
             }
-            e.resetFallDistance();
-            playTeleportSound();
+            playTeleportSound(level, xOld, yOld, zOld);
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
-    /** ThrownEnderpearl.playSound: 진주 자리에서 플레이어 순간이동 소리. */
-    private void playTeleportSound() { level.playSound(null, x(), y(), z(), "minecraft:entity.player.teleport", "players", 1.0F, 1.0F); }
+    /**
+     * 플레이어 주인: 진주가 있는 차원의 자리로 옮기고, 닿은 뒤 엔더마이트·포털 대기·낙하 거리·피해 5·소리. 주인이 다른 region 이나 다른 차원에 있으면 그
+     * 스레드에서 한다 — 진주는 기다리지 않고 사라진다. 순간이동(PlayerTeleportEvent ENDER_PEARL)이 취소되면 아무 일도 없다(Paper).
+     */
+    private void teleportPlayer(Player p) {
+        double ox = xOld, oy = yOld, oz = zOld;
+        String dimension = level.dimension();
+        boolean mite = random.nextFloat() < 0.05F && level.gameRule("doMobSpawning"), cooldown = isOnPortalCooldown();
+        p.runOnOwner(() -> {
+            if (p.isDisconnected() || !p.isAlive() || p.isSleeping()) return;
+            if (p.vehicle() != null) Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
+            p.pearlTeleport(dimension, ox, oy, oz, () -> {
+                if (mite) spawnMite(p.x(), p.y(), p.z(), p.yaw(), p.pitch());
+                if (cooldown) p.setPortalCooldown();
+                p.vitals().resetFallDistance();
+                p.vitals().resetCurrentImpulseContext();
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this),
+                        () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("ender_pearl"), 5.0F));   // Paper enderPearl().customEventDamager(this)
+                atPearl(ox, oz, l -> playTeleportSound(l, ox, oy, oz));
+            });
+        });
+    }
+
+    private void spawnMite(double mx, double my, double mz, float yaw, float pitch) {
+        atPearl(mx, mz, l -> {
+            Endermite mite = new Endermite(l, l.nextEntityId());
+            mite.moveTo(mx, my, mz, yaw, pitch);
+            l.addFreshEntity(mite);
+        });
+    }
+
+    /** 진주가 있던 레벨에서: 지금 그 region 스레드면 곧바로, 아니면 그 칸의 주인에게 넘긴다. */
+    private void atPearl(double bx, double bz, java.util.function.Consumer<ChunkLevel> task) {
+        if (level.isOwnerThread()) task.accept(level);
+        else level.runAtEntityOwner(bx, bz, task);
+    }
+
+    /** ThrownEnderpearl.playSound: 맞기 직전 자리에서 플레이어 순간이동 소리. */
+    private static void playTeleportSound(ChunkLevel level, double x, double y, double z) {
+        level.playSound(null, x, y, z, "minecraft:entity.player.teleport", "players", 1.0F, 1.0F);
+    }
 }

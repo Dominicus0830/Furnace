@@ -133,14 +133,6 @@ public final class ShimLoginProbe {
             check(out, "same account again", "allowed Twice online=false", server.onGlobal(() -> login(list, same)));
             server.tickUntil(() -> Bukkit.getPlayer(a.uuid()) == null, "old connection left");
             check(out, "old one is kicked before the login event", "kick Twice DUPLICATE_LOGIN", LOG.isEmpty() ? "" : LOG.get(0));
-
-            var b = server.join("Done");
-            server.awaitPlayersTicking();
-            server.onGlobal(() -> {
-                var sp = list.getPlayer(b.uuid());
-                list.onPlayerJoinFinish(sp, (net.minecraft.server.level.ServerLevel) sp.level(), "local");
-                return null;
-            });
         } catch (Throwable t) {
             var trace = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(trace));

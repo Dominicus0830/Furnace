@@ -14,7 +14,6 @@ import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.LevelServices;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.types.RespawnAnchorBlock;
@@ -188,11 +187,11 @@ class RespawnFinderTest {
         int st = nether.getBlockState(A);
         Hit hit = new Hit(A, Dir.UP, 0.5, -59.0, 0.5, false);
         assertEquals(InteractionResult.PASS, B.behavior(st).useWithoutItem(st, nether, A, a, hit), "충전 0 이면 넘긴다");
-        assertEquals(ItemInteractionResult.CONSUME, B.behavior(st).useItemOn(a.hands[0], st, nether, A, a, 0, hit));
+        assertEquals(InteractionResult.SUCCESS, B.behavior(st).useItemOn(a.hands[0], st, nether, A, a, 0, hit));
         assertEquals(1, a.hands[0].count());
         st = nether.getBlockState(A);
         assertEquals(1, RespawnAnchorBlock.charge(st));
-        assertEquals(InteractionResult.SUCCESS, B.behavior(st).useWithoutItem(st, nether, A, a, hit));
+        assertEquals(InteractionResult.SUCCESS_SERVER, B.behavior(st).useWithoutItem(st, nether, A, a, hit));
         assertEquals(A, a.spawn);
         assertEquals("minecraft:the_nether", a.dim);
         assertTrue(nether.sounds.contains("minecraft:block.respawn_anchor.set_spawn"));
@@ -202,7 +201,7 @@ class RespawnFinderTest {
         var over = new Lvl("minecraft:overworld");
         over.setBlock(A, anchor(1), 3);
         int os = over.getBlockState(A);
-        assertEquals(InteractionResult.CONSUME, B.behavior(os).useWithoutItem(os, over, A, a, hit));
+        assertEquals(InteractionResult.SUCCESS, B.behavior(os).useWithoutItem(os, over, A, a, hit));
         assertFalse(B.is(over.getBlockState(A), "minecraft:respawn_anchor"), "오버월드에서 쓰면 터져 없어진다");
         assertEquals(1, a.setCalls);
     }

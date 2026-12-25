@@ -7,6 +7,7 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.BlockEntity;
 import org.domi.furnace.server.block.entity.StructureBlockEntity;
@@ -23,7 +24,7 @@ public class StructureBlock extends BaseEntityBlock {
     /** usedBy: 블록 엔티티가 있고 권한 있는 크리에이티브면 소비(화면은 클라이언트가 연다), 아니면 넘긴다. */
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        return level.getBlockEntity(pos) instanceof StructureBlockEntity && player.canUseGameMasterBlocks() ? InteractionResult.CONSUME : InteractionResult.PASS;
+        return level.getBlockEntity(pos) instanceof StructureBlockEntity && player.canUseGameMasterBlocks() ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     /** setPlacedBy: 놓은 이의 이름이 작성자. */
@@ -35,7 +36,7 @@ public class StructureBlock extends BaseEntityBlock {
 
     /** 신호가 새로 들어오면 모드별 동작(저장 → 메모리 템플릿만 갱신, 불러오기 → 놓기, 모서리 → 저장소에서 빼기), 꺼지면 powered 해제. */
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (!(level.getBlockEntity(pos) instanceof StructureBlockEntity be)) return;
         boolean signal = level.hasNeighborSignal(pos);
         boolean was = be.isPowered();

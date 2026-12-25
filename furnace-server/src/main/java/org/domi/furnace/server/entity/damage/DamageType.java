@@ -46,6 +46,8 @@ public final class DamageType {
     public static final DamageType MAGIC = require("magic");
     public static final DamageType MOB_ATTACK = require("mob_attack");
     public static final DamageType PLAYER_ATTACK = require("player_attack");
+    /** 철퇴로 내려찍기(1.21.3 MaceItem.getDamageSource). */
+    public static final DamageType MACE_SMASH = require("mace_smash");
     public static final DamageType ARROW = require("arrow");
     public static final DamageType EXPLOSION = require("explosion");
     public static final DamageType PLAYER_EXPLOSION = require("player_explosion");

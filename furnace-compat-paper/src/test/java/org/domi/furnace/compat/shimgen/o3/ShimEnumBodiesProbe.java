@@ -100,7 +100,7 @@ public final class ShimEnumBodiesProbe {
     @SuppressWarnings("unchecked")
     static void tables(List<String> out) throws Exception {
         var compost = (it.unimi.dsi.fastutil.objects.Object2FloatMap<Object>) field("net.minecraft.world.level.block.ComposterBlock", "COMPOSTABLES");
-        check(out, "compost entries", 101, compost.size());
+        check(out, "compost entries", 106, compost.size());
         check(out, "wheat", 0.65F, compost.getFloat(net.minecraft.world.item.Items.WHEAT));
         check(out, "stone", -1F, compost.getFloat(net.minecraft.world.item.Items.STONE));
         var skulls = (java.util.Map<String, Object>) field("net.minecraft.world.level.block.SkullBlock$Type", "TYPES");

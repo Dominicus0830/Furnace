@@ -3,7 +3,7 @@ package net.minecraft.world.item;
 import org.domi.furnace.compat.nms.NmsItems;
 
 /**
- * 아이템 상수(Mojang 이름 shim, N0). 바닐라 1.21.1 아이템 레지스트리 순서 그대로(1333개, 바닐라 클래스의 같은 타입 필드 수와 같다),
+ * 아이템 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 아이템 레지스트리 순서 그대로(1375개, 바닐라 클래스의 같은 타입 필드 수와 같다),
  * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).
  * 값은 {@link NmsItems} 표의 같은 객체라 {@code ==} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -54,6 +54,7 @@ public final class Items {
     public static final Item ACACIA_PLANKS = NmsItems.get("minecraft:acacia_planks");
     public static final Item CHERRY_PLANKS = NmsItems.get("minecraft:cherry_planks");
     public static final Item DARK_OAK_PLANKS = NmsItems.get("minecraft:dark_oak_planks");
+    public static final Item PALE_OAK_PLANKS = NmsItems.get("minecraft:pale_oak_planks");
     public static final Item MANGROVE_PLANKS = NmsItems.get("minecraft:mangrove_planks");
     public static final Item BAMBOO_PLANKS = NmsItems.get("minecraft:bamboo_planks");
     public static final Item CRIMSON_PLANKS = NmsItems.get("minecraft:crimson_planks");
@@ -66,6 +67,7 @@ public final class Items {
     public static final Item ACACIA_SAPLING = NmsItems.get("minecraft:acacia_sapling");
     public static final Item CHERRY_SAPLING = NmsItems.get("minecraft:cherry_sapling");
     public static final Item DARK_OAK_SAPLING = NmsItems.get("minecraft:dark_oak_sapling");
+    public static final Item PALE_OAK_SAPLING = NmsItems.get("minecraft:pale_oak_sapling");
     public static final Item MANGROVE_PROPAGULE = NmsItems.get("minecraft:mangrove_propagule");
     public static final Item BEDROCK = NmsItems.get("minecraft:bedrock");
     public static final Item SAND = NmsItems.get("minecraft:sand");
@@ -149,6 +151,7 @@ public final class Items {
     public static final Item JUNGLE_LOG = NmsItems.get("minecraft:jungle_log");
     public static final Item ACACIA_LOG = NmsItems.get("minecraft:acacia_log");
     public static final Item CHERRY_LOG = NmsItems.get("minecraft:cherry_log");
+    public static final Item PALE_OAK_LOG = NmsItems.get("minecraft:pale_oak_log");
     public static final Item DARK_OAK_LOG = NmsItems.get("minecraft:dark_oak_log");
     public static final Item MANGROVE_LOG = NmsItems.get("minecraft:mangrove_log");
     public static final Item MANGROVE_ROOTS = NmsItems.get("minecraft:mangrove_roots");
@@ -163,6 +166,7 @@ public final class Items {
     public static final Item STRIPPED_ACACIA_LOG = NmsItems.get("minecraft:stripped_acacia_log");
     public static final Item STRIPPED_CHERRY_LOG = NmsItems.get("minecraft:stripped_cherry_log");
     public static final Item STRIPPED_DARK_OAK_LOG = NmsItems.get("minecraft:stripped_dark_oak_log");
+    public static final Item STRIPPED_PALE_OAK_LOG = NmsItems.get("minecraft:stripped_pale_oak_log");
     public static final Item STRIPPED_MANGROVE_LOG = NmsItems.get("minecraft:stripped_mangrove_log");
     public static final Item STRIPPED_CRIMSON_STEM = NmsItems.get("minecraft:stripped_crimson_stem");
     public static final Item STRIPPED_WARPED_STEM = NmsItems.get("minecraft:stripped_warped_stem");
@@ -173,6 +177,7 @@ public final class Items {
     public static final Item STRIPPED_ACACIA_WOOD = NmsItems.get("minecraft:stripped_acacia_wood");
     public static final Item STRIPPED_CHERRY_WOOD = NmsItems.get("minecraft:stripped_cherry_wood");
     public static final Item STRIPPED_DARK_OAK_WOOD = NmsItems.get("minecraft:stripped_dark_oak_wood");
+    public static final Item STRIPPED_PALE_OAK_WOOD = NmsItems.get("minecraft:stripped_pale_oak_wood");
     public static final Item STRIPPED_MANGROVE_WOOD = NmsItems.get("minecraft:stripped_mangrove_wood");
     public static final Item STRIPPED_CRIMSON_HYPHAE = NmsItems.get("minecraft:stripped_crimson_hyphae");
     public static final Item STRIPPED_WARPED_HYPHAE = NmsItems.get("minecraft:stripped_warped_hyphae");
@@ -183,6 +188,7 @@ public final class Items {
     public static final Item JUNGLE_WOOD = NmsItems.get("minecraft:jungle_wood");
     public static final Item ACACIA_WOOD = NmsItems.get("minecraft:acacia_wood");
     public static final Item CHERRY_WOOD = NmsItems.get("minecraft:cherry_wood");
+    public static final Item PALE_OAK_WOOD = NmsItems.get("minecraft:pale_oak_wood");
     public static final Item DARK_OAK_WOOD = NmsItems.get("minecraft:dark_oak_wood");
     public static final Item MANGROVE_WOOD = NmsItems.get("minecraft:mangrove_wood");
     public static final Item CRIMSON_HYPHAE = NmsItems.get("minecraft:crimson_hyphae");
@@ -194,6 +200,7 @@ public final class Items {
     public static final Item ACACIA_LEAVES = NmsItems.get("minecraft:acacia_leaves");
     public static final Item CHERRY_LEAVES = NmsItems.get("minecraft:cherry_leaves");
     public static final Item DARK_OAK_LEAVES = NmsItems.get("minecraft:dark_oak_leaves");
+    public static final Item PALE_OAK_LEAVES = NmsItems.get("minecraft:pale_oak_leaves");
     public static final Item MANGROVE_LEAVES = NmsItems.get("minecraft:mangrove_leaves");
     public static final Item AZALEA_LEAVES = NmsItems.get("minecraft:azalea_leaves");
     public static final Item FLOWERING_AZALEA_LEAVES = NmsItems.get("minecraft:flowering_azalea_leaves");
@@ -256,9 +263,12 @@ public final class Items {
     public static final Item TWISTING_VINES = NmsItems.get("minecraft:twisting_vines");
     public static final Item SUGAR_CANE = NmsItems.get("minecraft:sugar_cane");
     public static final Item KELP = NmsItems.get("minecraft:kelp");
-    public static final Item MOSS_CARPET = NmsItems.get("minecraft:moss_carpet");
     public static final Item PINK_PETALS = NmsItems.get("minecraft:pink_petals");
+    public static final Item MOSS_CARPET = NmsItems.get("minecraft:moss_carpet");
     public static final Item MOSS_BLOCK = NmsItems.get("minecraft:moss_block");
+    public static final Item PALE_MOSS_CARPET = NmsItems.get("minecraft:pale_moss_carpet");
+    public static final Item PALE_HANGING_MOSS = NmsItems.get("minecraft:pale_hanging_moss");
+    public static final Item PALE_MOSS_BLOCK = NmsItems.get("minecraft:pale_moss_block");
     public static final Item HANGING_ROOTS = NmsItems.get("minecraft:hanging_roots");
     public static final Item BIG_DRIPLEAF = NmsItems.get("minecraft:big_dripleaf");
     public static final Item SMALL_DRIPLEAF = NmsItems.get("minecraft:small_dripleaf");
@@ -270,6 +280,7 @@ public final class Items {
     public static final Item ACACIA_SLAB = NmsItems.get("minecraft:acacia_slab");
     public static final Item CHERRY_SLAB = NmsItems.get("minecraft:cherry_slab");
     public static final Item DARK_OAK_SLAB = NmsItems.get("minecraft:dark_oak_slab");
+    public static final Item PALE_OAK_SLAB = NmsItems.get("minecraft:pale_oak_slab");
     public static final Item MANGROVE_SLAB = NmsItems.get("minecraft:mangrove_slab");
     public static final Item BAMBOO_SLAB = NmsItems.get("minecraft:bamboo_slab");
     public static final Item BAMBOO_MOSAIC_SLAB = NmsItems.get("minecraft:bamboo_mosaic_slab");
@@ -278,7 +289,7 @@ public final class Items {
     public static final Item STONE_SLAB = NmsItems.get("minecraft:stone_slab");
     public static final Item SMOOTH_STONE_SLAB = NmsItems.get("minecraft:smooth_stone_slab");
     public static final Item SANDSTONE_SLAB = NmsItems.get("minecraft:sandstone_slab");
-    public static final Item CUT_SANDSTONE_SLAB = NmsItems.get("minecraft:cut_sandstone_slab");
+    public static final Item CUT_STANDSTONE_SLAB = NmsItems.get("minecraft:cut_sandstone_slab");
     public static final Item PETRIFIED_OAK_SLAB = NmsItems.get("minecraft:petrified_oak_slab");
     public static final Item COBBLESTONE_SLAB = NmsItems.get("minecraft:cobblestone_slab");
     public static final Item BRICK_SLAB = NmsItems.get("minecraft:brick_slab");
@@ -310,6 +321,7 @@ public final class Items {
     public static final Item PURPUR_PILLAR = NmsItems.get("minecraft:purpur_pillar");
     public static final Item PURPUR_STAIRS = NmsItems.get("minecraft:purpur_stairs");
     public static final Item SPAWNER = NmsItems.get("minecraft:spawner");
+    public static final Item CREAKING_HEART = NmsItems.get("minecraft:creaking_heart");
     public static final Item CHEST = NmsItems.get("minecraft:chest");
     public static final Item CRAFTING_TABLE = NmsItems.get("minecraft:crafting_table");
     public static final Item FARMLAND = NmsItems.get("minecraft:farmland");
@@ -329,6 +341,7 @@ public final class Items {
     public static final Item ACACIA_FENCE = NmsItems.get("minecraft:acacia_fence");
     public static final Item CHERRY_FENCE = NmsItems.get("minecraft:cherry_fence");
     public static final Item DARK_OAK_FENCE = NmsItems.get("minecraft:dark_oak_fence");
+    public static final Item PALE_OAK_FENCE = NmsItems.get("minecraft:pale_oak_fence");
     public static final Item MANGROVE_FENCE = NmsItems.get("minecraft:mangrove_fence");
     public static final Item BAMBOO_FENCE = NmsItems.get("minecraft:bamboo_fence");
     public static final Item CRIMSON_FENCE = NmsItems.get("minecraft:crimson_fence");
@@ -401,6 +414,7 @@ public final class Items {
     public static final Item ACACIA_STAIRS = NmsItems.get("minecraft:acacia_stairs");
     public static final Item CHERRY_STAIRS = NmsItems.get("minecraft:cherry_stairs");
     public static final Item DARK_OAK_STAIRS = NmsItems.get("minecraft:dark_oak_stairs");
+    public static final Item PALE_OAK_STAIRS = NmsItems.get("minecraft:pale_oak_stairs");
     public static final Item MANGROVE_STAIRS = NmsItems.get("minecraft:mangrove_stairs");
     public static final Item BAMBOO_STAIRS = NmsItems.get("minecraft:bamboo_stairs");
     public static final Item BAMBOO_MOSAIC_STAIRS = NmsItems.get("minecraft:bamboo_mosaic_stairs");
@@ -702,6 +716,7 @@ public final class Items {
     public static final Item ACACIA_BUTTON = NmsItems.get("minecraft:acacia_button");
     public static final Item CHERRY_BUTTON = NmsItems.get("minecraft:cherry_button");
     public static final Item DARK_OAK_BUTTON = NmsItems.get("minecraft:dark_oak_button");
+    public static final Item PALE_OAK_BUTTON = NmsItems.get("minecraft:pale_oak_button");
     public static final Item MANGROVE_BUTTON = NmsItems.get("minecraft:mangrove_button");
     public static final Item BAMBOO_BUTTON = NmsItems.get("minecraft:bamboo_button");
     public static final Item CRIMSON_BUTTON = NmsItems.get("minecraft:crimson_button");
@@ -717,6 +732,7 @@ public final class Items {
     public static final Item ACACIA_PRESSURE_PLATE = NmsItems.get("minecraft:acacia_pressure_plate");
     public static final Item CHERRY_PRESSURE_PLATE = NmsItems.get("minecraft:cherry_pressure_plate");
     public static final Item DARK_OAK_PRESSURE_PLATE = NmsItems.get("minecraft:dark_oak_pressure_plate");
+    public static final Item PALE_OAK_PRESSURE_PLATE = NmsItems.get("minecraft:pale_oak_pressure_plate");
     public static final Item MANGROVE_PRESSURE_PLATE = NmsItems.get("minecraft:mangrove_pressure_plate");
     public static final Item BAMBOO_PRESSURE_PLATE = NmsItems.get("minecraft:bamboo_pressure_plate");
     public static final Item CRIMSON_PRESSURE_PLATE = NmsItems.get("minecraft:crimson_pressure_plate");
@@ -729,6 +745,7 @@ public final class Items {
     public static final Item ACACIA_DOOR = NmsItems.get("minecraft:acacia_door");
     public static final Item CHERRY_DOOR = NmsItems.get("minecraft:cherry_door");
     public static final Item DARK_OAK_DOOR = NmsItems.get("minecraft:dark_oak_door");
+    public static final Item PALE_OAK_DOOR = NmsItems.get("minecraft:pale_oak_door");
     public static final Item MANGROVE_DOOR = NmsItems.get("minecraft:mangrove_door");
     public static final Item BAMBOO_DOOR = NmsItems.get("minecraft:bamboo_door");
     public static final Item CRIMSON_DOOR = NmsItems.get("minecraft:crimson_door");
@@ -749,6 +766,7 @@ public final class Items {
     public static final Item ACACIA_TRAPDOOR = NmsItems.get("minecraft:acacia_trapdoor");
     public static final Item CHERRY_TRAPDOOR = NmsItems.get("minecraft:cherry_trapdoor");
     public static final Item DARK_OAK_TRAPDOOR = NmsItems.get("minecraft:dark_oak_trapdoor");
+    public static final Item PALE_OAK_TRAPDOOR = NmsItems.get("minecraft:pale_oak_trapdoor");
     public static final Item MANGROVE_TRAPDOOR = NmsItems.get("minecraft:mangrove_trapdoor");
     public static final Item BAMBOO_TRAPDOOR = NmsItems.get("minecraft:bamboo_trapdoor");
     public static final Item CRIMSON_TRAPDOOR = NmsItems.get("minecraft:crimson_trapdoor");
@@ -768,6 +786,7 @@ public final class Items {
     public static final Item ACACIA_FENCE_GATE = NmsItems.get("minecraft:acacia_fence_gate");
     public static final Item CHERRY_FENCE_GATE = NmsItems.get("minecraft:cherry_fence_gate");
     public static final Item DARK_OAK_FENCE_GATE = NmsItems.get("minecraft:dark_oak_fence_gate");
+    public static final Item PALE_OAK_FENCE_GATE = NmsItems.get("minecraft:pale_oak_fence_gate");
     public static final Item MANGROVE_FENCE_GATE = NmsItems.get("minecraft:mangrove_fence_gate");
     public static final Item BAMBOO_FENCE_GATE = NmsItems.get("minecraft:bamboo_fence_gate");
     public static final Item CRIMSON_FENCE_GATE = NmsItems.get("minecraft:crimson_fence_gate");
@@ -784,6 +803,7 @@ public final class Items {
     public static final Item HOPPER_MINECART = NmsItems.get("minecraft:hopper_minecart");
     public static final Item CARROT_ON_A_STICK = NmsItems.get("minecraft:carrot_on_a_stick");
     public static final Item WARPED_FUNGUS_ON_A_STICK = NmsItems.get("minecraft:warped_fungus_on_a_stick");
+    public static final Item PHANTOM_MEMBRANE = NmsItems.get("minecraft:phantom_membrane");
     public static final Item ELYTRA = NmsItems.get("minecraft:elytra");
     public static final Item OAK_BOAT = NmsItems.get("minecraft:oak_boat");
     public static final Item OAK_CHEST_BOAT = NmsItems.get("minecraft:oak_chest_boat");
@@ -799,6 +819,8 @@ public final class Items {
     public static final Item CHERRY_CHEST_BOAT = NmsItems.get("minecraft:cherry_chest_boat");
     public static final Item DARK_OAK_BOAT = NmsItems.get("minecraft:dark_oak_boat");
     public static final Item DARK_OAK_CHEST_BOAT = NmsItems.get("minecraft:dark_oak_chest_boat");
+    public static final Item PALE_OAK_BOAT = NmsItems.get("minecraft:pale_oak_boat");
+    public static final Item PALE_OAK_CHEST_BOAT = NmsItems.get("minecraft:pale_oak_chest_boat");
     public static final Item MANGROVE_BOAT = NmsItems.get("minecraft:mangrove_boat");
     public static final Item MANGROVE_CHEST_BOAT = NmsItems.get("minecraft:mangrove_chest_boat");
     public static final Item BAMBOO_RAFT = NmsItems.get("minecraft:bamboo_raft");
@@ -904,6 +926,7 @@ public final class Items {
     public static final Item ACACIA_SIGN = NmsItems.get("minecraft:acacia_sign");
     public static final Item CHERRY_SIGN = NmsItems.get("minecraft:cherry_sign");
     public static final Item DARK_OAK_SIGN = NmsItems.get("minecraft:dark_oak_sign");
+    public static final Item PALE_OAK_SIGN = NmsItems.get("minecraft:pale_oak_sign");
     public static final Item MANGROVE_SIGN = NmsItems.get("minecraft:mangrove_sign");
     public static final Item BAMBOO_SIGN = NmsItems.get("minecraft:bamboo_sign");
     public static final Item CRIMSON_SIGN = NmsItems.get("minecraft:crimson_sign");
@@ -915,6 +938,7 @@ public final class Items {
     public static final Item ACACIA_HANGING_SIGN = NmsItems.get("minecraft:acacia_hanging_sign");
     public static final Item CHERRY_HANGING_SIGN = NmsItems.get("minecraft:cherry_hanging_sign");
     public static final Item DARK_OAK_HANGING_SIGN = NmsItems.get("minecraft:dark_oak_hanging_sign");
+    public static final Item PALE_OAK_HANGING_SIGN = NmsItems.get("minecraft:pale_oak_hanging_sign");
     public static final Item MANGROVE_HANGING_SIGN = NmsItems.get("minecraft:mangrove_hanging_sign");
     public static final Item BAMBOO_HANGING_SIGN = NmsItems.get("minecraft:bamboo_hanging_sign");
     public static final Item CRIMSON_HANGING_SIGN = NmsItems.get("minecraft:crimson_hanging_sign");
@@ -942,6 +966,22 @@ public final class Items {
     public static final Item COMPASS = NmsItems.get("minecraft:compass");
     public static final Item RECOVERY_COMPASS = NmsItems.get("minecraft:recovery_compass");
     public static final Item BUNDLE = NmsItems.get("minecraft:bundle");
+    public static final Item WHITE_BUNDLE = NmsItems.get("minecraft:white_bundle");
+    public static final Item ORANGE_BUNDLE = NmsItems.get("minecraft:orange_bundle");
+    public static final Item MAGENTA_BUNDLE = NmsItems.get("minecraft:magenta_bundle");
+    public static final Item LIGHT_BLUE_BUNDLE = NmsItems.get("minecraft:light_blue_bundle");
+    public static final Item YELLOW_BUNDLE = NmsItems.get("minecraft:yellow_bundle");
+    public static final Item LIME_BUNDLE = NmsItems.get("minecraft:lime_bundle");
+    public static final Item PINK_BUNDLE = NmsItems.get("minecraft:pink_bundle");
+    public static final Item GRAY_BUNDLE = NmsItems.get("minecraft:gray_bundle");
+    public static final Item LIGHT_GRAY_BUNDLE = NmsItems.get("minecraft:light_gray_bundle");
+    public static final Item CYAN_BUNDLE = NmsItems.get("minecraft:cyan_bundle");
+    public static final Item PURPLE_BUNDLE = NmsItems.get("minecraft:purple_bundle");
+    public static final Item BLUE_BUNDLE = NmsItems.get("minecraft:blue_bundle");
+    public static final Item BROWN_BUNDLE = NmsItems.get("minecraft:brown_bundle");
+    public static final Item GREEN_BUNDLE = NmsItems.get("minecraft:green_bundle");
+    public static final Item RED_BUNDLE = NmsItems.get("minecraft:red_bundle");
+    public static final Item BLACK_BUNDLE = NmsItems.get("minecraft:black_bundle");
     public static final Item FISHING_ROD = NmsItems.get("minecraft:fishing_rod");
     public static final Item CLOCK = NmsItems.get("minecraft:clock");
     public static final Item SPYGLASS = NmsItems.get("minecraft:spyglass");
@@ -1009,8 +1049,8 @@ public final class Items {
     public static final Item GHAST_TEAR = NmsItems.get("minecraft:ghast_tear");
     public static final Item GOLD_NUGGET = NmsItems.get("minecraft:gold_nugget");
     public static final Item NETHER_WART = NmsItems.get("minecraft:nether_wart");
-    public static final Item POTION = NmsItems.get("minecraft:potion");
     public static final Item GLASS_BOTTLE = NmsItems.get("minecraft:glass_bottle");
+    public static final Item POTION = NmsItems.get("minecraft:potion");
     public static final Item SPIDER_EYE = NmsItems.get("minecraft:spider_eye");
     public static final Item FERMENTED_SPIDER_EYE = NmsItems.get("minecraft:fermented_spider_eye");
     public static final Item BLAZE_POWDER = NmsItems.get("minecraft:blaze_powder");
@@ -1095,6 +1135,7 @@ public final class Items {
     public static final Item WITHER_SKELETON_SPAWN_EGG = NmsItems.get("minecraft:wither_skeleton_spawn_egg");
     public static final Item WOLF_SPAWN_EGG = NmsItems.get("minecraft:wolf_spawn_egg");
     public static final Item ZOGLIN_SPAWN_EGG = NmsItems.get("minecraft:zoglin_spawn_egg");
+    public static final Item CREAKING_SPAWN_EGG = NmsItems.get("minecraft:creaking_spawn_egg");
     public static final Item ZOMBIE_SPAWN_EGG = NmsItems.get("minecraft:zombie_spawn_egg");
     public static final Item ZOMBIE_HORSE_SPAWN_EGG = NmsItems.get("minecraft:zombie_horse_spawn_egg");
     public static final Item ZOMBIE_VILLAGER_SPAWN_EGG = NmsItems.get("minecraft:zombie_villager_spawn_egg");
@@ -1104,6 +1145,7 @@ public final class Items {
     public static final Item WIND_CHARGE = NmsItems.get("minecraft:wind_charge");
     public static final Item WRITABLE_BOOK = NmsItems.get("minecraft:writable_book");
     public static final Item WRITTEN_BOOK = NmsItems.get("minecraft:written_book");
+    public static final Item BREEZE_ROD = NmsItems.get("minecraft:breeze_rod");
     public static final Item MACE = NmsItems.get("minecraft:mace");
     public static final Item ITEM_FRAME = NmsItems.get("minecraft:item_frame");
     public static final Item GLOW_ITEM_FRAME = NmsItems.get("minecraft:glow_item_frame");
@@ -1200,7 +1242,6 @@ public final class Items {
     public static final Item MUSIC_DISC_PRECIPICE = NmsItems.get("minecraft:music_disc_precipice");
     public static final Item DISC_FRAGMENT_5 = NmsItems.get("minecraft:disc_fragment_5");
     public static final Item TRIDENT = NmsItems.get("minecraft:trident");
-    public static final Item PHANTOM_MEMBRANE = NmsItems.get("minecraft:phantom_membrane");
     public static final Item NAUTILUS_SHELL = NmsItems.get("minecraft:nautilus_shell");
     public static final Item HEART_OF_THE_SEA = NmsItems.get("minecraft:heart_of_the_sea");
     public static final Item CROSSBOW = NmsItems.get("minecraft:crossbow");
@@ -1214,6 +1255,8 @@ public final class Items {
     public static final Item PIGLIN_BANNER_PATTERN = NmsItems.get("minecraft:piglin_banner_pattern");
     public static final Item FLOW_BANNER_PATTERN = NmsItems.get("minecraft:flow_banner_pattern");
     public static final Item GUSTER_BANNER_PATTERN = NmsItems.get("minecraft:guster_banner_pattern");
+    public static final Item FIELD_MASONED_BANNER_PATTERN = NmsItems.get("minecraft:field_masoned_banner_pattern");
+    public static final Item BORDURE_INDENTED_BANNER_PATTERN = NmsItems.get("minecraft:bordure_indented_banner_pattern");
     public static final Item GOAT_HORN = NmsItems.get("minecraft:goat_horn");
     public static final Item COMPOSTER = NmsItems.get("minecraft:composter");
     public static final Item BARREL = NmsItems.get("minecraft:barrel");
@@ -1343,5 +1386,4 @@ public final class Items {
     public static final Item OMINOUS_TRIAL_KEY = NmsItems.get("minecraft:ominous_trial_key");
     public static final Item VAULT = NmsItems.get("minecraft:vault");
     public static final Item OMINOUS_BOTTLE = NmsItems.get("minecraft:ominous_bottle");
-    public static final Item BREEZE_ROD = NmsItems.get("minecraft:breeze_rod");
 }

@@ -18,8 +18,6 @@ ref net.minecraft.server.ServerLinks$Entry
 ref net.minecraft.server.ServerLinks$KnownLinkType
   values
 ref net.minecraft.server.ServerLinks$UntrustedEntry
-# TODO(1.21.3 shim) ref net.minecraft.server.network.TextFilterClient
-# TODO(1.21.3 shim)   close
 ref net.minecraft.world.item.alchemy.PotionBrewing
   bootstrap
   addPotionMix
@@ -143,3 +141,4 @@ ref io.papermc.paper.tag.TagEventConfig
 ref net.minecraft.tags.TagEntry
 ref net.minecraft.tags.TagLoader
 ref net.minecraft.tags.TagLoader$EntryWithSource
+ref net.minecraft.tags.TagLoader$LoadResult

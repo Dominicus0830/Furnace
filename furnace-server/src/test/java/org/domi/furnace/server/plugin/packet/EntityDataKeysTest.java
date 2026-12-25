@@ -148,7 +148,7 @@ class EntityDataKeysTest {
         }
         assertEquals(EntityDataOwners767.OWNERS.keySet(), checked, "주인 표와 API 칸 목록이 같다");
         assertEquals(EntityDataIndex767.INDEX.size(), EntityDataKeys.all().size());
-        assertEquals(207, EntityDataKeys.all().size());
+        assertEquals(208, EntityDataKeys.all().size());
         assertEquals(31, EntityDataType.all().size());
         for (EntityDataType<?> t : EntityDataType.all()) assertSame(t, EntityData767.serializer(EntityData767.serializerId(t)));
     }
@@ -393,7 +393,7 @@ class EntityDataKeysTest {
                 if (i >= l.length || slots[i] != k) assertFalse(EntityData767.has(type, k), type + " 에 " + k);
             }
         }
-        assertEquals(130, types, "엔티티 종류 130개(플레이어 포함)");
+        assertEquals(150, types, "엔티티 종류 150개(플레이어 포함)");
         assertEquals(byOwner.keySet(), usedOwners, "쓰이지 않는 주인 부류가 없다");
     }
 

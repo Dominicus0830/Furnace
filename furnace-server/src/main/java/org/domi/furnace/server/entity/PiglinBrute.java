@@ -34,7 +34,7 @@ public class PiglinBrute extends AbstractPiglin {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 50.0).add(Attribute.MOVEMENT_SPEED, 0.35F).add(Attribute.ATTACK_DAMAGE, 7.0);
+        map.add(Attribute.MAX_HEALTH, 50.0).add(Attribute.MOVEMENT_SPEED, 0.35F).add(Attribute.ATTACK_DAMAGE, 7.0).add(Attribute.FOLLOW_RANGE, 12.0);
     }
 
     @Override

@@ -320,17 +320,8 @@ public class PlayerVitals {
             impulsePos = new double[3];
             for (int i = 0; i < 3; i++) impulsePos[i] = ipos.get(i) instanceof Number n ? n.doubleValue() : 0.0;
         }
-        if (tag.getBoolean("FallFlying")) {   // LivingEntity.readAdditionalSaveData — 서버 속도는 Motion 에서
+        if (tag.getBoolean("FallFlying")) {   // LivingEntity.readAdditionalSaveData
             player.setFallFlying(true);
-            var motion = tag.getList("Motion");
-            if (motion != null && motion.size() >= 3) {
-                double[] mv = new double[3];
-                for (int i = 0; i < 3; i++) {
-                    double d = motion.get(i) instanceof Number n ? n.doubleValue() : 0.0;
-                    mv[i] = Math.abs(d) > 10.0 ? 0.0 : d;
-                }
-                player.flyVx = mv[0]; player.flyVy = mv[1]; player.flyVz = mv[2];
-            }
         }
         invulnerableFlag = tag.getBoolean("Invulnerable");
         silent = tag.getBoolean("Silent");
@@ -867,7 +858,7 @@ public class PlayerVitals {
 
     /** 바닐라 Player.isInvulnerableTo(+ Entity): 무적 플래그(원인이 창조 모드 플레이어면 뚫린다)·게임룰(익사·낙하·불·동결 피해). */
     boolean isInvulnerableTo(DamageType type, Rider causing) {
-        if (player.changingDimension) return true;   // ServerPlayer.isInvulnerableTo: 차원을 옮기는 중
+        if (player.changingDimension && !type.key().equals("minecraft:ender_pearl")) return true;   // ServerPlayer.isInvulnerableTo: 차원을 옮기는 중(진주 피해만 받는다)
         if (invulnerableFlag && !type.bypassesInvulnerability() && !(causing instanceof Player c && c.vitals().instabuild())) return true;
         if (effects.containsKey(MobEffect.FIRE_RESISTANCE) && type.isFire()) return true;   // LivingEntity.hurt: 화염 저항
         if (EnchantEffects.immuneToDamage(player.equipment(EquipmentSlot.FEET), type.key())) return true;   // LivingEntity.isInvulnerableTo: 차가운 걸음
@@ -1009,18 +1000,19 @@ public class PlayerVitals {
         if (type.scalesWithDifficulty(causing instanceof LivingEntity) && env.difficulty(player.dimension()) == Difficulty.PEACEFUL) return null;
         float scaled = scaleForDifficulty(type, causing, amount);   // 난이도 배율은 한 번만(이벤트가 받는 값)
         boolean cooldown = invulnerableTime > invulnerableDuration / 2.0F;
+        float received = Math.max(scaled, 0.0f);   // 발전 과제에 넘기는 값
+        scaled = Float.isFinite(received) ? received : Float.MAX_VALUE;
         if (cooldown && scaled <= lastHurt) return null;
-        // Paper 1.21.1(빌드 133 바이트코드): 쿨다운 갈래에서도 이벤트 값은 받은 값 전부(BASE), 체력에는 처리 뒤 값 - lastHurt
-        return new Gate(scaled, cooldown);
+        return new Gate(scaled, received, cooldown ? lastHurt : 0.0f, cooldown);
     }
 
-    /** 문을 통과한 피해: 이벤트에 줄 값(난이도 배율 뒤), 쿨다운 갈래 여부. */
-    private record Gate(float base, boolean cooldown) {}
+    /** 문을 통과한 피해: 이벤트에 줄 값(난이도 배율 뒤), 받은 값, 쿨다운 갈래면 앞서 받은 피해, 쿨다운 갈래 여부. */
+    private record Gate(float base, float received, float windowDamage, boolean cooldown) {}
 
     /**
      * eventDirect: 원인 사슬에만 쓰는 직접 엔티티(null 이면 direct).
-     * Paper 1.21.1 ServerPlayer.hurt → Player.hurt → LivingEntity.hurt: 방패 여부·무적 창 검사는 이벤트 앞 받은 값(난이도 배율 뒤)으로 하고,
-     * 단계 값(Paper DamageModifier)을 Paper 식으로 정해 이벤트에 붙인다. 체력에서는 단계 합(쿨다운이면 합 - lastHurt)을 빼고 lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT.
+     * Paper 1.21.3 ServerPlayer.hurtServer → Player.hurtServer → LivingEntity.hurtServer: 방패 여부·무적 창 검사는 이벤트 앞 받은 값(난이도 배율 뒤)으로 하고,
+     * 단계 값(Paper DamageModifier)을 Paper 식으로 정해 이벤트에 붙인다. 쿨다운이면 앞 피해를 방어 앞에서 뺀다. 체력에서는 단계 합을 빼고 lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT.
      */
     /** 바닐라 lastDamageSource·lastDamageStamp(마지막으로 막지 못한 피해와 그 게임 시간). 새 몸으로 부활하면 없다. */
     public record LastDamage(DamageSource source, long stamp) {}
@@ -1044,9 +1036,9 @@ public class PlayerVitals {
         }
         if (gate == null) return false;
         var events = env.gameEvents();
-        PlayerDamagePreview preview = new PlayerDamagePreview(type, shield, direct);
+        PlayerDamagePreview preview = new PlayerDamagePreview(type, shield, direct, gate.windowDamage());
         // Paper LivingEntity.hurt: 방패로 막는지(반환값·damage_event 갈림)는 이벤트 앞 받은 값으로
-        boolean blocked = gate.base() > 0.0f && preview.blocked();
+        boolean blocked = gate.received() > 0.0f && preview.blocked();
         double[] m = preview.initial(gate.base());
         if (!events.playerDamage(player, type.key(), causing, eventDirect != null ? eventDirect : direct, preview, m)) {   // 플러그인 EntityDamageEvent(취소)
             player.lastDamageCancelled = true;
@@ -1072,14 +1064,13 @@ public class PlayerVitals {
             if (abilities.invulnerable && !type.bypassesInvulnerability()) return false;
             if (health <= 0.0f) return false;
             float computed = org.domi.furnace.server.entity.damage.ServerDamagePreview.preArmorAmount(m);
-            float fin = (float) org.domi.furnace.server.entity.damage.ServerDamagePreview.finalDamage(m);
-            float f = gate.cooldown() ? fin - lastHurt : fin;
+            float f = (float) org.domi.furnace.server.entity.damage.ServerDamagePreview.finalDamage(m);
             if (actuallyHurt(type, f, m, causing, direct, shield) && m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING] < 0.0) {
                 shieldBase = (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE];
                 shieldF = f;
             }
-            // Paper: 받은 값과 처리 뒤 값이 둘 다 0 이면 맞지 않은 것으로 끝낸다(무적 시간도 그대로)
-            if (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] == 0.0 && computed == 0.0f) {
+            // Paper: 이벤트 값과 받은 값이 둘 다 0 이면 맞지 않은 것으로 끝낸다(무적 시간도 그대로)
+            if (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] == 0.0 && gate.received() == 0.0f) {
                 flushStats();
                 fireShieldAdvancements(type, causing, direct, shieldBase, shieldF);
                 return false;
@@ -1123,8 +1114,8 @@ public class PlayerVitals {
                 for (MobEffectInstance e : activeEffects()) org.domi.furnace.server.effect.MobEffectTriggers.onMobHurt(t, e.effect(), e.amplifier());
             }
         }
-        // Paper LivingEntity.hurt 끝: entity_hurt_player(amount, amount, 막음), 원인이 플레이어면 player_hurt_entity(amount, amount, 막음) — amount 는 lastHurt 값
-        fireHurtAdvancements(type, causing, direct, amountAfter, amountAfter, blocked);
+        // Paper LivingEntity.hurt 끝: entity_hurt_player(받은 값, lastHurt 값, 막음), 원인이 플레이어면 player_hurt_entity 도 같은 값으로
+        fireHurtAdvancements(type, causing, direct, gate.received(), amountAfter, blocked);
         if (!blocked) player.removeEntitiesOnShoulder();   // Paper Player.hurt: 맞았으면(true) 어깨의 몹을 내려놓는다
         return !blocked;
     }
@@ -1149,7 +1140,7 @@ public class PlayerVitals {
     }
 
     /**
-     * Paper LivingEntity.actuallyHurt(source, f, event)의 사람 갈래. f 는 체력에서 뺄 값(단계 합, 쿨다운이면 합 - lastHurt). 저항 통계 → 투구(f 로) →
+     * Paper LivingEntity.actuallyHurt(source, f, event)의 사람 갈래. f 는 체력에서 뺄 값(단계 합). 저항 통계 → 투구(f 로) →
      * 방어구 내구도(BASE+BLOCKING+HARD_HAT) → 방패(-BLOCKING 만큼 내구도, 밀치기) → 흡수 체력에서 -ABSORPTION → f 가 0 이하면 체력 그대로
      * (방패로 막았으면 막은 통계를 BASE 로 — 돌려주는 값이 참이면 부르는 쪽이 발전 과제를 낸다), 아니면 허기·통계·전투 기록·체력 - f·ENTITY_DAMAGE.
      * synchronized(this) 안에서. 방패 갈래에 들어갔으면 true.
@@ -1158,9 +1149,9 @@ public class PlayerVitals {
         if (isInvulnerableTo(type, causing)) return false;
         float resisted = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE];
         if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) queueDamageStat("minecraft:damage_resisted", resisted);
-        if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f, causing);
+        if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(type.key(), f, causing);
         if (!type.bypassesArmor()) {
-            player.hurtArmor((float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
+            player.hurtArmor(type.key(), (float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
                     + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]), causing);
         }
         double blocking = m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING];
@@ -1199,13 +1190,17 @@ public class PlayerVitals {
         private final Shields.Source shield;
         private final ItemStack weapon;
 
-        PlayerDamagePreview(DamageType type, Shields.Source shield, Rider direct) {
+        private final float windowDamage;
+
+        PlayerDamagePreview(DamageType type, Shields.Source shield, Rider direct, float windowDamage) {
+            this.windowDamage = windowDamage;
             this.type = type;
             this.shield = shield;
             this.weapon = EnchantEffects.weaponOf(direct);
         }
 
-        @Override public boolean freezeType() { return "minecraft:freeze".equals(type.key()); }
+        @Override public float windowDamage() { return windowDamage; }
+        @Override public boolean freezeType() { return type.isInTag("is_freezing"); }
         @Override public boolean helmetType() { return type.isInTag("damages_helmet"); }
         @Override public boolean human() { return true; }
         @Override public boolean freezeExtra() { return false; }   // 플레이어는 #freeze_hurts_extra_types 가 아니다
@@ -1262,9 +1257,9 @@ public class PlayerVitals {
     }
 
     /**
-     * LivingEntity.checkTotemDeathProtection(1.21.1, ServerPlayer 분기 포함): bypasses_invulnerability 가 아니면 주 손 → 보조 손에서
-     * 불사의 토템을 하나 줄이고, used:totem_of_undying 통계·used_totem 발전과제·item_interact_finish 게임 이벤트,
-     * 체력 1·효과 전부 제거·재생 II 900·흡수 II 100·화염 저항 800, 엔티티 이벤트 35(입자·item.totem.use 소리는 클라이언트).
+     * LivingEntity.checkTotemDeathProtection(ServerPlayer 분기 포함): bypasses_invulnerability 가 아니면 주 손 → 보조 손에서 death_protection 을 가진
+     * 아이템을 하나 줄이고, 사용 통계·used_totem 발전과제·item_interact_finish 게임 이벤트, 체력 1, 그 컴포넌트의 효과,
+     * 엔티티 이벤트 35(입자·item.totem.use 소리는 클라이언트).
      */
     boolean checkTotemDeathProtection(DamageType type) {
         if (type.bypassesInvulnerability()) return false;
@@ -1273,7 +1268,7 @@ public class PlayerVitals {
         int usedWs = -1;
         for (int ws : new int[] {inv.heldWindowSlot(), 45}) {
             ItemStack s = inv.get(ws);
-            if (!s.isEmpty() && "minecraft:totem_of_undying".equals(org.domi.furnace.server.item.ItemTools.itemName(s))) {
+            if (Consumables.protectsFromDeath(s)) {
                 used = s;   // 바닐라: 줄이기 전 스택 복사(개수 그대로)
                 usedWs = ws;
                 break;
@@ -1283,30 +1278,16 @@ public class PlayerVitals {
         // Paper EntityResurrectEvent: 토템이 없으면 처음부터 취소된 채 불린다. 토템은 이벤트 뒤에 줄인다
         boolean proceed = lvl != null ? lvl.gameEvents().playerResurrect(player, used == null ? -1 : usedWs == 45 ? 1 : 0) : used != null;
         if (!proceed) return false;
-        if (used == null) {
-            // 토템 없이 되살아남(처리기가 취소를 풀었다): 통계·발전과제·게임 이벤트 없이 효과만
-            synchronized (this) { setHealthRaw(1.0f); }
-            removeAllEffects(Cause.TOTEM);
-            addEffect(new MobEffectInstance(MobEffect.REGENERATION, 900, 1), Cause.TOTEM);
-            addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 1), Cause.TOTEM);
-            addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 800, 0), Cause.TOTEM);
-            Packet ev0 = new EntityEvent(player.entityId(), (byte) 35);
-            player.send(ev0);
-            env.broadcastToTrackers(player.entityId(), ev0);
-            return true;
+        if (used != null) {   // 토템 없이 되살아났으면(처리기가 취소를 풀었다) 통계·발전과제·게임 이벤트가 없다
+            inv.set(usedWs, used.withCount(used.count() - 1));
+            player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(used), 1);
+            var adv = player.advancements();
+            if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));
+            if (lvl != null) lvl.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH,
+                    new Vec3(player.x(), player.y(), player.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         }
-        inv.set(usedWs, used.withCount(used.count() - 1));
-        player.awardStat("minecraft:used:minecraft:totem_of_undying", 1);
-        var adv = player.advancements();
-        if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));
-        var level = player.currentLevel;
-        if (level != null) level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH,
-                new Vec3(player.x(), player.y(), player.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         synchronized (this) { setHealthRaw(1.0f); }
-        removeAllEffects(Cause.TOTEM);
-        addEffect(new MobEffectInstance(MobEffect.REGENERATION, 900, 1), Cause.TOTEM);
-        addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 1), Cause.TOTEM);
-        addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 800, 0), Cause.TOTEM);
+        Consumables.applyDeathEffects(ItemUser.of(player), used);
         Packet ev = new EntityEvent(player.entityId(), (byte) 35);
         player.send(ev);
         env.broadcastToTrackers(player.entityId(), ev);
@@ -1558,13 +1539,17 @@ public class PlayerVitals {
     }
 
     /** 플레이어 소유 스레드에서 실행(region 에 붙은 적 없는 시험 플레이어는 바로). 순서는 보존된다. */
-    /** 바닐라 Player.turtleHelmetTick: 거북 등딱지를 쓰고 눈이 물 밖이면 물속 호흡 200틱(입자 없음·아이콘 있음)을 계속 다시 건다. */
+    private static final EquipmentSlot[] EQUIPMENT_SLOTS = EquipmentSlot.values();
+
+    /** 바닐라 Player.turtleHelmetTick: 거북 등딱지를 제 칸(equippable 의 칸)에 두고 눈이 물 밖이면 물속 호흡 200틱(입자 없음·아이콘 있음)을 계속 다시 건다. */
     private void turtleHelmetTick(boolean eyeInWater) {
-        PlayerInventory inv = player.inventory();
-        if (eyeInWater || inv == null) return;
-        ItemStack head = inv.get(PlayerInventory.windowSlot(39));
-        if (head.isEmpty() || !"minecraft:turtle_helmet".equals(org.domi.furnace.server.item.ItemTools.itemName(head))) return;
-        addEffect(new MobEffectInstance(MobEffect.WATER_BREATHING, 200, 0, false, false, true), Cause.TURTLE_HELMET);
+        if (eyeInWater || player.inventory() == null) return;
+        for (EquipmentSlot slot : EQUIPMENT_SLOTS) {
+            ItemStack s = player.equipment(slot);
+            if (s.isEmpty() || !"minecraft:turtle_helmet".equals(org.domi.furnace.server.item.ItemTools.itemName(s)) || org.domi.furnace.server.item.Equippable.slotOf(s) != slot) continue;
+            addEffect(new MobEffectInstance(MobEffect.WATER_BREATHING, 200, 0, false, false, true), Cause.TURTLE_HELMET);
+            return;
+        }
     }
 
     /** 바닐라 ServerPlayer.tellNeutralMobsThatIDied: 죽은 칸에서 가로 32·세로 10칸 안의 중립 몹에게 알린다(화낸 상대면 푼다). */
@@ -1821,20 +1806,18 @@ public class PlayerVitals {
         if (abilities.mayfly && !Boolean.TRUE.equals(flyingFallDamage)) return 0;   // Paper: flyingFallDamage 가 참이면 비행 가능이어도 피해
         // Player.causeFallDamage: 충격 높이 규칙보다 먼저, 잘리지 않은 낙하 거리로(비행 가능이면 안 오른다)
         if (distance >= 2.0f) queueStat("minecraft:fall_one_cm", (int) Math.round((double) distance * 100.0));
-        boolean impulse = false;
-        if (ignoreFallFromImpulse && impulsePos != null) {   // ServerPlayer.causeFallDamage: 충격 높이보다 위에서 내려앉으면 면제, 아니면 그 높이까지만 센다
-            double top = impulsePos[1];
-            tryResetCurrentImpulseContext();
-            if (top < impulseY()) return 0;
-            distance = Math.min(distance, (float) (top - impulseY()));
-            impulse = true;
+        if (ignoreFallFromImpulse && impulsePos != null) {   // 충격 높이까지만 센다 — 그보다 위에 내려앉으면 충격 맥락을 곧바로 지운다
+            distance = Math.min(distance, (float) (impulsePos[1] - impulseY()));
+            if (distance <= 0.0F) resetCurrentImpulseContext();
+            else tryResetCurrentImpulseContext();
         }
+        if (!(distance > 0.0F)) return 0;
         // LivingEntity.calculateFallDamage: ceil((거리 − safe_fall_distance) × 배율 × fall_damage_multiplier) — 점프 강화는 safe_fall_distance 수정자
         double safe = fallAttribute(org.domi.furnace.server.attribute.Attribute.SAFE_FALL_DISTANCE, safeFallBase, safeFallExtra);
         double attrMult = fallAttribute(org.domi.furnace.server.attribute.Attribute.FALL_DAMAGE_MULTIPLIER, fallMultiplierBase, fallMultiplierExtra);
         float over = distance - (float) safe;   // 바닐라: float f = (float) safe_fall_distance; (distance − f) × …
         float dmg = (float) Math.ceil((double) (over * multiplier) * attrMult);
-        if (impulse && dmg > 0) resetCurrentImpulseContext();
+        if (dmg > 0) resetCurrentImpulseContext();
         return dmg;
     }
 
@@ -1850,11 +1833,11 @@ public class PlayerVitals {
         return Math.max(dmg, 0);
     }
 
-    /** -1 = 피해 없음(가루눈). */
+    /** -1 = causeFallDamage 를 부르지 않음(가루눈, 웅크리고 떨어진 슬라임 블록). */
     static float fallMultiplier(String block, boolean sneaking) {
         if (block == null) return 1.0f;
         if (block.equals("minecraft:hay_block") || block.equals("minecraft:honey_block")) return 0.2f;
-        if (block.equals("minecraft:slime_block")) return sneaking ? 1.0f : 0.0f;
+        if (block.equals("minecraft:slime_block")) return sneaking ? -1 : 0.0f;
         if (block.equals("minecraft:powder_snow")) return -1;
         return 1.0f;
     }
@@ -1915,6 +1898,7 @@ public class PlayerVitals {
                     }
                     if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
                 }
+                if (abilities.flying && player.vehicle() == null) fallDistance = 0.0f;   // Player.aiStep 머리
                 var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
                 if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
                 if (alive) {
@@ -2335,7 +2319,7 @@ public class PlayerVitals {
     public synchronized void setImpulseGraceRaw(int v) { impulseGrace = v; }
 
     private void giveLevelsLocked(int levels) {
-        xpLevel += levels;
+        xpLevel = Math.clamp((long) xpLevel + levels, Integer.MIN_VALUE, Integer.MAX_VALUE);   // IntMath.saturatedAdd
         if (xpLevel < 0) {
             xpLevel = 0;
             xpProgress = 0.0f;
@@ -2660,17 +2644,19 @@ public class PlayerVitals {
             if (existing == null) {
                 effects.put(incoming.effect(), incoming);
                 pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), incoming, true));
-                incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
                 changed = true;
             } else if (override) {
                 existing.update(incoming);
-                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, true));
+                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, false));
                 changed = true;
             } else {
                 if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
                 changed = false;
             }
+            incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
         }
+        String sound = existing == null ? incoming.effect().soundOnAdded() : null;
+        if (sound != null && player.currentLevel != null) player.currentLevel.playSound(null, player.x(), player.y(), player.z(), sound, "players", 1.0F, 1.0F);
         flushEffectPackets();
         runPendingEffectHurts();
         if (changed) notifyEffectsChanged(source);
@@ -2731,12 +2717,12 @@ public class PlayerVitals {
 
     /**
      * Paper removeAllEffects(원인): 효과마다 EntityPotionEffectEvent(CLEARED)를 내고 취소되지 않은 것만 지운다.
-     * 돌려줌: 있던 효과 수(취소된 것 포함 — Paper 는 "하나라도 있었는가").
+     * 돌려줌: 지운 효과 수.
      */
     public int removeAllEffects(Cause cause) {
         java.util.List<MobEffectInstance> all;
         synchronized (this) { all = new java.util.ArrayList<>(effects.values()); }
-        boolean any = false;
+        int removed = 0;
         for (MobEffectInstance e : all) {
             synchronized (this) { if (effects.get(e.effect()) != e) continue; }
             if (potionCancelled(e, cause, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.CLEARED)) continue;
@@ -2744,12 +2730,12 @@ public class PlayerVitals {
                 if (effects.get(e.effect()) != e) continue;
                 effects.remove(e.effect());
                 onEffectRemovedLocked(e);
-                any = true;
+                removed++;
             }
         }
         flushEffectPackets();
-        if (any) notifyEffectsChanged();
-        return all.size();
+        if (removed > 0) notifyEffectsChanged();
+        return removed;
     }
 
     private void onEffectRemovedLocked(MobEffectInstance e) {
