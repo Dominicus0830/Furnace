@@ -17,7 +17,7 @@ import java.util.zip.GZIPInputStream;
  */
 final class SpigotClassAliases {
 
-    private static final String RESOURCE = "/furnace-mappings/spigot-names-1.21.3.tiny.gz";
+    private static final String RESOURCE = "/furnace-mappings/spigot-names-" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".tiny.gz";
 
     private SpigotClassAliases() {}
 

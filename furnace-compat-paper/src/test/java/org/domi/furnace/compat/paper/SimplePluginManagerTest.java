@@ -682,4 +682,13 @@ import org.bukkit.Server;
             assertFalse(got(tp, "hello-admins"));
         }
     }
+
+    /** MCCoroutine(Typewriter)은 Paper 의 private getEventListeners 를 리플렉션으로 불러 처리기를 단다. */
+    @Test
+    void privateEventListenerLookupLikePaper() throws Exception {
+        var m = SimplePluginManager.class.getDeclaredMethod("getEventListeners", Class.class);
+        m.setAccessible(true);
+        assertSame(org.bukkit.event.player.PlayerJoinEvent.getHandlerList(),
+                m.invoke(new SimplePluginManager(null, null), org.bukkit.event.player.PlayerJoinEvent.class));
+    }
 }

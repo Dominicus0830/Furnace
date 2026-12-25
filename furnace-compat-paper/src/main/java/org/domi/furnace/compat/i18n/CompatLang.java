@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
+import org.domi.furnace.api.GameVersion;
 
 public final class CompatLang {
 
@@ -81,6 +82,8 @@ public final class CompatLang {
         } catch (IOException ignored) {
             // 번들을 못 읽으면 키 이름이 그대로 나온다(로그 한 줄이 못생길 뿐 기능은 그대로)
         }
+        // 서버 Lang 과 같은 판 자리: {mc}·{data}
+        p.replaceAll((k, v) -> v.toString().replace("{mc}", GameVersion.MINECRAFT).replace("{data}", String.valueOf(GameVersion.DATA_VERSION)));
         return p;
     }
 

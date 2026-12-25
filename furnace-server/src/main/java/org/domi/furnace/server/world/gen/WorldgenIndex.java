@@ -26,20 +26,20 @@ import org.domi.furnace.server.data.ResourceId;
 
 public final class WorldgenIndex {
 
-    private static final String BASE = "worldgen/1.21.3/worldgen/";
+    private static final String BASE = "worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/worldgen/";
     // 설정된 카버는 노이즈·밀도 함수처럼 worldgen/ 밖(서버 카버 OverworldCarvers 가 읽는 자리)
     private static final Map<String, String> DIRS = Map.ofEntries(
             Map.entry("minecraft:worldgen/configured_feature", BASE + "configured_feature"),
             Map.entry("minecraft:worldgen/placed_feature", BASE + "placed_feature"),
             Map.entry("minecraft:worldgen/structure", BASE + "structure"),
             Map.entry("minecraft:worldgen/structure_set", BASE + "structure_set"),
-            Map.entry("minecraft:worldgen/configured_carver", "worldgen/1.21.3/configured_carver"),
+            Map.entry("minecraft:worldgen/configured_carver", "worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/configured_carver"),
             Map.entry("minecraft:worldgen/biome", BASE + "biome"),
             Map.entry("minecraft:worldgen/processor_list", BASE + "processor_list"),
             Map.entry("minecraft:worldgen/template_pool", BASE + "template_pool"),
-            Map.entry("minecraft:worldgen/noise", "worldgen/1.21.3/noise"),
-            Map.entry("minecraft:worldgen/density_function", "worldgen/1.21.3/density_function"),
-            Map.entry("minecraft:worldgen/noise_settings", "worldgen/1.21.3/noise_settings"));
+            Map.entry("minecraft:worldgen/noise", "worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/noise"),
+            Map.entry("minecraft:worldgen/density_function", "worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/density_function"),
+            Map.entry("minecraft:worldgen/noise_settings", "worldgen/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "/noise_settings"));
     /** 바닐라 바이옴 매개변수 목록 둘 — 정의가 코드에 든 프리셋 이름 하나뿐이다(값은 biome_parameters*.json). */
     private static final String PARAMETER_LIST = "minecraft:worldgen/multi_noise_biome_source_parameter_list";
     private static final Map<String, String> PARAMETER_LISTS = Collections.unmodifiableMap(new java.util.TreeMap<>(Map.of("minecraft:nether", "", "minecraft:overworld", "")));

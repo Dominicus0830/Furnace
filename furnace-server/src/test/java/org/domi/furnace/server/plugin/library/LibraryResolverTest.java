@@ -664,4 +664,11 @@ class LibraryResolverTest {
         assertThrows(LibraryException.class, () -> r.ensurePinned(new ServerLibraries.Artifact("org.test:big:1.0", pin, ServerLibraries.Repo.CENTRAL)));
         assertNotNull(r.ensurePinned(new ServerLibraries.Artifact("org.test:ok:1.0", pin, ServerLibraries.Repo.CENTRAL)));
     }
+
+    /** Configurate 는 net.kyori:option 이 있어야 돌아가고, 그것은 adventure 묶음에 있다. */
+    @Test
+    void configurateBringsOption() {
+        assertTrue(ServerLibraries.DEFAULT.closure(List.of("configurate")).stream().flatMap(g -> g.artifacts().stream())
+                .anyMatch(a -> a.coordinate().startsWith("net.kyori:option:1.1")));
+    }
 }

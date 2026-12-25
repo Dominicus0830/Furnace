@@ -22,6 +22,7 @@ import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.plugin.PluginContext;
 import org.domi.furnace.api.plugin.PluginDescription;
 import org.domi.furnace.api.plugin.PluginFormat;
+import org.bukkit.craftbukkit.util.ApiVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,9 +32,8 @@ public final class CompatFormat implements PluginFormat {
 
     static { org.domi.furnace.compat.log.Log4jServerBridge.prepare(); }   // 플러그인이 log4j 를 처음 켤 때 Furnace 설정·문맥 하나를 쓰게(글자만 정한다)
 
-    /** 이 호환 어댑터가 받아 주는 가장 높은 Bukkit API 버전(마인크래프트 1.21.1). */
-    static final int SUPPORTED_MINOR = 21;
-    static final int SUPPORTED_PATCH = 1;
+    /** PaperPluginMeta.MINIMUM: paper-plugin.yml 이 적을 수 있는 가장 낮은 api-version. */
+    private static final ApiVersion PAPER_PLUGIN_MINIMUM = ApiVersion.getOrCreateVersion("1.19");
 
     private final Map<String, PluginDescriptionFile> descriptors = new ConcurrentHashMap<>();
 
@@ -181,7 +181,9 @@ public final class CompatFormat implements PluginFormat {
         PluginBootstraps.Extras extra = null;
         if (fileName.equals("paper-plugin.yml")) {
             extra = PluginBootstraps.extrasOf(map);
+            Object api = map.get("api-version");
             map = fromPaper(map);
+            map.put("api-version", paperApiVersion(api));
         }
         PluginDescriptionFile pdf;
         try {
@@ -195,7 +197,7 @@ public final class CompatFormat implements PluginFormat {
             throw new IllegalArgumentException(fileName + ": Restricted name, cannot use " + rawName + " as a plugin name.");
         if (rawName.indexOf(' ') != -1)
             throw new IllegalArgumentException(fileName + ": Restricted name, cannot use 0x20 (space character) in a plugin name.");
-        checkApiVersion(pdf);
+        if (extra == null) checkApiVersion(pdf);
         // Furnace 설명으로: api-version 은 Bukkit 의 것이라 서버의 ApiVersion 검사에 넘기지 않고, bootstrapper 는 Furnace 의 PluginBootstrap 이 아니다
         ConfigSection fs = ConfigSection.fromMap(map);
         fs.setLiteral("name", pdf.getName());
@@ -207,25 +209,28 @@ public final class CompatFormat implements PluginFormat {
         return d;
     }
 
-    /** api-version "1.21" 이하만 받는다(Paper 도 서버보다 새 API 를 요구하는 플러그인은 거절한다). 없으면 레거시 — 켤 때 경고한다. */
+    /** 읽어 둔 Bukkit 설명(시험용). */
+    PluginDescriptionFile bukkitDescription(PluginDescription d) { return descriptors.get(key(d.name(), d.main())); }
+
+    /** plugin.yml(CraftMagicNumbers.checkSupported): 이 서버 판보다 새 api-version 은 거절한다. 없으면 레거시 — 켤 때 경고한다. */
     static void checkApiVersion(PluginDescriptionFile pdf) {
         String v = pdf.getAPIVersion();
-        if (v == null) return;
-        if (isNewerThanServerApi(v)) throw new IllegalArgumentException("Unsupported API version " + v + " (this server accepts up to Bukkit API 1." + SUPPORTED_MINOR + "." + SUPPORTED_PATCH + ")");
+        if (isNewerThanServerApi(v)) throw new IllegalArgumentException("Unsupported API version " + v + " (this server accepts up to Bukkit API " + ApiVersion.CURRENT + ")");
     }
 
-    /** api-version 문자열("1.21", "1.20.6")이 이 서버의 Bukkit API(1.21.1)보다 새로운가. 읽을 수 없으면 IllegalArgumentException. */
-    public static boolean isNewerThanServerApi(String v) {
-        String[] p = v.split("\\.");
-        try {
-            int major = Integer.parseInt(p[0]);
-            int minor = p.length > 1 ? Integer.parseInt(p[1]) : 0;
-            int patch = p.length > 2 ? Integer.parseInt(p[2]) : 0;
-            return major > 1 || (major == 1 && (minor > SUPPORTED_MINOR || (minor == SUPPORTED_MINOR && patch > SUPPORTED_PATCH)));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("api-version '" + v + "' cannot be parsed");
-        }
+    /**
+     * paper-plugin.yml(PaperPluginMeta): api-version 은 꼭 있어야 하고 1.19 보다 낮으면 거절한다. 서버보다 새것은 Paper 도 막지 않는다
+     * (checkSupported 는 plugin.yml 쪽만 부른다). 돌려주는 값은 Paper 처럼 "주.부.수" 모양이다.
+     */
+    private static String paperApiVersion(Object raw) {
+        if (raw == null) throw new IllegalArgumentException("paper-plugin.yml: api-version is required");
+        ApiVersion v = ApiVersion.getOrCreateVersion(raw.toString());
+        if (v.isOlderThan(PAPER_PLUGIN_MINIMUM)) throw new IllegalArgumentException("paper-plugin.yml: " + v + " is too old for a paper plugin!");
+        return v.getVersionString();
     }
+
+    /** api-version 문자열("1.21", "1.20.6")이 이 서버의 Bukkit API 보다 새로운가. 없거나 "none" 이면 아니다. 읽을 수 없으면 IllegalArgumentException. */
+    public static boolean isNewerThanServerApi(String v) { return ApiVersion.getOrCreateVersion(v).isNewerThan(ApiVersion.CURRENT); }
 
     /**
      * paper-plugin.yml → plugin.yml 모양. 의존은 {@code dependencies.server.<이름>.{load: BEFORE|AFTER|OMIT, required}} 로 적는다:

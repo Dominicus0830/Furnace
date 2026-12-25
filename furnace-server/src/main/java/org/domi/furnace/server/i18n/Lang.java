@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import org.domi.furnace.api.GameVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -139,6 +140,8 @@ public final class Lang {
         } catch (IOException e) {
             log.warn("Could not read the language file {}: {}", language, e.toString());
         }
+        // 판 이름은 문장에 적지 않고 {mc}(1.21.x)·{craft}(v1_21_Rn) 자리로 둔다 — 버전을 올릴 때 옛 판 이름이 남지 않게
+        p.replaceAll((k, v) -> v.toString().replace("{mc}", GameVersion.MINECRAFT).replace("{craft}", GameVersion.CRAFT_PACKAGE_SUFFIX));
         return p;
     }
 

@@ -36,6 +36,6 @@ class CraftReflectionGapsTest {
 
     @Test
     void mappingsVersionIsPapers() {
-        assertEquals("7092ff1ff9352ad7e2260dc150e6a3ec", CraftMagicNumbers.INSTANCE.getMappingsVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.PAPER_MAPPINGS, CraftMagicNumbers.INSTANCE.getMappingsVersion());
     }
 }
