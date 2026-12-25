@@ -161,7 +161,7 @@ f8b5b8c030c1	fe371868a1c7	옮김	사람	entity.AbstractWindCharge#explodeAt
 cd3b8c7f8243	9fbcb8415908	옮김	이름	entity.AbstractWindCharge#onHitBlock
 736e445841de	ee247dbf1fd6	옮김	사람	entity.AbstractWindCharge#onHitEntity
 214a393c0237	9f11ee2efaa4	옮김	사람	entity.AbstractWindCharge#tick
-754bb156c11a	e2a4a66f0181	옮김	이름	entity.AgeableMob#ageBoundaryReached
+754bb156c11a	b6dde92f4240	옮김	사람	entity.AgeableMob#ageBoundaryReached
 ee5b5f40e4f7	7f0ff6304c09	옮김	사람	entity.AgeableWaterCreature#<init>
 33ba1999733a	79ebb93a605d	옮김	사람	entity.AgeableWaterCreature#baseTick
 581739772287	41cf48b6b916	옮김	사람	entity.AgeableWaterCreature#canBeLeashed
@@ -174,10 +174,6 @@ e3f03b1db7f9	41cf48b6b916	옮김	사람	entity.AgeableWaterCreature#isPushedByFl
 b156c074995c	41cf48b6b916	옮김	사람	entity.Allay#canDispenserEquipIntoSlot
 81cec582d9b5	2947d6c83f12	옮김	사람	entity.Allay#createAttributes
 4942f2b4cb0e	d0b71bf10d80	옮김	사람	entity.Allay#createNavigation
-754bb156c11a	b6dde92f4240	옮김	사람	entity.AgeableMob#ageBoundaryReached
-0c627eb207f8	d0c40f3778b2	옮김	이름	entity.Allay#<clinit>
-81cec582d9b5	25544584bb47	옮김	이름	entity.Allay#createAttributes
-4942f2b4cb0e	9a18e76ca9d2	옮김	이름	entity.Allay#createNavigation
 6e1754de02dc	8c87c5610e2e	옮김	이름	entity.Allay#customServerAiStep
 f102869fbcdd	ce5c29dbf5b4	옮김	사람	entity.Allay#customServerAiStep
 4b3d68f3a9a2	98acf9b379b3	옮김	사람	entity.Allay#dropEquipment
@@ -1335,8 +1331,6 @@ e54fe26e9264	88143f3f016f	옮김	사람	entity.Tadpole#createAttributes
 0c4fcc55b535	9c2c42e25e6c	옮김	사람	entity.Tadpole#customServerAiStep
 2b2df51d64e5	5f86519be50e	옮김	이름	entity.Tadpole#customServerAiStep
 788c74864fa1	a53aed830cac	옮김	사람	entity.Tadpole#interact
-8a9ac16858d4	026adc40473b	옮김	이름	entity.TamableAnimal#die
-788c74864fa1	f4012697f834	옮김	사람	entity.Tadpole#interact
 5fb61313e1b6	48243b0e621a	옮김	사람	entity.TamableAnimal#considersEntityAsAlly
 8a9ac16858d4	de39b9f16d69	옮김	사람	entity.TamableAnimal#die
 7d89efcd6bef	76150be79ea2	옮김	사람	entity.Targetable#considersEntityAsAlly
@@ -1513,17 +1507,12 @@ cbb6b9399a7c	ff068fb8d4b7	옮김	이름	entity.ai.behavior.GiveGiftToHero#throwG
 fc751ce5d65e	74a990184ef7	옮김	사람	entity.ai.behavior.GiveGiftToHero#throwGift
 3f001b8af371	d94ea5487a21	옮김	사람	entity.ai.behavior.GiveGiftToHero#tick
 7288242dcc1a	d947c73bebf3	옮김	사람	entity.ai.behavior.GoToWantedItem#create
-5278c21564f8	828bb24c0153	옮김	이름	entity.ai.behavior.LongJumpToRandomPos#defaultAcceptableLandingSpot
-6154308c40fd	21d209a9193d	옮김	이름	entity.ai.behavior.MeleeAttack#create
-2073ce7c511c	a36bc1ad06f0	옮김	이름	entity.ai.behavior.PrepareRamNearestTarget#start
-5c5f414115f5	4a0db5f4aacf	옮김	사람	entity.ai.behavior.RamTarget#tick
-90ca578c8aea	79cf96b6969e	옮김	사람	entity.ai.behavior.ShootTongue#eatEntity
 5278c21564f8	b66b2ddb36d7	옮김	사람	entity.ai.behavior.LongJumpToRandomPos#defaultAcceptableLandingSpot
 6154308c40fd	a243e5f987d8	옮김	사람	entity.ai.behavior.MeleeAttack#create
 94af35697588	6f79bf46a33d	옮김	사람	entity.ai.behavior.MeleeAttack#create
 2073ce7c511c	b3c7c37b417d	옮김	사람	entity.ai.behavior.PrepareRamNearestTarget#start
 5c5f414115f5	4a0db5f4aacf	옮김	사람	entity.ai.behavior.RamTarget#tick
-90ca578c8aea	b2385842aae3	옮김	이름	entity.ai.behavior.ShootTongue#eatEntity
+90ca578c8aea	79cf96b6969e	옮김	사람	entity.ai.behavior.ShootTongue#eatEntity
 27e4714c29de	218a5b58812a	옮김	사람	entity.ai.behavior.StartAttacking#create
 a0317c00be92	f60cefc4db15	옮김	이름	entity.ai.behavior.StartAttacking#create
 c02bfe8d8676	f0a967fd263d	옮김	사람	entity.ai.behavior.StartHuntingHoglin#create
@@ -2138,14 +2127,14 @@ da4787236fce	80d82f89c29f	해당없음	사람	Paper 시험용 접근자
 eb4c31d19304	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 35ddff3f34b3	a44a5503e529	해당없음	사람	말 갑옷은 내구도가 없어 닳지 않는다
+11948267fbff	8964a9d65145	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
+8151f6fb1d89	ef1ef1ed4e80	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
+daabc990a9e1	c43fb03dd79e	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 84572fd7de78	1d5fe31f2efc	해당없음	사람	클라이언트 그리기 전용
 252d34a4f73c	fd1541524c29	해당없음	사람	클라이언트 애니메이션
 46d2116dcc70	9020108b7920	해당없음	사람	클라이언트 애니메이션
 818ba397d22e	996f5514ad41	해당없음	사람	클라이언트 애니메이션
 4942d6849b61	e617ca9aa094	해당없음	사람	클라이언트 애니메이션에만 쓰는 값
-11948267fbff	8964a9d65145	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
-8151f6fb1d89	ef1ef1ed4e80	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
-daabc990a9e1	c43fb03dd79e	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 034c3770965e	7b3c4eb4cef1	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	69ddc617e6b0	해당없음	사람	클라이언트 화면에서만 쓴다
 0770bb14e701	41cf48b6b916	해당없음	사람	클라이언트 화면에서만 쓴다
