@@ -24,10 +24,10 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
 
     @Override
     protected void registerGoals() {
-        // 1.21.3: 삐걱대는 것(Creaking) 피하기 목표는 새 몹 묶음에서 넣는다
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new SpellcasterCastingSpellGoal());
+        goalSelector.addGoal(3, new AvoidEntityGoal(this, Creaking.class, 8.0F, 1.0, 1.2));
         goalSelector.addGoal(4, new IllusionerMirrorSpellGoal());
         goalSelector.addGoal(5, new IllusionerBlindnessSpellGoal());
         goalSelector.addGoal(6, new RangedBowAttackGoal<>(this, 0.5, 20, 15.0F));

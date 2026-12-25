@@ -21,9 +21,9 @@ public class Vindicator extends AbstractIllager {
 
     @Override
     protected void registerGoals() {
-        // 1.21.3: 삐걱대는 것(Creaking) 피하기 목표는 새 몹 묶음에서 넣는다
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new AvoidEntityGoal(this, Creaking.class, 8.0F, 1.0, 1.2));
         goalSelector.addGoal(1, new VindicatorBreakDoorGoal(this));
         goalSelector.addGoal(2, new RaiderOpenDoorGoal(this));
         goalSelector.addGoal(3, new HoldGroundAttackGoal(this, 10.0F));
