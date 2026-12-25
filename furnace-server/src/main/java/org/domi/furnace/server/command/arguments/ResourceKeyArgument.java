@@ -5,8 +5,6 @@ import io.netty.buffer.ByteBuf;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.BiFunction;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.SharedSuggestions;
@@ -26,21 +24,14 @@ public final class ResourceKeyArgument implements ArgumentType<ResourceId> {
 
     private final String registry;
     /** 서버 쪽 제안(바닐라 suggestRegistryElements ELEMENTS) — 이 서버가 데이터를 가진 id 들. */
-    private final BiFunction<CommandSource, SuggestionsBuilder, CompletableFuture<Suggestions>> suggestions;
+    private final Supplier<Iterable<String>> elements;
 
-    private ResourceKeyArgument(String registry, BiFunction<CommandSource, SuggestionsBuilder, CompletableFuture<Suggestions>> suggestions) {
+    private ResourceKeyArgument(String registry, Supplier<Iterable<String>> elements) {
         this.registry = registry;
-        this.suggestions = suggestions;
+        this.elements = elements;
     }
 
-    public static ResourceKeyArgument key(String registry, Supplier<Iterable<String>> elements) {
-        return new ResourceKeyArgument(registry, (source, builder) -> SharedSuggestions.suggest(elements.get(), builder));
-    }
-
-    /** 제안할 id 가 서버 상태(조합법 표 등)에서 오는 것. */
-    public static ResourceKeyArgument keyOf(String registry, Function<CommandSource, Iterable<ResourceId>> ids) {
-        return new ResourceKeyArgument(registry, (source, builder) -> SharedSuggestions.suggestResource(ids.apply(source), builder));
-    }
+    public static ResourceKeyArgument key(String registry, Supplier<Iterable<String>> elements) { return new ResourceKeyArgument(registry, elements); }
 
     public static ResourceId get(CommandContext<CommandSource> ctx, String name) { return ctx.getArgument(name, ResourceId.class); }
 
@@ -49,8 +40,8 @@ public final class ResourceKeyArgument implements ArgumentType<ResourceId> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        if (!(context.getSource() instanceof CommandSource source)) return Suggestions.empty();
-        return suggestions.apply(source, builder);
+        if (!(context.getSource() instanceof CommandSource)) return Suggestions.empty();
+        return SharedSuggestions.suggest(elements.get(), builder);
     }
 
     @Override
