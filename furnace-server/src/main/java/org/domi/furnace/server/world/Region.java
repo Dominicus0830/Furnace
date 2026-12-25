@@ -2851,7 +2851,7 @@ public final class Region {
         level().ackBlockChangesUpTo(p, seq);
         if (!players.containsKey(p.entityId())) return;
         var actor = breakerActor(p);
-        if (actor.itemInHand(hand).isEmpty()) return;
+        if (actor.itemInHand(hand).isEmpty() || !org.domi.furnace.server.data.FeatureFlags.stackEnabled(actor.itemInHand(hand))) return;
         if (p.itemHold != null) return;   // 플러그인 동작으로 오래 쓰는 중: 사용 중 표시가 클라이언트에 닿기 전에 되풀이해 보낸 클릭
         if (p.followsBehaviorUse(hand, true)) {   // 플러그인 동작이 받아들인 클릭에 딸려 온 패킷
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);

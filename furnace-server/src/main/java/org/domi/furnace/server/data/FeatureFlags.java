@@ -28,6 +28,22 @@ public final class FeatureFlags {
 
     private static volatile boolean redstoneExperiments;
 
+    /**
+     * 바닐라 FeatureElement.isEnabled: 아이템·블록·엔티티 가운데 winter_drop 것(1.21.3 의 52개 모두 이름에 아래 조각이 있고 바닐라 것에는 없다)은
+     * 그 팩을 켠 월드에만 있다. 명령·창작 모드·아이템 사용처럼 바닐라가 거르는 자리에서 부른다.
+     */
+    public static boolean elementEnabled(String id) {
+        if (isEnabled(WINTER_DROP) || !id.startsWith("minecraft:")) return true;
+        return !(id.contains("pale_oak") || id.contains("pale_moss") || id.contains("pale_hanging_moss") || id.contains("creaking"));
+    }
+
+    /** 바닐라 ItemStack.isItemEnabled(빈 칸은 켜짐). */
+    public static boolean stackEnabled(org.domi.furnace.server.entity.ItemStack s) {
+        if (s.isEmpty() || !org.domi.furnace.server.item.ItemContext.installed()) return true;
+        String name = org.domi.furnace.server.item.ItemContext.name("minecraft:item", s.itemId());
+        return name == null || elementEnabled(name);
+    }
+
     /** 레드스톤 실험 기능이 켜졌는가 — 이웃 갱신마다 물으므로 따로 들고 있다. */
     public static boolean redstoneExperiments() { return redstoneExperiments; }
 

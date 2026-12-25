@@ -97,7 +97,7 @@ public final class ItemArgument implements ArgumentType<ItemArgument.ItemInput> 
         ResourceId id = ResourceLocationArgument.id().parse(reader);
         Integer num = ItemContext.id("minecraft:item", id.toString());
         ItemStack custom = num == null ? CustomItemLookup.find(id.toString()) : null;   // 플러그인이 등록한 사용자 아이템(바닐라에 없는 id 일 때만)
-        if (num == null && custom == null) {
+        if (num == null && custom == null || num != null && !org.domi.furnace.server.data.FeatureFlags.elementEnabled(id.toString())) {
             reader.setCursor(idStart);
             throw ERROR_UNKNOWN_ITEM.createWithContext(reader, id.toString());
         }
@@ -138,6 +138,7 @@ public final class ItemArgument implements ArgumentType<ItemArgument.ItemInput> 
 
     private static void suggestItem(SuggestionsBuilder b) {
         List<ResourceId> ids = new java.util.ArrayList<>(ItemContext.regs().names("minecraft:item"));
+        ids.removeIf(id -> !org.domi.furnace.server.data.FeatureFlags.elementEnabled(id.toString()));
         var custom = CustomItemLookup.get();
         if (custom != null) ids.addAll(custom.keys());
         SharedSuggestions.suggestResource(ids, b);
