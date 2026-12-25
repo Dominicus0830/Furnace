@@ -74,17 +74,21 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
     /** 입자 종류별 MapCodec 해석. */
     static ParticleOptions decode(String id, NbtCompound t) throws Bad {
         switch (id) {
-            case "minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar" -> {
+            case "minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar", "minecraft:block_crumble" -> {
                 return new ParticleOptions.Block(id, blockState(field(t, "block_state")));
             }
             case "minecraft:dust" -> {
-                float[] c = floats(field(t, "color"), 3);
-                return new ParticleOptions.Dust(c[0], c[1], c[2], scale(field(t, "scale")));
+                return new ParticleOptions.Dust(rgbColor(field(t, "color")), scale(field(t, "scale")));
             }
             case "minecraft:dust_color_transition" -> {
-                float[] a = floats(field(t, "from_color"), 3);
-                float[] b = floats(field(t, "to_color"), 3);
-                return new ParticleOptions.DustTransition(a[0], a[1], a[2], b[0], b[1], b[2], scale(field(t, "scale")));
+                return new ParticleOptions.DustTransition(rgbColor(field(t, "from_color")), rgbColor(field(t, "to_color")), scale(field(t, "scale")));
+            }
+            case "minecraft:trail" -> {
+                Object target = field(t, "target");
+                if (!(target instanceof NbtList l) || l.size() != 3) throw new Bad("Input is not a list of 3 elements: " + target);
+                double[] v = new double[3];
+                for (int i = 0; i < 3; i++) v[i] = number(l.get(i)).doubleValue();
+                return new ParticleOptions.Trail(v[0], v[1], v[2], rgbColor(field(t, "color")));
             }
             case "minecraft:entity_effect" -> {
                 Object c = field(t, "color");
@@ -123,6 +127,13 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
         Object v = t.tags().get(k);
         if (v == null) throw new Bad("No key " + k + " in MapLike[" + t.tags().keySet() + "]");
         return v;
+    }
+
+    /** ExtraCodecs.RGB_COLOR_CODEC: 정수면 그대로, 아니면 0~1 실수 셋(알파 255). */
+    private static int rgbColor(Object o) throws Bad {
+        if (o instanceof Number n) return n.intValue();
+        float[] f = floats(o, 3);
+        return argb(1.0F, f[0], f[1], f[2]);
     }
 
     /** Codec.FLOAT/INT: 숫자 태그면 floatValue/intValue. */
