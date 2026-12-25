@@ -1404,7 +1404,8 @@ final class BodyCopies {
         if (pc == null) return false;
         Set<String> writers = jarIndex().writers.get(owner + "." + name + ":" + desc);
         if (writers == null || writers.isEmpty()) return false;
-        for (String w : writers) if (!calledInPaper(w)) return false;
+        // 자기 상태({@link #ownState})는 서버가 따로 쥔 값이 없으니 넣는 메서드를 Paper 가 안 불러도 기본값이 처음 값이다
+        if (!ownState(owner, name)) for (String w : writers) if (!calledInPaper(w)) return false;
         for (var f : pc.fields)
             if (f.name.equals(name) && f.desc.equals(desc))
                 return f.value == null && (f.access & (Opcodes.ACC_STATIC | Opcodes.ACC_FINAL)) == Opcodes.ACC_STATIC;

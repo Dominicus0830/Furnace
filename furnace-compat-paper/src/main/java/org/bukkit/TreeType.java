@@ -1,7 +1,7 @@
 package org.bukkit;
 
 /**
- * 나무·큰 버섯 등 World#generateTree 가 키울 종류(Paper 1.21.1 과 같은 25 상수·같은 순서).
+ * 나무·큰 버섯 등 World#generateTree 가 키울 종류(Paper 1.21.3 과 같은 상수·같은 순서, 끝의 CUSTOM 만 더 있다).
  * 어느 configured feature 를 쓰는지는 {@code CraftWorld#treeFeature} 표(Paper CraftRegionAccessor 와 같다).
  */
 public enum TreeType {
@@ -29,5 +29,7 @@ public enum TreeType {
     MANGROVE,
     TALL_MANGROVE,
     CHERRY,
+    PALE_OAK,
+    PALE_OAK_CREAKING,
     CUSTOM
 }

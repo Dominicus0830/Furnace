@@ -91,6 +91,16 @@ public interface VehicleState extends EntityState, LeashableState {
 
     default void setMinecartFuse(int v) { throw new UnsupportedOperationException("setMinecartFuse"); }
 
+    /** TNT 수레 폭발 세기 바탕(Paper ExplosiveMinecart.getYield). */
+    default float minecartYield() { throw new UnsupportedOperationException("minecartYield"); }
+
+    default void setMinecartYield(float v) { throw new UnsupportedOperationException("setMinecartYield"); }
+
+    /** TNT 수레가 터질 때 불을 붙이는가(Paper ExplosiveMinecart.isIncendiary). */
+    default boolean minecartIncendiary() { throw new UnsupportedOperationException("minecartIncendiary"); }
+
+    default void setMinecartIncendiary(boolean v) { throw new UnsupportedOperationException("setMinecartIncendiary"); }
+
     default boolean minecartPrimed() { throw new UnsupportedOperationException("minecartPrimed"); }
 
     default void primeMinecart() { throw new UnsupportedOperationException("primeMinecart"); }

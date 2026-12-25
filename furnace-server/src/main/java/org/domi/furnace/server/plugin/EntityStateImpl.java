@@ -3669,6 +3669,10 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setMinecartPush(double x, double z) { var m = furnaceCart(); if (writable()) m.push = new org.domi.furnace.server.entity.Vec3(x, m.push.y(), z); }
         @Override public int minecartFuse() { check(); return tntCart().getFuse(); }
         @Override public void setMinecartFuse(int v) { var m = tntCart(); if (writable()) m.setFuse(v); }
+        @Override public float minecartYield() { check(); return tntCart().explosionPowerBase; }
+        @Override public void setMinecartYield(float v) { var m = tntCart(); if (writable()) m.explosionPowerBase = v; }
+        @Override public boolean minecartIncendiary() { check(); return tntCart().isIncendiary; }
+        @Override public void setMinecartIncendiary(boolean v) { var m = tntCart(); if (writable()) m.isIncendiary = v; }
         @Override public boolean minecartPrimed() { check(); return tntCart().isPrimed(); }
         @Override public void primeMinecart() { var m = tntCart(); if (writable()) m.primeFuse(); }
 

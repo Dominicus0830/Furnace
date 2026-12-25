@@ -14,3 +14,10 @@
 - 엔티티: 두 판에 다 있는 종류는 자리(종류 순서로 정해짐)를 빼면 같다. `boat`·`chest_boat` 가 나무별 20종으로 갈라지고 크리킹 2종이 늘었다.
 - 변환: `v1_21_R1` 을 부르는 클래스는 막히고 `v1_21_R2` 를 부르는 클래스가 이어진다. `Art`·`Biome` 이 인터페이스가 되어 그 호출이 인터페이스 호출로 바뀐다. 바뀐 클래스는 이 까닭들로 설명된다.
 - 1.21.3 은 순간이동한 보통 엔티티의 새 자리를 `teleport_entity` 가 아니라 `entity_position_sync` 로 보낸다. 패킷을 기다리는 시험은 이 종류를 봐야 한다.
+
+## 1.21.1 에서 되다가 1.21.3 에서 막힌 메서드
+- 세는 법: 두 판의 껍데기 jar 를 만들어 던지는 메서드 목록을 견준다(`ShimThrowList`). 1.21.1 은 272개, 1.21.3 은 367개였고, 같은 서명이 1.21.1 에서는 되던 것이 24개였다. 22개를 되살리고 새 메서드 13개를 더 채워 332개가 됐다.
+- 까닭은 거의 새 필드 하나씩이다(`MinecartTNT.isIncendiary`, `Display.noCulling`, `Cat.isLyingOnTopOfSleepingPlayer` 등). `ChunkSystem.screenEntity` 는 인자가 넷으로 늘어 `PersistentEntitySectionManager` 아홉 메서드를 함께 막고 있었다.
+- 남긴 둘은 `ChunkStatusTasks.full`·`postLoadProtoChunk` — Paper 청크 불러오기 속 단계라 Furnace 에 짝이 없다.
+- **서버가 이름으로 넘기는 Bukkit 상수**: 서버는 창백한 참나무를 `PALE_OAK` 로 실어 보내는데 `TreeType` 에 그 상수가 없어, 자람 이벤트를 듣는 플러그인이 있으면 예외가 났다. 새 판에서 서버 표에 이름을 더하면 Bukkit 상수도 있는지 본다(`BukkitGenerateTreeTest`).
+- 1.21.3 의 `ExplosiveMinecart` 는 `Explosive` 다. 공개 멤버만 견주면 상위 인터페이스가 바뀐 것은 안 보이니 상속도 견준다.
