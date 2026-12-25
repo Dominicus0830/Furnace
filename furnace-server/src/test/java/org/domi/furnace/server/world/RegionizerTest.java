@@ -108,6 +108,32 @@ class RegionizerTest {
         assertEquals(-1, ownerId(1));
     }
 
+    /** 하던 자동 저장은 region 이 합쳐지거나 나뉘어도 청크를 따라간다(두고 가면 다음 자동 저장까지 5분 밀린다). */
+    @Test
+    void autosaveInProgress_followsChunksThroughMergeAndSplit() throws Exception {
+        w.ioBacklogLimit(0);   // 저장 레인이 늘 밀린 것으로 보아 남은 목록이 줄지 않는다
+        load(0);
+        load(3);
+        for (int x : new int[] {0, 3}) w.submitAtChunk(new ChunkPos(cx(x), 0), r -> { r.beginAutosave(); return null; }).get(5, TimeUnit.SECONDS);
+        load(2);
+        load(1);
+        await("합쳐진다", () -> w.regionCount() == 1);
+        assertEquals(2, pendingAt(0), "두 region 의 남은 청크를 모두 이어받는다");
+
+        w.startTicking();
+        for (int x : new int[] {1, 2}) {
+            ChunkPos cp = new ChunkPos(cx(x), 0);
+            assertTrue(w.submitAtChunk(cp, r -> r.unloadChunkNow(cp.x(), cp.z())).get(5, TimeUnit.SECONDS));
+        }
+        await("나뉜다", () -> w.regionCount() == 2);
+        assertEquals(1, pendingAt(0));
+        assertEquals(1, pendingAt(3));
+    }
+
+    private int pendingAt(int sectionX) throws Exception {
+        return w.submitAtChunk(new ChunkPos(cx(sectionX), 0), Region::autosavePending).get(5, TimeUnit.SECONDS);
+    }
+
     /** 띠: 구역 0 의 마지막 청크와 구역 2 의 첫 청크는 다른 region 이고, 두 region 의 가장 가까운 블록은 축으로 2^shift×16+1 떨어진다(기본 129). */
     @Test
     void separateRegions_areAtLeastBandPlusOneBlocksApart() throws Exception {
