@@ -88,4 +88,25 @@ class NewMinecartTest {
         assertEquals(0.0, m.vx(), 1.0E-9);
         assertEquals(-4.5, m.x(), 1.0E-9);
     }
+
+    @Test
+    void climbsSlopeThroughSupportBlock() {
+        var level = track(-6, 2);
+        // x=3 비탈, x=4 는 받침돌 위 비탈: 바닐라 MinecartCollisionContext 처럼 오르는 쪽 옆 칸(받침돌)에 걸리지 않는다
+        for (int x = 3; x <= 4; x++) for (int z = -2; z <= 2; z++) level.setBlock(new Pos(x, -61, z), B.defaultState("minecraft:stone"), 3);
+        var ascending = B.prop("shape").with(B.defaultState("minecraft:rail"), "ascending_east");
+        level.setBlock(new Pos(3, -60, 0), ascending, 2);
+        level.setBlock(new Pos(4, -60, 0), B.defaultState("minecraft:stone"), 2);
+        level.setBlock(new Pos(4, -59, 0), ascending, 2);
+        Minecart m = cart(level, 1.5);
+        m.setDeltaMovement(0.8, 0.0, 0.0);
+        double highest = m.y(), furthest = m.x();
+        for (int i = 0; i < 12; i++) {
+            tick(m);
+            highest = Math.max(highest, m.y());
+            furthest = Math.max(furthest, m.x());
+        }
+        assertTrue(furthest > 4.0, "받침돌에 막히지 않는다: x=" + furthest);
+        assertTrue(highest > -59.0, "비탈을 오른다: y=" + highest);
+    }
 }
