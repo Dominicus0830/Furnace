@@ -19,7 +19,6 @@ public final class PiglinBruteAi {
     private static final double ACTIVITY_SOUND_LIKELIHOOD_PER_TICK = 0.0125;
     private static final int MAX_LOOK_DIST = 8;
     private static final int INTERACTION_RANGE = 8;
-    private static final double TARGETING_RANGE = 12.0;
     private static final float SPEED_MULTIPLIER_WHEN_IDLING = 0.6F;
     private static final int HOME_CLOSE_ENOUGH_DISTANCE = 2;
     private static final int HOME_TOO_FAR_DISTANCE = 100;
@@ -90,7 +89,7 @@ public final class PiglinBruteAi {
     private static Optional<? extends Targetable> findNearestValidAttackTarget(AbstractPiglin piglin) {
         Optional<Targetable> angry = BehaviorUtils.getLivingEntityFromUUIDMemory(piglin, MemoryModuleType.ANGRY_AT);
         if (angry.isPresent() && Sensor.isEntityAttackableIgnoringLineOfSight(piglin, angry.get())) return angry;
-        Optional<? extends Targetable> player = piglin.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER).filter(t -> BehaviorUtils.distSqr(piglin, t) <= TARGETING_RANGE * TARGETING_RANGE);
+        Optional<? extends Targetable> player = piglin.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER);
         return player.isPresent() ? player : piglin.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_NEMESIS);
     }
 

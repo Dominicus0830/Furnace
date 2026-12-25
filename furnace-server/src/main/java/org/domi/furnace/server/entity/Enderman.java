@@ -139,19 +139,7 @@ public class Enderman extends Monster implements NeutralMob {
     /** Paper EnderMan.tryEscape. */
     private boolean tryEscape(org.domi.furnace.api.event.entity.EndermanEscapeEvent.Reason reason) { return level.gameEvents().endermanEscape(this, reason); }
 
-    private boolean vanillaLookingAtMe(Player p) {
-        ItemStack head = p.inventory().get(5);
-        if (!head.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(head).equals("minecraft:carved_pumpkin")) return false;
-        double[] view = Clip.viewVector(p.pitch(), p.yaw());
-        double dx = x() - p.x(), dy = eyeY() - p.eyeY(), dz = z() - p.z();
-        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        dx /= len;
-        dy /= len;
-        dz /= len;
-        double dot = view[0] * dx + view[1] * dy + view[2] * dz;
-        if (!(dot > 1.0 - 0.025 / len)) return false;
-        return Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(p), p.x(), p.eyeY(), p.z(), x(), eyeY(), z()).miss();   // player.hasLineOfSight(this): 플레이어 문맥
-    }
+    private boolean vanillaLookingAtMe(Player p) { return isLookingAtMe(p, 0.025, true, false, LivingEntity::notWearingDisguise, eyeY()); }
 
     @Override
     protected void aiStep() {
@@ -390,7 +378,7 @@ public class Enderman extends Monster implements NeutralMob {
 
         @Override
         public boolean canUse() {
-            pendingTarget = enderman.level().getNearestPlayer(startAggroTargetConditions, enderman, enderman.x(), enderman.eyeY(), enderman.z());
+            pendingTarget = enderman.level().getNearestPlayer(startAggroTargetConditions.range(getFollowDistance()), enderman, enderman.x(), enderman.eyeY(), enderman.z());
             return pendingTarget != null;
         }
 
