@@ -70,6 +70,13 @@ public final class ItemContext {
         return t != null ? t : VanillaTags.SET;
     }
 
+    /** {@link #gameplayTags()} 의 태그에 id 가 들어 있는가 — 아직 태그가 안 걸렸으면 바닐라 태그로 본다. */
+    public static boolean isInGameplayTag(String registry, String tag, int id) {
+        int[] ids = gameplayTags().ids(registry, tag.indexOf(':') < 0 ? "minecraft:" + tag : tag);
+        if (ids != null) for (int v : ids) if (v == id) return true;
+        return false;
+    }
+
     /** 그 레지스트리 태그에 id 가 들어 있는가(태그가 없거나 아직 안 걸렸으면 거짓). */
     public static boolean isInTag(String registry, String tag, int id) {
         var t = tags;

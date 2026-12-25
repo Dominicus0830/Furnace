@@ -120,6 +120,10 @@ public class Painting extends HangingEntity {
         return Variants.SIZES.getOrDefault(v, new int[] {1, 1});
     }
 
+    private static org.domi.furnace.api.text.Text text(com.google.gson.JsonObject def, String field) {
+        return def.has(field) ? org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(def.get(field).toString()) : null;
+    }
+
     /** 변종 정의(API 꼴). 데이터 팩·플러그인 정의가 있으면 그것, 정의 없는 바닐라 항목은 바닐라 표(asset_id 는 항목 id 와 같다). 없는 id 면 null. */
     public static org.domi.furnace.api.registry.PaintingVariant definition(String id) {
         if (!known(id)) return null;

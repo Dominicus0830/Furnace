@@ -14,4 +14,7 @@ public record PaintingVariant(int width, int height, String assetId, Text title,
         if (width < 1 || width > 16 || height < 1 || height > 16) throw new IllegalArgumentException("the size must be 1~16: " + width + "x" + height);
         java.util.Objects.requireNonNull(assetId, "assetId");
     }
+
+    /** 제목과 작가가 없는 그림. */
+    public PaintingVariant(int width, int height, String assetId) { this(width, height, assetId, null, null); }
 }

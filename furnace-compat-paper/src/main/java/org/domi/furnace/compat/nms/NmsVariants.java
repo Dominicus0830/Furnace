@@ -85,6 +85,10 @@ public final class NmsVariants {
         }
     }
 
+    private static java.util.Optional<net.minecraft.network.chat.Component> text(org.domi.furnace.api.text.Text t) {
+        return java.util.Optional.ofNullable(t).map(net.minecraft.network.chat.Component::fromFurnace);
+    }
+
     /** 그림 무늬 레지스트리(데이터 팩 레지스트리 {@code minecraft:painting_variant}). 순서·값은 {@link #wolves()} 와 같은 방식. */
     public static Registry<PaintingVariant> paintings() {
         Furnace server = Furnace.server();
