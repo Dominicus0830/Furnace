@@ -121,7 +121,7 @@ class VanillaSectionOracleTest {
         }
         // 바닐라 특이점이 정답표에 실제로 들어 있는지(무작위 틱 판정이 내용과 어긋나는 경우 — R17, 별도 스레드가 다룬다)
         assertTrue(quirkTicking > 0, "정답표에 tickingFluid 특이점 사례가 없음");
-        // 조사 문서(compat-nms-n2b0-survey 4장)에 인용한 정답표 통계를 못 박는다 — 생성기가 흥미로운 상태(물·용암·무작위 틱)를
+        // 정답표 통계를 못 박는다(조사 문서 compat-nms-n2b0-survey 4장의 숫자는 1.21.1 표) — 생성기가 흥미로운 상태(물·용암·무작위 틱)를
         // 70% 고르는 합성 분포의 숫자이지 실제 월드 빈도가 아니다.
         int nonEmptyDiff = 0, tickingDiff = 0, negativeFluid = 0;
         for (String[] p : sections) {
@@ -130,9 +130,9 @@ class VanillaSectionOracleTest {
             if ((a[1] > 0 || a[2] > 0) != (b[1] > 0 || b[2] > 0)) tickingDiff++;
             if (c[2] < 0) negativeFluid++;
         }
-        assertEquals(289, nonEmptyDiff, "놓은 섹션과 읽은 섹션의 nonEmpty 가 다른 수");
-        assertEquals(103, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
-        assertEquals(90, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
+        assertEquals(291, nonEmptyDiff, "놓은 섹션과 읽은 섹션의 nonEmpty 가 다른 수");
+        assertEquals(120, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
+        assertEquals(97, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
     }
 
     /**

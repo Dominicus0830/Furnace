@@ -23,7 +23,7 @@ public final class NamedBlockEntityFields {
     private static boolean plain(Class<?> t) { return t.isPrimitive() || t == java.util.UUID.class || t == String.class || t == int[].class; }
 
     private static boolean converted(Class<?> t) {
-        return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum() || t == org.domi.furnace.server.block.entity.SignText.class
+        return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum() || t == org.domi.furnace.server.item.LockCode.class || t == org.domi.furnace.server.block.entity.SignText.class
                 || t == org.domi.furnace.server.block.Pos.class || t == org.domi.furnace.server.entity.ItemStack.class;
     }
 

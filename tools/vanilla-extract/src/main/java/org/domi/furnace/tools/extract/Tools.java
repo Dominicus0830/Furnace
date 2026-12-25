@@ -72,6 +72,7 @@ public final class Tools {
         // 시험 정답표
         java("context-collision-shapes", "ExportContextCollisionShapes", "문맥별 충돌 모양(비계·물·용암) 정답표", Output.of(T + "collision/{mc}/context-shapes.tsv"));
         java("section-oracle", "ExportSectionOracle", "섹션 개수·하이트맵 정답표", Output.gz(T + "n2b/{mc}/section-oracle.txt.gz"));
+        java("section-ticking", "ExportSectionTicking", "섹션 무작위 틱 대상 여부 정답 열", Output.of(T + "vanilla/{mc}/section-ticking-golden.txt"));
         java("raw-write-oracle", "ExportRawWriteOracle", "원시 쓰기 뒤 하이트맵·섹션 개수 정답표", Output.gz(T + "n2b/{mc}/rawwrite-oracle.txt.gz"));
         ALL.put("palette-oracle", new Tool("palette-oracle", "furnacetools.ExportPaletteOracle",
                 List.of(Output.gz(C + "n2b/{mc}/palette-oracle.txt.gz")), List.of("{out0}", "{serverJar}"), true, "떨어진 PalettedContainer·섹션 직렬화 정답표"));

@@ -46,14 +46,15 @@ final class NmsLockCodes {
             set.forEach(h -> l.add(BuiltInRegistries.ITEM.getKey(h.value()).toString()));
             out.putList("items", l);
         });
-        Optional<Integer> min = p.count().min(), max = p.count().max();
+        // 껍데기 몸통이 없는 실행(라이브러리만)에서는 ANY·EMPTY 상수가 null 이다 — 조건 없음으로 본다
+        Optional<Integer> min = p.count() == null ? Optional.empty() : p.count().min(), max = p.count() == null ? Optional.empty() : p.count().max();
         if (min.isPresent() || max.isPresent()) {
             NbtCompound c = new NbtCompound();
             min.ifPresent(v -> c.putInt("min", v));
             max.ifPresent(v -> c.putInt("max", v));
             out.putCompound("count", c);
         }
-        if (p.components() != DataComponentPredicate.EMPTY && !p.components().equals(DataComponentPredicate.EMPTY))
+        if (p.components() != null && !p.components().equals(DataComponentPredicate.EMPTY))
             out.put("components", Snbt.parse(NmsComponentCodecs.encode(componentCodec(key), key, p.components())));
         return out;
     }

@@ -40,7 +40,7 @@ class ChunkColumnTest {
     }
 
     // rail(레일): blocksMotion=false — blocks/1.21.3.txt의 실제 state id.
-    private static final int RAIL_STATE = 4746;
+    private static final int RAIL_STATE = org.domi.furnace.server.block.Blocks.get().defaultState("minecraft:rail");
 
     @Test
     void motionBlockingHeightmap_packs9Bit_fromRealBlock() {
