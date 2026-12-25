@@ -1,4 +1,4 @@
-// 프로토콜 767 중립 스키마: 읽기·이름 풀이·play 패킷 목록(PacketTypes)과 맞물림·문법 오류 보고.
+// 프로토콜 768 중립 스키마: 읽기·이름 풀이·play 패킷 목록(PacketTypes)과 맞물림·문법 오류 보고.
 package org.domi.furnace.api.packet.schema;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,12 +16,15 @@ class PacketSchemaTest {
     /** play 단계에서 오가는 패킷이 속한 스키마 상태(게임 + 설정과 같이 쓰는 공통·쿠키·핑). */
     private static final Set<String> PLAY_STATES = Set.of("game", "common", "cookie", "ping");
 
+    /** 이 판에서 없어진 패킷(이름은 남기고 PacketService.isSupported 가 거짓이다). */
+    private static final Set<String> GONE = Set.of("CLIENTBOUND recipe", "CLIENTBOUND set_carried_item");
+
     @Test
     void loadsEveryPacketOfTheCurrentProtocol() {
         PacketSchema s = PacketSchema.current();
-        assertEquals(767, s.protocol());
-        assertEquals(202, s.packets().size(), "1.21.1 패킷 종류 수(핸드셰이크 1 + 상태 2 + 핑 2 + 쿠키 2 + 로그인 9 + 설정 7 + 공통 16 + 게임 163)");
-        assertEquals(163, s.packets().stream().filter(p -> p.state().equals("game")).count());
+        assertEquals(768, s.protocol());
+        assertEquals(211, s.packets().size(), "1.21.3 패킷 종류 수(핸드셰이크 1 + 상태 2 + 핑 2 + 쿠키 2 + 로그인 9 + 설정 7 + 공통 16 + 게임 172)");
+        assertEquals(172, s.packets().stream().filter(p -> p.state().equals("game")).count());
         assertSame(s, PacketSchema.current());
         Set<String> classes = new HashSet<>();
         for (PacketDef p : s.packets()) {
@@ -39,6 +42,7 @@ class PacketSchemaTest {
             for (PacketType<?> t : PacketTypes.all(d)) {
                 String wire = t.name().substring("minecraft:".length());
                 api.add(wire);
+                if (GONE.contains(d + " " + wire)) continue;
                 if (wire.equals("move_player")) continue;   // API 는 이동 넷을 하나로 묶었다
                 assertTrue(PLAY_STATES.stream().anyMatch(st -> s.packet(st, d, wire).isPresent()), "스키마에 없다: " + d + " " + wire);
             }

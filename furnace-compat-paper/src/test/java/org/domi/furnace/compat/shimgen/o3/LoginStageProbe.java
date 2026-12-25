@@ -127,7 +127,7 @@ public final class LoginStageProbe {
             socket.setSoTimeout(10_000);
             in = new DataInputStream(socket.getInputStream());
             send(0, b -> {
-                VarInt.write(b, 767);
+                VarInt.write(b, org.domi.furnace.api.GameVersion.PROTOCOL);
                 utf(b, "localhost");
                 b.writeShort(25565);
                 VarInt.write(b, intent);

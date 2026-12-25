@@ -73,8 +73,8 @@ class NmsFaweSurfaceTest {
     void versionConstants() {
         assertEquals(3955, SharedConstants.getCurrentVersion().getDataVersion().getVersion(), "FAWE 는 3953·3955 만 받는다");
         assertEquals("main", SharedConstants.getCurrentVersion().getDataVersion().getSeries());
-        assertEquals("1.21.1", SharedConstants.getCurrentVersion().getId());
-        assertEquals(767, SharedConstants.getProtocolVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, SharedConstants.getCurrentVersion().getId());
+        assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, SharedConstants.getProtocolVersion());
         assertTrue(SharedConstants.getCurrentVersion().isStable());
     }
 

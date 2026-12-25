@@ -298,10 +298,10 @@ class GenericHandPacketTest {
     void attributesMapsAndStats() {
         vanilla("0502153fb999999999999a02136d696e6563726166743a737072696e74696e673fd3333333333333020a6d79706c7567696e3a78bff00000000000000012403400000000000000",
                 raw(Clientbound.UPDATE_ATTRIBUTES, "entity_id", 5, "attributes", List.of(
-                        s("attribute", "minecraft:generic.movement_speed", "base", 0.1, "modifiers", List.of(
+                        s("attribute", "minecraft:movement_speed", "base", 0.1, "modifiers", List.of(
                                 s("id", "minecraft:sprinting", "amount", 0.3, "operation", "ADD_MULTIPLIED_TOTAL"),
                                 s("id", "myplugin:x", "amount", -1.0, "operation", "ADD_VALUE"))),
-                        s("attribute", "minecraft:generic.max_health", "base", 20.0, "modifiers", List.of()))));
+                        s("attribute", "minecraft:max_health", "base", 20.0, "modifiers", List.of()))));
         vanilla("070201010200fd640f0108000248691a0000000002010a7f0204fb", raw(Clientbound.MAP_ITEM_DATA, "map_id", 7, "scale", (byte) 2, "locked", true,
                 "decorations", Optional.of(List.of(s("type", "minecraft:player", "x", (byte) -3, "y", (byte) 100, "rot", (byte) 15, "name", Optional.of(Text.text("Hi"))),
                         s("type", "minecraft:red_x", "x", (byte) 0, "y", (byte) 0, "rot", (byte) 0, "name", Optional.empty()))),

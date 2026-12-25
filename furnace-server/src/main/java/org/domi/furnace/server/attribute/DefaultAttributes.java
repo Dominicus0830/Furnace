@@ -21,7 +21,7 @@ public final class DefaultAttributes {
 
     private static volatile Map<String, Map<String, Double>> table;
 
-    /** 그 종류("minecraft:pig")의 속성 이름("minecraft:generic.max_health") → 기본값(속성 레지스트리 순, 읽기 전용). 기본 속성이 없는 종류면 null. */
+    /** 그 종류("minecraft:pig")의 속성 이름("minecraft:max_health") → 기본값(속성 레지스트리 순, 읽기 전용). 기본 속성이 없는 종류면 null. */
     public static Map<String, Double> of(String entityType) { return table().get(entityType); }
 
     private static Map<String, Map<String, Double>> table() {

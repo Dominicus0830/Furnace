@@ -247,7 +247,7 @@ class CraftAdapterTest {
         DedicatedServer s = ((CraftServer) Bukkit.getServer()).getServer();
         assertSame(s, MinecraftServer.getServer());
         assertSame(s, w.getHandle().getServer());
-        assertEquals("1.21.1", s.getServerVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, s.getServerVersion());
         assertEquals(Bukkit.getOnlinePlayers().size(), s.getPlayerCount());
         assertEquals(Bukkit.getMaxPlayers(), s.getMaxPlayers());
         int levels = 0;

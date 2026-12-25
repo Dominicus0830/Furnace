@@ -325,7 +325,7 @@ class NmsEffectProfileAttributeTest {
         assertFalse(map.hasAttribute(Attributes.FLYING_SPEED), "플레이어는 날개 속도 속성이 없다");
         assertNull(map.getInstance(Attributes.FLYING_SPEED));
         var e = assertThrows(IllegalArgumentException.class, () -> map.getValue(Attributes.FLYING_SPEED));
-        assertEquals("Can't find attribute minecraft:generic.flying_speed", e.getMessage());
+        assertEquals("Can't find attribute minecraft:flying_speed", e.getMessage());
         ResourceLocation id = ResourceLocation.parse("test:boost");
         var mod = new AttributeModifier(id, 4.0, AttributeModifier.Operation.ADD_VALUE);
         owner(() -> {
@@ -339,7 +339,7 @@ class NmsEffectProfileAttributeTest {
             // 엔티티에 없는 속성은 건너뛴다
             map.addTransientAttributeModifiers(ImmutableMultimap.of(Attributes.FLYING_SPEED, mod));
             var missing = assertThrows(IllegalArgumentException.class, () -> map.getModifierValue(Attributes.MAX_HEALTH, ResourceLocation.parse("test:none")));
-            assertEquals("Can't find modifier test:none on attribute minecraft:generic.max_health", missing.getMessage());
+            assertEquals("Can't find modifier test:none on attribute minecraft:max_health", missing.getMessage());
             map.removeAttributeModifiers(ImmutableMultimap.of(Attributes.MAX_HEALTH, mod));
             assertFalse(map.hasModifier(Attributes.MAX_HEALTH, id));
             assertEquals(20.0, map.getValue(Attributes.MAX_HEALTH));
@@ -347,7 +347,7 @@ class NmsEffectProfileAttributeTest {
         });
         var synced = new ArrayList<>(map.getSyncableAttributes());
         assertFalse(synced.isEmpty());
-        assertTrue(synced.stream().noneMatch(i -> i.getAttribute().is(ResourceLocation.parse("minecraft:generic.attack_damage"))), "공격력은 동기하지 않는다");
+        assertTrue(synced.stream().noneMatch(i -> i.getAttribute().is(ResourceLocation.parse("minecraft:attack_damage"))), "공격력은 동기하지 않는다");
     }
 
     // ------------------------------------------------------------------ Util

@@ -267,7 +267,7 @@ public final class ItemTools {
         };
     }
 
-    /** 그 칸에 들었을 때의 add_value 합 — type 은 "minecraft:generic.armor" 같은 전체 이름. */
+    /** 그 칸에 들었을 때의 add_value 합 — type 은 "minecraft:armor" 같은 전체 이름. */
     public static float attributeBonus(ItemStack s, String type, String slot) {
         float sum = 0.0F;
         for (AttributeEntry e : attributeEntries(s)) {
@@ -277,5 +277,5 @@ public final class ItemTools {
     }
 
     /** 손에 든 아이템의 attack_damage 속성(add_value, 주 손)의 합. */
-    public static float attackDamageBonus(ItemStack s) { return attributeBonus(s, "minecraft:generic.attack_damage", "mainhand"); }
+    public static float attackDamageBonus(ItemStack s) { return attributeBonus(s, "minecraft:attack_damage", "mainhand"); }
 }

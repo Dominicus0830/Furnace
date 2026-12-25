@@ -1859,14 +1859,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public float armorValue() {
         float sum = 0;
         String[] slots = {"head", "chest", "legs", "feet"};
-        for (int i = 0; i < 4; i++) sum += org.domi.furnace.server.item.ItemTools.attributeBonus(inventory.get(5 + i), "minecraft:generic.armor", slots[i]);
+        for (int i = 0; i < 4; i++) sum += org.domi.furnace.server.item.ItemTools.attributeBonus(inventory.get(5 + i), "minecraft:armor", slots[i]);
         return Math.clamp(sum, 0.0F, 30.0F);
     }
 
     public float armorToughness() {
         float sum = 0;
         String[] slots = {"head", "chest", "legs", "feet"};
-        for (int i = 0; i < 4; i++) sum += org.domi.furnace.server.item.ItemTools.attributeBonus(inventory.get(5 + i), "minecraft:generic.armor_toughness", slots[i]);
+        for (int i = 0; i < 4; i++) sum += org.domi.furnace.server.item.ItemTools.attributeBonus(inventory.get(5 + i), "minecraft:armor_toughness", slots[i]);
         return Math.clamp(sum, 0.0F, 20.0F);
     }
 

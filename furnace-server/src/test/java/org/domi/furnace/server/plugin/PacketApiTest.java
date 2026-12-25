@@ -127,7 +127,7 @@ class PacketApiTest {
         }
         assertSame(PacketTypes.Clientbound.SYSTEM_CHAT, PacketTypes.byName(PacketDirection.CLIENTBOUND, "system_chat"));
         assertNull(PacketTypes.byName(PacketDirection.SERVERBOUND, "system_chat"));
-        assertEquals(767, host.packets().protocolVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, host.packets().protocolVersion());
     }
 
     private void roundTrip(Packet p) {
@@ -176,7 +176,7 @@ class PacketApiTest {
                 new ClientboundSetDefaultSpawnPositionPacket(new BlockPos(1, 2, 3), 90f), new ClientboundSetExperiencePacket(0.5f, 30, 1395),
                 new ClientboundSetEquipmentPacket(7, List.of(new ClientboundSetEquipmentPacket.Entry(ClientboundSetEquipmentPacket.Slot.HEAD,
                         new org.domi.furnace.api.item.ItemStack("minecraft:diamond_helmet", 1)))),
-                new ClientboundUpdateAttributesPacket(7, List.of(new ClientboundUpdateAttributesPacket.Attribute("minecraft:generic.max_health", 20.0,
+                new ClientboundUpdateAttributesPacket(7, List.of(new ClientboundUpdateAttributesPacket.Attribute("minecraft:max_health", 20.0,
                         List.of(new ClientboundUpdateAttributesPacket.Modifier("minecraft:test", -4.0, ClientboundUpdateAttributesPacket.Operation.ADD_VALUE))))),
                 new ClientboundSetBorderSizePacket(100.5), new ClientboundSetBorderCenterPacket(1.5, -2.5), new ClientboundSetBorderLerpSizePacket(10, 20, 5000L),
                 new ClientboundSetBorderWarningDistancePacket(7), new ClientboundSetBorderWarningDelayPacket(15),

@@ -126,15 +126,15 @@ class EntityAttributeApiTest {
 
     @Test
     void namesResolveAcrossVersionsAndLegacy() {
-        assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("minecraft:generic.movement_speed"));
-        assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("generic.movement_speed"));
+        assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("minecraft:movement_speed"));
+        assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("movement_speed"));
         assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("minecraft:movement_speed"), "1.21.2 이후 이름");
         assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("movement_speed"));
         assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("generic.movementSpeed"), "옛 Bukkit 이름");
         assertSame(Attribute.MAX_HEALTH, Attribute.of("Max Health"));
         assertSame(Attribute.JUMP_STRENGTH, Attribute.of("horse.jump_strength"));
         assertSame(Attribute.BLOCK_BREAK_SPEED, Attribute.of("minecraft:block_break_speed"));
-        assertSame(Attribute.SPAWN_REINFORCEMENTS, Attribute.of("zombie.spawn_reinforcements"));
+        assertSame(Attribute.SPAWN_REINFORCEMENTS, Attribute.of("spawn_reinforcements"));
         assertTrue(Attribute.find("other:movement_speed").isEmpty());
         assertTrue(Attribute.find("minecraft:nope").isEmpty());
         assertTrue(Attribute.find(null).isEmpty());
@@ -152,7 +152,7 @@ class EntityAttributeApiTest {
         assertThrows(IllegalArgumentException.class, () -> new AttributeModifier("a:", 1, Operation.ADD_VALUE));
         assertThrows(IllegalArgumentException.class, () -> new AttributeModifier(":a", 1, Operation.ADD_VALUE));
         var entry = new AttributeModifier("x:y", 0.5, Operation.ADD_MULTIPLIED_BASE).toEntry(Attribute.ATTACK_DAMAGE, "mainhand");
-        assertEquals("minecraft:generic.attack_damage", entry.attribute());
+        assertEquals("minecraft:attack_damage", entry.attribute());
         assertEquals(new AttributeModifier("x:y", 0.5, Operation.ADD_MULTIPLIED_BASE), AttributeModifier.of(entry));
     }
 
@@ -254,7 +254,7 @@ class EntityAttributeApiTest {
         run(speed.addModifier(new AttributeModifier("t:keep", 0.1, Operation.ADD_VALUE)));
         run(speed.addTransientModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
         NbtList saved = onRegion(() -> s.raw().attributes().save());
-        var e = entry(saved, "minecraft:generic.movement_speed");
+        var e = entry(saved, "minecraft:movement_speed");
         var mods = (NbtList) e.tags().get("modifiers");
         assertEquals(1, mods.size(), "transient 는 저장하지 않는다");
         assertEquals("t:keep", ((NbtCompound) mods.get(0)).tags().get("id"));
@@ -263,10 +263,10 @@ class EntityAttributeApiTest {
                 fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow().value(), 1e-12);
         // 같은 id 를 permanent 로 바꾸면 저장 대상이 된다, 떼면 transient 표시도 사라진다
         run(speed.setModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
-        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("modifiers")).size());
+        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:movement_speed").tags().get("modifiers")).size());
         run(speed.removeModifier("t:temp"));
         run(speed.addModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
-        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("modifiers")).size());
+        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:movement_speed").tags().get("modifiers")).size());
     }
 
     // ---------------------------------------------------------------- 지금 값 손잡이
@@ -354,7 +354,7 @@ class EntityAttributeApiTest {
         assertEquals(20.0, ph.attribute(Attribute.MAX_HEALTH).orElseThrow().value(), 0.0);
         // 플레이어도 저장 목록은 transient 를 뺀다
         run(ph.attribute(Attribute.LUCK).orElseThrow().addTransientModifier(new AttributeModifier("t:luck", 3, Operation.ADD_VALUE)));
-        var luck = entry(onRegion(() -> p.attributes().save()), "minecraft:generic.luck");
+        var luck = entry(onRegion(() -> p.attributes().save()), "minecraft:luck");
         assertNull(luck.tags().get("modifiers"), "transient 는 저장되지 않는다");
         assertEquals(3.0, onRegion(() -> org.domi.furnace.server.entity.PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.LUCK)), 0.0, "계산에는 든다");
         // 손잡이 밖 사용은 막힌다
@@ -386,7 +386,7 @@ class EntityAttributeApiTest {
             z.setBaby(true);
             return z;
         });
-        var speed = onRegion(() -> entry(zombie.attributes().save(), "minecraft:generic.movement_speed"));
+        var speed = onRegion(() -> entry(zombie.attributes().save(), "minecraft:movement_speed"));
         assertNull(speed.tags().get("modifiers"), "아기 좀비 속도 수정자는 바닐라도 transient 라 저장하지 않는다");
         assertTrue(onRegion(() -> zombie.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier("minecraft:baby")));
     }

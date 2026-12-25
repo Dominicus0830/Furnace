@@ -38,7 +38,7 @@ class ItemTooltipTest {
         // 플레이어가 없으면 기본값을 더하지 않는다: 공격력 +6(파랑), 공격 속도 -2.4f → "2.4"(빨강)
         assertEquals("attribute.modifier.plus.0", key(l.get(3)));
         assertEquals("6", args(l.get(3)).get(0));
-        assertEquals("attribute.name.generic.attack_damage", key((Text) args(l.get(3)).get(1)));
+        assertEquals("attribute.name.attack_damage", key((Text) args(l.get(3)).get(1)));
         assertEquals(NamedTextColor.BLUE, l.get(3).color());
         assertEquals("attribute.modifier.take.0", key(l.get(4)));
         assertEquals("2.4", args(l.get(4)).get(0));

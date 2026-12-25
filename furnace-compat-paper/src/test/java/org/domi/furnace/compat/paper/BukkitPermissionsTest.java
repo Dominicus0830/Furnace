@@ -292,7 +292,7 @@ class BukkitPermissionsTest {
         try (FurnaceTestServer server = start()) {
             var unsafe = Bukkit.getUnsafe();
             assertEquals(3955, unsafe.getDataVersion(), "1.21.1 SharedConstants.WORLD_VERSION");
-            assertEquals(767, unsafe.getProtocolVersion());
+            assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, unsafe.getProtocolVersion());
             assertTrue(unsafe.isSupportedApiVersion("1.21"));
             assertTrue(unsafe.isSupportedApiVersion("1.13"));
             assertFalse(unsafe.isSupportedApiVersion("1.22"));

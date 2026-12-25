@@ -1,8 +1,7 @@
-// 엔티티 속성 종류(바닐라 1.21.1 minecraft:attribute 레지스트리 전부). 키, 기본값, 최소, 최대를 가진다. 불변 값이라 어느 스레드에서나 쓴다.
+// 엔티티 속성 종류(바닐라 1.21.3 minecraft:attribute 레지스트리 전부). 키, 기본값, 최소, 최대를 가진다. 불변 값이라 어느 스레드에서나 쓴다.
 //
-// 키는 1.21.1 이름(minecraft:generic.movement_speed)이다.
-// 1.21.2 이후의 접두사 없는 이름(minecraft:movement_speed)과 옛 Bukkit 이름(generic.movementSpeed, horse.jumpStrength)도
-// find/of 가 받아 같은 속성으로 돌려준다. 코드는 어느 쪽 이름을 써도 된다.
+// 키는 접두사 없는 이름(minecraft:movement_speed)이다. 1.21.1 까지의 이름(minecraft:generic.movement_speed)과
+// 옛 Bukkit 이름(generic.movementSpeed, horse.jumpStrength)도 find/of 가 받아 같은 속성으로 돌려준다.
 package org.domi.furnace.api.entity.attribute;
 
 import java.util.ArrayList;
@@ -17,40 +16,39 @@ public final class Attribute {
 
     private static final List<Attribute> ALL = new ArrayList<>();
     private static final Map<String, Attribute> BY_KEY = new HashMap<>();
-    /** generic./player./zombie. 접두사를 뗀 이름으로 속성을 찾는 표(1.21.2 이후 이름). */
-    private static final Map<String, Attribute> BY_SHORT = new HashMap<>();
 
-    public static final Attribute ARMOR = of("generic.armor", 0, 0, 30);
-    public static final Attribute ARMOR_TOUGHNESS = of("generic.armor_toughness", 0, 0, 20);
-    public static final Attribute ATTACK_DAMAGE = of("generic.attack_damage", 2, 0, 2048);
-    public static final Attribute ATTACK_KNOCKBACK = of("generic.attack_knockback", 0, 0, 5);
-    public static final Attribute ATTACK_SPEED = of("generic.attack_speed", 4, 0, 1024);
-    public static final Attribute BLOCK_BREAK_SPEED = of("player.block_break_speed", 1, 0, 1024);
-    public static final Attribute BLOCK_INTERACTION_RANGE = of("player.block_interaction_range", 4.5, 0, 64);
-    public static final Attribute BURNING_TIME = of("generic.burning_time", 1, 0, 1024);
-    public static final Attribute EXPLOSION_KNOCKBACK_RESISTANCE = of("generic.explosion_knockback_resistance", 0, 0, 1);
-    public static final Attribute ENTITY_INTERACTION_RANGE = of("player.entity_interaction_range", 3, 0, 64);
-    public static final Attribute FALL_DAMAGE_MULTIPLIER = of("generic.fall_damage_multiplier", 1, 0, 100);
-    public static final Attribute FLYING_SPEED = of("generic.flying_speed", 0.4, 0, 1024);
-    public static final Attribute FOLLOW_RANGE = of("generic.follow_range", 32, 0, 2048);
-    public static final Attribute GRAVITY = of("generic.gravity", 0.08, -1, 1);
-    public static final Attribute JUMP_STRENGTH = of("generic.jump_strength", 0.42F, 0, 32);   // 바닐라 기본값은 float 리터럴 0.42F 를 double 로 넓힌 값(0.41999998688697815)
-    public static final Attribute KNOCKBACK_RESISTANCE = of("generic.knockback_resistance", 0, 0, 1);
-    public static final Attribute LUCK = of("generic.luck", 0, -1024, 1024);
-    public static final Attribute MAX_ABSORPTION = of("generic.max_absorption", 0, 0, 2048);
-    public static final Attribute MAX_HEALTH = of("generic.max_health", 20, 1, 1024);
-    public static final Attribute MINING_EFFICIENCY = of("player.mining_efficiency", 0, 0, 1024);
-    public static final Attribute MOVEMENT_EFFICIENCY = of("generic.movement_efficiency", 0, 0, 1);
-    public static final Attribute MOVEMENT_SPEED = of("generic.movement_speed", 0.7, 0, 1024);
-    public static final Attribute OXYGEN_BONUS = of("generic.oxygen_bonus", 0, 0, 1024);
-    public static final Attribute SAFE_FALL_DISTANCE = of("generic.safe_fall_distance", 3, -1024, 1024);
-    public static final Attribute SCALE = of("generic.scale", 1, 0.0625, 16);
-    public static final Attribute SNEAKING_SPEED = of("player.sneaking_speed", 0.3, 0, 1);
-    public static final Attribute SPAWN_REINFORCEMENTS = of("zombie.spawn_reinforcements", 0, 0, 1);
-    public static final Attribute STEP_HEIGHT = of("generic.step_height", 0.6, 0, 10);
-    public static final Attribute SUBMERGED_MINING_SPEED = of("player.submerged_mining_speed", 0.2, 0, 20);
-    public static final Attribute SWEEPING_DAMAGE_RATIO = of("player.sweeping_damage_ratio", 0, 0, 1);
-    public static final Attribute WATER_MOVEMENT_EFFICIENCY = of("generic.water_movement_efficiency", 0, 0, 1);
+    public static final Attribute ARMOR = of("armor", 0, 0, 30);
+    public static final Attribute ARMOR_TOUGHNESS = of("armor_toughness", 0, 0, 20);
+    public static final Attribute ATTACK_DAMAGE = of("attack_damage", 2, 0, 2048);
+    public static final Attribute ATTACK_KNOCKBACK = of("attack_knockback", 0, 0, 5);
+    public static final Attribute ATTACK_SPEED = of("attack_speed", 4, 0, 1024);
+    public static final Attribute BLOCK_BREAK_SPEED = of("block_break_speed", 1, 0, 1024);
+    public static final Attribute BLOCK_INTERACTION_RANGE = of("block_interaction_range", 4.5, 0, 64);
+    public static final Attribute BURNING_TIME = of("burning_time", 1, 0, 1024);
+    public static final Attribute EXPLOSION_KNOCKBACK_RESISTANCE = of("explosion_knockback_resistance", 0, 0, 1);
+    public static final Attribute ENTITY_INTERACTION_RANGE = of("entity_interaction_range", 3, 0, 64);
+    public static final Attribute FALL_DAMAGE_MULTIPLIER = of("fall_damage_multiplier", 1, 0, 100);
+    public static final Attribute FLYING_SPEED = of("flying_speed", 0.4, 0, 1024);
+    public static final Attribute FOLLOW_RANGE = of("follow_range", 32, 0, 2048);
+    public static final Attribute GRAVITY = of("gravity", 0.08, -1, 1);
+    public static final Attribute JUMP_STRENGTH = of("jump_strength", 0.42F, 0, 32);   // 바닐라 기본값은 float 리터럴 0.42F 를 double 로 넓힌 값(0.41999998688697815)
+    public static final Attribute KNOCKBACK_RESISTANCE = of("knockback_resistance", 0, 0, 1);
+    public static final Attribute LUCK = of("luck", 0, -1024, 1024);
+    public static final Attribute MAX_ABSORPTION = of("max_absorption", 0, 0, 2048);
+    public static final Attribute MAX_HEALTH = of("max_health", 20, 1, 1024);
+    public static final Attribute MINING_EFFICIENCY = of("mining_efficiency", 0, 0, 1024);
+    public static final Attribute MOVEMENT_EFFICIENCY = of("movement_efficiency", 0, 0, 1);
+    public static final Attribute MOVEMENT_SPEED = of("movement_speed", 0.7, 0, 1024);
+    public static final Attribute OXYGEN_BONUS = of("oxygen_bonus", 0, 0, 1024);
+    public static final Attribute SAFE_FALL_DISTANCE = of("safe_fall_distance", 3, -1024, 1024);
+    public static final Attribute SCALE = of("scale", 1, 0.0625, 16);
+    public static final Attribute SNEAKING_SPEED = of("sneaking_speed", 0.3, 0, 1);
+    public static final Attribute SPAWN_REINFORCEMENTS = of("spawn_reinforcements", 0, 0, 1);
+    public static final Attribute STEP_HEIGHT = of("step_height", 0.6, 0, 10);
+    public static final Attribute SUBMERGED_MINING_SPEED = of("submerged_mining_speed", 0.2, 0, 20);
+    public static final Attribute SWEEPING_DAMAGE_RATIO = of("sweeping_damage_ratio", 0, 0, 1);
+    public static final Attribute TEMPT_RANGE = of("tempt_range", 10, 0, 2048);
+    public static final Attribute WATER_MOVEMENT_EFFICIENCY = of("water_movement_efficiency", 0, 0, 1);
 
     private final String key;
     private final double defaultValue, minValue, maxValue;
@@ -66,7 +64,6 @@ public final class Attribute {
         Attribute a = new Attribute("minecraft:" + path, def, min, max);
         ALL.add(a);
         BY_KEY.put(a.key, a);
-        BY_SHORT.put(path.substring(path.indexOf('.') + 1), a);
         return a;
     }
 
@@ -77,9 +74,8 @@ public final class Attribute {
      * 키로 찾는다. 다음 이름을 받는다.
      *
      * <ul>
-     * <li>1.21.1 키(minecraft:generic.movement_speed)
-     * <li>접두사 없는 이름(movement_speed, generic.movement_speed)
-     * <li>1.21.2 이후 이름(minecraft:movement_speed)
+     * <li>키(minecraft:movement_speed)와 이름공간을 뺀 것(movement_speed)
+     * <li>1.21.1 까지의 접두사 붙은 이름(minecraft:generic.movement_speed, generic.movement_speed)
      * <li>Paper 가 옛 Bukkit 이름을 바꿔 주던 것(generic.movementSpeed, "Movement Speed", horse.jump_strength)
      * </ul>
      *
@@ -90,9 +86,8 @@ public final class Attribute {
         String n = LEGACY.getOrDefault(name, name);
         if (n.startsWith("minecraft:")) n = n.substring("minecraft:".length());
         else if (n.indexOf(':') >= 0) return Optional.empty();
-        Attribute a = BY_KEY.get("minecraft:" + n);
-        if (a == null) a = BY_SHORT.get(n);
-        return Optional.ofNullable(a);
+        for (String old : OLD_PREFIXES) if (n.startsWith(old)) n = n.substring(old.length());
+        return Optional.ofNullable(BY_KEY.get("minecraft:" + n));
     }
 
     /** {@link #find} 와 같지만 모르는 이름이면 IllegalArgumentException 을 던진다. */
@@ -100,19 +95,21 @@ public final class Attribute {
         return find(name).orElseThrow(() -> new IllegalArgumentException("unknown attribute: " + name));
     }
 
-    // Paper CraftAttributeMap.legacyNMS 와 같은 목록(옛 Bukkit·NBT 이름을 1.21.1 이름으로 바꾼다)
-    private static final Map<String, String> LEGACY = Map.ofEntries(
-            Map.entry("generic.maxHealth", "generic.max_health"), Map.entry("Max Health", "generic.max_health"),
-            Map.entry("zombie.spawnReinforcements", "zombie.spawn_reinforcements"), Map.entry("Spawn Reinforcements Chance", "zombie.spawn_reinforcements"),
-            Map.entry("horse.jumpStrength", "generic.jump_strength"), Map.entry("horse.jump_strength", "generic.jump_strength"), Map.entry("Jump Strength", "generic.jump_strength"),
-            Map.entry("generic.followRange", "generic.follow_range"), Map.entry("Follow Range", "generic.follow_range"),
-            Map.entry("generic.knockbackResistance", "generic.knockback_resistance"), Map.entry("Knockback Resistance", "generic.knockback_resistance"),
-            Map.entry("generic.movementSpeed", "generic.movement_speed"), Map.entry("Movement Speed", "generic.movement_speed"),
-            Map.entry("generic.flyingSpeed", "generic.flying_speed"), Map.entry("Flying Speed", "generic.flying_speed"),
-            Map.entry("generic.attackDamage", "generic.attack_damage"), Map.entry("generic.attackKnockback", "generic.attack_knockback"),
-            Map.entry("generic.attackSpeed", "generic.attack_speed"), Map.entry("generic.armorToughness", "generic.armor_toughness"));
+    private static final List<String> OLD_PREFIXES = List.of("generic.", "player.", "zombie.");
 
-    /** 1.21.1 키(minecraft:generic.movement_speed). */
+    // Paper CraftAttributeMap.legacyNMS 와 같은 목록(옛 Bukkit·NBT 이름을 지금 이름으로 바꾼다)
+    private static final Map<String, String> LEGACY = Map.ofEntries(
+            Map.entry("generic.maxHealth", "max_health"), Map.entry("Max Health", "max_health"),
+            Map.entry("zombie.spawnReinforcements", "spawn_reinforcements"), Map.entry("Spawn Reinforcements Chance", "spawn_reinforcements"),
+            Map.entry("horse.jumpStrength", "jump_strength"), Map.entry("horse.jump_strength", "jump_strength"), Map.entry("Jump Strength", "jump_strength"),
+            Map.entry("generic.followRange", "follow_range"), Map.entry("Follow Range", "follow_range"),
+            Map.entry("generic.knockbackResistance", "knockback_resistance"), Map.entry("Knockback Resistance", "knockback_resistance"),
+            Map.entry("generic.movementSpeed", "movement_speed"), Map.entry("Movement Speed", "movement_speed"),
+            Map.entry("generic.flyingSpeed", "flying_speed"), Map.entry("Flying Speed", "flying_speed"),
+            Map.entry("generic.attackDamage", "attack_damage"), Map.entry("generic.attackKnockback", "attack_knockback"),
+            Map.entry("generic.attackSpeed", "attack_speed"), Map.entry("generic.armorToughness", "armor_toughness"));
+
+    /** 키(minecraft:movement_speed). */
     public String key() { return key; }
 
     /** 이 속성의 기본값. 엔티티 종류가 다른 시작 값을 정할 수 있다(플레이어 이동 속도는 0.1). 그 엔티티의 현재 기본값은 {@code AttributeHandle#baseValue} 다. */

@@ -50,7 +50,7 @@ class WorldExplosionTest {
             var first = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
             assertTrue(first.knockbackX() < 0f, "pushed away from the center: " + first);
 
-            server.execute("attribute Dana minecraft:generic.explosion_knockback_resistance base set 1");
+            server.execute("attribute Dana minecraft:explosion_knockback_resistance base set 1");
             server.tick(2);
             tp.clearReceived();
             assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));

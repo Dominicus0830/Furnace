@@ -48,7 +48,7 @@ class StateDefinitionOracleTest {
         vanUrls.add(0, tmp.toUri().toURL());
         List<URL> shimUrls = ShimLoaderUrls.urls();
 
-        List<BlockStateOracleTest.Member> members = BlockStateOracleTest.members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")),
+        List<BlockStateOracleTest.Member> members = BlockStateOracleTest.members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", org.domi.furnace.api.GameVersion.MINECRAFT)),
                 idiom -> BlockStateOracleTest.idiomName(idiom).equals("block-state-define"));
         int proved = 0, noReceiver = 0, superOnly = 0, unsupported = 0, privateUnresolved = 0, receiversRun = 0, canaryCaught = 0, canaryMissed = 0;
         List<String> failures = new ArrayList<>();

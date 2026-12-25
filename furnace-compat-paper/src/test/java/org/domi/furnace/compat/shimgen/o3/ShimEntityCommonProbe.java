@@ -195,7 +195,7 @@ public final class ShimEntityCommonProbe {
         speed.addPermanentModifier(saved);
         speed.addTransientModifier(brief);
         CompoundTag tag = speed.save();
-        check(out, "saved id", "minecraft:generic.movement_speed", tag.getString("id"));
+        check(out, "saved id", "minecraft:movement_speed", tag.getString("id"));
         check(out, "saved base", 0.4, tag.getDouble("base"));
         ListTag mods = tag.getList("modifiers", 10);
         check(out, "only the permanent modifier", 1, mods.size());

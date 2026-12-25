@@ -102,7 +102,7 @@ class FurnaceAdminCommandsTest {
 
     @Test
     void compatGapsTsvHasHeaderColumnsAndNoTabsInsideValues() {
-        String t = FurnaceAdminCommands.gapsTsv(gaps(), "1.21.1", java.time.Instant.parse("2026-11-20T14:31:17.123Z"));
+        String t = FurnaceAdminCommands.gapsTsv(gaps(), org.domi.furnace.api.GameVersion.MINECRAFT, java.time.Instant.parse("2026-11-20T14:31:17.123Z"));
         String[] lines = t.split("\n");
         assertEquals("#furnace-compat-gaps\t1\t1.21.1\t2026-11-20T14:31:17Z", lines[0]);
         assertEquals("plugin\tkind\ttarget\treferenced\tcalls", lines[1]);

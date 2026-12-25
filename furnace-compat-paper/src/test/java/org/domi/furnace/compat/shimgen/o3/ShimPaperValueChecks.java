@@ -85,8 +85,8 @@ final class ShimPaperValueChecks {
 
     private static void armorPiece(String field, double armor, double toughness, double knockback, String slot, String piece, List<String> out) throws Exception {
         Object item = Items.class.getField(field).get(null);
-        List<String> want = new ArrayList<>(List.of("generic.armor " + armor, "generic.armor_toughness " + toughness));
-        if (knockback > 0) want.add("generic.knockback_resistance " + knockback);
+        List<String> want = new ArrayList<>(List.of("armor " + armor, "armor_toughness " + toughness));
+        if (knockback > 0) want.add("knockback_resistance " + knockback);
         want.replaceAll(s -> s + " ADD_VALUE " + slot + " armor." + piece);
         List<String> got = new ArrayList<>();
         for (Object e : (List<?>) call(call(item, "getDefaultAttributeModifiers"), "modifiers")) {

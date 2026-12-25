@@ -92,7 +92,6 @@ type class net.minecraft.world.level.saveddata.maps.MapItemSavedData
 type record net.minecraft.world.level.saveddata.maps.MapItemSavedData$MapPatch wire=map_patch
 type class net.minecraft.world.item.trading.MerchantOffers wire=merchant_offers
 type class net.minecraft.world.inventory.MenuType<T> wire=registry_id
-type record net.minecraft.world.item.crafting.RecipeHolder<T> wire=recipe_holder
 type record net.minecraft.network.chat.SignedMessageBody
 type record net.minecraft.network.chat.SignedMessageBody$Packed wire=signed_body_packed
 type class net.minecraft.network.chat.FilterMask wire=filter_mask
@@ -100,7 +99,17 @@ type record net.minecraft.network.chat.RemoteChatSession
 type record net.minecraft.network.chat.RemoteChatSession$Data wire=chat_session
 type class net.minecraft.commands.arguments.EntityAnchorArgument
 type enum net.minecraft.commands.arguments.EntityAnchorArgument$Anchor : FEET EYES
-type enum net.minecraft.world.entity.RelativeMovement : X Y Z Y_ROT X_ROT
+type enum net.minecraft.world.entity.Relative : X Y Z Y_ROT X_ROT DELTA_X DELTA_Y DELTA_Z ROTATE_DELTA
+type record net.minecraft.world.entity.PositionMoveRotation wire=position_move_rotation
+type class net.minecraft.world.entity.vehicle.NewMinecartBehavior
+type record net.minecraft.world.entity.vehicle.NewMinecartBehavior$MinecartStep wire=minecart_step
+type record net.minecraft.world.entity.player.Input wire=player_input
+type interface net.minecraft.world.item.crafting.display.RecipeDisplay wire=recipe_display
+type record net.minecraft.world.item.crafting.display.RecipeDisplayEntry wire=recipe_display_entry
+type record net.minecraft.world.item.crafting.display.RecipeDisplayId wire=recipe_display_id
+type class net.minecraft.world.item.crafting.RecipePropertySet wire=recipe_property_set
+type record net.minecraft.world.item.crafting.SelectableRecipe<T>
+type record net.minecraft.world.item.crafting.SelectableRecipe$SingleInputSet<T> wire=stonecutter_recipes
 type class net.minecraft.stats.RecipeBookSettings wire=recipe_book_settings
 type class net.minecraft.world.effect.MobEffect
 type enum net.minecraft.world.scores.DisplaySlot wire=varint : LIST SIDEBAR BELOW_NAME TEAM_BLACK TEAM_DARK_BLUE TEAM_DARK_GREEN TEAM_DARK_AQUA TEAM_DARK_RED TEAM_DARK_PURPLE TEAM_GOLD TEAM_GRAY TEAM_DARK_GRAY TEAM_BLUE TEAM_GREEN TEAM_AQUA TEAM_RED TEAM_LIGHT_PURPLE TEAM_YELLOW TEAM_WHITE
@@ -180,9 +189,6 @@ state login
 packet clientbound custom_query ClientboundCustomQueryPacket record custom
   int transactionId
   CustomQueryPayload payload
-packet clientbound game_profile ClientboundGameProfilePacket record
-  GameProfile gameProfile
-  boolean strictErrorHandling
 packet clientbound hello ClientboundHelloPacket class new
   String serverId get=getServerId
   byte[] publicKey
@@ -192,6 +198,8 @@ packet clientbound login_compression ClientboundLoginCompressionPacket class new
   int compressionThreshold get=getCompressionThreshold
 packet clientbound login_disconnect ClientboundLoginDisconnectPacket class new
   Component reason string get=getReason
+packet clientbound login_finished ClientboundLoginFinishedPacket record
+  GameProfile gameProfile
 packet serverbound custom_query_answer ServerboundCustomQueryAnswerPacket record custom
   int transactionId
   CustomQueryAnswerPayload payload nullable
@@ -343,23 +351,23 @@ class ClientboundCommandsPacket$Entry private
   int[] children
 interface ClientboundCommandsPacket$NodeStub private
 packet clientbound container_close ClientboundContainerClosePacket class new
-  int containerId u8 get=getContainerId
+  int containerId get=getContainerId
 packet clientbound container_set_content ClientboundContainerSetContentPacket class
-  int containerId u8 get=getContainerId
+  int containerId get=getContainerId
   int stateId get=getStateId
   List<ItemStack> items get=getItems
   ItemStack carriedItem get=getCarriedItem
 packet clientbound container_set_data ClientboundContainerSetDataPacket class new
-  int containerId u8 get=getContainerId
+  int containerId get=getContainerId
   int id i16 get=getId
   int value i16 get=getValue
 packet clientbound container_set_slot ClientboundContainerSetSlotPacket class new
-  int containerId i8 get=getContainerId
+  int containerId get=getContainerId
   int stateId get=getStateId
   int slot i16 get=getSlot
   ItemStack itemStack get=getItem
 packet clientbound cooldown ClientboundCooldownPacket record
-  Item item
+  ResourceLocation cooldownGroup
   int duration
 packet clientbound custom_chat_completions ClientboundCustomChatCompletionsPacket record
   ClientboundCustomChatCompletionsPacket.Action action
@@ -382,19 +390,15 @@ packet clientbound disguised_chat ClientboundDisguisedChatPacket record
 packet clientbound entity_event ClientboundEntityEventPacket class
   int entityId i32
   byte eventId get=getEventId
-packet clientbound explode ClientboundExplodePacket class custom
-  double x get=getX
-  double y get=getY
-  double z get=getZ
-  float power get=getPower
-  List<BlockPos> toBlow get=getToBlow
-  float knockbackX get=getKnockbackX
-  float knockbackY get=getKnockbackY
-  float knockbackZ get=getKnockbackZ
-  ParticleOptions smallExplosionParticles get=getSmallExplosionParticles
-  ParticleOptions largeExplosionParticles get=getLargeExplosionParticles
-  Explosion.BlockInteraction blockInteraction get=getBlockInteraction
-  Holder<SoundEvent> explosionSound get=getExplosionSound
+packet clientbound entity_position_sync ClientboundEntityPositionSyncPacket record
+  int id
+  PositionMoveRotation values
+  boolean onGround
+packet clientbound explode ClientboundExplodePacket record
+  Vec3 center
+  Optional<Vec3> playerKnockback
+  ParticleOptions explosionParticle
+  Holder<SoundEvent> explosionSound
 packet clientbound forget_level_chunk ClientboundForgetLevelChunkPacket record
   ChunkPos pos
 packet clientbound game_event ClientboundGameEventPacket class new
@@ -403,7 +407,7 @@ packet clientbound game_event ClientboundGameEventPacket class new
 class ClientboundGameEventPacket$Type new
   int id
 packet clientbound horse_screen_open ClientboundHorseScreenOpenPacket class new
-  int containerId u8 get=getContainerId
+  int containerId get=getContainerId
   int inventoryColumns get=getInventoryColumns
   int entityId i32 get=getEntityId
 packet clientbound hurt_animation ClientboundHurtAnimationPacket record
@@ -481,6 +485,7 @@ base CommonPlayerSpawnInfo record
   boolean isFlat
   Optional<GlobalPos> lastDeathLocation
   int portalCooldown
+  int seaLevel
 packet clientbound map_item_data ClientboundMapItemDataPacket record custom
   MapId mapId
   byte scale
@@ -507,6 +512,9 @@ base ClientboundMoveEntityPacket abstract
 packet clientbound move_entity_pos ClientboundMoveEntityPacket$Pos class custom extends=ClientboundMoveEntityPacket
 packet clientbound move_entity_pos_rot ClientboundMoveEntityPacket$PosRot class custom extends=ClientboundMoveEntityPacket
 packet clientbound move_entity_rot ClientboundMoveEntityPacket$Rot class custom extends=ClientboundMoveEntityPacket
+packet clientbound move_minecart_along_track ClientboundMoveMinecartPacket record
+  int entityId
+  List<NewMinecartBehavior.MinecartStep> lerpSteps
 packet clientbound move_vehicle ClientboundMoveVehiclePacket class
   double x get=getX
   double y get=getY
@@ -522,9 +530,9 @@ packet clientbound open_screen ClientboundOpenScreenPacket class new
 packet clientbound open_sign_editor ClientboundOpenSignEditorPacket class new
   BlockPos pos get=getPos
   boolean isFrontText get=isFrontText
-packet clientbound place_ghost_recipe ClientboundPlaceGhostRecipePacket class
-  int containerId i8 get=getContainerId
-  ResourceLocation recipe get=getRecipe
+packet clientbound place_ghost_recipe ClientboundPlaceGhostRecipePacket record
+  int containerId
+  RecipeDisplay recipeDisplay
 packet clientbound player_abilities ClientboundPlayerAbilitiesPacket class custom
   boolean invulnerable get=isInvulnerable
   boolean isFlying get=isFlying
@@ -558,8 +566,9 @@ record ClientboundPlayerInfoUpdatePacket$Entry
   int latency
   GameType gameMode
   Component displayName nullable
+  int listOrder
   RemoteChatSession.Data chatSession nullable
-enum ClientboundPlayerInfoUpdatePacket$Action : ADD_PLAYER INITIALIZE_CHAT UPDATE_GAME_MODE UPDATE_LISTED UPDATE_LATENCY UPDATE_DISPLAY_NAME
+enum ClientboundPlayerInfoUpdatePacket$Action : ADD_PLAYER INITIALIZE_CHAT UPDATE_GAME_MODE UPDATE_LISTED UPDATE_LATENCY UPDATE_DISPLAY_NAME UPDATE_LIST_ORDER
 packet clientbound player_look_at ClientboundPlayerLookAtPacket class custom
   double x
   double y
@@ -568,20 +577,23 @@ packet clientbound player_look_at ClientboundPlayerLookAtPacket class custom
   EntityAnchorArgument.Anchor fromAnchor
   EntityAnchorArgument.Anchor toAnchor
   boolean atEntity
-packet clientbound player_position ClientboundPlayerPositionPacket class new custom
-  double x get=getX
-  double y get=getY
-  double z get=getZ
-  float yRot get=getYRot
-  float xRot get=getXRot
-  Set<RelativeMovement> relativeArguments get=getRelativeArguments
-  int id get=getId
-packet clientbound recipe ClientboundRecipePacket class custom
-  ClientboundRecipePacket.State state get=getState
-  List<ResourceLocation> recipes get=getRecipes
-  List<ResourceLocation> toHighlight get=getHighlights
-  RecipeBookSettings bookSettings get=getBookSettings
-enum ClientboundRecipePacket$State : INIT ADD REMOVE
+packet clientbound player_position ClientboundPlayerPositionPacket record custom
+  int id
+  PositionMoveRotation change
+  Set<Relative> relatives
+packet clientbound player_rotation ClientboundPlayerRotationPacket record
+  float yRot
+  float xRot
+packet clientbound recipe_book_add ClientboundRecipeBookAddPacket record
+  List<ClientboundRecipeBookAddPacket.Entry> entries
+  boolean replace
+record ClientboundRecipeBookAddPacket$Entry
+  RecipeDisplayEntry contents
+  byte flags
+packet clientbound recipe_book_remove ClientboundRecipeBookRemovePacket record
+  List<RecipeDisplayId> recipes
+packet clientbound recipe_book_settings ClientboundRecipeBookSettingsPacket record
+  RecipeBookSettings bookSettings
 packet clientbound remove_entities ClientboundRemoveEntitiesPacket class new
   IntList entityIds get=getEntityIds
 packet clientbound remove_mob_effect ClientboundRemoveMobEffectPacket record
@@ -619,13 +631,13 @@ packet clientbound set_border_warning_distance ClientboundSetBorderWarningDistan
   int warningBlocks get=getWarningBlocks
 packet clientbound set_camera ClientboundSetCameraPacket class
   int cameraId
-packet clientbound set_carried_item ClientboundSetCarriedItemPacket class new
-  int slot i8 get=getSlot
 packet clientbound set_chunk_cache_center ClientboundSetChunkCacheCenterPacket class new
   int x get=getX
   int z get=getZ
 packet clientbound set_chunk_cache_radius ClientboundSetChunkCacheRadiusPacket class new
   int radius get=getRadius
+packet clientbound set_cursor_item ClientboundSetCursorItemPacket record
+  ItemStack contents
 packet clientbound set_default_spawn_position ClientboundSetDefaultSpawnPositionPacket class new
   BlockPos pos get=getPos
   float angle get=getAngle
@@ -654,6 +666,8 @@ packet clientbound set_health ClientboundSetHealthPacket class new
   float health get=getHealth
   int food get=getFood
   float saturation get=getSaturation
+packet clientbound set_held_slot ClientboundSetHeldSlotPacket class new
+  int slot i8 get=getSlot
 packet clientbound set_objective ClientboundSetObjectivePacket class custom
   String objectiveName get=getObjectiveName
   Component displayName get=getDisplayName
@@ -663,6 +677,9 @@ packet clientbound set_objective ClientboundSetObjectivePacket class custom
 packet clientbound set_passengers ClientboundSetPassengersPacket class
   int vehicle get=getVehicle
   int[] passengers get=getPassengers
+packet clientbound set_player_inventory ClientboundSetPlayerInventoryPacket record
+  int slot
+  ItemStack contents
 packet clientbound set_player_team ClientboundSetPlayerTeamPacket class custom
   int method
   String name get=getName
@@ -687,9 +704,10 @@ packet clientbound set_simulation_distance ClientboundSetSimulationDistancePacke
   int simulationDistance
 packet clientbound set_subtitle_text ClientboundSetSubtitleTextPacket record
   Component text
-packet clientbound set_time ClientboundSetTimePacket class
-  long gameTime get=getGameTime
-  long dayTime get=getDayTime
+packet clientbound set_time ClientboundSetTimePacket record
+  long gameTime
+  long dayTime
+  boolean tickDayTime
 packet clientbound set_title_text ClientboundSetTitleTextPacket record
   Component text
 packet clientbound set_titles_animation ClientboundSetTitlesAnimationPacket class new
@@ -729,14 +747,11 @@ packet clientbound take_item_entity ClientboundTakeItemEntityPacket class new
   int itemId get=getItemId
   int playerId get=getPlayerId
   int amount get=getAmount
-packet clientbound teleport_entity ClientboundTeleportEntityPacket class
-  int id get=getId
-  double x get=getX
-  double y get=getY
-  double z get=getZ
-  byte yRot get=getyRot
-  byte xRot get=getxRot
-  boolean onGround get=isOnGround
+packet clientbound teleport_entity ClientboundTeleportEntityPacket record custom
+  int id
+  PositionMoveRotation change
+  Set<Relative> relatives
+  boolean onGround
 packet clientbound update_advancements ClientboundUpdateAdvancementsPacket class custom
   boolean reset get=shouldReset
   List<AdvancementHolder> added get=getAdded
@@ -755,8 +770,9 @@ packet clientbound update_mob_effect ClientboundUpdateMobEffectPacket class
   int effectAmplifier get=getEffectAmplifier
   int effectDurationTicks get=getEffectDurationTicks
   byte flags
-packet clientbound update_recipes ClientboundUpdateRecipesPacket class custom
-  List<RecipeHolder<?>> recipes get=getRecipes
+packet clientbound update_recipes ClientboundUpdateRecipesPacket record custom
+  Map<ResourceKey<RecipePropertySet>,RecipePropertySet> itemSets
+  SelectableRecipe.SingleInputSet<?> stonecutterRecipes
 packet clientbound projectile_power ClientboundProjectilePowerPacket class new
   int id get=getId
   double accelerationPower get=getAccelerationPower
@@ -777,6 +793,9 @@ packet serverbound accept_teleportation ServerboundAcceptTeleportationPacket cla
 packet serverbound block_entity_tag_query ServerboundBlockEntityTagQueryPacket class new
   int transactionId get=getTransactionId
   BlockPos pos get=getPos
+packet serverbound bundle_item_selected ServerboundSelectBundleItemPacket record
+  int slotId
+  int selectedItemIndex
 packet serverbound change_difficulty ServerboundChangeDifficultyPacket class new
   Difficulty difficulty get=getDifficulty
 packet serverbound chat_ack ServerboundChatAckPacket record
@@ -802,6 +821,7 @@ packet serverbound chunk_batch_received ServerboundChunkBatchReceivedPacket reco
 packet serverbound client_command ServerboundClientCommandPacket class new
   ServerboundClientCommandPacket.Action action get=getAction
 enum ServerboundClientCommandPacket$Action : PERFORM_RESPAWN REQUEST_STATS
+packet serverbound client_tick_end ServerboundClientTickEndPacket record
 packet serverbound command_suggestion ServerboundCommandSuggestionPacket class new
   int id get=getId
   String command get=getCommand
@@ -810,7 +830,7 @@ packet serverbound container_button_click ServerboundContainerButtonClickPacket 
   int containerId
   int buttonId
 packet serverbound container_click ServerboundContainerClickPacket class new custom
-  int containerId i8 get=getContainerId
+  int containerId get=getContainerId
   int stateId get=getStateId
   int slotNum i16 get=getSlotNum
   int buttonNum i8 get=getButtonNum
@@ -818,7 +838,7 @@ packet serverbound container_click ServerboundContainerClickPacket class new cus
   ItemStack carriedItem get=getCarriedItem
   Int2ObjectMap<ItemStack> changedSlots get=getChangedSlots
 packet serverbound container_close ServerboundContainerClosePacket class new
-  int containerId i8 get=getContainerId
+  int containerId get=getContainerId
 packet serverbound container_slot_state_changed ServerboundContainerSlotStateChangedPacket record
   int slotId
   int containerId
@@ -852,6 +872,7 @@ base ServerboundMovePlayerPacket abstract
   float yRot
   float xRot
   boolean onGround
+  boolean horizontalCollision
   boolean hasPos
   boolean hasRot
 packet serverbound move_player_pos ServerboundMovePlayerPacket$Pos class custom extends=ServerboundMovePlayerPacket
@@ -869,10 +890,10 @@ packet serverbound paddle_boat ServerboundPaddleBoatPacket class new
   boolean right get=getRight
 packet serverbound pick_item ServerboundPickItemPacket class new
   int slot get=getSlot
-packet serverbound place_recipe ServerboundPlaceRecipePacket class
-  int containerId i8 get=getContainerId
-  ResourceLocation recipe get=getRecipe
-  boolean shiftDown get=isShiftDown
+packet serverbound place_recipe ServerboundPlaceRecipePacket record
+  int containerId
+  RecipeDisplayId recipe
+  boolean useMaxItems
 packet serverbound player_abilities ServerboundPlayerAbilitiesPacket class custom
   boolean isFlying get=isFlying
 packet serverbound player_action ServerboundPlayerActionPacket class custom
@@ -886,17 +907,14 @@ packet serverbound player_command ServerboundPlayerCommandPacket class
   ServerboundPlayerCommandPacket.Action action get=getAction
   int data get=getData
 enum ServerboundPlayerCommandPacket$Action : PRESS_SHIFT_KEY RELEASE_SHIFT_KEY STOP_SLEEPING START_SPRINTING STOP_SPRINTING START_RIDING_JUMP STOP_RIDING_JUMP OPEN_INVENTORY START_FALL_FLYING
-packet serverbound player_input ServerboundPlayerInputPacket class new custom
-  float xxa get=getXxa
-  float zza get=getZza
-  boolean isJumping get=isJumping
-  boolean isShiftKeyDown get=isShiftKeyDown
+packet serverbound player_input ServerboundPlayerInputPacket record
+  Input input
 packet serverbound recipe_book_change_settings ServerboundRecipeBookChangeSettingsPacket class new
   RecipeBookType bookType get=getBookType
   boolean isOpen get=isOpen
   boolean isFiltering get=isFiltering
-packet serverbound recipe_book_seen_recipe ServerboundRecipeBookSeenRecipePacket class
-  ResourceLocation recipe get=getRecipe
+packet serverbound recipe_book_seen_recipe ServerboundRecipeBookSeenRecipePacket record
+  RecipeDisplayId recipe
 packet serverbound rename_item ServerboundRenameItemPacket class new
   String name get=getName
 packet serverbound seen_advancements ServerboundSeenAdvancementsPacket class new custom

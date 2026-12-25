@@ -31,7 +31,8 @@ public final class TreeGrower {
             "jungle", simple("jungle", "minecraft:mega_jungle_tree", "minecraft:jungle_tree_no_vine", null),
             "acacia", simple("acacia", null, "minecraft:acacia", null),
             "cherry", simple("cherry", null, "minecraft:cherry", "minecraft:cherry_bees_005"),
-            "dark_oak", simple("dark_oak", "minecraft:dark_oak", null, null));
+            "dark_oak", simple("dark_oak", "minecraft:dark_oak", null, null),
+            "pale_oak", simple("pale_oak", "minecraft:pale_oak", null, null));
 
     private TreeGrower() {}
 

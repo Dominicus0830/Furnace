@@ -54,7 +54,7 @@ public final class VanillaPacketProbe {
     /** 종류 이름 → 와이어 번호. */
     public static Map<String, Integer> kinds(boolean cb) { return cb ? CB : SB; }
 
-    private static final String[] NAMES = {"minecraft:stone", "minecraft:overworld", "a:b", "minecraft:generic.armor", "minecraft:crafting_shapeless", "minecraft:pig",
+    private static final String[] NAMES = {"minecraft:stone", "minecraft:overworld", "a:b", "minecraft:armor", "minecraft:crafting_shapeless", "minecraft:pig",
         "aligned", "rollable", "minecraft:recipe/x", "hi", "", "0123456789abcdef"};
 
     /** 무작위 조각 줄: 작은 수·한 바이트·이름·글 컴포넌트·빈 복합 태그. 코덱이 필요한 만큼만 읽는다. */

@@ -115,7 +115,7 @@ class OnlineLoginTest {
             s.setSoTimeout(10000);
             OutputStream out = s.getOutputStream();
             InputStream in = s.getInputStream();
-            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
             writeFrame(out, 0x00, b -> { Types.writeString(b, "Notch"); Types.writeUuid(b, NOTCH); });
             ByteBuf req = readFrame(in);
             assertEquals(0x01, Types.readVarInt(req), "Encryption Request");
@@ -226,12 +226,12 @@ class OnlineLoginTest {
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(5000);
-            writeFrame(s.getOutputStream(), 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
+            writeFrame(s.getOutputStream(), 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
             writeFrame(s.getOutputStream(), 0x00, null);
             ByteBuf f = readFrame(s.getInputStream());
             assertEquals(0x00, Types.readVarInt(f));
             assertEquals("{\"description\":\"A Minecraft Server\",\"players\":{\"max\":37,\"online\":0},"
-                    + "\"version\":{\"name\":\"1.21.1\",\"protocol\":767},\"enforcesSecureChat\":false}", Types.readString(f, 32767));
+                    + "\"version\":{\"name\":\"1.21.1\",\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL + "},\"enforcesSecureChat\":false}", Types.readString(f, 32767));
         }
     }
 
@@ -255,7 +255,7 @@ class OnlineLoginTest {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(10000);
             OutputStream out = s.getOutputStream();
-            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
             writeFrame(out, 0x00, b -> { Types.writeString(b, "Notch"); Types.writeUuid(b, NOTCH); });
             ByteBuf q = readFrame(s.getInputStream());
             assertEquals(0x04, Types.readVarInt(q), "Login Plugin Request");

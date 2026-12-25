@@ -14,14 +14,20 @@ import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes;
 
-public record ClientboundPlayerPositionPacket(double x, double y, double z, float yRot, float xRot, Set<Relative> relative, int id) implements ClientboundPacket, FieldBacked {
+public record ClientboundPlayerPositionPacket(double x, double y, double z, double deltaX, double deltaY, double deltaZ,
+                                              float yRot, float xRot, Set<Relative> relative, int id) implements ClientboundPacket, FieldBacked {
 
-    /** 바닐라 RelativeMovement 와 같은 순서(비트 i = i 번째 상수). */
-    public enum Relative { X, Y, Z, Y_ROT, X_ROT }
+    /** 바닐라 Relative 와 같은 순서(비트 i = i 번째 상수). */
+    public enum Relative { X, Y, Z, Y_ROT, X_ROT, DELTA_X, DELTA_Y, DELTA_Z, ROTATE_DELTA }
 
     public ClientboundPlayerPositionPacket {
         Objects.requireNonNull(relative, "relative");
         relative = Collections.unmodifiableSet(relative.isEmpty() ? EnumSet.noneOf(Relative.class) : EnumSet.copyOf(relative));
+    }
+
+    /** 속도를 0 으로 두는 이동. */
+    public ClientboundPlayerPositionPacket(double x, double y, double z, float yRot, float xRot, Set<Relative> relative, int id) {
+        this(x, y, z, 0, 0, 0, yRot, xRot, relative, id);
     }
 
     @Override
@@ -31,13 +37,16 @@ public record ClientboundPlayerPositionPacket(double x, double y, double z, floa
     public PacketStruct fields() {
         List<String> names = new ArrayList<>();
         for (Relative r : relative) names.add(r.name());
-        return PacketStruct.of().with("x", x).with("y", y).with("z", z).with("y_rot", yRot).with("x_rot", xRot).with("relative_arguments", names).with("id", id);
+        return PacketStruct.of().with("id", id).with("x", x).with("y", y).with("z", z)
+                .with("delta_x", deltaX).with("delta_y", deltaY).with("delta_z", deltaZ)
+                .with("y_rot", yRot).with("x_rot", xRot).with("relatives", names);
     }
 
     public static ClientboundPlayerPositionPacket of(PacketStruct f) {
         Set<Relative> rel = EnumSet.noneOf(Relative.class);
-        for (Object o : (List<?>) f.get("relative_arguments")) rel.add(Relative.valueOf((String) o));
+        for (Object o : (List<?>) f.get("relatives")) rel.add(Relative.valueOf((String) o));
         return new ClientboundPlayerPositionPacket((Double) f.get("x"), (Double) f.get("y"), (Double) f.get("z"),
+                (Double) f.get("delta_x"), (Double) f.get("delta_y"), (Double) f.get("delta_z"),
                 (Float) f.get("y_rot"), (Float) f.get("x_rot"), rel, (Integer) f.get("id"));
     }
 }

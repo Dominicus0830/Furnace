@@ -77,7 +77,7 @@ class LoginPhaseEventsTest {
     }
 
     private static void handshake(TestClient c, String host, int hostPort) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, host); b.writeShort(hostPort); Types.writeVarInt(b, 2); });
+        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, host); b.writeShort(hostPort); Types.writeVarInt(b, 2); });
     }
 
     /** 로그인 → 구성 → 플레이(LoginPlay 를 받을 때까지). */

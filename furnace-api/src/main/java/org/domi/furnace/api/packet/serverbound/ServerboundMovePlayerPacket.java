@@ -7,7 +7,12 @@ import org.domi.furnace.api.packet.PacketTypes;
 import org.domi.furnace.api.packet.ServerboundPacket;
 
 public record ServerboundMovePlayerPacket(boolean hasPosition, double x, double y, double z, boolean hasRotation, float yaw, float pitch,
-                                          boolean onGround) implements ServerboundPacket {
+                                          boolean onGround, boolean horizontalCollision) implements ServerboundPacket {
+
+    /** 옆으로 부딪히지 않은 이동. */
+    public ServerboundMovePlayerPacket(boolean hasPosition, double x, double y, double z, boolean hasRotation, float yaw, float pitch, boolean onGround) {
+        this(hasPosition, x, y, z, hasRotation, yaw, pitch, onGround, false);
+    }
 
     public static ServerboundMovePlayerPacket position(double x, double y, double z, boolean onGround) {
         return new ServerboundMovePlayerPacket(true, x, y, z, false, 0, 0, onGround);

@@ -141,7 +141,7 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals("item.minecraft.diamond", unsafe.getItemTranslationKey(Material.DIAMOND));
         assertNull(unsafe.getBlockTranslationKey(Material.DIAMOND));
         assertEquals("block.minecraft.stone", unsafe.getBlockTranslationKey(Material.STONE));
-        assertEquals("attribute.name.generic.max_health", unsafe.getTranslationKey(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH));
+        assertEquals("attribute.name.max_health", unsafe.getTranslationKey(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH));
     }
 
     @Test

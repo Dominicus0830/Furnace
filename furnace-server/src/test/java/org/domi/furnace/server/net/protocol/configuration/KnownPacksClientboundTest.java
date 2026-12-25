@@ -19,7 +19,7 @@ class KnownPacksClientboundTest {
         assertEquals(1, Types.readVarInt(buf));            // pack count
         assertEquals("minecraft", Types.readString(buf, 256)); // namespace
         assertEquals("core", Types.readString(buf, 256));      // id
-        assertEquals("1.21.1", Types.readString(buf, 256));    // version
+        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, Types.readString(buf, 256));    // version
         assertFalse(buf.isReadable());
         buf.release();
     }
@@ -34,10 +34,10 @@ class KnownPacksClientboundTest {
     /** 바닐라 SynchronizeRegistriesTask.handleResponse: 보낸 목록과 똑같은 답만 "안다"로 친다. */
     @Test
     void onlyTheSameListCounts() {
-        assertTrue(matches("minecraft", "core", "1.21.1"));
+        assertTrue(matches("minecraft", "core", org.domi.furnace.api.GameVersion.MINECRAFT));
         assertFalse(matches());
         assertFalse(matches("minecraft", "core", "1.21.4"));
-        assertFalse(matches("minecraft", "core", "1.21.1", "x", "y", "1"));
+        assertFalse(matches("minecraft", "core", org.domi.furnace.api.GameVersion.MINECRAFT, "x", "y", "1"));
         ByteBuf many = Unpooled.buffer();
         Types.writeVarInt(many, 65);
         assertThrows(io.netty.handler.codec.DecoderException.class, () -> KnownPacksClientbound.matches(many));

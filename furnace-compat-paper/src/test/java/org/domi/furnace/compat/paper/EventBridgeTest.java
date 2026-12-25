@@ -198,7 +198,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.server.PluginDisableEvent.class, () -> new org.domi.furnace.api.event.server.PluginDisableEvent(recorder));
             fire.put(org.bukkit.event.server.ServerCommandEvent.class, () -> new org.domi.furnace.api.event.server.ServerCommandEvent(server.api().console(), "list"));
             fire.put(org.bukkit.event.server.ServerListPingEvent.class, () -> new org.domi.furnace.api.event.server.ServerListPingEvent(java.net.InetAddress.getLoopbackAddress(),
-                    "play.example.org", 25565, 767, Text.text("motd"), 1, 20, false, "1.21.1", 767, java.util.List.of()));
+                    "play.example.org", 25565, org.domi.furnace.api.GameVersion.PROTOCOL, Text.text("motd"), 1, 20, false, org.domi.furnace.api.GameVersion.MINECRAFT, org.domi.furnace.api.GameVersion.PROTOCOL, java.util.List.of()));
             fire.put(com.destroystokyo.paper.event.player.PlayerHandshakeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerHandshakeEvent(p.connection(), "play.example.org", "127.0.0.1"));
             fire.put(org.spigotmc.event.player.PlayerSpawnLocationEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(p, at, false));
             fire.put(com.destroystokyo.paper.event.server.ServerTickStartEvent.class, () -> new org.domi.furnace.api.event.server.ServerTickStartEvent(7));
@@ -719,7 +719,7 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.profile.PreFillProfileEvent.class, () -> new org.domi.furnace.api.event.server.PreFillProfileEvent(profile));
             fire.put(com.destroystokyo.paper.event.profile.FillProfileEvent.class, () -> new org.domi.furnace.api.event.server.FillProfileEvent(profile));
             fire.put(com.destroystokyo.paper.event.server.GS4QueryEvent.class, () -> new org.domi.furnace.api.event.server.ServerQueryEvent(org.domi.furnace.api.event.server.ServerQueryEvent.Type.FULL,
-                    java.net.InetAddress.getLoopbackAddress(), "m", "world", 1, 20, 25565, "h", "1.21.1", "Furnace", java.util.List.of(), java.util.List.of("Alex")));
+                    java.net.InetAddress.getLoopbackAddress(), "m", "world", 1, 20, 25565, "h", org.domi.furnace.api.GameVersion.MINECRAFT, "Furnace", java.util.List.of(), java.util.List.of("Alex")));
 
             // 시험이 빠뜨린 짝이 없는지: 다리가 아는 이벤트 = 이 시험이 발행한 이벤트
             assertEquals(EventBridge.bridgedEvents(), new HashSet<Class<?>>(fire.keySet()));
@@ -1041,13 +1041,13 @@ class EventBridgeTest {
             RecorderPlugin.ACTIONS.put("PaperServerListPingEvent", e -> {
                 var b = (com.destroystokyo.paper.event.server.PaperServerListPingEvent) e;
                 assertEquals("play.example.org", b.getClient().getVirtualHost().getHostString());
-                assertEquals(767, b.getClient().getProtocolVersion());
+                assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, b.getClient().getProtocolVersion());
                 b.setMaxPlayers(7);
                 b.setVersion("Proxy");
                 b.setCancelled(true);
             });
             var ping = bus.call(new org.domi.furnace.api.event.server.ServerListPingEvent(java.net.InetAddress.getLoopbackAddress(),
-                    "play.example.org", 25565, 767, Text.text("motd"), 1, 20, false, "1.21.1", 767, java.util.List.of()));
+                    "play.example.org", 25565, org.domi.furnace.api.GameVersion.PROTOCOL, Text.text("motd"), 1, 20, false, org.domi.furnace.api.GameVersion.MINECRAFT, org.domi.furnace.api.GameVersion.PROTOCOL, java.util.List.of()));
             assertEquals(7, ping.maxPlayers());
             assertEquals("Proxy", ping.versionName());
             assertTrue(ping.isCancelled());

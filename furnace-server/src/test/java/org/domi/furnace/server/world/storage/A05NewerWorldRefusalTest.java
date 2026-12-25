@@ -68,7 +68,7 @@ class A05NewerWorldRefusalTest {
 
     @Test
     void sameVersion_opens(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 3955, 3955, "1.21.1", "main");
+        writeLevel(dir.resolve("level.dat"), 3955, 3955, org.domi.furnace.api.GameVersion.MINECRAFT, "main");
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertNotNull(ls.loadLevelData());
         }

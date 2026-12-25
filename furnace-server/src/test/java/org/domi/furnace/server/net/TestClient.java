@@ -40,7 +40,7 @@ public final class TestClient implements AutoCloseable {
         s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
         s.setSoTimeout(15000);
         TestClient c = new TestClient(s);
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
         c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
         ByteBuf success = c.await(0x02);
         c.uuid = Types.readUuid(success);

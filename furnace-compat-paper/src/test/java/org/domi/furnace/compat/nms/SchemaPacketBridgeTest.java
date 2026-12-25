@@ -422,7 +422,7 @@ class SchemaPacketBridgeTest {
                         java.util.Optional.of(new net.minecraft.network.chat.numbers.FixedFormat(net.minecraft.network.chat.Component.literal("MAX")))));
                 conn.send(construct(net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.class, 906, List.of(
                         new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot(holder(net.minecraft.core.registries.Registries.ATTRIBUTE,
-                                "minecraft:generic.scale"), 2.0, List.of(new net.minecraft.world.entity.ai.attributes.AttributeModifier(rl.apply("plug:grow"), 0.5,
+                                "minecraft:scale"), 2.0, List.of(new net.minecraft.world.entity.ai.attributes.AttributeModifier(rl.apply("plug:grow"), 0.5,
                                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE))))));
                 byte[] colors = new byte[] {1, 2, 3, 4, 5, 6};
                 conn.send(new net.minecraft.network.protocol.game.ClientboundMapItemDataPacket(new net.minecraft.world.level.saveddata.maps.MapId(77), (byte) 2, true,
@@ -503,7 +503,7 @@ class SchemaPacketBridgeTest {
             assertEquals("MAX", ((org.domi.furnace.api.text.Text) fixed.get("value")).plainText());
             var attrs = tp.awaitPacket(PacketTypes.Clientbound.UPDATE_ATTRIBUTES, g -> Integer.valueOf(906).equals(g.get("entity_id")));
             var snap = ((List<org.domi.furnace.api.packet.PacketStruct>) attrs.get("attributes")).get(0);
-            assertEquals(List.of("minecraft:generic.scale", 2.0), List.of(snap.get("attribute"), snap.get("base")));
+            assertEquals(List.of("minecraft:scale", 2.0), List.of(snap.get("attribute"), snap.get("base")));
             var mod = ((List<org.domi.furnace.api.packet.PacketStruct>) snap.get("modifiers")).get(0);
             assertEquals(List.of("plug:grow", 0.5, "ADD_MULTIPLIED_BASE"), List.of(mod.get("id"), mod.get("amount"), mod.get("operation")));
             var map = tp.awaitPacket(PacketTypes.Clientbound.MAP_ITEM_DATA, g -> g.mapId() == 77);
