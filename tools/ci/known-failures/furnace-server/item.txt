@@ -9,6 +9,7 @@ org.domi.furnace.server.item.DataComponentsVanillaTest#patchNormalization
 org.domi.furnace.server.item.DataComponentsVanillaTest#patchWireOrder
 org.domi.furnace.server.item.ItemNamesTest#displayNameWrapsAndColors
 org.domi.furnace.server.item.ItemNamesTest#namesOfHeadsAndBooks
+org.domi.furnace.server.loot.BlockEntityLootTest#shulkerContentsAndNameSurviveBreakAndPlace
 org.domi.furnace.server.net.ConnectionInputTest#componentItems_areDecodedAndKept
 org.domi.furnace.server.net.protocol.play.ContainerPacketsTest#containerSetContent_componentPatch_writtenLikeVanilla
 org.domi.furnace.server.plugin.ItemComponentsApiTest#dyedColorStringsAndMaps
