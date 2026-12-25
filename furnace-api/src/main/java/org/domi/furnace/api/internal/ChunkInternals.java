@@ -173,7 +173,7 @@ public interface ChunkInternals {
 
     /**
      * 서버 습격의 바닐라 메서드 하나(12-22, 설계 docs/compat/entity-kind-fields-2026-12-22.md 습격). op 는 바닐라 메서드 이름: tick·updateBossbar·updatePlayers·updateRaiders·
-     * moveRaidCenterToNearbyVillageSection·shouldSpawnGroup·save·removeLeader(wave)·getValidSpawnPos(wave)·findRandomSpawnPos(wave, n)·spawnGroup(pos)·playSound(pos)·setCenter(pos)·
+     * moveRaidCenterToNearbyVillageSection·shouldSpawnGroup·save·removeLeader(wave)·getValidSpawnPos()·findRandomSpawnPos(n)·spawnGroup(pos)·playSound(pos)·setCenter(pos)·
      * setLeader(wave, raider)·addWaveMob(wave, raider, flag)·joinRaid(wave, raider, pos, flag)·removeFromRaid(raider, flag). 안 쓰는 칸은 0·null·false.
      */
     record RaidCall(String op, int wave, int n, java.util.UUID raider, org.domi.furnace.api.world.BlockPos pos, boolean flag) {

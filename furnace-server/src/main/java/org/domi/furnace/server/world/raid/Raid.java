@@ -348,10 +348,7 @@ public final class Raid {
                     boolean find = !has && raidCooldownTicks % 5 == 0;
                     if (has && !level.hasChunkAt(waveSpawnPos)) find = true;
                     if (find) {
-                        int j = 0;
-                        if (raidCooldownTicks < 100) j = 1;
-                        else if (raidCooldownTicks < 40) j = 2;   // 바닐라도 닿지 않는 갈래
-                        waveSpawnPos = getValidSpawnPos(j);
+                        waveSpawnPos = getValidSpawnPos();
                     }
                     if (raidCooldownTicks == PRE_RAID_TICKS || raidCooldownTicks % 20 == 0) updatePlayers();
                     raidCooldownTicks--;
@@ -374,7 +371,7 @@ public final class Raid {
             boolean sounded = false;
             int k = 0;
             while (shouldSpawnGroup()) {
-                Pos p = waveSpawnPos != null ? waveSpawnPos : findRandomSpawnPos(k, 20);
+                Pos p = waveSpawnPos != null ? waveSpawnPos : findRandomSpawnPos(20);
                 if (p != null) {
                     started = true;
                     spawnGroup(p);
@@ -385,7 +382,7 @@ public final class Raid {
                 } else {
                     k++;
                 }
-                if (k > 3) {
+                if (k > 5) {
                     stop(org.domi.furnace.api.event.world.RaidStopEvent.Reason.UNSPAWNABLE);
                     break;
                 }
@@ -449,25 +446,26 @@ public final class Raid {
         if (best != null) center = best;
     }
 
-    public Pos getValidSpawnPos(int i) {
-        for (int j = 0; j < 3; j++) {
-            Pos p = findRandomSpawnPos(i, 1);
-            if (p != null) return p;
-        }
-        return null;
-    }
+    public Pos getValidSpawnPos() { return findRandomSpawnPos(8); }
 
-    /** findRandomSpawnPos: 레벨 난수로 각도·흔들림, 지표 높이, 마을 밖(또는 i ≥ 2)이면서 파괴수가 설 수 있는 칸. */
-    public Pos findRandomSpawnPos(int i, int tries) {
-        int k = i == 0 ? 2 : 2 - i;
+    /**
+     * findRandomSpawnPos: 남은 대기 시간이 짧을수록 중심에서 멀리 잡는다. 첫 각도에서 π/8 씩 돌며 지표를 보고,
+     * 높이 차 96 이하이고 마을 밖(남은 7초 이하면 마을 안도)이면서 파괴수가 설 수 있는 첫 칸.
+     */
+    public Pos findRandomSpawnPos(int tries) {
+        int seconds = raidCooldownTicks / 20;
+        float f = 0.22F * seconds - 0.24F;
+        int jitter = (int) Math.floor(f);
         RandomSource lr = level.random();
+        float start = lr.nextFloat() * (float) (Math.PI * 2);
         for (int l = 0; l < tries; l++) {
-            float f = lr.nextFloat() * (float) (Math.PI * 2);
-            int n = center.x() + (int) Math.floor(Dir.cos(f) * 32.0F * k) + lr.nextInt(5);
-            int o = center.z() + (int) Math.floor(Dir.sin(f) * 32.0F * k) + lr.nextInt(5);
+            float a = start + (float) Math.PI * l / 8.0F;
+            int n = center.x() + (int) Math.floor(Dir.cos(a) * 32.0F * f) + lr.nextInt(3) * jitter;
+            int o = center.z() + (int) Math.floor(Dir.sin(a) * 32.0F * f) + lr.nextInt(3) * jitter;
             int p = level.getWorldSurfaceHeight(n, o);
+            if (Math.abs(p - center.y()) > 96) continue;
             Pos m = new Pos(n, p, o);
-            if (!level.isVillage(m) || i >= 2) {
+            if (!level.isVillage(m) || seconds <= 7) {
                 if (level.hasChunksAt(m.x() - 10, m.z() - 10, m.x() + 10, m.z() + 10) && level.hasChunkAt(m)
                         && (SpawnPlacements.isSpawnPositionOk("minecraft:ravager", level, m)
                             || org.domi.furnace.server.block.B.is(level.getBlockState(m.below()), "snow")
@@ -604,7 +602,10 @@ public final class Raid {
                 }
             }
         }
-        for (Raider r : remove) removeFromRaid(r, true);
+        for (Raider r : remove) {
+            removeFromRaid(r, true);
+            if (r.isPatrolLeader()) removeLeader(r.getWave());
+        }
     }
 
     /** 까닭이 있는 멈춤: RaidStopEvent 를 부르고 멈춘다(Paper 가 부르는 다섯 자리). */

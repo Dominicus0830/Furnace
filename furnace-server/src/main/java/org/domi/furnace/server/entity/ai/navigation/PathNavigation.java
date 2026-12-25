@@ -160,6 +160,11 @@ public abstract class PathNavigation {
     }
 
     /** moveTo(Entity, speed) — 살아 있지 않은 엔티티(아이템)가 있는 칸을 향해. 땅 길찾기는 그 칸이 공중이면 아래 바닥으로 맞춘다(createPath 재정의). */
+    /** createPath(Entity, accuracy): 대상 칸까지(범위 16, 위쪽 허용). */
+    public Path createPathToEntity(org.domi.furnace.server.entity.Entity e, int accuracy) {
+        return follow(e, () -> createPath(Set.of(e.blockPosition()), 16, true, accuracy));
+    }
+
     public boolean moveToEntity(org.domi.furnace.server.entity.Entity e, double speed) {
         Path p = follow(e, () -> createPath(e.blockPosition(), 1));
         return p != null && moveTo(p, speed);

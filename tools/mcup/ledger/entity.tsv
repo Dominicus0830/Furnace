@@ -945,16 +945,22 @@ d3b4e1217378	ec9c3cc5b38e	옮김	이름	entity.Rabbit#createAttributes
 20e27659047d	e73d75de5daa	옮김	이름	entity.Rabbit#getBreedOffspring
 d6f678c06c85	b19186146b28	옮김	이름	entity.Rabbit$RaidGardenGoal#canUse
 48934d587a0d	38985d1dd943	옮김	사람	entity.Raider
-69d92091d313	9e4b01f4d292	옮김	사람	entity.Raider#defineSynchedData
-89d7d5099b43	8ed9b26ef94b	옮김	주석	entity.Raider#hurtBody
-2b86782fb833	43ba86b450fd	옮김	이름	entity.Raider#isCaptain
-1323464b193b	7d44f93d4587	옮김	주석	entity.Raider#leaderBanner
+5433cab3c572	3af5a3ed8ce8	옮김	사람	entity.Raider
+69d92091d313	faa9fd76640a	옮김	사람	entity.Raider#defineSynchedData
+121e5c9f7b26	4a9aa2f4c403	옮김	사람	entity.Raider#hurtBody
+2b86782fb833	ca82f46a53f3	옮김	사람	entity.Raider#isCaptain
+d469fe642002	0746983acd0f	옮김	사람	entity.Raider#leaderBanner
 7161912cf624	2c8d557303e1	옮김	이름	entity.Raider#pickUpItem
-15a7454d70a1	de555bf6f466	옮김	이름	entity.Raider$HoldGroundAttackGoal#start
-25115d3b293c	8521cd162070	옮김	이름	entity.Raider$HoldGroundAttackGoal#stop
-56645926e716	b19fd745cc12	옮김	이름	entity.Raider$ObtainRaidLeaderBannerGoal#<init>
-5c441db2d44d	acca7fb14827	옮김	이름	entity.Raider$ObtainRaidLeaderBannerGoal#canUse
-5b9870c3cf46	e79293c2896a	옮김	이름	entity.Raider$ObtainRaidLeaderBannerGoal#tick
+b28ec34731d2	9fc6fc65cc91	옮김	사람	entity.Raider#pickUpItem
+15a7454d70a1	769f16b0ff3e	옮김	사람	entity.Raider$HoldGroundAttackGoal#start
+25115d3b293c	57161526d12a	옮김	사람	entity.Raider$HoldGroundAttackGoal#stop
+56645926e716	69931dc2df27	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#<init>
+9a079e77f144	ee964bf0ea80	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#canContinueToUse
+5c441db2d44d	bd42eb4f964d	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#canUse
+dda31b8bbcf1	9586b9baa76c	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#cannotPickUpBanner
+7df6b4c4c67c	672d63e1c346	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#start
+49aa35d8cc8c	6aca371292f7	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#stop
+5b9870c3cf46	528e3e26f0f3	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#tick
 39509192a08c	5e9810b06937	옮김	이름	entity.Ravager#doHurtTarget
 664c3f5ee23e	0926ec633295	옮김	사람	entity.Ravager#doHurtTarget
 4cc646f24ced	149e2167e4bc	옮김	사람	entity.Ravager#registerGoals
@@ -1327,13 +1333,15 @@ c4124b42c924	71ba23fb9339	옮김	이름	world.poi.PoiManager#<init>
 6fdedd765b4c	b64cfc8606e3	옮김	사람	world.poi.PoiRecord
 7c9440c09614	f372a5e38ebf	옮김	사람	world.poi.PoiSection#load,world.poi.PoiSection#save
 b2184930e904	7a4a1aa91608	옮김	사람	world.poi.PoiTypes#reg
-f4beb053bcbf	cf2bbf3f8bfb	옮김	이름	world.raid.Raid#<clinit>
+f4beb053bcbf	17dabc20387b	옮김	사람	world.raid.Raid#<clinit>
+20ce3bf9279e	226fdeb23f0a	옮김	사람	world.raid.Raid#findRandomSpawnPos
 2c4f39e7a977	d2bb562b4f18	옮김	이름	world.raid.Raid#findRandomSpawnPos
 956700f03d7f	c2dfa2d50ee4	옮김	이름	world.raid.Raid#getValidSpawnPos
-c5e2bda87687	0e35a490db05	옮김	이름	world.raid.Raid#setLeader
+ccbbec8d5e4c	58a23c99983b	옮김	사람	world.raid.Raid#getValidSpawnPos
+c5e2bda87687	e1a658cf2d8d	옮김	사람	world.raid.Raid#setLeader
 deeec9283255	e580f313e649	옮김	이름	world.raid.Raid#spawnGroup
-4f72ba60ff72	a31948ef89b6	옮김	이름	world.raid.Raid#tick
-e200faeea7d2	ef3e5331e279	옮김	이름	world.raid.Raid#updateRaiders
+4f72ba60ff72	64e5bd526e1b	옮김	사람	world.raid.Raid#tick
+e200faeea7d2	87bdb9932eda	옮김	사람	world.raid.Raid#updateRaiders
 19de0e4fd422	01ae6d2557b0	옮김	사람	world.raid.Raids
 b8e626ba1f25	d3d021879f49	옮김	사람	world.raid.Raids
 144e81c8b371	3a615b159abf	표	사람	tables
@@ -1357,6 +1365,7 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 0d59a18cda83	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0fa49b6d2a92	-	해당없음	사람	1.21.3 에서 사라져 정리함
 10311077116d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1323464b193b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1b40060940a3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 29618c81065b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2a949ac484f1	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1391,6 +1400,7 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 83619ca5ffec	-	해당없음	사람	1.21.3 에서 사라져 정리함
 87bd684a2a35	-	해당없음	사람	1.21.3 에서 사라져 정리함
 899a76256467	-	해당없음	사람	1.21.3 에서 사라져 정리함
+89d7d5099b43	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8c80071ed28d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8cc4bee1a527	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8dff2816d443	-	해당없음	사람	1.21.3 에서 사라져 정리함
