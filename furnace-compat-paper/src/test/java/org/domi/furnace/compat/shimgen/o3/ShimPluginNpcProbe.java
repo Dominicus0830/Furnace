@@ -204,7 +204,7 @@ public final class ShimPluginNpcProbe {
                 bukkit.sendMessage("hello");
                 return null;
             });
-            server.tick(3);
+            for (int i = 0; i < 100 && !listening.sent.contains("ClientboundSystemChatPacket"); i++) server.tick(1);   // region 과 연결 이벤트 루프를 거쳐 온다
             check(out, "server packets reach the replaced listener", true, listening.sent.contains("ClientboundSystemChatPacket"));
 
             server.onGlobal(() -> {
