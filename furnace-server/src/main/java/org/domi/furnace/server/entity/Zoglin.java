@@ -130,6 +130,12 @@ public class Zoglin extends Monster implements HoglinBase {
 
     @Override public boolean isBaby() { return (Boolean) entityData.get(DATA_BABY); }
 
+    @Override
+    public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
+        if (r.nextFloat() < 0.2F) setBaby(true);
+        super.finalizeSpawn(r, difficulty);
+    }
+
     @Override protected void setBabyForConversion(boolean baby) { setBaby(baby); }
 
     public void setBaby(boolean baby) {

@@ -62,4 +62,16 @@ public abstract class Sensor<E extends Mob> {
     }
 
     private static double followRange(Mob owner) { return owner.attributeValue(Attribute.FOLLOW_RANGE); }
+
+    /** 바닐라 wasEntityAttackableLastNTicks: 마지막으로 공격할 수 있었던 뒤 부른 횟수가 ticks 번까지는 참으로 친다(판정 객체마다 따로 센다). */
+    public static java.util.function.Predicate<Targetable> wasEntityAttackableLastNTicks(Mob owner, int ticks) {
+        int[] left = {0};   // 그 몹의 region 스레드만 부른다
+        return target -> {
+            if (isEntityAttackable(owner, target)) {
+                left[0] = ticks;
+                return true;
+            }
+            return --left[0] >= 0;
+        };
+    }
 }
