@@ -106,6 +106,7 @@ ca1750f0965d	232205f94a3a	옮김	사람	block.Orientation
 eb3bd65f277a	816eb4cdc44c	옮김	사람	block.Orientation
 f6d9b9c9b7a2	860a148912b7	옮김	사람	block.Orientation
 f70b9a378d28	ecc5e66c1275	옮김	사람	block.Orientation
+42d062e835a4	2bdffbba146e	옮김	사람	block.dispenser.DispenseBehaviors
 9df312d0cd97	6a864569908b	옮김	주석	block.dispenser.DispenseBehaviors#canSpawnWither
 a4315c5a6dd6	e219f53ea34c	옮김	이름	block.entity.BarrelBlockEntity#playSound
 bbfd8e9eb378	7d3c236b49e6	옮김	사람	block.entity.BeaconBlockEntity#attachLevel
@@ -319,9 +320,9 @@ d4c75e5febec	36d47f4c565f	옮김	이름	block.types.DecoratedPotBlock#useItemOn
 30b418572c4f	30b8633efb0b	옮김	사람	block.types.DiodeBlock#updateNeighborsInFront
 ac0b8f24d053	d21c6f3cc0ff	옮김	사람	block.types.DirtPathBlock#updateShape
 cdc3a52f7565	af6381c8ad7d	옮김	이름	block.types.DirtPathBlock#updateShape
-a9bf439d123b	bdde9651eaae	옮김	이름	block.types.DispenserBlock#<clinit>
-5bcefca4fb00	5385a1bcfa40	옮김	이름	block.types.DispenserBlock#getDispenseMethod
-5441cadabb0c	77594c671cc1	옮김	이름	block.types.DispenserBlock#useWithoutItem
+a9bf439d123b	d8a9f9f24e22	옮김	사람	block.types.DispenserBlock#<clinit>
+5bcefca4fb00	91d6082d1273	옮김	사람	block.types.DispenserBlock#getDispenseMethod
+5441cadabb0c	9b448d37fdb7	옮김	사람	block.types.DispenserBlock#useWithoutItem
 4b2da2590c7b	2b2a6e732bd6	옮김	이름	block.types.DoorBlock#getStateForPlacement
 1f18f44a4f2b	89fc63536981	옮김	이름	block.types.DoorBlock#onExplosionHit
 a1df633a875d	a43a7c22899f	옮김	사람	block.types.DoorBlock#onExplosionHit
@@ -602,8 +603,6 @@ a84654ccc1a6	187596440ed7	옮김	이름	block.types.WitherRoseBlock#entityInside
 2d55cf9e8c1d	7566756fda09	옮김	이름	block.types.WitherSkullBlock#checkSpawn
 f1405d5e66af	4336f66dcb2e	옮김	주석	command.CommandSource#lectern
 30a368b379cf	bb79c31287e4	옮김	사람	entity.DispenserEquip
-d6acf5ffd0f6	7a9af68c0bee	옮김	사람	entity.DispenserEquip#equipableSlot
-faaa9262c27d	f844466cbded	옮김	사람	entity.DispenserEquip#equipableSlot
 143138c8b29e	53a57851a4e7	옮김	사람	item.FuelRegistry
 25ccec8741ce	33f67e86a4b3	옮김	사람	item.FuelRegistry
 9094ef57691e	05e493e1acf3	옮김	사람	item.FuelRegistry
@@ -740,12 +739,14 @@ fee6346f1736	e91dac40c45a	표	사람	tables
 ffa9775c37a0	e1d0b6e9065f	표	사람	tables
 01f56199100d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 07e57c318f95	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1eb3427229af	-	해당없음	사람	1.21.3 에서 사라져 정리함
 200efcf31258	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2432c6696ae2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2494e107e378	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2539a08fb4f1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2553c962f750	-	해당없음	사람	1.21.3 에서 사라져 정리함
 28bd3154b3c4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+29eb242d7c7f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2b73dd206735	-	해당없음	사람	1.21.3 에서 사라져 정리함
 353e7d3d5a37	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3dfe00f2f363	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -759,6 +760,7 @@ ffa9775c37a0	e1d0b6e9065f	표	사람	tables
 6d0722c29e73	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7b8371aa29b6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 812f5bf91eef	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8914de875979	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8aae84015d7d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9090fc36c88d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9172618dd769	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -782,10 +784,13 @@ cd419baa07d3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d491c41b7a7e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d4a925083455	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d657ffdcf7ea	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d6acf5ffd0f6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 de7333f9b131	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e5da4ce37807	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ee114ef74464	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ee887eebe358	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f118d32680f6	-	해당없음	사람	1.21.3 에서 사라져 정리함
+faaa9262c27d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fb78be364fe3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fde2e0e11c34	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1ee1615f9d63	6263d49d8cc9	해당없음	사람	면 가림 기억의 열쇠 — Furnace 는 모양을 바로 견준다

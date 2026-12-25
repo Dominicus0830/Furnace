@@ -1831,11 +1831,11 @@ public class PlayerVitals {
         return Math.max(dmg, 0);
     }
 
-    /** -1 = 피해 없음(가루눈). */
+    /** -1 = causeFallDamage 를 부르지 않음(가루눈, 웅크리고 떨어진 슬라임 블록). */
     static float fallMultiplier(String block, boolean sneaking) {
         if (block == null) return 1.0f;
         if (block.equals("minecraft:hay_block") || block.equals("minecraft:honey_block")) return 0.2f;
-        if (block.equals("minecraft:slime_block")) return sneaking ? 1.0f : 0.0f;
+        if (block.equals("minecraft:slime_block")) return sneaking ? -1 : 0.0f;
         if (block.equals("minecraft:powder_snow")) return -1;
         return 1.0f;
     }

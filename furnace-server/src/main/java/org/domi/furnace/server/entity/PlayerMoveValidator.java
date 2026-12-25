@@ -142,7 +142,7 @@ public final class PlayerMoveValidator {
                 log.debug("{} is sending move packets too frequently ({} packets since last tick)", p.name(), q);
                 q = 1;
             }
-            if (!level.gameRule("disableElytraMovementCheck") || !fallFlying) {
+            if (!level.gameRule("disablePlayerMovementCheck") && (!fallFlying || !level.gameRule("disableElytraMovementCheck"))) {
                 float r = fallFlying ? 300.0F : 100.0F;
                 if (pp - o > (double) (r * (float) q)) {
                     int fm = failMove(level, p, GameEvents.FAIL_MOVED_TOO_QUICKLY, d, e, f, g, h, true);   // Paper PlayerFailMoveEvent: 허용하면 검사를 넘어간다

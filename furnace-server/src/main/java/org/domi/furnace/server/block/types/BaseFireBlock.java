@@ -32,13 +32,13 @@ public abstract class BaseFireBlock extends BlockBehavior {
     /** fireDamage: 불 1, 영혼 불 2. */
     public float fireDamage() { return 1.0F; }
 
-    /** entityInside: 불에 강하지 않으면 불 틱 +1(0 이 되면 8초 불붙이기), 그리고 불 속 피해. */
+    /** entityInside: 불에 강하지 않으면 면역 틱(음수)을 하나 올리고 0 이상이면 8초 불붙이기, 그리고 불 속 피해. 플레이어 쪽은 PlayerFire.fireInside. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
         if (!entity.fireImmune()) {
-            entity.setRemainingFireTicks(entity.remainingFireTicks() + 1);
-            if (entity.remainingFireTicks() == 0) {
-                // Paper EntityCombustByBlockEvent(불 칸, 8초): 취소면 +1 을 되돌린다
+            if (entity.remainingFireTicks() < 0) entity.setRemainingFireTicks(entity.remainingFireTicks() + 1);
+            if (entity.remainingFireTicks() >= 0) {
+                // Paper EntityCombustByBlockEvent(불 칸, 8초): 취소면 1 을 뺀다
                 float d = org.domi.furnace.server.entity.Combust.event(level.gameEvents(), entity, 8.0F, null, pos, true);
                 if (Float.isNaN(d)) entity.setRemainingFireTicks(entity.remainingFireTicks() - 1);
                 else entity.igniteForSeconds(d, false);

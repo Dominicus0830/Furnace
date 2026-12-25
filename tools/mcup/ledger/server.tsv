@@ -54,30 +54,40 @@ f9f800b0b9a4	7c252a364e0f	옮김	사람	block.Dir
 d04312e83053	c985ad291f8f	옮김	이름	block.Pos#<clinit>
 92bad6f9767e	149a53746ea9	옮김	사람	block.Pos#x
 a297245e1569	631d37c03259	옮김	사람	block.Pos#z
-00c10e84b0d4	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
-1b6816ee7cf0	3654fadf13df	옮김	사람	block.dispenser.DispenseBehaviors
+1b6816ee7cf0	0ab6cddf0f2f	옮김	사람	block.dispenser.DispenseBehaviors
 20f92138f766	5587f856a6ca	옮김	사람	block.dispenser.DispenseBehaviors
-219cdc5c8bdb	8c64eb98e451	옮김	이름	block.dispenser.DispenseBehaviors
-22d9c9a54ee1	5ea3952fb2fc	옮김	이름	block.dispenser.DispenseBehaviors
-258cbf858b45	833bc39fa889	옮김	이름	block.dispenser.DispenseBehaviors
+219cdc5c8bdb	4fee9227bdb7	옮김	사람	block.dispenser.DispenseBehaviors
+223746cdc4d3	7b81d1d22725	옮김	사람	block.dispenser.DispenseBehaviors
+22d9c9a54ee1	099a1ed9bbae	옮김	사람	block.dispenser.DispenseBehaviors
+258cbf858b45	e434a18e15e7	옮김	사람	block.dispenser.DispenseBehaviors
 2830fedcc9e8	485855681930	옮김	사람	block.dispenser.DispenseBehaviors
-313d6f34c098	099a1ed9bbae	옮김	이름	block.dispenser.DispenseBehaviors
-31711aeba8c4	67c3d12114a3	옮김	이름	block.dispenser.DispenseBehaviors
-38c3ee82c996	ba707fe996a8	옮김	이름	block.dispenser.DispenseBehaviors
-6187078b09f5	1060f0c396e2	옮김	이름	block.dispenser.DispenseBehaviors
-8082c274a63e	4fee9227bdb7	옮김	이름	block.dispenser.DispenseBehaviors
-86a56c3f179e	4ad519c7ea13	옮김	이름	block.dispenser.DispenseBehaviors
-8f882e0bb5e6	d3258e6c9480	옮김	이름	block.dispenser.DispenseBehaviors
+28da2564b5e2	170fdb09ea92	옮김	사람	block.dispenser.DispenseBehaviors
+313d6f34c098	833bc39fa889	옮김	사람	block.dispenser.DispenseBehaviors
+31711aeba8c4	2340ee269ec6	옮김	사람	block.dispenser.DispenseBehaviors
+43dfab0cc2b6	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
+5ad3584b052d	4d9ef3b0ca41	옮김	사람	block.dispenser.DispenseBehaviors
+6187078b09f5	47d57fe9a3e3	옮김	사람	block.dispenser.DispenseBehaviors
+7093e84954a9	03927ec569ce	옮김	사람	block.dispenser.DispenseBehaviors
+8082c274a63e	5ea3952fb2fc	옮김	사람	block.dispenser.DispenseBehaviors
+86a56c3f179e	67c3d12114a3	옮김	사람	block.dispenser.DispenseBehaviors
+8ca163776ef4	7936a9958930	옮김	사람	block.dispenser.DispenseBehaviors
+8f882e0bb5e6	67bc06471f8b	옮김	사람	block.dispenser.DispenseBehaviors
 91118cfc9ec2	df6c66b56633	옮김	사람	block.dispenser.DispenseBehaviors
-92dcf5fbe42b	d73d63d91f38	옮김	이름	block.dispenser.DispenseBehaviors
-9a53b75eed31	47d57fe9a3e3	옮김	이름	block.dispenser.DispenseBehaviors
-b7e1e135a555	2340ee269ec6	옮김	이름	block.dispenser.DispenseBehaviors
+911858ab8a5e	7a01914b67cc	옮김	사람	block.dispenser.DispenseBehaviors
+933b1f4b1821	bd7160962039	옮김	사람	block.dispenser.DispenseBehaviors
+9a53b75eed31	d73d63d91f38	옮김	사람	block.dispenser.DispenseBehaviors
+a49db2341c37	8422204695c4	옮김	사람	block.dispenser.DispenseBehaviors
+adca5bc5ac68	ba707fe996a8	옮김	사람	block.dispenser.DispenseBehaviors
+b0713b384028	e128a3fba100	옮김	사람	block.dispenser.DispenseBehaviors
 c83a0a74bdd7	c3712287f96f	옮김	사람	block.dispenser.DispenseBehaviors
-d743e62be913	e434a18e15e7	옮김	이름	block.dispenser.DispenseBehaviors
-d9c4f51c2f9c	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
-e4cd7fae8f76	aa18348e6453	옮김	이름	block.dispenser.DispenseBehaviors
-f9d5a5b00347	d755ab164887	옮김	이름	block.dispenser.DispenseBehaviors
-589db7d86852	ad91bdb910f4	옮김	이름	block.dispenser.ProjectileDispense#execute
+cec7f6701e30	6b374d2833da	옮김	사람	block.dispenser.DispenseBehaviors
+d22409f98cd5	8510c82f0042	옮김	사람	block.dispenser.DispenseBehaviors
+d743e62be913	aa18348e6453	옮김	사람	block.dispenser.DispenseBehaviors
+dbc14b5bc6d2	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
+e4cd7fae8f76	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
+f49faf5a8f4c	af8dfde14f58	옮김	사람	block.dispenser.DispenseBehaviors
+f9d5a5b00347	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
+589db7d86852	534b6de8678a	옮김	사람	block.dispenser.ProjectileDispense#execute
 1b3b1f5d1ab1	c1d06bc37026	옮김	사람	block.types.CauldronInteraction
 5cc67217b184	245f45253514	옮김	사람	block.types.CauldronInteraction
 6bd7ca4acd07	858e5bd27609	옮김	이름	block.types.CauldronInteraction#<clinit>
@@ -197,6 +207,7 @@ f1afe7787815	937aa0965266	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
 0015223f2fb4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+00c10e84b0d4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 018bb258502e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0514f513a34f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0926e0940b45	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -212,6 +223,7 @@ f5f10f888409	e6786cfe8d3a	표	사람	tables
 2c8252187f0b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3442b490aa91	-	해당없음	사람	1.21.3 에서 사라져 정리함
 370fab4ff5d8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+38c3ee82c996	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3bf0a3692b10	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3d9c4ee7aa7a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3eb177bff855	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -221,6 +233,7 @@ f5f10f888409	e6786cfe8d3a	표	사람	tables
 55dbc10a01c9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 571be80e2849	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5ad15cbece19	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5b7324f72054	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5eab927193df	-	해당없음	사람	1.21.3 에서 사라져 정리함
 690dd68886e9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6bd6d2093a25	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -236,6 +249,7 @@ f5f10f888409	e6786cfe8d3a	표	사람	tables
 881c69f5937e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 899ae9878fb6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8a7c4162d6aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
+92dcf5fbe42b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9a2fb0545dce	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a24c591cbf90	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ad721146478f	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -244,6 +258,7 @@ ae4187e05f48	-	해당없음	사람	1.21.3 에서 사라져 정리함
 af3441e40755	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b0fdc34b7111	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b32e63b8986e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b7e1e135a555	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b9aaf1b0e2db	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c0682b24673e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c19fc573ee70	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -258,6 +273,7 @@ d0eb53ce6314	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d738f7d2845b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d7f0b0f034aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d85f8c41615c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d9c4f51c2f9c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 db212bc01c48	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e33fe068b8a0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 eb58c1d5e9c6	-	해당없음	사람	1.21.3 에서 사라져 정리함
