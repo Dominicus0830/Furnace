@@ -3452,6 +3452,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     // ---- 지도(MapData.Viewer)
     @Override public boolean removed() { return disconnected; }
 
+    @Override
+    public boolean hidesMapMarker() {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot != EquipmentSlot.MAINHAND && slot != EquipmentSlot.OFFHAND
+                    && org.domi.furnace.server.item.ItemTags.is(equipment(slot), "minecraft:map_invisibility_equipment")) return true;
+        }
+        return false;
+    }
+
     /** 나를 든 사람으로 적어 둔 지도들 — 나갈 때 지도 쪽에서 나를 놓게 한다. */
     private final java.util.Set<org.domi.furnace.server.map.MapData> heldMaps = java.util.concurrent.ConcurrentHashMap.newKeySet(1);
 

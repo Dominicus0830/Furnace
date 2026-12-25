@@ -134,7 +134,8 @@ class StructureDataFixerTest {
         NbtCompound root = fixed(template(3700, "{Name:\"minecraft:white_banner\",Properties:{rotation:\"0\"}}",
             "{id:\"minecraft:banner\",CustomName:'{\"color\":\"gold\",\"translate\":\"block.minecraft.ominous_banner\"}',"
                 + "Patterns:[{Pattern:\"cr\",Color:14},{Pattern:\"moj\",Color:15},{Pattern:\"zz\",Color:99}]}"));
-        assertEquals("{components:{\"minecraft:hide_additional_tooltip\":{},\"minecraft:item_name\":'{\"color\":\"gold\",\"translate\":\"block.minecraft.ominous_banner\"}'},"
+        // 1.21.3: 불길한 현수막 이름의 색이 빠지고 희귀도 성분이 붙는다.
+        assertEquals("{components:{\"minecraft:hide_additional_tooltip\":{},\"minecraft:item_name\":'{\"translate\":\"block.minecraft.ominous_banner\"}',\"minecraft:rarity\":\"uncommon\"},"
                 + "id:\"minecraft:banner\",patterns:[{color:\"red\",pattern:\"minecraft:cross\"},{color:\"black\",pattern:\"minecraft:mojang\"},{color:\"white\",pattern:\"zz\"}]}",
             Snbt.write(blockNbt(root)));
     }
@@ -196,7 +197,7 @@ class StructureDataFixerTest {
                 + "Items:[{Slot:5b,id:\"minecraft:grass_block\",Count:2b},{Slot:6b,id:\"minecraft:scute\",Count:1b}],Lock:\"key\"}}}]}"));
         NbtCompound item = (NbtCompound) blockNbt(root).getList("Items").get(0);
         assertEquals("{Slot:3b,components:{\"minecraft:container\":[{item:{count:2,id:\"minecraft:grass_block\"},slot:5},"
-                + "{item:{count:1,id:\"minecraft:turtle_scute\"},slot:6}],\"minecraft:lock\":\"key\"},count:1,id:\"minecraft:red_shulker_box\"}",
+                + "{item:{count:1,id:\"minecraft:turtle_scute\"},slot:6}],\"minecraft:lock\":{components:{\"minecraft:custom_name\":\"key\"}}},count:1,id:\"minecraft:red_shulker_box\"}",
             Snbt.write(item), "훅이 넣은 id 만 남은 BlockEntityTag 는 지워진다");
         assertValidComponents(item);
     }
@@ -223,7 +224,7 @@ class StructureDataFixerTest {
         NbtCompound pig = entity(root, 0);
         assertEquals("minecraft:zombified_piglin", pig.getString("id"));
         assertEquals("[{count:1,id:\"minecraft:golden_sword\"},{}]", Snbt.write(pig.getList("HandItems")));
-        assertEquals("[{base:20.0d,id:\"minecraft:generic.max_health\"},{base:0.23d,id:\"minecraft:generic.movement_speed\","
+        assertEquals("[{base:20.0d,id:\"minecraft:max_health\"},{base:0.23d,id:\"minecraft:movement_speed\","
                 + "modifiers:[{amount:0.1d,id:\"minecraft:random_spawn_bonus\",operation:\"add_multiplied_base\"}]}]",
             Snbt.write(pig.getList("attributes")));
         assertFalse(pig.contains("Attributes"));

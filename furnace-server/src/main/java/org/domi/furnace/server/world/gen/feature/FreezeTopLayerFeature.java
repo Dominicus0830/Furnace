@@ -20,8 +20,10 @@ public final class FreezeTopLayerFeature implements ConfiguredFeature {
     private final java.util.Set<Integer> cannotSurviveOn;   // #snow_layer_cannot_survive_on
     private final java.util.Set<Integer> canSurviveOn;      // #snow_layer_can_survive_on
     private final java.util.Set<Integer> snowLayerStates;
+    private final int seaLevel;
 
-    public FreezeTopLayerFeature(BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen) {
+    public FreezeTopLayerFeature(BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, int seaLevel) {
+        this.seaLevel = seaLevel;
         this.registry = registry;
         this.waterId = registry.defaultStateId("minecraft:water");
         this.iceId = registry.defaultStateId("minecraft:ice");
@@ -76,8 +78,8 @@ public final class FreezeTopLayerFeature implements ConfiguredFeature {
         return y >= view.minY() && y <= view.maxY();
     }
 
-    private static boolean warm(float base, boolean frozen, int x, int y, int z) {
-        return BiomeClimate.temperature(base, frozen, x, y, z) >= 0.15F;
+    private boolean warm(float base, boolean frozen, int x, int y, int z) {
+        return BiomeClimate.temperature(base, frozen, x, y, z, seaLevel) >= 0.15F;
     }
 
     /** SnowLayerBlock.canSurvive */
