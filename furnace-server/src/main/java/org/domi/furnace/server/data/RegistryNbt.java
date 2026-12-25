@@ -46,6 +46,7 @@ public final class RegistryNbt {
                 case "comparator_output" -> v.intValue();
                 default -> null;
             };
+            case "minecraft:instrument" -> key.equals("use_duration") || key.equals("range") ? v.floatValue() : null;
             case "minecraft:dimension_type" -> switch (key) {
                 case "ambient_light" -> v.floatValue();
                 case "coordinate_scale" -> v.doubleValue();

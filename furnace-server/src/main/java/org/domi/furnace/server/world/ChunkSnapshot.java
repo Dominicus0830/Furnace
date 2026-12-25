@@ -216,7 +216,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             if (ce.customName != null || ce.lock != null || !ce.components().isEmpty()) {   // 이름·잠금·남은 컴포넌트
                 if (tag == null) tag = new NbtCompound();
                 if (ce.customName != null) tag.putString("CustomName", ce.customName);
-                if (ce.lock != null) tag.putString("Lock", ce.lock);
+                org.domi.furnace.server.item.LockCode.save(tag, ce.lock);
                 NbtCompound full = ce.saveWithoutMetadata();
                 if (full.tags().get("components") instanceof NbtCompound c) tag.putCompound("components", c);
             }

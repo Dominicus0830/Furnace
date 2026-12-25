@@ -35,7 +35,11 @@ public final class ShimPaperHelperProbe {
             check(out, "detached chest state type", org.bukkit.Material.CHEST, chest.getType());
             check(out, "detached chest state class", "CraftChest", chest.getClass().getSimpleName());
             var tag = new net.minecraft.nbt.CompoundTag();
-            tag.putString("Lock", "key");
+            var name = new net.minecraft.nbt.CompoundTag();
+            name.putString("minecraft:custom_name", "\"key\"");
+            var lock = new net.minecraft.nbt.CompoundTag();
+            lock.put("components", name);
+            tag.put("lock", lock);
             var locked = (org.bukkit.block.Chest) org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(Blocks.CHEST.defaultBlockState(), tag);
             check(out, "block entity NBT loaded", "key", locked.getLock());
             var byMaterial = org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(net.minecraft.core.BlockPos.ZERO, org.bukkit.Material.STONE, null);
