@@ -328,9 +328,9 @@ class A11MediumLowTest {
         assertEquals(0.5, cow.z(), 0.0);
     }
 
-    /** 바닐라 Squid.travel 에는 isEffectiveAi 검사가 없다 — NoAI 오징어도 물 밖에서 떨어진다. 반대로 FlyingMob(블레이즈 등)은 NoAI 면 멈춘다. */
+    /** 바닐라 1.21.3 Squid.travel 은 isControlledByLocalInstance 일 때만 움직인다 — NoAI 오징어는 물 밖에서도 멈춰 있다(1.21.1 은 떨어졌다). */
     @Test
-    void noAiSquidStillFallsOutOfWater() {
+    void noAiSquidDoesNotFallOutOfWater() {
         var level = new SkeletonCombatTest.ArenaLevel();
         level.dayTime = 18000;
         var squid = new Squid(level, level.nextEntityId());
@@ -338,7 +338,7 @@ class A11MediumLowTest {
         squid.setNoAi(true);
         level.addFreshEntity(squid);
         tick(level, 20);
-        assertTrue(squid.y() < -50.0, "NoAI 오징어는 물 밖에서 떨어진다 y=" + squid.y());
+        assertEquals(-50.0, squid.y(), 0.0);
     }
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸 밖이면 out_of_world 4 피해 — 무적 시간 창을 거쳐 약 10틱마다 4 씩, 죽음 처리까지. */
