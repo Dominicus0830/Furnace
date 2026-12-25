@@ -29,7 +29,7 @@ class LevelParticlesTest {
         assertEquals(34, ParticleOptions.Registry.id("minecraft:sculk_soul"));
         assertEquals(27, ParticleOptions.Registry.id("minecraft:sonic_boom"));
         assertEquals(45, ParticleOptions.Registry.id("minecraft:vibration"));
-        assertEquals(108, ParticleOptions.Registry.id("minecraft:trial_omen"));
+        assertEquals(109, ParticleOptions.Registry.id("minecraft:trial_omen"));
     }
 
     @Test

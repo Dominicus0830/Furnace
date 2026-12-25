@@ -646,6 +646,7 @@ val shellgenBundle by tasks.registering(Sync::class) {
     into("inputs") {
         from(shimgenStubs)
         from(fullShellsFp) { rename { "full-shells.fp" } }
+        from("src/shimspec/shell-refs-pending-$mcVersion.txt") { rename { "shell-refs-pending.txt" } }   // 새 판을 올리는 동안만 있다
         from(fullShellsFillFp) { rename { "fill-tables.fp" } }
         from(fullShellsDataSlots) { rename { "data-slots.txt" } }
         into("links") { from(fullShellsLinks) }
