@@ -149,8 +149,7 @@ public final class ExplosionBridgeProbe {
             on(() -> level.explode0(null, null, null, loc.x() + 3.5, loc.y() + 0.5, loc.z(), 1.0F, false,
                     Level.ExplosionInteraction.NONE, dust, ParticleTypes.EXPLOSION_EMITTER, direct, ex -> { }));
             var pkt = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, x -> x.sound().equals("myplugin:boom"));
-            check(out, "packet small particle", new org.domi.furnace.api.particle.Particle.Dust(1.0F, 0.0F, 0.0F, 2.0F), pkt.smallParticles());
-            check(out, "packet large particle", org.domi.furnace.api.particle.Particle.of("minecraft:explosion_emitter"), pkt.largeParticles());
+            check(out, "packet particle (power < 2 이면 작은 입자)", new org.domi.furnace.api.particle.Particle.Dust(1.0F, 0.0F, 0.0F, 2.0F), pkt.particle());
             check(out, "packet direct sound", true, pkt.directSound());
             check(out, "packet sound range", 32.0F, pkt.soundRange());
 

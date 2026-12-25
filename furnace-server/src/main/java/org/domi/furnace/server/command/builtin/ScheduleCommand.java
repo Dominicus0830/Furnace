@@ -18,6 +18,7 @@ import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.SuggestionProvider;
+import org.domi.furnace.server.function.MacroFunction;
 import org.domi.furnace.server.function.ScheduledEvents;
 import org.domi.furnace.server.VanillaPort;
 
@@ -28,6 +29,7 @@ public final class ScheduleCommand {
     private static final SimpleCommandExceptionType ERROR_SAME_TICK = new SimpleCommandExceptionType(Text.translatable("commands.schedule.same_tick"));
     private static final DynamicCommandExceptionType ERROR_CANT_REMOVE =
             new DynamicCommandExceptionType(name -> Text.translatable("commands.schedule.cleared.failure", name));
+    private static final SimpleCommandExceptionType ERROR_MACRO = new SimpleCommandExceptionType(Text.translatable("commands.schedule.macro"));
     private static final SuggestionProvider<CommandSource> SUGGEST_SCHEDULE =
             (c, b) -> SharedSuggestions.suggest(c.getSource().getServer().scheduledEvents().names(), b);
 
@@ -52,6 +54,7 @@ public final class ScheduleCommand {
         // 없는 함수는 인자 해석이 arguments.function.unknown 으로 막고, 태그는 빈 목록이어도 통과한다(바닐라와 같다)
         FunctionArgument.Resolved r = FunctionArgument.getFunctionCollection(c, "function");
         boolean tag = c.getArgument("function", FunctionArgument.Ref.class).tag();
+        if (!tag && r.functions().iterator().next() instanceof MacroFunction) throw ERROR_MACRO.create();
         ScheduledEvents events = source.getServer().scheduledEvents();
         String name = (tag ? "#" : "") + r.id();
         if (replace) events.remove(name);

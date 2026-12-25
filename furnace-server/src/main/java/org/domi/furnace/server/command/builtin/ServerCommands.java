@@ -191,7 +191,8 @@ public final class ServerCommands {
                 .then(argument("minutes", Arguments.integer(0)).executes(c -> {
                     int minutes = c.getArgument("minutes", Integer.class);
                     c.getSource().getServer().settings().update(p -> p.playerIdleTimeout.with(minutes));
-                    c.getSource().sendSuccess(() -> Text.translatable("commands.setidletimeout.success", minutes), true);
+                    c.getSource().sendSuccess(() -> minutes > 0 ? Text.translatable("commands.setidletimeout.success", minutes)
+                            : Text.translatable("commands.setidletimeout.success.disabled"), true);
                     return minutes;
                 })));
     }
