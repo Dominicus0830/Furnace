@@ -47,7 +47,7 @@ class RangedWeaponsTest {
     /** 쓰기 시작 → n 틱 → 놓기. */
     private static void useFor(BlockPlacementTest.TestLevel level, Player p, PlayerActor actor, int ticks) {
         assertTrue(RangedWeapons.use(level, actor, p, 0));
-        for (int i = 0; i < ticks && p.usingHand >= 0; i++) RangedWeapons.tick(p, level, actor.itemInHand(0));
+        for (int i = 0; i < ticks && p.usingHand >= 0; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
     }
 
@@ -70,7 +70,7 @@ class RangedWeaponsTest {
         assertTrue(RangedWeapons.use(level, actor, p, 0));
         assertEquals(0, p.usingHand);
         assertEquals(RangedWeapons.BOW_USE_TICKS, p.usingTicks);
-        for (int i = 0; i < 20; i++) RangedWeapons.tick(p, level, actor.itemInHand(0));
+        for (int i = 0; i < 20; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
         assertEquals(-1, p.usingHand);
         var list = arrows(level);
@@ -179,7 +179,7 @@ class RangedWeaponsTest {
         assertEquals(25, RangedWeapons.chargeDuration(actor.itemInHand(0)));
         assertTrue(RangedWeapons.use(level, actor, p, 0));
         assertEquals(28, p.usingTicks);
-        for (int i = 0; i < 24; i++) RangedWeapons.tick(p, level, actor.itemInHand(0));
+        for (int i = 0; i < 24; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
         assertFalse(RangedWeapons.isCharged(actor.itemInHand(0)), "24틱은 모자란다");
         assertEquals(5, p.inventory().get(9).count());

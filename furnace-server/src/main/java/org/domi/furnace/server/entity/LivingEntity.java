@@ -628,7 +628,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected int getUseDuration(ItemStack s) { return MobItemUse.duration(s); }
 
     /**
-     * LivingEntity.completeUsingItem(플레이어가 아닌 생물): 쓰는 아이템이 손의 것이 아니면 releaseUsingItem. 아니면 효과(16) → finishUsingItem →
+     * LivingEntity.completeUsingItem(플레이어가 아닌 생물): 쓰는 아이템이 손의 것이 아니면 releaseUsingItem. 아니면 finishUsingItem →
      * 돌려준 스택이 다르면 손에 둔다 → 사용 끝.
      * 차이: Paper 는 여기서 startUsingItem(hand, true) 를 한 번 더 불러 item_interact_start 를 다시 낸다 — 바닐라와 플레이어 경로(Consuming)처럼 부르지 않는다.
      */
@@ -639,7 +639,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
             return;
         }
         if (!useItem.isEmpty() && isUsingItem()) {
-            triggerItemUseEffects(useItem, 16);
             ItemStack r = MobItemUse.finish(this, useItem);
             if (r != useItem) setItemSlot(hand == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND, r);
             stopUsingItem();
@@ -671,44 +670,19 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     /**
-     * LivingEntity.updateUsingItem(stack): (onUseTick 은 몹 목표가 맡는다) 효과 시점이면 효과(5), 남은 틱을 하나 줄여 0 이 되고 놓을 때 쓰는 것이 아니면
+     * LivingEntity.updateUsingItem(stack): (onUseTick 은 몹 목표가 맡는다) consumable 이면 입자·소리 때를 보고, 남은 틱을 하나 줄여 0 이 되고 놓을 때 쓰는 것이 아니면
      * completeUsingItem. Paper 의 실시간 먹기 보정(nanoTime)은 하지 않는다 — 틱 기준이 바닐라다.
      */
     private void tickUsingItem(ItemStack s) {
-        if (shouldTriggerItemUseEffects()) triggerItemUseEffects(s, 5);
+        Consumables.useTick(ItemUser.of(this), s, useItemRemaining);
         if (--useItemRemaining == 0 && !MobItemUse.useOnRelease(s)) {
             useItemRemaining = 0;
             completeUsingItem();
         }
     }
 
-    /** LivingEntity.shouldTriggerItemUseEffects: 사용 시간의 7/32 를 지났고 남은 틱이 4 의 배수. */
-    private boolean shouldTriggerItemUseEffects() {
-        int d = getUseDuration(useItem);
-        int elapsed = d - useItemRemaining;
-        int threshold = (int) ((float) d * 0.21875F);
-        return elapsed > threshold && useItemRemaining % 4 == 0;
-    }
-
-    /**
-     * LivingEntity.triggerItemUseEffects(stack, count): 마시기면 소리(레벨 난수, 0.5, 0.9 + 0.1x), 먹기면 입자(서버에서는 보이지 않지만 엔티티 난수를 입자마다
-     * 셋 쓴다) 뒤 소리(엔티티 난수: 0.5 + 0.5 × nextInt(2), 1 + (a − b) × 0.2).
-     */
-    protected void triggerItemUseEffects(ItemStack s, int count) {
-        if (s.isEmpty() || !isUsingItem()) return;
-        MobItemUse.Anim anim = MobItemUse.anim(s);
-        if (anim == MobItemUse.Anim.DRINK) playSound(MobItemUse.drinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
-        if (anim == MobItemUse.Anim.EAT) {
-            for (int i = 0; i < count; i++) {   // spawnItemParticles: ServerLevel.addParticle 는 아무것도 하지 않는다 — 난수만 같게
-                random.nextFloat();
-                random.nextFloat();
-                random.nextFloat();
-            }
-            float vol = 0.5F + 0.5F * (float) random.nextInt(2);
-            float a = random.nextFloat(), b = random.nextFloat();
-            playSound(MobItemUse.eatingSound(s), vol, (a - b) * 0.2F + 1.0F);
-        }
-    }
+    /** Consumable.OverrideConsumeSound: 먹고 마실 때 따로 내는 소리. null 이면 컴포넌트의 소리. */
+    protected String consumeSound(ItemStack stack) { return null; }
 
     // ------------------------------------------------------------------ 상태 효과(LivingEntity.activeEffects)
 
@@ -1303,8 +1277,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected float entityStage(Damage source, float amount) { return amount; }
 
     /**
-     * LivingEntity.checkTotemDeathProtection(1.21.1): bypasses_invulnerability 가 아니면 주 손 → 보조 손 순으로 불사의 토템을 찾아
-     * 하나 줄이고 체력 1, 효과 전부 제거, 재생 II 900·흡수 II 100·화염 저항 800, 엔티티 이벤트 35.
+     * LivingEntity.checkTotemDeathProtection: bypasses_invulnerability 가 아니면 주 손 → 보조 손 순으로 death_protection 을 가진 아이템을 찾아
+     * 하나 줄이고 체력 1, 그 컴포넌트의 효과, 엔티티 이벤트 35.
      */
     protected boolean checkTotemDeathProtection(Damage source) {
         if (DamageType.keyHasTag(source.type(), "bypasses_invulnerability")) return false;
@@ -1312,7 +1286,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         EquipmentSlot usedSlot = null;
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
             ItemStack s = getItemBySlot(slot);
-            if (!s.isEmpty() && "minecraft:totem_of_undying".equals(org.domi.furnace.server.item.ItemTools.itemName(s))) {
+            if (Consumables.protectsFromDeath(s)) {
                 used = s;   // 바닐라: 줄이기 전 스택 복사
                 usedSlot = slot;
                 break;
@@ -1321,22 +1295,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         // Paper EntityResurrectEvent: 토템이 없으면 처음부터 취소된 채 불리고, 취소되면 되살아나지 않는다. 토템은 이벤트 뒤에 줄인다
         if (!level.gameEvents().entityResurrect(this, used == null ? -1 : usedSlot == EquipmentSlot.MAINHAND ? 0 : 1)) return false;
         if (used != null) updateItemSlot(usedSlot, used.withCount(used.count() - 1));   // shrink(1): 제자리
-        if (used == null) {
-            // 토템 없이 되살아남(처리기가 취소를 풀었다): 아래 효과만 적용한다
-            setHealth(1.0F);
-            removeAllEffects(EntityPotionEffectEvent.Cause.TOTEM);
-            addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.REGENERATION, 900, 1), EntityPotionEffectEvent.Cause.TOTEM);
-            addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.ABSORPTION, 100, 1), EntityPotionEffectEvent.Cause.TOTEM);
-            addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.FIRE_RESISTANCE, 800, 0), EntityPotionEffectEvent.Cause.TOTEM);
-            broadcastEntityEvent((byte) 35);
-            return true;
-        }
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH);   // btn:g 토템 사용
         setHealth(1.0F);
-        removeAllEffects(EntityPotionEffectEvent.Cause.TOTEM);
-        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.REGENERATION, 900, 1), EntityPotionEffectEvent.Cause.TOTEM);
-        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.ABSORPTION, 100, 1), EntityPotionEffectEvent.Cause.TOTEM);
-        addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.FIRE_RESISTANCE, 800, 0), EntityPotionEffectEvent.Cause.TOTEM);
+        Consumables.applyDeathEffects(ItemUser.of(this), used);
         broadcastEntityEvent((byte) 35);
         return true;
     }

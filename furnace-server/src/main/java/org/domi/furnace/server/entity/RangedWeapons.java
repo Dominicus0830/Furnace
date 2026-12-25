@@ -163,12 +163,6 @@ public final class RangedWeapons {
 
     // ------------------------------------------------------------------ 사용 중(LivingEntity.updateUsingItem)
 
-    /** 틱마다: onUseTick(남은 틱) 후 하나 줄인다. 활은 72000틱이 다 되면 그냥 끝(쇠뇌는 놓을 때까지 계속). */
-    public static void tick(Player p, ChunkLevel level, ItemStack stack) {
-        onUseTick(p, level, stack, p.usingTicks);
-        if (--p.usingTicks == 0 && (isBow(stack) || Tridents.isTrident(stack))) p.stopUsingItem();
-    }
-
     /** CrossbowItem.onUseTick: 장전 진행 0.2·0.5 에서 시작·중간 소리(한 번씩). */
     static void onUseTick(Player p, ChunkLevel level, ItemStack stack, int remaining) {
         if (!isCrossbow(stack) || level == null) return;
@@ -196,13 +190,21 @@ public final class RangedWeapons {
         if (hand < 0) return;
         ItemStack weapon = actor.itemInHand(hand);
         int remaining = p.usingTicks;
-        if (isBow(weapon)) bowRelease(level, actor, p, hand, remaining);
-        else if (Tridents.isTrident(weapon)) Tridents.release(level, actor, p, hand, remaining);
-        else if (isCrossbow(weapon)) {
-            crossbowRelease(level, actor, p, hand, remaining);
-            tick(p, level, actor.itemInHand(hand));
+        if (isBow(weapon)) {
+            if (bowRelease(level, actor, p, hand, remaining)) afterRelease(actor, p, hand, weapon, actor.itemInHand(hand));
+        } else if (Tridents.isTrident(weapon)) {
+            if (Tridents.release(level, actor, p, hand, remaining)) afterRelease(actor, p, hand, weapon, weapon);   // 던진 스택은 칸에서 빠질 뿐 개수는 그대로다
+        } else if (isCrossbow(weapon)) {
+            if (crossbowRelease(level, actor, p, hand, remaining)) afterRelease(actor, p, hand, weapon, actor.itemInHand(hand));
+            onUseTick(p, level, actor.itemInHand(hand), p.usingTicks--);
         }
         p.stopUsingItem();
+    }
+
+    /** ItemStack.releaseUsing: 쐈거나 장전했으면 use_remainder·use_cooldown. */
+    private static void afterRelease(BlockActor actor, Player p, int hand, ItemStack before, ItemStack after) {
+        ItemStack r = Consumables.afterUse(p, before, after);
+        if (r != after) actor.setItemInHand(hand, r);
     }
 
     /** BowItem.getPowerForTime: (t² + 2t)/3, t = 틱/20, 최대 1. */
@@ -214,23 +216,24 @@ public final class RangedWeapons {
     }
 
     /** BowItem.releaseUsing: 탄약 → 충전 → 0.1 미만이면 아무 일 없음 → draw → 발사(속도 힘×3, 흩어짐 1, 힘 1 이면 치명타) → 소리 → 통계. */
-    static void bowRelease(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
+    static boolean bowRelease(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
         ItemStack weapon = actor.itemInHand(hand);
         Ammo ammo = projectile(p, actor, weapon);
-        if (ammo.stack().isEmpty()) return;
+        if (ammo.stack().isEmpty()) return false;
         int ticks = BOW_USE_TICKS - remaining;
         float power = bowPower(ticks);
-        if (power < 0.1) return;
+        if (power < 0.1) return false;
         List<ItemStack> list = draw(p, actor, weapon, ammo);
         if (!list.isEmpty() && shoot(level, actor, p, hand, weapon, list, power * 3.0F, 1.0F, power == 1.0F) == 0) {
             // 플러그인이 발사를 모두 취소: 뽑은 탄약을 돌려놓고, 클라이언트가 먼저 줄인 칸을 되돌린다(소리·통계 없음)
             setSlot(p, actor, ammo.windowSlot(), ammo.stack());
             org.domi.furnace.server.plugin.ClientResync.inventory(p);
-            return;
+            return false;
         }
         level.playSound(null, p.x(), p.y(), p.z(), "entity.arrow.shoot", "players", 1.0F,
                 1.0F / (level.random().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
         p.awardStat("minecraft:used:minecraft:bow", 1);
+        return true;
     }
 
     // ------------------------------------------------------------------ 쇠뇌
@@ -273,7 +276,7 @@ public final class RangedWeapons {
     }
 
     /** CrossbowItem.releaseUsing: 다 당겼고 비었으면 장전하고 끝 소리. */
-    static void crossbowRelease(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
+    static boolean crossbowRelease(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
         ItemStack weapon = actor.itemInHand(hand);
         int ticks = crossbowUseDuration(weapon) - remaining;
         float power = Math.min(1.0F, (float) ticks / chargeDuration(weapon));
@@ -282,11 +285,13 @@ public final class RangedWeapons {
             boolean loaded = load >= 0 && tryLoad(actor, p, hand, load == 1);
             if (!loaded || load == 0) {   // Paper: 화살을 쓰지 않으면 소리도 없다. 클라이언트가 먼저 장전한 것을 되돌린다
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
-                return;
+                return false;
             }
             String end = chargingSounds(weapon)[2];
             level.playSound(null, p.x(), p.y(), p.z(), end, "players", 1.0F, 1.0F / (level.random().nextFloat() * 0.5F + 1.0F) + 0.2F);
+            return true;
         }
+        return false;
     }
 
     /** CrossbowItem.tryLoadProjectiles: draw 한 것을 charged_projectiles 로. */

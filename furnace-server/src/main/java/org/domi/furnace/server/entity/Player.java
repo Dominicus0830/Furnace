@@ -1872,6 +1872,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 먹기·마시기 중인 손(없으면 -1)과 남은 틱 — region 스레드 전용. */
     public int usingHand = -1, usingTicks;
+    /** 쓰기 시작한 아이템(LivingEntity.useItem 의 종류) — 손이 다른 아이템으로 바뀌면 사용이 끝난다. */
+    public int usingItemId = -1;
     /** Paper LivingEntity.eatStartTime·totalEatTimeTicks(몹 {@link LivingEntity} 와 같은 뜻, 기록만). */
     public long eatStartTime = -1L;
     public int totalEatTimeTicks;
@@ -1904,6 +1906,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         boolean was = usingHand >= 0;
         usingHand = hand;
         usingTicks = totalEatTimeTicks = ticks;
+        usingItemId = inventory().get(hand == 0 ? inventory().heldWindowSlot() : 45).itemId();
         eatStartTime = System.nanoTime();
         if (!was) itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_START);
     }
@@ -4206,10 +4209,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private final java.util.concurrent.ConcurrentHashMap<String, int[]> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();   // 대기 묶음 → {시작, 끝} 틱
     private volatile int cooldownTick;
 
-    /** 컴포넌트를 모르는 자리의 대기 묶음 = 아이템 이름. TODO(1.21.3 아이템 묶음): 스택을 아는 자리는 use_cooldown 의 cooldown_group 을 쓴다. */
-    private static String cooldownGroup(int itemId) { return org.domi.furnace.server.item.ItemContext.name("minecraft:item", itemId); }
+    /** ItemCooldowns.getCooldownGroup: use_cooldown 의 cooldown_group, 없으면 아이템 이름. */
+    public static String cooldownGroup(ItemStack stack) {
+        return org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:use_cooldown") instanceof java.util.Map<?, ?> m
+                && m.get("cooldown_group") instanceof String g ? g : org.domi.furnace.server.item.ItemTools.itemName(stack);
+    }
+
+    /** 스택 없이 아이템 종류로 묻는 자리(플러그인)의 대기 묶음. */
+    private static String cooldownGroup(int itemId) { return cooldownGroup(new ItemStack(itemId, 1)); }
 
     public boolean isOnCooldown(int itemId) { return isOnCooldown(cooldownGroup(itemId)); }
+
+    public boolean isOnCooldown(ItemStack stack) { return !cooldowns.isEmpty() && isOnCooldown(cooldownGroup(stack)); }
 
     public boolean isOnCooldown(String group) {
         int[] c = cooldowns.get(group);
@@ -4217,6 +4228,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     public void addCooldown(int itemId, int ticks) { addCooldown(cooldownGroup(itemId), ticks); }
+
+    public void addCooldown(ItemStack stack, int ticks) { addCooldown(cooldownGroup(stack), ticks); }
 
     /** ItemCooldowns.addCooldown: 그 묶음을 ticks 동안 못 쓰게 하고 클라이언트에 알린다. */
     public void addCooldown(String group, int ticks) {

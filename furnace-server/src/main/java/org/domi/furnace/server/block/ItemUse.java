@@ -79,16 +79,19 @@ public final class ItemUse {
     public static InteractionResult useItem(BlockLevel level, BlockActor player, int hand) {
         if (player.isSpectator()) return InteractionResult.PASS;
         ItemStack stack = player.itemInHand(hand);
-        if (player.isOnCooldown(stack.itemId())) return InteractionResult.PASS;
+        if (player.isOnCooldown(stack)) return InteractionResult.PASS;
+        // ItemStack.use: 쓰는 데 시간이 걸리지 않고 성공했으면 use_remainder·use_cooldown
+        boolean instant = org.domi.furnace.server.entity.MobItemUse.duration(stack) <= 0;
         InteractionResult r = use(level, player, hand, stack);
         ItemStack out = r instanceof InteractionResult.Success s ? s.heldItemTransformedTo() : null;
+        if (instant && r instanceof InteractionResult.Success) out = player.afterUse(stack, out == null ? player.itemInHand(hand) : out);
         if (out != null && out != stack) {   // null 이면 손의 스택 그대로
             player.setItemInHand(hand, out.isEmpty() ? ItemStack.EMPTY : out);
         }
         return r;
     }
 
-    /** Item.use(level, player, hand) — 아이템 종류별. 먹기·마시기·방패·망원경({@code Consuming})과 활·쇠뇌·삼지창·낚싯대({@code RangedWeapons})는 여기 없다. */
+    /** Item.use(level, player, hand) — 아이템 종류별. 방패·망원경({@code Consuming})과 활·쇠뇌·삼지창·낚싯대({@code RangedWeapons})는 여기 없다. */
     public static InteractionResult use(BlockLevel level, BlockActor player, int hand, ItemStack stack) {
         String n = name(stack);
         switch (n) {
@@ -119,9 +122,11 @@ public final class ItemUse {
         if (n.endsWith("_spawn_egg")) return spawnEggUse(level, player, stack, n);
         BlockItems.Entry e = BlockItems.entry(stack.itemId());
         if (e != null && e.kind() == BlockItems.Kind.PLACE_ON_WATER) return placeOnWaterUse(level, player, hand, stack, e);
+        InteractionResult consuming = player.startConsuming(hand, stack);
+        if (consuming != null) return consuming;
         int slot = equipSlot(n);
         if (slot >= 0) return equip(level, player, hand, stack, slot, n);
-        // 먹기·활·쇠뇌·삼지창·방패·망원경은 Consuming 이, 낚싯대는 낚시 쪽이 맡는다.
+        // 활·쇠뇌·삼지창·방패·망원경은 Consuming·RangedWeapons 가, 낚싯대는 낚시 쪽이 맡는다.
         return InteractionResult.PASS;
     }
 
@@ -284,7 +289,7 @@ public final class ItemUse {
                     new org.domi.furnace.server.entity.Vec3(player.x(), player.y(), player.z()),
                     org.domi.furnace.server.world.gameevent.GameEventContext.of(player.handle()));
         }
-        player.addCooldown(stack.itemId(), inst.useDuration());
+        player.addCooldown(stack, inst.useDuration());
         player.awardStat("minecraft:used:minecraft:goat_horn");
         return InteractionResult.CONSUME;
     }
@@ -297,8 +302,8 @@ public final class ItemUse {
     }
 
     /**
-     * 던지는 아이템 use: 소리 → (재사용 대기) → 엔티티를 시선 방향으로 쏘기 → 사용 통계 → 하나 소모(크리에이티브는 안 줄어든다).
-     * 순서는 아이템마다 바닐라 그대로(엔더 진주는 소리 뒤 대기, 바람 구슬은 엔티티 뒤 소리).
+     * 던지는 아이템 use: 소리 → 엔티티를 시선 방향으로 쏘기 → 사용 통계 → 하나 소모(크리에이티브는 안 줄어든다).
+     * 순서는 아이템마다 바닐라 그대로(바람 구슬은 엔티티 뒤 소리). 재사용 대기는 use_cooldown 컴포넌트.
      */
     private static InteractionResult throwItem(BlockLevel level, BlockActor player, ItemStack stack, String n) {
         if (!(level instanceof ChunkLevel cl) || !(player.handle() instanceof org.domi.furnace.server.entity.Targetable owner)) return InteractionResult.PASS;
@@ -315,7 +320,6 @@ public final class ItemUse {
             }
             case "minecraft:ender_pearl" -> {
                 throwSound(cl, player, "entity.ender_pearl.throw", "neutral");
-                player.addCooldown(stack.itemId(), 20);
                 proj = new org.domi.furnace.server.entity.ThrownEnderpearl(cl, cl.nextEntityId());
             }
             case "minecraft:experience_bottle" -> {
@@ -358,7 +362,6 @@ public final class ItemUse {
         }
         if (n.equals("minecraft:wind_charge")) {
             throwSound(cl, player, "entity.wind_charge.throw", "neutral");
-            player.addCooldown(stack.itemId(), 10);
         }
         player.awardStat("minecraft:used:" + n);
         if (!consume && !player.isCreative()) player.resyncHands();   // 소모하지 않으면 클라이언트가 줄인 손 아이템을 되돌린다
