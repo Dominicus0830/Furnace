@@ -270,9 +270,6 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
         return false;
     }
 
-    /** Bee.isNightOrRaining: 하늘빛이 있는 차원에서만. */
-    public static boolean isNightOrRaining(ChunkLevel level) { return level.hasSkyLight() && (level.isNight() || level.isRaining()); }
-
     /** Bee.getBeehiveBlockEntity: 벌집이 없거나 너무 멀거나 벌집 블록 엔티티가 아니면 null. */
     BeehiveBlockEntity getBeehiveBlockEntity() {
         if (hivePos == null || isTooFarAway(hivePos)) return null;
