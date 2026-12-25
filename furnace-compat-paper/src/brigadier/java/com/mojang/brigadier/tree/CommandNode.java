@@ -18,7 +18,8 @@ import java.util.function.Predicate;
 /** Brigadier 1.3.10 대역(컴파일·시험 전용). 자식 합치기는 진짜와 같다(같은 이름이면 실행기를 덮고 손자를 합친다). */
 public abstract class CommandNode<S> implements Comparable<CommandNode<S>> {
     private final Map<String, CommandNode<S>> children = new LinkedHashMap<>();
-    private final Predicate<S> requirement;
+    /** Paper 처럼 public 이고 바꿀 수 있다(진짜 jar 는 BrigadierPatch 가 연다). */
+    public Predicate<S> requirement;
     private final CommandNode<S> redirect;
     private final RedirectModifier<S> modifier;
     private final boolean forks;

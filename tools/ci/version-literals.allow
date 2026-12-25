@@ -1,0 +1,7 @@
+# 판 값 검사(check-version-literals.py)의 예외: 경로<탭>줄에 들어 있는 글귀<탭>이유
+furnace-compat-paper/src/main/java/net/minecraft/util/datafix/DataFixers.java	DATA_1_21_1 = 3955	1.21 과 1.21.1 사이에 고침이 없다는 옛 판의 사실
+furnace-compat-paper/src/main/java/org/bukkit/inventory/InventoryView.java	@Deprecated(since = "1.21.1")	Paper API 가 그렇게 적은 폐기 시점
+furnace-compat-paper/src/main/java/org/bukkit/craftbukkit/entity/CraftTropicalFish.java	int[] DATA = 	열대어 무늬 번호
+furnace-server/src/main/java/org/domi/furnace/server/entity/TropicalFish.java	PATTERNS = 	열대어 무늬 번호
+furnace-server/src/main/java/org/domi/furnace/server/entity/TropicalFish.java	DASHER = 768	열대어 무늬 번호
+furnace-server/src/main/java/org/domi/furnace/server/world/gen/pipeline/ChunkPipeline.java	RECENT_USES = 768	기억 칸 수

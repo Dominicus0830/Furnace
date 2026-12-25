@@ -33,7 +33,7 @@ public class CompatBlockData extends CraftBlockData {
 
     private static java.util.Map<String, String[]> roles() {
         java.util.Map<String, String[]> out = new java.util.HashMap<>();
-        try (var in = CompatBlockData.class.getResourceAsStream("/blockdata-interfaces-1.21.1.tsv")) {
+        try (var in = CompatBlockData.class.getResourceAsStream("/blockdata-interfaces-" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 int tab = line.indexOf('\t');
                 if (line.startsWith("#") || tab < 0 || tab == line.length() - 1) continue;

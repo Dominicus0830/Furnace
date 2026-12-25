@@ -44,6 +44,8 @@ val generateGameVersion by tasks.registering {
             |    public static final String RESOURCE_TAG = "${p("mc.resourceTag")}";
             |    /** 크래프트 패키지 접미사({@code org.bukkit.craftbukkit.<suffix>}). */
             |    public static final String CRAFT_PACKAGE_SUFFIX = "${p("mc.craftPackageSuffix")}";
+            |    /** Paper 의 매핑 지문({@code CraftMagicNumbers.getMappingsVersion}). */
+            |    public static final String PAPER_MAPPINGS = "${p("mc.paperMappings")}";
             |    /** 데이터 팩 pack_format. */
             |    public static final int PACK_FORMAT_DATA = ${p("mc.packFormat.data").toInt()};
             |}

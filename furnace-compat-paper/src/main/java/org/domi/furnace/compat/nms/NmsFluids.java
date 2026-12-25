@@ -31,7 +31,7 @@ public final class NmsFluids {
                     r.fillOnFirstRead(reg -> {
                         List<String> ids = Furnace.server().gameRegistries().builtIn("minecraft:fluid");
                         List<String> want = List.of("minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava");
-                        if (!ids.equals(want)) throw new IllegalStateException("the fluid registry differs from vanilla 1.21.1: " + ids);
+                        if (!ids.equals(want)) throw new IllegalStateException("the fluid registry differs from vanilla: " + ids);
                         for (String id : ids) reg.add(ResourceLocation.parse(id), byKey(id));
                     });
                     registry = r;

@@ -316,6 +316,11 @@ jobs:
           python3 -I tools/ci/check-raw-state-ids.py --self-test
           ./gradlew -PskipOracle=true :furnace-server:generateStateIds
           python3 -I tools/ci/check-raw-state-ids.py
+      # 마크 판에 따라 바뀌는 값(판 이름·프로토콜·데이터 버전·접미사·매핑 지문)이 코드·문구에 박히지 않았는지(GameVersion 을 써야 한다)
+      - name: 판 값 검사
+        run: |
+          python3 -I tools/ci/check-version-literals.py --self-test
+          python3 -I tools/ci/check-version-literals.py
       # 단일 실행 jar 가 만들어지는지(실행 검사는 아님). 러너·캐시·브랜치 정책은 사용자 결정 전이라 바꾸지 않았다.
       - name: fatJar 빌드
         # T-260: 전체 껍데기 jar 는 서명표 캐시가 있어야 만들어져 vanilla-gates 가 만든다(fullShellsTest). 여기서는 빼고 묶음만 본다.

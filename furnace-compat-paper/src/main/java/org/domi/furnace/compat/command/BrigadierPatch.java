@@ -9,7 +9,8 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * Paper 가 Brigadier {@code CommandNode} 에 더한 {@code removeCommand(String)} 와 {@code clientNode} 필드를 Mojang 원본 클래스에 넣는다.
+ * Paper 가 Brigadier {@code CommandNode} 에 더한 {@code removeCommand(String)} 와 {@code clientNode} 필드를 Mojang 원본 클래스에 넣고,
+ * {@code requirement} 필드를 Paper 처럼 public 이며 바꿀 수 있게 연다(DreamDisplays 가 명령 조건을 이 필드에 바로 쓴다).
  * 플러그인(cloud 등)은 이 메서드를 reflection 이나 직접 호출로 써서 명령을 내린다. 서버 라이브러리 로더가 그 클래스를 정의할 때 부른다.
  */
 public final class BrigadierPatch implements UnaryOperator<byte[]> {
@@ -35,6 +36,7 @@ public final class BrigadierPatch implements UnaryOperator<byte[]> {
             @Override
             public FieldVisitor visitField(int access, String name, String desc, String signature, Object value) {
                 hasClientNode |= "clientNode".equals(name);
+                if ("requirement".equals(name)) access = access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL) | Opcodes.ACC_PUBLIC;
                 return super.visitField(access, name, desc, signature, value);
             }
 

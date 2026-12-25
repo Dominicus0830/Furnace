@@ -20,7 +20,7 @@ import java.util.zip.GZIPInputStream;
 public final class SpigotMappingBundle {
 
     /** 서버 jar 안의 자원 경로. */
-    public static final String RESOURCE = "/furnace-mappings/spigot-names-1.21.1.tiny.gz";
+    public static final String RESOURCE = "/furnace-mappings/spigot-names-" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".tiny.gz";
     static final String STAMP = "bundled.sha256";
 
     private SpigotMappingBundle() {}

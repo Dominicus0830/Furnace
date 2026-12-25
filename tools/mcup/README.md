@@ -38,6 +38,7 @@ python3 tools/mcup/mcup.py check 1.21.3               # 남은 일이 있으면 
 ```
 
 ### 판을 올릴 때(1.21.3 을 예로)
+0. `gradle/minecraft.properties` 를 새 판으로 바꾸고 `tools/ci/version-values.tsv` 에 그 판의 줄을 더한다. `python3 -I tools/ci/check-version-literals.py` 가 옛 판 값이 남은 곳을 모두 찾아 준다.
 1. `todo 1.21.3` 이 고칠 곳을 알려 준다. 칸은 바뀐 까닭(본문·인자·사라짐·새로), 바닐라 클래스·메서드·서술자, 지금 상태와 Furnace 위치다.
 2. 옮긴 뒤 새 본문을 보았다고 적는다. 위치가 그대로면 `--mc` 만 준다.
    ```

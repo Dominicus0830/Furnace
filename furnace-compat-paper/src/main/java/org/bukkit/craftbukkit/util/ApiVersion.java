@@ -11,7 +11,7 @@ public final class ApiVersion implements Comparable<ApiVersion>, Serializable {
 
     private static final Map<String, ApiVersion> versions = new HashMap<>();
 
-    public static final ApiVersion CURRENT = getOrCreateVersion("1.21.1");
+    public static final ApiVersion CURRENT = getOrCreateVersion(org.domi.furnace.api.GameVersion.MINECRAFT);
     public static final ApiVersion FLATTENING = getOrCreateVersion("1.13");
     public static final ApiVersion FIELD_NAME_PARITY = getOrCreateVersion("1.20.5");
     public static final ApiVersion NONE = getOrCreateVersion("none");

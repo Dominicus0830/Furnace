@@ -371,6 +371,13 @@ public final class SimplePluginManager implements PluginManager {
         EventBridge.warnIfNotFired(owner, owning);
     }
 
+    /** Paper 에 있는 private 메서드 — MCCoroutine 같은 라이브러리가 리플렉션으로 불러 처리기를 직접 단다(Typewriter). */
+    private org.bukkit.event.HandlerList getEventListeners(Class<? extends Event> type) {
+        return CompatPluginManager.handlerList(getRegistrationClass(type));
+    }
+
+    private Class<? extends Event> getRegistrationClass(Class<? extends Event> clazz) { return CompatPluginManager.registrationClass(clazz); }
+
     // ------------------------------------------------------------------ 권한
 
     @Override
