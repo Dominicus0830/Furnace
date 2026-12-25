@@ -57,6 +57,12 @@ public sealed interface Recipe {
     /** 바닐라 Recipe.isSpecial — 레시피 북에 오르지 않는 특수 제작. */
     default boolean isSpecial() { return false; }
 
+    /** 조합법 책에서 같이 묶이는 이름(없으면 빈 문자열). */
+    default String group() { return ""; }
+
+    /** 처음 풀릴 때 알림을 띄우는가(모양 있는 조합법만 끌 수 있다). */
+    default boolean showNotification() { return true; }
+
     /** 결과 아이템(바닐라 ItemStack.STRICT_CODEC — 수량 1..99, 컴포넌트 패치). */
     record Result(ResourceId item, int count, org.domi.furnace.server.item.ComponentPatch patch) {
         static Result parse(JsonObject o, RecipeContext ctx) {
@@ -301,6 +307,8 @@ public sealed interface Recipe {
 
     record Cooking(String type, String group, CookingCategory category, Ingredient ingredient, Result result, float experience,
                    int cookingTime) implements Recipe {
+        @Override public java.util.List<Ingredient> placementIngredients() { return java.util.List.of(ingredient); }
+
         static Cooking parse(String type, JsonObject o, RecipeContext ctx, int defaultTime) {
             return new Cooking(type, Recipe.readGroup(o), Recipe.readCategory(o, CookingCategory.class, CookingCategory.MISC),
                 Ingredient.parse(o.get("ingredient"), ctx, false), Result.parse(o.getAsJsonObject("result"), ctx),
@@ -311,6 +319,8 @@ public sealed interface Recipe {
 
     record Stonecutting(String group, Ingredient ingredient, Result result) implements Recipe {
         public String type() { return "minecraft:stonecutting"; }
+
+        @Override public java.util.List<Ingredient> placementIngredients() { return java.util.List.of(ingredient); }
     }
 
     // ------------------------------------------------------------------ 대장장이 작업대
@@ -320,6 +330,8 @@ public sealed interface Recipe {
         Ingredient template();
         Ingredient base();
         Ingredient addition();
+
+        @Override default java.util.List<Ingredient> placementIngredients() { return java.util.List.of(template(), base(), addition()); }
 
         default boolean isTemplate(org.domi.furnace.server.entity.ItemStack s, RecipeContext ctx) { return template().test(s, ctx); }
         default boolean isBase(org.domi.furnace.server.entity.ItemStack s, RecipeContext ctx) { return base().test(s, ctx); }
