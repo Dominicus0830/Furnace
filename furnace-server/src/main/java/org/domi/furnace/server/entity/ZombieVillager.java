@@ -102,6 +102,7 @@ public class ZombieVillager extends Zombie {
                     inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
                 }
                 startConverting(p.uuid(), random.nextInt(2401) + 3600);
+                p.swing(hand, true);   // SUCCESS
                 return true;
             }
             return true;   // 바닐라: 나약함이 없으면 CONSUME(소비한 상호작용이라 다른 처리를 하지 않는다)

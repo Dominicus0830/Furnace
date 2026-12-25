@@ -56,6 +56,7 @@ public abstract class Animal extends AgeableMob {
             if (a == 0 && canFallInLove()) {
                 usePlayerItem(p, hand, held);
                 setInLove(p, held);
+                p.swing(hand, true);   // SUCCESS: 서버가 본인에게도 휘두르기를 보낸다
                 return true;
             }
             if (isBaby()) {

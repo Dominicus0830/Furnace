@@ -48,6 +48,9 @@ public final class FeaturePlacer {
         this.regionRandomFactory = randomState.fromHashOf("minecraft:worldgen_region_random").forkPositional();
     }
 
+    /** WorldGenRegion.getRandom: 가운데 청크 원점에서 시작하는 새 난수. */
+    public NoiseRandom regionRandom(int cx, int cz) { return regionRandomFactory.at(cx * 16, 0, cz * 16); }
+
     // 진단용 플래그 — 디버깅 완료 후 제거
     private static final boolean DEBUG = Boolean.getBoolean("furnace.featureDebug");
     private static final boolean BLOCK_DEBUG = Boolean.getBoolean("furnace.featureBlockDebug");
@@ -74,7 +77,7 @@ public final class FeaturePlacer {
     public void decorate(FeatureWorldView view, Set<String> biomeSet, int cx, int cz, List<StructureStart> starts,
                          org.domi.furnace.server.world.gen.GenHooks hooks) {
         // 바닐라 WorldGenRegion.getRandom() — 이 청크(cx,cz) 원점에 fork, 구조물+feature 전체가 순차 공유 소비.
-        NoiseRandom regionRandom = regionRandomFactory.at(cx * 16, 0, cz * 16);
+        NoiseRandom regionRandom = regionRandom(cx, cz);
         // 구조물 몹·플러그인 영역 소환의 world(WorldGenRegion): 같은 레벨 난수·그 청크 참조 시작점·서버 레벨 값(T-221) — 장식을 끈 청크도(populator 소환)
         view.setMobEnv(org.domi.furnace.server.world.gen.structure.StructureMobs.generation(view, regionRandom, starts, levelServices.get(),
                 structureEngine));

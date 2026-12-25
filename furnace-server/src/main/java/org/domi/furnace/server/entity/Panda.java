@@ -463,6 +463,7 @@ public class Panda extends Animal {
                 setItemSlot(EquipmentSlot.MAINHAND, held.withCount(1));
                 usePlayerItem(p, hand, held);
             }
+            p.swing(hand, true);
             return true;
         }
         return false;

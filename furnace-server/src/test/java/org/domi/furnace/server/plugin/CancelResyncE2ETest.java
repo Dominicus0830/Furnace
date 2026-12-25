@@ -486,6 +486,72 @@ class CancelResyncE2ETest {
         assertEquals(0, (int) at(r -> cow[0].inLoveTime()), "사랑 상태가 되지 않는다");
     }
 
+    private <E extends org.domi.furnace.server.entity.Entity> E beside(java.util.function.Function<org.domi.furnace.server.block.ChunkLevel, E> make) throws Exception {
+        return at(r -> {
+            E e = make.apply(r.level());
+            e.moveTo(p.x() + 1.5, p.y(), p.z(), 0, 0);
+            r.level().addFreshEntity(e);
+            return e;
+        });
+    }
+
+    private void interact(org.domi.furnace.server.entity.Entity e, int action) {
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
+            Types.writeVarInt(b, e.id());
+            Types.writeVarInt(b, action);
+            if (action != 1) Types.writeVarInt(b, 0);
+            b.writeBoolean(false);
+        }));
+    }
+
+    /** 바닐라 handleInteract: 이 월드에서 꺼진 기능의 아이템을 들면 때리지도, 상호작용하지도 않는다. */
+    @Test
+    void disabledItemInHandDoesNothingToAnEntity() throws Exception {
+        Cow cow = beside(l -> new Cow(l, l.nextEntityId()));
+        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(PlayerInteractEntityEvent.class, e -> log.add(e.target().type()));
+        Float full = at(r -> cow.health());
+        give(HOT0, "minecraft:bundle", 1);
+        interact(cow, 0);
+        interact(cow, 1);
+        tick(3);
+        assertEquals(List.of(), log);
+        assertEquals(full, at(r -> cow.health()));
+        give(HOT0, "minecraft:oak_planks", 1);
+        interact(cow, 0);
+        interact(cow, 1);
+        until(() -> log.size() == 1 && cow.health() < full, "켜진 아이템이면 상호작용하고 때린다");
+    }
+
+    /** Mob.checkAndHandleImportantInteractions 의 스폰 알은 SUCCESS — 본인에게도 휘두르기가 간다. */
+    @Test
+    void spawnEggOnTheSameMobSwingsForTheClicker() throws Exception {
+        Cow cow = beside(l -> new Cow(l, l.nextEntityId()));
+        give(HOT0, "minecraft:cow_spawn_egg", 2);
+        tick(2);
+        drain();
+        out.clear();
+        interact(cow, 0);
+        await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_ANIMATE, k -> Types.readVarInt(k.buf()) == p.id(), "본인 휘두르기");
+        assertEquals(1, count(HOT0));
+    }
+
+    /** 바닐라 onAttack: 떨어진 아이템을 때렸다는 패킷은 연결을 끊는다. */
+    @Test
+    void attackingADroppedItemDisconnects() throws Exception {
+        List<Object> causes = new java.util.concurrent.CopyOnWriteArrayList<>();
+        on(org.domi.furnace.api.event.player.PlayerKickEvent.class, e -> causes.add(e.cause()));
+        ItemEntity item = at(r -> {
+            var e = new ItemEntity(r.level(), r.level().nextEntityId(), p.x() + 1.5, p.y(), p.z(), B.stack("minecraft:stone", 1));
+            e.setPickUpDelay(200);
+            r.level().addFreshEntity(e);
+            return e;
+        });
+        interact(item, 1);
+        until(() -> !causes.isEmpty(), "끊기");
+        assertEquals(List.of(org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_ENTITY_ATTACKED), causes);
+    }
+
     /** 크리에이티브는 useOn·interactOn 이 줄인 손 스택의 개수를 되돌린다: 하나뿐인 스폰 알·끈이 없어지지 않는다. */
     @Test
     void creativeKeepsLastItem() throws Exception {

@@ -312,6 +312,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     setBodyArmorItem(held.withCount(1));
                     var inv = p.inventory();
                     inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));   // split(1): 크리에이티브도 줄어든다
+                    p.swing(hand, true);   // SUCCESS
                     return true;
                 }
                 if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
@@ -321,6 +322,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     ItemStack body = getItemBySlot(EquipmentSlot.BODY);
                     setBodyArmorItem(ItemStack.EMPTY);
                     spawnAtLocation(body);
+                    p.swing(hand, true);   // SUCCESS
                     return true;
                 }
                 if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)
@@ -332,6 +334,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     ItemStack body = getItemBySlot(EquipmentSlot.BODY);
                     int repair = (int) (ItemTools.maxDamage(body) * 0.125F);
                     updateItemSlot(EquipmentSlot.BODY, ItemTools.withDamage(body, Math.max(0, ItemTools.damage(body) - repair)));
+                    p.swing(hand, true);   // SUCCESS
                     return true;
                 }
                 boolean handled = super.interact(p, hand, held, region);
@@ -340,6 +343,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     jumping = false;
                     navigation.stop();
                     setTarget(null, TargetReason.FORGOT_TARGET, true);
+                    itemlessInteraction = true;   // SUCCESS_NO_ITEM_USED: 앉히기는 손에 든 것을 쓰지 않은 상호작용
+                    p.swing(hand, true);   // SUCCESS
                     return true;
                 }
                 return handled;
@@ -351,6 +356,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     if (color < 0) return false;
                     setCollarColor(DyeColor.byId(color));
                     usePlayerItem(p, hand, held);
+                    p.swing(hand, true);   // SUCCESS
                     return true;
                 }
             }
@@ -358,6 +364,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         } else if (name.equals("minecraft:bone") && !isAngry()) {
             usePlayerItem(p, hand, held);
             tryToTame(p);
+            p.swing(hand, true);   // SUCCESS
             return true;
         }
         return super.interact(p, hand, held, region);

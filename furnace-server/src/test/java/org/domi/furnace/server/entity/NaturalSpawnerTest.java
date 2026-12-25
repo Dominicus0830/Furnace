@@ -58,6 +58,9 @@ class NaturalSpawnerTest {
         org.domi.furnace.server.plugin.GameEvents events = org.domi.furnace.server.plugin.GameEvents.NONE;
         @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
 
+        String biome = "minecraft:plains";
+        org.domi.furnace.server.world.DimensionType type = org.domi.furnace.server.world.DimensionType.OVERWORLD;
+
         @Override public int getSkyLight(Pos pos) { return dark ? 0 : super.getSkyLight(pos); }
         @Override public int getBlockLight(Pos pos) { return dark ? 0 : super.getBlockLight(pos); }
         @Override public int getRawBrightness(Pos pos, int skyDarken) { return dark ? 0 : super.getRawBrightness(pos, skyDarken); }
@@ -66,7 +69,8 @@ class NaturalSpawnerTest {
         protected org.domi.furnace.server.block.LevelServices services() {
             return new org.domi.furnace.server.block.LevelServices.Delegating(org.domi.furnace.server.block.LevelServices.DEFAULT) {
                 @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { if (player != null) c.accept(player); }
-                @Override public String biomeAt(int x, int y, int z) { return "minecraft:plains"; }
+                @Override public String biomeAt(int x, int y, int z) { return biome; }
+                @Override public org.domi.furnace.server.world.DimensionType dimensionType() { return type; }
                 @Override public long dayTime() { return day; }
                 @Override public int difficulty() { return 2; }
             };
@@ -185,7 +189,7 @@ class NaturalSpawnerTest {
         for (int x = -32; x < 48; x++) for (int z = -32; z < 48; z++) {
             level.setBlock(new Pos(x, -61, z), B.defaultState(B.id("minecraft:grass_block")), 3);
         }
-        org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnMobsForChunkGeneration(level, cx, cz, seed);
+        org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnMobsForChunkGeneration(level, cx, cz, seed, null);
         return level.entities().tickSnapshot().stream()
                 .map(e -> e.type().name() + String.format("@%.3f,%.3f", e.x(), e.z())).sorted().toList();
     }
@@ -208,5 +212,37 @@ class NaturalSpawnerTest {
             }
         }
         assertTrue(total > 0, "평원 청크 60개 중 동물이 한 마리도 안 났다");
+    }
+
+    /** 천장이 있는 차원(네더): 천장 위가 아니라 천장 아래 용암 면을 찾아 스트라이더를 놓는다. 같은 레벨 난수면 새끼·기수까지 같다. */
+    @Test
+    void chunkGenerationPutsStridersOnLavaUnderTheNetherCeiling() {
+        int total = 0;
+        for (long seed = 1; seed <= 40; seed++) {
+            var first = netherSpawns(seed);
+            assertEquals(first, netherSpawns(seed), "같은 시드는 기수·새끼까지 같다");
+            for (String m : first) {
+                if (!m.startsWith("minecraft:strider ")) continue;
+                total++;
+                assertTrue(m.contains(" y=30.") || m.contains(" y=31."), m);
+            }
+        }
+        assertTrue(total > 0, "네더 청크 40개에 스트라이더가 한 마리도 안 났다");
+    }
+
+    private static java.util.List<String> netherSpawns(long seed) {
+        var level = new Arena();
+        level.biome = "minecraft:nether_wastes";
+        level.type = org.domi.furnace.server.world.DimensionType.NETHER;
+        int lava = B.defaultState(B.id("minecraft:lava")), bedrock = B.defaultState(B.id("minecraft:bedrock"));
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+            level.setBlock(new Pos(x, 30, z), bedrock, 2);
+            level.setBlock(new Pos(x, 31, z), lava, 2);
+            level.setBlock(new Pos(x, 100, z), bedrock, 2);
+        }
+        org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnMobsForChunkGeneration(level, 0, 0, seed * 104729L, new org.domi.furnace.server.block.LegacyRandomSource(seed));
+        return level.entities().tickSnapshot().stream()
+                .map(e -> e.type().name() + " baby=" + (e instanceof AgeableMob a && a.isBaby()) + " y=" + e.y() + " x=" + e.x() + " z=" + e.z()
+                        + " riders=" + e.passengers().stream().map(r -> ((Entity) r).type().name()).toList()).toList();
     }
 }
