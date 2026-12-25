@@ -118,12 +118,12 @@ final class SchemaPacketReverse {
                 try {
                     iv = field(f, pkg, 0);
                 } catch (NoBridge e) {
-                    if (!d.custom()) throw e;
+                    if (!SchemaPacketBridge.handCodec(d)) throw e;
                     iv = null;   // 손 코덱 종류: unpack 이 직접 바꾼다
                 }
                 invs.add(iv);
             }
-            Unpack u = d.custom() ? customUnpack(SchemaPacketBridge.customKey(d)) : SchemaPacketReverse::byName;
+            Unpack u = SchemaPacketBridge.handCodec(d) ? customUnpack(SchemaPacketBridge.customKey(d)) : SchemaPacketReverse::byName;
             if (u == null) return refuse(d, "there is no reverse conversion for hand codec kinds yet");
             Maker mk = maker(d, cls, all);
             return new Back(d, List.copyOf(names), java.util.Collections.unmodifiableList(invs), u, mk, null);
@@ -248,10 +248,14 @@ final class SchemaPacketReverse {
     private static Unpack customUnpack(String key) {
         return switch (key) {
             // serverbound(받은 패킷, 2b-3): 이름이 스키마 필드와 같다
-            case "s:player_abilities", "s:player_input", "s:seen_advancements", "s:set_command_block" -> SchemaPacketReverse::byName;
+            case "s:player_abilities", "s:seen_advancements", "s:set_command_block" -> SchemaPacketReverse::byName;
+            case "s:player_input" -> (m, b, at) -> new Object[] {new net.minecraft.world.entity.player.Input((Boolean) m.get("forward"), (Boolean) m.get("backward"),
+                    (Boolean) m.get("left"), (Boolean) m.get("right"), (Boolean) m.get("jump"), (Boolean) m.get("shift"), (Boolean) m.get("sprint"))};
             case "s:set_structure_block" -> SchemaPacketReverse::structureBlock;
             // 범용으로 바꾼 필드를 이름만 다시 맞춘 것 — 이름으로 찾으면 된다
-            case "player_abilities", "set_experience", "stop_sound", "player_position" -> SchemaPacketReverse::byName;
+            case "player_abilities", "set_experience", "stop_sound" -> SchemaPacketReverse::byName;
+            case "player_position" -> (m, b, at) -> new Object[] {m.get("id"), moved(m, at), relatives(m.get("relatives"), at + ".relatives")};
+            case "entity_position_sync" -> (m, b, at) -> new Object[] {m.get("id"), moved(m, at), m.get("on_ground")};
             case "move_entity_pos" -> move(true, false);
             case "move_entity_pos_rot" -> move(true, true);
             case "move_entity_rot" -> move(false, true);
@@ -265,6 +269,21 @@ final class SchemaPacketReverse {
             case "s:container_click" -> SchemaPacketReverse::containerClick;
             default -> null;   // set_player_team·set_objective·map_item_data 는 2b-4
         };
+    }
+
+    /** 펼친 자리·속도·보는 쪽 → 묶음(SchemaPacketBridge.moved 의 반대). */
+    private static net.minecraft.world.entity.PositionMoveRotation moved(PacketStruct m, String at) {
+        return new net.minecraft.world.entity.PositionMoveRotation(
+                new net.minecraft.world.phys.Vec3(num(m.get("x"), at + ".x").doubleValue(), num(m.get("y"), at + ".y").doubleValue(), num(m.get("z"), at + ".z").doubleValue()),
+                new net.minecraft.world.phys.Vec3(num(m.get("delta_x"), at + ".delta_x").doubleValue(), num(m.get("delta_y"), at + ".delta_y").doubleValue(),
+                        num(m.get("delta_z"), at + ".delta_z").doubleValue()),
+                num(m.get("y_rot"), at + ".y_rot").floatValue(), num(m.get("x_rot"), at + ".x_rot").floatValue());
+    }
+
+    private static java.util.Set<net.minecraft.world.entity.Relative> relatives(Object names, String at) {
+        var out = java.util.EnumSet.noneOf(net.minecraft.world.entity.Relative.class);
+        for (Object n : (Collection<?>) need(names, at)) out.add(net.minecraft.world.entity.Relative.valueOf((String) n));
+        return out;
     }
 
     /** 서명 채팅(SchemaPacketBridge.playerChat 의 반대). */
@@ -580,6 +599,7 @@ final class SchemaPacketReverse {
                     if (bin.equals("net.minecraft.world.level.ChunkPos")) yield (v, at) -> new net.minecraft.world.level.ChunkPos(num(v, at).longValue());
                     throw new NoBridge("i64 on " + bin);
                 }
+                case "recipe_display_id" -> (v, at) -> new net.minecraft.world.item.crafting.display.RecipeDisplayId(num(v, at).intValue());
                 case "vec3" -> (v, at) -> {
                     PacketStruct s = (PacketStruct) need(v, at);
                     return new net.minecraft.world.phys.Vec3(num(s.get("x"), at + ".x").doubleValue(), num(s.get("y"), at + ".y").doubleValue(),

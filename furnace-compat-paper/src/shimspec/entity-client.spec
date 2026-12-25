@@ -59,7 +59,4 @@ class net.minecraft.world.entity.animal.Ocelot  owner=org.domi.furnace.compat.nm
   ocelotAvoidPlayersGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.ocelotAvoidPlayersGoal read=owner write
 class net.minecraft.world.entity.monster.Silverfish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   friendsGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.silverfishFriendsGoal read=owner write
-ref net.minecraft.util.BinaryAnimator
-  <init>(ILnet/minecraft/util/BinaryAnimator$EasingFunction;)V
-ref net.minecraft.util.BinaryAnimator$EasingFunction
-  apply
+class net.minecraft.util.BinaryAnimator

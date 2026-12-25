@@ -210,10 +210,12 @@ C	net/minecraft/advancements/TreeNodePosition	33	java/lang/Object	-	-	-	paper-se
 Q	net/minecraft/advancements/TreeNodePosition
 M	net/minecraft/advancements/TreeNodePosition	run	(Lnet/minecraft/advancements/AdvancementNode;)V	9	-
 C	net/minecraft/advancements/critereon/ItemPredicate	65585	java/lang/Record	java/util/function/Predicate	Ljava/lang/Record;Ljava/util/function/Predicate<Lnet/minecraft/world/item/ItemStack;>;	-	paper-server-1.21.3
+Q	net/minecraft/advancements/critereon/ItemPredicate
 R	net/minecraft/advancements/critereon/ItemPredicate	items	Ljava/util/Optional;	Ljava/util/Optional<Lnet/minecraft/core/HolderSet<Lnet/minecraft/world/item/Item;>;>;
 R	net/minecraft/advancements/critereon/ItemPredicate	count	Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;	-
 R	net/minecraft/advancements/critereon/ItemPredicate	components	Lnet/minecraft/core/component/DataComponentPredicate;	-
 R	net/minecraft/advancements/critereon/ItemPredicate	subPredicates	Ljava/util/Map;	-
+M	net/minecraft/advancements/critereon/ItemPredicate	test	(Lnet/minecraft/world/item/ItemStack;)Z	1	-
 C	net/minecraft/advancements/critereon/ItemSubPredicate	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/advancements/critereon/ItemSubPredicate
 M	net/minecraft/advancements/critereon/ItemSubPredicate	matches	(Lnet/minecraft/world/item/ItemStack;)Z	1025	-
@@ -1137,11 +1139,6 @@ Q	net/minecraft/tags/TagNetworkSerialization
 C	net/minecraft/tags/TagNetworkSerialization$NetworkPayload	49	java/lang/Object	-	-	25	paper-server-1.21.3
 Q	net/minecraft/tags/TagNetworkSerialization$NetworkPayload
 C	net/minecraft/util/BinaryAnimator	33	java/lang/Object	-	-	-	paper-server-1.21.3
-Q	net/minecraft/util/BinaryAnimator
-M	net/minecraft/util/BinaryAnimator	<init>	(ILnet/minecraft/util/BinaryAnimator$EasingFunction;)V	1	-
-C	net/minecraft/util/BinaryAnimator$EasingFunction	1537	java/lang/Object	-	-	1545	paper-server-1.21.3
-Q	net/minecraft/util/BinaryAnimator$EasingFunction
-M	net/minecraft/util/BinaryAnimator$EasingFunction	apply	(F)F	1025	-
 C	net/minecraft/util/ColorRGBA	65585	java/lang/Record	-	-	-	paper-server-1.21.3
 Q	net/minecraft/util/ColorRGBA
 R	net/minecraft/util/ColorRGBA	rgba	I	-
@@ -1324,6 +1321,7 @@ C	net/minecraft/world/ContainerListener	1537	java/lang/Object	-	-	-	paper-server
 C	net/minecraft/world/LockCode	65585	java/lang/Record	-	-	-	paper-server-1.21.3
 Q	net/minecraft/world/LockCode
 R	net/minecraft/world/LockCode	predicate	Lnet/minecraft/advancements/critereon/ItemPredicate;	-
+F	net/minecraft/world/LockCode	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/LockCode;>;
 F	net/minecraft/world/LockCode	NO_LOCK	Lnet/minecraft/world/LockCode;	25	-
 C	net/minecraft/world/MenuProvider	1537	java/lang/Object	net/minecraft/world/inventory/MenuConstructor	-	-	paper-server-1.21.3
 C	net/minecraft/world/Nameable	1537	java/lang/Object	-	-	-	paper-server-1.21.3
@@ -5557,6 +5555,7 @@ C	net/minecraft/world/level/block/entity/CrafterBlockEntity	33	net/minecraft/wor
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	containerData	Lnet/minecraft/world/inventory/ContainerData;	20	-
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	craftingTicksRemaining	I	1	-
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+C	net/minecraft/world/level/block/entity/CreakingHeartBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/level/block/entity/DaylightDetectorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/level/block/entity/DecoratedPotBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/RandomizableContainer,net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	-	-	paper-server-1.21.3
 F	net/minecraft/world/level/block/entity/DecoratedPotBlockEntity	decorations	Lnet/minecraft/world/level/block/entity/PotDecorations;	1	-

@@ -64,7 +64,7 @@ public final class TypedPacketBridge {
     static boolean handlesSchema(String schemaKey) {
         return switch (schemaKey) {
             case "game/clientbound/add_entity", "game/clientbound/rotate_head", "game/clientbound/animate", "game/clientbound/teleport_entity",
-                    "game/clientbound/block_update", "game/clientbound/sound", "game/clientbound/set_entity_data",
+                    "game/clientbound/block_update", "game/clientbound/sound", "game/clientbound/set_time", "game/clientbound/set_entity_data",
                     "common/clientbound/custom_payload" -> true;
             default -> false;
         };
@@ -84,8 +84,7 @@ public final class TypedPacketBridge {
             case ClientboundRemoveEntitiesPacket t -> new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(t.entityIds().stream().mapToInt(Integer::intValue).toArray());
             case ClientboundSetEntityMotionPacket t -> net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket.ofWire(t.entityId(),
                     velocity(t.velocityX()), velocity(t.velocityY()), velocity(t.velocityZ()));
-            // 하루 시간은 이미 와이어 값(멈춤이면 음수) — shim 이 다시 뒤집지 않게 순환 켬으로 만든다
-            case ClientboundSetTimePacket t -> new net.minecraft.network.protocol.game.ClientboundSetTimePacket(t.gameTime(), t.dayTime(), true);
+            case ClientboundSetTimePacket t -> new net.minecraft.network.protocol.game.ClientboundSetTimePacket(t.gameTime(), t.dayTime(), t.tickDayTime());
             case ClientboundPlayerInfoRemovePacket t -> new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(t.uuids());
             case ClientboundDisconnectPacket t -> new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(component(t.reason()));
             case ClientboundAddEntityPacket t -> make(ADD_ENTITY, t.entityId(), t.uuid(), net.minecraft.world.entity.EntityType.byString(t.entityType())
@@ -195,6 +194,7 @@ public final class TypedPacketBridge {
                     org.domi.furnace.api.Furnace.server().blockTypes().byStateId(((net.minecraft.world.level.block.state.BlockState) need(v[1], at + ".blockState")).furnaceStateId())
                             .orElseThrow(() -> new IllegalArgumentException(at + ": unknown block state")));
             case "game/clientbound/sound" -> soundToFurnace(v, at);
+            case "game/clientbound/set_time" -> new ClientboundSetTimePacket((Long) v[0], (Long) v[1], (Boolean) v[2]);
             case "game/clientbound/set_entity_data" -> EntityDataBridge.toFurnace(v, at);
             case "common/clientbound/custom_payload" -> customPayloadToFurnace(need(v[0], at + ".payload"));
             default -> throw new IllegalStateException("schema key without a typed record bridge: " + at);

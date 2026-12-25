@@ -159,6 +159,8 @@ public final class ShimBlockEntityStateProbe {
                 {Material.END_GATEWAY, "{Age:77L,exit_portal:[I;1,70,-5],ExactTeleport:1b}"},
                 {Material.CHEST, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}]}"},
                 {Material.CHEST, "{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:55L}"},
+                {Material.CHEST, "{lock:{items:\"minecraft:tripwire_hook\",count:{min:2},components:{\"minecraft:custom_name\":'\"Key\"'}}}"},
+                {Material.BEACON, "{lock:{items:\"#minecraft:swords\"}}"},
                 {Material.BARREL, "{Items:[{Slot:0b,id:\"minecraft:apple\",count:3}]}"},
                 {Material.HOPPER, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}],TransferCooldown:5}"},
                 {Material.SUSPICIOUS_SAND, "{item:" + stack + "}"},

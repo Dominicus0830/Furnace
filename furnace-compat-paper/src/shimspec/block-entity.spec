@@ -142,6 +142,7 @@ class net.minecraft.world.level.block.entity.CrafterBlockEntity
   craftingTicksRemaining:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.crafterTicks port write   # 서버 블록 엔티티의 같은 이름 정수 필드
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
   containerData:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityValues.crafterData port   # 칸 잠금·신호 10칸(서버 조합기)
+class net.minecraft.world.level.block.entity.CreakingHeartBlockEntity   # 1.21.3 겨울 실험 팩의 블록 — 서버에 아직 틀이 없어 종류와 자리만
 class net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity
 class net.minecraft.world.level.block.entity.DecoratedPotBlockEntity
   decorations:Lnet/minecraft/world/level/block/entity/PotDecorations; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.decorations port write   # 서버 장식 넷(12-22)

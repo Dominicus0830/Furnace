@@ -46,7 +46,7 @@ public final class SchemaPacketBridge {
 
     /** 이 다리가 값을 바꿀 줄 아는 타입 와이어(나머지 — global_pos 등 — 는 shim 이 아직 빈 껍데기다). */
     private static final Set<String> WIRES = Set.of("component", "identifier", "block_pos", "item_stack", "block_state", "nbt", "i64", "vec3", "registry_id",
-            "number_format", "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound");
+            "number_format", "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound", "recipe_display_id");
 
     private static final Set<String> REGISTRY_IDS = Set.of("net.minecraft.world.item.Item", "net.minecraft.world.level.block.Block",
             "net.minecraft.world.entity.EntityType", "net.minecraft.world.inventory.MenuType");
@@ -118,7 +118,7 @@ public final class SchemaPacketBridge {
         if (!received && ChunkPacketBridge.handles(d.wireName())) {
             return refuse(d, t, "handled directly by a hand-written shim (ChunkPacketBridge - not a generic shim)");
         }
-        if (d.custom()) return compileCustom(d, t);
+        if (handCodec(d)) return compileCustom(d, t);
         if (d.superType() != null) return refuse(d, t, "kinds with parent class fields are not handled yet");
         try {
             List<String> names = new ArrayList<>();
@@ -178,6 +178,9 @@ public final class SchemaPacketBridge {
 
     /** 손 코덱 표의 열쇠: clientbound 는 와이어 이름, serverbound 는 "s:" + 와이어 이름(player_abilities 처럼 두 방향에 같은 이름이 있다). */
     static String customKey(PacketDef d) { return (d.direction() == PacketDirection.SERVERBOUND ? "s:" : "") + d.wireName(); }
+
+    /** 서버가 손 코덱으로 읽고 쓰는 종류인가 — 스키마 custom 이거나, 값 레코드(PositionMoveRotation·Input)를 펼쳐 놓는 종류. */
+    static boolean handCodec(PacketDef d) { return d.custom() || custom(customKey(d)) != null; }
 
     /** 대응표를 두지 않은 손 코덱 종류(play)와 까닭. 타입 레코드 종류(add_entity 등)는 그 앞에서 따로 거절된다. */
     private static final Map<String, String> CUSTOM_REFUSALS = Map.of(
@@ -241,14 +244,15 @@ public final class SchemaPacketBridge {
         return switch (key) {
             // serverbound(받은 패킷, 2b-3) — 서버 손 코덱(GenericHand)의 필드 순서
             case "s:player_abilities" -> reorder("is_flying");
-            case "s:player_input" -> reorder("xxa", "zza", "is_jumping", "is_shift_key_down");
+            case "s:player_input" -> SchemaPacketBridge::playerInput;
             case "s:seen_advancements" -> reorder("action", "tab");
             case "s:set_command_block" -> reorder("pos", "command", "mode", "track_output", "conditional", "automatic");
             case "s:set_structure_block" -> SchemaPacketBridge::structureBlock;
             case "player_abilities" -> reorder("invulnerable", "is_flying", "can_fly", "instabuild", "flying_speed", "walking_speed");
             case "set_experience" -> reorder("experience_progress", "experience_level", "total_experience");
             case "stop_sound" -> reorder("source", "name");   // 둘 다 null 이면 바닐라처럼 플래그 0(모든 소리 멈춤)
-            case "player_position" -> reorder("x", "y", "z", "y_rot", "x_rot", "relative_arguments", "id");
+            case "player_position" -> SchemaPacketBridge::playerPosition;
+            case "entity_position_sync" -> SchemaPacketBridge::entityPositionSync;
             case "move_entity_pos" -> move(true, false);
             case "move_entity_pos_rot" -> move(true, true);
             case "move_entity_rot" -> move(false, true);
@@ -265,6 +269,52 @@ public final class SchemaPacketBridge {
             case "s:container_click" -> SchemaPacketBridge::containerClick;
             default -> null;
         };
+    }
+
+    private static LinkedHashMap<String, Object> playerInput(Object[] v, Plan p, String at) {
+        var in = (net.minecraft.world.entity.player.Input) need(v[0], at + ".input");
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("forward", in.forward());
+        m.put("backward", in.backward());
+        m.put("left", in.left());
+        m.put("right", in.right());
+        m.put("jump", in.jump());
+        m.put("shift", in.shift());
+        m.put("sprint", in.sprint());
+        return m;
+    }
+
+    /** 번호와 자리·속도·보는 쪽 묶음을 서버 손 코덱처럼 펼친다. */
+    private static LinkedHashMap<String, Object> moved(Object id, Object change, String at) {
+        var c = (net.minecraft.world.entity.PositionMoveRotation) need(change, at);
+        var pos = (net.minecraft.world.phys.Vec3) need(c.position(), at + ".position");
+        var delta = (net.minecraft.world.phys.Vec3) need(c.deltaMovement(), at + ".deltaMovement");
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("x", pos.x);
+        m.put("y", pos.y);
+        m.put("z", pos.z);
+        m.put("delta_x", delta.x);
+        m.put("delta_y", delta.y);
+        m.put("delta_z", delta.z);
+        m.put("y_rot", c.yRot());
+        m.put("x_rot", c.xRot());
+        return m;
+    }
+
+    private static LinkedHashMap<String, Object> playerPosition(Object[] v, Plan p, String at) {
+        var m = moved(v[0], v[1], at + ".change");
+        var given = (Collection<?>) need(v[2], at + ".relatives");
+        List<Object> names = new ArrayList<>();
+        for (var r : net.minecraft.world.entity.Relative.values()) if (given.contains(r)) names.add(r.name());
+        m.put("relatives", names);
+        return m;
+    }
+
+    private static LinkedHashMap<String, Object> entityPositionSync(Object[] v, Plan p, String at) {
+        var m = moved(v[0], v[1], at + ".values");
+        m.put("on_ground", v[2]);
+        return m;
     }
 
     /** stats(Object2IntMap&lt;Stat&gt; — 라이브러리 맵) → 목록 {type, value, amount}(서버 손 코덱 STATS 와 같다, 같은 통계는 맵이라 한 번뿐). */
@@ -683,6 +733,7 @@ public final class SchemaPacketBridge {
                 case "block_state" -> (v, at) -> blockData((net.minecraft.world.level.block.state.BlockState) need(v, at));
                 case "nbt" -> (v, at) -> ((net.minecraft.nbt.CompoundTag) need(v, at)).furnace();
                 case "i64" -> (v, at) -> need(v, at) instanceof net.minecraft.core.SectionPos s ? s.asLong() : ((net.minecraft.world.level.ChunkPos) v).toLong();
+                case "recipe_display_id" -> (v, at) -> ((net.minecraft.world.item.crafting.display.RecipeDisplayId) need(v, at)).index();
                 case "vec3" -> (v, at) -> {
                     var p = (net.minecraft.world.phys.Vec3) need(v, at);
                     LinkedHashMap<String, Object> m = new LinkedHashMap<>();
