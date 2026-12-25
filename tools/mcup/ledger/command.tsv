@@ -35,10 +35,13 @@ a7dd44b55109	6890f981b815	옮김	사람	command.builtin.ScheduleCommand
 5be41f6bda26	f4a04479a0ff	옮김	사람	command.builtin.ServerCommands
 3295e2e7c72f	2eb67ed10920	옮김	사람	command.builtin.SpreadPlayersCommand#run
 88d6276ff08d	f18181b8fe3f	옮김	주석	command.builtin.SpreadPlayersCommand#spawnY
-a57d40175724	2eba4106c14c	옮김	이름	command.builtin.TeleportCommand#register
-3230a8128753	f4666c1ac4f0	옮김	사람	command.builtin.TeleportCommand#toEntityAsync
+a57d40175724	21c11066a0e1	옮김	사람	command.builtin.TeleportCommand#register
+c4094addcb96	3c6618808555	옮김	사람	command.builtin.TeleportCommand#relatives
+3230a8128753	aaac9d13e817	옮김	사람	command.builtin.TeleportCommand#toEntityAsync
+1e6da4410e7e	568d6bb52b2d	옮김	사람	command.builtin.TeleportCommand#toPosition
 7f4877cbbc8a	6673e8c4023c	옮김	사람	command.builtin.TeleportCommand#toPosition
 69b967a345dd	70c3e8a87165	옮김	주석	command.builtin.Teleports#teleport
+8bdf16a8b639	bf35add4d8d3	옮김	사람	command.builtin.Teleports#teleport
 3b8e5446b447	4261b2520a64	옮김	사람	command.builtin.TickCommand
 af2e6c32d33e	09b847ebc3e8	옮김	사람	command.builtin.TickCommand
 b4a270e1c186	1819ce24b5b4	옮김	사람	command.builtin.TickCommand

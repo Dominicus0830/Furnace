@@ -139,7 +139,7 @@ public final class SpawnPlacements {
 
     /** Mob.checkMobSpawnRules. */
     static boolean mob(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
-        return r == SpawnReason.SPAWNER || isValidSpawn(l.getBlockState(p.below()), l, p.below(), t);
+        return r.isSpawner() || isValidSpawn(l.getBlockState(p.below()), l, p.below(), t);
     }
 
     /** Monster.isDarkEnoughToSpawn. */
@@ -267,7 +267,7 @@ public final class SpawnPlacements {
         reg("glow_squid", Type.IN_WATER, "glowSquid");
         reg("armadillo", Type.ON_GROUND, "armadillo");
         reg("bat", Type.ON_GROUND, "bat");
-        reg("blaze", Type.ON_GROUND, "anyLight");
+        for (String n : new String[] {"blaze", "breeze", "zoglin"}) reg(n, Type.ON_GROUND, "anyLight");
         for (String n : new String[] {"bogged", "cave_spider", "creeper", "enderman", "giant", "skeleton", "spider", "witch", "wither", "wither_skeleton", "zombie", "zombie_villager", "ravager"}) reg(n, Type.ON_GROUND, "monster");
         for (String n : new String[] {"chicken", "cow", "donkey", "horse", "llama", "mule", "pig", "sheep", "cat"}) reg(n, Type.ON_GROUND, "animal");
         reg("endermite", Type.ON_GROUND, "endermite");
@@ -306,7 +306,7 @@ public final class SpawnPlacements {
         reg("trader_llama", Type.NO_RESTRICTIONS, "animal");
         reg("phantom", Type.NO_RESTRICTIONS, "mob");
         reg("shulker", Type.NO_RESTRICTIONS, "mob");
-        reg("warden", Type.NO_RESTRICTIONS, "mob");
+        reg("warden", Type.NO_RESTRICTIONS, "monster");
         reg("wandering_trader", Type.ON_GROUND, "mob");
     }
 }

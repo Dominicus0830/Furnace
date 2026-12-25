@@ -154,7 +154,7 @@ class TeleportAcrossDimensionsTest {
         assertEquals(6.5, moved.x(), 1e-9);
         assertEquals(6.5, moved.z(), 1e-9);
 
-        // 플레이어: 플러그인 텔레포트와 같은 길(Paper CraftPlayer.teleport)로 연결에 맡긴다
+        // 플레이어: 차원 이동 길(바닐라 ServerPlayer.teleport)로 연결에 맡긴다
         var p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
         p.applyMove(0.5, -60, 0.5, 0, 0, true);
         var changes = new LinkedBlockingQueue<Player.WorldTeleport>();
@@ -179,5 +179,13 @@ class TeleportAcrossDimensionsTest {
         assertEquals(-2.5, t.z(), 1e-9);
         assertEquals(90, t.yaw(), 1e-6);
         assertEquals(5, t.pitch(), 1e-6);
+        assertTrue(t.keepMovement(), "차원 이동 길");
+        assertEquals(0, t.relatives(), "절대 좌표는 속도를 잇지 않는다");
+
+        // '~' 좌표 축은 속도를 잇는다
+        assertEquals(1, core.commands().performPrefixedCommandAsync(src, "execute in minecraft:the_nether run tp @s ~ -59 ~").join().result());
+        t = changes.poll(10, TimeUnit.SECONDS);
+        assertNotNull(t, "다른 월드 텔레포트가 오지 않았다");
+        assertEquals(org.domi.furnace.server.entity.Relative.DELTA_X | org.domi.furnace.server.entity.Relative.DELTA_Z, t.relatives());
     }
 }

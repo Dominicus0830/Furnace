@@ -3783,6 +3783,27 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         return t;
     }
 
+    /**
+     * /tp 의 상대 순간이동(바닐라 ServerPlayer.teleportTo(level, …, relatives, …)): x·y·z·yaw·pitch 는 목적지 값이고 relatives({@link Relative} 비트)의
+     * 축은 지금 값과의 차이를 상대 깃발과 함께 보낸다. PlayerTeleportEvent(COMMAND)를 거치고, 처리기가 목적지를 바꾸면 절대 보정으로 간다. 소유 스레드 전용.
+     */
+    public void commandTeleport(double x, double y, double z, float yaw, float pitch, int relatives) {
+        boolean rx = (relatives & Relative.X) != 0, ry = (relatives & Relative.Y) != 0, rz = (relatives & Relative.Z) != 0,
+                ryaw = (relatives & Relative.Y_ROT) != 0, rpitch = (relatives & Relative.X_ROT) != 0;
+        int flags = (rx ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_X : 0) | (ry ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y : 0)
+                | (rz ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z : 0) | (ryaw ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW : 0)
+                | (rpitch ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH : 0);
+        float yr = ryaw ? yaw() + Mth.wrapDegrees(yaw - yaw()) : yaw, xr = rpitch ? pitch() + Mth.wrapDegrees(pitch - pitch()) : pitch;
+        var requested = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimension(), x, y, z, yr, xr);
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yr, xr, "COMMAND", flags);
+        if (!requested.equals(t)) {
+            arriveAfterEvent(t);
+            return;
+        }
+        sendTeleport(new TeleportTransition(null, rx ? x - x() : x, ry ? y - y() : y, rz ? z - z() : z,
+                ryaw ? Mth.wrapDegrees(yaw - yaw()) : yaw, rpitch ? Mth.wrapDegrees(pitch - pitch()) : pitch, relatives));
+    }
+
     /** 이벤트가 정한 자리로 보정. null(취소)이면 Paper 처럼 지금 자리로 되돌리는 보정만 보낸다. */
     private void arriveAfterEvent(org.domi.furnace.server.plugin.GameEvents.TeleportTarget t) {
         if (t == null) {
@@ -3828,7 +3849,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!t.dimension().equals(dimension())) {
             var target = worlds == null ? null : worlds.apply(t.dimension());
             if (target == null || target.isUnloaded()) return false;
-            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, ok -> { });
+            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, ok -> { }, -1);
         }
         return sameWorldAfterEvent(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, rel);
     }
@@ -3878,7 +3899,13 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 아니면 Paper CraftPlayer#teleport 처럼 멈춘 채 다시 나타난다.
      */
     public record WorldTeleport(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, boolean keepMovement,
-                                java.util.function.Consumer<Boolean> done) {}
+                                java.util.function.Consumer<Boolean> done, int relatives) {
+        /** relatives 는 도착 때 넘기는 {@link Relative} 비트 — 따로 정하지 않으면 keepMovement 는 속도·회전 차이 전부. */
+        public WorldTeleport(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, boolean keepMovement,
+                             java.util.function.Consumer<Boolean> done) {
+            this(target, x, y, z, yaw, pitch, keepMovement, done, keepMovement ? Relative.DELTA : 0);
+        }
+    }
 
     private volatile java.util.function.Consumer<WorldTeleport> worldTeleporter;
 
@@ -3921,13 +3948,31 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public boolean pluginTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause,
                                          int flags, java.util.function.Consumer<Boolean> done,
                                          java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
+        return toWorld(target, x, y, z, yaw, pitch, cause, flags, done, worlds, -1);
+    }
+
+    /**
+     * /tp 가 다른 차원으로 보낼 때(바닐라 ServerPlayer.teleport(전이) 의 차원 가지): PlayerTeleportEvent(COMMAND)를 거친 뒤 차원 이동 경로로 옮긴다 —
+     * relatives({@link Relative} 비트)의 DELTA_X·Y·Z 축은 속도를 잇는다(x·y·z·yaw·pitch 는 절대값).
+     */
+    public boolean commandTeleportToWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch,
+                                          int relatives, java.util.function.Consumer<Boolean> done,
+                                          java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
+        return toWorld(target, x, y, z, yaw, pitch, "COMMAND", 0, done, worlds,
+                relatives & (Relative.DELTA_X | Relative.DELTA_Y | Relative.DELTA_Z));
+    }
+
+    /** keep 이 0 이상이면 차원 이동 경로(그 Relative 비트를 넘긴다), 음수면 플러그인 경로. */
+    private boolean toWorld(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, String cause, int flags,
+                            java.util.function.Consumer<Boolean> done, java.util.function.Function<String, org.domi.furnace.server.world.World> worlds,
+                            int keep) {
         var wt = worldTeleporter;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0 && vehicle != null) return false;
         if (isDisconnected() || wt == null || vitals().health() <= 0.0F) return false;
         if (passengersBlockTeleport(target.dimension(), x, y, z, yaw, pitch)) return false;   // RETAIN_PASSENGERS 여도 다른 월드로는 못 데려간다
         var t = vitals().env().gameEvents().playerTeleportTarget(this, target.dimension(), x, y, z, yaw, pitch, cause, 0);
         if (t == null) return false;
-        if (t.dimension().equals(target.dimension())) return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
+        if (t.dimension().equals(target.dimension())) return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done, keep);
         // 처리기가 도착 월드를 다른 곳으로 바꿨다 — 그 월드로(현재 월드면 같은 월드 가지로)
         if (t.dimension().equals(dimension())) {
             boolean ok = sameWorldAfterEvent(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, 0);
@@ -3936,18 +3981,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
         var redirected = worlds == null ? null : worlds.apply(t.dimension());
         if (redirected == null || redirected.isUnloaded()) return false;
-        return worldTeleportAfterEvent(redirected, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
+        return worldTeleportAfterEvent(redirected, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done, keep);
     }
 
     /** 다른 월드 가지의 이벤트 통과 뒤: 열린 창을 닫고 연결에 옮기기를 맡긴다. */
     private boolean worldTeleportAfterEvent(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, int flags,
-                                            java.util.function.Consumer<Boolean> done) {
+                                            java.util.function.Consumer<Boolean> done, int keep) {
         var wt = worldTeleporter;
         if (wt == null) return false;
         var ih = inventoryHost();
         var open = containerMenu;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY) == 0 && ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
-        wt.accept(new WorldTeleport(target, x, y, z, yaw, pitch, false, done));
+        wt.accept(new WorldTeleport(target, x, y, z, yaw, pitch, keep >= 0, done, Math.max(keep, 0)));
         return true;
     }
 
