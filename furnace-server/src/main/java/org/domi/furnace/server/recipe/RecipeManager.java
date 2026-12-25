@@ -52,7 +52,7 @@ public final class RecipeManager {
         return serializer; // smelting·blasting·smoking·campfire_cooking·stonecutting
     }
 
-    /** 제작대 레시피 하나(id + 레시피). */
+    /** 레시피 하나(id + 레시피) — 제작대와 조합법 책 놓기가 쓴다. */
     public record CraftingEntry(ResourceId id, Recipe recipe) {
         public boolean isSpecial() { return recipe.isSpecial(); }
     }

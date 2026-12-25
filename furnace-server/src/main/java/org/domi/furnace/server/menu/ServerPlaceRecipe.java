@@ -1,5 +1,5 @@
 // 바닐라 ServerPlaceRecipe(레시피 북 클릭 → 격자 채우기): 격자를 비우고, 인벤토리 재료를 겹치지 않게 배정해 레시피 모양대로 놓는다.
-// 못 채우면 비운 채 고스트 레시피(place_ghost_recipe)를 보낸다.
+// 못 채우면 비운 채 참을 돌려줘 호출자가 유령 조합법(place_ghost_recipe)을 보낸다.
 package org.domi.furnace.server.menu;
 
 import java.util.ArrayList;
@@ -16,48 +16,39 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.recipebook.ServerPlaceRecipe")
 public final class ServerPlaceRecipe {
 
-    /** 못 채웠을 때 고스트 레시피를 보내는 길. */
-    public interface GhostSender { void sendGhost(int containerId, CraftingEntry recipe); }
-
     private final StackedContents stacked = new StackedContents();
     private final RecipeBookMenu menu;
     private final MenuPlayer player;
     private final PlayerInventory inventory;
-    private final GhostSender ghost;
 
-    public ServerPlaceRecipe(RecipeBookMenu menu, MenuPlayer player, PlayerInventory inventory, GhostSender ghost) {
+    public ServerPlaceRecipe(RecipeBookMenu menu, MenuPlayer player, PlayerInventory inventory) {
         this.menu = menu;
         this.player = player;
         this.inventory = inventory;
-        this.ghost = ghost;
     }
 
     private ItemStack inv(int i) { return inventory.get(PlayerInventory.windowSlot(i)); }
 
-    /** 바닐라 recipeClicked(player, recipe, shift). */
-    public void recipeClicked(CraftingEntry recipe, boolean shift) {
-        if (recipe == null || !player.hasRecipe(recipe.id())) return;
+    /** 바닐라 ServerPlaceRecipe.placeRecipe. @return 재료가 모자라 유령 조합법을 보여 줘야 하면 참 */
+    public boolean recipeClicked(CraftingEntry recipe, boolean shift) {
+        if (recipe == null || !player.hasRecipe(recipe.id())) return false;
         var rm = player.recipes();
-        if (rm == null) return;
-        if (testClearGrid() || player.isCreative()) {
-            stacked.clear();
-            for (int i = 0; i < 36; i++) stacked.accountSimpleStack(inv(i));
-            menu.fillCraftSlotsStackedContents(stacked);
-            if (stacked.canCraft(recipe.recipe().placementIngredients(), rm.context(), null)) {
-                handleRecipeClicked(recipe, shift);
-            } else {
-                clearGrid();
-                ghost.sendGhost(menu.containerId(), recipe);
-            }
+        if (rm == null || !(testClearGrid() || player.isCreative())) return false;
+        stacked.clear();
+        for (int i = 0; i < 36; i++) stacked.accountSimpleStack(inv(i));
+        menu.fillCraftSlotsStackedContents(stacked);
+        if (stacked.canCraft(recipe.recipe().placementIngredients(), rm.context(), null)) {
+            handleRecipeClicked(recipe, shift);
+            return false;
         }
+        clearGrid();
+        return true;
     }
 
     private void clearGrid() {
-        for (int i = 0; i < menu.gridSize(); i++) {
-            if (menu.shouldMoveToInventory(i)) {
-                ItemStack s = menu.slot(i).getItem();
-                if (!s.isEmpty()) player.placeItemBackInInventory(s);   // 못 넣은 것은 던진다(바닐라 placeItemBackInInventory)
-            }
+        for (int i : menu.slotsToClear()) {
+            ItemStack s = menu.slot(i).getItem();
+            if (!s.isEmpty()) player.placeItemBackInInventory(s);   // 못 넣은 것은 던진다(바닐라 placeItemBackInInventory)
         }
         menu.clearCraftingContent();
     }
@@ -68,11 +59,9 @@ public final class ServerPlaceRecipe {
         boolean matches = menu.recipeMatches(recipe);
         int biggest = stacked.getBiggestCraftableStack(ings, rm.context(), Integer.MAX_VALUE, null);
         if (matches) {
-            for (int i = 0; i < menu.gridSize(); i++) {
-                if (i != menu.resultSlotIndex()) {
-                    ItemStack s = menu.slot(i).getItem();
-                    if (!s.isEmpty() && Math.min(biggest, ItemStackCodecs.maxStackSize(s)) < s.count() + 1) return;
-                }
+            for (int i : menu.gridSlots()) {
+                ItemStack s = menu.slot(i).getItem();
+                if (!s.isEmpty() && Math.min(biggest, ItemStackCodecs.maxStackSize(s)) < s.count() + 1) return;
             }
         }
         int amount = stackSize(shift, biggest, matches);
@@ -88,7 +77,7 @@ public final class ServerPlaceRecipe {
             }
             if (stacked.canCraft(ings, rm.context(), list, min)) {
                 clearGrid();
-                placeRecipe(menu.gridWidth(), menu.gridHeight(), menu.resultSlotIndex(), recipe, list.iterator(), min);
+                placeRecipe(menu.gridWidth(), menu.gridHeight(), recipe, list.iterator(), min);
             }
         }
     }
@@ -99,11 +88,9 @@ public final class ServerPlaceRecipe {
             n = biggest;
         } else if (matches) {
             n = Integer.MAX_VALUE;
-            for (int i = 0; i < menu.gridSize(); i++) {
-                if (i != menu.resultSlotIndex()) {
-                    ItemStack s = menu.slot(i).getItem();
-                    if (!s.isEmpty() && n > s.count()) n = s.count();
-                }
+            for (int i : menu.gridSlots()) {
+                ItemStack s = menu.slot(i).getItem();
+                if (!s.isEmpty() && n > s.count()) n = s.count();
             }
             if (n != Integer.MAX_VALUE) n++;
         }
@@ -111,15 +98,15 @@ public final class ServerPlaceRecipe {
     }
 
     /** 바닐라 PlaceRecipe.placeRecipe: 모양 레시피는 격자 가운데에 맞춰 놓는다. */
-    private void placeRecipe(int gridWidth, int gridHeight, int resultSlot, CraftingEntry recipe, java.util.Iterator<Integer> ingredients, int amount) {
+    private void placeRecipe(int gridWidth, int gridHeight, CraftingEntry recipe, java.util.Iterator<Integer> ingredients, int amount) {
         int w = gridWidth, h = gridHeight;
         if (recipe.recipe().shapedWidth() >= 0) {
             w = recipe.recipe().shapedWidth();
             h = recipe.recipe().shapedHeight();
         }
-        int slot = 0;
+        int[] slots = menu.gridSlots();
+        int slot = 0;   // 재료 칸 안의 번호
         for (int y = 0; y < gridHeight; y++) {
-            if (slot == resultSlot) slot++;
             boolean flag = h < gridHeight / 2.0F;
             int k = (int) Math.floor(gridHeight / 2.0F - h / 2.0F);
             if (flag && k > y) {
@@ -137,7 +124,7 @@ public final class ServerPlaceRecipe {
                     inside = k <= x && x < k + w;
                 }
                 if (inside) {
-                    addItemToSlot(ingredients.next(), slot, amount);
+                    addItemToSlot(ingredients.next(), slots[slot], amount, recipe);
                 } else if (l == x) {
                     slot += gridWidth - x;
                     break;
@@ -147,20 +134,22 @@ public final class ServerPlaceRecipe {
         }
     }
 
-    private void addItemToSlot(int id, int slotIndex, int amount) {
+    private void addItemToSlot(int id, int slotIndex, int amount, CraftingEntry recipe) {
         Slot slot = menu.slot(slotIndex);
         ItemStack stack = StackedContents.fromStackingIndex(id);
         if (!stack.isEmpty()) {
+            List<ItemStack> exact = new ArrayList<>();   // 정확 재료(플러그인)면 그 컴포넌트까지 같은 것만
+            for (var i : recipe.recipe().placementIngredients()) for (ItemStack e : i.exact()) if (e.itemId() == id) exact.add(e);
             int remaining = amount;
             while (remaining > 0) {
-                remaining = moveItemToGrid(slot, stack, remaining);
+                remaining = moveItemToGrid(slot, id, exact, remaining);
                 if (remaining == -1) return;
             }
         }
     }
 
-    private int moveItemToGrid(Slot slot, ItemStack stack, int remaining) {
-        int idx = findSlotMatchingUnusedItem(stack);
+    private int moveItemToGrid(Slot slot, int id, List<ItemStack> exact, int remaining) {
+        int idx = findSlotMatchingCraftingIngredient(id, exact);
         if (idx == -1) return -1;
         ItemStack invStack = inv(idx);
         int taken;
@@ -177,12 +166,13 @@ public final class ServerPlaceRecipe {
         return remaining - taken;
     }
 
-    /** Inventory.findSlotMatchingUnusedItem: 같은 아이템·컴포넌트이고 손상·마법·이름이 없는 첫 칸. */
-    private int findSlotMatchingUnusedItem(ItemStack stack) {
+    /** 바닐라 Inventory.findSlotMatchingCraftingIngredient: 같은 아이템이고 손상·마법·이름이 없는 첫 칸. */
+    private int findSlotMatchingCraftingIngredient(int id, List<ItemStack> exact) {
         for (int i = 0; i < 36; i++) {
             ItemStack s = inv(i);
-            if (!s.isEmpty() && Stacks.isSameItemSameComponents(stack, s) && !(ItemTools.isDamageable(s) && ItemTools.damage(s) > 0)
-                    && EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty() && ItemTools.component(s, "minecraft:custom_name") == null) return i;
+            if (!s.isEmpty() && s.itemId() == id && !(ItemTools.isDamageable(s) && ItemTools.damage(s) > 0)
+                    && EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty() && ItemTools.component(s, "minecraft:custom_name") == null
+                    && (exact.isEmpty() || exact.stream().anyMatch(e -> e.patch().equals(s.patch())))) return i;
         }
         return -1;
     }
@@ -192,8 +182,7 @@ public final class ServerPlaceRecipe {
         List<ItemStack> acc = new ArrayList<>();
         int empty = 0;
         for (int i = 0; i < 36; i++) if (inv(i).isEmpty()) empty++;
-        for (int i = 0; i < menu.gridSize(); i++) {
-            if (i == menu.resultSlotIndex()) continue;
+        for (int i : menu.gridSlots()) {
             ItemStack s = menu.slot(i).getItem();
             if (s.isEmpty()) continue;
             int slot = inventory.slotWithRemainingSpace(s, ItemStackCodecs.maxStackSize(s));

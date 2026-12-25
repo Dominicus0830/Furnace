@@ -48,7 +48,7 @@ public final class RecipeDisplays {
     }
 
     /** 재료가 비어 아무 데도 놓을 수 없는가(바닐라 isImpossibleToPlace, 특수 조합법 제외). */
-    static boolean impossible(Recipe r, RecipeContext ctx) {
+    public static boolean impossible(Recipe r, RecipeContext ctx) {
         return !r.isSpecial() && requirements(r, ctx).isEmpty() && r.placementIngredients().stream().anyMatch(i -> !i.isEmpty());
     }
 
