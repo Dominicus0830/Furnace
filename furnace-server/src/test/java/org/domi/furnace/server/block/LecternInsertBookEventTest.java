@@ -63,7 +63,7 @@ class LecternInsertBookEventTest {
         u.hands[0] = book("writable_book");
         var actor = playerActor(u, TestPlayers.survival(events));
         assertTrue(org.domi.furnace.server.block.types.LecternBlock.tryPlaceBook(actor, level, pos, level.getBlockState(pos), 0, u.hands[0]));
-        assertTrue(be.hasBook());
+        assertFalse(be.hasBook(), "내용 컴포넌트가 없는 written_book 은 놓여도 책으로 치지 않는다");
         assertEquals(book("written_book").itemId(), be.book().itemId());
     }
 }

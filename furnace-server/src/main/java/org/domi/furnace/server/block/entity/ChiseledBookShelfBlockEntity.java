@@ -92,7 +92,7 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
     public void load(NbtCompound tag) {
         NbtCompound t = tag.copy();
         t.tags().remove("CustomName");
-        t.tags().remove("Lock");
+        t.tags().remove("lock");
         t.tags().remove("LootTable");
         super.load(t);
         lastInteractedSlot = tag.getIntOr0("last_interacted_slot");   // getInt: 없으면 0
@@ -100,7 +100,8 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        String ln = lootTable, cn = customName, lk = lock;
+        String ln = lootTable, cn = customName;
+        var lk = lock;
         lootTable = null;
         customName = null;
         lock = null;

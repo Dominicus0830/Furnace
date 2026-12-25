@@ -10,7 +10,7 @@ import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
-/** T-141 E7a: Lockable(용기·신호기 열쇠) — 상태에서 바꾼 열쇠가 update 로 블록 NBT Lock 에 실리고, 풀면 키가 빠진다(바닐라 LockCode). */
+/** T-141 E7a: Lockable(용기·신호기 열쇠) — 상태에서 바꾼 열쇠가 update 로 블록 NBT lock(아이템 조건)에 실리고, 풀면 키가 빠진다(바닐라 LockCode). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BukkitLockableTest {
 
@@ -46,12 +46,12 @@ class BukkitLockableTest {
                 s.setLock("key");
                 assertTrue(s.isLocked());
                 assertTrue(((org.bukkit.block.BlockState) s).update());
-                assertEquals("key", w.blockEntityNbtNow(pos).orElseThrow().getString("Lock"), block + ": 블록에 실렸다");
+                assertEquals("\"key\"", w.blockEntityNbtNow(pos).orElseThrow().getCompound("lock").getCompound("components").getString("minecraft:custom_name"), block + ": 블록에 실렸다");
                 Lockable again = (Lockable) Compat.block(dim, pos).getState();
                 assertEquals("key", again.getLock());
                 again.setLock(unlockWith);
                 assertTrue(((org.bukkit.block.BlockState) again).update());
-                assertFalse(w.blockEntityNbtNow(pos).orElseThrow().contains("Lock"), "빈 열쇠는 쓰지 않는다");
+                assertFalse(w.blockEntityNbtNow(pos).orElseThrow().contains("lock"), "빈 열쇠는 쓰지 않는다");
                 assertFalse(((Lockable) Compat.block(dim, pos).getState()).isLocked());
             } finally {
                 w.block(pos).set(BlockData.AIR);

@@ -35,7 +35,7 @@ public class BrewingStandMenu extends ContainerBackedMenu {
 
         @Override public boolean mayPlace(ItemStack stack) { return mayPlaceItem(stack); }
 
-        static boolean mayPlaceItem(ItemStack s) { return "minecraft:blaze_powder".equals(ItemTools.itemName(s)); }
+        static boolean mayPlaceItem(ItemStack s) { return org.domi.furnace.server.block.entity.BrewingStandBlockEntity.isFuel(s); }
     }
 
     private static final class PotionSlot extends Slot {

@@ -99,14 +99,19 @@ public class TrialSpawnerData {
         currentMobs.addAll(ids);
     }
 
-    /** reset: 등록 플레이어·카운터·쿨다운·다음 SpawnData 를 비운다(배출 전리품 표는 남긴다). */
+    /** reset: 몹·다음 SpawnData 와 {@link #resetStatistics} 가 비우는 것(배출 전리품 표는 남긴다). */
     public void reset() {
+        currentMobs.clear();
+        nextSpawnData = Optional.empty();
+        resetStatistics();
+    }
+
+    /** resetStatistics: 등록 플레이어·카운터·쿨다운만 비운다 — 몹이 못 나오는 세상(평화로움·doMobSpawning 꺼짐)이 되어도 살아 있는 몹과 다음 후보는 기억한다. */
+    public void resetStatistics() {
         detectedPlayers.clear();
         totalMobsSpawned = 0;
         nextMobSpawnsAt = 0L;
         cooldownEndsAt = 0L;
-        currentMobs.clear();
-        nextSpawnData = Optional.empty();
     }
 
     /** hasMobToSpawn: 다음 데이터에 id 가 있거나, 일반 구성에 후보가 있다. */

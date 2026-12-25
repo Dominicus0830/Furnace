@@ -9,6 +9,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemNbt;
+import org.domi.furnace.server.item.LockCode;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
@@ -28,8 +29,8 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     private final org.domi.furnace.server.loot.LootableData lootableData = new org.domi.furnace.server.loot.LootableData();
     /** 사용자 지정 이름(JSON 문자열 그대로 — 모루로 지은 이름). */
     public String customName;
-    /** 잠금(1.21.1 LockCode: 열쇠 이름 문자열) — 그대로 보존. */
-    public String lock;
+    /** 잠금(열 수 있는 아이템 조건), 잠기지 않았으면 null. */
+    public LockCode lock;
 
     protected ContainerBlockEntity(String type, Pos pos, int blockState, int size) {
         this(type, pos, blockState, emptyItems(size));
@@ -50,18 +51,6 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
 
     /** 메뉴/깔때기가 setItem 으로 칸을 바꿀 때의 부수 효과(바닐라 화로 setItem). 기본은 없음. */
     public void onItemSet(int index, ItemStack old, ItemStack now, BlockLevel level) { }
-
-    /** LockCode.unlocksWith: 열쇠가 없으면 늘 열리고, 있으면 든 아이템의 custom_name 글자(getString)가 열쇠와 같아야 한다. */
-    public static boolean unlocksWith(String lock, ItemStack held) {
-        if (lock == null || lock.isEmpty()) return true;
-        if (held == null || held.isEmpty()) return false;
-        if (!(org.domi.furnace.server.item.ItemTools.component(held, "minecraft:custom_name") instanceof String json)) return false;
-        try {
-            return lock.equals(org.domi.furnace.server.item.FlatText.parse(json).getString());
-        } catch (RuntimeException badName) {
-            return false;
-        }
-    }
 
     /** getDisplayName: 이름이 있으면 그것, 없으면 기본 제목 번역 키. */
     public org.domi.furnace.api.text.Text displayName() { return displayName(customName, defaultTitleKey()); }
@@ -85,7 +74,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     public void load(NbtCompound tag) {
         Arrays.fill(items, ItemStack.EMPTY);
         customName = tag.tags().get("CustomName") instanceof String s ? s : null;
-        lock = tag.tags().get("Lock") instanceof String s && !s.isEmpty() ? s : null;   // LockCode.fromTag: 빈 열쇠 = 잠기지 않음(쓰지도 않는다)
+        lock = LockCode.fromTag(tag);
         lootTable = null;
         lootSeed = 0L;
         if (tag.tags().get("LootTable") instanceof String t) {   // 열지 않은 전리품 상자는 아이템 대신 표를 든다
@@ -140,7 +129,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     @Override
     protected void saveAdditional(NbtCompound tag) {
         if (customName != null) tag.putString("CustomName", customName);
-        if (lock != null) tag.putString("Lock", lock);
+        LockCode.addToTag(lock, tag);
         if (lootTable != null) {   // 바닐라 trySaveLootTable: 표가 있으면 아이템은 쓰지 않는다
             tag.putString("LootTable", lootTable);
             if (randomizable()) lootableData.save(tag);
@@ -176,8 +165,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     protected void applyImplicitComponents(ComponentInput in) {
         super.applyImplicitComponents(in);
         customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
-        Object l = in.get("minecraft:lock");
-        lock = l instanceof String k && !k.isEmpty() ? k : null;
+        lock = LockCode.of(in.get("minecraft:lock"));
         copyContainerInto(in.get("minecraft:container"), items);
         if (randomizable() && in.get("minecraft:container_loot") instanceof java.util.Map<?, ?> loot) {
             lootTable = (String) loot.get("loot_table");
@@ -189,7 +177,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
         super.collectImplicitComponents(out);
         out.put("minecraft:custom_name", customName);
-        if (lock != null && !lock.isEmpty()) out.put("minecraft:lock", lock);
+        if (lock != null) out.put("minecraft:lock", lock.toTag());
         out.put("minecraft:container", containerOf(items));
         if (randomizable() && lootTable != null) {
             java.util.Map<String, Object> loot = new java.util.LinkedHashMap<>();

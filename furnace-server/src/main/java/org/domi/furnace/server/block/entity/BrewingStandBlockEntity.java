@@ -47,6 +47,11 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
         tag.putByte("Fuel", (byte) fuel);
     }
 
+    /** #brewing_fuel. */
+    public static boolean isFuel(ItemStack s) {
+        return !s.isEmpty() && org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:brewing_fuel", s.itemId());
+    }
+
     private boolean[] bottles() {
         boolean[] b = new boolean[3];
         for (int i = 0; i < 3; i++) b[i] = !items[i].isEmpty();
@@ -80,7 +85,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
     @Override
     public void tick(BlockLevel level) {
         ItemStack fuelStack = items[4];
-        if (fuel <= 0 && "minecraft:blaze_powder".equals(org.domi.furnace.server.item.ItemTools.itemName(fuelStack))) {
+        if (fuel <= 0 && isFuel(fuelStack)) {
             var burn = level.gameEvents().brewingFuel(level.dimension(), pos, fuelStack, 20);   // 플러그인 BrewingStandFuelEvent
             if (burn == null) return;
             fuel = burn.fuelPower();

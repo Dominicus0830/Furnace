@@ -549,7 +549,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             if (be instanceof BrewingStandBlockEntity) {
                 // BrewingStandBlockEntity.canPlaceItem: 3 재료, 4 블레이즈 가루, 0~2 물약·유리병(빈 칸일 때)
                 if (slot == 3) return org.domi.furnace.server.item.PotionBrewing.isIngredient(s);
-                if (slot == 4) return isItem(s, "minecraft:blaze_powder");
+                if (slot == 4) return BrewingStandBlockEntity.isFuel(s);
                 return org.domi.furnace.server.item.PotionBrewing.isBottleSlotItem(s) && get(slot).isEmpty();
             }
             return true;

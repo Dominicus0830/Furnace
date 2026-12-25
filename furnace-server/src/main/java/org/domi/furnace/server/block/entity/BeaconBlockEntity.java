@@ -217,23 +217,23 @@ public class BeaconBlockEntity extends BlockEntity {
         primaryPower = tag.tags().get("primary_effect") instanceof String s ? filterEffect(s) : null;
         secondaryPower = tag.tags().get("secondary_effect") instanceof String s ? filterEffect(s) : null;
         customName = tag.tags().get("CustomName") instanceof String s ? s : null;
-        lock = tag.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
+        lock = org.domi.furnace.server.item.LockCode.fromTag(tag);
         effectRange = tag.tags().get("Paper.Range") instanceof Double d ? d : -1;
     }
 
-    /** 잠금(LockCode 열쇠 이름) — 보존만. */
-    public String lock;
+    /** 잠금(열 수 있는 아이템 조건), 잠기지 않았으면 null. */
+    public org.domi.furnace.server.item.LockCode lock;
 
     @Override
     protected void applyImplicitComponents(ComponentInput in) {
         customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
-        lock = in.get("minecraft:lock") instanceof String l && !l.isEmpty() ? l : null;
+        lock = org.domi.furnace.server.item.LockCode.of(in.get("minecraft:lock"));
     }
 
     @Override
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
         out.put("minecraft:custom_name", customName);
-        if (lock != null) out.put("minecraft:lock", lock);
+        if (lock != null) out.put("minecraft:lock", lock.toTag());
     }
 
     @Override
@@ -242,12 +242,12 @@ public class BeaconBlockEntity extends BlockEntity {
         if (secondaryPower != null) tag.putString("secondary_effect", secondaryPower);
         tag.putInt("Levels", levels);
         if (customName != null) tag.putString("CustomName", customName);
-        if (lock != null) tag.putString("Lock", lock);
+        org.domi.furnace.server.item.LockCode.addToTag(lock, tag);
         // Paper 는 늘 적지만(-1 포함) 범위를 안 정했으면 바닐라 저장물과 바이트까지 같게 적지 않는다(읽을 때 없음 = -1 로 같다)
         if (effectRange != -1) tag.putDouble("Paper.Range", effectRange);
     }
 
-    /** 청크 패킷/갱신: 바닐라 getUpdateTag = saveCustomOnly(Levels·효과·CustomName·Lock). */
+    /** 청크 패킷/갱신: 바닐라 getUpdateTag = saveCustomOnly(Levels·효과·CustomName·lock). */
     @Override
     public NbtCompound updateTag() { return saveCustomOnly(); }
 

@@ -42,7 +42,7 @@ class GeneratedLootChestTest {
         NbtCompound nbt = new NbtCompound();
         nbt.putString("id", "minecraft:chest");
         nbt.putString("CustomName", "\"Box\"");
-        nbt.putString("Lock", "key");
+        org.domi.furnace.server.item.LockCode.addToTag(org.domi.furnace.server.item.LockCode.named("key"), nbt);
         NbtCompound pdc = new NbtCompound();
         pdc.putString("demo:owner", "Dana");
         nbt.putCompound("PublicBukkitValues", pdc);
@@ -51,17 +51,18 @@ class GeneratedLootChestTest {
         ChestBlockEntity chest = col.chestAt(3, 40, 5);
         assertNotNull(chest);
         assertEquals("\"Box\"", chest.customName);
-        assertEquals("key", chest.lock);
+        assertEquals("key", chest.lock.keyName());
         assertEquals("Dana", chest.saveCustomOnly().getCompound("PublicBukkitValues").getString("demo:owner"));
     }
 
-    /** 구조물 템플릿의 빈 Lock("")은 잠금이 아니다(바닐라 LockCode.fromTag). */
+    /** 옛 판의 글자 Lock 과 술어가 아닌 lock 은 잠금이 아니다(바닐라 LockCode.fromTag). */
     @Test
     void generatedChestEmptyLockIsNoLock() {
         ChunkColumn col = new ChunkColumn(0);
         NbtCompound nbt = new NbtCompound();
         nbt.putString("id", "minecraft:chest");
-        nbt.putString("Lock", "");
+        nbt.putString("Lock", "key");
+        nbt.putString("lock", "key");
         col.putGeneratedBlockEntity(3, 40, 5, nbt);
         assertNull(col.chestAt(3, 40, 5).lock);
     }

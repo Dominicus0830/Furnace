@@ -203,16 +203,27 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
                 .serialize(org.domi.furnace.compat.paper.AdventureBridge.text(customName)));
     }
 
-    /** Lockable#isLocked 의 몸(용기·신호기만 그 인터페이스를 단다). Paper CraftContainer: !lockKey.key().isEmpty(). */
-    public boolean isLocked() { return !getLock().isEmpty(); }
+    private static final String LOCK = "lock", LOCK_NAME = "minecraft:custom_name";
 
-    /** Lockable#getLock 의 몸: 사본 Lock(없으면 빈 문자열). */
-    public String getLock() { return snapshot.get("Lock") instanceof String k ? k : ""; }
+    /** Lockable#isLocked 의 몸(용기·신호기만 그 인터페이스를 단다). Paper CraftContainer: lockKey != NO_LOCK — 이름이 아닌 조건으로 잠겨도 참. */
+    public boolean isLocked() { return snapshot.get(LOCK) instanceof NbtCompound; }
 
-    /** Lockable#setLock 의 몸: null·빈 문자열이면 뗀다(바닐라 LockCode.addToTag 는 빈 열쇠를 쓰지 않는다). update 때 실린다. */
+    /** Lockable#getLock 의 몸: 잠금 조건(1.21.2~ 아이템 술어)이 요구하는 이름, 없으면 빈 문자열. */
+    public String getLock() {
+        if (!(snapshot.get(LOCK) instanceof NbtCompound lock) || !(lock.getCompound("components").get(LOCK_NAME) instanceof String name)) return "";
+        return org.domi.furnace.api.text.serializer.LegacyTextSerializer.section()
+                .serialize(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(name));
+    }
+
+    /** Lockable#setLock 의 몸: 그 이름을 단 아이템만 여는 조건. null·빈 문자열이면 잠금을 뗀다. update 때 실린다. */
     public void setLock(String key) {
-        if (key == null || key.isEmpty()) snapshot.remove("Lock");
-        else snapshot.putString("Lock", key);
+        if (key == null || key.isEmpty()) {
+            snapshot.remove(LOCK);
+            return;
+        }
+        String name = org.domi.furnace.api.text.serializer.JsonTextSerializer.json()
+                .serialize(org.domi.furnace.api.text.serializer.LegacyTextSerializer.section().deserialize(key));
+        snapshot.putCompound(LOCK, new NbtCompound().putCompound("components", new NbtCompound().putString(LOCK_NAME, name)));
     }
 
     /**

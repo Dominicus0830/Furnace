@@ -598,7 +598,7 @@ public final class DataComponents {
     public static final ComponentType BLOCK_STATE = reg("block_state", PCodec.map(PCodec.STRING, PCodec.STRING),
             NCodec.map(NCodec.STRING, NCodec.STRING, Integer.MAX_VALUE));
     public static final ComponentType BEES = reg("bees", BEE.listOf(), BEE_STREAM.listOf());
-    /** 열쇠 조건(ItemPredicate). 값은 읽은 모양 그대로 둔다. TODO(1.21.3 아이템 묶음): 술어로 읽어 검사하고 상자 잠금에 쓴다. */
+    /** 열쇠 조건(ItemPredicate). 값은 읽은 모양 그대로 둔다. 술어로는 {@link LockCode#of} 가 읽는다. */
     public static final ComponentType LOCK = reg("lock", PCodec.COMPOUND, null);
     public static final ComponentType CONTAINER_LOOT = reg("container_loot", SEEDED_LOOT, null);
 }

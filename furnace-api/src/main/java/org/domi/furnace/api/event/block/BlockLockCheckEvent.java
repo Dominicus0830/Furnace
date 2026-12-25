@@ -33,7 +33,7 @@ public final class BlockLockCheckEvent extends BlockEvent {
 
     public Player player() { return player; }
 
-    /** 블록의 열쇠 이름(잠기지 않았으면 null). */
+    /** 블록의 열쇠 이름. 잠기지 않았으면 null, 이름이 아닌 아이템 조건으로 잠겼으면 빈 글. */
     public String lock() { return lock; }
 
     /** 블록을 누를 때 주 손에 든 것(빈 손이면 빈 아이템). */

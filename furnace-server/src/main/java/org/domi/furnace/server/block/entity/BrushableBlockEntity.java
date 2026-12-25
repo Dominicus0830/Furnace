@@ -57,18 +57,18 @@ public class BrushableBlockEntity extends BlockEntity {
     public void setItem(ItemStack s) { this.item = s == null ? ItemStack.EMPTY : s; }
 
     /**
-     * brush(gameTime, player, hitDirection): 반환이 참이면 다 닦인 것(솔 내구도 1 소모). hitDirection 은 처음 한 번만 기억한다.
+     * brush(gameTime, player, hitDirection, tool): 반환이 참이면 다 닦인 것(솔 내구도 1 소모). hitDirection 은 처음 한 번만 기억한다.
      * 쿨다운(10틱) 안이면 아무 일도 없다.
      */
-    public boolean brush(BlockLevel level, long gameTime, BlockActor player, int direction) {
+    public boolean brush(BlockLevel level, long gameTime, BlockActor player, int direction, ItemStack tool) {
         if (hitDirection < 0) hitDirection = direction;
         brushCountResetsAtTick = gameTime + BRUSH_RESET_TICKS;
         if (gameTime >= coolDownEndsAtTick && level instanceof ChunkLevel) {
             coolDownEndsAtTick = gameTime + BRUSH_COOLDOWN_TICKS;
-            unpackLootTable(level, player);
+            unpackLootTable(level, player, tool);
             int before = completionState();
             if (++brushCount >= REQUIRED_BRUSHES_TO_BREAK) {
-                brushingCompleted(level, player);
+                brushingCompleted(level, player, tool);
                 return true;
             }
             level.scheduleTick(pos, B.block(level.getBlockState(pos)), 2);
@@ -79,23 +79,23 @@ public class BrushableBlockEntity extends BlockEntity {
         return false;
     }
 
-    /** unpackLootTable(player): 표가 남았으면 CHEST 문맥으로 풀어 아이템 하나를 정한다(여럿이면 첫 번째). 표는 지운다. */
-    public void unpackLootTable(BlockLevel level, BlockActor player) {
+    /** unpackLootTable(player, tool): 표가 남았으면 ARCHAEOLOGY 문맥으로 풀어 아이템 하나를 정한다(여럿이면 첫 번째). 표는 지운다. */
+    private void unpackLootTable(BlockLevel level, BlockActor player, ItemStack tool) {
         if (lootTable == null || !(level instanceof ChunkLevel cl)) return;
         if (player != null && player.handle() instanceof org.domi.furnace.server.entity.Player p) {   // 바닐라 dql.a: 전리품을 만들기 전에 GENERATE_LOOT
             String id = lootTable.indexOf(':') < 0 ? "minecraft:" + lootTable : lootTable;
             p.triggerAdvancement(a -> a.triggerContainerLoot(id));
         }
-        var list = cl.chestLoot(lootTable, lootTableSeed, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5,
-                player == null ? null : player.handle(), player == null ? 0.0F : player.luck());
+        var list = cl.archaeologyLoot(lootTable, lootTableSeed, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5,
+                player == null ? null : player.handle(), player == null ? 0.0F : player.luck(), tool);
         item = list.isEmpty() ? ItemStack.EMPTY : list.get(0);   // 둘 이상이면 바닐라는 경고 후 첫 번째
         lootTable = null;
         setChanged(level);
     }
 
     /** brushingCompleted: 아이템을 내놓고 완료 이벤트(3008)를 보낸 뒤 블록을 turns_into 로 바꾼다. */
-    private void brushingCompleted(BlockLevel level, BlockActor player) {
-        dropContent(level, player);
+    private void brushingCompleted(BlockLevel level, BlockActor player, ItemStack tool) {
+        dropContent(level, player, tool);
         int state = level.getBlockState(pos);
         level.levelEvent(null, 3008, pos, state);
         int next = B.behavior(state) instanceof BrushableBlock bb ? bb.turnsInto() : B.id("air");
@@ -106,8 +106,8 @@ public class BrushableBlockEntity extends BlockEntity {
      * dropContent: 솔질한 면(없으면 위) 옆 칸 가운데 아래쪽에 아이템 엔티티를 속도 0 으로 낸다. 개수는 레벨 난수 nextInt(21)+10 (그 뒤
      * 아이템 엔티티 생성자가 속도용 난수 두 번).
      */
-    private void dropContent(BlockLevel level, BlockActor player) {
-        unpackLootTable(level, player);
+    private void dropContent(BlockLevel level, BlockActor player, ItemStack tool) {
+        unpackLootTable(level, player, tool);
         if (item.isEmpty() || !(level instanceof ChunkLevel cl)) return;
         double d1 = 1.0 - 0.25, d2 = 0.125;   // EntityType.ITEM 폭 0.25
         int dir = hitDirection < 0 ? Dir.UP : hitDirection;

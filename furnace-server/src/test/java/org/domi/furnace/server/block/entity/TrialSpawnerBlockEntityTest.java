@@ -79,6 +79,14 @@ class TrialSpawnerBlockEntityTest {
             return loot.getOrDefault(table, List.of());
         }
 
+        ItemStack lastTool = ItemStack.EMPTY;
+
+        @Override
+        public List<ItemStack> vaultLoot(String table, double[] origin, LootEntity self, float luck, ItemStack tool) {
+            lastTool = tool;
+            return lootItems(table, origin, self, luck, 0L, null);
+        }
+
         boolean hasEvent(int type) { return events.stream().anyMatch(e -> e[0] == type); }
     }
 
@@ -184,7 +192,7 @@ class TrialSpawnerBlockEntityTest {
     // ------------------------------------------------------------------ 구성·저장
 
     @Test
-    void loadMergesOminousOverNormalAndSavesWithoutDefaults() {
+    void ominousConfigStandsAloneAndSavesWithoutDefaults() {
         Lvl level = new Lvl(1);
         var be = place(level, "inactive", false, breezeTag());
         TrialSpawnerConfig n = be.trialSpawner().getNormalConfig(), o = be.trialSpawner().getOminousConfig();
@@ -193,10 +201,10 @@ class TrialSpawnerBlockEntityTest {
         assertEquals(1.0F, n.simultaneousMobs());
         assertEquals(4, n.spawnRange(), "기본 spawn_range");
         assertEquals(1, n.spawnPotentials().size());
-        // 불길한 구성 = 일반 구성 위에 덮어쓴 것: 후보·간격·플레이어당 증가는 물려받고 total/simultaneous/loot_tables_to_eject 는 덮는다
-        assertEquals(20, o.ticksBetweenSpawn());
-        assertEquals(1, o.spawnPotentials().size());
-        assertEquals(0.5F, o.simultaneousMobsAddedPerPlayer());
+        // 1.21.2~: 불길한 구성은 일반 구성을 물려받지 않는다 — 적지 않은 필드는 기본값
+        assertEquals(40, o.ticksBetweenSpawn());
+        assertEquals(0, o.spawnPotentials().size());
+        assertEquals(1.0F, o.simultaneousMobsAddedPerPlayer());
         assertEquals(4.0F, o.totalMobs());
         assertEquals(2.0F, o.simultaneousMobs());
         assertEquals(2, o.lootTablesToEject().size());
@@ -206,8 +214,6 @@ class TrialSpawnerBlockEntityTest {
         assertEquals(2, n.calculateTargetSimultaneousMobs(2));
         assertEquals(3, n.calculateTargetTotalMobs(1));
         assertEquals(1, n.calculateTargetSimultaneousMobs(1));
-        assertEquals(5, o.calculateTargetTotalMobs(1));
-        assertEquals(2, o.calculateTargetSimultaneousMobs(1));
         assertEquals(160L, o.ticksBetweenItemSpawners());
         // 저장: 기본값과 같은 필드(required_player_range, target_cooldown_length, spawn_range …)는 쓰지 않는다
         NbtCompound out = be.saveWithoutMetadata();
@@ -216,14 +222,42 @@ class TrialSpawnerBlockEntityTest {
         assertFalse(out.getCompound("normal_config").contains("spawn_range"));
         assertEquals(2.0F, out.getCompound("normal_config").getFloat("total_mobs"));
         assertEquals(4.0F, out.getCompound("ominous_config").getFloat("total_mobs"));
+        assertFalse(out.getCompound("ominous_config").contains("simultaneous_mobs"));
         // 왕복
         var back = new TrialSpawnerBlockEntity(POS, stateWith("inactive", false));
         back.load(out);
         assertEquals(org.domi.furnace.server.item.Snbt.write(n.save()), org.domi.furnace.server.item.Snbt.write(back.trialSpawner().getNormalConfig().save()), "normal");
-        // 바닐라 코덱 특성: 불길한 구성의 simultaneous_mobs(2.0)는 기본값과 같아 저장에서 빠지고, 다시 읽으면 일반 구성(1.0)을 물려받는다(가정: DFU 인코더가 기본값을 생략)
-        assertFalse(out.getCompound("ominous_config").contains("simultaneous_mobs"));
-        assertEquals(1.0F, back.trialSpawner().getOminousConfig().simultaneousMobs());
-        assertEquals(4.0F, back.trialSpawner().getOminousConfig().totalMobs());
+        assertEquals(org.domi.furnace.server.item.Snbt.write(o.save()), org.domi.furnace.server.item.Snbt.write(back.trialSpawner().getOminousConfig().save()), "ominous");
+    }
+
+    /** 1.21.2~ 시련 방 구조물은 구성을 레지스트리 이름으로 적는다: 이름을 풀어 쓰고, 저장할 때는 이름을 다시 쓴다. */
+    @Test
+    void configsNamedInTheRegistryAreResolvedAndSavedByName() {
+        NbtCompound breeze = breezeTag();
+        TrialSpawnerConfigs.install(java.util.Map.of("minecraft:trial_chamber/breeze/normal", TrialSpawnerConfig.load(breeze.getCompound("normal_config")),
+                "minecraft:trial_chamber/breeze/ominous", TrialSpawnerConfig.load(breeze.getCompound("ominous_config"))));
+        try {
+            NbtCompound t = new NbtCompound();
+            t.putString("normal_config", "minecraft:trial_chamber/breeze/normal");
+            t.putString("ominous_config", "trial_chamber/breeze/ominous");
+            var s = place(new Lvl(1), "inactive", false, t).trialSpawner();
+            assertEquals(20, s.getNormalConfig().ticksBetweenSpawn());
+            assertEquals(4.0F, s.getOminousConfig().totalMobs());
+            NbtCompound out = new NbtCompound();
+            s.save(out);
+            assertEquals("minecraft:trial_chamber/breeze/normal", out.getString("normal_config"));
+            assertEquals("minecraft:trial_chamber/breeze/ominous", out.getString("ominous_config"));
+            s.setNormalConfig(s.getNormalConfig());
+            NbtCompound direct = new NbtCompound();
+            s.save(direct);
+            assertEquals(20, direct.getCompound("normal_config").getInt("ticks_between_spawn"), "바로 넣은 구성은 통째로");
+
+            t.putString("normal_config", "minecraft:nope");
+            var unknown = place(new Lvl(1), "inactive", false, t).trialSpawner();
+            assertTrue(unknown.getNormalConfig().sameAs(TrialSpawnerConfig.DEFAULT), "모르는 이름은 기본 구성");
+        } finally {
+            TrialSpawnerConfigs.install(java.util.Map.of());
+        }
     }
 
     @Test

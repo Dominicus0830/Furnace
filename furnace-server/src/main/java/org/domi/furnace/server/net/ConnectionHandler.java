@@ -7708,22 +7708,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * block.chest.locked 소리를 그 플레이어에게만(playNotifySound — 씨앗은 플레이어 난수) 보내고 막는다. 구독자가 있으면 이벤트가 결과(ALLOW·DENY)·
      * 열쇠·알림 글·소리를 바꿀 수 있다 — 잠기지 않은 블록·관전자에게도 불린다(Paper 와 같다). held 는 누를 때의 주 손(null 이면 지금 손).
      */
-    private boolean canUnlock(Player p, ItemStack held, String dim, org.domi.furnace.server.block.Pos pos, String lock, Text displayName) {
+    private boolean canUnlock(Player p, ItemStack held, String dim, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.item.LockCode lock, Text displayName) {
         ItemStack key = held != null ? held : p.inventory().get(p.inventory().heldWindowSlot());
         var c = login.core;
         var events = c == null ? null : c.gameEvents();
         // 구독자가 없으면 이벤트도 알림 글도 만들지 않는다(막힐 때만 글을 만든다)
         var ev = events == null || !events.wantsBlockLockCheck() ? null
-                : events.blockLockCheck(p, dim, pos, lock, key, Text.translatable("container.isLocked", displayName), CHEST_LOCKED);
+                : events.blockLockCheck(p, dim, pos, lock == null ? null : lock.keyName(), key, Text.translatable("container.isLocked", displayName), CHEST_LOCKED);
         if (ev == null) {
-            if (p.isSpectator() || org.domi.furnace.server.block.entity.ContainerBlockEntity.unlocksWith(lock, key)) return true;
+            if (p.isSpectator() || org.domi.furnace.server.item.LockCode.unlocksWith(lock, key)) return true;
             denyLocked(p, Text.translatable("container.isLocked", displayName), CHEST_LOCKED);
             return false;
         }
         var result = ev.result();
         if (result == org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.ALLOW) return true;
         if (result == org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.DENY || (!p.isSpectator()
-                && !org.domi.furnace.server.block.entity.ContainerBlockEntity.unlocksWith(lock,
+                && !org.domi.furnace.server.item.LockCode.unlocksWith(lock,
                         ev.isUsingCustomKeyItem() ? org.domi.furnace.server.plugin.ApiConvert.item(ev.keyItem(), world.itemRegistry()) : key))) {
             denyLocked(p, ev.lockedMessage(), ev.lockedSound());
             return false;

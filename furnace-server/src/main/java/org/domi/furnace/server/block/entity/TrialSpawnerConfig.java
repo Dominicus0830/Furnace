@@ -1,4 +1,4 @@
-// 바닐라 TrialSpawnerConfig: 시련 생성기 한 쪽(일반/불길한)의 설정. 모든 필드가 lenientOptional 이라 틀린 값은 기본값이 된다.
+// 바닐라 TrialSpawnerConfig: 시련 생성기 한 쪽(일반/불길한)의 설정. 필드 코덱은 엄격하지만 블록 엔티티는 부분 결과를 쓰므로(resultOrPartial) 틀린 값은 기본값이, 목록은 읽힌 원소만 된다.
 // 저장은 DFU optionalFieldOf(이름, 기본값) 규칙을 따른다 — 기본값과 같은 필드는 쓰지 않는다(가정: 바닐라 코덱 인코더 동작).
 package org.domi.furnace.server.block.entity;
 
@@ -78,7 +78,7 @@ public record TrialSpawnerConfig(int spawnRange, float totalMobs, float simultan
         return v < 0.0F || Float.isNaN(v) ? def : v;
     }
 
-    /** 코덱 해석(lenient — 필드마다 실패하면 기본값). */
+    /** 코덱 해석(부분 결과 — 필드마다 실패하면 기본값, 목록은 읽힌 원소만). */
     public static TrialSpawnerConfig load(NbtCompound t) {
         TrialSpawnerConfig d = DEFAULT;
         Object pots = t.tags().get("spawn_potentials");
@@ -100,9 +100,9 @@ public record TrialSpawnerConfig(int spawnRange, float totalMobs, float simultan
         if (!(o instanceof NbtList l) || l.size() > 0 && l.elementType() != NbtIo.TAG_COMPOUND) return List.of();
         List<Weighted> out = new ArrayList<>();
         for (Object e : l.items()) {
-            if (!(e instanceof NbtCompound c) || !(c.tags().get("weight") instanceof Number w) || w.intValue() < 0) return List.of();
+            if (!(e instanceof NbtCompound c) || !(c.tags().get("weight") instanceof Number w) || w.intValue() < 0) continue;
             SpawnData sd = SpawnData.parse(c.tags().get("data"));
-            if (sd == null) return List.of();
+            if (sd == null) continue;
             out.add(new Weighted(sd, w.intValue()));
         }
         return out;
@@ -113,7 +113,7 @@ public record TrialSpawnerConfig(int spawnRange, float totalMobs, float simultan
         List<WeightedId> out = new ArrayList<>();
         for (Object e : l.items()) {
             if (!(e instanceof NbtCompound c) || !(c.tags().get("weight") instanceof Number w) || w.intValue() < 0
-                    || !(c.tags().get("data") instanceof String s) || BaseSpawner.normalizeId(s) == null) return def;
+                    || !(c.tags().get("data") instanceof String s) || BaseSpawner.normalizeId(s) == null) continue;
             out.add(new WeightedId(BaseSpawner.normalizeId(s), w.intValue()));
         }
         return out;

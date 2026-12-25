@@ -15,7 +15,6 @@ public record VaultConfig(String lootTable, double activationRange, double deact
 
     public static final String DEFAULT_LOOT_TABLE = "minecraft:chests/trial_chambers/reward";
     public static final double DEFAULT_ACTIVATION_RANGE = 4.0, DEFAULT_DEACTIVATION_RANGE = 4.5;
-    public static final String EMPTY_LOOT_TABLE = "minecraft:empty";
 
     /** 기본 설정(VaultConfig.DEFAULT): 열쇠는 시련 열쇠 하나. 아이템 표가 설치된 뒤에만 부를 수 있다. */
     public static VaultConfig defaultConfig() {

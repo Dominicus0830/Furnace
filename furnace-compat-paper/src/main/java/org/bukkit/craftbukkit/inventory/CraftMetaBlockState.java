@@ -76,7 +76,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
                 tag.putList("Items", items);
             }
         }
-        if (component(LOCK) instanceof String lock) tag.putString("Lock", lock);
+        if (component(LOCK) instanceof NbtCompound lock) tag.putCompound("lock", lock);
         if (component(LOOT) instanceof NbtCompound loot) {
             tag.putString("LootTable", loot.getString("loot_table"));
             if (loot.contains("seed")) tag.putLong("LootTableSeed", loot.getLong("seed"));
@@ -113,8 +113,8 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
             tag.remove("Items");
         }
         if (slots.size() > 0) setComponent(CONTAINER, Snbt.write(slots));
-        if (tag.get("Lock") instanceof String lock && !lock.isEmpty()) setComponent(LOCK, Snbt.write(lock));
-        tag.remove("Lock");
+        if (tag.get("lock") instanceof NbtCompound lock) setComponent(LOCK, Snbt.write(lock));
+        tag.remove("lock");
         if (tag.get("LootTable") instanceof String table) {
             NbtCompound loot = new NbtCompound().putString("loot_table", table);
             if (tag.contains("LootTableSeed")) loot.putLong("seed", tag.getLong("LootTableSeed"));

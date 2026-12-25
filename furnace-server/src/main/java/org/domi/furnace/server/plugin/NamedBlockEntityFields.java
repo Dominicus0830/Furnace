@@ -215,6 +215,7 @@ public final class NamedBlockEntityFields {
         if (v != null && s.type == org.domi.furnace.server.data.ResourceId.class) return v.toString();
         if (v instanceof org.domi.furnace.server.block.entity.SignText t) return ApiNbt.toApi(t.save());
         if (v instanceof org.domi.furnace.server.block.Pos p) return new int[] {p.x(), p.y(), p.z()};
+        if (v instanceof org.domi.furnace.server.item.LockCode l) return ApiNbt.toApi(l.toTag());
         if (s.type == org.domi.furnace.server.entity.ItemStack.class) return ApiConvert.item((org.domi.furnace.server.entity.ItemStack) v);
         return v;
     }
@@ -279,6 +280,13 @@ public final class NamedBlockEntityFields {
             var text = org.domi.furnace.server.block.entity.SignText.load(ApiNbt.toServer(tag));
             if (text == null) throw new IllegalArgumentException(key + " is not a sign text: " + tag);
             s.handle.set(be, text);
+            return;
+        }
+        if (s.type == org.domi.furnace.server.item.LockCode.class) {
+            if (value != null && !(value instanceof org.domi.furnace.api.nbt.NbtCompound)) throw new IllegalArgumentException(key + " takes a saved item predicate or null: " + value);
+            var lock = value == null ? null : org.domi.furnace.server.item.LockCode.of(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) value));
+            if (value != null && lock == null) throw new IllegalArgumentException(key + " is not an item predicate: " + value);
+            s.handle.set(be, lock);
             return;
         }
         if (s.type == org.domi.furnace.server.block.Pos.class) {

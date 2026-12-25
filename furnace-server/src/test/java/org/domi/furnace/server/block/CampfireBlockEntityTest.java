@@ -57,13 +57,14 @@ class CampfireBlockEntityTest {
         int lit = reg.stateIdOrAir("minecraft:campfire", Map.of("facing", "north", "lit", "true", "signal_fire", "false", "waterlogged", "false"));
         level.setBlock(pos, lit, 3);
         var be = new CampfireBlockEntity(pos, lit);
-        assertTrue(be.placeFood(null, 0, new ItemStack(1, 1), 2, level));
-        assertEquals(1, sent.size(), "올릴 때 한 번(markUpdated)");
+        assertFalse(be.placeFood(null, 0, new ItemStack(1, 1), level), "구울 수 없는 것은 올라가지 않는다");
+        be.items[0] = new ItemStack(1, 1);
+        be.cookingTime[0] = 2;
         be.tick(level);
-        assertEquals(1, sent.size());
+        assertTrue(sent.isEmpty());
         be.tick(level);
         assertEquals(1, dropped.size(), "레시피 없으면 그 아이템 그대로 떨군다");
-        assertEquals(List.of(pos, pos), sent, "떨굴 때 한 번 더");
+        assertEquals(List.of(pos), sent, "떨굴 때 한 번");
         assertTrue(be.items[0].isEmpty());
     }
 
@@ -78,10 +79,10 @@ class CampfireBlockEntityTest {
         level.setBlock(pos, lit, 3);
         var be = new CampfireBlockEntity(pos, lit);
         ItemStack beef = TestRecipes.item("beef", 2);
-        var entry = be.getCookableRecipe(beef, level);
+        var entry = CampfireBlockEntity.recipeFor(beef, level);
         assertNotNull(entry);
         assertEquals(600, entry.recipe().cookingTime());
-        assertTrue(be.placeFood(null, 0, beef, entry.recipe().cookingTime(), level));
+        assertTrue(be.placeFood(null, 0, beef, level));
         assertEquals(1, be.items[0].count());
         for (int i = 0; i < 599; i++) be.tick(level);
         assertTrue(level.dropped.isEmpty());
@@ -91,7 +92,7 @@ class CampfireBlockEntityTest {
         assertEquals("minecraft:cooked_beef", ItemTools.itemName(level.dropped.get(0)));
         assertTrue(be.items[0].isEmpty());
         // 저장 왕복
-        be.placeFood(null, 0, TestRecipes.item("potato", 1), 600, level);
+        be.placeFood(null, 0, TestRecipes.item("potato", 1), level);
         for (int i = 0; i < 10; i++) be.tick(level);
         var back = new CampfireBlockEntity(pos, lit);
         back.load(be.saveWithoutMetadata());
@@ -110,8 +111,8 @@ class CampfireBlockEntityTest {
         int off = reg.stateIdOrAir("minecraft:campfire", Map.of("facing", "north", "lit", "false", "signal_fire", "false", "waterlogged", "false"));
         level.setBlock(pos, off, 3);
         var be = new CampfireBlockEntity(pos, off);
-        for (int i = 0; i < 4; i++) assertTrue(be.placeFood(null, 0, TestRecipes.item("beef", 1), 600, level));
-        assertNull(be.getCookableRecipe(TestRecipes.item("beef", 1), level), "빈 칸이 없으면 올릴 수 없다");
+        for (int i = 0; i < 4; i++) assertTrue(be.placeFood(null, 0, TestRecipes.item("beef", 1), level));
+        assertFalse(be.placeFood(null, 0, TestRecipes.item("beef", 1), level), "빈 칸이 없으면 올릴 수 없다");
         be.cookingProgress[0] = 5;
         be.tick(level);
         assertEquals(3, be.cookingProgress[0]);
