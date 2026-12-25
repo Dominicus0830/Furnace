@@ -1,4 +1,5 @@
-// 레시피 책 갱신: 알려진 레시피를 INIT(처음 통째로)·ADD·REMOVE 하고 책 설정(제작·화로 등 칸별 열림·거름)을 보낸다.
+// 1.21.1 의 레시피 책 갱신(recipe). 1.21.3 에는 이 패킷이 없어 PacketService.isSupported 가 false 이고, 책 갱신은
+// RECIPE_BOOK_ADD·RECIPE_BOOK_REMOVE·RECIPE_BOOK_SETTINGS 로 보낸다. 알려진 레시피를 INIT(처음 통째로)·ADD·REMOVE 하고 책 설정(제작·화로 등 칸별 열림·거름)을 보낸다.
 package org.domi.furnace.api.packet.clientbound;
 
 import java.util.List;

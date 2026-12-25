@@ -79,9 +79,11 @@ final class GenericComplex {
                             List.of(GenericHand.string(256), I64, I64, GenericHand.limitedList(GenericHand.MESSAGE_SIGNATURE_PACKED, 20))))
                     .f("unsigned_content", GenericCodec.optional(TEXT, false)).f("filter_mask", FILTER_MASK)
                     .f("chat_type", GenericHand.CHAT_TYPE_BOUND).build();
-            // TODO(1.21.3 레시피 묶음): 레시피 표시(RecipeDisplay) 코덱
-            case "update_recipes", "recipe_book_add", "recipe_book_remove", "recipe_book_settings", "place_ghost_recipe" ->
-                    throw new GenericCodec.Unsupported("the 1.21.3 recipe display wire has no hand codec yet");
+            case "update_recipes" -> updateRecipes(c);
+            case "recipe_book_add" -> recipeBookAdd(c);
+            case "recipe_book_remove" -> new Seq().f("recipes", VARINTS).build();
+            case "recipe_book_settings" -> recipeBookSettings();
+            case "place_ghost_recipe" -> new Seq().f("container_id", VARINT).f("recipe_display", recipeDisplay(slotDisplay(c))).build();
             case "update_advancements" -> new Seq()
                     .f("reset", BOOL).f("added", GenericCodec.list(advancement(c), false))
                     .f("removed", GenericCodec.list(IDENTIFIER, true)).f("progress", distinctBy(PROGRESS, "id", true)).build();
@@ -518,146 +520,114 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 레시피
 
-    /** recipe_serializer 등록 순서(1.21.1 RecipeSerializer). */
-    private static final List<String> RECIPE_SERIALIZERS = List.of("minecraft:crafting_shaped", "minecraft:crafting_shapeless",
-            "minecraft:crafting_special_armordye", "minecraft:crafting_special_bookcloning", "minecraft:crafting_special_mapcloning",
-            "minecraft:crafting_special_mapextending", "minecraft:crafting_special_firework_rocket", "minecraft:crafting_special_firework_star",
-            "minecraft:crafting_special_firework_star_fade", "minecraft:crafting_special_tippedarrow", "minecraft:crafting_special_bannerduplicate",
-            "minecraft:crafting_special_shielddecoration", "minecraft:crafting_special_shulkerboxcoloring", "minecraft:crafting_special_suspiciousstew",
-            "minecraft:crafting_special_repairitem", "minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking",
-            "minecraft:stonecutting", "minecraft:smithing_transform", "minecraft:smithing_trim", "minecraft:crafting_decorated_pot");
+    private static final Node I8 = GenericCodec.integer("i8", Byte.class);
 
-    private static final Node CRAFTING_CATEGORY = GenericCodec.enumNode("CraftingBookCategory", List.of("BUILDING", "REDSTONE", "EQUIPMENT", "MISC"), "varint");
-    private static final Node COOKING_CATEGORY = GenericCodec.enumNode("CookingBookCategory", List.of("FOOD", "BLOCKS", "MISC"), "varint");
+    /** 바닐라 SlotDisplay 종류(slot_display 등록 순서 = 와이어 번호). */
+    private static final List<String> SLOT_DISPLAYS = List.of("minecraft:empty", "minecraft:any_fuel", "minecraft:item", "minecraft:item_stack",
+            "minecraft:tag", "minecraft:smithing_trim", "minecraft:with_remainder", "minecraft:composite");
+
+    /** 바닐라 RecipeDisplay 종류(recipe_display 등록 순서). */
+    private static final List<String> RECIPE_DISPLAYS = List.of("minecraft:crafting_shapeless", "minecraft:crafting_shaped",
+            "minecraft:furnace", "minecraft:stonecutter", "minecraft:smithing");
 
     /**
-     * 레시피 {id, type(recipe_serializer), …}. 재료(ingredient)는 아이템 목록 List&lt;ItemStack&gt;(빈 아이템 없음, 빈 목록 = 빈 칸).
-     * crafting_shaped {group, category, width, height, ingredients(width×height), result, show_notification} — 가로·세로 1~3,
-     * crafting_shapeless {group, category, ingredients(1~9), result}, smelting·blasting·smoking·campfire_cooking {group, category, ingredient, result, experience, cooking_time},
-     * stonecutting {group, ingredient, result}, smithing_transform {template, base, addition, result}, smithing_trim {template, base, addition},
-     * crafting_special_*·crafting_decorated_pot {category}. 같은 id 두 번은 쓰지 않는다(바닐라 클라이언트 RecipeManager 가 중복 키로 끊긴다).
+     * 재료(바닐라 Ingredient.CONTENTS_STREAM_CODEC): 아이템 이름 목록, 태그면 {@code ["#minecraft:planks"]} 하나.
+     * 번호 0 뒤에 태그 이름, n+1 뒤에 아이템 n 개. 빈 목록·공기는 바닐라 클라이언트가 끊는다.
      */
-    private static Node recipes(GenericCodec c) {
-        Node item = nonEmptyItem(c);
-        Node ingredient = GenericCodec.list(item, false);
-        Node ingredients = GenericCodec.list(ingredient, false);
+    private static final Node INGREDIENT = node(List.class, b -> {
+        int n = Types.readVarInt(b) - 1;
+        if (n == -1) return List.of("#" + IDENTIFIER.read(b));
+        if (n < 1 || n > b.readableBytes()) throw bad("invalid ingredient size: " + n);
+        List<String> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) out.add(GenericCodec.registryName("minecraft:item", Types.readVarInt(b)));
+        return Collections.unmodifiableList(out);
+    }, (o, v) -> {
+        List<?> l = (List<?>) v;
+        if (l.isEmpty()) throw bad("an ingredient cannot be empty (the vanilla client disconnects)");
+        for (Object x : l) if (!(x instanceof String)) throw bad("an ingredient is a List<String> of item names or one #tag: " + x);
+        if (l.size() == 1 && ((String) l.get(0)).startsWith("#")) {
+            Types.writeVarInt(o, 0);
+            IDENTIFIER.write(o, ((String) l.get(0)).substring(1));
+            return;
+        }
+        Types.writeVarInt(o, l.size() + 1);
+        for (Object x : l) {
+            String name = GenericCodec.identifier((String) x);
+            if (name.equals("minecraft:air")) throw bad("an ingredient cannot contain air (the vanilla client disconnects)");
+            Types.writeVarInt(o, GenericCodec.registryNumber("minecraft:item", name));
+        }
+    });
+
+    /** 조합법 책 칸 하나에 그릴 것: {type, …}. 안에 다시 칸이 들어간다(대장장이 장식·남는 것·여럿). */
+    private static Node slotDisplay(GenericCodec c) {
+        Node[] self = new Node[1];
+        Node inner = node(PacketStruct.class, b -> self[0].read(b), (o, v) -> self[0].write(o, v));
         Map<String, Compiled> s = new HashMap<>();
-        s.put("minecraft:crafting_shaped", shaped(item, ingredient));
-        s.put("minecraft:crafting_shapeless", GenericCodec.shape(List.of("group", "category", "ingredients", "result"),
-                List.of(STRING, CRAFTING_CATEGORY, ingredients, item), GenericHand.hand((b, m) -> {
-                    m.put("group", STRING.read(b));
-                    m.put("category", CRAFTING_CATEGORY.read(b));
-                    m.put("ingredients", ingredients.read(b));
-                    m.put("result", item.read(b));
-                }, (o, m) -> {
-                    int n = ((List<?>) m.get("ingredients")).size();
-                    if (n < 1 || n > 9) throw bad("crafting_shapeless takes 1 to 9 ingredients: " + n);
-                    STRING.write(o, m.get("group"));
-                    CRAFTING_CATEGORY.write(o, m.get("category"));
-                    ingredients.write(o, m.get("ingredients"));
-                    item.write(o, m.get("result"));
-                })));
-        Compiled cooking = shape(List.of("group", "category", "ingredient", "result", "experience", "cooking_time"),
-                List.of(STRING, COOKING_CATEGORY, ingredient, item, F32, VARINT));
-        for (String t : List.of("minecraft:smelting", "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking")) s.put(t, cooking);
-        s.put("minecraft:stonecutting", shape(List.of("group", "ingredient", "result"), List.of(STRING, ingredient, item)));
-        s.put("minecraft:smithing_transform", shape(List.of("template", "base", "addition", "result"), List.of(ingredient, ingredient, ingredient, item)));
-        s.put("minecraft:smithing_trim", shape(List.of("template", "base", "addition"), List.of(ingredient, ingredient, ingredient)));
-        Compiled special = shape(List.of("category"), List.of(CRAFTING_CATEGORY));
-        for (String t : RECIPE_SERIALIZERS) if (t.contains(":crafting_special_") || t.equals("minecraft:crafting_decorated_pot")) s.put(t, special);
-        Node body = keyed("type", "recipe kind", RECIPE_SERIALIZERS, s, null);
-        Node holder = node(PacketStruct.class, b -> {
-            LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-            m.put("id", IDENTIFIER.read(b));
-            m.putAll(((PacketStruct) body.read(b)).asMap());
-            return PacketStruct.of(m);
-        }, (o, v) -> {
-            PacketStruct p = (PacketStruct) v;
-            if (!(p.asMap().get("id") instanceof String id)) throw bad("the recipe has no id (String): " + p);
-            LinkedHashMap<String, Object> rest = new LinkedHashMap<>(p.asMap());
-            rest.remove("id");
-            IDENTIFIER.write(o, id);
-            body.write(o, PacketStruct.of(rest));
-        });
-        Node list = GenericCodec.list(holder, false);
-        return node(List.class, list::read, (o, v) -> {
-            HashSet<String> seen = new HashSet<>();
-            for (Object x : (List<?>) v) {
-                if (x instanceof PacketStruct p && p.asMap().get("id") instanceof String id && !seen.add(GenericCodec.identifier(id))) {
-                    throw bad("the same recipe id appears twice (the vanilla client disconnects): " + id);
-                }
-            }
-            list.write(o, v);
-        });
+        s.put("minecraft:item", shape(List.of("item"), List.of(GenericCodec.registryId("minecraft:item"))));
+        s.put("minecraft:item_stack", shape(List.of("stack"), List.of(nonEmptyItem(c))));
+        s.put("minecraft:tag", shape(List.of("tag"), List.of(IDENTIFIER)));
+        s.put("minecraft:smithing_trim", shape(List.of("base", "material", "pattern"), List.of(inner, inner, inner)));
+        s.put("minecraft:with_remainder", shape(List.of("input", "remainder"), List.of(inner, inner)));
+        s.put("minecraft:composite", shape(List.of("contents"), List.of(GenericCodec.list(inner, false))));
+        self[0] = keyed("type", "slot display", SLOT_DISPLAYS, s, EMPTY);
+        return self[0];
     }
 
-    /** crafting_shaped: 재료 수가 width×height 로 정해진다(앞에 개수가 없다). */
-    private static Compiled shaped(Node item, Node ingredient) {
-        Node ingredients = node(List.class, null, null);
-        return GenericCodec.shape(List.of("group", "category", "width", "height", "ingredients", "result", "show_notification"),
-                List.of(STRING, CRAFTING_CATEGORY, VARINT, VARINT, ingredients, item, BOOL), GenericHand.hand((b, m) -> {
-                    m.put("group", STRING.read(b));
-                    m.put("category", CRAFTING_CATEGORY.read(b));
-                    int w = Types.readVarInt(b), h = Types.readVarInt(b);
-                    long n = (long) w * h;
-                    if (w < 0 || h < 0 || n > b.readableBytes()) throw bad("invalid shape size: " + w + "×" + h);
-                    m.put("width", w);
-                    m.put("height", h);
-                    List<Object> l = new ArrayList<>((int) n);
-                    for (int i = 0; i < n; i++) l.add(ingredient.read(b));
-                    m.put("ingredients", Collections.unmodifiableList(l));
-                    m.put("result", item.read(b));
-                    m.put("show_notification", BOOL.read(b));
-                }, (o, m) -> {
-                    int w = (Integer) m.get("width"), h = (Integer) m.get("height");
-                    List<?> l = (List<?>) m.get("ingredients");
-                    if (w < 1 || w > 3 || h < 1 || h > 3) throw bad("crafting_shaped width and height must be 1 to 3: " + w + "×" + h);
-                    if (l.size() != w * h) throw bad("the number of crafting_shaped ingredients must be width×height (" + w * h + "): " + l.size());
-                    STRING.write(o, m.get("group"));
-                    CRAFTING_CATEGORY.write(o, m.get("category"));
-                    Types.writeVarInt(o, w);
-                    Types.writeVarInt(o, h);
-                    for (int i = 0; i < l.size(); i++) {
-                        if (!(l.get(i) instanceof List<?>)) throw bad("ingredients[" + i + "] must be a List<ItemStack>: " + l.get(i));
-                        ingredient.write(o, l.get(i));
-                    }
-                    item.write(o, m.get("result"));
-                    BOOL.write(o, m.get("show_notification"));
-                }));
+    /** 조합법 표시 {type, …}(place_ghost_recipe·recipe_book_add). */
+    private static Node recipeDisplay(Node slot) {
+        Node slots = GenericCodec.list(slot, false);
+        Map<String, Compiled> s = new HashMap<>();
+        s.put("minecraft:crafting_shapeless", shape(List.of("ingredients", "result", "crafting_station"), List.of(slots, slot, slot)));
+        Compiled shaped = shape(List.of("width", "height", "ingredients", "result", "crafting_station"),
+                List.of(VARINT, VARINT, slots, slot, slot));
+        s.put("minecraft:crafting_shaped", new Compiled(shaped.names(), shaped.nodes(), shaped.fields(), GenericHand.hand((b, m) -> {
+            for (int i = 0; i < shaped.names().size(); i++) m.put(shaped.names().get(i), shaped.nodes().get(i).read(b));
+        }, (o, m) -> {
+            int w = (Integer) m.get("width"), h = (Integer) m.get("height");
+            int n = ((List<?>) m.get("ingredients")).size();
+            if (w < 0 || h < 0 || (long) w * h != n) throw bad("the number of crafting_shaped ingredients must be width×height (" + w + "×" + h + "): " + n);
+            for (int i = 0; i < shaped.names().size(); i++) shaped.nodes().get(i).write(o, m.get(shaped.names().get(i)));
+        })));
+        s.put("minecraft:furnace", shape(List.of("ingredient", "fuel", "result", "crafting_station", "duration", "experience"),
+                List.of(slot, slot, slot, slot, VARINT, F32)));
+        s.put("minecraft:stonecutter", shape(List.of("input", "result", "crafting_station"), List.of(slot, slot, slot)));
+        s.put("minecraft:smithing", shape(List.of("template", "base", "addition", "result", "crafting_station"), List.of(slot, slot, slot, slot, slot)));
+        return keyed("type", "recipe display", RECIPE_DISPLAYS, s, null);
     }
 
-    private static final List<String> BOOK_STATES = List.of("INIT", "ADD", "REMOVE");
+    /** 바닐라 OPTIONAL_VAR_INT: 값+1, 없으면 0. */
+    private static final Node OPTIONAL_VARINT = node(Optional.class, b -> {
+        int v = Types.readVarInt(b);
+        return v == 0 ? Optional.empty() : Optional.of(v - 1);
+    }, (o, v) -> {
+        Optional<?> x = (Optional<?>) v;
+        if (x.isPresent() && !(x.get() instanceof Integer)) throw bad("group must be an Optional<Integer>: " + x);
+        Types.writeVarInt(o, x.isPresent() ? (Integer) x.get() + 1 : 0);
+    });
 
-    /**
-     * 레시피 책(ClientboundRecipePacket): state(INIT·ADD·REMOVE), book_settings{crafting_open, crafting_filtering, furnace_…, blast_furnace_…, smoker_…},
-     * recipes(이름 목록), to_highlight(INIT 일 때만).
-     */
-    private static Compiled recipeBook() {
-        Node state = GenericCodec.enumNode("ClientboundRecipePacket$State", BOOK_STATES, "varint");
+    /** recipe_book_add: 항목 = {contents{id, display, group, category, crafting_requirements}, flags(1 알림 · 2 강조)}. */
+    private static Compiled recipeBookAdd(GenericCodec c) {
+        Node contents = struct(List.of("id", "display", "group", "category", "crafting_requirements"),
+                List.of(VARINT, recipeDisplay(slotDisplay(c)), OPTIONAL_VARINT, GenericCodec.registryId("minecraft:recipe_book_category"),
+                        GenericCodec.optional(GenericCodec.list(INGREDIENT, false), false)));
+        Node entry = struct(List.of("contents", "flags"), List.of(contents, I8));
+        return shape(List.of("entries", "replace"), List.of(GenericCodec.list(entry, false), BOOL));
+    }
+
+    private static Compiled recipeBookSettings() {
         List<String> bits = new ArrayList<>();
         for (String t : List.of("crafting", "furnace", "blast_furnace", "smoker")) {
             bits.add(t + "_open");
             bits.add(t + "_filtering");
         }
-        Node settings = struct(bits, Collections.nCopies(bits.size(), BOOL));
-        Node names = GenericCodec.list(IDENTIFIER, false);
-        return GenericCodec.shape(List.of("state", "book_settings", "recipes", "to_highlight"),
-                List.of(state, settings, names, GenericCodec.optional(names, false)), GenericHand.hand((b, m) -> {
-                    Object s = state.read(b);
-                    m.put("state", s);
-                    m.put("book_settings", settings.read(b));
-                    m.put("recipes", names.read(b));
-                    m.put("to_highlight", "INIT".equals(s) ? Optional.of(names.read(b)) : Optional.empty());
-                }, (o, m) -> {
-                    Object s = m.get("state");
-                    Optional<?> hl = (Optional<?>) m.get("to_highlight");
-                    if (hl.isPresent() != "INIT".equals(s)) throw bad("to_highlight is only allowed when state is INIT: " + s);
-                    if (hl.isPresent() && !(hl.get() instanceof List<?>)) throw bad("to_highlight must be a List<String>");
-                    state.write(o, s);
-                    settings.write(o, m.get("book_settings"));
-                    names.write(o, m.get("recipes"));
-                    if (hl.isPresent()) names.write(o, hl.get());
-                }));
+        return shape(List.of("book_settings"), List.of(struct(bits, Collections.nCopies(bits.size(), BOOL))));
+    }
+
+    /** update_recipes: 칸이 받는 아이템 묶음(RecipePropertySet)과 석재 절단기 목록(재료, 결과 표시). */
+    private static Compiled updateRecipes(GenericCodec c) {
+        Node set = struct(List.of("id", "items"), List.of(IDENTIFIER, GenericCodec.list(GenericCodec.registryId("minecraft:item"), false)));
+        Node cut = struct(List.of("input", "option_display"), List.of(INGREDIENT, slotDisplay(c)));
+        return shape(List.of("item_sets", "stonecutter_recipes"), List.of(distinctBy(set, "id", true), GenericCodec.list(cut, false)));
     }
 
     // ------------------------------------------------------------------ 발전 과제

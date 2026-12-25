@@ -8,6 +8,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.packet.GenericPacket;
 import org.domi.furnace.api.packet.PacketStruct;
@@ -26,9 +28,19 @@ import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.data.PackRepository;
+import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.data.ResourceManager;
+import org.domi.furnace.server.data.TagRegistries;
+import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.registry.RegistrySet;
+import org.domi.furnace.server.net.registry.TagSet;
 import org.domi.furnace.server.plugin.packet.ProtocolCodec;
+import org.domi.furnace.server.recipe.RecipeContext;
+import org.domi.furnace.server.recipe.RecipeManager;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -120,11 +132,7 @@ class GenericComplexPacketTest {
     }
 
     @Test
-    void recipeBookTagsMerchantAndChatMatchVanillaBytes() {
-        PacketStruct settings = s("crafting_open", true, "crafting_filtering", false, "furnace_open", false, "furnace_filtering", true,
-                "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true);
-        vanilla(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", settings, "recipes", List.of("minecraft:a"), "to_highlight", Optional.empty()),
-                "010100000101010001010b6d696e6563726166743a61");
+    void tagsMerchantAndChatMatchVanillaBytes() {
         vanilla(raw(Clientbound.UPDATE_TAGS, "tags", List.of(
                 s("registry", "minecraft:block", "tags", List.of(s("name", "minecraft:logs", "entries", new int[]{1, 2, 300}), s("name", "x:empty", "entries", new int[0]))),
                 s("registry", "minecraft:item", "tags", List.of()))),
@@ -229,17 +237,33 @@ class GenericComplexPacketTest {
     @Test
     void recipesAdvancementsAndTagsRefuseDuplicatesAndBadShapes() {
         ItemStack stone = new ItemStack("minecraft:stone", 1);
-        PacketStruct shaped = s("id", "x:a", "type", "minecraft:crafting_shaped", "group", "", "category", "MISC", "width", 2, "height", 1,
-                "ingredients", List.of(List.of(stone), List.of()), "result", stone, "show_notification", true);
-        var ok = raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped));
+        PacketStruct shown = s("type", "minecraft:item_stack", "stack", stone);
+        PacketStruct table = s("type", "minecraft:item", "item", "minecraft:crafting_table");
+        PacketStruct set = s("id", "minecraft:furnace_input", "items", List.of("minecraft:stone"));
+        PacketStruct cut = s("input", List.of("#minecraft:planks"), "option_display", shown);
+        var ok = raw(Clientbound.UPDATE_RECIPES, "item_sets", List.of(set), "stonecutter_recipes", List.of(cut));
         assertEquals(Clientbound.UPDATE_RECIPES.ofFields(ok.fields()), decode(Clientbound.UPDATE_RECIPES, hex(ok)));
-        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped, shaped))).contains("twice"));
-        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("width", 3)))).contains("width×height"));
-        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("result", ItemStack.EMPTY)))).contains("empty item"));
-        rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(s("id", "x:b", "type", "minecraft:stonecutting", "group", "", "ingredient", List.of(ItemStack.EMPTY), "result", stone))));
-        assertTrue(rejected(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", s("crafting_open", true, "crafting_filtering", false, "furnace_open", false,
-                "furnace_filtering", true, "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true),
-                "recipes", List.of(), "to_highlight", Optional.of(List.of()))).contains("INIT"));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "item_sets", List.of(set, set), "stonecutter_recipes", List.of())).contains("twice"));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "item_sets", List.of(),
+                "stonecutter_recipes", List.of(cut.with("input", List.of())))).contains("empty"));
+        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "item_sets", List.of(), "stonecutter_recipes",
+                List.of(cut.with("option_display", shown.with("stack", ItemStack.EMPTY))))).contains("empty item"));
+        PacketStruct shaped = s("type", "minecraft:crafting_shaped", "width", 2, "height", 1,
+                "ingredients", List.of(s("type", "minecraft:tag", "tag", "minecraft:planks"), s("type", "minecraft:empty")),
+                "result", shown, "crafting_station", table);
+        var ghost = new org.domi.furnace.api.packet.clientbound.ClientboundPlaceGhostRecipePacket(3, shaped);
+        assertEquals(ghost, decode(Clientbound.PLACE_GHOST_RECIPE, hex(ghost)));
+        assertTrue(rejected(raw(Clientbound.PLACE_GHOST_RECIPE, "container_id", 3, "recipe_display", shaped.with("width", 3))).contains("width×height"));
+        PacketStruct contents = s("id", 7, "display", shaped, "group", Optional.of(0), "category", "minecraft:crafting_misc",
+                "crafting_requirements", Optional.of(List.of(List.of("minecraft:stone", "minecraft:dirt"))));
+        var add = g(Clientbound.RECIPE_BOOK_ADD, "entries", List.of(s("contents", contents, "flags", (byte) 3)), "replace", true);
+        assertEquals(add.fields(), ((GenericPacket) decode(Clientbound.RECIPE_BOOK_ADD, hex(add))).fields());
+        var remove = g(Clientbound.RECIPE_BOOK_REMOVE, "recipes", new int[] {1, 2});
+        assertArrayEquals(new int[] {1, 2}, (int[]) ((GenericPacket) decode(Clientbound.RECIPE_BOOK_REMOVE, hex(remove))).fields().get("recipes"));
+        var settings = g(Clientbound.RECIPE_BOOK_SETTINGS, "book_settings", s("crafting_open", true, "crafting_filtering", false,
+                "furnace_open", false, "furnace_filtering", true, "blast_furnace_open", true, "blast_furnace_filtering", true,
+                "smoker_open", false, "smoker_filtering", true));
+        assertEquals("0100000101010001", hex(settings));
         PacketStruct crit = s("name", "a", "obtained", Optional.empty());
         assertTrue(rejected(raw(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of(),
                 "progress", List.of(s("id", "x:a", "criteria", List.of(crit, crit))))).contains("twice"));
@@ -255,6 +279,40 @@ class GenericComplexPacketTest {
                 new ItemStack("minecraft:emerald", 1, Map.of(), Set.of("minecraft:max_stack_size")), "result", stone, "cost_b", Optional.empty(), "out_of_stock", false,
                 "uses", 0, "max_uses", 1, "xp", 0, "special_price_diff", 0, "price_multiplier", 0f, "demand", 0)),
                 "villager_level", 1, "villager_xp", 0, "show_progress", false, "can_restock", false)).contains("removed components"));
+    }
+
+    /** 바닐라 조합법 전부(서버가 만든 바이트)를 플러그인 코덱이 읽고 다시 쓰면 같은 바이트다. */
+    @Test
+    void vanillaRecipePacketsRoundTripThroughThePluginCodec() throws Exception {
+        Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
+        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
+        PackRepository repo = new PackRepository(root, null);
+        repo.reload();
+        repo.setSelected(List.of("vanilla"));
+        TagRegistries regs = new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
+        try (ResourceManager rm = repo.openResourceManager()) {
+            TagSet tags = TagSet.of(regs.loadAll(rm));
+            RecipeContext ctx = new RecipeContext() {
+                public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
+                public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
+                public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
+            };
+            RecipeManager m = RecipeManager.load(rm, ctx);
+            assertSameBytes(Clientbound.UPDATE_RECIPES, ByteBufUtil.hexDump(m.networkBody()));
+            ByteBuf add = Unpooled.buffer();
+            Types.writeVarInt(add, m.displays().size());
+            for (var d : m.displays()) {
+                d.write(add, ctx);
+                add.writeByte(3);
+            }
+            add.writeBoolean(true);
+            assertSameBytes(Clientbound.RECIPE_BOOK_ADD, ByteBufUtil.hexDump(add));
+        }
+    }
+
+    private void assertSameBytes(PacketType<?> t, String hex) {
+        org.domi.furnace.api.packet.Packet p = decode(t, hex);
+        assertEquals(hex, hex(p), t.toString());
     }
 
     // ------------------------------------------------------------------ 번들 구분자·서버 패킷
