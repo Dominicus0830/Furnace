@@ -576,6 +576,7 @@ ref net.minecraft.world.entity.vehicle.MinecartBehavior
 ref net.minecraft.world.entity.vehicle.OldMinecartBehavior
   <init>
 ref net.minecraft.world.entity.vehicle.NewMinecartBehavior
+  <init>
 ref net.minecraft.world.entity.vehicle.NewMinecartBehavior$MinecartStep
   <init>
   position()

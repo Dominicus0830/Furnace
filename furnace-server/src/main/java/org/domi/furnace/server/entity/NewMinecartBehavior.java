@@ -343,7 +343,7 @@ final class NewMinecartBehavior extends MinecartBehavior {
     }
 
     @Override
-    double getSlowdownFactor() { return minecart.isVehicle() || !minecart.slowWhenEmpty ? 0.997 : 0.975; }
+    double getSlowdownFactor() { return minecart.frictionState == 1 ? 1.0 : minecart.isVehicle() || !minecart.slowWhenEmpty ? 0.997 : 0.975; }
 
     private Vec3 position() { return new Vec3(minecart.x(), minecart.y(), minecart.z()); }
 

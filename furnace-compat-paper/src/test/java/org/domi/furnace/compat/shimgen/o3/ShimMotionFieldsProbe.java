@@ -101,6 +101,20 @@ public final class ShimMotionFieldsProbe {
         set(handle, "MinecartTNT$explosionPowerBase", 2.5F);
         check(out, "explosion power set", 2.5F, get(handle, "MinecartTNT$explosionPowerBase"));
         cart.remove();
+
+        // 새 광산 수레 실험을 켠 서버: 새 움직임 부품과 그 감속 계수
+        org.domi.furnace.server.data.FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:minecart_improvements"));
+        try {
+            ExplosiveMinecart improved = world.spawn(new Location(world, at.x() + 5.5, at.y() + 1, at.z() + 0.5), ExplosiveMinecart.class);
+            Object next = get(((CraftEntity) improved).getHandle(), "AbstractMinecart$behavior");
+            check(out, "improved cart behavior", "NewMinecartBehavior", next.getClass().getSimpleName());
+            check(out, "improved empty cart slows down", 0.975, call(next, "getSlowdownFactor"));
+            improved.setFrictionState(TriState.FALSE);
+            check(out, "improved frictionless cart", 1.0, call(next, "getSlowdownFactor"));
+            improved.remove();
+        } finally {
+            org.domi.furnace.server.data.FeatureFlags.install(org.domi.furnace.server.data.FeatureFlags.DEFAULT);
+        }
     }
 
     @SuppressWarnings("unchecked")
