@@ -6,6 +6,8 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 
@@ -54,7 +56,9 @@ public class PistonHeadBlock extends DirectionalBlock {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
-        if (canSurvive(state, level, pos)) level.neighborChanged(pos.relative(Dir.opposite(facing(state))), sourceBlock, sourcePos);
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
+        if (!canSurvive(state, level, pos)) return;
+        int back = Dir.opposite(facing(state));
+        level.neighborChanged(pos.relative(back), sourceBlock, ExperimentalRedstoneUtils.withFront(orientation, back));
     }
 }

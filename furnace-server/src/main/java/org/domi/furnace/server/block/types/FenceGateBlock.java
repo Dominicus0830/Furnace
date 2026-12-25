@@ -10,6 +10,7 @@ import org.domi.furnace.server.block.BlockSetType;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -81,7 +82,7 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         boolean signal = level.hasNeighborSignal(pos);
         if (POWERED.is(state) != signal) {
             level.setBlock(pos, OPEN.with(POWERED.with(state, signal), signal), 2);

@@ -191,12 +191,15 @@ public interface CauldronInteraction {
         }
 
         /** addDefaultInteractions: 용암·물·가루눈 양동이를 비워 그 가마솥(가득)으로. */
+        /** 바로 위 칸에 물이 있나 — 있으면 용암·가루눈을 붓지 못한다. */
+        private static boolean isUnderWater(BlockLevel level, Pos pos) { return org.domi.furnace.server.block.Fluids.isWater(level.getFluidState(pos.above())); }
+
         private static void addDefaultInteractions(Table t) {
-            t.put("lava_bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+            t.put("lava_bucket", (Sided) (state, level, pos, player, hand, stack, face) -> isUnderWater(level, pos) ? InteractionResult.CONSUME :
                     emptyBucket(level, pos, player, hand, stack, face, B.defaultState("lava_cauldron"), "minecraft:item.bucket.empty_lava"));
             t.put("water_bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
                     emptyBucket(level, pos, player, hand, stack, face, LayeredCauldronBlock.waterCauldronFull(), "minecraft:item.bucket.empty"));
-            t.put("powder_snow_bucket", (Sided) (state, level, pos, player, hand, stack, face) ->
+            t.put("powder_snow_bucket", (Sided) (state, level, pos, player, hand, stack, face) -> isUnderWater(level, pos) ? InteractionResult.CONSUME :
                     emptyBucket(level, pos, player, hand, stack, face, LEVEL.with(B.defaultState("powder_snow_cauldron"), 3), "minecraft:item.bucket.empty_powder_snow"));
         }
 

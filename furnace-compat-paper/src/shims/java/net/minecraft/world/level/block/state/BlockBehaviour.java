@@ -350,9 +350,10 @@ class BlockBehaviour {
 
         /** 바닐라 handleNeighborChanged: 이 블록의 neighborChanged 를 직접(갱신기·BlockPhysicsEvent 를 거치지 않는다 — 바닐라와 같다). */
         public void handleNeighborChanged(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Block sourceBlock,
-                                          net.minecraft.core.BlockPos sourcePos, boolean moved) {
+                                          net.minecraft.world.level.redstone.Orientation orientation, boolean moved) {
             org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.NEIGHBOR_CHANGED, furnaceStateId,
-                    sourceBlock.defaultBlockState().furnaceStateId(), moved ? 1 : 0, sourcePos.asLong(), "BlockState#handleNeighborChanged");
+                    sourceBlock.defaultBlockState().furnaceStateId(),
+                    org.domi.furnace.compat.nms.NmsNeighborUpdater.code(orientation) << 1 | (moved ? 1 : 0), 0L, "BlockState#handleNeighborChanged");
         }
 
         /** 바닐라 updateNeighbourShapes(level, pos, flags): 남은 깊이 512. */

@@ -139,6 +139,10 @@ public class BeehiveBlock extends BaseEntityBlock {
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
 
+    /** 폭발에 맞으면(윈드 차지처럼 부수지 않아도) 둘레의 벌이 화낸다. */
+    @Override
+    public void onExplosionHit(int state, BlockLevel level, Pos pos, org.domi.furnace.server.block.Explosion explosion) { angerNearbyBees(level, pos); }
+
     /** getDrops 의 폭발 쪽: TNT·크리퍼·위더 해골·위더·TNT 수레가 부수면 벌을 비상으로 내보낸다(Explosion 이 부른다). */
     public static void onExplodedBy(Object source, Object blockEntity, int state, BlockLevel level) {
         if (blockEntity instanceof BeehiveBlockEntity hive && (source instanceof org.domi.furnace.server.entity.PrimedTnt

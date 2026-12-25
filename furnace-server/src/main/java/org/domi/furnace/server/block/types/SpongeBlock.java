@@ -2,6 +2,7 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.entity.ItemStack;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -28,9 +29,9 @@ public class SpongeBlock extends BlockBehavior {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         tryAbsorbWater(level, pos);
-        super.neighborChanged(state, level, pos, sourceBlock, sourcePos, moved);
+        super.neighborChanged(state, level, pos, sourceBlock, orientation, moved);
     }
 
     protected void tryAbsorbWater(BlockLevel level, Pos pos) {

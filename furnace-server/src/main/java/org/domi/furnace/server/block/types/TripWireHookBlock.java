@@ -7,6 +7,8 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -129,8 +131,10 @@ public class TripWireHookBlock extends BlockBehavior {
     }
 
     private static void notifyNeighbors(int block, BlockLevel level, Pos pos, int dir) {
-        level.updateNeighborsAt(pos, block);
-        level.updateNeighborsAt(pos.relative(Dir.opposite(dir)), block);
+        int back = Dir.opposite(dir);
+        Orientation o = ExperimentalRedstoneUtils.initialOrientation(level, back, Dir.UP);
+        level.updateNeighborsAt(pos, block, o);
+        level.updateNeighborsAt(pos.relative(back), block, o);
     }
 
     @Override
@@ -138,10 +142,7 @@ public class TripWireHookBlock extends BlockBehavior {
         if (!moved && !B.is(newState, block)) {
             boolean attached = ATTACHED.is(state), powered = POWERED.is(state);
             if (attached || powered) calculateState(level, pos, state, true, false, -1, -1);
-            if (powered) {
-                level.updateNeighborsAt(pos, block);
-                level.updateNeighborsAt(pos.relative(Dir.opposite(facing(state))), block);
-            }
+            if (powered) notifyNeighbors(block, level, pos, facing(state));
             super.onRemove(state, level, pos, newState, moved);
         }
     }

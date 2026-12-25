@@ -10,6 +10,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.CollisionContext;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Fluids;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -76,7 +77,7 @@ public class LiquidBlock extends BlockBehavior {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (shouldSpreadLiquid(level, pos, state)) level.scheduleFluidTick(pos, Fluids.type(getFluidState(state)), tickDelay(level));
     }
 

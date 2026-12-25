@@ -125,7 +125,7 @@ public class Warden extends Monster implements VibrationSystem {
         return isDiggingOrEmerging() && !source.bypassesInvulnerability() || super.isInvulnerableTo(source);
     }
 
-    @Override public boolean ignoreExplosion() { return isDiggingOrEmerging(); }
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return isDiggingOrEmerging(); }
 
     @Override public boolean dampensVibrations() { return true; }
 
