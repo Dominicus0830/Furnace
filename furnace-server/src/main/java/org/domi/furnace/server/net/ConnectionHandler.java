@@ -4768,8 +4768,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         @Override public void setInventoryItem(int i, ItemStack s) { inv.set(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i), s); }
 
         @Override public org.domi.furnace.server.menu.EquipSlot equipmentSlotFor(ItemStack s) {
-            return org.domi.furnace.server.menu.EquipSlots.forItem(
-                    org.domi.furnace.server.item.ItemContext.installed() ? org.domi.furnace.server.item.ItemContext.name("minecraft:item", s.itemId()) : null);
+            return org.domi.furnace.server.menu.EquipSlots.forItem(s);
         }
 
         @Override public boolean hasBindingCurse(ItemStack s) {

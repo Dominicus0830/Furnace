@@ -264,7 +264,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public boolean isValidRepairItem(String tool, String repair) {
         int t = idOf("minecraft:item", normalize(tool)), r = idOf("minecraft:item", normalize(repair));
         if (t <= 0 || r <= 0) return false;
-        return org.domi.furnace.server.item.RepairMaterials.isValidRepairItem(
+        return org.domi.furnace.server.item.ItemTools.isValidRepairItem(
                 new org.domi.furnace.server.entity.ItemStack(t, 1), new org.domi.furnace.server.entity.ItemStack(r, 1));
     }
 

@@ -78,7 +78,13 @@ class SmithingMenuTest {
     }
 
     @Test
-    void resultCannotBeTakenWithoutRecipe() {
-        assertFalse(menu.getSlot(SmithingMenu.RESULT_SLOT).mayPickup(player));
+    void errorFlagShowsWhenThreeInputsMakeNothing() {   // hasRecipeError(데이터 0): 세 칸이 찼는데 결과가 없다
+        menu.getSlot(0).set(it("netherite_upgrade_smithing_template", 1));
+        menu.getSlot(1).set(it("iron_chestplate", 1));
+        assertEquals(0, menu.dataValue(0));
+        menu.getSlot(2).set(it("netherite_ingot", 1));
+        assertEquals(1, menu.dataValue(0));
+        menu.getSlot(1).set(it("diamond_sword", 1));
+        assertEquals(0, menu.dataValue(0));
     }
 }

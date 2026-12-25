@@ -17,8 +17,7 @@ public abstract class ContainerBackedMenu extends AbstractContainerMenu {
 
     /** 용기 칸 다음에 플레이어 주 인벤토리 3줄과 핫바를 붙인다. */
     protected final void addPlayerSlots(Container playerInventory) {
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     public Container container() { return container; }

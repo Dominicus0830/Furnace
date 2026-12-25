@@ -73,6 +73,12 @@ public abstract class AbstractContainerMenu {
         return slot;
     }
 
+    /** addStandardInventorySlots: 주 인벤토리 27칸 다음 핫바 9칸. */
+    protected void addStandardInventorySlots(Container inventory) {
+        for (int i = 9; i < 36; i++) addSlot(new Slot(inventory, i));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i));
+    }
+
     protected DataSlot addDataSlot(DataSlot data) {
         dataSlots.add(data);
         remoteDataSlots = Arrays.copyOf(remoteDataSlots, dataSlots.size());   // 바닐라 remoteDataSlots.add(0)
@@ -655,7 +661,7 @@ public abstract class AbstractContainerMenu {
     protected final void firePrepareResult(MenuPlayer player, Slot result) {
         ItemStack changed = player.prepareResult(this, result.getItem());
         if (changed == null) return;
-        result.set(changed);
+        result.container.set(result.containerIndex(), changed);   // 칸이 아니라 컨테이너에 바로 — 칸으로 쓰면 slotsChanged 가 다시 돈다
         broadcastChanges();
     }
 
