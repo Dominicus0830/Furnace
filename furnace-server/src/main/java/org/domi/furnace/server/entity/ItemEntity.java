@@ -64,10 +64,10 @@ public final class ItemEntity extends Entity {
         entityData.define(DATA_ITEM, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
     }
 
-    /** 바닐라 ItemEntity.getName: 커스텀 이름, 없으면 든 아이템의 번역 이름. */
+    /** 바닐라 ItemEntity.getName: 커스텀 이름, 없으면 든 아이템의 이름(ItemStack.getItemName). */
     @Override public org.domi.furnace.api.text.Text getName() {
         var n = getCustomName();
-        return n != null ? n : org.domi.furnace.api.text.Text.translatable(org.domi.furnace.server.item.ItemNames.descriptionId(getItem()));
+        return n != null ? n : org.domi.furnace.server.item.ItemNames.name(getItem());
     }
 
     public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ITEM); }

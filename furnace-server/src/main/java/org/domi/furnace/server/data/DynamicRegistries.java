@@ -33,7 +33,8 @@ public final class DynamicRegistries {
 
     /** 데이터 팩에서 읽는 동기화 레지스트리. */
     public static final List<String> DATA_DRIVEN = List.of(
-            "minecraft:banner_pattern", "minecraft:chat_type", "minecraft:enchantment", "minecraft:jukebox_song", "minecraft:painting_variant",
+            "minecraft:banner_pattern", "minecraft:chat_type", "minecraft:enchantment", "minecraft:instrument", "minecraft:jukebox_song",
+            "minecraft:painting_variant",
             "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:wolf_variant");
 
     /** 플러그인이 부트스트랩 훅으로 더한 항목(데이터 팩 JSON 과 같은 꼴). 같은 id 의 데이터 팩 파일이 있으면 그쪽이 이긴다. */
@@ -263,6 +264,11 @@ public final class DynamicRegistries {
             case "minecraft:trim_material" -> req(o, "asset_name", "ingredient", "item_model_index", "description");
             case "minecraft:trim_pattern" -> req(o, "asset_id", "template_item", "description");
             case "minecraft:jukebox_song" -> req(o, "sound_event", "description", "length_in_seconds", "comparator_output");
+            case "minecraft:instrument" -> {
+                String e = req(o, "sound_event", "use_duration", "range", "description");
+                if (e == null) e = positive(o, "use_duration");
+                yield e == null ? positive(o, "range") : e;
+            }
             default -> null;
         };
     }
@@ -270,6 +276,16 @@ public final class DynamicRegistries {
     private static String req(JsonObject o, String... keys) {
         for (String k : keys) if (!o.has(k) || o.get(k).isJsonNull()) return "No key " + k + " in MapLike";
         return null;
+    }
+
+    /** ExtraCodecs.POSITIVE_FLOAT. */
+    private static String positive(JsonObject o, String key) {
+        try {
+            float v = o.get(key).getAsFloat();
+            return v > 0.0F ? null : "Value must be positive: " + v;
+        } catch (RuntimeException e) {
+            return "Not a number: " + o.get(key);
+        }
     }
 
     private static String range(JsonObject o, String key, int min, int max) {
