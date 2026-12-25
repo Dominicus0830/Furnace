@@ -329,6 +329,13 @@ d80b83e4550d	5fb9e147c0e4	옮김	사람	entity.Chicken#getExperienceReward
 a1c25b65b49a	a8f85b3fa5dc	옮김	사람	entity.Consumables#emitParticlesAndSounds
 a78d6ace30de	84ad92f91a1c	옮김	사람	entity.Consumables#emitParticlesAndSounds
 db41209d3fa7	94871a5e65fc	옮김	이름	entity.Consumables#emitParticlesAndSounds
+db41209d3fa7	94871a5e65fc	옮김	이름	entity.Consumables#emitParticlesAndSounds
+2daa8fa71cd4	22bfb07771a8	옮김	사람	entity.Consumables#sound
+7fe940c2c085	ea71b07f651d	옮김	사람	entity.Consumables#sound
+97d06d121c26	6d660d25b4a1	옮김	사람	entity.Consumables#sound
+98a1f7087d22	81a6dc5d88c3	옮김	사람	entity.Consumables#sound
+a1c25b65b49a	a8f85b3fa5dc	옮김	사람	entity.Consumables#sound
+a78d6ace30de	84ad92f91a1c	옮김	사람	entity.Consumables#sound
 bff34cb89394	94ae84315e73	옮김	이름	entity.Consumables#useTick
 ecb9849e947b	7fad6d4162c1	옮김	사람	entity.Consuming#tick
 f052acabd21b	63ee4478e18e	옮김	사람	entity.Consuming#tick,entity.PlayerVitals#eat
@@ -719,6 +726,7 @@ c26e466f0d19	055583496c94	옮김	사람	entity.MinecartFurnace#defineSynchedData
 07a292caeb68	f44c4bfdcdc4	옮김	이름	entity.MinecartFurnace#getMinecartType
 f166ae33cecd	c263ac60fa72	옮김	이름	entity.MinecartFurnace#interact
 807630cf7e9c	cf4bbc1097fb	옮김	이름	entity.MinecartFurnace#readAdditionalSaveData
+2a70d52e76c9	87e3af8e0540	옮김	이름	entity.MinecartFurnace#tick
 5fa1a6a56e12	e2cda573571a	옮김	이름	entity.MinecartFurnace#tick
 1602373ff231	33aa8efd9846	옮김	이름	entity.MinecartHopper#<init>
 734b26b12698	f9d00917225e	옮김	이름	entity.MinecartHopper#<init>
@@ -821,6 +829,7 @@ f818c244c981	b21fb3bd18e7	옮김	이름	entity.NeutralMob#playerDied
 e72da245bb68	b62da8646642	옮김	이름	entity.Ocelot#getBreedOffspring
 8844f9d93739	cc8e496ebad9	옮김	사람	entity.Ocelot#interact
 38b01b572d70	0ab2139592e3	옮김	사람	entity.OldMinecartBehavior#moveAlongTrack
+20f5048a1665	76042f1cbe93	옮김	이름	entity.OldMinecartBehavior#getPos
 e4b6959a2257	002e2003d471	옮김	이름	entity.OldMinecartBehavior#moveAlongTrack
 b5e38efd1fe2	18cb5531dc47	옮김	이름	entity.OminousItemSpawner#spawnItem
 191a74b7df8c	33f0bb682a6d	옮김	사람	entity.OminousItemSpawner#tick
@@ -924,6 +933,7 @@ a085be7b653d	25717fbc34da	옮김	사람	entity.PiglinBruteAi#initFightActivity
 b60a2f0803a1	56ab9e2f81cd	옮김	이름	entity.Pillager#pickUpItem
 4095fc194101	d7fb47f1dae1	옮김	사람	entity.Pillager#registerGoals
 f6245962b3a5	fa7983bc6724	옮김	이름	entity.Player#giveExperienceLevels
+470ab14e30df	84681ab4e9fa	옮김	사람	entity.Player#hurtArmor
 758efaaa46d5	d53cdcbf204e	옮김	사람	entity.Player#sendSystemMessage
 7a7478b1a012	af95f4dc64d6	옮김	사람	entity.PlayerInventory
 c037e8f2bc79	832c346a3022	옮김	사람	entity.PlayerMelee#attack
@@ -953,6 +963,12 @@ b9a22ca838df	f76acb7f9fb7	옮김	사람	entity.Projectile
 01b45992ef6b	a83bce00641b	옮김	이름	entity.Projectile#deflect
 815f0a5a9b55	3dc7a8764df0	옮김	이름	entity.Projectile#getOwner
 1c4f87136b81	9816836f4cc9	옮김	이름	entity.Projectile#hitTargetOrDeflectSelf
+712b16ce0996	41cf48b6b916	옮김	사람	entity.Projectile#hurtBody
+9a2632e4f74c	636ff7e2b875	옮김	사람	entity.Projectile#hurtBody
+9ae6411b7516	41cf48b6b916	옮김	사람	entity.Projectile#hurtBody
+ac2cab01917f	41cf48b6b916	옮김	사람	entity.Projectile#hurtBody
+b30efadd7ca2	41cf48b6b916	옮김	사람	entity.Projectile#hurtBody
+c8f3605e7958	41cf48b6b916	옮김	주석	entity.Projectile#hurtBody
 12ed07bc3bf1	0187636877e3	옮김	이름	entity.Projectile#readAdditionalSaveData
 d649b3f14428	022b19245535	옮김	이름	entity.Pufferfish#<clinit>
 ecf6add4fddf	1470233b3060	옮김	이름	entity.Pufferfish#aiStep

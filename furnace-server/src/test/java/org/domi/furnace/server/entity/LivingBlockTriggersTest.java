@@ -239,7 +239,7 @@ class LivingBlockTriggersTest {
         var r = (LegacyRandomSource) level.random();
         long before = r.rawState();
         B.behavior(s).entityInside(s, level, honey, e);
-        assertEquals((-0.05 - 0.08) * 0.98F, e.vy(), 0.0, type + ": 미끄럼 이동(이 틱의 중력·마찰까지 넣은 값)");
+        assertEquals((-0.05 - 0.08) * 0.98F, e.vy(), 0.0, type + ": 미끄럼 이동(이 틱의 중력·마찰까지 든 값)");
         long after = r.rawState();
         var replay = new LegacyRandomSource(0);
         replay.restoreState(before, false, 0);

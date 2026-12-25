@@ -14,7 +14,7 @@ import org.domi.furnace.server.world.gameevent.GameEventContext;
 
 public final class PlayerMovementEmission {
 
-    public float walkDist, moveDist, flyDist, nextStep = 1.0F;
+    public float moveDist, flyDist, nextStep = 1.0F;
 
     /** Entity.crystalSoundIntensity·lastCrystalSoundPlayTick: 자수정 군집 위를 걸을 때 울림 소리의 세기와 마지막으로 울린 틱. */
     private float crystalSoundIntensity;
@@ -40,12 +40,11 @@ public final class PlayerMovementEmission {
         boolean flying = p.vitals().isFlying();
         // Player.getMovementEmission: 날거나 땅에서 웅크리면 NONE
         if (flying || onGround && p.sneaking()) return;
-        flyDist += (float) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.6);
         Pos onPos = new Pos(Entity.floor(x), Entity.floor(y - 1.0E-5F), Entity.floor(z));
         int onState = level.getBlockState(onPos);
-        double ey = climbable(onState) ? dy : 0.0;
-        walkDist += (float) Math.sqrt(dx * dx + dz * dz) * 0.6F;
-        moveDist += (float) Math.sqrt(dx * dx + ey * ey + dz * dz) * 0.6F;
+        float moved = (float) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.6F), walked = (float) (Math.sqrt(dx * dx + dz * dz) * 0.6F);
+        moveDist += climbable(onState) ? moved : walked;
+        flyDist += moved;
         if (moveDist > nextStep && !B.isAir(onState)) {
             boolean same = onPos.equals(legacy);
             boolean any = effects(level, p, x, y, z, legacy, legacyState, true, same, onGround, dy, inWater, motion);

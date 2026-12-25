@@ -28,6 +28,13 @@ class ThrowItemsTest {
         return p;
     }
 
+    /** 던진 플레이어가 서버에 접속해 있는 레벨 — 진주는 주인을 UUID 로 찾는다. */
+    private static BlockPlacementTest.TestLevel levelOf(Player p) {
+        return new BlockPlacementTest.TestLevel() {
+            @Override public Player onlinePlayer(java.util.UUID id) { return id.equals(p.uuid()) ? p : null; }
+        };
+    }
+
     private static ItemStack stack(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", name), n); }
 
     private static PlayerActor use(BlockPlacementTest.TestLevel level, Player p, ItemStack held, Object[] result) {
@@ -109,13 +116,16 @@ class ThrowItemsTest {
 
     @Test
     void enderPearlTeleportsPlayerAndHurtsByFive() {
-        var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
+        var level = levelOf(p);
         double[][] target = new double[1][];
         p.teleporter(t -> target[0] = t);
         float before = p.vitals().health();
         use(level, p, stack("ender_pearl", 2), new Object[1]);
-        for (int i = 0; i < 200 && target[0] == null; i++) level.tickEntities(k -> true);
+        for (int i = 0; i < 200 && target[0] == null; i++) {
+            level.tickEntities(k -> true);
+            p.runOwnerTasks();   // 옮기기는 주인 스레드의 일이다
+        }
         assertNotNull(target[0], "진주가 땅에 맞아 플레이어를 옮긴다");
         assertTrue(target[0][2] > 3.0, "앞쪽(+z)으로 날아갔다: " + target[0][2]);
         assertEquals(before - 5.0F, p.vitals().health(), 0.001F, "낙하 피해 5");
@@ -124,8 +134,8 @@ class ThrowItemsTest {
 
     @Test
     void enderPearlVanishesWhenOwnerIsDead() {
-        var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
+        var level = levelOf(p);
         double[][] target = new double[1][];
         p.teleporter(t -> target[0] = t);
         use(level, p, stack("ender_pearl", 2), new Object[1]);

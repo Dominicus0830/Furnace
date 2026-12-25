@@ -60,8 +60,9 @@ class EntityApiGapPart2Test {
             assertTrue(wolf.canUseEquipmentSlot(EquipmentSlot.BODY));          // 늑대 갑옷
             assertTrue(zombie.canUseEquipmentSlot(EquipmentSlot.HEAD));
             assertFalse(zombie.canUseEquipmentSlot(EquipmentSlot.BODY));        // Mob: body 만 불가
-            assertTrue(stand.canUseEquipmentSlot(EquipmentSlot.HEAD));
-            assertFalse(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND));     // 1.21.3: 팔이 없는 거치대는 손 칸이 막혀 있다
+            assertFalse(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND), "팔이 없으면 손 칸을 못 쓴다");
+            ((org.bukkit.entity.ArmorStand) stand).setArms(true);
+            assertTrue(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND));
             assertFalse(stand.canUseEquipmentSlot(EquipmentSlot.BODY));
             return null;
         });

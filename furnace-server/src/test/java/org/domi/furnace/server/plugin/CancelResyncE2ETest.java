@@ -995,7 +995,7 @@ class CancelResyncE2ETest {
         on(PlayerItemConsumeEvent.class, e -> { log.add(1); e.setCancelled(true); });
         useItem(0, 4);
         until(() -> !log.isEmpty(), "먹기 이벤트(약 32틱)");
-        await(ContainerSetContent.ID, k -> true, "인벤토리 전체 재전송");   // Paper LivingEntity.completeUsingItem: 취소면 updateInventory
+        await(ContainerSetContent.ID, k -> true, "인벤토리 전체 재전송");   // 1.21.3 Paper: updateInventory()
         assertEquals(3, count(HOT0));
         assertEquals(10, p.vitals().foodLevel(), "허기 상태가 바뀌지 않았다");
     }

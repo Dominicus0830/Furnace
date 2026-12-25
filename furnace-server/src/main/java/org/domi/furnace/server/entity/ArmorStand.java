@@ -108,7 +108,7 @@ public class ArmorStand extends LivingEntity {
         }
     }
 
-    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.BODY; }
+    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.BODY && !isDisabled(slot); }
 
     // ------------------------------------------------------------------ 투명
 
@@ -235,31 +235,31 @@ public class ArmorStand extends LivingEntity {
         ItemStack held = inv.get(ws);
         if (isMarker() || held.itemId() == ItemContext.id("minecraft:item", "minecraft:name_tag")) return false;
         if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return true;
-        EquipmentSlot target = Mob.equipmentSlotFor(held);
+        EquipmentSlot target = DispenserEquip.slotFor(this, held);
         if (held.isEmpty()) {
             EquipmentSlot byHeight = slotAt(hitY);
             // 손이 비었으면 높이로 고른 칸을 시도하고, 막혔으면 빈 손 기본 칸(주 손)을 쓴다
             EquipmentSlot chosen = isDisabled(byHeight) ? target : byHeight;
-            return canUseSlot(chosen) && swapSlot(p, chosen, held, ws, hand);
+            return hasItemInSlot(chosen) && swapSlot(p, chosen, held, ws, hand);
         }
         if (isDisabled(target)) return false;
-        if (target.type() == EquipmentSlot.Type.HAND && !showArms()) return false;
         return swapSlot(p, target, held, ws, hand);
     }
 
+    /** getClickedSlot: 배율을 나눈 높이가 가리키는, 아이템이 든 칸. */
     private EquipmentSlot slotAt(double hitY) {
         EquipmentSlot r = EquipmentSlot.MAINHAND;
         boolean small = isSmall();
-        double d = hitY;
-        if (d >= 0.1 && d < 0.1 + (small ? 0.8 : 0.45) && canUseSlot(EquipmentSlot.FEET)) r = EquipmentSlot.FEET;
-        else if (d >= 0.9 + (small ? 0.3 : 0.0) && d < 0.9 + (small ? 1.0 : 0.7) && canUseSlot(EquipmentSlot.CHEST)) r = EquipmentSlot.CHEST;
-        else if (d >= 0.4 && d < 0.4 + (small ? 1.0 : 0.8) && canUseSlot(EquipmentSlot.LEGS)) r = EquipmentSlot.LEGS;
-        else if (d >= 1.6 && canUseSlot(EquipmentSlot.HEAD)) r = EquipmentSlot.HEAD;
-        else if (!canUseSlot(EquipmentSlot.MAINHAND) && canUseSlot(EquipmentSlot.OFFHAND)) r = EquipmentSlot.OFFHAND;
+        double d = hitY / ((float) attributeValue(org.domi.furnace.server.attribute.Attribute.SCALE) * (small ? 0.5F : 1.0F));
+        if (d >= 0.1 && d < 0.1 + (small ? 0.8 : 0.45) && hasItemInSlot(EquipmentSlot.FEET)) r = EquipmentSlot.FEET;
+        else if (d >= 0.9 + (small ? 0.3 : 0.0) && d < 0.9 + (small ? 1.0 : 0.7) && hasItemInSlot(EquipmentSlot.CHEST)) r = EquipmentSlot.CHEST;
+        else if (d >= 0.4 && d < 0.4 + (small ? 1.0 : 0.8) && hasItemInSlot(EquipmentSlot.LEGS)) r = EquipmentSlot.LEGS;
+        else if (d >= 1.6 && hasItemInSlot(EquipmentSlot.HEAD)) r = EquipmentSlot.HEAD;
+        else if (!hasItemInSlot(EquipmentSlot.MAINHAND) && hasItemInSlot(EquipmentSlot.OFFHAND)) r = EquipmentSlot.OFFHAND;
         return r;
     }
 
-    public boolean isSlotDisabled(EquipmentSlot slot) { return isDisabled(slot); }
+    private boolean hasItemInSlot(EquipmentSlot slot) { return !getItemBySlot(slot).isEmpty(); }
 
     private boolean isDisabled(EquipmentSlot slot) {
         return (disabledSlots & 1 << slotBit(slot)) != 0 || slot.type() == EquipmentSlot.Type.HAND && !showArms();

@@ -472,15 +472,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public boolean wantsToPickUp(ItemStack stack) { return canHoldItem(stack); }
 
     /** Mob.getEquipmentSlotForItem: 이름으로 방어구 칸을 고르고 나머지는 주 손. */
-    public static EquipmentSlot equipmentSlotFor(ItemStack stack) {
-        String n = org.domi.furnace.server.item.ItemTools.itemName(stack);
-        if (n.endsWith("_helmet") || n.equals("minecraft:carved_pumpkin") || n.endsWith("_head") || n.endsWith("_skull")) return EquipmentSlot.HEAD;
-        if (n.endsWith("_chestplate") || n.equals("minecraft:elytra")) return EquipmentSlot.CHEST;
-        if (n.endsWith("_leggings")) return EquipmentSlot.LEGS;
-        if (n.endsWith("_boots")) return EquipmentSlot.FEET;
-        if (n.equals("minecraft:shield")) return EquipmentSlot.OFFHAND;
-        return EquipmentSlot.MAINHAND;
-    }
+    public final EquipmentSlot equipmentSlotFor(ItemStack stack) { return DispenserEquip.slotFor(this, stack); }
 
     /**
      * EquipmentUser.equip(EquipmentTable): 장비 전리품 표({loot_table, slot_drop_chances?})를 몹 위치·몹 자신으로(시드 0) 평가해, 나온 아이템마다

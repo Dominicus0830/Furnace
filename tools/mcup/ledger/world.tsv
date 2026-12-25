@@ -196,11 +196,14 @@ e6ea262ffc75	ddb46a1ca390	옮김	사람	entity.PlayerVitals
 4e7c86124107	1d1c052a5bf4	옮김	주석	entity.PlayerVitals#hurt
 32a77a25cd6f	2f2a9a402d1a	옮김	사람	entity.PlayerVitals#tellNeutralMobsThatIDied
 82d9b36fd635	8e3732e4f533	옮김	사람	entity.PlayerVitals#tick,map.MapItems#tick
+32c31a6ab18c	fa81fa193c9a	옮김	이름	entity.TeleportTransition
+39b1f6155807	095b4061f6c3	옮김	이름	entity.TeleportTransition
 4e4c256fe115	949ab202dd04	옮김	사람	entity.TeleportTransition
 593f3cb688d4	a8a92be729c3	옮김	사람	entity.TeleportTransition
 60d1f10995bb	290f4574fd30	옮김	사람	entity.TeleportTransition
 6ce10e19c0ea	a51a65f1144b	옮김	사람	entity.TeleportTransition
 6e13dd9d1687	ed8cf317bc82	옮김	사람	entity.TeleportTransition
+7da0bb8eab86	583daedd4c76	옮김	이름	entity.TeleportTransition
 8ae0027490a9	3fd3041bc19c	옮김	사람	entity.TeleportTransition
 928aa0db47da	9385e4278454	옮김	사람	entity.TeleportTransition
 eb2d0dfd0119	20bec549d461	옮김	사람	entity.TeleportTransition
@@ -558,7 +561,9 @@ fcd7cdf9d415	052e7dac6142	옮김	사람	world.Region,block.ChunkLevel
 96d3126e6d80	96f8aaf3d45d	옮김	사람	world.RegionLevel
 b8bbfeeb004f	4d820f9122b1	옮김	사람	world.RegionLevel
 e36255f4c327	f1de1d3cc605	옮김	사람	world.RegionLevel
+28415d2748ed	28435b42b1aa	옮김	이름	world.RespawnFinder
 40e7aaede491	33c72c961826	옮김	사람	world.RespawnFinder
+7148006064c1	9fc5277290ca	옮김	이름	world.RespawnFinder
 8656da1a26b5	b61be000e3f6	옮김	사람	world.RespawnFinder
 be37b52118fa	05f1a83f6e40	옮김	사람	world.RespawnFinder#find
 084ddd802971	54cceb6c367e	옮김	이름	world.RespawnFinder#findRespawnAndUseSpawnBlock
@@ -1019,6 +1024,7 @@ e27b2ea60f0b	e0b39c4c0d0c	해당없음	사람	1.13 이전 청크를 올릴 때�
 6f149c113a6a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6f5c8d630e88	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7148006064c1	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6b2e49908ca3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 71d08a620d76	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7731bbaaa251	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7b8c7f3b9d8e	-	해당없음	사람	1.21.3 에서 사라져 정리함
