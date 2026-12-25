@@ -367,23 +367,30 @@ class PluginRecipeApiTest {
         core.world().playerOnline(p);
         var reg = host.recipes();
         p.awardRecipes(List.of(ResourceId.parse("minecraft:stick")), rm());
-        sent(ch);   // 비운다
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_RECIPE_BOOK_ADD), sent(ch).stream().map(Sent::id).toList(), "배운 것은 ADD");
+        var full = List.of(UpdateRecipes.ID, PacketIds.PLAY_CLIENTBOUND_RECIPE_BOOK_SETTINGS, PacketIds.PLAY_CLIENTBOUND_RECIPE_BOOK_ADD);
 
         reg.register(plugin, "myplugin:bones", sample());
         var sent = sent(ch);
-        assertEquals(1, sent.size());
-        assertEquals(UpdateRecipes.ID, sent.get(0).id());
+        assertEquals(full, sent.stream().map(Sent::id).toList(), "목록을 다시 보내고 책을 새로 채운다(표시 번호가 바뀔 수 있다)");
         byte[] body = new byte[sent.get(0).body().readableBytes()];
         sent.get(0).body().readBytes(body);
         assertArrayEquals(rm().networkBody(), body, "보낸 목록은 지금 표와 같다");
-        assertTrue(new String(body, java.nio.charset.StandardCharsets.UTF_8).contains("myplugin:bones"));
+        assertNotNull(rm().displayOf(ResourceId.parse("myplugin:bones")), "플러그인 조합법에도 표시가 있다");
 
         reg.remove("minecraft:stick");
         var after = sent(ch);
-        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_RECIPE_BOOK_REMOVE, UpdateRecipes.ID), after.stream().map(Sent::id).toList(), "잊게 한 뒤 목록을 보낸다");
+        assertEquals(full, after.stream().map(Sent::id).toList());
+        assertEquals(0, Types.readVarInt(after.get(2).body()), "잊은 것은 새로 채운 책에 없다");
         assertFalse(p.recipeBook().contains(ResourceId.parse("minecraft:stick")));
-        reg.remove("minecraft:stone_pickaxe");   // 모르던 레시피는 레시피 북 패킷 없이 목록만
-        assertEquals(List.of(UpdateRecipes.ID), sent(ch).stream().map(Sent::id).toList());
+
+        p.awardRecipes(List.of(ResourceId.parse("myplugin:bones")), rm());
+        sent(ch);
+        p.resetRecipes(List.of(ResourceId.parse("myplugin:bones")), rm());
+        var removed = sent(ch);
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_RECIPE_BOOK_REMOVE), removed.stream().map(Sent::id).toList());
+        assertEquals(1, Types.readVarInt(removed.get(0).body()));
+        assertEquals(rm().displayOf(ResourceId.parse("myplugin:bones")).id(), Types.readVarInt(removed.get(0).body()));
     }
 
     @Test
@@ -397,7 +404,7 @@ class PluginRecipeApiTest {
         assertEquals(1, p.awardRecipes(List.of(ResourceId.parse("myplugin:bones"), ResourceId.parse("myplugin:missing")), rm()));
         assertTrue(handle.hasDiscoveredRecipe("myplugin:bones"));
         assertTrue(handle.discoveredRecipes().contains("myplugin:bones"));   // Paper getDiscoveredRecipes
-        assertEquals(1, p.resetRecipes(List.of(ResourceId.parse("myplugin:bones"))));
+        assertEquals(1, p.resetRecipes(List.of(ResourceId.parse("myplugin:bones")), rm()));
         assertFalse(handle.hasDiscoveredRecipe("myplugin:bones"));
         assertFalse(handle.discoveredRecipes().contains("myplugin:bones"));
     }

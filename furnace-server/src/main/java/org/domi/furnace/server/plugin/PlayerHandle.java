@@ -1682,7 +1682,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         RegionFuture<Integer> f = new RegionFuture<>();
         p.runOnOwner(() -> {
             try {
-                f.complete(p.resetRecipes(ids));
+                f.complete(p.resetRecipes(ids, host.core().recipes()));
             } catch (Throwable t) {
                 f.completeExceptionally(t);
             }

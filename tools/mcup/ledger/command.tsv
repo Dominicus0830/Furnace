@@ -31,7 +31,7 @@ f851ac14ca02	e0804d923401	옮김	이름	command.builtin.PlaceCommand#placeStruct
 4b27bede98a4	8ca71785f9d3	옮김	이름	command.builtin.PlayerStateCommands#kill
 5c645f702d50	d41720ec404f	옮김	모양	command.builtin.PlayerStateCommands#registerExperience
 20e4b9dd2f13	3e26c42f13a9	옮김	주석	command.builtin.RecipeCommands#recipe
-d073cbb86980	15d4f6d924fb	옮김	이름	command.builtin.RecipeCommands#register
+d073cbb86980	4b07bce0160f	옮김	사람	command.builtin.RecipeCommands#register
 1aee1e81ee92	dc1a44739bca	옮김	이름	command.builtin.ScheduleCommand#<clinit>
 a7dd44b55109	a349c252dc2d	옮김	이름	command.builtin.ScheduleCommand#schedule
 5be41f6bda26	4407a0aac2fa	옮김	사람	command.builtin.ServerCommands

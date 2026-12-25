@@ -43,7 +43,7 @@ class PlaceRecipeTest {
         var entry = rm.craftingEntry(ResourceId.parse(recipe));
         menu.beginPlacingRecipe();
         try {
-            new ServerPlaceRecipe(menu, player, inv, (cid, r) -> ghosts.add(r.id().toString())).recipeClicked(entry, shift);
+            if (new ServerPlaceRecipe(menu, player, inv).recipeClicked(entry, shift)) ghosts.add(entry.id().toString());
         } finally {
             menu.finishPlacingRecipe(entry);
         }
@@ -93,5 +93,32 @@ class PlaceRecipeTest {
         assertTrue(table.getSlot(1).getItem().isEmpty());
         place(invMenu, "minecraft:crafting_table", false);
         for (int s : new int[]{1, 2, 3, 4}) assertEquals(1, invMenu.getSlot(s).getItem().count());
+    }
+
+    @Test
+    void furnaceMenuMovesIngredientToInputAndGhostsWhenMissing() {
+        var be = org.domi.furnace.server.block.entity.FurnaceBlockEntity.furnace(new org.domi.furnace.server.block.Pos(0, 0, 0),
+                org.domi.furnace.server.block.B.defaultState("minecraft:furnace"));
+        var furnace = new FurnaceMenu("minecraft:furnace", 2, invMenu.inventoryContainer(),
+                new org.domi.furnace.server.world.BlockEntityContainer(be) {   // 시험에는 region 이 없어 칸에 바로 쓴다
+                    @Override public void set(int i, ItemStack s) { be.items[i] = s; }
+
+                    @Override public void setChanged() { }
+                }, new int[] {0, 0, 0}, player);
+        var rm = player.recipes();
+        var id = ResourceId.parse("minecraft:iron_ingot_from_smelting_raw_iron");
+        var entry = new RecipeManager.CraftingEntry(id, rm.recipe(id));
+        player.known.add(id);
+        assertTrue(furnace.accepts(entry.recipe()));
+        assertFalse(furnace.accepts(rm.recipe(ResourceId.parse("minecraft:stick"))), "제작 조합법은 화로에 놓지 않는다");
+        inv.set(PlayerInventory.windowSlot(9), it("raw_iron", 5));
+        assertFalse(new ServerPlaceRecipe(furnace, player, inv).recipeClicked(entry, false));
+        assertEquals("minecraft:raw_ironx1", name(be.items[0]));
+        assertFalse(new ServerPlaceRecipe(furnace, player, inv).recipeClicked(entry, false));
+        assertEquals("minecraft:raw_ironx2", name(be.items[0]), "다시 누르면 한 개 더");
+        assertFalse(new ServerPlaceRecipe(furnace, player, inv).recipeClicked(entry, true));
+        assertEquals("minecraft:raw_ironx5", name(be.items[0]), "shift 는 전부");
+        be.items[0] = ItemStack.EMPTY;
+        assertTrue(new ServerPlaceRecipe(furnace, player, inv).recipeClicked(entry, false), "재료가 없으면 유령");
     }
 }

@@ -210,7 +210,7 @@ public final class ServerCore {
         var recipePacket = new org.domi.furnace.server.net.protocol.play.UpdateRecipes(recipes.networkBody());
         for (Player p : players()) {
             p.send(recipePacket);
-            p.send(p.recipeBook().settingsPacket());
+            p.sendRecipeBook(recipes);
         }
     }
 

@@ -6103,9 +6103,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     List<LootStack> loot = stacks(a.items());
                     yield adv -> adv.triggerFishing(rod, e, hookedItem, loot);
                 }
-                case "minecraft:channeled_lightning", "minecraft:killed_by_crossbow" -> {
+                case "minecraft:channeled_lightning", "minecraft:killed_by_arrow" -> {
                     List<LootEntity> victims = entities(a.entities());
-                    yield adv -> adv.triggerVictims(t, victims);
+                    LootStack weapon = stack(a.item());
+                    yield adv -> adv.triggerVictims(t, victims, weapon);
                 }
                 case "minecraft:bee_nest_destroyed" -> {
                     LootBlockState s = state(a.blockState());

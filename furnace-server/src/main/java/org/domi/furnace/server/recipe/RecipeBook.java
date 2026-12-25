@@ -2,6 +2,8 @@
 // 집합은 바닐라처럼 HashSet(ResourceId.hashCode = 바닐라 해시)이라 패킷·저장 순서도 바닐라와 같다.
 package org.domi.furnace.server.recipe;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -12,6 +14,9 @@ import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
+import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.play.RecipeBookAdd;
+import org.domi.furnace.server.net.protocol.play.RecipeBookRemove;
 import org.domi.furnace.server.net.protocol.play.RecipeBookSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,11 +66,49 @@ public final class RecipeBook {
     /** 바닐라 removeHighlight(recipe_book_seen_recipe). */
     public synchronized void removeHighlight(ResourceId id) { highlight.remove(id); }
 
-    /**
-     * 접속·/reload 때 보내는 책 설정(sendInitialRecipeBook 의 앞부분).
-     * TODO(1.21.3 레시피 묶음): 아는 레시피는 recipe_book_add 로 레시피 표시 정보를 실어 보낸다 — 표시 정보가 아직 없어 책이 빈 채로 보인다.
-     */
+    /** 책 설정(바닐라 sendInitialRecipeBook 의 앞부분). */
     public synchronized RecipeBookSettings settingsPacket() { return new RecipeBookSettings(settings()); }
+
+    /** 바닐라 sendInitialRecipeBook 의 뒷부분: 아는 레시피 전부를 새로 채운다(알림 없음, 강조는 남은 것만). */
+    public synchronized RecipeBookAdd initialPacket(RecipeManager recipes) {
+        List<RecipeDisplays.Entry> entries = new ArrayList<>(known.size());
+        for (ResourceId id : known) {
+            var e = recipes.displayOf(id);
+            if (e != null) entries.add(e);
+        }
+        return add(entries, recipes, e -> highlight.contains(e.recipe()) ? 2 : 0, true);
+    }
+
+    /** 바닐라 addRecipes 의 패킷: 방금 배운 것의 표시(알림·강조). 표시가 하나도 없으면 null. */
+    public synchronized RecipeBookAdd addPacket(List<ResourceId> added, RecipeManager recipes) {
+        List<RecipeDisplays.Entry> entries = new ArrayList<>(added.size());
+        for (ResourceId id : added) {
+            var e = recipes.displayOf(id);
+            if (e != null) entries.add(e);
+        }
+        return entries.isEmpty() ? null : add(entries, recipes, e -> (e.showNotification() ? 1 : 0) | 2, false);
+    }
+
+    /** 바닐라 removeRecipes 의 패킷: 잊은 것의 표시 번호. 하나도 없으면 null. */
+    public static RecipeBookRemove removePacket(List<ResourceId> removed, RecipeManager recipes) {
+        int[] ids = removed.stream().map(recipes::displayOf).filter(java.util.Objects::nonNull).mapToInt(RecipeDisplays.Entry::id).toArray();
+        return ids.length == 0 ? null : new RecipeBookRemove(ids);
+    }
+
+    private static RecipeBookAdd add(List<RecipeDisplays.Entry> entries, RecipeManager recipes,
+                                     java.util.function.ToIntFunction<RecipeDisplays.Entry> flags, boolean replace) {
+        ByteBuf buf = Unpooled.buffer();
+        Types.writeVarInt(buf, entries.size());
+        for (var e : entries) {
+            e.write(buf, recipes.context());
+            buf.writeByte(flags.applyAsInt(e));
+        }
+        buf.writeBoolean(replace);
+        byte[] body = new byte[buf.readableBytes()];
+        buf.readBytes(body);
+        buf.release();
+        return new RecipeBookAdd(body);
+    }
 
     /**
      * 바닐라 ServerRecipeBook.addRecipes — 모르는 일반 레시피만 배우고 강조한다(특수 레시피 제외).
@@ -86,7 +129,7 @@ public final class RecipeBook {
         return added;
     }
 
-    /** 바닐라 removeRecipes — 아는 것만 잊는다. 바닐라는 비어 있어도 REMOVE 패킷을 보낸다. */
+    /** 바닐라 removeRecipes — 아는 것만 잊는다. */
     public synchronized List<ResourceId> removeRecipes(Collection<ResourceId> ids) {
         List<ResourceId> removed = new ArrayList<>();
         for (ResourceId id : ids) {
@@ -153,7 +196,7 @@ public final class RecipeBook {
             if (id == null) {
                 log.error("Tried to load improperly formatted recipe: {} removed now.", s);
             } else if (recipes != null && recipes.recipe(id) == null) {
-                log.error("Tried to load unrecognized recipe: {} removed now.", id);
+                log.error("Tried to load unrecognized recipe: ResourceKey[minecraft:recipe / {}] removed now.", id);   // 1.21.3 은 ResourceKey 를 찍는다
             } else {
                 into.add(id);
             }

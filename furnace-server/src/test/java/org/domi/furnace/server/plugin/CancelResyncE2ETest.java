@@ -77,6 +77,7 @@ class CancelResyncE2ETest {
     private ServerCore core;
     private PluginHost host;
     private final TestPlugins.Gamma plugin = new TestPlugins.Gamma();
+    private final List<AutoCloseable> opened = new java.util.ArrayList<>();
     private EmbeddedChannel ch;
     private ConnectionHandler handler;
     private Player p;
@@ -112,6 +113,7 @@ class CancelResyncE2ETest {
         assertTrue(org.domi.furnace.server.entity.PlayerData.awaitIo(30, TimeUnit.SECONDS));
         host.close();
         sched.close();
+        for (AutoCloseable c : opened) c.close();
         TestServers.drainIoPools();
     }
 
@@ -638,8 +640,19 @@ class CancelResyncE2ETest {
         });
         on(org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent.class, e -> log.add(e.book() + " " + e.open() + " " + e.filtering() + " " + p.recipeBook().isOpen(1)));
         int place = org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLACE_RECIPE;
-        send(frame(place, b -> { b.writeByte(9); Types.writeString(b, "minecraft:stick"); b.writeBoolean(true); }));   // 열린 창이 아니면 묻지 않는다
-        send(frame(place, b -> { b.writeByte(0); Types.writeString(b, "minecraft:stick"); b.writeBoolean(true); }));
+        // 조합법 책은 표시 번호로 고르므로 조합법 데이터가 있어야 한다
+        var vanilla = java.nio.file.Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
+        org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.Files.isDirectory(vanilla.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
+        var packs = org.domi.furnace.server.data.DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
+                org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
+        opened.add(packs);
+        core.dataPacks(packs);
+        var stick = org.domi.furnace.server.data.ResourceId.parse("minecraft:stick");
+        p.recipeBook().addRecipes(List.of(stick), core.recipes());
+        int display = core.recipes().displayOf(stick).id();
+        send(frame(place, b -> { Types.writeVarInt(b, 9); Types.writeVarInt(b, display); b.writeBoolean(true); }));   // 열린 창이 아니면 묻지 않는다
+        send(frame(place, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, display); b.writeBoolean(true); }));
         send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RECIPE_BOOK_CHANGE_SETTINGS, b -> { Types.writeVarInt(b, 1); b.writeBoolean(true); b.writeBoolean(false); }));
         waitFor(log, 2);
         assertEquals(List.of("minecraft:stick true", "FURNACE true false false"), log, "설정은 바뀌기 직전에 알린다");
