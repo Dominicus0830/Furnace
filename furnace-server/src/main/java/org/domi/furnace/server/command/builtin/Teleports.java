@@ -82,16 +82,21 @@ public final class Teleports {
                     if (entityEvent && !e.isRemoved()) to = e.level().gameEvents().entityTeleport(e, to);
                     if (e.isRemoved() || to == null) {
                         done.complete(null);
-                    } else if (!to.dimension().equals(e.dimensionKey())) {
+                        return;
+                    }
+                    // 바닐라 performTeleport: 상대 축은 대상의 지금 값과의 차이로 — 차원을 건널 때도 같다(탄 플레이어에게도 상대 회전 깃발이 간다)
+                    final int rel = to.equals(requested) ? relatives : relatives & Relative.DELTA;
+                    final double tx = (rel & Relative.X) != 0 ? to.x() - e.x() : to.x();
+                    final double ty = (rel & Relative.Y) != 0 ? to.y() - e.y() : to.y();
+                    final double tz = (rel & Relative.Z) != 0 ? to.z() - e.z() : to.z();
+                    final float tYaw = (rel & Relative.Y_ROT) != 0 ? wrapDegrees(to.yaw() - e.yRot()) : to.yaw();
+                    final float tPitch = (rel & Relative.X_ROT) != 0 ? wrapDegrees(to.pitch() - e.xRot()) : to.pitch();
+                    if (!to.dimension().equals(e.dimensionKey())) {
                         if (source.getServer().world(to.dimension()) == null
-                                || !e.teleportAcross(to.dimension(), new TeleportTransition(null, to.x(), to.y(), to.z(), to.yaw(),
-                                        Math.clamp(to.pitch(), -90.0F, 90.0F), relatives & Relative.DELTA), () -> done.complete(null))) done.complete(null);
+                                || !e.teleportAcross(to.dimension(), new TeleportTransition(null, tx, ty, tz, tYaw,
+                                        (rel & Relative.X_ROT) != 0 ? tPitch : Math.clamp(tPitch, -90.0F, 90.0F), rel), () -> done.complete(null))) done.complete(null);
                     } else {
-                        int rel = to.equals(requested) ? relatives : relatives & Relative.DELTA;
-                        e.teleportSameLevel((rel & Relative.X) != 0 ? to.x() - e.x() : to.x(), (rel & Relative.Y) != 0 ? to.y() - e.y() : to.y(),
-                                (rel & Relative.Z) != 0 ? to.z() - e.z() : to.z(), rel,
-                                (rel & Relative.Y_ROT) != 0 ? wrapDegrees(to.yaw() - e.yRot()) : to.yaw(),
-                                (rel & Relative.X_ROT) != 0 ? wrapDegrees(to.pitch() - e.xRot()) : to.pitch());
+                        e.teleportSameLevel(tx, ty, tz, rel, tYaw, tPitch);
                         if (!(e instanceof LivingEntity le && le.isFallFlyingFlag())) {
                             e.setDeltaMovement(e.vx(), 0.0, e.vz());
                             e.setOnGround(true);

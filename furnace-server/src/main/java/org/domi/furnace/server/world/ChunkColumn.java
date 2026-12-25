@@ -711,6 +711,22 @@ public final class ChunkColumn {
 
     public void freshlyGenerated(boolean v) { this.freshlyGenerated = v; }
 
+    /** 동물을 놓을 때 쓸 레벨 난수(바닐라 WorldGenRegion.getRandom — 시드와 청크로 정해진다). 없으면 null. */
+    private org.domi.furnace.server.block.RandomSource spawnRandom;
+
+    /** 생성기가 동물을 놓을 청크로 표시한다. */
+    public void spawnsOriginalMobs(org.domi.furnace.server.block.RandomSource levelRandom) {
+        this.freshlyGenerated = true;
+        this.spawnRandom = levelRandom;
+    }
+
+    /** 표시된 레벨 난수를 꺼내고 지운다. */
+    public org.domi.furnace.server.block.RandomSource takeSpawnRandom() {
+        var r = spawnRandom;
+        spawnRandom = null;
+        return r;
+    }
+
     private boolean lightPrecomputed;
 
     /** 빛을 생성 스레드에서 미리 계산해 뒀다(이웃과 가장자리만 맞추면 된다). */
