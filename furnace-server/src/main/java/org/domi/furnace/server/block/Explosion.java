@@ -62,7 +62,10 @@ public final class Explosion {
         public WindCalculator(Float knockback) { this.knockback = knockback; }
         @Override public Float blockResistance(int state) { return B.isTag(state, "minecraft:blocks_wind_charge_explosions") ? 3600000.0F : -2.0F; }
         @Override public boolean shouldDamageEntity(Entity e) { return false; }
-        @Override public float knockbackMultiplier(Object e) { return knockback == null ? 1.0F : knockback; }
+        /** SimpleExplosionDamageCalculator: 나는 플레이어는 밀리지 않는다. */
+        @Override public float knockbackMultiplier(Object e) {
+            return e instanceof Player p && p.vitals().isFlying() ? 0.0F : knockback == null ? 1.0F : knockback;
+        }
     }
 
     private Calculator calculator;
@@ -246,7 +249,11 @@ public final class Explosion {
     /** 블록 처리 방식 이름(KEEP·DESTROY·DESTROY_WITH_DECAY·TRIGGER_BLOCK) — 플러그인 BlockExplodeEvent 가 읽는다. */
     public String interactionName() { return interaction.name(); }
 
-    public boolean canTriggerBlocks() { return interaction == BlockInteraction.TRIGGER_BLOCK; }
+    /** 윈드 차지가 버튼·문을 움직이는가. 브리즈의 것은 mobGriefing 이 켜져 있어야 한다. */
+    public boolean canTriggerBlocks() {
+        if (interaction != BlockInteraction.TRIGGER_BLOCK) return false;
+        return !(source instanceof org.domi.furnace.server.entity.BreezeWindCharge) || level.gameRule("mobGriefing");
+    }
 
     public List<Pos> toBlow() {
         if (airCells >= 0) replayAirRays();
@@ -820,6 +827,7 @@ public final class Explosion {
         }
         if (breaking) {
             List<Object[]> drops = new ArrayList<>();   // {ItemStack, Pos}
+            boolean byPlayer = !toBlow.isEmpty() && indirectSourceEntity() instanceof Player;
             for (Pos pos : toBlow) {
                 int state = level.getBlockState(pos);
                 if (BlockInfo.get().isAir(state)) continue;
@@ -831,6 +839,7 @@ public final class Explosion {
                 if (b.dropFromExplosion() && !interactionTriggerOnly()) {
                     Object be = level.getBlockEntity(pos);
                     Float rad = yield < 1.0F ? 1.0F / yield : null;   // Paper BlockBehaviour.onExplosionHit: yield < 1 일 때만 EXPLOSION_RADIUS = 1/yield
+                    b.spawnAfterBreak(state, level, pos, ItemStack.EMPTY, byPlayer);   // 숨은 좀벌레, 플레이어가 일으켰으면 경험치
                     org.domi.furnace.server.block.types.BeehiveBlock.onExplodedBy(source, be, state, level);   // 바닐라 BeehiveBlock.getDrops 의 this_entity 검사
                     for (ItemStack s : b.getDrops(state, level, pos, be, null, ItemStack.EMPTY, rad)) addOrAppendStack(drops, s, pos);
                 }
@@ -883,20 +892,17 @@ public final class Explosion {
         }
     }
 
-    /** Explosion.addOrAppendStack: 같은 종류면 한 스택으로 합친다(최대 16). */
-    private static void addOrAppendStack(List<Object[]> drops, ItemStack stack, Pos pos) {
+    /** Explosion.addOrAppendStack: 두 스택을 합쳐 한 스택에 들어갈 때만(ItemEntity.areMergable) 16개까지 합치고, 남으면 다음 스택을 본다. */
+    static void addOrAppendStack(List<Object[]> drops, ItemStack stack, Pos pos) {
+        if (stack.isEmpty()) return;   // Paper
+        int max = org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack);
         for (Object[] d : drops) {
             ItemStack s = (ItemStack) d[0];
-            if (s.sameItemSameComponents(stack)) {
-                int max = org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(s);
-                int can = Math.min(16, max) - s.count();
-                int add = Math.min(stack.count(), Math.max(can, 0));
-                if (add > 0) {
-                    d[0] = s.withCount(s.count() + add);
-                    stack = stack.withCount(stack.count() - add);
-                    if (stack.isEmpty()) return;
-                }
-            }
+            if (s.count() + stack.count() > max || !s.sameItemSameComponents(stack)) continue;
+            int moved = Math.min(Math.min(max, 16) - s.count(), stack.count());
+            d[0] = s.withCount(s.count() + moved);
+            stack = stack.withCount(stack.count() - moved);
+            if (stack.isEmpty()) return;
         }
         drops.add(new Object[] {stack, pos});
     }
