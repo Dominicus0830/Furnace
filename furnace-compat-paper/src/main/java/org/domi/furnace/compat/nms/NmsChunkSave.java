@@ -16,6 +16,7 @@ public final class NmsChunkSave {
 
     private NmsChunkSave() {}
 
+    @org.domi.furnace.compat.nms.link.LinkTarget(check = "read=any")
     public static SerializableChunkData copyOf(ServerLevel level, ChunkAccess chunk) {
         var w = level.getWorld().furnaceHandle();
         ChunkPos p = chunk.getPos();
