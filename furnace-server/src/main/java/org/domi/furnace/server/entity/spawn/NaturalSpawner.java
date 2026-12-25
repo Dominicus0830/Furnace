@@ -450,9 +450,9 @@ public final class NaturalSpawner {
         }
     }
 
-    /** NaturalSpawner.getTopNonCollidingPos(오버월드: 천장 없음) + SpawnPlacementType.ON_GROUND.adjustSpawnPosition. 높이 지도는 오셀롯·앵무새만 MOTION_BLOCKING(잎 위). */
     private static boolean isAir(ChunkLevel level, Pos pos) { return B.isAir(level.getBlockState(pos)); }
 
+    /** NaturalSpawner.getTopNonCollidingPos + SpawnPlacementType.ON_GROUND.adjustSpawnPosition. 높이 지도는 오셀롯·앵무새만 MOTION_BLOCKING(잎 위). */
     private static Pos topNonCollidingPos(ChunkLevel level, String type, int x, int z) {
         boolean leavesCount = type.equals("minecraft:ocelot") || type.equals("minecraft:parrot");
         int y = leavesCount ? level.getMotionBlockingHeight(x, z) : level.getMotionBlockingNoLeavesHeight(x, z);
