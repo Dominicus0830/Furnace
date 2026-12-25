@@ -153,7 +153,6 @@ caf06c3a9607	fece74b6837b	옮김	사람	block.entity.CampfireBlockEntity#<init>
 82f001dc69e1	d09824f61570	옮김	사람	block.entity.CampfireBlockEntity#cookTick
 0d070fd1a75b	72978d63c453	옮김	사람	block.entity.CampfireBlockEntity#placeFood
 7bf577653476	b1846cec6dac	옮김	이름	block.entity.CampfireBlockEntity#placeFood
-c25cec27d79b	aa7f5cf5b442	옮김	이름	block.entity.CampfireBlockEntity#recipeFor
 669937821772	1bbbfd164f71	옮김	사람	block.entity.ConduitBlockEntity#updateDestroyTarget
 aa44151e117e	989717f88d43	옮김	사람	block.entity.ContainerBlockEntity#load
 5d752247f2b4	5b1d401c55ff	옮김	사람	block.entity.ContainerBlockEntity#saveAdditional
