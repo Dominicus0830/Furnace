@@ -25,10 +25,14 @@ f3b58bf82589	2ef84818f2c2	옮김	사람	block.BlockTicks,world.anvil.AnvilChunkC
 eeb0898ac0b8	170023a9c1bf	옮김	이름	block.ChunkLevel#<init>
 ffa2e19c430a	173b1ca64b4f	옮김	이름	block.ChunkLevel#<init>
 03a4ba6251cb	30b4df90d59b	옮김	주석	block.ChunkLevel#canSeeSkyFromBelowWater
+466e2ba66227	0e57daefd9a2	옮김	사람	block.ChunkLevel#destroyType
 151fc02bf8e8	02e45db1d7d7	옮김	이름	block.ChunkLevel#explode
 2c57430767dc	e580ccd8b03c	옮김	이름	block.ChunkLevel#explode
-99964ae1f4f8	89939d74a758	옮김	이름	block.ChunkLevel#explode
-9d94dce9e3b8	a2e5ac8f7b6e	옮김	이름	block.ChunkLevel#explode
+2cfbc1087c3e	891e07dd567f	옮김	사람	block.ChunkLevel#explode
+3d6e980ab345	7a9dfab4f526	옮김	사람	block.ChunkLevel#explode
+49c84f6bdfcf	5cd3fa043758	옮김	사람	block.ChunkLevel#explode
+6a447aebaaeb	80022db44264	옮김	사람	block.ChunkLevel#explode
+b8d11362a2e3	15d7ba00f37a	옮김	사람	block.ChunkLevel#explode
 db7b1c052c4d	ab1068ab0f66	옮김	이름	block.ChunkLevel#explode
 fc8ef26d1f90	41a90f0caf8e	옮김	이름	block.ChunkLevel#explode
 c10d4b725d87	2c43acb2b970	옮김	이름	block.ChunkLevel#getEntities
@@ -61,35 +65,38 @@ a5529367f7d9	5fa2773adb0e	옮김	사람	block.ChunkLevel,world.ChunkColumn
 ac9306027f79	77777ceb7273	옮김	이름	block.CollisionContext#of
 b5e862e1f4d4	4ad502bcc8bf	옮김	사람	block.CollisionContext,block.ChunkLevel
 c34720dbca9d	ef072004f5ac	옮김	사람	block.CollisionContext,block.ChunkLevel
-0c689e7dfda6	6c31593d764b	옮김	사람	block.Explosion
 13b3dd176d2c	279f1a573923	옮김	사람	block.Explosion
-17af62b59cd6	1e4987ab1c6c	옮김	사람	block.Explosion
-20eb7727b14f	0e57daefd9a2	옮김	사람	block.Explosion
-263e4d11aef4	464a8736adce	옮김	사람	block.Explosion
-2d124ba9f3a1	4a53fc0197d3	옮김	사람	block.Explosion
-4305be45e2a8	8453dd922aa0	옮김	사람	block.Explosion
-87f5d2129008	aedaa0b4ddf7	옮김	사람	block.Explosion
-8baef5370d07	f098be644294	옮김	사람	block.Explosion
-9503519ae331	2cc76bb910b5	옮김	사람	block.Explosion
-9c26a2138552	6bc32e2e3d6e	옮김	사람	block.Explosion
-d41841f9b287	192ca56c97bb	옮김	사람	block.Explosion
-d64efd81ad4c	33496b890def	옮김	사람	block.Explosion
-fea2b3f2eecd	9bfe458ad948	옮김	사람	block.Explosion
-686b20963bd8	802704702e84	옮김	이름	block.Explosion#<clinit>
-35e80e9a90a1	511090998b09	옮김	이름	block.Explosion#<init>
-6b2e49908ca3	d8d7243b1bdb	옮김	이름	block.Explosion#<init>
-d550c3ec9d9b	a80ea8693277	옮김	이름	block.Explosion#<init>
-e434cb93fdd7	03f9c8d958e2	옮김	이름	block.Explosion#<init>
-4de4bf4f07f4	ba7e9b4524c7	옮김	이름	block.Explosion#addOrAppendStack
-48445cfb9f76	7c9963e262a0	옮김	이름	block.Explosion#canTriggerBlocks
-99fc52a50321	f0a92b78cf3b	옮김	이름	block.Explosion#explode
-d65f12f2b93b	f9fdbbf4fa60	옮김	이름	block.Explosion#finalizeExplosion
-9af47a997e59	5c15a2ec4c5b	옮김	이름	block.Explosion#getSeenPercent
-15ca512412dd	ed7f1bf199c2	옮김	주석	block.Explosion#hitPlayers
+2babbb274cfb	464a8736adce	옮김	사람	block.Explosion
+6adbda7b55e6	7ac34d7bdf8c	옮김	사람	block.Explosion
+6c975111caaf	e3158de0397f	옮김	사람	block.Explosion
+713a230e3d39	4a61d49ea22a	옮김	사람	block.Explosion
+818d8d3bf06b	7726564e4e38	옮김	사람	block.Explosion
+8baef5370d07	aea19506adcb	옮김	사람	block.Explosion
+dd2a75bde827	9bfe458ad948	옮김	사람	block.Explosion
+ddc53d731414	bbc6a9a5230d	옮김	사람	block.Explosion
+72db38ff7298	e3b546de56eb	옮김	사람	block.Explosion#<init>
+19c41e799d22	1d93921bff11	옮김	사람	block.Explosion#addOrAppendStack
+4a671842ed1b	5789d445b7b4	옮김	사람	block.Explosion#addOrAppendStack
+d39b4b890604	ff090ef5fa42	옮김	사람	block.Explosion#addOrAppendStack
+c3f625886690	bc319cc7a431	옮김	사람	block.Explosion#canTriggerBlocks
+10af52e6e844	6875fe52304c	옮김	사람	block.Explosion#castRays
+7d9698b8f1b7	cee2d909714c	옮김	사람	block.Explosion#createFire
+d3257894ca3c	db03359a49ac	옮김	사람	block.Explosion#explode
+183d24370714	5c15a2ec4c5b	옮김	사람	block.Explosion#getSeenPercent
+983f5b39e992	ed7f1bf199c2	옮김	사람	block.Explosion#hitPlayers
+24d7a9b7a984	58b5d03eab82	옮김	사람	block.Explosion#hurtPhase
+70f0ddc37f00	4643a399c53b	옮김	사람	block.Explosion#indirectSourceEntity
+c38a54082504	7b97e0d63e82	옮김	사람	block.Explosion#indirectSourceEntity
 db8dbf3bd001	5d2e2e20f57d	옮김	주석	block.Explosion#indirectSourceEntity
-ba57db7b4fb2	1e71388a7dca	옮김	이름	block.Explosion#radius
+72c61602c2ea	a1571ff51fc1	옮김	사람	block.Explosion#interactWithBlocks
+92e4b088077c	4a53fc0197d3	옮김	사람	block.Explosion#interactsWithBlocks
+2680fdee5be8	23654f38fcc3	옮김	사람	block.Explosion#isSmall
+6430628d40c2	1e71388a7dca	옮김	사람	block.Explosion#radius
+606895474523	879807f64ac5	옮김	사람	block.Explosion#shouldAffectBlocklikeEntities
+824b9961cf9e	dca47fbaacd5	옮김	사람	block.Explosion$BlockInteraction
 c2d33d9288e3	fd1541524c29	옮김	이름	block.Explosion$BlockInteraction
-126a75f4a644	3215c7d5f0c5	옮김	이름	block.Explosion$BlockInteraction#<clinit>
+126a75f4a644	cb385e7f3fb5	옮김	사람	block.Explosion$BlockInteraction#<clinit>
+96534e1c2346	a364d79dce91	옮김	사람	block.Explosion$BlockInteraction#shouldAffectBlocklikeEntities
 20ada1784d86	bfd4edc4a6b1	옮김	사람	block.Hit
 46cb700f0d51	a5c6c589a5a1	옮김	사람	block.Hit
 6d30e4a1abaf	c41c6f85b25f	옮김	사람	block.Hit
@@ -543,47 +550,73 @@ d7e79982548a	0f36e84d0128	해당없음	사람	1.13 이전 청크를 올릴 때�
 e27b2ea60f0b	e0b39c4c0d0c	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 0af71381784f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0b03ca43f939	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0c689e7dfda6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1471e513ba36	-	해당없음	사람	1.21.3 에서 사라져 정리함
+15ca512412dd	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1726226df3b2	-	해당없음	사람	1.21.3 에서 사라져 정리함
+17af62b59cd6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1e7bdaeb9564	-	해당없음	사람	1.21.3 에서 사라져 정리함
+20eb7727b14f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 228307bf776a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+263e4d11aef4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2a5df5ce3dc0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2d124ba9f3a1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 31d1bb4e35f6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 34ae85367ece	-	해당없음	사람	1.21.3 에서 사라져 정리함
+35e80e9a90a1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 36349e81b379	-	해당없음	사람	1.21.3 에서 사라져 정리함
 39b9b525ca0d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3f59eacfd24e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4305be45e2a8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 472652f2456b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+48445cfb9f76	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4de4bf4f07f4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4f5780aac13c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 524c12140b60	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5db30936ed7e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5fc5b5ba4136	-	해당없음	사람	1.21.3 에서 사라져 정리함
 62ad688d9e5f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 64bde41b6849	-	해당없음	사람	1.21.3 에서 사라져 정리함
+686b20963bd8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6b2e49908ca3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 71d08a620d76	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7b8c7f3b9d8e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 80297b879035	-	해당없음	사람	1.21.3 에서 사라져 정리함
 808de469c02c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+87f5d2129008	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8d24a1af33a5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 917fe12ce989	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9342a34eef45	-	해당없음	사람	1.21.3 에서 사라져 정리함
 94a4e1b83ab7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9503519ae331	-	해당없음	사람	1.21.3 에서 사라져 정리함
+99964ae1f4f8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+99fc52a50321	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9af47a997e59	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9c26a2138552	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9d94dce9e3b8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 aa328158a459	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ab95eb012243	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b3fb3cc09a09	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ba57db7b4fb2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bb627ad122a1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c6c02c0300bc	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d261503a0955	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d41841f9b287	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d4d73d756925	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d550c3ec9d9b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d64efd81ad4c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d65f12f2b93b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e06bafc6540a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e2d0e3504e5f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e38b466bf56f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e38d88a4ad16	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e434cb93fdd7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ecab6a3ea11a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ed9b144b837b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ef48ced4887b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f28a3abdffb8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fbfee7ad191f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+fea2b3f2eecd	-	해당없음	사람	1.21.3 에서 사라져 정리함
 93ba3b9f3660	cfda4e9f0836	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 91421dcb10f4	031bf9de18a8	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다

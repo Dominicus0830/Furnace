@@ -8,12 +8,14 @@ d55b367de63f	2f10a75a54ba	옮김	이름	block.BlockBehavior#getDrops
 69282eb298be	ac4709fd25d7	옮김	이름	block.BlockBehavior#neighborChanged
 dd563cb0db7b	d53cdcbf204e	옮김	사람	block.BlockBehavior#neighborChanged
 0061fe20ce2c	06c920414fb8	옮김	이름	block.BlockBehavior#onExplosionHit
+b0c4e16b619f	969758173e5d	옮김	사람	block.BlockBehavior#onExplosionHit
 63f876ea1b3b	e89189d94fa5	옮김	이름	block.BlockBehavior#playerWillDestroy
 2264038dd6af	e30f5a782c23	옮김	사람	block.BlockBehavior#updateShape
 33838e003974	8329d65cb63b	옮김	이름	block.BlockBehavior#updateShape
 65a47cc0a6c6	8329d65cb63b	옮김	사람	block.BlockBehavior#updateShape
 b9007cb20656	3968c141675b	옮김	이름	block.BlockBehavior#updateShape
 bfc3cf37785f	95fb0963fb56	옮김	이름	block.BlockBehavior#useItemOn
+7cdd4e39237b	d53cdcbf204e	옮김	사람	block.BlockBehavior#wasExploded
 d4baa2a7c426	d53cdcbf204e	옮김	이름	block.BlockBehavior#wasExploded
 682f78a62863	60cc80f39c57	옮김	이름	block.BlockInfo#<init>
 b3eb594a4356	612211845516	옮김	이름	block.BlockInfo#offsetType
@@ -202,6 +204,7 @@ b0f7be35003b	02bcde9d6f09	옮김	이름	block.types.BeaconBlock#useWithoutItem
 2f696f0b4f52	4e04b5407ab1	옮김	사람	block.types.BedBlock#updateShape
 7fb8102b6605	c7bdb1ec137e	옮김	이름	block.types.BedBlock#updateShape
 6e5ffe7b3e7a	edc1fc196432	옮김	이름	block.types.BedBlock#useWithoutItem
+15f3134fb382	dd4efb03c0e5	옮김	사람	block.types.BeehiveBlock#onExplosionHit
 2c6f54d7c461	8d05b5a8286c	옮김	이름	block.types.BeehiveBlock#playerWillDestroy
 cfc918a5af4f	241d79a89cc9	옮김	이름	block.types.BeehiveBlock#updateShape
 fc1aa186c8a5	83c6a489a1c0	옮김	사람	block.types.BeehiveBlock#updateShape
@@ -541,6 +544,7 @@ d88dbc84cc48	bdc0c733411e	옮김	이름	block.types.TallGrassBlock#performBoneme
 afb117c21068	21ddd9cf9211	옮김	이름	block.types.TntBlock#onProjectileHit
 4b859ac355d1	d56eff3579be	옮김	이름	block.types.TntBlock#useItemOn
 c962c79ad6a0	b882399ef0ab	옮김	이름	block.types.TntBlock#wasExploded
+f5e3126f6f4a	9b86f32a1588	옮김	사람	block.types.TntBlock#wasExploded
 07f9ff9856cd	3b7e85192cf6	옮김	사람	block.types.TrapDoorBlock#onExplosionHit
 097bd38917b6	81ecee075d39	옮김	이름	block.types.TrapDoorBlock#onExplosionHit
 cd06363ca8f3	bb6c3baa2960	옮김	사람	block.types.TrapDoorBlock#updateShape

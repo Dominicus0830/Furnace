@@ -2374,7 +2374,6 @@ public abstract class ChunkLevel implements BlockLevel {
     public Explosion explode(Entity source, double x, double y, double z, float radius, boolean fire, Explosion.BlockInteraction interaction) {
         Explosion e = new Explosion(this, source, x, y, z, radius, fire, interaction);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 
@@ -2382,7 +2381,6 @@ public abstract class ChunkLevel implements BlockLevel {
     public Explosion explode(Entity source, org.domi.furnace.server.entity.Targetable causing, double x, double y, double z, float radius, boolean fire, Explosion.BlockInteraction interaction) {
         Explosion e = new Explosion(this, source, x, y, z, radius, fire, interaction).withCausing(causing);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 
@@ -2400,7 +2398,6 @@ public abstract class ChunkLevel implements BlockLevel {
         Explosion e = new Explosion(this, null, x, y, z, 5.0F, true, destroyType("BLOCK")).badRespawnPoint(overridePos, resistance).explodedBlock(explodedState)
                 .causedBy(causedBy);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 
@@ -2408,7 +2405,6 @@ public abstract class ChunkLevel implements BlockLevel {
     public Explosion explode(Entity source, double x, double y, double z, float radius, Explosion.Calculator calc, int small, int large, String sound) {
         Explosion e = new Explosion(this, source, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK).withCalculator(calc, small, large, sound);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 

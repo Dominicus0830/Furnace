@@ -2342,8 +2342,8 @@ public abstract non-sealed class Entity implements Rider {
         return org.domi.furnace.api.text.Text.translatable("entity." + n.substring(0, i) + "." + n.substring(i + 1));
     }
 
-    /** Entity.ignoreExplosion: 폭발이 건드리지 않는 엔티티. */
-    public boolean ignoreExplosion() { return false; }
+    /** Entity.ignoreExplosion: 이 폭발이 건드리지 않는 엔티티. */
+    public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return false; }
 
     /** getBlockExplosionResistance: 내가 일으킨 폭발에서 그 블록의 저항(기본 그대로). */
     public float blockExplosionResistance(ChunkLevel level, Pos pos, int state, float resistance) { return resistance; }

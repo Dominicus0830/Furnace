@@ -6250,7 +6250,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
             e.levelExplodeOnly();
         }
         e.explode();
-        e.finalizeExplosion(false);
         List<BlockPos> toBlow = new ArrayList<>(e.toBlow().size());
         for (Pos p : e.toBlow()) toBlow.add(new BlockPos(p.x(), p.y(), p.z()));
         var hit = new java.util.LinkedHashMap<org.domi.furnace.api.entity.Player, double[]>();
