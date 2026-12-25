@@ -1292,6 +1292,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case MANGROVE -> "minecraft:mangrove";
             case TALL_MANGROVE -> "minecraft:tall_mangrove";
             case CHERRY -> "minecraft:cherry";
+            case PALE_OAK -> "minecraft:pale_oak";
+            case PALE_OAK_CREAKING -> "minecraft:pale_oak_creaking";
             case TREE, CUSTOM -> "minecraft:oak";
         };
     }

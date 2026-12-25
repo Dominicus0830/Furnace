@@ -260,6 +260,8 @@ class AttributeInstance {
     }
 
     /** 엔티티와 함께 저장되는 수정자(바닐라 permanentModifiers). */
+    public Set<AttributeModifier> getPermanentModifiers() { return com.google.common.collect.ImmutableSet.copyOf(permanent()); }
+
     private java.util.Collection<AttributeModifier> permanent() {
         if (plain()) return detachedPermanent.values();
         return read(i -> {

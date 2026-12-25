@@ -196,6 +196,15 @@ class AttributeMap {
         }
     }
 
+    /** 바닐라 1.21.3: 저장되는 수정자만 더해 온다. */
+    public void assignPermanentModifiers(AttributeMap other) {
+        for (AttributeInstance from : other.all()) {
+            AttributeInstance to = getInstance(from.getAttribute());
+            if (to == null) continue;
+            for (AttributeModifier m : from.getPermanentModifiers()) to.addPermanentModifier(m);
+        }
+    }
+
     /** 바닐라: 기본값만 옮겨 온다. */
     public void assignBaseValues(AttributeMap other) {
         for (AttributeInstance from : other.all()) {

@@ -67,6 +67,7 @@ public final class ItemMetaSerialization {
     /** 전용 키로 직렬화하는 컴포넌트 — 나머지는 "unhandled". */
     private static final Set<String> HANDLED = Set.of(CUSTOM_NAME, ITEM_NAME, LORE, CUSTOM_MODEL_DATA, ENCHANTMENTS, REPAIR_COST, HIDE_TOOLTIP,
             HIDE_ADDITIONAL_TOOLTIP, UNBREAKABLE, GLINT, FIRE_RESISTANT, MAX_STACK_SIZE, RARITY, DAMAGE, MAX_DAMAGE, CUSTOM_DATA, "minecraft:food", "minecraft:tool",
+            "minecraft:enchantable", "minecraft:tooltip_style", "minecraft:item_model", "minecraft:glider", "minecraft:use_remainder", "minecraft:use_cooldown", "minecraft:equippable",
             "minecraft:block_state");
 
     /** 읽는 동안 컴포넌트를 쌓아 두는 임시 종류 — 나중에 stack.applyTo 가 실제 종류에 옮긴다. 정수 컴포넌트는 날 SNBT 로 넣어 아이템 기본값과 같다고 지워지지 않게 한다. */
@@ -115,6 +116,14 @@ public final class ItemMetaSerialization {
         if (meta.isUnbreakable()) out.put("Unbreakable", true);
         if (comps.containsKey(GLINT)) out.put("enchantment-glint-override", w.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE));
         if (meta.isFireResistant()) out.put("fire-resistant", true);
+        if (meta.hasEnchantable()) out.put("enchantable", meta.getEnchantable());
+        if (meta.hasTooltipStyle()) out.put("tooltip-style", meta.getTooltipStyle().toString());
+        if (meta.hasItemModel()) out.put("item-model", meta.getItemModel().toString());
+        if (meta.isGlider()) out.put("glider", true);
+        if (meta.hasDamageResistant()) out.put("damage-resistant", meta.getDamageResistant() == null ? w.get(ItemComponents.DAMAGE_RESISTANT).substring(1) : meta.getDamageResistant().getKey().toString());
+        if (meta.hasUseRemainder()) out.put("use-remainder", meta.getUseRemainder());
+        if (meta.hasUseCooldown()) out.put("use-cooldown", meta.getUseCooldown());
+        if (meta.hasEquippable()) out.put("equippable", meta.getEquippable());
         if (comps.containsKey(MAX_STACK_SIZE)) out.put("max-stack-size", w.get(ItemComponents.MAX_STACK_SIZE));
         if (comps.containsKey(RARITY)) out.put("rarity", w.get(ItemComponents.RARITY).name());
         if (comps.containsKey("minecraft:food")) out.put("food", ComponentCodecs.foodFrom(comps.get("minecraft:food")));
@@ -215,6 +224,24 @@ public final class ItemMetaSerialization {
         Boolean glint = get(map, "enchantment-glint-override", Boolean.class);
         if (glint != null) w = w.with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
         if (Boolean.TRUE.equals(get(map, "fire-resistant", Boolean.class))) w = w.with(ItemComponents.DAMAGE_RESISTANT, "#minecraft:is_fire");
+        Integer enchantable = get(map, "enchantable", Integer.class);
+        if (enchantable != null) w = w.withComponent("minecraft:enchantable", "{value:" + enchantable + "}");
+        String tooltipStyle = get(map, "tooltip-style", String.class);
+        if (tooltipStyle != null) w = w.withComponent("minecraft:tooltip_style", Snbt.write(tooltipStyle));
+        String itemModel = get(map, "item-model", String.class);
+        if (itemModel != null) w = w.withComponent("minecraft:item_model", Snbt.write(itemModel));
+        if (Boolean.TRUE.equals(get(map, "glider", Boolean.class))) w = w.withComponent("minecraft:glider", "{}");
+        String resistant = get(map, "damage-resistant", String.class);
+        if (resistant != null) w = w.with(ItemComponents.DAMAGE_RESISTANT, "#" + resistant);
+        ItemStack remainder = get(map, "use-remainder", org.bukkit.inventory.ItemStack.class) instanceof org.bukkit.inventory.ItemStack r
+                ? CompatItems.toFurnace(r) : null;
+        if (remainder != null && !remainder.isEmpty()) w = w.withComponent("minecraft:use_remainder", Snbt.write(remainder.toNbt()));
+        org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent cooldown =
+                get(map, "use-cooldown", org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent.class);
+        if (cooldown != null) w = w.withComponent("minecraft:use_cooldown", Snbt.write(cooldown.toNbt()));
+        org.bukkit.craftbukkit.inventory.components.CraftEquippableComponent equippable =
+                get(map, "equippable", org.bukkit.craftbukkit.inventory.components.CraftEquippableComponent.class);
+        if (equippable != null) w = w.withComponent("minecraft:equippable", Snbt.write(equippable.toNbt()));
         Integer maxStack = get(map, "max-stack-size", Integer.class);
         if (maxStack != null) w = w.withComponent(MAX_STACK_SIZE, Snbt.write(maxStack));
         String rarity = get(map, "rarity", String.class);

@@ -88,6 +88,36 @@ class CatDolphinFoxGoalsTest {
         assertEquals(0.0F, pose(cat, "relaxStateOneAmount"));
     }
 
+    /** Cat.handleLieDown(1.21.3): 누워 있고 사방 2칸 안에 자는 플레이어가 있을 때만 켜진다. */
+    @Test
+    void lyingCatKnowsTheSleepingPlayer() throws Exception {
+        var sleeper = new Player(7, UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override
+            public void forEachPlayerIn(AABB box, java.util.function.Consumer<Player> c) { if (sleeper.boundingBox().intersects(box)) c.accept(sleeper); }
+        };
+        var cat = new Cat(level, level.nextEntityId());
+        cat.moveTo(0.5, -60, 0.5, 0, 0);
+        cat.setNoAi(true);
+        sleeper.applyMove(1.5, -60, 0.5, 0, 0, true);
+        sleeper.setSleepingPos(new Pos(1, -60, 0));
+        assertFalse(onSleeper(cat), "서 있는 고양이");
+        cat.setLying(true);
+        assertTrue(onSleeper(cat), "누운 고양이 옆에서 잔다");
+        sleeper.applyMove(6.5, -60, 0.5, 0, 0, true);
+        assertFalse(onSleeper(cat), "2칸 밖");
+        sleeper.applyMove(1.5, -60, 0.5, 0, 0, true);
+        sleeper.setSleepingPos(null);
+        assertFalse(onSleeper(cat), "깨어 있다");
+    }
+
+    private static boolean onSleeper(Cat cat) throws Exception {
+        cat.tick();
+        var f = Cat.class.getDeclaredField("isLyingOnTopOfSleepingPlayer");
+        f.setAccessible(true);
+        return f.getBoolean(cat);
+    }
+
     private static float pose(Cat cat, String field) throws Exception {
         var f = Cat.class.getDeclaredField(field);
         f.setAccessible(true);

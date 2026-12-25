@@ -222,6 +222,31 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
         human().setItemCooldown(key, ticks);
     }
 
+    @Override
+    public boolean hasCooldown(org.bukkit.inventory.ItemStack item) {
+        com.google.common.base.Preconditions.checkArgument(item != null, "Material cannot be null");
+        return getCooldown(item) > 0;
+    }
+
+    @Override
+    public int getCooldown(org.bukkit.inventory.ItemStack item) {
+        com.google.common.base.Preconditions.checkArgument(item != null, "Material cannot be null");
+        return human().groupCooldown(human().cooldownGroup(org.domi.furnace.compat.paper.CompatItems.toFurnace(item)));
+    }
+
+    @Override
+    public void setCooldown(org.bukkit.inventory.ItemStack item, int ticks) {
+        com.google.common.base.Preconditions.checkArgument(item != null, "Material cannot be null");
+        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "Cannot have negative cooldown");
+        String group = human().cooldownGroup(org.domi.furnace.compat.paper.CompatItems.toFurnace(item));
+        if (this instanceof org.bukkit.entity.Player player) {
+            var event = new io.papermc.paper.event.player.PlayerItemCooldownEvent(player, item.getType(), org.bukkit.NamespacedKey.fromString(group), ticks);
+            if (!event.callEvent()) return;
+            ticks = event.getCooldown();
+        }
+        human().setGroupCooldown(group, ticks);
+    }
+
     private static String cooldownItem(org.bukkit.Material material) {
         if (material == null) throw new IllegalArgumentException("Material cannot be null");
         if (!material.isItem()) throw new IllegalArgumentException("Material " + material + " is not an item");

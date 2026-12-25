@@ -26,6 +26,15 @@ class Projectile {
         furnaceOwnerObject = entity;
     }
 
+    /** 바닐라 1.21.3: 주인을 UUID 로 바꾸고 레벨에서 찾아 둔다(서버 발사체가 찾는다). */
+    protected void setOwnerThroughUUID(java.util.UUID uuid) {
+        NmsEntityOwner.write(this, "Projectile#setOwnerThroughUUID");
+        var op = new EntityEdit.OwnerCall(uuid, false, false);
+        if (furnaceNotInWorld()) furnaceDetachedOp("Projectile#setOwnerThroughUUID", op);
+        else furnaceEditOf("Projectile#setOwnerThroughUUID", op);
+        furnaceOwnerObject = null;
+    }
+
     /** Paper restoreFrom: 주인 UUID 는 저장 데이터가 옮기고, 아직 월드에 없는 주인도 찾도록 주인 객체(cachedOwner)를 함께 옮긴다. */
     @Override
     public void restoreFrom(Entity original) {

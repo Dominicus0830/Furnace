@@ -840,6 +840,22 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public boolean isSneaking() { return handle.isSneaking(); }
 
     @Override
+    public int getPlayerListOrder() { return handle.playerListOrder(); }
+
+    @Override
+    public void setPlayerListOrder(int order) {
+        com.google.common.base.Preconditions.checkArgument(order >= 0, "order cannot be negative");
+        handle.setPlayerListOrder(order);
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.entity.EnderPearl> getEnderPearls() {
+        java.util.List<org.bukkit.entity.EnderPearl> out = new java.util.ArrayList<>();
+        for (var pearl : handle.enderPearls()) out.add((org.bukkit.entity.EnderPearl) org.domi.furnace.compat.paper.Compat.entity(pearl));
+        return out;
+    }
+
+    @Override
     public org.bukkit.Input getCurrentInput() { return new org.bukkit.craftbukkit.CraftInput(handle.inputKeys()); }
 
     @Override

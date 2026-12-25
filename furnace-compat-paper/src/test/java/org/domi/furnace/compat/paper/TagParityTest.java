@@ -57,6 +57,8 @@ class TagParityTest {
         for (Field f : Tag.class.getFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || f.getType() != Tag.class) continue;
             Tag<?> t = (Tag<?>) f.get(null);
+            // pale_oak_logs 는 1.21.3 에서 실험 팩 winter_drop 에만 있어 기본 설정에서는 Paper 도 null 이다.
+            if (t == null && f.getName().equals("PALE_OAK_LOGS")) continue;
             assertNotNull(t, "상수 " + f.getName() + " 가 비었다 — 바닐라 1.21.1 에 있는 태그여야 한다");
             if (f.isAnnotationPresent(Deprecated.class)) continue;   // 옛 이름 별칭은 다른 상수와 같은 객체(legacyTagAliasesPointAtTheSameTag 가 본다)
             constants++;

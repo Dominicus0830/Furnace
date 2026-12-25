@@ -22,8 +22,10 @@ public final class IdlePause {
         void flushCaches();
     }
 
-    private final int seconds;
-    private final int thresholdTicks;
+    /** 0 이하 = 끔. 실행 중에 바꿀 수 있다(Paper setPauseWhenEmptyTime). */
+    private volatile int seconds;
+    /** 비어 있어도 멈추지 말라고 한 것(Paper allowPausing(plugin, false)): 이름 → 아직 살아 있나. */
+    private final java.util.Map<String, java.util.function.BooleanSupplier> blockers = new java.util.concurrent.ConcurrentHashMap<>();
     private final boolean flush;
     private final Hooks hooks;
     private final Executor maintenance;
@@ -33,9 +35,8 @@ public final class IdlePause {
     private volatile int pauses;
 
     public IdlePause(int seconds, boolean flush, Hooks hooks, Executor maintenance) {
-        if (seconds <= 0) throw new IllegalArgumentException("seconds " + seconds);
+        if (seconds < 0) throw new IllegalArgumentException("seconds " + seconds);
         this.seconds = seconds;
-        this.thresholdTicks = Math.multiplyExact(seconds, 20);
         this.flush = flush;
         this.hooks = hooks;
         this.maintenance = maintenance;
@@ -46,12 +47,14 @@ public final class IdlePause {
      * 문턱에 닿는 틱에 "Server empty for N seconds, pausing" 을 찍고 저장한다. 접속자가 생기면 다음 틱부터 다시 돈다.
      */
     public boolean onGlobalTick(boolean empty, boolean sprinting) {
-        if (empty && !sprinting) {
+        blockers.values().removeIf(alive -> !alive.getAsBoolean());
+        int limit = seconds;
+        if (limit > 0 && empty && !sprinting && blockers.isEmpty()) {
             if (emptyTicks < Integer.MAX_VALUE) emptyTicks++;
         } else {
             emptyTicks = 0;
         }
-        if (emptyTicks >= thresholdTicks) {
+        if (limit > 0 && emptyTicks >= limit * 20L) {
             if (!paused) enter();
             return true;
         }
@@ -89,4 +92,12 @@ public final class IdlePause {
     public int pauses() { return pauses; }
 
     public int seconds() { return seconds; }
+
+    public void seconds(int value) { seconds = value; }
+
+    /** allow 가 거짓이면 name 이 풀 때까지(또는 alive 가 거짓이 될 때까지) 멈추지 않는다. */
+    public void allowPausing(String name, java.util.function.BooleanSupplier alive, boolean allow) {
+        if (allow) blockers.remove(name);
+        else blockers.put(name, alive);
+    }
 }

@@ -24,6 +24,9 @@ public interface ItemSupport {
     /** 컴포넌트를 없앤 새 스택. 그 아이템에 기본값이 있으면 "지움" 표시를, 없으면 그냥 뗀다(바닐라 remove). */
     ItemStack remove(ItemStack stack, ItemComponent<?> component);
 
+    /** 아이템의 기본 컴포넌트 id(바닐라 Item.components() 의 키). 모르는 아이템이면 빈 집합. */
+    java.util.Set<String> defaultComponentIds(String itemType);
+
     /** 스택에 든 영속 데이터(custom_data 의 PublicBukkitValues)의 읽기 전용 사본. */
     PersistentDataView persistentData(ItemStack stack);
 

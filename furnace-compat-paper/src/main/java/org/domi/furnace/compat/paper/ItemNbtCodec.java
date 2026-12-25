@@ -74,6 +74,15 @@ public final class ItemNbtCodec {
         else blockEntity.putCompound(key, write(s));
     }
 
+    /** 아이템 하나의 저장 꼴({id, count, components}). */
+    public static NbtCompound toNbt(ItemStack s) { return write(s); }
+
+    /** {@link #toNbt} 의 반대. 아이템이 없으면 EMPTY. */
+    public static ItemStack fromNbt(NbtCompound tag) {
+        ItemStack s = read(tag);
+        return s == null ? ItemStack.EMPTY : s;
+    }
+
     /** 항목 하나(ItemStack.parseOptional) — 아이템이 없으면 null. */
     static ItemStack read(NbtCompound e) {
         String id = e.getString("id");

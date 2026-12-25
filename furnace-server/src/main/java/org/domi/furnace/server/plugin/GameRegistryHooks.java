@@ -69,13 +69,8 @@ final class GameRegistryHooks {
         }
 
         public void paintingVariant(String key, PaintingVariant v) {
-            JsonObject o = new JsonObject();
-            o.addProperty("asset_id", id(v.assetId()));
-            o.addProperty("height", v.height());
-            o.addProperty("width", v.width());
-            if (v.title() != null) o.add("title", JsonParser.parseString(v.title().toJson()));
-            if (v.author() != null) o.add("author", JsonParser.parseString(v.author().toJson()));
-            add("minecraft:painting_variant", key, o);
+            id(v.assetId());
+            add("minecraft:painting_variant", key, org.domi.furnace.server.data.PaintingVariantCodec.json(v));
         }
 
         public void enchantment(String key, EnchantmentDefinition e) {

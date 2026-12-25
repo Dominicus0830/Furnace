@@ -22,9 +22,14 @@ public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
 
     public record Entry(UUID uuid, String name, List<org.domi.furnace.server.players.GameProfile.Property> properties,
                         org.domi.furnace.server.chat.RemoteChatSession.Data chatSession, int gameMode, int latencyMs,
-                        org.domi.furnace.api.text.Text listName) {
+                        org.domi.furnace.api.text.Text listName, int listOrder) {
+        public Entry(UUID uuid, String name, List<org.domi.furnace.server.players.GameProfile.Property> properties,
+                     org.domi.furnace.server.chat.RemoteChatSession.Data chatSession, int gameMode, int latencyMs, org.domi.furnace.api.text.Text listName) {
+            this(uuid, name, properties, chatSession, gameMode, latencyMs, listName, 0);
+        }
+
         public Entry(UUID uuid, String name, int gameMode, int latencyMs) {
-            this(uuid, name, List.of(), null, gameMode, latencyMs, null);
+            this(uuid, name, List.of(), null, gameMode, latencyMs, null, 0);
         }
     }
 
@@ -108,7 +113,7 @@ public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
             Types.writeVarInt(buf, e.latencyMs());
             buf.writeBoolean(e.listName() != null);   // update_display_name: 탭 표시 이름(없으면 기본 이름)
             if (e.listName() != null) buf.writeBytes(e.listName().networkNbt());
-            Types.writeVarInt(buf, 0);   // update_list_order: 바닐라 ServerPlayer.getTabListOrder 는 늘 0
+            Types.writeVarInt(buf, e.listOrder());   // update_list_order(Paper ServerPlayer.listOrder, 바닐라는 늘 0)
         }
     }
 }

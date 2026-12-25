@@ -2647,6 +2647,15 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setTadpoleAgeLocked(boolean v) { if (writable()) { var x = asTadpole(); x.setAgeLocked(v); } }
 
+        private org.domi.furnace.server.entity.Salmon asSalmon() {
+            if (!(m instanceof org.domi.furnace.server.entity.Salmon x)) throw new IllegalStateException(m.type().name() + " is not a Salmon");
+            return x;
+        }
+
+        @Override public String salmonVariant() { check(); var x = asSalmon(); return x.variant(); }
+
+        @Override public void setSalmonVariant(String name) { if (writable()) { var x = asSalmon(); x.setVariant(name); } }
+
         private org.domi.furnace.server.entity.Axolotl asAxolotl() {
             if (!(m instanceof org.domi.furnace.server.entity.Axolotl x)) throw new IllegalStateException(m.type().name() + " is not a Axolotl");
             return x;
@@ -3669,6 +3678,10 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setMinecartPush(double x, double z) { var m = furnaceCart(); if (writable()) m.push = new org.domi.furnace.server.entity.Vec3(x, m.push.y(), z); }
         @Override public int minecartFuse() { check(); return tntCart().getFuse(); }
         @Override public void setMinecartFuse(int v) { var m = tntCart(); if (writable()) m.setFuse(v); }
+        @Override public float minecartYield() { check(); return tntCart().explosionPowerBase; }
+        @Override public void setMinecartYield(float v) { var m = tntCart(); if (writable()) m.explosionPowerBase = v; }
+        @Override public boolean minecartIncendiary() { check(); return tntCart().isIncendiary; }
+        @Override public void setMinecartIncendiary(boolean v) { var m = tntCart(); if (writable()) m.isIncendiary = v; }
         @Override public boolean minecartPrimed() { check(); return tntCart().isPrimed(); }
         @Override public void primeMinecart() { var m = tntCart(); if (writable()) m.primeFuse(); }
 

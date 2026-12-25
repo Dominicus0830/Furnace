@@ -143,6 +143,54 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void setFood(org.bukkit.inventory.meta.components.FoodComponent food);
 
+    // ---- 1.21.2+ 컴포넌트
+
+    boolean hasEnchantable();
+
+    int getEnchantable();
+
+    void setEnchantable(Integer enchantable);
+
+    boolean hasTooltipStyle();
+
+    org.bukkit.NamespacedKey getTooltipStyle();
+
+    void setTooltipStyle(org.bukkit.NamespacedKey tooltipStyle);
+
+    boolean hasItemModel();
+
+    org.bukkit.NamespacedKey getItemModel();
+
+    void setItemModel(org.bukkit.NamespacedKey itemModel);
+
+    boolean isGlider();
+
+    void setGlider(boolean glider);
+
+    boolean hasDamageResistant();
+
+    org.bukkit.Tag<org.bukkit.damage.DamageType> getDamageResistant();
+
+    void setDamageResistant(org.bukkit.Tag<org.bukkit.damage.DamageType> tag);
+
+    boolean hasUseRemainder();
+
+    org.bukkit.inventory.ItemStack getUseRemainder();
+
+    void setUseRemainder(org.bukkit.inventory.ItemStack remainder);
+
+    boolean hasUseCooldown();
+
+    org.bukkit.inventory.meta.components.UseCooldownComponent getUseCooldown();
+
+    void setUseCooldown(org.bukkit.inventory.meta.components.UseCooldownComponent cooldown);
+
+    boolean hasEquippable();
+
+    org.bukkit.inventory.meta.components.EquippableComponent getEquippable();
+
+    void setEquippable(org.bukkit.inventory.meta.components.EquippableComponent equippable);
+
     boolean hasTool();
 
     org.bukkit.inventory.meta.components.ToolComponent getTool();

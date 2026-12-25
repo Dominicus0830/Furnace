@@ -19,6 +19,9 @@ public interface Advancement extends Keyed {
     @NotNull
     Collection<String> getCriteria();
 
+    /** Paper 1.21.2+: 달성 조건. */
+    AdvancementRequirements getRequirements();
+
     // Paper start
     /**
      * Get the display info of this advancement.

@@ -56,7 +56,12 @@ class net.minecraft.world.entity.npc.Villager  owner=org.domi.furnace.compat.nms
   increaseProfessionLevelOnUpdate => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerIncreaseProfessionLevelOnUpdate read=owner write
 class net.minecraft.world.entity.vehicle.MinecartTNT  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   explosionPowerBase:F => server read=owner write
+  isIncendiary:Z => server read=owner write
   fuse:I => server read=owner write
+# 화면에서만 도는 값(바닐라 서버도 늘 0)
+class net.minecraft.world.entity.vehicle.Minecart  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  rotationOffset:F => client
+  playerRotationOffset:F => client
 class net.minecraft.world.entity.projectile.ThrownEnderpearl  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   ticketTimer:J => server read=owner write
 class net.minecraft.world.entity.projectile.windcharge.WindCharge  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -945,6 +950,7 @@ class net.minecraft.world.entity.Display  owner=org.domi.furnace.compat.nms.NmsE
   renderState => client
   # 위치와 크기에서 늘 다시 나오는 값(12-23)
   cullingBoundingBox => org.domi.furnace.compat.nms.NmsDisplays.cullingBoundingBox read=owner write
+  noCulling:Z => org.domi.furnace.compat.nms.NmsDisplays.noCulling read=owner write
 class net.minecraft.world.entity.Display$TextDisplay
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_BACKGROUND_COLOR_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.TextDisplay.class, "DATA_BACKGROUND_COLOR_ID")

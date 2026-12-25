@@ -878,7 +878,7 @@ public final class FurnaceMain {
             log.info(Lang.t("backup.schedule", period, opts.backupDirectory().toAbsolutePath(),
                     opts.backupFormat().name().toLowerCase(java.util.Locale.ROOT), opts.backupKeep() == 0 ? Lang.t("backup.keep-all") : opts.backupKeep()));
         }
-        if (opts.idlePauseEnabled()) {
+        {   // 꺼져 있어도(0 초) 만든다 — 플러그인이 실행 중에 켤 수 있다(Paper setPauseWhenEmptyTime)
             core.idlePause(new org.domi.furnace.server.maintenance.IdlePause(opts.idlePauseSeconds(), opts.idlePauseFlush(),
                     new org.domi.furnace.server.maintenance.IdlePause.Hooks() {
                         @Override public void holdWorlds(boolean on) { for (World w : dimensions.all()) w.holdTicks(on); }
@@ -901,7 +901,7 @@ public final class FurnaceMain {
                             log.info(Lang.t("pause.paused", closed));
                         }
                     }, maintenance));
-            log.info(Lang.t("pause.armed", opts.idlePauseSeconds()));
+            if (opts.idlePauseEnabled()) log.info(Lang.t("pause.armed", opts.idlePauseSeconds()));
         }
         return maintenance::shutdownNow;
     }

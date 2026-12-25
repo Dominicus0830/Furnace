@@ -227,6 +227,7 @@ minecraft:cracked_polished_blackstone_bricks
 minecraft:cracked_stone_bricks	
 minecraft:crafter	type.Crafter
 minecraft:crafting_table	
+minecraft:creaking_heart	Orientable,type.CreakingHeart
 minecraft:creeper_head	Powerable,Rotatable,type.Skull
 minecraft:creeper_wall_head	Directional,Powerable,type.WallSkull
 minecraft:crimson_button	Directional,FaceAttachable,Powerable,type.Switch
@@ -647,6 +648,26 @@ minecraft:oxidized_cut_copper_slab	Waterlogged,type.Slab
 minecraft:oxidized_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
 minecraft:packed_ice	
 minecraft:packed_mud	
+minecraft:pale_hanging_moss	type.HangingMoss
+minecraft:pale_moss_block	
+minecraft:pale_moss_carpet	type.MossyCarpet
+minecraft:pale_oak_button	Directional,FaceAttachable,Powerable,type.Switch
+minecraft:pale_oak_door	Bisected,Directional,Openable,Powerable,type.Door
+minecraft:pale_oak_fence	MultipleFacing,Waterlogged,type.Fence
+minecraft:pale_oak_fence_gate	Directional,Openable,Powerable,type.Gate
+minecraft:pale_oak_hanging_sign	Attachable,Rotatable,Waterlogged,type.HangingSign
+minecraft:pale_oak_leaves	Waterlogged,type.Leaves
+minecraft:pale_oak_log	Orientable
+minecraft:pale_oak_planks	
+minecraft:pale_oak_pressure_plate	Powerable
+minecraft:pale_oak_sapling	type.Sapling
+minecraft:pale_oak_sign	Rotatable,Waterlogged,type.Sign
+minecraft:pale_oak_slab	Waterlogged,type.Slab
+minecraft:pale_oak_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:pale_oak_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
+minecraft:pale_oak_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
+minecraft:pale_oak_wall_sign	Directional,Waterlogged,type.WallSign
+minecraft:pale_oak_wood	Orientable
 minecraft:pearlescent_froglight	Orientable
 minecraft:peony	Bisected
 minecraft:petrified_oak_slab	Waterlogged,type.Slab
@@ -730,6 +751,7 @@ minecraft:potted_mangrove_propagule
 minecraft:potted_oak_sapling	
 minecraft:potted_orange_tulip	
 minecraft:potted_oxeye_daisy	
+minecraft:potted_pale_oak_sapling	
 minecraft:potted_pink_tulip	
 minecraft:potted_poppy	
 minecraft:potted_red_mushroom	
@@ -911,6 +933,8 @@ minecraft:stripped_mangrove_log	Orientable
 minecraft:stripped_mangrove_wood	Orientable
 minecraft:stripped_oak_log	Orientable
 minecraft:stripped_oak_wood	Orientable
+minecraft:stripped_pale_oak_log	Orientable
+minecraft:stripped_pale_oak_wood	Orientable
 minecraft:stripped_spruce_log	Orientable
 minecraft:stripped_spruce_wood	Orientable
 minecraft:stripped_warped_hyphae	Orientable

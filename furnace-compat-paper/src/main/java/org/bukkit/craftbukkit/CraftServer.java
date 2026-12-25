@@ -1448,6 +1448,28 @@ public final class CraftServer implements Server {
         return owns(world, position.blockX() >> 4, position.blockZ() >> 4, squareRadiusChunks);
     }
 
+    @Override
+    public boolean isOwnedByCurrentRegion(World world, int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
+        for (int x = minChunkX; x <= maxChunkX; x++) {
+            for (int z = minChunkZ; z <= maxChunkZ; z++) if (!owns(world, x, z, 0)) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public int getPauseWhenEmptyTime() { return CompatInternals.get().pauseWhenEmptySeconds(); }
+
+    @Override
+    public void setPauseWhenEmptyTime(int seconds) { CompatInternals.get().setPauseWhenEmptySeconds(seconds); }
+
+    @Override
+    public boolean isPaused() { return CompatInternals.get().paused(); }
+
+    @Override
+    public void allowPausing(org.bukkit.plugin.Plugin plugin, boolean value) {
+        CompatInternals.get().allowPausing(plugin.getName(), plugin::isEnabled, value);
+    }
+
     /** Folia TickThread.isTickThreadFor(엔티티): 그 엔티티를 가진 region 스레드인가. */
     @Override
     public boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) {
@@ -1550,6 +1572,7 @@ public final class CraftServer implements Server {
         else if (recipe instanceof org.bukkit.inventory.StonecuttingRecipe r) toAdd = org.bukkit.craftbukkit.inventory.CraftStonecuttingRecipe.fromBukkitRecipe(r);
         else if (recipe instanceof org.bukkit.inventory.SmithingTransformRecipe r) toAdd = org.bukkit.craftbukkit.inventory.CraftSmithingTransformRecipe.fromBukkitRecipe(r);
         else if (recipe instanceof org.bukkit.inventory.SmithingTrimRecipe r) toAdd = org.bukkit.craftbukkit.inventory.CraftSmithingTrimRecipe.fromBukkitRecipe(r);
+        else if (recipe instanceof org.bukkit.inventory.TransmuteRecipe r) toAdd = org.bukkit.craftbukkit.inventory.CraftTransmuteRecipe.fromBukkitRecipe(r);
         else if (recipe instanceof org.bukkit.inventory.ComplexRecipe) throw new UnsupportedOperationException("Cannot add custom complex recipe");
         else return false;
         toAdd.addToCraftingManager();

@@ -4722,7 +4722,7 @@ public final class Region {
     public static PlayerInfoUpdate.Entry tabEntry(Player b, Player.ProfileState st, Player.ListName ln, UUID uuid) {
         var session = b.chat().announcedSession();
         return new PlayerInfoUpdate.Entry(uuid, st.profile().name(), st.profile().properties(), session == null ? null : session.asData(),
-                b.gameMode().id(), b.latencyMs(), ln.text());
+                b.gameMode().id(), b.latencyMs(), ln.text(), b.listOrder());
     }
 
     /**

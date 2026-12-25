@@ -8,6 +8,18 @@ public final class CraftMinecartTNT extends org.bukkit.craftbukkit.entity.CraftM
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;
 
     @Override
+    public float getYield() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::minecartYield, 4.0F, "ExplosiveMinecart#getYield"); }
+
+    @Override
+    public void setYield(float power) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartYield(power), "ExplosiveMinecart#setYield"); }
+
+    @Override
+    public boolean isIncendiary() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::minecartIncendiary, false, "ExplosiveMinecart#isIncendiary"); }
+
+    @Override
+    public void setIsIncendiary(boolean fire) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartIncendiary(fire), "ExplosiveMinecart#setIsIncendiary"); }
+
+    @Override
     public void setFuseTicks(int ticks) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartFuse(ticks), "ExplosiveMinecart#setFuseTicks"); }
 
     @Override

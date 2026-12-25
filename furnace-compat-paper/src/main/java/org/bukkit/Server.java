@@ -283,6 +283,20 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 접속 가능 인원을 지금부터 바꾼다(server.properties 는 그대로). 이미 접속한 사람은 내보내지 않는다. */
     void setMaxPlayers(int maxPlayers);
 
+    /** Paper 1.21.2+: pause-when-empty-seconds(0 이하 = 멈추지 않음). */
+    int getPauseWhenEmptyTime();
+
+    void setPauseWhenEmptyTime(int seconds);
+
+    /** 비어서 게임 틱이 멈춰 있는가. */
+    boolean isPaused();
+
+    /** value 가 거짓이면 이 플러그인이 켜져 있는 동안(또는 참으로 다시 부를 때까지) 빈 서버가 멈추지 않는다. */
+    void allowPausing(org.bukkit.plugin.Plugin plugin, boolean value);
+
+    /** 네모 안의 청크가 모두 지금 region 것인가. */
+    boolean isOwnedByCurrentRegion(World world, int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ);
+
     /** enforce-whitelist 를 지금부터 바꾼다(server.properties 는 그대로). */
     void setWhitelistEnforced(boolean value);
 

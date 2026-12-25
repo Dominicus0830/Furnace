@@ -223,6 +223,21 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
                 new NbtCompound().putString("minecraft:custom_name", Compat.text(key).toJson())));
     }
 
+    /** Lockable#setLockItem 의 몸: Paper asCriterionConditionItem — 아이템 종류 하나와 덧붙인 구성 요소가 모두 같아야 연다. */
+    public void setLockItem(org.bukkit.inventory.ItemStack key) {
+        if (key == null) {
+            snapshot.remove("lock");
+            return;
+        }
+        org.domi.furnace.api.item.ItemStack item = org.domi.furnace.compat.paper.CompatItems.toFurnace(key);
+        NbtCompound components = new NbtCompound();
+        item.components().forEach((name, value) -> components.put(name, org.domi.furnace.api.nbt.Snbt.parse(value)));
+        NbtCompound lock = new NbtCompound();
+        lock.putString("items", item.type());
+        if (!item.components().isEmpty()) lock.putCompound("components", components);
+        snapshot.putCompound("lock", lock);
+    }
+
     /**
      * TileStateInventoryHolder#getInventory 의 몸(용기 형만 그 인터페이스를 단다). Paper: 놓인 상태면 그 칸 블록 엔티티의 살아 있는 인벤토리,
      * 놓이지 않았으면 스냅숏 인벤토리. 스냅숏 인벤토리(NBT Items ↔ 아이템)는 아직 없어 UnsupportedFeature.

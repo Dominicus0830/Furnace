@@ -133,6 +133,13 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
 
     void setCooldown(org.bukkit.Material material, int ticks);
 
+    /** Paper 1.21.2+: 그 스택이 속한 대기 묶음으로 묻는다. */
+    boolean hasCooldown(org.bukkit.inventory.ItemStack item);
+
+    int getCooldown(org.bukkit.inventory.ItemStack item);
+
+    void setCooldown(org.bukkit.inventory.ItemStack item, int ticks);
+
     org.bukkit.Location getLastDeathLocation();
 
     void setLastDeathLocation(org.bukkit.Location location);
