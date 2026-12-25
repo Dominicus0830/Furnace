@@ -138,7 +138,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
                 }
             }
             if (!onGround() && !waterConcrete) {
-                if (autoExpire && (time > 100 && (pos.y() <= level.minBuildHeight() || pos.y() > level.maxBuildHeight()) || time > 600)) {
+                if (autoExpire && (time > 100 && (pos.y() <= level.minBuildHeight() || pos.y() >= level.maxBuildHeight()) || time > 600)) {
                     if (dropItem && level.gameRule("doEntityDrops")) spawnAtLocation(itemStack());
                     discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
                 }
