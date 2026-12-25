@@ -326,7 +326,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         Entity srcEntity = pendingDirect != null ? pendingDirect : attacker instanceof Entity ae ? ae : null;
         Shields.Source shieldSrc = pendingPos != null ? new Shields.Source(source.type(), true, pendingPos[0], pendingPos[2], attacker, false, false, null)
                 : shieldSource(source.type(), srcEntity, attacker);
-        boolean blocked = amount > 0.0F && Shields.isDamageSourceBlocked(isBlocking(), yRot(), x(), z(), shieldSrc);
+        boolean blocked = amount > 0.0F && Shields.isDamageSourceBlocked(isBlocking(), yHeadRot, x(), z(), shieldSrc);
         // 오프셋 229~: 무적 시간 창 우회는 #bypasses_cooldown 태그(1.21.1 데이터에는 항목이 없다 — 월드 밖·/kill 도 창을 거친다)
         boolean window = invulnerableTime > invulnerableDuration / 2.0F && !DamageType.keyHasTag(source.type(), "bypasses_cooldown");
         if (window && amount <= lastHurt) return false;   // Paper: 이벤트 앞, 받은 값으로
@@ -1172,7 +1172,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         @Override public boolean human() { return false; }
         @Override public boolean freezeExtra() { return LivingEntity.this.freezeExtra(source); }
         @Override public boolean wearsHelmet() { return !getItemBySlot(EquipmentSlot.HEAD).isEmpty(); }
-        @Override public boolean blocked() { return Shields.isDamageSourceBlocked(isBlocking(), yRot(), x(), z(), shield); }
+        @Override public boolean blocked() { return Shields.isDamageSourceBlocked(isBlocking(), yHeadRot, x(), z(), shield); }
         @Override public float afterArmor(float amount) { return getDamageAfterArmorAbsorb(source, amount); }
         @Override public boolean armorApplies() { return !DamageType.keyHasTag(source.type(), "bypasses_armor"); }
 
@@ -1863,7 +1863,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
         } else if (isEffectiveAi()) {
             serverAiStep();
         }
-        if (isSensitiveToWater() && isInWaterRainOrBubble()) hurt(new Damage("drown", false, false, false), 1.0F);
         if (jumping && isAffectedByFluidsEntry()) {
             double d3 = isInLava() ? fluidHeight(false) : fluidHeight(true);
             boolean inWater = isInWater() && d3 > 0.0;
@@ -1895,6 +1894,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         else travel(xxa, yya, zza);   // btn.a(exc): isControlledByLocalInstance(→ isEffectiveAi = !NoAI)가 아니면 움직이지 않는다 — NoAI 몹은 떨어지지도 밀리지도 않는다
         tickFreezing();
         pushEntities();
+        if (isSensitiveToWater() && isInWaterRainOrBubble()) hurt(new Damage("drown", false, false, false), 1.0F);
         if (level != null && level.gameEvents().listensEntityMove()) fireMove();
     }
 
@@ -2045,12 +2045,15 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     protected void detectEquipmentUpdates() {
         java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> changes = null;
+        java.util.List<ItemStack> removed = null;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = getItemBySlot(slot);
             ItemStack last = lastEquipmentItems.getOrDefault(slot, ItemStack.EMPTY);
             if (sameStack(cur, last)) continue;
             if (changes == null) changes = new java.util.ArrayList<>();
             changes.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, cur));
+            if (removed == null) removed = new java.util.ArrayList<>();
+            removed.add(last);
             lastEquipmentItems.put(slot, cur);
             for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(last)) {
                 if (!org.domi.furnace.server.item.ItemTools.slotGroupMatches(e.slot(), slot.slotName())) continue;
@@ -2063,10 +2066,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 var inst = attributes().get(a);
                 if (inst != null) inst.removeModifier(m.id());
             });
-            EnchantAttributes.forEachModifier(cur, slot, (a, m) -> {
-                var inst = attributes().get(a);
-                if (inst != null) inst.addOrReplaceTransientModifier(m);
-            });
+        }
+        if (changes == null) return;
+        // 바뀐 칸의 옛 수정자를 모두 지운 뒤에 새것을 단다(두 칸이 같은 id 를 쓰면 섞어서 할 때와 결과가 다르다)
+        for (int i = 0; i < changes.size(); i++) {
+            EquipmentSlot slot = changes.get(i).slot();
+            ItemStack cur = changes.get(i).stack();
             for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(cur)) {
                 if (!org.domi.furnace.server.item.ItemTools.slotGroupMatches(e.slot(), slot.slotName())) continue;
                 Attribute a = Attribute.byName(e.type());
@@ -2077,9 +2082,29 @@ public abstract class LivingEntity extends Entity implements Targetable {
                             org.domi.furnace.server.attribute.AttributeModifier.operationOf(e.operation())));
                 }
             }
-            if (slot == EquipmentSlot.FEET) locationEffects.bootsChanged(level, locationHost, last, cur);
+            EnchantAttributes.forEachModifier(cur, slot, (a, m) -> {
+                var inst = attributes().get(a);
+                if (inst != null) inst.addOrReplaceTransientModifier(m);
+            });
+            if (slot == EquipmentSlot.FEET) locationEffects.bootsChanged(level, locationHost, removed.get(i), cur);
         }
-        if (changes != null && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
+        if (takeHandSwap(changes, removed)) broadcastEntityEvent(HAND_SWAP_EVENT);
+        if (!changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
+    }
+
+    /** 두 손이 서로 바뀌었을 뿐이라는 엔티티 이벤트 — 클라이언트가 두 손을 맞바꾼다. */
+    static final byte HAND_SWAP_EVENT = 55;
+
+    /** handleHandSwap: 두 손이 서로의 옛 아이템으로 바뀌었으면 두 칸을 목록에서 빼고 참(장비 패킷 대신 이벤트를 보낸다). lasts 는 changes 와 같은 순서의 옛 아이템. */
+    static boolean takeHandSwap(java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> changes, java.util.List<ItemStack> lasts) {
+        int main = -1, off = -1;
+        for (int i = 0; i < changes.size(); i++) {
+            if (changes.get(i).slot() == EquipmentSlot.MAINHAND) main = i;
+            else if (changes.get(i).slot() == EquipmentSlot.OFFHAND) off = i;
+        }
+        if (main < 0 || off < 0 || !sameStack(changes.get(main).stack(), lasts.get(off)) || !sameStack(changes.get(off).stack(), lasts.get(main))) return false;
+        changes.removeIf(c -> c.slot() == EquipmentSlot.MAINHAND || c.slot() == EquipmentSlot.OFFHAND);
+        return true;
     }
 
     /** LivingEntity.igniteForTicks: 태우는 시간 속성(burning_time)을 곱해 올림한다(불 보호 인챈트가 줄인다). */
@@ -2254,11 +2279,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected float getJumpPower() { return getJumpPower(1.0F); }
 
-    protected float getJumpPower(float multiplier) { return (float) attributeValue(Attribute.JUMP_STRENGTH) * multiplier * getBlockJumpFactor() + jumpBoostPower(); }
+    protected float getJumpPower(float multiplier) { return (float) attributeValue(Attribute.JUMP_STRENGTH) * multiplier * getBlockJumpFactor() + getJumpBoostPower(); }
 
     public boolean isJumping() { return jumping; }
-
-    protected float jumpBoostPower() { return 0.0F; }
 
     @Override
     public void virtualCall(String method) {
@@ -2334,6 +2357,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         @Override public org.domi.furnace.server.effect.MobEffectInstance getEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.getEffect(e); }
         @Override public boolean isNoGravity() { return LivingEntity.this.isNoGravity(); }
         @Override public boolean shouldDiscardFriction() { return LivingEntity.this.shouldDiscardFriction(); }
+        @Override public boolean isFlyingAnimal() { return LivingEntity.this instanceof FlyingAnimal; }
         @Override public boolean suppressSlidingDownLadder() { return false; }   // "this instanceof Player" 갈래 — 몹은 아니다
         @Override public boolean inWalkablePowderSnow() {
             return org.domi.furnace.server.block.B.is(inBlockState(), org.domi.furnace.server.block.B.id("powder_snow"))

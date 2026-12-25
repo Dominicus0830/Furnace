@@ -45,7 +45,7 @@ public final class Clip {
         return clip(level, fx, fy, fz, tx, ty, tz, fluid, OUTLINE);
     }
 
-    private static final int OUTLINE = 0, COLLIDER = 1, VISUAL = 2;
+    private static final int OUTLINE = 0, COLLIDER = 1, VISUAL = 2, FALL_RESETTING = 3;
 
     /**
      * BlockGetter.clip(ClipContext(from, to, VISUAL, NONE, CollisionContext.empty())) — 시선 검사(시련 생성기·금고 감지기)처럼 시각 모양으로 본다.
@@ -61,6 +61,11 @@ public final class Clip {
      */
     public static Result clipCollider(BlockLevel level, CollisionContext ctx, double fx, double fy, double fz, double tx, double ty, double tz) {
         return clip(level, fx, fy, fz, tx, ty, tz, FluidMode.NONE, COLLIDER, ctx);
+    }
+
+    /** ClipContext(FALLDAMAGE_RESETTING, WATER, entity) 에 걸리는가: 거미줄·사다리처럼 낙하를 끊는 블록(온 칸)이나 물. */
+    public static boolean crossesFallResetting(BlockLevel level, double fx, double fy, double fz, double tx, double ty, double tz) {
+        return !clip(level, fx, fy, fz, tx, ty, tz, FluidMode.WATER, FALL_RESETTING).miss();
     }
 
     /** ClipContext(COLLIDER, fluid, entity): 충돌 모양으로 보되 유체 모드를 고른다(NONE·SOURCE_ONLY·ANY). */
@@ -210,6 +215,7 @@ public final class Clip {
         Shape shape = switch (shapeMode) {
             case COLLIDER -> b.getCollisionShape(state, level, pos, ctx);
             case VISUAL -> b.getVisualShape(state, level, pos, ctx);
+            case FALL_RESETTING -> B.isTag(state, "minecraft:fall_damage_resetting") ? Shape.BLOCK : Shape.EMPTY;
             default -> b.getShape(state, level, pos);
         };
         Result block = clipShape(shape, pos, fx, fy, fz, tx, ty, tz);

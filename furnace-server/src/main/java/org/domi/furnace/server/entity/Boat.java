@@ -189,7 +189,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     /** destroy(source): 지우고 엔티티 드롭 규칙이면 배 아이템(TODO(이름표): 사용자 지정 이름을 아이템 이름으로). attacker 는 부순 쪽(없으면 null). */
     protected void destroy(Targetable attacker) {
         kill();
-        if (level.gameRule("doEntityDrops")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", dropItem().substring(10)), 1));
+        if (level.gameRule("doEntityDrops")) spawnAtLocation(namedItem(dropItem()));
     }
 
     /** Entity.spawnAtLocation(stack): 발 위치에 아이템 엔티티(줍기 지연 10). */
@@ -433,7 +433,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             waterLevel = y() + bbHeight() * 1.0;
             double ny = getWaterLevelAbove() - bbHeight() + 0.101;
             if (level.noCollision(this, boundingBox().move(0.0, ny - y(), 0.0))) {
-                setPos(x(), ny, z());
+                move(MOVER_SELF, 0.0, ny - y(), 0.0);   // Paper: 순간이동 대신 움직여 올린다(지나는 블록의 효과를 받는다)
                 setDeltaMovement(vx(), 0.0, vz());
                 lastYd = 0.0;
             }
@@ -514,7 +514,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     /** getDismountLocationForPassenger: 승객 시선 방향 옆(배 폭 × √2) 칸과 그 아래 칸의 바닥, 그 칸이 물이면 기본. */
     @Override
     public Vec3 getDismountLocationForPassenger(Rider r) {
-        float pw = r instanceof Entity e ? e.bbWidth() : 0.6F;
+        float pw = r.bbWidth();
         Vec3 v = collisionHorizontalEscapeVector(bbWidth() * (float) Math.sqrt(2.0), pw, r.riderYRot());
         double px = x() + v.x(), pz = z() + v.z();
         Pos at = new Pos(floor(px), floor(boundingBox().maxY()), floor(pz));
@@ -525,7 +525,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             if (DismountHelper.isBlockFloorValid(h)) spots.add(new Vec3(px, at.y() + h, pz));
             double h2 = DismountHelper.blockFloorHeight(level, below);
             if (DismountHelper.isBlockFloorValid(h2)) spots.add(new Vec3(px, below.y() + h2, pz));
-            float[][] poses = r instanceof Player ? new float[][] {{0.6F, 1.8F}, {0.6F, 1.5F}, {0.6F, 0.6F}} : new float[][] {{pw, r.bbHeight()}};
+            float[][] poses = DismountHelper.dismountBounds(r);
             for (float[] dim : poses) {
                 for (Vec3 s : spots) {
                     double hw = dim[0] / 2.0F;

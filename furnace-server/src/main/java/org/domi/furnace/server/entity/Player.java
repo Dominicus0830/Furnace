@@ -617,7 +617,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void positionRider(Rider r) {
         if (!hasPassenger(r)) return;
         // LivingEntity.getPassengerRidingPosition: 지금 자세의 몸 크기 × 크기 배율. 플레이어 자세에는 승객 부착점이 따로 없어 (0, 높이, 0)
-        double top = bbHeight() * PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.SCALE);
+        double top = bbHeight();
         Vec3 off = r.vehicleAttachmentPoint(this);
         r.setRidingPos(x - off.x(), y + top - off.y(), z - off.z());
     }
@@ -712,7 +712,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     @Override public boolean canRide(Rider v) { return !sneaking && boardingCooldown <= 0; }
 
     /** Player 의 탈것 부착점(0, 0.6, 0). */
-    @Override public Vec3 vehicleAttachmentPoint(Rider v) { return EntityAttachments.rotate(EntityAttachments.PLAYER_VEHICLE, yaw); }
+    @Override public Vec3 vehicleAttachmentPoint(Rider v) { return EntityAttachments.rotate(EntityAttachments.PLAYER_VEHICLE, yaw).scale(scale); }
 
     /** positionRider 가 플레이어를 옮긴다(region 스레드). 클라이언트는 탈것에 맞춰 스스로 그리므로 보내지 않는다. */
     @Override
@@ -800,6 +800,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private boolean inPowderSnowThisTick;
 
     public boolean inPowderSnowThisTick() { return inPowderSnowThisTick; }
+
+    void setInPowderSnowTick() { inPowderSnowThisTick = true; }
 
     public void resetInPowderSnowTick() { inPowderSnowThisTick = false; }
 
@@ -1504,8 +1506,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     @Override public int id() { return entityId(); }
 
-    /** 눈 높이: 잠(SLEEPING_DIMENSIONS) 0.2, 웅크림 1.27, 서기 1.62. */
-    @Override public double eyeY() { return y + (fallFlying ? 0.4 : sleepingPos != null ? 0.2 : isSwimPose() || autoSpinAttackTicks > 0 ? 0.4 : isCrouchPose() ? 1.27 : 1.62); }
+    /** Entity.getEyeY: 발 + 자세의 눈높이(float). */
+    @Override public double eyeY() { return y + eyeHeight(); }
 
     /**
      * 서버가 계산하는 자세(Player.updatePlayerPose) — 소유 region 이 매 틱 정한다.
@@ -1519,12 +1521,20 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private boolean isCrouchPose() { return sneaking || forcedCrouch; }
 
     /** 바닐라 getEyeHeight(Player.POSES 의 눈높이, float): 죽는 중(DYING) 1.62, 겉날개·수영·회전 공격 0.4, 잠 0.2, 웅크림 1.27, 서기 1.62. */
-    public float eyeHeight() { return vitals.isDeadOrDying() ? 1.62F : fallFlying ? 0.4F : sleepingPos != null ? 0.2F : isSwimPose() || autoSpinAttackTicks > 0 ? 0.4F : isCrouchPose() ? 1.27F : 1.62F; }
+    public float eyeHeight() { return vitals.isDeadOrDying() ? 1.62F : sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.4F : isCrouchPose() ? 1.27F : 1.62F) * scale; }
 
-    @Override public float bbWidth() { return vitals.isDeadOrDying() ? 0.2F : fallFlying ? 0.6F : sleepingPos != null ? 0.2F : 0.6F; }
+    /** 키 0.6·눈 0.4 인 자세(겉날개·수영·기어가기·회전 공격). */
+    private boolean isLowPose() { return fallFlying || isSwimPose() || autoSpinAttackTicks > 0; }
 
-    /** 자세 크기(Player.POSES): 죽는 중(DYING, 바닐라 die 가 자세를 바꿈) 0.2×0.2, 겉날개 0.6×0.6(눈 0.4), 잠 0.2, 웅크림 1.5, 서기 1.8. */
-    @Override public float bbHeight() { return vitals.isDeadOrDying() ? 0.2F : fallFlying ? 0.6F : sleepingPos != null ? 0.2F : isSwimPose() || autoSpinAttackTicks > 0 ? 0.6F : isCrouchPose() ? 1.5F : 1.8F; }
+    /** LivingEntity.appliedScale: 크기(SCALE) 속성을 몸에 반영한 값 — 틱 끝의 {@link #syncAttributes} 가 갱신한다. */
+    private volatile float scale = 1.0F;
+
+    public float scale() { return scale; }
+
+    @Override public float bbWidth() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : 0.6F * scale; }
+
+    /** 자세 크기(Player.POSES): 죽는 중(DYING, 바닐라 die 가 자세를 바꿈)과 잠은 0.2×0.2 고정, 겉날개·수영 0.6×0.6, 웅크림 1.5, 서기 1.8 은 크기 속성을 곱한다. */
+    @Override public float bbHeight() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F) * scale; }
 
     @Override
     public AABB boundingBox() {
@@ -2486,14 +2496,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         };
     }
 
-    /** collectEquipmentChanges: 지난번과 다른(ItemStack.matches 아님) 칸들. 없으면 null. */
-    java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> equipmentChanges() {
+    /** collectEquipmentChanges: 지난번과 다른(ItemStack.matches 아님) 칸들. 없으면 null. lasts 에는 같은 순서로 옛 아이템을 담는다. */
+    java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> equipmentChanges(java.util.List<ItemStack> lasts) {
         java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> out = null;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = equipment(slot), last = lastEquipment[slot.ordinal()];
             if (cur.equals(last) || cur.isEmpty() && last.isEmpty()) continue;
             if (out == null) out = new java.util.ArrayList<>();
             out.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, cur));
+            lasts.add(last);
             lastEquipment[slot.ordinal()] = cur;
             int armor = slot == EquipmentSlot.HEAD ? 0 : slot == EquipmentSlot.CHEST ? 1 : slot == EquipmentSlot.LEGS ? 2 : slot == EquipmentSlot.FEET ? 3 : -1;
             if (armor >= 0) gameEvents().playerArmorChange(this, armor, last, cur);   // Paper PlayerArmorChangeEvent(collectEquipmentChanges 안, 방어구 칸만)
@@ -2503,10 +2514,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 바뀐 장비를 보는 사람에게(본인 제외 — 바닐라 ChunkMap.broadcast). */
     public void syncEquipment() {
-        var changes = equipmentChanges();
+        var lasts = new java.util.ArrayList<ItemStack>(2);
+        var changes = equipmentChanges(lasts);
         if (changes != null) {
             pairingEquipmentSnap = buildPairingEquipment();
-            vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, changes));
+            if (LivingEntity.takeHandSwap(changes, lasts)) vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, LivingEntity.HAND_SWAP_EVENT));
+            if (!changes.isEmpty()) vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, changes));
         }
         syncAttributes();
     }
@@ -2610,6 +2623,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             attributeInputsKnown = true;
             reconcileModifiers(map, effects, sprint);
         }
+        scale = (float) map.get(org.domi.furnace.server.attribute.Attribute.SCALE).value();
         pushVitalsInputs(map, effects);
         refreshAttributesSave(map, effects);
         attributeView = map.snapshot();   // 버전이 같으면 이전 것 그대로

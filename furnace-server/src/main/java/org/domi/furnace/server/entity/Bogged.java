@@ -64,7 +64,7 @@ public class Bogged extends AbstractSkeleton {
         return level.giftLoot("minecraft:shearing/bogged", lootEntity(), x(), y(), z());
     }
 
-    @Override protected void prepareArrow(Arrow arrow) { arrow.addEffect(new MobEffectInstance(MobEffect.POISON, 100)); }
+    @Override protected void prepareArrow(AbstractArrow shot) { if (shot instanceof Arrow arrow) arrow.addEffect(new MobEffectInstance(MobEffect.POISON, 100)); }
 
     @Override protected int getHardAttackInterval() { return 50; }
 

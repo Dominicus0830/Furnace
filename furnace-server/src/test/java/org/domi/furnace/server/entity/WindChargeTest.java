@@ -176,10 +176,13 @@ class WindChargeTest {
     @Test
     void fireworkRocketFliesUpAndExplodesHurtingNearbyMob() {
         var level = new BlockPlacementTest.TestLevel();
-        Cow cow = new Cow(level, level.nextEntityId());
-        cow.moveTo(30.5, -60.0, 30.5, 0, 0);
-        level.addFreshEntity(cow);
-        float hp = cow.health();
+        // 수명(20~31틱)에 따라 9.4~21.4칸 위에서 터진다 — 둘 중 하나는 5칸 안에 있다
+        Cow low = new Cow(level, level.nextEntityId()), high = new Cow(level, level.nextEntityId());
+        low.moveTo(32.0, -47.0, 30.5, 0, 0);
+        high.moveTo(32.0, -39.0, 30.5, 0, 0);
+        level.addFreshEntity(low);
+        level.addFreshEntity(high);
+        float hp = low.health();
         var stack = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:firework_rocket"), 1,
                 org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:fireworks",
                         java.util.Map.of("flight_duration", 1, "explosions", java.util.List.of(java.util.Map.of("shape", "small_ball", "colors", java.util.List.of(255)))))));
@@ -187,7 +190,7 @@ class WindChargeTest {
         level.addFreshEntity(rocket);
         for (int t = 0; t < 100 && !rocket.isRemoved(); t++) rocket.tick();
         assertTrue(rocket.isRemoved(), "수명이 다해 터졌다");
-        assertTrue(cow.health() < hp, "폭발 장식이 있어 근처 소가 다쳤다");
+        assertTrue(Math.min(low.health(), high.health()) < hp, "폭발 장식이 있어 근처 소가 다쳤다");
     }
 
     @Test

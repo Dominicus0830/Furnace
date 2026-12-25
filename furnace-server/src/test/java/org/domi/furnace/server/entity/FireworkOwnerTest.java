@@ -1,4 +1,4 @@
-// 폭죽 소유자: 주민이 쏜 축하 폭죽은 소유자(주민)에게 맞지 않아 몸통에서 터지지 않고, 소유자 없는 폭죽은 첫 틱에 맞고 터진다.
+// 폭죽 소유자: 주민이 쏜 축하 폭죽은 소유자(주민)에게 맞지 않아 몸통에서 터지지 않고, 소유자 없는 폭죽도 상자 안에서 떠나면 맞지 않는다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -37,14 +37,14 @@ class FireworkOwnerTest {
     }
 
     @Test
-    void unownedRocketExplodesInsideVillager() {
+    void rocketStartingInsideAVillagerFliesOut() {
         var level = new BlockPlacementTest.TestLevel();
         var v = villager(level);
         float hp = v.health();
         var rocket = new FireworkRocketEntity(level, level.nextEntityId(), v.x(), v.eyeY(), v.z(), CelebrateVillagersSurvivedRaid.getFirework(DyeColor.RED, 0));
         level.addFreshEntity(rocket);
         rocket.tick();
-        assertTrue(rocket.isRemoved(), "소유자가 없으면 첫 틱에 주민에 맞고 터진다");
-        assertTrue(v.health() < hp, "주민이 맞았다");
+        assertFalse(rocket.isRemoved(), "소유자가 없어도 이미 상자 안에서 떠나면 맞지 않는다(1.21.1 AABB.clip 은 들어가는 면만 본다)");
+        assertEquals(hp, v.health(), 0.0F);
     }
 }

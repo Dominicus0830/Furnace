@@ -128,9 +128,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     @Override
     public void performRangedAttack(Targetable target, float power) {
         int hand = getWeaponHoldingHand("minecraft:bow");
-        Arrow arrow = new Arrow(level, level.nextEntityId(), x(), eyeY() - 0.1F, z());
-        arrow.setOwner(this);
-        arrow.setEnchantmentEffectsFromEntity(power);
+        AbstractArrow arrow = RangedWeapons.mobBowArrow(this, hand, power);
         prepareArrow(arrow);
         double dx = target.x() - x();
         double dy = target.y() + target.bbHeight() * (1.0 / 3.0) - arrow.y();
@@ -144,7 +142,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     }
 
     /** 종류별로 화살에 효과를 더한다(방랑자 느림, 늪 해골 독, 위더 해골 불). */
-    protected void prepareArrow(Arrow arrow) {}
+    protected void prepareArrow(AbstractArrow arrow) {}
 
     @Override
     public void setItemSlot(EquipmentSlot slot, ItemStack stack) {

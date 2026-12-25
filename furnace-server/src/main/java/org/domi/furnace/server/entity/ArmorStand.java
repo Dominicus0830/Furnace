@@ -237,22 +237,24 @@ public class ArmorStand extends LivingEntity {
             EquipmentSlot byHeight = slotAt(hitY);
             // 손이 비었으면 높이로 고른 칸을 시도하고, 막혔으면 빈 손 기본 칸(주 손)을 쓴다
             EquipmentSlot chosen = isDisabled(byHeight) ? target : byHeight;
-            return canUseSlot(chosen) && swapSlot(p, chosen, held, ws, hand);
+            return hasItemInSlot(chosen) && swapSlot(p, chosen, held, ws, hand);
         }
         if (isDisabled(target)) return false;
         if (target.type() == EquipmentSlot.Type.HAND && !showArms()) return false;
         return swapSlot(p, target, held, ws, hand);
     }
 
+    private boolean hasItemInSlot(EquipmentSlot slot) { return !getItemBySlot(slot).isEmpty(); }
+
     private EquipmentSlot slotAt(double hitY) {
         EquipmentSlot r = EquipmentSlot.MAINHAND;
         boolean small = isSmall();
-        double d = hitY;
-        if (d >= 0.1 && d < 0.1 + (small ? 0.8 : 0.45) && canUseSlot(EquipmentSlot.FEET)) r = EquipmentSlot.FEET;
-        else if (d >= 0.9 + (small ? 0.3 : 0.0) && d < 0.9 + (small ? 1.0 : 0.7) && canUseSlot(EquipmentSlot.CHEST)) r = EquipmentSlot.CHEST;
-        else if (d >= 0.4 && d < 0.4 + (small ? 1.0 : 0.8) && canUseSlot(EquipmentSlot.LEGS)) r = EquipmentSlot.LEGS;
-        else if (d >= 1.6 && canUseSlot(EquipmentSlot.HEAD)) r = EquipmentSlot.HEAD;
-        else if (!canUseSlot(EquipmentSlot.MAINHAND) && canUseSlot(EquipmentSlot.OFFHAND)) r = EquipmentSlot.OFFHAND;
+        double d = hitY / ((float) attributeValue(org.domi.furnace.server.attribute.Attribute.SCALE) * (small ? 0.5F : 1.0F));
+        if (d >= 0.1 && d < 0.1 + (small ? 0.8 : 0.45) && hasItemInSlot(EquipmentSlot.FEET)) r = EquipmentSlot.FEET;
+        else if (d >= 0.9 + (small ? 0.3 : 0.0) && d < 0.9 + (small ? 1.0 : 0.7) && hasItemInSlot(EquipmentSlot.CHEST)) r = EquipmentSlot.CHEST;
+        else if (d >= 0.4 && d < 0.4 + (small ? 1.0 : 0.8) && hasItemInSlot(EquipmentSlot.LEGS)) r = EquipmentSlot.LEGS;
+        else if (d >= 1.6 && hasItemInSlot(EquipmentSlot.HEAD)) r = EquipmentSlot.HEAD;
+        else if (!hasItemInSlot(EquipmentSlot.MAINHAND) && hasItemInSlot(EquipmentSlot.OFFHAND)) r = EquipmentSlot.OFFHAND;
         return r;
     }
 
@@ -360,9 +362,7 @@ public class ArmorStand extends LivingEntity {
     }
 
     private boolean brokenByPlayer(Damage source, Targetable attacker) {
-        ItemStack item = new ItemStack(ItemContext.id("minecraft:item", "minecraft:armor_stand"), 1);
-        if (hasCustomName()) item = org.domi.furnace.server.item.ItemTools.with(item, "minecraft:custom_name", getCustomName().toJson());
-        return brokenByAnything(source, attacker, item);
+        return brokenByAnything(source, attacker, namedItem("minecraft:armor_stand"));
     }
 
     /**

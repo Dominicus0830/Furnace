@@ -44,7 +44,7 @@ public class WitherSkeleton extends AbstractSkeleton {
         return true;
     }
 
-    @Override protected void prepareArrow(Arrow arrow) { arrow.igniteForSeconds(100.0F); }
+    @Override protected void prepareArrow(AbstractArrow arrow) { arrow.igniteForSeconds(100.0F); }
 
     @Override
     public boolean canBeAffected(MobEffectInstance i) { return i.effect() != MobEffect.WITHER && super.canBeAffected(i); }
