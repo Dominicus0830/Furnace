@@ -90,7 +90,7 @@ import org.domi.furnace.api.packet.clientbound.ClientboundMoveEntityPosRotPacket
 import org.domi.furnace.api.packet.clientbound.ClientboundMoveEntityRotPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityLinkPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundProjectilePowerPacket;
-import org.domi.furnace.api.packet.clientbound.ClientboundSetCarriedItemPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundSetHeldSlotPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetChunkCacheCenterPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetChunkCacheRadiusPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetSimulationDistancePacket;
@@ -257,7 +257,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundSetBorderWarningDelayPacket> SET_BORDER_WARNING_DELAY = fields("set_border_warning_delay", ClientboundSetBorderWarningDelayPacket.class, ClientboundSetBorderWarningDelayPacket::of);
         public static final PacketType<ClientboundSetBorderWarningDistancePacket> SET_BORDER_WARNING_DISTANCE = fields("set_border_warning_distance", ClientboundSetBorderWarningDistancePacket.class, ClientboundSetBorderWarningDistancePacket::of);
         public static final PacketType<GenericPacket> SET_CAMERA = generic("set_camera");
-        public static final PacketType<ClientboundSetCarriedItemPacket> SET_CARRIED_ITEM = fields("set_carried_item", ClientboundSetCarriedItemPacket.class, ClientboundSetCarriedItemPacket::of);
+        public static final PacketType<ClientboundSetHeldSlotPacket> SET_HELD_SLOT = fields("set_held_slot", ClientboundSetHeldSlotPacket.class, ClientboundSetHeldSlotPacket::of);
         public static final PacketType<ClientboundSetChunkCacheCenterPacket> SET_CHUNK_CACHE_CENTER = fields("set_chunk_cache_center", ClientboundSetChunkCacheCenterPacket.class, ClientboundSetChunkCacheCenterPacket::of);
         public static final PacketType<ClientboundSetChunkCacheRadiusPacket> SET_CHUNK_CACHE_RADIUS = fields("set_chunk_cache_radius", ClientboundSetChunkCacheRadiusPacket.class, ClientboundSetChunkCacheRadiusPacket::of);
         public static final PacketType<GenericPacket> SET_CURSOR_ITEM = generic("set_cursor_item");
@@ -269,7 +269,6 @@ public final class PacketTypes {
         public static final PacketType<ClientboundSetEquipmentPacket> SET_EQUIPMENT = fields("set_equipment", ClientboundSetEquipmentPacket.class, ClientboundSetEquipmentPacket::of);
         public static final PacketType<ClientboundSetExperiencePacket> SET_EXPERIENCE = fields("set_experience", ClientboundSetExperiencePacket.class, ClientboundSetExperiencePacket::of);
         public static final PacketType<ClientboundSetHealthPacket> SET_HEALTH = fields("set_health", ClientboundSetHealthPacket.class, ClientboundSetHealthPacket::of);
-        public static final PacketType<GenericPacket> SET_HELD_SLOT = generic("set_held_slot");
         public static final PacketType<ClientboundSetObjectivePacket> SET_OBJECTIVE = fields("set_objective", ClientboundSetObjectivePacket.class, ClientboundSetObjectivePacket::of);
         public static final PacketType<ClientboundSetPassengersPacket> SET_PASSENGERS = fields("set_passengers", ClientboundSetPassengersPacket.class, ClientboundSetPassengersPacket::of);
         public static final PacketType<GenericPacket> SET_PLAYER_INVENTORY = generic("set_player_inventory");

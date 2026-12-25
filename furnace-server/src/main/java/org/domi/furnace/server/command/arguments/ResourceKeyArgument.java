@@ -12,6 +12,7 @@ import org.domi.furnace.server.command.brigadier.ArgumentType;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.StringReader;
+import org.domi.furnace.server.command.brigadier.SuggestionProvider;
 import org.domi.furnace.server.command.brigadier.Suggestions;
 import org.domi.furnace.server.command.brigadier.SuggestionsBuilder;
 import org.domi.furnace.server.data.ResourceId;
@@ -24,14 +25,21 @@ public final class ResourceKeyArgument implements ArgumentType<ResourceId> {
 
     private final String registry;
     /** 서버 쪽 제안(바닐라 suggestRegistryElements ELEMENTS) — 이 서버가 데이터를 가진 id 들. */
-    private final Supplier<Iterable<String>> elements;
+    private final SuggestionProvider<CommandSource> suggester;
 
-    private ResourceKeyArgument(String registry, Supplier<Iterable<String>> elements) {
+    private ResourceKeyArgument(String registry, SuggestionProvider<CommandSource> suggester) {
         this.registry = registry;
-        this.elements = elements;
+        this.suggester = suggester;
     }
 
-    public static ResourceKeyArgument key(String registry, Supplier<Iterable<String>> elements) { return new ResourceKeyArgument(registry, elements); }
+    public static ResourceKeyArgument key(String registry, Supplier<Iterable<String>> elements) {
+        return new ResourceKeyArgument(registry, (c, b) -> SharedSuggestions.suggest(elements.get(), b));
+    }
+
+    /** 제안이 명령 출처의 서버에 달린 것(바닐라 1.21.3 suggestRegistryElements 의 ADVANCEMENT·RECIPE 갈래). 명령 나무에는 제안 종류가 붙지 않는다. */
+    public static ResourceKeyArgument serverKey(String registry, SuggestionProvider<CommandSource> suggester) {
+        return new ResourceKeyArgument(registry, suggester);
+    }
 
     public static ResourceId get(CommandContext<CommandSource> ctx, String name) { return ctx.getArgument(name, ResourceId.class); }
 
@@ -39,9 +47,14 @@ public final class ResourceKeyArgument implements ArgumentType<ResourceId> {
     public ResourceId parse(StringReader reader) throws CommandSyntaxException { return ResourceLocationArgument.id().parse(reader); }
 
     @Override
+    @SuppressWarnings("unchecked")
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         if (!(context.getSource() instanceof CommandSource)) return Suggestions.empty();
-        return SharedSuggestions.suggest(elements.get(), builder);
+        try {
+            return suggester.getSuggestions((CommandContext<CommandSource>) context, builder);
+        } catch (CommandSyntaxException e) {
+            return Suggestions.empty();
+        }
     }
 
     @Override

@@ -18,7 +18,11 @@ public final class PlayerMoveValidator {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PlayerMoveValidator.class);
 
     /** 이동 패킷 하나(move_player_pos/pos_rot/rot/status_only 를 하나로). 없는 필드는 서버가 아는 현재 값을 쓴다. */
-    public record Check(boolean hasPos, boolean hasRot, double x, double y, double z, float yaw, float pitch) {}
+    public record Check(boolean hasPos, boolean hasRot, double x, double y, double z, float yaw, float pitch, boolean horizontalCollision) {
+        public Check(boolean hasPos, boolean hasRot, double x, double y, double z, float yaw, float pitch) {
+            this(hasPos, hasRot, x, y, z, yaw, pitch, false);
+        }
+    }
 
     /** ServerGamePacketListenerImpl 의 이동 검증 필드. */
     public static final class State {
@@ -142,7 +146,7 @@ public final class PlayerMoveValidator {
                 log.debug("{} is sending move packets too frequently ({} packets since last tick)", p.name(), q);
                 q = 1;
             }
-            if (!level.gameRule("disableElytraMovementCheck") || !fallFlying) {
+            if (!level.gameRule("disablePlayerMovementCheck") && (!fallFlying || !level.gameRule("disableElytraMovementCheck"))) {
                 float r = fallFlying ? 300.0F : 100.0F;
                 if (pp - o > (double) (r * (float) q)) {
                     int fm = failMove(level, p, GameEvents.FAIL_MOVED_TOO_QUICKLY, d, e, f, g, h, true);   // Paper PlayerFailMoveEvent: 허용하면 검사를 넘어간다
@@ -200,6 +204,8 @@ public final class PlayerMoveValidator {
         if (bad && (failMove(level, p, GameEvents.FAIL_CLIPPED_INTO_BLOCK, d, e, f, g, h, false) & GameEvents.FAIL_ALLOWED) != 0) bad = false;   // Paper: 허용하면 그대로 받아들인다
         if (!bad) {
             p.applyMove(d, e, f, g, h, packetOnGround);
+            p.handlePlayerKnownMovement(d - i, e - j, f - k);
+            p.motion().horizontalCollision(c.horizontalCollision());   // setOnGroundWithMovement: 클라이언트가 알린 옆 막힘
             p.motion().packetOnGround(packetOnGround);   // ③ player.onGround = packet.isOnGround()
             boolean autoSpin = p.autoSpinAttackTicks > 0;
             // m 은 위에서 0 으로 만들었으므로 m >= -0.03125 는 언제나 참(바닐라 그대로)

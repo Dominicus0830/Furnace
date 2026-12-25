@@ -58,7 +58,10 @@ public final class LootCommand {
     private LootCommand() {}
 
     private static final DynamicCommandExceptionType ERROR_NO_HELD_ITEMS = new DynamicCommandExceptionType(n -> Text.translatable("commands.drop.no_held_items", n));
-    private static final DynamicCommandExceptionType ERROR_NO_LOOT_TABLE = new DynamicCommandExceptionType(n -> Text.translatable("commands.drop.no_loot_table", n));
+    private static final DynamicCommandExceptionType ERROR_NO_ENTITY_LOOT_TABLE =
+            new DynamicCommandExceptionType(n -> Text.translatable("commands.drop.no_loot_table.entity", n));
+    private static final DynamicCommandExceptionType ERROR_NO_BLOCK_LOOT_TABLE =
+            new DynamicCommandExceptionType(n -> Text.translatable("commands.drop.no_loot_table.block", n));
 
     /** 결과 알림(바닐라 Callback). */
     @FunctionalInterface
@@ -415,7 +418,7 @@ public final class LootCommand {
             Rider r = list.get(0);
             if (r instanceof Player p) return CompletableFuture.completedFuture(evaluateKill(source, "minecraft:entities/player",
                     ServerCore.playerLootEntity(p), origin, attacker));
-            if (!(r instanceof LivingEntity)) return CompletableFuture.failedFuture(ERROR_NO_LOOT_TABLE.create(r.displayName()));
+            if (!(r instanceof LivingEntity)) return CompletableFuture.failedFuture(ERROR_NO_ENTITY_LOOT_TABLE.create(r.displayName()));
             return EntityOps.onOwner(source, r, e -> {
                 LivingEntity le = (LivingEntity) e;
                 String table = le.lootTable();
@@ -460,8 +463,14 @@ public final class LootCommand {
                 int state = level.getBlockState(pos);
                 Object be = level.getBlockEntity(pos);
                 List<ItemStack> drops = BlockBehaviors.of(state).getDrops(state, level, pos, be, null, tool);
-                String table = BlockInfo.get().lootTable(Blocks.get().blockOf(state));
-                f.complete(new Object[] {drops, table == null ? "minecraft:empty" : table});
+                int block = Blocks.get().blockOf(state);
+                String table = BlockInfo.get().lootTable(block);
+                // 표 없는 블록(noLootTable — 공기·기반암 등)은 거절한다(1.21.3)
+                if (table == null || table.equals("minecraft:empty")) {
+                    String name = Blocks.get().name(block);
+                    throw ERROR_NO_BLOCK_LOOT_TABLE.create(Text.translatable("block." + name.replace(':', '.')));
+                }
+                f.complete(new Object[] {drops, table});
             } catch (Throwable t) {
                 f.completeExceptionally(t);
             }

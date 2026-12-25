@@ -29,7 +29,7 @@ class BundleMenuTest {
     @BeforeEach
     void setUp() throws Exception {
         assumeTrue(TestRecipes.manager() != null, "로컬 바닐라 데이터 없음");
-        FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:bundle"));
+        FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:winter_drop"));
         var inv = new PlayerInventory();
         player = new P(inv);
         menu = new InventoryMenu(inv, player);
@@ -40,7 +40,7 @@ class BundleMenuTest {
 
     @Test
     void enabledFlagsAreSentToTheClient() {   // 클라이언트는 꺼진 기능의 아이템은 사용 패킷을 보내지 않는다
-        assertEquals(java.util.List.of("minecraft:vanilla", "minecraft:bundle"),
+        assertEquals(java.util.List.of("minecraft:vanilla", "minecraft:winter_drop"),
                 org.domi.furnace.server.net.protocol.configuration.FeatureFlags.enabled().flags());
     }
 
