@@ -255,7 +255,8 @@ class InternalsApiTest {
             return null;
         });
         assertInstanceOf(IllegalStateException.class, settleFail(in.withEntity(handle, Cow.class, x -> x)));
-        assertThrows(IllegalStateException.class, () -> in.entityNow(handle, Cow.class));
+        // 지워진 엔티티는 주인이 없다 — 늦게 돈 비동기 작업도 Paper 처럼 마지막 객체를 읽고 쓴다(LagFixer 가 스폰 이벤트 뒤 비동기로 목표를 손본다)
+        assertSame(c[0], in.entityNow(handle, Cow.class));
     }
 
     @Test

@@ -30,7 +30,7 @@ public final class NmsHeadsAndBanners {
     public static ResolvableProfile owner(BlockEntity be) { return NmsBlockEntityState.same(be, OWNER, savedText(be, OWNER, "profile"), s -> profile(Snbt.parse(s))); }
 
     public static void owner(BlockEntity be, ResolvableProfile v) {
-        Object tag = v == null ? null : profile(v);
+        Object tag = v == null ? null : value(v).toNbt();
         setSavedText(be, OWNER, "profile", tag);
         NmsBlockEntityState.remember(be, OWNER, savedText(be, OWNER, "profile"), v);
     }
@@ -42,15 +42,21 @@ public final class NmsHeadsAndBanners {
     private static ResolvableProfile profile(Object tag) {
         ProfileValue v = ProfileValue.fromNbt(tag);
         if (v == null) throw new IllegalStateException("not a profile: " + tag);
+        return profile(v);
+    }
+
+    /** 서버 프로필 값 → 바닐라 레코드(머리 아이템 메타의 {@code profile} 칸도 쓴다). */
+    public static ResolvableProfile profile(ProfileValue v) {
         PropertyMap props = new PropertyMap();
         for (ProfileProperty p : v.properties()) props.put(p.getName(), new Property(p.getName(), p.getValue(), p.getSignature()));
         return new ResolvableProfile(Optional.ofNullable(v.name()), Optional.ofNullable(v.id()), props);
     }
 
-    private static Object profile(ResolvableProfile p) {
+    /** 바닐라 레코드 → 서버 프로필 값. */
+    public static ProfileValue value(ResolvableProfile p) {
         List<ProfileProperty> props = new ArrayList<>();
         for (Property x : p.properties().values()) props.add(new ProfileProperty(x.name(), x.value(), x.signature()));
-        return new ProfileValue(p.id().orElse(null), p.name().orElse(null), props).toNbt();
+        return new ProfileValue(p.id().orElse(null), p.name().orElse(null), props);
     }
 
     // ------------------------------------------------------------------ 배너·침대

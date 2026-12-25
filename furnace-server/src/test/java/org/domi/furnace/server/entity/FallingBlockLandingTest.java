@@ -25,6 +25,15 @@ class FallingBlockLandingTest {
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
     }
 
+    /** 바닐라 FallingBlockEntity.getTypeName: "떨어지는 모래"처럼 블록 이름이 붙는다. */
+    @Test
+    void isNamedByItsBlock() {
+        var level = new BlockPlacementTest.TestLevel();
+        FallingBlockEntity sand = FallingBlockEntity.fall(level, new Pos(2, -56, 2), B.defaultState("minecraft:sand"));
+        assertEquals(org.domi.furnace.api.text.Text.translatable("entity.minecraft.falling_block_type",
+                org.domi.furnace.api.text.Text.translatable("block.minecraft.sand")), sand.getName());
+    }
+
     @Test
     void landingSendsBlockUpdateToViewers() {
         var level = new BlockPlacementTest.TestLevel();

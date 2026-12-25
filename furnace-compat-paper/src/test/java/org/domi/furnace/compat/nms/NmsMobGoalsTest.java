@@ -126,6 +126,17 @@ class NmsMobGoalsTest {
         }
     }
 
+    /** 스폰 이벤트 뒤 비동기로 목표를 손보는 플러그인이 그새 지워진 몹을 만나도 Paper 처럼 그대로 읽고 쓴다(LagFixer). */
+    @Test
+    void goalsOfARemovedMobCanBeEditedFromAnyThread() {
+        Mob m = spawnChicken(2.5);
+        remove(m);
+        server.tick(2);
+        assertEquals(8, m.goalSelector.getAvailableGoals().size());
+        assertTrue(m.goalSelector.getAvailableGoals().removeIf(w -> w.getGoal() instanceof PanicGoal));
+        assertEquals(7, m.goalSelector.getAvailableGoals().size());
+    }
+
     /** 검토 1·3: 집합 보기로 뺀 돌던 목표는 멈추지 않고 칸을 쥔 채 남는다. 앞서 받은 감싼 목표의 isRunning 은 지금 값. */
     @Test
     void setRemovalKeepsRunningGoalsAndIsRunningIsLive() {

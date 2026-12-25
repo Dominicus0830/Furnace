@@ -686,7 +686,9 @@ public final class InternalsImpl implements Internals {
         if (entity instanceof EntityHandle eh) {
             // 지워지면 대기열이 엔티티를 놓는다 — 그 뒤에는 핸들이 기억한 마지막 객체(Paper 는 참조를 든 플러그인이 계속 읽고 쓴다)
             var e = eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity now ? now : eh.lastServerEntity();
-            if (e == null || (eh.tasks().owner() != e || e.isRemoved()) && !(e.isRemoved() && ownsRemoved(e))) {
+            // 대기열까지 놓은 엔티티는 어느 region 도 움직이지 않는다 — 핸들의 isOwnedByCurrentThread 처럼 비동기 스레드에서도 읽고 쓴다
+            boolean released = e != null && e.isRemoved() && !(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity);
+            if (e == null || (eh.tasks().owner() != e || e.isRemoved()) && !released && !(e.isRemoved() && ownsRemoved(e))) {
                 throw new IllegalStateException("the entity is gone: " + eh.uniqueId());
             }
             if (!e.isRemoved() && !ownsOnCurrentThread(e)) throw notOwner("entity " + eh.type());
