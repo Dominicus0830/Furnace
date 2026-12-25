@@ -320,8 +320,8 @@ public final class ShimBrainProbe {
         b.useDefaultActivity();
         check(out, "panic gone after default", false, b.isActive(act("PANIC")));
         // 감지 판정 연결(서버 Sensor 와 같은 답)
-        check(out, "Sensor.isEntityTargetable", org.domi.furnace.server.entity.ai.brain.Sensor.isEntityTargetable(sv, serverMob(pig)), Sensor.isEntityTargetable(villager, pig));
-        check(out, "Sensor.isEntityAttackable", org.domi.furnace.server.entity.ai.brain.Sensor.isEntityAttackable(sv, serverMob(pig)), Sensor.isEntityAttackable(villager, pig));
+        check(out, "Sensor.isEntityTargetable", org.domi.furnace.server.entity.ai.brain.Sensor.isEntityTargetable(sv, serverMob(pig)), Sensor.isEntityTargetable((net.minecraft.server.level.ServerLevel) villager.level(), villager, pig));
+        check(out, "Sensor.isEntityAttackable", org.domi.furnace.server.entity.ai.brain.Sensor.isEntityAttackable(sv, serverMob(pig)), Sensor.isEntityAttackable((net.minecraft.server.level.ServerLevel) villager.level(), villager, pig));
         // 몹이 아닌 생물: 빈 두뇌(껍데기 몸통)
         Brain<?> pb = player.getBrain();
         check(out, "player brain is not linked", false, pb instanceof NmsLinkedBrain);

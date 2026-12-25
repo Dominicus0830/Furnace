@@ -217,7 +217,7 @@ class NmsInventoryMenuTest {
         assertTrue(bukkit.getInventory().getItem(7) == null || bukkit.getInventory().getItem(7).getType() == Material.AIR);
         menu.getSlot(1).set(new ItemStack(Items.OAK_PLANKS, 2));   // 제작 칸 0
         assertEquals(Items.OAK_PLANKS, menu.getSlot(1).getItem().getItem());
-        menu.clearCraftingContent();
+        menu.getSlot(1).set(ItemStack.EMPTY);
         assertTrue(menu.getSlot(1).getItem().isEmpty());
     }
 
@@ -317,7 +317,7 @@ class NmsInventoryMenuTest {
     void aPlayerNotInTheWorldHasItsOwnInventory() {
         var level = ((CraftWorld) bukkit.getWorld()).getHandle();
         var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("inv".getBytes()), "[Inv]"),
-                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
+                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false, net.minecraft.server.level.ParticleStatus.ALL));
         Inventory inv = fake.getInventory();
         assertTrue(inv.isEmpty());
         ItemStack stone = new ItemStack(Items.STONE, 3);

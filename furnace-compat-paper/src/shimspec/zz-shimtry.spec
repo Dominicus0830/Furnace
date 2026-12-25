@@ -3,6 +3,7 @@ class net.minecraft.server.level.ParticleStatus
   DECREASED
   MINIMAL
 class net.minecraft.advancements.critereon.ItemPredicate
+class net.minecraft.world.entity.player.Input
 class net.minecraft.world.item.ItemUseAnimation
   NONE
   EAT

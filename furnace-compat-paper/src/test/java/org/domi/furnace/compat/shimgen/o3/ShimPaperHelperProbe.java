@@ -42,7 +42,7 @@ public final class ShimPaperHelperProbe {
             check(out, "plain state by material", org.bukkit.Material.STONE, byMaterial.getType());
             var choice = new org.bukkit.inventory.RecipeChoice.MaterialChoice(org.bukkit.Material.STONE, org.bukkit.Material.DIRT);
             var ingredient = org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(choice, true);
-            check(out, "ingredient items", 2, ingredient.getItems().length);
+            check(out, "ingredient items", 2, ingredient.items().size());
             check(out, "ingredient tests stone", true, ingredient.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
             check(out, "ingredient round trip", java.util.List.of(org.bukkit.Material.STONE, org.bukkit.Material.DIRT),
                     ((org.bukkit.inventory.RecipeChoice.MaterialChoice) org.bukkit.craftbukkit.inventory.CraftRecipe.toBukkit(ingredient)).getChoices());
@@ -71,27 +71,25 @@ public final class ShimPaperHelperProbe {
             var back = new org.bukkit.craftbukkit.inventory.CraftMerchantRecipe(offer);
             check(out, "offer to bukkit ingredients", 2, back.getIngredients().size());
             check(out, "offer to bukkit result", org.bukkit.Material.EMERALD, back.getResult().getType());
-            // StackedContentsExtraMap(손 복사): 정확한 재료 번호 등록·계산
+            // StackedContentsExtrasMap(손 복사): 정확한 재료 등록·계산
             var exactChoice = new org.bukkit.inventory.RecipeChoice.ExactChoice(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE));
             var exactIngredient = org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(exactChoice, true);
-            var ingredients = net.minecraft.core.NonNullList.<net.minecraft.world.item.crafting.Ingredient>create();
-            ingredients.add(exactIngredient);
+            var placement = net.minecraft.world.item.crafting.PlacementInfo.create(exactIngredient);
             var recipe = (net.minecraft.world.item.crafting.Recipe<?>) java.lang.reflect.Proxy.newProxyInstance(net.minecraft.world.item.crafting.Recipe.class.getClassLoader(),
-                    new Class<?>[] {net.minecraft.world.item.crafting.Recipe.class}, (proxy, method, args) -> switch (method.getName()) {
-                        case "getIngredients" -> ingredients;
-                        case "hasExactIngredients" -> true;
-                        default -> throw new UnsupportedOperationException(method.getName());
+                    new Class<?>[] {net.minecraft.world.item.crafting.Recipe.class}, (proxy, method, args) -> {
+                        if (method.getName().equals("placementInfo")) return placement;
+                        throw new UnsupportedOperationException(method.getName());
                     });
-            var stacked = new net.minecraft.world.entity.player.StackedContents();
-            var extra = new io.papermc.paper.inventory.recipe.StackedContentsExtraMap(stacked, recipe);
-            check(out, "extra ids for the exact ingredient", 1, extra.extraStackingIds.size());
+            var stacked = new net.minecraft.world.entity.player.StackedContents<io.papermc.paper.inventory.recipe.ItemOrExact>();
+            var extra = new io.papermc.paper.inventory.recipe.StackedContentsExtrasMap(stacked);
+            extra.initialize(recipe);
+            check(out, "exact ingredients of the recipe", 1, extra.exactIngredients.size());
             var stone = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE);
             check(out, "exact stack accounted", true, extra.accountStack(stone, 3));
             check(out, "other stack not accounted", false, extra.accountStack(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT), 1));
-            int id = extra.exactChoiceIds.getInt(stone);
-            check(out, "registered id resolves back", true, net.minecraft.world.item.ItemStack.isSameItemSameComponents(stone, extra.getById(id)));
+            check(out, "counted under the exact key", 3, stacked.amounts.getInt(new io.papermc.paper.inventory.recipe.ItemOrExact.Exact(stone)));
             extra.resetExtras();
-            check(out, "extras removed after reset", 0, stacked.contents.get(id));
+            check(out, "extras removed after reset", 0, stacked.amounts.size());
         } catch (Throwable t) {
             var w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));

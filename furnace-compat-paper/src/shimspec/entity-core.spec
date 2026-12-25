@@ -15,14 +15,14 @@ class net.minecraft.world.entity.EntityType
   BEE = @hand
   BLAZE = @hand
   BLOCK_DISPLAY = @hand
-# shimtry   BOAT = @hand
+# TODO(1.21.3 shim)   BOAT = @hand
   BOGGED = @hand
   BREEZE = @hand
   BREEZE_WIND_CHARGE = @hand
   CAMEL = @hand
   CAT = @hand
   CAVE_SPIDER = @hand
-# shimtry   CHEST_BOAT = @hand
+# TODO(1.21.3 shim)   CHEST_BOAT = @hand
   CHEST_MINECART = @hand
   CHICKEN = @hand
   COD = @hand
@@ -137,10 +137,10 @@ class net.minecraft.world.entity.EntityType
   canSerialize -> @hand pure
   byString -> @hand pure
   by -> @hand pure
-# shimtry   create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;) -> @hand read=any
+# TODO(1.21.3 shim)   create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;) -> @hand read=any
   loadEntityRecursive -> @hand read=any
   getKey -> @hand pure
-# shimtry   create(Lnet/minecraft/world/level/Level;) -> @hand read=any
+# TODO(1.21.3 shim)   create(Lnet/minecraft/world/level/Level;) -> @hand read=any
   is(Lnet/minecraft/tags/TagKey;) -> @hand read=any
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.entityType pure   # 바닐라 등록 손잡이 — ENTITY_TYPE 레지스트리의 같은 이름
   # 바닐라 생성자 고정 값 — 서버 종류 표(바닐라 jar 추출). Paper 몸통(getDimensions·getWidth·getSpawnAABB·isBlockDangerous 등)이 이 값을 읽는다
@@ -160,8 +160,8 @@ class net.minecraft.world.entity.player.Inventory
   INVENTORY_SIZE = @hand
   SLOT_OFFHAND = @hand
   NOT_FOUND_INDEX = @hand
-# shimtry   ALL_ARMOR_SLOTS = @hand
-# shimtry   HELMET_SLOT_ONLY = @hand
+# TODO(1.21.3 shim)   ALL_ARMOR_SLOTS = @hand
+# TODO(1.21.3 shim)   HELMET_SLOT_ONLY = @hand
   items = @hand
   armor = @hand
   offhand = @hand

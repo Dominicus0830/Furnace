@@ -197,12 +197,10 @@ public final class ShimPluginChunkProbe {
     }
 
     private static void carving(ProtoChunk c) throws Exception {
-        var air = GenerationStep.Carving.AIR;
-        Class<?>[] step = {GenerationStep.Carving.class};
-        check("no mask", null, call(c, P, "getCarvingMask", step, air));
-        CarvingMask mask = call(c, P, "getOrCreateCarvingMask", step, air);
+        check("no mask", null, call(c, P, "getCarvingMask", NONE));
+        CarvingMask mask = call(c, P, "getOrCreateCarvingMask", NONE);
         call(mask, CarvingMask.class, "set", new Class<?>[] {int.class, int.class, int.class}, 3, -20, 9);
-        check("same mask", true, mask == call(c, P, "getCarvingMask", step, air));
+        check("same mask", true, mask == call(c, P, "getCarvingMask", NONE));
         check("carved", true, call(mask, CarvingMask.class, "get", new Class<?>[] {int.class, int.class, int.class}, 3, -20, 9));
         check("not carved", false, call(mask, CarvingMask.class, "get", new Class<?>[] {int.class, int.class, int.class}, 3, -21, 9));
     }

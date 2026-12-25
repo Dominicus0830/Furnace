@@ -265,9 +265,9 @@ public final class ShimDimensionProbe {
         check(out, "dropped", List.of("ARMOR_STANDx1", "DIAMOND_HELMETx1", "GOLD_INGOTx3", "GOLD_INGOTx3"), items);
     }
 
-    private static net.minecraft.world.level.portal.DimensionTransition to(ServerLevel target, double x, List<String> arrived) {
-        return new net.minecraft.world.level.portal.DimensionTransition(target, new net.minecraft.world.phys.Vec3(x, 80.0, 0.5), new net.minecraft.world.phys.Vec3(0, 0.1, 0),
-                90.0F, 0.0F, false, e -> arrived.add(String.valueOf(e.level() == target)), org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
+    private static net.minecraft.world.level.portal.TeleportTransition to(ServerLevel target, double x, List<String> arrived) {
+        return new net.minecraft.world.level.portal.TeleportTransition(target, new net.minecraft.world.phys.Vec3(x, 80.0, 0.5), new net.minecraft.world.phys.Vec3(0, 0.1, 0),
+                90.0F, 0.0F, e -> arrived.add(String.valueOf(e.level() == target)), org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
     }
 
     private static boolean await(java.util.function.BooleanSupplier done) {
@@ -288,7 +288,7 @@ public final class ShimDimensionProbe {
             var e = spawn(type, 1.5, 4.5);
             List<String> arrived = new java.util.concurrent.CopyOnWriteArrayList<>();
             double x = 100.5 + 3 * n++;
-            Entity back = on(() -> e.changeDimension(to(nether, x, arrived)));
+            Entity back = on(() -> e.teleport(to(nether, x, arrived)));
             check(out, type + " returned", e, back);
             check(out, type + " arrived", true, await(() -> !arrived.isEmpty()));
             check(out, type + " in the target level", List.of("true"), List.copyOf(arrived));
@@ -299,23 +299,23 @@ public final class ShimDimensionProbe {
             check(out, type + " found there", true, await(() -> there(nether, x, e)));
         }
         var cow = spawn(EntityType.COW, 1.5, 4.5);
-        boolean moved = on(() -> cow.teleportTo(nether, 120.5, 80.0, 0.5, java.util.Set.of(), 10.0F, 0.0F));
+        boolean moved = on(() -> cow.teleportTo(nether, 120.5, 80.0, 0.5, java.util.Set.of(), 10.0F, 0.0F, true));
         check(out, "teleportTo another level", true, moved);
         check(out, "teleported cow arrives", true, await(() -> there(nether, 120.5, cow)));
         var dead = spawn(EntityType.PIG, 1.5, 4.5);
         on(() -> {
             dead.discard();
-            check(out, "removed entities stay", null, dead.changeDimension(to(nether, 130.5, new ArrayList<>())));
+            check(out, "removed entities stay", null, dead.teleport(to(nether, 130.5, new ArrayList<>())));
             return null;
         });
         var sheep = spawn(EntityType.SHEEP, 1.5, 4.5);
-        check(out, "cancelled", null, on(() -> sheep.changeDimension(to(nether, 130.5, new ArrayList<>()))));
+        check(out, "cancelled", null, on(() -> sheep.teleport(to(nether, 130.5, new ArrayList<>()))));
         check(out, "sheep stays", level.getWorld(), sheep.getBukkitEntity().getWorld());
     }
 
     private static void player(List<String> out, ServerPlayer sp, ServerLevel nether) {
         List<String> arrived = new java.util.concurrent.CopyOnWriteArrayList<>();
-        Entity back = on(() -> sp.changeDimension(to(nether, 100.5, arrived)));
+        Entity back = on(() -> sp.teleport(to(nether, 100.5, arrived)));
         check(out, "player returned", sp, back);
         check(out, "player arrived", true, await(() -> !arrived.isEmpty()));
         check(out, "player level", List.of("true"), List.copyOf(arrived));

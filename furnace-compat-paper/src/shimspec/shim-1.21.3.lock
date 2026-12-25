@@ -1094,6 +1094,7 @@ F	net/minecraft/stats/ServerRecipeBook	known	Ljava/util/Set;	17	Ljava/util/Set<L
 C	net/minecraft/stats/ServerRecipeBook$DisplayResolver	1537	java/lang/Object	-	-	1545	paper-server-1.21.3
 Q	net/minecraft/stats/ServerRecipeBook$DisplayResolver
 A	net/minecraft/stats/ServerRecipeBook$DisplayResolver	Ljava/lang/FunctionalInterface;
+M	net/minecraft/stats/ServerRecipeBook$DisplayResolver	displaysForRecipe	(Lnet/minecraft/resources/ResourceKey;Ljava/util/function/Consumer;)V	1025	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/item/crafting/Recipe<*>;>;Ljava/util/function/Consumer<Lnet/minecraft/world/item/crafting/display/RecipeDisplayEntry;>;)V
 C	net/minecraft/stats/ServerStatsCounter	33	net/minecraft/stats/StatsCounter	-	-	-	paper-server-1.21.3
 F	net/minecraft/stats/ServerStatsCounter	dirty	Ljava/util/Set;	18	Ljava/util/Set<Lnet/minecraft/stats/Stat<*>;>;
 F	net/minecraft/stats/ServerStatsCounter	file	Ljava/io/File;	18	-
@@ -1620,6 +1621,7 @@ C	net/minecraft/world/entity/EntitySpawnReason	16433	java/lang/Enum	-	Ljava/lang
 Q	net/minecraft/world/entity/EntitySpawnReason
 E	net/minecraft/world/entity/EntitySpawnReason	19
 F	net/minecraft/world/entity/EntitySpawnReason	COMMAND	Lnet/minecraft/world/entity/EntitySpawnReason;	16409	-
+F	net/minecraft/world/entity/EntitySpawnReason	DISPENSER	Lnet/minecraft/world/entity/EntitySpawnReason;	16409	-
 C	net/minecraft/world/entity/EntityType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/entity/EntityTypeTest	<T:Lnet/minecraft/world/entity/Entity;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;Lnet/minecraft/world/level/entity/EntityTypeTest<Lnet/minecraft/world/entity/Entity;TT;>;	-	paper-server-1.21.3
 F	net/minecraft/world/entity/EntityType	ALLAY	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/allay/Allay;>;
 F	net/minecraft/world/entity/EntityType	AREA_EFFECT_CLOUD	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/AreaEffectCloud;>;
@@ -3832,6 +3834,14 @@ F	net/minecraft/world/entity/player/ChatVisiblity	SYSTEM	Lnet/minecraft/world/en
 M	net/minecraft/world/entity/player/ChatVisiblity	byId	(I)Lnet/minecraft/world/entity/player/ChatVisiblity;	9	-
 M	net/minecraft/world/entity/player/ChatVisiblity	getId	()I	1	-
 M	net/minecraft/world/entity/player/ChatVisiblity	getKey	()Ljava/lang/String;	1	-
+C	net/minecraft/world/entity/player/Input	65585	java/lang/Record	-	-	-	paper-server-1.21.3
+R	net/minecraft/world/entity/player/Input	forward	Z	-
+R	net/minecraft/world/entity/player/Input	backward	Z	-
+R	net/minecraft/world/entity/player/Input	left	Z	-
+R	net/minecraft/world/entity/player/Input	right	Z	-
+R	net/minecraft/world/entity/player/Input	jump	Z	-
+R	net/minecraft/world/entity/player/Input	shift	Z	-
+R	net/minecraft/world/entity/player/Input	sprint	Z	-
 C	net/minecraft/world/entity/player/Inventory	33	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/Nameable	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/player/Inventory	INVENTORY_SIZE	I	25	-
 F	net/minecraft/world/entity/player/Inventory	NOT_FOUND_INDEX	I	25	-
@@ -4495,6 +4505,8 @@ Q	net/minecraft/world/item/crafting/CustomRecipe
 C	net/minecraft/world/item/crafting/ExtendedRecipeBookCategory	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/item/crafting/PlacementInfo	33	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/world/item/crafting/PlacementInfo
+M	net/minecraft/world/item/crafting/PlacementInfo	create	(Lnet/minecraft/world/item/crafting/Ingredient;)Lnet/minecraft/world/item/crafting/PlacementInfo;	9	-
+M	net/minecraft/world/item/crafting/PlacementInfo	ingredients	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/world/item/crafting/Ingredient;>;
 M	net/minecraft/world/item/crafting/PlacementInfo	unpackedIngredients	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/world/entity/player/StackedContents$IngredientInfo<Lio/papermc/paper/inventory/recipe/ItemOrExact;>;>;
 C	net/minecraft/world/item/crafting/Recipe	1537	java/lang/Object	-	<T::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;	-	paper-server-1.21.3
 M	net/minecraft/world/item/crafting/Recipe	placementInfo	()Lnet/minecraft/world/item/crafting/PlacementInfo;	1025	-
@@ -6756,6 +6768,7 @@ R	net/minecraft/world/level/portal/TeleportTransition	postTeleportTransition	Lne
 R	net/minecraft/world/level/portal/TeleportTransition	cause	Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;	-
 F	net/minecraft/world/level/portal/TeleportTransition	DO_NOTHING	Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;	25	-
 M	net/minecraft/world/level/portal/TeleportTransition	<init>	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;)V	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	<init>	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFLnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)V	1	-
 M	net/minecraft/world/level/portal/TeleportTransition	cause	()Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;	1	-
 M	net/minecraft/world/level/portal/TeleportTransition	deltaMovement	()Lnet/minecraft/world/phys/Vec3;	1	-
 M	net/minecraft/world/level/portal/TeleportTransition	missingRespawnBlock	()Z	1	-

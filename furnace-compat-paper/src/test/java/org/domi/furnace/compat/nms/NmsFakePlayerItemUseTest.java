@@ -49,7 +49,7 @@ import org.junit.jupiter.api.TestInstance;
 class NmsFakePlayerItemUseTest {
 
     static final GameProfile PROFILE = new GameProfile(UUID.nameUUIDFromBytes("worldedit".getBytes()), "[WorldEdit]");
-    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.LEFT, false, false);
+    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.LEFT, false, false, net.minecraft.server.level.ParticleStatus.ALL);
 
     static final class FakePlayer extends ServerPlayer {
         FakePlayer(ServerLevel level) { super(level.getServer(), level, PROFILE, INFO); }

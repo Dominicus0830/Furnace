@@ -25,7 +25,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
@@ -133,7 +132,7 @@ class NmsChunkInternalsPathsTest {
         assertEquals(inhabited, on(chunk::getInhabitedTime) , "주인 스레드와 같은 값(틱 사이)");
         // 청크 직렬화: 소유 스레드든 아니든 서버가 디스크에 쓰는 꼴
         for (boolean owner : new boolean[] {false, true}) {
-            CompoundTag tag = owner ? on(() -> ChunkSerializer.write(level, chunk)) : ChunkSerializer.write(level, chunk);
+            CompoundTag tag = owner ? on(() -> serialized(chunk)) : serialized(chunk);
             assertEquals(cx, tag.getInt("xPos"));
             assertEquals(cz, tag.getInt("zPos"));
             assertEquals("minecraft:full", tag.getString("Status"));
@@ -265,5 +264,16 @@ class NmsChunkInternalsPathsTest {
             }
         }
         throw new NoSuchFieldException(name);
+    }
+
+    /** 1.21.2 의 청크 직렬화(SerializableChunkData.copyOf(...).write()). shim 이 생길 때까지 이름으로 부른다. */
+    private CompoundTag serialized(net.minecraft.world.level.chunk.LevelChunk chunk) {
+        try {
+            Class<?> data = Class.forName("net.minecraft.world.level.chunk.storage.SerializableChunkData");
+            Object copy = data.getMethod("copyOf", net.minecraft.server.level.ServerLevel.class, net.minecraft.world.level.chunk.ChunkAccess.class).invoke(null, level, chunk);
+            return (CompoundTag) data.getMethod("write").invoke(copy);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.tags.ItemTags;
@@ -38,34 +39,35 @@ class NmsIngredientTest {
         assertTrue(wheat.test(new ItemStack(Items.CARROT)));
         assertFalse(wheat.test(new ItemStack(Items.APPLE)));
         assertFalse(wheat.test(ItemStack.EMPTY));
-        assertFalse(wheat.test(null));
-        assertEquals(2, wheat.getItems().length);
-        assertFalse(wheat.isEmpty());
+        assertEquals(2, wheat.items().size());
     }
 
     @Test
-    void emptyIngredientMatchesOnlyEmptyStacks() {
-        assertSame(Ingredient.EMPTY, Ingredient.of());
-        assertTrue(Ingredient.EMPTY.isEmpty());
-        assertTrue(Ingredient.EMPTY.test(ItemStack.EMPTY));
-        assertFalse(Ingredient.EMPTY.test(new ItemStack(Items.WHEAT)));
-        assertFalse(Ingredient.EMPTY.test(null));
-        // 바닐라: 빈 스택만 든 재료도 EMPTY
-        assertSame(Ingredient.EMPTY, Ingredient.of(ItemStack.EMPTY));
+    void emptySlotsAreOptionalsAndIngredientsAreNeverEmpty() {   // 1.21.2: Ingredient.EMPTY 가 없어지고 빈칸은 Optional 이다
+        assertThrows(UnsupportedOperationException.class, () -> Ingredient.of());
+        assertThrows(UnsupportedOperationException.class, () -> Ingredient.of(Items.AIR));
+        assertTrue(Ingredient.testOptionalIngredient(java.util.Optional.empty(), ItemStack.EMPTY));
+        assertFalse(Ingredient.testOptionalIngredient(java.util.Optional.empty(), new ItemStack(Items.WHEAT)));
+        assertTrue(Ingredient.testOptionalIngredient(java.util.Optional.of(Ingredient.of(Items.WHEAT)), new ItemStack(Items.WHEAT)));
+        assertFalse(Ingredient.testOptionalIngredient(java.util.Optional.of(Ingredient.of(Items.WHEAT)), ItemStack.EMPTY));
+    }
+
+    private static Ingredient planks() {
+        return Ingredient.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.getTag(ItemTags.PLANKS).orElseThrow());
     }
 
     @Test
     void tagIngredientReadsTheTag() {
-        Ingredient planks = Ingredient.of(ItemTags.PLANKS);
+        Ingredient planks = planks();
         assertTrue(planks.test(new ItemStack(Items.OAK_PLANKS)));
         assertFalse(planks.test(new ItemStack(Items.STONE)));
-        assertTrue(planks.getItems().length > 5);
+        assertTrue(planks.items().size() > 5);
     }
 
     @Test
     void equalsFollowsTheValues() {
         assertEquals(Ingredient.of(Items.WHEAT), Ingredient.of(Items.WHEAT));
         assertNotEquals(Ingredient.of(Items.WHEAT), Ingredient.of(Items.CARROT));
-        assertEquals(Ingredient.of(ItemTags.PLANKS), Ingredient.of(ItemTags.PLANKS));
+        assertEquals(planks(), planks());
     }
 }

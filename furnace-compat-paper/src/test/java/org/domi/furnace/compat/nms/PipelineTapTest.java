@@ -229,7 +229,7 @@ class PipelineTapTest {
         h.onWrite = p -> {
             if (!(p instanceof ClientboundBundlePacket b)) return p;
             List<Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> kept = new ArrayList<>();
-            for (var sub : b.subPackets()) if (!(sub instanceof ClientboundSetTimePacket t && t.getGameTime() == 2)) kept.add(sub);
+            for (var sub : b.subPackets()) if (!(sub instanceof ClientboundSetTimePacket t && t.gameTime() == 2)) kept.add(sub);
             kept.add(new ClientboundSetTimePacket(9, 9, false));
             return new ClientboundBundlePacket(kept);
         };

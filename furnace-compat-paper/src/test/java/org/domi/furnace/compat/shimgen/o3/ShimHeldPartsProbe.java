@@ -294,11 +294,14 @@ public final class ShimHeldPartsProbe {
             return null;
         });
         Class<?> cart = net.minecraft.world.entity.vehicle.AbstractMinecart.class;
-        for (var type : net.minecraft.world.entity.vehicle.AbstractMinecart.Type.values()) {
+        for (var type : List.<net.minecraft.world.entity.EntityType<?>>of(net.minecraft.world.entity.EntityType.MINECART, net.minecraft.world.entity.EntityType.CHEST_MINECART,
+                net.minecraft.world.entity.EntityType.FURNACE_MINECART, net.minecraft.world.entity.EntityType.TNT_MINECART, net.minecraft.world.entity.EntityType.SPAWNER_MINECART,
+                net.minecraft.world.entity.EntityType.HOPPER_MINECART, net.minecraft.world.entity.EntityType.COMMAND_BLOCK_MINECART)) {
             on(() -> {
-                var made = (Entity) callStatic(cart, "createMinecart", level, at.x() + 0.5, (double) at.y(), at.z() + 0.5, type, new ItemStack(Items.MINECART), null);
-                check(out, type + " cart type", type, call(made, "getMinecartType"));
-                if (type == net.minecraft.world.entity.vehicle.AbstractMinecart.Type.SPAWNER) {
+                var made = (Entity) callStatic(cart, "createMinecart", level, at.x() + 0.5, (double) at.y(), at.z() + 0.5, type,
+                        net.minecraft.world.entity.EntitySpawnReason.DISPENSER, new ItemStack(Items.MINECART), null);
+                check(out, type + " cart type", type, made.getType());
+                if (type == net.minecraft.world.entity.EntityType.SPAWNER_MINECART) {
                     Object spawner = call(made, "getSpawner");
                     check(out, "spawner field", true, spawner == get(made, "MinecartSpawner$spawner"));
                 }

@@ -148,7 +148,7 @@ class ServerboundBridgeTest {
                             java.util.UUID.randomUUID(), new net.minecraft.world.entity.player.ProfilePublicKey.Data(Instant.ofEpochMilli(1_800_000_000_000L),
                                     rsa.generateKeyPair().getPublic(), new byte[] {1, 2, 3}))),
                     new net.minecraft.network.protocol.game.ServerboundRenameItemPacket("새 이름"),
-                    new net.minecraft.network.protocol.game.ServerboundPlayerInputPacket(0.98f, -0.5f, true, false),
+                    new net.minecraft.network.protocol.game.ServerboundPlayerInputPacket(new net.minecraft.world.entity.player.Input(true, false, true, false, true, false, true)),
                     new net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket(
                             net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket.Action.OPENED_TAB,
                             net.minecraft.resources.ResourceLocation.parse("minecraft:story/root")),

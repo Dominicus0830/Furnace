@@ -30,7 +30,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   soundEvent => org.domi.furnace.compat.nms.NmsEntityCommonFields.soundEvent read=owner write
   shakeTime:I => server read=owner write
   lastState => org.domi.furnace.compat.nms.NmsEntityFields.abstractArrowLastState read=owner write
-# shimtry   inGround:Z => server read=owner write
+# TODO(1.21.3 shim)   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
   pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
   firedFromWeapon => org.domi.furnace.compat.nms.NmsEntityFields.firedFromWeapon read=owner write
@@ -63,9 +63,9 @@ class net.minecraft.world.entity.animal.AbstractSchoolingFish  owner=org.domi.fu
   schoolSize:I => server read=owner write
   leader => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractSchoolingFishLeader read=owner write
 class net.minecraft.world.entity.vehicle.MinecartFurnace  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# shimtry   zPush:D => server read=owner write
+# TODO(1.21.3 shim)   zPush:D => server read=owner write
   fuel:I => server read=owner write
-# shimtry   xPush:D => server read=owner write
+# TODO(1.21.3 shim)   xPush:D => server read=owner write
 class net.minecraft.world.entity.projectile.ThrownTrident  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   dealtDamage:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -113,34 +113,34 @@ class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.N
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   persistentAngerTarget:Ljava/util/UUID; => server read=owner write
 class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# shimtry   landFriction:F => server read=owner write
-# shimtry   deltaRotation:F => server read=owner write
-# shimtry   invFriction:F => server read=owner write
-# shimtry   lastYd:D => server read=owner write
-# shimtry   outOfControlTicks:F => server read=owner write
-# shimtry   waterLevel:D => server read=owner write
+# TODO(1.21.3 shim)   landFriction:F => server read=owner write
+# TODO(1.21.3 shim)   deltaRotation:F => server read=owner write
+# TODO(1.21.3 shim)   invFriction:F => server read=owner write
+# TODO(1.21.3 shim)   lastYd:D => server read=owner write
+# TODO(1.21.3 shim)   outOfControlTicks:F => server read=owner write
+# TODO(1.21.3 shim)   waterLevel:D => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
-# shimtry   bubbleColumnDirectionIsDown:Z => server read=owner write
+# TODO(1.21.3 shim)   bubbleColumnDirectionIsDown:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
-# shimtry   leashData:Lnet/minecraft/world/entity/Leashable$LeashData; => org.domi.furnace.compat.nms.NmsLeashes.data read=owner write
-# shimtry   oldStatus:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
-# shimtry   status:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
-# shimtry   lerpSteps:I => client
-# shimtry   lerpX:D => client
-# shimtry   lerpY:D => client
-# shimtry   lerpZ:D => client
-# shimtry   lerpYRot:D => client
-# shimtry   lerpXRot:D => client
-# shimtry   inputLeft:Z => client
-# shimtry   inputRight:Z => client
-# shimtry   inputUp:Z => client
-# shimtry   inputDown:Z => client
+# TODO(1.21.3 shim)   leashData:Lnet/minecraft/world/entity/Leashable$LeashData; => org.domi.furnace.compat.nms.NmsLeashes.data read=owner write
+# TODO(1.21.3 shim)   oldStatus:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
+# TODO(1.21.3 shim)   status:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
+# TODO(1.21.3 shim)   lerpSteps:I => client
+# TODO(1.21.3 shim)   lerpX:D => client
+# TODO(1.21.3 shim)   lerpY:D => client
+# TODO(1.21.3 shim)   lerpZ:D => client
+# TODO(1.21.3 shim)   lerpYRot:D => client
+# TODO(1.21.3 shim)   lerpXRot:D => client
+# TODO(1.21.3 shim)   inputLeft:Z => client
+# TODO(1.21.3 shim)   inputRight:Z => client
+# TODO(1.21.3 shim)   inputUp:Z => client
+# TODO(1.21.3 shim)   inputDown:Z => client
   # 노 돌아간 각도(서버 배열 그대로 — 바닐라 final, 2026-12-22)
-# shimtry   paddlePositions => org.domi.furnace.compat.nms.NmsEntityFields.boatPaddlePositions read=owner
-# shimtry   bubbleMultiplier:F => client
-# shimtry   bubbleAngle:F => client
-# shimtry   bubbleAngleO:F => client
-# shimtry   isAboveBubbleColumn => org.domi.furnace.compat.nms.NmsEntityServerFields.boatIsAboveBubbleColumn read=owner write
+# TODO(1.21.3 shim)   paddlePositions => org.domi.furnace.compat.nms.NmsEntityFields.boatPaddlePositions read=owner
+# TODO(1.21.3 shim)   bubbleMultiplier:F => client
+# TODO(1.21.3 shim)   bubbleAngle:F => client
+# TODO(1.21.3 shim)   bubbleAngleO:F => client
+# TODO(1.21.3 shim)   isAboveBubbleColumn => org.domi.furnace.compat.nms.NmsEntityServerFields.boatIsAboveBubbleColumn read=owner write
 class net.minecraft.world.entity.projectile.EvokerFangs  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   warmupDelayTicks:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -319,9 +319,9 @@ class net.minecraft.world.entity.animal.Squid  owner=org.domi.furnace.compat.nms
   rotateSpeed:F => server read=owner write
   speed:F => server read=owner write
   tentacleSpeed:F => server read=owner write
-# shimtry   tx:F => server read=owner write
-# shimtry   ty:F => server read=owner write
-# shimtry   tz:F => server read=owner write
+# TODO(1.21.3 shim)   tx:F => server read=owner write
+# TODO(1.21.3 shim)   ty:F => server read=owner write
+# TODO(1.21.3 shim)   tz:F => server read=owner write
 class net.minecraft.world.entity.LightningBolt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   hitEntities => org.domi.furnace.compat.nms.NmsMobValueFields.hitEntities read=owner
   isEffect => org.domi.furnace.compat.nms.NmsMobValueFields.isEffect read=owner write
@@ -379,7 +379,7 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   tail3:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail3 read=owner
   wing1:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing1 read=owner
   wing2:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing2 read=owner
-# shimtry   positions:[[D => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonPositions read=owner   # 서버 배열 그 자체
+# TODO(1.21.3 shim)   positions:[[D => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonPositions read=owner   # 서버 배열 그 자체
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.ofDragon read=owner write
   # 길 노드와 벽: 서버 드래곤의 같은 메서드
   findClosestNode()I -> @hand write
@@ -390,7 +390,7 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   flapTime:F => server read=owner write
   inWall:Z => server read=owner write
   oFlapTime:F => server read=owner write
-# shimtry   posPointer:I => server read=owner write
+# TODO(1.21.3 shim)   posPointer:I => server read=owner write
   yRotA => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonYRotA read=owner write
   sittingDamageReceived => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonSittingDamageReceived read=owner write
   fightOrigin => org.domi.furnace.compat.nms.NmsEntityServerFields.enderDragonFightOrigin read=owner write
@@ -584,15 +584,15 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   flyingX => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingX read=owner write
   flyingY => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingY read=owner write
   flyingZ => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingZ read=owner write
-# shimtry   targetDeltaMovement => org.domi.furnace.compat.nms.NmsPaperEntityValues.abstractMinecartTargetDeltaMovement read=owner write
+# TODO(1.21.3 shim)   targetDeltaMovement => org.domi.furnace.compat.nms.NmsPaperEntityValues.abstractMinecartTargetDeltaMovement read=owner write
   maxSpeed => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartMaxSpeed read=owner write
   slowWhenEmpty => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartSlowWhenEmpty read=owner write
-# shimtry   lerpSteps:I => client
-# shimtry   lerpX:D => client
-# shimtry   lerpY:D => client
-# shimtry   lerpZ:D => client
-# shimtry   lerpYRot:D => client
-# shimtry   lerpXRot:D => client
+# TODO(1.21.3 shim)   lerpSteps:I => client
+# TODO(1.21.3 shim)   lerpX:D => client
+# TODO(1.21.3 shim)   lerpY:D => client
+# TODO(1.21.3 shim)   lerpZ:D => client
+# TODO(1.21.3 shim)   lerpYRot:D => client
+# TODO(1.21.3 shim)   lerpXRot:D => client
 class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ID_COMMAND_NAME = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.vehicle.MinecartCommandBlock.class, "DATA_ID_COMMAND_NAME")
@@ -655,7 +655,7 @@ class net.minecraft.world.entity.Leashable
 ref net.minecraft.world.entity.Leashable$LeashData
   leashHolder:Lnet/minecraft/world/entity/Entity; => bound port write
   delayedLeashInfo:Lcom/mojang/datafixers/util/Either; => bound port write
-# shimtry ref net.minecraft.world.entity.vehicle.Boat$Status
+# TODO(1.21.3 shim) ref net.minecraft.world.entity.vehicle.Boat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   teleport -> org.domi.furnace.compat.nms.NmsEntityOps.teleport write
   owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write
@@ -765,6 +765,7 @@ ref net.minecraft.world.entity.ItemBasedSteering
   boostTime:I => bound port write
 # 다른 레벨로 옮길 자리(Entity#teleport 의 인자, 2026-12-22)
 ref net.minecraft.world.level.portal.TeleportTransition
+  <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFLnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)V
   <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;)V
   DO_NOTHING
   newLevel()

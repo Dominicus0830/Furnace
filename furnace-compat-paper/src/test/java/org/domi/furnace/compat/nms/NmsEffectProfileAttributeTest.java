@@ -501,6 +501,7 @@ class NmsEffectProfileAttributeTest {
     void eventLoopQueueKeepsOrderAndCanBePolledOrDropped() {
         class Loop extends net.minecraft.util.thread.BlockableEventLoop<Runnable> {
             Loop() { super("test"); }
+            @Override public Runnable wrapRunnable(Runnable task) { return task; }
             void drop() { dropAllTasks(); }
         }
         Loop loop = new Loop();
@@ -528,18 +529,18 @@ class NmsEffectProfileAttributeTest {
         MinecraftServer ms = MinecraftServer.getServer();
         assertTrue(ms instanceof net.minecraft.server.ServerInfo && ms instanceof net.minecraft.commands.CommandSource
                 && ms instanceof net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
-                && ms instanceof net.minecraft.util.profiling.metrics.ProfilerMeasured && ms instanceof net.minecraft.util.thread.ProcessorHandle<?>);
+                && ms instanceof net.minecraft.util.profiling.metrics.ProfilerMeasured && ms instanceof net.minecraft.util.thread.TaskScheduler<?>);
         assertTrue(ms.acceptsSuccess() && ms.acceptsFailure() && ms.shouldInformAdmins());
         assertFalse(ms.alwaysAccepts());
         assertEquals(bukkit.getServer().getMaxPlayers(), ms.getMaxPlayers());
-        // ProcessorHandle#tell 은 전역 스레드로 보낸다 — 한 틱 돌리면 도착한다
+        // TaskScheduler#schedule 은 전역 스레드로 보낸다 — 한 틱 돌리면 도착한다
         java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean();
-        ms.tell(new net.minecraft.server.TickTask(0, () -> ran.set(true)));
+        ms.schedule(new net.minecraft.server.TickTask(0, () -> ran.set(true)));
         server.tick(2);
         assertTrue(ran.get());
-        // ask 는 메시지 공급자에 응답 창구를 주고 그 응답을 미래로 돌려준다
-        var f = net.minecraft.util.thread.ProcessorHandle.<String>of("t", x -> {}).<String>ask(reply -> { reply.tell("pong"); return "ping"; });
-        assertEquals("pong", f.getNow(null), "응답 창구에 답을 주면 ask 의 미래가 그 값으로 끝난다");
+        // scheduleWithResult 는 작업에 미래를 주고 그 미래를 돌려준다
+        var f = net.minecraft.util.thread.TaskScheduler.wrapExecutor("t", Runnable::run).<String>scheduleWithResult(done -> done.complete("pong"));
+        assertEquals("pong", f.getNow(null), "작업이 미래를 끝내면 그 값이 나온다");
     }
 
     @Test

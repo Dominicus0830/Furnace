@@ -115,7 +115,7 @@ class ProtocolLibBridgeTest {
             try {
                 bridge.resync();
                 Connection c = connectionOf("Both");
-                List<Seen> library = install(c, packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.getGameTime() == 1L
+                List<Seen> library = install(c, packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.gameTime() == 1L
                         ? new net.minecraft.network.protocol.game.ClientboundSetTimePacket(2L, 2L, true) : packet);
                 List<Seen> handler = new CopyOnWriteArrayList<>();
                 c.channel.pipeline().addBefore("packet_handler", "plain", new io.netty.channel.ChannelDuplexHandler() {
@@ -164,7 +164,7 @@ class ProtocolLibBridgeTest {
                 List<Seen> seen = install(c, packet -> {
                     if (!(packet instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket b)) return packet;
                     var kept = new java.util.ArrayList<Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>>();
-                    for (var p : b.subPackets()) if (((net.minecraft.network.protocol.game.ClientboundSetTimePacket) p).getGameTime() != 2L) kept.add(p);
+                    for (var p : b.subPackets()) if (((net.minecraft.network.protocol.game.ClientboundSetTimePacket) p).gameTime() != 2L) kept.add(p);
                     return new net.minecraft.network.protocol.game.ClientboundBundlePacket(kept);
                 });
                 tp.clearReceived();
@@ -193,7 +193,7 @@ class ProtocolLibBridgeTest {
 
     private static List<Long> times(List<Seen> seen) {
         return seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket)
-                .map(s -> ((net.minecraft.network.protocol.game.ClientboundSetTimePacket) s.packet()).getGameTime()).filter(t -> t == 1L || t == 2L || t == 42L).toList();
+                .map(s -> ((net.minecraft.network.protocol.game.ClientboundSetTimePacket) s.packet()).gameTime()).filter(t -> t == 1L || t == 2L || t == 42L).toList();
     }
 
     @Test
@@ -206,7 +206,7 @@ class ProtocolLibBridgeTest {
                     net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class, net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket.class,
                     net.minecraft.network.protocol.game.ClientboundSetHealthPacket.class,
                     // 로그인 단계·번들은 Furnace 패킷 API 범위 밖 — 조용히 건너뛴다
-                    net.minecraft.network.protocol.login.ClientboundGameProfilePacket.class));
+                    net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket.class));
             ProtocolLibBridge bridge = ProtocolLibBridge.start(owner(), () -> (Collection<Class<?>>) (Collection<?>) listened);
             try {
                 bridge.resync();
@@ -216,7 +216,7 @@ class ProtocolLibBridgeTest {
                 Connection c = connectionOf("Lib");
                 List<Seen> seen = install(c, packet -> {
                     // 시간은 바꾸고, "secret" 채팅은 취소하고, 제목은 다른 종류(채팅)로 바꾼다
-                    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.getGameTime() == 1L) {
+                    if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.gameTime() == 1L) {
                         return new net.minecraft.network.protocol.game.ClientboundSetTimePacket(777L, 888L, true);
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket s
@@ -250,7 +250,7 @@ class ProtocolLibBridgeTest {
                 assertEquals(5f, tp.received(PacketTypes.Clientbound.SET_HEALTH).getLast().health(), "손대지 않은 것은 그대로");
                 assertTrue(seen.stream().allMatch(Seen::primary), "가로채는 동안은 주 스레드다(ProtocolLib 이 주 스레드 리스너 때문에 1틱 미루지 않게)");
                 // 한 번씩만 본다: 바꾼 시간(라이브러리가 낸 것)이 다시 라이브러리를 지나지 않는다
-                long times = seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.getGameTime() == 777L).count();
+                long times = seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.gameTime() == 777L).count();
                 assertEquals(0, times, "라이브러리가 바꾼 결과는 다시 보이지 않는다");
                 long replaced = seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket m
                         && net.minecraft.network.chat.Component.furnace(m.content()).plainText().equals("was title")).count();
@@ -261,7 +261,7 @@ class ProtocolLibBridgeTest {
                 tp.clearReceived();
                 ((CraftPlayer) Bukkit.getPlayer("Lib")).getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(42L, 43L, true));
                 tp.awaitPacket(PacketTypes.Clientbound.SET_TIME, t -> t.gameTime() == 42L);
-                assertEquals(1, seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.getGameTime() == 42L).count());
+                assertEquals(1, seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.gameTime() == 42L).count());
 
                 // 라이브러리가 듣지 않게 되면(리스너 제거) 구독도 풀린다
                 listened.clear();

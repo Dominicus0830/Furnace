@@ -140,10 +140,10 @@ class PacketShimSchemaTest {
         assertEquals(3, typeId(ClientboundGameEventPacket.CHANGE_GAME_MODE));
         assertEquals(13, typeId(ClientboundGameEventPacket.LEVEL_CHUNKS_LOAD_START));
 
-        var rot = new ServerboundMovePlayerPacket.Rot(10.0F, 20.0F, true);
+        var rot = new ServerboundMovePlayerPacket.Rot(10.0F, 20.0F, true, false);
         assertEquals(99.0, rot.getX(99.0), "위치 없는 이동 패킷은 기본값");
         assertEquals(10.0F, rot.getYRot(0.0F));
-        var status = new ServerboundMovePlayerPacket.StatusOnly(false);
+        var status = new ServerboundMovePlayerPacket.StatusOnly(false, false);
         assertFalse(status.hasPosition() || status.hasRotation() || status.isOnGround());
 
         var act = new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.DROP_ITEM, null, null);

@@ -115,8 +115,8 @@ public final class SceneProtocolLibOrder extends CompatScene {
                 boolean[] cancelAdd = {false};
                 install(conn, packet -> {
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t) {
-                        seen.add("time" + t.getGameTime());
-                        if (t.getGameTime() == 4001L) return new net.minecraft.network.protocol.game.ClientboundSetTimePacket(4777L, 8L, true);
+                        seen.add("time" + t.gameTime());
+                        if (t.gameTime() == 4001L) return new net.minecraft.network.protocol.game.ClientboundSetTimePacket(4777L, 8L, true);
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket m) {
                         String text = net.minecraft.network.chat.Component.furnace(m.content()).plainText();

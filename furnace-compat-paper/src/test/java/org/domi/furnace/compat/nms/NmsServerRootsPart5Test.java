@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.papermc.paper.entity.TeleportFlag;
 import java.util.ArrayList;
 import java.util.Set;
-import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.bukkit.Bukkit;
@@ -59,11 +59,13 @@ class NmsServerRootsPart5Test {
 
     @Test
     void relativeFlagsMapLikePaper() {
-        assertEquals(TeleportFlag.Relative.X, CraftPlayer.toApiRelativeFlag(RelativeMovement.X));
-        assertEquals(TeleportFlag.Relative.Y, CraftPlayer.toApiRelativeFlag(RelativeMovement.Y));
-        assertEquals(TeleportFlag.Relative.Z, CraftPlayer.toApiRelativeFlag(RelativeMovement.Z));
-        assertEquals(TeleportFlag.Relative.PITCH, CraftPlayer.toApiRelativeFlag(RelativeMovement.X_ROT));
-        assertEquals(TeleportFlag.Relative.YAW, CraftPlayer.toApiRelativeFlag(RelativeMovement.Y_ROT));
+        // 1.21.2: 바닐라에 속도 상대 표시가 생겨 Paper 는 속도 쪽만 옮긴다(위치·각도는 null)
+        assertEquals(TeleportFlag.Relative.VELOCITY_X, CraftPlayer.deltaRelativeToAPI(Relative.DELTA_X));
+        assertEquals(TeleportFlag.Relative.VELOCITY_Y, CraftPlayer.deltaRelativeToAPI(Relative.DELTA_Y));
+        assertEquals(TeleportFlag.Relative.VELOCITY_Z, CraftPlayer.deltaRelativeToAPI(Relative.DELTA_Z));
+        assertEquals(TeleportFlag.Relative.VELOCITY_ROTATION, CraftPlayer.deltaRelativeToAPI(Relative.ROTATE_DELTA));
+        assertEquals(null, CraftPlayer.deltaRelativeToAPI(Relative.X));
+        assertEquals(Relative.DELTA_Y, CraftPlayer.deltaRelativeToNMS(TeleportFlag.Relative.VELOCITY_Y));
     }
 
     @Test

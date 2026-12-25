@@ -170,12 +170,10 @@ class PacketShimVanillaBehaviorTest {
     }
 
     @Test
-    void explodeToBlowIsMutableCopy() {
-        List<BlockPos> blow = new ArrayList<>(List.of(new BlockPos(1, 2, 3)));
-        var p = new ClientboundExplodePacket(0, 0, 0, 1f, blow, null, null, null, null, null);
-        blow.clear();
-        assertEquals(1, p.getToBlow().size());
-        p.getToBlow().add(new BlockPos(0, 0, 0));
-        assertEquals(2, p.getToBlow().size());
+    void explodeCarriesTheCenterAndTheReceiversKnockback() {   // 1.21.2: 부서질 칸 목록이 없어지고 받는 사람의 밀림만 싣는다
+        var center = new net.minecraft.world.phys.Vec3(1, 2, 3);
+        var p = new ClientboundExplodePacket(center, java.util.Optional.empty(), null, null);
+        assertEquals(center, p.center());
+        assertTrue(p.playerKnockback().isEmpty());
     }
 }

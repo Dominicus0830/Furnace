@@ -71,8 +71,8 @@ class net.minecraft.world.level.chunk.status.ChunkDependencies
 class net.minecraft.world.level.chunk.status.ChunkStatus
 class net.minecraft.world.level.chunk.status.ChunkStep
 class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
-# shimtry class net.minecraft.world.level.chunk.storage.ChunkSerializer
-# shimtry   write -> @hand read=any
+# TODO(1.21.3 shim) class net.minecraft.world.level.chunk.storage.ChunkSerializer
+# TODO(1.21.3 shim)   write -> @hand read=any
 class net.minecraft.world.level.chunk.storage.RegionFileVersion
 class net.minecraft.world.level.entity.EntityAccess
 class net.minecraft.world.level.entity.LevelEntityGetter

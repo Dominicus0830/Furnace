@@ -82,7 +82,7 @@ class NmsEntityEditTest {
             assertTrue(after.getBoolean("Invulnerable"));
             assertTrue(after.getBoolean("NoAI"));
             assertEquals(cow.getUniqueId(), after.getUUID("UUID"), "같은 UUID 로 실었다");
-            assertTrue(c.teleportTo(level, before[0] + 1.5, before[1], before[2], Set.of(), 90.0F, 120.0F));
+            assertTrue(c.teleportTo(level, before[0] + 1.5, before[1], before[2], Set.of(), 90.0F, 120.0F, true));
             c.setYHeadRot(45.0F);
             CompoundTag moved = c.saveWithoutId(new CompoundTag());
             assertEquals(before[0] + 1.5, pos(moved)[0]);

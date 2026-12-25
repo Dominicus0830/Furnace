@@ -40,7 +40,7 @@ import org.junit.jupiter.api.TestInstance;
 class NmsDetachedPlayerTest {
 
     static final GameProfile PROFILE = new GameProfile(UUID.nameUUIDFromBytes("worldedit".getBytes()), "[WorldEdit]");
-    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.LEFT, false, false);
+    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.LEFT, false, false, net.minecraft.server.level.ParticleStatus.ALL);
 
     /** FAWE 가짜 플레이어 모양(재정의는 그 일부). */
     static final class FakePlayer extends ServerPlayer {

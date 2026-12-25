@@ -176,7 +176,7 @@ class NmsAttributeTest {
     void detachedPlayerAttributesWorkOnTheCallingThread() {
         ServerLevel level = ((CraftWorld) bukkit.getWorld()).getHandle();
         var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("attr".getBytes()), "[Attr]"),
-                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false)) {};
+                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false, net.minecraft.server.level.ParticleStatus.ALL)) {};
         AttributeInstance speed = fake.getAttribute(Attributes.BLOCK_BREAK_SPEED);
         speed.addOrUpdateTransientModifier(new AttributeModifier(SPEED_ID, 3.0, AttributeModifier.Operation.ADD_VALUE));
         assertEquals(4.0, speed.getValue(), "어느 region 에도 없어 부른 스레드가 바로 쓴다");

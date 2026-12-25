@@ -120,12 +120,12 @@ public final class ShimPluginChestProbe {
                     var window = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
                     var apple = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 3);
                     window.getSlot(block == Material.FURNACE ? 0 : 1).set(apple);
-                    var contents = new net.minecraft.world.entity.player.StackedContents();
-                    menu.getClass().getMethod("fillCraftSlotsStackedContents", net.minecraft.world.entity.player.StackedContents.class).invoke(menu, contents);
+                    var contents = new net.minecraft.world.entity.player.StackedItemContents();
+                    menu.getClass().getMethod("fillCraftSlotsStackedContents", net.minecraft.world.entity.player.StackedItemContents.class).invoke(menu, contents);
                     check(out, "server " + block + " stacked apples", true,
-                            !contents.contents.isEmpty());
+                            counted(contents));
                     if (block == Material.CRAFTING_TABLE) {
-                        menu.getClass().getMethod("clearCraftingContent").invoke(menu);
+                        window.getSlot(1).set(net.minecraft.world.item.ItemStack.EMPTY);
                         check(out, "server crafting cleared", true, window.getSlot(1).getItem().isEmpty());
                     }
                 } else if (block == Material.GRINDSTONE) {
@@ -277,5 +277,12 @@ public final class ShimPluginChestProbe {
         var m = menu.getClass().getDeclaredMethod(name, int.class);
         m.setAccessible(true);
         return m.invoke(menu, arg);
+    }
+
+    /** 센 재료가 있는가(StackedItemContents 의 안쪽 표). */
+    private static boolean counted(net.minecraft.world.entity.player.StackedItemContents contents) throws ReflectiveOperationException {
+        var raw = net.minecraft.world.entity.player.StackedItemContents.class.getDeclaredField("raw");
+        raw.setAccessible(true);
+        return !((net.minecraft.world.entity.player.StackedContents<?>) raw.get(contents)).amounts.isEmpty();
     }
 }

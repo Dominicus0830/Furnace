@@ -30,7 +30,7 @@ class net.minecraft.server.MinecraftServer
   customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp port write
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections port write
-# shimtry   profiler:Lnet/minecraft/util/profiling/ProfilerFiller; => org.domi.furnace.compat.nms.NmsServerFields.profiler pure
+# TODO(1.21.3 shim)   profiler:Lnet/minecraft/util/profiling/ProfilerFiller; => org.domi.furnace.compat.nms.NmsServerFields.profiler pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   functionManager:Lnet/minecraft/server/ServerFunctionManager; => org.domi.furnace.compat.nms.NmsFunctions.functionManager pure
@@ -268,7 +268,7 @@ class net.minecraft.util.TaskChainer
 ref net.minecraft.server.ReloadableServerRegistries
 ref net.minecraft.server.ReloadableServerRegistries$Holder
   <init>
-# shimtry   get
+# TODO(1.21.3 shim)   get
   lookup
   getKeys
   getLootTable

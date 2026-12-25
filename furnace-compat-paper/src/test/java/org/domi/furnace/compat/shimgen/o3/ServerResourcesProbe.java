@@ -156,13 +156,13 @@ public final class ServerResourcesProbe {
             check(out, "plugin recipe visible", true, exact.isPresent());
             if (exact.isPresent()) {
                 check(out, "plugin recipe kind", "ShapedRecipe", exact.get().value().getClass().getSimpleName());
-                List<Ingredient> ings = exact.get().value().getIngredients();
-                check(out, "exact ingredient", true, ings.get(0).exact);
-                check(out, "material ingredient", false, ings.get(1).exact);
+                List<Ingredient> ings = exact.get().value().placementInfo().ingredients();
+                check(out, "exact ingredient", true, ings.get(0).isExact());
+                check(out, "material ingredient", false, ings.get(1).isExact());
                 check(out, "recipe count after add", all.size() + 1,
                         ((Collection<?>) call(rm, "getRecipes", MethodType.methodType(Collection.class))).size());
                 // NMS 로 같은 값을 다른 id 로 더하면 서버 표에 올라간다(Bukkit 에서 보임, 정확한 재료 유지)
-                RecipeHolder<?> copy = new RecipeHolder<>(ResourceLocation.parse("probe:copy"), exact.get().value());
+                RecipeHolder<?> copy = new RecipeHolder<>(recipeKey("probe:copy"), exact.get().value());
                 server.onGlobal(() -> { rm.addRecipe(copy); return null; });
                 var back = Bukkit.getRecipe(new NamespacedKey("probe", "copy"));
                 check(out, "nms add reaches server", true, back instanceof ShapedRecipe);
@@ -177,10 +177,10 @@ public final class ServerResourcesProbe {
                 });
                 check(out, "duplicate add", "Duplicate recipe ignored with ID probe:copy", dup);
             }
-            check(out, "nms remove", true, rm.removeRecipe(ResourceLocation.parse("probe:exact")));
+            check(out, "nms remove", true, rm.removeRecipe(recipeKey("probe:exact")));
             check(out, "removed from server", null, Bukkit.getRecipe(key));
             check(out, "removed from view", false, byKey(rm, "probe:exact").isPresent());
-            check(out, "nms remove again", false, rm.removeRecipe(ResourceLocation.parse("probe:exact")));
+            check(out, "nms remove again", false, rm.removeRecipe(recipeKey("probe:exact")));
 
             // 발전 과제
             check(out, "advancement count", Furnace.server().advancements().keys().size(), am.getAllAdvancements().size());
@@ -222,5 +222,9 @@ public final class ServerResourcesProbe {
             out.add(sw.toString().lines().limit(40).reduce("", (a, b) -> a + "\n" + b));
         }
         return out;
+    }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>> recipeKey(String id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, ResourceLocation.parse(id));
     }
 }

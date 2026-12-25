@@ -95,6 +95,8 @@ ref net.minecraft.core.component.DataComponentPredicate$Builder
 ref net.minecraft.world.item.ItemStackLinkedSet
   TYPE_AND_TAG
 ref net.minecraft.world.item.crafting.PlacementInfo
+  create(Lnet/minecraft/world/item/crafting/Ingredient;)Lnet/minecraft/world/item/crafting/PlacementInfo;
+  ingredients()Ljava/util/List;
   unpackedIngredients()Ljava/util/List;
 ref net.minecraft.world.entity.player.StackedContents$IngredientInfo
   isExact()Z
@@ -119,6 +121,6 @@ ref net.minecraft.advancements.critereon.ItemSubPredicate
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
 ref net.minecraft.world.LockCode
-# shimtry   <init>(Ljava/lang/String;)V
-# shimtry   key()Ljava/lang/String;
+# TODO(1.21.3 shim)   <init>(Ljava/lang/String;)V
+# TODO(1.21.3 shim)   key()Ljava/lang/String;
   NO_LOCK
