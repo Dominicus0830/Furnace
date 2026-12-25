@@ -83,7 +83,7 @@ class NmsBlockFieldsTest {
         for (var f : net.minecraft.world.level.block.entity.BlockEntityType.class.getFields()) {
             if (f.getType() != net.minecraft.world.level.block.entity.BlockEntityType.class) continue;
             var id = net.minecraft.resources.ResourceLocation.withDefaultNamespace(f.getName().toLowerCase(java.util.Locale.ROOT));
-            assertSame(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id), f.get(null), f.getName());
+            assertSame(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(id), f.get(null), f.getName());
             n++;
         }
         assertEquals(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.size(), n, "상수는 레지스트리의 모든 종류");

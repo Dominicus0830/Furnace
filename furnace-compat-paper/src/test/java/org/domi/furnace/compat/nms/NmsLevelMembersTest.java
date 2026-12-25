@@ -50,6 +50,6 @@ class NmsLevelMembersTest {
     void dimensionTypeIsTheRegistrationValue() {
         assertSame(level.dimensionTypeRegistration(), level.dimensionTypeRegistration());
         assertSame(level.dimensionTypeRegistration().value(), level.dimensionType());
-        assertEquals(level.getMinBuildHeight(), level.dimensionType().minY());
+        assertEquals(level.getMinY(), level.dimensionType().minY());
     }
 }

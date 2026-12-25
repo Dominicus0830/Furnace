@@ -1123,6 +1123,10 @@ Q	net/minecraft/tags/TagLoader$EntryWithSource
 R	net/minecraft/tags/TagLoader$EntryWithSource	entry	Lnet/minecraft/tags/TagEntry;	-
 R	net/minecraft/tags/TagLoader$EntryWithSource	source	Ljava/lang/String;	-
 X	net/minecraft/tags/TagLoader$EntryWithSource	toString
+C	net/minecraft/tags/TagLoader$LoadResult	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	25	paper-server-1.21.3
+Q	net/minecraft/tags/TagLoader$LoadResult
+R	net/minecraft/tags/TagLoader$LoadResult	key	Lnet/minecraft/resources/ResourceKey;	Lnet/minecraft/resources/ResourceKey<+Lnet/minecraft/core/Registry<TT;>;>;
+R	net/minecraft/tags/TagLoader$LoadResult	tags	Ljava/util/Map;	Ljava/util/Map<Lnet/minecraft/tags/TagKey<TT;>;Ljava/util/List<Lnet/minecraft/core/Holder<TT;>;>;>;
 C	net/minecraft/tags/TagNetworkSerialization	33	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/tags/TagNetworkSerialization
 C	net/minecraft/tags/TagNetworkSerialization$NetworkPayload	49	java/lang/Object	-	-	25	paper-server-1.21.3

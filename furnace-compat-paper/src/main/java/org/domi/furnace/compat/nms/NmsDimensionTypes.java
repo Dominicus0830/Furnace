@@ -37,7 +37,7 @@ public final class NmsDimensionTypes {
     /** 그 월드의 차원 타입 손잡이(바닐라처럼 레지스트리의 것). 레지스트리에 없는 타입이면 직접 손잡이. */
     public static net.minecraft.core.Holder<DimensionType> of(org.domi.furnace.api.world.World world) {
         var key = net.minecraft.resources.ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.parse(world.dimensionType()));
-        var h = registry().getHolder(key);
+        var h = registry().get(key);
         return h.isPresent() ? h.get() : net.minecraft.core.Holder.direct(new DimensionType(world));
     }
 }

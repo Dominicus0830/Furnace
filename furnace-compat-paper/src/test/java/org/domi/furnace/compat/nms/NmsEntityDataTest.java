@@ -278,8 +278,8 @@ class NmsEntityDataTest {
         SynchedEntityData d = wolf.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
         var wolves = org.domi.furnace.compat.nms.NmsVariants.wolves();
-        assertSame(wolves.getHolder(net.minecraft.resources.ResourceLocation.parse("minecraft:pale")).orElseThrow(), d.get(slot));
-        var woods = wolves.getHolder(net.minecraft.resources.ResourceLocation.parse("minecraft:woods")).orElseThrow();
+        assertSame(wolves.get(net.minecraft.resources.ResourceLocation.parse("minecraft:pale")).orElseThrow(), d.get(slot));
+        var woods = wolves.get(net.minecraft.resources.ResourceLocation.parse("minecraft:woods")).orElseThrow();
         d.set(slot, woods);
         assertSame(woods, d.get(slot));
         assertEquals("minecraft:textures/entity/wolf/wolf_woods.png", d.get(slot).value().wildTexture().toString());
@@ -291,8 +291,8 @@ class NmsEntityDataTest {
         Entity cat = EntityType.CAT.create(level);
         SynchedEntityData d = cat.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
-        assertSame(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getHolder(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), d.get(slot));
-        var jellie = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getHolderOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
+        assertSame(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.get(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), d.get(slot));
+        var jellie = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
         d.set(slot, jellie);
         assertSame(jellie, d.get(slot));
         assertEquals("minecraft:textures/entity/cat/jellie.png", d.get(slot).value().texture().toString());
@@ -304,8 +304,8 @@ class NmsEntityDataTest {
         Entity cat = EntityType.CAT.create(level);
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
         var reg = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT;
-        assertSame(reg.getHolder(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), org.domi.furnace.compat.nms.NmsEntityData.get(cat, slot));
-        var jellie = reg.getHolderOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
+        assertSame(reg.get(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), org.domi.furnace.compat.nms.NmsEntityData.get(cat, slot));
+        var jellie = reg.getOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
         org.domi.furnace.compat.nms.NmsEntityData.set(cat, slot, jellie);
         assertSame(jellie, cat.getEntityData().get(slot));
 

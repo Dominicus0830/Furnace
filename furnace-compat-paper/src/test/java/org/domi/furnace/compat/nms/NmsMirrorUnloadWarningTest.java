@@ -103,7 +103,7 @@ class NmsMirrorUnloadWarningTest {
     void unsavedImportWarnsOnUnloadAndScheduledTicksSaveIt() {
         var world = server.internals().world();
         int ax = cx + 40, az = cz, bx = cx + 44, bz = cz + 3;   // 플레이어 시야 밖(내릴 수 있다)
-        int si = 20, y = level.getMinBuildHeight() + si * 16 + 4;
+        int si = 20, y = level.getMinY() + si * 16 + 4;
         BlockState gold = Blocks.GOLD_BLOCK.defaultBlockState();
         server.loadChunk(ax, az);
         server.loadChunk(bx, bz);

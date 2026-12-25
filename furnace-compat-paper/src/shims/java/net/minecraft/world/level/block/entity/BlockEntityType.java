@@ -114,7 +114,7 @@ class BlockEntityType {
 
     /** 호환 모듈 전용(N2b-6): 키("minecraft:chest")의 레지스트리 값. 모르는 키면 IllegalArgumentException. */
     public static BlockEntityType<?> furnaceOf(String key) {
-        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(ResourceLocation.parse(key));
+        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(ResourceLocation.parse(key));
         if (t == null) throw new IllegalArgumentException("unknown block entity type: " + key);
         return t;
     }

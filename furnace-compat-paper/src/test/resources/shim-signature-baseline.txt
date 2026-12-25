@@ -76,10 +76,6 @@ class-kind	net/minecraft/world/level/dimension/DimensionType	-	shim=class ref=re
 class-kind	net/minecraft/world/level/levelgen/feature/ConfiguredFeature	-	shim=class ref=record	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/core/Direction	getNearest(DDD)Lnet/minecraft/core/Direction;	기준=#ed6c22e3a39b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/core/Direction	getNearest(FFF)Lnet/minecraft/core/Direction;	기준=#ed6c22e3a39b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/HolderGetter$Provider	get(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;	기준=#d7ff303977f8	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/Registry	get(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;	기준=#77cd73ed1e90	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/Registry	get(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	기준=#77cd73ed1e90	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/core/Registry	getOrThrow(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;	기준=#54ffc2b62c87	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/core/particles/DustColorTransitionOptions	<init>(Lorg/joml/Vector3f;Lorg/joml/Vector3f;F)V	기준=#fc406726d675	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/core/particles/DustColorTransitionOptions	SCULK_PARTICLE_COLOR : Lorg/joml/Vector3f;	기준=#906e873053ad	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/core/particles/DustParticleOptions	<init>(Lorg/joml/Vector3f;F)V	기준=#625e5ae83839	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
@@ -445,30 +441,6 @@ super	org/bukkit/craftbukkit/CraftWorld$1	-	shim=java/lang/Object ref=#46f29ec62
 super	org/bukkit/craftbukkit/entity/CraftDolphin	-	shim=org/bukkit/craftbukkit/entity/CraftWaterMob ref=#44aa4a56c3de	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	org/bukkit/craftbukkit/entity/CraftEntity$1	-	shim=org/bukkit/entity/Entity$Spigot ref=#c1307bf3492c	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	org/bukkit/craftbukkit/entity/CraftSquid	-	shim=org/bukkit/craftbukkit/entity/CraftWaterMob ref=#44aa4a56c3de	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/commands/CommandBuildContext	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/core/DefaultedRegistry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/HolderLookup$Provider	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/MappedRegistry	-	#679487917646	손 참조 틀(@NmsShellRef, 12-16) — 축소 빌드·시험 대체물이라 추상, 실행 때는 껍데기 jar 의 진짜 클래스(Paper)가 이긴다 (Keyable 은 손 Registry 에도 없다)
-type-missing	net/minecraft/core/MappedRegistry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/Registry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/Registry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/Registry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/Registry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/core/Registry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/RegistryAccess	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/RegistryAccess$Frozen	-	#2b994523d40d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#0237c596944b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#0355c5dbd199	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#0bed8cbe4eaf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/core/WritableRegistry	-	#bae63112058c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 type-missing	net/minecraft/nbt/ByteArrayTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/nbt/ByteTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/nbt/CompoundTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

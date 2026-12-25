@@ -64,11 +64,11 @@ class NmsVillagersTest {
         List<String> profs = new ArrayList<>();
         for (VillagerProfession p : BuiltInRegistries.VILLAGER_PROFESSION) profs.add(p.toString());
         assertEquals(Villager.PROFESSIONS, profs);
-        assertSame(VillagerType.PLAINS, BuiltInRegistries.VILLAGER_TYPE.get(ResourceLocation.parse("minecraft:nope")), "기본값 plains");
-        assertSame(VillagerProfession.NONE, BuiltInRegistries.VILLAGER_PROFESSION.get(ResourceLocation.parse("minecraft:nope")), "기본값 none");
+        assertSame(VillagerType.PLAINS, BuiltInRegistries.VILLAGER_TYPE.getValue(ResourceLocation.parse("minecraft:nope")), "기본값 plains");
+        assertSame(VillagerProfession.NONE, BuiltInRegistries.VILLAGER_PROFESSION.getValue(ResourceLocation.parse("minecraft:nope")), "기본값 none");
         assertEquals(2, BuiltInRegistries.VILLAGER_TYPE.getId(VillagerType.PLAINS));
         assertEquals("librarian", VillagerProfession.LIBRARIAN.name());
-        assertSame(VillagerProfession.FARMER, BuiltInRegistries.VILLAGER_PROFESSION.get(ResourceLocation.withDefaultNamespace("farmer")));
+        assertSame(VillagerProfession.FARMER, BuiltInRegistries.VILLAGER_PROFESSION.getValue(ResourceLocation.withDefaultNamespace("farmer")));
     }
 
     @Test
@@ -84,7 +84,7 @@ class NmsVillagersTest {
             assertEquals(Villager.secondaryPoi(n), java.util.Set.copyOf(sec), n + " 보조 지점");
             if (n.equals("none") || n.equals("nitwit")) assertNull(p.workSound(), n);
             else assertEquals("entity.villager.work_" + n, BuiltInRegistries.SOUND_EVENT.getKey(p.workSound()).getPath(), n + " 일 소리");
-            for (Holder.Reference<net.minecraft.world.entity.ai.village.poi.PoiType> h : pois.holders().toList()) {
+            for (Holder.Reference<net.minecraft.world.entity.ai.village.poi.PoiType> h : pois.listElements().toList()) {
                 var sp = org.domi.furnace.server.world.poi.PoiTypes.byName(h.key().location().toString());
                 assertNotNull(sp, h.key().toString());
                 assertEquals(Villager.heldJobSite(n).test(sp), p.heldJobSite().test(h), n + " 들고 있는 직업 블록 " + h.key().location());
@@ -140,21 +140,21 @@ class NmsVillagersTest {
     @Test
     void catAndFrogVariantRegistries() {
         List<String> cats = new ArrayList<>();
-        BuiltInRegistries.CAT_VARIANT.holders().forEach(h -> cats.add(h.key().location().toString()));
+        BuiltInRegistries.CAT_VARIANT.listElements().forEach(h -> cats.add(h.key().location().toString()));
         assertEquals(org.domi.furnace.api.Furnace.server().gameRegistries().builtIn("minecraft:cat_variant"), cats);
         assertEquals("minecraft:textures/entity/cat/british_shorthair.png",
-                BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.BRITISH_SHORTHAIR).texture().toString());
-        assertEquals(1, BuiltInRegistries.CAT_VARIANT.getId(BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.BLACK)));
+                BuiltInRegistries.CAT_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.BRITISH_SHORTHAIR).texture().toString());
+        assertEquals(1, BuiltInRegistries.CAT_VARIANT.getId(BuiltInRegistries.CAT_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.BLACK)));
         List<String> frogs = new ArrayList<>();
-        BuiltInRegistries.FROG_VARIANT.holders().forEach(h -> frogs.add(h.key().location().toString()));
+        BuiltInRegistries.FROG_VARIANT.listElements().forEach(h -> frogs.add(h.key().location().toString()));
         assertEquals(List.of("minecraft:temperate", "minecraft:warm", "minecraft:cold"), frogs);
         assertEquals("minecraft:textures/entity/frog/warm_frog.png",
-                BuiltInRegistries.FROG_VARIANT.getOrThrow(net.minecraft.world.entity.animal.FrogVariant.WARM).texture().toString());
+                BuiltInRegistries.FROG_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.FrogVariant.WARM).texture().toString());
         var direct = Holder.direct(new net.minecraft.world.entity.animal.CatVariant(ResourceLocation.parse("x:y")));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> EntityDataBridge.toApi("cat_variant", direct, "test"),
                 "등록되지 않은 무늬는 바닐라 holderRegistry 코덱처럼 실패");
         assertEquals("minecraft:white", EntityDataBridge.toApi("cat_variant",
-                Holder.direct(BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.WHITE)), "test"), "값이 등록된 것이면 그 이름");
+                Holder.direct(BuiltInRegistries.CAT_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.WHITE)), "test"), "값이 등록된 것이면 그 이름");
     }
 
     /** 늑대·그림 무늬(D4-3, 데이터 팩 레지스트리): 순서는 서버가 클라에 보내는 순서, 값은 바닐라 정의와 같다. */
@@ -163,17 +163,17 @@ class NmsVillagersTest {
         var regs = org.domi.furnace.api.Furnace.server().gameRegistries();
         var wolves = NmsVariants.wolves();
         List<String> ids = new ArrayList<>();
-        wolves.holders().forEach(h -> ids.add(h.key().location().toString()));
+        wolves.listElements().forEach(h -> ids.add(h.key().location().toString()));
         assertEquals(regs.entries("minecraft:wolf_variant"), ids);
-        var pale = wolves.get(ResourceLocation.parse("minecraft:pale"));
+        var pale = wolves.getValue(ResourceLocation.parse("minecraft:pale"));
         assertEquals(regs.entries("minecraft:wolf_variant").indexOf("minecraft:pale"), wolves.getId(pale));
         assertEquals("minecraft:textures/entity/wolf/wolf.png", pale.wildTexture().toString());
         assertEquals("minecraft:textures/entity/wolf/wolf_tame.png", pale.tameTexture().toString());
-        var spotted = wolves.get(ResourceLocation.parse("minecraft:spotted"));
+        var spotted = wolves.getValue(ResourceLocation.parse("minecraft:spotted"));
         assertEquals("minecraft:textures/entity/wolf/wolf_spotted_angry.png", spotted.angryTexture().toString());
         assertEquals("minecraft:is_savanna", spotted.biomes().unwrapKey().orElseThrow().location().toString(), "태그 바이옴은 이름 묶음");
         assertTrue(spotted.biomes().stream().anyMatch(h -> h.is(ResourceLocation.parse("minecraft:savanna"))));
-        var woods = wolves.get(ResourceLocation.parse("minecraft:woods"));
+        var woods = wolves.getValue(ResourceLocation.parse("minecraft:woods"));
         assertEquals(1, woods.biomes().size());
         assertTrue(woods.biomes().get(0).is(ResourceLocation.parse("minecraft:forest")));
         assertEquals(woods, new net.minecraft.world.entity.animal.WolfVariant(ResourceLocation.parse("minecraft:entity/wolf/wolf_woods"),
@@ -182,15 +182,15 @@ class NmsVillagersTest {
 
         var paintings = NmsVariants.paintings();
         List<String> pids = new ArrayList<>();
-        paintings.holders().forEach(h -> pids.add(h.key().location().toString()));
+        paintings.listElements().forEach(h -> pids.add(h.key().location().toString()));
         assertEquals(regs.entries("minecraft:painting_variant"), pids);
-        var kebab = paintings.get(ResourceLocation.parse("minecraft:kebab"));
+        var kebab = paintings.getValue(ResourceLocation.parse("minecraft:kebab"));
         assertEquals("1x1 minecraft:kebab", kebab.width() + "x" + kebab.height() + " " + kebab.assetId());
         // 1.21.2: 제목·작가가 그림 종류에 붙는다(painting.minecraft.kebab.title/author)
         assertTrue(kebab.title().isPresent() && kebab.author().isPresent());
-        var fighters = paintings.get(ResourceLocation.parse("minecraft:fighters"));
+        var fighters = paintings.getValue(ResourceLocation.parse("minecraft:fighters"));
         assertEquals(4 * 2, fighters.area());
         assertEquals("minecraft:woods", EntityDataBridge.toApi("wolf_variant", wolves.wrapAsHolder(woods), "test"));
-        assertSame(paintings.getHolder(ResourceLocation.parse("minecraft:kebab")).orElseThrow(), EntityDataBridge.toShim("painting_variant", "minecraft:kebab", "test"));
+        assertSame(paintings.get(ResourceLocation.parse("minecraft:kebab")).orElseThrow(), EntityDataBridge.toShim("painting_variant", "minecraft:kebab", "test"));
     }
 }

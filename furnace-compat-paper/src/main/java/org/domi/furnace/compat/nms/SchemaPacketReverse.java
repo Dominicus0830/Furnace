@@ -653,7 +653,7 @@ final class SchemaPacketReverse {
         return switch (bin) {
             case "net.minecraft.world.item.Item" -> (v, at) -> net.minecraft.world.item.Item.byKey((String) need(v, at));
             case "net.minecraft.world.level.block.Block" ->
-                    (v, at) -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse((String) need(v, at)));
+                    (v, at) -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse((String) need(v, at)));
             case "net.minecraft.world.entity.EntityType" -> (v, at) -> net.minecraft.world.entity.EntityType.byString((String) need(v, at))
                     .orElseThrow(() -> new IllegalArgumentException(at + ": unknown entity type " + v));
             default -> throw new NoBridge("registry id " + bin);
@@ -699,11 +699,11 @@ final class SchemaPacketReverse {
         if (!(v instanceof String name)) throw new IllegalArgumentException(at + ": " + registry + " value must be a name: " + v);
         var loc = net.minecraft.resources.ResourceLocation.parse(name);
         return switch (registry) {
-            case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(loc)
+            case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the sound registry " + name));
-            case "MobEffect" -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(loc)
+            case "MobEffect" -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the effect registry " + name));
-            case "Attribute" -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(loc)
+            case "Attribute" -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.get(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the attribute registry " + name));
             case "DimensionType" -> reference(net.minecraft.core.registries.Registries.DIMENSION_TYPE, name, null);
             default -> throw new IllegalArgumentException(at + ": Holder<" + registry + "> is not handled yet");

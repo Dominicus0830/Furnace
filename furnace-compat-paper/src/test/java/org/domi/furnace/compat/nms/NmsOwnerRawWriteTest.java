@@ -161,7 +161,7 @@ class NmsOwnerRawWriteTest {
     @Test
     void emptySectionContainerWriteIsHiddenUntilRecount() {
         int si = 22;
-        BlockPos p = new BlockPos(cx * 16 + 5, level.getMinBuildHeight() + si * 16 + 7, cz * 16 + 6);
+        BlockPos p = new BlockPos(cx * 16 + 5, level.getMinY() + si * 16 + 7, cz * 16 + 6);
         BlockState stone = Blocks.STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         on(() -> {
             LevelChunk c = level.getChunk(cx, cz);

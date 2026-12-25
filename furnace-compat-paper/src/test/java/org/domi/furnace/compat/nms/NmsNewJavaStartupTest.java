@@ -28,7 +28,7 @@ class NmsNewJavaStartupTest {
     void unfrozenRegistryAccessFreezes() {
         net.minecraft.core.RegistryAccess open = new net.minecraft.core.RegistryAccess() {
             @Override
-            public <E> java.util.Optional<net.minecraft.core.Registry<E>> registry(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<? extends E>> key) {
+            public <E> java.util.Optional<net.minecraft.core.Registry<E>> lookup(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<? extends E>> key) {
                 return java.util.Optional.empty();
             }
 

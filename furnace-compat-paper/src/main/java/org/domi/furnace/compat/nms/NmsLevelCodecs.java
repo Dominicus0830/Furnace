@@ -77,7 +77,7 @@ public final class NmsLevelCodecs {
         var ops = access.createSerializationContext(NbtOps.INSTANCE);
         @SuppressWarnings("unchecked")
         var from = stems != null ? stems : (net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem>) (net.minecraft.core.Registry<?>)
-                access.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM);
+                access.lookupOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM);
         var byKey = new java.util.HashMap<net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.LevelStem>, net.minecraft.world.level.dimension.LevelStem>();
         for (var e : from.entrySet()) byKey.put(e.getKey(), e.getValue());
         var dims = new net.minecraft.world.level.levelgen.WorldDimensions(byKey);

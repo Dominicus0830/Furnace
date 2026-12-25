@@ -111,9 +111,9 @@ public final class NmsPlacement {
             return be == null ? null : (org.domi.furnace.api.nbt.NbtCompound) NbtBridge.toFurnace(be.saveWithoutMetadata(net.minecraft.core.RegistryAccess.SERVER));
         }
 
-        @Override public int minBuildHeight() { return l.getMinBuildHeight(); }
+        @Override public int minBuildHeight() { return l.getMinY(); }
 
-        @Override public int maxBuildHeight() { return l.getMaxBuildHeight(); }
+        @Override public int maxBuildHeight() { return l.getMaxY() + 1; }
 
         @Override
         public boolean withinBorder(int x, int y, int z) {

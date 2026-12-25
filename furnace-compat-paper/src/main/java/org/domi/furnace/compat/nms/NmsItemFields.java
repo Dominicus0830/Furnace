@@ -122,7 +122,7 @@ public final class NmsItemFields {
     private static net.minecraft.world.entity.EntityType<?> entity(String path) {
         ResourceLocation id = ResourceLocation.withDefaultNamespace(path);
         if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) throw new IllegalStateException("unknown entity type " + id);
-        return BuiltInRegistries.ENTITY_TYPE.get(id);
+        return BuiltInRegistries.ENTITY_TYPE.getValue(id);
     }
 
     /** 바닐라 SpawnEggItem.defaultType: {@code <엔티티>_spawn_egg}(1.21.1 알 모두 이 규칙 — 종류 표로 확인). */

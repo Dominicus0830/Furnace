@@ -89,8 +89,8 @@ public final class ShimStructureProbe {
             var treasureGs = structuresHere.stream().filter(g -> g.getStructure() == org.bukkit.generator.structure.Structure.BURIED_TREASURE
                     && g.getBoundingBox().getMinX() <= bx && bx <= g.getBoundingBox().getMaxX()
                     && g.getBoundingBox().getMinZ() <= bz && bz <= g.getBoundingBox().getMaxZ()).findFirst().orElse(null);
-            Structure treasure = NmsWorldgen.structures().get(ResourceLocation.parse("minecraft:buried_treasure"));
-            Structure endCity = NmsWorldgen.structures().get(ResourceLocation.parse("minecraft:end_city"));
+            Structure treasure = NmsWorldgen.structures().getValue(ResourceLocation.parse("minecraft:buried_treasure"));
+            Structure endCity = NmsWorldgen.structures().getValue(ResourceLocation.parse("minecraft:end_city"));
             List<String> owner = w.furnaceHandle().scheduler(new org.domi.furnace.api.world.BlockPos(cx << 4, 64, cz << 4)).submit(() -> {
                 List<String> o = new ArrayList<>();
                 if (treasureGs == null) {

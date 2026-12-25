@@ -212,7 +212,7 @@ public final class ShimChunkHoldersProbe {
         PoiManager poi = level.getPoiManager();
         BlockPos pos = new BlockPos((px << 4) + 5, 70, (pz << 4) + 6), other = pos.above(3);
         long section = SectionPos.asLong(pos);
-        Holder<PoiType> bell = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.POINT_OF_INTEREST_TYPE).getHolderOrThrow(PoiTypes.MEETING);
+        Holder<PoiType> bell = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.POINT_OF_INTEREST_TYPE).getOrThrow(PoiTypes.MEETING);
         int max = bell.value().maxTickets();
         at(server, level, px, pz, () -> {
             poi.add(pos, bell);

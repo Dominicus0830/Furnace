@@ -279,7 +279,7 @@ public final class NmsBlockFields {
         String id = NmsBlockStates.bridge().blockEntityType(stateId(self));
         if (id == null) throw new IllegalStateException("chest block without a block entity: " + self);
         net.minecraft.world.level.block.entity.BlockEntityType<?> t =
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(id));
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(net.minecraft.resources.ResourceLocation.parse(id));
         return () -> t;
     }
 
@@ -499,7 +499,7 @@ public final class NmsBlockFields {
             String id = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/id");
             if (id == null) break;
             String d = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/duration");
-            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse(id))
+            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(net.minecraft.resources.ResourceLocation.parse(id))
                     .orElseThrow(() -> new IllegalStateException("unknown effect " + id + " of " + self));
             out.add(new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(effect, d == null ? 160 : Integer.parseInt(d)));
         }

@@ -134,7 +134,7 @@ public final class ShimRulesAndLootProbe {
 
     @SuppressWarnings("unchecked")
     static List<String> suggest(String input, boolean tags) throws Exception {
-        var found = ((CompletableFuture<Suggestions>) call(BlockStateParser.class, "fillSuggestions", BuiltInRegistries.BLOCK.asLookup(), new SuggestionsBuilder(input, 0), tags, true)).get();
+        var found = ((CompletableFuture<Suggestions>) call(BlockStateParser.class, "fillSuggestions", BuiltInRegistries.BLOCK, new SuggestionsBuilder(input, 0), tags, true)).get();
         return found.getList().stream().map(Suggestion::getText).toList();
     }
 

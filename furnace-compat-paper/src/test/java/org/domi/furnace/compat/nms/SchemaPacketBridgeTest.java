@@ -109,11 +109,11 @@ class SchemaPacketBridgeTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(net.minecraft.network.chat.Component.literal("head"),
                         net.minecraft.network.chat.Component.literal("foot")));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockEventPacket(new net.minecraft.core.BlockPos(2, 3, 4),
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("minecraft:note_block")), 1, 2));
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:note_block")), 1, 2));
                 // 바닐라처럼 명시 와이어 크기로 잘린다: 진행도 -1(u8 → 255 = 지우기), 블록 이벤트 300(u8 → 44), 컨테이너 200(i8 → -56)
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket(777, new net.minecraft.core.BlockPos(5, 6, 7), -1));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockEventPacket(new net.minecraft.core.BlockPos(8, 9, 10),
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("minecraft:chest")), 1, 300));
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:chest")), 1, 300));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(200, 6, 37, item));
                 // 묶음은 번들 하나로
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBundlePacket(List.of(
@@ -210,7 +210,7 @@ class SchemaPacketBridgeTest {
                 var e = v instanceof net.minecraft.core.Holder<?> h ? (net.minecraft.sounds.SoundEvent) h.value() : (net.minecraft.sounds.SoundEvent) v;
                 var key = sounds.getKey(e);
                 assertNotNull(key, f.getName());
-                assertTrue(sounds.get(key) == e, f.getName());
+                assertTrue(sounds.getValue(key) == e, f.getName());
                 assertTrue(covered.add(key.toString()), "같은 소리 두 번: " + f.getName());
                 n++;
             }
@@ -223,14 +223,14 @@ class SchemaPacketBridgeTest {
             assertEquals(32f, net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getRange(2f));
             assertEquals(5f, net.minecraft.sounds.SoundEvent.createFixedRangeEvent(net.minecraft.resources.ResourceLocation.parse("a:b"), 5f).getRange(2f));
             // 기본값 없는 레지스트리(바닐라 MappedRegistry): 모르는 것은 null·-1
-            assertEquals(null, sounds.get(net.minecraft.resources.ResourceLocation.parse("minecraft:nope")));
+            assertEquals(null, sounds.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:nope")));
             assertEquals(-1, sounds.getId(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("a:b"))));
             assertTrue(!(sounds instanceof net.minecraft.core.DefaultedRegistry<?>));
 
             // 효과 39개: 바닐라 이름·순서, 분류·색·즉시 여부는 서버 정의와 같다
             var effects = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT;
             assertEquals(Furnace.server().gameRegistries().builtIn("minecraft:mob_effect"), effects.keySet().stream().map(Object::toString)
-                    .sorted(java.util.Comparator.comparingInt(k -> effects.getId(effects.get(net.minecraft.resources.ResourceLocation.parse(k))))).toList());
+                    .sorted(java.util.Comparator.comparingInt(k -> effects.getId(effects.getValue(net.minecraft.resources.ResourceLocation.parse(k))))).toList());
             var fields = net.minecraft.world.effect.MobEffects.class.getFields();
             assertEquals(39, fields.length);
             for (int i = 0; i < fields.length; i++) {
@@ -378,8 +378,8 @@ class SchemaPacketBridgeTest {
             var region = new org.domi.furnace.api.world.BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));
             var rl = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) net.minecraft.resources.ResourceLocation::parse;
             var item = net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:iron_helmet", 1), 1);
-            var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:stone")).defaultBlockState();
-            var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:gold_block")).defaultBlockState();
+            var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(rl.apply("minecraft:stone")).defaultBlockState();
+            var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(rl.apply("minecraft:gold_block")).defaultBlockState();
             var game = "net.minecraft.network.protocol.game.";
             server.onRegion(region, () -> {
                 conn.send(construct(net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket.class, true, false, true, false, 0.07f, 0.1f));

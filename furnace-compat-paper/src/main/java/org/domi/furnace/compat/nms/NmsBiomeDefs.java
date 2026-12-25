@@ -52,7 +52,7 @@ public final class NmsBiomeDefs {
     public static Holder<SoundEvent> sound(String id) {
         ResourceLocation loc = ResourceLocation.parse(id);
         try {
-            Optional<Holder.Reference<SoundEvent>> h = NmsSounds.registry().getHolder(loc);
+            Optional<Holder.Reference<SoundEvent>> h = NmsSounds.registry().get(loc);
             if (h.isPresent()) return h.get();
         } catch (RuntimeException | LinkageError noRegistry) {
             // 서버 없이 만든 시험 값
@@ -68,7 +68,7 @@ public final class NmsBiomeDefs {
     public static BiomeSpecialEffects withSounds(BiomeSpecialEffects colors, BiomeDefinition d) {
         Optional<AmbientParticleSettings> particle = Optional.empty();
         if (d.ambientParticle() != null) {
-            var type = NmsParticles.registry().get(ResourceLocation.parse(d.ambientParticle().type()));
+            var type = NmsParticles.registry().getValue(ResourceLocation.parse(d.ambientParticle().type()));
             if (type instanceof net.minecraft.core.particles.ParticleOptions o) particle = Optional.of(new AmbientParticleSettings(o, d.ambientParticle().probability()));
         }
         var mood = d.moodSound();

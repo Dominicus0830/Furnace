@@ -173,7 +173,7 @@ public final class NmsAdvancements {
     @SuppressWarnings("unchecked")
     private static net.minecraft.core.Registry<Object> triggers() {
         var r = triggerTypes;
-        if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(ResourceLocation.withDefaultNamespace("trigger_type"));
+        if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.getValue(ResourceLocation.withDefaultNamespace("trigger_type"));
         return r;
     }
 

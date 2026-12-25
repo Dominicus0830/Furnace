@@ -167,11 +167,11 @@ public final class VanillaEntityProbe {
         switch (k) {
             case "item": {
                 int star = v.lastIndexOf('*');
-                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
+                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
                         Integer.parseInt(v.substring(star + 1)));
             }
             case "block":
-                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
             case "pos": {
                 String[] p = v.split(",");
                 return new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
@@ -292,7 +292,7 @@ public final class VanillaEntityProbe {
     static RegistryAccess registryAccess() {
         var lookup = VanillaRegistries.createLookup();
         Map<ResourceKey<?>, Registry<?>> data = new HashMap<>();
-        lookup.listRegistries().forEach(k -> {
+        lookup.listRegistryKeys().forEach(k -> {
             ResourceKey key = (ResourceKey) k;
             if (BuiltInRegistries.REGISTRY.containsKey(key.location())) return;
             net.minecraft.core.HolderLookup.RegistryLookup rl = lookup.lookupOrThrow(key);

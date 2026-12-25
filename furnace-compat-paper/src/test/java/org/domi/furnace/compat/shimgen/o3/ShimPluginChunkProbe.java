@@ -103,7 +103,7 @@ public final class ShimPluginChunkProbe {
     private static void body(FurnaceTestServer server) throws Exception {
         CraftWorld world = (CraftWorld) Bukkit.getWorlds().get(0);
         ServerLevel level = world.getHandle();
-        Registry<Biome> biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        Registry<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         LevelHeightAccessor height = LevelHeightAccessor.create(-64, 384);
         ChunkPos pos = new ChunkPos(3, -5);
         ProtoChunk c = new ProtoChunk(pos, UpgradeData.EMPTY, height, biomes, null);
@@ -157,7 +157,7 @@ public final class ShimPluginChunkProbe {
         check("goes down", 200, c.getHeight(Heightmap.Types.MOTION_BLOCKING, 1, 1));
         check("empty column", -65, c.getHeight(Heightmap.Types.MOTION_BLOCKING, 5, 5));
         long[] raw = c.getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING).getRawData();
-        ProtoChunk other = new ProtoChunk(c.getPos(), UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level().registryAccess().registryOrThrow(Registries.BIOME), null);
+        ProtoChunk other = new ProtoChunk(c.getPos(), UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level().registryAccess().lookupOrThrow(Registries.BIOME), null);
         go(other, "setHeightmap", Heightmap.Types.MOTION_BLOCKING, raw);
         check("raw data", 200, other.getHeight(Heightmap.Types.MOTION_BLOCKING, 1, 1));
         check("highest section", 192, call(c, A, "getHighestSectionPosition", NONE));
@@ -168,7 +168,7 @@ public final class ShimPluginChunkProbe {
 
     private static void biomes(ProtoChunk c, Registry<Biome> biomes) throws Exception {
         check("default biome", true, c.getNoiseBiome(0, 0, 0).is(Biomes.PLAINS));
-        c.setBiome(1, 2, 3, biomes.getHolderOrThrow(Biomes.DESERT));
+        c.setBiome(1, 2, 3, biomes.getOrThrow(Biomes.DESERT));
         check("changed biome", true, c.getNoiseBiome(1, 2, 3).is(Biomes.DESERT));
         check("the next cell stays", true, c.getNoiseBiome(2, 2, 3).is(Biomes.PLAINS));
     }
@@ -206,7 +206,7 @@ public final class ShimPluginChunkProbe {
     }
 
     private static void structures(ProtoChunk c, ServerLevel level) throws Exception {
-        Registry<Structure> reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Registry<Structure> reg = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         Structure village = reg.iterator().next();
         check("no references", false, call(c, A, "hasAnyStructureReferences", NONE));
         c.addReferenceForStructure(village, 77L);

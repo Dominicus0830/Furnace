@@ -131,8 +131,8 @@ public final class NmsEntityOverrides extends EntityOverrides {
 
     /** 서버가 넘긴 피해 → 바닐라 DamageSource(원래 서버 값을 달아 둔다). 엔티티는 그 손잡이의 shim. */
     static net.minecraft.world.damagesource.DamageSource sourceOf(Hurt h) {
-        var type = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
+        var type = net.minecraft.core.RegistryAccess.SERVER.lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                .getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
                         net.minecraft.resources.ResourceLocation.parse(h.type())));
         double[] p = h.position();
         return new net.minecraft.world.damagesource.DamageSource(type, nms(h.direct()), nms(h.causing()),

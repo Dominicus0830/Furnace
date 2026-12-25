@@ -230,7 +230,7 @@ class ChunkAccess {
     }
 
     @Override
-    public int getMinBuildHeight() { return furnaceLoose() ? levelHeightAccessor.getMinBuildHeight() : NmsChunks.bridge().minY(furnaceWorld); }
+    public int getMinY() { return furnaceLoose() ? levelHeightAccessor.getMinY() : NmsChunks.bridge().minY(furnaceWorld); }
 
     @Override
     public int getHeight() { return furnaceLoose() ? levelHeightAccessor.getHeight() : NmsChunks.bridge().height(furnaceWorld); }
@@ -374,7 +374,7 @@ class ChunkAccess {
     }
 
     private ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] furnaceNibbles(boolean sky) {
-        int bottom = (getMinBuildHeight() >> 4) - 1, n = (getHeight() >> 4) + 2;
+        int bottom = (getMinY() >> 4) - 1, n = (getHeight() >> 4) + 2;
         var out = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[n];
         var view = furnaceForeignView(sky ? "ChunkAccess#starlight$getSkyNibbles" : "ChunkAccess#starlight$getBlockNibbles");
         for (int i = 0; i < n; i++) {
@@ -402,7 +402,7 @@ class ChunkAccess {
      */
     @SuppressWarnings("unchecked")
     public void setBiome(int biomeX, int biomeY, int biomeZ, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
-        int minQ = getMinBuildHeight() >> 2, maxQ = minQ + (getHeight() >> 2) - 1;
+        int minQ = getMinY() >> 2, maxQ = minQ + (getHeight() >> 2) - 1;
         int y = Math.max(minQ, Math.min(maxQ, biomeY));
         var container = (PalettedContainer<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>) getSection(getSectionIndex(y << 2)).getBiomes();
         container.set(biomeX & 3, y & 3, biomeZ & 3, biome);
@@ -410,7 +410,7 @@ class ChunkAccess {
 
     /** 바이옴 칸 좌표(블록 좌표 >> 2)의 바이옴 — 높이는 끝 칸으로 죈다(바닐라 ChunkAccess.getNoiseBiome). */
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz) {
-        int minQ = getMinBuildHeight() >> 2, maxQ = minQ + (getHeight() >> 2) - 1;
+        int minQ = getMinY() >> 2, maxQ = minQ + (getHeight() >> 2) - 1;
         int y = Math.max(minQ, Math.min(maxQ, qy));
         int sec = getSectionIndex(y << 2);
         if (furnaceLoose()) return sections[sec].getNoiseBiome(qx & 3, y & 3, qz & 3);
@@ -513,7 +513,7 @@ class ChunkAccess {
     }
 
     private static net.minecraft.world.level.levelgen.structure.Structure furnaceStructure(String id) {
-        return org.domi.furnace.compat.nms.NmsWorldgen.structures().get(net.minecraft.resources.ResourceLocation.parse(id));
+        return org.domi.furnace.compat.nms.NmsWorldgen.structures().getValue(net.minecraft.resources.ResourceLocation.parse(id));
     }
 
     /** 바닐라 getStartForStructure: 이 청크가 시작점인 그 구조물의 시작(없으면 null). */
@@ -1018,7 +1018,7 @@ class ChunkAccess {
     /** 지금 스레드가 이 청크의 주인 region 스레드(전역 빌림 구간 포함)인가. */
     public boolean furnaceOwner() { return NmsChunks.bridge().ownsChunk(furnaceWorld, pos.x, pos.z); }
 
-    private int slotOf(int y) { return (y - getMinBuildHeight()) >> 4; }
+    private int slotOf(int y) { return (y - getMinY()) >> 4; }
 
     /**
      * 호환 모듈 전용(T-204): 주인 스레드에서 쪼갠 부수 효과 전 맞춤 지점 — 그 높이 섹션 자리가 바뀌었거나 일지가 있으면 거울을 들여온다(높이 밖이면 일지만).
@@ -1049,7 +1049,7 @@ class ChunkAccess {
 
     /** 섹션 칸 하나(칸 = y*256+z*16+x)의 상태 번호. */
     int furnaceSectionCell(int index, int cell) {
-        return furnaceStateIdAt((pos.x << 4) + (cell & 15), getMinBuildHeight() + (index << 4) + (cell >> 8), (pos.z << 4) + (cell >> 4 & 15));
+        return furnaceStateIdAt((pos.x << 4) + (cell & 15), getMinY() + (index << 4) + (cell >> 8), (pos.z << 4) + (cell >> 4 & 15));
     }
 
     /** 바닐라 LevelChunk.getBlockState 의 번호(높이 안, 주인 스레드): 섹션 바닐라 nonEmpty == 0 이면 공기 — 배열 없이 한 번에(PR #373 검토 N3). */
@@ -1158,7 +1158,7 @@ class ChunkAccess {
     /** 섹션 칸 쓰기의 옛 번호(다른 스레드: 자기 덧칠 → 공개 스냅샷). 덧칠 o 는 판을 얻기 전에 읽은 것이다. */
     private int foreignCellId(ChunkInternals.ChunkView v, int index, int cell, int o) {
         if (o >= 0) return o;
-        return v.stateId((pos.x << 4) + (cell & 15), getMinBuildHeight() + (index << 4) + (cell >> 8), (pos.z << 4) + (cell >> 4 & 15));
+        return v.stateId((pos.x << 4) + (cell & 15), getMinY() + (index << 4) + (cell >> 8), (pos.z << 4) + (cell >> 4 & 15));
     }
 
     /**

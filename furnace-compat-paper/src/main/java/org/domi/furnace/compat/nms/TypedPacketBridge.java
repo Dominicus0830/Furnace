@@ -137,7 +137,7 @@ public final class TypedPacketBridge {
     private static Object sound(String name, Float fixedRange) {
         var loc = net.minecraft.resources.ResourceLocation.parse(name);
         if (fixedRange != null) return net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(loc, fixedRange));
-        Optional<? extends net.minecraft.core.Holder<?>> ref = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(loc);
+        Optional<? extends net.minecraft.core.Holder<?>> ref = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(loc);
         if (ref.isPresent()) return ref.get();
         return net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(loc));
     }

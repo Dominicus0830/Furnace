@@ -35,7 +35,7 @@ class NmsChunkSymbolsTest {
             {"net/minecraft/world/level/chunk/LevelChunk", "setUnsaved", "(Z)V"},
             {"net/minecraft/world/level/chunk/LevelChunk", "getPersistedStatus", "()" + STATUS},
             {"net/minecraft/world/level/chunk/LevelChunk", "getNoiseBiome", "(III)" + HOLDER},
-            {"net/minecraft/world/level/chunk/LevelChunk", "getMinBuildHeight", "()I"},
+            {"net/minecraft/world/level/chunk/LevelChunk", "getMinY", "()I"},
             {"net/minecraft/world/level/chunk/LevelChunk", "getSectionIndex", "(I)I"},
             {"net/minecraft/world/level/chunk/LevelChunk", "getSectionsCount", "()I"},
             {"net/minecraft/world/level/chunk/LevelChunkSection", "getBlockState", "(III)" + STATE},

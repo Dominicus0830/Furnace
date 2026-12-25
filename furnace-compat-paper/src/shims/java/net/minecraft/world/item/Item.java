@@ -76,7 +76,7 @@ class Item {
     public static Item byBlock(net.minecraft.world.level.block.Block block) { return block.asItem(); }
 
     public net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder() {
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();
     }
 
     /**

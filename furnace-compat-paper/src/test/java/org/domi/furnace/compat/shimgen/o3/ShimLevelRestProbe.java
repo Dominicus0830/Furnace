@@ -369,7 +369,7 @@ public final class ShimLevelRestProbe {
     }
 
     private static void fromProtoChunk(ServerLevel level) throws Exception {
-        ProtoChunk from = new ProtoChunk(LOOSE, UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level.registryAccess().registryOrThrow(Registries.BIOME), null);
+        ProtoChunk from = new ProtoChunk(LOOSE, UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level.registryAccess().lookupOrThrow(Registries.BIOME), null);
         call(from, ProtoChunk.class, "setPersistedStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
         BlockPos chest = new BlockPos(34, 90, 34), waiting = new BlockPos(35, 90, 34);
         for (BlockPos p : List.of(chest, waiting)) ShimPluginChunkProbe.go(from, "setBlockState", p, Blocks.CHEST.defaultBlockState(), false);
@@ -400,7 +400,7 @@ public final class ShimLevelRestProbe {
 
     private static void emptyChunk(ServerLevel level) throws Exception {
         Constructor<?> make = Class.forName("net.minecraft.world.level.chunk.EmptyLevelChunk").getConstructor(Level.class, ChunkPos.class, Holder.class);
-        LevelChunk c = (LevelChunk) make.newInstance(level, LOOSE, level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.DESERT));
+        LevelChunk c = (LevelChunk) make.newInstance(level, LOOSE, level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.DESERT));
         check("void air", Blocks.VOID_AIR.defaultBlockState(), c.getBlockState(new BlockPos(33, 70, 33)));
         check("nothing is written", null, c.setBlockState(new BlockPos(33, 70, 33), Blocks.STONE.defaultBlockState(), false));
         check("empty", true, ShimPluginChunkProbe.go(c, "isEmpty"));

@@ -50,7 +50,7 @@ class NmsItemsSectionTest {
             assertSame(Items.AIR, Item.byId(1375));
             assertSame(Items.TORCH, Item.byBlock(Blocks.WALL_TORCH));
             assertSame(Items.AIR, Item.byBlock(Blocks.WATER));
-            assertSame(Items.AIR, reg.get(ResourceLocation.withDefaultNamespace("no_such_item")));
+            assertSame(Items.AIR, reg.getValue(ResourceLocation.withDefaultNamespace("no_such_item")));
             assertEquals("Registry[ResourceKey[minecraft:root / minecraft:item] (Stable)]", reg.toString());
             assertEquals("Reference{ResourceKey[minecraft:item / minecraft:stone]=minecraft:stone}", Items.STONE.builtInRegistryHolder().toString());
             assertSame(ResourceKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace("stone")), Items.STONE.builtInRegistryHolder().key());

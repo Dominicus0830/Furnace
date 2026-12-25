@@ -76,7 +76,7 @@ class NmsMobEffectModifiersTest {
     void everyServerModifierMatchesTheShimTable() {
         for (var id : Furnace.server().gameRegistries().builtIn("minecraft:mob_effect")) {
             var list = Furnace.server().gameRegistries().mobEffectAttributeModifiers(id);
-            MobEffect e = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(id));
+            MobEffect e = BuiltInRegistries.MOB_EFFECT.getValue(ResourceLocation.parse(id));
             assertEquals(list.size(), e.attributeModifiers.size(), id);
             for (var m : list) {
                 Holder<Attribute> a = NmsAttributes.holder("minecraft:" + m.attribute());

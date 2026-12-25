@@ -354,7 +354,7 @@ class NmsBlockBufferTest {
         BlockState head = foot.setValue(BlockStateProperties.BED_PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD);
         assertFalse(net.minecraft.world.entity.ai.village.poi.PoiTypes.hasPoi(foot));
         assertTrue(net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(head).orElseThrow().is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME));
-        assertSame(reg.getHolderOrThrow(net.minecraft.world.entity.ai.village.poi.PoiTypes.LODESTONE),
+        assertSame(reg.getOrThrow(net.minecraft.world.entity.ai.village.poi.PoiTypes.LODESTONE),
                 net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(Blocks.LODESTONE.defaultBlockState()).orElseThrow());
     }
 

@@ -81,7 +81,7 @@ class NmsAttributeTest {
         assertFalse(Attributes.ATTACK_DAMAGE.value().isClientSyncable(), "바닐라는 공격력을 클라이언트에 동기하지 않는다");
         assertEquals(0.41999998688697815, Attributes.JUMP_STRENGTH.value().getDefaultValue());
         assertEquals("minecraft:spawn_reinforcements", Attributes.SPAWN_REINFORCEMENTS_CHANCE.getRegisteredName());
-        assertSame(Attributes.ARMOR, BuiltInRegistries.ATTRIBUTE.getHolder(0).orElseThrow(), "등록 순서 0 은 방어");
+        assertSame(Attributes.ARMOR, BuiltInRegistries.ATTRIBUTE.get(0).orElseThrow(), "등록 순서 0 은 방어");
         assertEquals(30.0, Attributes.ARMOR.value().sanitizeValue(99));
         assertEquals(0.0, Attributes.ARMOR.value().sanitizeValue(Double.NaN), "NaN 은 최솟값");
     }

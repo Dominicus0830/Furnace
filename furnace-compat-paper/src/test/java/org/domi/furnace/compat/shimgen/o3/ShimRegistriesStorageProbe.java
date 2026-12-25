@@ -160,23 +160,23 @@ public final class ShimRegistriesStorageProbe {
     private static void registryLayers() {
         LayeredRegistryAccess<RegistryLayer> server = ((CraftServer) Bukkit.getServer()).getServer().registries();
         check("server composite", RegistryAccess.SERVER, server.compositeAccess());
-        check("blocks are static", true, server.getLayer(RegistryLayer.STATIC).registry(Registries.BLOCK).isPresent());
-        check("biomes are not static", false, server.getLayer(RegistryLayer.STATIC).registry(Registries.BIOME).isPresent());
-        check("biomes come with world generation", true, server.getLayer(RegistryLayer.WORLDGEN).registry(Registries.BIOME).isPresent());
+        check("blocks are static", true, server.getLayer(RegistryLayer.STATIC).lookup(Registries.BLOCK).isPresent());
+        check("biomes are not static", false, server.getLayer(RegistryLayer.STATIC).lookup(Registries.BIOME).isPresent());
+        check("biomes come with world generation", true, server.getLayer(RegistryLayer.WORLDGEN).lookup(Registries.BIOME).isPresent());
         var loading = server.getAccessForLoading(RegistryLayer.DIMENSIONS);
-        check("loading dimensions sees blocks", true, loading.registry(Registries.BLOCK).isPresent());
-        check("loading dimensions sees biomes", true, loading.registry(Registries.BIOME).isPresent());
+        check("loading dimensions sees blocks", true, loading.lookup(Registries.BLOCK).isPresent());
+        check("loading dimensions sees biomes", true, loading.lookup(Registries.BIOME).isPresent());
         var from = server.getAccessFrom(RegistryLayer.WORLDGEN);
-        check("from world generation: no blocks", false, from.registry(Registries.BLOCK).isPresent());
+        check("from world generation: no blocks", false, from.lookup(Registries.BLOCK).isPresent());
         check("from world generation: biomes", true, from.registries().anyMatch(e -> e.key().equals(Registries.BIOME)));
 
         LayeredRegistryAccess<String> mine = new LayeredRegistryAccess<>(List.of("a", "b", "c"));
         check("a new one is empty", 0L, mine.compositeAccess().registries().count());
         RegistryAccess.Frozen blocks = server.getLayer(RegistryLayer.STATIC);
         LayeredRegistryAccess<String> filled = mine.replaceFrom("b", blocks);
-        check("the filled layer", true, filled.getLayer("b").registry(Registries.BLOCK).isPresent());
-        check("the original stays empty", false, mine.getLayer("b").registry(Registries.BLOCK).isPresent());
-        check("composite of the filled one", true, filled.compositeAccess().registry(Registries.BLOCK).isPresent());
+        check("the filled layer", true, filled.getLayer("b").lookup(Registries.BLOCK).isPresent());
+        check("the original stays empty", false, mine.getLayer("b").lookup(Registries.BLOCK).isPresent());
+        check("composite of the filled one", true, filled.compositeAccess().lookup(Registries.BLOCK).isPresent());
         refused("the same registry twice", "IllegalStateException", () -> mine.replaceFrom("a", blocks, blocks));
         refused("too many layers", "IllegalStateException", () -> mine.replaceFrom("c", blocks, blocks));
         refused("an unknown layer", "IllegalStateException", () -> mine.getLayer("z"));

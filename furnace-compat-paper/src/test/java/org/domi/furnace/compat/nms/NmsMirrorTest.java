@@ -318,7 +318,7 @@ class NmsMirrorTest {
     void faweStyleSectionReplaceIsImported() {
         int si = 20;   // 공기뿐인 높은 섹션
         LevelChunk c = level.getChunk(cx, cz);
-        int y = level.getMinBuildHeight() + si * 16 + 5, x = cx * 16 + 4, z = cz * 16 + 11;
+        int y = level.getMinY() + si * 16 + 5, x = cx * 16 + 4, z = cz * 16 + 11;
         BlockState stone = Blocks.STONE.defaultBlockState(), glass = Blocks.GLASS.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         LevelChunkSection existing = c.getSections()[si];
         assertSame(existing, c.getSections()[si], "같은 배열·같은 섹션(정체성)");
@@ -341,7 +341,7 @@ class NmsMirrorTest {
         assertSame(air, existing.getBlockState(4, 5, 11));
         existing.setBlockState(1, 1, 1, glass);
         server.tick(1);
-        assertEquals(0, truth(cx * 16 + 1, level.getMinBuildHeight() + si * 16 + 1, cz * 16 + 1), "떨어진 섹션 쓰기는 월드에 없다");
+        assertEquals(0, truth(cx * 16 + 1, level.getMinY() + si * 16 + 1, cz * 16 + 1), "떨어진 섹션 쓰기는 월드에 없다");
         // 되돌림: 같은 길로 빈 섹션
         LevelChunkSection empty = (LevelChunkSection) call("newSection", fresh, 4, 5, 11, air);
         empty.getStates().set(5, 5, 11, air);
@@ -356,7 +356,7 @@ class NmsMirrorTest {
     void typedVarHandleExchangeIsImported() {
         int si = 21;
         LevelChunk c = level.getChunk(cx, cz);
-        int y = level.getMinBuildHeight() + si * 16 + 2, x = cx * 16 + 2, z = cz * 16 + 2;
+        int y = level.getMinY() + si * 16 + 2, x = cx * 16 + 2, z = cz * 16 + 2;
         BlockState gold = Blocks.GOLD_BLOCK.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         LevelChunkSection existing = c.getSections()[si];
         LevelChunkSection fresh = (LevelChunkSection) call("newSection", existing, 2, 2, 2, gold);
@@ -399,7 +399,7 @@ class NmsMirrorTest {
     void dataFieldReadMaterializesAndRefreshes() {
         int si = 22;
         LevelChunk c = level.getChunk(cx, cz);
-        int y = level.getMinBuildHeight() + si * 16 + 7, x = cx * 16 + 8, z = cz * 16 + 1;
+        int y = level.getMinY() + si * 16 + 7, x = cx * 16 + 8, z = cz * 16 + 1;
         PalettedContainer<BlockState> states = c.getSections()[si].getStates();
         BlockState air = Blocks.AIR.defaultBlockState(), diamond = Blocks.DIAMOND_BLOCK.defaultBlockState();
         Object d1 = call("data", states);
@@ -424,7 +424,7 @@ class NmsMirrorTest {
     void unnotifiedArrayStoreIsImportedAtTickEnd() {
         int qx = cx - 1, qz = cz, si = 20;
         LevelChunk c = level.getChunk(qx, qz);
-        int y = level.getMinBuildHeight() + si * 16 + 3, x = qx * 16 + 7, z = qz * 16 + 7;
+        int y = level.getMinY() + si * 16 + 3, x = qx * 16 + 7, z = qz * 16 + 7;
         BlockState stone = Blocks.STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         LevelChunkSection existing = c.getSections()[si];
         LevelChunkSection fresh = (LevelChunkSection) call("newSection", existing, 7, 3, 7, stone);
@@ -442,7 +442,7 @@ class NmsMirrorTest {
     void ownerArrayStoreSyncsAtSyncPoints() {
         int qx = cx + 1, qz = cz + 1, si = 21;
         BlockState stone = Blocks.STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
-        int y = level.getMinBuildHeight() + si * 16 + 9, x = qx * 16 + 1, z = qz * 16 + 14;
+        int y = level.getMinY() + si * 16 + 9, x = qx * 16 + 1, z = qz * 16 + 14;
         on(qx, qz, () -> {
             LevelChunk c = level.getChunk(qx, qz);
             column(qx, qz).clearDirty();
@@ -475,7 +475,7 @@ class NmsMirrorTest {
         sec.setBlockState(0, 0, 0, glass);
         assertSame(glass, sec.getBlockState(0, 0, 0), "떨어진 섹션은 자기 내용");
         server.tick(2);
-        assertEquals(0, truth(qx * 16, level.getMinBuildHeight() + si * 16, qz * 16), "내린 거울의 쓰기는 월드에 닿지 않는다");
+        assertEquals(0, truth(qx * 16, level.getMinY() + si * 16, qz * 16), "내린 거울의 쓰기는 월드에 닿지 않는다");
     }
 
     /** 여러 스레드가 같은 섹션의 다른 칸에 동시에 쓰는 사이 주인이 틱을 돈다: 교착·예외 없이 모두 들어오고, 개수 필드와 서버 바닐라 개수가 같다. */
@@ -505,7 +505,7 @@ class NmsMirrorTest {
             eventually("모두 재생", () -> on(qx, qz, () -> level.getChunk(qx, qz).furnaceSectionCounts(si))[0] == threads * per);
             server.tick(1);
             assertArrayEquals(countFields(sec), on(qx, qz, () -> level.getChunk(qx, qz).furnaceSectionCounts(si)));
-            int y0 = level.getMinBuildHeight() + si * 16;
+            int y0 = level.getMinY() + si * 16;
             for (int cell = 0; cell < threads * per; cell += 97) {
                 int cc = cell;
                 assertEquals(glass.furnaceStateId(), truth(qx * 16 + (cc & 15), y0 + (cc >> 8), qz * 16 + ((cc >> 4) & 15)), "칸 " + cc);
@@ -528,7 +528,7 @@ class NmsMirrorTest {
     void concurrentFirstDataReadsAgree() throws Exception {
         int qx = cx - 1, qz = cz + 1, si = 18, threads = 6, rounds = 30;
         LevelChunk c = level.getChunk(qx, qz);
-        int y0 = level.getMinBuildHeight() + si * 16;
+        int y0 = level.getMinY() + si * 16;
         BlockState[] mix = {Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.REDSTONE_WIRE.defaultBlockState(),
             Blocks.OAK_STAIRS.defaultBlockState(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Blocks.GLASS_PANE.defaultBlockState()};
         var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
@@ -620,7 +620,7 @@ class NmsMirrorTest {
     void dataPassesServerSectionLayoutThrough() throws Exception {
         int qx = cx + 1, qz = cz - 1, si = 17;
         LevelChunk c = level.getChunk(qx, qz);
-        int y0 = level.getMinBuildHeight() + si * 16;
+        int y0 = level.getMinY() + si * 16;
         BlockState[] simple = {Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.DIRT.defaultBlockState(),
             Blocks.GLASS.defaultBlockState(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState()};
         int wire = net.minecraft.world.level.block.Block.getId(Blocks.REDSTONE_WIRE.defaultBlockState());

@@ -107,7 +107,7 @@ class NmsSquaremapPathTest {
         assertEquals(8, net.minecraft.util.Mth.log2(384));
     }
 
-    private Biome biome(String name) { return NmsBiomes.registry().get(ResourceLocation.parse(name)); }
+    private Biome biome(String name) { return NmsBiomes.registry().getValue(ResourceLocation.parse(name)); }
 
     @Test
     void biomeClimateAndColorsComeFromServerData() {
@@ -167,9 +167,9 @@ class NmsSquaremapPathTest {
 
     @Test
     void chunkKinds() {
-        assertSame(ChunkStatus.FULL, BuiltInRegistries.CHUNK_STATUS.get(ResourceLocation.parse("minecraft:full")));
+        assertSame(ChunkStatus.FULL, BuiltInRegistries.CHUNK_STATUS.getValue(ResourceLocation.parse("minecraft:full")));
         assertEquals(ResourceLocation.parse("minecraft:spawn"), BuiltInRegistries.CHUNK_STATUS.getKey(ChunkStatus.SPAWN));
-        assertSame(ChunkStatus.EMPTY, BuiltInRegistries.CHUNK_STATUS.get(ResourceLocation.parse("minecraft:nope")), "모르는 이름은 기본값 empty");
+        assertSame(ChunkStatus.EMPTY, BuiltInRegistries.CHUNK_STATUS.getValue(ResourceLocation.parse("minecraft:nope")), "모르는 이름은 기본값 empty");
         var pos = player.blockPosition();
         var chunk = level.getChunkAt(pos);
         assertNull(chunk.getBelowZeroRetrogen());

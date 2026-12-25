@@ -59,9 +59,9 @@ class NmsRegenTest {
         /** FAWE PaperweightFaweAdapter#getInternalBiomeId 꼴. */
         static int internalBiomeId(org.bukkit.block.Biome biome) {
             net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry =
-                    MinecraftServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+                    MinecraftServer.getServer().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
             net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.tryParse(biome.getKey().toString());
-            return registry.getId(registry.get(rl));
+            return registry.getId(registry.getValue(rl));
         }
 
         public ServerLevel init(World originalBukkitWorld, Long chosenSeed) throws Exception { return init(originalBukkitWorld, chosenSeed, null); }
@@ -102,7 +102,7 @@ class NmsRegenTest {
                     originalServerWorld.isDebug(), seed, java.util.List.of(), false, originalServerWorld.getRandomSequences(),
                     environment, generator, biomeProvider) {
                 private final net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> singleBiome = biome != null
-                        ? net.minecraft.server.dedicated.DedicatedServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                        ? net.minecraft.server.dedicated.DedicatedServer.getServer().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                                 .asHolderIdMap().byIdOrThrow(internalBiomeId(biome)) : null;
 
                 @Override
@@ -169,7 +169,7 @@ class NmsRegenTest {
     /** 청크 전체 블록 상태(아래부터)와 블록 엔티티 자리의 해시. */
     private static long hash(ChunkAccess c) {
         long h = 1469598103934665603L;
-        int min = c.getMinBuildHeight(), max = min + c.getHeight();
+        int min = c.getMinY(), max = min + c.getHeight();
         int bx = c.getPos().x << 4, bz = c.getPos().z << 4;
         var p = new BlockPos.MutableBlockPos();
         for (int y = min; y < max; y++)

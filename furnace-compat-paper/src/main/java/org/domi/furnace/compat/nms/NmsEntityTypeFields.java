@@ -47,7 +47,7 @@ public final class NmsEntityTypeFields {
         }
         d = d.withEyeHeight(p.eyeHeight()).withAttachments(b);
         ImmutableSet.Builder<Block> immune = ImmutableSet.builder();
-        for (String name : p.immuneTo()) immune.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(name)));
+        for (String name : p.immuneTo()) immune.add(BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(name)));
         List<ResourceLocation> names = new ArrayList<>();
         for (String f : p.features()) names.add(ResourceLocation.parse(f));
         return new Values(p, d, immune.build(), FeatureFlags.REGISTRY.fromNames(names));

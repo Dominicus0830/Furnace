@@ -23,8 +23,7 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 아니면 ThreadOwnershipException 이다(Paper 는 주 스레드 하나). Paper 와 다른 점: 로드돼 있지 않은 청크를 동기로 불러오지 않는다 —
  * 그런 칸을 읽거나 쓰면 IllegalStateException(로드 여부는 {@link #hasChunk}·{@link #getBlockStateIfLoaded} 로 본다).
  */
-class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel,
-        ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel {
+class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel {
     public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
     public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
     public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_end"));
@@ -319,7 +318,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     // ------------------------------------------------------------------ 높이·청크(N2a)
 
     @Override
-    public int getMinBuildHeight() { return NmsChunks.bridge().minY(furnace()); }
+    public int getMinY() { return NmsChunks.bridge().minY(furnace()); }
 
     @Override
     public int getHeight() { return NmsChunks.bridge().height(furnace()); }
@@ -348,14 +347,6 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         if (l == null) furnaceEntityLookup = l = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
         return l;
     }
-
-    /** Moonrise CollisionLevel: 가장 낮은 구역 번호(minY >> 4). */
-    @Override
-    public int moonrise$getMinSection() { return getMinSection(); }
-
-    /** Moonrise CollisionLevel: 가장 높은 구역 번호 + 1. */
-    @Override
-    public int moonrise$getMaxSection() { return getMaxSection(); }
 
     /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
     @Override
@@ -465,7 +456,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         if (x < -30_000_000 || z < -30_000_000 || x >= 30_000_000 || z >= 30_000_000) {
             throw new UnsupportedNmsCall("Level#getHeight(outside the world border)", "the answer outside the border (sea level + 1) needs the sea level of the dimension and is not available yet");
         }
-        if (!hasChunk(x >> 4, z >> 4)) return getMinBuildHeight();
+        if (!hasChunk(x >> 4, z >> 4)) return getMinY();
         return getChunk(x >> 4, z >> 4).getHeight(type, x & 15, z & 15) + 1;
     }
 

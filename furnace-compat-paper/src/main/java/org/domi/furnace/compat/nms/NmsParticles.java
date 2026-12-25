@@ -51,7 +51,7 @@ public final class NmsParticles {
         synchronized (NmsParticles.class) {
             if (checked) return true;
             List<String> have = new java.util.ArrayList<>();
-            REGISTRY.holders().forEach(h -> have.add(h.key().location().toString()));
+            REGISTRY.listElements().forEach(h -> have.add(h.key().location().toString()));
             List<String> want = Furnace.server().gameRegistries().builtIn("minecraft:particle_type");
             if (!have.equals(want)) throw new IllegalStateException("minecraft:particle_type differs from the server list: " + have + " vs " + want);
             checked = true;

@@ -46,7 +46,7 @@ class NmsParticlesTest {
         for (int i = 0; i < want.size(); i++) {
             assertEquals(want.get(i), BuiltInRegistries.PARTICLE_TYPE.getKey(BuiltInRegistries.PARTICLE_TYPE.byId(i)).toString(), "번호 " + i);
         }
-        assertSame(ParticleTypes.DUST, BuiltInRegistries.PARTICLE_TYPE.get(ResourceLocation.parse("minecraft:dust")));
+        assertSame(ParticleTypes.DUST, BuiltInRegistries.PARTICLE_TYPE.getValue(ResourceLocation.parse("minecraft:dust")));
         assertTrue(ParticleTypes.ELDER_GUARDIAN.getOverrideLimiter());
         assertTrue(!ParticleTypes.FLAME.getOverrideLimiter());
         assertSame(ParticleTypes.FLAME, ParticleTypes.FLAME.getType());

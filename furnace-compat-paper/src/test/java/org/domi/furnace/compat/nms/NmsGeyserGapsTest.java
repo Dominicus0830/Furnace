@@ -71,7 +71,7 @@ class NmsGeyserGapsTest {
         assertEquals(1, reg.getId(DataComponents.MAX_STACK_SIZE));
         assertEquals(DataComponents.CONTAINER, reg.byId(reg.getId(DataComponents.CONTAINER)));
         assertEquals(56, reg.getId(DataComponents.CONTAINER_LOOT));
-        assertSame(DataComponents.BUNDLE_CONTENTS, reg.get(net.minecraft.resources.ResourceLocation.parse("minecraft:bundle_contents")));
+        assertSame(DataComponents.BUNDLE_CONTENTS, reg.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:bundle_contents")));
         assertEquals("minecraft:container", DataComponents.CONTAINER.furnaceKey());
     }
 

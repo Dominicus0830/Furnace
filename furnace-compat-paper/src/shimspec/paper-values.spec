@@ -143,3 +143,4 @@ ref io.papermc.paper.tag.TagEventConfig
 ref net.minecraft.tags.TagEntry
 ref net.minecraft.tags.TagLoader
 ref net.minecraft.tags.TagLoader$EntryWithSource
+ref net.minecraft.tags.TagLoader$LoadResult

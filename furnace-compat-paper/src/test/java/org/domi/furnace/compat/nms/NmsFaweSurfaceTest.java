@@ -134,13 +134,13 @@ class NmsFaweSurfaceTest {
         }
         assertEquals(rows, seen, "필드 순서·종류·이름·값 순서까지 Paper 와 같다");
         // 블록이 쓰는 속성과 같은 객체(바닐라에서도 블록들이 이 상수를 나눠 쓴다)
-        Block furnace = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("furnace"));
+        Block furnace = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("furnace"));
         assertSame(BlockStateProperties.HORIZONTAL_FACING, furnace.getStateDefinition().getProperty("facing"));
-        Block piston = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("piston"));
+        Block piston = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("piston"));
         assertSame(BlockStateProperties.FACING, piston.getStateDefinition().getProperty("facing"));
-        Block hopper = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("hopper"));
+        Block hopper = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("hopper"));
         assertSame(BlockStateProperties.FACING_HOPPER, hopper.getStateDefinition().getProperty("facing"));
-        Block water = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("water"));
+        Block water = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("water"));
         assertSame(BlockStateProperties.LEVEL, water.getStateDefinition().getProperty("level"));
     }
 

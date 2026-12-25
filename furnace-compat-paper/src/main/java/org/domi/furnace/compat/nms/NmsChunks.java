@@ -111,7 +111,7 @@ public final class NmsChunks {
     }
 
     /**
-     * 바이옴 손잡이 ↔ 레지스트리 번호 표(바닐라 {@code registryOrThrow(BIOME).asHolderIdMap()} 와 같은 번호). 없는 값은 -1, 없는 번호는 null.
+     * 바이옴 손잡이 ↔ 레지스트리 번호 표(바닐라 {@code lookupOrThrow(BIOME).asHolderIdMap()} 와 같은 번호). 없는 값은 -1, 없는 번호는 null.
      * 데이터 팩 바이옴이 늘면 다음 물음에서 표를 다시 만든다. 하나뿐인 객체라 팔레트 컨테이너가 쥐고 있어도 된다.
      */
     public static final net.minecraft.core.IdMap<Holder<Biome>> BIOME_IDS = new net.minecraft.core.IdMap<>() {

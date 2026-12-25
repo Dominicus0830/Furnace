@@ -50,9 +50,9 @@ public final class NmsDecorationRegion implements DecorationRegion {
                 .setDecorationSeed(seed(), center.x << 4, center.z << 4);
     }
 
-    @Override public int minY() { return level.getMinBuildHeight(); }
+    @Override public int minY() { return level.getMinY(); }
 
-    @Override public int maxY() { return level.getMaxBuildHeight() - 1; }
+    @Override public int maxY() { return level.getMaxY(); }
 
     private boolean near(int x, int y, int z, int chunks) {
         return y >= minY() && y <= maxY() && Math.abs((x >> 4) - center.x) <= chunks && Math.abs((z >> 4) - center.z) <= chunks;
@@ -100,7 +100,7 @@ public final class NmsDecorationRegion implements DecorationRegion {
 
     @Override
     public NbtCompound createEntity(String type, double x, double y, double z, float yaw, float pitch, boolean randomize) {
-        EntityType<?> kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type));
+        EntityType<?> kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(ResourceLocation.parse(type));
         if (!(kind.create(level.getLevel()) instanceof LivingEntity made)) return null;
         made.absMoveTo(x, y, z, yaw, pitch);
         made.setYHeadRot(yaw);

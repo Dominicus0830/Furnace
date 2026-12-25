@@ -85,7 +85,7 @@ class LevelChunkSection {
     public LevelChunkSection(Registry<Biome> biomeRegistry) {
         this.states = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
         this.biomes = new PalettedContainer<>(biomeRegistry.asHolderIdMap(),
-                biomeRegistry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains"))),
+                biomeRegistry.getOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains"))),
                 PalettedContainer.Strategy.SECTION_BIOMES);
         this.furnaceChunk = null;
         this.furnaceIndex = -1;

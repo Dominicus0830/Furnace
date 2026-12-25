@@ -298,7 +298,7 @@ public final class ShimBlockEntityStateProbe {
         check(out, "bed color", net.minecraft.world.item.DyeColor.BLUE, call(bed, "getColor"));
 
         BlockEntity beacon = place(w, Material.BEACON);
-        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse("speed")).orElseThrow();
+        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse("speed")).orElseThrow();
         org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon, speed);
         check(out, "beacon effect", "minecraft:speed", serverSave(beacon, level).getString("primary_effect"));
         check(out, "beacon effect holder", speed, org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon));

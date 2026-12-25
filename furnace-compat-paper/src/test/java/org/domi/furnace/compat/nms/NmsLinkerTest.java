@@ -134,7 +134,7 @@ class NmsLinkerTest {
                 public int extra = 3;
                 public MyLevel() { super(); }
                 public MyLevel(int x) { this(); extra = x; }
-                @Override public int getMinBuildHeight() { return 7 + extra; }
+                @Override public int getMinY() { return 7 + extra; }
             }
             """;
 
@@ -342,7 +342,7 @@ class NmsLinkerTest {
         var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         f.setAccessible(true);
         var level = (net.minecraft.server.level.ServerLevel) ((sun.misc.Unsafe) f.get(null)).allocateInstance(c);
-        assertEquals(7, level.getMinBuildHeight());
+        assertEquals(7, level.getMinY());
         assertTrue(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/item/context/BlockPlaceContext"));
         assertTrue(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/entity/LivingEntity"), "엔티티 사슬은 상속해도 된다(T-237)");
         assertFalse(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/level/block/Block"));

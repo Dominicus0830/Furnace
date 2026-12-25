@@ -206,7 +206,7 @@ public final class ShimServerToolsProbe {
         check("the holder comes back", "probe:second", manager.registerForHolderWithListeners(registry, ResourceLocation.parse("probe:second"), "two").key().location().toString());
         manager.runFreezeListeners(key, null);
         registry.freeze();
-        check("registered", "one two", registry.get(ResourceLocation.parse("minecraft:first")) + " " + registry.get(ResourceLocation.parse("probe:second")));
+        check("registered", "one two", registry.getValue(ResourceLocation.parse("minecraft:first")) + " " + registry.getValue(ResourceLocation.parse("probe:second")));
     }
 
     // ---- 서버·연결의 작은 것들

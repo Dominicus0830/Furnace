@@ -261,7 +261,7 @@ class NmsPlacementTest {
         public int getHeight() { return real == null ? 384 : real.getHeight(); }
 
         @Override
-        public int getMinBuildHeight() { return real == null ? -64 : real.getMinBuildHeight(); }
+        public int getMinY() { return real == null ? -64 : real.getMinY(); }
     }
 
     /** 서버 쪽 같은 문맥(FAWE 문맥의 값을 서버 PlaceContext 로) — 정답. */

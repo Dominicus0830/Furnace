@@ -42,7 +42,7 @@ class NmsFluidsTest {
                 List.of(BuiltInRegistries.FLUID.byId(0), BuiltInRegistries.FLUID.byId(1), BuiltInRegistries.FLUID.byId(2),
                         BuiltInRegistries.FLUID.byId(3), BuiltInRegistries.FLUID.byId(4)));
         assertEquals(ResourceLocation.withDefaultNamespace("flowing_lava"), BuiltInRegistries.FLUID.getKey(Fluids.FLOWING_LAVA));
-        assertSame(Fluids.EMPTY, BuiltInRegistries.FLUID.get(ResourceLocation.withDefaultNamespace("honey")), "기본값은 empty");
+        assertSame(Fluids.EMPTY, BuiltInRegistries.FLUID.getValue(ResourceLocation.withDefaultNamespace("honey")), "기본값은 empty");
         assertSame(Fluids.WATER, Fluids.WATER.builtInRegistryHolder().value());
     }
 
@@ -127,8 +127,8 @@ class NmsFluidsTest {
         assertFalse(Fluids.EMPTY.defaultFluidState().is(FluidTags.WATER));
         assertTrue(Blocks.WATER.defaultBlockState().getFluidState().is(FluidTags.WATER));
         assertEquals(List.of(FluidTags.WATER), Fluids.WATER.getSource(true).getTags().toList());
-        assertTrue(Fluids.LAVA.getSource(false).is(BuiltInRegistries.FLUID.getOrCreateTag(FluidTags.LAVA)));
-        assertFalse(Fluids.WATER.getSource(false).is(BuiltInRegistries.FLUID.getOrCreateTag(FluidTags.LAVA)));
+        assertTrue(Fluids.LAVA.getSource(false).is(BuiltInRegistries.FLUID.getOrThrow(FluidTags.LAVA)));
+        assertFalse(Fluids.WATER.getSource(false).is(BuiltInRegistries.FLUID.getOrThrow(FluidTags.LAVA)));
         assertEquals("TagKey[minecraft:fluid / minecraft:water]", FluidTags.WATER.toString());
     }
 
