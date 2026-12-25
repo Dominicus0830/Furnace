@@ -3472,6 +3472,7 @@ public final class Region {
         if (!removedBefore && p.vitals().removedAfterDeath()) {
             p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
             world.playerRemovedFromLevel(p, true);
+            if (level != null && p.chunkUntracked()) level.playerUntracked(p);
             p.worldKnown(null, world.levelServices().gameEvents());
         }
     }

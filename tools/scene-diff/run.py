@@ -317,8 +317,8 @@ def run_scene(scene, server, args):
             server.command(command)
         server.step(1)
         time.sleep(0.5)
-        if bot:
-            bot.call('take')       # 여기부터의 패킷만 견준다
+        if bot and not scene.get('compare_join'):
+            bot.call('take')       # 여기부터의 패킷만 견준다(compare_join 이면 접속 때 받은 것부터)
         for index, item in enumerate(scene['steps']):
             if 'cmd' in item:
                 server.command(item['cmd'])
