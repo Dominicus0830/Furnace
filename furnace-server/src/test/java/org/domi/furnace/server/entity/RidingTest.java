@@ -244,8 +244,7 @@ class RidingTest {
         assertNull(p.vehicle());
         assertFalse(p.sneaking());
         assertEquals(List.of(z), c.passengers());
-        assertEquals(1, teleports.size(), "탈 때의 보정뿐 — 내린 자리는 승객 목록을 알린 뒤에 추적기가 보낸다");
-        assertEquals(-60 + 0.7 - 0.6, teleports.get(0)[1], 1e-6);
+        assertTrue(teleports.isEmpty(), "내린 자리는 승객 목록을 알린 뒤에 추적기가 보낸다");
         assertEquals(-60 + 0.7, p.y(), 1e-6);
         assertFalse(p.canRide(c), "다시 타기 기다림");
         for (int i = 0; i < 60; i++) p.tickRiding();

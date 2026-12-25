@@ -178,6 +178,33 @@ class PlayerPassengersTest {
         assertEquals(z, p.z(), 1e-6);
     }
 
+    /** 내림 이벤트에서 옮겼을 때: 탈것까지 지웠으면 옮긴 자리, 탈것이 남았으면 내릴 자리에 선다. */
+    @Test
+    void movingInTheDismountEventKeepsThePlaceOnlyWhenTheVehicleIsGone() {
+        TestPlayer rider = join("Rider");
+        Player p = nms(rider), b = nms(base);
+        double x = b.x() + 6, y = b.y(), z = b.z() + 4;
+        var inside = new java.util.concurrent.atomic.AtomicBoolean();   // 옮기기도 내리기라 이벤트가 겹쳐 온다
+        var remove = new java.util.concurrent.atomic.AtomicReference<Mob>();
+        server.api().events().subscribe(server.plugin(CounterPlugin.class), EntityDismountEvent.class, e -> {
+            if (e.entity().entityId() != p.entityId() || !inside.compareAndSet(false, true)) return;
+            rider.player().teleportNow(new Location("minecraft:overworld", x, y, z, 0f, 0f));
+            Mob m = remove.get();
+            if (m != null) m.discard();
+            inside.set(false);
+        });
+        for (boolean gone : new boolean[] {true, false}) {
+            Mob pig = pig(base, 2);
+            assertTrue(check(base, r -> p.startRiding(pig, true)));
+            server.tick(2);
+            remove.set(gone ? pig : null);
+            assertTrue(check(base, r -> { p.stopRiding(); return p.vehicle() == null; }));
+            server.tick(6);
+            rider.sync();
+            assertEquals(gone, Math.abs(p.x() - x) < 1e-6 && Math.abs(p.z() - z) < 1e-6);
+        }
+    }
+
     @Test
     void cancelledMountLeavesBothAlone() {
         server.api().events().subscribe(server.plugin(CounterPlugin.class), EntityMountEvent.class, e -> e.setCancelled(true));
