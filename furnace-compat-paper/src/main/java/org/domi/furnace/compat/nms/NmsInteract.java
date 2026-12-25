@@ -33,6 +33,6 @@ public final class NmsInteract {
         var bridge = NmsChunks.bridge();
         String result = NmsOwner.call(world, x, y, z, WHAT, () -> bridge.useItemOnAsPlayer(world, handle, hand == InteractionHand.MAIN_HAND ? 0 : 1,
                 x, y, z, hit.getDirection().get3DDataValue(), at.x, at.y, at.z, hit.isInside()));
-        return InteractionResult.valueOf(result);
+        return NmsItemUse.result(result);
     }
 }
