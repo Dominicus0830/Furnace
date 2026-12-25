@@ -27,7 +27,9 @@ public final class GoatAi {
     private static final UniformInt TIME_BETWEEN_RAMS = UniformInt.of(600, 6000);
     private static final UniformInt TIME_BETWEEN_RAMS_SCREAMER = UniformInt.of(100, 300);
     private static final TargetingConditions RAM_TARGET_CONDITIONS = TargetingConditions.forCombat()
-            .selector(t -> !(t instanceof Entity e && e.type() == EntityType.GOAT) && t instanceof Entity e2 && e2.level().withinBorder(e2.blockPosition()));
+            .selector(t -> t instanceof Entity e && e.type() != EntityType.GOAT
+                    && (e.type() != EntityType.ARMOR_STAND || !e.level().gameRule("mobGriefing"))
+                    && e.level().withinBorder(e.blockPosition()));
     private static final float SPEED_MULTIPLIER_WHEN_RAMMING = 3.0F;
     static final int RAM_MIN_DISTANCE = 4;
     static final float SPEED_MULTIPLIER_WHEN_PREPARING_TO_RAM = 1.25F;
@@ -88,7 +90,7 @@ public final class GoatAi {
         brain.addActivityWithConditions(Activity.RAM, List.of(
                 p(0, new RamTarget(g -> g.isScreamingGoat() ? TIME_BETWEEN_RAMS_SCREAMER : TIME_BETWEEN_RAMS, RAM_TARGET_CONDITIONS, SPEED_MULTIPLIER_WHEN_RAMMING,
                         g -> g.isBaby() ? 1.0 : 2.5, g -> g.isScreamingGoat() ? "entity.goat.screaming.ram_impact" : "entity.goat.ram_impact",
-                        g -> g.isScreamingGoat() ? "entity.goat.screaming.horn_break" : "entity.goat.horn_break")),
+                        g -> "entity.goat.horn_break")),
                 p(1, new PrepareRamNearestTarget<Goat>(g -> g.isScreamingGoat() ? TIME_BETWEEN_RAMS_SCREAMER.min() : TIME_BETWEEN_RAMS.min(), RAM_MIN_DISTANCE, RAM_MAX_DISTANCE,
                         SPEED_MULTIPLIER_WHEN_PREPARING_TO_RAM, RAM_TARGET_CONDITIONS, RAM_PREPARE_TIME, g -> g.isScreamingGoat() ? "entity.goat.screaming.prepare_ram" : "entity.goat.prepare_ram"))),
                 Set.of(Map.entry(MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT), Map.entry(MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT),

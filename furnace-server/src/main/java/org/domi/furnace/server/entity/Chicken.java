@@ -55,9 +55,10 @@ public class Chicken extends Animal {
         if (!onGround() && vy() < 0.0) setDeltaMovement(vx(), vy() * 0.6, vz());
         flap += flapping * 2.0F;
         if (isAlive() && !isBaby() && !chickenJockey && --eggTime <= 0) {
-            playSound("entity.chicken.egg", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
-            spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "egg"), 1));
-            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_PLACE);   // cfj:61
+            if (dropFromGiftLootTable("minecraft:gameplay/chicken_lay", this::spawnAtLocation)) {
+                playSound("entity.chicken.egg", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+                gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_PLACE);
+            }
             eggTime = random.nextInt(6000) + 6000;
         }
     }

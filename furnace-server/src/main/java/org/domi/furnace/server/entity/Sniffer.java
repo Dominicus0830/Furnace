@@ -203,10 +203,9 @@ public class Sniffer extends Animal {
 
     private void dropSeed() {
         if ((Integer) entityData.get(DATA_DROP_SEED_AT_TICK) == tickCount) {
-            double[] head = getHeadPosition();
             Pos headBlock = getHeadBlock();
-            // 표 gameplay/sniffer_digging(origin=머리 위치, this_entity=나, 선물 매개변수 묶음)
-            for (ItemStack s : level.giftLoot("minecraft:gameplay/sniffer_digging", lootEntity(), head[0], head[1], head[2])) {
+            // 표 gameplay/sniffer_digging(origin=내 위치, this_entity=나, 선물 매개변수 묶음)
+            for (ItemStack s : level.giftLoot("minecraft:gameplay/sniffer_digging", lootEntity(), x(), y(), z())) {
                 ItemEntity item = new ItemEntity(level, level.nextEntityId(), headBlock.x(), headBlock.y(), headBlock.z(), s);
                 item.setDefaultPickUpDelay();
                 dropItemEntity(item);

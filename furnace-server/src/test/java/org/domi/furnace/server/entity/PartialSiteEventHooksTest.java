@@ -29,6 +29,17 @@ class PartialSiteEventHooksTest {
     }
 
     static final class Lvl extends BlockPlacementTest.TestLevel {
+        /** 1.21.3 가위질은 전리품 표를 굴린다: 시험 레벨에는 데이터 팩이 없어 무시룸 표의 답(버섯 5)을 넣는다. */
+        @Override
+        protected org.domi.furnace.server.block.LevelServices services() {
+            return new org.domi.furnace.server.block.LevelServices.Delegating(org.domi.furnace.server.block.LevelServices.DEFAULT) {
+                @Override
+                public java.util.List<ItemStack> shearingLoot(String table, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, ItemStack tool) {
+                    return java.util.List.of(org.domi.furnace.server.block.B.stack("minecraft:red_mushroom", 5));
+                }
+            };
+        }
+
         boolean allow = true;
         /** 줍기: null 이면 미리 취소된 것은 그대로 취소, 아니면 이 값으로 답한다. */
         Boolean pickup;

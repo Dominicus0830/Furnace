@@ -38,6 +38,14 @@ class ShearEventTest {
         var answers = new ArrayList<List<ItemStack>>();
         var seen = new ArrayList<Integer>();
         var level = new BlockPlacementTest.TestLevel() {
+            @Override protected org.domi.furnace.server.block.LevelServices services() {
+                return new org.domi.furnace.server.block.LevelServices.Delegating(org.domi.furnace.server.block.LevelServices.DEFAULT) {
+                    @Override
+                    public java.util.List<ItemStack> shearingLoot(String table, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, ItemStack tool) {
+                        return java.util.List.of(org.domi.furnace.server.block.B.stack("minecraft:white_wool", 2));
+                    }
+                };
+            }
             @Override public GameEvents gameEvents() {
                 return new GameEvents() {
                     @Override public boolean wantsBlockShear() { return true; }

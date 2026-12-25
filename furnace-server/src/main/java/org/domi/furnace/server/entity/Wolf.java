@@ -310,8 +310,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                 // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> 가위로 벗기기 -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
                 if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
                     setBodyArmorItem(held.withCount(1));
-                    var inv = p.inventory();
-                    inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));   // split(1): 크리에이티브도 줄어든다
+                    usePlayerItem(p, hand, held);   // consume(1): 크리에이티브는 줄지 않는다
                     return true;
                 }
                 if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
@@ -358,6 +357,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         } else if (name.equals("minecraft:bone") && !isAngry()) {
             usePlayerItem(p, hand, held);
             tryToTame(p);
+            p.swing(hand, true);   // SUCCESS_SERVER
             return true;
         }
         return super.interact(p, hand, held, region);
@@ -387,7 +387,15 @@ public class Wolf extends TamableAnimal implements NeutralMob {
      */
     @Override
     protected boolean actuallyHurt(Damage source, float amount) {
-        if (!armorAbsorbs(source)) return super.actuallyHurt(source, amount);
+        if (!armorAbsorbs(source)) {
+            boolean hurt = super.actuallyHurt(source, amount);
+            // hurtArmor → doHurtEquipment(BODY): 갑옷을 뚫지만 방어구는 깎는 피해(가시 등)
+            if (hurt && amount > 0.0F && !DamageType.keyHasTag(source.type(), "bypasses_armor")
+                    && ItemTools.isDamageable(getItemBySlot(EquipmentSlot.BODY))) {
+                hurtEquipped(EquipmentSlot.BODY, (int) Math.max(1.0F, amount / 4.0F));
+            }
+            return hurt;
+        }
         ItemStack body = getItemBySlot(EquipmentSlot.BODY);
         int before = crackiness(body);
         hurtEquipped(EquipmentSlot.BODY, (int) Math.ceil(amount));

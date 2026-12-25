@@ -195,12 +195,12 @@ public final class DispenserEquip {
             List<ItemStack> drops = null;
             if (events) {
                 // Paper: 기본 아이템을 먼저 뽑고 BlockShearEntityEvent 뒤에 깎는다
-                drops = level.gameEvents().blockShearEntity(level.dimension(), dispenser, e, tool, defaultDrops(e));
+                drops = level.gameEvents().blockShearEntity(level.dimension(), dispenser, e, tool, defaultDrops(e, tool));
                 if (drops == null) continue;
             }
-            if (e instanceof Sheep s) s.shear("blocks", drops != null ? drops : s.defaultDrops());
-            else if (e instanceof Mooshroom m) m.shear("blocks", drops != null ? drops : m.defaultDrops());
-            else if (e instanceof SnowGolem g) g.shear("blocks", drops != null ? drops : g.defaultDrops());
+            if (e instanceof Sheep s) s.shear("blocks", drops != null ? drops : s.defaultDrops(tool));
+            else if (e instanceof Mooshroom m) m.shear("blocks", drops != null ? drops : m.defaultDrops(tool));
+            else if (e instanceof SnowGolem g) g.shear("blocks", drops != null ? drops : g.defaultDrops(tool));
             else if (e instanceof Bogged b) b.shear("blocks", drops != null ? drops : b.defaultDrops());
             level.gameEvent("minecraft:shear", pos, null, -1);
             return true;
@@ -213,10 +213,10 @@ public final class DispenserEquip {
                 || e instanceof SnowGolem g && g.readyForShearing() || e instanceof Bogged b && b.readyForShearing();
     }
 
-    private static List<ItemStack> defaultDrops(LivingEntity e) {
-        if (e instanceof Sheep s) return s.defaultDrops();
-        if (e instanceof Mooshroom m) return m.defaultDrops();
-        if (e instanceof SnowGolem g) return g.defaultDrops();
+    private static List<ItemStack> defaultDrops(LivingEntity e, ItemStack tool) {
+        if (e instanceof Sheep s) return s.defaultDrops(tool);
+        if (e instanceof Mooshroom m) return m.defaultDrops(tool);
+        if (e instanceof SnowGolem g) return g.defaultDrops(tool);
         return ((Bogged) e).defaultDrops();
     }
 

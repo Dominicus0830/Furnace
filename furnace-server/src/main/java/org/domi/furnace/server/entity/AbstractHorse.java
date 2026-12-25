@@ -645,7 +645,10 @@ public abstract class AbstractHorse extends Animal {
     /** 먹이 상호작용(소비 포함). */
     protected boolean fedFood(Player p, int hand, ItemStack s) {
         boolean ok = handleEating(p, s);
-        if (ok) usePlayerItem(p, hand, s);
+        if (ok) {
+            usePlayerItem(p, hand, s);
+            p.swing(hand, true);   // SUCCESS_SERVER
+        }
         return ok;
     }
 

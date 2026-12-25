@@ -117,13 +117,14 @@ public class Sheep extends Animal {
         if (!held.isEmpty() && ItemTools.itemName(held).equals("minecraft:shears")) {
             if (readyForShearing()) {
                 if (!level.gameEvents().playerShearEntity(p, this, held, hand)) return false;
-                shear("players");
+                shear("players", defaultDrops(held));
                 gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);   // 바닐라: shear 뒤 플레이어가 원인
                 var inv = p.inventory();
                 int ws = hand == 0 ? inv.heldWindowSlot() : 45;
                 PlayerActor actor = new PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
                 org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, 1);
                 if (actor.handChanged(hand)) inv.set(ws, actor.itemInHand(hand));
+                p.swing(hand, true);   // SUCCESS_SERVER
                 return true;
             }
             return false;
@@ -149,13 +150,14 @@ public class Sheep extends Animal {
         return true;
     }
 
-    public void shear(String source) { shear(source, defaultDrops()); }
+    public void shear(String source) { shear(source, defaultDrops(ItemStack.EMPTY)); }
 
-    /** 깎으면 나오는 양털 1~3개(개체 난수를 쓴다). */
-    java.util.List<ItemStack> defaultDrops() {
-        int n = 1 + random.nextInt(3);
-        var out = new java.util.ArrayList<ItemStack>(n);
-        for (int i = 0; i < n; i++) out.add(new ItemStack(ItemContext.id("minecraft:item", getColor().key() + "_wool"), 1));
+    /** 표 shearing/sheep(색별 양털 1~3개, 난수는 표의 random_sequence). 하나씩 나눠 떨어뜨린다. */
+    java.util.List<ItemStack> defaultDrops(ItemStack tool) {
+        var out = new java.util.ArrayList<ItemStack>(3);
+        for (ItemStack s : level.shearingLoot("minecraft:shearing/sheep", lootEntity(), x(), y(), z(), tool)) {
+            for (int i = 0; i < s.count(); i++) out.add(s.withCount(1));
+        }
         return out;
     }
 

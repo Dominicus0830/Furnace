@@ -96,7 +96,7 @@ public final class AllayAi {
 
     private static boolean shouldDepositItemsAtLikedNoteblockPosition(Allay allay, Brain<Allay> brain, GlobalPos pos) {
         Optional<Integer> cd = brain.getMemory(MemoryModuleType.LIKED_NOTEBLOCK_COOLDOWN_TICKS);
-        return allay.level().dimension().equals(pos.dimension()) && org.domi.furnace.server.block.B.is(allay.level().getBlockState(pos.pos()), "minecraft:note_block") && cd.isPresent();
+        return pos.isCloseEnough(allay.level().dimension(), allay.blockPosition(), 1024) && org.domi.furnace.server.block.B.is(allay.level().getBlockState(pos.pos()), "minecraft:note_block") && cd.isPresent();
     }
 
     public static Optional<Player> getLikedPlayer(Mob mob) {

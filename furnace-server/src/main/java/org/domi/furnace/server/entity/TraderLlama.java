@@ -4,6 +4,7 @@ package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.entity.ai.goal.NearestAttackableTargetGoal;
 import java.util.EnumSet;
 import org.domi.furnace.server.entity.ai.goal.PanicGoal;
 import org.domi.furnace.server.entity.ai.goal.TargetGoal;
@@ -38,6 +39,8 @@ public class TraderLlama extends Llama {
         super.registerGoals();
         goalSelector.addGoal(1, new PanicGoal(this, 2.0));
         targetSelector.addGoal(1, new DefendWanderingTraderGoal(this));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Zombie.class, true, t -> !(t instanceof ZombifiedPiglin)));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, AbstractIllager.class, true));
     }
 
     public void setDespawnDelay(int v) { despawnDelay = v; }

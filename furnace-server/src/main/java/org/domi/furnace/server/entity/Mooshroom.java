@@ -100,7 +100,7 @@ public class Mooshroom extends Cow {
 
     private boolean shearToCow(Player p, int hand, ItemStack held) {
         if (!level.gameEvents().playerShearEntity(p, this, held, hand)) return false;
-        shear("players");
+        shear("players", defaultDrops(held));
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);   // 바닐라: shear 뒤 플레이어가 원인
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
@@ -111,12 +111,14 @@ public class Mooshroom extends Cow {
     }
 
     /** Shearable.shear(source): 소리 → 소로 바뀌고 버섯 5개. */
-    public void shear(String source) { shear(source, defaultDrops()); }
+    public void shear(String source) { shear(source, defaultDrops(ItemStack.EMPTY)); }
 
-    java.util.List<ItemStack> defaultDrops() {
-        String item = mushroomType().equals("red") ? "red_mushroom" : "brown_mushroom";
+    /** 표 shearing/mooshroom(종류별 버섯 5개). 하나씩 나눠 떨어뜨린다. */
+    java.util.List<ItemStack> defaultDrops(ItemStack tool) {
         var out = new java.util.ArrayList<ItemStack>(5);
-        for (int i = 0; i < 5; i++) out.add(new ItemStack(ItemContext.id("minecraft:item", item), 1));
+        for (ItemStack s : level.shearingLoot("minecraft:shearing/mooshroom", lootEntity(), x(), y(), z(), tool)) {
+            for (int i = 0; i < s.count(); i++) out.add(s.withCount(1));
+        }
         return out;
     }
 
