@@ -2385,9 +2385,10 @@ public final class Region {
         if (players.isEmpty()) return 0;
         org.domi.furnace.server.block.BlockBehaviors.ofBlock(0);   // 무작위 틱 표를 섹션에 건다
         int n = 0;
+        int near = collectSpawnCenters();
         for (long key : present.snapshot()) {
             int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
-            if (!closeToPlayer(cx, cz, NATURAL_SPAWN_RANGE)) continue;
+            if (!closeToSpawnCenter(cx, cz, near)) continue;
             ChunkColumn col = cachedChunk(cx, cz);
             if (col == null || !naturalSpawningAllowed(cx, cz) || readyLevel(cx, cz) < 3) continue;   // 바닐라: 엔티티 틱 단계에 오른 청크만
             if (zones != null && zones.frozenAt(cx, cz)) continue;   // 얼린 틱 구역: /tick freeze 처럼 tickChunks 를 통째로 건너뛴다(inhabitedTime 도)
@@ -2742,14 +2743,30 @@ public final class Region {
         return false;
     }
 
-    private boolean closeToPlayer(int cx, int cz, int chunkRange) {
-        double mx = cx * 16 + 8, mz = cz * 16 + 8;
+    /** 자연 스폰 범위의 가운데가 되는 플레이어들의 x·z(번갈아). 있는 청크마다 모든 플레이어를 견주므로 틱에 한 번 모아 둔다. */
+    private double[] spawnCenters = new double[16];
+
+    /** 돌려주는 값: 가운데 수. */
+    private int collectSpawnCenters() {
+        if (spawnCenters.length < players.size() * 2) spawnCenters = new double[players.size() * 4];
+        int n = 0;
         for (Player p : players.values()) {
             if (p.chunkUntracked() || p.gameMode() == GameMode.SPECTATOR) continue;   // anyPlayerCloseEnoughForSpawning 은 playerMap(추적 중인 플레이어)만 본다
-            int pcx = (int) Math.floor(p.x()) >> 4, pcz = (int) Math.floor(p.z()) >> 4;
-            if (Math.max(Math.abs(pcx - cx), Math.abs(pcz - cz)) > chunkRange) continue;
-            double dx = mx - p.x(), dz = mz - p.z();
-            if (dx * dx + dz * dz < 16384.0) return true;
+            spawnCenters[2 * n] = p.x();
+            spawnCenters[2 * n++ + 1] = p.z();
+        }
+        return n;
+    }
+
+    /** 모아 둔 플레이어 하나가 체비셰프 {@link #NATURAL_SPAWN_RANGE} 청크 안이고 청크 중심에서 128 블록 안인가. */
+    private boolean closeToSpawnCenter(int cx, int cz, int centers) {
+        double[] c = spawnCenters;
+        double mx = cx * 16 + 8, mz = cz * 16 + 8;
+        for (int i = 0; i < centers; i++) {
+            double px = c[2 * i], pz = c[2 * i + 1], dx = mx - px, dz = mz - pz;
+            if (!(dx * dx + dz * dz < 16384.0)) continue;
+            int pcx = (int) Math.floor(px) >> 4, pcz = (int) Math.floor(pz) >> 4;
+            if (Math.max(Math.abs(pcx - cx), Math.abs(pcz - cz)) <= NATURAL_SPAWN_RANGE) return true;
         }
         return false;
     }

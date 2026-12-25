@@ -55,6 +55,17 @@ public final class BitStorage {
         data[longIndex] = v;
     }
 
+    /** 모든 칸을 values[0..size) 로 채운다(칸마다 {@link #set} 과 같은 배열). 값은 비트 수 안에 들어야 한다. */
+    void setAll(int[] values) {
+        int i = 0;
+        for (int l = 0; l < data.length; l++) {
+            int end = Math.min(size, i + valuesPerLong);
+            long v = 0;
+            for (int shift = 0; i < end; i++, shift += bitsPerEntry) v |= (values[i] & mask) << shift;
+            data[l] = v;
+        }
+    }
+
     public int get(int index) {
         int longIndex = longIndex(index);
         int offset = (index - longIndex * valuesPerLong) * bitsPerEntry;

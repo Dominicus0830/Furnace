@@ -62,21 +62,12 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
     }
 
     void load(int[] src, int offset) {
-        int distinct = countDistinct(src, offset);
+        int[] cell = CELL.get(), dv = DISTINCT.get();
+        int distinct = indexCells(src, offset, cell, dv);
         if (distinct == 1) {
-            bits = 0;
-            singleValue = src[offset];
-            palette = null;
-            storage = null;
-            paletteSize = 0;
-            lookupKeys = null;
-            lookupVals = null;
-            return;
-        }
-        int needed = 32 - Integer.numberOfLeadingZeros(distinct - 1);
-        if (needed <= maxIndirect) {
-            initIndirect(Math.max(needed, minIndirect));
-            for (int i = 0; i < size; i++) storage.set(i, idFor(src[offset + i]));
+            initSingle(src[offset]);
+        } else if (distinct > 0) {
+            initIndexed(distinct, dv, cell);
         } else {
             int max = 0;
             for (int i = 0; i < size; i++) max |= src[offset + i];
@@ -84,6 +75,27 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
             initDirect();
             for (int i = 0; i < size; i++) storage.set(i, src[offset + i]);
         }
+    }
+
+    private void initSingle(int value) {
+        bits = 0;
+        singleValue = value;
+        palette = null;
+        storage = null;
+        paletteSize = 0;
+        lookupKeys = null;
+        lookupVals = null;
+    }
+
+    /** 간접 팔레트: 첫 등장 순 값 dv[0..n) 과 칸마다의 번호로. n 은 2 이상이고 간접 비트 안에 든다. */
+    private void initIndexed(int n, int[] dv, int[] cell) {
+        initIndirect(Math.max(32 - Integer.numberOfLeadingZeros(n - 1), minIndirect));
+        for (int j = 0; j < n; j++) {
+            palette[j] = dv[j];
+            if (lookupKeys != null) insert(dv[j], j);
+        }
+        paletteSize = n;
+        storage.setAll(cell);
     }
 
     /**
@@ -113,24 +125,9 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         int nonAir = 0;
         for (int j = 0; j < n; j++) if (!ChunkSection.isAir(dv[j])) nonAir += count[j];
         if (n == 1) {
-            bits = 0;
-            singleValue = dv[0];
-            palette = null;
-            storage = null;
-            paletteSize = 0;
-            lookupKeys = null;
-            lookupVals = null;
-            return nonAir;
-        }
-        int needed = 32 - Integer.numberOfLeadingZeros(n - 1);
-        if (needed <= maxIndirect) {
-            initIndirect(Math.max(needed, minIndirect));
-            for (int j = 0; j < n; j++) {
-                palette[j] = dv[j];
-                if (lookupKeys != null) insert(dv[j], j);
-            }
-            paletteSize = n;
-            for (int i = 0; i < size; i++) storage.set(i, cell[i]);
+            initSingle(dv[0]);
+        } else if (n <= 1 << maxIndirect) {
+            initIndexed(n, dv, cell);
         } else {
             int max = 0;
             for (int j = 0; j < n; j++) max |= dv[j];
@@ -141,7 +138,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         return nonAir;
     }
 
-    // loadIndexed 작업 배열(스레드마다 하나, 재진입 없음). 크기는 칸 수 4096 상한.
+    // load·loadIndexed 작업 배열(스레드마다 하나, 재진입 없음). 크기는 칸 수 4096 상한.
     private static final ThreadLocal<int[]> CELL = ThreadLocal.withInitial(() -> new int[4096]);
     private static final ThreadLocal<int[]> DISTINCT = ThreadLocal.withInitial(() -> new int[4096]);
     private static final ThreadLocal<int[]> COUNT = ThreadLocal.withInitial(() -> new int[4096]);
@@ -323,28 +320,35 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
     @Override
     public long[] rawCopy() { return bits == 0 ? new long[0] : storage.data().clone(); }
 
-    // 서로 다른 값 수(상한 cap 을 넘으면 cap+1). 해시 집합으로 세고 결과는 예전 선형 탐색과 같다.
-    private int countDistinct(int[] src, int offset) {
-        int cap = Math.min(size, (1 << maxIndirect) + 1);
-        int[] keys = new int[Integer.highestOneBit(Math.max(cap, 1) * 2 - 1) << 1];
-        boolean[] used = new boolean[keys.length];
-        int mask = keys.length - 1;
-        int n = 0;
+    /**
+     * 서로 다른 값을 첫 등장 순으로 dv 에, 칸마다의 번호를 cell 에 적는다. 돌려주는 값은 서로 다른 값 수, 간접 팔레트에 다 안 들어가면 0.
+     * 이어진 칸은 대개 같은 값이라 앞 칸과 같으면 해시를 타지 않는다.
+     */
+    private int indexCells(int[] src, int offset, int[] cell, int[] dv) {
+        int cap = 1 << maxIndirect;
+        int[] keys = INDEX_KEYS.get(), ids = INDEX_IDS.get();   // ids 는 (번호 + 1), 0 은 빈칸
+        Arrays.fill(ids, 0);
+        int mask = ids.length - 1;
+        int n = 0, last = 0;
         for (int i = 0; i < size; i++) {
             int v = src[offset + i];
-            int s = slot(v, mask);
-            while (true) {
-                if (!used[s]) {
-                    if (n == cap) return cap + 1;
-                    used[s] = true;
+            if (n == 0 || dv[last] != v) {
+                int s = slot(v, mask);
+                while (ids[s] != 0 && keys[s] != v) s = (s + 1) & mask;
+                if (ids[s] == 0) {
+                    if (n == cap) return 0;
                     keys[s] = v;
-                    n++;
-                    break;
+                    dv[n] = v;
+                    ids[s] = ++n;
                 }
-                if (keys[s] == v) break;
-                s = (s + 1) & mask;
+                last = ids[s] - 1;
             }
+            cell[i] = last;
         }
         return n;
     }
+
+    // indexCells 의 해시(스레드마다 하나). 간접 팔레트는 256가지까지라 1024칸이면 넉넉하다.
+    private static final ThreadLocal<int[]> INDEX_KEYS = ThreadLocal.withInitial(() -> new int[1024]);
+    private static final ThreadLocal<int[]> INDEX_IDS = ThreadLocal.withInitial(() -> new int[1024]);
 }

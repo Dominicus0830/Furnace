@@ -109,13 +109,10 @@ public final class ChunkPipeline {
             this.genPool = poolFrom.genPool;
             return;
         }
-        // 생성이 모든 코어를 먹으면 틱 스레드가 밀려 틱이 튄다 — 코어 하나는 남기고, 생성 스레드는 낮은 우선순위로 돈다(윈도·맥에서 효과).
+        // 생성이 모든 코어를 먹으면 틱 스레드가 밀려 틱이 튄다 — 코어 하나는 남기고, 생성 스레드는 낮은 우선순위로 돈다(리눅스는 BackgroundPriority 가 나이스 값으로).
         int cores = Runtime.getRuntime().availableProcessors();
-        this.genPool = new ForkJoinPool(Math.max(1, cores > 2 ? cores - 1 : cores), pool -> {
-            var t = ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(pool);
-            t.setPriority(Thread.MIN_PRIORITY);
-            return t;
-        }, null, false);
+        this.genPool = new ForkJoinPool(Math.max(1, cores > 2 ? cores - 1 : cores),
+                org.domi.furnace.server.sched.BackgroundPriority.forkJoinFactory(), null, false);
     }
 
     /** 생성 풀(임시 월드 생성기와 같이 쓴다 — 시험용). */
@@ -506,7 +503,7 @@ public final class ChunkPipeline {
     private static java.util.concurrent.ExecutorService newLane() {
         var ex = new java.util.concurrent.ThreadPoolExecutor(1, 1, 30, java.util.concurrent.TimeUnit.SECONDS,
                 new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
-                    Thread t = new Thread(r, "furnace-worldgen-decorate");
+                    Thread t = new Thread(org.domi.furnace.server.sched.BackgroundPriority.lowered(r), "furnace-worldgen-decorate");
                     t.setDaemon(true);
                     t.setPriority(Thread.MIN_PRIORITY);
                     return t;
@@ -521,9 +518,17 @@ public final class ChunkPipeline {
             NoiseWorldSource.Generated g = source.generateWorldChunk(cx, cz);
             ChunkColumn col = g.col();
             source.applyCarvers(g, cx, cz);
-            return new Proto(cx, cz, col, g.biomeIds(), source.biomeNamesOf(g.biomeIds()));
+            Proto p = new Proto(cx, cz, col, g.biomeIds(), source.biomeNamesOf(g.biomeIds()));
+            if (packPristine) packSections(p);
+            return p;
         }, genPool));
     }
+
+    /**
+     * 원형을 만든 스레드에서 바로 압축한다. 원형은 이웃들이 다 만들어지고 장식이 끝날 때까지 몇 초를 살아서, 펼친 채(청크당 약 180KB)면
+     * 자바가 메모리를 치울 때마다 수백 MB 를 옮기느라 모든 틱이 100ms 가까이 멈췄다. 시험이 끄고 견준다.
+     */
+    volatile boolean packPristine = true;
 
     /** 서버 경로: 공유 월드에서 장식을 한 번씩만 해 청크를 완성한다. 돌려준 객체는 호출자 소유(더는 건드리지 않는다). */
     public CompletableFuture<ChunkColumn> generateShared(int cx, int cz) {
@@ -798,6 +803,10 @@ public final class ChunkPipeline {
     /** 펼친 섹션을 팔레트로 압축한다(청크당 약 180KB → 25KB). 블록은 그대로라 장식 결과가 같다. */
     private static void pack(Proto p) {
         p.packBiomes();
+        packSections(p);
+    }
+
+    private static void packSections(Proto p) {
         if (p.packed) return;
         p.packed = true;
         p.opened = p.col.openSections();

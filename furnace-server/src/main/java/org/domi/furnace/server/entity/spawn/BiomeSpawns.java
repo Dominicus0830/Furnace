@@ -57,6 +57,18 @@ public final class BiomeSpawns {
 
     private BiomeSpawns() {}
 
+    /** 어느 바이옴에서든 스폰 비용이 있는 종류({@link #mayHaveCost}). 표가 바뀔 때마다 다시 만든다. */
+    private static volatile java.util.Set<String> costly = costlyTypes();
+
+    private static java.util.Set<String> costlyTypes() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (var table : List.of(BY_BIOME, CUSTOM, pack)) for (Settings s : table.values()) out.addAll(s.costs().keySet());
+        return java.util.Set.copyOf(out);
+    }
+
+    /** 이 종류에 스폰 비용이 있는 바이옴이 하나라도 있는가. 거짓이면 {@link #cost} 는 어느 바이옴에서든 null 이라 바이옴을 찾을 것도 없다. */
+    public static boolean mayHaveCost(String type) { return costly.contains(type); }
+
     private static final Settings EMPTY = new Settings(0.1F, Map.of(), Map.of());
 
     private static Settings of(String biome) {
@@ -72,6 +84,7 @@ public final class BiomeSpawns {
         Map<String, Settings> out = new HashMap<>();
         biomes.forEach((name, b) -> out.put(name, settings(b)));
         pack = Map.copyOf(out);
+        refreshCostly();
     }
 
     /** 읽을 수 있는 스폰 설정인지 본다(아니면 던진다). */
@@ -108,9 +121,15 @@ public final class BiomeSpawns {
         Map<MobCategory, List<SpawnerData>> copy = new HashMap<>();
         spawners.forEach((k, v) -> copy.put(k, List.copyOf(v)));
         CUSTOM.put(biome, new Settings(probability, copy, Map.copyOf(costs)));
+        refreshCostly();
     }
 
-    public static void removeCustom(String biome) { CUSTOM.remove(biome); }
+    public static void removeCustom(String biome) {
+        CUSTOM.remove(biome);
+        refreshCostly();
+    }
+
+    private static synchronized void refreshCostly() { costly = costlyTypes(); }
 
     public static float creatureSpawnProbability(String biome) { return of(biome).probability(); }
 

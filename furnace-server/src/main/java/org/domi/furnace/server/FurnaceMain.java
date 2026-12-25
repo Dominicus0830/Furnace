@@ -382,6 +382,7 @@ public final class FurnaceMain {
         if (overworldBackend != null) overworldBackend.bind(regionStore, entityStore, poiStore);   // 첫 청크(스폰 찾기)보다 앞
         java.util.concurrent.ExecutorService ioPool =
                 java.util.concurrent.Executors.newFixedThreadPool(config.ioThreads());
+        org.domi.furnace.server.sched.BackgroundPriority.enable();   // 생성 스레드가 뜨기 전에
         // 생성 호출자 스레드 — 실제 계산은 ChunkPipeline 의 ForkJoin 풀(코어 수)에서 하고 여기서는 대부분 기다린다.
         // 동시에 진행하는 청크 수를 코어 수만큼 둬야 장식(청크마다 직렬 구간)이 겹쳐 돌며 풀이 놀지 않는다.
         int genThreads = Math.max(2, Runtime.getRuntime().availableProcessors());

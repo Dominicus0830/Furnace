@@ -28,6 +28,7 @@ class IdlePackTest {
     @Test
     void packingBetweenRequestsKeepsTheSameChunks() throws Exception {
         NoiseWorldSource plain = source(777L), packed = source(777L);
+        plain.pipeline().packPristine = false;   // 하나는 끝까지 펼친 채, 하나는 원형을 만들자마자 + 요청 사이마다 압축
         for (int z = 3; z <= 4; z++) {
             for (int x = -2; x <= 0; x++) {
                 ChunkColumn p = plain.pipeline().generateShared(x, z).join(), q = packed.pipeline().generateShared(x, z).join();
@@ -48,6 +49,7 @@ class IdlePackTest {
     @Test
     void idleStorePacksItself() throws Exception {
         NoiseWorldSource s = source(777L);
+        s.pipeline().packPristine = false;
         s.pipeline().idlePackMillis = 200;
         s.pipeline().generateShared(0, 0).join();
         long end = System.nanoTime() + 20_000_000_000L;

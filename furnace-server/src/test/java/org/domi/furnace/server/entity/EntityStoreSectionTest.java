@@ -140,6 +140,22 @@ class EntityStoreSectionTest {
         Entity[] rest = store.collectBlast(null, box, cx, cy, cz, reach, new Entity[2], got::add);
         for (int i = 0; rest[i] != null; i++) got.add(rest[i]);
         assertEquals(near, got);
+        got.clear();
+        store.forEachInTallBox(box, got::add);   // 열 색인: 순서만 없고 같은 엔티티를 한 번씩
+        assertSameEntities(all, got);
+        AABB far = new AABB(-300, -400, -300, 300, 700, 300);   // 열이 있는 것보다 많은 상자(있는 열을 도는 길)와 높이가 큰 상자
+        got.clear();
+        store.forEachInTallBox(far, got::add);
+        assertSameEntities(model.values().stream().flatMap(List::stream).toList(), got);
+        int x0 = r.nextInt(6) - 2, z0 = r.nextInt(6) - 2, x1 = x0 + r.nextInt(3), z1 = z0 + r.nextInt(3);
+        got.clear();
+        store.forEachInColumns(x0, x1, z0, z1, got::add);
+        assertSameEntities(model.values().stream().flatMap(List::stream)
+                .filter(e -> e.chunkX() >= x0 && e.chunkX() <= x1 && e.chunkZ() >= z0 && e.chunkZ() <= z1).toList(), got);
+    }
+
+    private static void assertSameEntities(List<Entity> want, List<Entity> got) {
+        assertEquals(want.stream().map(Entity::id).sorted().toList(), got.stream().map(Entity::id).sorted().toList());
     }
 
     /** 바닐라 LongSortedSet 순서: 음수는 비트를 자른 뒤라 뒤로 간다. */

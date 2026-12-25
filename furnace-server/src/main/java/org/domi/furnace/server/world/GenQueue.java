@@ -212,7 +212,7 @@ public final class GenQueue extends AbstractExecutorService {
         this.playerCap = settings.distanceOrder() ? initialCap(settings) : Integer.MAX_VALUE;
         this.done = new CountDownLatch(threads);
         for (int i = 0; i < threads; i++) {
-            Thread t = new Thread(this::work, "furnace-gen-wait");
+            Thread t = new Thread(org.domi.furnace.server.sched.BackgroundPriority.lowered(this::work), "furnace-gen-wait");
             t.setDaemon(true);
             t.setPriority(Thread.MIN_PRIORITY);
             t.start();

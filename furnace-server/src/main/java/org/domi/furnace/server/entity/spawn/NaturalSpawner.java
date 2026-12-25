@@ -7,10 +7,7 @@ package org.domi.furnace.server.entity.spawn;
 
 import org.domi.furnace.server.i18n.Lang;
 import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -38,9 +35,11 @@ public final class NaturalSpawner {
 
     public static final class SpawnState {
         private final int spawnableChunkCount;
-        private final EnumMap<MobCategory, Integer> counts = new EnumMap<>(MobCategory.class);
+        private static final int CATEGORIES = MobCategory.values().length;
+        private final int[] counts = new int[CATEGORIES];
         private final List<double[]> charges = new ArrayList<>();   // {x, y, z, charge}
-        private final Map<Player, EnumMap<MobCategory, Integer>> playerCounts = new HashMap<>();
+        /** 플레이어(players 의 자리) × 종류 → 근처 몹 수. 청크·종류마다 모든 플레이어를 보므로 해시 표 대신 배열로 둔다. */
+        private final int[] playerCounts;
         private final List<Player> players;
         /** 이 틱의 스폰 정책(바닐라면 VANILLA) — 상한은 틱 시작에 한 번 풀어 둔다. */
         private final SpawnPolicyState policy;
@@ -57,6 +56,7 @@ public final class NaturalSpawner {
         SpawnState(int spawnableChunkCount, List<Player> players, WorldSpawnPolicy policyHolder) {
             this.spawnableChunkCount = spawnableChunkCount;
             this.players = players;
+            this.playerCounts = new int[players.size() * CATEGORIES];
             this.policyHolder = policyHolder;
             this.policy = policyHolder == null ? SpawnPolicyState.VANILLA : policyHolder.state();
             this.capNow = policy.resolvedCaps();
@@ -72,25 +72,25 @@ public final class NaturalSpawner {
         }
 
         void addMobToLocalCaps(int cx, int cz, MobCategory cat) {
-            for (Player p : players) {
-                if (near(p, cx, cz)) playerCounts.computeIfAbsent(p, k -> new EnumMap<>(MobCategory.class)).merge(cat, 1, Integer::sum);
+            for (int i = 0, n = players.size(); i < n; i++) {
+                if (near(players.get(i), cx, cz)) playerCounts[i * CATEGORIES + cat.ordinal()]++;
             }
         }
 
         private boolean localCanSpawn(MobCategory cat, int cx, int cz) {
-            for (Player p : players) {
+            for (int i = 0, n = players.size(); i < n; i++) {
+                Player p = players.get(i);
                 if (!near(p, cx, cz)) continue;
                 int cap = policy.hasPerPlayer() ? policy.playerCap(p.uuid(), cat) : playerCapNow[cat.ordinal()];
                 if (cap <= 0) continue;   // 정책: 상한 0 이면 이 플레이어 근처는 새로 스폰하지 않는다(바닐라 상수는 늘 양수)
-                var m = playerCounts.get(p);
-                if (m == null || m.getOrDefault(cat, 0) < cap) return true;
+                if (playerCounts[i * CATEGORIES + cat.ordinal()] < cap) return true;
             }
             return false;
         }
 
         boolean canSpawnForCategory(MobCategory cat, int cx, int cz) {
             int limit = (int) ((long) capNow[cat.ordinal()] * spawnableChunkCount / MAGIC_NUMBER);
-            return counts.getOrDefault(cat, 0) < limit && localCanSpawn(cat, cx, cz);
+            return counts[cat.ordinal()] < limit && localCanSpawn(cat, cx, cz);
         }
 
         /**
@@ -130,7 +130,7 @@ public final class NaturalSpawner {
         boolean canSpawn(String type, Pos pos, ChunkLevel level, int cx, int cz) {
             lastPos = pos;
             lastType = type;
-            BiomeSpawns.SpawnCost cost = BiomeSpawns.cost(spawnChunkBiome(level, cx, cz, pos), type);
+            BiomeSpawns.SpawnCost cost = BiomeSpawns.mayHaveCost(type) ? BiomeSpawns.cost(spawnChunkBiome(level, cx, cz, pos), type) : null;
             if (cost == null) {
                 lastCharge = 0.0;
                 return true;
@@ -161,12 +161,12 @@ public final class NaturalSpawner {
             if (pos.equals(lastPos) && type.equals(lastType)) {
                 charge = lastCharge;
             } else {
-                BiomeSpawns.SpawnCost cost = BiomeSpawns.cost(spawnChunkBiome(level, cx, cz, pos), type);
+                BiomeSpawns.SpawnCost cost = BiomeSpawns.mayHaveCost(type) ? BiomeSpawns.cost(spawnChunkBiome(level, cx, cz, pos), type) : null;
                 charge = cost == null ? 0.0 : cost.charge();
             }
             addCharge(pos, charge);
             MobCategory cat = EntityMeta.category(type);
-            counts.merge(cat, 1, Integer::sum);
+            counts[cat.ordinal()]++;
             addMobToLocalCaps(pos.x() >> 4, pos.z() >> 4, cat);
         }
     }
@@ -206,10 +206,11 @@ public final class NaturalSpawner {
             MobCategory cat = EntityMeta.category(e.type().name());
             if (cat == MobCategory.MISC) continue;
             Pos pos = e.blockPosition();
-            BiomeSpawns.SpawnCost cost = BiomeSpawns.cost(roughBiomeName(level, pos), e.type().name());
+            String type = e.type().name();
+            BiomeSpawns.SpawnCost cost = BiomeSpawns.mayHaveCost(type) ? BiomeSpawns.cost(roughBiomeName(level, pos), type) : null;
             if (cost != null) state.addCharge(pos, cost.charge());
             state.addMobToLocalCaps(pos.x() >> 4, pos.z() >> 4, cat);
-            state.counts.merge(cat, 1, Integer::sum);
+            state.counts[cat.ordinal()]++;
         }
         return state;
     }

@@ -55,6 +55,38 @@ class PaletteStorageTest {
         for (int i = 0; i < 10; i++) assertEquals(i, storage.get(i));
     }
 
+    /** load 의 배치(팔레트 첫 등장 순·비트 수·칸 배열)가 칸마다 하나씩 넣은 기준과 같은가 — 저장·전송 바이트가 여기서 나온다. */
+    @Test
+    void loadLaysOutValuesInFirstSeenOrder() {
+        java.util.Random r = new java.util.Random(5);
+        for (int round = 0; round < 400; round++) {
+            boolean blocks = r.nextInt(3) > 0;
+            int size = blocks ? 4096 : 64, min = blocks ? 4 : 1, max = blocks ? 8 : 3, direct = blocks ? 15 : 7;
+            int kinds = 1 + r.nextInt(blocks ? round % 5 == 0 ? 400 : 40 : 12), run = 1 + r.nextInt(30);
+            int[] src = new int[size + 7];
+            for (int i = 0, v = 0; i < src.length; i++) {
+                if (i % run == 0) v = r.nextInt(kinds) * 61 % (1 << direct);
+                src[i] = v;
+            }
+            PaletteStorage s = new PaletteStorage(size, min, max, direct, 0);
+            s.load(src, 7);
+            java.util.LinkedHashMap<Integer, Integer> seen = new java.util.LinkedHashMap<>();
+            for (int i = 0; i < size; i++) seen.putIfAbsent(src[7 + i], seen.size());
+            int n = seen.size();
+            int bits = n == 1 ? 0 : n <= 1 << max ? Math.max(min, 32 - Integer.numberOfLeadingZeros(n - 1)) : direct;
+            assertEquals(bits, s.bits());
+            assertEquals(n > 1 << max ? -1 : n, s.paletteSize());
+            if (n <= 1 << max) for (var e : seen.entrySet()) assertEquals(e.getKey(), s.paletteValue(e.getValue()));
+            if (n > 1) {
+                BitStorage want = new BitStorage(bits, size);
+                for (int i = 0; i < size; i++) want.set(i, n <= 1 << max ? seen.get(src[7 + i]) : src[7 + i]);
+                assertArrayEquals(want.data(), s.rawCopy());
+            }
+            s.set(3, 12_345 & (1 << direct) - 1);   // 이어서 고쳐도 역맵이 맞는다
+            for (int i = 0; i < size; i++) assertEquals(i == 3 ? 12_345 & (1 << direct) - 1 : src[7 + i], s.get(i));
+        }
+    }
+
     private static void roundTripDistinct(int distinct) {
         int size = 512;
         int[] values = new int[size];

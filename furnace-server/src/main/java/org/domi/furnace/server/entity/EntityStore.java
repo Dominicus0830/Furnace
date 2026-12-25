@@ -42,6 +42,10 @@ public final class EntityStore {
     public static final class Section {
         /** 이 구역의 청크 열. */
         final int cx, cz;
+        /** 이 구역의 높이. */
+        private final int sy;
+        /** 이 구역이 든 열({@link #byColumn}). */
+        private Column home;
         /** 플레이어 칸({@link #trackSlot})마다 "이 구역의 추적 엔티티를 그 플레이어가" 모두 봄·하나도 안 봄·섞임. 0 은 모름(다시 봐야 한다). */
         private byte[] seen = EMPTY_SEEN;
         /** 마지막 전체 판정 때 든 추적기 거리의 최소·최대. */
@@ -52,6 +56,7 @@ public final class EntityStore {
         Section(long key) {
             cx = (int) (key >> 42);
             cz = (int) (key << 22 >> 42);
+            sy = (int) (key << 44 >> 44);
         }
 
         /** 넣은 순서. 빠진 자리는 null(위치는 NaN — 어떤 거리 비교에도 걸리지 않는다). [0, size) 만 본다. */
@@ -394,12 +399,84 @@ public final class EntityStore {
 
     private Section section(long key) { return bySection.get(key); }
 
+    /** 비지 않은 구역이 있는 청크 열 하나와 그 구역들(순서 없음). */
+    private static final class Column {
+        final int cx, cz;
+        Section[] sections = new Section[2];
+        int count;
+        /** {@link #columns} 에서의 자리. */
+        int slot;
+
+        Column(int cx, int cz) {
+            this.cx = cx;
+            this.cz = cz;
+        }
+    }
+
+    /**
+     * 비지 않은 구역이 있는 청크 열들: 열 좌표로 찾는 표와 전부 늘어놓은 배열(순서 없음). 높이가 큰 상자(활성 범위)와 넓은 열 훑기(추적 후보)가
+     * 빈 구역 자리를 하나하나 묻거나 TreeMap 을 타지 않고 있는 구역만 본다. {@link #sections}·{@link #bySection} 과 늘 같은 구역을 담는다.
+     */
+    private final LongMap<Column> byColumn = new LongMap<>();
+    private Column[] columns = new Column[16];
+    private int columnCount;
+
+    private static long columnKey(int cx, int cz) { return (long) cx << 32 | cz & 0xFFFFFFFFL; }
+
+    private void addToColumn(Section s) {
+        long k = columnKey(s.cx, s.cz);
+        Column c = byColumn.get(k);
+        if (c == null) {
+            c = new Column(s.cx, s.cz);
+            byColumn.put(k, c);
+            if (columnCount == columns.length) columns = java.util.Arrays.copyOf(columns, columnCount * 2);
+            c.slot = columnCount;
+            columns[columnCount++] = c;
+        }
+        if (c.count == c.sections.length) c.sections = java.util.Arrays.copyOf(c.sections, c.count * 2);
+        c.sections[c.count++] = s;
+        s.home = c;
+    }
+
+    private void removeFromColumn(Section s) {
+        Column c = s.home;
+        s.home = null;
+        int i = 0;
+        while (c.sections[i] != s) i++;
+        c.sections[i] = c.sections[--c.count];
+        c.sections[c.count] = null;
+        if (c.count > 0) return;
+        byColumn.remove(columnKey(c.cx, c.cz));
+        Column last = columns[--columnCount];
+        columns[c.slot] = last;
+        last.slot = c.slot;
+        columns[columnCount] = null;
+    }
+
+    /** 열 cx0..cx1 × cz0..cz1 가운데 비지 않은 구역이 있는 열을 훑는다(순서 없음). 있는 열이 상자의 열보다 적으면 있는 열을, 아니면 상자를 돈다. */
+    private void forEachColumn(int cx0, int cx1, int cz0, int cz1, Consumer<Column> out) {
+        if (columnCount <= ((long) cx1 - cx0 + 1) * ((long) cz1 - cz0 + 1)) {
+            for (int i = 0; i < columnCount; i++) {
+                Column c = columns[i];
+                if (c.cx >= cx0 && c.cx <= cx1 && c.cz >= cz0 && c.cz <= cz1) out.accept(c);
+            }
+            return;
+        }
+        for (int cx = cx0; cx <= cx1; cx++) {
+            for (int cz = cz0; cz <= cz1; cz++) {
+                Column c = byColumn.get(columnKey(cx, cz));
+                if (c != null) out.accept(c);
+            }
+        }
+    }
+
     private Section sectionOrNew(long key) {
         Section s = bySection.get(key);
         if (s == null) {
             s = new Section(key);
             bySection.put(key, s);
             sections.put(key, s);
+            addToColumn(s);
         }
         return s;
     }
@@ -532,6 +609,7 @@ public final class EntityStore {
         if (s.isEmpty()) {
             bySection.remove(key);
             sections.remove(key);
+            removeFromColumn(s);
         }
     }
 
@@ -561,38 +639,16 @@ public final class EntityStore {
         }
     }
 
-    /**
-     * 청크 열 cx0..cx1 × cz0..cz1 의 모든 높이 구역에 든 엔티티를 훑는다(지워진 것 포함, 순서 없음 — 부른 쪽이 orderAndDedupe 로 맞춘다).
-     * x 마다 구역 TreeMap 의 한두 구간(z 가 0 을 가로지르면 둘)만 본다.
-     */
+    /** 청크 열 cx0..cx1 × cz0..cz1 의 모든 높이 구역에 든 엔티티를 훑는다(지워진 것 포함, 순서 없음 — 부른 쪽이 orderAndDedupe 로 맞춘다). */
     public void forEachInColumns(int cx0, int cx1, int cz0, int cz1, Consumer<Entity> out) {
-        for (int sx = cx0; sx <= cx1; sx++) {
-            if (cz0 < 0 && cz1 >= 0) {   // 마스크한 z 순서로는 [0..cz1] 과 [cz0..-1] 두 구간
-                columnRange(sx, 0, cz1, out);
-                columnRange(sx, cz0, -1, out);
-            } else {
-                columnRange(sx, cz0, cz1, out);
-            }
-        }
+        forEachSectionInColumns(cx0, cx1, cz0, cz1, sec -> sec.forEach(out));
     }
 
-    private void columnRange(int sx, int z0, int z1, Consumer<Entity> out) { sectionRange(sx, z0, z1, sec -> sec.forEach(out)); }
-
-    private void sectionRange(int sx, int z0, int z1, Consumer<Section> out) {
-        long from = Entity.sectionKey(sx, 0, z0), to = Entity.sectionKey(sx, -1, z1);   // y 마스크 0 이 가장 작고 -1 이 가장 크다
-        for (Section sec : sections.subMap(from, true, to, true).values()) out.accept(sec);
-    }
-
-    /** 청크 열 cx0..cx1 × cz0..cz1 의 비지 않은 구역(같은 열끼리 잇달아 나온다). */
+    /** 청크 열 cx0..cx1 × cz0..cz1 의 비지 않은 구역(같은 열끼리 잇달아 나온다, 그 밖의 순서는 없다). 콜백이 저장소를 바꾸면 안 된다. */
     public void forEachSectionInColumns(int cx0, int cx1, int cz0, int cz1, Consumer<Section> out) {
-        for (int sx = cx0; sx <= cx1; sx++) {
-            if (cz0 < 0 && cz1 >= 0) {
-                sectionRange(sx, 0, cz1, out);
-                sectionRange(sx, cz0, -1, out);
-            } else {
-                sectionRange(sx, cz0, cz1, out);
-            }
-        }
+        forEachColumn(cx0, cx1, cz0, cz1, c -> {
+            for (int i = 0; i < c.count; i++) out.accept(c.sections[i]);
+        });
     }
 
     /**
@@ -691,6 +747,22 @@ public final class EntityStore {
     }
 
     /**
+     * {@link #forEachInNoCopy} 와 같은 엔티티를 순서 없이. 높이가 큰 상자(활성 범위: 월드 높이의 두 배)용 — 빈 구역 자리를 묻지 않고 있는 구역만 본다.
+     * 콜백이 저장소를 바꾸면 안 된다.
+     */
+    public void forEachInTallBox(AABB box, Consumer<Entity> out) {
+        int x0 = Entity.floor(box.minX() - 2.0) >> 4, y0 = Entity.floor(box.minY() - 4.0) >> 4, z0 = Entity.floor(box.minZ() - 2.0) >> 4;
+        int x1 = Entity.floor(box.maxX() + 2.0) >> 4, y1 = Entity.floor(box.maxY() + 0.0) >> 4, z1 = Entity.floor(box.maxZ() + 2.0) >> 4;
+        forEachColumn(x0, x1, z0, z1, c -> {
+            for (int s = 0; s < c.count; s++) {
+                Section sec = c.sections[s];
+                if ((sec.sy - y0 & 1048575) > y1 - y0) continue;   // 구역 키의 높이는 20비트로 돈다
+                for (int i = sec.nextHit(0, box); i >= 0; i = sec.nextHit(i + 1, box)) out.accept(sec.all[i]);
+            }
+        });
+    }
+
+    /**
      * 폭발이 볼 엔티티: getEntities(except, box, 모두) 를 같은 순서로 훑되, 중심에서 발까지가 reach 를 넘는 것은 폭발이 아무 일도 하지 않으므로
      * (바닐라 Explosion.explode 의 거리 / reach > 1) 담지 않는다 — 부위를 따로 보는 엔더 드래곤만 거리와 상관없이 담는다. 거르기는 위치 배열만 읽는다.
      * buf 에 담고(모자라면 늘린 배열) 마지막 다음 자리를 null 로 둔다. 돌려준 배열은 부른 쪽이 다시 쓴다.
@@ -781,6 +853,9 @@ public final class EntityStore {
         other.pathReach.changed();
         other.sections.clear();
         other.bySection.clear();
+        other.byColumn.clear();
+        java.util.Arrays.fill(other.columns, 0, other.columnCount, null);
+        other.columnCount = 0;
     }
 
     /** 청크 조건에 맞는 엔티티를 target 으로 옮긴다. */

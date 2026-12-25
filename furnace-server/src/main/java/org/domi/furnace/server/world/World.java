@@ -3050,7 +3050,7 @@ public final class World {
                 Math.max(1, Runtime.getRuntime().availableProcessors() / 2), new java.util.concurrent.ThreadFactory() {
                     private final java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
                     @Override public Thread newThread(Runnable r) {
-                        Thread t = new Thread(r, "furnace-light-pre-" + n.incrementAndGet());
+                        Thread t = new Thread(org.domi.furnace.server.sched.BackgroundPriority.lowered(r), "furnace-light-pre-" + n.incrementAndGet());
                         t.setDaemon(true);
                         t.setPriority(Thread.NORM_PRIORITY - 1);
                         return t;
