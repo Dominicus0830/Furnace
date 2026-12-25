@@ -165,9 +165,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (!hideExtra && r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.without(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
 
         // 메타는 0 으로 정한 내구도를 들고 있지만 스택에 넣으면 종류 기본값과 같아 사라진다(Paper applyComponents)
-        if ("0".equals(r.components().get("minecraft:damage")) && org.domi.furnace.api.item.ItemSupport.get().defaultComponentIds(r.type()).contains("minecraft:damage")) {
-            r = r.with(ItemComponents.DAMAGE, 0);
-        }
+        if ("0".equals(r.components().get("minecraft:damage"))) r = r.with(ItemComponents.DAMAGE, 0);
 
         r = finishApply(r);
         if (pdc.dirty()) r = r.withPersistentData(pdc::applyTo);
