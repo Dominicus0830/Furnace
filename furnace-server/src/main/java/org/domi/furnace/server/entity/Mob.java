@@ -330,7 +330,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         target.setOnGround(onGround());
         getSleepingPos().ifPresent(target::setSleepingPos);
         Rider holder = getLeashHolder();
-        copyOnConversion(target, preserveCanPickUpLoot);
+        copyOnConversion(target, preserveCanPickUpLoot, getTeam());
         if (!level.gameEvents().entityTransform(this, target, spawnReason)) return null;   // Paper EntityTransformEvent 취소(장비는 이미 옮겨진 채, Paper 와 같다)
         level.addFreshEntity(target);
         if (holder != null) target.setLeashedTo(holder, true);
@@ -350,7 +350,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     }
 
     /** 바닐라 ConversionType.convertCommon: 바뀐 몹에게 넘기는 것(흡수·효과·나이·이름·태그·팀 등). */
-    private void copyOnConversion(Mob target, boolean preserveCanPickUpLoot) {
+    void copyOnConversion(Mob target, boolean preserveCanPickUpLoot, org.domi.furnace.server.scores.PlayerTeam team) {
         target.setAbsorptionAmount(getAbsorptionAmount());
         for (var effect : java.util.List.copyOf(getActiveEffects())) {
             target.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(effect), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
@@ -377,10 +377,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
         target.portalCooldown = portalCooldown;
         target.setSilent(isSilent());
         for (String tag : getTags()) target.addTag(tag);
-        var team = getTeam();
-        if (team != null) {
+        if (team != null) {   // 팀은 바꾸기 전에 잡은 것 — 여럿으로 나뉠 때 옛 몹은 한 번만 빠진다
             level.scoreboard().addPlayerToTeam(target.uuid().toString(), team);
-            level.scoreboard().removePlayerFromTeam(uuid().toString(), team);
+            if (getTeam() == team) level.scoreboard().removePlayerFromTeam(uuid().toString(), team);
         }
         if (this instanceof Zombie from && from.canBreakDoors() && target instanceof Zombie to) to.setCanBreakDoors(true);
     }

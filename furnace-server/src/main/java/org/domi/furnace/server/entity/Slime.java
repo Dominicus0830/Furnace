@@ -134,16 +134,15 @@ public class Slime extends Mob implements Enemy {
             int newSize = size / 2;
             int count = level.gameEvents().slimeSplit(this, 2 + random.nextInt(3));   // Paper SlimeSplitEvent
             var children = new java.util.ArrayList<Slime>(count);
+            var team = getTeam();
+            if (getLeashHolder() != null) dropLeash(true, true);   // ConversionType.SPLIT_ON_DEATH
             for (int i = 0; i < count; i++) {
                 float ox = (i % 2 - 0.5F) * half;
                 float oz = (i / 2 - 0.5F) * half;
                 Slime child = (Slime) Entities.create(level, type.name());
                 if (child != null) {
-                    if (persistenceRequired) child.persistenceRequired = true;
+                    copyOnConversion(child, false, team);
                     child.aware = aware;
-                    child.setCustomName(getCustomName());
-                    child.setNoAi(isNoAi());
-                    child.setInvulnerable(isInvulnerable());
                     child.setSize(newSize, true);
                     child.moveTo(x() + ox, y() + 0.5, z() + oz, random.nextFloat() * 360.0F, 0.0F);
                     children.add(child);

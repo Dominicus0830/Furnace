@@ -321,9 +321,10 @@ d05c6c6521fe	eea4d1b768d6	옮김	사람	entity.ContainerEntity
 e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
 41bfd3a31f41	bd362ed58b25	옮김	사람	entity.Cow#interact
 4f90d4d128fb	9a31ebb2a15c	옮김	이름	entity.Creeper#doHurtTarget
-cd0ece788d25	49f6e5c7426a	옮김	이름	entity.Creeper#dropCustomDeathLoot
-0970bc3cbd0e	5e1c74607e55	옮김	이름	entity.Creeper#explodeCreeper
-66a4ab749ade	c030f2445a0d	옮김	사람	entity.Creeper#interact
+da875bde2f63	9a31ebb2a15c	옮김	사람	entity.Creeper#doHurtTarget
+cd0ece788d25	fda67d90fc95	옮김	사람	entity.Creeper#dropCustomDeathLoot
+0970bc3cbd0e	14627afdc27b	옮김	사람	entity.Creeper#explodeCreeper
+66a4ab749ade	c583afd5093a	옮김	사람	entity.Creeper#interact
 41231d1d97ab	41cf48b6b916	옮김	사람	entity.DispenserEquip#canTakeItem
 61a1f2bcc005	cef89be4e756	옮김	사람	entity.DispenserEquip#canTakeItem
 8a8844487cf8	89bdc9e8bc30	옮김	사람	entity.DispenserEquip#canTakeItem
@@ -381,19 +382,23 @@ bb49befc6d8d	447979f39873	옮김	이름	entity.EnderDragon#findClosestNode
 dc57bca7c39f	2dd53aff324a	옮김	이름	entity.EnderDragon#reallyHurt
 5bc884e12468	6a8e4c2af5b1	옮김	이름	entity.EnderDragon#tickDeath
 e039e08a043e	9e32fcce831e	옮김	이름	entity.EnderDragonPart#hurt
+03f03ab0c3c5	1e33e34ec812	옮김	사람	entity.Enderman
+763befa9f9a4	810fca158e2e	옮김	사람	entity.Enderman
 5673eabccf23	fc66c045b50e	옮김	이름	entity.Enderman#customServerAiStep
-7c83f2a3a5bf	c2868209ff3f	옮김	이름	entity.Enderman#dropCustomDeathLoot
+7383d0c59604	2493bcfdcd7b	옮김	사람	entity.Enderman#customServerAiStep
+7c83f2a3a5bf	57a197281eee	옮김	사람	entity.Enderman#dropCustomDeathLoot
 0089c7415ca8	50564221d6ed	옮김	사람	entity.Enderman#hurtByBody
-e2e7f6c80cab	5c662573f0bc	옮김	사람	entity.Enderman#hurtByBody
-5ccbafadb94b	7f1f36c119fa	옮김	이름	entity.Enderman#isLookingAtMe
+ece249eb389a	725a8eeabad6	옮김	사람	entity.Enderman#hurtByBody
 96d8e2cd074f	db5f78ffbfc1	옮김	이름	entity.Enderman#teleport
-5bacca36246a	0d1f33134472	옮김	이름	entity.Enderman$EndermanFreezeWhenLookedAt#canUse
-61683294a686	7832c5dc6b45	옮김	이름	entity.Enderman$EndermanLeaveBlockGoal#canUse
+ffe476c1f3d4	5f0fc41a8fc0	옮김	사람	entity.Enderman#vanillaLookingAtMe
+5bacca36246a	9120d002a472	옮김	사람	entity.Enderman$EndermanFreezeWhenLookedAt#canUse
+61683294a686	0cea90aa11c3	옮김	사람	entity.Enderman$EndermanLeaveBlockGoal#canUse
 1b2a315d441b	6437f3d3e9d7	옮김	이름	entity.Enderman$EndermanLookForPlayerGoal#<init>
-1335dc177bbe	53712c6339e5	옮김	이름	entity.Enderman$EndermanLookForPlayerGoal#canContinueToUse
-54fda5d36def	81408b5d92c9	옮김	이름	entity.Enderman$EndermanLookForPlayerGoal#canUse
-15f354e2c836	130b57af41c2	옮김	이름	entity.Enderman$EndermanLookForPlayerGoal#tick
-ded9b19dd7f3	a9e5f1acb738	옮김	이름	entity.Enderman$EndermanTakeBlockGoal#canUse
+7ee9f01e76c8	b7b206340b2c	옮김	사람	entity.Enderman$EndermanLookForPlayerGoal#<init>
+1335dc177bbe	439261c7d4cd	옮김	사람	entity.Enderman$EndermanLookForPlayerGoal#canContinueToUse
+54fda5d36def	3f3097cd34bb	옮김	사람	entity.Enderman$EndermanLookForPlayerGoal#canUse
+15f354e2c836	83511990b153	옮김	사람	entity.Enderman$EndermanLookForPlayerGoal#tick
+ded9b19dd7f3	58c95aacab70	옮김	사람	entity.Enderman$EndermanTakeBlockGoal#canUse
 569c520dfa91	796dc2433b48	옮김	사람	entity.Entities#create,entity.Entities#load
 5741c6edfa9a	504f18eb2c59	옮김	사람	entity.Entities#create,entity.Entities#load
 f4e5dda207cf	daa12117c60b	옮김	사람	entity.Entities#create,entity.Entities#load
@@ -944,9 +949,9 @@ a9ef63560f8d	4e5b499569fb	옮김	이름	entity.Skeleton#doFreezeConversion
 87e88c5503f5	e995fa17ac82	옮김	사람	entity.SkeletonHorse
 a19a316af043	ae9d52c8b786	옮김	사람	entity.SkeletonHorse
 73007c59d960	9efbd1d6e9a7	옮김	이름	entity.SkeletonHorse#getBreedOffspring
-016eecee357f	c5cc27bc1b43	옮김	이름	entity.Slime#dealDamage
-58bdb6bb4a6b	61619b887b0e	옮김	이름	entity.Slime#remove
-2c34b2babced	2b346babe781	옮김	이름	entity.Slime#tick
+016eecee357f	257b8344fdd7	옮김	사람	entity.Slime#dealDamage
+58bdb6bb4a6b	75008fcc570f	옮김	사람	entity.Slime#remove
+2c34b2babced	b1e5fca2ebc2	옮김	사람	entity.Slime#tick
 8c95695a71b1	4187b3c9f820	옮김	이름	entity.SmallFireball#onHitBlock
 331c0f58f5f0	e2406e943e1a	옮김	이름	entity.SmallFireball#onHitEntity
 11dca801e3b0	d94547c2805c	옮김	이름	entity.Sniffer#createAttributes
@@ -1044,16 +1049,20 @@ a5eedfcdbd30	8fb7091420e5	옮김	이름	entity.WalkAnimationState#position
 79cad68ddcd3	b3df301c1bf2	옮김	이름	entity.WalkAnimationState#speed
 51bcf51f6a74	0c84dd069f08	옮김	이름	entity.WalkAnimationState#update
 9861eb8f7815	b0cd46e75b16	옮김	이름	entity.WanderingTrader#mobInteract
-a1abd28d7a65	9bddd8e82a46	옮김	이름	entity.Warden#createAttributes
+a1abd28d7a65	36524d0e9970	옮김	사람	entity.Warden#createAttributes
 24159e9ed328	3020478441b5	옮김	이름	entity.Warden#customServerAiStep
+ea2709d99279	545a9df8e1df	옮김	사람	entity.Warden#customServerAiStep
 711280cc38c6	23fc5a1a9285	옮김	이름	entity.Warden#doHurtTarget
-7d6396029019	f4cb424a6716	옮김	사람	entity.Warden#hurtByBody
+ffd51099cd18	f6e0f82e2fb2	옮김	사람	entity.Warden#doHurtTarget
+0008823d2781	1fc7ab4d261c	옮김	사람	entity.Warden#isInvulnerableTo
 7e148b82fd46	9684da24c1cc	옮김	이름	entity.Warden#isInvulnerableTo
 4309f7b28690	a4a2d66fc4aa	옮김	사람	entity.WardenAi
 d87734871ccc	01df2feb032b	옮김	사람	entity.WardenAi
-ffcf4aa0326d	58c416fc4003	옮김	사람	entity.WardenAi#makeBrain
+e6767dd8297c	5270fe44cfc4	옮김	사람	entity.WardenAi
+ffcf4aa0326d	44fe97c86791	옮김	사람	entity.WardenAi#makeBrain
 421bbbc3eb6f	854491738437	옮김	이름	entity.WardenAi#onTargetInvalid
-b03e0dda1237	0cc64502d834	옮김	이름	entity.WardenSpawnTracker#getNearbyPlayers
+b521f9f1ed0a	5524509ad508	옮김	사람	entity.WardenAi#onTargetInvalid
+b03e0dda1237	ef6e3eee7b24	옮김	사람	entity.WardenSpawnTracker#getNearbyPlayers
 701bcc372684	0ac8c51ac9e3	옮김	사람	entity.WaterAnimal#getExperienceReward
 44880869dc41	d83ac1885c8b	옮김	이름	entity.WaterAnimal#handleAirSupply
 0391e2505a4d	3184de7e2e01	옮김	이름	entity.WindCharge#<clinit>
@@ -1221,6 +1230,7 @@ dfefcb683989	cbb2a09dad34	옮김	사람	entity.spawn.SpawnPlacements
 1c7159aa69d6	5c17a0e80096	옮김	사람	entity.spawn.SpawnPlacements#mob
 806927e893e3	2380ca3ede4b	옮김	주석	entity.spawn.SpawnPlacements#mob
 10b36986377e	91de0f8b83f3	옮김	주석	entity.spawn.SpawnPlacements#slime
+3e97b18fa7f2	d654b021315d	옮김	사람	entity.spawn.SpawnPlacements#slime
 a5c287981ace	f996bbdd064a	옮김	사람	entity.spawn.SpawnReason
 55bf70954767	a41ad64edf89	옮김	사람	item.DataComponents,entity.Consuming
 8809a99a9f04	a34fbf775d3e	옮김	사람	item.DataComponents,entity.Consuming
@@ -1310,6 +1320,7 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 4e150f1e243f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4ea0dd4a245c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5477af40d323	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5ccbafadb94b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5d90a15aa1b1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6224b3a124f0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6e3d85b033b8	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1317,6 +1328,7 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 761871cbdda7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 76e58a4c1a13	-	해당없음	사람	1.21.3 에서 사라져 정리함
 774adbbdea0e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7d6396029019	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7e2fd72c4c0f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7f11a53f572f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 82d5e76b4031	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1343,6 +1355,7 @@ cfc9d8f393e1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d24f92e5a5ce	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d8d38418e1a7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 daffa8bc362d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e2e7f6c80cab	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e7049abbbc81	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ead2991efbe1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 eb6f0cf714a2	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1363,7 +1376,7 @@ f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 208cc097a3f8	c194625640e4	해당없음	사람	클라이언트 화면에서만 쓴다
 284245a2621b	9bf4d442261a	해당없음	사람	클라이언트 화면에서만 쓴다
 2958201f4b68	1c2bbc9fc8c8	해당없음	사람	클라이언트 화면에서만 쓴다
-2f5861860e41	65b9e7b3a4f8	해당없음	사람	클라이언트 화면에서만 쓴다
+2f5861860e41	494593c3b683	해당없음	사람	클라이언트 화면에서만 쓴다
 37e1f20b060e	3c86af5df73d	해당없음	사람	클라이언트 화면에서만 쓴다
 41bb8856d805	645edaee3824	해당없음	사람	클라이언트 화면에서만 쓴다
 5fabe312c517	2e9a45e5f7a8	해당없음	사람	클라이언트 화면에서만 쓴다
