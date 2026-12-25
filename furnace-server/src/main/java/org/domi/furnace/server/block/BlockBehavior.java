@@ -53,7 +53,12 @@ public class BlockBehavior {
 
     public void updateIndirectNeighbourShapes(int state, BlockLevel level, Pos pos, int flags, int recursionLeft) {}
 
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {}
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {}
+
+    /** 갱신기가 부르는 입구. sourcePos 는 갱신을 일으킨 칸(한 칸만 알린 갱신이면 pos 자신 — 바닐라 1.21.3 은 좌표를 나르지 않는다)으로, 플러그인 블록만 쓴다. */
+    public void neighborChangedFrom(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved, Pos sourcePos) {
+        neighborChanged(state, level, pos, sourceBlock, orientation, moved);
+    }
 
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {}
 

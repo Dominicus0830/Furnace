@@ -7,6 +7,7 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.Shape;
@@ -82,7 +83,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
             if (B.block(level.getBlockState(pos)) == MOVING_PISTON) {
                 int s = isSourcePiston ? B.defaultState("minecraft:air") : B.updateFromNeighbourShapes(movedState, level, pos);
                 level.setBlock(pos, s, 3);
-                level.neighborChanged(pos, B.block(s), pos);
+                level.neighborChanged(pos, B.block(s), ExperimentalRedstoneUtils.initialOrientation(level, getMovementDirection(), -1));
             }
         }
     }
@@ -103,7 +104,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
                 } else {
                     if (WATERLOGGED.has(s) && WATERLOGGED.is(s)) s = WATERLOGGED.with(s, false);
                     level.setBlock(pos, s, 67);
-                    level.neighborChanged(pos, B.block(s), pos);
+                    level.neighborChanged(pos, B.block(s), ExperimentalRedstoneUtils.initialOrientation(level, getMovementDirection(), -1));
                 }
             }
         } else {

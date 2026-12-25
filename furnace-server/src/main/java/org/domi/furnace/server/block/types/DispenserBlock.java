@@ -2,6 +2,7 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.entity.ContainerBlockEntity;
 import org.domi.furnace.server.block.entity.BlockEntity;
 import org.domi.furnace.server.block.B;
@@ -66,7 +67,7 @@ public class DispenserBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         boolean signal = level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.above());
         boolean triggered = TRIGGERED.is(state);
         if (signal && !triggered) {

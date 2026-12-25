@@ -7,6 +7,7 @@ package org.domi.furnace.server.block;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.data.FeatureFlags;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,6 +15,10 @@ import org.slf4j.LoggerFactory;
 public final class NeighborUpdater {
 
     private static final Logger log = LoggerFactory.getLogger(NeighborUpdater.class);
+
+    /** 바닐라 Block.UPDATE_SKIP_SHAPE_UPDATE_ON_WIRE: 레드스톤 선에는 모양 갱신을 하지 않는다(실험 기능의 선 계산이 쓴다). */
+    public static final int SKIP_SHAPE_UPDATE_ON_WIRE = 128;
+    private static final int REDSTONE_WIRE = B.id("redstone_wire");
 
     private interface Entry {
         /** 한 걸음 실행. 더 할 것이 있으면 true. */
@@ -27,16 +32,16 @@ public final class NeighborUpdater {
         }
     }
 
-    private record SimpleNeighborUpdate(Pos pos, int block, Pos neighborPos) implements Entry {
+    private record SimpleNeighborUpdate(Pos pos, int block, Orientation orientation) implements Entry {
         public boolean runNext(BlockLevel level) {
-            executeUpdate(level, level.getBlockState(pos), pos, block, neighborPos, false);   // 실행 때 읽는다
+            executeUpdate(level, level.getBlockState(pos), pos, block, orientation, false, pos);   // 실행 때 읽는다
             return false;
         }
     }
 
-    private record FullNeighborUpdate(int state, Pos pos, int block, Pos neighborPos, boolean moved) implements Entry {
+    private record FullNeighborUpdate(int state, Pos pos, int block, Orientation orientation, boolean moved) implements Entry {
         public boolean runNext(BlockLevel level) {
-            executeUpdate(level, state, pos, block, neighborPos, moved);   // 요청 때 잡은 상태
+            executeUpdate(level, state, pos, block, orientation, moved, pos);   // 요청 때 잡은 상태
             return false;
         }
     }
@@ -45,20 +50,29 @@ public final class NeighborUpdater {
         private final Pos sourcePos;
         private final int sourceBlock;
         private final int skip;
+        private Orientation orientation;
         private int idx;
 
         /** from: 이어 갈 차례(처음이면 0). */
-        MultiNeighborUpdate(Pos sourcePos, int sourceBlock, int skip, int from) {
+        MultiNeighborUpdate(Pos sourcePos, int sourceBlock, int skip, Orientation orientation, int from) {
             this.sourcePos = sourcePos;
             this.sourceBlock = sourceBlock;
             this.skip = skip;
+            this.orientation = orientation;
             this.idx = from;
             if (Dir.UPDATE_ORDER[idx] == skip) idx++;
         }
 
         public boolean runNext(BlockLevel level) {
-            Pos p = sourcePos.relative(Dir.UPDATE_ORDER[idx++]);
-            executeUpdate(level, level.getBlockState(p), p, sourceBlock, sourcePos, false);
+            int d = Dir.UPDATE_ORDER[idx++];
+            Pos p = sourcePos.relative(d);
+            int state = level.getBlockState(p);
+            Orientation o = null;
+            if (FeatureFlags.redstoneExperiments()) {
+                if (orientation == null) orientation = ExperimentalRedstoneUtils.initialOrientation(level, skip < 0 ? -1 : Dir.opposite(skip), -1);
+                o = orientation.withFront(d);
+            }
+            executeUpdate(level, state, p, sourceBlock, o, false, sourcePos);
             if (idx < 6 && Dir.UPDATE_ORDER[idx] == skip) idx++;
             return idx < 6;
         }
@@ -88,26 +102,26 @@ public final class NeighborUpdater {
         }
     }
 
-    public void neighborChanged(Pos pos, int block, Pos fromPos) {
+    public void neighborChanged(Pos pos, int block, Orientation orientation) {
         if (!begin()) {
-            addAndRun(pos, new SimpleNeighborUpdate(pos, block, fromPos));
+            addAndRun(pos, new SimpleNeighborUpdate(pos, block, orientation));
             return;
         }
         try {
-            executeUpdate(level, level.getBlockState(pos), pos, block, fromPos, false);
+            executeUpdate(level, level.getBlockState(pos), pos, block, orientation, false, pos);
             drain();
         } finally {
             end();
         }
     }
 
-    public void neighborChanged(int state, Pos pos, int block, Pos fromPos, boolean moved) {
+    public void neighborChanged(int state, Pos pos, int block, Orientation orientation, boolean moved) {
         if (!begin()) {
-            addAndRun(pos, new FullNeighborUpdate(state, pos, block, fromPos, moved));
+            addAndRun(pos, new FullNeighborUpdate(state, pos, block, orientation, moved));
             return;
         }
         try {
-            executeUpdate(level, state, pos, block, fromPos, moved);
+            executeUpdate(level, state, pos, block, orientation, moved, pos);
             drain();
         } finally {
             end();
@@ -115,21 +129,24 @@ public final class NeighborUpdater {
     }
 
     /** skipDir < 0 이면 건너뛰는 방향 없음. */
-    public void updateNeighborsAtExceptFromFacing(Pos pos, int block, int skipDir) {
+    public void updateNeighborsAtExceptFromFacing(Pos pos, int block, int skipDir, Orientation orientation) {
         if (!begin()) {
-            addAndRun(pos, new MultiNeighborUpdate(pos, block, skipDir, 0));
+            addAndRun(pos, new MultiNeighborUpdate(pos, block, skipDir, orientation, 0));
             return;
         }
         try {
+            // 레드스톤 실험 기능이면 처음 요청 때 방향을 뽑는다(난수 한 번 — 이웃이 모두 반응 없어도 바닐라처럼 쓴다)
+            boolean experiments = FeatureFlags.redstoneExperiments();
+            if (experiments && orientation == null) orientation = ExperimentalRedstoneUtils.initialOrientation(level, skipDir < 0 ? -1 : Dir.opposite(skipDir), -1);
             boolean watched = level.gameEvents().wantsBlockPhysics();
             for (int i = 0; i < 6; i++) {
                 int d = Dir.UPDATE_ORDER[i];
                 if (d == skipDir) continue;
                 int s = level.getBlockState(pos.x() + Dir.DX[d], pos.y() + Dir.DY[d], pos.z() + Dir.DZ[d]);
                 if (!watched && inert(s, BlockBehaviors.NEIGHBOR_INERT)) continue;
-                executeUpdate(level, s, pos.relative(d), block, pos, false);
+                executeUpdate(level, s, pos.relative(d), block, experiments ? orientation.withFront(d) : null, false, pos);
                 if (!addedThisLayer.isEmpty()) {   // 새 요청이 먼저다 — 남은 방향은 스택 맨 아래에 두고 이어 간다
-                    if (hasNext(i + 1, skipDir)) stack.push(new MultiNeighborUpdate(pos, block, skipDir, i + 1));
+                    if (hasNext(i + 1, skipDir)) stack.push(new MultiNeighborUpdate(pos, block, skipDir, orientation, i + 1));
                     drain();
                     return;
                 }
@@ -232,18 +249,19 @@ public final class NeighborUpdater {
     /** executeShapeUpdate: 그 칸의 updateShape 결과로 updateOrDestroy. */
     public static void executeShapeUpdate(BlockLevel level, int dir, int neighborState, Pos pos, Pos neighborPos, int flags, int recursionLeft) {
         int state = level.getBlockState(pos);
+        if ((flags & SKIP_SHAPE_UPDATE_ON_WIRE) != 0 && B.is(state, REDSTONE_WIRE)) return;
         var events = level.gameEvents();
         if (events.wantsBlockPhysics() && !events.blockPhysics(level.dimension(), pos, state, neighborPos, B.block(neighborState))) return;   // 플러그인 BlockPhysicsEvent 취소
         int newState = BlockBehaviors.at(level, pos, state).updateShape(state, dir, neighborState, level, pos, neighborPos);
         B.updateOrDestroy(state, newState, level, pos, flags, recursionLeft);
     }
 
-    /** executeUpdate: neighborChanged 호출. */
-    public static void executeUpdate(BlockLevel level, int state, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    /** executeUpdate: neighborChanged 호출. sourcePos 는 플러그인에게 알리는 원천 칸 — Paper 처럼 한 칸만 알린 갱신이면 pos 자신이다. */
+    public static void executeUpdate(BlockLevel level, int state, Pos pos, int sourceBlock, Orientation orientation, boolean moved, Pos sourcePos) {
         var events = level.gameEvents();
         if (events.wantsBlockPhysics() && !events.blockPhysics(level.dimension(), pos, state, sourcePos, sourceBlock)) return;   // 플러그인 BlockPhysicsEvent 취소
         BlockBehavior b = BlockBehaviors.at(level, pos, state);
         var hook = VanillaBlockHooks.of(b, state);
-        if (hook == null || !hook.neighborChanged(level, pos, state, sourcePos)) b.neighborChanged(state, level, pos, sourceBlock, sourcePos, moved);
+        if (hook == null || !hook.neighborChanged(level, pos, state, sourcePos)) b.neighborChangedFrom(state, level, pos, sourceBlock, orientation, moved, sourcePos);
     }
 }

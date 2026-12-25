@@ -356,11 +356,12 @@ public interface ChunkInternals {
     /** 그 칸부터 (a, b, c) 칸까지(같은 청크 안)의 기다리는 블록 이벤트를 버린다(바닐라 clearBlockEvents). */
     int EFFECT_CLEAR_BLOCK_EVENTS = 20;
     /**
-     * 바닐라 갱신기({@code Level.neighborUpdater})에 넣는 넷 — 갱신이 도는 중이면 그 차례 뒤에 서고, 플러그인 BlockPhysicsEvent 를 거친다. 방향은 {@code Direction.ordinal}.
+     * 바닐라 갱신기({@code Level.neighborUpdater})에 넣는 넷 — 갱신이 도는 중이면 그 차례 뒤에 서고, 플러그인 BlockPhysicsEvent 를 거친다. 방향은 {@code Direction.ordinal},
+     * 갱신이 나르는 방향(Orientation)은 번호 + 1(없으면 0).
      * <ul>
-     *   <li>UPDATER_NEIGHBORS(a 원천 블록, b 건너뛸 방향 또는 -1): updateNeighborsAtExceptFromFacing</li>
-     *   <li>UPDATER_NEIGHBOR(a 원천 블록, other 원천 칸): neighborChanged(pos, block, from) — 그 칸의 상태는 차례가 왔을 때 읽는다</li>
-     *   <li>UPDATER_NEIGHBOR_STATE(a 상태, b 원천 블록, c 피스톤 1/0, other 원천 칸): neighborChanged(state, pos, block, from, moved)</li>
+     *   <li>UPDATER_NEIGHBORS(a 원천 블록, b 건너뛸 방향 또는 -1, c 방향): updateNeighborsAtExceptFromFacing</li>
+     *   <li>UPDATER_NEIGHBOR(a 원천 블록, c 방향): neighborChanged(pos, block, orientation) — 그 칸의 상태는 차례가 왔을 때 읽는다</li>
+     *   <li>UPDATER_NEIGHBOR_STATE(a 상태, b 원천 블록, c 방향 × 2 + 피스톤 1/0): neighborChanged(state, pos, block, orientation, moved)</li>
      *   <li>UPDATER_SHAPE(a 이웃 상태, b 플래그, c 남은 깊이 × 8 + 방향, other 이웃 칸): shapeUpdate</li>
      * </ul>
      */

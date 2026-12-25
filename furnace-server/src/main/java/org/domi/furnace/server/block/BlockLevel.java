@@ -115,13 +115,18 @@ public interface BlockLevel {
 
     // ------------------------------------------------------------------ 이웃·모양 갱신
 
-    void updateNeighborsAt(Pos pos, int sourceBlock);
+    default void updateNeighborsAt(Pos pos, int sourceBlock) {
+        updateNeighborsAt(pos, sourceBlock, ExperimentalRedstoneUtils.initialOrientation(this, -1, -1));
+    }
 
-    void updateNeighborsAtExceptFromFacing(Pos pos, int sourceBlock, int skipDir);
+    /** orientation 은 레드스톤 실험 기능이 켜졌을 때만 있다(아니면 null — {@link ExperimentalRedstoneUtils}). */
+    void updateNeighborsAt(Pos pos, int sourceBlock, Orientation orientation);
 
-    void neighborChanged(Pos pos, int sourceBlock, Pos fromPos);
+    void updateNeighborsAtExceptFromFacing(Pos pos, int sourceBlock, int skipDir, Orientation orientation);
 
-    void neighborChanged(int state, Pos pos, int sourceBlock, Pos fromPos, boolean moved);
+    void neighborChanged(Pos pos, int sourceBlock, Orientation orientation);
+
+    void neighborChanged(int state, Pos pos, int sourceBlock, Orientation orientation, boolean moved);
 
     void neighborShapeChanged(int dir, int neighborState, Pos pos, Pos neighborPos, int flags, int recursionLeft);
 

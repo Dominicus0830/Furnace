@@ -8,6 +8,7 @@ import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.entity.ItemStack;
@@ -28,8 +29,8 @@ public class TntBlock extends BlockBehavior {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
-        if (level.hasNeighborSignal(pos) && allow(level, pos, "REDSTONE", null, sourcePos)) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
+        if (level.hasNeighborSignal(pos) && allow(level, pos, "REDSTONE", null, null)) {
             prime(level, pos, redstone(level, pos, state));
             level.removeBlock(pos, false);
         }

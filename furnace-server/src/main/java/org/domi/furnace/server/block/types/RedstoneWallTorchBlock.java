@@ -5,6 +5,8 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 
@@ -28,6 +30,11 @@ public class RedstoneWallTorchBlock extends RedstoneTorchBlock {
     public int getStateForPlacement(PlaceContext ctx) {
         int s = B.behavior(B.defaultState(WALL_TORCH)).getStateForPlacement(ctx);
         return s < 0 ? -1 : WallTorchBlock.FACING.with(defaultState(), WallTorchBlock.FACING.valueName(s));
+    }
+
+    @Override
+    protected Orientation randomOrientation(BlockLevel level, int state) {
+        return ExperimentalRedstoneUtils.initialOrientation(level, Dir.opposite(WallTorchBlock.facing(state)), Dir.UP);
     }
 
     @Override
