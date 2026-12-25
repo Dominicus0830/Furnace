@@ -157,12 +157,7 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 }
                 boolean add = LootJson.bool(o, "add", false);
                 yield (s, c) -> {
-                    if (s.is("minecraft:book")) {
-                        Object ench = s.get(Enchantments.ENCHANTMENTS);
-                        s = s.transmute("minecraft:enchanted_book");
-                        s.remove(Enchantments.ENCHANTMENTS);
-                        s.set(Enchantments.STORED, ench);
-                    }
+                    if (s.is("minecraft:book")) s = s.transmute("minecraft:enchanted_book");   // 마법은 저장 마법 칸에만 더한다
                     String comp = s.is("minecraft:enchanted_book") ? Enchantments.STORED : Enchantments.ENCHANTMENTS;
                     Map<String, Integer> levels = new LinkedHashMap<>(Enchantments.levels(s, comp));
                     for (var x : map.entrySet()) {

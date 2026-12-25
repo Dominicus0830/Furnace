@@ -82,7 +82,8 @@ public final class RecipeCommands {
 
     private static int take(CommandSource source, Collection<Player> targets, Collection<ResourceId> recipes) throws CommandSyntaxException {
         int count = 0;
-        for (Player p : targets) count += p.resetRecipes(recipes);
+        RecipeManager rm = source.getServer().recipes();
+        for (Player p : targets) count += p.resetRecipes(recipes, rm);
         if (count == 0) throw ERROR_TAKE_FAILED.create();
         report(source, "take", targets, recipes.size());
         return count;

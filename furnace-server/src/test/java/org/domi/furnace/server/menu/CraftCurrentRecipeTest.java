@@ -35,7 +35,7 @@ class CraftCurrentRecipeTest {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("oak_planks.json"),
                 "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"building\",\"group\":\"planks\","
-                + "\"ingredients\":[{\"item\":\"minecraft:oak_log\"}],\"result\":{\"count\":4,\"id\":\"minecraft:oak_planks\"}}");
+                + "\"ingredients\":[\"minecraft:oak_log\"],\"result\":{\"count\":4,\"id\":\"minecraft:oak_planks\"}}");
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));

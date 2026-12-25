@@ -1,6 +1,6 @@
 // 레시피 매니저(바닐라 RecipeManager) — 데이터 팩 recipe/ 를 읽는다. 순서는 바닐라와 같다:
-// 파일 id 순(TreeMap)으로 HashMap 에 넣은 뒤 그 HashMap 순서 그대로(ResourceId.hashCode = 바닐라 ResourceLocation.hashCode).
-// update_recipes 본문은 읽을 때 한 번 만들어 둔다(1,290개 ≈ 108KB 를 접속마다 다시 만들지 않는다).
+// 1.21.3 부터 레시피 표의 순서는 파일 id 순(TreeMap: 경로, 이름공간)이다. 첫 일치·석재 절단기 버튼·레시피 표시 번호가 이 순서를 따른다.
+// update_recipes 본문과 표시 정보는 표를 만들 때 한 번만 만든다.
 package org.domi.furnace.server.recipe;
 
 import com.google.gson.JsonObject;
@@ -35,8 +35,7 @@ public final class RecipeManager {
         "minecraft:crafting_special_firework_rocket", "minecraft:crafting_special_firework_star",
         "minecraft:crafting_special_firework_star_fade", "minecraft:crafting_special_tippedarrow",
         "minecraft:crafting_special_bannerduplicate", "minecraft:crafting_special_shielddecoration",
-        "minecraft:crafting_special_shulkerboxcoloring", "minecraft:crafting_special_suspiciousstew",
-        "minecraft:crafting_special_repairitem", "minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
+        "minecraft:crafting_transmute", "minecraft:crafting_special_repairitem", "minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
         "minecraft:campfire_cooking", "minecraft:stonecutting", "minecraft:smithing_transform", "minecraft:smithing_trim",
         "minecraft:crafting_decorated_pot");
 
@@ -53,7 +52,7 @@ public final class RecipeManager {
         return serializer; // smelting·blasting·smoking·campfire_cooking·stonecutting
     }
 
-    /** 제작대 레시피 하나(id + 레시피). */
+    /** 레시피 하나(id + 레시피) — 제작대와 조합법 책 놓기가 쓴다. */
     public record CraftingEntry(ResourceId id, Recipe recipe) {
         public boolean isSpecial() { return recipe.isSpecial(); }
     }
@@ -61,7 +60,9 @@ public final class RecipeManager {
     /** 한 시점의 레시피 표와 거기서 만든 색인·네트워크 본문. 바꿀 때마다 새로 만들어 통째로 바꿔 끼운다(읽는 쪽은 락이 없다). */
     private static final class State {
         final Map<ResourceId, Recipe> byName;
-        final byte[] networkBody;
+        private volatile byte[] networkBody;
+        private volatile Displays displays;
+        private final RecipeContext ctx;
         final List<CraftingEntry> crafting;
         final List<StonecuttingEntry> stonecutting;
         final List<SmithingEntry> smithing;
@@ -87,16 +88,82 @@ public final class RecipeManager {
             Map<String, List<CookingEntry>> ck = new HashMap<>();
             for (var e : byName.entrySet()) if (e.getValue() instanceof Recipe.Cooking r) ck.computeIfAbsent(r.type(), k -> new ArrayList<>()).add(new CookingEntry(e.getKey(), r));
             this.cooking = ck;
-            // update_recipes: 칸이 받는 재료 묶음 표 + 석재 절단기 목록. TODO(1.21.3 레시피 묶음): 아직 둘 다 비어 있다
-            ByteBuf buf = Unpooled.buffer(2);
-            Types.writeVarInt(buf, 0);
-            Types.writeVarInt(buf, 0);
-            byte[] body = new byte[buf.readableBytes()];
+            this.ctx = ctx;
+        }
+
+        /** 바닐라 finalizeRecipeLoading 의 표시 목록(unpackRecipeInfo): 레시피 순서대로 번호를 매긴다. 처음 쓸 때 만든다. */
+        Displays displays() {
+            Displays d = displays;
+            if (d != null) return d;
+            synchronized (this) {
+                if ((d = displays) != null) return d;
+                List<RecipeDisplays.Entry> all = new ArrayList<>();
+                Map<ResourceId, Integer> byRecipe = new HashMap<>();
+                Map<String, Integer> groups = new HashMap<>();
+                for (var e : byName.entrySet()) {
+                    Recipe r = e.getValue();
+                    String group = r.group();
+                    int g = group.isEmpty() ? -1 : groups.computeIfAbsent(group, k -> groups.size());
+                    RecipeDisplay display = RecipeDisplays.display(r, ctx);
+                    if (display == null) continue;
+                    byRecipe.put(e.getKey(), all.size());
+                    all.add(new RecipeDisplays.Entry(all.size(), e.getKey(), display, g, RecipeDisplays.category(r),
+                            r.isSpecial() ? null : RecipeDisplays.requirements(r, ctx), r.showNotification()));
+                }
+                return displays = new Displays(List.copyOf(all), byRecipe);
+            }
+        }
+
+        /** update_recipes 본문: 칸이 받는 재료 묶음 표(RecipePropertySet) + 석재 절단기 목록(재료, 결과 표시). */
+        byte[] networkBody() {
+            byte[] body = networkBody;
+            if (body != null) return body;
+            Map<String, java.util.TreeSet<Integer>> sets = new LinkedHashMap<>();
+            for (String key : PROPERTY_SETS) sets.put(key, new java.util.TreeSet<>());
+            for (SmithingEntry e : smithing) {
+                if (RecipeDisplays.impossible(e.recipe(), ctx)) continue;
+                addItems(sets.get("minecraft:smithing_template"), e.recipe().template());
+                addItems(sets.get("minecraft:smithing_base"), e.recipe().base());
+                addItems(sets.get("minecraft:smithing_addition"), e.recipe().addition());
+            }
+            String[][] cooked = {{"minecraft:smelting", "minecraft:furnace_input"}, {"minecraft:blasting", "minecraft:blast_furnace_input"},
+                    {"minecraft:smoking", "minecraft:smoker_input"}, {"minecraft:campfire_cooking", "minecraft:campfire_input"}};
+            for (String[] c : cooked) {
+                for (CookingEntry e : cooking.getOrDefault(c[0], List.of())) {
+                    if (!RecipeDisplays.impossible(e.recipe(), ctx)) addItems(sets.get(c[1]), e.recipe().ingredient());
+                }
+            }
+            ByteBuf buf = Unpooled.buffer();
+            Types.writeVarInt(buf, sets.size());
+            for (var e : sets.entrySet()) {
+                Types.writeString(buf, e.getKey());
+                Types.writeVarInt(buf, e.getValue().size());
+                for (int id : e.getValue()) Types.writeVarInt(buf, id);
+            }
+            List<StonecuttingEntry> cuts = stonecutting.stream().filter(e -> !RecipeDisplays.impossible(e.recipe(), ctx)).toList();
+            Types.writeVarInt(buf, cuts.size());
+            for (StonecuttingEntry e : cuts) {
+                e.recipe().ingredient().writeContents(buf, ctx);
+                new SlotDisplay.Stack(e.recipe().result().stack(ctx)).write(buf);
+            }
+            body = new byte[buf.readableBytes()];
             buf.readBytes(body);
             buf.release();
-            this.networkBody = body;
+            return networkBody = body;
+        }
+
+        private void addItems(java.util.Set<Integer> set, Ingredient i) {
+            if (i.isEmpty()) return;
+            for (int id : i.itemIds(ctx)) set.add(id);
         }
     }
+
+    private record Displays(List<RecipeDisplays.Entry> all, Map<ResourceId, Integer> byRecipe) { }
+
+    /** 바닐라 RecipePropertySet 7종(클라이언트가 칸에 놓을 수 있는 아이템을 안다). */
+    private static final List<String> PROPERTY_SETS = List.of("minecraft:smithing_base", "minecraft:smithing_template",
+            "minecraft:smithing_addition", "minecraft:furnace_input", "minecraft:blast_furnace_input", "minecraft:smoker_input",
+            "minecraft:campfire_input");
 
     private volatile State state;
     private final RecipeContext ctx;
@@ -156,8 +223,8 @@ public final class RecipeManager {
     }
 
     public static RecipeManager load(ResourceManager rm, RecipeContext ctx) {
-        // 바닐라 SimpleJsonResourceReloadListener.scanDirectory → HashMap(파일 id 순으로 put)
-        Map<ResourceId, JsonObject> prepared = new HashMap<>();
+        // 바닐라 RecipeManager.prepare: SortedMap(파일 id 순)
+        Map<ResourceId, JsonObject> prepared = new java.util.TreeMap<>();
         String prefix = "recipe/";
         for (var e : rm.listResources("recipe", id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
@@ -177,6 +244,9 @@ public final class RecipeManager {
             } catch (RuntimeException ex) {
                 log.error("Parsing error loading recipe {}", e.getKey(), ex);
             }
+        }
+        for (var e : byName.entrySet()) {
+            if (RecipeDisplays.impossible(e.getValue(), ctx)) log.warn("Recipe {} can't be placed due to empty ingredients and will be ignored", e.getKey());
         }
         log.info("Loaded {} recipes", byName.size());
         return new RecipeManager(byName, ctx, loadTrims(rm), json);
@@ -208,12 +278,11 @@ public final class RecipeManager {
         return file.withPath(file.path().substring(dir.length() + 1, file.path().length() - ".json".length()));
     }
 
-    /** 바닐라 getRecipesFor(SMITHING, input): 맞는 레시피를 결과 번역 키 순(같으면 맵 순서)으로. */
+    /** 바닐라 getRecipesFor(SMITHING, input): 맞는 레시피를 레시피 표 순서로(첫째가 쓰인다). */
     public List<SmithingEntry> findSmithing(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
             org.domi.furnace.server.entity.ItemStack a) {
         List<SmithingEntry> out = new ArrayList<>();
         for (SmithingEntry e : state.smithing) if (e.recipe().matches(t, b, a, ctx)) out.add(e);
-        out.sort(java.util.Comparator.comparing(e -> descriptionId(e.recipe().sortItem())));
         return out;
     }
 
@@ -262,19 +331,16 @@ public final class RecipeManager {
         return null;
     }
 
-    /**
-     * 바닐라 getRecipesFor(STONECUTTING, input): 재료가 맞는 레시피를 결과 아이템의 번역 키(getDescriptionId) 순으로(같으면 레시피 맵 순서).
-     */
     /** 이 이름의 석재 절단 레시피(없으면 null). */
     public StonecuttingEntry stonecutting(String id) {
         for (StonecuttingEntry e : state.stonecutting) if (e.id().toString().equals(id)) return e;
         return null;
     }
 
+    /** 바닐라 stonecutterRecipes().selectByInput: 재료가 맞는 레시피를 레시피 표 순서로 — 클라이언트 버튼 번호와 같아야 한다. */
     public List<StonecuttingEntry> findStonecutting(org.domi.furnace.server.entity.ItemStack input) {
         List<StonecuttingEntry> out = new ArrayList<>();
         for (StonecuttingEntry e : state.stonecutting) if (e.recipe().ingredient().test(input, ctx)) out.add(e);
-        out.sort(java.util.Comparator.comparing(e -> descriptionId(e.recipe().result().item())));
         return out;
     }
 
@@ -298,5 +364,21 @@ public final class RecipeManager {
     }
 
     /** update_recipes 본문(재료 묶음 표 + 석재 절단기 목록). */
-    public byte[] networkBody() { return state.networkBody; }
+    public byte[] networkBody() { return state.networkBody(); }
+
+    /** 표시 전체(번호 순). */
+    public List<RecipeDisplays.Entry> displays() { return state.displays().all(); }
+
+    /** 번호의 표시(범위 밖이면 null). */
+    public RecipeDisplays.Entry display(int id) {
+        List<RecipeDisplays.Entry> all = state.displays().all();
+        return id >= 0 && id < all.size() ? all.get(id) : null;
+    }
+
+    /** 이 레시피의 표시(특수 제작처럼 없으면 null). */
+    public RecipeDisplays.Entry displayOf(ResourceId recipe) {
+        Displays d = state.displays();
+        Integer n = d.byRecipe().get(recipe);
+        return n == null ? null : d.all().get(n);
+    }
 }
