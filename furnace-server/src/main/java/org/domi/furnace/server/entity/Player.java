@@ -723,7 +723,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * ServerPlayer.startRiding. 그 자리에서 탈것 위로 옮기고 보정 텔레포트를 보낸 뒤 탈것의 상태 효과를 알린다
+     * ServerPlayer.startRiding. 바닐라처럼 그 자리에서 탈것 위로 옮기고 보정 텔레포트를 보낸다. 플레이어 위에 타면 탈것의 상태 효과도 알린다
      * (엔티티 탈것의 효과는 추적기가 보는 사람 모두에게 이미 보낸다).
      */
     @Override
@@ -747,6 +747,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     @Override public void setDismountReason(org.domi.furnace.api.event.entity.DismountReason reason) { dismountReason = reason; }
 
+    private static final double[] DISMOUNTING = new double[0];
+    /** 내림 이벤트 동안만 non-null: 그사이 요청된 보정 텔레포트 목적지(없으면 {@link #DISMOUNTING}). region 스레드 전용. */
+    private double[] dismountCorrection;
+
     /**
      * ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo: 내릴 자리로 옮기기만 한다. 클라이언트에는 탈것의 승객 목록이
      * 바뀐 것을 알린 바로 뒤에 {@link #resyncPosition} 이 지금 자리를 보낸다(ServerEntity.sendChanges).
@@ -754,14 +758,26 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     @Override
     public void stopRiding() {
         Rider v = vehicle;
-        Entity.unlinkVehicle(this);
+        double[] before = dismountCorrection;
+        dismountCorrection = DISMOUNTING;
+        double[] moved;
+        try {
+            Entity.unlinkVehicle(this);
+        } finally {
+            moved = dismountCorrection;
+            dismountCorrection = before;
+        }
         if (v == null || v == vehicle) return;
         if (v instanceof Player vp) {
             for (var e : vp.vitals().activeEffects()) send(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(vp.entityId(), e.effect().registryId()));
         }
         Vec3 p = Entity.dismountSpot(this, v);
+        // 내림 이벤트에서 플러그인이 플레이어를 옮기고 탈것을 지웠으면(GSit) 바닐라처럼 옮긴 자리에서 내린다 — 보정 텔레포트는 연결 스레드가 나중에 반영한다
+        if (moved != DISMOUNTING && v.isRemoved()) p = new Vec3(moved[0], Math.max(moved[1], v.y()), moved[2]);
         pending = null;
         setRidingPos(p.x(), p.y(), p.z());
+        // 내림 이벤트에서 옮긴 것보다 내릴 자리가 나중이다 — 아직 반영되지 않은 그 텔레포트를 내릴 자리로 덮는다
+        if (moved != DISMOUNTING && !isDisconnected()) teleportTo(p.x(), p.y(), p.z());
     }
 
     /**
@@ -2363,7 +2379,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void timeEntitySatOnShoulder(long t) { synchronized (shoulderLock) { timeEntitySatOnShoulder = t; } }
 
-    private static boolean shoulderDiffers(org.domi.furnace.server.net.io.nbt.NbtCompound a, org.domi.furnace.server.net.io.nbt.NbtCompound b) {
+    public static boolean shoulderDiffers(org.domi.furnace.server.net.io.nbt.NbtCompound a, org.domi.furnace.server.net.io.nbt.NbtCompound b) {
         boolean ea = a == null || a.tags().isEmpty(), eb = b == null || b.tags().isEmpty();
         return !(ea && eb) && a != b;
     }
@@ -2393,6 +2409,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** ServerPlayer.updateOptions: 스킨 부위 비트와 주 손(0 왼손, 1 오른손). */
     public void setMainArm(int arm) { mainArm = (byte) (arm == 0 ? 0 : 1); }
+    public byte skinParts() { return skinParts; }
+    public void setSkinParts(int parts) { skinParts = (byte) parts; }
+    /** 플러그인의 entityData 어깨 칸 쓰기(Paper 처럼 값만 바꾼다 — 비우면 어깨의 앵무새는 되돌아오지 않는다). */
+    public void nmsShoulder(boolean left, org.domi.furnace.server.net.io.nbt.NbtCompound t) { if (left) setShoulderLeft(t); else setShoulderRight(t); }
 
     public void clientOptions(int skinParts, int mainArm) {
         this.skinParts = (byte) skinParts;
@@ -3961,6 +3981,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 서버 보정 텔레포트(이동 검증 되돌림 등) — 플러그인 이벤트를 거치지 않는다(취소되면 클라이언트와 위치가 영구히 어긋난다). */
     public void correctTo(double x, double y, double z, float yaw, float pitch) {
+        if (dismountCorrection != null) dismountCorrection = new double[] {x, y, z};
         var t = teleporter;
         if (t != null) t.accept(new double[] {x, y, z, yaw, pitch});
     }

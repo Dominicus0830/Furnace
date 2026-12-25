@@ -90,6 +90,9 @@ public enum ConfigFormat {
         };
     }
 
+    /** Bukkit {@code YamlConfiguration} 모양의 YAML: 목록의 "-" 를 키와 같은 칸에 둔다(Paper 가 저장한 파일과 같게). */
+    public static String writeBukkitYaml(ConfigSection section) { return YamlWriter.write(writable(section), 0); }
+
     /** 쓰기용: 불투명 값({@link ConfigSection.Opaque})이 있으면 그 순간의 저장 꼴로 바꾼 사본(원본 트리는 읽기만 한다). */
     private static ConfigSection writable(ConfigSection section) { return section.hasOpaque() ? section.lowered() : section; }
 

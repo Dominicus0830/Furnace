@@ -1,0 +1,12 @@
+{
+  "name": "patpat",
+  "plugins": ["patpat"],
+  "steps": [
+    {"register": ["patpat:hello", "patpat:pat_entity_s2c", "patpat:pat_entity"]},
+    {"chat": "/patpat", "wait": 2500},
+    {"chat": "/patpat list"},
+    {"chat": "/patpat reload"},
+    {"chat": "/patpat version"},
+    {"console": "summon pig 2.5 -60 0.5 {NoAI:1b}"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "simplelogin",
+  "plugins": ["simple-login"],
+  "setup": ["op Tester"],
+  "steps": [
+    {"chat": "/register abc12345 abc12345", "wait": 3000},
+    {"chat": "/changepass abc12345 xyz12345", "wait": 3000},
+    {"quit": "Tester", "wait": 2000},
+    {"join": "Tester", "wait": 5000},
+    {"chat": "/plugins"},
+    {"move": "forward", "ms": 1000},
+    {"chat": "/login wrong"},
+    {"chat": "/login xyz12345", "wait": 3000},
+    {"move": "forward", "ms": 1000}
+  ]
+}

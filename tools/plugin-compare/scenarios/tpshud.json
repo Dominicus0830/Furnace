@@ -1,0 +1,9 @@
+{
+  "name": "tpshud",
+  "plugins": ["tps-hud"],
+  "steps": [
+    {"register": ["tpshud:tps", "tpshud:handshake"], "wait": 2000},
+    {"payload": {"channel": "tpshud:handshake"}, "wait": 5000},
+    {"chat": "/version tps-hud"}
+  ]
+}

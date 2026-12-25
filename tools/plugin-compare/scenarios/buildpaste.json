@@ -1,0 +1,17 @@
+{
+  "name": "buildpaste",
+  "plugins": ["buildpaste"],
+  "steps": [
+    {"chat": "/buildpaste", "wait": 2500},
+    {"chat": "/pos1"},
+    {"console": "setblock 3 -60 3 stone"},
+    {"chat": "/pos2"},
+    {"chat": "/undopaste"},
+    {"chat": "/selector"},
+    {"chat": "/removepos"},
+    {"chat": "/buildplacer"},
+    {"chat": "/bindbuild"},
+    {"chat": "/construct"},
+    {"complete": "/buildpaste "}
+  ]
+}

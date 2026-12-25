@@ -30,6 +30,7 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
 - 라이브러리·바닐라 파일은 `~/.cache/furnace-plugin-compare` 를 같이 쓴다(`--cache`). Maven Central 이 429 를 주면 플러그인 어댑터가 깨져 헛 차이가 나온다. 경고가 보이면 캐시를 채우고 다시 돌린다.
 - 도는 중에 Furnace jar 를 다시 만들지 않는다. 시나리오를 동시에 두 개 돌리지 않는다(포트가 겹친다).
 - 기동 로그의 "moved too quickly"(Paper 만)와 worldgen 설정 오류 줄은 봇·시험 설정 때문이라 결함이 아니다.
+- `register` 단계: 그 채널들을 `minecraft:register` 로 알린다(클라이언트 모드 짝 플러그인). `payload` 단계: `{"channel": "ns:name", "hex": "…"}` 를 보낸다. 받은 플러그인 메시지는 `payload` 칸에 남는다.
 - `move` 단계: `{"move": "forward", "ms": 1000}` — 봇이 그 키(이름이나 목록)를 `ms` 동안 누른다.
 
 ## 다른 버전 접속

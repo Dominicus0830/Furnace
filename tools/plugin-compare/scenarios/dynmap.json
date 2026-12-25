@@ -1,0 +1,15 @@
+{
+  "name": "dynmap",
+  "plugins": ["dynmap"],
+  "steps": [
+    {"chat": "/dynmap", "wait": 2500},
+    {"chat": "/dynmap stats", "wait": 3000},
+    {"chat": "/dmap worldlist", "wait": 3000},
+    {"chat": "/dynmap fullrender world", "wait": 8000},
+    {"chat": "/dmarker add 마커 id:m1", "wait": 3000},
+    {"chat": "/dmarker list"},
+    {"chat": "/dynmap cancelrender world"},
+    {"chat": "/dynmap hide"},
+    {"chat": "/dynmap show"}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "nbtapi",
+  "plugins": ["nbtapi"],
+  "steps": [
+    {"console": "plugins"},
+    {"chat": "/plugins"},
+    {"chat": "/version NBTAPI"}
+  ]
+}

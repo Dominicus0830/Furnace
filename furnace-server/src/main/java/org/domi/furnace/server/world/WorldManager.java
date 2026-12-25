@@ -736,7 +736,9 @@ public final class WorldManager {
         if (gen instanceof NoiseWorldSource n && n.isFlat()) {
             return new SpawnPoint(0, Math.min(n.flatSurfaceY(), type.maxY() - 1), 0, 0f);   // 주 월드 평지와 같다(FurnaceMain)
         }
-        if (gen instanceof NoiseWorldSource n && spec.environment() == WorldEnvironment.NORMAL) return n.defaultSpawn();
+        if (gen instanceof NoiseWorldSource n) {   // Paper 는 네더·엔드 환경 월드도 setInitialSpawn 을 돌린다
+            return spec.environment() == WorldEnvironment.NORMAL ? n.defaultSpawn() : n.dimensionSpawn(type.hasCeiling());
+        }
         if (gen instanceof SuperflatWorldSource f && spec.generator() == WorldGenerator.FLAT) {
             return new SpawnPoint(0, Math.min(f.surfaceY(), type.maxY() - 1), 0, 0f);
         }

@@ -13,7 +13,10 @@ final class YamlWriter {
 
     private YamlWriter() {}
 
-    static String write(ConfigSection root) {
+    static String write(ConfigSection root) { return write(root, 2); }
+
+    /** @param listIndent 맵의 값인 목록이 키보다 들어가는 칸 수(2, Bukkit YamlConfiguration 은 SnakeYAML 처럼 0). */
+    static String write(ConfigSection root, int listIndent) {
         StringBuilder sb = new StringBuilder(256);
         List<String> header = root.getHeader();
         if (!header.isEmpty()) {
@@ -23,7 +26,7 @@ final class YamlWriter {
         if (root.isEmpty()) {
             if (header.isEmpty() && root.getFooter().isEmpty()) sb.append("{}\n");
         } else {
-            writeMap(sb, root, 0, false);
+            writeMap(sb, root, 0, false, listIndent);
         }
         List<String> footer = root.getFooter();
         writeComments(sb, footer, 0);
@@ -51,7 +54,7 @@ final class YamlWriter {
         for (int i = 0; i < n; i++) sb.append(' ');
     }
 
-    private static void writeMap(StringBuilder sb, ConfigSection s, int indent, boolean firstInline) {
+    private static void writeMap(StringBuilder sb, ConfigSection s, int indent, boolean firstInline, int listIndent) {
         boolean first = true;
         for (Map.Entry<String, Object> e : s.rawMap().entrySet()) {
             String key = e.getKey();
@@ -63,12 +66,12 @@ final class YamlWriter {
             first = false;
             writeKey(sb, key);
             sb.append(':');
-            writeValue(sb, e.getValue(), indent, s.rawInline(key));
+            writeValue(sb, e.getValue(), indent, s.rawInline(key), listIndent);
         }
     }
 
     /** "키:" 뒤에 오는 값 (개행으로 끝난다). */
-    private static void writeValue(StringBuilder sb, Object v, int indent, String inline) {
+    private static void writeValue(StringBuilder sb, Object v, int indent, String inline, int listIndent) {
         if (v instanceof ConfigSection sec) {
             if (sec.isEmpty()) {
                 sb.append(" {}");
@@ -77,7 +80,7 @@ final class YamlWriter {
             } else {
                 writeInline(sb, inline);
                 sb.append('\n');
-                writeMap(sb, sec, indent + 2, false);
+                writeMap(sb, sec, indent + 2, false, listIndent);
             }
         } else if (v instanceof List<?> list) {
             if (list.isEmpty()) {
@@ -87,7 +90,7 @@ final class YamlWriter {
             } else {
                 writeInline(sb, inline);
                 sb.append('\n');
-                writeSeq(sb, list, indent + 2);
+                writeSeq(sb, list, indent + listIndent, listIndent);
             }
         } else if (v instanceof String str && isLiteralBlock(str)) {
             sb.append(' ');
@@ -100,18 +103,18 @@ final class YamlWriter {
         }
     }
 
-    private static void writeSeq(StringBuilder sb, List<?> list, int indent) {
+    private static void writeSeq(StringBuilder sb, List<?> list, int indent, int listIndent) {
         for (Object item : list) {
             if (item instanceof ConfigSection sec && !sec.isEmpty()) {
                 String firstKey = sec.rawMap().keySet().iterator().next();
                 writeComments(sb, sec.rawComments(firstKey), indent);
                 pad(sb, indent);
                 sb.append("- ");
-                writeMap(sb, sec, indent + 2, true);
+                writeMap(sb, sec, indent + 2, true, listIndent);
             } else if (item instanceof List<?> nested && !nested.isEmpty()) {
                 pad(sb, indent);
                 sb.append("-\n");
-                writeSeq(sb, nested, indent + 2);
+                writeSeq(sb, nested, indent + 2, listIndent);
             } else if (item instanceof String str && isLiteralBlock(str)) {
                 pad(sb, indent);
                 sb.append("- ");
