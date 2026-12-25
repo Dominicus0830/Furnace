@@ -2857,7 +2857,7 @@ public final class Region {
         }
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
-                && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
+                && !actor.isOnCooldown(actor.itemInHand(hand))) {
             float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
             if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
@@ -2868,11 +2868,13 @@ public final class Region {
                 return;
             }
         }
-        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
+        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
+                && org.domi.furnace.server.entity.Consuming.startsHere(actor.itemInHand(hand))
+                && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
         float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
         if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
         actor = breakerActor(p);
-        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
+        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
             writeBackHand(p, actor);
             return;
@@ -2938,9 +2940,11 @@ public final class Region {
                 writeBackHand(p, actor);
             }
         }
-        boolean spyglass = p.usingHand >= 0 && "minecraft:spyglass".equals(org.domi.furnace.server.item.ItemTools.itemName(breakerActor(p).itemInHand(p.usingHand)));
+        if (p.usingHand >= 0) {
+            var using = breakerActor(p).itemInHand(p.usingHand);
+            if (org.domi.furnace.server.entity.Consuming.isSpyglass(using)) org.domi.furnace.server.entity.Consumables.finishUsing(p, using);   // SpyglassItem.releaseUsing: finishUsingItem 과 같다
+        }
         org.domi.furnace.server.entity.Consuming.stop(p);
-        if (spyglass) org.domi.furnace.server.entity.Consuming.spyglassStopSound(p);   // SpyglassItem.releaseUsing → stopUsing
     }
 
     /**
@@ -3784,13 +3788,13 @@ public final class Region {
                     return;
                 }
                 src.travelService().travel(new org.domi.furnace.server.entity.PortalTravel(to.dimension(), org.domi.furnace.server.entity.Entity.floor(to.x()),
-                        org.domi.furnace.server.entity.Entity.floor(to.z()), 0, 0, lvl -> t.redirected(lvl, to.x(), to.y(), to.z(), t.vx(), t.vy(), t.vz(), to.yaw(), to.pitch())),
+                        org.domi.furnace.server.entity.Entity.floor(to.z()), 0, 0, lvl -> t.redirected(lvl, to.x(), to.y(), to.z(), 0.0, 0.0, 0.0, to.yaw(), to.pitch())),
                         (lvl, t2) -> arriveAtRespawn(src, p, lvl, t2, cooldown));
             });
         });
     }
 
-    private static void arriveAtRespawn(World src, Player p, org.domi.furnace.server.block.ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t, int cooldown) {
+    private static void arriveAtRespawn(World src, Player p, org.domi.furnace.server.block.ChunkLevel target, org.domi.furnace.server.entity.TeleportTransition t, int cooldown) {
         if (target instanceof RegionLevel rl && t != null && rl.world() == src) {
             src.runAt(p.x(), p.z(), r -> r.adopt(p));
             p.teleportTo(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
@@ -3826,7 +3830,7 @@ public final class Region {
         float yaw = wt.yaw(), pitch = wt.pitch();
         var plan = new org.domi.furnace.server.entity.PortalTravel(target.dimension(), org.domi.furnace.server.entity.Entity.floor(x),
                 org.domi.furnace.server.entity.Entity.floor(z), 0, 0,
-                lvl -> new org.domi.furnace.server.entity.DimensionTransition(lvl, x, y, z, 0, 0, 0, yaw, pitch));
+                lvl -> new org.domi.furnace.server.entity.TeleportTransition(lvl, x, y, z, 0, 0, 0, yaw, pitch));
         p.portalProcess(null);
         detachForDimensionChange(p);
         World src = world;
@@ -3968,7 +3972,7 @@ public final class Region {
     }
 
     /** 목적지(target·t)가 정해진 플레이어를 PlayerTeleportEvent 를 거쳐 보낸다. 아무 스레드에서나. 갈 곳이 없으면 원래 자리로. */
-    private static void askThenArrive(World src, Player p, org.domi.furnace.server.block.ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t,
+    private static void askThenArrive(World src, Player p, org.domi.furnace.server.block.ChunkLevel target, org.domi.furnace.server.entity.TeleportTransition t,
                                       int cooldown, String cause) {
         if (target == null || t == null || !(target instanceof RegionLevel rl)) {
             src.runAt(p.x(), p.z(), r -> r.adopt(p));
@@ -3980,13 +3984,15 @@ public final class Region {
         }
         final String dim = rl.world().dimension();
         src.runAt(p.x(), p.z(), r -> {
-            var to = src.levelServices().gameEvents().playerTeleportTarget(p, dim, t.x(), t.y(), t.z(), t.yRot(), t.xRot(), cause, 0);
+            var at = t.absoluteFrom(p.positionMoveRotation());
+            var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dim, at.x(), at.y(), at.z(), at.yRot(), at.xRot());
+            var to = src.levelServices().gameEvents().playerTeleportTarget(p, dim, at.x(), at.y(), at.z(), at.yRot(), at.xRot(), cause, 0);
             if (to == null || !src.travelService().isLevelEnabled(to.dimension())) {
                 r.adopt(p);
                 return;
             }
             var fixed = new org.domi.furnace.server.entity.PortalTravel(to.dimension(), org.domi.furnace.server.entity.Entity.floor(to.x()),
-                    org.domi.furnace.server.entity.Entity.floor(to.z()), 0, 0, lvl -> t.redirected(lvl, to.x(), to.y(), to.z(), t.vx(), t.vy(), t.vz(), to.yaw(), to.pitch()));
+                    org.domi.furnace.server.entity.Entity.floor(to.z()), 0, 0, lvl -> to.equals(first) ? t : t.redirected(lvl, to.x(), to.y(), to.z(), 0.0, 0.0, 0.0, to.yaw(), to.pitch()));
             src.travelService().travel(fixed, (lvl, t2) -> {
                 if (lvl instanceof RegionLevel l2 && t2 != null) arriveOrReturn(src, p, l2, t2, cooldown);
                 else src.runAt(p.x(), p.z(), back -> back.adopt(p));
@@ -3995,11 +4001,11 @@ public final class Region {
     }
 
     /** 목적 region 스레드에서: 다른 차원이면 넘어가고, 이벤트가 떠나온 차원으로 돌렸으면 제자리로 되돌려 그 차원 안에서 옮긴다. */
-    private static void arriveOrReturn(World src, Player p, RegionLevel target, org.domi.furnace.server.entity.DimensionTransition t, int cooldown) {
+    private static void arriveOrReturn(World src, Player p, RegionLevel target, org.domi.furnace.server.entity.TeleportTransition t, int cooldown) {
         if (target.world() == src) {
             src.runAt(p.x(), p.z(), r -> {
                 r.adopt(p);
-                p.correctTo(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
+                p.sendTeleport(t);
                 if (t.ticketPos() != null) src.placePortalTicket(t.ticketPos().x(), t.ticketPos().z());
             });
         } else if (!p.changeDimension(target.world(), t, cooldown)) {
@@ -4086,9 +4092,10 @@ public final class Region {
      * (위치, 목적 회전) → onTransition 뒤 탈것의 startRiding(새 탈것, true)). 연결이 보정 텔레포트를 처리한 뒤 출구 칸 주인 region 에서 부른다
      * — 내릴 때 보낸 텔레포트가 남긴 옛 자리 이동 표본은 그 보정이 이미 비웠다.
      */
-    void adoptCarriedWithinLevel(Player p, org.domi.furnace.server.entity.DimensionTransition t, org.domi.furnace.server.entity.Entity vehicle) {
+    void adoptCarriedWithinLevel(Player p, org.domi.furnace.server.entity.TeleportTransition t, org.domi.furnace.server.entity.Entity vehicle) {
         world.assertOwns(this);
-        p.applyMove(t.x(), t.y(), t.z(), t.yRot(), t.xRot(), p.onGround());   // 어느 region 에도 없는 동안이라 이 스레드가 써도 된다
+        var at = t.absoluteFrom(p.positionMoveRotation());
+        p.applyMove(at.x(), at.y(), at.z(), at.yRot(), at.xRot(), p.onGround());   // 어느 region 에도 없는 동안이라 이 스레드가 써도 된다
         adopt(p);
         if (level != null) level.afterDimensionTransition(t);
         remountCarried(p, vehicle);
@@ -4116,12 +4123,12 @@ public final class Region {
     }
 
     /** 차원 이동 도착(목적 region 스레드): 다음 틱에 체력·경험치를 다시 보내고 편입, 도착 뒤 처리(포털 티켓), 발전 과제(from 이 null 이면 없음 — 죽어서 리스폰). */
-    public void adoptAfterDimensionChange(Player p, org.domi.furnace.server.entity.DimensionTransition t, String fromDimension) {
+    public void adoptAfterDimensionChange(Player p, org.domi.furnace.server.entity.TeleportTransition t, String fromDimension) {
         adoptAfterDimensionChange(p, t, fromDimension, fromDimension);
     }
 
     /** changedFrom: 플러그인 PlayerChangedWorldEvent 의 떠나온 차원(다른 차원 리스폰은 발전 과제 없이 이것만, null 이면 안 부른다). */
-    public void adoptAfterDimensionChange(Player p, org.domi.furnace.server.entity.DimensionTransition t, String fromDimension, String changedFrom) {
+    public void adoptAfterDimensionChange(Player p, org.domi.furnace.server.entity.TeleportTransition t, String fromDimension, String changedFrom) {
         p.vitals().resetSentInfo();
         adopt(p);
         // EntityCallbacks.onTrackingStart/End: 들어온 차원과 떠난 차원의 잠 목록

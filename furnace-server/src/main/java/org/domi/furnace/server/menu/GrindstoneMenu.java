@@ -43,8 +43,7 @@ public class GrindstoneMenu extends AbstractContainerMenu {
                 repairSlots.set(1, ItemStack.EMPTY);
             }
         });
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     /** 손상됐거나 인챈트가 있어야 놓을 수 있다. */

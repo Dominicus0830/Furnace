@@ -2685,7 +2685,7 @@ public final class World {
 
         @Override
         public void travel(org.domi.furnace.server.entity.PortalTravel plan,
-                           java.util.function.BiConsumer<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.entity.DimensionTransition> arrive) {
+                           java.util.function.BiConsumer<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.entity.TeleportTransition> arrive) {
             World target = otherWorld(plan.targetDimension());
             if (target == null) {
                 arrive.accept(null, null);
@@ -2722,7 +2722,7 @@ public final class World {
 
         @Override
         public void arrivePassenger(org.domi.furnace.server.entity.Player p, org.domi.furnace.server.block.ChunkLevel target,
-                                    org.domi.furnace.server.entity.DimensionTransition t, org.domi.furnace.server.entity.Entity vehicle) {
+                                    org.domi.furnace.server.entity.TeleportTransition t, org.domi.furnace.server.entity.Entity vehicle) {
             if (!(target instanceof RegionLevel rl)) {
                 runAt(p.x(), p.z(), r -> r.adopt(p));   // 목적 레벨이 region 이 아니다(있을 수 없다) — 원래 자리로
                 return;
@@ -2731,7 +2731,7 @@ public final class World {
             if (tw == World.this) {
                 // 같은 레벨(엔드 관문): 연결이 보정 텔레포트를 처리한 뒤 출구 칸 주인 region 에 편입하고 다시 태운다
                 Runnable adopt = () -> tw.runAt(t.x(), t.z(), r -> r.adoptCarriedWithinLevel(p, t, vehicle));
-                if (!p.correctToThen(t.x(), t.y(), t.z(), t.yRot(), t.xRot(), adopt)) rl.region().adoptCarriedWithinLevel(p, t, vehicle);
+                if (!p.teleportThen(t, adopt)) rl.region().adoptCarriedWithinLevel(p, t, vehicle);
                 return;
             }
             p.carriedVehicle(vehicle);
@@ -2774,13 +2774,13 @@ public final class World {
      * 올린 뒤, 그 청크들이 한 region 에 모이면 그 region 스레드에서 plan.complete → arrive. 블로킹 없이 비동기로.
      */
     public void completeTravel(org.domi.furnace.server.entity.PortalTravel plan,
-                               java.util.function.BiConsumer<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.entity.DimensionTransition> arrive) {
+                               java.util.function.BiConsumer<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.entity.TeleportTransition> arrive) {
         withTravelChunks(plan, lvl -> {
             if (lvl == null) {
                 arrive.accept(null, null);
                 return;
             }
-            org.domi.furnace.server.entity.DimensionTransition t;
+            org.domi.furnace.server.entity.TeleportTransition t;
             try {
                 t = plan.complete().apply(lvl);
             } catch (RuntimeException e) {
@@ -2793,7 +2793,7 @@ public final class World {
 
     /** {@link #completeTravel} 과 같되 here 면 부른 스레드에서 곧바로 계산하고 arrive 까지 부른다(전역 빌림 구간 — {@link #travelReadyHere}). 못 하면 arrive(null, null). */
     public void completeTravel(org.domi.furnace.server.entity.PortalTravel plan, boolean here,
-                        java.util.function.BiConsumer<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.entity.DimensionTransition> arrive) {
+                        java.util.function.BiConsumer<org.domi.furnace.server.block.ChunkLevel, org.domi.furnace.server.entity.TeleportTransition> arrive) {
         if (!here) {
             completeTravel(plan, arrive);
             return;

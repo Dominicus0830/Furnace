@@ -104,21 +104,10 @@ public final class LocationEffects {
         if (ItemTools.enchantmentLevel(boots, FROST_WALKER) > 0) freeze = false;
     }
 
-    /**
-     * collectEquipmentChanges 에서 발 장비가 바뀜. 바닐라는 아이템의 속성 수정자(방어력·방어 강도 …)마다 한 번씩 끄고 돌린다 —
-     * 다이아몬드 부츠면 두 번이고, 수정자가 하나도 없는 부츠면 끄지도 돌리지도 않는다.
-     */
+    /** collectEquipmentChanges 에서 발 장비가 바뀜: 옛 것이 켠 효과를 끄고 새 것을 돌린다(다 닳았으면 안 돌린다). */
     void bootsChanged(ChunkLevel level, Host h, ItemStack last, ItemStack now) {
-        if (modifierCount(last) > 0) stop(h, last);
-        for (int i = modifierCount(now); i > 0; i--) run(level, h);
-    }
-
-    private static int modifierCount(ItemStack boots) {
-        if (boots.isEmpty()) return 0;
-        int[] n = {0};
-        for (var e : ItemTools.attributeEntries(boots)) if (ItemTools.slotGroupMatches(e.slot(), EquipmentSlot.FEET.slotName())) n[0]++;
-        EnchantAttributes.forEachModifier(boots, EquipmentSlot.FEET, (a, m) -> n[0]++);
-        return n[0];
+        stop(h, last);
+        if (!ItemTools.isBroken(now)) run(level, h);
     }
 
     private void soulSpeed(ChunkLevel level, Host h, ItemStack boots, int l) {

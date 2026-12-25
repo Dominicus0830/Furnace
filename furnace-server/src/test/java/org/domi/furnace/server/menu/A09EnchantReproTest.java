@@ -95,7 +95,7 @@ class A09EnchantReproTest {
                 if (cost <= 0) continue;
                 LegacyRandomSource r = new LegacyRandomSource(0);
                 r.setSeed((long) (Integer.MAX_VALUE + slot));   // 바닐라: int 덧셈 뒤 long 으로
-                List<Enchantments.TableEnchant> expected = Enchantments.selectForTable(new LegacyNoiseRandom(r), "minecraft:" + item, cost, player.regs);
+                List<Enchantments.TableEnchant> expected = Enchantments.selectForTable(new LegacyNoiseRandom(r), new org.domi.furnace.server.loot.LootStack("minecraft:" + item, 1), cost, player.regs);
                 assertTrue(menu.clickMenuButton(player, slot));
                 var got = new java.util.TreeMap<>(EnchantTools.levels(menu.getSlot(0).getItem(), EnchantTools.ENCHANTMENTS));
                 var want = new java.util.TreeMap<String, Integer>();

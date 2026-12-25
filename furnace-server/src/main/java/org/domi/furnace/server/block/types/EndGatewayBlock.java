@@ -12,7 +12,8 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.LevelServices;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.EndGatewayBlockEntity;
-import org.domi.furnace.server.entity.DimensionTransition;
+import org.domi.furnace.server.entity.Relative;
+import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.Portal;
@@ -64,7 +65,7 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
 
     /** getPortalDestination 의 동기판(시험 레벨). */
     @Override
-    public DimensionTransition getPortalDestination(ChunkLevel level, Entity entity, Pos pos) {
+    public TeleportTransition getPortalDestination(ChunkLevel level, Entity entity, Pos pos) {
         if (!(level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g)) return null;
         Pos p = g.getPortalPosition(level);
         return p == null ? null : transition(level, p, Traveler.of(entity));
@@ -75,7 +76,7 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
      * 원천 레벨 스레드에서 부른다.
      */
     @Override
-    public void travelWithinLevel(ChunkLevel level, Pos pos, Traveler t, BiConsumer<ChunkLevel, DimensionTransition> arrive) {
+    public void travelWithinLevel(ChunkLevel level, Pos pos, Traveler t, BiConsumer<ChunkLevel, TeleportTransition> arrive) {
         LevelServices.DimensionTravel travel = level.dimensionTravel();
         if (travel == null || !(level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g)) {
             arrive.accept(null, null);
@@ -93,7 +94,7 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
                     arrive.accept(null, null);
                     return;
                 }
-                DimensionTransition d;
+                TeleportTransition d;
                 try {
                     d = transition(lvl, ex ? exit : EndGatewayBlockEntity.findExitPosition(lvl, exit), t);
                 } catch (RuntimeException e) {
@@ -153,14 +154,12 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
     }
 
     /**
-     * DimensionTransition(level, p.getBottomCenter(), 엔더 진주면 속도·회전 0 아니면 지금 것, PLACE_PORTAL_TICKET):
+     * TeleportTransition(level, p.getBottomCenter(), 속도 0, 회전 0, 상대 축(엔더 진주면 없음 — 멈춘다, 아니면 속도와 회전), PLACE_PORTAL_TICKET):
      * 소리 없음, 도착 칸에 포털 티켓.
      */
-    static DimensionTransition transition(ChunkLevel level, Pos p, Traveler t) {
+    static TeleportTransition transition(ChunkLevel level, Pos p, Traveler t) {
         double x = p.x() + 0.5, y = p.y(), z = p.z() + 0.5;
-        boolean pearl = t.enderPearl();
-        return new DimensionTransition(level, x, y, z, pearl ? 0.0 : t.vx(), pearl ? 0.0 : t.vy(), pearl ? 0.0 : t.vz(),
-                pearl ? 0.0F : t.yRot(), pearl ? 0.0F : t.xRot(), false,
+        return new TeleportTransition(level, x, y, z, 0.0, 0.0, 0.0, 0.0F, 0.0F, t.enderPearl() ? 0 : Relative.DELTA | Relative.ROTATION, false,
                 new Pos(Entity.floor(x), Entity.floor(y), Entity.floor(z)), false, true);
     }
 }

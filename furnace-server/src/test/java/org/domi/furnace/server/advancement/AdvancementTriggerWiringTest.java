@@ -552,7 +552,7 @@ class AdvancementTriggerWiringTest {
         p.advancements(a);
         p.inventory().set(5, new org.domi.furnace.server.entity.ItemStack(
                 org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_helmet"), 1));
-        p.hurtArmor(8f);
+        p.hurtArmor("minecraft:mob_attack", 8f, null);
         p.drainOwnerTasks();
         assertTrue(done(a, "durarm"), "방어구가 깎이면 item_durability_changed");
     }

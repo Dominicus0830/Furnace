@@ -12,7 +12,8 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
-import org.domi.furnace.server.entity.DimensionTransition;
+import org.domi.furnace.server.entity.Relative;
+import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.Mob;
 import org.domi.furnace.server.entity.spawn.SpawnPlacements;
@@ -143,14 +144,13 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         }, at, to -> plan(level, t, to, level.clampToBorderOf(to.dimension(), to.x(), to.y(), to.z()), srcAxis, rel, createAxis));
     }
 
-    /** createDimensionTransition: 출구 사각형 안의 같은 상대 위치, 축이 다르면 90도 돌리고 속도도 돌린다, 충돌 없는 자리로 민다. */
-    private DimensionTransition transition(ChunkLevel target, BlockUtil.FoundRectangle rect, int srcAxis, double[] rel, Traveler t, Pos found) {
+    /** createDimensionTransition: 출구 사각형 안의 같은 상대 위치, 축이 다르면 90도 더 돌린다(속도는 상대 축 ROTATE_DELTA 가 돌린다), 충돌 없는 자리로 민다. */
+    private TeleportTransition transition(ChunkLevel target, BlockUtil.FoundRectangle rect, int srcAxis, double[] rel, Traveler t, Pos found) {
         Pos min = rect.minCorner();
         int exitState = target.getBlockState(min);
         int exitAxis = isPortal(exitState) ? axis(exitState) : Dir.AXIS_X;
         double w = rect.axis1Size(), h = rect.axis2Size();
         int rot = srcAxis == exitAxis ? 0 : 90;
-        double[] v = DimensionTransition.rotateDelta(t.vx(), t.vz(), t.yRot(), t.yRot() + rot);
         double d2 = t.width() / 2.0 + (w - t.width()) * rel[0];
         double d3 = (h - t.height()) * rel[1];
         double d4 = 0.5 + rel[2];
@@ -159,6 +159,6 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         double[] p = PortalShape.findCollisionFreePosition(target, t.collision(), px, py, pz, t.width(), t.height());
         // 찾았으면 PLAY_PORTAL_SOUND.then(placePortalTicket(found)), 만들었으면 .then(PLACE_PORTAL_TICKET) — 도착 칸
         Pos ticket = found != null ? found : new Pos(Entity.floor(p[0]), Entity.floor(p[1]), Entity.floor(p[2]));
-        return new DimensionTransition(target, p[0], p[1], p[2], v[0], t.vy(), v[1], t.yRot() + rot, t.xRot(), true, ticket, false, found == null);
+        return new TeleportTransition(target, p[0], p[1], p[2], 0.0, 0.0, 0.0, rot, 0.0F, Relative.DELTA | Relative.ROTATION, true, ticket, false, found == null);
     }
 }

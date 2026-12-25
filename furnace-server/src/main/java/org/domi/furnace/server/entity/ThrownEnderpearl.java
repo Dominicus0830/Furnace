@@ -65,10 +65,9 @@ public class ThrownEnderpearl extends ThrowableProjectile {
                     e.vx(), e.vy(), e.vz()), null, false);
             if (to != null && !e.isRemoved()) {
                 if (to.dimension().equals(e.dimensionKey())) {
-                    e.moveTo(to.x(), to.y(), to.z(), to.yaw(), e.xRot());
-                    e.setDeltaMovement(to.vx(), to.vy(), to.vz());
+                    e.teleportSameDimension(new TeleportTransition(level, to.x(), to.y(), to.z(), to.vx(), to.vy(), to.vz(), to.yaw(), to.pitch()));
                 } else {
-                    e.changeDimensionTo(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.vx(), to.vy(), to.vz(), () -> { });
+                    e.changeDimensionTo(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch(), to.vx(), to.vy(), to.vz(), () -> { });
                 }
             }
             e.resetFallDistance();

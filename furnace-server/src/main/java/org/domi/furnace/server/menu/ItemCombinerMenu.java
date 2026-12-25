@@ -2,8 +2,6 @@
 // 칸 번호: 0..n-1 입력, n 결과, n+1..n+27 주 인벤토리, 그 뒤 핫바 9칸.
 package org.domi.furnace.server.menu;
 
-import java.util.ArrayList;
-import java.util.List;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.VanillaPort;
@@ -14,11 +12,12 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
     protected final BlockAccess access;
     protected final MenuPlayer player;
     protected final Container inputSlots;
-    protected final ResultContainer resultSlots = new ResultContainer(new SimpleContainer(1));
+    protected final ResultContainer resultSlots = new ResultContainer(new SimpleContainer(1)) {
+        @Override public void setChanged() { slotsChanged(this); }
+    };
     protected ResourceId recipeUsed;
     private final int[] blockPos;
     private final int inputCount;
-    private final List<Integer> inputSlotIndexes = new ArrayList<>();
 
     protected ItemCombinerMenu(String menuType, int containerId, Container playerInventory, MenuPlayer player, int[] blockPos, BlockAccess access,
             int inputCount) {
@@ -35,7 +34,6 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
         };
         for (int i = 0; i < inputCount; i++) {
             final int idx = i;
-            inputSlotIndexes.add(i);
             addSlot(new Slot(inputSlots, i) {
                 @Override public boolean mayPlace(ItemStack stack) { return mayPlaceInput(idx, stack); }
             });
@@ -47,13 +45,12 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 
             @Override public void onTake(MenuPlayer p, ItemStack stack) { ItemCombinerMenu.this.onTake(p, stack); }
         });
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     protected abstract boolean mayPlaceInput(int index, ItemStack stack);
 
-    protected abstract boolean mayPickup(MenuPlayer player, boolean hasStack);
+    protected boolean mayPickup(MenuPlayer player, boolean hasStack) { return true; }
 
     protected abstract void onTake(MenuPlayer player, ItemStack stack);
 
@@ -64,11 +61,6 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
 
     /** shift-클릭으로 입력 칸에 넣어도 되는 아이템인가. */
     protected boolean canMoveIntoInputSlots(ItemStack stack) { return true; }
-
-    /** shift-클릭이 입력 칸으로 옮길 때 시작할 칸. */
-    protected int getSlotToQuickMoveTo(ItemStack stack) {
-        return inputSlots.isEmpty() ? 0 : inputSlotIndexes.get(0);
-    }
 
     public final int resultSlot() { return inputCount; }
 
@@ -113,12 +105,11 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
             moved = moveItemStackTo(stack, invStart(), useRowEnd(), true);
             if (!moved.changed()) return ItemStack.EMPTY;
             slot.onQuickCraft(moved.remaining(), result);
-        } else if (inputSlotIndexes.contains(index)) {
+        } else if (index >= 0 && index < resultSlot()) {
             moved = moveItemStackTo(stack, invStart(), useRowEnd(), false);
             if (!moved.changed()) return ItemStack.EMPTY;
         } else if (canMoveIntoInputSlots(stack) && index >= invStart() && index < useRowEnd()) {
-            int target = getSlotToQuickMoveTo(result);
-            moved = moveItemStackTo(stack, target, resultSlot(), false);
+            moved = moveItemStackTo(stack, 0, resultSlot(), false);
             if (!moved.changed()) return ItemStack.EMPTY;
         } else if (index >= invStart() && index < useRowStart()) {
             moved = moveItemStackTo(stack, useRowStart(), useRowEnd(), false);

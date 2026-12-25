@@ -12,7 +12,7 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.EndGatewayBlockEntity;
 import org.domi.furnace.server.block.types.EndGatewayBlock;
-import org.domi.furnace.server.entity.DimensionTransition;
+import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.entity.Traveler;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.anvil.AnvilChunkCodec;
@@ -71,8 +71,8 @@ class EndGatewayWorldTravelTest {
         Pos gw = new Pos(96, 75, 0);
         ChunkPos cp = new ChunkPos(6, 0);
         end.submitAtChunk(cp, r -> r.loadChunk(cp)).get(10, TimeUnit.SECONDS).get(10, TimeUnit.SECONDS);
-        var a = new CompletableFuture<DimensionTransition>();
-        var b = new CompletableFuture<DimensionTransition>();
+        var a = new CompletableFuture<TeleportTransition>();
+        var b = new CompletableFuture<TeleportTransition>();
         end.submitAtChunk(cp, r -> {
             var lvl = r.level();
             EndGatewayBlockEntity.placeGatewayPortal(lvl, gw, null, false);
@@ -81,7 +81,7 @@ class EndGatewayWorldTravelTest {
             block.travelWithinLevel(lvl, gw, traveler(true), (l, t) -> b.complete(t));   // 만드는 중 — 기다린다
             return null;
         }).get(10, TimeUnit.SECONDS);
-        DimensionTransition ta = a.get(60, TimeUnit.SECONDS), tb = b.get(60, TimeUnit.SECONDS);
+        TeleportTransition ta = a.get(60, TimeUnit.SECONDS), tb = b.get(60, TimeUnit.SECONDS);
         assertNotNull(ta);
         assertNotNull(tb);
         // 슈퍼플랫은 모든 청크가 차 있어 1024 에서 안쪽으로 16번(768) 간 청크에 섬(가운데 (768, 75, 0))을 만든다
@@ -99,22 +99,22 @@ class EndGatewayWorldTravelTest {
         assertEquals(76.0, ta.y(), 1e-9);
         assertTrue(Math.abs(ta.x() - (exit.x() + 0.5)) <= 5.0 && Math.abs(ta.z() - (exit.z() + 0.5)) <= 5.0);
         assertEquals(0.5, ta.x() - Math.floor(ta.x()), 1e-9);
-        assertEquals(0.25, ta.vx(), 1e-9, "속도는 그대로");
-        assertEquals(12.0F, ta.yRot(), 1e-6);
+        var from = new org.domi.furnace.server.entity.PositionMoveRotation(96.5, 75.0, 0.5, 0.25, 0.0, 0.0, 12.0F, 5.0F);
+        assertEquals(0.25, ta.absoluteFrom(from).vx(), 1e-9, "속도는 그대로");
+        assertEquals(12.0F, ta.absoluteFrom(from).yRot(), 1e-6);
         assertFalse(ta.portalSound(), "관문은 소리를 내지 않는다(PLACE_PORTAL_TICKET 만)");
         assertNotNull(ta.ticketPos());
-        assertEquals(0.0, tb.vy(), 1e-9, "엔더 진주는 멈춘 채");
-        assertEquals(0.0, tb.vx(), 1e-9);
+        assertEquals(new org.domi.furnace.server.entity.PositionMoveRotation(tb.x(), tb.y(), tb.z(), 0.0, 0.0, 0.0, 0.0F, 0.0F), tb.absoluteFrom(from), "엔더 진주는 멈춘다");
         assertEquals(ta.x(), tb.x(), 1e-9, "같은 출구");
 
         // 두 번째 사용: 새 관문을 만들지 않고 기록된 출구로
-        var c = new CompletableFuture<DimensionTransition>();
+        var c = new CompletableFuture<TeleportTransition>();
         end.submitAtChunk(cp, r -> {
             var lvl = r.level();
             ((EndGatewayBlock) B.behavior(lvl.getBlockState(gw))).travelWithinLevel(lvl, gw, traveler(false), (l, t) -> c.complete(t));
             return null;
         }).get(10, TimeUnit.SECONDS);
-        DimensionTransition tc = c.get(30, TimeUnit.SECONDS);
+        TeleportTransition tc = c.get(30, TimeUnit.SECONDS);
         assertEquals(ta.x(), tc.x(), 1e-9);
         assertEquals(ta.z(), tc.z(), 1e-9);
     }
@@ -126,14 +126,14 @@ class EndGatewayWorldTravelTest {
         Pos home = new Pos(96, 75, 0);
         ChunkPos cp = ChunkPos.ofBlock(gw.x(), gw.z());
         end.submitAtChunk(cp, r -> r.loadChunk(cp)).get(10, TimeUnit.SECONDS).get(10, TimeUnit.SECONDS);
-        var a = new CompletableFuture<DimensionTransition>();
+        var a = new CompletableFuture<TeleportTransition>();
         end.submitAtChunk(cp, r -> {
             var lvl = r.level();
             EndGatewayBlockEntity.placeGatewayPortal(lvl, gw, home, false);
             ((EndGatewayBlock) B.behavior(lvl.getBlockState(gw))).travelWithinLevel(lvl, gw, traveler(false), (l, t) -> a.complete(t));
             return null;
         }).get(10, TimeUnit.SECONDS);
-        DimensionTransition t = a.get(30, TimeUnit.SECONDS);
+        TeleportTransition t = a.get(30, TimeUnit.SECONDS);
         assertNotNull(t);
         // 슈퍼플랫 꼭대기(풀, -61) 위 — 기반암이 아닌 가장 높은 블록
         assertEquals(-60.0, t.y(), 1e-9);

@@ -135,7 +135,7 @@ class FishingTridentTest {
     private static void useFor(BlockPlacementTest.TestLevel level, Player p, PlayerActor actor, int ticks) {
         assertTrue(RangedWeapons.use(level, actor, p, 0));
         assertEquals(Tridents.USE_TICKS, p.usingTicks);
-        for (int i = 0; i < ticks; i++) RangedWeapons.tick(p, level, actor.itemInHand(0));
+        for (int i = 0; i < ticks; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
     }
 
@@ -265,7 +265,7 @@ class FishingTridentTest {
         var actor = holding(p, EnchantTools.update(stack("trident", 1), m -> m.put("minecraft:riptide", 1)));
         assertTrue(RangedWeapons.use(level, actor, p, 0));
         p.wasTouchingWater = false;
-        for (int i = 0; i < 12; i++) RangedWeapons.tick(p, level, actor.itemInHand(0));
+        for (int i = 0; i < 12; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
         assertEquals(0, p.autoSpinAttackTicks, "놓을 때 물·비 밖이면 실패");
         assertEquals(0, ItemTools.damage(actor.itemInHand(0)));

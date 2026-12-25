@@ -241,8 +241,7 @@ public final class PlayerMotion implements MotionBody {
 
     /**
      * 플레이어 region 틱 한 번의 서버 물리: baseTick 의 유체 밀기 → aiStep 의 속도 부분 → Player.travel. 자리는 그림자에서만 움직이고
-     * 플레이어 자리는 그대로다(바닐라 {@code absMoveTo(firstGood…)} 와 같은 결과). 탈것 탄 동안은 속도가 0(Player.rideTick),
-     * 겉날개 비행 중에는 {@link ElytraFlight} 가 굴리는 속도를 이어받는다(겉날개 합치기는 별도 커밋).
+     * 플레이어 자리는 그대로다(바닐라 {@code absMoveTo(firstGood…)} 와 같은 결과). 탈것 탄 동안은 속도가 0(Player.rideTick).
      */
     public void tick(ChunkLevel lvl) {
         oldX = p.x();   // 바닐라 baseTick 맨 앞의 setOldPosAndRot: 이 틱이 시작할 때의 자리
@@ -250,30 +249,11 @@ public final class PlayerMotion implements MotionBody {
         oldZ = p.z();
         oldYaw = p.yaw();
         oldPitch = p.pitch();
-        shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
+        shadowMoved = false;   // 조기 반환(차량·관전자)에서도 낡은 그림자 자리를 남기지 않는다
         honeySlidePos = null;
         try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
-                return;
-            }
-            if (p.isFallFlying()) {
-                if (p.wasTouchingWater) {   // 물 분기가 겉날개 분기를 가린다 — 이동 패킷 변위로 이어 간다(ElytraFlight.tick 이 flyV 에 옮겨 둠)
-                    vx = p.flyVx;
-                    vy = p.flyVy;
-                    vz = p.flyVz;
-                    return;
-                }
-                level = lvl;
-                if (lvl == null) return;
-                sx = p.x();
-                sy = p.y();
-                sz = p.z();
-                elytraBody();
-                effectsFromBlocks();
-                p.flyVx = vx;
-                p.flyVy = vy;
-                p.flyVz = vz;
                 return;
             }
             level = lvl;
@@ -289,71 +269,6 @@ public final class PlayerMotion implements MotionBody {
         } finally {
             level = null;   // 월드를 내릴 때 붙잡지 않는다
             publish();
-        }
-    }
-
-    /** ElytraFlight.travel 이 부르는 단독 진입(시험·겉날개 한 걸음). */
-    public void elytraTravel(ChunkLevel lvl) {
-        shadowMoved = false;
-        honeySlidePos = null;
-        try {
-            level = lvl;
-            sx = p.x();
-            sy = p.y();
-            sz = p.z();
-            elytraBody();
-            effectsFromBlocks();
-            p.flyVx = vx;
-            p.flyVy = vy;
-            p.flyVz = vz;
-        } finally {
-            level = null;
-            publish();
-        }
-    }
-
-    /**
-     * LivingEntity.travel 의 겉날개 분기(서버 몫): 낙하 거리 보정 → 활강 공식 → move(SELF)(걸어 오르기·블록 속도 계수·끼임·칸 안 효과까지 같은 move) →
-     * 운동에너지 피해(fly_into_wall) → 땅이면 해제. 속도는 Player.flyV* 와 이어진다(로켓·넉백·이동 검증이 읽는다).
-     */
-    private void elytraBody() {
-        // aiStep: 0.003 미만 축은 0
-        vx = Math.abs(p.flyVx) < 0.003 ? 0.0 : p.flyVx;
-        vy = Math.abs(p.flyVy) < 0.003 ? 0.0 : p.flyVy;
-        vz = Math.abs(p.flyVz) < 0.003 ? 0.0 : p.flyVz;
-        double vyBefore = vy;
-        double gravity = org.domi.furnace.server.entity.ElytraFlight.GRAVITY;
-        if (vy <= 0.0 && p.vitals().hasEffect(MobEffect.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
-        p.vitals().checkSlowFallDistance(vy);   // Entity.checkSlowFallDistance
-        double[] look = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-        double speedBefore = Math.sqrt(vx * vx + vz * vz);
-        double[] v = org.domi.furnace.server.entity.ElytraFlight.glide(vx, vy, vz, look[0], look[1], look[2], p.pitch(), gravity);
-        vx = v[0];
-        vy = v[1];
-        vz = v[2];
-        moveSelf(vx, vy, vz);
-        p.flyVx = vx;
-        p.flyVy = vy;
-        p.flyVz = vz;
-        if (horizontalCollision) {
-            double speedAfter = Math.sqrt(vx * vx + vz * vz);
-            float dmg = org.domi.furnace.server.entity.ElytraFlight.crashDamage(speedBefore, speedAfter);
-            if (dmg > 0.0F) {
-                org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, level, (int) dmg > 4 ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall", 1.0F, 1.0F);
-                p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("fly_into_wall"), dmg);
-            }
-        }
-        if (onGround && (!p.isFallFlying() || org.domi.furnace.server.entity.ElytraFlight.toggleGlide(p, false))) {   // Paper LivingEntity.travel: 깃발이 켜져 있을 때만 이벤트
-            p.setFallFlying(false);
-            p.fallFlyTicks = 0;
-        }
-        if (p.vitals().isFlying() && p.vehicle() == null) {   // Player.travel 의 창조 비행 갈래: super.travel(겉날개 포함)을 한 번 돈 뒤 y 속도를 비행값으로 되돌리고 공유 플래그 7 을 끈다
-            vy = vyBefore * 0.6;
-            p.flyVy = vy;
-            if (!p.isFallFlying() || org.domi.furnace.server.entity.ElytraFlight.toggleGlide(p, false)) {   // Paper Player.travel: 취소하면 깃발을 안 끈다
-                p.setFallFlying(false);
-                p.fallFlyTicks = 0;
-            }
         }
     }
 
@@ -665,6 +580,7 @@ public final class PlayerMotion implements MotionBody {
     @Override public ChunkLevel level() { return level; }
     @Override public double y() { return sy; }
     @Override public float yRot() { return p.yaw(); }
+    @Override public float xRot() { return p.pitch(); }
     @Override public double vx() { return vx; }
     @Override public double vy() { return vy; }
     @Override public double vz() { return vz; }
@@ -689,6 +605,12 @@ public final class PlayerMotion implements MotionBody {
     @Override public boolean hasEffect(MobEffect e) { return p.vitals().hasEffect(e); }
     @Override public MobEffectInstance getEffect(MobEffect e) { return p.vitals().getEffect(e); }
     @Override public boolean isNoGravity() { return false; }
+    @Override public boolean isFallFlying() { return p.isFallFlying(); }
+    @Override public boolean isFlyingAnimal() { return false; }
+    @Override public void hitWallFallFlying(float damage) {
+        Shields.playSoundExceptSelf(p, level, (int) damage > 4 ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall", 1.0F, 1.0F);
+        p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("fly_into_wall"), damage);
+    }
     @Override public boolean shouldDiscardFriction() { return p.vitals().frictionState() == 1; }   // Paper: !state.toBooleanOrElse(true)
 
     /** LivingEntity.isSuppressingSlidingDownLadder(웅크림) — handleOnClimbable 에서 플레이어만, 비계 칸이면 제외. */

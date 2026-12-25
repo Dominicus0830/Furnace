@@ -193,6 +193,24 @@ class ItemUseTest {
     }
 
     @Test
+    void equippableComponentDecidesWhatIsWorn() {
+        var level = new BlockPlacementTest.TestLevel();
+        var u = new User();
+        u.armor[0] = stack("minecraft:iron_helmet", 1);
+        u.hands[0] = ItemTools.with(stack("minecraft:dirt", 3), "minecraft:equippable", java.util.Map.of("slot", "head"));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
+        assertEquals("minecraft:dirt", name(u.armor[0]));
+        assertEquals(1, u.armor[0].count(), "여럿이면 하나만 입는다");
+        assertEquals(2, u.hands[0].count());
+        assertEquals("minecraft:iron_helmet", name(u.added.get(0)), "입었던 것은 인벤토리로");
+        assertEquals("FAIL", ItemUse.useItem(level, u, 0).name(), "같은 아이템을 이미 입었다");
+        u.hands[0] = stack("minecraft:carved_pumpkin", 1);
+        assertEquals("PASS", ItemUse.useItem(level, u, 0).name(), "swappable=false 는 우클릭으로 입지 않는다");
+        u.hands[0] = stack("minecraft:iron_horse_armor", 1);
+        assertEquals("PASS", ItemUse.useItem(level, u, 0).name(), "플레이어가 못 쓰는 몸통 칸");
+    }
+
+    @Test
     void enderEye_completesEndPortal() {
         var level = new BlockPlacementTest.TestLevel();
         var u = new User();

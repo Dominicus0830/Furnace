@@ -529,6 +529,7 @@ public interface GameEvents {
 
     /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */
     default boolean playerToggleGlide(Player p, boolean gliding) { return true; }
+    default boolean entityToggleGlide(Entity e, boolean gliding) { return true; }
 
     default boolean playerToggleSwim(Player p, boolean swimming) { return true; }
 
