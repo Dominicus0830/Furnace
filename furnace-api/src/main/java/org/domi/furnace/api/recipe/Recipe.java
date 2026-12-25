@@ -136,6 +136,20 @@ public sealed interface Recipe {
     /**
      * 읽기 전용: 서버가 값으로 옮기지 못하는 레시피(갑옷 염색 같은 특수 제작, 대장장이 장식). type 만 알려 주고 등록에는 쓸 수 없다.
      */
+    /** 아이템 바꾸기(1.21.2~): input 의 구성 요소를 지닌 채 종류만 result 로 바뀐다. */
+    record Transmute(String group, RecipeCategory category, RecipeChoice input, RecipeChoice material, ItemStack result) implements Recipe {
+        public Transmute {
+            java.util.Objects.requireNonNull(group, "group");
+            java.util.Objects.requireNonNull(category, "category");
+            java.util.Objects.requireNonNull(input, "input");
+            java.util.Objects.requireNonNull(material, "material");
+            java.util.Objects.requireNonNull(result, "result");
+        }
+
+        @Override
+        public String type() { return "minecraft:crafting_transmute"; }
+    }
+
     record Special(String type) implements Recipe {
         public Special {
             Objects.requireNonNull(type, "type");

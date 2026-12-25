@@ -73,6 +73,15 @@ public interface Art extends org.bukkit.util.OldEnum<Art>, org.bukkit.Keyed {
 
     default net.kyori.adventure.key.Key key() { return getKey(); }
 
+    /** 그림 파일 이름(painting_variant 의 asset_id). */
+    net.kyori.adventure.key.Key assetId();
+
+    /** 제목(painting_variant 의 title). 없으면 null. */
+    net.kyori.adventure.text.Component title();
+
+    /** 작가(painting_variant 의 author). 없으면 null. */
+    net.kyori.adventure.text.Component author();
+
     /** @deprecated 옛 번호로 찾기(없으면 null). */
     @Deprecated
     static Art getById(int id) {

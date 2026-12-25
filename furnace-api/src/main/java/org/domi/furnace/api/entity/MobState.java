@@ -513,6 +513,11 @@ public interface MobState extends LivingEntityState, LeashableState {
 
     default void setAxolotlPlayingDead(boolean value) { throw new UnsupportedOperationException("setAxolotlPlayingDead"); }
 
+    /** 연어 크기 변종의 저장 이름(small·medium·large). */
+    default String salmonVariant() { throw new UnsupportedOperationException("salmonVariant"); }
+
+    default void setSalmonVariant(String name) { throw new UnsupportedOperationException("setSalmonVariant"); }
+
     default int axolotlVariant() { throw new UnsupportedOperationException("axolotlVariant"); }
 
     default void setAxolotlVariant(int value) { throw new UnsupportedOperationException("setAxolotlVariant"); }

@@ -366,6 +366,33 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         p.addCooldown(id, ticks);
     }
 
+    @Override
+    public String cooldownGroup(org.domi.furnace.api.item.ItemStack stack) {
+        return org.domi.furnace.server.entity.Player.cooldownGroup(ApiConvert.item(stack));
+    }
+
+    @Override
+    public int groupCooldown(String group) {
+        int[] span = p.cooldownSpan(group);
+        return span == null ? 0 : Math.max(0, span[1] - p.cooldownTick());
+    }
+
+    @Override
+    public void setGroupCooldown(String group, int ticks) { p.addCooldown(group, ticks); }
+
+    @Override
+    public int playerListOrder() { return p.listOrder(); }
+
+    @Override
+    public void setPlayerListOrder(int order) { p.setListOrder(order); }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.entity.Entity> enderPearls() {
+        var out = new java.util.ArrayList<org.domi.furnace.api.entity.Entity>();
+        for (var pearl : p.enderPearls()) out.add(EntityHandle.of(host, pearl));
+        return out;
+    }
+
     private int itemId(String itemKey) {
         var w = core().world(p.dimension());
         return (w != null ? w.itemRegistry() : core().world().itemRegistry()).idOf(itemKey);

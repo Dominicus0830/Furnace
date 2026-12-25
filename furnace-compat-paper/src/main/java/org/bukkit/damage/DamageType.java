@@ -63,6 +63,8 @@ public interface DamageType extends Keyed, Translatable {
     public static final DamageType BAD_RESPAWN_POINT = getDamageType("bad_respawn_point");
     public static final DamageType OUTSIDE_BORDER = getDamageType("outside_border");
     public static final DamageType GENERIC_KILL = getDamageType("generic_kill");
+    public static final DamageType ENDER_PEARL = getDamageType("ender_pearl");
+    public static final DamageType MACE_SMASH = getDamageType("mace_smash");
     public static final DamageType WIND_CHARGE = getDamageType("wind_charge");
 
     @NotNull

@@ -138,10 +138,10 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<Fluid> FLUID = org.domi.furnace.compat.paper.CompatRegistries.fixed(Fluid.class, java.util.List.of(Fluid.values()));
     /** 아이템 종류(재료 중 아이템인 것). */
     Registry<org.bukkit.inventory.ItemType> ITEM = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.ItemType.class,
-            java.util.Arrays.stream(Material.values()).filter(Material::isItem).filter(m -> !m.isLegacy()).<org.bukkit.inventory.ItemType>map(m -> new org.bukkit.craftbukkit.inventory.CraftItemType<>(m)).toList());
+            java.util.Arrays.stream(Material.values()).filter(Material::isItem).filter(m -> !m.isLegacy()).<org.bukkit.inventory.ItemType>map(org.domi.furnace.compat.paper.CraftTypes::item).toList());
     /** 블록 종류(재료 중 블록인 것). */
     Registry<org.bukkit.block.BlockType> BLOCK = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.block.BlockType.class,
-            java.util.Arrays.stream(Material.values()).filter(Material::isBlock).filter(m -> !m.isLegacy()).<org.bukkit.block.BlockType>map(m -> new org.bukkit.craftbukkit.block.CraftBlockType<>(m)).toList());
+            java.util.Arrays.stream(Material.values()).filter(Material::isBlock).filter(m -> !m.isLegacy()).<org.bukkit.block.BlockType>map(org.domi.furnace.compat.paper.CraftTypes::block).toList());
     /** 지도 표식 종류(바닐라 고정 목록). */
     Registry<org.bukkit.map.MapCursor.Type> MAP_DECORATION_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.map.MapCursor.Type.class, org.bukkit.craftbukkit.map.CraftMapCursor.NAMES, null,

@@ -1,6 +1,11 @@
-// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.entity;
 
-/** Paper 1.21.1 Salmon 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.3 Salmon — 크기 변종. */
 public interface Salmon extends io.papermc.paper.entity.SchoolableFish {
+
+    Variant getVariant();
+
+    void setVariant(Variant variant);
+
+    enum Variant { SMALL, MEDIUM, LARGE }
 }

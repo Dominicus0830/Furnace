@@ -42,6 +42,10 @@ public final class CompatRecipes {
         if (r instanceof SmithingTrimRecipe s) {   // Paper 에서 ComplexRecipe 이기도 하다 — 특수 레시피 검사보다 먼저
             return new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(s.getTemplate()), choice(s.getBase()), choice(s.getAddition()));
         }
+        if (r instanceof org.bukkit.inventory.TransmuteRecipe t) {   // ComplexRecipe 이기도 하다
+            return new org.domi.furnace.api.recipe.Recipe.Transmute(t.getGroup(), crafting(t.getCategory()), choice(t.getInput()), choice(t.getMaterial()),
+                    CompatItems.toFurnace(t.getResult()));
+        }
         if (r instanceof ComplexRecipe) throw new UnsupportedOperationException("Cannot add custom complex recipe");
         if (r instanceof ShapedRecipe s) {
             Map<Character, org.domi.furnace.api.recipe.RecipeChoice> key = new LinkedHashMap<>();
@@ -151,6 +155,12 @@ public final class CompatRecipes {
             }
             case org.domi.furnace.api.recipe.Recipe.SmithingTrim s -> {
                 return new org.bukkit.craftbukkit.inventory.CraftSmithingTrimRecipe(k, choice(s.template()), choice(s.base()), choice(s.addition()));
+            }
+            case org.domi.furnace.api.recipe.Recipe.Transmute t -> {
+                var out = new org.bukkit.craftbukkit.inventory.CraftTransmuteRecipe(k, CompatItems.copyOf(t.result()).getType(), choice(t.input()), choice(t.material()));
+                out.setGroup(t.group());
+                out.setCategory(CraftingBookCategory.valueOf(t.category().name()));
+                return out;
             }
             case org.domi.furnace.api.recipe.Recipe.Special s -> {
                 return new org.bukkit.craftbukkit.inventory.CraftComplexRecipe(k, new ItemStack(Material.AIR));

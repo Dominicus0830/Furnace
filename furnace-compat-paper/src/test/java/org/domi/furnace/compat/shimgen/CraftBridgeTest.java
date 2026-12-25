@@ -58,6 +58,9 @@ class CraftBridgeTest {
             "org/bukkit/craftbukkit/inventory/components/CraftFoodComponent",
             "org/bukkit/craftbukkit/inventory/components/CraftToolComponent",
             "org/bukkit/craftbukkit/inventory/components/CraftToolComponent$CraftToolRule",
+            // 1.21.3 값 객체(Paper 는 Equippable·UseCooldown 핸들을 들고 다닌다 — 위와 같이 Furnace 값 객체엔 NMS 핸들이 없다)
+            "org/bukkit/craftbukkit/inventory/components/CraftEquippableComponent",
+            "org/bukkit/craftbukkit/inventory/components/CraftUseCooldownComponent",
             // 데이터 팩 보기(Paper 는 NMS Pack·PackRepository 핸들 — Furnace 는 Furnace.dataPacks() 의 값 사본이라 핸들이 없다)
             "org/bukkit/craftbukkit/packs/CraftDataPack", "org/bukkit/craftbukkit/packs/CraftDataPackManager");
     /**

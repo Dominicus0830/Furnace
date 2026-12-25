@@ -535,6 +535,30 @@ public final class InternalsImpl implements Internals {
     public void setMaxPlayers(int max) { host.core().maxPlayers(max); }
 
     @Override
+    public int pauseWhenEmptySeconds() {
+        var pause = host.core().idlePause();
+        return pause == null ? 0 : pause.seconds();
+    }
+
+    @Override
+    public void setPauseWhenEmptySeconds(int seconds) {
+        var pause = host.core().idlePause();
+        if (pause != null) pause.seconds(seconds);
+    }
+
+    @Override
+    public boolean paused() {
+        var pause = host.core().idlePause();
+        return pause != null && pause.paused();
+    }
+
+    @Override
+    public void allowPausing(String plugin, java.util.function.BooleanSupplier alive, boolean allow) {
+        var pause = host.core().idlePause();
+        if (pause != null) pause.allowPausing(plugin, alive, allow);
+    }
+
+    @Override
     public String motdRaw() { return host.core().motdRaw(); }
 
     @Override

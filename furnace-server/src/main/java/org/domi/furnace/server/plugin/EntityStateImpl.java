@@ -2647,6 +2647,15 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setTadpoleAgeLocked(boolean v) { if (writable()) { var x = asTadpole(); x.setAgeLocked(v); } }
 
+        private org.domi.furnace.server.entity.Salmon asSalmon() {
+            if (!(m instanceof org.domi.furnace.server.entity.Salmon x)) throw new IllegalStateException(m.type().name() + " is not a Salmon");
+            return x;
+        }
+
+        @Override public String salmonVariant() { check(); var x = asSalmon(); return x.variant(); }
+
+        @Override public void setSalmonVariant(String name) { if (writable()) { var x = asSalmon(); x.setVariant(name); } }
+
         private org.domi.furnace.server.entity.Axolotl asAxolotl() {
             if (!(m instanceof org.domi.furnace.server.entity.Axolotl x)) throw new IllegalStateException(m.type().name() + " is not a Axolotl");
             return x;

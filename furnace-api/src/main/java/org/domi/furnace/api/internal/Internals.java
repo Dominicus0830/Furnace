@@ -176,6 +176,19 @@ public interface Internals {
      */
     default void setMaxPlayers(int max) { throw new UnsupportedOperationException("setMaxPlayers"); }
 
+    /** 호환 어댑터 전용: 빈 서버 일시정지까지의 초(0 이하 = 멈추지 않음, Paper getPauseWhenEmptyTime). */
+    default int pauseWhenEmptySeconds() { throw new UnsupportedOperationException("pauseWhenEmptySeconds"); }
+
+    default void setPauseWhenEmptySeconds(int seconds) { throw new UnsupportedOperationException("setPauseWhenEmptySeconds"); }
+
+    /** 호환 어댑터 전용: 비어서 게임 틱이 멈춰 있는가. */
+    default boolean paused() { throw new UnsupportedOperationException("paused"); }
+
+    /** 호환 어댑터 전용: allow 가 거짓이면 name 때문에 멈추지 않는다(alive 가 거짓이 되면 잊는다). */
+    default void allowPausing(String name, java.util.function.BooleanSupplier alive, boolean allow) {
+        throw new UnsupportedOperationException("allowPausing");
+    }
+
     /** <b>호환 어댑터 전용</b>: MOTD 원문(motd-format 에 따라 해석되기 전의 문자열, 지금 값). */
     default String motdRaw() { throw new UnsupportedOperationException("motdRaw"); }
 

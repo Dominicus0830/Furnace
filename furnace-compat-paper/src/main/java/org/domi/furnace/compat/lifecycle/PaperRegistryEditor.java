@@ -16,6 +16,8 @@ import io.papermc.paper.registry.data.EnchantmentRegistryEntry;
 import io.papermc.paper.registry.data.GameEventRegistryEntry;
 import io.papermc.paper.registry.data.PaperEnchantmentRegistryEntry;
 import io.papermc.paper.registry.data.PaperGameEventRegistryEntry;
+import io.papermc.paper.registry.data.PaintingVariantRegistryEntry;
+import io.papermc.paper.registry.data.PaperPaintingVariantRegistryEntry;
 import io.papermc.paper.registry.event.RegistryEntryAddEventImpl;
 import io.papermc.paper.registry.event.RegistryFreezeEventImpl;
 import io.papermc.paper.registry.event.WritableRegistry;
@@ -27,6 +29,7 @@ import net.kyori.adventure.key.Key;
 import org.bukkit.GameEvent;
 import org.bukkit.NamespacedKey;
 import org.domi.furnace.api.registry.EnchantmentDefinition;
+import org.domi.furnace.api.registry.PaintingVariant;
 import org.domi.furnace.api.registry.RegistryEditor;
 import org.domi.furnace.compat.i18n.CompatLang;
 import org.slf4j.Logger;
@@ -125,6 +128,52 @@ public final class PaperRegistryEditor implements RegistryEditor {
         final var event = new RegistryFreezeEventImpl<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder>(RegistryKey.ENCHANTMENT, registry);
         try {
             LifecycleRunner.callEventWhere(type, event, h -> true);
+        } finally {
+            open[0] = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ 그림 변종
+
+    @Override
+    public boolean wantsPaintingVariants() {
+        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.PAINTING_VARIANT) || RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(RegistryKey.PAINTING_VARIANT));
+    }
+
+    @Override
+    public PaintingVariant paintingVariantAdded(final String key, final PaintingVariant variant) {
+        if (!RegistryEventTypes.hasEntryAddHandlers(RegistryKey.PAINTING_VARIANT)) return variant;
+        final PaperPaintingVariantRegistryEntry.PaperBuilder builder = new PaperPaintingVariantRegistryEntry.PaperBuilder(variant);
+        final TypedKey<org.bukkit.Art> typed = TypedKey.create(RegistryKey.PAINTING_VARIANT, Key.key(key));
+        RegistryEventTypes.callEntryAdd(RegistryKey.PAINTING_VARIANT, new RegistryEntryAddEventImpl<org.bukkit.Art, PaintingVariantRegistryEntry.Builder>(typed, builder, RegistryKey.PAINTING_VARIANT));
+        try {
+            return builder.toDefinition();
+        } catch (RuntimeException e) {
+            LOG.warn(CompatLang.t("compat.registry-entry-invalid", RegistryKey.PAINTING_VARIANT.key().asString(), key, e.getMessage()));
+            return variant;
+        }
+    }
+
+    @Override
+    public void paintingVariantsFreeze(final PaintingVariantAdder adder) {
+        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.PAINTING_VARIANT);
+        if (!RegistryEventTypes.hasHandlers(type)) return;
+        final boolean[] open = {true};
+        final WritableRegistry<org.bukkit.Art, PaintingVariantRegistryEntry.Builder> registry = (typed, consumer) -> {
+            final String id = typed.key().asString();
+            if (!open[0]) throw new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(RegistryKey.PAINTING_VARIANT, id) + ")");
+            final PaperPaintingVariantRegistryEntry.PaperBuilder builder = new PaperPaintingVariantRegistryEntry.PaperBuilder();
+            consumer.accept(builder);
+            final PaintingVariant def = builder.toDefinition();   // 설정이 빠졌으면 IllegalStateException("<이름> has not been configured")
+            if (adder.contains(id)) throw new IllegalStateException("Adding duplicate key '" + resourceKey(RegistryKey.PAINTING_VARIANT, id) + "' to registry");
+            try {
+                adder.add(id, def);
+            } catch (IllegalArgumentException e) {
+                LOG.warn(CompatLang.t("compat.registry-entry-add-rejected", RegistryKey.PAINTING_VARIANT.key().asString(), id, e.getMessage()));
+            }
+        };
+        try {
+            LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<org.bukkit.Art, PaintingVariantRegistryEntry.Builder>(RegistryKey.PAINTING_VARIANT, registry), h -> true);
         } finally {
             open[0] = false;
         }

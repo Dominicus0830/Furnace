@@ -402,6 +402,13 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private volatile ListName listName = new ListName(null, 0);
 
+    /** 탭 목록 순서(Paper ServerPlayer.listOrder). 바꿔도 따로 보내지 않고, 다음에 새로 보내는 탭 항목에 실린다. */
+    private volatile int listOrder;
+
+    public int listOrder() { return listOrder; }
+
+    public void setListOrder(int order) { listOrder = order; }
+
     /** 지금의 탭 표시 이름 묶음(아무 스레드). */
     public ListName listName() { return listName; }
 

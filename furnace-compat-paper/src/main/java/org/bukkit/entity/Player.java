@@ -123,6 +123,14 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 탭 목록 이름을 정한다(§ 서식 가능). null 이거나 플레이어 이름과 같으면 기본으로 되돌린다. 보고 있는 모두의 탭이 갱신된다. */
     void setPlayerListName(String name);
 
+    /** Paper 1.21.2+: 탭 목록 순서(클수록 위). */
+    int getPlayerListOrder();
+
+    void setPlayerListOrder(int order);
+
+    /** 던져서 아직 날고 있는 엔더 진주. */
+    java.util.Collection<org.bukkit.entity.EnderPearl> getEnderPearls();
+
     /** Paper playerListName(): 탭 목록 이름을 Adventure 글로. 정하지 않았으면 플레이어 이름 글. */
     net.kyori.adventure.text.Component playerListName();
 
