@@ -76,7 +76,7 @@ public final class ChunkSystem {
     public static boolean hasAnyChunkHolders(final ServerLevel level) { return getUpdatingChunkHolderCount(level) != 0; }
 
     /** Paper 와 같다: 늘 참. */
-    public static boolean screenEntity(final ServerLevel level, final Entity entity) { return true; }
+    public static boolean screenEntity(final ServerLevel level, final Entity entity, final boolean fromDisk, final boolean event) { return true; }
 
     /** Paper 와 같다: 늘 null. */
     public static ChunkHolder getUnloadingChunkHolder(final ServerLevel level, final int chunkX, final int chunkZ) { return null; }

@@ -1,7 +1,7 @@
 package org.bukkit.entity.minecart;
 
-/** Paper 1.21.1 ExplosiveMinecart: TNT 수레. */
-public interface ExplosiveMinecart extends org.bukkit.entity.Minecart {
+/** Paper ExplosiveMinecart: TNT 수레. 1.21.3 부터 폭발 세기·불도 정한다. */
+public interface ExplosiveMinecart extends org.bukkit.entity.Minecart, org.bukkit.entity.Explosive {
 
     void setFuseTicks(int ticks);
 

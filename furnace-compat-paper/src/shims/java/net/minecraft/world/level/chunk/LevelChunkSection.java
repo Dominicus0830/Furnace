@@ -73,6 +73,9 @@ class LevelChunkSection {
         recalcBlockCounts();
     }
 
+    /** 바닐라 1.21.3: 블록·바이옴 통을 복사한 새 섹션(서버 청크와 이어지지 않는다). */
+    public LevelChunkSection copy() { return new LevelChunkSection(states.copy(), biomes.copy()); }
+
     /**
      * Paper 1.21.1 서술자({@code (PalettedContainer, PalettedContainer)}) — Paper 는 바이옴 인자·필드를 {@code PalettedContainer} 로 바꿨다.
      * Paper 로 컴파일한 플러그인(FAWE 등)이 이 꼴로 만든다(N2b-6). 뜻은 바닐라 생성자와 같다.
