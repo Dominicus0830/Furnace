@@ -22,4 +22,3 @@ org.domi.furnace.compat.paper.RegistryValueTypesTest#entityTypeMatchesTheRegistr
 org.domi.furnace.compat.paper.T076LazyEventContentTest#lazyBukkitPhysicsEventEqualsTheEagerOneForEveryState
 org.domi.furnace.compat.paper.TagParityTest#everyConstantResolvesAndCoversEveryVanillaTag
 org.domi.furnace.compat.paper.UnsafeItemDefaultsApiTest#itemTypeStackBlockAndRarity
-org.domi.furnace.compat.world.WorldExplosionTest#playerKnockbackUsesExplosionKnockbackResistance

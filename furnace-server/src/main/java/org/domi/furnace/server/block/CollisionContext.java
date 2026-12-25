@@ -90,8 +90,9 @@ public final class CollisionContext {
         return new CollisionContext(entity, entity.isShiftKeyDown(), bottom, water, lava);
     }
 
-    /** CollisionContext.of(entity, true): 다른 값은 그대로 두고 어느 원천 유체 위에나 설 수 있는 것으로 — 발보다 낮은 원천이 단단해진다(스폰 자리 찾기). */
+    /** CollisionContext.of(entity, true): 다른 값은 그대로 두고 어느 원천 유체 위에나 설 수 있는 것으로 — 발보다 낮은 원천이 단단해진다(스폰 자리 찾기). EMPTY 는 엔티티가 없어 그대로다. */
     public CollisionContext standingOnFluids() {
+        if (this == EMPTY) return this;
         return new CollisionContext(entity, descending, entityBottom, true, true, detached, walksOnPowderSnow, fallingBlock, fallDistance);
     }
 
