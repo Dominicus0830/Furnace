@@ -23,21 +23,37 @@ f89120ee2e51	44196c24d427	옮김	이름	block.BlockSetType#<clinit>
 ebffcd8c0d13	65a3fd826c68	옮김	주석	block.ChunkLevel#popResource
 3cb5954f68b9	64d10990dc2d	옮김	주석	block.ChunkLevel#spawnTadpole
 67e18efe4ed6	eb78de9e3ac5	옮김	사람	block.FluidTicker
-64ab98963edb	57a0f256c125	옮김	이름	block.FluidTicker#canHoldFluid
-67bca2cd88d2	c6d278e2cd4a	옮김	이름	block.FluidTicker#canPassThrough
-bc3c6f386805	c81ecf9af2a7	옮김	이름	block.FluidTicker#canPassThroughWall
-b2b4d7b005bb	0252de2bf1f4	옮김	이름	block.FluidTicker#canSpreadTo
+8d279d36c4fd	d53cdcbf204e	옮김	사람	block.FluidTicker
+9c1b5b47f062	d53cdcbf204e	옮김	사람	block.FluidTicker
+107c68ed41fb	2939dad91f17	옮김	사람	block.FluidTicker#canHoldAnyFluid
+64ab98963edb	d7b809cc15b7	옮김	사람	block.FluidTicker#canHoldFluid
+ce59797f1ad0	abdc3cc8b4b8	옮김	사람	block.FluidTicker#canHoldSpecificFluid
+9981ae9da35d	f74f66322133	옮김	사람	block.FluidTicker#canMaybePassThrough
+67bca2cd88d2	927f43f7098c	옮김	사람	block.FluidTicker#canPassThrough
+bc3c6f386805	92b3bcc5f9e9	옮김	사람	block.FluidTicker#canPassThroughWall
+73aad4cdfaac	5b815f0193ba	옮김	사람	block.FluidTicker#getNewLiquid
 c0151d3a4e6d	fe8a149f42a2	옮김	이름	block.FluidTicker#getNewLiquid
+22a464735db5	91664aacee8c	옮김	사람	block.FluidTicker#getSpread
 328f9fe22ceb	f15f48acb0fa	옮김	이름	block.FluidTicker#getSpread
-cd419baa07d3	4f6ca2646f73	옮김	사람	block.FluidTicker#getSpread
-e46183b935a3	4a56c7210aeb	옮김	이름	block.FluidTicker#isFlammable
+4d6ffd4fbc67	3bf426378dec	옮김	사람	block.FluidTicker#getSpread
+62d51ea8a399	f9a6b65472ac	옮김	사람	block.FluidTicker#getSpread
+a3c55b22be14	e1f51e9bac21	옮김	사람	block.FluidTicker#getSpread
+b033f7c1a6f9	55c5bf438b61	옮김	사람	block.FluidTicker#getSpread
+d6feef340cc6	04e6c3e45afe	옮김	사람	block.FluidTicker#getSpread
+e46183b935a3	ec311f9da44a	옮김	사람	block.FluidTicker#isFlammable
+73622b93b8f4	fc1078960711	옮김	사람	block.FluidTicker#isWaterHole
 b269a6f22d49	2d0d2b7dd783	옮김	이름	block.FluidTicker#isWaterHole
+770589067438	d0d8be791d4d	옮김	사람	block.FluidTicker#slopeDistance
 f08d99e4e83f	50b8bfec7ba2	옮김	사람	block.FluidTicker#slopeDistance
 16cc75702882	b77c69521c57	옮김	이름	block.FluidTicker#spread
-d47dd4eb131d	5e2b2df6e0a8	옮김	이름	block.FluidTicker#spreadTo
+720bd3d5dd79	c93f44da3dad	옮김	사람	block.FluidTicker#spread
+d47dd4eb131d	d15f3e35c9d8	옮김	사람	block.FluidTicker#spreadTo
 6d692f1802d2	8339fe5bd883	옮김	이름	block.FluidTicker#spreadToSides
+fea43374b9e6	f5a9a599322b	옮김	사람	block.FluidTicker#spreadToSides
 38270fed4901	95466cc6ae16	옮김	이름	block.FluidTicker#tick
 7747ce09633a	e5d7168a3ba3	옮김	사람	block.FluidTicker#tick
+a3facb03adcf	8d397937888c	옮김	사람	block.FluidTicker#tick
+cd19d21fd377	3c3828137e5d	옮김	사람	block.FluidTicker#tick
 6e781ae2d994	85a7ef7c9e68	옮김	사람	block.ItemUse#equipSound
 013f4ff18ca3	37a2bdcea8cf	옮김	사람	block.NeighborUpdater
 018109ff19a0	e1a4929b1013	옮김	사람	block.NeighborUpdater
@@ -753,6 +769,7 @@ ffa9775c37a0	e1d0b6e9065f	표	사람	tables
 a2ca464dcbbc	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b21ca88a1cd4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b26f7e346894	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b2b4d7b005bb	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b47a9a205c52	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b557abd8aaad	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b7fe6c4571f3	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -761,6 +778,7 @@ c106e016e5c4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c635463f960f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c79cca6ddd0b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 cbb487b9e649	-	해당없음	사람	1.21.3 에서 사라져 정리함
+cd419baa07d3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d491c41b7a7e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d4a925083455	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d657ffdcf7ea	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -770,15 +788,21 @@ ee887eebe358	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f118d32680f6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fb78be364fe3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fde2e0e11c34	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1ee1615f9d63	6263d49d8cc9	해당없음	사람	면 가림 기억의 열쇠 — Furnace 는 모양을 바로 견준다
+2795d9842a3e	0ddeb016668a	해당없음	사람	면 가림 기억의 열쇠 — Furnace 는 모양을 바로 견준다
+412c349377ea	4c6bbcea0988	해당없음	사람	면 가림 기억의 열쇠 — Furnace 는 모양을 바로 견준다
+b24df2d370ec	de0a0799574d	해당없음	사람	면 가림 기억의 열쇠 — Furnace 는 모양을 바로 견준다
+d3a364068b13	243fddc73771	해당없음	사람	면 가림 기억의 열쇠 — Furnace 는 모양을 바로 견준다
+ea2304491152	c3951bdcd642	해당없음	사람	면 가림 기억의 열쇠 — Furnace 는 모양을 바로 견준다
 e003e22f3c89	cbba37759c9b	해당없음	사람	옆면 가림 결과를 기억하는 키일 뿐이다
-0cf60b69b8e8	bb70248aba54	해당없음	사람	클라이언트 화면에서만 쓴다
+0cf60b69b8e8	f0e18f7a36bc	해당없음	사람	클라이언트 화면에서만 쓴다
 22a40b2d0f64	88747f560e7c	해당없음	사람	클라이언트 화면에서만 쓴다
 3e625cf5a83a	472bb1b62b39	해당없음	사람	클라이언트 화면에서만 쓴다
 53a80eb35bbb	12bec9d87e7b	해당없음	사람	클라이언트 화면에서만 쓴다
 6b16b2dd7e7d	47178fc43b54	해당없음	사람	클라이언트 화면에서만 쓴다
 96dd3a36d5dc	dccc9c6e1e02	해당없음	사람	클라이언트 화면에서만 쓴다
-99b8a98fa24c	9c3dd5758151	해당없음	사람	클라이언트 화면에서만 쓴다
-e1d1ff1e4b2a	c47e69bbff15	해당없음	사람	클라이언트 화면에서만 쓴다
+99b8a98fa24c	45110679a53f	해당없음	사람	클라이언트 화면에서만 쓴다
+e1d1ff1e4b2a	d1db850e8010	해당없음	사람	클라이언트 화면에서만 쓴다
 1588d4ad7b92	ee2270e2b3cd	해당없음	사람	클라이언트만 부른다(입자와 색)
 593ac71da650	34dae0c6a667	해당없음	사람	클라이언트만 부른다(입자와 색)
 5fb41ad1902d	99b6527af591	해당없음	사람	클라이언트만 부른다(입자와 색)

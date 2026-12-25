@@ -375,6 +375,7 @@ baa46e88c0cc	9025dd58bc02	옮김	이름	world.PaletteStorage#copy
 30d347d752f0	9b7850a029c8	옮김	주석	world.Region#playerDrop
 fb5ad85876a1	138d582ca564	옮김	주석	world.Region#setCamera
 155977de93ab	9d83b8198b60	옮김	사람	world.Region,block.ChunkLevel
+2df43a3c14ad	393a23f94be7	옮김	사람	world.Region,block.ChunkLevel
 a048045e8283	3e251cc4a47f	옮김	사람	world.Region,block.ChunkLevel
 af96bf617d14	91211e1e053f	옮김	사람	world.Region,block.ChunkLevel
 c926d4dbe1a7	a6ab65020330	옮김	사람	world.Region,block.ChunkLevel
