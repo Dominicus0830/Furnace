@@ -486,7 +486,7 @@ public final class BiomeFeatureData {
                 return parseKelp();
             }
             if (type.equals("minecraft:freeze_top_layer")) {
-                return new FreezeTopLayerFeature(registry, biomeTemps, biomeFrozen);
+                return new FreezeTopLayerFeature(registry, biomeTemps, biomeFrozen, seaLevel);
             }
             if (type.equals("minecraft:geode")) {
                 return parseGeode(config);

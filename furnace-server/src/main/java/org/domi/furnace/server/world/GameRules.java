@@ -29,7 +29,7 @@ public final class GameRules {
         String[] bools = {"doFireTick:1", "mobGriefing:1", "keepInventory:0", "doMobSpawning:1", "doMobLoot:1",
                 "projectilesCanBreakBlocks:1", "doTileDrops:1", "doEntityDrops:1", "commandBlockOutput:1", "naturalRegeneration:1",
                 "doDaylightCycle:1", "logAdminCommands:1", "showDeathMessages:1", "sendCommandFeedback:1", "reducedDebugInfo:0",
-                "spectatorsGenerateChunks:1", "disableElytraMovementCheck:0", "doWeatherCycle:1", "doLimitedCrafting:0",
+                "spectatorsGenerateChunks:1", "disableElytraMovementCheck:0", "disablePlayerMovementCheck:0", "doWeatherCycle:1", "doLimitedCrafting:0",
                 "announceAdvancements:1", "disableRaids:0", "doInsomnia:1", "doImmediateRespawn:0", "drowningDamage:1",
                 "fallDamage:1", "fireDamage:1", "freezeDamage:1", "doPatrolSpawning:1", "doTraderSpawning:1", "doWardenSpawning:1",
                 "forgiveDeadPlayers:1", "universalAnger:0", "blockExplosionDropDecay:1", "mobExplosionDropDecay:1",
@@ -42,7 +42,7 @@ public final class GameRules {
         int[][] ints = {};
         Object[][] intRules = {{"randomTickSpeed", 3}, {"spawnRadius", 10}, {"maxEntityCramming", 24},
                 {"maxCommandChainLength", 65536}, {"maxCommandForkCount", 65536}, {"commandModificationBlockLimit", 32768},
-                {"playersNetherPortalDefaultDelay", 80}, {"playersNetherPortalCreativeDelay", 1}, {"playersSleepingPercentage", 100},
+                {"playersNetherPortalDefaultDelay", 80}, {"playersNetherPortalCreativeDelay", 0}, {"playersSleepingPercentage", 100},
                 {"snowAccumulationHeight", 1}};
         for (Object[] r : intRules) m.put((String) r[0], new Rule((String) r[0], Type.INTEGER, (Integer) r[1], Integer.MIN_VALUE, Integer.MAX_VALUE));
         m.put("spawnChunkRadius", new Rule("spawnChunkRadius", Type.INTEGER, 2, 0, 32));

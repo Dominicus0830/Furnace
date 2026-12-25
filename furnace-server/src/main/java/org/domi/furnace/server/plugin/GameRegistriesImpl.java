@@ -248,7 +248,7 @@ final class GameRegistriesImpl implements GameRegistries {
 
     @Override
     public float biomeTemperature(String biome, int x, int y, int z) {
-        return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).temperatureAt(x, y, z);
+        return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).temperatureAt(x, y, z, 63);   // 월드 없이 부르는 API — 오버월드 해수면
     }
 
     @Override

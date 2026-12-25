@@ -345,7 +345,7 @@ public final class SurfaceSystem {
         double roof = Math.abs(icebergPillarRoofNoise.getValue(x * 1.17, 0.0, z * 1.17) * 1.5);
         double e = Math.min(d * d * 1.2, Math.ceil(roof * 40.0) + 14.0);
         if (BiomeClimate.meltsIcebergSlightly(worldgenData.biomeTemperature(biome),
-                worldgenData.biomeFrozenModifier(biome), x, 63, z)) {
+                worldgenData.biomeFrozenModifier(biome), x, seaLevel, z, seaLevel)) {
             e -= 2.0;
         }
         double g;
@@ -628,7 +628,7 @@ public final class SurfaceSystem {
                         int id = biomeIdOf(c);
                         boolean in = id >= 0 && id < temp.length;
                         return BiomeClimate.coldEnoughToSnow(in ? temp[id] : fbTemp, in ? frozen[id] : fbFrozen,
-                            c.blockX, c.blockY, c.blockZ);
+                            c.blockX, c.blockY, c.blockZ, c.seaLevel);
                     }
                 };
             }
@@ -1008,7 +1008,7 @@ public final class SurfaceSystem {
             case SurfaceRule.SurfaceCondition.Temperature __ -> {
                 String biome = biomeName(ctx);
                 yield BiomeClimate.coldEnoughToSnow(worldgenData.biomeTemperature(biome),
-                    worldgenData.biomeFrozenModifier(biome), ctx.blockX, ctx.blockY, ctx.blockZ);
+                    worldgenData.biomeFrozenModifier(biome), ctx.blockX, ctx.blockY, ctx.blockZ, ctx.seaLevel);
             }
             case SurfaceRule.SurfaceCondition.Steep __ -> evalSteep(ctx);
             case SurfaceRule.SurfaceCondition.Not n -> !evalCondition(n.inner(), ctx);
