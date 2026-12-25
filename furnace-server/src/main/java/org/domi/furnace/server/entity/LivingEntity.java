@@ -768,6 +768,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
             activeEffects.put(incoming.effect(), incoming);
             if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), incoming, true));
             onEffectAdded(incoming);
+            String sound = incoming.effect().soundOnAdded();
+            if (sound != null) level.playSound(null, x(), y(), z(), sound, soundSource(), 1.0F, 1.0F);
             changed = true;
         } else if (override) {
             existing.update(incoming);
@@ -778,6 +780,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
             changed = false;
         }
+        incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
         return changed;
     }
 
@@ -817,7 +820,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void onEffectAdded(org.domi.furnace.server.effect.MobEffectInstance i) {
         updateEffectStatus();
         applyEffectAttributes(i);
-        i.effect().onEffectStarted(effectHost, i.amplifier());
     }
 
     protected void onEffectUpdated(org.domi.furnace.server.effect.MobEffectInstance i) {

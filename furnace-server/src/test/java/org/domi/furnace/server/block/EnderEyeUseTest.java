@@ -121,7 +121,7 @@ class EnderEyeUseTest {
         u.hands[0] = eyes(3);
         InteractionResult r = ItemUse.useItem(level, u, 0);
 
-        assertEquals("SUCCESS_SERVER", r.name(), "서버가 팔을 한 번 더 휘두른다");
+        assertEquals("SUCCESS_SERVER", r.name(), "부른 쪽이 팔을 휘두른다");
         assertEquals(List.of("minecraft:eye_of_ender_located@0,-60,0/100"), asked, "플레이어 칸에서 반경 100 으로 조회");
         var eyesNow = eyesIn(level);
         assertEquals(1, eyesNow.size());
@@ -143,7 +143,7 @@ class EnderEyeUseTest {
         assertEquals(List.of(new Pos(1000, 0, 200)), u.eyeTriggers, "used_ender_eye 는 찾은 칸으로");
         assertEquals(2, u.hands[0].count());
         assertTrue(u.stats.contains("minecraft:used:minecraft:ender_eye"));
-        assertEquals(1, u.swings);
+        assertEquals(0, u.swings, "1.21.3 은 스스로 휘두르지 않고 SUCCESS_SERVER 로 부른 쪽에 맡긴다");
     }
 
     @Test

@@ -2900,6 +2900,11 @@ public final class Region {
         if (!players.containsKey(p.entityId())) return;
         var actor = breakerActor(p);
         if (actor.itemInHand(hand).isEmpty()) return;
+        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
+        if (x != p.pitch() || y != p.yaw()) {   // absRotateTo — 이벤트·먹기·방패보다 먼저
+            p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
+            actor = breakerActor(p);
+        }
         if (p.itemHold != null) return;   // 플러그인 동작으로 오래 쓰는 중: 사용 중 표시가 클라이언트에 닿기 전에 되풀이해 보낸 클릭
         if (p.followsBehaviorUse(hand, true)) {   // 플러그인 동작이 받아들인 클릭에 딸려 온 패킷
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
@@ -2912,8 +2917,6 @@ public final class Region {
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
                 && !actor.isOnCooldown(actor.itemInHand(hand))) {
-            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
                 p.behaviorUsed(hand, true);
@@ -2925,21 +2928,34 @@ public final class Region {
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.Consuming.startsHere(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
-        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
-        actor = breakerActor(p);
+        final ItemStack before = actor.itemInHand(hand);
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
             writeBackHand(p, actor);
+            sendInventoryAfterUse(p, hand, before, false);
             return;
         }
         var result = org.domi.furnace.server.block.ItemUse.useItem(level(), actor, hand);
-        if (result.swingsFromServer()) p.swing(hand, true);   // handleUseItem: SwingSource.SERVER 면 본인 포함 animate
         writeBackHand(p, actor);
+        sendInventoryAfterUse(p, hand, before, result instanceof org.domi.furnace.server.block.InteractionResult.Success ok && ok.heldItemTransformedTo() != null);
+        if (result.swingsFromServer()) p.swing(hand, true);   // handleUseItem: SwingSource.SERVER 면 본인 포함 animate
         if (actor.hasPendingOpenBook()) {   // 바닐라 openItemGui: 풀렸으면 containerMenu.broadcastChanges() → open_book
             try (var menuHeld = p.menuLock().hold()) { var m = p.containerMenu(); if (m != null) m.broadcastChanges(); }
         }
         actor.flushOpenBook();   // 쪽을 푼 서명된 책: 칸 갱신 뒤에 open_book
+    }
+
+    /**
+     * ServerPlayerGameMode.useItem 의 끝: 손의 스택이 갈렸거나 개수·닳음이 바뀌었으면(쓰는 시간이 있는 아이템은 무엇이든 바뀌었으면) 계속 쓰는 중이
+     * 아닐 때 인벤토리 전체를 보낸다(inventoryMenu.sendAllDataToRemote).
+     */
+    private void sendInventoryAfterUse(Player p, int hand, ItemStack before, boolean transformed) {
+        if (p.usingHand >= 0 || p.inventoryMenu() == null) return;   // 창이 없는 시험용 플레이어
+        ItemStack now = breakerActor(p).itemInHand(hand);
+        if (!transformed && now.itemId() == before.itemId() && now.count() == before.count()
+                && org.domi.furnace.server.item.ItemTools.damage(now) == org.domi.furnace.server.item.ItemTools.damage(before)
+                && (org.domi.furnace.server.entity.MobItemUse.duration(now) <= 0 || now.equals(before))) return;
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
     }
 
     /**

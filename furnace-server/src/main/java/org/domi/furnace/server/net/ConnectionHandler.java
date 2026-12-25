@@ -7791,6 +7791,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 막힌 알림: 글은 액션 바, 소리는 그 플레이어 자리에서 그 플레이어에게만. null 이면 보내지 않는다. */
     private static void denyLocked(Player p, Text message, org.domi.furnace.api.audience.Sound sound) {
+        p.nextContainerCounter();   // openMenu 는 창을 만들어 보기 전에 번호부터 올린다
         if (message != null) p.sendSystemMessage(message, true);
         if (sound == null) return;
         // 플레이어 난수는 그 플레이어의 region 스레드에서만 — 큰 상자를 경계 너머에서 연 드문 경우는 씨앗만 따로(들리는 소리 이름·크기는 같다)
