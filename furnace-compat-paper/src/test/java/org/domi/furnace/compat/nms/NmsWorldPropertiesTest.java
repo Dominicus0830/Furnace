@@ -115,10 +115,10 @@ class NmsWorldPropertiesTest {
         assertEquals(0.2F, free.getFlyingSpeed(), "플레이어 없는 객체는 값만 든다");
     }
 
-    /** 바닐라 1.21.1 규칙 51개(불리언 40·정수 11)가 모두 키로 있고, 읽은 값이 Bukkit 규칙 값과 같다. */
+    /** 바닐라 규칙 52개(불리언 41·정수 11)가 모두 키로 있고, 읽은 값이 Bukkit 규칙 값과 같다. */
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void allFiftyOneRulesRead() throws IllegalAccessException {
+    void allFiftyTwoRulesRead() throws IllegalAccessException {
         GameRules rules = level.getGameRules();
         int bools = 0, ints = 0;
         for (var f : GameRules.class.getFields()) {
@@ -136,7 +136,7 @@ class NmsWorldPropertiesTest {
                 assertEquals(((GameRules.IntegerValue) v).get(), rules.getInt(k), k.getId());
             }
         }
-        assertEquals(40, bools);
+        assertEquals(41, bools);
         assertEquals(11, ints);
     }
 }
