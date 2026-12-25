@@ -10,7 +10,7 @@ import org.domi.furnace.tools.mth.MthValues;
 import org.junit.jupiter.api.Test;
 
 /**
- * Mth 순수 계산(2026-11-24 영역 9)을 바닐라 1.21.1 서버 jar 가 낸 값과 줄 단위로 견준다. 입력은 tools/compat/mth-values/MthValues.java,
+ * Mth 순수 계산(2026-11-24 영역 9)을 바닐라 1.21.3 서버 jar 가 낸 값과 줄 단위로 견준다. 입력은 tools/compat/mth-values/MthValues.java,
  * 기대값 {@code mth-vanilla-values.txt} 는 바닐라 jar 에 같은 입력을 먹여 얻은 숫자뿐이다(코드·이름 없음). 난수는 호출 순서까지 같다.
  */
 class MthVanillaValuesTest {

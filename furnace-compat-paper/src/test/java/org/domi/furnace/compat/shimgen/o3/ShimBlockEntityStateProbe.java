@@ -205,19 +205,25 @@ public final class ShimBlockEntityStateProbe {
                 org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceRecipes(place(w, Material.BLAST_FURNACE)).toString());
     }
 
+    private static net.minecraft.resources.ResourceKey<?> recipe(String id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, ResourceLocation.parse(id));
+    }
+
     /** fastutil 을 만지는 부분. */
     static final class FurnaceRecipes {
         @SuppressWarnings("unchecked")
         static void check(List<String> out, BlockEntity be, Object view) {
-            var m = (it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<ResourceLocation>) view;
-            ResourceLocation x = ResourceLocation.parse("a:x"), y = ResourceLocation.parse("a:y"), z = ResourceLocation.parse("a:z");
+            var m = (it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<net.minecraft.resources.ResourceKey<?>>) view;
+            var x = recipe("a:x");
+            var y = recipe("a:y");
+            var z = recipe("a:z");
             ShimBlockEntityStateProbe.check(out, "same recipe map", true, m == org.domi.furnace.compat.nms.NmsRecipesUsed.of(be));
             ShimBlockEntityStateProbe.check(out, "addTo returns old", 0, m.addTo(x, 1));
             m.addTo(x, 2);
             m.put(y, 5);
             m.put(z, 7);
             ShimBlockEntityStateProbe.check(out, "recipe count", 3, m.getInt(x));
-            for (var it = m.object2IntEntrySet().iterator(); it.hasNext(); ) {
+            for (var it = m.reference2IntEntrySet().iterator(); it.hasNext(); ) {
                 var e = it.next();
                 if (e.getKey().equals(y)) it.remove();
                 else if (e.getKey().equals(z)) e.setValue(9);

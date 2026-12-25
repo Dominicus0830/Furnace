@@ -123,7 +123,7 @@ class PlayerInfoShimTest {
         var shim = net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.of(
                 EnumSet.of(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY),
                 List.of(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(id, Profiles.of(id, "Npc", List.of()), true, 9,
-                        GameType.CREATIVE, Component.literal("x"), null)));
+                        GameType.CREATIVE, Component.literal("x"), 0, null)));
         var back = (ClientboundPlayerInfoUpdatePacket) shim.toFurnace();
         assertEquals(new ClientboundPlayerInfoUpdatePacket(EnumSet.of(Action.UPDATE_LATENCY), List.of(
                 new ClientboundPlayerInfoUpdatePacket.Entry(id, null, List.of(), GameMode.SURVIVAL, false, 9, null))), back);
@@ -156,7 +156,7 @@ class PlayerInfoShimTest {
         var shim = net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.of(
                 EnumSet.of(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER),
                 List.of(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(UUID.randomUUID(), null, true, 0,
-                        GameType.SURVIVAL, null, null)));
+                        GameType.SURVIVAL, null, 0, null)));
         var ex = assertThrows(IllegalArgumentException.class, shim::toFurnace);
         assertTrue(ex.getMessage().contains("entries[0].profile(ADD_PLAYER)"), ex.getMessage());
     }

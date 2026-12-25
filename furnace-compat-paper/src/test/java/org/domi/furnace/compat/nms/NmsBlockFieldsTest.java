@@ -49,9 +49,9 @@ class NmsBlockFieldsTest {
 
     @Test
     void dropsAreTheVanillaLootTableKeys() {
-        assertEquals("minecraft:blocks/stone", NmsBlockFields.drops(Blocks.STONE).location().toString());
-        assertEquals("minecraft:empty", NmsBlockFields.drops(Blocks.AIR).location().toString(), "noLootTable = BuiltInLootTables.EMPTY");
-        assertSame(NmsBlockFields.drops(Blocks.AIR), NmsBlockFields.drops(Blocks.WATER), "열쇠는 내부 표로 같은 객체");
+        assertEquals("minecraft:blocks/stone", NmsBlockFields.drops(Blocks.STONE).orElseThrow().location().toString());
+        assertEquals(java.util.Optional.empty(), NmsBlockFields.drops(Blocks.AIR), "noLootTable = 빈 값(1.21.2)");
+        assertSame(NmsBlockFields.drops(Blocks.STONE).orElseThrow(), NmsBlockFields.drops(Blocks.STONE).orElseThrow(), "열쇠는 내부 표로 같은 객체");
     }
 
     @Test
@@ -162,18 +162,13 @@ class NmsBlockFieldsTest {
 
     @org.junit.jupiter.api.Test
     void itemDisplayFields() {
-        assertEquals("minecraft:textures/entity/horse/armor/horse_armor_gold.png", NmsItemFields.armorTexture(item("golden_horse_armor")).toString());
-        assertEquals("minecraft:textures/entity/wolf/wolf_armor_overlay.png", NmsItemFields.armorOverlayTexture(item("wolf_armor")).toString());
-        org.junit.jupiter.api.Assertions.assertNull(NmsItemFields.armorOverlayTexture(item("leather_horse_armor")));
-        org.junit.jupiter.api.Assertions.assertTrue(NmsItemFields.boatHasChest(item("bamboo_chest_raft")));
-        org.junit.jupiter.api.Assertions.assertFalse(NmsItemFields.boatHasChest(item("oak_boat")));
+        assertSame(net.minecraft.world.entity.EntityType.BAMBOO_CHEST_RAFT, NmsItemFields.boatType(item("bamboo_chest_raft")));
+        assertSame(net.minecraft.world.entity.EntityType.OAK_BOAT, NmsItemFields.boatType(item("oak_boat")));
         assertEquals(net.minecraft.core.Direction.UP, NmsItemFields.attachmentDirection(item("oak_hanging_sign")));
         assertEquals(net.minecraft.core.Direction.DOWN, NmsItemFields.attachmentDirection(item("oak_sign")));
         assertSame(net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, NmsItemFields.mobBucketSound(item("cod_bucket")));
         assertEquals(9, NmsSmithingTemplates.baseSlotIcons(item("netherite_upgrade_smithing_template")).size());
         assertEquals(7, NmsSmithingTemplates.additionalSlotIcons(item("coast_armor_trim_smithing_template")).size());
-        assertEquals("trim_pattern.minecraft.coast",
-            ((net.minecraft.network.chat.contents.TranslatableContents) NmsSmithingTemplates.upgradeDescription(item("coast_armor_trim_smithing_template")).getContents()).getKey());
     }
 
     @org.junit.jupiter.api.Test

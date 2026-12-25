@@ -250,7 +250,7 @@ public final class ShimRegionStorageProbe {
         check("server reads the write", "by storage", sw.readStoredAsync(0, pos.x, pos.z).get(60, TimeUnit.SECONDS).getString("probe"));
         write(file, second, nbt(tag(second, "by file")));
         check("read back through the storage", "by file", mark(st.read(second)));
-        map.write(second, tag(second, "by map"));
+        map.write(second, () -> tag(second, "by map"));
         map.flushWorker();
         check("chunk map write", "by map", mark(st.read(second)));
         st.write(second, null);
@@ -268,9 +268,9 @@ public final class ShimRegionStorageProbe {
         // 관심 지점 저장소
         var poi = level.getPoiManager();
         ChunkPos p = new ChunkPos(-9, 12);
-        check("poi: nothing stored", null, poi.moonrise$read(p.x, p.z));
-        poi.moonrise$write(p.x, p.z, tag(p, "poi"));
-        check("poi: read after write", "poi", mark(poi.moonrise$read(p.x, p.z)));
+        check("poi: nothing stored", null, MoonriseRegionFileIO.loadData(level, p.x, p.z, MoonriseRegionFileIO.RegionFileType.POI_DATA, Priority.NORMAL));
+        MoonriseRegionFileIO.scheduleSave(level, p.x, p.z, tag(p, "poi"), MoonriseRegionFileIO.RegionFileType.POI_DATA);
+        check("poi: read after write", "poi", mark(MoonriseRegionFileIO.loadData(level, p.x, p.z, MoonriseRegionFileIO.RegionFileType.POI_DATA, Priority.NORMAL)));
         check("poi storage", "poi", mark(poi.moonrise$getRegionStorage().read(p)));
         check("poi: on the server", "poi", sw.readStoredAsync(1, p.x, p.z).get(60, TimeUnit.SECONDS).getString("probe"));
         check("poi: no pending work", false, call(poi, net.minecraft.world.level.chunk.storage.SectionStorage.class, "hasWork", new Class<?>[0]));

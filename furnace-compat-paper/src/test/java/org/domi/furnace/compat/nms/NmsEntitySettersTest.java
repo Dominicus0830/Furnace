@@ -218,7 +218,8 @@ class NmsEntitySettersTest {
             assertEquals(w[1], s.getType().name(), s.name());
             assertEquals(w[2], s.getIndex(), s.name());
             assertEquals((int) w[2] + 10, s.getIndex(10), s.name());
-            assertEquals(w[3], s.getFilterFlag(), s.name());
+            assertEquals(w[3], s.getId(), s.name());
+            assertEquals((int) w[3] + 8, s.getFilterBit(8), s.name());
             assertEquals(w[4], s.getName());
             assertEquals(w[4], s.getSerializedName());
             assertEquals(w[5], s.isArmor(), s.name());

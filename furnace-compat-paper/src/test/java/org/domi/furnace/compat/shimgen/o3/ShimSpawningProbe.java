@@ -122,8 +122,6 @@ public final class ShimSpawningProbe {
         part("small values", () -> {
             ServerLevel.class.getMethod("moonrise$setLastMidTickFailure", long.class).invoke(level, 7L);
             check("mid tick failure", 7L, ServerLevel.class.getMethod("moonrise$getLastMidTickFailure").invoke(level));
-            check("timings do nothing", false, level.timings.chunkTicks == null);
-            level.timings.chunkTicks.startTiming().stopTiming();
         });
     }
 

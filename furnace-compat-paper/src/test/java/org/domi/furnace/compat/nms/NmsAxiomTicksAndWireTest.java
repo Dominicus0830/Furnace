@@ -178,9 +178,9 @@ class NmsAxiomTicksAndWireTest {
             level.setBlock(p, Blocks.WATER.defaultBlockState(), 2 | 16);
         });
         // 빈 유체는 아무것도 하지 않는다
-        run(p, () -> Fluids.EMPTY.defaultFluidState().tick(level, p.east()));
+        run(p, () -> Fluids.EMPTY.defaultFluidState().tick(level, p.east(), at(p.east())));
         assertSame(Blocks.AIR, at(p.east()).getBlock());
-        run(p, () -> Fluids.WATER.defaultFluidState().tick(level, p));
+        run(p, () -> Fluids.WATER.defaultFluidState().tick(level, p, level.getBlockState(p)));
         for (BlockPos n : List.of(p.east(), p.west(), p.north(), p.south())) {
             FluidState f = at(n).getFluidState();
             assertSame(Fluids.FLOWING_WATER, f.getType(), "옆으로 흐른다 " + n);
@@ -188,7 +188,7 @@ class NmsAxiomTicksAndWireTest {
         }
         assertTrue(at(p.east().east()).isAir(), "한 번의 틱은 한 칸만");
         // 주인 region 이 아닌 스레드는 거절
-        assertThrows(ThreadOwnershipException.class, () -> Fluids.WATER.defaultFluidState().tick(level, p));
+        assertThrows(ThreadOwnershipException.class, () -> Fluids.WATER.defaultFluidState().tick(level, p, level.getBlockState(p)));
     }
 
     @Test

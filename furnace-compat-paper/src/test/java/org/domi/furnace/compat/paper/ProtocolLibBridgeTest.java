@@ -459,7 +459,7 @@ class ProtocolLibBridgeTest {
                     // 라이브러리처럼 항목을 바꿔 다시 담는다: 표시 이름에 머리말
                     var entries = p.entries().stream().map(e -> new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(e.profileId(),
                             e.profile(), e.listed(), e.latency(), e.gameMode(), net.minecraft.network.chat.Component.literal("[VIP] " + e.profile().getName()),
-                            e.chatSession())).toList();
+                            e.listOrder(), e.chatSession())).toList();
                     var actions = java.util.EnumSet.copyOf(p.actions());
                     actions.add(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME);
                     return net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.of(actions, entries);
