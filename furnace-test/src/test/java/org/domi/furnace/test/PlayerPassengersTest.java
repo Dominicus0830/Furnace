@@ -153,6 +153,32 @@ class PlayerPassengersTest {
     }
 
     @Test
+    void teleportingARiderLandsAtTheDestinationNotTheDismountSpot() {
+        TestPlayer rider = join("Rider");
+        Player p = nms(rider), b = nms(base);
+        double x = b.x() + 6, y = b.y(), z = b.z() + 4;
+        // 엔티티 탈것: 내리면서 옮긴 사람을 승객 목록 알림 뒤의 보정이 내린 자리로 되돌리지 않는다
+        Mob pig = pig(base, 2);
+        assertTrue(check(base, r -> p.startRiding(pig, true)));
+        server.tick(2);
+        server.execute("tp Rider " + x + " " + y + " " + z);
+        server.tick(6);
+        rider.sync();
+        assertNull(p.vehicle());
+        assertEquals(x, p.x(), 1e-6);
+        assertEquals(z, p.z(), 1e-6);
+        // 플레이어 탈것
+        assertTrue(ride(rider, base));
+        server.tick(2);
+        server.execute("tp Rider " + x + " " + y + " " + z);
+        server.tick(6);
+        rider.sync();
+        assertNull(p.vehicle());
+        assertEquals(x, p.x(), 1e-6);
+        assertEquals(z, p.z(), 1e-6);
+    }
+
+    @Test
     void cancelledMountLeavesBothAlone() {
         server.api().events().subscribe(server.plugin(CounterPlugin.class), EntityMountEvent.class, e -> e.setCancelled(true));
         TestPlayer rider = join("Rider");

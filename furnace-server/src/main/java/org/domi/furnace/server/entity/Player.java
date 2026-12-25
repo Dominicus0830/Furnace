@@ -723,17 +723,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * ServerPlayer.startRiding. 플레이어 위에 타면 바닐라처럼 그 자리에서 탈것 위로 옮기고 보정 텔레포트를 보낸 뒤 탈것의 상태 효과를 알린다
-     * (엔티티 탈것은 다음 탑승 틱이 자리를 맞추고, 효과는 추적기가 보는 사람 모두에게 이미 보낸다).
+     * ServerPlayer.startRiding. 그 자리에서 탈것 위로 옮기고 보정 텔레포트를 보낸 뒤 탈것의 상태 효과를 알린다
+     * (엔티티 탈것의 효과는 추적기가 보는 사람 모두에게 이미 보낸다).
      */
     @Override
     public boolean startRiding(Rider v, boolean force) {
         if (!Entity.mount(this, v, force)) return false;
-        if (v instanceof Player vp) {
-            vp.positionRider(this);
-            correctTo(x, y, z, yaw, pitch);
-            for (var pkt : vp.vitals().effectPackets()) send(pkt);
-        }
+        v.positionRider(this);
+        correctTo(x, y, z, yaw, pitch);
+        if (v instanceof Player vp) for (var pkt : vp.vitals().effectPackets()) send(pkt);
         return true;
     }
 
@@ -749,21 +747,30 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     @Override public void setDismountReason(org.domi.furnace.api.event.entity.DismountReason reason) { dismountReason = reason; }
 
-    /** ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo(연결이 순간이동시킨다). */
+    /**
+     * ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo: 내릴 자리로 옮기기만 한다. 클라이언트에는 탈것의 승객 목록이
+     * 바뀐 것을 알린 바로 뒤에 {@link #resyncPosition} 이 지금 자리를 보낸다(ServerEntity.sendChanges).
+     */
     @Override
     public void stopRiding() {
         Rider v = vehicle;
         Entity.unlinkVehicle(this);
         if (v == null || v == vehicle) return;
         if (v instanceof Player vp) {
-            // 내린 사람에게 먼저 알린다 — 클라이언트가 아직 탄 줄 알면 아래 텔레포트한 자리를 탈것 위로 되돌린다. 나머지 보는 사람은 틱 끝(Region.syncPlayerPassengers)
-            send(org.domi.furnace.server.net.protocol.play.SetPassengers.of(vp));
             for (var e : vp.vitals().activeEffects()) send(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(vp.entityId(), e.effect().registryId()));
         }
         Vec3 p = Entity.dismountSpot(this, v);
         pending = null;
         setRidingPos(p.x(), p.y(), p.z());
-        if (!isDisconnected()) teleportTo(p.x(), p.y(), p.z());   // 함께 끊겼으면(서버 종료) 보낼 연결이 없다
+    }
+
+    /**
+     * 내린 뒤 클라이언트를 서버의 지금 자리로 맞춘다. 연결 스레드가 앞서 맡은 텔레포트를 끝낸 뒤에 자리를 정한다 — 내리면서 명령으로 옮긴 플레이어를
+     * 내린 자리로 되돌리지 않는다.
+     */
+    public void resyncPosition() {
+        var t = teleporter;
+        if (t != null && !isDisconnected()) t.accept(new double[0]);
     }
 
     /**
@@ -3260,8 +3267,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     public void pushTeleport(double x, double y, double z) {
-        moves.add(new MoveSample(x, y, z, false, true));
+        var m = new MoveSample(x, y, z, false, true);
+        unappliedTeleport.set(m);
+        moves.add(m);
     }
+
+    /** 연결이 넣었지만 region 이 아직 서버 위치에 쓰지 않은 마지막 텔레포트(꺼내서 쓰는 중인 것도 남는다). */
+    private final java.util.concurrent.atomic.AtomicReference<MoveSample> unappliedTeleport = new java.util.concurrent.atomic.AtomicReference<>();
+
+    public MoveSample unappliedTeleport() { return unappliedTeleport.get(); }
+
+    /** region: 이 텔레포트를 서버 위치에 썼다. */
+    public void teleportApplied(MoveSample m) { unappliedTeleport.compareAndSet(m, null); }
 
     // region 전용: 마지막으로 처리한 이동 샘플(낙하·소모 계산의 기준점). null = 아직 없음.
     private MoveSample moveAnchor;
@@ -3288,6 +3305,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 이동 대기열을 비운다. 서버가 위치를 정하는 텔레포트의 첫 단계라, 검증이 정한 되돌림 대기(moveRejectHold)도 여기서 푼다. */
     public void clearMoves() {
         moves.clear();
+        unappliedTeleport.set(null);
         moveRejectHold = false;
     }
 

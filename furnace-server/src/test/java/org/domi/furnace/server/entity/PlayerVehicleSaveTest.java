@@ -52,6 +52,7 @@ class PlayerVehicleSaveTest {
         List<double[]> teleports = new ArrayList<>();
         Player p = player(970, teleports);
         assertTrue(p.startRiding(b, true));
+        teleports.clear();   // 탈 때의 보정
         assertTrue(b.hasExactlyOnePlayerPassenger());
         assertFalse(b.savedWithChunk(), "플레이어 하나만 태운 탈것은 청크에 저장하지 않는다");
         // 본체 저장이 먼저 파일을 만든다(순서가 바뀌어도 RootVehicle 은 덧쓰기라 같다)
