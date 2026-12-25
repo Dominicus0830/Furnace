@@ -2114,19 +2114,6 @@ public abstract class ChunkLevel implements BlockLevel {
 
     public boolean spawnAnimalsAllowed() { return services().spawnAnimals(); }
 
-    public boolean spawnNpcsAllowed() { return services().spawnNpcs(); }
-
-    /**
-     * ServerLevel.shouldDiscardEntity: 동물 스폰이 꺼졌으면 동물·물 동물을 지우고, 그 밖에는 Npc 스폰이 꺼졌을 때 Npc(주민·떠돌이 상인)를 지운다.
-     * Paper 처럼 부르는 곳이 없다(tickEntities 주석) — 바닐라 판정 기록·대조용으로 남긴다.
-     */
-    static boolean shouldDiscardEntity(Entity e, boolean animalsOk, boolean npcsOk) {
-        if (animalsOk || !(e instanceof org.domi.furnace.server.entity.Animal || e instanceof org.domi.furnace.server.entity.WaterAnimal)) {
-            return !npcsOk && (e instanceof org.domi.furnace.server.entity.Villager || e instanceof org.domi.furnace.server.entity.WanderingTrader);
-        }
-        return true;
-    }
-
     /** Level.getNearestPlayer(x, y, z, 거리, ignoreCreativeAndSpectators): 관전자(옵션으로 크리에이티브도) 제외 가장 가까운 플레이어. 거리가 음수면 제한 없음. */
     public Player getNearestPlayer(double x, double y, double z, double dist, boolean ignoreCreative) {
         Player[] best = new Player[1];
@@ -3637,7 +3624,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * ServerLevel.tick 의 엔티티 람다(aqu.a(brc,bnf,bsr)): entityTickList(섹션이 ENTITY_TICKING — sectionTicking)의 엔티티마다
-     * checkDespawn(바닐라의 앞선 버리기 shouldDiscardEntity 는 Paper 처럼 뺐다) → inEntityTickingRange(ticking)일 때만 탈것 처리·tick. 그래서 시뮬레이션 거리 밖·시야 안의
+     * checkDespawn → inEntityTickingRange(ticking)일 때만 탈것 처리·tick. 그래서 시뮬레이션 거리 밖·시야 안의
      * 얼어붙은 몹도 사라짐 검사는 받는다(A10 검토 R1). 키는 (x << 32 | z).
      */
     public void tickEntities(java.util.function.LongPredicate sectionTicking, java.util.function.LongPredicate ticking) {
@@ -3656,8 +3643,7 @@ public abstract class ChunkLevel implements BlockLevel {
             long key = (long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL;
             if (!sectionTicking.test(key)) continue;
             if (zoneFrozen != null && zoneFrozen.test(key) && !e.carriesPlayer()) continue;
-            // 바닐라는 여기서 shouldDiscardEntity 로 spawn-animals / spawn-npcs=false 일 때 있는 동물·Npc 를 지운다. Paper 1.21.1 은 이 호출을 뺐다
-            // (새로 생기는 것만 막는다) — 도미니코 결정 2026-12-04(docs/user-todo/entries/2026-12-04-spawn-animals-discard.md): Paper 처럼 남긴다.
+            // spawn-animals / spawn-npcs=false 여도 있는 동물·Npc 는 지우지 않는다(1.21.3 부터 바닐라도 같다, 새로 생기는 것만 막는다)
             try {
                 e.checkDespawn();   // 바닐라도 범위 검사 앞에서 부르고, 지워져도 그 틱의 tick 은 그대로 간다
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {

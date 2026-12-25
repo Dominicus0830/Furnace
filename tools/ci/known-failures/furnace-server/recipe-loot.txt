@@ -1,12 +1,7 @@
 org.domi.furnace.server.advancement.VanillaAdvancementsTest#loadsLikeVanilla
-org.domi.furnace.server.block.FurnaceBlockEntityTest#campfireStartSetsTheSlotsCookingTime
-org.domi.furnace.server.block.FurnaceBlockEntityTest#furnaceBurnCancelKeepsFuelAndFireOut
-org.domi.furnace.server.block.FurnaceBlockEntityTest#furnaceSmeltCancelKeepsInputAndOutput
-org.domi.furnace.server.block.FurnaceBlockEntityTest#furnaceStartSmeltSetsTotalCookTimeOnceAtProgressZero
 org.domi.furnace.server.loot.NetworkComponentsTest#encodesLikeVanilla
 org.domi.furnace.server.loot.VanillaChestLootTest#chestLootMatchesVanillaServer
 org.domi.furnace.server.loot.VanillaEntityLootTest#entityDropsMatchVanillaServer
-org.domi.furnace.server.map.ExplorationMapLootTest#lootExplorationMapPointsAtBuriedTreasure
 org.domi.furnace.server.menu.CraftCurrentRecipeTest#customResultAfterGridChangeReportsStaleRecipe
 org.domi.furnace.server.plugin.AdvancementsApiTest#definitionsAndTree
 org.domi.furnace.server.plugin.CancelResyncE2ETest#recipeBookClickAndSettingsReachPlugins
