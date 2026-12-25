@@ -131,10 +131,10 @@ public final class FullShells {
 
     /**
      * 새 판을 올리는 동안만 있는 미룬 목록({@code shell-refs-pending-<판>.txt}, 지문 파일 옆): 검사에 걸린 줄 가운데 목록에 적힌 것은 알리기만 한다.
-     * 목록은 줄기만 한다 — 이제 안 걸리는 줄이 남아 있으면 실패한다. 파일이 없으면 걸린 줄을 모두 돌려준다(공개하는 판).
+     * 목록은 줄기만 한다 — 이제 안 걸리는 줄이 남아 있으면 실패한다. 파일이 없으면 걸린 줄을 모두 돌려준다(공개하는 판). 첫 기동 묶음에는 판 없이 {@code shell-refs-pending.txt} 로 실린다.
      */
     static List<String> pendingRefs(Path fingerprint, List<String> problems) throws IOException {
-        Path file = fingerprint.resolveSibling(fingerprint.getFileName().toString().replace("full-shells-", "shell-refs-pending-").replaceFirst("\\.fp$", ".txt"));
+        Path file = fingerprint.resolveSibling(fingerprint.getFileName().toString().replace("full-shells", "shell-refs-pending").replaceFirst("\\.fp$", ".txt"));
         if (!java.nio.file.Files.isRegularFile(file)) return problems;
         java.util.Set<String> pending = new java.util.TreeSet<>();
         for (String l : java.nio.file.Files.readAllLines(file)) if (!l.isBlank() && !l.startsWith("#")) pending.add(l.strip());
