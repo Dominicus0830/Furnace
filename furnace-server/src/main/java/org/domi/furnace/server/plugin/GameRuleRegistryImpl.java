@@ -73,7 +73,7 @@ final class GameRuleRegistryImpl implements GameRuleRegistry {
 
     static GameRules.Rule require(GameRules rules, GameRule<?> rule) {
         GameRules.Rule r = rules.rule(rule.name());
-        if (r == null) throw new IllegalArgumentException("no such game rule: " + rule.name());
+        if (r == null || !r.available()) throw new IllegalArgumentException("no such game rule: " + rule.name());
         if (r.isBoolean() != (rule.type() == Boolean.class)) throw new IllegalArgumentException("game rule type mismatch: " + rule);
         return r;
     }
@@ -104,7 +104,7 @@ final class GameRuleRegistryImpl implements GameRuleRegistry {
     @Override
     public Optional<GameRule<?>> find(String name) {
         GameRules.Rule r = rules().rule(name);
-        if (r == null) return Optional.empty();
+        if (r == null || !r.available()) return Optional.empty();   // 기능이 꺼져 있으면 없는 규칙이다(minecartMaxSpeed)
         return Optional.of(r.isBoolean() ? GameRule.bool(r.name()) : GameRule.integer(r.name()));
     }
 
