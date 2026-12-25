@@ -125,7 +125,7 @@ class TeleportAcrossDimensionsTest {
     }
 
     @Test
-    void vehicleWithPassengerIsMovedAlone_passengerStaysBehind() throws Exception {
+    void vehicleIsMovedWithItsPassenger() throws Exception {
         Cow vehicle = cowIn(core.world(), 0.5, 0.5, "vehicle");
         Cow rider = cowIn(core.world(), 0.5, 0.5, "rider");
         var mounted = new CountDownLatch(1);
@@ -138,10 +138,9 @@ class TeleportAcrossDimensionsTest {
         assertEquals(1, core.commands().performPrefixedCommandAsync(CommandSource.console(core),
                 "execute in minecraft:the_nether run tp @e[tag=vehicle] 2.5 -60 2.5").join().result());
         Entity moved = awaitIn(nether, 0, 0, vehicle.uuid());
-        assertTrue(moved.passengers().isEmpty(), "승객 없이 넘어간다(바닐라 unRide)");
-        Entity left = find(core.world(), 0, 0, rider.uuid());
-        assertNotNull(left, "승객은 원래 차원에 남는다");
-        assertNull(left.vehicle());
+        assertEquals(1, moved.passengers().size(), "1.21.3 부터 승객째 넘어간다");
+        assertEquals(rider.uuid(), ((Entity) moved.passengers().get(0)).uuid());
+        assertNull(find(core.world(), 0, 0, rider.uuid()), "원래 차원에는 남지 않는다");
     }
 
     @Test

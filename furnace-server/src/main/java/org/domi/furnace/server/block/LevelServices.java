@@ -125,7 +125,7 @@ public interface LevelServices {
          * 목적 차원이 없거나 목적지가 없으면 arrive(null, null) — 부르는 쪽이 되돌린다. 어느 스레드에서 불러도 된다.
          */
         void travel(org.domi.furnace.server.entity.PortalTravel plan,
-                    java.util.function.BiConsumer<ChunkLevel, org.domi.furnace.server.entity.DimensionTransition> arrive);
+                    java.util.function.BiConsumer<ChunkLevel, org.domi.furnace.server.entity.TeleportTransition> arrive);
 
         /** 원천 레벨 스레드에서: 되돌릴 때 그 칸 주인 region 에서 task(그 레벨). */
         void runAtSource(int blockX, int blockZ, java.util.function.Consumer<ChunkLevel> task);
@@ -150,7 +150,7 @@ public interface LevelServices {
          * 목적 레벨 스레드에서: 뗀 승객 플레이어를 탈것과 같은 목적지 t 로 보내고(다른 차원이면 ServerPlayer.changeDimension, 같은 레벨이면
          * connection.teleport), 목적 region 에 편입되면 vehicle 에 startRiding(vehicle, true) 로 다시 태운다. vehicle 이 null 이면 태우지 않는다.
          */
-        default void arrivePassenger(Player p, ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t,
+        default void arrivePassenger(Player p, ChunkLevel target, org.domi.furnace.server.entity.TeleportTransition t,
                                      org.domi.furnace.server.entity.Entity vehicle) {}
 
         /** 원천 레벨 스레드에서: 목적지가 없어 되돌릴 때 뗀 승객 플레이어를 제자리 region 에 되돌리고 vehicle(되살린 탈것)에 다시 태운다. */
@@ -184,6 +184,10 @@ public interface LevelServices {
     /** 선물 전리품(GIFT 문맥: origin·this_entity). 표의 random_sequence 가 없으면 월드 난수. 데이터 팩이 없으면 빈 목록. */
     default java.util.List<org.domi.furnace.server.entity.ItemStack> giftLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self,
             double x, double y, double z) { return java.util.List.of(); }
+
+    /** 가위질 전리품(SHEARING 문맥: origin·this_entity·tool). 데이터 팩이 없으면 빈 목록. */
+    default java.util.List<org.domi.furnace.server.entity.ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self,
+            double x, double y, double z, org.domi.furnace.server.entity.ItemStack tool) { return java.util.List.of(); }
 
     /**
      * 일반 전리품 평가(시련 방·금고·장비 표): origin·this_entity·luck 로 평가한다. seed != 0 이면 그 시드(Legacy), 아니면 random 이 있으면 그 난수,
@@ -372,6 +376,10 @@ public interface LevelServices {
         public java.util.List<org.domi.furnace.server.entity.ItemStack> giftLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self,
                 double x, double y, double z) {
             return d.giftLoot(lootTable, self, x, y, z);
+        }
+        public java.util.List<org.domi.furnace.server.entity.ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self,
+                double x, double y, double z, org.domi.furnace.server.entity.ItemStack tool) {
+            return d.shearingLoot(lootTable, self, x, y, z, tool);
         }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> lootItems(String lootTable, double[] origin,
                 org.domi.furnace.server.loot.LootEntity thisEntity, float luck, long seed, RandomSource random) {

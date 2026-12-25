@@ -588,7 +588,7 @@ public abstract class ChunkLevel implements BlockLevel {
     public int maxBuildHeight() { return dimensionType().maxY(); }
 
     /** 차원 이동 도착 뒤 처리(포털 티켓). 서버 레벨이 티켓을 건다 — 시험 레벨은 아무것도. */
-    public void afterDimensionTransition(org.domi.furnace.server.entity.DimensionTransition t) {}
+    public void afterDimensionTransition(org.domi.furnace.server.entity.TeleportTransition t) {}
 
     /** 바닐라 ServerLevel.resetEmptyTime: 엔티티가 차원을 넘으면(changeDimension) 떠난·닿은 차원이 다시 300 틱 엔티티를 돌린다. 시험 레벨은 아무것도. */
     public void resetEmptyTime() {}
@@ -2047,6 +2047,11 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 낚시 전리품 평가(services 위임). */
     public java.util.List<ItemStack> giftLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z) {
         return services().giftLoot(lootTable, self, x, y, z);
+    }
+
+    /** 가위질 전리품 평가(services 위임). */
+    public java.util.List<ItemStack> shearingLoot(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, ItemStack tool) {
+        return services().shearingLoot(lootTable, self, x, y, z, tool);
     }
 
     /** 서명된 책 쪽 글 풀기(services 위임). */

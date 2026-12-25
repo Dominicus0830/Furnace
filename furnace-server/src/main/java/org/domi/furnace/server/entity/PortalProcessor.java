@@ -37,7 +37,7 @@ public final class PortalProcessor {
         return canChangeDimensions && portalTime++ >= portal.getPlayerTransitionTime(level, invulnerable);
     }
 
-    public DimensionTransition getPortalDestination(ChunkLevel level, Entity entity) { return portal.getPortalDestination(level, entity, entryPosition); }
+    public TeleportTransition getPortalDestination(ChunkLevel level, Entity entity) { return portal.getPortalDestination(level, entity, entryPosition); }
 
     /** 원천 쪽 계획(다른 스레드의 목적 레벨로 넘길 때). */
     public PortalTravel prepareTravel(ChunkLevel level, Traveler traveler) { return portal.prepareTravel(level, traveler, entryPosition); }

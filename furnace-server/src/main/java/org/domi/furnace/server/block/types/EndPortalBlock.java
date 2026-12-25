@@ -8,7 +8,8 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.AABB;
-import org.domi.furnace.server.entity.DimensionTransition;
+import org.domi.furnace.server.entity.Relative;
+import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.Portal;
 import org.domi.furnace.server.entity.PortalTravel;
@@ -68,7 +69,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
             return new PortalTravel(key, END_SPAWN_POINT.x(), END_SPAWN_POINT.z(), 0, 2, target -> {
                 // EndPlatformFeature.createEndPlatform(target, BlockPos.containing(spawn).below(), true)
                 EndPlatformFeature.createEndPlatform(target, new Pos(END_SPAWN_POINT.x(), END_SPAWN_POINT.y() - 1, END_SPAWN_POINT.z()), true, t.entity());
-                return DimensionTransition.portal(target, exit.x(), exit.y(), exit.z(), t.vx(), t.vy(), t.vz(), exit.yaw(), exit.pitch());
+                return TeleportTransition.portal(target, exit.x(), exit.y(), exit.z(), exit.yaw(), 0.0F, Relative.DELTA | Relative.X_ROT);
             }, exit, to -> redirected(t, to));
         }
         int[] spawn = level.sharedSpawnPosOf(key);
@@ -76,14 +77,14 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
             // Entity.adjustSpawnLocation: 공유 스폰 칸의 MOTION_BLOCKING_NO_LEAVES 높이 위, 바닥 가운데
             int[] sp = target.sharedSpawnPos();
             double x = sp[0] + 0.5, y = target.getMotionBlockingNoLeavesHeight(sp[0], sp[2]), z = sp[2] + 0.5;
-            return DimensionTransition.portal(target, x, y, z, t.vx(), t.vy(), t.vz(), t.yRot(), t.xRot());
+            return TeleportTransition.portal(target, x, y, z, 0.0F, 0.0F, Relative.DELTA | Relative.ROTATION);
         });
     }
 
     /** 이벤트가 도착 자리를 바꾼 계획(Paper: 그 위치 그대로, 속도는 유지). 단상은 이 계획이 만들지 않는다(부르는 쪽이 원래 계획으로 먼저 만든다). */
     public static PortalTravel redirected(Traveler t, PortalTravel.Exit to) {
         return new PortalTravel(to.dimension(), Entity.floor(to.x()), Entity.floor(to.z()), 0, 0,
-                target -> DimensionTransition.portal(target, to.x(), to.y(), to.z(), t.vx(), t.vy(), t.vz(), to.yaw(), to.pitch()), to, again -> redirected(t, again));
+                target -> TeleportTransition.portal(target, to.x(), to.y(), to.z(), to.yaw(), to.pitch(), Relative.DELTA), to, again -> redirected(t, again));
     }
 
     /** 플레이어가 엔드로 갈 때의 도착 위치: 단상을 만들고 END_SPAWN_POINT 한 칸 아래(바닐라는 플레이어만 1 내린다), 서쪽. */

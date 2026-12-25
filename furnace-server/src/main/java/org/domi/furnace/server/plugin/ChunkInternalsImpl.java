@@ -1568,8 +1568,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case EntityEdit.SetPosRaw m -> e.setPosRaw(m.x(), m.y(), m.z(), m.force());
             case EntityEdit.TeleportSameLevel t -> {
-                e.teleportSameLevel(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
-                if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(t.yRot());
+                e.teleportSameLevel(t.x(), t.y(), t.z(), 0, t.yRot(), t.xRot());
             }
             case EntityEdit.SetRemoved r -> e.setRemoved(org.domi.furnace.server.entity.Entity.RemovalReason.valueOf(r.reason()),
                     r.cause() == null ? null : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.valueOf(r.cause()));
@@ -1612,7 +1611,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return itemFrame(e).rotation();
             }
             case EntityEdit.SetItemFrameRotation r -> itemFrame(e).setRotation(r.rotation());
-            case EntityEdit.TeleportTo t -> e.teleportSameLevel(t.x(), t.y(), t.z(), e.yRot(), e.xRot());   // 바닐라 moveTo(지금 각도) + teleportPassengers
+            case EntityEdit.TeleportTo t -> e.teleportTo(t.x(), t.y(), t.z());   // 바닐라 moveTo(지금 각도) + teleportPassengers
             case EntityEdit.SetPos p -> applySetter(e, p);
             case EntityEdit.SetRot r -> applySetter(e, r);
             case EntityEdit.SetFlag f -> applySetter(e, f);

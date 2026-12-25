@@ -46,7 +46,8 @@ public final class DispenserEquip {
     /** canUseSlot: 생물 기본 false, 몹·거치대·플레이어는 몸통 칸만 빼고, 늑대·말·라마는 모두. */
     public static boolean canUseSlot(Object e, EquipmentSlot slot) {
         if (e instanceof Wolf || e instanceof Horse || e instanceof Llama) return true;
-        if (e instanceof Mob || e instanceof ArmorStand || e instanceof Player) return slot != EquipmentSlot.BODY;
+        if (e instanceof ArmorStand a) return slot != EquipmentSlot.BODY && !a.isSlotDisabled(slot);
+        if (e instanceof Mob || e instanceof Player) return slot != EquipmentSlot.BODY;
         return false;
     }
 
@@ -60,17 +61,11 @@ public final class DispenserEquip {
         return e instanceof Player p ? p.equipment(slot) : ((LivingEntity) e).getItemBySlot(slot);
     }
 
-    /** canTakeItem: 알레이는 거절, 돌고래·여우·판다는 주 손만, 몹은 칸이 비고 줍기 가능, 거치대는 칸이 비고 막히지 않음, 플레이어는 칸이 비면. */
+    /** canEquipWithDispenser: 입을 수 있는 칸이 비어 있고 그 종류가 발사기를 받는가. */
     static boolean canTakeItem(Object e, ItemStack stack) {
-        EquipmentSlot slot = slotFor(e, stack);
-        if (e instanceof Allay) return false;
-        if (e instanceof Dolphin || e instanceof Fox || e instanceof Panda) {
-            return itemBySlot(e, slot).isEmpty() && slot == EquipmentSlot.MAINHAND && ((Mob) e).canPickUpLoot();
-        }
-        if (e instanceof Mob m) return itemBySlot(e, slot).isEmpty() && m.canPickUpLoot();
-        if (e instanceof ArmorStand a) return itemBySlot(e, slot).isEmpty() && !a.isSlotDisabled(slot);
-        if (e instanceof Player) return itemBySlot(e, slot).isEmpty();
-        return false;
+        EquipmentSlot slot = equipableSlot(stack);
+        if (slot == null || !canUseSlot(e, slot) || !itemBySlot(e, slot).isEmpty()) return false;
+        return e instanceof Player || e instanceof LivingEntity le && le.canDispenserEquipIntoSlot(slot);
     }
 
     /** setItemSlot + onEquipItem. 플레이어는 인벤토리 칸이라 여기서 직접(빈 칸에 새 장비: 장착 칸이 맞으면 장착 소리, 씨앗은 엔티티 난수). */

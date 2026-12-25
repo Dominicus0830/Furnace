@@ -123,6 +123,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         time++;
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
+        applyEffectsFromBlocks();
         handlePortalEntry();
         if (!isRemoved() || forceTickAfterTeleportToDuplicate) {
             Pos pos = blockPosition();

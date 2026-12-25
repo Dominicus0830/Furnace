@@ -162,9 +162,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         return r instanceof LivingEntity || r instanceof Player ? r : super.getControllingPassenger();
     }
 
-    /** isControlledByLocalInstance(서버): 플레이어가 조종하면 거짓(클라이언트가 움직인다), 아니면 참. */
-    public boolean isControlledByLocalInstance() { return !(getControllingPassenger() instanceof Player); }
-
     public boolean isUnderWater() { return status == Status.UNDER_WATER || status == Status.UNDER_FLOWING_WATER; }
 
     // ------------------------------------------------------------------ 피해(VehicleEntity.hurt)
@@ -241,6 +238,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             }
             lastTracked = new double[] {x(), y(), z(), yRot(), xRot()};
         }
+        applyEffectsFromBlocks();   // 바닐라가 두 번 부른다 — 압력판·달콤한 열매 덤불 같은 동작도 두 번 일어난다
+        applyEffectsFromBlocks();
         tickBubbleColumn();
         for (int i = 0; i <= 1; i++) {
             if (getPaddleState(i)) {
@@ -258,7 +257,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
                 paddlePositions[i] = 0.0F;
             }
         }
-        checkInsideBlocks();
         List<Entity> near = level.getEntities(this, boundingBox().inflate(0.2F, -0.01F, 0.2F), e -> !e.isSpectator() && e.isPushable() && !e.collisionExempt(this));
         if (!near.isEmpty()) {
             boolean canBoard = !(getControllingPassenger() instanceof Player);

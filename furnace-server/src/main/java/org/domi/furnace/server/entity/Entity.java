@@ -300,6 +300,9 @@ public abstract non-sealed class Entity implements Rider {
     /** 머리 방향(살아 있는 것만 따로 — 나머지는 0). */
     public float yHeadRot() { return 0.0F; }
 
+    /** Entity.setYHeadRot: 머리가 따로 도는 것만 쓴다. */
+    public void setYHeadRot(float v) {}
+
     public final AABB boundingBox() { return bb; }
 
     /** 경계 상자를 바꾸는 유일한 길 — 구역이 나란히 든 상자도 같이 고친다. */
@@ -554,27 +557,27 @@ public abstract non-sealed class Entity implements Rider {
         xRotO = xRot;
     }
 
-    public void teleportTo(double nx, double ny, double nz) { moveTo(nx, ny, nz, yRot, xRot); }
-
     /**
      * Entity.teleportRelative(dx, dy, dz) → teleportTo(x + dx, …): 서버 레벨에서는 moveTo(회전 그대로) 뒤 승객 자리를 다시 맞춘다
      * (teleportPassengers). 주인 region 스레드에서만 부른다.
      */
-    public void teleportRelative(double dx, double dy, double dz) {
-        moveTo(x + dx, y + dy, z + dz, yRot, xRot);
-        reapplyPosition();
-    }
+    public void teleportRelative(double dx, double dy, double dz) { teleportTo(x + dx, y + dy, z + dz); }
 
     /**
-     * Entity.teleportTo(level, x, y, z, 상대 없음, yRot, xRot) 의 같은 레벨 경로: 위아래 각을 ±90 으로 자르고 옮긴 뒤 승객 자리를
-     * 다시 맞춘다(reapplyPosition). 머리 각도는 호출한 쪽(LivingEntity)이 맞춘다. 주인 region 스레드에서만 부른다.
+     * Entity.teleportTo(level, x, y, z, relatives, yRot, xRot, …) 의 같은 레벨 경로: 위아래 각을 ±90 으로 자르고 속도 0(상대 축이면 지금 속도)인 전이로
+     * 승객째 옮긴다. 주인 region 스레드에서만 부른다.
      */
-    public void teleportSameLevel(double nx, double ny, double nz, float yr, float xr) {
-        moveTo(nx, ny, nz, yr, Math.clamp(xr, -90.0F, 90.0F));
+    public void teleportSameLevel(double nx, double ny, double nz, int relatives, float yr, float xr) {
+        teleportSameDimension(new TeleportTransition(level, nx, ny, nz, yr, Math.clamp(xr, -90.0F, 90.0F), relatives));
+    }
+
+    /** Entity.teleportTo(x, y, z): moveTo(회전 그대로) 뒤 승객 자리를 다시 맞춘다(teleportPassengers). 주인 region 스레드에서만 부른다. */
+    public void teleportTo(double nx, double ny, double nz) {
+        moveTo(nx, ny, nz, yRot, xRot);
         reapplyPosition();
     }
 
-    /** Entity.reapplyPosition: 나와 내 승객 사슬 전체의 승객을 탈것 위치에 다시 놓는다. */
+    /** Entity.teleportPassengers: 나와 내 승객 사슬 전체의 승객을 탈것 위치에 다시 놓는다. */
     public void reapplyPosition() { reapplyPosition(this); }
 
     public static void reapplyPosition(Rider v) {
@@ -760,11 +763,16 @@ public abstract non-sealed class Entity implements Rider {
     /** canUsePortal(allowPassengers): 탄 것이 아니고(허용 시 예외) 살아 있다. */
     public boolean canUsePortal(boolean allowPassengers) { return (allowPassengers || vehicle == null) && isAlive(); }
 
-    /** canChangeDimensions(old, new): 기본은 언제나. */
-    public boolean canChangeDimensions(ChunkLevel from, ChunkLevel to) { return canChangeDimensions(from.dimension(), to.dimension()); }
+    /** canTeleport(old, new): 엔드에서 오버월드로는, 크레딧을 아직 못 본 플레이어가 타고 있으면 갈 수 없다. */
+    public boolean canTeleport(ChunkLevel from, ChunkLevel to) { return canTeleport(from.dimension(), to.dimension()); }
 
     /** 차원 이름판(목적 레벨이 다른 스레드 소유일 때). */
-    public boolean canChangeDimensions(String from, String to) { return true; }
+    public boolean canTeleport(String from, String to) {
+        if (from.equals("minecraft:the_end") && to.equals("minecraft:overworld")) {
+            for (Rider r : passengers()) if (r instanceof Player p && !p.seenCredits) return false;
+        }
+        return true;
+    }
 
     /** setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 들어온 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
     public void setAsInsidePortal(Portal portal, Pos pos) {
@@ -806,9 +814,11 @@ public abstract non-sealed class Entity implements Rider {
                     final String sourceDim = level.dimension();
                     final EntityTasks q = apiTasks();
                     final int why = cause;
+                    final PositionMoveRotation from = PositionMoveRotation.of(this);
                     travel.travel(plan, (target, t) -> {
                         if (t == null) return;
-                        var exit = new PortalTravel.Exit(t.newLevel().dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot(), 0, true, 0);
+                        var at = t.absoluteFrom(from);
+                        var exit = new PortalTravel.Exit(t.newLevel().dimension(), at.x(), at.y(), at.z(), at.yRot(), at.xRot(), 0, true, 0);
                         q.schedule(() -> {
                             if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
                             askThenTravel(org.domi.furnace.server.block.types.EndPortalBlock.redirected(Traveler.of(this), exit), travel, why);
@@ -819,10 +829,10 @@ public abstract non-sealed class Entity implements Rider {
                 askThenTravel(plan, travel, cause);
                 return;
             }
-            DimensionTransition t = portalProcess.getPortalDestination(level, this);
+            TeleportTransition t = portalProcess.getPortalDestination(level, this);
             if (t != null) {
                 ChunkLevel target = t.newLevel();
-                if (target == level || target.dimension().equals(level.dimension()) || canChangeDimensions(level, target)) changeDimension(t);
+                if (target == level || target.dimension().equals(level.dimension()) || canTeleport(level, target)) changeDimension(t);
             }
         } else if (portalProcess.hasExpired()) {
             portalProcess = null;
@@ -832,7 +842,7 @@ public abstract non-sealed class Entity implements Rider {
     /** EntityPortalEvent(취소·바뀐 도착 자리·반경)를 묻고 떠난다. */
     private void askThenTravel(PortalTravel plan, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, int cause) {
         if (plan.exit() == null) {
-            if (canChangeDimensions(level.dimension(), plan.targetDimension()) && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
+            if (canTeleport(level.dimension(), plan.targetDimension()) && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
             return;
         }
         PortalTravel.Exit to = level.gameEvents().entityPortal(this, plan.exit(), cause);
@@ -840,7 +850,7 @@ public abstract non-sealed class Entity implements Rider {
         if (plan.createRadius() > 0 && cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END && !plan.exit().equals(to)) travel.travel(plan, (target, t) -> { });
         if (to == null || !isAlive() || isRemoved() || !travel.isLevelEnabled(to.dimension())) return;
         PortalTravel go = to.equals(plan.exit()) ? plan : plan.redirect().apply(to);
-        if (go.targetDimension().equals(level.dimension()) || canChangeDimensions(level.dimension(), go.targetDimension())) travelAcross(go, travel);
+        if (go.targetDimension().equals(level.dimension()) || canTeleport(level.dimension(), go.targetDimension())) travelAcross(go, travel);
     }
 
     /**
@@ -856,7 +866,7 @@ public abstract non-sealed class Entity implements Rider {
             travel.travel(plan, (target, t) -> returnWithDestination(q, t, travel, sourceDim, gateway));
             return;
         }
-        moveAcross(arrive -> travel.travel(plan, arrive), travel, PORTAL_PLACE, null, plan.targetDimension(), true);
+        moveAcross(arrive -> travel.travel(plan, arrive), travel, null, plan.targetDimension());
     }
 
     /**
@@ -866,7 +876,7 @@ public abstract non-sealed class Entity implements Rider {
      * 다음 틱에 떠난다(듣는 처리기가 없으면
      * 이 길을 타지 않는다). 그 사이 엔티티가 사라졌거나 목적지가 없으면 아무 일도 없다(바닐라도 목적지가 없으면 그대로).
      */
-    private void returnWithDestination(EntityTasks q, DimensionTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String sourceDim, Pos gateway) {
+    private void returnWithDestination(EntityTasks q, TeleportTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String sourceDim, Pos gateway) {
         if (t == null) return;
         q.schedule(() -> {
             if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
@@ -878,30 +888,90 @@ public abstract non-sealed class Entity implements Rider {
      * 원천 region 스레드에서: changeDimension 의 이벤트(죽는 중이면 null) 뒤 도착 위치가 바뀌었으면 그 자리로, 아니면 정한 목적지로 건넌다.
      * 바닐라는 포털 처리(handlePortal) 안이라 portalProcess 가 있어 EntityPortalExitEvent 도 부른다 — 한 틱 뒤인 여기서도 그대로 부른다.
      */
-    private void leaveAfterEvents(DimensionTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, Pos gateway) {
+    private void leaveAfterEvents(TeleportTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, Pos gateway) {
         if (!isAlive()) return;   // Paper changeDimension 맨 앞: 죽는 중이면 null
-        var to = new org.domi.furnace.server.plugin.GameEvents.Arrival(t.newLevel().dimension(), t.x(), t.y(), t.z(), t.yRot(), xRot(), t.vx(), t.vy(), t.vz());
+        var at = t.absoluteFrom(PositionMoveRotation.of(this));
+        var to = new org.domi.furnace.server.plugin.GameEvents.Arrival(t.newLevel().dimension(), at.x(), at.y(), at.z(), at.yRot(), at.xRot(), at.vx(), at.vy(), at.vz());
         var a = level.gameEvents().entityChangeDimension(this, to, gateway, true);
         if (a == null || isRemoved()) return;
         if (!a.dimension().equals(level.dimension()) && !travel.isLevelEnabled(a.dimension())) return;   // 처리기가 띄우지 않은 월드로 보냈다
         final String dest = a.dimension();
         final double ax = a.x(), ay = a.y(), az = a.z(), vx = a.vx(), vy = a.vy(), vz = a.vz();
         final float yr = a.yaw(), xr = a.pitch();
-        PortalTravel fixed = new PortalTravel(dest, floor(ax), floor(az), 0, 0, lvl -> t.redirected(lvl, ax, ay, az, vx, vy, vz, yr, xr));
+        // 처리기가 아무것도 바꾸지 않았으면 전이도 그대로(상대 축까지) — 승객은 그 값에 제 지금 값을 더한다
+        final boolean same = a.equals(to);
+        PortalTravel fixed = new PortalTravel(dest, floor(ax), floor(az), 0, 0, lvl -> same ? t : t.redirected(lvl, ax, ay, az, vx, vy, vz, yr, xr));
         if (dest.equals(level.dimension())) {
             // 같은 레벨(엔드 관문, 또는 처리기가 떠나온 월드로 돌렸다): 관문 경로처럼 목적 칸 region 에 같은 종류를 새로 만든다(teleportWithinLevel)
             moveAcross(arrive -> travel.withLoadedChunks(floor(ax), floor(az), 0,
-                    lvl -> arrive.accept(lvl, lvl == null ? null : fixed.complete().apply(lvl))), travel, PORTAL_PLACE, null, dest, true);
+                    lvl -> arrive.accept(lvl, lvl == null ? null : fixed.complete().apply(lvl))), travel, null, dest);
         } else {
-            moveAcross(arrive -> travel.travel(fixed, arrive), travel, PORTAL_PLACE, null, dest, true);
+            moveAcross(arrive -> travel.travel(fixed, arrive), travel, null, dest);
         }
     }
 
-    /** changeDimension 이 옮긴 엔티티를 놓는 방식: moveTo(위치, 목적 yRot, 지금 xRot) 후 목적 속도. */
-    private static final java.util.function.BiConsumer<Entity, DimensionTransition> PORTAL_PLACE = (e, t) -> {
-        e.moveTo(t.x(), t.y(), t.z(), t.yRot(), e.xRot());
-        e.setDeltaMovement(t.vx(), t.vy(), t.vz());
-    };
+    /**
+     * Entity.teleportSetPosition: 지금 값에 상대 축을 더해 닿을 자리·시선(머리도 같은 쪽)·속도를 정하고, 앞 위치와 이번 틱의 이동 기록을 새 자리에서
+     * 다시 시작한다. 승객 자리는 맞추지 않는다(승객은 먼저 제 전이로 옮겨졌다).
+     */
+    public void teleportSetPosition(PositionMoveRotation change, int relatives) {
+        PositionMoveRotation to = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(this), change, relatives);
+        setPosRaw(to.x(), to.y(), to.z());
+        setYRot(to.yRot());
+        setYHeadRot(to.yRot());
+        setXRot(to.xRot());
+        setPos(x, y, z);   // reapplyPosition
+        setOldPosAndRot();
+        setDeltaMovement(to.vx(), to.vy(), to.vz());
+        recordedMoveCount = 0;
+    }
+
+    /** Entity.forceSetRotation: 시선과 머리를 앞 값까지 한꺼번에 돌린다. */
+    public void forceSetRotation(float yr, float xr) {
+        setYRot(yr);
+        setYHeadRot(yr);
+        setXRot(xr);
+        yRotO = yRot;
+        xRotO = xRot;
+    }
+
+    /**
+     * Entity.teleport 의 같은 레벨 쪽(teleportSameDimension): 탈것에서 내리고, 승객이 먼저 제 어긋남을 지킨 채 옮겨진 뒤 내가 옮겨진다.
+     * 탄 플레이어에게는 탈것이 닿은 자리를 바로 알린다. 도착 뒤 처리(티켓)는 부르는 쪽 몫이다. 주인 region 스레드에서만 부른다.
+     */
+    public void teleportSameDimension(TeleportTransition t) { teleportSameDimension(t, false); }
+
+    private void teleportSameDimension(TeleportTransition t, boolean asPassenger) {
+        beforeDimensionChange();
+        if (!asPassenger) stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
+        for (Rider r : passengers) {
+            if (r instanceof Entity e) {
+                e.teleportSameDimension(t.forPassenger(x, y, z, yRot, xRot, e.x(), e.y(), e.z(), e.yRot(), e.xRot()), true);
+            } else if (r instanceof Player p) {
+                p.teleportAsPassenger(t.forPassenger(x, y, z, yRot, xRot, p.x(), p.y(), p.z(), p.yaw(), p.pitch()));
+            }
+        }
+        teleportSetPosition(t.change(), t.relatives());
+        if (!asPassenger) sendTeleportToRidingPlayers(t);
+        afterDimensionArrival();
+    }
+
+    /** sendTeleportTransitionToRidingPlayers: 조종하는 플레이어에게는 전이 그대로(상대 축), 나머지에게는 닿은 값. */
+    private void sendTeleportToRidingPlayers(TeleportTransition t) {
+        Rider driver = getControllingPassenger();
+        forEachIndirectPlayer(this, p -> {
+            PositionMoveRotation c = p == driver ? t.change() : PositionMoveRotation.of(this);
+            p.send(new org.domi.furnace.server.net.protocol.play.TeleportEntity(id, c.x(), c.y(), c.z(), c.vx(), c.vy(), c.vz(), c.yRot(), c.xRot(),
+                    p == driver ? t.relatives() : 0, onGround));
+        });
+    }
+
+    private static void forEachIndirectPlayer(Rider v, java.util.function.Consumer<Player> f) {
+        for (Rider r : v.passengers()) {
+            if (r instanceof Player p) f.accept(p);
+            forEachIndirectPlayer(r, f);
+        }
+    }
 
     /**
      * 같은 레벨 안으로 보내는 포털(엔드 관문): 바닐라는 같은 엔티티를 그 자리로 옮기지만(changeDimension 의 같은 차원 쪽), 출구가
@@ -918,44 +988,36 @@ public abstract non-sealed class Entity implements Rider {
             portal.travelWithinLevel(src, entry, tr, (target, t) -> returnWithDestination(q, t, travel, sourceDim, gateway));
             return;
         }
-        moveAcross(arrive -> portal.travelWithinLevel(src, entry, tr, arrive), travel, PORTAL_PLACE, null, src.dimension(), true);
+        moveAcross(arrive -> portal.travelWithinLevel(src, entry, tr, arrive), travel, null, src.dimension());
     }
 
     /**
-     * 명령 텔레포트의 다른 레벨 경로(바닐라 Entity.teleportTo(ServerLevel, …) 의 level != this.level 쪽): 승객을 내리고(unRide) 같은 종류를
-     * 목적 차원에 새로 만들어 저장 데이터를 옮긴 뒤(restoreFrom — 속도도 그대로) moveTo(x, y, z, yaw, pitch)·setYHeadRot(yaw), 이쪽은
-     * CHANGED_DIMENSION 으로 뺀다. 승객은 데려가지 않는다(바닐라 teleportTo 는 changeDimension 과 달리 승객을 내려놓기만 한다).
+     * 명령 텔레포트의 다른 레벨 경로(바닐라 Entity.teleportTo(ServerLevel, …) → teleport(전이)): 위아래 각을 ±90 으로 자르고 {@link #teleportAcross} 로 보낸다.
      * 소유 region 스레드에서 부른다. 목적 차원 길이 없으면(시험 레벨) 거짓. done 은 도착(또는 되돌림) 뒤 목적·원천 region 스레드에서 한 번 불린다.
      */
     public boolean teleportToDimension(String dimension, double tx, double ty, double tz, float yaw, float pitch, Runnable done) {
-        if (level == null || isRemoved()) return false;
-        var travel = level.dimensionTravel();
-        if (travel == null || travel.frozen()) return false;   // 종료 저장 기준점 뒤 — 옮기지 않는다
-        float p = Math.clamp(pitch, -90.0F, 90.0F);
-        PortalTravel plan = new PortalTravel(dimension, floor(tx), floor(tz), 0, 0,
-                lvl -> new DimensionTransition(lvl, tx, ty, tz, 0, 0, 0, yaw, p));
-        moveAcross(arrive -> travel.travel(plan, arrive), travel, (e, t) -> {
-            e.moveTo(tx, ty, tz, yaw, p);
-            if (e instanceof LivingEntity le) le.setYHeadRot(yaw);
-        }, done, null, false);   // 바닐라 teleportTo(레벨, …) 는 changeDimension 을 거치지 않아 낙하 블록 강제 틱 훅을 켜지 않는다
-        return true;
+        return teleportAcross(dimension, new TeleportTransition(null, tx, ty, tz, yaw, Math.clamp(pitch, -90.0F, 90.0F), 0), done);
+    }
+
+    /** 플러그인 teleport 의 다른 월드 경로(Paper CraftEntity#teleport → Entity#teleport(TeleportTransition(레벨, 위치, 속도, 회전, DO_NOTHING))). */
+    public boolean changeDimensionTo(String dimension, double tx, double ty, double tz, float yRot, float xRot, double vx, double vy, double vz, Runnable done) {
+        return teleportAcross(dimension, new TeleportTransition(null, tx, ty, tz, vx, vy, vz, yRot, xRot), done);
     }
 
     /**
-     * 플러그인 teleport 의 다른 월드 경로(Paper CraftEntity#teleport → Entity#changeDimension(DimensionTransition(레벨, 위치, 속도 0, yRot, …,
-     * DO_NOTHING, PLUGIN))): 승객을 내리고(탈것은 호출 전에 막는다) 같은 종류를 목적 차원에 새로 만들어 저장 데이터를 옮기고(UUID 유지) moveTo(위치,
-     * yRot, 지금 xRot)·속도(보통 0 — 포털 안에 있었으면 EntityPortalExitEvent 가 바꿀 수 있다)로 놓는다. 포털과 같은 changeDimension 이라 떠난·닿은 레벨이 resetEmptyTime 하고 낙하 블록 훅이 켜진다.
-     * 포털 소리·티켓은 없다(DO_NOTHING). 소유 region 스레드에서 부르고, 시작하지 못하면(종료 저장 기준점 뒤·길 없음) 거짓.
-     * done 은 도착(또는 되돌림) 뒤 목적·원천 region 스레드에서 한 번 불린다.
+     * 다른 차원의 정해진 자리로 보낸다(바닐라 Entity.teleport(전이) 의 teleportCrossDimension): 탈것에서 내리고 승객째, 같은 종류를 목적 차원에 새로
+     * 만들어 저장 데이터를 옮긴 뒤(UUID 유지) 전이대로 놓고 승객을 다시 태운다. t 의 newLevel 은 비워 둔다(목적 region 스레드에서 채운다). 소유 region
+     * 스레드에서 부르고, 시작하지 못하면(종료 저장 기준점 뒤·길 없음) 거짓. done 은 도착(또는 되돌림) 뒤 목적·원천 region 스레드에서 한 번 불린다.
      */
-    public boolean changeDimensionTo(String dimension, double tx, double ty, double tz, float yRot, double vx, double vy, double vz, Runnable done) {
+    public boolean teleportAcross(String dimension, TeleportTransition t, Runnable done) {
         if (level == null || isRemoved()) return false;
         var travel = level.dimensionTravel();
-        if (travel == null || travel.frozen()) return false;
-        final float xr = xRot();
-        PortalTravel plan = new PortalTravel(dimension, floor(tx), floor(tz), 0, 0,
-                lvl -> new DimensionTransition(lvl, tx, ty, tz, vx, vy, vz, yRot, xr));
-        moveAcross(arrive -> travel.travel(plan, arrive), travel, PORTAL_PLACE, done, dimension, true);
+        if (travel == null || travel.frozen()) return false;   // 종료 저장 기준점 뒤 — 옮기지 않는다
+        PositionMoveRotation at = t.absoluteFrom(PositionMoveRotation.of(this));
+        PortalTravel plan = new PortalTravel(dimension, floor(at.x()), floor(at.z()), 0, 0,
+                lvl -> new TeleportTransition(lvl, t.x(), t.y(), t.z(), t.vx(), t.vy(), t.vz(), t.yRot(), t.xRot(), t.relatives(),
+                        t.portalSound(), t.ticketPos(), t.missingRespawnBlock(), t.ticketAtArrival()));
+        moveAcross(arrive -> travel.travel(plan, arrive), travel, done, dimension);
         return true;
     }
 
@@ -967,7 +1029,7 @@ public abstract non-sealed class Entity implements Rider {
 
     /**
      * changeDimension 이 다 끝난 뒤(닿은 region 스레드, 도착한 엔티티에): 바닐라 ItemEntity(둘레 아이템과 합치기)·PrimedTnt(usedPortal)의 재정의가 super 뒤에
-     * 하는 일. 명령 텔레포트(teleportToDimension)는 바닐라처럼 부르지 않는다. 기본은 아무것도 안 한다.
+     * 하는 일. 기본은 아무것도 안 한다.
      */
     protected void afterDimensionArrival() {}
 
@@ -976,31 +1038,34 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 떠난 엔티티: 저장 데이터·포털 대기·종류, 그리고 함께 건너가는 그 승객들(바닐라 getPassengers 순서). */
     private record CarriedEntity(NbtCompound tag, int cooldown, PortalProcessor process, String typeName,
-                                 java.util.List<Carried> passengers, EntityTasks tasks) implements Carried { }
+                                 java.util.List<Carried> passengers, EntityTasks tasks,
+                                 double x, double y, double z, float yRot, float xRot) implements Carried { }
 
-    private record CarriedPlayer(Player player) implements Carried { }
+    private record CarriedPlayer(Player player, double x, double y, double z, float yRot, float xRot) implements Carried { }
 
     /**
-     * 바닐라 changeDimension 의 떠나는 쪽(원천 region 스레드): getPassengers 를 먼저 뜨고 unRide(내 탈것에서 내리고 승객을 내린다)한 뒤,
-     * carry 면 승객마다 같은 목적지로 changeDimension(엔티티는 저장 데이터를 떠서 빼고, 플레이어는 원천 region 에서 뗀다 — 떼지 못하면
+     * 바닐라 teleportCrossDimension 의 떠나는 쪽(원천 region 스레드): getPassengers 를 먼저 뜨고 내 탈것에서 내리고 승객을 내린 뒤,
+     * 승객마다 같은 목적지로 changeDimension(엔티티는 저장 데이터를 떠서 빼고, 플레이어는 원천 region 에서 뗀다 — 떼지 못하면
      * 내려놓기만 한다). 그다음 나를 떠서 CHANGED_DIMENSION 으로 뺀다.
      */
-    private CarriedEntity depart(org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String targetDimension, boolean carry) {
-        if (targetDimension != null) beforeDimensionChange();
-        java.util.List<Rider> riders = carry ? passengers : java.util.List.of();
+    private CarriedEntity depart(org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String targetDimension) {
+        beforeDimensionChange();
+        java.util.List<Rider> riders = passengers;
         stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         java.util.List<Carried> carried = new java.util.ArrayList<>(riders.size());
         try {
             for (Rider r : riders) {
                 if (r instanceof Entity e) {
-                    if (!e.isRemoved() && e.level != null) carried.add(e.depart(travel, targetDimension, true));
-                } else if (r instanceof Player p && travel.departPassenger(p)) {
-                    carried.add(new CarriedPlayer(p));
+                    if (!e.isRemoved() && e.level != null) carried.add(e.depart(travel, targetDimension));
+                } else if (r instanceof Player p) {
+                    var cp = new CarriedPlayer(p, p.x(), p.y(), p.z(), p.yaw(), p.pitch());
+                    if (travel.departPassenger(p)) carried.add(cp);
                 }
             }
             final NbtCompound tag = saveWithoutId(new NbtCompound());
-            CarriedEntity self = new CarriedEntity(tag, portalCooldown, portalProcess, type.name(), java.util.List.copyOf(carried), apiTasks);
+            CarriedEntity self = new CarriedEntity(tag, portalCooldown, portalProcess, type.name(), java.util.List.copyOf(carried), apiTasks,
+                    x, y, z, yRot, xRot);
             final String fromDimension = level.dimension();
             setRemoved(RemovalReason.CHANGED_DIMENSION);
             afterChangedDimension(fromDimension, targetDimension);
@@ -1018,21 +1083,19 @@ public abstract non-sealed class Entity implements Rider {
         else if (c instanceof CarriedEntity ce) for (Carried r : ce.passengers()) forEachCarriedPlayer(r, f);
     }
 
-    private void moveAcross(java.util.function.Consumer<java.util.function.BiConsumer<ChunkLevel, DimensionTransition>> route,
+    private void moveAcross(java.util.function.Consumer<java.util.function.BiConsumer<ChunkLevel, TeleportTransition>> route,
                             org.domi.furnace.server.block.LevelServices.DimensionTravel travel,
-                            java.util.function.BiConsumer<Entity, DimensionTransition> place, Runnable done, String targetDimension,
-                            boolean carryPassengers) {
+                            Runnable done, String targetDimension) {
         if (travel.frozen()) {   // 종료 저장 기준점 뒤: 떠나지 않는다(저장된 차원과 나중 차원 사이에서 둘이 되거나 사라지지 않게)
             if (done != null) done.run();
             return;
         }
         final double ox = x, oz = z;
-        final ChunkLevel from = level;
         // 떠나서 도착(또는 되돌림 작업 넣기)까지 원천 월드가 센다 — 종료 저장 기준점이 차원·관문 이동 모두 끝나기를 기다린다
         travel.departing();
         final CarriedEntity self;
         try {
-            self = depart(travel, targetDimension, carryPassengers);
+            self = depart(travel, targetDimension);
         } catch (RuntimeException ex) {
             travel.settled();
             EntityTasks t = apiTasks;
@@ -1047,13 +1110,8 @@ public abstract non-sealed class Entity implements Rider {
                     if (target == null || t == null) {   // 갈 곳이 없다 — 원래 자리에 승객째 되살린다
                         travel.runAtSource(floor(ox), floor(oz), src -> restore(src, self, travel));
                     } else {
-                        Entity made = arrive(target, t, travel, self, place);
-                        // 바닐라 changeDimension: 새 엔티티를 만들었으면(entity2 != null) 떠난·닿은 레벨 둘 다 resetEmptyTime.
-                        // 명령 teleportTo(레벨, …)(targetDimension 이 null)·되살림은 부르지 않는다
-                        if (made != null && targetDimension != null) {
-                            from.resetEmptyTime();
-                            target.resetEmptyTime();
-                        }
+                        // 바닐라 teleportCrossDimension: 새 엔티티를 만들었으면 닿은 레벨만 resetEmptyTime. 되살림은 부르지 않는다
+                        if (arrive(target, t, travel, self) != null) target.resetEmptyTime();
                     }
                 } finally {
                     travel.settled();
@@ -1075,20 +1133,19 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /**
-     * 바닐라 changeDimension 의 도착 쪽(목적 레벨 스레드): 승객이 먼저 건너가고(passenger.changeDimension — 승객의 승객도 같은 순서), 같은
+     * 바닐라 teleportCrossDimension 의 도착 쪽(목적 레벨 스레드): 승객이 먼저 제 전이(calculatePassengerTransition)로 건너가고(승객의 승객도 같은 순서), 같은
      * 종류를 새로 만들어 저장 데이터를 옮겨 놓고 넣은 뒤, 건너간 승객을 startRiding(새 탈것, true)로 다시 태우고 도착 뒤 처리(포털 티켓)를 한다.
      * 승객 플레이어는 연결이 차원 이동 패킷을 보내고 목적 region 에 편입될 때 다시 탄다. 만들지 못하면 null(승객은 내린 채로 건너간다).
      */
-    private static Entity arrive(ChunkLevel target, DimensionTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel,
-                                 CarriedEntity c, java.util.function.BiConsumer<Entity, DimensionTransition> place) {
-        java.util.List<Player> players = carriedPlayers(c);
+    private static Entity arrive(ChunkLevel target, TeleportTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel,
+                                 CarriedEntity c) {
         Entity e = null;
         try {
             java.util.List<Entity> riders = new java.util.ArrayList<>(c.passengers().size());
             for (Carried r : c.passengers()) {
                 if (!(r instanceof CarriedEntity ce)) continue;
                 try {   // 승객 하나가 실패해도 나머지(와 그 안의 플레이어)는 건너간다 — arrive 가 제 플레이어를 꼭 보낸다
-                    Entity n = arrive(target, t, travel, ce, place);
+                    Entity n = arrive(target, t.forPassenger(c.x(), c.y(), c.z(), c.yRot(), c.xRot(), ce.x(), ce.y(), ce.z(), ce.yRot(), ce.xRot()), travel, ce);
                     if (n != null) riders.add(n);
                 } catch (RuntimeException ex) {
                     org.slf4j.LoggerFactory.getLogger(Entity.class).error(Lang.t("portal.passenger-arrive-failed", ce.typeName()), ex);
@@ -1100,19 +1157,23 @@ public abstract non-sealed class Entity implements Rider {
                 made.load(c.tag());
                 made.portalCooldown = c.cooldown();
                 made.portalProcess = c.process();
-                place.accept(made, t);
+                made.teleportSetPosition(t.change(), t.relatives());
                 boolean added = target.addFreshEntity(made);
                 if (!added && c.tasks() != null) c.tasks().retire();   // 넣지 못했다(UUID 겹침 등) — 대기열도 끝낸다
                 e = made;
                 for (Entity r : riders) r.startRiding(made, true);
                 target.afterDimensionTransition(t);
-                if (added && place == PORTAL_PLACE) made.afterDimensionArrival();
+                if (added) made.afterDimensionArrival();
             }
             return e;
         } finally {
             retireUnclaimed(c);
             // 뗀 승객 플레이어는 무슨 일이 있어도 한 번 보낸다(탈것을 못 넣었으면 null — 태우지 않는다)
-            for (Player p : players) travel.arrivePassenger(p, target, t, e);
+            for (Carried r : c.passengers()) {
+                if (r instanceof CarriedPlayer p) {
+                    travel.arrivePassenger(p.player(), target, t.forPassenger(c.x(), c.y(), c.z(), c.yRot(), c.xRot(), p.x(), p.y(), p.z(), p.yRot(), p.xRot()), e);
+                }
+            }
         }
     }
 
@@ -1169,35 +1230,38 @@ public abstract non-sealed class Entity implements Rider {
      * CHANGED_DIMENSION 으로 뺀다. 목적 레벨을 같은 스레드에서 쓸 수 있을 때(시험 레벨)의 경로. 바닐라처럼 승객(엔티티)을 먼저 같은 목적지로
      * 보내고 새 탈것에 강제로 다시 태운다. 플레이어 승객은 이 경로에 연결이 없어 내려놓기만 한다.
      */
-    public Entity changeDimension(DimensionTransition t) {
+    public Entity changeDimension(TeleportTransition t) { return changeDimension(t, false); }
+
+    private Entity changeDimension(TeleportTransition t, boolean asPassenger) {
         if (isRemoved()) return null;
-        beforeDimensionChange();
         ChunkLevel target = t.newLevel();
+        if (target == level) {
+            teleportSameDimension(t, asPassenger);
+            target.afterDimensionTransition(t);
+            return this;
+        }
+        beforeDimensionChange();
         java.util.List<Rider> riders = passengers;
-        stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
+        if (!asPassenger) stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         java.util.List<Entity> moved = new java.util.ArrayList<>(riders.size());
         for (Rider r : riders) {
             if (r instanceof Entity pe) {
-                Entity n = pe.changeDimension(t);
+                Entity n = pe.changeDimension(t.forPassenger(x, y, z, yRot, xRot, pe.x(), pe.y(), pe.z(), pe.yRot(), pe.xRot()), true);
                 if (n != null) moved.add(n);
             }
         }
-        Entity e = target == level ? this : Entities.create(target, type.name());
+        Entity e = Entities.create(target, type.name());
         if (e == null) return null;
-        if (e != this) {
-            e.restoreFrom(this);
-            setRemoved(RemovalReason.CHANGED_DIMENSION);
-            afterChangedDimension(level.dimension(), target.dimension());
-        }
-        e.moveTo(t.x(), t.y(), t.z(), t.yRot(), e.xRot());
-        e.setDeltaMovement(t.vx(), t.vy(), t.vz());
-        if (e != this && !target.addFreshEntity(e)) {
+        e.restoreFrom(this);
+        setRemoved(RemovalReason.CHANGED_DIMENSION);
+        afterChangedDimension(level.dimension(), target.dimension());
+        e.teleportSetPosition(t.change(), t.relatives());
+        if (!target.addFreshEntity(e)) {
             EntityTasks tasks = e.apiTasks;
             if (tasks != null) tasks.retire();   // 넣지 못했다 — 이어 받은 대기열도 끝낸다
         }
         for (Entity n : moved) n.startRiding(e, true);
-        if (level != null) level.resetEmptyTime();   // 바닐라: serverLevel.resetEmptyTime(); serverLevel2.resetEmptyTime()
         target.resetEmptyTime();
         target.afterDimensionTransition(t);
         e.afterDimensionArrival();
@@ -1240,9 +1304,12 @@ public abstract non-sealed class Entity implements Rider {
             // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
             boolean hurt = lastLavaContact == null ? hurt(Damage.LAVA, 4.0F)
                     : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(lastLavaContact), () -> hurt(Damage.LAVA, 4.0F));
-            if (hurt) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
+            if (hurt && shouldPlayLavaHurtSound() && !isSilent()) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
         }
     }
+
+    /** 용암에 다쳤을 때 타는 소리를 내는가. 떨어진 아이템은 덜 자주 낸다. */
+    protected boolean shouldPlayLavaHurtSound() { return true; }
 
     /** Paper igniteForSeconds(초): EntityCombustEvent(블록·엔티티 없는 것)를 부르고, 취소가 아니면 그 시간만큼 붙인다. */
     public final void igniteForSeconds(float seconds) { igniteForSeconds(seconds, true); }
@@ -1425,8 +1492,11 @@ public abstract non-sealed class Entity implements Rider {
         }
     }
 
-    /** Entity.isInvulnerableTo(bsr.b): 빠졌거나, 무적(우회 태그·창조 모드 플레이어의 직접 공격이 아님)이거나, 불 피해에 불 면역이거나, 낙하(#is_fall) 피해에 #fall_damage_immune 종류. */
-    public boolean isInvulnerableTo(Damage source) {
+    /** 이 피해가 통하지 않는가. 비생물은 기본 규칙 그대로이고 생물이 마법 부여 면역을 더한다. */
+    public boolean isInvulnerableTo(Damage source) { return isInvulnerableToBase(source); }
+
+    /** Entity.isInvulnerableToBase: 빠졌거나, 무적(우회 태그·창조 모드 플레이어의 직접 공격이 아님)이거나, 불 피해에 불 면역이거나, 낙하(#is_fall) 피해에 #fall_damage_immune 종류. */
+    protected final boolean isInvulnerableToBase(Damage source) {
         return isRemoved() || invulnerable && !source.bypassesInvulnerability() && !source.creativeSource() || source.fire() && fireImmune()
                 || typeInTag("minecraft:fall_damage_immune") && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "is_fall");
     }
@@ -1646,7 +1716,11 @@ public abstract non-sealed class Entity implements Rider {
         var hooks = overrides;
         if (hooks != null) hooks.removed(this);
         entityData().unwatch();   // 플러그인 칸 보기(D5): 빠진 엔티티의 사본 갱신을 멈춘다
+        onRemoval(reason);
     }
+
+    /** Entity.onRemoval: 월드에서 빠진 바로 뒤 이번에 넘어온 이유로 불린다. 종류별 뒷정리는 여기에 둔다. */
+    protected void onRemoval(RemovalReason reason) {}
 
     // ------------------------------------------------------------------ 이동(바닐라 Entity.move)
 
@@ -1700,7 +1774,7 @@ public abstract non-sealed class Entity implements Rider {
         double[] m = collide(dx, dy, dz);
         double mx = m[0], my = m[1], mz = m[2];
         double lenSqr = mx * mx + my * my + mz * mz;
-        if (lenSqr > 1.0E-7) setPos(x + mx, y + my, z + mz);
+        if (lenSqr > 1.0E-7 || dx * dx + dy * dy + dz * dz - lenSqr < 1.0E-7) setPos(x + mx, y + my, z + mz);
         boolean collX = !equalish(dx, mx), collZ = !equalish(dz, mz);
         horizontalCollision = collX || collZ;
         verticalCollision = dy != my;
@@ -1713,19 +1787,52 @@ public abstract non-sealed class Entity implements Rider {
         checkFallDamage(my, onGround, onState, onPos);
         if (isRemoved()) return;
         if (horizontalCollision) setDeltaMovement(collX ? 0.0 : vx, vy, collZ ? 0.0 : vz);
-        var behavior = BlockBehaviors.at(level, onPos, onState);
-        if (dy != my) behavior.updateEntityAfterFallOn(level, this);
+        if (dy != my && isControlledByLocalInstance()) BlockBehaviors.at(level, onPos, onState).updateEntityAfterFallOn(level, this);
         if (horizontalCollision && level.gameEvents().listensVehicleBlockCollision() && isBukkitVehicle()) vehicleHitBlock(dx, dy, dz, mx, mz);
+        applyMovementEmission(onPos, onState, mx, my, mz, dx, dy, dz);
+        if (isRemoved()) return;
+        float f = getBlockSpeedFactor();
+        setDeltaMovement(vx * f, vy, vz * f);
+    }
+
+    // ------------------------------------------------------------------ 지나간 블록의 효과(바닐라 Entity.applyEffectsFromBlocks)
+
+    /** 이번 틱에 따로 기록한 이동(출발·도착 좌표 여섯 개씩). 거의 늘 비어 있어 처음 적을 때 만든다. */
+    private double[] recordedMoves;
+    private int recordedMoveCount;
+
+    /** 이 엔티티가 블록의 효과를 받는가: 지워지지 않았고 물리가 있을 때. 벡스가 덮는다. */
+    protected boolean isAffectedByBlocks() { return !isRemoved() && !noPhysics; }
+
+    /** 패킷으로 옮겨진 탈것처럼 move 밖에서 지나간 길을 적어 둔다. 다음 {@link #applyEffectsFromBlocks} 가 함께 본다. */
+    public void recordMovementThroughBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
+        int at = recordedMoveCount * 6;
+        if (recordedMoves == null) recordedMoves = new double[6];
+        else if (at == recordedMoves.length) recordedMoves = java.util.Arrays.copyOf(recordedMoves, at * 2);
+        double[] m = recordedMoves;
+        m[at] = fx;
+        m[at + 1] = fy;
+        m[at + 2] = fz;
+        m[at + 3] = tx;
+        m[at + 4] = ty;
+        m[at + 5] = tz;
+        recordedMoveCount++;
+    }
+
+    /** 틱이 시작할 때의 자리에서 지금 자리까지 지나간 블록의 효과를 받는다. 이동하는 종류는 틱마다 이동 뒤에 스스로 부른다. */
+    public void applyEffectsFromBlocks() { applyEffectsFromBlocks(xOld, yOld, zOld, x, y, z); }
+
+    /** 디딘 블록의 stepOn → 지나간 칸의 entityInside → 불 끄기. */
+    public void applyEffectsFromBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
+        if (!isAffectedByBlocks()) return;
         if (onGround) {
+            Pos onPos = getOnPosLegacy();
+            int onState = level.getBlockState(onPos);
+            var behavior = BlockBehaviors.at(level, onPos, onState);
             var hook = org.domi.furnace.server.block.VanillaBlockHooks.of(behavior, onState);
             if (hook == null || !hook.stepOn(level, onPos, onState, this)) behavior.stepOn(level, onPos, onState, this);
         }
-        applyMovementEmission(onPos, onState, mx, my, mz, dx, dy, dz);
-        if (isRemoved()) return;
-        checkInsideBlocks();
-        float f = getBlockSpeedFactor();
-        setDeltaMovement(vx * f, vy, vz * f);
-        if (noneFireOrLava(bb.deflate(1.0E-6))) {
+        if (!checkInsideBlocks(fx, fy, fz, tx, ty, tz) && isAlive()) {
             if (remainingFireTicks <= 0) setRemainingFireTicks(-FIRE_IMMUNE_TICKS);
             if (wasOnFire && (isInPowderSnow || isInWaterRainOrBubble())) playEntityOnFireExtinguishedSound();
         }
@@ -1942,22 +2049,6 @@ public abstract non-sealed class Entity implements Rider {
 
     public void playEntityOnFireExtinguishedSound() {
         playSound("minecraft:entity.generic.extinguish_fire", 0.7F, 1.6F + (random.nextFloat() - random.nextFloat()) * 0.4F);
-    }
-
-    /** level.getBlockStatesIfLoaded(box).noneMatch(불 태그 또는 용암). 로드 안 됐으면 참. */
-    private boolean noneFireOrLava(AABB box) {
-        int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
-        int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return true;
-        for (int bx = x0; bx <= x1; bx++) {
-            for (int by = y0; by <= y1; by++) {
-                for (int bz = z0; bz <= z1; bz++) {
-                    int s = level.getBlockState(new Pos(bx, by, bz));
-                    if (B.isTag(s, "minecraft:fire") || B.is(s, LAVA)) return false;
-                }
-            }
-        }
-        return true;
     }
 
     private static final int LAVA = B.id("lava"), WATER = B.id("water"), BUBBLE_COLUMN = B.id("bubble_column"),
@@ -2232,24 +2323,72 @@ public abstract non-sealed class Entity implements Rider {
         if (!B.isAir(level.getBlockState(at))) level.gameEvents().vehicleBlockCollision(this, at, dx, dy, dz);
     }
 
-    /** checkInsideBlocks: 몸통(1e-7 안쪽)이 걸친 칸마다 entityInside(로드된 경우만). */
-    protected void checkInsideBlocks() {
-        int x0 = floor(bb.minX() + 1.0E-7), y0 = floor(bb.minY() + 1.0E-7), z0 = floor(bb.minZ() + 1.0E-7);
-        int x1 = floor(bb.maxX() - 1.0E-7), y1 = floor(bb.maxY() - 1.0E-7), z1 = floor(bb.maxZ() - 1.0E-7);
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return;
-        boolean heard = level.gameEvents().listensInsideBlock();
-        for (int bx = x0; bx <= x1; bx++) {
-            for (int by = y0; by <= y1; by++) {
-                for (int bz = z0; bz <= z1; bz++) {
-                    if (!isAlive()) return;
-                    Pos p = new Pos(bx, by, bz);
-                    int s = level.getBlockState(p);
-                    if (heard && org.domi.furnace.server.block.InsideBlocks.reacts(s) && !level.gameEvents().entityInsideBlock(this, p)) continue;   // Paper EntityInsideBlockEvent
-                    BlockBehaviors.of(s).entityInside(s, level, p, this);
-                }
+    /** 아직 들어가 보지 않은 칸인지 가린다. 이동이 둘 이상일 때만 쓴다. */
+    private java.util.HashSet<Pos> visitedBlocks;
+
+    /**
+     * checkInsideBlocks: 적어 둔 이동과 이번 이동이 지나간 칸마다 entityInside 를 한 번씩 부른다. 지나간 칸 가운데 불이나 용암이 있었으면 참.
+     * 로드되지 않은 칸은 공기로 읽혀 건너뛴다.
+     */
+    private boolean checkInsideBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
+        AABB box = bb.deflate(1.0E-5F);
+        int recorded = recordedMoveCount;
+        if (recorded == 0) return checkInsideAlong(fx, fy, fz, tx, ty, tz, box, null);
+        double[] m = recordedMoves;
+        recordedMoves = null;   // 도는 동안 새로 적히는 이동과 섞이지 않게 떼어 둔다
+        recordedMoveCount = 0;
+        java.util.HashSet<Pos> visited = visitedBlocks == null ? visitedBlocks = new java.util.HashSet<>() : visitedBlocks;
+        try {
+            boolean burning = false;
+            for (int i = 0; i < recorded; i++) {
+                int at = i * 6;
+                burning |= checkInsideAlong(m[at], m[at + 1], m[at + 2], m[at + 3], m[at + 4], m[at + 5], box, visited);
             }
+            return burning | checkInsideAlong(fx, fy, fz, tx, ty, tz, box, visited);
+        } finally {
+            visited.clear();
         }
     }
+
+    /** 이동 하나가 지나간 칸들. 한 칸보다 짧게 움직였으면 몸통이 걸친 칸만(x 가 가장 빨리 돌고 y, z 순), 길면 지나온 길의 칸부터. */
+    private boolean checkInsideAlong(double fx, double fy, double fz, double tx, double ty, double tz, AABB box, java.util.HashSet<Pos> visited) {
+        boolean heard = level.gameEvents().listensInsideBlock(), burning = false;
+        if (!BoxTraversal.isLong(fx, fy, fz, tx, ty, tz)) {
+            int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
+            int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
+            for (int bz = z0; bz <= z1; bz++) {
+                for (int by = y0; by <= y1; by++) {
+                    for (int bx = x0; bx <= x1; bx++) {
+                        if (!isAlive()) return burning;
+                        burning |= insideCell(new Pos(bx, by, bz), fx, fy, fz, tx, ty, tz, visited, heard);
+                    }
+                }
+            }
+            return burning;
+        }
+        for (Pos p : BoxTraversal.cells(fx, fy, fz, tx, ty, tz, box)) {
+            if (!isAlive()) return burning;
+            burning |= insideCell(p, fx, fy, fz, tx, ty, tz, visited, heard);
+        }
+        return burning;
+    }
+
+    /** 칸 하나: 공기·이미 본 칸은 건너뛰고, 모양이 한 칸 전체가 아닌 블록은 지나온 몸통이 그 모양에 닿았을 때만. 불이나 용암이면 참. */
+    private boolean insideCell(Pos p, double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited, boolean heard) {
+        int s = level.getBlockState(p);
+        if (B.isAir(s) || visited != null && !visited.add(p)) return false;
+        var shape = org.domi.furnace.server.block.InsideBlocks.shape(s, level, p);
+        if (shape != null && !BoxTraversal.touches(bb, fx, fy, fz, tx, ty, tz, p, shape)) return false;
+        // Paper EntityInsideBlockEvent: 취소하면 블록의 동작만 건너뛴다(부르는 자리가 블록의 entityInside 안이라)
+        if (!heard || !org.domi.furnace.server.block.InsideBlocks.reacts(s) || level.gameEvents().entityInsideBlock(this, p)) {
+            BlockBehaviors.of(s).entityInside(s, level, p, this);
+        }
+        onInsideBlock(s);
+        return B.is(s, LAVA) || B.isTag(s, "minecraft:fire");
+    }
+
+    /** 칸 하나의 entityInside 뒤에 불린다(엔더 진주가 던진 사람의 발전 과제에 쓴다). */
+    protected void onInsideBlock(int state) {}
 
     /** getBlockSpeedFactor: 발 칸(물·거품 기둥이 아니고 1.0 이면 아래 칸)의 속도 계수. */
     protected float getBlockSpeedFactor() {
@@ -3211,6 +3350,18 @@ public abstract non-sealed class Entity implements Rider {
     /** getControllingPassenger: 조종하는 승객(기본 없음). */
     @Override
     public Rider getControllingPassenger() { return null; }
+
+    /** isEffectiveAi: 스스로 움직이는가. NoAI 몹과 표시 갑옷 거치대가 덮는다. */
+    protected boolean isEffectiveAi() { return true; }
+
+    /** isControlledByClient: 조종하는 승객이 플레이어거나, 그 승객도 플레이어가 조종하고 있는가. */
+    public boolean isControlledByClient() {
+        Rider ctl = getControllingPassenger();
+        return ctl instanceof Player || ctl instanceof Entity e && e.isControlledByClient();
+    }
+
+    /** isControlledByLocalInstance(서버): 플레이어가 조종하면 거짓(움직임은 클라이언트가 정한다), 아니면 스스로 움직이는가. */
+    public final boolean isControlledByLocalInstance() { return !(getControllingPassenger() instanceof Player) && isEffectiveAi(); }
 
     public final boolean hasControllingPassenger() { return getControllingPassenger() != null; }
 

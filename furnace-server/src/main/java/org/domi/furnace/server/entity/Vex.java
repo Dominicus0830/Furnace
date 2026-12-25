@@ -42,10 +42,7 @@ public class Vex extends Monster {
     }
 
     @Override
-    protected void moveBody(int mover, double dx, double dy, double dz) {
-        super.moveBody(mover, dx, dy, dz);
-        checkInsideBlocks();
-    }
+    protected boolean isAffectedByBlocks() { return !isRemoved(); }
 
     @Override
     public void tick() {
