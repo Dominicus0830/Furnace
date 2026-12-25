@@ -3586,20 +3586,44 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /**
      * 엔더 진주 순간이동(Paper ServerPlayer.changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치, 취소하거나 도착을 비우면 null.
-     * 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null).
+     * 진주가 있는 차원(dimension)이 다르거나 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null). 시선과 움직임은 이어진다.
+     * 옮긴 뒤(다른 월드면 도착해 그 region 에 들어간 뒤) arrived 를 주인 스레드에서 부른다. 주인 스레드에서만 부른다.
      */
-    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget pearlTeleport(double x, double y, double z) {
-        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
+    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget pearlTeleport(String dimension, double x, double y, double z, Runnable arrived) {
+        float yaw = yaw(), pitch = pitch();
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension, x, y, z, yaw, pitch, "ENDER_PEARL", 0);
         if (t == null) return null;
         if (!t.dimension().equals(dimension())) {
             var target = currentLevel instanceof org.domi.furnace.server.world.RegionLevel rl ? rl.world().otherWorld(t.dimension()) : null;
-            if (target == null || target.isUnloaded()) return null;
-            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY, ok -> { }) ? t : null;
+            var wt = worldTeleporter;
+            if (wt == null || target == null || target.isUnloaded()) return null;
+            wt.accept(new WorldTeleport(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), true, ok -> { if (ok) runOnOwner(arrived); }));
+            return t;
         }
-        if (t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw() && t.pitch() == pitch()) teleportTo0(x, y, z);
+        if (t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw && t.pitch() == pitch) teleportTo0(x, y, z);
         else correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
+        arrived.run();
         return t;
     }
+
+    /** 이 플레이어가 던져 아직 날고 있는 엔더 진주(어느 차원이든). 진주가 제 스레드에서 넣고 뺀다. */
+    private final java.util.Set<ThrownEnderpearl> enderPearls = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    void registerEnderPearl(ThrownEnderpearl pearl) { enderPearls.add(pearl); }
+
+    void deregisterEnderPearl(ThrownEnderpearl pearl) { enderPearls.remove(pearl); }
+
+    /** 지금 날고 있는 진주들의 보기(약한 일관성). 늘 같은 객체다 — PlayerPearlSave 가 잠금으로도 쓴다. */
+    public java.util.Set<ThrownEnderpearl> enderPearls() { return enderPearlsView; }
+
+    private final java.util.Set<ThrownEnderpearl> enderPearlsView = java.util.Collections.unmodifiableSet(enderPearls);
+
+    /** 플레이어 데이터 파일에 ender_pearls 가 남아 있다고 아는가(주인 region 스레드 전용, PlayerPearlSave). */
+    boolean pearlsOnDisk;
+    /** 접속할 때 읽었지만 청크를 기다리느라 아직 월드에 넣지 못한 진주(PlayerPearlSave). */
+    final java.util.concurrent.ConcurrentHashMap<Integer, org.domi.furnace.server.net.io.nbt.NbtCompound> loadingPearls = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 나가면서 저장한 진주들(PlayerPearlSave). 나가기 전에는 null. */
+    volatile java.util.Queue<org.domi.furnace.server.net.io.nbt.NbtCompound> quitPearls;
 
     /** ServerPlayer.teleportTo(x, y, z): 자리만 절대값이고 회전·속도는 클라이언트 것에 0 을 더한다(시선과 움직임이 끊기지 않는다). */
     private void teleportTo0(double x, double y, double z) {
@@ -3787,8 +3811,11 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     // ------------------------------------------------------------------ 플러그인 다른 월드 텔레포트(Paper CraftPlayer#teleport 의 다른 월드 가지)
 
-    /** 플러그인이 다른 월드로 보내는 요청. done 은 도착(참)·되돌림(거짓) 때 한 번 불린다. */
-    public record WorldTeleport(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch,
+    /**
+     * 플러그인이 다른 월드로 보내는 요청. done 은 도착(참)·되돌림(거짓) 때 한 번 불린다. keepMovement 면 포털처럼 움직임을 이어 간다(엔더 진주) —
+     * 아니면 Paper CraftPlayer#teleport 처럼 멈춘 채 다시 나타난다.
+     */
+    public record WorldTeleport(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, boolean keepMovement,
                                 java.util.function.Consumer<Boolean> done) {}
 
     private volatile java.util.function.Consumer<WorldTeleport> worldTeleporter;
@@ -3858,7 +3885,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         var ih = inventoryHost();
         var open = containerMenu;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY) == 0 && ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
-        wt.accept(new WorldTeleport(target, x, y, z, yaw, pitch, done));
+        wt.accept(new WorldTeleport(target, x, y, z, yaw, pitch, false, done));
         return true;
     }
 
@@ -4026,6 +4053,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void portalProcess(PortalProcessor p) { this.portalProcess = p; }
 
     public boolean isOnPortalCooldown() { return portalCooldown > 0; }
+
+    public void setPortalCooldown() { portalCooldown = DIMENSION_CHANGING_DELAY; }
 
     /** Entity.setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 다른 포털이면 새로 시작, 같은 포털이면 이번 틱에 처음 닿은 자리만 적는다. */
     public void setAsInsidePortal(Portal portal, org.domi.furnace.server.block.Pos pos) {

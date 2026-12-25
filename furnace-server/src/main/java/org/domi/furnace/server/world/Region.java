@@ -1420,12 +1420,16 @@ public final class Region {
         for (Player p : players.values().toArray(new Player[0])) {   // 내림 이벤트가 플레이어를 이 region 으로·밖으로 옮길 수 있다
             if (p.isDisconnected()) org.domi.furnace.server.entity.PlayerVehicleSave.onDisconnect(p, world.playerIo(), world.worldDir());
         }
+        if (level != null) org.domi.furnace.server.entity.PlayerPearlSave.releaseHere(level, world.playerIo(), world.worldDir());
     }
 
     /** save-all·백업: 접속 중 플레이어의 탈것(RootVehicle)을 그 플레이어 데이터에 덧쓴다(이 region 스레드에서 — 자동 저장과 같은 길). */
     public void saveOnlinePlayerVehicles() {
         for (Player p : players.values()) {
-            if (!p.isDisconnected()) org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, world.playerIo(), world.worldDir());
+            if (!p.isDisconnected()) {
+                org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, world.playerIo(), world.worldDir());
+                org.domi.furnace.server.entity.PlayerPearlSave.autosave(p, world.playerIo(), world.worldDir());
+            }
         }
     }
 
@@ -1958,6 +1962,7 @@ public final class Region {
                 // ServerPlayer.disconnect: 자고 있었으면 깨운다(목록 갱신은 빠진 뒤 — onTrackingEnd)
                 if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, false);
                 org.domi.furnace.server.entity.PlayerVehicleSave.onDisconnect(p, world.playerIo(), world.worldDir());   // PlayerList.remove 의 탈것
+                org.domi.furnace.server.entity.PlayerPearlSave.onDisconnect(p, world.playerIo(), world.worldDir());
                 if (p.itemHold != null) p.stopUsingItem();   // 플러그인 아이템 동작의 오래 쓰기: 나가서 끊김
                 p.cancelWorldTeleport();   // 걸어 둔 플러그인 텔레포트는 거짓으로 끝난다
                 players.remove(p.entityId());
@@ -3830,13 +3835,21 @@ public final class Region {
         float yaw = wt.yaw(), pitch = wt.pitch();
         var plan = new org.domi.furnace.server.entity.PortalTravel(target.dimension(), org.domi.furnace.server.entity.Entity.floor(x),
                 org.domi.furnace.server.entity.Entity.floor(z), 0, 0,
-                lvl -> new org.domi.furnace.server.entity.TeleportTransition(lvl, x, y, z, 0, 0, 0, yaw, pitch));
+                lvl -> new org.domi.furnace.server.entity.TeleportTransition(lvl, x, y, z, yaw, pitch,
+                        wt.keepMovement() ? org.domi.furnace.server.entity.Relative.DELTA : 0));
         p.portalProcess(null);
         detachForDimensionChange(p);
         World src = world;
         java.util.function.Consumer<Boolean> fin = ok -> p.finishWorldTeleport(wt, ok);
         travel.travel(plan, (lvl, t) -> {
-            if (lvl instanceof RegionLevel rl && t != null && p.changeWorldForPlugin(rl.world(), t, fin)) return;
+            if (lvl instanceof RegionLevel rl && t != null) {
+                if (!wt.keepMovement()) {
+                    if (p.changeWorldForPlugin(rl.world(), t, fin)) return;
+                } else if (p.changeDimension(rl.world(), t, p.portalCooldown)) {
+                    fin.accept(true);
+                    return;
+                }
+            }
             src.runAt(p.x(), p.z(), r -> r.adopt(p));   // 갈 곳이 없다 — 원래 자리로
             fin.accept(false);
         });

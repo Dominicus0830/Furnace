@@ -370,14 +370,19 @@ public final class PlayerData {
      * RootVehicle 만 덧쓴다(null 이면 지운다). 탈것은 주인 region 스레드가 떠서 같은 실행기로 넘긴다 — 본체 저장은 이 키를 건드리지 않는다.
      * 파일이 없고 지울 것이면 아무것도 쓰지 않는다.
      */
-    public static void saveRootVehicle(Path worldDir, UUID id, NbtCompound rootVehicle) {
+    public static void saveRootVehicle(Path worldDir, UUID id, NbtCompound rootVehicle) { saveOwnKey(worldDir, id, PlayerVehicleSave.KEY, rootVehicle); }
+
+    /** ender_pearls 만 덧쓴다(null 이면 지운다). 탈것과 같은 규칙이다. */
+    public static void saveEnderPearls(Path worldDir, UUID id, NbtList pearls) { saveOwnKey(worldDir, id, PlayerPearlSave.KEY, pearls); }
+
+    private static void saveOwnKey(Path worldDir, UUID id, String key, Object value) {
         synchronized (lock(id)) {
-            if (rootVehicle == null && !exists(worldDir, id)) return;
+            if (value == null && !exists(worldDir, id)) return;
             NbtCompound root = readExisting(worldDir, id);
-            if (rootVehicle == null) {
-                if (root.tags().remove(PlayerVehicleSave.KEY) == null) return;
+            if (value == null) {
+                if (root.tags().remove(key) == null) return;
             } else {
-                root.put(PlayerVehicleSave.KEY, rootVehicle);
+                root.put(key, value);
             }
             write(worldDir, id, root);
         }

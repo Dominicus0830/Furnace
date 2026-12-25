@@ -2317,7 +2317,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
                     var io = w.playerIo();
                     var dir = w.worldDir();
-                    p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));   // RootVehicle 은 주인 region 이 덧쓴다
+                    p.runOnOwner(() -> {
+                        org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir);   // RootVehicle·ender_pearls 는 주인 region 이 덧쓴다
+                        org.domi.furnace.server.entity.PlayerPearlSave.autosave(p, io, dir);
+                    });
                 }, written);
             }
 
@@ -2857,6 +2860,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         world.runAt(sx, sz, r -> {
             r.adopt(p);
             p.joinHurry(null);
+            org.domi.furnace.server.entity.PlayerPearlSave.restore(p, world, savedRoot);   // placeNewPlayer 의 ender_pearls
             org.domi.furnace.server.entity.PlayerVehicleSave.restore(p, r.level(), savedRoot);   // placeNewPlayer 의 RootVehicle
         });
         spawnChunksDelivered = true;
@@ -6952,7 +6956,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p != null) {
                 var io = world.playerIo();
                 var dir = world.worldDir();
-                p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));
+                p.runOnOwner(() -> {
+                    org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir);
+                    org.domi.furnace.server.entity.PlayerPearlSave.autosave(p, io, dir);
+                });
             }
             scheduleAutosave(c);
         }, periodMs, java.util.concurrent.TimeUnit.MILLISECONDS);
