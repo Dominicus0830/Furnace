@@ -31,8 +31,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
         if (columns > 0) {
             for (int r = 0; r < 3; r++) for (int c = 0; c < columns; c++) addSlot(new Slot(horseContainer, 1 + c + r * columns));
         }
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     /** ArmorSlot(몸통): 하나만, 그 말이 입을 수 있는 갑옷만, 결속 저주면 서바이벌에서 못 뺀다. 놓을 때 말의 onEquipItem. */

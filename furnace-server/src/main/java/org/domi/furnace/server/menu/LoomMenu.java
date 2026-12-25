@@ -77,8 +77,7 @@ public class LoomMenu extends AbstractContainerMenu {
                 super.onTake(player, stack);
             }
         });
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
         addDataSlot(selectedBannerPatternIndex);
     }
 

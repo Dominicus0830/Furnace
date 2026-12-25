@@ -99,6 +99,7 @@ public class Slot {
         if (stack.isEmpty() || !mayPlace(stack)) return stack;
         ItemStack cur = getItem();
         int n = Math.min(Math.min(amount, stack.count()), getMaxStackSize(stack) - cur.count());
+        if (n <= 0) return stack;
         if (cur.isEmpty()) {
             setByPlayer(stack.withCount(n));
             return stack.withCount(stack.count() - n);
