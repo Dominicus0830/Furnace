@@ -349,14 +349,13 @@ public final class ItemUse {
             }
             consume = launch.consume();
         }
-        if (!cl.addFreshEntity(proj)) {   // 플러그인이 던지기를 취소: 소모 없이, 클라이언트가 줄인 손 아이템을 되돌린다
+        if (!proj.spawnInto(cl, stack)) {   // 플러그인이 던지기를 취소: 소모 없이, 클라이언트가 줄인 손 아이템을 되돌린다
             player.resyncHands();
             return InteractionResult.FAIL;
         }
         if (n.equals("minecraft:wind_charge")) {
             throwSound(cl, player, "entity.wind_charge.throw", "neutral");
         }
-        proj.applyOnProjectileSpawned(stack);
         player.awardStat("minecraft:used:" + n);
         if (!consume && !player.isCreative()) player.resyncHands();   // 소모하지 않으면 클라이언트가 줄인 손 아이템을 되돌린다
         return player.isCreative() || !consume ? InteractionResult.SUCCESS : InteractionResult.SUCCESS.heldItemTransformedTo(stack.withCount(stack.count() - 1));

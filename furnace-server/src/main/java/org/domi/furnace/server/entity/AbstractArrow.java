@@ -30,6 +30,8 @@ public abstract class AbstractArrow extends Projectile {
     /** 바닐라 AbstractArrow.canHitEntity: 이번에 이미 꿰뚫은 엔티티(piercingIgnoreEntityIds)는 다시 맞히지 않는다. */
     @Override
     protected boolean canHit(Object t) {
+        // 플레이어가 쏜 화살은 해칠 수 없는 플레이어(pvp 꺼짐·같은 팀 아군 피해 꺼짐)를 지나간다
+        if (t instanceof Player victim && getOwner() instanceof Player shooter && !shooter.canHarmPlayer(victim, level.pvp())) return false;
         return super.canHit(t) && (piercedEntities == null || !piercedEntities.contains(t instanceof Targetable tt ? tt.id() : ((Rider) t).id()));
     }
     public static final int DATA_ID_FLAGS = EntityDataIds.AbstractArrow_ID_FLAGS, DATA_IN_GROUND = EntityDataIds.AbstractArrow_IN_GROUND, DATA_PIERCE_LEVEL = EntityDataIds.AbstractArrow_PIERCE_LEVEL;
@@ -137,19 +139,18 @@ public abstract class AbstractArrow extends Projectile {
 
     /**
      * AbstractArrow(type, owner, level, pickupItem, firedFromWeapon) 생성자의 나머지: 줍는 아이템(intangible_projectile 이면 창조 전용),
-     * 무기 사본, 관통 수(projectile_piercing), 발사체 생성 효과(화염: 100초 불), 마지막에 소유자(플레이어면 줍기 허용).
+     * 아이템 이름, 무기 사본, 관통 수(projectile_piercing). 화염은 월드에 들어간 뒤 붙는다({@link #applyOnProjectileSpawned}).
      */
     public void initFromItem(Targetable owner, ItemStack pickup, ItemStack weapon) {
+        setOwner(owner);
         pickupItem = pickup;
+        EntityStackConfig.applyName(pickup, this);
         if (pickup.patch().entries().get("minecraft:intangible_projectile") != null) this.pickup = Pickup.CREATIVE_ONLY;
         if (weapon != null) {
             firedFromWeapon = weapon;
             int pierce = Math.max(0, org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:piercing"));
             if (pierce > 0) setPierceLevel((byte) pierce);
-            // 화염(projectile_spawned → ignite 100초): Paper Ignite 는 주인이 있으면 EntityCombustByEntityEvent(쏜 쪽, 화살)
-            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:flame") > 0) Combust.byEntity(level, this, owner instanceof Rider r ? r : null, 100.0F);
         }
-        setOwner(owner);
     }
 
     /** EnchantmentHelper.modifyDamage(무기): 힘 — 직접 공격자가 #arrows 면 +0.5 × 레벨. */
@@ -186,85 +187,85 @@ public abstract class AbstractArrow extends Projectile {
         setBaseDamage(power * 2.0F + random.triangle(level.difficulty() * 0.11, 0.57425));
     }
 
+    /**
+     * 박혀 있으면 사라짐 시계와 지나간 블록 효과만, 날고 있으면 방향 → 움직이며 맞기 → 감속 → 중력 → 공통 틱 순서다.
+     * 200틱을 넘게 산 화살은 날고 있어도 사라짐 시계가 간다.
+     */
     @Override
     public void tick() {
-        super.tick();
-        boolean noPhysics = isNoPhysics();
-        double dmx = vx(), dmy = vy(), dmz = vz();
-        if (xRotO == 0.0F && yRotO == 0.0F) {
-            double h = Math.sqrt(dmx * dmx + dmz * dmz);
-            setYRot((float) (Mth.atan2(dmx, dmz) * (double) (180.0F / (float) Math.PI)));
-            setXRot((float) (Mth.atan2(dmy, h) * (double) (180.0F / (float) Math.PI)));
-            yRotO = yRot();
-            xRotO = xRot();
-        }
+        boolean physics = !isNoPhysics();
+        double mx = vx(), my = vy(), mz = vz();
         Pos pos = blockPosition();
         int state = level.getBlockState(pos);
-        if (!BlockInfo.get().isAir(state) && !noPhysics) {
-            var shape = BlockInfo.get().collisionShape(state);
-            if (!shape.isEmpty()) {
-                for (int i = 0; i < shape.boxCount(); i++) {
-                    double[] b = shape.box(i);
-                    if (x() >= pos.x() + b[0] && x() < pos.x() + b[3] && y() >= pos.y() + b[1] && y() < pos.y() + b[4] && z() >= pos.z() + b[2] && z() < pos.z() + b[5]) {
-                        setInGround(true);
-                        break;
-                    }
-                }
-            }
-        }
+        if (physics && !BlockInfo.get().isAir(state) && insideCollision(pos, state)) setInGround(true);
         if (shakeTime > 0) shakeTime--;
-        if (isInWaterRainOrBubble() || isInPowderSnow()) clearFire();
-        if (inGround() && !noPhysics) {
+        if (isInWaterOrRain() || org.domi.furnace.server.block.B.is(state, "minecraft:powder_snow")) clearFire();
+        if (inGround() && physics) {
             if (lastState != state && shouldFall()) startFalling();
             else tickDespawn();
             inGroundTime++;
+            if (isAlive()) applyEffectsFromBlocks();
             return;
         }
+        if (tickCount > 200) tickDespawn();
         inGroundTime = 0;
-        double sx = x(), sy = y(), sz = z();
-        double ex = sx + dmx, ey = sy + dmy, ez = sz + dmz;
-        var br = org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), sx, sy, sz, ex, ey, ez);
-        if (!br.miss()) {
-            ex = br.x();
-            ey = br.y();
-            ez = br.z();
+        float toYaw = physics ? (float) (Mth.atan2(mx, mz) * (double) (180.0F / (float) Math.PI)) : (float) (Mth.atan2(-mx, -mz) * (double) (180.0F / (float) Math.PI));
+        float toPitch = (float) (Mth.atan2(my, Math.sqrt(mx * mx + mz * mz)) * (double) (180.0F / (float) Math.PI));
+        setXRot(lerpRotation(xRot(), toPitch));
+        setYRot(lerpRotation(yRot(), toYaw));
+        if (physics) {
+            stepMoveAndHit(clipIncludingBorder(x(), y(), z(), x() + mx, y() + my, z() + mz), x() + mx, y() + my, z() + mz);
+        } else {
+            setPos(x() + mx, y() + my, z() + mz);
+            applyEffectsFromBlocks();
         }
-        Hit hit = br.miss() ? null : new Hit(null, br.pos(), br.face(), br.x(), br.y(), br.z());
-        while (!isRemoved()) {
-            Hit eh = findHitEntity(sx, sy, sz, ex, ey, ez);
-            if (eh != null) hit = eh;
-            if (hit != null && hit.isEntity()) {
-                Targetable owner = getOwner();
-                if (hit.target() instanceof Player victim && owner instanceof Player shooter && !shooter.canHarmPlayer(victim, level.pvp())) {
-                    hit = null;   // PvP 규칙(pvp 꺼짐·같은 팀 아군 피해 꺼짐): 사람은 화살을 통과시킨다
-                    eh = null;
-                }
-            }
-            if (hit != null && !noPhysics) {
-                boolean deflected = hitTargetOrDeflectSelf(hit);
-                hasImpulse = true;
-                if (deflected) break;   // 바닐라: 튕겨 나갈 때만 멈추고, 관통 화살은 꿰뚫은 엔티티를 빼고 다음 엔티티를 찾는다
-            }
-            if (eh == null || getPierceLevel() <= 0) break;
-            hit = null;
-        }
-        dmx = vx();
-        dmy = vy();
-        dmz = vz();
-        double nx = x() + dmx, ny = y() + dmy, nz = z() + dmz;
-        double h = Math.sqrt(dmx * dmx + dmz * dmz);
-        if (noPhysics) setYRot((float) (Mth.atan2(-dmx, -dmz) * (double) (180.0F / (float) Math.PI)));
-        else setYRot((float) (Mth.atan2(dmx, dmz) * (double) (180.0F / (float) Math.PI)));
-        setXRot((float) (Mth.atan2(dmy, h) * (double) (180.0F / (float) Math.PI)));
-        setXRot(lerpRotation(xRotO, xRot()));
-        setYRot(lerpRotation(yRotO, yRot()));
-        float inertia = 0.99F;
-        if (isInWater()) inertia = waterInertia();
+        float inertia = isInWater() ? waterInertia() : 0.99F;
         setDeltaMovement(vx() * inertia, vy() * inertia, vz() * inertia);
-        if (!noPhysics) applyGravity();
-        setPos(nx, ny, nz);
-        applyEffectsFromBlocks();   // 날아가며 지난 칸: 불·나무 압력판·인계철선·화살 버튼
+        if (physics && !inGround()) applyGravity();
+        super.tick();
     }
+
+    /** 지금 자리가 그 칸의 충돌 모양 안인가. */
+    private boolean insideCollision(Pos pos, int state) {
+        var shape = BlockInfo.get().collisionShape(state);
+        for (int i = 0; i < shape.boxCount(); i++) {
+            double[] b = shape.box(i);
+            if (x() >= pos.x() + b[0] && x() < pos.x() + b[3] && y() >= pos.y() + b[1] && y() < pos.y() + b[4] && z() >= pos.z() + b[2] && z() < pos.z() + b[5]) return true;
+        }
+        return false;
+    }
+
+    /** 막힌 블록(없으면 끝점)까지 가며 맞은 엔티티마다 그 자리에 서서 맞힌다. 관통 화살은 튕기지 않는 한 다음 엔티티로 이어 간다. */
+    private void stepMoveAndHit(Hit block, double tx, double ty, double tz) {
+        if (block != null) {
+            tx = block.x();
+            ty = block.y();
+            tz = block.z();
+        }
+        while (isAlive()) {
+            double fx = x(), fy = y(), fz = z();
+            Hit target = findHitEntity(fx, fy, fz, tx, ty, tz);
+            if (target != null) setPos(target.x(), target.y(), target.z());
+            else setPos(tx, ty, tz);
+            applyEffectsFromBlocks(fx, fy, fz, x(), y(), z());
+            handlePortalIfInside();
+            if (target == null) {
+                if (isAlive() && block != null) {
+                    hitTargetOrDeflectSelf(block);
+                    hasImpulse = true;
+                }
+                break;
+            }
+            if (isAlive() && !noPhysics) {
+                boolean deflected = hitTargetOrDeflectSelf(target);
+                hasImpulse = true;
+                if (getPierceLevel() <= 0 || deflected) break;
+            }
+        }
+    }
+
+    /** 월드 보더에 막히면 튕겨 나온다. */
+    @Override protected boolean shouldBounceOnWorldBorder() { return true; }
 
     protected float waterInertia() { return 0.6F; }
 
@@ -351,8 +352,7 @@ public abstract class AbstractArrow extends Projectile {
             if (burnTarget != null) burnTarget.setRemainingFireTicks(oldFire);
             if (burnPlayer != null) burnPlayer.runOnOwner(() -> burnPlayer.setRemainingFireTicks(oldPlayerFire));
             // 막히거나 무적이면 deflect(REVERSE) 후 속도 × 0.2. 거의 멈췄으면 (줍기 가능 시 아이템을 떨구고) 사라진다
-            deflectReverse();
-            setOwner(getOwner());
+            deflect(Deflection.REVERSE, target, getOwner(), false);
             setDeltaMovement(vx() * 0.2, vy() * 0.2, vz() * 0.2);
             if (vx() * vx() + vy() * vy() + vz() * vz() < 1.0E-7) {
                 if (pickup == Pickup.ALLOWED) {
@@ -366,15 +366,6 @@ public abstract class AbstractArrow extends Projectile {
                 discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
             }
         }
-    }
-
-    /** ProjectileDeflection.REVERSE: 회전 170 + nextFloat*20 (엔티티 난수 1회), 속도 × -0.5, hasImpulse. */
-    void deflectReverse() {
-        float rot = 170.0F + random.nextFloat() * 20.0F;
-        setDeltaMovement(vx() * -0.5, vy() * -0.5, vz() * -0.5);
-        setYRot(yRot() + rot);
-        yRotO += rot;
-        hasImpulse = true;
     }
 
     /**
@@ -415,12 +406,9 @@ public abstract class AbstractArrow extends Projectile {
     protected void onHitBlock(Hit hit) {
         lastState = level.getBlockState(hit.blockPos());
         super.onHitBlock(hit);
-        // 박힌 지점으로 속도 방향의 0.05 만큼 뒤로 붙는다
-        double len = Math.sqrt(vx() * vx() + vy() * vy() + vz() * vz());
-        double ox = hit.x() - x(), oy = hit.y() - y(), oz = hit.z() - z();
-        setDeltaMovement(ox, oy, oz);
-        double l2 = Math.sqrt(ox * ox + oy * oy + oz * oz);
-        if (l2 > 0.0) setPos(x() - ox / l2 * 0.05F, y() - oy / l2 * 0.05F, z() - oz / l2 * 0.05F);
+        // 이미 박힌 지점에 서 있다. 날아온 쪽으로 축마다 0.05 물러나 멈춘다
+        setPos(x() - Math.signum(vx()) * 0.05F, y() - Math.signum(vy()) * 0.05F, z() - Math.signum(vz()) * 0.05F);
+        setDeltaMovement(0.0, 0.0, 0.0);
         playSound(soundEvent, 1.0F, 1.2F / (random.nextFloat() * 0.2F + 0.9F));
         setInGround(true);
         shakeTime = 7;

@@ -241,6 +241,7 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
   noLootTable
   overrideLootTable(Ljava/util/Optional;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   ignitedByLava()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
+  requiredFeatures([Lnet/minecraft/world/flag/FeatureFlag;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   liquid()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   forceSolidOn()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   forceSolidOff()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;

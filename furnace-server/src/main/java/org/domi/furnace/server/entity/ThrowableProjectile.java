@@ -1,4 +1,4 @@
-// 바닐라 ThrowableProjectile / ThrowableItemProjectile: 중력 0.03·공기 0.99(물 0.8)로 날아가다 맞으면 onHit. 던진 아이템을 데이터(8)로 가진다.
+// 바닐라 ThrowableProjectile / ThrowableItemProjectile: 중력 0.03·공기 0.99(물 0.8)로 날아가다 맞으면 맞은 자리에 서서 onHit. 던진 아이템을 데이터(8)로 가진다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -37,21 +37,31 @@ public abstract class ThrowableProjectile extends Projectile {
 
     @Override protected double defaultGravity() { return 0.03; }
 
+    /** 중력·감속을 먼저 하고 맞은 자리(없으면 간 자리)로 옮긴 뒤, 공통 틱이 끝나고 나서 맞은 것을 처리한다. */
     @Override
     public void tick() {
-        super.tick();
-        Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-        if (hit != null) hitTargetOrDeflectSelf(hit);
-        double dx = vx(), dy = vy(), dz = vz();
-        double nx = x() + dx, ny = y() + dy, nz = z() + dz;
-        double h = Math.sqrt(dx * dx + dz * dz);
-        setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dx, dz) * (double) (180.0F / (float) Math.PI))));
-        setXRot(lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(dy, h) * (double) (180.0F / (float) Math.PI))));
-        float inertia = isInWater() ? 0.8F : 0.99F;
-        setDeltaMovement(dx * inertia, dy * inertia, dz * inertia);
+        handleFirstTickBubbleColumn();
         applyGravity();
-        setPos(nx, ny, nz);
+        float inertia = isInWater() ? 0.8F : 0.99F;
+        setDeltaMovement(vx() * inertia, vy() * inertia, vz() * inertia);
+        Hit hit = findHitOnMove();
+        if (hit != null) setPos(hit.x(), hit.y(), hit.z());
+        else setPos(x() + vx(), y() + vy(), z() + vz());
+        updateRotation();
         applyEffectsFromBlocks();
+        super.tick();
+        if (hit != null && isAlive()) hitTargetOrDeflectSelf(hit);
+    }
+
+    /** 거품 기둥 안에서 던져지면 첫 틱부터 기둥이 민다. */
+    private void handleFirstTickBubbleColumn() {
+        if (!firstTick) return;
+        AABB b = boundingBox();
+        for (int bz = floor(b.minZ()); bz <= floor(b.maxZ()); bz++) for (int by = floor(b.minY()); by <= floor(b.maxY()); by++) for (int bx = floor(b.minX()); bx <= floor(b.maxX()); bx++) {
+            var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
+            int state = level.getBlockState(pos);
+            if (org.domi.furnace.server.block.B.is(state, "minecraft:bubble_column")) org.domi.furnace.server.block.B.behavior(state).entityInside(state, level, pos, this);
+        }
     }
 
     @Override

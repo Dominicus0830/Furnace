@@ -47,7 +47,7 @@ final class NmsBlockBehaviourProperties {
         if ((force & 2) != 0) p.forceSolidOff();
         p.pushReaction(net.minecraft.world.level.material.PushReaction.values()[NmsBlockStates.table().pushReaction()[id]]);
         if (d.isAir()) p.air();
-        if (NmsFeatureFlags.block(block.furnaceKey().substring("minecraft:".length())) != net.minecraft.world.flag.FeatureFlags.VANILLA_SET) p.requiredFeatures(net.minecraft.world.flag.FeatureFlags.WINTER_DROP);
+        if (NmsFeatureFlags.block(block.furnaceKey().getPath()) != net.minecraft.world.flag.FeatureFlags.VANILLA_SET) p.requiredFeatures(net.minecraft.world.flag.FeatureFlags.WINTER_DROP);
         p.isValidSpawn(spawn(bridge.blockSpawnRule(id)));
         p.isRedstoneConductor((s, level, pos) -> s.isRedstoneConductor(level, pos));
         p.isSuffocating((s, level, pos) -> flag(s, BlockStateInternals.SUFFOCATING));
