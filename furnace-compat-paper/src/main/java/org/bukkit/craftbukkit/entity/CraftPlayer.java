@@ -563,7 +563,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         float walking = value / 2;
         internals().setPlayerAbilities(handle, new org.domi.furnace.api.internal.ChunkInternals.PlayerAbilities(a.invulnerable(), a.flying(), a.mayfly(),
                 a.instabuild(), a.mayBuild(), a.flyingSpeed(), walking), true);
-        getAttribute(org.bukkit.attribute.Attribute.GENERIC_MOVEMENT_SPEED).setBaseValue(walking);
+        getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED).setBaseValue(walking);
     }
 
     @Override

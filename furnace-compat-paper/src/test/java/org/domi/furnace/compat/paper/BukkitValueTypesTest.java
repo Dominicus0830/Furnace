@@ -109,7 +109,7 @@ class BukkitValueTypesTest {
         for (String[] p : lines("/registries/" + GameVersion.RESOURCE_TAG + ".txt")) if (p[0].equals("minecraft:worldgen/biome")) reg.add(p[1]);
         Set<String> have = keys(Registry.BIOME);
         assertEquals(reg, have);
-        assertEquals(reg.size() + 1, Biome.values().length);
+        assertEquals(reg.size() + 2, Biome.values().length);   // CUSTOM 과 winter_drop 실험의 PALE_GARDEN
         assertNull(Registry.BIOME.get(NamespacedKey.minecraft("custom")));
         assertSame(Biome.PLAINS, Registry.BIOME.match("Plains"));
     }
@@ -133,8 +133,8 @@ class BukkitValueTypesTest {
     @Test
     void attributeMatchesTheRegistry() throws Exception {
         assertEquals(builtin("minecraft:attribute"), keys(List.of(Attribute.values())));
-        assertEquals("minecraft:max_health", Attribute.GENERIC_MAX_HEALTH.getKey().toString());
-        assertEquals("attribute.name.max_health", Attribute.GENERIC_MAX_HEALTH.getTranslationKey());
+        assertEquals("minecraft:max_health", Attribute.MAX_HEALTH.getKey().toString());
+        assertEquals("attribute.name.max_health", Attribute.MAX_HEALTH.getTranslationKey());
     }
 
     @Test

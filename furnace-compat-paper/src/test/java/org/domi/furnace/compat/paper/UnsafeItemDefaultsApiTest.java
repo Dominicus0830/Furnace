@@ -48,9 +48,9 @@ class UnsafeItemDefaultsApiTest {
     @Test
     void swordDefaultsComeFromThePrototypeComponent() {
         var m = Bukkit.getUnsafe().getDefaultAttributeModifiers(Material.DIAMOND_SWORD, EquipmentSlot.HAND);
-        assertEquals(List.of(Attribute.GENERIC_ATTACK_DAMAGE, Attribute.GENERIC_ATTACK_SPEED), List.copyOf(m.keySet()));
-        assertModifier(m.get(Attribute.GENERIC_ATTACK_DAMAGE).iterator().next(), "minecraft:base_attack_damage", 6.0, EquipmentSlotGroup.MAINHAND);
-        assertModifier(m.get(Attribute.GENERIC_ATTACK_SPEED).iterator().next(), "minecraft:base_attack_speed", (double) -2.4f, EquipmentSlotGroup.MAINHAND);   // 바닐라 SwordItem 은 float 를 넓힌다
+        assertEquals(List.of(Attribute.ATTACK_DAMAGE, Attribute.ATTACK_SPEED), List.copyOf(m.keySet()));
+        assertModifier(m.get(Attribute.ATTACK_DAMAGE).iterator().next(), "minecraft:base_attack_damage", 6.0, EquipmentSlotGroup.MAINHAND);
+        assertModifier(m.get(Attribute.ATTACK_SPEED).iterator().next(), "minecraft:base_attack_speed", (double) -2.4f, EquipmentSlotGroup.MAINHAND);   // 바닐라 SwordItem 은 float 를 넓힌다
         assertTrue(Material.DIAMOND_SWORD.getDefaultAttributeModifiers(EquipmentSlot.OFF_HAND).isEmpty());
         assertEquals(2, Material.DIAMOND_SWORD.getDefaultAttributeModifiers().size());
     }
@@ -73,8 +73,8 @@ class UnsafeItemDefaultsApiTest {
     @Test
     void armorDefaultsComeFromTheItemCode() {
         var m = Material.DIAMOND_CHESTPLATE.getDefaultAttributeModifiers(EquipmentSlot.CHEST);
-        assertModifier(m.get(Attribute.GENERIC_ARMOR).iterator().next(), "minecraft:armor.chestplate", 8.0, EquipmentSlotGroup.CHEST);
-        assertModifier(m.get(Attribute.GENERIC_ARMOR_TOUGHNESS).iterator().next(), "minecraft:armor.chestplate", 2.0, EquipmentSlotGroup.CHEST);
+        assertModifier(m.get(Attribute.ARMOR).iterator().next(), "minecraft:armor.chestplate", 8.0, EquipmentSlotGroup.CHEST);
+        assertModifier(m.get(Attribute.ARMOR_TOUGHNESS).iterator().next(), "minecraft:armor.chestplate", 2.0, EquipmentSlotGroup.CHEST);
         assertTrue(Material.DIAMOND_CHESTPLATE.getDefaultAttributeModifiers(EquipmentSlot.HEAD).isEmpty());
         assertTrue(Material.STONE.getDefaultAttributeModifiers().isEmpty());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,

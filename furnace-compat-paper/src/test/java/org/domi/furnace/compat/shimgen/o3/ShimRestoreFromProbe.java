@@ -217,7 +217,7 @@ public final class ShimRestoreFromProbe {
             from.getInventory().setHelmet(new ItemStack(Material.IRON_HELMET));
             from.getInventory().setHeldItemSlot(2);
             from.getEnderChest().setItem(4, new ItemStack(Material.EMERALD, 2));
-            from.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).setBaseValue(30);
+            from.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(30);
             from.setFoodLevel(11);
             from.setSaturation(3);
             from.setExhaustion(1.5F);
@@ -239,7 +239,7 @@ public final class ShimRestoreFromProbe {
             check(out, "item", new ItemStack(Material.DIAMOND, 5), to.getInventory().getItem(2));
             check(out, "helmet", new ItemStack(Material.IRON_HELMET), to.getInventory().getHelmet());
             check(out, "ender chest", new ItemStack(Material.EMERALD, 2), to.getEnderChest().getItem(4));
-            check(out, "max health base", 30.0, to.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getBaseValue());
+            check(out, "max health base", 30.0, to.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getBaseValue());
             check(out, "health", 25.0, to.getHealth());
             check(out, "food", 11, to.getFoodLevel());
             check(out, "saturation", 3.0F, to.getSaturation());

@@ -74,7 +74,7 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
     /** 입자 종류별 MapCodec 해석. */
     static ParticleOptions decode(String id, NbtCompound t) throws Bad {
         switch (id) {
-            case "minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar" -> {
+            case "minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar", "minecraft:block_crumble" -> {
                 return new ParticleOptions.Block(id, blockState(field(t, "block_state")));
             }
             case "minecraft:dust" -> {

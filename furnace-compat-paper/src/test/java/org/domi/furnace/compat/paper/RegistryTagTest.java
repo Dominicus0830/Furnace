@@ -37,8 +37,8 @@ class RegistryTagTest {
 
             var skeletons = TagKey.create(RegistryKey.ENTITY_TYPE, Key.key("minecraft:skeletons"));
             assertTrue(Registry.ENTITY_TYPE.getTag(skeletons).size() > 0);
-            assertThrows(UnsupportedOperationException.class,
-                    () -> Registry.ATTRIBUTE.hasTag(TagKey.create(RegistryKey.ATTRIBUTE, Key.key("minecraft:x"))));
+            // 1.21.3 Paper 의 속성 레지스트리는 CraftRegistry 라 없는 태그는 false 다(1.21.1 의 SimpleRegistry 는 UOE).
+            assertFalse(Registry.ATTRIBUTE.hasTag(TagKey.create(RegistryKey.ATTRIBUTE, Key.key("minecraft:x"))));
         }
     }
 }

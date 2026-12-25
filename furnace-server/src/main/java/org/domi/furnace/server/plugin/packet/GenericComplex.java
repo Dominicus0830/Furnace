@@ -206,7 +206,7 @@ final class GenericComplex {
     private static Node particle(GenericCodec c) {
         Compiled block = shape(List.of("state"), List.of(c.blockState()));
         Map<String, Compiled> shapes = new HashMap<>();
-        for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar")) shapes.put(b, block);
+        for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar", "minecraft:block_crumble")) shapes.put(b, block);
         shapes.put("minecraft:dust", shape(List.of("color", "scale"), List.of(VEC3F, SCALE)));
         shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "to_color", "scale"), List.of(VEC3F, VEC3F, SCALE)));
         shapes.put("minecraft:entity_effect", shape(List.of("color"), List.of(I32)));

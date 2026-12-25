@@ -48,6 +48,12 @@ public final class ParticleNbt {
                     t.putInt("arrival_in_ticks", v.arrivalTicks());
                 }
             }
+            case ParticleOptions.Trail r -> {
+                NbtList target = new NbtList(NbtIo.TAG_DOUBLE);
+                target.add(r.x()); target.add(r.y()); target.add(r.z());
+                t.putList("target", target);
+                t.putInt("color", r.color());
+            }
             case ParticleOptions.Simple s -> {}
         }
         return t;

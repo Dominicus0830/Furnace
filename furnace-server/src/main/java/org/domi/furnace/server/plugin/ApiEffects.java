@@ -49,6 +49,7 @@ public final class ApiEffects {
             case ParticleEffect.Item i -> new ParticleOptions.Item(ApiConvert.item(i.item(), items));
             case ParticleEffect.SculkCharge c -> new ParticleOptions.SculkCharge(c.roll());
             case ParticleEffect.Shriek s -> new ParticleOptions.Shriek(s.delay());
+            case ParticleEffect.Trail t -> new ParticleOptions.Trail(t.x(), t.y(), t.z(), t.rgb());
             case ParticleEffect.Vibration v -> v.block() != null
                     ? ParticleOptions.Vibration.toBlock(v.block().x(), v.block().y(), v.block().z(), v.arrivalTicks())
                     : ParticleOptions.Vibration.toEntity(v.entityId(), v.entityYOffset(), v.arrivalTicks());

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""H4 묶음 C: Bukkit 값 열거형(Sound·Particle·block.Biome·Art·attribute.Attribute·potion.PotionType)을 Furnace 1.21.1 데이터에서 만든다.
+"""H4 묶음 C: Bukkit 값 형(Sound·Particle·block.Biome·Art·attribute.Attribute·Fluid·potion.PotionType)을 Furnace 1.21.3 데이터에서 만든다.
 
   python3 tools/compat/gen-bukkit-values.py
 
-1.21.1 의 Bukkit 은 이 여섯이 모두 enum 이다(1.21.3 부터 일부가 인터페이스로 바뀐다 — 1.21.1 플러그인 바이트코드는 invokevirtual 로 부른다).
-상수 이름 규칙: 레지스트리 키를 대문자로 하고 '.' 을 '_' 로(Sound: entity.player.levelup → ENTITY_PLAYER_LEVELUP).
-선언 순서(ordinal)는 1.21.1 Bukkit 과 같다(PR #241 검토에서 1.21.1 원문과 기계 대조): Sound 는 이름순, Biome·Attribute 는 아래 표 순서,
-Particle·PotionType·Art 는 Bukkit 순서표(레지스트리 순서와 다르다). 키·값은 데이터에서 온다.
+1.21.3 Paper 처럼 Sound·Biome·Art·Attribute·Fluid 는 OldEnum 을 잇는 인터페이스이고 상수 객체는 org.bukkit.craftbukkit 의 Craft 클래스다(같이 만든다).
+Particle·PotionType 은 enum 이다. 상수 이름은 레지스트리 키를 대문자로 하고 '.' 을 '_' 로 한 것(entity.player.levelup → ENTITY_PLAYER_LEVELUP).
+선언 순서(ordinal)는 Paper 1.21.3 과 같다(bukkit-value-order-1.21.3.txt, Particle·PotionType 은 아래 순서표). 키·값은 데이터에서 온다.
 데이터가 바뀌면 다시 돌려 커밋한다. 호환 시험(BukkitValueTypesTest)이 어긋남을 잡는다.
 """
 import os
@@ -45,62 +44,172 @@ def const(key):
     return key.upper().replace(".", "_")
 
 
-# ------------------------------------------------------------------ Sound
-sounds = sorted(builtin("minecraft:sound_event"), key=const)
-body = ",\n".join('    %s("%s")' % (const(k), k) for k in sounds)
-write("org/bukkit/Sound.java", HEADER + """// sound_event 레지스트리 1.21.1 의 %d 종. 상수 이름은 키의 '.' 을 '_' 로 바꿔 대문자로 한 것, 순서는 이름순(1.21.1 Bukkit 과 같다).
-package org.bukkit;
+# ------------------------------------------------------------------ 1.21.3 부터 인터페이스인 값 형(Sound·Biome·Art·Attribute·Fluid)
+# Paper 처럼 org.bukkit 형은 OldEnum 을 잇는 인터페이스이고, 상수 객체는 org.bukkit.craftbukkit 의 Craft 클래스다. 상수 순서(=ordinal)는
+# Paper 1.21.3 선언 순서(bukkit-value-order-1.21.3.txt), 키는 서버 레지스트리다.
+ORDER = {}
+for l_ in open(os.path.join(here, "bukkit-value-order-1.21.3.txt"), encoding="utf-8"):
+    if l_.strip() and not l_.startswith("#"):
+        t_, n_ = l_.split()
+        ORDER.setdefault(t_, []).append(n_)
 
-import java.util.HashMap;
+
+def ordered(type_name, keys, extra=()):
+    """Paper 순서의 (상수 이름, 키). 레지스트리 키와 Paper 상수가 정확히 같아야 한다."""
+    by_name = {const(k): k for k in keys}
+    by_name.update({const(k): k for k in extra})
+    assert set(by_name) == set(ORDER[type_name]), (type_name, set(by_name) ^ set(ORDER[type_name]))
+    return [(n, by_name[n]) for n in ORDER[type_name]]
+
+
+def craft_value(craft, iface, nms, getter, extra=""):
+    """Paper 의 Craft 값 클래스: 상수마다 객체 하나가 키·순서를 갖고, 바닐라 값은 처음 물을 때 찾는다."""
+    pkg, name = craft.rsplit(".", 1)
+    simple = iface.rsplit(".", 1)[1]
+    text = """// @I@ 의 상수 객체(Paper 처럼 @I@ 가 인터페이스라 Craft 클래스가 값이다).
+package @PKG@;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import org.bukkit.NamespacedKey;
+import @IFACE@;
 
-/** 바닐라 소리. Paper 처럼 adventure {@code Sound.Type} 이기도 하다(Paper 몸통이 이 값을 그대로 {@code Sound.sound} 에 넘긴다). */
-public enum Sound implements Keyed, net.kyori.adventure.sound.Sound.Type {
-%s;
+public class @C@ implements @I@, org.bukkit.craftbukkit.util.Handleable<@NMS@> {
 
-    private static final Map<NamespacedKey, Sound> BY_KEY = new HashMap<>();
-
-    static {
-        for (Sound s : values()) BY_KEY.put(s.key, s);
-    }
+    private static final Map<String, @I@> BY_NAME = new LinkedHashMap<>();
+    private static final Map<NamespacedKey, @I@> BY_KEY = new LinkedHashMap<>();
 
     private final NamespacedKey key;
+    private final String name;
+    private final int ordinal;
+    private @NMS@ handle;
 
-    Sound(String key) { this.key = NamespacedKey.minecraft(key); }
+    public @C@(NamespacedKey key, @NMS@ handle) {
+        this.key = key;
+        this.handle = handle;
+        this.name = key.getKey().toUpperCase(Locale.ROOT).replace('.', '_');
+        this.ordinal = BY_NAME.size();
+    }
 
-    /** @deprecated Paper 처럼 Registry#getKey 를 쓰라는 표시만 있다(값은 같다). */
-    @Deprecated
-    /** Paper 내부 값(PotionType 안 중첩 인터페이스, UnsafeValues#getInternalPotionData 가 돌려준다). */
-    public interface InternalPotionData {
-        PotionEffectType getEffectType();
+    /** 인터페이스 상수를 만드는 자리(선언 순서대로 한 번씩). */
+    public static @I@ create(String path) {
+        @C@ value = new @C@(NamespacedKey.minecraft(path), null);
+        BY_NAME.put(value.name, value);
+        BY_KEY.put(value.key, value);
+        return value;
+    }
 
-        List<PotionEffect> getPotionEffects();
+    /** 상수는 인터페이스가 초기화될 때 만들어진다. */
+    private static void ensureLoaded() {
+        try {
+            Class.forName("@IFACE@", true, @C@.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new AssertionError(e);
+        }
+    }
 
-        boolean isInstant();
+    public static @I@ valueOf(String name) {
+        ensureLoaded();
+        java.util.Objects.requireNonNull(name, "Name is null");
+        @I@ value = BY_NAME.get(name);
+        if (value == null) throw new IllegalArgumentException("No @I@ found with the name " + name);
+        return value;
+    }
 
-        boolean isUpgradeable();
+    public static @I@[] values() {
+        ensureLoaded();
+        return BY_NAME.values().toArray(new @I@[0]);
+    }
 
-        boolean isExtendable();
-
-        int getMaxLevel();
+    /** 키로 찾기(없으면 null). */
+    public static @I@ byKey(NamespacedKey key) {
+        ensureLoaded();
+        return key == null ? null : BY_KEY.get(key);
+    }
+@EXTRA@
+    @Override
+    public @NMS@ getHandle() {
+        if (handle == null) {
+@GET@
+        }
+        return handle;
     }
 
     @Override
     public NamespacedKey getKey() { return key; }
 
     @Override
-    public net.kyori.adventure.key.Key key() { return key; }
+    public int compareTo(@I@ other) { return Integer.compare(ordinal, other.ordinal()); }
+
+    @Override
+    public String name() { return name; }
+
+    @Override
+    public int ordinal() { return ordinal; }
+
+    @Override
+    public String toString() { return name; }
+}
+"""
+    for k, v in (("@EXTRA@", extra), ("@GET@", getter), ("@IFACE@", iface), ("@NMS@", nms), ("@PKG@", pkg), ("@C@", name), ("@I@", simple)):
+        text = text.replace(k, v)
+    write(craft.replace(".", "/") + ".java", HEADER + text)
+
+
+def looked_up(registry):
+    return ("            handle = net.minecraft.core.registries.BuiltInRegistries.%s\n"
+            "                    .getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getKey())).orElseThrow();" % registry)
+
+
+def not_linked(craft):
+    return ('            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("%s#getHandle", "not linked to the server registry value yet");' % craft)
+
+
+def old_enum(rel, type_name, craft, keys, doc, extends, imports="", members="", extra=()):
+    """rel 인터페이스와 그 Craft 클래스(craft = 'org.bukkit.craftbukkit.CraftSound')를 쓴다."""
+    pkg = rel[:-5].rsplit("/", 1)[0].replace("/", ".")
+    pairs = ordered(type_name, keys, extra)
+    body = "".join('    %s %s = %s.create("%s");\n' % (type_name, n, craft, k) for n, k in pairs)
+    write(rel, HEADER + """// %s
+package %s;
+
+%spublic interface %s extends org.bukkit.util.OldEnum<%s>, %s {
+
+%s
+    /** 이름(상수 이름)으로 찾는다. 없으면 IllegalArgumentException, null 은 NullPointerException(열거형과 같다). */
+    static %s valueOf(String name) { return %s.valueOf(name); }
+
+    /** 선언 순서의 새 배열. */
+    static %s[] values() { return %s.values(); }
+%s}
+""" % (doc % len(pairs), pkg, imports, type_name, type_name, extends, body, type_name, craft, type_name, craft, members))
+
+
+old_enum("org/bukkit/Sound.java", "Sound", "org.bukkit.craftbukkit.CraftSound", builtin("minecraft:sound_event"),
+         "sound_event 레지스트리 1.21.3 의 %d 종.", "org.bukkit.Keyed, net.kyori.adventure.sound.Sound.Type",
+         members="""
+    /** adventure 소리 키. */
+    @Override
+    default net.kyori.adventure.key.Key key() { return getKey(); }
 
     /** 호환 모듈 전용 — 키로 찾기(없으면 null). */
-    public static Sound byKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key); }
-}
-""" % (len(sounds), body))
+    static Sound byKey(org.bukkit.NamespacedKey key) {
+        if (key == null) return null;
+        values();   // 상수를 먼저 만든다
+        return org.bukkit.craftbukkit.CraftSound.byKey(key);
+    }
+""")
+
+old_enum("org/bukkit/Fluid.java", "Fluid", "org.bukkit.craftbukkit.CraftFluid", builtin("minecraft:fluid"),
+         "fluid 레지스트리 1.21.3 의 %d 종.", "org.bukkit.Keyed")
 
 # ------------------------------------------------------------------ Particle
 particles = [l[len("minecraft:"):] for l in lines("registries/particle_types-1.21.3.txt")]
 DATA = {
     "block": "org.bukkit.block.data.BlockData.class", "block_marker": "org.bukkit.block.data.BlockData.class",
     "falling_dust": "org.bukkit.block.data.BlockData.class", "dust_pillar": "org.bukkit.block.data.BlockData.class",
+    "block_crumble": "org.bukkit.block.data.BlockData.class", "trail": "TargetColor.class",
     "dust": "DustOptions.class", "dust_color_transition": "DustTransition.class", "entity_effect": "Color.class",
     "item": "org.bukkit.inventory.ItemStack.class", "vibration": "Vibration.class", "sculk_charge": "Float.class",
     "shriek": "Integer.class",
@@ -119,11 +228,11 @@ vibration falling_spore_blossom spore_blossom_air small_flame snowflake dripping
 dripping_dripstone_water falling_dripstone_water glow_squid_ink glow wax_on wax_off electric_spark scrape sonic_boom
 sculk_soul sculk_charge sculk_charge_pop shriek cherry_leaves egg_crack dust_plume white_smoke gust small_gust
 gust_emitter_large gust_emitter_small trial_spawner_detection trial_spawner_detection_ominous vault_connection
-infested item_cobweb dust_pillar ominous_spawning raid_omen trial_omen block_marker""".split()
+infested item_cobweb dust_pillar block_crumble trail ominous_spawning raid_omen trial_omen block_marker""".split()
 assert sorted(PARTICLE_ORDER) == sorted(particles), set(PARTICLE_ORDER) ^ set(particles)
 particles = PARTICLE_ORDER
 body = ",\n".join('    %s("%s", %s)' % (const(k), k, DATA.get(k, "Void.class")) for k in particles)
-write("org/bukkit/Particle.java", HEADER + """// particle_type 레지스트리 1.21.1 의 %d 종(순서는 1.21.1 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
+write("org/bukkit/Particle.java", HEADER + """// particle_type 레지스트리 1.21.3 의 %d 종(순서는 1.21.3 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
 // 옛 이름(REDSTONE·EXPLOSION_NORMAL …)은 Paper 처럼 클래스를 올릴 때 바꿔 준다(compat.nms.ApiRenames).
 package org.bukkit;
 
@@ -146,6 +255,9 @@ public enum Particle implements Keyed {
         this.key = NamespacedKey.minecraft(key);
         this.dataType = dataType;
     }
+
+    /** Paper: 이 입자로 새 {@link com.destroystokyo.paper.ParticleBuilder}. */
+    public com.destroystokyo.paper.ParticleBuilder builder() { return new com.destroystokyo.paper.ParticleBuilder(this); }
 
     /** spawnParticle 의 data 로 받는 형(옵션이 없으면 Void). */
     public Class<?> getDataType() { return dataType; }
@@ -184,165 +296,120 @@ public enum Particle implements Keyed {
 
         public Color getToColor() { return toColor; }
     }
+
+    /** trail 입자가 향하는 곳과 색. */
+    public static class TargetColor {
+        private final Location target;
+        private final Color color;
+
+        public TargetColor(Location target, Color color) {
+            if (target == null) throw new IllegalArgumentException("target");
+            if (color == null) throw new IllegalArgumentException("color");
+            this.target = target;
+            this.color = color;
+        }
+
+        public Location getTarget() { return target; }
+
+        public Color getColor() { return color; }
+    }
 }
 """ % (len(particles), body))
 
-# ------------------------------------------------------------------ Biome
-BIOME_ORDER = """ocean plains desert windswept_hills forest taiga swamp mangrove_swamp river nether_wastes the_end frozen_ocean frozen_river
-snowy_plains mushroom_fields beach jungle sparse_jungle deep_ocean stony_shore snowy_beach birch_forest dark_forest snowy_taiga
-old_growth_pine_taiga windswept_forest savanna savanna_plateau badlands wooded_badlands small_end_islands end_midlands end_highlands
-end_barrens warm_ocean lukewarm_ocean cold_ocean deep_lukewarm_ocean deep_cold_ocean deep_frozen_ocean the_void sunflower_plains
-windswept_gravelly_hills flower_forest ice_spikes old_growth_birch_forest old_growth_spruce_taiga windswept_savanna eroded_badlands
-bamboo_jungle soul_sand_valley crimson_forest warped_forest basalt_deltas dripstone_caves lush_caves deep_dark meadow grove
-snowy_slopes frozen_peaks jagged_peaks stony_peaks cherry_grove""".split()
-biomes = sorted(n[:-5] for n in os.listdir(os.path.join(res, "worldgen", "1.21.1", "worldgen", "biome")) if n.endswith(".json"))
-assert sorted(BIOME_ORDER) == biomes, set(BIOME_ORDER) ^ set(biomes)
-body = ",\n".join('    %s("%s")' % (const(k), k) for k in BIOME_ORDER)
-write("org/bukkit/block/Biome.java", HEADER + """// worldgen/biome 1.21.1 의 %d 종 + CUSTOM. 순서는 1.21.1 Bukkit 과 같다.
-package org.bukkit.block;
-
-import java.util.HashMap;
-import java.util.Map;
-import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
-
-public enum Biome implements Keyed {
-%s,
-    /** 플러그인·데이터 팩이 더한 바이옴(Bukkit 과 같다 — Registry.BIOME 에는 없다). */
-    CUSTOM("custom");
-
-    private static final Map<NamespacedKey, Biome> BY_KEY = new HashMap<>();
-
-    static {
-        for (Biome b : values()) if (b != CUSTOM) BY_KEY.put(b.key, b);
-    }
-
-    private final NamespacedKey key;
-
-    Biome(String key) { this.key = NamespacedKey.minecraft(key); }
-
+biomes = [l.split()[1].split(":")[1] for l in lines("registries/1.21.3.txt") if l.startswith("minecraft:worldgen/biome ")]
+old_enum("org/bukkit/block/Biome.java", "Biome", "org.bukkit.craftbukkit.block.CraftBiome", biomes,
+         "worldgen/biome 1.21.3 의 %d 종(CUSTOM 과 winter_drop 실험의 PALE_GARDEN 포함).", "org.bukkit.Keyed, net.kyori.adventure.translation.Translatable",
+         extra=("custom", "pale_garden"), members="""
+    /** 번역 키(biome.minecraft.plains). */
     @Override
-    public NamespacedKey getKey() { return key; }
+    default String translationKey() { return "biome.minecraft." + getKey().getKey(); }
 
     /** 호환 모듈 전용 — 바닐라 키로 찾기(없으면 null, CUSTOM 은 키로 찾지 않는다). */
-    public static Biome byKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key); }
-}
-""" % (len(BIOME_ORDER), body))
+    static Biome byKey(org.bukkit.NamespacedKey key) {
+        if (key == null) return null;
+        values();   // 상수를 먼저 만든다
+        return org.bukkit.craftbukkit.block.CraftBiome.byKey(key);
+    }
+""")
 
-# ------------------------------------------------------------------ Art
-# 1.21.1 Bukkit Art 의 상수 순서 = 번호(getId) 순서. 1.21 추가분 번호도 Bukkit 과 같다.
-ART_ORDER = """kebab aztec alban aztec2 bomb plant wasteland pool courbet sea sunset creebet wanderer graham match bust stage void
-skull_and_roses wither fighters pointer pigscene burning_skull skeleton donkey_kong earth wind water fire baroque
-humble meditative prairie_ride unpacked backyard bouquet cavebird changing cotan endboss fern finding lowmist orb
-owlemons passage pond sunflowers tides""".split()
 sizes = {}
-for l in lines("entities/painting_variants-1.21.3.txt"):
-    n, w, h = l.split()
-    sizes[n] = (int(w), int(h))
-assert sorted(ART_ORDER) == sorted(sizes), set(ART_ORDER) ^ set(sizes)
-art = ART_ORDER
-body = ",\n".join('    %s(%d, "%s", %d, %d)' % (const(k), i, k, sizes[k][0], sizes[k][1]) for i, k in enumerate(art))
-write("org/bukkit/Art.java", HEADER + """// painting_variant 1.21.1 의 %d 종. 순서·번호는 1.21.1 Bukkit 과 같다. 크기는 데이터 값.
-package org.bukkit;
-
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-
-public enum Art implements Keyed {
-%s;
-
-    private static final Map<Integer, Art> BY_ID = new HashMap<>();
-    private static final Map<String, Art> BY_NAME = new HashMap<>();
-
-    static {
-        for (Art a : values()) {
-            BY_ID.put(a.id, a);
-            BY_NAME.put(a.key.getKey(), a);
-            BY_NAME.put(a.name().toLowerCase(Locale.ROOT).replace("_", ""), a);
-        }
-    }
-
-    private final int id;
-    private final NamespacedKey key;
-    private final int width;
-    private final int height;
-
-    Art(int id, String key, int width, int height) {
-        this.id = id;
-        this.key = NamespacedKey.minecraft(key);
-        this.width = width;
-        this.height = height;
-    }
-
+for l_ in lines("entities/painting_variants-1.21.3.txt"):
+    n_, w_, h_ = l_.split()
+    sizes[n_] = (int(w_), int(h_))
+art_members = """
     /** 가로 블록 수. */
-    public int getBlockWidth() { return width; }
+    int getBlockWidth();
 
     /** 세로 블록 수. */
-    public int getBlockHeight() { return height; }
+    int getBlockHeight();
 
-    /** @deprecated 옛 번호. */
+    /** @deprecated 옛 번호(Paper 처럼 선언 순서). */
     @Deprecated
-    public int getId() { return id; }
+    int getId();
 
-    @Override
-    public NamespacedKey getKey() { return key; }
+    default net.kyori.adventure.key.Key key() { return getKey(); }
 
     /** @deprecated 옛 번호로 찾기(없으면 null). */
     @Deprecated
-    public static Art getById(int id) { return BY_ID.get(id); }
+    static Art getById(int id) {
+        Art[] all = values();
+        return id >= 0 && id < all.length ? all[id] : null;
+    }
 
     /** 이름으로 찾기(대소문자·밑줄 무시, 없으면 null). */
-    public static Art getByName(String name) {
+    static Art getByName(String name) {
         if (name == null) throw new IllegalArgumentException("Name cannot be null");
-        String n = name.toLowerCase(Locale.ROOT);
-        Art a = BY_NAME.get(n);
-        return a != null ? a : BY_NAME.get(n.replace("_", ""));
+        values();   // 상수를 먼저 만든다
+        return org.bukkit.craftbukkit.CraftArt.byName(name);
+    }
+"""
+assert sorted(const(n) for n in sizes) == sorted(ORDER["Art"])
+old_enum("org/bukkit/Art.java", "Art", "org.bukkit.craftbukkit.CraftArt", list(sizes),
+         "painting_variant 1.21.3 의 %d 종. 크기는 데이터 값.", "org.bukkit.Keyed", members=art_members)
+# 크기 표(CraftArt 가 읽는다)
+write("org/bukkit/craftbukkit/ArtSizes.java", HEADER + """// painting_variant 1.21.3 의 크기(가로·세로 블록 수).
+package org.bukkit.craftbukkit;
+
+final class ArtSizes {
+
+    private ArtSizes() {}
+
+    static int[] of(String key) {
+        return switch (key) {
+%s            default -> throw new IllegalArgumentException("unknown painting " + key);
+        };
     }
 }
-""" % (len(art), body))
+""" % "".join('            case "%s" -> new int[] {%d, %d};\n' % (n, w, h) for n, (w, h) in sorted(sizes.items())))
 
-# ------------------------------------------------------------------ Attribute
-ATTR_ORDER = """generic.max_health generic.follow_range generic.knockback_resistance generic.movement_speed generic.flying_speed
-generic.attack_damage generic.attack_knockback generic.attack_speed generic.armor generic.armor_toughness generic.fall_damage_multiplier
-generic.luck generic.max_absorption generic.safe_fall_distance generic.scale generic.step_height generic.gravity generic.jump_strength
-generic.burning_time generic.explosion_knockback_resistance generic.movement_efficiency generic.oxygen_bonus generic.water_movement_efficiency
-player.block_interaction_range player.entity_interaction_range player.block_break_speed player.mining_efficiency player.sneaking_speed
-player.submerged_mining_speed player.sweeping_damage_ratio zombie.spawn_reinforcements""".split()
-attrs = builtin("minecraft:attribute")
-assert sorted(ATTR_ORDER) == sorted(attrs), set(ATTR_ORDER) ^ set(attrs)
-body = ",\n".join('    %s("%s")' % (const(k), k) for k in ATTR_ORDER)
-write("org/bukkit/attribute/Attribute.java", HEADER + """// attribute 레지스트리 1.21.1 의 %d 종(1.21.1 Bukkit 이름 GENERIC_·PLAYER_ 접두 그대로). 순서는 1.21.1 Bukkit 과 같다.
-package org.bukkit.attribute;
-
-import java.util.HashMap;
-import java.util.Map;
-import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
-
-public enum Attribute implements Keyed {
-%s;
-
-    private static final Map<NamespacedKey, Attribute> BY_KEY = new HashMap<>();
-
-    static {
-        for (Attribute a : values()) BY_KEY.put(a.key, a);
-    }
-
-    private final NamespacedKey key;
-
-    Attribute(String key) { this.key = NamespacedKey.minecraft(key); }
+old_enum("org/bukkit/attribute/Attribute.java", "Attribute", "org.bukkit.craftbukkit.attribute.CraftAttribute", builtin("minecraft:attribute"),
+         "attribute 레지스트리 1.21.3 의 %d 종.", "org.bukkit.Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable",
+         members="""
+    /** 번역 키(attribute.name.max_health). */
+    @Override
+    @Deprecated
+    default String getTranslationKey() { return "attribute.name." + getKey().getKey(); }
 
     @Override
-    public NamespacedKey getKey() { return key; }
-
-    /** 번역 키(attribute.name.generic.max_health). */
-    public String getTranslationKey() { return "attribute.name." + key.getKey(); }
+    default String translationKey() { return getTranslationKey(); }
 
     /** 호환 모듈 전용 — 키로 찾기(없으면 null). */
-    public static Attribute byKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key); }
-}
-""" % (len(ATTR_ORDER), body))
+    static Attribute byKey(org.bukkit.NamespacedKey key) {
+        if (key == null) return null;
+        values();   // 상수를 먼저 만든다
+        return org.bukkit.craftbukkit.attribute.CraftAttribute.byKey(key);
+    }
+""")
+
+craft_value("org.bukkit.craftbukkit.CraftSound", "org.bukkit.Sound", "net.minecraft.sounds.SoundEvent",
+            looked_up("SOUND_EVENT"), '\n    /** ProtocolLib 소리 변환이 찾는 정적 메서드 넷(Paper). 레지스트리에 없으면 NoSuchElementException, null 은 IllegalArgumentException. */\n    public static Sound minecraftToBukkit(net.minecraft.sounds.SoundEvent minecraft) {\n        if (minecraft == null) throw new IllegalArgumentException();\n        net.minecraft.resources.ResourceLocation loc = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getResourceKey(minecraft).orElseThrow().location();\n        Sound bukkit = byKey(new NamespacedKey(loc.getNamespace(), loc.getPath()));\n        if (bukkit == null) throw new IllegalArgumentException();\n        return bukkit;\n    }\n\n    public static net.minecraft.sounds.SoundEvent bukkitToMinecraft(Sound bukkit) {\n        if (bukkit == null) throw new IllegalArgumentException();\n        NamespacedKey k = bukkit.getKey();\n        return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT\n                .getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(k.getNamespace(), k.getKey())).orElseThrow();\n    }\n\n    public static net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> bukkitToMinecraftHolder(Sound bukkit) {\n        if (bukkit == null) throw new IllegalArgumentException();\n        if (net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(bukkitToMinecraft(bukkit))\n                instanceof net.minecraft.core.Holder.Reference<net.minecraft.sounds.SoundEvent> holder) return holder;\n        throw new IllegalArgumentException("No Reference holder found for " + bukkit\n                + ", this can happen if a plugin creates its own sound effect with out properly registering it.");\n    }\n\n    public static Sound minecraftHolderToBukkit(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> minecraft) {\n        if (minecraft == null) throw new IllegalArgumentException();\n        return minecraftToBukkit(minecraft.value());\n    }\n')
+craft_value("org.bukkit.craftbukkit.CraftFluid", "org.bukkit.Fluid", "net.minecraft.world.level.material.Fluid", looked_up("FLUID"))
+craft_value("org.bukkit.craftbukkit.block.CraftBiome", "org.bukkit.block.Biome", "net.minecraft.world.level.biome.Biome",
+            not_linked("CraftBiome"))
+craft_value("org.bukkit.craftbukkit.CraftArt", "org.bukkit.Art", "net.minecraft.world.entity.decoration.PaintingVariant",
+            not_linked("CraftArt"), '\n    /** 가로 블록 수. */\n    @Override\n    public int getBlockWidth() { return ArtSizes.of(key.getKey())[0]; }\n\n    /** 세로 블록 수. */\n    @Override\n    public int getBlockHeight() { return ArtSizes.of(key.getKey())[1]; }\n\n    @Override\n    @Deprecated\n    public int getId() { return ordinal; }\n\n    /** 이름으로 찾기(대소문자·밑줄 무시, 없으면 null). */\n    public static Art byName(String name) {\n        String n = name.toLowerCase(Locale.ROOT).replace("_", "");\n        for (Art a : values()) if (a.getKey().getKey().replace("_", "").equals(n)) return a;\n        return null;\n    }\n')
+craft_value("org.bukkit.craftbukkit.attribute.CraftAttribute", "org.bukkit.attribute.Attribute",
+            "net.minecraft.world.entity.ai.attributes.Attribute", looked_up("ATTRIBUTE"))
 
 # ------------------------------------------------------------------ PotionType
 potions = builtin("minecraft:potion")
@@ -421,6 +488,21 @@ public enum PotionType implements Keyed {
     /** 강화 판이 있으면 2, 아니면 1. */
     public int getMaxLevel() { return upgradeable ? 2 : 1; }
 
+    /** Paper 내부 값(PotionType 안 중첩 인터페이스, UnsafeValues#getInternalPotionData 가 돌려준다). */
+    public interface InternalPotionData {
+        PotionEffectType getEffectType();
+
+        List<PotionEffect> getPotionEffects();
+
+        boolean isInstant();
+
+        boolean isUpgradeable();
+
+        boolean isExtendable();
+
+        int getMaxLevel();
+    }
+
     @Override
     public NamespacedKey getKey() { return key; }
 
@@ -437,4 +519,4 @@ public enum PotionType implements Keyed {
 }
 """ % (len(potions), body))
 
-print("sound", len(sounds), "particle", len(particles), "biome", len(BIOME_ORDER), "art", len(art), "attribute", len(ATTR_ORDER), "potion", len(potions))
+print("values ok", len(particles), len(potions))

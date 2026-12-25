@@ -29,7 +29,7 @@ class ApiRenamesTest {
                 checked++;
             }
         }
-        assertEquals(111, checked);
+        assertEquals(142, checked);
     }
 
     @Test
@@ -45,7 +45,7 @@ class ApiRenamesTest {
         assertEquals(org.bukkit.entity.EntityType.ZOMBIE, ApiRenames.valueOfEntityType("zombie"));
         assertEquals(org.bukkit.block.Biome.NETHER_WASTES, ApiRenames.valueOfBiome("nether"));
         assertEquals(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS, ApiRenames.valueOfItemFlag("hide_enchants"));
-        assertEquals(org.bukkit.attribute.Attribute.GENERIC_JUMP_STRENGTH, ApiRenames.valueOfAttribute("horse.jump_strength"));
+        assertEquals(org.bukkit.attribute.Attribute.JUMP_STRENGTH, ApiRenames.valueOfAttribute("horse.jump_strength"));
         assertEquals(org.bukkit.potion.PotionEffectType.SLOWNESS, ApiRenames.getByNamePotionEffectType("slow"));
         assertEquals(org.bukkit.potion.PotionEffectType.SLOWNESS, ApiRenames.getByNamePotionEffectType("minecraft:slowness"));
         assertEquals(org.bukkit.enchantments.Enchantment.SHARPNESS, ApiRenames.getByNameEnchantment("DAMAGE_ALL"));
