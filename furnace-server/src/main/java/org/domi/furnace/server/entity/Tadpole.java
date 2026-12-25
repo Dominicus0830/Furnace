@@ -49,7 +49,7 @@ public class Tadpole extends AbstractFish {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 6.0);
+        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 6.0).add(Attribute.TEMPT_RANGE, 10.0);
     }
 
     @Override

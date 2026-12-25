@@ -17,6 +17,21 @@ public abstract class Animal extends AgeableMob {
         setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.DAMAGE_FIRE, -1.0F);
     }
 
+    /** Animal.createAnimalAttributes: 유혹 거리 10. */
+    @Override
+    protected void createAttributes(org.domi.furnace.server.attribute.AttributeMap map) {
+        super.createAttributes(map);
+        if (hasTemptRange()) map.add(org.domi.furnace.server.attribute.Attribute.TEMPT_RANGE, 10.0);
+    }
+
+    /** 호글린은 바닐라에서 괴물 속성 묶음을 써 유혹 거리가 없다. */
+    protected boolean hasTemptRange() { return true; }
+
+    /** Animal.playEatingSound: 먹이를 먹을 때(종마다 다르고 기본은 없음). */
+    protected void playEatingSound() {}
+
+    // TODO(1.21.3 아이템 묶음): Animal.usePlayerItem 의 use_remainder — 아이템 쪽 남는 것 처리 도우미가 생기면 여기서 쓴다.
+
     /** 이 아이템이 먹이인가(Animal.isFood). */
     public abstract boolean isFood(ItemStack stack);
 
@@ -56,11 +71,14 @@ public abstract class Animal extends AgeableMob {
             if (a == 0 && canFallInLove()) {
                 usePlayerItem(p, hand, held);
                 setInLove(p, held);
+                playEatingSound();
+                p.swing(hand, true);   // SUCCESS_SERVER: 서버가 본인에게도 휘두르기를 보낸다
                 return true;
             }
             if (isBaby()) {
                 usePlayerItem(p, hand, held);
                 ageUp(getSpeedUpSecondsWhenFeeding(-a), true);
+                playEatingSound();
                 return true;
             }
         }

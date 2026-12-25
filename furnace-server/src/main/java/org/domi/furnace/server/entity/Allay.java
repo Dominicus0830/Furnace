@@ -67,7 +67,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 20.0).add(Attribute.FLYING_SPEED, 0.1F).add(Attribute.MOVEMENT_SPEED, 0.1F).add(Attribute.ATTACK_DAMAGE, 2.0).add(Attribute.FOLLOW_RANGE, 48.0);
+        map.add(Attribute.MAX_HEALTH, 20.0).add(Attribute.FLYING_SPEED, 0.1F).add(Attribute.MOVEMENT_SPEED, 0.1F).add(Attribute.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -76,6 +76,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         nav.setCanOpenDoors(false);
         nav.setCanFloat(true);
         nav.setCanPassDoors(true);
+        nav.setRequiredPathLength(48.0F);
         return nav;
     }
 

@@ -78,6 +78,9 @@ public class Goat extends Animal {
     protected String getEatSound() { return isScreamingGoat() ? "entity.goat.screaming.eat" : "entity.goat.eat"; }
 
     @Override
+    protected void playEatingSound() { level.playSound(null, this, getEatSound(), "neutral", 1.0F, 0.8F + level.random().nextFloat() * 0.4F); }
+
+    @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
         Goat child = new Goat(level, level.nextEntityId());
         GoatAi.initMemories(child, level.random());
@@ -113,7 +116,7 @@ public class Goat extends Animal {
             return true;
         }
         boolean ok = super.interact(p, hand, held, region);
-        if (ok && isFood(held)) level.playSound(null, this, getEatSound(), "neutral", 1.0F, 0.8F + level.random().nextFloat() * 0.4F);
+        if (ok && isFood(held)) playEatingSound();   // 바닐라도 Animal 에 이어 한 번 더 낸다
         return ok;
     }
 

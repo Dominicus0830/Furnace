@@ -276,9 +276,12 @@ public class Sniffer extends Animal {
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         boolean food = isFood(held);
         boolean ok = super.interact(p, hand, held, region);
-        if (ok && food) level.playSound(null, this, "entity.sniffer.eat", "neutral", 1.0F, 0.8F + level.random().nextFloat() * 0.4F);
+        if (ok && food) playEatingSound();   // 바닐라도 Animal 에 이어 한 번 더 낸다
         return ok;
     }
+
+    @Override
+    protected void playEatingSound() { level.playSound(null, this, "entity.sniffer.eat", "neutral", 1.0F, 0.8F + level.random().nextFloat() * 0.4F); }
 
     @Override
     protected void customServerAiStep() {

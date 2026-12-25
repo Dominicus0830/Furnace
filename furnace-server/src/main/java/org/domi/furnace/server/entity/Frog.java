@@ -50,6 +50,9 @@ public class Frog extends Animal {
     public Brain<Frog> frogBrain() { return (Brain<Frog>) brain; }
 
     @Override
+    protected void playEatingSound() { level.playSound(null, this, "entity.frog.eat", "neutral", 2.0F, 1.0F); }
+
+    @Override
     protected PathNavigation createNavigation(ChunkLevel level) { return new FrogPathNavigation(this, level); }
 
     @Override

@@ -19,7 +19,10 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 
     public Llama(ChunkLevel level, int id) { this(EntityType.LLAMA, level, id); }
 
-    protected Llama(EntityType type, ChunkLevel level, int id) { super(type, level, id); }
+    protected Llama(EntityType type, ChunkLevel level, int id) {
+        super(type, level, id);
+        getNavigation().setRequiredPathLength(40.0F);
+    }
 
     public boolean isTraderLlama() { return false; }
 
@@ -28,12 +31,6 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
         super.defineSynchedData();
         entityData.define(DATA_STRENGTH_ID, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_INT, 0);
-    }
-
-    @Override
-    protected void createAttributes(AttributeMap map) {
-        super.createAttributes(map);
-        map.add(Attribute.FOLLOW_RANGE, 40.0);
     }
 
     @Override

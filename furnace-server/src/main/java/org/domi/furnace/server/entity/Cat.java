@@ -131,10 +131,7 @@ public class Cat extends TamableAnimal {
     @Override protected String getDeathSound() { return "entity.cat.death"; }
 
     @Override
-    protected void usePlayerItem(Player p, int hand, ItemStack held) {
-        if (isFood(held)) playSound("entity.cat.eat", 1.0F, 1.0F);
-        super.usePlayerItem(p, hand, held);
-    }
+    protected void playEatingSound() { playSound("entity.cat.eat", 1.0F, 1.0F); }
 
     @Override
     public void tick() {
@@ -224,6 +221,7 @@ public class Cat extends TamableAnimal {
                     float nutrition = ItemTools.component(held, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("nutrition") instanceof Number n ? n.floatValue() : 1.0F;
                     usePlayerItem(p, hand, held);
                     heal(nutrition, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+                    playEatingSound();
                     return true;
                 }
                 boolean handled = super.interact(p, hand, held, region);
@@ -242,6 +240,7 @@ public class Cat extends TamableAnimal {
             } else {
                 broadcastEntityEvent((byte) 6);
             }
+            playEatingSound();
             return true;
         }
         return super.interact(p, hand, held, region);

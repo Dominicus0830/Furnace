@@ -92,8 +92,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 10.0).add(Attribute.FLYING_SPEED, 0.6F).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 2.0)
-                .add(Attribute.FOLLOW_RANGE, 48.0);
+        map.add(Attribute.MAX_HEALTH, 10.0).add(Attribute.FLYING_SPEED, 0.6F).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -394,6 +393,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
         nav.setCanOpenDoors(false);
         nav.setCanFloat(false);
         nav.setCanPassDoors(true);
+        nav.setRequiredPathLength(48.0F);
         return nav;
     }
 

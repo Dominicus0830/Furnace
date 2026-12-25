@@ -234,10 +234,7 @@ public class Armadillo extends Animal {
     }
 
     @Override
-    public void ageUp(int seconds, boolean forced) {
-        if (isBaby() && forced) makeSound("entity.armadillo.eat");
-        super.ageUp(seconds, forced);
-    }
+    protected void playEatingSound() { makeSound("entity.armadillo.eat"); }
 
     public boolean brushOffScute() {
         if (isBaby()) return false;
@@ -248,12 +245,6 @@ public class Armadillo extends Animal {
     }
 
     public boolean canStayRolledUp() { return !isPanicking() && !isInLiquid() && !isLeashed() && !isPassenger() && !isVehicle(); }
-
-    @Override
-    public void setInLove(Player cause) {
-        super.setInLove(cause);
-        makeSound("entity.armadillo.eat");
-    }
 
     @Override public boolean canFallInLove() { return super.canFallInLove() && !isScared(); }
 
