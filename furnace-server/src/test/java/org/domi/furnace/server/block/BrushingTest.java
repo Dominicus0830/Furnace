@@ -42,7 +42,7 @@ class BrushingTest {
 
         @Override protected LevelServices services() {
             return new LevelServices.Delegating(LevelServices.DEFAULT) {
-                @Override public List<ItemStack> chestLoot(String table, long seed, double x, double y, double z, Object player, float luck) {
+                @Override public List<ItemStack> archaeologyLoot(String table, long seed, double x, double y, double z, Object player, float luck, ItemStack tool) {
                     loots.add(new Object[] {table, seed, x, y, z, luck});
                     return lootResult.isEmpty() ? List.of() : List.of(lootResult);
                 }
@@ -82,16 +82,16 @@ class BrushingTest {
         long t = 100;
         for (int i = 0; i < 9; i++, t += 10) {
             level.time = t;
-            assertFalse(be.brush(level, t, actor, Dir.NORTH), "횟수 " + (i + 1));
+            assertFalse(be.brush(level, t, actor, Dir.NORTH, ItemStack.EMPTY), "횟수 " + (i + 1));
             assertEquals(i + 1, be.brushCount());
             assertEquals(expectedDusted[i], dusted(level), "dusted @" + (i + 1));
             level.time = t + 5;   // 쿨다운(10틱) 안의 솔질은 무시
-            assertFalse(be.brush(level, t + 5, actor, Dir.EAST));
+            assertFalse(be.brush(level, t + 5, actor, Dir.EAST, ItemStack.EMPTY));
             assertEquals(i + 1, be.brushCount());
         }
         assertEquals(Dir.NORTH, be.hitDirection(), "면은 처음 한 번만 기억");
         level.time = t;
-        assertTrue(be.brush(level, t, actor, Dir.NORTH), "열 번째에 완료");
+        assertTrue(be.brush(level, t, actor, Dir.NORTH, ItemStack.EMPTY), "열 번째에 완료");
         // 블록은 모래로, 완료 이벤트 3008 은 완료 직전 상태(dusted=3)
         assertTrue(B.is(level.getBlockState(POS), "sand"));
         assertEquals(1, level.events.size());
@@ -115,7 +115,7 @@ class BrushingTest {
         Lvl level = new Lvl();
         var be = place(level, "suspicious_gravel");
         var actor = new BlockPlacementTest.Actor();
-        for (long t = 100; t <= 120; t += 10) be.brush(level, t, actor, Dir.UP);   // 3번 → 마지막 솔질 120, 되돌리기 시각 160
+        for (long t = 100; t <= 120; t += 10) be.brush(level, t, actor, Dir.UP, ItemStack.EMPTY);   // 3번 → 마지막 솔질 120, 되돌리기 시각 160
         assertEquals(3, be.brushCount());
         assertEquals(2, dusted(level));
         level.time = 159;
@@ -135,7 +135,7 @@ class BrushingTest {
         assertEquals(0, dusted(level));
         assertEquals(-1, be.hitDirection());
         // 다시 솔질하면 쿨다운도 지워져 바로 된다
-        assertFalse(be.brush(level, 164, actor, Dir.EAST));
+        assertFalse(be.brush(level, 164, actor, Dir.EAST, ItemStack.EMPTY));
         assertEquals(1, be.brushCount());
         assertEquals(Dir.EAST, be.hitDirection());
     }
@@ -149,7 +149,7 @@ class BrushingTest {
         var actor = new BlockPlacementTest.Actor() {
             @Override public float luck() { return 2.0F; }
         };
-        be.brush(level, 50, actor, Dir.UP);
+        be.brush(level, 50, actor, Dir.UP, ItemStack.EMPTY);
         assertEquals(1, level.loots.size());
         Object[] l = level.loots.get(0);
         assertEquals("minecraft:archaeology/desert_pyramid", l[0]);
@@ -161,7 +161,7 @@ class BrushingTest {
         assertNull(be.lootTable());
         assertEquals("minecraft:emerald", ItemTools.itemName(be.item()));
         // 한 번 풀면 다시 풀지 않는다
-        be.brush(level, 60, actor, Dir.UP);
+        be.brush(level, 60, actor, Dir.UP, ItemStack.EMPTY);
         assertEquals(1, level.loots.size());
         // 저장 꼴: 표가 없으면 item, hit_direction 은 저장하지 않고 갱신 태그에만
         NbtCompound saved = be.saveCustomOnly();
@@ -178,8 +178,8 @@ class BrushingTest {
         var be = place(level, "suspicious_sand");
         be.setLootTable("minecraft:archaeology/desert_pyramid", 0L);
         var actor = new BlockPlacementTest.Actor();
-        for (long t = 0; t < 90; t += 10) be.brush(level, t, actor, Dir.UP);
-        assertTrue(be.brush(level, 100, actor, Dir.UP));
+        for (long t = 0; t < 90; t += 10) be.brush(level, t, actor, Dir.UP, ItemStack.EMPTY);
+        assertTrue(be.brush(level, 100, actor, Dir.UP, ItemStack.EMPTY));
         assertTrue(drops(level).isEmpty());
         assertTrue(B.is(level.getBlockState(POS), "sand"));
     }
@@ -220,7 +220,7 @@ class BrushingTest {
         var actor = new BlockPlacementTest.Actor();
         int[] expected = {1, 1, 2, 2, 2, 3};
         for (int i = 0; i < 6; i++) {
-            be.brush(level, 10L * i, actor, Dir.UP);
+            be.brush(level, 10L * i, actor, Dir.UP, ItemStack.EMPTY);
             assertEquals(expected[i], be.completionState());
         }
     }
@@ -268,7 +268,7 @@ class BrushingTest {
         actor.xRot = 90;
         actor.hands[0] = item("brush", 1);
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
-        for (int i = 0; i < 9; i++) be.brush(level, 100L + 10 * i, actor, Dir.UP);
+        for (int i = 0; i < 9; i++) be.brush(level, 100L + 10 * i, actor, Dir.UP, ItemStack.EMPTY);
         level.time = 190;
         assertTrue(Brushing.onUseTick(level, actor, p, 0, 196));   // 경과 5 → 열 번째 솔질
         assertTrue(B.is(level.getBlockState(POS), "gravel"));

@@ -10,7 +10,7 @@ import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
-/** T-141 E7a: Lockable(용기·신호기 열쇠) — 상태에서 바꾼 열쇠가 update 로 블록 NBT Lock 에 실리고, 풀면 키가 빠진다(바닐라 LockCode). */
+/** T-141 E7a: Lockable(용기·신호기 열쇠) — 상태에서 바꾼 열쇠가 update 로 블록 NBT lock(아이템 조건)에 실리고, 풀면 키가 빠진다(바닐라 LockCode). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BukkitLockableTest {
 

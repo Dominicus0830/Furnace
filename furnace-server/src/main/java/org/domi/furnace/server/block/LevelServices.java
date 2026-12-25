@@ -205,12 +205,18 @@ public interface LevelServices {
         return java.util.List.of();
     }
 
+    /** 금고 보상: 표를 VAULT 문맥(origin, this_entity, tool=꽂은 열쇠, luck)으로, 표의 random_sequence/월드 난수로 평가한다. */
+    default java.util.List<org.domi.furnace.server.entity.ItemStack> vaultLoot(String lootTable, double[] origin,
+            org.domi.furnace.server.loot.LootEntity thisEntity, float luck, org.domi.furnace.server.entity.ItemStack tool) {
+        return lootItems(lootTable, origin, thisEntity, luck, 0L, null);
+    }
+
     /**
-     * 고고학 전리품: 표를 CHEST 문맥(origin, this_entity=플레이어, luck)과 시드로 평가한다(바닐라 BrushableBlockEntity.unpackLootTable).
+     * 고고학 전리품: 표를 ARCHAEOLOGY 문맥(origin, this_entity=플레이어, tool=솔, luck)과 시드로 평가한다(바닐라 BrushableBlockEntity.unpackLootTable).
      * player 는 Player(없으면 null). 데이터 팩이 없으면 빈 목록.
      */
-    default java.util.List<org.domi.furnace.server.entity.ItemStack> chestLoot(String lootTable, long seed, double x, double y, double z,
-            Object player, float luck) { return java.util.List.of(); }
+    default java.util.List<org.domi.furnace.server.entity.ItemStack> archaeologyLoot(String lootTable, long seed, double x, double y, double z,
+            Object player, float luck, org.domi.furnace.server.entity.ItemStack tool) { return java.util.List.of(); }
 
     /**
      * ComponentUtils.updateForEntity(플레이어 소스, 글, 그 플레이어, 0): 서명된 책 쪽 안의 선택자·점수·NBT 글을 값으로 푼다.
@@ -393,9 +399,14 @@ public interface LevelServices {
             return d.lootItems(lootTable, origin, thisEntity, luck, seed, random);
         }
 
-        public java.util.List<org.domi.furnace.server.entity.ItemStack> chestLoot(String lootTable, long seed, double x, double y, double z,
-                Object player, float luck) {
-            return d.chestLoot(lootTable, seed, x, y, z, player, luck);
+        public java.util.List<org.domi.furnace.server.entity.ItemStack> vaultLoot(String lootTable, double[] origin,
+                org.domi.furnace.server.loot.LootEntity thisEntity, float luck, org.domi.furnace.server.entity.ItemStack tool) {
+            return d.vaultLoot(lootTable, origin, thisEntity, luck, tool);
+        }
+
+        public java.util.List<org.domi.furnace.server.entity.ItemStack> archaeologyLoot(String lootTable, long seed, double x, double y, double z,
+                Object player, float luck, org.domi.furnace.server.entity.ItemStack tool) {
+            return d.archaeologyLoot(lootTable, seed, x, y, z, player, luck, tool);
         }
         public java.util.concurrent.CompletableFuture<Text> resolveBookText(Object player, Text text) { return d.resolveBookText(player, text); }
         public String biomeAt(int x, int y, int z) { return d.biomeAt(x, y, z); }

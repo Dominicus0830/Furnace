@@ -35,11 +35,15 @@ public class CraftTrialSpawner extends org.bukkit.craftbukkit.block.CraftBlockEn
 
             @Override public NbtCompound root() { return snapshotNbt(); }
         };
-        NbtCompound normal = n.getCompound("normal_config");
-        // 바닐라 load: 불길한 설정은 일반 설정 위에 덮어쓴다(normal.copy().merge(ominous))
-        NbtCompound ominous = normal.copy().merge(n.getCompound("ominous_config"));
-        normalConfig = new CompatTrialSpawnerConfiguration(normal, owner);
-        ominousConfig = new CompatTrialSpawnerConfiguration(ominous, owner);
+        normalConfig = new CompatTrialSpawnerConfiguration(config(n, "normal_config"), owner);
+        ominousConfig = new CompatTrialSpawnerConfiguration(config(n, "ominous_config"), owner);
+    }
+
+    /** 1.21.2~: 설정은 레지스트리 이름이거나 바로 적은 묶음이다(모르는 이름이면 기본값). 불길한 설정은 일반 설정을 물려받지 않는다. */
+    private static NbtCompound config(NbtCompound n, String key) {
+        if (!(n.get(key) instanceof String id)) return n.getCompound(key);
+        NbtCompound named = org.domi.furnace.compat.CompatInternals.get().trialSpawnerConfig(id);
+        return named == null ? new NbtCompound() : named;
     }
 
     @Override

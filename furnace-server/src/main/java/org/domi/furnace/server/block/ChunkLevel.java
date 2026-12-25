@@ -2065,8 +2065,8 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** 고고학 전리품 평가(services 위임). */
-    public java.util.List<ItemStack> chestLoot(String lootTable, long seed, double x, double y, double z, Object player, float luck) {
-        return services().chestLoot(lootTable, seed, x, y, z, player, luck);
+    public java.util.List<ItemStack> archaeologyLoot(String lootTable, long seed, double x, double y, double z, Object player, float luck, ItemStack tool) {
+        return services().archaeologyLoot(lootTable, seed, x, y, z, player, luck, tool);
     }
 
     public java.util.List<ItemStack> fishingLoot(org.domi.furnace.server.loot.LootEntity hook, double x, double y, double z, ItemStack tool, float luck) {
@@ -2077,6 +2077,11 @@ public abstract class ChunkLevel implements BlockLevel {
     public java.util.List<ItemStack> lootItems(String lootTable, double[] origin, org.domi.furnace.server.loot.LootEntity thisEntity, float luck,
             long seed, RandomSource random) {
         return services().lootItems(lootTable, origin, thisEntity, luck, seed, random);
+    }
+
+    /** 금고 보상(VAULT 문맥: origin·this_entity·tool=열쇠·luck). */
+    public java.util.List<ItemStack> vaultLoot(String lootTable, double[] origin, org.domi.furnace.server.loot.LootEntity thisEntity, float luck, ItemStack tool) {
+        return services().vaultLoot(lootTable, origin, thisEntity, luck, tool);
     }
 
     /** 데이터 팩 전리품 데이터(인챈트 정의·마법 부여 제공자). 데이터 팩이 없으면 null. */

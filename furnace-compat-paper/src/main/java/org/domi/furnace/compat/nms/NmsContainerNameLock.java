@@ -8,11 +8,9 @@ import org.domi.furnace.api.nbt.NbtCompound;
 /**
  * 필드 리다이렉트 대상(block-entity.spec 의 {@code lockKey =>}·{@code name =>} 줄, 2026-12-19): 용기 블록 엔티티(BaseContainerBlockEntity)의
  * Paper 필드 {@code lockKey}(LockCode)와 {@code name}(Component, 이름이 없으면 null).
- * 월드의 보기는 서버 용기의 {@code lock}(열쇠 글자, 없으면 null)·{@code customName}(JSON 글)을 그 칸의 주인 스레드에서 읽고 쓴다
- * ({@link NmsBlockEntityFields} — 스레드 규칙은 같음). 떨어진 것은 저장 꼴의 {@code Lock}·{@code CustomName} 에서 읽고 쓴다.
- * 바닐라 {@code LockCode.fromTag} 처럼 빈 열쇠는 잠기지 않음({@code NO_LOCK}), 쓸 때도 잠기지 않음이면 서버에는 null 로 둔다.
- * <p>TODO(1.21.3 블록·아이템 묶음): 1.21.3 의 열쇠는 아이템 조건({@code LockCode(ItemPredicate)}, 저장 이름 {@code lock})인데 서버 용기는 아직 열쇠 글자를 쥔다.
- * 잠긴 용기를 읽거나 잠그는 것은 서버가 조건을 쥘 때까지 거절한다.
+ * 월드의 보기는 서버 용기의 {@code lock}(아이템 조건의 저장 꼴, 없으면 null)·{@code customName}(JSON 글)을 그 칸의 주인 스레드에서 읽고 쓴다
+ * ({@link NmsBlockEntityFields} — 스레드 규칙은 같음). 떨어진 것은 저장 꼴의 {@code lock}·{@code CustomName} 에서 읽고 쓴다.
+ * 잠기지 않음({@code NO_LOCK})은 서버에 null 로 둔다. 조건의 저장 꼴 변환은 {@link NmsLockCodes}.
  */
 public final class NmsContainerNameLock {
 
@@ -23,13 +21,9 @@ public final class NmsContainerNameLock {
 
     private static boolean inWorld(BlockEntity be) { return be.furnaceViewChunk() != null; }
 
-    private static UnsupportedNmsCall locked(String key) {
-        return new UnsupportedNmsCall(key, "container locks are item predicates since 1.21.2 and the server does not store them yet");
-    }
+    public static LockCode lockKey(BlockEntity be) { return lock(be, LOCK, "lock"); }
 
-    public static LockCode lockKey(BlockEntity be) { return lock(be, LOCK, "Lock"); }
-
-    public static void lockKey(BlockEntity be, LockCode code) { setLock(be, code, LOCK, "Lock"); }
+    public static void lockKey(BlockEntity be, LockCode code) { setLock(be, code, LOCK, "lock"); }
 
     public static Component name(BlockEntity be) { return nameOf(be, NAME, "CustomName"); }
 
@@ -45,9 +39,9 @@ public final class NmsContainerNameLock {
 
     public static void beaconName(BlockEntity be, Component name) { setName(be, name, "BeaconBlockEntity#customName", "CustomName"); }
 
-    public static LockCode beaconLockKey(BlockEntity be) { return lock(be, "BeaconBlockEntity#lock", "Lock"); }
+    public static LockCode beaconLockKey(BlockEntity be) { return lock(be, "BeaconBlockEntity#lock", "lock"); }
 
-    public static void beaconLockKey(BlockEntity be, LockCode code) { setLock(be, code, "BeaconBlockEntity#lock", "Lock"); }
+    public static void beaconLockKey(BlockEntity be, LockCode code) { setLock(be, code, "BeaconBlockEntity#lock", "lock"); }
 
     /** 머리(SkullBlockEntity.customName, 저장 꼴 키는 소문자 custom_name). */
     public static Component skullName(BlockEntity be) { return nameOf(be, "SkullBlockEntity#customName", "custom_name"); }
@@ -60,19 +54,18 @@ public final class NmsContainerNameLock {
     public static void enchantingName(BlockEntity be, Component name) { setName(be, name, "EnchantingTableBlockEntity#customName", "CustomName"); }
 
     private static LockCode lock(BlockEntity be, String key, String tag) {
-        String v = inWorld(be) ? (String) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().getString(tag);
-        if (v != null && !v.isEmpty()) throw locked(key);
-        return LockCode.NO_LOCK;
+        Object v = inWorld(be) ? NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().get(tag);
+        return v instanceof NbtCompound lock ? NmsLockCodes.decode(key, lock) : LockCode.NO_LOCK;
     }
 
     private static void setLock(BlockEntity be, LockCode code, String key, String tag) {
-        if (code != null && !code.equals(LockCode.NO_LOCK)) throw locked(key);
+        NbtCompound lock = code == null || code.equals(LockCode.NO_LOCK) ? null : NmsLockCodes.encode(key, code);
         if (inWorld(be)) {
-            NmsBlockEntityFields.setNamed(be, key, null);
+            NmsBlockEntityFields.setNamed(be, key, lock);
             return;
         }
         NbtCompound n = be.furnaceDetachedSave();
-        n.remove(tag);
+        if (lock == null) n.remove(tag); else n.putCompound(tag, lock);
         be.furnaceDetachedLoad(n);
     }
 

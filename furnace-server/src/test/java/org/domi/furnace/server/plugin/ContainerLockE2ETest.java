@@ -406,7 +406,7 @@ class ContainerLockE2ETest {
         assertEquals(expect, got);
         // 책이 있는 독서대는 연다
         String withBook = spectatorMenuAt("minecraft:lectern", r -> ((org.domi.furnace.server.block.entity.LecternBlockEntity) r.level().getBlockEntity(spot))
-                .setBook(B.stack("minecraft:written_book", 1), r.level()), seq);
+                .setBook(B.stack("minecraft:writable_book", 1), r.level()), seq);
         assertEquals("LecternMenu", withBook);
     }
 
