@@ -54,16 +54,17 @@ public class CommandBlock extends BaseEntityBlock {
     @Override
     public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (level.getBlockEntity(pos) instanceof CommandBlockEntity be) {
-            boolean powered = level.hasNeighborSignal(pos);
-            boolean was = be.isPowered();
-            be.setPowered(powered);
-            if (!was && !be.isAutomatic() && be.mode() != CommandBlockEntity.Mode.SEQUENCE) {
-                if (powered) {
-                    be.markConditionMet(level);
-                    level.scheduleTick(pos, block, 1);
-                }
-            }
+            setPoweredAndUpdate(level, pos, be, level.hasNeighborSignal(pos));
         }
+    }
+
+    /** setPoweredAndUpdate: 신호가 바뀐 때만. 새로 켜졌고 자동·체인이 아니면 조건을 판정하고 1틱 뒤 실행 예약. */
+    private void setPoweredAndUpdate(BlockLevel level, Pos pos, CommandBlockEntity be, boolean powered) {
+        if (powered == be.isPowered()) return;
+        be.setPowered(powered);
+        if (!powered || be.isAutomatic() || be.mode() == CommandBlockEntity.Mode.SEQUENCE) return;
+        be.markConditionMet(level);
+        level.scheduleTick(pos, block, 1);
     }
 
     @Override
@@ -143,7 +144,7 @@ public class CommandBlock extends BaseEntityBlock {
                 be.logic().setTrackOutput(level.gameRule("sendCommandFeedback"));
                 be.setAutomatic(automatic, level);
             }
-            be.setPowered(level.hasNeighborSignal(pos));
+            setPoweredAndUpdate(level, pos, be, level.hasNeighborSignal(pos));
         }
     }
 

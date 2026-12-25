@@ -110,7 +110,8 @@ final class GameRuleRegistryImpl implements GameRuleRegistry {
 
     @Override
     public Collection<String> names() {
-        List<String> out = new ArrayList<>(GameRules.RULES.keySet());
+        List<String> out = new ArrayList<>();
+        for (GameRules.Rule r : GameRules.RULES.values()) if (r.available()) out.add(r.name());
         for (GameRules.Rule r : rules().customRules()) out.add(r.name());
         return out;
     }

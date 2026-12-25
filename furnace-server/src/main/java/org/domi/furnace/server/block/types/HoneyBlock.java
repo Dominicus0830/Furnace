@@ -27,7 +27,7 @@ public class HoneyBlock extends HalfTransparentBlock {
         if (isSlidingDown(pos, entity)) {
             // maybeDoSlideAchievement 는 플레이어만(Region 의 플레이어 쪽) — 여기는 doSlideMovement → maybeDoSlideEffects
             double f = slideScale(entity.vy());
-            entity.setDeltaMovement(entity.vx() * f, -0.05, entity.vz() * f);
+            entity.setDeltaMovement(entity.vx() * f, SLIDE_VY, entity.vz() * f);
             entity.resetFallDistance();
             if (doesEntityDoHoneyBlockSlideEffects(entity)) {
                 if (level.random().nextInt(5) == 0) entity.playSound("minecraft:block.honey_block.slide", 1.0F, 1.0F);
@@ -37,8 +37,17 @@ public class HoneyBlock extends HalfTransparentBlock {
         super.entityInside(state, level, pos, entity);
     }
 
-    /** doSlideMovement: 세로 속도를 -0.05 로 묶고, vy 가 -0.13 보다 빠르면 가로도 같은 비율로 줄인다(그 가로 배수). */
-    public static double slideScale(double vy) { return vy < -0.13 ? -0.05 / vy : 1.0; }
+    /** getNewDeltaY(-0.05): 이 틱의 중력·마찰이 이미 든 세로 속도 — 미끄러질 때 묶는 값. */
+    public static final double SLIDE_VY = (-0.05 - 0.08) * 0.98F;
+
+    /** getOldDeltaY: 이 틱의 중력·마찰을 되돌린 세로 속도. */
+    private static double oldDeltaY(double vy) { return vy / 0.98F + 0.08; }
+
+    /** doSlideMovement: 세로 속도를 {@link #SLIDE_VY} 로 묶고, 되돌린 vy 가 -0.13 보다 빠르면 가로도 같은 비율로 줄인다(그 가로 배수). */
+    public static double slideScale(double vy) {
+        double old = oldDeltaY(vy);
+        return old < -0.13 ? -0.05 / old : 1.0;
+    }
 
     /** doesEntityDoHoneyBlockSlideEffects: 생물·광산 수레·점화된 TNT·보트(플레이어는 따로 — 생물이라 늘 참). */
     public static boolean doesEntityDoHoneyBlockSlideEffects(Entity entity) {
@@ -63,7 +72,7 @@ public class HoneyBlock extends HalfTransparentBlock {
     public static boolean isSlidingDown(Pos pos, boolean onGround, double x, double y, double z, double vy, double bbWidth) {
         if (onGround) return false;
         if (y > pos.y() + 0.9375 - 1.0E-7) return false;
-        if (vy >= -0.08) return false;
+        if (oldDeltaY(vy) >= -0.08) return false;
         double dx = Math.abs(pos.x() + 0.5 - x), dz = Math.abs(pos.z() + 0.5 - z);
         double f = 0.4375 + (float) bbWidth / 2.0F;
         return dx + 1.0E-7 > f || dz + 1.0E-7 > f;

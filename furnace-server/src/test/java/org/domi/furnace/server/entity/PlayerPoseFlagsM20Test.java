@@ -270,10 +270,10 @@ class PlayerPoseFlagsM20Test {
         var level = new BlockPlacementTest.TestLevel();
         Player p = player(943, GameMode.SURVIVAL);
         p.applyMove(0.5, -60, 0.5, 0, 0, true);
-        for (int i = 0; i < 19; i++) PlayerFire.fireInside(p, 1.0F, p.blockPosition());
+        for (int i = 0; i < 19; i++) PlayerFire.fireInside(p, 1.0F, p.blockPosition(), level.random());
         assertEquals(-1, p.remainingFireTicks());
         assertFalse(p.isOnFire());
-        PlayerFire.fireInside(p, 1.0F, p.blockPosition());
+        PlayerFire.fireInside(p, 1.0F, p.blockPosition(), level.random());
         assertEquals(8 * 20, p.remainingFireTicks(), "−20 에서 20번 오르면 0 → 8초 불붙임");
         // 불·용암이 없는 곳에서 이동을 마치면 (꺼진 상태라면) 면역 틱으로
         p.setRemainingFireTicks(0);

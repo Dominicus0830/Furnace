@@ -59,9 +59,7 @@ public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
         if (!canSurvive(state, level, pos)) level.scheduleTick(pos, block, 1);
-        if (dir == Dir.UP && B.is(neighborState, BAMBOO) && AGE.intValue(neighborState) > AGE.intValue(state)) {
-            level.setBlock(pos, AGE.cycle(state), 2);
-        }
+        if (dir == Dir.UP && B.is(neighborState, BAMBOO) && AGE.intValue(neighborState) > AGE.intValue(state)) return AGE.cycle(state);
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
 

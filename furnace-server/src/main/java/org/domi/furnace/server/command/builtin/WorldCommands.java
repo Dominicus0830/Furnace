@@ -130,7 +130,7 @@ public final class WorldCommands {
 
     public static void registerGameRule(CommandDispatcher<CommandSource> d) {
         LiteralArgumentBuilder<CommandSource> l = literal("gamerule").requires(s -> s.hasPermission(2));
-        for (GameRules.Rule rule : GameRules.RULES.values()) l.then(ruleNode(rule));
+        for (GameRules.Rule rule : GameRules.RULES.values()) if (rule.available()) l.then(ruleNode(rule));
         d.register(l);
     }
 
