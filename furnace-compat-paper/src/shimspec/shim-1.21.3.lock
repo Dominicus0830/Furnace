@@ -3806,8 +3806,13 @@ F	net/minecraft/world/entity/monster/breeze/Breeze	slide	Lnet/minecraft/world/en
 F	net/minecraft/world/entity/monster/breeze/Breeze	slideBack	Lnet/minecraft/world/entity/AnimationState;	1	-
 M	net/minecraft/world/entity/monster/breeze/Breeze	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Monster;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/creaking/Creaking	33	net/minecraft/world/entity/monster/Monster	-	-	-	paper-server-1.21.3
+F	net/minecraft/world/entity/monster/creaking/Creaking	attackAnimationRemainingTicks	I	2	-
+F	net/minecraft/world/entity/monster/creaking/Creaking	attackAnimationState	Lnet/minecraft/world/entity/AnimationState;	17	-
+F	net/minecraft/world/entity/monster/creaking/Creaking	invulnerabilityAnimationState	Lnet/minecraft/world/entity/AnimationState;	17	-
 M	net/minecraft/world/entity/monster/creaking/Creaking	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/creaking/Creaking;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/creaking/CreakingTransient	33	net/minecraft/world/entity/monster/creaking/Creaking	-	-	-	paper-server-1.21.3
+F	net/minecraft/world/entity/monster/creaking/CreakingTransient	homePos	Lnet/minecraft/core/BlockPos;	0	-
+F	net/minecraft/world/entity/monster/creaking/CreakingTransient	invulnerabilityAnimationRemainingTicks	I	2	-
 M	net/minecraft/world/entity/monster/creaking/CreakingTransient	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/creaking/Creaking;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/hoglin/Hoglin	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/monster/Enemy,net/minecraft/world/entity/monster/hoglin/HoglinBase	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/monster/hoglin/Hoglin	attackAnimationRemainingTicks	I	2	-
@@ -5632,6 +5637,11 @@ F	net/minecraft/world/level/block/entity/CrafterBlockEntity	containerData	Lnet/m
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	craftingTicksRemaining	I	1	-
 F	net/minecraft/world/level/block/entity/CrafterBlockEntity	items	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 C	net/minecraft/world/level/block/entity/CreakingHeartBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.3
+F	net/minecraft/world/level/block/entity/CreakingHeartBlockEntity	creaking	Lnet/minecraft/world/entity/monster/creaking/CreakingTransient;	2	-
+F	net/minecraft/world/level/block/entity/CreakingHeartBlockEntity	emitter	I	2	-
+F	net/minecraft/world/level/block/entity/CreakingHeartBlockEntity	emitterTarget	Lnet/minecraft/world/phys/Vec3;	2	-
+F	net/minecraft/world/level/block/entity/CreakingHeartBlockEntity	outputSignal	I	2	-
+F	net/minecraft/world/level/block/entity/CreakingHeartBlockEntity	ticker	I	2	-
 C	net/minecraft/world/level/block/entity/DaylightDetectorBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/level/block/entity/DecoratedPotBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/RandomizableContainer,net/minecraft/world/ticks/ContainerSingleItem$BlockContainerSingleItem	-	-	paper-server-1.21.3
 F	net/minecraft/world/level/block/entity/DecoratedPotBlockEntity	decorations	Lnet/minecraft/world/level/block/entity/PotDecorations;	1	-
