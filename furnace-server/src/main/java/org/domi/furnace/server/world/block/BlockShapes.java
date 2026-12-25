@@ -70,7 +70,8 @@ public final class BlockShapes {
         TRIPWIRE = 18, TRIPWIRE_HOOK = 19, FACE_ATTACHED = 20, PRESSURE_PLATE = 21, SIGN = 22, WALL_SIGN = 23, BANNER = 24,
         WALL_BANNER = 25, CAMPFIRE = 26, RAIL = 27, VINE = 28, SEA_PICKLE = 29, ATTACHED_STEM = 30, SOUL_FIRE = 31, MULTIFACE = 32,
         SIDE_STURDY = 33, GROUND_STURDY = 34, HANGING_ROOTS = 35, SPORE_BLOSSOM = 36, COCOA = 37, BIG_DRIPLEAF = 38, PROPAGULE = 39,
-        POINTED_DRIPSTONE = 40, CHORUS_PLANT = 41;
+        POINTED_DRIPSTONE = 40, CHORUS_PLANT = 41,
+        MOSSY_CARPET = 42;
 
     // BushBlock.mayPlaceOn 변형
     private static final byte PLACE_DIRT = 1, PLACE_FARMLAND = 2, PLACE_DEAD_BUSH = 3, PLACE_SOUL_SAND = 4,
@@ -181,6 +182,7 @@ public final class BlockShapes {
         else if (name.equals("dead_bush")) { fam = BUSH; place = PLACE_DEAD_BUSH; }
         else if (name.equals("nether_wart")) { fam = BUSH; place = PLACE_SOUL_SAND; }
         else if (name.equals("attached_melon_stem") || name.equals("attached_pumpkin_stem")) { fam = ATTACHED_STEM; place = PLACE_FARMLAND; }
+        else if (name.equals("pale_moss_carpet")) fam = MOSSY_CARPET;
         else if (name.endsWith("_carpet")) fam = CARPET;
         else if (name.equals("chest") || name.equals("trapped_chest")) fam = CHEST;
         else if (name.equals("torch") || name.equals("soul_torch") || name.equals("redstone_torch")) fam = TORCH;
@@ -420,12 +422,22 @@ public final class BlockShapes {
                 return dir == UP && family[neighbor] == BIG_DRIPLEAF ? bigDripleafStem(state) : state;
             case POINTED_DRIPSTONE:
                 return dripstone(level, state, dir, x, y, z);
+            case MOSSY_CARPET:
+                return mossyCarpet(level, state, x, y, z);
             case CHORUS_PLANT:
                 if (!canSurvive(level, state, x, y, z)) return state;   // 예약 틱으로 부서진다
                 return with(state, NAME[dir], family[neighbor] == CHORUS_PLANT || chorusFlower[neighbor] || dir == DOWN && endStone[neighbor]);
             default:
                 return state;
         }
+    }
+
+    /** 바닐라 MossyCarpetBlock.updateShape — 옆 면(low/tall)을 다시 정한다. 방향·이웃 상태는 보지 않아 블록 동작에 그대로 맡긴다. */
+    private static int mossyCarpet(ShapeLevel level, int state, int x, int y, int z) {
+        if (!(level instanceof org.domi.furnace.server.world.gen.feature.FeatureWorldView view)) return state;
+        var pos = new org.domi.furnace.server.block.Pos(x, y, z);
+        return org.domi.furnace.server.block.BlockBehaviors.of(state).updateShape(state, 0, 0,
+            org.domi.furnace.server.world.gen.feature.BlockSurvival.writableLevel(view), pos, pos);
     }
 
     private int with(int state, String prop, boolean v) { return table.with(state, prop, v); }
@@ -463,6 +475,8 @@ public final class BlockShapes {
                 return mayPlaceOn(level, state, below, x, y, z);
             case CARPET:
                 return !attrs.isAir(below);
+            case MOSSY_CARPET:
+                return "true".equals(table.prop(state, "bottom")) ? !attrs.isAir(below) : sameBlock(below, state) && "true".equals(table.prop(below, "bottom"));
             case GROUND_STURDY:
                 return sturdy(below, UP);
             case HANGING_ROOTS:

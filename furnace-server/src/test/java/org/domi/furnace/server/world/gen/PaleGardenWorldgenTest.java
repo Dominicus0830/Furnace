@@ -61,12 +61,17 @@ class PaleGardenWorldgenTest {
                     for (int y = 40; y < 180; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                         String name = REG.nameOf(c.getBlock(x, y, z));
                         if (name.contains("pale") || name.contains("creaking")) counts.merge(name, 1, Integer::sum);
+                        if (name.equals("minecraft:pale_moss_carpet")) {
+                            var side = org.domi.furnace.server.block.B.prop("west");
+                            if (side.valueName(c.getBlock(x, y, z)).equals("tall")) counts.merge("tall_side", 1, Integer::sum);
+                        }
                     }
                 }
             }
             System.out.println("pale garden " + counts);
             for (String block : List.of("minecraft:pale_oak_log", "minecraft:pale_oak_leaves", "minecraft:creaking_heart",
-                    "minecraft:pale_hanging_moss", "minecraft:pale_moss_carpet", "minecraft:pale_moss_block")) {
+                    "minecraft:pale_hanging_moss", "minecraft:pale_moss_carpet", "minecraft:pale_moss_block",
+                    "tall_side")) {   // 나무를 놓은 뒤의 모양 갱신이 위로 자란 면을 tall 로 바꾼다(바닐라 대조로 잡음)
                 assertTrue(counts.getOrDefault(block, 0) > 0, block + " 없음: " + counts);
             }
         } finally {
