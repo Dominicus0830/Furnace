@@ -169,5 +169,3 @@ class net.minecraft.world.inventory.GrindstoneMenu = menu.GrindstoneMenu kind=me
   furnaceCreateResult()V -> createResult check=menu hand
 class net.minecraft.world.inventory.CartographyTableMenu = menu.CartographyMenu kind=menu
   furnaceMapResult(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> setupResultSlot check=menu hand
-class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
-  furnaceFirstFree(Lnet/minecraft/world/item/ItemStack;)I -> firstFreeAccepting check=menu hand

@@ -4,7 +4,6 @@ package org.domi.furnace.server.menu;
 import java.util.List;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.recipe.RecipeManager;
-import org.domi.furnace.server.recipe.RecipeManager.SmithingEntry;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.world.inventory.SmithingMenu")
@@ -12,10 +11,12 @@ public class SmithingMenu extends ItemCombinerMenu {
 
     public static final int TEMPLATE_SLOT = 0, BASE_SLOT = 1, ADDITIONAL_SLOT = 2, RESULT_SLOT = 3;
 
-    private SmithingEntry selectedRecipe;
+    /** 세 칸이 다 찼는데 결과가 없으면 1(클라이언트가 화살표에 가위표를 그린다). */
+    private final DataSlot hasRecipeError = DataSlot.standalone();
 
     public SmithingMenu(int containerId, Container playerInventory, MenuPlayer player, int[] blockPos, BlockAccess access) {
         super("minecraft:smithing", containerId, playerInventory, player, blockPos, access, 3);
+        addDataSlot(hasRecipeError).set(0);
     }
 
     @Override protected boolean mayPlaceInput(int index, ItemStack stack) {
@@ -24,12 +25,6 @@ public class SmithingMenu extends ItemCombinerMenu {
     }
 
     @Override protected boolean isValidBlock() { return access.stillBlock(); }
-
-    @Override public boolean mayPickup(MenuPlayer p, boolean hasStack) {
-        RecipeManager rm = player.recipes();
-        return selectedRecipe != null && rm != null
-                && selectedRecipe.recipe().matches(inputSlots.get(0), inputSlots.get(1), inputSlots.get(2), rm.context());
-    }
 
     @Override public void onTake(MenuPlayer p, ItemStack stack) {
         p.onItemCrafted(stack, stack.count());
@@ -50,15 +45,14 @@ public class SmithingMenu extends ItemCombinerMenu {
     @Override
     public void createResult() {
         RecipeManager rm = player.recipes();
-        if (rm == null) { resultSlots.set(0, ItemStack.EMPTY); return; }
         ItemStack t = inputSlots.get(0), b = inputSlots.get(1), a = inputSlots.get(2);
-        List<SmithingEntry> found = rm.findSmithing(t, b, a);
+        var found = rm == null ? List.<RecipeManager.SmithingEntry>of() : rm.findSmithing(t, b, a);
         if (found.isEmpty()) {
+            recipeUsed = null;
             resultSlots.set(0, ItemStack.EMPTY);
         } else {
-            SmithingEntry e = found.get(0);
+            var e = found.get(0);
             ItemStack out = e.recipe().assemble(t, b, a, rm.context(), rm.trims());
-            selectedRecipe = e;
             recipeUsed = e.id();
             resultSlots.set(0, out);
         }
@@ -67,24 +61,13 @@ public class SmithingMenu extends ItemCombinerMenu {
     @Override
     public void slotsChanged(Container container) {
         super.slotsChanged(container);
-        if (container == inputSlots) firePrepareResult(player, getSlot(3));
+        boolean error = getSlot(0).hasItem() && getSlot(1).hasItem() && getSlot(2).hasItem() && !getSlot(RESULT_SLOT).hasItem();
+        hasRecipeError.set(error ? 1 : 0);
+        firePrepareResult(player, getSlot(RESULT_SLOT));
     }
 
-    @Override protected boolean canMoveIntoInputSlots(ItemStack stack) { return firstFreeAccepting(stack) >= 0; }
-
-    @Override protected int getSlotToQuickMoveTo(ItemStack stack) { return Math.max(firstFreeAccepting(stack), 0); }
-
-    /** 바닐라 findSlotToQuickMoveTo: 그 아이템을 받는 첫 칸(거푸집 → 밑감 → 재료 중) 가운데 비어 있는 것. */
-    public int firstFreeAccepting(ItemStack stack) {
-        RecipeManager rm = player.recipes();
-        if (rm == null) return -1;
-        for (var e : rm.smithingRecipes()) {
-            for (int i = 0; i < 3; i++) {
-                boolean ok = i == 0 ? e.recipe().isTemplate(stack, rm.context()) : i == 1 ? e.recipe().isBase(stack, rm.context())
-                        : e.recipe().isAddition(stack, rm.context());
-                if (ok && !getSlot(i).hasItem()) return i;
-            }
-        }
-        return -1;
+    @Override protected boolean canMoveIntoInputSlots(ItemStack stack) {
+        for (int i = 0; i < 3; i++) if (mayPlaceInput(i, stack) && !getSlot(i).hasItem()) return true;
+        return false;
     }
 }

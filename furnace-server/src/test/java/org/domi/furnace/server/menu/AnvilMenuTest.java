@@ -70,6 +70,18 @@ class AnvilMenuTest {
     }
 
     @Test
+    void renamingKeepsTheSecondSlotAndNothingToDoCostsZero() {   // onlyRenaming: 이름만 바꾸면 오른쪽 칸을 쓰지 않는다
+        ItemStack full = EnchantTools.update(it("iron_sword", 1), m -> m.put("minecraft:unbreaking", 3));
+        menu.getSlot(0).set(full);
+        menu.getSlot(1).set(ItemTools.with(it("iron_sword", 1), "minecraft:repair_cost", 0));
+        assertEquals(0, menu.cost(), "바뀌는 것이 없으면 비용도 0");
+        menu.setItemName("Foo");
+        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+        assertEquals("minecraft:iron_sword", ItemTools.itemName(menu.getCarried()));
+        assertEquals("minecraft:iron_sword", ItemTools.itemName(menu.getSlot(1).getItem()));
+    }
+
+    @Test
     void renamingToTheDefaultNameCostsNothing() {   // 이름 없는 아이템의 기본 이름(en_us)과 같으면 바뀐 게 없다 — AnvilMenu 의 getHoverName().getString() 비교
         menu.getSlot(0).set(it("iron_sword", 1));
         menu.setItemName("Iron Sword");

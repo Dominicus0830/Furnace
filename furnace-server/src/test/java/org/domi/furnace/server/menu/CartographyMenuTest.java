@@ -75,7 +75,8 @@ class CartographyMenuTest {
 
     @Test
     void slotsAcceptOnlyTheirKind() {
-        assertTrue(menu.getSlot(0).mayPlace(it("filled_map", 1)));
+        assertTrue(menu.getSlot(0).mayPlace(ItemTools.with(it("filled_map", 1), "minecraft:map_id", 0)));
+        assertFalse(menu.getSlot(0).mayPlace(it("filled_map", 1)), "번호(map_id)가 있는 지도만");
         assertFalse(menu.getSlot(0).mayPlace(it("map", 1)));
         assertTrue(menu.getSlot(1).mayPlace(it("paper", 1)));
         assertTrue(menu.getSlot(1).mayPlace(it("glass_pane", 1)));

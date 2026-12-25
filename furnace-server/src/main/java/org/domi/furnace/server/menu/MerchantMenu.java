@@ -27,8 +27,7 @@ public class MerchantMenu extends AbstractContainerMenu {
         addSlot(new Slot(tradeContainer, 0));
         addSlot(new Slot(tradeContainer, 1));
         addSlot(new MerchantResultSlot(this, owner, trader, tradeContainer, 2));
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     public TradeContainer tradeContainer() { return tradeContainer; }

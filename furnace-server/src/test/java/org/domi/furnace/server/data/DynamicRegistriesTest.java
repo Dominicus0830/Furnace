@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.domi.furnace.server.loot.LootStack;
 import org.domi.furnace.server.loot.EnchantmentToggles;
 import org.domi.furnace.server.loot.Enchantments;
 import org.domi.furnace.server.loot.LootRegistries;
@@ -223,14 +224,14 @@ class DynamicRegistriesTest {
         LootRegistries regs = org.domi.furnace.server.loot.VanillaChestLootTest.vanillaLoot().registries();
         boolean seen = false;
         for (long seed = 0; seed < 400 && !seen; seed++) {
-            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), "minecraft:diamond_sword", 30, regs)) {
+            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), new LootStack("minecraft:diamond_sword", 1), 30, regs)) {
                 if (e.id().equals("minecraft:sharpness")) seen = true;
             }
         }
         assertTrue(seen, "끄기 전에는 나온다");
         EnchantmentToggles.disable("test", "minecraft:sharpness");
         for (long seed = 0; seed < 400; seed++) {
-            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), "minecraft:diamond_sword", 30, regs)) {
+            for (var e : Enchantments.selectForTable(new XoroshiroRandomSource(seed), new LootStack("minecraft:diamond_sword", 1), 30, regs)) {
                 assertNotEquals("minecraft:sharpness", e.id());
             }
         }
