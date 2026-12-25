@@ -5,6 +5,8 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -21,14 +23,19 @@ public class RedstoneTorchBlock extends BaseTorchBlock {
 
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
-        for (int d : Dir.ALL) level.updateNeighborsAt(pos.relative(d), block);
+        notifyNeighbors(level, pos, state);
     }
+
+    private void notifyNeighbors(BlockLevel level, Pos pos, int state) {
+        Orientation o = randomOrientation(level, state);
+        for (int d : Dir.ALL) level.updateNeighborsAt(pos.relative(d), block, ExperimentalRedstoneUtils.withFront(o, d));
+    }
+
+    protected Orientation randomOrientation(BlockLevel level, int state) { return ExperimentalRedstoneUtils.initialOrientation(level, -1, Dir.UP); }
 
     @Override
     public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved) {
-            for (int d : Dir.ALL) level.updateNeighborsAt(pos.relative(d), block);
-        }
+        if (!moved) notifyNeighbors(level, pos, state);
     }
 
     @Override
@@ -55,7 +62,7 @@ public class RedstoneTorchBlock extends BaseTorchBlock {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (LIT.is(state) == hasNeighborSignal(level, pos, state) && !level.willTickThisTick(pos, block)) {
             level.scheduleTick(pos, block, TOGGLE_DELAY);
         }

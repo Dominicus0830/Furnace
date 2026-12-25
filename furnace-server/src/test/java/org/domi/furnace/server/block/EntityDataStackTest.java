@@ -96,7 +96,7 @@ class EntityDataStackTest {
         NbtCompound d = tag("minecraft:cow");
         d.putBoolean("NoAI", true);
         u.hands[0] = withData(stack("cow_spawn_egg", 1), d);
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertTrue(all(level, org.domi.furnace.server.entity.Cow.class).get(0).isNoAi());
     }
 
@@ -108,7 +108,7 @@ class EntityDataStackTest {
         d.putBoolean("Silent", true);
         d.putBoolean("Glowing", true);
         u.hands[0] = named(withData(stack("cod_bucket", 1), d), "Fish");
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         Cod cod = all(level, Cod.class).get(0);
         assertTrue(cod.isSilent());
         assertTrue(cod.hasGlowingTag());
@@ -126,7 +126,7 @@ class EntityDataStackTest {
         d.putString("Type", "birch");   // 변종은 아이템이 정한다 — 데이터의 Type 은 이긴다
         d.putBoolean("Invulnerable", true);
         u.hands[0] = named(withData(stack("spruce_boat", 1), d), "Titanic");
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         Boat boat = all(level, Boat.class).get(0);
         assertEquals("Titanic", boat.getCustomName().plainText());
         assertTrue(boat.isInvulnerable());

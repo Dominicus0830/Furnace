@@ -5,6 +5,7 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -53,9 +54,9 @@ public class FrostedIceBlock extends IceBlock {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (sourceBlock == block && fewerNeighboursThan(level, pos, 2)) melt(state, level, pos);
-        super.neighborChanged(state, level, pos, sourceBlock, sourcePos, moved);
+        super.neighborChanged(state, level, pos, sourceBlock, orientation, moved);
     }
 
     private boolean fewerNeighboursThan(BlockLevel level, Pos pos, int n) {

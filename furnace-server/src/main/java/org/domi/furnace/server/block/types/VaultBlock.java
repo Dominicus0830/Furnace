@@ -9,7 +9,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -27,13 +27,13 @@ public class VaultBlock extends BaseEntityBlock {
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return new VaultBlockEntity(pos, state); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (stack.isEmpty() || !"active".equals(STATE.valueName(state))) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (stack.isEmpty() || !"active".equals(STATE.valueName(state))) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (level instanceof ChunkLevel cl && cl.getBlockEntity(pos) instanceof VaultBlockEntity be) {
             VaultBlockEntity.Server.tryInsertKey(cl, pos, state, be, player, hand, stack);
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS_SERVER;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override

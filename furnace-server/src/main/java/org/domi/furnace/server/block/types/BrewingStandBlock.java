@@ -17,7 +17,7 @@ public class BrewingStandBlock extends BaseEntityBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         player.openContainer(pos);
         player.awardStat("minecraft:interact_with_brewingstand");
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

@@ -17,7 +17,7 @@ public class CraftingTableBlock extends BlockBehavior {
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         openMenu(level, pos, player);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /** 화면 열기 + 통계. */

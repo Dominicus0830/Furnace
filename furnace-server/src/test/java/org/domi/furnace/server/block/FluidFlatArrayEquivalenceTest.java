@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>네 가지를 본다. (1) 모든 상태의 {@code B.fluid} 표 == 블록 동작의 getFluidState. (2) 모든 고유 충돌 모양 쌍 × 6방향의
  * {@code Shape.mergedFaceOccludes} == 옛 구현(둘 다 꽉 찬 모양일 때만 빠른 경로). (3) 씨앗을 고정한 유체 장면 12개의 영역 블록 상태·레벨 난수
- * 지문이 옛 구현(HashMap 칸 기억, 커밋 07dec3da)에서 뽑은 금 값과 같다 — 지형·원천 배치·난수 시드가 모두 고정이라 지문이 바뀌면
+ * 지문이 미리 뽑아 둔 금 값과 같다 — 지형·원천 배치·난수 시드가 모두 고정이라 지문이 바뀌면
  * 유체 흐름 결과가 달라진 것이다(의도한 유체 규칙 변경이 아니면 버그). (4) 지문은 칸 기억 색인 오류(거리 3~5 칸 합치기)나 찾는 거리 변이를
  * 못 잡으므로(검토 R1), 옛 HashMap 칸 기억 구현을 이 시험에 옮겨 둔 참조 구현과 {@code getSpread} 호출 단위로 대조한다(물·용암, 울트라웜 켬·끔).
  */
@@ -62,13 +62,11 @@ class FluidFlatArrayEquivalenceTest {
         assertTrue(pairs > 600);
     }
 
-    /** 옛 구현(07dec3da)에서 뽑은 씨앗별 지문. */
+    /** 씨앗별 지문. 블록 상태 번호가 들어가므로 판이 바뀌면 다시 뽑는다 — 1.21.3 값은 유체를 고치기 전 구현과 고친 구현에서 똑같이 나왔다. */
     private static final long[] GOLDEN = {
-            0xb0ed0adeaad44f72L, 0x0984bf6ea66272f5L,
-            0x0351e5cc4209edc6L, 0x93e8af8b77f4892eL,
-            0x6d89a1e0146e4b9cL, 0x34c1a42af8462ec3L,
-            0xdc852d46c6697512L, 0xe622147f5cb433d7L, 0xa77eb0499a09fe9eL, 0x0c9826fbe6c9140eL,
-            0x4582e07d4ed70ef6L, 0x0bdedaa463e65969L};   // total=8a61a355bf6c007a
+            0x65128a4f1552ced4L, 0xb64078ba45e4a247L, 0x214260959075e516L, 0x97951feecdd50860L,
+            0x89b40d8f30c107bcL, 0x8ea287e087882289L, 0xbb0f1aec88acfdc2L, 0x337ed6f1aded256dL,
+            0x61f54f434805623cL, 0x011e249d14d8e5b5L, 0xfd73009f51f73564L, 0xbcf206b50e0975e1L};
 
     @Test
     void fluidScenesFingerprintMatchesLegacy() {
@@ -134,7 +132,7 @@ class FluidFlatArrayEquivalenceTest {
                 int dist = hole ? 0 : legacySlope(level, np, 1, Dir.opposite(dir), ns, pos, states, holes, water);
                 if (dist < best) java.util.Arrays.fill(out, -1);
                 if (dist <= best) {
-                    out[dir] = newFluid;
+                    if (FluidTicker.canBeReplacedWith(nf, level, np, Fluids.type(newFluid), dir)) out[dir] = newFluid;
                     best = dist;
                 }
             }

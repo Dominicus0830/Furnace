@@ -18,6 +18,6 @@ public class CartographyTableBlock extends BlockBehavior {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         player.openCartography(pos);
         player.awardStat("minecraft:interact_with_cartography_table");
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 }

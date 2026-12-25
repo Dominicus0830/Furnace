@@ -135,26 +135,19 @@ public final class FluidTicker {
     public static void tick(BlockLevel level, Pos pos, int fluidState) {
         if (Fluids.isEmpty(fluidState)) return;
         boolean water = Fluids.isWater(fluidState);
-        int state = fluidState;
-        if (!Fluids.isSource(state)) {
-            int newFluid = getNewLiquid(level, pos, level.getBlockState(pos), water);
-            int delay = spreadDelay(level, pos, state, newFluid, water);
-            if (Fluids.isEmpty(newFluid)) {
-                state = newFluid;
-                int air = level.gameEvents().fluidLevelChange(level.dimension(), pos, B.defaultState("minecraft:air"));
-                if (air < 0) return;
-                level.setBlock(pos, air, 3);
-            } else if (newFluid != state) {
-                state = newFluid;
-                int bs = Fluids.createLegacyBlock(newFluid);
-                int next = level.gameEvents().fluidLevelChange(level.dimension(), pos, bs);
-                if (next < 0) return;
-                level.setBlock(pos, next, 2);
-                level.scheduleFluidTick(pos, Fluids.type(newFluid), delay);
-                level.updateNeighborsAt(pos, B.block(bs));
+        int bs = level.getBlockState(pos);
+        if (!Fluids.isSource(fluidState)) {
+            int newFluid = getNewLiquid(level, pos, bs, water);
+            int delay = spreadDelay(level, pos, fluidState, newFluid, water);
+            if (newFluid != fluidState) {   // 빈 유체면 공기로
+                fluidState = newFluid;
+                bs = level.gameEvents().fluidLevelChange(level.dimension(), pos, Fluids.isEmpty(newFluid) ? B.defaultState("minecraft:air") : Fluids.createLegacyBlock(newFluid));
+                if (bs < 0) return;
+                level.setBlock(pos, bs, 3);
+                if (!Fluids.isEmpty(newFluid)) level.scheduleFluidTick(pos, Fluids.type(newFluid), delay);
             }
         }
-        spread(level, pos, state, water);
+        spread(level, pos, bs, fluidState, water);   // 이웃 갱신이 그 칸을 바꿨어도 방금 놓은 상태로 퍼진다
     }
 
     /** getSpreadDelay: 물은 늘 5. 용암은 새 높이가 더 높아질 때 3/4 확률로 4배(level.getRandom). */
@@ -168,19 +161,20 @@ public final class FluidTicker {
     }
 
     /** spread: 아래로 퍼질 수 있으면 아래로(둘레 원천이 3 이상이면 옆으로도), 아니면 원천이거나 아래가 구멍이 아닐 때 옆으로. */
-    private static void spread(BlockLevel level, Pos pos, int state, boolean water) {
-        if (Fluids.isEmpty(state)) return;
-        int bs = level.getBlockState(pos);
+    private static void spread(BlockLevel level, Pos pos, int bs, int fluid, boolean water) {
+        if (Fluids.isEmpty(fluid)) return;
         Pos below = pos.below();
-        int belowState = level.getBlockState(below);
-        int newFluid = getNewLiquid(level, below, belowState, water);
-        if (canSpreadTo(level, pos, bs, Dir.DOWN, below, belowState, level.getFluidState(below), Fluids.type(newFluid))) {
-            if (!level.gameEvents().blockFromTo(level.dimension(), pos, bs, below, Dir.DOWN)) return;   // 플러그인 BlockFromToEvent 취소(옆으로도 안 흐른다, CraftBukkit)
-            spreadTo(level, pos, below, belowState, Dir.DOWN, newFluid, water);
-            if (sourceNeighborCount(level, pos, water) >= 3) spreadToSides(level, pos, state, bs, water);
-        } else if (Fluids.isSource(state) || !isWaterHole(level, Fluids.type(newFluid), pos, bs, below, belowState, water)) {
-            spreadToSides(level, pos, state, bs, water);
+        int belowState = level.getBlockState(below), belowFluid = B.fluid(belowState);
+        if (canMaybePassThrough(level, pos, bs, Dir.DOWN, below, belowState, belowFluid, water)) {
+            int newFluid = getNewLiquid(level, below, belowState, water), type = Fluids.type(newFluid);
+            if (canBeReplacedWith(belowFluid, level, below, type, Dir.DOWN) && canHoldSpecificFluid(level, below, belowState, type)) {
+                if (!level.gameEvents().blockFromTo(level.dimension(), pos, level.getBlockState(pos), below, Dir.DOWN)) return;   // 플러그인 BlockFromToEvent 취소(옆으로도 안 흐른다, CraftBukkit)
+                spreadTo(level, pos, below, belowState, Dir.DOWN, newFluid, water);
+                if (sourceNeighborCount(level, pos, water) >= 3) spreadToSides(level, pos, fluid, bs, water);
+                return;
+            }
         }
+        if (Fluids.isSource(fluid) || !isWaterHole(level, flowingType(water), pos, bs, below, belowState, water)) spreadToSides(level, pos, fluid, bs, water);
     }
 
     private static void spreadToSides(BlockLevel level, Pos pos, int state, int bs, boolean water) {
@@ -194,10 +188,7 @@ public final class FluidTicker {
             Pos np = pos.relative(dir);
             int ns = stateIfLoaded(level, np);
             if (ns < 0) continue;   // Paper: 안 올라온 청크 쪽으로는 흐르지 않는다(이벤트도 없다)
-            if (canSpreadTo(level, pos, bs, dir, np, ns, level.getFluidState(np), Fluids.type(f))
-                    && level.gameEvents().blockFromTo(level.dimension(), pos, bs, np, dir)) {   // 플러그인 BlockFromToEvent
-                spreadTo(level, pos, np, ns, dir, f, water);
-            }
+            if (level.gameEvents().blockFromTo(level.dimension(), pos, level.getBlockState(pos), np, dir)) spreadTo(level, pos, np, ns, dir, f, water);   // 플러그인 BlockFromToEvent
         }
     }
 
@@ -214,7 +205,7 @@ public final class FluidTicker {
                 maxAmount = Math.max(maxAmount, Fluids.amount(nf));
             }
         }
-        if (canConvertToSource(level, water) && sources >= 2) {
+        if (sources >= 2 && canConvertToSource(level, water)) {
             int below = level.getBlockState(pos.below());
             if (B.isSolid(below) || isSourceOfThisType(B.fluid(below), water)) return source(water);
         }
@@ -239,29 +230,39 @@ public final class FluidTicker {
     /** 충돌 모양이 어디서나 빈 칸(공기, 그리고 아무 유체에도 서지 않는 문맥의 물·용암) — 흐름이 묻는 칸의 대부분이라 모양을 묻지 않는다. */
     private static boolean isOpen(int state) { return B.isAir(state) || B.behavior(state) instanceof LiquidBlock; }
 
-    /** canHoldFluid: 유체를 담는 블록이면 그 블록에 묻고, 문·표지판·사다리·사탕수수·거품 기둥·차원문·구조물 공기는 거절, 나머지는 움직임을 막지 않으면. */
-    private static boolean canHoldFluid(BlockLevel level, Pos pos, int state, int fluidType) {
+    /** canHoldAnyFluid: 유체를 담는 블록이거나, 움직임을 막지 않고 문·표지판·사다리·사탕수수·거품 기둥·차원문·구조물 공기가 아닌가. */
+    private static boolean canHoldAnyFluid(int state) {
+        if (B.isAir(state)) return true;
         BlockBehavior b = B.behavior(state);
-        if (b.isLiquidContainer(state)) return b.canPlaceLiquid(null, level, pos, state, fluidType);
-        if (B.INFO.blocksMotion(state)) return false;   // 아래 거절과 결과가 같아 먼저 본다(돌·흙에서 태그를 묻지 않는다)
+        if (b.isLiquidContainer(state)) return true;
+        if (B.INFO.blocksMotion(state)) return false;
         int block = B.block(state);
         if (b instanceof DoorBlock || B.isTag(state, "minecraft:signs") || block == LADDER || block == SUGAR_CANE || block == BUBBLE_COLUMN) return false;
         return block != NETHER_PORTAL && block != END_PORTAL && block != END_GATEWAY && block != STRUCTURE_VOID;
     }
 
-    /** canPassThrough: 같은 갈래의 원천이 아니고 벽을 지나며 담을 수 있는가. */
-    static boolean canPassThrough(BlockLevel level, int fluidType, Pos pos, int state, int dir, Pos np, int ns, int nf, boolean water) {
-        return !isSourceOfThisType(nf, water) && canPassThroughWall(dir, level, pos, state, np, ns) && canHoldFluid(level, np, ns, fluidType);
+    /** canHoldSpecificFluid: 유체를 담는 블록이면 그 블록에 묻는다. */
+    private static boolean canHoldSpecificFluid(BlockLevel level, Pos pos, int state, int fluidType) {
+        BlockBehavior b = B.behavior(state);
+        return !b.isLiquidContainer(state) || b.canPlaceLiquid(null, level, pos, state, fluidType);
     }
 
-    /** canSpreadTo: 그 칸의 유체가 이 유체로 바뀔 수 있고 벽을 지나며 담을 수 있는가. */
-    private static boolean canSpreadTo(BlockLevel level, Pos pos, int state, int dir, Pos np, int ns, int nf, int fluidType) {
-        return canBeReplacedWith(nf, level, np, fluidType, dir) && canPassThroughWall(dir, level, pos, state, np, ns)
-                && canHoldFluid(level, np, ns, fluidType);
+    private static boolean canHoldFluid(BlockLevel level, Pos pos, int state, int fluidType) {
+        return canHoldAnyFluid(state) && canHoldSpecificFluid(level, pos, state, fluidType);
+    }
+
+    /** canPassThrough: 지나갈 수 있고 그 칸이 이 유체를 담을 수 있는가. */
+    static boolean canPassThrough(BlockLevel level, int fluidType, Pos pos, int state, int dir, Pos np, int ns, int nf, boolean water) {
+        return canMaybePassThrough(level, pos, state, dir, np, ns, nf, water) && canHoldSpecificFluid(level, np, ns, fluidType);
+    }
+
+    /** canMaybePassThrough: 같은 갈래의 원천이 아니고, 어떤 유체든 담을 수 있는 칸이고, 벽을 지나는가. */
+    private static boolean canMaybePassThrough(BlockLevel level, Pos pos, int state, int dir, Pos np, int ns, int nf, boolean water) {
+        return !isSourceOfThisType(nf, water) && canHoldAnyFluid(ns) && canPassThroughWall(dir, level, pos, state, np, ns);
     }
 
     /** FluidState.canBeReplacedWith: 빈 칸은 늘, 물은 아래쪽으로 물 아닌 것에, 용암은 높이 4/9 이상일 때 물에. */
-    private static boolean canBeReplacedWith(int nf, BlockLevel level, Pos np, int fluidType, int dir) {
+    static boolean canBeReplacedWith(int nf, BlockLevel level, Pos np, int fluidType, int dir) {
         if (Fluids.isEmpty(nf)) return true;
         boolean incomingWater = fluidType == Fluids.T_WATER || fluidType == Fluids.T_FLOWING_WATER;
         if (Fluids.isWater(nf)) return dir == Dir.DOWN && !incomingWater;
@@ -349,14 +350,15 @@ public final class FluidTicker {
             int ns = c.state(i);
             if (ns < 0) continue;
             Pos np = pos.relative(dir);
-            int newFluid = getNewLiquid(level, np, ns, water);
-            if (canPassThrough(level, Fluids.type(newFluid), pos, state, dir, np, ns, B.fluid(ns), water)) {
-                int dist = c.hole(i) ? 0 : slopeDistance(c, i, 1, Dir.opposite(dir), slopeFindDistance(level, water));
-                if (dist < best) java.util.Arrays.fill(out, -1);
-                if (dist <= best) {
-                    out[dir] = newFluid;
-                    best = dist;
-                }
+            int nf = B.fluid(ns);
+            if (!canMaybePassThrough(level, pos, state, dir, np, ns, nf, water)) continue;
+            int newFluid = getNewLiquid(level, np, ns, water), type = Fluids.type(newFluid);
+            if (!canHoldSpecificFluid(level, np, ns, type)) continue;
+            int dist = c.hole(i) ? 0 : slopeDistance(c, i, 1, Dir.opposite(dir), slopeFindDistance(level, water));
+            if (dist < best) java.util.Arrays.fill(out, -1);
+            if (dist <= best) {
+                if (canBeReplacedWith(nf, level, np, type, dir)) out[dir] = newFluid;   // 바뀔 수 없는 칸(용암 쪽의 물)도 거리는 센다
+                best = dist;
             }
         }
         return out;

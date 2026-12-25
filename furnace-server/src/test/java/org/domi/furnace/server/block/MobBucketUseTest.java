@@ -67,7 +67,7 @@ class MobBucketUseTest {
         tag.putFloat("Health", 1.5F);
         ItemStack b = ItemTools.with(bucket("cod_bucket", tag), "minecraft:custom_name", Text.text("Bob").toJson());
         u.hands[0] = b;
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertEquals("minecraft:water[level=0]", Blocks.get().describe(level.getBlockState(new Pos(0, -60, 0))));
         assertEquals("minecraft:bucket", ItemTools.itemName(u.hands[0]));
         assertTrue(u.stats.contains("minecraft:used:minecraft:cod_bucket"));

@@ -8,7 +8,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.BlockPlacement;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -27,11 +27,11 @@ public class WallHangingSignBlock extends SignBlock implements BlockPlacement.Wa
     public float yRotationDegrees(int state) { return (Dir.to2D(facing(state)) & 3) * 90; }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         // shouldTryToChainAnotherHangingSign: 매단 표지판을 들고 판 앞뒤가 아닌 면을 클릭.
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign
                 && !sign.canExecuteClickCommands(isFacingFrontText(sign, player), player.isTextFilteringEnabled())
-                && isHangingSignItem(stack) && Dir.axis(hit.face()) != Dir.axis(facing(state))) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+                && isHangingSignItem(stack) && Dir.axis(hit.face()) != Dir.axis(facing(state))) return InteractionResult.PASS;
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 

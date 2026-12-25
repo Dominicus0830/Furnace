@@ -49,7 +49,7 @@ public class IceBlock extends HalfTransparentBlock {
             level.removeBlock(pos, false);
         } else {
             level.setBlockAndUpdate(pos, meltsInto());
-            level.neighborChanged(pos, WATER, pos);
+            level.neighborChanged(pos, WATER, null);
         }
     }
 }
