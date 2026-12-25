@@ -431,7 +431,7 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
         org.domi.furnace.api.nbt.NbtCompound nbt = human().shoulderEntity(left);
         if (nbt == null || nbt.isEmpty()) return null;
         var level = ((org.bukkit.craftbukkit.CraftWorld) getWorld()).getHandle();
-        var made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(nbt), level);
+        var made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(nbt), level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
         return made.isPresent() ? made.get().getBukkitEntity() : null;
     }
 

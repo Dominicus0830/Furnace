@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
@@ -66,7 +67,7 @@ public final class ShimEntityVirtualsProbe {
     }
 
     private static Entity spawn(EntityType<?> type, double dx, double dz) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) throw new IllegalStateException("not added: " + type);
         return m;
@@ -121,7 +122,7 @@ public final class ShimEntityVirtualsProbe {
         check(out, "health after read", 5.0F, on(() -> ((LivingEntity) creeper).getHealth()));
 
         // 월드 밖: 읽은 값이 저장에도, 월드에 넣은 뒤에도 남는다
-        Entity fresh = EntityType.CREEPER.create(level);
+        Entity fresh = EntityType.CREEPER.create(level, EntitySpawnReason.COMMAND);
         fresh.moveTo(at.x() - 3, at.y(), at.z(), 0.0F, 0.0F);
         CompoundTag f = additional(creeperClass, fresh);
         f.putShort("Fuse", (short) 55);

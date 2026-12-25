@@ -1,4 +1,2 @@
 org.domi.furnace.server.attribute.DefaultAttributesParityTest#everyServerMobHasExactlyTheVanillaAttributes
-org.domi.furnace.server.entity.EntityBlockHookTest#boatBreaksLilyPadAndFallingBlockBreaksFrogspawn
 org.domi.furnace.server.plugin.packet.EntityDataKeysTest#ownersTableAgreesWithLayoutsAndKeys
-org.domi.furnace.server.scene.SceneLibraryTest#collisions

@@ -62,7 +62,7 @@ class RedstoneDeviceTimingTest {
         int torchBlock = BL.block("minecraft:redstone_torch");
         for (int i = 2; i <= 8; i++) {
             l.setBlock(torch, B.prop("lit").with(st("redstone_torch"), true), 2);
-            l.neighborChanged(torch, BL.block("minecraft:redstone_block"), base);
+            l.neighborChanged(torch, BL.block("minecraft:redstone_block"), null);
             step(l);
             step(l);
             assertEquals("redstone_torch[lit=false]", at(l, torch), i + "번째 꺼짐");

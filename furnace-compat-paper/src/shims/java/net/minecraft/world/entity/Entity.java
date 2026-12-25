@@ -170,18 +170,6 @@ class Entity {
         return d != null ? d.type : EntityType.of(net.minecraft.resources.ResourceLocation.parse(f().type()));
     }
 
-    /** 바닐라 CommandSource: 엔티티는 명령 출력을 받지 않는다(플레이어만 {@code ServerPlayer} 가 덮는다). */
-    public void sendSystemMessage(net.minecraft.network.chat.Component message) {}
-
-    /** 바닐라: 게임 규칙 sendCommandFeedback(서버 월드가 아니면 참). */
-    public boolean acceptsSuccess() {
-        return !(level() instanceof net.minecraft.server.level.ServerLevel sl) || sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
-    }
-
-    public boolean acceptsFailure() { return true; }
-
-    public boolean shouldInformAdmins() { return true; }
-
     /** 이 엔티티가 있는 월드의 shim(아직 월드에 없으면 만들 때 준 레벨). */
     public Level level() {
         Detached d = detached;
@@ -526,9 +514,6 @@ class Entity {
 
     /** 바닐라 isInvisible: 공유 플래그 5. */
     public boolean isInvisible() { org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#isInvisible"); return sharedFlag(5, "Entity#isInvisible"); }
-
-    /** 바닐라 hasPermissions(단계): 권한 단계가 그 이상인가. 엔티티는 0, 플레이어는 op 단계. */
-    public boolean hasPermissions(int level) { org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#hasPermissions"); return furnaceLook("Entity#hasPermissions").permissionLevel() >= level; }
 
     /** 바닐라: 엔티티는 관전자가 아니다(ServerPlayer 가 덮는다). */
     public boolean isSpectator() { return false; }
@@ -1127,7 +1112,7 @@ class Entity {
      * 아닌 엔티티에서 바닐라도 상대 표시는 쓰지 않는다. 다른 레벨이면 승객을 내리고 그 레벨에 같은 종류를 새로 만들어 저장 데이터를 옮긴다(이벤트 없음).
      * 닿는 것은 목적지 region 이 받을 때라 참은 "떠났다"는 뜻이고, 이 객체는 Paper 와 달리 그대로 건너간 엔티티를 가리킨다.
      */
-    public boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z, java.util.Set<Relative> relative,
+    public final boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z, java.util.Set<Relative> relative,
                               float yRot, float xRot, boolean resetCamera) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#teleportTo");
         if (detached == null && !java.util.Objects.equals(level.getWorld().furnaceHandle(), furnaceWorld())) {
@@ -1904,13 +1889,23 @@ class Entity {
     protected void handlePortal() { furnaceDefaultCall("Entity#handlePortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
 
     /**
-     * 바닐라 {@code hurt(DamageSource, float)}: 월드의 엔티티면 서버 피해 한 번(무적·피해 이벤트·방어·죽음 — 하위 클래스의 {@code super.hurt}, 바닐라 엔티티를 직접 칠 때도).
+     * 바닐라 {@code hurtServer(ServerLevel, DamageSource, float)}: 월드의 엔티티면 서버 피해 한 번(무적·피해 이벤트·방어·죽음 — 하위 클래스의 {@code super.hurtServer}, 바닐라 엔티티를 직접 칠 때도).
      * 서버가 걸개로 넘긴 출처를 그대로 주면 원래 서버 값 그대로 쓴다. 월드 밖은 UnsupportedNmsCall(피해를 처리할 월드가 없다).
      */
-    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        return (Boolean) furnaceDefaultCall("Entity#hurt", org.domi.furnace.api.internal.EntityOverrides.HURT,
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return (Boolean) furnaceDefaultCall("Entity#hurtServer", org.domi.furnace.api.internal.EntityOverrides.HURT,
                 org.domi.furnace.compat.nms.NmsEntityOverrides.hurtOf(source, amount));
     }
+
+    /** 바닐라(1.21.2): 서버 레벨이면 {@link #hurtServer} 를 부른다. */
+    public final void hurt(net.minecraft.world.damagesource.DamageSource source, float amount) { hurtOrSimulate(source, amount); }
+
+    /** 바닐라: 서버 레벨이면 {@link #hurtServer}, 아니면 {@link #hurtClient}. */
+    public final boolean hurtOrSimulate(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return level() instanceof net.minecraft.server.level.ServerLevel level ? hurtServer(level, source, amount) : hurtClient(source);
+    }
+
+    public boolean hurtClient(net.minecraft.world.damagesource.DamageSource source) { return false; }
 
     /** 걸개 메서드의 서버 기본 몸통 한 번({@code EntityEdit.DefaultCall}). */
     private Object furnaceDefaultCall(String what, int hook, Object... args) {

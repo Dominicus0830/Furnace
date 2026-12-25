@@ -17,7 +17,7 @@ public final class VanillaRegistryProbe {
 
     /** 번호 순서로 "번호 이름 값클래스" 줄. 없는 레지스트리면 "-". */
     public static String dump(String registry) {
-        Registry<?> r = BuiltInRegistries.REGISTRY.get(ResourceLocation.parse(registry));
+        Registry<?> r = BuiltInRegistries.REGISTRY.getValue(ResourceLocation.parse(registry));
         return r == null ? "-" : lines(r);
     }
 

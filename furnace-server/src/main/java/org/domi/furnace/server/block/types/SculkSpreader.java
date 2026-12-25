@@ -117,6 +117,7 @@ public final class SculkSpreader {
         Map<Pos, ChargeCursor> map = new HashMap<>();
         PosIntOpenHashMap sums = new PosIntOpenHashMap();
         for (ChargeCursor c : cursors) {
+            if (c.isPosUnreasonable(pos)) continue;   // 너무 먼 커서는 버린다
             c.update(level, pos, random, this, shouldConvertBlocks);
             if (c.charge <= 0) {
                 level.levelEvent(null, 3006, c.getPos(), 0);
@@ -178,6 +179,11 @@ public final class SculkSpreader {
         }
 
         public ChargeCursor(Pos pos, int charge) { this(pos, charge, 1, 0, null); }
+
+        /** isPosUnreasonable: 퍼지기 시작한 칸에서 체스판 거리로 1024 넘게 떨어졌다(MAX_CURSOR_DISTANCE). */
+        boolean isPosUnreasonable(Pos origin) {
+            return Math.max(Math.max(Math.abs(pos.x() - origin.x()), Math.abs(pos.y() - origin.y())), Math.abs(pos.z() - origin.z())) > 1024;
+        }
 
         public Pos getPos() { return pos; }
 

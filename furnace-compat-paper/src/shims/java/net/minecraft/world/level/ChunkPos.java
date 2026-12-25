@@ -9,6 +9,18 @@ import net.minecraft.core.BlockPos;
 class ChunkPos {
 
     public static final long INVALID_CHUNK_POS = asLong(1875066, 1875066);
+    /** 바닐라: 묶은 long 하나. */
+    public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, ChunkPos> STREAM_CODEC =
+            new net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, ChunkPos>() {
+                @Override
+                public ChunkPos decode(io.netty.buffer.ByteBuf buf) {
+                    long packed = buf.readLong();
+                    return new ChunkPos(getX(packed), getZ(packed));
+                }
+
+                @Override
+                public void encode(io.netty.buffer.ByteBuf buf, ChunkPos pos) { buf.writeLong(pos.toLong()); }
+            };
     public static final ChunkPos ZERO = new ChunkPos(0, 0);
 
     public final int x;

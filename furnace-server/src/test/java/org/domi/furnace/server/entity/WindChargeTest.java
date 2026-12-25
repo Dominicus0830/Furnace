@@ -183,10 +183,11 @@ class WindChargeTest {
         var stack = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:firework_rocket"), 1,
                 org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:fireworks",
                         java.util.Map.of("flight_duration", 1, "explosions", java.util.List.of(java.util.Map.of("shape", "small_ball", "colors", java.util.List.of(255)))))));
-        FireworkRocketEntity rocket = new FireworkRocketEntity(level, level.nextEntityId(), 30.5, -59.0, 30.5, stack);
+        FireworkRocketEntity rocket = new FireworkRocketEntity(level, level.nextEntityId(), 32.5, -60.0, 30.5, stack);
         level.addFreshEntity(rocket);
+        level.setBlock(new Pos(32, -57, 30), B.defaultState(B.id("minecraft:stone")), 3);   // 천장에 부딪혀 터진다
         for (int t = 0; t < 100 && !rocket.isRemoved(); t++) rocket.tick();
-        assertTrue(rocket.isRemoved(), "수명이 다해 터졌다");
+        assertTrue(rocket.isRemoved(), "천장에 맞고 터졌다");
         assertTrue(cow.health() < hp, "폭발 장식이 있어 근처 소가 다쳤다");
     }
 

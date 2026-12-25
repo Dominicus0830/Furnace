@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -99,7 +100,7 @@ public final class ShimEntityRestProbe {
     }
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
@@ -199,7 +200,7 @@ public final class ShimEntityRestProbe {
             cow.discard();
             return null;
         });
-        check(out, "a boat is hard", true, call(make(EntityType.BOAT, 0.5, 0.5), "moonrise$isHardColliding"));
+        check(out, "a boat is hard", true, call(make(EntityType.OAK_BOAT, 0.5, 0.5), "moonrise$isHardColliding"));
     }
 
     private static void displays(List<String> out) {

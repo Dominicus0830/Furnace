@@ -288,7 +288,8 @@ public final class DataComponents {
             fDef("has_consume_particles", NCodec.BOOL, true), fDef("on_consume_effects", CONSUME_EFFECT_STREAM.listOf(), List.of()));
 
     /** 내성 태그: 저장은 "#태그", 네트워크는 태그 이름. 정규 값은 "#태그". */
-    private static final PCodec DAMAGE_RESISTANT = record(req("types", PCodec.STRING.validate(v -> ((String) v).startsWith("#"), v -> "Not a tag id")));
+    private static final PCodec DAMAGE_RESISTANT = record(req("types", PCodec.STRING.validate(v -> ((String) v).startsWith("#"), v -> "Not a tag id")
+            .post(v -> "#" + PCodec.RESOURCE_LOCATION.normalize(((String) v).substring(1)))));
     private static final NCodec DAMAGE_RESISTANT_STREAM = NCodec.record(f("types", NCodec.RESOURCE_LOCATION.map(v -> "#" + v, v -> ((String) v).substring(1))));
 
     // 장비
@@ -559,10 +560,15 @@ public final class DataComponents {
     public static final ComponentType MAP_DECORATIONS = reg("map_decorations", PCodec.map(PCodec.STRING, MAP_DECORATION), null);
     public static final ComponentType MAP_POST_PROCESSING = reg("map_post_processing", null, NCodec.enumById(List.of("lock", "scale")));
     public static final ComponentType CHARGED_PROJECTILES = reg("charged_projectiles", ItemStackCodecs.ITEM_STACK.listOf(), ItemStackCodecs.STREAM.listOf());
-    public static final ComponentType BUNDLE_CONTENTS = reg("bundle_contents", ItemStackCodecs.ITEM_STACK.listOf(), ItemStackCodecs.STREAM.listOf());
-    /** MobEffectInstance.equals 는 숨은 효과를 보지 않는다. */
-    public static final ComponentType POTION_CONTENTS_TYPE = reg("potion_contents", POTION_CONTENTS, POTION_CONTENTS_STREAM).equality(
-            (a, b) -> Val.same(withoutHidden(a), withoutHidden(b)), v -> Val.hash(withoutHidden(v)));
+    public static final ComponentType BUNDLE_CONTENTS = reg("bundle_contents",
+            ItemStackCodecs.ITEM_STACK.listOf().validate(org.domi.furnace.server.menu.BundleContents::weightFits, v -> "Excessive total bundle weight"),
+            ItemStackCodecs.STREAM.listOf().map(v -> {
+                if (!org.domi.furnace.server.menu.BundleContents.weightFits(v)) throw new CodecException("Excessive total bundle weight");
+                return v;
+            }, v -> v));
+    /** PotionContents.customEffects 는 복사본을 내고 복사본에는 숨은 효과가 없다 — 저장·전송·비교·쓰기 어디에도 나오지 않으므로 정규 값에서 뺀다. */
+    public static final ComponentType POTION_CONTENTS_TYPE = reg("potion_contents", POTION_CONTENTS.post(DataComponents::withoutHidden),
+            POTION_CONTENTS_STREAM.map(DataComponents::withoutHidden, v -> v));
 
     private static Object withoutHidden(Object potion) {
         Map<String, Object> m = Val.map(potion);
@@ -598,7 +604,7 @@ public final class DataComponents {
     public static final ComponentType BLOCK_STATE = reg("block_state", PCodec.map(PCodec.STRING, PCodec.STRING),
             NCodec.map(NCodec.STRING, NCodec.STRING, Integer.MAX_VALUE));
     public static final ComponentType BEES = reg("bees", BEE.listOf(), BEE_STREAM.listOf());
-    /** 열쇠 조건(ItemPredicate). 값은 읽은 모양 그대로 둔다. TODO(1.21.3 아이템 묶음): 술어로 읽어 검사하고 상자 잠금에 쓴다. */
-    public static final ComponentType LOCK = reg("lock", PCodec.COMPOUND, null);
+    /** 열쇠 조건(ItemPredicate, {@link LockCode}). */
+    public static final ComponentType LOCK = reg("lock", ItemPredicates.CODEC, null);
     public static final ComponentType CONTAINER_LOOT = reg("container_loot", SEEDED_LOOT, null);
 }

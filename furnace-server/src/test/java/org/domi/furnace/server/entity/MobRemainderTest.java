@@ -131,7 +131,7 @@ class MobRemainderTest {
         var fox = new Fox(level, level.nextEntityId());
         fox.moveTo(0.5, -60.0, 0.5, 0, 0);
         level.addFreshEntity(fox);
-        ItemStack rest = fox.finishEating(B.stack("minecraft:golden_apple", 2));
+        ItemStack rest = MobItemUse.finish(fox, B.stack("minecraft:golden_apple", 2));
         assertEquals(1, rest.count());
         assertTrue(fox.hasEffect(MobEffect.REGENERATION), "확률 1.0 효과는 반드시 걸린다");
         assertTrue(fox.hasEffect(MobEffect.ABSORPTION));

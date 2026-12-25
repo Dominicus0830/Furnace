@@ -55,7 +55,7 @@ public final class NmsWorldgen {
             NmsMappedRegistry<PlacedFeature> pf = new NmsMappedRegistry<>(Registries.PLACED_FEATURE);
             for (Map.Entry<String, String> e : g.worldgen("minecraft:worldgen/placed_feature").entrySet()) {
                 String id = e.getKey();
-                Holder<ConfiguredFeature<?, ?>> target = e.getValue().isEmpty() ? null : cf.getHolder(ResourceLocation.parse(e.getValue())).orElse(null);
+                Holder<ConfiguredFeature<?, ?>> target = e.getValue().isEmpty() ? null : cf.get(ResourceLocation.parse(e.getValue())).orElse(null);
                 if (target == null) {   // 설정된 지형지물을 바로 적은 배치된 지형지물
                     JsonElement f = json(g, PLACED, id).get("feature");
                     target = f != null && f.isJsonObject() ? Holder.direct(inlineConfigured(f.getAsJsonObject()))
@@ -118,11 +118,11 @@ public final class NmsWorldgen {
             Registry<net.minecraft.world.level.biome.Biome> registry = NmsBiomes.registry();
             HolderSet<net.minecraft.world.level.biome.Biome> biomes;
             if (b.isJsonPrimitive() && b.getAsString().startsWith("#")) {
-                biomes = registry.getOrCreateTag(net.minecraft.tags.TagKey.create(Registries.BIOME, ResourceLocation.parse(b.getAsString().substring(1))));
+                biomes = NmsMappedRegistry.tagForRegistration(registry, net.minecraft.tags.TagKey.create(Registries.BIOME, ResourceLocation.parse(b.getAsString().substring(1))));
             } else {
                 java.util.List<Holder<net.minecraft.world.level.biome.Biome>> holders = new java.util.ArrayList<>();
                 for (JsonElement e : b.isJsonArray() ? b.getAsJsonArray() : single(b)) {
-                    holders.add(registry.getHolder(ResourceLocation.parse(e.getAsString())).orElseThrow(() -> new IllegalArgumentException("unknown biome " + e)));
+                    holders.add(registry.get(ResourceLocation.parse(e.getAsString())).orElseThrow(() -> new IllegalArgumentException("unknown biome " + e)));
                 }
                 biomes = HolderSet.direct(holders);
             }
@@ -249,7 +249,7 @@ public final class NmsWorldgen {
             for (JsonElement f : step.isJsonArray() ? step.getAsJsonArray() : single(step)) {
                 if (f.isJsonPrimitive()) {
                     String id = f.getAsString();
-                    holders.add(placed.getHolder(ResourceLocation.parse(id)).orElseThrow(
+                    holders.add(placed.get(ResourceLocation.parse(id)).orElseThrow(
                             () -> new UnsupportedNmsCall("Biome#getGenerationSettings(" + biome + ")", "unknown placed feature " + id)));
                 } else {
                     holders.add(Holder.direct(inlinePlaced(f.getAsJsonObject())));
@@ -269,12 +269,12 @@ public final class NmsWorldgen {
         return new LazyHolderSet<>("Biome#getGenerationSettings(" + biome + ").carvers", () -> {
             var registry = configuredCarvers();
             if (v.isJsonPrimitive() && v.getAsString().startsWith("#")) {
-                return registry.getOrCreateTag(net.minecraft.tags.TagKey.create(Registries.CONFIGURED_CARVER, ResourceLocation.parse(v.getAsString().substring(1))));
+                return NmsMappedRegistry.tagForRegistration(registry, net.minecraft.tags.TagKey.create(Registries.CONFIGURED_CARVER, ResourceLocation.parse(v.getAsString().substring(1))));
             }
             java.util.List<Holder<ConfiguredWorldCarver<?>>> holders = new java.util.ArrayList<>();
             for (JsonElement id : v.isJsonArray() ? v.getAsJsonArray() : single(v)) {
                 holders.add(id.isJsonPrimitive()
-                        ? registry.getHolder(ResourceLocation.parse(id.getAsString())).orElseThrow(() -> new IllegalArgumentException("unknown carver " + id))
+                        ? registry.get(ResourceLocation.parse(id.getAsString())).orElseThrow(() -> new IllegalArgumentException("unknown carver " + id))
                         : Holder.direct(NmsWorldgenJson.carver(id.getAsJsonObject())));
             }
             return HolderSet.direct(holders);
@@ -288,7 +288,7 @@ public final class NmsWorldgen {
     private static PlacedFeature inlinePlaced(JsonObject json) {
         JsonElement f = json.get("feature");
         Holder<ConfiguredFeature<?, ?>> target = f.isJsonPrimitive()
-                ? configuredFeatures().getHolder(ResourceLocation.parse(f.getAsString())).map(h -> (Holder<ConfiguredFeature<?, ?>>) h).orElse(null)
+                ? configuredFeatures().get(ResourceLocation.parse(f.getAsString())).map(h -> (Holder<ConfiguredFeature<?, ?>>) h).orElse(null)
                 : Holder.direct(inlineConfigured(f.getAsJsonObject()));
         if (target == null) throw new IllegalArgumentException("unknown configured feature " + f);
         JsonArray placement = json.has("placement") ? json.getAsJsonArray("placement") : new JsonArray();
@@ -341,7 +341,7 @@ public final class NmsWorldgen {
     private static Holder<PlacedFeature> placedHolder(JsonElement e) {
         if (e.isJsonPrimitive()) {
             String id = e.getAsString();
-            return placedFeatures().getHolder(ResourceLocation.parse(id)).map(h -> (Holder<PlacedFeature>) h)
+            return placedFeatures().get(ResourceLocation.parse(id)).map(h -> (Holder<PlacedFeature>) h)
                     .orElseThrow(() -> new IllegalArgumentException("unknown placed feature " + id));
         }
         return Holder.direct(inlinePlaced(e.getAsJsonObject()));
@@ -350,7 +350,7 @@ public final class NmsWorldgen {
     /** 하위 배치된 지형지물 묶음(바닐라 PlacedFeature.LIST_CODEC: 태그 "#…", 목록, 하나). */
     private static HolderSet<PlacedFeature> placedSet(JsonElement e) {
         if (e.isJsonPrimitive() && e.getAsString().startsWith("#")) {
-            return placedFeatures().getOrCreateTag(net.minecraft.tags.TagKey.create(Registries.PLACED_FEATURE, ResourceLocation.parse(e.getAsString().substring(1))));
+            return NmsMappedRegistry.tagForRegistration(placedFeatures(), net.minecraft.tags.TagKey.create(Registries.PLACED_FEATURE, ResourceLocation.parse(e.getAsString().substring(1))));
         }
         java.util.List<Holder<PlacedFeature>> holders = new java.util.ArrayList<>();
         for (JsonElement x : e.isJsonArray() ? e.getAsJsonArray() : single(e)) holders.add(placedHolder(x));
@@ -468,6 +468,18 @@ public final class NmsWorldgen {
 
         @Override
         public int size() { return value().size(); }
+
+        @Override
+        public boolean isBound() { return value().isBound(); }
+
+        @Override
+        public com.mojang.datafixers.util.Either<net.minecraft.tags.TagKey<T>, java.util.List<Holder<T>>> unwrap() { return value().unwrap(); }
+
+        @Override
+        public java.util.Optional<Holder<T>> getRandomElement(net.minecraft.util.RandomSource random) { return value().getRandomElement(random); }
+
+        @Override
+        public boolean canSerializeIn(net.minecraft.core.HolderOwner<T> owner) { return value().canSerializeIn(owner); }
 
         @Override
         public Holder<T> get(int index) { return value().get(index); }

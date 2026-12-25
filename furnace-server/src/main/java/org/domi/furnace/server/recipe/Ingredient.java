@@ -1,14 +1,16 @@
-// 레시피 재료(바닐라 Ingredient) — 아이템/태그 값들의 목록. 네트워크로는 펼친 아이템 목록(중복 유지, 값 순서·태그 순서).
+// 레시피 재료(바닐라 Ingredient) — 아이템/태그 값들의 목록.
 package org.domi.furnace.server.recipe;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Arrays;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.net.io.Types;
 
 @VanillaPort("net.minecraft.world.item.crafting.Ingredient")
 public final class Ingredient {
@@ -68,6 +70,18 @@ public final class Ingredient {
         for (ItemStack e : exact) if (e.itemId() == stack.itemId() && e.patch().equals(stack.patch())) { base = true; break; }
         if (!base) base = !values.isEmpty() && Arrays.binarySearch(sorted(ctx), stack.itemId()) >= 0;
         return base && (filter == null || filter.test().test(stack));
+    }
+
+    /** 바닐라 Ingredient.CONTENTS_STREAM_CODEC(HolderSet): 태그 하나면 0 + 태그 이름, 아니면 (개수 + 1) + 아이템 번호. */
+    void writeContents(ByteBuf buf, RecipeContext ctx) {
+        if (values.size() == 1 && values.get(0).tag() && exact.isEmpty()) {
+            Types.writeVarInt(buf, 0);
+            Types.writeString(buf, values.get(0).id().toString());
+            return;
+        }
+        int[] ids = itemIds(ctx);
+        Types.writeVarInt(buf, ids.length + 1);
+        for (int id : ids) Types.writeVarInt(buf, id);
     }
 
     private int[] sorted(RecipeContext ctx) {

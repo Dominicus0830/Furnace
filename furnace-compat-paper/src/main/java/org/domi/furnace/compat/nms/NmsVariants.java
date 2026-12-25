@@ -99,12 +99,15 @@ public final class NmsVariants {
             for (String id : ids) {
                 var d = regs.paintingVariant(id).orElseThrow(() -> new IllegalStateException("the server has no definition for painting variant " + id));
                 r.add(ResourceLocation.parse(id), new PaintingVariant(d.width(), d.height(), ResourceLocation.parse(d.assetId()),
-                    java.util.Optional.empty(), java.util.Optional.empty())   // TODO(1.21.3 아이템 묶음): 제목·작가 — API PaintingVariant 가 아직 들지 않는다
-            );
+                        text(d.title()), text(d.author())));
             }
             paintings = new Synced<>(server, ids, r);
             return r;
         }
+    }
+
+    private static java.util.Optional<net.minecraft.network.chat.Component> text(org.domi.furnace.api.text.Text t) {
+        return t == null ? java.util.Optional.empty() : java.util.Optional.of(net.minecraft.network.chat.Component.Serializer.fromJson(t.toJson(), net.minecraft.core.RegistryAccess.SERVER));
     }
 
     /**
@@ -114,10 +117,10 @@ public final class NmsVariants {
     static HolderSet<Biome> biomes(java.util.List<String> set) {
         Registry<Biome> biomes = NmsBiomes.registry();
         if (set.size() == 1 && set.get(0).startsWith("#")) {
-            return biomes.getOrCreateTag(TagKey.create(Registries.BIOME, ResourceLocation.parse(set.get(0).substring(1))));
+            return NmsMappedRegistry.tagForRegistration(biomes, TagKey.create(Registries.BIOME, ResourceLocation.parse(set.get(0).substring(1))));
         }
         java.util.List<Holder<Biome>> out = new java.util.ArrayList<>(set.size());
-        for (String id : set) biomes.getHolder(ResourceLocation.parse(id)).ifPresent(out::add);
+        for (String id : set) biomes.get(ResourceLocation.parse(id)).ifPresent(out::add);
         return HolderSet.direct(out);
     }
 
@@ -141,7 +144,7 @@ public final class NmsVariants {
 
     /** 레지스트리 이름 → 등록된 손잡이(없는 이름이면 IllegalArgumentException). */
     public static <T> Holder<T> holder(Registry<T> registry, String name, String at) {
-        return registry.getHolder(ResourceLocation.parse(name)).<Holder<T>>map(h -> h)
+        return registry.get(ResourceLocation.parse(name)).<Holder<T>>map(h -> h)
                 .orElseThrow(() -> new IllegalArgumentException(at + ": no " + name + " in registry " + registry.key()));
     }
 }

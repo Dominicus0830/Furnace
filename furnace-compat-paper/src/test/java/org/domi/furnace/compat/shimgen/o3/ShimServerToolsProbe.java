@@ -187,10 +187,11 @@ public final class ShimServerToolsProbe {
         Path root = Files.createTempDirectory("furnace-tags");
         write(root, "data/probe/tags/item/gems.json", "{\"values\":[\"minecraft:diamond\",\"minecraft:emerald\"]}");
         write(root, "data/probe/tags/item/shiny.json", "{\"values\":[\"#probe:gems\",\"minecraft:gold_ingot\"]}");
-        Function<ResourceLocation, Optional<String>> find = id -> Optional.of(id.toString());
         Class<?> type = Class.forName("net.minecraft.tags.TagLoader");
-        Object loader = type.getConstructor(Function.class, String.class).newInstance(find, "tags/item");
-        Map<?, ?> built = (Map<?, ?>) call(type, loader, "loadAndBuild", folderManager(root), null);
+        Class<?> lookup = Class.forName("net.minecraft.tags.TagLoader$ElementLookup");
+        Object find = java.lang.reflect.Proxy.newProxyInstance(lookup.getClassLoader(), new Class<?>[] {lookup}, (self, m, a) -> Optional.of(a[0].toString()));
+        Object loader = type.getConstructor(lookup, String.class).newInstance(find, "tags/item");
+        Map<?, ?> built = (Map<?, ?>) call(type, loader, "build", call(type, loader, "load", folderManager(root)), null);
         Map<String, TreeSet<String>> seen = new TreeMap<>();
         built.forEach((k, v) -> { TreeSet<String> s = new TreeSet<>(); ((Collection<?>) v).forEach(x -> s.add(x.toString())); seen.put(k.toString(), s); });
         check("tags", "{probe:gems=[minecraft:diamond, minecraft:emerald], probe:shiny=[minecraft:diamond, minecraft:emerald, minecraft:gold_ingot]}", seen.toString());
@@ -206,7 +207,7 @@ public final class ShimServerToolsProbe {
         check("the holder comes back", "probe:second", manager.registerForHolderWithListeners(registry, ResourceLocation.parse("probe:second"), "two").key().location().toString());
         manager.runFreezeListeners(key, null);
         registry.freeze();
-        check("registered", "one two", registry.get(ResourceLocation.parse("minecraft:first")) + " " + registry.get(ResourceLocation.parse("probe:second")));
+        check("registered", "one two", registry.getValue(ResourceLocation.parse("minecraft:first")) + " " + registry.getValue(ResourceLocation.parse("probe:second")));
     }
 
     // ---- 서버·연결의 작은 것들

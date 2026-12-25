@@ -42,7 +42,7 @@ public class CactusBlock extends BlockBehavior {
                     if (!B.grow(level, above, defaultState(), 3)) return;   // 플러그인 BlockGrowEvent 취소
                     int reset = AGE.withInt(state, 0);
                     level.setBlock(pos, reset, 4);
-                    level.neighborChanged(reset, above, block, pos, false);
+                    level.neighborChanged(reset, above, block, null, false);
                 } else {
                     level.setBlock(pos, AGE.withInt(state, age + 1), 4);
                 }

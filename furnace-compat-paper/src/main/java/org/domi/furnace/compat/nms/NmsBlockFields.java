@@ -54,11 +54,11 @@ public final class NmsBlockFields {
         return (BlockBehaviour.OffsetFunction) NmsBlockBehaviourProperties.field(properties(self.getBlock()), "offsetFunction");
     }
 
-    /** 바닐라 BlockBehaviour.drops: 드롭 표 열쇠(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty = BuiltInLootTables.EMPTY). */
-    public static net.minecraft.resources.ResourceKey<?> drops(BlockBehaviour self) {
+    /** 바닐라 BlockBehaviour.drops: 드롭 표 열쇠(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty 라 빈 값). */
+    public static java.util.Optional<net.minecraft.resources.ResourceKey<?>> drops(BlockBehaviour self) {
         String id = NmsBlockStates.bridge().blockLootTable(stateId(self));
         if (id == null) throw new IllegalStateException("no loot table for " + self);
-        return lootTable(id);
+        return id.equals("minecraft:empty") ? java.util.Optional.empty() : java.util.Optional.of(lootTable(id));
     }
 
     /** 전리품 표 열쇠. Registries.LOOT_TABLE 은 껍데기 멤버라 손 코드가 이름으로 못 부른다 — 열쇠는 내부 표로 같은 객체가 된다. */
@@ -279,7 +279,7 @@ public final class NmsBlockFields {
         String id = NmsBlockStates.bridge().blockEntityType(stateId(self));
         if (id == null) throw new IllegalStateException("chest block without a block entity: " + self);
         net.minecraft.world.level.block.entity.BlockEntityType<?> t =
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(id));
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(net.minecraft.resources.ResourceLocation.parse(id));
         return () -> t;
     }
 
@@ -411,8 +411,8 @@ public final class NmsBlockFields {
                 var c = (net.minecraft.world.level.block.SoundType) f.get(null);
                 if (c == null) continue;
                 // 서버 표와 같은 꼴(float 의 문자열 + 소리 이름). 같은 꼴 상수가 둘이면 앞 선언(바닐라 블록이 쓰는 쪽은 정답기가 확인)
-                m.putIfAbsent(c.getVolume() + " " + c.getPitch() + " " + c.getBreakSound().getLocation() + " " + c.getStepSound().getLocation() + " "
-                        + c.getPlaceSound().getLocation() + " " + c.getHitSound().getLocation() + " " + c.getFallSound().getLocation(), c);
+                m.putIfAbsent(c.getVolume() + " " + c.getPitch() + " " + c.getBreakSound().location() + " " + c.getStepSound().location() + " "
+                        + c.getPlaceSound().location() + " " + c.getHitSound().location() + " " + c.getFallSound().location(), c);
             } catch (IllegalAccessException e) {
                 throw new IllegalStateException(e);
             }
@@ -499,7 +499,7 @@ public final class NmsBlockFields {
             String id = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/id");
             if (id == null) break;
             String d = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/duration");
-            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse(id))
+            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(net.minecraft.resources.ResourceLocation.parse(id))
                     .orElseThrow(() -> new IllegalStateException("unknown effect " + id + " of " + self));
             out.add(new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(effect, d == null ? 160 : Integer.parseInt(d)));
         }

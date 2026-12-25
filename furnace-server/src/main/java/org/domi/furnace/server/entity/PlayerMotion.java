@@ -138,6 +138,12 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
+    /** 이동 패킷의 옆 막힘 깃발로 덮어쓴다. */
+    void horizontalCollision(boolean horizontal) {
+        horizontalCollision = horizontal;
+        publish();
+    }
+
     /** 마지막 move 의 세로 충돌(주인 스레드 값). */
     public boolean verticalCollision() { return verticalCollision; }
 
@@ -241,8 +247,7 @@ public final class PlayerMotion implements MotionBody {
 
     /**
      * 플레이어 region 틱 한 번의 서버 물리: baseTick 의 유체 밀기 → aiStep 의 속도 부분 → Player.travel. 자리는 그림자에서만 움직이고
-     * 플레이어 자리는 그대로다(바닐라 {@code absMoveTo(firstGood…)} 와 같은 결과). 탈것 탄 동안은 속도가 0(Player.rideTick),
-     * 겉날개 비행 중에는 {@link ElytraFlight} 가 굴리는 속도를 이어받는다(겉날개 합치기는 별도 커밋).
+     * 플레이어 자리는 그대로다(바닐라 {@code absMoveTo(firstGood…)} 와 같은 결과). 탈것 탄 동안은 속도가 0(Player.rideTick).
      */
     public void tick(ChunkLevel lvl) {
         oldX = p.x();   // 바닐라 baseTick 맨 앞의 setOldPosAndRot: 이 틱이 시작할 때의 자리
@@ -250,26 +255,12 @@ public final class PlayerMotion implements MotionBody {
         oldZ = p.z();
         oldYaw = p.yaw();
         oldPitch = p.pitch();
-        shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
+        shadowMoved = false;   // 조기 반환(차량·관전자)에서도 낡은 그림자 자리를 남기지 않는다
         honeySlidePos = null;
         try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
-                return;
-            }
-            if (p.isFallFlying()) {
-                if (p.wasTouchingWater) {   // 물 분기가 겉날개 분기를 가린다 — 이동 패킷 변위로 이어 간다(ElytraFlight.tick 이 flyV 에 옮겨 둠)
-                    vx = p.flyVx;
-                    vy = p.flyVy;
-                    vz = p.flyVz;
-                    return;
-                }
-                level = lvl;
-                if (lvl == null) return;
-                sx = p.x();
-                sy = p.y();
-                sz = p.z();
-                elytraBody();
+                stuckX = stuckY = stuckZ = 0.0;   // 탄 동안의 서버 move 가 끼임을 쓰고 지운다
                 return;
             }
             level = lvl;
@@ -281,70 +272,10 @@ public final class PlayerMotion implements MotionBody {
             if (spectator && touchingUnloadedChunk()) return;
             baseTickFluids();
             aiStepAndTravel();
+            effectsFromBlocks();
         } finally {
             level = null;   // 월드를 내릴 때 붙잡지 않는다
             publish();
-        }
-    }
-
-    /** ElytraFlight.travel 이 부르는 단독 진입(시험·겉날개 한 걸음). */
-    public void elytraTravel(ChunkLevel lvl) {
-        shadowMoved = false;
-        honeySlidePos = null;
-        try {
-            level = lvl;
-            sx = p.x();
-            sy = p.y();
-            sz = p.z();
-            elytraBody();
-        } finally {
-            level = null;
-            publish();
-        }
-    }
-
-    /**
-     * LivingEntity.travel 의 겉날개 분기(서버 몫): 낙하 거리 보정 → 활강 공식 → move(SELF)(걸어 오르기·블록 속도 계수·끼임·칸 안 효과까지 같은 move) →
-     * 운동에너지 피해(fly_into_wall) → 땅이면 해제. 속도는 Player.flyV* 와 이어진다(로켓·넉백·이동 검증이 읽는다).
-     */
-    private void elytraBody() {
-        // aiStep: 0.003 미만 축은 0
-        vx = Math.abs(p.flyVx) < 0.003 ? 0.0 : p.flyVx;
-        vy = Math.abs(p.flyVy) < 0.003 ? 0.0 : p.flyVy;
-        vz = Math.abs(p.flyVz) < 0.003 ? 0.0 : p.flyVz;
-        double vyBefore = vy;
-        double gravity = org.domi.furnace.server.entity.ElytraFlight.GRAVITY;
-        if (vy <= 0.0 && p.vitals().hasEffect(MobEffect.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
-        p.vitals().checkSlowFallDistance(vy);   // Entity.checkSlowFallDistance
-        double[] look = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-        double speedBefore = Math.sqrt(vx * vx + vz * vz);
-        double[] v = org.domi.furnace.server.entity.ElytraFlight.glide(vx, vy, vz, look[0], look[1], look[2], p.pitch(), gravity);
-        vx = v[0];
-        vy = v[1];
-        vz = v[2];
-        moveSelf(vx, vy, vz);
-        p.flyVx = vx;
-        p.flyVy = vy;
-        p.flyVz = vz;
-        if (horizontalCollision) {
-            double speedAfter = Math.sqrt(vx * vx + vz * vz);
-            float dmg = org.domi.furnace.server.entity.ElytraFlight.crashDamage(speedBefore, speedAfter);
-            if (dmg > 0.0F) {
-                org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, level, (int) dmg > 4 ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall", 1.0F, 1.0F);
-                p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("fly_into_wall"), dmg);
-            }
-        }
-        if (onGround && (!p.isFallFlying() || org.domi.furnace.server.entity.ElytraFlight.toggleGlide(p, false))) {   // Paper LivingEntity.travel: 깃발이 켜져 있을 때만 이벤트
-            p.setFallFlying(false);
-            p.fallFlyTicks = 0;
-        }
-        if (p.vitals().isFlying() && p.vehicle() == null) {   // Player.travel 의 창조 비행 갈래: super.travel(겉날개 포함)을 한 번 돈 뒤 y 속도를 비행값으로 되돌리고 공유 플래그 7 을 끈다
-            vy = vyBefore * 0.6;
-            p.flyVy = vy;
-            if (!p.isFallFlying() || org.domi.furnace.server.entity.ElytraFlight.toggleGlide(p, false)) {   // Paper Player.travel: 취소하면 깃발을 안 끈다
-                p.setFallFlying(false);
-                p.fallFlyTicks = 0;
-            }
         }
     }
 
@@ -509,7 +440,6 @@ public final class PlayerMotion implements MotionBody {
         shadowX = nx;
         shadowY = ny;
         shadowZ = nz;
-        insideBlocksShadow();
     }
 
     /**
@@ -536,56 +466,57 @@ public final class PlayerMotion implements MotionBody {
     /** 예약된 끼임 배수(시험용, 0 이면 없음). */
     double[] stuckMultiplier() { return new double[] {stuckX, stuckY, stuckZ}; }
 
-    private void makeStuckInBlock(double mx, double my, double mz) {
+    /** Player.makeStuckInBlock: 날고 있으면 끼지 않는다. 충격 맥락은 어느 쪽이든 유예가 끝났으면 지운다. */
+    private void makeStuckInBlock(boolean flying, double mx, double my, double mz) {
+        p.vitals().tryResetCurrentImpulseContext();
+        if (flying) return;
+        p.vitals().resetFallDistance();
         stuckX = mx;
         stuckY = my;
         stuckZ = mz;
     }
 
+    /** aiStep 의 travel 뒤 applyEffectsFromBlocks — 중력·마찰까지 끝난 속도에 건다. 서버 move 가 없었으면 할 일이 없다. */
+    private void effectsFromBlocks() { if (shadowMoved) insideBlocksShadow(); }
+
     /**
-     * Entity.checkInsideBlocks 의 속도에 닿는 효과를 그림자 자리에서(바닐라 서버 travel 의 move 가 두 번째로 도는 칸 순회).
-     * 거미줄·가루눈·달콤한 열매 덤불의 끼임 배수(다음 move 앞), 거품 기둥의 세로 속도, 꿀 미끄럼의 세로 속도(-0.05).
-     * 피해·소리·입자·진행 과제·통계·불은 클라이언트 move 쪽 순회가 이미 하며 여기서는 하지 않는다(두 번 세지 않게 — 다음 단계에서 옮긴다).
-     * 실제 자리·낙하 거리는 건드리지 않는다.
+     * 지나간 칸의 효과 가운데 속도에 닿는 것을 그림자 자리에서(바닐라 서버 aiStep 이 travel 뒤에 도는 칸 순회).
+     * 거미줄·가루눈·달콤한 열매 덤불의 끼임 배수(다음 move 앞), 거품 기둥의 세로 속도, 꿀 미끄럼의 세로 속도(-0.05)와 낙하 거리.
+     * 피해·소리·입자·진행 과제·통계·불은 Region 이 같은 길을 한 번 더 돌며 한다. 실제 자리는 건드리지 않는다.
      */
     private void insideBlocksShadow() {
-        var bb = box();   // 실제 몸 상자(죽거나 잠든 플레이어는 폭 0.2F) — 바닐라 getBoundingBox 의 1e-7 안쪽
-        int x0 = Entity.floor(bb.minX() + 1.0E-7), x1 = Entity.floor(bb.maxX() - 1.0E-7);
-        int y0 = Entity.floor(bb.minY() + 1.0E-7), y1 = Entity.floor(bb.maxY() - 1.0E-7);
-        int z0 = Entity.floor(bb.minZ() + 1.0E-7), z1 = Entity.floor(bb.maxZ() - 1.0E-7);
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return;
-        boolean slid = false;
         int feet = level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz)));   // getInBlockState
         inBlockState = feet;
-        for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
-            var pos = new Pos(bx, by, bz);
-            int st = level.getBlockState(pos);
+        boolean flying = p.vitals().isFlying();   // 날고 있으면 끼지도 끌리지도 않는다(거품 입자는 그대로)
+        p.passedBlocks.walk(level, box(), p.x(), p.y(), p.z(), sx, sy, sz, (pos, st) -> {
             var beh = B.behavior(st);
             if (beh instanceof WebBlock) {
-                if (p.vitals().hasEffect(MobEffect.WEAVING)) makeStuckInBlock(WebBlock.WEAVING_XZ, WebBlock.WEAVING_Y, WebBlock.WEAVING_XZ);
-                else makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
+                if (p.vitals().hasEffect(MobEffect.WEAVING)) makeStuckInBlock(flying, WebBlock.WEAVING_XZ, WebBlock.WEAVING_Y, WebBlock.WEAVING_XZ);
+                else makeStuckInBlock(flying, WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
             } else if (beh instanceof SweetBerryBushBlock) {
-                makeStuckInBlock(SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
+                makeStuckInBlock(flying, SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
             } else if (beh instanceof PowderSnowBlock) {
-                if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
+                if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(flying, PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
             } else if (beh instanceof BubbleColumnBlock) {
                 boolean drag = BubbleColumnBlock.isDrag(st);
                 if (B.isAir(level.getBlockState(pos.above()))) {
-                    vy = BubbleColumnBlock.aboveVy(drag, vy);
+                    if (!flying) vy = BubbleColumnBlock.aboveVy(drag, vy);
                     BubbleColumnBlock.aboveParticleDraws(level);
-                } else {
+                } else if (!flying) {
                     vy = BubbleColumnBlock.insideVy(drag, vy);
+                    p.vitals().resetFallDistance();
                 }
-            } else if (!slid && beh instanceof HoneyBlock
+            } else if (honeySlidePos == null && beh instanceof HoneyBlock
                     && HoneyBlock.isSlidingDown(pos, onGround, sx, sy, sz, vy, p.bbWidth())) {
-                slid = true;
-                honeySlidePos = pos;   // 첫 칸이 vy 를 -0.05 로 묶어 다음 칸은 미끄러짐 판정이 거짓
+                honeySlidePos = pos;   // 첫 칸이 vy 를 묶어 다음 칸은 미끄러짐 판정이 거짓
                 double f = HoneyBlock.slideScale(vy);
                 vx *= f;
-                vy = -0.05;
+                vy = HoneyBlock.SLIDE_VY;
                 vz *= f;
+                p.vitals().resetFallDistance();
             }
-        }
+            return true;
+        });
     }
 
     /**
@@ -654,6 +585,7 @@ public final class PlayerMotion implements MotionBody {
     @Override public ChunkLevel level() { return level; }
     @Override public double y() { return sy; }
     @Override public float yRot() { return p.yaw(); }
+    @Override public float xRot() { return p.pitch(); }
     @Override public double vx() { return vx; }
     @Override public double vy() { return vy; }
     @Override public double vz() { return vz; }
@@ -678,6 +610,12 @@ public final class PlayerMotion implements MotionBody {
     @Override public boolean hasEffect(MobEffect e) { return p.vitals().hasEffect(e); }
     @Override public MobEffectInstance getEffect(MobEffect e) { return p.vitals().getEffect(e); }
     @Override public boolean isNoGravity() { return false; }
+    @Override public boolean isFallFlying() { return p.isFallFlying(); }
+    @Override public boolean isFlyingAnimal() { return false; }
+    @Override public void hitWallFallFlying(float damage) {
+        Shields.playSoundExceptSelf(p, level, (int) damage > 4 ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall", 1.0F, 1.0F);
+        p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("fly_into_wall"), damage);
+    }
     @Override public boolean shouldDiscardFriction() { return p.vitals().frictionState() == 1; }   // Paper: !state.toBooleanOrElse(true)
 
     /** LivingEntity.isSuppressingSlidingDownLadder(웅크림) — handleOnClimbable 에서 플레이어만, 비계 칸이면 제외. */

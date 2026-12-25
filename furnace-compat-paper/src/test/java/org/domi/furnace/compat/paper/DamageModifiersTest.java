@@ -153,6 +153,7 @@ class DamageModifiersTest {
     @Test
     void modifierEnumOrderMatchesTheServerSlots() {
         assertEquals(DamagePreview.BASE, DamageModifier.BASE.ordinal());
+        assertEquals(DamagePreview.INVULNERABILITY_REDUCTION, DamageModifier.INVULNERABILITY_REDUCTION.ordinal());
         assertEquals(DamagePreview.FREEZING, DamageModifier.FREEZING.ordinal());
         assertEquals(DamagePreview.HARD_HAT, DamageModifier.HARD_HAT.ordinal());
         assertEquals(DamagePreview.BLOCKING, DamageModifier.BLOCKING.ordinal());

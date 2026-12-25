@@ -28,8 +28,7 @@ public class InventoryMenu extends AbstractContainerMenu implements RecipeBookMe
         addSlot(new ResultSlot(owner, craftSlots, resultSlots, 0));
         for (int i = 0; i < 4; i++) addSlot(new Slot(craftSlots, i));
         for (int i = 0; i < 4; i++) addSlot(new ArmorSlot(inventory, 39 - i, ARMOR_ORDER[i], owner));
-        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col + (row + 1) * 9));
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col));
+        addStandardInventorySlots(inventory);
         addSlot(new Slot(inventory, 40) {   // 왼손 칸: 바닐라 InventoryMenu 의 setByPlayer → onEquipItem(OFFHAND)
             @Override public void setByPlayer(ItemStack newStack, ItemStack oldStack) {
                 owner.onEquipItem(EquipSlot.OFFHAND, oldStack, newStack);

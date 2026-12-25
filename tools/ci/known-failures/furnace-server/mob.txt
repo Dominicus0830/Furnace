@@ -1,5 +1,3 @@
-org.domi.furnace.server.block.SpawnDiscardTest#discardRulesMatchVanillaClassHierarchy
-org.domi.furnace.server.entity.MobRemainderTest#foxEatingAppliesFoodEffectsAndConsumesOne
 org.domi.furnace.server.scene.SceneLibraryTest#activation
 org.domi.furnace.server.scene.SceneLibraryTest#activationOffMatchesOnUntilImmunityEndsThenDiffers
 org.domi.furnace.server.scene.SceneLibraryTest#chase

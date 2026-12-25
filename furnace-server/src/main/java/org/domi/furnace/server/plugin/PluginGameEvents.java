@@ -1170,10 +1170,10 @@ public final class PluginGameEvents implements GameEvents {
     public boolean wantsBlockLockCheck() { return wBlockLockCheck.on(); }
 
     @Override
-    public org.domi.furnace.api.event.block.BlockLockCheckEvent blockLockCheck(Player p, String world, org.domi.furnace.server.block.Pos pos, String lock,
+    public org.domi.furnace.api.event.block.BlockLockCheckEvent blockLockCheck(Player p, String world, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.item.LockCode lock,
             ItemStack heldKey, org.domi.furnace.api.text.Text lockedMessage, org.domi.furnace.api.audience.Sound lockedSound) {
         if (!wBlockLockCheck.on()) return null;
-        return bus().call(new org.domi.furnace.api.event.block.BlockLockCheckEvent(world, new BlockPos(pos.x(), pos.y(), pos.z()), host.player(p), lock,
+        return bus().call(new org.domi.furnace.api.event.block.BlockLockCheckEvent(world, new BlockPos(pos.x(), pos.y(), pos.z()), host.player(p), lock != null, lock == null ? null : lock.keyName(),
                 ApiConvert.item(heldKey, items()), lockedMessage, lockedSound));
     }
 
@@ -1560,6 +1560,9 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public void playerInput(Player p, int keys) { bus().call(new org.domi.furnace.api.event.player.PlayerInputEvent(host.player(p), keys)); }
+
+    @Override
     public boolean playerItemHeld(Player p, int previous, int next) {
         if (!wPlayerItemHeld.on()) return true;
         return !bus().call(new PlayerItemHeldEvent(host.player(p), previous, next)).isCancelled();
@@ -1798,6 +1801,12 @@ public final class PluginGameEvents implements GameEvents {
     public boolean playerToggleGlide(Player p, boolean gliding) {
         if (!wToggleGlide.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.entity.EntityToggleGlideEvent(host.player(p), gliding)).isCancelled();
+    }
+
+    @Override
+    public boolean entityToggleGlide(Entity e, boolean gliding) {
+        if (!wToggleGlide.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityToggleGlideEvent(EntityHandle.of(host, e), gliding)).isCancelled();
     }
 
     @Override

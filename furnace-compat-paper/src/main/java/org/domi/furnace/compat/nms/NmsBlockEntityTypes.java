@@ -20,7 +20,7 @@ public final class NmsBlockEntityTypes {
 
     /** 이름 → 종류(모르면 IllegalArgumentException — 어디서 왔는지 at 에 적는다). */
     public static BlockEntityType<?> byName(String name, String at) {
-        BlockEntityType<?> t = mapped().get(ResourceLocation.parse(name));
+        BlockEntityType<?> t = mapped().getValue(ResourceLocation.parse(name));
         if (t == null) throw new IllegalArgumentException(at + " is an unknown block entity type: " + name);
         return t;
     }

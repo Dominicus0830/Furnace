@@ -40,4 +40,5 @@ public interface DamageTypeTags {
     TagKey<DamageType> BURN_FROM_STEPPING = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.withDefaultNamespace("burn_from_stepping"));
     TagKey<DamageType> PANIC_CAUSES = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.withDefaultNamespace("panic_causes"));
     TagKey<DamageType> PANIC_ENVIRONMENTAL_CAUSES = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.withDefaultNamespace("panic_environmental_causes"));
+    TagKey<DamageType> IS_MACE_SMASH = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.withDefaultNamespace("mace_smash"));
 }

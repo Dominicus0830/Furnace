@@ -1,5 +1,0 @@
-org.domi.furnace.server.command.ConsoleCommandsTest#timeWeatherDifficultyGamerule
-org.domi.furnace.server.command.VanillaCommandTreeTest#implementedCommandsMatchVanillaTree
-org.domi.furnace.server.command.exec.ScheduleTest#functionTagsRunEachFunctionAndAreNamedWithHash
-org.domi.furnace.server.data.DynamicRegistriesTest#clientsWithoutTheCorePackGetTheSameFullDataAsPaper
-org.domi.furnace.server.plugin.GameRegistriesBuiltInTest#builtInListsFollowVanillaProtocolOrder

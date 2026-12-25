@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -41,7 +42,7 @@ public final class ShimNavProbe {
     }
 
     static Mob spawn(EntityType<?> type, double dx) {
-        Mob m = (Mob) type.create(level);
+        Mob m = (Mob) type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) throw new IllegalStateException("not added: " + type);
         return m;

@@ -15,13 +15,13 @@ import org.domi.furnace.server.block.ChunkLevel;
  * @param redirect     이벤트가 바꾼 값으로 다시 만든 계획(exit 가 null 이면 null)
  */
 public record PortalTravel(String targetDimension, int centerX, int centerZ, int searchRadius, int createRadius,
-                           Function<ChunkLevel, DimensionTransition> complete, Exit exit, Function<Exit, PortalTravel> redirect) {
+                           Function<ChunkLevel, TeleportTransition> complete, Exit exit, Function<Exit, PortalTravel> redirect) {
 
     /** 차원문 이벤트가 보고 바꾸는 값(Paper CraftPortalEvent): 도착 월드·위치·회전, 지옥문 찾기 반경, 새로 만들어도 되는가, 만들기 반경. */
     public record Exit(String dimension, double x, double y, double z, float yaw, float pitch, int searchRadius, boolean canCreate, int creationRadius) {}
 
     public PortalTravel(String targetDimension, int centerX, int centerZ, int searchRadius, int createRadius,
-                        Function<ChunkLevel, DimensionTransition> complete) {
+                        Function<ChunkLevel, TeleportTransition> complete) {
         this(targetDimension, centerX, centerZ, searchRadius, createRadius, complete, null, null);
     }
 }

@@ -45,5 +45,5 @@ class GlobalPalette {
     public int getSize() { return registry.size(); }
 
     @Override
-    public Palette<T> copy() { return this; }
+    public Palette<T> copy(PaletteResize<T> resizeHandler) { return this; }
 }

@@ -215,10 +215,7 @@ final class ItemFunctions {
             List<Object> entries = new ArrayList<>();
             boolean show = true;
             if (!replace) {
-                Object cur = s.get(ATTRIBUTES);
-                if (!(cur instanceof Map<?, ?> cm) || !(cm.get("modifiers") instanceof List<?> l) || l.isEmpty()) {
-                    cur = org.domi.furnace.server.loot.ItemData.vanilla().defaultComponent(s.item(), ATTRIBUTES);   // 비었으면 아이템 기본값 위에 얹는다
-                }
+                Object cur = s.get(ATTRIBUTES);   // 아이템 기본값 포함. 비웠거나 지웠으면 빈 목록 위에 얹는다
                 if (cur instanceof Map<?, ?> cm && cm.get("modifiers") instanceof List<?> l) {
                     entries.addAll((List<Object>) LootStack.deepCopy(l));
                     if (cm.get("show_in_tooltip") instanceof Boolean b) show = b;

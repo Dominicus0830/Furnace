@@ -53,7 +53,12 @@ public class BlockBehavior {
 
     public void updateIndirectNeighbourShapes(int state, BlockLevel level, Pos pos, int flags, int recursionLeft) {}
 
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {}
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {}
+
+    /** 갱신기가 부르는 입구. sourcePos 는 갱신을 일으킨 칸(한 칸만 알린 갱신이면 pos 자신 — 바닐라 1.21.3 은 좌표를 나르지 않는다)으로, 플러그인 블록만 쓴다. */
+    public void neighborChangedFrom(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved, Pos sourcePos) {
+        neighborChanged(state, level, pos, sourceBlock, orientation, moved);
+    }
 
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {}
 
@@ -111,7 +116,7 @@ public class BlockBehavior {
     /** Fallable.falling(entity): 떨어지는 엔티티가 만들어질 때 손볼 것(모루 피해 설정). 엔티티는 FallingBlockEntity. */
     public void falling(Object fallingBlockEntity) {}
 
-    /** Block.onExplosionHit: 블록을 터뜨리는 폭발(윈드 차지)이 맞았을 때. */
+    /** Block.onExplosionHit 의 덧붙임: 폭발이 맞았을 때. 부수는 폭발이면 부순 뒤에 부르고, 움직이는 블록은 canTriggerBlocks 를 본다. */
     public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {}
 
     /** Block.wasExploded: 폭발에 부서진 뒤(TNT 는 점화). */
@@ -188,8 +193,8 @@ public class BlockBehavior {
 
     // ------------------------------------------------------------------ 상호작용
 
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {

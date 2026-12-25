@@ -66,8 +66,8 @@ public final class NmsCauldrons {
                 case "hashCode" -> System.identityHashCode(self);
                 case "equals" -> self == args[0];
                 case "toString" -> "CauldronInteraction[pass]";
-                default -> Class.forName("net.minecraft.world.ItemInteractionResult", true, action.getClassLoader())
-                        .getField("PASS_TO_DEFAULT_BLOCK_INTERACTION").get(null);
+                default -> Class.forName("net.minecraft.world.InteractionResult", true, action.getClassLoader())
+                        .getField("TRY_WITH_EMPTY_HAND").get(null);
             });
             Object2ObjectOpenHashMap<Object, Object> real = new Object2ObjectOpenHashMap<>();
             real.defaultReturnValue(pass);

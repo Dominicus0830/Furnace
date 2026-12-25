@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -131,7 +132,7 @@ class NmsEntityNamedFieldTest {
     /** Paper {@code fixedPose}(서버 같은 이름 필드): 플러그인이 켜면 setPose 가 자세를 못 바꾼다. */
     @Test
     void fixedPoseReachesTheServerAndPinsThePose() {
-        Entity z = EntityType.ZOMBIE.create(level);
+        Entity z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
         var s = serverOf(z);
@@ -149,7 +150,7 @@ class NmsEntityNamedFieldTest {
 
     @Test
     void liveZombieFieldsReachTheServer() {
-        Entity z = EntityType.ZOMBIE.create(level);
+        Entity z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
         server.tick(1);
@@ -170,7 +171,7 @@ class NmsEntityNamedFieldTest {
      */
     @Test
     void enumFieldGoesByConstantName() {
-        Entity boat = EntityType.BOAT.create(level);
+        Entity boat = EntityType.OAK_BOAT.create(level, EntitySpawnReason.COMMAND);
         boat.setPos(new Vec3(at.x() + 2.5, at.y(), at.z() + 2.5));
         assertTrue(on(() -> level.addFreshEntity(boat, SpawnReason.CUSTOM)));
         var s = serverOf(boat);
@@ -184,7 +185,7 @@ class NmsEntityNamedFieldTest {
 
     @Test
     void detachedWritesReplayWhenAdded() {
-        Entity z = EntityType.ZOMBIE.create(level);
+        Entity z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.setPos(new Vec3(at.x() + 1.5, at.y(), at.z() + 0.5));
         call("fall", z, 2.5f);
         assertEquals(2.5f, call("fall", z), "월드 밖: 쓴 값을 곧바로 읽는다");

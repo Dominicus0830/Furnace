@@ -14,6 +14,7 @@ final class EntityDataOwners767 {
     static {
         OWNERS.put("AbstractArrow.flags", List.of("org.domi.furnace.server.entity.AbstractArrow"));
         OWNERS.put("AbstractArrow.pierce_level", List.of("org.domi.furnace.server.entity.AbstractArrow"));
+        OWNERS.put("AbstractArrow.in_ground", List.of("org.domi.furnace.server.entity.AbstractArrow"));
         OWNERS.put("AbstractChestedHorse.chest", List.of("org.domi.furnace.server.entity.AbstractChestedHorse"));
         OWNERS.put("AbstractFish.from_bucket", List.of("org.domi.furnace.server.entity.AbstractFish"));
         OWNERS.put("AbstractHorse.flags", List.of("org.domi.furnace.server.entity.AbstractHorse"));
@@ -40,10 +41,9 @@ final class EntityDataOwners767 {
         OWNERS.put("Bee.flags", List.of("org.domi.furnace.server.entity.Bee"));
         OWNERS.put("Bee.remaining_anger_time", List.of("org.domi.furnace.server.entity.Bee"));
         OWNERS.put("Blaze.flags", List.of("org.domi.furnace.server.entity.Blaze"));
-        OWNERS.put("Boat.type", List.of("org.domi.furnace.server.entity.Boat"));
-        OWNERS.put("Boat.paddle_left", List.of("org.domi.furnace.server.entity.Boat"));
-        OWNERS.put("Boat.paddle_right", List.of("org.domi.furnace.server.entity.Boat"));
-        OWNERS.put("Boat.bubble_time", List.of("org.domi.furnace.server.entity.Boat"));
+        OWNERS.put("AbstractBoat.paddle_left", List.of("org.domi.furnace.server.entity.Boat"));
+        OWNERS.put("AbstractBoat.paddle_right", List.of("org.domi.furnace.server.entity.Boat"));
+        OWNERS.put("AbstractBoat.bubble_time", List.of("org.domi.furnace.server.entity.Boat"));
         OWNERS.put("Bogged.sheared", List.of("org.domi.furnace.server.entity.Bogged"));
         OWNERS.put("Camel.dash", List.of("org.domi.furnace.server.entity.Camel"));
         OWNERS.put("Camel.last_pose_change_tick", List.of("org.domi.furnace.server.entity.Camel"));
@@ -161,6 +161,7 @@ final class EntityDataOwners767 {
         OWNERS.put("Pufferfish.puff_state", List.of("org.domi.furnace.server.entity.Pufferfish"));
         OWNERS.put("Rabbit.type", List.of("org.domi.furnace.server.entity.Rabbit"));
         OWNERS.put("Raider.is_celebrating", List.of("org.domi.furnace.server.entity.Raider"));
+        OWNERS.put("Salmon.type", List.of("org.domi.furnace.server.entity.Salmon"));
         OWNERS.put("Sheep.wool", List.of("org.domi.furnace.server.entity.Sheep"));
         OWNERS.put("Shulker.attach_face", List.of("org.domi.furnace.server.entity.Shulker"));
         OWNERS.put("Shulker.peek", List.of("org.domi.furnace.server.entity.Shulker"));

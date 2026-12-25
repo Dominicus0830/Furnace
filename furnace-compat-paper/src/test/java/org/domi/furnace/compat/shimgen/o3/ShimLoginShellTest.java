@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** 플러그인이 부르는 {@code PlayerList#canPlayerLogin}·{@code onPlayerJoinFinish} 가 Paper 순서와 결과를 내는가 — 전체 껍데기 로더에서({@link ShimLoginProbe}). */
+/** 플러그인이 부르는 {@code PlayerList#canPlayerLogin}이 Paper 순서와 결과를 내는가 — 전체 껍데기 로더에서({@link ShimLoginProbe}). */
 @Tag("full-shells")
 class ShimLoginShellTest {
 

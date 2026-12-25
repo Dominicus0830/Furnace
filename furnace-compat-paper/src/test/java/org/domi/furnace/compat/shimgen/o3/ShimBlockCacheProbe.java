@@ -23,7 +23,7 @@ public final class ShimBlockCacheProbe {
         if (!Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
     }
 
-    static boolean faceEmpty(BlockState s, Direction d) { return s.getFaceOcclusionShape(null, BlockPos.ZERO, d).furnaceBoxes().length == 0; }
+    static boolean faceEmpty(BlockState s, Direction d) { return s.getFaceOcclusionShape(d).furnaceBoxes().length == 0; }
 
     static Object call(Object target, String name, Object... args) throws Exception {
         for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) {
@@ -53,10 +53,10 @@ public final class ShimBlockCacheProbe {
         try {
             Bukkit.setServer(CraftServer.INSTANCE);
             server.tick(1);
-            check(out, "stone skylight", false, Blocks.STONE.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
-            check(out, "air skylight", true, Blocks.AIR.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
-            check(out, "glass skylight", true, Blocks.GLASS.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
-            check(out, "water skylight", false, Blocks.WATER.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
+            check(out, "stone skylight", false, Blocks.STONE.defaultBlockState().propagatesSkylightDown());
+            check(out, "air skylight", true, Blocks.AIR.defaultBlockState().propagatesSkylightDown());
+            check(out, "glass skylight", true, Blocks.GLASS.defaultBlockState().propagatesSkylightDown());
+            check(out, "water skylight", false, Blocks.WATER.defaultBlockState().propagatesSkylightDown());
             check(out, "stone hasCache", true, Blocks.STONE.defaultBlockState().moonrise$hasCache());
             check(out, "moving piston hasCache", false, Blocks.MOVING_PISTON.defaultBlockState().moonrise$hasCache());
             BlockState stone = Blocks.STONE.defaultBlockState();
@@ -65,7 +65,7 @@ public final class ShimBlockCacheProbe {
             check(out, "bottom slab down", false, faceEmpty(slab, Direction.DOWN));
             check(out, "bottom slab up", true, faceEmpty(slab, Direction.UP));
             // 두 번째 물음은 같은 값(캐시)
-            check(out, "stone skylight again", false, stone.propagatesSkylightDown(null, BlockPos.ZERO));
+            check(out, "stone skylight again", false, stone.propagatesSkylightDown());
             // 플러그인이 새로 만든 상태: 속성과 블록 성질을 읽을 수 있고 표준 객체는 아니다
             @SuppressWarnings({"unchecked", "rawtypes"})
             var type = (net.minecraft.world.level.block.state.properties.Property) Blocks.OAK_SLAB.getStateDefinition().getProperty("type");
@@ -95,7 +95,7 @@ public final class ShimBlockCacheProbe {
             check(out, "vein spreaders", true, spreader != null && sameSpace != null && spreader != sameSpace);
             check(out, "vein spreader same object", true, spreader == call(Blocks.SCULK_VEIN, "getSpreader"));
             call(Blocks.STONE.defaultBlockState(), "initCache");
-            check(out, "stone skylight after rebuild", false, stone.propagatesSkylightDown(null, BlockPos.ZERO));
+            check(out, "stone skylight after rebuild", false, stone.propagatesSkylightDown());
 
             // 블록 코덱: 아무것도 부르지 않은 채 표를 먼저 읽어도 채워져 있어야 한다
             Class<?> cauldron = Class.forName("net.minecraft.core.cauldron.CauldronInteraction");

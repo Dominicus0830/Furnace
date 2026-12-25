@@ -84,24 +84,27 @@ public class TripWireBlock extends BlockBehavior {
         if (POWERED.is(level.getBlockState(pos))) checkPressed(level, pos);
     }
 
-    /** entityInside: 꺼져 있으면 checkPressed. */
+    /** entityInside: 꺼져 있으면 들어온 엔티티만 보고 checkPressed(모양에 닿았는지는 부르는 쪽이 이미 봤다). */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
-        pressedBy(state, level, pos);
+        if (!POWERED.is(state)) checkPressed(level, pos, !entity.isIgnoringBlockTriggers());
     }
 
-    /** entityInside 의 몸통 — 엔티티와 플레이어가 같이 쓴다. */
+    /** 플레이어 쪽 entityInside(플레이어는 밟기를 무시하지 않는다). */
     public void pressedBy(int state, BlockLevel level, Pos pos) {
-        if (!POWERED.is(state)) checkPressed(level, pos);
+        if (!POWERED.is(state)) checkPressed(level, pos, true);
     }
 
     /** checkPressed: 덫줄 모양 안에 (밟기를 무시하지 않는) 엔티티가 있으면 켠다. */
     private void checkPressed(BlockLevel level, Pos pos) {
+        double[] b = B.INFO.shape(level.getBlockState(pos)).bounds();
+        checkPressed(level, pos, b != null && level.countTriggeringEntities(pos.x() + b[0], pos.y() + b[1], pos.z() + b[2],
+                pos.x() + b[3], pos.y() + b[4], pos.z() + b[5], false) > 0);
+    }
+
+    private void checkPressed(BlockLevel level, Pos pos, boolean pressed) {
         int s = level.getBlockState(pos);
         boolean was = POWERED.is(s);
-        double[] b = B.INFO.shape(s).bounds();
-        boolean pressed = b != null && level.countTriggeringEntities(pos.x() + b[0], pos.y() + b[1], pos.z() + b[2],
-                pos.x() + b[3], pos.y() + b[4], pos.z() + b[5], false) > 0;
         if (pressed != was) {
             s = POWERED.with(s, pressed);
             level.setBlock(pos, s, 3);

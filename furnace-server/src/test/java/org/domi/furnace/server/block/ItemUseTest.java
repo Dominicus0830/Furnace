@@ -84,12 +84,12 @@ class ItemUseTest {
         var level = new BlockPlacementTest.TestLevel();
         var u = new User();
         u.hands[0] = stack("minecraft:water_bucket", 1);
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertEquals("minecraft:water[level=0]", at(level, 0, -60, 0));
         assertEquals("minecraft:bucket", name(u.hands[0]));
         assertTrue(u.stats.contains("minecraft:used:minecraft:water_bucket"));
 
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertEquals("minecraft:air", at(level, 0, -60, 0));
         assertEquals("minecraft:water_bucket", name(u.hands[0]));
 
@@ -117,7 +117,7 @@ class ItemUseTest {
         assertEquals("minecraft:oak_slab[type=bottom,waterlogged=true]", at(level, 0, -60, 0));
 
         u.hands[0] = stack("minecraft:glass_bottle", 3);
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertEquals(2, u.hands[0].count());
         ItemStack potion = u.added.get(0);
         assertEquals("minecraft:potion", name(potion));
@@ -129,7 +129,7 @@ class ItemUseTest {
         var level = new BlockPlacementTest.TestLevel();
         var u = new User();
         u.hands[0] = stack("minecraft:iron_hoe", 1);
-        assertEquals(InteractionResult.CONSUME, useOn(level, u, new Pos(0, -61, 0), Dir.UP));
+        assertEquals(InteractionResult.SUCCESS, useOn(level, u, new Pos(0, -61, 0), Dir.UP));
         assertEquals("minecraft:farmland[moisture=0]", at(level, 0, -61, 0));
         assertEquals(1, ItemTools.damage(u.hands[0]));
 
@@ -170,7 +170,7 @@ class ItemUseTest {
         level.setBlock(new Pos(2, -61, 0), B.defaultState("minecraft:farmland"), 3);
         level.setBlock(new Pos(2, -60, 0), B.defaultState("minecraft:wheat"), 3);
         u.hands[0] = stack("minecraft:bone_meal", 5);
-        assertEquals(InteractionResult.CONSUME, useOn(level, u, new Pos(2, -60, 0), Dir.UP));
+        assertEquals(InteractionResult.SUCCESS, useOn(level, u, new Pos(2, -60, 0), Dir.UP));
         assertNotEquals("minecraft:wheat[age=0]", at(level, 2, -60, 0));
         assertEquals(4, u.hands[0].count());
     }
@@ -180,7 +180,7 @@ class ItemUseTest {
         var level = new BlockPlacementTest.TestLevel();
         var u = new User();
         u.hands[0] = stack("minecraft:iron_helmet", 1);
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertEquals("minecraft:iron_helmet", name(u.armor[0]));
         assertTrue(u.hands[0].isEmpty());
         u.hands[0] = stack("minecraft:diamond_helmet", 1);
@@ -190,6 +190,24 @@ class ItemUseTest {
         u.hands[0] = stack("minecraft:elytra", 1);
         ItemUse.useItem(level, u, 0);
         assertEquals("minecraft:elytra", name(u.armor[1]));
+    }
+
+    @Test
+    void equippableComponentDecidesWhatIsWorn() {
+        var level = new BlockPlacementTest.TestLevel();
+        var u = new User();
+        u.armor[0] = stack("minecraft:iron_helmet", 1);
+        u.hands[0] = ItemTools.with(stack("minecraft:dirt", 3), "minecraft:equippable", java.util.Map.of("slot", "head"));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
+        assertEquals("minecraft:dirt", name(u.armor[0]));
+        assertEquals(1, u.armor[0].count(), "여럿이면 하나만 입는다");
+        assertEquals(2, u.hands[0].count());
+        assertEquals("minecraft:iron_helmet", name(u.added.get(0)), "입었던 것은 인벤토리로");
+        assertEquals("FAIL", ItemUse.useItem(level, u, 0).name(), "같은 아이템을 이미 입었다");
+        u.hands[0] = stack("minecraft:carved_pumpkin", 1);
+        assertEquals("PASS", ItemUse.useItem(level, u, 0).name(), "swappable=false 는 우클릭으로 입지 않는다");
+        u.hands[0] = stack("minecraft:iron_horse_armor", 1);
+        assertEquals("PASS", ItemUse.useItem(level, u, 0).name(), "플레이어가 못 쓰는 몸통 칸");
     }
 
     @Test
@@ -208,7 +226,7 @@ class ItemUseTest {
             level.setBlock(last, eye.with(facing.with(frame, i == 1 ? "west" : "west"), i != 1), 3);
         }
         u.hands[0] = stack("minecraft:ender_eye", 2);
-        assertEquals(InteractionResult.CONSUME, useOn(level, u, last, Dir.UP));
+        assertEquals(InteractionResult.SUCCESS, useOn(level, u, last, Dir.UP));
         assertEquals(1, u.hands[0].count());
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) assertEquals("minecraft:end_portal", at(level, cx + i, y, cz + j));
     }

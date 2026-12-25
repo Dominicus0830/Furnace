@@ -248,7 +248,7 @@ final class GameRegistriesImpl implements GameRegistries {
 
     @Override
     public float biomeTemperature(String biome, int x, int y, int z) {
-        return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).temperatureAt(x, y, z);
+        return org.domi.furnace.server.world.BiomeWeather.of(biome == null ? null : normalize(biome)).temperatureAt(x, y, z, 63);   // 월드 없이 부르는 API — 오버월드 해수면
     }
 
     @Override
@@ -264,7 +264,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public boolean isValidRepairItem(String tool, String repair) {
         int t = idOf("minecraft:item", normalize(tool)), r = idOf("minecraft:item", normalize(repair));
         if (t <= 0 || r <= 0) return false;
-        return org.domi.furnace.server.item.RepairMaterials.isValidRepairItem(
+        return org.domi.furnace.server.item.ItemTools.isValidRepairItem(
                 new org.domi.furnace.server.entity.ItemStack(t, 1), new org.domi.furnace.server.entity.ItemStack(r, 1));
     }
 

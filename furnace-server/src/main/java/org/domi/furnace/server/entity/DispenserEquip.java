@@ -1,4 +1,4 @@
-// 발사기 동작 중 엔티티를 건드리는 부분: 갑옷 입히기(ArmorItem.dispenseArmor), 안장, 말 갑옷, 상자 싣기, 털 깎기, 아르마딜로 솔질.
+// 발사기 동작 중 엔티티를 건드리는 부분: 장비 입히기(EquipmentDispenseItemBehavior), 안장, 상자 싣기, 털 깎기, 아르마딜로 솔질.
 // 앞 칸 상자(new AABB(pos)) 안 엔티티를 바닐라 getEntitiesOfClass 순서로 훑는다 — 플레이어는 엔티티 저장소 밖이라 맨 뒤에.
 package org.domi.furnace.server.entity;
 
@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
-import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.item.Equippable;
 
 public final class DispenserEquip {
 
@@ -28,25 +28,15 @@ public final class DispenserEquip {
         return out;
     }
 
-    // ------------------------------------------------------------------ 갑옷(ArmorItem.dispenseArmor)
+    // ------------------------------------------------------------------ 장비(EquipmentDispenseItemBehavior.dispenseEquipment)
 
-    /** Equipable.getEquipmentSlot — 장착 아이템이 아니면 null. */
-    public static EquipmentSlot equipableSlot(ItemStack stack) {
-        String n = ItemTools.itemName(stack);
-        if (n.endsWith("_helmet") || n.equals("minecraft:carved_pumpkin") || n.endsWith("_head") || n.endsWith("_skull")) return EquipmentSlot.HEAD;
-        if (n.endsWith("_chestplate") || n.equals("minecraft:elytra")) return EquipmentSlot.CHEST;
-        if (n.endsWith("_leggings")) return EquipmentSlot.LEGS;
-        if (n.endsWith("_boots")) return EquipmentSlot.FEET;
-        if (n.equals("minecraft:shield")) return EquipmentSlot.OFFHAND;
-        if (n.equals("minecraft:wolf_armor") || n.endsWith("_horse_armor")) return EquipmentSlot.BODY;
-        if (n.endsWith("_carpet") && org.domi.furnace.server.item.ItemTags.is(stack, "minecraft:wool_carpets")) return EquipmentSlot.BODY;   // WoolCarpetBlock
-        return null;
-    }
+    /** Equippable 의 칸 — 장착 아이템이 아니면 null. */
+    public static EquipmentSlot equipableSlot(ItemStack stack) { return Equippable.slotOf(stack); }
 
-    /** canUseSlot: 생물 기본 false, 몹·거치대·플레이어는 몸통 칸만 빼고, 늑대·말·라마는 모두. */
+    /** canUseSlot: 생물 기본 false, 몹·거치대·플레이어는 몸통 칸만 빼고(거치대는 막힌 칸도 뺀다), 늑대·말·라마는 모두. */
     public static boolean canUseSlot(Object e, EquipmentSlot slot) {
         if (e instanceof Wolf || e instanceof Horse || e instanceof Llama) return true;
-        if (e instanceof ArmorStand a) return slot != EquipmentSlot.BODY && !a.isSlotDisabled(slot);
+        if (e instanceof ArmorStand a) return a.canUseSlot(slot);
         if (e instanceof Mob || e instanceof Player) return slot != EquipmentSlot.BODY;
         return false;
     }
@@ -61,11 +51,15 @@ public final class DispenserEquip {
         return e instanceof Player p ? p.equipment(slot) : ((LivingEntity) e).getItemBySlot(slot);
     }
 
-    /** canEquipWithDispenser: 입을 수 있는 칸이 비어 있고 그 종류가 발사기를 받는가. */
-    static boolean canTakeItem(Object e, ItemStack stack) {
-        EquipmentSlot slot = equipableSlot(stack);
-        if (slot == null || !canUseSlot(e, slot) || !itemBySlot(e, slot).isEmpty()) return false;
-        return e instanceof Player || e instanceof LivingEntity le && le.canDispenserEquipIntoSlot(slot);
+    /** LivingEntity.canEquipWithDispenser: 살아 있고 관전자가 아니며, 발사기로 입힐 수 있는 장비이고, 그 칸을 쓸 수 있고 입어도 되는 종류이고, 칸이 비었다. */
+    static boolean canEquipWithDispenser(Object e, ItemStack stack) {
+        boolean alive = e instanceof Player p ? p.isAlive() && !p.isSpectator() : ((LivingEntity) e).isAlive() && !((LivingEntity) e).isSpectator();
+        if (!alive) return false;
+        Equippable eq = Equippable.of(stack);
+        if (eq == null || !eq.dispensable()) return false;
+        LivingEntity living = e instanceof LivingEntity le ? le : null;   // 플레이어면 null
+        return canUseSlot(e, eq.slot()) && eq.canBeEquippedBy(living != null ? living.type().name() : "minecraft:player")
+                && itemBySlot(e, eq.slot()).isEmpty() && (living == null || living.canDispenserEquipIntoSlot(eq.slot()));
     }
 
     /** setItemSlot + onEquipItem. 플레이어는 인벤토리 칸이라 여기서 직접(빈 칸에 새 장비: 장착 칸이 맞으면 장착 소리, 씨앗은 엔티티 난수). */
@@ -83,8 +77,9 @@ public final class DispenserEquip {
             };
             if (ws >= 0) inv.set(ws, stack);
             if (p.isSpectator()) return;
-            if (equipableSlot(stack) == slot) {
-                level.playSound(null, p.x(), p.y(), p.z(), org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(stack)), "players", 1.0F, 1.0F);
+            Equippable eq = Equippable.of(stack);
+            if (eq != null && eq.slot() == slot) {
+                level.playSound(null, p.x(), p.y(), p.z(), eq.equipSound(), "players", 1.0F, 1.0F);
                 p.random().nextLong();
             }
             // Player.doesEmitEquipEvent: 방어구 칸만
@@ -101,20 +96,19 @@ public final class DispenserEquip {
     }
 
     /**
-     * dispenseArmor: 앞 칸의 살아 있고 관전자가 아니며 받을 수 있는 첫 생물에게 하나를 입힌다. 몹이면 떨굼 확률 2.0·사라지지 않게.
+     * dispenseEquipment: 앞 칸의 입을 수 있는(canEquipWithDispenser) 첫 생물에게 하나를 입힌다. 몹이면 떨굼 확률 2.0·사라지지 않게.
      * 입혔으면 남은 스택, 아니면 null.
      */
-    public static ItemStack dispenseArmor(ChunkLevel level, Pos pos, ItemStack stack) { return dispenseArmor(level, pos, stack, null, null); }
+    public static ItemStack dispenseEquipment(ChunkLevel level, Pos pos, ItemStack stack) { return dispenseEquipment(level, pos, stack, null, null); }
 
     /**
-     * 갑옷 입히기 이벤트 연결(Paper ArmorItem.dispenseArmor): gate 는 입을 생물과 한 개 아이템을 받아 처리기가 고친 아이템(취소면 null)을 돌려준다.
+     * 갑옷 입히기 이벤트 연결(Paper EquipmentDispenseItemBehavior.dispenseEquipment): gate 는 입을 생물과 한 개 아이템을 받아 처리기가 고친 아이템(취소면 null)을 돌려준다.
      * 취소면 null(호출 쪽이 아이템을 던진다). 아이템이 바뀌면 스택은 줄지 않고, redispatch 가 true 면(바뀐 아이템의 다른 발사 동작이 돌았다) 입히지 않고 끝낸다.
      */
-    public static ItemStack dispenseArmor(ChunkLevel level, Pos pos, ItemStack stack, java.util.function.BiFunction<Object, ItemStack, ItemStack> gate,
+    public static ItemStack dispenseEquipment(ChunkLevel level, Pos pos, ItemStack stack, java.util.function.BiFunction<Object, ItemStack, ItemStack> gate,
                                           java.util.function.Predicate<ItemStack> redispatch) {
         for (Object e : wearersIn(level, pos)) {
-            boolean alive = e instanceof Player p ? p.isAlive() && !p.isSpectator() : ((LivingEntity) e).isAlive() && !((LivingEntity) e).isSpectator();
-            if (!alive || !canTakeItem(e, stack)) continue;
+            if (!canEquipWithDispenser(e, stack)) continue;
             EquipmentSlot slot = slotFor(e, stack);
             ItemStack one = stack.withCount(1), wear = one;
             boolean shrink = true;
@@ -136,7 +130,7 @@ public final class DispenserEquip {
         return null;
     }
 
-    // ------------------------------------------------------------------ 안장·말 갑옷·상자
+    // ------------------------------------------------------------------ 안장·상자
 
     /** 안장: 살아 있는 Saddleable(말 무리·돼지·스트라이더) 중 안장이 없고 얹을 수 있는 첫째에 하나(소리 분류 blocks). 못 했으면 null. */
     public static ItemStack saddle(ChunkLevel level, Pos pos, ItemStack stack) {
@@ -153,18 +147,6 @@ public final class DispenserEquip {
             if (e instanceof Strider s && !s.isSaddled() && s.isAlive() && !s.isBaby()) {
                 s.entityData.set(Strider.DATA_SADDLE_ID, true);
                 level.playSound(null, s, "minecraft:entity.strider.saddle", "blocks", 0.5F, 1.0F);
-                return stack.withCount(stack.count() - 1);
-            }
-        }
-        return null;
-    }
-
-    /** 말 갑옷: 살아 있고 몸통 칸을 쓰는 말 무리 중 그 갑옷을 입고, 아직 안 입었고, 길들여진 첫째에 하나. 못 했으면 null. */
-    public static ItemStack horseArmor(ChunkLevel level, Pos pos, ItemStack stack) {
-        for (LivingEntity e : livingIn(level, pos)) {
-            if (!(e instanceof AbstractHorse h) || !h.isAlive() || !h.canUseBodySlot()) continue;
-            if (h.isBodyArmorItem(stack) && !h.isWearingBodyArmor() && h.isTamed()) {
-                h.setBodyArmorItem(stack.withCount(1));
                 return stack.withCount(stack.count() - 1);
             }
         }

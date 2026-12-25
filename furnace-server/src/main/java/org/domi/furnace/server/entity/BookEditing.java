@@ -22,7 +22,8 @@ public final class BookEditing {
     /** 패킷 칸 번호 → 창 칸 번호(핫바 36~44, 보조 손 45). */
     public static int windowSlot(int slot) { return slot == 40 ? 45 : 36 + slot; }
 
-    private static boolean is(ItemStack s, String name) { return !s.isEmpty() && ItemTools.itemName(s).equals(name); }
+    /** itemstack.has(WRITABLE_BOOK_CONTENT): 아이템 종류가 아니라 쓰기 내용 컴포넌트를 가졌는가. */
+    private static boolean writable(ItemStack s) { return ItemTools.component(s, "minecraft:writable_book_content") != null; }
 
     private static Map<String, Object> filterable(String raw) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -33,7 +34,7 @@ public final class BookEditing {
     /** 깃펜 책의 쪽(글자 그대로). 깃펜 책이 아니거나 내용이 없으면 빈 목록. */
     public static List<String> pagesOf(ItemStack book) {
         List<String> out = new ArrayList<>();
-        if (!is(book, "minecraft:writable_book") || !(ItemTools.component(book, "minecraft:writable_book_content") instanceof Map<?, ?> content)) return out;
+        if (!writable(book) || !(ItemTools.component(book, "minecraft:writable_book_content") instanceof Map<?, ?> content)) return out;
         if (content.get("pages") instanceof List<?> pages) {
             for (Object page : pages) {
                 if (page instanceof Map<?, ?> m && m.get("raw") != null) out.add(String.valueOf(m.get("raw")));
@@ -45,7 +46,7 @@ public final class BookEditing {
 
     /** updateBookContents: 깃펜 책이면 쪽만 바꾼 새 스택, 아니면 null. 쪽은 앞의 100개만. */
     public static ItemStack write(ItemStack book, List<String> pages) {
-        if (!is(book, "minecraft:writable_book")) return null;
+        if (!writable(book)) return null;
         List<Object> list = new ArrayList<>();
         for (String page : pages.subList(0, Math.min(100, pages.size()))) list.add(filterable(page));
         Map<String, Object> content = new LinkedHashMap<>();
@@ -58,7 +59,7 @@ public final class BookEditing {
 
     /** signBook, 쪽 글을 따로 받는다(null 이면 pages 를 글자 그대로의 글로 쓴다 — PlayerEditBookEvent 에서 플러그인이 서식 있는 쪽을 넣었을 때). */
     public static ItemStack sign(ItemStack book, String title, List<String> pages, String author, List<org.domi.furnace.api.text.Text> pageTexts) {
-        if (!is(book, "minecraft:writable_book")) return null;
+        if (!writable(book)) return null;
         Map<String, Object> rest = new LinkedHashMap<>(book.patch().entries());
         rest.remove("minecraft:writable_book_content");
         ItemStack written = new ItemStack(ItemContext.id("minecraft:item", "written_book"), book.count(), ComponentPatch.ofNormalized(rest));

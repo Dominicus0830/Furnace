@@ -44,7 +44,7 @@ public class StructureTemplateManager {
 
     private StructureTemplateManager(Furnace server) {
         this.server = server;
-        this.blockLookup = RegistryAccess.SERVER.registryOrThrow(Registries.BLOCK).asLookup();
+        this.blockLookup = RegistryAccess.SERVER.lookupOrThrow(Registries.BLOCK);
         // 바닐라: 첫 월드 폴더의 것(차원이 함께 쓴다)
         var store = CompatInternals.get().templateStore(server.worlds().get(0));
         var repository = new NmsTemplateRepository(store, blockLookup);

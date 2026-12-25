@@ -31,8 +31,7 @@ public class CraftingMenu extends AbstractContainerMenu implements RecipeBookMen
         this.resultSlots = new ResultContainer(new SimpleContainer(1));
         addSlot(new ResultSlot(owner, craftSlots, resultSlots, 0));
         for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) addSlot(new Slot(craftSlots, c + r * 3));
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     public CraftingGrid craftSlots() { return craftSlots; }

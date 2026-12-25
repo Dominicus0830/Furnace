@@ -114,7 +114,7 @@ class MaterialBlockPropertiesTest {
         for (EntityType t : new EntityType[] {EntityType.ZOMBIE, EntityType.PLAYER, EntityType.ARMOR_STAND, EntityType.ENDER_DRAGON,
                 EntityType.BAT, EntityType.COD, EntityType.VILLAGER, EntityType.BREEZE, EntityType.GIANT})
             assertTrue(t.isAlive(), t.name());
-        for (EntityType t : new EntityType[] {EntityType.ITEM, EntityType.ARROW, EntityType.BOAT, EntityType.MINECART, EntityType.ITEM_FRAME,
+        for (EntityType t : new EntityType[] {EntityType.ITEM, EntityType.ARROW, EntityType.OAK_BOAT, EntityType.MINECART, EntityType.ITEM_FRAME,
                 EntityType.PAINTING, EntityType.TNT, EntityType.FALLING_BLOCK, EntityType.EXPERIENCE_ORB, EntityType.END_CRYSTAL,
                 EntityType.LIGHTNING_BOLT, EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.UNKNOWN})
             assertFalse(t.isAlive(), t.name());

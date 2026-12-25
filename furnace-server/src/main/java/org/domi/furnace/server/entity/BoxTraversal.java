@@ -18,6 +18,16 @@ final class BoxTraversal {
         return !(dx * dx + dy * dy + dz * dz < SHORT_SQR);
     }
 
+    /** 지나간 칸: 짧게 움직였으면 몸통이 걸친 칸만(x 가 가장 빨리 돌고 y, z 순), 길면 지나온 길의 칸부터. */
+    static Iterable<Pos> passed(double fx, double fy, double fz, double tx, double ty, double tz, AABB box) {
+        if (isLong(fx, fy, fz, tx, ty, tz)) return cells(fx, fy, fz, tx, ty, tz, box);
+        int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
+        int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
+        var out = new java.util.ArrayList<Pos>((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1));
+        for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) out.add(new Pos(x, y, z));
+        return out;
+    }
+
     /** 길게 움직였을 때의 칸 순서: 몸통의 작은 쪽 모서리가 지나온 길의 칸(17번까지), 그다음 몸통이 지금 걸친 칸. */
     static Iterable<Pos> cells(double fx, double fy, double fz, double tx, double ty, double tz, AABB box) {
         double dx = tx - fx, dy = ty - fy, dz = tz - fz;

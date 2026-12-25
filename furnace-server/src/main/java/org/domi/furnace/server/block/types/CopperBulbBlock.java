@@ -5,6 +5,7 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 
@@ -21,7 +22,7 @@ public class CopperBulbBlock extends BlockBehavior {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         checkAndFlip(state, level, pos);
     }
 

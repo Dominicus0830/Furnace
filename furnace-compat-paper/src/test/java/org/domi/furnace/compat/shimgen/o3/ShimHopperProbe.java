@@ -175,7 +175,7 @@ public final class ShimHopperProbe {
         w.getBlockAt(3, 120, 3).setType(Material.CAMPFIRE);
         BlockPos pos = new BlockPos(3, 120, 3);
         Object be = level.getBlockEntity(pos);
-        check(out, "placed", true, call(be, "placeFood", null, new ItemStack(Items.POTATO, 1), 2));
+        check(out, "placed", true, call(be, "placeFood", level, null, new ItemStack(Items.POTATO, 1)));
         check(out, "on the campfire", false, ((ItemStack) ((java.util.List<?>) call(be, "getItems")).get(0)).isEmpty());
         var cf = (org.bukkit.block.Campfire) w.getBlockAt(3, 120, 3).getState();
         cf.setCookTimeTotal(0, 2);

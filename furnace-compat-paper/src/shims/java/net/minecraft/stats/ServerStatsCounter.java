@@ -42,7 +42,7 @@ class ServerStatsCounter {
     private static ResourceLocation statValueKey(Stat<?> stat) { return (ResourceLocation) ((net.minecraft.core.Registry) stat.getType().getRegistry()).getKey(stat.getValue()); }
 
     private static boolean isCustom(Stat<?> stat) {
-        net.minecraft.core.Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
+        net.minecraft.core.Registry statTypes = RegistryAccess.SERVER.lookupOrThrow(Registries.STAT_TYPE);
         return "minecraft:custom".equals(String.valueOf(statTypes.getKey(stat.getType())));
     }
 
@@ -50,7 +50,7 @@ class ServerStatsCounter {
     public static String furnaceName(Stat<?> stat) { return serverName(stat); }
 
     private static String serverName(Stat<?> stat) {
-        net.minecraft.core.Registry statTypes = RegistryAccess.SERVER.registryOrThrow(Registries.STAT_TYPE);
+        net.minecraft.core.Registry statTypes = RegistryAccess.SERVER.lookupOrThrow(Registries.STAT_TYPE);
         ResourceLocation typeKey = statTypes.getKey(stat.getType());
         ResourceLocation valueKey = (ResourceLocation) statValueKey(stat);
         return "minecraft:custom".equals(typeKey.toString()) ? valueKey.toString() : typeKey + ":" + valueKey;

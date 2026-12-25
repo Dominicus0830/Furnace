@@ -72,8 +72,7 @@ public final class Teleports {
                         if (source.getServer().world(to.dimension()) == null
                                 || !e.teleportToDimension(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch(), () -> done.complete(null))) done.complete(null);
                     } else {
-                        e.teleportSameLevel(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
-                        if (e instanceof LivingEntity le) le.setYHeadRot(to.yaw());
+                        e.teleportSameLevel(to.x(), to.y(), to.z(), 0, to.yaw(), to.pitch());
                         e.setDeltaMovement(e.vx(), 0.0, e.vz());
                         e.setOnGround(true);
                         if (e instanceof PathfinderMob m) m.getNavigation().stop();
@@ -99,11 +98,11 @@ public final class Teleports {
             try {
                 if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
                 if (p.isSleeping()) PlayerSleeping.stopSleepInBed(p, region.level(), true, true);
+                region.setCamera(p, null);   // ServerPlayer.teleportTo(level, …, true) 의 첫머리: 관전하던 시점을 자기로 되돌린다
                 if (p.dimension().equals(dimension) || source.getServer().world(dimension) == null) {
                     p.teleportTo(x, y, z, yaw, pitch, "COMMAND");
                     done.complete(null);
                 } else {
-                    region.setCamera(p, null);   // Paper ServerPlayer.teleportTo(level, …) 의 첫 줄
                     // 취소됐거나 옮길 수 없으면 거짓 — 명령은 바닐라처럼 성공으로 센다
                     if (!p.pluginTeleportToWorld(source.getServer().world(dimension), x, y, z, yaw, pitch, "COMMAND", 0, ok -> done.complete(null),
                             source.getServer()::world)) done.complete(null);

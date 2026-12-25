@@ -101,12 +101,12 @@ class ExplosionFastPathTest {
             boolean look = r.nextInt(3) == 0;
             String at = "씨앗 " + seed + " 폭발 " + n + " 세기 " + radius + " (" + x + ", " + y + ", " + z + ") " + how;
             Explosion a = new Explosion(fast, fastCause, x, y, z, radius, false, how), b = new Explosion(slow, slowCause, x, y, z, radius, false, how);
-            a.explode();
-            b.explode();
+            a.hurtPhase();
+            b.hurtPhase();
             if (look) assertEquals(b.toBlow(), a.toBlow(), at + ": 부술 칸(섞기 전)");
             assertEquals(entities(slow), entities(fast), at + ": 엔티티");
-            a.finalizeExplosion(true);
-            b.finalizeExplosion(true);
+            a.blockPhase();
+            b.blockPhase();
             assertEquals(b.toBlow(), a.toBlow(), at + ": 부술 칸");
             assertEquals(slow.rnd.nextInt(), fast.rnd.nextInt(), at + ": 다음 난수");
         }
@@ -172,11 +172,11 @@ class ExplosionFastPathTest {
             float radius = n % 11 == 0 ? 8.01F + n % 9 * 0.49F : 3.9F + (n % 5) * 0.5F;
             Explosion a = new Explosion(fast, null, x, y, z, radius, false, Explosion.BlockInteraction.DESTROY);
             Explosion b = new Explosion(slow, null, x, y, z, radius, false, Explosion.BlockInteraction.DESTROY);
-            a.explode();
-            b.explode();
+            a.hurtPhase();
+            b.hurtPhase();
             if (n % 2 == 0) assertEquals(b.toBlow(), a.toBlow(), "부술 칸 " + x + " " + y + " " + z);
-            a.finalizeExplosion(true);
-            b.finalizeExplosion(true);
+            a.blockPhase();
+            b.blockPhase();
             assertEquals(slow.rnd.nextInt(), fast.rnd.nextInt(), "다음 난수 " + x + " " + y + " " + z + " 세기 " + radius);
         }
     }

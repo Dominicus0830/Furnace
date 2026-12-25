@@ -76,7 +76,7 @@ class DatapackWorldgenTest {
                 + ",\"features\":[" + String.join(",", steps) + "]}";
     }
 
-    private static String biome() { return biome("{}"); }
+    private static String biome() { return biome("[]"); }
 
     /** 구조물 없이 y 0..63 이 꽉 찬 땅. 밀도 함수는 이름으로 이어지고, 맨 위 칸은 바이옴 land:meadow 면 에메랄드 블록이다. */
     private void slab(String biomeSource) throws Exception {
@@ -115,7 +115,7 @@ class DatapackWorldgenTest {
         put("land/worldgen/configured_feature/gold", "{\"type\":\"simple_block\",\"config\":{\"to_place\":{\"type\":\"simple_state_provider\",\"state\":{\"Name\":\"gold_block\"}}}}");
         put("land/worldgen/placed_feature/gold", "{\"feature\":\"land:gold\",\"placement\":[{\"type\":\"count\",\"count\":3}," + top + "]}");
         put("land/worldgen/placed_feature/modded", "{\"feature\":{\"type\":\"somemod:thing\",\"config\":{}},\"placement\":[]}");
-        put("land/worldgen/biome/meadow", biome("{}", "[]", "[]", "[\"land:modded\",\"land:gold\"]",
+        put("land/worldgen/biome/meadow", biome("[]", "[]", "[]", "[\"land:modded\",\"land:gold\"]",
                 "[{\"feature\":{\"type\":\"replace_single_block\",\"config\":{\"targets\":[{\"target\":{\"predicate_type\":\"block_match\",\"block\":\"iron_block\"},\"state\":{\"Name\":\"diamond_block\"}}]}},"
                         + "\"placement\":[{\"type\":\"height_range\",\"height\":{\"absolute\":5}}]}]", "\"land:gold\""));
         start();
@@ -197,7 +197,7 @@ class DatapackWorldgenTest {
         slab("{\"type\":\"checkerboard\",\"scale\":0,\"biomes\":[\"land:meadow\",\"minecraft:plains\",\"minecraft:desert\"]}");
         String start = "{\"type\":\"fixed_placement\",\"positions\":[[8,5,8]]}", move = "{\"type\":\"random_offset\",\"xz_spread\":16,\"y_spread\":%d}", biome = "{\"type\":\"biome\"}";
         String block = "{\"feature\":{\"type\":\"replace_single_block\",\"config\":{\"targets\":[{\"target\":{\"predicate_type\":\"always_true\"},\"state\":{\"Name\":\"%s\"}}]}},\"placement\":[%s]}";
-        put("land/worldgen/biome/meadow", biome("{}", "[" + String.format(block, "gold_block", start + "," + biome + "," + String.format(move, 0)) + ","
+        put("land/worldgen/biome/meadow", biome("[]", "[" + String.format(block, "gold_block", start + "," + biome + "," + String.format(move, 0)) + ","
                 + String.format(block, "diamond_block", start + "," + String.format(move, 1) + "," + biome) + "," + String.format(block, "coal_block", start + "," + String.format(move, 2)) + "]"));
         start();
         ChunkColumn c = overworld().generateWithFeatures(1, 1);
@@ -213,7 +213,7 @@ class DatapackWorldgenTest {
         put("land/worldgen/configured_carver/hole", "{\"type\":\"canyon\",\"config\":{\"probability\":1,\"y\":{\"type\":\"constant\",\"value\":{\"absolute\":30}},\"yScale\":3,"
                 + "\"lava_level\":{\"absolute\":-10},\"replaceable\":\"iron_block\",\"vertical_rotation\":0,\"shape\":{\"distance_factor\":1,\"thickness\":{\"type\":\"clamped_normal\","
                 + "\"mean\":4,\"deviation\":1,\"min\":3,\"max\":6},\"width_smoothness\":3,\"horizontal_radius_factor\":1,\"vertical_radius_default_factor\":1,\"vertical_radius_center_factor\":0}}}");
-        put("land/worldgen/biome/meadow", biome("{\"air\":\"land:hole\"}"));
+        put("land/worldgen/biome/meadow", biome("\"land:hole\""));
         start();
         int air = 0;
         NoiseWorldSource gen = overworld();

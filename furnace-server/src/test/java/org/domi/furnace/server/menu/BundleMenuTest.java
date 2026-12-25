@@ -29,7 +29,7 @@ class BundleMenuTest {
     @BeforeEach
     void setUp() throws Exception {
         assumeTrue(TestRecipes.manager() != null, "로컬 바닐라 데이터 없음");
-        FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:bundle"));
+        FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:winter_drop"));
         var inv = new PlayerInventory();
         player = new P(inv);
         menu = new InventoryMenu(inv, player);
@@ -40,7 +40,7 @@ class BundleMenuTest {
 
     @Test
     void enabledFlagsAreSentToTheClient() {   // 클라이언트는 꺼진 기능의 아이템은 사용 패킷을 보내지 않는다
-        assertEquals(java.util.List.of("minecraft:vanilla", "minecraft:bundle"),
+        assertEquals(java.util.List.of("minecraft:vanilla", "minecraft:winter_drop"),
                 org.domi.furnace.server.net.protocol.configuration.FeatureFlags.enabled().flags());
     }
 
@@ -48,15 +48,23 @@ class BundleMenuTest {
 
     static final int A = 36, B = 37;
 
+    private static ItemStack saved(ItemStack s) {
+        var codec = org.domi.furnace.server.item.ItemStackCodecs.ITEM_STACK;
+        return org.domi.furnace.server.item.ItemStackCodecs.fromCanonical(org.domi.furnace.server.item.Val.map(
+                codec.normalize(codec.toNbt(org.domi.furnace.server.item.ItemStackCodecs.toCanonical(s)))));
+    }
+
+    private void leftClick(int slot) { menu.clicked(slot, 0, ClickType.PICKUP, player); }
+
     private void rightClick(int slot) { menu.clicked(slot, 1, ClickType.PICKUP, player); }
 
     private List<ItemStack> contents(ItemStack bundle) { return BundleContents.of(bundle).items(); }
 
     @Test
-    void rightClickingABundleSlotWithItemsCarriedInsertsThem() {
+    void leftClickingABundleSlotWithItemsCarriedInsertsThem() {
         menu.getSlot(A).set(it("bundle", 1));
         menu.setCarried(it("stone", 10));
-        rightClick(A);
+        leftClick(A);
         assertTrue(menu.getCarried().isEmpty());
         var c = contents(menu.getSlot(A).getItem());
         assertEquals(1, c.size());
@@ -68,9 +76,9 @@ class BundleMenuTest {
     void rightClickingABundleSlotWithEmptyCursorTakesOneStackOut() {
         menu.getSlot(A).set(it("bundle", 1));
         menu.setCarried(it("stone", 10));
-        rightClick(A);
+        leftClick(A);
         menu.setCarried(it("dirt", 5));
-        rightClick(A);
+        leftClick(A);
         menu.setCarried(ItemStack.EMPTY);
         rightClick(A);   // 가장 최근 것(흙)이 앞이라 먼저 나온다
         assertEquals("minecraft:dirt", org.domi.furnace.server.item.ItemTools.itemName(menu.getCarried()));
@@ -80,10 +88,10 @@ class BundleMenuTest {
     }
 
     @Test
-    void carriedBundleRightClickingAnItemSlotPullsItIn() {
+    void carriedBundleLeftClickingAnItemSlotPullsItIn() {
         menu.setCarried(it("bundle", 1));
         menu.getSlot(B).set(it("stone", 30));
-        rightClick(B);
+        leftClick(B);
         assertTrue(menu.getSlot(B).getItem().isEmpty());
         assertEquals(30, contents(menu.getCarried()).get(0).count());
         assertEquals(List.of("minecraft:item.bundle.insert"), player.sounds);
@@ -101,22 +109,85 @@ class BundleMenuTest {
         assertEquals(List.of("minecraft:item.bundle.remove_one"), player.sounds);
     }
 
+    /** 담을 자리가 없으면 못 담는 소리만 나고, 가방을 든 채 물건 칸을 오른쪽 클릭하면 보통처럼 바뀐다. */
     @Test
-    void leftClickIsAnOrdinarySwap() {
-        menu.getSlot(A).set(it("bundle", 1));
-        menu.setCarried(it("stone", 10));
-        menu.clicked(A, 0, ClickType.PICKUP, player);
-        assertTrue(player.sounds.isEmpty());
+    void fullBundleRefusesAndTheOtherButtonIsAnOrdinaryClick() {
+        ItemStack bundle = it("bundle", 1);
+        var c = BundleContents.of(bundle);
+        c.tryInsert(it("stone", 64));
+        menu.getSlot(A).set(c.applyTo(bundle));
+        menu.setCarried(it("dirt", 3));
+        leftClick(A);
+        assertEquals(3, menu.getCarried().count());
+        assertEquals(List.of("minecraft:item.bundle.insert_fail"), player.sounds);
+        rightClick(A);
         assertEquals("minecraft:bundle", org.domi.furnace.server.item.ItemTools.itemName(menu.getCarried()), "그냥 바뀐다");
+        assertEquals("minecraft:dirt", org.domi.furnace.server.item.ItemTools.itemName(menu.getSlot(A).getItem()));
+        assertEquals(1, player.sounds.size());
     }
 
-    /** 바닐라 1.21.1 의 가방 아이템은 요구 기능이 없다(플래그는 제작법 데이터팩만 켠다) — 기본 월드에서도 가방은 가방처럼 돈다. */
+    /** bundle_item_selected 로 고른 것이 먼저 나온다. 꺼내거나 왼쪽 클릭으로 집으면 고른 것이 풀리고, 고른 칸은 저장·비교에 들지 않는다. */
+    @Test
+    void selectedItemComesOutFirst() {
+        ItemStack bundle = it("red_bundle", 1);
+        var c = BundleContents.of(bundle);
+        c.tryInsert(it("stone", 1));
+        c.tryInsert(it("dirt", 1));
+        c.tryInsert(it("stick", 1));
+        bundle = c.applyTo(bundle);
+        menu.getSlot(A).set(bundle);
+        menu.setSelectedBundleItemIndex(A, 2);
+        ItemStack selected = menu.getSlot(A).getItem();
+        assertEquals(2, BundleContents.of(selected).selected());
+        assertEquals(bundle, selected);
+        assertEquals(bundle.hashCode(), selected.hashCode());
+        assertEquals(BundleContents.NONE, BundleContents.of(saved(selected)).selected());
+        rightClick(A);
+        assertEquals("minecraft:stone", org.domi.furnace.server.item.ItemTools.itemName(menu.getCarried()));
+        assertEquals(BundleContents.NONE, BundleContents.of(menu.getSlot(A).getItem()).selected());
+
+        menu.setCarried(ItemStack.EMPTY);
+        menu.setSelectedBundleItemIndex(A, 1);
+        menu.setSelectedBundleItemIndex(A, 1);   // 같은 칸을 다시 고르면 푼다
+        assertEquals(BundleContents.NONE, BundleContents.of(menu.getSlot(A).getItem()).selected());
+        menu.setSelectedBundleItemIndex(A, 5);   // 없는 칸
+        assertEquals(BundleContents.NONE, BundleContents.of(menu.getSlot(A).getItem()).selected());
+        menu.setSelectedBundleItemIndex(A, 1);
+        leftClick(A);
+        assertEquals(BundleContents.NONE, BundleContents.of(menu.getCarried()).selected());
+        menu.setSelectedBundleItemIndex(-1, 0);
+        menu.setSelectedBundleItemIndex(999, 0);
+    }
+
+    /** 묶음 던지기(Ctrl+Q)는 다시 채워지는 결과 칸에서 재료가 떨어질 때까지 계속 던진다. */
+    @Test
+    void throwingAWholeStackFromTheResultSlotKeepsCrafting() {
+        menu.getSlot(1).set(it("oak_log", 3));
+        assertEquals(4, menu.getSlot(0).getItem().count());
+        menu.clicked(0, 1, ClickType.THROW, player);
+        assertTrue(menu.getSlot(1).getItem().isEmpty(), "통나무를 다 썼다");
+    }
+
+    @Test
+    void overweightContentsAreNotAComponent() {
+        assertTrue(BundleContents.weightFits(List.of()));
+        // 서로소인 최대 개수를 여러 번 겹치면 분수의 분모가 int 를 넘는다
+        List<Object> items = new ArrayList<>();
+        for (int max : new int[] {97, 89, 83, 79, 73, 71}) {
+            items.add(java.util.Map.of("id", "minecraft:stone", "count", 1, "components", java.util.Map.of("minecraft:max_stack_size", max)));
+        }
+        assertFalse(BundleContents.weightFits(items));
+        assertThrows(org.domi.furnace.server.item.CodecException.class,
+                () -> org.domi.furnace.server.item.ItemTools.with(it("bundle", 1), BundleContents.KEY, items));
+    }
+
+    /** 바닐라의 가방 아이템은 요구 기능이 없다(플래그는 제작법 데이터팩만 켠다) — 기본 월드에서도 가방은 가방처럼 돈다. */
     @Test
     void bundlesWorkWithoutTheExperimentalFlag() {
         FeatureFlags.install(Set.of("minecraft:vanilla"));
         menu.getSlot(A).set(it("bundle", 1));
         menu.setCarried(it("stone", 10));
-        rightClick(A);
+        leftClick(A);
         assertEquals(List.of("minecraft:item.bundle.insert"), player.sounds);
         assertTrue(menu.getCarried().isEmpty());
         assertEquals("minecraft:bundle", org.domi.furnace.server.item.ItemTools.itemName(menu.getSlot(A).getItem()));

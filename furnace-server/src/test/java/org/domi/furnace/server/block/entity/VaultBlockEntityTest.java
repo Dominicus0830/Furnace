@@ -14,7 +14,7 @@ import java.util.UUID;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -378,6 +378,8 @@ class VaultBlockEntityTest {
         level.time = 1000;
         assertTrue(VaultBlockEntity.Server.tryInsertKey(level, POS, be.blockState(), be, a, 0, a.hand));
         assertEquals(2, a.hand.count(), "열쇠 하나를 쓴다");
+        assertEquals(a.hand.itemId(), level.lastTool.itemId(), "보상 표는 꽂은 열쇠를 tool 로 받는다");
+        assertEquals(3, level.lastTool.count());
         assertEquals(List.of("minecraft:used:minecraft:trial_key"), a.stats);
         assertEquals(VaultState.UNLOCKING, be.getVaultState());
         assertEquals(List.of(DIAMOND2.itemId(), EMERALD.itemId()), be.serverData().itemsToEject().stream().map(ItemStack::itemId).toList());
@@ -500,10 +502,10 @@ class VaultBlockEntityTest {
         Actor a = new Actor(P1, stack("trial_key", 2));
         Hit hit = new Hit(POS, 1, 1.5, -59, 1.5, false);
         var behavior = B.behavior(be.blockState());
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, behavior.useItemOn(a.hand, be.blockState(), level, POS, a, 0, hit), "비활성");
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND, behavior.useItemOn(a.hand, be.blockState(), level, POS, a, 0, hit), "비활성");
         level.setBlock(POS, vaultState("active", false), 3);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, behavior.useItemOn(ItemStack.EMPTY, be.blockState(), level, POS, a, 0, hit), "빈 손");
-        assertEquals(ItemInteractionResult.SUCCESS, behavior.useItemOn(a.hand, be.blockState(), level, POS, a, 0, hit));
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND, behavior.useItemOn(ItemStack.EMPTY, be.blockState(), level, POS, a, 0, hit), "빈 손");
+        assertEquals(InteractionResult.SUCCESS_SERVER, behavior.useItemOn(a.hand, be.blockState(), level, POS, a, 0, hit));
         assertEquals(1, a.hand.count());
         assertEquals(VaultState.UNLOCKING, be.getVaultState());
     }

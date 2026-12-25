@@ -114,6 +114,6 @@ public final class NmsMobEffects {
 
     /** MobEffects 상수용: 이름의 등록된 손잡이. */
     public static Holder<MobEffect> holder(String id) {
-        return mapped().getHolder(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server effect registry: " + id));
+        return mapped().get(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server effect registry: " + id));
     }
 }

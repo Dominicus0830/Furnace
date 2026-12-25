@@ -19,7 +19,7 @@ public class LoomBlock extends HorizontalDirectionalBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         player.openLoom(pos);
         player.awardStat("minecraft:interact_with_loom");
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

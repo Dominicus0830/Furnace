@@ -73,6 +73,12 @@ public abstract class AbstractContainerMenu {
         return slot;
     }
 
+    /** addStandardInventorySlots: 주 인벤토리 27칸 다음 핫바 9칸. */
+    protected void addStandardInventorySlots(Container inventory) {
+        for (int i = 9; i < 36; i++) addSlot(new Slot(inventory, i));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i));
+    }
+
     protected DataSlot addDataSlot(DataSlot data) {
         dataSlots.add(data);
         remoteDataSlots = Arrays.copyOf(remoteDataSlots, dataSlots.size());   // 바닐라 remoteDataSlots.add(0)
@@ -474,6 +480,11 @@ public abstract class AbstractContainerMenu {
             int n = button == 0 ? 1 : slot.getItem().count();
             ItemStack taken = slot.safeTake(n, Integer.MAX_VALUE, player);
             player.drop(taken, true);
+            // 묶음 던지기: 결과 칸처럼 꺼낼 때마다 다시 채워지는 칸은 같은 아이템이 나오는 동안 계속 던진다
+            while (button == 1 && !taken.isEmpty() && Stacks.isSameItem(slot.getItem(), taken)) {
+                taken = slot.safeTake(n, Integer.MAX_VALUE, player);
+                player.drop(taken, true);
+            }
         } else if (clickType == ClickType.PICKUP_ALL && slotIndex >= 0) {
             Slot slot = slots.get(slotIndex);
             ItemStack held = carried;
@@ -497,53 +508,73 @@ public abstract class AbstractContainerMenu {
         }
     }
 
-    private static boolean isBundle(ItemStack s) { return !s.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(s).equals("minecraft:bundle"); }
-
     /**
-     * tryItemClickBehaviourOverride: 든 아이템이 가방이면 overrideStackedOnOther(가방을 든 채 칸을 우클릭), 아니면 칸의 아이템이 가방일 때
-     * overrideOtherStackedOnMe(가방 칸을 다른 걸 든 채 우클릭). 1.21.1 의 가방 아이템은
-     * 요구 기능이 없어(Items 등록에 requiredFeatures 호출 없음) 늘 켜진 아이템이다 — 기능 플래그 minecraft:bundle 은 제작법 데이터팩만 켠다.
+     * tryItemClickBehaviourOverride: 든 아이템이 가방이면 overrideStackedOnOther(가방으로 칸을 왼쪽 클릭하면 담고, 빈 칸을 오른쪽 클릭하면 꺼낸다), 거기서
+     * 처리하지 않았고 칸의 아이템이 가방이면 overrideOtherStackedOnMe(다른 걸 든 채 왼쪽 클릭하면 담고, 빈손으로 오른쪽 클릭하면 꺼낸다).
      * 가방은 스택을 제자리에서 바꾸므로 여기서는 새 스택을 칸·커서에 다시 둔다.
      */
     private boolean tryItemClickBehaviourOverride(MenuPlayer player, boolean primary, Slot slot, ItemStack slotItem, ItemStack held) {
-        if (primary) return false;   // ClickAction.PRIMARY 는 가방이 쓰지 않는다
-        if (isBundle(held)) {   // BundleItem.overrideStackedOnOther
+        if (BundleContents.isBundle(held)) {   // BundleItem.overrideStackedOnOther
             BundleContents c = BundleContents.of(held);
-            if (c != null) {
-                if (slotItem.isEmpty()) {
-                    player.playBundleSound("minecraft:item.bundle.remove_one");
+            if (c != null && primary != slotItem.isEmpty()) {
+                if (primary) {
+                    player.playBundleSound(c.tryTransfer(slot, player) > 0 ? BUNDLE_INSERT : BUNDLE_INSERT_FAIL);
+                } else {
                     ItemStack one = c.removeOne();
-                    if (one != null) c.tryInsert(slot.safeInsert(one));
-                } else if (BundleContents.canFitInside(slotItem)) {
-                    if (c.tryTransfer(slot, player) > 0) player.playBundleSound("minecraft:item.bundle.insert");
+                    if (one != null) {
+                        ItemStack left = slot.safeInsert(one);
+                        if (!left.isEmpty()) c.tryInsert(left);
+                        else player.playBundleSound(BUNDLE_REMOVE_ONE);
+                    }
                 }
                 setCarried(c.applyTo(held));
+                bundleChanged();
                 return true;
             }
         }
-        if (isBundle(slotItem) && slot.allowModification(player)) {   // overrideOtherStackedOnMe
-            BundleContents c = BundleContents.of(slotItem);
-            if (c != null) {
+        if (BundleContents.isBundle(slotItem)) {   // overrideOtherStackedOnMe
+            if (primary != held.isEmpty()) {
+                BundleContents c = BundleContents.of(slotItem);
+                if (c == null) return false;
                 ItemStack newCarried = held;
-                if (held.isEmpty()) {
+                boolean allowed = slot.allowModification(player);
+                if (primary) {
+                    int n = allowed ? c.tryInsert(held) : 0;
+                    player.playBundleSound(n > 0 ? BUNDLE_INSERT : BUNDLE_INSERT_FAIL);
+                    if (n > 0) newCarried = held.withCount(held.count() - n);
+                } else if (allowed) {
                     ItemStack one = c.removeOne();
                     if (one != null) {
-                        player.playBundleSound("minecraft:item.bundle.remove_one");
+                        player.playBundleSound(BUNDLE_REMOVE_ONE);
                         newCarried = one;
-                    }
-                } else {
-                    int n = c.tryInsert(held);
-                    if (n > 0) {
-                        player.playBundleSound("minecraft:item.bundle.insert");
-                        newCarried = held.withCount(held.count() - n);
                     }
                 }
                 slot.set(c.applyTo(slotItem));
                 setCarried(newCarried);
+                bundleChanged();
                 return true;
             }
+            selectBundleItem(slot, slotItem, BundleContents.NONE);
         }
         return false;
+    }
+
+    private static final String BUNDLE_INSERT = "minecraft:item.bundle.insert", BUNDLE_INSERT_FAIL = "minecraft:item.bundle.insert_fail",
+            BUNDLE_REMOVE_ONE = "minecraft:item.bundle.remove_one";
+
+    /** BundleItem.broadcastChangesOnContainerMenu: 열린 창에 slotsChanged(플레이어 인벤토리) — 제작 결과 등이 다시 계산된다. */
+    private void bundleChanged() { slotsChanged(null); }
+
+    private static void selectBundleItem(Slot slot, ItemStack bundle, int index) {
+        ItemStack now = BundleContents.toggleSelected(bundle, index);
+        if (now != bundle) slot.set(now);
+    }
+
+    /** setSelectedBundleItemIndex(bundle_item_selected 패킷): 그 칸의 가방에서 고른 칸을 바꾼다. */
+    public void setSelectedBundleItemIndex(int slotIndex, int selected) {
+        if (slotIndex < 0 || slotIndex >= slots.size()) return;
+        Slot slot = slots.get(slotIndex);
+        selectBundleItem(slot, slot.getItem(), selected);
     }
 
     /** 전체 줍기(더블 클릭) 재정의 자리 — 해당 아이템이 없어 항상 거짓. */
@@ -655,7 +686,7 @@ public abstract class AbstractContainerMenu {
     protected final void firePrepareResult(MenuPlayer player, Slot result) {
         ItemStack changed = player.prepareResult(this, result.getItem());
         if (changed == null) return;
-        result.set(changed);
+        result.container.set(result.containerIndex(), changed);   // 칸이 아니라 컨테이너에 바로 — 칸으로 쓰면 slotsChanged 가 다시 돈다
         broadcastChanges();
     }
 

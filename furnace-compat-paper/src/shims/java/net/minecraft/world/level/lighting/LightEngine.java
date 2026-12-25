@@ -32,7 +32,6 @@ class LightEngine {
     private final LongOpenHashSet blockNodesToCheck = new LongOpenHashSet(MIN_QUEUE_SIZE, 0.5F);
     private final LongArrayFIFOQueue decreaseQueue = new LongArrayFIFOQueue();
     private final LongArrayFIFOQueue increaseQueue = new LongArrayFIFOQueue();
-    private final BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
     private final long[] lastChunkPos = new long[CACHE_SIZE];
     private final LightChunk[] lastChunk = new LightChunk[CACHE_SIZE];
 
@@ -52,9 +51,9 @@ class LightEngine {
      * 바닐라: 두 상태의 빛 성질이 다른가 — 같은 객체면 거짓, 아니면 빛 가림 정도나 빛 세기가 다르거나 어느 한쪽이 빛 가림에 모양을 쓰면 참.
      * 서버 빛 엔진의 같은 판정(LightTables.hasDifferentLightProperties)과 같은 표를 읽는다.
      */
-    public static boolean hasDifferentLightProperties(BlockGetter level, BlockPos pos, BlockState oldState, BlockState newState) {
+    public static boolean hasDifferentLightProperties(BlockState oldState, BlockState newState) {
         if (oldState == newState) return false;
-        return newState.getLightBlock(level, pos) != oldState.getLightBlock(level, pos) || newState.getLightEmission() != oldState.getLightEmission()
+        return newState.getLightBlock() != oldState.getLightBlock() || newState.getLightEmission() != oldState.getLightEmission()
                 || newState.useShapeForLightOcclusion() || oldState.useShapeForLightOcclusion();
     }
 }

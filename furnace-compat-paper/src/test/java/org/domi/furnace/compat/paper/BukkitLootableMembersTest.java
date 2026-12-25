@@ -85,7 +85,7 @@ class BukkitLootableMembersTest {
 
     @Test
     void chestMinecartAndBoatHoldAnUnopenedTable() {
-        for (EntityType type : new EntityType[] {EntityType.CHEST_MINECART, EntityType.HOPPER_MINECART, EntityType.CHEST_BOAT}) {
+        for (EntityType type : new EntityType[] {EntityType.CHEST_MINECART, EntityType.HOPPER_MINECART, EntityType.OAK_CHEST_BOAT}) {
             Entity e = spawn(type, 0);
             try {
                 var l = (org.bukkit.loot.Lootable) e;

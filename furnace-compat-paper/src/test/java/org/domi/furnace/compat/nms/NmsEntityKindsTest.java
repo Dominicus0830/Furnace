@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -87,15 +88,16 @@ class NmsEntityKindsTest {
         assertEquals(149, kinds.size(), "1.21.3 엔티티 종류 150개 중 플레이어만 빠진다");
         List<String> wrong = new ArrayList<>();
         for (String[] k : kinds) {
-            Entity e = EntityType.byString(k[1]).orElseThrow().create(level);
-            if (k[1].equals("minecraft:fishing_bobber")) {   // 바닐라 공장 createNothing: create(level) 은 null(낚시찌는 낚싯대가 만든다)
+            Entity e = EntityType.byString(k[1]).orElseThrow().create(level, EntitySpawnReason.COMMAND);
+            // 바닐라 공장 createNothing: create(level) 은 null(낚시찌는 낚싯대가 만든다). 크리킹·창백한 참나무 배는 winter_drop 기능이 꺼진 월드에서 null
+            if (k[1].equals("minecraft:fishing_bobber") || k[1].startsWith("minecraft:creaking") || k[1].startsWith("minecraft:pale_oak")) {
                 if (e != null) wrong.add(k[1] + " -> " + e.getClass().getName() + " (vanilla create gives null)");
                 continue;
             }
             if (e == null || !e.getClass().getName().equals(k[2])) wrong.add(k[1] + " -> " + (e == null ? "null" : e.getClass().getName()) + " (vanilla " + k[2] + ")");
         }
         assertEquals(List.of(), wrong);
-        assertNull(EntityType.PLAYER.create(level), "바닐라도 플레이어 종류의 공장은 null");
+        assertNull(EntityType.PLAYER.create(level, EntitySpawnReason.COMMAND), "바닐라도 플레이어 종류의 공장은 null");
     }
 
     @Test
@@ -127,16 +129,16 @@ class NmsEntityKindsTest {
             }
             return null;
         });
-        Entity frame = EntityType.byString("item_frame").orElseThrow().create(level);
+        Entity frame = EntityType.byString("item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         assertInstanceOf(ItemFrame.class, frame);
         assertInstanceOf(HangingEntity.class, frame);
-        assertInstanceOf(ItemFrame.class, EntityType.byString("glow_item_frame").orElseThrow().create(level));
+        assertInstanceOf(ItemFrame.class, EntityType.byString("glow_item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND));
     }
 
     @Test
     void chestBoatClearContentEmptiesItsSlots() {
         on(() -> {
-            CraftEntity boat = (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.CHEST_BOAT);
+            CraftEntity boat = (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.OAK_CHEST_BOAT);
             try {
                 Entity h = boat.getHandle();
                 assertInstanceOf(ChestBoat.class, h);

@@ -35,7 +35,7 @@ public final class NmsEntitySections {
 
     /** Paper {@code moonrise$isHardCollidingUncached}: 다른 엔티티가 밟거나 부딪혀 멈추는 종류. Paper 는 만들 때 한 번 재어 둔다. */
     public static boolean isHardColliding(Entity self) {
-        return self instanceof net.minecraft.world.entity.vehicle.Boat || self instanceof net.minecraft.world.entity.vehicle.AbstractMinecart
+        return self instanceof net.minecraft.world.entity.vehicle.AbstractBoat || self instanceof net.minecraft.world.entity.vehicle.AbstractMinecart
                 || self instanceof net.minecraft.world.entity.monster.Shulker || CollidedWith.of(self);
     }
 

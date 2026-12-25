@@ -220,7 +220,7 @@ class AttributeMap {
                 LOG.log(System.Logger.Level.WARNING, "Ignoring malformed attribute '" + tag.getString("id") + "'");
                 continue;
             }
-            var holder = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(id);
+            var holder = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.get(id);
             if (holder.isEmpty()) {
                 LOG.log(System.Logger.Level.WARNING, "Ignoring unknown attribute '" + id + "'");
                 continue;

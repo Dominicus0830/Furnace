@@ -23,6 +23,9 @@ public abstract class Fireball extends AbstractHurtingProjectile {
 
     public void setItem(ItemStack stack) { entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? defaultItem() : stack.withCount(1)); }
 
+    /** 불덩이는 꺼지는 소리를 내지 않는다. */
+    @Override public void playEntityOnFireExtinguishedSound() {}
+
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
@@ -35,7 +38,4 @@ public abstract class Fireball extends AbstractHurtingProjectile {
         if (tag.tags().get("Item") instanceof NbtCompound c) setItem(ItemStackNbt.read(c));
         else setItem(ItemStack.EMPTY);
     }
-
-    /** 바닐라 Fireball.hurt: 받지 않는다(화살은 튕겨 남고, 불덩이는 사라지지 않는다). */
-    @Override protected boolean hurtBody(Damage source, float amount) { return false; }
 }

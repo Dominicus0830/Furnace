@@ -33,10 +33,10 @@ class AbstractRestoreTest {
         Map<String, Integer> listener = methods(CLIENT_LISTENER);
         long abstracts = listener.entrySet().stream().filter(e -> e.getKey().startsWith("handle") && (e.getValue() & Opcodes.ACC_ABSTRACT) != 0).count();
         assertTrue(abstracts >= 100, "ClientGamePacketListener 의 handle* 가 Paper 처럼 추상이어야 한다: " + abstracts);
-        // 손 레지스트리(NmsMappedRegistry 등)가 물려받는 기본 메서드는 닿으므로 던지는 몸통 그대로
-        Integer bind = methods("net/minecraft/core/Registry").get("bindTags(Ljava/util/Map;)V");
-        assertNotNull(bind);
-        assertEquals(0, bind & Opcodes.ACC_ABSTRACT, "Registry.bindTags 는 손 레지스트리가 고르는 몸통이라 남는다");
+        // 손 레지스트리(NmsMappedRegistry 등)가 물려받는 기본 메서드는 닿으므로 몸통이 남는다
+        Integer keys = methods("net/minecraft/core/Registry").get("keys(Lcom/mojang/serialization/DynamicOps;)Ljava/util/stream/Stream;");
+        assertNotNull(keys);
+        assertEquals(0, keys & Opcodes.ACC_ABSTRACT, "Registry.keys 는 손 레지스트리가 고르는 몸통이라 남는다");
     }
 
     @Test

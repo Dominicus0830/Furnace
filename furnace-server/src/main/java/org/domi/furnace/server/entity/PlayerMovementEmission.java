@@ -14,7 +14,7 @@ import org.domi.furnace.server.world.gameevent.GameEventContext;
 
 public final class PlayerMovementEmission {
 
-    public float walkDist, moveDist, flyDist, nextStep = 1.0F;
+    public float moveDist, flyDist, nextStep = 1.0F;
 
     /** Entity.crystalSoundIntensity·lastCrystalSoundPlayTick: 자수정 군집 위를 걸을 때 울림 소리의 세기와 마지막으로 울린 틱. */
     private float crystalSoundIntensity;
@@ -30,22 +30,20 @@ public final class PlayerMovementEmission {
 
     /**
      * 같은 이동에 서버 속도(헤엄 소리 크기의 deltaMovement)를 따로 준다 — 서버 travel 의 move(그림자)는 그림자 속도를 쓴다.
-     * 바닐라는 클라이언트 move 와 서버 travel move 가 같은 Entity.move 라 걸음 거리·소리·stepOn 이 두 번 일어난다.
+     * 바닐라는 클라이언트 move 와 서버 travel move 가 같은 Entity.move 라 걸음 거리·소리가 두 번 일어난다.
      */
     public void onMove(ChunkLevel level, Player p, double x, double y, double z, double dx, double dy, double dz, boolean onGround, boolean inWater, double[] motion) {
         if (level == null || p.vehicle() != null) return;
         Pos legacy = new Pos(Entity.floor(x), Entity.floor(y - 0.2F), Entity.floor(z));
         int legacyState = level.getBlockState(legacy);
-        if (onGround) stepOn(level, legacy, legacyState, p, x, y, z);
         boolean flying = p.vitals().isFlying();
         // Player.getMovementEmission: 날거나 땅에서 웅크리면 NONE
         if (flying || onGround && p.sneaking()) return;
-        flyDist += (float) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.6);
         Pos onPos = new Pos(Entity.floor(x), Entity.floor(y - 1.0E-5F), Entity.floor(z));
         int onState = level.getBlockState(onPos);
-        double ey = climbable(onState) ? dy : 0.0;
-        walkDist += (float) Math.sqrt(dx * dx + dz * dz) * 0.6F;
-        moveDist += (float) Math.sqrt(dx * dx + ey * ey + dz * dz) * 0.6F;
+        float moved = (float) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.6F), walked = (float) (Math.sqrt(dx * dx + dz * dz) * 0.6F);
+        moveDist += climbable(onState) ? moved : walked;
+        flyDist += moved;
         if (moveDist > nextStep && !B.isAir(onState)) {
             boolean same = onPos.equals(legacy);
             boolean any = effects(level, p, x, y, z, legacy, legacyState, true, same, onGround, dy, inWater, motion);
@@ -135,7 +133,7 @@ public final class PlayerMovementEmission {
     }
 
     /** 발밑 블록의 stepOn 중 플레이어에게 의미 있는 것(조각 감지기 STEP 진동·비명체 비명·레드스톤 광석 켜기·거북 알 깨기·마그마 피해). */
-    private static void stepOn(ChunkLevel level, Pos pos, int state, Player p, double x, double y, double z) {
+    public static void stepOn(ChunkLevel level, Pos pos, int state, Player p, double x, double y, double z) {
         var custom = org.domi.furnace.server.block.CustomBlockHooks.get();   // 사용자 블록이면 그 동작(바탕 블록의 디딤 반응 대신)
         if (custom != null && custom.carrier(state)) {
             var entry = level.customBlockAt(pos);

@@ -8,10 +8,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 레지스트리(Mojang 이름 shim, N0). 읽기·조회 표면과, 바닐라 부트스트랩 자리의 등록({@code register*}, 12-05 레지스트리 연결)을 둔다.
+ * 레지스트리(Mojang 이름 shim, N0). 1.21.3 부터 레지스트리가 곧 조회기({@link HolderLookup.RegistryLookup})다 — {@code get} 은 손잡이, {@code getValue} 는 값을 준다.
+ * 읽기·조회 표면과, 바닐라 부트스트랩 자리의 등록({@code register*}, 12-05 레지스트리 연결)을 둔다.
+ * 바닐라의 {@code Keyable}(DataFixerUpper)은 붙이지 않는다 — 그 라이브러리를 쓰는 플러그인이 없으면 서버가 싣지 않아 레지스트리를 쓰는 클래스가 모두 못 올라간다.
  * 예외 문구 {@code Missing key in …: …} 는 바닐라 {@code jz} 와 같다.
  */
-public interface Registry<T> extends IdMap<T> {
+public interface Registry<T> extends HolderLookup.RegistryLookup<T>, IdMap<T> {
 
     /**
      * 바닐라 등록. 바닐라 클래스 초기화·레지스트리 부트스트랩에서 오면 shim 레지스트리에 잇고(서버 값이 있으면 그 값), 그 밖은 바닐라처럼
@@ -39,7 +41,10 @@ public interface Registry<T> extends IdMap<T> {
         return registerForHolder(registry, ResourceKey.create((ResourceKey<Registry<T>>) registry.key(), id), value);
     }
 
+    @Override
     ResourceKey<? extends Registry<T>> key();
+
+    default <U> Stream<U> keys(com.mojang.serialization.DynamicOps<U> ops) { return keySet().stream().map(l -> ops.createString(l.toString())); }
 
     ResourceLocation getKey(T value);
 
@@ -48,18 +53,20 @@ public interface Registry<T> extends IdMap<T> {
     @Override
     int getId(T value);
 
-    T get(ResourceKey<T> key);
+    T getValue(ResourceKey<T> key);
 
-    T get(ResourceLocation location);
+    T getValue(ResourceLocation location);
 
-    default Optional<T> getOptional(ResourceLocation location) { return Optional.ofNullable(get(location)); }
+    Optional<RegistrationInfo> registrationInfo(ResourceKey<T> key);
 
-    default Optional<T> getOptional(ResourceKey<T> key) { return Optional.ofNullable(get(key)); }
+    default Optional<T> getOptional(ResourceLocation location) { return Optional.ofNullable(getValue(location)); }
+
+    default Optional<T> getOptional(ResourceKey<T> key) { return Optional.ofNullable(getValue(key)); }
 
     Optional<Holder.Reference<T>> getAny();
 
-    default T getOrThrow(ResourceKey<T> key) {
-        T v = get(key);
+    default T getValueOrThrow(ResourceKey<T> key) {
+        T v = getValue(key);
         if (v == null) throw new IllegalStateException("Missing key in " + key() + ": " + key);
         return v;
     }
@@ -70,6 +77,8 @@ public interface Registry<T> extends IdMap<T> {
 
     Set<ResourceKey<T>> registryKeySet();
 
+    Optional<Holder.Reference<T>> getRandom(net.minecraft.util.RandomSource random);
+
     default Stream<T> stream() { return java.util.stream.StreamSupport.stream(spliterator(), false); }
 
     boolean containsKey(ResourceLocation location);
@@ -78,11 +87,9 @@ public interface Registry<T> extends IdMap<T> {
 
     Registry<T> freeze();
 
-    Optional<Holder.Reference<T>> getHolder(int id);
+    Optional<Holder.Reference<T>> get(int id);
 
-    Optional<Holder.Reference<T>> getHolder(ResourceLocation location);
-
-    Optional<Holder.Reference<T>> getHolder(ResourceKey<T> key);
+    Optional<Holder.Reference<T>> get(ResourceLocation location);
 
     Holder<T> wrapAsHolder(T value);
 
@@ -92,12 +99,6 @@ public interface Registry<T> extends IdMap<T> {
     /** 바닐라: 이름 문자열 ↔ 등록된 손잡이 코덱(등록되지 않은 손잡이를 쓰면 "Unregistered holder in …" 오류). */
     default com.mojang.serialization.Codec<Holder<T>> holderByNameCodec() { return org.domi.furnace.compat.nms.NmsCodecs.holderByName(this); }
 
-    default Holder.Reference<T> getHolderOrThrow(ResourceKey<T> key) {
-        return getHolder(key).orElseThrow(() -> new IllegalStateException("Missing key in " + key() + ": " + key));
-    }
-
-    Stream<Holder.Reference<T>> holders();
-
     /** 바닐라: 손잡이 ↔ 레지스트리 번호 표(번호는 그 값의 번호, 없는 번호면 null). 팔레트 컨테이너의 바이옴 표로 쓰인다. */
     default IdMap<Holder<T>> asHolderIdMap() {
         class FurnaceHolderIds implements IdMap<Holder<T>> {
@@ -105,70 +106,43 @@ public interface Registry<T> extends IdMap<T> {
             public int getId(Holder<T> holder) { return Registry.this.getId(holder.value()); }
 
             @Override
-            public Holder<T> byId(int id) { return Registry.this.getHolder(id).orElse(null); }
+            public Holder<T> byId(int id) { return Registry.this.get(id).orElse(null); }
 
             @Override
             public int size() { return Registry.this.size(); }
 
             @Override
-            public java.util.Iterator<Holder<T>> iterator() { return Registry.this.holders().<Holder<T>>map(h -> h).iterator(); }
+            public java.util.Iterator<Holder<T>> iterator() { return Registry.this.listElements().<Holder<T>>map(h -> h).iterator(); }
         }
         return new FurnaceHolderIds();
     }
 
-    /** 정의된 태그면 그 묶음(같은 TagKey 면 같은 객체), 없거나 다른 레지스트리의 태그면 empty. */
-    Optional<HolderSet.Named<T>> getTag(net.minecraft.tags.TagKey<T> tag);
-
     default Iterable<Holder<T>> getTagOrEmpty(net.minecraft.tags.TagKey<T> tag) {
-        return getTag(tag).<Iterable<Holder<T>>>map(n -> n).orElse(java.util.List.of());
+        return get(tag).<Iterable<Holder<T>>>map(n -> n).orElse(java.util.List.of());
     }
 
-    /** 바닐라처럼 없는 태그면 빈 묶음을 만든다(다음 리로드에 생기면 내용이 찬다). */
-    HolderSet.Named<T> getOrCreateTag(net.minecraft.tags.TagKey<T> tag);
+    /** 지금 있는 태그의 묶음 전부. */
+    Stream<HolderSet.Named<T>> getTags();
 
-    Stream<net.minecraft.tags.TagKey<T>> getTagNames();
-
-    /** 바닐라 resetTags(태그를 다시 묶기 전에 비운다). Furnace 는 바이옴 레지스트리만 받는다. */
-    default void resetTags() { throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key()); }
-
-    /** 바닐라 bindTags(태그 → 구성원). Furnace 는 바이옴 레지스트리만 받는다. */
-    default void bindTags(java.util.Map<net.minecraft.tags.TagKey<T>, java.util.List<Holder<T>>> tagEntries) {
-        throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key());
-    }
-
-    /** 바닐라: 묶인 태그마다 (키, 태그 집합) 짝. */
-    default Stream<com.mojang.datafixers.util.Pair<net.minecraft.tags.TagKey<T>, HolderSet.Named<T>>> getTags() {
-        return getTagNames().map(k -> com.mojang.datafixers.util.Pair.of(k, getOrCreateTag(k)));
-    }
-
-    /**
-     * 이 레지스트리의 조회기(바닐라 {@code asLookup()}). 목록·키 조회·태그 조회가 이 레지스트리를 그대로 본다 —
-     * 키로 꺼낸 손잡이는 {@link #getHolder(ResourceKey)} 와 같은 객체다.
-     */
     /**
      * 바닐라 createIntrusiveHolder(값을 품은 채 이름을 기다리는 손잡이 — 블록·아이템·엔티티 종류 생성자가 부른다). 얼린 레지스트리는 바닐라처럼
      * "This registry can't create intrusive holders"(Furnace 레지스트리는 서버 시작 때 얼어 있다 — 바닐라 클래스 초기화 자리는 shim 레지스트리가 받는다).
      */
-    default Holder.Reference<T> createIntrusiveHolder(T value) { throw new IllegalStateException("This registry can't create intrusive holders"); }
+    Holder.Reference<T> createIntrusiveHolder(T value);
 
-    default HolderLookup.RegistryLookup<T> asLookup() {
-        Registry<T> self = this;
-        class FurnaceLookup implements HolderLookup.RegistryLookup<T> {
-            @Override
-            public ResourceKey<? extends Registry<? extends T>> key() { return self.key(); }
+    /** 읽어 둔 태그를 한꺼번에 바꿀 준비(바닐라 태그 다시 읽기). {@link PendingTags#apply()} 를 부르기 전에는 바뀌지 않는다. */
+    PendingTags<T> prepareTagReload(net.minecraft.tags.TagLoader.LoadResult<T> tags);
 
-            @Override
-            public Stream<Holder.Reference<T>> listElements() { return self.holders(); }
+    /** 아직 걸지 않은 태그. */
+    interface PendingTags<T> {
 
-            @Override
-            public Stream<HolderSet.Named<T>> listTags() { return self.getTagNames().map(self::getOrCreateTag); }
+        ResourceKey<? extends Registry<? extends T>> key();
 
-            @Override
-            public Optional<Holder.Reference<T>> get(ResourceKey<T> k) { return self.getHolder(k); }
+        /** 태그만 새것으로 보이는 조회기. */
+        HolderLookup.RegistryLookup<T> lookup();
 
-            @Override
-            public Optional<HolderSet.Named<T>> get(net.minecraft.tags.TagKey<T> tag) { return self.getTag(tag); }
-        }
-        return new FurnaceLookup();
+        void apply();
+
+        int size();
     }
 }

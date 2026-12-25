@@ -28,6 +28,6 @@ final class CaveVines {
         int s = BERRIES.with(state, false);
         level.setBlock(pos, s, 2);
         level.gameEvent("minecraft:block_change", pos, entity, s);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 }

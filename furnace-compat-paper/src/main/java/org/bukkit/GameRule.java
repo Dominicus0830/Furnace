@@ -1,4 +1,4 @@
-// Bukkit 게임 규칙 상수(Paper 1.21.1 과 같은 51개·같은 선언 순서). 값 읽기·쓰기는 World#getGameRuleValue·setGameRule.
+// Bukkit 게임 규칙 상수(Paper 1.21.3 과 같은 53개·같은 선언 순서). 값 읽기·쓰기는 World#getGameRuleValue·setGameRule.
 // Paper 는 Adventure Translatable 을 구현한다 — 호환 계층은 Adventure 를 싣지 않아 translationKey() 메서드만 둔다.
 // equals 는 이름·형으로 비교하고 hashCode 는 Object 그대로다(Paper 와 같다). values() 순서는 이름 HashMap 순서(Paper 와 같은 표).
 package org.bukkit;
@@ -14,6 +14,7 @@ public final class GameRule<T> {
     // 불리언 규칙
     public static final GameRule<Boolean> ANNOUNCE_ADVANCEMENTS = new GameRule<>("announceAdvancements", Boolean.class);
     public static final GameRule<Boolean> COMMAND_BLOCK_OUTPUT = new GameRule<>("commandBlockOutput", Boolean.class);
+    public static final GameRule<Boolean> DISABLE_PLAYER_MOVEMENT_CHECK = new GameRule<>("disablePlayerMovementCheck", Boolean.class);
     public static final GameRule<Boolean> DISABLE_ELYTRA_MOVEMENT_CHECK = new GameRule<>("disableElytraMovementCheck", Boolean.class);
     public static final GameRule<Boolean> DO_DAYLIGHT_CYCLE = new GameRule<>("doDaylightCycle", Boolean.class);
     public static final GameRule<Boolean> DO_ENTITY_DROPS = new GameRule<>("doEntityDrops", Boolean.class);
@@ -64,6 +65,8 @@ public final class GameRule<T> {
     public static final GameRule<Integer> SNOW_ACCUMULATION_HEIGHT = new GameRule<>("snowAccumulationHeight", Integer.class);
     public static final GameRule<Integer> PLAYERS_NETHER_PORTAL_DEFAULT_DELAY = new GameRule<>("playersNetherPortalDefaultDelay", Integer.class);
     public static final GameRule<Integer> PLAYERS_NETHER_PORTAL_CREATIVE_DELAY = new GameRule<>("playersNetherPortalCreativeDelay", Integer.class);
+    /** 광산 수레 개선 실험(minecart_improvements)을 켠 서버에만 있다. */
+    public static final GameRule<Integer> MINECART_MAX_SPEED = new GameRule<>("minecartMaxSpeed", Integer.class);
     public static final GameRule<Integer> SPAWN_CHUNK_RADIUS = new GameRule<>("spawnChunkRadius", Integer.class);
 
     private final String name;

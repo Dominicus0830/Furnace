@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
@@ -97,7 +98,7 @@ class NmsHangingEntityTest {
     void detachedFrameFollowsTheLoadedTagAndReplaysOnAdd() {
         int x = at.x();
         on(() -> { world.getBlockAt(x + 1, at.y(), at.z()).setType(Material.STONE); return null; });
-        Entity e = EntityType.byString("item_frame").orElseThrow().create(level);
+        Entity e = EntityType.byString("item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         ItemFrame f = assertInstanceOf(ItemFrame.class, e);
         assertEquals(Direction.SOUTH, f.getDirection(), "바닐라 필드 기본값");
         f.load(frameTag(x, 4, true));
@@ -125,7 +126,7 @@ class NmsHangingEntityTest {
 
     @Test
     void detachedFrameWithoutItemKeepsRotationZeroAndVerticalFacing() {
-        ItemFrame f = (ItemFrame) EntityType.byString("glow_item_frame").orElseThrow().create(level);
+        ItemFrame f = (ItemFrame) EntityType.byString("glow_item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         f.load(frameTag(at.x(), 1, false));
         assertEquals(0, f.getRotation(), "빈 액자는 ItemRotation 을 읽지 않는다");
         assertEquals(Direction.UP, f.getDirection());
@@ -137,7 +138,7 @@ class NmsHangingEntityTest {
 
     @Test
     void unknownItemIdCountsAsEmptyLikeVanilla() {
-        ItemFrame f = (ItemFrame) EntityType.byString("item_frame").orElseThrow().create(level);
+        ItemFrame f = (ItemFrame) EntityType.byString("item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         CompoundTag tag = frameTag(at.x(), 3, true);
         tag.getCompound("Item").putString("id", "minecraft:no_such_item");
         f.load(tag);
@@ -146,7 +147,7 @@ class NmsHangingEntityTest {
 
     @Test
     void paintingReadsItsTwoDimensionalFacing() {
-        HangingEntity p = (HangingEntity) EntityType.byString("painting").orElseThrow().create(level);
+        HangingEntity p = (HangingEntity) EntityType.byString("painting").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         CompoundTag tag = frameTag(at.x(), 0, false);
         tag.remove("Facing");
         tag.putByte("facing", (byte) 3);   // 2D 3 = 동
@@ -162,7 +163,7 @@ class NmsHangingEntityTest {
     void liveFrameRotatesOnTheServer() {
         int x = at.x() + 4;
         on(() -> { world.getBlockAt(x, at.y(), at.z() + 1).setType(Material.STONE); return null; });
-        Entity e = EntityType.byString("item_frame").orElseThrow().create(level);
+        Entity e = EntityType.byString("item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         e.load(frameTag(x, 2, true));   // 북쪽을 봄(남쪽 블록에 붙음)
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         ItemFrame f = (ItemFrame) e;

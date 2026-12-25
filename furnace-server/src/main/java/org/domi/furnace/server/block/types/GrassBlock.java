@@ -36,7 +36,10 @@ public class GrassBlock extends SpreadingSnowyDirtBlock implements BonemealableB
                 if (!B.is(level.getBlockState(p.below()), block) || B.isCollisionShapeFullBlock(level.getBlockState(p))) continue outer;
             }
             int s = level.getBlockState(p);
-            if (B.is(s, SHORT_GRASS) && random.nextInt(10) == 0) ((BonemealableBlock) B.behavior(shortGrass)).performBonemeal(level, random, p, s);
+            if (B.is(s, SHORT_GRASS) && random.nextInt(10) == 0) {
+                BonemealableBlock grass = (BonemealableBlock) B.behavior(shortGrass);
+                if (grass.isValidBonemealTarget(level, p, s)) grass.performBonemeal(level, random, p, s);
+            }
             if (B.isAir(s)) {
                 LevelFeature f;
                 if (random.nextInt(8) == 0) {

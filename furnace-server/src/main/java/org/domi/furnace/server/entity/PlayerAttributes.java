@@ -63,7 +63,7 @@ public final class PlayerAttributes {
         EquipmentSlot[] slots = EquipmentSlot.values();
         for (int i = 0; i < slots.length && i < bySlot.length; i++) {
             ItemStack s = bySlot[i];
-            if (s == null || s.isEmpty()) continue;
+            if (s == null || s.isEmpty() || ItemTools.isBroken(s)) continue;   // 다 닳은 아이템은 아무것도 주지 않는다
             String slot = slots[i].slotName();
             for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(s)) {
                 if (!e.type().equals(attr.name()) || !ItemTools.slotGroupMatches(e.slot(), slot)) continue;

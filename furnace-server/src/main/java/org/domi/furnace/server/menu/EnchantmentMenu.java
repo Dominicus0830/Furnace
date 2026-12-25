@@ -49,8 +49,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         addSlot(new Slot(enchantSlots, 1) {
             @Override public boolean mayPlace(ItemStack stack) { return "minecraft:lapis_lazuli".equals(ItemTools.itemName(stack)); }
         });
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
         for (int i = 0; i < 3; i++) { final int k = i; addDataSlot(DataSlot.of(() -> costs[k], v -> costs[k] = v)); }
         addDataSlot(enchantmentSeed).set(owner.enchantmentSeed());
         for (int i = 0; i < 3; i++) { final int k = i; addDataSlot(DataSlot.of(() -> enchantClue[k], v -> enchantClue[k] = v)); }
@@ -64,17 +63,9 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
     }
 
-    /** ItemStack.isEnchantable: 이미 인챈트가 있으면 안 되고, 책은 1개, 그 밖은 쌓이지 않는 내구도 아이템. */
-    private static boolean isEnchantable(ItemStack s) {
-        if (s.isEmpty() || !EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty()) return false;
-        if ("minecraft:book".equals(ItemTools.itemName(s))) return s.count() == 1;
-        return Stacks.maxStack(s) == 1 && ItemTools.isDamageable(s);
-    }
-
     /** EnchantmentHelper.getEnchantmentCost(random, slot, power, stack). */
     private static int getEnchantmentCost(LegacyRandomSource r, int slot, int power, ItemStack stack) {
-        int value = org.domi.furnace.server.loot.ItemData.vanilla().enchantmentValue(ItemTools.itemName(stack));
-        if (value <= 0) return 0;
+        if (ItemTools.component(stack, "minecraft:enchantable") == null) return 0;
         if (power > 15) power = 15;
         int j = r.nextInt(8) + 1 + (power >> 1) + r.nextInt(power + 1);
         if (slot == 0) return Math.max(j / 3, 1);
@@ -85,7 +76,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         var regs = owner.lootRegistries();
         if (regs == null) return new ArrayList<>();
         random.setSeed((long) (enchantmentSeed.get() + slot));
-        List<Enchantments.TableEnchant> list = Enchantments.selectForTable(new LegacyNoiseRandom(random), ItemTools.itemName(stack), cost, regs);
+        List<Enchantments.TableEnchant> list = Enchantments.selectForTable(new LegacyNoiseRandom(random), org.domi.furnace.server.ServerCore.lootStackOf(stack), cost, regs);
         if ("minecraft:book".equals(ItemTools.itemName(stack)) && list.size() > 1) list.remove(random.nextInt(list.size()));
         return list;
     }
@@ -94,7 +85,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
     public void slotsChanged(Container container) {
         if (container != enchantSlots) return;
         ItemStack item = enchantSlots.get(0);
-        if (!item.isEmpty() && isEnchantable(item)) {
+        if (ItemTools.isEnchantable(item)) {
             int power = access.enchantingPower();
             random.setSeed(enchantmentSeed.get());
             for (int i = 0; i < 3; i++) {

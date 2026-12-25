@@ -5,7 +5,7 @@ import org.domi.furnace.compat.paper.EntityStates;
 import org.domi.furnace.api.entity.MobState;
 
 /** DOLPHIN 의 감싸개(Paper CraftDolphin 이름·상위). */
-public class CraftDolphin extends org.bukkit.craftbukkit.entity.CraftWaterMob implements org.bukkit.entity.Dolphin {
+public class CraftDolphin extends org.bukkit.craftbukkit.entity.CraftAgeable implements org.bukkit.entity.Dolphin {
 
     public CraftDolphin(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 

@@ -23,7 +23,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -167,11 +166,11 @@ public final class VanillaEntityProbe {
         switch (k) {
             case "item": {
                 int star = v.lastIndexOf('*');
-                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
+                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
                         Integer.parseInt(v.substring(star + 1)));
             }
             case "block":
-                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
             case "pos": {
                 String[] p = v.split(",");
                 return new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
@@ -292,7 +291,7 @@ public final class VanillaEntityProbe {
     static RegistryAccess registryAccess() {
         var lookup = VanillaRegistries.createLookup();
         Map<ResourceKey<?>, Registry<?>> data = new HashMap<>();
-        lookup.listRegistries().forEach(k -> {
+        lookup.listRegistryKeys().forEach(k -> {
             ResourceKey key = (ResourceKey) k;
             if (BuiltInRegistries.REGISTRY.containsKey(key.location())) return;
             net.minecraft.core.HolderLookup.RegistryLookup rl = lookup.lookupOrThrow(key);
@@ -315,7 +314,6 @@ public final class VanillaEntityProbe {
         put(u, level, Level.class, "random", RandomSource.create(0L));
         put(u, level, Level.class, "threadSafeRandom", RandomSource.createThreadSafe());
         put(u, level, Level.class, "registryAccess", access);
-        put(u, level, Level.class, "profiler", (java.util.function.Supplier<?>) () -> InactiveProfiler.INSTANCE);
         put(u, level, Level.class, "damageSources", new DamageSources(access));
         put(u, level, Level.class, "levelData", java.lang.reflect.Proxy.newProxyInstance(VanillaEntityProbe.class.getClassLoader(),
                 new Class<?>[] {net.minecraft.world.level.storage.WritableLevelData.class}, (proxy, m, a) -> zero(m.getReturnType())));

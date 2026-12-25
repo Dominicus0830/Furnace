@@ -34,10 +34,9 @@ off.unsubscribe();
 
 바닐라 1.21.1 바이트코드와 대조했다(`tools/vanilla-data/server-1.21.1`, 난독화 이름으로 추적):
 - `DedicatedServer.isSpawningAnimals()` = `spawn-animals && super()`(super 는 늘 true), `areNpcsEnabled()` = `spawn-npcs && super()`, `isSpawningMonsters()` = `spawn-monsters && difficulty != PEACEFUL`. `MinecraftServer.updateMobSpawningFlags` 가 `ServerLevel.setSpawnSettings(monsters, animals)` 로 전달.
-- `ServerLevel.shouldDiscardEntity(e)`: **동물이 꺼졌고 `Animal`·`WaterAnimal` 이면 true**, 그 밖에는 **npc 가 꺼졌고 `Npc` 이면 true**(`Npc` 구현은 `AbstractVillager` 하나 = 주민·떠돌이 상인). 엔티티 틱 목록을 도는 중에 지운다(틱하는 청크의 엔티티만).
-- `ServerChunkCache.tickChunks`: 청크마다 `doMobSpawning && (spawnEnemies || spawnFriendlies) && 월드 경계 안` 이면 `spawnForChunk(level, chunk, state, spawnFriendlies, spawnEnemies, 400틱 주기)`, 끝나고 `doMobSpawning` 이면 `tickCustomSpawners(spawnEnemies, spawnFriendlies)`. 특수 스포너: 팬텀·순찰·마을 포위 = `spawnEnemies`, 고양이 = `spawnFriendlies`, 떠돌이 상인은 둘 다 안 본다(다만 npc 가 꺼지면 위 규칙으로 지워진다).
-- Furnace 는 같은 인자로 같은 곳에서 부른다(`RegionLevel.tickBlocks`, `ChunkLevel.tickEntities`/`shouldDiscardEntity`). **차이 없음.** 시험: `SpawnDiscardTest` — 서버가 만들 수 있는 모든 엔티티 종류(100종 넘게)로 `shouldDiscardEntity` 가 바닐라 클래스 계통(`Animal`·`WaterAnimal`·`AbstractVillager`)과 같은 결과인지, `SpawnPolicySpawnTest.spawnAnimalsFalseFlagSpawnsNoAnimalsButMonstersStillSpawn`(spawn 루프에 친화 종류 끔/몬스터 끔).
-- 알려 둘 점(바닐라와 같다): 지우는 일은 **틱을 도는 엔티티만** 대상이라 시뮬레이션 거리 밖에 저장된 동물·주민은 그 청크가 틱할 때 지워진다. 명령 `/summon` 으로 만든 동물도 다음 틱에 지워진다.
+- 1.21.1 의 `ServerLevel.shouldDiscardEntity`(꺼져 있으면 이미 있는 동물·물 동물·주민을 지우던 규칙)는 1.21.3 에서 없어졌다. 설정은 새로 생기는 것만 막는다(Paper 도 전부터 그렇다).
+- `ServerChunkCache.tickChunks`: 청크마다 `doMobSpawning && (spawnEnemies || spawnFriendlies) && 월드 경계 안` 이면 `spawnForChunk(level, chunk, state, spawnFriendlies, spawnEnemies, 400틱 주기)`, 끝나고 `doMobSpawning` 이면 `tickCustomSpawners(spawnEnemies, spawnFriendlies)`. 특수 스포너: 팬텀·순찰·마을 포위 = `spawnEnemies`, 고양이 = `spawnFriendlies`, 떠돌이 상인은 둘 다 안 본다.
+- Furnace 는 같은 인자로 같은 곳에서 부른다(`RegionLevel.tickBlocks`). 시험: `SpawnPolicySpawnTest.spawnAnimalsFalseFlagSpawnsNoAnimalsButMonstersStillSpawn`(spawn 루프에 친화 종류 끔/몬스터 끔).
 
 ## 4. 자세·물리 (`Entity.pose()` / `setPose` / `noPhysics()` / `setNoPhysics`)
 
@@ -64,4 +63,4 @@ off.unsubscribe();
 
 - `entity/spawn/SpawnPolicyStateTest`(8): 기본 = 바닐라·무비용, 해석 순서, 검증, 플레이어별 상한(0 포함), 월드 상한 비례, 필터 정리, 설정 파싱·경고·오류.
 - `entity/SpawnPolicySpawnTest`(6): 실제 `spawnForChunk` 에 걸기 — 상한 0·낮은 상한·플레이어 상한 0·필터로 종류 고르기·spawn-animals/monsters 끄는 flags.
-- `plugin/EntityPolicyApiTest`(8, region 스레드): 정책 손잡이, 필터 해제, 청크·월드 엔티티 수, 자세·noPhysics, 플레이어 자세 고정, 주민 평판, POI·마을, 습격 읽기·멈추기. `world/NoPhysicsRegionTest`: 켠 소는 바닥을 뚫고 보통 소는 선다. `block/SpawnDiscardTest`: 위 3장.
+- `plugin/EntityPolicyApiTest`(8, region 스레드): 정책 손잡이, 필터 해제, 청크·월드 엔티티 수, 자세·noPhysics, 플레이어 자세 고정, 주민 평판, POI·마을, 습격 읽기·멈추기. `world/NoPhysicsRegionTest`: 켠 소는 바닥을 뚫고 보통 소는 선다.

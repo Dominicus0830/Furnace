@@ -6,9 +6,9 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -87,7 +87,9 @@ public class LecternBlock extends BaseEntityBlock {
         updateBelow(level, pos, state);
     }
 
-    private static void updateBelow(BlockLevel level, Pos pos, int state) { level.updateNeighborsAt(pos.below(), B.block(state)); }
+    private static void updateBelow(BlockLevel level, Pos pos, int state) {
+        level.updateNeighborsAt(pos.below(), B.block(state), ExperimentalRedstoneUtils.initialOrientation(level, Dir.opposite(Dir.byName(FACING.valueName(state))), Dir.UP));
+    }
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) { changePowered(level, pos, state, false); }
@@ -97,7 +99,7 @@ public class LecternBlock extends BaseEntityBlock {
         if (!B.is(newState, block)) {
             if (HAS_BOOK.is(state)) popBook(state, level, pos);   // 바닐라: 블록 엔티티가 아니라 블록 상태 has_book 을 본다
             super.onRemove(state, level, pos, newState, moved);
-            if (POWERED.is(state)) level.updateNeighborsAt(pos.below(), block);
+            if (POWERED.is(state)) updateBelow(level, pos, state);
         }
     }
 
@@ -119,13 +121,13 @@ public class LecternBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (HAS_BOOK.is(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (HAS_BOOK.is(state)) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (isLecternBook(stack)) {
-            return tryPlaceBook(player, level, pos, state, hand, stack) ? ItemInteractionResult.CONSUME : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            return tryPlaceBook(player, level, pos, state, hand, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
         return stack.isEmpty() && hand == BlockActor.MAIN_HAND
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     private static boolean isLecternBook(ItemStack s) { return B.holdsTag(s, "minecraft:lectern_books"); }
@@ -135,7 +137,7 @@ public class LecternBlock extends BaseEntityBlock {
         if (HAS_BOOK.is(state)) {
             player.openContainer(pos);
             player.awardStat("minecraft:interact_with_lectern");
-            return InteractionResult.CONSUME;
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.CONSUME;
     }

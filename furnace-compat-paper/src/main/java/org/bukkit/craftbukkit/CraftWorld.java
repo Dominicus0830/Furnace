@@ -463,7 +463,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         com.google.common.base.Preconditions.checkArgument(clazz != null, "Entity class cannot be null");
         var target = org.domi.furnace.compat.paper.SpawnTarget.of(this, clazz);
         var data = handle.createEntityDataNow(target.type().getKey().toString(), Compat.location(location), true);
-        net.minecraft.world.entity.Entity made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(data), getHandle())
+        net.minecraft.world.entity.Entity made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(data), getHandle(), net.minecraft.world.entity.EntitySpawnReason.LOAD)
                 .orElseThrow(() -> new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName()));
         if (target.prepare() != null) target.prepare().accept(made.getBukkitEntity());
         return made;
@@ -1159,7 +1159,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return bridge.minY(handle) + bridge.height(handle);
     }
 
-    // ---- 게임 규칙(T-141 E4a): Paper 1.21.1 CraftWorld 와 같은 검사·이벤트 순서. 값은 이 월드의 게임 규칙에 읽고 쓴다
+    // ---- 게임 규칙(T-141 E4a): Paper 1.21.3 CraftWorld 와 같은 검사·이벤트 순서. 값은 이 월드의 게임 규칙에 읽고 쓴다
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("Furnace");
     private static final java.util.Map<String, org.domi.furnace.api.world.GameRule<?>> VANILLA_RULES = new java.util.HashMap<>();
@@ -1169,13 +1169,25 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             VANILLA_RULES.put(r.getName(), r.getType() == Boolean.class ? org.domi.furnace.api.world.GameRule.bool(r.getName()) : org.domi.furnace.api.world.GameRule.integer(r.getName()));
     }
 
+    /** 켜진 기능의 규칙(getGameRulesNMS). 없으면 null. */
+    private static org.domi.furnace.api.world.GameRule<?> gameRule(String name) {
+        var r = VANILLA_RULES.get(name);
+        return r != null && gameRules().find(name).isPresent() ? r : null;
+    }
+
+    /** 바닐라 GameRules#getRule: 없는 규칙이면 예외. */
+    private static org.domi.furnace.api.world.GameRule<?> requireGameRule(String name) {
+        var r = gameRule(name);
+        if (r == null) throw new IllegalArgumentException("Tried to access invalid game rule");
+        return r;
+    }
+
     private static org.domi.furnace.api.world.GameRuleRegistry gameRules() { return Compat.furnace().gameRules(); }
 
     @Override
     public String getGameRuleValue(String rule) {
         if (rule == null) return null;
-        var r = VANILLA_RULES.get(rule);
-        return r == null ? "" : String.valueOf(handle.gameRule(r));
+        return String.valueOf(handle.gameRule(requireGameRule(rule)));
     }
 
     @Override
@@ -1189,19 +1201,19 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public String[] getGameRules() { return VANILLA_RULES.keySet().toArray(new String[0]); }
+    public String[] getGameRules() { return VANILLA_RULES.keySet().stream().filter(n -> gameRule(n) != null).toArray(String[]::new); }
 
     @Override
     public boolean isGameRule(String rule) {
         if (rule == null) throw new IllegalArgumentException("String rule cannot be null");
         if (rule.isEmpty()) throw new IllegalArgumentException("String rule cannot be empty");
-        return VANILLA_RULES.containsKey(rule);
+        return gameRule(rule) != null;
     }
 
     @Override
     public <T> T getGameRuleValue(org.bukkit.GameRule<T> rule) {
         if (rule == null) throw new IllegalArgumentException("GameRule cannot be null");
-        return rule.getType().cast(handle.gameRule(VANILLA_RULES.get(rule.getName())));
+        return rule.getType().cast(handle.gameRule(requireGameRule(rule.getName())));
     }
 
     @Override

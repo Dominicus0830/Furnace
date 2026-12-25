@@ -38,8 +38,8 @@ public class CraftSoundGroup implements SoundGroup {
 
     /** Paper 꼴: 바닐라 SoundType 상수 하나에 묶음 하나. */
     public static SoundGroup getSoundGroup(net.minecraft.world.level.block.SoundType soundType) {
-        return of(soundType.getVolume() + " " + soundType.getPitch() + " " + soundType.getBreakSound().getLocation() + " " + soundType.getStepSound().getLocation() + " "
-                + soundType.getPlaceSound().getLocation() + " " + soundType.getHitSound().getLocation() + " " + soundType.getFallSound().getLocation());
+        return of(soundType.getVolume() + " " + soundType.getPitch() + " " + soundType.getBreakSound().location() + " " + soundType.getStepSound().location() + " "
+                + soundType.getPlaceSound().location() + " " + soundType.getHitSound().location() + " " + soundType.getFallSound().location());
     }
 
     /** 같은 꼴의 바닐라 SoundType 상수. */

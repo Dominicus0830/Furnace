@@ -267,7 +267,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     private static boolean releaseOccupant(BlockLevel level, Pos pos, int state, Occupant occupant, List<Entity> out, BeeReleaseStatus status, Pos flowerPos, boolean force) {
         if (!(level instanceof ChunkLevel cl)) return false;
-        if (!force && (cl.isNight() || cl.isRaining()) && status != BeeReleaseStatus.EMERGENCY) return false;
+        if (!force && org.domi.furnace.server.entity.Bee.isNightOrRaining(cl) && status != BeeReleaseStatus.EMERGENCY) return false;
         int dir = Dir.byName(FACING.valueName(state));
         Pos front = pos.relative(dir);
         int fs = level.getBlockState(front);

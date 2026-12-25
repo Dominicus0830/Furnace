@@ -46,7 +46,7 @@ class FirstDataReadBench {
             data.setAccessible(true);
             int qx = cx + 1, qz = cz + 1, si = 16;
             LevelChunk c = level.getChunk(qx, qz);   // 이 스레드 = 주인이 아닌 스레드
-            int y0 = level.getMinBuildHeight() + si * 16;
+            int y0 = level.getMinY() + si * 16;
             BlockState[] simple = {Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.DIRT.defaultBlockState(),
                 Blocks.GLASS.defaultBlockState(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState()};
             for (String variant : new String[] {"indirect", "direct"}) {
@@ -111,7 +111,7 @@ class FirstDataReadBench {
                 onRegion(server, qx, qz, () -> {
                     var rnd = new java.util.Random(rr * 31L + qx * 7L + qz);
                     for (int si : secIdx) {
-                        int y0 = level.getMinBuildHeight() + si * 16;
+                        int y0 = level.getMinY() + si * 16;
                         for (int w = 0; w < 64; w++) level.setBlock(at(qx, y0, qz, rnd.nextInt(4096)), simple[rnd.nextInt(simple.length)], 2 | 16);
                     }
                 });

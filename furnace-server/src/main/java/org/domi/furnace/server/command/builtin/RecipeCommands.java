@@ -11,7 +11,7 @@ import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.NamedSuggestionProvider;
 import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.arguments.EntityArgument;
-import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
+import org.domi.furnace.server.command.arguments.ResourceKeyArgument;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
@@ -47,12 +47,12 @@ public final class RecipeCommands {
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(literal("recipe").requires(s -> s.hasPermission(2))
                 .then(literal("give").then(argument("targets", EntityArgument.players())
-                        .then(argument("recipe", ResourceLocationArgument.id()).suggests(ALL_RECIPES)
+                        .then(argument("recipe", ResourceKeyArgument.serverKey("minecraft:recipe", ALL_RECIPES))
                                 .executes(c -> give(c.getSource(), EntityArgument.getPlayers(c, "targets"), List.of(recipe(c)))))
                         .then(literal("*")
                                 .executes(c -> give(c.getSource(), EntityArgument.getPlayers(c, "targets"), all(c.getSource()))))))
                 .then(literal("take").then(argument("targets", EntityArgument.players())
-                        .then(argument("recipe", ResourceLocationArgument.id()).suggests(ALL_RECIPES)
+                        .then(argument("recipe", ResourceKeyArgument.serverKey("minecraft:recipe", ALL_RECIPES))
                                 .executes(c -> take(c.getSource(), EntityArgument.getPlayers(c, "targets"), List.of(recipe(c)))))
                         .then(literal("*")
                                 .executes(c -> take(c.getSource(), EntityArgument.getPlayers(c, "targets"), all(c.getSource())))))));
@@ -63,9 +63,9 @@ public final class RecipeCommands {
         return rm == null ? List.of() : rm.ids();
     }
 
-    /** 바닐라 ResourceLocationArgument.getRecipe. */
+    /** 바닐라 ResourceKeyArgument.getRecipe. */
     private static ResourceId recipe(CommandContext<CommandSource> c) throws CommandSyntaxException {
-        ResourceId id = ResourceLocationArgument.getId(c, "recipe");
+        ResourceId id = ResourceKeyArgument.get(c, "recipe");
         RecipeManager rm = c.getSource().getServer().recipes();
         if (rm == null || rm.recipe(id) == null) throw ERROR_UNKNOWN_RECIPE.create(id.toString());
         return id;
@@ -82,7 +82,8 @@ public final class RecipeCommands {
 
     private static int take(CommandSource source, Collection<Player> targets, Collection<ResourceId> recipes) throws CommandSyntaxException {
         int count = 0;
-        for (Player p : targets) count += p.resetRecipes(recipes);
+        RecipeManager rm = source.getServer().recipes();
+        for (Player p : targets) count += p.resetRecipes(recipes, rm);
         if (count == 0) throw ERROR_TAKE_FAILED.create();
         report(source, "take", targets, recipes.size());
         return count;

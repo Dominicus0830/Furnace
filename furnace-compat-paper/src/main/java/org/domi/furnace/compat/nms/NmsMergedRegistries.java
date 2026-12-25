@@ -14,7 +14,7 @@ public record NmsMergedRegistries(Map<ResourceKey<? extends Registry<?>>, Regist
 
     @Override
     @SuppressWarnings("unchecked")
-    public <E> Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> key) {
+    public <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> key) {
         var e = all.get(key);
         return e == null ? Optional.empty() : Optional.of((Registry<E>) e.value());
     }

@@ -38,7 +38,8 @@ class NmsItemsSectionTest {
                 Item it = (Item) f.get(null);
                 assertEquals(i, reg.getId(it), f.getName());
                 assertSame(it, Item.byId(i));
-                assertEquals(f.getName().toLowerCase(java.util.Locale.ROOT), it.furnaceKey().substring("minecraft:".length()));
+                // 바닐라 상수 이름의 오타(CUT_STANDSTONE_SLAB)는 그대로 둔다
+                assertEquals(f.getName().replace("STANDSTONE", "SANDSTONE").toLowerCase(java.util.Locale.ROOT), it.furnaceKey().substring("minecraft:".length()));
                 i++;
             }
             assertEquals(1375, i);
@@ -50,7 +51,7 @@ class NmsItemsSectionTest {
             assertSame(Items.AIR, Item.byId(1375));
             assertSame(Items.TORCH, Item.byBlock(Blocks.WALL_TORCH));
             assertSame(Items.AIR, Item.byBlock(Blocks.WATER));
-            assertSame(Items.AIR, reg.get(ResourceLocation.withDefaultNamespace("no_such_item")));
+            assertSame(Items.AIR, reg.getValue(ResourceLocation.withDefaultNamespace("no_such_item")));
             assertEquals("Registry[ResourceKey[minecraft:root / minecraft:item] (Stable)]", reg.toString());
             assertEquals("Reference{ResourceKey[minecraft:item / minecraft:stone]=minecraft:stone}", Items.STONE.builtInRegistryHolder().toString());
             assertSame(ResourceKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace("stone")), Items.STONE.builtInRegistryHolder().key());

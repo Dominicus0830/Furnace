@@ -101,11 +101,11 @@ class PlayerInsideShadowTest {
         var p = player(0.75, -50, 0.5);
         p.motion().setVelocity(0.0, -0.5, 0.0);
         p.motion().tick(l);
-        double vyBeforeMoveEnd = -0.5;                   // move 끝의 vy(중력은 그 뒤)
-        double f = -0.05 / vyBeforeMoveEnd;              // vy < -0.13 → 가로도 같은 비율
-        // move 뒤: vy 를 -0.05 로 묶고(가로는 f 배), travel 이 그 뒤 중력과 항력을 건다
-        assertEquals((-0.05 - 0.08) * (double) 0.98F, p.motion().velocity()[1], 1e-12);
-        assertEquals(f, HoneyBlock.slideScale(vyBeforeMoveEnd), 0.0);
+        // move 는 부딪히지 않으므로 travel 끝의 vy 는 중력·항력을 건 값이다. 꿀은 그것을 되돌린 속도(-0.5)로 판정하고 -0.05 를 다시 건 값으로 묶는다
+        double vyAfterTravel = (-0.5 - 0.08) * (double) 0.98F;
+        double f = -0.05 / (vyAfterTravel / 0.98F + 0.08);   // 가로도 같은 비율
+        assertEquals(HoneyBlock.SLIDE_VY, p.motion().velocity()[1], 0.0);
+        assertEquals(f, HoneyBlock.slideScale(vyAfterTravel), 0.0);
         assertEquals(1.0, HoneyBlock.slideScale(-0.1), 0.0, "-0.13 이상이면 가로는 그대로");
     }
 
@@ -116,7 +116,7 @@ class PlayerInsideShadowTest {
         var p = player(0.75, -50, 0.4);
         p.motion().setVelocity(0.0, -0.5, 0.1);   // 면을 따라 z 로 움직인다(꿀 칸 z 0~1 안)
         p.motion().tick(l);
-        double f = -0.05 / -0.5;   // 중력은 move 뒤에 걸리므로 move 끝의 vy 는 -0.5
+        double f = HoneyBlock.slideScale((-0.5 - 0.08) * (double) 0.98F);   // travel 끝의 vy 로 셈한다
         assertEquals(0.1 * f * (double) 0.91F, p.motion().velocity()[2], 1e-12);
     }
 
@@ -134,12 +134,11 @@ class PlayerInsideShadowTest {
         l.setBlock(new Pos(0, -53, 0), B.defaultState("cobweb"), 2);
         var p = player(0.5, -50, 0.5);
         p.setFallFlying(true);
-        p.flyVx = 0.0; p.flyVy = -3.0; p.flyVz = 0.0;   // 세로로 급강하
+        p.motion().setVelocity(0.0, -3.0, 0.0);   // 세로로 급강하
         p.motion().tick(l);
         assertTrue(p.motion().shadowMoved(), "겉날개도 서버 move(SELF) 를 한다");
         assertTrue(p.motion().shadowY() < -52.0, "속도만큼 내려간 그림자 끝 자리");
         assertArrayEquals(new double[] {0.25, 0.05F, 0.25}, p.motion().stuckMultiplier(), 0.0, "그 자리의 거미줄 끼임이 같은 move 에서 예약된다");
-        assertEquals(p.flyVy, p.motion().velocity()[1], 0.0, "속도는 Player.flyV* 와 이어진다");
         assertEquals(-50, p.y(), 0.0, "실제 자리는 그대로");
     }
 }

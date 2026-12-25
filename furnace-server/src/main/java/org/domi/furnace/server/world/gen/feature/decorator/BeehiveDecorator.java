@@ -3,7 +3,7 @@ package org.domi.furnace.server.world.gen.feature.decorator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.SplittableRandom;
+import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
 import org.domi.furnace.server.world.gen.feature.FeatureWorldView;
 import org.domi.furnace.server.world.gen.feature.TreeFeature;
@@ -36,7 +36,7 @@ public record BeehiveDecorator(float probability) implements TreeDecorator {
         }
         if (candidates.isEmpty()) return;
 
-        shuffle(candidates, context.view());
+        shuffle(candidates, context.random());
 
         BlockPos chosen = null;
         for (BlockPos pos : candidates) {
@@ -71,16 +71,8 @@ public record BeehiveDecorator(float probability) implements TreeDecorator {
 
     private static final java.util.Set<String> BEEHIVE = java.util.Set.of("minecraft:beehive");
 
-    /**
-     * 바닐라는 {@code Collections.shuffle(list)} — 월드젠 난수를 쓰지 않고 시드도 없다(바닐라끼리도 벌집 자리는 매번 다르다). 월드젠 난수를 쓰면
-     * 뒤따르는 벌 수와 같은 조각의 다음 나무들이 모두 어긋난다. 청크 생성은 다시 만들어도 같게 자리로 씨앗을 정한다.
-     */
-    private static void shuffle(List<BlockPos> list, FeatureWorldView view) {
-        if (!view.isGenerating()) {
-            Collections.shuffle(list);
-            return;
-        }
-        BlockPos p = list.get(0);
-        Collections.shuffle(list, new SplittableRandom(p.x() * 341873128712L + p.z() * 132897987541L + p.y()));
+    /** 바닐라 1.21.3 {@code Util.shuffle(list, random)} — 나무의 난수를 쓴다(1.21.1 은 시드 없는 Collections.shuffle 이었다). */
+    private static void shuffle(List<BlockPos> list, WorldgenRandom random) {
+        for (int j = list.size(); j > 1; j--) Collections.swap(list, j - 1, random.nextInt(j));
     }
 }

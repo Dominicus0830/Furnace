@@ -468,10 +468,10 @@ class CombatEventHooksTest {
             }
         });
         int shield = ItemContext.id("minecraft:item", "shield");
-        Shields.disableShield(p, null);
+        Shields.disableShield(p, item("shield", 1), null);
         assertFalse(p.isOnCooldown(shield));
         answer[0] = 7;
-        Shields.disableShield(p, null);
+        Shields.disableShield(p, item("shield", 1), null);
         assertTrue(p.isOnCooldown(shield));
     }
 

@@ -127,12 +127,12 @@ class EntityTeleportApiTest {
         assertEquals(40.5, moved.x(), 1e-9);
         assertEquals(-50.0, moved.y(), 1e-9);
         assertEquals(0.0, moved.vx() + moved.vy() + moved.vz(), 1e-9, "속도 0");
-        assertEquals(30f, moved.yRot(), "CraftBukkit 1.21.1 은 DimensionTransition 에 (pitch, yaw) 순으로 넘겨 yRot 에 요청한 pitch 가 들어간다");
-        assertEquals(20f, moved.xRot(), "pitch 는 지금 xRot 그대로");
+        assertEquals(30f, moved.yRot(), "CraftBukkit 1.21.3 은 TeleportTransition 에 (pitch, yaw) 순으로 넘겨 yRot 에 요청한 pitch 가 들어간다");
+        assertEquals(90f, moved.xRot(), "xRot 에는 요청한 yaw");
         assertEquals(2, events.size(), "다른 월드는 EntityTeleportEvent 두 번");
         assertEquals(new Location(OVERWORLD, 8, -50, 8, 10f, 20f), events.get(0)[0]);
         assertEquals(new Location(NETHER, 40.5, -50, 40.5, 90f, 30f), events.get(0)[1], "첫 번째는 요청한 위치");
-        assertEquals(new Location(NETHER, 40.5, -50, 40.5, 30f, 20f), events.get(1)[1], "두 번째는 changeDimension 의 도착 위치");
+        assertEquals(new Location(NETHER, 40.5, -50, 40.5, 30f, 90f), events.get(1)[1], "두 번째는 전이가 데려다 놓을 위치");
     }
 
     /** Paper restoreFrom 의 setHandle: 플러그인 쪽 객체는 차원을 건너도 그 객체다 — 새 엔티티가 붙들지 않으면 마지막 피해 같은 것이 GC 에 사라진다. */

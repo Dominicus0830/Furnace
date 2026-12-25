@@ -84,9 +84,9 @@ public final class ShimPluginNpcProbe {
         }
 
         @Override
-        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
             hurts.incrementAndGet();
-            return !shielded && super.hurt(source, amount);
+            return !shielded && super.hurtServer(level, source, amount);
         }
 
         Walking(MinecraftServer server, net.minecraft.server.level.ServerLevel level, GameProfile profile) {

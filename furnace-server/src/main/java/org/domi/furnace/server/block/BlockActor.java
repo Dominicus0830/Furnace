@@ -86,10 +86,16 @@ public interface BlockActor {
     default float luck() { return 0.0F; }
 
     /** 그 아이템이 재사용 대기 중인가(getCooldowns().isOnCooldown). */
-    default boolean isOnCooldown(int itemId) { return false; }
+    default boolean isOnCooldown(ItemStack stack) { return false; }
 
-    /** getCooldowns().addCooldown(item, 틱). */
-    default void addCooldown(int itemId, int ticks) {}
+    /** getCooldowns().addCooldown(stack, 틱). */
+    default void addCooldown(ItemStack stack, int ticks) {}
+
+    /** Item.use 의 consumable 부분(Consumable.startConsuming). consumable 이 없으면 null. */
+    default InteractionResult startConsuming(int hand, ItemStack stack) { return null; }
+
+    /** ItemStack.applyAfterUseComponentSideEffects: 쓰기 전 스택의 use_remainder·use_cooldown 을 쓰고 난 스택에 적용한다. */
+    default ItemStack afterUse(ItemStack before, ItemStack after) { return after; }
 
     /** getKnownMovement: 마지막 이동 패킷의 {dx, dy, dz}(던지기 속도에 더한다). */
     default double[] knownMovement() { return new double[3]; }

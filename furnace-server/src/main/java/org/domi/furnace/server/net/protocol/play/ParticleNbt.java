@@ -11,25 +11,25 @@ public final class ParticleNbt {
 
     private ParticleNbt() {}
 
-    private static NbtList floats(float... v) {
-        NbtList l = new NbtList(NbtIo.TAG_FLOAT);
-        for (float f : v) l.add(f);
-        return l;
-    }
-
     public static NbtCompound encode(ParticleOptions p) {
         NbtCompound t = new NbtCompound();
         t.putString("type", p.type());
         switch (p) {
             case ParticleOptions.Block b -> t.putCompound("block_state", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(b.blockState()));
             case ParticleOptions.Dust d -> {
-                t.putList("color", floats(d.r(), d.g(), d.b()));
+                t.putInt("color", d.color());
                 t.putFloat("scale", d.scale());
             }
             case ParticleOptions.DustTransition d -> {
-                t.putList("from_color", floats(d.fr(), d.fg(), d.fb()));
-                t.putList("to_color", floats(d.tr(), d.tg(), d.tb()));
+                t.putInt("from_color", d.fromColor());
+                t.putInt("to_color", d.toColor());
                 t.putFloat("scale", d.scale());
+            }
+            case ParticleOptions.Trail tr -> {
+                NbtList target = new NbtList(NbtIo.TAG_DOUBLE);
+                target.add(tr.targetX()); target.add(tr.targetY()); target.add(tr.targetZ());
+                t.putList("target", target);
+                t.putInt("color", tr.color());
             }
             case ParticleOptions.Color c -> t.putInt("color", c.argb());
             case ParticleOptions.Item i -> {

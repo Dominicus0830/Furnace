@@ -218,7 +218,7 @@ class ContainerLockE2ETest {
     void lockedChestDoesNotOpenWithoutKey() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:chest"), 3);
-            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         hold("\"wrong\"");
@@ -243,7 +243,7 @@ class ContainerLockE2ETest {
     void spectatorOpensLockedBarrel() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:barrel"), 3);
-            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         p.vitals().setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR);
@@ -261,7 +261,7 @@ class ContainerLockE2ETest {
     void spectatorOpensLockedBeacon() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:beacon"), 3);
-            ((BeaconBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((BeaconBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         p.vitals().setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR);
@@ -278,7 +278,7 @@ class ContainerLockE2ETest {
     void controlSurvivalLockedBarrelBlocked() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:barrel"), 3);
-            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         hold(null);
@@ -406,7 +406,7 @@ class ContainerLockE2ETest {
         assertEquals(expect, got);
         // 책이 있는 독서대는 연다
         String withBook = spectatorMenuAt("minecraft:lectern", r -> ((org.domi.furnace.server.block.entity.LecternBlockEntity) r.level().getBlockEntity(spot))
-                .setBook(B.stack("minecraft:written_book", 1), r.level()), seq);
+                .setBook(B.stack("minecraft:writable_book", 1), r.level()), seq);
         assertEquals("LecternMenu", withBook);
     }
 
@@ -448,7 +448,7 @@ class ContainerLockE2ETest {
     void lockedBeaconDoesNotOpenWithoutKey() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:beacon"), 3);
-            ((BeaconBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((BeaconBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         hold(null);
@@ -463,7 +463,7 @@ class ContainerLockE2ETest {
     @Test
     void doubleChestSecondLockedBlocks() throws Exception {
         var c = doubleChest();
-        at(r -> { c[0].lock = "key"; c[0].customName = "\"LeftBox\""; return null; });
+        at(r -> { c[0].lock = org.domi.furnace.server.item.LockCode.named("key"); c[0].customName = "\"LeftBox\""; return null; });
         hold("\"wrong\"");
         out.clear();
         useItemOn(spot, 1);
@@ -479,8 +479,8 @@ class ContainerLockE2ETest {
     void doubleChestBothLockedOneNoticeFirstName() throws Exception {
         var c = doubleChest();
         at(r -> {
-            c[0].lock = "a"; c[0].customName = "\"LeftBox\"";
-            c[1].lock = "b"; c[1].customName = "\"RightBox\"";
+            c[0].lock = org.domi.furnace.server.item.LockCode.named("a"); c[0].customName = "\"LeftBox\"";
+            c[1].lock = org.domi.furnace.server.item.LockCode.named("b"); c[1].customName = "\"RightBox\"";
             return null;
         });
         hold(null);
@@ -498,7 +498,7 @@ class ContainerLockE2ETest {
     @Test
     void doubleChestBothSameKeyOpens() throws Exception {
         var c = doubleChest();
-        at(r -> { c[0].lock = "k"; c[1].lock = "k"; return null; });
+        at(r -> { c[0].lock = org.domi.furnace.server.item.LockCode.named("k"); c[1].lock = org.domi.furnace.server.item.LockCode.named("k"); return null; });
         hold("\"k\"");
         out.clear();
         useItemOn(spot, 1);
@@ -511,7 +511,7 @@ class ContainerLockE2ETest {
     @Test
     void noticeDefaultNameIsSingleChestKey() throws Exception {
         var c = doubleChest();
-        at(r -> { c[1].lock = "x"; return null; });
+        at(r -> { c[1].lock = org.domi.furnace.server.item.LockCode.named("x"); return null; });
         hold(null);
         out.clear();
         useItemOn(spot, 1);
@@ -525,7 +525,7 @@ class ContainerLockE2ETest {
     void soundIsChestLocked() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:barrel"), 3);
-            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         hold(null);
@@ -546,7 +546,7 @@ class ContainerLockE2ETest {
             at(r -> {
                 r.level().setBlock(spot, B.defaultState("minecraft:air"), 3);
                 r.level().setBlock(spot, B.defaultState(block), 3);
-                ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+                ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
                 return null;
             });
             hold(null);
@@ -563,7 +563,7 @@ class ContainerLockE2ETest {
     void keyCheckedAtClickTimeNotAfterSlotSwitch() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:barrel"), 3);
-            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         int fails = 0;
@@ -586,20 +586,20 @@ class ContainerLockE2ETest {
         assertEquals(0, fails, "누른 뒤 칸을 바꿨을 때 잠금으로 막힌 횟수(10번 중)");
     }
 
-    /** 디스크 왕복: Lock 은 저장되고 빈 Lock 은 쓰지 않는다(BE 저장 경로). */
+    /** 디스크 왕복: lock 은 저장되고 빈 조건은 쓰지 않는다(BE 저장 경로). */
     @Test
     void beRoundTrip() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:barrel"), 3);
             var be = (ContainerBlockEntity) r.level().getBlockEntity(spot);
             var t = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-            t.putString("Lock", "");
+            t.putCompound("lock", new org.domi.furnace.server.net.io.nbt.NbtCompound());
             be.load(t);
             assertNull(be.lock);
-            assertFalse(be.saveWithoutMetadata().tags().containsKey("Lock"));
-            t.putString("Lock", "k");
+            assertFalse(be.saveWithoutMetadata().tags().containsKey("lock"));
+            org.domi.furnace.server.item.LockCode.save(t, org.domi.furnace.server.item.LockCode.named("k"));
             be.load(t);
-            assertEquals("k", be.saveWithoutMetadata().tags().get("Lock"));
+            assertEquals("\"k\"", be.saveWithoutMetadata().getCompound("lock").getCompound("components").getString("minecraft:custom_name"));
             return null;
         });
     }
@@ -609,7 +609,7 @@ class ContainerLockE2ETest {
     private void lockedBarrel(String lock) throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:barrel"), 3);
-            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = lock;
+            ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = lock == null ? null : org.domi.furnace.server.item.LockCode.named(lock);
             return null;
         });
     }
@@ -789,7 +789,7 @@ class ContainerLockE2ETest {
     void review398BeaconFiresAndAllowOpens() throws Exception {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:beacon"), 3);
-            ((BeaconBlockEntity) r.level().getBlockEntity(spot)).lock = "key";
+            ((BeaconBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
         List<String> locks = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -808,7 +808,7 @@ class ContainerLockE2ETest {
         at(r -> {
             r.level().setBlock(spot, B.defaultState("minecraft:barrel"), 3);
             var be = (ContainerBlockEntity) r.level().getBlockEntity(spot);
-            be.lock = "key"; be.customName = "\"SecretBox\"";
+            be.lock = org.domi.furnace.server.item.LockCode.named("key"); be.customName = "\"SecretBox\"";
             return null;
         });
         Object[] got = new Object[3];
@@ -848,15 +848,5 @@ class ContainerLockE2ETest {
         assertEquals(0, fails, "누른 뒤 칸을 바꿔도 열린다");
         assertEquals(5, held.size());
         assertTrue(held.stream().allMatch(h -> h.contains("key")), "heldItem() = 누른 때의 손: " + held);
-    }
-
-    @Test
-    void unlocksWithComparesPlainName() {
-        assertTrue(ContainerBlockEntity.unlocksWith(null, null), "열쇠가 없으면 늘 열린다");
-        assertTrue(ContainerBlockEntity.unlocksWith("", null));
-        var plain = org.domi.furnace.server.block.B.stack("minecraft:stick", 1);
-        assertFalse(ContainerBlockEntity.unlocksWith("key", plain), "이름 없는 아이템");
-        assertTrue(ContainerBlockEntity.unlocksWith("key", ItemTools.with(plain, "minecraft:custom_name", "{\"text\":\"key\",\"color\":\"red\"}")), "글자만 본다");
-        assertFalse(ContainerBlockEntity.unlocksWith("key", ItemTools.with(plain, "minecraft:custom_name", "\"Key\"")), "대소문자는 다르다");
     }
 }

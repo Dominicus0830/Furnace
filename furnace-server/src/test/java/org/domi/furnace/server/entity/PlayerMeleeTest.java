@@ -20,6 +20,7 @@ class PlayerMeleeTest {
     static void install() {
         ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        ItemContext.installTags(org.domi.furnace.server.net.registry.TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt"));   // 쓸기는 #swords 만
     }
 
     private static final PlayerVitals.Surroundings DRY = new PlayerVitals.Surroundings(true, false, false, false, null, false, -64);
@@ -285,7 +286,7 @@ class PlayerMeleeTest {
 
     @Test
     void sweepNeedsSlowerWalkThanMovementSpeedAttribute() {
-        // 마지막 이동 0.19 → 걸음 0.19 × 0.6 = 0.114. 기본 이동 속도 0.1 이면 쓸기 없음, 속도 I(0.1 × 1.2 = 0.12)면 쓸기
+        // 이동 속도 × 2.5 가 한도다: 기본 0.25, 속도 I 0.3. 0.28 만큼 움직였으면 속도 I 일 때만 쓸기
         for (boolean speed : new boolean[] {false, true}) {
             var env = new PlayerVitalsTest.TestEnv();
             var level = new ZombieCombatTest.ArenaLevel();
@@ -293,7 +294,7 @@ class PlayerMeleeTest {
             var v = player(2, 1.5, 90, env);
             var o = player(3, 2.3, 90, env);
             if (speed) a.vitals().addEffect(fx(org.domi.furnace.server.effect.MobEffect.SPEED, 0));
-            a.applyMove(0.69, -60, 0.5, -90, 0, true);
+            a.applyMove(0.78, -60, 0.5, -90, 0, true);
             a.inventory().set(a.inventory().heldWindowSlot(), item("minecraft:diamond_sword"));
             a.tickAttackStrength();
             a.attackStrengthTicker = 100;

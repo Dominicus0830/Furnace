@@ -22,6 +22,6 @@ public class StonecutterBlock extends HorizontalDirectionalBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         player.openStonecutter(pos);
         player.awardStat("minecraft:interact_with_stonecutter");
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 }

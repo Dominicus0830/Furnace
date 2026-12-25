@@ -61,7 +61,11 @@ public final class GenericCodec {
     /** ItemContext 에 없는(데이터 팩·레지스트리 파일이 아니라 코드로 고정된) 레지스트리의 1.21.1 순서. */
     private static final Map<String, List<String>> FIXED_REGISTRIES = Map.of(
             "minecraft:block_entity_type", List.of(org.domi.furnace.server.block.entity.BlockEntity.TYPES),
-            "minecraft:number_format_type", List.of("minecraft:blank", "minecraft:styled", "minecraft:fixed"));
+            "minecraft:number_format_type", List.of("minecraft:blank", "minecraft:styled", "minecraft:fixed"),
+            "minecraft:recipe_book_category", List.of("minecraft:crafting_building_blocks", "minecraft:crafting_redstone",
+                    "minecraft:crafting_equipment", "minecraft:crafting_misc", "minecraft:furnace_food", "minecraft:furnace_blocks",
+                    "minecraft:furnace_misc", "minecraft:blast_furnace_blocks", "minecraft:blast_furnace_misc", "minecraft:smoker_food",
+                    "minecraft:stonecutter", "minecraft:smithing", "minecraft:campfire"));
 
     /**
      * Holder&lt;X&gt; 의 와이어(바닐라 X.STREAM_CODEC, 바이트코드로 확인). PLAIN = holderRegistry(번호 그대로),
@@ -469,7 +473,7 @@ public final class GenericCodec {
                 case "argument_signatures" -> GenericHand.ARGUMENT_SIGNATURES;
                 case "last_seen_update" -> GenericHand.LAST_SEEN_UPDATE;
                 case "server_link" -> GenericHand.SERVER_LINK;
-                case "varint" -> integer("varint", Integer.class);
+                case "varint", "recipe_display_id" -> integer("varint", Integer.class);
                 case "registry_id" -> {
                     String reg = REGISTRY_IDS.get(bin);
                     if (reg == null) throw new Unsupported("registry id " + bin);

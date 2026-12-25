@@ -246,7 +246,7 @@ final class NmsWorldgenJson {
     /** 바닐라 RegistryCodecs.homogeneousList: 태그("#…")면 이름 있는 묶음, 아니면 바로 적은 묶음. */
     static HolderSet<Block> blockSet(JsonElement e) {
         if (e.isJsonPrimitive() && e.getAsString().startsWith("#")) {
-            return BuiltInRegistries.BLOCK.getOrCreateTag(TagKey.create(Registries.BLOCK, ResourceLocation.parse(e.getAsString().substring(1))));
+            return NmsMappedRegistry.tagForRegistration(BuiltInRegistries.BLOCK, TagKey.create(Registries.BLOCK, ResourceLocation.parse(e.getAsString().substring(1))));
         }
         return HolderSet.direct(Block::builtInRegistryHolder, entries(e, BuiltInRegistries.BLOCK, "blocks"));
     }

@@ -174,7 +174,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
         double h = Math.sqrt(dx * dx + dz * dz);
         trident.shoot(dx, dy + h * 0.2F, dz, 1.6F, 14 - level.difficulty() * 4);
         playSound("entity.drowned.shoot", 1.0F, 1.0F / (random.nextFloat() * 0.4F + 0.8F));
-        level.addFreshEntity(trident);
+        trident.spawnInto(level, trident.getPickupItem());
     }
 
     // ------------------------------------------------------------------ 목표

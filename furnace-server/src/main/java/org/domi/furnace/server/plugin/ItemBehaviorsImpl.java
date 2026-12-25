@@ -158,7 +158,7 @@ final class ItemBehaviorsImpl implements ItemBehaviors, ItemBehaviorHooks.Handle
         }
         return switch (r) {
             case PASS -> InteractionResult.PASS;
-            case SUCCESS -> InteractionResult.SUCCESS;
+            case SUCCESS -> InteractionResult.SUCCESS_SERVER;   // 클라이언트는 이 결과를 모른다
             case CONSUME -> InteractionResult.CONSUME;
             case FAIL -> InteractionResult.FAIL;
         };

@@ -13,6 +13,8 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBehaviors;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -50,7 +52,7 @@ public class PistonBaseBlock extends DirectionalBlock {
     public void setPlacedBy(BlockLevel level, Pos pos, int state, BlockActor placer, ItemStack stack) { checkIfExtend(level, pos, state); }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) { checkIfExtend(level, pos, state); }
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) { checkIfExtend(level, pos, state); }
 
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
@@ -226,15 +228,16 @@ public class PistonBaseBlock extends DirectionalBlock {
             B.updateNeighbourShapes(air, level, p, 2);
             B.behavior(air).updateIndirectNeighbourShapes(air, level, p, 2, BlockLevel.UPDATE_LIMIT);
         }
+        Orientation o = ExperimentalRedstoneUtils.initialOrientation(level, moveDir, -1);
         j = 0;
         for (int k = toDestroy.size() - 1; k >= 0; k--) {
             int s = all[j++];
             Pos p = toDestroy.get(k);
             B.behavior(s).updateIndirectNeighbourShapes(s, level, p, 2, BlockLevel.UPDATE_LIMIT);
-            level.updateNeighborsAt(p, B.block(s));
+            level.updateNeighborsAt(p, B.block(s), o);
         }
-        for (int k = toPush.size() - 1; k >= 0; k--) level.updateNeighborsAt(toPush.get(k), B.block(all[j++]));
-        if (extending) level.updateNeighborsAt(front, PISTON_HEAD);
+        for (int k = toPush.size() - 1; k >= 0; k--) level.updateNeighborsAt(toPush.get(k), B.block(all[j++]), o);
+        if (extending) level.updateNeighborsAt(front, PISTON_HEAD, o);
         return true;
     }
 }

@@ -232,7 +232,7 @@ class BlockRemainderM17Test {
         var actor = new Actor();
         actor.hands[0] = stack("flint_and_steel", 1);
         var r = B.behavior(tnt).useItemOn(actor.hands[0], tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
-        assertEquals(ItemInteractionResult.CONSUME, r);
+        assertEquals(InteractionResult.SUCCESS, r);
         assertEquals(1, ItemTools.damage(actor.hands[0]));
         assertEquals(List.of("minecraft:used:minecraft:flint_and_steel"), actor.stats);
         assertTrue(B.isAir(level.getBlockState(pos)));
@@ -265,7 +265,7 @@ class BlockRemainderM17Test {
         var actor = new Actor();
         actor.hands[0] = stack("shears", 1);
         var r = B.behavior(pumpkin).useItemOn(actor.hands[0], pumpkin, level, pos, actor, 0, new Hit(pos, Dir.NORTH, 5.5, -59.5, 5.0, false));
-        assertEquals(ItemInteractionResult.CONSUME, r);
+        assertEquals(InteractionResult.SUCCESS, r);
         assertEquals(1, ItemTools.damage(actor.hands[0]));
         assertEquals(List.of("minecraft:used:minecraft:shears"), actor.stats);
         assertTrue(B.is(level.getBlockState(pos), "carved_pumpkin"));

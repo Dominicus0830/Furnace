@@ -25,5 +25,5 @@ enum EmptyBlockGetter {
     public int getHeight() { return 0; }
 
     @Override
-    public int getMinBuildHeight() { return 0; }
+    public int getMinY() { return 0; }
 }

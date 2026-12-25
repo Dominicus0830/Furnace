@@ -509,6 +509,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private final PlayerMotion motion = new PlayerMotion(this);
 
+    /** 이번 틱에 이동 패킷이 옮긴 길(바닐라 movementThisTick). 주인 region 이 틱마다 비운다. */
+    public final PassedBlocks passedBlocks = new PassedBlocks();
+
     /** 서버가 아는 속도(바닐라 deltaMovement 의 물리 그림자) — 설계 player-server-velocity-2026-12-04. */
     public PlayerMotion motion() { return motion; }
 
@@ -541,6 +544,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (vehicle != null) applyRotation((float) p[3], (float) p[4], p[5] != 0);
         else {
             applyMove(p[0], p[1], p[2], (float) p[3], (float) p[4], p[5] != 0);
+            handlePlayerKnownMovement(moveDx, moveDy, moveDz);
             motion.packetOnGround(p[5] != 0);
         }
         return true;
@@ -732,7 +736,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!Entity.mount(this, v, force)) return false;
         if (v instanceof Player vp) {
             vp.positionRider(this);
-            correctTo(x, y, z, yaw, pitch);
+            sendTeleport(new TeleportTransition(null, x, y, z, 0.0F, 0.0F, Relative.ROTATION));   // 시선은 상대값 0 — 돌리던 고개가 되돌아가지 않는다
             for (var pkt : vp.vitals().effectPackets()) send(pkt);
         }
         return true;
@@ -786,26 +790,17 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private volatile int remainingFireTicks = -FIRE_IMMUNE_TICKS;
 
-    /** Entity.isInPowderSnow 대응: 이번 move 의 checkInsideBlocks 에서 가루눈에 들었다(afterMove 가 읽고 지운다). */
-    private volatile boolean inPowderSnowThisMove;
-
-    public void markInPowderSnow() {
-        inPowderSnowThisMove = true;
-        inPowderSnowThisTick = true;
-    }
-
     /**
-     * 냉각(aiStep freezing)이 보는 Entity.isInPowderSnow: baseTick 이 거짓으로 시작하고 이번 틱의 서버 move(checkInsideBlocks)가 켠다.
-     * region 스레드 전용 — 플레이어 틱 머리에서 {@link #resetInPowderSnowTick} 로 지운다.
+     * 바닐라 isInPowderSnow: 이번 틱의 칸 순회에서 가루눈에 들었다(냉각과 불 끄기가 본다). region 스레드 전용 —
+     * 칸 순회 앞에서 {@link #resetInPowderSnowTick} 로 지우므로, 다음 틱의 냉각까지 남는다.
      */
     private boolean inPowderSnowThisTick;
+
+    public void markInPowderSnow() { inPowderSnowThisTick = true; }
 
     public boolean inPowderSnowThisTick() { return inPowderSnowThisTick; }
 
     public void resetInPowderSnowTick() { inPowderSnowThisTick = false; }
-
-    /** 읽고 지운다. */
-    public boolean takeInPowderSnow() { boolean v = inPowderSnowThisMove; inPowderSnowThisMove = false; return v; }
 
     /** isOnFire: 플레이어는 불에 면역인 종류가 아니다. */
     public boolean isOnFire() { return remainingFireTicks > 0; }
@@ -937,6 +932,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** ServerPlayer.getLastClientInput 의 비트. */
     public int clientInput() { return clientInput; }
+
+    /** ServerPlayer.getLastClientMoveIntent: 누른 이동 키가 가리키는 월드 방향(길이 1 이하). */
+    public Vec3 getLastClientMoveIntent() { return Entity.getInputVector(new Vec3(inputXxa, 0.0, inputZza), 1.0F, yaw()); }
 
     private static float axis(int keys, int plus, int minus) {
         boolean p = (keys & plus) != 0, m = (keys & minus) != 0;
@@ -1468,27 +1466,36 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         // 바닐라 ServerRecipeBook.addRecipes: 레시피마다 recipe_unlocked 를 ADD 패킷보다 먼저
         var adv = advancements;
         if (adv != null) for (var id : added) adv.trigger("minecraft:recipe_unlocked", id);
-        // TODO(1.21.3 레시피 묶음): added 가 있으면 recipe_book_add(표시 정보)
+        var packet = recipeBook.addPacket(added, recipes);
+        if (packet != null) send(packet);
         return added.size();
     }
 
-    /** 바닐라 ServerPlayer.resetRecipes — 바닐라처럼 잊은 게 없어도 REMOVE 를 보낸다. @return 잊은 수 */
-    public int resetRecipes(java.util.Collection<org.domi.furnace.server.data.ResourceId> ids) {
+    /** 바닐라 ServerPlayer.resetRecipes — 잊은 것의 표시를 REMOVE 로 알린다. @return 잊은 수 */
+    public int resetRecipes(java.util.Collection<org.domi.furnace.server.data.ResourceId> ids,
+                            org.domi.furnace.server.recipe.RecipeManager recipes) {
         var removed = recipeBook.removeRecipes(ids);
-        // TODO(1.21.3 레시피 묶음): recipe_book_remove(표시 번호)
+        var packet = recipes == null ? null : org.domi.furnace.server.recipe.RecipeBook.removePacket(removed, recipes);
+        if (packet != null) send(packet);
         return removed.size();
+    }
+
+    /** 바닐라 ServerRecipeBook.sendInitialRecipeBook: 설정을 보내고 아는 레시피로 책을 새로 채운다. */
+    public void sendRecipeBook(org.domi.furnace.server.recipe.RecipeManager recipes) {
+        send(recipeBook.settingsPacket());
+        if (recipes != null) send(recipeBook.initialPacket(recipes));
     }
 
     public org.domi.furnace.server.world.GameMode gameMode() { return vitals.gameMode(); }
 
-    /** ServerGamePacketListenerImpl.dropSpamTickCount: 크리에이티브 버리기 한도(버릴 때 +20, 매 틱 -1, 200 이상이면 막음). */
+    /** ServerGamePacketListenerImpl.dropSpamTickCount: 크리에이티브 버리기 한도(버릴 때 +20, 매 틱 -1, 1480 이상이면 막음). */
     private final java.util.concurrent.atomic.AtomicInteger dropSpam = new java.util.concurrent.atomic.AtomicInteger();
 
     /** 크리에이티브 버리기를 허용하면 +20 하고 참. */
     public boolean tryCreativeDrop() {
         while (true) {
             int v = dropSpam.get();
-            if (v >= 200) return false;
+            if (v >= 1480) return false;
             if (dropSpam.compareAndSet(v, v + 20)) return true;
         }
     }
@@ -1815,44 +1822,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         });
     }
 
-    /**
-     * Player.hurtArmor → doHurtEquipment: 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
-     * TODO(불 저항 아이템).
-     */
-    public void hurtArmor(float amount) { hurtArmor(amount, null); }
+    /** Player.hurtArmor: 발부터 머리까지 닳는다. */
+    public void hurtArmor(String damageType, float amount, Object attacker) {
+        EnchantEffects.doHurtEquipment(currentLevel, this, damageType, attacker, amount, EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD);
+    }
 
-    public void hurtArmor(float amount, Object attacker) { hurtEquipment(amount, 0, 3, attacker); }
-
-    /** Player.hurtHelmet(cmx.c) → doHurtEquipment(HEAD): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
-    public void hurtHelmet(float amount) { hurtHelmet(amount, null); }
-
-    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker); }
-
-    /** doHurtEquipment: 방어구 칸 first..last(0 머리 .. 3 발) 중 방어구가 max(1, 피해/4) 내구도를 잃는다. */
-    private void hurtEquipment(float amount, int first, int last, Object attacker) {
-        if (amount <= 0.0F) return;   // Inventory.hurtArmor: 피해 0(방패로 막음)이면 그대로
-        amount /= 4.0F;
-        if (amount < 1.0F) amount = 1.0F;
-        int n = (int) amount;
-        for (int i = first; i <= last; i++) {
-            int ws = 5 + i;
-            ItemStack stack = inventory.get(ws);
-            String name = stack.isEmpty() ? "" : org.domi.furnace.server.item.ItemTools.itemName(stack);
-            boolean armorItem = name.endsWith("_helmet") || name.endsWith("_chestplate") || name.endsWith("_leggings") || name.endsWith("_boots");
-            if (!armorItem || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
-            // ItemStack.hurtAndBreak: 내구성 인챈트 확률(레벨 난수)·PlayerItemDamageEvent·PlayerItemBreakEvent
-            boolean[] broke = {false};
-            ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
-            if (result == stack) continue;
-            int nd = broke[0] ? org.domi.furnace.server.item.ItemTools.damage(stack) + n : org.domi.furnace.server.item.ItemTools.damage(result);
-            AdvTriggers.durability(this, stack, broke[0] ? Math.max(nd, org.domi.furnace.server.item.ItemTools.maxDamage(stack)) : nd);
-            inventory.set(ws, result);
-            if (broke[0]) {
-                var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, (byte) (49 + i));
-                send(ev);
-                vitals.broadcastToTrackers(ev);
-            }
-        }
+    /** Player.hurtHelmet: 투구만 닳는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
+    public void hurtHelmet(String damageType, float amount, Object attacker) {
+        EnchantEffects.doHurtEquipment(currentLevel, this, damageType, attacker, amount, EquipmentSlot.HEAD);
     }
 
     /** 방어구 칸(머리 5·가슴 6·다리 7·발 8)의 armor 속성 합 — 플레이어 기본 방어 0. */
@@ -1872,6 +1849,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 먹기·마시기 중인 손(없으면 -1)과 남은 틱 — region 스레드 전용. */
     public int usingHand = -1, usingTicks;
+    /** 쓰기 시작한 아이템(LivingEntity.useItem 의 종류) — 손이 다른 아이템으로 바뀌면 사용이 끝난다. */
+    public int usingItemId = -1;
     /** Paper LivingEntity.eatStartTime·totalEatTimeTicks(몹 {@link LivingEntity} 와 같은 뜻, 기록만). */
     public long eatStartTime = -1L;
     public int totalEatTimeTicks;
@@ -1904,6 +1883,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         boolean was = usingHand >= 0;
         usingHand = hand;
         usingTicks = totalEatTimeTicks = ticks;
+        usingItemId = inventory().get(hand == 0 ? inventory().heldWindowSlot() : 45).itemId();
         eatStartTime = System.nanoTime();
         if (!was) itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_START);
     }
@@ -2228,8 +2208,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public int fallFlyTicks;
     /** LivingEntity.swimAmount(O): 헤엄 자세로 기우는 정도(서버 계산에는 안 쓰인다 — 플러그인이 읽는다). */
     public float swimAmount, swimAmountO;
-    /** 서버가 굴리는 deltaMovement(비행 중에만 갱신 — 충돌 피해·로켓 가속에 쓴다). */
-    public double flyVx, flyVy, flyVz;
     private boolean sharedFlagsForce;
 
     public void setJumping(boolean v) { inputJumping = v; }
@@ -2242,7 +2220,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void forceSharedFlagsResend() { sharedFlagsForce = true; }
 
     /** 서버가 아는 deltaMovement: 비행 중이면 굴리는 값, 아니면 마지막 이동 패킷 변위. */
-    public double[] serverMovement() { return fallFlying ? new double[] {flyVx, flyVy, flyVz} : knownMovement(); }
+    public double[] serverMovement() { return fallFlying ? motion.velocity() : knownMovement(); }
 
     private org.domi.furnace.server.block.Pos sentSleepingPos;
 
@@ -2514,10 +2492,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 바뀐 장비를 보는 사람에게(본인 제외 — 바닐라 ChunkMap.broadcast). */
     public void syncEquipment() {
+        ItemStack lastMain = lastEquipment(EquipmentSlot.MAINHAND), lastOff = lastEquipment(EquipmentSlot.OFFHAND);
         var changes = equipmentChanges();
         if (changes != null) {
             pairingEquipmentSnap = buildPairingEquipment();
-            vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, changes));
+            if (LivingEntity.handSwap(changes, lastMain, lastOff)) {
+                vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, LivingEntity.HAND_SWAP_EVENT));
+            }
+            if (!changes.isEmpty()) vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, changes));
         }
         syncAttributes();
     }
@@ -2565,6 +2547,33 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
                 if (managed == null || !managed.contains(id)) inst.removeModifier(id);
             }
         }
+    }
+
+    /**
+     * 엔드를 깨고 돌아올 때(바닐라 restoreFrom 의 keepAll): 기본값과 저장하는 수정자만 옮긴다 — 밖에서 단 임시 수정자는 사라진다. 체력은 장비를 옮기기
+     * 전의 최대 체력으로 자르고, 새로 만들어진 몸이라 흡수 체력·언 정도·불은 처음 값에서 시작한다. 소유 스레드 전용.
+     */
+    public void restoreAfterWinning() {
+        var map = attributes();
+        var effects = vitals.activeEffects();
+        for (var inst : map.all()) {
+            var managed = managedModifiers.get(inst.attribute());
+            for (String id : java.util.List.copyOf(inst.modifiers().keySet())) {
+                if (inst.isTransient(id) && (managed == null || !managed.contains(id))) inst.removeModifier(id);
+            }
+        }
+        var attr = org.domi.furnace.server.attribute.Attribute.MAX_HEALTH;
+        var hp = map.get(attr);
+        var bare = new org.domi.furnace.server.attribute.AttributeInstance(attr, () -> {});
+        bare.setBaseValue(hp.baseValue());
+        for (var m : userModifiers(attr)) bare.addOrReplaceModifier(m);
+        for (var m : PlayerAttributes.effectModifiers(attr, effects).values()) bare.addOrReplaceModifier(m);
+        float max = (float) bare.value();
+        if (vitals.health() > max) vitals.setHealthValue(max);
+        var absorption = vitals.getEffect(org.domi.furnace.server.effect.MobEffect.ABSORPTION);
+        vitals.setAbsorption(absorption == null ? 0.0F : 4.0F * (1 + absorption.amplifier()));
+        vitals.setTicksFrozen(0);
+        setRemainingFireTicks(-FIRE_IMMUNE_TICKS);
     }
 
     /** 위치에 따라 붙는 수정자: 영혼 가속·서리 걸음(locationEffects) + 가루눈 얼음(이동 속도, PlayerVitals 의 tryAddFrost). */
@@ -3080,7 +3089,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
         if (org.domi.furnace.server.menu.Stacks.isSameItemSameComponents(oldItem, newItem) || oldItem.isEmpty() && newItem.isEmpty()) return;
         if (vitals().tickCount() == 0 || gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-        boolean sound = !newItem.isEmpty() && DispenserEquip.equipableSlot(newItem) == slot;
+        var equip = org.domi.furnace.server.item.Equippable.of(newItem);
+        boolean sound = equip != null && equip.slot() == slot;
         boolean event = slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR;
         if (!sound && !event) return;
         if (sound) random().nextLong();   // playSeededSound 의 씨앗(엔티티 난수)
@@ -3088,7 +3098,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         Runnable effect = () -> {
             var level = currentLevel;
             if (level == null) return;
-            if (sound) level.playSound(null, x, y, z, org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(newItem)), "players", 1.0F, 1.0F);
+            if (sound) level.playSound(null, x, y, z, equip.equipSound(), "players", 1.0F, 1.0F);
             if (event) DispenserEquip.equipEvent(level, x, y, z, this, newItem);
         };
         if (ownerRegion == null) effect.run();
@@ -3245,6 +3255,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * teleport=true 는 서버가 위치를 정한 것(스폰·리스폰·텔레포트) — 이동량 없이 기준점만 옮긴다.
      */
     public record MoveSample(double x, double y, double z, boolean onGround, boolean teleport, PlayerMoveValidator.Check check) {
+        /** 이동이 아니라 client_tick_end 자리(대기열 안에서 이동 패킷과의 순서를 지킨다). 같은 객체인지로만 가린다. */
+        public static final MoveSample TICK_END = new MoveSample(0, 0, 0, false, false);
         public MoveSample(double x, double y, double z, boolean onGround, boolean teleport) { this(x, y, z, onGround, teleport, null); }
     }
 
@@ -3268,6 +3280,26 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 검증 대기 이동 패킷(연결이 넣고 소유 region 이 순서대로 검증한다). */
     public void pushCheckedMove(PlayerMoveValidator.Check c, boolean onGround) {
         if (moves.size() < 256) moves.add(new MoveSample(c.x(), c.y(), c.z(), onGround, false, c));
+    }
+
+    public void pushTickEnd() {
+        if (moves.size() < 256) moves.add(MoveSample.TICK_END);
+    }
+
+    /** 이번 클라이언트 틱에 이동 패킷의 움직임을 받았는가(receivedMovementThisTick) — 소유 region. */
+    private boolean receivedMovementThisTick;
+
+    /** handlePlayerKnownMovement: 이동 패킷이 옮긴 만큼. 움직였으면 쉬는 시간(idle)도 다시 센다. 소유 region. */
+    public void handlePlayerKnownMovement(double dx, double dy, double dz) {
+        if (dx * dx + dy * dy + dz * dz > 1.0E-5F) resetLastActionTime();
+        moveDx = dx; moveDy = dy; moveDz = dz;
+        receivedMovementThisTick = true;
+    }
+
+    /** handleClientTickEnd: 이 틱에 이동이 없었으면 knownMovement 를 0 으로. */
+    public void handleClientTickEnd() {
+        if (!receivedMovementThisTick) moveDx = moveDy = moveDz = 0.0;
+        receivedMovementThisTick = false;
     }
 
     public void pushTeleport(double x, double y, double z) {
@@ -3480,6 +3512,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     // ---- 지도(MapData.Viewer)
     @Override public boolean removed() { return disconnected; }
 
+    @Override
+    public boolean hidesMapMarker() {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot != EquipmentSlot.MAINHAND && slot != EquipmentSlot.OFFHAND
+                    && org.domi.furnace.server.item.ItemTags.is(equipment(slot), "minecraft:map_invisibility_equipment")) return true;
+        }
+        return false;
+    }
+
     /** 나를 든 사람으로 적어 둔 지도들 — 나갈 때 지도 쪽에서 나를 놓게 한다. */
     private final java.util.Set<org.domi.furnace.server.map.MapData> heldMaps = java.util.concurrent.ConcurrentHashMap.newKeySet(1);
 
@@ -3607,24 +3648,72 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /**
      * 엔더 진주 순간이동(Paper ServerPlayer.changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치, 취소하거나 도착을 비우면 null.
-     * 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null).
+     * 진주가 있는 차원(dimension)이 다르거나 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null). 시선과 움직임은 이어진다.
+     * 옮긴 뒤(다른 월드면 도착해 그 region 에 들어간 뒤) arrived 를 주인 스레드에서 부른다. 주인 스레드에서만 부른다.
      */
-    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget pearlTeleport(double x, double y, double z) {
-        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
+    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget pearlTeleport(String dimension, double x, double y, double z, Runnable arrived) {
+        float yaw = yaw(), pitch = pitch();
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension, x, y, z, yaw, pitch, "ENDER_PEARL", 0);
         if (t == null) return null;
         if (!t.dimension().equals(dimension())) {
             var target = currentLevel instanceof org.domi.furnace.server.world.RegionLevel rl ? rl.world().otherWorld(t.dimension()) : null;
-            if (target == null || target.isUnloaded()) return null;
-            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY, ok -> { }) ? t : null;
+            var wt = worldTeleporter;
+            if (wt == null || target == null || target.isUnloaded()) return null;
+            wt.accept(new WorldTeleport(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), true, ok -> { if (ok) runOnOwner(arrived); }));
+            return t;
         }
-        if (t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw() && t.pitch() == pitch()) teleportTo0(x, y, z);
+        if (t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw && t.pitch() == pitch) teleportTo0(x, y, z);
         else correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
+        arrived.run();
         return t;
     }
 
+    /** 이 플레이어가 던져 아직 날고 있는 엔더 진주(어느 차원이든). 진주가 제 스레드에서 넣고 뺀다. */
+    private final java.util.Set<ThrownEnderpearl> enderPearls = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    void registerEnderPearl(ThrownEnderpearl pearl) { enderPearls.add(pearl); }
+
+    void deregisterEnderPearl(ThrownEnderpearl pearl) { enderPearls.remove(pearl); }
+
+    /** 지금 날고 있는 진주들의 보기(약한 일관성). 늘 같은 객체다 — PlayerPearlSave 가 잠금으로도 쓴다. */
+    public java.util.Set<ThrownEnderpearl> enderPearls() { return enderPearlsView; }
+
+    private final java.util.Set<ThrownEnderpearl> enderPearlsView = java.util.Collections.unmodifiableSet(enderPearls);
+
+    /** 플레이어 데이터 파일에 ender_pearls 가 남아 있다고 아는가(주인 region 스레드 전용, PlayerPearlSave). */
+    boolean pearlsOnDisk;
+    /** 접속할 때 읽었지만 청크를 기다리느라 아직 월드에 넣지 못한 진주(PlayerPearlSave). */
+    final java.util.concurrent.ConcurrentHashMap<Integer, org.domi.furnace.server.net.io.nbt.NbtCompound> loadingPearls = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 나가면서 저장한 진주들(PlayerPearlSave). 나가기 전에는 null. */
+    volatile java.util.Queue<org.domi.furnace.server.net.io.nbt.NbtCompound> quitPearls;
+
+    /** ServerPlayer.teleportTo(x, y, z): 자리만 절대값이고 회전·속도는 클라이언트 것에 0 을 더한다(시선과 움직임이 끊기지 않는다). */
     private void teleportTo0(double x, double y, double z) {
+        sendTeleport(new TeleportTransition(null, x, y, z, 0.0F, 0.0F, Relative.DELTA | Relative.ROTATION));
+    }
+
+    /** PositionMoveRotation.of(this): 속도는 getKnownMovement(클라이언트가 알려 준 움직임). */
+    public PositionMoveRotation positionMoveRotation() {
+        double[] m = knownMovement();
+        return new PositionMoveRotation(x(), y(), z(), m[0], m[1], m[2], yaw(), pitch());
+    }
+
+    /** ServerGamePacketListenerImpl.teleport(값, 상대 축): 상대 축이 섞인 보정 텔레포트 — 수락 위치는 지금 값에 더해 정하고 패킷에는 값 그대로 보낸다. */
+    public void sendTeleport(TeleportTransition c) {
         var t = teleporter;
-        if (t != null) t.accept(new double[] {x, y, z});
+        if (t == null) return;
+        PositionMoveRotation to = c.absoluteFrom(positionMoveRotation());
+        t.accept(new double[] {to.x(), to.y(), to.z(), to.yRot(), to.xRot(), c.x(), c.y(), c.z(), c.yRot(), c.xRot(), c.relatives(), c.vx(), c.vy(), c.vz()});
+    }
+
+    /**
+     * 탄 채로 탈것과 함께 같은 레벨 안을 순간이동한다(바닐라 ServerPlayer.teleport(전이) 의 asPassenger). 탈것이 곧 새 자리로 가므로 서버 자리도 바로 맞춘다.
+     * 소유 region 스레드에서 부른다.
+     */
+    void teleportAsPassenger(TeleportTransition c) {
+        PositionMoveRotation to = c.absoluteFrom(positionMoveRotation());
+        sendTeleport(c);
+        applyMove(to.x(), to.y(), to.z(), to.yRot(), to.xRot(), onGround());
     }
 
     /**
@@ -3776,7 +3865,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         boolean rx = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0, ry = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0,
                 rz = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0, ryaw = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0,
                 rpitch = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0;
-        // 11칸: 수락 위치(x,y,z,yaw,pitch) · 보낼 값(x,y,z,yaw,pitch) · RelativeMovement 비트(X=1 Y=2 Z=4 Y_ROT=8 X_ROT=16)
+        // 11칸: 수락 위치(x,y,z,yaw,pitch) · 보낼 값(x,y,z,yaw,pitch) · Relative 비트(그 뒤 세 칸은 속도, 없으면 0)
         t.accept(new double[] {
                 rx ? x() + x : x, ry ? y() + y : y, rz ? z() + z : z, ryaw ? yaw() + yaw : yaw, rpitch ? pitch() + pitch : pitch,
                 x, y, z, yaw, pitch, rel >> 3});
@@ -3784,8 +3873,11 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     // ------------------------------------------------------------------ 플러그인 다른 월드 텔레포트(Paper CraftPlayer#teleport 의 다른 월드 가지)
 
-    /** 플러그인이 다른 월드로 보내는 요청. done 은 도착(참)·되돌림(거짓) 때 한 번 불린다. */
-    public record WorldTeleport(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch,
+    /**
+     * 플러그인이 다른 월드로 보내는 요청. done 은 도착(참)·되돌림(거짓) 때 한 번 불린다. keepMovement 면 포털처럼 움직임을 이어 간다(엔더 진주) —
+     * 아니면 Paper CraftPlayer#teleport 처럼 멈춘 채 다시 나타난다.
+     */
+    public record WorldTeleport(org.domi.furnace.server.world.World target, double x, double y, double z, float yaw, float pitch, boolean keepMovement,
                                 java.util.function.Consumer<Boolean> done) {}
 
     private volatile java.util.function.Consumer<WorldTeleport> worldTeleporter;
@@ -3855,7 +3947,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         var ih = inventoryHost();
         var open = containerMenu;
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY) == 0 && ih != null && hasOpenContainer()) ih.closeContainerFromAnyThread(open, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.TELEPORT);
-        wt.accept(new WorldTeleport(target, x, y, z, yaw, pitch, done));
+        wt.accept(new WorldTeleport(target, x, y, z, yaw, pitch, false, done));
         return true;
     }
 
@@ -3915,7 +4007,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 목적 region 스레드에서: 플러그인 다른 월드 텔레포트의 도착을 연결에 넘긴다(연결이 없으면 거짓). {@link #changeDimension} 과 같은 넘기기판을
      * 쓰되 연결은 바닐라 changeDimension 이 아니라 Paper PlayerList.respawn(위치) 순서로 보낸다. done 은 편입한 뒤 참.
      */
-    public boolean changeWorldForPlugin(org.domi.furnace.server.world.World target, DimensionTransition t, java.util.function.Consumer<Boolean> done) {
+    public boolean changeWorldForPlugin(org.domi.furnace.server.world.World target, TeleportTransition t, java.util.function.Consumer<Boolean> done) {
         var c = dimensionChanger;
         if (c == null) return false;
         ArrivalHandoff h = new ArrivalHandoff();
@@ -4024,15 +4116,17 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public boolean isOnPortalCooldown() { return portalCooldown > 0; }
 
-    /** Entity.setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
+    public void setPortalCooldown() { portalCooldown = DIMENSION_CHANGING_DELAY; }
+
+    /** Entity.setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 다른 포털이면 새로 시작, 같은 포털이면 이번 틱에 처음 닿은 자리만 적는다. */
     public void setAsInsidePortal(Portal portal, org.domi.furnace.server.block.Pos pos) {
         if (isOnPortalCooldown()) {
             portalCooldown = DIMENSION_CHANGING_DELAY;
-        } else if (portalProcess != null && portalProcess.isSamePortal(portal)) {
+        } else if (portalProcess == null || !portalProcess.isSamePortal(portal)) {
+            portalProcess = new PortalProcessor(portal, pos);
+        } else if (!portalProcess.isInsidePortalThisTick()) {
             portalProcess.updateEntryPosition(pos);
             portalProcess.setAsInsidePortalThisTick(true);
-        } else {
-            portalProcess = new PortalProcessor(portal, pos);
         }
     }
 
@@ -4060,27 +4154,26 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 보정 텔레포트(correctTo — 이동 대기열을 비우고 위치를 보낸다)를 보내고, 연결 스레드가 그것을 처리한 뒤에 then 을 연결 스레드에서 한다
      * (같은 실행기라 앞서 넣은 텔레포트가 먼저 끝난다). 연결이 없으면 아무것도 하지 않고 거짓.
      */
-    public boolean correctToThen(double x, double y, double z, float yaw, float pitch, Runnable then) {
-        var t = teleporter;
+    public boolean teleportThen(TeleportTransition t, Runnable then) {
         var c = connectionTasks;
-        if (t == null || c == null) return false;
-        t.accept(new double[] {x, y, z, yaw, pitch});
+        if (teleporter == null || c == null) return false;
+        sendTeleport(t);
         c.accept(then);
         return true;
     }
 
     /** 차원 이동 도착(목적 월드, 목적지, 그때의 포털 대기) — 연결이 패킷을 보내고 목적 region 에 넣는다. */
     public interface DimensionChanger {
-        void change(org.domi.furnace.server.world.World target, DimensionTransition t, int portalCooldown);
+        void change(org.domi.furnace.server.world.World target, TeleportTransition t, int portalCooldown);
 
         /** 편입 넘기기판: 연결은 패킷을 다 보낸 뒤 handoff.sent 로 편입을 맡긴다. 기본은 넘기기 없이(시험용 기록기). */
-        default void change(org.domi.furnace.server.world.World target, DimensionTransition t, int portalCooldown, ArrivalHandoff handoff) {
+        default void change(org.domi.furnace.server.world.World target, TeleportTransition t, int portalCooldown, ArrivalHandoff handoff) {
             handoff.detach();
             change(target, t, portalCooldown);
         }
 
         /** 플러그인 다른 월드 텔레포트 도착(Paper PlayerList.respawn(위치) 순서). 기본은 차원 이동과 같게(시험용 기록기). */
-        default void changeForPlugin(org.domi.furnace.server.world.World target, DimensionTransition t, ArrivalHandoff handoff,
+        default void changeForPlugin(org.domi.furnace.server.world.World target, TeleportTransition t, ArrivalHandoff handoff,
                                      java.util.function.Consumer<Boolean> done) {
             change(target, t, 0, handoff);
             done.accept(true);
@@ -4098,7 +4191,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 목적 region 스레드에서: 연결 스레드로 넘긴다(연결이 없으면 거짓). 연결이 리스폰 패킷들을 보내는 동안 잠깐(ARRIVAL_WAIT_NANOS) 기다렸다가
      * 이 스레드가 그 칸 주인 region 이고 틱 사이면 그 자리에서 편입한다 — 바닐라처럼 넘어간 그 틱에 새 차원에 있다(M10). 아니면 연결이 편입 작업을 보낸다.
      */
-    public boolean changeDimension(org.domi.furnace.server.world.World target, DimensionTransition t, int portalCooldown) {
+    public boolean changeDimension(org.domi.furnace.server.world.World target, TeleportTransition t, int portalCooldown) {
         var c = dimensionChanger;
         if (c == null) return false;
         ArrivalHandoff h = new ArrivalHandoff();
@@ -4172,6 +4265,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 마지막으로 받은 이동 패킷의 이동량(블록/틱) — 던지기 속도에 더해진다(바닐라 getKnownMovement). */
     public double[] knownMovement() { return new double[] {moveDx, moveDy, moveDz}; }
 
+    /** ServerPlayer.getKnownMovement: 남이 조종하는 탈것에 탔으면 그 탈것의 것, 아니면 클라이언트가 마지막으로 알린 움직임. */
+    public Vec3 getKnownMovement() {
+        if (vehicle instanceof Entity v && v.getControllingPassenger() != this) return v.getKnownMovement();
+        return new Vec3(moveDx, moveDy, moveDz);
+    }
+
     /** 바닐라 setKnownMovement: 다음 이동 패킷이 덮어쓴다. */
     public void setKnownMovement(double[] v) { moveDx = v[0]; moveDy = v[1]; moveDz = v[2]; }
 
@@ -4183,10 +4282,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private final java.util.concurrent.ConcurrentHashMap<String, int[]> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();   // 대기 묶음 → {시작, 끝} 틱
     private volatile int cooldownTick;
 
-    /** 컴포넌트를 모르는 자리의 대기 묶음 = 아이템 이름. TODO(1.21.3 아이템 묶음): 스택을 아는 자리는 use_cooldown 의 cooldown_group 을 쓴다. */
-    private static String cooldownGroup(int itemId) { return org.domi.furnace.server.item.ItemContext.name("minecraft:item", itemId); }
+    /** ItemCooldowns.getCooldownGroup: use_cooldown 의 cooldown_group, 없으면 아이템 이름. */
+    public static String cooldownGroup(ItemStack stack) {
+        return org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:use_cooldown") instanceof java.util.Map<?, ?> m
+                && m.get("cooldown_group") instanceof String g ? g : org.domi.furnace.server.item.ItemTools.itemName(stack);
+    }
+
+    /** 스택 없이 아이템 종류로 묻는 자리(플러그인)의 대기 묶음. */
+    private static String cooldownGroup(int itemId) { return cooldownGroup(new ItemStack(itemId, 1)); }
 
     public boolean isOnCooldown(int itemId) { return isOnCooldown(cooldownGroup(itemId)); }
+
+    public boolean isOnCooldown(ItemStack stack) { return !cooldowns.isEmpty() && isOnCooldown(cooldownGroup(stack)); }
 
     public boolean isOnCooldown(String group) {
         int[] c = cooldowns.get(group);
@@ -4194,6 +4301,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     public void addCooldown(int itemId, int ticks) { addCooldown(cooldownGroup(itemId), ticks); }
+
+    public void addCooldown(ItemStack stack, int ticks) { addCooldown(cooldownGroup(stack), ticks); }
 
     /** ItemCooldowns.addCooldown: 그 묶음을 ticks 동안 못 쓰게 하고 클라이언트에 알린다. */
     public void addCooldown(String group, int ticks) {

@@ -90,7 +90,7 @@ public class ComparatorBlock extends DiodeBlock {
         level.playSound(player, pos, "minecraft:block.comparator.click", "blocks", 0.3F, pitch);
         level.setBlock(pos, s, 2);
         refreshOutputState(level, pos, s);
-        return InteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

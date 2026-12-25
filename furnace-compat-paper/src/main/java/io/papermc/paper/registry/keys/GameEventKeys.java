@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.1 GameEventKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.3 GameEventKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -69,7 +69,7 @@ public final class GameEventKeys {
     public static final TypedKey<org.bukkit.GameEvent> TELEPORT = create(Key.key("teleport"));
     public static final TypedKey<org.bukkit.GameEvent> UNEQUIP = create(Key.key("unequip"));
 
-    private static TypedKey<org.bukkit.GameEvent> create(final Key key) {
+    public static TypedKey<org.bukkit.GameEvent> create(final Key key) {
         return TypedKey.create(RegistryKey.GAME_EVENT, key);
     }
 

@@ -51,7 +51,7 @@ public final class ShimEntityProbe {
         if (t == null) return "NOTYPE";
         Entity e;
         try {
-            e = t.create(level);
+            e = t.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         } catch (Throwable x) {
             return "NOCREATE:" + x.getClass().getName();
         }
@@ -128,11 +128,11 @@ public final class ShimEntityProbe {
         switch (k) {
             case "item": {
                 int star = v.lastIndexOf('*');
-                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
+                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
                         Integer.parseInt(v.substring(star + 1)));
             }
             case "block":
-                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
             case "pos": {
                 String[] p = v.split(",");
                 return new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));

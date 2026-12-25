@@ -44,7 +44,7 @@ class DecoratedPotBlockEntityTest {
         actor.hands[0] = item("stone", 70);
         Hit hit = new Hit(POS, Dir.UP, 1.5, -59, 1.5, false);
         var r = block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit);
-        assertEquals(ItemInteractionResult.SUCCESS, r);
+        assertEquals(InteractionResult.SUCCESS, r);
         var be = (DecoratedPotBlockEntity) level.getBlockEntity(POS);
         assertEquals(1, be.theItem().count());
         assertEquals(69, actor.hands[0].count());
@@ -53,16 +53,16 @@ class DecoratedPotBlockEntityTest {
         assertArrayEquals(new int[] {1, 0}, level.blockEvents.get(0));
         // 다른 아이템은 거절
         actor.hands[0] = item("dirt", 5);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
         // 가득 찰 때까지
         for (int i = 0; i < 63; i++) {
             actor.hands[0] = item("stone", 10);
-            assertEquals(ItemInteractionResult.SUCCESS, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
+            assertEquals(InteractionResult.SUCCESS, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
         }
         assertEquals(64, be.theItem().count());
         assertEquals(15, block.getAnalogOutputSignal(state, level, POS));
         actor.hands[0] = item("stone", 10);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
         assertEquals(1.2F, (float) level.sounds.get(level.sounds.size() - 1)[1], 1e-6, "마지막 소리는 가득 찼을 때 0.7 + 0.5");
     }
 

@@ -59,7 +59,7 @@ class FluidState {
      * 바닐라 {@code FluidState#tick(level, pos)}: 그 칸에서 이 유체 값으로 흐르는 유체 예약 틱을 한 번 돈다(퍼지기·마르기 — 서버의 FlowingFluid 이식).
      * 빈 유체는 아무것도 하지 않는다. 그 칸의 주인 region 스레드에서만(Level#setBlock 과 같다).
      */
-    public void tick(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    public void tick(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         if (isEmpty()) return;
         boolean falling = hasProperty(FlowingFluid.FALLING) && getValue(FlowingFluid.FALLING);
         String key = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(owner).toString();

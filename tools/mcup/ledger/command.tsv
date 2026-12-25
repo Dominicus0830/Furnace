@@ -1,57 +1,82 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
-624271b7156a	5ab0b5d72fea	옮김	이름	command.CommandSource#broadcastToAdmins
-de6a40f58fd4	9e6c0312f06e	옮김	이름	command.Commands#<init>
-a13b8d373e27	2cc21480094d	옮김	이름	command.Commands#performCommand
-3adc3d224aaa	8057904d2af0	옮김	사람	command.SharedSuggestions
-6f5907e8a796	86842d211a40	옮김	사람	command.SharedSuggestions
-da189c1326bf	360850e7d641	옮김	사람	command.SharedSuggestions
-77e1340aa274	2da3e8f15cd6	옮김	사람	command.SharedSuggestions#suggestResource
-eda70f8a00aa	701ecd9adb1a	옮김	사람	command.SharedSuggestions#suggestResource,command.arguments.ResourceOrTagKeyArgument#listSuggestions
+19ab8d6d703e	5859298198c5	옮김	사람	command.arguments.ComponentArgument
+2d819324c87f	6f5b6eb9def8	옮김	사람	command.arguments.ComponentArgument
+31de2c13b751	caff3560bc75	옮김	사람	command.arguments.ComponentArgument
+4531a32ebb35	9da17e2a6e07	옮김	사람	command.arguments.ComponentArgument
+bc3af10430e8	3f2f43ed567e	옮김	사람	command.arguments.ComponentArgument
+d31bfbcb7f22	96f4b3facb39	옮김	사람	command.arguments.ComponentArgument
+e3453f379589	caff3560bc75	옮김	사람	command.arguments.ComponentArgument
+fb48c429305c	7675678b6278	옮김	사람	command.arguments.ComponentArgument
 b9cccedaa2d9	4f87a84db630	옮김	사람	command.arguments.EntitySelectorParser
 38da7ff09a95	ee0635e56daf	옮김	이름	command.arguments.ItemArgument#readComponentType
-1df019ff4df7	cc854e65924d	옮김	이름	command.arguments.ResourceKeyArgument#<clinit>
-705688c5e5d9	d88425fbb3d1	옮김	사람	command.arguments.ResourceKeyArgument#get
+1df019ff4df7	a6ec510160c9	옮김	사람	command.arguments.ResourceKeyArgument
+705688c5e5d9	f8d8470a72fc	옮김	사람	command.arguments.ResourceKeyArgument
+93b266a78188	6320499c9a7c	옮김	사람	command.arguments.ResourceKeyArgument
+c520e8c38fa6	17a9c0a47d24	옮김	사람	command.arguments.ResourceKeyArgument
+da189c1326bf	8a746b9f8880	옮김	사람	command.arguments.ResourceKeyArgument
 a80cf9dbcbaf	d156e1828ef6	옮김	사람	command.arguments.ResourceKeyArgument#get
 d684c141a84f	41095b99daaa	옮김	사람	command.arguments.ResourceKeyArgument#get
-5357fd0320bd	4c7a2dca41fc	옮김	이름	command.arguments.ResourceLocationArgument#<clinit>
-590c3203a235	b74dc953455d	옮김	사람	command.arguments.ResourceLocationArgument#getId
-f391e35ccdc7	f0b3b4d8ee11	옮김	사람	command.arguments.WorldCoordinates
-0c11cc2c2930	b039dc5975d2	옮김	이름	command.builtin.AdvancementCommands#<clinit>
-1a1560613a04	2c22b570c23d	옮김	이름	command.builtin.AdvancementCommands#register
-d8a77925eb52	7e449e550c23	옮김	이름	command.builtin.CloneCommand#clone
-46f1cfa4df87	1970f1976a84	옮김	이름	command.builtin.DamageCommand#damage
-7ddbe6638ef3	246068bd3dc1	옮김	이름	command.builtin.FillBiomeCommand#fill
-2fa5d19ac041	99c600be6894	옮김	이름	command.builtin.ItemCommands#enchant
-866990374629	5ba89d614b35	옮김	사람	command.builtin.LocateCommand
+5357fd0320bd	ce64cddb7d3b	옮김	사람	command.arguments.ResourceLocationArgument
+0c11cc2c2930	a69b73162f3a	옮김	사람	command.builtin.AdvancementCommands
+1a1560613a04	57acb5acaf61	옮김	사람	command.builtin.AdvancementCommands
+2fa5d19ac041	436481f72b5a	옮김	사람	command.builtin.ItemCommands
 2faae26aec48	32f1970d5175	옮김	이름	command.builtin.LocateCommand#locateStructure
-f0855ff4d951	b0d3bed1b33c	옮김	이름	command.builtin.LootCommand#<clinit>
-f095b71331b4	5340e04fcc8a	옮김	이름	command.builtin.LootCommand#dropBlockLoot
-a05c156400f9	e84b6249e8ad	옮김	이름	command.builtin.LootCommand#dropKillLoot
-f851ac14ca02	e0804d923401	옮김	이름	command.builtin.PlaceCommand#placeStructure
-4b27bede98a4	8ca71785f9d3	옮김	이름	command.builtin.PlayerStateCommands#kill
-5c645f702d50	d41720ec404f	옮김	모양	command.builtin.PlayerStateCommands#registerExperience
-20e4b9dd2f13	3e26c42f13a9	옮김	주석	command.builtin.RecipeCommands#recipe
-d073cbb86980	15d4f6d924fb	옮김	이름	command.builtin.RecipeCommands#register
-1aee1e81ee92	dc1a44739bca	옮김	이름	command.builtin.ScheduleCommand#<clinit>
-a7dd44b55109	a349c252dc2d	옮김	이름	command.builtin.ScheduleCommand#schedule
-5be41f6bda26	4407a0aac2fa	옮김	사람	command.builtin.ServerCommands
-b8cdd7f3714b	9c5cd1d9a209	옮김	이름	command.builtin.SpreadPlayersCommand#register
+a05c156400f9	19c7d0e209e9	옮김	사람	command.builtin.LootCommand
+f0855ff4d951	95a9043e9760	옮김	사람	command.builtin.LootCommand
+f095b71331b4	e50b212fb283	옮김	사람	command.builtin.LootCommand
+5c645f702d50	d4b67d3f1cb0	옮김	사람	command.builtin.PlayerStateCommands
+d073cbb86980	4b07bce0160f	옮김	사람	command.builtin.RecipeCommands#register
+0b1c67d6376e	9b48d186e68a	옮김	사람	command.builtin.RotateCommand
+8336eace8347	e128a3fba100	옮김	사람	command.builtin.RotateCommand
+dcc045c60f63	16667dba6fb4	옮김	사람	command.builtin.RotateCommand
+f1111cf08407	e8fa94f76eb7	옮김	사람	command.builtin.RotateCommand
+1aee1e81ee92	15380cbb9472	옮김	사람	command.builtin.ScheduleCommand
+a7dd44b55109	6890f981b815	옮김	사람	command.builtin.ScheduleCommand
+5be41f6bda26	f4a04479a0ff	옮김	사람	command.builtin.ServerCommands
 3295e2e7c72f	2eb67ed10920	옮김	사람	command.builtin.SpreadPlayersCommand#run
 88d6276ff08d	f18181b8fe3f	옮김	주석	command.builtin.SpreadPlayersCommand#spawnY
-1f9e46c3d654	fa5abb35daf2	옮김	사람	command.builtin.SpreadPlayersCommand#spread
-52ef41c8e0de	83456f5d64b2	옮김	사람	command.builtin.SummonCommand
 a57d40175724	2eba4106c14c	옮김	이름	command.builtin.TeleportCommand#register
 3230a8128753	f4666c1ac4f0	옮김	사람	command.builtin.TeleportCommand#toEntityAsync
 7f4877cbbc8a	6673e8c4023c	옮김	사람	command.builtin.TeleportCommand#toPosition
 69b967a345dd	70c3e8a87165	옮김	주석	command.builtin.Teleports#teleport
-3b8e5446b447	b56d6ff5afe9	옮김	모양	command.builtin.TickCommand#nanosToMillis
-b4a270e1c186	a33e9bdeab96	옮김	이름	command.builtin.TickCommand#setTickingRate
-af2e6c32d33e	0ad3ca5d3c68	옮김	이름	command.builtin.TickCommand#tickQuery
-19ab09939f23	6cd88c729cd5	옮김	사람	command.builtin.WorldCommands
+3b8e5446b447	4261b2520a64	옮김	사람	command.builtin.TickCommand
+af2e6c32d33e	09b847ebc3e8	옮김	사람	command.builtin.TickCommand
+b4a270e1c186	1819ce24b5b4	옮김	사람	command.builtin.TickCommand
+04f8a147688b	5a0b5c4427be	옮김	사람	command.builtin.WorldCommands
+19ab09939f23	4badfaf0f85b	옮김	사람	command.builtin.WorldCommands
 35892aee2c40	7030c68a79d5	옮김	모양	command.builtin.WorldCommands#addGameRule
-4169e832a06d	41ff989ba61a	옮김	사람	command.exec.CommandQueue
+20e4b9dd2f13	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4038190a1dfc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+590c3203a235	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6f5907e8a796	-	해당없음	사람	1.21.3 에서 사라져 정리함
 739bb78c1e6e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+f391e35ccdc7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4b27bede98a4	85128993201e	해당없음	사람	Entity.kill 모양만 바뀌고 명령 동작은 같다
+46f1cfa4df87	37c76f825bc1	해당없음	사람	hurt 모양(hurtServer)만 바뀌고 명령 동작은 같다
+1c3a499a1ee7	08f149529db0	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 4f383f876ae8	f7a44e63473b	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+51450c3a959a	66cf09679ccf	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+9c4548798d75	ba414ac2ba64	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 dfafc60b811d	21ded6b60ecf	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+1f9e46c3d654	4a87bf400e0e	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
+b8cdd7f3714b	6a3bcb54c849	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
+f851ac14ca02	1cdd653f8a0f	해당없음	사람	높이 질의 이름만 바뀌고 값이 같다
 a7d84238cfad	bef500879817	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+866990374629	afc5af6ab4b8	해당없음	사람	레지스트리 조회 메서드 이름만 바뀌고 결과가 같다
+3adc3d224aaa	5b65e29c9c18	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
+624271b7156a	59ef8e6bd1c5	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
+eda70f8a00aa	ed34970cd1f0	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
+1c5675c52e42	2acfdd7dc00b	해당없음	사람	명령 검사용 빌드 문맥이며 서버 동작에 없다
+962068995b26	2ec1ade6c97e	해당없음	사람	명령 검사용 빌드 문맥이며 서버 동작에 없다
+4169e832a06d	86ceb6db0597	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
+a13b8d373e27	fc6d25fed6ad	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
+de6a40f58fd4	0f39db81b122	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
+d8a77925eb52	2f4bc1f1d9c6	해당없음	사람	블록 상태 질의 모양만 바뀌고 결과가 같다
+7d2c1db8a812	88a88c8b6693	해당없음	사람	빌드 문맥 모양만 바뀌었다
+831b955e135e	75c39b80f676	해당없음	사람	빌드 문맥 모양만 바뀌었다
+52ef41c8e0de	f0f1ae5d5371	해당없음	사람	스폰 까닭 열거형 이름만 바뀌고 명령 동작은 같다
+7ddbe6638ef3	a144f9385508	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
+bb9a53ecd626	4d6dde8b98ae	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
+c1296e856258	7da0252ad24e	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
+77e1340aa274	8018c679cbab	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
+81bd149237c0	a16cfed0eafe	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다

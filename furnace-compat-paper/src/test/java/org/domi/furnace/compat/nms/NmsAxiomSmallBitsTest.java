@@ -96,13 +96,13 @@ class NmsAxiomSmallBitsTest {
 
     @Test
     void validBlocksAreTheBlocksCarryingThatType() {
-        var chest = BuiltInRegistries.BLOCK_ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace("chest"));
+        var chest = BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(ResourceLocation.withDefaultNamespace("chest"));
         assertTrue(chest.validBlocks.contains(Blocks.CHEST));
         assertFalse(chest.validBlocks.contains(Blocks.TRAPPED_CHEST), "덫 상자는 따로 종류(trapped_chest)");
         assertFalse(chest.validBlocks.contains(Blocks.STONE));
-        var sign = BuiltInRegistries.BLOCK_ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace("sign"));
+        var sign = BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(ResourceLocation.withDefaultNamespace("sign"));
         assertTrue(sign.validBlocks.contains(Blocks.OAK_SIGN) && sign.validBlocks.contains(Blocks.OAK_WALL_SIGN));
-        assertEquals(22, sign.validBlocks.size(), "1.21.1 서 있는·벽 표지판 11나무 × 2(매단 표지판은 hanging_sign)");
+        assertEquals(24, sign.validBlocks.size(), "1.21.3 서 있는·벽 표지판 12나무 × 2(매단 표지판은 hanging_sign)");
         assertThrows(UnsupportedOperationException.class, () -> chest.validBlocks.add(Blocks.STONE));
     }
 

@@ -1,5 +1,0 @@
-# 1.21.3 으로 올리는 동안만 있는 미룬 목록: 손 코드가 부르는데 전체 껍데기에서 아직 던지는 멤버(부르면 UnsupportedNmsCall).
-# 줄이기만 한다. 고쳐서 안 걸리면 줄을 지운다(남아 있으면 생성이 실패한다). 비면 파일을 지운다 — 파일이 있으면 공개하지 않는다.
-net/minecraft/world/level/BaseSpawner#serverTick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
-net/minecraft/world/level/levelgen/WorldDimensions#<init>(Ljava/util/Map;)V
-net/minecraft/world/level/levelgen/WorldGenSettings#encode(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/world/level/levelgen/WorldOptions;Lnet/minecraft/world/level/levelgen/WorldDimensions;)Lcom/mojang/serialization/DataResult;

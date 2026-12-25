@@ -472,15 +472,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public boolean wantsToPickUp(ItemStack stack) { return canHoldItem(stack); }
 
     /** Mob.getEquipmentSlotForItem: 이름으로 방어구 칸을 고르고 나머지는 주 손. */
-    public static EquipmentSlot equipmentSlotFor(ItemStack stack) {
-        String n = org.domi.furnace.server.item.ItemTools.itemName(stack);
-        if (n.endsWith("_helmet") || n.equals("minecraft:carved_pumpkin") || n.endsWith("_head") || n.endsWith("_skull")) return EquipmentSlot.HEAD;
-        if (n.endsWith("_chestplate") || n.equals("minecraft:elytra")) return EquipmentSlot.CHEST;
-        if (n.endsWith("_leggings")) return EquipmentSlot.LEGS;
-        if (n.endsWith("_boots")) return EquipmentSlot.FEET;
-        if (n.equals("minecraft:shield")) return EquipmentSlot.OFFHAND;
-        return EquipmentSlot.MAINHAND;
-    }
+    public final EquipmentSlot equipmentSlotFor(ItemStack stack) { return DispenserEquip.slotFor(this, stack); }
 
     /**
      * EquipmentUser.equip(EquipmentTable): 장비 전리품 표({loot_table, slot_drop_chances?})를 몹 위치·몹 자신으로(시드 0) 평가해, 나온 아이템마다
@@ -943,16 +935,16 @@ public abstract class Mob extends LivingEntity implements Leashable {
         ItemStack weapon = getItemBySlot(EquipmentSlot.MAINHAND);
         float damage = (float) attributeValue(Attribute.ATTACK_DAMAGE);
         damage += PlayerMelee.enchantDamageBonus(weapon, t);
-        boolean smash = MaceSmash.canSmash(this, weapon);
+        var source = Damage.of(MaceSmash.damageType(this, weapon, org.domi.furnace.server.entity.damage.DamageType.MOB_ATTACK));
         damage += MaceSmash.attackDamageBonus(this, weapon);
-        boolean hurt = t.hurtByMob(new Damage(smash ? "mace_smash" : "mob_attack", false, false, false).withWeapon(weapon), damage, this);
+        boolean hurt = t.hurtByMob(source.withWeapon(weapon), damage, this);
         if (hurt) {
             float kb = (float) attributeValue(Attribute.ATTACK_KNOCKBACK) + ItemTools.enchantmentLevel(weapon, "minecraft:knockback");
             if (kb > 0.0F) {
                 t.knockback(kb * 0.5F, org.domi.furnace.server.entity.ai.control.Mth.sin(yRot() * (float) (Math.PI / 180.0)), -org.domi.furnace.server.entity.ai.control.Mth.cos(yRot() * (float) (Math.PI / 180.0)), this, "ENTITY_ATTACK");
                 setDeltaMovement(vx() * 0.6, vy(), vz() * 0.6);
             }
-            if (!(t instanceof Entity e) || e instanceof LivingEntity) MaceSmash.hurtEnemy(this, weapon, t);   // itemstack.hurtEnemy: 생물만
+            if (t instanceof LivingEntity || t instanceof Player) MaceSmash.hurtEnemy(this, weapon, t);   // ItemStack.hurtEnemy
             EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시
             PlayerMelee.igniteByWeapon(level, this, t, weapon);
             PlayerMelee.baneSlowness(t, weapon);
@@ -1204,11 +1196,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** closeRangeLeashBehaviour(b(bsr)): 기본은 아무것도 안 한다. */
     protected void closeRangeLeashBehaviour(Rider holder) {}
-
-    /** Entity.checkSlowFallDistance(cr). */
-    protected void checkSlowFallDistance() {
-        if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;
-    }
 
     /** startRiding 재정의(btp:1242): 타게 되면 끈을 푼다. */
     @Override

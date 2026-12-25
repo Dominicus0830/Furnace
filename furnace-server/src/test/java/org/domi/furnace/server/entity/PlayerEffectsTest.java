@@ -85,6 +85,26 @@ class PlayerEffectsTest {
         assertEquals(0f, v.absorption(), 0.01f);
     }
 
+    /** 바닐라 addEffect 는 이미 걸린 효과라도 onEffectStarted 를 부른다: 황금 사과를 또 먹으면 흡수가 다시 찬다(더 약한 것도). */
+    @Test
+    void absorptionRefillsWheneverTheEffectIsGivenAgain() {
+        v.addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 300, 1));
+        v.setAbsorption(1f);
+        assertFalse(v.addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 0)));
+        assertEquals(4f, v.absorption(), 0.01f);
+        v.addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 400, 1));
+        assertEquals(8f, v.absorption(), 0.01f);
+    }
+
+    /** withSoundOnAdded: 징조 셋만 새로 걸릴 때 소리가 난다. */
+    @Test
+    void omensHaveASoundWhenAdded() {
+        assertEquals("minecraft:event.mob_effect.bad_omen", MobEffect.BAD_OMEN.soundOnAdded());
+        assertEquals("minecraft:event.mob_effect.trial_omen", MobEffect.TRIAL_OMEN.soundOnAdded());
+        assertEquals("minecraft:event.mob_effect.raid_omen", MobEffect.RAID_OMEN.soundOnAdded());
+        assertNull(MobEffect.SPEED.soundOnAdded());
+    }
+
     @Test
     void resistanceReducesDamageAndJumpBoostReducesFall() {
         ticks(100);   // 접속 직후 무적 시간이 지나게

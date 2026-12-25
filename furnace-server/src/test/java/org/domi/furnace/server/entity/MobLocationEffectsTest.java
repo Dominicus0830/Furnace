@@ -51,18 +51,19 @@ class MobLocationEffectsTest {
         z.onChangedBlock();
         assertEquals(base + 0.0405F + 0.0105F, z.attributeValue(Attribute.MOVEMENT_SPEED), 1e-6);
         assertEquals(1.0, z.attributeValue(Attribute.MOVEMENT_EFFICIENCY));
-        assertEquals(3, z.activeLocationEffects(SOUL) & 3);
+        assertEquals(1, z.activeLocationEffects(SOUL) & 1);
 
-        // 켜진 채 공중이면 속도는 남고 이동 효율만 꺼진다. 다른 땅을 밟으면 모두 꺼진다.
+        // 켜진 채 공중이면 속도와 이동 효율이 함께 남는다(1.21.3 부터 한 효과). 다른 땅을 밟으면 모두 꺼진다.
         z.moveTo(0.5, -57, 0.5, 0, 0);
         z.setOnGround(false);
         z.onChangedBlock();
         assertTrue(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER));
-        assertEquals(0.0, z.attributeValue(Attribute.MOVEMENT_EFFICIENCY));
+        assertEquals(1.0, z.attributeValue(Attribute.MOVEMENT_EFFICIENCY));
         z.setOnGround(true);
         z.onChangedBlock();
         assertEquals(base, z.attributeValue(Attribute.MOVEMENT_SPEED), 1e-9);
-        assertEquals(0, z.activeLocationEffects(SOUL) & 3);
+        assertEquals(0.0, z.attributeValue(Attribute.MOVEMENT_EFFICIENCY));
+        assertEquals(0, z.activeLocationEffects(SOUL) & 1);
     }
 
     @Test

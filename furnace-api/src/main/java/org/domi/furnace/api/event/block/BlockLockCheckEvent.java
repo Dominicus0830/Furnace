@@ -15,6 +15,7 @@ public final class BlockLockCheckEvent extends BlockEvent {
     public enum Result { ALLOW, DEFAULT, DENY }
 
     private final Player player;
+    private final boolean locked;
     private final String lock;
     private final ItemStack heldKey;
     private ItemStack customKey;
@@ -23,7 +24,12 @@ public final class BlockLockCheckEvent extends BlockEvent {
     private Sound lockedSound;
 
     public BlockLockCheckEvent(String world, BlockPos pos, Player player, String lock, ItemStack heldKey, Text lockedMessage, Sound lockedSound) {
+        this(world, pos, player, lock != null, lock, heldKey, lockedMessage, lockedSound);
+    }
+
+    public BlockLockCheckEvent(String world, BlockPos pos, Player player, boolean locked, String lock, ItemStack heldKey, Text lockedMessage, Sound lockedSound) {
         super(world, pos);
+        this.locked = locked;
         this.player = player;
         this.lock = lock;
         this.heldKey = heldKey == null ? ItemStack.EMPTY : heldKey;
@@ -33,7 +39,10 @@ public final class BlockLockCheckEvent extends BlockEvent {
 
     public Player player() { return player; }
 
-    /** 블록의 열쇠 이름(잠기지 않았으면 null). */
+    /** 블록이 잠겼는가(열쇠 조건이 있는가). */
+    public boolean isLocked() { return locked; }
+
+    /** 블록의 열쇠 이름(잠기지 않았거나 아이템 이름이 아닌 조건으로 잠겼으면 null). */
     public String lock() { return lock; }
 
     /** 블록을 누를 때 주 손에 든 것(빈 손이면 빈 아이템). */

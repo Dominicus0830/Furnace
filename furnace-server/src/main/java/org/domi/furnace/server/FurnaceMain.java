@@ -185,7 +185,7 @@ public final class FurnaceMain {
             log.info("No existing world data, creating new world");
             levelData = LevelData.create(props.levelName, props.levelSeed.orElseGet(() -> new java.util.Random().nextLong()),
                     props.generateStructures, false, props.gameMode, props.hardcore, props.difficulty,
-                    props.initialEnabledPacks, List.of("bundle", "trade_rebalance"));
+                    props.initialEnabledPacks, List.of("minecart_improvements", "redstone_experiments", "trade_rebalance", "winter_drop"));
             applyLevelType(levelData, props);
         }
         // Paper MinecraftServer.loadWorld0: 기본 게임 모드는 켤 때마다 server.properties 의 gamemode 다(level.dat 값·/defaultgamemode 를 덮는다).
