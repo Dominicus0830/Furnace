@@ -441,12 +441,14 @@ final class BodyCopies {
             // 폭발이 칸마다 적어 두는 값(필드뿐)과, 청크 패킷 하나의 구역 배치 기록(배열과 쓰기·읽기뿐)
             "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "com/destroystokyo/paper/antixray/ChunkPacketInfo",
             // 모양 격자의 합치기·견주기 계산과 모양마다 적어 두는 값(배열·레코드뿐, 레벨을 읽는 셋은 손 CollisionUtil 이 갖는다)
-            "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$MergedVoxelCoordinateList",
+            "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$1", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$MergedVoxelCoordinateList",
             "ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData", "ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs",
             "ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache",
             "ca/spottedleaf/moonrise/common/util/FlatBitsetUtil", "ca/spottedleaf/moonrise/common/util/MixinWorkarounds",
             // 1.21.3: 청크 구역의 무작위 틱 칸(짧은 정수 통), 서버 종류마다 다른 훅(Paper 것은 대부분 빈 몸통)과 그 값
             "ca/spottedleaf/moonrise/common/list/ShortList",
+            // 잠그지 않는 LCG 난수(엔티티마다 하나)와, 물이 지나갈 수 있는지 적어 두는 표의 열쇠 레코드
+            "ca/spottedleaf/moonrise/common/util/ThreadUnsafeRandom", "ca/spottedleaf/moonrise/patches/collisions/util/FluidOcclusionCacheKey",
             "ca/spottedleaf/moonrise/common/PlatformHooks", "ca/spottedleaf/moonrise/common/PlatformHooks$Holder", "ca/spottedleaf/moonrise/paper/PaperHooks",
             "ca/spottedleaf/moonrise/common/util/MoonriseConstants");
 
@@ -1966,7 +1968,7 @@ final class BodyCopies {
             "java/lang/Runtime#load", "java/lang/Runtime#loadLibrary", "java/lang/Runtime#exec", "java/lang/ProcessBuilder#start", "java/lang/Thread#stop");
 
     /** 못 받아들일 자료를 만나면 서버를 끄는 몸통: 끄는 대신 부른 쪽에 예외를 준다({@code NmsShell.refuseExit}, 12-23). */
-    private static final Set<String> EXIT_THROWS = Set.of("net/minecraft/world/level/chunk/storage/ChunkSerializer");
+    private static final Set<String> EXIT_THROWS = Set.of("net/minecraft/world/level/chunk/storage/SerializableChunkData");
 
     private static boolean exitThrows(String owner, String callee, String name) {
         return EXIT_THROWS.contains(owner) && callee.equals("java/lang/System") && name.equals("exit");

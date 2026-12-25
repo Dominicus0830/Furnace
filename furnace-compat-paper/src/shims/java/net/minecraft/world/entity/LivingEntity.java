@@ -83,11 +83,12 @@ class LivingEntity {
         return net.minecraft.world.entity.ai.attributes.AttributeMap.furnaceOf(this);
     }
 
-    private java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>> furnaceActiveEnchantments;
+    private java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>>[] furnaceActiveEnchantments;
 
-    /** 바닐라 activeLocationDependentEnchantments: 위치에 따라 켜져 있는 마법 부여 효과(영혼 가속·차가운 걸음). */
-    public java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>> activeLocationDependentEnchantments() {
-        return furnaceActiveEnchantments = org.domi.furnace.compat.nms.NmsLocationEnchantments.refresh(this, furnaceActiveEnchantments);
+    /** 바닐라 activeLocationDependentEnchantments: 그 칸의, 위치에 따라 켜져 있는 마법 부여 효과(서버가 돌리는 영혼 가속·차가운 걸음은 신발 칸). */
+    public java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>> activeLocationDependentEnchantments(EquipmentSlot slot) {
+        if (furnaceActiveEnchantments == null) furnaceActiveEnchantments = org.domi.furnace.compat.nms.NmsLocationEnchantments.slots();
+        return furnaceActiveEnchantments[slot.ordinal()] = org.domi.furnace.compat.nms.NmsLocationEnchantments.refresh(this, slot, furnaceActiveEnchantments[slot.ordinal()]);
     }
 
     /** 바닐라: 그 속성의 값. 가지지 않으면 IllegalArgumentException("Can't find attribute " + 이름) — 바닐라 AttributeSupplier 와 같다. */

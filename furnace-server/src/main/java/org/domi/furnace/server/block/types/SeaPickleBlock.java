@@ -52,14 +52,15 @@ public class SeaPickleBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return true; }
+    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) {
+        return !isDead(state) && B.isTag(level.getBlockState(pos.below()), "minecraft:coral_blocks");
+    }
 
     @Override
     public boolean isBonemealSuccess(BlockLevel level, RandomSource random, Pos pos, int state) { return true; }
 
     @Override
     public void performBonemeal(BlockLevel level, RandomSource random, Pos pos, int state) {
-        if (isDead(state) || !B.isTag(level.getBlockState(pos.below()), "minecraft:coral_blocks")) return;
         int width = 1, step = 0, x0 = pos.x() - 2, zOff = 0;
         for (int dx = 0; dx < 5; dx++) {
             for (int dz = 0; dz < width; dz++) {

@@ -1,9 +1,0 @@
-org.domi.furnace.server.block.FluidFlatArrayEquivalenceTest#fluidScenesFingerprintMatchesLegacy
-org.domi.furnace.server.block.ScheduledTickSceneGoldenTest#scheduledTickSceneMatchesGolden
-org.domi.furnace.server.scene.SceneLibraryTest#explosion
-org.domi.furnace.server.scene.SceneLibraryTest#fluid
-org.domi.furnace.server.scene.SceneLibraryTest#piston
-org.domi.furnace.server.world.ChunkColumnTest#motionBlockingHeightmap_excludesNonMotionBlockingBlock_butWorldSurfaceIncludesIt
-org.domi.furnace.server.world.SectionTickingVanillaParityTest#bareSection_matchesVanillaSequence
-org.domi.furnace.server.world.SectionTickingVanillaParityTest#columnSection_matchesVanillaSequence_andMaskCovers
-org.domi.furnace.server.world.VanillaSectionOracleTest#vanillaCountModelMatchesOracle

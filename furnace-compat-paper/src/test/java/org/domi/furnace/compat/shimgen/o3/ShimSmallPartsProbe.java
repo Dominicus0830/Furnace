@@ -212,16 +212,16 @@ public final class ShimSmallPartsProbe {
     /** 구조물 조각 목록 레지스트리: 서버 데이터의 모든 목록이 Paper 값으로 있고, 서로 가리키는 손잡이(fallback)가 레지스트리의 그 손잡이다. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void pools(List<String> out, ServerLevel level) throws Exception {
-        net.minecraft.core.Registry<Object> pools = (net.minecraft.core.Registry) level.registryAccess().registryOrThrow((net.minecraft.resources.ResourceKey)
+        net.minecraft.core.Registry<Object> pools = (net.minecraft.core.Registry) level.registryAccess().lookupOrThrow((net.minecraft.resources.ResourceKey)
                 net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/template_pool")));
         check(out, "pool names", org.domi.furnace.api.Furnace.server().gameRegistries().worldgen("minecraft:worldgen/template_pool").keySet(),
                 pools.keySet().stream().map(Object::toString).collect(java.util.stream.Collectors.toSet()));
         Class<?> type = Class.forName("net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool");
         for (Object pool : pools) {
             Holder<?> next = (Holder<?>) call(pool, type, "getFallback", new Class<?>[0]);
-            check(out, pools.getKey(pool) + " fallback", true, next.isBound() && pools.getKey(next.value()) != null && pools.getHolder(next.unwrapKey().get().location()).get() == next);
+            check(out, pools.getKey(pool) + " fallback", true, next.isBound() && pools.getKey(next.value()) != null && pools.get(next.unwrapKey().get().location()).get() == next);
         }
-        Object empty = pools.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("empty"));
+        Object empty = pools.getValue(net.minecraft.resources.ResourceLocation.withDefaultNamespace("empty"));
         check(out, "empty pool leads to itself", empty, ((Holder<?>) call(empty, type, "getFallback", new Class<?>[0])).value());
         check(out, "empty pool size", 0, call(empty, type, "size", new Class<?>[0]));
         check(out, "listed among the registries", 1L, level.registryAccess().registries().filter(e -> e.key().location().getPath().equals("worldgen/template_pool")).count());

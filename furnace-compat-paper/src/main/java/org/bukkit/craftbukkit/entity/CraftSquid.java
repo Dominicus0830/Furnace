@@ -2,7 +2,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** SQUID 의 감싸개(Paper CraftSquid 이름·상위). */
-public class CraftSquid extends org.bukkit.craftbukkit.entity.CraftWaterMob implements org.bukkit.entity.Squid {
+public class CraftSquid extends org.bukkit.craftbukkit.entity.CraftAgeable implements org.bukkit.entity.Squid {
 
     public CraftSquid(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 }

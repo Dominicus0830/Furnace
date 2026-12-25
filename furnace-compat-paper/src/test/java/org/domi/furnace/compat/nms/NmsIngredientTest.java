@@ -53,7 +53,7 @@ class NmsIngredientTest {
     }
 
     private static Ingredient planks() {
-        return Ingredient.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.getTag(ItemTags.PLANKS).orElseThrow());
+        return Ingredient.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ItemTags.PLANKS).orElseThrow());
     }
 
     @Test

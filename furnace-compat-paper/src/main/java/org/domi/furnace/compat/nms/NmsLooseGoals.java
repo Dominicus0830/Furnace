@@ -9,7 +9,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 
 /**
- * 몹에 붙지 않은 목표 선택기({@code new GoalSelector(profiler)})의 몸통 — 바닐라 1.21.1 선택기의 차례를 옮긴 것. 플러그인이 직접 tick 을 불러
+ * 몹에 붙지 않은 목표 선택기({@code new GoalSelector()})의 몸통 — 바닐라 1.21.1 선택기의 차례를 옮긴 것. 플러그인이 직접 tick 을 불러
  * 자기 목표를 돌린다. 바닐라처럼 스레드 안전하지 않다.
  */
 public final class NmsLooseGoals {

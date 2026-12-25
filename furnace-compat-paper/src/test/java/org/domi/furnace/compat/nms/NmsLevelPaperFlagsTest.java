@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -151,7 +152,7 @@ class NmsLevelPaperFlagsTest {
     void captureDropsSeesTheItemEntityAddBeforeTheServer() {
         BlockPos at = fresh();
         var item = owner(() -> {
-            var n = EntityType.byString("minecraft:item").orElseThrow().create(level);
+            var n = EntityType.byString("minecraft:item").orElseThrow().create(level, EntitySpawnReason.COMMAND);
             n.absMoveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
             return n;
         });
@@ -173,7 +174,7 @@ class NmsLevelPaperFlagsTest {
         List<Entity> spawned = owner(() -> {
             List<Entity> out = new ArrayList<>();
             for (int i = 0; i < 3; i++) {
-                var n = EntityType.byString(i == 2 ? "minecraft:cow" : "minecraft:pig").orElseThrow().create(level);
+                var n = EntityType.byString(i == 2 ? "minecraft:cow" : "minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
                 n.absMoveTo(at.getX() + 0.5 + i, at.getY(), at.getZ() + 0.5, 0F, 0F);
                 n.setUUID(UUID.randomUUID());
                 assertTrue(level.addFreshEntity(n));

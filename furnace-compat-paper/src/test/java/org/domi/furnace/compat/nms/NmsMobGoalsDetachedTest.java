@@ -12,6 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -74,7 +75,7 @@ class NmsMobGoalsDetachedTest {
     <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
 
     Mob detached(EntityType<?> type, double dx) {
-        Mob m = (Mob) type.create(level);
+        Mob m = (Mob) type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         return m;
     }
@@ -302,7 +303,7 @@ class NmsMobGoalsDetachedTest {
             if (type == null) continue;
             Object made;
             try {
-                made = type.create(level);
+                made = type.create(level, EntitySpawnReason.COMMAND);
             } catch (RuntimeException notMade) {
                 continue;
             }

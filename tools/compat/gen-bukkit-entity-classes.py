@@ -177,7 +177,7 @@ def main():
     for t, iface, craft in types:
         if t in SKIP_TYPES:
             continue
-        name = 'org/bukkit/craftbukkit/entity/' + craft
+        name = 'org/bukkit/craftbukkit/entity/' + craft.replace('.', '/')   # 'boat.CraftOakBoat' 처럼 하위 패키지
         leaves.append((t, craft, name))
         x = name
         while x and x in lock and x not in hand_ctor and x != 'java/lang/Object':

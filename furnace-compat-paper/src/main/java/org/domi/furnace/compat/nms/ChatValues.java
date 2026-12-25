@@ -166,10 +166,10 @@ final class ChatValues {
     static ChatType.Bound chatTypeFrom(Object v, String at) {
         PacketStruct s = need((PacketStruct) v, at);
         net.minecraft.core.Registry types = net.minecraft.server.MinecraftServer.getServer().registryAccess()
-                .registryOrThrow((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.CHAT_TYPE);
+                .lookupOrThrow((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.CHAT_TYPE);
         var key = net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.CHAT_TYPE,
                 net.minecraft.resources.ResourceLocation.parse((String) s.get("chat_type")));
-        return new ChatType.Bound((net.minecraft.core.Holder<ChatType>) types.getHolderOrThrow(key), Component.fromFurnace((org.domi.furnace.api.text.Text) s.get("name")),
+        return new ChatType.Bound((net.minecraft.core.Holder<ChatType>) types.getOrThrow(key), Component.fromFurnace((org.domi.furnace.api.text.Text) s.get("name")),
                 ((java.util.Optional<?>) s.get("target_name")).map(t -> Component.fromFurnace((org.domi.furnace.api.text.Text) t)));
     }
 

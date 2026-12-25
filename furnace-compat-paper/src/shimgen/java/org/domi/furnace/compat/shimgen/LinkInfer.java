@@ -1154,7 +1154,7 @@ public final class LinkInfer {
         for (Map.Entry<String, List<Candidate>> e : byArea.entrySet()) {
             String head = "# T-263 machine-adopted links (adoptLinks): exact vanilla and Paper body shape (reviewed idiom + slot value type, or a plain forward to a live member). Do not edit -\n"
                     + "# rerun adoptLinks. Hand lines go in " + e.getKey() + ".links; a member with a hand line is never adopted here.\n";
-            Files.writeString(dir.resolve(e.getKey() + AUTO), areaFile(e.getKey(), e.getValue(), head, "shape"), StandardCharsets.UTF_8);
+            Files.writeString(dir.resolve(e.getKey() + AUTO), areaFile(dir.getFileName().toString().substring("links-".length()), e.getKey(), e.getValue(), head, "shape"), StandardCharsets.UTF_8);
             n += e.getValue().size();
         }
         return n;
@@ -1252,8 +1252,8 @@ public final class LinkInfer {
     }
 
     /** 영역 연결 파일 글: 머리 + 주석 + 클래스별 줄(정렬된 후보). */
-    static String areaFile(String area, List<Candidate> cs, String comment, String proof) {
-        StringBuilder sb = new StringBuilder(Links.MAGIC + " " + Links.FORMAT + " 1.21.1 area=" + area.substring(0, area.indexOf('-')) + "\n");
+    static String areaFile(String version, String area, List<Candidate> cs, String comment, String proof) {
+        StringBuilder sb = new StringBuilder(Links.MAGIC + " " + Links.FORMAT + " " + version + " area=" + area.substring(0, area.indexOf('-')) + "\n");
         sb.append(comment);
         String cls = null;
         for (Candidate c : cs) {
@@ -1271,7 +1271,7 @@ public final class LinkInfer {
         Files.createDirectories(out.resolve("candidates"));
         for (Map.Entry<String, List<Candidate>> e : byArea(ok, areas).entrySet()) {
             String comment = "# T-263 inferLinks candidates (not adopted - S2 proves and adopts). Names inside: build/ only, never commit this file as is.\n";
-            Files.writeString(out.resolve("candidates/" + e.getKey() + ".links"), areaFile(e.getKey(), e.getValue(), comment, "none"), StandardCharsets.UTF_8);
+            Files.writeString(out.resolve("candidates/" + e.getKey() + ".links"), areaFile(RuntimeShells.MC, e.getKey(), e.getValue(), comment, "none"), StandardCharsets.UTF_8);
         }
         StringBuilder rj = new StringBuilder("member\ttarget\treason\n");
         for (Map.Entry<Candidate, String> e : rejected.entrySet()) {

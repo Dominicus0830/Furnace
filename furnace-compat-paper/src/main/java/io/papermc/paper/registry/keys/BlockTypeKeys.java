@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.1 BlockTypeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.3 BlockTypeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -236,6 +236,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> CRACKED_STONE_BRICKS = create(Key.key("cracked_stone_bricks"));
     public static final TypedKey<org.bukkit.block.BlockType> CRAFTER = create(Key.key("crafter"));
     public static final TypedKey<org.bukkit.block.BlockType> CRAFTING_TABLE = create(Key.key("crafting_table"));
+    public static final TypedKey<org.bukkit.block.BlockType> CREAKING_HEART = create(Key.key("creaking_heart"));
     public static final TypedKey<org.bukkit.block.BlockType> CREEPER_HEAD = create(Key.key("creeper_head"));
     public static final TypedKey<org.bukkit.block.BlockType> CREEPER_WALL_HEAD = create(Key.key("creeper_wall_head"));
     public static final TypedKey<org.bukkit.block.BlockType> CRIMSON_BUTTON = create(Key.key("crimson_button"));
@@ -656,6 +657,26 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> OXIDIZED_CUT_COPPER_STAIRS = create(Key.key("oxidized_cut_copper_stairs"));
     public static final TypedKey<org.bukkit.block.BlockType> PACKED_ICE = create(Key.key("packed_ice"));
     public static final TypedKey<org.bukkit.block.BlockType> PACKED_MUD = create(Key.key("packed_mud"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_HANGING_MOSS = create(Key.key("pale_hanging_moss"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_MOSS_BLOCK = create(Key.key("pale_moss_block"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_MOSS_CARPET = create(Key.key("pale_moss_carpet"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_BUTTON = create(Key.key("pale_oak_button"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_DOOR = create(Key.key("pale_oak_door"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_FENCE = create(Key.key("pale_oak_fence"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_FENCE_GATE = create(Key.key("pale_oak_fence_gate"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_HANGING_SIGN = create(Key.key("pale_oak_hanging_sign"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_LEAVES = create(Key.key("pale_oak_leaves"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_LOG = create(Key.key("pale_oak_log"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_PLANKS = create(Key.key("pale_oak_planks"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_PRESSURE_PLATE = create(Key.key("pale_oak_pressure_plate"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_SAPLING = create(Key.key("pale_oak_sapling"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_SIGN = create(Key.key("pale_oak_sign"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_SLAB = create(Key.key("pale_oak_slab"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_STAIRS = create(Key.key("pale_oak_stairs"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_TRAPDOOR = create(Key.key("pale_oak_trapdoor"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_WALL_HANGING_SIGN = create(Key.key("pale_oak_wall_hanging_sign"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_WALL_SIGN = create(Key.key("pale_oak_wall_sign"));
+    public static final TypedKey<org.bukkit.block.BlockType> PALE_OAK_WOOD = create(Key.key("pale_oak_wood"));
     public static final TypedKey<org.bukkit.block.BlockType> PEARLESCENT_FROGLIGHT = create(Key.key("pearlescent_froglight"));
     public static final TypedKey<org.bukkit.block.BlockType> PEONY = create(Key.key("peony"));
     public static final TypedKey<org.bukkit.block.BlockType> PETRIFIED_OAK_SLAB = create(Key.key("petrified_oak_slab"));
@@ -739,6 +760,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_OAK_SAPLING = create(Key.key("potted_oak_sapling"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_ORANGE_TULIP = create(Key.key("potted_orange_tulip"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_OXEYE_DAISY = create(Key.key("potted_oxeye_daisy"));
+    public static final TypedKey<org.bukkit.block.BlockType> POTTED_PALE_OAK_SAPLING = create(Key.key("potted_pale_oak_sapling"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_PINK_TULIP = create(Key.key("potted_pink_tulip"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_POPPY = create(Key.key("potted_poppy"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_RED_MUSHROOM = create(Key.key("potted_red_mushroom"));
@@ -920,6 +942,8 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_MANGROVE_WOOD = create(Key.key("stripped_mangrove_wood"));
     public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_OAK_LOG = create(Key.key("stripped_oak_log"));
     public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_OAK_WOOD = create(Key.key("stripped_oak_wood"));
+    public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_PALE_OAK_LOG = create(Key.key("stripped_pale_oak_log"));
+    public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_PALE_OAK_WOOD = create(Key.key("stripped_pale_oak_wood"));
     public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_SPRUCE_LOG = create(Key.key("stripped_spruce_log"));
     public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_SPRUCE_WOOD = create(Key.key("stripped_spruce_wood"));
     public static final TypedKey<org.bukkit.block.BlockType> STRIPPED_WARPED_HYPHAE = create(Key.key("stripped_warped_hyphae"));

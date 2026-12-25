@@ -198,7 +198,7 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
         if (!tag.contains("id", Tag.TAG_STRING)) return null;
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
         if (id == null) return null;
-        Holder<MobEffect> effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(id).orElse(null);
+        Holder<MobEffect> effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(id).orElse(null);
         return effect == null ? null : loadDetails(effect, tag);
     }
 

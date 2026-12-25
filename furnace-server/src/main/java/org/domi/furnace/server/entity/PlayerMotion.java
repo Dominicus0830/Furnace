@@ -271,6 +271,7 @@ public final class PlayerMotion implements MotionBody {
             if (spectator && touchingUnloadedChunk()) return;
             baseTickFluids();
             aiStepAndTravel();
+            effectsFromBlocks();
         } finally {
             level = null;   // 월드를 내릴 때 붙잡지 않는다
             publish();
@@ -438,7 +439,6 @@ public final class PlayerMotion implements MotionBody {
         shadowX = nx;
         shadowY = ny;
         shadowZ = nz;
-        insideBlocksShadow();
     }
 
     /**
@@ -471,8 +471,11 @@ public final class PlayerMotion implements MotionBody {
         stuckZ = mz;
     }
 
+    /** aiStep 의 travel 뒤 applyEffectsFromBlocks — 중력·마찰까지 끝난 속도에 건다. 서버 move 가 없었으면 할 일이 없다. */
+    private void effectsFromBlocks() { if (shadowMoved) insideBlocksShadow(); }
+
     /**
-     * Entity.checkInsideBlocks 의 속도에 닿는 효과를 그림자 자리에서(바닐라 서버 travel 의 move 가 두 번째로 도는 칸 순회).
+     * Entity.checkInsideBlocks 의 속도에 닿는 효과를 그림자 자리에서(바닐라 서버 aiStep 이 travel 뒤에 도는 칸 순회).
      * 거미줄·가루눈·달콤한 열매 덤불의 끼임 배수(다음 move 앞), 거품 기둥의 세로 속도, 꿀 미끄럼의 세로 속도(-0.05).
      * 피해·소리·입자·진행 과제·통계·불은 클라이언트 move 쪽 순회가 이미 하며 여기서는 하지 않는다(두 번 세지 않게 — 다음 단계에서 옮긴다).
      * 실제 자리·낙하 거리는 건드리지 않는다.
@@ -498,20 +501,20 @@ public final class PlayerMotion implements MotionBody {
             } else if (beh instanceof PowderSnowBlock) {
                 if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
             } else if (beh instanceof BubbleColumnBlock) {
-                boolean drag = BubbleColumnBlock.isDrag(st);
+                boolean drag = BubbleColumnBlock.isDrag(st), flying = p.vitals().isFlying();   // 날고 있으면 끌리지 않는다(입자는 그대로)
                 if (B.isAir(level.getBlockState(pos.above()))) {
-                    vy = BubbleColumnBlock.aboveVy(drag, vy);
+                    if (!flying) vy = BubbleColumnBlock.aboveVy(drag, vy);
                     BubbleColumnBlock.aboveParticleDraws(level);
                 } else {
-                    vy = BubbleColumnBlock.insideVy(drag, vy);
+                    if (!flying) vy = BubbleColumnBlock.insideVy(drag, vy);
                 }
             } else if (!slid && beh instanceof HoneyBlock
                     && HoneyBlock.isSlidingDown(pos, onGround, sx, sy, sz, vy, p.bbWidth())) {
                 slid = true;
-                honeySlidePos = pos;   // 첫 칸이 vy 를 -0.05 로 묶어 다음 칸은 미끄러짐 판정이 거짓
+                honeySlidePos = pos;   // 첫 칸이 vy 를 묶어 다음 칸은 미끄러짐 판정이 거짓
                 double f = HoneyBlock.slideScale(vy);
                 vx *= f;
-                vy = -0.05;
+                vy = HoneyBlock.SLIDE_VY;
                 vz *= f;
             }
         }

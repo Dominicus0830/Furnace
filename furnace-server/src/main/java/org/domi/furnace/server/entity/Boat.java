@@ -66,6 +66,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     private boolean isAboveBubbleColumn, bubbleColumnDirectionIsDown;
 
     private final Type wood;
+    /** 부서질 때 떨어뜨릴 아이템. 처음에는 종류와 이름이 같은 아이템이고, 플러그인이 만든 배는 생성자로 받은 것이다. */
+    private String dropItem;
 
     public Boat(ChunkLevel level, int id) { this(Type.OAK, level, id); }
 
@@ -74,6 +76,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     protected Boat(Type wood, boolean chest, ChunkLevel level, int id) {
         super(EntityType.boat(wood, chest), level, id);
         this.wood = wood;
+        dropItem = type.name();
         // blocksBuilding = true
     }
 
@@ -140,8 +143,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override protected double defaultGravity() { return 0.04; }
 
-    /** getDropItem: 엔티티 종류와 이름이 같은 아이템. */
-    public String dropItem() { return type.name(); }
+    /** getDropItem. */
+    public String dropItem() { return dropItem; }
 
     protected int getMaxPassengers() { return 2; }
 

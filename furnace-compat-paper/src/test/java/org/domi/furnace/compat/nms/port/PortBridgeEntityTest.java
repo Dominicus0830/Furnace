@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -51,7 +52,7 @@ class PortBridgeEntityTest {
         var loc = tp.player().location();
         at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
         level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-        pig = EntityType.PIG.create(level);
+        pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         server.tick(2);
@@ -162,7 +163,7 @@ class PortBridgeEntityTest {
     /** 월드에서 빠진(죽은) 몹도 Paper 처럼 마지막 값으로 답한다(예외 아님) — 소유 스레드가 없으니 어느 스레드에서나. */
     @Test
     void removedMobAnswersWithItsLastValues() {
-        Entity gone = EntityType.PIG.create(level);
+        Entity gone = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         gone.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(gone, SpawnReason.CUSTOM)));
         server.tick(2);
@@ -200,7 +201,7 @@ class PortBridgeEntityTest {
     /** 그 줄의 서버 클래스가 아닌 엔티티(갑옷 거치대에 몹 줄)는 조용히 다른 동작을 돌리지 않고 UnsupportedNmsCall. */
     @Test
     void anotherEntityKindIsALoudError() {
-        Entity stand = EntityType.ARMOR_STAND.create(level);
+        Entity stand = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         stand.setPos(new Vec3(at.x() + 1.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(stand, SpawnReason.CUSTOM)));
         UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> on(() -> EntityCorePorts.Mob$hasRestriction(stand)));
@@ -210,7 +211,7 @@ class PortBridgeEntityTest {
     /** 아직 월드에 없는 엔티티는 서버 엔티티가 없다 — 정직하게 UnsupportedNmsCall. */
     @Test
     void detachedEntityIsALoudError() {
-        Entity fresh = EntityType.PIG.create(level);
+        Entity fresh = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> EntityCorePorts.Mob$hasRestriction(fresh));
         assertTrue(e.getMessage().contains("not in a world"), e.getMessage());
     }

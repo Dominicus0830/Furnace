@@ -1,4 +1,4 @@
-// 바닐라 RecipeBookMenu: 레시피 북이 격자를 채울 수 있는 메뉴(인벤토리 2×2 · 제작대 3×3).
+// 바닐라 RecipeBookMenu: 레시피 북이 격자를 채울 수 있는 메뉴(인벤토리 2×2 · 제작대 3×3 · 화로류 1×1).
 package org.domi.furnace.server.menu;
 
 import org.domi.furnace.server.recipe.RecipeManager.CraftingEntry;
@@ -14,8 +14,21 @@ public interface RecipeBookMenu {
 
     int gridHeight();
 
-    /** 격자 칸 수 + 결과 칸 1. */
-    default int gridSize() { return gridWidth() * gridHeight() + 1; }
+    /** 재료 칸(격자 순서, 결과 칸 제외). */
+    default int[] gridSlots() {
+        int[] out = new int[gridWidth() * gridHeight()];
+        for (int i = 0, slot = 0; i < out.length; i++, slot++) {
+            if (slot == resultSlotIndex()) slot++;
+            out[i] = slot;
+        }
+        return out;
+    }
+
+    /** 다시 채우거나 유령을 띄우기 전에 내용을 인벤토리로 돌려보내는 칸. */
+    default int[] slotsToClear() { return gridSlots(); }
+
+    /** 이 창에서 놓을 수 있는 종류의 조합법인가. */
+    default boolean accepts(org.domi.furnace.server.recipe.Recipe recipe) { return recipe.isCrafting(); }
 
     Slot slot(int index);
 
@@ -28,8 +41,6 @@ public interface RecipeBookMenu {
 
     /** 지금 격자가 이 레시피에 맞는가. */
     boolean recipeMatches(CraftingEntry recipe);
-
-    default boolean shouldMoveToInventory(int slot) { return slot != resultSlotIndex(); }
 
     default void beginPlacingRecipe() { }
 

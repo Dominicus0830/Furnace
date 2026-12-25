@@ -848,7 +848,26 @@ public final class NmsEntityFields {
     }
 
     /** {@code EnderDragon.positions}: 지난 64틱의 (yRot, y) — 서버 배열 그 자체. */
-    public static double[][] enderDragonPositions(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return (double[][]) self.furnaceArrayField("EnderDragon#positions", "EnderDragon#positions"); }
+    /** 바닐라 {@code MinecartFurnace.push}: 서버 xPush·zPush(y 는 늘 0). */
+    public static net.minecraft.world.phys.Vec3 minecartFurnacePush(net.minecraft.world.entity.vehicle.MinecartFurnace self) {
+        return new net.minecraft.world.phys.Vec3((Double) named(self, "MinecartFurnace#xPush"), 0.0, (Double) named(self, "MinecartFurnace#zPush"));
+    }
+
+    public static void minecartFurnacePush(net.minecraft.world.entity.vehicle.MinecartFurnace self, net.minecraft.world.phys.Vec3 value) {
+        setNamed(self, "MinecartFurnace#xPush", value.x);
+        setNamed(self, "MinecartFurnace#zPush", value.z);
+    }
+
+    /** 바닐라 {@code Squid.movementVector}: 서버 tx·ty·tz. */
+    public static net.minecraft.world.phys.Vec3 squidMovementVector(net.minecraft.world.entity.animal.Squid self) {
+        return new net.minecraft.world.phys.Vec3((Float) named(self, "Squid#tx"), (Float) named(self, "Squid#ty"), (Float) named(self, "Squid#tz"));
+    }
+
+    public static void squidMovementVector(net.minecraft.world.entity.animal.Squid self, net.minecraft.world.phys.Vec3 value) {
+        setNamed(self, "Squid#tx", (float) value.x);
+        setNamed(self, "Squid#ty", (float) value.y);
+        setNamed(self, "Squid#tz", (float) value.z);
+    }
 
     /** {@code EnderDragon.subEntities}: getSubEntities 와 같은 배열. */
     public static net.minecraft.world.entity.boss.EnderDragonPart[] enderDragonSubEntities(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities(); }
@@ -893,8 +912,18 @@ public final class NmsEntityFields {
         });
     }
 
+    /** 배가 부서질 때 떨어뜨릴 아이템(서버 배의 아이템 이름). */
+    public static java.util.function.Supplier<net.minecraft.world.item.Item> boatDropItem(net.minecraft.world.entity.vehicle.AbstractBoat self) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.ResourceLocation.parse((String) named(self, "Boat#dropItem")));
+        return () -> item;
+    }
+
+    public static void boatDropItem(net.minecraft.world.entity.vehicle.AbstractBoat self, java.util.function.Supplier<net.minecraft.world.item.Item> value) {
+        setNamed(self, "Boat#dropItem", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(value.get()).toString());
+    }
+
     /** 배의 두 노가 돌아간 각도(서버 배열). */
-    public static float[] boatPaddlePositions(net.minecraft.world.entity.vehicle.Boat self) { return (float[]) self.furnaceArrayField("Boat#paddlePositions", "Boat#paddlePositions"); }
+    public static float[] boatPaddlePositions(net.minecraft.world.entity.vehicle.AbstractBoat self) { return (float[]) self.furnaceArrayField("Boat#paddlePositions", "Boat#paddlePositions"); }
 
     public static float[] witherBossXRotHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#xRotHeads", "WitherBoss#xRotHeads"); }
 
@@ -937,9 +966,13 @@ public final class NmsEntityFields {
 
     public static void fallingBlockEntityForceTickAfterTeleportToDuplicate(net.minecraft.world.entity.item.FallingBlockEntity self, boolean value) { setNamed(self, "FallingBlockEntity#forceTickAfterTeleportToDuplicate", value); }
 
-    public static double abstractMinecartMaxSpeed(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#maxSpeed"); }
+    /** Paper {@code AbstractMinecart.maxSpeed}: 정하지 않았으면 null — 서버는 바닐라 값 0.4 를 든다. */
+    public static Double abstractMinecartMaxSpeed(net.minecraft.world.entity.vehicle.AbstractMinecart self) {
+        Double v = (Double) named(self, "AbstractMinecart#maxSpeed");
+        return v == 0.4 ? null : v;
+    }
 
-    public static void abstractMinecartMaxSpeed(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#maxSpeed", value); }
+    public static void abstractMinecartMaxSpeed(net.minecraft.world.entity.vehicle.AbstractMinecart self, Double value) { setNamed(self, "AbstractMinecart#maxSpeed", value == null ? 0.4 : value); }
 
     public static boolean parrotPartyParrot(net.minecraft.world.entity.animal.Parrot self) { return (Boolean) named(self, "Parrot#partyParrot"); }
 
@@ -1134,18 +1167,6 @@ public final class NmsEntityFields {
     }
 
     public static void itemFriction(net.minecraft.world.entity.item.ItemEntity self, net.kyori.adventure.util.TriState value) { setNamed(self, "ItemEntity#frictionState", value.ordinal()); }
-
-    /**
-     * {@code Entity.noCulling}(그리기에만 쓰는 값): 넣은 값, 없으면 Paper 생성자가 정하는 값 — 낚시찌·드래곤·번개는 참, 표시 엔티티는 너비나 높이가 0 이면 참.
-     */
-    public static boolean noCulling(net.minecraft.world.entity.Entity self) {
-        if (self.furnacePaperValue("Entity#noCulling") instanceof Boolean set) return set;
-        if (self instanceof net.minecraft.world.entity.Display d) return (Float) d.getEntityData().get(DisplaySize.WIDTH) == 0.0F || (Float) d.getEntityData().get(DisplaySize.HEIGHT) == 0.0F;
-        return self instanceof net.minecraft.world.entity.projectile.FishingHook || self instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
-                || self instanceof net.minecraft.world.entity.LightningBolt;
-    }
-
-    public static void noCulling(net.minecraft.world.entity.Entity self, boolean value) { self.furnaceSetPaperValue("Entity#noCulling", value); }
 
     private static final class DisplaySize {
         static final net.minecraft.network.syncher.EntityDataAccessor<Float> WIDTH = NmsEntityData.accessor(net.minecraft.world.entity.Display.class, "DATA_WIDTH_ID"),

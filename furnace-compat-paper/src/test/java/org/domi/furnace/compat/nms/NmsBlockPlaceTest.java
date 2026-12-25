@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -326,6 +327,6 @@ class NmsBlockPlaceTest {
 
     /** ServerPlayer 가 아닌 생물 shim(월드 밖 돼지). */
     net.minecraft.world.entity.LivingEntity notAPlayer() {
-        return (net.minecraft.world.entity.LivingEntity) net.minecraft.world.entity.EntityType.byString("pig").orElseThrow().create(level);
+        return (net.minecraft.world.entity.LivingEntity) net.minecraft.world.entity.EntityType.byString("pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
     }
 }

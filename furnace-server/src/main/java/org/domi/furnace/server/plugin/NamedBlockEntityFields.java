@@ -23,7 +23,7 @@ public final class NamedBlockEntityFields {
     private static boolean plain(Class<?> t) { return t.isPrimitive() || t == java.util.UUID.class || t == String.class || t == int[].class; }
 
     private static boolean converted(Class<?> t) {
-        return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum() || t == org.domi.furnace.server.block.entity.SignText.class
+        return t == org.domi.furnace.server.data.ResourceId.class || t.isEnum() || t == org.domi.furnace.server.item.LockCode.class || t == org.domi.furnace.server.block.entity.SignText.class
                 || t == org.domi.furnace.server.block.Pos.class || t == org.domi.furnace.server.entity.ItemStack.class;
     }
 
@@ -215,6 +215,7 @@ public final class NamedBlockEntityFields {
         if (v != null && s.type == org.domi.furnace.server.data.ResourceId.class) return v.toString();
         if (v instanceof org.domi.furnace.server.block.entity.SignText t) return ApiNbt.toApi(t.save());
         if (v instanceof org.domi.furnace.server.block.Pos p) return new int[] {p.x(), p.y(), p.z()};
+        if (v instanceof org.domi.furnace.server.item.LockCode l) return ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.item.ItemPredicates.CODEC.toNbt(l.predicate()));
         if (s.type == org.domi.furnace.server.entity.ItemStack.class) return ApiConvert.item((org.domi.furnace.server.entity.ItemStack) v);
         return v;
     }
@@ -279,6 +280,17 @@ public final class NamedBlockEntityFields {
             var text = org.domi.furnace.server.block.entity.SignText.load(ApiNbt.toServer(tag));
             if (text == null) throw new IllegalArgumentException(key + " is not a sign text: " + tag);
             s.handle.set(be, text);
+            return;
+        }
+        if (s.type == org.domi.furnace.server.item.LockCode.class) {
+            if (value != null && !(value instanceof org.domi.furnace.api.nbt.NbtCompound)) throw new IllegalArgumentException(key + " takes a saved item predicate or null: " + value);
+            org.domi.furnace.server.item.LockCode lock;
+            try {
+                lock = value == null ? null : org.domi.furnace.server.item.LockCode.of(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) value));
+            } catch (org.domi.furnace.server.item.CodecException bad) {
+                throw new IllegalArgumentException(key + " is not an item predicate: " + value, bad);
+            }
+            s.handle.set(be, lock);
             return;
         }
         if (s.type == org.domi.furnace.server.block.Pos.class) {

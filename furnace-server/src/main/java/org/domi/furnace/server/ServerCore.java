@@ -210,7 +210,7 @@ public final class ServerCore {
         var recipePacket = new org.domi.furnace.server.net.protocol.play.UpdateRecipes(recipes.networkBody());
         for (Player p : players()) {
             p.send(recipePacket);
-            p.send(p.recipeBook().settingsPacket());
+            p.sendRecipeBook(recipes);
         }
     }
 
@@ -264,7 +264,7 @@ public final class ServerCore {
         }
 
         // 하늘빛 없는 차원(네더·엔드)은 비 세기가 늘 0 — 바닐라 advanceWeatherCycle 이 hasSkyLight 일 때만 바꾼다
-        public boolean isRaining() { return world.dimensionType().hasSkyLight() && world.clock().isRaining(); }
+        public boolean isRaining() { return world.dimensionType().hasSkyLight() && !world.dimensionType().hasCeiling() && world.clock().isRaining(); }
 
         public boolean isThundering() { return world.dimensionType().hasSkyLight() && !world.dimensionType().hasCeiling() && world.clock().isThundering(); }
 
@@ -2043,6 +2043,7 @@ public final class ServerCore {
         public int maxChainedNeighborUpdates() { return settings.get().maxChainedNeighborUpdates; }
         public void forEachPlayer(java.util.function.Consumer<Player> c) { world.forEachPlayerHere(c); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
+        public void forEachServerPlayer(java.util.function.Consumer<Player> c) { for (Player p : players()) c.accept(p); }
 
         @Override
         public Player onlinePlayer(UUID id) { return world.onlinePlayer(id); }
@@ -2075,11 +2076,15 @@ public final class ServerCore {
         }
         public java.util.List<ItemStack> lootItems(String lootTable, double[] origin, org.domi.furnace.server.loot.LootEntity thisEntity, float luck,
                 long seed, org.domi.furnace.server.block.RandomSource random) {
-            return ServerCore.this.lootItems(lootWorld, lootTable, origin, thisEntity, luck, seed, random);
+            return ServerCore.this.lootItems(lootWorld, lootTable, origin, thisEntity, luck, null, seed, random);
         }
 
-        public java.util.List<ItemStack> chestLoot(String lootTable, long seed, double x, double y, double z, Object player, float luck) {
-            return ServerCore.this.chestLoot(lootWorld, lootTable, seed, x, y, z, player, luck);
+        @Override public java.util.List<ItemStack> vaultLoot(String lootTable, double[] origin, org.domi.furnace.server.loot.LootEntity thisEntity, float luck, ItemStack tool) {
+            return ServerCore.this.lootItems(lootWorld, lootTable, origin, thisEntity, luck, tool, 0L, null);
+        }
+
+        public java.util.List<ItemStack> archaeologyLoot(String lootTable, long seed, double x, double y, double z, Object player, float luck, ItemStack tool) {
+            return ServerCore.this.archaeologyLoot(lootWorld, lootTable, seed, x, y, z, player, luck, tool);
         }
         public String biomeAt(int x, int y, int z) { return lootWorld.biomeAt(x, y, z); }
         public org.domi.furnace.server.map.ExplorerMaps.Backend explorerMaps() { return explorerMapBackend(); }
@@ -2368,7 +2373,7 @@ public final class ServerCore {
             return new int[] {sp.x(), sp.y(), sp.z()};
         }
         @Override public org.domi.furnace.server.world.DimensionType dimensionType() { return w.dimensionType(); }
-        @Override public boolean isRaining() { return sky() && w.clock().isRaining(); }
+        @Override public boolean isRaining() { return sky() && !w.dimensionType().hasCeiling() && w.clock().isRaining(); }
         @Override public boolean isThundering() { return sky() && !w.dimensionType().hasCeiling() && w.clock().isThundering(); }
         @Override public float rainLevel() { return sky() ? w.clock().rainLevel() : 0f; }
         @Override public float rainLevel(float delta) { return sky() ? w.clock().rainLevel(delta) : 0f; }
@@ -2376,6 +2381,7 @@ public final class ServerCore {
         @Override public float thunderLevel() { return sky() ? w.clock().thunderLevel() : 0f; }
         @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { w.forEachPlayerHere(c); }
         @Override public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { w.forEachConnectedPlayerHere(c); }
+        @Override public void forEachServerPlayer(java.util.function.Consumer<Player> c) { for (Player p : players()) c.accept(p); }
         @Override public Player onlinePlayer(UUID id) { return w.onlinePlayer(id); }
         @Override public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return w.playerIndex(); }
         @Override public org.domi.furnace.server.block.LevelServices.DimensionTravel dimensionTravel() { return w.travelService(); }
@@ -2409,11 +2415,15 @@ public final class ServerCore {
         }
         @Override public java.util.List<ItemStack> lootItems(String lootTable, double[] origin, org.domi.furnace.server.loot.LootEntity thisEntity,
                 float luck, long seed, org.domi.furnace.server.block.RandomSource random) {
-            return ServerCore.this.lootItems(lw, lootTable, origin, thisEntity, luck, seed, random);
+            return ServerCore.this.lootItems(lw, lootTable, origin, thisEntity, luck, null, seed, random);
         }
 
-        @Override public java.util.List<ItemStack> chestLoot(String lootTable, long seed, double x, double y, double z, Object player, float luck) {
-            return ServerCore.this.chestLoot(lw, lootTable, seed, x, y, z, player, luck);
+        @Override public java.util.List<ItemStack> vaultLoot(String lootTable, double[] origin, org.domi.furnace.server.loot.LootEntity thisEntity, float luck, ItemStack tool) {
+            return ServerCore.this.lootItems(lw, lootTable, origin, thisEntity, luck, tool, 0L, null);
+        }
+
+        @Override public java.util.List<ItemStack> archaeologyLoot(String lootTable, long seed, double x, double y, double z, Object player, float luck, ItemStack tool) {
+            return ServerCore.this.archaeologyLoot(lw, lootTable, seed, x, y, z, player, luck, tool);
         }
     }
 
@@ -2581,15 +2591,16 @@ public final class ServerCore {
         return out;
     }
 
-    /** 바닐라 BrushableBlockEntity.unpackLootTable: 표를 CHEST 문맥(origin, this_entity, luck)과 시드로 평가(최대 스택으로 나눈다). */
-    java.util.List<ItemStack> chestLoot(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, long seed, double x, double y, double z,
-            Object player, float luck) {
+    /** 바닐라 BrushableBlockEntity.unpackLootTable: 표를 ARCHAEOLOGY 문맥(origin, this_entity, tool, luck)과 시드로 평가(최대 스택으로 나눈다). */
+    java.util.List<ItemStack> archaeologyLoot(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, long seed, double x, double y, double z,
+            Object player, float luck, ItemStack tool) {
         var dp = dataPacks;
         if (dp == null || dp.loot() == null) return java.util.List.of();
         var loot = dp.loot();
         var table = loot.table(lootTable);
         var params = new org.domi.furnace.server.loot.LootParams()
                 .with(org.domi.furnace.server.loot.LootParams.ORIGIN, new double[]{x, y, z}).luck(luck);
+        params.with(org.domi.furnace.server.loot.LootParams.TOOL, lootStack(tool));
         if (player instanceof Player p) params.with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, lootEntity(p));
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         for (var st : table.getRandomItems(table.context(loot, lootWorld, params, seed))) {
@@ -2639,7 +2650,7 @@ public final class ServerCore {
      * 바닐라 LootTable.getRandomItems(params[, seed | random]) — 최대 스택으로 나눈다.
      */
     java.util.List<ItemStack> lootItems(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, double[] origin,
-            org.domi.furnace.server.loot.LootEntity thisEntity, float luck, long seed, org.domi.furnace.server.block.RandomSource random) {
+            org.domi.furnace.server.loot.LootEntity thisEntity, float luck, ItemStack tool, long seed, org.domi.furnace.server.block.RandomSource random) {
         var dp = dataPacks;
         if (dp == null || dp.loot() == null) return java.util.List.of();
         var loot = dp.loot();
@@ -2647,6 +2658,7 @@ public final class ServerCore {
         var params = new org.domi.furnace.server.loot.LootParams().luck(luck);
         if (origin != null) params.with(org.domi.furnace.server.loot.LootParams.ORIGIN, origin);
         if (thisEntity != null) params.with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, thisEntity);
+        if (tool != null) params.with(org.domi.furnace.server.loot.LootParams.TOOL, lootStack(tool));
         org.domi.furnace.server.loot.LootContext ctx = seed == 0L && random != null
                 ? new org.domi.furnace.server.loot.LootContext(loot, lootWorld, params, new org.domi.furnace.server.loot.LegacyNoiseRandom(random))
                 : table.context(loot, lootWorld, params, seed);

@@ -80,7 +80,7 @@ class BukkitDamageableTest {
             owner(() -> {
                 s.setAbsorptionAmount(4);
                 assertEquals(0.0, s.getAbsorptionAmount(), 1e-6, "최대 흡수 0 이면 잘린다(바닐라 setAbsorptionAmount)");
-                s.getAttribute(Attribute.GENERIC_MAX_ABSORPTION).setBaseValue(10);
+                s.getAttribute(Attribute.MAX_ABSORPTION).setBaseValue(10);
                 s.setAbsorptionAmount(4);
                 assertEquals(4.0, s.getAbsorptionAmount(), 1e-6);
                 s.damage(3);

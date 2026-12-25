@@ -78,8 +78,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public String gameRule(String name) {
-        GameRules.Rule r = core().rulesOf(world).rule(name);
-        return r == null ? null : GameRules.serialize(r, core().rulesOf(world).raw(name));
+        GameRules.Rule r = GameRules.RULES.get(name);
+        return r == null || !r.available() ? null : GameRules.serialize(r, core().rulesOf(world).raw(name));
     }
 
     @Override

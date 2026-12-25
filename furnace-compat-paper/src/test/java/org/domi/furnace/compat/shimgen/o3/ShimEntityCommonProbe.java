@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -44,7 +45,7 @@ public final class ShimEntityCommonProbe {
     private ShimEntityCommonProbe() {}
 
     private static Entity make(EntityType<?> type) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
         return m;
     }
@@ -133,7 +134,7 @@ public final class ShimEntityCommonProbe {
     }
 
     private static net.minecraft.core.Holder<MobEffect> effect(String id) {
-        return BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(id)).orElseThrow();
+        return BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(id)).orElseThrow();
     }
 
     private static void effects(List<String> out) {
@@ -180,7 +181,7 @@ public final class ShimEntityCommonProbe {
         try {
             var registry = (net.minecraft.core.Registry<?>) BuiltInRegistries.class.getField("POTION").get(null);
             return Class.forName("net.minecraft.world.item.alchemy.PotionContents", true, ShimEntityCommonProbe.class.getClassLoader())
-                    .getConstructor(net.minecraft.core.Holder.class).newInstance(registry.getHolder(ResourceLocation.parse(potion)).orElseThrow());
+                    .getConstructor(net.minecraft.core.Holder.class).newInstance(registry.get(ResourceLocation.parse(potion)).orElseThrow());
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -270,8 +271,8 @@ public final class ShimEntityCommonProbe {
         set(sheep, "Sheep$eatAnimationTick", 20);
         check(out, "sheep eats", 1.0F, call(sheep, "getHeadEatPositionScale", 0.0F));
         Entity arrow = make(EntityType.ARROW);
-        var bell = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse("minecraft:block.bell.use"));
-        check(out, "arrow sound", "minecraft:entity.arrow.hit", ((net.minecraft.sounds.SoundEvent) call(arrow, "getHitGroundSoundEvent")).getLocation().toString());
+        var bell = BuiltInRegistries.SOUND_EVENT.getValue(ResourceLocation.parse("minecraft:block.bell.use"));
+        check(out, "arrow sound", "minecraft:entity.arrow.hit", ((net.minecraft.sounds.SoundEvent) call(arrow, "getHitGroundSoundEvent")).location().toString());
         call(arrow, "setSoundEvent", bell);
         level.addFreshEntity(arrow, SpawnReason.CUSTOM);
         check(out, "written arrow sound", org.bukkit.Sound.BLOCK_BELL_USE, ((org.bukkit.entity.AbstractArrow) arrow.getBukkitEntity()).getHitSound());

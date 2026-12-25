@@ -38,22 +38,20 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
 
     @Override public boolean ticking() { return true; }
 
-    /** 바닐라 getCookableRecipe: 빈 칸이 하나도 없으면 없다. */
-    public RecipeManager.CookingEntry getCookableRecipe(ItemStack stack, BlockLevel level) {
-        boolean anyEmpty = false;
-        for (ItemStack s : items) if (s.isEmpty()) { anyEmpty = true; break; }
-        if (!anyEmpty || !(level.recipes() instanceof RecipeManager rm)) return null;
-        return rm.findCooking(RECIPE_TYPE, stack);
+    /** 모닥불에 굽는 레시피(없으면 null). 있으면 RecipePropertySet.CAMPFIRE_INPUT 에도 든 재료다. */
+    public static RecipeManager.CookingEntry recipeFor(ItemStack stack, BlockLevel level) {
+        return level.recipes() instanceof RecipeManager rm ? rm.findCooking(RECIPE_TYPE, stack) : null;
     }
 
-    /** 바닐라 placeFood: 첫 빈 칸에 한 개(consumeAndReturn)를 올린다. 올렸으면 true. */
-    public boolean placeFood(BlockActor entity, int hand, ItemStack stack, int cookTime, BlockLevel level) {
+    /** 바닐라 placeFood: 첫 빈 칸에 한 개(consumeAndReturn)를 올린다. 올렸으면 true(빈 칸이나 레시피가 없으면 false). */
+    public boolean placeFood(BlockActor entity, int hand, ItemStack stack, BlockLevel level) {
         for (int i = 0; i < items.length; i++) {
             if (!items[i].isEmpty()) continue;
             // 플러그인 CampfireStartEvent: 칸을 채우기 직전, 처리기가 굽는 목표 틱을 정한다(Paper 와 같은 자리)
-            var entry = getCookableRecipe(stack, level);
-            cookingTime[i] = entry == null ? cookTime
-                    : level.gameEvents().campfireStart(level.dimension(), pos, stack, entry.id().namespace() + ":" + entry.id().path(), cookTime);
+            var entry = recipeFor(stack, level);
+            if (entry == null) return false;
+            cookingTime[i] = level.gameEvents().campfireStart(level.dimension(), pos, stack, entry.id().namespace() + ":" + entry.id().path(),
+                    entry.recipe().cookingTime());
             cookingProgress[i] = 0;
             items[i] = stack.withCount(1);
             if (entity == null || !entity.isCreative()) {
@@ -150,7 +148,7 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
         t.tags().remove("CookingTotalTimes");
         t.tags().remove("Paper.StopCooking");
         t.tags().remove("CustomName");
-        t.tags().remove("Lock");
+        t.tags().remove("lock");
         return t;
     }
 }

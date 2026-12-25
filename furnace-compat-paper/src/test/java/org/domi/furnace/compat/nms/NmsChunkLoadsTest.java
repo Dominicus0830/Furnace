@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority;
+import ca.spottedleaf.concurrentutil.util.Priority;
 import ca.spottedleaf.moonrise.common.util.ChunkSystem;
 import java.nio.file.Path;
 import java.util.Map;
@@ -139,7 +139,7 @@ class NmsChunkLoadsTest {
         assertSame(Blocks.GOLD_BLOCK, c.getBlockState(diamond).getBlock());
         c.getSections()[slot].getStates().set(5, 0, 5, Blocks.STONE.defaultBlockState());
         assertSame(Blocks.STONE, c.getSections()[slot].getStates().get(5, 0, 5).getBlock());
-        c.setUnsaved(true);
+        c.markUnsaved();
         assertTrue(fw().loadChunkAsync(cx, cz, false).get(60, TimeUnit.SECONDS));
         assertEquals(Material.DIAMOND_BLOCK, onOwner(cx, cz, () -> world.getBlockAt(diamond.getX(), 70, diamond.getZ()).getType()));
         assertSame(Blocks.GOLD_BLOCK, c.getBlockState(diamond).getBlock());

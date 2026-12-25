@@ -103,7 +103,7 @@ class NmsMirrorUnloadWarningTest {
     void unsavedImportWarnsOnUnloadAndScheduledTicksSaveIt() {
         var world = server.internals().world();
         int ax = cx + 40, az = cz, bx = cx + 44, bz = cz + 3;   // 플레이어 시야 밖(내릴 수 있다)
-        int si = 20, y = level.getMinBuildHeight() + si * 16 + 4;
+        int si = 20, y = level.getMinY() + si * 16 + 4;
         BlockState gold = Blocks.GOLD_BLOCK.defaultBlockState();
         server.loadChunk(ax, az);
         server.loadChunk(bx, bz);
@@ -135,10 +135,10 @@ class NmsMirrorUnloadWarningTest {
 
         List<String> wa = warningsFor(ax, az), wb = warningsFor(bx, bz);
         assertEquals(1, wa.size(), "예약 틱 없는 청크 경고 한 줄: " + wa);
-        assertTrue(wa.get(0).contains("that change is not saved") && wa.get(0).contains("setUnsaved(true)"), wa.get(0));
+        assertTrue(wa.get(0).contains("that change is not saved") && wa.get(0).contains("markUnsaved()"), wa.get(0));
         assertFalse(wa.get(0).contains("scheduled ticks"), wa.get(0));
         assertEquals(1, wb.size(), "예약 틱 남은 청크 경고 한 줄: " + wb);
-        assertTrue(wb.get(0).contains("scheduled ticks remain") && wb.get(0).contains("saved with it") && wb.get(0).contains("setUnsaved(true)"), wb.get(0));
+        assertTrue(wb.get(0).contains("scheduled ticks remain") && wb.get(0).contains("saved with it") && wb.get(0).contains("markUnsaved()"), wb.get(0));
 
         // 다시 불러 저장 결과: 저장 표시 없는 청크는 옛 블록, 예약 틱 때문에 저장된 청크는 그 변경까지
         server.loadChunk(ax, az);

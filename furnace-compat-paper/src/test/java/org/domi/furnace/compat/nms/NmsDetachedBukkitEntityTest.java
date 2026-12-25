@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -88,7 +89,7 @@ class NmsDetachedBukkitEntityTest {
     <T> T on(java.util.function.Supplier<T> task) { return server.onRegion(at, task); }
 
     Entity create(String id, double dx, double dz) {
-        Entity e = EntityType.byString(id).orElseThrow().create(level);
+        Entity e = EntityType.byString(id).orElseThrow().create(level, EntitySpawnReason.COMMAND);
         e.absMoveTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
         return e;
     }
@@ -636,7 +637,7 @@ class NmsDetachedBukkitEntityTest {
     void aDetachedEntityPassedToTheServerGivesAClearError() {
         Entity detached = create("minecraft:pig", 0.5, 28.5);
         CraftEntity d = detached.getBukkitEntity();
-        CraftEntity vehicle = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 29.5), org.bukkit.entity.EntityType.BOAT));
+        CraftEntity vehicle = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 29.5), org.bukkit.entity.EntityType.OAK_BOAT));
         var ex = assertThrows(UnsupportedOperationException.class, () -> on(() -> vehicle.addPassenger(d)));
         assertTrue(ex.getMessage().contains("not in a world yet"), ex.getMessage());
         on(() -> { vehicle.remove(); return null; });
@@ -743,7 +744,7 @@ class NmsDetachedBukkitEntityTest {
         assertTrue(boat.getBukkitEntity().isEmpty());
         assertFalse(p2.startRiding(boat), "내보낸 승객도 다시 타기 기다림");
         // 한쪽만 월드 밖이면 분명한 오류
-        CraftEntity inWorld = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 31.5), org.bukkit.entity.EntityType.BOAT));
+        CraftEntity inWorld = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 31.5), org.bukkit.entity.EntityType.OAK_BOAT));
         assertThrows(UnsupportedNmsCall.class, () -> p2.startRiding(inWorld.getHandle()));
         on(() -> { inWorld.remove(); return null; });
     }

@@ -1,13 +1,11 @@
 package furnaceo3;
 
 import java.lang.reflect.Method;
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -46,12 +44,10 @@ public final class VanillaBlockProbe {
      */
     static void bindVanillaBlockTags() {
         try (MultiPackResourceManager rm = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource()))) {
-            Map<ResourceLocation, Collection<Holder<Block>>> built =
-                    new TagLoader<Holder<Block>>(id -> BuiltInRegistries.BLOCK.getHolder(id), Registries.tagsDirPath(Registries.BLOCK)).loadAndBuild(rm);
-            Map<TagKey<Block>, List<Holder<Block>>> tags = new HashMap<>();
-            built.forEach((id, holders) -> tags.put(TagKey.create(Registries.BLOCK, id), List.copyOf(holders)));
-            if (tags.isEmpty()) throw new IllegalStateException("no vanilla block tags loaded");
-            BuiltInRegistries.BLOCK.bindTags(tags);
+            var pending = TagLoader.loadTagsForExistingRegistries(rm, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)).stream()
+                    .filter(p -> p.key().equals(Registries.BLOCK)).toList();
+            if (pending.size() != 1 || pending.get(0).size() == 0) throw new IllegalStateException("no vanilla block tags loaded");
+            pending.get(0).apply();
         }
     }
 
@@ -665,7 +661,7 @@ public final class VanillaBlockProbe {
                     s.append(" danger");
                     java.lang.reflect.Method danger = type.getMethod("isBlockDangerous", BlockState.class);
                     for (String b : blocks) {
-                        Object st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(b)).defaultBlockState();
+                        Object st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace(b)).defaultBlockState();
                         s.append(' ').append(cell(() -> danger.invoke(t, st)));
                     }
                     s.append(' ').append(type.getMethod("getDescriptionId").invoke(t)).append(' ').append(type.getMethod("toShortString").invoke(t));
@@ -762,7 +758,7 @@ public final class VanillaBlockProbe {
     }
 
     static Block block(String key) {
-        Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(key));
+        Block b = BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(key));
         if (b == null || !BuiltInRegistries.BLOCK.getKey(b).toString().equals(key)) throw new IllegalArgumentException("no block " + key);
         return b;
     }

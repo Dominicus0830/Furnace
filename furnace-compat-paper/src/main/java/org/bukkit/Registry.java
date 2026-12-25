@@ -43,13 +43,14 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     default T getOrThrow(io.papermc.paper.registry.TypedKey<T> key) { return getOrThrow(key.key()); }
 
     /** 그림 변종. */
-    Registry<Art> ART = new SimpleRegistry<>(Art.class);
+    Registry<Art> ART = org.domi.furnace.compat.paper.CompatRegistries.fixed(Art.class, java.util.List.of(Art.values()));
     /** 엔티티 속성. */
-    Registry<Attribute> ATTRIBUTE = new SimpleRegistry<>(Attribute.class);
+    Registry<Attribute> ATTRIBUTE = org.domi.furnace.compat.paper.CompatRegistries.fixed(Attribute.class, java.util.List.of(Attribute.values()));
     /** 현수막 무늬 종류(데이터 팩이 더한 것까지). */
     Registry<org.bukkit.block.banner.PatternType> BANNER_PATTERN = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.BannerPatternRegistry());
     /** 바닐라 바이옴(CUSTOM 은 없다). */
-    Registry<Biome> BIOME = new SimpleRegistry<>(Biome.class, b -> b != Biome.CUSTOM);
+    Registry<Biome> BIOME = org.domi.furnace.compat.paper.CompatRegistries.fixed(Biome.class,
+            java.util.Arrays.stream(Biome.values()).filter(b -> b != Biome.CUSTOM && b != Biome.PALE_GARDEN).toList());
     /** 고양이 무늬 종류(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Cat.Type> CAT_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Cat.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.CAT, null, k -> new org.bukkit.craftbukkit.entity.CraftCat.CraftType(k, null)));
@@ -134,7 +135,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
     Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.writable(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
     /** 유체. */
-    Registry<Fluid> FLUID = new SimpleRegistry<>(Fluid.class);
+    Registry<Fluid> FLUID = org.domi.furnace.compat.paper.CompatRegistries.fixed(Fluid.class, java.util.List.of(Fluid.values()));
     /** 아이템 종류(재료 중 아이템인 것). */
     Registry<org.bukkit.inventory.ItemType> ITEM = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.ItemType.class,
             java.util.Arrays.stream(Material.values()).filter(Material::isItem).filter(m -> !m.isLegacy()).<org.bukkit.inventory.ItemType>map(m -> new org.bukkit.craftbukkit.inventory.CraftItemType<>(m)).toList());
@@ -174,7 +175,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
             JukeboxSong.class, java.util.List.of("13", "cat", "blocks", "chirp", "far", "mall", "mellohi", "stal", "strad", "ward", "11", "wait",
             "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
     /** 소리. */
-    Registry<Sound> SOUNDS = new SimpleRegistry<>(Sound.class);
+    Registry<Sound> SOUNDS = org.domi.furnace.compat.paper.CompatRegistries.fixed(Sound.class, java.util.List.of(Sound.values()));
     /** 방어구 장식 재료(데이터 팩이 더한 것까지). */
     Registry<org.bukkit.inventory.meta.trim.TrimMaterial> TRIM_MATERIAL = org.domi.furnace.compat.paper.CompatRegistries.craft(org.domi.furnace.compat.paper.TrimRegistry.materials());
     /** 방어구 장식 무늬(데이터 팩이 더한 것까지). */

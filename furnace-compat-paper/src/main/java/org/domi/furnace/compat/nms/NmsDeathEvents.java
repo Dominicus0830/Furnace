@@ -79,7 +79,7 @@ public final class NmsDeathEvents {
 
     /** Paper {@code populateFields}: 되살릴 체력과 사망 소리. */
     private static void describe(LivingEntity victim, EntityDeathEvent event) {
-        event.setReviveHealth(event.getEntity().getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getValue());
+        event.setReviveHealth(event.getEntity().getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
         try {
             event.setShouldPlayDeathSound(!victim.silentDeath && !(boolean) Shell.SILENT.invoke(victim));
             SoundEvent sound = (SoundEvent) Shell.DEATH_SOUND.invoke(victim);

@@ -1,4 +1,4 @@
-// 바닐라 PlayerSensor: 가까운(16칸) 플레이어 목록과, 그중 가장 가까운 보이는 플레이어·공격 가능한 플레이어를 기억한다.
+// 바닐라 PlayerSensor: 가까운(FOLLOW_RANGE 칸) 플레이어 목록과, 그중 가장 가까운 보이는 플레이어·공격 가능한 플레이어를 기억한다.
 package org.domi.furnace.server.entity.ai.sensing;
 
 import java.util.ArrayList;
@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.Mob;
 import org.domi.furnace.server.entity.Player;
@@ -23,8 +24,9 @@ public class PlayerSensor extends Sensor<Mob> {
     @Override
     protected void doTick(ChunkLevel level, Mob mob) {
         List<Player> all = new ArrayList<>();
+        double range = mob.attributeValue(Attribute.FOLLOW_RANGE);
         level.forEachPlayer(p -> {
-            if (p.gameMode() != GameMode.SPECTATOR && !p.isDisconnected() && closerThan(mob, p, 16.0)) all.add(p);
+            if (p.gameMode() != GameMode.SPECTATOR && !p.isDisconnected() && closerThan(mob, p, range)) all.add(p);
         });
         all.sort(Comparator.comparingDouble(p -> NearestLivingEntitySensor.distSqr(mob, p)));
         var brain = mob.getBrain();

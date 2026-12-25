@@ -36,7 +36,7 @@ public class SeagrassBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return true; }
+    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return B.is(level.getBlockState(pos.above()), WATER); }
 
     @Override
     public boolean isBonemealSuccess(BlockLevel level, RandomSource random, Pos pos, int state) { return true; }
@@ -48,11 +48,8 @@ public class SeagrassBlock extends BushBlock implements BonemealableBlock {
     public void performBonemeal(BlockLevel level, RandomSource random, Pos pos, int state) {
         int lower = B.defaultState(TALL_SEAGRASS);
         int upper = DoublePlantBlock.HALF.with(lower, DoublePlantBlock.UPPER);
-        Pos above = pos.above();
-        if (B.is(level.getBlockState(above), WATER)) {
-            level.setBlock(pos, lower, 2);
-            level.setBlock(above, upper, 2);
-        }
+        level.setBlock(pos, lower, 2);
+        level.setBlock(pos.above(), upper, 2);
     }
 
     /** LiquidBlockContainer — 물을 받지 않는다(흐름이 이 칸으로 들어가지 않는다). */

@@ -10,8 +10,8 @@ import net.minecraft.resources.ResourceKey;
 public record NmsFrozenView(RegistryAccess source) implements RegistryAccess.Frozen {
 
     @Override
-    public <E> Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> key) {
-        return source.registry(key);
+    public <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> key) {
+        return source.lookup(key);
     }
 
     @Override

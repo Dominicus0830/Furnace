@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -33,7 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 /**
- * NMS shim 5e-3: Axiom 의 엔티티 복사·놓기·지우기 길 — {@code Entity#saveAsPassenger} → {@code EntityType.loadEntityRecursive(tag, level, fn)}(fn 이 UUID·자리·머리
+ * NMS shim 5e-3: Axiom 의 엔티티 복사·놓기·지우기 길 — {@code Entity#saveAsPassenger} → {@code EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, fn)}(fn 이 UUID·자리·머리
  * 방향을 정한다) → {@code ServerLevel#tryAddFreshEntityWithPassengers}, 그리고 {@code Entity#remove(reason)}. 기대값은 Paper 1.21.1 jar(javap)의 동작.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -149,7 +150,7 @@ class NmsEntityPassengersTest {
             return null;
         });
         UUID newRoot = UUID.randomUUID();
-        Entity root = EntityType.loadEntityRecursive(tag, level, axiomLike(newRoot));
+        Entity root = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, axiomLike(newRoot));
         assertNotNull(root);
         List<Entity> riders = java.util.stream.StreamSupport.stream(root.getIndirectPassengers().spliterator(), false).toList();
         assertEquals(1, riders.size());
@@ -183,7 +184,7 @@ class NmsEntityPassengersTest {
             return null;
         });
         cancelMounts = true;
-        Entity root = EntityType.loadEntityRecursive(tag, level, axiomLike(UUID.randomUUID()));
+        Entity root = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, axiomLike(UUID.randomUUID()));
         assertTrue(on(() -> level.tryAddFreshEntityWithPassengers(root)));
         assertEquals(List.of(), mountEvents, "탑승 이벤트 없음");
         assertEquals(List.of("minecraft:pig DEFAULT", "minecraft:zombie DEFAULT"), spawnEvents);
@@ -217,7 +218,7 @@ class NmsEntityPassengersTest {
         CraftEntity[] pz = pigWithZombie();
         CompoundTag tag = new CompoundTag();
         on(() -> pz[0].getHandle().saveAsPassenger(tag));
-        Entity copy = EntityType.loadEntityRecursive(tag, level, axiomLike(pz[1].getUniqueId()));   // 뿌리 UUID 가 살아 있는 좀비와 같다
+        Entity copy = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, axiomLike(pz[1].getUniqueId()));   // 뿌리 UUID 가 살아 있는 좀비와 같다
         assertFalse(on(() -> level.tryAddFreshEntityWithPassengers(copy)));
         assertTrue(spawnEvents.isEmpty(), "아무것도 넣지 않았다");
         on(() -> {
@@ -234,7 +235,7 @@ class NmsEntityPassengersTest {
         CompoundTag tag = new CompoundTag();
         on(() -> pz[0].getHandle().saveAsPassenger(tag));
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
-        Entity copy = EntityType.loadEntityRecursive(tag, level, e -> {
+        Entity copy = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, e -> {
             e.setUUID(first.getAndSet(false) ? UUID.randomUUID() : pz[1].getUniqueId());   // 승객만 살아 있는 좀비의 UUID
             e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             return e;
@@ -257,7 +258,7 @@ class NmsEntityPassengersTest {
                 org.bukkit.entity.EntityType.PIG));
         CompoundTag tag = new CompoundTag();
         tag.putString("id", "minecraft:pig");
-        Entity copy = EntityType.loadEntityRecursive(tag, level, axiomLike(held.getUniqueId()));
+        Entity copy = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, axiomLike(held.getUniqueId()));
         assertFalse(on(() -> level.tryAddFreshEntityWithPassengers(copy)));
         assertTrue(spawnEvents.stream().noneMatch(e -> e.endsWith("DEFAULT")), "아무것도 넣지 않았다: " + spawnEvents);
         server.onRegion(far, () -> {
@@ -319,7 +320,7 @@ class NmsEntityPassengersTest {
         far.add(net.minecraft.nbt.DoubleTag.valueOf(at.z() + 0.5));
         rider.put("Pos", far);
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
-        Entity root = EntityType.loadEntityRecursive(tag, level, e -> {
+        Entity root = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, e -> {
             if (first.getAndSet(false)) e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);   // 승객은 NBT 의 먼 자리 그대로
             e.setUUID(UUID.randomUUID());
             return e;
@@ -348,7 +349,7 @@ class NmsEntityPassengersTest {
             return null;
         });
         cancelSpawnType = "minecraft:zombie";
-        Entity root = EntityType.loadEntityRecursive(tag, level, axiomLike(UUID.randomUUID()));
+        Entity root = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, axiomLike(UUID.randomUUID()));
         assertTrue(on(() -> level.tryAddFreshEntityWithPassengers(root)));
         assertTrue(spawnEvents.contains("minecraft:zombie DEFAULT"), spawnEvents.toString());
         assertNull(on(() -> level.getEntity(root.furnaceKnownUuid())), "돼지도 들지 않았다");
@@ -359,7 +360,7 @@ class NmsEntityPassengersTest {
     void cancelledSpawnStillReportsTrueButAddsNothing() {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", "minecraft:pig");
-        Entity pig = EntityType.loadEntityRecursive(tag, level, axiomLike(UUID.randomUUID()));
+        Entity pig = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, axiomLike(UUID.randomUUID()));
         cancelSpawns = true;
         assertTrue(on(() -> level.tryAddFreshEntityWithPassengers(pig)), "Paper 는 UUID 가 겹치지 않으면 참");
         assertEquals(List.of("minecraft:pig DEFAULT"), spawnEvents);
@@ -370,10 +371,10 @@ class NmsEntityPassengersTest {
     void unknownTypeLoadsNothing() {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", "minecraft:nope");
-        assertNull(EntityType.loadEntityRecursive(tag, level, e -> e));
+        assertNull(EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, e -> e));
         CompoundTag pig = new CompoundTag();
         pig.putString("id", "minecraft:pig");
-        assertNull(EntityType.loadEntityRecursive(pig, level, e -> null), "처리 함수가 null 이면 null");
+        assertNull(EntityType.loadEntityRecursive(pig, level, EntitySpawnReason.LOAD, e -> null), "처리 함수가 null 이면 null");
     }
 
     @Test

@@ -155,6 +155,9 @@ public final class PotionBrewing {
 
     private static boolean isContainer(ItemStack s) { return CONTAINERS.contains(name(s)); }
 
+    /** 양조기 연료 칸에 들어가는가(#brewing_fuel). */
+    public static boolean isFuel(ItemStack s) { return !s.isEmpty() && ItemContext.isInGameplayTag("minecraft:item", "minecraft:brewing_fuel", s.itemId()); }
+
     /** isIngredient: 병 종류를 바꾸는 재료이거나 물약을 바꾸는 재료인가. */
     public static boolean isIngredient(ItemStack s) {
         String n = name(s);

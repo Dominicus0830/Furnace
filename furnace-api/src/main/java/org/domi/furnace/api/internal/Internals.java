@@ -723,6 +723,9 @@ public interface Internals {
         void close();
     }
 
+    /** 시련 생성기 구성 레지스트리({@code trial_spawner}, 1.21.2~)의 구성을 저장 꼴로. 모르는 이름이면 null. */
+    default org.domi.furnace.api.nbt.NbtCompound trialSpawnerConfig(String id) { throw new UnsupportedOperationException("trialSpawnerConfig"); }
+
     /** 지금 데이터 팩 자원(바닐라 {@code MinecraftServer.getResourceManager}) — 다시 읽을 때마다 새 객체. 서버에 데이터 팩이 없으면 null. */
     default DataResources dataResources() { throw new UnsupportedOperationException("dataResources"); }
 

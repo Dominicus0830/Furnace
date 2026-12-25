@@ -561,6 +561,10 @@ public final class Region {
         o.observedPlayers = 0;
         dirtyChunks.addAll(o.dirtyChunks);
         o.dirtyChunks.clear();
+        autosaveEntityQueue = joinQueues(autosaveEntityQueue, o.autosaveEntityQueue);
+        autosaveChunkQueue = joinQueues(autosaveChunkQueue, o.autosaveChunkQueue);
+        o.autosaveEntityQueue = null;
+        o.autosaveChunkQueue = null;
         for (long k : o.evictGrace.keys()) evictGrace.put(k, o.evictGrace.get(k));
         o.evictGrace.clear();
         if (o.level != null) level().absorbFrom(o.level);
@@ -632,6 +636,27 @@ public final class Region {
             Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
             if (t != null) {
                 t.dirtyChunks.add(c);
+                it.remove();
+            }
+        }
+        // 하던 자동 저장도 청크를 따라간다 — 두고 가면 그 청크들은 다음 자동 저장(5분 뒤)까지 밀린다
+        if (autosaveEntityQueue != null) {
+            for (var it = autosaveEntityQueue.iterator(); it.hasNext(); ) {
+                Long k = it.next();
+                Region t = targetOf.apply(k);
+                if (t == null) continue;
+                if (t.autosaveEntityQueue == null) t.autosaveEntityQueue = new java.util.ArrayDeque<>();
+                t.autosaveEntityQueue.add(k);
+                it.remove();
+            }
+        }
+        if (autosaveChunkQueue != null) {
+            for (var it = autosaveChunkQueue.iterator(); it.hasNext(); ) {
+                ChunkPos c = it.next();
+                Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
+                if (t == null) continue;
+                if (t.autosaveChunkQueue == null) t.autosaveChunkQueue = new java.util.ArrayDeque<>();
+                t.autosaveChunkQueue.add(c);
                 it.remove();
             }
         }
@@ -1459,10 +1484,7 @@ public final class Region {
             if (!(atLeastOne && first) && world.ioBackedUp()) { autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks); return dirtyChunks.size(); }
             first = false;
             if (col != null && col.dirty()) {
-                writeChunkTicks(cp.x(), cp.z(), col, false);
-                if (level != null) level.settleLightForSave(cp.x(), cp.z());   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
-                world.saveChunkAsync(ChunkSnapshot.forSave(cp.x(), cp.z(), col), col);
-                col.clearDirty();
+                saveLoadedChunk(cp.x(), cp.z(), col);
             }
             dirtyChunks.remove(cp);
         }
@@ -1474,7 +1496,12 @@ public final class Region {
     private java.util.ArrayDeque<Long> autosaveEntityQueue;
     private java.util.ArrayDeque<ChunkPos> autosaveChunkQueue;
 
-    private void beginAutosave() {
+    /** 이번 자동 저장에서 아직 훑지 않은 청크 수(엔티티 쪽·블록 쪽 중 많은 것, 시험용). */
+    int autosavePending() {
+        return Math.max(autosaveEntityQueue == null ? 0 : autosaveEntityQueue.size(), autosaveChunkQueue == null ? 0 : autosaveChunkQueue.size());
+    }
+
+    void beginAutosave() {
         var io = world.ioPool();
         if (io != null) io.execute(org.domi.furnace.server.map.MapStore::saveDirty);   // 지도 데이터는 IO 풀에서(바뀐 것만)
         publishRaids();
@@ -1486,6 +1513,12 @@ public final class Region {
         world.logStorageOnce();
         autosaveEntityQueue = new java.util.ArrayDeque<>(present);
         autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks);
+    }
+
+    private static <T> java.util.ArrayDeque<T> joinQueues(java.util.ArrayDeque<T> a, java.util.ArrayDeque<T> b) {
+        if (a == null) return b;
+        if (b != null) a.addAll(b);
+        return a;
     }
 
     /** 이 틱의 저장 마감 시각 — 퇴출이 먼저 쓰고 남은 시간을 자동 저장이 쓴다(예산 하나를 공유). */
@@ -1510,13 +1543,12 @@ public final class Region {
         ChunkPos cp;
         while (autosaveChunkQueue != null && (cp = autosaveChunkQueue.poll()) != null) {
             ChunkColumn col = ownedChunk(cp.x(), cp.z());
-            if (world.ioBackedUp()) { autosaveChunkQueue.addFirst(cp); return; }   // 레인이 밀렸다 — 다음 틱에
+            boolean save = col != null && (col.dirty() || col.mirror() != null);
+            // 레인이 밀렸거나 월드 전체의 저장 속도(AutosavePace)를 채웠다 — 다음 틱에
+            if (world.ioBackedUp() || save && !world.autosaveTurn()) { autosaveChunkQueue.addFirst(cp); return; }
             if (col != null && col.mirror() != null) syncMirror(col, true);   // 저장 직전 맞춤 지점(N2b-4 — 플러그인이 섹션 배열에 넣은 것도 이 저장에)
             if (col != null && col.dirty()) {
-                writeChunkTicks(cp.x(), cp.z(), col, false);
-                if (level != null) level.settleLightForSave(cp.x(), cp.z());   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
-                world.saveChunkAsync(ChunkSnapshot.forSave(cp.x(), cp.z(), col), col);
-                col.clearDirty();
+                saveLoadedChunk(cp.x(), cp.z(), col);
             }
             dirtyChunks.remove(cp);
             if (System.nanoTime() > deadline) return;
@@ -1654,6 +1686,22 @@ public final class Region {
         if (level != null && !level.asyncLight()) level.runLightUpdates();
         evictChunk(key);
         return true;
+    }
+
+    /** 올라와 있는 dirty 청크 하나의 저장본을 떠 IO 레인에 넣고 dirty 를 지운다. */
+    private void saveLoadedChunk(int cx, int cz, ChunkColumn col) {
+        writeChunkTicks(cx, cz, col, false);
+        if (level != null) level.settleLightForSave(cx, cz);   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
+        world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
+        col.clearDirty();
+        // 저장본에 실은 예약 틱 목록을 청크에 남겨 두지 않는다 — 진짜 예약은 레벨에 있고 저장할 때마다 새로 쓴다. 남겨 두면 예약마다
+        // NBT 객체 여남은 개가 다음 저장까지 살아, 새로 만든 청크가 많은 서버는 자동 저장 뒤 메모리가 수백 MB 는다.
+        var extra = col.extraNbt();
+        if (level != null && extra != null) {
+            extra.tags().remove("block_ticks");
+            extra.tags().remove("fluid_ticks");
+            if (extra.tags().isEmpty()) col.extraNbt(null);
+        }
     }
 
     /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks)에 쓴다. 예약이 있었는가. remove 면 레벨에서 꺼낸다. */
@@ -2852,6 +2900,11 @@ public final class Region {
         if (!players.containsKey(p.entityId())) return;
         var actor = breakerActor(p);
         if (actor.itemInHand(hand).isEmpty() || !org.domi.furnace.server.data.FeatureFlags.stackEnabled(actor.itemInHand(hand))) return;
+        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
+        if (x != p.pitch() || y != p.yaw()) {   // absRotateTo — 이벤트·먹기·방패보다 먼저
+            p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
+            actor = breakerActor(p);
+        }
         if (p.itemHold != null) return;   // 플러그인 동작으로 오래 쓰는 중: 사용 중 표시가 클라이언트에 닿기 전에 되풀이해 보낸 클릭
         if (p.followsBehaviorUse(hand, true)) {   // 플러그인 동작이 받아들인 클릭에 딸려 온 패킷
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
@@ -2864,8 +2917,6 @@ public final class Region {
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
                 && !actor.isOnCooldown(actor.itemInHand(hand))) {
-            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
                 p.behaviorUsed(hand, true);
@@ -2877,21 +2928,34 @@ public final class Region {
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.Consuming.startsHere(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
-        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
-        actor = breakerActor(p);
+        final ItemStack before = actor.itemInHand(hand);
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
             writeBackHand(p, actor);
+            sendInventoryAfterUse(p, hand, before, false);
             return;
         }
         var result = org.domi.furnace.server.block.ItemUse.useItem(level(), actor, hand);
-        if (result.swingsFromServer()) p.swing(hand, true);   // handleUseItem: SwingSource.SERVER 면 본인 포함 animate
         writeBackHand(p, actor);
+        sendInventoryAfterUse(p, hand, before, result instanceof org.domi.furnace.server.block.InteractionResult.Success ok && ok.heldItemTransformedTo() != null);
+        if (result.swingsFromServer()) p.swing(hand, true);   // handleUseItem: SwingSource.SERVER 면 본인 포함 animate
         if (actor.hasPendingOpenBook()) {   // 바닐라 openItemGui: 풀렸으면 containerMenu.broadcastChanges() → open_book
             try (var menuHeld = p.menuLock().hold()) { var m = p.containerMenu(); if (m != null) m.broadcastChanges(); }
         }
         actor.flushOpenBook();   // 쪽을 푼 서명된 책: 칸 갱신 뒤에 open_book
+    }
+
+    /**
+     * ServerPlayerGameMode.useItem 의 끝: 손의 스택이 갈렸거나 개수·닳음이 바뀌었으면(쓰는 시간이 있는 아이템은 무엇이든 바뀌었으면) 계속 쓰는 중이
+     * 아닐 때 인벤토리 전체를 보낸다(inventoryMenu.sendAllDataToRemote).
+     */
+    private void sendInventoryAfterUse(Player p, int hand, ItemStack before, boolean transformed) {
+        if (p.usingHand >= 0 || p.inventoryMenu() == null) return;   // 창이 없는 시험용 플레이어
+        ItemStack now = breakerActor(p).itemInHand(hand);
+        if (!transformed && now.itemId() == before.itemId() && now.count() == before.count()
+                && org.domi.furnace.server.item.ItemTools.damage(now) == org.domi.furnace.server.item.ItemTools.damage(before)
+                && (org.domi.furnace.server.entity.MobItemUse.duration(now) <= 0 || now.equals(before))) return;
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
     }
 
     /**
@@ -3563,7 +3627,7 @@ public final class Region {
             } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
                 cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals());
             } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
-                org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz));
+                org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz), level.random());
             } else if (insideCauldronOrSnow(p, beh, s, bx, by, bz)) {
                 // 용암·물·가루눈 가마솥, 가루눈
             } else if (beh instanceof org.domi.furnace.server.block.types.BigDripleafBlock bd) {
@@ -3769,14 +3833,14 @@ public final class Region {
     }
 
     /**
-     * 엔드 귀환 포털: 리스폰 위치(ServerPlayer.findRespawnPositionAndUseSpawnBlock(false) — 침대·충전 소모하는 정박기·강제 지점, 없으면
+     * 엔드 귀환 포털: 리스폰 위치(ServerPlayer.findRespawnPositionAndUseSpawnBlock(false) — 침대·정박기(충전은 그대로)·강제 지점, 없으면
      * 오버월드 월드 스폰)로 보낸다. 목적지를 못 정하면 이 월드로 되돌린다. 목적지가 이 차원이면 떠난 자리로 되돌려 텔레포트.
      */
     void sendAcrossToRespawn(Player p) {
         final int cooldown = p.portalCooldown;
         detachForDimensionChange(p);
         World src = world;
-        RespawnFinder.travel(src, p, false, (target, t, worldSpawn, kind) -> {
+        RespawnFinder.travel(src, p, (target, t, worldSpawn, kind) -> {
             var events = src.levelServices().gameEvents();
             if (!(target instanceof RegionLevel rl) || t == null || !events.listensPlayerRespawn()) {
                 arriveAtRespawn(src, p, target, t, cooldown);
@@ -4154,6 +4218,7 @@ public final class Region {
         p.worldKnown(world.dimension(), world.levelServices().gameEvents());   // 떠난 월드에서 빠짐 → 이 월드에 들어옴
         if (level != null) level.afterDimensionTransition(t);
         if (fromDimension != null) triggerDimensionChange(p, fromDimension, world.dimension());
+        if (fromDimension != null && !fromDimension.equals(world.dimension())) p.stopUsingItem();   // ServerPlayer.teleport(1.21.3) — 플러그인 월드 이동·리스폰(목적 → 목적)은 아니다
         if (changedFrom != null && !changedFrom.equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, changedFrom);
         // 탈것째 포털을 건넌 승객이면 건너간 새 탈것에 다시 탄다 — 바닐라는 승객의 changeDimension(발전 과제 포함)이 끝난 뒤 탈것 쪽이 태운다
         remountCarried(p, p.takeCarriedVehicle());

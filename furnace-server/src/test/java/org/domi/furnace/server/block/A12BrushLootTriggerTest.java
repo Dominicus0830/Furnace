@@ -77,7 +77,7 @@ class A12BrushLootTriggerTest extends BrushingTest {
         level.lootResult = item("emerald", 1);
         var be = place(level, "suspicious_sand");
         be.setLootTable("minecraft:archaeology/desert_pyramid", 1L);
-        be.brush(level, 50, new PlayerActor(p), Dir.UP);
+        be.brush(level, 50, new PlayerActor(p), Dir.UP, org.domi.furnace.server.entity.ItemStack.EMPTY);
         p.drainOwnerTasks();   // 트리거는 플레이어 주인 스레드(다음 플레이어 틱)에서 불린다
 
         assertEquals(3, xp[0], "솔질로 전리품 표를 풀어도 player_generates_container_loot 가 불리지 않는다");

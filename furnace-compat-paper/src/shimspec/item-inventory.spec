@@ -8,11 +8,9 @@ class net.minecraft.world.food.FoodData
   saturationLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.saturationLevel port write
   exhaustionLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.exhaustionLevel port write
   tickTimer:I => org.domi.furnace.compat.nms.NmsFoodFields.tickTimer port write
-# TODO(1.21.3 shim)   lastFoodLevel:I => org.domi.furnace.compat.nms.NmsFoodFields.lastFoodLevel port write
   saturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.saturatedRegenRate port write
   unsaturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.unsaturatedRegenRate port write
   starvationRate:I => org.domi.furnace.compat.nms.NmsFoodFields.starvationRate port write
-# TODO(1.21.3 shim)   entityhuman => org.domi.furnace.compat.nms.NmsFoodFields.entityhuman port
 class net.minecraft.world.inventory.Slot
 class net.minecraft.world.inventory.MenuType
   requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure
@@ -40,7 +38,7 @@ ref net.minecraft.stats.ServerRecipeBook$DisplayResolver
 
 # 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
 class net.minecraft.world.item.Item
-  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure   # 1.21.1 은 모든 아이템이 바닐라 기능만
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.item pure   # 바닐라 등록 손잡이 — ITEM 의 같은 이름
   craftingRemainingItem:Lnet/minecraft/world/item/Item; => NmsItemFields.craftingRemainingItem pure   # 제작 뒤 남는 아이템(양동이·유리병, 없으면 null)
 # 아이템 속성 묶음(2026-12-20): 손 Item(Properties) 생성자의 인자 형식 — Paper 처럼 얼린 ITEM 레지스트리에서 던진다(조각 Item.java)
@@ -70,24 +68,13 @@ class net.minecraft.world.item.MobBucketItem
 ref net.minecraft.world.item.AnimalArmorItem$BodyType
   EQUESTRIAN
   CANINE
-# TODO(1.21.3 shim) ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
-# TODO(1.21.3 shim)   RIDEABLE
-# TODO(1.21.3 shim)   CHEST
-# TODO(1.21.3 shim)   FURNACE
-# TODO(1.21.3 shim)   TNT
-# TODO(1.21.3 shim)   SPAWNER
-# TODO(1.21.3 shim)   HOPPER
-# TODO(1.21.3 shim)   COMMAND_BLOCK
 class net.minecraft.world.item.AnimalArmorItem
   bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
-# TODO(1.21.3 shim)   textureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorTexture pure
-# TODO(1.21.3 shim)   overlayTextureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorOverlayTexture pure
 class net.minecraft.world.item.BoatItem
-# TODO(1.21.3 shim)   hasChest:Z => NmsItemFields.boatHasChest pure
+  entityType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.boatType pure
 class net.minecraft.world.item.SmithingTemplateItem
   appliesTo:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.appliesTo pure
   ingredients:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.ingredients pure
-# TODO(1.21.3 shim)   upgradeDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.upgradeDescription pure
   baseSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotDescription pure
   additionsSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionsSlotDescription pure
   baseSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotIcons pure
@@ -101,7 +88,6 @@ class net.minecraft.world.item.MinecartItem
 class net.minecraft.world.item.SolidBucketItem
   placeSound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.solidBucketSound pure
 class net.minecraft.world.item.ArmorItem
-# TODO(1.21.3 shim) ref net.minecraft.world.item.Tier
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
 

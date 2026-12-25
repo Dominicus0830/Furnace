@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -103,11 +104,11 @@ class NmsEntityCreateTest {
 
     @Test
     void createGivesADetachedEntityOfTheRightShape() {
-        Entity pig = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+        Entity pig = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         assertInstanceOf(LivingEntity.class, pig, "살아 있는 종류는 CraftLivingEntity#getHandle 과 같은 종류");
-        assertFalse(EntityType.byString("minecraft:item").orElseThrow().create(level) instanceof LivingEntity);
-        assertNull(EntityType.byString("minecraft:player").orElseThrow().create(level), "바닐라 공장이 null");
-        assertNull(EntityType.byString("minecraft:fishing_bobber").orElseThrow().create(level));
+        assertFalse(EntityType.byString("minecraft:item").orElseThrow().create(level, EntitySpawnReason.COMMAND) instanceof LivingEntity);
+        assertNull(EntityType.byString("minecraft:player").orElseThrow().create(level, EntitySpawnReason.COMMAND), "바닐라 공장이 null");
+        assertNull(EntityType.byString("minecraft:fishing_bobber").orElseThrow().create(level, EntitySpawnReason.COMMAND));
         assertEquals(0.0, pig.getX());
         assertSame(level, pig.level());
         assertFalse(pig.isRemoved());
@@ -125,7 +126,7 @@ class NmsEntityCreateTest {
         UUID id = UUID.randomUUID();
         double x = at.x() + 3.5, y = at.y(), z = at.z() + 0.5;
         Entity e = on(() -> {
-            Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+            Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
             n.load(tag);
             n.absMoveTo(x, y, z, 90.0F, 10.0F);
             n.setUUID(id);
@@ -147,7 +148,7 @@ class NmsEntityCreateTest {
         assertEquals("CUSTOM", s.spawnReason());
         assertEquals("Copied", on(bukkit::getCustomName));
         // 같은 UUID 를 또 넣으면 거짓
-        Entity dup = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+        Entity dup = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         dup.setUUID(id);
         dup.absMoveTo(x, y, z, 0, 0);
         assertFalse(on(() -> level.moonrise$getEntityLookup().addNewEntity(dup)));
@@ -159,7 +160,7 @@ class NmsEntityCreateTest {
     void addFreshEntityFiresTheSpawnEventAndHonoursCancel() {
         CompoundTag tag = copiedPig();
         spawnEvents.clear();
-        Entity e = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+        Entity e = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         e.load(tag);
         e.absMoveTo(at.x() + 0.5, at.y(), at.z() + 4.5, 0, 0);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
@@ -169,7 +170,7 @@ class NmsEntityCreateTest {
         on(() -> { e.getBukkitEntity().remove(); return null; });
 
         cancelSpawns = true;
-        Entity c = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+        Entity c = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         c.absMoveTo(at.x() + 0.5, at.y(), at.z() + 5.5, 0, 0);
         assertFalse(on(() -> level.addFreshEntity(c, SpawnReason.CUSTOM)), "이벤트 취소");
         assertFalse(c.getBukkitEntity().isValid(), "넣지 못했으니 아직 월드에 없다");
@@ -183,7 +184,7 @@ class NmsEntityCreateTest {
     void sameUuidIsRefusedWithoutDiscarding() {
         CraftEntity cow = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 10.5), org.bukkit.entity.EntityType.COW));
         spawnEvents.clear();
-        Entity e = EntityType.byString("minecraft:cow").orElseThrow().create(level);
+        Entity e = EntityType.byString("minecraft:cow").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         e.absMoveTo(at.x() + 1.5, at.y(), at.z() + 10.5, 0, 0);
         e.setUUID(cow.getUniqueId());
         assertFalse(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)), "같은 UUID");
@@ -197,7 +198,7 @@ class NmsEntityCreateTest {
         spawnEvents.clear();
         // FAWE 작업 스레드(틱 스레드가 아님): 만들기·기록은 그 스레드에서, 넣기는 주인 region 에 보내 기다린다
         Entity withEvents = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
-            Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+            Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
             n.load(tag);
             n.absMoveTo(at.x() + 2.5, at.y(), at.z() + 11.5, 45.0F, 0.0F);
             assertTrue(level.addFreshEntity(n, SpawnReason.CUSTOM));
@@ -206,7 +207,7 @@ class NmsEntityCreateTest {
         assertEquals(List.of("minecraft:pig CUSTOM"), spawnEvents);
         UUID quietId = UUID.randomUUID();
         Entity quiet = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
-            Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+            Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
             n.load(tag);
             n.absMoveTo(at.x() + 3.5, at.y(), at.z() + 11.5, 0.0F, 0.0F);
             n.setUUID(quietId);
@@ -227,7 +228,7 @@ class NmsEntityCreateTest {
     @Test
     void globalThreadAddsInsideABorrow() {
         // FAWE 동기 작업: 전역 스레드가 region 을 빌린 구간에서 넣는다
-        Entity e = EntityType.byString("minecraft:sheep").orElseThrow().create(level);
+        Entity e = EntityType.byString("minecraft:sheep").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         e.absMoveTo(at.x() + 4.5, at.y(), at.z() + 11.5, 0, 0);
         assertTrue(server.onGlobal(() -> {
             try (var a = server.api().scheduler().global().openRegionAccess()) {
@@ -241,7 +242,7 @@ class NmsEntityCreateTest {
 
     @Test
     void discardedBeforeAddingIsNotAdded() {
-        Entity e = EntityType.byString("minecraft:cow").orElseThrow().create(level);
+        Entity e = EntityType.byString("minecraft:cow").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         e.absMoveTo(at.x() + 0.5, at.y(), at.z() + 6.5, 0, 0);
         e.discard();
         assertTrue(e.isRemoved());
@@ -251,14 +252,14 @@ class NmsEntityCreateTest {
 
     @Test
     void emptyItemEntityIsRejectedOnlyWithEvents() {
-        Entity item = EntityType.byString("minecraft:item").orElseThrow().create(level);
+        Entity item = EntityType.byString("minecraft:item").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         item.absMoveTo(at.x() + 0.5, at.y(), at.z() + 7.5, 0, 0);
         assertFalse(on(() -> level.addFreshEntity(item, SpawnReason.CUSTOM)), "Paper addEntity: 빈 아이템 엔티티는 거짓");
     }
 
     @Test
     void worldEditCreateEntityWithPassengers() {
-        Entity e = EntityType.byString("minecraft:chicken").orElseThrow().create(level);
+        Entity e = EntityType.byString("minecraft:chicken").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         // WorldEdit createEntity 는 자리를 정하지 않는다 — 바닐라 생성자의 0,0,0 이 그 자리다. 이 시험은 로드된 칸으로 옮긴다
         e.absMoveTo(at.x() + 0.5, at.y(), at.z() + 8.5, 0, 0);
         on(() -> { level.addFreshEntityWithPassengers(e, SpawnReason.CUSTOM); return null; });

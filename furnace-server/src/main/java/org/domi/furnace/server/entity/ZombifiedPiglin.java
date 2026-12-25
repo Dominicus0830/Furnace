@@ -26,6 +26,8 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     /** Paper pathfinderGoalHurtByTarget: PigZombieAngerEvent 가 취소되면 멈춘다. */
     private HurtByTargetGoal pathfinderGoalHurtByTarget;
 
+    @Override protected Zombie newReinforcement() { return new ZombifiedPiglin(level, level.nextEntityId()); }
+
     public ZombifiedPiglin(ChunkLevel level, int id) {
         super(EntityType.ZOMBIFIED_PIGLIN, level, id);
         setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.LAVA, 8.0F);

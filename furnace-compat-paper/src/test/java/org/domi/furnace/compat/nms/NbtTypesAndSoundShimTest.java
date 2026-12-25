@@ -72,7 +72,7 @@ class NbtTypesAndSoundShimTest {
     @Test
     void craftSoundConvertsBothWays() {
         SoundEvent pig = CraftSound.bukkitToMinecraft(Sound.ENTITY_PIG_AMBIENT);
-        assertEquals(ResourceLocation.withDefaultNamespace("entity.pig.ambient"), pig.getLocation());
+        assertEquals(ResourceLocation.withDefaultNamespace("entity.pig.ambient"), pig.location());
         assertSame(Sound.ENTITY_PIG_AMBIENT, CraftSound.minecraftToBukkit(pig));
         Holder<SoundEvent> h = CraftSound.bukkitToMinecraftHolder(Sound.BLOCK_NOTE_BLOCK_HARP);
         assertTrue(h instanceof Holder.Reference<SoundEvent>);

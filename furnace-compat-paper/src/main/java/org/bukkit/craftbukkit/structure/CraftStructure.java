@@ -106,7 +106,7 @@ public class CraftStructure implements Structure {
         List<Entity> entities = new ArrayList<>();
         var level = ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getServer().getWorlds().get(0)).getHandle();
         for (TemplateEntity entity : structure.entities()) {
-            net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(entity.nbt()), level).ifPresent(dummyEntity -> {
+            net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(entity.nbt()), level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE).ifPresent(dummyEntity -> {
                 dummyEntity.setPos(entity.x(), entity.y(), entity.z());
                 entities.add(dummyEntity.getBukkitEntity());
             });

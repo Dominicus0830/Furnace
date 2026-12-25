@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -130,7 +131,7 @@ class PortBridgePlayerReceiverTest {
     /** {@code Entity}·{@code LivingEntity} 스텁을 플레이어에게 전부 불러 본다: 하나도 거절되지 않는다. */
     @Test
     void everyEntityStubAcceptsAPlayer() {
-        Entity pig = EntityType.PIG.create(level);
+        Entity pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.setPos(new Vec3(at.x() + 1.5, at.y() + 1, at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         server.tick(1);

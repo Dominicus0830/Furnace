@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -100,9 +101,9 @@ public final class ShimLocationEnchantProbe {
                 level.getWorld().getBlockAt(at.x() + x, at.y() - 1, at.z() + z).setType(Material.SOUL_SAND);
                 level.getWorld().getBlockAt(at.x() + x, at.y(), at.z() + z).setType(Material.AIR);
             }
-            Entity m = EntityType.ZOMBIE.create(level);
+            Entity m = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
             m.moveTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
-            check(out, "outside the world", Map.of(), ((LivingEntity) m).activeLocationDependentEnchantments());
+            check(out, "outside the world", Map.of(), ((LivingEntity) m).activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET));
             if (!level.addFreshEntity(m, SpawnReason.CUSTOM)) throw new IllegalStateException("not added");
             var bukkit = (org.bukkit.entity.LivingEntity) m.getBukkitEntity();
             bukkit.setAI(false);
@@ -115,20 +116,20 @@ public final class ShimLocationEnchantProbe {
         server.tick(3);
         on(() -> {
             var stack = mob.getItemBySlot(EquipmentSlot.FEET);
-            var map = mob.activeLocationDependentEnchantments();
+            var map = mob.activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET);
             check(out, "one enchantment is on", 1, map.size());
             Set<?> effects = map.isEmpty() ? Set.of() : map.values().iterator().next();
             check(out, "speed and efficiency", true, effects.size() >= 2);
-            check(out, "same map every time", true, map == mob.activeLocationDependentEnchantments());
+            check(out, "same map every time", true, map == mob.activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET));
             check(out, "efficiency", 1.0, mob.getAttributeValue(Attributes.MOVEMENT_EFFICIENCY));
 
             // Paper 몸통으로 끄면 서버의 수정자가 빠지고 목록도 빈다. 다시 돌리면 켜진다.
             helper("stopLocationBasedEffects", stack, mob, EquipmentSlot.FEET);
             check(out, "stopped", 0.0, mob.getAttributeValue(Attributes.MOVEMENT_EFFICIENCY));
-            check(out, "nothing on", Map.of(), mob.activeLocationDependentEnchantments());
+            check(out, "nothing on", Map.of(), mob.activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET));
             helper("runLocationChangedEffects", level, stack, mob, EquipmentSlot.FEET);
             check(out, "running again", 1.0, mob.getAttributeValue(Attributes.MOVEMENT_EFFICIENCY));
-            check(out, "on again", 1, mob.activeLocationDependentEnchantments().size());
+            check(out, "on again", 1, mob.activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET).size());
             return null;
         });
         on(() -> {
@@ -138,7 +139,7 @@ public final class ShimLocationEnchantProbe {
         server.tick(3);
         on(() -> {
             check(out, "boots off", 0.0, mob.getAttributeValue(Attributes.MOVEMENT_EFFICIENCY));
-            check(out, "nothing on without boots", Map.of(), mob.activeLocationDependentEnchantments());
+            check(out, "nothing on without boots", Map.of(), mob.activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET));
             return null;
         });
     }

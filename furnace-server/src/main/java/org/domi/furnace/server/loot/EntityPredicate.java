@@ -52,14 +52,17 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         }
     }
 
-    /** 바닐라 EntitySubPredicates 19종(type_specific.type 은 이 레지스트리 키여야 한다). */
+    /** 바닐라 EntitySubPredicates 20종(type_specific.type 은 이 레지스트리 키여야 한다). */
     private static final Set<String> SUB_PREDICATES = Set.of("minecraft:lightning", "minecraft:fishing_hook", "minecraft:player", "minecraft:slime",
-            "minecraft:raider", "minecraft:axolotl", "minecraft:boat", "minecraft:fox", "minecraft:mooshroom", "minecraft:rabbit", "minecraft:horse",
+            "minecraft:raider", "minecraft:sheep", "minecraft:axolotl", "minecraft:fox", "minecraft:mooshroom", "minecraft:salmon", "minecraft:rabbit", "minecraft:horse",
             "minecraft:llama", "minecraft:villager", "minecraft:parrot", "minecraft:tropical_fish", "minecraft:painting", "minecraft:cat",
             "minecraft:frog", "minecraft:wolf");
 
     /** type_specific 변종 조건이 하나라도 읽혔나(변종은 저장 NBT 를 거치므로 쓰일 때만 미리 읽는다). */
     public static volatile boolean variantUsed;
+
+    /** player_input 비트 순서(바닐라 Input). */
+    private static final String[] INPUTS = {"forward", "backward", "left", "right", "jump", "sneak", "sprint"};
 
     private static final Set<String> SLOTS = Set.of("head", "chest", "legs", "feet", "body", "mainhand", "offhand");
 
@@ -272,8 +275,8 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
     }
 
     /** 변종을 열거형 이름으로 비교하는 종류(바닐라 EntitySubPredicates 의 enum 변종). */
-    private static final Set<String> ENUM_VARIANT = Set.of("minecraft:axolotl", "minecraft:boat", "minecraft:fox", "minecraft:horse",
-            "minecraft:llama", "minecraft:mooshroom", "minecraft:parrot", "minecraft:rabbit", "minecraft:tropical_fish");
+    private static final Set<String> ENUM_VARIANT = Set.of("minecraft:axolotl", "minecraft:fox", "minecraft:horse",
+            "minecraft:llama", "minecraft:mooshroom", "minecraft:parrot", "minecraft:rabbit", "minecraft:salmon", "minecraft:tropical_fish");
 
     private static final Map<String, String> VARIANT_REGISTRY = Map.of("minecraft:cat", "minecraft:cat_variant",
             "minecraft:painting", "minecraft:painting_variant", "minecraft:frog", "minecraft:frog_variant",
@@ -300,6 +303,10 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                 yield false;
             }
             case "minecraft:player" -> playerSpecific(ctx, e);
+            // 바닐라 SheepPredicate: 양이어야 하고, 적힌 털 깎임·색만 견준다
+            case "minecraft:sheep" -> e.typeSpecific("sheared") instanceof Boolean sheared
+                    && (!typeSpecific.has("sheared") || typeSpecific.get("sheared").getAsBoolean() == sheared)
+                    && (!typeSpecific.has("color") || typeSpecific.get("color").getAsString().equals(e.typeSpecific("color")));
             default -> {
                 if (!ENUM_VARIANT.contains(t) && !VARIANT_REGISTRY.containsKey(t)) yield false;
                 Object v = e.typeSpecific("variant");
@@ -336,6 +343,13 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                 ok = gm.getAsString().equals(actual);
             }
             if (!ok) return false;
+        }
+        if (typeSpecific.has("input")) {   // 바닐라 InputPredicate: 마지막으로 누른 키(player_input 비트)
+            if (!(e.typeSpecific("input") instanceof Integer keys)) return false;
+            JsonObject input = typeSpecific.getAsJsonObject("input");
+            for (int i = 0; i < INPUTS.length; i++) {
+                if (input.has(INPUTS[i]) && input.get(INPUTS[i]).getAsBoolean() != ((keys & 1 << i) != 0)) return false;
+            }
         }
         if (stats != null) {
             for (StatCheck c : stats) if (!(e.typeSpecific(c.key()) instanceof Integer n) || !c.value().matches(n)) return false;

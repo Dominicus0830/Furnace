@@ -45,7 +45,7 @@ class EntityApiGapPart2Test {
     void entityTypeDefaultAttributesAndFeatures() {
         assertTrue(EntityType.ZOMBIE.hasDefaultAttributes());
         assertFalse(EntityType.ARROW.hasDefaultAttributes());
-        assertEquals(10.0, EntityType.PIG.getDefaultAttributes().getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue());
+        assertEquals(10.0, EntityType.PIG.getDefaultAttributes().getAttribute(Attribute.MAX_HEALTH).getValue());
         assertThrows(IllegalArgumentException.class, EntityType.ARROW::getDefaultAttributes);
         assertTrue(EntityType.PIG.isEnabledByFeature(world));
         assertThrows(IllegalArgumentException.class, () -> EntityType.UNKNOWN.isEnabledByFeature(world));
@@ -60,7 +60,8 @@ class EntityApiGapPart2Test {
             assertTrue(wolf.canUseEquipmentSlot(EquipmentSlot.BODY));          // 늑대 갑옷
             assertTrue(zombie.canUseEquipmentSlot(EquipmentSlot.HEAD));
             assertFalse(zombie.canUseEquipmentSlot(EquipmentSlot.BODY));        // Mob: body 만 불가
-            assertTrue(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND));
+            assertTrue(stand.canUseEquipmentSlot(EquipmentSlot.HEAD));
+            assertFalse(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND));     // 1.21.3: 팔이 없는 거치대는 손 칸이 막혀 있다
             assertFalse(stand.canUseEquipmentSlot(EquipmentSlot.BODY));
             return null;
         });

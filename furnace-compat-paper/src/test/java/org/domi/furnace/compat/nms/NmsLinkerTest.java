@@ -134,7 +134,7 @@ class NmsLinkerTest {
                 public int extra = 3;
                 public MyLevel() { super(); }
                 public MyLevel(int x) { this(); extra = x; }
-                @Override public int getMinBuildHeight() { return 7 + extra; }
+                @Override public int getMinY() { return 7 + extra; }
             }
             """;
 
@@ -342,7 +342,7 @@ class NmsLinkerTest {
         var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         f.setAccessible(true);
         var level = (net.minecraft.server.level.ServerLevel) ((sun.misc.Unsafe) f.get(null)).allocateInstance(c);
-        assertEquals(7, level.getMinBuildHeight());
+        assertEquals(7, level.getMinY());
         assertTrue(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/item/context/BlockPlaceContext"));
         assertTrue(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/entity/LivingEntity"), "엔티티 사슬은 상속해도 된다(T-237)");
         assertFalse(NmsLinker.inheritable(NmsSymbols.RUNTIME, "net/minecraft/world/level/block/Block"));
@@ -497,9 +497,11 @@ class NmsLinkerTest {
         // Paper 1.21.1 에서 final: Level#getChunkIfLoadedImmediately(T-211 3단계), Entity#getBlockX·Y·Z·Level#getChunkIfLoaded(BlockPos)(5번 묶음, jar 대조),
         // Entity#discard()·setRemoved(RemovalReason)·setPosRaw(DDD)·getX·Y·Z·isRemoved(T-232 — 잠금 파일 접근 17), Entity#setPos(Vec3)·setGlowingTag(엔티티 공통 설정 — 잠금 17,
         // setPos(DDD) 는 final 아님), Entity#getBbWidth·getBbHeight·getEyeHeight()(몸 크기 — 잠금 17), LivingEntity#addEffect(MobEffectInstance)(바닐라 jar javap 에서 final — Paper 표는 이 환경에 없어 가정, user-todo 에 적음)
+        // Entity#hurt·hurtOrSimulate·teleportTo(ServerLevel, …, boolean): 1.21.3 에서 final(재정의는 hurtServer 와 까닭 있는 teleportTo)
         Set<String> vanillaFinal = Set.of("UseOnContext#getHitResult", "Level#moonrise$getEntityLookup", "Level#getChunkIfLoadedImmediately",
                 "Entity#getBlockX", "Entity#getBlockY", "Entity#getBlockZ", "Level#getChunkIfLoaded", "Entity#discard", "Entity#setRemoved", "Entity#setPosRaw",
-                "Entity#getX", "Entity#getY", "Entity#getZ", "Entity#isRemoved", "Entity#setPos", "Entity#setGlowingTag", "Entity#getBbWidth", "Entity#getBbHeight", "Entity#getEyeHeight", "LivingEntity#addEffect");
+                "Entity#getX", "Entity#getY", "Entity#getZ", "Entity#isRemoved", "Entity#setPos", "Entity#setGlowingTag", "Entity#getBbWidth", "Entity#getBbHeight", "Entity#getEyeHeight", "LivingEntity#addEffect",
+                "Entity#hurt", "Entity#hurtOrSimulate", "Entity#teleportTo");
         for (Class<?> c : List.of(net.minecraft.world.item.context.UseOnContext.class, net.minecraft.world.item.context.BlockPlaceContext.class,
                 net.minecraft.server.level.ServerLevel.class, net.minecraft.server.level.ServerPlayer.class,
                 // T-237: 엔티티 종류 클래스와 그 상위 사슬(GSit 좌석·상자, LagFixer 배)

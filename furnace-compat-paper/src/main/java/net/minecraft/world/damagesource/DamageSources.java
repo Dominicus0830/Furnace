@@ -48,7 +48,7 @@ public class DamageSources {
     private final DamageSource poison;
 
     public DamageSources(RegistryAccess registries) {
-        this.damageTypes = registries.registryOrThrow(Registries.DAMAGE_TYPE);
+        this.damageTypes = registries.lookupOrThrow(Registries.DAMAGE_TYPE);
         this.melting = source(DamageTypes.ON_FIRE).melting();
         this.poison = source(DamageTypes.MAGIC).poison();
         this.inFire = source(DamageTypes.IN_FIRE);
@@ -77,12 +77,12 @@ public class DamageSources {
         this.genericKill = source(DamageTypes.GENERIC_KILL);
     }
 
-    private DamageSource source(ResourceKey<DamageType> key) { return new DamageSource(damageTypes.getHolderOrThrow(key)); }
+    private DamageSource source(ResourceKey<DamageType> key) { return new DamageSource(damageTypes.getOrThrow(key)); }
 
-    private DamageSource source(ResourceKey<DamageType> key, Entity attacker) { return new DamageSource(damageTypes.getHolderOrThrow(key), attacker); }
+    private DamageSource source(ResourceKey<DamageType> key, Entity attacker) { return new DamageSource(damageTypes.getOrThrow(key), attacker); }
 
     private DamageSource source(ResourceKey<DamageType> key, Entity source, Entity attacker) {
-        return new DamageSource(damageTypes.getHolderOrThrow(key), source, attacker);
+        return new DamageSource(damageTypes.getOrThrow(key), source, attacker);
     }
 
     public DamageSource melting() { return melting; }
@@ -186,7 +186,7 @@ public class DamageSources {
 
     /** Paper: 터진 블록 상태를 직접 블록 상태로 싣는다. */
     public DamageSource badRespawnPointExplosion(Vec3 position, org.bukkit.block.BlockState state) {
-        return new DamageSource(damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position).directBlockState(state);
+        return new DamageSource(damageTypes.getOrThrow(DamageTypes.BAD_RESPAWN_POINT), position).directBlockState(state);
     }
 
     public DamageSource outOfBorder() { return outsideBorder; }

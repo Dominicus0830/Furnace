@@ -56,7 +56,7 @@ public final class ShimEnchantmentProbe {
         var registry = NmsEnchantments.registry();
         StringBuilder sb = new StringBuilder();
         for (String id : ids) {
-            Holder<Enchantment> h = registry.getHolder(ResourceLocation.parse(id)).orElseThrow();
+            Holder<Enchantment> h = registry.get(ResourceLocation.parse(id)).orElseThrow();
             Enchantment e = h.value();
             int max = (int) call(e, "getMaxLevel");
             StringBuilder min = new StringBuilder(), mx = new StringBuilder(), slots = new StringBuilder();
@@ -69,12 +69,12 @@ public final class ShimEnchantmentProbe {
             HolderSet<net.minecraft.world.item.Item> supported = (HolderSet<net.minecraft.world.item.Item>) call(e, "getSupportedItems");
             StringBuilder bits = new StringBuilder();
             for (String item : items) {
-                var stack = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)));
+                var stack = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse(item)));
                 bits.append((boolean) call(e, "isSupportedItem", stack) ? 1 : 0).append((boolean) call(e, "isPrimaryItem", stack) ? 1 : 0);
             }
             StringBuilder compat = new StringBuilder();
             for (String other : ids) {
-                Holder<Enchantment> o = registry.getHolder(ResourceLocation.parse(other)).orElseThrow();
+                Holder<Enchantment> o = registry.get(ResourceLocation.parse(other)).orElseThrow();
                 compat.append((boolean) call(Enchantment.class, "areCompatible", h, o) ? 1 : 0);
             }
             sb.append(id).append(" max=").append(max).append(" minLevel=").append(call(e, "getMinLevel"))
@@ -138,7 +138,7 @@ public final class ShimEnchantmentProbe {
         StringBuilder sb = new StringBuilder();
         for (String id : ids) {
             try {
-                Enchantment e = registry.getHolder(ResourceLocation.parse(id)).orElseThrow().value();
+                Enchantment e = registry.get(ResourceLocation.parse(id)).orElseThrow().value();
                 var back = NmsEnchantments.effectsCodec().encodeStart(ops, e.effects());
                 sb.append(id).append(String.valueOf(back.error().isPresent() ? " !encode " + back.error().get().message().replace('\n', ' ') : " " + back.result().orElseThrow())).append('\n');
             } catch (Throwable t) {

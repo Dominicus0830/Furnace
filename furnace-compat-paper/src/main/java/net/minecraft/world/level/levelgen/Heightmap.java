@@ -43,7 +43,7 @@ public class Heightmap {
         if (fill.isEmpty()) return;
         // 블록이 든 맨 위 섹션부터(바닐라 getHighestSectionPosition + 16)
         var sections = chunk.getSections();
-        int filled = sections.length - 1, bottom = chunk.getMinBuildHeight();
+        int filled = sections.length - 1, bottom = chunk.getMinY();
         while (filled > 0 && sections[filled].hasOnlyAir()) filled--;
         int top = bottom + (filled + 1) * 16;
         var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -66,8 +66,8 @@ public class Heightmap {
 
     /** 그 칸(청크 안 x·z, 0~15) 위로 처음 비는 y — 가장 높은 해당 블록 y + 1. 빈 기둥이면 최저 높이. */
     public int getFirstAvailable(int x, int z) {
-        if (own != null) return chunk.getMinBuildHeight() + own[x + z * 16];
-        if (!type.keepAfterWorldgen()) return chunk.getMinBuildHeight();
+        if (own != null) return chunk.getMinY() + own[x + z * 16];
+        if (!type.keepAfterWorldgen()) return chunk.getMinY();
         return chunk.furnaceFirstAvailable(type, x & 15, z & 15);
     }
 
@@ -76,7 +76,7 @@ public class Heightmap {
 
     /** 바닐라: 그 칸의 값(첫 빈 y)을 그대로 넣는다. */
     private void setHeight(int x, int z, int height) {
-        int index = x + z * 16, value = height - chunk.getMinBuildHeight();
+        int index = x + z * 16, value = height - chunk.getMinY();
         if (own != null) {
             own[index] = value;
             return;
@@ -106,7 +106,7 @@ public class Heightmap {
     private boolean updateOwn(int x, int y, int z, net.minecraft.world.level.block.state.BlockState state) {
         int first = getFirstAvailable(x, z);
         if (y <= first - 2) return false;
-        int bottom = chunk.getMinBuildHeight();
+        int bottom = chunk.getMinY();
         if (type.isOpaque().test(state)) {
             if (y < first) return false;
             own[x + z * 16] = y + 1 - bottom;
@@ -163,7 +163,7 @@ public class Heightmap {
      * 새 배열이다 — 고쳐도 청크에 닿지 않는다(바닐라는 내부 배열을 준다).
      */
     public long[] getRawData() {
-        int min = chunk.getMinBuildHeight();
+        int min = chunk.getMinY();
         int bits = 32 - Integer.numberOfLeadingZeros(chunk.getHeight());   // Mth.ceillog2(height + 1)
         int perLong = 64 / bits;
         long[] out = new long[(256 + perLong - 1) / perLong];

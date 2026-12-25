@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.1 BiomeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.3 BiomeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -47,6 +47,7 @@ public final class BiomeKeys {
     public static final TypedKey<org.bukkit.block.Biome> OLD_GROWTH_BIRCH_FOREST = create(Key.key("old_growth_birch_forest"));
     public static final TypedKey<org.bukkit.block.Biome> OLD_GROWTH_PINE_TAIGA = create(Key.key("old_growth_pine_taiga"));
     public static final TypedKey<org.bukkit.block.Biome> OLD_GROWTH_SPRUCE_TAIGA = create(Key.key("old_growth_spruce_taiga"));
+    public static final TypedKey<org.bukkit.block.Biome> PALE_GARDEN = create(Key.key("pale_garden"));
     public static final TypedKey<org.bukkit.block.Biome> PLAINS = create(Key.key("plains"));
     public static final TypedKey<org.bukkit.block.Biome> RIVER = create(Key.key("river"));
     public static final TypedKey<org.bukkit.block.Biome> SAVANNA = create(Key.key("savanna"));

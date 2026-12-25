@@ -76,7 +76,7 @@ public final class CraftConvert {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Registry<Object> nms(ResourceKey<?> registry, String where) {
         if (registry == null) throw NmsShell.unsupported(where);
-        java.util.Optional<Registry<Object>> r = RegistryAccess.SERVER.registry((ResourceKey) registry);
+        java.util.Optional<Registry<Object>> r = RegistryAccess.SERVER.lookup((ResourceKey) registry);
         if (r.isEmpty()) throw NmsShell.unsupported(where);
         return r.get();
     }

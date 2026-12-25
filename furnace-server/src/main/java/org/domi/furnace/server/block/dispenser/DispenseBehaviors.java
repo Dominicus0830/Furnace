@@ -91,10 +91,10 @@ public final class DispenseBehaviors {
     }
 
     /**
-     * 그 아이템이 ProjectileItem(화살·알·눈덩이·경험치 병·물약·폭죽·화염구·바람 구슬)이면 asProjectile + shoot(아래) 한 투사체(월드에는 아직 안 넣음),
+     * 그 아이템이 ProjectileItem(화살·알·눈덩이·경험치 병·물약·폭죽·화염구·바람 구슬)이면 asProjectile + shoot(아래) 한 투사체를 월드에 넣어 돌려주고(spawnProjectileUsingShoot),
      * 아니면 null. 불길한 아이템 생성기가 쓴다.
      */
-    public static org.domi.furnace.server.entity.Projectile projectileDown(ChunkLevel level, double x, double y, double z, Pos eventPos, ItemStack stack) {
+    public static org.domi.furnace.server.entity.Projectile spawnProjectileDown(ChunkLevel level, double x, double y, double z, Pos eventPos, ItemStack stack) {
         return get(stack) instanceof ProjectileDispense pd ? pd.launchDown(level, x, y, z, eventPos, stack) : null;
     }
 

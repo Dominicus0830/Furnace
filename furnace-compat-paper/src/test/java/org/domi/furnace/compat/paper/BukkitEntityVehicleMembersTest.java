@@ -48,7 +48,7 @@ class BukkitEntityVehicleMembersTest {
 
     @Test
     void boat() {
-        Boat boat = spawn(EntityType.BOAT);
+        Boat boat = spawn(EntityType.OAK_BOAT);
         try {
             owner(() -> {
                 assertEquals(Boat.Type.OAK, boat.getBoatType());
@@ -60,14 +60,9 @@ class BukkitEntityVehicleMembersTest {
                 assertFalse(boat.getWorkOnLand());
                 assertNotNull(boat.getStatus());
 
-                boat.setBoatType(Boat.Type.BAMBOO);
-                assertEquals(Boat.Type.BAMBOO, boat.getBoatType());
-                assertEquals(TreeSpecies.GENERIC, boat.getWoodType());
-                assertEquals(Material.BAMBOO_RAFT, boat.getBoatMaterial());
-                boat.setWoodType(TreeSpecies.REDWOOD);
-                assertEquals(Boat.Type.SPRUCE, boat.getBoatType());
-                assertEquals(TreeSpecies.REDWOOD, boat.getWoodType());
-                assertThrows(IllegalArgumentException.class, () -> boat.setBoatType(null));
+                // Paper 1.21.3: 종류는 엔티티 종류로 정해지며 바꿀 수 없다.
+                assertThrows(UnsupportedOperationException.class, () -> boat.setBoatType(Boat.Type.BAMBOO));
+                assertThrows(UnsupportedOperationException.class, () -> boat.setWoodType(TreeSpecies.REDWOOD));
 
                 boat.setMaxSpeed(0.8);
                 boat.setMaxSpeed(-1);   // 음수는 무시

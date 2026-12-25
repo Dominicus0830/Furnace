@@ -106,7 +106,10 @@ public class TripWireHookBlock extends BlockBehavior {
         if (wasAttached != attached) {
             for (int i = 1; i < other; i++) {
                 int s = wires[i];
-                if (s > 0) level.setBlock(pos.relative(facing, i), ATTACHED.has(s) ? ATTACHED.with(s, attached) : s, 3);
+                if (s <= 0) continue;
+                Pos p = pos.relative(facing, i);
+                int now = level.getBlockState(p);
+                if (B.is(now, TRIPWIRE) || B.is(now, TRIPWIRE_HOOK)) level.setBlock(p, ATTACHED.has(s) ? ATTACHED.with(s, attached) : s, 3);
             }
         }
     }

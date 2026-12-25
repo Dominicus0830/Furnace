@@ -335,6 +335,17 @@ public final class BlockBreaking {
     /** cause·other 는 플러그인 PlayerItemDamageEvent 에 싣는 까닭과 상대 개체. */
     public static void hurtAndBreak(BlockLevel level, BlockActor player, int hand, ItemStack stack, int amount,
                                     org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
+        hurt(level, player, hand, stack, amount, cause, other, true);
+    }
+
+    /** ItemStack.hurtWithoutBreaking(amount, player): 같은 셈으로 깎되 마지막 하나는 남긴다(부서지지 않는다). */
+    public static void hurtWithoutBreaking(BlockLevel level, BlockActor player, int hand, ItemStack stack, int amount,
+                                           org.domi.furnace.api.event.entity.ItemDamageCause cause) {
+        hurt(level, player, hand, stack, amount, cause, null, false);
+    }
+
+    private static void hurt(BlockLevel level, BlockActor player, int hand, ItemStack stack, int amount,
+                             org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other, boolean canBreak) {
         if (!ItemTools.isDamageable(stack) || player.instabuild()) return;
         if (amount > 0) {
             int original = amount;
@@ -352,6 +363,7 @@ public final class BlockBreaking {
             if (amount <= 0) return;
         }
         int newDamage = ItemTools.damage(stack) + amount;
+        if (!canBreak) newDamage = Math.min(newDamage, ItemTools.maxDamage(stack) - 1);
         ItemStack damaged = ItemTools.withDamage(stack, newDamage);
         org.domi.furnace.server.entity.AdvTriggers.durability(player.handle(), stack, newDamage);   // 바닐라: 깎기 전 스택으로 item_durability_changed
         if (newDamage >= ItemTools.maxDamage(stack)) {

@@ -112,8 +112,8 @@ class SchemaPacketReverseTest {
             var region = new BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));
             var rl = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) net.minecraft.resources.ResourceLocation::parse;
             var item = net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:iron_helmet", 1), 1);
-            var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:stone")).defaultBlockState();
-            var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:gold_block")).defaultBlockState();
+            var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(rl.apply("minecraft:stone")).defaultBlockState();
+            var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(rl.apply("minecraft:gold_block")).defaultBlockState();
             var neutral = net.minecraft.sounds.SoundSource.NEUTRAL;
             var handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();
             server.onRegion(region, () -> {
@@ -124,7 +124,7 @@ class SchemaPacketReverseTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(200, 6, 37, item));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket(777, new net.minecraft.core.BlockPos(5, 6, 7), -1));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockEventPacket(new net.minecraft.core.BlockPos(8, 9, 10),
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:chest")), 1, 300));
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(rl.apply("minecraft:chest")), 1, 300));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(net.minecraft.network.chat.Component.literal("head"),
                         net.minecraft.network.chat.Component.literal("foot")));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket(new net.minecraft.world.level.ChunkPos(100, -7)));
@@ -227,7 +227,7 @@ class SchemaPacketReverseTest {
                     "boss_event", "map_item_data", "set_objective", "set_player_team",
                     // 범용 코덱이 새로 읽게 된 손 코덱 와이어·빈 값 shim(shim → Furnace 도 없다) — 구분자는 서버가 넣는다
                     "bundle_delimiter", "commands", "explode", "level_particles", "merchant_offers",
-                    "recipe", "update_advancements", "update_recipes", "update_tags")), no, "되돌리는 것 " + yes.size() + "종: " + yes);
+                    "place_ghost_recipe", "recipe_book_add", "recipe_book_settings", "update_advancements", "update_recipes", "update_tags")), no, "되돌리는 것 " + yes.size() + "종: " + yes);
         }
     }
 }

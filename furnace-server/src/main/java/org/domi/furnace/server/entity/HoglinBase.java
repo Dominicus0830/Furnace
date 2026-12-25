@@ -13,7 +13,7 @@ public interface HoglinBase {
     static boolean hurtAndThrowTarget(Mob attacker, Targetable target) {
         float f = (float) attacker.attributeValue(Attribute.ATTACK_DAMAGE);
         float f1;
-        if (!attacker.isBaby() && (int) f > 0) f1 = f / 2.0F + attacker.level().random().nextInt((int) f);
+        if (!attacker.isBaby() && (int) f > 0) f1 = f / 2.0F + attacker.random().nextInt((int) f);
         else f1 = f;
         boolean hurt = target.hurtByMob(new Entity.Damage("mob_attack", false, false, false), f1, attacker);
         if (hurt && !attacker.isBaby()) throwTarget(attacker, target);

@@ -23,8 +23,7 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 아니면 ThreadOwnershipException 이다(Paper 는 주 스레드 하나). Paper 와 다른 점: 로드돼 있지 않은 청크를 동기로 불러오지 않는다 —
  * 그런 칸을 읽거나 쓰면 IllegalStateException(로드 여부는 {@link #hasChunk}·{@link #getBlockStateIfLoaded} 로 본다).
  */
-class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel,
-        ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel {
+class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel {
     public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
     public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
     public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_end"));
@@ -40,9 +39,6 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** Paper Level#spigotConfig: 이 월드의 Spigot 월드 설정. Furnace 는 spigot.yml 을 읽지 않아 모든 값이 기본값이다. */
     public final org.spigotmc.SpigotWorldConfig spigotConfig;
-
-    /** Paper: 월드의 시간 측정 칸들. 시간 측정은 꺼져 있어(Paper 기본값) 시작·멈춤이 아무 일도 하지 않는다. */
-    public final co.aikar.timings.WorldTimingsHandler timings = new co.aikar.timings.WorldTimingsHandler(this);
 
     private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
 
@@ -75,12 +71,6 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     // (부술 수 없는 블록 칸은 거짓), getBlockState·getBlockStateIfLoaded 는 기록을 먼저 본다. 표시는 월드마다 하나인 평범한 필드라 누가 켰는지 알 수 없다 —
     // Furnace 는 region 스레드가 여럿이므로 전역 스레드(Bukkit 동기 작업 — Paper 의 주 스레드 자리)의 호출에만 적용한다(NmsFeatures#captureAppliesHere —
     // region 스레드의 NMS 쓰기·지형지물 배치는 전역 스레드가 켠 기록에 섞이지 않는다). 기록 표는 동기화된 표다(다른 스레드가 읽을 수 있다).
-
-    /**
-     * 바닐라 profiler 칸(서버 {@code getProfiler} 공급자). 프로파일링을 켜지 않았을 때 바닐라 서버가 돌려주는 것과 같은 {@code InactiveProfiler.INSTANCE}
-     * — Furnace 는 /debug profile 이 없어 늘 꺼진 상태다.
-     */
-    private final java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller> profiler = () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
 
     /** Paper 칸: getBlockRandomPos 가 쓰는 선형 합동 상태(바닐라와 같이 처음 값은 무작위). */
     protected int randValue = net.minecraft.util.RandomSource.create().nextInt();
@@ -152,9 +142,6 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** 바닐라 Level#getRandom. */
     public net.minecraft.util.RandomSource getRandom() { return random; }
 
-    /** 바닐라 1.21.1 Level#getSeaLevel — 상수 63(차원마다 다르지 않다. 서버 jar 로 확인). */
-    public int getSeaLevel() { return 63; }
-
     private volatile net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> dimensionType;
 
     /** 바닐라 dimensionTypeRegistration: 이 월드의 차원 타입(같은 레벨은 같은 손잡이). */
@@ -210,7 +197,10 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** 바닐라 ServerLevel#enabledFeatures: 서버에 켜진 기능 플래그(데이터 팩 구성). 아무 스레드. */
     @Override
-    public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() {
+    public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() { return furnaceEnabledFeatures(); }
+
+    /** 호환 모듈 전용: 서버에 켜진 기능(모든 레벨이 같다) — 레벨 객체를 만드는 도중에도 부를 수 있다. */
+    public static net.minecraft.world.flag.FeatureFlagSet furnaceEnabledFeatures() {
         java.util.List<ResourceLocation> names = new java.util.ArrayList<>();
         for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(ResourceLocation.parse(n));
         return net.minecraft.world.flag.FeatureFlags.REGISTRY.fromNames(names);
@@ -319,7 +309,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     // ------------------------------------------------------------------ 높이·청크(N2a)
 
     @Override
-    public int getMinBuildHeight() { return NmsChunks.bridge().minY(furnace()); }
+    public int getMinY() { return NmsChunks.bridge().minY(furnace()); }
 
     @Override
     public int getHeight() { return NmsChunks.bridge().height(furnace()); }
@@ -348,14 +338,6 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         if (l == null) furnaceEntityLookup = l = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
         return l;
     }
-
-    /** Moonrise CollisionLevel: 가장 낮은 구역 번호(minY >> 4). */
-    @Override
-    public int moonrise$getMinSection() { return getMinSection(); }
-
-    /** Moonrise CollisionLevel: 가장 높은 구역 번호 + 1. */
-    @Override
-    public int moonrise$getMaxSection() { return getMaxSection(); }
 
     /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
     @Override
@@ -465,7 +447,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         if (x < -30_000_000 || z < -30_000_000 || x >= 30_000_000 || z >= 30_000_000) {
             throw new UnsupportedNmsCall("Level#getHeight(outside the world border)", "the answer outside the border (sea level + 1) needs the sea level of the dimension and is not available yet");
         }
-        if (!hasChunk(x >> 4, z >> 4)) return getMinBuildHeight();
+        if (!hasChunk(x >> 4, z >> 4)) return getMinY();
         return getChunk(x >> 4, z >> 4).getHeight(type, x & 15, z & 15) + 1;
     }
 
@@ -540,7 +522,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
                 throw new UnsupportedNmsCall("Level#playSeededSound(except)", "the excluded player is not a connected player");
             ex = cp.furnaceHandle();
         }
-        world.furnaceHandle().playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound.getLocation().toString(),
+        world.furnaceHandle().playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound.location().toString(),
                 org.bukkit.SoundCategory.valueOf(source.name()), volume, pitch), x, y, z, seed, sound.getRange(volume), ex);
     }
 

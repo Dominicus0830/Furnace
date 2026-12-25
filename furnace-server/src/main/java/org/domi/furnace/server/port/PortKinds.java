@@ -178,6 +178,12 @@ public final class PortKinds {
         }
     }
 
+    /** orientation: 이웃 갱신의 방향 — 0 이면 없음, 아니면 번호 + 1. */
+    public static org.domi.furnace.server.block.Orientation orientation(int code) {
+        if (code < 0 || code > 48) throw new IllegalArgumentException("unknown orientation " + code);
+        return code == 0 ? null : org.domi.furnace.server.block.Orientation.fromIndex(code - 1);
+    }
+
     /** enum 반환: 서버 열거형 → 상수 이름(null 은 null). */
     public static String enumName(Enum<?> e) { return e == null ? null : e.name(); }
 

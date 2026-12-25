@@ -47,7 +47,7 @@ public final class NmsEnchantments {
     public static Holder<Enchantment> holder(String id) {
         ResourceLocation rl = ResourceLocation.parse(id);
         if (Furnace.serverOrNull() != null) {
-            var h = registry().getHolder(rl);
+            var h = registry().get(rl);
             if (h.isPresent()) return h.get();
         }
         return new Holder.Reference<>(ResourceKey.create(Registries.ENCHANTMENT, rl), new Enchantment(rl));
@@ -59,10 +59,10 @@ public final class NmsEnchantments {
      */
     public static <T> HolderSet<T> holderSet(Registry<T> registry, ResourceKey<? extends Registry<T>> key, List<String> set) {
         if (set.size() == 1 && set.get(0).startsWith("#")) {
-            return registry.getOrCreateTag(TagKey.create(key, ResourceLocation.parse(set.get(0).substring(1))));
+            return NmsMappedRegistry.tagForRegistration(registry, TagKey.create(key, ResourceLocation.parse(set.get(0).substring(1))));
         }
         List<Holder<T>> out = new ArrayList<>(set.size());
-        for (String id : set) registry.getHolder(ResourceLocation.parse(id)).ifPresent(out::add);
+        for (String id : set) registry.get(ResourceLocation.parse(id)).ifPresent(out::add);
         return HolderSet.direct(out);
     }
 

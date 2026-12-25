@@ -69,14 +69,6 @@ class NmsSpigotWorldConfigTest {
     }
 
     @Test
-    void moonriseCollisionLevelSectionsFollowTheBuildHeight() {
-        ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
-        ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel cl = level;
-        assertEquals(level.getMinBuildHeight() >> 4, cl.moonrise$getMinSection());
-        assertEquals(((level.getMaxBuildHeight() - 1) >> 4) + 1, cl.moonrise$getMaxSection());
-    }
-
-    @Test
     void moonriseTickThreadChecksSeparateTickThreadsFromOthers() {
         ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
         var tt = ca.spottedleaf.moonrise.common.util.TickThread.class;

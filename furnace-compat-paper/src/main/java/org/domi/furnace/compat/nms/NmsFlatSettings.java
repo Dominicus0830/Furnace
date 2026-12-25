@@ -33,7 +33,7 @@ public final class NmsFlatSettings {
         var out = new FlatLevelGeneratorSettings(structures, NmsChunks.biome(from.biome()),
                 FlatLevelGeneratorSettings.createLakesList(RegistryAccess.SERVER.lookupOrThrow(Registries.PLACED_FEATURE)));
         for (var layer : from.layers()) {
-            out.getLayersInfo().add(new FlatLayerInfo(layer.height(), BuiltInRegistries.BLOCK.get(ResourceLocation.parse(layer.block()))));
+            out.getLayersInfo().add(new FlatLayerInfo(layer.height(), BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(layer.block()))));
         }
         if (from.features()) out.setDecoration();
         if (from.lakes()) out.setAddLakes();

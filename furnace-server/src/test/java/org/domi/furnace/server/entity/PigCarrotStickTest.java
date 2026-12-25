@@ -60,5 +60,19 @@ class PigCarrotStickTest {
         ItemUse.useItem(s.level, actor, 0);
         assertEquals("minecraft:fishing_rod", ItemTools.itemName(actor.itemInHand(0)));
         assertEquals(1, actor.itemInHand(0).count());
+        assertEquals(0, ItemTools.damage(actor.itemInHand(0)));
+    }
+
+    /** ItemStack.hurtAndConvertOnBreak: 이름·마법 부여는 낚싯대로 옮겨진다. */
+    @Test
+    void brokenStickKeepsItsComponents() {
+        var s = ride();
+        ItemStack named = ItemTools.with(stick(20), "minecraft:custom_name", "\"당근\"");
+        var actor = new PlayerActor(s.p, named, ItemStack.EMPTY, 0);
+        ItemUse.useItem(s.level, actor, 0);
+        ItemStack rod = actor.itemInHand(0);
+        assertEquals("minecraft:fishing_rod", ItemTools.itemName(rod));
+        assertEquals(ItemTools.component(named, "minecraft:custom_name"), ItemTools.component(rod, "minecraft:custom_name"));
+        assertEquals(java.util.Set.of("minecraft:custom_name"), rod.patch().entries().keySet());
     }
 }

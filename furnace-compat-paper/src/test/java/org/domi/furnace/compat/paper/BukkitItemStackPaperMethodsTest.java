@@ -27,6 +27,8 @@ class BukkitItemStackPaperMethodsTest {
     @BeforeAll
     void start() {
         server = FurnaceTestServer.builder().failFast(false).start();
+        // 1.21.2 부터 수리 재료가 아이템 태그다. 데이터 팩 없는 시험 서버에는 태그가 안 걸려 있다
+        if (org.domi.furnace.server.item.ItemContext.tagSet() == null) org.domi.furnace.server.item.ItemContext.installTags(org.domi.furnace.server.item.ItemContext.gameplayTags());
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
     }
 
@@ -124,15 +126,15 @@ class BukkitItemStackPaperMethodsTest {
     void translationKeysFollowStack() {
         assertEquals("item.minecraft.diamond", new ItemStack(Material.DIAMOND).getTranslationKey());
         assertEquals("block.minecraft.stone", new ItemStack(Material.STONE).translationKey());
-        assertEquals("item.minecraft.potion.effect.empty", new ItemStack(Material.POTION).getTranslationKey());
-        assertEquals("item.minecraft.splash_potion.effect.swiftness",
+        assertEquals("item.minecraft.potion", new ItemStack(Material.POTION).getTranslationKey());
+        assertEquals("item.minecraft.splash_potion",
                 withComponent("minecraft:splash_potion", "minecraft:potion_contents", "{potion:\"minecraft:long_swiftness\"}").getTranslationKey());
-        assertEquals("item.minecraft.tipped_arrow.effect.water",
+        assertEquals("item.minecraft.tipped_arrow",
                 withComponent("minecraft:tipped_arrow", "minecraft:potion_contents", "{potion:\"minecraft:water\"}").getTranslationKey());
-        assertEquals("item.minecraft.lodestone_compass",
+        assertEquals("item.minecraft.compass",
                 withComponent("minecraft:compass", "minecraft:lodestone_tracker", "{tracked:0b}").getTranslationKey());
         assertEquals("item.minecraft.compass", new ItemStack(Material.COMPASS).getTranslationKey());
-        assertEquals("item.minecraft.shield.red", withComponent("minecraft:shield", "minecraft:base_color", "\"red\"").getTranslationKey());
+        assertEquals("item.minecraft.shield", withComponent("minecraft:shield", "minecraft:base_color", "\"red\"").getTranslationKey());
         assertEquals("block.minecraft.air", ItemStack.empty().getTranslationKey());
 
         var unsafe = Bukkit.getUnsafe();
@@ -141,7 +143,7 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals("item.minecraft.diamond", unsafe.getItemTranslationKey(Material.DIAMOND));
         assertNull(unsafe.getBlockTranslationKey(Material.DIAMOND));
         assertEquals("block.minecraft.stone", unsafe.getBlockTranslationKey(Material.STONE));
-        assertEquals("attribute.name.max_health", unsafe.getTranslationKey(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH));
+        assertEquals("attribute.name.max_health", unsafe.getTranslationKey(org.bukkit.attribute.Attribute.MAX_HEALTH));
     }
 
     @Test

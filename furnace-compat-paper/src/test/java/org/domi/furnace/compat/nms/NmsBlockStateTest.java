@@ -153,8 +153,8 @@ class NmsBlockStateTest {
             i++;
         }
         assertEquals(1084, i);
-        assertSame(Blocks.STONE, reg.get(ResourceLocation.withDefaultNamespace("stone")));
-        assertSame(Blocks.AIR, reg.get(ResourceLocation.withDefaultNamespace("no_such_block")), "모르는 이름은 기본값(공기)");
+        assertSame(Blocks.STONE, reg.getValue(ResourceLocation.withDefaultNamespace("stone")));
+        assertSame(Blocks.AIR, reg.getValue(ResourceLocation.withDefaultNamespace("no_such_block")), "모르는 이름은 기본값(공기)");
         assertSame(Blocks.AIR, reg.byId(-5));
         assertTrue(reg.getOptional(ResourceLocation.withDefaultNamespace("no_such_block")).isEmpty());
         assertEquals(ResourceLocation.withDefaultNamespace("stone"), reg.getKey(Blocks.STONE));

@@ -57,7 +57,7 @@ public final class ItemTools {
         if (!(set instanceof String one)) return false;
         if (!one.startsWith("#")) return one.equals(name);
         Integer id = ItemContext.id(registry, name);
-        return id != null && ItemContext.isInTag(registry, one.substring(1), id);
+        return id != null && ItemContext.isInGameplayTag(registry, one.substring(1), id);
     }
 
     /** 컴포넌트 하나를 (정규화해서) 설정한 새 스택 — 값이 아이템 기본값과 같으면 패치에서 빠진다. value null = 지움. */

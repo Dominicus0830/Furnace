@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -47,7 +48,7 @@ public final class ShimControlProbe {
     }
 
     static Mob spawn(EntityType<?> type, double dx) {
-        Mob m = (Mob) type.create(level);
+        Mob m = (Mob) type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) throw new IllegalStateException("not added: " + type);
         return m;
@@ -134,7 +135,7 @@ public final class ShimControlProbe {
                 check(out, "malus after server set", 0.0F, chicken.getPathfindingMalus(lava));
 
                 // Projectile.cachedOwner: 주인 없는 화살은 null, null 쓰기는 받고 다른 엔티티는 거절
-                var arrow = (net.minecraft.world.entity.projectile.Projectile) EntityType.ARROW.create(level);
+                var arrow = (net.minecraft.world.entity.projectile.Projectile) EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
                 arrow.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(arrow, SpawnReason.CUSTOM);
                 check(out, "cachedOwner none", null, FieldRedirects.get$Projectile$cachedOwner(arrow));
@@ -229,7 +230,7 @@ public final class ShimControlProbe {
                 check(out, "breeding love reset B", false, breedB.isInLove());
                 // Animal.finalizeSpawnChildFromBreeding(4 인자·3 인자): 이미 만든 월드 밖 새끼로 통계·쿨다운·사랑 해제·경험치 구슬만(새끼는 넣지 않는다)
                 for (int variant = 3; variant <= 4; variant++) {
-                    var babyShell = (net.minecraft.world.entity.AgeableMob) EntityType.COW.create(level);
+                    var babyShell = (net.minecraft.world.entity.AgeableMob) EntityType.COW.create(level, EntitySpawnReason.COMMAND);
                     breedA.setAge(0);
                     breedB.setAge(0);
                     breedA.setInLoveTime(600);
@@ -317,7 +318,7 @@ public final class ShimControlProbe {
                 check(out, "sensing sight", s.hasLineOfSight(serverMob(parrot)), chicken.getSensing().hasLineOfSight(parrot));
 
                 // PrimedTnt.owner: 주인 없는 TNT 는 null, null 쓰기는 받고 다른 생물은 거절
-                var tnt = (net.minecraft.world.entity.item.PrimedTnt) EntityType.TNT.create(level);
+                var tnt = (net.minecraft.world.entity.item.PrimedTnt) EntityType.TNT.create(level, EntitySpawnReason.COMMAND);
                 tnt.moveTo(at.x() + 7.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(tnt, SpawnReason.CUSTOM);
                 check(out, "tnt owner none", null, FieldRedirects.get$PrimedTnt$owner(tnt));
@@ -330,7 +331,7 @@ public final class ShimControlProbe {
                 }
 
                 // Entity.valid·inWorld: 월드에 넣은 엔티티는 참, 만들기만 한 것은 거짓
-                var fresh = EntityType.CHICKEN.create(level);
+                var fresh = EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
                 check(out, "valid in world", true, FieldRedirects.get$Entity$valid(chicken));
                 check(out, "inWorld in world", true, FieldRedirects.get$Entity$inWorld(chicken));
                 check(out, "valid not added", false, FieldRedirects.get$Entity$valid(fresh));
@@ -349,7 +350,7 @@ public final class ShimControlProbe {
                 }
                 var babyTag = new net.minecraft.nbt.CompoundTag();
                 babyTag.putInt("Age", -24000);
-                var babyChicken = EntityType.CHICKEN.create(level);
+                var babyChicken = EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
                 babyChicken.load(babyTag);
                 var babyDims = FieldRedirects.get$Entity$dimensions(babyChicken);
                 check(out, "baby dimensions width", babyChicken.getBbWidth(), babyDims.width());
@@ -393,7 +394,7 @@ public final class ShimControlProbe {
                 check(out, "clearedEquipmentSlots default", true, FieldRedirects.get$LivingEntity$clearedEquipmentSlots(chicken).isEmpty());
 
                 // Evoker.wololoTarget: 서버 목표 양(처음엔 null, null 쓰기도 통과)
-                var evoker = (net.minecraft.world.entity.monster.Evoker) EntityType.EVOKER.create(level);
+                var evoker = (net.minecraft.world.entity.monster.Evoker) EntityType.EVOKER.create(level, EntitySpawnReason.COMMAND);
                 check(out, "wololoTarget start", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
                 FieldRedirects.set$Evoker$wololoTarget(evoker, null);
                 check(out, "wololoTarget cleared", null, FieldRedirects.get$Evoker$wololoTarget(evoker));
@@ -457,7 +458,7 @@ public final class ShimControlProbe {
                 FieldRedirects.set$Bee$hivePos(beeMob, null);
                 check(out, "hivePos cleared", null, FieldRedirects.get$Bee$hivePos(beeMob));
                 // ItemEntity.thrower·cachedThrower: 던진 사람의 UUID 는 서버 값, 캐시는 그 UUID 로 찾은 엔티티(없으면 null)
-                var itemEnt = (net.minecraft.world.entity.item.ItemEntity) EntityType.ITEM.create(level);
+                var itemEnt = (net.minecraft.world.entity.item.ItemEntity) EntityType.ITEM.create(level, EntitySpawnReason.COMMAND);
                 itemEnt.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(itemEnt, SpawnReason.CUSTOM);
                 check(out, "thrower none", null, FieldRedirects.get$ItemEntity$thrower(itemEnt));
@@ -523,7 +524,7 @@ public final class ShimControlProbe {
                 check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));
 
                 // BlockAttachedEntity.pos: 걸이 엔티티가 걸린 칸(월드 밖에서 태그로 불러온 값), 다른 칸 쓰기는 거절
-                var frame = (net.minecraft.world.entity.decoration.BlockAttachedEntity) EntityType.ITEM_FRAME.create(level);
+                var frame = (net.minecraft.world.entity.decoration.BlockAttachedEntity) EntityType.ITEM_FRAME.create(level, EntitySpawnReason.COMMAND);
                 var frameTag = new net.minecraft.nbt.CompoundTag();
                 frameTag.putInt("TileX", at.x() + 9);
                 frameTag.putInt("TileY", at.y() + 1);
@@ -972,7 +973,7 @@ public final class ShimControlProbe {
                 // 스포너 수레의 getSpawner: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 스포너
                 {
                     var nmsAt = new net.minecraft.core.BlockPos(at.x(), at.y(), at.z());
-                    var cart = (net.minecraft.world.entity.vehicle.MinecartSpawner) EntityType.SPAWNER_MINECART.create(level);
+                    var cart = (net.minecraft.world.entity.vehicle.MinecartSpawner) EntityType.SPAWNER_MINECART.create(level, EntitySpawnReason.COMMAND);
                     var spwn = cart.getSpawner();
                     check(out, "spawner same view", true, spwn == cart.getSpawner());
                     check(out, "spawner default delay", 20, FieldRedirects.get$BaseSpawner$spawnDelay(spwn));
@@ -1116,7 +1117,7 @@ public final class ShimControlProbe {
                 }
                 // 명령 블록 수레의 getCommandBlock: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 수레의 명령 블록
                 {
-                    var mc = (net.minecraft.world.entity.vehicle.MinecartCommandBlock) EntityType.COMMAND_BLOCK_MINECART.create(level);
+                    var mc = (net.minecraft.world.entity.vehicle.MinecartCommandBlock) EntityType.COMMAND_BLOCK_MINECART.create(level, EntitySpawnReason.COMMAND);
                     var ccb = commandBlockOf(mc);
                     check(out, "command cart same view", true, ccb == commandBlockOf(mc));
                     check(out, "command cart default command", "", ccb.getCommand());

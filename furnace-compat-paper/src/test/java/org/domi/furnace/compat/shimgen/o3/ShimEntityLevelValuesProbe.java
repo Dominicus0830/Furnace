@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +81,7 @@ public final class ShimEntityLevelValuesProbe {
         var sounds = (Map<EntityType<?>, SoundEvent>) constant(Class.forName("net.minecraft.world.entity.animal.Parrot"), "MOB_SOUND_MAP");
         check(out, "sounds", 36, sounds.size());
         check(out, "no unknown sound", false, sounds.containsValue(null) || sounds.containsKey(null));
-        check(out, "cave spider", "minecraft:entity.parrot.imitate.spider", sounds.get(EntityType.CAVE_SPIDER).getLocation().toString());
+        check(out, "cave spider", "minecraft:entity.parrot.imitate.spider", sounds.get(EntityType.CAVE_SPIDER).location().toString());
 
         var style = net.minecraft.world.entity.ai.attributes.Attribute.class.getMethod("getStyle", boolean.class);   // 몸통은 전체 껍데기에만 있다
         check(out, "good", ChatFormatting.BLUE, style.invoke(Attributes.MAX_HEALTH.value(), true));
@@ -97,7 +98,7 @@ public final class ShimEntityLevelValuesProbe {
     }
 
     private static LivingEntity spawn(EntityType<?> type) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
         level.addFreshEntity(m, SpawnReason.CUSTOM);
         return (LivingEntity) m;

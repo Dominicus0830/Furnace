@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -125,7 +126,7 @@ class NmsGoalFieldTest {
     /** 서버 목표의 객체 값: 주인 몹은 그 shim, 빈 엔티티 칸은 null, 서버에 없는 이름은 알려 주고 던진다(빈 값으로 답하지 않는다). */
     @Test
     void objectFieldsOfAServerGoalAreReadThroughTheView() {
-        Mob m = (Mob) EntityType.CHICKEN.create(level);
+        Mob m = (Mob) EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         try {
@@ -141,7 +142,7 @@ class NmsGoalFieldTest {
     /** 쥐고 있던 몹 객체는 서버 몹을 따라간다(주인 스레드): 자리·방향은 지금 값, 지우면 지워짐이고 자리는 마지막 값. */
     @Test
     void heldMobObjectFollowsTheServerMob() {
-        Mob m = (Mob) EntityType.CHICKEN.create(level);
+        Mob m = (Mob) EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         on(() -> {
@@ -159,7 +160,7 @@ class NmsGoalFieldTest {
 
     @Test
     void accessorsReadAndWriteTheServerGoalOfAWorldMob() {
-        Mob m = (Mob) EntityType.CHICKEN.create(level);
+        Mob m = (Mob) EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         try {

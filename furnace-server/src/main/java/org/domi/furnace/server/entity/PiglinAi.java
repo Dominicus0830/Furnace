@@ -322,22 +322,20 @@ public final class PiglinAi {
 
     private static boolean isFood(ItemStack stack) { return ItemTags.is(stack, "minecraft:piglin_food"); }
 
-    /** PiglinAi.isWearingGold: 금 방어구를 하나라도 입었다. */
-    public static boolean wearsGoldArmor(Targetable entity) {
+    /** PiglinAi.isWearingSafeArmor: 갑옷 칸에 태그 piglin_safe_armor 가 하나라도 있다. */
+    public static boolean wearsSafeArmor(Targetable entity) {
         if (entity instanceof LivingEntity le) {
             for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
-                if (isGoldArmor(ItemTools.itemName(le.getItemBySlot(slot)))) return true;
+                if (isSafeArmor(le.getItemBySlot(slot))) return true;
             }
         } else if (entity instanceof Player p) {
             var inv = p.inventory();
-            for (int slot = 5; slot <= 8; slot++) if (isGoldArmor(ItemTools.itemName(inv.get(slot)))) return true;
+            for (int slot = 5; slot <= 8; slot++) if (isSafeArmor(inv.get(slot))) return true;
         }
         return false;
     }
 
-    private static boolean isGoldArmor(String n) {
-        return n.startsWith("minecraft:golden_") && (n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots"));
-    }
+    private static boolean isSafeArmor(ItemStack s) { return org.domi.furnace.server.item.ItemTags.is(s, "minecraft:piglin_safe_armor"); }
 
     public static boolean isPlayerHoldingLovedItem(Targetable entity) {
         if (!(entity instanceof Player p)) return false;

@@ -146,11 +146,24 @@ public class ExportTables {
 
     static void paintings(HolderLookup.Provider data, String path) throws IOException {
         Map<String, String> rows = new TreeMap<>();
-        data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h ->
-                rows.put(Vanilla.path(h.key()), h.value().width() + " " + h.value().height()));
+        var ops = data.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h -> {
+            // 제목·작가는 1.21.2 부터 있다. 필드를 바로 부르면 옛 판에서 컴파일되지 않으므로 코덱 출력에서 읽는다
+            var o = net.minecraft.world.entity.decoration.PaintingVariant.DIRECT_CODEC.encodeStart(ops, h.value()).getOrThrow().getAsJsonObject();
+            String text = o.has("title") || o.has("author") ? " " + paintingText(o, "title") + " " + paintingText(o, "author") : "";
+            rows.put(Vanilla.path(h.key()), h.value().width() + " " + h.value().height() + text);
+        });
         try (PrintStream out = open(path)) {
             rows.forEach((k, v) -> out.print(k + " " + v + "\n"));
         }
+    }
+
+    /** 색 하나 + 번역 키 하나인 글을 "색:키" 로, 없으면 "-". 다른 모양이면 표로 옮길 수 없으므로 멈춘다. */
+    private static String paintingText(com.google.gson.JsonObject o, String key) {
+        if (!o.has(key)) return "-";
+        var t = o.getAsJsonObject(key);
+        if (t.size() != 2 || !t.has("color") || !t.has("translate")) throw new IllegalStateException("painting " + key + " has a new shape: " + t);
+        return t.get("color").getAsString() + ":" + t.get("translate").getAsString();
     }
 
     static void biomes(HolderLookup.Provider data, String overworld, String nether, String winterDrop, String temperatures, String spawners) throws IOException {

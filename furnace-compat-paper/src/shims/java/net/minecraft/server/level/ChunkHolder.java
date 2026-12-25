@@ -57,11 +57,12 @@ class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.
         throw new UnsupportedOperationException("the server records sent chunks itself (chunk " + pos + ")");
     }
 
-    /** 바닐라: 그 구역의 빛을 이번 틱 끝에 보는 사람들에게 다시 보낸다. 다른 스레드에서 부르면 그 청크의 region 에 맡긴다. */
-    public void sectionLightChanged(net.minecraft.world.level.LightLayer lightType, int y) {
+    /** 바닐라: 그 구역의 빛을 이번 틱 끝에 보는 사람들에게 다시 보낸다. 다른 스레드에서 부르면 그 청크의 region 에 맡긴다. 1.21.2 부터 보낼 것이 생겼는지를 돌려준다. */
+    public boolean sectionLightChanged(net.minecraft.world.level.LightLayer lightType, int y) {
         var w = level.getWorld().furnaceHandle();
         org.domi.furnace.compat.nms.NmsOwner.call(w, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(), "ChunkHolder#sectionLightChanged",
                 () -> org.domi.furnace.compat.nms.NmsChunks.bridge().markLightChangedNow(w, pos.x, y, pos.z, lightType == net.minecraft.world.level.LightLayer.SKY));
+        return moonrise$hasChunkBeenSent();
     }
 
     public final boolean moonrise$hasChunkBeenSent() { return !moonrise$getPlayers(false).isEmpty(); }
@@ -71,7 +72,10 @@ class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.
     // ------------------------------------------------------------------ 바뀐 것 알리기
 
     /** 바닐라: 그 블록이 바뀌었다고 적어 둔다(틱 끝에 보낸다) — 서버의 같은 길({@link ServerChunkCache#blockChanged}). */
-    public void blockChanged(net.minecraft.core.BlockPos pos) { level.getChunkSource().blockChanged(pos); }
+    public boolean blockChanged(net.minecraft.core.BlockPos pos) {
+        level.getChunkSource().blockChanged(pos);
+        return moonrise$hasChunkBeenSent();
+    }
 
     /** 바닐라: 적어 둔 변경을 이 청크를 받는 플레이어에게 보낸다. 서버가 틱마다 스스로 보내므로 할 일이 없다. */
     public void broadcastChanges(LevelChunk chunk) {}

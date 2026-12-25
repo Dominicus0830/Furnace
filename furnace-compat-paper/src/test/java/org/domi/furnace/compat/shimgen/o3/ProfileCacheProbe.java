@@ -51,11 +51,11 @@ public final class ProfileCacheProbe {
             cache.clearExecutor();
             cache.save(false);
 
-            if (ms.getProfiler() != net.minecraft.util.profiling.InactiveProfiler.INSTANCE) out.add("profiler outside /perf must be inactive");
+            if (net.minecraft.util.profiling.Profiler.get() != net.minecraft.util.profiling.InactiveProfiler.INSTANCE) out.add("profiler outside /perf must be inactive");
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "perf start");
             server.tick(2);
             check(out, "recording metrics during /perf", true, ms.isRecordingMetrics());
-            var prof = ms.getProfiler();
+            var prof = net.minecraft.util.profiling.Profiler.get();
             if (prof != org.domi.furnace.compat.nms.NmsPerfProfiler.INSTANCE) out.add("profiler during /perf must record plugin sections");
             prof.push("probe");
             prof.incrementCounter("hits", 2);

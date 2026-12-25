@@ -3,49 +3,40 @@ package net.minecraft.world.entity;
 import java.util.function.Consumer;
 
 /**
- * 몸짓 재생 시각(Mojang 이름, 바닐라 1.21.1 과 같은 동작). 시각은 밀리초(20틱 = 1000), 멈춤은 {@code Long.MAX_VALUE}.
+ * 몸짓 재생 시각(Mojang 이름, 바닐라 1.21.3 과 같은 동작): 시작한 틱만 든다. 멈춤은 {@code Integer.MIN_VALUE}.
  * 종류별 화면 전용 필드({@code => client})가 이것을 든다.
  */
 public class AnimationState {
 
-    private static final long STOPPED = Long.MAX_VALUE;
+    private static final int STOPPED = Integer.MIN_VALUE;
 
-    private long lastTime = STOPPED;
-    private long accumulatedTime;
+    private int startTick = STOPPED;
 
-    public void start(int age) {
-        lastTime = age * 1000L / 20L;
-        accumulatedTime = 0L;
+    public void start(int tick) { startTick = tick; }
+
+    public void startIfStopped(int tick) {
+        if (!isStarted()) start(tick);
     }
 
-    public void startIfStopped(int age) {
-        if (!isStarted()) start(age);
-    }
-
-    public void animateWhen(boolean running, int age) {
-        if (running) startIfStopped(age);
+    public void animateWhen(boolean running, int tick) {
+        if (running) startIfStopped(tick);
         else stop();
     }
 
-    public void stop() { lastTime = STOPPED; }
+    public void stop() { startTick = STOPPED; }
 
     public void ifStarted(Consumer<AnimationState> consumer) {
         if (isStarted()) consumer.accept(this);
     }
 
-    /** ageInTicks 까지 흐른 시간을 배속으로 더한다. */
-    public void updateTime(float ageInTicks, float speed) {
-        if (!isStarted()) return;
-        long now = net.minecraft.util.Mth.lfloor(ageInTicks * 1000.0F / 20.0F);
-        accumulatedTime += (long) ((now - lastTime) * speed);
-        lastTime = now;
-    }
-
     public void fastForward(int ticks, float speed) {
-        if (isStarted()) accumulatedTime += (long) (ticks * 1000 * speed) / 20L;
+        if (isStarted()) startTick -= (int) ((float) ticks * speed);
     }
 
-    public long getAccumulatedTime() { return accumulatedTime; }
+    /** 시작한 뒤 흐른 시간(밀리초, 1틱 = 50). */
+    public long getTimeInMillis(float age) { return (long) ((age - (float) startTick) * 50.0F); }
 
-    public boolean isStarted() { return lastTime != STOPPED; }
+    public boolean isStarted() { return startTick != STOPPED; }
+
+    public void copyFrom(AnimationState other) { startTick = other.startTick; }
 }

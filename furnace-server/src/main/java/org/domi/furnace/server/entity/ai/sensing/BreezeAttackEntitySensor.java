@@ -1,4 +1,4 @@
-// 바닐라 BreezeAttackEntitySensor: 브리즈의 공격 후보 — 24칸 안에서 가장 가까운, 공격할 수 있는 생물 하나.
+// 바닐라 BreezeAttackEntitySensor: 브리즈의 공격 후보 — 따라가기 거리 안에서 가장 가까운, 공격할 수 있는 생물 하나.
 package org.domi.furnace.server.entity.ai.sensing;
 
 import java.util.List;
@@ -25,10 +25,6 @@ public class BreezeAttackEntitySensor extends NearestLivingEntitySensor<Breeze> 
         if (found != null) breeze.getBrain().setMemory(MemoryModuleType.NEAREST_ATTACKABLE, found);
         else breeze.getBrain().eraseMemory(MemoryModuleType.NEAREST_ATTACKABLE);
     }
-
-    @Override protected int radiusXZ() { return 24; }
-
-    @Override protected int radiusY() { return 24; }
 
     @Override
     public Set<MemoryModuleType<?>> requires() {

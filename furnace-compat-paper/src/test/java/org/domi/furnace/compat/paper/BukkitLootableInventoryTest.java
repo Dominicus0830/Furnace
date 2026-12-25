@@ -44,7 +44,7 @@ class BukkitLootableInventoryTest {
     @Test
     void entityContainersKeepRefillRecord() {
         UUID who = UUID.randomUUID();
-        for (EntityType type : new EntityType[] {EntityType.CHEST_MINECART, EntityType.HOPPER_MINECART, EntityType.CHEST_BOAT}) {
+        for (EntityType type : new EntityType[] {EntityType.CHEST_MINECART, EntityType.HOPPER_MINECART, EntityType.OAK_CHEST_BOAT}) {
             Entity e = owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), type));
             try {
                 var inv = (LootableInventory) e;

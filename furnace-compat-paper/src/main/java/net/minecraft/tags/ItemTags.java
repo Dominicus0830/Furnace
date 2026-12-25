@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
 /**
- * 바닐라 아이템 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.1 데이터의 아이템 태그 147개(바닐라 클래스의 TagKey 필드 수와 같다).
+ * 바닐라 아이템 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 데이터의 아이템 태그 171개(바닐라 클래스의 TagKey 필드 수와 같다).
  * 필드 이름은 경로 대문자이고 mineable/x → MINEABLE_WITH_X, enchantable/x → X_ENCHANTABLE, 규칙 밖 이름 둘은 생성기 FIELD_EXCEPTIONS(가정: 필드 이름은 난독화 jar 에 없어 확인하지 못했다).
  * 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -30,6 +30,8 @@ public final class ItemTags {
     public static final TagKey<Item> BOATS = create("boats");
     public static final TagKey<Item> BOOKSHELF_BOOKS = create("bookshelf_books");
     public static final TagKey<Item> BREAKS_DECORATED_POTS = create("breaks_decorated_pots");
+    public static final TagKey<Item> BREWING_FUEL = create("brewing_fuel");
+    public static final TagKey<Item> BUNDLES = create("bundles");
     public static final TagKey<Item> BUTTONS = create("buttons");
     public static final TagKey<Item> CAMEL_FOOD = create("camel_food");
     public static final TagKey<Item> CANDLES = create("candles");
@@ -53,8 +55,10 @@ public final class ItemTags {
     public static final TagKey<Item> DECORATED_POT_INGREDIENTS = create("decorated_pot_ingredients");
     public static final TagKey<Item> DECORATED_POT_SHERDS = create("decorated_pot_sherds");
     public static final TagKey<Item> DIAMOND_ORES = create("diamond_ores");
+    public static final TagKey<Item> DIAMOND_TOOL_MATERIALS = create("diamond_tool_materials");
     public static final TagKey<Item> DIRT = create("dirt");
     public static final TagKey<Item> DOORS = create("doors");
+    public static final TagKey<Item> DUPLICATES_ALLAYS = create("duplicates_allays");
     public static final TagKey<Item> DYEABLE = create("dyeable");
     public static final TagKey<Item> EMERALD_ORES = create("emerald_ores");
     public static final TagKey<Item> ARMOR_ENCHANTABLE = create("enchantable/armor");
@@ -84,8 +88,11 @@ public final class ItemTags {
     public static final TagKey<Item> FOX_FOOD = create("fox_food");
     public static final TagKey<Item> FREEZE_IMMUNE_WEARABLES = create("freeze_immune_wearables");
     public static final TagKey<Item> FROG_FOOD = create("frog_food");
+    public static final TagKey<Item> FURNACE_MINECART_FUEL = create("furnace_minecart_fuel");
+    public static final TagKey<Item> GAZE_DISGUISE_EQUIPMENT = create("gaze_disguise_equipment");
     public static final TagKey<Item> GOAT_FOOD = create("goat_food");
     public static final TagKey<Item> GOLD_ORES = create("gold_ores");
+    public static final TagKey<Item> GOLD_TOOL_MATERIALS = create("gold_tool_materials");
     public static final TagKey<Item> HANGING_SIGNS = create("hanging_signs");
     public static final TagKey<Item> HEAD_ARMOR = create("head_armor");
     public static final TagKey<Item> HOES = create("hoes");
@@ -94,6 +101,7 @@ public final class ItemTags {
     public static final TagKey<Item> HORSE_TEMPT_ITEMS = create("horse_tempt_items");
     public static final TagKey<Item> IGNORED_BY_PIGLIN_BABIES = create("ignored_by_piglin_babies");
     public static final TagKey<Item> IRON_ORES = create("iron_ores");
+    public static final TagKey<Item> IRON_TOOL_MATERIALS = create("iron_tool_materials");
     public static final TagKey<Item> JUNGLE_LOGS = create("jungle_logs");
     public static final TagKey<Item> LAPIS_ORES = create("lapis_ores");
     public static final TagKey<Item> LEAVES = create("leaves");
@@ -104,11 +112,15 @@ public final class ItemTags {
     public static final TagKey<Item> LOGS = create("logs");
     public static final TagKey<Item> LOGS_THAT_BURN = create("logs_that_burn");
     public static final TagKey<Item> MANGROVE_LOGS = create("mangrove_logs");
+    public static final TagKey<Item> MAP_INVISIBILITY_EQUIPMENT = create("map_invisibility_equipment");
     public static final TagKey<Item> MEAT = create("meat");
+    public static final TagKey<Item> NETHERITE_TOOL_MATERIALS = create("netherite_tool_materials");
     public static final TagKey<Item> NON_FLAMMABLE_WOOD = create("non_flammable_wood");
     public static final TagKey<Item> NOTE_BLOCK_TOP_INSTRUMENTS = create("noteblock_top_instruments");
     public static final TagKey<Item> OAK_LOGS = create("oak_logs");
     public static final TagKey<Item> OCELOT_FOOD = create("ocelot_food");
+    public static final TagKey<Item> PALE_OAK_LOGS = create("pale_oak_logs");
+    public static final TagKey<Item> PANDA_EATS_FROM_GROUND = create("panda_eats_from_ground");
     public static final TagKey<Item> PANDA_FOOD = create("panda_food");
     public static final TagKey<Item> PARROT_FOOD = create("parrot_food");
     public static final TagKey<Item> PARROT_POISONOUS_FOOD = create("parrot_poisonous_food");
@@ -117,14 +129,24 @@ public final class ItemTags {
     public static final TagKey<Item> PIGLIN_FOOD = create("piglin_food");
     public static final TagKey<Item> PIGLIN_LOVED = create("piglin_loved");
     public static final TagKey<Item> PIGLIN_REPELLENTS = create("piglin_repellents");
+    public static final TagKey<Item> PIGLIN_SAFE_ARMOR = create("piglin_safe_armor");
     public static final TagKey<Item> PLANKS = create("planks");
     public static final TagKey<Item> RABBIT_FOOD = create("rabbit_food");
     public static final TagKey<Item> RAILS = create("rails");
     public static final TagKey<Item> REDSTONE_ORES = create("redstone_ores");
+    public static final TagKey<Item> REPAIRS_CHAIN_ARMOR = create("repairs_chain_armor");
+    public static final TagKey<Item> REPAIRS_DIAMOND_ARMOR = create("repairs_diamond_armor");
+    public static final TagKey<Item> REPAIRS_GOLD_ARMOR = create("repairs_gold_armor");
+    public static final TagKey<Item> REPAIRS_IRON_ARMOR = create("repairs_iron_armor");
+    public static final TagKey<Item> REPAIRS_LEATHER_ARMOR = create("repairs_leather_armor");
+    public static final TagKey<Item> REPAIRS_NETHERITE_ARMOR = create("repairs_netherite_armor");
+    public static final TagKey<Item> REPAIRS_TURTLE_HELMET = create("repairs_turtle_helmet");
+    public static final TagKey<Item> REPAIRS_WOLF_ARMOR = create("repairs_wolf_armor");
     public static final TagKey<Item> SAND = create("sand");
     public static final TagKey<Item> SAPLINGS = create("saplings");
     public static final TagKey<Item> SHEEP_FOOD = create("sheep_food");
     public static final TagKey<Item> SHOVELS = create("shovels");
+    public static final TagKey<Item> SHULKER_BOXES = create("shulker_boxes");
     public static final TagKey<Item> SIGNS = create("signs");
     public static final TagKey<Item> SKULLS = create("skulls");
     public static final TagKey<Item> SLABS = create("slabs");
@@ -148,6 +170,7 @@ public final class ItemTags {
     public static final TagKey<Item> TRIM_TEMPLATES = create("trim_templates");
     public static final TagKey<Item> TRIMMABLE_ARMOR = create("trimmable_armor");
     public static final TagKey<Item> TURTLE_FOOD = create("turtle_food");
+    public static final TagKey<Item> VILLAGER_PICKS_UP = create("villager_picks_up");
     public static final TagKey<Item> VILLAGER_PLANTABLE_SEEDS = create("villager_plantable_seeds");
     public static final TagKey<Item> WALLS = create("walls");
     public static final TagKey<Item> WARPED_STEMS = create("warped_stems");
@@ -159,6 +182,7 @@ public final class ItemTags {
     public static final TagKey<Item> WOODEN_PRESSURE_PLATES = create("wooden_pressure_plates");
     public static final TagKey<Item> WOODEN_SLABS = create("wooden_slabs");
     public static final TagKey<Item> WOODEN_STAIRS = create("wooden_stairs");
+    public static final TagKey<Item> WOODEN_TOOL_MATERIALS = create("wooden_tool_materials");
     public static final TagKey<Item> WOODEN_TRAPDOORS = create("wooden_trapdoors");
     public static final TagKey<Item> WOOL = create("wool");
     public static final TagKey<Item> WOOL_CARPETS = create("wool_carpets");

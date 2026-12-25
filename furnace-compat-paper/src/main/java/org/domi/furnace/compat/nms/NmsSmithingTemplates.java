@@ -32,11 +32,6 @@ public final class NmsSmithingTemplates {
 
     public static Component ingredients(Item self) { return text(self, "ingredients", "ingredients", ChatFormatting.BLUE); }
 
-    public static Component upgradeDescription(Item self) {
-        String key = netherite(self) ? "upgrade.minecraft.netherite_upgrade" : "trim_pattern.minecraft." + path(self).substring(0, path(self).length() - TRIM_SUFFIX.length());
-        return Component.translatable(key).withStyle(ChatFormatting.GRAY);
-    }
-
     public static Component baseSlotDescription(Item self) { return text(self, "base_slot_description", "base_slot_description", null); }
 
     public static Component additionsSlotDescription(Item self) { return text(self, "additions_slot_description", "additions_slot_description", null); }

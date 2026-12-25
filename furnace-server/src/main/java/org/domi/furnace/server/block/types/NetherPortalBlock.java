@@ -41,10 +41,11 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
             while (B.is(level.getBlockState(p), block)) p = p.below();
             if (level instanceof ChunkLevel cl
                     && SpawnPlacements.isValidSpawn(level.getBlockState(p), cl, p, "minecraft:zombified_piglin")) {
-                // EntityType.spawn(level, pos, STRUCTURE): 내려놓기 없음 → 무작위 방향 → finalizeSpawn → 소리 → 탈것째 추가. 쿨다운은 몹에만(1.21.1 바이트코드)
+                // EntityType.spawn(level, pos, STRUCTURE): 내려놓기 없음 → 무작위 방향 → finalizeSpawn → 소리 → 탈것째 추가. 쿨다운은 몹과 그 탈것에
                 Mob mob = cl.spawnMob("minecraft:zombified_piglin", p.above(), false, false, SpawnReason.STRUCTURE, "NETHER_PORTAL");
                 if (mob != null) {
                     mob.setPortalCooldown();
+                    if (mob.vehicle() instanceof Entity ride) ride.setPortalCooldown();
                     mob.fromNetherPortal = true;   // Paper: 포털이 낳은 좀비 피글린
                 }
             }
@@ -76,10 +77,10 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     @Override
     public int getPortalTransitionTime(ChunkLevel level, Entity entity) { return 0; }
 
-    /** 플레이어: max(1, 무적이면 playersNetherPortalCreativeDelay, 아니면 playersNetherPortalDefaultDelay). */
+    /** 플레이어: max(0, 무적이면 playersNetherPortalCreativeDelay, 아니면 playersNetherPortalDefaultDelay). */
     @Override
     public int getPlayerTransitionTime(ChunkLevel level, boolean invulnerable) {
-        return Math.max(1, level.gameRuleInt(invulnerable ? "playersNetherPortalCreativeDelay" : "playersNetherPortalDefaultDelay"));
+        return Math.max(0, level.gameRuleInt(invulnerable ? "playersNetherPortalCreativeDelay" : "playersNetherPortalDefaultDelay"));
     }
 
     /**

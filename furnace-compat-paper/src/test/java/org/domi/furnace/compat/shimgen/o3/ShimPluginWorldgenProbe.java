@@ -121,7 +121,7 @@ public final class ShimPluginWorldgenProbe {
         var engine = NoiseWorldSource.of(((org.domi.furnace.server.plugin.WorldHandle) level.getWorld().furnaceHandle()).handle().worldSource()).structureEngine();
         net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>> key =
                 net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
-        var sets = level.registryAccess().registryOrThrow(key);
+        var sets = level.registryAccess().lookupOrThrow(key);
         check("structure sets", engine.registry().sets().keySet(), sets.keySet().stream().map(Object::toString).collect(java.util.stream.Collectors.toSet()));
         Object state = go(level.getChunkSource(), "getGeneratorState");
         check("one state per level", true, state == go(level.getChunkSource(), "getGeneratorState"));
@@ -163,7 +163,7 @@ public final class ShimPluginWorldgenProbe {
         check("generatorSettings", settings, go(own, "generatorSettings"));
         ChunkGenerator made = make(NoiseBasedChunkGenerator.class, own.getBiomeSource(), settings);
         var random = level.getChunkSource().randomState();
-        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         var structureManager = level.structureManager();
 
         check("sea level", own.getSeaLevel(), made.getSeaLevel());
@@ -207,10 +207,10 @@ public final class ShimPluginWorldgenProbe {
 
     /** 플러그인이 만든 평지 생성기. */
     private static void flatGenerator(ServerLevel level) throws Exception {
-        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         Class<?> settingsType = Class.forName("net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings");
         Class<?> layerType = Class.forName("net.minecraft.world.level.levelgen.flat.FlatLayerInfo");
-        var plains = biomes.getHolder(ResourceLocation.parse("minecraft:plains")).orElseThrow();
+        var plains = biomes.get(ResourceLocation.parse("minecraft:plains")).orElseThrow();
         Object settings = make(settingsType, Optional.empty(), plains, List.of());
         List<Object> layers = go(settings, "getLayersInfo");
         layers.add(make(layerType, 1, Blocks.BEDROCK));
@@ -227,7 +227,7 @@ public final class ShimPluginWorldgenProbe {
         check("flat base height", -59, flat.getBaseHeight(0, 0, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()));
     }
 
-    private static Structure structure(String id) { return NmsWorldgen.structures().get(ResourceLocation.parse(id)); }
+    private static Structure structure(String id) { return NmsWorldgen.structures().getValue(ResourceLocation.parse(id)); }
 
     private static void structures(CraftWorld w, ServerLevel level) throws Exception {
         Structure treasure = structure("minecraft:buried_treasure"), village = structure("minecraft:village_plains"), outpost = structure("minecraft:pillager_outpost");

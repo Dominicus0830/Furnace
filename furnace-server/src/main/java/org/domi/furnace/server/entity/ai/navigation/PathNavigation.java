@@ -35,12 +35,13 @@ public abstract class PathNavigation {
     private int reachRange;
     private float maxVisitedNodesMultiplier = 1.0F;
     private final PathFinder pathFinder;
+    private float requiredPathLength = 16.0F;
     private boolean isStuck;
 
     public PathNavigation(Mob mob, ChunkLevel level) {
         this.mob = mob;
         this.level = level;
-        int maxVisited = (int) Math.floor(mob.attributeValue(Attribute.FOLLOW_RANGE) * 16.0);
+        int maxVisited = (int) Math.floor(mob.attributes().baseValue(Attribute.FOLLOW_RANGE) * 16.0);
         this.pathFinder = createPathFinder(maxVisited);
     }
 
@@ -52,6 +53,15 @@ public abstract class PathNavigation {
     public void setMaxVisitedNodesMultiplier(float m) { maxVisitedNodesMultiplier = m; }
 
     public Pos getTargetPos() { return targetPos; }
+
+    private float getMaxPathLength() { return Math.max((float) mob.attributeValue(Attribute.FOLLOW_RANGE), requiredPathLength); }
+
+    public void setRequiredPathLength(float length) {
+        requiredPathLength = length;
+        updatePathfinderMaxVisitedNodes();
+    }
+
+    public void updatePathfinderMaxVisitedNodes() { pathFinder.setMaxVisitedNodes((int) Math.floor(getMaxPathLength() * 16.0F)); }
 
     protected abstract PathFinder createPathFinder(int maxVisitedNodes);
 
@@ -114,7 +124,7 @@ public abstract class PathNavigation {
     private org.domi.furnace.server.entity.Rider followed;
 
     protected Path createPath(Set<Pos> targets, int range, boolean above, int accuracy) {
-        return createPath(targets, range, above, accuracy, (float) mob.attributeValue(Attribute.FOLLOW_RANGE));
+        return createPath(targets, range, above, accuracy, getMaxPathLength());
     }
 
     protected Path createPath(Set<Pos> targets, int range, boolean above, int accuracy, float followRange) {
@@ -150,6 +160,11 @@ public abstract class PathNavigation {
     }
 
     /** moveTo(Entity, speed) — 살아 있지 않은 엔티티(아이템)가 있는 칸을 향해. 땅 길찾기는 그 칸이 공중이면 아래 바닥으로 맞춘다(createPath 재정의). */
+    /** createPath(Entity, accuracy): 대상 칸까지(범위 16, 위쪽 허용). */
+    public Path createPathToEntity(org.domi.furnace.server.entity.Entity e, int accuracy) {
+        return follow(e, () -> createPath(Set.of(e.blockPosition()), 16, true, accuracy));
+    }
+
     public boolean moveToEntity(org.domi.furnace.server.entity.Entity e, double speed) {
         Path p = follow(e, () -> createPath(e.blockPosition(), 1));
         return p != null && moveTo(p, speed);

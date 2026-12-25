@@ -248,7 +248,12 @@ public final class MobEffect {
         return heals ? -1 : (int) (proximity * (6 << amplifier) + 0.5);
     }
 
-    /** onEffectStarted: 흡수는 시작할 때 흡수량을 올린다. */
+    /** withSoundOnAdded: 없던 효과가 새로 걸릴 때 몸 자리에서 나는 소리. 없으면 null. */
+    public String soundOnAdded() {
+        return this == BAD_OMEN || this == TRIAL_OMEN || this == RAID_OMEN ? "minecraft:event.mob_effect." + name.substring(name.indexOf(':') + 1) : null;
+    }
+
+    /** onEffectStarted: 흡수는 걸 때마다(이미 걸려 있어도) 흡수량을 올린다. */
     public void onEffectStarted(Host h, int amplifier) {
         if (kind == Kind.ABSORPTION) h.setAbsorption(Math.max(h.absorption(), 4 * (1 + amplifier)));
     }

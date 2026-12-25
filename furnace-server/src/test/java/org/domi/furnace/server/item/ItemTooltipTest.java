@@ -89,12 +89,6 @@ class ItemTooltipTest {
         assertEquals("book.byAuthor", key(b.get(1)));
         assertEquals("book.generation.1", key(b.get(2)));
 
-        Map<String, Object> dirt = Map.of("id", "minecraft:dirt", "count", 32);
-        ItemStack bundle = ItemTools.with(stack("minecraft:bundle"), "minecraft:bundle_contents", List.of(dirt));
-        Text full = lines(bundle, NORMAL).get(1);
-        assertEquals("item.minecraft.bundle.fullness", key(full));
-        assertEquals(List.of(32, 64), args(full));
-
         List<Object> slots = new java.util.ArrayList<>();
         for (int i = 0; i < 7; i++) slots.add(Map.of("slot", i, "item", Map.of("id", "minecraft:stone", "count", i + 1)));
         List<Text> box = lines(ItemTools.with(stack("minecraft:shulker_box"), "minecraft:container", slots), NORMAL);
@@ -107,8 +101,11 @@ class ItemTooltipTest {
         assertEquals("item.minecraft.creeper_banner_pattern.desc", key(pattern.get(1)));
         assertEquals(NamedTextColor.YELLOW, pattern.get(0).color());   // uncommon
 
-        List<Text> horn = lines(ItemTools.with(stack("minecraft:goat_horn"), "minecraft:instrument", "minecraft:ponder_goat_horn"), NORMAL);
+        List<Text> horn = lines(ItemTools.with(stack("minecraft:goat_horn"), "minecraft:instrument", Map.of(
+                "sound_event", "minecraft:item.goat_horn.sound.0", "use_duration", 7.0F, "range", 256.0F,
+                "description", Map.of("translate", "instrument.minecraft.ponder_goat_horn"))), NORMAL);
         assertEquals("instrument.minecraft.ponder_goat_horn", key(horn.get(1)));
+        assertEquals(NamedTextColor.GRAY, horn.get(1).color());
 
         List<Text> pot = lines(ItemTools.with(stack("minecraft:decorated_pot"), "minecraft:pot_decorations",
                 List.of("minecraft:brick", "minecraft:brick", "minecraft:brick", "minecraft:angler_pottery_sherd")), NORMAL);
@@ -212,7 +209,19 @@ class ItemTooltipTest {
         assertEquals("color.minecraft.yellow", key(f2.get(2).children().get(1)));
 
         List<Text> t = lines(stack("minecraft:coast_armor_trim_smithing_template"), NORMAL);
-        assertEquals("trim_pattern.minecraft.coast", key(t.get(1)));
+        assertEquals("item.minecraft.smithing_template", key(t.get(1)));
         assertEquals("item.minecraft.smithing_template.armor_trim.ingredients", key(t.get(6).children().get(0)));
+    }
+
+    /** 1.21.3 부터 흉조의 병·수상한 스튜 줄은 아이템이 아니라 컴포넌트가 낸다(부서지지 않음 다음). */
+    @Test
+    void ominousAmplifierAndStewEffectsComeFromComponents() {
+        List<Text> bottle = lines(stack("minecraft:ominous_bottle"), NORMAL);
+        assertEquals("potion.withDuration", key(bottle.get(1)));
+        List<Text> stone = lines(ItemTools.with(stack("minecraft:stone"), "minecraft:ominous_bottle_amplifier", 0), NORMAL);
+        assertEquals(bottle.subList(1, bottle.size()), stone.subList(1, stone.size()));
+        ItemStack stew = ItemTools.with(stack("minecraft:stone"), "minecraft:suspicious_stew_effects", List.of(Map.of("id", "minecraft:poison", "duration", 100)));
+        assertEquals(1, lines(stew, NORMAL).size(), "크리에이티브에서만");
+        assertEquals("potion.withDuration", key(lines(stew, new ItemTooltip.Flag(false, true)).get(1)));
     }
 }

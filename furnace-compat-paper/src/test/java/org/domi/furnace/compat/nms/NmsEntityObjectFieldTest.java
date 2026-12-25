@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -135,8 +136,8 @@ class NmsEntityObjectFieldTest {
 
     @Test
     void typeVehicleAndPassengersFollowTheHandGetters() {
-        Entity horse = EntityType.HORSE.create(level);
-        Entity zombie = EntityType.ZOMBIE.create(level);
+        Entity horse = EntityType.HORSE.create(level, EntitySpawnReason.COMMAND);
+        Entity zombie = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         horse.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         zombie.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(horse, SpawnReason.CUSTOM)));
@@ -158,7 +159,7 @@ class NmsEntityObjectFieldTest {
 
     @Test
     void detachedEntityReadsTypeAndPassengers() {
-        Entity horse = EntityType.HORSE.create(level);
+        Entity horse = EntityType.HORSE.create(level, EntitySpawnReason.COMMAND);
         assertEquals(EntityType.HORSE, call("type", horse));
         assertEquals(java.util.List.of(), call("passengers", horse));
         assertEquals(null, call("vehicle", horse));
@@ -173,7 +174,7 @@ class NmsEntityObjectFieldTest {
 
     @Test
     void loveCauseAndProjectileOwnerReachTheServer() {
-        Entity cow = EntityType.COW.create(level);
+        Entity cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
         cow.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(cow, SpawnReason.CUSTOM)));
         server.tick(1);
@@ -185,7 +186,7 @@ class NmsEntityObjectFieldTest {
         onCall("love", cow, (Object) null);
         assertEquals(null, onCall("love", cow));
         cow.discard();
-        Entity arrow = EntityType.ARROW.create(level);
+        Entity arrow = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
         assertEquals(null, call("owner", arrow));
     }
 }

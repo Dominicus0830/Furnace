@@ -159,9 +159,10 @@ public final class MapItems {
                 MapRenderer.update(t, dimension, p.x(), p.z(), data, data.holding(p));
             }
         }
+        // ServerPlayer.synchronizeSpecialItemUpdates(1.21.3): 지도 아이템이 아니어도 map_id 가 있으면 보낸다(이 지도를 든 사람으로 올라 있을 때만 패킷이 나온다)
         for (int i = 0; i < 41; i++) {
-            ItemStack s = stacks[i];
-            if (s == null) continue;
+            ItemStack s = stacks[i] != null ? stacks[i] : inv.get(PlayerInventory.windowSlot(i));
+            if (s == null || s.isEmpty() || stacks[i] == null && s.patch().isEmpty()) continue;
             Integer id = mapId(s);
             MapData data = id == null ? null : MapStore.get(id);
             if (data == null) continue;

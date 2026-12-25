@@ -64,7 +64,7 @@ class EnderDragon {
                 (org.domi.furnace.api.internal.ChunkInternals.PathValue) furnaceDragonPhaseEdit("EnderDragon#findPath", "findPath", from, null, end));
     }
 
-    private boolean checkWalls(net.minecraft.world.phys.AABB box) {
+    private boolean checkWalls(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.AABB box) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "EnderDragon#checkWalls");
         return (Boolean) furnaceDragonPhaseEdit("EnderDragon#checkWalls", "checkWalls", 0, null, new double[] {box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ});
     }

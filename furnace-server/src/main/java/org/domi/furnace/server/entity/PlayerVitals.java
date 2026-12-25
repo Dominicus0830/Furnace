@@ -858,7 +858,7 @@ public class PlayerVitals {
 
     /** 바닐라 Player.isInvulnerableTo(+ Entity): 무적 플래그(원인이 창조 모드 플레이어면 뚫린다)·게임룰(익사·낙하·불·동결 피해). */
     boolean isInvulnerableTo(DamageType type, Rider causing) {
-        if (player.changingDimension) return true;   // ServerPlayer.isInvulnerableTo: 차원을 옮기는 중
+        if (player.changingDimension && !type.key().equals("minecraft:ender_pearl")) return true;   // ServerPlayer.isInvulnerableTo: 차원을 옮기는 중(진주 피해만 받는다)
         if (invulnerableFlag && !type.bypassesInvulnerability() && !(causing instanceof Player c && c.vitals().instabuild())) return true;
         if (effects.containsKey(MobEffect.FIRE_RESISTANCE) && type.isFire()) return true;   // LivingEntity.hurt: 화염 저항
         if (EnchantEffects.immuneToDamage(player.equipment(EquipmentSlot.FEET), type.key())) return true;   // LivingEntity.isInvulnerableTo: 차가운 걸음
@@ -1539,13 +1539,17 @@ public class PlayerVitals {
     }
 
     /** 플레이어 소유 스레드에서 실행(region 에 붙은 적 없는 시험 플레이어는 바로). 순서는 보존된다. */
-    /** 바닐라 Player.turtleHelmetTick: 거북 등딱지를 쓰고 눈이 물 밖이면 물속 호흡 200틱(입자 없음·아이콘 있음)을 계속 다시 건다. */
+    private static final EquipmentSlot[] EQUIPMENT_SLOTS = EquipmentSlot.values();
+
+    /** 바닐라 Player.turtleHelmetTick: 거북 등딱지를 제 칸(equippable 의 칸)에 두고 눈이 물 밖이면 물속 호흡 200틱(입자 없음·아이콘 있음)을 계속 다시 건다. */
     private void turtleHelmetTick(boolean eyeInWater) {
-        PlayerInventory inv = player.inventory();
-        if (eyeInWater || inv == null) return;
-        ItemStack head = inv.get(PlayerInventory.windowSlot(39));
-        if (head.isEmpty() || !"minecraft:turtle_helmet".equals(org.domi.furnace.server.item.ItemTools.itemName(head))) return;
-        addEffect(new MobEffectInstance(MobEffect.WATER_BREATHING, 200, 0, false, false, true), Cause.TURTLE_HELMET);
+        if (eyeInWater || player.inventory() == null) return;
+        for (EquipmentSlot slot : EQUIPMENT_SLOTS) {
+            ItemStack s = player.equipment(slot);
+            if (s.isEmpty() || !"minecraft:turtle_helmet".equals(org.domi.furnace.server.item.ItemTools.itemName(s)) || org.domi.furnace.server.item.Equippable.slotOf(s) != slot) continue;
+            addEffect(new MobEffectInstance(MobEffect.WATER_BREATHING, 200, 0, false, false, true), Cause.TURTLE_HELMET);
+            return;
+        }
     }
 
     /** 바닐라 ServerPlayer.tellNeutralMobsThatIDied: 죽은 칸에서 가로 32·세로 10칸 안의 중립 몹에게 알린다(화낸 상대면 푼다). */
@@ -1802,20 +1806,18 @@ public class PlayerVitals {
         if (abilities.mayfly && !Boolean.TRUE.equals(flyingFallDamage)) return 0;   // Paper: flyingFallDamage 가 참이면 비행 가능이어도 피해
         // Player.causeFallDamage: 충격 높이 규칙보다 먼저, 잘리지 않은 낙하 거리로(비행 가능이면 안 오른다)
         if (distance >= 2.0f) queueStat("minecraft:fall_one_cm", (int) Math.round((double) distance * 100.0));
-        boolean impulse = false;
-        if (ignoreFallFromImpulse && impulsePos != null) {   // ServerPlayer.causeFallDamage: 충격 높이보다 위에서 내려앉으면 면제, 아니면 그 높이까지만 센다
-            double top = impulsePos[1];
-            tryResetCurrentImpulseContext();
-            if (top < impulseY()) return 0;
-            distance = Math.min(distance, (float) (top - impulseY()));
-            impulse = true;
+        if (ignoreFallFromImpulse && impulsePos != null) {   // 충격 높이까지만 센다 — 그보다 위에 내려앉으면 충격 맥락을 곧바로 지운다
+            distance = Math.min(distance, (float) (impulsePos[1] - impulseY()));
+            if (distance <= 0.0F) resetCurrentImpulseContext();
+            else tryResetCurrentImpulseContext();
         }
+        if (!(distance > 0.0F)) return 0;
         // LivingEntity.calculateFallDamage: ceil((거리 − safe_fall_distance) × 배율 × fall_damage_multiplier) — 점프 강화는 safe_fall_distance 수정자
         double safe = fallAttribute(org.domi.furnace.server.attribute.Attribute.SAFE_FALL_DISTANCE, safeFallBase, safeFallExtra);
         double attrMult = fallAttribute(org.domi.furnace.server.attribute.Attribute.FALL_DAMAGE_MULTIPLIER, fallMultiplierBase, fallMultiplierExtra);
         float over = distance - (float) safe;   // 바닐라: float f = (float) safe_fall_distance; (distance − f) × …
         float dmg = (float) Math.ceil((double) (over * multiplier) * attrMult);
-        if (impulse && dmg > 0) resetCurrentImpulseContext();
+        if (dmg > 0) resetCurrentImpulseContext();
         return dmg;
     }
 
@@ -1831,11 +1833,11 @@ public class PlayerVitals {
         return Math.max(dmg, 0);
     }
 
-    /** -1 = 피해 없음(가루눈). */
+    /** -1 = causeFallDamage 를 부르지 않음(가루눈, 웅크리고 떨어진 슬라임 블록). */
     static float fallMultiplier(String block, boolean sneaking) {
         if (block == null) return 1.0f;
         if (block.equals("minecraft:hay_block") || block.equals("minecraft:honey_block")) return 0.2f;
-        if (block.equals("minecraft:slime_block")) return sneaking ? 1.0f : 0.0f;
+        if (block.equals("minecraft:slime_block")) return sneaking ? -1 : 0.0f;
         if (block.equals("minecraft:powder_snow")) return -1;
         return 1.0f;
     }
@@ -2316,7 +2318,7 @@ public class PlayerVitals {
     public synchronized void setImpulseGraceRaw(int v) { impulseGrace = v; }
 
     private void giveLevelsLocked(int levels) {
-        xpLevel += levels;
+        xpLevel = Math.clamp((long) xpLevel + levels, Integer.MIN_VALUE, Integer.MAX_VALUE);   // IntMath.saturatedAdd
         if (xpLevel < 0) {
             xpLevel = 0;
             xpProgress = 0.0f;
@@ -2641,7 +2643,6 @@ public class PlayerVitals {
             if (existing == null) {
                 effects.put(incoming.effect(), incoming);
                 pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), incoming, true));
-                incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
                 changed = true;
             } else if (override) {
                 existing.update(incoming);
@@ -2651,7 +2652,10 @@ public class PlayerVitals {
                 if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
                 changed = false;
             }
+            incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
         }
+        String sound = existing == null ? incoming.effect().soundOnAdded() : null;
+        if (sound != null && player.currentLevel != null) player.currentLevel.playSound(null, player.x(), player.y(), player.z(), sound, "players", 1.0F, 1.0F);
         flushEffectPackets();
         runPendingEffectHurts();
         if (changed) notifyEffectsChanged(source);

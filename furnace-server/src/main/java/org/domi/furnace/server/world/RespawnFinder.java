@@ -130,11 +130,11 @@ public final class RespawnFinder {
     @FunctionalInterface
     public interface Arrival { void at(ChunkLevel level, TeleportTransition t, boolean worldSpawn, int kind); }
 
-    /** find 뒤 월드 스폰까지 이어 목적지를 정한다(엔드 귀환): arrive 를 목적 region 스레드에서. */
-    public static void travel(World src, Player p, boolean keepAllPlayerData, Arrival arrive) {
+    /** find 뒤 월드 스폰까지 이어 목적지를 정한다(엔드 귀환 — 정박기 충전은 쓰지 않는다): arrive 를 목적 region 스레드에서. */
+    public static void travel(World src, Player p, Arrival arrive) {
         final double selfX = p.x(), selfZ = p.z();   // adjustSpawnLocation 의 보더 판정·블록 문맥은 떠나기 전 플레이어로
         final var self = org.domi.furnace.server.block.CollisionContext.of(p).snapshot();
-        find(src, p, keepAllPlayerData, o -> {
+        find(src, p, true, o -> {   // findRespawnPositionAndUseSpawnBlock(false): 충전을 쓰는 것은 죽어서 되살아날 때뿐이다
             if (o.transition() != null) {
                 arrive.at(o.transition().newLevel(), o.transition(), false, o.kind());
                 return;

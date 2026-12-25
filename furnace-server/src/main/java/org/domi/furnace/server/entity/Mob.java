@@ -298,24 +298,27 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Entity.getFluidJumpThreshold: 눈높이가 0.4 미만이면 0, 아니면 0.4. */
     public double getFluidJumpThreshold() { return dimEye < 0.4 ? 0.0 : 0.4; }
 
-    /** Mob.convertTo(type, keepEquipment): 이 몹 자리에 대신 쓸 새 몹(target)을 위치·아기·무AI·유지 설정을 넘겨 추가하고 자신은 지운다. */
+    /** Mob.convertTo(type, keepEquipment): 이 몹 자리에 대신 쓸 새 몹(target)에게 상태를 넘겨 추가하고 자신은 지운다. */
     public <T extends Mob> T convertTo(T target, boolean keepEquipment) { return convertTo(target, keepEquipment, "DEFAULT"); }
 
     /** convertTo 에 플러그인 CreatureSpawnEvent 의 스폰 이유(CraftBukkit SpawnReason 이름)를 붙인 것. */
     public <T extends Mob> T convertTo(T target, boolean keepEquipment, String spawnReason) {
+        return convertTo(target, keepEquipment, keepEquipment, spawnReason);
+    }
+
+    /** 바닐라 ConversionType.SINGLE: 자리·속도·승객·장비·피격 상태를 옮기고 {@link #copyOnConversion} 을 한다. */
+    public <T extends Mob> T convertTo(T target, boolean keepEquipment, boolean preserveCanPickUpLoot, String spawnReason) {
+        return convertTo(target, keepEquipment, preserveCanPickUpLoot, spawnReason, t -> {});
+    }
+
+    /** afterCopy 는 상태를 옮긴 뒤, 월드에 넣기 전에 돈다(바닐라 convertTo 의 마무리 함수). */
+    public <T extends Mob> T convertTo(T target, boolean keepEquipment, boolean preserveCanPickUpLoot, String spawnReason,
+            java.util.function.Consumer<? super T> afterCopy) {
         if (isRemoved() || target == null) return null;
         target.spawnReason(spawnReason);
         target.moveTo(x(), y(), z(), yRot(), xRot());
-        if (isBaby()) target.setBabyForConversion(true);
-        target.setNoAi(isNoAi());
-        if (hasCustomName()) {   // 바닐라 convertTo: 이름과 이름표 표시, 무적 여부도 넘긴다
-            target.setCustomName(getCustomName());
-            target.setCustomNameVisible(isCustomNameVisible());
-        }
-        if (persistenceRequired) target.persistenceRequired = true;
-        target.setInvulnerable(isInvulnerable());
+        target.setDeltaMovement(vx(), vy(), vz());
         if (keepEquipment) {
-            target.setCanPickUpLoot(canPickUpLoot());
             for (EquipmentSlot slot : EquipmentSlot.values()) {
                 ItemStack item = getItemBySlot(slot);
                 if (!item.isEmpty()) {
@@ -325,8 +328,25 @@ public abstract class Mob extends LivingEntity implements Leashable {
                 }
             }
         }
+        target.fallDistance = fallDistance;
+        target.setFallFlyingFlag(isFallFlyingFlag());
+        target.lastHurtByPlayerTime = lastHurtByPlayerTime;
+        target.hurtTime = hurtTime;
+        target.yBodyRot = yBodyRot;
+        target.setOnGround(onGround());
+        getSleepingPos().ifPresent(target::setSleepingPos);
+        Rider holder = getLeashHolder();
+        copyOnConversion(target, preserveCanPickUpLoot, getTeam());
+        afterCopy.accept(target);
         if (!level.gameEvents().entityTransform(this, target, spawnReason)) return null;   // Paper EntityTransformEvent 취소(장비는 이미 옮겨진 채, Paper 와 같다)
         level.addFreshEntity(target);
+        if (holder != null) target.setLeashedTo(holder, true);
+        if (!passengers().isEmpty()) {   // 첫 승객은 새 몹으로 옮겨 탄다
+            Rider passenger = passengers().get(0);
+            passenger.stopRiding();
+            passenger.setBoardingCooldown(0);
+            passenger.startRiding(target, false);
+        }
         if (isPassenger()) {   // 탄 채로 바뀌면 새 몹이 그 탈것에 탄다
             Rider v = vehicle();
             stopRiding();
@@ -334,6 +354,41 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         return target;
+    }
+
+    /** 바닐라 ConversionType.convertCommon: 바뀐 몹에게 넘기는 것(흡수·효과·나이·이름·태그·팀 등). */
+    void copyOnConversion(Mob target, boolean preserveCanPickUpLoot, org.domi.furnace.server.scores.PlayerTeam team) {
+        target.setAbsorptionAmount(getAbsorptionAmount());
+        for (var effect : java.util.List.copyOf(getActiveEffects())) {
+            target.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(effect), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
+        }
+        if (isBaby()) target.setBabyForConversion(true);
+        if (this instanceof AgeableMob from && target instanceof AgeableMob to) {
+            to.setAge(from.getAge());
+            to.forcedAge = from.forcedAge;
+            to.forcedAgeTimer = from.forcedAgeTimer;
+        }
+        var angryAt = org.domi.furnace.server.entity.ai.brain.MemoryModuleType.ANGRY_AT;
+        if (getBrain() != null && target.getBrain() != null && getBrain().hasMemoryValue(angryAt)) target.getBrain().setMemory(angryAt, getBrain().getMemory(angryAt));
+        if (preserveCanPickUpLoot) target.setCanPickUpLoot(canPickUpLoot());
+        target.setLeftHanded(isLeftHanded());
+        target.setNoAi(isNoAi());
+        if (persistenceRequired) target.persistenceRequired = true;
+        if (hasCustomName()) {
+            target.setCustomName(getCustomName());
+            target.setCustomNameVisible(isCustomNameVisible());
+        }
+        target.setSharedFlagOnFire(isOnFire());
+        target.setInvulnerable(isInvulnerable());
+        target.setNoGravity(isNoGravity());
+        target.portalCooldown = portalCooldown;
+        target.setSilent(isSilent());
+        for (String tag : getTags()) target.addTag(tag);
+        if (team != null) {   // 팀은 바꾸기 전에 잡은 것 — 여럿으로 나뉠 때 옛 몹은 한 번만 빠진다
+            level.scoreboard().addPlayerToTeam(target.uuid().toString(), team);
+            if (getTeam() == team) level.scoreboard().removePlayerFromTeam(uuid().toString(), team);
+        }
+        if (this instanceof Zombie from && from.canBreakDoors() && target instanceof Zombie to) to.setCanBreakDoors(true);
     }
 
     /**
@@ -465,36 +520,38 @@ public abstract class Mob extends LivingEntity implements Leashable {
      * Mob.canReplaceCurrentItem: 든 것(existing)보다 나은 것(candidate)인가. 칼은 칼이 아닌 것을 늘 이기고 칼끼리는 공격력, 방어구는 방어구가 아닌
      * 것을 늘 이기고 방어구끼리는 방어력·강도(벗을 수 없는 저주면 안 바꿈), 도구는 블록을 늘 이기고 도구끼리는 공격력. 같으면 {@link #canReplaceEqualItem}.
      */
-    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing) {
+    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
         if (existing.isEmpty()) return true;
         String cand = ItemTools.itemName(candidate), cur = ItemTools.itemName(existing);
         if (cand.endsWith("_sword")) {
-            return !cur.endsWith("_sword") || betterAttack(candidate, existing);
+            return !cur.endsWith("_sword") || betterAttack(candidate, existing, slot);
         } else if (cand.equals("minecraft:bow") && cur.equals("minecraft:bow") || cand.equals("minecraft:crossbow") && cur.equals("minecraft:crossbow")) {
             return canReplaceEqualItem(candidate, existing);
         } else if (isArmorItem(cand)) {
             if (ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
             if (!isArmorItem(cur)) return true;
-            double d = armorValue(candidate, "minecraft:armor") - armorValue(existing, "minecraft:armor");
-            if (d == 0.0) d = armorValue(candidate, "minecraft:armor_toughness") - armorValue(existing, "minecraft:armor_toughness");
-            return d != 0.0 ? d > 0.0 : canReplaceEqualItem(candidate, existing);
+            double a = approximateAttributeWith(candidate, Attribute.ARMOR, slot), b = approximateAttributeWith(existing, Attribute.ARMOR, slot);
+            if (a != b) return a > b;
+            a = approximateAttributeWith(candidate, Attribute.ARMOR_TOUGHNESS, slot);
+            b = approximateAttributeWith(existing, Attribute.ARMOR_TOUGHNESS, slot);
+            return a != b ? a > b : canReplaceEqualItem(candidate, existing);
         } else if (isDiggerItem(cand)) {
             if (org.domi.furnace.server.block.BlockItems.entry(existing.itemId()) != null) return true;
-            return isDiggerItem(cur) && betterAttack(candidate, existing);
+            return isDiggerItem(cur) && betterAttack(candidate, existing, slot);
         }
         return false;
     }
 
-    private boolean betterAttack(ItemStack candidate, ItemStack existing) {
-        double a = approximateAttackDamageWith(candidate), b = approximateAttackDamageWith(existing);
+    private boolean betterAttack(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
+        double a = approximateAttributeWith(candidate, Attribute.ATTACK_DAMAGE, slot), b = approximateAttributeWith(existing, Attribute.ATTACK_DAMAGE, slot);
         return a != b ? a > b : canReplaceEqualItem(candidate, existing);
     }
 
-    /** ItemAttributeModifiers.compute(공격력 기본값, MAINHAND): 바닐라는 어떤 속성의 수정자인지 가리지 않고 주 손 수정자를 모두 더한다(공격 속도도 들어간다). */
-    private double approximateAttackDamageWith(ItemStack stack) {
-        double base = attributes().baseValue(Attribute.ATTACK_DAMAGE), d = base;
+    /** ItemAttributeModifiers.compute(속성 기본값, 칸): 바닐라는 어떤 속성의 수정자인지 가리지 않고 그 칸의 수정자를 모두 더한다. */
+    private double approximateAttributeWith(ItemStack stack, Attribute attribute, EquipmentSlot slot) {
+        double base = attributes().has(attribute) ? attributes().baseValue(attribute) : 0.0, d = base;
         for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(stack)) {
-            if (!ItemTools.slotGroupMatches(e.slot(), EquipmentSlot.MAINHAND.slotName())) continue;
+            if (!ItemTools.slotGroupMatches(e.slot(), slot.slotName())) continue;
             d += switch (e.operation()) {
                 case "add_multiplied_base" -> e.amount() * base;
                 case "add_multiplied_total" -> e.amount() * d;
@@ -512,12 +569,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** instanceof DiggerItem. */
     private static boolean isDiggerItem(String n) { return n.endsWith("_axe") || n.endsWith("_pickaxe") || n.endsWith("_shovel") || n.endsWith("_hoe"); }
 
-    /** ArmorItem.getDefense·getToughness: 스택의 컴포넌트가 아니라 아이템 종류의 값. */
-    private static double armorValue(ItemStack stack, String attribute) {
-        for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(new ItemStack(stack.itemId(), 1))) if (e.type().equals(attribute)) return e.amount();
-        return 0.0;
-    }
-
     /** Mob.canReplaceEqualItem: 덜 닳았으면 바꾼다(바닐라의 두 번째 조건 "후보만 컴포넌트가 있음"은 모든 아이템이 기본 컴포넌트를 가져 늘 거짓이다). */
     public boolean canReplaceEqualItem(ItemStack candidate, ItemStack existing) { return ItemTools.damage(candidate) < ItemTools.damage(existing); }
 
@@ -528,7 +579,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public ItemStack equipItemIfPossible(ItemStack stack, ItemEntity ie) {
         EquipmentSlot slot = equipmentSlotFor(stack);
         ItemStack current = getItemBySlot(slot);
-        boolean flag = canReplaceCurrentItem(stack, current);
+        boolean flag = canReplaceCurrentItem(stack, current, slot);
         if (slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR && !flag) {
             slot = EquipmentSlot.MAINHAND;
             current = getItemBySlot(slot);
@@ -714,9 +765,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return id == null ? ItemStack.EMPTY : new ItemStack(id, 1);
     }
 
+    private static final java.util.List<EquipmentSlot> EQUIPMENT_POPULATION_ORDER =
+            java.util.List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+
     /**
      * Mob.populateDefaultEquipmentSlots: 0.15 × 특수 배율 확률로 방어구 등급을 정하고(최대 +3 단계, 확률 0.095씩),
-     * 발 → 다리 → 가슴 → 머리 순으로 채운다(난이도 어려움 0.1, 아니면 0.25 확률로 중간에 멈춤).
+     * 머리 → 가슴 → 다리 → 발 순으로 채운다(난이도 어려움 0.1, 아니면 0.25 확률로 중간에 멈춤).
      */
     protected void populateDefaultEquipmentSlots(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
         if (r.nextFloat() < 0.15F * difficulty.specialMultiplier()) {
@@ -726,8 +780,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             if (r.nextFloat() < 0.095F) tier++;
             if (r.nextFloat() < 0.095F) tier++;
             boolean first = true;
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                if (slot.type() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            for (EquipmentSlot slot : EQUIPMENT_POPULATION_ORDER) {
                 ItemStack cur = getItemBySlot(slot);
                 if (!first && r.nextFloat() < stop) break;
                 first = false;
@@ -890,13 +943,16 @@ public abstract class Mob extends LivingEntity implements Leashable {
         ItemStack weapon = getItemBySlot(EquipmentSlot.MAINHAND);
         float damage = (float) attributeValue(Attribute.ATTACK_DAMAGE);
         damage += PlayerMelee.enchantDamageBonus(weapon, t);
-        boolean hurt = t.hurtByMob(new Damage("mob_attack", false, false, false).withWeapon(weapon), damage, this);
+        var source = Damage.of(MaceSmash.damageType(this, weapon, org.domi.furnace.server.entity.damage.DamageType.MOB_ATTACK));
+        damage += MaceSmash.attackDamageBonus(this, weapon);
+        boolean hurt = t.hurtByMob(source.withWeapon(weapon), damage, this);
         if (hurt) {
             float kb = (float) attributeValue(Attribute.ATTACK_KNOCKBACK) + ItemTools.enchantmentLevel(weapon, "minecraft:knockback");
             if (kb > 0.0F) {
                 t.knockback(kb * 0.5F, org.domi.furnace.server.entity.ai.control.Mth.sin(yRot() * (float) (Math.PI / 180.0)), -org.domi.furnace.server.entity.ai.control.Mth.cos(yRot() * (float) (Math.PI / 180.0)), this, "ENTITY_ATTACK");
                 setDeltaMovement(vx() * 0.6, vy(), vz() * 0.6);
             }
+            if (t instanceof LivingEntity || t instanceof Player) MaceSmash.hurtEnemy(this, weapon, t);   // ItemStack.hurtEnemy
             EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시
             PlayerMelee.igniteByWeapon(level, this, t, weapon);
             PlayerMelee.baneSlowness(t, weapon);
@@ -942,6 +998,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public GoalSelector targetSelector() { return targetSelector; }
 
     public int getHeadRotSpeed() { return 10; }
+
+    /** Mob.onAttributeUpdated: 따라가기·유혹 거리가 바뀌면 길찾기 방문 상한을 다시 잡는다. */
+    @Override
+    protected void onAttributeUpdated(Attribute a) {
+        super.onAttributeUpdated(a);
+        if (a == Attribute.FOLLOW_RANGE || a == Attribute.TEMPT_RANGE) getNavigation().updatePathfinderMaxVisitedNodes();
+    }
 
     public int getMaxHeadXRot() { return 40; }
 

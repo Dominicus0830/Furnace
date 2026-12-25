@@ -80,13 +80,14 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
     }
 
     /**
-     * OminousItemSpawner.spawnItem 의 ProjectileItem 경로: asProjectile(level, 위치, 스택, 아래) → shoot(아래, 힘, 흩어짐) → 설정이 정한 이벤트(기본 1002 는 정하지 않은 것).
-     * 아직 월드에 넣지 않은 투사체를 돌려준다. (바닐라는 소유자를 생성기 엔티티로 두지만 생물이 아니라 여기서는 두지 않는다 — 생성기는 같은 틱에 사라진다.)
+     * OminousItemSpawner.spawnItem 의 ProjectileItem 경로: 설정이 정한 이벤트(기본 1002 는 정하지 않은 것) → asProjectile(level, 위치, 스택, 아래) → shoot(아래, 힘, 흩어짐) → 월드에 넣기.
+     * 소유자는 월드에 넣은 뒤 부른 쪽이 정한다.
      */
     Projectile launchDown(ChunkLevel level, double x, double y, double z, org.domi.furnace.server.block.Pos eventPos, ItemStack stack) {
+        if (event != 1002) level.levelEvent(null, event, eventPos, 0);
         Projectile proj = factory.create(level, x, y, z, stack, Dir.DOWN);
         if (shoots) proj.shoot(Dir.DX[Dir.DOWN], Dir.DY[Dir.DOWN], Dir.DZ[Dir.DOWN], power, uncertainty);
-        if (event != 1002) level.levelEvent(null, event, eventPos, 0);
+        proj.spawnInto(level, stack);
         return proj;
     }
 
@@ -125,15 +126,15 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
 
     static Projectile potion(ChunkLevel l, double x, double y, double z, ItemStack s, int d) { return throwable(new ThrownPotion(l, l.nextEntityId()), x, y, z, s); }
 
-    /** FireworkRocketItem: 비스듬히 쏜 로켓. 위치는 가운데 + 방향 × (0.50001 − 너비/2), y 는 높이/2 를 더 뺀다. 힘 0.5·흩어짐 1.0·이벤트 1004. */
+    /** FireworkRocketItem: 비스듬히 쏜 로켓. 위치는 가운데 + 방향 × 0.50001(블록 바로 바깥). 힘 0.5·흩어짐 1.0·이벤트 1004. */
     static final ProjectileDispense FIREWORK = new ProjectileDispense((l, x, y, z, s, d) -> {
         FireworkRocketEntity r = new FireworkRocketEntity(l, l.nextEntityId(), x, y, z, s);
         r.setShotAtAngle(true);
         return r;
     }, src -> {
         int d = src.facing();
-        double h = 0.5000099999997474 - 0.25 / 2.0;
-        return new double[] {src.centerX() + Dir.DX[d] * h, src.centerY() + Dir.DY[d] * h - 0.25 / 2.0, src.centerZ() + Dir.DZ[d] * h};
+        double h = 0.5000099999997474;
+        return new double[] {src.centerX() + Dir.DX[d] * h, src.centerY() + Dir.DY[d] * h, src.centerZ() + Dir.DZ[d] * h};
     }, 1.0F, 0.5F, 1004, true);
 
     private static final Position ONE_BLOCK = s -> s.dispensePosition(1.0, 0.0, 0.0, 0.0);

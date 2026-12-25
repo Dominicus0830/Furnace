@@ -29,7 +29,7 @@ public final class TestGameBoots {
             ctx.lifecycle().register(LifecycleEvents.GAME_REGISTRIES, reg -> {
                 reg.wolfVariant("game:moon", new WolfVariant("game:entity/wolf/moon", "game:entity/wolf/moon_tame",
                         "game:entity/wolf/moon_angry", List.of("minecraft:plains")));
-                reg.paintingVariant("game:big", new PaintingVariant(4, 3, "game:big"));
+                reg.paintingVariant("game:big", new PaintingVariant(4, 3, "game:big", org.domi.furnace.api.text.Text.text("Big"), org.domi.furnace.api.text.Text.text("Dom")));
                 reg.enchantment("game:zap", EnchantmentDefinition.builder(Text.text("Zap"))
                         .supportedItems("#minecraft:enchantable/sword").weight(5).maxLevel(3)
                         .minCost(5, 8).maxCost(55, 8).anvilCost(2).slots("mainhand").build());

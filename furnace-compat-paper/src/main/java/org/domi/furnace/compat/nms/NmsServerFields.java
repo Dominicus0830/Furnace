@@ -293,8 +293,8 @@ public final class NmsServerFields {
         }
     }
 
-    /** {@code MinecraftServer.profiler}: {@code getProfiler()} 와 같은 값(/perf 기록 중이면 플러그인 구간을 보고서에 넣는 프로파일러, 아니면 비활성). */
-    public static net.minecraft.util.profiling.ProfilerFiller profiler(MinecraftServer self) { return self.getProfiler(); }
+    /** {@code MinecraftServer.fuelValues}: 연료 표(바닐라 표를 지금 태그로 처음 물을 때 짠다). */
+    public static net.minecraft.world.level.block.entity.FuelValues fuelValues(MinecraftServer self) { return self.fuelValues(); }
 
     /** 바닐라 ServerLevel.sleepStatus: 그 차원 서버 잠 상태의 보기({@link NmsSleepStatus}, 레벨마다 하나). */
     public static net.minecraft.server.players.SleepStatus levelSleepStatus(ServerLevel self) { return self.furnaceSleepStatus(); }

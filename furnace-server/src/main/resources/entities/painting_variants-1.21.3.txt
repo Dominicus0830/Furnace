@@ -1,50 +1,50 @@
-alban 1 1
-aztec 1 1
-aztec2 1 1
-backyard 3 4
-baroque 2 2
-bomb 1 1
-bouquet 3 3
-burning_skull 4 4
-bust 2 2
-cavebird 3 3
-changing 4 2
-cotan 3 3
-courbet 2 1
-creebet 2 1
-donkey_kong 4 3
-earth 2 2
-endboss 3 3
-fern 3 3
-fighters 4 2
-finding 4 2
-fire 2 2
-graham 1 2
-humble 2 2
-kebab 1 1
-lowmist 4 2
-match 2 2
-meditative 1 1
-orb 4 4
-owlemons 3 3
-passage 4 2
-pigscene 4 4
-plant 1 1
-pointer 4 4
-pond 3 4
-pool 2 1
-prairie_ride 1 2
-sea 2 1
-skeleton 4 3
-skull_and_roses 2 2
-stage 2 2
-sunflowers 3 3
-sunset 2 1
-tides 3 3
-unpacked 4 4
-void 2 2
-wanderer 1 2
-wasteland 1 1
-water 2 2
-wind 2 2
-wither 2 2
+alban 1 1 yellow:painting.minecraft.alban.title gray:painting.minecraft.alban.author
+aztec 1 1 yellow:painting.minecraft.aztec.title gray:painting.minecraft.aztec.author
+aztec2 1 1 yellow:painting.minecraft.aztec2.title gray:painting.minecraft.aztec2.author
+backyard 3 4 yellow:painting.minecraft.backyard.title gray:painting.minecraft.backyard.author
+baroque 2 2 yellow:painting.minecraft.baroque.title gray:painting.minecraft.baroque.author
+bomb 1 1 yellow:painting.minecraft.bomb.title gray:painting.minecraft.bomb.author
+bouquet 3 3 yellow:painting.minecraft.bouquet.title gray:painting.minecraft.bouquet.author
+burning_skull 4 4 yellow:painting.minecraft.burning_skull.title gray:painting.minecraft.burning_skull.author
+bust 2 2 yellow:painting.minecraft.bust.title gray:painting.minecraft.bust.author
+cavebird 3 3 yellow:painting.minecraft.cavebird.title gray:painting.minecraft.cavebird.author
+changing 4 2 yellow:painting.minecraft.changing.title gray:painting.minecraft.changing.author
+cotan 3 3 yellow:painting.minecraft.cotan.title gray:painting.minecraft.cotan.author
+courbet 2 1 yellow:painting.minecraft.courbet.title gray:painting.minecraft.courbet.author
+creebet 2 1 yellow:painting.minecraft.creebet.title gray:painting.minecraft.creebet.author
+donkey_kong 4 3 yellow:painting.minecraft.donkey_kong.title gray:painting.minecraft.donkey_kong.author
+earth 2 2 yellow:painting.minecraft.earth.title -
+endboss 3 3 yellow:painting.minecraft.endboss.title gray:painting.minecraft.endboss.author
+fern 3 3 yellow:painting.minecraft.fern.title gray:painting.minecraft.fern.author
+fighters 4 2 yellow:painting.minecraft.fighters.title gray:painting.minecraft.fighters.author
+finding 4 2 yellow:painting.minecraft.finding.title gray:painting.minecraft.finding.author
+fire 2 2 yellow:painting.minecraft.fire.title -
+graham 1 2 yellow:painting.minecraft.graham.title gray:painting.minecraft.graham.author
+humble 2 2 yellow:painting.minecraft.humble.title gray:painting.minecraft.humble.author
+kebab 1 1 yellow:painting.minecraft.kebab.title gray:painting.minecraft.kebab.author
+lowmist 4 2 yellow:painting.minecraft.lowmist.title gray:painting.minecraft.lowmist.author
+match 2 2 yellow:painting.minecraft.match.title gray:painting.minecraft.match.author
+meditative 1 1 yellow:painting.minecraft.meditative.title gray:painting.minecraft.meditative.author
+orb 4 4 yellow:painting.minecraft.orb.title gray:painting.minecraft.orb.author
+owlemons 3 3 yellow:painting.minecraft.owlemons.title gray:painting.minecraft.owlemons.author
+passage 4 2 yellow:painting.minecraft.passage.title gray:painting.minecraft.passage.author
+pigscene 4 4 yellow:painting.minecraft.pigscene.title gray:painting.minecraft.pigscene.author
+plant 1 1 yellow:painting.minecraft.plant.title gray:painting.minecraft.plant.author
+pointer 4 4 yellow:painting.minecraft.pointer.title gray:painting.minecraft.pointer.author
+pond 3 4 yellow:painting.minecraft.pond.title gray:painting.minecraft.pond.author
+pool 2 1 yellow:painting.minecraft.pool.title gray:painting.minecraft.pool.author
+prairie_ride 1 2 yellow:painting.minecraft.prairie_ride.title gray:painting.minecraft.prairie_ride.author
+sea 2 1 yellow:painting.minecraft.sea.title gray:painting.minecraft.sea.author
+skeleton 4 3 yellow:painting.minecraft.skeleton.title gray:painting.minecraft.skeleton.author
+skull_and_roses 2 2 yellow:painting.minecraft.skull_and_roses.title gray:painting.minecraft.skull_and_roses.author
+stage 2 2 yellow:painting.minecraft.stage.title gray:painting.minecraft.stage.author
+sunflowers 3 3 yellow:painting.minecraft.sunflowers.title gray:painting.minecraft.sunflowers.author
+sunset 2 1 yellow:painting.minecraft.sunset.title gray:painting.minecraft.sunset.author
+tides 3 3 yellow:painting.minecraft.tides.title gray:painting.minecraft.tides.author
+unpacked 4 4 yellow:painting.minecraft.unpacked.title gray:painting.minecraft.unpacked.author
+void 2 2 yellow:painting.minecraft.void.title gray:painting.minecraft.void.author
+wanderer 1 2 yellow:painting.minecraft.wanderer.title gray:painting.minecraft.wanderer.author
+wasteland 1 1 yellow:painting.minecraft.wasteland.title gray:painting.minecraft.wasteland.author
+water 2 2 yellow:painting.minecraft.water.title -
+wind 2 2 yellow:painting.minecraft.wind.title -
+wither 2 2 yellow:painting.minecraft.wither.title -

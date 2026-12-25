@@ -24,8 +24,7 @@ public class PathFinder {
         this.maxVisitedNodes = maxVisitedNodes;
     }
 
-    /** 1.21.3 PathNavigation.updatePathfinderMaxVisitedNodes 가 추적 거리 속성이 바뀔 때 다시 정한다. */
-    public void setMaxVisitedNodes(int maxVisitedNodes) { this.maxVisitedNodes = maxVisitedNodes; }
+    void setMaxVisitedNodes(int maxVisitedNodes) { this.maxVisitedNodes = maxVisitedNodes; }
 
     public Path findPath(ChunkLevel level, Mob mob, Set<Pos> targets, float maxRange, int accuracy, float searchDepthMultiplier) {
         openSet.clear();

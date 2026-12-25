@@ -1,5 +1,5 @@
 // 양동이로 놓은 물이 구역을 무작위 틱 대상으로 만든다(바닐라 LevelChunkSection.setBlockState 의 tickingFluidCount ±1 은 물도 센다) —
-// 바닐라 1.21.1 서버 클래스(LevelChunkSection·recalcBlockCounts)를 직접 돌려 뽑은 정답 열(resources/vanilla/section-ticking-golden.txt)을
+// 바닐라 서버 클래스(LevelChunkSection·recalcBlockCounts)를 직접 돌려 뽑은 정답 열(resources/vanilla/<판>/section-ticking-golden.txt, 추출기 section-ticking)을
 // 칸 쓰기·재계수·전체 비우기 열로 되풀이해 구역 isRandomlyTicking 이 모든 줄에서 같은지 본다. 바닐라 특이점도 그대로다:
 // 적재(recalc)로 만든 구역은 용암 유체만 세므로 물이 있어도 대상이 아니고, 그 구역의 물을 깨면 센 값이 음수가 되어 다시 놓아도 한동안 대상이 아니다.
 package org.domi.furnace.server.world;

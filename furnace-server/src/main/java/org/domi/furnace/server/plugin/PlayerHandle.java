@@ -224,6 +224,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean isSneaking() { return p.sneaking(); }
 
     @Override
+    public int inputKeys() { return p.clientInput(); }
+
+    @Override
     public boolean isSprinting() { return p.sprinting(); }
 
     @Override
@@ -1682,7 +1685,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         RegionFuture<Integer> f = new RegionFuture<>();
         p.runOnOwner(() -> {
             try {
-                f.complete(p.resetRecipes(ids));
+                f.complete(p.resetRecipes(ids, host.core().recipes()));
             } catch (Throwable t) {
                 f.completeExceptionally(t);
             }

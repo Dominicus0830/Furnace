@@ -95,11 +95,11 @@ class NmsAxiomTicksAndWireTest {
         comps.put("minecraft:custom_name", "'\"Hi\"'");
         Object[][] cases = {
             {ItemStack.EMPTY, "00"},
-            {stack("minecraft:diamond", 3, Map.of(), Set.of()), "03a5060000"},
-            {stack("minecraft:stick", 300, Map.of(), Set.of()), "ac02d0060000"},
-            // Paper 는 컴포넌트를 넣은 순서(01 max_stack_size, 03 damage, 05 custom_name)로 쓴다: 01c60603010110030505080002486908.
+            {stack("minecraft:diamond", 3, Map.of(), Set.of()), "03bb060000"},
+            {stack("minecraft:stick", 300, Map.of(), Set.of()), "ac02e6060000"},
+            // Paper 는 컴포넌트를 넣은 순서(01 max_stack_size, 03 damage, 05 custom_name)로 쓴다: 01dc0603010110030505080002486909.
             // Furnace 는 이름 순서(custom_name, damage, max_stack_size)다 — 같은 아이템으로 읽힌다(아래에서 Paper 바이트를 읽어 확인, user-todo 5e-3c-2 ①)
-            {stack("minecraft:diamond_sword", 1, comps, Set.of("minecraft:rarity")), "01c60603010508000248690305011008"},
+            {stack("minecraft:diamond_sword", 1, comps, Set.of("minecraft:rarity")), "01dc0603010508000248690305011009"},
             {stack("minecraft:diamond", 0, Map.of(), Set.of()), "00"},
         };
         for (Object[] c : cases) {
@@ -122,7 +122,7 @@ class NmsAxiomTicksAndWireTest {
                 assertEquals(s.furnaceValue(), ItemStack.STREAM_CODEC.decode(nb).furnaceValue());
             }
         }
-        var paper = buf(io.netty.buffer.ByteBufUtil.decodeHexDump("01c60603010110030505080002486908"));
+        var paper = buf(io.netty.buffer.ByteBufUtil.decodeHexDump("01dc0603010110030505080002486909"));
         assertEquals(((ItemStack) cases[3][0]).furnaceValue(), ItemStack.STREAM_CODEC.decode(paper).furnaceValue(), "Paper 순서 바이트도 같은 아이템");
         assertEquals(0, paper.readableBytes());
         var zero = buf((byte) 0, (byte) 7);
@@ -178,9 +178,9 @@ class NmsAxiomTicksAndWireTest {
             level.setBlock(p, Blocks.WATER.defaultBlockState(), 2 | 16);
         });
         // 빈 유체는 아무것도 하지 않는다
-        run(p, () -> Fluids.EMPTY.defaultFluidState().tick(level, p.east()));
+        run(p, () -> Fluids.EMPTY.defaultFluidState().tick(level, p.east(), level.getBlockState(p.east())));
         assertSame(Blocks.AIR, at(p.east()).getBlock());
-        run(p, () -> Fluids.WATER.defaultFluidState().tick(level, p));
+        run(p, () -> Fluids.WATER.defaultFluidState().tick(level, p, level.getBlockState(p)));
         for (BlockPos n : List.of(p.east(), p.west(), p.north(), p.south())) {
             FluidState f = at(n).getFluidState();
             assertSame(Fluids.FLOWING_WATER, f.getType(), "옆으로 흐른다 " + n);
@@ -188,7 +188,7 @@ class NmsAxiomTicksAndWireTest {
         }
         assertTrue(at(p.east().east()).isAir(), "한 번의 틱은 한 칸만");
         // 주인 region 이 아닌 스레드는 거절
-        assertThrows(ThreadOwnershipException.class, () -> Fluids.WATER.defaultFluidState().tick(level, p));
+        assertThrows(ThreadOwnershipException.class, () -> Fluids.WATER.defaultFluidState().tick(level, p, level.getBlockState(p)));
     }
 
     @Test

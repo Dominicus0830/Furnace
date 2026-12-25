@@ -31,7 +31,7 @@ public class BambooSaplingBlock extends BlockBehavior implements BonemealableBlo
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
         if (!canSurvive(state, level, pos)) return B.defaultState("air");
-        if (dir == Dir.UP && B.is(neighborState, BAMBOO)) level.setBlock(pos, B.defaultState(BAMBOO), 2);
+        if (dir == Dir.UP && B.is(neighborState, BAMBOO)) return B.defaultState(BAMBOO);
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
 

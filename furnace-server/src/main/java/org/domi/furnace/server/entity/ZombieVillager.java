@@ -25,6 +25,8 @@ public class ZombieVillager extends Zombie {
     /** 바닐라 gossips(Tag): 주민 시절 소문 NBT 그대로. */
     private NbtList gossips;
 
+    @Override protected Zombie newReinforcement() { return new ZombieVillager(level, level.nextEntityId()); }
+
     public ZombieVillager(ChunkLevel level, int id) {
         super(EntityType.ZOMBIE_VILLAGER, level, id);
         int[] d = villagerData();
