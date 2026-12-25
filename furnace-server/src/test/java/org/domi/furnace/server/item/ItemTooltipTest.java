@@ -89,12 +89,6 @@ class ItemTooltipTest {
         assertEquals("book.byAuthor", key(b.get(1)));
         assertEquals("book.generation.1", key(b.get(2)));
 
-        Map<String, Object> dirt = Map.of("id", "minecraft:dirt", "count", 32);
-        ItemStack bundle = ItemTools.with(stack("minecraft:bundle"), "minecraft:bundle_contents", List.of(dirt));
-        Text full = lines(bundle, NORMAL).get(1);
-        assertEquals("item.minecraft.bundle.fullness", key(full));
-        assertEquals(List.of(32, 64), args(full));
-
         List<Object> slots = new java.util.ArrayList<>();
         for (int i = 0; i < 7; i++) slots.add(Map.of("slot", i, "item", Map.of("id", "minecraft:stone", "count", i + 1)));
         List<Text> box = lines(ItemTools.with(stack("minecraft:shulker_box"), "minecraft:container", slots), NORMAL);

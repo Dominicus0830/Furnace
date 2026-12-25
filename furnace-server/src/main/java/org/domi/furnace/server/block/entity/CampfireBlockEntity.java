@@ -150,7 +150,7 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
         t.tags().remove("CookingTotalTimes");
         t.tags().remove("Paper.StopCooking");
         t.tags().remove("CustomName");
-        t.tags().remove("Lock");
+        t.tags().remove("lock");
         return t;
     }
 }

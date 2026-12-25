@@ -144,7 +144,10 @@ public final class ItemSupportImpl implements ItemSupport {
         addMarker(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
         add(ItemComponents.DAMAGE_RESISTANT, v -> Val.string(Val.map(v).get("types")), s -> Map.of("types", s));
         addMarker(ItemComponents.INTANGIBLE_PROJECTILE);
-        add(ItemComponents.LOCK, Val::string, s -> s);
+        add(ItemComponents.LOCK, v -> {
+            String name = org.domi.furnace.server.item.LockCode.keyName(v);
+            return name == null ? "" : name;
+        }, s -> org.domi.furnace.server.item.LockCode.named(s).predicate());
         add(ItemComponents.NOTE_BLOCK_SOUND, Val::string, s -> s);
         add(ItemComponents.BASE_COLOR, Val::string, s -> s);
         add(ItemComponents.RECIPES, v -> {

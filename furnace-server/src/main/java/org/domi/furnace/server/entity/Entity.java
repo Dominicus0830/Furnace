@@ -1436,6 +1436,11 @@ public abstract non-sealed class Entity implements Rider {
 
     protected boolean getSharedFlag(int flag) { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << flag) != 0; }
 
+    /** checkSlowFallDistance: 천천히 내려가는 중이면(y 속도 > -0.5) 낙하 거리를 1 까지만 둔다. */
+    protected void checkSlowFallDistance() {
+        if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;
+    }
+
     /** 공유 플래그 바이트 전체(바닐라 DATA_SHARED_FLAGS — 호환 계층의 모습 읽기). */
     public final byte sharedFlagsByte() { return (Byte) entityData.get(DATA_SHARED_FLAGS); }
 
