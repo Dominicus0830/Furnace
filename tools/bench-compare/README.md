@@ -1,6 +1,6 @@
 # Furnace · Paper · Purpur 같은 조건 비교
 
-1.21.1 세 서버(Paper 133·Purpur 2329 는 1.21.1 의 마지막 빌드, Furnace 는 지금 기준 브랜치)를 한 번에 하나씩 띄워 같은 장면을 재고 표로 만든다.
+이 가지의 판(`gradle/minecraft.properties`)으로 세 서버(Paper·Purpur 는 그 판의 마지막 빌드, `run.py` 의 `BUILDS`. Furnace 는 지금 가지)를 한 번에 하나씩 띄워 같은 장면을 재고 표로 만든다.
 표준 라이브러리 파이썬 3, JDK 21(`java`·`jcmd`), node, `taskset`(리눅스). 인터넷은 `setup` 에서만 쓴다(서버 jar·바닐라 jar 내려받기).
 
 ## 실행

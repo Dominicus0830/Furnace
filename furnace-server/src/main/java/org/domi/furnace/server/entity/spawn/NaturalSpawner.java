@@ -395,8 +395,10 @@ public final class NaturalSpawner {
     /**
      * NaturalSpawner.spawnMobsForChunkGeneration: 새로 만든 청크에 동물을 놓는다(청크 좌표·세계 시드로 정한 난수 — 바닐라와 같은 수열).
      * 바이옴은 청크 왼쪽 위 모서리 맨 위 칸(maxBuildHeight - 1), 확률은 바이옴의 creature_spawn_probability.
+     * levelRandom 은 그 청크 생성의 레벨 난수(WorldGenRegion.getRandom — 새끼·기수·털빛 따위를 정한다), 없으면 월드 난수.
      */
-    public static void spawnMobsForChunkGeneration(ChunkLevel level, int cx, int cz, long worldSeed) {
+    public static void spawnMobsForChunkGeneration(ChunkLevel level, int cx, int cz, long worldSeed, RandomSource levelRandom) {
+        final RandomSource regionRandom = levelRandom != null ? levelRandom : level.random();
         int minX = cx * 16, minZ = cz * 16;
         String biome = biomeName(level, new Pos(minX, level.maxBuildHeight() - 1, minZ));   // 바닐라 getMaxBuildHeight() - 1(네더·엔드 255)
         if (biome == null) return;
@@ -425,14 +427,14 @@ public final class NaturalSpawner {
                         double d1 = Math.clamp((double) z, minZ + (double) w, minZ + 16.0 - w);
                         if (!level.noCollision(type.makeBoundingBox(d0, pos.y(), d1))
                                 || !SpawnPlacements.checkSpawnRules(data.type(), level, SpawnReason.CHUNK_GENERATION,
-                                        new Pos((int) Math.floor(d0), pos.y(), (int) Math.floor(d1)), level.random())) {
+                                        new Pos((int) Math.floor(d0), pos.y(), (int) Math.floor(d1)), regionRandom)) {
                             continue;
                         }
                         Mob mob = getMobForSpawn(level, data.type());
                         if (mob == null) continue;
                         mob.moveTo(d0, pos.y(), d1, rnd.nextFloat() * 360.0F, 0.0F);
                         if (mob.checkSpawnRules(level, SpawnReason.CHUNK_GENERATION) && mob.checkSpawnObstruction(level)) {
-                            group = mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), group);
+                            group = mob.finalizeSpawnGroup(regionRandom, level.getCurrentDifficultyAt(mob.blockPosition()), group);
                             level.addFreshEntityWithPassengers(mob.spawnReason("CHUNK_GEN"));
                             placed = true;
                         }
@@ -448,11 +450,18 @@ public final class NaturalSpawner {
         }
     }
 
-    /** NaturalSpawner.getTopNonCollidingPos(오버월드: 천장 없음) + SpawnPlacementType.ON_GROUND.adjustSpawnPosition. 높이 지도는 오셀롯·앵무새만 MOTION_BLOCKING(잎 위). */
+    private static boolean isAir(ChunkLevel level, Pos pos) { return B.isAir(level.getBlockState(pos)); }
+
+    /** NaturalSpawner.getTopNonCollidingPos + SpawnPlacementType.ON_GROUND.adjustSpawnPosition. 높이 지도는 오셀롯·앵무새만 MOTION_BLOCKING(잎 위). */
     private static Pos topNonCollidingPos(ChunkLevel level, String type, int x, int z) {
         boolean leavesCount = type.equals("minecraft:ocelot") || type.equals("minecraft:parrot");
         int y = leavesCount ? level.getMotionBlockingHeight(x, z) : level.getMotionBlockingNoLeavesHeight(x, z);
         Pos pos = new Pos(x, y, z);
+        if (level.dimensionType().hasCeiling()) {   // 네더: 천장 아래 첫 공기까지 내려간 뒤 그 밑의 바닥(용암이면 용암 면)까지
+            do pos = pos.below(); while (!isAir(level, pos));
+            do pos = pos.below(); while (isAir(level, pos) && pos.y() > level.minBuildHeight());
+        }
+        if (SpawnPlacements.typeOf(type) != SpawnPlacements.Type.ON_GROUND) return pos;   // SpawnPlacementType.adjustSpawnPosition 은 땅 위 배치만
         Pos below = pos.below();
         return org.domi.furnace.server.block.Pathfinding.isPathfindable(level.getBlockState(below), 1) ? below : pos;
     }

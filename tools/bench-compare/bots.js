@@ -6,10 +6,14 @@
 const path = require('path');
 const zlib = require('zlib');
 const readline = require('readline');
-const mc = require(path.join(process.env.BOT_MODULES || path.join(__dirname, '..', 'bot-test', 'node_modules'), 'minecraft-protocol'));
+const MODULES = process.env.BOT_MODULES || path.join(__dirname, '..', 'bot-test', 'node_modules');
+const mc = require(path.join(MODULES, 'minecraft-protocol'));
 
 const cfg = JSON.parse(process.argv[2]);
-const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', joinMs = 100 } = cfg;
+const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', joinMs = 100, version = '1.21.1' } = cfg;
+// 청크 패킷 번호는 판마다 다르다
+const MAP_CHUNK = Number(Object.entries(require(path.join(MODULES, 'minecraft-data'))(version).protocol.play.toClient.types.packet[1][0].type[1].mappings).find(e => e[1] === 'map_chunk')[0]);
+const AIR = { onGround: false, flags: { onGround: false, hasHorizontalCollision: false } };   // 1.21.1 은 onGround, 1.21.3 은 flags 를 읽는다
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Number(process.hrtime.bigint()) / 1e6;
 const HEIGHT = new Map();           // 청크 → MOTION_BLOCKING 높이맵 원본(청크 검증·땅 높이)
@@ -63,22 +67,22 @@ function fill(st) {
 function makeBot(i) {
   const g = offset + i, name = 'b' + g;
   const st = { name, g, have: new Set(), x: null, y: 0, z: null, joinAt: now(), fullAt: null, firstChunkAt: null, chunks: 0, seq: 0, sent: new Map(), acks: [], corr: 0, stall: 0, walk: 0, fillSamples: [], kicked: null };
-  const c = mc.createClient({ host: '127.0.0.1', port, username: name, version: '1.21.1', auth: 'offline' });
+  const c = mc.createClient({ host: '127.0.0.1', port, username: name, version, auth: 'offline' });
   st.c = c;
   const patch = () => {      // 청크 본문은 풀지 않는다(봇이 병목이 되지 않게)
     const d = c.deserializer; if (!d || d.__fast) return; d.__fast = true;
     const orig = d.parsePacketBuffer.bind(d);
-    d.parsePacketBuffer = buf => (c.state === 'play' && buf[0] === 0x27)
+    d.parsePacketBuffer = buf => (c.state === 'play' && buf[0] === MAP_CHUNK)
       ? (heightmapOf(buf), { data: { name: 'map_chunk', params: { x: buf.readInt32BE(1), z: buf.readInt32BE(5), size: buf.length } }, metadata: { size: buf.length }, buffer: buf })
       : orig(buf);
   };
   c.on('state', s => { if (s === 'play') setImmediate(patch); });
-  c.on('login', () => { patch(); c.write('settings', { locale: 'en_us', viewDistance, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true }); st.logged = true; });
+  c.on('login', () => { patch(); c.write('settings', { locale: 'en_us', viewDistance, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true, particleStatus: 'all' }); st.logged = true; });
   c.on('position', p => {
-    const f = typeof p.flags === 'number' ? p.flags : 0;
+    const g = p.flags, f = typeof g === 'number' ? g : g ? (g.x ? 1 : 0) | (g.y ? 2 : 0) | (g.z ? 4 : 0) : 0;   // 1.21.3 부터 이름 붙은 깃발
     st.x = (f & 1) ? (st.x || 0) + p.x : p.x; st.y = (f & 2) ? st.y + p.y : p.y; st.z = (f & 4) ? (st.z || 0) + p.z : p.z;
     if (measuring) st.corr++;
-    try { c.write('teleport_confirm', { teleportId: p.teleportId }); c.write('position_look', { x: st.x, y: st.y, z: st.z, yaw: p.yaw, pitch: p.pitch, onGround: false }); } catch (e) { /* 끊긴 봇 */ }
+    try { c.write('teleport_confirm', { teleportId: p.teleportId }); c.write('position_look', { x: st.x, y: st.y, z: st.z, yaw: p.yaw, pitch: p.pitch, ...AIR }); } catch (e) { /* 끊긴 봇 */ }
   });
   c.on('map_chunk', d => { st.have.add(d.x + ',' + d.z); if (!st.firstChunkAt) st.firstChunkAt = now(); if (measuring) { st.chunks++; chunkBytes += d.size || 0; } });
   c.on('unload_chunk', d => st.have.delete(d.chunkX + ',' + d.chunkZ));
@@ -117,7 +121,7 @@ function step() {
       s.y = Math.abs(target - s.y) > 1.5 ? s.y + Math.sign(target - s.y) * 1.5 : target;
       s.x = nx; s.z = nz;
     } else s.stall += dt;
-    try { s.c.write('position', { x: s.x, y: s.y, z: s.z, onGround: false }); } catch (e) { /* 끊긴 봇 */ }
+    try { s.c.write('position', { x: s.x, y: s.y, z: s.z, ...AIR }); } catch (e) { /* 끊긴 봇 */ }
   }
 }
 

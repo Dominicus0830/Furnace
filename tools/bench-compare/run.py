@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Furnace·Paper·Purpur 1.21.1 같은 조건 비교 측정. 표준 라이브러리만 쓴다(리눅스, JDK 21, node).
+"""Furnace·Paper·Purpur 같은 조건 비교 측정(판은 gradle/minecraft.properties). 표준 라이브러리만 쓴다(리눅스, JDK 21, node).
 
   python3 run.py setup  --work DIR --furnace-jar <jar>     # 서버 jar 받기, 첫 기동(내려받기), 기준 월드 만들기
   python3 run.py bench  --work DIR [--scenes a,b] [--reps 3] [--scale 1.0]
@@ -13,12 +13,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BOT_DIR = HERE.parent / 'bot-test'
 SEED, PORT = 20261224, 25590
-DOWNLOADS = {
-    'paper': ('https://fill-data.papermc.io/v1/objects/39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9/paper-1.21.1-133.jar',
-              'sha256', '39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9'),
-    'purpur': ('https://api.purpurmc.org/v2/purpur/1.21.1/2329/download', 'md5', 'dc0026462cac76c869335feb43388a76'),
+PROPS = dict(line.split('=', 1) for line in (HERE.parents[1] / 'gradle' / 'minecraft.properties').read_text().splitlines() if '=' in line and not line.startswith('#'))
+MC, PACK_FORMAT = PROPS['mc.version'], PROPS['mc.packFormat.data']
+# 판마다 마지막 빌드: (Paper 빌드, sha256, Purpur 빌드, md5)
+BUILDS = {
+    '1.21.1': (133, '39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9', 2329, 'dc0026462cac76c869335feb43388a76'),
+    '1.21.3': (83, '87e973e1d338e869e7fdbc4b8fadc1579d7bb0246a0e0cf6e5700ace6c8bc17e', 2358, '7212e71081f6e1560d9b09a2aa316a4f'),
 }
-LABEL = {'furnace': 'Furnace', 'paper': 'Paper 1.21.1-133', 'purpur': 'Purpur 1.21.1-2329', 'paper-tuned': 'Paper(청크 일꾼 늘림)'}
+PAPER, PAPER_SHA, PURPUR, PURPUR_MD5 = BUILDS[MC]
+DOWNLOADS = {
+    'paper': (f'https://fill-data.papermc.io/v1/objects/{PAPER_SHA}/paper-{MC}-{PAPER}.jar', 'sha256', PAPER_SHA),
+    'purpur': (f'https://api.purpurmc.org/v2/purpur/{MC}/{PURPUR}/download', 'md5', PURPUR_MD5),
+}
+LABEL = {'furnace': 'Furnace', 'paper': f'Paper {MC}-{PAPER}', 'purpur': f'Purpur {MC}-{PURPUR}', 'paper-tuned': 'Paper(청크 일꾼 늘림)'}
 MASTER_RADIUS = 50          # 기준 월드 반지름(청크)
 ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]|§.')
 CLK = os.sysconf('SC_CLK_TCK')
@@ -185,7 +192,7 @@ class Bots:
         self.parts, offset = [], 0
         for i in range(procs):
             n = count // procs + (1 if i < count % procs else 0)
-            conf = dict(cfg, port=PORT, count=n, offset=offset, total=count, joinMs=cfg.get('joinMs', 100) * procs)
+            conf = dict(cfg, version=MC, port=PORT, count=n, offset=offset, total=count, joinMs=cfg.get('joinMs', 100) * procs)
             offset += n
             errlog = open(rundir / f'bots-{i}.log', 'wb')
             p = subprocess.Popen(['taskset', '-c', args.bot_cpus, 'node', str(HERE / 'bots.js'), json.dumps(conf)], stdin=subprocess.PIPE,
@@ -322,7 +329,7 @@ def make_run(args, server, name, world='new', view=10, datapack=None, extra=None
     if datapack:
         dp = rundir / 'world' / 'datapacks' / 'bench'
         (dp / 'data' / 'bench' / 'function').mkdir(parents=True)
-        (dp / 'pack.mcmeta').write_text('{"pack":{"pack_format":48,"description":"bench"}}')
+        (dp / 'pack.mcmeta').write_text('{"pack":{"pack_format":%s,"description":"bench"}}' % PACK_FORMAT)
         for fname, lines in datapack.items():
             (dp / 'data' / 'bench' / 'function' / f'{fname}.mcfunction').write_text('\n'.join(lines) + '\n')
     return rundir
@@ -927,7 +934,7 @@ def cmd_report(args):
         if current(r):
             rows[(r['scene'], r['server'], r['rep'])] = r       # 다시 잰 판은 뒤의 것
     env = json.loads((work / 'environment.json').read_text())
-    md = ['# Furnace · Paper · Purpur 1.21.1 비교', '', '각 칸은 **중앙값 (최소~최대)** 이다. 실패한 판은 숫자에서 빼고 아래에 적는다.', '',
+    md = [f'# Furnace · Paper · Purpur {MC} 비교', '', '각 칸은 **중앙값 (최소~최대)** 이다. 실패한 판은 숫자에서 빼고 아래에 적는다.', '',
           '## 조건', ''] + [f'- {k}: {v}' for k, v in env.items()]
     md += [f'- 데우기: {", ".join(f"`{n}`" for n in WARMED)} 장면은 차린 뒤 {max(5, TICK_WARMUP * env["scale"]):g}초 돌리고 잰다(모든 서버 똑같이). '
            '나머지 장면은 데우지 않는다.',

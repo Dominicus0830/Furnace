@@ -269,7 +269,7 @@ public final class AnvilWorldSource implements WorldSource {
                     gen.markDirty();
                     gen.newlyCreated(true);
                     // 노이즈 생성기만 청크 생성 때 동물을 놓는다(NoiseBasedChunkGenerator.spawnOriginalMobs — 평지 생성기는 없다, 훅 MOBS)
-                    if (base() instanceof NoiseWorldSource n && n.spawnsOriginalMobs(chunkX, chunkZ)) gen.freshlyGenerated(true);
+                    if (base() instanceof NoiseWorldSource n && n.spawnsOriginalMobs(chunkX, chunkZ)) gen.spawnsOriginalMobs(n.spawnRandom(chunkX, chunkZ));
                     return gen;
                 }, genExecutor);
             });

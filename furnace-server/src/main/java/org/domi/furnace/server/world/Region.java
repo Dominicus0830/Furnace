@@ -942,7 +942,7 @@ public final class Region {
         if (col.freshlyGenerated()) {
             col.freshlyGenerated(false);
             try {
-                org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnMobsForChunkGeneration(level(), cp.x(), cp.z(), level().worldSeed());
+                org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnMobsForChunkGeneration(level(), cp.x(), cp.z(), level().worldSeed(), col.takeSpawnRandom());
             } catch (RuntimeException e) {
                 org.slf4j.LoggerFactory.getLogger(Region.class).warn(Lang.t("world.spawn-generated-failed", cp), e);
             }
@@ -1051,7 +1051,7 @@ public final class Region {
             if (fresh.freshlyGenerated()) {
                 fresh.freshlyGenerated(false);
                 try {
-                    org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnMobsForChunkGeneration(lv, cx, cz, lv.worldSeed());
+                    org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnMobsForChunkGeneration(lv, cx, cz, lv.worldSeed(), fresh.takeSpawnRandom());
                 } catch (RuntimeException e) {
                     org.slf4j.LoggerFactory.getLogger(Region.class).warn(Lang.t("world.spawn-regenerated-failed", cp), e);
                 }
