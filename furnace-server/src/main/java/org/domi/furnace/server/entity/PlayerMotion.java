@@ -138,6 +138,12 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
+    /** 이동 패킷의 옆 막힘 깃발로 덮어쓴다. */
+    void horizontalCollision(boolean horizontal) {
+        horizontalCollision = horizontal;
+        publish();
+    }
+
     /** 마지막 move 의 세로 충돌(주인 스레드 값). */
     public boolean verticalCollision() { return verticalCollision; }
 

@@ -71,6 +71,29 @@ class RegionMoveValidationTest {
         sched.close();
     }
     @Test
+    void clientTickEndWithoutMovementClearsKnownMovement_andKeepsPacketOrder() throws Exception {
+        FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 2);
+        World w = world(sched);
+        Player p = new Player(1, UUID.randomUUID(), "Dom", new ConcurrentEmbeddedChannel());
+        p.publishPosition(0.5, -60, 0.5, 0, 0, true);
+        RegionPos rp = new RegionPos(0, 0);
+        sched.region(rp).execute(() -> w.regionAt(rp).adopt(p)).get();
+        sched.region(rp).execute(() -> w.regionAt(rp).tick()).get();
+
+        // 이동 + 틱 끝: 그 틱의 움직임이 남는다
+        p.pushCheckedMove(new PlayerMoveValidator.Check(true, true, 0.7, -60, 0.5, 0, 0), true);
+        p.pushTickEnd();
+        sched.region(rp).execute(() -> w.regionAt(rp).tick()).get();
+        assertEquals(0.2, p.knownMovement()[0], 1e-9);
+
+        // 이동 없는 틱 끝: 0
+        p.pushTickEnd();
+        sched.region(rp).execute(() -> w.regionAt(rp).tick()).get();
+        assertEquals(0.0, p.knownMovement()[0], 1e-12);
+        sched.close();
+    }
+
+    @Test
     void movePacketQueuedBeforeMountingIsNotRejectedAfterMount() throws Exception {
         // 봇 접속 시험(2026-11-04): 말에 탈 때마다 "moved wrongly" 와 되돌림 텔레포트가 나갔다.
         // 타기 직전에 보낸 걸음 패킷이 탄 뒤 검증되며 탈것 위 자리와 비교된 것 — 바닐라는 탄 동안 위치를 버리고 회전만 받는다.
