@@ -807,9 +807,8 @@ public final class Explosion {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
             if (dx * dx + dy * dy + dz * dz < 4096.0) {
                 double[] kb = hitPlayers.get(p);
-                // 바닐라 ServerLevel.explode: KEEP 이면 clearToBlow() 뒤에 보내 빈 목록. 입자는 small·large 를 그대로 보내고 클라이언트가 고른다
-                p.send(new ExplodePacket(x, y, z, radius, destroy ? new ArrayList<>(toBlow) : new ArrayList<>(), kb == null ? 0 : (float) kb[0], kb == null ? 0 : (float) kb[1],
-                        kb == null ? 0 : (float) kb[2], interaction.ordinal(), smallParticle, largeParticle, sound, soundName, soundFixedRange));
+                // ServerLevel.explode: 입자는 서버가 고른다 — 반경 2 미만이거나 블록을 건드리지 않으면 작은 쪽
+                p.send(new ExplodePacket(x, y, z, kb, radius < 2.0F || interaction == BlockInteraction.KEEP ? smallParticle : largeParticle, sound, soundName, soundFixedRange));
             }
         });
         if (interaction == BlockInteraction.TRIGGER_BLOCK) {

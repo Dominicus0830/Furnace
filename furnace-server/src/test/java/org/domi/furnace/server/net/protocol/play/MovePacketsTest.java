@@ -24,13 +24,18 @@ class MovePacketsTest {
     }
 
     @Test
-    void teleportEntity_writesAbsolute() {
-        TeleportEntity p = new TeleportEntity(5, 10.0, -60.0, 20.0, 90f, 0f, true);
-        assertEquals(0x70, p.id());
+    void entityPositionSync_writesAbsolute() {
+        EntityPositionSync p = new EntityPositionSync(5, 10.0, -60.0, 20.0, 0.25, 0.0, -0.5, 90f, 0f, true);
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_ENTITY_POSITION_SYNC, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));
-        assertEquals(10.0, buf.readDouble());
+        double[] want = {10.0, -60.0, 20.0, 0.25, 0.0, -0.5};
+        for (double v : want) assertEquals(v, buf.readDouble());
+        assertEquals(90f, buf.readFloat());
+        assertEquals(0f, buf.readFloat());
+        assertTrue(buf.readBoolean());
+        assertEquals(0, buf.readableBytes());
         buf.release();
     }
 

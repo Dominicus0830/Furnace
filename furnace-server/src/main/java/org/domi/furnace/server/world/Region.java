@@ -34,7 +34,7 @@ import org.domi.furnace.server.net.protocol.play.RemoveEntities;
 import org.domi.furnace.server.net.protocol.play.SetCenterChunk;
 import org.domi.furnace.server.net.protocol.play.SetHeadRotation;
 import org.domi.furnace.server.net.protocol.play.SpawnEntity;
-import org.domi.furnace.server.net.protocol.play.TeleportEntity;
+import org.domi.furnace.server.net.protocol.play.EntityPositionSync;
 import org.domi.furnace.server.net.protocol.play.UnloadChunk;
 
 public final class Region {
@@ -4864,7 +4864,7 @@ public final class Region {
     private static org.domi.furnace.server.net.protocol.Packet movePacket(EntityView b, double[] last) {
         double ddx = b.x() - last[0], ddy = b.y() - last[1], ddz = b.z() - last[2];
         if (!fitsDelta(ddx) || !fitsDelta(ddy) || !fitsDelta(ddz)) {
-            return new TeleportEntity(b.entityId(), b.x(), b.y(), b.z(), b.yaw(), b.pitch(), b.onGround());
+            return new EntityPositionSync(b.entityId(), b.x(), b.y(), b.z(), 0.0, 0.0, 0.0, b.yaw(), b.pitch(), b.onGround());
         }
         if (ddx != 0 || ddy != 0 || ddz != 0) {
             short sdx = (short) Math.round(ddx * 4096);

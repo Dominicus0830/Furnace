@@ -1,4 +1,4 @@
-// 바닐라 Boat(+ VehicleEntity 의 피해 부분). 1.21.1 은 minecraft:boat 하나에 나무 종류(Type 데이터)를 둔다.
+// 바닐라 AbstractBoat·Boat·Raft(+ VehicleEntity 의 피해 부분). 나무 종류는 엔티티 종류로 갈린다(minecraft:oak_boat …). 뗏목은 앉는 높이만 다르다.
 // 서버 권위가 약하다: 플레이어가 조종하면(isControlledByLocalInstance 거짓) 서버는 속도를 지우고 위치는 move_vehicle·노 상태는 paddle_boat 를 따른다.
 // 비었거나 몹이 조종하면 서버가 floatBoat(상태별 마찰·부력) 뒤 move 한다. controlBoat(입력으로 회전·가속)는 클라이언트 몫이라 서버에 없다.
 package org.domi.furnace.server.entity;
@@ -15,14 +15,14 @@ import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
-@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.vehicle.Boat")
+@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.vehicle.AbstractBoat")
 public class Boat extends Entity implements Leashable, HardCollider, ProjectileSolid {
 
-    /** VehicleEntity: 8 맞은 시간, 9 맞은 방향, 10 피해. Boat: 11 종류, 12·13 왼쪽·오른쪽 노, 14 거품 시간. */
-    public static final int DATA_ID_HURT = EntityDataIds.VehicleEntity_DATA_ID_HURT, DATA_ID_HURTDIR = EntityDataIds.VehicleEntity_DATA_ID_HURTDIR, DATA_ID_DAMAGE = EntityDataIds.VehicleEntity_DATA_ID_DAMAGE, DATA_ID_TYPE = EntityDataIds.Boat_DATA_ID_TYPE, DATA_ID_PADDLE_LEFT = EntityDataIds.Boat_DATA_ID_PADDLE_LEFT,
-            DATA_ID_PADDLE_RIGHT = EntityDataIds.Boat_DATA_ID_PADDLE_RIGHT, DATA_ID_BUBBLE_TIME = EntityDataIds.Boat_DATA_ID_BUBBLE_TIME;
+    /** VehicleEntity: 8 맞은 시간, 9 맞은 방향, 10 피해. AbstractBoat: 11·12 왼쪽·오른쪽 노, 13 거품 시간. */
+    public static final int DATA_ID_HURT = EntityDataIds.VehicleEntity_DATA_ID_HURT, DATA_ID_HURTDIR = EntityDataIds.VehicleEntity_DATA_ID_HURTDIR, DATA_ID_DAMAGE = EntityDataIds.VehicleEntity_DATA_ID_DAMAGE, DATA_ID_PADDLE_LEFT = EntityDataIds.AbstractBoat_DATA_ID_PADDLE_LEFT,
+            DATA_ID_PADDLE_RIGHT = EntityDataIds.AbstractBoat_DATA_ID_PADDLE_RIGHT, DATA_ID_BUBBLE_TIME = EntityDataIds.AbstractBoat_DATA_ID_BUBBLE_TIME;
 
-    /** Boat.Type: 순번이 데이터 값. 판자·아이템 이름. */
+    /** 배를 만드는 나무(등록 이름의 앞부분). 엔티티 종류와 아이템 이름이 같다. */
     public enum Type {
         OAK("oak"), SPRUCE("spruce"), BIRCH("birch"), JUNGLE("jungle"), ACACIA("acacia"), CHERRY("cherry"), DARK_OAK("dark_oak"), MANGROVE("mangrove"),
         BAMBOO("bamboo");
@@ -31,7 +31,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
         Type(String name) { this.name = name; }
 
-        public String planks() { return "minecraft:" + name + "_planks"; }
+        /** 이 나무 배의 엔티티 종류(=아이템) 이름. */
+        public String entityName(boolean chest) { return "minecraft:" + name + (chest ? "_chest" : "") + (this == BAMBOO ? "_raft" : "_boat"); }
 
         /** byName: 없으면 참나무. */
         public static Type byName(String n) {
@@ -40,6 +41,12 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         }
 
         public static Type byId(int id) { return id >= 0 && id < values().length ? values()[id] : OAK; }
+
+        /** 엔티티 종류 이름의 나무(배가 아니면 null). */
+        public static Type ofEntity(String entity, boolean chest) {
+            for (Type t : values()) if (t.entityName(chest).equals(entity)) return t;
+            return null;
+        }
     }
 
     /** Boat.Status. */
@@ -58,10 +65,15 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     private double lastYd;
     private boolean isAboveBubbleColumn, bubbleColumnDirectionIsDown;
 
-    public Boat(ChunkLevel level, int id) { this(EntityType.BOAT, level, id); }
+    private final Type wood;
 
-    protected Boat(EntityType type, ChunkLevel level, int id) {
-        super(type, level, id);
+    public Boat(ChunkLevel level, int id) { this(Type.OAK, level, id); }
+
+    public Boat(Type wood, ChunkLevel level, int id) { this(wood, false, level, id); }
+
+    protected Boat(Type wood, boolean chest, ChunkLevel level, int id) {
+        super(EntityType.boat(wood, chest), level, id);
+        this.wood = wood;
         // blocksBuilding = true
     }
 
@@ -70,7 +82,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         entityData.define(DATA_ID_HURT, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_ID_HURTDIR, SetEntityData.SERIALIZER_INT, 1);
         entityData.define(DATA_ID_DAMAGE, SetEntityData.SERIALIZER_FLOAT, 0.0F);
-        entityData.define(DATA_ID_TYPE, SetEntityData.SERIALIZER_INT, Type.OAK.ordinal());
         entityData.define(DATA_ID_PADDLE_LEFT, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_ID_PADDLE_RIGHT, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_ID_BUBBLE_TIME, SetEntityData.SERIALIZER_INT, 0);
@@ -78,9 +89,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     // ------------------------------------------------------------------ 데이터
 
-    public Type getVariant() { return Type.byId((Integer) entityData.get(DATA_ID_TYPE)); }
-
-    public void setVariant(Type t) { entityData.set(DATA_ID_TYPE, t.ordinal()); }
+    public Type getVariant() { return wood; }
 
     public int getHurtTime() { return (Integer) entityData.get(DATA_ID_HURT); }
 
@@ -131,8 +140,8 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override protected double defaultGravity() { return 0.04; }
 
-    /** getDropItem: 나무 종류별 배(대나무는 뗏목). */
-    public String dropItem() { return "minecraft:" + getVariant().name + (getVariant() == Type.BAMBOO ? "_raft" : "_boat"); }
+    /** getDropItem: 엔티티 종류와 이름이 같은 아이템. */
+    public String dropItem() { return type.name(); }
 
     protected int getMaxPassengers() { return 2; }
 
@@ -558,27 +567,12 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         return false;
     }
 
-    /** checkFallDamage: 땅에 3 넘게 떨어지면 부서져 판자 3·막대 2(땅이 아니면 낙하 거리만 지운다). 물 위가 아니면 떨어진 거리를 센다. */
+    /** checkFallDamage: 땅에 닿으면 낙하 거리를 지운다(떨어져도 부서지지 않는다). 물 위가 아니면 떨어진 거리를 센다. */
     @Override
     protected void checkFallDamage(double dy, boolean ground, int state, Pos pos) {
         lastYd = vy();
         if (isPassenger()) return;
         if (ground) {
-            if (fallDistance > 3.0F) {
-                if (status != Status.ON_LAND) {
-                    resetFallDistance();
-                    return;
-                }
-                causeFallDamage(fallDistance, 1.0F, org.domi.furnace.server.entity.Entity.Damage.FALL);
-                if (!isRemoved()) {
-                    kill();
-                    if (level.gameRule("doEntityDrops")) {
-                        String planks = getVariant().planks().substring(10);
-                        for (int i = 0; i < 3; i++) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", planks), 1));
-                        for (int i = 0; i < 2; i++) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "stick"), 1));
-                    }
-                }
-            }
             resetFallDistance();
         } else if (!Fluids.isWater(level.getFluidState(blockPosition().below())) && dy < 0.0) {
             fallDistance -= (float) dy;
@@ -589,7 +583,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
-        tag.putString("Type", getVariant().name);
         Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? Mob.holderUuid(leashHolder) : leashPending;
         if (leash instanceof java.util.UUID u) {
             NbtCompound c = new NbtCompound();
@@ -602,7 +595,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        if (tag.tags().get("Type") instanceof String s) setVariant(Type.byName(s));
         Object leashNbt = tag.tags().get("leash");
         leashHolder = null;
         leashPending = null;

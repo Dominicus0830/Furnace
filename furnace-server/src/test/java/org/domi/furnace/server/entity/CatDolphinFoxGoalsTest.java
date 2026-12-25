@@ -343,13 +343,13 @@ class CatDolphinFoxGoalsTest {
         var goal = dolphin.goalSelector.getAvailableGoals().stream().map(w -> w.getGoal()).filter(g -> g.getClass().getSimpleName().equals("FollowBoatGoal")).findFirst().orElseThrow();
         assertTrue(goal.isInterruptable());
         assertTrue(goal.requiresUpdateEveryTick());
-        player.setPlayerInput(0, 0, false, false);
+        player.setClientInput(0);
         assertFalse(goal.canUse(), "노를 젓지 않는다");
-        player.setPlayerInput(0, 1, false, false);
+        player.setClientInput(1);
         assertTrue(goal.canUse(), "앞으로 간다");
         goal.start();
         assertTrue(goal.canContinueToUse());
-        player.setPlayerInput(0, 0, false, false);
+        player.setClientInput(0);
         assertFalse(goal.canContinueToUse(), "멈추면 그만");
         goal.stop();
         assertFalse(goal.canContinueToUse());

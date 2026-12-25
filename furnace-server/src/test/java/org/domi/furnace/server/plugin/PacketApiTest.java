@@ -411,12 +411,12 @@ class PacketApiTest {
         host.packets().listen(b, PacketTypes.Clientbound.SYSTEM_CHAT, EventPriority.LOWEST, e -> seen.add("lowest"));
         p.send(new SystemChat(Text.text("hello"), false));
         p.send(new SystemChat(Text.text("secret"), false));
-        p.send(new org.domi.furnace.server.net.protocol.play.SetTime(1, 2));   // 구독 없음 — 그대로
+        p.send(new org.domi.furnace.server.net.protocol.play.SetTime(1, 2, true));   // 구독 없음 — 그대로
         List<byte[]> out = sent(p);
         assertEquals(List.of("lowest", "normal:hello", "monitor:[!] hello", "lowest", "normal:secret", "monitor:secret(x)"), seen);
         assertEquals(2, out.size());
         assertArrayEquals(frame(new SystemChat(Text.text("[!] hello"), false)), out.get(0));
-        assertArrayEquals(frame(new org.domi.furnace.server.net.protocol.play.SetTime(1, 2)), out.get(1));
+        assertArrayEquals(frame(new org.domi.furnace.server.net.protocol.play.SetTime(1, 2, true)), out.get(1));
     }
 
     @Test
@@ -462,7 +462,7 @@ class PacketApiTest {
         EventSubscription s = host.packets().listen(a, PacketTypes.Clientbound.SYSTEM_CHAT, e -> n.incrementAndGet());
         host.packets().listen(b, EventPriority.NORMAL, e -> n.addAndGet(100), PacketTypes.Clientbound.SYSTEM_CHAT, PacketTypes.Clientbound.SET_TIME);
         p.send(new SystemChat(Text.text("1"), false));
-        p.send(new org.domi.furnace.server.net.protocol.play.SetTime(1, 2));
+        p.send(new org.domi.furnace.server.net.protocol.play.SetTime(1, 2, true));
         sent(p);
         assertEquals(201, n.get());
         s.unsubscribe();
@@ -606,7 +606,7 @@ class PacketApiTest {
         Player p = online("P");
         int n = org.domi.furnace.server.entity.Player.BUNDLE_MAX + 10;
         List<org.domi.furnace.server.net.protocol.Packet> list = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) list.add(new org.domi.furnace.server.net.protocol.play.SetTime(i, i));
+        for (int i = 0; i < n; i++) list.add(new org.domi.furnace.server.net.protocol.play.SetTime(i, i, true));
         p.sendBundle(list);
         List<byte[]> out = sent(p);
         int inBundle = 0, bundles = 0, max = 0;
@@ -659,7 +659,7 @@ class PacketApiTest {
             @Override public int id() { return 0x68; }
             @Override public void write(ByteBuf buf) { throw new IllegalStateException("쓰기 실패"); }
         };
-        p.sendBundle(List.of(new org.domi.furnace.server.net.protocol.play.SetTime(1, 1), bad, new org.domi.furnace.server.net.protocol.play.SetTime(2, 2)));
+        p.sendBundle(List.of(new org.domi.furnace.server.net.protocol.play.SetTime(1, 1, true), bad, new org.domi.furnace.server.net.protocol.play.SetTime(2, 2, true)));
         String s;
         try {
             s = shape(sent(p));
@@ -667,7 +667,7 @@ class PacketApiTest {
             s = shape(sent(p));
         }
         assertEquals("", s);
-        p.send(new org.domi.furnace.server.net.protocol.play.SetTime(3, 3));
+        p.send(new org.domi.furnace.server.net.protocol.play.SetTime(3, 3, true));
         assertEquals("p", shape(sent(p)), "연결은 계속 쓸 수 있다");
     }
 

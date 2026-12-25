@@ -130,8 +130,10 @@ public final class Entities {
             case "minecraft:polar_bear" -> new PolarBear(level, level.nextEntityId());
             case "minecraft:mooshroom" -> new Mooshroom(level, level.nextEntityId());
             case "minecraft:sheep" -> new Sheep(level, level.nextEntityId());
-            case "minecraft:boat" -> new Boat(level, level.nextEntityId());
-            case "minecraft:chest_boat" -> new ChestBoat(level, level.nextEntityId());
+            case "minecraft:oak_boat", "minecraft:spruce_boat", "minecraft:birch_boat", "minecraft:jungle_boat", "minecraft:acacia_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:mangrove_boat", "minecraft:bamboo_raft" ->
+                    new Boat(Boat.Type.ofEntity(id, false), level, level.nextEntityId());
+            case "minecraft:oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:birch_chest_boat", "minecraft:jungle_chest_boat", "minecraft:acacia_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:mangrove_chest_boat", "minecraft:bamboo_chest_raft" ->
+                    new ChestBoat(Boat.Type.ofEntity(id, true), level, level.nextEntityId());
             case "minecraft:minecart" -> new Minecart(level, level.nextEntityId());
             case "minecraft:chest_minecart" -> new MinecartChest(level, level.nextEntityId());
             case "minecraft:furnace_minecart" -> new MinecartFurnace(level, level.nextEntityId());
@@ -265,8 +267,10 @@ public final class Entities {
             case "minecraft:polar_bear" -> new PolarBear(level, level.nextEntityId());
             case "minecraft:mooshroom" -> new Mooshroom(level, level.nextEntityId());
             case "minecraft:sheep" -> new Sheep(level, level.nextEntityId());
-            case "minecraft:boat" -> new Boat(level, level.nextEntityId());
-            case "minecraft:chest_boat" -> new ChestBoat(level, level.nextEntityId());
+            case "minecraft:oak_boat", "minecraft:spruce_boat", "minecraft:birch_boat", "minecraft:jungle_boat", "minecraft:acacia_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:mangrove_boat", "minecraft:bamboo_raft" ->
+                    new Boat(Boat.Type.ofEntity(id, false), level, level.nextEntityId());
+            case "minecraft:oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:birch_chest_boat", "minecraft:jungle_chest_boat", "minecraft:acacia_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:mangrove_chest_boat", "minecraft:bamboo_chest_raft" ->
+                    new ChestBoat(Boat.Type.ofEntity(id, true), level, level.nextEntityId());
             case "minecraft:minecart" -> new Minecart(level, level.nextEntityId());
             case "minecraft:chest_minecart" -> new MinecartChest(level, level.nextEntityId());
             case "minecraft:furnace_minecart" -> new MinecartFurnace(level, level.nextEntityId());

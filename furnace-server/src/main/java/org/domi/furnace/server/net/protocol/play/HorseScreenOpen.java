@@ -1,4 +1,4 @@
-// 말 인벤토리 창 열기(clientbound horse_screen_open): 창 번호(부호 없는 바이트)·인벤토리 열 수(VarInt)·말 엔티티 번호(Int).
+// 말 인벤토리 창 열기(clientbound horse_screen_open): 창 번호(VarInt)·인벤토리 열 수(VarInt)·말 엔티티 번호(Int).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -19,7 +19,7 @@ public record HorseScreenOpen(int containerId, int inventoryColumns, int entityI
 
     @Override
     public void write(ByteBuf buf) {
-        buf.writeByte(containerId);
+        Types.writeVarInt(buf, containerId);
         Types.writeVarInt(buf, inventoryColumns);
         buf.writeInt(entityId);
     }

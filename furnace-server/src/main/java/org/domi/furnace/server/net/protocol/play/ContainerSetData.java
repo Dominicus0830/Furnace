@@ -3,6 +3,7 @@ package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.PacketIds;
 
@@ -16,7 +17,7 @@ public record ContainerSetData(int containerId, int id, int value) implements Pa
 
     @Override
     public void write(ByteBuf buf) {
-        buf.writeByte(containerId);
+        Types.writeVarInt(buf, containerId);
         buf.writeShort(id);
         buf.writeShort(value);
     }

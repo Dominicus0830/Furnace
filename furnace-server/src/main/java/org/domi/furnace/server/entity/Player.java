@@ -557,9 +557,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private int boardingCooldown;
     /** Paper Cap Entity Collisions(T-122) — Entity.numCollisions 와 같다(PushScratch 만 쓴다). */
     int numCollisions;
-    /** ServerPlayer.setPlayerInput 이 정하는 xxa·zza·jumping(탄 동안만 바뀐다). */
+    /** 누른 키로 정하는 옆·앞·점프(setClientInput). */
     private volatile float inputXxa, inputZza;
     private volatile boolean inputJumping;
+    private volatile int clientInput;
 
     @Override public Rider vehicle() { return vehicle; }
 
@@ -923,13 +924,23 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         vitals.checkRidingStatistics(x - ox, y - oy, z - oz);
     }
 
-    /** ServerPlayer.setPlayerInput: 탄 동안만 ±1 안의 값을 받고 점프·웅크림을 정한다(IO 스레드). */
-    public void setPlayerInput(float xxa, float zza, boolean jumping, boolean shift) {
-        if (vehicle == null) return;
-        if (xxa >= -1.0F && xxa <= 1.0F) inputXxa = xxa;
-        if (zza >= -1.0F && zza <= 1.0F) inputZza = zza;
-        inputJumping = jumping;
-        sneaking = shift;
+    /**
+     * ServerPlayer.setLastClientInput: 누른 키 비트(1 앞, 2 뒤, 4 왼, 8 오른, 16 점프, 32 웅크림, 64 달리기). 웅크림은 player_command 가 정한다(IO 스레드).
+     * 옆·앞 값은 getLastClientMoveIntent 처럼 마주 보는 두 키가 같으면 0, 왼쪽·앞이 +1.
+     */
+    public void setClientInput(int keys) {
+        clientInput = keys;
+        inputXxa = axis(keys, 4, 8);
+        inputZza = axis(keys, 1, 2);
+        inputJumping = (keys & 16) != 0;
+    }
+
+    /** ServerPlayer.getLastClientInput 의 비트. */
+    public int clientInput() { return clientInput; }
+
+    private static float axis(int keys, int plus, int minus) {
+        boolean p = (keys & plus) != 0, m = (keys & minus) != 0;
+        return p == m ? 0.0F : p ? 1.0F : -1.0F;
     }
 
     public float inputXxa() { return inputXxa; }
@@ -1457,14 +1468,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         // 바닐라 ServerRecipeBook.addRecipes: 레시피마다 recipe_unlocked 를 ADD 패킷보다 먼저
         var adv = advancements;
         if (adv != null) for (var id : added) adv.trigger("minecraft:recipe_unlocked", id);
-        if (!added.isEmpty()) send(recipeBook.packet(org.domi.furnace.server.net.protocol.play.RecipeBookUpdate.ADD, added));
+        // TODO(1.21.3 레시피 묶음): added 가 있으면 recipe_book_add(표시 정보)
         return added.size();
     }
 
     /** 바닐라 ServerPlayer.resetRecipes — 바닐라처럼 잊은 게 없어도 REMOVE 를 보낸다. @return 잊은 수 */
     public int resetRecipes(java.util.Collection<org.domi.furnace.server.data.ResourceId> ids) {
         var removed = recipeBook.removeRecipes(ids);
-        send(recipeBook.packet(org.domi.furnace.server.net.protocol.play.RecipeBookUpdate.REMOVE, removed));
+        // TODO(1.21.3 레시피 묶음): recipe_book_remove(표시 번호)
         return removed.size();
     }
 
@@ -4172,6 +4183,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private final java.util.concurrent.ConcurrentHashMap<Integer, int[]> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();   // 아이템 → {시작, 끝} 틱
     private volatile int cooldownTick;
 
+    /** 대기 묶음 이름. TODO(1.21.3 아이템 묶음): use_cooldown 컴포넌트의 cooldown_group 이 있으면 그 이름(표도 묶음 이름으로 갖는다). */
+    private static String cooldownGroup(int itemId) { return org.domi.furnace.server.item.ItemContext.name("minecraft:item", itemId); }
+
     public boolean isOnCooldown(int itemId) {
         int[] c = cooldowns.get(itemId);
         return c != null && c[1] > cooldownTick;
@@ -4180,7 +4194,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** ItemCooldowns.addCooldown: 그 아이템을 ticks 동안 못 쓰게 하고 클라이언트에 알린다. */
     public void addCooldown(int itemId, int ticks) {
         cooldowns.put(itemId, new int[] {cooldownTick, cooldownTick + ticks});
-        send(new org.domi.furnace.server.net.protocol.play.Cooldown(itemId, ticks));
+        send(new org.domi.furnace.server.net.protocol.play.Cooldown(cooldownGroup(itemId), ticks));
     }
 
     /** Paper getCooldown(Material): 남은 틱(끝 − 지금, 0 미만이면 0). 없으면 0. */
@@ -4211,7 +4225,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** ItemCooldowns.removeCooldown: 지우고(있었든 없었든) 끝났다고 알린다(바닐라 onCooldownEnded 는 늘 불린다). */
     public void removeCooldown(int itemId) {
         cooldowns.remove(itemId);
-        send(new org.domi.furnace.server.net.protocol.play.Cooldown(itemId, 0));
+        send(new org.domi.furnace.server.net.protocol.play.Cooldown(cooldownGroup(itemId), 0));
     }
 
     /** ItemCooldowns.tick: 틱마다 한 칸 가고, 끝난 것은 지우며 끝났다고 알린다. */
@@ -4222,7 +4236,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             var e = it.next();
             if (e.getValue()[1] <= now) {
                 it.remove();
-                send(new org.domi.furnace.server.net.protocol.play.Cooldown(e.getKey(), 0));
+                send(new org.domi.furnace.server.net.protocol.play.Cooldown(cooldownGroup(e.getKey()), 0));
             }
         }
     }

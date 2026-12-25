@@ -56,6 +56,6 @@ public final class PlayerDataReload {
         p.loadShoulders(root);
         ClientResync.heldSlot(p);
         ClientResync.abilities(p);
-        p.send(p.recipeBook().initPacket());
+        p.send(p.recipeBook().settingsPacket());
     }
 }

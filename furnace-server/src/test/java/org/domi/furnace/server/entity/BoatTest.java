@@ -97,7 +97,7 @@ class BoatTest {
         b.setPaddleState(true, false);
         assertTrue(b.getPaddleState(0));
         assertFalse(b.getPaddleState(1));
-        p.setPlayerInput(0, 0, false, true);
+        p.sneaking(true);
         p.rideTick();
         assertNull(p.vehicle(), "웅크리면 내린다");
         assertFalse(b.getPaddleState(0), "조종자가 없으면 노 상태는 꺼진 것으로 본다");
@@ -131,9 +131,8 @@ class BoatTest {
     @Test
     void damageAccumulatesAndBreaks() {
         var level = new BlockPlacementTest.TestLevel();
-        Boat b = new Boat(level, level.nextEntityId());
+        Boat b = new Boat(Boat.Type.BIRCH, level, level.nextEntityId());
         b.moveTo(0.5, -60, 0.5, 0, 0);
-        b.setVariant(Boat.Type.BIRCH);
         level.addFreshEntity(b);
         var dmg = new Entity.Damage("player_attack", false, false, false);
         for (int i = 0; i < 4; i++) assertTrue(b.hurtBy(dmg, 1.0F, null));
@@ -154,7 +153,7 @@ class BoatTest {
     }
 
     @Test
-    void fallOnLandBreaksIntoPlanks() {
+    void fallOnLandDoesNotBreak() {
         var level = new BlockPlacementTest.TestLevel();
         fill(level, -61, "minecraft:stone");
         Boat b = new Boat(level, level.nextEntityId());
@@ -164,21 +163,19 @@ class BoatTest {
         assertEquals(Boat.Status.ON_LAND, b.status());
         b.fallDistance = 5.0F;
         b.checkFallDamage(-0.5, true, level.getBlockState(new Pos(0, -61, 0)), new Pos(0, -61, 0));
-        assertTrue(b.isRemoved());
-        assertEquals(3, count(level, "minecraft:oak_planks"));
-        assertEquals(2, count(level, "minecraft:stick"));
+        assertFalse(b.isRemoved(), "떨어져도 부서지지 않는다");
+        assertEquals(0.0F, b.fallDistance);
     }
 
     @Test
     void saveRoundTripKeepsTypeAndChest() {
         var level = new BlockPlacementTest.TestLevel();
-        ChestBoat cb = new ChestBoat(level, level.nextEntityId());
+        ChestBoat cb = new ChestBoat(Boat.Type.BAMBOO, level, level.nextEntityId());
         cb.moveTo(0.5, -60, 0.5, 0, 0);
-        cb.setVariant(Boat.Type.BAMBOO);
         cb.setItem(3, new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "diamond"), 5));
         var tag = cb.save();
-        assertEquals("minecraft:chest_boat", tag.getString("id"));
-        assertEquals("bamboo", tag.getString("Type"));
+        assertEquals("minecraft:bamboo_chest_raft", tag.getString("id"));
+        assertFalse(tag.tags().containsKey("Type"), "나무는 엔티티 종류가 정한다");
         Entity loaded = Entities.load(level, tag);
         assertInstanceOf(ChestBoat.class, loaded);
         ChestBoat l = (ChestBoat) loaded;

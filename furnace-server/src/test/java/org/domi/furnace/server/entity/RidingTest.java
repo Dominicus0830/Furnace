@@ -232,12 +232,14 @@ class RidingTest {
         p.drainPending();
         assertEquals(y, p.y(), 1e-9);
         assertEquals(45.0F, p.yaw());
-        // 입력: 탄 동안만 받는다
-        p.setPlayerInput(0.5F, 1.0F, true, false);
+        // 입력: 누른 키 비트(1 앞, 4 왼, 8 오른, 16 점프) — 마주 보는 두 키는 서로 지운다
+        p.setClientInput(1 | 4 | 8 | 16);
         assertEquals(1.0F, p.inputZza());
+        assertEquals(0.0F, p.inputXxa());
         assertTrue(p.inputJumping());
         // 웅크리면 rideTick 에서 내리고 웅크림을 푼다
-        p.setPlayerInput(0.0F, 0.0F, false, true);
+        p.setClientInput(0);
+        p.sneaking(true);
         p.rideTick();
         assertNull(p.vehicle());
         assertFalse(p.sneaking());
@@ -247,8 +249,9 @@ class RidingTest {
         assertFalse(p.canRide(c), "다시 타기 기다림");
         for (int i = 0; i < 60; i++) p.tickRiding();
         assertTrue(p.canRide(c));
-        p.setPlayerInput(1.0F, 1.0F, false, false);
-        assertEquals(0.0F, p.inputZza(), "안 탄 동안은 입력을 받지 않는다");
+        p.setClientInput(2 | 4);
+        assertEquals(-1.0F, p.inputZza(), "안 타도 누른 키는 기억한다");
+        assertEquals(1.0F, p.inputXxa(), "왼쪽이 +1");
     }
 
     @Test

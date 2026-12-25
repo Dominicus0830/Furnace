@@ -15,7 +15,7 @@ import org.domi.furnace.server.net.protocol.play.RemoveEntities;
 import org.domi.furnace.server.net.protocol.play.RotateHead;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.net.protocol.play.SetEntityMotion;
-import org.domi.furnace.server.net.protocol.play.TeleportEntity;
+import org.domi.furnace.server.net.protocol.play.EntityPositionSync;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.EntityTracker")
 public final class EntityTracker {
@@ -345,7 +345,7 @@ public final class EntityTracker {
             if (overflow || teleportDelay > 400 || wasRiding || wasOnGround != entity.onGround()) {
                 wasOnGround = entity.onGround();
                 teleportDelay = 0;
-                pkt = new TeleportEntity(entity.id(), px, py, pz, entity.yRot(), entity.xRot(), entity.onGround());
+                pkt = new EntityPositionSync(entity.id(), px, py, pz, entity.vx(), entity.vy(), entity.vz(), entity.yRot(), entity.xRot(), entity.onGround());
                 posSent = rotSent = true;
             } else if (!sendPos || !sendRot) {
                 if (sendPos) {

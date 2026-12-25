@@ -71,7 +71,7 @@ class HorseRemountTest {
         Player p = player();
         h.setTamed(true);
         p.startRiding(h, true);
-        p.setPlayerInput(0, 0, false, true);
+        p.sneaking(true);
         p.rideTick();
         assertNull(p.vehicle(), "웅크리면 내린다");
         assertFalse(p.sneaking(), "내리면서 웅크림을 푼다");

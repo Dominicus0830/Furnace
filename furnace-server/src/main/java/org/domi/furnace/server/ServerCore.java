@@ -210,7 +210,7 @@ public final class ServerCore {
         var recipePacket = new org.domi.furnace.server.net.protocol.play.UpdateRecipes(recipes.networkBody());
         for (Player p : players()) {
             p.send(recipePacket);
-            p.send(p.recipeBook().initPacket());
+            p.send(p.recipeBook().settingsPacket());
         }
     }
 
@@ -1573,7 +1573,7 @@ public final class ServerCore {
             // Paper MinecraftServer.tickChildren: 플레이어 시간(setPlayerTime)이 월드 시간과 다르면 그 플레이어에게는 자기 시간을 보낸다
             c.advanceDayTime(rules, packet -> forPlayers(o -> o.clock() == c, p -> {
                 long mine = p.playerTime(c.dayTime());
-                p.send(mine == c.dayTime() ? packet : org.domi.furnace.server.net.protocol.play.SetTime.of(c.gameTime(), mine, rules.getBoolean("doDaylightCycle")));
+                p.send(mine == c.dayTime() ? packet : new org.domi.furnace.server.net.protocol.play.SetTime(c.gameTime(), mine, rules.getBoolean("doDaylightCycle")));
             }));
         }
         // 바닐라 ServerLevel.tick: 시간 진행 뒤 청크 틱의 특수 스포너 — 차원에 하나뿐인 포위·상인은 여기서 게임 틱마다 한 번

@@ -263,7 +263,7 @@ public final class WorldClock {
     }
 
     public synchronized SetTime timePacket(GameRules rules) {
-        return SetTime.of(gameTime, dayTime, rules.getBoolean("doDaylightCycle"));
+        return new SetTime(gameTime, dayTime, rules.getBoolean("doDaylightCycle"));
     }
 
     private void advanceWeatherCycle(GameRules rules, Consumer<Packet> broadcast, Consumer<Packet> skyBroadcast) {

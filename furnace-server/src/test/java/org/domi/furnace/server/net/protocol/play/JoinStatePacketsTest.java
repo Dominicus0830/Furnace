@@ -16,13 +16,14 @@ class JoinStatePacketsTest {
     }
 
     @Test
-    void setTime_twoLongs() {
-        SetTime p = new SetTime(123L, 456L);
+    void setTime_twoLongsAndRunning() {
+        SetTime p = new SetTime(123L, 456L, true);
         assertEquals(0x64, p.id());
         ByteBuf b = write(p);
-        assertEquals(16, b.readableBytes());
+        assertEquals(17, b.readableBytes());
         assertEquals(123L, b.readLong());
         assertEquals(456L, b.readLong());
+        assertTrue(b.readBoolean());
     }
 
     @Test

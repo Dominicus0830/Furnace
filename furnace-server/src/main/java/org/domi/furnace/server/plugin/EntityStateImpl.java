@@ -3562,8 +3562,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override
         public void setBoatType(int ordinal) {
-            var b = boat();
-            if (writable()) b.setVariant(org.domi.furnace.server.entity.Boat.Type.byId(ordinal));
+            // 나무 종류가 엔티티 종류로 갈려 바꿀 수 없다(CraftBoat.setBoatType 과 같은 예외)
+            throw new UnsupportedOperationException("Not supported - you must spawn a new entity to change boat type.");
         }
 
         @Override public String boatDropItem() { check(); return boat().dropItem(); }

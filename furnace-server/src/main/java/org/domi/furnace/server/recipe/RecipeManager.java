@@ -87,18 +87,10 @@ public final class RecipeManager {
             Map<String, List<CookingEntry>> ck = new HashMap<>();
             for (var e : byName.entrySet()) if (e.getValue() instanceof Recipe.Cooking r) ck.computeIfAbsent(r.type(), k -> new ArrayList<>()).add(new CookingEntry(e.getKey(), r));
             this.cooking = ck;
-            // 패킷은 바닐라 getOrderedRecipes = byType.values() 순서 — 레시피 타입이 처음 나온 순으로 묶는다
-            Map<String, List<Map.Entry<ResourceId, Recipe>>> byType = new LinkedHashMap<>();
-            for (var e : byName.entrySet()) byType.computeIfAbsent(recipeType(e.getValue().type()), k -> new ArrayList<>()).add(e);
-            ByteBuf buf = Unpooled.buffer(128 * 1024);
-            Types.writeVarInt(buf, byName.size());
-            for (var group : byType.values()) {
-                for (var e : group) {
-                    Types.writeString(buf, e.getKey().toString());
-                    Types.writeVarInt(buf, ctx.serializerId(e.getValue().type()));
-                    e.getValue().encode(buf, ctx);
-                }
-            }
+            // update_recipes: 칸이 받는 재료 묶음 표 + 석재 절단기 목록. TODO(1.21.3 레시피 묶음): 아직 둘 다 비어 있다
+            ByteBuf buf = Unpooled.buffer(2);
+            Types.writeVarInt(buf, 0);
+            Types.writeVarInt(buf, 0);
             byte[] body = new byte[buf.readableBytes()];
             buf.readBytes(body);
             buf.release();
@@ -305,6 +297,6 @@ public final class RecipeManager {
         return new ArrayList<>(input.items());
     }
 
-    /** update_recipes 본문(레시피 수 + 각 id·직렬화기·내용). */
+    /** update_recipes 본문(재료 묶음 표 + 석재 절단기 목록). */
     public byte[] networkBody() { return state.networkBody; }
 }

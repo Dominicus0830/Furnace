@@ -14,7 +14,6 @@ import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.recipe.RecipeRegistry;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.Player;
-import org.domi.furnace.server.net.protocol.play.RecipeBookUpdate;
 import org.domi.furnace.server.net.protocol.play.UpdateRecipes;
 import org.domi.furnace.server.recipe.ApiRecipes;
 import org.domi.furnace.server.recipe.Recipe;
@@ -272,8 +271,7 @@ public final class PluginRecipes implements RecipeRegistry {
     }
 
     private static void forget(Player p, List<ResourceId> ids) {
-        List<ResourceId> removedFromBook = p.recipeBook().removeRecipes(ids);
-        if (!removedFromBook.isEmpty()) p.send(p.recipeBook().packet(RecipeBookUpdate.REMOVE, removedFromBook));
+        p.recipeBook().removeRecipes(ids);   // TODO(1.21.3 레시피 묶음): 잊은 것이 있으면 recipe_book_remove(표시 번호)
     }
 
     /** 바뀐 레시피 목록을 접속자 모두에게 다시 보내고, 내려간 레시피는 레시피 북에서 잊게 한다. */

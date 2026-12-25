@@ -18,14 +18,14 @@ public final class ClientResync {
 
     private ClientResync() {}
 
-    /** 창 칸(0..45) 하나를 서버 값으로 다시 보낸다. 열린 창과 무관하게 플레이어 인벤토리 자체를 고치는 패킷(창 -2)이라 어느 창이 열려 있어도 된다. */
+    /** 창 칸(0..45) 하나를 서버 값으로 다시 보낸다. 열린 창과 무관하게 플레이어 인벤토리 자체를 고치는 패킷(set_player_inventory)이라 어느 창이 열려 있어도 된다. */
     public static void slot(Player p, int windowSlot) {
         int index = PlayerInventory.inventoryIndex(windowSlot);
         if (index < 0) {   // 제작 결과·제작 칸은 인벤토리 번호가 없다 — 인벤토리 창(0)의 칸으로
             p.send(new ContainerSetSlot(0, p.inventoryMenu() == null ? 0 : p.inventoryMenu().getStateId(), windowSlot, p.inventory().get(windowSlot)));
             return;
         }
-        p.send(new ContainerSetSlot(-2, 0, index, p.inventory().get(windowSlot)));
+        p.send(new org.domi.furnace.server.net.protocol.play.SetPlayerInventory(index, p.inventory().get(windowSlot)));
     }
 
     /** 손(0 주 손, 1 보조 손)의 칸. */

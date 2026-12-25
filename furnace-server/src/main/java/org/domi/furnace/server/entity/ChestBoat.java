@@ -1,4 +1,4 @@
-// 바닐라 ChestBoat: 한 자리(앞으로 0.15) 배 + 27 칸 상자. 부서지거나 죽어 지워지면 내용물을 쏟는다.
+// 바닐라 AbstractChestBoat·ChestBoat·ChestRaft: 한 자리(앞으로 0.15) 배 + 27 칸 상자. 부서지거나 죽어 지워지면 내용물을 쏟는다.
 // 웅크려 우클릭(또는 자리가 없을 때)·타고 인벤토리 키로 상자 창(ChestMenu 9×3)을 연다 — 열 때 전리품 표를 푼다.
 package org.domi.furnace.server.entity;
 
@@ -6,7 +6,7 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 
-@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.vehicle.ChestBoat")
+@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.vehicle.AbstractChestBoat")
 public class ChestBoat extends Boat implements ContainerEntity {
 
     public static final int SIZE = 27;
@@ -19,8 +19,10 @@ public class ChestBoat extends Boat implements ContainerEntity {
     /** Paper maxStack: 한 칸에 들어가는 최대 개수(플러그인이 바꾼다, 저장하지 않는다). */
     private int maxStack = 99;
 
-    public ChestBoat(ChunkLevel level, int id) {
-        super(EntityType.CHEST_BOAT, level, id);
+    public ChestBoat(ChunkLevel level, int id) { this(Type.OAK, level, id); }
+
+    public ChestBoat(Type wood, ChunkLevel level, int id) {
+        super(wood, true, level, id);
         java.util.Arrays.fill(items, ItemStack.EMPTY);
     }
 
@@ -52,9 +54,6 @@ public class ChestBoat extends Boat implements ContainerEntity {
     @Override protected float getSinglePassengerXOffset() { return 0.15F; }
 
     @Override protected int getMaxPassengers() { return 1; }
-
-    @Override
-    public String dropItem() { return "minecraft:" + getVariant().name + (getVariant() == Type.BAMBOO ? "_chest_raft" : "_chest_boat"); }
 
     /** destroy: 배 아이템 뒤 chestVehicleDestroyed(엔티티 드롭 규칙이면 내용물, 플레이어가 부수면 피글린 분노). */
     @Override
