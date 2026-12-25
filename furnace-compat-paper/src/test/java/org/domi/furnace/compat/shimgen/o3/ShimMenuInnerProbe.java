@@ -1,7 +1,5 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,15 +10,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
-import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.compat.nms.gen.FieldRedirects;
 import org.domi.furnace.server.data.DataPackManager;
 import org.domi.furnace.server.net.io.Types;
-import org.domi.furnace.server.net.registry.RegistrySet;
-import org.domi.furnace.server.world.Difficulty;
-import org.domi.furnace.server.world.GameMode;
-import org.domi.furnace.server.world.storage.LevelData;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.domi.furnace.test.TestPlayer;
 
@@ -35,11 +28,7 @@ public final class ShimMenuInnerProbe {
         DataPackManager packs = null;
         try {
             Bukkit.setServer(CraftServer.INSTANCE);
-            Path world = Files.createTempDirectory("o3-menu-inner");
-            packs = DataPackManager.start(Path.of(vanillaRoot), world,
-                    LevelData.create("world", 1L, true, false, GameMode.SURVIVAL, false, Difficulty.EASY, List.of("vanilla"), List.of()),
-                    RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
-            server.internals().dataPacks(packs);
+            packs = VanillaPacks.load(server, vanillaRoot);
             TestPlayer t = server.join("Cutter");
             server.tick(3);
             CraftPlayer p = (CraftPlayer) Bukkit.getPlayer(t.uuid());

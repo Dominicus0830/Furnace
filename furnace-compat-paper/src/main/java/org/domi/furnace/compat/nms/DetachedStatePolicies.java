@@ -83,13 +83,13 @@ final class DetachedStatePolicies {
         put(out, "VehicleState", Policy.READ, """
                 boatDropItem boatMaxSpeed boatOccupiedDeceleration boatStatus boatType boatUnoccupiedDeceleration boatWorkOnLand lootLastFill
                 lootLastLooted lootNextRefill lootSeed lootTable minecartCommand minecartCommandName minecartDamage minecartDerailedMod
-                minecartDisplayBlock minecartDisplayOffset minecartFlyingMod minecartFuel minecartFuse minecartHopperEnabled minecartItem
+                minecartDisplayBlock minecartDisplayOffset minecartFlyingMod minecartFrictionState minecartFuel minecartFuse minecartHopperEnabled minecartItem
                 minecartLastOutput minecartMaxSpeed minecartPrimed minecartPush minecartSlowWhenEmpty minecartSpawnedType minecartSpawnerActivated
                 minecartSpawnerInt minecartSpawnerNbt minecartSuccessCount""");
         put(out, "VehicleState", Policy.WRITE, """
                 primeMinecart resetMinecartSpawnerTimer setBoatMaxSpeed setBoatOccupiedDeceleration setBoatType setBoatUnoccupiedDeceleration
                 setBoatWorkOnLand setLootLooted setLootNextRefill setLootSeed setLootTable setMinecartCommand setMinecartCommandName setMinecartDamage
-                setMinecartDerailedMod setMinecartDisplayBlock setMinecartDisplayOffset setMinecartFlyingMod setMinecartFuel setMinecartFuse
+                setMinecartDerailedMod setMinecartDisplayBlock setMinecartDisplayOffset setMinecartFlyingMod setMinecartFrictionState setMinecartFuel setMinecartFuse
                 setMinecartHopperEnabled setMinecartLastOutput setMinecartMaxSpeed setMinecartPush setMinecartSlowWhenEmpty setMinecartSpawnedEntity
                 setMinecartSpawnedType setMinecartSpawnerInt setMinecartSpawnerNbt setMinecartSuccessCount""");
         put(out, "VehicleState", Policy.WORLD, """

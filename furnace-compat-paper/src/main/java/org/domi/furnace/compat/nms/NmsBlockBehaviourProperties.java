@@ -26,6 +26,7 @@ final class NmsBlockBehaviourProperties {
         BlockState d = block.defaultBlockState();
         int id = d.furnaceStateId();
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of();
+        p.setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, block.furnaceKey()));
         p.mapColor((java.util.function.Function<BlockState, net.minecraft.world.level.material.MapColor>) s -> s.getMapColor(null, null));
         if (!bridge.blockHasCollision(id)) p.noCollission();
         if (!d.canOcclude()) p.noOcclusion();
@@ -60,6 +61,9 @@ final class NmsBlockBehaviourProperties {
         if (!bridge.blockTerrainParticles(id)) p.noTerrainParticles();
         p.instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.valueOf(bridge.blockInstrument(id)));
         if (d.canBeReplaced()) p.replaceable();
+        // 벽에 붙는 짝처럼 다른 블록의 이름을 쓰는 것(바닐라 Blocks 의 wallVariant)
+        String description = block.getDescriptionId();
+        if (!description.equals(net.minecraft.Util.makeDescriptionId("block", block.furnaceKey()))) p.overrideDescription(description);
         return p;
     }
 

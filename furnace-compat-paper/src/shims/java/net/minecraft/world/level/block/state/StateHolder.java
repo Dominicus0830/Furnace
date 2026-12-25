@@ -98,6 +98,15 @@ class StateHolder {
         return v == null ? Optional.empty() : Optional.of(property.getValueClass().cast(v));
     }
 
+    public <T extends Comparable<T>> T getNullableValue(Property<T> property) {
+        Comparable<?> v = property == null ? null : values.get(property);
+        return v == null ? null : property.getValueClass().cast(v);
+    }
+
+    public <T extends Comparable<T>> T getValueOrElse(Property<T> property, T fallback) {
+        return java.util.Objects.requireNonNullElse(getNullableValue(property), fallback);
+    }
+
     @SuppressWarnings("unchecked")
     public <T extends Comparable<T>, V extends T> S setValue(Property<T> property, V value) {
         Comparable<?> current = values.get(property);

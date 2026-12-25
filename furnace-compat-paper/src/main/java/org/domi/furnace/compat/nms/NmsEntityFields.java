@@ -1082,6 +1082,9 @@ public final class NmsEntityFields {
 
     public static void skeletonConversionTime(net.minecraft.world.entity.monster.Skeleton self, int value) { setNamed(self, "Skeleton#conversionTime", value); }
 
+    /** {@code AbstractMinecart.behavior}: 수레마다 하나인 움직임 부품. */
+    public static net.minecraft.world.entity.vehicle.MinecartBehavior minecartBehavior(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return self.furnaceBehavior(); }
+
     public static double abstractMinecartDerailedX(net.minecraft.world.entity.vehicle.AbstractMinecart self) { return (Double) named(self, "AbstractMinecart#derailedX"); }
 
     public static void abstractMinecartDerailedX(net.minecraft.world.entity.vehicle.AbstractMinecart self, double value) { setNamed(self, "AbstractMinecart#derailedX", value); }
@@ -1354,6 +1357,29 @@ public final class NmsEntityFields {
     }
 
     // 플레이어 자체 값(2026-12-22): 서버의 PlayerNamedFields 표
+    /** {@code ServerPlayer.lastClientInput}: 클라이언트가 마지막으로 알린 누른 키(서버는 비트로 든다). */
+    public static net.minecraft.world.entity.player.Input lastClientInput(net.minecraft.server.level.ServerPlayer self) {
+        int k = (Integer) named(self, "ServerPlayer#lastClientInput");
+        return new net.minecraft.world.entity.player.Input((k & 1) != 0, (k & 2) != 0, (k & 4) != 0, (k & 8) != 0, (k & 16) != 0, (k & 32) != 0, (k & 64) != 0);
+    }
+
+    public static void lastClientInput(net.minecraft.server.level.ServerPlayer self, net.minecraft.world.entity.player.Input v) {
+        setNamed(self, "ServerPlayer#lastClientInput", (v.forward() ? 1 : 0) | (v.backward() ? 2 : 0) | (v.left() ? 4 : 0) | (v.right() ? 8 : 0)
+                | (v.jump() ? 16 : 0) | (v.shift() ? 32 : 0) | (v.sprint() ? 64 : 0));
+    }
+
+    /** {@code ServerPlayer.enderPearls}: 던져 놓은 진주 집합의 살아 있는 보기. */
+    public static java.util.Set<net.minecraft.world.entity.projectile.ThrownEnderpearl> enderPearls(net.minecraft.server.level.ServerPlayer self) { return new NmsEnderPearlsView(self); }
+
+    /** Paper {@code AbstractMinecart.frictionState}. */
+    public static net.kyori.adventure.util.TriState minecartFrictionState(net.minecraft.world.entity.vehicle.AbstractMinecart self) {
+        return net.kyori.adventure.util.TriState.values()[(Integer) named(self, "AbstractMinecart#frictionState")];
+    }
+
+    public static void minecartFrictionState(net.minecraft.world.entity.vehicle.AbstractMinecart self, net.kyori.adventure.util.TriState value) {
+        setNamed(self, "AbstractMinecart#frictionState", value.ordinal());
+    }
+
     public static boolean wasUnderwater(net.minecraft.world.entity.player.Player self) { return (Boolean) named(self, "Player#wasUnderwater"); }
 
     public static void wasUnderwater(net.minecraft.world.entity.player.Player self, boolean value) { setNamed(self, "Player#wasUnderwater", value); }

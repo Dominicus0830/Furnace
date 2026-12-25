@@ -4132,6 +4132,19 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, double vx, double vy, double vz, float yaw, float pitch, int relative) {
+        serverPlayer0(player).sendTeleport(new org.domi.furnace.server.entity.TeleportTransition(null, x, y, z, vx, vy, vz, yaw, pitch, relative >> 3,
+                false, null, false, false));
+    }
+
+    @Override
+    public boolean playerTransitionNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, double vx, double vy, double vz, float yaw, float pitch,
+                                       int relative, String cause, int flags) {
+        return serverPlayer0(player).pluginTransition(new org.domi.furnace.server.entity.TeleportTransition(null, x, y, z, vx, vy, vz, yaw, pitch, relative >> 3,
+                false, null, false, false), cause, flags, host.core()::world);
+    }
+
+    @Override
     public double[] playerTeleportEventNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative, String cause) {
         var p = serverPlayer0(player);
         var t = p.vitals().env().gameEvents().playerTeleportTarget(p, p.dimension(), x, y, z, yaw, pitch, cause, relative);

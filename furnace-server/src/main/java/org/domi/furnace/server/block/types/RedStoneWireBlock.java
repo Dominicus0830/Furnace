@@ -48,7 +48,10 @@ public class RedStoneWireBlock extends BlockBehavior {
         this.crossState = s;
     }
 
-    private static boolean shouldSignal() { return !NO_SIGNAL.get()[0]; }
+    public static boolean shouldSignal() { return !NO_SIGNAL.get()[0]; }
+
+    /** 플러그인이 Paper 몸통으로 세기를 잴 때(부르는 스레드에만 먹는다). */
+    public static void shouldSignal(boolean value) { NO_SIGNAL.get()[0] = !value; }
 
     private static int side(int state, int dir) { return SIDE[dir].get(state); }
 

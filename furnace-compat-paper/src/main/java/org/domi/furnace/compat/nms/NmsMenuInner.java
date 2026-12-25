@@ -3,15 +3,13 @@ package org.domi.furnace.compat.nms;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
-import java.lang.ref.WeakReference;
-import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
 
 /** 서버가 연 창의 안쪽 메서드(베틀 무늬·부여 목록·칸 바뀜 알림): 값은 서버 창에서 읽고, 이름은 NMS 레지스트리의 Holder 로 바꾼다. */
 public final class NmsMenuInner {
@@ -58,72 +56,36 @@ public final class NmsMenuInner {
         return out;
     }
 
+    private record Visible(List<String> ids, Object set) {}
+
+    private static final Map<AbstractContainerMenu, Visible> RECIPES = new WeakHashMap<>();
+
     /**
-     * 석재 절단기의 레시피 목록(Paper 는 창이 쓰는 목록 그대로를 준다): 읽을 때마다 서버 창의 이름을 묻고, 고치면 서버 창에 쓴다.
-     * 같은 이름에는 처음 본 객체를 계속 쓴다({@code /reload} 뒤에도 Paper 창은 옛 객체를 든다).
+     * 석재 절단기에서 고를 수 있는 레시피({@code SelectableRecipe.SingleInputSet}): 서버 창의 이름을 차례대로 레시피 관리자의 줄에 맞춘 것. 바닐라처럼 목록이 그대로인
+     * 동안은 같은 객체다({@code /reload} 뒤에도 창은 옛 객체를 든다).
      */
-    public static List<Object> recipes(AbstractContainerMenu menu) {
+    public static Object recipes(AbstractContainerMenu menu) {
+        List<String> ids = new ArrayList<>();
+        for (Object id : (List<?>) inner(menu, "recipeIds", null, null)) ids.add((String) id);
         synchronized (RECIPES) {
-            return RECIPES.computeIfAbsent(menu, RecipeList::new);
-        }
-    }
-
-    private static final Map<AbstractContainerMenu, List<Object>> RECIPES = new WeakHashMap<>();
-
-    private static final class RecipeList extends AbstractList<Object> {
-        private final WeakReference<AbstractContainerMenu> menu;
-        private final Map<String, Object> seen = new ConcurrentHashMap<>();
-
-        RecipeList(AbstractContainerMenu menu) { this.menu = new WeakReference<>(menu); }
-
-        private List<String> ids() {
-            List<?> found = (List<?>) inner(Objects.requireNonNull(menu.get()), "recipeIds", null, null);
-            List<String> out = new ArrayList<>(found.size());
-            for (Object id : found) out.add((String) id);
-            return out;
-        }
-
-        private Object holder(String id) {
-            return seen.computeIfAbsent(id, k -> {
-                Object manager = NmsMenuCalls.call(net.minecraft.server.MinecraftServer.getServer(), "getRecipeManager");
-                Optional<?> found = (Optional<?>) NmsMenuCalls.call(manager, "byKey", net.minecraft.resources.ResourceLocation.class,
-                        net.minecraft.resources.ResourceLocation.parse(k));
-                return found.orElseThrow(() -> new IllegalStateException(k + " is not a recipe of this server"));
-            });
-        }
-
-        private String idOf(Object holder) {
-            String id = NmsMenuCalls.call(holder, "id").toString();
-            seen.put(id, holder);
-            return id;
-        }
-
-        private void write(List<String> ids) { inner(Objects.requireNonNull(menu.get()), "setRecipeIds", ids, null); }
-
-        @Override public Object get(int index) { return holder(ids().get(index)); }
-
-        @Override public int size() { return ids().size(); }
-
-        @Override public Object set(int index, Object element) {
-            List<String> ids = ids();
-            Object old = holder(ids.get(index));
-            ids.set(index, idOf(element));
-            write(ids);
-            return old;
-        }
-
-        @Override public void add(int index, Object element) {
-            List<String> ids = ids();
-            ids.add(index, idOf(element));
-            write(ids);
-        }
-
-        @Override public Object remove(int index) {
-            List<String> ids = ids();
-            Object old = holder(ids.get(index));
-            ids.remove(index);
-            write(ids);
-            return old;
+            Visible have = RECIPES.get(menu);
+            if (have != null && have.ids().equals(ids)) return have.set();
+            Object all = NmsMenuCalls.call(NmsMenuCalls.call(net.minecraft.server.MinecraftServer.getServer(), "getRecipeManager"), "stonecutterRecipes");
+            Map<String, Object> byId = new HashMap<>();
+            for (Object entry : (List<?>) NmsMenuCalls.call(all, "entries")) {
+                Optional<?> holder = (Optional<?>) NmsMenuCalls.call(NmsMenuCalls.call(entry, "recipe"), "recipe");
+                holder.ifPresent(h -> byId.put(((net.minecraft.resources.ResourceKey<?>) NmsMenuCalls.call(h, "id")).location().toString(), entry));
+            }
+            List<Object> entries = new ArrayList<>(ids.size());
+            for (String id : ids) entries.add(Objects.requireNonNull(byId.get(id), () -> id + " is not a stonecutting recipe of this server"));
+            Object set;
+            try {
+                set = all.getClass().getConstructor(List.class).newInstance(List.copyOf(entries));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            RECIPES.put(menu, new Visible(List.copyOf(ids), set));
+            return set;
         }
     }
 

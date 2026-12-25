@@ -62,19 +62,20 @@ public final class NmsEntityOverrides extends EntityOverrides {
     private static final Class<?>[] KNOCKBACK = {double.class, double.class, double.class, net.minecraft.world.entity.Entity.class,
             io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.class};
     private static final Class<?>[] DIE = {net.minecraft.world.damagesource.DamageSource.class};
+    private static final Class<?>[] INVULNERABLE = {net.minecraft.server.level.ServerLevel.class, net.minecraft.world.damagesource.DamageSource.class};
 
     /** 접속시킨 플러그인 플레이어가 재정의한 메서드의 걸개(재정의하지 않은 것은 null). */
     public static org.domi.furnace.api.internal.PlayerLifecycle.Hooks playerHooks(net.minecraft.server.level.ServerPlayer shim) {
         Info info = INFOS.get(shim.getClass());
         EntityOverrides hurt = (info.mask() & HURT) == 0 ? null : new NmsEntityOverrides(info, shim);
         MethodHandle knockback = override(shim, "knockback", KNOCKBACK), die = override(shim, "die", DIE), pushable = override(shim, "isPushable"),
-                invulnerable = override(shim, "isInvulnerableTo", DIE), enemy = override(shim, "canBeSeenAsEnemy"), anyone = override(shim, "canBeSeenByAnyone");
+                invulnerable = override(shim, "isInvulnerableTo", INVULNERABLE), enemy = override(shim, "canBeSeenAsEnemy"), anyone = override(shim, "canBeSeenByAnyone");
         return new org.domi.furnace.api.internal.PlayerLifecycle.Hooks(hurt,
                 knockback == null ? null : (strength, dx, dz, attacker, cause) ->
                         invoke(() -> knockback.invoke(shim, strength, dx, dz, nms(attacker), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.valueOf(cause))),
                 die == null ? null : source -> invoke(() -> die.invoke(shim, sourceOf(source))),
                 pushable == null ? null : () -> (Boolean) invoke(() -> pushable.invoke(shim)),
-                invulnerable == null ? null : source -> (Boolean) invoke(() -> invulnerable.invoke(shim, sourceOf(source))),
+                invulnerable == null ? null : source -> (Boolean) invoke(() -> invulnerable.invoke(shim, shim.serverLevel(), sourceOf(source))),
                 enemy == null ? null : () -> (Boolean) invoke(() -> enemy.invoke(shim)),
                 anyone == null ? null : () -> (Boolean) invoke(() -> anyone.invoke(shim)));
     }
@@ -208,7 +209,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
     public static void warnPlacedPlayer(Class<?> type) {
         if (pluginClass(type) && PLACED_WARNED.add(type)) {
             // 접속시킨 플레이어에게 서버가 부르는(또는 Paper 도 부르지 않는) 것: tick·aiStep·hurt
-            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("doTick", new Class<?>[0]), key("knockback", KNOCKBACK), key("die", DIE), key("isPushable", new Class<?>[0]), key("isInvulnerableTo", DIE),
+            warnUnhooked(type, Set.of(key("tick", new Class<?>[0]), key("aiStep", new Class<?>[0]), key("doTick", new Class<?>[0]), key("knockback", KNOCKBACK), key("die", DIE), key("isPushable", new Class<?>[0]), key("isInvulnerableTo", INVULNERABLE),
                     key("canBeSeenAsEnemy", new Class<?>[0]), key("canBeSeenByAnyone", new Class<?>[0]),
                     key("hurtServer", new Class<?>[] {net.minecraft.server.level.ServerLevel.class, net.minecraft.world.damagesource.DamageSource.class, float.class})));
         }

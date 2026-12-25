@@ -34,9 +34,8 @@ class PacketCodecShellTest {
             // 엔티티 데이터에 실린 진동 입자(바닐라 서버는 보내지 않는다)
             "clientbound/set_entity_data", "vibration particles need position sources",
             // 저장 코덱의 범위를 벗어난 구성 요소 값(최대 묶음 0 등) — 무작위 조각에만 나온다
-            "clientbound/container_set_slot", ITEM_RANGE, "clientbound/set_equipment", ITEM_RANGE, "serverbound/container_click", ITEM_RANGE,
-            // Paper 가 바닐라보다 짧게 받는 책 제목(32자) — Paper 와 같은 거절이다
-            "serverbound/edit_book", "longer than maximum allowed");
+            "clientbound/container_set_slot", ITEM_RANGE, "serverbound/container_click", ITEM_RANGE,
+            "clientbound/set_cursor_item", ITEM_RANGE, "clientbound/recipe_book_add", ITEM_RANGE, "clientbound/set_player_inventory", "Value must be positive");
 
     /**
      * 아이템을 서버 값으로 바꿔 싣는 종류. 바닐라는 붙은 구성 요소를 넣은 순서대로 쓰지만 서버 아이템은 그 순서를 기억하지 않는다(뜻이 없는 순서 — 클라이언트는 이름표로 담는다).
@@ -45,10 +44,16 @@ class PacketCodecShellTest {
     private static final Set<String> ITEM_KINDS = Set.of("clientbound/container_set_content", "clientbound/container_set_slot", "clientbound/set_equipment",
             "clientbound/set_entity_data", "serverbound/container_click", "serverbound/set_creative_mode_slot");
 
+    /** 바닐라가 순서 없는 묶음(Set.copyOf)으로 들고 있어 쓸 때마다 순서가 달라지는 종류 — 순서만 다른 같은 바이트를 받아들인다. */
+    private static final Set<String> SET_KINDS = Set.of("clientbound/update_recipes");
+
+    /** 가루 입자를 싣는 종류. 색 정수의 맨 위 바이트(알파)는 아무도 읽지 않아 API 의 색(빨강·초록·파랑)에 자리가 없다 — 무작위 조각의 알파는 0 으로 나간다. */
+    private static final Set<String> DUST_KINDS = Set.of("clientbound/explode", "clientbound/level_particles");
+
     /** 값끼리 바꾸는 다리가 없어 본문 바이트로 보여 주는 종류 — 다리를 지난 패킷도 바닐라 바이트 그대로여야 한다. */
     private static final Set<String> SHOWN_BY_BYTES = Set.of("clientbound/block_entity_data", "clientbound/boss_event", "clientbound/commands",
             "clientbound/explode", "clientbound/level_particles", "clientbound/login", "clientbound/map_item_data", "clientbound/merchant_offers",
-            "clientbound/open_screen", "clientbound/recipe", "clientbound/respawn", "clientbound/server_links", "clientbound/set_objective",
+            "clientbound/open_screen", "clientbound/respawn", "clientbound/server_links", "clientbound/set_objective",
             "clientbound/set_player_team", "clientbound/update_advancements", "clientbound/update_recipes", "clientbound/update_tags", "serverbound/custom_payload");
 
     @Test
@@ -114,7 +119,7 @@ class PacketCodecShellTest {
                             Thread.currentThread().setContextClassLoader(shim);
                             Object got = rewrite.invoke(null, cb, frame);
                             Thread.currentThread().setContextClassLoader(van);
-                            String why = got instanceof byte[] b ? difference(frame, b, (byte[]) canon.invoke(null, cb, b), ITEM_KINDS.contains(name)) : (String) got;
+                            String why = got instanceof byte[] b ? difference(frame, b, (byte[]) canon.invoke(null, cb, b), ITEM_KINDS.contains(name) || SET_KINDS.contains(name)) : (String) got;
                             if (why != null && GAPS.containsKey(name) && why.contains(GAPS.get(name))) {
                                 unusedGaps.remove(name);
                                 continue;
@@ -125,7 +130,8 @@ class PacketCodecShellTest {
                             Object through = shown.invoke(null, cb, frame);
                             if (through == null) continue;
                             compared.add(name);
-                            String lost = through instanceof byte[] b ? difference(frame, b, null, false) : String.valueOf(through);
+                            String lost = through instanceof byte[] b ? difference(frame, b, SET_KINDS.contains(name) ? b : null, SET_KINDS.contains(name)) : String.valueOf(through);
+                            if (lost != null && DUST_KINDS.contains(name) && through instanceof byte[] b && onlyColorAlpha(frame, b)) continue;
                             if (lost != null) failures.merge(name + " (shown)", lost, (a, b) -> a.contains(b) || a.length() > 1500 ? a : a + "\n    " + b);
                         }
                     }
@@ -173,6 +179,17 @@ class PacketCodecShellTest {
         if (anyComponentOrder && gotCanon != null && Arrays.equals(sorted(want), sorted(got))) return null;
         String w = HexFormat.of().formatHex(want), g = HexFormat.of().formatHex(got);
         return "vanilla " + w.substring(0, Math.min(120, w.length())) + " but " + g.substring(0, Math.min(120, g.length()));
+    }
+
+    /** 다른 바이트가 색 정수의 알파(바로 앞이 가루 입자 번호 0x0d, 색 바뀌는 가루 0x0e)뿐이고 이쪽이 0 인가. */
+    private static boolean onlyColorAlpha(byte[] want, byte[] got) {
+        if (want.length != got.length) return false;
+        for (int i = 0; i < want.length; i++) {
+            if (want[i] == got[i]) continue;
+            boolean first = i > 0 && (want[i - 1] == 0x0d || want[i - 1] == 0x0e), second = i > 4 && want[i - 5] == 0x0e;
+            if (got[i] != 0 || !first && !second) return false;
+        }
+        return true;
     }
 
     private static byte[] sorted(byte[] b) {

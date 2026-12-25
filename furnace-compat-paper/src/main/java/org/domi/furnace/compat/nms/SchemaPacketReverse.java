@@ -271,6 +271,18 @@ final class SchemaPacketReverse {
         };
     }
 
+    private static net.minecraft.world.phys.Vec3 vec3(Object v, String at) {
+        PacketStruct s = (PacketStruct) need(v, at);
+        return new net.minecraft.world.phys.Vec3(num(s.get("x"), at + ".x").doubleValue(), num(s.get("y"), at + ".y").doubleValue(), num(s.get("z"), at + ".z").doubleValue());
+    }
+
+    /** 새 수레 움직임의 길 한 칸(SchemaPacketBridge.minecartStep 의 반대). */
+    private static Object minecartStep(Object v, String at) {
+        PacketStruct m = (PacketStruct) need(v, at);
+        return new net.minecraft.world.entity.vehicle.NewMinecartBehavior.MinecartStep(vec3(m.get("position"), at + ".position"), vec3(m.get("movement"), at + ".movement"),
+                num(m.get("y_rot"), at + ".y_rot").floatValue(), num(m.get("x_rot"), at + ".x_rot").floatValue(), num(m.get("weight"), at + ".weight").floatValue());
+    }
+
     /** 펼친 자리·속도·보는 쪽 → 묶음(SchemaPacketBridge.moved 의 반대). */
     private static net.minecraft.world.entity.PositionMoveRotation moved(PacketStruct m, String at) {
         return new net.minecraft.world.entity.PositionMoveRotation(
@@ -600,11 +612,8 @@ final class SchemaPacketReverse {
                     throw new NoBridge("i64 on " + bin);
                 }
                 case "recipe_display_id" -> (v, at) -> new net.minecraft.world.item.crafting.display.RecipeDisplayId(num(v, at).intValue());
-                case "vec3" -> (v, at) -> {
-                    PacketStruct s = (PacketStruct) need(v, at);
-                    return new net.minecraft.world.phys.Vec3(num(s.get("x"), at + ".x").doubleValue(), num(s.get("y"), at + ".y").doubleValue(),
-                            num(s.get("z"), at + ".z").doubleValue());
-                };
+                case "vec3" -> SchemaPacketReverse::vec3;
+                case "minecart_step" -> SchemaPacketReverse::minecartStep;
                 case "registry_id" -> registryValue(bin);
                 case "number_format" -> SchemaPacketReverse::numberFormat;
                 case "argument_signatures" -> ChatValues::argumentSignaturesFrom;

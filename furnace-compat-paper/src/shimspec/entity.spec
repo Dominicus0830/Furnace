@@ -33,6 +33,10 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   mainSupportingBlockPos => org.domi.furnace.compat.nms.NmsEntityFields.mainSupportingBlockPos read=owner write
   fluidHeight => org.domi.furnace.compat.nms.NmsEntityFields.fluidHeight read=owner write
   eyeHeight => org.domi.furnace.compat.nms.NmsEntityFields.eyeHeight read=owner write
+  movementThisTick => org.domi.furnace.compat.nms.NmsEntityCommonFields.movementThisTick pure
+  blocksInside => org.domi.furnace.compat.nms.NmsEntityCommonFields.blocksInside pure
+  visitedBlocks => org.domi.furnace.compat.nms.NmsEntityCommonFields.visitedBlocks pure
+  commandSource => org.domi.furnace.compat.nms.NmsEntityCommonFields.commandSource pure
   inBlockState => org.domi.furnace.compat.nms.NmsEntityFields.inBlockState read=owner write
   maxAirTicks => org.domi.furnace.compat.nms.NmsEntityFields.maxAirTicks read=owner write
   invulnerableTime => org.domi.furnace.compat.nms.NmsEntityFields.invulnerableTime read=owner write

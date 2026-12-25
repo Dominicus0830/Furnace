@@ -28,7 +28,7 @@ public final class NmsDeathEvents {
 
     /** 전체 껍데기에만 있는 Paper 몸통(얇은 껍데기에는 선언이 없어 이름으로 찾는다). 하위 종류의 재정의도 그대로 불린다. */
     private static final class Shell {
-        static final MethodHandle EXP_REWARD = find("getExpReward", int.class, Entity.class);
+        static final MethodHandle EXP_REWARD = find("getExpReward", int.class, net.minecraft.server.level.ServerLevel.class, Entity.class);
         static final MethodHandle DEATH_SOUND = find("getDeathSound", SoundEvent.class);
         static final MethodHandle SOUND_SOURCE = find("getSoundSource", SoundSource.class);
         static final MethodHandle SILENT = find("isSilent", boolean.class);
@@ -71,7 +71,7 @@ public final class NmsDeathEvents {
 
     private static int expReward(LivingEntity victim, Entity killer) {
         try {
-            return (int) Shell.EXP_REWARD.invoke(victim, killer);
+            return (int) Shell.EXP_REWARD.invoke(victim, (net.minecraft.server.level.ServerLevel) victim.level(), killer);
         } catch (Throwable t) {
             throw rethrow(t);
         }

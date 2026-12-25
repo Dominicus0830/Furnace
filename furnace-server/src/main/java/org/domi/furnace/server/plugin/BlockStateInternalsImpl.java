@@ -124,6 +124,12 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     public String blockLootTable(int stateId) { int b = blockOf(stateId); return b < 0 ? null : BlockInfo.get().lootTable(b); }
 
     @Override
+    public boolean wireShouldSignal() { return org.domi.furnace.server.block.types.RedStoneWireBlock.shouldSignal(); }
+
+    @Override
+    public void wireShouldSignal(boolean value) { org.domi.furnace.server.block.types.RedStoneWireBlock.shouldSignal(value); }
+
+    @Override
     public String blockParam(int stateId, String name) {
         int b = blockOf(stateId);
         if (b < 0) return null;

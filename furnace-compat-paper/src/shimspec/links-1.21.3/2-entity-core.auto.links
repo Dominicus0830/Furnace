@@ -74,7 +74,6 @@ class net.minecraft.world.entity.Mob
   isAggressive()Z -> @idiom(entity-data-flag-get, #02b37f21b8, 4) read=owner via=G1 proof=shape
   isLeftHanded()Z -> @idiom(entity-data-flag-get, #02b37f21b8, 2) read=owner via=G1 proof=shape
   requiresCustomPersistence()Z -> this.isPassenger pure via=G3 proof=shape
-# TODO(1.21.3 shim)   wantsToPickUp(Lnet/minecraft/world/item/ItemStack;)Z -> this.canHoldItem pure via=G3 proof=shape
 class net.minecraft.world.entity.OminousItemSpawner
   getItem()Lnet/minecraft/world/item/ItemStack; -> @idiom(entity-data-get, #b9243a43f3) read=owner via=G1 proof=shape
   setItem(Lnet/minecraft/world/item/ItemStack;)V -> @idiom(entity-data-set, #b9243a43f3) write via=G1 proof=shape
@@ -191,8 +190,6 @@ class net.minecraft.world.entity.boss.wither.WitherBoss
   setInvulnerableTicks(I)V -> @idiom(entity-data-set, #3e06b1e812) write via=G1 proof=shape
 class net.minecraft.world.entity.decoration.ArmorStand
   isMarker()Z -> @idiom(entity-data-flag-get, net.minecraft.world.entity.decoration.ArmorStand.DATA_CLIENT_FLAGS, 16) read=owner via=G1 proof=shape
-# TODO(1.21.3 shim)   isNoBasePlate()Z -> @idiom(entity-data-flag-get, net.minecraft.world.entity.decoration.ArmorStand.DATA_CLIENT_FLAGS, 8) read=owner via=G1 proof=shape
-# TODO(1.21.3 shim)   isShowArms()Z -> @idiom(entity-data-flag-get, net.minecraft.world.entity.decoration.ArmorStand.DATA_CLIENT_FLAGS, 4) read=owner via=G1 proof=shape
   isSmall()Z -> @idiom(entity-data-flag-get, net.minecraft.world.entity.decoration.ArmorStand.DATA_CLIENT_FLAGS, 1) read=owner via=G1 proof=shape
 class net.minecraft.world.entity.decoration.ItemFrame
   getItem()Lnet/minecraft/world/item/ItemStack; -> @idiom(entity-data-get, net.minecraft.world.entity.decoration.ItemFrame.DATA_ITEM) read=owner via=G1 proof=shape
@@ -306,9 +303,6 @@ class net.minecraft.world.entity.raid.Raider
 class net.minecraft.world.entity.vehicle.AbstractMinecart
   hasCustomDisplay()Z -> @idiom(entity-data-get, #79b486dd2b) read=owner via=G1 proof=shape
   setCustomDisplay(Z)V -> @idiom(entity-data-set, #79b486dd2b) write via=G1 proof=shape
-class net.minecraft.world.entity.vehicle.Boat
-# TODO(1.21.3 shim)   #da440e40d4()I -> @idiom(entity-data-get, #2043856da5) read=owner via=G1 proof=shape
-# TODO(1.21.3 shim)   #225e616413(I)V -> @idiom(entity-data-set, #2043856da5) write via=G1 proof=shape
 class net.minecraft.world.entity.vehicle.MinecartFurnace
   hasFuel()Z -> @idiom(entity-data-get, #75bff018c7) read=owner via=G1 proof=shape
   setHasFuel(Z)V -> @idiom(entity-data-set, #75bff018c7) write via=G1 proof=shape

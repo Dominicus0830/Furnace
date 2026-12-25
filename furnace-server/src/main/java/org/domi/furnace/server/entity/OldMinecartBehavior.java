@@ -244,5 +244,5 @@ final class OldMinecartBehavior extends MinecartBehavior {
     double getMaxSpeed() { return minecart.isInWater() ? minecart.maxSpeed / 2.0 : minecart.maxSpeed; }
 
     @Override
-    double getSlowdownFactor() { return minecart.isVehicle() || !minecart.slowWhenEmpty ? 0.997 : 0.96; }
+    double getSlowdownFactor() { return minecart.frictionState == 1 ? 1.0 : minecart.isVehicle() || !minecart.slowWhenEmpty ? 0.997 : 0.96; }
 }

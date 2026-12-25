@@ -46,7 +46,8 @@ public final class SchemaPacketBridge {
 
     /** 이 다리가 값을 바꿀 줄 아는 타입 와이어(나머지 — global_pos 등 — 는 shim 이 아직 빈 껍데기다). */
     private static final Set<String> WIRES = Set.of("component", "identifier", "block_pos", "item_stack", "block_state", "nbt", "i64", "vec3", "registry_id",
-            "number_format", "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound", "recipe_display_id");
+            "number_format", "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound", "recipe_display_id",
+            "minecart_step");
 
     private static final Set<String> REGISTRY_IDS = Set.of("net.minecraft.world.item.Item", "net.minecraft.world.level.block.Block",
             "net.minecraft.world.entity.EntityType", "net.minecraft.world.inventory.MenuType");
@@ -282,6 +283,27 @@ public final class SchemaPacketBridge {
         m.put("shift", in.shift());
         m.put("sprint", in.sprint());
         return m;
+    }
+
+    private static Object vec3(Object v, String at) {
+        var p = (net.minecraft.world.phys.Vec3) need(v, at);
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("x", p.x);
+        m.put("y", p.y);
+        m.put("z", p.z);
+        return PacketStruct.of(m);
+    }
+
+    /** 새 수레 움직임의 길 한 칸. */
+    private static Object minecartStep(Object v, String at) {
+        var s = (net.minecraft.world.entity.vehicle.NewMinecartBehavior.MinecartStep) need(v, at);
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("position", vec3(s.position(), at + ".position"));
+        m.put("movement", vec3(s.movement(), at + ".movement"));
+        m.put("y_rot", s.yRot());
+        m.put("x_rot", s.xRot());
+        m.put("weight", s.weight());
+        return PacketStruct.of(m);
     }
 
     /** 번호와 자리·속도·보는 쪽 묶음을 서버 손 코덱처럼 펼친다. */
@@ -734,14 +756,8 @@ public final class SchemaPacketBridge {
                 case "nbt" -> (v, at) -> ((net.minecraft.nbt.CompoundTag) need(v, at)).furnace();
                 case "i64" -> (v, at) -> need(v, at) instanceof net.minecraft.core.SectionPos s ? s.asLong() : ((net.minecraft.world.level.ChunkPos) v).toLong();
                 case "recipe_display_id" -> (v, at) -> ((net.minecraft.world.item.crafting.display.RecipeDisplayId) need(v, at)).index();
-                case "vec3" -> (v, at) -> {
-                    var p = (net.minecraft.world.phys.Vec3) need(v, at);
-                    LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-                    m.put("x", p.x);
-                    m.put("y", p.y);
-                    m.put("z", p.z);
-                    return PacketStruct.of(m);
-                };
+                case "vec3" -> SchemaPacketBridge::vec3;
+                case "minecart_step" -> SchemaPacketBridge::minecartStep;
                 case "registry_id" -> (v, at) -> registryName(need(v, at));
                 case "number_format" -> (v, at) -> numberFormat(need(v, at), at);
                 case "argument_signatures" -> ChatValues::argumentSignatures;

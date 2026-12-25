@@ -186,7 +186,7 @@ class BlockStateOracleTest {
                     if (!a.equals(b)) propDiff.add(propertyDiff(a, b));
                 }
                 System.out.println("[block-state-oracle] block properties: " + vProps.size() + " differ=" + propDiff.size());
-                assertTrue(vProps.size() > 1000 && vProps.stream().noneMatch(l -> l.contains("THREW")), "vanilla properties coverage");
+                assertTrue(vProps.size() > 1000 && vProps.stream().noneMatch(l -> l.contains("THREW")), "vanilla properties coverage: " + vProps.size() + vProps.stream().filter(l -> l.contains("THREW")).limit(1).toList());
                 assertEquals(List.of(), propDiff.subList(0, Math.min(40, propDiff.size())), "block properties that differ");
                 // 상태 어긋남(BlockStateBase.offsetFunction 리다이렉트)·블록 requiredFeatures: 블록마다 같아야 한다
                 String vOff = v.call("stateOffsets"), sOff = s.call("stateOffsets");
@@ -201,7 +201,7 @@ class BlockStateOracleTest {
                     if (!a.equals(b) && ctorDiff.size() < 20) ctorDiff.add("vanilla=" + a + " shim=" + b);
                 }
                 System.out.println("[block-state-oracle] ctor param fields: " + vCtor.size() + " differ=" + ctorDiff.size());
-                assertTrue(vCtor.stream().noneMatch(l -> l.contains("THREW")), "vanilla ctor param fields resolve");
+                assertTrue(vCtor.stream().noneMatch(l -> l.contains("THREW")), "vanilla ctor param fields resolve: " + vCtor.stream().filter(l -> l.contains("THREW")).limit(3).toList());
                 assertTrue(vCtor.stream().filter(l -> l.contains("\tstew=Optional") || l.contains("\txp=") || l.contains("\tsticky=true") || l.contains("\tprecipitation=SNOW")).count() >= 14 + 16 + 1 + 1,
                         "ctor param coverage");
                 assertTrue(vCtor.stream().anyMatch(l -> l.startsWith("stackingIds\t[")), "stacking ids line");
@@ -220,12 +220,18 @@ class BlockStateOracleTest {
                 // 엔티티 종류 고정 값(NmsEntityTypeFields 리다이렉트 위로 복사된 Paper 몸통 + 손 설명·전리품 표): 종류마다 같아야 한다
                 String vType = v.call("entityTypes"), sType = s.call("entityTypes");
                 System.out.println("[block-state-oracle] entity types: " + vType.split("\n").length + " same=" + vType.equals(sType));
-                assertTrue(vType.split("\n").length >= 130 && !vType.contains("THREW"), "vanilla entity type coverage");
-                assertEquals(vType, sType, "entity type values");
+                assertTrue(vType.split("\n").length >= 130 && !vType.contains("THREW"), "vanilla entity type coverage: " + vType.lines().filter(l -> l.contains("THREW")).limit(3).toList());
+                List<String> typeDiff = new ArrayList<>();
+                List<String> vT = List.of(vType.split("\n")), sT = List.of(sType.split("\n"));
+                for (int i = 0; i < Math.max(vT.size(), sT.size()); i++) {
+                    String a = i < vT.size() ? vT.get(i) : "-", b = i < sT.size() ? sT.get(i) : "-";
+                    if (!a.equals(b) && typeDiff.size() < 20) typeDiff.add("vanilla=" + a + " shim=" + b);
+                }
+                assertEquals(List.of(), typeDiff, "entity type values");
                 // 블록 코덱(손 Block(Properties) 생성자 위로 복사된 하위 블록 생성자·정적 CODEC): 블록마다 codec() 필드 이름이 같아야 한다
                 // 아직 복사되지 않은 코덱(shim 쪽 THREW — 정적 CODEC 이 손 shim 에 없는 필드 등에 막힘)은 세기만 하고, 나온 코덱은 모두 같아야 한다
                 List<String> vCodec = List.of(v.call("codecKeys").split("\n")), sCodec = List.of(s.call("codecKeys").split("\n"));
-                assertTrue(vCodec.size() > 1000 && vCodec.stream().noneMatch(l -> l.contains("THREW") || l.contains("NO-CODEC")), "vanilla codec coverage");
+                assertTrue(vCodec.size() > 1000 && vCodec.stream().noneMatch(l -> l.contains("THREW") || l.contains("NO-CODEC")), "vanilla codec coverage: " + vCodec.stream().filter(l -> l.contains("THREW") || l.contains("NO-CODEC")).limit(3).toList());
                 assertEquals(vCodec.size(), sCodec.size(), "codec rows");
                 List<String> codecDiff = new ArrayList<>();
                 int codecSame = 0, codecMissing = 0;
@@ -366,8 +372,9 @@ class BlockStateOracleTest {
                 + " mutation canary caught=" + canaryCaught + " missed=" + canaryMissed);
         assertEquals(List.of(), failures, "linked block state members must match vanilla on every state");
         // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 상태 42 + 모양 표 찾기 18 + 상수 모양 18 + 이웃 읽기 13 + 태그 10 = 101줄 모두 증명) — 하나라도 증명에서 빠지면 실패
-        assertTrue(members.size() >= 101, "block state idiom lines: " + members.size());
-        assertTrue(constants >= 18, "constant shape lines proved: " + constants);
+        // 1.21.3: 모양이 바뀐 6줄(상수 모양 3)은 Paper 몸통을 그대로 써서 95줄
+        assertTrue(members.size() >= 95, "block state idiom lines: " + members.size());
+        assertTrue(constants >= 15, "constant shape lines proved: " + constants);
         assertEquals(members.size(), proved, "every adopted block state line must be proved by the oracle");
         assertEquals(0, canaryMissed, "mutation canary: a wrongly linked member must not compare equal");
         assertTrue(canaryCaught >= 60, "mutation canaries that could be told apart: " + canaryCaught);

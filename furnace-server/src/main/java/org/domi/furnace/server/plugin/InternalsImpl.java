@@ -1154,6 +1154,9 @@ public final class InternalsImpl implements Internals {
         return c == null ? null : ApiNbt.toApi(c.save());
     }
 
+    @Override
+    public java.util.List<String> trialSpawnerConfigIds() { return org.domi.furnace.server.block.entity.TrialSpawnerConfigs.ids(); }
+
     /** 마지막으로 만든 자원 보기(같은 서버 자원 관리자면 같은 객체). */
     private volatile ResourcesView resourcesView;
 

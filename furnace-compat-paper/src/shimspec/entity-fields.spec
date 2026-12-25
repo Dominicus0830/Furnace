@@ -55,7 +55,10 @@ class net.minecraft.world.entity.npc.Villager  owner=org.domi.furnace.compat.nms
   lastTradedPlayer => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerLastTradedPlayer read=owner write
   increaseProfessionLevelOnUpdate => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerIncreaseProfessionLevelOnUpdate read=owner write
 class net.minecraft.world.entity.vehicle.MinecartTNT  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  explosionPowerBase:F => server read=owner write
   fuse:I => server read=owner write
+class net.minecraft.world.entity.projectile.ThrownEnderpearl  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  ticketTimer:J => server read=owner write
 class net.minecraft.world.entity.projectile.windcharge.WindCharge  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   noDeflectTicks:I => server read=owner write
 class net.minecraft.world.entity.animal.AbstractSchoolingFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -569,7 +572,19 @@ class net.minecraft.world.entity.raid.Raider  owner=org.domi.furnace.compat.nms.
   raid => org.domi.furnace.compat.nms.NmsEntityFields.raid read=owner write
   ticksOutsideRaid:I => server read=owner write
   wave:I => server read=owner write
+ref net.minecraft.world.entity.vehicle.MinecartBehavior
+ref net.minecraft.world.entity.vehicle.OldMinecartBehavior
+  <init>
+ref net.minecraft.world.entity.vehicle.NewMinecartBehavior
+ref net.minecraft.world.entity.vehicle.NewMinecartBehavior$MinecartStep
+  <init>
+  position()
+  movement()
+  yRot()
+  xRot()
+  weight()
 class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  behavior:Lnet/minecraft/world/entity/vehicle/MinecartBehavior; => org.domi.furnace.compat.nms.NmsEntityFields.minecartBehavior pure
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   flipped:Z => server read=owner write
   onRails:Z => server read=owner write
@@ -581,6 +596,7 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   flyingY => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingY read=owner write
   flyingZ => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingZ read=owner write
   maxSpeed:Ljava/lang/Double; => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartMaxSpeed read=owner write
+  frictionState:Lnet/kyori/adventure/util/TriState; => org.domi.furnace.compat.nms.NmsEntityFields.minecartFrictionState read=owner write
   slowWhenEmpty => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartSlowWhenEmpty read=owner write
 class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

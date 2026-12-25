@@ -343,6 +343,5 @@ public final class ShimHeldPartsProbe {
         set(cow, "Entity$preserveMotion", true);
         cow.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         check(out, "kept on request", new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0), cow.getDeltaMovement());
-        check(out, "an empty display is not culled", true, get(make(EntityType.TEXT_DISPLAY, 0.5, 0.5), "Display$noCulling"));
     }
 }

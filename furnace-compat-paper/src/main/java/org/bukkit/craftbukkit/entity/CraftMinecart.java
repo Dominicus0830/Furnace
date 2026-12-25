@@ -29,6 +29,15 @@ public abstract class CraftMinecart extends org.bukkit.craftbukkit.entity.CraftV
     @Override
     public void setSlowWhenEmpty(boolean slow) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartSlowWhenEmpty(slow), "Minecart#setSlowWhenEmpty"); }
 
+    @Override
+    public net.kyori.adventure.util.TriState getFrictionState() { return net.kyori.adventure.util.TriState.values()[org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::minecartFrictionState, 0, "Minecart#getFrictionState")]; }
+
+    @Override
+    public void setFrictionState(net.kyori.adventure.util.TriState state) {
+        java.util.Objects.requireNonNull(state, "state may not be null");
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartFrictionState(state.ordinal()), "Minecart#setFrictionState");
+    }
+
     private static org.bukkit.util.Vector vec(double[] a) { return new org.bukkit.util.Vector(a[0], a[1], a[2]); }
 
     @Override

@@ -22,7 +22,7 @@ class PluginChestShellTest {
             Class<?> p = Class.forName(ShimPluginChestProbe.class.getName(), true, shim);
             assertTrue(p.getClassLoader() == shim, "probe must come from the isolated loader");
             Thread.currentThread().setContextClassLoader(shim);
-            List<String> failures = (List<String>) p.getMethod("run").invoke(null);
+            List<String> failures = (List<String>) p.getMethod("run", String.class).invoke(null, VanillaPacks.unpack().toString());
             assertEquals(List.of(), failures);
         } finally {
             Thread.currentThread().setContextClassLoader(old);

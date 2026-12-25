@@ -731,6 +731,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         else if (com.destroystokyo.paper.ClientOption.VIEW_DISTANCE == type) value = getClientViewDistance();
         else if (com.destroystokyo.paper.ClientOption.ALLOW_SERVER_LISTINGS == type) value = isAllowingServerListings();
         else if (com.destroystokyo.paper.ClientOption.TEXT_FILTERING_ENABLED == type) value = handle.textFilteringEnabled();
+        else if (com.destroystokyo.paper.ClientOption.PARTICLE_VISIBILITY == type) value = com.destroystokyo.paper.ClientOption.ParticleVisibility.values()[handle.particleStatus()];
         else throw new RuntimeException("Unknown settings type");
         return type.getType().cast(value);
     }

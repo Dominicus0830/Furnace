@@ -60,7 +60,7 @@ public final class FunctionsProbe {
             tagNames.forEach(n -> ts.add(n.toString()));
             check(out, "tag names", List.of("probe:all"), ts);
             var tag = (List<CommandFunction<CommandSourceStack>>) lookup.findVirtual(ServerFunctionManager.class, "getTag",
-                    MethodType.methodType(Collection.class, ResourceLocation.class)).bindTo(fm).invoke(ResourceLocation.parse("probe:all"));
+                    MethodType.methodType(List.class, ResourceLocation.class)).bindTo(fm).invoke(ResourceLocation.parse("probe:all"));
             List<String> tagIds = new ArrayList<>();
             for (var f : tag) tagIds.add(f.id().toString());
             check(out, "tag members", List.of("probe:add", "probe:twice"), tagIds);

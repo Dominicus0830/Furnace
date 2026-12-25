@@ -90,7 +90,7 @@ class PortBridgePlayerValuesTest {
         assertEquals((int) onOwner(() -> sp.requestedViewDistance()), (int) onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$requestedViewDistance(handle)));
         assertTrue(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$canChatInColor(handle)));
         assertEquals(onOwner(() -> sp.isTextFilteringEnabled()), onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$isTextFilteringEnabled(handle)));
-        onOwner(() -> { sp.clientInfoRaw(3, false, true); return null; });
+        onOwner(() -> { sp.clientInfoRaw(3, false, true, 2); return null; });
         assertEquals(3, (int) onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$requestedViewDistance(handle)));
         assertEquals(false, onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$canChatInColor(handle)));
         assertTrue(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$isTextFilteringEnabled(handle)));

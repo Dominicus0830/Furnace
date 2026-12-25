@@ -72,16 +72,17 @@ public final class ShimRulesAndLootProbe {
         GameRules copy = (GameRules) call(live, "copy", LOOSE);
         live.getRule(GameRules.RULE_KEEPINVENTORY).set(false, level);
         check(out, "world rule", false, level.getWorld().getGameRuleValue(org.bukkit.GameRule.KEEP_INVENTORY));
-        check(out, "copy keeps its value", true, copy.getBoolean(GameRules.RULE_KEEPINVENTORY));
+        // 1.21.2 부터 copy 는 값 객체를 나눠 쓴다(바닐라가 값을 복사하지 않는다)
+        check(out, "copy shares the values", false, copy.getBoolean(GameRules.RULE_KEEPINVENTORY));
         copy.getRule(GameRules.RULE_RANDOMTICKING).set(7, null);
-        check(out, "copy does not touch the world", 3, live.getInt(GameRules.RULE_RANDOMTICKING));
+        check(out, "copy shares the values both ways", 7, live.getInt(GameRules.RULE_RANDOMTICKING));
 
         CompoundTag tag = (CompoundTag) call(copy, "createTag");
-        check(out, "saved rules", 51, tag.getAllKeys().size());
+        check(out, "saved rules", 52, tag.getAllKeys().size());
         check(out, "saved value", "7", tag.getString("randomTickSpeed"));
         Object saved = Class.forName("com.mojang.serialization.Dynamic").getConstructor(DynamicOps.class, Object.class).newInstance(ops("net.minecraft.nbt.NbtOps"), tag);
         GameRules read = GameRules.class.getConstructor(net.minecraft.world.flag.FeatureFlagSet.class, Class.forName("com.mojang.serialization.DynamicLike")).newInstance(LOOSE, saved);
-        check(out, "read back", "7 true", read.getInt(GameRules.RULE_RANDOMTICKING) + " " + read.getBoolean(GameRules.RULE_KEEPINVENTORY));
+        check(out, "read back", "7 false", read.getInt(GameRules.RULE_RANDOMTICKING) + " " + read.getBoolean(GameRules.RULE_KEEPINVENTORY));
 
         call(live, "assignFrom", copy, level);
         check(out, "assigned to the world", 7, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
@@ -104,6 +105,7 @@ public final class ShimRulesAndLootProbe {
     static boolean sameDefaults() throws Exception {
         GameRules fresh = new GameRules(LOOSE);
         for (var rule : org.bukkit.GameRule.values()) {
+            if (rule == org.bukkit.GameRule.MINECART_MAX_SPEED) continue;   // 실험 기능(minecart_improvements)을 켠 서버에만 있는 규칙
             for (var f : GameRules.class.getFields()) {
                 if (f.getType() != GameRules.Key.class || !((GameRules.Key<?>) f.get(null)).getId().equals(rule.getName())) continue;
                 @SuppressWarnings({"unchecked", "rawtypes"})

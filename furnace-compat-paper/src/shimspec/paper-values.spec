@@ -28,6 +28,8 @@ ref net.minecraft.stats.RecipeBookSettings
   setOpen(Lnet/minecraft/world/inventory/RecipeBookType;Z)V
   isFiltering(Lnet/minecraft/world/inventory/RecipeBookType;)Z
   setFiltering(Lnet/minecraft/world/inventory/RecipeBookType;Z)V
+  read(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/stats/RecipeBookSettings;
+  write(Lnet/minecraft/nbt/CompoundTag;)V
 # 레시피 관리자(2026-12-20): 서버 레시피 표를 비추는 하위 클래스(NmsRecipeManager)가 부르는 생성자와 서버로 보내는 쓰기
 ref net.minecraft.world.item.crafting.RecipeManager
   <init>

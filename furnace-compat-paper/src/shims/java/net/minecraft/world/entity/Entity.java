@@ -15,6 +15,14 @@ class Entity {
 
     private static final System.Logger LOG = System.getLogger("FurnaceCompat");
 
+    private org.domi.furnace.compat.nms.NmsEntityCommonFields.Scratch furnaceScratch;
+
+    /** 호환 모듈 전용 — 서버에 짝이 없는 잠깐 쓰는 그릇(처음 쓸 때 만든다). */
+    public org.domi.furnace.compat.nms.NmsEntityCommonFields.Scratch furnaceScratch() {
+        if (furnaceScratch == null) furnaceScratch = new org.domi.furnace.compat.nms.NmsEntityCommonFields.Scratch();
+        return furnaceScratch;
+    }
+
     /** 바닐라 번호 발급기: 서버 발급기와 같은 객체다(플러그인이 리플렉션으로 올려 가짜 엔티티 번호를 받는다). 서버가 없으면 따로 센다. */
     private static volatile java.util.concurrent.atomic.AtomicInteger ENTITY_COUNTER = new java.util.concurrent.atomic.AtomicInteger();
 

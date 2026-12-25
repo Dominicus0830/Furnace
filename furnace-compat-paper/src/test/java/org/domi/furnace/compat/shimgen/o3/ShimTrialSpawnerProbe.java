@@ -108,7 +108,7 @@ public final class ShimTrialSpawnerProbe {
         Object changed = ctor.newInstance(7, 3f, 2f, 2f, 1f, 55, call(normal, "spawnPotentialsDefinition"), call(normal, "lootTablesToEject"),
                 call(normal, "itemsToDropWhenOminous"));
         Object handle = call(Class.forName("org.domi.furnace.compat.nms.NmsBoundCalls"), "view", spawner);
-        call(handle, "furnaceSetBoundField", "TrialSpawner#normalConfig", changed);
+        call(handle, "furnaceSetBoundField", "TrialSpawner#normalConfig", net.minecraft.core.Holder.direct(changed));   // 1.21.3 부터 등록된 설정이나 안에 적은 설정의 Holder
         check(out, "assigned config object", true, call(spawner, "getNormalConfig") == changed);
         TrialSpawner after = (TrialSpawner) b.getState();
         check(out, "bukkit sees spawn range", 7, after.getNormalConfiguration().getSpawnRange());

@@ -3421,20 +3421,24 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public boolean allowsListing() { return allowsListing; }
 
-    // ClientInformation 원값(바닐라 ServerPlayer.requestedViewDistance·canChatColor·textFilteringEnabled): 시야는 클램프 전 값 그대로
+    // ClientInformation 원값(바닐라 ServerPlayer.requestedViewDistance·canChatColor·textFilteringEnabled·particleStatus): 시야는 클램프 전 값 그대로
     private volatile int requestedViewDistance = 2;
     private volatile boolean canChatColor = true;
     private volatile boolean textFilteringEnabled = false;
+    private volatile int particleStatus = 0;
 
     public int requestedViewDistance() { return requestedViewDistance; }
     public boolean canChatInColor() { return canChatColor; }
     public boolean isTextFilteringEnabled() { return textFilteringEnabled; }
+    /** 0 전부, 1 줄임, 2 최소. */
+    public int particleStatus() { return particleStatus; }
 
     /** 접속·client_information 처리가 받은 원값을 넣는다. */
-    public void clientInfoRaw(int viewDistance, boolean chatColors, boolean textFiltering) {
+    public void clientInfoRaw(int viewDistance, boolean chatColors, boolean textFiltering, int particleStatus) {
         this.requestedViewDistance = viewDistance;
         this.canChatColor = chatColors;
         this.textFilteringEnabled = textFiltering;
+        this.particleStatus = particleStatus;
     }
 
     public void allowsListing(boolean v) { this.allowsListing = v; }
@@ -3675,6 +3679,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     void deregisterEnderPearl(ThrownEnderpearl pearl) { enderPearls.remove(pearl); }
 
+    /** 플러그인이 진주 묶음을 이 UUID 들로 바꾼다. 새로 넣는 진주는 이 플레이어의 레벨에서 찾는다(없으면 IllegalStateException). */
+    public void setEnderPearls(java.util.List<java.util.UUID> ids) {
+        var add = new java.util.ArrayList<ThrownEnderpearl>();
+        for (java.util.UUID id : ids) {
+            if (enderPearls.stream().anyMatch(p -> p.uuid().equals(id))) continue;
+            if (!(currentLevel.entities().get(id) instanceof ThrownEnderpearl p)) throw new IllegalStateException("no ender pearl " + id + " near this player");
+            add.add(p);
+        }
+        enderPearls.removeIf(p -> !ids.contains(p.uuid()));
+        enderPearls.addAll(add);
+    }
+
     /** 지금 날고 있는 진주들의 보기(약한 일관성). 늘 같은 객체다 — PlayerPearlSave 가 잠금으로도 쓴다. */
     public java.util.Set<ThrownEnderpearl> enderPearls() { return enderPearlsView; }
 
@@ -3703,6 +3719,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         var t = teleporter;
         if (t == null) return;
         PositionMoveRotation to = c.absoluteFrom(positionMoveRotation());
+        setDeltaMovement(to.vx(), to.vy(), to.vz());   // teleportSetPosition: 서버 쪽 속도도 도착 속도로
         t.accept(new double[] {to.x(), to.y(), to.z(), to.yRot(), to.xRot(), c.x(), c.y(), c.z(), c.yRot(), c.xRot(), c.relatives(), c.vx(), c.vy(), c.vz()});
     }
 
@@ -3818,10 +3835,23 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags,
                                   java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
+        return pluginTeleport(x, y, z, yaw, pitch, cause, flags, worlds, null);
+    }
+
+    /**
+     * Paper ServerPlayer#teleport(전이) 의 같은 레벨 가지. 이벤트의 to 는 상대 축을 셈한 자리이고, 처리기가 그대로 두면 전이를 그대로(속도·상대 축까지)
+     * 보내고, 바꿨으면 그 자리로 멈춘 채 간다. flags 는 {@link #pluginTeleport} 와 같다.
+     */
+    public boolean pluginTransition(TeleportTransition t, String cause, int flags, java.util.function.Function<String, org.domi.furnace.server.world.World> worlds) {
+        PositionMoveRotation to = t.absoluteFrom(positionMoveRotation());
+        return pluginTeleport(to.x(), to.y(), to.z(), to.yRot(), to.xRot(), cause, flags, worlds, t);
+    }
+
+    private boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags,
+                                   java.util.function.Function<String, org.domi.furnace.server.world.World> worlds, TeleportTransition exact) {
         if (isDisconnected() || !hasTeleporter() || vitals().health() <= 0.0F) return false;   // 죽은 플레이어는 이벤트 없이 false(CraftPlayer#teleport)
         if ((flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS) == 0 && passengersBlockTeleport(dimension(), x, y, z, yaw, pitch)) return false;
-        int rel = flags & (org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z
-                | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH);
+        int rel = flags & (TP_RELATIVE_ALL | org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY);
         // CraftPlayer#teleport: PlayerTeleportEvent 를 부르고 통과하면 event.getTo() 로 간다(처리기가 setTo 로 바꾼 자리). 상대 축 집합은 요청한 그대로.
         var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw, pitch, cause, rel);
         if (t == null) return false;
@@ -3830,7 +3860,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             if (target == null || target.isUnloaded()) return false;
             return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, ok -> { });
         }
-        return sameWorldAfterEvent(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, rel);
+        boolean kept = t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw && t.pitch() == pitch;
+        return sameWorldAfterEvent(exact != null && kept ? exact : new TeleportTransition(null, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), rel >> 3), flags);
     }
 
     /**
@@ -3838,7 +3869,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 닫지 않는다), 탈것에서 내리고 깨운 뒤 internalTeleport 로 보정 텔레포트를 보낸다. 상대 축은 값이 지금 값에 더하는 변위이고 클라이언트에는 그 축의
      * 상대 깃발과 변위 그대로 간다(수락 위치는 서버가 깬·내린 뒤의 지금 위치에 더해 정한다).
      */
-    private boolean sameWorldAfterEvent(double x, double y, double z, float yaw, float pitch, int flags, int rel) {
+    private boolean sameWorldAfterEvent(TeleportTransition to, int flags) {
         boolean retainVehicle = (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0;
         var ih = inventoryHost();
         var open = containerMenu;
@@ -3847,7 +3878,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
         Runnable go = () -> {
             if (!retainVehicle && vehicle != null) Entity.dismount(this, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            relativeCorrectTo(x, y, z, yaw, pitch, rel);
+            if (to.relatives() == 0 && to.vx() == 0.0 && to.vy() == 0.0 && to.vz() == 0.0) correctTo(to.x(), to.y(), to.z(), to.yRot(), to.xRot());
+            else sendTeleport(to);
         };
         if (vehicle != null && !retainVehicle) runOnOwner(go);
         else if (!wakeThen(go)) go.run();
@@ -3855,20 +3887,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * ServerGamePacketListenerImpl.internalTeleport(x, y, z, yaw, pitch, Set&lt;RelativeMovement&gt;): rel(Entity.TP_RELATIVE_* 비트)의 축은 지금 값에
+     * ServerGamePacketListenerImpl.internalTeleport(PositionMoveRotation(자리, 속도 0, 시선), 상대 축): rel(Entity.TP_RELATIVE_* 비트)의 축은 지금 값에
      * 더해 수락 위치를 정하고, 클라이언트에는 원래 값과 그 축의 상대 깃발을 보낸다. 소유 스레드 규칙은 {@link #correctTo} 와 같다.
      */
     public void relativeCorrectTo(double x, double y, double z, float yaw, float pitch, int rel) {
         if (rel == 0) { correctTo(x, y, z, yaw, pitch); return; }
-        var t = teleporter;
-        if (t == null) return;
-        boolean rx = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0, ry = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0,
-                rz = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0, ryaw = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0,
-                rpitch = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0;
-        // 11칸: 수락 위치(x,y,z,yaw,pitch) · 보낼 값(x,y,z,yaw,pitch) · Relative 비트(그 뒤 세 칸은 속도, 없으면 0)
-        t.accept(new double[] {
-                rx ? x() + x : x, ry ? y() + y : y, rz ? z() + z : z, ryaw ? yaw() + yaw : yaw, rpitch ? pitch() + pitch : pitch,
-                x, y, z, yaw, pitch, rel >> 3});
+        sendTeleport(new TeleportTransition(null, x, y, z, yaw, pitch, rel >> 3));   // Entity.TP_RELATIVE_* 는 Relative 비트를 세 칸 올린 것
     }
 
     // ------------------------------------------------------------------ 플러그인 다른 월드 텔레포트(Paper CraftPlayer#teleport 의 다른 월드 가지)
@@ -3930,7 +3954,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (t.dimension().equals(target.dimension())) return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, done);
         // 처리기가 도착 월드를 다른 곳으로 바꿨다 — 그 월드로(현재 월드면 같은 월드 가지로)
         if (t.dimension().equals(dimension())) {
-            boolean ok = sameWorldAfterEvent(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), flags, 0);
+            boolean ok = sameWorldAfterEvent(new TeleportTransition(null, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), 0), flags);
             done.accept(ok);
             return ok;
         }
@@ -4047,7 +4071,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 서버 보정 텔레포트(이동 검증 되돌림 등) — 플러그인 이벤트를 거치지 않는다(취소되면 클라이언트와 위치가 영구히 어긋난다). */
     public void correctTo(double x, double y, double z, float yaw, float pitch) {
         var t = teleporter;
-        if (t != null) t.accept(new double[] {x, y, z, yaw, pitch});
+        if (t == null) return;
+        setDeltaMovement(0.0, 0.0, 0.0);   // teleportSetPosition: 상대 축이 없으면 속도도 0
+        t.accept(new double[] {x, y, z, yaw, pitch});
     }
 
     // ------------------------------------------------------------------ 포털·차원 이동(region 스레드 전용 — 옮기는 동안은 어느 region 에도 없다)

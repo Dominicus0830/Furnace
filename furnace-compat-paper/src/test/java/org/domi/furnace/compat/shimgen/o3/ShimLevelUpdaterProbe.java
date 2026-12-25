@@ -125,8 +125,8 @@ public final class ShimLevelUpdaterProbe {
         level.setBlock(fence, Blocks.OAK_FENCE.defaultBlockState(), QUIET);
         level.setBlock(fence.north(), Blocks.STONE.defaultBlockState(), QUIET);
         check("fence alone", true, has(level.getBlockState(fence), "north=false"));
-        go(level, net.minecraft.world.level.Level.class, "neighborShapeChanged", new Class<?>[] {Direction.class, BlockState.class, BlockPos.class, BlockPos.class, int.class, int.class},
-                Direction.NORTH, level.getBlockState(fence.north()), fence, fence.north(), 3, 512);
+        go(level, net.minecraft.world.level.Level.class, "neighborShapeChanged", new Class<?>[] {Direction.class, BlockPos.class, BlockPos.class, BlockState.class, int.class, int.class},
+                Direction.NORTH, fence, fence.north(), level.getBlockState(fence.north()), 3, 512);
         check("shape updated", true, has(level.getBlockState(fence), "north=true"));
     }
 

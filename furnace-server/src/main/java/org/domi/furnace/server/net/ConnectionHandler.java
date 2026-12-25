@@ -147,6 +147,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private int clientRawViewDistance = 2;
     private boolean clientChatColors = true;
     private boolean clientTextFiltering = false;
+    private int clientParticleStatus = 0;
     private volatile String clientLocale = "en_us";
     private volatile int clientSkinParts, clientMainArm = 1;   // ClientInformation 의 스킨 부위·주 손(플레이어 생성 전에도 받는다)
     private int chatVisibility = org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_FULL;
@@ -1769,7 +1770,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private void readClientInformation(ChannelHandlerContext ctx, ByteBuf frame) {
         String locale;
-        int vd, chatMode, skinParts, mainArm;
+        int vd, chatMode, skinParts, mainArm, particles;
         boolean listing, colors, filtering;
         try {
             locale = Types.readString(frame, 16);                 // locale(en_us 등)
@@ -1782,7 +1783,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (mainArm < 0 || mainArm > 1) throw new IndexOutOfBoundsException("main hand " + mainArm);
             filtering = frame.readBoolean();                      // text filtering
             listing = frame.readBoolean();                        // 서버 목록(상태 응답 sample)에 이름 공개 허용
-            int particles = Types.readVarInt(frame);              // particle status: 0 전부, 1 줄임, 2 최소(서버는 쓰지 않는다)
+            particles = Types.readVarInt(frame);                  // particle status: 0 전부, 1 줄임, 2 최소
             if (particles < 0 || particles > 2) throw new IndexOutOfBoundsException("particle status " + particles);
         } catch (RuntimeException e) {
             protocolError(ctx, "Client Information", e);
@@ -1792,6 +1793,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.clientRawViewDistance = vd;
         this.clientChatColors = colors;
         this.clientTextFiltering = filtering;
+        this.clientParticleStatus = particles;
         this.clientViewDistance = Math.max(Config.MIN_VIEW_DISTANCE, Math.min(Config.MAX_VIEW_DISTANCE, vd));
         this.chatVisibility = chatMode;
         this.clientSkinParts = skinParts;
@@ -1808,7 +1810,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     boolean right = mainArm != 0;
                     if (core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class)) {
                         core.events().call(new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(core.plugins().player(p), locale, vd, chatMode,
-                                colors, skinParts, right, filtering, listing));
+                                colors, skinParts, right, filtering, listing, particles));
                     }
                     if (right != (p.mainArm() != 0) && core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class)) {
                         core.events().call(new org.domi.furnace.api.event.player.PlayerChangedMainHandEvent(core.plugins().player(p), right));
@@ -1822,7 +1824,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 p.chat().visibility(chatMode);
                 p.clientOptions(skinParts, mainArm);
                 p.allowsListing(listing);
-                p.clientInfoRaw(vd, colors, filtering);
+                p.clientInfoRaw(vd, colors, filtering, particles);
             }, org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class, org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class,
                     org.domi.furnace.api.event.player.PlayerLocaleChangeEvent.class);
         }
@@ -2505,7 +2507,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         int madeVisibility = driven ? p.chat().visibility() : 0;
         if (!driven) {
             p.allowsListing(clientAllowsListing);
-            p.clientInfoRaw(clientRawViewDistance, clientChatColors, clientTextFiltering);
+            p.clientInfoRaw(clientRawViewDistance, clientChatColors, clientTextFiltering, clientParticleStatus);
         }
         if (login.core != null) {
             org.domi.furnace.server.ServerCore core0 = login.core;
@@ -6721,6 +6723,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         next.clientRawViewDistance = clientRawViewDistance;
         next.clientChatColors = clientChatColors;
         next.clientTextFiltering = clientTextFiltering;
+        next.clientParticleStatus = clientParticleStatus;
         next.clientLocale = clientLocale;
         next.clientSkinParts = clientSkinParts;
         next.clientMainArm = clientMainArm;

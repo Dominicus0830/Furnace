@@ -1,6 +1,7 @@
 # 서버·명령 영역(영역 8) 손 shim 의 명세 이전(2026-11-27). 몸통은 손 조각(원래 손 shim 그대로), 머리는 잠금 파일. 열거형 상수는 명세가 적는다.
 class net.minecraft.commands.BrigadierExceptions
 class net.minecraft.commands.CommandBuildContext
+  enabledFeatures
 # 바닐라 명령 관리자(2026-12-19): 디스패처는 서버 명령 트리 거울(NmsCommands), 실행 메서드는 서버로 — 손 조각
 class net.minecraft.commands.Commands
 # 엔티티 명령 인자 값(2026-12-19): 읽기는 서버 선택자 읽개, 고르기는 서버 선택자 — 손 조각(NmsSelectors). 꺼내기·오류 상수는 Paper 몸통
@@ -89,7 +90,15 @@ class net.minecraft.server.level.ServerLevel
   wireHandler:Lalternate/current/wire/WireHandler; => org.domi.furnace.compat.nms.NmsLevelFields.wireHandler pure
   structureCheck:Lnet/minecraft/world/level/levelgen/structure/StructureCheck; => org.domi.furnace.compat.nms.NmsLevelFields.structureCheck pure
   sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
+  simpleRandom:Lca/spottedleaf/moonrise/common/util/SimpleThreadUnsafeRandom; => org.domi.furnace.compat.nms.NmsLevelRandoms.simple pure
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.of port write   # 레벨마다 하나, 서버 전투에 묶인 보기(12-22)
+ref ca.spottedleaf.moonrise.common.util.SimpleThreadUnsafeRandom
+  <init>(J)V
+  setSeed
+  next(I)I
+  nextGaussian
+  fork
+  forkPositional
 ref alternate.current.wire.WireHandler
   <init>
 ref net.minecraft.server.level.ChunkTrackingView
@@ -137,6 +146,9 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   setRespawnPosition(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z -> @hand write
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.playerServer pure
   camera:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.playerCamera read=any
+  particleStatus:Lnet/minecraft/server/level/ParticleStatus; => org.domi.furnace.compat.nms.NmsServerFields.playerParticleStatus read=any
+  lastClientInput:Lnet/minecraft/world/entity/player/Input; => org.domi.furnace.compat.nms.NmsEntityFields.lastClientInput read=any write
+  enderPearls:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsEntityFields.enderPearls read=any
   chatVisibility:Lnet/minecraft/world/entity/player/ChatVisiblity; => org.domi.furnace.compat.nms.NmsServerFields.playerChatVisibility read=any
   stats:Lnet/minecraft/stats/ServerStatsCounter; => org.domi.furnace.compat.nms.NmsServerFields.playerStats read=any
   recipeBook:Lnet/minecraft/stats/ServerRecipeBook; => org.domi.furnace.compat.nms.NmsServerFields.playerRecipeBook read=any

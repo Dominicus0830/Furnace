@@ -6,7 +6,9 @@ import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.data.JsonNbt;
@@ -21,7 +23,7 @@ public final class TrialSpawnerConfigs {
     private static volatile Map<String, TrialSpawnerConfig> configs = Map.of();
 
     public static void install(ResourceManager rm) {
-        Map<String, TrialSpawnerConfig> out = new HashMap<>();
+        Map<String, TrialSpawnerConfig> out = new LinkedHashMap<>();   // 자원 id 순(바닐라 등록 순서)
         for (var e : rm.listResources("trial_spawner", id -> id.path().endsWith(EXT)).entrySet()) {
             String path = e.getKey().path();
             String name = e.getKey().namespace() + ":" + path.substring(DIR.length(), path.length() - EXT.length());
@@ -35,7 +37,10 @@ public final class TrialSpawnerConfigs {
     }
 
     /** 시험·도구용: 직접 설치. */
-    static void install(Map<String, TrialSpawnerConfig> entries) { configs = Map.copyOf(entries); }
+    static void install(Map<String, TrialSpawnerConfig> entries) { configs = Collections.unmodifiableMap(new LinkedHashMap<>(entries)); }
+
+    /** 모든 구성 이름, 등록 순서대로. */
+    public static List<String> ids() { return List.copyOf(configs.keySet()); }
 
     /** 그 이름의 구성, 없으면 null. */
     public static TrialSpawnerConfig get(String id) {

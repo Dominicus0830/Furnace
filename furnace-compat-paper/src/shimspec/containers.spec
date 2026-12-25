@@ -27,6 +27,15 @@ class net.minecraft.world.inventory.RecipeBookMenu
   handlePlacement
 class net.minecraft.world.inventory.AbstractCraftingMenu
   <init> -> @hand
+  craftSlots:Lnet/minecraft/world/inventory/TransientCraftingContainer; => org.domi.furnace.compat.nms.NmsCraftSlots.craftSlots port
+  resultSlots:Lnet/minecraft/world/inventory/ResultContainer; => org.domi.furnace.compat.nms.NmsCraftSlots.resultSlots port
+# 제작 격자·결과 컨테이너: 서버가 연 창의 보기에서는 창 칸을 비추는 하위 클래스를 준다
+ref net.minecraft.world.inventory.TransientCraftingContainer
+  <init>(Lnet/minecraft/world/inventory/AbstractContainerMenu;IILnet/minecraft/world/entity/player/Player;)V
+  getItems
+  resultInventory
+ref net.minecraft.world.inventory.ResultContainer
+  <init>()V
 ref net.minecraft.world.inventory.RecipeBookMenu$PostPlaceAction
 # 위 메서드의 서술자에 나오는 형식(선언만)
 ref net.minecraft.world.item.crafting.CustomRecipe
@@ -95,6 +104,7 @@ class net.minecraft.world.item.trading.Merchant
 # 레드스톤 가루 우클릭·쇠뇌 장전 소리가 읽는 Paper 필드(12-23)
 class net.minecraft.world.level.block.RedStoneWireBlock
   crossState:Lnet/minecraft/world/level/block/state/BlockState; => org.domi.furnace.compat.nms.NmsRedstoneCross.crossState pure
+  shouldSignal:Z => org.domi.furnace.compat.nms.NmsRedstoneCross.shouldSignal port write
 class net.minecraft.world.item.CrossbowItem
   startSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.startSoundPlayed port write
   midLoadSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.midLoadSoundPlayed port write

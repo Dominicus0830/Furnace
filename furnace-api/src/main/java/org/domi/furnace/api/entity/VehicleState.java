@@ -48,6 +48,11 @@ public interface VehicleState extends EntityState, LeashableState {
 
     default void setMinecartSlowWhenEmpty(boolean v) { throw new UnsupportedOperationException("setMinecartSlowWhenEmpty"); }
 
+    /** Paper Frictional.frictionState(0 NOT_SET, 1 FALSE, 2 TRUE). FALSE 면 레일 위에서 느려지지 않는다. */
+    default int minecartFrictionState() { throw new UnsupportedOperationException("minecartFrictionState"); }
+
+    default void setMinecartFrictionState(int state) { throw new UnsupportedOperationException("setMinecartFrictionState"); }
+
     /** 탈선했을 때 땅 위 속도 배율 x,y,z. */
     default double[] minecartDerailedMod() { throw new UnsupportedOperationException("minecartDerailedMod"); }
 

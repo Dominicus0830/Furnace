@@ -72,7 +72,7 @@ public final class ShimDemandProbe {
         var byId = egg.getClass().getMethod("byId", Class.forName("net.minecraft.world.entity.EntityType"));
         Object cow = Class.forName("net.minecraft.world.entity.EntityType").getField("COW").get(null);
         check(out, "spawn egg by type", egg, byId.invoke(null, cow));
-        check(out, "minecart type", "HOPPER", org.domi.furnace.compat.nms.NmsItemFields.minecartType((net.minecraft.world.item.Item) item("HOPPER_MINECART")).toString());
+        check(out, "minecart type", net.minecraft.world.entity.EntityType.HOPPER_MINECART, org.domi.furnace.compat.nms.NmsItemFields.minecartType((net.minecraft.world.item.Item) item("HOPPER_MINECART")));
         check(out, "banner tag", "minecraft:pattern_item/flower",
                 org.domi.furnace.compat.nms.NmsItemFields.bannerPattern((net.minecraft.world.item.Item) item("FLOWER_BANNER_PATTERN")).location().toString());
         // 명령 인자의 예시 목록(Paper 정적 초기화의 문자열 상수)

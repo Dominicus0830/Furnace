@@ -143,6 +143,6 @@ public final class ShimDispenserProbe {
         client.clearReceived();
         Object handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayerExact("Hands")).getHandle();
         handle.getClass().getMethod("resendItemInHands").invoke(handle);
-        client.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.CONTAINER_SET_SLOT, p -> true);
+        client.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.SET_PLAYER_INVENTORY, p -> true);   // 1.21.3 의 인벤토리 자체를 고치는 패킷
     }
 }

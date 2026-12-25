@@ -23,7 +23,7 @@ public final class NmsDragonFlight extends DragonFlightHistory {
         return made;
     }
 
-    private double[][] rows() { return (double[][]) NmsEntityFields.named(dragon, "EnderDragon#positions"); }
+    private double[][] rows() { return (double[][]) dragon.furnaceArrayField("EnderDragon#positions", "EnderDragon#positions"); }
 
     private int head() { return (Integer) NmsEntityFields.named(dragon, "EnderDragon#posPointer"); }
 

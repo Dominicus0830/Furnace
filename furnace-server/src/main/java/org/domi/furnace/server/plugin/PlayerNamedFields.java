@@ -19,6 +19,9 @@ import org.domi.furnace.server.world.GameMode;
  */
 public final class PlayerNamedFields {
 
+    @SuppressWarnings("unchecked")
+    private static java.util.List<java.util.UUID> uuids(Object v) { return (java.util.List<java.util.UUID>) v; }
+
     private record Op(Function<Player, Object> read, BiConsumer<Player, Object> write) {}
 
     private static final Map<String, Op> OPS = new HashMap<>();
@@ -123,6 +126,8 @@ public final class PlayerNamedFields {
             p.fishing = (org.domi.furnace.server.entity.FishingHook) hook;
         });
         put("ServerPlayer#clientBrandName", Player::clientBrand, (p, v) -> p.clientBrand((String) v));
+        put("ServerPlayer#lastClientInput", Player::clientInput, (p, v) -> p.setClientInput((Integer) v));
+        put("ServerPlayer#enderPearls", p -> p.enderPearls().stream().map(org.domi.furnace.server.entity.Entity::uuid).toList(), (p, v) -> p.setEnderPearls(uuids(v)));
         put("ServerPlayer#wonGame", p -> p.wonGame, (p, v) -> p.wonGame = (Boolean) v);
         put("ServerPlayer#enteredNetherPosition", p -> p.enteredNetherPosition == null ? null : p.enteredNetherPosition.clone(),
                 (p, v) -> p.enteredNetherPosition = v == null ? null : ((double[]) v).clone());

@@ -84,21 +84,6 @@ public class StonecutterMenu extends AbstractContainerMenu {
         return out;
     }
 
-    /** 고를 수 있는 레시피를 이 이름들로 바꾼다(고른 번호·결과 칸은 그대로 — Paper 목록을 직접 고친 것과 같다). 표에 없는 이름이면 false. */
-    public boolean setRecipeIds(List<String> ids) {
-        RecipeManager rm = owner.recipes();
-        List<StonecuttingEntry> next = new ArrayList<>(ids.size());
-        for (String id : ids) {
-            StonecuttingEntry found = null;
-            for (StonecuttingEntry e : recipes) if (e.id().toString().equals(id)) found = e;
-            if (found == null && rm != null) found = rm.stonecutting(id);
-            if (found == null) return false;
-            next.add(found);
-        }
-        recipes = next;
-        return true;
-    }
-
     @Override public int[] containerBlockPos() { return blockPos; }
 
     @Override public boolean stillValid(MenuPlayer player) {
@@ -135,9 +120,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
         if (!stack.isEmpty() && rm != null) recipes = rm.findStonecutting(stack);
     }
 
-    public void setupResultSlot() { setupResultSlot(selectedRecipeIndex.get()); }
-
-    private void setupResultSlot(int index) {
+    public void setupResultSlot(int index) {
         RecipeManager rm = owner.recipes();
         if (!recipes.isEmpty() && isValidRecipeIndex(index) && rm != null) {
             StonecuttingEntry e = recipes.get(index);

@@ -179,8 +179,10 @@ public final class ShimSpawningProbe {
                     call(null, NaturalSpawner.class, "globalLimitForCategory", new Class<?>[] {ServerLevel.class, MobCategory.class, int.class}, level, MobCategory.MONSTER, state.getSpawnableChunkCount()));
             check("no limit for misc", -1, level.getWorld().getSpawnLimitUnsafe(SpawnCategory.MISC));
             // 플러그인이 스스로 한 번 돌려도 Paper 코드가 끝까지 간다(무엇이 나올지는 난수라 세지 않는다)
-            call(null, NaturalSpawner.class, "spawnForChunk", new Class<?>[] {ServerLevel.class, LevelChunk.class, NaturalSpawner.SpawnState.class, boolean.class, boolean.class, boolean.class},
-                    level, level.getChunk(here.x, here.z), state, true, true, true);
+            Object kinds = call(null, NaturalSpawner.class, "getFilteredSpawningCategories", new Class<?>[] {NaturalSpawner.SpawnState.class, boolean.class, boolean.class, boolean.class, ServerLevel.class},
+                    state, true, true, true, level);
+            call(null, NaturalSpawner.class, "spawnForChunk", new Class<?>[] {ServerLevel.class, LevelChunk.class, NaturalSpawner.SpawnState.class, List.class},
+                    level, level.getChunk(here.x, here.z), state, kinds);
         });
     }
 

@@ -57,6 +57,14 @@ public class InventoryMenu extends AbstractCraftingMenu implements org.domi.furn
         return new InventoryMenu(inventory, owner, NmsMenus.inventoryMenuLive(handle));
     }
 
+    /** 얇은 껍데기를 컴파일하려고 둔 자리 — 전체 껍데기에서는 상위 창의 Paper 몸통이 대신한다. */
+    @org.domi.furnace.compat.nms.NmsUnlinked
+    @Override
+    public RecipeBookMenu.PostPlaceAction handlePlacement(boolean craftAll, boolean creative, net.minecraft.world.item.crafting.RecipeHolder<?> recipe,
+                                                          net.minecraft.server.level.ServerLevel level, Inventory inventory) {
+        throw new UnsupportedNmsCall("InventoryMenu#handlePlacement", "recipe-book placement needs the full shells");
+    }
+
     /** 이식 다리 menu 받는 쪽: 서버의 인벤토리 창에 묶인 것만 주인을 낸다(바닐라 생성자로 만든 것은 null — 서버 창이 아니다). */
     @Override
     public org.domi.furnace.api.entity.Player furnacePortPlayer() { return live == null ? null : live.handle(); }

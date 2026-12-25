@@ -398,9 +398,18 @@ class MinecraftServer {
         return c;
     }
 
-    /** 바닐라 fuelValues: 연료 표. 데이터팩을 다시 읽으면 바뀌는 태그로 짜므로 물을 때마다 지금 태그로 짠다(바닐라는 다시 읽을 때 한 번 짠다 — 값은 같다). */
+    private record FurnaceFuels(Object data, net.minecraft.world.level.block.entity.FuelValues values) {}
+
+    private volatile FurnaceFuels furnaceFuels;
+
+    /** 바닐라 fuelValues: 연료 표. 태그로 짜므로 데이터 팩을 다시 읽을 때마다(바닐라와 같다) 처음 물을 때 한 번 짠다. */
     public net.minecraft.world.level.block.entity.FuelValues fuelValues() {
-        return net.minecraft.world.level.block.entity.FuelValues.vanillaBurnTimes(registryAccess(), overworld().enabledFeatures());
+        Object data = org.domi.furnace.compat.CompatInternals.get().dataResources();
+        var f = furnaceFuels;
+        if (f == null || f.data() != data) {
+            furnaceFuels = f = new FurnaceFuels(data, net.minecraft.world.level.block.entity.FuelValues.vanillaBurnTimes(registryAccess(), overworld().enabledFeatures()));
+        }
+        return f.values();
     }
 
     /** 바닐라 isTimeProfilerRunning: /debug start 가 요청됐거나 진행 중인가. */

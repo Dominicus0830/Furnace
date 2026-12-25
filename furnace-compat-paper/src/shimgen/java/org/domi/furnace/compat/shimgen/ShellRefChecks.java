@@ -186,8 +186,8 @@ final class ShellRefChecks {
         }
     }
 
-    /** 호환 클래스가 틀 클래스를 소유로 부르는 멤버 하나. */
-    record Use(char kind, String owner, String name, String desc, String from) {}
+    /** 호환 클래스가 틀 클래스를 소유로 부르는 멤버 하나. write = 인스턴스 필드에 넣기만 하는 자리(값이 없어도 된다 — 칸만 있으면 된다). */
+    record Use(char kind, String owner, String name, String desc, String from, boolean write) {}
 
     /** 검사 1~3. 어긴 것들(없으면 빈 목록). */
     static List<String> check(FullShells g, Map<String, byte[]> classes) {
@@ -236,6 +236,7 @@ final class ShellRefChecks {
             String id = u.owner() + "#" + u.name() + (u.kind() == 'F' ? ":" : "") + u.desc();
             if (m == null) problems.add("ref member used by " + u.from() + " is not in the full shell: " + id);
             else if (m.dead() && u.kind() == 'F' && (m.access() & Opcodes.ACC_STATIC) == 0) {
+                if (u.write()) continue;
                 if (handAncestors == null) handAncestors = handAncestors(w, g);
                 String why = instanceFieldDeadWhy(w, g, handAncestors, u.owner(), u.name(), u.desc());
                 if (why != null) problems.add("ref instance field used by " + u.from() + " has no value in the full shell (" + why + "): " + id);
@@ -349,12 +350,12 @@ final class ShellRefChecks {
                     return new MethodVisitor(Opcodes.ASM9) {
                         @Override
                         public void visitMethodInsn(int op, String owner, String mn, String md, boolean itf) {
-                            if (refs.contains(owner)) out.add(new Use('M', owner, mn, md, n));
+                            if (refs.contains(owner)) out.add(new Use('M', owner, mn, md, n, false));
                         }
 
                         @Override
                         public void visitFieldInsn(int op, String owner, String fn, String fd) {
-                            if (refs.contains(owner)) out.add(new Use('F', owner, fn, fd, n));
+                            if (refs.contains(owner)) out.add(new Use('F', owner, fn, fd, n, op == Opcodes.PUTFIELD));
                         }
 
                         @Override
@@ -369,7 +370,7 @@ final class ShellRefChecks {
                         private void constant(Object v) {
                             if (v instanceof Handle h && refs.contains(h.getOwner())) {
                                 boolean field = h.getTag() <= Opcodes.H_PUTSTATIC;
-                                out.add(new Use(field ? 'F' : 'M', h.getOwner(), h.getName(), h.getDesc(), n));
+                                out.add(new Use(field ? 'F' : 'M', h.getOwner(), h.getName(), h.getDesc(), n, false));
                             } else if (v instanceof org.objectweb.asm.ConstantDynamic cd) {
                                 constant(cd.getBootstrapMethod());
                                 for (int i = 0; i < cd.getBootstrapMethodArgumentCount(); i++) constant(cd.getBootstrapMethodArgument(i));

@@ -28,6 +28,39 @@ public final class NmsEntityCommonFields {
 
     // ---- Entity
 
+    /**
+     * Paper {@code Entity#applyEffectsFromBlocks} 가 한 번 도는 동안 쓰는 빈 그릇들과 이름 풀이용 명령 출처 — 서버에 짝이 없고 부르는 사이에는 늘 비어 있어 shim 객체가 든다.
+     * 플러그인이 {@code recordMovementThroughBlocks} 로 적은 길은 플러그인이 부른 {@code applyEffectsFromBlocks} 만 본다(서버 틱은 서버가 적은 길만 본다).
+     */
+    public static final class Scratch {
+        final List<Object> movements = new java.util.ArrayList<>();
+        final java.util.Set<net.minecraft.world.level.block.state.BlockState> blocksInside = new it.unimi.dsi.fastutil.objects.ReferenceArraySet<>();
+        final it.unimi.dsi.fastutil.longs.LongSet visited = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        net.minecraft.commands.CommandSource source;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static List movementThisTick(Entity self) { return self.furnaceScratch().movements; }
+
+    public static java.util.Set<net.minecraft.world.level.block.state.BlockState> blocksInside(Entity self) { return self.furnaceScratch().blocksInside; }
+
+    public static it.unimi.dsi.fastutil.longs.LongSet visitedBlocks(Entity self) { return self.furnaceScratch().visited; }
+
+    /** Paper {@code Entity.commandSource}: 메시지는 버리고, 보낸이는 이 엔티티. */
+    public static net.minecraft.commands.CommandSource commandSource(Entity self) {
+        Scratch s = self.furnaceScratch();
+        if (s.source == null) s.source = new NameSource(self);
+        return s.source;
+    }
+
+    private record NameSource(Entity entity) implements net.minecraft.commands.CommandSource {
+        @Override public void sendSystemMessage(net.minecraft.network.chat.Component message) {}
+        @Override public boolean acceptsSuccess() { return !Boolean.FALSE.equals(entity.getBukkitEntity().getWorld().getGameRuleValue(org.bukkit.GameRule.SEND_COMMAND_FEEDBACK)); }
+        @Override public boolean acceptsFailure() { return true; }
+        @Override public boolean shouldInformAdmins() { return true; }
+        @Override public org.bukkit.command.CommandSender getBukkitSender(net.minecraft.commands.CommandSourceStack wrapper) { return entity.getBukkitEntity(); }
+    }
+
     /** {@code bb}: 지금 경계 상자(읽기는 getBoundingBox 와 같은 길). */
     public static AABB bb(Entity self) { return self.getBoundingBox(); }
 

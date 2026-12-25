@@ -31,11 +31,13 @@ public final class ShimPluginChestProbe {
         if (!java.util.Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
     }
 
-    public static List<String> run() throws Exception {
+    public static List<String> run(String vanillaRoot) throws Exception {
         List<String> out = new ArrayList<>();
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+        org.domi.furnace.server.data.DataPackManager packs = null;
         try {
             Bukkit.setServer(CraftServer.INSTANCE);
+            packs = VanillaPacks.load(server, vanillaRoot);
             TestPlayer t0 = server.join("ChestMenu");
             server.tick(3);
             TestPlayer t = t0;
@@ -259,6 +261,7 @@ public final class ShimPluginChestProbe {
             t.close();
         } finally {
             server.close();
+            if (packs != null) packs.close();
         }
         return out;
     }

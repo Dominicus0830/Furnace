@@ -14,6 +14,7 @@ public final class ClientOption<T> {
     public static final ClientOption<Integer> VIEW_DISTANCE = new ClientOption<>(Integer.class);
     public static final ClientOption<Boolean> ALLOW_SERVER_LISTINGS = new ClientOption<>(Boolean.class);
     public static final ClientOption<Boolean> TEXT_FILTERING_ENABLED = new ClientOption<>(Boolean.class);
+    public static final ClientOption<ParticleVisibility> PARTICLE_VISIBILITY = new ClientOption<>(ParticleVisibility.class);
 
     private final Class<T> type;
 
@@ -44,6 +45,24 @@ public final class ClientOption<T> {
                 throw new UnsupportedOperationException(this.name + " doesn't have a translation key");
             }
             return "options.chat.visibility." + this.name;
+        }
+    }
+
+    public enum ParticleVisibility implements Translatable {
+        ALL("all"),
+        DECREASED("decreased"),
+        MINIMAL("minimal");
+
+        public static final Index<String, ParticleVisibility> NAMES = Index.create(ParticleVisibility.class, particleVisibility -> particleVisibility.name);
+        private final String name;
+
+        ParticleVisibility(final String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String translationKey() {
+            return "options.particles." + this.name;
         }
     }
 }

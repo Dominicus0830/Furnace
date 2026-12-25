@@ -334,7 +334,7 @@ class ShapeTableOracleTest {
                 StringBuilder b = new StringBuilder(" ").append(kind(s.getClass().getName()));
                 for (Object a : axes) b.append(' ').append(a).append('=').append(getCoords.invoke(s, a));
                 b.append(" move=").append(aabbs(move.invoke(s, 0.125, -0.25, 0.5)));
-                b.append(" up=").append(vanilla && topBelowOne(s) ? "SliceShape()" : aabbs(faceShape.invoke(s, up)));
+                b.append(" up=").append(vanilla && topBelowOne(s) ? "()" : boxes(faceShape.invoke(s, up)));
                 b.append(" opt=").append(aabbs(optimize.invoke(s)));
                 b.append(" or=").append(aabbs(or.invoke(s, probe)));
                 b.append(" and=").append((boolean) joinIsNotEmpty.invoke(s, probe, and));
@@ -364,7 +364,12 @@ class ShapeTableOracleTest {
         private String aabbs(Object s) throws Throwable {
             if (s == empty) return "EMPTY";
             if (s == block) return "BLOCK";
-            StringBuilder b = new StringBuilder(kind(s.getClass().getSimpleName())).append('(');
+            return kind(s.getClass().getSimpleName()) + boxes(s);
+        }
+
+        /** 상자 좌표만. 자른 면은 이것으로 견준다 — Paper 1.21.3 은 면을 늘 새 격자로 잘라(CollisionUtil.sliceShape) 바닐라의 SliceShape 와 클래스가 다르다. */
+        private String boxes(Object s) throws Throwable {
+            StringBuilder b = new StringBuilder("(");
             boolean first = true;
             for (Object box : (List<?>) toAabbs.invoke(s)) {
                 for (String a : new String[] {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"}) {

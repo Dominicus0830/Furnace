@@ -17,13 +17,44 @@ public final class NmsEntityOps {
         return self.furnaceTeleport(transition);
     }
 
+    /** Relative 집합 → Furnace 의 Entity.TP_RELATIVE_* 비트. */
+    public static int relativeBits(java.util.Set<net.minecraft.world.entity.Relative> relative) {
+        int bits = 0;
+        // switch 는 쓰지 않는다 — 열거형 switch 는 합성 클래스(…$1)를 만들어 서명 관문의 "없는 형식" 차이가 된다
+        if (relative.contains(net.minecraft.world.entity.Relative.X)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
+        if (relative.contains(net.minecraft.world.entity.Relative.Y)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
+        if (relative.contains(net.minecraft.world.entity.Relative.Z)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
+        if (relative.contains(net.minecraft.world.entity.Relative.Y_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
+        if (relative.contains(net.minecraft.world.entity.Relative.X_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
+        if (relative.contains(net.minecraft.world.entity.Relative.DELTA_X)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_X;
+        if (relative.contains(net.minecraft.world.entity.Relative.DELTA_Y)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_Y;
+        if (relative.contains(net.minecraft.world.entity.Relative.DELTA_Z)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_Z;
+        if (relative.contains(net.minecraft.world.entity.Relative.ROTATE_DELTA)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_VELOCITY_ROTATION;
+        return bits;
+    }
+
+    /** Paper {@code ServerPlayer#teleport(전이)} 의 같은 레벨 가지. 취소면 거짓. 도착 뒤 처리까지 부른다. */
+    public static boolean playerTransition(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.level.portal.TeleportTransition t) {
+        var p = t.position();
+        var v = t.deltaMovement();
+        int keep = org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS | org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY
+                | (t.asPassenger() ? org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE : 0);
+        if (!NmsChunks.bridge().playerTransitionNow(player.getBukkitEntity().furnaceHandle(), p.x, p.y, p.z, v.x, v.y, v.z, t.yRot(), t.xRot(),
+                relativeBits(t.relatives()), t.cause().name(), keep)) return false;
+        t.postTeleportTransition().onTransition(player);
+        return true;
+    }
+
     /** 바닐라 {@code PositionMoveRotation#calculateAbsolute}: 상대로 준 축을 지금 값에 더한 도착 값 {x, y, z, yaw, pitch, 속도 x, y, z}. */
     public static double[] absolute(net.minecraft.world.entity.Entity self, net.minecraft.world.level.portal.TeleportTransition t) {
-        java.util.Set<net.minecraft.world.entity.Relative> rel = t.relatives();
-        var p = t.position();
-        var d = t.deltaMovement();
-        float yaw = (rel.contains(net.minecraft.world.entity.Relative.Y_ROT) ? self.getYRot() : 0.0F) + t.yRot();
-        float pitch = (rel.contains(net.minecraft.world.entity.Relative.X_ROT) ? self.getXRot() : 0.0F) + t.xRot();
+        return absolute(self, t.position(), t.deltaMovement(), t.yRot(), t.xRot(), t.relatives());
+    }
+
+    /** 위와 같고 값을 풀어 받는 판. */
+    public static double[] absolute(net.minecraft.world.entity.Entity self, net.minecraft.world.phys.Vec3 p, net.minecraft.world.phys.Vec3 d, float yRot, float xRot,
+                                    java.util.Set<net.minecraft.world.entity.Relative> rel) {
+        float yaw = (rel.contains(net.minecraft.world.entity.Relative.Y_ROT) ? self.getYRot() : 0.0F) + yRot;
+        float pitch = (rel.contains(net.minecraft.world.entity.Relative.X_ROT) ? self.getXRot() : 0.0F) + xRot;
         boolean rotate = rel.contains(net.minecraft.world.entity.Relative.ROTATE_DELTA);
         boolean dx = rel.contains(net.minecraft.world.entity.Relative.DELTA_X), dy = rel.contains(net.minecraft.world.entity.Relative.DELTA_Y),
                 dz = rel.contains(net.minecraft.world.entity.Relative.DELTA_Z);
