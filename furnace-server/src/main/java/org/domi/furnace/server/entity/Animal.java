@@ -30,7 +30,12 @@ public abstract class Animal extends AgeableMob {
     /** Animal.playEatingSound: 먹이를 먹을 때(종마다 다르고 기본은 없음). */
     protected void playEatingSound() {}
 
-    // TODO(1.21.3 아이템 묶음): Animal.usePlayerItem 의 use_remainder — 아이템 쪽 남는 것 처리 도우미가 생기면 여기서 쓴다.
+    /** Animal.usePlayerItem: 하나를 쓰고 남는 것(use_remainder)을 준다. */
+    @Override
+    protected void usePlayerItem(Player p, int hand, ItemStack held) {
+        var inv = p.inventory();
+        inv.set(hand == 0 ? inv.heldWindowSlot() : 45, Consumables.useOne(p, held));
+    }
 
     /** 이 아이템이 먹이인가(Animal.isFood). */
     public abstract boolean isFood(ItemStack stack);

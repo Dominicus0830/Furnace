@@ -144,7 +144,7 @@ bab9f91c57d5	289f5e477670	옮김	사람	entity.Animal
 5913053c8302	bae4dbb87ca7	옮김	사람	entity.Animal#createAttributes
 64cdf610efb9	a6222fb61da1	옮김	사람	entity.Animal#getExperienceReward
 7cbbcef2678e	0ac8c51ac9e3	옮김	사람	entity.Animal#getExperienceReward
-5cb8bd1ba1a6	de92a4cded34	옮김	사람	entity.Animal#interact
+5cb8bd1ba1a6	aa52cc708aee	옮김	사람	entity.Animal#interact
 82be507a8dd9	44b65e0b6d6a	옮김	사람	entity.Animal#interact
 93e5516f523e	d53cdcbf204e	옮김	사람	entity.Animal#playEatingSound
 1acbe601b199	651b792ff81c	옮김	이름	entity.AreaEffectCloud#tick
