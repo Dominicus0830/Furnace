@@ -2570,6 +2570,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.loginTime = System.currentTimeMillis();   // Paper placeNewPlayer 첫 줄
         if (saved != null && saved.root() != null) {
             p.loadPlayHistory(saved.root());
+            p.loadEnteredNether(saved.root());
             p.seenCredits = saved.root().getBoolean("seenCredits");
             p.loadTags(saved.root());
             p.loadPersistentData(saved.root());
@@ -6908,6 +6909,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         extra.putCompound("recipeBook", p.recipeBook().save());
         extra.putString("Dimension", p.dimension());   // 바닐라 ServerPlayer.addAdditionalSaveData — 지금 레벨
+        p.saveEnteredNether(extra);
         extra.putBoolean("seenCredits", p.seenCredits);
         p.saveTags(extra);
         p.savePersistentData(extra);

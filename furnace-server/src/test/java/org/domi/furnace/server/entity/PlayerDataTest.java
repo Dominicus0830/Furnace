@@ -85,4 +85,20 @@ class PlayerDataTest {
         PlayerData.saveSequenced(older, dir, id, 1, 0, 0, 0f, 0f, true, slots);
         assertEquals(2.0, PlayerData.load(dir, id).x());
     }
+
+    /** 네더에 들어온 자리(nether_travel 의 시작점)는 저장했다 다시 읽고, 네더를 떠나 없어지면 파일에서도 지운다. */
+    @Test
+    void enteredNetherPositionSurvivesARestart(@TempDir Path dir) throws Exception {
+        UUID id = UUID.randomUUID();
+        var p = new Player(5, id, "A", new io.netty.channel.embedded.EmbeddedChannel());
+        p.vitals().env(new PlayerVitalsTest.TestEnv());
+        p.enteredNetherPosition = new double[] {8.5, -60, -9.5};
+        PlayerData.save(dir, id, 0, 64, 0, 0, 0, true, p.inventory().snapshot(), PlayerData.detachedNbt(p, p.inventory().snapshot(), p.enderChest().snapshot(), 0));
+        var back = new Player(6, id, "A", new io.netty.channel.embedded.EmbeddedChannel());
+        back.loadEnteredNether(PlayerData.load(dir, id).root());
+        assertArrayEquals(new double[] {8.5, -60, -9.5}, back.enteredNetherPosition);
+        p.enteredNetherPosition = null;
+        PlayerData.save(dir, id, 0, 64, 0, 0, 0, true, p.inventory().snapshot(), PlayerData.detachedNbt(p, p.inventory().snapshot(), p.enderChest().snapshot(), 0));
+        assertFalse(PlayerData.load(dir, id).root().tags().containsKey("enteredNetherPosition"));
+    }
 }
