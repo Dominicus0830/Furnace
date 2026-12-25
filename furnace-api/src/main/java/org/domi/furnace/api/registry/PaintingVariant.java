@@ -15,6 +15,4 @@ public record PaintingVariant(int width, int height, String assetId, Text title,
         java.util.Objects.requireNonNull(assetId, "assetId");
     }
 
-    /** 제목과 작가가 없는 그림. */
-    public PaintingVariant(int width, int height, String assetId) { this(width, height, assetId, null, null); }
 }
