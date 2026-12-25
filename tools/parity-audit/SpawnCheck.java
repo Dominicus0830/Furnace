@@ -10,8 +10,8 @@ public class SpawnCheck {
   @SuppressWarnings("unchecked")
   public static void main(String[] a) throws Exception {
     // a: seed worldDir ...  (pairs)
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.1.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
     for (int i = 0; i + 1 < a.length; i += 2) {
       long seed = Long.parseLong(a[i]);
       DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new FileInputStream(a[i+1] + "/level.dat"))));

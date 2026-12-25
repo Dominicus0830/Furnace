@@ -35,13 +35,13 @@ import org.objectweb.asm.Type;
 /**
  * T-264 검토 2: 상위 클래스를 Paper 대로 옮기거나 이름을 옮겨도 동작이 조용히 사라지지 않는가. 실행 때와 같은 로더(껍데기 jar → 호환 jar → …)에서
  * Craft API 구현 클래스마다, 그 클래스가 구현하는 Bukkit/Paper API 인터페이스 메서드를 JVM 규칙(공개 메서드 해석)대로 풀어 **진짜 몸통**
- * (추상 아님·껍데기 표지 {@code @NmsShellMember} 없음)으로 가는 것의 집합을 만든다. 커밋된 표({@code craft-live-api-methods-1.21.1.txt},
+ * (추상 아님·껍데기 표지 {@code @NmsShellMember} 없음)으로 가는 것의 집합을 만든다. 커밋된 표({@code craft-live-api-methods-1.21.3.txt},
  * 클래스마다 "수 + 정렬한 집합의 지문")와 비교해 수가 줄거나 같은 수인데 집합이 바뀌면 실패, 늘면 표를 고치라며 실패(늘기만 한다).
  * 서명표 캐시가 있어야 해서 {@code :furnace-compat-paper:fullShellsTest}(CI vanilla-gates)가 돈다.
  */
 @Tag("full-shells")
 class CraftLiveMethodsTest {
-    static final Path TABLE = Path.of("src/test/resources/craft-live-api-methods-1.21.1.txt");
+    static final Path TABLE = Path.of("src/test/resources/craft-live-api-methods-1.21.3.txt");
 
     @Test
     void liveApiMethodsOnlyGrow() throws Exception {

@@ -47,7 +47,7 @@ class MultiDimensionTickBench {
 
     private void run(int dims, int regionsPerDim, double loadMs, int ticks, int threads, boolean shared) throws Exception {
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(TICK, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
         List<ExecutorService> pools = new ArrayList<>();
         List<World> worlds = new ArrayList<>();
         long beforeThreads = Thread.getAllStackTraces().keySet().stream().filter(t -> t.getName().startsWith("furnace-region")).count();
@@ -241,7 +241,7 @@ class MultiDimensionTickBench {
      */
     private void runOv(String name, List<Dim> dims, int threads, int ticks, boolean shared) throws Exception {
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(TICK, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
         List<ExecutorService> pools = new ArrayList<>();
         List<World> worlds = new ArrayList<>();
         SharedScheduler pool = shared ? SharedScheduler.startShared(threads, "furnace-region-") : null;

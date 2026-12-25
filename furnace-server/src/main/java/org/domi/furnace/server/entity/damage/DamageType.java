@@ -1,5 +1,5 @@
-// 바닐라 damage_type 레지스트리 전체(47종). 속성은 data/minecraft/damage_type/*.json 에서 뽑은 registries/damage_types-1.21.1.txt,
-// 성질(방어구 무시·넉백 없음 …)은 damage_type 태그(registries/tags-1.21.1.txt)에서 읽는다. 자주 쓰는 유형은 상수로 둔다.
+// 바닐라 damage_type 레지스트리 전체(47종). 속성은 data/minecraft/damage_type/*.json 에서 뽑은 registries/damage_types-1.21.3.txt,
+// 성질(방어구 무시·넉백 없음 …)은 damage_type 태그(registries/tags-1.21.3.txt)에서 읽는다. 자주 쓰는 유형은 상수로 둔다.
 package org.domi.furnace.server.entity.damage;
 
 import org.domi.furnace.api.GameVersion;

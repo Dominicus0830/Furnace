@@ -219,8 +219,8 @@ public class Harness {
         String dimEnv = System.getenv("DIM");
         for (int i = 6; i < a.length; i++) worlds.add("nether".equals(dimEnv) ? Path.of(a[i]).resolve("DIM-1") : "end".equals(dimEnv) ? Path.of(a[i]).resolve("DIM1") : Path.of(a[i]));
 
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
         List<String> biomeNames = registries.entries("minecraft:worldgen/biome");
         String dim = System.getenv("DIM");   // nether | end — 해당 차원 소스와 DIM-1/DIM1 region 을 쓴다
         NoiseWorldSource src = "nether".equals(dim) ? NoiseWorldSource.nether(seed, reg, registries)

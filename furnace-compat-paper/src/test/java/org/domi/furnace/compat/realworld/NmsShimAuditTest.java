@@ -151,7 +151,7 @@ class NmsShimAuditTest {
         Files.writeString(dir.resolve("server.txt"), "net.minecraft.core.BlockPos -> a:\n");
         org.junit.jupiter.api.Assertions.assertThrows(IOException.class, () -> NmsShimAudit.loadSpigot(dir.toString()));
         // 클래스 csrg 가 생기면 멤버 csrg 없이도 읽힌다
-        Files.writeString(dir.resolve("bukkit-1.21.1-cl.csrg"), "a net/minecraft/core/BlockPosSpigot\n");
+        Files.writeString(dir.resolve("bukkit-1.21.3-cl.csrg"), "a net/minecraft/core/BlockPosSpigot\n");
         assertNotNull(NmsShimAudit.loadSpigot(dir.toString()));
     }
 }

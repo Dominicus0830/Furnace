@@ -27,9 +27,9 @@ class ChunkNetBench {
 
     @BeforeAll
     static void load() throws Exception {
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-        var biomes = RegistrySet.load("registries/1.21.1.txt").entries("minecraft:worldgen/biome");
-        var codec = new AnvilChunkCodec(reg, ItemRegistry.load("items/1.21.1.txt"), biomes,
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        var biomes = RegistrySet.load("registries/1.21.3.txt").entries("minecraft:worldgen/biome");
+        var codec = new AnvilChunkCodec(reg, ItemRegistry.load("items/1.21.3.txt"), biomes,
                 biomes.indexOf("minecraft:plains"), ChunkColumn.MIN_Y, ChunkColumn.SECTION_COUNT);
         try (InputStream in = ChunkNetBench.class.getResourceAsStream("/storage/" + GameVersion.RESOURCE_TAG + "/vanilla-chunk--25.-4.nbt.gz")) {
             column = codec.fromNbt(NbtIo.readGzip(in));

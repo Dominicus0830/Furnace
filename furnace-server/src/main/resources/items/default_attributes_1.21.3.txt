@@ -1,0 +1,1 @@
+# 자동 생성(tools/vanilla-data/ExportItemDefaultAttributes.java, 바닐라 1.21.3): 아이템 속성 수정자id 양 연산 칸

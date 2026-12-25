@@ -39,7 +39,7 @@ class ChunkColumnTest {
         assertEquals(6, c.sections()[0].getBiome(0, 0, 0));
     }
 
-    // rail(레일): blocksMotion=false — blocks/1.21.1.txt의 실제 state id.
+    // rail(레일): blocksMotion=false — blocks/1.21.3.txt의 실제 state id.
     private static final int RAIL_STATE = 4663;
 
     @Test

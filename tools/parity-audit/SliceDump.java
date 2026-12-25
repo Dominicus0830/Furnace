@@ -19,8 +19,8 @@ public class SliceDump {
     long seed = Long.parseLong(a[0]); java.nio.file.Path w0 = java.nio.file.Path.of(a[1]);
     java.nio.file.Path w = "nether".equals(System.getenv("DIM")) ? w0.resolve("DIM-1") : "end".equals(System.getenv("DIM")) ? w0.resolve("DIM1") : w0;
     int x0 = Integer.parseInt(a[2]), x1 = Integer.parseInt(a[3]), y0 = Integer.parseInt(a[4]), y1 = Integer.parseInt(a[5]), z0 = Integer.parseInt(a[6]), z1 = Integer.parseInt(a[7]);
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.1.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
     boolean nether = "nether".equals(System.getenv("DIM"));
     NoiseWorldSource src = nether ? NoiseWorldSource.nether(seed, reg, r) : "end".equals(System.getenv("DIM")) ? NoiseWorldSource.end(seed, reg, r) : NoiseWorldSource.overworld(seed, reg, r);
     if ("1".equals(System.getenv("NO_STRUCT"))) src.structureEngine().setStructuresEnabled(false);

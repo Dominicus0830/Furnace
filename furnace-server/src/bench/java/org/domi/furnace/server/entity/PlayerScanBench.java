@@ -24,7 +24,7 @@ class PlayerScanBench {
     @BeforeAll
     static void install() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
-                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.1.txt")));
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.3.txt")));
     }
 
     static final String OVERWORLD = "minecraft:overworld";

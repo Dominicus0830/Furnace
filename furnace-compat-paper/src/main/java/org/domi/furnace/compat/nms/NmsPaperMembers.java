@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 /**
- * 진짜 Paper 1.21.1 의 NMS·CraftBukkit 멤버 이름표(자원 {@code furnace-compat-nms/paper-1.21.1-members.txt.gz}, 생성기 {@code tools/compat/gen-paper-member-names.py}).
+ * 진짜 Paper 1.21.1 의 NMS·CraftBukkit 멤버 이름표(자원 {@code furnace-compat-nms/paper-1.21.3-members.txt.gz}, 생성기 {@code tools/compat/gen-paper-member-names.py}).
  * 호환 계층이 가진 클래스(와 그 조상)마다 선언한 필드·메서드 <b>이름</b>만 있다. 리플렉션으로 멤버를 찾다 못 찾은 경우 그 이름이 Paper 에도 없으면
  * (예: 1.21.1 에는 {@code MinecraftServer.nextTickTime} 대신 {@code nextTickTimeNanos}, {@code ServerPlayer.playerConnection} 대신 {@code connection} 이다)
  * Paper 에서도 같은 예외가 나는 것이라 Furnace 의 구멍이 아니다 — 경고하지 않는 근거로 쓴다.
@@ -21,7 +21,7 @@ import java.util.zip.GZIPInputStream;
  */
 public final class NmsPaperMembers {
 
-    private static final String RESOURCE = "/furnace-compat-nms/paper-1.21.1-members.txt.gz";
+    private static final String RESOURCE = "/furnace-compat-nms/paper-1.21.3-members.txt.gz";
 
     private record Row(String superName, String[] interfaces, Set<String> fields, Set<String> methods) {}
 

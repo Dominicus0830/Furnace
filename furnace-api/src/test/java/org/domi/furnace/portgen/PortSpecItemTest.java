@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** kind=item(NMS ItemStack 이 받는 쪽): 받는 규칙과 생성 몸통 — 복사본을 서버 정적 메서드에, write 줄은 새 값을 되쓴다. */
 class PortSpecItemTest {
 
-    static final String H = "#furnace-ports 1 1.21.1 area=4";
+    static final String H = "#furnace-ports 1 1.21.3 area=4";
     static final String ITEM = "class net.minecraft.world.item.ItemStack = item.ItemTools kind=item";
 
     static PortSpec spec(String... lines) { return PortSpec.parse("4-item-inventory.ports", List.of(lines)); }

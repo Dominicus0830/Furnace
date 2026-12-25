@@ -203,7 +203,7 @@ final class GameRegistriesImpl implements GameRegistries {
         return RegistrySet.current().entries(reg).indexOf(entry);
     }
 
-    /** registries/builtin-1.21.1.txt(바닐라 reports/registries.json 의 protocol_id 순). 처음 쓸 때 한 번 읽는다. */
+    /** registries/builtin-1.21.3.txt(바닐라 reports/registries.json 의 protocol_id 순). 처음 쓸 때 한 번 읽는다. */
     private static final class BuiltIn {
         static final java.util.Map<String, List<String>> TABLE = load();
         static final java.util.Map<String, java.util.Map<String, Integer>> INDEX = index();

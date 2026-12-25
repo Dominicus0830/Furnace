@@ -37,7 +37,7 @@ class BlockDataTypesTest {
     void everyAccessorRoundTripsOnEveryBlock() throws Exception {
         List<String> failures = new ArrayList<>();
         int checked = 0;
-        try (var in = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/blockdata-interfaces-1.21.1.tsv"), StandardCharsets.UTF_8))) {
+        try (var in = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/blockdata-interfaces-1.21.3.tsv"), StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null;) {
                 if (line.startsWith("#")) continue;
                 String[] cols = line.split("\t", -1);

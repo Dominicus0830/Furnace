@@ -1,6 +1,6 @@
 // 클라이언트로 태그를 보내는 레지스트리(바닐라 Update Tags 와 같은 13개)와, 엔트리 이름 → 클라이언트 숫자 id.
-//  - 내장 레지스트리: registries/builtin-1.21.1.txt (protocol_id 순서)
-//  - 동기화되는 동적 레지스트리: registries/1.21.1.txt (Furnace 가 보내는 순서)
+//  - 내장 레지스트리: registries/builtin-1.21.3.txt (protocol_id 순서)
+//  - 동기화되는 동적 레지스트리: registries/1.21.3.txt (Furnace 가 보내는 순서)
 package org.domi.furnace.server.data;
 
 import org.domi.furnace.api.GameVersion;

@@ -1,5 +1,5 @@
 // 바닐라 NoteBlock: 소리 블록(instrument·note 0..24·powered). 악기는 아래 블록(위가 몹 머리면 그 소리), 신호가 켜지거나 누르면 블록 이벤트로 소리.
-// 블록별 악기는 바닐라 BlockState.instrument() 를 뽑은 표(blocks/instruments_1.21.1.txt).
+// 블록별 악기는 바닐라 BlockState.instrument() 를 뽑은 표(blocks/instruments_1.21.3.txt).
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.api.GameVersion;

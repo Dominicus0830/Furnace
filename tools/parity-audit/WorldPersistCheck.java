@@ -61,8 +61,8 @@ public class WorldPersistCheck {
 
     public static void main(String[] a) throws Exception {
         long seed = Long.parseLong(a[0]);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet r = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
         List<String> names = r.entries("minecraft:worldgen/biome");
         NoiseWorldSource noise = NoiseWorldSource.overworld(seed, reg, r);
         Path dir = Files.createTempDirectory("furnace-world");

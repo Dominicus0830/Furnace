@@ -1,4 +1,4 @@
-// MobEffect 정의가 바닐라 1.21.1 레지스트리(builtin-1.21.1.txt)와 같은 목록·순서인지, 1.21 에 새로 생긴 효과의 색·분류가 바닐라 값인지.
+// MobEffect 정의가 바닐라 1.21.1 레지스트리(builtin-1.21.3.txt)와 같은 목록·순서인지, 1.21 에 새로 생긴 효과의 색·분류가 바닐라 값인지.
 package org.domi.furnace.server.effect;
 
 import org.domi.furnace.api.GameVersion;

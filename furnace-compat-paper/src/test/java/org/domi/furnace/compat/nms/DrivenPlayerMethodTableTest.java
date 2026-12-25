@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** 플러그인이 만든 플레이어의 메서드 표(docs/compat/plugin-made-player-2026-12-23.md 4장)가 빠짐없이 적히고 {@code todo} 가 늘지 않는가. */
 class DrivenPlayerMethodTableTest {
 
-    static final String TABLE = "/furnace-compat-nms/driven-player-1.21.1.tsv";
+    static final String TABLE = "/furnace-compat-nms/driven-player-1.21.3.tsv";
 
     /** 아직 잇지 않은 바깥 입구 수. 이으면 이 수도 줄인다. */
     private static final int TODO = 430;

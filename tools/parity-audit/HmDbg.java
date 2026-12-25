@@ -7,8 +7,8 @@ public class HmDbg {
   @SuppressWarnings("unchecked")
   public static void main(String[] a) throws Exception {
     long seed = Long.parseLong(a[0]); int cx = Integer.parseInt(a[1]), cz = Integer.parseInt(a[2]);
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.1.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
     NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);
     var root = Harness.readChunk(java.nio.file.Path.of(a[3]), cx, cz);
     var hm = (Map<String,Object>) root.get("Heightmaps");
