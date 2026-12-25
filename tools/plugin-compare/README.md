@@ -1,10 +1,10 @@
 # 플러그인 기능 비교 (Paper ↔ Furnace)
 
-같은 플러그인을 Paper 1.21.1 과 Furnace 에 넣고 같은 봇 스크립트(mineflayer)를 돌려, 채팅·화면·패킷으로 받은 상태·서버 로그·저장된 파일이 다른 곳을 찾는다.
+같은 플러그인을 같은 판의 Paper 와 Furnace 에 넣고 같은 봇 스크립트(mineflayer)를 돌려, 채팅·화면·패킷으로 받은 상태·서버 로그·저장된 파일이 다른 곳을 찾는다.
 "켜지지만 기능이 안 되는" 문제를 잡는 도구다. 통과·실패를 판정하지 않고 차이를 보여 주므로 `diff.txt` 를 읽고 사람이 가른다.
 
 ## 준비
-- Paper 1.21.1 jar(paperclip), `./gradlew fatJar` 로 만든 Furnace jar.
+- 이 가지의 판(`gradle/minecraft.properties`)과 같은 Paper jar(paperclip), `./gradlew fatJar` 로 만든 Furnace jar.
 - 플러그인 jar 를 한 폴더에 모은다. 파일 이름은 시나리오의 `plugins` 와 같게(`<이름>.jar`). **공식 배포처에서만** 받고 저장소에 올리지 않는다.
 - 봇 모듈: `tools/bot-test` 에서 `npm install` 하고 `BOT_MODULES` 로 그 폴더를 가리킨다.
 
@@ -34,5 +34,5 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
 - `move` 단계: `{"move": "forward", "ms": 1000}` — 봇이 그 키(이름이나 목록)를 `ms` 동안 누른다.
 
 ## 다른 버전 접속
-- 봇 버전은 기본 1.21.1 이고, 각본의 `version` 이나 `join` 단계의 `version` 으로 바꾼다(ViaVersion 등).
+- 봇 버전은 기본으로 이 가지의 판이고, 각본의 `version` 이나 `join` 단계의 `version` 으로 바꾼다(ViaVersion 등).
 - `place` 단계는 그 블록 위에 손에 든 것을 놓는다.
