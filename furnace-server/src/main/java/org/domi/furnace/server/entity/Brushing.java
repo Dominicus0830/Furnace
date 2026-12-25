@@ -78,7 +78,7 @@ public final class Brushing {
         }
         String sound = B.behavior(state) instanceof BrushableBlock bb ? bb.brushSound() : "minecraft:item.brush.brushing.generic";
         level.playSound(actor, hit.pos(), sound, "blocks", 1.0F, 1.0F);
-        if (level.getBlockEntity(hit.pos()) instanceof BrushableBlockEntity be && be.brush(level, level.gameTime(), actor, hit.face())) {
+        if (level.getBlockEntity(hit.pos()) instanceof BrushableBlockEntity be && be.brush(level, level.gameTime(), actor, hit.face(), actor.itemInHand(hand))) {
             BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), 1);
         }
         return true;

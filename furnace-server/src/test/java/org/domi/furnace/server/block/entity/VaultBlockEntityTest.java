@@ -378,6 +378,8 @@ class VaultBlockEntityTest {
         level.time = 1000;
         assertTrue(VaultBlockEntity.Server.tryInsertKey(level, POS, be.blockState(), be, a, 0, a.hand));
         assertEquals(2, a.hand.count(), "열쇠 하나를 쓴다");
+        assertEquals(a.hand.itemId(), level.lastTool.itemId(), "보상 표는 꽂은 열쇠를 tool 로 받는다");
+        assertEquals(3, level.lastTool.count());
         assertEquals(List.of("minecraft:used:minecraft:trial_key"), a.stats);
         assertEquals(VaultState.UNLOCKING, be.getVaultState());
         assertEquals(List.of(DIAMOND2.itemId(), EMERALD.itemId()), be.serverData().itemsToEject().stream().map(ItemStack::itemId).toList());

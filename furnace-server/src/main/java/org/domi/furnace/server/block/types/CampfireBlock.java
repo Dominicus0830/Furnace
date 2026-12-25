@@ -37,9 +37,8 @@ public class CampfireBlock extends BaseEntityBlock {
     @Override
     public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (level.getBlockEntity(pos) instanceof CampfireBlockEntity be) {
-            var recipe = be.getCookableRecipe(stack, level);
-            if (recipe != null) {
-                if (be.placeFood(player, hand, stack, recipe.recipe().cookingTime(), level)) {
+            if (CampfireBlockEntity.recipeFor(stack, level) != null) {   // 칸이 다 차도 구울 수 있는 재료면 CONSUME(뒤의 빈손 쓰기로 넘기지 않는다)
+                if (be.placeFood(player, hand, stack, level)) {
                     player.awardStat("minecraft:interact_with_campfire");
                     return InteractionResult.SUCCESS_SERVER;
                 }

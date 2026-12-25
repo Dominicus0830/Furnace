@@ -1220,20 +1220,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
-    public Object blockEntityNamedFieldNow(Object blockEntity, String key) {
-        Object v = NamedBlockEntityFields.read(serverBlockEntity(blockEntity, key), key);
-        if (!(v instanceof org.domi.furnace.server.item.LockCode lock)) return v;
-        // 열쇠 조건은 저장 꼴({"lock": 술어})로 건넨다
-        var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        org.domi.furnace.server.item.LockCode.save(tag, lock);
-        return ApiNbt.toApi(tag);
-    }
+    public Object blockEntityNamedFieldNow(Object blockEntity, String key) { return NamedBlockEntityFields.read(serverBlockEntity(blockEntity, key), key); }
 
     @Override
     public void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
-        if (key.endsWith("#lock") && value instanceof org.domi.furnace.api.nbt.NbtCompound saved) {
-            value = org.domi.furnace.server.item.LockCode.of(ApiNbt.toServer(saved).tags().get(org.domi.furnace.server.item.LockCode.TAG_LOCK));
-        }
         NamedBlockEntityFields.write(serverBlockEntity(blockEntity, key), key, value);
     }
 

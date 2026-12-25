@@ -8,9 +8,9 @@ import org.domi.furnace.api.nbt.NbtCompound;
 /**
  * 필드 리다이렉트 대상(block-entity.spec 의 {@code lockKey =>}·{@code name =>} 줄, 2026-12-19): 용기 블록 엔티티(BaseContainerBlockEntity)의
  * Paper 필드 {@code lockKey}(LockCode)와 {@code name}(Component, 이름이 없으면 null).
- * 월드의 보기는 서버 용기의 {@code lock}(열쇠 조건, 없으면 null — 저장 꼴로 주고받는다)·{@code customName}(JSON 글)을 그 칸의 주인 스레드에서 읽고 쓴다
+ * 월드의 보기는 서버 용기의 {@code lock}(아이템 조건의 저장 꼴, 없으면 null)·{@code customName}(JSON 글)을 그 칸의 주인 스레드에서 읽고 쓴다
  * ({@link NmsBlockEntityFields} — 스레드 규칙은 같음). 떨어진 것은 저장 꼴의 {@code lock}·{@code CustomName} 에서 읽고 쓴다.
- * 바닐라 {@code LockCode.fromTag} 처럼 없거나 못 읽는 조건은 잠기지 않음({@code NO_LOCK}), 쓸 때도 잠기지 않음이면 서버에는 null 로 둔다.
+ * 잠기지 않음({@code NO_LOCK})은 서버에 null 로 둔다. 조건의 저장 꼴 변환은 {@link NmsLockCodes}.
  */
 public final class NmsContainerNameLock {
 
@@ -22,9 +22,9 @@ public final class NmsContainerNameLock {
 
     private static boolean inWorld(BlockEntity be) { return be.furnaceViewChunk() != null; }
 
-    public static LockCode lockKey(BlockEntity be) { return lock(be, LOCK); }
+    public static LockCode lockKey(BlockEntity be) { return lock(be, LOCK, "lock"); }
 
-    public static void lockKey(BlockEntity be, LockCode code) { setLock(be, code, LOCK); }
+    public static void lockKey(BlockEntity be, LockCode code) { setLock(be, code, LOCK, "lock"); }
 
     public static Component name(BlockEntity be) { return nameOf(be, NAME, "CustomName"); }
 
@@ -40,9 +40,9 @@ public final class NmsContainerNameLock {
 
     public static void beaconName(BlockEntity be, Component name) { setName(be, name, "BeaconBlockEntity#customName", "CustomName"); }
 
-    public static LockCode beaconLockKey(BlockEntity be) { return lock(be, "BeaconBlockEntity#lock"); }
+    public static LockCode beaconLockKey(BlockEntity be) { return lock(be, "BeaconBlockEntity#lock", "lock"); }
 
-    public static void beaconLockKey(BlockEntity be, LockCode code) { setLock(be, code, "BeaconBlockEntity#lock"); }
+    public static void beaconLockKey(BlockEntity be, LockCode code) { setLock(be, code, "BeaconBlockEntity#lock", "lock"); }
 
     /** 머리(SkullBlockEntity.customName, 저장 꼴 키는 소문자 custom_name). */
     public static Component skullName(BlockEntity be) { return nameOf(be, "SkullBlockEntity#customName", "custom_name"); }
@@ -54,19 +54,19 @@ public final class NmsContainerNameLock {
 
     public static void enchantingName(BlockEntity be, Component name) { setName(be, name, "EnchantingTableBlockEntity#customName", "CustomName"); }
 
-    private static LockCode lock(BlockEntity be, String key) {
-        NbtCompound saved = inWorld(be) ? (NbtCompound) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave();
-        return saved == null || !(saved.get(LOCK_TAG) instanceof NbtCompound c) ? LockCode.NO_LOCK : NmsBlockEntityCodecs.lock(c);
+    private static LockCode lock(BlockEntity be, String key, String tag) {
+        Object v = inWorld(be) ? NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().get(tag);
+        return v instanceof NbtCompound lock ? NmsLockCodes.decode(key, lock) : LockCode.NO_LOCK;
     }
 
-    private static void setLock(BlockEntity be, LockCode code, String key) {
-        NbtCompound c = code == null || code.equals(LockCode.NO_LOCK) ? null : NmsBlockEntityCodecs.save(code);
+    private static void setLock(BlockEntity be, LockCode code, String key, String tag) {
+        NbtCompound lock = code == null || code.equals(LockCode.NO_LOCK) ? null : NmsLockCodes.encode(key, code);
         if (inWorld(be)) {
-            NmsBlockEntityFields.setNamed(be, key, c == null ? null : new NbtCompound().putCompound(LOCK_TAG, c));
+            NmsBlockEntityFields.setNamed(be, key, lock);
             return;
         }
         NbtCompound n = be.furnaceDetachedSave();
-        if (c == null) n.remove(LOCK_TAG); else n.putCompound(LOCK_TAG, c);
+        if (lock == null) n.remove(tag); else n.putCompound(tag, lock);
         be.furnaceDetachedLoad(n);
     }
 

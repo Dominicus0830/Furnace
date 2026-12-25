@@ -27,7 +27,10 @@ public class LecternBlockEntity extends BlockEntity {
 
     public ItemStack book() { return book; }
 
-    public boolean hasBook() { return !book.isEmpty(); }
+    /** 책 내용 컴포넌트가 있는 아이템이면 책이다(아이템 종류는 보지 않는다). */
+    public boolean hasBook() {
+        return ItemTools.component(book, "minecraft:writable_book_content") != null || ItemTools.component(book, "minecraft:written_book_content") != null;
+    }
 
     public int page() { return page; }
 
@@ -53,8 +56,7 @@ public class LecternBlockEntity extends BlockEntity {
      * 청크를 읽을 때는 레벨이 없어 풀리지 않는다. 늦게 끝나면(다른 region 의 엔티티) 그새 책이 바뀌지 않았을 때만 바꾼다.
      */
     private void resolveBook(BlockLevel level) {
-        // 바닐라 drk.b(cuq,cmx): stack.is(Items.WRITTEN_BOOK) 일 때만(컴포넌트만 있는 다른 아이템은 풀지 않는다)
-        if (level == null || !"minecraft:written_book".equals(ItemTools.itemName(book))) return;
+        if (level == null || ItemTools.component(book, "minecraft:written_book_content") == null) return;
         ItemStack original = book;
         boolean[] sync = {true};
         level.resolveLecternBook(pos, original, (lv, out) -> {

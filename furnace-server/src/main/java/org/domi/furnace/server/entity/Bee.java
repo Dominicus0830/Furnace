@@ -256,10 +256,13 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
     private boolean isTiredOfLookingForNectar() { return ticksWithoutNectarSinceExitingHive > TICKS_WITHOUT_NECTAR_BEFORE_GOING_HOME; }
 
+    /** 하늘빛이 있는 차원에서만 밤·비를 가린다(네더·엔드의 벌은 늘 낮처럼 군다). */
+    public static boolean isNightOrRaining(ChunkLevel level) { return level.dimensionType().hasSkyLight() && (level.isNight() || level.isRaining()); }
+
     /** wantsToEnterHive: 들어갈 수 있고(대기 0·수분 중 아님·쏜 적 없음·대상 없음) 지쳤거나 비·밤이거나 꿀이 있고, 벌집에 연기가 없다. */
     boolean wantsToEnterHive() {
         if (stayOutOfHiveCountdown <= 0 && !beePollinateGoal.isPollinating() && !hasStung() && getTarget() == null) {
-            boolean b = isTiredOfLookingForNectar() || level.isRaining() || level.isNight() || hasNectar();
+            boolean b = isTiredOfLookingForNectar() || isNightOrRaining(level) || hasNectar();
             return b && !isHiveNearFire();
         }
         return false;

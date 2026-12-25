@@ -66,6 +66,8 @@ public final class TrialSpawner {
 
     private TrialSpawnerConfig normalConfig;
     private TrialSpawnerConfig ominousConfig;
+    /** 구성을 레지스트리 이름으로 받았으면 그 이름(Holder.Reference — 저장할 때 이름을 다시 쓴다), 바로 적힌 구성이면 null. */
+    private String normalConfigId, ominousConfigId;
     private final TrialSpawnerData data = new TrialSpawnerData();
     private int requiredPlayerRange = 14;
     private int targetCooldownLength = 36000;
@@ -90,10 +92,16 @@ public final class TrialSpawner {
     public TrialSpawnerConfig getOminousConfig() { return ominousConfig; }
 
     /** 바닐라 공개 필드 normalConfig 대입(호환 NMS 보기, 부수 효과 없음). */
-    public void setNormalConfig(TrialSpawnerConfig c) { normalConfig = java.util.Objects.requireNonNull(c); }
+    public void setNormalConfig(TrialSpawnerConfig c) {
+        normalConfig = java.util.Objects.requireNonNull(c);
+        normalConfigId = null;
+    }
 
     /** 바닐라 공개 필드 ominousConfig 대입(호환 NMS 보기, 부수 효과 없음). */
-    public void setOminousConfig(TrialSpawnerConfig c) { ominousConfig = java.util.Objects.requireNonNull(c); }
+    public void setOminousConfig(TrialSpawnerConfig c) {
+        ominousConfig = java.util.Objects.requireNonNull(c);
+        ominousConfigId = null;
+    }
 
     public boolean isOminous() { return isOminous; }
 
@@ -114,36 +122,45 @@ public final class TrialSpawner {
 
     /** 시험용: 구성을 바꾼다. */
     public void setConfigs(TrialSpawnerConfig normal, TrialSpawnerConfig ominous) {
-        normalConfig = normal;
-        ominousConfig = ominous;
+        setNormalConfig(normal);
+        setOminousConfig(ominous);
     }
 
     // ------------------------------------------------------------------ NBT(TrialSpawner.codec)
 
     /**
-     * 불러오기: normal_config 가 있으면 ominous_config 는 일반 구성 위에 덮어 쓴다(normal.copy().merge(ominous)), 그 뒤 필드별 lenient 해석.
+     * 불러오기: normal_config·ominous_config 는 레지스트리 이름이거나 바로 적은 구성이다(모르는 이름·틀린 값은 기본 구성).
      * 루트 필드 = normal_config·ominous_config·(데이터 필드들)·target_cooldown_length·required_player_range.
      */
-    public void load(NbtCompound tag) {
-        NbtCompound t = tag;
-        if (tag.tags().get("normal_config") instanceof NbtCompound normal) {
-            t = tag.copy();
-            NbtCompound merged = normal.copy();
-            org.domi.furnace.server.net.io.nbt.NbtTags.merge(merged, tag.getCompound("ominous_config"));
-            t.putCompound("ominous_config", merged);
-        }
-        normalConfig = t.tags().get("normal_config") instanceof NbtCompound c ? TrialSpawnerConfig.load(c) : TrialSpawnerConfig.DEFAULT;
-        ominousConfig = t.tags().get("ominous_config") instanceof NbtCompound c ? TrialSpawnerConfig.load(c) : TrialSpawnerConfig.DEFAULT;
+    public void load(NbtCompound t) {
+        Object normal = t.tags().get("normal_config"), ominous = t.tags().get("ominous_config");
+        normalConfig = configOf(normal);
+        normalConfigId = idOf(normal);
+        ominousConfig = configOf(ominous);
+        ominousConfigId = idOf(ominous);
         data.load(t);
         targetCooldownLength = t.tags().get("target_cooldown_length") instanceof Number n && n.intValue() >= 0 ? n.intValue() : 36000;
         requiredPlayerRange = t.tags().get("required_player_range") instanceof Number n && n.intValue() >= 1 && n.intValue() <= 128 ? n.intValue() : 14;
     }
 
-    /** 저장: 기본값과 같은 필드는 쓰지 않는다. 불길한 구성은 일반과 같으면 기본값(=생략) 취급(getOminousConfigForSaving). */
+    private static TrialSpawnerConfig configOf(Object holder) {
+        TrialSpawnerConfig c = holder instanceof String id ? TrialSpawnerConfigs.get(id) : holder instanceof NbtCompound direct ? TrialSpawnerConfig.load(direct) : null;
+        return c == null ? TrialSpawnerConfig.DEFAULT : c;
+    }
+
+    private static String idOf(Object holder) {
+        return holder instanceof String id && TrialSpawnerConfigs.get(id) != null ? BaseSpawner.normalizeId(id) : null;
+    }
+
+    private static void saveConfig(NbtCompound tag, String key, String id, TrialSpawnerConfig config) {
+        if (id != null) tag.putString(key, id);
+        else if (!config.sameAs(TrialSpawnerConfig.DEFAULT)) tag.putCompound(key, config.save());
+    }
+
+    /** 저장: 이름으로 받은 구성은 이름으로, 바로 적힌 구성은 기본값과 다를 때만. */
     public void save(NbtCompound tag) {
-        if (!normalConfig.sameAs(TrialSpawnerConfig.DEFAULT)) tag.putCompound("normal_config", normalConfig.save());
-        TrialSpawnerConfig ominousForSave = !ominousConfig.sameAs(normalConfig) ? ominousConfig : TrialSpawnerConfig.DEFAULT;
-        if (!ominousForSave.sameAs(TrialSpawnerConfig.DEFAULT)) tag.putCompound("ominous_config", ominousForSave.save());
+        saveConfig(tag, "normal_config", normalConfigId, normalConfig);
+        saveConfig(tag, "ominous_config", ominousConfigId, ominousConfig);
         data.save(tag);
         if (targetCooldownLength != 36000) tag.putInt("target_cooldown_length", targetCooldownLength);
         if (requiredPlayerRange != 14) tag.putInt("required_player_range", requiredPlayerRange);
@@ -201,7 +218,7 @@ public final class TrialSpawner {
                 return data.getOrCreateDisplayEntity(this, level, TrialSpawnerState.WAITING_FOR_PLAYERS) ? TrialSpawnerState.WAITING_FOR_PLAYERS : state;
             case WAITING_FOR_PLAYERS:
                 if (!canSpawnInLevel(level)) {
-                    data.reset();
+                    data.resetStatistics();
                     return state;
                 } else if (!data.hasMobToSpawn(this, level.random())) {
                     return TrialSpawnerState.INACTIVE;
@@ -211,7 +228,7 @@ public final class TrialSpawner {
                 }
             case ACTIVE: {
                 if (!canSpawnInLevel(level)) {
-                    data.reset();
+                    data.resetStatistics();
                     return TrialSpawnerState.WAITING_FOR_PLAYERS;
                 } else if (!data.hasMobToSpawn(this, level.random())) {
                     return TrialSpawnerState.INACTIVE;

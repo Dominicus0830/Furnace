@@ -267,7 +267,6 @@ class PortBridgeLevelTest {
         assertTrue(on(p, () -> org.domi.furnace.server.block.B.prop("has_book").is(serverLevel(p).getBlockState(pos(p)))), "has_book state follows setItem");
     }
 
-    /** 1.21.2: 열쇠는 이름 글자가 아니라 아이템 조건이다. */
     @Test
     void containerNameFieldReachesTheServerContainer() {
         BlockPos p = new BlockPos(baseX + 24, Y, baseZ + 8);
