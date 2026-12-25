@@ -43,7 +43,7 @@ public class SmoothSwimmingMoveControl extends MoveControl {
                     if (Math.abs(dy) > 1.0E-5F || Math.abs(h) > 1.0E-5F) {
                         float xr = -((float) (Mth.atan2(dy, h) * 57.2957763671875));
                         xr = Math.clamp(Mth.wrapDegrees(xr), (float) -maxTurnX, (float) maxTurnX);
-                        mob.setXRot(rotlerp(mob.xRot(), xr, 5.0F));
+                        mob.setXRot(LookControl.rotateTowards(mob.xRot(), xr, 5.0F));
                     }
                     float cos = Mth.cos(mob.xRot() * (float) (Math.PI / 180.0));
                     float sin = Mth.sin(mob.xRot() * (float) (Math.PI / 180.0));

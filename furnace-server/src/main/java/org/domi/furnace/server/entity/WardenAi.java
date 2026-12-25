@@ -316,10 +316,6 @@ public final class WardenAi {
 
     /** WardenEntitySensor: 24칸 안 생물 중 노릴 수 있는 플레이어, 없으면 그 밖의 것을 nearest_attackable 로. */
     public static final class WardenEntitySensor extends NearestLivingEntitySensor<Warden> {
-        @Override protected int radiusXZ() { return 24; }
-
-        @Override protected int radiusY() { return 24; }
-
         @Override
         protected void doTick(ChunkLevel level, Warden w) {
             super.doTick(level, w);

@@ -80,7 +80,9 @@ public class Drowned extends Zombie implements RangedAttackMob {
         }
     }
 
-    @Override protected boolean supportsBreakDoorGoal() { return false; }
+    @Override protected Zombie newReinforcement() { return new Drowned(level, level.nextEntityId()); }
+
+    @Override protected boolean canSpawnInLiquids() { return true; }
 
     @Override protected boolean convertsInWater() { return false; }
 
@@ -99,13 +101,13 @@ public class Drowned extends Zombie implements RangedAttackMob {
     }
 
     @Override
-    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing) {
+    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
         String cur = ItemTools.itemName(existing);
         if (cur.equals("minecraft:nautilus_shell")) return false;
         if (cur.equals("minecraft:trident")) {
             return ItemTools.itemName(candidate).equals("minecraft:trident") ? ItemTools.damage(candidate) < ItemTools.damage(existing) : false;
         }
-        return ItemTools.itemName(candidate).equals("minecraft:trident") ? true : super.canReplaceCurrentItem(candidate, existing);
+        return ItemTools.itemName(candidate).equals("minecraft:trident") ? true : super.canReplaceCurrentItem(candidate, existing, slot);
     }
 
     public boolean okTarget(Targetable t) {
@@ -128,7 +130,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
     @Override
     protected void travel(float inX, float inY, float inZ) {
-        if (isEffectiveAi() && isInWater() && wantsToSwim()) {
+        if (isEffectiveAi() && isUnderWater() && wantsToSwim()) {
             moveRelative(0.01F, inX, inY, inZ);
             move(MOVER_SELF, vx(), vy(), vz());
             setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);
@@ -140,7 +142,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
     @Override
     protected void updateSwimming() {
         if (!isEffectiveAi()) return;
-        if (isInWater() && wantsToSwim()) {
+        if (isUnderWater() && wantsToSwim()) {
             switchNavigation(waterNavigation);
             setSwimming(true);
         } else {
@@ -163,7 +165,9 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
     @Override
     public void performRangedAttack(Targetable target, float power) {
-        ThrownTrident trident = new ThrownTrident(level, level.nextEntityId(), this, stackOf("minecraft:trident"));
+        ItemStack held = getItemBySlot(EquipmentSlot.MAINHAND);
+        ThrownTrident trident = new ThrownTrident(level, level.nextEntityId(), this,
+                ItemTools.itemName(held).equals("minecraft:trident") ? held : stackOf("minecraft:trident"));
         double dx = target.x() - x();
         double dy = target.y() + target.bbHeight() * 0.3333333333333333 - trident.y();
         double dz = target.z() - z();

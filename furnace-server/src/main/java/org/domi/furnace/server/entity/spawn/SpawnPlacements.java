@@ -229,7 +229,7 @@ public final class SpawnPlacements {
             case "drowned" -> (t, l, r, p, rnd) -> {
                 if (!Fluids.isWater(l.getFluidState(p.below())) && !r.isSpawner()) return false;
                 boolean ok = l.difficulty() != 0 && (r.ignoresLight() || darkEnough(l, p, rnd)) && (r.isSpawner() || Fluids.isWater(l.getFluidState(p)));
-                if (ok && r.isSpawner()) return true;
+                if (ok && (r.isSpawner() || r == SpawnReason.REINFORCEMENT)) return true;
                 return l.biomeIs(p, "minecraft:more_frequent_drowned_spawns") ? rnd.nextInt(15) == 0 && ok : rnd.nextInt(40) == 0 && p.y() < l.seaLevel() - 5 && ok;
             };
             case "tropicalFish" -> (t, l, r, p, rnd) -> Fluids.isWater(l.getFluidState(p.below())) && B.is(l.getBlockState(p.above()), "minecraft:water")

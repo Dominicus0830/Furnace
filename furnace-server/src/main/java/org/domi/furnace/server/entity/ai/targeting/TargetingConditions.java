@@ -73,7 +73,10 @@ public final class TargetingConditions {
      */
     public double farLimitSqr() { return range >= 2.0 && !everyCandidate ? range * range : Double.POSITIVE_INFINITY; }
 
-    public boolean test(Mob source, Targetable target) {
+    public boolean test(Mob source, Targetable target) { return test(source, target, range); }
+
+    /** 사거리만 바꿔 검사한다 — 여러 region 스레드가 함께 쓰는 정적 조건은 range(r) 로 고치지 않고 이것을 쓴다. */
+    public boolean test(Mob source, Targetable target, double range) {
         if (source != null && source.id() == target.id()) return false;
         if (!target.canBeSeenByAnyone()) return false;   // 바닐라 btn.eq — 적으로 보일 수 있는가(ep)는 전투 조건에서만 본다
         if (selector != null && !selector.test(target)) return false;

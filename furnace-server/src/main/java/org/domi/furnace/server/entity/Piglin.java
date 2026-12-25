@@ -215,12 +215,12 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     public boolean wantsToPickUp(ItemStack stack) { return level.gameRule("mobGriefing") && canPickUpLoot() && PiglinAi.wantsToPickup(this, stack); }
 
     @Override
-    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing) {
+    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
         boolean candLoved = PiglinAi.isLovedItem(candidate) || isCrossbow(candidate);
         boolean existLoved = PiglinAi.isLovedItem(existing) || isCrossbow(existing);
         if (candLoved && !existLoved) return true;
         if (!candLoved && existLoved) return false;
-        return isAdult() && !isCrossbow(candidate) && isCrossbow(existing) ? false : super.canReplaceCurrentItem(candidate, existing);
+        return isAdult() && !isCrossbow(candidate) && isCrossbow(existing) ? false : super.canReplaceCurrentItem(candidate, existing, slot);
     }
 
     private static boolean isCrossbow(ItemStack s) { return org.domi.furnace.server.item.ItemTools.itemName(s).equals("minecraft:crossbow"); }
@@ -232,7 +232,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 
     public boolean wantsToReplace(ItemStack stack) {
         EquipmentSlot slot = equipmentSlotFor(stack);
-        return canReplaceCurrentItem(stack, getItemBySlot(slot));
+        return canReplaceCurrentItem(stack, getItemBySlot(slot), slot);
     }
 
     public void holdInMainHand(ItemStack stack) { setItemSlotAndDropWhenKilled(EquipmentSlot.MAINHAND, stack); }
