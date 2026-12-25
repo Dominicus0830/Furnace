@@ -12,7 +12,7 @@ class ChunkGenBenchmark {
 
     @Test
     void benchmarkChunkGenPhases() throws Exception {
-        WorldgenData data = WorldgenData.load("worldgen/1.21.1");
+        WorldgenData data = WorldgenData.load("worldgen/1.21.3");
         NoiseSettings settings = NoiseSettings.fromJson(data.noiseSettings("minecraft:overworld"));
 
         // warm up JIT
@@ -24,7 +24,7 @@ class ChunkGenBenchmark {
 
         // BiomeSampler + SearchTree 빌드는 서버 시작 시 1회 — per-chunk 측정에서 제외
         org.domi.furnace.server.net.registry.RegistrySet reg =
-            org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.1.txt");
+            org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.3.txt");
         BiomeSampler sampler = BiomeSampler.load(data, reg);
 
         int SAMPLES = 8;
@@ -72,8 +72,8 @@ class ChunkGenBenchmark {
 
     @Test
     void benchmarkActualWorldSourceGenerate() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
         NoiseWorldSource source = NoiseWorldSource.overworld(0L, blocks, registries);
 
         for (int i = 0; i < 4; i++) source.generate(i, -i);
@@ -108,9 +108,9 @@ class ChunkGenBenchmark {
 
     @Test
     void benchmarkActualGeneratePhases() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
-        WorldgenData data = WorldgenData.load("worldgen/1.21.1");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
+        WorldgenData data = WorldgenData.load("worldgen/1.21.3");
         NoiseSettings settings = NoiseSettings.fromJson(data.noiseSettings("minecraft:overworld"));
         NoiseRouter router = NoiseRouter.build(data, settings, 0L);
         BiomeSampler biomeSampler = BiomeSampler.load(data, registries);
@@ -193,8 +193,8 @@ class ChunkGenBenchmark {
      */
     @Test
     void benchmarkPipelineNeighborRedundancy() throws Exception {
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
         NoiseWorldSource source = NoiseWorldSource.overworld(4242L, reg, registries);
 
         source.generateWithFeatures(500, 500); // warmup
@@ -222,8 +222,8 @@ class ChunkGenBenchmark {
      */
     @Test
     void benchmarkPipelinePhaseSplit() throws Exception {
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
         NoiseWorldSource source = NoiseWorldSource.overworld(4242L, reg, registries);
         source.generateWithFeatures(500, 500); // JIT warmup
 

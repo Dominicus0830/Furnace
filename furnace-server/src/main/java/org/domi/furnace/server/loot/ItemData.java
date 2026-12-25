@@ -1,5 +1,5 @@
-// 아이템 기본값 — 기본 컴포넌트(items/components_1.21.1.json.gz, 바닐라 데이터 생성기 items 보고서)와
-// 인챈트 수치(items/properties_1.21.1.txt — 1.21.1 은 컴포넌트가 아니라 Item.getEnchantmentValue 코드에 있다).
+// 아이템 기본값 — 기본 컴포넌트(items/components_1.21.3.json.gz, 바닐라 데이터 생성기 items 보고서)와
+// 인챈트 수치(items/properties_1.21.3.txt — 1.21.1 은 컴포넌트가 아니라 Item.getEnchantmentValue 코드에 있다).
 package org.domi.furnace.server.loot;
 
 import org.domi.furnace.api.GameVersion;

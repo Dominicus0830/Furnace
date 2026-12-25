@@ -91,7 +91,7 @@ public final class ShimBlockEntityStateProbe {
         public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
 
         @Override
-        public void fillStackedContents(net.minecraft.world.entity.player.StackedContents contents) {}
+        public void fillStackedContents(net.minecraft.world.entity.player.StackedItemContents contents) {}
     }
 
     /**

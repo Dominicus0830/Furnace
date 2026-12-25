@@ -79,8 +79,8 @@ class ItemComponentsApiTest {
         assertEquals(Boolean.TRUE, s.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE));
         assertEquals(Marker.PRESENT, s.get(ItemComponents.HIDE_TOOLTIP));
         assertTrue(s.has(ItemComponents.HIDE_TOOLTIP));
-        assertFalse(s.has(ItemComponents.FIRE_RESISTANT));
-        assertNull(s.get(ItemComponents.FIRE_RESISTANT));
+        assertFalse(s.has(ItemComponents.DAMAGE_RESISTANT));
+        assertNull(s.get(ItemComponents.DAMAGE_RESISTANT));
     }
 
     @Test
@@ -95,11 +95,11 @@ class ItemComponentsApiTest {
         ItemStack book = ItemStack.of("enchanted_book").with(ItemComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY.with("mending", 1));
         assertEquals(1, book.get(ItemComponents.STORED_ENCHANTMENTS).level("mending"));
 
-        var mod = new AttributeModifiers.Entry("generic.attack_damage", "furnace:bonus", 2.5, AttributeModifiers.Operation.ADD_VALUE, "mainhand");
+        var mod = new AttributeModifiers.Entry("attack_damage", "furnace:bonus", 2.5, AttributeModifiers.Operation.ADD_VALUE, "mainhand");
         ItemStack m = sword().with(ItemComponents.ATTRIBUTE_MODIFIERS, AttributeModifiers.EMPTY.with(mod));
         var got = m.get(ItemComponents.ATTRIBUTE_MODIFIERS);
         assertEquals(1, got.modifiers().size());
-        assertEquals("minecraft:generic.attack_damage", got.modifiers().get(0).attribute());
+        assertEquals("minecraft:attack_damage", got.modifiers().get(0).attribute());
         assertEquals(2.5, got.modifiers().get(0).amount());
         assertEquals("mainhand", got.modifiers().get(0).slot());
     }

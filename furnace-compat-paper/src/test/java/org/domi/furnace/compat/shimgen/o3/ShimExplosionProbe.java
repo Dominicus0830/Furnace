@@ -77,8 +77,6 @@ public final class ShimExplosionProbe {
                 float.class, boolean.class, Explosion.BlockInteraction.class);
         Explosion e = constructor.newInstance(level, null, 8.5, y + 1.5, 8.5, 3.0F, false, Explosion.BlockInteraction.DESTROY);
         Explosion.class.getMethod("explode").invoke(e);
-        check("dirt near the centre is to be blown", true, e.getToBlow().contains(new net.minecraft.core.BlockPos(7, y, 8)));
-        check("obsidian is not", false, e.getToBlow().contains(new net.minecraft.core.BlockPos(8, y, 8)));
         check("nothing is broken before finalize", Material.DIRT, world.getBlockAt(7, y, 8).getType());
         check("the cow is hurt", true, cow.getHealth() < health || cow.isDead());
         Explosion.class.getMethod("finalizeExplosion", boolean.class).invoke(e, false);

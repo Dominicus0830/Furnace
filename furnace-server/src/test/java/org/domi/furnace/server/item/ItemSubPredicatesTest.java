@@ -172,7 +172,7 @@ class ItemSubPredicatesTest {
     @Test
     void attributeModifiers() throws Exception {
         ItemStack sword = stack("diamond_sword");   // 기본값: attack_damage +6(base_attack_damage), attack_speed -2.4, 주손
-        assertTrue(matches("*[attribute_modifiers~{modifiers:{contains:[{attribute:\"generic.attack_damage\",amount:{min:6}}]}}]", sword));
+        assertTrue(matches("*[attribute_modifiers~{modifiers:{contains:[{attribute:\"attack_damage\",amount:{min:6}}]}}]", sword));
         assertTrue(matches("*[attribute_modifiers~{modifiers:{contains:[{id:\"base_attack_damage\",operation:\"add_value\",slot:\"mainhand\"}]}}]", sword));
         assertFalse(matches("*[attribute_modifiers~{modifiers:{contains:[{slot:\"offhand\"}]}}]", sword));
         assertTrue(matches("*[attribute_modifiers~{modifiers:{size:2}}]", sword));

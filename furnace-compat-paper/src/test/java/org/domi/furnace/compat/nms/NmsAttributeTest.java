@@ -71,16 +71,16 @@ class NmsAttributeTest {
 
     @Test
     void constantsMatchVanilla() {
-        assertEquals(31, BuiltInRegistries.ATTRIBUTE.size());
+        assertEquals(32, BuiltInRegistries.ATTRIBUTE.size());
         var speed = (RangedAttribute) Attributes.BLOCK_BREAK_SPEED.value();
         assertEquals(1.0, speed.getDefaultValue());
         assertEquals(0.0, speed.getMinValue());
         assertEquals(1024.0, speed.getMaxValue());
-        assertEquals("attribute.name.player.block_break_speed", speed.getDescriptionId());
+        assertEquals("attribute.name.block_break_speed", speed.getDescriptionId());
         assertTrue(speed.isClientSyncable());
         assertFalse(Attributes.ATTACK_DAMAGE.value().isClientSyncable(), "바닐라는 공격력을 클라이언트에 동기하지 않는다");
         assertEquals(0.41999998688697815, Attributes.JUMP_STRENGTH.value().getDefaultValue());
-        assertEquals("minecraft:zombie.spawn_reinforcements", Attributes.SPAWN_REINFORCEMENTS_CHANCE.getRegisteredName());
+        assertEquals("minecraft:spawn_reinforcements", Attributes.SPAWN_REINFORCEMENTS_CHANCE.getRegisteredName());
         assertSame(Attributes.ARMOR, BuiltInRegistries.ATTRIBUTE.getHolder(0).orElseThrow(), "등록 순서 0 은 방어");
         assertEquals(30.0, Attributes.ARMOR.value().sanitizeValue(99));
         assertEquals(0.0, Attributes.ARMOR.value().sanitizeValue(Double.NaN), "NaN 은 최솟값");
@@ -157,7 +157,7 @@ class NmsAttributeTest {
         owner(() -> {
             assertNull(cow.getAttribute(Attributes.BLOCK_BREAK_SPEED), "소는 채굴 속도가 없다");
             var e = assertThrows(IllegalArgumentException.class, () -> cow.getAttributeValue(Attributes.ATTACK_DAMAGE));
-            assertEquals("Can't find attribute minecraft:generic.attack_damage", e.getMessage());
+            assertEquals("Can't find attribute minecraft:attack_damage", e.getMessage());
             AttributeInstance hp = cow.getAttribute(Attributes.MAX_HEALTH);
             assertEquals(10.0, hp.getBaseValue(), "소의 최대 체력");
             hp.setBaseValue(12.0);
@@ -176,7 +176,7 @@ class NmsAttributeTest {
     void detachedPlayerAttributesWorkOnTheCallingThread() {
         ServerLevel level = ((CraftWorld) bukkit.getWorld()).getHandle();
         var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("attr".getBytes()), "[Attr]"),
-                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false)) {};
+                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false, net.minecraft.server.level.ParticleStatus.ALL)) {};
         AttributeInstance speed = fake.getAttribute(Attributes.BLOCK_BREAK_SPEED);
         speed.addOrUpdateTransientModifier(new AttributeModifier(SPEED_ID, 3.0, AttributeModifier.Operation.ADD_VALUE));
         assertEquals(4.0, speed.getValue(), "어느 region 에도 없어 부른 스레드가 바로 쓴다");

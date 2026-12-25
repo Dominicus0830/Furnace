@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /** 이식 명세 문법·검사(설계 5·6장)와 세 생성물의 모양. */
 class PortSpecTest {
 
-    static final String HEAD = "#furnace-ports 1 1.21.1 area=1";
+    static final String HEAD = "#furnace-ports 1 1.21.3 area=1";
     static final String CROP = "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block";
     static final String RANDOM_TICK = "  randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos";
 
@@ -39,8 +39,8 @@ class PortSpecTest {
     @Test
     void headerAndFileName() {
         assertTrue(PortSpec.parse("block.ports", List.of(HEAD)).problems.get(0).contains("file name"));
-        problem("first line", "#furnace-ports 1 1.21.1 area=4", CROP);
-        problem("first line", "#furnace-links 1 1.21.1 area=1");
+        problem("first line", "#furnace-ports 1 1.21.3 area=4", CROP);
+        problem("first line", "#furnace-links 1 1.21.3 area=1");
     }
 
     @Test
@@ -97,7 +97,7 @@ class PortSpecTest {
         assertEquals("org.domi.furnace.server.port.gen.BlockPortImpl\n", server.get("res:META-INF/services/org.domi.furnace.api.internal.port.BlockPort"));
         Map<String, String> compat = PortGen.generate("compat", List.of(s));
         String links = compat.get("links:1-block.ports.links");
-        assertTrue(links.startsWith("#furnace-links 1 1.21.1 area=1\n"), links);
+        assertTrue(links.startsWith("#furnace-links 1 1.21.3 area=1\n"), links);
         assertTrue(links.contains("  #0123456789(I)I -> org.domi.furnace.compat.nms.port.gen.BlockPorts.CropBlock$f_0123456789 port\n"), links);
         String stubs = compat.get("org/domi/furnace/compat/nms/port/gen/BlockPorts.java");
         assertTrue(stubs.contains("@LinkTarget(check = \"port\")\n    public static void CropBlock$randomTick(Object self, Object a0, Object a1, Object a2, Object a3)"), stubs);
@@ -112,7 +112,7 @@ class PortSpecTest {
 
     @Test
     void entityArgumentRules() {
-        String h = "#furnace-ports 1 1.21.1 area=1";
+        String h = "#furnace-ports 1 1.21.3 area=1";
         String ok = "  stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V -> stepOn check=pos";
         assertEquals(List.of(), spec(h, BLK, ok).problems);
         problem("an entity argument needs check=pos, check=entity or check=menu", h, BLK, "  a(Lnet/minecraft/world/entity/Entity;)V -> a check=pure");
@@ -123,8 +123,8 @@ class PortSpecTest {
 
     @Test
     void entityReceiverRules() {
-        assertEquals(List.of(), spec("#furnace-ports 1 1.21.1 area=2", MOB, "  hasRestriction()Z -> hasRestriction check=entity", "  setAggressive(Z)V -> setAggressive check=entity", "  getX(Ljava/lang/String;)I -> g check=entity").problems);
-        String h = "#furnace-ports 1 1.21.1 area=2";
+        assertEquals(List.of(), spec("#furnace-ports 1 1.21.3 area=2", MOB, "  hasRestriction()Z -> hasRestriction check=entity", "  setAggressive(Z)V -> setAggressive check=entity", "  getX(Ljava/lang/String;)I -> g check=entity").problems);
+        String h = "#furnace-ports 1 1.21.3 area=2";
         problem("use check=entity", h, MOB, "  a()V -> a check=pure");
         problem("needs an instance line on a kind=entity", h, MOB, "  static a()V -> a check=entity");
         problem("needs an instance line on a kind=entity", h, "class net.minecraft.world.level.block.CropBlock = block.types.CropBlock kind=block", "  a()V -> a check=entity");
@@ -135,7 +135,7 @@ class PortSpecTest {
 
     @Test
     void entityGeneratedShapes() {
-        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB, "  hasRestriction()Z -> hasRestriction check=entity", "  setAggressive(Z)V -> setAggressive check=entity");
+        PortSpec s = spec("#furnace-ports 1 1.21.3 area=2", MOB, "  hasRestriction()Z -> hasRestriction check=entity", "  setAggressive(Z)V -> setAggressive check=entity");
         assertEquals(List.of(), s.problems);
         String iface = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityCorePort.java");
         assertTrue(iface.contains("boolean mob$hasRestriction(org.domi.furnace.api.entity.Entity self);"), iface);
@@ -154,7 +154,7 @@ class PortSpecTest {
 
     @Test
     void childReceiverRules() {
-        String h = "#furnace-ports 1 1.21.1 area=3";
+        String h = "#furnace-ports 1 1.21.3 area=3";
         assertEquals(List.of(), spec(h, MOVE, "  hasWanted()Z -> hasWanted check=entity", "  getWantedX()D -> getWantedX check=entity").problems);
         problem("kind=child needs via=", h, "class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child", "  a()V -> a check=entity");
         problem("kind=child needs via=", h, "class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.MoveControl kind=child via=getMoveControl", "  a()V -> a check=entity");
@@ -165,7 +165,7 @@ class PortSpecTest {
 
     @Test
     void childGeneratedShapes() {
-        PortSpec s = spec("#furnace-ports 1 1.21.1 area=3", MOVE, "  hasWanted()Z -> hasWanted check=entity");
+        PortSpec s = spec("#furnace-ports 1 1.21.3 area=3", MOVE, "  hasWanted()Z -> hasWanted check=entity");
         assertEquals(List.of(), s.problems);
         String iface = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityAiPort.java");
         assertTrue(iface.contains("boolean moveControl$hasWanted(org.domi.furnace.api.entity.Entity self);"), iface);
@@ -178,7 +178,7 @@ class PortSpecTest {
         assertTrue(!stubs.contains("org.domi.furnace.server."), stubs);
     }
 
-    static final String H5 = "#furnace-ports 1 1.21.1 area=5";
+    static final String H5 = "#furnace-ports 1 1.21.3 area=5";
     static final String LEVEL_W = "class net.minecraft.world.level.Level = world.World kind=level";
     static final String ACCESSOR = "class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level";
     static final String SCHEDULE = "  scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos";
@@ -344,7 +344,7 @@ class PortSpecTest {
         assertEquals(PortSpec.Kind.VEC3, m.get(1).pk(1));
         assertEquals(PortSpec.Kind.ENUM, m.get(2).rk());
         // 엔티티 줄도 값 kind 인자를 받는다
-        assertEquals(List.of(), spec("#furnace-ports 1 1.21.1 area=2", "class net.minecraft.world.entity.Mob = entity.Mob kind=entity",
+        assertEquals(List.of(), spec("#furnace-ports 1 1.21.3 area=2", "class net.minecraft.world.entity.Mob = entity.Mob kind=entity",
                 "  a(" + DIR + V3 + ")" + DIR + " -> a check=entity").problems);
         // 선언하지 않은 열거형은 거절, Direction 은 열거형으로 선언하지 않는다(따로 dir kind)
         problem("no port kind for argument type", HEAD, CROP, "  static a(" + IR + ")V -> a check=pure");
@@ -390,7 +390,7 @@ class PortSpecTest {
 
     @Test
     void textAndSoundGeneratedShapes() {
-        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB, "  a(" + TEXT + ")" + SOUND + " -> a check=entity",
+        PortSpec s = spec("#furnace-ports 1 1.21.3 area=2", MOB, "  a(" + TEXT + ")" + SOUND + " -> a check=entity",
                 "  b(" + SOUND + ")Lnet/minecraft/network/chat/MutableComponent; -> b check=entity");
         assertEquals(List.of(), s.problems);
         String api = PortGen.generate("api", List.of(s)).get("org/domi/furnace/api/internal/port/EntityCorePort.java");
@@ -410,7 +410,7 @@ class PortSpecTest {
 
     @Test
     void playerReceiverRules() {
-        String h = "#furnace-ports 1 1.21.1 area=8";
+        String h = "#furnace-ports 1 1.21.3 area=8";
         assertEquals(List.of(), spec(h, SP, "  allowsListing()Z -> allowsListing check=entity", "  setRaidOmenPosition(" + BPOS + ")V -> setRaidOmenPosition check=entity",
                 "  closeContainer()V -> closeContainer check=entity menulock").problems);
         problem("use check=entity", h, SP, "  a()V -> a check=pure");
@@ -422,7 +422,7 @@ class PortSpecTest {
 
     @Test
     void playerGeneratedShapes() {
-        PortSpec s = spec("#furnace-ports 1 1.21.1 area=8", SP, "  allowsListing()Z -> allowsListing check=entity",
+        PortSpec s = spec("#furnace-ports 1 1.21.3 area=8", SP, "  allowsListing()Z -> allowsListing check=entity",
                 "  setRaidOmenPosition(" + BPOS + ")V -> setRaidOmenPosition check=entity", "  getRaidOmenPosition()" + BPOS + " -> raidOmenPosition check=entity",
                 "  closeContainer()V -> closeContainer check=entity menulock", "  drop(Z)Z -> drop check=entity menulock");
         assertEquals(List.of(), s.problems);
@@ -449,13 +449,13 @@ class PortSpecTest {
     /** NBT·아이템 kind(K2·K3): 값 복사, NBT 써 넣는 줄은 inout=<번호>, 아이템 반환은 copy 만. */
     @Test
     void nbtAndItemRules() {
-        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB,
+        PortSpec s = spec("#furnace-ports 1 1.21.3 area=2", MOB,
                 "  addAdditionalSaveData(" + TAG + ")V -> addAdditionalSaveData check=entity inout=0",
                 "  readAdditionalSaveData(" + TAG + ")V -> readAdditionalSaveData check=entity",
                 "  a(" + STACK + ")" + STACK + " -> a check=entity copy",
                 "  b()" + TAG + " -> b check=entity");
         assertEquals(List.of(), s.problems);
-        String h = "#furnace-ports 1 1.21.1 area=2";
+        String h = "#furnace-ports 1 1.21.3 area=2";
         problem("needs the number of a CompoundTag argument", h, MOB, "  a(I" + TAG + ")V -> a check=entity inout=0");
         problem("needs the number of a CompoundTag argument", h, MOB, "  a(" + TAG + ")V -> a check=entity inout=1");
         problem("'live' item returns are only available on kind=container lines", h, MOB, "  a()" + STACK + " -> a check=entity live");
@@ -464,7 +464,7 @@ class PortSpecTest {
 
     @Test
     void nbtAndItemGeneratedShapes() {
-        PortSpec s = spec("#furnace-ports 1 1.21.1 area=2", MOB,
+        PortSpec s = spec("#furnace-ports 1 1.21.3 area=2", MOB,
                 "  addAdditionalSaveData(" + TAG + ")V -> addAdditionalSaveData check=entity inout=0",
                 "  a(" + STACK + TAG + ")" + STACK + " -> a check=entity copy",
                 "  b(" + TAG + ")" + TAG + " -> b check=entity inout=0");
@@ -498,7 +498,7 @@ class PortSpecTest {
     void repositorySpecsAreClean() throws Exception {
         Path root = Path.of("").toAbsolutePath();
         while (root != null && !Files.exists(root.resolve("settings.gradle.kts"))) root = root.getParent();
-        Path dir = root.resolve("furnace-compat-paper/src/shimspec/ports-1.21.1");
+        Path dir = root.resolve("furnace-compat-paper/src/shimspec/ports-1.21.3");
         List<PortSpec> specs = PortSpec.readDir(dir);
         assertTrue(!specs.isEmpty(), "no .ports files in " + dir);
         List<String> problems = new ArrayList<>();

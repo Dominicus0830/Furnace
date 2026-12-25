@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** 바닐라 damage_type 표(서버 자원 registries/damage_types-1.21.1.txt 와 같은 파일을 읽는다 — 키 순서 = 레지스트리 순서). */
+/** 바닐라 damage_type 표(서버 자원 registries/damage_types-1.21.3.txt 와 같은 파일을 읽는다 — 키 순서 = 레지스트리 순서). */
 public final class DamageTypeTable {
 
     /** 한 줄: 키(minecraft: 없이)·번역 키(msgId)·크기 조절·탈진·효과·사망 메시지. */
@@ -29,7 +29,7 @@ public final class DamageTypeTable {
     }
 
     private static List<Row> load() {
-        String name = "registries/damage_types-1.21.1.txt";
+        String name = "registries/damage_types-1.21.3.txt";
         try (var in = org.domi.furnace.api.internal.BuiltinTables.stream(name)) {   // 배포 jar 는 표가 cache/ 에 있다
             if (in == null) return List.of(); // 껍데기만 올린 환경(자원 없음)에서도 Registry 초기화가 깨지지 않게
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));

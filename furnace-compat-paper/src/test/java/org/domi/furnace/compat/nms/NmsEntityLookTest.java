@@ -59,7 +59,7 @@ class NmsEntityLookTest {
 
     void command(int action) {
         int id = bukkit.getEntityId();
-        tp.sendPacket(0x25, buf -> {   // player_command: 엔티티 번호, 동작, 점프 세기
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, buf -> {   // player_command: 엔티티 번호, 동작, 점프 세기
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, id);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, action);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, 0);

@@ -37,7 +37,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PluginUiApiTest {
 
-    private static final int BOSS = 0x0A, OBJECTIVE = 0x5E, DISPLAY = 0x57, SCORE = 0x61, RESET = 0x44;
+    private static final int BOSS_EVENT = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_BOSS_EVENT,
+            SET_OBJECTIVE = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_OBJECTIVE,
+            SET_DISPLAY_OBJECTIVE = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_DISPLAY_OBJECTIVE,
+            SET_SCORE = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_SCORE,
+            RESET_SCORE = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_RESET_SCORE,
+            SOUND = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SOUND, STOP_SOUND = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_STOP_SOUND,
+            SET_ACTION_BAR_TEXT = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_ACTION_BAR_TEXT;
+
+    private static List<String> ids(int... ids) { return java.util.Arrays.stream(ids).mapToObj(String::valueOf).toList(); }
 
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;
@@ -80,7 +88,7 @@ class PluginUiApiTest {
         while ((o = ch.readOutbound()) != null) {
             ByteBuf bb = (ByteBuf) o;
             int id = Types.readVarInt(bb);
-            if (id == BOSS) {
+            if (id == BOSS_EVENT) {
                 bb.skipBytes(16);
                 out.add(id + ":" + Types.readVarInt(bb));
             } else out.add(Integer.toString(id));
@@ -133,17 +141,17 @@ class PluginUiApiTest {
     void sidebarShowsLinesAndDiffs() {
         Sidebar sb = Sidebar.of(Text.text("제목"), List.of(Text.text("a"), Text.text("b"), Text.text("c")));
         handle.showSidebar(sb);
-        assertEquals(List.of("94", "87", "97", "97", "97"), drain(), "목표 추가 → 슬롯 → 줄 3개");
+        assertEquals(ids(SET_OBJECTIVE, SET_DISPLAY_OBJECTIVE, SET_SCORE, SET_SCORE, SET_SCORE), drain(), "목표 추가 → 슬롯 → 줄 3개");
         sb.line(1, Text.text("B"));
-        assertEquals(List.of("97"), drain(), "바뀐 줄 하나만");
+        assertEquals(ids(SET_SCORE), drain(), "바뀐 줄 하나만");
         sb.title(Text.text("새 제목"));
-        assertEquals(List.of("94"), drain(), "제목만");
+        assertEquals(ids(SET_OBJECTIVE), drain(), "제목만");
         sb.addLine(Text.text("d"));
-        assertEquals(List.of("97", "97", "97", "97"), drain(), "줄 수가 늘면 점수가 밀리므로 전부");
+        assertEquals(ids(SET_SCORE, SET_SCORE, SET_SCORE, SET_SCORE), drain(), "줄 수가 늘면 점수가 밀리므로 전부");
         sb.lines(Text.text("a"), Text.text("B"));
-        assertEquals(List.of("97", "97", "68", "68"), drain(), "줄어들면 전부 다시 + 남는 줄 지우기");
+        assertEquals(ids(SET_SCORE, SET_SCORE, RESET_SCORE, RESET_SCORE), drain(), "줄어들면 전부 다시 + 남는 줄 지우기");
         handle.hideSidebar(sb);
-        assertEquals(List.of("87", "94"), drain(), "슬롯 비우기 → 목표 제거");
+        assertEquals(ids(SET_DISPLAY_OBJECTIVE, SET_OBJECTIVE), drain(), "슬롯 비우기 → 목표 제거");
     }
 
     @Test
@@ -153,7 +161,7 @@ class PluginUiApiTest {
         handle.showSidebar(a);
         drain();
         handle.showSidebar(b);
-        assertEquals(List.of("87", "94", "94", "87", "97"), drain(), "A 를 걷고 B 를 건다");
+        assertEquals(ids(SET_DISPLAY_OBJECTIVE, SET_OBJECTIVE, SET_OBJECTIVE, SET_DISPLAY_OBJECTIVE, SET_SCORE), drain(), "A 를 걷고 B 를 건다");
         handle.hideSidebar(a);
         assertEquals(List.of(), drain(), "보이지 않는 사이드바를 숨기라고 해도 B 는 그대로");
         List<Text> many = new ArrayList<>();
@@ -337,7 +345,7 @@ class PluginUiApiTest {
         handle.stopSound(org.domi.furnace.api.audience.Sound.Source.MASTER, "minecraft:entity.player.levelup");
         handle.stopAllSounds();
         handle.sendActionBar(Text.text("바"));
-        assertEquals(List.of("104", "104", "106", "106", "76"), drain());
+        assertEquals(ids(SOUND, SOUND, STOP_SOUND, STOP_SOUND, SET_ACTION_BAR_TEXT), drain());
         assertThrows(IllegalArgumentException.class, () -> org.domi.furnace.api.audience.Sound.sound("Bad Name", org.domi.furnace.api.audience.Sound.Source.MASTER));
         assertThrows(IllegalArgumentException.class, () -> org.domi.furnace.api.audience.Sound.sound("a.b", org.domi.furnace.api.audience.Sound.Source.MASTER, 1, 3));
     }

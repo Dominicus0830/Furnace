@@ -190,7 +190,7 @@ public final class EntityCtorProbe {
         // 낚싯찌는 월드 밖에서 못 만든다(바닐라 createNothing) — 접속한 플레이어가 낚싯대를 들고 우클릭(use_item 0x39)해 던진 서버 낚싯찌를 쓴다
         var bp = Bukkit.getPlayer("Ctor");
         on(() -> { bp.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.FISHING_ROD)); return null; });
-        player.sendPacket(0x39, b -> {
+        player.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> {
             org.domi.furnace.server.net.io.Types.writeVarInt(b, 0);
             org.domi.furnace.server.net.io.Types.writeVarInt(b, 1);
             b.writeFloat(0.0F);

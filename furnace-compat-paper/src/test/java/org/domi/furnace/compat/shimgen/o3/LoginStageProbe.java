@@ -127,7 +127,7 @@ public final class LoginStageProbe {
             socket.setSoTimeout(10_000);
             in = new DataInputStream(socket.getInputStream());
             send(0, b -> {
-                VarInt.write(b, 767);
+                VarInt.write(b, org.domi.furnace.api.GameVersion.PROTOCOL);
                 utf(b, "localhost");
                 b.writeShort(25565);
                 VarInt.write(b, intent);
@@ -348,7 +348,7 @@ public final class LoginStageProbe {
         }
         List<String> seen = lib.seen.stream().distinct().filter(s -> !s.startsWith("PLAY")).toList();
         same(List.of("HANDSHAKING C>S ClientIntentionPacket", "LOGIN C>S ServerboundHelloPacket", "LOGIN S>C ClientboundLoginCompressionPacket",
-                "LOGIN S>C ClientboundGameProfilePacket", "LOGIN C>S ServerboundLoginAcknowledgedPacket"), seen.subList(0, Math.min(5, seen.size())), "login stage");
+                "LOGIN S>C ClientboundLoginFinishedPacket", "LOGIN C>S ServerboundLoginAcknowledgedPacket"), seen.subList(0, Math.min(5, seen.size())), "login stage");
         same(java.util.Set.of("CONFIGURATION S>C ClientboundCustomPayloadPacket", "CONFIGURATION S>C ClientboundUpdateEnabledFeaturesPacket",
                 "CONFIGURATION S>C ClientboundSelectKnownPacks", "CONFIGURATION C>S ServerboundSelectKnownPacks", "CONFIGURATION S>C ClientboundRegistryDataPacket",
                 "CONFIGURATION S>C ClientboundUpdateTagsPacket", "CONFIGURATION S>C ClientboundFinishConfigurationPacket",
@@ -407,7 +407,7 @@ public final class LoginStageProbe {
         // 리스너가 던지면 원래 패킷으로 이어 간다(게임 중과 같다)
         reset(lib);
         lib.hook = (c, p) -> {
-            if (p instanceof ServerboundHelloPacket || p instanceof net.minecraft.network.protocol.login.ClientboundGameProfilePacket) throw new IllegalStateException("listener bug");
+            if (p instanceof ServerboundHelloPacket || p instanceof net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket) throw new IllegalStateException("listener bug");
             return p;
         };
         try (Client c = new Client(port, 2)) {
@@ -537,7 +537,7 @@ public final class LoginStageProbe {
                     var player = joining.get();
                     same(true, player != null && player.connection != null && player.connection.connection == link.get(), name + ": the same connection in the game");
                     same(true, player != null && player.transferCookieConnection == player.connection, name + ": the game listener takes over");
-                    same(true, sent.contains("ClientboundGameProfilePacket") && sent.contains("ClientboundLoginPacket"), name + ": a handler added at login sees " + sent);
+                    same(true, sent.contains("ClientboundLoginFinishedPacket") && sent.contains("ClientboundLoginPacket"), name + ": a handler added at login sees " + sent);
                 }
                 return null;
             });

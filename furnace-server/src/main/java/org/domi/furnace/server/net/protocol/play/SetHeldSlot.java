@@ -6,10 +6,10 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.PacketIds;
 
-@VanillaPort("net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket")
+@VanillaPort("net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket")
 public record SetHeldSlot(int slot) implements Packet {
 
-    public static final int ID = PacketIds.PLAY_CLIENTBOUND_SET_CARRIED_ITEM;
+    public static final int ID = PacketIds.PLAY_CLIENTBOUND_SET_HELD_SLOT;
 
     @Override
     public int id() {

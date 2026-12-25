@@ -457,12 +457,12 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     }
 
     @Override
-    public boolean isFireResistant() { return patched("minecraft:fire_resistant"); }
+    public boolean isFireResistant() { return patched("minecraft:damage_resistant") && "#minecraft:is_fire".equals(work.get(ItemComponents.DAMAGE_RESISTANT)); }
 
     /** Paper: 거짓이면 칸을 비운다(종류 기본값 — 네더라이트 등 — 은 남는다). */
     @Override
     public void setFireResistant(boolean fireResistant) {
-        work = fireResistant ? work.with(ItemComponents.FIRE_RESISTANT) : unpatched("minecraft:fire_resistant");
+        work = fireResistant ? work.with(ItemComponents.DAMAGE_RESISTANT, "#minecraft:is_fire") : unpatched("minecraft:damage_resistant");
     }
 
     @Override

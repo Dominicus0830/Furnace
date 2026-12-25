@@ -64,7 +64,7 @@ class ContainerClickNbtBombTest {
         world.setRegistries(reg, org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
         handler = new ConnectionHandler("t", -1, sched, world, new EntityIdAllocator());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
         ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
         ch.writeInbound(frame(0x03, null));
         ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
@@ -96,7 +96,7 @@ class ContainerClickNbtBombTest {
         join();
         int stone = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:stone");
         int customData = org.domi.furnace.server.item.DataComponents.networkId(org.domi.furnace.server.item.DataComponents.CUSTOM_DATA);
-        ByteBuf pkt = frame(0x0E, b -> {
+        ByteBuf pkt = frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-999); b.writeByte(0);   // 창 0, 상태 0, 칸 -999, 버튼 0
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);                                      // PICKUP, 바뀐 칸 0개
             Types.writeVarInt(b, 1); Types.writeVarInt(b, stone);                                  // 들고 있는 아이템: 돌 1개

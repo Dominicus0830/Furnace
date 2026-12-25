@@ -1,5 +1,5 @@
 // 엔티티 속성 값(최대 체력·이동 속도 등) 갱신. 클라이언트가 체력 막대·속도 보정에 쓴다.
-// attribute 는 "minecraft:generic.max_health" 같은 이름, 수정자 id 는 "minecraft:..." 이름.
+// attribute 는 "minecraft:max_health" 같은 이름, 수정자 id 는 "minecraft:..." 이름.
 package org.domi.furnace.api.packet.clientbound;
 
 import java.util.ArrayList;

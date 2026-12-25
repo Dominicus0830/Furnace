@@ -24,7 +24,7 @@ final class Batch9 {
         Reg.type("minecraft:hanging_roots", HangingRootsBlock::new);
         Reg.type("minecraft:sculk_catalyst", SculkCatalystBlock::new);
         Reg.type("minecraft:waterlily", WaterlilyBlock::new);
-        Reg.type("minecraft:moss", MossBlock::new);
+        Reg.type("minecraft:bonemealable_feature_placer", BonemealableFeaturePlacerBlock::new);
         Reg.type("minecraft:web", WebBlock::new);
     }
 }

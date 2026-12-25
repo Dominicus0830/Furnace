@@ -26,7 +26,7 @@ class WorldClockTest {
         c.tick(rules, out::add);
         assertEquals(121, c.gameTime());
         assertEquals(5020, c.dayTime(), "doDaylightCycle=false 면 하루 시간 정지");
-        assertEquals(new SetTime(121, -5020), c.timePacket(rules));
+        assertEquals(new SetTime(121, 5020, false), c.timePacket(rules));
     }
 
     @Test

@@ -13,7 +13,6 @@ class net.minecraft.world.level.block.state.StateDefinition
 class net.minecraft.world.level.block.state.properties.IntegerProperty
 class net.minecraft.world.level.block.state.properties.EnumProperty
 class net.minecraft.world.level.block.state.properties.BlockStateProperties
-class net.minecraft.world.level.block.state.properties.DirectionProperty
 class net.minecraft.world.level.block.state.properties.Property
 class net.minecraft.world.level.block.state.properties.BooleanProperty
 class net.minecraft.world.level.block.state.StateHolder

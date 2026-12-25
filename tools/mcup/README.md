@@ -48,6 +48,7 @@ python3 tools/mcup/mcup.py check 1.21.3               # 남은 일이 있으면 
    mcup.py done --mc 1.21.3 --batch <파일>                           # 한 줄: 이름<TAB>상태<TAB>위치
    ```
    이름은 `짧은클래스.메서드`, 같은 이름이 여럿이면 `메서드(서술자)` 까지, 클래스 하나를 통째로 적으려면 `클래스.*` 다. 틀린 이름이나 없는 Furnace 위치가 하나라도 있으면 아무것도 적지 않는다.
+   올리는 동안 `ledger/REMAINING` 에 남은 일의 상한이 있다. CI 는 그보다 많아지면 실패한다. 상한은 병합 뒤 `check 1.21.3 --lower` 로 낮춘다(여러 묶음이 같은 줄을 고치면 충돌하므로 묶음 PR 에서는 건드리지 않는다).
 3. `check 1.21.3` 이 0 이면 `advance 1.21.3` 으로 기준 판을 옮긴다. 이름만 바뀐 메서드는 이때 저절로 따라간다.
 
 ## 작업 카드
@@ -57,6 +58,7 @@ python3 tools/mcup/mcup.py check 1.21.3               # 남은 일이 있으면 
 ```
 python3 tools/mcup/mcup.py cards 1.21.3                    # 캐시의 cards/1.21.1-1.21.3/index.md
 python3 tools/mcup/mcup.py cards 1.21.3 --area entity      # 한 영역만
+python3 tools/mcup/mcup.py cards 1.21.3 --pack mob         # 작업 묶음 하나(packs.py — todo 도 --pack 을 받는다)
 python3 tools/mcup/mcup.py cards 1.21.3 --only Zombie      # 바닐라 클래스 하나만
 ```
 

@@ -1496,7 +1496,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             login.profileCache.add(profile);
         }
         loginPhase = LoginPhase.PROTOCOL_SWITCHING;
-        send(ctx, new LoginSuccess(playerUuid, playerName, profileProperties, true));
+        send(ctx, new LoginSuccess(playerUuid, playerName, profileProperties));
         loginSuccessSent = true;
     }
 
@@ -1782,6 +1782,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (mainArm < 0 || mainArm > 1) throw new IndexOutOfBoundsException("main hand " + mainArm);
             filtering = frame.readBoolean();                      // text filtering
             listing = frame.readBoolean();                        // 서버 목록(상태 응답 sample)에 이름 공개 허용
+            int particles = Types.readVarInt(frame);              // particle status: 0 전부, 1 줄임, 2 최소(서버는 쓰지 않는다)
+            if (particles < 0 || particles > 2) throw new IndexOutOfBoundsException("particle status " + particles);
         } catch (RuntimeException e) {
             protocolError(ctx, "Client Information", e);
             return;
@@ -2448,7 +2450,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     login.maxPlayers, world.viewDistance(), coreJ.simulationDistance(), rules.getBoolean("reducedDebugInfo"),
                     !rules.getBoolean("doImmediateRespawn"), rules.getBoolean("doLimitedCrafting"), dimIndex, world.dimension(),
                     coreJ.clientHashedSeed(world), vitals.gameMode().id(), prevMode == null ? -1 : prevMode.id(),
-                    world.isDebugLevel(), world.isFlatLevel(), vitals.lastDeathDimension(), vitals.lastDeathPos(), coreJ.enforceSecureProfile()));
+                    world.isDebugLevel(), world.isFlatLevel(), vitals.lastDeathDimension(), vitals.lastDeathPos(), world.seaLevel(), coreJ.enforceSecureProfile()));
             send(ctx, coreJ.difficultyPacket(world));   // Paper PlayerList.placeNewPlayer: 들어간 월드의 level.dat 값
         } else {
             send(ctx, new LoginPlay(eid, "minecraft:overworld", dimIndex, world.viewDistance()));
@@ -2480,7 +2482,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (saved != null && saved.root() != null && saved.root().tags().get("recipeBook") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound book) {
             p.recipeBook().load(book, recipes);
         }
-        send(ctx, p.recipeBook().initPacket());
+        send(ctx, p.recipeBook().settingsPacket());
         // 첫 위치(sx..spitch)는 위에서 정했다(PlayerSpawnLocationEvent). 나침반 스폰은 들어갈 차원의 것.
         SpawnPoint defaultSpawn = world.defaultSpawn();
         if (saved != null) inv.load(saved.slots());
@@ -2639,7 +2641,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (coreJ != null) {
             send(ctx, loginWorld.clock().timePacket(coreJ.rulesOf(loginWorld)));
         } else {
-            send(ctx, new SetTime(world.gameTime(), world.dayTime()));
+            send(ctx, new SetTime(world.gameTime(), world.dayTime(), true));
         }
         send(ctx, new SetDefaultSpawnPosition(defaultSpawn.x(), defaultSpawn.y(), defaultSpawn.z(), defaultSpawn.yaw()));
         if (coreJ != null && loginWorld.clock().isRaining() && loginWorld.dimensionType().hasSkyLight()) {
@@ -2956,14 +2958,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_CHAT -> handleChat(frame);                                         // chat
             case PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE -> handleChatSessionUpdate(org.domi.furnace.server.chat.RemoteChatSession.Data.read(frame)); // chat_session_update
             case PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION -> handleCommandSuggestion(Types.readVarInt(frame), Types.readString(frame, 32500));
-            case PacketIds.PLAY_SERVERBOUND_EDIT_BOOK -> { // edit_book: 칸(VarInt), 쪽 목록(최대 200, 각 8192자), 제목(Optional, 128자) — 바닐라는 쪽을 앞의 100개만 쓴다
+            case PacketIds.PLAY_SERVERBOUND_EDIT_BOOK -> { // edit_book: 칸(VarInt), 쪽 목록(최대 100, 각 1024자), 제목(Optional, 32자)
                 int slot = Types.readVarInt(frame);
                 int count = Types.readVarInt(frame);
-                if (count < 0 || count > 200) throw new org.domi.furnace.server.net.protocol.ProtocolException("Edit book pages out of bounds: " + count);
+                if (count < 0 || count > 100) throw new org.domi.furnace.server.net.protocol.ProtocolException("Edit book pages out of bounds: " + count);
                 java.util.List<String> pages = new java.util.ArrayList<>(count);
-                int pageMax = limits().bookPageLength() > 0 ? Math.min(8192, limits().bookPageLength()) : 8192;   // limits.item.book-page
+                int pageMax = limits().bookPageLength() > 0 ? Math.min(1024, limits().bookPageLength()) : 1024;   // limits.item.book-page
                 for (int i = 0; i < count; i++) pages.add(Types.readString(frame, pageMax));
-                String title = frame.readBoolean() ? Types.readString(frame, 128) : null;
+                String title = frame.readBoolean() ? Types.readString(frame, 32) : null;
                 Player actor = player;
                 if (actor != null) onLine(actor, r -> handleEditBook(actor, slot, pages, title));   // 손의 책을 바꾼다 — 인벤토리 줄(A04)
             }
@@ -3004,9 +3006,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_PING_REQUEST -> send(ctx, new org.domi.furnace.server.net.protocol.play.PlayPongResponse(frame.readLong()));   // ping_request → pong_response(바닐라: 주 스레드를 거치지 않고 바로)
-            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS -> { // move_player_pos: Double x,y,z, Boolean onGround
+            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS -> { // move_player_pos: Double x,y,z, 깃발(1 땅 위, 2 옆 막힘)
                 double x = frame.readDouble(), y = frame.readDouble(), z = frame.readDouble();
-                boolean g = frame.readBoolean();
+                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
                 if (invalidMovement(ctx, x, y, z, 0f, 0f)) return;
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
@@ -3018,10 +3020,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     acceptMove(p, true, false);
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS_ROT -> { // move_player_pos_rot: Double x,y,z, Float yaw,pitch, Boolean onGround
+            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS_ROT -> { // move_player_pos_rot: Double x,y,z, Float yaw,pitch, 깃발(1 땅 위, 2 옆 막힘)
                 double x = frame.readDouble(), y = frame.readDouble(), z = frame.readDouble();
                 float yaw = frame.readFloat(), pitch = frame.readFloat();
-                boolean g = frame.readBoolean();
+                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
                 if (invalidMovement(ctx, x, y, z, yaw, pitch)) return;
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
@@ -3035,9 +3037,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     acceptMove(p, true, true);
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT -> { // move_player_rot: Float yaw,pitch, Boolean onGround
+            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT -> { // move_player_rot: Float yaw,pitch, 깃발(1 땅 위, 2 옆 막힘)
                 float yaw = frame.readFloat(), pitch = frame.readFloat();
-                boolean g = frame.readBoolean();
+                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
                 if (invalidMovement(ctx, 0.0, 0.0, 0.0, yaw, pitch)) return;
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
@@ -3051,8 +3053,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     acceptMove(p, false, true);
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY -> { // move_player_status_only: Boolean onGround — 위치·회전 없이 땅 위 여부만(바닐라 StatusOnly)
-                boolean g = frame.readBoolean();
+            case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY -> { // move_player_status_only: 깃발(1 땅 위, 2 옆 막힘) — 위치·회전 없이 땅 위 여부만(바닐라 StatusOnly)
+                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), iyaw, ipitch);
@@ -3081,11 +3083,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (p.vehicle() instanceof org.domi.furnace.server.entity.Boat b && b.getControllingPassenger() == p) b.setPaddleState(left, right);
                 });
             }
-            case PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT -> { // player_input: Float 옆, Float 앞, Byte(1 점프, 2 웅크림) — 탄 동안만 반영(ServerPlayer.setPlayerInput)
-                float xxa = frame.readFloat(), zza = frame.readFloat();
-                byte flags = frame.readByte();
+            case PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT -> { // player_input: 누른 키 비트(1 앞, 2 뒤, 4 왼, 8 오른, 16 점프, 32 웅크림, 64 달리기)
+                int keys = frame.readUnsignedByte();
                 Player p = player;
-                if (p != null) p.setPlayerInput(xxa, zza, (flags & 1) != 0, (flags & 2) != 0);
+                if (p != null) p.setClientInput(keys);
+            }
+            case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> { }   // client_tick_end: TODO(1.21.3 통신 묶음) 이 틱에 이동이 없었으면 knownMovement 0
+            case PacketIds.PLAY_SERVERBOUND_BUNDLE_ITEM_SELECTED -> {   // bundle_item_selected: 칸, 고른 번호(-1 = 없음)
+                Types.readVarInt(frame);
+                Types.readVarInt(frame);   // TODO(1.21.3 아이템 묶음): 열린 창의 꾸러미에서 고른 칸(setSelectedBundleItemIndex)
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND -> { // client_command: 0 = 리스폰, 1 = 통계 요청
                 touchLastAction();
@@ -3096,13 +3102,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (sp != null && sp.stats() != null) sp.send(sp.stats().takeDirtyPacket());
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_PLACE_RECIPE -> { // place_recipe: containerId(byte), 레시피 id(String), shift(bool)
+            case PacketIds.PLAY_SERVERBOUND_PLACE_RECIPE -> { // place_recipe: 창 번호, 레시피 표시 번호, shift
                 touchLastAction();
-                int containerId = frame.readByte();
-                String recipe = Types.readString(frame, 32767);
-                boolean shift = frame.readBoolean();
-                Player p = player;
-                if (p != null) onLineAwait(p, r -> handlePlaceRecipe(r, p, containerId, recipe, shift));   // 열린 창은 인벤토리 줄에서 확인한다(A04)
+                Types.readVarInt(frame);
+                Types.readVarInt(frame);
+                frame.readBoolean();   // TODO(1.21.3 레시피 묶음): 표시 번호 → 레시피를 찾아 handlePlaceRecipe
             }
             case PacketIds.PLAY_SERVERBOUND_PLAYER_ABILITIES -> { // player_abilities(serverbound): 비행 시작/끝 — 비행 가능할 때만 반영
                 byte flags = frame.readByte();
@@ -3176,9 +3180,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_RECIPE_BOOK_SEEN_RECIPE -> { // recipe_book_seen_recipe: 강조 해제
-                var id = org.domi.furnace.server.data.ResourceId.tryParse(Types.readString(frame, 32767));
-                Player p = player;
-                if (p != null && id != null) p.recipeBook().removeHighlight(id);
+                Types.readVarInt(frame);   // TODO(1.21.3 레시피 묶음): 표시 번호 → 레시피를 찾아 removeHighlight
             }
             case PacketIds.PLAY_SERVERBOUND_RENAME_ITEM -> { // rename_item: 이름(String) — 모루가 열려 있을 때만
                 String name = Types.readString(frame, 32767);
@@ -3235,8 +3237,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     int source = picked[1];
                     inv.pickSlot(source, picked[0]);
                     int sel = inv.selected();
-                    pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, sel, inv.get(inv.heldWindowSlot())));
-                    pp.send(new org.domi.furnace.server.net.protocol.play.ContainerSetSlot(-2, 0, source, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(source))));
+                    pp.send(new org.domi.furnace.server.net.protocol.play.SetPlayerInventory(sel, inv.get(inv.heldWindowSlot())));
+                    pp.send(new org.domi.furnace.server.net.protocol.play.SetPlayerInventory(source, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(source))));
                     pp.send(new SetHeldSlot(sel));
                 });
             }
@@ -3369,12 +3371,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     });
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON -> { // Use Item On: hand, pos, face, cursorXYZ, insideBlock, sequence
+            case PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON -> { // Use Item On: hand, pos, face, cursorXYZ, insideBlock, worldBorderHit, sequence
                 int hand = Types.readVarInt(frame);
                 int[] bp = Types.readBlockPos(frame);
                 int face = Types.readVarInt(frame);
                 float cx = frame.readFloat(), cy = frame.readFloat(), cz = frame.readFloat();
                 boolean inside = frame.readBoolean();
+                frame.readBoolean();   // 보더에 닿은 시선(서버는 쓰지 않는다)
                 int seq = Types.readVarInt(frame);
                 if (hand < 0 || hand > 1 || face < 0 || face > 5) {
                     protocolError(ctx, "Use Item On", new IllegalArgumentException("bad enum"));
@@ -3835,8 +3838,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (entry == null || p.containerMenu() != menu) return;   // 막혔거나 그런 조합법이 없거나 처리기가 창을 닫았다
             rbm.beginPlacingRecipe();
             try {
-                new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
-                        menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
+                new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) -> { }   // TODO(1.21.3 레시피 묶음): place_ghost_recipe(표시 정보)
+                        ).recipeClicked(entry, clicked.makeAll());
             } finally {
                 rbm.finishPlacingRecipe(entry);
             }
@@ -4897,7 +4900,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
 
         @Override public void sendCarriedChange(org.domi.furnace.server.menu.AbstractContainerMenu m, ItemStack stack) {
-            out(new ContainerSetSlot(-1, m.incrementStateId(), -1, stack));
+            out(new org.domi.furnace.server.net.protocol.play.SetCursorItem(stack));
         }
 
         @Override public void sendDataChange(org.domi.furnace.server.menu.AbstractContainerMenu m, int id, int value) {
@@ -5505,7 +5508,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (core != null) {
             send(ctx, level.clock().timePacket(core.rulesOf(level)));
         } else {
-            send(ctx, new SetTime(level.gameTime(), level.dayTime()));
+            send(ctx, new SetTime(level.gameTime(), level.dayTime(), true));
         }
         SpawnPoint spawn = level.defaultSpawn();
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
@@ -5570,7 +5573,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
-                vitals.lastDeathDimension(), vitals.lastDeathPos(), portalCooldown,
+                vitals.lastDeathDimension(), vitals.lastDeathPos(), portalCooldown, target.seaLevel(),
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ALL));
         if (core != null) {
             send(ctx, core.difficultyPacket(target));   // Paper ServerPlayer.changeDimension: 도착 월드 값
@@ -5701,7 +5704,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
-                vitals.lastDeathDimension(), vitals.lastDeathPos(), p.portalCooldown, keep));
+                vitals.lastDeathDimension(), vitals.lastDeathPos(), p.portalCooldown, target.seaLevel(), keep));
         send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(target.viewDistance()));   // Spigot 월드 시야
         send(ctx, new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(
                 core != null ? core.simulationDistance() : target.viewDistance()));
@@ -5758,7 +5761,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long hashedSeed = core != null ? core.clientHashedSeed(world) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(world), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
-                vitals.lastDeathDimension(), vitals.lastDeathPos(), v.portalCooldown(),
+                vitals.lastDeathDimension(), vitals.lastDeathPos(), v.portalCooldown(), world.seaLevel(),
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ALL));
         send(ctx, vitals.abilitiesPacket());
         // internalTeleport(getLocation): 검증을 거친 region 위치·회전. ix 는 보통 region 검증 전의 클라이언트 위치라 쓰지 않는다 — 서버 텔레포트
@@ -5850,7 +5853,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long hashedSeed = core != null ? core.clientHashedSeed(world) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(world), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
-                vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, (byte) 0));
+                vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, world.seaLevel(), (byte) 0));
         sendViewDistances(ctx, core);
         // 서버가 정한 위치로 텔레포트 — 확인 전까지 클라 이동은 받지 않는다.
         p.clearMoves();
@@ -5871,7 +5874,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (core != null) {
             send(ctx, world.clock().timePacket(core.rulesOf(world)));
         } else {
-            send(ctx, new SetTime(world.gameTime(), world.dayTime()));
+            send(ctx, new SetTime(world.gameTime(), world.dayTime(), true));
         }
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null && world.clock().isRaining() && world.dimensionType().hasSkyLight()) {
@@ -5944,7 +5947,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
-                vitals.lastDeathDimension(), vitals.lastDeathPos(), 0,
+                vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, target.seaLevel(),
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES));
         world = target;
         sendViewDistances(ctx, core);
@@ -6930,7 +6933,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void scheduleTimeUpdate(ChannelHandlerContext c) {
         c.executor().schedule(() -> {
             if (!c.channel().isActive() || switching) return;
-            send(c, new SetTime(world.gameTime(), world.dayTime()));
+            send(c, new SetTime(world.gameTime(), world.dayTime(), true));
             scheduleTimeUpdate(c);
         }, 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
     }

@@ -85,8 +85,8 @@ final class ShimPaperValueChecks {
 
     private static void armorPiece(String field, double armor, double toughness, double knockback, String slot, String piece, List<String> out) throws Exception {
         Object item = Items.class.getField(field).get(null);
-        List<String> want = new ArrayList<>(List.of("generic.armor " + armor, "generic.armor_toughness " + toughness));
-        if (knockback > 0) want.add("generic.knockback_resistance " + knockback);
+        List<String> want = new ArrayList<>(List.of("armor " + armor, "armor_toughness " + toughness));
+        if (knockback > 0) want.add("knockback_resistance " + knockback);
         want.replaceAll(s -> s + " ADD_VALUE " + slot + " armor." + piece);
         List<String> got = new ArrayList<>();
         for (Object e : (List<?>) call(call(item, "getDefaultAttributeModifiers"), "modifiers")) {
@@ -232,12 +232,12 @@ final class ShimPaperValueChecks {
             world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.CRAFTING_TABLE);
         });
         server.tick(2);
-        t.sendPacket(0x38, b -> {
+        t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, 0);
             b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
             Types.writeVarInt(b, 1);
             b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
-            b.writeBoolean(false);
+            b.writeBoolean(false); b.writeBoolean(false);
             Types.writeVarInt(b, 2);
         });
         server.tick(3);

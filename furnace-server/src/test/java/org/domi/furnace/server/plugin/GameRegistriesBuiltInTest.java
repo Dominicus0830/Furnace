@@ -29,12 +29,12 @@ class GameRegistriesBuiltInTest {
     void builtInListsFollowVanillaProtocolOrder() {
         var g = new GameRegistriesImpl();
         var items = g.builtIn("minecraft:item");
-        assertEquals(1333, items.size());
+        assertEquals(1375, items.size());
         assertEquals("minecraft:air", items.get(0));
         assertEquals("minecraft:stone", items.get(1));
         assertEquals(items, g.builtIn("item"), "이름공간 생략");
         var blocks = g.builtIn("minecraft:block");
-        assertEquals(1060, blocks.size());
+        assertEquals(1084, blocks.size());
         assertEquals("minecraft:air", blocks.get(0));
         assertEquals(130, g.builtIn("minecraft:entity_type").size());
         assertEquals(java.util.List.of("minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava"),

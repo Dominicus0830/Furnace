@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** kind=container(서버가 연 창의 컨테이너 거울)와 창 줄의 Slot·Container 인자: 받는 규칙과 생성 몸통. */
 class PortSpecContainerTest {
 
-    static final String H = "#furnace-ports 1 1.21.1 area=4";
+    static final String H = "#furnace-ports 1 1.21.3 area=4";
     static final String CONT = "class net.minecraft.world.Container = menu.Container kind=container";
     static final String MENU = "class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu";
     static final String STACK = "Lnet/minecraft/world/item/ItemStack;";

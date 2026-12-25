@@ -172,7 +172,7 @@ class NmsPaperWorldConfigTest {
     void mappingEnvironmentIsMojangWithoutReobfMappings() {
         assertFalse(MappingEnvironment.reobf(), "Mojang 이름 런타임");
         assertFalse(MappingEnvironment.hasMappings(), "Furnace 는 Spigot 이름 매핑 파일을 싣지 않는다");
-        assertEquals("v1_21_R1", MappingEnvironment.LEGACY_CB_VERSION);
+        assertEquals("v1_21_R2", MappingEnvironment.LEGACY_CB_VERSION);
     }
 
     @Test

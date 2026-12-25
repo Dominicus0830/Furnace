@@ -651,7 +651,7 @@ class NmsDetachedBukkitEntityTest {
     /** Paper: 월드 밖 엔티티끼리의 강제 태우기·내리기·내보내기(탑승 이벤트 없음 — valid 가 아니다), 순환·같은 탈것은 거짓, teleport 는 탄 것은 내리고 탈것은 거짓. */
     @Test
     void detachedEntitiesCanRideEachOtherLikePaper() {
-        Entity boat = create("minecraft:boat", 4.5, 12.5), pig = create("minecraft:pig", 4.5, 13.5), cow = create("minecraft:cow", 5.5, 13.5);
+        Entity boat = create("minecraft:oak_boat", 4.5, 12.5), pig = create("minecraft:pig", 4.5, 13.5), cow = create("minecraft:cow", 5.5, 13.5);
         CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity(), vc = cow.getBukkitEntity();
         List<String> events = new CopyOnWriteArrayList<>();
         server.api().events().subscribe(server.plugin(CompatTestPlugin.class), org.domi.furnace.api.event.entity.EntityMountEvent.class,
@@ -702,7 +702,7 @@ class NmsDetachedBukkitEntityTest {
     /** 지워진 승객은 저장(Passengers)에서 빠지고, 승객이 지워져도 연결을 내려 teleport 가 탈것 분기를 타지 않는다. */
     @Test
     void removedPassengerIsSkippedInSaveAndRiderTeleportDismounts() {
-        Entity boat = create("minecraft:boat", 7.5, 12.5), pig = create("minecraft:pig", 7.5, 13.5), cow = create("minecraft:cow", 8.5, 13.5);
+        Entity boat = create("minecraft:oak_boat", 7.5, 12.5), pig = create("minecraft:pig", 7.5, 13.5), cow = create("minecraft:cow", 8.5, 13.5);
         CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity(), vc = cow.getBukkitEntity();
         assertTrue(vb.addPassenger(vp));
         assertTrue(vb.addPassenger(vc));
@@ -723,7 +723,7 @@ class NmsDetachedBukkitEntityTest {
     /** 강제 없는 startRiding 도 서버 규칙 그대로: 보트는 둘까지, 수레는 하나, 내린 뒤에는 다시 타기 기다림(월드 밖은 틱이 없어 그대로) — 강제는 규칙을 건너뛴다. */
     @Test
     void unforcedRidingBetweenDetachedEntitiesFollowsTheServerRules() {
-        Entity boat = create("minecraft:boat", 12.5, 12.5), p1 = create("minecraft:pig", 12.5, 13.5), p2 = create("minecraft:pig", 13.5, 13.5),
+        Entity boat = create("minecraft:oak_boat", 12.5, 12.5), p1 = create("minecraft:pig", 12.5, 13.5), p2 = create("minecraft:pig", 13.5, 13.5),
                 p3 = create("minecraft:pig", 14.5, 13.5), cart = create("minecraft:minecart", 12.5, 14.5), c1 = create("minecraft:cow", 13.5, 14.5);
         assertTrue(p1.startRiding(boat));
         assertTrue(p2.startRiding(boat));
@@ -751,7 +751,7 @@ class NmsDetachedBukkitEntityTest {
     /** 여러 스레드가 한 보트에 동시에 강제 없이 타도 서버 규칙(둘까지)이 지켜지고 목록·저장이 어긋나지 않는다. */
     @Test
     void concurrentUnforcedRidingKeepsTheBoatLimit() throws Exception {
-        Entity boat = create("minecraft:boat", 17.5, 12.5);
+        Entity boat = create("minecraft:oak_boat", 17.5, 12.5);
         List<Entity> pigs = new ArrayList<>();
         for (int i = 0; i < 8; i++) pigs.add(create("minecraft:pig", 17.5 + (i % 3) * 0.5, 13.5));
         var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
@@ -773,7 +773,7 @@ class NmsDetachedBukkitEntityTest {
     /** Paper setRemoved: 탈것을 지우면 승객이 내리고, 승객을 지우면 탈것에서 내린다. saveWithoutId 도 Passengers 를 담는다. */
     @Test
     void removingADetachedVehicleOrPassengerUnlinksThem() {
-        Entity boat = create("minecraft:boat", 15.5, 12.5), pig = create("minecraft:pig", 15.5, 13.5), cow = create("minecraft:cow", 16.5, 13.5);
+        Entity boat = create("minecraft:oak_boat", 15.5, 12.5), pig = create("minecraft:pig", 15.5, 13.5), cow = create("minecraft:cow", 16.5, 13.5);
         CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity(), vc = cow.getBukkitEntity();
         assertTrue(vb.addPassenger(vp));
         assertTrue(vb.addPassenger(vc));
@@ -789,7 +789,7 @@ class NmsDetachedBukkitEntityTest {
     /** 월드 밖에서 태운 묶음은 넣을 때 그대로 타 있다. */
     @Test
     void detachedRidingGroupKeepsItsLinksWhenAdded() {
-        Entity boat = create("minecraft:boat", 6.5, 12.5), pig = create("minecraft:pig", 6.5, 13.5);
+        Entity boat = create("minecraft:oak_boat", 6.5, 12.5), pig = create("minecraft:pig", 6.5, 13.5);
         CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity();
         assertTrue(vb.addPassenger(vp));
         on(() -> { level.addFreshEntityWithPassengers(boat, SpawnReason.CUSTOM); return null; });

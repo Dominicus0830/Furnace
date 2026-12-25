@@ -69,15 +69,15 @@ public final class OverworldCarvers {
     }
 
     /**
-     * 가능한 바이옴들의 정의(데이터 팩 먼저)에 적힌 carvers.air 로 읽는다. registryBiomes 는 레지스트리 순서의 바이옴 이름이고
+     * 가능한 바이옴들의 정의(데이터 팩 먼저)에 적힌 carvers 로 읽는다. registryBiomes 는 레지스트리 순서의 바이옴 이름이고
      * 목록은 그 번호로 묻는다. 못 읽는 카버는 알리고 그것만 뺀다.
      */
     public static OverworldCarvers forBiomes(WorldgenData data, List<String> possible, List<String> registryBiomes) {
         Map<String, Entry> named = new HashMap<>();
         Map<String, List<Entry>> lists = new HashMap<>();
         for (String biome : possible) {
-            JsonElement air = data.hasBiome(biome) && data.biome(biome).get("carvers") instanceof JsonObject c ? c.get("air") : null;
-            lists.put(biome, air == null ? List.of() : list(data, biome, air, named));
+            JsonElement set = data.hasBiome(biome) ? data.biome(biome).get("carvers") : null;
+            lists.put(biome, set == null ? List.of() : list(data, biome, set, named));
         }
         if (lists.values().stream().distinct().count() <= 1) {
             return new OverworldCarvers(lists.isEmpty() ? List.of() : lists.values().iterator().next(), null, true);

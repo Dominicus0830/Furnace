@@ -144,7 +144,8 @@ class ServerGamePacketListenerImpl {
     /** Paper: 이벤트 없이 위치·각도를 정한다(월드는 바꾸지 않는다 — 좌표만). 절대 좌표 텔레포트. */
     public void teleport(org.bukkit.Location dest) {
         java.util.Objects.requireNonNull(dest, "dest");
-        internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(), java.util.Collections.emptySet());
+        internalTeleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(dest.getX(), dest.getY(), dest.getZ()),
+                net.minecraft.world.phys.Vec3.ZERO, dest.getYaw(), dest.getPitch()), java.util.Collections.emptySet());
     }
 
     /** Paper: 원인 UNKNOWN 으로 아래를 부른다(결과는 버린다). */
@@ -154,26 +155,29 @@ class ServerGamePacketListenerImpl {
 
     /** Paper: 상대 축 없이 원인만 준 판. */
     public boolean teleport(double x, double y, double z, float yaw, float pitch, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
-        return teleport(x, y, z, yaw, pitch, java.util.Collections.emptySet(), cause);
+        return teleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(x, y, z), net.minecraft.world.phys.Vec3.ZERO, yaw, pitch),
+                java.util.Collections.emptySet(), cause);
     }
 
     /** Paper: 원인 UNKNOWN 으로 아래를 부른다(결과는 버린다). */
-    public void teleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {
-        teleport(x, y, z, yaw, pitch, relative, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
+    public void teleport(net.minecraft.world.entity.PositionMoveRotation to, java.util.Set<net.minecraft.world.entity.Relative> relative) {
+        teleport(to, relative, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
     }
 
     /**
      * Paper 몸통: 지금 자리와 같으면 이벤트 없이 internalTeleport 만 하고 false. 아니면 PlayerTeleportEvent(상대 축은 요청한 그대로)를 부르고, 취소됐거나
      * 처리기가 도착 위치를 바꿨으면 그 위치(취소면 출발 자리)의 좌표·각도로 — 상대 축 집합은 그대로 — internalTeleport 한다. 취소가 아니면 true.
      */
-    public boolean teleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative,
+    public boolean teleport(net.minecraft.world.entity.PositionMoveRotation change, java.util.Set<net.minecraft.world.entity.Relative> relative,
                             org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
+        double x = change.position().x, y = change.position().y, z = change.position().z;
+        float yaw = change.yRot(), pitch = change.xRot();
         var cp = player.getBukkitEntity();
         var handle = cp.furnaceHandle();
         org.bukkit.Location from = cp.getLocation();
         org.bukkit.Location to = new org.bukkit.Location(cp.getWorld(), x, y, z, yaw, pitch);
         if (from.equals(to)) {
-            internalTeleport(x, y, z, yaw, pitch, relative);
+            internalTeleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(x, y, z), change.deltaMovement(), yaw, pitch), relative);
             return false;
         }
         double[] r = org.domi.furnace.compat.nms.NmsChunks.bridge().playerTeleportEventNow(handle, x, y, z, yaw, pitch, relativeBits(relative), cause.name());
@@ -190,7 +194,7 @@ class ServerGamePacketListenerImpl {
             yaw = (float) r[3];
             pitch = (float) r[4];
         }
-        internalTeleport(x, y, z, yaw, pitch, relative);
+        internalTeleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(x, y, z), change.deltaMovement(), yaw, pitch), relative);
         return r != null;
     }
 
@@ -198,21 +202,24 @@ class ServerGamePacketListenerImpl {
      * Paper internalTeleport: NaN 각도는 0 으로. 클라이언트에는 요청한 값과 그 축의 상대 깃발이 그대로 가고, 서버 위치는 상대 축을 지금 값에 더해 정한다.
      * 이벤트는 부르지 않는다.
      */
-    public void internalTeleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {
+    public void internalTeleport(net.minecraft.world.entity.PositionMoveRotation to, java.util.Set<net.minecraft.world.entity.Relative> relative) {
+        // TODO(1.21.3 순간이동): 도착 속도(deltaMovement)와 속도 쪽 상대 깃발은 서버가 아직 받지 않는다
+        double x = to.position().x, y = to.position().y, z = to.position().z;
+        float yaw = to.yRot(), pitch = to.xRot();
         if (Float.isNaN(yaw)) yaw = 0.0F;
         if (Float.isNaN(pitch)) pitch = 0.0F;
         org.domi.furnace.compat.nms.NmsChunks.bridge().playerCorrectNow(player.getBukkitEntity().furnaceHandle(), x, y, z, yaw, pitch, relativeBits(relative));
     }
 
-    /** RelativeMovement 집합 → Furnace 의 Entity.TP_RELATIVE_* 비트. */
-    private static int relativeBits(java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {
+    /** Relative 집합 → Furnace 의 Entity.TP_RELATIVE_* 비트. */
+    private static int relativeBits(java.util.Set<net.minecraft.world.entity.Relative> relative) {
         int bits = 0;
         // switch 는 쓰지 않는다 — 열거형 switch 는 합성 클래스(…$1)를 만들어 서명 관문의 "없는 형식" 차이가 된다
-        if (relative.contains(net.minecraft.world.entity.RelativeMovement.X)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
-        if (relative.contains(net.minecraft.world.entity.RelativeMovement.Y)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
-        if (relative.contains(net.minecraft.world.entity.RelativeMovement.Z)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
-        if (relative.contains(net.minecraft.world.entity.RelativeMovement.Y_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
-        if (relative.contains(net.minecraft.world.entity.RelativeMovement.X_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
+        if (relative.contains(net.minecraft.world.entity.Relative.X)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_X;
+        if (relative.contains(net.minecraft.world.entity.Relative.Y)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y;
+        if (relative.contains(net.minecraft.world.entity.Relative.Z)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z;
+        if (relative.contains(net.minecraft.world.entity.Relative.Y_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW;
+        if (relative.contains(net.minecraft.world.entity.Relative.X_ROT)) bits |= org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH;
         return bits;
     }
 

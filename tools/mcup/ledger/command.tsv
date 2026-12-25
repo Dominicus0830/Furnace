@@ -8,11 +8,11 @@ da189c1326bf	360850e7d641	옮김	사람	command.SharedSuggestions
 77e1340aa274	2da3e8f15cd6	옮김	사람	command.SharedSuggestions#suggestResource
 eda70f8a00aa	701ecd9adb1a	옮김	사람	command.SharedSuggestions#suggestResource,command.arguments.ResourceOrTagKeyArgument#listSuggestions
 b9cccedaa2d9	4f87a84db630	옮김	사람	command.arguments.EntitySelectorParser
-38da7ff09a95	54dfba4e05c4	옮김	이름	command.arguments.ItemArgument#readComponentType
+38da7ff09a95	ee0635e56daf	옮김	이름	command.arguments.ItemArgument#readComponentType
 1df019ff4df7	cc854e65924d	옮김	이름	command.arguments.ResourceKeyArgument#<clinit>
 705688c5e5d9	d88425fbb3d1	옮김	사람	command.arguments.ResourceKeyArgument#get
-a80cf9dbcbaf	9b45a890cedd	옮김	사람	command.arguments.ResourceKeyArgument#get
-d684c141a84f	f8c3562ec4f0	옮김	사람	command.arguments.ResourceKeyArgument#get
+a80cf9dbcbaf	d156e1828ef6	옮김	사람	command.arguments.ResourceKeyArgument#get
+d684c141a84f	41095b99daaa	옮김	사람	command.arguments.ResourceKeyArgument#get
 5357fd0320bd	4c7a2dca41fc	옮김	이름	command.arguments.ResourceLocationArgument#<clinit>
 590c3203a235	b74dc953455d	옮김	사람	command.arguments.ResourceLocationArgument#getId
 f391e35ccdc7	f0b3b4d8ee11	옮김	사람	command.arguments.WorldCoordinates
@@ -23,7 +23,7 @@ d8a77925eb52	7e449e550c23	옮김	이름	command.builtin.CloneCommand#clone
 7ddbe6638ef3	246068bd3dc1	옮김	이름	command.builtin.FillBiomeCommand#fill
 2fa5d19ac041	99c600be6894	옮김	이름	command.builtin.ItemCommands#enchant
 866990374629	5ba89d614b35	옮김	사람	command.builtin.LocateCommand
-2faae26aec48	8c784311d22d	옮김	이름	command.builtin.LocateCommand#locateStructure
+2faae26aec48	32f1970d5175	옮김	이름	command.builtin.LocateCommand#locateStructure
 f0855ff4d951	b0d3bed1b33c	옮김	이름	command.builtin.LootCommand#<clinit>
 f095b71331b4	5340e04fcc8a	옮김	이름	command.builtin.LootCommand#dropBlockLoot
 a05c156400f9	e84b6249e8ad	옮김	이름	command.builtin.LootCommand#dropKillLoot
@@ -36,8 +36,8 @@ d073cbb86980	15d4f6d924fb	옮김	이름	command.builtin.RecipeCommands#register
 a7dd44b55109	a349c252dc2d	옮김	이름	command.builtin.ScheduleCommand#schedule
 5be41f6bda26	4407a0aac2fa	옮김	사람	command.builtin.ServerCommands
 b8cdd7f3714b	9c5cd1d9a209	옮김	이름	command.builtin.SpreadPlayersCommand#register
-3295e2e7c72f	85a718956e43	옮김	사람	command.builtin.SpreadPlayersCommand#run
-88d6276ff08d	e81edc82d6e7	옮김	주석	command.builtin.SpreadPlayersCommand#spawnY
+3295e2e7c72f	2eb67ed10920	옮김	사람	command.builtin.SpreadPlayersCommand#run
+88d6276ff08d	f18181b8fe3f	옮김	주석	command.builtin.SpreadPlayersCommand#spawnY
 1f9e46c3d654	fa5abb35daf2	옮김	사람	command.builtin.SpreadPlayersCommand#spread
 52ef41c8e0de	83456f5d64b2	옮김	사람	command.builtin.SummonCommand
 a57d40175724	2eba4106c14c	옮김	이름	command.builtin.TeleportCommand#register
@@ -50,7 +50,8 @@ af2e6c32d33e	0ad3ca5d3c68	옮김	이름	command.builtin.TickCommand#tickQuery
 19ab09939f23	6cd88c729cd5	옮김	사람	command.builtin.WorldCommands
 35892aee2c40	7030c68a79d5	옮김	모양	command.builtin.WorldCommands#addGameRule
 4169e832a06d	41ff989ba61a	옮김	사람	command.exec.CommandQueue
+4038190a1dfc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+739bb78c1e6e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4f383f876ae8	f7a44e63473b	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 dfafc60b811d	21ded6b60ecf	해당없음	사람	개발용 명령이라 정식 서버에는 없다
-4038190a1dfc	c73296e726db	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 a7d84238cfad	bef500879817	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다

@@ -46,7 +46,7 @@ public final class Explosion {
         /** full 일 때: 그 대상(엔티티·플레이어, 드래곤 부위면 드래곤)이 피해를 받는가. */
         default boolean shouldDamageTarget(Object target) { return true; }
         /** full 일 때: 피해량. vanilla 는 바닐라 기본 계산기 값, part 는 드래곤 부위 번호(아니면 -1). */
-        default float damageAmount(Object target, int part, float vanilla) { return vanilla; }
+        default float damageAmount(Object target, int part, float seen, float vanilla) { return vanilla; }
     }
 
     /** 바닐라 ExplosionDamageCalculator#getBlockExplosionResistance 기본: 공기이고 유체 없으면 empty(NaN), 아니면 블록·유체 저항 중 큰 것. */
@@ -706,7 +706,7 @@ public final class Explosion {
             // 플러그인 계산기(바닐라·Paper 몸통): 플레이어도 같은 판정, 피해량도 계산기가 정한다
             if (calculator.shouldDamageTarget(dmgTarget)) {
                 int part = target instanceof org.domi.furnace.server.entity.EnderDragonPart p ? p.id() - p.parent.id() - 1 : -1;
-                hurtTarget(target, calculator.damageAmount(dmgTarget, part, damage));
+                hurtTarget(target, calculator.damageAmount(dmgTarget, part, seen, damage));
             }
         } else if (calculator == null || !(dmgTarget instanceof Entity te) || calculator.shouldDamageEntity(te)) {
             if (!(calculator != null && target instanceof Player)) hurtTarget(target, damage);
@@ -807,9 +807,8 @@ public final class Explosion {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
             if (dx * dx + dy * dy + dz * dz < 4096.0) {
                 double[] kb = hitPlayers.get(p);
-                // 바닐라 ServerLevel.explode: KEEP 이면 clearToBlow() 뒤에 보내 빈 목록. 입자는 small·large 를 그대로 보내고 클라이언트가 고른다
-                p.send(new ExplodePacket(x, y, z, radius, destroy ? new ArrayList<>(toBlow) : new ArrayList<>(), kb == null ? 0 : (float) kb[0], kb == null ? 0 : (float) kb[1],
-                        kb == null ? 0 : (float) kb[2], interaction.ordinal(), smallParticle, largeParticle, sound, soundName, soundFixedRange));
+                // ServerLevel.explode: 입자는 서버가 고른다 — 반경 2 미만이거나 블록을 건드리지 않으면 작은 쪽
+                p.send(new ExplodePacket(x, y, z, kb, radius < 2.0F || interaction == BlockInteraction.KEEP ? smallParticle : largeParticle, sound, soundName, soundFixedRange));
             }
         });
         if (interaction == BlockInteraction.TRIGGER_BLOCK) {

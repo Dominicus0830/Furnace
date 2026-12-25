@@ -76,7 +76,7 @@ class LightUpdateBroadcastTest {
         u.write(buf);
         // VarInt 1, VarInt -2(5바이트), BitSet 4개 각 0, 배열 2개 각 0
         assertEquals(1 + 5 + 4 + 2, buf.readableBytes());
-        assertEquals(0x2A, u.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LIGHT_UPDATE, u.id());
         buf.release();
     }
 }

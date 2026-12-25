@@ -8,7 +8,6 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.RelativeMovement;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
@@ -42,7 +41,7 @@ class NmsConnectionTeleportTest {
 
             // 상대 축(X·Z): 서버 위치는 지금 값에 더하고 클라이언트에는 변위와 X·Z 깃발만
             tp.clearReceived();
-            assertTrue(conn.teleport(2.0, y0 + 4.0, 3.0, 20f, 5f, EnumSet.of(RelativeMovement.X, RelativeMovement.Z), TeleportCause.PLUGIN));
+            assertTrue(conn.teleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(2.0, y0 + 4.0, 3.0), net.minecraft.world.phys.Vec3.ZERO, 20f, 5f), EnumSet.of(net.minecraft.world.entity.Relative.X, net.minecraft.world.entity.Relative.Z), TeleportCause.PLUGIN));
             tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             tp.flushReceived();
@@ -77,7 +76,7 @@ class NmsConnectionTeleportTest {
             assertEquals(before, events.get());
 
             // 이벤트 없는 두 판은 이벤트를 부르지 않는다(Location 판·internalTeleport), NaN 각도는 0
-            conn.internalTeleport(5.5, 66.0, 5.5, Float.NaN, Float.NaN, Set.of());
+            conn.internalTeleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(5.5, 66.0, 5.5), net.minecraft.world.phys.Vec3.ZERO, Float.NaN, Float.NaN), Set.of());
             tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             assertEquals(5.5, cp.getLocation().getX(), 1e-6);

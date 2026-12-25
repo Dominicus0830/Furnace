@@ -169,7 +169,7 @@ class ChunkSerializerTest {
     @Test
     void setCenterChunk_writesVarIntCoords() {
         SetCenterChunk p = new SetCenterChunk(3, -5);
-        assertEquals(0x54, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_CHUNK_CACHE_CENTER, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(3, Types.readVarInt(buf));

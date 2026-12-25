@@ -82,15 +82,16 @@ public final class ShimOwnerlessProbe {
             check(out, "set counter", 7, call(counter, "getValue", stat));
             check(out, "server stat untouched", 0, p.getStatistic(org.bukkit.Statistic.JUMP));
 
-            RecipeBook book = new RecipeBook();
-            var id = net.minecraft.resources.ResourceLocation.parse("minecraft:stick");
+            var recipeKey = net.minecraft.resources.ResourceKey.<net.minecraft.world.item.crafting.Recipe<?>>create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.resources.ResourceLocation.parse("minecraft:stick"));
+            RecipeBook book = new net.minecraft.stats.ServerRecipeBook((key, consumer) -> { });
+            var id = recipeKey;
             var crafting = net.minecraft.world.inventory.RecipeBookType.CRAFTING;
             check(out, "new book", false, call(book, "contains", id));
             check(out, "new book open", false, call(book, "isOpen", crafting));
             call(book, "setOpen", crafting, true);
             check(out, "book open", true, call(book, "isOpen", crafting));
             @SuppressWarnings("unchecked")
-            var known = (java.util.Set<Object>) FieldRedirects.get$RecipeBook$known(book);
+            var known = (java.util.Set<Object>) FieldRedirects.get$ServerRecipeBook$known((net.minecraft.stats.ServerRecipeBook) book);
             known.add(id);
             check(out, "book contains", true, call(book, "contains", id));
 

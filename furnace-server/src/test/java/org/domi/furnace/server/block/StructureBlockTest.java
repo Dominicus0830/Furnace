@@ -180,7 +180,7 @@ class StructureBlockTest {
         try (var in = Files.newInputStream(file)) {
             root = NbtIo.readGzip(in);
         }
-        assertEquals(3955, root.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         var size = root.getList("size");
         assertEquals(3, size.get(0));
         assertEquals(2, size.get(1));

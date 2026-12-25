@@ -14,7 +14,7 @@ class NmsMenuKindsTest {
     @Test
     void everyMenuKindClassIsAWindowClassTheMirrorCanBuild() throws Exception {
         int n = 0;
-        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-menus-1.21.1.txt"))) {
+        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-menus-1.21.3.txt"))) {
             if (l.isBlank() || l.startsWith("#")) continue;
             String[] w = l.split(" ");
             assertEquals("M", w[0], l);

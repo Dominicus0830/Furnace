@@ -397,7 +397,7 @@ class MobEventHooksTest {
         level.setBlock(new Pos(2, -60, 0), B.defaultState("minecraft:stone"), 3);
         var boat = put(level, new Boat(level, level.nextEntityId()), 1.2, 0.5);
         boat.move(0, 0.5, 0, 0);
-        assertEquals(List.of("minecraft:boat 2,-60,0 0.5 0.0"), seen);
+        assertEquals(List.of("minecraft:oak_boat 2,-60,0 0.5 0.0"), seen);
         var cow = put(level, new Cow(level, level.nextEntityId()), 1.5, 0.5);
         cow.move(0, 0.5, 0, 0);
         assertEquals(1, seen.size(), "소는 탈것이 아니다");
@@ -433,7 +433,7 @@ class MobEventHooksTest {
         var other = put(level, new Pig(level, level.nextEntityId()), 5.9, 5.5);
         boat.push(other);
         assertEquals(0.0, other.vx());
-        assertEquals(List.of("minecraft:boat minecraft:pig"), seen);
+        assertEquals(List.of("minecraft:oak_boat minecraft:pig"), seen);
         allow[0] = true;
         boat.push(other);
         assertTrue(other.vx() > 0.0);

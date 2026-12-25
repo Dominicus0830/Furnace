@@ -146,7 +146,7 @@ public final class ShimPluginNpcProbe {
         var cookie = CommonListenerCookie.createInitial(profile, false);
         var own = new ServerGamePacketListenerImpl(server, connection, npc, cookie);
         if (npc.connection != own) throw new AssertionError("the constructor attaches itself to the player");
-        own.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));   // 이어지지 않은 연결 — 조용히 버린다
+        own.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));   // 이어지지 않은 연결 — 조용히 버린다
         server.getPlayerList().placeNewPlayer(connection, npc, cookie);
         var placed = npc.getBukkitEntity().getLocation();
         PLACED.put(name, placed.getX() + " " + placed.getZ());

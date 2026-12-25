@@ -110,7 +110,7 @@ class PluginBlockMenuE2ETest {
         var login = ServerLoginContextAccess.offline("t").core(core);
         handler = new ConnectionHandler(login, -1, sched, core.world(), core.world().entityIds());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
         ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
         ch.writeInbound(frame(0x03, null));
         ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
@@ -339,11 +339,11 @@ class PluginBlockMenuE2ETest {
         drain();
         assertEquals("minecraft:diamond", handle().cursorItem().type());
         assertEquals(3, handle().cursorItem().amount());
-        assertEquals(1, count(org.domi.furnace.server.net.protocol.play.ContainerSetSlot.ID), "커서 칸(-1) 바로 간다");
+        assertEquals(1, count(org.domi.furnace.server.net.protocol.play.SetCursorItem.ID), "커서 칸(-1) 바로 간다");
         // 같은 값을 다시 써도 CraftBukkit 은 다시 보낸다
         handle().setCursorItem(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3));
         drain();
-        assertEquals(2, count(org.domi.furnace.server.net.protocol.play.ContainerSetSlot.ID));
+        assertEquals(2, count(org.domi.furnace.server.net.protocol.play.SetCursorItem.ID));
         handle().setCursorItem(null);
         drain();
         assertTrue(handle().cursorItem().isEmpty());

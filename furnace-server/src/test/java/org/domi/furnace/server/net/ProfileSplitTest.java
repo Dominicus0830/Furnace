@@ -253,7 +253,7 @@ class ProfileSplitTest {
         try (TestClient alex = TestClient.join(port, "Alex")) {
             Player p = awaitListed(alex.uuid);
             var data = new org.domi.furnace.server.chat.RemoteChatSession.Data(UUID.randomUUID(), profileKey(services, player, PROFILE_ID));
-            alex.write(0x07, data::write);
+            alex.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE, data::write);
             for (int i = 0; i < 500 && p.chat().session() == null; i++) Thread.sleep(10);
             assertNotNull(p.chat().session(), "프로필 id 로 서명한 키는 받아들인다");
             assertFalse(p.isDisconnected());
@@ -261,7 +261,7 @@ class ProfileSplitTest {
         try (TestClient alex = TestClient.join(port, "Alex")) {
             awaitListed(alex.uuid);
             var data = new org.domi.furnace.server.chat.RemoteChatSession.Data(UUID.randomUUID(), profileKey(services, player, alex.uuid));
-            alex.write(0x07, data::write);
+            alex.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE, data::write);
             ByteBuf d = alex.await(org.domi.furnace.server.net.protocol.play.Disconnect.ID);
             byte[] raw = new byte[d.readableBytes()];
             d.readBytes(raw);

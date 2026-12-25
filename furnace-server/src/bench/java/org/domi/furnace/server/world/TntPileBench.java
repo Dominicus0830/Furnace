@@ -47,16 +47,16 @@ class TntPileBench {
         int ground = Integer.getInteger("furnace.bench.ground", 8);   // 돌바닥 두께 — 폭발이 지형도 부수고 드롭을 만든다
         long capNs = Integer.getInteger("furnace.bench.capSec", 300) * 1_000_000_000L;
         boolean watch = !"false".equals(System.getProperty("furnace.bench.player"));
-        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.1.txt")));
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.3.txt")));
         // 바닐라 전리품 표가 든 폴더(tools/vanilla-data/server-1.21.1)를 주면 부서진 블록이 아이템을 떨군다. 이때 땅 위쪽 넷은 흙으로 깐다
         String packs = System.getProperty("furnace.bench.lootDir");
         Drops drops = packs == null ? null : new Drops(java.nio.file.Path.of(packs));
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
         var ioPool = Executors.newSingleThreadExecutor();
         var genPool = Executors.newFixedThreadPool(4);
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, sched.regionThreadCount(), 16, view, view, reg.directBits(), 7, ioPool, genPool);
-        w.setRegistries(reg, ItemRegistry.load("items/1.21.1.txt"));
+        w.setRegistries(reg, ItemRegistry.load("items/1.21.3.txt"));
         w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
             @Override public boolean gameRule(String name) { return !name.equals("doMobSpawning") && super.gameRule(name); }
             // 무작위 틱은 끈다 — 청크가 언제 올라왔는지에 따라 레벨 난수가 달라져 실행마다 결과가 갈린다
@@ -171,7 +171,7 @@ class TntPileBench {
             PackRepository repo = new PackRepository(dir, null);
             repo.reload();
             repo.setSelected(java.util.List.of("vanilla"));
-            TagRegistries regs = new TagRegistries(RegistrySet.load("registries/1.21.1.txt"));
+            TagRegistries regs = new TagRegistries(RegistrySet.load("registries/1.21.3.txt"));
             try (ResourceManager rm = repo.openResourceManager()) {
                 loot = LootData.load(rm, new LootRegistries(regs, regs.loadAll(rm)));
             }

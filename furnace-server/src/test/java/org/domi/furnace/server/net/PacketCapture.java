@@ -25,7 +25,7 @@ class PacketCapture {
         s.setSoTimeout(1000);
         var raw = new RawConn(s);
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out))) {
-            raw.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            raw.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
             raw.write(0x00, b -> { Types.writeString(b, "Capture"); Types.writeUuid(b, new UUID(0, 0)); });
             String phase = "login";
             long end = Long.MAX_VALUE;
@@ -46,9 +46,8 @@ class PacketCapture {
                         else if (id == 0x03) { raw.write(0x03, null); phase = "play"; end = System.nanoTime() + seconds * 1_000_000_000L; }
                     }
                     case "play" -> {
-                        if (id == 0x26) { long v = f.readLong(); raw.write(0x18, b -> b.writeLong(v)); }
-                        else if (id == 0x40) {
-                            f.skipBytes(8 * 3 + 4 * 2 + 1);
+                        if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE) { long v = f.readLong(); raw.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
+                        else if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION) {
                             int tid = Types.readVarInt(f);
                             raw.write(0x00, b -> Types.writeVarInt(b, tid));
                         }

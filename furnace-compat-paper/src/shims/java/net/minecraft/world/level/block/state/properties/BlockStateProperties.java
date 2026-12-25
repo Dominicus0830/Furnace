@@ -55,9 +55,9 @@ class BlockStateProperties {
     public static final BooleanProperty EAST = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "east", "true", "false");
     public static final BooleanProperty SOUTH = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "south", "true", "false");
     public static final BooleanProperty WEST = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "west", "true", "false");
-    public static final DirectionProperty FACING = (DirectionProperty) NmsBlockProperties.vanilla(Kind.ENUM, "facing", "north", "east", "south", "west", "up", "down");
-    public static final DirectionProperty FACING_HOPPER = (DirectionProperty) NmsBlockProperties.vanilla(Kind.ENUM, "facing", "down", "north", "south", "west", "east");
-    public static final DirectionProperty HORIZONTAL_FACING = (DirectionProperty) NmsBlockProperties.vanilla(Kind.ENUM, "facing", "north", "south", "west", "east");
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = (EnumProperty<net.minecraft.core.Direction>) NmsBlockProperties.vanilla(Kind.ENUM, "facing", "north", "east", "south", "west", "up", "down");
+    public static final EnumProperty<net.minecraft.core.Direction> FACING_HOPPER = (EnumProperty<net.minecraft.core.Direction>) NmsBlockProperties.vanilla(Kind.ENUM, "facing", "down", "north", "south", "west", "east");
+    public static final EnumProperty<net.minecraft.core.Direction> HORIZONTAL_FACING = (EnumProperty<net.minecraft.core.Direction>) NmsBlockProperties.vanilla(Kind.ENUM, "facing", "north", "south", "west", "east");
     public static final IntegerProperty FLOWER_AMOUNT = (IntegerProperty) NmsBlockProperties.vanilla(Kind.INTEGER, "flower_amount", "1", "2", "3", "4");
     public static final EnumProperty<net.minecraft.core.FrontAndTop> ORIENTATION = (EnumProperty<net.minecraft.core.FrontAndTop>) NmsBlockProperties.vanillaEnum("orientation", net.minecraft.core.FrontAndTop.class);
     public static final EnumProperty<AttachFace> ATTACH_FACE = (EnumProperty<AttachFace>) NmsBlockProperties.vanillaEnum("face", AttachFace.class);
@@ -113,7 +113,7 @@ class BlockStateProperties {
     public static final EnumProperty<StructureMode> STRUCTUREBLOCK_MODE = (EnumProperty<StructureMode>) NmsBlockProperties.vanillaEnum("mode", StructureMode.class);
     public static final EnumProperty<BambooLeaves> BAMBOO_LEAVES = (EnumProperty<BambooLeaves>) NmsBlockProperties.vanillaEnum("leaves", BambooLeaves.class);
     public static final EnumProperty<Tilt> TILT = (EnumProperty<Tilt>) NmsBlockProperties.vanillaEnum("tilt", Tilt.class);
-    public static final DirectionProperty VERTICAL_DIRECTION = (DirectionProperty) NmsBlockProperties.vanilla(Kind.ENUM, "vertical_direction", "up", "down");
+    public static final EnumProperty<net.minecraft.core.Direction> VERTICAL_DIRECTION = (EnumProperty<net.minecraft.core.Direction>) NmsBlockProperties.vanilla(Kind.ENUM, "vertical_direction", "up", "down");
     public static final EnumProperty<DripstoneThickness> DRIPSTONE_THICKNESS = (EnumProperty<DripstoneThickness>) NmsBlockProperties.vanillaEnum("thickness", DripstoneThickness.class);
     public static final EnumProperty<SculkSensorPhase> SCULK_SENSOR_PHASE = (EnumProperty<SculkSensorPhase>) NmsBlockProperties.vanillaEnum("sculk_sensor_phase", SculkSensorPhase.class);
     public static final BooleanProperty CHISELED_BOOKSHELF_SLOT_0_OCCUPIED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "slot_0_occupied", "true", "false");
@@ -127,5 +127,6 @@ class BlockStateProperties {
     public static final BooleanProperty CRAFTING = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "crafting", "true", "false");
     public static final EnumProperty<net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState> TRIAL_SPAWNER_STATE = (EnumProperty<net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState>) NmsBlockProperties.vanillaEnum("trial_spawner_state", net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState.class);
     public static final EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState> VAULT_STATE = (EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState>) NmsBlockProperties.vanillaEnum("vault_state", net.minecraft.world.level.block.entity.vault.VaultState.class);
+    public static final EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState> CREAKING = (EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState>) NmsBlockProperties.vanillaEnum("creaking", net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState.class);
     public static final BooleanProperty OMINOUS = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "ominous", "true", "false");
 }

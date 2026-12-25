@@ -15,7 +15,7 @@ ref net.minecraft.server.players.GameProfileCache
 class net.minecraft.util.profiling.metrics.MetricCategory
   PATH_FINDING = ("pathfinding")
   EVENT_LOOPS = ("event-loops")
-  MAIL_BOXES = ("mailboxes")
+  CONSECUTIVE_EXECUTORS = ("consecutive-executors")
   TICK_LOOP = ("ticking")
   JVM = ("jvm")
   CHUNK_RENDERING = ("chunk rendering")

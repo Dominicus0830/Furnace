@@ -53,7 +53,7 @@ class PoiManager {
     private final ServerLevel level;
 
     private PoiManager(ServerLevel level) {
-        super(diskStorage(level, NmsLevelStorages.folder(level, ChunkInternals.STORED_POI)), PoiSection::codec, PoiSection::new, level.registryAccess(), level.getServer(), level);
+        super(diskStorage(level, NmsLevelStorages.folder(level, ChunkInternals.STORED_POI)), PoiSection.Packed.CODEC, PoiSection::pack, PoiSection.Packed::unpack, PoiSection::new, level.registryAccess(), level.getServer(), level);
         NmsLevelStorages.bind(moonrise$getRegionStorage(), level, ChunkInternals.STORED_POI);
         this.level = level;
     }

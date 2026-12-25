@@ -51,7 +51,7 @@ public final class ItemUse {
     private static final Map<Integer, Integer> STRIPPABLES = new java.util.HashMap<>();
 
     static {
-        for (String wood : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove"}) {
+        for (String wood : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "pale_oak", "cherry", "mangrove"}) {
             STRIPPABLES.put(B.id(wood + "_wood"), B.id("stripped_" + wood + "_wood"));
             STRIPPABLES.put(B.id(wood + "_log"), B.id("stripped_" + wood + "_log"));
         }
@@ -397,14 +397,14 @@ public final class ItemUse {
         String m = n.substring("minecraft:".length());
         boolean chest = m.endsWith("_chest_boat") || m.endsWith("_chest_raft");
         String type = m.endsWith("_raft") ? "bamboo" : m.substring(0, m.length() - (chest ? "_chest_boat".length() : "_boat".length()));
-        org.domi.furnace.server.entity.Boat boat = chest ? new org.domi.furnace.server.entity.ChestBoat(cl, cl.nextEntityId())
-                : new org.domi.furnace.server.entity.Boat(cl, cl.nextEntityId());
+        var wood = org.domi.furnace.server.entity.Boat.Type.byName(type);
+        org.domi.furnace.server.entity.Boat boat = chest ? new org.domi.furnace.server.entity.ChestBoat(wood, cl, cl.nextEntityId())
+                : new org.domi.furnace.server.entity.Boat(wood, cl, cl.nextEntityId());
         boat.setPos(hit.x(), hit.y(), hit.z());
         boat.xo = hit.x();
         boat.yo = hit.y();
         boat.zo = hit.z();
         org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, player, boat);
-        boat.setVariant(org.domi.furnace.server.entity.Boat.Type.byName(type));
         boat.setYRot(player.yRot());
         if (!cl.noCollision(boat, boat.boundingBox())) return Holder.fail(stack);
         if (!cl.gameEvents().entityPlace(player.handle(), boat, hit.pos(), hit.face(), hand) || !cl.addFreshEntity(boat)) {

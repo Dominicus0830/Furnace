@@ -1,4 +1,4 @@
-# Paper 1.21.1 ArgumentTypeInfos.bootstrap 의 등록 순서 그대로(바이트코드). id 는 Furnace 내장 레지스트리 목록(registries/builtin-1.21.1.txt)의 이름.
+# Paper 1.21.1 ArgumentTypeInfos.bootstrap 의 등록 순서 그대로(바이트코드). id 는 Furnace 내장 레지스트리 목록(registries/builtin-1.21.3.txt)의 이름.
 # 열: 레지스트리 이름, 인자 클래스, 정보 만들기 — new:<정보 클래스>(인자 없는 생성자), free:<클래스>.<메서드>(SingletonArgumentInfo.contextFree), aware:<클래스>.<메서드>(contextAware, 인자 CommandBuildContext)
 brigadier:bool	com.mojang.brigadier.arguments.BoolArgumentType	free:com.mojang.brigadier.arguments.BoolArgumentType.bool
 brigadier:float	com.mojang.brigadier.arguments.FloatArgumentType	new:net.minecraft.commands.synchronization.brigadier.FloatArgumentInfo

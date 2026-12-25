@@ -5,9 +5,9 @@ ref ca.spottedleaf.moonrise.common.list.ReferenceList
   size
   contains
   iterator
-ref ca.spottedleaf.moonrise.common.list.IBlockDataList
+ref ca.spottedleaf.moonrise.common.list.ShortList
   <init>()V
-  add(ILnet/minecraft/world/level/block/state/BlockState;)J
+  add
   size()I
 ref ca.spottedleaf.moonrise.common.misc.NearbyPlayers
   <init>(Lnet/minecraft/server/level/ServerLevel;)V

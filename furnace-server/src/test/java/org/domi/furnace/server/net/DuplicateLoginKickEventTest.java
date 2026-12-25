@@ -53,7 +53,7 @@ class DuplicateLoginKickEventTest {
     }
 
     private static void startLogin(TestClient c, String name) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
         c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
     }
 
@@ -65,7 +65,7 @@ class DuplicateLoginKickEventTest {
         try (TestClient first = TestClient.join(port, "Twin"); TestClient second = TestClient.open(port)) {
             startLogin(second, "Twin");
             second.await(0x02);                                  // 새 접속은 Login Success 까지 간다
-            first.await(0x1D);                                   // 옛 세션은 Disconnect 를 받는다
+            first.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT);                                   // 옛 세션은 Disconnect 를 받는다
             assertEquals(List.of(PlayerKickEvent.Cause.DUPLICATE_LOGIN), causes);
             assertFalse(threads.get(0).startsWith("nioEventLoop") || threads.get(0).contains("epoll"), "이벤트는 네트워크 스레드가 아니라 전역 스레드에서: " + threads.get(0));
         }

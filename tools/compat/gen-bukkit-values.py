@@ -21,7 +21,7 @@ HEADER = "// 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — �
 
 def builtin(registry):
     out = []
-    with open(os.path.join(res, "registries", "builtin-1.21.1.txt"), encoding="utf-8") as f:
+    with open(os.path.join(res, "registries", "builtin-1.21.3.txt"), encoding="utf-8") as f:
         for line in f:
             p = line.split()
             if len(p) == 2 and p[0] == registry and p[1].startswith("minecraft:"):
@@ -97,7 +97,7 @@ public enum Sound implements Keyed, net.kyori.adventure.sound.Sound.Type {
 """ % (len(sounds), body))
 
 # ------------------------------------------------------------------ Particle
-particles = [l[len("minecraft:"):] for l in lines("registries/particle_types-1.21.1.txt")]
+particles = [l[len("minecraft:"):] for l in lines("registries/particle_types-1.21.3.txt")]
 DATA = {
     "block": "org.bukkit.block.data.BlockData.class", "block_marker": "org.bukkit.block.data.BlockData.class",
     "falling_dust": "org.bukkit.block.data.BlockData.class", "dust_pillar": "org.bukkit.block.data.BlockData.class",
@@ -236,7 +236,7 @@ skull_and_roses wither fighters pointer pigscene burning_skull skeleton donkey_k
 humble meditative prairie_ride unpacked backyard bouquet cavebird changing cotan endboss fern finding lowmist orb
 owlemons passage pond sunflowers tides""".split()
 sizes = {}
-for l in lines("entities/painting_variants-1.21.1.txt"):
+for l in lines("entities/painting_variants-1.21.3.txt"):
     n, w, h = l.split()
     sizes[n] = (int(w), int(h))
 assert sorted(ART_ORDER) == sorted(sizes), set(ART_ORDER) ^ set(sizes)

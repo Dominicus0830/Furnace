@@ -26,7 +26,7 @@ class QueryHandlerTest {
     private final QueryHandler.Info info = new QueryHandler.Info() {
         @Override public String motd() { return "A Minecraft Server"; }
         @Override public String levelName() { return "world"; }
-        @Override public String version() { return "1.21.1"; }
+        @Override public String version() { return org.domi.furnace.api.GameVersion.MINECRAFT; }
         @Override public String serverVersion() { return "Furnace"; }
         @Override public java.util.List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() { return java.util.List.of(); }
         @Override public int playerCount() { return names.length; }
@@ -92,7 +92,7 @@ class QueryHandlerTest {
         assertEquals(0, r[0]);
         assertArrayEquals(SID, new byte[] {r[1], r[2], r[3], r[4]});
         String body = s(r, 5, r.length);
-        assertEquals(z("splitnum") + "\u0080\u0000" + z("hostname", "A Minecraft Server", "gametype", "SMP", "game_id", "MINECRAFT", "version", "1.21.1",
+        assertEquals(z("splitnum") + "\u0080\u0000" + z("hostname", "A Minecraft Server", "gametype", "SMP", "game_id", "MINECRAFT", "version", org.domi.furnace.api.GameVersion.MINECRAFT,
                 "plugins", "Furnace", "map", "world", "numplayers", "2", "maxplayers", "20", "hostport", "25565", "hostip", "10.0.0.5")
                 + "\u0000\u0001" + z("player_") + "\u0000" + z("Alex", "Steve") + "\u0000", body);
     }
@@ -103,7 +103,7 @@ class QueryHandlerTest {
         var changing = new QueryHandler.Info() {
             @Override public String motd() { return "m"; }
             @Override public String levelName() { return "world"; }
-            @Override public String version() { return "1.21.1"; }
+            @Override public String version() { return org.domi.furnace.api.GameVersion.MINECRAFT; }
             @Override public String serverVersion() { return "Furnace on x"; }
             @Override public List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() {
                 return List.of(new org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo("A", "1;2"),

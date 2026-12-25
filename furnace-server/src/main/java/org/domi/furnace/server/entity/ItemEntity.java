@@ -116,7 +116,7 @@ public final class ItemEntity extends Entity {
     protected double defaultGravity() { return 0.04; }
 
     @Override
-    public boolean fireImmune() { return ItemTools.component(getItem(), "minecraft:fire_resistant") != null || super.fireImmune(); }
+    public boolean fireImmune() { return ItemTools.fireResistant(getItem()) || super.fireImmune(); }
 
     /** 아이템은 0.999999 아래 블록의 미끄러움을 본다. */
     @Override
@@ -246,7 +246,7 @@ public final class ItemEntity extends Entity {
         if (isInvulnerableTo(source)) return false;
         ItemStack s = getItem();
         if (!s.isEmpty() && "minecraft:nether_star".equals(ItemTools.itemName(s)) && source.explosion()) return false;
-        if (source.fire() && ItemTools.component(s, "minecraft:fire_resistant") != null) return false;   // canBeHurtBy
+        if (source.fire() && ItemTools.fireResistant(s)) return false;   // canBeHurtBy
         if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper: 취소나 0 피해면 그대로(체력은 받은 값으로 깎는다)
         markHurt();
         health = (int) ((float) health - amount);

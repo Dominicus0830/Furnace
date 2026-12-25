@@ -9,8 +9,8 @@ public class PyrCmp {
   public static void main(String[] a) throws Exception {
     long seed = Long.parseLong(a[0]); int px = Integer.parseInt(a[1]), pz = Integer.parseInt(a[2]);
     java.nio.file.Path on = java.nio.file.Path.of(a[3]), off = java.nio.file.Path.of(a[4]);
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.1.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
     NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);
     // 순정 구조물 BB 수집
     int[] bb = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};

@@ -217,7 +217,7 @@ public final class DispenseBehaviors {
                 return r;
             }
         });
-        for (String t : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "cherry", "dark_oak", "mangrove"}) {
+        for (String t : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "cherry", "dark_oak", "pale_oak", "mangrove"}) {
             register(t + "_boat", new BoatDispense(t, false));
             register(t + "_chest_boat", new BoatDispense(t, true));
         }
@@ -497,11 +497,11 @@ public final class DispenseBehaviors {
 
     /** BoatDispenseItemBehavior: 앞 칸이 물이면 1 위, 공기이고 아래가 물이면 그 높이에. 아니면 기본 던지기(소리는 늘 1000). */
     static final class BoatDispense extends DefaultDispenseItemBehavior {
-        private final String type;
+        private final Boat.Type wood;
         private final boolean chest;
 
         BoatDispense(String type, boolean chest) {
-            this.type = type;
+            this.wood = Boat.Type.byName(type);
             this.chest = chest;
         }
 
@@ -509,7 +509,7 @@ public final class DispenseBehaviors {
         protected ItemStack execute(BlockSource s, ItemStack stack) {
             if (!(s.level() instanceof ChunkLevel cl)) return stack;
             int dir = s.facing();
-            double off = 0.5625 + 1.375 / 2.0;   // EntityType.BOAT.getWidth()
+            double off = 0.5625 + 1.375 / 2.0;   // 배 종류의 getWidth()
             double x = s.centerX() + Dir.DX[dir] * off, y = s.centerY() + Dir.DY[dir] * 1.125F, z = s.centerZ() + Dir.DZ[dir] * off;
             Pos p = s.front();
             double dy;
@@ -519,13 +519,12 @@ public final class DispenseBehaviors {
                 if (!B.isAir(cl.getBlockState(p)) || !Fluids.isWater(cl.getFluidState(p.below()))) return DEFAULT.dispense(s, stack);
                 dy = 0.0;
             }
-            Boat boat = chest ? new ChestBoat(cl, cl.nextEntityId()) : new Boat(cl, cl.nextEntityId());
+            Boat boat = chest ? new ChestBoat(wood, cl, cl.nextEntityId()) : new Boat(wood, cl, cl.nextEntityId());
             boat.setPos(x, y + dy, z);
             boat.xo = x;
             boat.yo = y + dy;
             boat.zo = z;
             org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, null, boat);   // BoatDispenseItemBehavior: createDefaultStackConfig
-            boat.setVariant(Boat.Type.byName(type));
             boat.setYRot(BlockSource.toYRot(dir));
             cl.addFreshEntity(boat);
             return stack.withCount(stack.count() - 1);

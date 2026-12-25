@@ -1,6 +1,6 @@
 package net.minecraft.world.level.block.state.properties;
 
-import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.world.level.block.state.StateHolder;
@@ -31,14 +31,14 @@ class Property {
 
     public Class<T> getValueClass() { return clazz; }
 
-    public abstract Collection<T> getPossibleValues();
+    public abstract List<T> getPossibleValues();
 
     public abstract String getName(T value);
 
     public abstract Optional<T> getValue(String name);
 
-    /** Paper: 가능한 값 가운데 몇 번째인지(없으면 -1). */
-    public abstract int getIdFor(T value);
+    /** 가능한 값 가운데 몇 번째인지. */
+    public abstract int getInternalIndex(T value);
 
     @Override
     public String toString() {

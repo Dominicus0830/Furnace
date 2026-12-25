@@ -182,12 +182,10 @@ class NmsValueShimsTest {
 
     @Test
     void packetShimsConvertToFurnaceRecords() {
-        // 1.21.1 바닐라: 하루 순환이 꺼져 있으면 하루 시간을 음수로(0 은 -1)
-        assertEquals(6000L, new ClientboundSetTimePacket(10, 6000, true).getDayTime());
-        assertEquals(-6000L, new ClientboundSetTimePacket(10, 6000, false).getDayTime());
-        assertEquals(-1L, new ClientboundSetTimePacket(10, 0, false).getDayTime());
-        assertEquals(new org.domi.furnace.api.packet.clientbound.ClientboundSetTimePacket(10, -6000),
-                new ClientboundSetTimePacket(10, 6000, false).toFurnace());
+        // 1.21.3 바닐라: 하루 시간은 그대로, 하루 순환은 참거짓으로 따로 간다
+        assertEquals(6000L, new ClientboundSetTimePacket(10, 6000, true).dayTime());
+        assertEquals(6000L, new ClientboundSetTimePacket(10, 6000, false).dayTime());
+        assertEquals(false, new ClientboundSetTimePacket(10, 0, false).tickDayTime());
         // 속도는 ±3.9 로 자르고 1/8000 단위
         var motion = new ClientboundSetEntityMotionPacket(5, new Vec3(10, -0.00006, 0.5));
         assertEquals(3.9, motion.getXa());

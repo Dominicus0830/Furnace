@@ -35,7 +35,7 @@ class PlayerDeathDropsRaceTest {
     }
 
     private static void sendDropKey(TestPlayer tp, int status) {
-        tp.sendPacket(0x24, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> {
             Types.writeVarInt(b, status);       // 4 DROP_ITEM · 3 DROP_ALL_ITEMS
             Types.writeBlockPos(b, 0, 0, 0);
             b.writeByte(0);
@@ -45,7 +45,7 @@ class PlayerDeathDropsRaceTest {
 
     /** 인벤토리 창(0)의 핫바 0 칸(36)을 THROW(clickType 4) 클릭 — 버튼 0 은 하나, 1 은 한 칸 통째. */
     private static void sendThrowClick(TestPlayer tp, int button) {
-        tp.sendPacket(0x0E, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);       // containerId
             Types.writeVarInt(b, 0);       // stateId
             b.writeShort(36);

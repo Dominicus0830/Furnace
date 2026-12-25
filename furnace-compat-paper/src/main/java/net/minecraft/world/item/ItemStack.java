@@ -594,6 +594,12 @@ public final class ItemStack {
         return a.changedComponents.equals(b.changedComponents) && a.removed.equals(b.removed);
     }
 
+    /** 종류와 컴포넌트의 해시(바닐라 hashItemAndComponents — null 이면 0). */
+    public static int hashItemAndComponents(ItemStack stack) {
+        if (stack == null) return 0;
+        return 31 * (31 + stack.getItem().hashCode()) + stack.getComponents().hashCode();
+    }
+
     /** 같은 객체이거나, 개수가 같고 isSameItemSameComponents(바닐라 matches). */
     public static boolean matches(ItemStack a, ItemStack b) {
         if (a == b) return true;

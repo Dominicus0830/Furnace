@@ -25,25 +25,37 @@ public sealed interface TeleportFlag permits TeleportFlag.EntityState, TeleportF
      */
     enum Relative implements TeleportFlag {
         /**
-         * Represents the player's X coordinate
+         * Represents the player's velocity on the X axis.
          */
-        X,
+        VELOCITY_X,
         /**
-         * Represents the player's Y coordinate
+         * Represents the player's velocity on the Y axis.
          */
-        Y,
+        VELOCITY_Y,
         /**
-         * Represents the player's Z coordinate
+         * Represents the player's velocity on the Z axis.
          */
-        Z,
+        VELOCITY_Z,
         /**
-         * Represents the player's yaw
+         * Represents the player's velocity rotation: the velocity is rotated by the change of the player's yaw and pitch.
          */
-        YAW,
-        /**
-         * Represents the player's pitch
-         */
-        PITCH;
+        VELOCITY_ROTATION;
+
+        /** @deprecated Use {@link #VELOCITY_X}. */
+        @Deprecated
+        public static final Relative X = VELOCITY_X;
+        /** @deprecated Use {@link #VELOCITY_Y}. */
+        @Deprecated
+        public static final Relative Y = VELOCITY_Y;
+        /** @deprecated Use {@link #VELOCITY_Z}. */
+        @Deprecated
+        public static final Relative Z = VELOCITY_Z;
+        /** @deprecated Use {@link #VELOCITY_ROTATION}. */
+        @Deprecated
+        public static final Relative YAW = VELOCITY_ROTATION;
+        /** @deprecated Use {@link #VELOCITY_ROTATION}. */
+        @Deprecated
+        public static final Relative PITCH = VELOCITY_ROTATION;
     }
 
     /**

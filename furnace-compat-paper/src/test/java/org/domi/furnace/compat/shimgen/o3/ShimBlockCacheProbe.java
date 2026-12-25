@@ -79,10 +79,10 @@ public final class ShimBlockCacheProbe {
             check(out, "made face up", faceEmpty(top, Direction.UP), faceEmpty(made, Direction.UP));
             // 값 메서드(2026-12-23): 속성 번호, 담장 모양 번호, 액체 상태, 표시 이름
             var power = (net.minecraft.world.level.block.state.properties.IntegerProperty) Blocks.REDSTONE_WIRE.getStateDefinition().getProperty("power");
-            check(out, "power id", 7, power.getIdFor(7));
-            check(out, "power id out of range", -1, power.getIdFor(16));
+            check(out, "power id", 7, power.getInternalIndex(7));
+            check(out, "power id out of range", -1, power.getInternalIndex(16));
             check(out, "slab type id", 2, ((net.minecraft.world.level.block.state.properties.Property<net.minecraft.world.level.block.state.properties.SlabType>)
-                    (Object) type).getIdFor(net.minecraft.world.level.block.state.properties.SlabType.DOUBLE));
+                    (Object) type).getInternalIndex(net.minecraft.world.level.block.state.properties.SlabType.DOUBLE));
             var north = (net.minecraft.world.level.block.state.properties.Property<Boolean>) (Object) Blocks.OAK_FENCE.getStateDefinition().getProperty("north");
             BlockState fence = Blocks.OAK_FENCE.defaultBlockState().setValue(north, true);
             check(out, "fence index north", 4, call(Blocks.OAK_FENCE, "getAABBIndex", fence));

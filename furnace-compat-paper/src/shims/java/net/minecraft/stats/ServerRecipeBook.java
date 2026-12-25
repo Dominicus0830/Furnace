@@ -6,11 +6,13 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.RecipeBookType;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.compat.paper.Compat;
@@ -19,15 +21,14 @@ import org.domi.furnace.compat.paper.Compat;
  * 플레이어 레시피 책 보기(Mojang 이름 shim, 12-17): 발견한 레시피는 서버 플레이어가 가진다 — 읽기·추가·제거를 그 길로 보낸다.
  * 서버의 추가·제거는 주인 스레드에서 비동기로 도니 Paper 처럼 바로 수를 돌려주도록 주인 스레드로 넘겨 처리하고 기다린다(코디네이터 확정, 도미니코 위임).
  * 서버가 클라이언트에 알리므로 {@code sendInitialRecipeBook} 은 할 일이 없다.
- * 책 설정(열림·필터)·강조 표시·NBT 도 서버 레시피 책의 것이다. 바닐라 {@code known}·{@code highlight} 필드는 쓰지 않는다.
- * <p>Paper 와 다른 점: {@code known} 필드(공개 집합)는 비어 있다 — 발견 여부는 {@code contains} 로 본다.
+ * 책 설정(열림·필터)·강조 표시·NBT 도 서버 레시피 책의 것이고, {@code known}·{@code highlight} 칸은 그 산 보기다.
  */
 class ServerRecipeBook {
 
     private final UUID owner;
 
     /** 바닐라 생성자. 주인은 첫 {@code addRecipes}/{@code removeRecipes} 의 플레이어로 정해진다. */
-    public ServerRecipeBook() { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.owner = null; }
+    public ServerRecipeBook(ServerRecipeBook.DisplayResolver displays) { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.owner = null; }
 
     /** 호환 모듈 전용. */
     public ServerRecipeBook(UUID owner) { super(org.domi.furnace.compat.nms.ShimCtor.TAG); this.owner = java.util.Objects.requireNonNull(owner, "owner"); }
@@ -36,9 +37,11 @@ class ServerRecipeBook {
 
     private static List<String> keys(Collection<RecipeHolder<?>> recipes) {
         List<String> out = new ArrayList<>(recipes.size());
-        for (RecipeHolder<?> holder : recipes) out.add(holder.id().toString());
+        for (RecipeHolder<?> holder : recipes) out.add(id(holder.id()));
         return out;
     }
+
+    private static String id(ResourceKey<Recipe<?>> key) { return key.location().toString(); }
 
     private static int await(CompletableFuture<Integer> future) {
         try {
@@ -63,24 +66,30 @@ class ServerRecipeBook {
         return p == null ? 0 : await(p.undiscoverRecipes(keys(recipes)));
     }
 
-    public boolean contains(RecipeHolder<?> recipe) { return contains(recipe.id()); }
+    /** 바닐라 add·remove: 알림 없이 목록만 바꾸는 자리지만, 서버 책은 한 길뿐이라 발견·잊기로 간다. */
+    public void add(ResourceKey<Recipe<?>> key) { furnaceKnown().add(key); }
 
-    public boolean contains(ResourceLocation id) {
+    public void remove(ResourceKey<Recipe<?>> key) {
+        furnaceKnown().remove(key);
+        furnaceHighlight().remove(key);
+    }
+
+    public boolean contains(ResourceKey<Recipe<?>> key) {
         Player p = handle();
-        return p != null && p.hasDiscoveredRecipe(id.toString());
+        return p != null && p.hasDiscoveredRecipe(id(key));
     }
 
     /** 바닐라 {@code known}: 발견한 레시피 번호의 산 집합 보기(넣기·빼기는 발견·잊기와 같다). */
-    public java.util.Set<ResourceLocation> furnaceKnown() {
+    public java.util.Set<ResourceKey<Recipe<?>>> furnaceKnown() {
         return new KeyView(false);
     }
 
     /** 바닐라 {@code highlight}: 강조 중인 레시피 번호의 산 집합 보기. */
-    public java.util.Set<ResourceLocation> furnaceHighlight() {
+    public java.util.Set<ResourceKey<Recipe<?>>> furnaceHighlight() {
         return new KeyView(true);
     }
 
-    private final class KeyView extends java.util.AbstractSet<ResourceLocation> {
+    private final class KeyView extends java.util.AbstractSet<ResourceKey<Recipe<?>>> {
         private final boolean highlight;
 
         KeyView(boolean highlight) { this.highlight = highlight; }
@@ -93,36 +102,38 @@ class ServerRecipeBook {
 
         @Override public int size() { return keys().size(); }
 
-        @Override public boolean contains(Object o) { return o instanceof ResourceLocation id && keys().contains(id.toString()); }
+        @Override public boolean contains(Object o) { return o instanceof ResourceKey<?> key && key.isFor(Registries.RECIPE) && keys().contains(key.location().toString()); }
 
-        @Override public java.util.Iterator<ResourceLocation> iterator() {
+        @Override public java.util.Iterator<ResourceKey<Recipe<?>>> iterator() {
             java.util.Iterator<String> it = new ArrayList<>(keys()).iterator();
             return new java.util.Iterator<>() {
                 @Override public boolean hasNext() { return it.hasNext(); }
-                @Override public ResourceLocation next() { return ResourceLocation.parse(it.next()); }
+                @Override public ResourceKey<Recipe<?>> next() { return ResourceKey.create(Registries.RECIPE, ResourceLocation.parse(it.next())); }
             };
         }
 
-        @Override public boolean add(ResourceLocation id) {
+        @Override public boolean add(ResourceKey<Recipe<?>> key) {
             Player p = handle();
             if (p == null) return false;
+            String id = id(key);
             if (highlight) {
-                boolean had = p.recipeWillHighlight(id.toString());
-                p.addRecipeHighlight(id.toString());
+                boolean had = p.recipeWillHighlight(id);
+                p.addRecipeHighlight(id);
                 return !had;
             }
-            return await(p.discoverRecipes(List.of(id.toString()))) > 0;
+            return await(p.discoverRecipes(List.of(id))) > 0;
         }
 
         @Override public boolean remove(Object o) {
             Player p = handle();
-            if (p == null || !(o instanceof ResourceLocation id)) return false;
+            if (p == null || !(o instanceof ResourceKey<?> key)) return false;
+            String id = key.location().toString();
             if (highlight) {
-                boolean had = p.recipeWillHighlight(id.toString());
-                p.removeRecipeHighlight(id.toString());
+                boolean had = p.recipeWillHighlight(id);
+                p.removeRecipeHighlight(id);
                 return had;
             }
-            return await(p.undiscoverRecipes(List.of(id.toString()))) > 0;
+            return await(p.undiscoverRecipes(List.of(id))) > 0;
         }
     }
 
@@ -131,8 +142,6 @@ class ServerRecipeBook {
     public boolean isOpen(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookOpen(index(type)); }
 
     public boolean isFiltering(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookFiltering(index(type)); }
-
-    public boolean isFiltering(RecipeBookMenu<?, ?> menu) { return isFiltering(menu.getRecipeBookType()); }
 
     public void setBookSetting(RecipeBookType type, boolean open, boolean filtering) {
         Player p = handle();
@@ -156,21 +165,28 @@ class ServerRecipeBook {
         for (RecipeBookType type : RecipeBookType.values()) setBookSetting(type, settings.isOpen(type), settings.isFiltering(type));
     }
 
-    public boolean willHighlight(RecipeHolder<?> recipe) { Player p = handle(); return p != null && p.recipeWillHighlight(recipe.id().toString()); }
-
-    public void addHighlight(RecipeHolder<?> recipe) { Player p = handle(); if (p != null) p.addRecipeHighlight(recipe.id().toString()); }
-
-    public void removeHighlight(RecipeHolder<?> recipe) { Player p = handle(); if (p != null) p.removeRecipeHighlight(recipe.id().toString()); }
+    public void removeHighlight(ResourceKey<Recipe<?>> key) { furnaceHighlight().remove(key); }
 
     public CompoundTag toNbt() {
         Player p = handle();
         return p == null ? new CompoundTag() : CompoundTag.fromFurnace(p.recipeBookNbt());
     }
 
-    public void fromNbt(CompoundTag tag, net.minecraft.world.item.crafting.RecipeManager recipes) {
+    public void fromNbt(CompoundTag tag, java.util.function.Predicate<ResourceKey<Recipe<?>>> valid) {
         Player p = handle();
         if (p != null) p.loadRecipeBookNbt(tag.furnace());
     }
 
     public void sendInitialRecipeBook(ServerPlayer player) { }
+
+    /** 바닐라 copyOverData(되살아날 때): 다른 책의 설정·발견·강조를 옮긴다. 같은 서버 책을 보는 두 보기면 할 일이 없다. */
+    public void copyOverData(ServerRecipeBook other) {
+        if (owner != null && owner.equals(other.owner)) return;
+        java.util.Set<ResourceKey<Recipe<?>>> known = furnaceKnown(), highlight = furnaceHighlight();
+        for (var k : new ArrayList<>(known)) known.remove(k);
+        for (var k : new ArrayList<>(highlight)) highlight.remove(k);
+        setBookSettings(other.getBookSettings());
+        known.addAll(other.furnaceKnown());
+        highlight.addAll(other.furnaceHighlight());
+    }
 }

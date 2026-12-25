@@ -6,7 +6,7 @@ import net.minecraft.core.Vec3i;
 
 /**
  * 실수 3차원 벡터(Mojang 이름 shim, H7b, 등급 A, 불변). equals(Double.compare 셋)·hashCode(doubleToLongBits 접기)·toString
- * ({@code (x, y, z)})는 바닐라 1.21.1 바이트코드와 같다. 삼각 함수 표를 쓰는 회전(xRot·yRot)은 두지 않았다(없는 멤버 — 호출 위치에서 실패).
+ * ({@code (x, y, z)})는 바닐라 바이트코드와 같다. 회전(xRot·yRot)은 바닐라처럼 {@code Mth} 의 삼각 함수 표를 쓴다.
  */
 public class Vec3 implements Position {
 
@@ -126,4 +126,14 @@ public class Vec3 implements Position {
 
     @Override
     public String toString() { return "(" + x + ", " + y + ", " + z + ")"; }
+
+    public Vec3 xRot(float angle) {
+        float c = net.minecraft.util.Mth.cos(angle), s = net.minecraft.util.Mth.sin(angle);
+        return new Vec3(x, y * (double) c + z * (double) s, z * (double) c - y * (double) s);
+    }
+
+    public Vec3 yRot(float angle) {
+        float c = net.minecraft.util.Mth.cos(angle), s = net.minecraft.util.Mth.sin(angle);
+        return new Vec3(x * (double) c + z * (double) s, y, z * (double) c - x * (double) s);
+    }
 }

@@ -178,8 +178,10 @@ public final class ShimGenerator {
 
     Result generate() throws IOException {
         // 잠금을 풀 때와 같은 규칙으로 엔티티 종류 상위 사슬의 바닐라 생성자를 명세에 더한다(ShimLock.resolve 1a)
-        spec.addFreshAncestors(n -> { ShimLock.Cls c = lock.classes.get(n); return c == null ? null : c.superName(); },
-                n -> lock.members(n).stream().anyMatch(m -> m.kind() == 'M' && m.name().equals("<init>") && m.desc().equals(ShimSpec.FRESH_CTOR_DESC)));
+        java.util.function.Predicate<String> declaresFresh = n -> lock.members(n).stream()
+                .anyMatch(m -> m.kind() == 'M' && m.name().equals("<init>") && m.desc().equals(ShimSpec.FRESH_CTOR_DESC));
+        spec.dropMissingFresh(declaresFresh);
+        spec.addFreshAncestors(n -> { ShimLock.Cls c = lock.classes.get(n); return c == null ? null : c.superName(); }, declaresFresh);
         bind();
         classify();
         if (!problems.isEmpty()) throw fail();

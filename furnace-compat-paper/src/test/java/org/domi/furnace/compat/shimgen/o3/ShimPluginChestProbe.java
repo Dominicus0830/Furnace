@@ -61,12 +61,12 @@ public final class ShimPluginChestProbe {
             });
             server.tick(2);
             // 블록 창은 오른쪽 클릭(use_item_on)으로 연다
-            t.sendPacket(0x38, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                 Types.writeVarInt(b, 0);
                 b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                 Types.writeVarInt(b, 1);
                 b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
-                b.writeBoolean(false);
+                b.writeBoolean(false); b.writeBoolean(false);
                 Types.writeVarInt(b, 1);
             });
             server.tick(3);
@@ -84,12 +84,12 @@ public final class ShimPluginChestProbe {
                     return null;
                 });
                 server.tick(2);
-                t.sendPacket(0x38, b -> {
+                t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                     Types.writeVarInt(b, 0);
                     b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                     Types.writeVarInt(b, 1);
                     b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
-                    b.writeBoolean(false);
+                    b.writeBoolean(false); b.writeBoolean(false);
                     Types.writeVarInt(b, 1);
                 });
                 server.tick(3);
@@ -120,12 +120,12 @@ public final class ShimPluginChestProbe {
                     var window = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
                     var apple = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 3);
                     window.getSlot(block == Material.FURNACE ? 0 : 1).set(apple);
-                    var contents = new net.minecraft.world.entity.player.StackedContents();
-                    menu.getClass().getMethod("fillCraftSlotsStackedContents", net.minecraft.world.entity.player.StackedContents.class).invoke(menu, contents);
+                    var contents = new net.minecraft.world.entity.player.StackedItemContents();
+                    menu.getClass().getMethod("fillCraftSlotsStackedContents", net.minecraft.world.entity.player.StackedItemContents.class).invoke(menu, contents);
                     check(out, "server " + block + " stacked apples", true,
-                            !contents.contents.isEmpty());
+                            counted(contents));
                     if (block == Material.CRAFTING_TABLE) {
-                        menu.getClass().getMethod("clearCraftingContent").invoke(menu);
+                        window.getSlot(1).set(net.minecraft.world.item.ItemStack.EMPTY);
                         check(out, "server crafting cleared", true, window.getSlot(1).getItem().isEmpty());
                     }
                 } else if (block == Material.GRINDSTONE) {
@@ -184,14 +184,14 @@ public final class ShimPluginChestProbe {
             check(out, "open", true, FieldRedirects.get$Player$containerMenu(sp) == menu);
             check(out, "top size", 9, p.getOpenInventory().getTopInventory().getSize());
             int state = menu.getStateId();
-            t.sendPacket(0x0E, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
                 Types.writeVarInt(b, id); Types.writeVarInt(b, state); b.writeShort(0); b.writeByte(0);
                 Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
             });
             server.tick(2);
             check(out, "shift click moved out of box (Paper quickMoveStack)", true, box.items[0].isEmpty());
             check(out, "shift click moved into inventory", true, p.getInventory().contains(Material.DIRT, 5));
-            t.sendPacket(0x0F, b -> Types.writeVarInt(b, id));
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, id));
             server.tick(2);
             check(out, "closed", true, FieldRedirects.get$Player$containerMenu(sp) == FieldRedirects.get$Player$inventoryMenu(sp));
 
@@ -227,7 +227,7 @@ public final class ShimPluginChestProbe {
             } catch (Throwable e) {
                 out.add("addDataSlot after open: " + e);
             }
-            t.sendPacket(0x0F, b -> Types.writeVarInt(b, fid));
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, fid));
             server.tick(2);
 
             // 4) 바닐라 클래스 그대로 만든 제작대 창: 닫으면 재료 칸의 아이템이 돌아온다(Paper removed)
@@ -251,7 +251,7 @@ public final class ShimPluginChestProbe {
             contents.set(0, new ItemStack(Items.EMERALD, 7));
             crafting.setCarried(new ItemStack(Items.DIAMOND, 2));
             server.tick(1);
-            t.sendPacket(0x0F, b -> Types.writeVarInt(b, cid));
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid));
             server.tick(2);
             check(out, "crafting input returned", true, p.getInventory().contains(Material.EMERALD, 7));
             check(out, "crafting input not duplicated", 7, p.getInventory().all(Material.EMERALD).values().stream()
@@ -277,5 +277,12 @@ public final class ShimPluginChestProbe {
         var m = menu.getClass().getDeclaredMethod(name, int.class);
         m.setAccessible(true);
         return m.invoke(menu, arg);
+    }
+
+    /** 센 재료가 있는가(StackedItemContents 의 안쪽 표). */
+    private static boolean counted(net.minecraft.world.entity.player.StackedItemContents contents) throws ReflectiveOperationException {
+        var raw = net.minecraft.world.entity.player.StackedItemContents.class.getDeclaredField("raw");
+        raw.setAccessible(true);
+        return !((net.minecraft.world.entity.player.StackedContents<?>) raw.get(contents)).amounts.isEmpty();
     }
 }

@@ -502,7 +502,7 @@ class PortBridgeEntityCoreTest {
 
         Entity squid = spawn(EntityType.SQUID);
         var sSq = serverOf(squid, org.domi.furnace.server.entity.Squid.class);
-        run(() -> EntityCorePorts.Squid$setMovementVector(squid, 0.1F, 0.0F, 0.0F));
+        run(() -> sSq.setMovementVector(0.1F, 0.0F, 0.0F));
         assertTrue(on(sSq::hasMovementVector));
         assertTrue(on(() -> EntityCorePorts.Squid$hasMovementVector(squid)));
 
@@ -541,9 +541,9 @@ class PortBridgeEntityCoreTest {
 
         Entity boat = spawn(EntityType.BOAT);
         var sB = serverOf(boat, org.domi.furnace.server.entity.Boat.class);
-        run(() -> EntityCorePorts.Boat$setPaddleState(boat, true, false));
-        assertEquals(on(() -> sB.getPaddleState(0)), on(() -> EntityCorePorts.Boat$getPaddleState(boat, 0)));
-        assertEquals(on(() -> sB.getPaddleState(1)), on(() -> EntityCorePorts.Boat$getPaddleState(boat, 1)));
+        run(() -> EntityCorePorts.AbstractBoat$setPaddleState(boat, true, false));
+        assertEquals(on(() -> sB.getPaddleState(0)), on(() -> EntityCorePorts.AbstractBoat$getPaddleState(boat, 0)));
+        assertEquals(on(() -> sB.getPaddleState(1)), on(() -> EntityCorePorts.AbstractBoat$getPaddleState(boat, 1)));
 
         Entity panda = spawn(EntityType.PANDA);
         var sPa = serverOf(panda, org.domi.furnace.server.entity.Panda.class);

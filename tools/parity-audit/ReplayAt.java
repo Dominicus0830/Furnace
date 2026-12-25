@@ -9,8 +9,8 @@ import org.domi.furnace.server.world.gen.NoiseWorldSource;
 public class ReplayAt {
     public static void main(String[] a) throws Exception {
         long seed = Long.parseLong(a[0]);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet r = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
         NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);
         Replay replay = new Replay(src, Path.of(a[1]));
         for (int i = 3; i + 1 < a.length; i += 2) {

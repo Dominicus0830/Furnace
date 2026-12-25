@@ -86,7 +86,7 @@ public final class ShimAdvancementInternalsProbe {
         check(out, "own done", true, (boolean) call(call(own, "getOrStartProgress", holder), "isDone"));
         call(own, "flushDirty", npc);
         call(own, "save");
-        check(out, "own file written", true, java.nio.file.Files.readString(file).contains("\"DataVersion\": 3955"));
+        check(out, "own file written", true, java.nio.file.Files.readString(file).contains("\"DataVersion\": " + org.domi.furnace.api.GameVersion.DATA_VERSION));
         Object again = ctor.newInstance(null, playerList, manager, file, npc);
         check(out, "own reload", true, (boolean) call(call(again, "getOrStartProgress", holder), "isDone"));
         check(out, "own revoke", true, (boolean) call(again, "revoke", holder, "a"));

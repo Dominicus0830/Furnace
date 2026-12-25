@@ -1,6 +1,6 @@
-// 패킷 와이어 모양 잠금(protocol-767.layout)을 읽는다. 잠금은 바닐라 서버 jar 의 패킷 코덱 바이트코드에서 기계로 뽑은 것이다
+// 패킷 와이어 모양 잠금(protocol-768.layout)을 읽는다. 잠금은 바닐라 서버 jar 의 패킷 코덱 바이트코드에서 기계로 뽑은 것이다
 // (tools/vanilla-extract -Pmode=packet-layout, 설명 docs/feature-parity/compat-packet-layout-2026-11-23.md).
-// 손으로 쓴 스키마(protocol-767.schema)·서버 범용 코덱과 맞는지 대조하는 시험이 쓴다. Mojang 이름은 들어 있지 않다(안쪽 값 코덱은 이름 지문).
+// 손으로 쓴 스키마(protocol-768.schema)·서버 범용 코덱과 맞는지 대조하는 시험이 쓴다. Mojang 이름은 들어 있지 않다(안쪽 값 코덱은 이름 지문).
 package org.domi.furnace.api.packet.schema;
 
 import java.io.IOException;

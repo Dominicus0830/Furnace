@@ -25,12 +25,12 @@ class NbtDataFixerImplTest {
 
     @Test
     void versionRange() {
-        assertEquals(3955, fixer.currentVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, fixer.currentVersion());
         assertEquals(1452, fixer.minSupportedVersion());
         assertTrue(fixer.supports(1631));
-        assertTrue(fixer.supports(3955));
+        assertTrue(fixer.supports(org.domi.furnace.api.GameVersion.DATA_VERSION));
         assertFalse(fixer.supports(1451));
-        assertFalse(fixer.supports(4000));
+        assertFalse(fixer.supports(org.domi.furnace.api.GameVersion.DATA_VERSION + 1));
     }
 
     @Test
@@ -71,7 +71,7 @@ class NbtDataFixerImplTest {
         assertEquals("minecraft:rose_red", item.getString("id"), "원본은 그대로");
         assertEquals(3, item.getByte("Count"));
         assertNotSame(item, out);
-        NbtCompound same = fixer.fixItemStack(item, 3955);
+        NbtCompound same = fixer.fixItemStack(item, org.domi.furnace.api.GameVersion.DATA_VERSION);
         assertNotSame(item, same, "못 고치는·같은 판이어도 사본");
         assertEquals("minecraft:rose_red", same.getString("id"));
     }

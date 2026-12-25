@@ -40,7 +40,7 @@ class LoomMenuTest {
         menu.getSlot(0).set(it("white_banner", 2));
         menu.getSlot(1).set(it("red_dye", 2));
         List<String> list = menu.selectablePatterns();
-        assertEquals(34, list.size());
+        assertEquals(32, list.size());
         assertEquals("minecraft:square_bottom_left", list.get(0));
         assertEquals(-1, menu.selectedBannerPatternIndex());
         assertTrue(menu.clickMenuButton(player, 4));

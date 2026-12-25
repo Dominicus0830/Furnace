@@ -11,7 +11,11 @@ public final class WorldUtil {
     /** 가장 높은 구역 번호(포함). 바닐라 getMaxSection 은 미포함이라 1 뺀다. */
     public static int getMaxSection(final LevelHeightAccessor world) { return world.getMaxSection() - 1; }
 
+    public static int getMaxSection(final Level world) { return world.getMaxSection() - 1; }
+
     public static int getMinSection(final LevelHeightAccessor world) { return world.getMinSection(); }
+
+    public static int getMinSection(final Level world) { return world.getMinSection(); }
 
     public static int getMaxLightSection(final LevelHeightAccessor world) { return getMaxSection(world) + 1; }
 

@@ -419,7 +419,7 @@ class BukkitContainerInventoryTest {
                     "minecraft:enchantments", "{levels:{\"minecraft:sharpness\":5},show_in_tooltip:0b}",
                     "minecraft:lore", "['\"line one\"','{\"text\":\"two\",\"italic\":false}']",
                     "minecraft:unbreakable", "{}",
-                    "minecraft:attribute_modifiers", "{modifiers:[{type:\"minecraft:generic.attack_damage\",id:\"minecraft:review\",amount:3.25d,operation:\"add_value\",slot:\"mainhand\"}]}"),
+                    "minecraft:attribute_modifiers", "{modifiers:[{type:\"minecraft:attack_damage\",id:\"minecraft:review\",amount:3.25d,operation:\"add_value\",slot:\"mainhand\"}]}"),
                     Set.of()),
             api("minecraft:stick", 7, Map.of(
                     "minecraft:custom_data", "{a:1b,arr:[I;1,2,3],big:9000000000L,d:1.5d,f:2.5f,l:[L;5L,6L],bytes:[B;1B,2B],s:3s,str:\"x'y\\\"z\",nested:[{z:1},{z:2}],\"odd key\":1}"),

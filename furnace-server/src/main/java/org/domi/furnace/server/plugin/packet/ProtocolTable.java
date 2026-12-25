@@ -274,8 +274,8 @@ public final class ProtocolTable implements ProtocolCodec {
                 (p, o) -> { o.writeInt(p.fadeIn()); o.writeInt(p.stay()); o.writeInt(p.fadeOut()); return id(Clientbound.SET_TITLES_ANIMATION); });
         codec(Clientbound.CLEAR_TITLES, (id, b) -> new ClientboundClearTitlesPacket(b.readBoolean()),
                 (p, o) -> { o.writeBoolean(p.resetTimes()); return id(Clientbound.CLEAR_TITLES); });
-        codec(Clientbound.SET_TIME, (id, b) -> new ClientboundSetTimePacket(b.readLong(), b.readLong()),
-                (p, o) -> { o.writeLong(p.gameTime()); o.writeLong(p.dayTime()); return id(Clientbound.SET_TIME); });
+        codec(Clientbound.SET_TIME, (id, b) -> new ClientboundSetTimePacket(b.readLong(), b.readLong(), b.readBoolean()),
+                (p, o) -> { o.writeLong(p.gameTime()); o.writeLong(p.dayTime()); o.writeBoolean(p.tickDayTime()); return id(Clientbound.SET_TIME); });
         codec(Clientbound.BLOCK_UPDATE, (id, b) -> {
             BlockPos pos = readPos(b);
             return new ClientboundBlockUpdatePacket(pos, ApiConvert.block(Types.readVarInt(b), blocks()));
@@ -324,15 +324,25 @@ public final class ProtocolTable implements ProtocolCodec {
         codec(Clientbound.TELEPORT_ENTITY, (id, b) -> {
             int eid = Types.readVarInt(b);
             double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
-            float yaw = readAngle(b), pitch = readAngle(b);
-            return new ClientboundTeleportEntityPacket(eid, x, y, z, yaw, pitch, b.readBoolean());
+            double vx = b.readDouble(), vy = b.readDouble(), vz = b.readDouble();
+            float yaw = b.readFloat(), pitch = b.readFloat();
+            int bits = b.readInt();
+            var relatives = java.util.EnumSet.noneOf(ClientboundPlayerPositionPacket.Relative.class);
+            for (var r : ClientboundPlayerPositionPacket.Relative.values()) if ((bits & 1 << r.ordinal()) != 0) relatives.add(r);
+            return new ClientboundTeleportEntityPacket(eid, x, y, z, vx, vy, vz, yaw, pitch, relatives, b.readBoolean());
         }, (p, o) -> {
             Types.writeVarInt(o, p.entityId());
             o.writeDouble(p.x());
             o.writeDouble(p.y());
             o.writeDouble(p.z());
-            writeAngle(o, p.yaw());
-            writeAngle(o, p.pitch());
+            o.writeDouble(p.velocityX());
+            o.writeDouble(p.velocityY());
+            o.writeDouble(p.velocityZ());
+            o.writeFloat(p.yaw());
+            o.writeFloat(p.pitch());
+            int bits = 0;
+            for (var r : p.relatives()) bits |= 1 << r.ordinal();
+            o.writeInt(bits);
             o.writeBoolean(p.onGround());
             return id(Clientbound.TELEPORT_ENTITY);
         });
@@ -450,6 +460,7 @@ public final class ProtocolTable implements ProtocolCodec {
                     o.writeBoolean(e.displayName() != null);
                     if (e.displayName() != null) NetworkText.write(o, e.displayName());
                 }
+                if ((mask & 0x40) != 0) Types.writeVarInt(o, e.listOrder());
             }
             return id(Clientbound.PLAYER_INFO_UPDATE);
         });
@@ -519,7 +530,8 @@ public final class ProtocolTable implements ProtocolCodec {
             if ((mask & 0x08) != 0) listed = b.readBoolean();
             if ((mask & 0x10) != 0) latency = Types.readVarInt(b);
             if ((mask & 0x20) != 0 && b.readBoolean()) display = NetworkText.read(b);
-            es.add(new ClientboundPlayerInfoUpdatePacket.Entry(uuid, name, props, mode, listed, latency, display, session));
+            int order = (mask & 0x40) != 0 ? Types.readVarInt(b) : 0;
+            es.add(new ClientboundPlayerInfoUpdatePacket.Entry(uuid, name, props, mode, listed, latency, display, order, session));
         }
         return new ClientboundPlayerInfoUpdatePacket(actions, es);
     }
@@ -563,6 +575,16 @@ public final class ProtocolTable implements ProtocolCodec {
     private static final int MOVE_POS = PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, MOVE_POS_ROT = PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS_ROT,
             MOVE_ROT = PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, MOVE_STATUS = PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY;
 
+    /** 이동 하나: 위치·방향이 있는 만큼, 그다음 비트 바이트(1 땅, 2 옆으로 부딪힘). */
+    private static ServerboundMovePlayerPacket movePlayer(ByteBuf b, boolean pos, boolean rot) {
+        double x = 0, y = 0, z = 0;
+        float yaw = 0, pitch = 0;
+        if (pos) { x = b.readDouble(); y = b.readDouble(); z = b.readDouble(); }
+        if (rot) { yaw = b.readFloat(); pitch = b.readFloat(); }
+        int flags = b.readUnsignedByte();
+        return new ServerboundMovePlayerPacket(pos, x, y, z, rot, yaw, pitch, (flags & 1) != 0, (flags & 2) != 0);
+    }
+
     private void registerServerbound() {
         codec(Serverbound.CHAT, (id, b) -> {
             String msg = Types.readString(b, 256);
@@ -601,7 +623,8 @@ public final class ProtocolTable implements ProtocolCodec {
             boolean colors = b.readBoolean();
             int skin = b.readUnsignedByte();
             var arm = enumOf(ServerboundClientInformationPacket.MainArm.values(), Types.readVarInt(b), "main_arm");
-            return new ServerboundClientInformationPacket(locale, vd, chat, colors, skin, arm, b.readBoolean(), b.readBoolean());
+            return new ServerboundClientInformationPacket(locale, vd, chat, colors, skin, arm, b.readBoolean(), b.readBoolean(),
+                    enumOf(ServerboundClientInformationPacket.ParticleStatus.values(), Types.readVarInt(b), "particle_status"));
         }, (p, o) -> {
             Types.writeString(o, p.locale());
             o.writeByte(p.viewDistance());
@@ -611,6 +634,7 @@ public final class ProtocolTable implements ProtocolCodec {
             Types.writeVarInt(o, p.mainArm().ordinal());
             o.writeBoolean(p.textFiltering());
             o.writeBoolean(p.allowsListing());
+            Types.writeVarInt(o, p.particleStatus().ordinal());
             return id(Serverbound.CLIENT_INFORMATION);
         });
         codec(Serverbound.CUSTOM_PAYLOAD, (id, b) -> new ServerboundCustomPayloadPacket(Types.readString(b, STRING_MAX), rest(b)),
@@ -631,14 +655,14 @@ public final class ProtocolTable implements ProtocolCodec {
             return id(Serverbound.INTERACT);
         });
         codec(Serverbound.MOVE_PLAYER, (id, b) -> switch (id) {
-            case MOVE_POS -> ServerboundMovePlayerPacket.position(b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean());
-            case MOVE_POS_ROT -> ServerboundMovePlayerPacket.positionRotation(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readBoolean());
-            case MOVE_ROT -> ServerboundMovePlayerPacket.rotation(b.readFloat(), b.readFloat(), b.readBoolean());
-            default -> ServerboundMovePlayerPacket.statusOnly(b.readBoolean());
+            case MOVE_POS -> movePlayer(b, true, false);
+            case MOVE_POS_ROT -> movePlayer(b, true, true);
+            case MOVE_ROT -> movePlayer(b, false, true);
+            default -> movePlayer(b, false, false);
         }, (p, o) -> {
             if (p.hasPosition()) { o.writeDouble(p.x()); o.writeDouble(p.y()); o.writeDouble(p.z()); }
             if (p.hasRotation()) { o.writeFloat(p.yaw()); o.writeFloat(p.pitch()); }
-            o.writeBoolean(p.onGround());
+            o.writeByte((p.onGround() ? 1 : 0) | (p.horizontalCollision() ? 2 : 0));
             return p.hasPosition() ? (p.hasRotation() ? MOVE_POS_ROT : MOVE_POS) : (p.hasRotation() ? MOVE_ROT : MOVE_STATUS);
         });
         codec(Serverbound.PLAYER_ACTION, (id, b) -> {
@@ -696,7 +720,8 @@ public final class ProtocolTable implements ProtocolCodec {
             BlockFace face = enumOf(BlockFace.values(), Types.readVarInt(b), "face");
             float cx = b.readFloat(), cy = b.readFloat(), cz = b.readFloat();
             boolean inside = b.readBoolean();
-            return new ServerboundUseItemOnPacket(h, pos, face, cx, cy, cz, inside, Types.readVarInt(b));
+            boolean border = b.readBoolean();
+            return new ServerboundUseItemOnPacket(h, pos, face, cx, cy, cz, inside, border, Types.readVarInt(b));
         }, (p, o) -> {
             Types.writeVarInt(o, p.hand().ordinal());
             writePos(o, p.pos());
@@ -705,6 +730,7 @@ public final class ProtocolTable implements ProtocolCodec {
             o.writeFloat(p.cursorY());
             o.writeFloat(p.cursorZ());
             o.writeBoolean(p.insideBlock());
+            o.writeBoolean(p.worldBorderHit());
             Types.writeVarInt(o, p.sequence());
             return id(Serverbound.USE_ITEM_ON);
         });

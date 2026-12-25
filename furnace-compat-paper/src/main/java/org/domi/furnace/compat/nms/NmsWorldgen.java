@@ -260,32 +260,24 @@ public final class NmsWorldgen {
         return java.util.List.copyOf(steps);
     }
 
-    /** 바이옴의 카버 단계별 묶음(바닐라 {@code BiomeGenerationSettings.carvers}) — 처음 읽을 때 만든다(카버 값은 전체 껍데기). 정의가 없으면 null. */
-    public static java.util.Map<GenerationStep.Carving, HolderSet<ConfiguredWorldCarver<?>>> biomeCarvers(String biome) {
+    /** 바이옴의 카버 묶음(바닐라 {@code BiomeGenerationSettings.carvers}) — 처음 읽을 때 만든다(카버 값은 전체 껍데기). 정의가 없으면 null. */
+    public static HolderSet<ConfiguredWorldCarver<?>> biomeCarvers(String biome) {
         var g = Furnace.server().gameRegistries();
         JsonObject json = g.worldgenJson(BIOME, biome).map(t -> JsonParser.parseString(t).getAsJsonObject()).orElse(null);
         if (json == null) return null;
-        JsonObject map = json.has("carvers") ? json.getAsJsonObject("carvers") : new JsonObject();
-        return new LazyMap<>("Biome#getGenerationSettings(" + biome + ").carvers", () -> {
+        JsonElement v = json.has("carvers") ? json.get("carvers") : new JsonArray();
+        return new LazyHolderSet<>("Biome#getGenerationSettings(" + biome + ").carvers", () -> {
             var registry = configuredCarvers();
-            java.util.Map<GenerationStep.Carving, HolderSet<ConfiguredWorldCarver<?>>> out = new java.util.LinkedHashMap<>();
-            for (var e : map.entrySet()) {
-                JsonElement v = e.getValue();
-                HolderSet<ConfiguredWorldCarver<?>> set;
-                if (v.isJsonPrimitive() && v.getAsString().startsWith("#")) {
-                    set = registry.getOrCreateTag(net.minecraft.tags.TagKey.create(Registries.CONFIGURED_CARVER, ResourceLocation.parse(v.getAsString().substring(1))));
-                } else {
-                    java.util.List<Holder<ConfiguredWorldCarver<?>>> holders = new java.util.ArrayList<>();
-                    for (JsonElement id : v.isJsonArray() ? v.getAsJsonArray() : single(v)) {
-                        holders.add(id.isJsonPrimitive()
-                                ? registry.getHolder(ResourceLocation.parse(id.getAsString())).orElseThrow(() -> new IllegalArgumentException("unknown carver " + id))
-                                : Holder.direct(NmsWorldgenJson.carver(id.getAsJsonObject())));
-                    }
-                    set = HolderSet.direct(holders);
-                }
-                out.put(NmsWorldgenJson.carving(e.getKey()), set);
+            if (v.isJsonPrimitive() && v.getAsString().startsWith("#")) {
+                return registry.getOrCreateTag(net.minecraft.tags.TagKey.create(Registries.CONFIGURED_CARVER, ResourceLocation.parse(v.getAsString().substring(1))));
             }
-            return com.google.common.collect.ImmutableMap.copyOf(out);
+            java.util.List<Holder<ConfiguredWorldCarver<?>>> holders = new java.util.ArrayList<>();
+            for (JsonElement id : v.isJsonArray() ? v.getAsJsonArray() : single(v)) {
+                holders.add(id.isJsonPrimitive()
+                        ? registry.getHolder(ResourceLocation.parse(id.getAsString())).orElseThrow(() -> new IllegalArgumentException("unknown carver " + id))
+                        : Holder.direct(NmsWorldgenJson.carver(id.getAsJsonObject())));
+            }
+            return HolderSet.direct(holders);
         });
     }
 
@@ -440,6 +432,54 @@ public final class NmsWorldgen {
 
         @Override
         public int size() { return value().size(); }
+    }
+
+    /** 처음 읽을 때 만드는 손잡이 묶음(만들지 못하면 읽을 때마다 {@link UnsupportedNmsCall}). */
+    static final class LazyHolderSet<T> implements HolderSet<T> {
+        private final String what;
+        private java.util.function.Supplier<HolderSet<T>> source;
+        private volatile HolderSet<T> value;
+
+        LazyHolderSet(String what, java.util.function.Supplier<HolderSet<T>> source) {
+            this.what = what;
+            this.source = source;
+        }
+
+        private HolderSet<T> value() {
+            HolderSet<T> v = value;
+            if (v != null) return v;
+            synchronized (this) {
+                if (value == null) {
+                    try {
+                        value = source.get();
+                    } catch (UnsupportedNmsCall e) {
+                        throw e;
+                    } catch (RuntimeException | LinkageError e) {
+                        throw unavailable(what, e);
+                    }
+                    source = null;
+                }
+                return value;
+            }
+        }
+
+        @Override
+        public java.util.stream.Stream<Holder<T>> stream() { return value().stream(); }
+
+        @Override
+        public int size() { return value().size(); }
+
+        @Override
+        public Holder<T> get(int index) { return value().get(index); }
+
+        @Override
+        public boolean contains(Holder<T> holder) { return value().contains(holder); }
+
+        @Override
+        public java.util.Optional<net.minecraft.tags.TagKey<T>> unwrapKey() { return value().unwrapKey(); }
+
+        @Override
+        public java.util.Iterator<Holder<T>> iterator() { return value().iterator(); }
     }
 
     /** 처음 읽을 때 만드는 지도(만들지 못하면 읽을 때마다 {@link UnsupportedNmsCall}). */

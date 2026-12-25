@@ -21,11 +21,15 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Dolphin")
-public class Dolphin extends WaterAnimal {
+public class Dolphin extends AgeableWaterCreature {
     /** canBeLeashed(디컴파일 y): 돌고래(cfm)는 맬 수 있다. */
     @Override
     public boolean canBeLeashed() { return true; }
 
+
+    // TODO(1.21.3 엔티티 묶음): 새끼로 태어날 확률(finalizeSpawn), 새끼 크기·행동
+    @Override
+    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Dolphin(level, level.nextEntityId()); }
 
     public static final int DATA_TREASURE_POS = EntityDataIds.Dolphin_TREASURE_POS, DATA_GOT_FISH = EntityDataIds.Dolphin_GOT_FISH, DATA_MOISTNESS = EntityDataIds.Dolphin_MOISTNESS_LEVEL;
     public static final int TOTAL_AIR_SUPPLY = 4800;

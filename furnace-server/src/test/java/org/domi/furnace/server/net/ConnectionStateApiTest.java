@@ -91,7 +91,7 @@ class ConnectionStateApiTest {
 
     /** 핸드셰이크 → 로그인 시작 → 로그인 확인 → Known Packs 응답까지(구성 이벤트가 불리는 지점). */
     private void toConfigure(TestClient c, String name) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
         c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
         c.await(0x02);
         c.write(0x03, null);
@@ -299,13 +299,13 @@ class ConnectionStateApiTest {
             toPlay(c);
             awaitPlayer("Late");
             var f = conn.get().requestCookie("test:x");           // Paper: 플레이 단계도 된다
-            ByteBuf req = c.await(0x16);                          // play cookie_request
+            ByteBuf req = c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_COOKIE_REQUEST);                          // play cookie_request
             assertEquals("test:x", Types.readString(req, 32767));
             assertFalse(f.isDone());
-            c.write(0x11, b -> { Types.writeString(b, "test:x"); b.writeBoolean(true); Types.writeVarInt(b, 2); b.writeBytes(new byte[]{4, 5}); });
+            c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_COOKIE_RESPONSE, b -> { Types.writeString(b, "test:x"); b.writeBoolean(true); Types.writeVarInt(b, 2); b.writeBytes(new byte[]{4, 5}); });
             assertArrayEquals(new byte[]{4, 5}, f.get(10, TimeUnit.SECONDS));
             conn.get().storeCookie("test:y", new byte[]{1});
-            ByteBuf store = c.await(0x6B);                        // play store_cookie
+            ByteBuf store = c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_STORE_COOKIE);                        // play store_cookie
             assertEquals("test:y", Types.readString(store, 32767));
             assertEquals(1, Types.readVarInt(store));
         }
@@ -409,7 +409,7 @@ class ConnectionStateApiTest {
             toConfigure(c, "Broken");
             toPlay(c);
             awaitPlayer("Broken");
-            c.write(0x14, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 500); });   // edit_book 쪽 수가 범위 밖 → 프로토콜 오류
+            c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_EDIT_BOOK, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 500); });   // edit_book 쪽 수가 범위 밖 → 프로토콜 오류
             assertEquals(QuitReason.ERRONEOUS_STATE, awaitQuit("Broken"));
         }
     }
@@ -471,7 +471,7 @@ class ConnectionStateApiTest {
     private static ByteBuf handshakeFrame() {
         ByteBuf body = io.netty.buffer.Unpooled.buffer();
         Types.writeVarInt(body, 0x00);
-        Types.writeVarInt(body, 767);
+        Types.writeVarInt(body, org.domi.furnace.api.GameVersion.PROTOCOL);
         Types.writeString(body, "localhost");
         body.writeShort(25565);
         Types.writeVarInt(body, 1);

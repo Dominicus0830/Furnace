@@ -1,4 +1,4 @@
-// level_particles(0x29) 바이트 배치, 옵션 있는 입자 인코딩, 입자 레지스트리 id, 거리 필터.
+// level_particles 바이트 배치, 옵션 있는 입자 인코딩, 입자 레지스트리 id, 거리 필터.
 package org.domi.furnace.server.net.protocol.play;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,13 +23,13 @@ class LevelParticlesTest {
 
     @Test
     void id_and_registry_matchVanilla() {
-        assertEquals(41, LevelParticles.ID);   // packets.json: minecraft:level_particles = 41
-        assertEquals(109, ParticleOptions.Registry.names().size());
+        assertEquals(42, LevelParticles.ID);   // packets.json: minecraft:level_particles
+        assertEquals(111, ParticleOptions.Registry.names().size());
         assertEquals(13, ParticleOptions.Registry.id("minecraft:dust"));
         assertEquals(34, ParticleOptions.Registry.id("minecraft:sculk_soul"));
         assertEquals(27, ParticleOptions.Registry.id("minecraft:sonic_boom"));
         assertEquals(45, ParticleOptions.Registry.id("minecraft:vibration"));
-        assertEquals(108, ParticleOptions.Registry.id("minecraft:trial_omen"));
+        assertEquals(109, ParticleOptions.Registry.id("minecraft:trial_omen"));
     }
 
     @Test
@@ -76,7 +76,7 @@ class LevelParticlesTest {
 
         b = Unpooled.buffer();
         new ParticleOptions.Shriek(5).write(b);
-        assertEquals(99, Types.readVarInt(b));
+        assertEquals(100, Types.readVarInt(b));
         assertEquals(5, Types.readVarInt(b));
 
         b = Unpooled.buffer();

@@ -311,12 +311,17 @@ class HologramEntitiesTest {
             ok();
             UUID holoPig = ((CraftEntity) HoloProbe.pig).getUniqueId();
             UUID plain = ((CraftEntity) HoloProbe.plainPig).getUniqueId();
+            // 엔티티는 그 청크가 클라이언트로 나간 뒤에 보인다. 청크는 실제 시간에 맞춰 나눠 보내므로 틱 수로 정해지지 않는다
+            for (int i = 0; i < 100 && !(ids.containsKey(holoPig) && ids.containsKey(plain)); i++) {
+                Thread.sleep(20);
+                server.tick(1);
+            }
             assertNotNull(ids.get(holoPig), "홀로그램 돼지를 클라이언트가 안다");
             assertNotNull(ids.get(plain), "평범한 돼지를 클라이언트가 안다");
 
             // 오른쪽 클릭(interact 패킷 INTERACT, 주 손) → PlayerInteractEntityEvent, 리스너가 취소한다
             int holoId = ids.get(holoPig);
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, holoId);
                 Types.writeVarInt(b, 0);
                 Types.writeVarInt(b, 0);
@@ -330,7 +335,7 @@ class HologramEntitiesTest {
             int plainId = ids.get(plain);
             HoloProbe.cancelDamage = true;
             float before = health(server, HoloProbe.plainPig);
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, plainId);
                 Types.writeVarInt(b, 1);
                 b.writeBoolean(false);
@@ -344,7 +349,7 @@ class HologramEntitiesTest {
             HoloProbe.cancelDamage = false;
             HoloProbe.LOG.clear();
             server.tick(20);   // 무적 시간·공격 쿨다운이 지나게
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, plainId);
                 Types.writeVarInt(b, 1);
                 b.writeBoolean(false);

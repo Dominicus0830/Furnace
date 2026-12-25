@@ -41,12 +41,9 @@ class TrapdoorLadderFallE2ETest {
 
     /** y 가 주어지면 그 높이로 보낸 동기화만(접속 직후 동기화가 여러 번 올 수 있다). */
     private static double[] acceptTeleport(TestClient c, double y0) throws Exception {
-        ByteBuf pos = c.await(0x40, b -> { b.readDouble(); return Double.isNaN(y0) || b.readDouble() == y0; });
-        double x = pos.readDouble(), y = pos.readDouble(), z = pos.readDouble();
-        pos.readFloat();
-        pos.readFloat();
-        pos.readByte();
+        ByteBuf pos = c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION, b -> { Types.readVarInt(b); b.readDouble(); return Double.isNaN(y0) || b.readDouble() == y0; });
         int id = Types.readVarInt(pos);
+        double x = pos.readDouble(), y = pos.readDouble(), z = pos.readDouble();
         DBG.append("[tp id=").append(id).append(" y=").append(y).append("]");
         c.write(0x00, b -> Types.writeVarInt(b, id));
         return new double[] {x, y, z};
@@ -58,9 +55,10 @@ class TrapdoorLadderFallE2ETest {
         while (System.nanoTime() < deadline) {
             ByteBuf f = c.read();
             int id = Types.readVarInt(f);
-            if (id == 0x3C) return f.slice();
-            if (id == 0x26) { long v = f.readLong(); c.write(0x18, b -> b.writeLong(v)); }
-            if (id == 0x40) {
+            if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_COMBAT_KILL) return f.slice();
+            if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE) { long v = f.readLong(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
+            if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION) {
+                Types.readVarInt(f);
                 double x = f.readDouble(), y = f.readDouble(), z = f.readDouble();
                 f.readFloat(); f.readFloat(); f.readByte();
                 fail("서버가 위치를 되돌렸다: " + x + "," + y + "," + z + " id=" + Types.readVarInt(f) + " 체력=" + p.vitals().health() + " " + DBG);
@@ -71,7 +69,7 @@ class TrapdoorLadderFallE2ETest {
     }
 
     private static void move(TestClient c, double x, double y, double z, boolean ground) throws Exception {
-        c.write(0x1A, b -> { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeBoolean(ground); });
+        c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeBoolean(ground); });
     }
 
     /** 실패 메시지에 붙일 실행 기록(명령 결과·위치 동기화). */

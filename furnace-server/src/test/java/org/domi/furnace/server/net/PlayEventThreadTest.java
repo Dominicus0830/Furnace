@@ -126,6 +126,7 @@ class PlayEventThreadTest {
                 Types.writeVarInt(b, 1);
                 b.writeBoolean(false);
                 b.writeBoolean(true);
+                Types.writeVarInt(b, 0);   // 입자 설정
             });
             until(() -> "ko_kr".equals(p.locale()), "언어가 바뀐다");
             until(() -> bodies.size() == 20, "메시지가 모두 온다");

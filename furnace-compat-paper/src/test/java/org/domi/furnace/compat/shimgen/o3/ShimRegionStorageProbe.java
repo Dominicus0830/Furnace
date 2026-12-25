@@ -84,7 +84,7 @@ public final class ShimRegionStorageProbe {
 
     static CompoundTag tag(ChunkPos pos, String mark) {
         CompoundTag t = new CompoundTag();
-        t.putInt("DataVersion", 3955);
+        t.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         t.putInt("xPos", pos.x);
         t.putInt("zPos", pos.z);
         t.putString("probe", mark);

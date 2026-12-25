@@ -26,7 +26,7 @@ public final class InternalsExamplePlugin extends FurnacePlugin implements Liste
     public void onEnable() {
         internals = Internals.get();
         // 내부 클래스는 마인크래프트 버전마다 바뀔 수 있다 — 맞지 않는 서버에서는 NoSuchMethodError 대신 이유가 분명한 오류로 켜지지 않는다
-        internals.requireMinecraft("1.21.1");
+        internals.requireMinecraft(org.domi.furnace.api.GameVersion.MINECRAFT);
         server().events().register(this, this);
         server().commands().register(this, "calm", (sender, args) -> calmNearby(sender));
         server().commands().register(this, "lightlevel", (sender, args) -> lightLevel(sender));

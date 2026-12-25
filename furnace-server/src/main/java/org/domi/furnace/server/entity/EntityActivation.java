@@ -48,7 +48,7 @@ public final class EntityActivation {
 
     /** Paper ActivationRange.initializeEntityActivationType. Entity 생성 때 한 번. */
     static byte typeOf(Entity e) {
-        if (e instanceof WaterAnimal) return WATER;
+        if (e instanceof WaterAnimal || e instanceof AgeableWaterCreature) return WATER;
         if (e instanceof Villager) return VILLAGER;
         if (e instanceof FlyingMob && e instanceof Enemy) return FLYING_MONSTER;
         if (e instanceof Raider) return RAIDER;
@@ -203,7 +203,7 @@ public final class EntityActivation {
         if (!e.onGround() || e.vx() * e.vx() + e.vz() * e.vz() > 9.999999747378752E-6D) return 100;
         if (!(e instanceof AbstractArrow arrow)) {
             if (!e.onGround() && !(e instanceof FlyingMob)) return 10;   // 위에서 이미 걸러져 닿지 않는다(Paper 와 같음)
-        } else if (!arrow.inGround) {
+        } else if (!arrow.inGround()) {
             return 1;
         }
         if (e instanceof LivingEntity living) {

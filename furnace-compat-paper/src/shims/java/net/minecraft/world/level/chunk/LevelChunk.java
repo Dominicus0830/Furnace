@@ -330,7 +330,10 @@ class LevelChunk {
     /** 바닐라 getFluidTicks: 이 청크의 유체 예약 틱(위와 같다). */
     public net.minecraft.world.ticks.TickContainerAccess<net.minecraft.world.level.material.Fluid> getFluidTicks() { return furnaceFluidTicks(); }
 
-    public ChunkAccess.TicksToSave getTicksForSerialization() { return new ChunkAccess.TicksToSave(furnaceBlockTicks(), furnaceFluidTicks()); }
+    /** 저장할 예약 틱. gameTime 은 남은 틱 수를 세는 기준 시각이다. */
+    public ChunkAccess.PackedTicks getTicksForSerialization(long gameTime) {
+        return new ChunkAccess.PackedTicks(furnaceBlockTicks().pack(gameTime), furnaceFluidTicks().pack(gameTime));
+    }
 
     private net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block> furnaceBlockTicks() {
         var t = furnaceBlockTicks;

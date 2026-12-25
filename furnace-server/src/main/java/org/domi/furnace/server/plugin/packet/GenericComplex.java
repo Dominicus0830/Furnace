@@ -68,7 +68,8 @@ final class GenericComplex {
                     .f("override_limiter", BOOL).f("x", F64).f("y", F64).f("z", F64)
                     .f("x_dist", F32).f("y_dist", F32).f("z_dist", F32).f("max_speed", F32).f("count", I32)
                     .f("particle", particle(c)).build();
-            case "explode" -> explode(c, d);
+            // TODO(1.21.3 통신 묶음): 새 모양(center·knockback·입자 하나·소리) 손 코덱
+            case "explode", "move_minecart_along_track" -> throw new GenericCodec.Unsupported("the 1.21.3 wire has no hand codec yet");
             case "light_update" -> new Seq().f("x", VARINT).f("z", VARINT).f("light_data", LIGHT_DATA).build();
             case "level_chunk_with_light" -> new Seq().f("x", I32).f("z", I32).f("chunk_data", chunkData()).f("light_data", LIGHT_DATA).build();
             case "commands" -> commands();
@@ -78,8 +79,9 @@ final class GenericComplex {
                             List.of(GenericHand.string(256), I64, I64, GenericHand.limitedList(GenericHand.MESSAGE_SIGNATURE_PACKED, 20))))
                     .f("unsigned_content", GenericCodec.optional(TEXT, false)).f("filter_mask", FILTER_MASK)
                     .f("chat_type", GenericHand.CHAT_TYPE_BOUND).build();
-            case "update_recipes" -> new Seq().f("recipes", recipes(c)).build();
-            case "recipe" -> recipeBook();
+            // TODO(1.21.3 레시피 묶음): 레시피 표시(RecipeDisplay) 코덱
+            case "update_recipes", "recipe_book_add", "recipe_book_remove", "recipe_book_settings", "place_ghost_recipe" ->
+                    throw new GenericCodec.Unsupported("the 1.21.3 recipe display wire has no hand codec yet");
             case "update_advancements" -> new Seq()
                     .f("reset", BOOL).f("added", GenericCodec.list(advancement(c), false))
                     .f("removed", GenericCodec.list(IDENTIFIER, true)).f("progress", distinctBy(PROGRESS, "id", true)).build();
@@ -217,7 +219,7 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 폭발
 
-    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.1.txt. */
+    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.3.txt. */
     private static final class ClientRegistries {
         static final Set<String> NAMES = load();
 

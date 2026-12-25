@@ -25,7 +25,7 @@ import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.io.Types;
-import org.domi.furnace.server.net.protocol.play.RecipeBookUpdate;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.UpdateRecipes;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.recipe.CraftingInput;
@@ -380,7 +380,7 @@ class PluginRecipeApiTest {
 
         reg.remove("minecraft:stick");
         var after = sent(ch);
-        assertEquals(List.of(RecipeBookUpdate.ID, UpdateRecipes.ID), after.stream().map(Sent::id).toList(), "잊게 한 뒤 목록을 보낸다");
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_RECIPE_BOOK_REMOVE, UpdateRecipes.ID), after.stream().map(Sent::id).toList(), "잊게 한 뒤 목록을 보낸다");
         assertFalse(p.recipeBook().contains(ResourceId.parse("minecraft:stick")));
         reg.remove("minecraft:stone_pickaxe");   // 모르던 레시피는 레시피 북 패킷 없이 목록만
         assertEquals(List.of(UpdateRecipes.ID), sent(ch).stream().map(Sent::id).toList());

@@ -185,7 +185,9 @@ class NmsVillagersTest {
         paintings.holders().forEach(h -> pids.add(h.key().location().toString()));
         assertEquals(regs.entries("minecraft:painting_variant"), pids);
         var kebab = paintings.get(ResourceLocation.parse("minecraft:kebab"));
-        assertEquals(new net.minecraft.world.entity.decoration.PaintingVariant(1, 1, ResourceLocation.parse("minecraft:kebab")), kebab);
+        assertEquals("1x1 minecraft:kebab", kebab.width() + "x" + kebab.height() + " " + kebab.assetId());
+        // 1.21.2: 제목·작가가 그림 종류에 붙는다(painting.minecraft.kebab.title/author)
+        assertTrue(kebab.title().isPresent() && kebab.author().isPresent());
         var fighters = paintings.get(ResourceLocation.parse("minecraft:fighters"));
         assertEquals(4 * 2, fighters.area());
         assertEquals("minecraft:woods", EntityDataBridge.toApi("wolf_variant", wolves.wrapAsHolder(woods), "test"));

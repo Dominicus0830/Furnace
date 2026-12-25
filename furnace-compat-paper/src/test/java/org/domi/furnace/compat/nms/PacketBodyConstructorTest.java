@@ -50,26 +50,4 @@ class PacketBodyConstructorTest {
         c.setAccessible(true);
         assertThrows(java.lang.reflect.InvocationTargetException.class, () -> c.newInstance(buf));
     }
-
-    @Test
-    void teleportEntityFromBuffer() throws Exception {   // 홀로그램 플러그인이 순간이동 패킷을 이렇게 만든다(손 타입 패킷)
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeVarInt(42);
-        buf.writeDouble(1.5);
-        buf.writeDouble(-60.25);
-        buf.writeDouble(3.0);
-        buf.writeByte(64);
-        buf.writeByte(-32);
-        buf.writeBoolean(true);
-        var c = net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket.class.getDeclaredConstructor(FriendlyByteBuf.class);
-        c.setAccessible(true);
-        var p = c.newInstance(buf);
-        assertEquals(42, p.getId());
-        assertEquals(1.5, p.getX());
-        assertEquals(-60.25, p.getY());
-        assertEquals((byte) 64, p.getyRot());
-        assertEquals((byte) -32, p.getxRot());
-        assertEquals(true, p.isOnGround());
-        assertEquals(0, buf.readableBytes());
-    }
 }

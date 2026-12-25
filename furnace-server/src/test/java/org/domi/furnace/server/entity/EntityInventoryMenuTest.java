@@ -314,7 +314,7 @@ class EntityInventoryMenuTest {
 
     @Test
     void horseScreenOpenBytes() {
-        assertEquals(0x23, HorseScreenOpen.ID);
+        assertEquals(0x24, HorseScreenOpen.ID);
         ByteBuf buf = Unpooled.buffer();
         new HorseScreenOpen(7, 5, 0x01020304).write(buf);
         assertEquals(7, buf.readUnsignedByte(), "창 번호는 부호 없는 바이트");

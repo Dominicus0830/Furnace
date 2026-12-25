@@ -167,7 +167,7 @@ class CommandSelectorStageTest {
             "data get entity @e[type=cow,limit=1] Pos[0]",
             "data merge entity @e[type=cow,limit=1] {Air:300s}",
             "execute store result score #x o run data get entity @e[type=cow,limit=1] Pos[0]",
-            "attribute @e[type=cow,limit=1] minecraft:generic.max_health get",
+            "attribute @e[type=cow,limit=1] minecraft:max_health get",
             "execute as @e[type=cow] run tag @s add y",
             "execute as @e[type=cow] at @s if block ~ ~-1 ~ minecraft:stone run tag @s add z",
             "execute as @e[type=cow] store result score @s px run data get entity @s Pos[0] 10",
@@ -175,7 +175,7 @@ class CommandSelectorStageTest {
             "execute as @e[type=cow] store result entity @s Air short 1 run scoreboard players get #x o",
             "execute as @e[type=cow] at @s rotated as @s run tp @s ~ ~ ~ ~ ~",
             "execute as @e[type=cow] at @s facing entity @s eyes run tag @s add f",
-            "execute as @e[type=cow] run attribute @s minecraft:generic.max_health get",
+            "execute as @e[type=cow] run attribute @s minecraft:max_health get",
     };
 
     @Test

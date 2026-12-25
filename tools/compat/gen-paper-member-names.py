@@ -3,8 +3,8 @@
 # 필드·메서드 이름만 모아 gzip 한 줄 형식 자원으로 쓴다. 리플렉션으로 멤버를 찾다 못 찾았을 때 "Paper 에도 없는 이름"(예: 1.21.1 에는 MinecraftServer.nextTickTime 이
 # 없고 nextTickTimeNanos 만 있다)이면 경고하지 않으려고 쓴다 — 내용은 이름뿐이라 바닐라 코드·데이터는 들어 있지 않다.
 #
-# 사용(저장소 루트에서): python3 -I tools/compat/gen-paper-member-names.py <paper-1.21.1.jar> [호환 클래스 폴더]
-#   <paper-1.21.1.jar> = PaperMC paperclip 을 한 번 돌려 만들어지는 versions/1.21.1/paper-1.21.1.jar(Mojang 이름).
+# 사용(저장소 루트에서): python3 -I tools/compat/gen-paper-member-names.py <paper-1.21.3.jar> [호환 클래스 폴더]
+#   <paper-1.21.3.jar> = PaperMC paperclip 을 한 번 돌려 만들어지는 versions/1.21.3/paper-1.21.3.jar(Mojang 이름).
 #   [호환 클래스 폴더] 기본 = furnace-compat-paper/build/classes/java/main(먼저 :furnace-compat-paper:compileJava).
 # 줄 형식: 클래스(내부 이름) TAB 상위 클래스 TAB 인터페이스(쉼표) TAB 필드(쉼표) TAB 메서드(쉼표) — 이름이 같은 오버로드는 한 번.
 import gzip
@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 
-OUT = 'furnace-compat-paper/src/main/resources/furnace-compat-nms/paper-1.21.1-members.txt.gz'
+OUT = 'furnace-compat-paper/src/main/resources/furnace-compat-nms/paper-1.21.3-members.txt.gz'
 
 jar = sys.argv[1]
 classes_dir = sys.argv[2] if len(sys.argv) > 2 else 'furnace-compat-paper/build/classes/java/main'

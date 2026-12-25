@@ -12,7 +12,7 @@ class MovePacketsTest {
     @Test
     void moveEntityPos_writesDeltas() {
         MoveEntityPos p = new MoveEntityPos(5, (short) 100, (short) 0, (short) -50, true);
-        assertEquals(0x2E, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_MOVE_ENTITY_POS, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));
@@ -24,20 +24,25 @@ class MovePacketsTest {
     }
 
     @Test
-    void teleportEntity_writesAbsolute() {
-        TeleportEntity p = new TeleportEntity(5, 10.0, -60.0, 20.0, 90f, 0f, true);
-        assertEquals(0x70, p.id());
+    void entityPositionSync_writesAbsolute() {
+        EntityPositionSync p = new EntityPositionSync(5, 10.0, -60.0, 20.0, 0.25, 0.0, -0.5, 90f, 0f, true);
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_ENTITY_POSITION_SYNC, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));
-        assertEquals(10.0, buf.readDouble());
+        double[] want = {10.0, -60.0, 20.0, 0.25, 0.0, -0.5};
+        for (double v : want) assertEquals(v, buf.readDouble());
+        assertEquals(90f, buf.readFloat());
+        assertEquals(0f, buf.readFloat());
+        assertTrue(buf.readBoolean());
+        assertEquals(0, buf.readableBytes());
         buf.release();
     }
 
     @Test
     void unloadChunk_writesPackedLong() {
         UnloadChunk p = new UnloadChunk(3, -5);
-        assertEquals(0x21, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_FORGET_LEVEL_CHUNK, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         long packed = buf.readLong();
@@ -48,8 +53,8 @@ class MovePacketsTest {
 
     @Test
     void headRotation_andRotOnly_ids() {
-        assertEquals(0x48, new SetHeadRotation(5, 0f).id());
-        assertEquals(0x30, new MoveEntityRot(5, 0f, 0f, true).id());
-        assertEquals(0x2F, new MoveEntityPosRot(5, (short)1,(short)1,(short)1, 0f,0f, true).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_ROTATE_HEAD, new SetHeadRotation(5, 0f).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_MOVE_ENTITY_ROT, new MoveEntityRot(5, 0f, 0f, true).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_MOVE_ENTITY_POS_ROT, new MoveEntityPosRot(5, (short)1,(short)1,(short)1, 0f,0f, true).id());
     }
 }

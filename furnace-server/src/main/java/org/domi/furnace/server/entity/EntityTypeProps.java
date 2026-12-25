@@ -1,4 +1,4 @@
-// 엔티티 종류별 바닐라 생성자 고정 값(크기·추적·면역 블록·붙는 점) — entities/type_props_1.21.1.txt(ExportEntityTypeProps) 에서 읽는다. 호환 계층의 EntityType 값.
+// 엔티티 종류별 바닐라 생성자 고정 값(크기·추적·면역 블록·붙는 점) — entities/type_props_1.21.3.txt(ExportEntityTypeProps) 에서 읽는다. 호환 계층의 EntityType 값.
 package org.domi.furnace.server.entity;
 
 import java.io.IOException;

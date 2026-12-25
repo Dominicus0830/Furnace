@@ -180,6 +180,19 @@ final class ShimSpec {
     }
 
     /**
+     * 종류 표 때문에 붙인 FRESH 생성자 가운데 바닐라에 없는 것을 뺀다. 1.21.3 의 배·뗏목은 {@code (EntityType, Level, Supplier)} 만 있다.
+     * declares: 클래스(내부 이름)가 {@code (EntityType, Level)} 생성자를 스스로 선언하는지.
+     */
+    void dropMissingFresh(java.util.function.Predicate<String> declares) {
+        for (Cls c : List.copyOf(classes.values())) {
+            boolean fresh = c.members().stream().anyMatch(m -> m.body() == Body.FRESH);
+            if (!fresh || declares.test(c.name().replace('.', '/'))) continue;
+            List<Member> rest = c.members().stream().filter(m -> m.body() != Body.FRESH).toList();
+            classes.put(c.name(), new Cls(c.name(), c.owner(), rest, c.file(), c.line(), c.ref()));
+        }
+    }
+
+    /**
      * 엔티티 종류 클래스의 상위 사슬({@code Entity} 까지, 추상 클래스 포함)에도 바닐라 생성자 {@code (EntityType, Level)} 를 FRESH 로 붙인다(2026-12-21).
      * 바닐라·Paper 의 하위 생성자는 {@code super(type, level)}·{@code this(type, level)} 로 이 생성자를 거쳐 {@code Entity(EntityType, Level)} 까지 간다 —
      * 이 생성자가 없으면 그 사슬을 거치는 생성자(투사체·수레·몹의 다른 모양 생성자)와 그것을 부르는 Paper 몸통이 모두 막힌다. FRESH 는 표지를 실어

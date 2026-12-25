@@ -2,10 +2,20 @@
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Salmon")
 public class Salmon extends AbstractSchoolingFish {
+    public static final int DATA_TYPE = EntityDataIds.Salmon_DATA_TYPE;
+
     public Salmon(ChunkLevel level, int id) { super(EntityType.SALMON, level, id); }
+
+    // TODO(1.21.3 엔티티 묶음): 크기 변종(small·medium·large) — 뽑기, 몸 크기, 저장, 양동이
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_TYPE, SetEntityData.SERIALIZER_STRING, "medium");
+    }
 
     @Override public int getMaxSchoolSize() { return 5; }
 

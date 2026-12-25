@@ -1,5 +1,5 @@
 // 블록 아이템 표(바닐라 BlockItem 계열): 아이템 → 설치 방식·블록(·벽 블록·부착 방향), 블록 → asItem.
-// 자원: items/itemblocks_1.21.1.txt (tools/vanilla-data/ExportItemBlocks.java).
+// 자원: items/itemblocks_1.21.3.txt (tools/vanilla-data/ExportItemBlocks.java).
 package org.domi.furnace.server.block;
 
 import org.domi.furnace.api.GameVersion;

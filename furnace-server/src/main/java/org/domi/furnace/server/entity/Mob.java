@@ -471,8 +471,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         } else if (isArmorItem(cand)) {
             if (ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
             if (!isArmorItem(cur)) return true;
-            double d = armorValue(candidate, "minecraft:generic.armor") - armorValue(existing, "minecraft:generic.armor");
-            if (d == 0.0) d = armorValue(candidate, "minecraft:generic.armor_toughness") - armorValue(existing, "minecraft:generic.armor_toughness");
+            double d = armorValue(candidate, "minecraft:armor") - armorValue(existing, "minecraft:armor");
+            if (d == 0.0) d = armorValue(candidate, "minecraft:armor_toughness") - armorValue(existing, "minecraft:armor_toughness");
             return d != 0.0 ? d > 0.0 : canReplaceEqualItem(candidate, existing);
         } else if (isDiggerItem(cand)) {
             if (org.domi.furnace.server.block.BlockItems.entry(existing.itemId()) != null) return true;

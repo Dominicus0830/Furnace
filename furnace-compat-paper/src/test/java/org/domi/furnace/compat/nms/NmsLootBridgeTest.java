@@ -58,7 +58,7 @@ class NmsLootBridgeTest {
     void stop() { if (server != null) server.close(); }
 
     /** damage_source·block_entity 를 허용하는 시험용 집합(필수는 origin 뿐). */
-    static final net.minecraft.world.level.storage.loot.parameters.LootContextParamSet WITH_DAMAGE = net.minecraft.world.level.storage.loot.parameters.LootContextParamSet.builder()
+    static final net.minecraft.util.context.ContextKeySet WITH_DAMAGE = new net.minecraft.util.context.ContextKeySet.Builder()
             .required(LootContextParams.ORIGIN).optional(LootContextParams.DAMAGE_SOURCE).optional(LootContextParams.BLOCK_ENTITY).build();
 
     private LootParams.Builder chest() {

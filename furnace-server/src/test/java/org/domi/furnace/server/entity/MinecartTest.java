@@ -159,7 +159,7 @@ class MinecartTest {
         p.teleporter(t -> {});
         assertTrue(m.interact(p, 0));
         assertSame(m, p.vehicle());
-        p.setPlayerInput(0.0F, 1.0F, false, false);
+        p.setClientInput(1);
         tick(m);
         // 가정: 서버 플레이어 속도 = 앞 입력 0.98 × 공중 속도 0.02 × 0.91 (yaw 0 → +z). 수레가 거의 멈췄으면 그 0.1 배를 더한다.
         double pz = 1.0F * 0.98F * 0.02F * 0.91F;

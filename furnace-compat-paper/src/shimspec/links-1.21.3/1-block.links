@@ -1,0 +1,25 @@
+#furnace-links 1 1.21.3 area=1
+# 손 줄(2026-12-22): 블록 클래스의 모양 메서드는 상태가 가진 서버 모양으로 답한다(NmsBlockShapes).
+class net.minecraft.world.level.block.AmethystClusterBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+class net.minecraft.world.level.block.BigDripleafBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+class net.minecraft.world.level.block.FireBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+class net.minecraft.world.level.block.MultifaceBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+class net.minecraft.world.level.block.PipeBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+class net.minecraft.world.level.block.RedStoneWireBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+class net.minecraft.world.level.block.VineBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+class net.minecraft.world.level.block.CrossCollisionBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+  getCollisionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.collision api via=hand proof=review
+class net.minecraft.world.level.block.WallBlock
+  getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.outline api via=hand proof=review
+  getCollisionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> org.domi.furnace.compat.nms.NmsBlockShapes.collision api via=hand proof=review
+# 손 줄(2026-12-23): 깔때기 이벤트용 인벤토리(큰 상자 생성자가 껍데기라 손 다리로)
+class net.minecraft.world.level.block.entity.HopperBlockEntity
+  #a789b1f29c(Lnet/minecraft/world/Container;)Lorg/bukkit/inventory/Inventory; -> org.domi.furnace.compat.nms.NmsHoppers.inventory api via=hand proof=review

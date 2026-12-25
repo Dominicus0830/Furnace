@@ -55,12 +55,12 @@ public final class ShimEnchantmentTableProbe {
                 return null;
             });
             server.tick(2);
-            t.sendPacket(0x38, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                 Types.writeVarInt(b, 0);
                 b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                 Types.writeVarInt(b, 1);
                 b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
-                b.writeBoolean(false);
+                b.writeBoolean(false); b.writeBoolean(false);
                 Types.writeVarInt(b, 1);
             });
             server.tick(3);
@@ -104,12 +104,12 @@ public final class ShimEnchantmentTableProbe {
             server.tick(2);
             p.closeInventory();
             server.tick(2);
-            t.sendPacket(0x38, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                 Types.writeVarInt(b, 0);
                 b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                 Types.writeVarInt(b, 1);
                 b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
-                b.writeBoolean(false);
+                b.writeBoolean(false); b.writeBoolean(false);
                 Types.writeVarInt(b, 1);
             });
             server.tick(3);

@@ -2,6 +2,7 @@
 // set_passengers·move_vehicle 패킷, 플레이어 승객(회전만 받기·웅크려 내리기·조종 탈것 이동 검증), 닭 기수 좀비.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -141,7 +142,7 @@ class RidingTest {
         assertEquals(5, Types.readVarInt(b));
         assertEquals(129, Types.readVarInt(b));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x5F, SetPassengers.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_PASSENGERS, SetPassengers.ID);
         ByteBuf m = Unpooled.buffer();
         new org.domi.furnace.server.net.protocol.play.MoveVehicle(1.5, 2.5, 3.5, 90.0F, -10.0F).write(m);
         assertEquals(1.5, m.readDouble());
@@ -149,7 +150,7 @@ class RidingTest {
         assertEquals(3.5, m.readDouble());
         assertEquals(90.0F, m.readFloat());
         assertEquals(-10.0F, m.readFloat());
-        assertEquals(0x31, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
     }
 
     /** 채널에 쌓인 패킷 (id, 내용) 들. */
@@ -232,12 +233,14 @@ class RidingTest {
         p.drainPending();
         assertEquals(y, p.y(), 1e-9);
         assertEquals(45.0F, p.yaw());
-        // 입력: 탄 동안만 받는다
-        p.setPlayerInput(0.5F, 1.0F, true, false);
+        // 입력: 누른 키 비트(1 앞, 4 왼, 8 오른, 16 점프) — 마주 보는 두 키는 서로 지운다
+        p.setClientInput(1 | 4 | 8 | 16);
         assertEquals(1.0F, p.inputZza());
+        assertEquals(0.0F, p.inputXxa());
         assertTrue(p.inputJumping());
         // 웅크리면 rideTick 에서 내리고 웅크림을 푼다
-        p.setPlayerInput(0.0F, 0.0F, false, true);
+        p.setClientInput(0);
+        p.sneaking(true);
         p.rideTick();
         assertNull(p.vehicle());
         assertFalse(p.sneaking());
@@ -247,8 +250,9 @@ class RidingTest {
         assertFalse(p.canRide(c), "다시 타기 기다림");
         for (int i = 0; i < 60; i++) p.tickRiding();
         assertTrue(p.canRide(c));
-        p.setPlayerInput(1.0F, 1.0F, false, false);
-        assertEquals(0.0F, p.inputZza(), "안 탄 동안은 입력을 받지 않는다");
+        p.setClientInput(2 | 4);
+        assertEquals(-1.0F, p.inputZza(), "안 타도 누른 키는 기억한다");
+        assertEquals(1.0F, p.inputXxa(), "왼쪽이 +1");
     }
 
     @Test
@@ -270,7 +274,7 @@ class RidingTest {
         assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 20.0, -60, 0.5, 0.0F, 0.0F), "틱 시작점에서 10 블록 넘게");
         var sent = drain(ch);
         assertEquals(1, sent.size());
-        assertEquals(0x31, Types.readVarInt(sent.get(0)));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, Types.readVarInt(sent.get(0)));
         assertEquals(1.0, sent.get(0).readDouble(), 1e-9, "지금 탈것 위치로 되돌린다");
         assertTrue(VehicleMoves.invalid(Double.NaN, 0, 0, 0, 0));
     }

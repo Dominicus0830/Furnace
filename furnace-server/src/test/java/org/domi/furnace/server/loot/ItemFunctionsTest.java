@@ -124,7 +124,7 @@ class ItemFunctionsTest {
 
     @Test
     void setAttributesReplacesAndConsumesSlotRandomFirst() {
-        String fn = "{\"function\":\"minecraft:set_attributes\",\"modifiers\":[{\"id\":\"test:a\",\"attribute\":\"minecraft:generic.attack_damage\","
+        String fn = "{\"function\":\"minecraft:set_attributes\",\"modifiers\":[{\"id\":\"test:a\",\"attribute\":\"minecraft:attack_damage\","
                 + "\"operation\":\"add_value\",\"amount\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3},\"slot\":[\"mainhand\",\"offhand\",\"head\"]}]}";
         LootStack s = apply(fn, new LootStack("minecraft:iron_sword", 1), new LootParams(), 42L);
         Map<String, Object> v = map(s.get("minecraft:attribute_modifiers"));
@@ -134,20 +134,20 @@ class ItemFunctionsTest {
         float amount = 1 + r.nextFloat() * 2;   // uniform(1,3): 슬롯 뽑기 다음 난수
         assertEquals(slot, e.get("slot"));
         assertEquals((double) amount, (Double) e.get("amount"), 1e-9);
-        assertEquals("minecraft:generic.attack_damage", e.get("type"));
+        assertEquals("minecraft:attack_damage", e.get("type"));
         assertEquals("test:a", e.get("id"));
         assertEquals(1, list(v.get("modifiers")).size(), "replace 기본값 true — 칼의 기본 속성은 없어진다");
     }
 
     @Test
     void setAttributesWithoutReplaceKeepsItemDefaults() {
-        String fn = "{\"function\":\"minecraft:set_attributes\",\"replace\":false,\"modifiers\":[{\"id\":\"test:a\",\"attribute\":\"minecraft:generic.max_health\","
+        String fn = "{\"function\":\"minecraft:set_attributes\",\"replace\":false,\"modifiers\":[{\"id\":\"test:a\",\"attribute\":\"minecraft:max_health\","
                 + "\"operation\":\"add_value\",\"amount\":4,\"slot\":\"head\"}]}";
         LootStack s = apply(fn, new LootStack("minecraft:iron_sword", 1));
         List<Object> mods = list(map(s.get("minecraft:attribute_modifiers")).get("modifiers"));
         assertTrue(mods.size() >= 2, "기본 공격력·공격 속도 뒤에 붙는다: " + mods);
         assertEquals("test:a", map(mods.get(mods.size() - 1)).get("id"));
-        assertEquals("minecraft:generic.attack_damage", map(mods.get(0)).get("type"));
+        assertEquals("minecraft:attack_damage", map(mods.get(0)).get("type"));
     }
 
     // ------------------------------------------------------------------ 용기
@@ -336,7 +336,7 @@ class ItemFunctionsTest {
         LootParams p = new LootParams().with(LootParams.THIS_ENTITY, victim);
         String[][] cases = {
             {"minecraft:stick", "{\"function\":\"minecraft:set_custom_data\",\"tag\":\"{a:1b}\"}", "minecraft:custom_data"},
-            {"minecraft:iron_sword", "{\"function\":\"minecraft:set_attributes\",\"modifiers\":[{\"id\":\"t:a\",\"attribute\":\"minecraft:generic.max_health\","
+            {"minecraft:iron_sword", "{\"function\":\"minecraft:set_attributes\",\"modifiers\":[{\"id\":\"t:a\",\"attribute\":\"minecraft:max_health\","
                     + "\"operation\":\"add_value\",\"amount\":2,\"slot\":\"mainhand\"}]}", "minecraft:attribute_modifiers"},
             {"minecraft:shulker_box", "{\"function\":\"minecraft:set_contents\",\"component\":\"minecraft:container\",\"entries\":["
                     + "{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}", "minecraft:container"},
@@ -360,7 +360,7 @@ class ItemFunctionsTest {
 
     @Test
     void setAttributesReplacesSameAttributeAndIdLikeVanilla() {
-        String mod = "{\"id\":\"t:a\",\"attribute\":\"minecraft:generic.max_health\",\"operation\":\"add_value\",\"amount\":%d,\"slot\":\"head\"}";
+        String mod = "{\"id\":\"t:a\",\"attribute\":\"minecraft:max_health\",\"operation\":\"add_value\",\"amount\":%d,\"slot\":\"head\"}";
         String fn = "{\"function\":\"minecraft:set_attributes\",\"replace\":false,\"modifiers\":[" + String.format(mod, 1) + "," + String.format(mod, 5) + "]}";
         LootStack s = apply(fn, new LootStack("minecraft:stick", 1));
         List<Object> mods = list(map(s.get("minecraft:attribute_modifiers")).get("modifiers"));

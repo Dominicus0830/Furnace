@@ -161,7 +161,7 @@ final class CommonNamedFields {
         throw new IllegalArgumentException(e.type().name() + " cannot hold a leash");
     }
 
-    /** 속성 목록 ↔ 쉼표로 이은 이름("minecraft:generic.max_health,…"). */
+    /** 속성 목록 ↔ 쉼표로 이은 이름("minecraft:max_health,…"). */
     static String names(java.util.List<org.domi.furnace.server.attribute.Attribute> attributes) {
         return join(attributes.stream().map(org.domi.furnace.server.attribute.Attribute::name).toList());
     }

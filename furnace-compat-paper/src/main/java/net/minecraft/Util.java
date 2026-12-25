@@ -34,9 +34,9 @@ public class Util {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Util.class);
     /** 바닐라 BACKGROUND_EXECUTOR("Main", -1): Paper 는 일꾼 수를 {@code Paper.WorkerThreadCount} 로 고른다. 클래스를 처음 건드릴 때 만든다(데몬 스레드). */
-    private static final java.util.concurrent.ExecutorService BACKGROUND_EXECUTOR = makeExecutor("Main", -1);
-    private static final java.util.concurrent.ExecutorService IO_POOL = makeIoExecutor("IO-Worker-", false);
-    private static final java.util.concurrent.ExecutorService DOWNLOAD_POOL = makeIoExecutor("Download-", true);
+    private static final TracingExecutor BACKGROUND_EXECUTOR = makeExecutor("Main", -1);
+    private static final TracingExecutor IO_POOL = makeIoExecutor("IO-Worker-", false);
+    private static final TracingExecutor DOWNLOAD_POOL = makeIoExecutor("Download-", true);
     /** Paper PROFILE_EXECUTOR: 프로필 조회 일꾼 두 개. 처음 맡길 때 스레드가 생기고, 서버가 꺼질 때 붙잡지 않게 데몬이다(Paper 는 프로세스를 강제로 끝낸다). */
     public static final java.util.concurrent.ExecutorService PROFILE_EXECUTOR = java.util.concurrent.Executors.newFixedThreadPool(2, new java.util.concurrent.ThreadFactory() {
         private final java.util.concurrent.atomic.AtomicInteger count = new java.util.concurrent.atomic.AtomicInteger();
@@ -244,31 +244,20 @@ public class Util {
 
     // ---- 실행기(바닐라·Paper 바이트코드)
 
-    public static java.util.concurrent.ExecutorService backgroundExecutor() { return BACKGROUND_EXECUTOR; }
+    public static TracingExecutor backgroundExecutor() { return BACKGROUND_EXECUTOR; }
 
-    public static java.util.concurrent.ExecutorService ioPool() { return IO_POOL; }
+    public static TracingExecutor ioPool() { return IO_POOL; }
 
-    public static java.util.concurrent.ExecutorService nonCriticalIoPool() { return DOWNLOAD_POOL; }
+    public static TracingExecutor nonCriticalIoPool() { return DOWNLOAD_POOL; }
 
     /** 바닐라: 백그라운드와 IO 실행기만 끈다(3초 기다린 뒤 shutdownNow). */
     public static void shutdownExecutors() {
-        shutdownExecutor(BACKGROUND_EXECUTOR);
-        shutdownExecutor(IO_POOL);
-    }
-
-    private static void shutdownExecutor(java.util.concurrent.ExecutorService service) {
-        service.shutdown();
-        boolean done;
-        try {
-            done = service.awaitTermination(3L, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            done = false;
-        }
-        if (!done) service.shutdownNow();
+        BACKGROUND_EXECUTOR.shutdownAndAwait(3L, java.util.concurrent.TimeUnit.SECONDS);
+        IO_POOL.shutdownAndAwait(3L, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Paper makeExecutor: 일꾼 수 = min(8, 코어/2 에서 정한 값), {@code Paper.WorkerThreadCount} 가 덮는다, 0 이하면 호출 스레드에서 바로 돌린다. */
-    private static java.util.concurrent.ExecutorService makeExecutor(String name, int priority) {
+    private static TracingExecutor makeExecutor(String name, int priority) {
         int cores = Runtime.getRuntime().availableProcessors() / 2;
         int threads;
         if (cores <= 4) threads = cores <= 2 ? 1 : 2;
@@ -276,9 +265,9 @@ public class Util {
         else threads = cores * 2 / 3;
         threads = Math.min(8, threads);
         threads = Integer.getInteger("Paper.WorkerThreadCount", threads);
-        if (threads <= 0) return com.google.common.util.concurrent.MoreExecutors.newDirectExecutorService();
+        if (threads <= 0) return new TracingExecutor(com.google.common.util.concurrent.MoreExecutors.newDirectExecutorService());
         java.util.concurrent.atomic.AtomicInteger ids = new java.util.concurrent.atomic.AtomicInteger(1);
-        return new java.util.concurrent.ThreadPoolExecutor(threads, threads, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+        return new TracingExecutor(new java.util.concurrent.ThreadPoolExecutor(threads, threads, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
                 new java.util.concurrent.LinkedBlockingQueue<>(), r -> {
                     // Paper ServerWorkerThread: "Worker-<이름>-<번호>", 우선순위 5+priority, 데몬
                     Thread t = new Thread(r, "Worker-" + name + "-" + ids.getAndIncrement());
@@ -286,18 +275,18 @@ public class Util {
                     t.setDaemon(true);
                     t.setUncaughtExceptionHandler(Util::onThreadException);
                     return t;
-                });
+                }));
     }
 
-    private static java.util.concurrent.ExecutorService makeIoExecutor(String prefix, boolean daemon) {
+    private static TracingExecutor makeIoExecutor(String prefix, boolean daemon) {
         java.util.concurrent.atomic.AtomicInteger ids = new java.util.concurrent.atomic.AtomicInteger(1);
-        return java.util.concurrent.Executors.newCachedThreadPool(r -> {
+        return new TracingExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r);
             t.setName(prefix + ids.getAndIncrement());
             t.setDaemon(daemon);
             t.setUncaughtExceptionHandler(Util::onThreadException);
             return t;
-        });
+        }));
     }
 
     /**

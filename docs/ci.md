@@ -234,6 +234,16 @@ PR 은 서버 시험 약 5,200개 중 **이 변경이 실제로 실행되는 시
 - 기준 브랜치 이름은 `coverage-tests`·`coverage` 작업의 `if` 에도 들어 있다(env 를 `if` 에서 못 써서 하드코딩). 기준 브랜치를 바꾸면 ci.yml 의 `on.push.branches`·`BASE_BRANCH` 와 이 두 `if` 를 같이 바꾼다.
 - 이 표가 줄 커버리지로 A19-03 의 "이름 참조 근사"를 대체한다. 기준 브랜치 첫 실행 뒤 표를 보고 다음 시험 대상(`block/types`·`entity/ai`·`command/builtin`)을 정한다.
 
+## 새 판 가지 `ver/<MC>` (2026-12-25)
+
+새 마크 판은 `ver/1.21.3` 같은 가지에서 만든다(설계: `docs/roadmap/version-upgrade-tooling-2026-12-24.md`). 기준 브랜치는 그대로 1.21.1 이고, 이 절의 장치는 목록 파일이 없는 그 브랜치에서는 아무 일도 하지 않는다.
+
+- PR 은 `ver/<MC>` 를 향해 연다. 그 가지가 캐시·영향 표의 기준(`BASE_BRANCH`)이 된다. 영향 표가 없으면 전체 시험을 돈다. 병합 열차와 라벨 `runner-train` 은 기준 브랜치용이라 여기서는 쓰지 않는다.
+- **아직 실패하는 시험은 목록에 적고 줄여 간다.** `tools/ci/known-failures/<모듈>/<묶음>.txt`, 한 줄에 `완전한.클래스#시험이름`. 시험은 하나도 건너뛰지 않고 모두 돈다. 목록에 없는 시험이 실패하거나 목록의 시험이 통과하면(줄을 안 지웠으면) 실패한다. 묶음마다 제 파일만 고친다. 도구는 `tools/ci/known-failures.py`(`list <모듈>` 은 지금 실패하는 것, `count` 는 남은 수).
+- 같은 뜻의 파일이 둘 더 있다: `tools/mcup/ledger/REMAINING`(이식 장부의 남은 일 상한), `furnace-compat-paper/src/shimspec/shell-refs-pending-<판>.txt`(손 코드가 부르는데 아직 던지는 멤버).
+- **초록이 "완성"이라는 뜻이 아니다.** 세 가지가 모두 비어야 그 판을 공개할 수 있다.
+- 1.21.1 에 넣은 고침은 기준 브랜치에 병합한 뒤 `git merge` 로 `ver/<MC>` 에 올린다. 반대로는 합치지 않는다.
+
 ## 태그 (2026-11-16)
 - 태그를 올리면 `.github/workflows/tag-check.yml` 이 이름 형식을 검사한다(`tools/release/furnace-tag.sh check`). 시험 조각은 태그에서 돌지 않는다 — base·ms 태그는 기준 브랜치 `test` 가 이미 초록인 커밋에 찍는다. 규칙: `docs/ops/version-tags.md`.
 - 서버 fatJar 의 `Implementation-Version` 은 가장 가까운 판 태그 `<MC>` 에서 만든다(없으면 `dev+<해시>`). 태그를 읽으려면 `git describe` 가 되어야 하므로 버전이 중요한 빌드(판 완성)는 `fetch-depth: 0` 로 받는다. 얕은 복제 CI 에서는 `dev+<해시>` 가 되어도 시험·빌드에는 영향이 없다.

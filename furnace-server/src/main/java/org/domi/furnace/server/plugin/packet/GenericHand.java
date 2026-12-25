@@ -62,9 +62,12 @@ final class GenericHand {
                             GenericCodec.shape(List.of("entity", "to_anchor"), List.of(VARINT, c.fieldNode(d, "toAnchor")), null)), false))
                     .build();
             case "c:player_position" -> new Seq()
-                    .f("x", F64).f("y", F64).f("z", F64).f("y_rot", F32).f("x_rot", F32)
-                    .f("relative_arguments", flagSet(c.constants(d, "relativeArguments", true)))
-                    .f("id", VARINT).build();
+                    .f("id", VARINT).f("x", F64).f("y", F64).f("z", F64).f("delta_x", F64).f("delta_y", F64).f("delta_z", F64)
+                    .f("y_rot", F32).f("x_rot", F32)
+                    .f("relatives", flagSet(c.constants(d, "relatives", true))).build();
+            case "c:entity_position_sync" -> new Seq()
+                    .f("id", VARINT).f("x", F64).f("y", F64).f("z", F64).f("delta_x", F64).f("delta_y", F64).f("delta_z", F64)
+                    .f("y_rot", F32).f("x_rot", F32).f("on_ground", BOOL).build();
             case "c:move_entity_pos" -> new Seq()
                     .f("entity_id", VARINT).f("xa", I16).f("ya", I16).f("za", I16).f("on_ground", BOOL).build();
             case "c:move_entity_pos_rot" -> new Seq()
@@ -90,7 +93,7 @@ final class GenericHand {
             // ---------------------------------------------------------- serverbound
             case "s:player_abilities" -> new Seq().flags(null, "is_flying").build();   // 비트 2 만 쓴다
             case "s:player_input" -> new Seq()
-                    .f("xxa", F32).f("zza", F32).flags("is_jumping", "is_shift_key_down").build();
+                    .flags("forward", "backward", "left", "right", "jump", "shift", "sprint").build();
             case "s:seen_advancements" -> seenAdvancements(c, d);
             case "s:set_command_block" -> new Seq()
                     .f("pos", BLOCK_POS).f("command", STRING).f("mode", c.fieldNode(d, "mode"))
@@ -102,7 +105,7 @@ final class GenericHand {
                     .f("integrity", F32).f("seed", VARLONG)
                     .flags("ignore_entities", "show_air", "show_bounding_box").build();
             case "s:container_click" -> new Seq()    // 바뀐 칸 목록이 들고 있는 아이템보다 먼저 나간다
-                    .f("container_id", I8_INT).f("state_id", VARINT).f("slot_num", I16_INT).f("button_num", I8_INT)
+                    .f("container_id", VARINT).f("state_id", VARINT).f("slot_num", I16_INT).f("button_num", I8_INT)
                     .f("click_type", c.fieldNode(d, "clickType"))
                     .f("changed_slots", changedSlots(c)).f("carried_item", c.itemStack()).build();
             default -> GenericComplex.compile(c, d);   // E5: 입자·청크·빛·명령 트리·레시피·발전 과제·태그·서명 채팅·상인 거래·번들 구분자
@@ -193,10 +196,10 @@ final class GenericHand {
         o.writeByte(p.z());
     });
 
-    /** enum 집합을 비트로(i 번째 상수 = 비트 1 &lt;&lt; i, u8). 값은 상수 이름 목록(읽을 때 비트 순서). */
+    /** enum 집합을 비트로(i 번째 상수 = 비트 1 &lt;&lt; i, i32). 값은 상수 이름 목록(읽을 때 비트 순서). */
     private static Node flagSet(List<String> constants) {
         return node(List.class, b -> {
-            int v = b.readUnsignedByte();
+            int v = b.readInt();
             List<String> l = new ArrayList<>();
             for (int i = 0; i < constants.size(); i++) if ((v & (1 << i)) != 0) l.add(constants.get(i));
             return Collections.unmodifiableList(l);
@@ -208,7 +211,7 @@ final class GenericHand {
                 if ((bits & (1 << i)) != 0) throw new IllegalArgumentException("the same constant appears twice: " + x);
                 bits |= 1 << i;
             }
-            o.writeByte(bits);
+            o.writeInt(bits);
         });
     }
 

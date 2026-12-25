@@ -211,8 +211,8 @@ public final class ShimAttributeLeashProbe {
             check(out, "settled", List.of(), names(map.getAttributesToUpdate()));
             var health = map.getInstance(Attributes.MAX_HEALTH);
             call(health, "setDirty");
-            check(out, "marked", List.of("minecraft:generic.max_health"), names(map.getAttributesToUpdate()));
-            check(out, "marked to sync", List.of("minecraft:generic.max_health"), names(map.getAttributesToSync()));
+            check(out, "marked", List.of("minecraft:max_health"), names(map.getAttributesToUpdate()));
+            check(out, "marked to sync", List.of("minecraft:max_health"), names(map.getAttributesToSync()));
             map.getAttributesToSync().clear();
             check(out, "cleared", 0, map.getAttributesToSync().size());
             check(out, "update list stays", 1, map.getAttributesToUpdate().size());
@@ -244,7 +244,7 @@ public final class ShimAttributeLeashProbe {
 
     private static boolean dirty(ServerPlayer sp) {
         call(sp.getAttribute(Attributes.LUCK), "setDirty");
-        return names(sp.getAttributes().getAttributesToUpdate()).contains("minecraft:generic.luck");
+        return names(sp.getAttributes().getAttributesToUpdate()).contains("minecraft:luck");
     }
 
     private static void effects(List<String> out) {

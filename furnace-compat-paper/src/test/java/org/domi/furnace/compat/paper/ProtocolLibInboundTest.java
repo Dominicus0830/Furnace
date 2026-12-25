@@ -259,7 +259,7 @@ class ProtocolLibInboundTest {
                 assertEquals(List.of("injected", "inject"), commands(got), "넣은 것이 먼저, 원래 것도 한 번: " + got);
 
                 got.clear();
-                tp.sendPacketNoWait(0x06, b -> {   // 채팅 "swap"
+                tp.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, b -> {   // 채팅 "swap"
                     org.domi.furnace.server.net.io.Types.writeString(b, "swap");
                     b.writeLong(System.currentTimeMillis());
                     b.writeLong(0L);
@@ -267,7 +267,7 @@ class ProtocolLibInboundTest {
                     org.domi.furnace.server.net.io.Types.writeVarInt(b, 0);
                     b.writeBytes(new byte[3]);
                 });
-                tp.sendPacketNoWait(0x04, b -> org.domi.furnace.server.net.io.Types.writeString(b, "after"));
+                tp.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> org.domi.furnace.server.net.io.Types.writeString(b, "after"));
                 tp.sync();
                 assertEquals(List.of("swapped", "after"), commands(got), "다른 종류로 바꾼 것이 뒤이어 온 패킷보다 먼저: " + got);
 

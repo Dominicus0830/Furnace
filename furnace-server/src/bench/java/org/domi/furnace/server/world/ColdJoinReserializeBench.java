@@ -42,8 +42,8 @@ class ColdJoinReserializeBench {
         int reps = Integer.getInteger("furnace.bench.reps", 3);
         long seed = Long.getLong("furnace.bench.seed", 20261112L);
         int cores = Runtime.getRuntime().availableProcessors();
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet regs = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        RegistrySet regs = RegistrySet.load("registries/1.21.3.txt");
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(regs));
         // 같은 땅을 여러 실행(전/후 커밋)이 쓰게 -Dfurnace.bench.dir 로 고정할 수 있다 — 없으면 만든다. 실행마다 그 사본에서 시작한다.
         String fixed = System.getProperty("furnace.bench.dir", "");

@@ -82,7 +82,7 @@ class LazySnapshotIdentityTest {
             case "minecraft:fireworks" -> m("flight_duration", v % 3, "explosions", List.of(m("shape", "star", "colors", List.of(v))));
             case "minecraft:profile" -> "Notch";
             case "minecraft:can_break" -> m("blocks", v % 2 == 0 ? "stone" : "#minecraft:logs");
-            case "minecraft:attribute_modifiers" -> List.of(m("type", "generic.armor", "id", "a:b" + v, "amount", 2.5 + v, "operation", "add_multiplied_base"));
+            case "minecraft:attribute_modifiers" -> List.of(m("type", "armor", "id", "a:b" + v, "amount", 2.5 + v, "operation", "add_multiplied_base"));
             case "minecraft:container" -> List.of(m("slot", v % 27, "item", m("id", "stone", "count", 1 + v % 64)));
             case "minecraft:creative_slot_lock", "minecraft:intangible_projectile", "minecraft:hide_tooltip" -> m();
             case "minecraft:map_id" -> v;

@@ -41,7 +41,7 @@ class NmsParticlesTest {
     @Test
     void registryFollowsTheServerOrder() {
         var want = Furnace.server().gameRegistries().builtIn("minecraft:particle_type");
-        assertEquals(109, want.size());
+        assertEquals(111, want.size());
         assertEquals(want.size(), BuiltInRegistries.PARTICLE_TYPE.size());
         for (int i = 0; i < want.size(); i++) {
             assertEquals(want.get(i), BuiltInRegistries.PARTICLE_TYPE.getKey(BuiltInRegistries.PARTICLE_TYPE.byId(i)).toString(), "번호 " + i);

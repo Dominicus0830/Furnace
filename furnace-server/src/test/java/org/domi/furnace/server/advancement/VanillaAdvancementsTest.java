@@ -55,8 +55,8 @@ public class VanillaAdvancementsTest {
     @Test
     void loadsLikeVanilla() throws Exception {
         AdvancementManager m = vanilla(null);
-        assertEquals(1399, m.all().size());
-        assertEquals(1399, m.treeSize());
+        assertEquals(1448, m.all().size());
+        assertEquals(1448, m.treeSize());
         String order = String.join("\n", m.all().stream().map(a -> a.id().toString()).toList());
         assertEquals(VANILLA_ORDER_SHA256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(order.getBytes())));
         assertEquals(List.of("minecraft:nether/root", "minecraft:adventure/root", "minecraft:end/root", "minecraft:husbandry/root",
@@ -136,7 +136,7 @@ public class VanillaAdvancementsTest {
         a.save();
         String json = Files.readString(dir.resolve("advancements").resolve(id + ".json"));
         assertTrue(json.contains("\"minecraft:story/root\": {\n    \"criteria\": {\n      \"crafting_table\": "), json);
-        assertTrue(json.endsWith("\"DataVersion\": 3955\n}"), json);
+        assertTrue(json.endsWith("\"DataVersion\": " + org.domi.furnace.api.GameVersion.DATA_VERSION + "\n}"), json);
         PlayerAdvancements b = new PlayerAdvancements(dir, id, m, host);
         assertTrue(b.getOrStartProgress(story).isDone());
         b.flushDirty();

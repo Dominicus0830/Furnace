@@ -32,10 +32,9 @@ public abstract class AbstractArrow extends Projectile {
     protected boolean canHit(Object t) {
         return super.canHit(t) && (piercedEntities == null || !piercedEntities.contains(t instanceof Targetable tt ? tt.id() : ((Rider) t).id()));
     }
-    public static final int DATA_ID_FLAGS = EntityDataIds.AbstractArrow_ID_FLAGS, DATA_PIERCE_LEVEL = EntityDataIds.AbstractArrow_PIERCE_LEVEL;
+    public static final int DATA_ID_FLAGS = EntityDataIds.AbstractArrow_ID_FLAGS, DATA_IN_GROUND = EntityDataIds.AbstractArrow_IN_GROUND, DATA_PIERCE_LEVEL = EntityDataIds.AbstractArrow_PIERCE_LEVEL;
     public enum Pickup { DISALLOWED, ALLOWED, CREATIVE_ONLY }
 
-    protected boolean inGround;
     protected int inGroundTime;
     public Pickup pickup = Pickup.DISALLOWED;
     public int shakeTime;
@@ -66,6 +65,7 @@ public abstract class AbstractArrow extends Projectile {
         super.defineSynchedData();
         entityData.define(DATA_ID_FLAGS, SetEntityData.SERIALIZER_BYTE, (byte) 0);
         entityData.define(DATA_PIERCE_LEVEL, SetEntityData.SERIALIZER_BYTE, (byte) 0);
+        entityData.define(DATA_IN_GROUND, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
     /**
@@ -125,7 +125,10 @@ public abstract class AbstractArrow extends Projectile {
 
     public void setFiredFromWeapon(ItemStack w) { firedFromWeapon = w; }
 
-    public boolean inGround() { return inGround; }
+    /** 박혀 있나(클라이언트에도 보내는 데이터 칸). */
+    public boolean inGround() { return (Boolean) entityData.get(DATA_IN_GROUND); }
+
+    protected void setInGround(boolean v) { entityData.set(DATA_IN_GROUND, v); }
 
     /** 쇠뇌로 쏜 화살인가(바닐라 shotFromCrossbow 플래그 — 쇠뇌가 만든 발사체에만 켜진다). */
     public boolean isShotFromCrossbow() {
@@ -203,7 +206,7 @@ public abstract class AbstractArrow extends Projectile {
                 for (int i = 0; i < shape.boxCount(); i++) {
                     double[] b = shape.box(i);
                     if (x() >= pos.x() + b[0] && x() < pos.x() + b[3] && y() >= pos.y() + b[1] && y() < pos.y() + b[4] && z() >= pos.z() + b[2] && z() < pos.z() + b[5]) {
-                        inGround = true;
+                        setInGround(true);
                         break;
                     }
                 }
@@ -211,7 +214,7 @@ public abstract class AbstractArrow extends Projectile {
         }
         if (shakeTime > 0) shakeTime--;
         if (isInWaterRainOrBubble() || isInPowderSnow()) clearFire();
-        if (inGround && !noPhysics) {
+        if (inGround() && !noPhysics) {
             if (lastState != state && shouldFall()) startFalling();
             else tickDespawn();
             inGroundTime++;
@@ -275,11 +278,11 @@ public abstract class AbstractArrow extends Projectile {
     }
 
     private boolean shouldFall() {
-        return inGround && level.noCollision(new AABB(x(), y(), z(), x(), y(), z()).inflate(0.06));   // 바닐라: 위치 점을 0.06 넓힌 상자(몸 상자 아님)
+        return inGround() && level.noCollision(new AABB(x(), y(), z(), x(), y(), z()).inflate(0.06));   // 바닐라: 위치 점을 0.06 넓힌 상자(몸 상자 아님)
     }
 
     private void startFalling() {
-        inGround = false;
+        setInGround(false);
         setDeltaMovement(vx() * random.nextFloat() * 0.2F, vy() * random.nextFloat() * 0.2F, vz() * random.nextFloat() * 0.2F);
         life = 0;
     }
@@ -287,7 +290,7 @@ public abstract class AbstractArrow extends Projectile {
     /** Spigot AbstractArrow.inactiveTick: 박혀 있으면 사라짐 시계(life)만 센다(사라짐 판정은 다시 활성일 때). */
     @Override
     public void inactiveTick() {
-        if (inGround) life += 1;
+        if (inGround()) life += 1;
         super.inactiveTick();
     }
 
@@ -418,7 +421,7 @@ public abstract class AbstractArrow extends Projectile {
         double l2 = Math.sqrt(ox * ox + oy * oy + oz * oz);
         if (l2 > 0.0) setPos(x() - ox / l2 * 0.05F, y() - oy / l2 * 0.05F, z() - oz / l2 * 0.05F);
         playSound(soundEvent, 1.0F, 1.2F / (random.nextFloat() * 0.2F + 0.9F));
-        inGround = true;
+        setInGround(true);
         shakeTime = 7;
         setCritArrow(false);
         setPierceLevel((byte) 0);
@@ -430,7 +433,7 @@ public abstract class AbstractArrow extends Projectile {
     /** AbstractArrow.playerTouch: 땅에 박혔고 흔들림이 끝나면 줍기 규칙에 따라 인벤토리로. */
     @Override
     public void playerTouch(Player player) {
-        if ((inGround || isNoPhysics()) && shakeTime <= 0) {
+        if ((inGround() || isNoPhysics()) && shakeTime <= 0) {
             ItemStack picked = null;
             if (pickup == Pickup.ALLOWED && level.gameEvents().listensPickupArrow()) {   // Paper: 들어갈 자리가 있을 때만 PlayerPickupArrowEvent
                 ItemStack stack = getPickupItem();
@@ -476,7 +479,7 @@ public abstract class AbstractArrow extends Projectile {
         tag.putShort("life", (short) life);
         if (lastState >= 0) tag.putCompound("inBlockState", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(lastState));
         tag.putByte("shake", (byte) shakeTime);
-        tag.putBoolean("inGround", inGround);
+        tag.putBoolean("inGround", inGround());
         tag.putByte("pickup", (byte) pickup.ordinal());
         tag.put("damage", baseDamage);
         tag.putBoolean("crit", isCritArrow());
@@ -491,7 +494,7 @@ public abstract class AbstractArrow extends Projectile {
         super.readAdditionalSaveData(tag);
         life = tag.getIntOr0("life");
         shakeTime = tag.getIntOr0("shake") & 255;
-        inGround = tag.getBoolean("inGround");
+        setInGround(tag.getBoolean("inGround"));
         if (tag.contains("damage")) baseDamage = ((Number) tag.tags().get("damage")).doubleValue();
         int p = tag.getIntOr0("pickup");
         pickup = Pickup.values()[Math.max(0, Math.min(p, 2))];
@@ -509,7 +512,7 @@ public abstract class AbstractArrow extends Projectile {
         }
     }
 
-    @Override public boolean isPickable() { return !inGround; }
+    @Override public boolean isPickable() { return !inGround(); }
 
     /** AbstractArrow.isAttackable: redirectable_projectile 태그일 때만(화살은 아니다). */
     @Override public boolean isAttackable() { return isRedirectable(); }

@@ -11,8 +11,7 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 접속한 플레이어의 것({@code player.inventoryMenu})은 서버의 인벤토리 창을 비춘다 — 제작 결과·격자 5칸은 창의 컨테이너 칸(읽기만), 나머지는 그 플레이어의
  * {@link Inventory} 의 칸이다. 바닐라 생성자로 만든 것은 서버와 이어지지 않은 제 제작 칸을 든다. 클릭·옮기기(quickMoveStack)·제작 레시피는 없다.
  */
-public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.crafting.CraftingInput, net.minecraft.world.item.crafting.CraftingRecipe>
-        implements org.domi.furnace.compat.nms.port.PortMenuPeer {
+public class InventoryMenu extends AbstractCraftingMenu implements org.domi.furnace.compat.nms.port.PortMenuPeer {
 
     public static final int CONTAINER_ID = 0;
     public static final int RESULT_SLOT = 0;
@@ -34,7 +33,7 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
 
     /** 바닐라 생성자: 서버와 이어지지 않은 제 제작 칸을 가진 인벤토리 창. */
     public InventoryMenu(Inventory inventory, boolean active, Player owner) {
-        super(null, 0);
+        super(null, 0, 2, 2, inventory);
         this.active = active;
         this.owner = owner;
         this.live = null;
@@ -46,7 +45,7 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
     }
 
     private InventoryMenu(Inventory inventory, Player owner, NmsMenus.Live live) {
-        super(null, 0);
+        super(null, 0, 2, 2, inventory);
         this.active = true;
         this.owner = owner;
         this.live = live;
@@ -132,41 +131,16 @@ public class InventoryMenu extends RecipeBookMenu<net.minecraft.world.item.craft
     }
 
     @Override
-    public void fillCraftSlotsStackedContents(net.minecraft.world.entity.player.StackedContents contents) {
-        throw new UnsupportedNmsCall("InventoryMenu#fillCraftSlotsStackedContents", "recipe-book placement is handled by the server's own window");
-    }
+    public Slot getResultSlot() { return slots.get(RESULT_SLOT); }
 
     @Override
-    public void clearCraftingContent() {
-        if (live != null) {
-            org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.InventoryMenu$clearCraftingContent(this);
-            return;
-        }
-        throw new UnsupportedNmsCall("InventoryMenu#clearCraftingContent", "the crafting grid of an inventory window a plugin made is not supported yet");
-    }
+    public java.util.List<Slot> getInputGridSlots() { return slots.subList(CRAFT_SLOT_START, CRAFT_SLOT_END); }
 
     @Override
-    public boolean recipeMatches(net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> recipe) {
-        throw new UnsupportedNmsCall("InventoryMenu#recipeMatches", "crafting recipes are not part of this shim");
-    }
+    protected Player owner() { return owner; }
 
     @Override
-    public net.minecraft.world.inventory.RecipeBookType getRecipeBookType() { return net.minecraft.world.inventory.RecipeBookType.CRAFTING; }
-
-    @Override
-    public int getResultSlotIndex() { return 0; }
-
-    @Override
-    public int getGridWidth() { return 2; }
-
-    @Override
-    public int getGridHeight() { return 2; }
-
-    @Override
-    public int getSize() { return 5; }
+    public RecipeBookType getRecipeBookType() { return RecipeBookType.CRAFTING; }
 
     public static boolean isHotbarSlot(int slot) { return slot >= 36 && slot < 45 || slot == 45; }
-
-    @Override
-    public boolean shouldMoveToInventory(int slot) { return slot != getResultSlotIndex(); }
 }

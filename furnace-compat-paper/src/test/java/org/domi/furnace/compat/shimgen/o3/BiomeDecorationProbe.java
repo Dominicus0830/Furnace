@@ -192,17 +192,13 @@ public final class BiomeDecorationProbe {
             check(out, "plains has no end spike", false, (boolean) hasFeature.invoke(settings, endSpike));
             @SuppressWarnings("unchecked")
             Iterable<Holder<ConfiguredWorldCarver<?>>> air = (Iterable<Holder<ConfiguredWorldCarver<?>>>) lookup.findVirtual(BiomeGenerationSettings.class,
-                    "getCarvers", MethodType.methodType(Iterable.class, GenerationStep.Carving.class)).invoke(settings, GenerationStep.Carving.AIR);
+                    "getCarvers", MethodType.methodType(Iterable.class)).invoke(settings);
             List<String> airIds = new ArrayList<>();
             for (Holder<ConfiguredWorldCarver<?>> h : air) {
                 airIds.add(h.unwrapKey().map(k -> k.location().toString()).orElse("?"));
                 check(out, "air carver value is the registry's", carvers.get(h.unwrapKey().orElseThrow().location()), h.value());
             }
             check(out, "plains air carvers", List.of("minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"), airIds);
-            @SuppressWarnings("unchecked")
-            Iterable<?> liquid = (Iterable<?>) lookup.findVirtual(BiomeGenerationSettings.class, "getCarvers",
-                    MethodType.methodType(Iterable.class, GenerationStep.Carving.class)).invoke(settings, GenerationStep.Carving.LIQUID);
-            check(out, "plains liquid carvers empty", false, liquid.iterator().hasNext());
 
             // 4. 지형지물 설정(2단계): 설정된 지형지물 전부의 getFeatures 가 바닐라 규칙(선택기 셋만 하위를 내놓는다)으로 JSON 에서 센 차례와 같고,
             //    무작위 조각(꽃 셋)의 설정 값·하위 배치된 지형지물이 JSON 과 같다

@@ -23,7 +23,7 @@ public final class V3812 {
                     for (int i = 0, len = attributes.size(); i < len; ++i) {
                         final MapType<String> attribute = attributes.getMap(i);
 
-                        if (!"minecraft:generic.max_health".equals(NamespaceUtil.correctNamespace(attribute.getString("Name")))) {
+                        if (!"minecraft:max_health".equals(NamespaceUtil.correctNamespace(attribute.getString("Name")))) {
                             continue;
                         }
 

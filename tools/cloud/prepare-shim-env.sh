@@ -4,16 +4,23 @@
 #   2) 서명표 3종(바닐라·paper-api·Paper 서버)과 채움표 2종을 ~/.cache/furnace-vanilla-extract/<판>/ 에 만든다.
 #   3) ps.jar 를 같은 캐시의 work/paper-server-mojmap.jar 로 복사한다(inferLinks·몸통 복사가 읽는다).
 # 이미 만들어져 있으면 건너뛴다(처음 약 4분, 그 뒤 몇 초). 캐시는 커밋하지 않는다(Mojang 대응표 조건).
-# 사용: tools/cloud/prepare-shim-env.sh [판=1.21.1]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc), GRADLE_INIT(미러 init 스크립트 경로, 선택)
+# 사용: tools/cloud/prepare-shim-env.sh [판=이 가지의 판, gradle/minecraft.properties]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc-<판>), GRADLE_INIT(미러 init 스크립트 경로, 선택)
 # 클라우드 환경 설정 스크립트에서 부르려면: 저장소를 받은 뒤 `bash tools/cloud/prepare-shim-env.sh`(실패해도 세션은 계속 쓸 수 있게 종료 코드만 알린다).
 set -euo pipefail
-MC="${1:-1.21.1}"
+MC="${1:-$(sed -n 's/^mc.version=//p' "$(dirname "$0")/../../gradle/minecraft.properties")}"
 cd "$(dirname "$0")/../.."
 REPO=$(pwd)
-PREP=${PREP_DIR:-/tmp/pc}
+PREP=${PREP_DIR:-/tmp/pc-$MC}   # 판마다 따로 — 같은 폴더를 쓰면 앞 판의 ps.jar 가 다음 판의 표가 된다
 CACHE=${FURNACE_VANILLA_CACHE:-$HOME/.cache/furnace-vanilla-extract}/$MC
 export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:--Dfile.encoding=UTF-8}"
 mkdir -p "$PREP" "$CACHE/work"
+
+# jar 안의 version.json 이 이 판인지(다른 판의 jar 로 만든 표는 조용히 틀린다)
+is_mc() { unzip -p "$1" version.json 2>/dev/null | python3 -I -c 'import json,sys;sys.exit(json.load(sys.stdin)["id"]!=sys.argv[1])' "$MC" 2>/dev/null; }
+if [ -s "$CACHE/work/paper-server-mojmap.jar" ] && ! is_mc "$CACHE/work/paper-server-mojmap.jar"; then
+  echo "[준비] 캐시의 Paper 서버 jar 가 $MC 것이 아니다 — 그 jar 로 만든 표를 지우고 다시 만든다"
+  rm -f "$CACHE/work/paper-server-mojmap.jar" "$CACHE/sig-table-paper-server.tsv.gz" "$CACHE/fill-table-paper.tsv.gz"
+fi
 
 # 이미 다 있으면 끝
 if [ -s "$CACHE/sig-table.tsv.gz" ] && [ -s "$CACHE/sig-table-paper-server.tsv.gz" ] && [ -s "$CACHE/work/paper-server-mojmap.jar" ]; then
@@ -37,6 +44,8 @@ if [ ! -s "$PS" ]; then
   python3 -I tools/cloud/bspatch.py "$inner" "$patch" "$PS"
   echo "[준비] ps.jar sha256 $(sha256sum "$PS" | cut -c1-8)…(1.21.1 빌드 133 은 020b6831)"
 fi
+
+is_mc "$PS" || { echo "[준비] $PS 가 $MC 의 jar 가 아니다 — 지우고 다시 돌린다"; exit 1; }
 
 # 2) 서명표·채움표 — Paper 표는 paperweight 가 아니라 위에서 만든 jar 로 직접(오라클 없이)
 G=(./gradlew -q -PskipOracle=true)

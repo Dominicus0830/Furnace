@@ -123,14 +123,14 @@ class JoinWorldTeleportTest {
                     Types.readString(f, 256);
                     f.skipBytes(8);
                 }
-                Types.readVarInt(f);
+                Types.readVarInt(f);   // 포털 대기 시간
+                Types.readVarInt(f);   // 바다 높이
                 out.add(new Frame(id, dim, f.readByte(), Double.NaN, Double.NaN, -1, 0, 0));
             } else if (id == SyncPlayerPosition.ID) {
+                int tpId = Types.readVarInt(f);
                 double x = f.readDouble();
                 f.readDouble();
                 double z = f.readDouble();
-                f.skipBytes(4 * 2 + 1);
-                int tpId = Types.readVarInt(f);
                 out.add(new Frame(id, null, -1, x, z, tpId, 0, 0));
                 c.write(0x00, b -> Types.writeVarInt(b, tpId));
             } else if (id == SetCenterChunk.ID) {

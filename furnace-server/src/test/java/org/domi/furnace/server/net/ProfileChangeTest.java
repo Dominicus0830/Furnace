@@ -372,7 +372,6 @@ class ProfileChangeTest {
 
     private static int teleportId(Frame f) {
         ByteBuf b = f.buf().duplicate();
-        b.skipBytes(8 * 3 + 4 * 2 + 1);
         return Types.readVarInt(b);
     }
 
@@ -512,7 +511,7 @@ class ProfileChangeTest {
                 }
             });
             assertTrue(held.await(5, java.util.concurrent.TimeUnit.SECONDS));
-            alex.write(0x1A, b -> { b.writeDouble(x0 + 0.3); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); });   // move_player_pos
+            alex.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(x0 + 0.3); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); });   // move_player_pos
             moveSent.countDown();
             assertTrue(sawPending.get(5, java.util.concurrent.TimeUnit.SECONDS), "연결이 받은 이동이 검증 대기 중이었다");
             List<Frame> af = readWhile(alex, fr -> fr.stream().anyMatch(f -> f.id() == SetExperience.ID)
@@ -521,6 +520,7 @@ class ProfileChangeTest {
             for (int i = 0; i < af.size(); i++) if (af.get(i).id() == Respawn.ID) respawn = i;
             assertTrue(respawn >= 0, "본인 갱신을 받았다");
             ByteBuf pos = af.stream().skip(respawn).filter(f -> f.id() == SyncPlayerPosition.ID).findFirst().orElseThrow().buf();
+            Types.readVarInt(pos);   // 텔레포트 번호
             assertEquals(x0, pos.readDouble(), 1e-9, "검증 전 이동(x0+0.3)이 아니라 region 위치");
             assertEquals(y0, pos.readDouble(), 1e-9);
             assertEquals(z0, pos.readDouble(), 1e-9);
@@ -565,6 +565,7 @@ class ProfileChangeTest {
             for (int i = 0; i < af.size(); i++) if (af.get(i).id() == Respawn.ID) respawn = i;
             assertTrue(respawn >= 0, "본인 갱신을 받았다");
             ByteBuf pos = af.stream().skip(respawn).filter(f -> f.id() == SyncPlayerPosition.ID).findFirst().orElseThrow().buf();
+            Types.readVarInt(pos);   // 텔레포트 번호
             assertEquals(x0 + 3.0, pos.readDouble(), 1e-9, "확인된 텔레포트 목적지(되돌리지 않는다)");
         }
     }
@@ -587,6 +588,7 @@ class ProfileChangeTest {
             int respawn = -1;
             for (int i = 0; i < af.size(); i++) if (af.get(i).id() == Respawn.ID) respawn = i;
             ByteBuf pos = af.stream().skip(respawn).filter(f -> f.id() == SyncPlayerPosition.ID).findFirst().orElseThrow().buf();
+            Types.readVarInt(pos);   // 텔레포트 번호
             assertEquals(4000.5, pos.readDouble(), 1e-9, "갱신의 위치는 막 보낸 텔레포트 목적지(되돌리지 않는다)");
             for (int i = 0; i < 1500 && alexP.ownerRegion == before; i++) Thread.sleep(10);
             assertEquals("Moved", alexP.name());

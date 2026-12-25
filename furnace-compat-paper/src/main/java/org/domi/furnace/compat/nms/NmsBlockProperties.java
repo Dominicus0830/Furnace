@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.state.properties.BellAttachType;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.ComparatorMode;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.DripstoneThickness;
@@ -51,7 +50,8 @@ public final class NmsBlockProperties {
             Direction.class, Direction.Axis.class, FrontAndTop.class, AttachFace.class, BambooLeaves.class, BedPart.class, BellAttachType.class,
             ChestType.class, ComparatorMode.class, DoorHingeSide.class, DoubleBlockHalf.class, DripstoneThickness.class, Half.class,
             NoteBlockInstrument.class, PistonType.class, RailShape.class, RedstoneSide.class, SculkSensorPhase.class, SlabType.class,
-            StairsShape.class, StructureMode.class, Tilt.class, WallSide.class, TrialSpawnerState.class, VaultState.class);
+            StairsShape.class, StructureMode.class, Tilt.class, WallSide.class, TrialSpawnerState.class, VaultState.class,
+            net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState.class);
 
     private static final Map<String, Property<?>> INTERN = new ConcurrentHashMap<>();
 
@@ -122,8 +122,7 @@ public final class NmsBlockProperties {
         for (String v : info.values()) {
             for (Enum<?> e : c.getEnumConstants()) if (((StringRepresentable) e).getSerializedName().equals(v)) values.add(e);
         }
-        Property<?> p = c == Direction.class ? DirectionProperty.create(info.name(), (List<Direction>) values)
-                : EnumProperty.create(info.name(), (Class) c, (java.util.Collection) values);
+        Property<?> p = EnumProperty.create(info.name(), (Class) c, values);
         if (!names(p).equals(info.values())) throw new IllegalStateException("enum property values do not match: " + info);
         return p;
     }

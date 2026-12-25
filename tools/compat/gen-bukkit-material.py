@@ -25,7 +25,7 @@ def read(path):
 
 
 props = {}
-with open(os.path.join(root, "items/properties_1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "items/properties_1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         line = line.strip()
         if not line or line.startswith("#"):
@@ -33,33 +33,33 @@ with open(os.path.join(root, "items/properties_1.21.1.txt"), encoding="utf-8") a
         p = line.split()
         props[p[0][len("minecraft:"):]] = (int(p[1]), int(p[2]))
 
-# 블록 성질(Paper CraftBlockType 이 읽는 바닐라 값). 기본 상태 id 는 blocks/1.21.1.txt 둘째 칸.
+# 블록 성질(Paper CraftBlockType 이 읽는 바닐라 값). 기본 상태 id 는 blocks/1.21.3.txt 둘째 칸.
 default_state = {}
-with open(os.path.join(root, "blocks/1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "blocks/1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):
             default_state[p[0][len("minecraft:"):]] = int(p[1])
 state_bits = {}   # stateflags 넷째 칸: replaceable legacySolid blocksMotion hasBlockEntity hasAnalogOutput redstoneConductor ...
-with gzip.open(os.path.join(root, "blocks/stateflags_1.21.1.txt.gz"), "rt", encoding="utf-8") as f:
+with gzip.open(os.path.join(root, "blocks/stateflags_1.21.3.txt.gz"), "rt", encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):
             state_bits[int(p[0])] = p[4]
 bprops = {}   # blockprops: hasCollision explosionResistance requiresCorrectTool randomlyTicking friction speedFactor jumpFactor canOcclude ignitedByLava ...
-with open(os.path.join(root, "blocks/blockprops_1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "blocks/blockprops_1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):
             bprops[p[0][len("minecraft:"):]] = p[1:]
 hardness = {}
-with open(os.path.join(root, "blocks/hardness_1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "blocks/hardness_1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):
             hardness[p[0][len("minecraft:"):]] = p[1]
 ignite = {}   # FireBlock.setFlammable(블록, igniteOdds, burnOdds)
-with open(os.path.join(root, "blocks/fire_1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "blocks/fire_1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):
@@ -68,7 +68,7 @@ with open(os.path.join(root, "blocks/fire_1.21.1.txt"), encoding="utf-8") as f:
 FALLABLE_TYPES = {"minecraft:anvil", "minecraft:colored_falling", "minecraft:concrete_powder", "minecraft:dragon_egg",
                   "minecraft:pointed_dripstone", "minecraft:brushable"}
 block_type = {}
-with open(os.path.join(root, "blocks/definitions_1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "blocks/definitions_1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):
@@ -81,11 +81,11 @@ def name_list(fname):
         return [l.strip() for l in f if l.strip() and not l.startswith("#")]
 
 
-interactable = {n.lower() for n in name_list("bukkit-interactable-1.21.1.txt")}
-desc_asitem = {n.lower() for n in name_list("bukkit-block-desc-asitem-1.21.1.txt")}
-equip_slot = {l.split()[0]: l.split()[1] for l in name_list("bukkit-equipment-slot-1.21.1.txt")}
+interactable = {n.lower() for n in name_list("bukkit-interactable-1.21.3.txt")}
+desc_asitem = {n.lower() for n in name_list("bukkit-block-desc-asitem-1.21.3.txt")}
+equip_slot = {l.split()[0]: l.split()[1] for l in name_list("bukkit-equipment-slot-1.21.3.txt")}
 item_block, block_item = {}, {}   # 블록 아이템 → (종류, 블록), 블록 → asItem
-with open(os.path.join(root, "items/itemblocks_1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "items/itemblocks_1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if not p or p[0].startswith("#"):
@@ -95,13 +95,13 @@ with open(os.path.join(root, "items/itemblocks_1.21.1.txt"), encoding="utf-8") a
         elif p[0] == "B":
             block_item[p[1][len("minecraft:"):]] = p[2][len("minecraft:"):]
 remainders = {}
-with open(os.path.join(root, "items/craft_remainders_1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(root, "items/craft_remainders_1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):
             remainders[p[0][len("minecraft:"):]] = p[1][len("minecraft:"):]
 import json
-with gzip.open(os.path.join(root, "items/components_1.21.1.json.gz"), "rt", encoding="utf-8") as f:
+with gzip.open(os.path.join(root, "items/components_1.21.3.json.gz"), "rt", encoding="utf-8") as f:
     edible = {k[len("minecraft:"):] for k, v in json.load(f).items() if "minecraft:food" in v}
 
 
@@ -123,7 +123,7 @@ def block_desc(b):
 
 
 transparent = set()
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bukkit-transparent-1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bukkit-transparent-1.21.3.txt"), encoding="utf-8") as f:
     for line in f:
         line = line.strip()
         if line and not line.startswith("#"):
@@ -163,8 +163,8 @@ def item_flags(n):
     return f
 
 
-blocks = read("blocks/1.21.1.txt")
-items = read("items/1.21.1.txt")
+blocks = read("blocks/1.21.3.txt")
+items = read("items/1.21.3.txt")
 bset, iset = set(blocks), set(items)
 allnames = sorted(bset | iset)
 

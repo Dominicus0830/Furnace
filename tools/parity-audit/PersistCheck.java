@@ -11,8 +11,8 @@ public class PersistCheck {
   static int[] allBiomes(ChunkSnapshot s) { int[] out = new int[1536]; int k = 0; for (var sec : s.sections()) for (int b : sec.biomes()) out[k++] = b; return out; }
   public static void main(String[] a) throws Exception {
     long seed = Long.parseLong(a[0]);
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.1.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
     List<String> names = r.entries("minecraft:worldgen/biome");
     int plains = Math.max(0, r.indexOf("minecraft:worldgen/biome", "minecraft:plains"));   // FurnaceMain 과 동일
     NoiseWorldSource noise = NoiseWorldSource.overworld(seed, reg, r);

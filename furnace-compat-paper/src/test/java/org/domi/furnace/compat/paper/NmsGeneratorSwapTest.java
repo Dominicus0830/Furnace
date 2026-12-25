@@ -96,7 +96,7 @@ class NmsGeneratorSwapTest {
 
         @Override
         public void applyCarvers(WorldGenRegion region, long seed, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager,
-                                 ChunkAccess chunk, GenerationStep.Carving step) { carvers.incrementAndGet(); }
+                                 ChunkAccess chunk) { carvers.incrementAndGet(); }
 
         @Override
         public void applyBiomeDecoration(net.minecraft.world.level.WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
@@ -139,7 +139,7 @@ class NmsGeneratorSwapTest {
             swapped = new Swapped(vanilla);
             var f = ChunkMap.class.getDeclaredField("worldGenContext");
             f.setAccessible(true);
-            f.set(map, new WorldGenContext(old.level(), swapped, old.structureManager(), old.lightEngine(), old.mainThreadMailBox()));
+            f.set(map, new WorldGenContext(old.level(), swapped, old.structureManager(), old.lightEngine(), old.mainThreadExecutor(), old.unsavedListener()));
         }
     }
 

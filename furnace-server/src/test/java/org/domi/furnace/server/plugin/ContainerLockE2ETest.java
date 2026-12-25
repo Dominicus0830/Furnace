@@ -110,7 +110,7 @@ class ContainerLockE2ETest {
         var login = ServerLoginContextAccess.offline("t").core(core);
         handler = new ConnectionHandler(login, -1, sched, core.world(), core.world().entityIds());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
         ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
         ch.writeInbound(frame(0x03, null));
         ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
@@ -160,12 +160,12 @@ class ContainerLockE2ETest {
     }
 
     private void useItemOn(Pos pos, int seq) {
-        ch.writeInbound(frame(0x38, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, 0);
             Types.writeBlockPos(b, pos.x(), pos.y(), pos.z());
             Types.writeVarInt(b, 1);
             b.writeFloat(0.5f); b.writeFloat(1.0f); b.writeFloat(0.5f);
-            b.writeBoolean(false);
+            b.writeBoolean(false); b.writeBoolean(false);   // 블록 안, 월드 경계
             Types.writeVarInt(b, seq);
         }));
     }
@@ -311,7 +311,7 @@ class ContainerLockE2ETest {
         int cid = p.containerMenu().containerId;
         int contentId = org.domi.furnace.server.net.protocol.play.ContainerSetContent.ID;
         out.clear();
-        ch.writeInbound(frame(0x0E, b -> {   // container_click: 0번 칸 PICKUP, 바뀐 칸 없음, 든 것 없음
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {   // container_click: 0번 칸 PICKUP, 바뀐 칸 없음, 든 것 없음
             Types.writeVarInt(b, cid); Types.writeVarInt(b, 0); b.writeShort(0); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
         }));
@@ -319,7 +319,7 @@ class ContainerLockE2ETest {
         assertEquals(5, (int) at(r -> be.items[0].count()), "관전자는 꺼내지 못한다");
         assertTrue(p.containerMenu().getCarried().isEmpty(), "커서에 들린 것이 없다");
         assertTrue(sent(contentId), "sendAllDataToRemote 로 전체 내용 재전송");
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
         settle();
         assertEquals(0, be.openCount, "닫아도 여는 수가 음수로 가지 않는다");
     }
@@ -360,7 +360,7 @@ class ContainerLockE2ETest {
         if (count(OpenScreen.ID) == 0) return "none";
         var menu = p.containerMenu();
         int cid = menu.containerId;
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
         settle();
         return menu.getClass().getSimpleName();
     }
@@ -573,13 +573,13 @@ class ContainerLockE2ETest {
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;
-                ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+                ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
                 settle();
             }
             out.clear();
             int seq = 10 + i;
             useItemOn(spot, seq);
-            ch.writeInbound(frame(0x2F, b -> b.writeShort(1)));   // 바로 다음 칸
+            ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));   // 바로 다음 칸
             settle();
             if (count(OpenScreen.ID) != 1) fails++;
         }
@@ -836,12 +836,12 @@ class ContainerLockE2ETest {
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;
-                ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+                ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
                 settle();
             }
             out.clear();
             useItemOn(spot, 20 + i);
-            ch.writeInbound(frame(0x2F, b -> b.writeShort(1)));   // 바로 다음 칸(빈 손)
+            ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));   // 바로 다음 칸(빈 손)
             settle();
             if (count(OpenScreen.ID) != 1) fails++;
         }

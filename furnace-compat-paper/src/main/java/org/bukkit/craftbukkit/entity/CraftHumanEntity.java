@@ -215,7 +215,7 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
         if (ticks < 0) throw new IllegalArgumentException("Cannot have negative cooldown");
         // Paper ServerItemCooldowns.addCooldown: PlayerItemCooldownEvent 를 먼저 부르고, 취소면 걸지 않으며 바뀐 틱으로 건다
         if (this instanceof org.bukkit.entity.Player player) {
-            var event = new io.papermc.paper.event.player.PlayerItemCooldownEvent(player, material, ticks);
+            var event = new io.papermc.paper.event.player.PlayerItemCooldownEvent(player, material, material.getKey(), ticks);
             if (!event.callEvent()) return;
             ticks = event.getCooldown();
         }

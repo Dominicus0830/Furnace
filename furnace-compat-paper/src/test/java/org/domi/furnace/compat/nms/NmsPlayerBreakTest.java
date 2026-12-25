@@ -50,7 +50,7 @@ import org.junit.jupiter.api.TestInstance;
 class NmsPlayerBreakTest {
 
     static final GameProfile PROFILE = new GameProfile(UUID.nameUUIDFromBytes("breaker".getBytes()), "[Breaker]");
-    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false);
+    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false, net.minecraft.server.level.ParticleStatus.ALL);
 
     static final class FakePlayer extends ServerPlayer {
         FakePlayer(ServerLevel level) { super(level.getServer(), level, PROFILE, INFO); }

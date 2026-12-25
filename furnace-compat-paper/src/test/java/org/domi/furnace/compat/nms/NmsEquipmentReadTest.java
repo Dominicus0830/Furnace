@@ -98,7 +98,7 @@ class NmsEquipmentReadTest {
     void detachedPlayerHandsAreTheHeldObjects() {
         var level = ((CraftWorld) bukkit.getWorld()).getHandle();
         var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("eq".getBytes()), "[Eq]"),
-                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
+                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false, net.minecraft.server.level.ParticleStatus.ALL));
         ItemStack stone = new ItemStack(Items.STONE, 3);
         fake.setItemInHand(InteractionHand.MAIN_HAND, stone);
         assertSame(stone, fake.getItemBySlot(EquipmentSlot.MAINHAND));

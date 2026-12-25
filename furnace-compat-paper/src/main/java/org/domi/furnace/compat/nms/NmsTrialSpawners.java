@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawner;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerData;
 import org.domi.furnace.api.nbt.NbtCompound;
@@ -56,7 +57,7 @@ public final class NmsTrialSpawners {
         private static boolean isConfig(String key) { return key.equals("TrialSpawner#normalConfig") || key.equals("TrialSpawner#ominousConfig"); }
 
     /** 마지막으로 돌려준 설정: 서버 저장 꼴과 그 레코드(서버 값이 그대로면 같은 객체). */
-    private record Memo(NbtCompound saved, TrialSpawnerConfig config) {}
+    private record Memo(NbtCompound saved, Holder<TrialSpawnerConfig> config) {}
 
     /** 서버 시련 스포너로 가는 손잡이. */
     private static final class Handle implements NmsBoundView {
@@ -86,7 +87,7 @@ public final class NmsTrialSpawners {
             NbtCompound saved = (NbtCompound) v;
             Memo m = memo.get(key);
             if (m != null && m.saved.equals(saved)) return m.config;
-            TrialSpawnerConfig c = NmsTrialCodecs.parseConfig(CompoundTag.fromFurnace(saved))
+            Holder<TrialSpawnerConfig> c = NmsTrialCodecs.parseConfig(CompoundTag.fromFurnace(saved))
                     .orElseThrow(() -> new IllegalStateException("server trial spawner config does not parse: " + saved));
             memo.put(key, new Memo(saved, c));
             return c;
@@ -118,7 +119,8 @@ public final class NmsTrialSpawners {
                 NmsBlockEntityFields.setNamed(be, key, value);
                 return;
             }
-            TrialSpawnerConfig c = (TrialSpawnerConfig) java.util.Objects.requireNonNull(value, key);
+            @SuppressWarnings("unchecked")
+            var c = (Holder<TrialSpawnerConfig>) java.util.Objects.requireNonNull(value, key);
             Object tag = NmsTrialCodecs.encodeConfig(c).orElseThrow(() -> new IllegalArgumentException("trial spawner config does not encode: " + c));
             NmsBlockEntityFields.setNamed(be, key, ((CompoundTag) tag).furnace());
             // 서버가 실은 값의 저장 꼴과 대입한 레코드를 짝지어, 바로 읽으면 같은 객체가 나온다(바닐라 필드 대입처럼)

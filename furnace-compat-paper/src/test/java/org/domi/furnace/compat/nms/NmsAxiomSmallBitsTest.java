@@ -27,7 +27,7 @@ import net.minecraft.nbt.ShortTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.bukkit.Bukkit;
@@ -43,7 +43,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * NMS shim 5e-3a: Axiom 이 쓰는 작은 조각 — NBT {@code sizeInBytes}, {@code BlockEntity.getPosFromTag}, {@code BlockEntityType.validBlocks},
- * {@code RelativeMovement} 풀기·묶기, Paper 엑스레이 막기 조절기, {@code Player.kick(Component)}. 기대값은 Paper 1.21.1 jar 바이트코드(javap).
+ * {@code Relative} 풀기·묶기, Paper 엑스레이 막기 조절기, {@code Player.kick(Component)}. 기대값은 Paper 1.21.1 jar 바이트코드(javap).
  */
 class NmsAxiomSmallBitsTest {
 
@@ -108,14 +108,14 @@ class NmsAxiomSmallBitsTest {
 
     @Test
     void relativeMovementPacksLikeVanilla() {
-        assertEquals(EnumSet.noneOf(RelativeMovement.class), RelativeMovement.unpack(0));
-        assertEquals(EnumSet.of(RelativeMovement.X, RelativeMovement.Z), RelativeMovement.unpack(0b101));
-        assertEquals(RelativeMovement.ALL, RelativeMovement.unpack(0xFF), "모르는 비트는 버린다");
-        assertEquals(0b11000, RelativeMovement.pack(RelativeMovement.ROTATION));
-        assertEquals(0b11111, RelativeMovement.pack(RelativeMovement.ALL));
-        assertEquals(Set.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT), RelativeMovement.ROTATION);
-        assertThrows(UnsupportedOperationException.class, () -> RelativeMovement.ALL.clear());
-        RelativeMovement.unpack(1).add(RelativeMovement.Y);   // 새 EnumSet 이라 고칠 수 있다
+        assertEquals(EnumSet.noneOf(Relative.class), Relative.unpack(0));
+        assertEquals(EnumSet.of(Relative.X, Relative.Z), Relative.unpack(0b101));
+        assertEquals(Relative.ALL, Relative.unpack(-1), "모르는 비트는 버린다");
+        assertEquals(0b11000, Relative.pack(Relative.ROTATION));
+        assertEquals(0b1_1111_1111, Relative.pack(Relative.ALL));
+        assertEquals(Set.of(Relative.X_ROT, Relative.Y_ROT), Relative.ROTATION);
+        assertThrows(UnsupportedOperationException.class, () -> Relative.ALL.clear());
+        Relative.unpack(1).add(Relative.Y);   // 새 EnumSet 이라 고칠 수 있다
     }
 
     @Test

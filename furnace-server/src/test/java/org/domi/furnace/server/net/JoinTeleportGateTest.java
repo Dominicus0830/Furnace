@@ -85,11 +85,10 @@ class JoinTeleportGateTest {
             if (f == null) continue;
             int id = Types.readVarInt(f);
             if (id == SyncPlayerPosition.ID) {
+                int tpId = Types.readVarInt(f);
                 double x = f.readDouble();
                 f.readDouble();
                 double z = f.readDouble();
-                f.skipBytes(4 * 2 + 1);
-                int tpId = Types.readVarInt(f);
                 seen.tps.add(new Tp(x, z, tpId));
                 if (confirm) c.write(0x00, b -> Types.writeVarInt(b, tpId));
             } else if (id == SetCenterChunk.ID && seen.firstCenter == null) {

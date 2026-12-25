@@ -120,7 +120,7 @@ class DataComponentsVanillaTest {
                         + "03" + hex("lit") + "00" + "0101" + hex("0") + "00" + "00" + "01",
                 net("minecraft:can_place_on", m("predicates", List.of(m("state", m("facing", "north", "age", m("min", "1", "max", "3"), "lit", m("min", "0")))))));
         assertEquals("01" + "00" + "03" + hex("a:b") + "4004000000000000" + "01" + "00" + "01",
-                net("minecraft:attribute_modifiers", List.of(m("type", "generic.armor", "id", "a:b", "amount", 2.5, "operation", "add_multiplied_base"))));
+                net("minecraft:attribute_modifiers", List.of(m("type", "armor", "id", "a:b", "amount", 2.5, "operation", "add_multiplied_base"))));
         assertEquals("fdffffff0f", net("minecraft:custom_model_data", -3));
         assertEquals("0a00", net("minecraft:intangible_projectile", m()));
         assertEquals("", net("minecraft:hide_tooltip", m("a", 1)));

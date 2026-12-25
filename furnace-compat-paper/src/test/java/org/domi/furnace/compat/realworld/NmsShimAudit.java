@@ -129,18 +129,18 @@ public final class NmsShimAudit {
 
     /**
      * {@code -Dfurnace.audit.spigotDir=<폴더>}: Spigot 이름 jar 를 잴 대응표를 읽는다(비면 null — 그 jar 는 건너뛴다). 폴더에는 Mojang 공식 매핑
-     * {@code server.txt} 와 Spigot 클래스 csrg({@code bukkit-1.21.1-cl.csrg} 또는 서버 캐시 이름 {@code bukkit-cl.csrg})가 있어야 하고, 멤버 csrg
-     * ({@code bukkit-members.csrg}, {@code bukkit-1.21.1-members.csrg})는 없으면 빈 것으로 읽는다. 파일은 읽기만 하고 폴더에는 아무것도 쓰지 않는다.
+     * {@code server.txt} 와 Spigot 클래스 csrg({@code bukkit-1.21.3-cl.csrg} 또는 서버 캐시 이름 {@code bukkit-cl.csrg})가 있어야 하고, 멤버 csrg
+     * ({@code bukkit-members.csrg}, {@code bukkit-1.21.3-members.csrg})는 없으면 빈 것으로 읽는다. 파일은 읽기만 하고 폴더에는 아무것도 쓰지 않는다.
      */
     static org.domi.furnace.compat.nms.SpigotMappings loadSpigot(String dir) throws IOException {
         if (dir == null || dir.isBlank()) return null;
         Path d = Paths.get(dir);
         Path mojang = d.resolve("server.txt");
-        Path classes = firstExisting(d, "bukkit-1.21.1-cl.csrg", "bukkit-cl.csrg");
+        Path classes = firstExisting(d, "bukkit-1.21.3-cl.csrg", "bukkit-cl.csrg");
         if (!Files.isRegularFile(mojang) || classes == null) {
-            throw new IOException("spigotDir " + d + " needs server.txt and bukkit-1.21.1-cl.csrg (or bukkit-cl.csrg)");
+            throw new IOException("spigotDir " + d + " needs server.txt and bukkit-1.21.3-cl.csrg (or bukkit-cl.csrg)");
         }
-        Path members = firstExisting(d, "bukkit-1.21.1-members.csrg", "bukkit-members.csrg");
+        Path members = firstExisting(d, "bukkit-1.21.3-members.csrg", "bukkit-members.csrg");
         if (members != null) return org.domi.furnace.compat.nms.SpigotMappings.load(mojang, classes, members);
         try (java.io.Reader a = Files.newBufferedReader(mojang, StandardCharsets.UTF_8);
              java.io.Reader b = Files.newBufferedReader(classes, StandardCharsets.UTF_8)) {
@@ -281,7 +281,7 @@ public final class NmsShimAudit {
     record PaperCompare(int paperClasses, int shimClasses, List<String> classesMissing, List<ClassGap> gaps, int shimOnlyMembers) {}
 
     /**
-     * Paper 1.21.1 jar(Mojang 이름, paperclip 이 만드는 {@code versions/1.21.1/paper-1.21.1.jar}) 의 {@code net.minecraft}·CraftBukkit 클래스를 읽어 shim 과 견준다.
+     * Paper 1.21.1 jar(Mojang 이름, paperclip 이 만드는 {@code versions/1.21.3/paper-1.21.3.jar}) 의 {@code net.minecraft}·CraftBukkit 클래스를 읽어 shim 과 견준다.
      * shim 에 있는 클래스마다 Paper 가 선언한 공개·보호 멤버가 shim 에서(클래스 사슬을 따라) 같은 서술자로 풀리는지 본다: 없으면 "없음", 같은 이름이 다른 서술자로
      * 있으면 "서명 다름"(링크가 끊긴다). jar 는 읽기만 한다(실행하지 않는다).
      */

@@ -81,7 +81,7 @@ class ItemMetaAttributeModifiersTest {
         s.setItemMeta(m);
         AttributeModifiers c = CompatItems.toFurnace(s).get(ItemComponents.ATTRIBUTE_MODIFIERS);
         assertEquals(2, c.modifiers().size());
-        assertEquals(new AttributeModifiers.Entry("minecraft:generic.movement_speed", "test:speed", 0.25, AttributeModifiers.Operation.ADD_VALUE, "mainhand"),
+        assertEquals(new AttributeModifiers.Entry("minecraft:movement_speed", "test:speed", 0.25, AttributeModifiers.Operation.ADD_VALUE, "mainhand"),
                 c.modifiers().get(0));
 
         ItemMeta back = s.getItemMeta();

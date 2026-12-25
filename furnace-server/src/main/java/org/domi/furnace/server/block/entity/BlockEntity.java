@@ -13,11 +13,11 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @VanillaPort("net.minecraft.world.level.block.entity.BlockEntity")
 public abstract class BlockEntity {
 
-    /** block_entity_type 프로토콜 순서(1.21.1 registries.json). */
+    /** block_entity_type 프로토콜 순서(1.21.3 등록 순서). */
     public static final String[] TYPES = {
             "minecraft:furnace", "minecraft:chest", "minecraft:trapped_chest", "minecraft:ender_chest", "minecraft:jukebox",
             "minecraft:dispenser", "minecraft:dropper", "minecraft:sign", "minecraft:hanging_sign", "minecraft:mob_spawner",
-            "minecraft:piston", "minecraft:brewing_stand", "minecraft:enchanting_table", "minecraft:end_portal", "minecraft:beacon",
+            "minecraft:piston", "minecraft:creaking_heart", "minecraft:brewing_stand", "minecraft:enchanting_table", "minecraft:end_portal", "minecraft:beacon",
             "minecraft:skull", "minecraft:daylight_detector", "minecraft:hopper", "minecraft:comparator", "minecraft:banner",
             "minecraft:structure_block", "minecraft:end_gateway", "minecraft:command_block", "minecraft:shulker_box", "minecraft:bed",
             "minecraft:conduit", "minecraft:barrel", "minecraft:smoker", "minecraft:blast_furnace", "minecraft:lectern",

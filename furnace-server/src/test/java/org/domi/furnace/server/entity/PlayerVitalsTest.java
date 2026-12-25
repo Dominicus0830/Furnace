@@ -408,7 +408,7 @@ class PlayerVitalsTest {
         v.giveExperienceLevels(2);
         v.tick(DRY);
         channel.runPendingTasks();
-        assertTrue(drain().contains(0x5C), "경험치가 바뀌면 SetExperience");
+        assertTrue(drain().contains(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_EXPERIENCE), "경험치가 바뀌면 SetExperience");
     }
 
     private List<Integer> drain() {

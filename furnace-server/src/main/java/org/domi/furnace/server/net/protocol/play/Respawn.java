@@ -10,12 +10,12 @@ import org.domi.furnace.server.net.protocol.PacketIds;
 /** @param lastDeath 마지막 사망 위치 {x,y,z}(차원은 lastDeathDimension), 없으면 null */
 @VanillaPort("net.minecraft.network.protocol.game.ClientboundRespawnPacket")
 public record Respawn(int dimensionType, String dimensionName, long hashedSeed, int gameMode, int previousGameMode,
-                      boolean debug, boolean flat, String lastDeathDimension, int[] lastDeath, int portalCooldown, byte dataToKeep) implements Packet {
+                      boolean debug, boolean flat, String lastDeathDimension, int[] lastDeath, int portalCooldown, int seaLevel, byte dataToKeep) implements Packet {
 
     /** 평지·디버그가 아닌 월드(시험·예전 호출부). */
     public Respawn(int dimensionType, String dimensionName, long hashedSeed, int gameMode, int previousGameMode,
                    boolean flat, String lastDeathDimension, int[] lastDeath, int portalCooldown, byte dataToKeep) {
-        this(dimensionType, dimensionName, hashedSeed, gameMode, previousGameMode, false, flat, lastDeathDimension, lastDeath, portalCooldown, dataToKeep);
+        this(dimensionType, dimensionName, hashedSeed, gameMode, previousGameMode, false, flat, lastDeathDimension, lastDeath, portalCooldown, 63, dataToKeep);
     }
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_RESPAWN;
@@ -41,6 +41,7 @@ public record Respawn(int dimensionType, String dimensionName, long hashedSeed, 
             buf.writeLong(packBlockPos(lastDeath[0], lastDeath[1], lastDeath[2]));
         }
         Types.writeVarInt(buf, portalCooldown);
+        Types.writeVarInt(buf, seaLevel);
         buf.writeByte(dataToKeep);
     }
 

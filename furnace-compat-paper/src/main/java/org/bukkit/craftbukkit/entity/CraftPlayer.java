@@ -664,15 +664,23 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         collection.add(dummy);
     }
 
-    /** Paper: 바닐라 상대 이동 표시를 API 상대 표시로 바꾼다(위치 X·Y·Z, 각도 X_ROT=PITCH·Y_ROT=YAW). */
-    public static io.papermc.paper.entity.TeleportFlag.Relative toApiRelativeFlag(net.minecraft.world.entity.RelativeMovement relativeMovement) {
+    /** Paper: API 의 속도 상대 표시를 바닐라 표시로. 속도 쪽이 아닌 표시는 Paper 처럼 던진다. */
+    public static net.minecraft.world.entity.Relative deltaRelativeToNMS(io.papermc.paper.entity.TeleportFlag.Relative apiFlag) {
         // enum switch 는 합성 클래스(CraftPlayer$N)를 만들어 Paper 의 익명 클래스 번호와 어긋나므로 비교로 쓴다.
-        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.X) return io.papermc.paper.entity.TeleportFlag.Relative.X;
-        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Y) return io.papermc.paper.entity.TeleportFlag.Relative.Y;
-        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Z) return io.papermc.paper.entity.TeleportFlag.Relative.Z;
-        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.X_ROT) return io.papermc.paper.entity.TeleportFlag.Relative.PITCH;
-        if (relativeMovement == net.minecraft.world.entity.RelativeMovement.Y_ROT) return io.papermc.paper.entity.TeleportFlag.Relative.YAW;
+        if (apiFlag == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_X) return net.minecraft.world.entity.Relative.DELTA_X;
+        if (apiFlag == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Y) return net.minecraft.world.entity.Relative.DELTA_Y;
+        if (apiFlag == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Z) return net.minecraft.world.entity.Relative.DELTA_Z;
+        if (apiFlag == io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_ROTATION) return net.minecraft.world.entity.Relative.ROTATE_DELTA;
         throw new MatchException(null, null);
+    }
+
+    /** Paper: 바닐라 상대 표시를 API 의 속도 상대 표시로. 위치·각도 표시는 null. */
+    public static io.papermc.paper.entity.TeleportFlag.Relative deltaRelativeToAPI(net.minecraft.world.entity.Relative nmsFlag) {
+        if (nmsFlag == net.minecraft.world.entity.Relative.DELTA_X) return io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_X;
+        if (nmsFlag == net.minecraft.world.entity.Relative.DELTA_Y) return io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Y;
+        if (nmsFlag == net.minecraft.world.entity.Relative.DELTA_Z) return io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_Z;
+        if (nmsFlag == net.minecraft.world.entity.Relative.ROTATE_DELTA) return io.papermc.paper.entity.TeleportFlag.Relative.VELOCITY_ROTATION;
+        return null;
     }
 
     /** Paper unlistedEntities: 이 플레이어의 탭 목록에서 뺀 플레이어. */

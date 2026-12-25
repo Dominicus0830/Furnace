@@ -76,7 +76,7 @@ class net.minecraft.world.entity.ai.goal.BegGoal
   lookTime:I => goal port write
   wolf:Lnet/minecraft/world/entity/animal/Wolf; => goal-own port
   player:Lnet/minecraft/world/entity/player/Player; => goal-own port write
-  level:Lnet/minecraft/world/level/Level; => goal-own port
+# TODO(1.21.3 shim)   level:Lnet/minecraft/world/level/Level; => goal-own port
   begTargeting:Lnet/minecraft/world/entity/ai/targeting/TargetingConditions; => goal-own port
 class net.minecraft.world.entity.ai.goal.BreakDoorGoal
   breakTime:I => goal port write
@@ -91,7 +91,7 @@ class net.minecraft.world.entity.ai.goal.BreedGoal
   speedModifier:D => goal port
   animal:Lnet/minecraft/world/entity/animal/Animal; => goal-own port
   partnerClass:Ljava/lang/Class; => goal-own port
-  level:Lnet/minecraft/world/level/Level; => goal-own port
+# TODO(1.21.3 shim)   level:Lnet/minecraft/world/level/Level; => goal-own port
   partner:Lnet/minecraft/world/entity/animal/Animal; => goal-own port write
   <init>(Lnet/minecraft/world/entity/animal/Animal;D)V -> @hand
   <init>(Lnet/minecraft/world/entity/animal/Animal;DLjava/lang/Class;)V -> @hand
@@ -389,9 +389,9 @@ class net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
   targetType:Ljava/lang/Class; => goal-own port
   target:Lnet/minecraft/world/entity/LivingEntity; => goal-own port write
   targetConditions:Lnet/minecraft/world/entity/ai/targeting/TargetingConditions; => goal-own port write
-  <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;IZZLjava/util/function/Predicate;)V -> @hand
+# TODO(1.21.3 shim)   <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;IZZLjava/util/function/Predicate;)V -> @hand
   <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;Z)V -> @hand
-  <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;ZLjava/util/function/Predicate;)V -> @hand
+# TODO(1.21.3 shim)   <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;ZLjava/util/function/Predicate;)V -> @hand
   <init>(Lnet/minecraft/world/entity/Mob;Ljava/lang/Class;ZZ)V -> @hand
 class net.minecraft.world.entity.ai.goal.target.NearestAttackableWitchTargetGoal
   canAttack:Z => goal-own port write

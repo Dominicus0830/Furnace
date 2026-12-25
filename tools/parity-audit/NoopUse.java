@@ -4,7 +4,7 @@ import java.nio.file.*;
 import java.util.*;
 public class NoopUse {
   static final Set<String> HANDLED = Set.of("minecraft:ore","minecraft:scattered_ore","minecraft:spring_feature","minecraft:disk","minecraft:random_patch","minecraft:flower","minecraft:simple_block","minecraft:seagrass","minecraft:kelp","minecraft:freeze_top_layer","minecraft:geode","minecraft:tree","minecraft:random_selector","minecraft:random_boolean_selector","minecraft:simple_random_selector","minecraft:underwater_magma","minecraft:multiface_growth","minecraft:forest_rock","minecraft:vines");
-  static Path base = Path.of("furnace-server/src/main/resources/worldgen/1.21.1") /* repo 루트에서 실행 */;
+  static Path base = Path.of("furnace-server/src/main/resources/worldgen/1.21.3") /* repo 루트에서 실행 */;
   static JsonObject load(String kind, String id) throws Exception {
     String n = id.startsWith("minecraft:") ? id.substring(10) : id;
     return JsonParser.parseString(Files.readString(base.resolve("worldgen").resolve(kind).resolve(n + ".json"))).getAsJsonObject();

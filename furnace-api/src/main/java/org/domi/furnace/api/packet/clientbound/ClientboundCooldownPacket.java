@@ -7,13 +7,14 @@ import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes;
 
-public record ClientboundCooldownPacket(String item, int duration) implements ClientboundPacket, FieldBacked {
+/** 사용 대기. cooldownGroup 은 use_cooldown 컴포넌트의 묶음 이름이고, 없으면 아이템 이름이다. */
+public record ClientboundCooldownPacket(String cooldownGroup, int duration) implements ClientboundPacket, FieldBacked {
 
     @Override
     public PacketType<ClientboundCooldownPacket> type() { return PacketTypes.Clientbound.COOLDOWN; }
 
     @Override
-    public PacketStruct fields() { return PacketStruct.of().with("item", item).with("duration", duration); }
+    public PacketStruct fields() { return PacketStruct.of().with("cooldown_group", cooldownGroup).with("duration", duration); }
 
-    public static ClientboundCooldownPacket of(PacketStruct f) { return new ClientboundCooldownPacket((String) f.get("item"), (Integer) f.get("duration")); }
+    public static ClientboundCooldownPacket of(PacketStruct f) { return new ClientboundCooldownPacket((String) f.get("cooldown_group"), (Integer) f.get("duration")); }
 }

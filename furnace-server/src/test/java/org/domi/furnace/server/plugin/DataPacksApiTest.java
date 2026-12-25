@@ -32,7 +32,7 @@ class DataPacksApiTest {
         Path vanilla = tmp.resolve("vanilla");
         Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
         Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
-        pack("mine", "\"pack\":{\"description\":\"내 팩\",\"pack_format\":48}");
+        pack("mine", "\"pack\":{\"description\":\"내 팩\",\"pack_format\":" + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + "}");
         pack("old", "\"pack\":{\"description\":\"옛 팩\",\"pack_format\":10}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                 org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
@@ -103,7 +103,7 @@ class DataPacksApiTest {
     void refreshSeesNewFolderWithoutEnablingIt() throws Exception {
         DataPacks api = core.plugins().dataPacks();
         List<String> enabled = ids(api.enabled());
-        pack("later", "\"pack\":{\"description\":\"나중\",\"pack_format\":48}");
+        pack("later", "\"pack\":{\"description\":\"나중\",\"pack_format\":" + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + "}");
         assertTrue(api.find("file/later").isEmpty());
         api.refresh();
         assertFalse(api.find("file/later").orElseThrow().enabled());

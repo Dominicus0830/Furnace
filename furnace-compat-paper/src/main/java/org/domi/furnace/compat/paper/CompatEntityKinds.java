@@ -107,9 +107,11 @@ final class CompatEntityKinds {
             case "minecraft:trident" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftTrident.class : null;
             case "minecraft:lightning_bolt" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftLightningStrike.class : null;
             case "minecraft:shulker_bullet" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftShulkerBullet.class : null;
-            case "minecraft:boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBoat.class : null;
+            case "minecraft:acacia_boat", "minecraft:birch_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:jungle_boat",
+                 "minecraft:mangrove_boat", "minecraft:oak_boat", "minecraft:pale_oak_boat", "minecraft:spruce_boat", "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBoat.class : null;
             case "minecraft:llama_spit" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftLlamaSpit.class : null;
-            case "minecraft:chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftChestBoat.class : null;
+            case "minecraft:acacia_chest_boat", "minecraft:birch_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:jungle_chest_boat",
+                 "minecraft:mangrove_chest_boat", "minecraft:oak_chest_boat", "minecraft:pale_oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftChestBoat.class : null;
             case "minecraft:ominous_item_spawner" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftOminousItemSpawner.class : null;
             case "minecraft:marker" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftMarker.class : null;
             case "minecraft:block_display" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBlockDisplay.class : null;
@@ -240,9 +242,11 @@ final class CompatEntityKinds {
             case "minecraft:trident" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftTrident(x) : null;
             case "minecraft:lightning_bolt" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftLightningStrike(x) : null;
             case "minecraft:shulker_bullet" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftShulkerBullet(x) : null;
-            case "minecraft:boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBoat(x) : null;
+            case "minecraft:acacia_boat", "minecraft:birch_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:jungle_boat",
+                 "minecraft:mangrove_boat", "minecraft:oak_boat", "minecraft:pale_oak_boat", "minecraft:spruce_boat", "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBoat(x) : null;
             case "minecraft:llama_spit" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftLlamaSpit(x) : null;
-            case "minecraft:chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftChestBoat(x) : null;
+            case "minecraft:acacia_chest_boat", "minecraft:birch_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:jungle_chest_boat",
+                 "minecraft:mangrove_chest_boat", "minecraft:oak_chest_boat", "minecraft:pale_oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftChestBoat(x) : null;
             case "minecraft:ominous_item_spawner" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftOminousItemSpawner(x) : null;
             case "minecraft:marker" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftMarker(x) : null;
             case "minecraft:block_display" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBlockDisplay(x) : null;

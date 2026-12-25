@@ -69,7 +69,7 @@ class EntityActivationTest {
     @Test
     void alwaysActiveKinds() {
         var s = EntityActivationSettings.DEFAULT;
-        for (String t : List.of("minecraft:tnt", "minecraft:falling_block", "minecraft:minecart", "minecraft:boat", "minecraft:chest_boat",
+        for (String t : List.of("minecraft:tnt", "minecraft:falling_block", "minecraft:minecart", "minecraft:oak_boat", "minecraft:oak_chest_boat",
                 "minecraft:end_crystal", "minecraft:firework_rocket", "minecraft:trident", "minecraft:snowball", "minecraft:fireball",
                 "minecraft:wind_charge", "minecraft:lightning_bolt", "minecraft:eye_of_ender", "minecraft:wither")) {
             assertTrue(EntityActivation.alwaysActive(spawn(t, 0, 0), s), t);

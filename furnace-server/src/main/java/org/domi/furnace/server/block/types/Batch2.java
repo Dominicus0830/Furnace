@@ -23,7 +23,6 @@ final class Batch2 {
         Reg.type("minecraft:dropper", DropperBlock::new);
         Reg.type("minecraft:chorus_plant", ChorusPlantBlock::new);
         Reg.type("minecraft:jack_o_lantern", CarvedPumpkinBlock::new);
-        Reg.type("minecraft:carved_pumpkin", CarvedPumpkinBlock::new);
         Reg.type("minecraft:cake", CakeBlock::new);
         Reg.type("minecraft:tnt", TntBlock::new);
         Reg.type("minecraft:attached_stem", AttachedStemBlock::new);

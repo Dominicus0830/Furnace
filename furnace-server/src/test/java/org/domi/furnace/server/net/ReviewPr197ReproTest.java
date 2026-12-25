@@ -39,7 +39,7 @@ class ReviewPr197ReproTest {
         ByteBuf b = Unpooled.buffer();
         Types.writeVarInt(b, 0x00);
         Types.writeString(b, locale); b.writeByte(8); Types.writeVarInt(b, 0); b.writeBoolean(true);
-        b.writeByte(0x7F); Types.writeVarInt(b, 1); b.writeBoolean(false); b.writeBoolean(true);
+        b.writeByte(0x7F); Types.writeVarInt(b, 1); b.writeBoolean(false); b.writeBoolean(true); Types.writeVarInt(b, 0);
         return b;
     }
 

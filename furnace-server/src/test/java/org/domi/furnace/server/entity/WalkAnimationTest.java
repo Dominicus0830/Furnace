@@ -19,7 +19,7 @@ class WalkAnimationTest {
         var w = new WalkAnimationState();
         assertFalse(w.isMoving());
         w.setSpeed(0.25F);
-        w.update(1.0F, 0.5F);                       // 이전 속도 0.25, 지금 0.25 + 0.75×0.5
+        w.update(1.0F, 0.5F, 1.0F);                       // 이전 속도 0.25, 지금 0.25 + 0.75×0.5
         assertEquals(0.625F, w.speed());
         assertEquals(0.625F, w.position());
         assertEquals(0.25F + 0.3F * (0.625F - 0.25F), w.speed(0.3F), 1e-6F);   // 이전·지금 사이 보간

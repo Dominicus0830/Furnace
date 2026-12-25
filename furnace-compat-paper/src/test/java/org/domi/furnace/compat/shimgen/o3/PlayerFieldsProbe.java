@@ -77,7 +77,7 @@ public final class PlayerFieldsProbe {
                 call(counter, "markAllDirty", new Class<?>[0]);
                 check(out, "dirty after markAllDirty", true, dirty.contains(jumpStat));
                 check(out, "file name", sp.getUUID() + ".json", FieldRedirects.get$ServerStatsCounter$file(counter).getName());
-                call(counter, "parseLocal", new Class<?>[] {Class.forName("com.mojang.datafixers.DataFixer"), String.class}, net.minecraft.util.datafix.DataFixers.getDataFixer(), "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":9}},\"DataVersion\":3955}");
+                call(counter, "parseLocal", new Class<?>[] {Class.forName("com.mojang.datafixers.DataFixer"), String.class}, net.minecraft.util.datafix.DataFixers.getDataFixer(), "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":9}},\"DataVersion\":" + org.domi.furnace.api.GameVersion.DATA_VERSION + "}");
                 check(out, "parseLocal merges", 9, bukkit.getStatistic(org.bukkit.Statistic.JUMP));
             } catch (ReflectiveOperationException | RuntimeException e) {
                 out.add("stats: " + e + (e.getCause() != null ? " cause " + e.getCause() + " at " + e.getCause().getStackTrace()[0] + " / " + e.getCause().getStackTrace()[1] : ""));
@@ -154,11 +154,12 @@ public final class PlayerFieldsProbe {
             try {
                 net.minecraft.stats.ServerRecipeBook book = FieldRedirects.get$ServerPlayer$recipeBook(sp);
                 // 시험 서버에는 데이터 팩(레시피)이 없다 — 모르는 레시피는 0 개로 끝나고 주인 스레드 홉이 막히지 않는 것까지만 본다(발견·잊기 수는 서버 PluginRecipeApiTest 가 증명)
-                var id = net.minecraft.resources.ResourceLocation.parse("furnaceprobe:bones");
+                var id = net.minecraft.resources.ResourceKey.<net.minecraft.world.item.crafting.Recipe<?>>create(net.minecraft.core.registries.Registries.RECIPE,
+                        net.minecraft.resources.ResourceLocation.parse("furnaceprobe:bones"));
                 var holder = new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, null);
                 check(out, "recipe before", false, book.contains(id));
                 check(out, "recipe unknown add", 0, ticking(server, () -> book.addRecipes(List.of(holder), sp)));
-                check(out, "recipe unknown contains", false, book.contains(holder));
+                check(out, "recipe unknown contains", false, book.contains(holder.id()));
                 check(out, "recipe unknown remove", 0, ticking(server, () -> book.removeRecipes(List.of(holder), sp)));
                 var crafting = net.minecraft.world.inventory.RecipeBookType.CRAFTING;
                 var smoker = net.minecraft.world.inventory.RecipeBookType.SMOKER;
@@ -171,23 +172,23 @@ public final class PlayerFieldsProbe {
                 check(out, "settings copy", true, settings.isOpen(smoker) && settings.isFiltering(smoker) && settings.isOpen(crafting));
                 book.setFiltering(crafting, true);
                 check(out, "setFiltering", true, book.isFiltering(crafting));
-                book.addHighlight(holder);
-                check(out, "highlight", true, book.willHighlight(holder));
+                FieldRedirects.get$ServerRecipeBook$highlight(book).add(holder.id());
+                check(out, "highlight", true, FieldRedirects.get$ServerRecipeBook$highlight(book).contains(holder.id()));
                 var nbt = book.toNbt();
                 check(out, "nbt open", true, nbt.getBoolean("isGuiOpen"));
                 check(out, "nbt smoker", true, nbt.getBoolean("isSmokerFilteringCraftable"));
-                book.removeHighlight(holder);
-                check(out, "highlight removed", false, book.willHighlight(holder));
+                book.removeHighlight(holder.id());
+                check(out, "highlight removed", false, FieldRedirects.get$ServerRecipeBook$highlight(book).contains(holder.id()));
                 var tag = new net.minecraft.nbt.CompoundTag();
                 tag.putBoolean("isFurnaceGuiOpen", true);
-                book.fromNbt(tag, null);
+                book.fromNbt(tag, key -> true);
                 check(out, "fromNbt furnace", true, book.isOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE));
                 check(out, "fromNbt reset crafting", false, book.isOpen(crafting));
-                var view = FieldRedirects.get$RecipeBook$highlight(book);
+                var view = FieldRedirects.get$ServerRecipeBook$highlight(book);
                 check(out, "highlight view add", true, view.add(id));
-                check(out, "highlight view has", true, view.contains(id) && view.size() == 1 && book.willHighlight(holder));
+                check(out, "highlight view has", true, view.contains(id) && view.size() == 1 && FieldRedirects.get$ServerRecipeBook$highlight(book).contains(holder.id()));
                 check(out, "highlight view remove", true, view.remove(id) && view.isEmpty());
-                check(out, "known view empty", true, FieldRedirects.get$RecipeBook$known(book).isEmpty());
+                check(out, "known view empty", true, FieldRedirects.get$ServerRecipeBook$known(book).isEmpty());
                 check(out, "bookSettings field", true, FieldRedirects.get$RecipeBook$bookSettings(book).isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING) == book.isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING));
                 check(out, "recipe book per player", true, book == FieldRedirects.get$ServerPlayer$recipeBook(sp));
             } catch (Throwable e) {
@@ -196,7 +197,7 @@ public final class PlayerFieldsProbe {
             try {
                 ticking(server, () -> {
                     sp.updateOptionsNoEvents(new net.minecraft.server.level.ClientInformation("de_de", 6, net.minecraft.world.entity.player.ChatVisiblity.SYSTEM,
-                            false, 0x7f, net.minecraft.world.entity.HumanoidArm.LEFT, false, false));
+                            false, 0x7f, net.minecraft.world.entity.HumanoidArm.LEFT, false, false, net.minecraft.server.level.ParticleStatus.ALL));
                     return 0;
                 });
                 check(out, "language after options", "de_de", FieldRedirects.get$ServerPlayer$language(sp));

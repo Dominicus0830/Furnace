@@ -539,7 +539,8 @@ public class CraftEventFactory {
     /** Paper: 폭발 때문에 불붙음 — 터뜨린 엔티티가 있으면 함께. */
     public static org.bukkit.event.block.BlockIgniteEvent callBlockIgniteEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
                                                                              net.minecraft.world.level.Explosion explosion) {
-        org.bukkit.entity.Entity igniter = explosion.source == null ? null : explosion.source.getBukkitEntity();
+        net.minecraft.world.entity.Entity source = explosion.getDirectSourceEntity();
+        org.bukkit.entity.Entity igniter = source == null ? null : source.getBukkitEntity();
         var event = new org.bukkit.event.block.BlockIgniteEvent(world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
                 org.bukkit.event.block.BlockIgniteEvent.IgniteCause.EXPLOSION, igniter);
         Bukkit.getPluginManager().callEvent(event);

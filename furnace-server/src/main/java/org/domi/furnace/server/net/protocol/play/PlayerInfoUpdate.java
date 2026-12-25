@@ -14,8 +14,8 @@ import org.domi.furnace.server.net.protocol.PacketIds;
 public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_PLAYER_INFO_UPDATE;
-    /** 바닐라 createPlayerInitializing: add_player | initialize_chat | update_game_mode | update_listed | update_latency | update_display_name. */
-    private static final int ACTIONS = 0x01 | 0x02 | 0x04 | 0x08 | 0x10 | 0x20;
+    /** 바닐라 createPlayerInitializing: add_player | initialize_chat | update_game_mode | update_listed | update_latency | update_display_name | update_list_order. */
+    private static final int ACTIONS = 0x01 | 0x02 | 0x04 | 0x08 | 0x10 | 0x20 | 0x40;
     private static final int INITIALIZE_CHAT = 0x02;
     /** LoginPlay가 알리는 서버 기본 게임모드(1 = creative)와 일치해야 한다. */
     public static final int DEFAULT_GAME_MODE = 1;
@@ -108,6 +108,7 @@ public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
             Types.writeVarInt(buf, e.latencyMs());
             buf.writeBoolean(e.listName() != null);   // update_display_name: 탭 표시 이름(없으면 기본 이름)
             if (e.listName() != null) buf.writeBytes(e.listName().networkNbt());
+            Types.writeVarInt(buf, 0);   // update_list_order: 바닐라 ServerPlayer.getTabListOrder 는 늘 0
         }
     }
 }

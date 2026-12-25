@@ -22,7 +22,7 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 메서드 표({@code driven-player-1.21.1.tsv})가 실행 때 보이는 껍데기의 재정의 가능한 메서드를 빠뜨리지 않는가. 서명표 캐시가 있어야 해서
+ * 메서드 표({@code driven-player-1.21.3.tsv})가 실행 때 보이는 껍데기의 재정의 가능한 메서드를 빠뜨리지 않는가. 서명표 캐시가 있어야 해서
  * {@code fullShellsTest} 가 돈다.
  */
 @Tag("full-shells")
@@ -59,7 +59,7 @@ class DrivenPlayerShellMethodsTest {
             }
         }
         Set<String> table = new LinkedHashSet<>();
-        try (var in = DrivenPlayerShellMethodsTest.class.getResourceAsStream("/furnace-compat-nms/driven-player-1.21.1.tsv")) {
+        try (var in = DrivenPlayerShellMethodsTest.class.getResourceAsStream("/furnace-compat-nms/driven-player-1.21.3.tsv")) {
             new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.startsWith("#") && !l.isBlank())
                     .forEach(l -> table.add(l.split("\t")[1]));
         }

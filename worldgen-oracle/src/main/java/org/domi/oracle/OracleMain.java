@@ -76,6 +76,39 @@ public class OracleMain {
 
     private static final OracleRngTrace ORACLE_RNG_TRACE = new OracleRngTrace();
 
+    /** 서버 jar 의 {@code data/minecraft/tags/<kind>} 전부를 레지스트리에 묶는다. 안쪽 태그(#)는 펼치고 순서는 파일 그대로다. */
+    private static <T> void bindTags(Registry<T> registry, String kind) throws java.io.IOException {
+        java.net.URL one = OracleMain.class.getResource("/data/minecraft/tags/" + kind + "/" + (kind.equals("block") ? "dirt" : "water") + ".json");
+        if (one == null) throw new IllegalStateException("서버 jar 에 " + kind + " 태그가 없다");
+        java.util.Map<String, java.util.List<String>> raw = new java.util.TreeMap<>();
+        java.net.JarURLConnection connection = (java.net.JarURLConnection) one.openConnection();
+        try (java.nio.file.FileSystem jar = java.nio.file.FileSystems.newFileSystem(Path.of(java.net.URI.create(connection.getJarFileURL().toString())))) {
+            Path root = jar.getPath("/data/minecraft/tags/" + kind);
+            try (java.util.stream.Stream<Path> files = Files.walk(root)) {
+                for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".json"))::iterator) {
+                    java.util.List<String> values = new java.util.ArrayList<>();
+                    for (com.google.gson.JsonElement e : com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("values"))
+                        values.add(e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString());
+                    raw.put("minecraft:" + root.relativize(file).toString().replaceFirst("\\.json$", ""), values);
+                }
+            }
+        }
+        java.util.Map<net.minecraft.tags.TagKey<T>, java.util.List<Holder<T>>> tags = new java.util.LinkedHashMap<>();
+        for (String name : raw.keySet()) {
+            java.util.Set<Holder<T>> holders = new java.util.LinkedHashSet<>();
+            expandTag(raw, name, id -> holders.add(registry.get(net.minecraft.resources.ResourceLocation.parse(id)).orElseThrow()));
+            tags.put(net.minecraft.tags.TagKey.create(registry.key(), net.minecraft.resources.ResourceLocation.parse(name)), java.util.List.copyOf(holders));
+        }
+        registry.prepareTagReload(new net.minecraft.tags.TagLoader.LoadResult<>(registry.key(), tags)).apply();
+    }
+
+    private static void expandTag(java.util.Map<String, java.util.List<String>> raw, String name, java.util.function.Consumer<String> out) {
+        for (String value : raw.get(name)) {
+            if (value.startsWith("#")) expandTag(raw, value.substring(1), out);
+            else out.accept(value);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
             System.err.println("Usage: OracleMain <seed> <cx:cz|rng:N> [...]");
@@ -94,104 +127,10 @@ public class OracleMain {
         // Build vanilla registry lookup (includes all worldgen registries)
         HolderLookup.Provider registries = VanillaRegistries.createLookup();
 
-        // Bind block tags to BuiltInRegistries.BLOCK so carver state.is(tagKey) works.
-        // VanillaRegistries.createLookup() runs datagen-mode; its RegistryLookup throws
-        // UnsupportedOperationException on listTagIds(). Hardcode the tags we need instead.
-        {
-            java.util.Map<net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block>,
-                         java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.block.Block>>> tagMap = new java.util.LinkedHashMap<>();
-
-            java.util.function.BiConsumer<String, String[]> addTag = (tagPath, blockNames) -> {
-                net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> tagKey =
-                    net.minecraft.tags.TagKey.create(Registries.BLOCK,
-                        net.minecraft.resources.ResourceLocation.parse(tagPath));
-                java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.block.Block>> holders = new java.util.ArrayList<>();
-                for (String name : blockNames) {
-                    net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.Block> key =
-                        net.minecraft.resources.ResourceKey.create(Registries.BLOCK,
-                            net.minecraft.resources.ResourceLocation.parse(name));
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getHolder(key).ifPresent(holders::add);
-                }
-                tagMap.put(tagKey, holders);
-            };
-
-            addTag.accept("minecraft:base_stone_overworld", new String[]{
-                "minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:tuff","minecraft:deepslate"});
-            addTag.accept("minecraft:stone_ore_replaceables", new String[]{
-                "minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite"});
-            addTag.accept("minecraft:deepslate_ore_replaceables", new String[]{
-                "minecraft:deepslate","minecraft:tuff"});
-            addTag.accept("minecraft:dirt", new String[]{
-                "minecraft:dirt","minecraft:grass_block","minecraft:podzol","minecraft:coarse_dirt","minecraft:mycelium",
-                "minecraft:rooted_dirt","minecraft:moss_block","minecraft:pale_moss_block","minecraft:mud","minecraft:muddy_mangrove_roots"});
-            addTag.accept("minecraft:sand", new String[]{
-                "minecraft:sand","minecraft:red_sand","minecraft:suspicious_sand"});
-            addTag.accept("minecraft:terracotta", new String[]{
-                "minecraft:terracotta","minecraft:white_terracotta","minecraft:orange_terracotta","minecraft:magenta_terracotta",
-                "minecraft:light_blue_terracotta","minecraft:yellow_terracotta","minecraft:lime_terracotta","minecraft:pink_terracotta",
-                "minecraft:gray_terracotta","minecraft:light_gray_terracotta","minecraft:cyan_terracotta","minecraft:purple_terracotta",
-                "minecraft:blue_terracotta","minecraft:brown_terracotta","minecraft:green_terracotta","minecraft:red_terracotta","minecraft:black_terracotta"});
-            addTag.accept("minecraft:iron_ores", new String[]{"minecraft:iron_ore","minecraft:deepslate_iron_ore"});
-            addTag.accept("minecraft:copper_ores", new String[]{"minecraft:copper_ore","minecraft:deepslate_copper_ore"});
-            addTag.accept("minecraft:snow", new String[]{"minecraft:snow","minecraft:snow_block","minecraft:powder_snow"});
-            addTag.accept("minecraft:overworld_carver_replaceables", new String[]{
-                "minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:tuff","minecraft:deepslate",
-                "minecraft:dirt","minecraft:grass_block","minecraft:podzol","minecraft:coarse_dirt","minecraft:mycelium",
-                "minecraft:rooted_dirt","minecraft:moss_block","minecraft:pale_moss_block","minecraft:mud","minecraft:muddy_mangrove_roots",
-                "minecraft:sand","minecraft:red_sand","minecraft:suspicious_sand",
-                "minecraft:terracotta","minecraft:white_terracotta","minecraft:orange_terracotta","minecraft:magenta_terracotta",
-                "minecraft:light_blue_terracotta","minecraft:yellow_terracotta","minecraft:lime_terracotta","minecraft:pink_terracotta",
-                "minecraft:gray_terracotta","minecraft:light_gray_terracotta","minecraft:cyan_terracotta","minecraft:purple_terracotta",
-                "minecraft:blue_terracotta","minecraft:brown_terracotta","minecraft:green_terracotta","minecraft:red_terracotta","minecraft:black_terracotta",
-                "minecraft:iron_ore","minecraft:deepslate_iron_ore",
-                "minecraft:copper_ore","minecraft:deepslate_copper_ore",
-                "minecraft:snow","minecraft:snow_block","minecraft:powder_snow",
-                "minecraft:water","minecraft:gravel","minecraft:suspicious_gravel",
-                "minecraft:sandstone","minecraft:red_sandstone","minecraft:calcite","minecraft:packed_ice","minecraft:raw_iron_block","minecraft:raw_copper_block"});
-
-            // data/minecraft/tags/block/leaves.json (1.21.1)
-            String[] leavesBlocks = {
-                "minecraft:jungle_leaves","minecraft:oak_leaves","minecraft:spruce_leaves","minecraft:dark_oak_leaves",
-                "minecraft:acacia_leaves","minecraft:birch_leaves","minecraft:azalea_leaves","minecraft:flowering_azalea_leaves",
-                "minecraft:mangrove_leaves","minecraft:cherry_leaves"};
-            addTag.accept("minecraft:leaves", leavesBlocks);
-            // data/minecraft/tags/block/replaceable_by_trees.json (1.21.1) — #minecraft:leaves 확장 포함
-            java.util.List<String> replaceableByTrees = new java.util.ArrayList<>(java.util.List.of(leavesBlocks));
-            replaceableByTrees.addAll(java.util.List.of(
-                "minecraft:short_grass","minecraft:fern","minecraft:dead_bush","minecraft:vine","minecraft:glow_lichen",
-                "minecraft:sunflower","minecraft:lilac","minecraft:rose_bush","minecraft:peony","minecraft:tall_grass",
-                "minecraft:large_fern","minecraft:hanging_roots","minecraft:pitcher_plant","minecraft:water",
-                "minecraft:seagrass","minecraft:tall_seagrass","minecraft:warped_roots","minecraft:nether_sprouts","minecraft:crimson_roots"));
-            addTag.accept("minecraft:replaceable_by_trees", replaceableByTrees.toArray(new String[0]));
-
-            ((net.minecraft.core.MappedRegistry<net.minecraft.world.level.block.Block>)
-                (Object) net.minecraft.core.registries.BuiltInRegistries.BLOCK).bindTags(tagMap);
-        }
-
-        // Fluid tags — data/minecraft/tags/fluid/{water,lava}.json (1.21.1).
-        // 미바인딩 시 FluidTags.WATER가 빈 태그 → TallSeagrassBlock.canSurvive 등 fluid 태그 검사가
-        // 전부 false → fixture가 바닐라와 달라짐 (tall_seagrass 전멸 버그의 원인).
-        {
-            java.util.Map<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>,
-                         java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.material.Fluid>>> fluidTagMap = new java.util.LinkedHashMap<>();
-            java.util.function.BiConsumer<String, String[]> addFluidTag = (tagPath, fluidNames) -> {
-                net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> tagKey =
-                    net.minecraft.tags.TagKey.create(Registries.FLUID,
-                        net.minecraft.resources.ResourceLocation.parse(tagPath));
-                java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.material.Fluid>> holders = new java.util.ArrayList<>();
-                for (String name : fluidNames) {
-                    net.minecraft.resources.ResourceKey<net.minecraft.world.level.material.Fluid> key =
-                        net.minecraft.resources.ResourceKey.create(Registries.FLUID,
-                            net.minecraft.resources.ResourceLocation.parse(name));
-                    net.minecraft.core.registries.BuiltInRegistries.FLUID.getHolder(key).ifPresent(holders::add);
-                }
-                fluidTagMap.put(tagKey, holders);
-            };
-            addFluidTag.accept("minecraft:water", new String[]{"minecraft:water","minecraft:flowing_water"});
-            addFluidTag.accept("minecraft:lava", new String[]{"minecraft:lava","minecraft:flowing_lava"});
-            ((net.minecraft.core.MappedRegistry<net.minecraft.world.level.material.Fluid>)
-                (Object) net.minecraft.core.registries.BuiltInRegistries.FLUID).bindTags(fluidTagMap);
-        }
+        // VanillaRegistries.createLookup() 는 데이터 생성용이라 태그가 비어 있다. 비면 카버의 바꿀 블록, TallSeagrassBlock.canSurvive 의 물 검사
+        // 같은 것이 전부 거짓이 되어 바닐라와 다른 값이 나온다 — 서버 jar 의 태그 파일을 모두 묶는다.
+        bindTags(net.minecraft.core.registries.BuiltInRegistries.BLOCK, "block");
+        bindTags(net.minecraft.core.registries.BuiltInRegistries.FLUID, "fluid");
 
         // Get OVERWORLD NoiseGeneratorSettings and clone with aquifer + oreVeins disabled
         HolderLookup<NoiseGeneratorSettings> noiseSettingsReg = registries.lookupOrThrow(Registries.NOISE_SETTINGS);
@@ -384,7 +323,7 @@ public class OracleMain {
         Registry<ConfiguredWorldCarver<?>> frozenCarverRegistry
     ) {
         java.util.List<Registry<?>> copied = new java.util.ArrayList<>();
-        registries.listRegistries().forEach(key -> {
+        registries.listRegistryKeys().forEach(key -> {
             if (key.equals(Registries.BIOME)) {
                 copied.add(frozenBiomeRegistry);
             } else if (key.equals(Registries.CONFIGURED_CARVER)) {
@@ -577,7 +516,7 @@ public class OracleMain {
      */
     private static void dumpStructureOrder(RegistryAccess registryAccess, Path outDir) throws Exception {
         Registry<net.minecraft.world.level.levelgen.structure.Structure> registry =
-            registryAccess.registryOrThrow(Registries.STRUCTURE);
+            registryAccess.lookupOrThrow(Registries.STRUCTURE);
         java.util.Map<Integer, java.util.List<net.minecraft.world.level.levelgen.structure.Structure>> map =
             registry.stream().collect(java.util.stream.Collectors.groupingBy(
                 s -> s.step().ordinal()));
@@ -1045,7 +984,7 @@ public class OracleMain {
             java.util.List.of(caveCarver.value(), caveExtraCarver.value(), canyonCarver.value());
 
         net.minecraft.world.level.chunk.CarvingMask carvingMask =
-            ((ProtoChunk) chunk).getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving.AIR);
+            ((ProtoChunk) chunk).getOrCreateCarvingMask();
 
         net.minecraft.world.level.levelgen.WorldgenRandom worldgenRandom =
             new net.minecraft.world.level.levelgen.WorldgenRandom(
@@ -1950,7 +1889,7 @@ public class OracleMain {
             java.util.List.of(caveCarver.value(), caveExtraCarver.value(), canyonCarver.value());
 
         net.minecraft.world.level.chunk.CarvingMask carvingMask =
-            chunk.getOrCreateCarvingMask(GenerationStep.Carving.AIR);
+            chunk.getOrCreateCarvingMask();
         WorldgenRandom worldgenRandom = new WorldgenRandom(
             new net.minecraft.world.level.levelgen.LegacyRandomSource(0L));
         // vanilla NoiseBasedChunkGenerator.applyCarvers와 동일 — carve()의 biomeAccessor는 y=0 고정이 아니라
@@ -2060,7 +1999,7 @@ public class OracleMain {
         net.minecraft.world.level.levelgen.structure.Structure canonicalPyramid
     ) throws Exception {
         ChunkPos chunkPos = center.getPos();
-        SectionPos sectionPos = SectionPos.of(chunkPos, level.getMinSection());
+        SectionPos sectionPos = SectionPos.of(chunkPos, level.getMinSectionY());
         net.minecraft.core.BlockPos origin = sectionPos.origin();
 
         java.lang.reflect.Field featuresField = net.minecraft.world.level.chunk.ChunkGenerator.class.getDeclaredField("featuresPerStep");
@@ -2109,8 +2048,8 @@ public class OracleMain {
                     structuresByStep(registries).getOrDefault(step, java.util.List.of());
                 net.minecraft.world.level.levelgen.structure.BoundingBox writableArea =
                     new net.minecraft.world.level.levelgen.structure.BoundingBox(
-                        chunkPos.getMinBlockX(), level.getMinBuildHeight() + 1, chunkPos.getMinBlockZ(),
-                        chunkPos.getMinBlockX() + 15, level.getMaxBuildHeight() - 1, chunkPos.getMinBlockZ() + 15);
+                        chunkPos.getMinBlockX(), level.getMinY() + 1, chunkPos.getMinBlockZ(),
+                        chunkPos.getMinBlockX() + 15, level.getMaxY(), chunkPos.getMinBlockZ() + 15);
                 int i1 = 0;
                 for (net.minecraft.world.level.levelgen.structure.Structure structure : stepStructures) {
                     // d3: VanillaRegistries.createLookup().listElements() 원순서는 JVM 실행마다 요동함이

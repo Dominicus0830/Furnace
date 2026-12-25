@@ -158,18 +158,18 @@ public final class PortalCooldownsProbe {
             } catch (Throwable t) {
                 out.add("getCooldowns body: " + t);
             }
-            check(out, "not on cooldown", false, cd.isOnCooldown(Items.ENDER_PEARL));
-            cd.addCooldown(Items.ENDER_PEARL, 20);
+            check(out, "not on cooldown", false, cd.isOnCooldown(new net.minecraft.world.item.ItemStack(Items.ENDER_PEARL)));
+            cd.addCooldown(new net.minecraft.world.item.ItemStack(Items.ENDER_PEARL), 20);
             check(out, "api sees cooldown", 20, tp.player().itemCooldown("minecraft:ender_pearl"));
-            check(out, "on cooldown", true, cd.isOnCooldown(Items.ENDER_PEARL));
-            check(out, "percent full", 1.0F, cd.getCooldownPercent(Items.ENDER_PEARL, 0.0F));
+            check(out, "on cooldown", true, cd.isOnCooldown(new net.minecraft.world.item.ItemStack(Items.ENDER_PEARL)));
+            check(out, "percent full", 1.0F, cd.getCooldownPercent(new net.minecraft.world.item.ItemStack(Items.ENDER_PEARL), 0.0F));
             int t0 = FieldRedirects.get$ItemCooldowns$tickCount(cd);
             cd.tick();
             check(out, "tickCount advanced", t0 + 1, FieldRedirects.get$ItemCooldowns$tickCount(cd));
-            check(out, "percent after a tick", 0.95F, cd.getCooldownPercent(Items.ENDER_PEARL, 0.0F));
+            check(out, "percent after a tick", 0.95F, cd.getCooldownPercent(new net.minecraft.world.item.ItemStack(Items.ENDER_PEARL), 0.0F));
             check(out, "cooldowns map", 1, FieldRedirects.get$ItemCooldowns$cooldowns(cd).size());
-            cd.removeCooldown(Items.ENDER_PEARL);
-            check(out, "removed", false, cd.isOnCooldown(Items.ENDER_PEARL));
+            cd.removeCooldown(cd.getCooldownGroup(new net.minecraft.world.item.ItemStack(Items.ENDER_PEARL)));
+            check(out, "removed", false, cd.isOnCooldown(new net.minecraft.world.item.ItemStack(Items.ENDER_PEARL)));
             check(out, "api sees removal", 0, tp.player().itemCooldown("minecraft:ender_pearl"));
             return null;
             });

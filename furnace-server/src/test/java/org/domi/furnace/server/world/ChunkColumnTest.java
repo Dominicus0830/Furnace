@@ -23,12 +23,12 @@ class ChunkColumnTest {
     void section_setBlock_countsNonAir() {
         ChunkSection s = new ChunkSection();
         assertEquals(0, s.nonAirCount());
-        s.setBlock(0, 0, 0, 79); // bedrock
-        s.setBlock(1, 0, 0, 79);
+        s.setBlock(0, 0, 0, StateIds.BEDROCK); // bedrock
+        s.setBlock(1, 0, 0, StateIds.BEDROCK);
         assertEquals(2, s.nonAirCount());
         s.setBlock(0, 0, 0, 0);  // 다시 air → 카운트 감소
         assertEquals(1, s.nonAirCount());
-        assertEquals(79, s.getBlock(1, 0, 0));
+        assertEquals(StateIds.BEDROCK, s.getBlock(1, 0, 0));
     }
 
     @Test
@@ -39,13 +39,13 @@ class ChunkColumnTest {
         assertEquals(6, c.sections()[0].getBiome(0, 0, 0));
     }
 
-    // rail(레일): blocksMotion=false — blocks/1.21.1.txt의 실제 state id.
-    private static final int RAIL_STATE = 4663;
+    // rail(레일): blocksMotion=false — blocks/1.21.3.txt의 실제 state id.
+    private static final int RAIL_STATE = 4746;
 
     @Test
     void motionBlockingHeightmap_packs9Bit_fromRealBlock() {
         ChunkColumn c = new ChunkColumn(6);
-        c.setBlock(0, ChunkColumn.MIN_Y + 3, 0, 79); // bedrock → height=(3)+1=4
+        c.setBlock(0, ChunkColumn.MIN_Y + 3, 0, StateIds.BEDROCK); // bedrock → height=(3)+1=4
         long[] hm = c.motionBlockingHeightmap();
         // 9비트 256칸 valuesPerLong=7 → ceil(256/7)=37 long
         assertEquals(37, hm.length);
@@ -56,14 +56,14 @@ class ChunkColumnTest {
     @Test
     void motionBlockingHeightmap_isCached_untilBlockChanges() {
         ChunkColumn c = new ChunkColumn(6);
-        c.setBlock(0, ChunkColumn.MIN_Y + 3, 0, 79);
+        c.setBlock(0, ChunkColumn.MIN_Y + 3, 0, StateIds.BEDROCK);
 
         long[] first = c.motionBlockingHeightmap();
         long[] second = c.motionBlockingHeightmap();
 
         assertSame(first, second, "변경 없으면 heightmap 재계산 없이 재사용해야");
 
-        c.setBlock(0, ChunkColumn.MIN_Y + 6, 0, 79);
+        c.setBlock(0, ChunkColumn.MIN_Y + 6, 0, StateIds.BEDROCK);
         long[] third = c.motionBlockingHeightmap();
 
         assertNotSame(first, third, "블록 변경 후에는 캐시 무효화돼야");
@@ -75,7 +75,7 @@ class ChunkColumnTest {
         ChunkColumn c = new ChunkColumn(6);
         // surface[](WORLD_SURFACE)는 loadGenerated로 프라임해야 라이브 갱신 가드(first==0)를 통과한다(round1 교훈).
         int[] blockIds = new int[ChunkColumn.SECTION_COUNT * 4096];
-        blockIds[0] = 79; // (0,0) y=MIN_Y 바닥돌 1개만 프라임
+        blockIds[0] = StateIds.BEDROCK; // (0,0) y=MIN_Y 바닥돌 1개만 프라임
         c.loadGenerated(blockIds, new int[ChunkColumn.SECTION_COUNT * 64]);
         c.setBlock(0, ChunkColumn.MIN_Y + 3, 0, RAIL_STATE); // 레일(blocksMotion=false)
 
@@ -88,7 +88,7 @@ class ChunkColumnTest {
     @Test
     void motionBlockingHeightmap_countsFluidAsBlocking() {
         ChunkColumn c = new ChunkColumn(6);
-        c.setBlock(0, ChunkColumn.MIN_Y, 0, 80); // water(유체)
+        c.setBlock(0, ChunkColumn.MIN_Y, 0, StateIds.WATER_FIRST); // water(유체)
         assertEquals(ChunkColumn.MIN_Y, c.motionBlockingBlockY(0, 0),
             "vanilla MOTION_BLOCKING = blocksMotion() || fluid — 유체도 바닥으로 세야 함");
     }
@@ -107,12 +107,12 @@ class ChunkColumnTest {
     void worldSurfaceHeightmap_liveUpdatesOnManualBlockPlacement() {
         ChunkColumn c = new ChunkColumn(6);
         int[] blockIds = new int[ChunkColumn.SECTION_COUNT * 4096]; // (0,0) 컬럼에 y=MIN_Y 바닥돌 1개만 프라임
-        blockIds[0 * 256 + 0 * 16 + 0] = 79; // idx = (y-MIN_Y)*256 + lz*16 + lx, y=MIN_Y → idx=0
+        blockIds[0 * 256 + 0 * 16 + 0] = StateIds.BEDROCK; // idx = (y-MIN_Y)*256 + lz*16 + lx, y=MIN_Y → idx=0
         int[] biomeIds = new int[ChunkColumn.SECTION_COUNT * 64];
         c.loadGenerated(blockIds, biomeIds);
         assertEquals(ChunkColumn.MIN_Y, c.surfaceBlockY(0, 0), "프라임 직후 (0,0) 표면은 y=MIN_Y");
 
-        c.setBlock(0, ChunkColumn.MIN_Y + 3, 0, 79); // (0,0)에 y=MIN_Y+3 bedrock 수동 배치(표면 갱신 대상)
+        c.setBlock(0, ChunkColumn.MIN_Y + 3, 0, StateIds.BEDROCK); // (0,0)에 y=MIN_Y+3 bedrock 수동 배치(표면 갱신 대상)
         assertEquals(ChunkColumn.MIN_Y + 3, c.surfaceBlockY(0, 0));
 
         long[] hm = c.worldSurfaceHeightmap();
@@ -185,10 +185,10 @@ class ChunkColumnTest {
     void generatedSetBlock_doesNotMarkChunkDirty() {
         ChunkColumn c = new ChunkColumn(6);
 
-        c.setGeneratedBlock(0, ChunkColumn.MIN_Y, 0, 79);
+        c.setGeneratedBlock(0, ChunkColumn.MIN_Y, 0, StateIds.BEDROCK);
 
         assertFalse(c.dirty());
-        assertEquals(79, c.getBlock(0, ChunkColumn.MIN_Y, 0));
+        assertEquals(StateIds.BEDROCK, c.getBlock(0, ChunkColumn.MIN_Y, 0));
     }
 
     @Test
@@ -196,8 +196,8 @@ class ChunkColumnTest {
         ChunkColumn c = new ChunkColumn(6);
 
         c.setGeneratedBlock(0, ChunkColumn.MIN_Y, 0, 1);
-        c.setGeneratedBlock(0, ChunkColumn.MIN_Y + 1, 0, 80);
-        c.setGeneratedBlock(0, ChunkColumn.MIN_Y + 2, 0, 80);
+        c.setGeneratedBlock(0, ChunkColumn.MIN_Y + 1, 0, StateIds.WATER_FIRST);
+        c.setGeneratedBlock(0, ChunkColumn.MIN_Y + 2, 0, StateIds.WATER_FIRST);
         c.setSurface(0, 0, 3);
 
         assertEquals(ChunkColumn.MIN_Y + 2, surfaceBlockY(c, 0, 0));
@@ -262,8 +262,8 @@ class ChunkColumnTest {
             assertNull(c.cachedSerializedBody(), "본문 캐시 무효화");
             assertNull(c.cachedSnapshot(), "스냅샷 캐시 무효화");
         };
-        check.accept(() -> c.setBlock(0, -61, 0, 79));
-        check.accept(() -> c.setGeneratedBlock(1, -61, 0, 79));
+        check.accept(() -> c.setBlock(0, -61, 0, StateIds.BEDROCK));
+        check.accept(() -> c.setGeneratedBlock(1, -61, 0, StateIds.BEDROCK));
         check.accept(c::markDirty);
         check.accept(() -> c.setBiome(0, 0, 0, 3));
         check.accept(() -> c.setSurface(0, 0, 4));

@@ -125,7 +125,8 @@ public final class ServerboundBridge {
             case ServerboundClientInformationPacket c -> new net.minecraft.network.protocol.common.ServerboundClientInformationPacket(
                     new net.minecraft.server.level.ClientInformation(c.locale(), c.viewDistance(),
                             net.minecraft.world.entity.player.ChatVisiblity.valueOf(c.chatVisibility().name()), c.chatColors(), c.skinParts(),
-                            net.minecraft.world.entity.HumanoidArm.valueOf(c.mainArm().name()), c.textFiltering(), c.allowsListing()));
+                            net.minecraft.world.entity.HumanoidArm.valueOf(c.mainArm().name()), c.textFiltering(), c.allowsListing(),
+                            net.minecraft.server.level.ParticleStatus.valueOf(c.particleStatus().name())));
             case ServerboundInteractPacket c -> Interact.make(c);
             case ServerboundMovePlayerPacket m -> move(m);
             case ServerboundPlayerActionPacket a -> new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(
@@ -158,11 +159,11 @@ public final class ServerboundBridge {
 
     private static Packet<?> move(ServerboundMovePlayerPacket m) {
         if (m.hasPosition() && m.hasRotation()) {
-            return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(m.x(), m.y(), m.z(), m.yaw(), m.pitch(), m.onGround());
+            return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(m.x(), m.y(), m.z(), m.yaw(), m.pitch(), m.onGround(), m.horizontalCollision());
         }
-        if (m.hasPosition()) return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(m.x(), m.y(), m.z(), m.onGround());
-        if (m.hasRotation()) return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot(m.yaw(), m.pitch(), m.onGround());
-        return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.StatusOnly(m.onGround());
+        if (m.hasPosition()) return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(m.x(), m.y(), m.z(), m.onGround(), m.horizontalCollision());
+        if (m.hasRotation()) return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot(m.yaw(), m.pitch(), m.onGround(), m.horizontalCollision());
+        return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.StatusOnly(m.onGround(), m.horizontalCollision());
     }
 
     private static InteractionHand hand(Hand h) { return InteractionHand.valueOf(h.name()); }

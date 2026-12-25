@@ -12,7 +12,7 @@ import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
-import org.domi.furnace.server.net.protocol.play.RecipeBookUpdate;
+import org.domi.furnace.server.net.protocol.play.RecipeBookSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,10 +61,11 @@ public final class RecipeBook {
     /** 바닐라 removeHighlight(recipe_book_seen_recipe). */
     public synchronized void removeHighlight(ResourceId id) { highlight.remove(id); }
 
-    /** 접속·/reload 때 보내는 INIT(아는 레시피 전부 + 강조 목록 + 설정). */
-    public synchronized RecipeBookUpdate initPacket() {
-        return new RecipeBookUpdate(RecipeBookUpdate.INIT, settings(), new ArrayList<>(known), new ArrayList<>(highlight));
-    }
+    /**
+     * 접속·/reload 때 보내는 책 설정(sendInitialRecipeBook 의 앞부분).
+     * TODO(1.21.3 레시피 묶음): 아는 레시피는 recipe_book_add 로 레시피 표시 정보를 실어 보낸다 — 표시 정보가 아직 없어 책이 빈 채로 보인다.
+     */
+    public synchronized RecipeBookSettings settingsPacket() { return new RecipeBookSettings(settings()); }
 
     /**
      * 바닐라 ServerRecipeBook.addRecipes — 모르는 일반 레시피만 배우고 강조한다(특수 레시피 제외).
@@ -95,10 +96,6 @@ public final class RecipeBook {
             }
         }
         return removed;
-    }
-
-    public synchronized RecipeBookUpdate packet(int state, List<ResourceId> ids) {
-        return new RecipeBookUpdate(state, settings(), ids, List.of());
     }
 
     private boolean[] settings() {

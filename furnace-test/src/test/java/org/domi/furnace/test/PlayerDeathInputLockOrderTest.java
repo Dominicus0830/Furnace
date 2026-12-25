@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Timeout;
 class PlayerDeathInputLockOrderTest {
 
     private static void sendDropKey(TestPlayer tp, int status) {
-        tp.sendPacket(0x24, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> {
             Types.writeVarInt(b, status);
             Types.writeBlockPos(b, 0, 0, 0);
             b.writeByte(0);
@@ -25,7 +25,7 @@ class PlayerDeathInputLockOrderTest {
     }
 
     private static void sendThrowClick(TestPlayer tp, int button) {
-        tp.sendPacket(0x0E, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);
             Types.writeVarInt(b, 0);
             b.writeShort(36);

@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,6 +60,10 @@ public final class ExplosionBridgeProbe {
 
     static boolean air(BlockPos p) { return on(() -> level.getBlockState(p).isAir()); }
 
+    private static ServerExplosion boom(double x, double y, double z, float power, Level.ExplosionInteraction interaction) {
+        return level.explode0(null, null, null, x, y, z, power, false, interaction, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE);
+    }
+
     public static List<String> run() {
         server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
         List<String> out = new ArrayList<>();
@@ -73,31 +78,29 @@ public final class ExplosionBridgeProbe {
             at = new org.domi.furnace.api.world.BlockPos(px, py, pz);
             level = ((CraftWorld) bukkit.getWorld()).getHandle();
             MethodHandle explode6 = MethodHandles.publicLookup().findVirtual(Level.class, "explode",
-                    MethodType.methodType(Explosion.class, Entity.class, double.class, double.class, double.class, float.class, Level.ExplosionInteraction.class));
+                    MethodType.methodType(void.class, Entity.class, double.class, double.class, double.class, float.class, Level.ExplosionInteraction.class));
 
-            // 1. TNT 폭발(6인자판 → ServerLevel 판): 흙이 부서지고 중심 칸이 목록에 있다
+            // 1. TNT 폭발(6인자판 → ServerLevel 판): 흙이 부서진다
             BlockPos c1 = new BlockPos(px + 12, py + 5, pz + 12);
             fillDirt(c1);
-            Explosion e1 = on(() -> invoke(explode6, level, null, c1.getX() + 0.5, c1.getY() + 0.5, c1.getZ() + 0.5, 2.0F, Level.ExplosionInteraction.TNT));
+            ServerExplosion e1 = on(() -> boom( c1.getX() + 0.5, c1.getY() + 0.5, c1.getZ() + 0.5, 2.0F, Level.ExplosionInteraction.TNT));
             check(out, "tnt not canceled", false, e1.wasCanceled);
-            check(out, "tnt toBlow has center", true, e1.getToBlow().contains(c1));
             check(out, "tnt center broken", true, air(c1));
             check(out, "tnt far player not hit", true, e1.getHitPlayers().isEmpty());
 
-            // 2. NONE: ServerLevel 판은 목록을 비우고 블록은 그대로
+            // 2. NONE: 블록은 그대로
             BlockPos c2 = new BlockPos(px - 12, py + 5, pz + 12);
             fillDirt(c2);
-            Explosion e2 = on(() -> invoke(explode6, level, null, c2.getX() + 0.5, c2.getY() + 0.5, c2.getZ() + 0.5, 2.0F, Level.ExplosionInteraction.NONE));
-            check(out, "keep (server level) toBlow cleared", true, e2.getToBlow().isEmpty());
+            ServerExplosion e2 = on(() -> boom( c2.getX() + 0.5, c2.getY() + 0.5, c2.getZ() + 0.5, 2.0F, Level.ExplosionInteraction.NONE));
             check(out, "keep (server level) center kept", false, air(c2));
-            //    Level 의 입자 인자판(ServerLevel 이 덮지 않는 판)은 목록을 그대로 둔다
-            Explosion e3 = on(() -> level.explode(null, null, null, c2.getX() + 0.5, c2.getY() + 0.5, c2.getZ() + 0.5, 2.0F, false,
-                    Level.ExplosionInteraction.NONE, true, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
-            check(out, "keep (level) toBlow kept", true, e3.getToBlow().contains(c2));
+            //    입자·소리를 받는 판도 같다
+            ServerExplosion e3 = on(() -> level.explode0(null, null, null, c2.getX() + 0.5, c2.getY() + 0.5, c2.getZ() + 0.5, 2.0F, false,
+                    Level.ExplosionInteraction.NONE, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
+            check(out, "keep (level) not canceled", false, e3.wasCanceled);
             check(out, "keep (level) center kept", false, air(c2));
 
             // 3. 가까운 플레이어: 맞은 플레이어 목록에 밀림 벡터
-            Explosion e4 = on(() -> invoke(explode6, level, null, loc.x() + 1.5, loc.y() + 0.5, loc.z(), 2.0F, Level.ExplosionInteraction.NONE));
+            ServerExplosion e4 = on(() -> boom( loc.x() + 1.5, loc.y() + 0.5, loc.z(), 2.0F, Level.ExplosionInteraction.NONE));
             var kb = e4.getHitPlayers().get(player);
             check(out, "near player hit", true, kb != null);
             if (kb != null) check(out, "knockback points away from the center (x)", true, kb.x < 0.0);
@@ -113,10 +116,10 @@ public final class ExplosionBridgeProbe {
                     return false;
                 }
             };
-            Explosion e5 = on(() -> level.explode(null, null, noBlocks, c5.getX() + 0.5, c5.getY() + 0.5, c5.getZ() + 0.5, 2.0F, false,
+            ServerExplosion e5 = on(() -> level.explode0(null, null, noBlocks, c5.getX() + 0.5, c5.getY() + 0.5, c5.getZ() + 0.5, 2.0F, false,
                     Level.ExplosionInteraction.TNT, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
             check(out, "calculator called back", true, calls[0] > 0);
-            check(out, "calculator toBlow empty", true, e5.getToBlow().isEmpty());
+            check(out, "calculator explosion not canceled", false, e5.wasCanceled);
             check(out, "calculator center kept", false, air(c5));
 
             // 5. 폭발 꼴이 아닌 피해 출처(magic): 바닐라 entity.hurt(this.damageSource, …) 처럼 그 출처로 맞고, 블록도 부서진다
@@ -130,7 +133,7 @@ public final class ExplosionBridgeProbe {
             var sub = server.api().events().subscribe(server.plugin(CompatTestPlugin.class), org.domi.furnace.api.event.entity.EntityDamageEvent.class, ev -> {
                 if (ev.entity().uniqueId().equals(pig.uniqueId())) pigCauses.add(ev.cause());
             });
-            Explosion e6 = on(() -> level.explode(null, level.damageSources().magic(), null, c6.getX() + 0.5, c6.getY() + 1.5, c6.getZ() + 0.5, 2.0F, false,
+            ServerExplosion e6 = on(() -> level.explode0(null, level.damageSources().magic(), null, c6.getX() + 0.5, c6.getY() + 1.5, c6.getZ() + 0.5, 2.0F, false,
                     Level.ExplosionInteraction.TNT, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
             check(out, "magic damage explosion not canceled", false, e6.wasCanceled);
             check(out, "magic damage explosion broke blocks", true, air(c6));
@@ -143,7 +146,7 @@ public final class ExplosionBridgeProbe {
             var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.0F, 0.0F), 2.0F);
             var direct = net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(
                     net.minecraft.resources.ResourceLocation.parse("myplugin:boom"), 32.0F));
-            on(() -> level.explode(null, null, null, loc.x() + 3.5, loc.y() + 0.5, loc.z(), 1.0F, false,
+            on(() -> level.explode0(null, null, null, loc.x() + 3.5, loc.y() + 0.5, loc.z(), 1.0F, false,
                     Level.ExplosionInteraction.NONE, dust, ParticleTypes.EXPLOSION_EMITTER, direct, ex -> { }));
             var pkt = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, x -> x.sound().equals("myplugin:boom"));
             check(out, "packet small particle", new org.domi.furnace.api.particle.Particle.Dust(1.0F, 0.0F, 0.0F, 2.0F), pkt.smallParticles());
@@ -160,7 +163,7 @@ public final class ExplosionBridgeProbe {
             List<String> hits = new java.util.concurrent.CopyOnWriteArrayList<>();
             ExplosionDamageCalculator partCalc = new ExplosionDamageCalculator() {
                 @Override
-                public float getEntityDamageAmount(Explosion explosion, Entity entity) {
+                public float getEntityDamageAmount(Explosion explosion, Entity entity, float seen) {
                     if (entity instanceof net.minecraft.world.entity.boss.EnderDragonPart part) {
                         hits.add(part.name + (part.parentMob == dragon ? "" : "!parent"));
                     } else {
@@ -170,7 +173,7 @@ public final class ExplosionBridgeProbe {
                 }
             };
             var dl = dragonApi.location();
-            on(() -> level.explode(null, null, partCalc, dl.x(), dl.y() + 1.0, dl.z(), 6.0F, false,
+            on(() -> level.explode0(null, null, partCalc, dl.x(), dl.y() + 1.0, dl.z(), 6.0F, false,
                     Level.ExplosionInteraction.NONE, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
             check(out, "dragon body hit", true, hits.contains("EnderDragon"));
             check(out, "dragon head part hit with its parent", true, hits.contains("head"));

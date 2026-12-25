@@ -2300,7 +2300,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** updateWalkAnimation(distance): 기본은 min(거리×4, 1) 쪽으로 0.4. 낙타·개구리가 덮는다. */
     protected void updateWalkAnimation(float distance) {
-        walkAnimation.update(Math.min(distance * 4.0F, 1.0F), 0.4F);
+        walkAnimation.update(Math.min(distance * 4.0F, 1.0F), 0.4F, isBaby() ? 3.0F : 1.0F);
     }
 
     /** 호환 계층(NMS shim)이 부르는 공개 입구 — 서버 몹의 {@link #updateWalkAnimation}. */

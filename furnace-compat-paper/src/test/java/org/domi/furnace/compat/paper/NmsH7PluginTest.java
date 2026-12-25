@@ -207,8 +207,8 @@ class NmsH7PluginTest {
     @Test
     void versionedPackageNamesAreReportedWhenAsked() throws Exception {
         try (FurnaceTestServer server = start(FurnaceTestServer.builder().compatNmsVersionPackage("versioned"))) {
-            assertEquals("org.bukkit.craftbukkit.v1_21_R1.CraftServer", NmsProbe.get("server.class"));
-            assertEquals("org.bukkit.craftbukkit.v1_21_R1", NmsProbe.get("server.package"));
+            assertEquals("org.bukkit.craftbukkit.v1_21_R2.CraftServer", NmsProbe.get("server.class"));
+            assertEquals("org.bukkit.craftbukkit.v1_21_R2", NmsProbe.get("server.package"));
             assertSame(org.bukkit.craftbukkit.CraftServer.class, Bukkit.getServer().getClass(), "실제 클래스는 그대로 — 이름 읽기만 바뀐다");
         }
     }

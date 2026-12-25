@@ -1,5 +1,5 @@
 // 바닐라 FireBlock: 불. 30~39틱마다 틱 — 나이를 먹고, 비에 꺼지고, 타는 블록을 태워 없애거나 옮겨 붙고, 주변 빈칸으로 번진다.
-// 블록별 불붙음(ignite)·타 없어짐(burn) 확률은 bootStrap 표(blocks/fire_1.21.1.txt).
+// 블록별 불붙음(ignite)·타 없어짐(burn) 확률은 bootStrap 표(blocks/fire_1.21.3.txt).
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.api.GameVersion;

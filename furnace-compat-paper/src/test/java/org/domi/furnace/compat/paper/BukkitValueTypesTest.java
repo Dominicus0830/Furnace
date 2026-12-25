@@ -133,8 +133,8 @@ class BukkitValueTypesTest {
     @Test
     void attributeMatchesTheRegistry() throws Exception {
         assertEquals(builtin("minecraft:attribute"), keys(List.of(Attribute.values())));
-        assertEquals("minecraft:generic.max_health", Attribute.GENERIC_MAX_HEALTH.getKey().toString());
-        assertEquals("attribute.name.generic.max_health", Attribute.GENERIC_MAX_HEALTH.getTranslationKey());
+        assertEquals("minecraft:max_health", Attribute.GENERIC_MAX_HEALTH.getKey().toString());
+        assertEquals("attribute.name.max_health", Attribute.GENERIC_MAX_HEALTH.getTranslationKey());
     }
 
     @Test

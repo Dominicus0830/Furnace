@@ -67,7 +67,7 @@ class PlayerVehicleSaveTest {
         NbtCompound rv = root.getCompound(PlayerVehicleSave.KEY);
         assertArrayEquals(Entity.uuidToInts(b.uuid()), rv.getIntArray("Attach"));
         NbtCompound et = rv.getCompound("Entity");
-        assertEquals("minecraft:boat", et.getString("id"));
+        assertEquals("minecraft:oak_boat", et.getString("id"));
         NbtList passengers = et.getList("Passengers");
         assertEquals(1, passengers.size(), "플레이어가 아닌 승객(닭)만 같이 저장한다");
         assertEquals("minecraft:chicken", ((NbtCompound) passengers.get(0)).getString("id"));

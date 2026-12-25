@@ -62,7 +62,7 @@ import org.junit.jupiter.api.TestInstance;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsRegistryAccessTest {
 
-    static final Path DATA = Path.of("../tools/vanilla-data/server-1.21.1/data/minecraft/worldgen");
+    static final Path DATA = Path.of("../tools/vanilla-data/server-1.21.3/data/minecraft/worldgen");
 
     FurnaceTestServer server;
     RegistryAccess access;
@@ -186,7 +186,7 @@ class NmsRegistryAccessTest {
         Set<String> cf = dataIds("configured_feature");
         Set<String> got = access.registryOrThrow(Registries.CONFIGURED_FEATURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(cf, got);
-        assertEquals(196, got.size());
+        assertEquals(200, got.size());
         Set<String> st = dataIds("structure");
         Set<String> gotSt = access.registryOrThrow(Registries.STRUCTURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(st, gotSt);

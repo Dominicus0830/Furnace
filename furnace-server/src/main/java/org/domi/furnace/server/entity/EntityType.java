@@ -323,11 +323,19 @@ public record EntityType(String name, int id, float width, float height, float e
     /** ARMOR_STAND: sized(0.5F, 1.975F).eyeHeight(1.7775). */
     public static final EntityType ARMOR_STAND = of("minecraft:armor_stand", 0.5F, 1.975F, 1.7775F, 10, 3, true, false);
 
-    /** BOAT: sized(1.375F, 0.5625F).eyeHeight(0.5625F).clientTrackingRange(10). */
-    public static final EntityType BOAT = of("minecraft:boat", 1.375F, 0.5625F, 0.5625F, 10, 3, true, false);
+    /** 나무 종류마다 따로 있는 배·뗏목: sized(1.375F, 0.5625F).eyeHeight(0.5625F).clientTrackingRange(10). */
+    private static final EntityType[] BOATS = boats(false), CHEST_BOATS = boats(true);
 
-    /** CHEST_BOAT: sized(1.375F, 0.5625F).eyeHeight(0.5625F).clientTrackingRange(10). */
-    public static final EntityType CHEST_BOAT = of("minecraft:chest_boat", 1.375F, 0.5625F, 0.5625F, 10, 3, true, false);
+    /** 나무 종류의 배(chest 면 상자 배) 종류. */
+    public static EntityType boat(Boat.Type wood, boolean chest) { return (chest ? CHEST_BOATS : BOATS)[wood.ordinal()]; }
+
+    private static EntityType[] boats(boolean chest) {
+        Boat.Type[] woods = Boat.Type.values();
+        EntityType[] out = new EntityType[woods.length];
+        for (int i = 0; i < woods.length; i++) out[i] = of(woods[i].entityName(chest), 1.375F, 0.5625F, 0.5625F, 10, 3, true, false);
+        return out;
+    }
+
 
     /** MINECART: sized(0.98F, 0.7F).passengerAttachments(0.1875F).clientTrackingRange(8). */
     public static final EntityType MINECART = of("minecraft:minecart", 0.98F, 0.7F, 0.7F * 0.85F, 8, 3, true, false);

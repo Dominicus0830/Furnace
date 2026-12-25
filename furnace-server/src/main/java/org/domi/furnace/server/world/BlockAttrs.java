@@ -1,5 +1,5 @@
 // 바닐라 1.21.1 서버 코드로 export한 블록 상태별 속성(state id 인덱스). 월드젠 포팅이 바닐라의 BlockState 질의(isAir, isFaceSturdy,
-// canBeReplaced 등)를 이름 추측 없이 그대로 쓰게 한다. 리소스: blocks/blockattrs_1.21.1.txt (tools/vanilla-data/ExportBlockAttrs.java).
+// canBeReplaced 등)를 이름 추측 없이 그대로 쓰게 한다. 리소스: blocks/blockattrs_1.21.3.txt (tools/vanilla-data/ExportBlockAttrs.java).
 package org.domi.furnace.server.world;
 
 import org.domi.furnace.api.GameVersion;

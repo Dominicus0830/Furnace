@@ -71,8 +71,8 @@ class net.minecraft.world.level.chunk.status.ChunkDependencies
 class net.minecraft.world.level.chunk.status.ChunkStatus
 class net.minecraft.world.level.chunk.status.ChunkStep
 class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
-class net.minecraft.world.level.chunk.storage.ChunkSerializer
-  write -> @hand read=any
+# TODO(1.21.3 shim) class net.minecraft.world.level.chunk.storage.ChunkSerializer
+# TODO(1.21.3 shim)   write -> @hand read=any
 class net.minecraft.world.level.chunk.storage.RegionFileVersion
 class net.minecraft.world.level.entity.EntityAccess
 class net.minecraft.world.level.entity.LevelEntityGetter
@@ -192,8 +192,8 @@ ref net.minecraft.util.profiling.InactiveProfiler
   INSTANCE
 ref net.minecraft.world.level.redstone.NeighborUpdater
   shapeUpdate
-  neighborChanged(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;)V
-  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V
+  neighborChanged(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/redstone/Orientation;)V
+  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/redstone/Orientation;Z)V
   updateNeighborsAtExceptFromFacing
 class net.minecraft.world.level.Level
   # 물리 갱신이 스택을 넘친 자리(감시 스레드가 읽는 진단 값): 쓰는 몸통도 읽는 몸통도 껍데기 쪽이라 평범한 정적 필드
@@ -216,9 +216,10 @@ ref net.minecraft.world.level.block.entity.TickingBlockEntity
   getPos
   getType
 class net.minecraft.world.level.chunk.ChunkSource
-class net.minecraft.world.level.storage.loot.parameters.LootContextParam
+class net.minecraft.util.context.ContextKey
 class net.minecraft.world.level.storage.loot.parameters.LootContextParams
-class net.minecraft.world.level.storage.loot.parameters.LootContextParamSet
+class net.minecraft.util.context.ContextKeySet
+class net.minecraft.util.context.ContextMap
 class net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 class net.minecraft.world.level.storage.loot.LootParams
 # 플러그인이 만든 전리품 표: 손 조각이 내용을 들고, 굴리기는 Paper 몸통이 아래 형식들로 한다(서버 데이터 팩 표는 서버 다리)

@@ -66,7 +66,7 @@ class NmsGeyserGapsTest {
     @Test
     void registryFollowsVanillaNetworkIds() {
         var reg = BuiltInRegistries.DATA_COMPONENT_TYPE;
-        assertEquals(57, reg.size());
+        assertEquals(67, reg.size());
         assertEquals(0, reg.getId(DataComponents.CUSTOM_DATA));
         assertEquals(1, reg.getId(DataComponents.MAX_STACK_SIZE));
         assertEquals(DataComponents.CONTAINER, reg.byId(reg.getId(DataComponents.CONTAINER)));

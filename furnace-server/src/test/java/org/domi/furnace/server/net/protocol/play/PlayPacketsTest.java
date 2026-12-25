@@ -2,6 +2,7 @@
 package org.domi.furnace.server.net.protocol.play;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.domi.furnace.server.net.io.Types;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,7 @@ class PlayPacketsTest {
     @Test
     void loginPlay_writesWithoutError() {
         LoginPlay p = new LoginPlay(1, "minecraft:overworld", 0, 8);
-        assertEquals(0x2B, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LOGIN, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertTrue(buf.readableBytes() > 0);
@@ -21,10 +22,11 @@ class PlayPacketsTest {
     @Test
     void syncPlayerPosition_writes_yawPitchAndTeleportId() {
         SyncPlayerPosition p = new SyncPlayerPosition(0, 64, 0, 90f, 10f, 42);
-        assertEquals(0x40, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
-        buf.skipBytes(Double.BYTES * 3); // x, y, z
+        assertEquals(42, Types.readVarInt(buf));
+        buf.skipBytes(Double.BYTES * 6); // 위치·속도
         assertEquals(90f, buf.readFloat());
         assertEquals(10f, buf.readFloat());
         buf.release();
@@ -33,7 +35,7 @@ class PlayPacketsTest {
     @Test
     void setDefaultSpawn_writes() {
         SetDefaultSpawnPosition p = new SetDefaultSpawnPosition(0, 64, 0);
-        assertEquals(0x56, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_DEFAULT_SPAWN_POSITION, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertTrue(buf.readableBytes() > 0);

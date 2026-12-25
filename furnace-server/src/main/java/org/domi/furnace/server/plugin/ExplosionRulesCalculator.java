@@ -29,7 +29,7 @@ final class ExplosionRulesCalculator {
             public float knockbackMultiplier(Object target) { return rules.knockbackMultiplier(api(target)); }
 
             @Override
-            public float damageAmount(Object target, int part, float vanilla) { return rules.damage(api(target), vanilla); }
+            public float damageAmount(Object target, int part, float seen, float vanilla) { return rules.damage(api(target), vanilla); }
 
             private org.domi.furnace.api.entity.Entity api(Object target) {
                 return target instanceof Player p ? host.player(p) : EntityHandle.of(host, (org.domi.furnace.server.entity.Entity) target);

@@ -13,7 +13,7 @@ public record SpawnEntity(int entityId, UUID uuid, double x, double y, double z,
                           float yaw, float pitch) implements Packet {
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_ADD_ENTITY;
-    private static final int PLAYER_TYPE = 128;
+    private static final int PLAYER_TYPE = org.domi.furnace.server.entity.EntityType.registryId("minecraft:player");
 
     @Override
     public int id() {

@@ -24,8 +24,8 @@ import org.objectweb.asm.Type;
  * {@code plugins.compat.nms.spigot-mappings=download}(기본, 그런 플러그인이 있을 때만 받는다) 일 때 운영자 컴퓨터에서 받은 세 파일을 읽어 메모리에 만든다:
  * <ul>
  *   <li>Mojang 공식 매핑 {@code server.txt}(ProGuard 형식, Mojang 이름 → 난독화 이름, 멤버 포함)</li>
- *   <li>Spigot BuildData 클래스 매핑 {@code bukkit-1.21.1-cl.csrg}(난독화 클래스 → Spigot 클래스)</li>
- *   <li>Spigot BuildData 멤버 매핑 {@code bukkit-1.21.1-members.csrg}(Spigot 이 이름을 붙인 몇 안 되는 멤버. 나머지 멤버는 난독화 이름 그대로)</li>
+ *   <li>Spigot BuildData 클래스 매핑 {@code bukkit-1.21.3-cl.csrg}(난독화 클래스 → Spigot 클래스)</li>
+ *   <li>Spigot BuildData 멤버 매핑 {@code bukkit-1.21.3-members.csrg}(Spigot 이 이름을 붙인 몇 안 되는 멤버. 나머지 멤버는 난독화 이름 그대로)</li>
  * </ul>
  * Spigot 의 플러그인 재매핑(SpecialSource: Mojang → 난독화 → Spigot)을 거꾸로 따라간다: Spigot 이름 → 난독화 이름 → Mojang 이름.
  *

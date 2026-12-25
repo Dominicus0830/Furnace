@@ -64,7 +64,7 @@ class EntityStoreSectionTest {
         Map<Long, List<Entity>> model = new TreeMap<>();
         List<Entity> live = new ArrayList<>();
         Random r = new Random(23);
-        String[] kinds = {"experience_orb", "tnt", "cow", "armor_stand", "slime", "boat", "minecart", "ghast"};
+        String[] kinds = {"experience_orb", "tnt", "cow", "armor_stand", "slime", "oak_boat", "minecart", "ghast"};
         for (int step = 0; step < 20_000; step++) {
             int op = r.nextInt(step < 6_000 ? 4 : step < 14_000 ? 10 : 16);
             if (op < 2 && live.size() < 1500 || live.isEmpty()) {

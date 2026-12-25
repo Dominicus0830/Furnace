@@ -1,4 +1,4 @@
-// 바닐라 1.21.1 데이터 컴포넌트 57종(DataComponents) — 레지스트리 순서 = 네트워크 id.
+// 바닐라 1.21.3 데이터 컴포넌트 67종(DataComponents) — 레지스트리 순서 = 네트워크 id.
 // 각 종류의 저장 코덱·네트워크 코덱은 바닐라 레코드 코덱과 같은 필드 이름·기본값·생략 규칙을 따른다.
 package org.domi.furnace.server.item;
 
@@ -61,14 +61,14 @@ public final class DataComponents {
     private static final PCodec TEXT = PCodec.TEXT_FLAT;
 
     /** ItemEnchantments: {levels: {인챈트: 1..255}, show_in_tooltip?=true}, 또는 levels 맵만. */
-    private static final PCodec ENCHANT_LEVELS = PCodec.map(PCodec.registryId("minecraft:enchantment"), PCodec.intRange(0, 255));
+    private static final PCodec ENCHANT_LEVELS = PCodec.map(PCodec.registryId("minecraft:enchantment"), PCodec.intRange(1, 255));
     private static final PCodec ENCHANTMENTS = PCodec.alternative(
             record(req("levels", ENCHANT_LEVELS), opt("show_in_tooltip", PCodec.BOOL, true)),
             ENCHANT_LEVELS, levels -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("levels", levels);
                 return m;
-            });   // 레벨 0 도 코덱으로는 그대로 남는다(Mutable.set 만 0 이하를 뺀다)
+            });
 
     private static final NCodec ENCHANTMENTS_STREAM = NCodec.record(
             f("levels", NCodec.map(NCodec.registryId("minecraft:enchantment"), NCodec.VAR_INT, Integer.MAX_VALUE)),
@@ -213,12 +213,6 @@ public final class DataComponents {
         }
     };
 
-    /** FoodProperties.PossibleEffect — effect() 가 숨은 효과를 빼고 복사하므로 숨은 효과는 읽혀도 다시 쓰이지 않는다. */
-    private static final PCodec POSSIBLE_EFFECT = record(req("effect", EFFECT_INSTANCE.post(DataComponents::stripHidden)),
-            opt("probability", PCodec.floatRange(0f, 1f, null), 1.0f));
-    private static final NCodec POSSIBLE_EFFECT_STREAM = NCodec.record(f("effect", EFFECT_INSTANCE_STREAM.map(DataComponents::stripHidden, v -> v)),
-            fDef("probability", NCodec.FLOAT, 1.0f));
-
     private static Object stripHidden(Object effect) {
         Map<String, Object> m = Val.map(effect);
         if (!m.containsKey("hidden_effect")) return effect;
@@ -228,24 +222,85 @@ public final class DataComponents {
     }
 
     private static final PCodec FOOD = record(req("nutrition", PCodec.NON_NEGATIVE_INT), req("saturation", PCodec.FLOAT),
-            opt("can_always_eat", PCodec.BOOL, false), opt("eat_seconds", PCodec.POSITIVE_FLOAT, 1.6f),
-            optEmpty("using_converts_to", ItemStackCodecs.SINGLE_ITEM), opt("effects", POSSIBLE_EFFECT.listOf(), List.of()));
+            opt("can_always_eat", PCodec.BOOL, false));
     private static final NCodec FOOD_STREAM = NCodec.record(f("nutrition", NCodec.VAR_INT), f("saturation", NCodec.FLOAT),
-            fDef("can_always_eat", NCodec.BOOL, false), fDef("eat_seconds", NCodec.FLOAT, 1.6f),
-            fOpt("using_converts_to", ItemStackCodecs.STREAM.map(DataComponents::dropCount, DataComponents::withCount1)),
-            fDef("effects", POSSIBLE_EFFECT_STREAM.listOf(), List.of()));
+            fDef("can_always_eat", NCodec.BOOL, false));
 
-    private static Object dropCount(Object stack) {
-        Map<String, Object> m = new LinkedHashMap<>(Val.map(stack));
-        m.remove("count");
-        return m;
+    // 먹고 마신 뒤의 효과(ConsumeEffect: type 으로 갈리는 레코드, 레지스트리 순서 = 네트워크 id)
+    private static final List<String> CONSUME_EFFECT_TYPES = List.of("minecraft:apply_effects", "minecraft:remove_effects",
+            "minecraft:clear_all_effects", "minecraft:teleport_randomly", "minecraft:play_sound");
+    private static final Map<String, PCodec> CONSUME_EFFECT_FIELDS = Map.of(
+            "minecraft:apply_effects", record(req("effects", EFFECT_INSTANCE.listOf()), opt("probability", PCodec.floatRange(0f, 1f, null), 1.0f)),
+            "minecraft:remove_effects", record(req("effects", Codecs.holderSet("minecraft:mob_effect"))),
+            "minecraft:clear_all_effects", record(),
+            "minecraft:teleport_randomly", record(opt("diameter", PCodec.POSITIVE_FLOAT, 16.0f)),
+            "minecraft:play_sound", record(req("sound", Codecs.SOUND_EVENT)));
+    private static final Map<String, NCodec> CONSUME_EFFECT_STREAMS = Map.of(
+            "minecraft:apply_effects", NCodec.record(f("effects", EFFECT_INSTANCE_STREAM.listOf()), fDef("probability", NCodec.FLOAT, 1.0f)),
+            "minecraft:remove_effects", NCodec.record(f("effects", NCodec.holderSet("minecraft:mob_effect"))),
+            "minecraft:clear_all_effects", NCodec.record(),
+            "minecraft:teleport_randomly", NCodec.record(fDef("diameter", NCodec.FLOAT, 16.0f)),
+            "minecraft:play_sound", NCodec.record(f("sound", Codecs.SOUND_EVENT_STREAM)));
+
+    private static Map<String, Object> typed(String type, Object fields) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("type", type);
+        out.putAll(Val.map(fields));
+        return out;
     }
 
-    private static Object withCount1(Object stack) {
-        Map<String, Object> m = new LinkedHashMap<>(Val.map(stack));
-        m.putIfAbsent("count", 1);
-        return m;
-    }
+    private static final PCodec CONSUME_EFFECT = new PCodec() {
+        public Object normalize(Object in) {
+            Map<String, Object> m = Val.map(in);
+            if (!(m.get("type") instanceof String t)) throw new CodecException("Input does not contain a key [type]: MapLike[" + Val.describe(m) + "]");
+            String type = t.indexOf(':') < 0 ? "minecraft:" + t : t;
+            PCodec fields = CONSUME_EFFECT_FIELDS.get(type);
+            if (fields == null) throw new CodecException("Unknown registry key in ResourceKey[minecraft:root / minecraft:consume_effect_type]: " + type);
+            return typed(type, fields.normalize(in));
+        }
+        public Object toNbt(Object v) {
+            Map<String, Object> m = new LinkedHashMap<>(Val.map(v));
+            String type = (String) m.remove("type");
+            var c = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+            c.putString("type", type);
+            c.tags().putAll(((org.domi.furnace.server.net.io.nbt.NbtCompound) CONSUME_EFFECT_FIELDS.get(type).toNbt(m)).tags());
+            return c;
+        }
+    };
+    private static final NCodec CONSUME_EFFECT_STREAM = new NCodec() {
+        public Object read(io.netty.buffer.ByteBuf buf) {
+            String type = (String) NCodec.enumById(CONSUME_EFFECT_TYPES).read(buf);
+            return typed(type, CONSUME_EFFECT_STREAMS.get(type).read(buf));
+        }
+        public void write(io.netty.buffer.ByteBuf buf, Object v) {
+            String type = (String) Val.map(v).get("type");
+            NCodec.enumById(CONSUME_EFFECT_TYPES).write(buf, type);
+            CONSUME_EFFECT_STREAMS.get(type).write(buf, v);
+        }
+    };
+
+    private static final List<String> USE_ANIMATIONS = List.of("none", "eat", "drink", "block", "bow", "spear", "crossbow", "spyglass", "toot_horn", "brush");
+    private static final PCodec CONSUMABLE = record(opt("consume_seconds", PCodec.NON_NEGATIVE_FLOAT, 1.6f),
+            opt("animation", PCodec.enumByName(USE_ANIMATIONS), "eat"), opt("sound", Codecs.SOUND_EVENT, "minecraft:entity.generic.eat"),
+            opt("has_consume_particles", PCodec.BOOL, true), opt("on_consume_effects", CONSUME_EFFECT.listOf(), List.of()));
+    private static final NCodec CONSUMABLE_STREAM = NCodec.record(fDef("consume_seconds", NCodec.FLOAT, 1.6f),
+            fDef("animation", NCodec.enumById(USE_ANIMATIONS), "eat"), fDef("sound", Codecs.SOUND_EVENT_STREAM, "minecraft:entity.generic.eat"),
+            fDef("has_consume_particles", NCodec.BOOL, true), fDef("on_consume_effects", CONSUME_EFFECT_STREAM.listOf(), List.of()));
+
+    /** 내성 태그: 저장은 "#태그", 네트워크는 태그 이름. 정규 값은 "#태그". */
+    private static final PCodec DAMAGE_RESISTANT = record(req("types", PCodec.STRING.validate(v -> ((String) v).startsWith("#"), v -> "Not a tag id")));
+    private static final NCodec DAMAGE_RESISTANT_STREAM = NCodec.record(f("types", NCodec.RESOURCE_LOCATION.map(v -> "#" + v, v -> ((String) v).substring(1))));
+
+    // 장비
+    private static final List<String> EQUIPMENT_SLOTS = List.of("mainhand", "feet", "legs", "chest", "head", "offhand", "body");   // 네트워크 번호 순
+    private static final PCodec EQUIPPABLE = record(req("slot", PCodec.enumByName(EQUIPMENT_SLOTS)),
+            opt("equip_sound", Codecs.SOUND_EVENT, "minecraft:item.armor.equip_generic"), optEmpty("model", PCodec.RESOURCE_LOCATION),
+            optEmpty("camera_overlay", PCodec.RESOURCE_LOCATION), optEmpty("allowed_entities", Codecs.holderSet("minecraft:entity_type")),
+            opt("dispensable", PCodec.BOOL, true), opt("swappable", PCodec.BOOL, true), opt("damage_on_hurt", PCodec.BOOL, true));
+    private static final NCodec EQUIPPABLE_STREAM = NCodec.record(f("slot", NCodec.enumById(EQUIPMENT_SLOTS)),
+            fDef("equip_sound", Codecs.SOUND_EVENT_STREAM, "minecraft:item.armor.equip_generic"), fOpt("model", NCodec.RESOURCE_LOCATION),
+            fOpt("camera_overlay", NCodec.RESOURCE_LOCATION), fOpt("allowed_entities", NCodec.holderSet("minecraft:entity_type")),
+            fDef("dispensable", NCodec.BOOL, true), fDef("swappable", NCodec.BOOL, true), fDef("damage_on_hurt", NCodec.BOOL, true));
 
     // 도구
     private static final PCodec TOOL_RULE = record(req("blocks", Codecs.holderSet("minecraft:block")),
@@ -271,14 +326,14 @@ public final class DataComponents {
     // 물약
     private static final PCodec POTION_CONTENTS = PCodec.alternative(
             record(optEmpty("potion", PCodec.registryId("minecraft:potion")), optEmpty("custom_color", PCodec.INT),
-                    opt("custom_effects", EFFECT_INSTANCE.listOf(), List.of())),
+                    opt("custom_effects", EFFECT_INSTANCE.listOf(), List.of()), optEmpty("custom_name", PCodec.STRING)),
             PCodec.registryId("minecraft:potion"), p -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("potion", p);
                 return m;
             });
     private static final NCodec POTION_CONTENTS_STREAM = NCodec.record(fOpt("potion", NCodec.registryId("minecraft:potion")),
-            fOpt("custom_color", NCodec.INT), fDef("custom_effects", EFFECT_INSTANCE_STREAM.listOf(), List.of()));
+            fOpt("custom_color", NCodec.INT), fDef("custom_effects", EFFECT_INSTANCE_STREAM.listOf(), List.of()), fOpt("custom_name", NCodec.STRING));
     private static final PCodec STEW_EFFECT = record(req("id", PCodec.registryId("minecraft:mob_effect")), PCodec.optLenient("duration", PCodec.INT, 160));
     private static final NCodec STEW_EFFECT_STREAM = NCodec.record(f("id", NCodec.registryId("minecraft:mob_effect")),
             fDef("duration", NCodec.VAR_INT, 160));
@@ -309,7 +364,7 @@ public final class DataComponents {
 
     // 갑옷 장식
     private static final PCodec TRIM_MATERIAL_DIRECT = record(req("asset_name", PCodec.STRING), req("ingredient", PCodec.registryId("minecraft:item")),
-            req("item_model_index", PCodec.FLOAT), opt("override_armor_materials", PCodec.map(PCodec.registryId("minecraft:armor_material"), PCodec.STRING), Map.of()),
+            req("item_model_index", PCodec.FLOAT), opt("override_armor_materials", PCodec.map(PCodec.RESOURCE_LOCATION, PCodec.STRING), Map.of()),
             req("description", Codecs.TEXT_TREE));
     private static final PCodec TRIM_PATTERN_DIRECT = record(req("asset_id", PCodec.RESOURCE_LOCATION),
             req("template_item", PCodec.registryId("minecraft:item")), req("description", Codecs.TEXT_TREE), PCodec.orElse("decal", PCodec.BOOL, false));
@@ -317,7 +372,7 @@ public final class DataComponents {
             req("pattern", Codecs.holder("minecraft:trim_pattern", TRIM_PATTERN_DIRECT)), opt("show_in_tooltip", PCodec.BOOL, true));
     private static final NCodec TRIM_MATERIAL_DIRECT_STREAM = NCodec.record(f("asset_name", NCodec.STRING),
             f("ingredient", NCodec.registryId("minecraft:item")), f("item_model_index", NCodec.FLOAT),
-            fDef("override_armor_materials", NCodec.map(NCodec.registryId("minecraft:armor_material"), NCodec.STRING, Integer.MAX_VALUE), Map.of()),
+            fDef("override_armor_materials", NCodec.map(NCodec.RESOURCE_LOCATION, NCodec.STRING, Integer.MAX_VALUE), Map.of()),
             f("description", Codecs.TEXT_TREE_STREAM));
     private static final NCodec TRIM_PATTERN_DIRECT_STREAM = NCodec.record(f("asset_id", NCodec.RESOURCE_LOCATION),
             f("template_item", NCodec.registryId("minecraft:item")), f("description", Codecs.TEXT_TREE_STREAM), f("decal", NCodec.BOOL));
@@ -329,10 +384,10 @@ public final class DataComponents {
             v -> "Missing id for entity in: " + Snbt.write(v));
 
     // 악기·음반
-    private static final PCodec INSTRUMENT_DIRECT = record(req("sound_event", Codecs.SOUND_EVENT), req("use_duration", PCodec.POSITIVE_INT),
-            req("range", PCodec.POSITIVE_FLOAT));
+    private static final PCodec INSTRUMENT_DIRECT = record(req("sound_event", Codecs.SOUND_EVENT), req("use_duration", PCodec.POSITIVE_FLOAT),
+            req("range", PCodec.POSITIVE_FLOAT), req("description", Codecs.TEXT_TREE));
     private static final NCodec INSTRUMENT_DIRECT_STREAM = NCodec.record(f("sound_event", Codecs.SOUND_EVENT_STREAM),
-            f("use_duration", NCodec.VAR_INT), f("range", NCodec.FLOAT));
+            f("use_duration", NCodec.FLOAT), f("range", NCodec.FLOAT), f("description", Codecs.TEXT_TREE_STREAM));
     private static final PCodec JUKEBOX_SONG_DIRECT = record(req("sound_event", Codecs.SOUND_EVENT), req("description", Codecs.TEXT_TREE),
             req("length_in_seconds", PCodec.POSITIVE_FLOAT), req("comparator_output", PCodec.intRange(0, 15)));
     private static final NCodec JUKEBOX_SONG_DIRECT_STREAM = NCodec.record(f("sound_event", Codecs.SOUND_EVENT_STREAM),
@@ -467,6 +522,7 @@ public final class DataComponents {
     public static final ComponentType UNBREAKABLE = reg("unbreakable", TOOLTIP_ONLY, TOOLTIP_ONLY_STREAM);
     public static final ComponentType CUSTOM_NAME = reg("custom_name", TEXT, NCodec.TEXT);
     public static final ComponentType ITEM_NAME = reg("item_name", TEXT, NCodec.TEXT);
+    public static final ComponentType ITEM_MODEL = reg("item_model", PCodec.RESOURCE_LOCATION, NCodec.RESOURCE_LOCATION);
     public static final ComponentType LORE = reg("lore", PCodec.list(TEXT, 0, 256), NCodec.list(NCodec.TEXT, 256));
     public static final ComponentType RARITY = reg("rarity", PCodec.enumByName(List.of("common", "uncommon", "rare", "epic")),
             NCodec.enumById(List.of("common", "uncommon", "rare", "epic")));
@@ -481,11 +537,21 @@ public final class DataComponents {
     public static final ComponentType CREATIVE_SLOT_LOCK = reg("creative_slot_lock", null, NCodec.UNIT);
     public static final ComponentType ENCHANTMENT_GLINT_OVERRIDE = reg("enchantment_glint_override", PCodec.BOOL, NCodec.BOOL);
     public static final ComponentType INTANGIBLE_PROJECTILE = reg("intangible_projectile", PCodec.UNIT, null);
-    /** FoodProperties 의 using_converts_to 는 ItemStack(참조 비교) — 그 값이 있으면 같은 객체가 아닌 한 같지 않다. */
-    public static final ComponentType FOOD_TYPE = reg("food", FOOD, FOOD_STREAM).equality(
-            (a, b) -> !Val.map(a).containsKey("using_converts_to") && !Val.map(b).containsKey("using_converts_to") && Val.same(a, b), Val::hash);
-    public static final ComponentType FIRE_RESISTANT = reg("fire_resistant", PCodec.UNIT, NCodec.UNIT);
+    public static final ComponentType FOOD_TYPE = reg("food", FOOD, FOOD_STREAM);
+    public static final ComponentType CONSUMABLE_TYPE = reg("consumable", CONSUMABLE, CONSUMABLE_STREAM);
+    public static final ComponentType USE_REMAINDER = reg("use_remainder", ItemStackCodecs.ITEM_STACK, ItemStackCodecs.STREAM);
+    public static final ComponentType USE_COOLDOWN = reg("use_cooldown", record(req("seconds", PCodec.POSITIVE_FLOAT), optEmpty("cooldown_group", PCodec.RESOURCE_LOCATION)),
+            NCodec.record(f("seconds", NCodec.FLOAT), fOpt("cooldown_group", NCodec.RESOURCE_LOCATION)));
+    public static final ComponentType DAMAGE_RESISTANT_TYPE = reg("damage_resistant", DAMAGE_RESISTANT, DAMAGE_RESISTANT_STREAM);
     public static final ComponentType TOOL_TYPE = reg("tool", TOOL, TOOL_STREAM);
+    public static final ComponentType ENCHANTABLE = reg("enchantable", record(req("value", PCodec.POSITIVE_INT)), NCodec.record(f("value", NCodec.VAR_INT)));
+    public static final ComponentType EQUIPPABLE_TYPE = reg("equippable", EQUIPPABLE, EQUIPPABLE_STREAM);
+    public static final ComponentType REPAIRABLE = reg("repairable", record(req("items", Codecs.holderSet("minecraft:item"))),
+            NCodec.record(f("items", NCodec.holderSet("minecraft:item"))));
+    public static final ComponentType GLIDER = reg("glider", PCodec.UNIT, NCodec.UNIT);
+    public static final ComponentType TOOLTIP_STYLE = reg("tooltip_style", PCodec.RESOURCE_LOCATION, NCodec.RESOURCE_LOCATION);
+    public static final ComponentType DEATH_PROTECTION = reg("death_protection", record(opt("death_effects", CONSUME_EFFECT.listOf(), List.of())),
+            NCodec.record(fDef("death_effects", CONSUME_EFFECT_STREAM.listOf(), List.of())));
     public static final ComponentType STORED_ENCHANTMENTS = reg("stored_enchantments", ENCHANTMENTS, ENCHANTMENTS_STREAM);
     public static final ComponentType DYED_COLOR_TYPE = reg("dyed_color", DYED_COLOR, DYED_COLOR_STREAM);
     public static final ComponentType MAP_COLOR = reg("map_color", PCodec.INT, NCodec.INT);
@@ -532,6 +598,7 @@ public final class DataComponents {
     public static final ComponentType BLOCK_STATE = reg("block_state", PCodec.map(PCodec.STRING, PCodec.STRING),
             NCodec.map(NCodec.STRING, NCodec.STRING, Integer.MAX_VALUE));
     public static final ComponentType BEES = reg("bees", BEE.listOf(), BEE_STREAM.listOf());
-    public static final ComponentType LOCK = reg("lock", PCodec.STRING, null);
+    /** 열쇠 조건(ItemPredicate). 값은 읽은 모양 그대로 둔다. TODO(1.21.3 아이템 묶음): 술어로 읽어 검사하고 상자 잠금에 쓴다. */
+    public static final ComponentType LOCK = reg("lock", PCodec.COMPOUND, null);
     public static final ComponentType CONTAINER_LOOT = reg("container_loot", SEEDED_LOOT, null);
 }

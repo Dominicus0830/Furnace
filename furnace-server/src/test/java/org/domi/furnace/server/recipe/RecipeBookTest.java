@@ -1,4 +1,4 @@
-// 레시피 북: 바닐라 INIT 바이트(빈 책 = 11바이트 0), 배우기/잊기 규칙(특수 레시피 제외·중복 무시), NBT 왕복.
+// 레시피 북: 설정 패킷 바이트(빈 책 = 0 여덟), 배우기/잊기 규칙(특수 레시피 제외·중복 무시), NBT 왕복.
 package org.domi.furnace.server.recipe;
 
 import org.domi.furnace.api.GameVersion;
@@ -13,7 +13,7 @@ import org.domi.furnace.server.data.PackRepository;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.data.ResourceManager;
 import org.domi.furnace.server.data.TagRegistries;
-import org.domi.furnace.server.net.protocol.play.RecipeBookUpdate;
+import org.domi.furnace.server.net.protocol.play.RecipeBookSettings;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.net.registry.TagSet;
 import org.junit.jupiter.api.Assumptions;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 class RecipeBookTest {
 
-    private static byte[] bytes(RecipeBookUpdate p) {
+    private static byte[] bytes(RecipeBookSettings p) {
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         byte[] b = new byte[buf.readableBytes()];
@@ -30,20 +30,8 @@ class RecipeBookTest {
     }
 
     @Test
-    void emptyInitMatchesVanillaCapture() {
-        // 바닐라 1.21.1 첫 접속 캡처: recipe(0x41) 본문 11바이트 전부 0
-        assertArrayEquals(new byte[11], bytes(new RecipeBook().initPacket()));
-    }
-
-    @Test
-    void addPacketMatchesVanillaCraftingTableUnlock() {
-        // 바닐라 캡처: 첫 접속 직후 crafting_table 해금 ADD 본문 35바이트
-        RecipeBook book = new RecipeBook();
-        byte[] b = bytes(book.packet(RecipeBookUpdate.ADD, List.of(ResourceId.parse("minecraft:crafting_table"))));
-        assertEquals(35, b.length);
-        assertEquals(1, b[0]);
-        assertEquals(1, b[9]);
-        assertEquals(24, b[10]);
+    void emptySettingsAreEightFalse() {
+        assertArrayEquals(new byte[8], bytes(new RecipeBook().settingsPacket()));
     }
 
     @Test
@@ -92,8 +80,7 @@ class RecipeBookTest {
             ((org.domi.furnace.server.net.io.nbt.NbtList) tag.tags().get("recipes")).add("minecraft:no_such_recipe");
             RecipeBook copy = new RecipeBook();
             copy.load(tag, m);
-            assertEquals(book.initPacket().recipes().size(), copy.initPacket().recipes().size());
-            assertEquals(book.initPacket().recipes(), copy.initPacket().recipes());
+            assertEquals(book.knownRecipes(), copy.knownRecipes());
 
             book.removeHighlight(table);
             assertFalse(book.willHighlight(table));

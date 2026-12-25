@@ -79,7 +79,7 @@ class DeltaMoveOverflowTest {
     @Test
     void nearEightBlocks_isSentAsTeleport_notOverflowedRelativeMove() throws Exception {
         List<Integer> seq = observe(7.9999);
-        assertTrue(seq.contains(TeleportEntity.ID), "7.9999블록 이동은 텔레포트여야 한다: " + seq);
+        assertTrue(seq.contains(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_ENTITY_POSITION_SYNC), "7.9999블록 이동은 텔레포트여야 한다: " + seq);
         assertFalse(seq.contains(MoveEntityPosRot.ID), "short 오버플로로 반대 방향 상대 이동이 나가면 안 된다: " + seq);
     }
 
@@ -87,6 +87,6 @@ class DeltaMoveOverflowTest {
     void smallMove_stillUsesRelativeMove() throws Exception {
         List<Integer> seq = observe(1.5);
         assertTrue(seq.contains(MoveEntityPosRot.ID), "작은 이동은 상대 이동 패킷: " + seq);
-        assertFalse(seq.contains(TeleportEntity.ID), seq.toString());
+        assertFalse(seq.contains(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_ENTITY_POSITION_SYNC), seq.toString());
     }
 }

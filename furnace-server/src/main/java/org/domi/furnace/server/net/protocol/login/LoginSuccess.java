@@ -1,4 +1,4 @@
-// S→C 로그인 성공(Game Profile). 확정된 UUID·이름·프로필 속성과 strict error handling(바닐라 true).
+// S→C 로그인 성공(login_finished). 확정된 UUID·이름·프로필 속성.
 package org.domi.furnace.server.net.protocol.login;
 
 import io.netty.buffer.ByteBuf;
@@ -8,15 +8,14 @@ import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.PacketIds;
 
-@VanillaPort("net.minecraft.network.protocol.login.ClientboundGameProfilePacket")
-public record LoginSuccess(UUID uuid, String name, java.util.List<org.domi.furnace.server.players.GameProfile.Property> properties,
-                           boolean strictErrorHandling) implements Packet {
+@VanillaPort("net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket")
+public record LoginSuccess(UUID uuid, String name, java.util.List<org.domi.furnace.server.players.GameProfile.Property> properties) implements Packet {
 
     public LoginSuccess(UUID uuid, String name) {
-        this(uuid, name, java.util.List.of(), true);
+        this(uuid, name, java.util.List.of());
     }
 
-    public static final int ID = PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE;
+    public static final int ID = PacketIds.LOGIN_CLIENTBOUND_LOGIN_FINISHED;
 
     @Override
     public int id() {
@@ -34,6 +33,5 @@ public record LoginSuccess(UUID uuid, String name, java.util.List<org.domi.furna
             buf.writeBoolean(p.signature() != null);
             if (p.signature() != null) Types.writeString(buf, p.signature());
         }
-        buf.writeBoolean(strictErrorHandling);
     }
 }

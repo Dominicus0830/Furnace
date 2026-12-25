@@ -57,16 +57,16 @@ class ManyPlayersTickBench {
             case "spread" -> false;
             default -> throw new IllegalArgumentException("furnace.bench.layout: crowd | spread, not " + layout);
         };
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
         ItemContext.install(new TagRegistries(registries));
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.3.txt");
         var io = Executors.newSingleThreadExecutor();
         var gen = Executors.newFixedThreadPool(2);
         World w = new World(new SuperflatWorldSource(blocks, 0), new ChunkWorkerPool(2), sched, sched.regionThreadCount(), 16, view, view,
                 blocks.directBits(), 7, io, gen);
         w.configurePersistence(Integer.MAX_VALUE, Integer.MAX_VALUE);
-        w.setRegistries(blocks, ItemRegistry.load("items/1.21.1.txt"));
+        w.setRegistries(blocks, ItemRegistry.load("items/1.21.3.txt"));
         // 플러그인이 만든 플레이어가 있는 상태(하위 클래스가 실림) — 설계 7장 C
         for (int i = 0; i < Integer.getInteger("furnace.bench.driven", 0); i++) {
             Player.detached(w.entityIds().next(), new UUID(1L, i + 1L), "D" + i, java.util.List.of(), "minecraft:overworld");

@@ -79,7 +79,7 @@ public final class PlayerMelee {
 
     /** getKnockback: attack_knockback 속성(주 손 add_value) + 밀치기 레벨. */
     static float knockback(ItemStack weapon) {
-        return ItemTools.attributeBonus(weapon, "minecraft:generic.attack_knockback", "mainhand") + ItemTools.enchantmentLevel(weapon, "minecraft:knockback");
+        return ItemTools.attributeBonus(weapon, "minecraft:attack_knockback", "mainhand") + ItemTools.enchantmentLevel(weapon, "minecraft:knockback");
     }
 
     /** sweeping_damage_ratio: 휘두르기 날 레벨 / (레벨 + 1). */

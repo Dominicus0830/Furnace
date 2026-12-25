@@ -100,12 +100,12 @@ class LevelChunkSection {
     }
 
     /** Moonrise: 이 구역에서 무작위 틱을 받는 칸들. Paper 는 쓰기마다 고치지만 여기서는 부를 때 훑어 만든다(칸 번호 순). */
-    public final ca.spottedleaf.moonrise.common.list.IBlockDataList moonrise$getTickingBlockList() {
-        var out = new ca.spottedleaf.moonrise.common.list.IBlockDataList();
+    public final ca.spottedleaf.moonrise.common.list.ShortList moonrise$getTickingBlockList() {
+        var out = new ca.spottedleaf.moonrise.common.list.ShortList();
         if (!isRandomlyTickingBlocks()) return out;
         for (int i = 0; i < SECTION_SIZE; i++) {
             BlockState state = states.get(i);
-            if (state.isRandomlyTicking()) out.add(i, state);
+            if (state.isRandomlyTicking()) out.add((short) i);
         }
         return out;
     }

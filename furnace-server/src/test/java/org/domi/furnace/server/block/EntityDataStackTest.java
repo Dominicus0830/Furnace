@@ -122,7 +122,7 @@ class EntityDataStackTest {
         level.setBlock(new Pos(0, -60, 0), B.defaultState("minecraft:water"), 3);
         var u = new ItemUseTest.User();
         u.y = -59;
-        NbtCompound d = tag("minecraft:boat");
+        NbtCompound d = tag("minecraft:oak_boat");
         d.putString("Type", "birch");   // 변종은 아이템이 정한다 — 데이터의 Type 은 이긴다
         d.putBoolean("Invulnerable", true);
         u.hands[0] = named(withData(stack("spruce_boat", 1), d), "Titanic");

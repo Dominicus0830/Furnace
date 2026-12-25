@@ -216,27 +216,29 @@ class ServerPlayer {
     }
 
     /**
-     * Paper {@code ServerPlayer#changeDimension}: PlayerTeleportEvent 를 내고 그 자리로 옮긴다(Bukkit {@code teleport} 와 같은 서버 길). 자는 중이면 옮기지 않고 이
-     * 객체, 지워졌거나 취소됐으면 null. 다른 레벨이면 닿는 것은 목적지 region 이 받을 때라 {@code postDimensionTransition} 도 그때 부른다. 다른 레벨로 갈 때 태운
+     * Paper {@code ServerPlayer#teleport}: PlayerTeleportEvent 를 내고 그 자리로 옮긴다(Bukkit {@code teleport} 와 같은 서버 길). 자는 중이면 옮기지 않고 이
+     * 객체, 지워졌거나 취소됐으면 null. 다른 레벨이면 닿는 것은 목적지 region 이 받을 때라 {@code postTeleportTransition} 도 그때 부른다. 다른 레벨로 갈 때 태운
      * 승객은 먼저 내린다. 엔드 관문 안에 선 플레이어에게 플러그인이 부르면 Paper 는 PlayerTeleportEndGatewayEvent 를, 여기서는 PlayerTeleportEvent 를 낸다.
      */
     @Override
-    public net.minecraft.world.entity.Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition t) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#changeDimension");
+    public net.minecraft.world.entity.Entity teleport(net.minecraft.world.level.portal.TeleportTransition t) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#teleport");
         if (getBukkitEntity().isSleeping()) return this;
         if (isRemoved()) return null;
         if (t.missingRespawnBlock()) {
             connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
                     net.minecraft.network.protocol.game.ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE, 0.0F));
         }
-        var to = new org.bukkit.Location(t.newLevel().getWorld(), t.pos().x, t.pos().y, t.pos().z, t.yRot(), t.xRot());
+        double[] at = org.domi.furnace.compat.nms.NmsEntityOps.absolute(this, t);
+        // TODO(1.21.3 순간이동): 도착 속도(at[5..7])는 플레이어에게 아직 보내지 않는다
+        var to = new org.bukkit.Location(t.newLevel().getWorld(), at[0], at[1], at[2], (float) at[3], (float) at[4]);
         boolean here = to.getWorld().equals(getBukkitEntity().getWorld());
         if (!here && !getBukkitEntity().getPassengers().isEmpty()) ejectPassengers();
         var arrived = getBukkitEntity().furnaceHandle().teleport(org.domi.furnace.compat.paper.Compat.location(to), t.cause().name(),
                 here ? org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS : 0);
         if (arrived.isDone() && !arrived.isCompletedExceptionally() && !arrived.join()) return null;
         arrived.whenComplete((ok, err) -> {
-            if (err == null && ok) t.postDimensionTransition().onTransition(this);
+            if (err == null && ok) t.postTeleportTransition().onTransition(this);
         });
         return this;
     }
@@ -284,6 +286,17 @@ class ServerPlayer {
         if (furnaceDetached) return;
         getBukkitEntity().furnaceHandle().setSpectatorTarget(entity == null || entity == this ? null : entity.getBukkitEntity().furnaceHandle());
     }
+
+    private final net.minecraft.commands.CommandSource furnaceCommandSource = new net.minecraft.commands.CommandSource() {
+        @Override public void sendSystemMessage(net.minecraft.network.chat.Component message) { ServerPlayer.this.sendSystemMessage(message); }
+        @Override public boolean acceptsSuccess() { return !Boolean.FALSE.equals(getBukkitEntity().getWorld().getGameRuleValue(org.bukkit.GameRule.SEND_COMMAND_FEEDBACK)); }
+        @Override public boolean acceptsFailure() { return true; }
+        @Override public boolean shouldInformAdmins() { return true; }
+        @Override public org.bukkit.command.CommandSender getBukkitSender(net.minecraft.commands.CommandSourceStack wrapper) { return getBukkitEntity(); }
+    };
+
+    /** 1.21.2 부터 플레이어 자신이 아니라 이 객체가 명령 출처다. */
+    public net.minecraft.commands.CommandSource commandSource() { return furnaceCommandSource; }
 
     /** Paper: 이벤트 없이 창의 removed(커서·격자 돌려주기) → 동기 상태를 인벤토리 창에 넘기고 인벤토리 창으로. 클라이언트에는 알리지 않는다. */
     public void doCloseContainer() {

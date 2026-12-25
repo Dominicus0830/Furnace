@@ -184,7 +184,7 @@ class NmsPluginDrivenMenuTest {
     /** container_click(0x0E): 바뀐 칸·든 것은 비워 보낸다(서버가 다시 맞춘다). type 0=PICKUP 1=QUICK_MOVE. */
     private void click(PluginChest menu, int slot, int button, int type) {
         int state = menu.getStateId();
-        tp.sendPacket(0x0E, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, state); b.writeShort(slot); b.writeByte(button);
             Types.writeVarInt(b, type); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
         });
@@ -228,7 +228,7 @@ class NmsPluginDrivenMenuTest {
         click(menu, 9 + 27, 0, 0);
 
         // 닫기(container_close 0x0F) → 플러그인 removed, 창은 인벤토리로
-        tp.sendPacket(0x0F, b -> Types.writeVarInt(b, menu.containerId));
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, menu.containerId));
         server.tick(2);
         assertEquals(1, menu.removed, "플러그인 removed 재정의");
         assertSame(FieldRedirects.get$Player$inventoryMenu(sp), FieldRedirects.get$Player$containerMenu(sp));

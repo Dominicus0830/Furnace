@@ -58,7 +58,7 @@ public record CustomItemSpec(ItemStack prototype) {
     /** 다른 컴포넌트 아무거나. */
     public <T> CustomItemSpec with(ItemComponent<T> component, T value) { return new CustomItemSpec(prototype.with(component, value)); }
 
-    /** 값 없는 표시 컴포넌트(hide_tooltip·fire_resistant 등). */
+    /** 값 없는 표시 컴포넌트(hide_tooltip·intangible_projectile 등). */
     public CustomItemSpec with(ItemComponent<Marker> marker) { return new CustomItemSpec(prototype.with(marker)); }
 
     /** 바탕 아이템의 컴포넌트를 없앤다. */

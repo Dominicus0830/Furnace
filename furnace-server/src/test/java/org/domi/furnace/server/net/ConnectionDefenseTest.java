@@ -52,7 +52,7 @@ class ConnectionDefenseTest {
     /** 올바른 Client Information 본문(바닐라 여덟 필드) — 빈 본문은 이제 디코드 실패로 끊기므로 속도 제한 시험은 이것으로 흘린다. */
     static void clientInfoBody(ByteBuf b) {
         Types.writeString(b, "en_us"); b.writeByte(8); Types.writeVarInt(b, 0); b.writeBoolean(true);
-        b.writeByte(0x7F); Types.writeVarInt(b, 1); b.writeBoolean(false); b.writeBoolean(true);
+        b.writeByte(0x7F); Types.writeVarInt(b, 1); b.writeBoolean(false); b.writeBoolean(true); Types.writeVarInt(b, 0);
     }
 
     @Test
@@ -136,15 +136,15 @@ class ConnectionDefenseTest {
     void commandLength_tighterLimitKicks_vanillaLimitStays() {
         Rig tight = rig(limits("limits.command-length", "10"));
         tight.handler.state(ConnectionState.PLAY);
-        tight.ch.writeInbound(frame(0x04, b -> Types.writeString(b, "x".repeat(11))));
+        tight.ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, "x".repeat(11))));
         assertFalse(tight.ch.isOpen(), "11자 명령은 상한 10 을 넘는다");
         tight.ch.finishAndReleaseAll();
 
         Rig vanilla = rig(ConnectionLimits.DEFAULT);
         vanilla.handler.state(ConnectionState.PLAY);
-        vanilla.ch.writeInbound(frame(0x04, b -> Types.writeString(b, "x".repeat(256))));
+        vanilla.ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, "x".repeat(256))));
         assertTrue(vanilla.ch.isOpen(), "256자(바닐라 상한)는 받는다");
-        vanilla.ch.writeInbound(frame(0x04, b -> Types.writeString(b, "x".repeat(257))));
+        vanilla.ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, "x".repeat(257))));
         assertFalse(vanilla.ch.isOpen(), "257자는 바닐라처럼 거부");
         vanilla.ch.finishAndReleaseAll();
     }
@@ -247,7 +247,7 @@ class ConnectionDefenseTest {
         var sink = new java.util.ArrayList<Object>();
         EmbeddedChannel ch = proxyChannel(limits("proxy-protocol", "true"), InetAddress.getByName("10.0.0.5"), sink);
         // 일반 마인크래프트 핸드셰이크 바이트(PROXY 헤더 없음)
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); }));
+        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); }));
         assertFalse(ch.isOpen(), "헤더 없는 직접 접속은 거부");
         assertTrue(sink.isEmpty(), "뒤 핸들러로는 아무것도 넘어가지 않는다");
         ch.finishAndReleaseAll();

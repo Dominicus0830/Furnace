@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** K5 엔티티 인자·반환(설계 port-kinds-batch-2026-12-05): check=entity 줄에서 받는 규칙과 세 생성물 모양. */
 class PortSpecEntityArgTest {
 
-    static final String H = "#furnace-ports 1 1.21.1 area=2";
+    static final String H = "#furnace-ports 1 1.21.3 area=2";
     static final String ENT = "class net.minecraft.world.entity.Entity = entity.Entity kind=entity";
     static final String SP = "class net.minecraft.server.level.ServerPlayer = entity.Player kind=player";
 
@@ -21,10 +21,10 @@ class PortSpecEntityArgTest {
                 "  getRootVehicle()Lnet/minecraft/world/entity/Entity; -> rootVehicle check=entity",
                 "  a(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/server/level/ServerPlayer;)V -> a check=entity",
                 "  b()Lnet/minecraft/world/entity/LivingEntity; -> b check=entity").problems);
-        assertEquals(List.of(), spec("#furnace-ports 1 1.21.1 area=8", SP, "  c(Lnet/minecraft/world/entity/Entity;)Z -> c check=entity menulock").problems);
-        problem("an entity return needs check=pos or check=entity", "#furnace-ports 1 1.21.1 area=1",
+        assertEquals(List.of(), spec("#furnace-ports 1 1.21.3 area=8", SP, "  c(Lnet/minecraft/world/entity/Entity;)Z -> c check=entity menulock").problems);
+        problem("an entity return needs check=pos or check=entity", "#furnace-ports 1 1.21.3 area=1",
                 "class net.minecraft.world.level.block.SlimeBlock = block.types.SlimeBlock kind=block", "  static a()Lnet/minecraft/world/entity/Entity; -> a check=pure");
-        problem("an entity argument needs check=pos, check=entity or check=menu", "#furnace-ports 1 1.21.1 area=1",
+        problem("an entity argument needs check=pos, check=entity or check=menu", "#furnace-ports 1 1.21.3 area=1",
                 "class net.minecraft.world.level.block.SlimeBlock = block.types.SlimeBlock kind=block", "  static a(Lnet/minecraft/world/entity/player/Player;)V -> a check=pure");
     }
 

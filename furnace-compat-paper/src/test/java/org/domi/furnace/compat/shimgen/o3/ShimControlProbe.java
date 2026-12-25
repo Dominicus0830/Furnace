@@ -155,7 +155,7 @@ public final class ShimControlProbe {
                 walk.setSpeed(0.25F);
                 check(out, "walk setSpeed reaches server", 0.25F, pigServer.walkAnimation.speed());
                 float posBefore = pigServer.walkAnimation.position();
-                walk.update(1.0F, 0.5F);
+                walk.update(1.0F, 0.5F, 1.0F);
                 check(out, "walk update speed", 0.625F, pigServer.walkAnimation.speed());
                 check(out, "walk update position", posBefore + 0.625F, walk.position());
                 check(out, "walk speed partial", pigServer.walkAnimation.speed(0.3F), walk.speed(0.3F));
@@ -193,7 +193,7 @@ public final class ShimControlProbe {
                 var playerWalk = FieldRedirects.get$LivingEntity$walkAnimation(playerShell);
                 check(out, "player walkAnimation same object", true, playerWalk == FieldRedirects.get$LivingEntity$walkAnimation(playerShell));
                 check(out, "player walkAnimation starts at rest", false, playerWalk.isMoving());
-                playerWalk.update(1.0F, 0.5F);
+                playerWalk.update(1.0F, 0.5F, 1.0F);
                 check(out, "player walkAnimation own state", 0.5F, playerWalk.speed());
                 // 접속한 플레이어의 xo·yo·zo(틱 시작 자리)와 calculateEntityAnimation
                 double playerX = playerShell.getX();
@@ -721,7 +721,7 @@ public final class ShimControlProbe {
                 var target = pm.getCurrentPhase().getFlyTargetLocation();
                 check(out, "phase flyTarget presence", sTarget == null, target == null);
                 pm.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
-                pm.getCurrentPhase().doServerTick();
+                pm.getCurrentPhase().doServerTick(level);
                 var hoverTarget = pm.getCurrentPhase().getFlyTargetLocation();
                 check(out, "hover tick sets flyTarget", true, hoverTarget != null && hoverTarget.x == sDragon.x());
                 // 단계 객체 onHurt: 앉은 단계는 화살을 막고(0), 직접 맞힌 엔티티가 없으면 피해량 그대로

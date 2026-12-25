@@ -52,7 +52,7 @@ class LivingBlockTriggersTest {
         for (String t : new String[] {"zombie", "cow", "armor_stand", "bat", "slime", "villager"}) {
             assertTrue(((Entity) Entities.create(level, "minecraft:" + t)).isLiving(), t);
         }
-        for (String t : new String[] {"minecart", "tnt", "boat", "arrow", "falling_block"}) {
+        for (String t : new String[] {"minecart", "tnt", "oak_boat", "arrow", "falling_block"}) {
             assertFalse(((Entity) Entities.create(level, "minecraft:" + t)).isLiving(), t);
         }
     }
@@ -219,10 +219,10 @@ class LivingBlockTriggersTest {
     @Test
     void honeySlideEffectsDrawLevelRandomForLivingOnly() {
         Pos honey = new Pos(0, -59, 0);
-        for (String t : new String[] {"item", "zombie", "armor_stand", "minecart", "tnt", "boat"}) {
+        for (String t : new String[] {"item", "zombie", "armor_stand", "minecart", "tnt", "oak_boat"}) {
             assertEquals(t.equals("item") ? 0 : 2, drawsBySlide(honey, t), t);
         }
-        assertTrue(HoneyBlock.doesEntityDoHoneyBlockSlideEffects((Entity) Entities.create(new BlockPlacementTest.TestLevel(), "minecraft:chest_boat")));
+        assertTrue(HoneyBlock.doesEntityDoHoneyBlockSlideEffects((Entity) Entities.create(new BlockPlacementTest.TestLevel(), "minecraft:oak_chest_boat")));
     }
 
     /** 꿀 블록 옆면에 붙어 떨어지는 엔티티로 entityInside 를 한 번 부르고, 레벨 난수를 nextInt(5) 몇 번 뽑았는지 센다. */

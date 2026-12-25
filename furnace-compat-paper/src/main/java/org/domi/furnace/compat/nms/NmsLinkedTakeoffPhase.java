@@ -18,7 +18,7 @@ public final class NmsLinkedTakeoffPhase extends DragonTakeoffPhase {
 
     @Override public boolean isSitting() { return NmsLinkedPhaseOps.isSitting(owner, ID); }
 
-    @Override public void doServerTick() { NmsLinkedPhaseOps.tick(owner, ID); }
+    @Override public void doServerTick(net.minecraft.server.level.ServerLevel level) { NmsLinkedPhaseOps.tick(owner, ID); }
 
     @Override public void begin() { NmsLinkedPhaseOps.begin(owner, ID); }
 
