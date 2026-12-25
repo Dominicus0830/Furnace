@@ -139,9 +139,21 @@ const OPS = {
   },
 
   async held ({ slot }) { client.write('held_item_slot', { slotId: slot }); return {} },
+  // 지금 자리에서 (dx, dy, dz) 만큼 걷는다
+  async move ({ by, on = true }) {
+    self.pos = { x: self.pos.x + by[0], y: self.pos.y + by[1], z: self.pos.z + by[2] }
+    client.write('position', { ...self.pos, onGround: on })
+    return {}
+  },
   async look ({ yaw, pitch }) { client.write('look', { yaw, pitch, onGround: true }); return {} },
   async swing ({ hand = 0 }) { client.write('arm_animation', { hand }); return {} },
   async command ({ command }) { client.write('chat_command', { command }); return {} },
+  // 죽은 뒤 되살아나기 단추
+  async respawn () { client.write('client_command', { actionId: 0 }); return {} },
+
+  // 누른 키 패킷은 1.21.3 부터다(1.21.1 에서는 아무것도 보내지 않는다)
+  async input () { return {} },
+  async action ({ name }) { client.write('entity_action', { entityId: self.id, actionId: name, jumpBoost: 0 }); return {} },
 
   async sneak ({ on }) {
     client.write('entity_action', { entityId: self.id, actionId: on ? 'start_sneaking' : 'stop_sneaking', jumpBoost: 0 })
