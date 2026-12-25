@@ -38,6 +38,8 @@ python3 tools/mcup/mcup.py done …                         # 옮긴 줄 표시(
 | `tools/mcup/ledger/REMAINING` | 아직 안 옮긴 메서드 수. 묶음 PR 은 이 파일을 고치지 않는다(합친 뒤 한 번에 내린다) |
 | `furnace-compat-paper/src/shimspec/shell-refs-pending-1.21.3.txt` | 손 코드가 부르는데 껍데기에서 아직 던지는 멤버 |
 
+자기 고침으로 다른 묶음 목록에 있는 시험이 통과하게 되면 그 줄도 같이 지운다(안 지우면 자동 검사가 실패한다). 장면 정답 파일은 바닐라와 견준 뒤에만 새로 쓴다.
+
 **묶음끼리 겹치는 파일.** 고칠 Furnace 파일 761개 중 56개를 둘 이상이 건드린다. 많이 겹치는 것은 아래와 같다.
 
 - `net/ConnectionHandler`, `block/ItemUse`, `block/ChunkLevel`, `world/World`, `world/Region`
