@@ -52,6 +52,14 @@ class SpawnLocationTest {
                 CollisionContext.EMPTY, 5.5, 5.5), "문맥 없음은 안정 모양");
     }
 
+    /** 1.21.3: 물·용암 원천도 막힌 칸으로 본다 — 물에 잠긴 스폰 칸이면 물 위로 올린다. */
+    @Test
+    void spawnInWaterIsRaisedAboveIt() {
+        var level = new BlockPlacementTest.TestLevel();
+        level.column(0, 0).setBlock(5, -60, 5, B.defaultState("minecraft:water"));
+        assertEquals(new Pos(5, -59, 5), SpawnLocation.adjust(level, new Pos(5, -60, 5), 10, true, new LegacyRandomSource(1L)));
+    }
+
     @Test
     void waterColumnIsNotASpawn() {
         var level = new BlockPlacementTest.TestLevel();
