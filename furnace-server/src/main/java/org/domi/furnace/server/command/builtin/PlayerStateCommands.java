@@ -174,19 +174,19 @@ public final class PlayerStateCommands {
 
     public static void registerExperience(CommandDispatcher<CommandSource> d) {
         LiteralCommandNode<CommandSource> node = d.register(literal("experience").requires(s -> s.hasPermission(2))
-                .then(literal("add").then(argument("targets", EntityArgument.players())
+                .then(literal("add").then(argument("target", EntityArgument.players())
                         .then(argument("amount", Arguments.integer())
-                                .executes(c -> addXp(c.getSource(), EntityArgument.getPlayers(c, "targets"), c.getArgument("amount", Integer.class), XpType.POINTS))
-                                .then(literal("points").executes(c -> addXp(c.getSource(), EntityArgument.getPlayers(c, "targets"), c.getArgument("amount", Integer.class), XpType.POINTS)))
-                                .then(literal("levels").executes(c -> addXp(c.getSource(), EntityArgument.getPlayers(c, "targets"), c.getArgument("amount", Integer.class), XpType.LEVELS))))))
-                .then(literal("set").then(argument("targets", EntityArgument.players())
+                                .executes(c -> addXp(c.getSource(), EntityArgument.getPlayers(c, "target"), c.getArgument("amount", Integer.class), XpType.POINTS))
+                                .then(literal("points").executes(c -> addXp(c.getSource(), EntityArgument.getPlayers(c, "target"), c.getArgument("amount", Integer.class), XpType.POINTS)))
+                                .then(literal("levels").executes(c -> addXp(c.getSource(), EntityArgument.getPlayers(c, "target"), c.getArgument("amount", Integer.class), XpType.LEVELS))))))
+                .then(literal("set").then(argument("target", EntityArgument.players())
                         .then(argument("amount", Arguments.integer(0))
-                                .executes(c -> setXp(c.getSource(), EntityArgument.getPlayers(c, "targets"), c.getArgument("amount", Integer.class), XpType.POINTS))
-                                .then(literal("points").executes(c -> setXp(c.getSource(), EntityArgument.getPlayers(c, "targets"), c.getArgument("amount", Integer.class), XpType.POINTS)))
-                                .then(literal("levels").executes(c -> setXp(c.getSource(), EntityArgument.getPlayers(c, "targets"), c.getArgument("amount", Integer.class), XpType.LEVELS))))))
-                .then(literal("query").then(argument("targets", EntityArgument.player())
-                        .then(literal("points").executes(c -> queryXp(c.getSource(), EntityArgument.getPlayer(c, "targets"), XpType.POINTS)))
-                        .then(literal("levels").executes(c -> queryXp(c.getSource(), EntityArgument.getPlayer(c, "targets"), XpType.LEVELS))))));
+                                .executes(c -> setXp(c.getSource(), EntityArgument.getPlayers(c, "target"), c.getArgument("amount", Integer.class), XpType.POINTS))
+                                .then(literal("points").executes(c -> setXp(c.getSource(), EntityArgument.getPlayers(c, "target"), c.getArgument("amount", Integer.class), XpType.POINTS)))
+                                .then(literal("levels").executes(c -> setXp(c.getSource(), EntityArgument.getPlayers(c, "target"), c.getArgument("amount", Integer.class), XpType.LEVELS))))))
+                .then(literal("query").then(argument("target", EntityArgument.player())
+                        .then(literal("points").executes(c -> queryXp(c.getSource(), EntityArgument.getPlayer(c, "target"), XpType.POINTS)))
+                        .then(literal("levels").executes(c -> queryXp(c.getSource(), EntityArgument.getPlayer(c, "target"), XpType.LEVELS))))));
         d.register(literal("xp").requires(s -> s.hasPermission(2)).redirect(node));
     }
 

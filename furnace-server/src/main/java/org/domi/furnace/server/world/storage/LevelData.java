@@ -481,7 +481,7 @@ public final class LevelData {
         String[] kv = {
                 "globalSoundEvents", "true", "tntExplosionDropDecay", "false", "enderPearlsVanishOnDeath", "true",
                 "doFireTick", "true", "maxCommandChainLength", "65536", "doVinesSpread", "true",
-                "disablePlayerMovementCheck", "false", "disableElytraMovementCheck", "false", "lavaSourceConversion", "false", "commandBlockOutput", "true",
+                "disableElytraMovementCheck", "false", "disablePlayerMovementCheck", "false", "lavaSourceConversion", "false", "commandBlockOutput", "true",
                 "forgiveDeadPlayers", "true", "playersNetherPortalCreativeDelay", "0", "doMobSpawning", "true",
                 "maxEntityCramming", "24", "universalAnger", "false", "playersSleepingPercentage", "100",
                 "snowAccumulationHeight", "1", "blockExplosionDropDecay", "true", "doImmediateRespawn", "false",

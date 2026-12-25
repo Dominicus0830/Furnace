@@ -193,7 +193,7 @@ class ScheduleTest {
         long t0 = core.clock().gameTime();
         CommandResult r = run("schedule function #t:both 2");
         assertEquals((int) (t0 + 2), r.result());
-        assertEquals(List.of("Scheduled tag 't:both' in 2 ticks at gametime " + (t0 + 2)), messages);
+        assertEquals(List.of("Scheduled tag 't:both' in 2 tick(s) at gametime " + (t0 + 2)), messages);
         assertTrue(core.scheduledEvents().names().contains("#t:both"));
         assertFalse(run("schedule clear t:both").success(), "함수 이름으로는 지워지지 않는다");
         tick(2);
