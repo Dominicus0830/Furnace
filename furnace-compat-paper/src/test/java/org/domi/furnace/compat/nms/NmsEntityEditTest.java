@@ -100,7 +100,7 @@ class NmsEntityEditTest {
 
     @Test
     void ridingAndEjecting() {
-        CraftEntity boat = spawn(org.bukkit.entity.EntityType.BOAT);
+        CraftEntity boat = spawn(org.bukkit.entity.EntityType.OAK_BOAT);
         CraftEntity pig = spawn(org.bukkit.entity.EntityType.PIG);
         Entity b = boat.getHandle(), p = pig.getHandle();
         on(() -> {

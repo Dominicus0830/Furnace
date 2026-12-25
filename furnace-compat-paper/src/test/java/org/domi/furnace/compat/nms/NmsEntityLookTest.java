@@ -500,7 +500,7 @@ class NmsEntityLookTest {
 
     @Test
     void ridingOnTheOwnerAndFromAnotherThread() throws Exception {
-        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.BOAT));
+        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.OAK_BOAT));
         CraftEntity pig = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.PIG));
         CraftEntity chick = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.CHICKEN));
         Entity b = boat.getHandle(), p = pig.getHandle(), c = chick.getHandle();
@@ -579,7 +579,7 @@ class NmsEntityLookTest {
         var loc = bukkit.getLocation();
         tp.moveTo(loc.getX() + 0.3, loc.getY(), loc.getZ(), true);   // 플레이어가 알린 움직임을 0 이 아니게(마지막 이동 패킷 거리)
         server.tick(2);
-        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(loc, org.bukkit.entity.EntityType.BOAT));
+        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(loc, org.bukkit.entity.EntityType.OAK_BOAT));
         Entity b = boat.getHandle();
         var seen = on(() -> {
             assertTrue(boat.addPassenger(bukkit));

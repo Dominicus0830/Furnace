@@ -74,7 +74,7 @@ class BukkitEntityKindsTest {
     @Test
     void vehiclesAndProjectilesHavePaperTypes() {
         check(EntityType.MINECART, "CraftMinecartRideable", RideableMinecart.class, Minecart.class, Vehicle.class);
-        check(EntityType.BOAT, "CraftBoat", Boat.class, Vehicle.class);
+        check(EntityType.OAK_BOAT, "CraftOakBoat", Boat.class, Vehicle.class);
         check(EntityType.ARROW, "CraftArrow", Arrow.class, AbstractArrow.class, Projectile.class);
     }
 

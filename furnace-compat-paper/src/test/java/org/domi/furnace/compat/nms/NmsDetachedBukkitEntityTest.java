@@ -636,7 +636,7 @@ class NmsDetachedBukkitEntityTest {
     void aDetachedEntityPassedToTheServerGivesAClearError() {
         Entity detached = create("minecraft:pig", 0.5, 28.5);
         CraftEntity d = detached.getBukkitEntity();
-        CraftEntity vehicle = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 29.5), org.bukkit.entity.EntityType.BOAT));
+        CraftEntity vehicle = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 29.5), org.bukkit.entity.EntityType.OAK_BOAT));
         var ex = assertThrows(UnsupportedOperationException.class, () -> on(() -> vehicle.addPassenger(d)));
         assertTrue(ex.getMessage().contains("not in a world yet"), ex.getMessage());
         on(() -> { vehicle.remove(); return null; });
@@ -743,7 +743,7 @@ class NmsDetachedBukkitEntityTest {
         assertTrue(boat.getBukkitEntity().isEmpty());
         assertFalse(p2.startRiding(boat), "내보낸 승객도 다시 타기 기다림");
         // 한쪽만 월드 밖이면 분명한 오류
-        CraftEntity inWorld = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 31.5), org.bukkit.entity.EntityType.BOAT));
+        CraftEntity inWorld = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 31.5), org.bukkit.entity.EntityType.OAK_BOAT));
         assertThrows(UnsupportedNmsCall.class, () -> p2.startRiding(inWorld.getHandle()));
         on(() -> { inWorld.remove(); return null; });
     }

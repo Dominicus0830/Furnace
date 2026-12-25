@@ -136,7 +136,7 @@ class NmsEntityKindsTest {
     @Test
     void chestBoatClearContentEmptiesItsSlots() {
         on(() -> {
-            CraftEntity boat = (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.CHEST_BOAT);
+            CraftEntity boat = (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.OAK_CHEST_BOAT);
             try {
                 Entity h = boat.getHandle();
                 assertInstanceOf(ChestBoat.class, h);
