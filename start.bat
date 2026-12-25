@@ -38,6 +38,8 @@ goto parse
 
 :run
 echo !JVM_ARGS! | find "-Xmx" >nul || set "JVM_ARGS=-Xmx%FURNACE_XMX% !JVM_ARGS!"
+rem 메모리 청소(G1)를 짧게 자주 하게 한다(까닭은 jvm.args.example). 맨 앞에 두므로 직접 쓴 값이 이기고, 다른 청소 방식을 고르면 붙이지 않는다.
+echo !JVM_ARGS! | findstr "UseZGC UseShenandoahGC UseParallelGC UseSerialGC UseEpsilonGC" >nul || set "JVM_ARGS=-XX:MaxTenuringThreshold=1 -XX:MaxGCPauseMillis=50 !JVM_ARGS!"
 rem AppCDS: JDK 19 이상이면 클래스 공유 아카이브를 자동으로 만들고 다음 기동부터 쓴다. FURNACE_CDS=0 이면 끈다.
 set "CDS_ARGS="
 if not "%FURNACE_CDS%"=="0" (
