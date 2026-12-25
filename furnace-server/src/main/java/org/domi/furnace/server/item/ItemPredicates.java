@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.net.io.nbt.NbtTags;
 
 @VanillaPort({
@@ -94,6 +95,9 @@ public final class ItemPredicates {
 
     /** 술어의 저장 코덱(ItemPredicate.CODEC): 서버 레지스트리로 검사하고 바닐라가 쓰는 모양으로 맞춘다. 하위 술어 값은 읽은 모양 그대로 둔다. */
     public static final PCodec CODEC = new PCodec() {
+        /** 숫자 범위가 아닌 필드(컴포넌트 값, 참·거짓). */
+        private static final java.util.Set<String> UNBOUNDED = java.util.Set.of("components", "resolved", "has_twinkle", "has_trail");
+
         private final PCodec items = Codecs.holderSet("minecraft:item");
 
         public Object normalize(Object in) {
@@ -124,11 +128,29 @@ public final class ItemPredicates {
                 Map<String, Object> subs = new LinkedHashMap<>();
                 for (var e : Val.map(m.get("predicates")).entrySet()) {
                     Object v = Val.map(PCodec.COMPOUND.normalize(java.util.Collections.singletonMap("v", e.getValue()))).get("v");
-                    subs.put(resourceLocation(e.getKey()), v);
+                    String type = resourceLocation(e.getKey());
+                    subs.put(type, type.equals("minecraft:custom_data") ? v : bounds(v, false));
                 }
                 if (!subs.isEmpty()) out.put("predicates", subs);
             }
             return out;
+        }
+
+        /** 하위 술어의 숫자는 범위(MinMaxBounds)뿐이다: 속성의 amount 만 double, 나머지는 int 로 쓰인다(JSON 으로 온 값은 가장 작은 종류다). */
+        private static Object bounds(Object v, boolean amount) {
+            if (v instanceof NbtCompound c) {
+                NbtCompound out = new NbtCompound();
+                c.tags().forEach((k, x) -> out.put(k, UNBOUNDED.contains(k) ? x : bounds(x, amount || k.equals("amount"))));
+                return out;
+            }
+            if (v instanceof NbtList l && l.elementType() == org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND) {
+                NbtList out = new NbtList(l.elementType());
+                for (int i = 0; i < l.size(); i++) out.add(bounds(l.get(i), amount));
+                return out;
+            }
+            if (!(v instanceof Number n)) return v;
+            if (amount) return n.doubleValue();
+            return n.intValue();
         }
 
         public Object toNbt(Object v) {

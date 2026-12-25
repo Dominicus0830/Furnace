@@ -288,7 +288,8 @@ public final class DataComponents {
             fDef("has_consume_particles", NCodec.BOOL, true), fDef("on_consume_effects", CONSUME_EFFECT_STREAM.listOf(), List.of()));
 
     /** 내성 태그: 저장은 "#태그", 네트워크는 태그 이름. 정규 값은 "#태그". */
-    private static final PCodec DAMAGE_RESISTANT = record(req("types", PCodec.STRING.validate(v -> ((String) v).startsWith("#"), v -> "Not a tag id")));
+    private static final PCodec DAMAGE_RESISTANT = record(req("types", PCodec.STRING.validate(v -> ((String) v).startsWith("#"), v -> "Not a tag id")
+            .post(v -> "#" + PCodec.RESOURCE_LOCATION.normalize(((String) v).substring(1)))));
     private static final NCodec DAMAGE_RESISTANT_STREAM = NCodec.record(f("types", NCodec.RESOURCE_LOCATION.map(v -> "#" + v, v -> ((String) v).substring(1))));
 
     // 장비
@@ -565,9 +566,9 @@ public final class DataComponents {
                 if (!org.domi.furnace.server.menu.BundleContents.weightFits(v)) throw new CodecException("Excessive total bundle weight");
                 return v;
             }, v -> v));
-    /** MobEffectInstance.equals 는 숨은 효과를 보지 않는다. */
-    public static final ComponentType POTION_CONTENTS_TYPE = reg("potion_contents", POTION_CONTENTS, POTION_CONTENTS_STREAM).equality(
-            (a, b) -> Val.same(withoutHidden(a), withoutHidden(b)), v -> Val.hash(withoutHidden(v)));
+    /** PotionContents.customEffects 는 복사본을 내고 복사본에는 숨은 효과가 없다 — 저장·전송·비교·쓰기 어디에도 나오지 않으므로 정규 값에서 뺀다. */
+    public static final ComponentType POTION_CONTENTS_TYPE = reg("potion_contents", POTION_CONTENTS.post(DataComponents::withoutHidden),
+            POTION_CONTENTS_STREAM.map(DataComponents::withoutHidden, v -> v));
 
     private static Object withoutHidden(Object potion) {
         Map<String, Object> m = Val.map(potion);

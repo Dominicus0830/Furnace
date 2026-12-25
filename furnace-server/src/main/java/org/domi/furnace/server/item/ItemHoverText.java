@@ -54,7 +54,7 @@ final class ItemHoverText {
             bannerLayers(s, out);
         } else if (path.endsWith("_banner_pattern") || item.equals("minecraft:disc_fragment_5")) {
             // BannerPatternItem·DiscFragmentItem.getDisplayName: 설명 키 + ".desc"
-            out.add(Text.translatable(ItemNames.descriptionId(s) + ".desc").color(NamedTextColor.GRAY));
+            out.add(Text.translatable(ItemNames.descriptionId(item) + ".desc").color(NamedTextColor.GRAY));
         } else if (path.endsWith("shulker_box")) {
             shulkerBox(s, out);
         } else {
@@ -68,13 +68,6 @@ final class ItemHoverText {
                 case "minecraft:lingering_potion" -> potion(potionEffects(s), out, 0.25F, tickRate(ctx));
                 case "minecraft:tipped_arrow" -> {
                     if (ItemTooltip.has(s, "minecraft:potion_contents")) potion(potionEffects(s), out, 0.125F, tickRate(ctx));
-                }
-                case "minecraft:ominous_bottle" -> {
-                    int amp = ItemTools.component(s, "minecraft:ominous_bottle_amplifier") instanceof Number n ? n.intValue() : 0;
-                    potion(List.of(new MobEffectInstance(MobEffect.BAD_OMEN, 120000, amp, false, false, true)), out, 1.0F, tickRate(ctx));
-                }
-                case "minecraft:suspicious_stew" -> {
-                    if (flag.creative()) potion(stewEffects(s), out, 1.0F, tickRate(ctx));
                 }
                 case "minecraft:firework_rocket" -> fireworks(s, out);
                 case "minecraft:firework_star" -> {
@@ -94,6 +87,17 @@ final class ItemHoverText {
                 }
             }
         }
+    }
+
+    /** OminousBottleAmplifier.addToTooltip: 컴포넌트가 있으면 어느 아이템이든 흉조 효과 줄. */
+    static void ominousBottle(ItemStack s, ItemTooltip.Context ctx, List<Text> out) {
+        if (!(ItemTools.component(s, "minecraft:ominous_bottle_amplifier") instanceof Number amp)) return;
+        potion(List.of(new MobEffectInstance(MobEffect.BAD_OMEN, 120000, amp.intValue(), false, false, true)), out, 1.0F, tickRate(ctx));
+    }
+
+    /** SuspiciousStewEffects.addToTooltip: 크리에이티브에서만 효과 줄. */
+    static void stew(ItemStack s, ItemTooltip.Context ctx, List<Text> out, ItemTooltip.Flag flag) {
+        if (flag.creative() && ItemTooltip.has(s, "minecraft:suspicious_stew_effects")) potion(stewEffects(s), out, 1.0F, tickRate(ctx));
     }
 
     /** BannerItem.appendHoverTextFromBannerBlockEntityTag: 무늬 층 앞 6개 — 무늬 번역 키 + "." + 색 이름(회색). */
@@ -116,12 +120,11 @@ final class ItemHoverText {
         out.add(Text.translatable("book.generation." + gen).color(NamedTextColor.GRAY));
     }
 
-    /** InstrumentItem: 레지스트리 키가 있는 악기면 "instrument.<ns>.<경로>"(회색). 직접 정의한 악기는 키가 없어 줄이 없다. */
+    /** InstrumentItem: 악기 정의의 description(회색을 덧입힘). 컴포넌트가 없으면 goat_horns 태그의 첫 악기. */
     private static void instrument(ItemStack s, List<Text> out) {
-        if (!(ItemTools.component(s, "minecraft:instrument") instanceof String id)) return;
-        String full = id.indexOf(':') < 0 ? "minecraft:" + id : id;
-        String[] ns = full.split(":", 2);
-        out.add(Text.translatable("instrument." + ns[0] + "." + ns[1].replace('/', '.')).color(NamedTextColor.GRAY));
+        Object holder = org.domi.furnace.server.entity.ItemEffects.instrumentHolder(s);
+        Text d = ItemTooltip.registryText("minecraft:instrument", holder, "description");
+        if (d != null) out.add(ItemTooltip.merge(d, org.domi.furnace.api.text.Style.style(NamedTextColor.GRAY)));
     }
 
     /** DecoratedPotBlock: 무늬가 하나라도 있으면 빈 줄 + 앞·왼·오른·뒤 조각 이름(없는 면은 벽돌, 회색, 스타일 없는 복사). */
@@ -351,20 +354,19 @@ final class ItemHoverText {
             out.add(random);
             return;
         }
-        String[] ns = v.split(":", 2);
-        out.add(Text.translatable("painting." + ns[0] + "." + ns[1] + ".title").color(NamedTextColor.YELLOW));
-        out.add(Text.translatable("painting." + ns[0] + "." + ns[1] + ".author").color(NamedTextColor.GRAY));
+        for (String field : List.of("title", "author")) {   // PaintingVariant 의 선택 필드
+            Text t = ItemTooltip.registryText("minecraft:painting_variant", v, field);
+            if (t != null) out.add(t);
+        }
         int[] size = org.domi.furnace.server.entity.Painting.sizeOf(v);
         out.add(Text.translatable("painting.dimensions", size[0], size[1]));
     }
 
-    /** SmithingTemplateItem: 업그레이드 설명, 빈 줄, "적용 대상:" + 대상, "재료:" + 재료. */
+    /** SmithingTemplateItem: "대장장이 형판", 빈 줄, "적용 대상:" + 대상, "재료:" + 재료. */
     private static void smithingTemplate(String path, List<Text> out) {
         boolean netherite = path.equals("netherite_upgrade_smithing_template");
         String kind = netherite ? "netherite_upgrade" : "armor_trim";
-        out.add(netherite ? Text.translatable("upgrade.minecraft.netherite_upgrade").color(NamedTextColor.GRAY)
-                : Text.translatable("trim_pattern.minecraft." + path.substring(0, path.length() - "_armor_trim_smithing_template".length()))
-                        .color(NamedTextColor.GRAY));
+        out.add(Text.translatable("item.minecraft.smithing_template").color(NamedTextColor.GRAY));
         out.add(Text.empty());
         out.add(Text.translatable("item.minecraft.smithing_template.applies_to").color(NamedTextColor.GRAY));
         out.add(Text.space().append(Text.translatable("item.minecraft.smithing_template." + kind + ".applies_to").color(NamedTextColor.BLUE)));
