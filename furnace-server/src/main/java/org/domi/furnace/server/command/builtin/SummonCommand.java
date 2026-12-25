@@ -44,8 +44,10 @@ public final class SummonCommand {
         }
     };
 
-    /** EntityType.canSummon: 플레이어와 낚시찌는 소환할 수 없다. */
-    private static boolean summonable(String id) { return !id.equals("minecraft:player") && !id.equals("minecraft:fishing_bobber"); }
+    /** EntityType.canSummon: 플레이어·낚시찌·심장 크리킹은 소환할 수 없다. */
+    private static boolean summonable(String id) {
+        return !id.equals("minecraft:player") && !id.equals("minecraft:fishing_bobber") && !id.equals("minecraft:creaking_transient");
+    }
 
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(literal("summon").requires(s -> s.hasPermission(2))

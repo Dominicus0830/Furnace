@@ -29,8 +29,21 @@ public final class SpawnUtil {
         return (B.isAir(as) || B.isLiquid(as)) && (B.isSolid(s) || n.equals("minecraft:powder_snow"));
     };
 
+    /** ON_TOP_OF_COLLIDER_NO_LEAVES: 위 칸 충돌 모양이 비었고, 잎이 아닌 칸의 윗면이 꽉 찼다. */
+    public static final Strategy ON_TOP_OF_COLLIDER_NO_LEAVES = (level, pos, s, ap, as) ->
+            B.behavior(as).getCollisionShape(as, level, ap, org.domi.furnace.server.block.CollisionContext.EMPTY).isEmpty()
+                    && !B.isTag(s, "minecraft:leaves")
+                    && B.behavior(s).getCollisionShape(s, level, pos, org.domi.furnace.server.block.CollisionContext.EMPTY)
+                            .isFaceFull(org.domi.furnace.server.block.Dir.UP);
+
     /** trySpawnMob: factory 는 (level, 칸) → 놓을 준비가 된 몹(EntityType.create 의 위치·회전·finalizeSpawn 까지). 성공하면 놓은 몹, 아니면 null. */
     public static <T extends Mob> T trySpawnMob(ChunkLevel level, Pos pos, int attempts, int xz, int yOffset, Strategy strategy, String type, String reason, BiFunction<ChunkLevel, Pos, T> factory) {
+        return trySpawnMob(level, pos, attempts, xz, yOffset, strategy, type, reason, SpawnReason.MOB_SUMMONED, factory);
+    }
+
+    /** trySpawnMob — checkSpawnRules 에 넘기는 까닭까지. */
+    public static <T extends Mob> T trySpawnMob(ChunkLevel level, Pos pos, int attempts, int xz, int yOffset, Strategy strategy, String type, String reason,
+            SpawnReason spawnReason, BiFunction<ChunkLevel, Pos, T> factory) {
         for (int i = 0; i < attempts; i++) {
             int dx = level.random().nextIntBetweenInclusive(-xz, xz);
             int dz = level.random().nextIntBetweenInclusive(-xz, xz);
@@ -43,7 +56,7 @@ public final class SpawnUtil {
             if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
             T e = factory.apply(level, found);
             if (e != null) {
-                if (e.checkSpawnRules(level, SpawnReason.MOB_SUMMONED) && e.checkSpawnObstruction(level)) {
+                if (e.checkSpawnRules(level, spawnReason) && e.checkSpawnObstruction(level)) {
                     level.addFreshEntityWithPassengers(e);
                     return e;
                 }

@@ -148,7 +148,7 @@ class EntityDataKeysTest {
         }
         assertEquals(EntityDataOwners767.OWNERS.keySet(), checked, "주인 표와 API 칸 목록이 같다");
         assertEquals(EntityDataIndex767.INDEX.size(), EntityDataKeys.all().size());
-        assertEquals(208, EntityDataKeys.all().size());
+        assertEquals(210, EntityDataKeys.all().size());
         assertEquals(31, EntityDataType.all().size());
         for (EntityDataType<?> t : EntityDataType.all()) assertSame(t, EntityData767.serializer(EntityData767.serializerId(t)));
     }

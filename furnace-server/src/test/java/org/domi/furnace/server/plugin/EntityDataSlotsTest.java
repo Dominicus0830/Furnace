@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * 어댑터 다리 entityDataDefaults·detachedEntityData(엔티티 데이터 설계 3.1·3.2): 129종(EntityType.create 로 만들 수 있는 128종과 생성자로 만드는 낚시찌)의 칸이 배치와 같고,
+ * 어댑터 다리 entityDataDefaults·detachedEntityData(엔티티 데이터 설계 3.1·3.2): 149종(EntityType.create 로 만들 수 있는 148종과 생성자로 만드는 낚시찌)의 칸이 배치와 같고,
  * API 값으로 바꿔 다시 서버 값으로 돌려도 바닐라 정답표와 같으며, 만드는 일이 전역 엔티티 번호·월드 난수를 쓰지 않는다. 기록한 조작은 차례대로 재생된다.
  */
 class EntityDataSlotsTest {
@@ -64,7 +64,7 @@ class EntityDataSlotsTest {
                 if (want[1] != null && !EntityDataDefaultsTest.matches(now, want[1])) bad.add(kind + " 칸 " + i + " 값 " + now + " (바닐라 " + want[1] + ")");
             }
         }
-        assertEquals(129, kinds);
+        assertEquals(149, kinds);
         assertThrows(IllegalArgumentException.class, () -> BRIDGE.entityDataDefaults("minecraft:player"));
         if (!bad.isEmpty()) fail(bad.size() + " 곳:\n  " + String.join("\n  ", bad));
     }
