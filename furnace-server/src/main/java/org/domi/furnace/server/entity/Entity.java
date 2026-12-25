@@ -1890,8 +1890,8 @@ public abstract non-sealed class Entity implements Rider {
 
     // ------------------------------------------------------------------ 이동 방출(바닐라 Entity.move 의 MovementEmission 부분)
 
-    /** walkDist·moveDist·flyDist, nextStep. */
-    public float walkDist, moveDist, flyDist;
+    /** moveDist·flyDist, nextStep. */
+    public float moveDist, flyDist;
     protected float nextStep = 1.0F;
 
     /** Entity.MovementEmission: 소리·게임 이벤트를 내는가. */
@@ -1958,13 +1958,12 @@ public abstract non-sealed class Entity implements Rider {
     private void applyMovementEmission(Pos legacyOnPos, int legacyOnState, double mx, double my, double mz, double dx, double dy, double dz) {
         MovementEmission em = getMovementEmission();
         if (!em.emitsAnything() || isPassenger()) return;
-        flyDist += (float) (Math.sqrt(mx * mx + my * my + mz * mz) * 0.6);
         Pos onPos = getOnPos();
         int onState = level.getBlockState(onPos);
         boolean climbable = B.isTag(onState, "minecraft:climbable") || B.is(onState, POWDER_SNOW);
-        double ey = climbable ? my : 0.0;
-        walkDist += (float) Math.sqrt(mx * mx + mz * mz) * 0.6F;
-        moveDist += (float) Math.sqrt(mx * mx + ey * ey + mz * mz) * 0.6F;
+        float moved = (float) (Math.sqrt(mx * mx + my * my + mz * mz) * 0.6F), walked = (float) (Math.sqrt(mx * mx + mz * mz) * 0.6F);
+        moveDist += climbable ? moved : walked;
+        flyDist += moved;
         if (moveDist > nextStep && !B.isAir(onState)) {
             boolean same = onPos.equals(legacyOnPos);
             boolean any = vibrationAndSoundEffectsFromBlock(legacyOnPos, legacyOnState, em.emitsSounds(), same, dy);

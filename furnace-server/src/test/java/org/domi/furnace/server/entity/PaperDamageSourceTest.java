@@ -28,6 +28,7 @@ class PaperDamageSourceTest {
     static void install() {
         ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        ItemContext.installTags(org.domi.furnace.server.net.registry.TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt"));   // 쓸기는 #swords 만
     }
 
     /** 피해 이벤트가 만들어질 때 건 덧붙임을 모은다(PluginGameEvents 처럼 take). */

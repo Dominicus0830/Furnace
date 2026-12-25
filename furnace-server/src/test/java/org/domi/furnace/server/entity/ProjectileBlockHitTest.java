@@ -229,18 +229,17 @@ class ProjectileBlockHitTest {
     // ------------------------------------------------------------------ 소리·울림·기울기
 
     @Test
-    void amethystPlaysHitThenChime() {
+    void amethystPlaysOnlyTheChime() {
         var level = new Level();
         level.setBlock(AT, state("amethyst_block"), 3);
         level.sounds.clear();
         level.pitches.clear();
         arrow(level, null, false).onHitBlock(hit());
-        int hitAt = level.sounds.indexOf("minecraft:block.amethyst_block.hit"), chimeAt = level.sounds.indexOf("minecraft:block.amethyst_block.chime");
-        assertTrue(hitAt >= 0 && chimeAt > hitAt, "hit 다음 chime: " + level.sounds);
-        for (int i : new int[] {hitAt, chimeAt}) {
-            float pitch = level.pitches.get(i);
-            assertTrue(pitch >= 0.5F && pitch < 1.7F, "높이 0.5 + nextFloat×1.2: " + pitch);
-        }
+        assertFalse(level.sounds.contains("minecraft:block.amethyst_block.hit"), level.sounds.toString());
+        int chimeAt = level.sounds.indexOf("minecraft:block.amethyst_block.chime");
+        assertTrue(chimeAt >= 0, level.sounds.toString());
+        float pitch = level.pitches.get(chimeAt);
+        assertTrue(pitch >= 0.5F && pitch < 1.7F, "높이 0.5 + nextFloat×1.2: " + pitch);
     }
 
     @Test
@@ -348,6 +347,6 @@ class ProjectileBlockHitTest {
         level.setBlock(AT, state("amethyst_block"), 3);
         level.sounds.clear();
         new ShulkerBullet(level, level.nextEntityId()).onHitBlock(hit());
-        assertTrue(level.sounds.contains("minecraft:block.amethyst_block.hit"), level.sounds.toString());
+        assertTrue(level.sounds.contains("minecraft:block.amethyst_block.chime"), level.sounds.toString());
     }
 }
