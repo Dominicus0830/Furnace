@@ -243,6 +243,9 @@ public final class ItemSupportImpl implements ItemSupport {
         return new ItemStack(s.type(), s.amount(), m, r);
     }
 
+    @Override
+    public Set<String> defaultComponentIds(String itemType) { return java.util.Collections.unmodifiableSet(ItemPrototypes.defaults(itemType).keySet()); }
+
     // ------------------------------------------------------------------ 패치 저장 꼴(DataComponentPatch.CODEC)
 
     @Override

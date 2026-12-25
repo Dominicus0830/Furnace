@@ -2087,6 +2087,18 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
                 : Bukkit.getDataPackManager().isEnabledByFeature(asBlockType(), world);
     }
 
+    /** 아이템 기본 데이터(없으면 null). 아이템이 아니면 IllegalArgumentException. */
+    public <T> T getDefaultData(final io.papermc.paper.datacomponent.DataComponentType.Valued<T> type) { return itemType().getDefaultData(type); }
+
+    public boolean hasDefaultData(final io.papermc.paper.datacomponent.DataComponentType type) { return itemType().hasDefaultData(type); }
+
+    public java.util.Set<io.papermc.paper.datacomponent.DataComponentType> getDefaultDataTypes() { return itemType().getDefaultDataTypes(); }
+
+    private org.bukkit.inventory.ItemType itemType() {
+        com.google.common.base.Preconditions.checkArgument(isItem(), "%s is not an item", this);
+        return asItemType();
+    }
+
     public boolean isAir() { return this == AIR || this == CAVE_AIR || this == VOID_AIR; }
 
     // ---- 블록 성질(Paper 1.21.1: Material → BlockType → CraftBlockType 가 바닐라 블록의 기본 상태를 읽는다). 블록이 아니면 false.

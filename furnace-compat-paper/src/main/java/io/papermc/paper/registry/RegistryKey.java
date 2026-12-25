@@ -40,4 +40,5 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
     RegistryKey<org.bukkit.map.MapCursor.Type> MAP_DECORATION_TYPE = RegistryKeyImpl.create("map_decoration_type");
     RegistryKey<org.bukkit.entity.memory.MemoryKey<?>> MEMORY_MODULE_TYPE = RegistryKeyImpl.create("memory_module_type");
     RegistryKey<org.bukkit.inventory.MenuType> MENU = RegistryKeyImpl.create("menu");
+    RegistryKey<io.papermc.paper.datacomponent.DataComponentType> DATA_COMPONENT_TYPE = RegistryKeyImpl.create("data_component_type");
 }
