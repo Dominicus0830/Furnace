@@ -48,16 +48,15 @@ class WorldExplosionTest {
             tp.clearReceived();
             assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
             var first = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
-            assertTrue(first.knockbackX() < 0f, "pushed away from the center: " + first);
+            assertTrue(first.knockback() != null && first.knockback().x() < 0, "pushed away from the center: " + first);
 
             server.execute("attribute Dana minecraft:explosion_knockback_resistance base set 1");
             server.tick(2);
             tp.clearReceived();
             assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
             var resisted = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
-            assertEquals(0f, resisted.knockbackX(), 0f);
-            assertEquals(0f, resisted.knockbackY(), 0f);
-            assertEquals(0f, resisted.knockbackZ(), 0f);
+            var k = resisted.knockback();
+            assertTrue(k == null || (k.x() == 0 && k.y() == 0 && k.z() == 0), "resisted: " + resisted);
         }
     }
 }
