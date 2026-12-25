@@ -8,12 +8,16 @@ import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.FuelRegistry;
+import org.domi.furnace.server.item.ItemStackCodecs;
 import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.recipe.Recipe;
+import org.domi.furnace.server.recipe.RecipeManager.CraftingEntry;
+import org.domi.furnace.server.recipe.StackedContents;
 import org.domi.furnace.server.world.BlockEntityContainer;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.world.inventory.AbstractFurnaceMenu")
-public class FurnaceMenu extends ContainerBackedMenu {
+public class FurnaceMenu extends ContainerBackedMenu implements RecipeBookMenu {
 
     public static final int INGREDIENT_SLOT = 0, FUEL_SLOT = 1, RESULT_SLOT = 2, SLOT_COUNT = 3, INV_SLOT_START = 3, INV_SLOT_END = 30,
             USE_ROW_SLOT_START = 30, USE_ROW_SLOT_END = 39;
@@ -78,6 +82,35 @@ public class FurnaceMenu extends ContainerBackedMenu {
     }
 
     private static boolean isBucket(ItemStack s) { return "minecraft:bucket".equals(ItemTools.itemName(s)); }
+
+    // --- RecipeBookMenu (격자는 재료 칸 1×1, 결과 칸 2. 바닐라는 채움 계산에 연료 칸도 함께 본다) ---
+    @Override public int resultSlotIndex() { return RESULT_SLOT; }
+    @Override public int gridWidth() { return 1; }
+    @Override public int gridHeight() { return 1; }
+    @Override public int size() { return SLOT_COUNT; }
+    @Override public Slot slot(int index) { return slots.get(index); }
+    @Override public int containerId() { return containerId; }
+    @Override public boolean shouldMoveToInventory(int slot) { return slot != FUEL_SLOT; }
+
+    @Override public boolean accepts(Recipe recipe) { return recipe instanceof Recipe.Cooking c && c.type().equals(be.recipeType()); }
+
+    /** 바닐라 AbstractFurnaceBlockEntity.fillStackedContents: 세 칸 모두, 손상·마법 여부를 가리지 않고 센다. */
+    @Override public void fillCraftSlotsStackedContents(StackedContents sc) {
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            ItemStack s = slot(i).getItem();
+            if (!s.isEmpty()) sc.accountStack(s, ItemStackCodecs.maxStackSize(s));
+        }
+    }
+
+    @Override public void clearCraftingContent() {
+        slot(INGREDIENT_SLOT).set(ItemStack.EMPTY);
+        slot(RESULT_SLOT).set(ItemStack.EMPTY);
+    }
+
+    @Override public boolean recipeMatches(CraftingEntry recipe) {
+        var rm = owner.recipes();
+        return rm != null && recipe.recipe() instanceof Recipe.Cooking c && c.ingredient().test(slot(INGREDIENT_SLOT).getItem(), rm.context());
+    }
 
     public boolean canSmelt(ItemStack stack) {
         var rm = owner.recipes();

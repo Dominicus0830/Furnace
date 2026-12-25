@@ -1,6 +1,7 @@
-// 바닐라 RecipeBookMenu: 레시피 북이 격자를 채울 수 있는 메뉴(인벤토리 2×2 · 제작대 3×3).
+// 바닐라 RecipeBookMenu: 레시피 북이 격자를 채울 수 있는 메뉴(인벤토리 2×2 · 제작대 3×3 · 화로·용광로·훈연기).
 package org.domi.furnace.server.menu;
 
+import org.domi.furnace.server.recipe.Recipe;
 import org.domi.furnace.server.recipe.RecipeManager.CraftingEntry;
 import org.domi.furnace.server.recipe.StackedContents;
 import org.domi.furnace.server.VanillaPort;
@@ -16,6 +17,12 @@ public interface RecipeBookMenu {
 
     /** 격자 칸 수 + 결과 칸 1. */
     default int gridSize() { return gridWidth() * gridHeight() + 1; }
+
+    /** 바닐라 getSize: 격자를 비울 때 도는 칸 수. 화로는 연료 칸 때문에 gridSize 보다 하나 많다. */
+    default int size() { return gridSize(); }
+
+    /** 이 창의 격자에 놓을 수 있는 종류의 레시피인가. */
+    default boolean accepts(Recipe recipe) { return recipe.isCrafting(); }
 
     Slot slot(int index);
 

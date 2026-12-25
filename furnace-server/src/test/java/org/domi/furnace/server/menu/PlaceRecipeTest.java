@@ -18,6 +18,9 @@ import org.junit.jupiter.api.Test;
 
 class PlaceRecipeTest {
 
+    @org.junit.jupiter.api.io.TempDir
+    java.nio.file.Path tmp;
+
     PlayerInventory inv;
     CraftingMenuTest.Player player;
     CraftingMenu table;
@@ -93,5 +96,92 @@ class PlaceRecipeTest {
         assertTrue(table.getSlot(1).getItem().isEmpty());
         place(invMenu, "minecraft:crafting_table", false);
         for (int s : new int[]{1, 2, 3, 4}) assertEquals(1, invMenu.getSlot(s).getItem().count());
+    }
+
+    /** 화로 창의 칸 쓰기는 region 문맥에서만 된다 — 작은 서버를 띄워 그 region 스레드에서 돌린다. */
+    private void inRegion(java.util.function.Consumer<FurnaceMenu> body) throws Exception {
+        var sched = new org.domi.furnace.server.sched.FurnaceSchedulerImpl(50_000_000L, 1);
+        try {
+            var core = org.domi.furnace.server.TestServers.core(tmp, sched);
+            var chunk = new org.domi.furnace.server.world.ChunkPos(0, 0);
+            core.world().submitAtChunk(chunk, r -> {
+                org.domi.furnace.server.world.MenuBlockContext.runIn(r, () -> {
+                    var be = org.domi.furnace.server.block.entity.FurnaceBlockEntity.furnace(new org.domi.furnace.server.block.Pos(0, 0, 0), 0);
+                    body.accept(new FurnaceMenu("minecraft:furnace", 2, invMenu.inventoryContainer(),
+                            new org.domi.furnace.server.world.BlockEntityContainer(be), new int[]{0, 0, 0}, player));
+                });
+                return null;
+            }).get(30, java.util.concurrent.TimeUnit.SECONDS);
+        } finally {
+            sched.close();
+            org.domi.furnace.server.TestServers.drainIoPools();
+        }
+    }
+
+    static final String SMELT = "minecraft:iron_ingot_from_smelting_raw_iron";
+
+    @Test
+    void furnaceRecipeFillsIngredientSlotAndEmptiesResultSlot() throws Exception {
+        player.known.add(ResourceId.parse(SMELT));
+        inv.set(PlayerInventory.windowSlot(9), it("raw_iron", 5));
+        inRegion(furnace -> {
+            furnace.getSlot(2).set(it("charcoal", 3));
+            placeCooking(furnace, SMELT, false);
+            assertEquals("minecraft:raw_ironx1", name(furnace.getSlot(0).getItem()));
+            assertEquals("empty", name(furnace.getSlot(2).getItem()));
+            placeCooking(furnace, SMELT, false);
+            assertEquals("minecraft:raw_ironx2", name(furnace.getSlot(0).getItem()));
+            placeCooking(furnace, SMELT, true);
+            assertEquals("minecraft:raw_ironx5", name(furnace.getSlot(0).getItem()));
+        });
+        assertTrue(ghosts.isEmpty());
+    }
+
+    /** 바닐라 그대로: 이미 맞는 재료가 있으면 연료 칸도 함께 세어, 연료가 만들 수 있는 수 이상 쌓여 있으면 아무것도 하지 않는다. */
+    @Test
+    void furnaceFuelSlotIsCountedWhenTopUp() throws Exception {
+        player.known.add(ResourceId.parse(SMELT));
+        inv.set(PlayerInventory.windowSlot(9), it("raw_iron", 4));
+        inRegion(furnace -> {
+            furnace.getSlot(0).set(it("raw_iron", 1));
+            furnace.getSlot(1).set(it("coal", 64));
+            placeCooking(furnace, SMELT, false);
+            assertEquals("minecraft:raw_ironx1", name(furnace.getSlot(0).getItem()));
+            assertEquals("minecraft:coalx64", name(furnace.getSlot(1).getItem()));
+        });
+    }
+
+    @Test
+    void furnaceWithoutIngredientSendsGhostAndKeepsFuel() throws Exception {
+        player.known.add(ResourceId.parse(SMELT));
+        inRegion(furnace -> {
+            furnace.getSlot(0).set(it("cobblestone", 2));
+            furnace.getSlot(1).set(it("coal", 1));
+            placeCooking(furnace, SMELT, false);
+            assertEquals("empty", name(furnace.getSlot(0).getItem()));
+            assertEquals("minecraft:coalx1", name(furnace.getSlot(1).getItem()));
+        });
+        assertEquals(List.of(SMELT), ghosts);
+    }
+
+    @Test
+    void menusAcceptOnlyTheirOwnRecipeKind() throws Exception {
+        var rm = player.recipes();
+        var smelting = rm.recipe(ResourceId.parse(SMELT));
+        var blasting = rm.recipe(ResourceId.parse("minecraft:iron_ingot_from_blasting_raw_iron"));
+        var stick = rm.recipe(ResourceId.parse("minecraft:stick"));
+        assertTrue(table.accepts(stick));
+        assertFalse(table.accepts(smelting));
+        inRegion(furnace -> {
+            assertTrue(furnace.accepts(smelting));
+            assertFalse(furnace.accepts(blasting));
+            assertFalse(furnace.accepts(stick));
+        });
+    }
+
+    private void placeCooking(FurnaceMenu menu, String recipe, boolean shift) {
+        var id = ResourceId.parse(recipe);
+        var entry = new RecipeManager.CraftingEntry(id, player.recipes().recipe(id));
+        new ServerPlaceRecipe(menu, player, inv, (cid, r) -> ghosts.add(r.id().toString())).recipeClicked(entry, shift);
     }
 }

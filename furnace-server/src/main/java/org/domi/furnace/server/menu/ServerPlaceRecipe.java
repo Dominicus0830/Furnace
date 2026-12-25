@@ -53,7 +53,7 @@ public final class ServerPlaceRecipe {
     }
 
     private void clearGrid() {
-        for (int i = 0; i < menu.gridSize(); i++) {
+        for (int i = 0; i < menu.size(); i++) {
             if (menu.shouldMoveToInventory(i)) {
                 ItemStack s = menu.slot(i).getItem();
                 if (!s.isEmpty()) player.placeItemBackInInventory(s);   // 못 넣은 것은 던진다(바닐라 placeItemBackInInventory)

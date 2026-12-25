@@ -310,6 +310,8 @@ public sealed interface Recipe {
 
     record Cooking(String type, String group, CookingCategory category, Ingredient ingredient, Result result, float experience,
                    int cookingTime) implements Recipe {
+        @Override public java.util.List<Ingredient> placementIngredients() { return java.util.List.of(ingredient); }
+
         public void encode(ByteBuf buf, RecipeContext ctx) {
             Types.writeString(buf, group);
             Types.writeVarInt(buf, category.ordinal());
@@ -372,12 +374,12 @@ public sealed interface Recipe {
 
         public ResourceId sortItem() { return result.item(); }
 
-        /** 바닐라 SmithingTransformRecipe.assemble: 결과에 밑감의 컴포넌트 패치를 덮어 씌운다. */
+        /** 바닐라 SmithingTransformRecipe.assemble: 밑감의 컴포넌트를 옮긴 뒤 결과의 패치를 덮어 씌운다. */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
                 org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims) {
             var r = result.stack(ctx);
-            java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(r.patch().entries());
-            merged.putAll(b.patch().entries());
+            java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(b.patch().entries());
+            merged.putAll(r.patch().entries());
             return new org.domi.furnace.server.entity.ItemStack(r.itemId(), r.count(),
                     org.domi.furnace.server.item.ComponentPatch.ofNormalized(merged).normalizedFor(result.item().toString()));
         }
