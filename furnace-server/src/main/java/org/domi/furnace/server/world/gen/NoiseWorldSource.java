@@ -762,9 +762,6 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     }
 
     private SpawnSearchResult spawnFitness(int x, int z) {
-        double distanceSquared = (double)x * (double)x + (double)z * (double)z;
-        long distancePenalty = (long)(100_000_000.0 * Math.pow(distanceSquared / 6_250_000.0, 2.0));
-
         DensityFunction.SinglePointContext ctx =
             new DensityFunction.SinglePointContext((x >> 2) * 4, 0, (z >> 2) * 4);
         long[] target = {
@@ -780,7 +777,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         for (SpawnTarget spawnTarget : spawnTargets) {
             best = Math.min(best, spawnTarget.fitness(target));
         }
-        return new SpawnSearchResult(x, z, distancePenalty + best);
+        // 1.21.3 Climate.SpawnFinder: 기후 적합도가 먼저이고, 같을 때만 원점에서 가까운 쪽
+        return new SpawnSearchResult(x, z, best * (2048L * 2048L) + ((long)x * x + (long)z * z));
     }
 
     private static List<SpawnTarget> loadSpawnTargets(JsonObject noiseSettings) {
@@ -1374,7 +1372,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
 
     @Override
     public boolean coldEnoughToSnow(String biome, int x, int y, int z) {
-        return BiomeClimate.coldEnoughToSnow(worldgenData.biomeTemperature(biome), worldgenData.biomeFrozenModifier(biome), x, y, z);
+        return BiomeClimate.coldEnoughToSnow(worldgenData.biomeTemperature(biome), worldgenData.biomeFrozenModifier(biome), x, y, z, seaLevel());
     }
 
     @Override

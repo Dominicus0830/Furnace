@@ -407,6 +407,25 @@ public final class TreeFeature implements ConfiguredFeature {
         return stateId >= 0 && stateId < t.length && t[stateId];
     }
 
+    private static volatile boolean[] persistentLeafTable;
+
+    /** persistent=true 인 잎(플레이어가 놓은 잎) — 1.21.3 FoliagePlacer.tryPlaceLeaf 는 덮어쓰지 않는다. */
+    private static boolean isPersistentLeaf(int stateId) {
+        boolean[] t = persistentLeafTable;
+        if (t == null) {
+            org.domi.furnace.server.world.BlockRegistry r = org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+            t = new boolean[r.totalStateCount()];
+            for (int s = StateIds.LEAVES_FIRST; s <= StateIds.LEAVES_LAST; s++) t[s] = BlockStates.hasValue(r, s, "persistent", "true");
+            persistentLeafTable = t;
+        }
+        return stateId >= 0 && stateId < t.length && t[stateId];
+    }
+
+    /** FoliagePlacer.tryPlaceLeaf 의 조건: 영구 잎이 아니고 validTreePos. */
+    public static boolean canPlaceLeaf(FeatureWorldView view, BlockPos pos, TreeConfig config) {
+        return !isPersistentLeaf(view.getBlock(pos.x(), pos.y(), pos.z())) && validTreePos(view, pos, config);
+    }
+
     public static boolean isLeaves(int stateId) {
         return stateId >= StateIds.LEAVES_FIRST && stateId <= StateIds.LEAVES_LAST;
     }

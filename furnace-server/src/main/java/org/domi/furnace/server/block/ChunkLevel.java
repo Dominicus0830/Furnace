@@ -1198,7 +1198,7 @@ public abstract class ChunkLevel implements BlockLevel {
                     B.form(this, top, blocks.defaultState(SNOW), UPDATE_ALL);   // 플러그인 BlockFormEvent
                 }
             }
-            String precip = climate.precipitationAt(below.x(), below.y(), below.z());
+            String precip = climate.precipitationAt(below.x(), below.y(), below.z(), seaLevel());
             if (!precip.equals(org.domi.furnace.server.world.BiomeWeather.NONE)) {
                 int s = getBlockState(below);
                 BlockBehaviors.of(s).handlePrecipitation(s, this, below, precip);
@@ -1210,7 +1210,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** Biome.shouldFreeze(level, pos, true): 따뜻하지 않고 블록빛 < 10, 물 원천 블록이며 네 옆이 모두 물은 아님(가장자리). */
     private boolean shouldFreeze(org.domi.furnace.server.world.BiomeWeather.Climate c, Pos pos) {
-        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z())) return false;
+        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z(), seaLevel())) return false;
         if (pos.y() < minBuildHeight() || pos.y() >= maxBuildHeight() || getBlockLight(pos) >= 10) return false;
         int s = getBlockState(pos);
         if (blocks.blockOf(s) != WATER_BLOCK || !Fluids.isWaterSource(getFluidState(pos))) return false;
@@ -1220,7 +1220,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** Biome.shouldSnow(level, pos): 따뜻하지 않고 블록빛 < 10, 공기나 눈이며 눈이 살 수 있는 칸. */
     private boolean shouldSnow(org.domi.furnace.server.world.BiomeWeather.Climate c, Pos pos) {
-        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z())) return false;
+        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z(), seaLevel())) return false;
         if (pos.y() < minBuildHeight() || pos.y() >= maxBuildHeight() || getBlockLight(pos) >= 10) return false;
         int s = getBlockState(pos);
         if (!info.isAir(s) && blocks.blockOf(s) != SNOW) return false;
@@ -3185,7 +3185,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (!canSeeSky(pos)) return false;
         if (getMotionBlockingHeight(pos.x(), pos.z()) > pos.y()) return false;
         return org.domi.furnace.server.world.BiomeWeather.RAIN.equals(
-                org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z()));
+                org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z(), seaLevel()));
     }
 
     /** LevelReader.canSeeSky(pos): 그 칸 위로 움직임을 막는 블록이 없다. */
