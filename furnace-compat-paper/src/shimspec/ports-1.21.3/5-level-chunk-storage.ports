@@ -29,7 +29,7 @@ class net.minecraft.world.level.Level = world.World kind=level
 # LevelAccessor.scheduleTick(pos, block, delay): 바닐라·Paper getBlockTicks().schedule(createTick(pos, block, delay)) — 우선순위 NORMAL(0), 순번(subTickCount)을 먼저 하나 쓰고
 # 청크가 없으면 버림. 서버 BlockLevel.scheduleTick(pos, 블록 번호, delay) → ChunkLevel.scheduleTick(pos, block, delay, 0) 이 같은 순서로 한다
 class net.minecraft.world.level.LevelAccessor = block.BlockLevel kind=level
-  scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos
+# TODO(1.21.3 shim)   scheduleTick(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;I)V -> scheduleTick check=pos
 # LevelAccessor.levelEvent(type, pos, data) = levelEvent(null, type, pos, data): 64칸 안의 같은 차원 플레이어에게 LevelEvent 패킷(전역 아님)
   levelEvent(ILnet/minecraft/core/BlockPos;I)V -> levelEvent check=pos
 # WorldBorder(P4a value:v2 — 월드마다 하나, 서버 world.WorldBorder 가 제 모니터로 스스로 잠근다): Paper 1.21.1 소스와 서버 몸통을 줄마다 견줌.

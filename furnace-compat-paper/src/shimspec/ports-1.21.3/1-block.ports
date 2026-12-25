@@ -45,7 +45,7 @@ class net.minecraft.world.level.block.BambooStalkBlock = block.types.BambooStalk
   randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
   isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> isValidBonemealTarget check=pos
 class net.minecraft.world.level.block.BaseCoralPlantTypeBlock = block.types.BaseCoralPlantTypeBlock kind=block
-  tryScheduleDieTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V -> tryScheduleDieTick check=pos
+# TODO(1.21.3 shim)   tryScheduleDieTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V -> tryScheduleDieTick check=pos
   static scanForWater(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> scanForWater check=pos
 class net.minecraft.world.level.block.BuddingAmethystBlock = block.types.BuddingAmethystBlock kind=block
   static canClusterGrowAtState(Lnet/minecraft/world/level/block/state/BlockState;)Z -> canClusterGrowAtState check=pure
@@ -199,7 +199,7 @@ class net.minecraft.world.level.block.BaseCoralWallFanBlock = block.types.BaseCo
 class net.minecraft.world.level.block.BaseRailBlock = block.types.BaseRailBlock kind=block
   canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> canSurvive check=pos
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
-  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
+# TODO(1.21.3 shim)   neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
   onRemove(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onRemove check=pos
   isStraight()Z -> isStraight check=pure
 class net.minecraft.world.level.block.BeehiveBlock = block.types.BeehiveBlock kind=block
@@ -224,7 +224,7 @@ class net.minecraft.world.level.block.ComparatorBlock = block.types.ComparatorBl
 class net.minecraft.world.level.block.ComposterBlock = block.types.ComposterBlock kind=block
   tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
 class net.minecraft.world.level.block.CopperBulbBlock = block.types.CopperBulbBlock kind=block
-  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
+# TODO(1.21.3 shim)   neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
   checkAndFlip(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V -> checkAndFlip check=pos
 class net.minecraft.world.level.block.CoralFanBlock = block.types.CoralFanBlock kind=block
@@ -250,7 +250,7 @@ class net.minecraft.world.level.block.FallingBlock = block.types.FallingBlock ki
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
   tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
 class net.minecraft.world.level.block.FrostedIceBlock = block.types.FrostedIceBlock kind=block
-  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
+# TODO(1.21.3 shim)   neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
 class net.minecraft.world.level.block.FungusBlock = block.types.FungusBlock kind=block
 class net.minecraft.world.level.block.LeavesBlock = block.types.LeavesBlock kind=block
   tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
@@ -367,11 +367,11 @@ class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWi
   getDirectSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getDirectSignal check=pos
   getSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I -> getSignal check=pos
   isSignalSource(Lnet/minecraft/world/level/block/state/BlockState;)Z -> isSignalSource check=pure
-  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
+# TODO(1.21.3 shim)   neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
   onRemove(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onRemove check=pos
 class net.minecraft.world.level.block.piston.PistonBaseBlock = block.types.PistonBaseBlock kind=block
-  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
+# TODO(1.21.3 shim)   neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
 class net.minecraft.world.level.block.CrafterBlock = block.types.CrafterBlock kind=block
   tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
@@ -402,10 +402,10 @@ class net.minecraft.world.level.block.CrafterBlock = block.types.CrafterBlock ki
 class net.minecraft.world.level.block.piston.PistonBaseBlock = block.types.PistonBaseBlock kind=block
   #145b872701(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> checkIfExtend check=pos
 class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWireBlock kind=block
-  updateShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState; -> updateShape check=pos
+# TODO(1.21.3 shim)   updateShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState; -> updateShape check=pos
 class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWireBlock kind=block
-  #f981fff1cc(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V -> updateSurroundingRedstone check=pos
-  #0f0f46b633(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> updatePowerStrength check=pos
-  #7d9f6cc97d(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> calculateTargetStrength check=pos
+# TODO(1.21.3 shim)   #f981fff1cc(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V -> updateSurroundingRedstone check=pos
+# TODO(1.21.3 shim)   #0f0f46b633(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> updatePowerStrength check=pos
+# TODO(1.21.3 shim)   #7d9f6cc97d(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> calculateTargetStrength check=pos
 class net.minecraft.world.level.block.RedstoneTorchBlock = block.types.RedstoneTorchBlock kind=block
   static #24701460b1(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)Z -> isToggledTooFrequently check=pos

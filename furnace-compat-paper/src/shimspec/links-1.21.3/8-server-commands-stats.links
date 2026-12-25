@@ -44,7 +44,7 @@ class net.minecraft.advancements.critereon.ItemDurabilityTrigger
 class net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger
   trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.location api via=hand proof=review
 class net.minecraft.advancements.critereon.KilledByCrossbowTrigger
-  trigger(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/Collection;)V -> org.domi.furnace.compat.nms.NmsAdvancements.victims api via=hand proof=review
+# TODO(1.21.3 shim)   trigger(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/Collection;)V -> org.domi.furnace.compat.nms.NmsAdvancements.victims api via=hand proof=review
 class net.minecraft.advancements.critereon.KilledTrigger
   trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;)V -> org.domi.furnace.compat.nms.NmsAdvancements.killed api via=hand proof=review
 class net.minecraft.advancements.critereon.LevitationTrigger
@@ -62,7 +62,7 @@ class net.minecraft.advancements.critereon.PlayerInteractTrigger
 class net.minecraft.advancements.critereon.PlayerTrigger
   trigger(Lnet/minecraft/server/level/ServerPlayer;)V -> org.domi.furnace.compat.nms.NmsAdvancements.playerOnly api via=hand proof=review
 class net.minecraft.advancements.critereon.RecipeCraftedTrigger
-  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/resources/ResourceLocation;Ljava/util/List;)V -> org.domi.furnace.compat.nms.NmsAdvancements.recipeCrafted api via=hand proof=review
+# TODO(1.21.3 shim)   trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/resources/ResourceLocation;Ljava/util/List;)V -> org.domi.furnace.compat.nms.NmsAdvancements.recipeCrafted api via=hand proof=review
 class net.minecraft.advancements.critereon.RecipeUnlockedTrigger
   trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/RecipeHolder;)V -> org.domi.furnace.compat.nms.NmsAdvancements.recipeUnlocked api via=hand proof=review
 class net.minecraft.advancements.critereon.ShotCrossbowTrigger

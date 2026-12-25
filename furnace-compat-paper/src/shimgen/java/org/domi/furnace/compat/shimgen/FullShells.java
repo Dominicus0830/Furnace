@@ -121,12 +121,32 @@ public final class FullShells {
         Map<String, byte[]> classes = g.generate();
         ShellMerge merge = g.mergeFromArgs(args, classes);
         g.checkLinks(merge);
-        List<String> refProblems = ShellRefChecks.check(g, classes);
+        List<String> refProblems = pendingRefs(Path.of(args[2]), ShellRefChecks.check(g, classes));
         if (!refProblems.isEmpty()) throw new IllegalStateException("shell ref checks failed (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 2.4):\n" + String.join("\n", refProblems));
         List<String> mirrorProblems = RedirectFieldChecks.check(classes, n -> superOf(n, classes, g.existing), g.existing.redirects());
         if (!mirrorProblems.isEmpty()) throw new IllegalStateException("shell jar reads field redirect mirrors (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 4.2-5):\n"
                 + String.join("\n", mirrorProblems));
         main2(g, classes, merge, out, report, baselinePath, areasPath, writeBaseline);
+    }
+
+    /**
+     * 새 판을 올리는 동안만 있는 미룬 목록({@code shell-refs-pending-<판>.txt}, 지문 파일 옆): 검사에 걸린 줄 가운데 목록에 적힌 것은 알리기만 한다.
+     * 목록은 줄기만 한다 — 이제 안 걸리는 줄이 남아 있으면 실패한다. 파일이 없으면 걸린 줄을 모두 돌려준다(공개하는 판).
+     */
+    static List<String> pendingRefs(Path fingerprint, List<String> problems) throws IOException {
+        Path file = fingerprint.resolveSibling(fingerprint.getFileName().toString().replace("full-shells-", "shell-refs-pending-").replaceFirst("\\.fp$", ".txt"));
+        if (!java.nio.file.Files.isRegularFile(file)) return problems;
+        java.util.Set<String> pending = new java.util.TreeSet<>();
+        for (String l : java.nio.file.Files.readAllLines(file)) if (!l.isBlank() && !l.startsWith("#")) pending.add(l.strip());
+        List<String> out = new java.util.ArrayList<>();
+        for (String p : problems) {
+            // 걸린 줄의 끝(": " 뒤)이 멤버다 — 문장이 바뀌어도 목록은 그대로 쓴다
+            String member = p.substring(p.lastIndexOf(": ") + 2);
+            if (pending.contains(member)) System.out.println("[full-shells] pending shell ref: " + p);
+            else out.add(p);
+        }
+        for (String m : pending) if (problems.stream().noneMatch(p -> p.endsWith(": " + m))) out.add(file.getFileName() + ": no longer a problem - remove the line: " + m);
+        return out;
     }
 
     /** 실행 때 로더가 보는 상위: 껍데기 jar 에 든 것(합친 사본 포함)이 먼저, 그다음 호환 클래스·라이브러리·JDK. 모르면 null. */

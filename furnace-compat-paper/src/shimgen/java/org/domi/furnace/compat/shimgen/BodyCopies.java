@@ -444,7 +444,11 @@ final class BodyCopies {
             "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$MergedVoxelCoordinateList",
             "ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData", "ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs",
             "ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache",
-            "ca/spottedleaf/moonrise/common/util/FlatBitsetUtil", "ca/spottedleaf/moonrise/common/util/MixinWorkarounds");
+            "ca/spottedleaf/moonrise/common/util/FlatBitsetUtil", "ca/spottedleaf/moonrise/common/util/MixinWorkarounds",
+            // 1.21.3: 청크 구역의 무작위 틱 칸(짧은 정수 통), 서버 종류마다 다른 훅(Paper 것은 대부분 빈 몸통)과 그 값
+            "ca/spottedleaf/moonrise/common/list/ShortList",
+            "ca/spottedleaf/moonrise/common/PlatformHooks", "ca/spottedleaf/moonrise/common/PlatformHooks$Holder", "ca/spottedleaf/moonrise/paper/PaperHooks",
+            "ca/spottedleaf/moonrise/common/util/MoonriseConstants");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 

@@ -14,13 +14,13 @@ public final class NmsBrainLinks {
     private NmsBrainLinks() {}
 
     @LinkTarget(check = "read=any")
-    public static boolean isEntityTargetable(LivingEntity self, LivingEntity target) { return test("Sensor#isEntityTargetable", self, target, TargetTest.TARGETABLE); }
+    public static boolean isEntityTargetable(net.minecraft.server.level.ServerLevel level, LivingEntity self, LivingEntity target) { return test("Sensor#isEntityTargetable", self, target, TargetTest.TARGETABLE); }
 
     @LinkTarget(check = "read=any")
-    public static boolean isEntityAttackable(LivingEntity self, LivingEntity target) { return test("Sensor#isEntityAttackable", self, target, TargetTest.ATTACKABLE); }
+    public static boolean isEntityAttackable(net.minecraft.server.level.ServerLevel level, LivingEntity self, LivingEntity target) { return test("Sensor#isEntityAttackable", self, target, TargetTest.ATTACKABLE); }
 
     @LinkTarget(check = "read=any")
-    public static boolean isEntityAttackableIgnoringLineOfSight(LivingEntity self, LivingEntity target) {
+    public static boolean isEntityAttackableIgnoringLineOfSight(net.minecraft.server.level.ServerLevel level, LivingEntity self, LivingEntity target) {
         return test("Sensor#isEntityAttackableIgnoringLineOfSight", self, target, TargetTest.ATTACKABLE_IGNORING_LINE_OF_SIGHT);
     }
 
