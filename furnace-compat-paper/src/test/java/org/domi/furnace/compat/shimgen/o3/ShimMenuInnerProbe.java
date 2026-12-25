@@ -64,25 +64,22 @@ public final class ShimMenuInnerProbe {
                 try {
                     AbstractContainerMenu menu = FieldRedirects.get$Player$containerMenu(sp);
                     menu.getSlot(0).set(new ItemStack(Items.STONE, 4));
-                    @SuppressWarnings("unchecked")
-                    List<Object> recipes = (List<Object>) call(menu, "getRecipes");
+                    // 1.21.3: 창은 고른 재료에 맞는 레시피 묶음(SingleInputSet)을 들고 있다
+                    Object shown = call(menu, "getVisibleRecipes");
+                    List<?> recipes = (List<?>) call(shown, "entries");
                     if (recipes.size() < 3) out.add("stone recipes: " + recipes.size());
-                    if (recipes != call(menu, "getRecipes")) out.add("getRecipes gave another list object");
-                    Object manager = call(sp.level(), "getRecipeManager");
-                    var byKey = manager.getClass().getMethod("byKey", net.minecraft.resources.ResourceLocation.class);
-                    Object first = recipes.get(0);
+                    if (!call(menu, "getNumberOfVisibleRecipes").equals(recipes.size())) out.add("visible recipes: " + call(menu, "getNumberOfVisibleRecipes"));
+                    Object manager = call(net.minecraft.server.MinecraftServer.getServer(), "getRecipeManager");
+                    var byKey = manager.getClass().getMethod("byKey", net.minecraft.resources.ResourceKey.class);
+                    Object first = ((java.util.Optional<?>) call(call(recipes.get(0), "recipe"), "recipe")).orElseThrow();
                     Object looked = ((java.util.Optional<?>) byKey.invoke(manager, call(first, "id"))).orElseThrow();
                     if (looked != first) out.add("recipe element is not the manager's object");
-                    Object second = recipes.get(1);
-                    int before = recipes.size();
-                    recipes.remove(0);
-                    if (recipes.size() != before - 1 || recipes.get(0) != second) out.add("remove did not reach the window: " + recipes.size());
                     if (!(boolean) menu.getClass().getMethod("clickMenuButton", net.minecraft.world.entity.player.Player.class, int.class).invoke(menu, sp, 0)) {
                         out.add("button refused");
                     }
                     if (menu.getSlot(1).getItem().isEmpty()) out.add("no result after the button");
-                    recipes.clear();
-                    if (!recipes.isEmpty()) out.add("clear left " + recipes.size());
+                    menu.getSlot(0).set(ItemStack.EMPTY);
+                    if (!call(menu, "getNumberOfVisibleRecipes").equals(0)) out.add("empty input left " + call(menu, "getNumberOfVisibleRecipes"));
                     return null;
                 } catch (Exception e) {
                     throw new IllegalStateException(e);

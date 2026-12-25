@@ -3443,6 +3443,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor == null || !acceptsUse(actor)) break;
                 actor.resetLastActionTime();
+                if (!actor.inventory().get(hand == 0 ? actor.inventory().heldWindowSlot() : 45).isEmpty()) {   // absRotateTo: 저장·다음 이동 발행도 보낸 시선을 쓴다
+                    iyaw = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yRot);
+                    ipitch = Math.clamp(org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(xRot), -90.0F, 90.0F);
+                }
                 onLine(actor, region -> region.handleUseItem(actor, hand, seq, yRot, xRot));   // 손의 아이템을 쓴다 — 인벤토리 줄(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK -> { // Container Click: containerId, stateId, slotNum, button, clickType, changedSlots, carried
@@ -4211,8 +4215,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } else if (e instanceof org.domi.furnace.server.entity.Interaction box) {
             if (action == 0 && box.interact(p)) interactedWith(p, heldBefore, e);   // 서버 결과 CONSUME: 소비한 상호작용
         } else if (e instanceof org.domi.furnace.server.entity.ArmorStand stand) {
-            if (action == 2) stand.interactAt(p, hitY, hand);
-            else if (action == 0) {   // Player.interactOn: Entity.interact 가 PASS 면 아이템의 interactLivingEntity(이름표)
+            if (action == 2) {
+                if (stand.interactAt(p, hitY, hand)) interactedWith(p, heldBefore, e);
+            } else if (action == 0) {   // Player.interactOn: Entity.interact 가 PASS 면 아이템의 interactLivingEntity(이름표)
                 org.domi.furnace.server.entity.ItemEffects.nameTag(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), stand);
             }
         } else if (e instanceof org.domi.furnace.server.entity.WanderingTrader wt && action == 0) {
@@ -5995,6 +6000,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var t = target != at.world() ? spawnTransition(target) : new TeleportTransition(null, at.x(), at.y(), at.z(), 0, 0, 0, at.yaw(), at.pitch());
         for (Packet removed : p.takeLeftBehind()) send(ctx, removed);
         p.bumpSpawnGeneration();   // 바닐라: 새 ServerPlayer — 관찰자가 지웠다 다시 스폰한다
+        p.runOnOwner(p::restoreAfterWinning);
         p.markEntityDataResend();
         if (at.missing()) {
             send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));

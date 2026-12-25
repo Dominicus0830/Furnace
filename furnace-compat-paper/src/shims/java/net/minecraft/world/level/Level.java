@@ -332,6 +332,31 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** 로드된 청크의 보기. 로드돼 있지 않으면 IllegalStateException(Paper 는 동기로 불러온다). */
     private volatile ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup furnaceEntityLookup;
 
+    /** Moonrise 1.21.3 청크 덤 자료: 플러그인이 붙잡아 둔 것(참조 수가 0 이 되면 뺀다). */
+    private final java.util.concurrent.ConcurrentHashMap<Long, ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData> furnaceChunkData = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 로드된 청크면 늘 있고(가까운 플레이어는 이 틱의 표), 로드되지 않았으면 붙잡아 둔 것만. */
+    public final ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData moonrise$getChunkData(long chunkKey) {
+        return org.domi.furnace.compat.nms.NmsSpawning.chunkData(this, chunkKey, furnaceChunkData.get(chunkKey));
+    }
+
+    public final ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData moonrise$getChunkData(int chunkX, int chunkZ) {
+        return moonrise$getChunkData((long) chunkZ << 32 | chunkX & 0xFFFFFFFFL);
+    }
+
+    public final ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData moonrise$requestChunkData(long chunkKey) {
+        if (org.domi.furnace.compat.nms.NmsSpawning.building()) return new ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData();   // 틱마다 새로 만드는 표의 것은 남기지 않는다
+        return furnaceChunkData.compute(chunkKey, (k, have) -> {
+            var data = have == null ? new ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData() : have;
+            data.increaseRef();
+            return data;
+        });
+    }
+
+    public final ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData moonrise$releaseChunkData(long chunkKey) {
+        return furnaceChunkData.computeIfPresent(chunkKey, (k, have) -> have.decreaseRef() == 0 ? null : have);
+    }
+
     /** Paper(Moonrise): 이 월드의 엔티티 찾기(N2b-6 — 청크별 엔티티 묶음만). FAWE 가 이 메서드가 Level 에 있는지로 Paper 엔티티 길을 고른다. */
     public final ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup moonrise$getEntityLookup() {
         var l = furnaceEntityLookup;

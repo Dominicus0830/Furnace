@@ -468,7 +468,7 @@ public final class ShimLevelRestProbe {
         check("debug info", false, lookup.getDebugInfo().isEmpty());
         check("entity by id", pig.getUniqueId(), level.getEntityOrPart(pig.getEntityId()).getUUID());
         check("no such id", null, level.getEntityOrPart(-12345));
-        var boat = world.spawn(new Location(world, 52, 70, 52), org.bukkit.entity.Boat.class);
+        var boat = world.spawn(new Location(world, 52, 70, 52), org.bukkit.entity.boat.OakBoat.class);
         List<net.minecraft.world.entity.Entity> hard = new ArrayList<>();
         lookup.getHardCollidingEntities(null, new net.minecraft.world.phys.AABB(48, 60, 48, 64, 80, 64), hard, null);
         check("only the boat is hard", List.of(boat.getUniqueId()), hard.stream().map(net.minecraft.world.entity.Entity::getUUID).toList());
@@ -487,7 +487,7 @@ public final class ShimLevelRestProbe {
         check("collides", true, world.hasCollisionsIn(new BoundingBox(55.5, 90.5, 55.5, 56.5, 90.8, 56.5)));
         check("free", false, world.hasCollisionsIn(new BoundingBox(55.5, 95, 55.5, 56.5, 96, 56.5)));
         check("only touching", false, world.hasCollisionsIn(new BoundingBox(56, 91, 56, 57, 92, 57)));
-        var boat = world.spawn(new Location(world, 52, 100, 52), org.bukkit.entity.Boat.class);
+        var boat = world.spawn(new Location(world, 52, 100, 52), org.bukkit.entity.boat.OakBoat.class);
         check("a boat collides", true, world.hasCollisionsIn(new BoundingBox(51.5, 100.1, 51.5, 52.5, 100.3, 52.5)));
         boat.remove();
         Location from = new Location(world, 54.5, 90.5, 56.5), to = new Location(world, 59.5, 90.5, 56.5);

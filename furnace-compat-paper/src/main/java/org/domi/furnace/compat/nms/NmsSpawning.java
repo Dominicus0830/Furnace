@@ -2,6 +2,7 @@ package org.domi.furnace.compat.nms;
 
 import ca.spottedleaf.moonrise.common.list.ReferenceList;
 import ca.spottedleaf.moonrise.common.misc.NearbyPlayers;
+import ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
@@ -46,9 +47,31 @@ public final class NmsSpawning {
 
     /** 지금 플레이어 자리로 만든 표. */
     public static Near near(ServerLevel level, int tick) {
-        var table = new NearbyPlayers(level);
-        for (ServerPlayer p : level.players()) table.addPlayer(p);
-        return new Near(tick, table);
+        BUILDING.set(true);
+        try {
+            var table = new NearbyPlayers(level);
+            for (ServerPlayer p : level.players()) table.addPlayer(p);
+            return new Near(tick, table);
+        } finally {
+            BUILDING.remove();
+        }
+    }
+
+    private static final ThreadLocal<Boolean> BUILDING = new ThreadLocal<>();
+
+    /** 이 스레드가 지금 가까운 플레이어 표를 만드는 중인지. */
+    public static boolean building() { return BUILDING.get() != null; }
+
+    /** 청크 덤 자료에 이 틱의 가까운 플레이어를 채운 것. 붙잡아 둔 것도 없고 로드되지도 않았으면 null. */
+    public static ChunkData chunkData(Level level, long key, ChunkData held) {
+        int x = ChunkPos.getX(key), z = ChunkPos.getZ(key);
+        if (held == null) {
+            if (level.moonrise$getFullChunkIfLoaded(x, z) == null) return null;
+            held = new ChunkData();
+            held.increaseRef();
+        }
+        held.nearbyPlayers = level instanceof ServerLevel server ? server.moonrise$getNearbyPlayers().getChunk(x, z) : null;
+        return held;
     }
 
     /** Paper ServerChunkCache.tickChunks 의 셈: 플레이어마다의 몹 수를 비우고, 쉬는 수를 하나 줄인 뒤 월드의 몹을 모두 센다. */

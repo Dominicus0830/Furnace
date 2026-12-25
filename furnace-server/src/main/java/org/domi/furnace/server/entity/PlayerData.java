@@ -508,11 +508,13 @@ public final class PlayerData {
         }
     }
 
-    /** PlayerVitals.save 가 쓰는 선택 필드 — 값이 없어지면 파일에서도 지워야 하는 것. */
     /** 덧쓰는 묶음(Paper CraftPlayer.setExtraData 의 "bukkit"·"Paper"). */
     private static final String[] MERGED_KEYS = {"bukkit", "Paper"};
 
-    private static final String[] VITALS_KEYS = {"previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
+    /** PlayerVitals.save·Player.save* 가 있을 때만 쓰는 선택 필드 — 값이 없어지면 파일에서도 지워야 하는 것(안 지우면 끝난 효과가 재접속 때 되살아난다). */
+    private static final String[] VITALS_KEYS = {"active_effects", "TicksFrozen", "current_explosion_impact_pos", "Silent", "NoGravity",
+            "CustomNameVisible", "Glowing", "HasVisualFire", "Bukkit.persist", "Bukkit.invisible", "Bukkit.MaxAirSupply", "Paper.FreezeLock",
+            "Paper.FrictionState", "ShoulderEntityLeft", "ShoulderEntityRight", "previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
             "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "Tags", "BukkitValues"};
 
     /**

@@ -131,7 +131,7 @@ class PlayerEnchantAttributeTest {
         assertTrue(p.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier("minecraft:enchantment.soul_speed/feet"));
         assertEquals(attr(p, Attribute.MOVEMENT_SPEED), PlayerAttributes.value(p, Attribute.MOVEMENT_SPEED), 1e-9);
 
-        // 점프로 다른 칸의 공중: 영혼 블록이 아니어도 활성인 효과는 둘 다 유지(1.21.3 은 속도와 이동 효율의 조건이 같다)
+        // 점프로 다른 칸의 공중: 영혼 블록이 아니어도 둘 다 유지한다(1.21.2 부터 한 묶음)
         p.applyMove(1.5, -58, 0.5, 0, 0, false);
         PlayerLocationEffects.tick(p, level, () -> false);
         assertTrue(p.locationEffects.soulSpeedActive());
@@ -145,6 +145,7 @@ class PlayerEnchantAttributeTest {
         assertFalse(p.locationEffects.soulEfficiencyActive());
         assertEquals(0.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
         assertEquals(0.1F, attr(p, Attribute.MOVEMENT_SPEED), 1e-9);
+        assertEquals(0.0, attr(p, Attribute.MOVEMENT_EFFICIENCY));
         assertFalse(p.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier("minecraft:enchantment.soul_speed/feet"));
     }
 
@@ -158,7 +159,7 @@ class PlayerEnchantAttributeTest {
         p.setFallFlying(true);
         PlayerLocationEffects.tick(p, level, () -> true);
         assertFalse(p.locationEffects.soulSpeedActive(), "겉날개 비행 중");
-        assertFalse(p.locationEffects.soulEfficiencyActive(), "이동 효율도 겉날개 비행 중에는 켜지지 않는다(1.21.3)");
+        assertFalse(p.locationEffects.soulEfficiencyActive(), "이동 효율도 같은 조건을 본다(1.21.2 부터)");
     }
 
     @Test

@@ -67,7 +67,7 @@ public final class ServerResourcesProbe {
     @SuppressWarnings("unchecked")
     static Optional<RecipeHolder<?>> byKey(RecipeManager rm, String id) throws Throwable {
         return (Optional<RecipeHolder<?>>) MethodHandles.publicLookup().findVirtual(RecipeManager.class, "byKey",
-                MethodType.methodType(Optional.class, ResourceLocation.class)).invoke(rm, ResourceLocation.parse(id));
+                MethodType.methodType(Optional.class, net.minecraft.resources.ResourceKey.class)).invoke(rm, recipeKey(id));
     }
 
     @SuppressWarnings("unchecked")

@@ -31,6 +31,7 @@ class net.minecraft.server.MinecraftServer
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp port write
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections port write
   fuelValues:Lnet/minecraft/world/level/block/entity/FuelValues; => org.domi.furnace.compat.nms.NmsServerFields.fuelValues pure
+  suppressedExceptions:Lnet/minecraft/server/SuppressedExceptionCollector; => org.domi.furnace.compat.nms.NmsServerFields.suppressedExceptions pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   functionManager:Lnet/minecraft/server/ServerFunctionManager; => org.domi.furnace.compat.nms.NmsFunctions.functionManager pure
@@ -219,6 +220,8 @@ class net.minecraft.server.level.GenerationChunkHolder
 class net.minecraft.server.level.DistanceManager
   playersPerChunk:Lit/unimi/dsi/fastutil/longs/Long2ObjectMap; => org.domi.furnace.compat.nms.NmsLevelFields.playersPerChunk pure
 class net.minecraft.server.level.ChunkMap$ChunkDistanceManager
+ref net.minecraft.server.SuppressedExceptionCollector
+  <init>()V
 ref net.minecraft.server.level.Ticket
   <init>
   compareTo(Lnet/minecraft/server/level/Ticket;)I

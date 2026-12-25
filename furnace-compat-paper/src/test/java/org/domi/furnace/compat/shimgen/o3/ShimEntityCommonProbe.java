@@ -150,7 +150,7 @@ public final class ShimEntityCommonProbe {
         check(out, "removed effect", 200, gone == null ? null : gone.getDuration());
         check(out, "no longer listed", false, bukkit.hasPotionEffect(PotionEffectType.INVISIBILITY));
         check(out, "still shown", true, zombie.isInvisible());
-        call(zombie, "onEffectRemoved", gone);
+        call(zombie, "onEffectsRemoved", List.of(gone));
         check(out, "cleaned up", false, zombie.isInvisible());
         check(out, "nothing to remove", null, call(zombie, "removeEffectNoUpdate", effect("minecraft:invisibility"), Cause.PLUGIN));
         call(zombie, "addEffect", new MobEffectInstance(effect("minecraft:speed"), 100), null, Cause.PLUGIN, true);

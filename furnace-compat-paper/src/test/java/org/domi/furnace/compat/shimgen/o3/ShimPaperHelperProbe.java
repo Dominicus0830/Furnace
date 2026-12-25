@@ -50,7 +50,9 @@ public final class ShimPaperHelperProbe {
             check(out, "ingredient tests stone", true, ingredient.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
             check(out, "ingredient round trip", java.util.List.of(org.bukkit.Material.STONE, org.bukkit.Material.DIRT),
                     ((org.bukkit.inventory.RecipeChoice.MaterialChoice) org.bukkit.craftbukkit.inventory.CraftRecipe.toBukkit(ingredient)).getChoices());
-            check(out, "empty choice", org.bukkit.inventory.RecipeChoice.empty(), org.bukkit.craftbukkit.inventory.CraftRecipe.toBukkit(org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(null, false)));
+            String empty = null;
+            try { org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(null, false); } catch (UnsupportedOperationException e) { empty = e.getMessage(); }
+            check(out, "empty choice", "Ingredients can't be empty", empty);   // 1.21.3: 빈 재료는 만들 수 없다
             check(out, "category", org.bukkit.inventory.recipe.CraftingBookCategory.REDSTONE,
                     org.bukkit.craftbukkit.inventory.CraftRecipe.getCategory(org.bukkit.craftbukkit.inventory.CraftRecipe.getCategory(org.bukkit.inventory.recipe.CraftingBookCategory.REDSTONE)));
             check(out, "cooking category", org.bukkit.inventory.recipe.CookingBookCategory.FOOD,

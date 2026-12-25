@@ -390,23 +390,18 @@ public final class ShimBlockProbe {
     }
 
     /**
-     * 갑옷 아이템 되짚기(ArmorItem.material·type, 2026-12-05): 아이템 레지스트리(등록 순)에서 ArmorItem 인 것마다 getMaterial() 손잡이 이름과
-     * getType() 이름. 줄마다 "아이템\t재질 종류".
+     * 갑옷 아이템(1.21.3): 갑옷은 입는 칸 컴포넌트가 정한다 — 아이템 레지스트리(등록 순)에서 equippable 이 있는 것마다 칸과 겉모습 이름.
+     * 줄마다 "아이템\t칸 겉모습".
      */
     public static String armorItems() throws Exception {
-        Class<?> armor = Class.forName("net.minecraft.world.item.ArmorItem", true, LOADER);
         StringBuilder out = new StringBuilder();
+        @SuppressWarnings("unchecked")
+        var kind = (net.minecraft.core.component.DataComponentType<Object>) net.minecraft.core.component.DataComponents.class.getField("EQUIPPABLE").get(null);
         for (Object item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
-            if (!armor.isInstance(item)) continue;
-            out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t').append(cell(() -> {
-                try {
-                    Object h = armor.getMethod("getMaterial").invoke(item);
-                    Object key = ((java.util.Optional<?>) h.getClass().getMethod("unwrapKey").invoke(h)).orElseThrow();
-                    return key.getClass().getMethod("location").invoke(key) + " " + armor.getMethod("getType").invoke(item);
-                } catch (java.lang.reflect.InvocationTargetException e) {
-                    return "THREW:" + e.getCause();
-                }
-            })).append('\n');
+            Object worn = ((net.minecraft.world.item.Item) item).components().get(kind);
+            if (worn == null) continue;
+            out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t')
+                    .append(worn.getClass().getMethod("slot").invoke(worn)).append(' ').append(worn.getClass().getMethod("model").invoke(worn)).append('\n');
         }
         return out.toString();
     }

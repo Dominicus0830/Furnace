@@ -438,6 +438,8 @@ final class BodyCopies {
             "ca/spottedleaf/moonrise/common/list/ReferenceList", "ca/spottedleaf/moonrise/common/list/ReferenceList$1", "ca/spottedleaf/moonrise/common/list/IBlockDataList",
             "ca/spottedleaf/moonrise/common/misc/SingleUserAreaMap", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$NearbyMapType",
             "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedPlayer",
+            // 1.21.3: 청크마다의 덤 자료(참조 수와 가까운 플레이어 표 한 칸)
+            "ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData",
             // 폭발이 칸마다 적어 두는 값(필드뿐)과, 청크 패킷 하나의 구역 배치 기록(배열과 쓰기·읽기뿐)
             "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "com/destroystokyo/paper/antixray/ChunkPacketInfo",
             // 모양 격자의 합치기·견주기 계산과 모양마다 적어 두는 값(배열·레코드뿐, 레벨을 읽는 셋은 손 CollisionUtil 이 갖는다)
@@ -1751,13 +1753,21 @@ final class BodyCopies {
         return owner.equals("com/mojang/logging/LogUtils") && name.equals("getLogger") && desc.equals("()Lorg/slf4j/Logger;");
     }
 
+    /** {@code assert} 문의 켜짐 표시 읽기 — 껍데기에는 그 합성 필드가 없고, Paper 도 assert 를 끄고 돈다. */
+    static boolean isAssertSwitch(int op, String name) { return op == Opcodes.GETSTATIC && name.equals("$assertionsDisabled"); }
+
+    /** Paper 가 Mojang 라이브러리에 더한 메서드 — 실행 때 붙는 원본 라이브러리에는 없어 {@link #renamer} 가 같은 뜻의 slf4j 부름으로 바꾼다. */
+    static boolean isClassLogger(String owner, String name) {
+        return owner.equals("com/mojang/logging/LogUtils") && name.equals("getClassLogger");
+    }
+
     /** 몸통이 닿는 라이브러리 클래스 가운데 실행 때 없을 수 있는 것(없으면 null). LogUtils.getLogger() 는 바꿔 쓰므로 뺀다. */
     private String missingLib(MethodNode mn) {
         for (AbstractInsnNode in : mn.instructions) {
             List<String> names = new ArrayList<>();
             switch (in) {
                 case MethodInsnNode mi -> {
-                    if (isLogUtils(mi.owner, mi.name, mi.desc)) continue;
+                    if (isLogUtils(mi.owner, mi.name, mi.desc) || isClassLogger(mi.owner, mi.name)) continue;
                     names.add(mi.owner);
                     descNames(mi.desc, names);
                 }
@@ -1999,6 +2009,7 @@ final class BodyCopies {
             else d.lambdas.add(l);
             return;
         }
+        if (isClassLogger(owner, name)) return;
         if (isSlice(self) && isLogUtils(owner, name, desc)) return;   // sliceCode 가 LoggerFactory.getLogger(자기 클래스) 로 바꾼다
         if (isCtorFill(self) && (registryWrite(owner, name) || effects(owner, name, desc) != null)) {
             d.dead("a constructor field slice registers or starts threads", owner + "#" + name + desc);
@@ -2196,6 +2207,7 @@ final class BodyCopies {
 
     private void fieldDirect(Deps d, Key self, int op, String owner, String name, String desc) {
         if (!needClass(d, owner) || !needType(d, Type.getType(desc))) return;
+        if (isAssertSwitch(op, name)) return;   // renamer 가 true 로 바꾼다
         boolean isStatic = op == Opcodes.GETSTATIC || op == Opcodes.PUTSTATIC;
         if (isSlice(self) && op == Opcodes.PUTSTATIC) {
             if (!owner.equals(self.owner()) || !sliceFields.get(self).contains(name + ":" + desc)) d.dead("a static initializer slice writes another field", owner + "." + name + ":" + desc);
@@ -3168,6 +3180,10 @@ final class BodyCopies {
 
             @Override
             public void visitFieldInsn(int opcode, String o, String name, String descriptor) {
+                if (isAssertSwitch(opcode, name)) {
+                    super.visitInsn(Opcodes.ICONST_1);
+                    return;
+                }
                 String[] acc = viaAccessor.get(o + "." + name + ":" + descriptor + "|" + opcode);
                 if (acc != null && acc.length > 3 && "chain".equals(acc[2])) {
                     super.visitMethodInsn(Opcodes.INVOKEVIRTUAL, o, acc[0], acc[1], false);   // 받는 객체 → 사슬 끝 값
@@ -3188,6 +3204,11 @@ final class BodyCopies {
                 }
                 if (exitThrows(owner, o, name)) {
                     super.visitMethodInsn(Opcodes.INVOKESTATIC, FullShells.SHELL_HELPER, "refuseExit", "(I)V", false);
+                    return;
+                }
+                if (isClassLogger(o, name)) {   // 부른 클래스(=자기 클래스)의 짧은 이름으로 만든 기록기
+                    super.visitLdcInsn(owner.substring(Math.max(owner.lastIndexOf('/'), owner.lastIndexOf('$')) + 1));
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, "org/slf4j/LoggerFactory", "getLogger", "(Ljava/lang/String;)Lorg/slf4j/Logger;", false);
                     return;
                 }
                 super.visitMethodInsn(opcode, o, o.equals(owner) && name.startsWith(LAMBDA_PREFIX) ? rename(name) : name, descriptor, isInterface);

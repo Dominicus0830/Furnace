@@ -194,14 +194,15 @@ public final class ShimDragonWitherProbe {
     private static void dragon(List<String> out) {
         EnderDragon d = (EnderDragon) make(EntityType.ENDER_DRAGON, 100.0);
         check(out, "a dragon outside the world has no fight", null, call(d, "getDragonFight"));
-        double[][] before = (double[][]) get(d, "EnderDragon$positions");
-        before[3][1] = 42.0;
+        var before = (net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory) get(d, "EnderDragon$flightHistory");
+        before.record(42.0, 10.0F);
         level.addFreshEntity(d, SpawnReason.CUSTOM);
-        double[][] now = (double[][]) get(d, "EnderDragon$positions");
-        check(out, "positions written before spawning", 42.0, now[3][1]);
-        check(out, "positions is one array", true, now == get(d, "EnderDragon$positions"));
-        now[((Integer) get(d, "EnderDragon$posPointer") - 5) & 63][1] = 7.0;
-        check(out, "getLatencyPos reads it", 7.0, ((double[]) call(d, "getLatencyPos", 5, 1.0F))[1]);
+        check(out, "history written before spawning", 42.0, before.get(5).y());
+        check(out, "history is one object", true, before == get(d, "EnderDragon$flightHistory"));
+        before.record(7.0, 30.0F);
+        check(out, "newest sample", "7.0 30.0", before.get(0).y() + " " + before.get(0).yRot());
+        var between = (net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory.Sample) call(before, "get", 0, 0.5F);
+        check(out, "between two samples", "24.5 20.0", between.y() + " " + between.yRot());
         EnderDragonPart head = (EnderDragonPart) get(d, "EnderDragon$head");
         check(out, "head", true, head == d.getSubEntities()[0] && head.name.equals("head"));
         check(out, "wing2", true, get(d, "EnderDragon$wing2") == d.getSubEntities()[7]);
@@ -234,7 +235,7 @@ public final class ShimDragonWitherProbe {
         check(out, "bar write", 0.5, live.getProgress());
         check(out, "darkens", true, call(bar, "shouldDarkenScreen"));
         check(out, "invulnerable ticks", 220, call(w, "getInvulnerableTicks"));
-        check(out, "head angle", 33.0F, call(w, "getHeadYRot", 1));
+        check(out, "head angle", 33.0F, ((float[]) call(w, "getHeadYRots"))[1]);
         w.discard();
     }
 

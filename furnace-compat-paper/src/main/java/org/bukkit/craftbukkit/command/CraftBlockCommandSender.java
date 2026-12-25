@@ -9,7 +9,7 @@ import org.domi.furnace.compat.paper.Compat;
 
 /**
  * 명령 블록 발신자(Paper {@code CraftBlockCommandSender}, 2026-12-21): {@code CommandBlockEntity.getCommandBlock().getBukkitSender(wrapper)} 가 돌려준다.
- * 이름은 명령 블록 이름("@" 또는 사용자 지정), 연산자 권한을 모두 가지며, 보낸 글은 명령 블록의 마지막 출력({@code sendSystemMessage})에 남는다.
+ * 이름은 명령 블록 이름("@" 또는 사용자 지정, 표지판·독서대면 출처의 글 이름), 연산자 권한을 모두 가지며, 보낸 글은 명령 블록의 마지막 출력({@code sendSystemMessage})에 남는다.
  * 권한 조회는 콘솔(모든 권한 허용)과 같다 — Paper 는 연산자 권한 {@code PermissibleBase} 를 쓴다.
  */
 public class CraftBlockCommandSender extends ServerCommandSender implements BlockCommandSender {
@@ -44,7 +44,7 @@ public class CraftBlockCommandSender extends ServerCommandSender implements Bloc
     @Override
     public String getName() {
         return tile instanceof net.minecraft.world.level.block.entity.CommandBlockEntity cbe
-                ? org.domi.furnace.compat.nms.NmsCommandBlocks.block(cbe).getName().getString() : "@";
+                ? org.domi.furnace.compat.nms.NmsCommandBlocks.block(cbe).getName().getString() : org.domi.furnace.compat.nms.NmsServerFields.stackTextName(block);
     }
 
     @Override

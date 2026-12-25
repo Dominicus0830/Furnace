@@ -21,6 +21,15 @@ C	ca/spottedleaf/moonrise/common/misc/NearbyPlayers	49	java/lang/Object	-	-	-	pa
 Q	ca/spottedleaf/moonrise/common/misc/NearbyPlayers
 M	ca/spottedleaf/moonrise/common/misc/NearbyPlayers	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	1	-
 M	ca/spottedleaf/moonrise/common/misc/NearbyPlayers	addPlayer	(Lnet/minecraft/server/level/ServerPlayer;)V	1	-
+M	ca/spottedleaf/moonrise/common/misc/NearbyPlayers	getChunk	(II)Lca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk;	1	-
+C	ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk	49	java/lang/Object	-	-	25	paper-server-1.21.3
+Q	ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk
+C	ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData	49	java/lang/Object	-	-	-	paper-server-1.21.3
+Q	ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData
+F	ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData	nearbyPlayers	Lca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk;	1	-
+M	ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData	<init>	()V	1	-
+M	ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData	decreaseRef	()I	1	-
+M	ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData	increaseRef	()I	1	-
 C	ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk	49	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk
 F	ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk	maxSection	I	17	-
@@ -640,6 +649,7 @@ F	net/minecraft/server/MinecraftServer	services	Lnet/minecraft/server/Services;	
 F	net/minecraft/server/MinecraftServer	smoothedTickTimeMillis	F	2	-
 F	net/minecraft/server/MinecraftServer	stopLock	Ljava/lang/Object;	18	-
 F	net/minecraft/server/MinecraftServer	stopped	Z	2	-
+F	net/minecraft/server/MinecraftServer	suppressedExceptions	Lnet/minecraft/server/SuppressedExceptionCollector;	18	-
 F	net/minecraft/server/MinecraftServer	tickCount	I	2	-
 F	net/minecraft/server/MinecraftServer	tickTimesNanos	[J	18	-
 F	net/minecraft/server/MinecraftServer	ticksUntilAutosave	I	2	-
@@ -730,6 +740,9 @@ R	net/minecraft/server/Services	profileRepository	Lcom/mojang/authlib/GameProfil
 R	net/minecraft/server/Services	profileCache	Lnet/minecraft/server/players/GameProfileCache;	-
 R	net/minecraft/server/Services	paperConfigurations	Lio/papermc/paper/configuration/PaperConfigurations;	-
 M	net/minecraft/server/Services	<init>	(Lcom/mojang/authlib/minecraft/MinecraftSessionService;Lcom/mojang/authlib/yggdrasil/ServicesKeySet;Lcom/mojang/authlib/GameProfileRepository;Lnet/minecraft/server/players/GameProfileCache;Lio/papermc/paper/configuration/PaperConfigurations;)V	1	-
+C	net/minecraft/server/SuppressedExceptionCollector	33	java/lang/Object	-	-	-	paper-server-1.21.3
+Q	net/minecraft/server/SuppressedExceptionCollector
+M	net/minecraft/server/SuppressedExceptionCollector	<init>	()V	1	-
 C	net/minecraft/server/TickTask	33	java/lang/Object	java/lang/Runnable	-	-	paper-server-1.21.3
 C	net/minecraft/server/advancements/AdvancementVisibilityEvaluator	33	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/server/advancements/AdvancementVisibilityEvaluator
@@ -5618,6 +5631,7 @@ F	net/minecraft/world/level/block/entity/JukeboxBlockEntity	jukeboxSongPlayer	Ln
 C	net/minecraft/world/level/block/entity/LecternBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/MenuProvider	-	-	paper-server-1.21.3
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	book	Lnet/minecraft/world/item/ItemStack;	0	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	bookAccess	Lnet/minecraft/world/Container;	17	-
+F	net/minecraft/world/level/block/entity/LecternBlockEntity	commandSource	Lnet/minecraft/commands/CommandSource;	18	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	dataAccess	Lnet/minecraft/world/inventory/ContainerData;	18	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	page	I	0	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	pageCount	I	2	-
@@ -5664,6 +5678,7 @@ F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	O
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	OPENING	Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;	16409	-
 C	net/minecraft/world/level/block/entity/SignBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.3
 F	net/minecraft/world/level/block/entity/SignBlockEntity	backText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
+F	net/minecraft/world/level/block/entity/SignBlockEntity	commandSource	Lnet/minecraft/commands/CommandSource;	18	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	frontText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	isWaxed	Z	2	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	playerWhoMayEdit	Ljava/util/UUID;	1	-

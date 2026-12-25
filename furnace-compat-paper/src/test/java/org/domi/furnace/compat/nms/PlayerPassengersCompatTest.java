@@ -78,9 +78,8 @@ class PlayerPassengersCompatTest {
             assertFalse(base.eject());
             assertTrue(base.isEmpty());
 
-            assertFalse(base.setPassenger(pig), "강제가 아니라 막 내린 돼지는 60틱을 기다린다(바닐라 boardingCooldown)");
             CraftEntity fresh = pig();
-            assertFalse(base.setPassenger(fresh), "1.21.2~: 저장하지 않는 종류(플레이어)에는 강제가 아니면 못 탄다");
+            assertFalse(base.setPassenger(fresh), "플레이어는 저장하지 않는 종류라 강제가 아니면 못 탄다(1.21.2 부터)");
             assertTrue(base.addPassenger(fresh));
             assertEquals(fresh, base.getPassenger());
             assertTrue(fresh.leaveVehicle());

@@ -1,2 +1,0 @@
-org.domi.furnace.server.plugin.GenericPacketTest#everyGenericKindIsReadableOrSaysWhy
-org.domi.furnace.server.plugin.PacketApiTest#everyTypedPacketRoundTrips

@@ -147,7 +147,8 @@ public final class PlayerProbe {
                     int s = b.stateAt(bx, by, bz);
                     if (s < 0) continue;
                     switch (registry.nameOf(s)) {
-                        case "minecraft:cobweb", "minecraft:powder_snow", "minecraft:sweet_berry_bush" -> { return true; }
+                        case "minecraft:cobweb", "minecraft:sweet_berry_bush" -> { return true; }
+                        case "minecraft:powder_snow" -> { if (bx == floor(x) && by == floor(y) && bz == floor(z)) return true; }   // 생물은 발 칸이 가루눈일 때만
                         default -> { }
                     }
                 }

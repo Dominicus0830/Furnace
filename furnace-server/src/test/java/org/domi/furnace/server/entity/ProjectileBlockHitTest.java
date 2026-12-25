@@ -230,14 +230,15 @@ class ProjectileBlockHitTest {
 
     /** 1.21.3: 발사체에 맞은 자수정은 chime 만 낸다(hit 소리가 없어졌다). */
     @Test
-    void amethystPlaysOnlyChime() {
+    void amethystPlaysOnlyTheChime() {
         var level = new Level();
         level.setBlock(AT, state("amethyst_block"), 3);
         level.sounds.clear();
         level.pitches.clear();
         arrow(level, null, false).onHitBlock(hit());
+        assertFalse(level.sounds.contains("minecraft:block.amethyst_block.hit"), level.sounds.toString());
         int chimeAt = level.sounds.indexOf("minecraft:block.amethyst_block.chime");
-        assertTrue(chimeAt >= 0 && !level.sounds.contains("minecraft:block.amethyst_block.hit"), level.sounds.toString());
+        assertTrue(chimeAt >= 0, level.sounds.toString());
         float pitch = level.pitches.get(chimeAt);
         assertTrue(pitch >= 0.5F && pitch < 1.7F, "높이 0.5 + nextFloat×1.2: " + pitch);
     }

@@ -1898,6 +1898,7 @@ public class PlayerVitals {
                     }
                     if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
                 }
+                if (abilities.flying && player.vehicle() == null) fallDistance = 0.0f;   // Player.aiStep 머리
                 var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
                 if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
                 if (alive) {
@@ -2646,7 +2647,7 @@ public class PlayerVitals {
                 changed = true;
             } else if (override) {
                 existing.update(incoming);
-                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, true));
+                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, false));
                 changed = true;
             } else {
                 if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)

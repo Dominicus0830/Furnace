@@ -113,8 +113,8 @@ public final class ItemUse {
             case "minecraft:firework_rocket": return fireworkUse(level, player, hand, stack);
             case "minecraft:goat_horn": return goatHornUse(level, player, hand, stack);
             case "minecraft:knowledge_book": return knowledgeBookUse(level, player, hand, stack);
-            case "minecraft:writable_book", "minecraft:written_book": {   // WritableBookItem/WrittenBookItem.use: openItemGui(서버는 서명된 책만 open_book) + 사용 통계, SUCCESS
-                ItemStack shown = n.equals("minecraft:written_book") ? openWrittenBook(level, player, hand, stack) : stack;
+            case "minecraft:writable_book", "minecraft:written_book": {   // WritableBookItem/WrittenBookItem.use: openItemGui(written_book_content 가 있으면 open_book) + 사용 통계, SUCCESS
+                ItemStack shown = ItemTools.component(stack, "minecraft:written_book_content") != null ? openWrittenBook(level, player, hand, stack) : stack;
                 player.awardStat("minecraft:used:" + n);
                 return shown == stack ? InteractionResult.SUCCESS : InteractionResult.SUCCESS.heldItemTransformedTo(shown);
             }

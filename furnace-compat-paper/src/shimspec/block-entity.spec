@@ -188,6 +188,7 @@ class net.minecraft.world.level.block.entity.SignBlockEntity
   frontText:Lnet/minecraft/world/level/block/entity/SignText; => org.domi.furnace.compat.nms.NmsSignTexts.frontText port write   # 서버 표지판 앞면(저장 꼴 NBT 로, 12-20)
   backText:Lnet/minecraft/world/level/block/entity/SignText; => org.domi.furnace.compat.nms.NmsSignTexts.backText port write   # 서버 표지판 뒷면
   isWaxed:Z => org.domi.furnace.compat.nms.NmsSignTexts.waxed port write   # 서버 표지판 밀랍
+  commandSource:Lnet/minecraft/commands/CommandSource; => org.domi.furnace.compat.nms.NmsBlockCommandSource.of pure   # 글의 명령을 돌릴 때 쓰는 출력 대상
 class net.minecraft.world.level.block.entity.HangingSignBlockEntity
 class net.minecraft.world.level.block.entity.HopperBlockEntity
   facing:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityParts.hopperFacing port write   # 블록 상태의 방향(12-22 2차)
@@ -203,6 +204,7 @@ class net.minecraft.world.level.block.entity.LecternBlockEntity
   page:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.lecternPage port write
   pageCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.lecternPageCount port write
   book:Lnet/minecraft/world/item/ItemStack; => org.domi.furnace.compat.nms.NmsBlockEntityItems.lectern port write   # 책(서버 값에 묶인 스택)
+  commandSource:Lnet/minecraft/commands/CommandSource; => org.domi.furnace.compat.nms.NmsBlockCommandSource.of pure   # 글의 명령을 돌릴 때 쓰는 출력 대상
 class net.minecraft.world.level.block.piston.PistonMovingBlockEntity
   progress:F => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonProgress port write
   direction:Lnet/minecraft/core/Direction; => org.domi.furnace.compat.nms.NmsBlockEntityValues.pistonDirection port write

@@ -90,9 +90,9 @@ public class TripWireBlock extends BlockBehavior {
         if (!POWERED.is(state)) checkPressed(level, pos, !entity.isIgnoringBlockTriggers());
     }
 
-    /** 플레이어 쪽 entityInside: 부르는 쪽이 칸만 보므로 모양 안에 누가 있는지 센다. */
+    /** 플레이어 쪽 entityInside(플레이어는 밟기를 무시하지 않는다). */
     public void pressedBy(int state, BlockLevel level, Pos pos) {
-        if (!POWERED.is(state)) checkPressed(level, pos);
+        if (!POWERED.is(state)) checkPressed(level, pos, true);
     }
 
     /** checkPressed: 덫줄 모양 안에 (밟기를 무시하지 않는) 엔티티가 있으면 켠다. */

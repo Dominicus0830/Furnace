@@ -509,6 +509,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private final PlayerMotion motion = new PlayerMotion(this);
 
+    /** 이번 틱에 이동 패킷이 옮긴 길(바닐라 movementThisTick). 주인 region 이 틱마다 비운다. */
+    public final PassedBlocks passedBlocks = new PassedBlocks();
+
     /** 서버가 아는 속도(바닐라 deltaMovement 의 물리 그림자) — 설계 player-server-velocity-2026-12-04. */
     public PlayerMotion motion() { return motion; }
 
@@ -733,7 +736,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!Entity.mount(this, v, force)) return false;
         if (v instanceof Player vp) {
             vp.positionRider(this);
-            correctTo(x, y, z, yaw, pitch);
+            sendTeleport(new TeleportTransition(null, x, y, z, 0.0F, 0.0F, Relative.ROTATION));   // 시선은 상대값 0 — 돌리던 고개가 되돌아가지 않는다
             for (var pkt : vp.vitals().effectPackets()) send(pkt);
         }
         return true;
@@ -787,26 +790,17 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private volatile int remainingFireTicks = -FIRE_IMMUNE_TICKS;
 
-    /** Entity.isInPowderSnow 대응: 이번 move 의 checkInsideBlocks 에서 가루눈에 들었다(afterMove 가 읽고 지운다). */
-    private volatile boolean inPowderSnowThisMove;
-
-    public void markInPowderSnow() {
-        inPowderSnowThisMove = true;
-        inPowderSnowThisTick = true;
-    }
-
     /**
-     * 냉각(aiStep freezing)이 보는 Entity.isInPowderSnow: baseTick 이 거짓으로 시작하고 이번 틱의 서버 move(checkInsideBlocks)가 켠다.
-     * region 스레드 전용 — 플레이어 틱 머리에서 {@link #resetInPowderSnowTick} 로 지운다.
+     * 바닐라 isInPowderSnow: 이번 틱의 칸 순회에서 가루눈에 들었다(냉각과 불 끄기가 본다). region 스레드 전용 —
+     * 칸 순회 앞에서 {@link #resetInPowderSnowTick} 로 지우므로, 다음 틱의 냉각까지 남는다.
      */
     private boolean inPowderSnowThisTick;
+
+    public void markInPowderSnow() { inPowderSnowThisTick = true; }
 
     public boolean inPowderSnowThisTick() { return inPowderSnowThisTick; }
 
     public void resetInPowderSnowTick() { inPowderSnowThisTick = false; }
-
-    /** 읽고 지운다. */
-    public boolean takeInPowderSnow() { boolean v = inPowderSnowThisMove; inPowderSnowThisMove = false; return v; }
 
     /** isOnFire: 플레이어는 불에 면역인 종류가 아니다. */
     public boolean isOnFire() { return remainingFireTicks > 0; }
@@ -2553,6 +2547,33 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
                 if (managed == null || !managed.contains(id)) inst.removeModifier(id);
             }
         }
+    }
+
+    /**
+     * 엔드를 깨고 돌아올 때(바닐라 restoreFrom 의 keepAll): 기본값과 저장하는 수정자만 옮긴다 — 밖에서 단 임시 수정자는 사라진다. 체력은 장비를 옮기기
+     * 전의 최대 체력으로 자르고, 새로 만들어진 몸이라 흡수 체력·언 정도·불은 처음 값에서 시작한다. 소유 스레드 전용.
+     */
+    public void restoreAfterWinning() {
+        var map = attributes();
+        var effects = vitals.activeEffects();
+        for (var inst : map.all()) {
+            var managed = managedModifiers.get(inst.attribute());
+            for (String id : java.util.List.copyOf(inst.modifiers().keySet())) {
+                if (inst.isTransient(id) && (managed == null || !managed.contains(id))) inst.removeModifier(id);
+            }
+        }
+        var attr = org.domi.furnace.server.attribute.Attribute.MAX_HEALTH;
+        var hp = map.get(attr);
+        var bare = new org.domi.furnace.server.attribute.AttributeInstance(attr, () -> {});
+        bare.setBaseValue(hp.baseValue());
+        for (var m : userModifiers(attr)) bare.addOrReplaceModifier(m);
+        for (var m : PlayerAttributes.effectModifiers(attr, effects).values()) bare.addOrReplaceModifier(m);
+        float max = (float) bare.value();
+        if (vitals.health() > max) vitals.setHealthValue(max);
+        var absorption = vitals.getEffect(org.domi.furnace.server.effect.MobEffect.ABSORPTION);
+        vitals.setAbsorption(absorption == null ? 0.0F : 4.0F * (1 + absorption.amplifier()));
+        vitals.setTicksFrozen(0);
+        setRemainingFireTicks(-FIRE_IMMUNE_TICKS);
     }
 
     /** 위치에 따라 붙는 수정자: 영혼 가속·서리 걸음(locationEffects) + 가루눈 얼음(이동 속도, PlayerVitals 의 tryAddFrost). */

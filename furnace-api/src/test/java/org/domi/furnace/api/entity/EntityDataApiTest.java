@@ -30,7 +30,7 @@ class EntityDataApiTest {
             assertSame(k, EntityDataKeys.byId(k.id()));
             assertEquals(k.name(), k.name().toLowerCase(java.util.Locale.ROOT));
         }
-        assertEquals(207, ids.size());
+        assertEquals(208, ids.size());
         assertSame(EntityDataType.VECTOR3, EntityDataKeys.Display.SCALE.type());
         assertEquals("Display.scale", EntityDataKeys.Display.SCALE.id());
         assertNull(EntityDataKeys.byId("Display.nope"));

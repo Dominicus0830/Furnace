@@ -178,14 +178,15 @@ public final class ShimMobValuesProbe {
         Mob cow = (Mob) spawn(EntityType.COW, 2.5, 2.5);
         on(() -> {
             var own = call(cow, "getLootTable");
-            var pig = net.minecraft.resources.ResourceKey.create(((net.minecraft.resources.ResourceKey<?>) own).registryKey(), net.minecraft.resources.ResourceLocation.parse("minecraft:entities/pig"));
+            check(out, "own loot table", "minecraft:entities/cow", ((net.minecraft.resources.ResourceKey<?>) ((java.util.Optional<?>) own).orElseThrow()).location().toString());
+            var pig = java.util.Optional.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.ResourceLocation.parse("minecraft:entities/pig")));
             set(cow, "Mob$lootTable", pig);
             set(cow, "Mob$lootTableSeed", 77L);
             check(out, "loot table", pig, call(cow, "getLootTable"));
             check(out, "loot seed", 77L, call(cow, "getLootTableSeed"));
             CompoundTag saved = cow.saveWithoutId(new CompoundTag());
             check(out, "saved loot table", "minecraft:entities/pig", saved.getString("DeathLootTable"));
-            set(cow, "Mob$lootTable", null);
+            set(cow, "Mob$lootTable", java.util.Optional.empty());
             check(out, "own loot table again", own, call(cow, "getLootTable"));
             return null;
         });
