@@ -366,22 +366,6 @@ art_members = """
 assert sorted(const(n) for n in sizes) == sorted(ORDER["Art"])
 old_enum("org/bukkit/Art.java", "Art", "org.bukkit.craftbukkit.CraftArt", list(sizes),
          "painting_variant 1.21.3 의 %d 종. 크기는 데이터 값.", "org.bukkit.Keyed", members=art_members)
-# 크기 표(CraftArt 가 읽는다)
-write("org/bukkit/craftbukkit/ArtSizes.java", HEADER + """// painting_variant 1.21.3 의 크기(가로·세로 블록 수).
-package org.bukkit.craftbukkit;
-
-final class ArtSizes {
-
-    private ArtSizes() {}
-
-    static int[] of(String key) {
-        return switch (key) {
-%s            default -> throw new IllegalArgumentException("unknown painting " + key);
-        };
-    }
-}
-""" % "".join('            case "%s" -> new int[] {%d, %d};\n' % (n, w, h) for n, (w, h) in sorted(sizes.items())))
-
 old_enum("org/bukkit/attribute/Attribute.java", "Attribute", "org.bukkit.craftbukkit.attribute.CraftAttribute", builtin("minecraft:attribute"),
          "attribute 레지스트리 1.21.3 의 %d 종.", "org.bukkit.Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable",
          members="""
@@ -401,13 +385,22 @@ old_enum("org/bukkit/attribute/Attribute.java", "Attribute", "org.bukkit.craftbu
     }
 """)
 
+art_size = """
+    /** 가로·세로 블록 수(painting_variant 1.21.3 데이터 값). */
+    private int[] size() {
+        return switch (key.getKey()) {
+%s            default -> throw new IllegalStateException("unknown painting " + key);
+        };
+    }
+""" % "".join('            case "%s" -> new int[] {%d, %d};\n' % (n, w, h) for n, (w, h) in sorted(sizes.items()))
+
 craft_value("org.bukkit.craftbukkit.CraftSound", "org.bukkit.Sound", "net.minecraft.sounds.SoundEvent",
             looked_up("SOUND_EVENT"), '\n    /** ProtocolLib 소리 변환이 찾는 정적 메서드 넷(Paper). 레지스트리에 없으면 NoSuchElementException, null 은 IllegalArgumentException. */\n    public static Sound minecraftToBukkit(net.minecraft.sounds.SoundEvent minecraft) {\n        if (minecraft == null) throw new IllegalArgumentException();\n        net.minecraft.resources.ResourceLocation loc = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getResourceKey(minecraft).orElseThrow().location();\n        Sound bukkit = byKey(new NamespacedKey(loc.getNamespace(), loc.getPath()));\n        if (bukkit == null) throw new IllegalArgumentException();\n        return bukkit;\n    }\n\n    public static net.minecraft.sounds.SoundEvent bukkitToMinecraft(Sound bukkit) {\n        if (bukkit == null) throw new IllegalArgumentException();\n        NamespacedKey k = bukkit.getKey();\n        return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT\n                .getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(k.getNamespace(), k.getKey())).orElseThrow();\n    }\n\n    public static net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> bukkitToMinecraftHolder(Sound bukkit) {\n        if (bukkit == null) throw new IllegalArgumentException();\n        if (net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(bukkitToMinecraft(bukkit))\n                instanceof net.minecraft.core.Holder.Reference<net.minecraft.sounds.SoundEvent> holder) return holder;\n        throw new IllegalArgumentException("No Reference holder found for " + bukkit\n                + ", this can happen if a plugin creates its own sound effect with out properly registering it.");\n    }\n\n    public static Sound minecraftHolderToBukkit(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> minecraft) {\n        if (minecraft == null) throw new IllegalArgumentException();\n        return minecraftToBukkit(minecraft.value());\n    }\n')
 craft_value("org.bukkit.craftbukkit.CraftFluid", "org.bukkit.Fluid", "net.minecraft.world.level.material.Fluid", looked_up("FLUID"))
 craft_value("org.bukkit.craftbukkit.block.CraftBiome", "org.bukkit.block.Biome", "net.minecraft.world.level.biome.Biome",
             not_linked("CraftBiome"))
 craft_value("org.bukkit.craftbukkit.CraftArt", "org.bukkit.Art", "net.minecraft.world.entity.decoration.PaintingVariant",
-            not_linked("CraftArt"), '\n    /** 가로 블록 수. */\n    @Override\n    public int getBlockWidth() { return ArtSizes.of(key.getKey())[0]; }\n\n    /** 세로 블록 수. */\n    @Override\n    public int getBlockHeight() { return ArtSizes.of(key.getKey())[1]; }\n\n    @Override\n    @Deprecated\n    public int getId() { return ordinal; }\n\n    /** 이름으로 찾기(대소문자·밑줄 무시, 없으면 null). */\n    public static Art byName(String name) {\n        String n = name.toLowerCase(Locale.ROOT).replace("_", "");\n        for (Art a : values()) if (a.getKey().getKey().replace("_", "").equals(n)) return a;\n        return null;\n    }\n')
+            not_linked("CraftArt"), '\n    /** 가로 블록 수. */\n    @Override\n    public int getBlockWidth() { return size()[0]; }\n\n    /** 세로 블록 수. */\n    @Override\n    public int getBlockHeight() { return size()[1]; }\n\n    @Override\n    @Deprecated\n    public int getId() { return ordinal; }\n\n    /** 이름으로 찾기(대소문자·밑줄 무시, 없으면 null). */\n    public static Art byName(String name) {\n        String n = name.toLowerCase(Locale.ROOT).replace("_", "");\n        for (Art a : values()) if (a.getKey().getKey().replace("_", "").equals(n)) return a;\n        return null;\n    }\n' + art_size)
 craft_value("org.bukkit.craftbukkit.attribute.CraftAttribute", "org.bukkit.attribute.Attribute",
             "net.minecraft.world.entity.ai.attributes.Attribute", looked_up("ATTRIBUTE"))
 

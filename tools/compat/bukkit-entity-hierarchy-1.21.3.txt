@@ -194,7 +194,7 @@ I org.bukkit.entity.Creature org.bukkit.entity.Mob
 I org.bukkit.entity.Creeper org.bukkit.entity.Monster
 I org.bukkit.entity.Damageable org.bukkit.entity.Entity
 I org.bukkit.entity.Display org.bukkit.entity.Entity
-I org.bukkit.entity.Dolphin org.bukkit.entity.WaterMob
+I org.bukkit.entity.Dolphin org.bukkit.entity.Ageable org.bukkit.entity.WaterMob
 I org.bukkit.entity.Donkey org.bukkit.entity.ChestedHorse
 I org.bukkit.entity.DragonFireball org.bukkit.entity.Fireball
 I org.bukkit.entity.Drowned org.bukkit.entity.Zombie
@@ -290,7 +290,7 @@ I org.bukkit.entity.Snowman org.bukkit.entity.Golem
 I org.bukkit.entity.SpectralArrow org.bukkit.entity.AbstractArrow
 I org.bukkit.entity.Spellcaster org.bukkit.entity.Illager
 I org.bukkit.entity.Spider org.bukkit.entity.Monster
-I org.bukkit.entity.Squid org.bukkit.entity.WaterMob
+I org.bukkit.entity.Squid org.bukkit.entity.Ageable org.bukkit.entity.WaterMob
 I org.bukkit.entity.Steerable org.bukkit.entity.Animals
 I org.bukkit.entity.Stray org.bukkit.entity.AbstractSkeleton
 I org.bukkit.entity.Strider org.bukkit.entity.Steerable org.bukkit.entity.Vehicle

@@ -12,8 +12,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.FoodComponent;
 import org.bukkit.inventory.meta.components.ToolComponent;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
@@ -38,27 +36,19 @@ class FoodToolComponentTest {
         assertFalse(meta.hasFood());
         FoodComponent def = meta.getFood();
         assertEquals(0, def.getNutrition());
-        assertEquals(1.6f, def.getEatSeconds());
-        assertNull(def.getUsingConvertsTo());
-        assertTrue(def.getEffects().isEmpty());
+        assertEquals(0f, def.getSaturation());
+        assertFalse(def.canAlwaysEat());
         assertFalse(meta.hasFood(), "getFood 만으로는 컴포넌트가 생기지 않는다");
 
         def.setNutrition(6);
         def.setSaturation(2.5f);
         def.setCanAlwaysEat(true);
-        def.setEatSeconds(0.8f);
-        def.setUsingConvertsTo(new ItemStack(Material.BOWL));
-        def.addEffect(new PotionEffect(PotionEffectType.SPEED, 200, 1), 0.5f);
         meta.setFood(def);
         assertTrue(meta.hasFood());
         FoodComponent back = meta.getFood();
         assertEquals(def, back);
         assertEquals(6, back.getNutrition());
         assertTrue(back.canAlwaysEat());
-        assertEquals(Material.BOWL, back.getUsingConvertsTo().getType());
-        assertEquals(1, back.getEffects().size());
-        assertEquals(0.5f, back.getEffects().get(0).getProbability());
-        assertEquals(PotionEffectType.SPEED, back.getEffects().get(0).getEffect().getType());
 
         ItemStack stack = new ItemStack(Material.STICK);
         stack.setItemMeta(meta);
@@ -71,9 +61,6 @@ class FoodToolComponentTest {
     void foodChecks() {
         FoodComponent f = new ItemStack(Material.STICK).getItemMeta().getFood();
         assertThrows(IllegalArgumentException.class, () -> f.setNutrition(-1));
-        assertThrows(IllegalArgumentException.class, () -> f.setEatSeconds(0));
-        assertThrows(IllegalArgumentException.class, () -> f.addEffect(new PotionEffect(PotionEffectType.SPEED, 10, 0), 1.5f));
-        assertThrows(IllegalArgumentException.class, () -> f.setUsingConvertsTo(new ItemStack(Material.AIR)));
     }
 
     @Test
@@ -113,7 +100,7 @@ class FoodToolComponentTest {
         ItemMeta meta = stack.getItemMeta();
         FoodComponent f = meta.getFood();
         f.setNutrition(4);
-        f.addEffect(new PotionEffect(PotionEffectType.SLOWNESS, 100, 0), 1f);
+        f.setSaturation(1.5f);
         meta.setFood(f);
         ToolComponent t = meta.getTool();
         t.addRule(Tag.MINEABLE_AXE, 5f, true);
