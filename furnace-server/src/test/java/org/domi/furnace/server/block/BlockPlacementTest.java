@@ -99,7 +99,7 @@ public class BlockPlacementTest {
         a.hands[0] = new ItemStack(item("minecraft:stone"), 5);
         Pos ground = new Pos(1, -61, 1);
         InteractionResult r = BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false));
-        assertEquals(InteractionResult.CONSUME, r);
+        assertEquals(InteractionResult.SUCCESS, r);
         assertEquals(B.defaultState("minecraft:stone"), level.getBlockState(ground.above()));
         assertEquals(4, a.hands[0].count());
         assertEquals(List.of("minecraft:placed_block", "minecraft:item_used_on_block"), a.triggers);

@@ -27,7 +27,7 @@ public class BarrelBlock extends BaseEntityBlock {
         player.openContainer(pos);
         player.awardStat("minecraft:open_barrel");
         level.angerNearbyPiglins(player, true);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

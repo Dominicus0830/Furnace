@@ -121,7 +121,7 @@ class EnderEyeUseTest {
         u.hands[0] = eyes(3);
         InteractionResult r = ItemUse.useItem(level, u, 0);
 
-        assertEquals(InteractionResult.SUCCESS, r, "InteractionResultHolder.success — 서버에서도 SUCCESS(팔을 한 번 더 휘두른다)");
+        assertEquals("SUCCESS_SERVER", r.name(), "서버가 팔을 한 번 더 휘두른다");
         assertEquals(List.of("minecraft:eye_of_ender_located@0,-60,0/100"), asked, "플레이어 칸에서 반경 100 으로 조회");
         var eyesNow = eyesIn(level);
         assertEquals(1, eyesNow.size());
@@ -219,7 +219,7 @@ class EnderEyeUseTest {
         var u = new Thrower();
         u.xRot = 90;   // 발밑 잔디
         u.hands[0] = eyes(2);
-        assertEquals(InteractionResult.SUCCESS, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS_SERVER", ItemUse.useItem(level, u, 0).name());
         assertEquals(1, eyesIn(level).size());
     }
 }

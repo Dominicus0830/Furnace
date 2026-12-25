@@ -139,7 +139,7 @@ class BlockHooksApiTest {
             level.setBlock(power, B.defaultState("minecraft:redstone_block"), 3);
             return new Object[] {used, placed, afterUse, kept, level.getBlockState(lampAt)};
         });
-        assertEquals(InteractionResult.SUCCESS, out[0]);
+        assertEquals(InteractionResult.SUCCESS_SERVER, out[0]);
         assertEquals(out[1], out[2], "바닐라 음 올리기 없음");
         assertEquals(lamp, out[3], "true 면 바닐라 반응 없음(램프가 안 켜짐)");
         assertNotEquals(lamp, out[4], "false 면 바닐라가 이어간다(켜짐)");

@@ -148,13 +148,13 @@ class ItemEffectsTest {
         var dyed = ItemTools.with(item("leather_helmet", 1), "minecraft:dyed_color", Map.of("rgb", 255));
         a.hands[0] = dyed;
         var r = CauldronInteraction.WATER.get(dyed).interact(st, level, POS, a, 0, dyed);
-        assertEquals(ItemInteractionResult.sidedSuccess(false), r);
+        assertEquals(InteractionResult.SUCCESS, r);
         assertNull(ItemTools.component(a.hands[0], "minecraft:dyed_color"));
         assertEquals(List.of("minecraft:clean_armor"), a.stats);
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 색 없는 가죽 모자는 넘긴다
         var plain = item("leather_helmet", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND,
                 CauldronInteraction.WATER.get(plain).interact(level.getBlockState(POS), level, POS, a, 0, plain));
         // 깃발: 무늬 두 겹 → 한 겹, 3개 중 1개만 건넨다
         st = waterCauldron(level, 3);
@@ -173,7 +173,7 @@ class ItemEffectsTest {
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 패턴 없는 깃발은 넘긴다
         var bare = item("white_banner", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND,
                 CauldronInteraction.WATER.get(bare).interact(level.getBlockState(POS), level, POS, a, 0, bare));
         // 셜커 상자: 빨간 상자 → 무색 상자
         st = waterCauldron(level, 2);

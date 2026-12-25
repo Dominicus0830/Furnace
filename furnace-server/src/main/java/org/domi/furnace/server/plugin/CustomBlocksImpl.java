@@ -41,7 +41,6 @@ import org.domi.furnace.server.block.CustomBlockLogic;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.PlayerActor;
 import org.domi.furnace.server.block.Pos;
@@ -490,7 +489,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
             ItemStack cur = player.itemInHand(ctx.hand());
             player.setItemInHand(ctx.hand(), cur.withCount(cur.count() - 1));
         }
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -846,9 +845,9 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         @Override public boolean isRandomlyTicking(int state) { return false; }
 
         @Override
-        public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
             Player api = apiPlayer(player);
-            if (api == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            if (api == null) return InteractionResult.PASS;
             boolean opens = reg.inventory() != null && reg.inventory().openOnUse();
             var items = host.core().world().itemRegistry();
             var ctx = new ItemUseContext(api, host.worldHandle(level.dimension()), ApiConvert.item(stack, items), hand == BlockActor.MAIN_HAND,
@@ -857,11 +856,11 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
             ItemUseResult r = call(reg, "use", () -> behavior().use(h, ctx), ItemUseResult.PASS);
             if (ctx.replacement() != null) player.setItemInHand(hand, ApiConvert.item(ctx.replacement(), items));
             return switch (r) {
-                case PASS -> opens ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION   // 아이템 칸 열기(useWithoutItem)로
-                        : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;   // 손에 든 아이템 사용으로
-                case SUCCESS -> ItemInteractionResult.SUCCESS;
-                case CONSUME -> ItemInteractionResult.CONSUME;
-                case FAIL -> ItemInteractionResult.FAIL;
+                case PASS -> opens ? InteractionResult.TRY_WITH_EMPTY_HAND   // 아이템 칸 열기(useWithoutItem)로
+                        : InteractionResult.PASS;   // 손에 든 아이템 사용으로
+                case SUCCESS -> InteractionResult.SUCCESS_SERVER;   // 클라이언트는 이 결과를 모른다
+                case CONSUME -> InteractionResult.CONSUME;
+                case FAIL -> InteractionResult.FAIL;
             };
         }
 
@@ -869,7 +868,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
         public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
             if (reg.inventory() == null || !reg.inventory().openOnUse() || !(level.getBlockEntity(pos) instanceof CustomContainerBlockEntity)) return InteractionResult.PASS;
             player.openContainer(pos);
-            return InteractionResult.CONSUME;
+            return InteractionResult.SUCCESS;
         }
 
         @Override

@@ -158,8 +158,8 @@ class PluginApiStage3Test {
             for (int i = 1; i <= 3; i++) {
                 mode[0] = i;
                 var res = org.domi.furnace.server.block.ItemUse.use(r.level(), actor, 0, B.stack("minecraft:snowball", 5));
-                count[i - 1] = res.stack().count();
-                added[i - 1] = res.result() != org.domi.furnace.server.block.InteractionResult.FAIL;
+                count[i - 1] = left(res, 5);
+                added[i - 1] = res != org.domi.furnace.server.block.InteractionResult.FAIL;
             }
             return null;
         });
@@ -169,6 +169,11 @@ class PluginApiStage3Test {
         assertEquals(5, count[1], "consumeItem 을 끄면 아이템이 남는다");
         assertTrue(added[1]);
         assertEquals(4, count[2], "그대로면 하나 줄어든다");
+    }
+
+    /** 쓴 뒤 손에 남는 개수: 결과가 바뀐 스택을 들고 있지 않으면 쓰기 전 그대로. */
+    private static int left(org.domi.furnace.server.block.InteractionResult r, int before) {
+        return r instanceof org.domi.furnace.server.block.InteractionResult.Success s && s.heldItemTransformedTo() != null ? s.heldItemTransformedTo().count() : before;
     }
 
     /** PlayerElytraBoostEvent: 겉날개로 나는 중 폭죽을 쓰면 만든 직후 월드에 넣기 전에 불리고, 취소하면 넣지 않고, consumeItem 을 끄면 남는다. */
@@ -189,7 +194,7 @@ class PluginApiStage3Test {
             var actor = new org.domi.furnace.server.block.PlayerActor(p);
             for (int i = 1; i <= 3; i++) {
                 mode[0] = i;
-                count[i - 1] = org.domi.furnace.server.block.ItemUse.use(r.level(), actor, 0, B.stack("minecraft:firework_rocket", 5)).stack().count();
+                count[i - 1] = left(org.domi.furnace.server.block.ItemUse.use(r.level(), actor, 0, B.stack("minecraft:firework_rocket", 5)), 5);
             }
             return null;
         });

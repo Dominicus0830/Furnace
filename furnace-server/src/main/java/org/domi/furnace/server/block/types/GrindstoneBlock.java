@@ -20,6 +20,6 @@ public class GrindstoneBlock extends FaceAttachedHorizontalDirectionalBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         player.openGrindstone(pos);
         player.awardStat("minecraft:interact_with_grindstone");
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 }

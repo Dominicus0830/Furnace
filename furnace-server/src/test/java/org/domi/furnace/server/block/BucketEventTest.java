@@ -115,7 +115,7 @@ class BucketEventTest {
 
         level.cancel = true;
         var r = use(level, u, hit);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, r);
+        assertEquals(InteractionResult.TRY_WITH_EMPTY_HAND, r);
         assertEquals("minecraft:water_bucket", ItemTools.itemName(u.hands[0]));
         assertEquals(B.defaultState("cauldron"), level.getBlockState(ABOVE));
 
@@ -132,7 +132,7 @@ class BucketEventTest {
                 "fill:" + ABOVE + ":minecraft:bucket>minecraft:water_bucket"), level.log);
     }
 
-    private static ItemInteractionResult use(Lvl level, User u, Hit hit) {
+    private static InteractionResult use(Lvl level, User u, Hit hit) {
         int state = level.getBlockState(hit.pos());
         return BlockBehaviors.at(level, hit.pos(), state).useItemOn(u.hands[0], state, level, hit.pos(), u, 0, hit);
     }
