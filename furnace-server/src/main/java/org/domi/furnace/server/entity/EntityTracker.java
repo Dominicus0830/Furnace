@@ -310,7 +310,7 @@ public final class EntityTracker {
         if (riders != lastPassengers && !riders.equals(lastPassengers)) {
             broadcast(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity));
             for (Rider r : lastPassengers) {   // 내린 플레이어는 연결이 지금 자리로 다시 맞춘다
-                if (r instanceof Player p && !riders.contains(p)) p.teleportTo(p.x(), p.y(), p.z());
+                if (r instanceof Player p && !riders.contains(p)) p.resyncPosition();
             }
         }
         lastPassengers = riders;

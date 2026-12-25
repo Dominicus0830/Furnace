@@ -14,7 +14,7 @@ de72822c8bc0	0505f83251e3	옮김	사람	block.BlockLevel
 70fb690360ea	5a8f91e36527	옮김	사람	block.BlockLevel#scheduleTick
 7e6f5f6707fc	170846caca03	옮김	사람	block.BlockLevel#scheduleTick
 b509b1859536	b221d9824aff	옮김	사람	block.BlockLevel#scheduleTick
-b02e53913130	f1b8495ecc14	옮김	이름	block.BlockPlacement#useItemOn
+b02e53913130	3c53e245a789	옮김	사람	block.BlockPlacement#useItemOn
 68acef70ef02	666bc0aaffe9	옮김	사람	block.BlockTicks
 060dafb46c63	54860c19d893	옮김	사람	block.BlockTicks#<init>
 4cf8cc89b56e	3070c89fcb51	옮김	이름	block.BlockTicks#<init>
@@ -131,7 +131,7 @@ c0e245d972af	2d7e44d0283c	옮김	사람	block.InteractionResult
 cf57d53b49ab	32d129566ef9	옮김	사람	block.InteractionResult
 f49a5fc71b21	9a31ebb2a15c	옮김	사람	block.InteractionResult
 caac9ddc030a	52ad375673e3	옮김	사람	block.ItemUse#openWrittenBook
-b222e6d60a8d	236fb9d71811	옮김	이름	block.ItemUse#useItem
+b222e6d60a8d	1d4115c790ce	옮김	사람	block.ItemUse#useItem
 700ae79fcf5b	d402b06e4c5a	옮김	사람	block.Shape
 c2db43ba3425	d93daedb376b	옮김	사람	block.SpawnLocation
 dadb4b600ac0	99ebcb04c11c	옮김	사람	block.SpawnLocation,world.RespawnFinder#worldSpawn
@@ -185,6 +185,7 @@ c165ed929c81	a8d2de3e0ce0	옮김	사람	entity.EntityStore
 b1551cb8e77f	8a29f21119f8	옮김	사람	entity.EntityTracker
 b91d746017ff	3fc89bb9f3ca	옮김	사람	entity.EntityTracker
 e35b16b5fd38	b09514bae125	옮김	사람	entity.EntityTracker
+abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
 4a50590abe71	09ff241438c6	옮김	사람	entity.Player#<init>
 2eba08c70d3f	29437455d495	옮김	사람	entity.Player#clientInput
@@ -793,6 +794,7 @@ f040e791f41e	5886b3462805	옮김	사람	world.gen.feature.decorator.BeehiveDecor
 7fe0cd42b217	b0373634a0ec	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
 9cd8aa6d8233	103d0e32b75c	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
 eb6555a48287	6fbe16773039	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+058d5e2a43cb	688904bf9094	옮김	사람	world.gen.feature.decorator.TreeDecorator
 68fecbb44f10	61188df51a47	옮김	사람	world.gen.feature.foliage.FoliagePlacer#tryPlaceLeaf
 0c9ba9d525bc	f74aaa72f751	옮김	사람	world.gen.pipeline.ChunkPipeline
 1e164eb49e5a	ed28f55a583b	옮김	사람	world.gen.pipeline.ChunkPipeline
@@ -919,14 +921,18 @@ e3dced6c9aac	fa7fe66068d2	옮김	사람	world.storage.LevelData
 83e0e88f8a14	a3bf6f58f517	옮김	사람	world.storage.WorldPreset
 9d8bfa41c211	7082133088cd	옮김	사람	world.storage.WorldPreset
 009c7a3e7405	973aaad8f4bb	표	사람	tables
+14625ff2753f	fd1541524c29	표	사람	tables
+2f58acb9b81e	1133780ed22d	표	사람	tables
 4b9288847356	43c464b57b70	표	사람	tables
 4d9f5ec56445	3b4e824b18b7	표	사람	tables
 671f7f6c1892	33cc57f0e868	표	사람	tables
 6a466081b6ec	a4ed3efab86f	표	사람	tables
+74c7e921a3c5	0391c2be71ae	표	사람	tables
 756c071be669	1c4441600643	표	사람	tables
 7a55d5680e21	ec5c5bd1b51e	표	사람	tables
 9b787090984c	6cda4fedf512	표	사람	tables
 9b987b367add	5812e4131a35	표	사람	tables
+bf209495cc31	a6837c35b031	표	사람	tables
 c6b162b180db	27cdcfa67ae3	표	사람	tables
 cc6c8174c7ec	5cf20734f250	표	사람	tables
 eafe73023a34	b7bbfab78c39	표	사람	tables

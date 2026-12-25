@@ -247,8 +247,8 @@ class RidingTest {
         assertNull(p.vehicle());
         assertFalse(p.sneaking());
         assertEquals(List.of(z), c.passengers());
-        assertEquals(1, teleports.size(), "내린 자리로 연결이 순간이동");
-        assertEquals(-60 + 0.7, teleports.get(0)[1], 1e-6);
+        assertTrue(teleports.isEmpty(), "내린 자리는 승객 목록을 알린 뒤에 추적기가 보낸다");
+        assertEquals(-60 + 0.7, p.y(), 1e-6);
         assertFalse(p.canRide(c), "다시 타기 기다림");
         for (int i = 0; i < 60; i++) p.tickRiding();
         assertTrue(p.canRide(c));
@@ -392,7 +392,7 @@ class RidingTest {
         rider.stopRiding();
         var sent = drain(ch);
         assertEquals(1, count(sent, org.domi.furnace.server.net.protocol.play.RemoveMobEffect.ID, 912));
-        assertArrayEquals(new int[0], passengersPacket(sent, 912), "내린 사람에게 먼저 빈 목록");
+        assertNull(passengersPacket(sent, 912), "빈 목록은 틱 끝에 region 이 모두에게 보낸다");
     }
 
     private static int count(List<ByteBuf> packets, int id, int entity) {

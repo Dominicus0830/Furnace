@@ -339,6 +339,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     jumping = false;
                     navigation.stop();
                     setTarget(null, TargetReason.FORGOT_TARGET, true);
+                    itemlessInteraction = true;   // SUCCESS.withoutItem(): 앉히기는 손에 든 것을 쓰지 않은 상호작용
                     return true;
                 }
                 return handled;

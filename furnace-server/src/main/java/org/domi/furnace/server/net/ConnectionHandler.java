@@ -2530,6 +2530,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.player = p;
         // 서버가 플레이어를 옮긴다(엔더 진주 등): 어느 스레드에서 불러도 IO 스레드에서 한다.
         p.teleporter(t -> runTeleport(ctx, () -> {
+            if (t.length == 0) { resyncPosition(ctx); return; }   // Player.resyncPosition: 내린 뒤 지금 자리
             if (t.length >= 11) { teleportPlayerFlagged(ctx, t); return; }   // Player.relativeCorrectTo·sendTeleport: 축별 상대 깃발
             if (t.length == 8) { teleportPlayerRelative(ctx, t[0], t[1], t[2], t[5], t[6], t[7]); return; }   // Player.teleportRelative
             if (t.length >= 5) { iyaw = (float) t[3]; ipitch = (float) t[4]; }
@@ -2578,6 +2579,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.loginTime = System.currentTimeMillis();   // Paper placeNewPlayer 첫 줄
         if (saved != null && saved.root() != null) {
             p.loadPlayHistory(saved.root());
+            p.loadEnteredNether(saved.root());
             p.seenCredits = saved.root().getBoolean("seenCredits");
             p.loadTags(saved.root());
             p.loadPersistentData(saved.root());
@@ -4111,9 +4113,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
             return;
         }
+        // 바닐라 handleInteract: 기능이 꺼진 아이템을 든 손은 상호작용도 공격(주 손)도 하지 않는다
+        final boolean handEnabled = org.domi.furnace.server.data.FeatureFlags.stackEnabled(
+                p.inventory().get(action == 1 || hand == 0 ? p.inventory().heldWindowSlot() : 45));
         Player tp = region.players().get(entityId);
         if (tp != null) {   // 다른 플레이어: 공격만(상호작용은 플레이어에게 할 것이 없다). 관전자는 공격 대신 시점이라 넘어간다
             boolean inReach = p.canInteractWithEntity(tp.boundingBox(), 3.0);
+            if (action == 1 && tp == p && inReach && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR) {   // Paper: 관전자의 자기 공격은 끊지 않는다
+                kickInvalidAttack(p);
+                return;
+            }
+            inReach &= handEnabled;
             if (action == 1 && inReach) {
                 // ServerPlayer.attack: 관전자는 때리지 않고 그 대상의 시점으로
                 if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { if (tp != p) region.setCamera(p, tp); }
@@ -4135,7 +4145,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (int k = 1; k <= 8 && e == null; k++) {
                 if (region.level().entities().get(entityId - k) instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
                     var part = dragon.partById(entityId);
-                    if (action == 1 && dragon.isAlive() && p.canInteractWithEntity(part.boundingBox(), 3.0)) region.attackDragonPart(p, part);
+                    if (action == 1 && handEnabled && dragon.isAlive() && p.canInteractWithEntity(part.boundingBox(), 3.0)) region.attackDragonPart(p, part);
                     return;
                 }
             }
@@ -4146,6 +4156,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (e == null || e.isRemoved()) return;
         if (!p.canInteractWithEntity(e.boundingBox(), 3.0)) return;
+        if (action == 1 && (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.ExperienceOrb
+                || e instanceof org.domi.furnace.server.entity.AbstractArrow arrow && !arrow.isAttackable())) {
+            kickInvalidAttack(p);
+            return;
+        }
+        if (!handEnabled) return;
         if (action != 1) {
             var ge = region.level().gameEvents();
             boolean go = action == 2 ? ge.playerInteractAtEntity(p, e, hand, heldBefore, hitX, hitY, hitZ) : ge.playerInteractEntity(p, e, hand, heldBefore);
@@ -4175,6 +4191,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (kept != after) p.inventory().set(slot, kept);
     }
 
+    /** 바닐라 handleInteract.onAttack: 때릴 수 없는 것(떨어진 아이템·경험치·박힌 화살·자기 자신)을 때렸다는 패킷은 끊는다. */
+    private static void kickInvalidAttack(Player p) {
+        p.kick(new Disconnect(Text.translatable("multiplayer.disconnect.invalid_entity_attacked")),
+                org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_ENTITY_ATTACKED);
+        log.warn("Player {} tried to attack an invalid entity", p.name());
+    }
+
     /** {@link #handleInteractEntity} 의 상호작용 몸통: 거리·플러그인 이벤트를 지난 뒤. */
     private void interactEntity(org.domi.furnace.server.world.Region region, Player p, org.domi.furnace.server.entity.Entity e, int action, int hand, float hitY,
             ItemStack heldBefore) {
@@ -4200,16 +4223,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob nameMob
                 && org.domi.furnace.server.entity.ItemEffects.nameTag(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), nameMob)) {
             // Mob.checkAndHandleImportantInteractions: 이름표가 끈·mobInteract 보다 먼저
+            interactedWith(p, heldBefore, e);
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob eggMob
                 && org.domi.furnace.server.entity.ItemEffects.spawnEggOffspring(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), eggMob)) {
             // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, 끈·mobInteract 보다 먼저 같은 종류 새끼를 낳는다
             interactedWith(p, heldBefore, e);
+            p.swing(hand, true);   // SUCCESS_SERVER
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
                 && leashMob.interactLeash(p, hand, heldBefore)) {
             // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저)
             interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.LeashFenceKnotEntity knot) {
-            if (action == 0) knot.interact(p, hand);
+            if (action == 0) {
+                knot.interact(p, hand);
+                interactedWith(p, heldBefore, e);
+            }
         } else if (e instanceof org.domi.furnace.server.entity.Boat boat) {
             if (action == 0 && boat.interact(p, hand)) interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.AbstractMinecart cart) {
@@ -4226,9 +4254,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (action == 0 && box.interact(p)) interactedWith(p, heldBefore, e);   // 서버 결과 CONSUME: 소비한 상호작용
         } else if (e instanceof org.domi.furnace.server.entity.ArmorStand stand) {
             if (action == 2) {
-                if (stand.interactAt(p, hitY, hand)) interactedWith(p, heldBefore, e);
+                if (stand.interactAt(p, hitY, hand)) {
+                    interactedWith(p, heldBefore, e);
+                    p.swing(hand, true);   // SUCCESS_SERVER
+                }
             } else if (action == 0) {   // Player.interactOn: Entity.interact 가 PASS 면 아이템의 interactLivingEntity(이름표)
-                org.domi.furnace.server.entity.ItemEffects.nameTag(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), stand);
+                if (org.domi.furnace.server.entity.ItemEffects.nameTag(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), stand)) interactedWith(p, heldBefore, e);
             }
         } else if (e instanceof org.domi.furnace.server.entity.WanderingTrader wt && action == 0) {
             // 바닐라 WanderingTrader.mobInteract: 거래가 있으면 거래 화면(레벨 1), 없으면 소비만. 주 손이면 대화 통계. 주민 스폰 알을 들면 넘긴다.
@@ -4242,7 +4273,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         } else if (e instanceof org.domi.furnace.server.entity.Mob mob && !(e instanceof org.domi.furnace.server.entity.Villager) && action == 0) {
             var inv = p.inventory();
-            if (mob.interact(p, hand, inv.get(hand == 0 ? inv.heldWindowSlot() : 45), region)) interactedWith(p, heldBefore, e);
+            if (mob.interact(p, hand, inv.get(hand == 0 ? inv.heldWindowSlot() : 45), region)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Villager vv && action == 0) {
             // 바닐라 Villager.mobInteract(웅크려도 같다): 아기·거래 없음은 불만 표시, 거래가 있으면 특별 가격을 갱신하고 거래 화면
             switch (vv.mobInteract(p, hand == 0, holdsVillagerSpawnEgg(p, hand))) {
@@ -6093,6 +6124,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         publishInput(p);
     }
 
+    /** 지금 자리로 보정한다. region 이 아직 처리하지 않은 텔레포트가 있으면 그 자리가 지금 자리다. */
+    private void resyncPosition(ChannelHandlerContext ctx) {
+        Player p = this.player;
+        if (p == null || p.isDisconnected()) return;
+        var queued = p.unappliedTeleport();
+        if (queued != null) teleportPlayer(ctx, queued.x(), queued.y(), queued.z());
+        else teleportPlayer(ctx, p.x(), p.y(), p.z());
+    }
+
     private void teleportPlayer(ChannelHandlerContext ctx, double x, double y, double z) {
         Player p = this.player;
         if (p == null || p.isDisconnected()) return;
@@ -6981,6 +7021,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         extra.putCompound("recipeBook", p.recipeBook().save());
         extra.putString("Dimension", p.dimension());   // 바닐라 ServerPlayer.addAdditionalSaveData — 지금 레벨
+        p.saveEnteredNether(extra);
         extra.putBoolean("seenCredits", p.seenCredits);
         p.saveTags(extra);
         p.savePersistentData(extra);

@@ -1,5 +1,6 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
 70b22ffb0705	6f3006945e26	옮김	사람	ServerCore#detectRateSpam
+1bcebf516793	cbd32324067e	옮김	사람	block.BlockPlacement#wasBlockPlacementAttempt
 f5eb4076dc04	4bbe2bfaba2a	옮김	이름	chat.ChatType#bind
 086da1670790	44ec973d682e	옮김	사람	command.ComponentUtils
 218f26cf68e1	5e9ca85018c5	옮김	사람	command.ComponentUtils
@@ -165,7 +166,6 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 0f8e8f890e12	eaa3a8919b0e	옮김	사람	net.ConnectionHandler
 19db360ceb3c	4729984f3cbf	옮김	사람	net.ConnectionHandler
 1aecb54f0d4e	20329dbfefda	옮김	사람	net.ConnectionHandler
-1bcebf516793	72f9da0f4f18	옮김	사람	net.ConnectionHandler
 203e387f49e9	79c22cfa3d34	옮김	사람	net.ConnectionHandler
 20d33380a80b	b921eb981e96	옮김	사람	net.ConnectionHandler
 2196fd1c9b88	4d25089b751f	옮김	사람	net.ConnectionHandler
@@ -188,10 +188,8 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 7259388384ed	fa430fb74a42	옮김	사람	net.ConnectionHandler
 764720414b9f	61fd0ff5c0c5	옮김	사람	net.ConnectionHandler
 7a7a371d122c	fd00b7f4f978	옮김	사람	net.ConnectionHandler
-7dadec706d3d	2a021f660ba3	옮김	사람	net.ConnectionHandler
 80ee6461177b	37b16affae7b	옮김	사람	net.ConnectionHandler
 8e8544841a9e	60e708856b68	옮김	사람	net.ConnectionHandler
-8ec833d37224	49d330cfa5b5	옮김	사람	net.ConnectionHandler
 9248db04f052	77b8d7b408f6	옮김	사람	net.ConnectionHandler
 938fb95122b4	e2791f83e3d7	옮김	사람	net.ConnectionHandler
 971968603160	c13a33fd5d11	옮김	사람	net.ConnectionHandler
@@ -206,13 +204,11 @@ b733998ede5f	53ef50380db9	옮김	사람	net.ConnectionHandler
 bac2db70e310	765d6487d606	옮김	사람	net.ConnectionHandler
 bf4b6572d757	d6b3d3340dbc	옮김	사람	net.ConnectionHandler
 c320d86a2cd5	5c72b4b7fb2c	옮김	사람	net.ConnectionHandler
-c3747d36dbce	9ae2376629f8	옮김	사람	net.ConnectionHandler
 c6a893d3bcfb	cd23be47fb28	옮김	사람	net.ConnectionHandler
 cb949cf42b65	78bdb216e676	옮김	사람	net.ConnectionHandler
 d1c5ea784d79	cc2e9ef3a07e	옮김	사람	net.ConnectionHandler
 d69e49028c7c	891a005eba58	옮김	사람	net.ConnectionHandler
 d76153255289	66977b34fb2e	옮김	사람	net.ConnectionHandler
-db91ec9dffb6	b4cc7b823048	옮김	사람	net.ConnectionHandler
 dc4d12c22e63	ffbfea7bae36	옮김	사람	net.ConnectionHandler
 dcdf46972420	233a9cb2f94e	옮김	사람	net.ConnectionHandler
 df169fc1e376	806364e3ed42	옮김	사람	net.ConnectionHandler
@@ -223,7 +219,12 @@ fa290f96eff4	d87704daa390	옮김	사람	net.ConnectionHandler
 fa70a6cb6093	d6e777c3c020	옮김	사람	net.ConnectionHandler
 faec57c6aa1e	1d6116a6c8a0	옮김	사람	net.ConnectionHandler
 5c7879a1a761	0b1b0b6af026	옮김	사람	net.ConnectionHandler#<init>
-cc95c4606ae2	519696b6faa5	옮김	주석	net.ConnectionHandler#handleUseItemOn
+64aefc34bb5c	3b9e40fb2cf3	옮김	사람	net.ConnectionHandler#handleBundleItemSelected
+db91ec9dffb6	bdd9a049bff3	옮김	사람	net.ConnectionHandler#handleInteractEntity
+c3747d36dbce	b947206e84a3	옮김	사람	net.ConnectionHandler#handleTeleportToEntity
+cc95c4606ae2	0c01ed751433	옮김	사람	net.ConnectionHandler#handleUseItemOn
+7dadec706d3d	eb4205d58815	옮김	사람	net.ConnectionHandler#interactEntity
+97049810cf09	f0dffdf127c6	옮김	사람	net.ConnectionHandler#onEnterPlay
 1c3258782ca7	75562c70eadd	옮김	사람	net.ConnectionHandler#teleportPlayerRelative
 4be00c1776a1	76f826f4f7fe	옮김	사람	net.ConnectionHandler#teleportPlayerRelative
 985d32eae05e	e7217e692ef1	옮김	주석	net.ConnectionHandler#teleportPlayerRelative
@@ -231,6 +232,7 @@ cc95c4606ae2	519696b6faa5	옮김	주석	net.ConnectionHandler#handleUseItemOn
 961a97d011c7	35cfbb27e882	옮김	사람	net.ConnectionHandler,ServerCore
 d221a236bc67	5d2e9d15a00b	옮김	사람	net.ConnectionHandler,ServerCore
 693503f35fa7	610db9c7ecd8	옮김	사람	net.ConnectionHandler,entity.PlayerMoveValidator#handle
+99b39057fb7e	d365b05750d6	옮김	사람	net.ConnectionHandler,world.Region
 42d1afd3b134	fcdad6458401	옮김	사람	net.KeepAliveState
 cd7b5f6c364b	8312aef5bc0f	옮김	사람	net.KeepAliveState
 d99d50b55fb9	37887c414e57	옮김	사람	net.KeepAliveState
@@ -387,6 +389,7 @@ c791333135d6	cbe3959b7e9d	옮김	사람	net.protocol.play.UpdateRecipes#<init>
 692d5897797e	6af8f4b0cd84	옮김	사람	recipe.RecipeBook
 764ddc92e75f	16272b2c5f86	옮김	사람	recipe.RecipeBook
 f9fabbdaac00	ea4a4405f42f	옮김	이름	recipe.RecipeBook
+8ec833d37224	5996a8dd6717	옮김	사람	world.Region#handleUseItem
 084071e3c992	e651f164c47f	표	사람	tables
 2fe72f2fab23	4c0a960ae14f	표	사람	tables
 2ff883787805	e9afd644645b	표	사람	tables
