@@ -62,7 +62,7 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
         Projectile proj = factory.create(cl, p[0], p[1], p[2], ev.item(), dir);
         if (shoots) proj.shoot(ev.vx(), ev.vy(), ev.vz(), power, uncertainty);   // ProjectileItem.shoot(…, power, uncertainty)
         proj.setDispenserSource(s.pos());   // Paper: 쏜 쪽 = 발사기 블록
-        cl.addFreshEntity(proj);
+        if (cl.addFreshEntity(proj)) proj.applyOnProjectileSpawned(ev.item());
         return stack.withCount(stack.count() - 1);
     }
 

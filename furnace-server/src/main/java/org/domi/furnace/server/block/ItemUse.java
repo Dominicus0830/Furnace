@@ -356,6 +356,7 @@ public final class ItemUse {
         if (n.equals("minecraft:wind_charge")) {
             throwSound(cl, player, "entity.wind_charge.throw", "neutral");
         }
+        proj.applyOnProjectileSpawned(stack);
         player.awardStat("minecraft:used:" + n);
         if (!consume && !player.isCreative()) player.resyncHands();   // 소모하지 않으면 클라이언트가 줄인 손 아이템을 되돌린다
         return player.isCreative() || !consume ? InteractionResult.SUCCESS : InteractionResult.SUCCESS.heldItemTransformedTo(stack.withCount(stack.count() - 1));
@@ -920,6 +921,7 @@ public final class ItemUse {
             player.resyncHands();
             return InteractionResult.SUCCESS;
         }
+        rocket.applyOnProjectileSpawned(stack);
         player.awardStat("minecraft:used:minecraft:firework_rocket");
         if (!boost.consume() || player.isCreative()) {
             if (!boost.consume() && !player.isCreative()) player.resyncHands();
@@ -951,6 +953,7 @@ public final class ItemUse {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
+        rocket.applyOnProjectileSpawned(stack);
         if (consume) {
             if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         } else if (!player.isCreative()) player.resyncHands();
