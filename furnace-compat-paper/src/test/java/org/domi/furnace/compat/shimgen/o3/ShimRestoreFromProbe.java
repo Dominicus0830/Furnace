@@ -221,7 +221,7 @@ public final class ShimRestoreFromProbe {
             from.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).setBaseValue(30);
             from.setFoodLevel(11);
             from.setSaturation(3);
-            from.setExhaustion(1.5F);
+            from.exhaustionLevel = 1.5F;
             from.setLevel(12);
             from.setExp(0.5F);
             from.setTotalExperience(345);

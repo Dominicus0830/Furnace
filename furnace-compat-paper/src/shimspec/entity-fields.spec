@@ -30,7 +30,6 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   soundEvent => org.domi.furnace.compat.nms.NmsEntityCommonFields.soundEvent read=owner write
   shakeTime:I => server read=owner write
   lastState => org.domi.furnace.compat.nms.NmsEntityFields.abstractArrowLastState read=owner write
-# TODO(1.21.3 shim)   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
   pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
   firedFromWeapon => org.domi.furnace.compat.nms.NmsEntityFields.firedFromWeapon read=owner write
@@ -63,9 +62,8 @@ class net.minecraft.world.entity.animal.AbstractSchoolingFish  owner=org.domi.fu
   schoolSize:I => server read=owner write
   leader => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractSchoolingFishLeader read=owner write
 class net.minecraft.world.entity.vehicle.MinecartFurnace  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# TODO(1.21.3 shim)   zPush:D => server read=owner write
   fuel:I => server read=owner write
-# TODO(1.21.3 shim)   xPush:D => server read=owner write
+  push => org.domi.furnace.compat.nms.NmsEntityFields.minecartFurnacePush read=owner write   # 서버는 x·z 두 수로 든다
 class net.minecraft.world.entity.projectile.ThrownTrident  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   dealtDamage:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -319,9 +317,7 @@ class net.minecraft.world.entity.animal.Squid  owner=org.domi.furnace.compat.nms
   rotateSpeed:F => server read=owner write
   speed:F => server read=owner write
   tentacleSpeed:F => server read=owner write
-# TODO(1.21.3 shim)   tx:F => server read=owner write
-# TODO(1.21.3 shim)   ty:F => server read=owner write
-# TODO(1.21.3 shim)   tz:F => server read=owner write
+  movementVector => org.domi.furnace.compat.nms.NmsEntityFields.squidMovementVector read=owner write   # 서버는 tx·ty·tz
 class net.minecraft.world.entity.LightningBolt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   hitEntities => org.domi.furnace.compat.nms.NmsMobValueFields.hitEntities read=owner
   isEffect => org.domi.furnace.compat.nms.NmsMobValueFields.isEffect read=owner write
@@ -379,7 +375,7 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   tail3:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonTail3 read=owner
   wing1:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing1 read=owner
   wing2:Lnet/minecraft/world/entity/boss/EnderDragonPart; => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonWing2 read=owner
-# TODO(1.21.3 shim)   positions:[[D => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonPositions read=owner   # 서버 배열 그 자체
+  flightHistory => org.domi.furnace.compat.nms.NmsDragonFlight.of read=owner   # 서버 비행 기록의 보기
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.ofDragon read=owner write
   # 길 노드와 벽: 서버 드래곤의 같은 메서드
   findClosestNode()I -> @hand write
@@ -390,7 +386,6 @@ class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.fu
   flapTime:F => server read=owner write
   inWall:Z => server read=owner write
   oFlapTime:F => server read=owner write
-# TODO(1.21.3 shim)   posPointer:I => server read=owner write
   yRotA => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonYRotA read=owner write
   sittingDamageReceived => org.domi.furnace.compat.nms.NmsEntityFields.enderDragonSittingDamageReceived read=owner write
   fightOrigin => org.domi.furnace.compat.nms.NmsEntityServerFields.enderDragonFightOrigin read=owner write
@@ -584,15 +579,8 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   flyingX => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingX read=owner write
   flyingY => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingY read=owner write
   flyingZ => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingZ read=owner write
-# TODO(1.21.3 shim)   targetDeltaMovement => org.domi.furnace.compat.nms.NmsPaperEntityValues.abstractMinecartTargetDeltaMovement read=owner write
-  maxSpeed => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartMaxSpeed read=owner write
+  maxSpeed:Ljava/lang/Double; => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartMaxSpeed read=owner write
   slowWhenEmpty => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartSlowWhenEmpty read=owner write
-# TODO(1.21.3 shim)   lerpSteps:I => client
-# TODO(1.21.3 shim)   lerpX:D => client
-# TODO(1.21.3 shim)   lerpY:D => client
-# TODO(1.21.3 shim)   lerpZ:D => client
-# TODO(1.21.3 shim)   lerpYRot:D => client
-# TODO(1.21.3 shim)   lerpXRot:D => client
 class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ID_COMMAND_NAME = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.vehicle.MinecartCommandBlock.class, "DATA_ID_COMMAND_NAME")
@@ -951,3 +939,11 @@ class net.minecraft.world.entity.Interaction  owner=org.domi.furnace.compat.nms.
 class net.minecraft.world.entity.animal.ShoulderRidingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   rideCooldownCounter:I => org.domi.furnace.compat.nms.NmsMobValueFields.rideCooldownCounter read=owner write
 ref net.minecraft.world.entity.Interaction$PlayerAction
+# 드래곤 비행 기록(NmsDragonFlight 의 상위)
+ref net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory
+  LENGTH
+  <init>
+  copyFrom
+  record
+  get(I)Lnet/minecraft/world/entity/boss/enderdragon/DragonFlightHistory$Sample;
+ref net.minecraft.world.entity.boss.enderdragon.DragonFlightHistory$Sample

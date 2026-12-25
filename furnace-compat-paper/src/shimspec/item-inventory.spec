@@ -8,11 +8,9 @@ class net.minecraft.world.food.FoodData
   saturationLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.saturationLevel port write
   exhaustionLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.exhaustionLevel port write
   tickTimer:I => org.domi.furnace.compat.nms.NmsFoodFields.tickTimer port write
-# TODO(1.21.3 shim)   lastFoodLevel:I => org.domi.furnace.compat.nms.NmsFoodFields.lastFoodLevel port write
   saturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.saturatedRegenRate port write
   unsaturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.unsaturatedRegenRate port write
   starvationRate:I => org.domi.furnace.compat.nms.NmsFoodFields.starvationRate port write
-# TODO(1.21.3 shim)   entityhuman => org.domi.furnace.compat.nms.NmsFoodFields.entityhuman port
 class net.minecraft.world.inventory.Slot
 class net.minecraft.world.inventory.MenuType
   requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure
@@ -70,24 +68,13 @@ class net.minecraft.world.item.MobBucketItem
 ref net.minecraft.world.item.AnimalArmorItem$BodyType
   EQUESTRIAN
   CANINE
-# TODO(1.21.3 shim) ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
-# TODO(1.21.3 shim)   RIDEABLE
-# TODO(1.21.3 shim)   CHEST
-# TODO(1.21.3 shim)   FURNACE
-# TODO(1.21.3 shim)   TNT
-# TODO(1.21.3 shim)   SPAWNER
-# TODO(1.21.3 shim)   HOPPER
-# TODO(1.21.3 shim)   COMMAND_BLOCK
 class net.minecraft.world.item.AnimalArmorItem
   bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
-# TODO(1.21.3 shim)   textureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorTexture pure
-# TODO(1.21.3 shim)   overlayTextureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorOverlayTexture pure
 class net.minecraft.world.item.BoatItem
-# TODO(1.21.3 shim)   hasChest:Z => NmsItemFields.boatHasChest pure
+  entityType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.boatType pure
 class net.minecraft.world.item.SmithingTemplateItem
   appliesTo:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.appliesTo pure
   ingredients:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.ingredients pure
-# TODO(1.21.3 shim)   upgradeDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.upgradeDescription pure
   baseSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotDescription pure
   additionsSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionsSlotDescription pure
   baseSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotIcons pure
@@ -101,7 +88,6 @@ class net.minecraft.world.item.MinecartItem
 class net.minecraft.world.item.SolidBucketItem
   placeSound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.solidBucketSound pure
 class net.minecraft.world.item.ArmorItem
-# TODO(1.21.3 shim) ref net.minecraft.world.item.Tier
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
 

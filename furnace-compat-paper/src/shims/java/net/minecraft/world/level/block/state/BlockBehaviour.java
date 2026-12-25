@@ -16,12 +16,12 @@ class BlockBehaviour {
     public BlockBehaviour() {}
 
     /**
-     * 바닐라 getLootTable: 드롭 표 열쇠. 바닐라는 drops 가 비었으면 blocks/<이름> 으로 채워 두는데, 그 값과 noLootTable·dropsLike 결과는
+     * 바닐라 getLootTable: 드롭 표 열쇠(noLootTable 은 빈 값). 바닐라는 drops 가 비었으면 blocks/<이름> 으로 채워 두는데, 그 값과 noLootTable·dropsLike 결과는
      * 서버 블록 표의 드롭 표(drops 필드 리다이렉트)와 같다 — 그 값을 그대로 돌려준다.
      */
-    @SuppressWarnings("unchecked")
-    public final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getLootTable() {
-        return (net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>) org.domi.furnace.compat.nms.NmsBlockFields.drops(this);
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public final java.util.Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getLootTable() {
+        return (java.util.Optional) org.domi.furnace.compat.nms.NmsBlockFields.drops(this);
     }
 
     /** 블록 상태의 바탕. 값은 같은 블록의 상태 표에서 찾는다. */
@@ -55,7 +55,12 @@ class BlockBehaviour {
         { spawnTerrainParticles = false; }
         protected boolean shapeExceedsCube;
         private boolean isConditionallyFullOpaque;
-        private int opacityIfCached;
+        private int lightBlock;
+        private boolean solidRender;
+        private boolean propagatesSkylightDown;
+        private boolean emptyConstantCollisionShape;
+        private net.minecraft.world.phys.shapes.VoxelShape occlusionShape;
+        private net.minecraft.world.phys.shapes.VoxelShape[] occlusionShapesByFace;
         private boolean emptyCollisionShape;
 
         /** Paper: createCraftBlockData 가 처음 부를 때 채우는 BlockData 캐시(진짜 필드 — Paper 몸통이 그대로 읽고 쓴다). */
@@ -162,8 +167,8 @@ class BlockBehaviour {
 
         private int flagBits() { return org.domi.furnace.compat.nms.NmsBlockStates.table().flags()[furnaceStateId]; }
 
-        /** 바닐라 캐시값: 빛이 지나갈 때 줄어드는 정도(꽉 찬 가림 15, 하늘빛 통과 0, 아니면 1 …). 위치·세계는 보지 않는다(바닐라도 캐시). */
-        public int getLightBlock(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        /** 바닐라 캐시값: 빛이 지나갈 때 줄어드는 정도(꽉 찬 가림 15, 하늘빛 통과 0, 아니면 1 …). 1.21.2 부터 위치·세계를 받지 않는다. */
+        public int getLightBlock() {
             return org.domi.furnace.compat.nms.NmsBlockStates.table().lightBlock()[furnaceStateId];
         }
 
@@ -177,8 +182,9 @@ class BlockBehaviour {
         private net.minecraft.world.phys.shapes.VoxelShape collisionShape;   // 캐시 있는 상태만, 처음 물을 때 채운다(경합해도 값이 같다)
         private int sturdyBits = -1;   // 캐시 있는 상태만, 바닐라 Cache.faceSturdy(-1 = 아직 모름)
 
-        private byte skylightDown;   // 0 = 아직 모름, 1 = 거짓, 2 = 참(캐시 있는 상태만 — 바닐라 Cache.propagatesSkylightDown)
-        private net.minecraft.world.phys.shapes.VoxelShape[] occlusionFaces;   // 캐시 있고 가릴 수 있는 상태만(바닐라 Cache.occlusionShapes)
+        private byte skylightDown;   // 0 = 아직 모름, 1 = 거짓, 2 = 참
+        private net.minecraft.world.phys.shapes.VoxelShape occlusion;   // 처음 물을 때 채운다(경합해도 값이 같다)
+        private net.minecraft.world.phys.shapes.VoxelShape[] occlusionFaces;
 
         /** Paper(Moonrise): {@code cache != null} — 캐시는 동적 모양이 아닌 블록의 상태에만 있다. */
         public final boolean moonrise$hasCache() { return furnaceCached(); }
@@ -198,44 +204,36 @@ class BlockBehaviour {
         /** Paper(Moonrise): 충돌 모양이 한 칸을 다 가리는가(캐시 있는 상태만 참일 수 있다). 바닐라 상태에서는 꽉 찬 모양과 같은 뜻이다(모두 견줌). */
         public final boolean moonrise$occludesFullBlock() { return furnaceCached() && isCollisionShapeFullBlock(null, null); }
 
-        /**
-         * Paper(Moonrise): 어디서 누가 물어도 같은 충돌 모양. 캐시 없는 상태(모양이 자리에 달렸다)와 액체(위에 선 엔티티를 보고 정한다)는 null —
-         * 바닐라 상태를 모두 물어 확인했다(캐시 있는 26,505개 중 액체 32개만 null, 나머지는 캐시 모양과 같다).
-         */
-        public final net.minecraft.world.phys.shapes.VoxelShape moonrise$getConstantCollisionShape() {
-            return furnaceCached() && !(getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) ? getCollisionShape(null, null) : null;
+        /** Paper(Moonrise): 어디서 누가 물어도 같은 충돌 모양 — 1.21.3 은 캐시 있는 공기만 빈 모양이고 나머지는 null 이다. */
+        public final net.minecraft.world.phys.shapes.VoxelShape moonrise$getConstantContextCollisionShape() {
+            return furnaceCached() && isAir() ? net.minecraft.world.phys.shapes.Shapes.empty() : null;
         }
 
-        /** Paper(Moonrise): 위 모양이 상자 하나면 그 상자. */
-        public final net.minecraft.world.phys.AABB moonrise$getConstantCollisionAABB() {
-            var s = moonrise$getConstantCollisionShape();
-            if (s == null) return null;
-            double[] b = s.furnaceBoxes();
-            return b.length == 6 ? new net.minecraft.world.phys.AABB(b[0], b[1], b[2], b[3], b[4], b[5]) : null;
-        }
+        /** Paper(Moonrise): 위 모양이 있고 비었는가. */
+        public final boolean moonrise$emptyContextCollisionShape() { return furnaceCached() && isAir(); }
 
-        /** 바닐라: 캐시 있으면 빈 세계(EmptyBlockGetter·ZERO)에서 블록에 한 번 물은 값, 없으면 그 칸에 묻는다. */
-        public boolean propagatesSkylightDown(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
-            if (!furnaceCached()) return org.domi.furnace.compat.nms.NmsBlockStateCache.propagatesSkylightDownAt(asState(), level, pos);
+        /** 바닐라 initCache 값: 블록에 한 번 물은 값(위치·세계를 보지 않는다). */
+        public boolean propagatesSkylightDown() {
             byte b = skylightDown;
             if (b == 0) skylightDown = b = org.domi.furnace.compat.nms.NmsBlockStateCache.propagatesSkylightDown(asState()) ? (byte) 2 : (byte) 1;
             return b == 2;
         }
 
-        /** 바닐라 getOcclusionShape(level, pos): 블록에 묻는다(기본은 getShape). */
-        public net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
-            return org.domi.furnace.compat.nms.NmsBlockStateCache.occlusionShapeAt(asState(), level, pos);
+        /** 바닐라 initCache 값: 가릴 수 있으면 블록의 가림 모양(기본은 빈 세계 getShape), 아니면 빈 모양. */
+        public net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape() {
+            var v = occlusion;
+            if (v == null) occlusion = v = canOcclude() ? org.domi.furnace.compat.nms.NmsBlockStateCache.occlusionShape(asState()) : net.minecraft.world.phys.shapes.Shapes.empty();
+            return v;
         }
 
-        /** 바닐라: 캐시 occlusionShapes 가 있으면(캐시 있고 canOcclude) 그 면 모양, 아니면 그 칸 가림 모양의 면. */
-        public net.minecraft.world.phys.shapes.VoxelShape getFaceOcclusionShape(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
-                                                                                net.minecraft.core.Direction direction) {
-            if (furnaceCached() && canOcclude()) {
-                var faces = occlusionFaces;
-                if (faces == null) occlusionFaces = faces = org.domi.furnace.compat.nms.NmsBlockStateCache.occlusionFaces(asState());
-                return faces[direction.ordinal()];
-            }
-            return org.domi.furnace.compat.nms.NmsBlockStateCache.faceOf(getOcclusionShape(level, pos), direction);
+        /** 바닐라 initCache 값: 가림 모양의 그 면. */
+        public net.minecraft.world.phys.shapes.VoxelShape getFaceOcclusionShape(net.minecraft.core.Direction direction) { return furnaceOcclusionFaces()[direction.ordinal()]; }
+
+        /** 호환 모듈 전용: 가림 모양의 여섯 면(바닐라 occlusionShapesByFace, Direction 서수 순). */
+        public net.minecraft.world.phys.shapes.VoxelShape[] furnaceOcclusionFaces() {
+            var faces = occlusionFaces;
+            if (faces == null) occlusionFaces = faces = org.domi.furnace.compat.nms.NmsBlockStateCache.faces(getOcclusionShape());
+            return faces;
         }
 
         /** 바닐라: 힘줌 속성이나 충돌 모양 크기로 정해진 legacySolid(서버 상태 표의 같은 값). */
@@ -296,7 +294,7 @@ class BlockBehaviour {
         public boolean canOcclude() { return (flagBits() & org.domi.furnace.api.internal.BlockStateInternals.CAN_OCCLUDE) != 0; }
 
         /** 바닐라 캐시 solidRender: 가리는 블록이고 가림 모양이 꽉 참. */
-        public boolean isSolidRender(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        public boolean isSolidRender() {
             return (flagBits() & org.domi.furnace.api.internal.BlockStateInternals.SOLID_RENDER) != 0;
         }
 

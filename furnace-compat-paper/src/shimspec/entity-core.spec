@@ -180,8 +180,6 @@ class net.minecraft.world.entity.player.Inventory
   INVENTORY_SIZE = @hand
   SLOT_OFFHAND = @hand
   NOT_FOUND_INDEX = @hand
-# TODO(1.21.3 shim)   ALL_ARMOR_SLOTS = @hand
-# TODO(1.21.3 shim)   HELMET_SLOT_ONLY = @hand
   items = @hand
   armor = @hand
   offhand = @hand

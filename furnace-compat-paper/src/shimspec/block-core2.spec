@@ -7,7 +7,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   jumpFactor:F => NmsBlockFields.jumpFactor pure
   dynamicShape:Z => NmsBlockFields.dynamicShape pure
   isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure
-# TODO(1.21.3 shim)   drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
+  drops:Ljava/util/Optional; => NmsBlockFields.drops pure
   soundType:Lnet/minecraft/world/level/block/SoundType; => NmsBlockFields.soundType pure   # 블록 속성의 sound(서버 블록 소리 표 → 바닐라 상수)
   properties:Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; => NmsBlockFields.properties pure   # 블록 속성 묶음(서버 블록 표로 다시 짠 Properties)
   requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsBlockFields.requiredFeatures pure   # 블록 속성의 requiredFeatures
@@ -24,7 +24,12 @@ class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   spawnTerrainParticles:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.spawnTerrainParticles pure
   shapeExceedsCube:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube pure
   isConditionallyFullOpaque:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.isConditionallyFullOpaque pure
-# TODO(1.21.3 shim)   opacityIfCached:I => org.domi.furnace.compat.nms.NmsBlockStateFields.opacityIfCached pure
+  lightBlock:I => org.domi.furnace.compat.nms.NmsBlockStateFields.lightBlock pure
+  solidRender:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.solidRender pure
+  propagatesSkylightDown:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.propagatesSkylightDown pure
+  occlusionShape:Lnet/minecraft/world/phys/shapes/VoxelShape; => org.domi.furnace.compat.nms.NmsBlockStateFields.occlusionShape pure
+  occlusionShapesByFace:[Lnet/minecraft/world/phys/shapes/VoxelShape; => org.domi.furnace.compat.nms.NmsBlockStateFields.occlusionShapesByFace pure
+  emptyConstantCollisionShape:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.emptyConstantCollisionShape pure
   emptyCollisionShape:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.emptyCollisionShape pure
 class net.minecraft.world.level.block.state.BlockState
 

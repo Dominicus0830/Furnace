@@ -448,4 +448,7 @@ public final class Mth {
         float f = axis.dot(source.x, source.y, source.z);
         return result.set(axis.x * f, axis.y * f, axis.z * f, source.w).normalize();
     }
+
+    /** 바닐라 easeInOutSine: 처음과 끝이 느린 이징. */
+    public static float easeInOutSine(float t) { return -(cos((float) Math.PI * t) - 1.0F) / 2.0F; }
 }

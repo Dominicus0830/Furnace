@@ -30,7 +30,7 @@ class net.minecraft.server.MinecraftServer
   customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp port write
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections port write
-# TODO(1.21.3 shim)   profiler:Lnet/minecraft/util/profiling/ProfilerFiller; => org.domi.furnace.compat.nms.NmsServerFields.profiler pure
+  fuelValues:Lnet/minecraft/world/level/block/entity/FuelValues; => org.domi.furnace.compat.nms.NmsServerFields.fuelValues pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   functionManager:Lnet/minecraft/server/ServerFunctionManager; => org.domi.furnace.compat.nms.NmsFunctions.functionManager pure
@@ -268,7 +268,6 @@ class net.minecraft.util.TaskChainer
 ref net.minecraft.server.ReloadableServerRegistries
 ref net.minecraft.server.ReloadableServerRegistries$Holder
   <init>
-# TODO(1.21.3 shim)   get
   lookup
   getKeys
   getLootTable
@@ -334,3 +333,8 @@ ref net.minecraft.util.profiling.ResultField
 ref net.minecraft.util.profiling.EmptyProfileResults
   EMPTY
 ref net.minecraft.server.network.ServerTextFilter
+# 프로파일러(1.21.2 부터 서버 필드 대신 정적 get, 2026-12-25)
+class net.minecraft.util.profiling.Profiler
+  get -> @hand read=any
+ref net.minecraft.world.level.block.entity.FuelValues
+  vanillaBurnTimes(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/world/flag/FeatureFlagSet;)Lnet/minecraft/world/level/block/entity/FuelValues;

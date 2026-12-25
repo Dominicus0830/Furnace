@@ -168,7 +168,7 @@ class NmsFaweSurfaceTest {
             int id = Integer.parseInt(c[0]);
             BlockState s = Block.stateById(id);
             Block b = s.getBlock();
-            String mine = id + "\t" + s.getLightBlock(g, z) + "\t" + bit(s.isSolidRender(g, z)) + "\t" + bit(s.canOcclude()) + "\t"
+            String mine = id + "\t" + s.getLightBlock() + "\t" + bit(s.isSolidRender()) + "\t" + bit(s.canOcclude()) + "\t"
                     + bit(Block.isShapeFullBlock(s.getShape(g, z))) + "\t" + bit(s.isSignalSource()) + "\t" + s.getLightEmission() + "\t"
                     + s.getPistonPushReaction().name() + "\t" + bit(s.blocksMotion()) + "\t" + bit(s.canBeReplaced()) + "\t" + bit(s.getFluidState().is(Fluids.EMPTY)) + "\t"
                     + s.destroySpeed + "\t" + b.getExplosionResistance() + "\t" + b.getFriction() + "\t" + b.defaultMapColor().col + "\t"

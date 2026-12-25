@@ -54,11 +54,11 @@ public final class NmsBlockFields {
         return (BlockBehaviour.OffsetFunction) NmsBlockBehaviourProperties.field(properties(self.getBlock()), "offsetFunction");
     }
 
-    /** 바닐라 BlockBehaviour.drops: 드롭 표 열쇠(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty = BuiltInLootTables.EMPTY). */
-    public static net.minecraft.resources.ResourceKey<?> drops(BlockBehaviour self) {
+    /** 바닐라 BlockBehaviour.drops: 드롭 표 열쇠(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty 라 빈 값). */
+    public static java.util.Optional<net.minecraft.resources.ResourceKey<?>> drops(BlockBehaviour self) {
         String id = NmsBlockStates.bridge().blockLootTable(stateId(self));
         if (id == null) throw new IllegalStateException("no loot table for " + self);
-        return lootTable(id);
+        return id.equals("minecraft:empty") ? java.util.Optional.empty() : java.util.Optional.of(lootTable(id));
     }
 
     /** 전리품 표 열쇠. Registries.LOOT_TABLE 은 껍데기 멤버라 손 코드가 이름으로 못 부른다 — 열쇠는 내부 표로 같은 객체가 된다. */

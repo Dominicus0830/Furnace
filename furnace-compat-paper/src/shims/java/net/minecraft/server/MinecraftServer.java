@@ -398,12 +398,9 @@ class MinecraftServer {
         return c;
     }
 
-    /**
-     * 바닐라 getProfiler: /perf 기록 중이 아니면 비활성 프로파일러(Paper 기본), 기록 중이면 플러그인이 push 한 구간을 서버 /perf 보고서
-     * (server/plugin-profiling.txt)에 넣는 프로파일러 — Paper 는 기록 중 ActiveProfiler 를 주어 그 구간이 보고서에 들어간다.
-     */
-    public net.minecraft.util.profiling.ProfilerFiller getProfiler() {
-        return isRecordingMetrics() ? org.domi.furnace.compat.nms.NmsPerfProfiler.INSTANCE : net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+    /** 바닐라 fuelValues: 연료 표. 데이터팩을 다시 읽으면 바뀌는 태그로 짜므로 물을 때마다 지금 태그로 짠다(바닐라는 다시 읽을 때 한 번 짠다 — 값은 같다). */
+    public net.minecraft.world.level.block.entity.FuelValues fuelValues() {
+        return net.minecraft.world.level.block.entity.FuelValues.vanillaBurnTimes(registryAccess(), overworld().enabledFeatures());
     }
 
     /** 바닐라 isTimeProfilerRunning: /debug start 가 요청됐거나 진행 중인가. */

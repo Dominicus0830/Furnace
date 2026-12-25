@@ -69,8 +69,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   getX() -> @hand read=snapshot
   getY() -> @hand read=snapshot
   getZ() -> @hand read=snapshot
-# TODO(1.21.3 shim)   getYRot -> @hand read=snapshot
-# TODO(1.21.3 shim)   getXRot -> @hand read=snapshot
+  getYRot()F -> @hand read=snapshot
+  getXRot()F -> @hand read=snapshot
   getYHeadRot -> @hand read=snapshot
   getBukkitYaw -> @hand read=snapshot
   position() -> @hand read=snapshot
@@ -93,7 +93,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   isCrouching -> @hand read=owner
   isSwimming -> @hand read=owner
   isInvisible -> @hand read=owner
-# TODO(1.21.3 shim)   hasPermissions -> @hand read=owner
   getKnownMovement -> @hand read=owner
   getBbWidth -> @hand read=owner
   getBbHeight -> @hand read=owner
@@ -183,7 +182,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   tickCount:I => server read=owner write
   # 순간이동하면 속도를 지우는 Paper 규칙의 스위치(12-22)
   preserveMotion => org.domi.furnace.compat.nms.NmsEntityServerFields.entityPreserveMotion read=owner write
-# TODO(1.21.3 shim)   noCulling:Z => org.domi.furnace.compat.nms.NmsEntityFields.noCulling read=any write
   verticalCollision:Z => server read=owner write
   xRotO:F => server read=owner write
   xo:D => server read=owner write
@@ -201,7 +199,6 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   lastDamageCancelled:Z => org.domi.furnace.compat.nms.NmsEntityServerFields.entityLastDamageCancelled read=owner write
   persistentInvisibility => org.domi.furnace.compat.nms.NmsEntityServerFields.entityPersistentInvisibility read=owner write
   verticalCollisionBelow => org.domi.furnace.compat.nms.NmsEntityServerFields.entityVerticalCollisionBelow read=owner write
-# TODO(1.21.3 shim)   walkDist => org.domi.furnace.compat.nms.NmsEntityServerFields.entityWalkDist read=owner write
   wasOnFire => org.domi.furnace.compat.nms.NmsEntityServerFields.entityWasOnFire read=owner write
   hasVisualFire => org.domi.furnace.compat.nms.NmsEntityServerFields.entityHasVisualFire read=owner write
   freezeLocked => org.domi.furnace.compat.nms.NmsEntityServerFields.entityFreezeLocked read=owner write
@@ -431,7 +428,6 @@ class net.minecraft.world.entity.EquipmentSlot
   getType -> @hand pure
   getIndex()I -> @hand pure
   getIndex(I)I -> @hand pure
-# TODO(1.21.3 shim)   getFilterFlag -> @hand pure
   getName -> @hand pure
   getSerializedName -> @hand pure
   isArmor -> @hand pure

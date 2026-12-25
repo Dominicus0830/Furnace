@@ -243,10 +243,6 @@ public final class NmsEntityServerFields {
 
     public static void entityVerticalCollisionBelow(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#verticalCollisionBelow", value); }
 
-    public static float entityWalkDist(net.minecraft.world.entity.Entity self) { return (Float) NmsEntityFields.named(self, "Entity#walkDist"); }
-
-    public static void entityWalkDist(net.minecraft.world.entity.Entity self, float value) { NmsEntityFields.setNamed(self, "Entity#walkDist", value); }
-
     public static boolean entityWasOnFire(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#wasOnFire"); }
 
     public static void entityWasOnFire(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#wasOnFire", value); }

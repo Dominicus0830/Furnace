@@ -71,8 +71,10 @@ class net.minecraft.world.level.chunk.status.ChunkDependencies
 class net.minecraft.world.level.chunk.status.ChunkStatus
 class net.minecraft.world.level.chunk.status.ChunkStep
 class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
-# TODO(1.21.3 shim) class net.minecraft.world.level.chunk.storage.ChunkSerializer
-# TODO(1.21.3 shim)   write -> @hand read=any
+# 로드된 청크의 직렬화(Dynmap 류 copyOf(...).write()) — copyOf 는 연결 줄(5-level-chunk-storage.links)이 서버 저장 꼴로 만들고 나머지는 Paper 몸통
+ref net.minecraft.world.level.levelgen.blending.BlendingData$Packed
+ref net.minecraft.world.level.chunk.storage.SerializableChunkData
+  parse
 class net.minecraft.world.level.chunk.storage.RegionFileVersion
 class net.minecraft.world.level.entity.EntityAccess
 class net.minecraft.world.level.entity.LevelEntityGetter

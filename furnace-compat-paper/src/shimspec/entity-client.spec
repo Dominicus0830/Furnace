@@ -46,7 +46,10 @@ class net.minecraft.world.entity.monster.Illusioner  owner=org.domi.furnace.comp
   clientSideIllusionTicks:I => client
   clientSideIllusionOffsets => client = org.domi.furnace.compat.nms.NmsMobGoalFields.illusionOffsets()
 class net.minecraft.world.entity.animal.axolotl.Axolotl  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# TODO(1.21.3 shim)   modelRotationValues => client = new java.util.HashMap<>()
+  playingDeadAnimator => client = new net.minecraft.util.BinaryAnimator(10, net.minecraft.util.Mth::easeInOutSine)
+  inWaterAnimator => client = new net.minecraft.util.BinaryAnimator(10, net.minecraft.util.Mth::easeInOutSine)
+  onGroundAnimator => client = new net.minecraft.util.BinaryAnimator(10, net.minecraft.util.Mth::easeInOutSine)
+  movingAnimator => client = new net.minecraft.util.BinaryAnimator(10, net.minecraft.util.Mth::easeInOutSine)
 class net.minecraft.world.entity.npc.WanderingTrader  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   wanderTarget => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderWanderTarget read=owner write
   canDrinkMilk => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderCanDrinkMilk read=owner write
@@ -56,3 +59,7 @@ class net.minecraft.world.entity.animal.Ocelot  owner=org.domi.furnace.compat.nm
   ocelotAvoidPlayersGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.ocelotAvoidPlayersGoal read=owner write
 class net.minecraft.world.entity.monster.Silverfish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   friendsGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.silverfishFriendsGoal read=owner write
+ref net.minecraft.util.BinaryAnimator
+  <init>(ILnet/minecraft/util/BinaryAnimator$EasingFunction;)V
+ref net.minecraft.util.BinaryAnimator$EasingFunction
+  apply

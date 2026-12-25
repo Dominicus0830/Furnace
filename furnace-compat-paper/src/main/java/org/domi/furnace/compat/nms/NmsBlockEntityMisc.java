@@ -196,10 +196,6 @@ public final class NmsBlockEntityMisc {
         return (RecipeManager.CachedCheck<?, ?>) be.furnaceOwn("quickCheck", () -> check(type));
     }
 
-    public static RecipeManager.CachedCheck<?, ?> campfireCheck(BlockEntity be) {
-        return (RecipeManager.CachedCheck<?, ?>) be.furnaceOwn("quickCheck", () -> check(recipeType("CAMPFIRE_COOKING")));
-    }
-
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static RecipeManager.CachedCheck<?, ?> check(RecipeType type) { return RecipeManager.createCheck(type); }
 }

@@ -164,19 +164,8 @@ public final class NmsItemFields {
     /** 바닐라 HangingEntityItem.type: 그림·아이템 액자·발광 아이템 액자(아이템 이름 = 엔티티 이름). */
     public static net.minecraft.world.entity.EntityType<?> hangingType(Item self) { return entity(path(self)); }
 
-    // 동물 갑옷 그림(바닐라 AnimalArmorItem 생성자): 늑대는 고정 경로, 말은 재질 이름이 붙고, 덧그림은 늑대 갑옷만.
-    public static ResourceLocation armorTexture(Item self) { return ResourceLocation.withDefaultNamespace(armorTexturePath(path(self)) + ".png"); }
-
-    public static ResourceLocation armorOverlayTexture(Item self) {
-        String p = path(self);
-        return p.equals("wolf_armor") ? ResourceLocation.withDefaultNamespace(armorTexturePath(p) + "_overlay.png") : null;
-    }
-
-    private static String armorTexturePath(String p) {
-        return p.equals("wolf_armor") ? "textures/entity/wolf/wolf_armor" : "textures/entity/horse/armor/horse_armor_" + armorMaterial(p);
-    }
-
-    public static boolean boatHasChest(Item self) { String p = path(self); return p.endsWith("_chest_boat") || p.endsWith("_chest_raft"); }
+    /** 바닐라 BoatItem.entityType(아이템 이름 = 엔티티 이름). */
+    public static net.minecraft.world.entity.EntityType<?> boatType(Item self) { return entity(path(self)); }
 
     /** 바닐라: 벽에 걸 때 받치는 방향은 매다는 표지판만 위, 나머지(횃불·표지판·머리·깃발·산호 부채)는 아래. */
     public static net.minecraft.core.Direction attachmentDirection(Item self) {

@@ -53,15 +53,15 @@ class NmsBlockMaterialTest {
         for (int id = 0; Block.stateById(id) != null; id++) {
             BlockState st = Block.stateById(id);
             if (st.furnaceStateId() != id) break;
-            int lb = st.getLightBlock(G, Z);
+            int lb = st.getLightBlock();
             assertTrue(lb >= 0 && lb <= 15, "lightBlock " + st);
             VoxelShape shape = st.getShape(G, Z);
             if (Block.isShapeFullBlock(shape)) full++;
-            st.canOcclude(); st.isSignalSource(); st.isSolidRender(G, Z); st.getLightEmission(); st.getPistonPushReaction();
+            st.canOcclude(); st.isSignalSource(); st.isSolidRender(); st.getLightEmission(); st.getPistonPushReaction();
             st.blocksMotion(); st.canBeReplaced(); st.getFluidState().is(Fluids.EMPTY); st.getBlock().getFriction();
             st.getBlock().getExplosionResistance(); st.getBlock().defaultMapColor();
             // 바닐라 캐시: solidRender → canOcclude, 꽉 찬 가림이면 lightBlock 15
-            if (st.isSolidRender(G, Z)) { assertTrue(st.canOcclude()); assertEquals(15, lb, st.toString()); }
+            if (st.isSolidRender()) { assertTrue(st.canOcclude()); assertEquals(15, lb, st.toString()); }
             n++;
             if (n > 30000) break;
         }
@@ -72,8 +72,8 @@ class NmsBlockMaterialTest {
     @Test
     void stone() {
         BlockState st = s(Blocks.STONE);
-        assertEquals(15, st.getLightBlock(G, Z));
-        assertTrue(st.isSolidRender(G, Z));
+        assertEquals(15, st.getLightBlock());
+        assertTrue(st.isSolidRender());
         assertTrue(st.canOcclude());
         assertTrue(Block.isShapeFullBlock(st.getShape(G, Z)));
         assertEquals(6.0f, Blocks.STONE.getExplosionResistance());
@@ -90,20 +90,20 @@ class NmsBlockMaterialTest {
     @Test
     void transparentAndFluids() {
         BlockState glass = s(Blocks.GLASS);
-        assertEquals(0, glass.getLightBlock(G, Z));
-        assertFalse(glass.isSolidRender(G, Z));
+        assertEquals(0, glass.getLightBlock());
+        assertFalse(glass.isSolidRender());
         assertFalse(glass.canOcclude());
         assertTrue(Block.isShapeFullBlock(glass.getShape(G, Z)));
         BlockState water = s(Blocks.WATER);
-        assertEquals(1, water.getLightBlock(G, Z));
+        assertEquals(1, water.getLightBlock());
         assertFalse(water.getFluidState().is(Fluids.EMPTY));
         assertTrue(water.canBeReplaced());
         assertFalse(water.blocksMotion());
         assertEquals(PushReaction.DESTROY, water.getPistonPushReaction());
-        assertEquals(1, s(Blocks.OAK_LEAVES).getLightBlock(G, Z));
+        assertEquals(1, s(Blocks.OAK_LEAVES).getLightBlock());
         BlockState air = s(Blocks.AIR);
         assertTrue(air.canBeReplaced());
-        assertEquals(0, air.getLightBlock(G, Z));
+        assertEquals(0, air.getLightBlock());
         assertTrue(air.getFluidState().is(Fluids.EMPTY));
         assertTrue(air.getShape(G, Z).isEmpty());
     }

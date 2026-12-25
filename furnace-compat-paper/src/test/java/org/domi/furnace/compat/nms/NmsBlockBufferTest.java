@@ -118,7 +118,7 @@ class NmsBlockBufferTest {
                 e.getValue().update(p.getX() & 15, p.getY(), p.getZ() & 15, state);
             }
         }
-        boolean light = LightEngine.hasDifferentLightProperties(chunk, p, old, state);
+        boolean light = LightEngine.hasDifferentLightProperties(old, state);
         if (!old.is(state.getBlock()) && old.hasBlockEntity()) chunk.removeBlockEntity(p);
         if (state.hasBlockEntity()) {
             BlockEntity be = chunk.getBlockEntity(p, LevelChunk.EntityCreationType.CHECK);
@@ -313,10 +313,10 @@ class NmsBlockBufferTest {
     void lightPropertiesAndHeightmapsLikeVanilla() {
         BlockState stone = Blocks.STONE.defaultBlockState(), glow = Blocks.GLOWSTONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         BlockPos p = BlockPos.ZERO;
-        assertFalse(LightEngine.hasDifferentLightProperties(level, p, stone, stone));
-        assertTrue(LightEngine.hasDifferentLightProperties(level, p, stone, glow), "빛 세기·가림이 다르다");
-        assertFalse(LightEngine.hasDifferentLightProperties(level, p, stone, Blocks.DIRT.defaultBlockState()), "둘 다 꽉 찬 가림, 빛 없음");
-        assertTrue(LightEngine.hasDifferentLightProperties(level, p, air, Blocks.OAK_SLAB.defaultBlockState()), "반 블록은 빛 가림에 모양을 쓴다");
+        assertFalse(LightEngine.hasDifferentLightProperties(stone, stone));
+        assertTrue(LightEngine.hasDifferentLightProperties(stone, glow), "빛 세기·가림이 다르다");
+        assertFalse(LightEngine.hasDifferentLightProperties(stone, Blocks.DIRT.defaultBlockState()), "둘 다 꽉 찬 가림, 빛 없음");
+        assertTrue(LightEngine.hasDifferentLightProperties(air, Blocks.OAK_SLAB.defaultBlockState()), "반 블록은 빛 가림에 모양을 쓴다");
         assertTrue(Blocks.OAK_SLAB.defaultBlockState().useShapeForLightOcclusion());
         assertFalse(stone.useShapeForLightOcclusion());
         var types = new ArrayList<Heightmap.Types>();
