@@ -141,9 +141,13 @@ public final class Codecs {
         }
     };
 
-    public static final NCodec TEXT_TREE_STREAM = NCodec.TEXT.map(json -> TEXT_TREE.normalize(json), v -> toJsonString(v));
+    public static final NCodec TEXT_TREE_STREAM = NCodec.TEXT.map(json -> TEXT_TREE.normalize(fromJsonString((String) json)), v -> toJsonString(v));
 
     private static String quoteJson(String s) { return new com.google.gson.JsonPrimitive(s).toString(); }
+
+    private static Object fromJsonString(String json) {
+        return org.domi.furnace.server.loot.Components.fromJson(com.google.gson.JsonParser.parseString(json));
+    }
 
     static String toJsonString(Object v) {
         if (v instanceof String s) return quoteJson(s);

@@ -126,7 +126,7 @@ eeac555d509c	5028d7327518	옮김	이름	function.FunctionManager#execute
 aa4b689eff4b	39ac49d31561	옮김	사람	function.FunctionManager#replaceLibrary
 fc46d40eb3c9	87ccc521e5d8	옮김	이름	item.Codecs#<clinit>
 a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
-2fbbf879c3cc	11baa81fb5e6	옮김	이름	item.DataComponents#<clinit>
+2fbbf879c3cc	ea0c43bc8b9d	옮김	사람	item.DataComponents
 98099ec7d0c3	8cc2168a2e13	옮김	이름	item.ItemTags#<clinit>
 5982edc80693	9518638513eb	옮김	사람	loot.EntityPredicate
 710326d66a45	f8f4abcb09fa	옮김	사람	loot.EntityPredicate
@@ -317,6 +317,12 @@ d49662590134	82e1c1980986	해당없음	사람	등록부 조회 틀이고 결과�
 a8b3e8ceac91	bc078cd46309	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 d430623af1d1	8d6a510e4648	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 dae2cdc11c46	202a2cbc4f77	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
+6ba714d09490	5655b8353ef6	해당없음	사람	번역 빠짐 검사 — 개발용
+b8b02c0aa155	551e60e7d00f	해당없음	사람	번역 빠짐 검사 — 개발용
+4ff7cf719a7e	16072fd6f60e	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+640c4a953793	53d3e12b0d8f	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+f4b942bf3528	07bd6ab66664	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+cc4be244f15c	db1ec505ca5b	해당없음	사람	새로 만든 스택에만 불러 결과가 같다
 2af436482902	bf2466179f29	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 3cd2cbb3b177	e4c24c08abe0	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 60696ddd218b	8e70d7c6139d	해당없음	사람	성능 기록과 오류 보고서에만 쓴다

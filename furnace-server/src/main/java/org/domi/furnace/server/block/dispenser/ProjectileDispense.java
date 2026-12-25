@@ -62,7 +62,7 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
         Projectile proj = factory.create(cl, p[0], p[1], p[2], ev.item(), dir);
         if (shoots) proj.shoot(ev.vx(), ev.vy(), ev.vz(), power, uncertainty);   // ProjectileItem.shoot(…, power, uncertainty)
         proj.setDispenserSource(s.pos());   // Paper: 쏜 쪽 = 발사기 블록
-        cl.addFreshEntity(proj);
+        if (cl.addFreshEntity(proj)) proj.applyOnProjectileSpawned(ev.item());
         return stack.withCount(stack.count() - 1);
     }
 
@@ -125,15 +125,15 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
 
     static Projectile potion(ChunkLevel l, double x, double y, double z, ItemStack s, int d) { return throwable(new ThrownPotion(l, l.nextEntityId()), x, y, z, s); }
 
-    /** FireworkRocketItem: 비스듬히 쏜 로켓. 위치는 가운데 + 방향 × (0.50001 − 너비/2), y 는 높이/2 를 더 뺀다. 힘 0.5·흩어짐 1.0·이벤트 1004. */
+    /** FireworkRocketItem: 비스듬히 쏜 로켓. 위치는 가운데 + 방향 × 0.50001(블록 바로 바깥). 힘 0.5·흩어짐 1.0·이벤트 1004. */
     static final ProjectileDispense FIREWORK = new ProjectileDispense((l, x, y, z, s, d) -> {
         FireworkRocketEntity r = new FireworkRocketEntity(l, l.nextEntityId(), x, y, z, s);
         r.setShotAtAngle(true);
         return r;
     }, src -> {
         int d = src.facing();
-        double h = 0.5000099999997474 - 0.25 / 2.0;
-        return new double[] {src.centerX() + Dir.DX[d] * h, src.centerY() + Dir.DY[d] * h - 0.25 / 2.0, src.centerZ() + Dir.DZ[d] * h};
+        double h = 0.5000099999997474;
+        return new double[] {src.centerX() + Dir.DX[d] * h, src.centerY() + Dir.DY[d] * h, src.centerZ() + Dir.DZ[d] * h};
     }, 1.0F, 0.5F, 1004, true);
 
     private static final Position ONE_BLOCK = s -> s.dispensePosition(1.0, 0.0, 0.0, 0.0);

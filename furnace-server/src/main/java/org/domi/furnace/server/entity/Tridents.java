@@ -16,9 +16,6 @@ public final class Tridents {
 
     public static boolean isTrident(ItemStack s) { return ItemTools.itemName(s).equals("minecraft:trident"); }
 
-    /** isTooDamagedToUse: 피해 ≥ 최대 − 1. */
-    static boolean tooDamaged(ItemStack s) { return ItemTools.damage(s) >= ItemTools.maxDamage(s) - 1; }
-
     /** getTridentSpinAttackStrength: 급류 1.5 + 0.75 × (레벨 − 1). */
     static float spinStrength(ItemStack s) {
         int lvl = ItemTools.enchantmentLevel(s, "minecraft:riptide");
@@ -48,7 +45,7 @@ public final class Tridents {
     /** use: 너무 닳았거나 급류인데 물·비 밖이면 실패(false), 아니면 쓰기 시작(true). */
     static boolean use(ChunkLevel level, BlockActor actor, Player p, int hand) {
         ItemStack s = actor.itemInHand(hand);
-        if (tooDamaged(s)) return false;
+        if (ItemTools.nextDamageWillBreak(s)) return false;
         if (spinStrength(s) > 0.0F && !isInWaterOrRain(level, p)) return false;
         RangedWeapons.start(p, hand, USE_TICKS);
         return true;
@@ -65,10 +62,10 @@ public final class Tridents {
         ItemStack s = actor.itemInHand(hand);
         float spin = spinStrength(s);
         if (spin > 0.0F && !isInWaterOrRain(level, p)) return false;
-        if (tooDamaged(s)) return false;
+        if (ItemTools.nextDamageWillBreak(s)) return false;
         String sound = sound(s);
         ItemStack original = s;
-        BlockBreaking.hurtAndBreak(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
+        BlockBreaking.hurtWithoutBreaking(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON);
         ItemStack cur = actor.itemInHand(hand);
         if (spin == 0.0F) {
             var t = new ThrownTrident(level, level.nextEntityId(), p, cur);
@@ -80,6 +77,7 @@ public final class Tridents {
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
                 return false;
             }
+            t.applyOnProjectileSpawned(cur);
             level.playSound(null, t, sound, "players", 1.0F, 1.0F);
             if (!launch.consume()) actor.setItemInHand(hand, original);   // consumeItem 을 끄면 내구도도 쓰지 않고 손에 그대로
             else if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);

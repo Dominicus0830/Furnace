@@ -21,6 +21,14 @@ public abstract class Projectile extends Entity {
 
     public Pos dispenserSource() { return dispenserSource; }
 
+    /**
+     * Projectile.applyOnProjectileSpawned(stack): 월드에 넣은 직후, 던지거나 쏜 아이템 자신의 projectile_spawned 효과(화염 = 100초 불)를 입힌다.
+     * 1.21.3 부터 화살이 아닌 투사체도 받는다. 활·쇠뇌의 화염은 AbstractArrow.initFromItem 이 따로 한다.
+     */
+    public void applyOnProjectileSpawned(ItemStack stack) {
+        if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(stack, "minecraft:flame") > 0) Combust.byEntity(level, this, getOwner() instanceof Rider r ? r : null, 100.0F);
+    }
+
     /** 맞은 대상: 블록이면 pos·face, 엔티티/플레이어면 target. 빗나감은 null. */
     public record Hit(Targetable target, Pos blockPos, int face, double x, double y, double z) {
         public boolean isEntity() { return target != null; }

@@ -22,7 +22,7 @@ public final class SpawnLocation {
     /**
      * adjustSpawnLocation(level, pos): 하늘빛이 있는 차원이고 월드 기본 게임 모드가 모험이 아니면 반경 안을 훑는다. 못 찾거나 해당 없으면 pos 에서
      * 충돌이 없어질 때까지 올리고, 아래 칸도 비어 있으면 내린다. 결과는 설 칸(발 밑 블록 위 칸).
-     * 충돌은 noCollision(플레이어, 상자) — self 는 그때 플레이어의 충돌 문맥(비계·가루눈; 처음 들어오면 newPlayer, 리스폰이면 죽은 플레이어의 스냅샷),
+     * 충돌은 noCollision(플레이어, 상자, 유체 포함) — self 는 그때 플레이어의 충돌 문맥(비계·가루눈; 처음 들어오면 newPlayer, 리스폰이면 죽은 플레이어의 스냅샷),
      * (selfX, selfZ) 는 그때 플레이어 위치(처음 들어오면 생성자가 놓은 공유 스폰 칸 가운데, 리스폰이면 죽은 자리)로 보더 가까움 판정(isInsideCloseToBorder)에 쓰인다.
      */
     public static Pos adjust(ChunkLevel level, Pos pos, int spawnRadius, boolean worldAdventure, CollisionContext self, double selfX, double selfZ) {
@@ -36,6 +36,7 @@ public final class SpawnLocation {
 
     static Pos adjust(ChunkLevel level, Pos pos, int spawnRadius, boolean worldAdventure, RandomSource random, CollisionContext self,
                       double selfX, double selfZ) {
+        if (self != CollisionContext.EMPTY) self = self.standingOnAnyFluid();
         Pos result = pos;
         if (level.hasSkyLight() && !worldAdventure) {
             int r = Math.max(0, spawnRadius);

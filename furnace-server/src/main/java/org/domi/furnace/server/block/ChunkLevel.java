@@ -1583,8 +1583,16 @@ public abstract class ChunkLevel implements BlockLevel {
             levelEvent(null, type, pos, data);
             return;
         }
-        LevelEventPacket pkt = new LevelEventPacket(type, pos.x(), pos.y(), pos.z(), data, true);
-        services().forEachConnectedPlayer(p -> p.send(pkt));
+        // 서버의 모든 플레이어에게, 저마다 듣는 자리로: 32칸 안이면 그 칸, 멀면 그쪽으로 32칸 떨어진 자리, 다른 차원이면 제자리
+        String here = dimension();
+        services().forEachServerPlayer(p -> {
+            org.domi.furnace.server.entity.Vec3 self = new org.domi.furnace.server.entity.Vec3(p.x(), p.y(), p.z()), at = self;
+            if (here.equals(p.dimension())) {
+                org.domi.furnace.server.entity.Vec3 source = new org.domi.furnace.server.entity.Vec3(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5);
+                at = self.distanceToSqr(source) < 32.0 * 32.0 ? source : self.add(source.subtract(self).normalize().scale(32.0));
+            }
+            p.send(new LevelEventPacket(type, Entity.floor(at.x()), Entity.floor(at.y()), Entity.floor(at.z()), data, true));
+        });
     }
 
     @Override
@@ -1790,10 +1798,10 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 보더 {minX, minZ, maxX, maxZ}. */
     public double[] borderBounds() { return services().borderBounds(); }
 
-    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX − 1), y, clamp(z, minZ, maxZ − 1)). */
+    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX − 1.0E-5F), y, clamp(z, minZ, maxZ − 1.0E-5F)). */
     public Pos clampToBorder(double x, double y, double z) {
         double[] b = borderBounds();
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - (double) 1.0E-5F)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - (double) 1.0E-5F)));
     }
 
     public Pos clampToBorder(Pos p) { return clampToBorder(p.x(), p.y(), p.z()); }
@@ -1801,7 +1809,7 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 다른 차원 레벨 보더의 clampToBounds(지옥문: 목적 레벨 보더로 출구를 자른다). 그 차원이 이 레벨이면 clampToBorder 와 같다. */
     public Pos clampToBorderOf(String dimension, double x, double y, double z) {
         double[] b = dimension.equals(dimension()) ? borderBounds() : services().borderBoundsOf(dimension);
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - (double) 1.0E-5F)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - (double) 1.0E-5F)));
     }
 
     /** 다른 차원 레벨의 차원 타입(지옥문의 좌표 비). 모르는 이름이면 null. */
@@ -2579,7 +2587,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * MobBucketItem.spawn → EntityType.spawn(level, 양동이, null, pos, BUCKET, true, false): create → 칸 위에서 바닥에 맞춰 내림 → moveTo(무작위 방향) →
-     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 주변 소리 → 이름(custom_name) → 추가 → loadFromBucketTag → setFromBucket(true).
+     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 주변 소리 → 이름(custom_name) → loadFromBucketTag → setFromBucket(true) → 추가.
      * 이름과 entity_data 는 createDefaultStackConfig 가 입힌다(EntityStackConfig).
      */
     public org.domi.furnace.server.entity.Mob spawnMobFromBucket(String entityType, ItemStack bucket, Pos pos) {
@@ -2596,11 +2604,11 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
         mob.spawnReason("SPAWNER_EGG");   // Paper EntityType.spawn(양동이): 발사기가 아니면 이유는 모두 SPAWNER_EGG
-        addFreshEntityWithPassengers(mob);
         if (mob instanceof org.domi.furnace.server.entity.Bucketable b) {
             b.loadFromBucketTag(org.domi.furnace.server.entity.Bucketable.bucketTag(bucket));
             b.setFromBucket(true);
         }
+        addFreshEntityWithPassengers(mob);
         return mob;
     }
 
