@@ -23,6 +23,12 @@ public final class InsideBlocks {
     /** 이 상태의 블록이 이벤트를 부르는가. */
     public static boolean reacts(int state) { return REACTS.get(B.behavior(state).getClass()); }
 
+    /** 닿았는지 볼 모양(바닐라 getEntityInsideCollisionShape). 한 칸 전체면 null — 엔드 차원문과 철사 덫만 제 모양을 쓴다. */
+    public static Shape shape(int state, BlockLevel level, Pos pos) {
+        BlockBehavior b = B.behavior(state);
+        return b instanceof EndPortalBlock || b instanceof TripWireBlock ? b.getShape(state, level, pos) : null;
+    }
+
     /** 문(포털) 블록 — 플레이어 쪽은 포털 처리 자리에서 따로 부른다. */
     public static boolean isPortal(BlockBehavior b) { return b instanceof NetherPortalBlock || b instanceof EndPortalBlock || b instanceof EndGatewayBlock; }
 }

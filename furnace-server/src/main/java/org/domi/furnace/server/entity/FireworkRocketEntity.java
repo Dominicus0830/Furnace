@@ -184,6 +184,7 @@ public class FireworkRocketEntity extends Projectile {
             }
             double dx = vx(), dy = vy(), dz = vz();
             move(MOVER_SELF, dx, dy, dz);
+            applyEffectsFromBlocks();
             setDeltaMovement(dx, dy, dz);
         }
         if (!noPhysics) {
