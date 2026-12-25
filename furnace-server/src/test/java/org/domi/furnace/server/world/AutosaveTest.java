@@ -98,4 +98,39 @@ class AutosaveTest {
         assertEquals(ChunkSection.AIR, loadBlock(dir, reg, codec, 0, 0, 0, -61, 0));
         io.shutdown(); store.closeAll(); sched.close();
     }
+
+    /** 저장본에 실은 예약 틱 목록은 청크에 남지 않는다(남으면 다음 저장까지 메모리를 잡는다). 파일과 레벨에는 그대로 있다. */
+    @Test
+    void savedTickLists_areNotKeptOnTheChunk(@TempDir Path dir) throws Exception {
+        BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+        RegionFileStore store = new RegionFileStore(dir);
+        AnvilChunkCodec codec = new AnvilChunkCodec(reg, 0);
+        AnvilWorldSource src = new AnvilWorldSource(dir, store, codec, new SuperflatWorldSource(reg, 0));
+        var io = Executors.newFixedThreadPool(2);
+        FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 2);
+        World w = new World(src, new ChunkWorkerPool(1), sched, sched.regionThreadCount(),
+                16, 5, 5, reg.directBits(), 7, io);
+        RegionPos rp = new RegionPos(0, 0);
+        int stone = org.domi.furnace.server.block.Blocks.get().block("minecraft:stone");
+        sched.region(rp).execute(() -> {
+            Region region = w.regionAt(rp);
+            region.breakBlock(0, -61, 0);
+            var level = region.level();
+            level.scheduleTick(new org.domi.furnace.server.block.Pos(3, -61, 4), stone, 40);
+            ChunkColumn col = w.loadedChunk(0, 0);
+            for (int round = 0; round < 2; round++) {   // 두 번째 저장도 빠뜨리지 않는다
+                col.markDirty();
+                region.markForSave(new ChunkPos(0, 0));
+                assertEquals(0, region.saveDirtyChunks());
+                assertTrue(col.extraNbt() == null || !col.extraNbt().contains("block_ticks") && !col.extraNbt().contains("fluid_ticks"));
+                assertTrue(level.hasChunkTicks(0, 0));
+            }
+        }).get();
+        w.ioBarrier().get(5, java.util.concurrent.TimeUnit.SECONDS);
+        var root = org.domi.furnace.server.net.io.nbt.NbtIo.read(store.readChunk(0, 0));
+        var ticks = (org.domi.furnace.server.net.io.nbt.NbtList) root.tags().get("block_ticks");
+        assertEquals(1, ticks.items().size());
+        assertEquals("minecraft:stone", ((org.domi.furnace.server.net.io.nbt.NbtCompound) ticks.items().get(0)).getString("i"));
+        io.shutdown(); store.closeAll(); sched.close();
+    }
 }
