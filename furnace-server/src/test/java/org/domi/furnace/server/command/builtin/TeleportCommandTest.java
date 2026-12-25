@@ -18,6 +18,7 @@ import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.entity.Cow;
 import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.Relative;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
@@ -64,6 +65,9 @@ class TeleportCommandTest {
         return t;
     }
 
+    /** 수락 위치 다섯 칸(x, y, z, yaw, pitch) — 상대 전이는 뒤에 보낸 값과 깃발이 붙는다. */
+    private static double[] head(double[] t) { return java.util.Arrays.copyOf(t, 5); }
+
     @Test
     void relativeCoordinatesKeepRotation() throws Exception {
         var moves = new LinkedBlockingQueue<double[]>();
@@ -71,13 +75,16 @@ class TeleportCommandTest {
         var src = CommandSource.player(core, p).withPermission(2);
         assertEquals(1, core.commands().performPrefixedCommandAsync(src, "tp ~1 ~2 ~3").join().result());
         double[] t = next(moves);
-        assertArrayEquals(new double[] {11, 66, 23, 90, 15}, t, 1e-9);
+        assertArrayEquals(new double[] {11, 66, 23, 90, 15}, head(t), 1e-9);
+        // 1.21.3: '~' 축은 차이를 상대 깃발과 함께 보내고 속도를 잇는다
+        assertArrayEquals(new double[] {1, 2, 3, 0, 0}, java.util.Arrays.copyOfRange(t, 5, 10), 1e-9);
+        assertEquals(Relative.X | Relative.Y | Relative.Z | Relative.ROTATION | Relative.DELTA_X | Relative.DELTA_Y | Relative.DELTA_Z, (int) t[10]);
         // 대상 지정 + 절대 좌표(정수는 칸 가운데로: x, z 에 0.5)
         assertEquals(1, core.commands().performPrefixedCommandAsync(src, "teleport @s 5 70 -5").join().result());
-        assertArrayEquals(new double[] {5.5, 70, -4.5, 90, 15}, next(moves), 1e-9);
+        assertArrayEquals(new double[] {5.5, 70, -4.5, 90, 15}, head(next(moves)), 1e-9);
         // 소수점이 있으면 그대로
         core.commands().performPrefixedCommandAsync(src, "tp @s 5.25 70 -5.75").join();
-        assertArrayEquals(new double[] {5.25, 70, -5.75, 90, 15}, next(moves), 1e-9);
+        assertArrayEquals(new double[] {5.25, 70, -5.75, 90, 15}, head(next(moves)), 1e-9);
     }
 
     @Test
@@ -87,9 +94,9 @@ class TeleportCommandTest {
         var p = player("Steve", 10, 64, 20, 90, 0, moves);
         var src = CommandSource.player(core, p).withPermission(2);
         core.commands().performPrefixedCommandAsync(src, "tp @s ^ ^ ^2").join();
-        assertArrayEquals(new double[] {8, 64, 20, 90, 0}, next(moves), 1e-6);
+        assertArrayEquals(new double[] {8, 64, 20, 90, 0}, head(next(moves)), 1e-6);
         core.commands().performPrefixedCommandAsync(src, "tp @s ^ ^3 ^").join();
-        assertArrayEquals(new double[] {10, 67, 20, 90, 0}, next(moves), 1e-6);
+        assertArrayEquals(new double[] {10, 67, 20, 90, 0}, head(next(moves)), 1e-6);
         core.commands().performPrefixedCommandAsync(src, "tp @s ^1 ^ ^").join();
         double[] left = next(moves);
         assertEquals(10, left[0], 1e-6);
@@ -102,10 +109,10 @@ class TeleportCommandTest {
         var p = player("Steve", 0, 64, 0, 30, 10, moves);
         var src = CommandSource.player(core, p).withPermission(2);
         core.commands().performPrefixedCommandAsync(src, "tp @s 1 64 1 ~15 ~-5").join();
-        assertArrayEquals(new double[] {1.5, 64, 1.5, 45, 5}, next(moves), 1e-6);
+        assertArrayEquals(new double[] {1.5, 64, 1.5, 45, 5}, head(next(moves)), 1e-6);
         // wrapDegrees: 190 → -170
         core.commands().performPrefixedCommandAsync(src, "tp @s 1 64 1 190 0").join();
-        assertArrayEquals(new double[] {1.5, 64, 1.5, -170, 0}, next(moves), 1e-6);
+        assertArrayEquals(new double[] {1.5, 64, 1.5, -170, 0}, head(next(moves)), 1e-6);
     }
 
     @Test
@@ -115,14 +122,18 @@ class TeleportCommandTest {
         var src = CommandSource.player(core, p).withPermission(2);
         // (0,64,0)에서 (10,64,0)을 보면 동쪽: yaw -90, pitch 0
         core.commands().performPrefixedCommandAsync(src, "tp @s 0.0 64.0 0.0 facing 10.0 64.0 0.0").join();
+        // 바닐라: 위치 패킷의 회전은 상대값 0, 돌리는 것은 뒤따르는 player_look_at
         double[] t = next(moves);
-        assertEquals(-90, t[3], 0.05);
-        assertEquals(0, t[4], 0.05);
+        assertEquals(0, t[8], 1e-9);
+        assertEquals(0, t[9], 1e-9);
+        assertEquals(Relative.ROTATION, (int) t[10] & Relative.ROTATION);
+        assertEquals(-90, p.yaw(), 0.05);
+        assertEquals(0, p.pitch(), 0.05);
         // 위쪽 점은 pitch 음수
         core.commands().performPrefixedCommandAsync(src, "tp @s 0.0 64.0 0.0 facing 0.0 74.0 10.0").join();
-        t = next(moves);
-        assertEquals(0, t[3], 0.05);
-        assertEquals(-45, t[4], 0.05);
+        next(moves);
+        assertEquals(0, p.yaw(), 0.05);
+        assertEquals(-45, p.pitch(), 0.05);
         float[] r = Teleports.lookAt(0, 64, 0, new double[] {0, 64, -10});
         assertEquals(180f, Math.abs(r[0]), 0.05f, "북쪽(-z)은 yaw ±180");
     }
