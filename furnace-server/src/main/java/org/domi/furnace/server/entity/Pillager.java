@@ -52,6 +52,7 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
 
     @Override
     protected void registerGoals() {
+        // 1.21.3: 삐걱대는 것(Creaking) 피하기 목표는 새 몹 묶음에서 넣는다
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new HoldGroundAttackGoal(this, 10.0F));

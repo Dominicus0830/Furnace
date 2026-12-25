@@ -200,7 +200,7 @@ public final class SpawnPlacements {
                 else if (rnd.nextBoolean()) return false;
                 return light > rnd.nextInt(limit) ? false : mob(t, l, r, p, rnd);
             };
-            case "endermite" -> (t, l, r, p, rnd) -> anyLightMonster(t, l, r, p, rnd) && noPlayerNear(l, p);
+            case "endermite" -> (t, l, r, p, rnd) -> anyLightMonster(t, l, r, p, rnd) && (r.isSpawner() || noPlayerNear(l, p));
             case "ghast" -> (t, l, r, p, rnd) -> l.difficulty() != 0 && rnd.nextInt(20) == 0 && anyLightMonster(t, l, r, p, rnd);
             case "glowSquid" -> (t, l, r, p, rnd) -> p.y() <= l.seaLevel() - 33 && l.getRawBrightness(p, 0) == 0 && B.is(l.getBlockState(p), "minecraft:water");
             case "husk" -> (t, l, r, p, rnd) -> monster(t, l, r, p, rnd) && (r.isSpawner() || l.canSeeSky(p));
@@ -211,7 +211,7 @@ public final class SpawnPlacements {
             case "pillager" -> (t, l, r, p, rnd) -> l.getBlockLight(p) > 8 ? false : anyLightMonster(t, l, r, p, rnd);
             case "polarBear" -> (t, l, r, p, rnd) -> l.biomeIs(p, "minecraft:polar_bears_spawn_on_alternate_blocks")
                     ? bright(l, p) && belowIsTag(l, p, "minecraft:polar_bears_spawnable_on_alternate") : animal(t, l, r, p, rnd);
-            case "silverfish" -> (t, l, r, p, rnd) -> anyLightMonster(t, l, r, p, rnd) && noPlayerNear(l, p);
+            case "silverfish" -> (t, l, r, p, rnd) -> anyLightMonster(t, l, r, p, rnd) && (r.isSpawner() || noPlayerNear(l, p));
             case "horseUndead" -> (t, l, r, p, rnd) -> !r.isSpawner() ? animal(t, l, r, p, rnd) : r.ignoresLight() || bright(l, p);
             case "stray" -> (t, l, r, p, rnd) -> {
                 Pos q = p;

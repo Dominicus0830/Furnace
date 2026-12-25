@@ -164,14 +164,15 @@ public class Ravager extends Raider {
     private void roar() {
         if (!isAlive()) return;
         AABB box = boundingBox().inflate(4.0);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, x -> x.isAlive() && !(x instanceof Ravager))) {
+        boolean griefing = level.gameRule("mobGriefing");
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
+                x -> x.isAlive() && !(x instanceof Ravager) && (griefing || !(x instanceof ArmorStand)))) {
             if (!(e instanceof AbstractIllager)) e.hurtByMob(new Damage("mob_attack", false, false, false), 6.0F, this);
             strongKnockback(e);
         }
         level.forEachPlayerIn(box, p -> {
             if (p.isAlive()) {
-                p.hurtByMob(new Damage("mob_attack", false, false, false), 6.0F, this);
-                strongKnockback(p);
+                p.hurtByMob(new Damage("mob_attack", false, false, false), 6.0F, this);   // 플레이어 밀림은 클라이언트가 한다
             }
         });
         for (int i = 0; i < 40; i++) {
