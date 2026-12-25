@@ -22,6 +22,9 @@ public class XoroshiroRandomSource implements NoiseRandom {
         this.randomNumberGenerator = new Xoroshiro128PlusPlus(seedLo, seedHi);
     }
 
+    /** 저장용 상태 {seedLo, seedHi}. */
+    public long[] state() { return this.randomNumberGenerator.state(); }
+
     public XoroshiroRandomSource fork() {
         return new XoroshiroRandomSource(this.randomNumberGenerator.nextLong(), this.randomNumberGenerator.nextLong());
     }

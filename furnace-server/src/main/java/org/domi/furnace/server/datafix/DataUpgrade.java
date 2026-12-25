@@ -30,7 +30,7 @@ public final class DataUpgrade {
         CHUNK(true, 0), ENTITY_CHUNK(false, -1), POI_CHUNK(false, 1945),
         ADVANCEMENTS(false, 1343), STATS(false, 1343),
         SCOREBOARD(false, 1343), RAIDS(false, 1343), MAP_DATA(false, 1343), MAP_INDEX(false, 1343),
-        COMMAND_STORAGE(false, 1343), FORCED_CHUNKS(false, 1343);
+        COMMAND_STORAGE(false, 1343), FORCED_CHUNKS(false, 1343), RANDOM_SEQUENCES(false, 1343);
 
         private final boolean terrain;
         private final int missing;

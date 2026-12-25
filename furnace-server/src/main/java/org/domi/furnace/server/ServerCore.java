@@ -100,7 +100,7 @@ public final class ServerCore {
         world.gameRules(gameRules);
         this.clock = world.clock();
         this.lootWorld = lootWorldFor(world);
-        this.randomSequences = new org.domi.furnace.server.loot.RandomSequences(levelData.seed);
+        this.randomSequences = org.domi.furnace.server.loot.RandomSequences.open(levelData.seed, world.worldDir());
         this.biomeZoomSeed = org.domi.furnace.server.net.protocol.play.LoginPlay.obfuscateSeed(levelData.seed);
         this.clock.restore(levelData.gameTime, levelData.dayTime, levelData.clearWeatherTime, levelData.rainTime,
                 levelData.thunderTime, levelData.raining, levelData.thundering);
@@ -1646,6 +1646,7 @@ public final class ServerCore {
         levelData.customBossEvents = customBossEvents.save();
         levelData.scheduledEvents = scheduledEvents.save();
         scoreboard.saveIfDirty();   // 바닐라는 overworld 데이터 저장소(data/scoreboard.dat)와 함께 저장
+        randomSequences.saveIfDirty();   // data/random_sequences.dat — 같은 저장소
         levelData.gameRules.clear();
         levelData.gameRules.putAll(gameRules.toStrings());
         for (World w : worlds()) {   // 네더·엔드가 갈라진 것(안 띄운 차원의 저장된 상태는 그대로 둔다)
