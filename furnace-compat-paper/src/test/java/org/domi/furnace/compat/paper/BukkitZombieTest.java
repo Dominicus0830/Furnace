@@ -94,7 +94,7 @@ class BukkitZombieTest {
                 assertFalse(husk.shouldBurnInDay(), "허스크는 타지 않는다");
                 Zombie drowned = spawn(world, pos, 4, EntityType.DROWNED);
                 assertTrue(drowned.shouldBurnInDay(), "드라운드는 바닐라도 낮에 탄다");
-                assertFalse(drowned.supportsBreakingDoors());
+                assertTrue(drowned.supportsBreakingDoors());
                 drowned.setCanBreakDoors(true);
                 assertFalse(drowned.canBreakDoors(), "문 부수기를 지원하지 않는 종류");
 

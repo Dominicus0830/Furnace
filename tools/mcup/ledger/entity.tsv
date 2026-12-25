@@ -352,12 +352,13 @@ aa57abd752ad	be1fc2609ea9	옮김	사람	entity.DragonPhase
 ac2efbf11020	0975e7aad33f	옮김	사람	entity.DragonPhase
 bb79c2b2d9ec	a5a19b0df401	옮김	사람	entity.DragonPhase
 c3951d5804e6	41c7130c95ab	옮김	사람	entity.DragonPhase
-3aaa986da1b5	1ff684b70473	옮김	이름	entity.Drowned#addBehaviourGoals
+3aaa986da1b5	4bf5d911c8fd	옮김	사람	entity.Drowned#addBehaviourGoals
+584efefe76ee	bc19a4acfa74	옮김	사람	entity.Drowned#canReplaceCurrentItem
 8f251332fb34	c93c9a150264	옮김	이름	entity.Drowned#canReplaceCurrentItem
-9e009ddeb4e2	086388f11003	옮김	이름	entity.Drowned#performRangedAttack
-c0266a2e2660	41cf48b6b916	옮김	이름	entity.Drowned#supportsBreakDoorGoal
-2774eb0e5916	781275d913d1	옮김	이름	entity.Drowned#travel
-942db38afe60	c9b163679bce	옮김	이름	entity.Drowned#updateSwimming
+16b08a9868ac	9a31ebb2a15c	옮김	사람	entity.Drowned#canSpawnInLiquids
+9e009ddeb4e2	f0f360916206	옮김	사람	entity.Drowned#performRangedAttack
+2774eb0e5916	cb53d5d30373	옮김	사람	entity.Drowned#travel
+942db38afe60	8a968430e632	옮김	사람	entity.Drowned#updateSwimming
 154c2388bd5d	8ff36fff1973	옮김	이름	entity.ElderGuardian#customServerAiStep
 f85787dc0269	3c2d95561325	옮김	주석	entity.ElytraFlight#tryToStartFallFlying
 bdae778d4bd3	ebdc4c11f6e3	옮김	주석	entity.ElytraFlight#updateFallFlying
@@ -535,6 +536,7 @@ c2b54676a5c9	1b2ae112653e	옮김	이름	entity.HoglinBase#hurtAndThrowTarget
 15a82cb2b5d6	cf466769f522	옮김	이름	entity.Horse#getBreedOffspring
 eed240dcb822	ad1b355d1b59	옮김	사람	entity.Horse#interact
 b59e3edd07ba	d3d11efc3ec5	옮김	이름	entity.Horse#isBodyArmorItem
+128aa0733cae	d4b6c16b49fa	옮김	사람	entity.Husk#doHurtTarget
 447772527f7f	f05558c27514	옮김	이름	entity.Husk#doHurtTarget
 8fa6c76ea50c	df431fd3a99a	옮김	이름	entity.Illusioner#performRangedAttack
 e8b90b61272d	2d2c2e6d7709	옮김	이름	entity.Illusioner#registerGoals
@@ -716,6 +718,7 @@ c2419fc2a24f	401fdaf51577	옮김	사람	entity.Mob#updateControlFlags
 2f1d631af8f3	5b7e7b88b3b1	옮김	사람	entity.Mob#wantsToPickUp
 5d0eaa11d1ff	8b3484012532	옮김	사람	entity.Mob#wantsToPickUp
 be09f69d2f75	2863f8455ad9	옮김	사람	entity.Mob#wantsToPickUp
+bf93d9570c7d	afecafb6cf87	옮김	사람	entity.Mob#wantsToPickUp
 f2d075de02c9	8b3484012532	옮김	이름	entity.Mob#wantsToPickUp
 7fe940c2c085	ea71b07f651d	옮김	사람	entity.MobItemUse#drinkingSound
 b678b92d1ddf	2bc3b1d36c61	옮김	사람	entity.MobItemUse#eat,entity.Consuming#tick
@@ -1051,19 +1054,24 @@ a289bfa89e12	0314338f69b0	옮김	이름	entity.Wolf#isWet
 c45f882ede78	c9b954a6c4e7	옮김	사람	entity.Zoglin#hurtByBody
 21268cd829ba	0bf75c204025	옮김	모양	entity.Zoglin#initIdle
 530b8ee74bb3	4beb9db2c3d4	옮김	사람	entity.Zoglin#isTarget
-e7565fa0f4ab	791dad3e4246	옮김	이름	entity.Zombie#convertToZombieType
+9e4b0f391ff7	41cf48b6b916	옮김	사람	entity.Zombie#canSpawnInLiquids
+e7565fa0f4ab	31bf009e2527	옮김	사람	entity.Zombie#convertToZombieType
 c4c4ad6b5f60	2ac8e9b73834	옮김	이름	entity.Zombie#doHurtTarget
-32892168beeb	4fff1c049748	옮김	이름	entity.Zombie#dropCustomDeathLoot
+f99c9cc6ac13	658ab22faf39	옮김	사람	entity.Zombie#doHurtTarget
+32892168beeb	d2ede4e44b19	옮김	사람	entity.Zombie#dropCustomDeathLoot
+87228ea99ff9	b650fb65a10e	옮김	사람	entity.Zombie#finalizeSpawn
 edb606a859cd	92e05140eb85	옮김	이름	entity.Zombie#finalizeSpawn
+64318e33074c	98dc2190c163	옮김	사람	entity.Zombie#getExperienceReward
 ceeeba90214a	bb3bcb8cc4f0	옮김	사람	entity.Zombie#getExperienceReward
-94944f977088	608ebe58ab6e	옮김	이름	entity.Zombie#handleAttributes
-b05863f360d4	356cccbbe5ba	옮김	주석	entity.Zombie#hurtByBody
-ea1d6e6566c2	7b5fa2871d78	옮김	이름	entity.Zombie#killedEntity
-6023632d0b42	14a580016ec0	옮김	이름	entity.Zombie#setCanBreakDoors
-7e2fd72c4c0f	9a31ebb2a15c	옮김	이름	entity.Zombie#supportsBreakDoorGoal
+94944f977088	53c01a7570b0	옮김	사람	entity.Zombie#handleAttributes
+c66ecb01d26d	982ef6736010	옮김	사람	entity.Zombie#hurtByBody
+ea1d6e6566c2	5980da451b6d	옮김	사람	entity.Zombie#killedEntity
+fe91bd9ca6b9	34c863905c66	옮김	사람	entity.Zombie#newReinforcement
+6023632d0b42	9aeb5e37b6a9	옮김	사람	entity.Zombie#setCanBreakDoors
+3021913a9167	e498320c2a9a	옮김	사람	entity.Zombie#zombifyVillager
 f20544b5ce32	e78160b38aa0	옮김	이름	entity.ZombieHorse#getBreedOffspring
-5b72b0a440db	a7a703f6e5a8	옮김	이름	entity.ZombieVillager#finishConversion
-23258831d844	c63c5814ca13	옮김	사람	entity.ZombieVillager#interact
+5b72b0a440db	85d0eff2cc58	옮김	사람	entity.ZombieVillager#finishConversion
+23258831d844	ae59eb122048	옮김	사람	entity.ZombieVillager#interact
 31051f33685b	729c9055e0e5	옮김	이름	entity.ZombifiedPiglin#customServerAiStep
 4c98947124e3	fa23fad95d29	옮김	이름	entity.ZombifiedPiglin#isPreventingPlayerRest
 1a88396cf95f	b9c3d3cf58fb	옮김	이름	entity.ai.GoalSelector#<init>
@@ -1169,6 +1177,7 @@ fa25fe7e32a8	a0263192b30f	옮김	이름	entity.spawn.CatSpawner#spawnCat
 30be2ec14412	493393d36e7e	옮김	사람	entity.spawn.SpawnPlacements
 437024249bab	f076265ebd65	옮김	사람	entity.spawn.SpawnPlacements
 57a8660dfac1	1322e25098f3	옮김	사람	entity.spawn.SpawnPlacements
+dfefcb683989	cbb2a09dad34	옮김	사람	entity.spawn.SpawnPlacements
 481815cee206	07c89caa79a8	옮김	이름	entity.spawn.SpawnPlacements#<clinit>
 1c7159aa69d6	5c17a0e80096	옮김	사람	entity.spawn.SpawnPlacements#mob
 806927e893e3	2380ca3ede4b	옮김	주석	entity.spawn.SpawnPlacements#mob
@@ -1267,6 +1276,7 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 761871cbdda7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 76e58a4c1a13	-	해당없음	사람	1.21.3 에서 사라져 정리함
 774adbbdea0e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7e2fd72c4c0f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7f11a53f572f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 82d5e76b4031	-	해당없음	사람	1.21.3 에서 사라져 정리함
 83619ca5ffec	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1280,8 +1290,10 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 97a2620a054c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9e010a507108	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a424ec522423	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b05863f360d4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bf229d3e51db	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bf315cf25571	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c0266a2e2660	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c3c1ce7b3e62	-	해당없음	사람	1.21.3 에서 사라져 정리함
 cfc9d8f393e1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d24f92e5a5ce	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1295,6 +1307,9 @@ f6371b92d797	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ffe753f5a020	-	해당없음	사람	1.21.3 에서 사라져 정리함
 45460b10e1eb	476759fd02c3	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
 eef90c52dd82	44f2233860f1	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
+305380cc771f	c212f00120e3	해당없음	사람	Paper 시험용 접근자
+86a9fd26ab65	7edcd9d31965	해당없음	사람	Paper 시험용 접근자
+cfcd411de000	16cfc7b6e67e	해당없음	사람	Paper 시험용 접근자
 034c3770965e	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	69ddc617e6b0	해당없음	사람	클라이언트 화면에서만 쓴다
 1ac812d1d87f	cfa78f337597	해당없음	사람	클라이언트 화면에서만 쓴다
