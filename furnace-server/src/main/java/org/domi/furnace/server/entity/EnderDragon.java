@@ -412,7 +412,6 @@ public class EnderDragon extends Mob implements Enemy {
     /** findClosestNode(): 처음이면 노드 24개(바깥 12·가운데 8·안쪽 4)를 높이 지도 위에 만든다. */
     public int findClosestNode() {
         if (nodes[0] == null) {
-            int seaLevel = seaLevel();
             for (int i = 0; i < 24; i++) {
                 int j = 5;
                 int l, i1;
@@ -429,20 +428,11 @@ public class EnderDragon extends Mob implements Enemy {
                     l = Mth.floor(20.0F * Mth.cos(2.0F * (-(float) Math.PI + (float) (Math.PI / 4) * k1)));
                     i1 = Mth.floor(20.0F * Mth.sin(2.0F * (-(float) Math.PI + (float) (Math.PI / 4) * k1)));
                 }
-                int j1 = Math.max(seaLevel + 10, level.getMotionBlockingNoLeavesHeight(l, i1) + j);
+                int j1 = Math.max(73, level.getMotionBlockingNoLeavesHeight(l, i1) + j);
                 nodes[i] = new Node(l, j1, i1);
             }
         }
         return findClosestNode(x(), y(), z());
-    }
-
-    /** 생성기 해수면: 엔드 0, 네더 32, 그 밖 63. */
-    private int seaLevel() {
-        return switch (level.dimension()) {
-            case "minecraft:the_end" -> 0;
-            case "minecraft:the_nether" -> 32;
-            default -> 63;
-        };
     }
 
     public int findClosestNode(double x, double y, double z) {

@@ -359,14 +359,25 @@ c94d429cad63	4ef55548e268	옮김	이름	entity.Dolphin#tick
 5241ea3e3e6d	3509ef7e7d46	옮김	이름	entity.Donkey#getBreedOffspring
 9ae6411b7516	41cf48b6b916	옮김	사람	entity.DragonFireball#hurtBody
 050922b335ef	09090f634b23	옮김	사람	entity.DragonPhase
+101e3d593807	0d56bc5ed5c4	옮김	사람	entity.DragonPhase
+25afd101b08c	2f7416dbd2b1	옮김	사람	entity.DragonPhase
+26560cc41540	05f46912b410	옮김	사람	entity.DragonPhase
+268e32ff1cee	a57ab0580dba	옮김	사람	entity.DragonPhase
 28651da0a83e	996aafb4900f	옮김	사람	entity.DragonPhase
+3341ddeb50c1	be2ad958cd8a	옮김	사람	entity.DragonPhase
 4ee8ad3ee1dd	1df9898e169d	옮김	사람	entity.DragonPhase
 51b3cf32d6af	49756c06b9c0	옮김	사람	entity.DragonPhase
+5d93de7086a3	d53cdcbf204e	옮김	사람	entity.DragonPhase
+5de3f08d0874	47e1aec3e206	옮김	사람	entity.DragonPhase
+6b29acd8b52a	3c207ea07b12	옮김	사람	entity.DragonPhase
 707d2e776865	790b6a513c4c	옮김	사람	entity.DragonPhase
+95c90cc2db14	3c207ea07b12	옮김	사람	entity.DragonPhase
 aa57abd752ad	be1fc2609ea9	옮김	사람	entity.DragonPhase
 ac2efbf11020	0975e7aad33f	옮김	사람	entity.DragonPhase
+b9f269ce6f74	1b9b3c30a90b	옮김	사람	entity.DragonPhase
 bb79c2b2d9ec	a5a19b0df401	옮김	사람	entity.DragonPhase
 c3951d5804e6	41c7130c95ab	옮김	사람	entity.DragonPhase
+dae7a2d5c020	8d935d28020b	옮김	사람	entity.DragonPhase
 3aaa986da1b5	4bf5d911c8fd	옮김	사람	entity.Drowned#addBehaviourGoals
 584efefe76ee	bc19a4acfa74	옮김	사람	entity.Drowned#canReplaceCurrentItem
 8f251332fb34	c93c9a150264	옮김	이름	entity.Drowned#canReplaceCurrentItem
@@ -378,24 +389,38 @@ c3951d5804e6	41c7130c95ab	옮김	사람	entity.DragonPhase
 661f704ce5be	6cab7d783cdc	옮김	사람	entity.ElderGuardian#customServerAiStep
 f85787dc0269	3c2d95561325	옮김	주석	entity.ElytraFlight#tryToStartFallFlying
 bdae778d4bd3	ebdc4c11f6e3	옮김	주석	entity.ElytraFlight#updateFallFlying
-5021313b32a8	30bc2db9c969	옮김	사람	entity.EndCrystal#hurtByBody
+29e0a2e25775	e8df9a1c2d30	옮김	사람	entity.EndCrystal#hurtByBody
+72b473fc7fb1	37e3c49feb1e	옮김	사람	entity.EndCrystal#kill
 896495f8d1b8	395e1c43654b	옮김	이름	entity.EndCrystal#kill
+07f3fb24ef22	ec16f9b35cd5	옮김	사람	entity.EndCrystal#onDestroyedBy
 4b66972a264e	9af8cd831c11	옮김	이름	entity.EndCrystal#onDestroyedBy
-da556029cd2e	d6bbf323f9ca	옮김	이름	entity.EndCrystal#tick
-e11c8a3bc275	177c7ad5385b	옮김	이름	entity.EnderDragon#<init>
-40cc26dbcad8	3f596b77920b	옮김	이름	entity.EnderDragon#aiStep
+da556029cd2e	018aa993ee9c	옮김	사람	entity.EndCrystal#tick
+e11c8a3bc275	36eb8b8ee79d	옮김	사람	entity.EnderDragon#<init>
+40cc26dbcad8	15ed94b5f089	옮김	사람	entity.EnderDragon#aiStep
 0c3d52434750	9d6755b2eab3	옮김	이름	entity.EnderDragon#checkWalls
-bb49befc6d8d	447979f39873	옮김	이름	entity.EnderDragon#findClosestNode
-9ed58300f98c	6b890e12d473	옮김	이름	entity.EnderDragon#getHeadYOffset
-95f30588d835	fae6cc9ca1a7	옮김	이름	entity.EnderDragon#getLatencyPos
+e351250d9880	90a146bb160b	옮김	사람	entity.EnderDragon#checkWalls
+bb49befc6d8d	191133d01128	옮김	사람	entity.EnderDragon#findClosestNode
+9ed58300f98c	3df11c3502f3	옮김	사람	entity.EnderDragon#getHeadYOffset
+0134c98e39f3	aa140379c79d	옮김	사람	entity.EnderDragon#getLatencyPos
+075b2fb7de11	9985e5586cf4	옮김	사람	entity.EnderDragon#getLatencyPos
+404dca1c6da1	095b4061f6c3	옮김	사람	entity.EnderDragon#getLatencyPos
+64ac4efb7192	2f16fb9ccbee	옮김	사람	entity.EnderDragon#getLatencyPos
+66f951923855	d6f4fcc27717	옮김	사람	entity.EnderDragon#getLatencyPos
+8617bb059a06	548ebdfd5bb0	옮김	사람	entity.EnderDragon#getLatencyPos
+aa3d9776aeac	ad9a32404ff6	옮김	사람	entity.EnderDragon#getLatencyPos
+e9005da964e1	43cc36c3aa08	옮김	사람	entity.EnderDragon#getLatencyPos
+03d3e0bc1644	8231d8500332	옮김	사람	entity.EnderDragon#hurt
 46296e623a8d	c7eb40bcaef7	옮김	이름	entity.EnderDragon#hurt
 5927d04e7fda	eefb4d82e125	옮김	이름	entity.EnderDragon#hurt
-9ddc89addbdf	5e5b9fe1903f	옮김	이름	entity.EnderDragon#hurt
-9afb9341c4c9	04bea8be7d5e	옮김	이름	entity.EnderDragon#knockBack
+9ba56151fe46	490a78b32c0f	옮김	사람	entity.EnderDragon#hurt
+a51b69148657	fc2251c2013e	옮김	사람	entity.EnderDragon#hurt
+9afb9341c4c9	f4c618bbaa13	옮김	사람	entity.EnderDragon#knockBack
+57bc433a9166	f22849e78944	옮김	사람	entity.EnderDragon#onCrystalDestroyed
 9214d1b25bba	604993415507	옮김	이름	entity.EnderDragon#onCrystalDestroyed
+53f088cfec89	76a0aec1aec5	옮김	사람	entity.EnderDragon#reallyHurt
 dc57bca7c39f	2dd53aff324a	옮김	이름	entity.EnderDragon#reallyHurt
-5bc884e12468	6a8e4c2af5b1	옮김	이름	entity.EnderDragon#tickDeath
-e039e08a043e	9e32fcce831e	옮김	이름	entity.EnderDragonPart#hurt
+5bc884e12468	118f8b48f08b	옮김	사람	entity.EnderDragon#tickDeath
+c90f9850f04b	858995c93b81	옮김	사람	entity.EnderDragonPart#hurt
 03f03ab0c3c5	1e33e34ec812	옮김	사람	entity.Enderman
 763befa9f9a4	810fca158e2e	옮김	사람	entity.Enderman
 5673eabccf23	fc66c045b50e	옮김	이름	entity.Enderman#customServerAiStep
@@ -1090,9 +1115,10 @@ b1b24987c212	ab8a2050c965	옮김	이름	entity.WindCharge#explode
 3162ef2dc326	7aee820eb818	옮김	사람	entity.Witch#performRangedAttack
 fcbe54216cee	fbd6286ccaf2	옮김	사람	entity.Witch#registerGoals
 80935e26c3f2	ccebed37ef8a	옮김	이름	entity.WitherBoss#customServerAiStep
-2191ca434549	73ffa0de120b	옮김	이름	entity.WitherBoss#dropCustomDeathLoot
-42c4fed40bd5	aa9bbfde3b86	옮김	사람	entity.WitherBoss#hurtByBody
-b2567a00f83e	73329ef74c93	옮김	이름	entity.WitherBoss#performRangedAttack
+f85f52ceec41	d1a5b7af73c9	옮김	사람	entity.WitherBoss#customServerAiStep
+2191ca434549	eecbbd8b0769	옮김	사람	entity.WitherBoss#dropCustomDeathLoot
+dcaa6acdc48d	fbf01aa75851	옮김	사람	entity.WitherBoss#hurtByBody
+b2567a00f83e	748a935dc296	옮김	사람	entity.WitherBoss#performRangedAttack
 59bcfc0f04aa	259141fcffd0	옮김	사람	entity.WitherSkeleton#doHurtTarget
 d0dcd0b28b7b	ed07ee09dc38	옮김	이름	entity.WitherSkeleton#doHurtTarget
 2eaf3195cb45	f4d32c38cfbe	옮김	사람	entity.WitherSkeleton#dropCustomDeathLoot
@@ -1341,9 +1367,11 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 3980f81243ee	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3cf888db9063	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3e273d2e0efa	-	해당없음	사람	1.21.3 에서 사라져 정리함
+42c4fed40bd5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4ce96b51494a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4e150f1e243f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4ea0dd4a245c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5021313b32a8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5477af40d323	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5ccbafadb94b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5d90a15aa1b1	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1368,8 +1396,10 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 8dff2816d443	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8eebc6c0231b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 941e5d516a18	-	해당없음	사람	1.21.3 에서 사라져 정리함
+95f30588d835	-	해당없음	사람	1.21.3 에서 사라져 정리함
 97a2620a054c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9a876f5f5be8	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9ddc89addbdf	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9e010a507108	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a29b458bd7a4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a424ec522423	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1388,6 +1418,7 @@ d7698678d75f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d8d38418e1a7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 daffa8bc362d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 dc36b2d57932	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e039e08a043e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e2e7f6c80cab	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e7049abbbc81	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e9097a71da10	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1408,6 +1439,7 @@ eb4c31d19304	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 034c3770965e	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	69ddc617e6b0	해당없음	사람	클라이언트 화면에서만 쓴다
+1385c8103b51	eef02a2cfaae	해당없음	사람	클라이언트 화면에서만 쓴다
 1ac812d1d87f	cfa78f337597	해당없음	사람	클라이언트 화면에서만 쓴다
 208cc097a3f8	c194625640e4	해당없음	사람	클라이언트 화면에서만 쓴다
 284245a2621b	5b37e67107c3	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -1415,6 +1447,7 @@ f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 2f5861860e41	494593c3b683	해당없음	사람	클라이언트 화면에서만 쓴다
 37e1f20b060e	3c86af5df73d	해당없음	사람	클라이언트 화면에서만 쓴다
 41bb8856d805	645edaee3824	해당없음	사람	클라이언트 화면에서만 쓴다
+4c5216899d9e	52ad8e4e027d	해당없음	사람	클라이언트 화면에서만 쓴다
 52c87046e17a	b4eadaaa3980	해당없음	사람	클라이언트 화면에서만 쓴다
 5fabe312c517	2e9a45e5f7a8	해당없음	사람	클라이언트 화면에서만 쓴다
 695f7122b97d	6e870faea55a	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -1423,6 +1456,7 @@ f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 842623ed381d	a1bc58b39b2f	해당없음	사람	클라이언트 화면에서만 쓴다
 8517e9b573e8	b0f15c408907	해당없음	사람	클라이언트 화면에서만 쓴다
 8e386899548c	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
+9972716062d6	f667777f7426	해당없음	사람	클라이언트 화면에서만 쓴다
 a539d20d5689	b6c5959cb7ae	해당없음	사람	클라이언트 화면에서만 쓴다
 b847a298fe18	9cddf5a5f79d	해당없음	사람	클라이언트 화면에서만 쓴다
 d07525c46bf2	adfd18b97ee3	해당없음	사람	클라이언트 화면에서만 쓴다
