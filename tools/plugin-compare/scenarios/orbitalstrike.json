@@ -1,0 +1,13 @@
+{
+  "name": "orbitalstrike",
+  "plugins": ["osc-dp"],
+  "steps": [
+    {"chat": "/osc", "wait": 2500},
+    {"console": "give Tester fishing_rod[custom_name=\"\\\"Nuke\\\"\"]"},
+    {"hold": 0},
+    {"look": [20, -61, 0]},
+    {"useItem": true, "wait": 2000},
+    {"useItem": true, "wait": 8000},
+    {"chat": "/version OrbitalStrikeCannon"}
+  ]
+}

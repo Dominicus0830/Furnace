@@ -1,0 +1,12 @@
+{
+  "name": "terra",
+  "plugins": ["terra"],
+  "steps": [
+    {"chat": "/terra", "wait": 2500},
+    {"chat": "/terra version"},
+    {"chat": "/terra packs", "wait": 3000},
+    {"chat": "/terra addons", "wait": 3000},
+    {"chat": "/biome"},
+    {"chat": "/terra structure"}
+  ]
+}

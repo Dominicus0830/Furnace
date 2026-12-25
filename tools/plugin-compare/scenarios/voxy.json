@@ -1,0 +1,12 @@
+{
+  "name": "voxy",
+  "plugins": ["voxy-server-side"],
+  "steps": [
+    {"register": ["lss:handshake_c2s", "lss:session_config", "lss:voxel_column", "lss:batch_response"], "wait": 3000},
+    {"chat": "/vsslod", "wait": 2500},
+    {"chat": "/vsslod stats"},
+    {"chat": "/vsslod help"},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}
