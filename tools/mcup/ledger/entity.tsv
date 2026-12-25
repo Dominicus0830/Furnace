@@ -1127,7 +1127,7 @@ cbb6b9399a7c	ff068fb8d4b7	옮김	이름	entity.ai.behavior.GiveGiftToHero#throwG
 5278c21564f8	828bb24c0153	옮김	이름	entity.ai.behavior.LongJumpToRandomPos#defaultAcceptableLandingSpot
 6154308c40fd	21d209a9193d	옮김	이름	entity.ai.behavior.MeleeAttack#create
 2073ce7c511c	a36bc1ad06f0	옮김	이름	entity.ai.behavior.PrepareRamNearestTarget#start
-5c5f414115f5	6813387d1d80	옮김	이름	entity.ai.behavior.RamTarget#tick
+5c5f414115f5	4a0db5f4aacf	옮김	사람	entity.ai.behavior.RamTarget#tick
 90ca578c8aea	79cf96b6969e	옮김	사람	entity.ai.behavior.ShootTongue#eatEntity
 a0317c00be92	f60cefc4db15	옮김	이름	entity.ai.behavior.StartAttacking#create
 c02bfe8d8676	6044bb4bdf65	옮김	이름	entity.ai.behavior.StartHuntingHoglin#create
