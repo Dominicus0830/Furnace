@@ -1,6 +1,14 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
 233d44ee3b9c	08c4fe907181	옮김	사람	ServerCore
+2550c42527ea	18d1204ce917	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
+351457b9d26a	c80b11e56720	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+498ae96ae048	da29d936b6e2	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
+6731e75ba678	7afce98a96e5	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+6882c8715393	a79a3bf17687	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
 6c2ea8343374	dee4cc920bd9	옮김	사람	ServerCore
+7fe0cd42b217	b0373634a0ec	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
+8fe2fbe24a27	12307de49f4a	옮김	사람	world.gen.feature.decorator.CreakingHeartDecorator
+9cd8aa6d8233	103d0e32b75c	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
 b96f967c7a77	d53cdcbf204e	옮김	사람	ServerCore
 bb29db218001	601a71acd160	옮김	사람	ServerCore
 e612298e1956	3fbbf3f535e9	옮김	사람	ServerCore
@@ -18,6 +26,7 @@ b02e53913130	f1b8495ecc14	옮김	이름	block.BlockPlacement#useItemOn
 68acef70ef02	666bc0aaffe9	옮김	사람	block.BlockTicks
 060dafb46c63	54860c19d893	옮김	사람	block.BlockTicks#<init>
 4cf8cc89b56e	3070c89fcb51	옮김	이름	block.BlockTicks#<init>
+eb6555a48287	6fbe16773039	옮김	사람	world.gen.feature.decorator.PaleMossDecorator
 f4c03906d0c0	59c4a61732b0	옮김	사람	block.BlockTicks#schedule
 2557db0378f1	a2fbc850e454	옮김	사람	block.BlockTicks#tick
 cce296c5132d	173cb505676d	옮김	사람	block.BlockTicks$Container#savedViews

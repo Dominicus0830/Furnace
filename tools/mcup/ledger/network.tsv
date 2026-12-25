@@ -1,5 +1,21 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
+0c3c33086923	85a5e6294d44	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+204965c2f4fa	1f9bbb583d5f	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+20524fee7d2f	ec23590b85be	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+3ecd4575dc4c	4a74488e16e4	옮김	사람	net.protocol.play.MoveMinecart
+460f56c6191a	02a281b042d7	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+4bf448c45254	0b977c3d7fb4	옮김	사람	net.protocol.play.MoveMinecart
+67bce24d363e	9288a412919b	해당없음	사람	클라이언트 전용(화면 보간·효과)
 70b22ffb0705	6f3006945e26	옮김	사람	ServerCore#detectRateSpam
+7c7cf5e0ed90	2960dd600327	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+828d6a9b9da1	b844a3845f11	옮김	사람	net.protocol.play.MoveMinecart
+8ebbb7599386	076f0aaa06d5	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+a4c67fb0061b	a8a92be729c3	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+b87ad87e357f	3bccf1e0ccba	옮김	사람	net.protocol.play.MoveMinecart
+ca79d163d305	2897289ff5cc	옮김	사람	net.protocol.play.MoveMinecart
+d400201400f6	124c0a30ebec	해당없음	사람	클라이언트 전용(화면 보간·효과)
+e36364051953	fba65e3d300b	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+f1d83183c764	fd7e7ceb26e2	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 f5eb4076dc04	4bbe2bfaba2a	옮김	이름	chat.ChatType#bind
 086da1670790	44ec973d682e	옮김	사람	command.ComponentUtils
 218f26cf68e1	5e9ca85018c5	옮김	사람	command.ComponentUtils
@@ -156,6 +172,7 @@ f23e2f9a6efa	bb0053ca457e	옮김	사람	item.NCodec,net.io.Types
 f3b52d48b66e	a146a7f5b1ae	옮김	사람	item.NCodec,net.io.Types
 f6f9470f8785	18f44483bfea	옮김	사람	item.NCodec,net.io.Types
 f9a96e809740	b0be4b5043dc	옮김	사람	item.NCodec,net.io.Types
+fdff09566c92	90ee22943e3e	해당없음	사람	클라이언트 전용(화면 보간·효과)
 ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 599cb1cf440e	90d5d448fda1	옮김	사람	item.ProfileFill
 06a7a82fb706	b28947efa1be	옮김	사람	net.ConnectionHandler

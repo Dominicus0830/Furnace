@@ -1,4 +1,77 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
+0105d789c277	fe6f884fa916	해당없음	사람	클라이언트 전용(화면 보간·효과)
+023f85ed0ffe	13767945f9fd	옮김	사람	entity.NewMinecartBehavior
+03da4d46f7ea	351e933893f2	해당없음	사람	클라이언트 전용(화면 보간·효과)
+04e74a5aaf6f	74cd10d86d96	옮김	사람	net.protocol.play.MoveMinecart
+0a321daa760a	1a8cc0909865	해당없음	사람	클라이언트 전용(화면 보간·효과)
+10a83f5aa8ec	8e4910521d9c	옮김	사람	entity.Creaking
+10e74a5cf1db	b0d28c52232f	옮김	사람	entity.CreakingAi
+12dd33f5d752	058328eab368	옮김	사람	net.protocol.play.MoveMinecart
+13065126ca9e	912366221389	옮김	사람	entity.Creaking
+148a0cbe9b23	8f647950d92a	옮김	사람	entity.Creaking
+1659fc81470a	41cf48b6b916	옮김	사람	entity.CreakingTransient
+1848beb1733a	40786d546344	옮김	사람	entity.Creaking
+1b7d3f4e31e0	6bbbf99cd20b	해당없음	사람	클라이언트 전용(화면 보간·효과)
+2383497a8cf9	d429f602d8e4	옮김	사람	entity.CreakingTransient
+23f70db919a2	2ac3c4d4750d	옮김	사람	entity.NewMinecartBehavior
+2714b45ea1a8	cedb2517ba5c	옮김	사람	entity.CreakingAi
+285834850bae	321bcc41cb0e	옮김	사람	entity.Creaking
+34792013f7ac	d3ff0170799c	해당없음	사람	클라이언트 전용(화면 보간·효과)
+36ec06680521	412db5b5a4c7	옮김	사람	entity.CreakingTransient
+370ca8c1ef97	7ee173ba174b	옮김	사람	entity.NewMinecartBehavior
+3763bff75178	2399cea67609	옮김	사람	entity.CreakingAi
+385f07084c8a	7c09aeca1546	옮김	사람	entity.NewMinecartBehavior
+3d4e44b41c81	2ac23fd7820b	옮김	사람	entity.CreakingAi
+3f87eb9200f9	1d36e2fab4ff	옮김	사람	entity.Creaking
+400e597f45c3	5a55a27cde13	해당없음	사람	클라이언트 전용(화면 보간·효과)
+4ac7799f938d	88885c02f07f	옮김	사람	entity.Creaking
+5227e92b5702	9ba7f1200d69	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+52afe28a4e15	88885c02f07f	옮김	사람	entity.Creaking
+556eb7cb1e25	6c9427f91676	옮김	사람	entity.Creaking
+57e27563e0da	db0d736129d4	옮김	사람	entity.Creaking
+5bfd001f57e0	26d5aefae4fc	옮김	사람	entity.NewMinecartBehavior
+5c15712f52b7	397df32bf298	옮김	사람	entity.Creaking
+5d6e14cbf5fb	db0ee963fe31	옮김	사람	entity.NewMinecartBehavior
+63493e68827c	a033dee625c5	옮김	사람	entity.Creaking
+637bdcd32e54	33a8f12c9c8d	옮김	사람	net.protocol.play.MoveMinecart
+63c582f536b8	25f9a07c1c70	옮김	사람	entity.Creaking
+6755ec631edf	19db53f2a8e4	옮김	사람	net.protocol.play.MoveMinecart
+6cf77cd5660d	0b206acc91ee	옮김	사람	entity.NewMinecartBehavior
+6d5e5bc3f3c3	f0e82ee4f987	옮김	사람	entity.CreakingAi
+6feb567dae4b	da939cc2ae66	옮김	사람	entity.Creaking
+701a96b3c067	ff791a1f2104	해당없음	사람	클라이언트 전용(화면 보간·효과)
+7214fe77601e	902464f1ee48	옮김	사람	entity.CreakingTransient
+725822756a65	d01247d4f1c7	옮김	사람	entity.Creaking
+72ac1e4f83cc	49b9f79ad299	옮김	사람	entity.NewMinecartBehavior
+75f18f0c98f5	b5e746f8df42	옮김	사람	entity.CreakingTransient
+76e4d117a805	110636c01d01	옮김	사람	entity.NewMinecartBehavior
+78788b694721	3085143018d3	옮김	사람	entity.CreakingTransient
+7d88fa55d780	26611a6829b1	옮김	사람	entity.NewMinecartBehavior
+7e0e810a5db9	3085143018d3	옮김	사람	entity.Creaking
+7e2b9ab821b1	d98bf6ea082d	옮김	사람	entity.Creaking
+828be7bfeda5	0f4cf61726cf	옮김	사람	entity.Creaking
+84341e07e27c	aa40e1adbdd8	해당없음	사람	클라이언트 전용(화면 보간·효과)
+846bd1f55a81	80f266b7564b	옮김	사람	entity.CreakingAi
+86c64063fd15	41cf48b6b916	옮김	사람	entity.CreakingTransient
+8988e5b60078	3221bba548bd	해당없음	사람	클라이언트 전용(화면 보간·효과)
+8a05d2751838	b58fddbc93ce	해당없음	사람	클라이언트 전용(화면 보간·효과)
+8cea0e97501b	11b25bbb069a	옮김	사람	entity.NewMinecartBehavior
+8e9ad62bdc64	c9f5563101dd	옮김	사람	entity.CreakingTransient
+90b61162c9b8	1af17f3f4621	옮김	사람	entity.Creaking
+93b5502d7c71	a56f350841c2	옮김	사람	entity.Creaking
+9419253ddc60	41cf48b6b916	옮김	사람	entity.CreakingTransient
+9503ad49b8f4	62ec3cbd2a21	옮김	사람	entity.Creaking
+959d6ce455a3	095b4061f6c3	옮김	사람	net.protocol.play.MoveMinecart
+970369a3996e	329bb6af743e	해당없음	사람	클라이언트 전용(화면 보간·효과)
+9b51f180674f	7c3a38179674	옮김	사람	entity.Creaking
+9f679113176b	6335a3a9ca83	옮김	사람	entity.NewMinecartBehavior
+a0a8f7f0e0dd	70adf20b84d7	옮김	사람	entity.NewMinecartBehavior
+a112c0217cd1	f81925874adb	해당없음	사람	클라이언트 전용(화면 보간·효과)
+a134c69d9de9	5c5b6f9ac25d	옮김	사람	entity.CreakingTransient
+a27992dd0027	29666798d608	옮김	사람	entity.Creaking
+a40356343ad1	d3fa69b4157d	옮김	사람	entity.CreakingTransient
+aa81eb1e7bd8	fea50c2c3438	옮김	사람	entity.CreakingTransient
+ac2757ee20b5	ec3ae926187d	옮김	사람	entity.CreakingAi
 af3bf5ce2072	6a25fc1ed286	옮김	주석	ServerCore#unpackLoot
 aa24758351aa	d08fd565ab9a	옮김	사람	attribute.Attribute#<clinit>
 9389d4692191	3c3e1737867f	옮김	이름	attribute.AttributeMap#load
@@ -8,6 +81,37 @@ aa24758351aa	d08fd565ab9a	옮김	사람	attribute.Attribute#<clinit>
 42f4ee72962d	431db8f82aec	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
 64cedef53e81	155f0f3fee27	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
 8b28d7c40bfb	19e292c9ec2c	옮김	주석	block.entity.BaseSpawner#loadEntityRecursive
+b2ffacac60a3	a432fe5508cc	옮김	사람	entity.Creaking
+b4d817a2345b	436b51f0c128	옮김	사람	net.protocol.play.MoveMinecart
+bb404d78d41e	94e7024977dd	옮김	사람	entity.NewMinecartBehavior
+bc374c1dc1b8	b35cb0c4bd71	옮김	사람	entity.NewMinecartBehavior
+bce115d34dfe	8cbb76fd5a45	옮김	사람	entity.Creaking
+bee1a4dd8965	a9c830c1d79f	해당없음	사람	클라이언트 전용(화면 보간·효과)
+c250d86ac27b	a8f6a15fdc15	옮김	사람	entity.Creaking
+c368e11b8f1b	4da590429a59	옮김	사람	entity.CreakingTransient
+c41866be2c56	991563552fe0	옮김	사람	entity.Creaking
+c630bf6a9e80	e128a3fba100	옮김	사람	entity.CreakingAi
+c885f4eff376	c3c12c7d4258	옮김	사람	entity.NewMinecartBehavior
+cb6d4b7c18fe	5abcab7451e9	옮김	사람	entity.CreakingTransient
+ccbff7e3e119	3085143018d3	옮김	사람	entity.Creaking
+ccc809ec7611	583daedd4c76	옮김	사람	net.protocol.play.MoveMinecart
+ce8811700260	d9ed92957042	옮김	사람	entity.CreakingTransient
+d01e58151ccc	b2927136f8c9	옮김	사람	entity.Creaking
+d27f1f8c1bd2	116f6f34c339	옮김	사람	entity.NewMinecartBehavior
+d7eb6b707d77	44292d309bd3	해당없음	사람	클라이언트 전용(화면 보간·효과)
+dd452a8770c4	857aaff91394	옮김	사람	entity.CreakingAi
+de4291bbbe89	e6b873c9fa55	옮김	사람	entity.CreakingTransient
+e19f3121d0b1	ede52eff96d4	옮김	사람	entity.CreakingAi
+e3940dc82fab	d7a495213c80	해당없음	사람	클라이언트 전용(화면 보간·효과)
+e51d624e5045	403a04fb21bb	옮김	사람	entity.NewMinecartBehavior
+e7498fa126a2	88885c02f07f	옮김	사람	entity.Creaking
+e80db99620fe	0ef8cf81de86	옮김	사람	entity.NewMinecartBehavior
+e9534e486cc9	88885c02f07f	옮김	사람	entity.Creaking
+edac90ce561c	78f098398b6c	옮김	사람	entity.NewMinecartBehavior
+ee0a1f184c70	a820463714a5	옮김	사람	entity.NewMinecartBehavior
+f17cb3f12afd	8bd9d446b263	옮김	사람	entity.Creaking
+f3aeaed34834	64424a020235	해당없음	사람	클라이언트 전용(화면 보간·효과)
+f553480ed2c0	5016548c0a15	옮김	사람	entity.Creaking
 fb67179b2b28	830d5c6a10c2	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
 396ff5ceb43b	7c37ba287272	옮김	사람	block.types.PortalForcer
 302c1b5bf238	78bbdf8dc792	옮김	이름	chat.ProfilePublicKey#<clinit>
