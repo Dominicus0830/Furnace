@@ -38,11 +38,12 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
 
     static {
         for (String n : new String[] {"blaze", "bogged", "breeze", "creeper", "drowned", "elder_guardian", "ender_dragon", "endermite", "evoker", "ghast", "guardian",
-                "hoglin", "husk", "illusioner", "magma_cube", "phantom", "piglin", "piglin_brute", "pillager", "ravager", "shulker", "silverfish", "skeleton", "slime",
+                "hoglin", "husk", "illusioner", "magma_cube", "phantom", "piglin", "piglin_brute", "pillager", "ravager", "shulker", "silverfish", "skeleton", "slime", "creaking",
                 "spider", "stray", "vex", "vindicator", "warden", "witch", "wither", "wither_skeleton", "zoglin", "zombie", "zombie_villager"}) {
             IMITATIONS.put("minecraft:" + n, "entity.parrot.imitate." + n);
         }
         IMITATIONS.put("minecraft:cave_spider", "entity.parrot.imitate.spider");
+        IMITATIONS.put("minecraft:creaking_transient", "entity.parrot.imitate.creaking");
     }
 
     public Parrot(ChunkLevel level, int id) {

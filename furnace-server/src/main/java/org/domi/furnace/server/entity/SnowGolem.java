@@ -84,8 +84,8 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
         double dz = target.z() - z();
         double h = Math.sqrt(dx * dx + dz * dz) * 0.2F;
         snowball.shoot(dx, dy + h, dz, 1.6F, 12.0F);
-        playSound("entity.snow_golem.shoot", 1.0F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
         level.addFreshEntity(snowball);
+        playSound("entity.snow_golem.shoot", 1.0F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
     }
 
     @Override

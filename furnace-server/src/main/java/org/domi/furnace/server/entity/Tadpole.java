@@ -136,6 +136,8 @@ public class Tadpole extends AbstractFish {
         frog.moveTo(x(), y(), z(), yRot(), xRot());
         frog.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(frog.blockPosition()));
         frog.setNoAi(isNoAi());
+        frog.setDeltaMovement(vx(), vy(), vz());   // ConversionType.SINGLE
+        frog.setInvulnerable(isInvulnerable());
         if (hasCustomName()) {
             frog.setCustomName(getCustomName());
             frog.setCustomNameVisible(isCustomNameVisible());

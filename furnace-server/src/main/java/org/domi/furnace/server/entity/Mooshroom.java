@@ -110,7 +110,7 @@ public class Mooshroom extends Cow {
         return true;
     }
 
-    /** Shearable.shear(source): 소리 → 소로 바뀌고 버섯 5개. */
+    /** Shearable.shear(source): 소리 → 버섯(전리품 표)을 떨구고 소로 바뀐다. */
     public void shear(String source) { shear(source, defaultDrops(ItemStack.EMPTY)); }
 
     /** 표 shearing/mooshroom(종류별 버섯 5개). 하나씩 나눠 떨어뜨린다. */
@@ -125,10 +125,10 @@ public class Mooshroom extends Cow {
     void shear(String source, java.util.List<ItemStack> drops) {
         level.playSound(null, this, "entity.mooshroom.shear", source, 1.0F, 1.0F);
         Cow cow = new Cow(level, level.nextEntityId());
-        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("explosion"), x(), y() + 0.5 * dimH, z(), 1, 0.0, 0.0, 0.0, 0.0F);
         cow.moveTo(x(), y(), z(), yRot(), xRot());
-        cow.setHealth(health());
+        cow.setDeltaMovement(vx(), vy(), vz());   // ConversionType.SINGLE: 체력은 넘기지 않는다
         cow.setYBodyRot(yBodyRot());
+        cow.setNoAi(isNoAi());
         if (hasCustomName()) {
             cow.setCustomName(getCustomName());
             cow.setCustomNameVisible(isCustomNameVisible());
@@ -136,11 +136,12 @@ public class Mooshroom extends Cow {
         if (isPersistenceRequired()) cow.setPersistenceRequired();
         cow.setInvulnerable(isInvulnerable());
         if (!level.gameEvents().entityTransform(this, cow, "SHEARED")) return;   // CraftBukkit EntityTransformEvent
-        level.addFreshEntity(cow.spawnReason("SHEARED"));
-        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
-        for (ItemStack drop : drops) {
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("explosion"), x(), y() + 0.5 * dimH, z(), 1, 0.0, 0.0, 0.0, 0.0F);
+        for (ItemStack drop : drops) {   // 바닐라: 전리품을 소보다 먼저 월드에 넣는다
             dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y() + dimH, z(), drop));
         }
+        level.addFreshEntity(cow.spawnReason("SHEARED"));
+        discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
     }
 
     @Override
