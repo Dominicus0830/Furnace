@@ -179,8 +179,10 @@ public final class CompatFormat implements PluginFormat {
             throw new IllegalArgumentException(fileName + " cannot be read: " + e.getMessage(), e);
         }
         PluginBootstraps.Extras extra = null;
+        Boolean openClassLoader = null;
         if (fileName.equals("paper-plugin.yml")) {
             extra = PluginBootstraps.extrasOf(map);
+            openClassLoader = Boolean.parseBoolean(String.valueOf(map.get("has-open-classloader")));
             Object api = map.get("api-version");
             map = fromPaper(map);
             map.put("api-version", paperApiVersion(api));
@@ -206,7 +208,21 @@ public final class CompatFormat implements PluginFormat {
         PluginDescription d = PluginDescription.read(fs);
         descriptors.put(key(d.name(), d.main()), pdf);
         if (extra != null && extra.any()) bootstrapExtras.put(key(d.name(), d.main()), extra);
+        if (openClassLoader != null) paperPlugins.put(key(d.name(), d.main()), openClassLoader);
+        else paperPlugins.remove(key(d.name(), d.main()));
         return d;
+    }
+
+    /** paper-plugin.yml 플러그인 → has-open-classloader. plugin.yml 플러그인은 없다. */
+    private final Map<String, Boolean> paperPlugins = new ConcurrentHashMap<>();
+
+    /** Paper 처럼 plugin.yml 은 PluginClassLoader, paper-plugin.yml 은 PaperPluginClassLoader 로 불러온다(플러그인이 자기 로더를 ConfiguredPluginClassLoader 로 쓴다). */
+    @Override
+    public org.domi.furnace.api.plugin.PluginJarLoader classLoader(PluginDescription d, org.domi.furnace.api.plugin.PluginJarLoader.Spec spec, Path file) throws java.io.IOException {
+        PluginDescriptionFile pdf = descriptors.get(key(d.name(), d.main()));
+        Boolean open = paperPlugins.get(key(d.name(), d.main()));
+        if (open != null) return new io.papermc.paper.plugin.entrypoint.classloader.PaperPluginClassLoader(spec, pdf, open);
+        return new org.bukkit.plugin.java.PluginClassLoader(spec, pdf, file.resolveSibling(pdf.getName()).toFile(), file.toFile());
     }
 
     /** 읽어 둔 Bukkit 설명(시험용). */

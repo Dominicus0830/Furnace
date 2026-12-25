@@ -371,6 +371,14 @@ public final class SimplePluginManager implements PluginManager {
         EventBridge.warnIfNotFired(owner, owning);
     }
 
+    @Override
+    public boolean isTransitiveDependency(io.papermc.paper.plugin.configuration.PluginMeta plugin, io.papermc.paper.plugin.configuration.PluginMeta depend) {
+        return org.domi.furnace.compat.paper.PluginDependencies.INSTANCE.isTransitiveDependency(plugin, depend);
+    }
+
+    /** Paper: 옛 이름(전체 설명). */
+    public boolean isTransitiveDepend(PluginDescriptionFile plugin, PluginDescriptionFile depend) { return isTransitiveDependency(plugin, depend); }
+
     /** Paper 에 있는 private 메서드 — MCCoroutine 같은 라이브러리가 리플렉션으로 불러 처리기를 직접 단다(Typewriter). */
     private org.bukkit.event.HandlerList getEventListeners(Class<? extends Event> type) {
         return CompatPluginManager.handlerList(getRegistrationClass(type));

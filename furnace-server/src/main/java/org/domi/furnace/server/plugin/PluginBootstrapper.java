@@ -27,6 +27,7 @@ import org.domi.furnace.api.config.ConfigFormat;
 import org.domi.furnace.api.config.ConfigSection;
 import org.domi.furnace.api.plugin.PluginDescription;
 import org.domi.furnace.api.plugin.PluginFormat;
+import org.domi.furnace.api.plugin.PluginJarLoader;
 import org.domi.furnace.api.plugin.bootstrap.BootstrapContext;
 import org.domi.furnace.api.plugin.bootstrap.PluginBootstrap;
 import org.domi.furnace.api.plugin.lifecycle.DatapackRegistrar;
@@ -75,7 +76,7 @@ public final class PluginBootstrapper {
     private final List<Prepared> prepared = new CopyOnWriteArrayList<>();
 
     /** 부트스트랩을 마친 플러그인 하나. bootstrap 은 bootstrapper 가 없으면 null. */
-    record Prepared(PluginDescription description, Path file, PluginManagerImpl.PluginClassLoader loader, java.util.logging.Logger logger,
+    record Prepared(PluginDescription description, Path file, PluginJarLoader loader, java.util.logging.Logger logger,
                     PluginBootstrap bootstrap, BootstrapContext context, PluginFormat format) {}
 
     /** 호환 플러그인용 서버 제공 라이브러리 목록(시험은 바꿔 넣는다). */
@@ -694,14 +695,16 @@ public final class PluginBootstrapper {
                 return null;
             }
         }
-        PluginManagerImpl.PluginClassLoader loader;
+        PluginJarLoader loader;
         try {
             Path jar = settings.devMode() ? HotReload.shadowCopy(dir, c.file()) : c.file();
             org.domi.furnace.api.plugin.ClassTransformer transformer = c.format() != null && settings.compatNms() ? c.format().transformer(d, jar, compatOptionsFor(c), () -> spigotMappingFilesFor(c)) : null;
             ClassLoader parent = c.format() != null ? sharedLibrariesFor(c) : null;
             if (c.format() != null) c.format().sharedLibrariesReady(sharedLibraryGroups());
-            loader = new PluginManagerImpl.PluginClassLoader(jar, this, settings.devMode(), libraries, transformer, parent,
-                    c.format() == null && !settings.exposeCompatToNative(), c.format() != null);
+            PluginJarLoader.Spec spec = new PluginJarLoader.Spec(jar, settings.devMode(), libraries, transformer,
+                    parent != null ? parent : PluginHost.class.getClassLoader(), c.format() != null, jarHost);
+            PluginJarLoader own = c.format() != null ? c.format().classLoader(d, spec, c.file()) : null;
+            loader = own != null ? own : new PluginManagerImpl.PluginClassLoader(spec, c.format() == null && !settings.exposeCompatToNative());
         } catch (IOException | RuntimeException e) {
             log.error("Could not load '{}' in folder '{}'", dir.relativize(c.file()), dir.getFileName(), e);
             failures.add(d.name());
@@ -1098,12 +1101,28 @@ public final class PluginBootstrapper {
     void detach(Prepared p) {
         forget(p.description().name());
         prepared.remove(p);
+        p.loader().detached();
     }
 
     Prepared find(String name) {
         for (Prepared p : prepared) if (p.description().name().equalsIgnoreCase(name)) return p;
         return null;
     }
+
+    /** 플러그인 클래스로더가 서버에 묻는 창구. */
+    private final PluginJarLoader.Host jarHost = new PluginJarLoader.Host() {
+        @Override
+        public Class<?> findInOthers(String name, PluginJarLoader asking) { return PluginBootstrapper.this.findInOthers(name, asking); }
+
+        @Override
+        public byte[] classFileInOthers(String internalName, PluginJarLoader asking) { return PluginBootstrapper.this.classFileInOthers(internalName, asking); }
+
+        @Override
+        public void transformFailed(Path jar, String className, RuntimeException cause, boolean first) {
+            if (first) log.warn(Lang.t("plugin.class-transform-failed", jar.getFileName(), className), cause);
+            else log.debug("Transforming class {} failed - using the original bytes", className, cause);
+        }
+    };
 
     /** 이미 준비된 플러그인 중 provides 로 그 이름을 내놓는 것이 있는가. */
     private boolean providedByPrepared(String name) {
@@ -1112,7 +1131,7 @@ public final class PluginBootstrapper {
     }
 
     /** {@link #findInOthers} 와 같은 순서로 다른 플러그인 jar(와 그 libraries)의 클래스 파일만 읽는다 — 정의하지 않는다(변환기용). */
-    byte[] classFileInOthers(String internalName, PluginManagerImpl.PluginClassLoader asking) {
+    byte[] classFileInOthers(String internalName, PluginJarLoader asking) {
         for (Prepared p : prepared) {
             if (p.loader() == asking) continue;
             byte[] b = p.loader().localClassFile(internalName);
@@ -1122,7 +1141,7 @@ public final class PluginBootstrapper {
     }
 
     /** 다른 플러그인 jar 에서 클래스를 찾는다(의존 플러그인의 API 클래스를 쓰기 위해 — Bukkit 과 같다). */
-    Class<?> findInOthers(String name, PluginManagerImpl.PluginClassLoader asking) {
+    Class<?> findInOthers(String name, PluginJarLoader asking) {
         for (Prepared p : prepared) {
             if (p.loader() == asking) continue;
             Class<?> c = p.loader().findLocal(name);

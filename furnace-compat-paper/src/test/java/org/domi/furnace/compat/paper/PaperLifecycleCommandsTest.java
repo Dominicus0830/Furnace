@@ -95,6 +95,11 @@ class PaperLifecycleCommandsTest {
                                 return List.of("alpha", "beta");
                             }
                         });
+                        var kept = c.getDispatcher();   // 처리기가 끝난 뒤에 붙인다(Typewriter)
+                        getServer().getScheduler().runTask(this, () -> kept.getRoot().addChild(Commands.literal("latecmd").executes(ctx -> {
+                            ctx.getSource().getSender().sendMessage("late");
+                            return Command.SINGLE_SUCCESS;
+                        }).build()));
                         c.getDispatcher().register(Commands.literal("rawcmd").executes(ctx -> {
                             ctx.getSource().getSender().sendMessage("raw");
                             return Command.SINGLE_SUCCESS;
@@ -219,6 +224,15 @@ class PaperLifecycleCommandsTest {
             assertEquals(List.of("nope"), lines(server, "calc fail"));
             assertEquals(List.of("sum=2", "sum=2"), lines(server, "calc twice add 1 1"), "포크는 출처마다 한 번씩");
             assertEquals(List.of("raw"), lines(server, "rawcmd"));
+        }
+    }
+
+    /** Paper: 처리기에서 얻은 디스패처를 들고 있다가 나중에 노드를 붙일 수 있다. */
+    @Test
+    void aKeptDispatcherTakesCommandsAfterTheHandler() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            server.tick(2);
+            assertEquals(List.of("late"), server.execute("latecmd").lines());
         }
     }
 
