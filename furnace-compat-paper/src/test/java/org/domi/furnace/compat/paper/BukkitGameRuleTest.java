@@ -21,7 +21,7 @@ import org.junit.jupiter.api.*;
 
 /**
  * T-141 E4a: GameRule 상수·World 게임 규칙 읽기/쓰기·WorldGameRuleChangeEvent·keepSpawnInMemory.
- * 기대값은 Paper 1.21.1 CraftWorld(getGameRuleValue 모르는 이름 "", setGameRuleValue null·모르는 이름 false, isGameRule 빈 이름 IAE,
+ * 기대값은 Paper CraftWorld(getGameRuleValue 모르는 이름 "", setGameRuleValue null·모르는 이름 false, isGameRule 빈 이름 IAE,
  * setGameRule 범위 검사 없음, 정수 deserialize 실패 0)와 Add-WorldGameRuleChangeEvent 패치(/gamerule 취소해도 성공 알림은 지금 값).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -60,7 +60,7 @@ class BukkitGameRuleTest {
 
     @Test
     void constantsAreTheVanillaTable() {
-        assertEquals(51, GameRule.values().length);
+        assertEquals(52, GameRule.values().length);
         assertEquals(GameRules.RULES.keySet(), Arrays.stream(GameRule.values()).map(GameRule::getName).collect(Collectors.toSet()));
         for (GameRule<?> r : GameRule.values())
             assertEquals(GameRules.RULES.get(r.getName()).isBoolean(), r.getType() == Boolean.class, r.getName());
