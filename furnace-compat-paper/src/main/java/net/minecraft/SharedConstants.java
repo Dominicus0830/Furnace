@@ -7,10 +7,10 @@ package net.minecraft;
 public class SharedConstants {
 
     public static final boolean SNAPSHOT = false;
-    public static final int WORLD_VERSION = 3955;
+    public static final int WORLD_VERSION = org.domi.furnace.api.GameVersion.DATA_VERSION;
     public static final String SERIES = "main";
-    public static final String VERSION_STRING = "1.21.1";
-    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 767;
+    public static final String VERSION_STRING = org.domi.furnace.api.GameVersion.MINECRAFT;
+    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = org.domi.furnace.api.GameVersion.PROTOCOL;
     public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 204;
     public static final int SNBT_NAG_VERSION = 3937;
     public static final boolean CRASH_EAGERLY = false;

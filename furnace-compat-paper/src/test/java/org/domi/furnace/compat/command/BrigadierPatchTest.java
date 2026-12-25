@@ -17,6 +17,10 @@ class BrigadierPatchTest {
         private final Map<String, String> literals = new HashMap<>(Map.of("a", "1"));
         private final Map<String, String> arguments = new HashMap<>(Map.of("b", "2"));
 
+        private final java.util.function.Predicate<String> requirement = s -> false;
+
+        public boolean canUse(String s) { return requirement.test(s); }
+
         public Set<String> names() {
             Set<String> all = new java.util.TreeSet<>(children.keySet());
             literals.keySet().forEach(k -> all.add("literal:" + k));
@@ -38,6 +42,9 @@ class BrigadierPatchTest {
         Object instance = node.getConstructor().newInstance();
         node.getMethod("removeCommand", String.class).invoke(instance, "a");
         assertEquals(node, node.getField("clientNode").getType(), "Paper 의 clientNode 필드");
+        java.util.function.Predicate<String> all = s -> true;
+        node.getField("requirement").set(instance, all);
+        assertEquals(true, node.getMethod("canUse", String.class).invoke(instance, "x"), "Paper 처럼 requirement 를 바꿀 수 있다");
         assertEquals(Set.of("b", "argument:b"), node.getMethod("names").invoke(instance));
         assertEquals(patched.length, new BrigadierPatch().apply(patched).length, "이미 있으면 다시 넣지 않는다");
     }

@@ -411,7 +411,7 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     String getClientBrandName();
 
     /** 접속한 클라이언트의 프로토콜 번호(Furnace 는 1.21.1 인 767 만 받는다). */
-    default int getProtocolVersion() { return 767; }
+    default int getProtocolVersion() { return org.domi.furnace.api.GameVersion.PROTOCOL; }
 
     boolean hasSeenWinScreen();
 

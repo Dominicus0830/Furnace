@@ -21,7 +21,7 @@ import java.util.zip.GZIPInputStream;
  */
 public final class NmsPaperMembers {
 
-    private static final String RESOURCE = "/furnace-compat-nms/paper-1.21.1-members.txt.gz";
+    private static final String RESOURCE = "/furnace-compat-nms/paper-" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + "-members.txt.gz";
 
     private record Row(String superName, String[] interfaces, Set<String> fields, Set<String> methods) {}
 

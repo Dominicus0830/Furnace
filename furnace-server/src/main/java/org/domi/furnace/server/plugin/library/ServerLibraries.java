@@ -91,7 +91,7 @@ public final class ServerLibraries {
                     new Artifact("net.kyori:adventure-key:4.17.0", "8e5cf570612d6ccedf943ac1716a449de2dd5a90207b7de6f73c0236935b766e", C),
                     new Artifact("net.kyori:examination-api:1.3.0", "c9237ffecb05428f6eff86216246ac70ce0b47b04c08ea7ca35020fde57f8492", C),
                     new Artifact("net.kyori:examination-string:1.3.0", "7d01fc25a4bb3af0e1662685455f4541fbf4626216ea5846e455c1491e156b8c", C),
-                    new Artifact("net.kyori:option:1.0.0", "2bde5a7a2d73fa1166a0f1663a22c3af7d2768ffc4fea331774c3c0f62225d11", C),
+                    new Artifact("net.kyori:option:1.1.0", "97b69b4b17dfe02217c9131ad342564cbc9aebd04c75eb689639b5f78fd4b11c", C),
                     new Artifact("net.kyori:adventure-text-minimessage:4.17.0", "8372a9e9bc0c0ae21d60e6ce6e284a81c6c96d1ec398f808825015c6f60252f5", C),
                     new Artifact("net.kyori:adventure-text-serializer-json:4.17.0", "6c91d3e23b064d76ab7c154ebe940f552232ae178b95d21b50dfdcfec2925d96", C),
                     new Artifact("net.kyori:adventure-text-serializer-gson:4.17.0", "6227d6bfd2d6ae6d121d3dcda590d33ff8373cea6589485df3f7b75b09e7d210", C),
@@ -101,6 +101,14 @@ public final class ServerLibraries {
                     new Artifact("net.kyori:ansi:1.0.3", "26239e8fd349d6a166d7c73623518b44dbac819b80530546724cb20ee5e38243", C),
                     new Artifact("net.kyori:adventure-text-logger-slf4j:4.17.0", "d3e39084845e030de1e14c1859919f8e7a29341282b364ee9b188a8f2f03992b", C)),
                     List.of("net/kyori/adventure/", "net/kyori/examination/"), List.of()),
+            // Paper 가 서버 jar 에 싣는 Configurate. 플러그인이 설정 파일을 읽을 때 그대로 쓴다(CrazyCrates 2026-12-25 실측). Paper 는 4.2.0-SNAPSHOT 이지만
+            // 스냅샷은 Maven Central 에 없어 정식 4.2.0 을 받는다 — 공개 메서드가 빠진 것은 없다(PatternSerializer 의 다리 메서드 하나만 다름, javap 대조).
+            new Group("configurate", "Configurate (config loader, shipped by Paper)", List.of(
+                    new Artifact("org.spongepowered:configurate-core:4.2.0", "06c1e9f7789a189af0c0156ebe9f469da7cc674233f43e8133c83131edd9f7e0", C),
+                    new Artifact("org.spongepowered:configurate-yaml:4.2.0", "6294f085316188bffb71bb05ef36bf8755a288ed925c791952e1e8d7bfc8ba4c", C),
+                    new Artifact("io.leangen.geantyref:geantyref:1.3.16", "7f1d591092d5142b6aaa7cf59f94c4c74d57dbeef03b2f8262949f8f36bac6e3", C)),
+                    // option(net.kyori) 은 adventure 묶음에 있다
+                    List.of("org/spongepowered/configurate/", "io/leangen/geantyref/"), List.of("adventure")),
             new Group("snakeyaml", "SnakeYAML", List.of(
                     new Artifact("org.yaml:snakeyaml:2.2", "1467931448a0817696ae2805b7b8b20bfb082652bf9c4efaed528930dc49389b", C, B)),
                     List.of("org/yaml/snakeyaml/"), List.of()),
