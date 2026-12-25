@@ -166,6 +166,7 @@ public final class TreeFeature implements ConfiguredFeature {
             if (bounds.contains(pos)) mask.fill(pos);
         }
 
+        boolean[] logs = logStates();
         int distance = 0;
         while (distance < 7) {
             if (buckets.get(distance).isEmpty()) {
@@ -192,7 +193,7 @@ public final class TreeFeature implements ConfiguredFeature {
                 // vanilla LeavesBlock.getOptionalDistanceAt: 통나무(#logs)는 거리 0, DISTANCE 속성이 있는 잎은 그 값, 나머지는 건너뜀.
                 // 이 나무 것이 아닌 통나무(이웃 나무)도 거리 0 원천으로 합류한다.
                 int base;
-                if (isLog(nextState)) base = 0;
+                if (nextState >= 0 && nextState < logs.length && logs[nextState]) base = 0;
                 else if (isLeaves(nextState)) base = anyLeafDistance(nextState);
                 else continue;
 
@@ -391,20 +392,23 @@ public final class TreeFeature implements ConfiguredFeature {
         return stateId >= WATER_MIN_STATE && stateId <= WATER_MAX_STATE;
     }
 
-    private static volatile boolean[] logTable;
+    private record LogTable(List<String> blocks, boolean[] states) {}
 
-    /** BlockTags.LOGS 소속 state인가(상태 id 표는 첫 사용 때 한 번 만든다). */
-    private static boolean isLog(int stateId) {
-        boolean[] t = logTable;
-        if (t == null) {
+    private static volatile LogTable logTable;
+
+    /** #logs 소속 state 표. 데이터 팩 리로드로 태그가 바뀌면 다시 만든다(바닐라는 태그를 그때그때 읽는다). */
+    private static boolean[] logStates() {
+        List<String> blocks = BlockTags.get().blocksOf("minecraft:logs");
+        LogTable t = logTable;
+        if (t == null || t.blocks() != blocks) {
             org.domi.furnace.server.world.BlockRegistry r = org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
-            t = new boolean[r.totalStateCount()];
-            for (String b : BlockTags.get().blocksOf("minecraft:logs")) {
-                for (int s : r.stateIdsForBlock(b)) t[s] = true;
+            boolean[] states = new boolean[r.totalStateCount()];
+            for (String b : blocks) {
+                for (int s : r.stateIdsForBlock(b)) states[s] = true;
             }
-            logTable = t;
+            logTable = t = new LogTable(blocks, states);
         }
-        return stateId >= 0 && stateId < t.length && t[stateId];
+        return t.states();
     }
 
     private static volatile boolean[] persistentLeafTable;
