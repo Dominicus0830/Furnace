@@ -19,6 +19,7 @@ final class Reg {
         Batch8.register();
         Batch9.register();
         Batch10.register();
+        Batch11.register();
     }
 
     static void type(String type, IntFunction<BlockBehavior> f) { org.domi.furnace.server.block.BlockBehaviorsAccess.register(type, f); }
