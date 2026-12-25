@@ -1,8 +1,9 @@
-// 바닐라 TemptGoal: 먹이를 든 플레이어(10칸 안)를 따라간다. 가까이 가면 멈춘다.
+// 바닐라 TemptGoal: 먹이를 든 플레이어(TEMPT_RANGE 칸 안)를 따라간다. 가까이 가면 멈춘다.
 package org.domi.furnace.server.entity.ai.goal;
 
 import java.util.EnumSet;
 import java.util.function.Predicate;
+import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.Player;
@@ -11,7 +12,7 @@ import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.goal.TemptGoal")
 public class TemptGoal extends Goal {
-    private static final TargetingConditions TEMP_TARGETING = TargetingConditions.forNonCombat().range(10.0).ignoreLineOfSight();
+    private static final TargetingConditions TEMPT_TARGETING = TargetingConditions.forNonCombat().ignoreLineOfSight();
     private final TargetingConditions targetingConditions;
     protected final PathfinderMob mob;
     private final double speedModifier;
@@ -28,7 +29,7 @@ public class TemptGoal extends Goal {
         this.items = items;
         this.canScare = canScare;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
-        this.targetingConditions = TEMP_TARGETING.copy().selector(t -> t instanceof Player p && shouldFollow(p));
+        this.targetingConditions = TEMPT_TARGETING.copy().selector(t -> t instanceof Player p && shouldFollow(p));
         if (TargetingConditions.isPlugin(items)) targetingConditions.everyCandidate();   // 플러그인 아이템 판정 — 먼 플레이어에게도 부른다
     }
 
@@ -43,7 +44,7 @@ public class TemptGoal extends Goal {
             calmDown--;
             return false;
         }
-        player = mob.level().getNearestPlayer(targetingConditions, mob, mob.x(), mob.y(), mob.z());
+        player = mob.level().getNearestPlayer(targetingConditions.range(mob.attributeValue(Attribute.TEMPT_RANGE)), mob, mob.x(), mob.y(), mob.z());
         return player != null;
     }
 

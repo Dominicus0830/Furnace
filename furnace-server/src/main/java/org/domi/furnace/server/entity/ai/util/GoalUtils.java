@@ -26,7 +26,7 @@ public final class GoalUtils {
     }
 
     public static boolean isOutsideLimits(Pos pos, PathfinderMob mob) {
-        return pos.y() < mob.level().minBuildHeight() || pos.y() > mob.level().maxBuildHeight();
+        return pos.y() < mob.level().minBuildHeight() || pos.y() >= mob.level().maxBuildHeight();
     }
 
     public static boolean isRestricted(boolean restrict, PathfinderMob mob, Pos pos) { return restrict && !mob.isWithinRestriction(pos); }

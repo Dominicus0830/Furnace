@@ -15,7 +15,7 @@ import org.domi.furnace.server.entity.Mob;
 public class PathFinder {
     private static final float FUDGING = 1.5F;
     private final Node[] neighbors = new Node[32];
-    private final int maxVisitedNodes;
+    private int maxVisitedNodes;
     private final NodeEvaluator nodeEvaluator;
     private final BinaryHeap openSet = new BinaryHeap();
 
@@ -23,6 +23,8 @@ public class PathFinder {
         this.nodeEvaluator = evaluator;
         this.maxVisitedNodes = maxVisitedNodes;
     }
+
+    void setMaxVisitedNodes(int maxVisitedNodes) { this.maxVisitedNodes = maxVisitedNodes; }
 
     public Path findPath(ChunkLevel level, Mob mob, Set<Pos> targets, float maxRange, int accuracy, float searchDepthMultiplier) {
         openSet.clear();

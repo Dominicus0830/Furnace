@@ -35,12 +35,13 @@ public abstract class PathNavigation {
     private int reachRange;
     private float maxVisitedNodesMultiplier = 1.0F;
     private final PathFinder pathFinder;
+    private float requiredPathLength = 16.0F;
     private boolean isStuck;
 
     public PathNavigation(Mob mob, ChunkLevel level) {
         this.mob = mob;
         this.level = level;
-        int maxVisited = (int) Math.floor(mob.attributeValue(Attribute.FOLLOW_RANGE) * 16.0);
+        int maxVisited = (int) Math.floor(mob.attributes().baseValue(Attribute.FOLLOW_RANGE) * 16.0);
         this.pathFinder = createPathFinder(maxVisited);
     }
 
@@ -52,6 +53,15 @@ public abstract class PathNavigation {
     public void setMaxVisitedNodesMultiplier(float m) { maxVisitedNodesMultiplier = m; }
 
     public Pos getTargetPos() { return targetPos; }
+
+    private float getMaxPathLength() { return Math.max((float) mob.attributeValue(Attribute.FOLLOW_RANGE), requiredPathLength); }
+
+    public void setRequiredPathLength(float length) {
+        requiredPathLength = length;
+        updatePathfinderMaxVisitedNodes();
+    }
+
+    public void updatePathfinderMaxVisitedNodes() { pathFinder.setMaxVisitedNodes((int) Math.floor(getMaxPathLength() * 16.0F)); }
 
     protected abstract PathFinder createPathFinder(int maxVisitedNodes);
 
@@ -114,7 +124,7 @@ public abstract class PathNavigation {
     private org.domi.furnace.server.entity.Rider followed;
 
     protected Path createPath(Set<Pos> targets, int range, boolean above, int accuracy) {
-        return createPath(targets, range, above, accuracy, (float) mob.attributeValue(Attribute.FOLLOW_RANGE));
+        return createPath(targets, range, above, accuracy, getMaxPathLength());
     }
 
     protected Path createPath(Set<Pos> targets, int range, boolean above, int accuracy, float followRange) {
