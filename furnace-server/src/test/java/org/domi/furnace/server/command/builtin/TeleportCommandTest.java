@@ -122,14 +122,18 @@ class TeleportCommandTest {
         var src = CommandSource.player(core, p).withPermission(2);
         // (0,64,0)에서 (10,64,0)을 보면 동쪽: yaw -90, pitch 0
         core.commands().performPrefixedCommandAsync(src, "tp @s 0.0 64.0 0.0 facing 10.0 64.0 0.0").join();
+        // 바닐라: 위치 패킷의 회전은 상대값 0, 돌리는 것은 뒤따르는 player_look_at
         double[] t = next(moves);
-        assertEquals(-90, t[3], 0.05);
-        assertEquals(0, t[4], 0.05);
+        assertEquals(0, t[8], 1e-9);
+        assertEquals(0, t[9], 1e-9);
+        assertEquals(Relative.ROTATION, (int) t[10] & Relative.ROTATION);
+        assertEquals(-90, p.yaw(), 0.05);
+        assertEquals(0, p.pitch(), 0.05);
         // 위쪽 점은 pitch 음수
         core.commands().performPrefixedCommandAsync(src, "tp @s 0.0 64.0 0.0 facing 0.0 74.0 10.0").join();
-        t = next(moves);
-        assertEquals(0, t[3], 0.05);
-        assertEquals(-45, t[4], 0.05);
+        next(moves);
+        assertEquals(0, p.yaw(), 0.05);
+        assertEquals(-45, p.pitch(), 0.05);
         float[] r = Teleports.lookAt(0, 64, 0, new double[] {0, 64, -10});
         assertEquals(180f, Math.abs(r[0]), 0.05f, "북쪽(-z)은 yaw ±180");
     }

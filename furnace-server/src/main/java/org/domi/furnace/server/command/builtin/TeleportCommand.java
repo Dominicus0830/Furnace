@@ -24,6 +24,7 @@ import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
 import org.domi.furnace.server.entity.Relative;
 import org.domi.furnace.server.entity.Rider;
+import org.domi.furnace.server.net.protocol.play.PlayerLookAt;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.server.commands.TeleportCommand")
@@ -32,8 +33,8 @@ public final class TeleportCommand {
 
     static final SimpleCommandExceptionType INVALID_POSITION = new SimpleCommandExceptionType(Text.translatable("commands.teleport.invalidPosition"));
 
-    /** 바라볼 점({x, y, z}) — facing 절이 없으면 null. */
-    private record LookAt(double[] point) { }
+    /** 바라볼 점({x, y, z})과, 엔티티를 가리키면 그 번호·앵커(아니면 -1) — facing 절이 없으면 null. */
+    private record LookAt(double[] point, int entityId, int entityAnchor) { }
 
     public static void register(CommandDispatcher<CommandSource> d) {
         var node = d.register(literal("teleport").requires(s -> s.hasPermission(2))
@@ -57,7 +58,7 @@ public final class TeleportCommand {
                                         .then(argument("facingLocation", Vec3Argument.vec3())
                                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",
                                                         t -> toPosition(c, t, null,
-                                                                new LookAt(Vec3Argument.getVec3(c, "facingLocation")))))))))
+                                                                new LookAt(Vec3Argument.getVec3(c, "facingLocation"), -1, 0))))))))
                         .then(argument("destination", EntityArgument.entity())
                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",
                                         t -> EntityArgument.withEntityAsync(c, "destination",
@@ -67,7 +68,7 @@ public final class TeleportCommand {
 
     private static int facingEntity(CommandContext<CommandSource> c, EntityAnchorArgument.Anchor anchor) throws CommandSyntaxException {
         return EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets", t -> EntityArgument.withEntityAsync(c, "facingEntity",
-                f -> toPosition(c, t, null, new LookAt(anchor.apply(f.get(0)))))));
+                f -> toPosition(c, t, null, new LookAt(anchor.apply(f.get(0)), f.get(0).id(), anchor.ordinal())))));
     }
 
     private static List<Rider> self(CommandSource source) throws CommandSyntaxException {
@@ -111,19 +112,24 @@ public final class TeleportCommand {
             float pitch = rot == null ? t.riderXRot() : rot.x();
             if ((relatives & Relative.Y_ROT) == 0) yaw = Teleports.wrapDegrees(yaw);
             if ((relatives & Relative.X_ROT) == 0) pitch = Teleports.wrapDegrees(pitch);
-            // 바닐라는 facing(lookAt)을 teleportTo 가 돌려준 뒤 원래 엔티티에 한다 — 다른 차원으로 간 일반 엔티티는 이미 새 엔티티라 안 바뀐다
-            boolean lookApplies = t instanceof org.domi.furnace.server.entity.Player || same;
-            if (look != null && lookApplies) {
-                float[] r = Teleports.lookAt(pos[0], pos[1], pos[2], look.point());
-                yaw = r[0];
-                pitch = r[1];
+            // 바닐라는 옮긴 뒤(상대 회전 그대로) lookAt 을 한다: 플레이어는 player_look_at 을 따로 보내고, 일반 엔티티는 도착 회전이 곧 바라보는 방향이다.
+            // 다른 차원으로 간 일반 엔티티는 lookAt 이 옛 엔티티에 가서 안 바뀐다.
+            EntityAnchorArgument.Anchor from = source.getAnchor();
+            double eye = from == EntityAnchorArgument.Anchor.EYES ? t.eyeY() - t.y() : 0.0;
+            float[] facing = look == null ? null : Teleports.lookAt(pos[0], pos[1] + eye, pos[2], look.point());
+            if (facing != null && !(t instanceof org.domi.furnace.server.entity.Player) && same) {
+                yaw = facing[0];
+                pitch = facing[1];
                 relatives &= ~(Relative.X_ROT | Relative.Y_ROT);
             }
             var move = Teleports.teleport(source, t, dimension, pos[0], pos[1], pos[2], yaw, pitch, relatives, true);
-            if (look != null && t instanceof org.domi.furnace.server.entity.Player pl) {
-                // 바닐라 ServerPlayer.lookAt: 옮긴 뒤 player_look_at 을 보낸다(앵커는 발 — 엔티티 대상도 점으로 보낸다, 결과 회전은 같다)
+            if (facing != null && t instanceof org.domi.furnace.server.entity.Player pl) {
                 double[] pt = look.point();
-                move = move.thenRun(() -> pl.send(org.domi.furnace.server.net.protocol.play.PlayerLookAt.atPosition(0, pt[0], pt[1], pt[2])));
+                move = move.thenRun(() -> {
+                    pl.setRotRaw(facing[0], facing[1]);
+                    pl.send(look.entityId() < 0 ? PlayerLookAt.atPosition(from.ordinal(), pt[0], pt[1], pt[2])
+                            : PlayerLookAt.atEntity(from.ordinal(), pt[0], pt[1], pt[2], look.entityId(), look.entityAnchor()));
+                });
             }
             moves.add(move);
         }
