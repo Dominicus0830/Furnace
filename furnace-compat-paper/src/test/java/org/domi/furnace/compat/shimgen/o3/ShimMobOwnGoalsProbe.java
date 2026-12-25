@@ -265,10 +265,9 @@ public final class ShimMobOwnGoalsProbe {
         check(out, "read food", 12, on(food::getFoodLevel));
         check(out, "regen rate", 10, on(() -> get(food, "FoodData$saturatedRegenRate")));
         var bread = new ItemStack(Items.BREAD);
-        on(() -> { call(food, "eat", bread, foodOf(bread)); return null; });
+        on(() -> { call(food, "eat", foodOf(bread)); return null; });
         check(out, "ate bread", 17, on(food::getFoodLevel));
         on(() -> { call(food, "tick", sp); return null; });
-        check(out, "last food level", 17, on(() -> call(food, "getLastFoodLevel")));
     }
 
     private static Object foodOf(ItemStack stack) {

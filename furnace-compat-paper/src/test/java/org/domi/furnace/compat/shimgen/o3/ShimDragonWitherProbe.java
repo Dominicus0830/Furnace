@@ -234,7 +234,7 @@ public final class ShimDragonWitherProbe {
         check(out, "bar write", 0.5, live.getProgress());
         check(out, "darkens", true, call(bar, "shouldDarkenScreen"));
         check(out, "invulnerable ticks", 220, call(w, "getInvulnerableTicks"));
-        check(out, "head angle", 33.0F, call(w, "getHeadYRot", 1));
+        check(out, "head angle", 33.0F, ((float[]) call(w, "getHeadYRots"))[1]);
         w.discard();
     }
 

@@ -1751,13 +1751,18 @@ final class BodyCopies {
         return owner.equals("com/mojang/logging/LogUtils") && name.equals("getLogger") && desc.equals("()Lorg/slf4j/Logger;");
     }
 
+    /** Paper 가 Mojang 라이브러리에 더한 메서드 — 실행 때 붙는 원본 라이브러리에는 없어 {@link #renamer} 가 같은 뜻의 slf4j 부름으로 바꾼다. */
+    static boolean isClassLogger(String owner, String name) {
+        return owner.equals("com/mojang/logging/LogUtils") && name.equals("getClassLogger");
+    }
+
     /** 몸통이 닿는 라이브러리 클래스 가운데 실행 때 없을 수 있는 것(없으면 null). LogUtils.getLogger() 는 바꿔 쓰므로 뺀다. */
     private String missingLib(MethodNode mn) {
         for (AbstractInsnNode in : mn.instructions) {
             List<String> names = new ArrayList<>();
             switch (in) {
                 case MethodInsnNode mi -> {
-                    if (isLogUtils(mi.owner, mi.name, mi.desc)) continue;
+                    if (isLogUtils(mi.owner, mi.name, mi.desc) || isClassLogger(mi.owner, mi.name)) continue;
                     names.add(mi.owner);
                     descNames(mi.desc, names);
                 }
@@ -1999,6 +2004,7 @@ final class BodyCopies {
             else d.lambdas.add(l);
             return;
         }
+        if (isClassLogger(owner, name)) return;
         if (isSlice(self) && isLogUtils(owner, name, desc)) return;   // sliceCode 가 LoggerFactory.getLogger(자기 클래스) 로 바꾼다
         if (isCtorFill(self) && (registryWrite(owner, name) || effects(owner, name, desc) != null)) {
             d.dead("a constructor field slice registers or starts threads", owner + "#" + name + desc);
@@ -3188,6 +3194,11 @@ final class BodyCopies {
                 }
                 if (exitThrows(owner, o, name)) {
                     super.visitMethodInsn(Opcodes.INVOKESTATIC, FullShells.SHELL_HELPER, "refuseExit", "(I)V", false);
+                    return;
+                }
+                if (isClassLogger(o, name)) {   // 부른 클래스(=자기 클래스)의 짧은 이름으로 만든 기록기
+                    super.visitLdcInsn(owner.substring(Math.max(owner.lastIndexOf('/'), owner.lastIndexOf('$')) + 1));
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, "org/slf4j/LoggerFactory", "getLogger", "(Ljava/lang/String;)Lorg/slf4j/Logger;", false);
                     return;
                 }
                 super.visitMethodInsn(opcode, o, o.equals(owner) && name.startsWith(LAMBDA_PREFIX) ? rename(name) : name, descriptor, isInterface);

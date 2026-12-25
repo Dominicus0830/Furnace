@@ -247,12 +247,12 @@ public final class ShimDimensionProbe {
         var stand = (net.minecraft.world.entity.LivingEntity) spawn(EntityType.ARMOR_STAND, 4.5, 2.5);
         on(() -> {
             ((org.bukkit.entity.ArmorStand) stand.getBukkitEntity()).setItem(org.bukkit.inventory.EquipmentSlot.HEAD, new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND_HELMET));
-            call(stand, "kill");
+            call(stand, "kill", stand.level());
             check(out, "cancelled kill keeps it", false, stand.isRemoved());
             cancel[0] = false;
             call(stand, "brokenByPlayer", level, level.damageSources().generic());
             check(out, "helmet slot emptied", true, stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty());
-            call(stand, "kill");
+            call(stand, "kill", stand.level());
             check(out, "killed", true, stand.isRemoved());
             return null;
         });

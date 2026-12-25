@@ -95,7 +95,7 @@ public final class ShimPlayerReceiverProbe {
             expect("fake " + method, "ok", fake(method));
         }
         connectedTicks(p);
-        call("kill");   // hurt(genericKill) — 접속 직후 무적을 지난다
+        call("kill", player.level());   // hurt(genericKill) — 접속 직후 무적을 지난다
         expect("dead", true, p.vitals().isDeadOrDying());
     }
 
