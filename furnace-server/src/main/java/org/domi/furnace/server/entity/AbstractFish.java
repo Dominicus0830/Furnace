@@ -67,7 +67,7 @@ public abstract class AbstractFish extends WaterAnimal implements Bucketable {
 
     @Override
     protected void travel(float inX, float inY, float inZ) {
-        if (isEffectiveAi() && isInWater()) {
+        if (isControlledByLocalInstance() && isInWater()) {
             moveRelative(0.01F, inX, inY, inZ);
             move(MOVER_SELF, vx(), vy(), vz());
             setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);

@@ -21,17 +21,21 @@ public class Squid extends AgeableWaterCreature {
     public boolean canBeLeashed() { return true; }
 
 
-    // TODO(1.21.3 엔티티 묶음): 새끼로 태어날 확률(finalizeSpawn), 새끼 크기·행동
+    /** Squid.finalizeSpawn: 무리의 새끼 확률 0.05. */
+    @Override
+    public AgeableMob.GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, AgeableMob.GroupData data) {
+        return super.finalizeSpawn(r, difficulty, data != null ? data : new AgeableMob.GroupData(0.05F));
+    }
+
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Squid(level, level.nextEntityId()); }
 
     private float tentacleMovement;
     private float tentacleSpeed;
-    private float speed;
     private float rotateSpeed;
     /** 몸통 앞뒤 기울기(도). 바닐라 서버도 계산한다 — 먹물이 나가는 방향에 쓴다. */
     private float xBodyRot, xBodyRotO;
-    private float tx, ty, tz;
+    private double tx, ty, tz;
 
     public Squid(ChunkLevel level, int id) { this(EntityType.SQUID, level, id); }
 
@@ -80,16 +84,15 @@ public class Squid extends AgeableWaterCreature {
             if (tentacleMovement < (float) Math.PI) {
                 float f = tentacleMovement / (float) Math.PI;
                 if (f > 0.75) {
-                    speed = 1.0F;
+                    if (isControlledByLocalInstance()) setDeltaMovement(tx, ty, tz);
                     rotateSpeed = 1.0F;
                 } else {
                     rotateSpeed *= 0.8F;
                 }
             } else {
-                speed *= 0.9F;
+                if (isControlledByLocalInstance()) setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);
                 rotateSpeed *= 0.99F;
             }
-            setDeltaMovement(tx * speed, ty * speed, tz * speed);
             double vx = vx(), vz = vz();
             yBodyRot += (-((float) Mth.atan2(vx, vz)) * (180.0F / (float) Math.PI) - yBodyRot) * 0.1F;
             setYRot(yBodyRot);
@@ -117,7 +120,7 @@ public class Squid extends AgeableWaterCreature {
         double[] at = rotateVector(0.0, -1.0, 0.0);
         for (int i = 0; i < 30; i++) {
             double[] d = rotateVector(random.nextFloat() * 0.6 - 0.3, -1.0, random.nextFloat() * 0.6 - 0.3);
-            double s = 0.3 + (double) (random.nextFloat() * 2.0F);
+            double s = (isBaby() ? 0.1F : 0.3F) + random.nextFloat() * 2.0F;
             level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple(inkParticle()),
                     at[0] + x(), at[1] + y() + 0.5, at[2] + z(), 0, d[0] * s, d[1] * s, d[2] * s, 0.1F);
         }
@@ -135,15 +138,17 @@ public class Squid extends AgeableWaterCreature {
     }
 
     @Override
-    protected void travel(float inX, float inY, float inZ) { move(MOVER_SELF, vx(), vy(), vz()); }
+    protected void travel(float inX, float inY, float inZ) {
+        if (isControlledByLocalInstance()) move(MOVER_SELF, vx(), vy(), vz());
+    }
 
-    public void setMovementVector(float x, float y, float z) {
+    public void setMovementVector(double x, double y, double z) {
         this.tx = x;
         this.ty = y;
         this.tz = z;
     }
 
-    public boolean hasMovementVector() { return tx != 0.0F || ty != 0.0F || tz != 0.0F; }
+    public boolean hasMovementVector() { return tx * tx + ty * ty + tz * tz > 1.0E-5F; }
 
     static final class SquidRandomMovementGoal extends Goal {
         private final Squid squid;
@@ -156,7 +161,7 @@ public class Squid extends AgeableWaterCreature {
         public void tick() {
             int i = squid.getNoActionTime();
             if (i > 100) {
-                squid.setMovementVector(0.0F, 0.0F, 0.0F);
+                squid.setMovementVector(0.0, 0.0, 0.0);
             } else if (squid.random.nextInt(reducedTickDelay(50)) == 0 || !squid.isInWater() || !squid.hasMovementVector()) {
                 float f = squid.random.nextFloat() * (float) (Math.PI * 2);
                 float x = Mth.cos(f) * 0.2F;
@@ -204,7 +209,7 @@ public class Squid extends AgeableWaterCreature {
                         }
                     }
                     if (B.isAir(state)) vy = 0.0;
-                    setMovementVector((float) vx / 20.0F, (float) vy / 20.0F, (float) vz / 20.0F);
+                    setMovementVector(vx / 20.0, vy / 20.0, vz / 20.0);
                 }
             }
         }
