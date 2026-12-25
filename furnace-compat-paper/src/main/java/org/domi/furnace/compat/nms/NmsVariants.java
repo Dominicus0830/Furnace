@@ -85,6 +85,10 @@ public final class NmsVariants {
         }
     }
 
+    private static java.util.Optional<net.minecraft.network.chat.Component> text(org.domi.furnace.api.text.Text t) {
+        return java.util.Optional.ofNullable(t).map(net.minecraft.network.chat.Component::fromFurnace);
+    }
+
     /** 그림 무늬 레지스트리(데이터 팩 레지스트리 {@code minecraft:painting_variant}). 순서·값은 {@link #wolves()} 와 같은 방식. */
     public static Registry<PaintingVariant> paintings() {
         Furnace server = Furnace.server();
@@ -99,7 +103,7 @@ public final class NmsVariants {
             for (String id : ids) {
                 var d = regs.paintingVariant(id).orElseThrow(() -> new IllegalStateException("the server has no definition for painting variant " + id));
                 r.add(ResourceLocation.parse(id), new PaintingVariant(d.width(), d.height(), ResourceLocation.parse(d.assetId()),
-                    java.util.Optional.empty(), java.util.Optional.empty())   // TODO(1.21.3 아이템 묶음): 제목·작가 — API PaintingVariant 가 아직 들지 않는다
+                    text(d.title()), text(d.author()))
             );
             }
             paintings = new Synced<>(server, ids, r);
