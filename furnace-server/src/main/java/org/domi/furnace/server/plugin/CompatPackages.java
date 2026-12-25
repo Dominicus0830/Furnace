@@ -22,8 +22,14 @@ public final class CompatPackages {
      */
     public static String paperBrigadierPackage() { return "io/papermc/paper/command/brigadier/"; }
 
-    /** {@code SharedLibraryLoader} 가 이름으로 부르는 Brigadier 고침({@code UnaryOperator<byte[]>}). */
-    public static String brigadierPatchClass() { return "org.domi.furnace.compat.command.BrigadierPatch"; }
+    /** Paper 가 고쳐 싣는 Mojang 라이브러리 클래스에 거는 고침({@code UnaryOperator<byte[]>})의 이름, 없으면 null. {@code SharedLibraryLoader} 가 이름으로 부른다. */
+    public static String libraryPatchClass(String className) {
+        return switch (className) {
+            case "com.mojang.brigadier.tree.CommandNode" -> "org.domi.furnace.compat.command.BrigadierPatch";
+            case "com.mojang.logging.LogUtils" -> "org.domi.furnace.compat.log.LogUtilsPatch";
+            default -> null;
+        };
+    }
 
     static boolean isCompat(String className) {
         for (String p : PREFIXES) if (className.startsWith(p)) return true;

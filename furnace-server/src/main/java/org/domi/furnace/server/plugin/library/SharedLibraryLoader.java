@@ -39,17 +39,16 @@ public final class SharedLibraryLoader extends URLClassLoader {
 
     public synchronized int size() { return added.size(); }
 
-    private static final String COMMAND_NODE = "com.mojang.brigadier.tree.CommandNode";
-
-    /** Brigadier 의 CommandNode 는 호환 계층의 고침을 거쳐 정의한다(Paper 는 고친 Brigadier 를 싣는다). 호환 jar 가 없으면 원본 그대로. */
+    /** Paper 가 고쳐 싣는 클래스(Brigadier CommandNode, LogUtils)는 호환 계층의 고침을 거쳐 정의한다. 호환 jar 가 없으면 원본 그대로. */
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
-        URL url = COMMAND_NODE.equals(name) ? findResource(name.replace('.', '/') + ".class") : null;
+        String patchClass = CompatPackages.libraryPatchClass(name);
+        URL url = patchClass != null ? findResource(name.replace('.', '/') + ".class") : null;
         if (url == null) return super.findClass(name);
         UnaryOperator<byte[]> patch;
         try {
             @SuppressWarnings("unchecked")
-            UnaryOperator<byte[]> p = (UnaryOperator<byte[]>) loadClass(CompatPackages.brigadierPatchClass()).getConstructor().newInstance();
+            UnaryOperator<byte[]> p = (UnaryOperator<byte[]>) loadClass(patchClass).getConstructor().newInstance();
             patch = p;
         } catch (ReflectiveOperationException noCompat) {
             return super.findClass(name);

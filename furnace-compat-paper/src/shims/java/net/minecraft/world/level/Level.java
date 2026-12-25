@@ -353,9 +353,9 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     @Override
     public int moonrise$getMinSection() { return getMinSection(); }
 
-    /** Moonrise CollisionLevel: 가장 높은 구역 번호 + 1. */
+    /** Moonrise CollisionLevel: 가장 높은 구역 번호(포함 — 바닐라 getMaxSection 보다 1 작다). */
     @Override
-    public int moonrise$getMaxSection() { return getMaxSection(); }
+    public int moonrise$getMaxSection() { return ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this); }
 
     /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
     @Override

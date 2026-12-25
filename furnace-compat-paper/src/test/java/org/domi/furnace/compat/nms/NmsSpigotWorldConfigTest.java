@@ -73,7 +73,7 @@ class NmsSpigotWorldConfigTest {
         ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
         ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel cl = level;
         assertEquals(level.getMinBuildHeight() >> 4, cl.moonrise$getMinSection());
-        assertEquals(((level.getMaxBuildHeight() - 1) >> 4) + 1, cl.moonrise$getMaxSection());
+        assertEquals((level.getMaxBuildHeight() - 1) >> 4, cl.moonrise$getMaxSection(), "Moonrise 는 가장 높은 구역을 포함해 센다");
     }
 
     @Test
