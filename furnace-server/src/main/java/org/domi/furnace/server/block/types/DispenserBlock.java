@@ -32,7 +32,7 @@ public class DispenserBlock extends BaseEntityBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         player.openContainer(pos);
         player.awardStat(this instanceof DropperBlock ? "minecraft:inspect_dropper" : "minecraft:inspect_dispenser");
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /**

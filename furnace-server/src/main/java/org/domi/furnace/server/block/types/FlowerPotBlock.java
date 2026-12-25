@@ -13,7 +13,6 @@ import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -37,20 +36,20 @@ public class FlowerPotBlock extends BlockBehavior {
     private boolean isEmpty() { return potted == AIR; }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         BlockItems.Entry e = stack.isEmpty() ? null : BlockItems.entry(stack.itemId());
         int target = e == null ? AIR : POTTED_BY_CONTENT.getOrDefault(e.block(), AIR);
-        if (target == AIR) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!isEmpty()) return ItemInteractionResult.CONSUME;
+        if (target == AIR) return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (!isEmpty()) return InteractionResult.CONSUME;
         if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerFlowerPot(p, pos, stack, true)) {   // Paper PlayerFlowerPotManipulateEvent
             org.domi.furnace.server.plugin.ClientResync.inventory(p);
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.CONSUME;
         }
         level.setBlock(pos, B.defaultState(target), 3);
         level.gameEvent("minecraft:block_change", pos, player, -1);
         player.awardStat("minecraft:pot_flower");
         if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
-        return ItemInteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -64,7 +63,7 @@ public class FlowerPotBlock extends BlockBehavior {
         if (!player.addToInventory(item)) player.drop(item);
         level.setBlock(pos, B.defaultState(FLOWER_POT), 3);
         level.gameEvent("minecraft:block_change", pos, player, -1);
-        return InteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

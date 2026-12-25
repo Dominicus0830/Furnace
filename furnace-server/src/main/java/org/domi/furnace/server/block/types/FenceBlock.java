@@ -38,7 +38,7 @@ public class FenceBlock extends CrossCollisionBlock {
         if (level instanceof org.domi.furnace.server.block.ChunkLevel cl && player.handle() instanceof org.domi.furnace.server.entity.Player p
                 && org.domi.furnace.server.entity.LeashFenceKnotEntity.bindPlayerMobs(p, cl, pos, 0)) {
             cl.gameEvent("minecraft:block_attach", pos, player, -1);
-            return InteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS_SERVER;
         }
         return InteractionResult.PASS;
     }

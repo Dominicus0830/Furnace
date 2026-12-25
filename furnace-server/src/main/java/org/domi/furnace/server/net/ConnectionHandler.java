@@ -4123,7 +4123,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 && !org.domi.furnace.server.item.ItemTools.itemName(heldBefore).equals("minecraft:name_tag") ? 2 : 0;
         if (action == itemAction) {
             var r = region.useItemOnEntity(p, hand, e);
-            if (r.consumesAction()) interactedWith(p, heldBefore, e);
+            if (r instanceof org.domi.furnace.server.block.InteractionResult.Success s) interactedWith(p, s.wasItemInteraction() ? heldBefore : ItemStack.EMPTY, e);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
@@ -4217,7 +4217,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * 바닐라 handleInteract: 상호작용이 행동을 소비했으면 player_interacted_with_entity(상호작용 전 손 아이템 사본, 대상).
-     * 가정: 소비한 경우 늘 SUCCESS(통계 대상)로 보고 아이템을 넘긴다(CONSUME_PARTIAL 은 빈 손을 넘기는 차이가 있다).
+     * 아이템으로 한 일이 아니면(wasItemInteraction 거짓) 부르는 쪽이 빈 스택을 넘긴다.
      */
     private void interactedWith(Player p, ItemStack held, org.domi.furnace.server.entity.Entity target) {
         var item = org.domi.furnace.server.ServerCore.lootStackOf(held);
@@ -6381,7 +6381,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             && org.domi.furnace.server.block.BlockPlacement.wasBlockPlacementAttempt(pa, before)) {
                         actor.sendSystemMessage(org.domi.furnace.server.block.BlockPlacement.tooHigh(maxY - 1), true);
                     }
-                    else if (r.shouldSwing()) actor.swing(hand, true);   // handleUseItemOn: 결과가 SUCCESS 류면 본인 포함 animate
+                    else if (r.swingsFromServer()) actor.swing(hand, true);   // handleUseItemOn: SwingSource.SERVER 면 본인 포함 animate
                 }
             } else {
                 actor.sendSystemMessage(org.domi.furnace.server.block.BlockPlacement.tooHigh(maxY - 1), true);

@@ -91,7 +91,7 @@ public class CrafterBlock extends BaseEntityBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         // 바닐라 useWithoutItem: 블록 엔티티가 제작기면 openMenu, 결과는 CONSUME
         if (level.getBlockEntity(pos) instanceof CrafterBlockEntity) player.openContainer(pos);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /** orientation 이름("north_up")의 앞 방향. */

@@ -4350,8 +4350,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
                         used = ApiConvert.item(s, items);
                     } else {
                         var h = org.domi.furnace.server.block.ItemUse.use(lv, actor, hand, s);
-                        result = h.result().name();
-                        used = ApiConvert.item(h.stack(), items);
+                        result = h.name();
+                        var changed = h instanceof org.domi.furnace.server.block.InteractionResult.Success done ? done.heldItemTransformedTo() : null;
+                        used = ApiConvert.item(changed != null ? changed : actor.itemInHand(hand), items);
                     }
                 }
             }

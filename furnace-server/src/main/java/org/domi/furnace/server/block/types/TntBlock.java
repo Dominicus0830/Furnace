@@ -7,7 +7,7 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.entity.ItemStack;
@@ -75,11 +75,11 @@ public class TntBlock extends BlockBehavior {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!B.holds(stack, "minecraft:flint_and_steel") && !B.holds(stack, "minecraft:fire_charge")) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
-        if (!allow(level, pos, "PLAYER", player.handle(), null)) return ItemInteractionResult.CONSUME;
+        if (!allow(level, pos, "PLAYER", player.handle(), null)) return InteractionResult.CONSUME;
         explode(level, pos, player, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.IGNITE) : null);
         level.setBlock(pos, B.defaultState("air"), 11);
         // 부싯돌은 내구도 1, 화염구는 1개 소모(크리에이티브는 둘 다 그대로), 어느 쪽이든 통계 used
@@ -89,7 +89,7 @@ public class TntBlock extends BlockBehavior {
             player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         }
         player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
-        return ItemInteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /** onProjectileHit: 불붙은 투사체이고 mayInteract 면 쏜 쪽(생물일 때)을 주인으로 점화하고 블록을 없앤다. */

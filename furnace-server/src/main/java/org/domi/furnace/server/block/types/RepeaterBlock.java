@@ -23,7 +23,7 @@ public class RepeaterBlock extends DiodeBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (!player.mayBuild()) return InteractionResult.PASS;
         level.setBlock(pos, DELAY.cycle(state), 3);
-        return InteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

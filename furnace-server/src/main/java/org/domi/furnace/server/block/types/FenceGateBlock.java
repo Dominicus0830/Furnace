@@ -67,7 +67,7 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
         boolean open = OPEN.is(state);
         level.playSound(player, pos, open ? openSound : closeSound, "blocks", 1.0F, B.openPitch(level));
         level.gameEvent(open ? "minecraft:block_open" : "minecraft:block_close", pos, player, -1);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

@@ -2863,7 +2863,7 @@ public final class Region {
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
                 p.behaviorUsed(hand, true);
-                if (r.shouldSwing()) p.swing(hand, true);
+                if (r.swingsFromServer()) p.swing(hand, true);
                 writeBackHand(p, actor);
                 return;
             }
@@ -2878,7 +2878,7 @@ public final class Region {
             return;
         }
         var result = org.domi.furnace.server.block.ItemUse.useItem(level(), actor, hand);
-        if (result.shouldSwing()) p.swing(hand, true);   // handleUseItem: SUCCESS 류면 본인 포함 animate(서버 쪽 결과는 대개 CONSUME)
+        if (result.swingsFromServer()) p.swing(hand, true);   // handleUseItem: SwingSource.SERVER 면 본인 포함 animate
         writeBackHand(p, actor);
         if (actor.hasPendingOpenBook()) {   // 바닐라 openItemGui: 풀렸으면 containerMenu.broadcastChanges() → open_book
             try (var menuHeld = p.menuLock().hold()) { var m = p.containerMenu(); if (m != null) m.broadcastChanges(); }
@@ -2902,7 +2902,7 @@ public final class Region {
         var r = hooks.useOnEntity(level(), actor, hand, held, target);
         if (r == pass) return pass;
         p.behaviorUsed(hand, false);
-        if (r.shouldSwing()) p.swing(hand, true);
+        if (r.swingsFromServer()) p.swing(hand, true);
         writeBackHand(p, actor);
         if (r.consumesAction()) {
             level().gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_INTERACT, new org.domi.furnace.server.entity.Vec3(target.x(), target.y(), target.z()),
