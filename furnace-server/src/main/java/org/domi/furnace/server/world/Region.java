@@ -1824,11 +1824,13 @@ public final class Region {
     private void syncPlayerPassengers() {
         for (Player p : players.values()) {
             var now = p.passengers();
-            if (now == p.sentPassengers) continue;
+            var was = p.sentPassengers;
+            if (now == was) continue;
             p.sentPassengers = now;
             var pkt = org.domi.furnace.server.net.protocol.play.SetPassengers.of(p);
             p.send(pkt);
             for (Player o : players.values()) if (o != p && o.tracked().containsKey(p.entityId())) o.send(pkt);
+            for (var r : was) if (r instanceof Player o && !now.contains(o)) o.resyncPosition();
         }
     }
 
@@ -2278,6 +2280,7 @@ public final class Region {
             if (m.teleport()) {
                 // 서버가 정한 자리: 뒤따르는 검증 패킷의 기준이 되도록 위치를 먼저 맞춘다(회전은 곧 드레인이 맞춘다)
                 p.applyMove(m.x(), m.y(), m.z(), p.yaw(), p.pitch(), p.onGround());
+                p.teleportApplied(m);
                 org.domi.furnace.server.entity.PlayerMoveValidator.teleported(p, m.x(), m.y(), m.z());
                 p.clearMoveEventBase();   // CraftBukkit teleport: lastPos 를 도착 자리로 — 다음 이동 패킷이 그 자리(와 그때 시선)를 기준으로 잡는다
             } else if (m.check() != null) {
