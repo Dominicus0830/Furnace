@@ -20,7 +20,13 @@ c4df5ba0e9e0	336446d77976	옮김	사람	command.ComponentUtils
 c9ef7ff274cd	266594db8a21	옮김	사람	command.ComponentUtils
 d21c7615e93d	c056efe31606	옮김	사람	command.ComponentUtils
 e64054ee0411	fcdfd2036137	옮김	사람	command.ComponentUtils
+34969dca6f03	81b9b903c2d0	옮김	사람	data.JsonSources
+3836185a803c	a451371b3008	옮김	사람	data.JsonSources
+58913b52bf4d	5ae88c7ec45c	옮김	사람	data.JsonSources
+5e0b1fe3a952	feed028f0810	옮김	사람	data.JsonSources
 84282fe7d65a	ad71e4be884f	옮김	사람	data.JsonSources
+c40065cb4741	70ceefd456a4	옮김	사람	data.JsonSources
+cb591f9bb079	543882975ab7	옮김	사람	data.JsonSources
 6f896be4c201	b1466af57670	옮김	사람	entity.Player#handleClientTickEnd
 f0aa2dd2ce0d	7f1a10f3f207	옮김	사람	entity.Player#handlePlayerKnownMovement
 b72f519eb1ab	b43ba4b0f2b6	옮김	사람	entity.PlayerMoveValidator#handle
@@ -407,12 +413,25 @@ eabd28faf760	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ec425f1754a5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ef6a93c52a52	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f6ec66994a99	-	해당없음	사람	1.21.3 에서 사라져 정리함
+25b6cde3be5c	44ec973d682e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+46f1f8ae5a70	90b02fd4bb0a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+4fc24692756b	23bdd4c47f5e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+50765859d320	1e877187a557	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+512e03f2cc7d	106659c9d85f	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+916e8b7b9df6	f7220d6170fe	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+945fb5bb3cd1	d4b744f3814f	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+a5abfceae5c8	9a96534f0144	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+a6eb04f05c8a	405de5cf43bf	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+c44d82037cbc	174f13479e45	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+dabfb7c6d178	e53c2c60c637	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 4c3826978c6d	3f75b928f4dd	해당없음	사람	디버그 화면용 패킷
 0c11ac58309d	a7d28c9afe4c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 2be570b593d0	1a526768dd8c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 69dc21118998	86e35f3196dc	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 dad4cac26790	0306fb472561	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 e1287719de26	55f44aea5012	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+0d6861294e61	612ab577fcfb	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
+288ff99a0ad5	00a0ded38529	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 5042fe52beb0	d81cc452ed04	해당없음	사람	클라이언트 화면에서만 쓴다
 115c8c3a099a	1245e9b32211	해당없음	사람	클라이언트가 받는 쪽 코드
 044ea4cc5933	64b3decf7441	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
