@@ -150,10 +150,10 @@ final class PlacementBridge {
         @Override public boolean isUnobstructed(Shape worldShape) { throw no("isUnobstructed"); }
         @Override public boolean setBlock(Pos pos, int state, int flags, int recursionLeft) { throw no("setBlock"); }
         @Override public boolean destroyBlock(Pos pos, boolean dropBlock, BlockActor breaker, int recursionLeft) { throw no("destroyBlock"); }
-        @Override public void updateNeighborsAt(Pos pos, int sourceBlock) { throw no("updateNeighborsAt"); }
-        @Override public void updateNeighborsAtExceptFromFacing(Pos pos, int sourceBlock, int skipDir) { throw no("updateNeighborsAtExceptFromFacing"); }
-        @Override public void neighborChanged(Pos pos, int sourceBlock, Pos fromPos) { throw no("neighborChanged"); }
-        @Override public void neighborChanged(int state, Pos pos, int sourceBlock, Pos fromPos, boolean moved) { throw no("neighborChanged"); }
+        @Override public void updateNeighborsAt(Pos pos, int sourceBlock, org.domi.furnace.server.block.Orientation orientation) { throw no("updateNeighborsAt"); }
+        @Override public void updateNeighborsAtExceptFromFacing(Pos pos, int sourceBlock, int skipDir, org.domi.furnace.server.block.Orientation orientation) { throw no("updateNeighborsAtExceptFromFacing"); }
+        @Override public void neighborChanged(Pos pos, int sourceBlock, org.domi.furnace.server.block.Orientation orientation) { throw no("neighborChanged"); }
+        @Override public void neighborChanged(int state, Pos pos, int sourceBlock, org.domi.furnace.server.block.Orientation orientation, boolean moved) { throw no("neighborChanged"); }
         @Override public void neighborShapeChanged(int dir, int neighborState, Pos pos, Pos neighborPos, int flags, int recursionLeft) { throw no("neighborShapeChanged"); }
         @Override public void updateNeighbourForOutputSignal(Pos pos, int block) { throw no("updateNeighbourForOutputSignal"); }
         @Override public void scheduleTick(Pos pos, int block, int delay, int priority) { throw no("scheduleTick"); }

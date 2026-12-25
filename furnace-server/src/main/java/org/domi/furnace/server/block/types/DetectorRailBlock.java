@@ -72,7 +72,7 @@ public class DetectorRailBlock extends BaseRailBlock {
     private static void updatePowerToConnected(BlockLevel level, Pos pos, int state) {
         for (Pos p : new RailState(level, pos, state).connections()) {
             int s = level.getBlockState(p);
-            level.neighborChanged(s, p, B.block(s), pos, false);
+            level.neighborChanged(s, p, B.block(s), null, false);
         }
     }
 

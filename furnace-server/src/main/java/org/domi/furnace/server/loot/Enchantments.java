@@ -65,14 +65,14 @@ public final class Enchantments {
     public record TableEnchant(String id, int level) {}
 
     /** 바닐라 EnchantmentHelper.selectEnchantment(random, stack, cost, #in_enchanting_table) — 마법 부여대/책 선택. */
-    public static List<TableEnchant> selectForTable(NoiseRandom r, String item, int cost, LootRegistries regs) {
+    public static List<TableEnchant> selectForTable(NoiseRandom r, LootStack stack, int cost, LootRegistries regs) {
         List<Enchantment> candidates = new ArrayList<>();
         for (String id : regs.tag("minecraft:enchantment", "minecraft:in_enchanting_table")) {
             Enchantment e = regs.enchantment(id);
             if (e != null && !EnchantmentToggles.isDisabled(id)) candidates.add(e);
         }
         List<TableEnchant> out = new ArrayList<>();
-        for (Instance i : select(r, new LootStack(item, 1), cost, candidates, regs)) out.add(new TableEnchant(i.enchantment().id(), i.level()));
+        for (Instance i : select(r, stack, cost, candidates, regs)) out.add(new TableEnchant(i.enchantment().id(), i.level()));
         return out;
     }
 
@@ -101,8 +101,8 @@ public final class Enchantments {
     /** 바닐라 selectEnchantment — 난수 호출 순서까지 같다. */
     static List<Instance> select(NoiseRandom r, LootStack stack, int cost, List<Enchantment> candidates, LootRegistries regs) {
         List<Instance> result = new ArrayList<>();
-        int value = ItemData.vanilla().enchantmentValue(stack.item());
-        if (value <= 0) return result;
+        if (!(stack.get("minecraft:enchantable") instanceof Map<?, ?> enchantable)) return result;
+        int value = ((Number) enchantable.get("value")).intValue();
         cost += 1 + r.nextInt(value / 4 + 1) + r.nextInt(value / 4 + 1);
         float f = (r.nextFloat() + r.nextFloat() - 1.0f) * 0.15f;
         cost = Mth.clamp(Math.round((float) cost + (float) cost * f), 1, Integer.MAX_VALUE);

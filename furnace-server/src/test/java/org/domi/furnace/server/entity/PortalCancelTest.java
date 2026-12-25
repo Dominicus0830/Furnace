@@ -31,7 +31,7 @@ class PortalCancelTest {
     static final class CountingTravel implements LevelServices.DimensionTravel {
         final AtomicInteger travels = new AtomicInteger();
         @Override public boolean isLevelEnabled(String dimension) { return true; }
-        @Override public void travel(PortalTravel plan, BiConsumer<ChunkLevel, DimensionTransition> arrive) { travels.incrementAndGet(); }
+        @Override public void travel(PortalTravel plan, BiConsumer<ChunkLevel, TeleportTransition> arrive) { travels.incrementAndGet(); }
         @Override public void runAtSource(int blockX, int blockZ, Consumer<ChunkLevel> task) { task.accept(null); }
     }
 
@@ -88,7 +88,7 @@ class PortalCancelTest {
         var plans = new java.util.ArrayList<PortalTravel>();
         over.travel = new LevelServices.DimensionTravel() {
             @Override public boolean isLevelEnabled(String dimension) { return true; }
-            @Override public void travel(PortalTravel plan, BiConsumer<ChunkLevel, DimensionTransition> arrive) { plans.add(plan); }
+            @Override public void travel(PortalTravel plan, BiConsumer<ChunkLevel, TeleportTransition> arrive) { plans.add(plan); }
             @Override public void runAtSource(int blockX, int blockZ, Consumer<ChunkLevel> task) { task.accept(null); }
         };
         boolean[] enter = {false};

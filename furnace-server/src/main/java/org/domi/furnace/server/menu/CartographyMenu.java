@@ -37,7 +37,7 @@ public class CartographyMenu extends AbstractContainerMenu {
             }
         };
         addSlot(new Slot(container, 0) {
-            @Override public boolean mayPlace(ItemStack stack) { return is(stack, "filled_map"); }
+            @Override public boolean mayPlace(ItemStack stack) { return ItemTools.component(stack, "minecraft:map_id") != null; }
         });
         addSlot(new Slot(container, 1) {
             @Override public boolean mayPlace(ItemStack stack) { return is(stack, "paper") || is(stack, "map") || is(stack, "glass_pane"); }
@@ -59,8 +59,7 @@ public class CartographyMenu extends AbstractContainerMenu {
                 super.onTake(player, stack);
             }
         });
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     private static boolean is(ItemStack s, String item) { return ("minecraft:" + item).equals(ItemTools.itemName(s)); }
@@ -126,7 +125,7 @@ public class CartographyMenu extends AbstractContainerMenu {
             if (!moved.changed()) return ItemStack.EMPTY;
             slot.onQuickCraft(moved.remaining(), result);
         } else if (index != ADDITIONAL_SLOT && index != MAP_SLOT) {
-            if (is(stack, "filled_map")) {
+            if (ItemTools.component(stack, "minecraft:map_id") != null) {
                 moved = moveItemStackTo(stack, MAP_SLOT, MAP_SLOT + 1, false);
             } else if (is(stack, "paper") || is(stack, "map") || is(stack, "glass_pane")) {
                 moved = moveItemStackTo(stack, ADDITIONAL_SLOT, RESULT_SLOT, false);

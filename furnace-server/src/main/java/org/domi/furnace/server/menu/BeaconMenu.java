@@ -44,8 +44,7 @@ public class BeaconMenu extends AbstractContainerMenu {
     }
 
     private void addPlayerSlotsInline(Container playerInventory) {
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
+        addStandardInventorySlots(playerInventory);
     }
 
     /** BeaconMenu.encodeEffect: 효과 레지스트리 id + 1 (없으면 0). */

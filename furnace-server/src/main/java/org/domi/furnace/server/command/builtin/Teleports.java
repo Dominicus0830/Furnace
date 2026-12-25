@@ -72,8 +72,7 @@ public final class Teleports {
                         if (source.getServer().world(to.dimension()) == null
                                 || !e.teleportToDimension(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch(), () -> done.complete(null))) done.complete(null);
                     } else {
-                        e.teleportSameLevel(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
-                        if (e instanceof LivingEntity le) le.setYHeadRot(to.yaw());
+                        e.teleportSameLevel(to.x(), to.y(), to.z(), 0, to.yaw(), to.pitch());
                         e.setDeltaMovement(e.vx(), 0.0, e.vz());
                         e.setOnGround(true);
                         if (e instanceof PathfinderMob m) m.getNavigation().stop();

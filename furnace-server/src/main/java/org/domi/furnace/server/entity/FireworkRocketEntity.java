@@ -164,10 +164,9 @@ public class FireworkRocketEntity extends Projectile {
                 double[] hand;
                 if (p.isFallFlying()) {
                     double[] look = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-                    double[] v = boost(p.flyVx, p.flyVy, p.flyVz, look[0], look[1], look[2]);
-                    p.flyVx = v[0];
-                    p.flyVy = v[1];
-                    p.flyVz = v[2];
+                    double[] v = p.motion().velocity();
+                    v = boost(v[0], v[1], v[2], look[0], look[1], look[2]);
+                    p.motion().setVelocity(v[0], v[1], v[2]);
                     hand = handAngle(p);
                 } else {
                     hand = new double[3];

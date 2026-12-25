@@ -212,7 +212,7 @@ class CommandBlockTest {
         };
         put(l, P, "command_block", "east", false, "x");
         int s = l.getBlockState(P);
-        B.behavior(s).neighborChanged(s, l, P, 0, P.west(), false);
+        B.behavior(s).neighborChanged(s, l, P, 0, null, false);
         assertTrue(l.hasScheduledTick(P, B.id("command_block")));
         assertTrue(((CommandBlockEntity) l.getBlockEntity(P)).wasConditionMet());
     }

@@ -15,6 +15,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.effect.MobEffect;
 import org.domi.furnace.server.effect.MobEffectInstance;
 import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.entity.motion.Travel;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.world.GameMode;
@@ -37,7 +38,7 @@ class ElytraFlightTest {
         var p = new Player(11, UUID.randomUUID(), "E", new ConcurrentEmbeddedChannel());
         p.vitals().env(env);
         p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
-        if (elytra) p.inventory().set(ElytraFlight.CHEST_SLOT, item("minecraft:elytra"));
+        if (elytra) p.inventory().set(6, item("minecraft:elytra"));
         p.applyMove(0.5, -50.0, 0.5, 0.0F, 0.0F, false);
         return p;
     }
@@ -49,13 +50,13 @@ class ElytraFlightTest {
         ground.applyMove(0.5, -60.0, 0.5, 0, 0, true);
         assertFalse(ElytraFlight.tryToStartFallFlying(ground), "땅 위");
         var worn = player(true);
-        worn.inventory().set(ElytraFlight.CHEST_SLOT, ItemTools.withDamage(item("minecraft:elytra"), 431));
+        worn.inventory().set(6, ItemTools.withDamage(item("minecraft:elytra"), 431));
         assertFalse(ElytraFlight.tryToStartFallFlying(worn), "내구도 1 남음(isFlyEnabled 거짓)");
         var water = player(true);
         water.wasTouchingWater = true;
         assertFalse(ElytraFlight.tryToStartFallFlying(water), "물속");
         var ok = player(true);
-        ok.inventory().set(ElytraFlight.CHEST_SLOT, ItemTools.withDamage(item("minecraft:elytra"), 430));
+        ok.inventory().set(6, ItemTools.withDamage(item("minecraft:elytra"), 430));
         assertTrue(ElytraFlight.tryToStartFallFlying(ok));
         assertTrue(ok.isFallFlying());
         assertFalse(ElytraFlight.tryToStartFallFlying(ok), "이미 비행 중");
@@ -85,7 +86,7 @@ class ElytraFlightTest {
     private static void check(float xRot, float yRot, double[] v, double[][] exp) {
         double[] l = org.domi.furnace.server.block.Clip.viewVector(xRot, yRot);
         for (double[] e : exp) {
-            v = ElytraFlight.glide(v[0], v[1], v[2], l[0], l[1], l[2], xRot, ElytraFlight.GRAVITY);
+            v = Travel.glide(v[0], v[1], v[2], l[0], l[2], xRot, 0.08);
             assertArrayEquals(e, v, 1.0E-12);
         }
     }
@@ -95,11 +96,11 @@ class ElytraFlightTest {
         var p = player(true);
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
         for (int i = 0; i < 19; i++) ElytraFlight.tick(p, null);
-        assertEquals(0, ItemTools.damage(p.inventory().get(ElytraFlight.CHEST_SLOT)));
+        assertEquals(0, ItemTools.damage(p.inventory().get(6)));
         ElytraFlight.tick(p, null);
-        assertEquals(1, ItemTools.damage(p.inventory().get(ElytraFlight.CHEST_SLOT)), "20 틱째");
+        assertEquals(1, ItemTools.damage(p.inventory().get(6)), "20 틱째");
         for (int i = 0; i < 20; i++) ElytraFlight.tick(p, null);
-        assertEquals(2, ItemTools.damage(p.inventory().get(ElytraFlight.CHEST_SLOT)), "40 틱째");
+        assertEquals(2, ItemTools.damage(p.inventory().get(6)), "40 틱째");
         assertEquals(40, p.fallFlyTicks);
         p.applyMove(0.5, -60.0, 0.5, 0, 0, true);
         ElytraFlight.tick(p, null);
@@ -113,7 +114,7 @@ class ElytraFlightTest {
         p.vitals().loadGameTypes(null, GameMode.CREATIVE, false);
         ElytraFlight.tryToStartFallFlying(p);
         for (int i = 0; i < 40; i++) ElytraFlight.tick(p, null);
-        assertEquals(0, ItemTools.damage(p.inventory().get(ElytraFlight.CHEST_SLOT)));
+        assertEquals(0, ItemTools.damage(p.inventory().get(6)));
     }
 
     @Test
@@ -123,15 +124,15 @@ class ElytraFlightTest {
         var p = player(true);
         p.applyMove(0.5, -50.0, 9.5, 0.0F, 0.0F, false);
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
-        p.flyVx = 0.0; p.flyVy = 0.0; p.flyVz = 1.5;
+        p.motion().setVelocity(0.0, 0.0, 1.5);
         for (int i = 0; i < 100; i++) p.vitals().tick(PlayerVitals.Surroundings.NONE);   // 스폰 무적 시간 지나기
         float hp = p.vitals().health();
-        ElytraFlight.travel(p, level);
-        assertEquals(0.0, p.flyVz, "벽에 막힌 축은 0");
+        p.motion().tick(level);
+        assertEquals(0.0, p.motion().velocity()[2], "벽에 막힌 축은 0");
         // (1.5 − 0) × 10 − 3 = 12
         assertEquals(hp - 12.0F, p.vitals().health(), 1.0E-4F);
-        assertEquals(12.0F, ElytraFlight.crashDamage(1.5, 0.0));
-        assertTrue(ElytraFlight.crashDamage(0.3, 0.0) <= 0.0F, "느리면 피해 없음");
+        assertEquals(12.0F, Travel.crashDamage(1.5, 0.0));
+        assertTrue(Travel.crashDamage(0.3, 0.0) <= 0.0F, "느리면 피해 없음");
     }
 
     @Test
@@ -140,7 +141,7 @@ class ElytraFlightTest {
         var p = player(true);
         p.applyMove(0.5, -40.0, 0.5, 0.0F, 0.0F, false);
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
-        p.flyVx = 0.1; p.flyVy = -0.2; p.flyVz = 0.5;
+        p.motion().setVelocity(0.1, -0.2, 0.5);
         p.currentLevel = level;
         var rocket = new FireworkRocketEntity(level, level.nextEntityId(), item("minecraft:firework_rocket"), p);
         level.addFreshEntity(rocket);
@@ -151,8 +152,8 @@ class ElytraFlightTest {
         // 0.1 + (0·0.1 + (0 − 0.1)·0.5) = 0.05, z: 0.5 + (0.1 + (1.5 − 0.5)·0.5) = 1.1
         assertEquals(0.05, e[0], 1e-12);
         assertEquals(1.1, e[2], 1e-12);
-        assertArrayEquals(e, new double[] {p.flyVx, p.flyVy, p.flyVz}, 1e-12);
-        assertEquals(p.flyVz, rocket.vz(), 1e-12, "로켓 속도 = 플레이어 속도");
+        assertArrayEquals(e, p.motion().velocity(), 1e-12);
+        assertEquals(p.motion().velocity()[2], rocket.vz(), 1e-12, "로켓 속도 = 플레이어 속도");
         // 오른손: yaw + 80° 시선의 절반만큼 옆
         double[] h = org.domi.furnace.server.block.Clip.viewVector(0.0F, 80.0F);
         assertEquals(0.5 + h[0] * 0.5, rocket.x(), 1e-9);
@@ -196,21 +197,20 @@ class ElytraFlightTest {
         var p = player(true);
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
         p.vitals().loadGameTypes(null, GameMode.CREATIVE, false);
-        p.vitals().setFlying(true);   // Player.travel: abilities.flying 이면 super.travel(겉날개 활강 한 번) 뒤 y 속도 ×0.6 으로 되돌리고 플래그 7 끔
+        p.vitals().setFlying(true);   // Player.canGlide: 비행 중이면 활강하지 않는다
         p.applyMove(0.5, -50.0, 0.5, 0.0F, 0.0F, false);
-        p.flyVx = 0.0; p.flyVy = -0.5; p.flyVz = 0.5;
+        p.motion().setVelocity(0.0, -0.5, 0.5);
         var lvl = new PlayerMoveValidatorTest.Level();
         ElytraFlight.tick(p, lvl);
-        assertTrue(p.isFallFlying(), "겉날개 travel 앞에서는 아직 켜져 있다");
+        assertFalse(p.isFallFlying(), "updateFallFlying 이 끈다");
         p.motion().tick(lvl);
-        assertFalse(p.isFallFlying());
         assertEquals(0, p.fallFlyTicks);
-        assertEquals(-0.5 * 0.6, p.flyVy, 1e-12, "창조 비행: y 속도는 travel 앞 값 × 0.6");
-        assertNotEquals(0.5, p.flyVz, "활강은 한 번 돌았다(수평 속도가 바뀜)");
+        assertEquals(-0.5 * 0.6, p.motion().velocity()[1], 1e-12, "창조 비행: y 속도는 travel 앞 값 × 0.6");
+        assertEquals(0.5 * 0.91F, p.motion().velocity()[2], 1e-9, "활강이 아니라 공중 이동을 돌았다");
         var q = player(true);
         assertTrue(ElytraFlight.tryToStartFallFlying(q));
         ElytraFlight.tick(q, null);
-        q.inventory().set(ElytraFlight.CHEST_SLOT, ItemStack.EMPTY);
+        q.inventory().set(6, ItemStack.EMPTY);
         ElytraFlight.tick(q, null);
         assertFalse(q.isFallFlying(), "겉날개를 벗으면 해제");
     }
@@ -220,7 +220,7 @@ class ElytraFlightTest {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(false);
         p.applyMove(0.5, -20.0, 0.5, 0.0F, 0.0F, false);
-        p.inventory().set(ElytraFlight.CHEST_SLOT,
+        p.inventory().set(6,
                 org.domi.furnace.server.item.EnchantTools.update(item("minecraft:elytra"), m -> m.put("minecraft:unbreaking", 3)));
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
         ((org.domi.furnace.server.block.LegacyRandomSource) level.random()).setSeed(1234L);
@@ -232,7 +232,7 @@ class ElytraFlightTest {
             ElytraFlight.tick(p, level);
         }
         assertTrue(p.isFallFlying());
-        assertEquals(expected, ItemTools.damage(p.inventory().get(ElytraFlight.CHEST_SLOT)));
+        assertEquals(expected, ItemTools.damage(p.inventory().get(6)));
     }
 
     @Test
@@ -240,11 +240,14 @@ class ElytraFlightTest {
         var p = player(true);
         p.applyMove(0.5, -60.0, 0.5, 0.0F, 90.0F, false);   // 슈퍼플랫 바닥 위, 아래를 봄
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
-        p.flyVx = 0.0; p.flyVy = -1.0; p.flyVz = 0.0;
+        p.motion().setVelocity(0.0, -1.0, 0.0);
         var lvl = new PlayerMoveValidatorTest.Level();
         ElytraFlight.tick(p, lvl);
         p.motion().tick(lvl);
-        assertFalse(p.isFallFlying(), "땅에 닿으면 해제");
+        assertTrue(p.isFallFlying(), "이동 안에서는 끄지 않는다");
+        p.applyMove(0.5, -60.0, 0.5, 0.0F, 90.0F, true);
+        ElytraFlight.tick(p, lvl);
+        assertFalse(p.isFallFlying(), "땅에 닿은 다음 틱에 해제");
         assertEquals(0, p.fallFlyTicks);
     }
 
@@ -253,11 +256,31 @@ class ElytraFlightTest {
         var p = player(true);
         p.applyMove(0.5, -50.0, 0.5, 0.0F, 0.0F, false);
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
-        p.flyVx = 0.002; p.flyVy = 0.0; p.flyVz = 0.0;
+        p.motion().setVelocity(0.002, 0.0, 0.0);
         var lvl = new PlayerMoveValidatorTest.Level();
         ElytraFlight.tick(p, lvl);
         p.motion().tick(lvl);
-        double[] expected = ElytraFlight.glide(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0F, ElytraFlight.GRAVITY);
-        assertEquals(expected[0], p.flyVx, 1e-12, "0.003 미만 x 는 0 으로 시작");
+        double[] expected = Travel.glide(0.0, 0.0, 0.0, 0.0, 1.0, 0.0F, 0.08);
+        assertEquals(expected[0], p.motion().velocity()[0], 1e-12, "0.003 미만 x 는 0 으로 시작");
+    }
+
+    @Test
+    void mobsGlideWithTheirChestItemAndStopWhenItIsGone() {
+        var level = new BlockPlacementTest.TestLevel();
+        var z = new Zombie(level, level.nextEntityId());
+        z.moveTo(0.5, 100, 0.5, 0, 0);
+        z.setItemSlot(EquipmentSlot.CHEST, item("minecraft:elytra"));
+        var tag = z.save();
+        tag.putBoolean("FallFlying", true);
+        z.load(tag);
+        assertTrue(z.isFallFlyingFlag(), "저장된 활강 깃발을 되살린다");
+        level.addFreshEntity(z);
+        for (int i = 0; i < 20; i++) z.tick();
+        assertTrue(z.isFallFlyingFlag());
+        assertTrue(z.vz() > 0.1, "바라보는 쪽(남쪽)으로 미끄러진다: " + z.vz());
+        assertEquals(1, ItemTools.damage(z.getItemBySlot(EquipmentSlot.CHEST)), "20틱에 1");
+        z.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        z.tick();
+        assertFalse(z.isFallFlyingFlag());
     }
 }

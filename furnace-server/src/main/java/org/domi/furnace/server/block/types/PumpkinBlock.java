@@ -8,7 +8,7 @@ import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.entity.ItemStack;
@@ -23,14 +23,14 @@ public class PumpkinBlock extends BlockBehavior {
     public PumpkinBlock(int block) { super(block); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (stack.isEmpty() || stack.itemId() != ItemContext.id("minecraft:item", "minecraft:shears")) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         var drops = java.util.List.of(B.stack("minecraft:pumpkin_seeds", 4));
         if (player.handle() instanceof org.domi.furnace.server.entity.Player p) {
             drops = level.gameEvents().shearBlock(level.dimension(), pos, p, stack, hand, drops);
-            if (drops == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            if (drops == null) return InteractionResult.PASS;
         }
         int face = hit.face();
         int dir = Dir.axis(face) == Dir.AXIS_Y ? Dir.opposite(player.direction()) : face;
@@ -50,6 +50,6 @@ public class PumpkinBlock extends BlockBehavior {
         org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, player, hand, stack, 1);   // 가위 내구도 1
         level.gameEvent("minecraft:shear", pos, player, -1);
         player.awardStat("minecraft:used:minecraft:shears");
-        return ItemInteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 }

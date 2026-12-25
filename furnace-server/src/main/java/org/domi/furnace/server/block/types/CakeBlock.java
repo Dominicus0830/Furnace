@@ -9,7 +9,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.entity.ItemStack;
@@ -22,14 +21,14 @@ public class CakeBlock extends org.domi.furnace.server.block.BlockBehavior {
     public CakeBlock(int block) { super(block); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (B.holdsTag(stack, "minecraft:candles") && BITES.intValue(state) == 0) {
             var e = BlockItems.entry(stack.itemId());
             int candleCake = e == null ? -1 : B.id(B.BLOCKS.name(e.block()) + "_cake");
             // Paper: EntityChangeBlockEvent 를 막으면 초를 쓰지 않고 기본 상호작용(먹기)으로 넘긴다
             if (candleCake >= 0 && !B.entityChange(level, player, pos, B.defaultState(candleCake))) {
                 player.resyncHands();   // Paper: 막으면 클라이언트가 미리 줄인 초를 다시 보낸다
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                return InteractionResult.TRY_WITH_EMPTY_HAND;
             }
             if (candleCake >= 0) {
                 if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
@@ -37,10 +36,10 @@ public class CakeBlock extends org.domi.furnace.server.block.BlockBehavior {
                 level.setBlockAndUpdate(pos, B.defaultState(candleCake));
                 level.gameEvent("minecraft:block_change", pos, player, -1);
                 player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override

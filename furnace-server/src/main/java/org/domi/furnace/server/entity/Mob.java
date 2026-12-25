@@ -1142,11 +1142,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** closeRangeLeashBehaviour(b(bsr)): 기본은 아무것도 안 한다. */
     protected void closeRangeLeashBehaviour(Rider holder) {}
 
-    /** Entity.checkSlowFallDistance(cr). */
-    protected void checkSlowFallDistance() {
-        if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;
-    }
-
     /** startRiding 재정의(btp:1242): 타게 되면 끈을 푼다. */
     @Override
     public boolean startRiding(Rider v, boolean force) {

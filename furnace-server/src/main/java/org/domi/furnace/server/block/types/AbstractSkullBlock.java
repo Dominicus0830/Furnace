@@ -4,6 +4,7 @@ package org.domi.furnace.server.block.types;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -19,7 +20,7 @@ public abstract class AbstractSkullBlock extends BaseEntityBlock {
     public int getStateForPlacement(PlaceContext ctx) { return POWERED.with(defaultState(), ctx.level().hasNeighborSignal(ctx.clickedPos())); }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         boolean signal = level.hasNeighborSignal(pos);
         if (signal != POWERED.is(state)) level.setBlock(pos, POWERED.with(state, signal), 2);
     }

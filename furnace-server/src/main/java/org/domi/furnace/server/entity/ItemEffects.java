@@ -1,4 +1,4 @@
-// 아이템 사용 효과 몇 가지(바닐라 Item.finishUsingItem / interactLivingEntity): 합창 열매 순간이동, 불길한 병, 이름표.
+// 아이템 사용 효과 몇 가지(바닐라 interactLivingEntity 등): 염소 뿔 악기, 순간이동 자리 찾기, 이름표.
 // 플레이어 쪽만 다룬다(여우가 합창 열매를 먹는 경우는 아직 없다). region 스레드에서만 부른다.
 package org.domi.furnace.server.entity;
 
@@ -39,7 +39,7 @@ public final class ItemEffects {
             Object se = m.get("sound_event");
             String sound = se instanceof String s ? s : se instanceof java.util.Map<?, ?> sm ? String.valueOf(sm.get("sound_id")) : null;
             if (sound == null) return null;
-            int dur = m.get("use_duration") instanceof Number n ? n.intValue() : 0;
+            int dur = m.get("use_duration") instanceof Number n ? (int) Math.floor(n.floatValue() * 20.0F) : 0;   // 초
             float range = m.get("range") instanceof Number n ? n.floatValue() : 0.0F;
             return new Instrument(sound, dur, range);
         }
@@ -48,39 +48,7 @@ public final class ItemEffects {
 
     private static Instrument goatHorn(int i) { return new Instrument("minecraft:item.goat_horn.sound." + i, 140, 256.0F); }
 
-    // ------------------------------------------------------------------ 합창 열매(ChorusFruitItem.finishUsingItem 의 순간이동 부분)
-
-    /**
-     * 합창 열매를 먹은 뒤: 최대 16번 시도한다. 시도마다 플레이어 난수로 x(±8 실수) → y(정수 -8..7, 높이 범위로 고정) → z(±8 실수)를 뽑고,
-     * 탈것에서 내린 뒤 randomTeleport(발밑이 단단해질 때까지 내려가 몸이 들어맞는지)를 본다. 성공하면 teleport 게임 이벤트(옛 위치)·소리·낙하 거리 초기화로 끝.
-     * 끝나면 (성공 여부와 무관하게) 충격 맥락을 지우고 20틱 재사용 대기.
-     * 차이: 서버가 플레이어를 옮기는 일은 연결 스레드로 넘어가므로(Player.teleportTo) 몸이 들어맞는지는 후보 위치로 옮긴 상자로 본다(바닐라는 옮겼다 되돌린다).
-     */
-    public static void chorusFruitTeleport(Player p, ChunkLevel level) {
-        var r = p.random();
-        int min = level.minBuildHeight(), max = min + level.dimensionType().logicalHeight() - 1;
-        for (int i = 0; i < 16; i++) {
-            double d0 = p.x() + (r.nextDouble() - 0.5) * 16.0;
-            double d1 = Math.clamp(p.y() + (double) (r.nextInt(16) - 8), (double) min, (double) max);
-            double d2 = p.z() + (r.nextDouble() - 0.5) * 16.0;
-            if (p.isPassenger()) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            Vec3 old = new Vec3(p.x(), p.y(), p.z());
-            double[] to = randomTeleportTarget(p, level, d0, d1, d2);
-            if (to != null) {
-                var at = p.teleportTo(to[0], to[1], to[2], p.yaw(), p.pitch(), "CHORUS_FRUIT");
-                if (at == null) break;   // Paper: 이벤트를 취소하면 더 시도하지 않는다
-                var ev = new EntityEvent(p.entityId(), (byte) 46);   // 순간이동 입자
-                p.send(ev);
-                p.vitals().broadcastToTrackers(ev);
-                level.gameEvent(GameEvent.TELEPORT, old, GameEventContext.of(p));
-                level.playSound(null, at.x(), at.y(), at.z(), "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);
-                p.vitals().resetFallDistance();
-                break;
-            }
-        }
-        p.vitals().resetCurrentImpulseContext();
-        p.addCooldown(ItemContext.id("minecraft:item", "chorus_fruit"), 20);
-    }
+    // ------------------------------------------------------------------ 순간이동 자리(합창 열매 — Consumables 가 쓴다)
 
     /** LivingEntity.randomTeleport 의 판정: 가로(nx,nz)에서 발밑이 움직임을 막는 블록일 때까지 내려가 상자가 비었고(엔티티·도착 자리 보더 포함) 액체가 없으면 {x, y, z}, 아니면 null. */
     public static double[] randomTeleportTarget(Player p, ChunkLevel level, double nx, double ny, double nz) {
@@ -101,25 +69,6 @@ public final class ItemEffects {
         AABB box = p.boundingBox().move(nx - p.x(), d3 - p.y(), nz - p.z());
         // 바닐라는 teleportTo 뒤 noCollision(this): 플레이어 self 로, 보더·블록 문맥 발 높이는 도착 자리 기준.
         return level.noCollision(p, nx, d3, nz, box) && !level.containsAnyLiquid(box) ? new double[] {nx, d3, nz} : null;
-    }
-
-    // ------------------------------------------------------------------ 불길한 병(OminousBottleItem.finishUsingItem)
-
-    /** 사용 시간(틱). */
-    public static final int OMINOUS_BOTTLE_TICKS = 32;
-    public static final int BAD_OMEN_TICKS = 120000;
-
-    /**
-     * 마시기를 마쳤을 때: 소모는 호출한 쪽이. 소리(플레이어 기준 칸에서 모두에게) 뒤 불길한 징조를 component 증폭(0~4)으로 12만 틱,
-     * 아이콘만 보이게(앰비언트·입자 없음) 건다. 음식 컴포넌트(영양 1)는 쓰이지 않는다(finishUsingItem 이 super 를 부르지 않는다).
-     */
-    public static void ominousBottleDrunk(Player p, ChunkLevel level, ItemStack bottle) {
-        if (level != null) {   // 소리만 레벨이 필요하다. 나쁜 징조는 레벨 없이도 건다
-            Pos pos = new Pos((int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()));
-            level.playSound(null, pos, "minecraft:item.ominous_bottle.dispose", "players", 1.0F, 1.0F);
-        }
-        int amplifier = ItemTools.component(bottle, "minecraft:ominous_bottle_amplifier") instanceof Number n ? n.intValue() : 0;
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.byName("minecraft:bad_omen"), BAD_OMEN_TICKS, amplifier, false, false, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
     }
 
     // ------------------------------------------------------------------ 이름표(NameTagItem.interactLivingEntity)

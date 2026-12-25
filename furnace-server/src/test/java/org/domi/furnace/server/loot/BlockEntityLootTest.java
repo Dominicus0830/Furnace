@@ -55,14 +55,14 @@ class BlockEntityLootTest {
         box.items[0] = new ItemStack(id("minecraft:diamond"), 5);
         box.items[13] = new ItemStack(id("minecraft:iron_sword"), 1, ComponentPatch.of(Map.of("minecraft:damage", 7)));
         box.customName = "\"Loot\"";
-        box.lock = "key";
+        box.lock = org.domi.furnace.server.item.LockCode.named("key");
         List<ItemStack> out = drops("minecraft:blocks/shulker_box", "minecraft:shulker_box", box, LootStack.empty());
         assertEquals(1, out.size());
         ItemStack item = out.get(0);
         assertEquals(id("minecraft:shulker_box"), item.itemId());
         assertNotNull(item.patch().entries().get("minecraft:container"));
         assertEquals("\"Loot\"", item.patch().entries().get("minecraft:custom_name"));
-        assertEquals("key", item.patch().entries().get("minecraft:lock"));
+        assertEquals(org.domi.furnace.server.item.LockCode.named("key").predicate(), item.patch().entries().get("minecraft:lock"));
 
         var placed = new ShulkerBoxBlockEntity(POS, -1);
         placed.applyComponentsFromItemStack(item);
@@ -70,7 +70,7 @@ class BlockEntityLootTest {
         assertEquals(box.items[13], placed.items[13]);
         assertTrue(placed.items[1].isEmpty());
         assertEquals("\"Loot\"", placed.customName);
-        assertEquals("key", placed.lock);
+        assertEquals("key", placed.lock.keyName());
         assertTrue(placed.components().isEmpty(), "읽은 컴포넌트는 남기지 않는다");
         assertEquals(box.collectComponents(), placed.collectComponents());
     }

@@ -114,7 +114,7 @@ public class ChestBlock extends AbstractChestBlock {
             player.awardStat(openChestStat());
             level.angerNearbyPiglins(player, true);
         }
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     protected String openChestStat() { return "minecraft:open_chest"; }

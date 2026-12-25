@@ -143,7 +143,7 @@ class PlayerRaidEventHooksTest {
             assertEquals(full, level.getBlockState(pos), "취소하면 열매가 남는다");
             assertTrue(level.all(ItemEntity.class).isEmpty());
             cancel[0] = false;
-            assertEquals(InteractionResult.CONSUME, B.behavior(full).useWithoutItem(full, level, pos, actor, null));
+            assertEquals(InteractionResult.SUCCESS, B.behavior(full).useWithoutItem(full, level, pos, actor, null));
             assertNotEquals(full, level.getBlockState(pos));
             assertEquals(List.of("minecraft:diamond"), level.all(ItemEntity.class).stream().map(e -> ItemTools.itemName(e.getItem())).toList());
             assertEquals(1, new java.util.HashSet<>(seen).size(), seen.toString());

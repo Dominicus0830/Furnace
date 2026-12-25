@@ -35,24 +35,24 @@ class EmptyTimeResetTest {
     }
 
     @Test
-    void singleThreadPortalResetsBothLevels() {
+    void singleThreadPortalResetsArrivalLevel() {
         var l = overAndEnd();
         pigAt(l[0], 2.5, 2.5);
         l[0].tickEntities(6);
         assertNotNull(l[1].entities().tickSnapshot().stream().filter(Pig.class::isInstance).findFirst().orElse(null), "돼지가 엔드에");
-        assertEquals(1, l[0].emptyResets, "떠난 레벨");
+        assertEquals(0, l[0].emptyResets, "떠난 레벨은 1.21.3 부터 그대로");
         assertEquals(1, l[1].emptyResets, "닿은 레벨");
     }
 
     @Test
-    void serverPortalResetsBothLevelsOnlyWhenArrived() {
+    void serverPortalResetsArrivalLevelOnlyWhenArrived() {
         var l = overAndEnd();
         var travel = new PassengerPortalTest.SyncTravel(l[0], l[1]);
         l[0].travel = travel;
         pigAt(l[0], 2.5, 2.5);
         l[0].tickEntities(6);
         assertEquals(1, travel.travels);
-        assertEquals(1, l[0].emptyResets);
+        assertEquals(0, l[0].emptyResets);
         assertEquals(1, l[1].emptyResets);
 
         var l2 = overAndEnd();
@@ -67,13 +67,13 @@ class EmptyTimeResetTest {
     }
 
     @Test
-    void commandTeleportToOtherLevelDoesNotReset() {
+    void commandTeleportToOtherLevelResetsArrivalLevel() {
         var l = overAndEnd();
         l[0].travel = new PassengerPortalTest.SyncTravel(l[0], l[1]);
         Pig pig = pigAt(l[0], 6.5, 6.5);
         assertTrue(pig.teleportToDimension(EndPortalBlock.THE_END, 1.5, -59, 1.5, 0, 0, null));
         assertTrue(pig.isRemoved());
-        assertEquals(0, l[0].emptyResets, "바닐라 Entity.teleportTo(레벨, …) 는 resetEmptyTime 을 부르지 않는다");
-        assertEquals(0, l[1].emptyResets);
+        assertEquals(0, l[0].emptyResets);
+        assertEquals(1, l[1].emptyResets, "명령 텔레포트도 teleportCrossDimension 을 거친다");
     }
 }

@@ -59,7 +59,6 @@ final class ItemHoverText {
             shulkerBox(s, out);
         } else {
             switch (item) {
-                case "minecraft:bundle" -> bundle(s, out);
                 case "minecraft:written_book" -> writtenBook(s, out);
                 case "minecraft:goat_horn" -> instrument(s, out);
                 case "minecraft:decorated_pot" -> decoratedPot(s, out);
@@ -105,40 +104,6 @@ final class ItemHoverText {
             String key = ItemTooltip.registryString("minecraft:banner_pattern", layer.get("pattern"), "translation_key");
             if (key != null) out.add(Text.translatable(key + "." + layer.get("color")).color(NamedTextColor.GRAY));
         }
-    }
-
-    /** BundleItem: 채운 정도(무게 × 64, 버림)/64. */
-    private static void bundle(ItemStack s, List<Text> out) {
-        if (!(ItemTools.component(s, "minecraft:bundle_contents") instanceof List<?> items)) return;
-        long[] w = weight(items);
-        out.add(Text.translatable("item.minecraft.bundle.fullness", (int) (w[0] * 64 / w[1]), 64).color(NamedTextColor.GRAY));
-    }
-
-    /** BundleContents.weight: 아이템마다 getWeight × 개수의 합(분수 {분자, 분모}, 약분). */
-    static long[] weight(List<?> items) {
-        long[] sum = {0, 1};
-        for (Object o : items) {
-            if (!(o instanceof Map<?, ?> m)) continue;
-            ItemStack st = ItemStackCodecs.fromCanonical(Val.map(m));
-            if (st.isEmpty()) continue;
-            long[] one;
-            if (ItemTools.component(st, "minecraft:bundle_contents") instanceof List<?> inner) {
-                one = add(new long[] {1, 16}, weight(inner));   // 가방 안의 가방: 1/16 + 그 안의 무게
-            } else if (ItemTools.component(st, "minecraft:bees") instanceof List<?> bees && !bees.isEmpty()) {
-                one = new long[] {1, 1};
-            } else {
-                one = new long[] {1, ItemStackCodecs.maxStackSize(st)};
-            }
-            sum = add(sum, reduce(one[0] * st.count(), one[1]));
-        }
-        return sum;
-    }
-
-    private static long[] add(long[] a, long[] b) { return reduce(a[0] * b[1] + b[0] * a[1], a[1] * b[1]); }
-
-    private static long[] reduce(long n, long d) {
-        long g = java.math.BigInteger.valueOf(n).gcd(java.math.BigInteger.valueOf(d)).longValue();
-        return g == 0 ? new long[] {0, 1} : new long[] {n / g, d / g};
     }
 
     /** WrittenBookItem: 지은이(비어 있지 않으면)와 세대(회색). */

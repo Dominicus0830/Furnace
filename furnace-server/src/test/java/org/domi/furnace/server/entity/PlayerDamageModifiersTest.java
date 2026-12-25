@@ -71,21 +71,22 @@ class PlayerDamageModifiersTest {
         // lastHurt = BASE+BLOCKING+FREEZING+HARD_HAT = 6 → 같은 세기는 쿨다운에 막힌다
         assertFalse(p.vitals().hurt(DamageType.FALL, 6.0F));
         assertEquals(1, seen.size());
-        // 더 센 피해: 체력에는 (8 - 2) - 6 = 0 → 체력 그대로, 맞은 것은 맞음
+        // 더 센 피해: 앞서 받은 6 을 빼는 단계(INVULNERABILITY_REDUCTION)도 처리기가 지웠으니 8 - 2 가 다 빠진다
         assertTrue(p.vitals().hurt(DamageType.FALL, 8.0F));
-        assertEquals(hp - 4.0F, p.vitals().health(), 1e-4F);
+        assertEquals(hp - 10.0F, p.vitals().health(), 1e-4F);
     }
 
     @Test
-    void zeroBaseAndZeroAmountIsNotAHit() {
+    void aHandlerZeroingRealDamageStillCountsAsAHit() {
         var seen = new java.util.ArrayList<ServerDamagePreview>();
         var p = newPlayer(seen, a -> mods(0.0, -0.0));   // 처리기가 BASE 를 0 으로 하고 ARMOR 도 직접 건드림
         float hp = p.vitals().health();
-        assertFalse(p.vitals().hurt(DamageType.FALL, 3.0F), "Paper: event.getDamage()==0 && amount==0 이면 false");
+        assertTrue(p.vitals().hurt(DamageType.FALL, 3.0F), "Paper: 받은 값까지 0 일 때만 false");
         assertEquals(hp, p.vitals().health(), 1e-4F);
         assertEquals(1, seen.size());
-        assertFalse(p.vitals().hurt(DamageType.FALL, 3.0F));
-        assertEquals(2, seen.size(), "무적 시간이 걸리지 않아 다음 피해도 이벤트까지 간다");
+        assertTrue(p.vitals().hurt(DamageType.FALL, 3.0F), "lastHurt 는 0 이라 무적 창 안에서도 통과한다");
+        assertEquals(2, seen.size());
+        assertFalse(p.vitals().hurt(DamageType.FALL, 0.0F));
     }
 
     @Test

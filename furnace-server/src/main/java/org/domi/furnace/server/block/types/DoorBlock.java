@@ -11,6 +11,7 @@ import org.domi.furnace.server.block.BlockSetType;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -107,7 +108,7 @@ public class DoorBlock extends BlockBehavior {
         level.setBlock(pos, state, 10);
         playSound(player, level, pos, OPEN.is(state));
         level.gameEvent(OPEN.is(state) ? "minecraft:block_open" : "minecraft:block_close", pos, player, -1);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     public boolean isOpen(int state) { return OPEN.is(state); }
@@ -125,7 +126,7 @@ public class DoorBlock extends BlockBehavior {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         boolean signal = level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.relative(lower(state) ? Dir.UP : Dir.DOWN));
         if (sourceBlock != block && signal != POWERED.is(state)) {
             if (signal != OPEN.is(state)) {

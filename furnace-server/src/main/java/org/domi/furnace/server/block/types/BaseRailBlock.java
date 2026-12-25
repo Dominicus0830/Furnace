@@ -7,6 +7,7 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -45,14 +46,14 @@ public abstract class BaseRailBlock extends BlockBehavior {
     protected int updateState(int state, BlockLevel level, Pos pos, boolean moved) {
         state = updateDir(level, pos, state, true);
         if (isStraight) {
-            level.neighborChanged(state, pos, block, pos, moved);
+            level.neighborChanged(state, pos, block, null, moved);
             state = level.getBlockState(pos);   // Paper: 방금 알림이 켜거나 떨궜을 수 있다
         }
         return state;
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (B.is(level.getBlockState(pos), block)) {
             if (shouldBeRemoved(pos, level, shape(state))) {
                 level.dropResources(state, pos);

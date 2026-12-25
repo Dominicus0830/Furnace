@@ -49,7 +49,7 @@ class BlockEntityComponentsTest {
         a.x = 3.5; a.z = 3.5;
         a.hands[0] = shulkerItem();
         Pos ground = new Pos(1, -61, 1);
-        assertEquals(InteractionResult.CONSUME, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
+        assertEquals(InteractionResult.SUCCESS, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
         var be = (ShulkerBoxBlockEntity) level.getBlockEntity(ground.above());
         assertEquals(new ItemStack(item("minecraft:diamond"), 2), be.items[3]);
         assertEquals("\"Box\"", be.customName);
@@ -80,25 +80,25 @@ class BlockEntityComponentsTest {
     void campfireAndPotHaveNoNameOrLock() {
         var fire = new CampfireBlockEntity(P, -1);
         fire.customName = "\"x\"";
-        fire.lock = "k";
+        fire.lock = org.domi.furnace.server.item.LockCode.named("k");
         assertEquals(java.util.Set.of("minecraft:container"), fire.collectComponents().keySet());
         var pot = new DecoratedPotBlockEntity(P, -1);
-        pot.lock = "k";
+        pot.lock = org.domi.furnace.server.item.LockCode.named("k");
         assertEquals(java.util.Set.of("minecraft:pot_decorations", "minecraft:container"), pot.collectComponents().keySet());
-        ItemStack lockedPot = ItemTools.with(new ItemStack(item("minecraft:decorated_pot"), 1), "minecraft:lock", "k");
+        ItemStack lockedPot = ItemTools.with(new ItemStack(item("minecraft:decorated_pot"), 1), "minecraft:lock", org.domi.furnace.server.item.LockCode.named("k").predicate());
         pot.applyComponentsFromItemStack(lockedPot);
-        assertEquals(Map.of("minecraft:lock", "k"), pot.components(), "단지는 lock 을 읽지 않아 남는다");
+        assertEquals(Map.of("minecraft:lock", org.domi.furnace.server.item.LockCode.named("k").predicate()), pot.components(), "단지는 lock 을 읽지 않아 남는다");
     }
 
     @Test
     void beaconLockRoundTrip() {
-        ItemStack item = ItemTools.with(ItemTools.with(new ItemStack(item("minecraft:beacon"), 1), "minecraft:lock", "key"), "minecraft:custom_name", "\"B\"");
+        ItemStack item = ItemTools.with(ItemTools.with(new ItemStack(item("minecraft:beacon"), 1), "minecraft:lock", org.domi.furnace.server.item.LockCode.named("key").predicate()), "minecraft:custom_name", "\"B\"");
         var be = new BeaconBlockEntity(P, -1);
         be.applyComponentsFromItemStack(item);
-        assertEquals("key", be.lock);
-        assertEquals("key", be.collectComponents().get("minecraft:lock"));
+        assertEquals("key", be.lock.keyName());
+        assertEquals(org.domi.furnace.server.item.LockCode.named("key").predicate(), be.collectComponents().get("minecraft:lock"));
         var t = be.updateTag();
-        assertEquals("key", t.getString("Lock"));
+        assertEquals(org.domi.furnace.server.item.LockCode.named("key"), org.domi.furnace.server.item.LockCode.load(t));
         assertEquals("\"B\"", t.getString("CustomName"));
     }
 
@@ -131,7 +131,7 @@ class BlockEntityComponentsTest {
         ItemStack placedItem = ItemTools.with(new ItemStack(item("minecraft:campfire"), 1), "minecraft:block_entity_data", campfireData());
         a.hands[0] = placedItem;
         Pos ground = new Pos(1, -61, 1);
-        assertEquals(InteractionResult.CONSUME, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
+        assertEquals(InteractionResult.SUCCESS, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
         var be = (CampfireBlockEntity) level.getBlockEntity(ground.above());
         assertEquals(7, be.cookingProgress[0]);
         assertTrue(be.components().isEmpty(), "block_entity_data 는 남은 컴포넌트가 아니다");

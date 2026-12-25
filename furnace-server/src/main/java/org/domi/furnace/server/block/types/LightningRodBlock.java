@@ -5,6 +5,7 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -43,7 +44,10 @@ public class LightningRodBlock extends DirectionalBlock {
         level.levelEvent(null, 3002, pos, Dir.axis(facing(state)));
     }
 
-    private void updateNeighbours(int state, BlockLevel level, Pos pos) { level.updateNeighborsAt(pos.relative(Dir.opposite(facing(state))), block); }
+    private void updateNeighbours(int state, BlockLevel level, Pos pos) {
+        int back = Dir.opposite(facing(state));
+        level.updateNeighborsAt(pos.relative(back), block, ExperimentalRedstoneUtils.initialOrientation(level, back, -1));
+    }
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {

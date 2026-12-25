@@ -7,6 +7,8 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockInfo;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -56,7 +58,7 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         if (canSurvive(state, level, pos)) {
             checkTickOnNeighbor(level, pos, state);
         } else {
@@ -136,8 +138,9 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
     public void updateNeighborsInFront(BlockLevel level, Pos pos, int state) {
         int dir = facing(state);
         Pos front = pos.relative(Dir.opposite(dir));
-        level.neighborChanged(front, block, pos);
-        level.updateNeighborsAtExceptFromFacing(front, block, dir);
+        Orientation o = ExperimentalRedstoneUtils.initialOrientation(level, Dir.opposite(dir), Dir.UP);
+        level.neighborChanged(front, block, o);
+        level.updateNeighborsAtExceptFromFacing(front, block, dir, o);
     }
 
     protected boolean sideInputDiodesOnly() { return false; }

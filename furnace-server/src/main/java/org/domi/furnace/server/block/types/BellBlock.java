@@ -9,6 +9,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -23,7 +24,7 @@ public class BellBlock extends BaseEntityBlock {
     private static int facing(int state) { return Dir.byName(FACING.valueName(state)); }
 
     @Override
-    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+    public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
         boolean signal = level.hasNeighborSignal(pos);
         if (signal != POWERED.is(state)) {
             if (signal) attemptToRing(null, level, pos, -1);
@@ -45,7 +46,7 @@ public class BellBlock extends BaseEntityBlock {
 
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        return onHit(level, state, hit, player, true) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        return onHit(level, state, hit, player, true) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     /** onHit: 알맞은 면이면 울리고 통계 bell_ring. */

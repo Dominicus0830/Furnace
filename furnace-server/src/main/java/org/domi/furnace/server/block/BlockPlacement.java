@@ -27,7 +27,7 @@ public final class BlockPlacement {
         ItemStack stack = player.itemInHand(hand);
         Pos pos = hit.pos();
         int state = level.getBlockState(pos);
-        if (player.isSpectator()) return openSpectatorMenu(level, player, pos, state) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        if (player.isSpectator()) return openSpectatorMenu(level, player, pos, state) ? InteractionResult.CONSUME : InteractionResult.PASS;
         boolean haveItem = !player.itemInHand(BlockActor.MAIN_HAND).isEmpty() || !player.itemInHand(BlockActor.OFF_HAND).isEmpty();
         boolean suppressBlockUse = player.isSecondaryUseActive() && haveItem;
         ItemStack copy = stack;
@@ -39,13 +39,13 @@ public final class BlockPlacement {
                 if (hooked.consumesAction()) player.trigger("minecraft:item_used_on_block", pos, copy);
                 return hooked;
             }
-            ItemInteractionResult ir = b.useItemOn(player.itemInHand(hand), state, level, pos, player, hand, hit);
+            InteractionResult ir = b.useItemOn(player.itemInHand(hand), state, level, pos, player, hand, hit);
             if (ir.consumesAction()) {
                 player.trigger("minecraft:item_used_on_block", pos, copy);
-                return ir.result();
+                return ir;
             }
-            if (ir == ItemInteractionResult.FAIL && b instanceof CustomBlockHooks.Bound) return InteractionResult.FAIL;   // 사용자 블록이 거절: 아이템 사용도 없다
-            if (ir == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == BlockActor.MAIN_HAND) {
+            if (ir == InteractionResult.FAIL && b instanceof CustomBlockHooks.Bound) return InteractionResult.FAIL;   // 사용자 블록이 거절: 아이템 사용도 없다
+            if (ir == InteractionResult.TRY_WITH_EMPTY_HAND && hand == BlockActor.MAIN_HAND) {
                 InteractionResult r = b.useWithoutItem(state, level, pos, player, hit);
                 if (r.consumesAction()) {
                     player.trigger("minecraft:default_block_use", pos, ItemStack.EMPTY);
@@ -53,7 +53,7 @@ public final class BlockPlacement {
                 }
             }
         }
-        if (!stack.isEmpty() && !player.isOnCooldown(stack.itemId())) {
+        if (!stack.isEmpty() && !player.isOnCooldown(stack)) {
             InteractionResult r = useOn(level, player, hand, hit);
             if (player.isCreative()) {
                 ItemStack cur = player.itemInHand(hand), kept = creativeKeeps(stack, cur);
@@ -81,7 +81,7 @@ public final class BlockPlacement {
             "minecraft:dispenser", "minecraft:dropper", "minecraft:brewing_stand", "minecraft:crafter");
 
     /**
-     * ServerPlayerGameMode.useItemOn 의 관전자 길: getMenuProvider(level, pos) 가 있으면 openMenu 하고 참(SUCCESS), 없으면 거짓(PASS).
+     * ServerPlayerGameMode.useItemOn 의 관전자 길: getMenuProvider(level, pos) 가 있으면 openMenu 하고 참(CONSUME), 없으면 거짓(PASS).
      * 블록의 useWithoutItem 을 거치지 않으므로 통계·피글린 분노·셜커 상자 뚜껑 검사가 없다. 상자는 (짝까지) 막혔으면 메뉴가 없다.
      * 잠금(관전자는 늘 통과)·전리품 표(관전자는 못 엶, container.spectatorCantOpen)는 열기 쪽(createMenu)이 본다.
      */
@@ -112,12 +112,12 @@ public final class BlockPlacement {
         return true;
     }
 
-    /** ItemStack.useOn: 모험 모드는 can_place_on 이 클릭한 블록과 맞아야 한다. 쓰였으면(SUCCESS·CONSUME) 통계 used. */
+    /** ItemStack.useOn: 모험 모드는 can_place_on 이 클릭한 블록과 맞아야 한다. 아이템으로 쓰였으면(wasItemInteraction) 통계 used. */
     public static InteractionResult useOn(BlockLevel level, BlockActor player, int hand, Hit hit) {
         ItemStack stack = player.itemInHand(hand);
         if (player != null && !player.mayBuild() && !canPlaceOnInAdventure(stack, level, hit.pos())) return InteractionResult.PASS;
         InteractionResult r = itemUseOn(level, player, hand, hit, stack);
-        if (r.shouldAwardStats()) player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
+        if (r instanceof InteractionResult.Success s && s.wasItemInteraction()) player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
         return r;
     }
 
@@ -152,9 +152,12 @@ public final class BlockPlacement {
         };
     }
 
-    /** BlockItem.useOn: 놓지 못했고 음식이면 먹기(아이템 쪽) — 먹기는 아이템 사용 체계에서. */
+    /** BlockItem.useOn: 놓지 못했고 consumable 이 있으면 Item.use(달콤한 열매를 놓을 수 없는 블록에 대고 먹기). */
     private static InteractionResult blockItemUseOn(BlockItems.Entry e, PlaceContext ctx) {
-        return place(e, ctx);
+        InteractionResult r = place(e, ctx);
+        if (r.consumesAction() || ctx.player() == null) return r;
+        InteractionResult eat = ctx.player().startConsuming(ctx.hand(), ctx.itemInHand());
+        return eat != null ? eat : r;
     }
 
     // ------------------------------------------------------------------ BlockItem.place
@@ -189,7 +192,7 @@ public final class BlockPlacement {
             ItemStack cur = player.itemInHand(ctx.hand());
             player.setItemInHand(ctx.hand(), cur.withCount(cur.count() - 1));
         }
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -377,7 +380,7 @@ public final class BlockPlacement {
 
     /** 바닐라 wasBlockPlacementAttempt: 블록 아이템이나 양동이이고 재사용 대기가 아니면. */
     public static boolean wasBlockPlacementAttempt(BlockActor player, ItemStack stack) {
-        if (stack.isEmpty() || player.isOnCooldown(stack.itemId())) return false;
+        if (stack.isEmpty() || player.isOnCooldown(stack)) return false;
         if (BlockItems.entry(stack.itemId()) != null) return true;
         String n = ItemContext.installed() ? ItemContext.name("minecraft:item", stack.itemId()) : null;
         return n != null && n.endsWith("_bucket") && !n.equals("minecraft:milk_bucket") || "minecraft:bucket".equals(n);

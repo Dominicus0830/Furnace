@@ -7,7 +7,6 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
@@ -36,21 +35,21 @@ public class JukeboxBlock extends BaseEntityBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (HAS_RECORD.is(state) && level.getBlockEntity(pos) instanceof JukeboxBlockEntity be) {
             be.popOutTheItem(level);
-            return InteractionResult.CONSUME;
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (HAS_RECORD.is(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (HAS_RECORD.is(state)) return InteractionResult.TRY_WITH_EMPTY_HAND;
         // JukeboxPlayable.tryInsertIntoJukebox: jukebox_playable 아이템을 한 장 넣고 재생(통계 play_record)
-        if (!(ItemTools.component(stack, "minecraft:jukebox_playable") instanceof java.util.Map<?, ?>)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(ItemTools.component(stack, "minecraft:jukebox_playable") instanceof java.util.Map<?, ?>)) return InteractionResult.TRY_WITH_EMPTY_HAND;
         ItemStack one = stack.withCount(1);
         if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity be) be.insert(one, player, level);
         player.awardStat("minecraft:play_record");
-        return ItemInteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

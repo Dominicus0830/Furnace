@@ -588,7 +588,7 @@ public abstract class ChunkLevel implements BlockLevel {
     public int maxBuildHeight() { return dimensionType().maxY(); }
 
     /** 차원 이동 도착 뒤 처리(포털 티켓). 서버 레벨이 티켓을 건다 — 시험 레벨은 아무것도. */
-    public void afterDimensionTransition(org.domi.furnace.server.entity.DimensionTransition t) {}
+    public void afterDimensionTransition(org.domi.furnace.server.entity.TeleportTransition t) {}
 
     /** 바닐라 ServerLevel.resetEmptyTime: 엔티티가 차원을 넘으면(changeDimension) 떠난·닿은 차원이 다시 300 틱 엔티티를 돌린다. 시험 레벨은 아무것도. */
     public void resetEmptyTime() {}
@@ -862,22 +862,24 @@ public abstract class ChunkLevel implements BlockLevel {
     // ------------------------------------------------------------------ 이웃 갱신
 
     @Override
-    public void updateNeighborsAt(Pos pos, int sourceBlock) { neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, -1); }
+    public void updateNeighborsAt(Pos pos, int sourceBlock, Orientation orientation) {
+        neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, -1, orientation);
+    }
 
     /** 그 칸 둘레 여섯 칸 모두 모양 갱신에 반응이 없고 지켜보는 플러그인도 없는가(연쇄 도중이면 거짓). */
     public boolean neighbourShapesQuiet(int x, int y, int z) { return neighborUpdater.quietShapesAround(x, y, z); }
 
     @Override
-    public void updateNeighborsAtExceptFromFacing(Pos pos, int sourceBlock, int skipDir) {
-        neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, skipDir);
+    public void updateNeighborsAtExceptFromFacing(Pos pos, int sourceBlock, int skipDir, Orientation orientation) {
+        neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, skipDir, orientation);
     }
 
     @Override
-    public void neighborChanged(Pos pos, int sourceBlock, Pos fromPos) { neighborUpdater.neighborChanged(pos, sourceBlock, fromPos); }
+    public void neighborChanged(Pos pos, int sourceBlock, Orientation orientation) { neighborUpdater.neighborChanged(pos, sourceBlock, orientation); }
 
     @Override
-    public void neighborChanged(int state, Pos pos, int sourceBlock, Pos fromPos, boolean moved) {
-        neighborUpdater.neighborChanged(state, pos, sourceBlock, fromPos, moved);
+    public void neighborChanged(int state, Pos pos, int sourceBlock, Orientation orientation, boolean moved) {
+        neighborUpdater.neighborChanged(state, pos, sourceBlock, orientation, moved);
     }
 
     @Override
@@ -893,11 +895,11 @@ public abstract class ChunkLevel implements BlockLevel {
             if (!hasChunkAt(p)) continue;
             int s = getBlockState(p);
             if (blocks.blockOf(s) == comparator) {
-                neighborChanged(s, p, block, pos, false);
+                neighborChanged(s, p, block, null, false);
             } else if (BlockBehaviors.of(s).isRedstoneConductor(s, this, p)) {
                 p = p.relative(d);
                 s = getBlockState(p);
-                if (blocks.blockOf(s) == comparator) neighborChanged(s, p, block, pos, false);
+                if (blocks.blockOf(s) == comparator) neighborChanged(s, p, block, null, false);
             }
         }
     }
@@ -2377,7 +2379,6 @@ public abstract class ChunkLevel implements BlockLevel {
     public Explosion explode(Entity source, double x, double y, double z, float radius, boolean fire, Explosion.BlockInteraction interaction) {
         Explosion e = new Explosion(this, source, x, y, z, radius, fire, interaction);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 
@@ -2385,7 +2386,6 @@ public abstract class ChunkLevel implements BlockLevel {
     public Explosion explode(Entity source, org.domi.furnace.server.entity.Targetable causing, double x, double y, double z, float radius, boolean fire, Explosion.BlockInteraction interaction) {
         Explosion e = new Explosion(this, source, x, y, z, radius, fire, interaction).withCausing(causing);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 
@@ -2403,7 +2403,6 @@ public abstract class ChunkLevel implements BlockLevel {
         Explosion e = new Explosion(this, null, x, y, z, 5.0F, true, destroyType("BLOCK")).badRespawnPoint(overridePos, resistance).explodedBlock(explodedState)
                 .causedBy(causedBy);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 
@@ -2411,7 +2410,6 @@ public abstract class ChunkLevel implements BlockLevel {
     public Explosion explode(Entity source, double x, double y, double z, float radius, Explosion.Calculator calc, int small, int large, String sound) {
         Explosion e = new Explosion(this, source, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK).withCalculator(calc, small, large, sound);
         e.explode();
-        e.finalizeExplosion(true);
         return e;
     }
 

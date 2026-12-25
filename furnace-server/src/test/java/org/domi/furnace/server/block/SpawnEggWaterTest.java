@@ -54,7 +54,7 @@ class SpawnEggWaterTest {
         u.hands[0] = egg(2);
         level.events.clear();
         var r = ItemUse.useItem(level, u, 0);
-        assertEquals(InteractionResult.CONSUME, r);
+        assertEquals("SUCCESS", r.name());
         assertEquals(1, u.hands[0].count());
         assertTrue(u.stats.contains("minecraft:used:minecraft:cow_spawn_egg"), u.stats.toString());
         var mobs = level.getEntities(null, new org.domi.furnace.server.entity.AABB(-1, -61, -1, 2, -58, 2), e -> true);
@@ -75,7 +75,7 @@ class SpawnEggWaterTest {
         var u = user();
         u.creative = true;
         u.hands[0] = egg(1);
-        assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
+        assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertEquals(1, u.hands[0].count());
     }
 

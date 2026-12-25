@@ -5,6 +5,8 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.ExperimentalRedstoneUtils;
+import org.domi.furnace.server.block.Orientation;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -42,8 +44,9 @@ public class ObserverBlock extends DirectionalBlock {
     public void updateNeighborsInFront(BlockLevel level, Pos pos, int state) {
         int f = facing(state);
         Pos behind = pos.relative(Dir.opposite(f));
-        level.neighborChanged(behind, block, pos);
-        level.updateNeighborsAtExceptFromFacing(behind, block, f);
+        Orientation o = ExperimentalRedstoneUtils.initialOrientation(level, Dir.opposite(f), -1);
+        level.neighborChanged(behind, block, o);
+        level.updateNeighborsAtExceptFromFacing(behind, block, f, o);
     }
 
     @Override

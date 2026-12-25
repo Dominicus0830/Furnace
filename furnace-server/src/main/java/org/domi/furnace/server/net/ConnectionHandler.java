@@ -67,7 +67,7 @@ import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.config.Config;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason;
-import org.domi.furnace.server.entity.DimensionTransition;
+import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.entity.Entity.RemovalReason;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.world.ChunkPos;
@@ -2524,7 +2524,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.player = p;
         // 서버가 플레이어를 옮긴다(엔더 진주 등): 어느 스레드에서 불러도 IO 스레드에서 한다.
         p.teleporter(t -> runTeleport(ctx, () -> {
-            if (t.length == 11) { teleportPlayerFlagged(ctx, t); return; }   // Player.relativeCorrectTo: 축별 상대 깃발
+            if (t.length >= 11) { teleportPlayerFlagged(ctx, t); return; }   // Player.relativeCorrectTo·sendTeleport: 축별 상대 깃발
             if (t.length == 8) { teleportPlayerRelative(ctx, t[0], t[1], t[2], t[5], t[6], t[7]); return; }   // Player.teleportRelative
             if (t.length >= 5) { iyaw = (float) t[3]; ipitch = (float) t[4]; }
             teleportPlayer(ctx, t[0], t[1], t[2]);
@@ -2553,17 +2553,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 차원 이동 도착(목적 region 스레드에서 부른다): 연결 스레드에서 리스폰 패킷부터 보내고 목적 region 에 넣는다.
         // 패킷을 다 보내면 handoff 로 편입을 넘긴다 — 기다리던 목적 region 이 그 자리에서 편입한다(같은 틱 도착, M10).
         p.dimensionChanger(new Player.DimensionChanger() {
-            @Override public void change(World target, org.domi.furnace.server.entity.DimensionTransition t, int cooldown) {
+            @Override public void change(World target, org.domi.furnace.server.entity.TeleportTransition t, int cooldown) {
                 Player.ArrivalHandoff h = new Player.ArrivalHandoff();
                 h.detach();   // 기다리는 쪽 없음 — 보낸 뒤 편입 작업을 보낸다
                 change(target, t, cooldown, h);
             }
 
-            @Override public void change(World target, org.domi.furnace.server.entity.DimensionTransition t, int cooldown, Player.ArrivalHandoff handoff) {
+            @Override public void change(World target, org.domi.furnace.server.entity.TeleportTransition t, int cooldown, Player.ArrivalHandoff handoff) {
                 onLoop(ctx, () -> applyDimensionChange(ctx, target, t, cooldown, handoff));
             }
 
-            @Override public void changeForPlugin(World target, org.domi.furnace.server.entity.DimensionTransition t, Player.ArrivalHandoff handoff,
+            @Override public void changeForPlugin(World target, org.domi.furnace.server.entity.TeleportTransition t, Player.ArrivalHandoff handoff,
                                                   java.util.function.Consumer<Boolean> done) {
                 onLoop(ctx, () -> applyPluginWorldChange(ctx, target, t, handoff, done));
             }
@@ -3090,8 +3090,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> { }   // client_tick_end: TODO(1.21.3 통신 묶음) 이 틱에 이동이 없었으면 knownMovement 0
             case PacketIds.PLAY_SERVERBOUND_BUNDLE_ITEM_SELECTED -> {   // bundle_item_selected: 칸, 고른 번호(-1 = 없음)
-                Types.readVarInt(frame);
-                Types.readVarInt(frame);   // TODO(1.21.3 아이템 묶음): 열린 창의 꾸러미에서 고른 칸(setSelectedBundleItemIndex)
+                int slotId = Types.readVarInt(frame), selected = Types.readVarInt(frame);
+                Player p = player;
+                if (p != null) onLineAwait(p, r -> handleBundleItemSelected(r, p, slotId, selected));   // 앞뒤 클릭과 차례대로 — 인벤토리 줄(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND -> { // client_command: 0 = 리스폰, 1 = 통계 요청
                 touchLastAction();
@@ -3852,6 +3853,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return runOnMenuBlock(here, p, menu, bp, body);
     }
 
+    /** 바닐라 handleBundleItemSelectedPacket: 열린 창의 그 칸에 있는 꾸러미에서 고른 아이템을 바꾼다. */
+    private java.util.concurrent.CompletableFuture<?> handleBundleItemSelected(org.domi.furnace.server.world.Region here, Player p, int slotId, int selected) {
+        var menu = p.containerMenu();
+        if (menu == null || p.vitals().isDeadOrDying()) return null;
+        Runnable body = () -> {
+            if (p.containerMenu() == menu && !p.vitals().isDeadOrDying()) menu.setSelectedBundleItemIndex(slotId, selected);
+        };
+        int[] bp = menu.containerBlockPos();
+        if (bp == null) {
+            try (var menuHeld = p.menuLock().hold()) { body.run(); }   // 인벤토리 줄(지금 스레드)
+            return null;
+        }
+        return runOnMenuBlock(here, p, menu, bp, body);
+    }
+
     /** 바닐라 handleSelectTrade: 열린 창이 상인 거래이면 고른 거래의 재료를 지불 칸으로 옮겨 준다. */
     private void handleSelectTrade(Player p, int index) {
         var menu = p.containerMenu();
@@ -4123,7 +4139,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 && !org.domi.furnace.server.item.ItemTools.itemName(heldBefore).equals("minecraft:name_tag") ? 2 : 0;
         if (action == itemAction) {
             var r = region.useItemOnEntity(p, hand, e);
-            if (r.consumesAction()) interactedWith(p, heldBefore, e);
+            if (r instanceof org.domi.furnace.server.block.InteractionResult.Success s) interactedWith(p, s.wasItemInteraction() ? heldBefore : ItemStack.EMPTY, e);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
@@ -4217,7 +4233,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * 바닐라 handleInteract: 상호작용이 행동을 소비했으면 player_interacted_with_entity(상호작용 전 손 아이템 사본, 대상).
-     * 가정: 소비한 경우 늘 SUCCESS(통계 대상)로 보고 아이템을 넘긴다(CONSUME_PARTIAL 은 빈 손을 넘기는 차이가 있다).
+     * 아이템으로 한 일이 아니면(wasItemInteraction 거짓) 부르는 쪽이 빈 스택을 넘긴다.
      */
     private void interactedWith(Player p, ItemStack held, org.domi.furnace.server.entity.Entity target) {
         var item = org.domi.furnace.server.ServerCore.lootStackOf(held);
@@ -4743,8 +4759,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         @Override public void setInventoryItem(int i, ItemStack s) { inv.set(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i), s); }
 
         @Override public org.domi.furnace.server.menu.EquipSlot equipmentSlotFor(ItemStack s) {
-            return org.domi.furnace.server.menu.EquipSlots.forItem(
-                    org.domi.furnace.server.item.ItemContext.installed() ? org.domi.furnace.server.item.ItemContext.name("minecraft:item", s.itemId()) : null);
+            return org.domi.furnace.server.menu.EquipSlots.forItem(s);
         }
 
         @Override public boolean hasBindingCurse(ItemStack s) {
@@ -4842,11 +4857,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             world.runAt(px, pz, region -> region.level().awardExperience(px, py, pz, amount, org.domi.furnace.server.entity.ExperienceOrb.FURNACE, who, null));
         }
 
-        /** Bundle 소리: 본인은 빼고(클라이언트가 직접 낸다), 높이는 0.8 + 레벨 난수 × 0.4. */
+        /** Bundle 소리: 본인은 빼고(클라이언트가 직접 낸다), 높이는 0.8 + 레벨 난수 × 0.4(못 담는 소리는 1). */
         @Override public void playBundleSound(String sound) {
             double px = p.x(), pz = p.z();
-            world.runAt(px, pz, region -> org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, region.level(), sound, 0.8F,
-                    0.8F + region.level().random().nextFloat() * 0.4F));
+            boolean fail = sound.equals("minecraft:item.bundle.insert_fail");
+            world.runAt(px, pz, region -> org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, region.level(), sound, fail ? 1.0F : 0.8F,
+                    fail ? 1.0F : 0.8F + region.level().random().nextFloat() * 0.4F));
         }
 
         @Override public int experienceLevel() { return p.vitals().xpLevel(); }
@@ -5326,9 +5342,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             respawnPending = true;
             p.wonGame = false;
             leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
-                    lvl -> new DimensionTransition(lvl, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())), here, (lvl, t) -> loop(() -> {
+                    lvl -> new TeleportTransition(lvl, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())), here, (lvl, t) -> loop(() -> {
                         if (gone()) return;
-                        move(() -> arriveAt(target, t != null ? t : new DimensionTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
+                        move(() -> arriveAt(target, t != null ? t : new TeleportTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
                     })));
         }
 
@@ -5441,11 +5457,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
 
         /** 정한 자리로 되살리는 길의 뒷부분 — 플러그인 다른 월드 텔레포트와 같은 패킷 순서({@link #sendPluginWorldChange}). */
-        private void arriveAt(World target, DimensionTransition t) {
+        private void arriveAt(World target, TeleportTransition t) {
             respawnPending = false;
             World arrived = sendPluginWorldChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot(),
                     keepAll ? org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES : (byte) 0);
-            DimensionTransition tr = arrived != target ? spawnTransition(arrived) : t;
+            TeleportTransition tr = arrived != target ? spawnTransition(arrived) : t;
             ChunkPos c = ChunkPos.ofBlock(tr.x(), tr.z());
             send(ctx, new SetCenterChunk(c.x(), c.z()));
             p.lastCenter(c);
@@ -5548,7 +5564,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 청크 중심(addDuringTeleport) → 능력 → sendLevelInfo → sendAllPlayerInfo(인벤토리·든 칸) → 효과 → 포털 소리. 그 뒤 목적 region 이
      * 편입하고(다음 틱부터 청크·체력·경험치) 포털 티켓을 건다. 플레이어는 원천 region 에서 이미 떼어졌다.
      */
-    private void applyDimensionChange(ChannelHandlerContext ctx, World target, org.domi.furnace.server.entity.DimensionTransition t, int portalCooldown,
+    private void applyDimensionChange(ChannelHandlerContext ctx, World target, org.domi.furnace.server.entity.TeleportTransition t, int portalCooldown,
                                       Player.ArrivalHandoff handoff) {
         Player p = player;
         if (p == null || p.isDisconnected() || !ctx.channel().isActive()) {
@@ -5588,7 +5604,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             applyDimensionChange(ctx, core.world(), spawnTransition(core.world()), 0, handoff);
             return;
         }
-        placeAfterDimensionChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
+        placeAfterDimensionChange(ctx, p, target, t);
         send(ctx, vitals.abilitiesPacket());
         sendLevelInfo(ctx, target);
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
@@ -5604,7 +5620,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 목적지) 순서 — {@link #sendPluginWorldChange} 다음 목적 월드에 넣고(addRespawnedPlayer) sendAllPlayerInfo(인벤토리·엔티티 데이터·든 칸)
      * → 능력 → 효과. 편입은 목적 region 이 하고 그 뒤 차원 발전 과제·PlayerChangedWorldEvent, 끝으로 done(참).
      */
-    private void applyPluginWorldChange(ChannelHandlerContext ctx, World target, org.domi.furnace.server.entity.DimensionTransition t,
+    private void applyPluginWorldChange(ChannelHandlerContext ctx, World target, org.domi.furnace.server.entity.TeleportTransition t,
                                         Player.ArrivalHandoff handoff, java.util.function.Consumer<Boolean> done) {
         Player p = player;
         if (p == null || p.isDisconnected() || !ctx.channel().isActive()) {
@@ -5799,18 +5815,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 그 월드 스폰 칸 가운데로 가는 이동(도착 뒤 처리 없음). */
-    private static org.domi.furnace.server.entity.DimensionTransition spawnTransition(World w) {
+    private static org.domi.furnace.server.entity.TeleportTransition spawnTransition(World w) {
         var sp = w.defaultSpawn();
-        return new org.domi.furnace.server.entity.DimensionTransition(null, sp.x() + 0.5, sp.y(), sp.z() + 0.5, 0, 0, 0, sp.yaw(), 0f);
+        return new org.domi.furnace.server.entity.TeleportTransition(null, sp.x() + 0.5, sp.y(), sp.z() + 0.5, 0, 0, 0, sp.yaw(), 0f);
     }
 
     /** connection.teleport + addDuringTeleport 의 청크 중심: 이동 대기열을 비우고 위치를 보낸 뒤 새 청크 중심을 알린다. */
-    private void placeAfterDimensionChange(ChannelHandlerContext ctx, Player p, World target, double x, double y, double z, float yaw, float pitch) {
+    private void placeAfterDimensionChange(ChannelHandlerContext ctx, Player p, World target, TeleportTransition t) {
         p.clearMoves();
-        ix = x; iy = y; iz = z; iyaw = yaw; ipitch = pitch; ig = false;
+        // 시선의 상대 축은 마지막으로 받은 시선에 더한다. 속도는 클라이언트가 제 것으로 셈한다
+        var at = t.absoluteFrom(new org.domi.furnace.server.entity.PositionMoveRotation(ix, iy, iz, 0.0, 0.0, 0.0, iyaw, ipitch));
+        double x = at.x(), z = at.z();
+        ix = x; iy = at.y(); iz = z; iyaw = at.yRot(); ipitch = at.xRot(); ig = false;
         correctionTpId = ++teleportId;
-        send(ctx, new SyncPlayerPosition(x, y, z, yaw, pitch, correctionTpId));
-        p.pushTeleport(x, y, z);
+        send(ctx, new SyncPlayerPosition(t.x(), t.y(), t.z(), t.vx(), t.vy(), t.vz(), t.yRot(), t.xRot(), t.relatives(), correctionTpId));
+        p.pushTeleport(x, iy, z);
         publishInput(p);
         ChunkPos c = ChunkPos.ofBlock(x, z);
         send(ctx, new SetCenterChunk(c.x(), c.z()));
@@ -5901,7 +5920,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         final String dim = world.dimension();
         var events = world.levelServices().gameEvents();
         if (changedFrom != null) {   // 이제 이 차원 region 에 넣는다
-            var t = new DimensionTransition(null, x, y, z, 0, 0, 0, yaw, pitch);
+            var t = new TeleportTransition(null, x, y, z, 0, 0, 0, yaw, pitch);
             // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝). 발전 과제는 CraftBukkit 처럼 (목적 → 목적)
             adoptAt(world, x, z, here, r -> {
                 r.adoptAfterDimensionChange(p, t, dim, changedFrom);
@@ -5935,7 +5954,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var vitals = p.vitals();
         String from = world.dimension();
         World target = worldGone(core, at.world()) ? core.world() : at.world();
-        var t = target != at.world() ? spawnTransition(target) : new DimensionTransition(null, at.x(), at.y(), at.z(), 0, 0, 0, at.yaw(), at.pitch());
+        var t = target != at.world() ? spawnTransition(target) : new TeleportTransition(null, at.x(), at.y(), at.z(), 0, 0, 0, at.yaw(), at.pitch());
         for (Packet removed : p.takeLeftBehind()) send(ctx, removed);
         p.bumpSpawnGeneration();   // 바닐라: 새 ServerPlayer — 관찰자가 지웠다 다시 스폰한다
         p.markEntityDataResend();
@@ -5954,7 +5973,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.viewDistance(effectiveViewDistance());
         p.dimension(target.dimension());
         target.playerRespawned(p);   // PlayerList.respawn: 차원 목록 끝에(같은 차원이어도)
-        placeAfterDimensionChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
+        placeAfterDimensionChange(ctx, p, target, t);
         SpawnPoint spawn = target.defaultSpawn();
         send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
         if (core != null) send(ctx, core.difficultyPacket(target));
@@ -5993,7 +6012,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * ServerGamePacketListenerImpl.internalTeleport(…, Set&lt;RelativeMovement&gt;): 수락 위치(t[0..4])는 절대, 패킷에는 요청한 값(t[5..9])과
-     * 상대 축 비트(t[10])를 그대로 보낸다.
+     * 상대 축 비트(t[10]), 속도(t[11..13], 없으면 0)를 그대로 보낸다.
      */
     private void teleportPlayerFlagged(ChannelHandlerContext ctx, double[] t) {
         Player p = this.player;
@@ -6006,7 +6025,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         ipitch = (float) t[4];
         ig = false;
         correctionTpId = ++teleportId;
-        send(ctx, new SyncPlayerPosition(t[5], t[6], t[7], (float) t[8], (float) t[9], (int) t[10], correctionTpId));
+        send(ctx, new SyncPlayerPosition(t[5], t[6], t[7], t.length > 11 ? t[11] : 0.0, t.length > 11 ? t[12] : 0.0, t.length > 11 ? t[13] : 0.0,
+                (float) t[8], (float) t[9], (int) t[10], correctionTpId));
         p.pushTeleport(ix, iy, iz);
         publishInput(p);
     }
@@ -6381,7 +6401,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             && org.domi.furnace.server.block.BlockPlacement.wasBlockPlacementAttempt(pa, before)) {
                         actor.sendSystemMessage(org.domi.furnace.server.block.BlockPlacement.tooHigh(maxY - 1), true);
                     }
-                    else if (r.shouldSwing()) actor.swing(hand, true);   // handleUseItemOn: 결과가 SUCCESS 류면 본인 포함 animate
+                    else if (r.swingsFromServer()) actor.swing(hand, true);   // handleUseItemOn: SwingSource.SERVER 면 본인 포함 animate
                 }
             } else {
                 actor.sendSystemMessage(org.domi.furnace.server.block.BlockPlacement.tooHigh(maxY - 1), true);
@@ -7705,7 +7725,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * block.chest.locked 소리를 그 플레이어에게만(playNotifySound — 씨앗은 플레이어 난수) 보내고 막는다. 구독자가 있으면 이벤트가 결과(ALLOW·DENY)·
      * 열쇠·알림 글·소리를 바꿀 수 있다 — 잠기지 않은 블록·관전자에게도 불린다(Paper 와 같다). held 는 누를 때의 주 손(null 이면 지금 손).
      */
-    private boolean canUnlock(Player p, ItemStack held, String dim, org.domi.furnace.server.block.Pos pos, String lock, Text displayName) {
+    private boolean canUnlock(Player p, ItemStack held, String dim, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.item.LockCode lock, Text displayName) {
         ItemStack key = held != null ? held : p.inventory().get(p.inventory().heldWindowSlot());
         var c = login.core;
         var events = c == null ? null : c.gameEvents();
@@ -7713,14 +7733,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var ev = events == null || !events.wantsBlockLockCheck() ? null
                 : events.blockLockCheck(p, dim, pos, lock, key, Text.translatable("container.isLocked", displayName), CHEST_LOCKED);
         if (ev == null) {
-            if (p.isSpectator() || org.domi.furnace.server.block.entity.ContainerBlockEntity.unlocksWith(lock, key)) return true;
+            if (p.isSpectator() || org.domi.furnace.server.item.LockCode.unlocks(lock, key)) return true;
             denyLocked(p, Text.translatable("container.isLocked", displayName), CHEST_LOCKED);
             return false;
         }
         var result = ev.result();
         if (result == org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.ALLOW) return true;
         if (result == org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.DENY || (!p.isSpectator()
-                && !org.domi.furnace.server.block.entity.ContainerBlockEntity.unlocksWith(lock,
+                && !org.domi.furnace.server.item.LockCode.unlocks(lock,
                         ev.isUsingCustomKeyItem() ? org.domi.furnace.server.plugin.ApiConvert.item(ev.keyItem(), world.itemRegistry()) : key))) {
             denyLocked(p, ev.lockedMessage(), ev.lockedSound());
             return false;
