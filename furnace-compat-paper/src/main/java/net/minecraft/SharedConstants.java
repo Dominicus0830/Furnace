@@ -11,8 +11,8 @@ public class SharedConstants {
     public static final String SERIES = "main";
     public static final String VERSION_STRING = org.domi.furnace.api.GameVersion.MINECRAFT;
     public static final int RELEASE_NETWORK_PROTOCOL_VERSION = org.domi.furnace.api.GameVersion.PROTOCOL;
-    public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 204;
-    public static final int SNBT_NAG_VERSION = 3937;
+    public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 219;
+    public static final int SNBT_NAG_VERSION = 4053;
     public static final boolean CRASH_EAGERLY = false;
     public static final int RESOURCE_PACK_FORMAT = 42;
     public static final int DATA_PACK_FORMAT = org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA;
@@ -38,7 +38,7 @@ public class SharedConstants {
 
     public SharedConstants() {}
 
-    /** 바닐라는 서버 시작 때 정한다 — 여기서는 처음부터 1.21.1 이고, 플러그인이 바꾸면 그 값을 돌려준다(바닐라 그대로). */
+    /** 바닐라는 서버 시작 때 정한다 — 여기서는 처음부터 이 서버의 판이고, 플러그인이 바꾸면 그 값을 돌려준다(바닐라 그대로). */
     public static void setVersion(WorldVersion version) { CURRENT_VERSION = version; }
 
     public static void tryDetectVersion() {}

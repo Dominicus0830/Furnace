@@ -13,7 +13,8 @@ import unittest
 TEMP = tempfile.TemporaryDirectory()
 os.environ["FURNACE_VANILLA_CACHE"] = os.path.join(TEMP.name, "cache")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ledger  # noqa: E402
+import ledger
+import packs  # noqa: E402
 import mcup  # noqa: E402
 
 BODY = "m1:Pig.a m2:Pig.b f3:Pig.c c:7 i1 i2 i3 i4"
@@ -199,6 +200,15 @@ class CommittedLedgerTest(unittest.TestCase):
     def test_format(self):
         """저장소에 든 장부의 형식·겹친 열쇠·Mojang 이름."""
         self.assertEqual([], ledger.Ledger().problems)
+
+
+class PackTest(unittest.TestCase):
+    def test_every_class_has_one_pack(self):
+        for owner, name in (("world/entity/monster/creaking/Creaking", "experimental"), ("world/entity/monster/Zombie", "mob"),
+                            ("network/protocol/game/ClientboundRecipeBookAddPacket", "recipe-loot"), ("server/network/ServerGamePacketListenerImpl", "network"),
+                            ("world/level/portal/TeleportTransition", "entity"), ("world/level/portal/PortalShape", "world"),
+                            ("world/item/BundleItem", "item"), ("world/level/ServerExplosion", "block"), ("core/MappedRegistry", "command-server")):
+            self.assertEqual(name, packs.pack("net/minecraft/" + owner), owner)
 
 
 if __name__ == "__main__":

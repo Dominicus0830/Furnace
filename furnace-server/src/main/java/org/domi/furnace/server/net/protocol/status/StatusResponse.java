@@ -13,7 +13,7 @@ public record StatusResponse(String json) implements Packet {
 
     public static final int ID = PacketIds.STATUS_CLIENTBOUND_STATUS_RESPONSE;
 
-    /** 1.21.1(767) 상태 JSON 빌드. */
+    /** 1.21.3(768) 상태 JSON 빌드. */
     public static StatusResponse of(String motd) {
         String json = "{\"version\":{\"name\":\"" + GameVersion.MINECRAFT + "\",\"protocol\":" + GameVersion.PROTOCOL + "},"
                 + "\"players\":{\"max\":20,\"online\":0,\"sample\":[]},"

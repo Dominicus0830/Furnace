@@ -1,4 +1,4 @@
-// 버전별 패킷 모양 표(중립 스키마). 손으로 쓴 텍스트 파일(protocol-767.schema)을 읽어 패킷마다 Mojang 클래스 이름, 필드 이름, 필드 타입, 와이어 종류를 준다.
+// 버전별 패킷 모양 표(중립 스키마). 손으로 쓴 텍스트 파일(protocol-768.schema)을 읽어 패킷마다 Mojang 클래스 이름, 필드 이름, 필드 타입, 와이어 종류를 준다.
 // 바닐라 코드나 생성 결과물이 아니라 이름과 타입 목록뿐이다.
 //
 // 쓰는 곳은 두 군데다.
@@ -80,7 +80,7 @@ public final class PacketSchema {
         this.packetsByKey = pk;
     }
 
-    /** 1.21.1(프로토콜 767) 스키마. 처음 부를 때 리소스를 읽는다. */
+    /** 1.21.3(프로토콜 768) 스키마. 처음 부를 때 리소스를 읽는다. */
     public static PacketSchema current() {
         PacketSchema s = current;
         if (s == null) {

@@ -26,3 +26,9 @@ tasks.register('printPaperServerJar') {
         println "PAPER_SERVER_JAR=" + j.absolutePath
     }
 }
+
+// regen.py 가 여러 JVM 으로 나눠 돌리려고 읽는다.
+tasks.register('printClasspath') {
+    def cp = sourceSets.main.output + configurations.compileClasspath
+    doLast { println 'CLASSPATH=' + cp.asPath }
+}

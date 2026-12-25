@@ -58,6 +58,7 @@ python3 tools/mcup/mcup.py check 1.21.3               # 남은 일이 있으면 
 ```
 python3 tools/mcup/mcup.py cards 1.21.3                    # 캐시의 cards/1.21.1-1.21.3/index.md
 python3 tools/mcup/mcup.py cards 1.21.3 --area entity      # 한 영역만
+python3 tools/mcup/mcup.py cards 1.21.3 --pack mob         # 작업 묶음 하나(packs.py — todo 도 --pack 을 받는다)
 python3 tools/mcup/mcup.py cards 1.21.3 --only Zombie      # 바닐라 클래스 하나만
 ```
 

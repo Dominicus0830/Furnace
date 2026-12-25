@@ -19,6 +19,7 @@ import re
 import sys
 
 import mcup
+import packs
 
 DIR = os.path.join(mcup.HERE, "ledger")
 SRC = os.path.join(mcup.REPO, "furnace-server", "src", "main", "java")
@@ -561,6 +562,8 @@ def cmd_status(o):
             print(f"{ledger.base} → {target}, {title}: 바뀐 것 {len(todo) + sum(work.scoped(c) == scoped for c in work.done)}, 남은 일 {len(todo)}")
             print(f"  있던 메서드 {len(known)} ({summary(r for r in known if r)} · 장부에 없음 {sum(r is None for r in known)}), "
                   f"새 메서드 {sum(c.old is None for c in todo)}")
+        count = collections.Counter(packs.pack((c.new or c.old)[0]) for c in work.todo)
+        print("  묶음마다 남은 일: " + ", ".join(f"{n} {count[n]}" for n in packs.NAMES))
 
 
 def cmd_todo(o):
@@ -571,6 +574,8 @@ def cmd_todo(o):
         if o.unknown and (row or change.old is None):
             continue
         if o.area and area((change.new or change.old)[0]) != o.area:
+            continue
+        if o.pack and packs.pack((change.new or change.old)[0]) != o.pack:
             continue
         print(describe(change, base=o.unknown) + "\t" + ("\t".join((row.state, row.where)) if row else "장부에 없음\t"))
 
@@ -702,6 +707,7 @@ def add_commands(sub):
     c.add_argument("--gone", action="store_true"); c.set_defaults(run=cmd_done)
     c = sub.add_parser("status"); c.add_argument("target", nargs="*"); c.set_defaults(run=cmd_status)
     c = sub.add_parser("todo"); c.add_argument("target"); c.add_argument("--area", choices=[n for n, _ in AREAS])
+    c.add_argument("--pack", choices=packs.NAMES)
     c.add_argument("--unknown", action="store_true"); c.set_defaults(run=cmd_todo)
     c = sub.add_parser("check"); c.add_argument("target", nargs="?")
     c.add_argument("--lower", action="store_true"); c.set_defaults(run=cmd_check)

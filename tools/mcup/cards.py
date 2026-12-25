@@ -20,6 +20,7 @@ import sys
 import urllib.request
 
 import ledger
+import packs
 import mcup
 
 DECOMPILER = "1.11.1"
@@ -545,12 +546,13 @@ def order(change):
     return unit, change.kind
 
 
-def build(work, old_root, new_root, only_area=None, only=None):
+def build(work, old_root, new_root, only_area=None, only=None, only_pack=None):
     """→ [(파일 이름, 종류, 영역, 변경 목록, 글, Furnace 파일들)]. 모든 남은 일은 꼭 한 카드에 든다."""
     cards = Cards(work, old_root, new_root)
     target = work.b.name
     changes = sorted(work.todo, key=order)
     changes = [c for c in changes if (not only_area or ledger.area((c.new or c.old)[0]) == only_area)
+               and (not only_pack or packs.pack((c.new or c.old)[0]) == only_pack)
                and (not only or mcup.short((c.new or c.old)[0]).split("$")[0] == only)]
     def home(c):
         """카드를 모으는 바깥 클래스: 옮겨진 클래스는 새 이름으로(옛 것과 새 것이 한 카드에 든다)."""
@@ -676,7 +678,7 @@ def cmd_cards(o):
     work = ledger.Work(o.target)
     if work.diff is None:
         sys.exit("목표 판이 장부의 기준 판과 같다 — 다음 판을 준다")
-    cards = build(work, decompiled(work.a.name), decompiled(work.b.name), o.area, o.only)
+    cards = build(work, decompiled(work.a.name), decompiled(work.b.name), o.area, o.only, o.pack)
     out = o.out or os.path.join(mcup.CACHE, "cards", f"{work.a.name}-{work.b.name}")
     write(out, work, cards)
     count = collections.Counter()
@@ -691,4 +693,5 @@ def cmd_cards(o):
 def add_commands(sub):
     c = sub.add_parser("cards"); c.add_argument("target"); c.add_argument("--out")
     c.add_argument("--area", choices=[n for n, _ in ledger.AREAS]); c.add_argument("--only", help="바닐라 클래스 짧은 이름 하나")
+    c.add_argument("--pack", choices=packs.NAMES, help="작업 묶음 하나(packs.py)")
     c.set_defaults(run=cmd_cards)

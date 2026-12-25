@@ -21,7 +21,6 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -124,7 +123,7 @@ final class OracleWorldGenLevel implements WorldGenLevel {
     @Override public boolean isClientSide() { return false; }
     @Override public int getSeaLevel() { return 63; }
     @Override public int getHeight() { return FixtureFormat.HEIGHT; }
-    @Override public int getMinBuildHeight() { return FixtureFormat.MIN_Y; }
+    @Override public int getMinY() { return FixtureFormat.MIN_Y; }
     @Override public RegistryAccess registryAccess() { return registryAccess; }
     @Override public DimensionType dimensionType() { return dimensionType; }
     @Override public BiomeManager getBiomeManager() { return biomeManager; }
@@ -209,7 +208,7 @@ final class OracleWorldGenLevel implements WorldGenLevel {
     @Override public int getHeight(Heightmap.Types type, int x, int z) {
         ProtoChunk chunk = getChunkAt(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
         if (chunk == null) {
-            return getMinBuildHeight();
+            return getMinY();
         }
         return chunk.getHeight(type, x & 15, z & 15) + 1;
     }
@@ -272,7 +271,6 @@ final class OracleWorldGenLevel implements WorldGenLevel {
             @Override public boolean isRaining() { return false; }
             @Override public void setRaining(boolean raining) {}
             @Override public boolean isHardcore() { return false; }
-            @Override public GameRules getGameRules() { return new GameRules(); }
             @Override public Difficulty getDifficulty() { return Difficulty.NORMAL; }
             @Override public boolean isDifficultyLocked() { return false; }
         };
