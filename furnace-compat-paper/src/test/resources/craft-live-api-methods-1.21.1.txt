@@ -599,7 +599,7 @@ org/bukkit/craftbukkit/inventory/CraftMenuType 2 d61175ef33b7e091
 org/bukkit/craftbukkit/inventory/CraftMerchantCustom 7 ac24cad80420cb75
 org/bukkit/craftbukkit/inventory/CraftMerchantRecipe 1 86283db59cc9f119
 org/bukkit/craftbukkit/inventory/CraftMetaArmor 105 5643f0b0389e4302
-org/bukkit/craftbukkit/inventory/CraftMetaArmorStand 98 ee35afd99dde4444
+org/bukkit/craftbukkit/inventory/CraftMetaArmorStand 111 5cc96ccaadb0b24a
 org/bukkit/craftbukkit/inventory/CraftMetaAxolotlBucket 105 13c500eeb025ed90
 org/bukkit/craftbukkit/inventory/CraftMetaBanner 109 b2f43c8868455940
 org/bukkit/craftbukkit/inventory/CraftMetaBlockState 106 63ac26ed45e93f94
