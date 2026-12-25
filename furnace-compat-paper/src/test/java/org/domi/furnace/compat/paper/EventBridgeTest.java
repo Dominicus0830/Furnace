@@ -152,6 +152,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerHideEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerHideEntityEvent(p, pig));
             fire.put(org.bukkit.event.player.PlayerGameModeChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerGameModeChangeEvent(p, GameMode.CREATIVE));
             fire.put(org.bukkit.event.player.PlayerToggleSneakEvent.class, () -> new org.domi.furnace.api.event.player.PlayerToggleSneakEvent(p, true));
+            fire.put(org.bukkit.event.player.PlayerInputEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInputEvent(p, 1));
             fire.put(org.bukkit.event.player.PlayerToggleSprintEvent.class, () -> new org.domi.furnace.api.event.player.PlayerToggleSprintEvent(p, true));
             fire.put(org.bukkit.event.player.PlayerToggleFlightEvent.class, () -> new org.domi.furnace.api.event.player.PlayerToggleFlightEvent(p, true));
             fire.put(org.bukkit.event.player.PlayerCommandPreprocessEvent.class, () -> new org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent(p, "/list"));

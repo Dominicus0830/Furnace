@@ -1560,6 +1560,9 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public void playerInput(Player p, int keys) { bus().call(new org.domi.furnace.api.event.player.PlayerInputEvent(host.player(p), keys)); }
+
+    @Override
     public boolean playerItemHeld(Player p, int previous, int next) {
         if (!wPlayerItemHeld.on()) return true;
         return !bus().call(new PlayerItemHeldEvent(host.player(p), previous, next)).isCancelled();

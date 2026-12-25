@@ -368,6 +368,9 @@ public interface GameEvents {
     /** 웅크림·달리기·날기 전환(kind 0·1·2). false 면 상태를 바꾸지 않는다. 플레이어 소유 스레드에서. */
     default boolean playerToggle(Player p, int kind, boolean on) { return true; }
 
+    /** 누른 키가 바뀜(Paper PlayerInputEvent). 플레이어 소유 스레드에서. */
+    default void playerInput(Player p, int keys) {}
+
     /** 단축 칸 변경. false 면 되돌린다. */
     default boolean playerItemHeld(Player p, int previous, int next) { return true; }
 

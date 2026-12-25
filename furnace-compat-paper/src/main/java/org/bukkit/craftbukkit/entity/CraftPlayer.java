@@ -839,6 +839,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public boolean isSneaking() { return handle.isSneaking(); }
 
     @Override
+    public org.bukkit.Input getCurrentInput() { return new org.bukkit.craftbukkit.CraftInput(handle.inputKeys()); }
+
+    @Override
     public boolean isSprinting() { return handle.isSprinting(); }
 
     @Override

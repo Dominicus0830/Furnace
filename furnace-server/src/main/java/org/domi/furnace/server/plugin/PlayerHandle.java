@@ -224,6 +224,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public boolean isSneaking() { return p.sneaking(); }
 
     @Override
+    public int inputKeys() { return p.clientInput(); }
+
+    @Override
     public boolean isSprinting() { return p.sprinting(); }
 
     @Override

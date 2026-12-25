@@ -3086,7 +3086,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT -> { // player_input: 누른 키 비트(1 앞, 2 뒤, 4 왼, 8 오른, 16 점프, 32 웅크림, 64 달리기)
                 int keys = frame.readUnsignedByte();
                 Player p = player;
-                if (p != null) p.setClientInput(keys);
+                if (p != null) {
+                    boolean changed = keys != p.clientInput();
+                    p.setClientInput(keys);
+                    if (changed && pluginEvents().has(org.domi.furnace.api.event.player.PlayerInputEvent.class)) {
+                        p.runOnOwner(() -> pluginEvents().playerInput(p, keys));
+                    }
+                }
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> { }   // client_tick_end: TODO(1.21.3 통신 묶음) 이 틱에 이동이 없었으면 knownMovement 0
             case PacketIds.PLAY_SERVERBOUND_BUNDLE_ITEM_SELECTED -> {   // bundle_item_selected: 칸, 고른 번호(-1 = 없음)

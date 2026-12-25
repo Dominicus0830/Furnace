@@ -131,6 +131,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 웅크리기 키를 누르고 있는가(바닐라 isShiftKeyDown). 클라이언트 player_command 로 바뀌며 자세 CROUCHING 과는 다르다. 아무 스레드. */
     default boolean isSneaking() { return false; }
 
+    /** 마지막으로 받은 누른 키 비트({@link org.domi.furnace.api.event.player.PlayerInputEvent#keys()}). */
+    default int inputKeys() { return 0; }
+
     /** 달리는 중인가(바닐라 isSprinting). 클라이언트 player_command 로 바뀐다. 아무 스레드. */
     default boolean isSprinting() { return false; }
 
