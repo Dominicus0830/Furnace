@@ -2,6 +2,9 @@
   "about": "컴포넌트를 단 아이템의 저장 모양과 상자 잠금(1.21.3 의 아이템 조건)·작업대 메뉴",
   "watch": [[-6, -61, -6, 8, -55, 8]],
   "player": {"pos": [0.5, -60, 0.5], "yaw": 0, "pitch": 30, "gamemode": "survival"},
+  "ignore": [
+    {"key": "^tick/overworld/block/2,-60,2/minecraft:barrel$", "why": "1.21.3 바닐라는 바뀐 청크를 틈틈이 먼저 저장해(열린 직후) 저장본의 남은 틱이 옛 값이다"}
+  ],
   "setup": [
     "setblock 0 -60 2 minecraft:chest[facing=north]{lock:{items:\"minecraft:stick\",components:{\"minecraft:custom_name\":\"\\\"key\\\"\"}}}",
     "setblock 2 -60 2 minecraft:barrel{lock:{items:[\"minecraft:diamond\",\"minecraft:emerald\"],count:{min:2}}}",

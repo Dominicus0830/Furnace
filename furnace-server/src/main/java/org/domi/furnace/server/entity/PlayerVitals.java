@@ -2647,7 +2647,7 @@ public class PlayerVitals {
                 changed = true;
             } else if (override) {
                 existing.update(incoming);
-                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, true));
+                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, false));
                 changed = true;
             } else {
                 if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
