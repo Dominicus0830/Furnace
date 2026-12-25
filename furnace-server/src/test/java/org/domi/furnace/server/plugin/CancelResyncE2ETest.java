@@ -1333,6 +1333,12 @@ class CancelResyncE2ETest {
     @Test
     void openBookCancelSendsNoBookScreen() throws Exception {
         give(HOT0, "minecraft:written_book", 1);
+        at(r -> {   // 1.21.2 부터 글이 든 책(written_book_content)만 열린다
+            var inv = p.inventory();
+            inv.set(HOT0, org.domi.furnace.server.item.ItemTools.with(inv.get(HOT0), "minecraft:written_book_content",
+                    java.util.Map.of("title", java.util.Map.of("raw", "t"), "author", "a", "pages", List.of(), "resolved", true)));
+            return null;
+        });
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PlayerOpenBookEvent.class, e -> { log.add(e.book().type()); e.setCancelled(true); });
         out.clear();
