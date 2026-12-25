@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -300,15 +300,15 @@ class PortBridgeValueKindsTest {
         assertNull(Peers.dirOf(-1));
         assertEquals(org.domi.furnace.server.block.Dir.EAST, Peers.dir(Direction.EAST, "t"));
         // enum: 이름으로 건너 양쪽 valueOf
-        for (InteractionResult r : InteractionResult.values()) {
-            String n = Peers.enumName(r, InteractionResult.class, "t");
-            var s = PortKinds.enumValue(org.domi.furnace.server.block.InteractionResult.class, n, "t");
-            assertSame(r, Peers.enumOf(InteractionResult.class, PortKinds.enumName(s), "t"));
+        for (DyeColor r : DyeColor.values()) {
+            String n = Peers.enumName(r, DyeColor.class, "t");
+            var s = PortKinds.enumValue(org.domi.furnace.server.entity.DyeColor.class, n, "t");
+            assertSame(r, Peers.enumOf(DyeColor.class, PortKinds.enumName(s), "t"));
         }
-        assertNull(Peers.enumName(null, InteractionResult.class, "t"));
-        assertNull(PortKinds.enumValue(org.domi.furnace.server.block.InteractionResult.class, null, "t"));
-        assertThrows(PortRefused.class, () -> PortKinds.enumValue(org.domi.furnace.server.block.InteractionResult.class, "NOPE", "t"));
-        assertThrows(UnsupportedNmsCall.class, () -> Peers.enumName(Direction.UP, InteractionResult.class, "t"));
+        assertNull(Peers.enumName(null, DyeColor.class, "t"));
+        assertNull(PortKinds.enumValue(org.domi.furnace.server.entity.DyeColor.class, null, "t"));
+        assertThrows(PortRefused.class, () -> PortKinds.enumValue(org.domi.furnace.server.entity.DyeColor.class, "NOPE", "t"));
+        assertThrows(UnsupportedNmsCall.class, () -> Peers.enumName(Direction.UP, DyeColor.class, "t"));
         // vec3: 성분 그대로, 서버 인자는 새 배열
         Vec3 v = new Vec3(1.25, -64.5, 3e7);
         double[] arr = PortKinds.vec3(Peers.vec3(v, "t"));
