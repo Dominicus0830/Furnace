@@ -88,9 +88,13 @@ public final class NaturalSpawner {
             return false;
         }
 
-        boolean canSpawnForCategory(MobCategory cat, int cx, int cz) {
+        boolean canSpawnForCategoryGlobal(MobCategory cat) {
             int limit = (int) ((long) capNow[cat.ordinal()] * spawnableChunkCount / MAGIC_NUMBER);
-            return counts[cat.ordinal()] < limit && localCanSpawn(cat, cx, cz);
+            return counts[cat.ordinal()] < limit;
+        }
+
+        boolean canSpawnForCategory(MobCategory cat, int cx, int cz) {
+            return canSpawnForCategoryGlobal(cat) && localCanSpawn(cat, cx, cz);
         }
 
         /**
@@ -215,18 +219,37 @@ public final class NaturalSpawner {
         return state;
     }
 
-    // ------------------------------------------------------------------ 한 청크
-
-    /** NaturalSpawner.spawnForChunk. spawnFriendlies=동물, spawnEnemies=몬스터, spawnPassives=400틱마다(유지 종류). */
-    public static void spawnForChunk(ChunkLevel level, int cx, int cz, SpawnState state, boolean spawnFriendlies, boolean spawnEnemies, boolean spawnPassives) {
+    /**
+     * NaturalSpawner.getFilteredSpawningCategories: 지역 전체 상한까지 거른 이번 틱의 종류. 청크를 돌기 전에 한 번만 부른다
+     * (1.21.3 부터 — 같은 틱에 앞 청크에서 난 몹은 지역 상한에 다시 반영하지 않는다).
+     * spawnFriendlies=동물, spawnEnemies=몬스터, spawnPassives=400틱마다(유지 종류).
+     */
+    public static List<MobCategory> spawningCategories(ChunkLevel level, SpawnState state, boolean spawnFriendlies, boolean spawnEnemies, boolean spawnPassives) {
+        List<MobCategory> list = new ArrayList<>(SPAWNING_CATEGORIES.length);
         for (MobCategory cat : SPAWNING_CATEGORIES) {
-            // Paper NaturalSpawner.spawnForChunk: 종류마다 ticksPerSpawnCategory 가 0 이 아니고 게임 시간이 그 배수일 때만. 바꾸지 않았으면 바닐라 규칙(유지 종류는 400틱마다).
+            // Paper: 종류마다 ticksPerSpawnCategory 가 0 이 아니고 게임 시간이 그 배수일 때만. 바꾸지 않았으면 바닐라 규칙(유지 종류는 400틱마다).
             long interval = level.toggles().spawnInterval(cat);
             boolean due = interval == org.domi.furnace.server.world.WorldToggles.UNSET ? spawnPassives || !cat.isPersistent() : interval != 0 && level.gameTime() % interval == 0;
-            if ((spawnFriendlies || !cat.isFriendly()) && (spawnEnemies || cat.isFriendly()) && due && state.canSpawnForCategory(cat, cx, cz)) {
-                spawnCategoryForChunk(cat, level, cx, cz, state);
+            if ((spawnFriendlies || !cat.isFriendly()) && (spawnEnemies || cat.isFriendly()) && due && state.canSpawnForCategoryGlobal(cat)) {
+                list.add(cat);
             }
         }
+        return list;
+    }
+
+    // ------------------------------------------------------------------ 한 청크
+
+    /** NaturalSpawner.spawnForChunk: {@link #spawningCategories} 의 종류 가운데 근처 플레이어 상한이 남은 것만. */
+    public static void spawnForChunk(ChunkLevel level, int cx, int cz, SpawnState state, List<MobCategory> categories) {
+        for (int i = 0, n = categories.size(); i < n; i++) {
+            MobCategory cat = categories.get(i);
+            if (state.localCanSpawn(cat, cx, cz)) spawnCategoryForChunk(cat, level, cx, cz, state);
+        }
+    }
+
+    /** 청크 하나만 돌 때(시험): 거르기와 스폰을 한 번에. */
+    public static void spawnForChunk(ChunkLevel level, int cx, int cz, SpawnState state, boolean spawnFriendlies, boolean spawnEnemies, boolean spawnPassives) {
+        spawnForChunk(level, cx, cz, state, spawningCategories(level, state, spawnFriendlies, spawnEnemies, spawnPassives));
     }
 
     private static void spawnCategoryForChunk(MobCategory cat, ChunkLevel level, int cx, int cz, SpawnState state) {

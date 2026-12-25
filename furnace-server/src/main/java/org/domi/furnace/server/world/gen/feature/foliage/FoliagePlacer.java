@@ -52,7 +52,7 @@ public abstract class FoliagePlacer {
                 if (shouldSkipLocationSigned(random, dx, y, dz, radius, giantTrunk)) continue;
                 int wx = center.x() + dx;
                 int wz = center.z() + dz;
-                if (TreeFeature.validTreePos(view, new BlockPos(wx, rowY, wz), config)) {
+                if (TreeFeature.canPlaceLeaf(view, new BlockPos(wx, rowY, wz), config)) {
                     view.setBlock(wx, rowY, wz, config.leafState(random, view.getBlock(wx, rowY, wz), wx, rowY, wz));
                     leaves.add(new BlockPos(wx, rowY, wz));
                 }
@@ -140,7 +140,7 @@ public abstract class FoliagePlacer {
     }
 
     private boolean tryPlaceLeaf(FeatureWorldView view, WorldgenRandom random, TreeConfig config, BlockPos pos, java.util.List<BlockPos> leaves) {
-        if (!TreeFeature.validTreePos(view, pos, config)) return false;
+        if (!TreeFeature.canPlaceLeaf(view, pos, config)) return false;
         view.setBlock(pos.x(), pos.y(), pos.z(), config.leafState(random, view.getBlock(pos.x(), pos.y(), pos.z()), pos.x(), pos.y(), pos.z()));
         leaves.add(pos);
         return true;

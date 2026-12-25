@@ -37,11 +37,16 @@ public final class DiskFeature implements ConfiguredFeature {
                 int dx = bx - x;
                 int dz = bz - z;
                 if (dx * dx + dz * dz > radiusSquared) continue;
+                boolean previous = false;   // 1.21.3: 이어 놓인 칸 묶음의 첫 칸만 위를 후처리 표시한다
                 for (int by = maxY; by > minY; by--) {
-                    if (!target.test(view, bx, by, bz)) continue;
+                    if (!target.test(view, bx, by, bz)) {
+                        previous = false;
+                        continue;
+                    }
                     view.setBlock(bx, by, bz, stateFor(view, random, bx, by, bz));
-                    view.markAboveForPostProcessing(bx, by, bz);
+                    if (!previous) view.markAboveForPostProcessing(bx, by, bz);
                     placed = true;
+                    previous = true;
                 }
             }
         }

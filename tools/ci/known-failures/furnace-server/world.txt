@@ -1,6 +1,0 @@
-org.domi.furnace.server.datafix.StructureDataFixerTest#shulkerItemContentsMoveToContainerComponent
-org.domi.furnace.server.scene.SceneLibraryTest#noise-quick
-org.domi.furnace.server.scene.SceneLibraryTest#shared-pipeline
-org.domi.furnace.server.world.gen.DatapackWorldgenTest#carversFollowTheBiome
-org.domi.furnace.server.world.gen.FeatureSpillParityTest#spill_seed51532_17_m14_cherryGrove
-org.domi.furnace.server.world.gen.FeatureSpillParityTest#spill_seed51532_3_3_fancyOak_improves

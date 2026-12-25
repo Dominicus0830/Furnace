@@ -19,7 +19,7 @@ public final class DataUpgrade {
 
     /** 이 서버가 읽고 쓰는 데이터 판. */
     public static final int CURRENT = AnvilChunkCodec.DATA_VERSION;
-    /** 이보다 옛 데이터만 올린다. 바닐라 1.21.1 의 마지막 픽서 스키마라 그 위는 그대로 읽는다. */
+    /** 이보다 옛 데이터만 올린다. 바닐라 1.21.3 의 마지막 픽서 스키마라 그 위는 그대로 읽는다. */
     public static final int FROM_BELOW = OlderDataVersionException.MIN_READABLE;
     /** 지형(청크·level.dat)을 올려 읽는 가장 옛 판(1.18). 그 아래는 높이 범위를 늘리는 생성기가 필요해 열지 않는다. */
     public static final int TERRAIN_FLOOR = 2860;
@@ -30,7 +30,7 @@ public final class DataUpgrade {
         CHUNK(true, 0), ENTITY_CHUNK(false, -1), POI_CHUNK(false, 1945),
         ADVANCEMENTS(false, 1343), STATS(false, 1343),
         SCOREBOARD(false, 1343), RAIDS(false, 1343), MAP_DATA(false, 1343), MAP_INDEX(false, 1343),
-        COMMAND_STORAGE(false, 1343), FORCED_CHUNKS(false, 1343);
+        COMMAND_STORAGE(false, 1343), FORCED_CHUNKS(false, 1343), STRUCTURE(false, -1);
 
         private final boolean terrain;
         private final int missing;
