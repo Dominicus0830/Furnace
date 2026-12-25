@@ -1405,6 +1405,7 @@ F	net/minecraft/world/entity/Display	cullingBoundingBox	Lnet/minecraft/world/phy
 F	net/minecraft/world/entity/Display	interpolationDuration	I	2	-
 F	net/minecraft/world/entity/Display	interpolationStartClientTick	J	2	-
 F	net/minecraft/world/entity/Display	lastProgress	F	2	-
+F	net/minecraft/world/entity/Display	noCulling	Z	2	-
 F	net/minecraft/world/entity/Display	posRotInterpolationTarget	Lnet/minecraft/world/entity/Display$PosRotInterpolationTarget;	2	-
 F	net/minecraft/world/entity/Display	renderState	Lnet/minecraft/world/entity/Display$RenderState;	2	-
 M	net/minecraft/world/entity/Display	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
@@ -3137,6 +3138,7 @@ F	net/minecraft/world/entity/animal/Bee$BeePollinateGoal	successfulPollinatingTi
 C	net/minecraft/world/entity/animal/Bucketable	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/entity/animal/Cat	33	net/minecraft/world/entity/TamableAnimal	net/minecraft/world/entity/VariantHolder	Lnet/minecraft/world/entity/TamableAnimal;Lnet/minecraft/world/entity/VariantHolder<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/animal/CatVariant;>;>;	-	paper-server-1.21.3
 F	net/minecraft/world/entity/animal/Cat	avoidPlayersGoal	Lnet/minecraft/world/entity/animal/Cat$CatAvoidEntityGoal;	2	Lnet/minecraft/world/entity/animal/Cat$CatAvoidEntityGoal<Lnet/minecraft/world/entity/player/Player;>;
+F	net/minecraft/world/entity/animal/Cat	isLyingOnTopOfSleepingPlayer	Z	2	-
 F	net/minecraft/world/entity/animal/Cat	lieDownAmount	F	2	-
 F	net/minecraft/world/entity/animal/Cat	lieDownAmountO	F	2	-
 F	net/minecraft/world/entity/animal/Cat	lieDownAmountOTail	F	2	-
@@ -4266,6 +4268,8 @@ C	net/minecraft/world/entity/vehicle/ChestRaft	33	net/minecraft/world/entity/veh
 M	net/minecraft/world/entity/vehicle/ChestRaft	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/ChestRaft;>;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;)V
 C	net/minecraft/world/entity/vehicle/ContainerEntity	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/MenuProvider	-	-	paper-server-1.21.3
 C	net/minecraft/world/entity/vehicle/Minecart	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.21.3
+F	net/minecraft/world/entity/vehicle/Minecart	playerRotationOffset	F	2	-
+F	net/minecraft/world/entity/vehicle/Minecart	rotationOffset	F	2	-
 M	net/minecraft/world/entity/vehicle/Minecart	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/vehicle/MinecartBehavior	1057	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/world/entity/vehicle/MinecartBehavior
@@ -4291,6 +4295,7 @@ M	net/minecraft/world/entity/vehicle/MinecartSpawner	getSpawner	()Lnet/minecraft
 C	net/minecraft/world/entity/vehicle/MinecartTNT	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/vehicle/MinecartTNT	explosionPowerBase	F	1	-
 F	net/minecraft/world/entity/vehicle/MinecartTNT	fuse	I	1	-
+F	net/minecraft/world/entity/vehicle/MinecartTNT	isIncendiary	Z	1	-
 M	net/minecraft/world/entity/vehicle/MinecartTNT	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/MinecartTNT;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/vehicle/NewMinecartBehavior	33	net/minecraft/world/entity/vehicle/MinecartBehavior	-	-	-	paper-server-1.21.3
 Q	net/minecraft/world/entity/vehicle/NewMinecartBehavior

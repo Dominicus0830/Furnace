@@ -51,6 +51,7 @@ public final class ShimMotionFieldsProbe {
                 blocks(out, world);
                 minecart(out, world);
                 creakingHeart(out, world);
+                newMembers(out, world, player);
                 player(out, player);
                 return null;
             });
@@ -100,7 +101,14 @@ public final class ShimMotionFieldsProbe {
         check(out, "friction set by the field", TriState.TRUE, cart.getFrictionState());
         check(out, "explosion power", 4.0F, get(handle, "MinecartTNT$explosionPowerBase"));
         set(handle, "MinecartTNT$explosionPowerBase", 2.5F);
-        check(out, "explosion power set", 2.5F, get(handle, "MinecartTNT$explosionPowerBase"));
+        check(out, "explosion power set", 2.5F, cart.getYield());
+        cart.setIsIncendiary(true);
+        check(out, "incendiary cart", true, get(handle, "MinecartTNT$isIncendiary"));
+        set(handle, "MinecartTNT$isIncendiary", false);
+        check(out, "incendiary unset by the field", false, cart.isIncendiary());
+        cart.setYield(0.0F);
+        call(handle, "explode", 0.0);
+        check(out, "the cart blew up", false, cart.isValid());
         cart.remove();
 
         // 새 광산 수레 실험을 켠 서버: 새 움직임 부품과 그 감속 계수
@@ -151,6 +159,54 @@ public final class ShimMotionFieldsProbe {
         } finally {
             org.domi.furnace.server.data.FeatureFlags.install(org.domi.furnace.server.data.FeatureFlags.DEFAULT);
         }
+    }
+
+    /** 1.21.3 에 새로 생겼거나 모양이 바뀐 멤버. */
+    private static void newMembers(List<String> out, CraftWorld world, ServerPlayer player) {
+        var where = new Location(world, at.x() + 5.5, at.y() + 1, at.z() + 0.5);
+        var display = world.spawn(where, org.bukkit.entity.BlockDisplay.class);
+        Object handle = ((CraftEntity) display).getHandle();
+        call(handle, "updateCulling");
+        check(out, "a display without size is always drawn", false, call(handle, "affectedByCulling"));
+        display.setDisplayWidth(2.0F);
+        display.setDisplayHeight(3.0F);
+        check(out, "a sized display is culled", true, call(handle, "affectedByCulling"));
+        display.remove();
+
+        var cat = world.spawn(where, org.bukkit.entity.Cat.class);
+        check(out, "nobody sleeps next to the cat", false, call(((CraftEntity) cat).getHandle(), "isLyingOnTopOfSleepingPlayer"));
+        cat.remove();
+
+        var arrow = world.spawn(where, org.bukkit.entity.Arrow.class);
+        call(((CraftEntity) arrow).getHandle(), "setOwnerThroughUUID", player.getUUID());
+        check(out, "owner through its uuid", player.getBukkitEntity(), arrow.getShooter());
+        arrow.remove();
+
+        var speed = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        var kept = new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.resources.ResourceLocation.parse("test:kept"), 0.1,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
+        speed.addPermanentModifier(kept);
+        check(out, "permanent modifiers", Set.of(kept), call(speed, "getPermanentModifiers"));
+        speed.removeModifier(kept.id());
+
+        var bundle = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.ResourceLocation.parse("minecraft:white_bundle"));
+        check(out, "open bundle model", "minecraft:white_bundle_open_front", call(bundle, "openFrontModel").toString());
+        check(out, "use animation name", "toot_horn", call(net.minecraft.world.item.ItemUseAnimation.TOOT_HORN, "getSerializedName"));
+
+        ServerLevel level = world.getHandle();
+        var chunk = level.getChunk(at.x() >> 4, at.z() >> 4);
+        var section = chunk.getSection(chunk.getSectionIndex(at.y() - 1));
+        var copy = (net.minecraft.world.level.chunk.LevelChunkSection) call(section, "copy");
+        int sx = at.x() & 15, sy = (at.y() - 1) & 15, sz = at.z() & 15;
+        check(out, "section copy has the same block", section.getBlockState(sx, sy, sz), copy.getBlockState(sx, sy, sz));
+        copy.setBlockState(sx, sy, sz, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
+        check(out, "the copy stands alone", false, section.getBlockState(sx, sy, sz).is(net.minecraft.world.level.block.Blocks.GLASS));
+
+        check(out, "loaded chunk count", level.getChunkSource().getLoadedChunksCount(), call(level.getChunkSource(), "getFullChunksCount"));
+        boolean animals = world.getAllowAnimals(), monsters = world.getAllowMonsters();
+        call(level.getChunkSource(), "setSpawnSettings", !monsters);
+        check(out, "only monsters change", List.of(animals, !monsters), List.of(world.getAllowAnimals(), world.getAllowMonsters()));
+        world.setSpawnFlags(monsters, animals);
     }
 
     @SuppressWarnings("unchecked")

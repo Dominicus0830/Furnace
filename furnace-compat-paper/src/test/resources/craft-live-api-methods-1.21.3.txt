@@ -482,7 +482,7 @@ org/bukkit/craftbukkit/entity/CraftMinecartFurnace 190 25f2c57063eb4d86
 org/bukkit/craftbukkit/entity/CraftMinecartHopper 212 641dcf0413beb2cb
 org/bukkit/craftbukkit/entity/CraftMinecartMobSpawner 210 3a9a3941ed13da41
 org/bukkit/craftbukkit/entity/CraftMinecartRideable 184 94cbae63b5046074
-org/bukkit/craftbukkit/entity/CraftMinecartTNT 190 c74bbf9e9772aa53
+org/bukkit/craftbukkit/entity/CraftMinecartTNT 194 3106ddebb046a9bf
 org/bukkit/craftbukkit/entity/CraftMob 346 c793cc2b86fc05eb
 org/bukkit/craftbukkit/entity/CraftMonster 346 c793cc2b86fc05eb
 org/bukkit/craftbukkit/entity/CraftMule 387 d85b299050e84448

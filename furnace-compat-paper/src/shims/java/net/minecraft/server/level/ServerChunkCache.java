@@ -134,6 +134,17 @@ class ServerChunkCache {
     /** 바닐라: 몬스터·동물 자연 스폰을 켜고 끈다(Bukkit {@code World#setSpawnFlags} 와 같은 값). */
     public void setSpawnSettings(boolean spawnMonsters, boolean spawnAnimals) { level.getWorld().setSpawnFlags(spawnMonsters, spawnAnimals); }
 
+    public int getFullChunksCount() { return getLoadedChunksCount(); }
+
+    /** 바닐라: 다 불러진 청크면 넘긴다. */
+    private void getFullChunk(long pos, java.util.function.Consumer<LevelChunk> consumer) {
+        LevelChunk chunk = getChunkNow(ChunkPos.getX(pos), ChunkPos.getZ(pos));
+        if (chunk != null) consumer.accept(chunk);
+    }
+
+    /** 1.21.3 바닐라 모양: 몬스터만 바꾸고 동물은 그대로(Paper). */
+    public void setSpawnSettings(boolean spawnMonsters) { setSpawnSettings(spawnMonsters, level.getWorld().getAllowAnimals()); }
+
     /** 서버 빛 엔진({@link ThreadedLevelLightEngine} — 빛 다시 계산(T-197), 층 듣기·checkBlock(T-205)). */
     @Override
     public ThreadedLevelLightEngine getLightEngine() { return lightEngine; }

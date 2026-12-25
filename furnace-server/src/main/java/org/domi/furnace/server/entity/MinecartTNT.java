@@ -16,6 +16,8 @@ public class MinecartTNT extends AbstractMinecart {
     private int fuse = -1;
     /** explosion_power: 폭발 세기의 바탕(0~128). */
     public float explosionPowerBase = DEFAULT_EXPLOSION_POWER_BASE;
+    /** Paper isIncendiary: 터질 때 불을 붙이는가(저장하지 않는다). */
+    public boolean isIncendiary;
 
     public MinecartTNT(ChunkLevel level, int id) { super(EntityType.TNT_MINECART, level, id); }
 
@@ -84,7 +86,7 @@ public class MinecartTNT extends AbstractMinecart {
     protected void explode(Targetable causing, double power) {
         double d = Math.sqrt(power);
         if (d > 5.0) d = 5.0;
-        var prime = level.gameEvents().explosionPrime(this, (float) (explosionPowerBase + random.nextDouble() * 1.5 * d), false);
+        var prime = level.gameEvents().explosionPrime(this, (float) (explosionPowerBase + random.nextDouble() * 1.5 * d), isIncendiary);
         if (prime == null) {   // Paper: 취소하면 불이 꺼지고 수레는 남는다
             fuse = -1;
             return;

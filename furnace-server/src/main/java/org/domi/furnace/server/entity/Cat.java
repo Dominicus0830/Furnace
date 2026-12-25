@@ -143,11 +143,22 @@ public class Cat extends TamableAnimal {
     // 바닐라 필드 이름 그대로(NMS shim 이 이 이름으로 읽는다): 눕기·편히 쉬기 자세의 진행 정도와 앞 틱 값
     private float lieDownAmount, lieDownAmountO, lieDownAmountTail, lieDownAmountOTail, relaxStateOneAmount, relaxStateOneAmountO;
 
+    private boolean isLyingOnTopOfSleepingPlayer;
+
     /** Cat.handleLieDown: 누워 있거나 쉬는 동안 5틱마다 골골 소리(높이는 난수 두 번), 자세 진행 정도. */
     private void handleLieDown() {
         if ((isLying() || isRelaxStateOne()) && tickCount % 5 == 0) playSound("entity.cat.purr", 0.6F + 0.4F * (random.nextFloat() - random.nextFloat()), 1.0F);
         updateLieDownAmount();
         updateRelaxStateOneAmount();
+        isLyingOnTopOfSleepingPlayer = isLying() && sleepingPlayerNear();
+    }
+
+    /** 바닐라: 선 칸에서 사방 2칸 안에 자는 플레이어가 있는가. */
+    private boolean sleepingPlayerNear() {
+        var at = blockPosition();
+        boolean[] found = {false};
+        level.forEachPlayerIn(new AABB(at.x(), at.y(), at.z(), at.x() + 1, at.y() + 1, at.z() + 1).inflate(2.0, 2.0, 2.0), p -> { if (p.isSleeping()) found[0] = true; });
+        return found[0];
     }
 
     private void updateLieDownAmount() {

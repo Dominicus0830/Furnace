@@ -524,6 +524,7 @@ class net.minecraft.world.entity.TamableAnimal  owner=org.domi.furnace.compat.nm
 class net.minecraft.world.entity.animal.Cat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   avoidPlayersGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.catAvoidPlayersGoal read=owner write
   lieDownAmount:F => server read=owner write
+  isLyingOnTopOfSleepingPlayer:Z => server read=owner write
   lieDownAmountO:F => server read=owner write
   lieDownAmountTail:F => server read=owner write
   lieDownAmountOTail:F => server read=owner write

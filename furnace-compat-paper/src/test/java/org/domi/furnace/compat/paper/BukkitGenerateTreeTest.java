@@ -91,9 +91,10 @@ class BukkitGenerateTreeTest {
                 {"RED_MUSHROOM", "huge_red_mushroom"}, {"BROWN_MUSHROOM", "huge_brown_mushroom"}, {"SWAMP", "swamp_oak"}, {"ACACIA", "acacia"},
                 {"DARK_OAK", "dark_oak"}, {"MEGA_REDWOOD", "mega_spruce"}, {"MEGA_PINE", "mega_pine"}, {"TALL_BIRCH", "super_birch_bees_0002"},
                 {"CRIMSON_FUNGUS", "crimson_fungus_planted"}, {"WARPED_FUNGUS", "warped_fungus_planted"}, {"AZALEA", "azalea_tree"},
-                {"MANGROVE", "mangrove"}, {"TALL_MANGROVE", "tall_mangrove"}, {"CHERRY", "cherry"}, {"CUSTOM", "oak"}};
+                {"MANGROVE", "mangrove"}, {"TALL_MANGROVE", "tall_mangrove"}, {"CHERRY", "cherry"},
+                {"PALE_OAK", "pale_oak"}, {"PALE_OAK_CREAKING", "pale_oak_creaking"}, {"CUSTOM", "oak"}};
         for (String[] r : rows) want.put(TreeType.valueOf(r[0]), "minecraft:" + r[1]);
-        assertEquals(25, TreeType.values().length);
+        assertEquals(27, TreeType.values().length);
         for (TreeType t : TreeType.values()) assertEquals(want.get(t), org.bukkit.craftbukkit.CraftWorld.treeFeature(t), t.name());
     }
 
@@ -188,5 +189,18 @@ class BukkitGenerateTreeTest {
         Location at = fresh();
         assertTrue(owner(() -> world.generateTree(at, new Random(5L), TreeType.CHORUS_PLANT)));
         assertEquals(Material.CHORUS_PLANT, type(at, 0, 0, 0));
+    }
+
+    /** 서버가 묘목 자람 이벤트에 싣는 이름은 모두 Bukkit 상수여야 한다 — 하나라도 없으면 플러그인이 들을 때 그 나무가 자라다 예외가 난다(1.21.3 창백한 참나무). */
+    @Test
+    void grownTreeNamesAreBukkitConstants() throws Exception {
+        var name = Class.forName("org.domi.furnace.server.block.types.TreeGrower").getDeclaredMethod("treeType", String.class);
+        name.setAccessible(true);
+        for (TreeType t : TreeType.values()) {
+            String feature = org.bukkit.craftbukkit.CraftWorld.treeFeature(t);
+            if (feature != null) TreeType.valueOf((String) name.invoke(null, feature));
+        }
+        assertEquals(TreeType.PALE_OAK, TreeType.valueOf((String) name.invoke(null, "minecraft:pale_oak")));
+        assertEquals(TreeType.PALE_OAK_CREAKING, TreeType.valueOf((String) name.invoke(null, "minecraft:pale_oak_creaking")));
     }
 }
