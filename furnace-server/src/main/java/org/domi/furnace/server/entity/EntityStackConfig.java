@@ -36,7 +36,7 @@ public final class EntityStackConfig {
         if (ItemTools.component(stack, ENTITY_DATA) instanceof NbtCompound data && !data.tags().isEmpty()) updateCustomEntityTag(player, entity, data);
     }
 
-    /** 아이템의 custom_name 을 엔티티 이름으로. */
+    /** Entity.applyComponentsFromItemStack 의 이름 몫: 아이템의 custom_name 을 엔티티 이름으로(없으면 그대로). */
     static void applyName(ItemStack stack, Entity entity) {
         if (ItemTools.component(stack, "minecraft:custom_name") instanceof String json) {
             try {

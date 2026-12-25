@@ -21,6 +21,21 @@ public final class DataConverterImpl implements DataUpgrade.Converter {
         return MCDataConverter.convertJson(type(kind), data, false, from, to);
     }
 
+    @Override
+    public NbtCompound convertPiece(DataUpgrade.Piece piece, NbtCompound data, int from, int to) {
+        return MCDataConverter.convertTag(switch (piece) {
+            case ITEM_STACK -> MCTypeRegistry.ITEM_STACK;
+            case ENTITY -> MCTypeRegistry.ENTITY;
+            case BLOCK_ENTITY -> MCTypeRegistry.TILE_ENTITY;
+            case BLOCK_STATE -> MCTypeRegistry.BLOCK_STATE;
+        }, data, from, to);
+    }
+
+    @Override
+    public String convertName(boolean item, String name, int from, int to) {
+        return (String) MCDataConverter.convert(item ? MCTypeRegistry.ITEM_NAME : MCTypeRegistry.BLOCK_NAME, name, from, to);
+    }
+
     static MCDataType type(DataUpgrade.Kind kind) {
         return switch (kind) {
             case LEVEL -> MCTypeRegistry.LEVEL;
@@ -38,6 +53,7 @@ public final class DataConverterImpl implements DataUpgrade.Converter {
             case COMMAND_STORAGE -> MCTypeRegistry.SAVED_DATA_COMMAND_STORAGE;
             case FORCED_CHUNKS -> MCTypeRegistry.SAVED_DATA_FORCED_CHUNKS;
             case STRUCTURE -> MCTypeRegistry.STRUCTURE;
+            case RANDOM_SEQUENCES -> MCTypeRegistry.SAVED_DATA_RANDOM_SEQUENCES;
         };
     }
 }

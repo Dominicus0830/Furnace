@@ -3,8 +3,8 @@ edge needles 15 cases 225 hits 110
 edge-decisions 98feb36dec077d49
 jar IF-0.12.2.jar default classes=1042 prefilter-hit=971 changed=755 refused=0 6f102cd1db065a72
 jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=971 changed=755 refused=0 6f102cd1db065a72
-jar XSeries-14.0.0.jar default classes=332 prefilter-hit=58 changed=37 refused=0 69e3f2932e023c44
-jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=58 changed=41 refused=0 05247892742826f7
+jar XSeries-14.0.0.jar default classes=332 prefilter-hit=59 changed=37 refused=0 6f7c87d3f75f8979
+jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=59 changed=41 refused=0 7bbe014b0d09ffee
 jar adventure-platform-bukkit-4.4.1.jar default classes=65 prefilter-hit=22 changed=9 refused=0 3c175707340e1155
 jar adventure-platform-bukkit-4.4.1.jar versioned classes=65 prefilter-hit=22 changed=9 refused=0 d138dfdfecbbd890
 jar boosted-yaml-1.3.8.jar default classes=292 prefilter-hit=1 changed=0 refused=0 5c0dc1ea4ec8f6bd
@@ -25,6 +25,6 @@ jar commodore-2.2.jar default classes=12 prefilter-hit=3 changed=5 refused=0 6d2
 jar commodore-2.2.jar versioned classes=12 prefilter-hit=3 changed=5 refused=0 9dec1b52b9b7947d
 jar fastboard-2.2.2.jar default classes=8 prefilter-hit=2 changed=3 refused=0 7d27a0d994894f9a
 jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 54db80b4c34ed12a
-jar helper-5.6.14.jar default classes=1197 prefilter-hit=25 changed=27 refused=0 51a080c32e3d63fd
-jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=25 changed=40 refused=0 14802bd27cf21ed1
-TOTAL 0b9516e9a7824ef8 lines=28
+jar helper-5.6.14.jar default classes=1197 prefilter-hit=26 changed=28 refused=0 ef8dcaf4115ba183
+jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=26 changed=41 refused=0 c856f2a08ab37979
+TOTAL 6eb8f2f0317f7af0 lines=28

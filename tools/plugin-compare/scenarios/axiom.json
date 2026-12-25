@@ -1,0 +1,11 @@
+{
+  "name": "axiom",
+  "plugins": ["axiom-paper-plugin"],
+  "steps": [
+    {"register": ["axiom:enable", "axiom:restrictions", "axiom:editor_warning", "axiom:register_world_properties", "axiom:initialize_hotbars", "axiom:set_world_time", "axiom:set_fly_speed"]},
+    {"payload": {"channel": "axiom:hello", "hex": "080e8b1f0309"}, "wait": 3000},
+    {"chat": "/axiompapertest"},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}

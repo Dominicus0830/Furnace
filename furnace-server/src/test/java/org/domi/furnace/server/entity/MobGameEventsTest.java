@@ -52,6 +52,7 @@ class MobGameEventsTest {
             var level = new RecLevel();
             Mob bird = spawn(level, type, 0.5, 0.5);
             bird.moveTo(0.5, -40, 0.5, 0, 0);
+            bird.goalSelector().removeAllGoals(g -> true);   // 낙하만 본다: 앵무새가 무작위 비행 목표를 켜면 떠서 날갯짓이 1번에 그칠 때가 있다(약 0.5%)
             level.events.clear();
             for (int i = 0; i < 60 && !bird.onGround(); i++) bird.tick();
             var flaps = level.of(GameEvent.FLAP);

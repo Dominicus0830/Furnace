@@ -647,7 +647,24 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         }
     }
 
-    private SpawnPoint computeDefaultSpawn() {
+    private volatile SpawnPoint dimensionSpawn;
+
+    /**
+     * Paper 는 네더·엔드 월드에도 따로 바닐라 setInitialSpawn 을 돌린다(플러그인의 {@code World#getSpawnLocation} 으로 보인다).
+     * ceiling(네더)은 지형 높이 대신 생성기 스폰 높이 64 에서 내려가며 찾는다. 처음 부를 때 한 번 청크를 만들어 계산한다.
+     */
+    public SpawnPoint dimensionSpawn(boolean ceiling) {
+        SpawnPoint cached = dimensionSpawn;
+        if (cached != null) return cached;
+        synchronized (this) {
+            if (dimensionSpawn == null) dimensionSpawn = computeSpawn(ceiling, true);
+            return dimensionSpawn;
+        }
+    }
+
+    private SpawnPoint computeDefaultSpawn() { return computeSpawn(false, false); }
+
+    private SpawnPoint computeSpawn(boolean ceiling, boolean carve) {
         SpawnSearchResult climateSpawn = findClimateSpawnPosition();
         int spawnChunkX = Math.floorDiv(climateSpawn.x(), 16);
         int spawnChunkZ = Math.floorDiv(climateSpawn.z(), 16);
@@ -663,7 +680,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         int i1 = -1;
         for (int j1 = 0; j1 < 121; j1++) {
             if (j >= -5 && j <= 5 && k >= -5 && k <= 5) {
-                SpawnPoint safe = getSpawnPosInChunk(spawnChunkX + j, spawnChunkZ + k);
+                SpawnPoint safe = getSpawnPosInChunk(spawnChunkX + j, spawnChunkZ + k, ceiling, carve);
                 if (safe != null) return safe;
             }
 
@@ -680,23 +697,26 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         return fallback;
     }
 
-    private SpawnPoint getSpawnPosInChunk(int chunkX, int chunkZ) {
-        ChunkColumn col = generate(chunkX, chunkZ);
+    private SpawnPoint getSpawnPosInChunk(int chunkX, int chunkZ, boolean ceiling, boolean carve) {
+        Generated generated = generateWithBiomes(chunkX, chunkZ);
+        // 바닐라 setInitialSpawn 은 다 만든 청크를 본다 — 동굴이 깎은 칸까지 맞춰야 네더 값이 같다
+        if (carve) applyCarvers(generated, chunkX, chunkZ);
+        ChunkColumn col = generated.col();
         int minX = chunkX * 16;
         int minZ = chunkZ * 16;
         for (int x = minX; x <= minX + 15; x++) {
             for (int z = minZ; z <= minZ + 15; z++) {
-                SpawnPoint pos = getOverworldRespawnPos(col, x, z);
+                SpawnPoint pos = getOverworldRespawnPos(col, x, z, ceiling);
                 if (pos != null) return pos;
             }
         }
         return null;
     }
 
-    private SpawnPoint getOverworldRespawnPos(ChunkColumn col, int blockX, int blockZ) {
+    private SpawnPoint getOverworldRespawnPos(ChunkColumn col, int blockX, int blockZ, boolean ceiling) {
         int lx = blockX & 15;
         int lz = blockZ & 15;
-        int motionBlocking = height(col, lx, lz, HeightKind.MOTION_BLOCKING);
+        int motionBlocking = ceiling ? 64 : height(col, lx, lz, HeightKind.MOTION_BLOCKING);   // PlayerRespawnLogic: 천장 차원은 생성기 스폰 높이
         if (motionBlocking < settings.minY()) return null;
 
         int worldSurface = height(col, lx, lz, HeightKind.WORLD_SURFACE);
@@ -716,7 +736,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         for (int y = maxY; y >= settings.minY(); y--) {
             int state = col.getBlock(lx, y, lz);
             boolean hit = switch (kind) {
-                case WORLD_SURFACE, MOTION_BLOCKING -> state != ChunkSection.AIR;
+                case WORLD_SURFACE, MOTION_BLOCKING -> !ChunkSection.isAir(state);
                 case OCEAN_FLOOR -> isSolid(state);
             };
             if (hit) return y + 1;
@@ -725,11 +745,12 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     }
 
     private boolean isFluid(int state) {
-        return state == waterId || state == lavaId;
+        // 엔드의 기본 유체는 공기라 waterId 가 공기일 수 있다
+        return !ChunkSection.isAir(state) && (state == waterId || state == lavaId);
     }
 
     private boolean isSolid(int state) {
-        return state != ChunkSection.AIR && !isFluid(state);
+        return !ChunkSection.isAir(state) && !isFluid(state);
     }
 
     private SpawnSearchResult findClimateSpawnPosition() {

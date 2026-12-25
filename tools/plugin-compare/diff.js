@@ -41,6 +41,7 @@ function diffRuns (name, paper, furnace) {
     if (!p || !f) { out.push(`\n## ${(p || f).label}: ${p ? 'Furnace' : 'Paper'} 에는 이 단계가 없음`); count++; continue }
     const lines = []
     for (const kind of ['chat', 'actionbar', 'title', 'error']) lines.push(...section(kind, p[kind], f[kind]))
+    lines.push(...section('payload', p.payload, f.payload))
     lines.push(...section('sound', [...new Set(p.sound)], [...new Set(f.sound)]))
     const blocks = s => Object.entries(s.block).map(([k, v]) => `${k} ${v}`)
     // 기동·접속 단계의 블록 갱신은 청크 전송 차이라 보지 않는다

@@ -1,0 +1,9 @@
+{
+  "name": "minimotd",
+  "plugins": ["minimotd"],
+  "steps": [
+    {"chat": "/minimotd"},
+    {"chat": "/minimotd reload"},
+    {"chat": "/minimotd about"}
+  ]
+}

@@ -2,10 +2,10 @@
 mobs tick 0 entities 142a7000dc1b8ab2
 mobs tick 0 random 4d7fb84ecc98c8a3
 mobs tick 0 count 120
-mobs tick 50 entities 856b6253908454e0
+mobs tick 50 entities d8871b183985b7e8
 mobs tick 50 random 6919c0f6fe5765f5
 mobs tick 50 count 120
-mobs tick 100 entities 290d1b62881a9a83
+mobs tick 100 entities 84fef9e6bebfe81a
 mobs tick 100 random ad7f0ca151150f5f
 mobs tick 100 count 113
-TOTAL 2e0e984b8f9c8dab lines=9
+TOTAL ab8d63cf4ec5bcc9 lines=9

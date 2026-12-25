@@ -56,6 +56,8 @@ public final class SpigotMappings {
     private final Map<String, String> spigotMethodsByName = new HashMap<>();
     /** "obfOwner name" → Mojang 필드 이름. */
     private final Map<String, String> fields = new HashMap<>();
+    /** "obfOwner obfName desc" → Mojang 필드 이름. 난독화 이름은 형식이 다르면 겹친다(Player.bW 와 LivingEntity.bW). */
+    private final Map<String, String> fieldsTyped = new HashMap<>();
     /** "name(args)ret" → 그 메서드를 선언한 클래스들의 Mojang 이름(하나로 모이면 그 이름, 갈리면 ""). */
     private final Map<String, String> methodsAnywhere = new HashMap<>();
     /** "obfOwner obfName" → 필드 난독화 서술자. */
@@ -167,6 +169,7 @@ public final class SpigotMappings {
             if (r[4].equals("F")) {
                 String desc = obfDesc(javaToDesc(r[2]));
                 fields.put(owner + " " + obfName, mojangName);
+                fieldsTyped.put(owner + " " + obfName + " " + desc, mojangName);
                 fieldDescs.put(owner + " " + obfName, desc);
                 merge(fieldsAnywhere, obfName + " " + desc, mojangName);
             } else {
@@ -347,10 +350,16 @@ public final class SpigotMappings {
     }
 
     /** 플러그인 클래스가 물려받은 NMS 필드 이름(위와 같다). 못 찾으면 null. */
-    public String mapFieldInherited(String spigotOwner, String name, Function<String, List<String>> supers) {
+    public String mapFieldInherited(String spigotOwner, String name, String spigotDesc, Function<String, List<String>> supers) {
         String obfOwner = ownerObf(spigotOwner);
         if (obfOwner == null) return null;
-        return walk(obfOwner, supers, c -> fields.get(c + " " + spigotMembers.getOrDefault(c + " " + name, name)));
+        return declaredField(obfOwner, name, obfDescFromSpigot(spigotDesc), supers);
+    }
+
+    /** JVM 처럼 이름과 형식이 같은 필드를 위로 찾는다. 형식까지 맞는 것이 없으면 이름만으로(없으면 null). */
+    private String declaredField(String obfOwner, String name, String desc, Function<String, List<String>> supers) {
+        String typed = walk(obfOwner, supers, c -> fieldsTyped.get(c + " " + spigotMembers.getOrDefault(c + " " + name, name) + " " + desc));
+        return typed != null ? typed : walk(obfOwner, supers, c -> fields.get(c + " " + spigotMembers.getOrDefault(c + " " + name, name)));
     }
 
     /** 필드 이름. 위와 같다. */
@@ -358,7 +367,7 @@ public final class SpigotMappings {
         String obfOwner = ownerObf(spigotOwner);
         if (obfOwner == null) return name;
         String desc = obfDescFromSpigot(spigotDesc);
-        String found = walk(obfOwner, supers, c -> fields.get(c + " " + spigotMembers.getOrDefault(c + " " + name, name)));
+        String found = declaredField(obfOwner, name, desc, supers);
         if (found != null) return found;
         return anywhere(fieldsAnywhere, spigotMembersAnywhere, name, " " + desc, name + " " + desc);
     }

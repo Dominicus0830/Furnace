@@ -496,6 +496,7 @@ public final class PlayerMotion implements MotionBody {
             } else if (beh instanceof SweetBerryBushBlock) {
                 makeStuckInBlock(flying, SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
             } else if (beh instanceof PowderSnowBlock) {
+                p.markInPowderSnow();   // setIsInPowderSnow(true): 가만히 서 있어도 이 순회가 켜서 언다
                 if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(flying, PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
             } else if (beh instanceof BubbleColumnBlock) {
                 boolean drag = BubbleColumnBlock.isDrag(st);
@@ -630,6 +631,7 @@ public final class PlayerMotion implements MotionBody {
         return B.is(level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz))), POWDER_SNOW)
                 && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(p);
     }
+
     @Override public void resetFallDistance() {}
 
     /** onClimbable: 사다리·덩굴(climbable 태그) 또는 아래가 받쳐 주는 다락문. 관전자는 아니다. */

@@ -28,11 +28,11 @@ class EntitySharedRulesTest {
         ItemStack sword = item("iron_sword"), shield = item("shield"), helmet = item("iron_helmet");
         List<SetEquipment.Entry> changes = new ArrayList<>(List.of(new SetEquipment.Entry(EquipmentSlot.MAINHAND, shield),
                 new SetEquipment.Entry(EquipmentSlot.OFFHAND, sword), new SetEquipment.Entry(EquipmentSlot.HEAD, helmet)));
-        assertTrue(LivingEntity.handSwap(changes, sword, shield));
+        assertTrue(LivingEntity.takeHandSwap(changes, List.of(sword, shield, ItemStack.EMPTY)));
         assertEquals(1, changes.size());
         assertEquals(EquipmentSlot.HEAD, changes.get(0).slot());
         List<SetEquipment.Entry> onlyMain = new ArrayList<>(List.of(new SetEquipment.Entry(EquipmentSlot.MAINHAND, shield)));
-        assertFalse(LivingEntity.handSwap(onlyMain, sword, shield), "한 손만 바뀌었으면 바꾸기가 아니다");
+        assertFalse(LivingEntity.takeHandSwap(onlyMain, List.of(sword)), "한 손만 바뀌었으면 바꾸기가 아니다");
         assertEquals(1, onlyMain.size());
     }
 

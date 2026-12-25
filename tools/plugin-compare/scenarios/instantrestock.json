@@ -1,0 +1,12 @@
+{
+  "name": "instantrestock",
+  "plugins": ["infinite-villager-trading"],
+  "steps": [
+    {"console": "summon villager 2.5 -60 0.5 {NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",level:2,type:\"minecraft:plains\"},Offers:{Recipes:[{buy:{id:\"minecraft:wheat\",count:1},sell:{id:\"minecraft:emerald\",count:1},maxUses:1,uses:1}]}}"},
+    {"useEntity": "villager", "wait": 3000},
+    {"close": true},
+    {"console": "data get entity @e[type=villager,limit=1] Offers.Recipes[0].uses", "wait": 2500},
+    {"chat": "/instantrestock"},
+    {"chat": "/instantrestock reload"}
+  ]
+}
