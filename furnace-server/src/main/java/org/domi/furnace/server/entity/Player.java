@@ -733,7 +733,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!Entity.mount(this, v, force)) return false;
         if (v instanceof Player vp) {
             vp.positionRider(this);
-            correctTo(x, y, z, yaw, pitch);
+            sendTeleport(new TeleportTransition(null, x, y, z, 0.0F, 0.0F, Relative.ROTATION));   // 시선은 상대값 0 — 돌리던 고개가 되돌아가지 않는다
             for (var pkt : vp.vitals().effectPackets()) send(pkt);
         }
         return true;

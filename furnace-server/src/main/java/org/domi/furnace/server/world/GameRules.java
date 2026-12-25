@@ -44,7 +44,7 @@ public final class GameRules {
                 "fallDamage:1", "fireDamage:1", "freezeDamage:1", "doPatrolSpawning:1", "doTraderSpawning:1", "doWardenSpawning:1",
                 "forgiveDeadPlayers:1", "universalAnger:0", "blockExplosionDropDecay:1", "mobExplosionDropDecay:1",
                 "tntExplosionDropDecay:0", "waterSourceConversion:1", "lavaSourceConversion:0", "globalSoundEvents:1",
-                "doVinesSpread:1", "enderPearlsVanishOnDeath:1", "disablePlayerMovementCheck:0"};
+                "doVinesSpread:1", "enderPearlsVanishOnDeath:1"};
         for (String b : bools) {
             String[] kv = b.split(":");
             m.put(kv[0], new Rule(kv[0], Type.BOOLEAN, Integer.parseInt(kv[1]), 0, 1));
