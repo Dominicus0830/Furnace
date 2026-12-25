@@ -34,7 +34,8 @@ class MobEffectParticlesTest {
         var shown = new MobEffectInstance(MobEffect.POISON, 100, 0, true, true);
         var hidden = new MobEffectInstance(MobEffect.SPEED, 100, 0, false, false);
         assertEquals(List.of(MobEffect.POISON.particle(true)), MobEffectInstance.visibleParticles(List.of(shown, hidden)));
-        assertFalse(MobEffectInstance.allAmbient(List.of(shown, hidden)));
+        assertTrue(MobEffectInstance.allAmbient(List.of(shown, hidden)), "입자가 안 보이는 효과는 세지 않는다(바닐라 areAllEffectsAmbient)");
+        assertFalse(MobEffectInstance.allAmbient(List.of(shown, new MobEffectInstance(MobEffect.SPEED, 100, 0, false, true))));
         assertTrue(MobEffectInstance.allAmbient(List.of(shown)));
         assertTrue(MobEffectInstance.allAmbient(List.of()), "비어 있으면 true(바닐라 areAllEffectsAmbient)");
         assertEquals(List.of(), MobEffectInstance.visibleParticles(List.of()));

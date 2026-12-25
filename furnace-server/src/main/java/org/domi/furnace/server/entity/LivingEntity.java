@@ -773,7 +773,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             changed = true;
         } else if (override) {
             existing.update(incoming);
-            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing, true));
+            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing, false));
             onEffectUpdated(existing);
             changed = true;
         } else {
@@ -951,7 +951,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             for (var e : new java.util.ArrayList<>(activeEffects.values())) {
                 if (activeEffects.get(e.effect()) != e) continue;
                 boolean alive = e.tick(effectHost, tickCount, () -> {
-                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, true));
+                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
                 }, () -> { });
                 if (!alive) {
                     if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
