@@ -97,6 +97,12 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
 
     public int blockState() { return blockState; }
 
+    /** FallingBlockEntity.getTypeName: "떨어지는 (블록 이름)". */
+    @Override protected org.domi.furnace.api.text.Text typeText() {
+        return org.domi.furnace.api.text.Text.translatable("entity.minecraft.falling_block_type",
+                org.domi.furnace.api.text.Text.translatable("block." + org.domi.furnace.server.block.Blocks.get().name(org.domi.furnace.server.block.Blocks.get().blockOf(blockState)).replace(':', '.')));
+    }
+
     public void disableDrop() { cancelDrop = true; }
 
     public void setHurtsEntities(float perDistance, int max) {

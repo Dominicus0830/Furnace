@@ -820,8 +820,11 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
 
     public Text tradeTitle() {
         // 바닐라 openTradingScreen(player, getDisplayName(), level): 이름만 보낸다(클라이언트 MerchantScreen 이 "이름 - 단계"로 감싼다)
-        return hasCustomName() ? getCustomName() : Text.translatable("entity.minecraft.villager." + profession());
+        return getName();
     }
+
+    /** Villager.getTypeName: 직업 이름. */
+    @Override protected Text typeText() { return Text.translatable("entity.minecraft.villager." + profession()); }
 
     // ------------------------------------------------------------------ 저장
 

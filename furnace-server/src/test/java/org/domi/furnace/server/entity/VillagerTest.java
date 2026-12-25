@@ -33,6 +33,16 @@ class VillagerTest {
         return v;
     }
 
+    /** 바닐라 Villager.getTypeName: 이름이 없으면 직업 이름(명령 결과·거래 창 제목). */
+    @Test
+    void isNamedByItsProfession() {
+        var level = new BlockPlacementTest.TestLevel();
+        var v = farmer(level);
+        assertEquals(org.domi.furnace.api.text.Text.translatable("entity.minecraft.villager.farmer"), v.getName());
+        v.setProfession("none");
+        assertEquals(org.domi.furnace.api.text.Text.translatable("entity.minecraft.villager.none"), v.getName());
+    }
+
     @Test
     void savesAndLoadsWithOffers() {
         var level = new BlockPlacementTest.TestLevel();

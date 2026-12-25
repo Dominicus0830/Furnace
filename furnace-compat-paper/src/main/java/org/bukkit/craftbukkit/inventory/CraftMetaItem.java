@@ -164,6 +164,9 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (hideExtra && !r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.with(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
         if (!hideExtra && r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.without(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
 
+        // 메타는 0 으로 정한 내구도를 들고 있지만 스택에 넣으면 종류 기본값과 같아 사라진다(Paper applyComponents)
+        if ("0".equals(r.components().get("minecraft:damage"))) r = r.with(ItemComponents.DAMAGE, 0);
+
         r = finishApply(r);
         if (pdc.dirty()) r = r.withPersistentData(pdc::applyTo);
         return r;
@@ -1114,12 +1117,12 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     public boolean equals(Object o) {
         // 종류는 보지 않는다(Paper 도 한쪽의 종류별 값이 비어 있으면 종류가 달라도 같다): 컴포넌트가 같으면 아이템에 적용한 결과가 같다.
         // 설정·스트림에서 되읽은 메타는 아직 어느 아이템 종류에도 붙지 않았다
-        return o instanceof CraftMetaItem m && m.work.components().equals(work.components()) && m.work.removedComponents().equals(work.removedComponents())
+        return o instanceof CraftMetaItem m && m.work().components().equals(work().components()) && m.work().removedComponents().equals(work().removedComponents())
                 && m.flags.equals(flags) && m.pdc.equals(pdc);
     }
 
     @Override
-    public int hashCode() { return Objects.hash(work.components(), work.removedComponents(), flags, pdc); }
+    public int hashCode() { return Objects.hash(work().components(), work().removedComponents(), flags, pdc); }
 
     @Override
     public String toString() { return "ItemMeta" + work.components() + flags; }

@@ -80,6 +80,45 @@ class ItemMetaSkullBannerTest {
         assertFalse(new ItemStack(Material.SKELETON_SPAWN_EGG).getItemMeta() instanceof SkullMeta);
     }
 
+    /** Paper 의 비공개 setProfile(ResolvableProfile) 과 profile 칸 — 머리 텍스처를 넣는 플러그인이 리플렉션으로 쓴다(LagFixer 메뉴). */
+    @Test
+    void theProfileFieldAndSetterWorkByReflection() throws Exception {
+        com.mojang.authlib.GameProfile game = new com.mojang.authlib.GameProfile(new UUID(1, 2), "abc");
+        game.getProperties().put("textures", new com.mojang.authlib.properties.Property("textures", "dGV4"));
+        var value = new net.minecraft.world.item.component.ResolvableProfile(game);
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        ItemMeta meta = head.getItemMeta();
+        var set = meta.getClass().getDeclaredMethod("setProfile", net.minecraft.world.item.component.ResolvableProfile.class);
+        set.setAccessible(true);
+        set.invoke(meta, value);
+        assertTrue(head.setItemMeta(meta));
+        assertEquals("dGV4", ((SkullMeta) head.getItemMeta()).getPlayerProfile().getProperties().iterator().next().getValue());
+
+        var field = meta.getClass().getDeclaredField("profile");
+        field.setAccessible(true);
+        SkullMeta read = (SkullMeta) head.getItemMeta();
+        assertEquals(new UUID(1, 2), ((net.minecraft.world.item.component.ResolvableProfile) field.get(read)).id().orElseThrow());
+        SkullMeta other = (SkullMeta) new ItemStack(Material.PLAYER_HEAD).getItemMeta();
+        field.set(other, value);
+        assertTrue(other.hasOwner());
+        assertEquals(read, other);
+        assertEquals(read.hashCode(), other.hashCode());
+        field.set(other, null);
+        assertFalse(other.hasOwner());
+        assertEquals(new ItemStack(Material.PLAYER_HEAD).getItemMeta(), other);
+    }
+
+    /** 내구도 0 처럼 종류 기본값과 같은 값은 아이템에 남지 않는다(Paper 와 같이 바닐라가 만든 아이템과 겹쳐진다). */
+    @Test
+    void aDamageOfZeroLeavesNoComponent() {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        var meta = (org.bukkit.inventory.meta.Damageable) sword.getItemMeta();
+        meta.setDamage(0);
+        sword.setItemMeta(meta);
+        assertEquals(new ItemStack(Material.DIAMOND_SWORD), sword);
+        assertTrue(sword.isSimilar(new ItemStack(Material.DIAMOND_SWORD)));
+    }
+
     @Test
     void anotherKindIsRejected() {
         SkullMeta skull = (SkullMeta) new ItemStack(Material.PLAYER_HEAD).getItemMeta();

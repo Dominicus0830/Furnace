@@ -1870,7 +1870,8 @@ public class PlayerVitals {
     public void tick(Surroundings s, TickParts parts) {
         if (parts.clock()) player.combatTick();
         java.util.List<Runnable> after = new java.util.ArrayList<>(2);
-        boolean freezeHurt = false;
+        final boolean alive;
+        boolean freezeHurt;
         java.util.List<MobEffectInstance> expiring = null;
         java.util.List<Packet> toSelf = new java.util.ArrayList<>(3);
         java.util.List<Packet> toTrackers = new java.util.ArrayList<>(2);
@@ -1884,7 +1885,7 @@ public class PlayerVitals {
                 if (invulnerableTime > 0) invulnerableTime--;
                 if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
             }
-            boolean alive = health > 0.0f;
+            alive = health > 0.0f;
             if (parts.base()) {
                 wasUnderwater = s.chunkLoaded() && s.eyeInWater();
                 if (s.chunkLoaded()) {
@@ -1940,24 +1941,29 @@ public class PlayerVitals {
                         else air = next;
                     }
                 }
+            }
+        }
+        // 바닐라 순서: baseTick 의 피해(허공·질식·보더·익사) → 효과 → aiStep(평화 회복·냉각) → 허기. 피해를 회복 뒤로 미루면
+        // 회복과 피해가 같은 틱에 겹쳐 체력이 그대로인 것처럼 보인다. 피해는 값 잠금 밖에서 준다.
+        for (Runnable r : after) r.run();
+        if (parts.base()) {
+            synchronized (this) {
                 if (hurtTime > 0) hurtTime--;
                 if (alive) expiring = tickEffectsLocked(toSelf);
             }
-            if (expiring == null) freezeHurt = tickAfterEffectsLocked(s, parts, freezeImmuneWear, toSelf, toTrackers);
+            if (expiring != null) expireEffects(expiring, toSelf);   // 끝난 효과의 EntityPotionEffectEvent 는 잠금 밖에서
         }
-        if (expiring != null) {   // 끝난 효과의 EntityPotionEffectEvent 는 잠금 밖에서 내고, 남은 틱은 그 뒤에(Paper 처럼 효과 틱 안에서 지운 뒤 이어진다)
-            expireEffects(expiring, toSelf);
-            synchronized (this) { freezeHurt = tickAfterEffectsLocked(s, parts, freezeImmuneWear, toSelf, toTrackers); }
-        }
-        for (Runnable r : after) r.run();
         if (effectsExpired) {   // 끝난 효과마다 바닐라는 onEffectRemoved 에서 effects_changed — 잠금 밖에서 한 번
             effectsExpired = false;
             notifyEffectsChanged();
         }
         runPendingEffectHurts();
-        // 냉각 피해는 aiStep 이라 baseTick 끝의 효과 틱(btn.aw 765 eo) 피해보다 뒤다
+        synchronized (this) { freezeHurt = tickAiLocked(s, parts, freezeImmuneWear, toSelf, toTrackers); }
         if (freezeHurt) hurt(DamageType.byKey("freeze"), 1.0f);
-        applyPendingStarve();
+        if (parts.food()) {
+            synchronized (this) { if (health > 0.0f) food.tick(foodOwner); }
+            applyPendingStarve();
+        }
         if (parts.food() && s.chunkLoaded()) turtleHelmetTick(s.eyeInWater());   // Player.tick: 허기 틱 뒤
         final int epoch;
         int levelFrom = -1, levelTo = -1;
@@ -2744,8 +2750,8 @@ public class PlayerVitals {
         if (e.effect() == MobEffect.ABSORPTION) setAbsorptionLocked(absorption);
     }
 
-    /** 효과 틱 뒤 aiStep 나머지(느린 낙하·공중 부양 낙하 초기화, 냉각, 죽음 시간, 평화로움 회복, 허기). 잠금 안에서. 돌려줌: 냉각 피해를 줄지. */
-    private boolean tickAfterEffectsLocked(Surroundings s, TickParts parts, boolean freezeImmuneWear, java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
+    /** 효과 틱 뒤 허기 앞(느린 낙하·공중 부양 낙하 초기화, 냉각, 죽음 시간, 평화로움 회복). 잠금 안에서. 돌려줌: 냉각 피해를 줄지. */
+    private boolean tickAiLocked(Surroundings s, TickParts parts, boolean freezeImmuneWear, java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
         if (effects.containsKey(MobEffect.SLOW_FALLING) || effects.containsKey(MobEffect.LEVITATION)) fallDistance = 0.0f;
         boolean freezeHurt = parts.ai() && tickFreezingLocked(s, freezeImmuneWear);   // aiStep: travel 바로 뒤
         if (health <= 0.0f) {
@@ -2761,7 +2767,6 @@ public class PlayerVitals {
                 if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);
                 if (food.needsFood() && tickCount % 10 == 0) food.foodLevel(food.foodLevel() + 1);
             }
-            if (parts.food()) food.tick(foodOwner);
             if (parts.clock()) combat.recheckStatus(tickCount, true);
         }
         return freezeHurt;

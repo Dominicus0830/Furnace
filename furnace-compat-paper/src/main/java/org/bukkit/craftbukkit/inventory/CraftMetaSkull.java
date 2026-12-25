@@ -6,7 +6,9 @@ import com.destroystokyo.paper.profile.SharedPlayerProfile;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import net.minecraft.world.item.component.ResolvableProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
@@ -15,6 +17,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.profile.PlayerProfile;
 import org.domi.furnace.api.item.ItemStack;
+import org.domi.furnace.compat.nms.NmsHeadsAndBanners;
 import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
 import org.domi.furnace.compat.paper.ProfileValue;
@@ -28,19 +31,79 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     static final int MAX_OWNER_LENGTH = 16;
     private static final UUID NIL_UUID = new UUID(0L, 0L);
 
-    CraftMetaSkull(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaSkull(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
+        super(work, flags, pdc);
+        sync();
+    }
 
     @Override
     MetaKind kind() { return MetaKind.SKULL; }
 
+    /** Paper 와 같은 이름의 칸 — 플러그인이 리플렉션으로 읽고 쓴다. 바뀌었는지는 {@link #sync()} 가 {@link #seen} 과 견줘 안다. */
+    private ResolvableProfile profile;
+    private ResolvableProfile seen;
+    private String seenRaw;
+
+    /** Paper 와 같은 비공개 메서드 — 머리 텍스처를 넣는 플러그인이 리플렉션으로 부른다. */
+    private void setProfile(ResolvableProfile profile) { this.profile = profile; }
+
+    /** {@link #profile} 칸과 컴포넌트를 맞춘다: 칸이 바뀌었으면 컴포넌트를 쓰고, 컴포넌트가 바뀌었으면 칸을 다시 읽는다. */
+    private void sync() {
+        if (profile != seen) {
+            if (profile == null) clearComponent(SkullProfileFill.PROFILE);
+            else setComponent(SkullProfileFill.PROFILE, Snbt.write(NmsHeadsAndBanners.value(profile).toNbt()));
+            seen = profile;
+            seenRaw = work.components().get(SkullProfileFill.PROFILE);
+            return;
+        }
+        String raw = work.components().get(SkullProfileFill.PROFILE);
+        if (Objects.equals(raw, seenRaw)) return;
+        ProfileValue v = raw == null ? null : ProfileValue.fromNbt(Snbt.parse(raw));
+        profile = seen = v == null ? null : NmsHeadsAndBanners.profile(v);
+        seenRaw = raw;
+    }
+
     private ProfileValue profile() {
+        sync();
         String raw = work.components().get(SkullProfileFill.PROFILE);
         return raw == null ? null : ProfileValue.fromNbt(Snbt.parse(raw));
     }
 
-    private void setProfile(ProfileValue value) {
+    private void setValue(ProfileValue value) {
+        sync();
         if (value == null) clearComponent(SkullProfileFill.PROFILE);
         else setComponent(SkullProfileFill.PROFILE, Snbt.write(value.toNbt()));
+        sync();
+    }
+
+    @Override
+    ItemStack applyTo(ItemStack stack) {
+        sync();
+        return super.applyTo(stack);
+    }
+
+    @Override
+    ItemStack work() {
+        sync();
+        return super.work();
+    }
+
+    @Override
+    ItemStack effective() {
+        sync();
+        return super.effective();
+    }
+
+    @Override
+    CraftMetaItem asKind(MetaKind target) {
+        sync();
+        return super.asKind(target);
+    }
+
+    @Override
+    boolean isEmpty() {
+        sync();
+        return super.isEmpty();
     }
 
     // ------------------------------------------------------------------ 소유자
@@ -58,13 +121,13 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     public boolean setOwner(String name) {
         if (name != null && name.length() > MAX_OWNER_LENGTH) return false;
         if (name == null) {
-            setProfile(null);
+            setValue(null);
             return true;
         }
         // Paper: 접속 중인 플레이어면 그 프로필(스킨 포함), 아니면 UUID 0 + 이름
         org.bukkit.entity.Player online = Bukkit.getPlayerExact(name);
-        if (online instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) setProfile(((SharedPlayerProfile) craft.getPlayerProfile()).buildValue());
-        else setProfile(new ProfileValue(NIL_UUID, name, List.of()));
+        if (online instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) setValue(((SharedPlayerProfile) craft.getPlayerProfile()).buildValue());
+        else setValue(new ProfileValue(NIL_UUID, name, List.of()));
         return true;
     }
 
@@ -79,15 +142,15 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
 
     @Override
     public boolean setOwningPlayer(OfflinePlayer owner) {
-        if (owner == null) setProfile(null);
-        else if (owner instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) setProfile(((SharedPlayerProfile) craft.getPlayerProfile()).buildValue());
-        else setProfile(new ProfileValue(owner.getUniqueId(), owner.getName() == null ? "" : owner.getName(), List.of()));
+        if (owner == null) setValue(null);
+        else if (owner instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) setValue(((SharedPlayerProfile) craft.getPlayerProfile()).buildValue());
+        else setValue(new ProfileValue(owner.getUniqueId(), owner.getName() == null ? "" : owner.getName(), List.of()));
         return true;
     }
 
     @Override
     public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
-        setProfile(profile == null ? null : ((SharedPlayerProfile) profile).buildValue());
+        setValue(profile == null ? null : ((SharedPlayerProfile) profile).buildValue());
     }
 
     @Override
@@ -105,8 +168,8 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     @Override
     public void setOwnerProfile(PlayerProfile profile) {
         // Paper: 이 계층이 만든 프로필이 아니면 지운다
-        if (profile instanceof SharedPlayerProfile shared) setProfile(org.bukkit.craftbukkit.profile.CraftPlayerProfile.validateSkullProfile(shared.buildValue()));
-        else setProfile(null);
+        if (profile instanceof SharedPlayerProfile shared) setValue(org.bukkit.craftbukkit.profile.CraftPlayerProfile.validateSkullProfile(shared.buildValue()));
+        else setValue(null);
     }
 
     // ------------------------------------------------------------------ 음표 소리
@@ -124,7 +187,10 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     }
 
     @Override
-    public CraftMetaSkull clone() { return (CraftMetaSkull) super.clone(); }
+    public CraftMetaSkull clone() {
+        sync();
+        return (CraftMetaSkull) super.clone();
+    }
 
     // ------------------------------------------------------------------ 직렬화
 

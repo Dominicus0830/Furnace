@@ -505,7 +505,8 @@ public interface Internals {
     /**
      * 지금 스레드가 그 엔티티를 가진 region 스레드일 때만 내부 객체를 바로 돌려준다(예: 그 region 에서 발화한 이벤트 처리기 안, entityScheduler 작업 안).
      * 아니면 {@link org.domi.furnace.api.concurrent.ThreadOwnershipException} 을 던진다.
-     * 사라졌으면 IllegalStateException, 종류가 다르면 ClassCastException 을 던진다.
+     * 이미 사라져 어느 region 도 갖지 않는 엔티티는 어느 스레드에서나 마지막 객체를 준다(그 객체도 없으면 IllegalStateException).
+     * 종류가 다르면 ClassCastException 을 던진다.
      */
     <H> H entityNow(Entity entity, Class<H> type);
 

@@ -191,6 +191,42 @@ class TextResolveCommandsTest {
         assertTrue(complete("execute store result bossbar ").contains("t:bar"));
     }
 
+    /** 바닐라 EntityArgument.listSuggestions: 선택자·옵션 이름·옵션 값. */
+    @Test
+    void entitySelectorsAreSuggested() {
+        assertEquals(List.of("@a", "@e", "@n", "@p", "@r", "@s"), complete("kill "));
+        assertEquals(List.of("@a", "@e", "@n", "@p", "@r", "@s"), complete("kill @"));
+        assertEquals(List.of("["), complete("kill @e"));
+        assertTrue(complete("kill @e[").containsAll(List.of("advancements=", "distance=", "type=", "x_rotation=")));
+        assertEquals(List.of("limit="), complete("kill @e[li"));
+        assertEquals(List.of(), complete("kill @s[li"), "@s 에는 limit 을 쓸 수 없다");
+        assertEquals(List.of(",", "]"), complete("kill @e[limit=1"));
+        assertFalse(complete("kill @e[limit=1,").contains("limit="));
+        assertEquals(List.of("arbitrary", "furthest", "nearest", "random"), complete("kill @e[sort="));
+        assertEquals(List.of("creative"), complete("kill @a[gamemode=c"));
+        assertEquals(List.of("!creative"), complete("kill @a[gamemode=!c"));
+        assertTrue(complete("kill @e[type=minecraft:co").contains("minecraft:cow"));
+        assertTrue(complete("kill @e[type=").containsAll(List.of("!minecraft:cow", "minecraft:cow", "#minecraft:raiders", "!#minecraft:raiders")));
+        assertFalse(complete("kill @e[type=!cow,type=").contains("minecraft:cow"), "아닌 종류 다음에는 아닌 종류만");
+        assertEquals(List.of("!creative"), complete("kill @a[gamemode=!survival,gamemode=!c"));
+    }
+
+    /** 바닐라 EntitySelectorOptions.get: 모르는 옵션·이미 쓴 옵션을 '=' 보다 먼저 알린다. 이름은 종류 이름으로도 맞는다. */
+    @Test
+    void selectorOptionsAreCheckedLikeVanilla() {
+        var unknown = assertThrows(CommandSyntaxException.class, () -> parseSelector("@e[foo]"));
+        assertEquals("Unknown option 'foo'", unknown.getRawMessage().getString());
+        for (String s : List.of("@e[x=1,x=2]", "@e[team=a,team=b]", "@e[scores={},scores={}]", "@e[name=!a,name=b]", "@a[gamemode=!creative,gamemode=survival]")) {
+            assertThrows(CommandSyntaxException.class, () -> parseSelector(s), s);
+        }
+        assertEquals(List.of("No entity was found"), run("tag @e[name=Sheep] add named"));
+        assertEquals(List.of("Added tag 'named' to 2 entities"), run("tag @e[name=Cow] add named"));
+    }
+
+    private static void parseSelector(String s) throws CommandSyntaxException {
+        new org.domi.furnace.server.command.arguments.EntitySelectorParser(new org.domi.furnace.server.command.brigadier.StringReader(s), true).parse();
+    }
+
     @Test
     void soundNamesAreSuggestedAndTheTreeNamesTheProvider() {
         List<String> sounds = complete("playsound minecraft:block.note_block.b");

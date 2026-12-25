@@ -141,6 +141,32 @@ public final class EntityArgument implements ArgumentType<EntitySelector> {
         return selector;
     }
 
+    /**
+     * 바닐라 listSuggestions + Paper: 물어본 쪽이 플레이어면 그 플레이어에게 보이는 플레이어만 낸다(숨은 플레이어 이름이 새지 않게).
+     * 실제 클라이언트는 이 인자를 스스로 완성하므로 콘솔·플러그인·서버에 묻는 클라이언트가 쓴다.
+     */
+    @Override
+    public <S> java.util.concurrent.CompletableFuture<org.domi.furnace.server.command.brigadier.Suggestions> listSuggestions(
+            CommandContext<S> context, org.domi.furnace.server.command.brigadier.SuggestionsBuilder builder) {
+        if (!(context.getSource() instanceof CommandSource cs)) return org.domi.furnace.server.command.brigadier.Suggestions.empty();
+        StringReader reader = new StringReader(builder.getInput());
+        reader.setCursor(builder.getStart());
+        EntitySelectorParser parser = new EntitySelectorParser(reader, cs.hasPermission(2));
+        try {
+            parser.parse();
+        } catch (CommandSyntaxException e) {
+            // 쓰다 만 입력 — 멈춘 자리의 후보를 낸다
+        }
+        return parser.fillSuggestions(builder, b -> {
+            List<String> names = new java.util.ArrayList<>();
+            if (cs.getServer() != null) for (Player p : cs.getServer().players()) {
+                if (cs.getPlayer() == null || cs.getPlayer() == p
+                        || org.domi.furnace.server.entity.view.EntityViewRules.canSee(cs.getPlayer(), p.uuid())) names.add(p.name());
+            }
+            org.domi.furnace.server.command.SharedSuggestions.suggest(names, b);
+        });
+    }
+
     @Override
     public Collection<String> getExamples() { return EXAMPLES; }
 
