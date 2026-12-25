@@ -165,9 +165,9 @@ e65acf3c597c	4a09c58fced4	옮김	사람	net.registry.TagSet
 2dfb511c47aa	009c98e06d5d	옮김	사람	recipe.RecipeBook
 694cfd97a21b	8a175defb99e	옮김	사람	recipe.RecipeBook
 9d26788e4ab0	92abf228c590	옮김	사람	recipe.RecipeBook
+ccc0dea852fa	b62869c90d7f	옮김	사람	recipe.RecipeBook
 ed8f8b9b2e34	e128a3fba100	옮김	이름	recipe.RecipeBook#<init>
 f5b80f6c6b5b	8a196624f2ff	옮김	이름	recipe.RecipeBook#addRecipes
-ccc0dea852fa	b62869c90d7f	옮김	사람	recipe.RecipeBook
 01958cecdfeb	8b6809727664	옮김	사람	recipe.RecipeBook#load
 052bb92f712f	9284127b15d6	옮김	주석	recipe.RecipeBook#merge
 6ebc096befb2	453d35b516f9	옮김	이름	recipe.RecipeBook#removeRecipes
@@ -319,8 +319,12 @@ cbbfa9550d69	14abc4174b3d	해당없음	사람	스레드 풀과 조건 묶기 도
 da3808d06836	1bc71378b6e5	해당없음	사람	스레드 풀과 조건 묶기 도우미이고 결과에 영향이 없다
 32301a9c8e77	7617e3cb4cae	해당없음	사람	싱글플레이 화면에 알릴 때만 쓴다
 d24f0559f983	618f60457f00	해당없음	사람	싱글플레이 화면에 알릴 때만 쓴다
+1706d7d2cf67	fc40ced75c83	해당없음	사람	옛 월드는 읽는 자리에서 furnace-datafix 가 올린다
+20200538a5d7	a242146d8610	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 64bf593fb2cc	6d425942a63f	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 bf2b67ceb154	79327e98dd42	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
+c572e464d8f7	25d94682783b	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
+c8b86bd8cf9a	df170fac74d8	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 71f7e991f65d	224fa096a35a	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 8fc84776c8cf	4df0e759d934	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 a5a44fb1ead3	c9ae3fdd5cff	해당없음	사람	자료 생성기가 쓰는 조립 도우미

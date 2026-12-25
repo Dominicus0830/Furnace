@@ -125,8 +125,6 @@ f3f7b2de7d60	5aa1196003d5	옮김	이름	net.protocol.play.MerchantOffersPacket#w
 24b8549a6f84	e4bfc00c3bed	옮김	사람	net.protocol.play.MoveEntity
 dc2031ae46aa	61875d5b6378	옮김	사람	net.protocol.play.MoveEntity
 95e1aaf198e4	2823728e0c68	옮김	사람	net.protocol.play.OpenScreen
-692d5897797e	48b8bc715690	옮김	사람	recipe.RecipeBook
-f9fabbdaac00	ea4a4405f42f	옮김	이름	recipe.RecipeBook
 199f75138a5c	905c365b540a	옮김	사람	net.protocol.play.PlayerInfoLatency
 3aad8804dacf	eb4a3877bc6c	옮김	사람	net.protocol.play.PlayerInfoLatency
 4384bd78243e	226bac43b602	옮김	사람	net.protocol.play.PlayerInfoLatency
@@ -166,6 +164,8 @@ c7e478925a44	25f5ea41c19a	옮김	이름	net.protocol.play.TeleportEntity#<init>
 3c13d5e1e726	539bb0a8d86e	옮김	사람	net.protocol.play.UpdateRecipes
 f147fed4ea0f	de1971239bc1	옮김	사람	net.protocol.play.UpdateRecipes
 adca6502868d	4996c154217d	옮김	이름	net.protocol.play.UpdateRecipes#<init>
+692d5897797e	48b8bc715690	옮김	사람	recipe.RecipeBook
+f9fabbdaac00	ea4a4405f42f	옮김	이름	recipe.RecipeBook
 084071e3c992	e651f164c47f	표	사람	tables
 2fe72f2fab23	4c0a960ae14f	표	사람	tables
 2ff883787805	e9afd644645b	표	사람	tables
