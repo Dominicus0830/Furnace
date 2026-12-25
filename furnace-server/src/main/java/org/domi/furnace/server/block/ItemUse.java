@@ -16,8 +16,11 @@ import org.domi.furnace.server.block.types.CandleCakeBlock;
 import org.domi.furnace.server.block.types.EndPortalFrameBlock;
 import org.domi.furnace.server.block.types.GrowingPlantBlock;
 import org.domi.furnace.server.block.types.WeatheringCopper;
+import org.domi.furnace.server.entity.EquipmentSlot;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.menu.Stacks;
 import org.domi.furnace.server.item.ComponentPatch;
+import org.domi.furnace.server.item.Equippable;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
 
@@ -124,8 +127,8 @@ public final class ItemUse {
         if (e != null && e.kind() == BlockItems.Kind.PLACE_ON_WATER) return placeOnWaterUse(level, player, hand, stack, e);
         InteractionResult consuming = player.startConsuming(hand, stack);
         if (consuming != null) return consuming;
-        int slot = equipSlot(n);
-        if (slot >= 0) return equip(level, player, hand, stack, slot, n);
+        Equippable equippable = Equippable.of(stack);
+        if (equippable != null && equippable.swappable()) return swapWithEquipmentSlot(level, player, hand, stack, equippable);
         // 활·쇠뇌·삼지창·방패·망원경은 Consuming·RangedWeapons 가, 낚싯대는 낚시 쪽이 맡는다.
         return InteractionResult.PASS;
     }
@@ -653,17 +656,6 @@ public final class ItemUse {
         return BlockPlacement.place(e, new PlaceContext(level, player, hand, stack, above.hit()));
     }
 
-    /** 장착 칸(창 칸 5 머리 · 6 가슴 · 7 다리 · 8 발, 9 = 몸통 — 플레이어는 못 쓴다). Equipable 이 아니면 -1. */
-    private static int equipSlot(String n) {
-        if (n.equals("minecraft:elytra")) return 6;
-        if (n.equals("minecraft:wolf_armor") || n.endsWith("_horse_armor")) return 9;
-        if (n.endsWith("_helmet")) return 5;
-        if (n.endsWith("_chestplate")) return 6;
-        if (n.endsWith("_leggings")) return 7;
-        if (n.endsWith("_boots")) return 8;
-        return -1;
-    }
-
     /** Equipable.getEquipSound — 갑옷 재질별. */
     public static String equipSound(String n) {
         if (n.equals("minecraft:elytra")) return "minecraft:item.armor.equip_elytra";
@@ -681,28 +673,52 @@ public final class ItemUse {
     }
 
     /**
-     * Equipable.swapWithEquipmentSlot: 플레이어가 쓸 수 없는 칸이면 주 손 칸으로(바닐라 getEquipmentSlotForItem). 지금 칸이 귀속 저주가 아니거나
-     * 크리에이티브이고 같은 스택이 아니면 바꾼다. 바뀐 칸이 아이템의 장착 칸이면 장착 소리(엔티티 난수 씨앗).
+     * Equippable.swapWithEquipmentSlot: 플레이어가 못 쓰는 칸(몸통)이면 PASS. 입은 것이 귀속 저주이거나(크리에이티브 제외) 같은 아이템이면 FAIL.
+     * 하나 들었으면 입은 것과 맞바꾸고, 여럿이면 하나만 입고 입었던 것은 인벤토리(안 되면 바닥)로.
      */
-    private static InteractionResult equip(BlockLevel level, BlockActor player, int hand, ItemStack stack, int slot, String n) {
-        boolean mainHandSlot = slot == 9;
-        ItemStack current = mainHandSlot ? player.itemInHand(BlockActor.MAIN_HAND) : player.equipment(slot);
-        boolean bound = ItemTools.enchantmentLevel(current, "minecraft:binding_curse") > 0;
-        if ((bound && !player.isCreative()) || current.equals(stack)) return InteractionResult.FAIL;
-        player.awardStat("minecraft:used:" + n);
-        ItemStack toHand = current.isEmpty() ? (player.isCreative() ? stack : ItemStack.EMPTY) : current;
-        if (mainHandSlot) {
-            player.setItemInHand(BlockActor.MAIN_HAND, stack);
-        } else {
-            player.setEquipment(slot, stack);
-            // LivingEntity.onEquipItem: 같은 아이템·컴포넌트가 아니면 장착 소리(모두에게)와 equip(Player.doesEmitEquipEvent: 방어구 칸)
-            if (current.isEmpty() || current.itemId() != stack.itemId() || !current.patch().equals(stack.patch())) {
-                level.playSound(null, player.x(), player.y(), player.z(), equipSound(n), "players", 1.0F, 1.0F);
-                player.nextEntityLong();   // playSeededSound 의 씨앗(엔티티 난수)
-                if (slot >= 5 && slot <= 8) playerGameEvent(level, player, org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
-            }
+    private static InteractionResult swapWithEquipmentSlot(BlockLevel level, BlockActor player, int hand, ItemStack stack, Equippable equippable) {
+        EquipmentSlot slot = equippable.slot();
+        if (slot == EquipmentSlot.BODY) return InteractionResult.PASS;
+        ItemStack worn = wornIn(player, slot);
+        boolean bound = ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0;
+        if (bound && !player.isCreative() || Stacks.isSameItemSameComponents(stack, worn)) return InteractionResult.FAIL;
+        player.awardStat("minecraft:used:" + name(stack));
+        ItemStack rest = player.isCreative() ? stack : stack.count() <= 1 ? ItemStack.EMPTY : stack.withCount(stack.count() - 1);
+        if (stack.count() <= 1) {
+            setWorn(level, player, slot, worn, stack);
+            return InteractionResult.SUCCESS.heldItemTransformedTo(worn.isEmpty() ? rest : worn);
         }
-        return InteractionResult.SUCCESS.heldItemTransformedTo(toHand);
+        player.setItemInHand(hand, rest);
+        setWorn(level, player, slot, worn, stack.withCount(1));
+        if (!worn.isEmpty() && !player.addToInventory(worn)) player.drop(worn);
+        return InteractionResult.SUCCESS.heldItemTransformedTo(rest);
+    }
+
+    /** 방어구 칸의 창 번호(5 머리 .. 8 발), 손이면 -1. */
+    private static int armorWindowSlot(EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> 5;
+            case CHEST -> 6;
+            case LEGS -> 7;
+            case FEET -> 8;
+            default -> -1;
+        };
+    }
+
+    private static ItemStack wornIn(BlockActor player, EquipmentSlot slot) {
+        int ws = armorWindowSlot(slot);
+        return ws >= 0 ? player.equipment(ws) : player.itemInHand(slot == EquipmentSlot.OFFHAND ? BlockActor.OFF_HAND : BlockActor.MAIN_HAND);
+    }
+
+    /** Player.setItemSlot + onEquipItem: 장착 소리(모두에게, 씨앗은 엔티티 난수)와 방어구 칸의 equip 게임 이벤트. 입을 것은 이 칸에 입는 아이템이다. */
+    private static void setWorn(BlockLevel level, BlockActor player, EquipmentSlot slot, ItemStack old, ItemStack now) {
+        int ws = armorWindowSlot(slot);
+        if (ws >= 0) player.setEquipment(ws, now);
+        else player.setItemInHand(slot == EquipmentSlot.OFFHAND ? BlockActor.OFF_HAND : BlockActor.MAIN_HAND, now);
+        if (Stacks.isSameItemSameComponents(old, now)) return;
+        level.playSound(null, player.x(), player.y(), player.z(), Equippable.of(now).equipSound(), "players", 1.0F, 1.0F);
+        player.nextEntityLong();
+        if (ws >= 0) playerGameEvent(level, player, org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
     }
 
     // ------------------------------------------------------------------ Item.useOn(블록 아이템이 아닌 것)
