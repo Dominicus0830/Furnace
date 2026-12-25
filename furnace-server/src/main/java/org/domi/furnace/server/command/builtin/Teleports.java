@@ -54,13 +54,22 @@ public final class Teleports {
      */
     static java.util.concurrent.CompletableFuture<Void> teleport(CommandSource source, Rider target, String dimension,
                                                                  double x, double y, double z, float yaw, float pitch, boolean entityEvent) {
+        return teleport(source, target, dimension, x, y, z, yaw, pitch, 0, entityEvent);
+    }
+
+    /**
+     * 위와 같고 relatives(Entity.TP_RELATIVE_* 비트)의 축은 플레이어에게 지금 값과의 차이를 상대 깃발과 함께 보낸다(바닐라
+     * ServerGamePacketListenerImpl.teleport — 클라이언트의 그 축 속도가 끊기지 않는다). x·y·z·yaw·pitch 는 언제나 목적지 값. 일반 엔티티·다른 차원에는 쓰지 않는다.
+     */
+    static java.util.concurrent.CompletableFuture<Void> teleport(CommandSource source, Rider target, String dimension, double x, double y, double z,
+                                                                 float yaw, float pitch, int relatives, boolean entityEvent) {
         var done = new java.util.concurrent.CompletableFuture<Void>();
         World world = worldOf(source, target);
         World dest = source.getServer().world(dimension);
         boolean across = dest != null && dest != world;
         if (target instanceof Player p) {
             (across ? dest : world).addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);
-            teleportPlayer(source, p, dimension, x, y, z, yaw, pitch, done);
+            teleportPlayer(source, p, dimension, x, y, z, yaw, pitch, relatives, done);
         } else if (target instanceof Entity en) {
             org.domi.furnace.server.command.EntityOps.runOnOwner(source, en, e -> {
                 try {
@@ -94,13 +103,13 @@ public final class Teleports {
      * 주인을 끝내 못 찾으면(접속 끊김·차원 이동 중) 실패로 끝낸다(명령 오류).
      */
     private static void teleportPlayer(CommandSource source, Player p, String dimension, double x, double y, double z, float yaw, float pitch,
-                                       java.util.concurrent.CompletableFuture<Void> done) {
+                                       int relatives, java.util.concurrent.CompletableFuture<Void> done) {
         org.domi.furnace.server.command.EntityOps.runOnPlayerOwner(source, p, region -> {
             try {
                 if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
                 if (p.isSleeping()) PlayerSleeping.stopSleepInBed(p, region.level(), true, true);
                 if (p.dimension().equals(dimension) || source.getServer().world(dimension) == null) {
-                    p.teleportTo(x, y, z, yaw, pitch, "COMMAND");
+                    p.commandTeleport(x, y, z, yaw, pitch, relatives);
                     done.complete(null);
                 } else {
                     region.setCamera(p, null);   // Paper ServerPlayer.teleportTo(level, …) 의 첫 줄

@@ -3625,6 +3625,34 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
+     * /tp 의 같은 차원 순간이동(바닐라 ServerGamePacketListenerImpl.teleport(…, Set&lt;RelativeMovement&gt;)): x·y·z·yaw·pitch 는 목적지 값이고 rel
+     * (Entity.TP_RELATIVE_* 비트)의 축은 지금 값과의 차이를 상대 깃발과 함께 보낸다. PlayerTeleportEvent(COMMAND)를 거치고, 처리기가 목적지를
+     * 바꾸면 절대 보정으로 간다. 소유 스레드 전용.
+     */
+    public void commandTeleport(double x, double y, double z, float yaw, float pitch, int rel) {
+        if (rel == 0) {
+            teleportTo(x, y, z, yaw, pitch, "COMMAND");
+            return;
+        }
+        var requested = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimension(), x, y, z, yaw, pitch);
+        var t = requested;
+        if (x != x() || y != y() || z != z() || yaw != yaw() || pitch != pitch()) {
+            t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw, pitch, "COMMAND", rel);
+        }
+        if (!requested.equals(t)) {
+            arriveAfterEvent(t);
+            return;
+        }
+        Runnable go = () -> relativeCorrectTo(
+                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0 ? x - x() : x,
+                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0 ? y - y() : y,
+                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0 ? z - z() : z,
+                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0 ? yaw - yaw() : yaw,
+                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0 ? pitch - pitch() : pitch, rel);
+        if (!wakeThen(go)) go.run();
+    }
+
+    /**
      * 엔더 진주 순간이동(Paper ServerPlayer.changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치, 취소하거나 도착을 비우면 null.
      * 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null).
      */
