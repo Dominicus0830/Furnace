@@ -7,7 +7,7 @@ package net.minecraft.util.profiling;
 class Profiler {
 
     public static ProfilerFiller get() {
-        var server = net.minecraft.server.MinecraftServer.getServer();
-        return server != null && server.isRecordingMetrics() ? org.domi.furnace.compat.nms.NmsPerfProfiler.INSTANCE : InactiveProfiler.INSTANCE;
+        var server = org.domi.furnace.api.Furnace.serverOrNull();   // 서버가 뜨기 전에 불러도 바닐라처럼 비활성 프로파일러
+        return server != null && org.domi.furnace.compat.CompatInternals.of(server).recordingMetrics() ? org.domi.furnace.compat.nms.NmsPerfProfiler.INSTANCE : InactiveProfiler.INSTANCE;
     }
 }

@@ -2,7 +2,6 @@ org.domi.furnace.compat.shimgen.CraftBridgeTest#bridgesAreLiveAndEntityHandlesFi
 org.domi.furnace.compat.shimgen.CraftLiveMethodsTest#liveApiMethodsOnlyGrow
 org.domi.furnace.compat.shimgen.DrivenPlayerShellMethodsTest#tableMatchesTheShellMethods
 org.domi.furnace.compat.shimgen.FullShellsLoadTest#everyShellLoadsAndInitializes
-org.domi.furnace.compat.shimgen.FullShellsShadowTest#mergedThrowingBodiesDoNotShadowHandImplementations
 org.domi.furnace.compat.shimgen.o3.BlockCacheShellTest#cacheValuesMatchVanilla
 org.domi.furnace.compat.shimgen.o3.BlockStateOracleTest#linkedBlockStateMembersMatchVanilla
 org.domi.furnace.compat.shimgen.o3.DedicatedSettingsShellTest#paperDedicatedServerBodiesReadTheServerProperties
@@ -22,7 +21,6 @@ org.domi.furnace.compat.shimgen.o3.PacketCodecShellTest#rewritesVanillaFramesByt
 org.domi.furnace.compat.shimgen.o3.PluginChestShellTest#pluginBuiltChestMenusRunPaperBodies
 org.domi.furnace.compat.shimgen.o3.PluginDemandShellTest#sendLevelInfoAndConnectionTick
 org.domi.furnace.compat.shimgen.o3.RulesAndLootShellTest#rulesSuggestionsPacksAndLootWorkLikePaper
-org.domi.furnace.compat.shimgen.o3.ServerProfilerShellTest#profilerAndServerTickWorkLikePaper
 org.domi.furnace.compat.shimgen.o3.ServerResourcesShellTest#recipesAdvancementsAndResourcesComeFromTheServer
 org.domi.furnace.compat.shimgen.o3.ShapeTableOracleTest#everyShapeStaticFieldMatchesVanilla
 org.domi.furnace.compat.shimgen.o3.SpawningShellTest#wholeWorldValuesMatchTheServer
