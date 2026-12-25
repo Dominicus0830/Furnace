@@ -13,3 +13,11 @@
 #     떨어질 수 있다) 검증도 안 했다. 맥도 확인 안 했다. start.sh 는 리눅스에서만 붙인다.
 #   - JAVA_TOOL_OPTIONS 로 준 ThreadPriorityPolicy 는 start.sh 가 못 본다(명령줄의 =1 이 이긴다). 끄려면 FURNACE_THREAD_PRIORITY=0.
 # -XX:ThreadPriorityPolicy=1
+#
+# -XX:MaxTenuringThreshold=1 · -XX:MaxGCPauseMillis=50
+#   start.sh·start.bat 이 자동으로 붙인다. 여기에 다른 값을 쓰면 그 값이 이긴다. `java -jar` 로 켤 때는 직접 붙인다.
+#   여러 사람이 흩어져 새 땅을 만들 때 메모리 청소 한 번이 100ms 를 넘던 것을 짧게 자주 하게 한다.
+#   (측정: 60명 흩어져 탐험 가장 긴 틱 144 -> 70ms, 청소 한 번 93~139 -> 31~56ms, 청크 속도는 그대로)
+#   -XX:+UseZGC 처럼 다른 청소 방식을 고르면 붙지 않는다.
+# -XX:MaxTenuringThreshold=1
+# -XX:MaxGCPauseMillis=50

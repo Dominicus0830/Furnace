@@ -47,7 +47,9 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
     @Override
     protected void onHitBlock(Hit hit) {
         super.onHitBlock(hit);   // 바닐라는 먼저 맞은 블록의 onProjectileHit
-        explode(x(), y(), z());
+        // 맞은 면에서 바깥으로 0.25 떨어진 곳에서 터진다(면에 딱 붙어 터지면 벽 너머가 안 보여 밀리는 세기가 달라진다)
+        int f = hit.face();
+        explode(hit.x() + (f == 5 ? 0.25 : f == 4 ? -0.25 : 0.0), hit.y() + (f == 1 ? 0.25 : f == 0 ? -0.25 : 0.0), hit.z() + (f == 3 ? 0.25 : f == 2 ? -0.25 : 0.0));
     }
 
     @Override

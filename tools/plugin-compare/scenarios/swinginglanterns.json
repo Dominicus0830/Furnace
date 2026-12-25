@@ -1,0 +1,14 @@
+{
+  "name": "swinginglanterns",
+  "plugins": ["swinging-lanterns"],
+  "steps": [
+    {"console": "give Tester lantern 4"},
+    {"hold": 0},
+    {"place": [2, -61, 0], "wait": 3000},
+    {"console": "setblock 0 -58 3 stone"},
+    {"console": "setblock 0 -59 3 lantern[hanging=true]"},
+    {"chat": "/swinginglanterns", "wait": 3000},
+    {"chat": "/swinginglanterns reload"},
+    {"move": "forward", "ms": 1500, "wait": 3000}
+  ]
+}

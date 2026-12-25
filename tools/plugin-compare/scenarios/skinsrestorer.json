@@ -1,0 +1,15 @@
+{
+  "name": "skinsrestorer",
+  "plugins": ["skinsrestorer"],
+  "steps": [
+    {"chat": "/skin", "wait": 3000},
+    {"chat": "/skins", "wait": 3000},
+    {"chat": "/skin help"},
+    {"chat": "/skin clear", "wait": 3000},
+    {"console": "sr status", "wait": 5000},
+    {"console": "sr help"},
+    {"complete": "/skin "},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}

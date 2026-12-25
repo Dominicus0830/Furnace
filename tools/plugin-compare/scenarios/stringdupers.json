@@ -1,0 +1,10 @@
+{
+  "name": "stringdupers",
+  "plugins": ["string-dupers-return"],
+  "steps": [
+    {"console": "setblock 2 -60 0 tripwire"},
+    {"console": "setblock 2 -59 0 water", "wait": 5000},
+    {"console": "plugins"},
+    {"chat": "/version StringDupersReturn"}
+  ]
+}

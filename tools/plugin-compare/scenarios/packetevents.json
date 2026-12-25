@@ -1,0 +1,11 @@
+{
+  "name": "packetevents",
+  "plugins": ["packetevents"],
+  "steps": [
+    {"chat": "/packetevents", "wait": 2500},
+    {"chat": "/packetevents help"},
+    {"chat": "/version packetevents"},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}

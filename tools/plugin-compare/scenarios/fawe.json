@@ -1,0 +1,21 @@
+{
+  "name": "fawe",
+  "plugins": ["fastasyncworldedit"],
+  "steps": [
+    {"chat": "//wand"},
+    {"chat": "//pos1 1,-60,1"},
+    {"chat": "//pos2 4,-58,4"},
+    {"chat": "//set stone", "wait": 4000},
+    {"chat": "//replace stone dirt", "wait": 4000},
+    {"chat": "//copy"},
+    {"chat": "//paste", "wait": 4000},
+    {"chat": "//undo", "wait": 4000},
+    {"chat": "//count dirt"},
+    {"chat": "//sphere glass 2", "wait": 4000},
+    {"chat": "//undo", "wait": 3000},
+    {"chat": "//schem save t1", "wait": 4000},
+    {"chat": "//schem list"},
+    {"chat": "//brush sphere stone 2"},
+    {"chat": "//size"}
+  ]
+}

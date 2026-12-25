@@ -1,0 +1,10 @@
+{
+  "name": "otterlib",
+  "plugins": ["otterlib"],
+  "steps": [
+    {"console": "plugins"},
+    {"chat": "/version OtterLib"},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}

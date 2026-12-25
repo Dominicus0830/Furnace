@@ -114,6 +114,7 @@ final class CommandRegistryImpl implements CommandRegistry {
         var root = dispatcher().getRoot();
         CommandNode<CommandSource> at = root.getChild(name);
         CommandNode<CommandSource> alias = root.getChild(Commands.VANILLA_NAMESPACE_PREFIX + name);
+        if (org.domi.furnace.api.internal.PaperServerCommands.NAMES.contains(name)) return;
         if (at == null || alias == null || rootKind(name) != RootKind.VANILLA) return;
         if (alias.getRedirect() != at && (at.getRedirect() == null || alias.getRedirect() != at.getRedirect())) return;
         root.removeChild(name);

@@ -1,0 +1,14 @@
+{
+  "name": "skippypearls",
+  "plugins": ["skippy-pearls"],
+  "steps": [
+    {"console": "give Tester ender_pearl 4"},
+    {"hold": 0},
+    {"look": [10, -59, 0]},
+    {"useItem": true, "wait": 5000},
+    {"console": "tp Tester 0.5 -60 0.5"},
+    {"console": "fill 6 -61 -2 12 -61 2 water"},
+    {"look": [9, -61, 0]},
+    {"useItem": true, "wait": 5000}
+  ]
+}

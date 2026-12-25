@@ -1716,8 +1716,8 @@ public abstract class ChunkLevel implements BlockLevel {
         boolean[] blocked = {false};
         services().forEachPlayer(p -> {
             if (blocked[0] || p.isDisconnected() || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-            double h = p.bbHeight();
-            double x0 = p.x() - 0.3, y0 = p.y(), z0 = p.z() - 0.3, x1 = p.x() + 0.3, y1 = p.y() + h, z1 = p.z() + 0.3;
+            double hw = p.bbWidth() / 2.0F;
+            double x0 = p.x() - hw, y0 = p.y(), z0 = p.z() - hw, x1 = p.x() + hw, y1 = p.y() + p.bbHeight(), z1 = p.z() + hw;
             // getEntities(bounds) 는 상자끼리 겹침(경계 제외)으로 먼저 거른 뒤 모양과 맞대 본다
             if (x1 <= b[0] || x0 >= b[3] || y1 <= b[1] || y0 >= b[4] || z1 <= b[2] || z0 >= b[5]) return;
             if (worldShape.intersects(x0, y0, z0, x1, y1, z1)) blocked[0] = true;
@@ -4080,6 +4080,13 @@ public abstract class ChunkLevel implements BlockLevel {
         for (Player p : trackingPlayers()) if (viewer == null || viewer == p) t.updatePlayer(p, viewers);   // 이 region 의 플레이어만(다른 차원 좌표와 섞이지 않게)
     }
 
+    /** 바닐라 ChunkMap.removeEntity(플레이어): 죽고 20틱 뒤 그 플레이어가 보던 엔티티를 모두 지우라고 보낸다. */
+    public void playerUntracked(Player p) {
+        p.releaseAllTracks();
+        for (Entity e : entities.all()) if (e.tracker != null) e.tracker.removePlayer(p);
+        seenIndex.remove(p);
+    }
+
     /** 플레이어가 나갔다 — 보는 목록에서 뺀다(패킷 없이). */
     public void playerLeft(Player p) {
         for (Entity e : entities.all()) if (e.tracker != null) e.tracker.removePlayer(p);
@@ -4637,8 +4644,7 @@ public abstract class ChunkLevel implements BlockLevel {
         int[] n = {entities.getEntities(null, box, e -> !e.isIgnoringBlockTriggers() && !e.isSpectator() && (!livingOnly || e.isLiving())).size()};
         services().forEachPlayer(p -> {
             if (p.isDisconnected() || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-            double h = p.bbHeight();
-            if (box.intersects(p.x() - 0.3, p.y(), p.z() - 0.3, p.x() + 0.3, p.y() + h, p.z() + 0.3)) n[0]++;
+            if (box.intersects(p.boundingBox())) n[0]++;
         });
         return n[0];
     }
@@ -4657,8 +4663,7 @@ public abstract class ChunkLevel implements BlockLevel {
         var players = new java.util.ArrayList<org.domi.furnace.server.entity.Player>();
         services().forEachPlayer(p -> {
             if (p.isDisconnected() || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-            double h = p.bbHeight();
-            if (box.intersects(p.x() - 0.3, p.y(), p.z() - 0.3, p.x() + 0.3, p.y() + h, p.z() + 0.3)) players.add(p);
+            if (box.intersects(p.boundingBox())) players.add(p);
         });
         for (var p : players) {
             if (!events.playerPhysicalInteract(p, plate, plateState)) continue;

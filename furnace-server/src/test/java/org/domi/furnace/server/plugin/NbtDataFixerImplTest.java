@@ -26,10 +26,11 @@ class NbtDataFixerImplTest {
     @Test
     void versionRange() {
         assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, fixer.currentVersion());
-        assertEquals(1452, fixer.minSupportedVersion());
+        assertEquals(99, fixer.minSupportedVersion());
         assertTrue(fixer.supports(1631));
         assertTrue(fixer.supports(org.domi.furnace.api.GameVersion.DATA_VERSION));
-        assertFalse(fixer.supports(1451));
+        assertTrue(fixer.supports(1343));
+        assertFalse(fixer.supports(98));
         assertFalse(fixer.supports(org.domi.furnace.api.GameVersion.DATA_VERSION + 1));
     }
 
@@ -62,6 +63,16 @@ class NbtDataFixerImplTest {
         // 서로 바꿔 이어졌다면 달라지는 쪽: 아이템 모양은 블록 엔티티·엔티티 픽서를 거쳐도 id 가 안 바뀐다
         assertEquals("minecraft:rose_red", fixer.fixBlockEntity(item, 1631).getString("id"));
         assertEquals("minecraft:rose_red", fixer.fixEntity(item, 1631).getString("id"));
+    }
+
+    @Test
+    void flatteningEraDataGoesThroughTheWorldConverter() {
+        // 1.12.2(1343): 숫자 값(Damage)으로 색을 가리키던 아이템이 평탄화된 이름이 된다
+        NbtCompound wool = NbtCompound.parse("{id:\"minecraft:wool\",Damage:14s,Count:2b}");
+        NbtCompound out = fixer.fixItemStack(wool, 1343);
+        assertEquals("minecraft:red_wool", out.getString("id"));
+        assertEquals(2, out.getInt("count"));
+        assertEquals("minecraft:wool", wool.getString("id"), "원본은 그대로");
     }
 
     @Test

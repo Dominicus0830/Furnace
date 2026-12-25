@@ -30,7 +30,7 @@ public final class DataUpgrade {
         CHUNK(true, 0), ENTITY_CHUNK(false, -1), POI_CHUNK(false, 1945),
         ADVANCEMENTS(false, 1343), STATS(false, 1343),
         SCOREBOARD(false, 1343), RAIDS(false, 1343), MAP_DATA(false, 1343), MAP_INDEX(false, 1343),
-        COMMAND_STORAGE(false, 1343), FORCED_CHUNKS(false, 1343), STRUCTURE(false, -1);
+        COMMAND_STORAGE(false, 1343), FORCED_CHUNKS(false, 1343), RANDOM_SEQUENCES(false, 1343), STRUCTURE(false, -1);
 
         private final boolean terrain;
         private final int missing;
@@ -45,11 +45,31 @@ public final class DataUpgrade {
         public int missingVersion() { return missing; }
     }
 
+    /** 플러그인이 올려 달라고 넘기는 조각의 종류. */
+    public enum Piece { ITEM_STACK, ENTITY, BLOCK_ENTITY, BLOCK_STATE }
+
     /** furnace-datafix 가 구현한다. 넘긴 데이터는 고쳐 쓰일 수 있고, 돌려준 것이 결과다. */
     public interface Converter {
         NbtCompound convert(Kind kind, NbtCompound data, int from, int to);
 
         JsonObject convert(Kind kind, JsonObject data, int from, int to);
+
+        default NbtCompound convertPiece(Piece piece, NbtCompound data, int from, int to) { return data; }
+
+        /** 아이템(item=true) 또는 블록 이름. */
+        default String convertName(boolean item, String name, int from, int to) { return name; }
+    }
+
+    /** 조각 하나를 이 서버 판까지 올린다(플러그인 API). 변환기를 못 올렸으면 받은 것 그대로. 넘긴 객체는 고쳐 쓰일 수 있다. */
+    public static NbtCompound upgradePiece(Piece piece, NbtCompound data, int from) {
+        Converter converter = DataUpgradeLoader.converter();
+        return converter == null ? data : converter.convertPiece(piece, data, from, CURRENT);
+    }
+
+    /** 아이템·블록 이름 하나를 올린다. */
+    public static String upgradeName(boolean item, String name, int from) {
+        Converter converter = DataUpgradeLoader.converter();
+        return converter == null ? name : converter.convertName(item, name, from, CURRENT);
     }
 
     private static volatile boolean announced;

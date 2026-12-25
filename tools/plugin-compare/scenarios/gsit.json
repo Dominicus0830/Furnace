@@ -1,0 +1,30 @@
+{
+  "name": "gsit",
+  "plugins": ["gsit"],
+  "steps": [
+    {"console": "setblock 2 -60 0 oak_stairs[facing=east]"},
+    {"chat": "/gsit", "wait": 3000},
+    {"sneak": true},
+    {"sneak": false},
+    {"useBlock": [2, -60, 0], "wait": 3000},
+    {"sneak": true},
+    {"sneak": false},
+    {"chat": "/glay", "wait": 3000},
+    {"sneak": true},
+    {"sneak": false},
+    {"chat": "/gbellyflop", "wait": 3000},
+    {"sneak": true},
+    {"sneak": false},
+    {"chat": "/gspin", "wait": 3000},
+    {"sneak": true},
+    {"sneak": false},
+    {"chat": "/gcrawl", "wait": 3000},
+    {"chat": "/gcrawl", "wait": 2000},
+    {"join": "Second", "wait": 4000},
+    {"console": "tp Second 2.5 -60 2.5"},
+    {"useEntity": "Second", "wait": 3000},
+    {"sneak": true},
+    {"sneak": false},
+    {"chat": "/gsitreload"}
+  ]
+}

@@ -36,6 +36,12 @@ HAS_XMX=0
 for a in "${JVM_ARGS[@]}"; do case "$a" in -Xmx*) HAS_XMX=1 ;; esac; done
 [ "$HAS_XMX" = 0 ] && JVM_ARGS=("-Xmx${FURNACE_XMX:-6G}" "${JVM_ARGS[@]}")
 
+# 메모리 청소(G1)를 짧게 자주 하게 한다. 새로 만든 청크 자료는 오래 살아서, 기본값으로는 청소 때마다 여러 번 옮기느라 한 번이 100ms 를 넘는다.
+# 맨 앞에 두므로 jvm.args 등에 같은 옵션을 쓰면 그 값이 이긴다. 다른 청소 방식을 고르면 붙이지 않는다.
+if ! printf '%s\n' "${JVM_ARGS[@]}" | grep -qE -e '-XX:\+Use(Z|Shenandoah|Parallel|Serial|Epsilon)GC'; then
+  JVM_ARGS=("-XX:MaxTenuringThreshold=1" "-XX:MaxGCPauseMillis=50" "${JVM_ARGS[@]}")
+fi
+
 # 스레드 우선순위: 리눅스 HotSpot 에서 자바 우선순위를 실제 nice 로 옮기는 옵션이다(다른 JVM 은 모르는 옵션일 수 있다).
 # 윈도·맥에서는 효과가 검증되지 않았으므로 리눅스일 때만, 이 JVM 이 옵션을 받아들이는지 먼저 확인한 뒤 붙인다. 못 받으면 조용히 건너뛴다.
 # 루트가 아니면 JVM 이 "권한이 없으면 우선순위 변경을 무시한다"는 경고 한 줄을 내지만 낮추기는 된다.

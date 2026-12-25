@@ -2267,8 +2267,22 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public Location spawnLocation() {
-        var sp = world.defaultSpawn();
+        var sp = paperDimensionSpawn();
         return new Location(world.dimension(), sp.x(), sp.y(), sp.z(), sp.yaw(), 0f);
+    }
+
+    /**
+     * 주 월드의 네더·엔드: 서버(되살아남·스폰 청크)는 바닐라처럼 오버월드 공유 스폰을 쓰지만, Paper 는 플러그인에게 그 월드의 자기 스폰을 준다.
+     * 플러그인이 정한 적이 없으면 그 값을 계산해 돌려준다.
+     */
+    private org.domi.furnace.server.world.SpawnPoint paperDimensionSpawn() {
+        boolean nether = world.dimension().equals("minecraft:the_nether");
+        if ((nether || world.dimension().equals("minecraft:the_end")) && !world.isExtraWorld() && !world.hasOwnSpawn()) {
+            var source = world.worldSource();
+            if (source instanceof org.domi.furnace.server.world.gen.AnvilWorldSource a) source = a.base();
+            if (source instanceof org.domi.furnace.server.world.gen.NoiseWorldSource n && !n.isFlat()) return n.dimensionSpawn(nether);
+        }
+        return world.defaultSpawn();
     }
 
     @Override

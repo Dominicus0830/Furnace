@@ -265,6 +265,7 @@ public class FishingHook extends Projectile {
                 ent = new Hit(new EntityTarget(e), null, 0, p[0], p[1], p[2]);
             }
         }
+        // 다른 투사체와 같은 길: 튕김 판정과 맞음 이벤트를 거친 뒤 onHit
         if (ent != null) hitTargetOrDeflectSelf(ent);
         else if (block != null) hitTargetOrDeflectSelf(block);
     }

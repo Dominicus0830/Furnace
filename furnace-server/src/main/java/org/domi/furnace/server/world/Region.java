@@ -2303,10 +2303,10 @@ public final class Region {
             double height = p.bbHeight();
             double eye = p.eyeY() - p.y();
             double dx = m.x() - prev.x(), dy = m.y() - prev.y(), dz = m.z() - prev.z();
-            int[] landingPos = probe.onPosLegacyPos(blocks, m.x(), m.y(), m.z(), m.onGround());
+            int[] landingPos = probe.onPosLegacyPos(blocks, m.x(), m.y(), m.z(), p.bbWidth(), m.onGround());
             int landingState = blocks.stateAt(landingPos[0], landingPos[1], landingPos[2]);
             String landing = landingState < 0 ? null : probe.nameOf(landingState);
-            boolean inWater = probe.inWater(blocks, m.x(), m.y(), m.z(), height);
+            boolean inWater = probe.inWater(blocks, m.x(), m.y(), m.z(), p.bbWidth(), height);
             boolean eyeInWater = probe.eyeInWater(blocks, m.x(), m.y(), m.z(), eye);
             String climbable = probe.climbable(blocks, m.x(), m.y(), m.z());
             boolean waterOnPath = dy < 0 && probe.waterOnPath(blocks, m.x(), prev.y(), m.y(), m.z());
@@ -2332,7 +2332,7 @@ public final class Region {
             }
             if (landed > 0.0f && level != null) {
                 // 바닐라 doCheckFallDamage → Block.fallOn(getOnPosLegacy 칸). 피해는 위 onMove 가 이미 처리했다
-                int[] at = probe.onPos(blocks, 0.2f, m.x(), m.y(), m.z(), m.onGround());
+                int[] at = probe.onPos(blocks, 0.2f, m.x(), m.y(), m.z(), p.bbWidth(), m.onGround());
                 var onPos = new org.domi.furnace.server.block.Pos(at[0], at[1], at[2]);
                 int state = level.getBlockState(onPos);
                 if (org.domi.furnace.server.block.types.FarmBlock.isFarmland(state)) {
@@ -2347,7 +2347,7 @@ public final class Region {
             }
             if (landed > 0.0f && level != null) {
                 // Entity.checkFallDamage: fallOn 뒤 HIT_GROUND 게임 이벤트. 맥락 블록은 지지 블록(getOnPos 1e-5 아래; 지지 블록이 없을 때 바닐라는 getOnPosLegacy 칸 — 여기선 발 밑 칸으로 근사)
-                int[] support = probe.onPos(blocks, 1.0E-5f, m.x(), m.y(), m.z(), m.onGround());
+                int[] support = probe.onPos(blocks, 1.0E-5f, m.x(), m.y(), m.z(), p.bbWidth(), m.onGround());
                 int hitState = blocks.stateAt(support[0], support[1], support[2]);
                 level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.HIT_GROUND,
                         new org.domi.furnace.server.entity.Vec3(m.x(), m.y(), m.z()),
@@ -2376,9 +2376,7 @@ public final class Region {
     private void touchEntities(Player p) {
         if (level == null || level.entities().isEmpty()) return;
         if (p.vitals().health() <= 0.0F || p.gameMode() == GameMode.SPECTATOR) return;
-        double h = p.bbHeight();
-        var box = new org.domi.furnace.server.entity.AABB(p.x() - 0.3, p.y(), p.z() - 0.3, p.x() + 0.3, p.y() + h, p.z() + 0.3)
-                .inflate(1.0, 0.5, 1.0);
+        var box = p.boundingBox().inflate(1.0, 0.5, 1.0);
         for (var e : level.getEntities(null, box, null)) {
             if (!e.isRemoved()) e.playerTouch(p);
         }
@@ -3432,7 +3430,7 @@ public final class Region {
     private boolean onSoulSpeedBlock(Player p) {
         PlayerProbe probe = world.probe();
         if (probe == null) return false;
-        int[] o = probe.onPos(blocks, 0.500001F, p.x(), p.y(), p.z(), p.onGround());
+        int[] o = probe.onPos(blocks, 0.500001F, p.x(), p.y(), p.z(), p.bbWidth(), p.onGround());
         int st = blocks.stateAt(o[0], o[1], o[2]);
         return st >= 0 && org.domi.furnace.server.block.B.isTag(st, "minecraft:soul_speed_blocks");
     }
@@ -3472,6 +3470,7 @@ public final class Region {
         if (!removedBefore && p.vitals().removedAfterDeath()) {
             p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
             world.playerRemovedFromLevel(p, true);
+            if (level != null && p.chunkUntracked()) level.playerUntracked(p);
             p.worldKnown(null, world.levelServices().gameEvents());
         }
     }
@@ -3539,11 +3538,11 @@ public final class Region {
             // Entity.isInWall: 관전자(noPhysics)는 아니다. getBlockStateOnLegacy: 받침 블록 방식의 0.2 아래 칸(tryAddFrost)
             boolean inWall = level != null && p.gameMode() != GameMode.SPECTATOR
                     && org.domi.furnace.server.entity.LivingEntity.isInWall(level, x, p.eyeY(), z, p.bbWidth());
-            int legacy = probe.onPosLegacyState(blocks, x, y, z, p.onGround());
+            int legacy = probe.onPosLegacyState(blocks, x, y, z, p.bbWidth(), p.onGround());
             boolean groundNotAir = legacy >= 0 && !org.domi.furnace.server.block.B.isAir(legacy);
-            s = new PlayerVitals.Surroundings(true, probe.inWater(blocks, x, y, z, height),
+            s = new PlayerVitals.Surroundings(true, probe.inWater(blocks, x, y, z, p.bbWidth(), height),
                     probe.eyeInWater(blocks, x, y, z, eye), probe.eyeInBubbleColumn(blocks, x, y, z, eye),
-                    probe.climbable(blocks, x, y, z), probe.stuckInBlock(blocks, x, y, z, height), world.dimensionType().minY(),
+                    probe.climbable(blocks, x, y, z), probe.stuckInBlock(blocks, x, y, z, p.bbWidth(), height), world.dimensionType().minY(),
                     inWall, p.inPowderSnowThisTick(), groundNotAir);
         }
         return s;
