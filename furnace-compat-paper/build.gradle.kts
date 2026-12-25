@@ -184,7 +184,7 @@ craftLockTask("craftLock", "write", "Paper 서명표로 CraftBukkit 계층 잠�
 craftLockTask("craftLockCheck", "check", "CraftBukkit 계층 잠금 파일이 서명표와 같은지 본다(CI vanilla-gates, T-264)")
 
 // T-181: authlib(GameProfile·Property·PropertyMap) 대역. Mojang 저장소에만 있어 컴파일 경로에 받지 않는다 — 호환 계층이 부르는 멤버만
-// 진짜 authlib 6.0.54 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
+// 진짜 authlib 6.0.55 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
 // CompatLinkTest 는 이 대역을 뺀 로더로 링크를 본다.
 val authlibStub: SourceSet = the<SourceSetContainer>().create("authlib")
 dependencies {

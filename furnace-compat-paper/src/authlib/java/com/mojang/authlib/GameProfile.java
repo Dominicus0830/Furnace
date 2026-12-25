@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * authlib GameProfile 의 컴파일·시험용 대역(배포 jar 에 넣지 않는다). 서버에서는 플러그인이 authlib 을 쓰면 받는 진짜 authlib 6.0.54 를 쓴다.
+ * authlib GameProfile 의 컴파일·시험용 대역(배포 jar 에 넣지 않는다). 서버에서는 플러그인이 authlib 을 쓰면 받는 진짜 authlib 6.0.55 를 쓴다.
  * 호환 계층이 부르는 멤버만, 진짜와 같은 이름·서술자로 둔다: 생성자(UUID, String), getId·getName·getProperties.
  */
 public class GameProfile {
