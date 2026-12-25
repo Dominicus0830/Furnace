@@ -3920,7 +3920,7 @@ public final class Region {
         var plan = new org.domi.furnace.server.entity.PortalTravel(target.dimension(), org.domi.furnace.server.entity.Entity.floor(x),
                 org.domi.furnace.server.entity.Entity.floor(z), 0, 0,
                 lvl -> new org.domi.furnace.server.entity.TeleportTransition(lvl, x, y, z, yaw, pitch,
-                        wt.keepMovement() ? org.domi.furnace.server.entity.Relative.DELTA : 0));
+                        wt.relatives()));
         p.portalProcess(null);
         detachForDimensionChange(p);
         World src = world;
