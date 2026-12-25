@@ -2483,6 +2483,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.recipeBook().load(book, recipes);
         }
         send(ctx, p.recipeBook().settingsPacket());
+        if (recipes != null) send(ctx, p.recipeBook().initialPacket(recipes));
         // 첫 위치(sx..spitch)는 위에서 정했다(PlayerSpawnLocationEvent). 나침반 스폰은 들어갈 차원의 것.
         SpawnPoint defaultSpawn = world.defaultSpawn();
         if (saved != null) inv.load(saved.slots());
@@ -3104,9 +3105,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.PLAY_SERVERBOUND_PLACE_RECIPE -> { // place_recipe: 창 번호, 레시피 표시 번호, shift
                 touchLastAction();
-                Types.readVarInt(frame);
-                Types.readVarInt(frame);
-                frame.readBoolean();   // TODO(1.21.3 레시피 묶음): 표시 번호 → 레시피를 찾아 handlePlaceRecipe
+                int containerId = Types.readVarInt(frame);
+                int display = Types.readVarInt(frame);
+                boolean shift = frame.readBoolean();
+                Player p = player;
+                if (p != null) onLineAwait(p, r -> handlePlaceRecipe(r, p, containerId, display, shift));   // 열린 창은 인벤토리 줄에서 확인한다(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_PLAYER_ABILITIES -> { // player_abilities(serverbound): 비행 시작/끝 — 비행 가능할 때만 반영
                 byte flags = frame.readByte();
@@ -3179,8 +3182,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     });
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_RECIPE_BOOK_SEEN_RECIPE -> { // recipe_book_seen_recipe: 강조 해제
-                Types.readVarInt(frame);   // TODO(1.21.3 레시피 묶음): 표시 번호 → 레시피를 찾아 removeHighlight
+            case PacketIds.PLAY_SERVERBOUND_RECIPE_BOOK_SEEN_RECIPE -> { // recipe_book_seen_recipe: 표시 번호의 조합법 강조 해제
+                int display = Types.readVarInt(frame);
+                Player p = player;
+                var rm = menus == null ? null : menus.recipes();
+                var entry = rm == null ? null : rm.display(display);
+                if (p != null && entry != null) p.recipeBook().removeHighlight(entry.recipe());
             }
             case PacketIds.PLAY_SERVERBOUND_RENAME_ITEM -> { // rename_item: 이름(String) — 모루가 열려 있을 때만
                 String name = Types.readString(frame, 32767);
@@ -3820,11 +3827,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 바닐라 handlePlaceRecipe: 레시피 북이 열린 창의 격자를 채운다(스펙테이터는 안 된다). */
-    private java.util.concurrent.CompletableFuture<?> handlePlaceRecipe(org.domi.furnace.server.world.Region here, Player p, int containerId, String recipeId, boolean shift) {
+    private java.util.concurrent.CompletableFuture<?> handlePlaceRecipe(org.domi.furnace.server.world.Region here, Player p, int containerId, int displayId, boolean shift) {
         if (p.vitals().isDeadOrDying()) return null;   // 죽은 플레이어의 창 조작은 무시
         var rm = menus.recipes();
-        org.domi.furnace.server.data.ResourceId rid = org.domi.furnace.server.data.ResourceId.tryParse(recipeId);
-        if (rid == null) return null;
         var menu = p.containerMenu();
         if (menu == null || menu.containerId != containerId || !(menu instanceof org.domi.furnace.server.menu.RecipeBookMenu rbm)) return null;
         int[] bp = menu.containerBlockPos();
@@ -3832,17 +3837,28 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (p.containerMenu() != menu || p.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 닫혔거나 죽었다
             if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { menu.sendAllDataToRemote(); return; }
             if (!menu.stillValid(menus)) { log.debug("Player {} interacted with invalid menu {}", p.name(), menu); return; }
-            var clicked = p.gameEvents().recipeBookClick(p, rid.toString(), shift);   // Paper: 창 확인 뒤, 조합법을 찾기 전
+            var shown = rm == null ? null : rm.display(displayId);
+            if (shown == null || !p.recipeBook().contains(shown.recipe())) return;
+            var recipe = rm.recipe(shown.recipe());
+            if (recipe == null || !rbm.accepts(recipe)) return;
+            if (org.domi.furnace.server.recipe.RecipeDisplays.impossible(recipe, rm.context())) {
+                log.debug("Player {} tried to place impossible recipe {}", p.name(), shown.recipe());
+                return;
+            }
+            var clicked = p.gameEvents().recipeBookClick(p, shown.recipe().toString(), shift);   // Paper: 창·조합법 확인 뒤
             var chosen = clicked == null ? null : org.domi.furnace.server.data.ResourceId.tryParse(clicked.recipe());
-            var entry = chosen == null || rm == null ? null : rm.craftingEntry(chosen);
-            if (entry == null || p.containerMenu() != menu) return;   // 막혔거나 그런 조합법이 없거나 처리기가 창을 닫았다
+            var found = chosen == null ? null : rm.recipe(chosen);
+            if (found == null || !rbm.accepts(found) || p.containerMenu() != menu) return;   // 막혔거나 그런 조합법이 없거나 처리기가 창을 닫았다
+            var entry = new org.domi.furnace.server.recipe.RecipeManager.CraftingEntry(chosen, found);
+            boolean ghost;
             rbm.beginPlacingRecipe();
             try {
-                new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) -> { }   // TODO(1.21.3 레시피 묶음): place_ghost_recipe(표시 정보)
-                        ).recipeClicked(entry, clicked.makeAll());
+                ghost = new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv).recipeClicked(entry, clicked.makeAll());
             } finally {
                 rbm.finishPlacingRecipe(entry);
             }
+            var view = rm.displayOf(chosen);
+            if (ghost && view != null) p.send(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(containerId, view.display()));
             menu.broadcastChanges();
         };
         if (bp == null) {

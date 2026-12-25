@@ -13,19 +13,25 @@ import org.domi.furnace.server.world.BlockEntityContainer;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.world.inventory.AbstractFurnaceMenu")
-public class FurnaceMenu extends ContainerBackedMenu {
+public class FurnaceMenu extends ContainerBackedMenu implements RecipeBookMenu {
 
     public static final int INGREDIENT_SLOT = 0, FUEL_SLOT = 1, RESULT_SLOT = 2, SLOT_COUNT = 3, INV_SLOT_START = 3, INV_SLOT_END = 30,
             USE_ROW_SLOT_START = 30, USE_ROW_SLOT_END = 39;
 
     private final MenuPlayer owner;
     private final FurnaceBlockEntity be;
+    private final String recipeType;
 
     /** @param menuType minecraft:furnace · minecraft:blast_furnace · minecraft:smoker */
     public FurnaceMenu(String menuType, int containerId, Container playerInventory, BlockEntityContainer container, int[] blockPos, MenuPlayer owner) {
         super(menuType, containerId, container, blockPos);
         checkContainerSize(container, 3);
         this.owner = owner;
+        this.recipeType = switch (menuType) {
+            case "minecraft:blast_furnace" -> "minecraft:blasting";
+            case "minecraft:smoker" -> "minecraft:smoking";
+            default -> "minecraft:smelting";
+        };
         this.be = (FurnaceBlockEntity) container.blockEntity();
         addSlot(new Slot(container, 0));
         addSlot(new Slot(container, 1) {
@@ -75,6 +81,38 @@ public class FurnaceMenu extends ContainerBackedMenu {
         addDataSlot(DataSlot.of(() -> be.litDuration, v -> be.litDuration = v));
         addDataSlot(DataSlot.of(() -> be.cookingProgress, v -> be.cookingProgress = v));
         addDataSlot(DataSlot.of(() -> be.cookingTotalTime, v -> be.cookingTotalTime = v));
+    }
+
+    // --- RecipeBookMenu ---
+    @Override public int resultSlotIndex() { return RESULT_SLOT; }
+    @Override public int gridWidth() { return 1; }
+    @Override public int gridHeight() { return 1; }
+    @Override public int[] gridSlots() { return new int[] {INGREDIENT_SLOT}; }
+    @Override public int[] slotsToClear() { return new int[] {INGREDIENT_SLOT, RESULT_SLOT}; }
+    @Override public Slot slot(int index) { return slots.get(index); }
+    @Override public int containerId() { return containerId; }
+
+    @Override public boolean accepts(org.domi.furnace.server.recipe.Recipe recipe) {
+        return recipe instanceof org.domi.furnace.server.recipe.Recipe.Cooking c && c.type().equals(recipeType);
+    }
+
+    /** 바닐라 AbstractFurnaceBlockEntity.fillStackedContents: 세 칸을 손상·마법과 상관없이 센다. */
+    @Override public void fillCraftSlotsStackedContents(org.domi.furnace.server.recipe.StackedContents sc) {
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            ItemStack s = slot(i).getItem();
+            if (!s.isEmpty()) sc.accountStack(s, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(s));
+        }
+    }
+
+    @Override public void clearCraftingContent() {
+        slot(INGREDIENT_SLOT).set(ItemStack.EMPTY);
+        slot(RESULT_SLOT).set(ItemStack.EMPTY);
+    }
+
+    @Override public boolean recipeMatches(org.domi.furnace.server.recipe.RecipeManager.CraftingEntry recipe) {
+        var rm = owner.recipes();
+        return rm != null && recipe.recipe() instanceof org.domi.furnace.server.recipe.Recipe.Cooking c
+                && c.ingredient().test(slot(INGREDIENT_SLOT).getItem(), rm.context());
     }
 
     private static boolean isBucket(ItemStack s) { return "minecraft:bucket".equals(ItemTools.itemName(s)); }

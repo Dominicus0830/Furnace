@@ -33,6 +33,10 @@ final class LootTypeSpecific {
                 for (Rider r : b.hitEntities()) out.add(LootEntities.of(r));
                 return out;
             }
+            case "sheared":
+                return e instanceof Sheep s ? (Object) s.isSheared() : null;
+            case "color":
+                return e instanceof Sheep s ? s.getColor().key() : null;
             case "variant":
                 return variant(e);
             default:
@@ -45,7 +49,6 @@ final class LootTypeSpecific {
         String type = e.typeName();
         switch (type) {
             case "minecraft:axolotl": return byIndex(AXOLOTL, nbt(e).getInt("Variant"));
-            case "minecraft:boat", "minecraft:chest_boat": return nbt(e).getString("Type");
             case "minecraft:cat", "minecraft:frog", "minecraft:painting", "minecraft:wolf": return id(nbt(e).getString("variant"));
             case "minecraft:fox", "minecraft:mooshroom": return nbt(e).getString("Type");
             case "minecraft:horse": return byIndex(HORSE, nbt(e).getInt("Variant") & 255);
@@ -53,6 +56,7 @@ final class LootTypeSpecific {
             case "minecraft:parrot": return byIndex(PARROT, nbt(e).getInt("Variant"));
             case "minecraft:rabbit": return rabbit(nbt(e).getInt("RabbitType"));
             case "minecraft:tropical_fish": return tropical(nbt(e).getInt("Variant"));
+            case "minecraft:salmon": return ((Salmon) e).variantName();
             case "minecraft:villager": return id(nbt(e).getCompound("VillagerData").getString("type"));
             default: return null;
         }

@@ -79,9 +79,9 @@ class EntityAuditFixesTest {
     }
 
     @Test
-    void shearedSheepUsesDefaultTable() {
+    void sheepUsesOneDefaultTable() {
         var s = (Sheep) Entities.create(new BlockPlacementTest.TestLevel(), "minecraft:sheep");
-        assertEquals("minecraft:entities/sheep/white", s.lootTable());
+        assertEquals("minecraft:entities/sheep", s.lootTable());   // 1.21.3: 색·깎임은 표 안의 조건이 고른다
         s.setSheared(true);
         assertEquals("minecraft:entities/sheep", s.lootTable());
     }

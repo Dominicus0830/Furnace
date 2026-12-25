@@ -99,7 +99,7 @@ public final class KillCredit {
     }
 
     private static final String[] SPECIFIC_KEYS = {"size", "is_captain", "has_raid", "blocks_set_on_fire", "variant", "entity_struck",
-            "in_open_water", "gamemode", "level"};
+            "in_open_water", "gamemode", "level", "input", "sheared", "color"};
 
     private static double[] clone(double[] a) { return a == null ? null : a.clone(); }
 

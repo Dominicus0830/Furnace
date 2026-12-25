@@ -860,7 +860,6 @@ d5130f037747	9def75d8709c	옮김	사람	entity.Ravager#tick
 28b483c02489	def62929e548	옮김	이름	entity.Sheep#getBreedOffspring
 4f1a6b7e0989	717029f465d9	옮김	이름	entity.Sheep#getOffspringColor
 781950552ffe	18d59f63e7a7	옮김	사람	entity.Sheep#interact
-56795d02bfc2	72018eafdc79	옮김	주석	entity.Sheep#lootTable
 a238ca1c9642	4e024c9b17bd	옮김	이름	entity.Sheep#shear
 8ff0c78af408	ef7535f0d772	옮김	주석	entity.Shields#blockUsingShield
 7f8aa52c9cc3	67c378fba105	옮김	주석	entity.Shields#disableShield
@@ -1139,35 +1138,73 @@ a5c287981ace	f996bbdd064a	옮김	사람	entity.spawn.SpawnReason
 5dc869b5300b	c2f0c0507204	옮김	사람	item.ItemNames
 8a1ed1b1abd5	67d11b310081	옮김	사람	menu.MenuPlayer
 98873ee05d3c	32d41f3d6098	옮김	사람	menu.MenuPlayer
-831fe6afc7b0	d8a8fe1a2c14	옮김	주석	menu.ServerPlaceRecipe#findSlotMatchingUnusedItem
+5413a6263141	78fe25b757e9	옮김	사람	menu.ServerPlaceRecipe#findSlotMatchingCraftingIngredient
 67b2f712f2ab	359895af8b05	옮김	사람	net.protocol.play.SyncPlayerPosition
-7f88760933ed	4d85aa4baeb0	옮김	이름	recipe.StackedContents#<init>
-01c44bec8267	c34c04f29a4f	옮김	이름	recipe.StackedContents#accountSimpleStack
-35b86c337825	f8b289892e6d	옮김	사람	recipe.StackedContents#accountStack
-6c16c8dff8d8	3c3949bc2dfd	옮김	이름	recipe.StackedContents#accountStack
-dd17ae6cc5fd	f15a0981056e	옮김	이름	recipe.StackedContents#accountStack
+037bfdd16f82	a5dc0f672c29	옮김	사람	recipe.StackedContents
+08e5fa15c559	cb0d89b46671	옮김	사람	recipe.StackedContents
+1ce03c45a1e9	2afc92389041	옮김	사람	recipe.StackedContents
+231eb96feb6f	461ba1f3a92d	옮김	사람	recipe.StackedContents
+25c486b5fb4d	4fbcfe124f5f	옮김	사람	recipe.StackedContents
+292c76ce63f6	6289542206fb	옮김	사람	recipe.StackedContents
+2b2968de1828	3e02579988ee	옮김	사람	recipe.StackedContents
+31c63ad3782f	41cf48b6b916	옮김	사람	recipe.StackedContents
+35e50a55a45f	791724c23bd3	옮김	사람	recipe.StackedContents
+37e966f65db2	3c05220b23b0	옮김	사람	recipe.StackedContents
+39e5e12f46c2	7c7f4259b043	옮김	사람	recipe.StackedContents
+3d08cfadccf1	644cc22a999e	옮김	사람	recipe.StackedContents
+43937bb35871	f8f11140ade6	옮김	사람	recipe.StackedContents
+4625ad87839f	50cb6415e3ac	옮김	사람	recipe.StackedContents
+498757d04479	c80173f7c61c	옮김	사람	recipe.StackedContents
+4cba9b378fa1	ed18e9b073eb	옮김	사람	recipe.StackedContents
+52669acf2a01	3eeb0847610e	옮김	사람	recipe.StackedContents
+58aa7c8c1f92	e879eb681a7e	옮김	사람	recipe.StackedContents
+59a4203db8ea	a0b20bef007f	옮김	사람	recipe.StackedContents
+5c233f5d0187	9d569c0dfac1	옮김	사람	recipe.StackedContents
+60952eed4e7b	91e68674b32e	옮김	사람	recipe.StackedContents
+68750d48055e	e4e5f26407f8	옮김	사람	recipe.StackedContents
+7553de211d06	bcf9497357df	옮김	사람	recipe.StackedContents
+80bb3638c8af	ac7c505f52db	옮김	사람	recipe.StackedContents
+80be5c52b8b6	e22bc1fdbb23	옮김	사람	recipe.StackedContents
+8a94d43d3123	5dbf6a61ac6f	옮김	사람	recipe.StackedContents
+8acdba81f895	8311e8342d11	옮김	사람	recipe.StackedContents
+8ba2e80fb265	84089f10b1a0	옮김	사람	recipe.StackedContents
+90b5438bf187	6859b2e401a0	옮김	사람	recipe.StackedContents
+91827725d91f	24e06ea787e8	옮김	사람	recipe.StackedContents
+9262eac9071b	6020d9c28368	옮김	사람	recipe.StackedContents
+a1cf140eeb66	5cf15706fae0	옮김	사람	recipe.StackedContents
+a624b7d147c6	e879eb681a7e	옮김	사람	recipe.StackedContents
+a9589e962029	022fd2295fc0	옮김	사람	recipe.StackedContents
+acbf7f8b09ce	ac899af2a32c	옮김	사람	recipe.StackedContents
+acffb6de9189	306bd33dbea4	옮김	사람	recipe.StackedContents
+b7b6fffd422b	f15a0981056e	옮김	사람	recipe.StackedContents
+b99eed420f02	9dc3f001a798	옮김	사람	recipe.StackedContents
+bb98a39a02b3	9d4a8df487f5	옮김	사람	recipe.StackedContents
+c0d3c6a6dc91	6f3b6f9e32e8	옮김	사람	recipe.StackedContents
+c2fc931a614c	932bb2d6af26	옮김	사람	recipe.StackedContents
+c62e76ebb84c	644cc22a999e	옮김	사람	recipe.StackedContents
+c864a75e2e51	0ebd82bfc549	옮김	사람	recipe.StackedContents
+cc048270bda3	8ee1b0da22aa	옮김	사람	recipe.StackedContents
+dceddf807348	e3c580bf9c75	옮김	사람	recipe.StackedContents
+dd0d29d8b13a	390591d1505c	옮김	사람	recipe.StackedContents
+de22990200ff	ba7af07e157e	옮김	사람	recipe.StackedContents
+f17d096f9e1a	cfb3eced5e16	옮김	사람	recipe.StackedContents
+f3185580b630	ed18e9b073eb	옮김	사람	recipe.StackedContents
+7f88760933ed	ea306fa04551	옮김	사람	recipe.StackedContents#<init>
 3ff5ab56eb7f	e50bfe5a5466	옮김	사람	recipe.StackedContents#add
-585bdfefd12c	577295a6e712	옮김	이름	recipe.StackedContents#canCraft
-c7c2071a4014	aa0e42aab25f	옮김	이름	recipe.StackedContents#canCraft
-7a4467fcd79d	8dc653e6fce6	옮김	이름	recipe.StackedContents#clear
-cba3bb352b88	8b867058225d	옮김	이름	recipe.StackedContents#fromStackingIndex
-0328e30f87e2	f7a0403f73ae	옮김	이름	recipe.StackedContents#getBiggestCraftableStack
-c0ac0ba8d4d7	3eeb0847610e	옮김	이름	recipe.StackedContents#getBiggestCraftableStack
-5a97b68ce4de	15c2bec9c961	옮김	이름	recipe.StackedContents#has
+d11f5d25fed8	e2f16cb7c5f6	옮김	사람	recipe.StackedContents#add
+7a4467fcd79d	9d936a5ba729	옮김	사람	recipe.StackedContents#clear
+80a2f853b65c	ed11fd5b9a82	옮김	사람	recipe.StackedContents#take
 df60a9d3a5f2	75d3ace341ba	옮김	이름	recipe.StackedContents#take
-07a1061f59ca	df0e35a90532	옮김	사람	recipe.StackedContents$Picker
 15b12c5cb075	4d0268bd9d87	옮김	사람	recipe.StackedContents$Picker
-289cef33602f	67cde05c89ab	옮김	사람	recipe.StackedContents$Picker
-628e7939d490	9f82c1e6de6c	옮김	사람	recipe.StackedContents$Picker
-bc32ad429eac	6c439d694c8e	옮김	사람	recipe.StackedContents$Picker
-ce42deb04ff2	1b7453116b70	옮김	사람	recipe.StackedContents$Picker
+1e38f7bf2e68	a040c10cad10	옮김	사람	recipe.StackedContents$Picker
+94703e7caf5c	06f0452b0dd4	옮김	사람	recipe.StackedContents$Picker
+ce42deb04ff2	b8acbd43cb8a	옮김	사람	recipe.StackedContents$Picker
 d39522c504f1	e7885e7b79be	옮김	사람	recipe.StackedContents$Picker
-dc6deddd6735	0d5456c58e63	옮김	사람	recipe.StackedContents$Picker
+dd900763383c	4a8311740fe1	옮김	사람	recipe.StackedContents$Picker
 de2ef7005f21	583ec015e9fc	옮김	사람	recipe.StackedContents$Picker
-f6f3a09accce	c5e6db0cc3f4	옮김	사람	recipe.StackedContents$Picker
-fc22eec8d098	e69b313083da	옮김	사람	recipe.StackedContents$Picker
+f6f3a09accce	0b23e2c42e33	옮김	사람	recipe.StackedContents$Picker
+0b07ab13f566	877a4ab35d35	옮김	사람	recipe.StackedContents$Picker#tryPick
 f4c8a04e7bbd	90407989442f	옮김	이름	recipe.StackedContents$Picker#tryPick
-49428fc93dd2	6ecfd6e1fe6a	옮김	이름	recipe.StackedContents$Picker#visit
 89a6684f557b	2c33707ee54d	옮김	사람	trade.VillagerTrades#enchantBookForEmeralds
 f157a8cc9064	ec09e3b8c677	옮김	사람	trade.VillagerTrades#enchantedItemForEmeralds
 31a6374ebc5a	ce0214891387	옮김	사람	trade.VillagerTrades#tippedArrowForItemsAndEmeralds
@@ -1201,30 +1238,42 @@ c475a1ea4626	d9f5e4aa5b07	표	사람	tables
 c4ade9e1b3ac	7d3325afa143	표	사람	tables
 cd50ccd52b1a	dad3e691a742	표	사람	tables
 e377b0f9988e	602a36019b2f	표	사람	tables
+01c44bec8267	-	해당없음	사람	1.21.3 에서 사라져 정리함
+0328e30f87e2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 039683213e35	-	해당없음	사람	1.21.3 에서 사라져 정리함
 03c592acca6f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+07a1061f59ca	-	해당없음	사람	1.21.3 에서 사라져 정리함
 09e52eff5078	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0bf06582ee91	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0d59a18cda83	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0fa49b6d2a92	-	해당없음	사람	1.21.3 에서 사라져 정리함
 10311077116d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1b40060940a3	-	해당없음	사람	1.21.3 에서 사라져 정리함
+289cef33602f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2dc7d675e79e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 310abe2b1e74	-	해당없음	사람	1.21.3 에서 사라져 정리함
+35b86c337825	-	해당없음	사람	1.21.3 에서 사라져 정리함
 37783d76fe56	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3980f81243ee	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3cf888db9063	-	해당없음	사람	1.21.3 에서 사라져 정리함
+49428fc93dd2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4ce96b51494a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4e150f1e243f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4ea0dd4a245c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5477af40d323	-	해당없음	사람	1.21.3 에서 사라져 정리함
+56795d02bfc2	-	해당없음	사람	1.21.3 에서 사라져 정리함
+585bdfefd12c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5a97b68ce4de	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5d90a15aa1b1	-	해당없음	사람	1.21.3 에서 사라져 정리함
+628e7939d490	-	해당없음	사람	1.21.3 에서 사라져 정리함
+6c16c8dff8d8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 6e3d85b033b8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 7086976fffda	-	해당없음	사람	1.21.3 에서 사라져 정리함
 761871cbdda7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 76e58a4c1a13	-	해당없음	사람	1.21.3 에서 사라져 정리함
 774adbbdea0e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 82d5e76b4031	-	해당없음	사람	1.21.3 에서 사라져 정리함
+831fe6afc7b0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 83619ca5ffec	-	해당없음	사람	1.21.3 에서 사라져 정리함
 87bd684a2a35	-	해당없음	사람	1.21.3 에서 사라져 정리함
 899a76256467	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1235,15 +1284,22 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 97a2620a054c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9e010a507108	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a424ec522423	-	해당없음	사람	1.21.3 에서 사라져 정리함
+bc32ad429eac	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bf229d3e51db	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c0ac0ba8d4d7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c3c1ce7b3e62	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c7c2071a4014	-	해당없음	사람	1.21.3 에서 사라져 정리함
+cba3bb352b88	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d24f92e5a5ce	-	해당없음	사람	1.21.3 에서 사라져 정리함
+dc6deddd6735	-	해당없음	사람	1.21.3 에서 사라져 정리함
+dd17ae6cc5fd	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e7049abbbc81	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ead2991efbe1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 eb6f0cf714a2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ef7e22f3412a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f28daad8b47b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f6371b92d797	-	해당없음	사람	1.21.3 에서 사라져 정리함
+fc22eec8d098	-	해당없음	사람	1.21.3 에서 사라져 정리함
 034c3770965e	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	69ddc617e6b0	해당없음	사람	클라이언트 화면에서만 쓴다
 1ac812d1d87f	cfa78f337597	해당없음	사람	클라이언트 화면에서만 쓴다

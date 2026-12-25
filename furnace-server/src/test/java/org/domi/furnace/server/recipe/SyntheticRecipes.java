@@ -25,7 +25,7 @@ public final class SyntheticRecipes {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("iron_ingot_from_smelting_raw_iron.json"),
                 "{\"type\":\"minecraft:smelting\",\"category\":\"misc\",\"cookingtime\":200,\"experience\":0.7,"
-                + "\"ingredient\":{\"item\":\"minecraft:raw_iron\"},\"result\":{\"id\":\"minecraft:iron_ingot\"}}");
+                + "\"ingredient\":\"minecraft:raw_iron\",\"result\":{\"id\":\"minecraft:iron_ingot\"}}");
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));

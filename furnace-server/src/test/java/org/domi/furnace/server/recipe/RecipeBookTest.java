@@ -72,8 +72,8 @@ class RecipeBookTest {
             assertEquals(List.of(table), book.addRecipes(List.of(table, dye, missing), m));
             assertTrue(book.willHighlight(table));
             assertEquals(List.of(), book.addRecipes(List.of(table), m));
-            // 특수 레시피 14개(CustomRecipe 13 + map_extending)는 배우지 않는다
-            assertEquals(m.size() - 1 - 14, book.addRecipes(m.ids(), m).size());
+            // 특수 레시피 12개(CustomRecipe 11 + map_extending)는 배우지 않는다
+            assertEquals(m.size() - 1 - 12, book.addRecipes(m.ids(), m).size());
 
             var tag = book.save();
             // 알 수 없는 레시피는 읽을 때 버린다
