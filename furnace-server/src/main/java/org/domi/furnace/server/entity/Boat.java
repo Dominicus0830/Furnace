@@ -688,7 +688,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             unleash(UnleashReason.DISTANCE, true, true);
         } else if (dist > 6.0) {
             elasticRangeLeashBehaviour(holder, dist);
-            if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;   // checkSlowFallDistance
+            checkSlowFallDistance();
         }
     }
 

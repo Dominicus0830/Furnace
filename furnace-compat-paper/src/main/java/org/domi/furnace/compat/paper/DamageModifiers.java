@@ -12,7 +12,7 @@ import org.domi.furnace.api.event.entity.DamagePreview;
  * <ul>
  * <li>식은 Paper 의 익명 Function 과 같은 double 계산(안에서 float 로 바꾸는 자리도 같다, {@link DamagePreview#stage})이고, 부를 때의 엔티티 상태를 읽는다.
  * <li>처음 값은 서버가 Paper 처럼 단계마다 식을 float 로 잘라 앞 단계 결과에 float 로 더해 가며 구해 이벤트에 싣는다({@link DamagePreview#initial}).
- * <li>BASE·ARMOR·RESISTANCE·MAGIC·ABSORPTION 은 늘, FREEZING 은 minecraft:freeze 피해만, HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 플레이어만 담는다.
+ * <li>BASE·INVULNERABILITY_REDUCTION·ARMOR·RESISTANCE·MAGIC·ABSORPTION 은 늘, FREEZING 은 #is_freezing 피해만, HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 플레이어만 담는다.
  * </ul>
  */
 final class DamageModifiers {
@@ -25,7 +25,7 @@ final class DamageModifiers {
 
     private DamageModifiers() {}
 
-    /** 생물 피해: 값은 서버가 정한(앞 처리기가 바꾼) 단계 값 8칸, 식은 서버 단계 식(Paper 와 같은 double 식). 붙지 않는 단계는 담지 않는다. */
+    /** 생물 피해: 값은 서버가 정한(앞 처리기가 바꾼) 단계 값, 식은 서버 단계 식(Paper 와 같은 double 식). 붙지 않는 단계는 담지 않는다. */
     static DamageModifiers living(DamagePreview p, double[] values) {
         DamageModifiers m = new DamageModifiers();
         for (DamageModifier k : DamageModifier.values()) {

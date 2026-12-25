@@ -84,14 +84,14 @@ class EntityGameEventsTest {
     }
 
     @Test
-    void mobTotemEmitsItemInteractFinish() {
+    void mobTotemEmitsNoInteractFinish() {   // 바닐라는 ServerPlayer 만 낸다
         var level = new RecLevel();
         Zombie z = spawn(level, "minecraft:zombie", 0.5, 0.5);
         z.setItemSlot(EquipmentSlot.OFFHAND, item("totem_of_undying", 1));
         level.events.clear();
         z.hurtBy(new Entity.Damage("generic", false, false, false), 1000.0F, null);
         assertTrue(z.isAlive());
-        assertSame(z, only(level, GameEvent.ITEM_INTERACT_FINISH));
+        assertTrue(level.of(GameEvent.ITEM_INTERACT_FINISH).isEmpty());
     }
 
     @Test

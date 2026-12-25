@@ -167,6 +167,10 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
          */
         BASE,
         /**
+         * This represents the damage reduced by invulnerability ticks: the damage already taken in the same window.
+         */
+        INVULNERABILITY_REDUCTION,
+        /**
          * This represents the damage increased by freezing status.
          */
         FREEZING,

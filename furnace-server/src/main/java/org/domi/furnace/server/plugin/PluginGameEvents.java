@@ -1801,6 +1801,12 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean entityToggleGlide(Entity e, boolean gliding) {
+        if (!wToggleGlide.on()) return true;
+        return !bus().call(new org.domi.furnace.api.event.entity.EntityToggleGlideEvent(EntityHandle.of(host, e), gliding)).isCancelled();
+    }
+
+    @Override
     public boolean playerToggleSwim(Player p, boolean swimming) {
         if (!wToggleSwim.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.entity.EntityToggleSwimEvent(host.player(p), swimming)).isCancelled();

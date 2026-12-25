@@ -320,17 +320,8 @@ public class PlayerVitals {
             impulsePos = new double[3];
             for (int i = 0; i < 3; i++) impulsePos[i] = ipos.get(i) instanceof Number n ? n.doubleValue() : 0.0;
         }
-        if (tag.getBoolean("FallFlying")) {   // LivingEntity.readAdditionalSaveData — 서버 속도는 Motion 에서
+        if (tag.getBoolean("FallFlying")) {   // LivingEntity.readAdditionalSaveData
             player.setFallFlying(true);
-            var motion = tag.getList("Motion");
-            if (motion != null && motion.size() >= 3) {
-                double[] mv = new double[3];
-                for (int i = 0; i < 3; i++) {
-                    double d = motion.get(i) instanceof Number n ? n.doubleValue() : 0.0;
-                    mv[i] = Math.abs(d) > 10.0 ? 0.0 : d;
-                }
-                player.flyVx = mv[0]; player.flyVy = mv[1]; player.flyVz = mv[2];
-            }
         }
         invulnerableFlag = tag.getBoolean("Invulnerable");
         silent = tag.getBoolean("Silent");
@@ -1009,18 +1000,19 @@ public class PlayerVitals {
         if (type.scalesWithDifficulty(causing instanceof LivingEntity) && env.difficulty(player.dimension()) == Difficulty.PEACEFUL) return null;
         float scaled = scaleForDifficulty(type, causing, amount);   // 난이도 배율은 한 번만(이벤트가 받는 값)
         boolean cooldown = invulnerableTime > invulnerableDuration / 2.0F;
+        float received = Math.max(scaled, 0.0f);   // 발전 과제에 넘기는 값
+        scaled = Float.isFinite(received) ? received : Float.MAX_VALUE;
         if (cooldown && scaled <= lastHurt) return null;
-        // Paper 1.21.1(빌드 133 바이트코드): 쿨다운 갈래에서도 이벤트 값은 받은 값 전부(BASE), 체력에는 처리 뒤 값 - lastHurt
-        return new Gate(scaled, cooldown);
+        return new Gate(scaled, received, cooldown ? lastHurt : 0.0f, cooldown);
     }
 
-    /** 문을 통과한 피해: 이벤트에 줄 값(난이도 배율 뒤), 쿨다운 갈래 여부. */
-    private record Gate(float base, boolean cooldown) {}
+    /** 문을 통과한 피해: 이벤트에 줄 값(난이도 배율 뒤), 받은 값, 쿨다운 갈래면 앞서 받은 피해, 쿨다운 갈래 여부. */
+    private record Gate(float base, float received, float windowDamage, boolean cooldown) {}
 
     /**
      * eventDirect: 원인 사슬에만 쓰는 직접 엔티티(null 이면 direct).
-     * Paper 1.21.1 ServerPlayer.hurt → Player.hurt → LivingEntity.hurt: 방패 여부·무적 창 검사는 이벤트 앞 받은 값(난이도 배율 뒤)으로 하고,
-     * 단계 값(Paper DamageModifier)을 Paper 식으로 정해 이벤트에 붙인다. 체력에서는 단계 합(쿨다운이면 합 - lastHurt)을 빼고 lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT.
+     * Paper 1.21.3 ServerPlayer.hurtServer → Player.hurtServer → LivingEntity.hurtServer: 방패 여부·무적 창 검사는 이벤트 앞 받은 값(난이도 배율 뒤)으로 하고,
+     * 단계 값(Paper DamageModifier)을 Paper 식으로 정해 이벤트에 붙인다. 쿨다운이면 앞 피해를 방어 앞에서 뺀다. 체력에서는 단계 합을 빼고 lastHurt 는 BASE+BLOCKING+FREEZING+HARD_HAT.
      */
     /** 바닐라 lastDamageSource·lastDamageStamp(마지막으로 막지 못한 피해와 그 게임 시간). 새 몸으로 부활하면 없다. */
     public record LastDamage(DamageSource source, long stamp) {}
@@ -1044,9 +1036,9 @@ public class PlayerVitals {
         }
         if (gate == null) return false;
         var events = env.gameEvents();
-        PlayerDamagePreview preview = new PlayerDamagePreview(type, shield, direct);
+        PlayerDamagePreview preview = new PlayerDamagePreview(type, shield, direct, gate.windowDamage());
         // Paper LivingEntity.hurt: 방패로 막는지(반환값·damage_event 갈림)는 이벤트 앞 받은 값으로
-        boolean blocked = gate.base() > 0.0f && preview.blocked();
+        boolean blocked = gate.received() > 0.0f && preview.blocked();
         double[] m = preview.initial(gate.base());
         if (!events.playerDamage(player, type.key(), causing, eventDirect != null ? eventDirect : direct, preview, m)) {   // 플러그인 EntityDamageEvent(취소)
             player.lastDamageCancelled = true;
@@ -1072,14 +1064,13 @@ public class PlayerVitals {
             if (abilities.invulnerable && !type.bypassesInvulnerability()) return false;
             if (health <= 0.0f) return false;
             float computed = org.domi.furnace.server.entity.damage.ServerDamagePreview.preArmorAmount(m);
-            float fin = (float) org.domi.furnace.server.entity.damage.ServerDamagePreview.finalDamage(m);
-            float f = gate.cooldown() ? fin - lastHurt : fin;
+            float f = (float) org.domi.furnace.server.entity.damage.ServerDamagePreview.finalDamage(m);
             if (actuallyHurt(type, f, m, causing, direct, shield) && m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING] < 0.0) {
                 shieldBase = (float) m[org.domi.furnace.api.event.entity.DamagePreview.BASE];
                 shieldF = f;
             }
-            // Paper: 받은 값과 처리 뒤 값이 둘 다 0 이면 맞지 않은 것으로 끝낸다(무적 시간도 그대로)
-            if (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] == 0.0 && computed == 0.0f) {
+            // Paper: 이벤트 값과 받은 값이 둘 다 0 이면 맞지 않은 것으로 끝낸다(무적 시간도 그대로)
+            if (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] == 0.0 && gate.received() == 0.0f) {
                 flushStats();
                 fireShieldAdvancements(type, causing, direct, shieldBase, shieldF);
                 return false;
@@ -1123,8 +1114,8 @@ public class PlayerVitals {
                 for (MobEffectInstance e : activeEffects()) org.domi.furnace.server.effect.MobEffectTriggers.onMobHurt(t, e.effect(), e.amplifier());
             }
         }
-        // Paper LivingEntity.hurt 끝: entity_hurt_player(amount, amount, 막음), 원인이 플레이어면 player_hurt_entity(amount, amount, 막음) — amount 는 lastHurt 값
-        fireHurtAdvancements(type, causing, direct, amountAfter, amountAfter, blocked);
+        // Paper LivingEntity.hurt 끝: entity_hurt_player(받은 값, lastHurt 값, 막음), 원인이 플레이어면 player_hurt_entity 도 같은 값으로
+        fireHurtAdvancements(type, causing, direct, gate.received(), amountAfter, blocked);
         if (!blocked) player.removeEntitiesOnShoulder();   // Paper Player.hurt: 맞았으면(true) 어깨의 몹을 내려놓는다
         return !blocked;
     }
@@ -1149,7 +1140,7 @@ public class PlayerVitals {
     }
 
     /**
-     * Paper LivingEntity.actuallyHurt(source, f, event)의 사람 갈래. f 는 체력에서 뺄 값(단계 합, 쿨다운이면 합 - lastHurt). 저항 통계 → 투구(f 로) →
+     * Paper LivingEntity.actuallyHurt(source, f, event)의 사람 갈래. f 는 체력에서 뺄 값(단계 합). 저항 통계 → 투구(f 로) →
      * 방어구 내구도(BASE+BLOCKING+HARD_HAT) → 방패(-BLOCKING 만큼 내구도, 밀치기) → 흡수 체력에서 -ABSORPTION → f 가 0 이하면 체력 그대로
      * (방패로 막았으면 막은 통계를 BASE 로 — 돌려주는 값이 참이면 부르는 쪽이 발전 과제를 낸다), 아니면 허기·통계·전투 기록·체력 - f·ENTITY_DAMAGE.
      * synchronized(this) 안에서. 방패 갈래에 들어갔으면 true.
@@ -1158,9 +1149,9 @@ public class PlayerVitals {
         if (isInvulnerableTo(type, causing)) return false;
         float resisted = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE];
         if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) queueDamageStat("minecraft:damage_resisted", resisted);
-        if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f, causing);
+        if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(type.key(), f, causing);
         if (!type.bypassesArmor()) {
-            player.hurtArmor((float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
+            player.hurtArmor(type.key(), (float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
                     + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]), causing);
         }
         double blocking = m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING];
@@ -1199,13 +1190,17 @@ public class PlayerVitals {
         private final Shields.Source shield;
         private final ItemStack weapon;
 
-        PlayerDamagePreview(DamageType type, Shields.Source shield, Rider direct) {
+        private final float windowDamage;
+
+        PlayerDamagePreview(DamageType type, Shields.Source shield, Rider direct, float windowDamage) {
+            this.windowDamage = windowDamage;
             this.type = type;
             this.shield = shield;
             this.weapon = EnchantEffects.weaponOf(direct);
         }
 
-        @Override public boolean freezeType() { return "minecraft:freeze".equals(type.key()); }
+        @Override public float windowDamage() { return windowDamage; }
+        @Override public boolean freezeType() { return type.isInTag("is_freezing"); }
         @Override public boolean helmetType() { return type.isInTag("damages_helmet"); }
         @Override public boolean human() { return true; }
         @Override public boolean freezeExtra() { return false; }   // 플레이어는 #freeze_hurts_extra_types 가 아니다

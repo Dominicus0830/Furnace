@@ -19,13 +19,13 @@ public interface Portal {
      * 스레드에서 부른다. 목적지가 없으면 arrive(null, null)(어느 스레드든). 목적 청크를 비동기로 올리므로 바로 오지 않을 수 있다.
      */
     default void travelWithinLevel(ChunkLevel level, Pos pos, Traveler traveler,
-                                   java.util.function.BiConsumer<ChunkLevel, DimensionTransition> arrive) { arrive.accept(null, null); }
+                                   java.util.function.BiConsumer<ChunkLevel, TeleportTransition> arrive) { arrive.accept(null, null); }
 
     /** 원천 쪽 계획(목적 차원이 없으면 null). 원천 레벨 스레드에서 부른다. */
     PortalTravel prepareTravel(ChunkLevel level, Traveler traveler, Pos pos);
 
     /** getPortalDestination: 목적 레벨을 같은 스레드에서 바로 쓸 수 있을 때(시험 레벨)의 목적지. 목적 차원 레벨이 없으면 null. */
-    default DimensionTransition getPortalDestination(ChunkLevel level, Entity entity, Pos pos) {
+    default TeleportTransition getPortalDestination(ChunkLevel level, Entity entity, Pos pos) {
         ChunkLevel target = null;
         PortalTravel plan = prepareTravel(level, Traveler.of(entity), pos);
         if (plan != null) target = level.levelFor(plan.targetDimension());

@@ -47,7 +47,7 @@ class PassengerPortalTest {
         @Override public boolean isLevelEnabled(String dimension) { return true; }
 
         @Override
-        public void travel(PortalTravel plan, BiConsumer<ChunkLevel, DimensionTransition> arrive) {
+        public void travel(PortalTravel plan, BiConsumer<ChunkLevel, TeleportTransition> arrive) {
             travels++;
             if (noDestination) {
                 arrive.accept(null, null);
@@ -185,7 +185,7 @@ class PassengerPortalTest {
         @Override public boolean isLevelEnabled(String dimension) { return true; }
 
         @Override
-        public void travel(PortalTravel plan, BiConsumer<ChunkLevel, DimensionTransition> arrive) {
+        public void travel(PortalTravel plan, BiConsumer<ChunkLevel, TeleportTransition> arrive) {
             if (throwOnTravel) throw new IllegalStateException("시험: 목적지 찾기 실패");
             arrive.accept(target, plan.complete().apply(target));
         }
@@ -194,7 +194,7 @@ class PassengerPortalTest {
 
         @Override public boolean departPassenger(Player p) { departed++; return true; }
 
-        @Override public void arrivePassenger(Player p, ChunkLevel t, DimensionTransition tr, Entity vehicle) { arrivedWith.add(vehicle); }
+        @Override public void arrivePassenger(Player p, ChunkLevel t, TeleportTransition tr, Entity vehicle) { arrivedWith.add(vehicle); }
 
         @Override public void returnPassenger(Player p, ChunkLevel src, Entity vehicle) { returnedWith.add(vehicle); }
     }
@@ -248,7 +248,7 @@ class PassengerPortalTest {
     }
 
     @Test
-    void commandTeleportToOtherDimensionLeavesPassengersBehind() {
+    void commandTeleportToOtherDimensionCarriesPassengers() {
         var l = overAndEnd();
         var over = l[0];
         var end = l[1];
@@ -262,9 +262,41 @@ class PassengerPortalTest {
         over.addFreshEntity(pig);
         assertTrue(pig.startRiding(cart, true));
         assertTrue(cart.teleportToDimension(EndPortalBlock.THE_END, 0.5, -60, 0.5, 0, 0, () -> { }));
-        assertNotNull(only(end, AbstractMinecart.class), "수레만 건너간다");
-        assertNull(only(end, Pig.class), "바닐라 teleportTo(다른 레벨)는 unRide 만 하고 승객을 데려가지 않는다");
-        assertFalse(pig.isRemoved());
-        assertNull(pig.vehicle());
+        AbstractMinecart cart2 = only(end, AbstractMinecart.class);
+        assertNotNull(cart2);
+        Pig pig2 = only(end, Pig.class);
+        assertNotNull(pig2, "1.21.3 부터 승객째 건너간다");
+        assertTrue(pig.isRemoved());
+        assertSame(cart2, pig2.vehicle(), "다시 탄다");
+    }
+
+    /** teleportSameDimension: 승객은 탈것과의 어긋남을 지킨 전이로 먼저 옮겨지고 계속 타고 있다. 절대 전이는 속도를 0 으로, 상대 축은 돌린 채 남긴다. */
+    @Test
+    void teleportWithinLevelKeepsPassengers() {
+        var over = overAndEnd()[0];
+        AbstractMinecart cart = AbstractMinecart.create(over, 6.5, -60, 6.5, AbstractMinecart.Type.RIDEABLE);
+        over.addFreshEntity(cart);
+        Pig pig = new Pig(over, over.nextEntityId());
+        pig.setNoAi(true);
+        pig.moveTo(6.5, -60, 6.5, 30, 0);
+        over.addFreshEntity(pig);
+        assertTrue(pig.startRiding(cart, true));
+        cart.positionRider(pig);
+        double dy = pig.y() - cart.y();
+        cart.setDeltaMovement(0.5, 0.0, 0.0);
+        cart.teleportSameDimension(new TeleportTransition(over, 10.5, -58, 3.5, 90.0F, 0.0F, Relative.DELTA | Relative.ROTATION));
+        assertSame(cart, pig.vehicle());
+        assertEquals(10.5, cart.x(), 1e-9);
+        assertEquals(90.0F, cart.yRot());
+        assertEquals(120.0F, pig.yRot(), 1e-4F);
+        assertEquals(120.0F, pig.yHeadRot(), 1e-4F);
+        assertEquals(10.5, pig.x(), 1e-9);
+        assertEquals(cart.y() + dy, pig.y(), 1e-9);
+        assertEquals(0.0, cart.vx(), 1e-4, "동쪽 속도가 90도 돌아 남쪽으로");
+        assertEquals(0.5, cart.vz(), 1e-4);
+        cart.teleportSameLevel(1.5, -59, 1.5, 0, 0.0F, 120.0F);
+        assertEquals(0.0, cart.vz(), 0.0);
+        assertEquals(90.0F, cart.xRot(), "위아래 각은 자른다");
+        assertEquals(30.0F, pig.yRot(), 1e-4F, "탈것과의 어긋남 30도를 지킨다");
     }
 }
