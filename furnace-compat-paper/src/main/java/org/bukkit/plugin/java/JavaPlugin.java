@@ -64,6 +64,8 @@ public abstract class JavaPlugin extends PluginBase {
         if (i == null) throw new IllegalStateException("JavaPlugin requires to be created by Furnace's Bukkit compatibility loader");
         this.init = i;
         setUp();
+        // Paper 처럼 로더에 플러그인을 알린다. 부트스트래퍼가 다른 로더의 클래스로 만든 플러그인은 그 로더에 둔다
+        if (getClass().getClassLoader() instanceof io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader l) l.init(this);
     }
 
     /** Paper 시험용 초기화 생성자: 서버가 만든 플러그인에서는 쓸 수 없다. */

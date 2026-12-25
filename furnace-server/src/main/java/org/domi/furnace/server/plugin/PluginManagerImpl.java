@@ -29,6 +29,7 @@ import org.domi.furnace.api.permission.Permission;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.plugin.PluginContext;
 import org.domi.furnace.api.plugin.PluginDescription;
+import org.domi.furnace.api.plugin.PluginJarLoader;
 import org.domi.furnace.api.plugin.PluginManager;
 import org.domi.furnace.api.profiler.PluginProfiler;
 import org.domi.furnace.api.profiler.Timing;
@@ -67,7 +68,7 @@ public final class PluginManagerImpl implements PluginManager {
         }
     }
 
-    record Loaded(FurnacePlugin plugin, PluginDescription description, Path file, PluginClassLoader loader) {}
+    record Loaded(FurnacePlugin plugin, PluginDescription description, Path file, PluginJarLoader loader) {}
 
     PluginManagerImpl(PluginHost host, Path dir) {
         this.host = host;
@@ -147,7 +148,7 @@ public final class PluginManagerImpl implements PluginManager {
     /** 플러그인 객체를 만들어 목록에 올린다(onLoad 전). 실패하면 로그를 남기고 null. */
     private Loaded make(PluginBootstrapper.Prepared c) {
         PluginDescription d = c.description();
-        PluginClassLoader loader = c.loader();
+        PluginJarLoader loader = c.loader();
         FurnacePlugin plugin;
         Context ctx = new Context(d, c.file(), loader, c.logger(), boot.registries(d));
         try {
@@ -161,8 +162,7 @@ public final class PluginManagerImpl implements PluginManager {
                 if (!FurnacePlugin.class.isAssignableFrom(main)) throw new IllegalArgumentException("the main class does not extend FurnacePlugin: " + d.main());
                 plugin = (FurnacePlugin) main.getDeclaredConstructor().newInstance();
             }
-            loader.plugin = plugin;
-            loader.closedByOther = this::loaderClosed;
+            loader.owner(plugin, this::loaderClosed);
             if (c.format() != null && c.bootstrap() == null) foreignLoaded = true;
         } catch (Throwable t) {
             log.error("Could not load '{}' in folder '{}'", dir.relativize(c.file()), dir.getFileName(), t);
@@ -715,7 +715,7 @@ public final class PluginManagerImpl implements PluginManager {
      * 관리자가 아닌 누군가가 플러그인의 클래스로더를 닫았다 — PlugMan 등이 플러그인을 내리는 방법(Bukkit 에서는 목록에서 빼고 로더를 닫는다).
      * 닫힌 로더로는 더 돌 수 없으니 이 플러그인을 내린다(꺼져 있지 않으면 끈다). 관리자 자신의 닫기는 이미 목록에서 뺀 뒤라 아무 일도 없다.
      */
-    private void loaderClosed(PluginClassLoader cl) {
+    private void loaderClosed(PluginJarLoader cl) {
         PluginBootstrapper b = boot;
         if (b == null) return;
         synchronized (reloadLock) {
@@ -780,7 +780,7 @@ public final class PluginManagerImpl implements PluginManager {
     }
 
     static void closeQuietly(URLClassLoader l) {
-        if (l instanceof PluginClassLoader p) p.closedByOther = null;   // 관리자 자신의 닫기 — 이미 목록에서 뺐다
+        if (l instanceof PluginJarLoader p) p.owner(p.owner(), null);   // 관리자 자신의 닫기 — 이미 목록에서 뺐다
         try {
             l.close();
         } catch (IOException ignored) {
@@ -794,7 +794,7 @@ public final class PluginManagerImpl implements PluginManager {
 
     /** 그 클래스를 정의한 플러그인(플러그인 jar 의 클래스·그 안에서 만든 람다). 서버·API·JDK 클래스면 null. */
     static FurnacePlugin pluginOf(Class<?> c) {
-        return c.getClassLoader() instanceof PluginClassLoader l ? l.plugin : null;
+        return c.getClassLoader() instanceof PluginJarLoader l ? l.owner() : null;
     }
 
     // ------------------------------------------------------------------ PluginManager
@@ -831,295 +831,27 @@ public final class PluginManagerImpl implements PluginManager {
         return null;
     }
 
-    /** 플러그인 jar 하나의 클래스로더: 서버(부모) → 자기 jar → 다른 플러그인 jar 순으로 찾는다. */
-    static final class PluginClassLoader extends URLClassLoader {
+    /** Furnace 플러그인 jar 하나의 클래스로더. 다른 형식(Bukkit)의 플러그인은 형식 어댑터가 준 {@link PluginJarLoader} 를 쓴다. */
+    static final class PluginClassLoader extends PluginJarLoader {
         static {
             ClassLoader.registerAsParallelCapable();
         }
 
-        private final PluginBootstrapper group;
-        /** 개발 모드에서 읽는 jar 사본(닫은 뒤 지운다). 아니면 null. */
-        private final Path shadow;
-        /** 이 로더가 클래스를 빌려 온 플러그인 이름 — 그 플러그인을 다시 읽으면 이 플러그인도 다시 읽어야 한다. */
-        private final Set<String> borrowed = ConcurrentHashMap.newKeySet();
-        /** 이 jar 의 플러그인(메인 클래스를 만든 뒤 정해진다) — 프로파일러가 작업 클래스로 주인을 찾을 때 쓴다. */
-        volatile FurnacePlugin plugin;
-        /** Paper PluginClassLoader 의 같은 이름 칸 — 핫 리로드 도구(PlugManX)가 내릴 때 비운다. 서버는 읽지 않는다. */
-        @SuppressWarnings("unused") private volatile Object pluginInit;
-        /** 관리자 밖에서 닫혔을 때 알릴 곳(관리자가 불러온 뒤 정한다). 한 번만 부른다. */
-        volatile java.util.function.Consumer<PluginClassLoader> closedByOther;
-
-        PluginClassLoader(Path jar, PluginBootstrapper group) throws MalformedURLException { this(jar, group, false); }
-
-        PluginClassLoader(Path jar, PluginBootstrapper group, boolean shadowCopy) throws MalformedURLException {
-            this(jar, group, shadowCopy, List.of());
-        }
-
-        /** libraries: 자동 로딩이 받아 둔 라이브러리 jar(플러그인 jar 뒤에 붙는다 — 플러그인 자기 클래스가 먼저). */
-        PluginClassLoader(Path jar, PluginBootstrapper group, boolean shadowCopy, List<Path> libraries) throws MalformedURLException {
-            this(jar, group, shadowCopy, libraries, null);
-        }
-
-        /** transformer: 플러그인 형식이 준 바이트 변환기(없으면 null) — 플러그인 jar 와 libraries jar 의 클래스에 쓴다. */
-        PluginClassLoader(Path jar, PluginBootstrapper group, boolean shadowCopy, List<Path> libraries,
-                          org.domi.furnace.api.plugin.ClassTransformer transformer) throws MalformedURLException {
-            this(jar, group, shadowCopy, libraries, transformer, null);
-        }
-
         /**
-         * parent: 부모 로더(null 이면 서버 클래스로더). 호환 플러그인은 서버 제공 라이브러리 공유 로더(SharedLibraryLoader — 그 부모가 서버 클래스로더)를
-         * 부모로 받아, Paper 처럼 모든 호환 플러그인이 같은 Guava·Adventure 클래스를 본다.
-         */
-        PluginClassLoader(Path jar, PluginBootstrapper group, boolean shadowCopy, List<Path> libraries,
-                          org.domi.furnace.api.plugin.ClassTransformer transformer, ClassLoader parent) throws MalformedURLException {
-            this(jar, group, shadowCopy, libraries, transformer, parent, false);
-        }
-
-        /**
-         * hideCompat: true 면 호환 모듈 클래스(org.bukkit.* 등 — {@link CompatPackages})를 부모(서버 jar)에서 찾지 않는다. Furnace 네이티브 플러그인용:
+         * true 면 호환 모듈 클래스(org.bukkit.* 등 — {@link CompatPackages})를 부모(서버 jar)에서 찾지 않는다. Furnace 네이티브 플러그인용:
          * 서버 jar 에 호환 모듈이 함께 실려 있어도 네이티브 플러그인에게는 보이지 않아 Furnace API 만 쓰게 되고, 자기 jar 에 같은 이름의 클래스(다른 버전 ASM 등)를 넣어도 서버 것에 가려지지 않는다.
          */
-        PluginClassLoader(Path jar, PluginBootstrapper group, boolean shadowCopy, List<Path> libraries,
-                          org.domi.furnace.api.plugin.ClassTransformer transformer, ClassLoader parent, boolean hideCompat) throws MalformedURLException {
-            this(jar, group, shadowCopy, libraries, transformer, parent, hideCompat, false);
-        }
-
-        /**
-         * ownResources: true 면 리소스(getResource·getResources)를 이 jar(+ libraries jar)에서만 찾는다 — Paper PluginClassLoader 처럼 서버 jar 의
-         * 같은 이름 파일(lang/en_us.json, META-INF/MANIFEST.MF 등)이 플러그인 것을 가리거나, 플러그인에 없는 서버 파일이 보이지 않게(A15-02).
-         * 호환(Bukkit) 플러그인만 켠다. 클래스 찾기 순서는 바꾸지 않는다.
-         */
-        PluginClassLoader(Path jar, PluginBootstrapper group, boolean shadowCopy, List<Path> libraries,
-                          org.domi.furnace.api.plugin.ClassTransformer transformer, ClassLoader parent, boolean hideCompat,
-                          boolean ownResources) throws MalformedURLException {
-            super(urls(jar, libraries), parent != null ? parent : PluginHost.class.getClassLoader());
-            this.ownResources = ownResources;
-            this.hideCompat = hideCompat;
-            this.group = group;
-            this.shadow = shadowCopy ? jar : null;
-            this.transformer = transformer;
-            this.jarPath = jar;
-            this.jarUrl = jar.toUri().toURL();
-            this.libraries = List.copyOf(libraries);
-        }
-
         private final boolean hideCompat;
-        private final boolean ownResources;
-        private final org.domi.furnace.api.plugin.ClassTransformer transformer;
-        private final Path jarPath;
-        private final URL jarUrl;
-        /** 처음 클래스를 찾을 때 연다(클래스 바이트를 직접 읽는다). close 에서 닫는다. */
-        private java.util.jar.JarFile jarFile;
-        /** libraries jar(이 순서로 찾는다)와 연 것들. */
-        private final List<Path> libraries;
-        private final Map<Path, java.util.jar.JarFile> libraryJars = new HashMap<>();
-        /** close 뒤에는 jar 를 다시 열지 않는다(URLClassLoader 처럼 찾기가 실패한다). */
-        private boolean closed;
-        private volatile boolean transformWarned;
 
-        /** libraries jar 하나(처음 찾을 때 연다, close 에서 닫는다). 닫혔으면 IOException. */
-        private synchronized java.util.jar.JarFile libraryJar(Path lib) throws IOException {
-            if (closed) throw new IOException("closed plugin loader: " + jarPath.getFileName());
-            java.util.jar.JarFile jf = libraryJars.get(lib);
-            if (jf == null) {
-                if (!Files.isRegularFile(lib)) return null;
-                jf = new java.util.jar.JarFile(lib.toFile(), true, java.util.zip.ZipFile.OPEN_READ, Runtime.version());
-                libraryJars.put(lib, jf);
-            }
-            return jf;
+        PluginClassLoader(Spec spec, boolean hideCompat) throws MalformedURLException {
+            super(spec);
+            this.hideCompat = hideCompat;
         }
 
-        private synchronized java.util.jar.JarFile jar() throws IOException {
-            if (closed) throw new IOException("closed plugin loader: " + jarPath.getFileName());
-            if (jarFile == null) jarFile = new java.util.jar.JarFile(jarPath.toFile(), true, java.util.zip.ZipFile.OPEN_READ, Runtime.version());
-            return jarFile;
+        /** 시험용. */
+        PluginClassLoader(Path jar, List<Path> libraries, org.domi.furnace.api.plugin.ClassTransformer transformer) throws MalformedURLException {
+            this(new Spec(jar, false, libraries, transformer, PluginHost.class.getClassLoader(), false, null), false);
         }
-
-        /**
-         * 이 jar 에서 찾는다. 변환기가 있으면 플러그인 jar 의 클래스 바이트를 읽어 변환기를 거쳐 정의한다 — 코드 출처(URL·서명자)와 패키지 정의는
-         * URLClassLoader 와 같게 둔다(getProtectionDomain().getCodeSource() 로 자기 jar 를 찾는 플러그인이 있다).
-         * libraries jar 의 클래스도 같은 변환기를 거친다(PR 690 검토 조건 1 — 필드 리다이렉트 거울을 라이브러리 리플렉션 도우미가 조용히 읽지 않게).
-         * 변환기가 없거나 바꿀 것이 없으면 원래 바이트로 정의한다. URLClassLoader 에 맡기지 않는 까닭은 {@link #domain}.
-         */
-        private Class<?> findOwn(String name) throws ClassNotFoundException {
-            String path = name.replace('.', '/').concat(".class");
-            java.util.jar.JarFile jf;
-            java.util.jar.JarEntry entry;
-            byte[] raw;
-            try {
-                jf = jar();
-                entry = jf.getJarEntry(path);
-                if (entry == null) return findLibrary(name, path);
-                raw = read(jf, entry);
-            } catch (IOException e) {
-                throw new ClassNotFoundException(name, e);
-            }
-            byte[] t = transform(name, raw);
-            return define(name, t != null ? t : raw, jf, jarUrl, entry);
-        }
-
-        /** libraries jar(순서대로 — URLClassLoader 와 같은 순서)에서 찾아 변환기를 거친다. 나머지 주소(jar 파일이 아닌 것)는 URLClassLoader 에 맡긴다. */
-        private Class<?> findLibrary(String name, String path) throws ClassNotFoundException {
-            for (Path lib : searchedJars()) {
-                java.util.jar.JarFile jf;
-                java.util.jar.JarEntry entry;
-                byte[] raw;
-                try {
-                    jf = libraryJar(lib);
-                    if (jf == null) continue;
-                    entry = jf.getJarEntry(path);
-                    if (entry == null) continue;
-                    raw = read(jf, entry);
-                } catch (IOException e) {
-                    throw new ClassNotFoundException(name, e);
-                }
-                byte[] t = transform(name, raw);
-                try {
-                    return define(name, t != null ? t : raw, jf, lib.toUri().toURL(), entry);
-                } catch (MalformedURLException e) {
-                    throw new ClassNotFoundException(name, e);
-                }
-            }
-            return super.findClass(name);
-        }
-
-        /**
-         * 변환기를 거칠 라이브러리 jar 들: 자동 로딩이 받아 둔 것 + 플러그인이 실행 중에 이 로더의 클래스패스에 더한 jar 파일(Libby 같은 라이브러리 내려받기
-         * 도우미가 {@code addURL} 로 붙인다 — Paper 는 그런 jar 도 이름 바꾸기를 거친다). 순서는 URLClassLoader 와 같다.
-         */
-        private List<Path> searchedJars() {
-            URL[] urls = getURLs();
-            if (urls.length <= 1 + libraries.size()) return libraries;
-            List<Path> all = new ArrayList<>(libraries);
-            for (URL u : urls) {
-                if (u.equals(jarUrl) || !"file".equals(u.getProtocol()) || !u.getPath().endsWith(".jar")) continue;
-                try {
-                    Path p = Path.of(u.toURI());
-                    if (!all.contains(p)) all.add(p);
-                } catch (java.net.URISyntaxException | RuntimeException ignored) {
-                    // 경로로 바꿀 수 없는 주소는 URLClassLoader 에 맡긴다
-                }
-            }
-            return all;
-        }
-
-        /** 다 읽어야 서명자를 알 수 있다(JarEntry.getCodeSigners). */
-        private static byte[] read(java.util.jar.JarFile jf, java.util.jar.JarEntry entry) throws IOException {
-            try (java.io.InputStream in = jf.getInputStream(entry)) {
-                return in.readAllBytes();
-            }
-        }
-
-        /** 변환기를 거친 바이트(바꿀 것이 없거나 변환기가 못 읽으면 null). 정의할 수 없는 클래스면 변환기의 거절을 그대로 던진다. */
-        private byte[] transform(String name, byte[] raw) {
-            if (transformer == null) return null;
-            try {
-                return transformer.transform(this::classFile, name, raw);
-            } catch (UnsupportedOperationException refused) {
-                throw refused;   // 이 서버에서 정의할 수 없는 클래스(ClassTransformer 계약) — 원래 바이트로 올리지 않는다
-            } catch (RuntimeException e) {
-                // 변환기가 못 읽는 클래스(이상한 바이트코드)는 원래 바이트로 — 그 클래스가 변환이 필요한 이름을 쓰면 그 자리에서 실패한다
-                if (!transformWarned) {
-                    transformWarned = true;
-                    log.warn(Lang.t("plugin.class-transform-failed", jarPath.getFileName(), name), e);
-                } else {
-                    log.debug("Transforming class {} failed - using the original bytes", name, e);
-                }
-                return null;
-            }
-        }
-
-        /** URLClassLoader 와 같게: 패키지는 그 jar 의 매니페스트로, 코드 출처는 그 jar URL·서명자로. */
-        private Class<?> define(String name, byte[] bytes, java.util.jar.JarFile jf, URL from, java.util.jar.JarEntry entry) throws ClassNotFoundException {
-            int dot = name.lastIndexOf('.');
-            if (dot > 0) {
-                String pkg = name.substring(0, dot);
-                if (getDefinedPackage(pkg) == null) {
-                    try {
-                        java.util.jar.Manifest man = jf.getManifest();
-                        if (man != null) definePackage(pkg, man, from);
-                        else definePackage(pkg, null, null, null, null, null, null, null);
-                    } catch (IllegalArgumentException race) {
-                        // 다른 스레드가 먼저 정의했다
-                    } catch (IOException e) {
-                        throw new ClassNotFoundException(name, e);
-                    }
-                }
-            }
-            return defineClass(name, bytes, 0, bytes.length, domain(new java.security.CodeSource(from, entry.getCodeSigners())));
-        }
-
-        private final Map<java.security.CodeSource, java.security.ProtectionDomain> domains = new ConcurrentHashMap<>();
-
-        /**
-         * 코드 출처마다 하나인 보호 영역. URLClassLoader 와 달리 로더 칸을 비운다 — 새 스레드는 만들 때 호출 스택에 있던 보호 영역을 평생 쥐므로
-         * (Thread.inheritedAccessControlContext), 플러그인이 부른 자리에서 서버·JDK 의 풀 스레드가 생기면 내린 플러그인이 그 스레드와 함께 남는다.
-         */
-        private java.security.ProtectionDomain domain(java.security.CodeSource cs) {
-            return domains.computeIfAbsent(cs, k -> new java.security.ProtectionDomain(k, getPermissions(k), null, null));
-        }
-
-        /**
-         * 변환기용 클래스 파일 읽기(정의하지 않는다): 이 jar·libraries jar(자기 URL 만 — 부모 서버 jar 는 보지 않는다), 없으면 다른 플러그인 jar.
-         * 필드 리다이렉트가 의존 플러그인·라이브러리 상위 클래스를 끝까지 따라간다(Paper 에서 보이는 클래스는 여기서도 보인다).
-         */
-        byte[] classFile(String internalName) {
-            byte[] b = localClassFile(internalName);
-            return b != null || group == null ? b : group.classFileInOthers(internalName, this);
-        }
-
-        /** 이 로더 자신의 URL(플러그인 jar + libraries jar)에서만. 닫혔으면 null. */
-        byte[] localClassFile(String internalName) {
-            URL u = findResource(internalName + ".class");
-            if (u == null) return null;
-            try (java.io.InputStream in = u.openStream()) {
-                return in.readAllBytes();
-            } catch (IOException e) {
-                return null;
-            }
-        }
-
-        @Override
-        public void close() throws IOException {
-            java.util.function.Consumer<PluginClassLoader> h = closedByOther;
-            closedByOther = null;
-            try {
-                super.close();
-                if (h != null) h.accept(this);
-            } finally {
-                synchronized (this) {
-                    closed = true;
-                    try {
-                        if (jarFile != null) {
-                            jarFile.close();
-                            jarFile = null;
-                        }
-                    } finally {
-                        for (java.util.jar.JarFile jf : libraryJars.values()) {
-                            try {
-                                jf.close();
-                            } catch (IOException ignored) {
-                                // 나머지도 닫는다
-                            }
-                        }
-                        libraryJars.clear();
-                    }
-                }
-            }
-        }
-
-        private static URL[] urls(Path jar, List<Path> libraries) throws MalformedURLException {
-            URL[] out = new URL[1 + libraries.size()];
-            out[0] = jar.toUri().toURL();
-            for (int i = 0; i < libraries.size(); i++) out[i + 1] = libraries.get(i).toUri().toURL();
-            return out;
-        }
-
-        void borrowedFrom(String plugin) { borrowed.add(plugin.toLowerCase(Locale.ROOT)); }
-
-        Set<String> borrowed() { return borrowed; }
-
-        Path shadow() { return shadow; }
 
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
@@ -1133,40 +865,6 @@ public final class PluginManagerImpl implements PluginManager {
                 }
             }
             return super.loadClass(name, resolve);
-        }
-
-        @Override
-        public URL getResource(String name) {
-            return ownResources ? findResource(name) : super.getResource(name);
-        }
-
-        @Override
-        public java.util.Enumeration<URL> getResources(String name) throws IOException {
-            return ownResources ? findResources(name) : super.getResources(name);
-        }
-
-        @Override
-        protected Class<?> findClass(String name) throws ClassNotFoundException {
-            try {
-                return findOwn(name);
-            } catch (ClassNotFoundException e) {
-                Class<?> c = group.findInOthers(name, this);
-                if (c != null) return c;
-                throw e;
-            }
-        }
-
-        /** 이 jar 에서만 찾는다(다른 로더가 부를 때 — 서로 묻다가 무한히 도는 것을 막는다). */
-        Class<?> findLocal(String name) {
-            synchronized (getClassLoadingLock(name)) {
-                Class<?> c = findLoadedClass(name);
-                if (c != null) return c;
-                try {
-                    return findOwn(name);
-                } catch (ClassNotFoundException e) {
-                    return null;
-                }
-            }
         }
     }
 }

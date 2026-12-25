@@ -2,6 +2,7 @@
 // Bukkit·Paper(호환 형식) 플러그인은 그대로 본다. 서버 모듈 시험 클래스패스의 org.bukkit.HiddenProbe 가 "서버 jar 에 실린 호환 클래스" 역할을 한다.
 package org.domi.furnace.server.plugin;
 
+import org.domi.furnace.api.plugin.PluginJarLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -23,7 +24,7 @@ class NativeCompatHidingTest {
         if (boot != null) boot.prepared().forEach(p -> PluginManagerImpl.closeQuietly(p.loader()));
     }
 
-    private PluginManagerImpl.PluginClassLoader nativeLoader(PluginSettings settings, Class<?>... extra) throws Exception {
+    private PluginJarLoader nativeLoader(PluginSettings settings, Class<?>... extra) throws Exception {
         Path dir = tmp.resolve("plugins" + System.nanoTime());
         Class<?>[] classes = new Class<?>[extra.length + 1];
         classes[0] = TestPlugins.Alpha.class;

@@ -199,4 +199,13 @@ public interface PluginFormat {
      * 이 값을 다시 묻고, 부트스트랩이 끝난 뒤에만 부른다.
      */
     default org.domi.furnace.api.registry.RegistryEditor registryEditor() { return null; }
+
+    /**
+     * 이 형식 플러그인의 클래스로더. 그 형식의 플러그인이 자기 로더를 정해진 타입으로 보는 경우(Paper 의 {@code ConfiguredPluginClassLoader})에
+     * 어댑터가 {@link PluginJarLoader} 를 상속해 준다. null(기본)이면 서버가 기본 로더를 만든다.
+     *
+     * @param spec 서버가 정한 것(그대로 {@link PluginJarLoader} 생성자에 넘긴다)
+     * @param file 플러그인 jar(개발 모드에서는 사본이 아닌 원본)
+     */
+    default PluginJarLoader classLoader(PluginDescription description, PluginJarLoader.Spec spec, java.nio.file.Path file) throws java.io.IOException { return null; }
 }
