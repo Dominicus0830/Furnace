@@ -1,8 +1,3 @@
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#id_and_registry_matchVanilla
-org.domi.furnace.server.plugin.CancelResyncE2ETest#blockPlaceCancelKeepsWorldAndResendsHandAndBlock
-org.domi.furnace.server.plugin.CancelResyncE2ETest#chatCancelBroadcastsNothing
-org.domi.furnace.server.plugin.CancelResyncE2ETest#chatRendererBuildsOneUnsignedLinePerViewer
-org.domi.furnace.server.plugin.CancelResyncE2ETest#commandPreprocessCancelRunsNothing
 org.domi.furnace.server.plugin.FieldBackedPacketTest#positionDamageAndEntitySound
 org.domi.furnace.server.plugin.FieldBackedPacketTest#sectionBlocksAndExplosion
 org.domi.furnace.server.plugin.FieldBackedPacketTest#viewAndTickPackets
