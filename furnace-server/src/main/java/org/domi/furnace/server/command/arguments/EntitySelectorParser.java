@@ -5,11 +5,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
+import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.StringReader;
+import org.domi.furnace.server.command.brigadier.Suggestions;
+import org.domi.furnace.server.command.brigadier.SuggestionsBuilder;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.api.text.Text;
@@ -33,6 +39,11 @@ public final class EntitySelectorParser {
     public static final SimpleCommandExceptionType ERROR_LEVEL_NEGATIVE = new SimpleCommandExceptionType(Text.translatable("argument.entity.options.level.negative"));
     public static final SimpleCommandExceptionType ERROR_RANGE_NEGATIVE = new SimpleCommandExceptionType(Text.translatable("argument.entity.options.distance.negative"));
 
+    private static final BiFunction<SuggestionsBuilder, Consumer<SuggestionsBuilder>, CompletableFuture<Suggestions>> SUGGEST_NOTHING = (b, names) -> b.buildFuture();
+    /** 옵션 이름 — 바닐라 등록 순서. */
+    private static final List<String> OPTIONS = List.of("name", "distance", "level", "x", "y", "z", "dx", "dy", "dz", "x_rotation", "y_rotation", "limit",
+            "sort", "gamemode", "team", "type", "tag", "nbt", "scores", "advancements", "predicate");
+
     private final StringReader reader;
     private final boolean allowSelectors;
     private int maxResults;
@@ -48,6 +59,10 @@ public final class EntitySelectorParser {
     private boolean usesSelectors;
     private boolean typeLimitedInversely;
     private boolean limited, sorted, typeLimited, nameSet, gamemodeSet, levelSet, advancementsSet;
+    private boolean nameNotSet, gamemodeNotSet, teamSet, scoresSet, xRotationSet, yRotationSet;
+    /** 읽다 멈춘 자리에서 낼 자동완성(바닐라 suggestions). */
+    private BiFunction<SuggestionsBuilder, Consumer<SuggestionsBuilder>, CompletableFuture<Suggestions>> suggestions = SUGGEST_NOTHING;
+    private int startPosition;
     private final List<Predicate<Rider>> predicates = new ArrayList<>();
     /** 점수판이 필요한 조건(team=·scores=) — 해석할 때 서버 점수판을 받는다. */
     private final List<java.util.function.BiPredicate<org.domi.furnace.server.scores.Scoreboard, Rider>> boardPredicates = new ArrayList<>();
@@ -61,6 +76,8 @@ public final class EntitySelectorParser {
     }
 
     public EntitySelector parse() throws CommandSyntaxException {
+        startPosition = reader.getCursor();
+        suggestions = this::suggestNameOrSelector;
         if (reader.canRead() && reader.peek() == '@') {
             if (!allowSelectors) throw ERROR_SELECTORS_NOT_ALLOWED.createWithContext(reader);
             reader.skip();
@@ -75,6 +92,7 @@ public final class EntitySelectorParser {
     }
 
     private void parseNameOrUUID() throws CommandSyntaxException {
+        if (reader.canRead()) suggestions = this::suggestName;
         int start = reader.getCursor();
         String s = reader.readString();
         try {
@@ -93,6 +111,11 @@ public final class EntitySelectorParser {
 
     private void parseSelector() throws CommandSyntaxException {
         usesSelectors = true;
+        suggestions = (b, names) -> {
+            SuggestionsBuilder at = b.createOffset(b.getStart() - 1);
+            fillSelectorSuggestions(at);
+            return b.add(at).buildFuture();
+        };
         if (!reader.canRead()) throw ERROR_MISSING_SELECTOR_TYPE.createWithContext(reader);
         int start = reader.getCursor();
         char c = reader.read();
@@ -108,6 +131,7 @@ public final class EntitySelectorParser {
                 throw ERROR_UNKNOWN_SELECTOR_TYPE.createWithContext(reader, "@" + c);
             }
         }
+        suggestions = (b, names) -> b.suggest("[").buildFuture();
         if (reader.canRead() && reader.peek() == '[') {
             reader.skip();
             parseOptions();
@@ -115,11 +139,13 @@ public final class EntitySelectorParser {
     }
 
     private void parseOptions() throws CommandSyntaxException {
+        suggestions = (b, names) -> suggestOptionNames(b);
         reader.skipWhitespace();
         while (reader.canRead() && reader.peek() != ']') {
             reader.skipWhitespace();
             int start = reader.getCursor();
             String name = reader.readString();
+            checkOption(name, start);
             reader.skipWhitespace();
             if (!reader.canRead() || reader.peek() != '=') {
                 reader.setCursor(start);
@@ -127,11 +153,14 @@ public final class EntitySelectorParser {
             }
             reader.skip();
             reader.skipWhitespace();
+            suggestions = SUGGEST_NOTHING;
             handleOption(name, start);
             reader.skipWhitespace();
+            suggestions = (b, names) -> b.suggest(",").suggest("]").buildFuture();
             if (reader.canRead()) {
                 if (reader.peek() == ',') {
                     reader.skip();
+                    suggestions = (b, names) -> suggestOptionNames(b);
                     continue;
                 }
                 if (reader.peek() != ']') throw ERROR_EXPECTED_END_OF_OPTIONS.createWithContext(reader);
@@ -139,6 +168,107 @@ public final class EntitySelectorParser {
         }
         if (!reader.canRead()) throw ERROR_EXPECTED_END_OF_OPTIONS.createWithContext(reader);
         reader.skip();
+        suggestions = SUGGEST_NOTHING;
+    }
+
+    /** 바닐라 EntitySelectorOptions.get: 모르는 옵션인지, 지금 쓸 수 있는 옵션인지를 값보다 먼저 본다. */
+    private void checkOption(String name, int start) throws CommandSyntaxException {
+        if (!OPTIONS.contains(name)) {
+            reader.setCursor(start);
+            throw ERROR_UNKNOWN_OPTION.createWithContext(reader, name);
+        }
+        if (!canUse(name)) inapplicable(name, start);
+    }
+
+    private boolean canUse(String name) {
+        return switch (name) {
+            case "name" -> !nameSet;
+            case "distance" -> distance == MinMaxBounds.ANY;
+            case "level" -> !levelSet;
+            case "x" -> x == null;
+            case "y" -> y == null;
+            case "z" -> z == null;
+            case "dx" -> deltaX == null;
+            case "dy" -> deltaY == null;
+            case "dz" -> deltaZ == null;
+            case "x_rotation" -> !xRotationSet;
+            case "y_rotation" -> !yRotationSet;
+            case "limit" -> !currentEntity && !limited;
+            case "sort" -> !currentEntity && !sorted;
+            case "gamemode" -> !gamemodeSet;
+            case "team" -> !teamSet;
+            case "type" -> !typeLimited;
+            case "scores" -> !scoresSet;
+            case "advancements" -> !advancementsSet;
+            default -> true;   // tag·nbt·predicate 는 몇 번이든
+        };
+    }
+
+    // ------------------------------------------------------------------ 자동완성
+
+    /** 바닐라 fillSuggestions: 읽기가 멈춘 자리(성공이면 끝)에서 후보를 낸다. names 는 플레이어 이름을 넣는 쪽. */
+    public CompletableFuture<Suggestions> fillSuggestions(SuggestionsBuilder builder, Consumer<SuggestionsBuilder> names) {
+        return suggestions.apply(builder.createOffset(reader.getCursor()), names);
+    }
+
+    private CompletableFuture<Suggestions> suggestNameOrSelector(SuggestionsBuilder b, Consumer<SuggestionsBuilder> names) {
+        names.accept(b);
+        if (allowSelectors) fillSelectorSuggestions(b);
+        return b.buildFuture();
+    }
+
+    private CompletableFuture<Suggestions> suggestName(SuggestionsBuilder b, Consumer<SuggestionsBuilder> names) {
+        SuggestionsBuilder at = b.createOffset(startPosition);
+        names.accept(at);
+        return b.add(at).buildFuture();
+    }
+
+    private static void fillSelectorSuggestions(SuggestionsBuilder b) {
+        b.suggest("@p", Text.translatable("argument.entity.selector.nearestPlayer"));
+        b.suggest("@a", Text.translatable("argument.entity.selector.allPlayers"));
+        b.suggest("@r", Text.translatable("argument.entity.selector.randomPlayer"));
+        b.suggest("@s", Text.translatable("argument.entity.selector.self"));
+        b.suggest("@e", Text.translatable("argument.entity.selector.allEntities"));
+        b.suggest("@n", Text.translatable("argument.entity.selector.nearestEntity"));
+    }
+
+    /** 바닐라 EntitySelectorOptions.suggestNames: 지금 쓸 수 있고 입력으로 시작하는 옵션. */
+    private CompletableFuture<Suggestions> suggestOptionNames(SuggestionsBuilder b) {
+        for (String o : OPTIONS) {
+            if (canUse(o) && o.startsWith(b.getRemainingLowerCase())) b.suggest(o + "=", Text.translatable("argument.entity.options." + o + ".description"));
+        }
+        return b.buildFuture();
+    }
+
+    private CompletableFuture<Suggestions> suggestGameModes(SuggestionsBuilder b) {
+        String s = b.getRemainingLowerCase();
+        boolean plain = !gamemodeNotSet, inverted = true;
+        if (!s.isEmpty()) {
+            if (s.charAt(0) == '!') {
+                plain = false;
+                s = s.substring(1);
+            } else {
+                inverted = false;
+            }
+        }
+        for (var m : org.domi.furnace.server.world.GameMode.values()) {
+            if (!m.key().startsWith(s)) continue;
+            if (inverted) b.suggest("!" + m.key());
+            if (plain) b.suggest(m.key());
+        }
+        return b.buildFuture();
+    }
+
+    private CompletableFuture<Suggestions> suggestTypes(SuggestionsBuilder b) {
+        var types = EntityTypes.all().stream().map(org.domi.furnace.server.data.ResourceId::parse).toList();
+        var tags = org.domi.furnace.server.entity.EntityTypeTags.names().stream().map(org.domi.furnace.server.data.ResourceId::parse).toList();
+        SharedSuggestions.suggestResource(types, b, "!");
+        SharedSuggestions.suggestResource(tags, b, "!#");
+        if (!typeLimitedInversely) {
+            SharedSuggestions.suggestResource(types, b);
+            SharedSuggestions.suggestResource(tags, b, "#");
+        }
+        return b.buildFuture();
     }
 
     private boolean shouldInvertValue() {
@@ -159,13 +289,13 @@ public final class EntitySelectorParser {
     private void handleOption(String name, int optionStart) throws CommandSyntaxException {
         switch (name) {
             case "name" -> {
-                if (nameSet) inapplicable(name, optionStart);
                 int start = reader.getCursor();
                 boolean invert = shouldInvertValue();
                 String value = reader.readString();
-                if (!invert) nameSet = true;
+                if (nameNotSet && !invert) inapplicable(name, start);
+                if (invert) nameNotSet = true;
+                else nameSet = true;
                 predicates.add(p -> value.equals(p.selectorName()) != invert);
-                if (start < 0) throw new IllegalStateException();
             }
             case "distance" -> {
                 int start = reader.getCursor();
@@ -178,7 +308,6 @@ public final class EntitySelectorParser {
                 worldLimited = true;
             }
             case "level" -> {
-                if (levelSet) inapplicable(name, optionStart);
                 int start = reader.getCursor();
                 MinMaxBounds b = MinMaxBounds.fromReader(reader, true);
                 if (b.min() != null && b.min() < 0 || b.max() != null && b.max() < 0) {
@@ -199,10 +328,11 @@ public final class EntitySelectorParser {
             case "x_rotation", "y_rotation" -> {
                 MinMaxBounds b = MinMaxBounds.fromReaderDegrees(reader);
                 boolean pitch = name.equals("x_rotation");
+                if (pitch) xRotationSet = true;
+                else yRotationSet = true;
                 predicates.add(p -> b.matchesDegrees(pitch ? p.riderXRot() : p.riderYRot()));
             }
             case "limit" -> {
-                if (currentEntity || limited) inapplicable(name, optionStart);
                 int start = reader.getCursor();
                 int limit = reader.readInt();
                 if (limit < 1) {
@@ -213,8 +343,8 @@ public final class EntitySelectorParser {
                 limited = true;
             }
             case "sort" -> {
-                if (currentEntity || sorted) inapplicable(name, optionStart);
                 int start = reader.getCursor();
+                suggestions = (b, names) -> SharedSuggestions.suggest(List.of("nearest", "furthest", "random", "arbitrary"), b);
                 String s = reader.readUnquotedString();
                 order = switch (s) {
                     case "nearest" -> EntitySelector.Order.NEAREST;
@@ -229,9 +359,10 @@ public final class EntitySelectorParser {
                 sorted = true;
             }
             case "gamemode" -> {
-                if (gamemodeSet) inapplicable(name, optionStart);
+                suggestions = (b, names) -> suggestGameModes(b);
                 int start = reader.getCursor();
                 boolean invert = shouldInvertValue();
+                if (gamemodeNotSet && !invert) inapplicable(name, start);
                 String s = reader.readUnquotedString();
                 org.domi.furnace.server.world.GameMode mode = null;
                 for (var m : org.domi.furnace.server.world.GameMode.values()) if (m.key().equals(s)) mode = m;
@@ -240,12 +371,13 @@ public final class EntitySelectorParser {
                     throw ERROR_GAME_MODE_INVALID.createWithContext(reader, s);
                 }
                 includesEntities = false;
-                if (!invert) gamemodeSet = true;
+                if (invert) gamemodeNotSet = true;
+                else gamemodeSet = true;
                 org.domi.furnace.server.world.GameMode target = mode;
                 predicates.add(p -> p instanceof Player pl && pl.gameMode() == target != invert);
             }
             case "type" -> {
-                if (typeLimited) inapplicable(name, optionStart);
+                suggestions = (b, names) -> suggestTypes(b);
                 int start = reader.getCursor();
                 boolean invert = shouldInvertValue();
                 if (typeLimitedInversely && !invert) inapplicable(name, start);   // 바닐라: type=!x 다음 양성 type 은 거절
@@ -287,6 +419,7 @@ public final class EntitySelectorParser {
             case "team" -> {
                 boolean invert = shouldInvertValue();
                 String v = reader.readUnquotedString();
+                if (!invert) teamSet = true;
                 // 바닐라: 살아 있는 엔티티만, 팀 이름(팀 없으면 "")이 같은가
                 boardPredicates.add((board, p) -> {
                     if (!(p instanceof Player) && !(p instanceof org.domi.furnace.server.entity.LivingEntity)) return false;
@@ -309,6 +442,7 @@ public final class EntitySelectorParser {
                     if (reader.canRead() && reader.peek() == ',') reader.skip();
                 }
                 reader.expect('}');
+                scoresSet = true;
                 if (!scores.isEmpty()) {
                     boardPredicates.add((board, p) -> {
                         var holder = org.domi.furnace.server.scores.ScoreHolder.forNameOnly(org.domi.furnace.server.scores.ScoreHolder.nameOf(p));
@@ -337,7 +471,6 @@ public final class EntitySelectorParser {
                 });
             }
             case "advancements" -> {
-                if (advancementsSet) inapplicable(name, optionStart);
                 java.util.Map<org.domi.furnace.server.data.ResourceId, Predicate<org.domi.furnace.server.advancement.AdvancementProgress>> map = new java.util.HashMap<>();
                 reader.expect('{');
                 reader.skipWhitespace();

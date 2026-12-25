@@ -5,8 +5,8 @@ import com.mojang.serialization.Dynamic;
 /**
  * 데이터 고치기(Mojang 이름 shim, N2b-6). 바닐라는 모든 옛 판 스키마를 담은 DataFixerUpper 를 주지만, Furnace 호환 계층에는 그 스키마가 없다.
  * {@link #getDataFixer()} 는 서버의 데이터 픽서({@code Furnace.dataFixer()}, 1452 부터는 구조물 템플릿 읽기와 같은 고침 표, 그 앞은 옛 월드 변환기)로 블록 상태·블록 이름·아이템 이름·
- * 아이템 칸·블록 엔티티·엔티티를 서버 판(3955)까지 올린다(T-199 — FAWE 의 옛 이름표 {@code LegacyMapper} 가 1631 → 3955 로 올리는 것이 이 길이다). 다른 종류, 목표 판이 3955 가 아닌 호출, 서버 판 밖
- * (99 미만)의 옛 판은 올리지 않고 값을 그대로 돌려주며 처음 한 번 경고한다. 같은 판(3955) 데이터는 바닐라와 결과가 같다.
+ * 아이템 칸·블록 엔티티·엔티티를 서버 판까지 올린다(T-199 — FAWE 의 옛 이름표 {@code LegacyMapper} 가 1631 → 서버 판으로 올리는 것이 이 길이다). 다른 종류, 목표 판이 서버 판이 아닌 호출, 서버 판 밖
+ * (99 미만)의 옛 판은 올리지 않고 값을 그대로 돌려주며 처음 한 번 경고한다. 같은 판 데이터는 바닐라와 결과가 같다.
  */
 public class DataFixers {
 
@@ -21,7 +21,7 @@ public class DataFixers {
         private Lib() {}
 
         private static volatile boolean warned;
-        private static final int DATA_1_21 = 3953, DATA_1_21_1 = 3955;
+        private static final int DATA_1_21 = 3953, DATA_1_21_1 = 3955, DATA_1_21_2 = 4080, DATA_1_21_3 = 4082;
 
         /** 서버 데이터 픽서로 올린 값. 다루지 않는 종류·값(NBT 태그가 아니거나 서버 판 밖)이면 null. */
         @SuppressWarnings("unchecked")
@@ -33,9 +33,11 @@ public class DataFixers {
             } catch (UnsupportedOperationException | IllegalStateException e) {
                 return null;
             }
-            // 서버는 자기 판(3955)까지만 올린다 — 다른 목표 판으로 부른 것은 3955 로 올리면 틀린 값이라 그대로 둔다
-            // 1.21(3953)과 1.21.1(3955) 사이에는 고침이 없어, 1.21 을 목표로 부른 것(NBT-API)은 같은 결과다
-            boolean target = newVersion == fixer.currentVersion() || newVersion == DATA_1_21 && fixer.currentVersion() == DATA_1_21_1;
+            // 서버는 자기 판까지만 올린다 — 다른 목표 판으로 부른 것은 서버 판으로 올리면 틀린 값이라 그대로 둔다
+            // 1.21(3953)과 1.21.1(3955) 사이에는 고침이 없어, 1.21 을 목표로 부른 것(NBT-API)은 같은 결과다.
+            // 1.21.2(4080)와 1.21.3(4082) 사이의 고침은 연어의 크기 칸 하나(4081)뿐이고, 그 칸이 없는 옛 연어는 어차피 보통 크기다
+            boolean target = newVersion == fixer.currentVersion() || newVersion == DATA_1_21 && fixer.currentVersion() == DATA_1_21_1
+                    || newVersion == DATA_1_21_2 && fixer.currentVersion() == DATA_1_21_3;
             if (!target || !fixer.supports(version)) return null;
             net.minecraft.nbt.Tag out;
             switch (type) {

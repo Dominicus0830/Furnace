@@ -467,6 +467,9 @@ class NmsFaweSurfaceTest {
         var in = new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:grass"));
         assertSame(in, fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, 2000));
         assertSame(in, fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, 4000));
-        assertEquals("minecraft:short_grass", ((net.minecraft.nbt.StringTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, 3955).getValue()).getAsString());
+        assertEquals("minecraft:short_grass", ((net.minecraft.nbt.StringTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, org.domi.furnace.api.GameVersion.DATA_VERSION).getValue()).getAsString());
+        // 같은 데이터 꼴을 쓰는 바로 앞 판(1.21 = 3953, 1.21.2 = 4080)을 목표로 부르는 플러그인이 있다(NBT-API) — 결과가 같으니 올린다
+        int sameFormat = org.domi.furnace.api.GameVersion.DATA_VERSION >= 4080 ? 4080 : 3953;
+        assertEquals("minecraft:short_grass", ((net.minecraft.nbt.StringTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, sameFormat).getValue()).getAsString());
     }
 }
