@@ -145,7 +145,7 @@ class GenericComplexPacketTest {
                         s("base_cost_a", new ItemStack("minecraft:emerald", 64), "result", new ItemStack("minecraft:bread", 6), "cost_b", Optional.empty(), "out_of_stock", true,
                                 "uses", 12, "max_uses", 12, "xp", 0, "special_price_diff", 0, "price_multiplier", 0.2f, "demand", 0)),
                         "villager_level", 3, "villager_xp", 120, "show_progress", true, "can_restock", false),
-                "0502a606030002c60602000508000248690110019d070202050800024869011000000000010000000c00000005fffffffe3d4ccccd00000003a606400006d706000000010000000c0000000c00000000000000003e4ccccd0000000003780100");
+                "0502bc06030002dc060200050800024869011001b5070202050800024869011000000000010000000c00000005fffffffe3d4ccccd00000003bc06400006ed06000000010000000c0000000c00000000000000003e4ccccd0000000003780100");   // 바닐라 1.21.3 jar 가 쓴 바이트
         // 플레이어 채팅 — 바닐라 jar 가 쓴 프레임(서명·마지막 확인 목록·부분 거름 / 서명 없음·채팅 종류 대상 이름)을 읽고 그대로 다시 쓴다.
         UUID u = new UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
         var chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);
