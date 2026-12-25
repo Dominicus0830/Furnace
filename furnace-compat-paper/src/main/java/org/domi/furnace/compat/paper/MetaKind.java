@@ -136,6 +136,12 @@ public enum MetaKind {
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:tropical_fish_bucket"); }
     },
 
+    /** 갑옷 거치대: 놓을 거치대의 상태(Paper ARMOR_STAND). */
+    ARMOR_STAND("ARMOR_STAND", Set.of()) {
+        @Override
+        boolean appliesTo(String itemType) { return itemType.equals("minecraft:armor_stand"); }
+    },
+
     /** 아홀로틀 양동이: 변종(Paper AXOLOTL_BUCKET). */
     AXOLOTL_BUCKET("AXOLOTL_BUCKET", Set.of()) {
         @Override
