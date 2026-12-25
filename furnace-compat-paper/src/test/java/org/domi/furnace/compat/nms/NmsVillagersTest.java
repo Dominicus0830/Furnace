@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -126,7 +127,7 @@ class NmsVillagersTest {
                 d.setProfession(custom), "test")).profession(), "등록되지 않은 직업은 바닐라처럼 기본값");
 
         // 월드 밖 주민의 칸: 바닐라 생성자처럼 plains·무직·1
-        var v = EntityType.VILLAGER.create(level);
+        var v = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
         var slot = new EntityDataAccessor<VillagerData>(Villager.DATA_VILLAGER_DATA, EntityDataSerializers.VILLAGER_DATA);
         VillagerData now = v.getEntityData().get(slot);
         assertSame(VillagerType.PLAINS, now.getType());

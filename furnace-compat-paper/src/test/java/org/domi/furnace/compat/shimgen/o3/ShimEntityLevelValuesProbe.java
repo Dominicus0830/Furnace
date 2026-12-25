@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -97,7 +98,7 @@ public final class ShimEntityLevelValuesProbe {
     }
 
     private static LivingEntity spawn(EntityType<?> type) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
         level.addFreshEntity(m, SpawnReason.CUSTOM);
         return (LivingEntity) m;

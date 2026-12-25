@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -138,7 +139,7 @@ class NmsSpawnRecipeEventFactoryTest {
 
         cancel = true;
         ItemEntity removed = dropped(1.5);
-        ItemEntity detached = (ItemEntity) EntityType.ITEM.create(level);
+        ItemEntity detached = (ItemEntity) EntityType.ITEM.create(level, EntitySpawnReason.COMMAND);
         detached.setPos(new Vec3(at.x() + 0.5, at.y() + 1, at.z() + 1.5));
         server.onRegion(at, () -> { CraftEventFactory.handleBlockDropItemEvent(block, state, player, List.of(removed, detached)); return null; });
         assertFalse(server.onRegion(at, () -> removed.getBukkitEntity().isValid()), "막으면 월드에 있던 것은 지운다");

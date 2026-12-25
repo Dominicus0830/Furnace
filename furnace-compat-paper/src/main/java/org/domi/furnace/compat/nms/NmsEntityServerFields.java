@@ -54,9 +54,9 @@ public final class NmsEntityServerFields {
     public static void allayJukeboxPos(net.minecraft.world.entity.animal.allay.Allay self, net.minecraft.core.BlockPos value) { NmsEntityFields.setNamedBlockPos(self, "Allay#jukeboxPos", value); }
 
     // Boat
-    public static boolean boatIsAboveBubbleColumn(net.minecraft.world.entity.vehicle.Boat self) { return (Boolean) NmsEntityFields.named(self, "Boat#isAboveBubbleColumn"); }
+    public static boolean boatIsAboveBubbleColumn(net.minecraft.world.entity.vehicle.AbstractBoat self) { return (Boolean) NmsEntityFields.named(self, "Boat#isAboveBubbleColumn"); }
 
-    public static void boatIsAboveBubbleColumn(net.minecraft.world.entity.vehicle.Boat self, boolean value) { NmsEntityFields.setNamed(self, "Boat#isAboveBubbleColumn", value); }
+    public static void boatIsAboveBubbleColumn(net.minecraft.world.entity.vehicle.AbstractBoat self, boolean value) { NmsEntityFields.setNamed(self, "Boat#isAboveBubbleColumn", value); }
 
     // EvokerFangs
     public static net.minecraft.world.entity.LivingEntity evokerFangsOwner(net.minecraft.world.entity.projectile.EvokerFangs self) { return NmsEntityFields.namedEntity(self, "EvokerFangs#owner", net.minecraft.world.entity.LivingEntity.class); }
@@ -331,9 +331,9 @@ public final class NmsEntityServerFields {
     public static void abstractMinecartContainerMaxStack(net.minecraft.world.entity.vehicle.AbstractMinecartContainer self, int value) { NmsEntityFields.setNamed(self, "AbstractMinecartContainer#maxStack", value); }
 
     // ChestBoat
-    public static int chestBoatMaxStack(net.minecraft.world.entity.vehicle.ChestBoat self) { return (Integer) NmsEntityFields.named(self, "ChestBoat#maxStack"); }
+    public static int chestBoatMaxStack(net.minecraft.world.entity.vehicle.AbstractChestBoat self) { return (Integer) NmsEntityFields.named(self, "ChestBoat#maxStack"); }
 
-    public static void chestBoatMaxStack(net.minecraft.world.entity.vehicle.ChestBoat self, int value) { NmsEntityFields.setNamed(self, "ChestBoat#maxStack", value); }
+    public static void chestBoatMaxStack(net.minecraft.world.entity.vehicle.AbstractChestBoat self, int value) { NmsEntityFields.setNamed(self, "ChestBoat#maxStack", value); }
 
     // Sheep
     public static int sheepEatAnimationTick(net.minecraft.world.entity.animal.Sheep self) { return (Integer) NmsEntityFields.named(self, "Sheep#eatAnimationTick"); }

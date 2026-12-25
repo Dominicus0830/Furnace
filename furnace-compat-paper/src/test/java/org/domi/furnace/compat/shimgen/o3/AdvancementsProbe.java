@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -165,7 +166,7 @@ public final class AdvancementsProbe {
             var loc = tp.player().location();
             BlockPos at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             ServerLevel level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
-            var cow = (net.minecraft.world.entity.animal.Animal) EntityType.COW.create(level);
+            var cow = (net.minecraft.world.entity.animal.Animal) EntityType.COW.create(level, EntitySpawnReason.COMMAND);
             cow.setPos(new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5));
             var apiAt = new org.domi.furnace.api.world.BlockPos(at.getX(), at.getY(), at.getZ());
             // 바닐라 /advancement 명령(상수마다 몸통이 있는 열거형 Action.GRANT·REVOKE 가 실제로 일한다, 2026-12-22)
@@ -266,7 +267,7 @@ public final class AdvancementsProbe {
         check(out, "bannerMarkers", java.util.Set.of("banner-" + banner.getX() + "," + banner.getY() + "," + banner.getZ()), ((java.util.Map<?, ?>) markers).keySet());
 
         // LagFixer: 상자 수레 getItem·setItem(전리품 다시 채우기 기록을 거친다)
-        var cart = (net.minecraft.world.Container) EntityType.CHEST_MINECART.create(level);
+        var cart = (net.minecraft.world.Container) EntityType.CHEST_MINECART.create(level, EntitySpawnReason.COMMAND);
         ((net.minecraft.world.entity.Entity) cart).setPos(new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5));
         level.addFreshEntity((net.minecraft.world.entity.Entity) cart, SpawnReason.CUSTOM);
         cart.setItem(0, item("minecraft:apple"));

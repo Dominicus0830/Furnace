@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -44,7 +45,7 @@ public final class ShimEntityCommonProbe {
     private ShimEntityCommonProbe() {}
 
     private static Entity make(EntityType<?> type) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
         return m;
     }

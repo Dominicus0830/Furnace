@@ -4,49 +4,60 @@ import org.domi.furnace.compat.nms.NmsRegistryHolders
 import org.domi.furnace.compat.nms.NmsEntityTypeFields
 
 class net.minecraft.world.entity.EntityType
-  PLAYER = @hand
+  ACACIA_BOAT = @hand
+  ACACIA_CHEST_BOAT = @hand
   ALLAY = @hand
   AREA_EFFECT_CLOUD = @hand
   ARMADILLO = @hand
   ARMOR_STAND = @hand
   ARROW = @hand
   AXOLOTL = @hand
+  BAMBOO_CHEST_RAFT = @hand
+  BAMBOO_RAFT = @hand
   BAT = @hand
   BEE = @hand
+  BIRCH_BOAT = @hand
+  BIRCH_CHEST_BOAT = @hand
   BLAZE = @hand
   BLOCK_DISPLAY = @hand
-# TODO(1.21.3 shim)   BOAT = @hand
   BOGGED = @hand
   BREEZE = @hand
   BREEZE_WIND_CHARGE = @hand
   CAMEL = @hand
   CAT = @hand
   CAVE_SPIDER = @hand
-# TODO(1.21.3 shim)   CHEST_BOAT = @hand
+  CHERRY_BOAT = @hand
+  CHERRY_CHEST_BOAT = @hand
   CHEST_MINECART = @hand
   CHICKEN = @hand
   COD = @hand
   COMMAND_BLOCK_MINECART = @hand
   COW = @hand
+  CREAKING = @hand
+  CREAKING_TRANSIENT = @hand
   CREEPER = @hand
+  DARK_OAK_BOAT = @hand
+  DARK_OAK_CHEST_BOAT = @hand
   DOLPHIN = @hand
   DONKEY = @hand
   DRAGON_FIREBALL = @hand
   DROWNED = @hand
   EGG = @hand
   ELDER_GUARDIAN = @hand
-  END_CRYSTAL = @hand
-  ENDER_DRAGON = @hand
-  ENDER_PEARL = @hand
   ENDERMAN = @hand
   ENDERMITE = @hand
+  ENDER_DRAGON = @hand
+  ENDER_PEARL = @hand
+  END_CRYSTAL = @hand
   EVOKER = @hand
   EVOKER_FANGS = @hand
   EXPERIENCE_BOTTLE = @hand
   EXPERIENCE_ORB = @hand
   EYE_OF_ENDER = @hand
   FALLING_BLOCK = @hand
+  FIREBALL = @hand
   FIREWORK_ROCKET = @hand
+  FISHING_BOBBER = @hand
   FOX = @hand
   FROG = @hand
   FURNACE_MINECART = @hand
@@ -66,19 +77,26 @@ class net.minecraft.world.entity.EntityType
   ITEM = @hand
   ITEM_DISPLAY = @hand
   ITEM_FRAME = @hand
-  OMINOUS_ITEM_SPAWNER = @hand
-  FIREBALL = @hand
+  JUNGLE_BOAT = @hand
+  JUNGLE_CHEST_BOAT = @hand
   LEASH_KNOT = @hand
   LIGHTNING_BOLT = @hand
   LLAMA = @hand
   LLAMA_SPIT = @hand
   MAGMA_CUBE = @hand
+  MANGROVE_BOAT = @hand
+  MANGROVE_CHEST_BOAT = @hand
   MARKER = @hand
   MINECART = @hand
   MOOSHROOM = @hand
   MULE = @hand
+  OAK_BOAT = @hand
+  OAK_CHEST_BOAT = @hand
   OCELOT = @hand
+  OMINOUS_ITEM_SPAWNER = @hand
   PAINTING = @hand
+  PALE_OAK_BOAT = @hand
+  PALE_OAK_CHEST_BOAT = @hand
   PANDA = @hand
   PARROT = @hand
   PHANTOM = @hand
@@ -86,6 +104,7 @@ class net.minecraft.world.entity.EntityType
   PIGLIN = @hand
   PIGLIN_BRUTE = @hand
   PILLAGER = @hand
+  PLAYER = @hand
   POLAR_BEAR = @hand
   POTION = @hand
   PUFFERFISH = @hand
@@ -101,11 +120,13 @@ class net.minecraft.world.entity.EntityType
   SLIME = @hand
   SMALL_FIREBALL = @hand
   SNIFFER = @hand
-  SNOW_GOLEM = @hand
   SNOWBALL = @hand
+  SNOW_GOLEM = @hand
   SPAWNER_MINECART = @hand
   SPECTRAL_ARROW = @hand
   SPIDER = @hand
+  SPRUCE_BOAT = @hand
+  SPRUCE_CHEST_BOAT = @hand
   SQUID = @hand
   STRAY = @hand
   STRIDER = @hand
@@ -133,14 +154,13 @@ class net.minecraft.world.entity.EntityType
   ZOMBIE_HORSE = @hand
   ZOMBIE_VILLAGER = @hand
   ZOMBIFIED_PIGLIN = @hand
-  FISHING_BOBBER = @hand
   canSerialize -> @hand pure
   byString -> @hand pure
   by -> @hand pure
-# TODO(1.21.3 shim)   create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;) -> @hand read=any
+  create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;) -> @hand read=any
   loadEntityRecursive -> @hand read=any
   getKey -> @hand pure
-# TODO(1.21.3 shim)   create(Lnet/minecraft/world/level/Level;) -> @hand read=any
+  create(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;) -> @hand read=any
   is(Lnet/minecraft/tags/TagKey;) -> @hand read=any
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.entityType pure   # 바닐라 등록 손잡이 — ENTITY_TYPE 레지스트리의 같은 이름
   # 바닐라 생성자 고정 값 — 서버 종류 표(바닐라 jar 추출). Paper 몸통(getDimensions·getWidth·getSpawnAABB·isBlockDangerous 등)이 이 값을 읽는다

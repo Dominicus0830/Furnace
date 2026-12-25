@@ -143,7 +143,7 @@ public final class ExplosionBridgeProbe {
 
             // 6. 옵션 있는 입자(먼지)·직접 정의 소리(고정 범위): 바닐라 코덱대로 폭발 패킷에 실린다
             tp.clearReceived();
-            var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.0F, 0.0F), 2.0F);
+            var dust = new net.minecraft.core.particles.DustParticleOptions(0xFF0000, 2.0F);
             var direct = net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(
                     net.minecraft.resources.ResourceLocation.parse("myplugin:boom"), 32.0F));
             on(() -> level.explode0(null, null, null, loc.x() + 3.5, loc.y() + 0.5, loc.z(), 1.0F, false,

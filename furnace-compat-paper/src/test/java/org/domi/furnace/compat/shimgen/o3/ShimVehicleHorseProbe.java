@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -32,7 +33,7 @@ public final class ShimVehicleHorseProbe {
     private ShimVehicleHorseProbe() {}
 
     private static Entity make(EntityType<?> type) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
         return m;
     }
@@ -48,7 +49,7 @@ public final class ShimVehicleHorseProbe {
             fw.scheduler(new org.domi.furnace.api.world.BlockPos(0, 100, 0)).submit(() -> {
                 container(out, "chest minecart", EntityType.CHEST_MINECART, "AbstractMinecartContainer", 27);
                 container(out, "hopper minecart", EntityType.HOPPER_MINECART, "AbstractMinecartContainer", 5);
-                container(out, "chest boat", EntityType.CHEST_BOAT, "ChestBoat", 27);
+                container(out, "chest boat", EntityType.OAK_CHEST_BOAT, "AbstractChestBoat", 27);
                 boat(out);
                 horse(out);
                 return null;
@@ -103,7 +104,7 @@ public final class ShimVehicleHorseProbe {
     }
 
     private static void boat(List<String> out) {
-        Entity b = make(EntityType.BOAT);
+        Entity b = make(EntityType.OAK_BOAT);
         level.addFreshEntity(b, SpawnReason.CUSTOM);
         float[] paddles = (float[]) get(b, "Boat$paddlePositions");
         check(out, "paddles", true, paddles.length == 2 && paddles == get(b, "Boat$paddlePositions"));

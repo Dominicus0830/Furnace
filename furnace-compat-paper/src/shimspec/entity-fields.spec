@@ -112,35 +112,35 @@ class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.N
   underWaterTicks:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   persistentAngerTarget:Ljava/util/UUID; => server read=owner write
-class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# TODO(1.21.3 shim)   landFriction:F => server read=owner write
-# TODO(1.21.3 shim)   deltaRotation:F => server read=owner write
-# TODO(1.21.3 shim)   invFriction:F => server read=owner write
-# TODO(1.21.3 shim)   lastYd:D => server read=owner write
-# TODO(1.21.3 shim)   outOfControlTicks:F => server read=owner write
-# TODO(1.21.3 shim)   waterLevel:D => server read=owner write
+class net.minecraft.world.entity.vehicle.AbstractBoat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  landFriction:F => server=Boat read=owner write
+  deltaRotation:F => server=Boat read=owner write
+  invFriction:F => server=Boat read=owner write
+  lastYd:D => server=Boat read=owner write
+  outOfControlTicks:F => server=Boat read=owner write
+  waterLevel:D => server=Boat read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
-# TODO(1.21.3 shim)   bubbleColumnDirectionIsDown:Z => server read=owner write
+  bubbleColumnDirectionIsDown:Z => server=Boat read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
-# TODO(1.21.3 shim)   leashData:Lnet/minecraft/world/entity/Leashable$LeashData; => org.domi.furnace.compat.nms.NmsLeashes.data read=owner write
-# TODO(1.21.3 shim)   oldStatus:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
-# TODO(1.21.3 shim)   status:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
-# TODO(1.21.3 shim)   lerpSteps:I => client
-# TODO(1.21.3 shim)   lerpX:D => client
-# TODO(1.21.3 shim)   lerpY:D => client
-# TODO(1.21.3 shim)   lerpZ:D => client
-# TODO(1.21.3 shim)   lerpYRot:D => client
-# TODO(1.21.3 shim)   lerpXRot:D => client
-# TODO(1.21.3 shim)   inputLeft:Z => client
-# TODO(1.21.3 shim)   inputRight:Z => client
-# TODO(1.21.3 shim)   inputUp:Z => client
-# TODO(1.21.3 shim)   inputDown:Z => client
+  leashData:Lnet/minecraft/world/entity/Leashable$LeashData; => org.domi.furnace.compat.nms.NmsLeashes.data read=owner write
+  oldStatus:Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status; => server=Boat read=owner write
+  status:Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status; => server=Boat read=owner write
+  lerpSteps:I => client
+  lerpX:D => client
+  lerpY:D => client
+  lerpZ:D => client
+  lerpYRot:D => client
+  lerpXRot:D => client
+  inputLeft:Z => client
+  inputRight:Z => client
+  inputUp:Z => client
+  inputDown:Z => client
   # 노 돌아간 각도(서버 배열 그대로 — 바닐라 final, 2026-12-22)
-# TODO(1.21.3 shim)   paddlePositions => org.domi.furnace.compat.nms.NmsEntityFields.boatPaddlePositions read=owner
-# TODO(1.21.3 shim)   bubbleMultiplier:F => client
-# TODO(1.21.3 shim)   bubbleAngle:F => client
-# TODO(1.21.3 shim)   bubbleAngleO:F => client
-# TODO(1.21.3 shim)   isAboveBubbleColumn => org.domi.furnace.compat.nms.NmsEntityServerFields.boatIsAboveBubbleColumn read=owner write
+  paddlePositions => org.domi.furnace.compat.nms.NmsEntityFields.boatPaddlePositions read=owner
+  bubbleMultiplier:F => client
+  bubbleAngle:F => client
+  bubbleAngleO:F => client
+  isAboveBubbleColumn => org.domi.furnace.compat.nms.NmsEntityServerFields.boatIsAboveBubbleColumn read=owner write
 class net.minecraft.world.entity.projectile.EvokerFangs  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   warmupDelayTicks:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -655,7 +655,7 @@ class net.minecraft.world.entity.Leashable
 ref net.minecraft.world.entity.Leashable$LeashData
   leashHolder:Lnet/minecraft/world/entity/Entity; => bound port write
   delayedLeashInfo:Lcom/mojang/datafixers/util/Either; => bound port write
-# TODO(1.21.3 shim) ref net.minecraft.world.entity.vehicle.Boat$Status
+ref net.minecraft.world.entity.vehicle.AbstractBoat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   teleport -> org.domi.furnace.compat.nms.NmsEntityOps.teleport write
   owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write

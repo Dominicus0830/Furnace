@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -98,7 +99,7 @@ public final class ShimEntityKindFieldsProbe {
     }
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
@@ -207,7 +208,7 @@ public final class ShimEntityKindFieldsProbe {
             set(llama, "Llama$caravanHead", head);
             check(out, "caravan head", true, get(llama, "Llama$caravanHead") == head);
             check(out, "in caravan", true, call(llama, "inCaravan"));
-            Entity outside = EntityType.LLAMA.create(level);
+            Entity outside = EntityType.LLAMA.create(level, EntitySpawnReason.COMMAND);
             check(out, "an entity outside the world is refused", "UnsupportedNmsCall", thrown(() -> set(llama, "Llama$caravanHead", outside)));
             set(llama, "Llama$caravanHead", null);
             check(out, "left caravan", false, call(llama, "inCaravan"));
@@ -312,7 +313,7 @@ public final class ShimEntityKindFieldsProbe {
             check(out, "no leader", null, raid.getLeader(1));
             call(raid, "removeFromRaid", pillager, true);
             check(out, "raiders left", 0, raid.getTotalRaidersAlive());
-            Entity outside = EntityType.PILLAGER.create(level);
+            Entity outside = EntityType.PILLAGER.create(level, EntitySpawnReason.COMMAND);
             check(out, "a raider outside the world is refused", "UnsupportedNmsCall", thrown(() -> call(raid, "addWaveMob", 1, outside, true)));
             BlockPos moved = center.offset(3, 0, 0);
             call(raid, "setCenter", moved);

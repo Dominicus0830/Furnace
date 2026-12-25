@@ -7,10 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -137,10 +138,10 @@ class PortBridgeValueKindsTest {
         assertNull(Peers.soundOf(null, "t"));
         // 등록 안 된 이름은 범위 고정 없는 새 소리
         assertEquals("plugin:custom", Peers.soundOf("plugin:custom", "t").getLocation().toString());
-        // 블록 소리: 수상한 모래의 솔질 소리 = 서버 블록 정의 값
+        // 블록 소리: 수상한 모래의 솔질 소리 = 서버 블록 정의 값(1.21.3 바닐라는 다 솔질한 소리에도 같은 소리를 넣는다)
         BlockState sand = named("minecraft:suspicious_sand");
         assertEquals("item.brush.brushing.sand", BlockPorts.BrushableBlock$getBrushSound(sand.getBlock()).getLocation().getPath());
-        assertEquals("item.brush.brushing.sand.complete", BlockPorts.BrushableBlock$getBrushCompletedSound(sand.getBlock()).getLocation().getPath());
+        assertEquals("item.brush.brushing.sand", BlockPorts.BrushableBlock$getBrushCompletedSound(sand.getBlock()).getLocation().getPath());
         // 글: 상자 이름(사용자 이름 없음) = 서버 번역 키, 왕복
         BlockPos p = new BlockPos(at.x(), at.y() + 2, at.z());
         on(() -> level.setBlock(p, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2 | 16));
@@ -153,7 +154,7 @@ class PortBridgeValueKindsTest {
     }
 
     Entity spawn(EntityType<?> type) {
-        Entity e = type.create(level);
+        Entity e = type.create(level, EntitySpawnReason.COMMAND);
         e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         server.tick(1);
@@ -300,15 +301,15 @@ class PortBridgeValueKindsTest {
         assertNull(Peers.dirOf(-1));
         assertEquals(org.domi.furnace.server.block.Dir.EAST, Peers.dir(Direction.EAST, "t"));
         // enum: 이름으로 건너 양쪽 valueOf
-        for (InteractionResult r : InteractionResult.values()) {
-            String n = Peers.enumName(r, InteractionResult.class, "t");
-            var s = PortKinds.enumValue(org.domi.furnace.server.block.InteractionResult.class, n, "t");
-            assertSame(r, Peers.enumOf(InteractionResult.class, PortKinds.enumName(s), "t"));
+        for (DyeColor r : DyeColor.values()) {
+            String n = Peers.enumName(r, DyeColor.class, "t");
+            var s = PortKinds.enumValue(org.domi.furnace.server.entity.DyeColor.class, n, "t");
+            assertSame(r, Peers.enumOf(DyeColor.class, PortKinds.enumName(s), "t"));
         }
-        assertNull(Peers.enumName(null, InteractionResult.class, "t"));
-        assertNull(PortKinds.enumValue(org.domi.furnace.server.block.InteractionResult.class, null, "t"));
-        assertThrows(PortRefused.class, () -> PortKinds.enumValue(org.domi.furnace.server.block.InteractionResult.class, "NOPE", "t"));
-        assertThrows(UnsupportedNmsCall.class, () -> Peers.enumName(Direction.UP, InteractionResult.class, "t"));
+        assertNull(Peers.enumName(null, DyeColor.class, "t"));
+        assertNull(PortKinds.enumValue(org.domi.furnace.server.entity.DyeColor.class, null, "t"));
+        assertThrows(PortRefused.class, () -> PortKinds.enumValue(org.domi.furnace.server.entity.DyeColor.class, "NOPE", "t"));
+        assertThrows(UnsupportedNmsCall.class, () -> Peers.enumName(Direction.UP, DyeColor.class, "t"));
         // vec3: 성분 그대로, 서버 인자는 새 배열
         Vec3 v = new Vec3(1.25, -64.5, 3e7);
         double[] arr = PortKinds.vec3(Peers.vec3(v, "t"));

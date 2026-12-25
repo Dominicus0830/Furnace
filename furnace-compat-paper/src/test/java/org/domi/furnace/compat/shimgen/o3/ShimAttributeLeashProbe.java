@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -121,7 +122,7 @@ public final class ShimAttributeLeashProbe {
     }
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
-        Entity m = type.create(level);
+        Entity m = type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
@@ -272,7 +273,7 @@ public final class ShimAttributeLeashProbe {
 
     private static void leash(List<String> out, ServerPlayer sp) {
         var pig = spawn(EntityType.PIG, 1.5, 0.5);
-        var boat = spawn(EntityType.BOAT, 1.5, 2.5);
+        var boat = spawn(EntityType.OAK_BOAT, 1.5, 2.5);
         var made = make(EntityType.SHEEP, 1.5, 1.5);
         call(made, "setLeashedTo", sp, true);
         check(out, "holder outside the world", sp, call(made, "getLeashHolder"));

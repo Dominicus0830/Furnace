@@ -4,6 +4,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -73,7 +74,7 @@ public final class EntityCtorProbe {
         }
 
         // 2) ThrownEgg(Level, LivingEntity) — 쏜 자리(눈높이 −0.1)와 주인이 Paper 몸통대로 들어간다. 쏜 이는 아직 월드 밖의 좀비
-        Entity shooter = EntityType.ZOMBIE.create(level);
+        Entity shooter = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         shooter.moveTo(x, y, z, 0.0F, 0.0F);
         Entity egg = (Entity) construct(out, l, "net.minecraft.world.entity.projectile.ThrownEgg",
                 new Class<?>[] {Level.class, Class.forName("net.minecraft.world.entity.LivingEntity", false, l)}, level, shooter);
@@ -162,7 +163,7 @@ public final class EntityCtorProbe {
         }
 
         // 7) FireworkRocketEntity(Level, ItemStack, LivingEntity) — 플레이어 아닌 생물에도 붙는다(Paper). 넣으면 붙은 좀비를 Bukkit 이 보고, 틱마다 그 자리로 간다
-        Entity zombie = EntityType.ZOMBIE.create(level);
+        Entity zombie = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         zombie.moveTo(x + 1.0, y, z, 0.0F, 0.0F);
         on(() -> level.addFreshEntity(zombie, SpawnReason.CUSTOM));
         Entity attached = (Entity) construct(out, l, "net.minecraft.world.entity.projectile.FireworkRocketEntity",

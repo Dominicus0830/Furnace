@@ -894,7 +894,7 @@ public final class NmsEntityFields {
     }
 
     /** 배의 두 노가 돌아간 각도(서버 배열). */
-    public static float[] boatPaddlePositions(net.minecraft.world.entity.vehicle.Boat self) { return (float[]) self.furnaceArrayField("Boat#paddlePositions", "Boat#paddlePositions"); }
+    public static float[] boatPaddlePositions(net.minecraft.world.entity.vehicle.AbstractBoat self) { return (float[]) self.furnaceArrayField("Boat#paddlePositions", "Boat#paddlePositions"); }
 
     public static float[] witherBossXRotHeads(net.minecraft.world.entity.boss.wither.WitherBoss self) { return (float[]) self.furnaceArrayField("WitherBoss#xRotHeads", "WitherBoss#xRotHeads"); }
 

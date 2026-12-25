@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -100,7 +101,7 @@ public final class ShimLocationEnchantProbe {
                 level.getWorld().getBlockAt(at.x() + x, at.y() - 1, at.z() + z).setType(Material.SOUL_SAND);
                 level.getWorld().getBlockAt(at.x() + x, at.y(), at.z() + z).setType(Material.AIR);
             }
-            Entity m = EntityType.ZOMBIE.create(level);
+            Entity m = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
             m.moveTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             check(out, "outside the world", Map.of(), ((LivingEntity) m).activeLocationDependentEnchantments());
             if (!level.addFreshEntity(m, SpawnReason.CUSTOM)) throw new IllegalStateException("not added");

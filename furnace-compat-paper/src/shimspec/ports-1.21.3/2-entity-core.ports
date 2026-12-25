@@ -224,6 +224,7 @@ class net.minecraft.world.entity.boss.wither.WitherBoss = entity.WitherBoss kind
 class net.minecraft.world.entity.vehicle.AbstractBoat = entity.Boat kind=entity
   setPaddleState(ZZ)V -> setPaddleState check=entity
   getPaddleState(I)Z -> getPaddleState check=entity
+  isUnderWater()Z -> isUnderWater check=entity
 class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
   isScared()Z -> isScared check=entity
 class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
@@ -432,8 +433,6 @@ class net.minecraft.world.entity.animal.camel.Camel = entity.Camel kind=entity
   refuseToMove()Z -> refuseToMove check=entity
 class net.minecraft.world.entity.animal.TropicalFish = entity.TropicalFish kind=entity
   isMaxGroupSizeReached(I)Z -> isMaxGroupSizeReached check=entity
-class net.minecraft.world.entity.vehicle.Boat = entity.Boat kind=entity
-# TODO(1.21.3 shim)   isUnderWater()Z -> isUnderWater check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   isFreezing()Z -> isFreezing check=entity players
   isInBubbleColumn()Z -> isInBubbleColumn check=entity players

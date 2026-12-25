@@ -41,7 +41,7 @@ class NmsParticlesTest {
     @Test
     void registryFollowsTheServerOrder() {
         var want = Furnace.server().gameRegistries().builtIn("minecraft:particle_type");
-        assertEquals(111, want.size());
+        assertEquals(want.indexOf("minecraft:block_crumble"), want.size() - 1);
         assertEquals(want.size(), BuiltInRegistries.PARTICLE_TYPE.size());
         for (int i = 0; i < want.size(); i++) {
             assertEquals(want.get(i), BuiltInRegistries.PARTICLE_TYPE.getKey(BuiltInRegistries.PARTICLE_TYPE.byId(i)).toString(), "번호 " + i);
@@ -54,12 +54,12 @@ class NmsParticlesTest {
 
     @Test
     void vanillaConstantsAndRules() {
-        assertEquals(new org.joml.Vector3f(1, 0, 0), DustParticleOptions.REDSTONE_PARTICLE_COLOR);
+        assertEquals(new org.joml.Vector3f(1, 0, 0), DustParticleOptions.REDSTONE.getColor());
         assertEquals(1.0f, DustParticleOptions.REDSTONE.getScale());
-        // 3790560 = 0x39D6E0
-        assertEquals(new org.joml.Vector3f((float) (0x39 / 255.0), (float) (0xD6 / 255.0), (float) (0xE0 / 255.0)), DustColorTransitionOptions.SCULK_PARTICLE_COLOR);
-        assertEquals(4.0f, new DustParticleOptions(new org.joml.Vector3f(), 9f).getScale(), "크기는 0.01~4 로 죈다");
-        assertEquals(0.01f, new DustParticleOptions(new org.joml.Vector3f(), 0f).getScale());
+        assertEquals(0x39D6E0, DustColorTransitionOptions.SCULK_PARTICLE_COLOR);
+        assertEquals(new org.joml.Vector3f(0x39 / 255.0F, 0xD6 / 255.0F, 0xE0 / 255.0F), DustColorTransitionOptions.SCULK_TO_REDSTONE.getFromColor());
+        assertEquals(4.0f, new DustParticleOptions(0, 9f).getScale(), "크기는 0.01~4 로 죈다");
+        assertEquals(0.01f, new DustParticleOptions(0, 0f).getScale());
         var c = ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0.5f, 1f, 0f);
         assertEquals(1.0f, c.getAlpha());
         assertEquals(127 / 255f, c.getRed(), "floor(0.5 * 255) = 127");

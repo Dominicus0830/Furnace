@@ -1626,15 +1626,23 @@ Q	net/minecraft/world/entity/EntitySpawnReason
 E	net/minecraft/world/entity/EntitySpawnReason	19
 F	net/minecraft/world/entity/EntitySpawnReason	COMMAND	Lnet/minecraft/world/entity/EntitySpawnReason;	16409	-
 F	net/minecraft/world/entity/EntitySpawnReason	DISPENSER	Lnet/minecraft/world/entity/EntitySpawnReason;	16409	-
+F	net/minecraft/world/entity/EntitySpawnReason	LOAD	Lnet/minecraft/world/entity/EntitySpawnReason;	16409	-
+F	net/minecraft/world/entity/EntitySpawnReason	STRUCTURE	Lnet/minecraft/world/entity/EntitySpawnReason;	16409	-
 C	net/minecraft/world/entity/EntityType	33	java/lang/Object	net/minecraft/world/flag/FeatureElement,net/minecraft/world/level/entity/EntityTypeTest	<T:Lnet/minecraft/world/entity/Entity;>Ljava/lang/Object;Lnet/minecraft/world/flag/FeatureElement;Lnet/minecraft/world/level/entity/EntityTypeTest<Lnet/minecraft/world/entity/Entity;TT;>;	-	paper-server-1.21.3
+F	net/minecraft/world/entity/EntityType	ACACIA_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	ACACIA_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	ALLAY	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/allay/Allay;>;
 F	net/minecraft/world/entity/EntityType	AREA_EFFECT_CLOUD	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/AreaEffectCloud;>;
 F	net/minecraft/world/entity/EntityType	ARMADILLO	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/armadillo/Armadillo;>;
 F	net/minecraft/world/entity/EntityType	ARMOR_STAND	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/decoration/ArmorStand;>;
 F	net/minecraft/world/entity/EntityType	ARROW	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/projectile/Arrow;>;
 F	net/minecraft/world/entity/EntityType	AXOLOTL	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/axolotl/Axolotl;>;
+F	net/minecraft/world/entity/EntityType	BAMBOO_CHEST_RAFT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestRaft;>;
+F	net/minecraft/world/entity/EntityType	BAMBOO_RAFT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Raft;>;
 F	net/minecraft/world/entity/EntityType	BAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/ambient/Bat;>;
 F	net/minecraft/world/entity/EntityType	BEE	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Bee;>;
+F	net/minecraft/world/entity/EntityType	BIRCH_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	BIRCH_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	BLAZE	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/Blaze;>;
 F	net/minecraft/world/entity/EntityType	BLOCK_DISPLAY	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/Display$BlockDisplay;>;
 F	net/minecraft/world/entity/EntityType	BOGGED	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/Bogged;>;
@@ -1643,12 +1651,18 @@ F	net/minecraft/world/entity/EntityType	BREEZE_WIND_CHARGE	Lnet/minecraft/world/
 F	net/minecraft/world/entity/EntityType	CAMEL	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/camel/Camel;>;
 F	net/minecraft/world/entity/EntityType	CAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Cat;>;
 F	net/minecraft/world/entity/EntityType	CAVE_SPIDER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/CaveSpider;>;
+F	net/minecraft/world/entity/EntityType	CHERRY_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	CHERRY_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	CHEST_MINECART	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/MinecartChest;>;
 F	net/minecraft/world/entity/EntityType	CHICKEN	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Chicken;>;
 F	net/minecraft/world/entity/EntityType	COD	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Cod;>;
 F	net/minecraft/world/entity/EntityType	COMMAND_BLOCK_MINECART	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/MinecartCommandBlock;>;
 F	net/minecraft/world/entity/EntityType	COW	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Cow;>;
+F	net/minecraft/world/entity/EntityType	CREAKING	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/creaking/Creaking;>;
+F	net/minecraft/world/entity/EntityType	CREAKING_TRANSIENT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/creaking/CreakingTransient;>;
 F	net/minecraft/world/entity/EntityType	CREEPER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/Creeper;>;
+F	net/minecraft/world/entity/EntityType	DARK_OAK_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	DARK_OAK_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	DOLPHIN	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Dolphin;>;
 F	net/minecraft/world/entity/EntityType	DONKEY	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/horse/Donkey;>;
 F	net/minecraft/world/entity/EntityType	DRAGON_FIREBALL	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/projectile/DragonFireball;>;
@@ -1688,18 +1702,26 @@ F	net/minecraft/world/entity/EntityType	IRON_GOLEM	Lnet/minecraft/world/entity/E
 F	net/minecraft/world/entity/EntityType	ITEM	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/item/ItemEntity;>;
 F	net/minecraft/world/entity/EntityType	ITEM_DISPLAY	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/Display$ItemDisplay;>;
 F	net/minecraft/world/entity/EntityType	ITEM_FRAME	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/decoration/ItemFrame;>;
+F	net/minecraft/world/entity/EntityType	JUNGLE_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	JUNGLE_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	LEASH_KNOT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/decoration/LeashFenceKnotEntity;>;
 F	net/minecraft/world/entity/EntityType	LIGHTNING_BOLT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/LightningBolt;>;
 F	net/minecraft/world/entity/EntityType	LLAMA	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/horse/Llama;>;
 F	net/minecraft/world/entity/EntityType	LLAMA_SPIT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/projectile/LlamaSpit;>;
 F	net/minecraft/world/entity/EntityType	MAGMA_CUBE	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/MagmaCube;>;
+F	net/minecraft/world/entity/EntityType	MANGROVE_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	MANGROVE_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	MARKER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/Marker;>;
 F	net/minecraft/world/entity/EntityType	MINECART	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Minecart;>;
 F	net/minecraft/world/entity/EntityType	MOOSHROOM	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/MushroomCow;>;
 F	net/minecraft/world/entity/EntityType	MULE	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/horse/Mule;>;
+F	net/minecraft/world/entity/EntityType	OAK_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	OAK_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	OCELOT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Ocelot;>;
 F	net/minecraft/world/entity/EntityType	OMINOUS_ITEM_SPAWNER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/OminousItemSpawner;>;
 F	net/minecraft/world/entity/EntityType	PAINTING	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/decoration/Painting;>;
+F	net/minecraft/world/entity/EntityType	PALE_OAK_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	PALE_OAK_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	PANDA	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Panda;>;
 F	net/minecraft/world/entity/EntityType	PARROT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Parrot;>;
 F	net/minecraft/world/entity/EntityType	PHANTOM	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/Phantom;>;
@@ -1728,6 +1750,8 @@ F	net/minecraft/world/entity/EntityType	SNOW_GOLEM	Lnet/minecraft/world/entity/E
 F	net/minecraft/world/entity/EntityType	SPAWNER_MINECART	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/MinecartSpawner;>;
 F	net/minecraft/world/entity/EntityType	SPECTRAL_ARROW	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/projectile/SpectralArrow;>;
 F	net/minecraft/world/entity/EntityType	SPIDER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/Spider;>;
+F	net/minecraft/world/entity/EntityType	SPRUCE_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/Boat;>;
+F	net/minecraft/world/entity/EntityType	SPRUCE_CHEST_BOAT	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/vehicle/ChestBoat;>;
 F	net/minecraft/world/entity/EntityType	SQUID	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/animal/Squid;>;
 F	net/minecraft/world/entity/EntityType	STRAY	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/Stray;>;
 F	net/minecraft/world/entity/EntityType	STRIDER	Lnet/minecraft/world/entity/EntityType;	25	Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/monster/Strider;>;
@@ -1765,6 +1789,8 @@ F	net/minecraft/world/entity/EntityType	updateInterval	I	18	-
 M	net/minecraft/world/entity/EntityType	by	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;	9	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional<Lnet/minecraft/world/entity/EntityType<*>;>;
 M	net/minecraft/world/entity/EntityType	byString	(Ljava/lang/String;)Ljava/util/Optional;	9	(Ljava/lang/String;)Ljava/util/Optional<Lnet/minecraft/world/entity/EntityType<*>;>;
 M	net/minecraft/world/entity/EntityType	canSerialize	()Z	1	-
+M	net/minecraft/world/entity/EntityType	create	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;)Ljava/util/Optional;	9	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;)Ljava/util/Optional<Lnet/minecraft/world/entity/Entity;>;
+M	net/minecraft/world/entity/EntityType	create	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;)Lnet/minecraft/world/entity/Entity;	1	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;)TT;
 M	net/minecraft/world/entity/EntityType	getDefaultLootTable	()Ljava/util/Optional;	1	()Ljava/util/Optional<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
 M	net/minecraft/world/entity/EntityType	getDescription	()Lnet/minecraft/network/chat/Component;	1	-
 M	net/minecraft/world/entity/EntityType	getDescriptionId	()Ljava/lang/String;	1	-
@@ -4094,7 +4120,42 @@ M	net/minecraft/world/entity/schedule/ScheduleBuilder	<init>	(Lnet/minecraft/wor
 M	net/minecraft/world/entity/schedule/ScheduleBuilder	build	()Lnet/minecraft/world/entity/schedule/Schedule;	1	-
 M	net/minecraft/world/entity/schedule/ScheduleBuilder	changeActivityAt	(ILnet/minecraft/world/entity/schedule/Activity;)Lnet/minecraft/world/entity/schedule/ScheduleBuilder;	1	-
 C	net/minecraft/world/entity/vehicle/AbstractBoat	1057	net/minecraft/world/entity/vehicle/VehicleEntity	net/minecraft/world/entity/Leashable	-	-	paper-server-1.21.3
+F	net/minecraft/world/entity/vehicle/AbstractBoat	bubbleAngle	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	bubbleAngleO	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	bubbleColumnDirectionIsDown	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	bubbleMultiplier	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	deltaRotation	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	inputDown	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	inputLeft	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	inputRight	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	inputUp	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	invFriction	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	isAboveBubbleColumn	Z	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	landFriction	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	lastYd	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	leashData	Lnet/minecraft/world/entity/Leashable$LeashData;	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	lerpSteps	I	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	lerpX	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	lerpXRot	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	lerpY	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	lerpYRot	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	lerpZ	D	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	oldStatus	Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status;	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	outOfControlTicks	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	paddlePositions	[F	18	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	status	Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status;	1	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	waterLevel	D	2	-
+C	net/minecraft/world/entity/vehicle/AbstractBoat$Status	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status;>;	16409	paper-server-1.21.3
+Q	net/minecraft/world/entity/vehicle/AbstractBoat$Status
+E	net/minecraft/world/entity/vehicle/AbstractBoat$Status	5
 C	net/minecraft/world/entity/vehicle/AbstractChestBoat	1057	net/minecraft/world/entity/vehicle/AbstractBoat	net/minecraft/world/entity/HasCustomInventoryScreen,net/minecraft/world/entity/vehicle/ContainerEntity	-	-	paper-server-1.21.3
+F	net/minecraft/world/entity/vehicle/AbstractChestBoat	itemStacks	Lnet/minecraft/core/NonNullList;	2	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/entity/vehicle/AbstractChestBoat	lootTable	Lnet/minecraft/resources/ResourceKey;	2	Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;
+F	net/minecraft/world/entity/vehicle/AbstractChestBoat	lootTableSeed	J	2	-
+F	net/minecraft/world/entity/vehicle/AbstractChestBoat	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
+F	net/minecraft/world/entity/vehicle/AbstractChestBoat	maxStack	I	2	-
+F	net/minecraft/world/entity/vehicle/AbstractChestBoat	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
+M	net/minecraft/world/entity/vehicle/AbstractChestBoat	clearContent	()V	1	-
 C	net/minecraft/world/entity/vehicle/AbstractMinecart	1057	net/minecraft/world/entity/vehicle/VehicleEntity	-	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	derailedX	D	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	derailedY	D	2	-

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -66,7 +67,7 @@ class NmsEntitySettersTest {
 
     @Test
     void detachedSettersAreReplayedWhenAdded() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         e.setRot(450.0F, 30.0F);
         e.setYRot(Float.NaN);   // 바닐라: 유한하지 않은 값은 버린다
@@ -102,10 +103,10 @@ class NmsEntitySettersTest {
     /** 월드 밖 기록은 섞어 불러도 부른 차례대로 재생된다: 나중 호출이 이긴다(바닐라와 같은 마지막 값). */
     @Test
     void detachedSettersAndMovesReplayInCallOrder() {
-        Entity a = EntityType.ARMOR_STAND.create(level);
+        Entity a = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         a.setPos(at.x() + 0.5, at.y(), at.z() + 5.5);
         a.moveTo(at.x() + 1.5, at.y(), at.z() + 6.5, 10.0F, 0.0F);
-        Entity b = EntityType.ARMOR_STAND.create(level);
+        Entity b = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         b.moveTo(at.x() + 1.5, at.y(), at.z() + 7.5, 20.0F, 0.0F);
         b.setPos(at.x() + 2.5, at.y(), at.z() + 7.5);
         b.setYRot(30.0F);
@@ -127,7 +128,7 @@ class NmsEntitySettersTest {
 
     @Test
     void liveSettersChangeTheServerEntityOnItsOwner() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.moveTo(at.x() + 3.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
@@ -164,7 +165,7 @@ class NmsEntitySettersTest {
 
     @Test
     void liveSetterFromAWorkerThreadWaitsForTheOwner() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
@@ -293,7 +294,7 @@ class NmsEntitySettersTest {
     @Test
     void connectedPlayerMountsAndDismounts() {
         var nms = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
-        Entity pig = EntityType.PIG.create(level);
+        Entity pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
         pig.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         try {

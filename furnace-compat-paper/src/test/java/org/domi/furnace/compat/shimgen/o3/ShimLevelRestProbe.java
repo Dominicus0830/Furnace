@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
@@ -473,7 +474,7 @@ public final class ShimLevelRestProbe {
         check("only the boat is hard", List.of(boat.getUniqueId()), hard.stream().map(net.minecraft.world.entity.Entity::getUUID).toList());
         pig.remove();
         boat.remove();
-        var cow = net.minecraft.world.entity.EntityType.COW.create(level);
+        var cow = net.minecraft.world.entity.EntityType.COW.create(level, EntitySpawnReason.COMMAND);
         cow.setPos(56, 70, 56);
         ShimPluginChunkProbe.go(level, "addWorldGenChunkEntities", Stream.of(cow));
         check("generated entity is in the world", true, world.getEntities().stream().anyMatch(e -> e.getUniqueId().equals(cow.getUUID())));

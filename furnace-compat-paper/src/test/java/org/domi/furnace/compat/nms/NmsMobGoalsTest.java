@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -61,7 +62,7 @@ class NmsMobGoalsTest {
     <T> T on(Supplier<T> task) { return server.onRegion(at, task); }
 
     Mob spawnChicken(double dx) {
-        Mob m = (Mob) EntityType.CHICKEN.create(level);
+        Mob m = (Mob) EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         return m;
@@ -171,10 +172,10 @@ class NmsMobGoalsTest {
     @Test
     void targetReadsAndWritesTheServerMob() {
         Mob a = spawnChicken(2.5), b = spawnChicken(4.5);
-        Mob creeper = (Mob) EntityType.CREEPER.create(level);
+        Mob creeper = (Mob) EntityType.CREEPER.create(level, EntitySpawnReason.COMMAND);
         creeper.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(creeper, SpawnReason.CUSTOM)));
-        Mob goat = (Mob) EntityType.GOAT.create(level);
+        Mob goat = (Mob) EntityType.GOAT.create(level, EntitySpawnReason.COMMAND);
         goat.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(goat, SpawnReason.CUSTOM)));
         List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -329,7 +330,7 @@ class NmsMobGoalsTest {
     void vanillaGoalConstructorsMakeServerGoals() {
         Mob m = spawnChicken(6.5);
         Mob other = spawnChicken(7.5);
-        Mob squid = (Mob) EntityType.PARROT.create(level);
+        Mob squid = (Mob) EntityType.PARROT.create(level, EntitySpawnReason.COMMAND);
         squid.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(squid, SpawnReason.CUSTOM)));
         try {
@@ -466,7 +467,7 @@ class NmsMobGoalsTest {
     // ------------------------------------------------------------------ M2b-2 나머지(판정 함수·피해 태그·클래스 목록)
 
     Mob spawn(EntityType<?> type, double dx, double dz) {
-        Mob m = (Mob) type.create(level);
+        Mob m = (Mob) type.create(level, EntitySpawnReason.COMMAND);
         m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         return m;

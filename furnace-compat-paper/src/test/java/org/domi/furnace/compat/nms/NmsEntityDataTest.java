@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.util.Optional;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -88,7 +89,7 @@ class NmsEntityDataTest {
     /** 시험 1: itemsById 의 (번호, 값 종류)가 그 종류의 바닐라 배치와 같고, 처음 값·값이 서버 엔티티의 것과 같다. */
     @Test
     void itemsByIdHasTheVanillaLayout() throws ReflectiveOperationException {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = e.getEntityData();
         assertSame(d, e.getEntityData(), "같은 엔티티는 같은 칸 객체");
         Object[] items = itemsById(d);
@@ -106,7 +107,7 @@ class NmsEntityDataTest {
     /** 칸을 꺼낸 뒤 setter·load 의 칸 효과가 바로 보이고, 깃발 게터는 칸 한 곳을 읽는다. */
     @Test
     void settersAndLoadShowInTheSlots() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = e.getEntityData();
         e.setInvisible(true);
         assertEquals(1 << 5, d.get(SHARED_FLAGS) & 1 << 5, "setInvisible → 0번 칸 5번 비트");
@@ -123,7 +124,7 @@ class NmsEntityDataTest {
     /** 시험 5: 월드 밖 쓰기 차례가 넣은 뒤에도 그대로, 칸 쓰기는 서버 칸의 훅을 지난다. */
     @Test
     void writesReplayInOrderWhenAdded() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         SynchedEntityData d = e.getEntityData();
         e.setCustomName(Component.literal("A"));
@@ -152,7 +153,7 @@ class NmsEntityDataTest {
      */
     @Test
     void worldEntitySlotsFollowTheServer() throws Exception {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.moveTo(at.x() + 1.5, at.y(), at.z() + 1.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
@@ -233,7 +234,7 @@ class NmsEntityDataTest {
     /** 월드 엔티티 칸 보기의 주인 규칙: 다른 region 의 틱 스레드(여기서는 전역 스레드)에서는 기다리지 않고 ThreadOwnershipException. */
     @Test
     void worldEntitySlotsRefuseOtherTickThreads() {
-        Entity e = EntityType.ARMOR_STAND.create(level);
+        Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         e.moveTo(at.x() + 2.5, at.y(), at.z() + 2.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
@@ -254,16 +255,16 @@ class NmsEntityDataTest {
     /** 입자 칸(구름): 처음 값이 바닐라처럼 흰 entity_effect 색 입자이고, 칸 쓰기가 서버 재생을 지나 같은 입자로 돌아온다. */
     @Test
     void particleSlotRoundTripsThroughTheServer() {
-        Entity cloud = EntityType.AREA_EFFECT_CLOUD.create(level);
+        Entity cloud = EntityType.AREA_EFFECT_CLOUD.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = cloud.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.particles.ParticleOptions>(org.domi.furnace.server.entity.AreaEffectCloud.DATA_PARTICLE, EntityDataSerializers.PARTICLE);
         var first = assertInstanceOf(net.minecraft.core.particles.ColorParticleOption.class, d.get(slot));
         assertSame(net.minecraft.core.particles.ParticleTypes.ENTITY_EFFECT, first.getType());
         assertEquals(1.0f, first.getAlpha());
         assertEquals(1.0f, first.getRed());
-        d.set(slot, new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.25f, 0.5f, 1f), 2f));
+        d.set(slot, new net.minecraft.core.particles.DustParticleOptions(0x4080FF, 2f));
         var dust = assertInstanceOf(net.minecraft.core.particles.DustParticleOptions.class, d.get(slot));
-        assertEquals(new org.joml.Vector3f(0.25f, 0.5f, 1f), dust.getColor());
+        assertEquals(new org.joml.Vector3f(0x40 / 255f, 0x80 / 255f, 1f), dust.getColor());
         assertEquals(2f, dust.getScale());
         d.set(slot, net.minecraft.core.particles.ParticleTypes.FLAME);
         assertSame(net.minecraft.core.particles.ParticleTypes.FLAME, d.get(slot), "옵션 없는 종류는 종류 상수 그 자체");
@@ -274,7 +275,7 @@ class NmsEntityDataTest {
     /** 늑대 무늬 칸(D4-3): 처음 값 pale 이 데이터 팩 레지스트리 손잡이로 보이고, 칸 쓰기가 서버 재생을 지난다. */
     @Test
     void wolfVariantSlotIsARegistryHolder() {
-        Entity wolf = EntityType.WOLF.create(level);
+        Entity wolf = EntityType.WOLF.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = wolf.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
         var wolves = org.domi.furnace.compat.nms.NmsVariants.wolves();
@@ -288,7 +289,7 @@ class NmsEntityDataTest {
     /** 고양이 무늬 칸(D4): 바닐라 생성자의 처음 값(검정 — 고양이 정의 값)이 레지스트리 손잡이로 보이고, 칸 쓰기가 서버 재생을 지난다. */
     @Test
     void catVariantSlotIsARegistryHolder() {
-        Entity cat = EntityType.CAT.create(level);
+        Entity cat = EntityType.CAT.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = cat.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
         assertSame(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.get(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), d.get(slot));
@@ -301,7 +302,7 @@ class NmsEntityDataTest {
     /** T-263 관용구(D3): 칸 읽기·쓰기·깃발이 shim 칸 객체와 같은 값을 보고, 쓰기가 서버 재생을 지난다. */
     @Test
     void entityDataIdiomsReadAndWriteTheSlots() {
-        Entity cat = EntityType.CAT.create(level);
+        Entity cat = EntityType.CAT.create(level, EntitySpawnReason.COMMAND);
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
         var reg = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT;
         assertSame(reg.get(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), org.domi.furnace.compat.nms.NmsEntityData.get(cat, slot));
@@ -324,7 +325,7 @@ class NmsEntityDataTest {
     @Test
     void jomlSlotValuesAreNotCopied() {
         // 바닐라는 VECTOR3·QUATERNION 값을 복사하지 않는다 — get 은 늘 같은 객체, set 한 객체가 그대로 나오고, 값이 안 바뀐 칸은 다른 조작 뒤에도 같은 객체다
-        Entity display = EntityType.BLOCK_DISPLAY.create(level);
+        Entity display = EntityType.BLOCK_DISPLAY.create(level, EntitySpawnReason.COMMAND);
         var translation = new EntityDataAccessor<org.joml.Vector3f>(org.domi.furnace.server.entity.Display.DATA_TRANSLATION, EntityDataSerializers.VECTOR3);
         var leftRot = new EntityDataAccessor<org.joml.Quaternionf>(org.domi.furnace.server.entity.Display.DATA_LEFT_ROT, EntityDataSerializers.QUATERNION);
         var data = display.getEntityData();

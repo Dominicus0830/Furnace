@@ -129,4 +129,5 @@ class BlockStateProperties {
     public static final EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState> VAULT_STATE = (EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState>) NmsBlockProperties.vanillaEnum("vault_state", net.minecraft.world.level.block.entity.vault.VaultState.class);
     public static final EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState> CREAKING = (EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState>) NmsBlockProperties.vanillaEnum("creaking", net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState.class);
     public static final BooleanProperty OMINOUS = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "ominous", "true", "false");
+    public static final BooleanProperty TIP = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "tip", "true", "false");
 }

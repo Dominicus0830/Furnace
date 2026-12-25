@@ -181,7 +181,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
         int version = dataVersionOfTag(tag);
         if (version < getDataVersion()) tag = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.api.Furnace.server().dataFixer().fixEntity(tag.furnace(), version));
         if (!preserveUUID) tag.remove("UUID");
-        return net.minecraft.world.entity.EntityType.create(tag, ((org.bukkit.craftbukkit.CraftWorld) world).getHandle())
+        return net.minecraft.world.entity.EntityType.create(tag, ((org.bukkit.craftbukkit.CraftWorld) world).getHandle(), net.minecraft.world.entity.EntitySpawnReason.LOAD)
                 .orElseThrow(() -> new IllegalArgumentException("An ID was not found for the data. Did you downgrade?")).getBukkitEntity();
     }
 

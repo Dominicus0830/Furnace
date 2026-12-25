@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -90,7 +91,7 @@ class NmsChunkInternalsPathsTest {
         assertSame(level.moonrise$getEntityLookup(), getter);
         UUID id = UUID.randomUUID();
         var e = on(() -> {
-            var n = EntityType.byString("minecraft:pig").orElseThrow().create(level);
+            var n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
             n.absMoveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
             n.setUUID(id);
             assertTrue(((EntityLookup) asLevel.getEntities()).addNewEntity(n));

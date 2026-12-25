@@ -51,7 +51,7 @@ public final class ShimEntityProbe {
         if (t == null) return "NOTYPE";
         Entity e;
         try {
-            e = t.create(level);
+            e = t.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         } catch (Throwable x) {
             return "NOCREATE:" + x.getClass().getName();
         }

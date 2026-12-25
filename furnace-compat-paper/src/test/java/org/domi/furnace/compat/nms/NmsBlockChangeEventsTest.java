@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -117,7 +118,7 @@ class NmsBlockChangeEventsTest {
             assertEquals(2, form.size());
             assertTrue(serverBlock(f).contains("snow"), serverBlock(f));
             assertTrue(serverBlock(f.above()).contains("air"), serverBlock(f.above()));
-            var cow = net.minecraft.world.entity.EntityType.COW.create(level);
+            var cow = net.minecraft.world.entity.EntityType.COW.create(level, EntitySpawnReason.COMMAND);
             set(f, Blocks.AIR.defaultBlockState());
             assertTrue(on(f, () -> CraftEventFactory.handleBlockFormEvent(level, f, Blocks.SNOW.defaultBlockState(), cow)));
             assertEquals(cow.getBukkitEntity().getUniqueId(), org.junit.jupiter.api.Assertions.assertInstanceOf(org.bukkit.event.block.EntityBlockFormEvent.class, form.get(2)).getEntity().getUniqueId());

@@ -379,16 +379,16 @@ class net.minecraft.world.entity.vehicle.AbstractMinecartContainer  owner=org.do
   lootTable => org.domi.furnace.compat.nms.NmsEntityItems.lootTable read=owner write
   maxStack => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractMinecartContainerMaxStack read=owner write
   transaction => org.domi.furnace.compat.nms.NmsEntityItems.viewers read=owner write
-class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# TODO(1.21.3 shim)   clearContent -> NmsEntityOps.clearContent write
-# TODO(1.21.3 shim)   lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.entity read=any   # 다시 채우기 기록 보기(서버 용기에 묶임, 2026-12-22)
+class net.minecraft.world.entity.vehicle.AbstractChestBoat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  clearContent -> NmsEntityOps.clearContent write
+  lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.entity read=any   # 다시 채우기 기록 보기(서버 용기에 묶임, 2026-12-22)
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
-# TODO(1.21.3 shim)   lootTableSeed:J => server read=owner write
+  lootTableSeed:J => server=ChestBoat read=owner write
   # 칸 목록(전리품 표를 풀지 않는 날것)·표·한 칸 최대 개수·보는 사람(2026-12-22)
-# TODO(1.21.3 shim)   itemStacks => org.domi.furnace.compat.nms.NmsEntityItems.items read=owner write
-# TODO(1.21.3 shim)   lootTable => org.domi.furnace.compat.nms.NmsEntityItems.lootTable read=owner write
-# TODO(1.21.3 shim)   maxStack => org.domi.furnace.compat.nms.NmsEntityServerFields.chestBoatMaxStack read=owner write
-# TODO(1.21.3 shim)   transaction => org.domi.furnace.compat.nms.NmsEntityItems.viewers read=owner write
+  itemStacks => org.domi.furnace.compat.nms.NmsEntityItems.items read=owner write
+  lootTable => org.domi.furnace.compat.nms.NmsEntityItems.lootTable read=owner write
+  maxStack => org.domi.furnace.compat.nms.NmsEntityServerFields.chestBoatMaxStack read=owner write
+  transaction => org.domi.furnace.compat.nms.NmsEntityItems.viewers read=owner write
 class net.minecraft.world.entity.decoration.BlockAttachedEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   pos => org.domi.furnace.compat.nms.NmsEntityFields.attachedPos read=owner write
 # 걸이 엔티티(Axiom 이 소환·조작 때 돌린다): 방향·돌림. 월드 밖 엔티티는 조각이 태그대로 들고 조작을 기록한다

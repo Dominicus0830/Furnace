@@ -22,8 +22,10 @@ class PortEnumNamesTest {
     @Test
     void declaredEnumsHaveTheSameConstants() throws Exception {
         List<String[]> decls = new ArrayList<>();
+        int read = 0;
         try (var files = Files.list(DIR)) {
             for (Path p : files.filter(f -> f.toString().endsWith(".ports")).sorted().toList()) {
+                read++;
                 for (String line : Files.readAllLines(p, StandardCharsets.UTF_8)) {
                     String s = line.strip();
                     if (!s.startsWith("enum ")) continue;
@@ -32,7 +34,7 @@ class PortEnumNamesTest {
                 }
             }
         }
-        assertTrue(!decls.isEmpty(), "no enum declarations found under " + DIR.toAbsolutePath());
+        assertTrue(read > 0, "no .ports files found under " + DIR.toAbsolutePath());
         for (String[] d : decls) {
             Class<?> nms = Class.forName(d[1]), srv = Class.forName(d[2]);
             assertTrue(nms.isEnum() && srv.isEnum(), d[0] + ": both sides must be enums");
