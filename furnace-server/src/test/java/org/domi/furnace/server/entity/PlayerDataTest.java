@@ -56,6 +56,23 @@ class PlayerDataTest {
         }
     }
 
+    /** 있을 때만 쓰는 칸은 없어지면 파일에서도 사라져야 한다 — 남으면 끝난 효과·내려놓은 앵무새가 재접속 때 되살아난다. */
+    @Test
+    void optionalFieldsDisappearFromTheFile(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        java.util.UUID id = java.util.UUID.randomUUID();
+        ItemStack[] slots = new ItemStack[46];
+        java.util.Arrays.fill(slots, ItemStack.EMPTY);
+        var full = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        for (String k : new String[] {"active_effects", "ShoulderEntityLeft", "ShoulderEntityRight", "current_explosion_impact_pos"}) {
+            full.putCompound(k, new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        }
+        for (String k : new String[] {"Glowing", "Silent", "NoGravity", "CustomNameVisible", "TicksFrozen"}) full.putInt(k, 1);
+        PlayerData.save(dir, id, 0, 0, 0, 0f, 0f, true, slots, full);
+        for (String k : full.tags().keySet()) assertTrue(PlayerData.load(dir, id).root().contains(k), k);
+        PlayerData.save(dir, id, 0, 0, 0, 0f, 0f, true, slots, new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        for (String k : full.tags().keySet()) assertFalse(PlayerData.load(dir, id).root().contains(k), k);
+    }
+
     /** 늦게 도착한(오래된 시퀀스) 저장이 최신 저장을 덮어쓰면 안 된다. */
     @Test
     void staleSequencedSave_doesNotOverwriteNewer(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {

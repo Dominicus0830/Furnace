@@ -503,11 +503,17 @@ public final class PlayerData {
         }
     }
 
-    /** PlayerVitals.save 가 쓰는 선택 필드 — 값이 없어지면 파일에서도 지워야 하는 것. */
     /** 덧쓰는 묶음(Paper CraftPlayer.setExtraData 의 "bukkit"·"Paper"). */
     private static final String[] MERGED_KEYS = {"bukkit", "Paper"};
 
-    private static final String[] VITALS_KEYS = {"previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
+    /**
+     * 있을 때만 쓰는 필드 — 값이 없어지면 파일에서도 지워야 하는 것(안 지우면 끝난 효과·내려놓은 앵무새가 재접속 때 되살아난다).
+     * Sleeping* 은 Furnace 가 쓰지 않지만 바닐라 파일에 남아 있으면 바닐라로 돌아갔을 때 그 자리에서 자는 상태가 된다.
+     */
+    private static final String[] VITALS_KEYS = {"active_effects", "TicksFrozen", "current_explosion_impact_pos", "Silent", "NoGravity",
+            "CustomNameVisible", "Glowing", "HasVisualFire", "SleepingX", "SleepingY", "SleepingZ", "ShoulderEntityLeft", "ShoulderEntityRight",
+            "Bukkit.persist", "Bukkit.invisible", "Bukkit.MaxAirSupply", "Paper.FreezeLock", "Paper.FrictionState",
+            "previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
             "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "Tags", "BukkitValues"};
 
     /**
