@@ -144,7 +144,7 @@ class ProtocolLibInboundTest {
                 tp.chat("swap");
                 var at = tp.player().location();
                 tp.moveTo(at.x(), at.y(), at.z(), true);
-                tp.sendPacket(42, b -> org.domi.furnace.server.net.io.Types.writeString(b, "a"));   // rename_item(범용 종류)
+                tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RENAME_ITEM, b -> org.domi.furnace.server.net.io.Types.writeString(b, "a"));   // rename_item(범용 종류)
                 tp.sync();
 
                 List<String> commands = got.stream().filter(g -> g.packet() instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatCommandPacket)

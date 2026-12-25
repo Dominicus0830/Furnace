@@ -1,5 +1,0 @@
-org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-asm-prefilter
-org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-block-reads
-org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-entity-reads
-org.domi.furnace.compat.paper.ProtocolLibBridgeTest#spawnListenersCanLookUpTheNewEntity
-org.domi.furnace.compat.paper.ProtocolLibInboundTest#clientPacketsPassTheLibraryWhichCanSeeChangeCancelOrReplaceThem
