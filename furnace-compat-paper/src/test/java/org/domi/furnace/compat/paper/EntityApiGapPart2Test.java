@@ -45,7 +45,7 @@ class EntityApiGapPart2Test {
     void entityTypeDefaultAttributesAndFeatures() {
         assertTrue(EntityType.ZOMBIE.hasDefaultAttributes());
         assertFalse(EntityType.ARROW.hasDefaultAttributes());
-        assertEquals(10.0, EntityType.PIG.getDefaultAttributes().getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue());
+        assertEquals(10.0, EntityType.PIG.getDefaultAttributes().getAttribute(Attribute.MAX_HEALTH).getValue());
         assertThrows(IllegalArgumentException.class, EntityType.ARROW::getDefaultAttributes);
         assertTrue(EntityType.PIG.isEnabledByFeature(world));
         assertThrows(IllegalArgumentException.class, () -> EntityType.UNKNOWN.isEnabledByFeature(world));

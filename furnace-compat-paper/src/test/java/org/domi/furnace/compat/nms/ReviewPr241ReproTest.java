@@ -45,10 +45,10 @@ class ReviewPr241ReproTest {
         assertEquals(PotionType.LEAPING, assertDoesNotThrow(() -> ApiRenames.valueOfPotionType("jump")));
     }
 
-    /** R3: 1.21.1 FieldRename 의 Attribute 표(HORSE.JUMP_STRENGTH → GENERIC.JUMP_STRENGTH, '.'→'_'). */
+    /** R3: 1.21.3 FieldRename 의 Attribute 표(HORSE.JUMP_STRENGTH → JUMP_STRENGTH, '.'→'_'). */
     @Test
     void r3_attributeHorseJumpStrengthRename() {
-        assertEquals("GENERIC_JUMP_STRENGTH", ApiRenames.field("org/bukkit/attribute/Attribute", "HORSE_JUMP_STRENGTH"));
+        assertEquals("JUMP_STRENGTH", ApiRenames.field("org/bukkit/attribute/Attribute", "HORSE_JUMP_STRENGTH"));
     }
 
     /** R4: Paper General-ItemMeta-fixes — 색 없는 FireworkEffect 를 허용한다. */

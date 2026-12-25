@@ -144,7 +144,7 @@ class ApiRenamePluginTest {
             assertTrue(log.contains("ench=minecraft:sharpness,minecraft:unbreaking"), log.toString());
             assertTrue(log.contains("effect=minecraft:strength"), log.toString());
             assertTrue(log.contains("byName=minecraft:slowness,minecraft:sharpness"), log.toString());
-            assertTrue(log.contains("attr=GENERIC_JUMP_STRENGTH,GENERIC_JUMP_STRENGTH"), log.toString());
+            assertTrue(log.contains("attr=JUMP_STRENGTH,JUMP_STRENGTH"), log.toString());
             assertTrue(log.contains("lower=DUST"), log.toString());
             assertTrue(log.contains("switch=ok"), log.toString());
         }

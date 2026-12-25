@@ -1,61 +1,60 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// attribute 레지스트리 1.21.1 의 31 종(1.21.1 Bukkit 이름 GENERIC_·PLAYER_ 접두 그대로). 순서는 1.21.1 Bukkit 과 같다.
+// attribute 레지스트리 1.21.3 의 32 종.
 package org.bukkit.attribute;
 
-import java.util.HashMap;
-import java.util.Map;
-import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
+public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukkit.Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable {
 
-public enum Attribute implements Keyed {
-    GENERIC_MAX_HEALTH("max_health"),
-    GENERIC_FOLLOW_RANGE("follow_range"),
-    GENERIC_KNOCKBACK_RESISTANCE("knockback_resistance"),
-    GENERIC_MOVEMENT_SPEED("movement_speed"),
-    GENERIC_FLYING_SPEED("flying_speed"),
-    GENERIC_ATTACK_DAMAGE("attack_damage"),
-    GENERIC_ATTACK_KNOCKBACK("attack_knockback"),
-    GENERIC_ATTACK_SPEED("attack_speed"),
-    GENERIC_ARMOR("armor"),
-    GENERIC_ARMOR_TOUGHNESS("armor_toughness"),
-    GENERIC_FALL_DAMAGE_MULTIPLIER("fall_damage_multiplier"),
-    GENERIC_LUCK("luck"),
-    GENERIC_MAX_ABSORPTION("max_absorption"),
-    GENERIC_SAFE_FALL_DISTANCE("safe_fall_distance"),
-    GENERIC_SCALE("scale"),
-    GENERIC_STEP_HEIGHT("step_height"),
-    GENERIC_GRAVITY("gravity"),
-    GENERIC_JUMP_STRENGTH("jump_strength"),
-    GENERIC_BURNING_TIME("burning_time"),
-    GENERIC_EXPLOSION_KNOCKBACK_RESISTANCE("explosion_knockback_resistance"),
-    GENERIC_MOVEMENT_EFFICIENCY("movement_efficiency"),
-    GENERIC_OXYGEN_BONUS("oxygen_bonus"),
-    GENERIC_WATER_MOVEMENT_EFFICIENCY("water_movement_efficiency"),
-    PLAYER_BLOCK_INTERACTION_RANGE("block_interaction_range"),
-    PLAYER_ENTITY_INTERACTION_RANGE("entity_interaction_range"),
-    PLAYER_BLOCK_BREAK_SPEED("block_break_speed"),
-    PLAYER_MINING_EFFICIENCY("mining_efficiency"),
-    PLAYER_SNEAKING_SPEED("sneaking_speed"),
-    PLAYER_SUBMERGED_MINING_SPEED("submerged_mining_speed"),
-    PLAYER_SWEEPING_DAMAGE_RATIO("sweeping_damage_ratio"),
-    ZOMBIE_SPAWN_REINFORCEMENTS("spawn_reinforcements");
+    Attribute MAX_HEALTH = org.bukkit.craftbukkit.attribute.CraftAttribute.create("max_health");
+    Attribute FOLLOW_RANGE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("follow_range");
+    Attribute KNOCKBACK_RESISTANCE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("knockback_resistance");
+    Attribute MOVEMENT_SPEED = org.bukkit.craftbukkit.attribute.CraftAttribute.create("movement_speed");
+    Attribute FLYING_SPEED = org.bukkit.craftbukkit.attribute.CraftAttribute.create("flying_speed");
+    Attribute ATTACK_DAMAGE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("attack_damage");
+    Attribute ATTACK_KNOCKBACK = org.bukkit.craftbukkit.attribute.CraftAttribute.create("attack_knockback");
+    Attribute ATTACK_SPEED = org.bukkit.craftbukkit.attribute.CraftAttribute.create("attack_speed");
+    Attribute ARMOR = org.bukkit.craftbukkit.attribute.CraftAttribute.create("armor");
+    Attribute ARMOR_TOUGHNESS = org.bukkit.craftbukkit.attribute.CraftAttribute.create("armor_toughness");
+    Attribute FALL_DAMAGE_MULTIPLIER = org.bukkit.craftbukkit.attribute.CraftAttribute.create("fall_damage_multiplier");
+    Attribute LUCK = org.bukkit.craftbukkit.attribute.CraftAttribute.create("luck");
+    Attribute MAX_ABSORPTION = org.bukkit.craftbukkit.attribute.CraftAttribute.create("max_absorption");
+    Attribute SAFE_FALL_DISTANCE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("safe_fall_distance");
+    Attribute SCALE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("scale");
+    Attribute STEP_HEIGHT = org.bukkit.craftbukkit.attribute.CraftAttribute.create("step_height");
+    Attribute GRAVITY = org.bukkit.craftbukkit.attribute.CraftAttribute.create("gravity");
+    Attribute JUMP_STRENGTH = org.bukkit.craftbukkit.attribute.CraftAttribute.create("jump_strength");
+    Attribute BURNING_TIME = org.bukkit.craftbukkit.attribute.CraftAttribute.create("burning_time");
+    Attribute EXPLOSION_KNOCKBACK_RESISTANCE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("explosion_knockback_resistance");
+    Attribute MOVEMENT_EFFICIENCY = org.bukkit.craftbukkit.attribute.CraftAttribute.create("movement_efficiency");
+    Attribute OXYGEN_BONUS = org.bukkit.craftbukkit.attribute.CraftAttribute.create("oxygen_bonus");
+    Attribute WATER_MOVEMENT_EFFICIENCY = org.bukkit.craftbukkit.attribute.CraftAttribute.create("water_movement_efficiency");
+    Attribute TEMPT_RANGE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("tempt_range");
+    Attribute BLOCK_INTERACTION_RANGE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("block_interaction_range");
+    Attribute ENTITY_INTERACTION_RANGE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("entity_interaction_range");
+    Attribute BLOCK_BREAK_SPEED = org.bukkit.craftbukkit.attribute.CraftAttribute.create("block_break_speed");
+    Attribute MINING_EFFICIENCY = org.bukkit.craftbukkit.attribute.CraftAttribute.create("mining_efficiency");
+    Attribute SNEAKING_SPEED = org.bukkit.craftbukkit.attribute.CraftAttribute.create("sneaking_speed");
+    Attribute SUBMERGED_MINING_SPEED = org.bukkit.craftbukkit.attribute.CraftAttribute.create("submerged_mining_speed");
+    Attribute SWEEPING_DAMAGE_RATIO = org.bukkit.craftbukkit.attribute.CraftAttribute.create("sweeping_damage_ratio");
+    Attribute SPAWN_REINFORCEMENTS = org.bukkit.craftbukkit.attribute.CraftAttribute.create("spawn_reinforcements");
 
-    private static final Map<NamespacedKey, Attribute> BY_KEY = new HashMap<>();
+    /** 이름(상수 이름)으로 찾는다. 없으면 IllegalArgumentException, null 은 NullPointerException(열거형과 같다). */
+    static Attribute valueOf(String name) { return org.bukkit.craftbukkit.attribute.CraftAttribute.valueOf(name); }
 
-    static {
-        for (Attribute a : values()) BY_KEY.put(a.key, a);
-    }
+    /** 선언 순서의 새 배열. */
+    static Attribute[] values() { return org.bukkit.craftbukkit.attribute.CraftAttribute.values(); }
 
-    private final NamespacedKey key;
-
-    Attribute(String key) { this.key = NamespacedKey.minecraft(key); }
+    /** 번역 키(attribute.name.max_health). */
+    @Override
+    @Deprecated
+    default String getTranslationKey() { return "attribute.name." + getKey().getKey(); }
 
     @Override
-    public NamespacedKey getKey() { return key; }
-
-    /** 번역 키(attribute.name.generic.max_health). */
-    public String getTranslationKey() { return "attribute.name." + key.getKey(); }
+    default String translationKey() { return getTranslationKey(); }
 
     /** 호환 모듈 전용 — 키로 찾기(없으면 null). */
-    public static Attribute byKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key); }
+    static Attribute byKey(org.bukkit.NamespacedKey key) {
+        if (key == null) return null;
+        values();   // 상수를 먼저 만든다
+        return org.bukkit.craftbukkit.attribute.CraftAttribute.byKey(key);
+    }
 }
