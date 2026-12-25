@@ -5904,6 +5904,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // Paper ServerPlayer.reset: 효과는 removeAllEffects(DEATH) 로 지운다(효과마다 EntityPotionEffectEvent — 취소된 효과는 리스폰 뒤에도 남는다)
         vitals.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DEATH);
         vitals.respawn();
+        p.sprinting(false);   // 새 ServerPlayer: 달리기·웅크리기는 이어지지 않는다
+        p.sneaking(false);
         vitals.setSpawnOrigin(x, y, z, world.dimension());   // 부활은 새 ServerPlayer — 새 origin
         world.playerRespawned(p);   // PlayerList.respawn: 옛 플레이어를 빼고 새 플레이어를 차원 목록 끝에(같은 차원이어도 순서가 바뀐다)
         p.markEntityDataResend();   // 새 ServerPlayer: 클라가 기본값 엔티티를 만든다
@@ -6004,6 +6006,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.bumpSpawnGeneration();   // 바닐라: 새 ServerPlayer — 관찰자가 지웠다 다시 스폰한다
         p.runOnOwner(p::restoreAfterWinning);
         p.markEntityDataResend();
+        p.sprinting(false);
+        p.sneaking(false);
         if (at.missing()) {
             send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
             vitals.setRespawnPosition(null, null, 0.0F, false, false, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN);   // 리스폰 지점을 이어받지 않는다

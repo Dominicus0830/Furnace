@@ -178,6 +178,8 @@ const OPS = {
   async action ({ name }) { client.write('entity_action', { entityId: self.id, actionId: name, jumpBoost: 0 }); return {} },
   async swing ({ hand = 0 }) { client.write('arm_animation', { hand }); return {} },
   async command ({ command }) { client.write('chat_command', { command }); return {} },
+  // 죽은 뒤 되살아나기 단추
+  async respawn () { client.write('client_command', { actionId: 0 }); return {} },
 
   async sneak ({ on }) {
     client.write('entity_action', { entityId: self.id, actionId: on ? 'start_sneaking' : 'stop_sneaking', jumpBoost: 0 })
