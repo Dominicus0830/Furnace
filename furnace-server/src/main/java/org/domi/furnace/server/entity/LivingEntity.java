@@ -1891,14 +1891,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.refreshDirtyAttributes → onAttributeUpdated: 최대 체력이 바뀌어 체력이 넘치면 깎는다. (흡수 상한은 흡수 미구현) */
     protected void refreshDirtyAttributes() {
-        for (Attribute a : attributes().takeToUpdate()) {
-            if (a == Attribute.MAX_HEALTH) {
-                float max = maxHealth();
-                if (health() > max) setHealth(max);
-            } else if (a == Attribute.MAX_ABSORPTION) {
-                float max = (float) attributeValue(Attribute.MAX_ABSORPTION);
-                if (absorptionAmount > max) setAbsorptionAmount(max);
-            }
+        for (Attribute a : attributes().takeToUpdate()) onAttributeUpdated(a);
+    }
+
+    protected void onAttributeUpdated(Attribute a) {
+        if (a == Attribute.MAX_HEALTH) {
+            float max = maxHealth();
+            if (health() > max) setHealth(max);
+        } else if (a == Attribute.MAX_ABSORPTION) {
+            float max = (float) attributeValue(Attribute.MAX_ABSORPTION);
+            if (absorptionAmount > max) setAbsorptionAmount(max);
         }
     }
 

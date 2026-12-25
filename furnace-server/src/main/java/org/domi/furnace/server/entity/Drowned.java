@@ -99,13 +99,13 @@ public class Drowned extends Zombie implements RangedAttackMob {
     }
 
     @Override
-    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing) {
+    protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
         String cur = ItemTools.itemName(existing);
         if (cur.equals("minecraft:nautilus_shell")) return false;
         if (cur.equals("minecraft:trident")) {
             return ItemTools.itemName(candidate).equals("minecraft:trident") ? ItemTools.damage(candidate) < ItemTools.damage(existing) : false;
         }
-        return ItemTools.itemName(candidate).equals("minecraft:trident") ? true : super.canReplaceCurrentItem(candidate, existing);
+        return ItemTools.itemName(candidate).equals("minecraft:trident") ? true : super.canReplaceCurrentItem(candidate, existing, slot);
     }
 
     public boolean okTarget(Targetable t) {
