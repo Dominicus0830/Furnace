@@ -290,16 +290,25 @@ public final class Consumables {
 
     /** ItemStack.applyAfterUseComponentSideEffects: before 는 쓰기 전 사본, after 는 쓰고 난 스택. */
     static ItemStack afterUse(ItemUser u, ItemStack before, ItemStack after) {
-        ItemStack out = after;
-        if (ItemTools.component(before, "minecraft:use_remainder") instanceof Map<?, ?> m && !u.infinite() && after.count() < before.count()) {
-            ItemStack rest = remainder(m);
-            if (after.isEmpty()) out = rest;
-            else u.giveExtra(rest);
-        }
+        ItemStack out = withRemainder(u, before, after);
         if (u.player() != null && ItemTools.component(before, "minecraft:use_cooldown") instanceof Map<?, ?> m) {
             u.player().addCooldown(before, (int) (number(m.get("seconds"), 0.0F) * 20.0F));
         }
         return out;
+    }
+
+    /** Animal.usePlayerItem: 하나를 쓰고(무한 재료면 그대로) use_remainder 만 적용한다(재사용 대기 없음). 돌려준 것이 손에 들 스택이다. */
+    public static ItemStack useOne(Player p, ItemStack s) {
+        return withRemainder(ItemUser.of(p), s, p.hasInfiniteMaterials() ? s : s.withCount(s.count() - 1));
+    }
+
+    /** UseRemainder.convertIntoRemainder. */
+    private static ItemStack withRemainder(ItemUser u, ItemStack before, ItemStack after) {
+        if (!(ItemTools.component(before, "minecraft:use_remainder") instanceof Map<?, ?> m) || u.infinite() || after.count() >= before.count()) return after;
+        ItemStack rest = remainder(m);
+        if (after.isEmpty()) return rest;
+        u.giveExtra(rest);
+        return after;
     }
 
     @SuppressWarnings("unchecked")

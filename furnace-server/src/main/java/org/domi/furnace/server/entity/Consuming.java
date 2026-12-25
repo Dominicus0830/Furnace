@@ -59,6 +59,7 @@ public final class Consuming {
         }
         if (s.isEmpty() || s.itemId() != p.usingItemId) { p.stopUsingItem(); return; }
         Consumables.useTick(ItemUser.of(p, region), s, p.usingTicks);
+        if (org.domi.furnace.server.menu.BundleContents.isBundle(s)) Bundles.useTick(p, region, handSlot(p, p.usingHand), s, p.usingTicks);
         if (Brushing.isBrush(s) && (region == null || !region.tickBrush(p))) {   // 솔: 시선이 블록을 벗어나면 놓는다
             p.stopUsingItem();
             return;

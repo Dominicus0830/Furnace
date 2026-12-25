@@ -62,7 +62,7 @@ class BlockEntityLootTest {
         assertEquals(id("minecraft:shulker_box"), item.itemId());
         assertNotNull(item.patch().entries().get("minecraft:container"));
         assertEquals("\"Loot\"", item.patch().entries().get("minecraft:custom_name"));
-        assertEquals("key", org.domi.furnace.server.item.LockCode.of(item.patch().entries().get("minecraft:lock")).keyName());
+        assertEquals(org.domi.furnace.server.item.LockCode.named("key").predicate(), item.patch().entries().get("minecraft:lock"));
 
         var placed = new ShulkerBoxBlockEntity(POS, -1);
         placed.applyComponentsFromItemStack(item);
@@ -72,10 +72,7 @@ class BlockEntityLootTest {
         assertEquals("\"Loot\"", placed.customName);
         assertEquals("key", placed.lock.keyName());
         assertTrue(placed.components().isEmpty(), "읽은 컴포넌트는 남기지 않는다");
-        var a = new java.util.HashMap<>(box.collectComponents());
-        var b = new java.util.HashMap<>(placed.collectComponents());
-        assertEquals(org.domi.furnace.server.item.Snbt.write(a.remove("minecraft:lock")), org.domi.furnace.server.item.Snbt.write(b.remove("minecraft:lock")));
-        assertEquals(a, b);
+        assertEquals(box.collectComponents(), placed.collectComponents());
     }
 
     @Test

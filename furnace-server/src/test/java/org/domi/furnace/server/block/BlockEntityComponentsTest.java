@@ -76,8 +76,6 @@ class BlockEntityComponentsTest {
         assertNull(seen[0], "블록 엔티티가 없으면 매개변수도 없다");
     }
 
-    private static final org.domi.furnace.server.net.io.nbt.NbtCompound LOCK = org.domi.furnace.server.item.LockCode.named("key").toTag();
-
     @Test
     void campfireAndPotHaveNoNameOrLock() {
         var fire = new CampfireBlockEntity(P, -1);
@@ -87,20 +85,20 @@ class BlockEntityComponentsTest {
         var pot = new DecoratedPotBlockEntity(P, -1);
         pot.lock = org.domi.furnace.server.item.LockCode.named("k");
         assertEquals(java.util.Set.of("minecraft:pot_decorations", "minecraft:container"), pot.collectComponents().keySet());
-        ItemStack lockedPot = ItemTools.with(new ItemStack(item("minecraft:decorated_pot"), 1), "minecraft:lock", LOCK);
+        ItemStack lockedPot = ItemTools.with(new ItemStack(item("minecraft:decorated_pot"), 1), "minecraft:lock", org.domi.furnace.server.item.LockCode.named("k").predicate());
         pot.applyComponentsFromItemStack(lockedPot);
-        assertEquals(java.util.Set.of("minecraft:lock"), pot.components().keySet(), "단지는 lock 을 읽지 않아 남는다");
+        assertEquals(Map.of("minecraft:lock", org.domi.furnace.server.item.LockCode.named("k").predicate()), pot.components(), "단지는 lock 을 읽지 않아 남는다");
     }
 
     @Test
     void beaconLockRoundTrip() {
-        ItemStack item = ItemTools.with(ItemTools.with(new ItemStack(item("minecraft:beacon"), 1), "minecraft:lock", LOCK), "minecraft:custom_name", "\"B\"");
+        ItemStack item = ItemTools.with(ItemTools.with(new ItemStack(item("minecraft:beacon"), 1), "minecraft:lock", org.domi.furnace.server.item.LockCode.named("key").predicate()), "minecraft:custom_name", "\"B\"");
         var be = new BeaconBlockEntity(P, -1);
         be.applyComponentsFromItemStack(item);
         assertEquals("key", be.lock.keyName());
-        assertEquals(org.domi.furnace.server.item.Snbt.write(LOCK), org.domi.furnace.server.item.Snbt.write(be.collectComponents().get("minecraft:lock")));
+        assertEquals(org.domi.furnace.server.item.LockCode.named("key").predicate(), be.collectComponents().get("minecraft:lock"));
         var t = be.updateTag();
-        assertEquals(org.domi.furnace.server.item.Snbt.write(LOCK), org.domi.furnace.server.item.Snbt.write(t.getCompound("lock")));
+        assertEquals(org.domi.furnace.server.item.LockCode.named("key"), org.domi.furnace.server.item.LockCode.load(t));
         assertEquals("\"B\"", t.getString("CustomName"));
     }
 

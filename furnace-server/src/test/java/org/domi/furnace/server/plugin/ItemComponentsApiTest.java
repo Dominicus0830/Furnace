@@ -160,8 +160,11 @@ class ItemComponentsApiTest {
         assertTrue(back.contains("nutrition:4"), back);
         assertThrows(IllegalArgumentException.class, () -> ItemStack.of("stick").with(food, "{nutrition:-3,saturation:0.5f}"), "코덱 규칙 위반");
         assertThrows(IllegalArgumentException.class, () -> ItemStack.of("stick").with(ItemComponent.raw("minecraft:nope"), "1"));
-        // raw 와 타입 키는 다르다 — lock 은 raw 면 따옴표 있는 SNBT 문자열
-        assertEquals("\"k\"", ItemStack.of("stick").with(ItemComponent.raw("minecraft:lock"), "\"k\"").get(ItemComponent.raw("minecraft:lock")));
+        // raw 와 타입 키는 다르다 — lock 은 raw 면 아이템 조건 전체, 타입 키면 조건에 적힌 이름
+        ItemStack byCount = ItemStack.of("stick").with(ItemComponent.raw("minecraft:lock"), "{items:'minecraft:stick',count:2}");
+        assertTrue(byCount.get(ItemComponent.raw("minecraft:lock")).contains("count:2"));
+        assertEquals("", byCount.get(ItemComponents.LOCK));
+        assertEquals("k", ItemStack.of("stick").with(ItemComponents.LOCK, "k").get(ItemComponents.LOCK));
         assertNotEquals(ItemComponent.raw("minecraft:lock"), ItemComponents.LOCK);
     }
 

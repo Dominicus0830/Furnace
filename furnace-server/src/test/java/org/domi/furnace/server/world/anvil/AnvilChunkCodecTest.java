@@ -258,7 +258,7 @@ class AnvilChunkCodecTest {
         pdc.putString("demo:owner", "Dana");
         NbtCompound chestTag = new NbtCompound();
         chestTag.putString("CustomName", "\"Loot\"");
-        org.domi.furnace.server.item.LockCode.addToTag(org.domi.furnace.server.item.LockCode.named("key"), chestTag);
+        org.domi.furnace.server.item.LockCode.save(chestTag, org.domi.furnace.server.item.LockCode.named("key"));
         chestTag.putCompound("PublicBukkitValues", pdc);
         ChestBlockEntity chest = ChestBlockEntity.empty("minecraft:chest", 1, -60, 2);
         chest.loadWithBukkitValues(chestTag);
@@ -281,7 +281,7 @@ class AnvilChunkCodecTest {
         assertFalse(f.sentUpdateTag() != null && f.sentUpdateTag().contains("PublicBukkitValues"), "클라이언트로는 보내지 않는다");
     }
 
-    /** 디스크의 술어로 읽히지 않는 lock 은 잠금이 아니다(바닐라 LockCode.fromTag — NO_LOCK, 다시 쓰지 않는다). */
+    /** 디스크의 빈 lock({})은 잠금이 아니다(바닐라 LockCode.fromTag — 빈 술어는 NO_LOCK, 다시 쓰지 않는다). */
     @Test
     void emptyChestLockOnDiskIsNoLock() {
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
@@ -295,11 +295,11 @@ class AnvilChunkCodecTest {
         NbtCompound root = codec.toNbt(col, 0, 0);
         int found = 0;
         for (Object o : root.getList("block_entities").items()) {
-            if (o instanceof NbtCompound be && be.contains("lock")) { be.putString("lock", ""); found++; }
+            if (o instanceof NbtCompound be && be.contains("lock")) { be.putCompound("lock", new NbtCompound()); found++; }
         }
         assertEquals(1, found, "상자의 lock 이 디스크에 적혔다");
         ChunkColumn back = codec.fromNbt(root);
-        assertNull(back.chestAt(1, -60, 2).lock, "읽지 못하는 lock 은 잠금 없음");
+        assertNull(back.chestAt(1, -60, 2).lock, "빈 조건은 잠금 없음");
         for (Object o : codec.toNbt(back, 0, 0).getList("block_entities").items()) {
             assertFalse(((NbtCompound) o).contains("lock"), "다시 쓰지 않는다");
         }

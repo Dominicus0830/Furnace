@@ -562,7 +562,7 @@ public final class AnvilChunkCodec {
             chest.lootSeed = e.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
         }
         chest.customName = e.tags().get("CustomName") instanceof String n ? n : null;
-        chest.lock = org.domi.furnace.server.item.LockCode.fromTag(e);
+        chest.lock = org.domi.furnace.server.item.LockCode.load(e);
         chest.readBukkitValues(e);
         chest.loadComponents(e);
         return chest;

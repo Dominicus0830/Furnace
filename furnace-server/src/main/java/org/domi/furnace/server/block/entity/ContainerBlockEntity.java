@@ -1,5 +1,5 @@
 // 칸에 아이템을 담는 블록 엔티티의 바탕(바닐라 BaseContainerBlockEntity + RandomizableContainerBlockEntity): 아이템 칸 배열·열지 않은 전리품 표·
-// 이름·잠금·여는 사람 수. 저장 꼴은 바닐라 그대로(Items[{Slot, id, count, components?}], LootTable, LootTableSeed, CustomName, Lock).
+// 이름·잠금·여는 사람 수. 저장 꼴은 바닐라 그대로(Items[{Slot, id, count, components?}], LootTable, LootTableSeed, CustomName, lock).
 package org.domi.furnace.server.block.entity;
 
 import java.util.Arrays;
@@ -29,7 +29,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     private final org.domi.furnace.server.loot.LootableData lootableData = new org.domi.furnace.server.loot.LootableData();
     /** 사용자 지정 이름(JSON 문자열 그대로 — 모루로 지은 이름). */
     public String customName;
-    /** 잠금(열 수 있는 아이템 조건), 잠기지 않았으면 null. */
+    /** 열쇠 조건(없으면 null). */
     public LockCode lock;
 
     protected ContainerBlockEntity(String type, Pos pos, int blockState, int size) {
@@ -74,7 +74,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     public void load(NbtCompound tag) {
         Arrays.fill(items, ItemStack.EMPTY);
         customName = tag.tags().get("CustomName") instanceof String s ? s : null;
-        lock = LockCode.fromTag(tag);
+        lock = LockCode.load(tag);
         lootTable = null;
         lootSeed = 0L;
         if (tag.tags().get("LootTable") instanceof String t) {   // 열지 않은 전리품 상자는 아이템 대신 표를 든다
@@ -129,7 +129,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     @Override
     protected void saveAdditional(NbtCompound tag) {
         if (customName != null) tag.putString("CustomName", customName);
-        LockCode.addToTag(lock, tag);
+        LockCode.save(tag, lock);
         if (lootTable != null) {   // 바닐라 trySaveLootTable: 표가 있으면 아이템은 쓰지 않는다
             tag.putString("LootTable", lootTable);
             if (randomizable()) lootableData.save(tag);
@@ -177,7 +177,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
         super.collectImplicitComponents(out);
         out.put("minecraft:custom_name", customName);
-        if (lock != null) out.put("minecraft:lock", lock.toTag());
+        if (lock != null) out.put("minecraft:lock", lock.predicate());
         out.put("minecraft:container", containerOf(items));
         if (randomizable() && lootTable != null) {
             java.util.Map<String, Object> loot = new java.util.LinkedHashMap<>();

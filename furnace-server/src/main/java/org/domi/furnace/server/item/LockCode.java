@@ -1,73 +1,85 @@
-// 바닐라 LockCode(1.21.2~): 용기·신호기의 잠금은 "이 조건에 맞는 아이템을 들면 열린다" 는 아이템 술어다. 저장 이름은 소문자 lock.
+// 용기를 여는 열쇠 조건(바닐라 LockCode, 1.21.2 부터 아이템 술어). 잠기지 않음(NO_LOCK)은 null 로 둔다.
+// 저장 꼴은 소문자 "lock" 칸의 ItemPredicate 묶음이고, 컴포넌트 minecraft:lock 의 정규 값도 같은 모양이다.
 package org.domi.furnace.server.item;
 
+import com.google.gson.JsonPrimitive;
 import java.util.Map;
-import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
-/** 잠기지 않음(NO_LOCK)은 null 로 둔다. {@code tag} 는 읽은 술어 그대로 — 저장·컴포넌트로 되돌려 쓴다(고치지 않는다). */
 @VanillaPort("net.minecraft.world.LockCode")
 public final class LockCode {
 
-    public static final String KEY = "lock";
-    private static final String CUSTOM_NAME = "minecraft:custom_name";
+    public static final String TAG_LOCK = "lock";
 
-    private final NbtCompound tag;
-    private final ItemPredicates.Test predicate;
+    private final Map<String, Object> predicate;
+    private final ItemPredicates.Test test;
 
-    private LockCode(NbtCompound tag, ItemPredicates.Test predicate) {
-        this.tag = tag;
+    private LockCode(Map<String, Object> predicate) {
         this.predicate = predicate;
+        this.test = ItemPredicates.parse(predicate, RegistryView.SERVER);
     }
 
-    /** 술어 값(컴포넌트 minecraft:lock 도 같은 꼴) → 잠금. 묶음이 아니거나 읽지 못하는 술어면 null(NO_LOCK). */
-    public static LockCode of(Object value) {
-        if (!(value instanceof NbtCompound c)) return null;
+    /** 술어 값(정규 값·JSON 꼴·NBT 꼴) → 열쇠 조건. 없거나 빈 술어면 null(잠기지 않음), 잘못된 술어면 예외. */
+    public static LockCode of(Object predicate) {
+        if (predicate == null) return null;
+        Map<String, Object> m = Val.map(ItemPredicates.CODEC.normalize(predicate));
+        return m.isEmpty() ? null : new LockCode(m);
+    }
+
+    /** 이름이 이 글자인 아이템만 여는 조건(custom_name 이 꾸밈 없는 그 글자 — 모루로 지은 이름과 같다). */
+    public static LockCode named(String text) { return ofName(new JsonPrimitive(text).toString()); }
+
+    /** custom_name 이 이 JSON 글과 같은 아이템만 여는 조건. */
+    public static LockCode ofName(String nameJson) {
+        return of(Map.of("components", Map.of("minecraft:custom_name", nameJson)));
+    }
+
+    /** fromTag: 없거나 읽지 못하면 잠기지 않음. */
+    public static LockCode load(NbtCompound tag) {
+        if (!(tag.tags().get(TAG_LOCK) instanceof NbtCompound c)) return null;
         try {
-            NbtCompound own = c.copy();
-            return new LockCode(own, ItemPredicates.parse(own, RegistryView.SERVER));
-        } catch (RuntimeException badPredicate) {
+            return of(c);
+        } catch (CodecException bad) {
             return null;
         }
     }
 
-    /** fromTag: 블록 엔티티 저장 꼴의 lock. */
-    public static LockCode fromTag(NbtCompound blockEntity) { return of(blockEntity.tags().get(KEY)); }
-
-    /** addToTag. */
-    public static void addToTag(LockCode lock, NbtCompound blockEntity) { if (lock != null) blockEntity.putCompound(KEY, lock.tag.copy()); }
-
-    /** 이 이름(글자 그대로)을 단 아이템만 여는 잠금. null·빈 글이면 null. */
-    public static LockCode named(String name) {
-        if (name == null || name.isEmpty()) return null;
-        NbtCompound components = new NbtCompound();
-        components.putString(CUSTOM_NAME, JsonTextSerializer.json().serialize(Text.text(name)));
-        NbtCompound t = new NbtCompound();
-        t.putCompound("components", components);
-        return of(t);
+    /** addToTag: 잠기지 않았으면 쓰지 않는다. */
+    public static void save(NbtCompound tag, LockCode lock) {
+        if (lock != null) tag.put(TAG_LOCK, ItemPredicates.CODEC.toNbt(lock.predicate));
     }
 
-    /** 이름으로 잠갔으면 그 이름의 글자, 다른 조건이면 빈 글(Paper Lockable.getLock). */
-    public String keyName() {
-        if (!(tag.tags().get("components") instanceof NbtCompound c)) return "";
-        for (Map.Entry<String, Object> e : c.tags().entrySet()) {
-            if (!CUSTOM_NAME.equals(e.getKey()) && !"custom_name".equals(e.getKey()) || !(e.getValue() instanceof String json)) continue;
-            try {
-                return FlatText.parse(json).getString();
-            } catch (RuntimeException badName) {
-                return "";
-            }
-        }
-        return "";
+    /** unlocksWith: 잠기지 않았으면 늘 열린다. 빈 손도 조건으로 시험한다. */
+    public static boolean unlocks(LockCode lock, ItemStack held) {
+        return lock == null || lock.test.test(ItemView.of(held));
     }
 
-    public NbtCompound toTag() { return tag.copy(); }
+    /** 컴포넌트 minecraft:lock 의 정규 값. */
+    public Object predicate() { return predicate; }
 
-    /** unlocksWith: 잠기지 않았거나(null) 든 아이템이 술어에 맞는가. */
-    public static boolean unlocksWith(LockCode lock, ItemStack held) { return lock == null || lock.predicate.test(ItemView.of(held)); }
+    /** 조건에 적힌 아이템 이름의 글자(이름 조건이 없으면 null) — 플러그인에게 보이는 열쇠 이름. */
+    public String keyName() { return keyName(predicate); }
 
-    @Override public String toString() { return "LockCode" + Snbt.write(tag); }
+    /** 술어 정규 값에 적힌 아이템 이름의 글자(이름 조건이 없으면 null). */
+    public static String keyName(Object predicate) {
+        String json = keyNameJson(predicate);
+        return json == null ? null : FlatText.parse(json).getString();
+    }
+
+    /** 술어 정규 값에 적힌 아이템 이름(JSON, 이름 조건이 없으면 null). */
+    public static String keyNameJson(Object predicate) {
+        Object components = Val.map(predicate).get("components");
+        return components != null && Val.map(components).get("minecraft:custom_name") instanceof String s ? s : null;
+    }
+
+    @Override
+    public boolean equals(Object o) { return o instanceof LockCode l && Val.same(predicate, l.predicate); }
+
+    @Override
+    public int hashCode() { return Val.hash(predicate); }
+
+    @Override
+    public String toString() { return "LockCode" + predicate; }
 }

@@ -112,7 +112,6 @@ public final class ItemUse {
                     "minecraft:lingering_potion", "minecraft:wind_charge": return throwItem(level, player, stack, n);
             case "minecraft:firework_rocket": return fireworkUse(level, player, hand, stack);
             case "minecraft:goat_horn": return goatHornUse(level, player, hand, stack);
-            case "minecraft:bundle": return bundleUse(level, player, stack);
             case "minecraft:knowledge_book": return knowledgeBookUse(level, player, hand, stack);
             case "minecraft:writable_book", "minecraft:written_book": {   // WritableBookItem/WrittenBookItem.use: openItemGui(서버는 서명된 책만 open_book) + 사용 통계, SUCCESS
                 ItemStack shown = n.equals("minecraft:written_book") ? openWrittenBook(level, player, hand, stack) : stack;
@@ -121,6 +120,7 @@ public final class ItemUse {
             }
             default: break;
         }
+        if (org.domi.furnace.server.menu.BundleContents.isBundle(stack)) return bundleUse(player, hand);
         if (n.endsWith("_boat") || n.endsWith("_raft")) return boatUse(level, player, hand, stack, n);
         if (n.endsWith("_spawn_egg")) return spawnEggUse(level, player, stack, n);
         BlockItems.Entry e = BlockItems.entry(stack.itemId());
@@ -258,20 +258,10 @@ public final class ItemUse {
 
     // ------------------------------------------------------------------ 가방(BundleItem.use)
 
-    /**
-     * BundleItem.use: 가방이 비지 않았으면(1.21.1 의 가방은 기능 플래그와 상관없이 늘 켜진 아이템) 내용을 비우고(컴포넌트를 빈 내용으로) 안의 아이템을 모두 흩어 떨구며(Player.drop(stack, true))
-     * 소리(item.bundle.drop_contents, 음량 0.8, 높이 0.8 + 레벨 난수 × 0.4, 본인 제외)와 사용 통계 후 SUCCESS. 아니면 FAIL.
-     */
-    private static InteractionResult bundleUse(BlockLevel level, BlockActor player, ItemStack stack) {
-        var contents = org.domi.furnace.server.menu.BundleContents.of(stack);
-        if (contents == null || contents.isEmpty()) return InteractionResult.FAIL;
-        ItemStack emptied = ItemTools.with(stack, org.domi.furnace.server.menu.BundleContents.KEY, java.util.List.of());
-        for (ItemStack s : contents.items()) player.dropAround(s);
-        if (player.handle() instanceof org.domi.furnace.server.entity.Player p) {
-            org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, level, "minecraft:item.bundle.drop_contents", 0.8F, 0.8F + level.random().nextFloat() * 0.4F);
-        }
-        player.awardStat("minecraft:used:minecraft:bundle");
-        return InteractionResult.SUCCESS.heldItemTransformedTo(emptied);
+    /** BundleItem.use: 쓰기를 시작한다(200 틱). 꺼내 떨구기는 쓰는 동안 {@code Bundles.useTick} 이 한다. */
+    private static InteractionResult bundleUse(BlockActor player, int hand) {
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player p) p.startUsingItem(hand, org.domi.furnace.server.entity.Bundles.USE_TICKS);
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     // ------------------------------------------------------------------ 염소 뿔(GoatHornItem.use)

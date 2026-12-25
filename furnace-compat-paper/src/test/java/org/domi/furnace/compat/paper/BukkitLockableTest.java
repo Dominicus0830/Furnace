@@ -46,7 +46,8 @@ class BukkitLockableTest {
                 s.setLock("key");
                 assertTrue(s.isLocked());
                 assertTrue(((org.bukkit.block.BlockState) s).update());
-                assertEquals("\"key\"", w.blockEntityNbtNow(pos).orElseThrow().getCompound("lock").getCompound("components").getString("minecraft:custom_name"), block + ": 블록에 실렸다");
+                assertEquals("\"key\"", w.blockEntityNbtNow(pos).orElseThrow().getCompound("lock").getCompound("components").getString("minecraft:custom_name"),
+                        block + ": 블록에 실렸다");
                 Lockable again = (Lockable) Compat.block(dim, pos).getState();
                 assertEquals("key", again.getLock());
                 again.setLock(unlockWith);
