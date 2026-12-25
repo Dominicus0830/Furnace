@@ -1,0 +1,26 @@
+{
+  "about": "접속·걷기·사망·부활: 접속할 때 받는 패킷부터 견준다",
+  "compare_join": true,
+  "watch": [[-20, -63, -20, 20, -50, 20]],
+  "player": {"pos": [0.5, -60, 0.5], "yaw": 0, "pitch": 0, "gamemode": "survival"},
+  "setup": [],
+  "steps": [
+    {"check": "접속"},
+    {"bot": "look", "yaw": 45, "pitch": 10}, {"step": 1},
+    {"bot": "move", "by": [0.3, 0, 0.3]}, {"step": 1},
+    {"bot": "move", "by": [0.3, 0, 0.3]}, {"step": 2},
+    {"bot": "input", "keys": ["forward", "sprint"]}, {"bot": "action", "name": "start_sprinting"}, {"step": 1},
+    {"bot": "move", "by": [0.5, 0, 0.5]}, {"step": 2},
+    {"bot": "move", "by": [0, 1.25, 0], "on": false}, {"step": 1},
+    {"bot": "move", "by": [0, -1.25, 0]}, {"step": 2},
+    {"check": "걷기"},
+    {"cmd": "item replace entity Scene hotbar.0 with minecraft:diamond 3"},
+    {"cmd": "experience add Scene 7 levels"}, {"step": 2},
+    {"cmd": "damage Scene 6 minecraft:generic"}, {"step": 2}, {"check": "피해"},
+    {"cmd": "kill Scene"}, {"step": 25}, {"check": "사망"},
+    {"bot": "respawn"}, {"step": 5}, {"check": "부활"},
+    {"bot": "move", "by": [0.3, 0, 0]}, {"step": 2},
+    {"cmd": "tp Scene 0.5 -60 0.5"}, {"step": 2},
+    {"check": "부활 뒤"}
+  ]
+}

@@ -129,7 +129,8 @@ public final class EntityTracker {
     public boolean visibleTo(Player p, Viewers v) {
         double dx = p.x() - entity.x(), dz = p.z() - entity.z();
         double r = Math.min(range, v.viewDistance(p) * 16);
-        return dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p) && v.chunkTracked(p, entity.chunkX(), entity.chunkZ())
+        // chunkUntracked: 죽고 20틱 뒤 ChunkMap 에서 빠진 플레이어는 리스폰까지 아무것도 보지 않는다
+        return !p.chunkUntracked() && dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p) && v.chunkTracked(p, entity.chunkX(), entity.chunkZ())
                 && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
     }
 
