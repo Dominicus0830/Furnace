@@ -67,7 +67,7 @@ class AdvancementTriggerWiringTest {
         adv("fish", "minecraft:fishing_rod_hooked", "{\"item\":{\"items\":\"minecraft:cod\"}}");
         adv("chan", "minecraft:channeled_lightning", "{\"victims\":[{\"type\":\"minecraft:zombie\"}]}");
         adv("xshot", "minecraft:shot_crossbow", "{\"item\":{\"items\":\"minecraft:crossbow\"}}");
-        adv("xkill", "minecraft:killed_by_crossbow", "{\"victims\":[{\"type\":\"minecraft:skeleton\"},{\"type\":\"minecraft:zombie\"}],\"unique_entity_types\":{\"min\":2}}");
+        adv("xkill", "minecraft:killed_by_arrow", "{\"victims\":[{\"type\":\"minecraft:skeleton\"},{\"type\":\"minecraft:zombie\"}],\"unique_entity_types\":{\"min\":2},\"fired_from_weapon\":{\"items\":\"minecraft:crossbow\"}}");
         adv("hero", "minecraft:hero_of_the_village", "{}");
         adv("exile", "minecraft:voluntary_exile", "{}");
         adv("riding", "minecraft:started_riding", "{}");
@@ -249,14 +249,19 @@ class AdvancementTriggerWiringTest {
         a.triggerFishing(stack("minecraft:fishing_rod"), entity("minecraft:fishing_bobber", 3, 64, 0), null, List.of(stack("minecraft:cod")));
         assertTrue(done(a, "fish"));
 
-        a.triggerVictims("minecraft:channeled_lightning", List.of(entity("minecraft:cow", 2, 64, 0)));
+        a.triggerVictims("minecraft:channeled_lightning", List.of(entity("minecraft:cow", 2, 64, 0)), null);
         assertFalse(done(a, "chan"));
-        a.triggerVictims("minecraft:channeled_lightning", List.of(entity("minecraft:cow", 2, 64, 0), entity("minecraft:zombie", 2, 64, 1)));
+        a.triggerVictims("minecraft:channeled_lightning", List.of(entity("minecraft:cow", 2, 64, 0), entity("minecraft:zombie", 2, 64, 1)), null);
         assertTrue(done(a, "chan"));
 
-        a.triggerVictims("minecraft:killed_by_crossbow", List.of(entity("minecraft:skeleton", 5, 64, 0), entity("minecraft:skeleton", 6, 64, 0)));
+        var crossbow = stack("minecraft:crossbow");
+        a.triggerVictims("minecraft:killed_by_arrow", List.of(entity("minecraft:skeleton", 5, 64, 0), entity("minecraft:skeleton", 6, 64, 0)), crossbow);
         assertFalse(done(a, "xkill"), "좀비 없이는 안 된다");
-        a.triggerVictims("minecraft:killed_by_crossbow", List.of(entity("minecraft:skeleton", 5, 64, 0), entity("minecraft:zombie", 6, 64, 0)));
+        var both = List.of(entity("minecraft:skeleton", 5, 64, 0), entity("minecraft:zombie", 6, 64, 0));
+        a.triggerVictims("minecraft:killed_by_arrow", both, stack("minecraft:bow"));
+        a.triggerVictims("minecraft:killed_by_arrow", both, null);
+        assertFalse(done(a, "xkill"), "쇠뇌로 쏜 것이 아니면 안 된다");
+        a.triggerVictims("minecraft:killed_by_arrow", both, crossbow);
         assertTrue(done(a, "xkill"));
 
         a.triggerLightning(entity("minecraft:lightning_bolt", 4, 64, 0), List.of(entity("minecraft:pig", 4, 64, 1)));

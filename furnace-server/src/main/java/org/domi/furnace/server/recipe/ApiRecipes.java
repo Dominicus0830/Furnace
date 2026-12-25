@@ -215,6 +215,7 @@ public final class ApiRecipes {
                     choice(s.addition(), items), result(s.result(), ctx, items));
             case Recipe.SmithingTrim t -> new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(t.template(), items), choice(t.base(), items),
                     choice(t.addition(), items));
+            case Recipe.Transmute t -> new org.domi.furnace.api.recipe.Recipe.Special(t.type());
             case Recipe.Smithing t -> new org.domi.furnace.api.recipe.Recipe.Special(t.type());
             case Recipe.Special sp -> new org.domi.furnace.api.recipe.Recipe.Special(sp.type());
         };

@@ -1,4 +1,4 @@
-// 바닐라 1.21.1 서버(월드 시드 1)에서 콘솔 /loot ... kill 로 뽑은 엔티티 드롭 정답지(63종 × 4회)와 Furnace 결과가
+// 바닐라 1.21.3 서버(월드 시드 1)에서 콘솔 /loot ... kill 로 뽑은 엔티티 드롭 정답지(63종 × 4회)와 Furnace 결과가
 // 같은지(공격자 없음, 마법 피해). 엔티티 표도 random_sequence 를 쓰므로 4회 연속으로 시퀀스 이어짐까지 확인된다.
 package org.domi.furnace.server.loot;
 
@@ -52,6 +52,10 @@ class VanillaEntityLootTest {
                     public Object typeSpecific(String key) {
                         if (key.equals("size") && (type.equals("minecraft:slime") || type.equals("minecraft:magma_cube"))) return 2;
                         if (key.equals("is_captain") && RAIDERS.contains(type)) return false;
+                        // 소환할 때 NBT 를 준 엔티티: 털 안 깎은 흰 양, 연어는 중간 크기
+                        if (type.equals("minecraft:sheep") && key.equals("sheared")) return false;
+                        if (type.equals("minecraft:sheep") && key.equals("color")) return "white";
+                        if (type.equals("minecraft:salmon") && key.equals("variant")) return "medium";
                         return null;
                     }
                 };
@@ -61,9 +65,7 @@ class VanillaEntityLootTest {
                     Map<String, Object> it = (Map<String, Object>) o;
                     expected.put(((Number) it.get("Slot")).intValue(), describe((String) it.get("id"), ((Number) it.get("count")).intValue(), it.get("components")));
                 }
-                // 바닐라 getLootTable: 털 깎지 않은 양은 색깔별 표
-                String tableId = type.equals("minecraft:sheep") ? "minecraft:entities/sheep/white" : type.replace("minecraft:", "minecraft:entities/");
-                LootTable table = data.table(tableId);
+                LootTable table = data.table(type.replace("minecraft:", "minecraft:entities/"));
                 LootParams params = new LootParams().with(LootParams.THIS_ENTITY, entity).with(LootParams.DAMAGE_SOURCE, magic)
                         .with(LootParams.ORIGIN, new double[]{0.5, 100, 0.5});
                 Map<Integer, String> actual = new TreeMap<>();

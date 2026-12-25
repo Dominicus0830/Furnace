@@ -1,19 +1,25 @@
-// 바닐라 데이터(로컬 tools/vanilla-data/server-1.21.1)로 만든 update_recipes 본문이 바닐라 1.21.1 서버가 보낸 것과
-// 바이트 단위로 같은지(순서·인코딩 전부). 기대값은 바닐라 서버에 접속해 캡처한 본문의 SHA-256.
+// 바닐라 데이터(로컬 tools/vanilla-data/server-1.21.3)로 만든 조합법 순서·표시 정보·update_recipes 가 바닐라 1.21.3 과 같은지.
+// 기대값: 바닐라 RecipeManager 를 띄워 아래 text 와 같은 꼴(set 줄, stonecutter 본문, display 줄, recipe 줄)로 뽑은 것의 SHA-256.
 package org.domi.furnace.server.recipe;
 
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.TreeMap;
 import org.domi.furnace.server.data.PackRepository;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.data.ResourceManager;
 import org.domi.furnace.server.data.TagRegistries;
+import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.net.registry.TagSet;
 import org.junit.jupiter.api.Assumptions;
@@ -21,10 +27,10 @@ import org.junit.jupiter.api.Test;
 
 class VanillaRecipesTest {
 
-    static final String VANILLA_UPDATE_RECIPES_SHA256 = "bd4193d33199e1850fe20f115cc7c02be824a48bd7635603ba7e1ef353dfe6ce";
+    static final String VANILLA_RECIPES_SHA256 = "1844041f54571536a214a984eaa0307bd984552f90e5f41c2822004f5144b2be";
 
     @Test
-    void updateRecipesMatchesVanillaServerBytes() throws Exception {
+    void recipeDisplaysAndUpdateRecipesMatchVanilla() throws Exception {
         Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
         Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
         PackRepository repo = new PackRepository(root, null);
@@ -33,17 +39,40 @@ class VanillaRecipesTest {
         TagRegistries regs = new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
         try (ResourceManager rm = repo.openResourceManager()) {
             TagSet tags = TagSet.of(regs.loadAll(rm));
-            RecipeManager m = RecipeManager.load(rm, new RecipeContext() {
+            RecipeContext ctx = new RecipeContext() {
                 public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
                 public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
                 public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
-            });
-            assertEquals(1290, m.size());
+            };
+            RecipeManager m = RecipeManager.load(rm, ctx);
+            assertEquals(1337, m.size());
+            String text = dump(m, ctx);
             String dump = System.getProperty("furnace.recipeDump");
-            if (dump != null) Files.write(Path.of(dump), m.networkBody());
-            String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(m.networkBody()));
-            assertEquals(VANILLA_UPDATE_RECIPES_SHA256, sha);
+            if (dump != null) Files.writeString(Path.of(dump), text);
+            assertEquals(VANILLA_RECIPES_SHA256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes())));
         }
+    }
+
+    private static String dump(RecipeManager m, RecipeContext ctx) {
+        StringBuilder out = new StringBuilder();
+        ByteBuf body = Unpooled.wrappedBuffer(m.networkBody());
+        var sets = new TreeMap<String, String>();
+        for (int n = Types.readVarInt(body); n > 0; n--) {
+            String key = Types.readString(body, 32767);
+            int[] ids = new int[Types.readVarInt(body)];
+            for (int i = 0; i < ids.length; i++) ids[i] = Types.readVarInt(body);
+            Arrays.sort(ids);
+            sets.put(key, Arrays.toString(ids));
+        }
+        sets.forEach((k, v) -> out.append("set ").append(k).append(' ').append(v).append('\n'));
+        out.append("stonecutter ").append(ByteBufUtil.hexDump(body)).append('\n');
+        for (var d : m.displays()) {
+            ByteBuf b = Unpooled.buffer();
+            d.write(b, ctx);
+            out.append("display ").append(d.recipe()).append(' ').append(d.showNotification()).append(' ').append(ByteBufUtil.hexDump(b)).append('\n');
+        }
+        for (ResourceId id : m.ids()) out.append("recipe ").append(id).append('\n');
+        return out.toString();
     }
 
     @Test

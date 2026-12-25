@@ -121,7 +121,7 @@ public class LightningBolt extends Entity {
             }
             if (cause != null) {   // 바닐라: 원인이 있으면 맞은 것들(빈 목록 포함)로 channeled_lightning
                 var snaps = AdvTriggers.lootOfAll(victims);
-                cause.triggerAdvancement(a -> a.triggerVictims("minecraft:channeled_lightning", snaps));
+                cause.triggerAdvancement(a -> a.triggerVictims("minecraft:channeled_lightning", snaps, null));
             }
         }
     }

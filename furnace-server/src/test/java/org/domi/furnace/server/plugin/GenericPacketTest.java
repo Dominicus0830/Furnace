@@ -112,6 +112,7 @@ class GenericPacketTest {
         for (PacketDirection d : PacketDirection.values()) {
             for (PacketType<?> t : PacketTypes.all(d)) {
                 if (t.typed()) {
+                    if (!host.packets().isSupported(t)) continue;   // 지금 판에 없는 패킷(recipe 등)
                     assertTrue(codec.readable(t), t + " 타입 레코드는 늘 읽힌다");
                     // 필드 기반 타입 레코드는 범용 코덱의 필드 나열도 그대로 보인다
                     if (t.fieldBacked()) readable++;   // 범용 코덱이 와이어를 맡는 종류도 센다

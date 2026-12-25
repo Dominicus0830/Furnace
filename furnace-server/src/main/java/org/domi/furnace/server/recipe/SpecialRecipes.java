@@ -1,4 +1,4 @@
-// 특수 제작 레시피 14종의 매칭·결과·남는 아이템(바닐라 CustomRecipe 계열 + 장식 단지). 바닐라 1.21.1 디컴파일 원본(cyi·cyj·cyl·cys·cyt·cyu·cyv·cyx·czg·czk·czl·czx·czy)을 이식했다.
+// 특수 제작 레시피 12종의 매칭·결과·남는 아이템(바닐라 CustomRecipe 계열 + 장식 단지). 바닐라 1.21.1 디컴파일 원본(cyi·cyj·cyl·cys·cyt·cyu·cyv·cyx·czg·czk·czl·czx·czy)을 이식했다.
 // 지도 확장(crafting_special_mapextending)은 world/data/map_N.dat 에서 읽은 지도 데이터(MapStore)로 판정한다.
 package org.domi.furnace.server.recipe;
 
@@ -24,8 +24,6 @@ import org.domi.furnace.server.item.ItemTools;
         "net.minecraft.world.item.crafting.MapExtendingRecipe",
         "net.minecraft.world.item.crafting.RepairItemRecipe",
         "net.minecraft.world.item.crafting.ShieldDecorationRecipe",
-        "net.minecraft.world.item.crafting.ShulkerBoxColoring",
-        "net.minecraft.world.item.crafting.SuspiciousStewRecipe",
         "net.minecraft.world.item.crafting.TippedArrowRecipe"})
 public final class SpecialRecipes {
 
@@ -62,12 +60,6 @@ public final class SpecialRecipes {
         return DYES.indexOf(n.substring(10, n.length() - 7));
     }
 
-    /** ShulkerBoxBlock 의 아이템인가("shulker_box" 또는 "<색>_shulker_box"). */
-    private static boolean isShulkerBox(ItemStack s) {
-        String n = name(s);
-        return n != null && (n.equals("minecraft:shulker_box") || n.endsWith("_shulker_box"));
-    }
-
     private static ItemStack stack(String item, int count) {
         Integer id = ItemContext.id("minecraft:item", item);
         return id == null ? ItemStack.EMPTY : new ItemStack(id, count);
@@ -86,8 +78,6 @@ public final class SpecialRecipes {
             case "minecraft:crafting_special_firework_star_fade" -> starFadeMatches(in);
             case "minecraft:crafting_special_repairitem" -> repairPair(in) != null;
             case "minecraft:crafting_special_shielddecoration" -> shieldDecorationMatches(in);
-            case "minecraft:crafting_special_shulkerboxcoloring" -> shulkerMatches(in);
-            case "minecraft:crafting_special_suspiciousstew" -> stewMatches(in);
             case "minecraft:crafting_special_tippedarrow" -> tippedArrowMatches(in);
             case "minecraft:crafting_decorated_pot" -> potMatches(in);
             case "minecraft:crafting_special_mapextending" -> mapExtendingMatches(in);
@@ -106,8 +96,6 @@ public final class SpecialRecipes {
             case "minecraft:crafting_special_firework_star_fade" -> starFade(in);
             case "minecraft:crafting_special_repairitem" -> repair(in);
             case "minecraft:crafting_special_shielddecoration" -> shieldDecoration(in);
-            case "minecraft:crafting_special_shulkerboxcoloring" -> shulker(in);
-            case "minecraft:crafting_special_suspiciousstew" -> stew(in);
             case "minecraft:crafting_special_tippedarrow" -> tippedArrow(in);
             case "minecraft:crafting_decorated_pot" -> pot(in);
             case "minecraft:crafting_special_mapextending" -> mapExtending(in);
@@ -128,12 +116,14 @@ public final class SpecialRecipes {
 
     private static boolean isItem(ItemStack s, String name) { return name.equals(name(s)); }
 
-    /** "###/#x#/###": # 종이, x 채워진 지도. 지도 데이터가 있고 배율이 4 미만이며 탐험 지도가 아니어야 한다. */
+    private static boolean hasMapId(ItemStack s) { return !s.isEmpty() && ItemTools.component(s, "minecraft:map_id") != null; }
+
+    /** "###/#x#/###": # 종이, x 지도 번호가 있는 아이템. 지도 데이터가 있고 배율이 4 미만이며 탐험 지도가 아니어야 한다. */
     private static ItemStack findMapExtendTarget(CraftingInput in) {
         if (in.width() != 3 || in.height() != 3) return ItemStack.EMPTY;
         for (int i = 0; i < 9; i++) {
             ItemStack s = in.getItem(i);
-            if (i == 4 ? !isItem(s, "minecraft:filled_map") : !isItem(s, "minecraft:paper")) return ItemStack.EMPTY;
+            if (i == 4 ? !hasMapId(s) : !isItem(s, "minecraft:paper")) return ItemStack.EMPTY;
         }
         return in.getItem(4);
     }
@@ -341,7 +331,7 @@ public final class SpecialRecipes {
         ItemStack filled = ItemStack.EMPTY;
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            if (is(s, "minecraft:filled_map")) {
+            if (hasMapId(s)) {
                 if (!filled.isEmpty()) return false;
                 filled = s;
             } else {
@@ -357,7 +347,7 @@ public final class SpecialRecipes {
         ItemStack filled = ItemStack.EMPTY;
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            if (is(s, "minecraft:filled_map")) {
+            if (hasMapId(s)) {
                 if (!filled.isEmpty()) return ItemStack.EMPTY;
                 filled = s;
             } else {
@@ -575,63 +565,6 @@ public final class SpecialRecipes {
         if (shield.isEmpty()) return shield;
         shield = ItemTools.with(shield, "minecraft:banner_patterns", ItemTools.component(banner, "minecraft:banner_patterns"));
         return ItemTools.with(shield, "minecraft:base_color", DYES.get(banner(banner)));
-    }
-
-    // ------------------------------------------------------------------ 셜커 상자 염색 (ShulkerBoxColoringRecipe)
-
-    private static boolean shulkerMatches(CraftingInput in) {
-        int boxes = 0, dyes = 0;
-        for (ItemStack s : in.items()) {
-            if (s.isEmpty()) continue;
-            if (isShulkerBox(s)) boxes++;
-            else {
-                if (dye(s) < 0) return false;
-                dyes++;
-            }
-            if (dyes > 1 || boxes > 1) return false;
-        }
-        return boxes == 1 && dyes == 1;
-    }
-
-    private static ItemStack shulker(CraftingInput in) {
-        ItemStack box = ItemStack.EMPTY;
-        int color = 0;   // 기본은 흰 염료(cut.ri) — 매칭상 염료가 항상 하나 있다
-        for (ItemStack s : in.items()) {
-            if (s.isEmpty()) continue;
-            if (isShulkerBox(s)) box = s;
-            else if (dye(s) >= 0) color = dye(s);
-        }
-        Integer id = ItemContext.id("minecraft:item", "minecraft:" + DYES.get(color) + "_shulker_box");
-        return box.isEmpty() || id == null ? ItemStack.EMPTY : new ItemStack(id, 1, box.patch());
-    }
-
-    // ------------------------------------------------------------------ 수상한 스튜 (SuspiciousStewRecipe)
-
-    private static boolean stewMatches(CraftingInput in) {
-        boolean flower = false, red = false, brown = false, bowl = false;
-        for (ItemStack s : in.items()) {
-            if (s.isEmpty()) continue;
-            if (is(s, "minecraft:brown_mushroom") && !brown) brown = true;
-            else if (is(s, "minecraft:red_mushroom") && !red) red = true;
-            else if (inTag(s, "minecraft:small_flowers") && !flower) flower = true;
-            else {
-                if (!is(s, "minecraft:bowl") || bowl) return false;
-                bowl = true;
-            }
-        }
-        return flower && brown && red && bowl;
-    }
-
-    private static ItemStack stew(CraftingInput in) {
-        ItemStack out = stack("minecraft:suspicious_stew", 1);
-        for (ItemStack s : in.items()) {
-            if (s.isEmpty()) continue;
-            List<Object> effects = StewEffects.of(name(s));
-            if (effects != null) {
-                return ItemTools.with(out, "minecraft:suspicious_stew_effects", effects);
-            }
-        }
-        return out;
     }
 
     // ------------------------------------------------------------------ 물약 화살 (TippedArrowRecipe)
