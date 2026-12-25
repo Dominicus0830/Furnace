@@ -15,5 +15,10 @@ class net.minecraft.world.item.ItemUseAnimation
   TOOT_HORN
   BRUSH
 class net.minecraft.world.level.chunk.LevelChunk$UnsavedListener
-class net.minecraft.world.entity.player.StackedItemContents
+  setUnsaved
 class net.minecraft.world.level.redstone.Orientation
+class net.minecraft.world.item.crafting.SelectableRecipe
+class net.minecraft.world.item.crafting.SingleRecipeInput
+class net.minecraft.world.item.crafting.SelectableRecipe$SingleInputSet
+class net.minecraft.world.item.crafting.display.SlotDisplay
+class net.minecraft.world.item.crafting.RecipeBookCategory

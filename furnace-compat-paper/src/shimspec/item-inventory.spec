@@ -31,10 +31,11 @@ class net.minecraft.stats.ServerStatsCounter
   file:Ljava/io/File; => org.domi.furnace.compat.nms.NmsServerFields.statsFile read=any
 class net.minecraft.stats.RecipeBook
   <init> -> @hand
-# shimtry   known:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookKnown read=any
-# shimtry   highlight:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookHighlight read=any
   bookSettings:Lnet/minecraft/stats/RecipeBookSettings; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookSettings read=any
 class net.minecraft.stats.ServerRecipeBook
+  known:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookKnown read=any
+  highlight:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookHighlight read=any
+ref net.minecraft.stats.ServerRecipeBook$DisplayResolver
 
 # 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
 class net.minecraft.world.item.Item
@@ -95,20 +96,10 @@ class net.minecraft.world.item.BannerPatternItem
 class net.minecraft.world.item.InstrumentItem
   instruments:Lnet/minecraft/tags/TagKey; => NmsItemFields.instruments pure
 class net.minecraft.world.item.MinecartItem
-# shimtry   type:Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type; => NmsItemFields.minecartType pure
+  type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.minecartType pure
 class net.minecraft.world.item.SolidBucketItem
   placeSound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.solidBucketSound pure
-# shimtry class net.minecraft.world.item.TieredItem
-# shimtry   tier:Lnet/minecraft/world/item/Tier; => NmsItemFields.tier pure   # 도구 재질(아이템 이름 앞 wooden·stone·iron·golden·diamond·netherite)
 class net.minecraft.world.item.ArmorItem
-# shimtry   material:Lnet/minecraft/core/Holder; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
-# shimtry   type:Lnet/minecraft/world/item/ArmorItem$Type; => NmsItemFields.armorType pure
-# shimtry ref net.minecraft.world.item.ArmorItem$Type
-# shimtry   HELMET
-# shimtry   CHESTPLATE
-# shimtry   LEGGINGS
-# shimtry   BOOTS
-# shimtry   BODY
 # shimtry ref net.minecraft.world.item.Tier
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure

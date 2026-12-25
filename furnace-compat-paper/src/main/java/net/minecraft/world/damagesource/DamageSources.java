@@ -177,7 +177,7 @@ public class DamageSources {
 
     /** 바닐라: 폭발의 직접 원인(폭발 엔티티)과 간접 원인(TNT 주인·생물·투사체의 생물 주인)으로 만든 폭발 피해. */
     public DamageSource explosion(net.minecraft.world.level.Explosion explosion) {
-        return explosion(explosion.getDirectSourceEntity(), explosion.getIndirectSourceEntity());
+        return explosion == null ? explosion(null, (Entity) null) : explosion(explosion.getDirectSourceEntity(), explosion.getIndirectSourceEntity());
     }
 
     public DamageSource sonicBoom(Entity attacker) { return source(DamageTypes.SONIC_BOOM, attacker); }

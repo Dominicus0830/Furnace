@@ -557,5 +557,6 @@ ref net.minecraft.world.entity.WalkAnimationState
   position()F
   position(F)F
   isMoving
+  stop
 ref net.minecraft.network.protocol.game.VecDeltaCodec   # Entity.packetPositionCodec
   <init>()V

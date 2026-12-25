@@ -1776,12 +1776,13 @@ public interface ChunkInternals {
 
         /**
          * 생물의 걷기 애니메이션 상태({@code LivingEntity.walkAnimation} 의 NMS 보기와 {@code calculateEntityAnimation} 이 쓴다). op: {@code speed}(Float)·{@code speedPartial}(a=partialTick, Float)·
-         * {@code position}(Float)·{@code positionPartial}(a, Float)·{@code moving}(Boolean)·{@code setSpeed}(a, null)·{@code update}(a=목표, b=비율, null),
+         * {@code position}(Float)·{@code positionPartial}(a, Float)·{@code moving}(Boolean)·{@code setSpeed}(a, null)·{@code stop}(null)·{@code update}(a=목표, b=비율, c=위치 배율, null),
          * {@code calc}(calculateEntityAnimation(a != 0 이면 날기), null — 서버가 지난 틱 이후 거리로 갱신)·{@code updateWalk}(updateWalkAnimation(a=거리), null — 낙타·개구리는 그 종류 식).
          * 생물이 아니면 IllegalArgumentException, 모르는 op 도 같다.
          */
-        record OnWalk(String op, float a, float b) implements EntityEdit {
+        record OnWalk(String op, float a, float b, float c) implements EntityEdit {
             public OnWalk { java.util.Objects.requireNonNull(op, "op"); }
+            public OnWalk(String op, float a, float b) { this(op, a, b, 0.0F); }
             public OnWalk(String op) { this(op, 0.0F, 0.0F); }
         }
 
@@ -1821,11 +1822,11 @@ public interface ChunkInternals {
         }
 
         /**
-         * 플레이어의 아이템 재사용 대기({@code Player.cooldowns} 의 NMS 보기 — 서버 플레이어의 대기 표 하나, 플레이어만). op: {@code span}(item → int[]{시작, 끝} 틱,
-         * 없으면 null), {@code tick}(지금 틱 — Integer), {@code setTick}(ticks 로), {@code add}(item 에 ticks 만큼 — 클라이언트에 알림), {@code remove}(item 을 지우고
-         * 끝났다고 알림), {@code tickAll}(바닐라 tick — 한 틱 가고 끝난 것을 지움), {@code all}(아이템 이름 → int[]{시작, 끝} 사본). 모르는 아이템 이름은 IllegalArgumentException.
+         * 플레이어의 아이템 재사용 대기({@code Player.cooldowns} 의 NMS 보기 — 서버 플레이어의 대기 표 하나, 플레이어만). op: {@code span}(group → int[]{시작, 끝} 틱,
+         * 없으면 null), {@code tick}(지금 틱 — Integer), {@code setTick}(ticks 로), {@code add}(group 에 ticks 만큼 — 클라이언트에 알림), {@code remove}(group 을 지우고
+         * 끝났다고 알림), {@code tickAll}(바닐라 tick — 한 틱 가고 끝난 것을 지움), {@code all}(묶음 이름 → int[]{시작, 끝} 사본). 묶음은 use_cooldown 의 cooldown_group 이고 없으면 아이템 이름이다.
          */
-        record OnCooldowns(String op, String item, int ticks) implements EntityEdit {
+        record OnCooldowns(String op, String group, int ticks) implements EntityEdit {
             public OnCooldowns { java.util.Objects.requireNonNull(op, "op"); }
         }
 
@@ -3348,8 +3349,8 @@ public interface ChunkInternals {
         /** getKnockbackMultiplier: 밀림 배수. */
         float knockbackMultiplier(org.domi.furnace.api.entity.Entity target);
 
-        /** getEntityDamageAmount: 피해량. part 가 0 이상이면 그 엔더 드래곤(target)의 부위 번호(바닐라 subEntities 순서) 하나가 맞았다. */
-        float entityDamageAmount(org.domi.furnace.api.entity.Entity target, int part);
+        /** getEntityDamageAmount: 피해량. part 가 0 이상이면 그 엔더 드래곤(target)의 부위 번호(바닐라 subEntities 순서) 하나가 맞았다. seen 은 폭발이 보이는 비율. */
+        float entityDamageAmount(org.domi.furnace.api.entity.Entity target, int part, float seen);
     }
 
     /**

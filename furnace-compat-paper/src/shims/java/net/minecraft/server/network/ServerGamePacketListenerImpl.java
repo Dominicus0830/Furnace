@@ -144,7 +144,8 @@ class ServerGamePacketListenerImpl {
     /** Paper: 이벤트 없이 위치·각도를 정한다(월드는 바꾸지 않는다 — 좌표만). 절대 좌표 텔레포트. */
     public void teleport(org.bukkit.Location dest) {
         java.util.Objects.requireNonNull(dest, "dest");
-        internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch(), java.util.Collections.emptySet());
+        internalTeleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(dest.getX(), dest.getY(), dest.getZ()),
+                net.minecraft.world.phys.Vec3.ZERO, dest.getYaw(), dest.getPitch()), java.util.Collections.emptySet());
     }
 
     /** Paper: 원인 UNKNOWN 으로 아래를 부른다(결과는 버린다). */

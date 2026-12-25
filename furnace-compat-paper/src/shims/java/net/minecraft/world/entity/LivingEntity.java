@@ -47,7 +47,7 @@ class LivingEntity {
     /** 바닐라 {@code updateWalkAnimation}: 서버 생물은 그 종류의 식(낙타·개구리 포함)으로, 접속한 플레이어는 기본 식(min(거리×4, 1), 0.4)으로 제 상태를 갱신한다. */
     protected void updateWalkAnimation(float distance) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#updateWalkAnimation");
-        if (furnaceIsConnectedPlayer()) furnaceWalkField().update(Math.min(distance * 4.0F, 1.0F), 0.4F);
+        if (furnaceIsConnectedPlayer()) furnaceWalkField().update(Math.min(distance * 4.0F, 1.0F), 0.4F, 1.0F);
         else furnaceWalkEdit("LivingEntity#updateWalkAnimation", "updateWalk", distance, 0.0F);
     }
 

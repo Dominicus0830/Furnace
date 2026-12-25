@@ -234,7 +234,7 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
   randomTicks
   dynamicShape()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   noLootTable
-# shimtry   dropsLike
+  overrideLootTable(Ljava/util/Optional;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   ignitedByLava()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   liquid()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   forceSolidOn()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;

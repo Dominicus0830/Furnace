@@ -76,7 +76,7 @@ class net.minecraft.server.dedicated.DedicatedServer
   settings:Lnet/minecraft/server/dedicated/DedicatedServerSettings; => org.domi.furnace.compat.nms.NmsDedicatedSettings.settings pure
   serverLinks:Lnet/minecraft/server/ServerLinks; => org.domi.furnace.compat.nms.NmsServerState.serverLinks pure
   # 글 거르기 서버는 없다(바닐라도 text-filtering-config 가 비었으면 null)
-# shimtry   textFilterClient:Lnet/minecraft/server/network/TextFilterClient; => org.domi.furnace.compat.nms.NmsServerState.textFilterClient pure
+  serverTextFilter:Lnet/minecraft/server/network/ServerTextFilter; => org.domi.furnace.compat.nms.NmsServerState.serverTextFilter pure
 class net.minecraft.server.level.ChunkResult
 class net.minecraft.server.level.FullChunkStatus
   INACCESSIBLE
@@ -333,3 +333,4 @@ ref net.minecraft.util.profiling.ResultField
   compareTo(Lnet/minecraft/util/profiling/ResultField;)I
 ref net.minecraft.util.profiling.EmptyProfileResults
   EMPTY
+ref net.minecraft.server.network.ServerTextFilter

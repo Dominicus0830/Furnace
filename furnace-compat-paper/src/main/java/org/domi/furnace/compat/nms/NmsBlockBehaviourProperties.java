@@ -79,7 +79,7 @@ final class NmsBlockBehaviourProperties {
 
     private static boolean flag(BlockState s, int bit) { return (NmsBlockStates.table().flags()[s.furnaceStateId()] & bit) != 0; }
 
-    /** 드롭 표: 자기 이름 표(blocks/<이름>)면 바닐라 기본(null — BlockBehaviour 가 처음 물을 때 만든다), 빈 표면 noLootTable, 아니면 그 표 주인 블록으로 dropsLike. */
+    /** 드롭 표: 자기 이름 표(blocks/<이름>)면 바닐라 기본(null — BlockBehaviour 가 처음 물을 때 만든다), 빈 표면 noLootTable, 아니면 그 표로 overrideLootTable. */
     private static void drops(BlockBehaviour.Properties p, Block block, String loot) {
         net.minecraft.resources.ResourceLocation k = block.furnaceKey();
         if (loot == null || loot.equals(k.getNamespace() + ":blocks/" + k.getPath())) return;
@@ -89,7 +89,7 @@ final class NmsBlockBehaviourProperties {
         }
         net.minecraft.resources.ResourceLocation t = net.minecraft.resources.ResourceLocation.parse(loot);
         if (!t.getPath().startsWith("blocks/")) throw new IllegalStateException("block loot table outside blocks/: " + loot + " for " + k);
-        p.dropsLike(NmsBlocks.get(t.getNamespace() + ":" + t.getPath().substring("blocks/".length())));
+        p.overrideLootTable(java.util.Optional.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, t)));
     }
 
     /** 생성 가능 술어(서버 SpawnPlacements.spawnRule 의 꼴 — 바닐라 Blocks 의 never·always·ocelotOrParrot·얼음·마그마·기본). */

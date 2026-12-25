@@ -20,10 +20,10 @@ public class NearestVisibleLivingEntities {
         this.lineOfSightTest = e -> false;
     }
 
-    public NearestVisibleLivingEntities(LivingEntity owner, List<LivingEntity> entities) {
+    public NearestVisibleLivingEntities(net.minecraft.server.level.ServerLevel level, LivingEntity owner, List<LivingEntity> entities) {
         this.nearbyEntities = entities;
         var cache = new it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap<LivingEntity>(entities.size());
-        Predicate<LivingEntity> test = e -> net.minecraft.world.entity.ai.sensing.Sensor.isEntityTargetable(owner, e);
+        Predicate<LivingEntity> test = e -> net.minecraft.world.entity.ai.sensing.Sensor.isEntityTargetable(level, owner, e);
         this.lineOfSightTest = e -> cache.computeIfAbsent(e, test);
     }
 

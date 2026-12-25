@@ -59,7 +59,10 @@ class ChunkMap {
         this.serverViewDistance = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, level.getWorld().getViewDistance()));
         this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
         this.worldGenContext = new net.minecraft.world.level.chunk.status.WorldGenContext(level, furnaceNativeGenerator,
-                level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_MAILBOX);
+                level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_EXECUTOR,
+                new net.minecraft.world.level.chunk.LevelChunk.UnsavedListener() {
+                    @Override public void setUnsaved(net.minecraft.world.level.ChunkPos pos) {}
+                });   // 저장 표시는 서버 청크가 스스로 한다
     }
 
     /** Paper: 청크 저장소는 청크 공급원이 닫는다. */

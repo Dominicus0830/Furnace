@@ -4180,32 +4180,36 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     // ------------------------------------------------------------------ 아이템 재사용 대기(ItemCooldowns)
 
-    private final java.util.concurrent.ConcurrentHashMap<Integer, int[]> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();   // 아이템 → {시작, 끝} 틱
+    private final java.util.concurrent.ConcurrentHashMap<String, int[]> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();   // 대기 묶음 → {시작, 끝} 틱
     private volatile int cooldownTick;
 
-    /** 대기 묶음 이름. TODO(1.21.3 아이템 묶음): use_cooldown 컴포넌트의 cooldown_group 이 있으면 그 이름(표도 묶음 이름으로 갖는다). */
+    /** 컴포넌트를 모르는 자리의 대기 묶음 = 아이템 이름. TODO(1.21.3 아이템 묶음): 스택을 아는 자리는 use_cooldown 의 cooldown_group 을 쓴다. */
     private static String cooldownGroup(int itemId) { return org.domi.furnace.server.item.ItemContext.name("minecraft:item", itemId); }
 
-    public boolean isOnCooldown(int itemId) {
-        int[] c = cooldowns.get(itemId);
+    public boolean isOnCooldown(int itemId) { return isOnCooldown(cooldownGroup(itemId)); }
+
+    public boolean isOnCooldown(String group) {
+        int[] c = cooldowns.get(group);
         return c != null && c[1] > cooldownTick;
     }
 
-    /** ItemCooldowns.addCooldown: 그 아이템을 ticks 동안 못 쓰게 하고 클라이언트에 알린다. */
-    public void addCooldown(int itemId, int ticks) {
-        cooldowns.put(itemId, new int[] {cooldownTick, cooldownTick + ticks});
-        send(new org.domi.furnace.server.net.protocol.play.Cooldown(cooldownGroup(itemId), ticks));
+    public void addCooldown(int itemId, int ticks) { addCooldown(cooldownGroup(itemId), ticks); }
+
+    /** ItemCooldowns.addCooldown: 그 묶음을 ticks 동안 못 쓰게 하고 클라이언트에 알린다. */
+    public void addCooldown(String group, int ticks) {
+        cooldowns.put(group, new int[] {cooldownTick, cooldownTick + ticks});
+        send(new org.domi.furnace.server.net.protocol.play.Cooldown(group, ticks));
     }
 
     /** Paper getCooldown(Material): 남은 틱(끝 − 지금, 0 미만이면 0). 없으면 0. */
     public int cooldownRemaining(int itemId) {
-        int[] c = cooldowns.get(itemId);
+        int[] c = cooldowns.get(cooldownGroup(itemId));
         return c == null ? 0 : Math.max(0, c[1] - cooldownTick);
     }
 
-    /** 그 아이템의 대기 {시작, 끝} 틱 사본(없으면 null). */
-    public int[] cooldownSpan(int itemId) {
-        int[] c = cooldowns.get(itemId);
+    /** 그 묶음의 대기 {시작, 끝} 틱 사본(없으면 null). */
+    public int[] cooldownSpan(String group) {
+        int[] c = cooldowns.get(group);
         return c == null ? null : c.clone();
     }
 
@@ -4215,17 +4219,17 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 바닐라 tickCount 필드 쓰기(값만 바꾼다). */
     public void cooldownTick(int tick) { cooldownTick = tick; }
 
-    /** 아이템 번호 → {시작, 끝} 사본(만나는 순서). */
-    public java.util.Map<Integer, int[]> cooldownsSnapshot() {
-        var m = new java.util.LinkedHashMap<Integer, int[]>();
+    /** 묶음 이름 → {시작, 끝} 사본(만나는 순서). */
+    public java.util.Map<String, int[]> cooldownsSnapshot() {
+        var m = new java.util.LinkedHashMap<String, int[]>();
         cooldowns.forEach((k, v) -> m.put(k, v.clone()));
         return m;
     }
 
     /** ItemCooldowns.removeCooldown: 지우고(있었든 없었든) 끝났다고 알린다(바닐라 onCooldownEnded 는 늘 불린다). */
-    public void removeCooldown(int itemId) {
-        cooldowns.remove(itemId);
-        send(new org.domi.furnace.server.net.protocol.play.Cooldown(cooldownGroup(itemId), 0));
+    public void removeCooldown(String group) {
+        cooldowns.remove(group);
+        send(new org.domi.furnace.server.net.protocol.play.Cooldown(group, 0));
     }
 
     /** ItemCooldowns.tick: 틱마다 한 칸 가고, 끝난 것은 지우며 끝났다고 알린다. */
@@ -4236,7 +4240,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             var e = it.next();
             if (e.getValue()[1] <= now) {
                 it.remove();
-                send(new org.domi.furnace.server.net.protocol.play.Cooldown(cooldownGroup(e.getKey()), 0));
+                send(new org.domi.furnace.server.net.protocol.play.Cooldown(e.getKey(), 0));
             }
         }
     }

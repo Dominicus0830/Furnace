@@ -181,12 +181,14 @@ public final class NmsMobValueFields {
 
     private static final ResourceKey<net.minecraft.core.Registry<LootTable>> LOOT_TABLES = ResourceKey.createRegistryKey(ResourceLocation.parse("minecraft:loot_table"));
 
-    public static ResourceKey<LootTable> lootTable(Mob self) {
+    public static java.util.Optional<ResourceKey<LootTable>> lootTable(Mob self) {
         String id = text(self, "LivingEntity#deathLootTable");
-        return id == null ? null : ResourceKey.create(LOOT_TABLES, ResourceLocation.parse(id));
+        return id == null ? java.util.Optional.empty() : java.util.Optional.of(ResourceKey.create(LOOT_TABLES, ResourceLocation.parse(id)));
     }
 
-    public static void lootTable(Mob self, ResourceKey<LootTable> value) { set(self, "LivingEntity#deathLootTable", value == null ? null : value.location().toString()); }
+    public static void lootTable(Mob self, java.util.Optional<ResourceKey<LootTable>> value) {
+        set(self, "LivingEntity#deathLootTable", value.map(k -> k.location().toString()).orElse(null));
+    }
 
     public static long lootTableSeed(Mob self) { return (Long) NmsEntityFields.named(self, "LivingEntity#deathLootTableSeed"); }
 

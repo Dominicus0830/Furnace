@@ -24,23 +24,21 @@ class net.minecraft.world.Container
 class net.minecraft.world.inventory.RecipeBookMenu
   getRecipeBookType
   fillCraftSlotsStackedContents
-# shimtry   clearCraftingContent
-# shimtry   getResultSlotIndex
-# shimtry   getGridWidth
-# shimtry   getGridHeight
-# shimtry   getSize
-# shimtry   shouldMoveToInventory
+  handlePlacement
+class net.minecraft.world.inventory.AbstractCraftingMenu
+  <init> -> @hand
+ref net.minecraft.world.inventory.RecipeBookMenu$PostPlaceAction
 # 위 메서드의 서술자에 나오는 형식(선언만)
 ref net.minecraft.world.item.crafting.CustomRecipe
 ref net.minecraft.world.entity.player.StackedContents
   <init>()V
-# shimtry   accountStack(Lnet/minecraft/world/item/ItemStack;I)V
-# shimtry   accountStack(Lnet/minecraft/world/item/ItemStack;)V
-# shimtry   accountSimpleStack
-# shimtry   contents
-# shimtry   getStackingIndex
-  take
-  put
+  amounts
+  account
+ref net.minecraft.world.entity.player.StackedItemContents
+  <init>()V
+  accountSimpleStack
+  accountStack(Lnet/minecraft/world/item/ItemStack;)V
+  accountStack(Lnet/minecraft/world/item/ItemStack;I)V
 class net.minecraft.world.inventory.RecipeBookType
   CRAFTING
   FURNACE
@@ -48,6 +46,7 @@ class net.minecraft.world.inventory.RecipeBookType
   SMOKER
 class net.minecraft.world.item.crafting.RecipeInput
 class net.minecraft.world.item.crafting.Recipe
+  placementInfo
 class net.minecraft.world.item.crafting.CraftingInput
 class net.minecraft.world.item.crafting.CraftingRecipe
 # 플러그인이 NMS 로 만든 창(docs/roadmap/plugin-menus-2026-12-19.md, 2026-12-19): 창 필드를 그 서버 창(서버가 연 창의 보기·플러그인 모루의 짝) 값에 잇는다
@@ -82,7 +81,7 @@ class net.minecraft.world.inventory.ContainerListener
   slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> @hand pure
   dataChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V
 class net.minecraft.world.inventory.StackedContentsCompatible
-# shimtry   fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
+  fillStackedContents
 ref net.minecraft.world.CompoundContainer
 ref net.minecraft.world.item.component.ItemAttributeModifiers
 # 제작대 창의 자리(12-23): 플러그인이 만든 창은 생성자 값, 서버 창 보기는 창이 매인 블록 자리

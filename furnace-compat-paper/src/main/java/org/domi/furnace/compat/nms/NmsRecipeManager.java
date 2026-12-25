@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -32,11 +32,12 @@ import org.domi.furnace.compat.paper.CompatRecipes;
 
 /**
  * 서버 레시피 표를 비추는 Paper {@code RecipeManager}(2026-12-20, {@code MinecraftServer.resources} 다리).
- * <p>읽기: 공개 칸 {@code byType}·{@code byName} 은 서버 표가 바뀔 때마다 다시 만드는 한 벌을 가리키는 보기라, Paper 몸통(getRecipeFor·byKey·
- * getRecipes 등)과 칸을 바로 읽는 플러그인이 모두 지금 서버 레시피를 본다. 한 벌은 Paper 가 만드는 것과 같다 — 데이터 팩 레시피는 서버가 받아들인
- * 원문 JSON 을 Paper {@code Recipe.CODEC} 으로 읽어 {@code apply} 처럼(ImmutableMultimap → LinkedHashMultimap, HashMap), 플러그인이 API 로 더한
- * 레시피는 그 뒤에 더한 차례로 {@code addRecipe} 처럼 붙이고, 값은 Paper {@code Craft*Recipe.addToCraftingManager} 와 같은 생성자로 만든다.
- * <p>쓰기: {@code addRecipe}·{@code removeRecipe}·{@code clearRecipes}·{@code replaceRecipes} 는 서버 레시피 표로 간다(Bukkit addRecipe·removeRecipe·
+ * <p>읽기: 공개 칸 {@code recipes}(RecipeMap)의 {@code byType}·{@code byKey} 는 서버 표가 바뀔 때마다 다시 만드는 한 벌을 가리키는 보기라, Paper 몸통
+ * (getRecipeFor·byKey·getRecipes 등)과 칸을 바로 읽는 플러그인이 모두 지금 서버 레시피를 본다. 한 벌은 Paper 가 만드는 것과 같다 — 데이터 팩 레시피는
+ * 서버가 받아들인 원문 JSON 을 Paper {@code Recipe.CODEC} 으로 읽어 이름 차례로({@code prepare}, ImmutableMultimap → LinkedHashMultimap, HashMap),
+ * 플러그인이 API 로 더한 레시피는 그 뒤에 더한 차례로 {@code addRecipe} 처럼 붙이고, 값은 Paper {@code Craft*Recipe.addToCraftingManager} 와 같은 생성자로 만든다.
+ * <p>표시(레시피 책 화면·재료 묶음·석재 절단기 목록)는 한 벌이 바뀐 뒤 처음 읽을 때 Paper {@code finalizeRecipeLoading} 으로 다시 셈한다.
+ * <p>쓰기: {@code addRecipe}·{@code removeRecipe}·{@code clearRecipes} 는 서버 레시피 표로 간다(Bukkit addRecipe·removeRecipe·
  * clearRecipes 와 같은 길). NMS 레시피는 Paper {@code toBukkitRecipe} 로 Bukkit 레시피가 된 뒤 올라간다.
  */
 public final class NmsRecipeManager extends RecipeManager {
@@ -44,14 +45,13 @@ public final class NmsRecipeManager extends RecipeManager {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(RecipeManager.class);
 
     /** 서버 표 한 벌(서버 원문 객체가 같으면 같은 벌). */
-    private record Snapshot(Internals.DataSources sources, Multimap<Object, RecipeHolder<?>> byType, Map<ResourceLocation, RecipeHolder<?>> byName) {}
+    private record Snapshot(Internals.DataSources sources, Multimap<Object, RecipeHolder<?>> byType, Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> byKey) {}
 
     private volatile Snapshot snapshot;
 
     public NmsRecipeManager() {
         super(net.minecraft.core.RegistryAccess.SERVER);
-        Fields.BY_TYPE.set(this, new LiveByType());
-        Fields.BY_NAME.set(this, new LiveByName());
+        Fields.RECIPES.set(this, Fields.newMap(new LiveByType(), new LiveByKey()));
     }
 
     private Snapshot snapshot() {
@@ -66,6 +66,59 @@ public final class NmsRecipeManager extends RecipeManager {
         }
     }
 
+    private volatile Snapshot displayed;
+
+    /** 표시 자료가 지금 한 벌의 것이 아니면 다시 셈한다(바닐라 finalizeRecipeLoading — 바닐라 기능 묶음). */
+    private void refreshDisplays() {
+        Snapshot now = snapshot();
+        if (displayed == now) return;
+        synchronized (this) {
+            if (displayed == now) return;
+            super.finalizeRecipeLoading(net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
+            displayed = now;
+        }
+    }
+
+    /** 표시 자료는 서버 표에서 스스로 다시 셈하므로 기능 묶음을 따로 받지 않는다. */
+    @Override
+    public void finalizeRecipeLoading(net.minecraft.world.flag.FeatureFlagSet features) { refreshDisplays(); }
+
+    @Override
+    public Map<ResourceKey<net.minecraft.world.item.crafting.RecipePropertySet>, net.minecraft.world.item.crafting.RecipePropertySet> getSynchronizedItemProperties() {
+        refreshDisplays();
+        return super.getSynchronizedItemProperties();
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.SelectableRecipe.SingleInputSet<net.minecraft.world.item.crafting.StonecutterRecipe> getSynchronizedStonecutterRecipes() {
+        refreshDisplays();
+        return super.getSynchronizedStonecutterRecipes();
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.RecipePropertySet propertySet(ResourceKey<net.minecraft.world.item.crafting.RecipePropertySet> key) {
+        refreshDisplays();
+        return super.propertySet(key);
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.SelectableRecipe.SingleInputSet<net.minecraft.world.item.crafting.StonecutterRecipe> stonecutterRecipes() {
+        refreshDisplays();
+        return super.stonecutterRecipes();
+    }
+
+    @Override
+    public RecipeManager.ServerDisplayInfo getRecipeFromDisplay(net.minecraft.world.item.crafting.display.RecipeDisplayId id) {
+        refreshDisplays();
+        return super.getRecipeFromDisplay(id);
+    }
+
+    @Override
+    public void listDisplaysForRecipe(ResourceKey<Recipe<?>> id, java.util.function.Consumer<net.minecraft.world.item.crafting.display.RecipeDisplayEntry> out) {
+        refreshDisplays();
+        super.listDisplaysForRecipe(id, out);
+    }
+
     /** DFU 를 만지는 몸통 — DFU 가 붙은 뒤에만 링크된다(CompatLinkTest). */
     static final class Lib {
 
@@ -77,35 +130,38 @@ public final class NmsRecipeManager extends RecipeManager {
             var ops = net.minecraft.resources.RegistryOps.create(NmsDataDrivenRegistries.Lib.jsonOps(), net.minecraft.core.RegistryAccess.SERVER);
             com.mojang.serialization.Codec<Recipe<?>> codec = codec();
             ImmutableMultimap.Builder<Object, RecipeHolder<?>> types = ImmutableMultimap.builder();
-            ImmutableMap.Builder<ResourceLocation, RecipeHolder<?>> names = ImmutableMap.builder();
+            ImmutableMap.Builder<ResourceKey<Recipe<?>>, RecipeHolder<?>> keys = ImmutableMap.builder();
+            var packs = new java.util.TreeMap<ResourceLocation, String>();   // 바닐라 prepare: 데이터 팩 레시피는 이름 차례
             List<RecipeHolder<?>> added = new ArrayList<>();
             for (String id : src.order()) {
                 String json = src.json().get(id);
-                ResourceLocation key = ResourceLocation.parse(id);
                 if (json != null) {
-                    try {
-                        Recipe<?> recipe = codec.parse(ops, com.google.gson.JsonParser.parseString(json)).getOrThrow(com.google.gson.JsonParseException::new);
-                        RecipeHolder<?> h = new RecipeHolder<>(key, recipe);
-                        types.put(Calls.type(recipe), h);
-                        names.put(key, h);
-                    } catch (IllegalArgumentException | com.google.gson.JsonParseException e) {
-                        LOGGER.error("Parsing error loading recipe {}", key, e);   // Paper apply 와 같은 문구
-                    }
-                } else {
-                    var api = Compat.furnace().recipes().get(id);
-                    if (api.isEmpty()) continue;
-                    Recipe<?> recipe = fromApi(id, api.get());
-                    if (recipe != null) added.add(new RecipeHolder<>(key, recipe));
+                    packs.put(ResourceLocation.parse(id), json);
+                    continue;
                 }
+                var api = Compat.furnace().recipes().get(id);
+                if (api.isEmpty()) continue;
+                Recipe<?> recipe = fromApi(id, api.get());
+                if (recipe != null) added.add(new RecipeHolder<>(key(ResourceLocation.parse(id)), recipe));
             }
+            packs.forEach((id, json) -> {
+                try {
+                    Recipe<?> recipe = codec.parse(ops, com.google.gson.JsonParser.parseString(json)).getOrThrow(com.google.gson.JsonParseException::new);
+                    RecipeHolder<?> h = new RecipeHolder<>(key(id), recipe);
+                    types.put(Calls.type(recipe), h);
+                    keys.put(h.id(), h);
+                } catch (IllegalArgumentException | com.google.gson.JsonParseException e) {
+                    LOGGER.error("Couldn't parse data file {} from {}", id, "recipe", e);
+                }
+            });
             Multimap<Object, RecipeHolder<?>> byType = LinkedHashMultimap.create(types.build());
-            Map<ResourceLocation, RecipeHolder<?>> byName = Maps.newHashMap(names.build());
+            Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> byKey = Maps.newHashMap(keys.build());
             for (RecipeHolder<?> h : added) {
-                if (byName.containsKey(h.id())) continue;
+                if (byKey.containsKey(h.id())) continue;
                 byType.put(Calls.type(h.value()), h);
-                byName.put(h.id(), h);
+                byKey.put(h.id(), h);
             }
-            return new Snapshot(src, byType, byName);
+            return new Snapshot(src, byType, byKey);
         }
 
         @SuppressWarnings("unchecked")
@@ -117,6 +173,8 @@ public final class NmsRecipeManager extends RecipeManager {
             }
         }
     }
+
+    static ResourceKey<Recipe<?>> key(ResourceLocation id) { return ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id); }
 
     /** 플러그인이 API 로 더한 레시피 → NMS 레시피(Paper Craft*Recipe.addToCraftingManager 의 생성과 같다). 특수 레시피는 null(플러그인은 더할 수 없다). */
     static Recipe<?> fromApi(String id, org.domi.furnace.api.recipe.Recipe api) {
@@ -132,8 +190,8 @@ public final class NmsRecipeManager extends RecipeManager {
             }
             case org.bukkit.craftbukkit.inventory.CraftShapelessRecipe s -> {
                 List<RecipeChoice> list = s.getChoiceList();
-                NonNullList<Ingredient> data = NonNullList.withSize(list.size(), Ingredient.EMPTY);
-                for (int i = 0; i < list.size(); i++) data.set(i, s.toNMS(list.get(i), true));
+                List<Ingredient> data = new ArrayList<>(list.size());
+                for (RecipeChoice c : list) data.add(s.toNMS(c, true));
                 yield new net.minecraft.world.item.crafting.ShapelessRecipe(s.getGroup(), CraftRecipe.getCategory(s.getCategory()),
                         CraftItemStack.asNMSCopy(s.getResult()), data);
             }
@@ -152,10 +210,10 @@ public final class NmsRecipeManager extends RecipeManager {
             case org.bukkit.craftbukkit.inventory.CraftStonecuttingRecipe c -> new net.minecraft.world.item.crafting.StonecutterRecipe(c.getGroup(),
                     c.toNMS(c.getInputChoice(), true), CraftItemStack.asNMSCopy(c.getResult()));
             case org.bukkit.craftbukkit.inventory.CraftSmithingTransformRecipe c -> new net.minecraft.world.item.crafting.SmithingTransformRecipe(
-                    c.toNMS(c.getTemplate(), false), c.toNMS(c.getBase(), false), c.toNMS(c.getAddition(), false),
+                    c.toNMSOptional(c.getTemplate(), false), c.toNMSOptional(c.getBase(), false), c.toNMSOptional(c.getAddition(), false),
                     CraftItemStack.asNMSCopy(c.getResult()), c.willCopyDataComponents());
             case org.bukkit.craftbukkit.inventory.CraftSmithingTrimRecipe c -> new net.minecraft.world.item.crafting.SmithingTrimRecipe(
-                    c.toNMS(c.getTemplate(), false), c.toNMS(c.getBase(), false), c.toNMS(c.getAddition(), false), c.willCopyDataComponents());
+                    c.toNMSOptional(c.getTemplate(), false), c.toNMSOptional(c.getBase(), false), c.toNMSOptional(c.getAddition(), false), c.willCopyDataComponents());
             case null, default -> null;
         };
     }
@@ -177,7 +235,7 @@ public final class NmsRecipeManager extends RecipeManager {
     @Override
     public void addRecipe(RecipeHolder<?> holder) {
         org.spigotmc.AsyncCatcher.catchOp("Recipe Add");
-        if (snapshot().byName().containsKey(holder.id())) {
+        if (snapshot().byKey().containsKey(holder.id())) {
             throw new IllegalStateException("Duplicate recipe ignored with ID " + holder.id());
         }
         CompatRecipes.add(toBukkit(holder));
@@ -185,24 +243,15 @@ public final class NmsRecipeManager extends RecipeManager {
 
     /** Paper removeRecipe: 있으면 지우고 true(서버 표에서). */
     @Override
-    public boolean removeRecipe(ResourceLocation id) { return Compat.furnace().recipes().remove(id.toString()); }
+    public boolean removeRecipe(ResourceKey<Recipe<?>> id) { return Compat.furnace().recipes().remove(id.location().toString()); }
 
     /** Paper clearRecipes: 모든 레시피를 지운다(서버 표 — Bukkit clearRecipes 와 같다). */
     @Override
     public void clearRecipes() { Compat.furnace().recipes().clear(); }
 
-    /** Paper replaceRecipes: 표를 이 레시피들로 바꾼다. 서버에 올릴 수 없는 것이 하나라도 있으면 아무것도 바꾸지 않는다. */
-    @Override
-    public void replaceRecipes(Iterable<RecipeHolder<?>> recipes) {
-        List<org.bukkit.inventory.Recipe> converted = new ArrayList<>();
-        for (RecipeHolder<?> h : recipes) converted.add(toBukkit(h));
-        Compat.furnace().recipes().clear();
-        for (org.bukkit.inventory.Recipe r : converted) CompatRecipes.add(r);
-    }
-
     /** NMS 레시피 → Bukkit 레시피(Paper RecipeHolder.toBukkitRecipe). 특수 레시피·플러그인 자체 NMS 레시피 종류는 서버에 올릴 수 없다. */
     private static org.bukkit.inventory.Recipe toBukkit(RecipeHolder<?> holder) {
-        org.bukkit.inventory.Recipe b = Calls.toBukkitRecipe(holder.value(), org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(holder.id()));
+        org.bukkit.inventory.Recipe b = Calls.toBukkitRecipe(holder.value(), org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(holder.id().location()));
         boolean registrable;
         try {
             registrable = b != null && CompatRecipes.toApi(b) != null;
@@ -223,24 +272,34 @@ public final class NmsRecipeManager extends RecipeManager {
         @Override protected Multimap<Object, RecipeHolder<?>> delegate() { return snapshot().byType(); }
     }
 
-    /** {@code byName} 칸: 지금 서버 표 한 벌의 id 표. */
-    private final class LiveByName extends ForwardingMap<ResourceLocation, RecipeHolder<?>> {
-        @Override protected Map<ResourceLocation, RecipeHolder<?>> delegate() { return snapshot().byName(); }
+    /** {@code byKey} 칸: 지금 서버 표 한 벌의 id 표. */
+    private final class LiveByKey extends ForwardingMap<ResourceKey<Recipe<?>>, RecipeHolder<?>> {
+        @Override protected Map<ResourceKey<Recipe<?>>, RecipeHolder<?>> delegate() { return snapshot().byKey(); }
     }
 
     /**
-     * 껍데기(Paper) 공개 칸 — 이 클래스가 RecipeManager 를 상속하므로 틀에 칸을 적을 수 없어(감싸개 검사) 이름으로 닿는다.
-     * 축소 빌드에는 칸이 없으므로 처음 만들 때 찾는다.
+     * 껍데기(Paper) 공개 칸 {@code recipes} — 이 클래스가 RecipeManager 를 상속하므로 틀에 칸을 적을 수 없어(감싸개 검사) 이름으로 닿는다.
+     * RecipeMap 의 생성자는 바닐라에서 전용이라 반사로 부른다. 축소 빌드에는 칸이 없으므로 처음 만들 때 찾는다.
      */
     private static final class Fields {
-        static final VarHandle BY_TYPE = field("byType", Multimap.class);
-        static final VarHandle BY_NAME = field("byName", Map.class);
+        static final VarHandle RECIPES;
+        private static final java.lang.reflect.Constructor<net.minecraft.world.item.crafting.RecipeMap> NEW_MAP;
 
-        private static VarHandle field(String name, Class<?> type) {
+        static {
             try {
-                return MethodHandles.publicLookup().findVarHandle(RecipeManager.class, name, type);
+                RECIPES = MethodHandles.publicLookup().findVarHandle(RecipeManager.class, "recipes", net.minecraft.world.item.crafting.RecipeMap.class);
+                NEW_MAP = net.minecraft.world.item.crafting.RecipeMap.class.getDeclaredConstructor(Multimap.class, Map.class);
+                NEW_MAP.setAccessible(true);
             } catch (ReflectiveOperationException e) {
-                throw new UnsupportedNmsCall("RecipeManager." + name, "the full shell RecipeManager is not loaded");
+                throw new UnsupportedNmsCall("RecipeManager.recipes", "the full shell RecipeManager is not loaded");
+            }
+        }
+
+        static net.minecraft.world.item.crafting.RecipeMap newMap(Multimap<?, ?> byType, Map<?, ?> byKey) {
+            try {
+                return NEW_MAP.newInstance(byType, byKey);
+            } catch (ReflectiveOperationException e) {
+                throw Calls.sneaky(e.getCause() == null ? e : e.getCause());
             }
         }
     }
@@ -250,7 +309,7 @@ public final class NmsRecipeManager extends RecipeManager {
         try {
             Object holder = Class.forName("net.minecraft.world.inventory.CraftingContainer", false, Recipe.class.getClassLoader()).getMethod("getCurrentRecipe").invoke(matrix);
             return holder instanceof RecipeHolder<?> h
-                    ? Calls.toBukkitRecipe(h.value(), org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(h.id())) : null;
+                    ? Calls.toBukkitRecipe(h.value(), org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(h.id().location())) : null;
         } catch (NoSuchMethodException thinBuild) {
             return null;
         } catch (ReflectiveOperationException e) {

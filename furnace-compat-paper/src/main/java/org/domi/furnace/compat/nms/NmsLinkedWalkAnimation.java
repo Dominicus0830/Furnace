@@ -23,7 +23,10 @@ public final class NmsLinkedWalkAnimation extends WalkAnimationState {
     public void setSpeed(float speed) { edit("setSpeed", "setSpeed", speed, 0.0F); }
 
     @Override
-    public void update(float target, float factor) { edit("update", "update", target, factor); }
+    public void update(float target, float factor, float scale) { entity.furnaceWalkEdit("WalkAnimationState#update", "update", target, factor, scale); }
+
+    @Override
+    public void stop() { edit("stop", "stop", 0.0F, 0.0F); }
 
     @Override
     public float speed() { return (Float) edit("speed", "speed", 0.0F, 0.0F); }

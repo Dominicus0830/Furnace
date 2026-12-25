@@ -791,8 +791,10 @@ class Entity {
     }
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedWalkAnimation}·손 {@code LivingEntity#calculateEntityAnimation}): 서버 생물 걷기 애니메이션 상태의 조작 하나(op 는 EntityEdit.OnWalk). 규칙은 {@link #furnaceNavEdit} 와 같다. */
-    public Object furnaceWalkEdit(String what, String op, float a, float b) {
-        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnWalk(op, a, b));
+    public Object furnaceWalkEdit(String what, String op, float a, float b) { return furnaceWalkEdit(what, op, a, b, 0.0F); }
+
+    public Object furnaceWalkEdit(String what, String op, float a, float b, float c) {
+        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnWalk(op, a, b, c));
     }
 
     /** 호환 모듈 전용: 접속한 플레이어의 shim 인가(월드 밖 엔티티·아직 Bukkit 객체가 없는 엔티티는 아니다). */

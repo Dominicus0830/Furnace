@@ -37,19 +37,30 @@ ref net.minecraft.world.item.crafting.RecipeManager
   addRecipe
   removeRecipe
   clearRecipes
-# shimtry   replaceRecipes
+  finalizeRecipeLoading(Lnet/minecraft/world/flag/FeatureFlagSet;)V
+  getSynchronizedItemProperties
+  getSynchronizedStonecutterRecipes
+  propertySet
+  stonecutterRecipes()Lnet/minecraft/world/item/crafting/SelectableRecipe$SingleInputSet;
+  getRecipeFromDisplay
+  listDisplaysForRecipe
+ref net.minecraft.world.item.crafting.RecipeMap
+ref net.minecraft.world.item.crafting.RecipePropertySet
+ref net.minecraft.world.item.crafting.RecipeManager$ServerDisplayInfo
+ref net.minecraft.world.item.crafting.display.RecipeDisplayId
+ref net.minecraft.world.item.crafting.display.RecipeDisplayEntry
 ref net.minecraft.tags.TagNetworkSerialization
 ref net.minecraft.tags.TagNetworkSerialization$NetworkPayload
-# 폭발(2026-12-20 폭발 결과 다리): 손 Level#explode 가 Paper 생성자로 폭발 객체를 만들고 서버 결과(터진 칸·맞은 플레이어·취소)를 채운다
+# 폭발(2026-12-20 폭발 결과 다리): 손 ServerLevel#explode0 이 Paper 생성자로 폭발 객체를 만들고 서버 결과(맞은 플레이어·취소)를 채운다
 ref net.minecraft.world.level.Explosion
-# shimtry   <init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)V
-# shimtry   getToBlow
-# shimtry   getHitPlayers
+  getDefaultDamageSource
   getDirectSourceEntity
-# shimtry   getIndirectSourceEntity
-# shimtry   wasCanceled
-# shimtry   excludeSourceFromDamage
-# shimtry   source
+  getIndirectSourceEntity()Lnet/minecraft/world/entity/LivingEntity;
+ref net.minecraft.world.level.ServerExplosion
+  <init>
+  getHitPlayers
+  wasCanceled
+  excludeSourceFromDamage
 ref net.minecraft.world.level.Explosion$BlockInteraction
   KEEP
   DESTROY

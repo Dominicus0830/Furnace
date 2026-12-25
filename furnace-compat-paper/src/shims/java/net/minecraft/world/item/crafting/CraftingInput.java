@@ -17,7 +17,7 @@ class CraftingInput {
     private final List<ItemStack> items;
     private final int ingredientCount;
 
-    private volatile net.minecraft.world.entity.player.StackedContents stackedContents;
+    private volatile net.minecraft.world.entity.player.StackedItemContents stackedContents;
 
     private CraftingInput(int width, int height, List<ItemStack> items) {
         this.width = width;
@@ -70,10 +70,10 @@ class CraftingInput {
 
     public List<ItemStack> items() { return items; }
 
-    public net.minecraft.world.entity.player.StackedContents stackedContents() {
-        net.minecraft.world.entity.player.StackedContents c = stackedContents;
+    public net.minecraft.world.entity.player.StackedItemContents stackedContents() {
+        net.minecraft.world.entity.player.StackedItemContents c = stackedContents;
         if (c == null) {
-            c = new net.minecraft.world.entity.player.StackedContents();
+            c = new net.minecraft.world.entity.player.StackedItemContents();
             for (ItemStack s : items) if (!s.isEmpty()) c.accountStack(s, 1);
             stackedContents = c;
         }

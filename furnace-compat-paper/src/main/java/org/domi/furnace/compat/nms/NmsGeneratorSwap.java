@@ -7,7 +7,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -43,18 +42,9 @@ public final class NmsGeneratorSwap {
         Stage(String method) { this.method = method; }
     }
 
-    /** 생성 문맥의 주 스레드 우편함 자리 — Furnace 서버가 청크 생성을 맡으므로 일을 받지 않는다. */
-    public static final ProcessorHandle<Object> MAIN_THREAD_MAILBOX = new ProcessorHandle<>() {
-        @Override
-        public String name() { return "main"; }
-
-        @Override
-        public void tell(Object message) {
-            throw new UnsupportedNmsCall("WorldGenContext#mainThreadMailBox", "Furnace's server runs chunk generation, so the generation context's main thread mailbox takes no tasks");
-        }
-
-        @Override
-        public String toString() { return "main"; }
+    /** 생성 문맥의 주 스레드 실행기 자리 — Furnace 서버가 청크 생성을 맡으므로 일을 받지 않는다. */
+    public static final java.util.concurrent.Executor MAIN_THREAD_EXECUTOR = task -> {
+        throw new UnsupportedNmsCall("WorldGenContext#mainThreadExecutor", "Furnace's server runs chunk generation, so the generation context's main thread executor takes no tasks");
     };
 
     private record Bound(Stage stage, Object chunk, Runnable step) {}

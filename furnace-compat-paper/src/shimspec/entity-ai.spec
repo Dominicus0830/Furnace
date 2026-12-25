@@ -41,9 +41,12 @@ class net.minecraft.world.entity.ai.village.poi.PoiManager
   checkConsistencyWithBlocks -> @hand read=any
 ref net.minecraft.world.entity.ai.village.poi.PoiSection
   <init>(Ljava/lang/Runnable;)V
-# shimtry   codec
+  pack
   getRecords
   add(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)V
+ref net.minecraft.world.entity.ai.village.poi.PoiSection$Packed
+  CODEC
+  unpack
 ref net.minecraft.world.entity.ai.village.poi.PoiRecord
   <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Ljava/lang/Runnable;)V
   acquireTicket

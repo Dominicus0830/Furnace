@@ -106,18 +106,11 @@ public final class NmsItemFields {
         return net.minecraft.tags.TagKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.INSTRUMENT, ResourceLocation.withDefaultNamespace("goat_horns"));
     }
 
-    /** 바닐라 MinecartItem.type: 아이템 이름이 수레 종류를 정한다. */
-    public static net.minecraft.world.entity.vehicle.AbstractMinecart.Type minecartType(Item self) {
-        String name = switch (path(self)) {
-            case "minecart" -> "RIDEABLE";
-            case "chest_minecart" -> "CHEST";
-            case "furnace_minecart" -> "FURNACE";
-            case "tnt_minecart" -> "TNT";
-            case "hopper_minecart" -> "HOPPER";
-            case "command_block_minecart" -> "COMMAND_BLOCK";
-            default -> throw new IllegalStateException("not a minecart item: " + path(self));
-        };
-        return net.minecraft.world.entity.vehicle.AbstractMinecart.Type.valueOf(name);
+    /** 바닐라 MinecartItem.type: 아이템 이름이 곧 수레 종류 이름이다. */
+    public static net.minecraft.world.entity.EntityType<?> minecartType(Item self) {
+        String p = path(self);
+        if (!p.equals("minecart") && !p.endsWith("_minecart")) throw new IllegalStateException("not a minecart item: " + p);
+        return entity(p);
     }
 
     /** 바닐라 SolidBucketItem.placeSound: 1.21.1 은 가루눈 양동이 하나. */
@@ -213,41 +206,6 @@ public final class NmsItemFields {
         if (p.startsWith("golden_")) return "gold";
         for (String m : new String[] {"leather", "chainmail", "iron", "diamond", "netherite"}) if (p.startsWith(m + "_")) return m;
         throw new IllegalStateException("not an armor item: " + p);
-    }
-
-    /** 바닐라 ArmorItem.material: 재질 레지스트리(armor_material — 부트스트랩 내장 레지스트리)의 그 이름 손잡이. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.core.Holder<?> armorMaterial(Item self) {
-        net.minecraft.core.Registry r = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.ARMOR_MATERIAL);
-        ResourceLocation id = ResourceLocation.withDefaultNamespace(armorMaterial(path(self)));
-        java.util.Optional<net.minecraft.core.Holder<?>> h = r.getHolder(id);
-        return h.orElseThrow(() -> new IllegalStateException("unknown armor material " + id));
-    }
-
-    /** 바닐라 ArmorItem.type: 머리·가슴·다리·발(이름 끝), 늑대·말 갑옷(AnimalArmorItem)은 BODY. */
-    public static net.minecraft.world.item.ArmorItem.Type armorType(Item self) {
-        String p = path(self);
-        if (p.endsWith("_helmet")) return net.minecraft.world.item.ArmorItem.Type.HELMET;
-        if (p.endsWith("_chestplate")) return net.minecraft.world.item.ArmorItem.Type.CHESTPLATE;
-        if (p.endsWith("_leggings")) return net.minecraft.world.item.ArmorItem.Type.LEGGINGS;
-        if (p.endsWith("_boots")) return net.minecraft.world.item.ArmorItem.Type.BOOTS;
-        if (p.equals("wolf_armor") || p.endsWith("_horse_armor")) return net.minecraft.world.item.ArmorItem.Type.BODY;
-        throw new IllegalStateException("not an armor item: " + p);
-    }
-
-    /** 바닐라 TieredItem.tier: 도구·검 이름 앞(wooden·stone·iron·golden·diamond·netherite)이 Tiers 상수(WOOD·STONE·IRON·GOLD·DIAMOND·NETHERITE). Tiers 는 껍데기(복사)라 이름으로 읽는다. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.world.item.Tier tier(Item self) {
-        String p = path(self);
-        String name = p.startsWith("wooden_") ? "WOOD" : p.startsWith("stone_") ? "STONE" : p.startsWith("iron_") ? "IRON"
-                : p.startsWith("golden_") ? "GOLD" : p.startsWith("diamond_") ? "DIAMOND" : p.startsWith("netherite_") ? "NETHERITE" : null;
-        if (name == null) throw new IllegalStateException("not a tiered item: " + p);
-        try {
-            Class<? extends Enum> tiers = (Class<? extends Enum>) Class.forName("net.minecraft.world.item.Tiers", true, Item.class.getClassLoader());
-            return (net.minecraft.world.item.Tier) Enum.valueOf(tiers, name);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Tiers unavailable", e);
-        }
     }
 
     /** 바닐라 DataComponentPatch.map: 패치의 (종류 → 값/지움) 사본 — 불변 패치의 보기라 어느 스레드든 읽는다(pure). */

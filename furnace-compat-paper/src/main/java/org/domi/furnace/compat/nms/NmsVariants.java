@@ -98,7 +98,9 @@ public final class NmsVariants {
             NmsMappedRegistry<PaintingVariant> r = new NmsMappedRegistry<>(Registries.PAINTING_VARIANT);
             for (String id : ids) {
                 var d = regs.paintingVariant(id).orElseThrow(() -> new IllegalStateException("the server has no definition for painting variant " + id));
-                r.add(ResourceLocation.parse(id), new PaintingVariant(d.width(), d.height(), ResourceLocation.parse(d.assetId())));
+                r.add(ResourceLocation.parse(id), new PaintingVariant(d.width(), d.height(), ResourceLocation.parse(d.assetId()),
+                    java.util.Optional.empty(), java.util.Optional.empty())   // TODO(1.21.3 아이템 묶음): 제목·작가 — API PaintingVariant 가 아직 들지 않는다
+            );
             }
             paintings = new Synced<>(server, ids, r);
             return r;

@@ -11,6 +11,8 @@ import org.domi.furnace.api.nbt.NbtCompound;
  * 월드의 보기는 서버 용기의 {@code lock}(열쇠 글자, 없으면 null)·{@code customName}(JSON 글)을 그 칸의 주인 스레드에서 읽고 쓴다
  * ({@link NmsBlockEntityFields} — 스레드 규칙은 같음). 떨어진 것은 저장 꼴의 {@code Lock}·{@code CustomName} 에서 읽고 쓴다.
  * 바닐라 {@code LockCode.fromTag} 처럼 빈 열쇠는 잠기지 않음({@code NO_LOCK}), 쓸 때도 잠기지 않음이면 서버에는 null 로 둔다.
+ * <p>TODO(1.21.3 블록·아이템 묶음): 1.21.3 의 열쇠는 아이템 조건({@code LockCode(ItemPredicate)}, 저장 이름 {@code lock})인데 서버 용기는 아직 열쇠 글자를 쥔다.
+ * 잠긴 용기를 읽거나 잠그는 것은 서버가 조건을 쥘 때까지 거절한다.
  */
 public final class NmsContainerNameLock {
 
@@ -21,8 +23,9 @@ public final class NmsContainerNameLock {
 
     private static boolean inWorld(BlockEntity be) { return be.furnaceViewChunk() != null; }
 
-    /** 바닐라 LockCode.NO_LOCK — 얇은 껍데기(일반 시험)에서는 정적 값이 비어 있어 같은 값(빈 열쇠)을 새로 만든다. */
-    private static LockCode noLock() { return LockCode.NO_LOCK != null ? LockCode.NO_LOCK : new LockCode(""); }
+    private static UnsupportedNmsCall locked(String key) {
+        return new UnsupportedNmsCall(key, "container locks are item predicates since 1.21.2 and the server does not store them yet");
+    }
 
     public static LockCode lockKey(BlockEntity be) { return lock(be, LOCK, "Lock"); }
 
@@ -58,17 +61,18 @@ public final class NmsContainerNameLock {
 
     private static LockCode lock(BlockEntity be, String key, String tag) {
         String v = inWorld(be) ? (String) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().getString(tag);
-        return v == null || v.isEmpty() ? noLock() : new LockCode(v);
+        if (v != null && !v.isEmpty()) throw locked(key);
+        return LockCode.NO_LOCK;
     }
 
     private static void setLock(BlockEntity be, LockCode code, String key, String tag) {
-        String v = code == null || code.key().isEmpty() ? null : code.key();
+        if (code != null && !code.equals(LockCode.NO_LOCK)) throw locked(key);
         if (inWorld(be)) {
-            NmsBlockEntityFields.setNamed(be, key, v);
+            NmsBlockEntityFields.setNamed(be, key, null);
             return;
         }
         NbtCompound n = be.furnaceDetachedSave();
-        if (v == null) n.remove(tag); else n.putString(tag, v);
+        n.remove(tag);
         be.furnaceDetachedLoad(n);
     }
 

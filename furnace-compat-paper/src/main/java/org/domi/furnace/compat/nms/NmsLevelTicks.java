@@ -24,9 +24,8 @@ public final class NmsLevelTicks<T> extends LevelTicks<T> {
     private final ServerLevel level;
     private final boolean fluid;
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public NmsLevelTicks(ServerLevel level, boolean fluid) {
-        super(pos -> true, (java.util.function.Supplier) () -> null);
+        super(pos -> true);
         this.level = level;
         this.fluid = fluid;
     }

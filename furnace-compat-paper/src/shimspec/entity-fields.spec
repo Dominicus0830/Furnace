@@ -801,7 +801,10 @@ ref net.minecraft.world.item.ItemCooldowns
   isOnCooldown
   getCooldownPercent
   tick
-# shimtry   addCooldown
+  addCooldown(Lnet/minecraft/world/item/ItemStack;I)V
+  addCooldown(Lnet/minecraft/resources/ResourceLocation;I)V
+  addCooldown(Lnet/minecraft/resources/ResourceLocation;IZ)V
+  getCooldownGroup
   removeCooldown
   onCooldownStarted
   onCooldownEnded
@@ -809,7 +812,8 @@ ref net.minecraft.world.item.ItemCooldowns
   tickCount:I => bound port write
 ref net.minecraft.world.item.ServerItemCooldowns
   <init>(Lnet/minecraft/server/level/ServerPlayer;)V
-# shimtry   addCooldown
+  addCooldown(Lnet/minecraft/world/item/ItemStack;I)V
+  addCooldown(Lnet/minecraft/resources/ResourceLocation;IZ)V
   onCooldownStarted
   onCooldownEnded
 # 스포너의 값 클래스(Paper 코덱으로 서버 스포너 데이터와 오간다)

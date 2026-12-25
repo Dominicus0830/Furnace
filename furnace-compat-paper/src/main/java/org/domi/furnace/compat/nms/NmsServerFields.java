@@ -90,16 +90,17 @@ public final class NmsServerFields {
     public static MinecraftServer stackServer(CommandSourceStack self) { return MinecraftServer.getServer(); }
 
     /**
-     * {@code CommandSourceStack.source}: 바닐라처럼 엔티티 보낸이는 그 엔티티, 콘솔은 서버 자신(둘 다 {@code CommandSource}).
+     * {@code CommandSourceStack.source}: 바닐라처럼 플레이어 보낸이는 그 플레이어의 {@code commandSource()}, 콘솔은 서버 자신(둘 다 {@code CommandSource}).
      * 명령 블록·그 밖 보낸이는 바닐라의 출처 객체(BaseCommandBlock 등)가 shim 에 없어 값을 줄 수 없다 — 지어내지 않고 거절한다.
      */
     public static CommandSource stackSource(CommandSourceStack self) {
         if (self.furnaceSourceOverride() != null) return self.furnaceSourceOverride();
         var entity = self.getEntity();
-        if (entity != null) return entity;
+        // 1.21.3: 엔티티 보낸이의 출처는 엔티티가 아니라 그 엔티티의 명령 출처 객체다(플레이어는 commandSource(), 그 밖은 createCommandSourceStackForNameResolution 등)
+        if (entity instanceof ServerPlayer player) return player.commandSource();
         if (self.getBukkitSender() instanceof org.bukkit.command.ConsoleCommandSender) return MinecraftServer.getServer();
         throw new UnsupportedNmsCall("CommandSourceStack.source", "the command source of a " + self.getBukkitSender().getClass().getSimpleName()
-                + " has no NMS object here (only entity and console sources do)");
+                + " has no NMS object here (only player and console sources do)");
     }
 
     /** {@code CommandSourceStack.silent}: Furnace 가 만든 출처는 늘 소리를 낸다(바닐라 {@code /execute run} 의 silent 는 명령 안에서만 켜진다). */
@@ -267,16 +268,14 @@ public final class NmsServerFields {
         return RECIPE_BOOKS.computeIfAbsent(self.getUUID(), id -> new net.minecraft.stats.ServerRecipeBook(id));
     }
 
-    private static final java.util.Set<net.minecraft.resources.ResourceLocation> NO_KEYS = java.util.Set.of();
-
-    /** {@code RecipeBook.known}: 서버 레시피 책이면 발견 목록의 산 보기, 아니면 빈 집합. */
-    public static java.util.Set<net.minecraft.resources.ResourceLocation> recipeBookKnown(net.minecraft.stats.RecipeBook self) {
-        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceKnown() : self.furnaceOwnKnown() != null ? self.furnaceOwnKnown() : NO_KEYS;
+    /** {@code ServerRecipeBook.known}: 발견 목록의 산 보기. */
+    public static java.util.Set<net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>> recipeBookKnown(net.minecraft.stats.ServerRecipeBook self) {
+        return self.furnaceKnown();
     }
 
-    /** {@code RecipeBook.highlight}. */
-    public static java.util.Set<net.minecraft.resources.ResourceLocation> recipeBookHighlight(net.minecraft.stats.RecipeBook self) {
-        return self instanceof net.minecraft.stats.ServerRecipeBook s ? s.furnaceHighlight() : self.furnaceOwnHighlight() != null ? self.furnaceOwnHighlight() : NO_KEYS;
+    /** {@code ServerRecipeBook.highlight}. */
+    public static java.util.Set<net.minecraft.resources.ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>> recipeBookHighlight(net.minecraft.stats.ServerRecipeBook self) {
+        return self.furnaceHighlight();
     }
 
     /** {@code RecipeBook.bookSettings}: 서버 설정을 모은 사본(바꿔도 서버에 안 들어간다 — 바꾸는 길은 {@code setBookSetting}). */

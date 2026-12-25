@@ -119,7 +119,7 @@ public final class NmsFunctions {
         }
 
         @Override
-        public Collection<CommandFunction<CommandSourceStack>> getTag(ResourceLocation id) {
+        public List<CommandFunction<CommandSourceStack>> getTag(ResourceLocation id) {
             List<CommandFunction<CommandSourceStack>> out = new ArrayList<>();
             for (String n : in().functionTag(id.toString())) out.add(new Function(ResourceLocation.parse(n)));
             return out;

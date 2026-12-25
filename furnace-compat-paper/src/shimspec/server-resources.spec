@@ -35,7 +35,6 @@ ref net.minecraft.advancements.AdvancementNode
 ref net.minecraft.advancements.TreeNodePosition
   run
 # 플러그인이 API 로 더한 레시피(원문 JSON 없음)를 Paper Craft*Recipe.addToCraftingManager 와 같은 생성자로 만든다
-# shimtry ref io.papermc.paper.inventory.recipe.RecipeBookExactChoiceRecipe
 ref net.minecraft.world.item.crafting.ShapedRecipePattern
   of(Ljava/util/Map;[Ljava/lang/String;)Lnet/minecraft/world/item/crafting/ShapedRecipePattern;
 ref net.minecraft.world.item.crafting.ShapedRecipe
@@ -53,6 +52,6 @@ ref net.minecraft.world.item.crafting.CampfireCookingRecipe
 ref net.minecraft.world.item.crafting.StonecutterRecipe
   <init>
 ref net.minecraft.world.item.crafting.SmithingTransformRecipe
-# shimtry   <init>(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;Z)V
+  <init>(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;Z)V
 ref net.minecraft.world.item.crafting.SmithingTrimRecipe
-# shimtry   <init>(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Z)V
+  <init>(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Z)V

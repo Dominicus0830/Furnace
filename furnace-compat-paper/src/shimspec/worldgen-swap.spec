@@ -7,12 +7,13 @@ ref net.minecraft.world.level.levelgen.DensityFunction$FunctionContext
   blockZ
 ref net.minecraft.world.level.levelgen.DensityFunction$SinglePointContext
 ref net.minecraft.world.level.chunk.status.WorldGenContext
-# shimtry   <init>
+  <init>
   level()Lnet/minecraft/server/level/ServerLevel;
   generator()Lnet/minecraft/world/level/chunk/ChunkGenerator;
   structureManager()Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;
   lightEngine()Lnet/minecraft/server/level/ThreadedLevelLightEngine;
-# shimtry   mainThreadMailBox()Lnet/minecraft/util/thread/ProcessorHandle;
+  mainThreadExecutor()Ljava/util/concurrent/Executor;
+  unsavedListener()Lnet/minecraft/world/level/chunk/LevelChunk$UnsavedListener;
 ref net.minecraft.world.level.NoiseColumn
   <init>
   getBlock

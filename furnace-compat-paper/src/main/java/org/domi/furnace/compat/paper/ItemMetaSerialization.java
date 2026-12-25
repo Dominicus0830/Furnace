@@ -56,7 +56,7 @@ public final class ItemMetaSerialization {
     private static final String HIDE_ADDITIONAL_TOOLTIP = "minecraft:hide_additional_tooltip";
     private static final String UNBREAKABLE = "minecraft:unbreakable";
     private static final String GLINT = "minecraft:enchantment_glint_override";
-    private static final String FIRE_RESISTANT = "minecraft:fire_resistant";
+    private static final String FIRE_RESISTANT = "minecraft:damage_resistant";
     private static final String MAX_STACK_SIZE = "minecraft:max_stack_size";
     private static final String RARITY = "minecraft:rarity";
     private static final String DAMAGE = "minecraft:damage";
@@ -114,7 +114,7 @@ public final class ItemMetaSerialization {
         if (comps.containsKey(HIDE_TOOLTIP)) out.put("hide-tool-tip", true);
         if (meta.isUnbreakable()) out.put("Unbreakable", true);
         if (comps.containsKey(GLINT)) out.put("enchantment-glint-override", w.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE));
-        if (comps.containsKey(FIRE_RESISTANT)) out.put("fire-resistant", true);
+        if (meta.isFireResistant()) out.put("fire-resistant", true);
         if (comps.containsKey(MAX_STACK_SIZE)) out.put("max-stack-size", w.get(ItemComponents.MAX_STACK_SIZE));
         if (comps.containsKey(RARITY)) out.put("rarity", w.get(ItemComponents.RARITY).name());
         if (comps.containsKey("minecraft:food")) out.put("food", ComponentCodecs.foodFrom(comps.get("minecraft:food")));
@@ -214,7 +214,7 @@ public final class ItemMetaSerialization {
         if (Boolean.TRUE.equals(get(map, "Unbreakable", Boolean.class))) w = w.with(ItemComponents.UNBREAKABLE, new Unbreakable(true));
         Boolean glint = get(map, "enchantment-glint-override", Boolean.class);
         if (glint != null) w = w.with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
-        if (Boolean.TRUE.equals(get(map, "fire-resistant", Boolean.class))) w = w.with(ItemComponents.FIRE_RESISTANT);
+        if (Boolean.TRUE.equals(get(map, "fire-resistant", Boolean.class))) w = w.with(ItemComponents.DAMAGE_RESISTANT, "#minecraft:is_fire");
         Integer maxStack = get(map, "max-stack-size", Integer.class);
         if (maxStack != null) w = w.withComponent(MAX_STACK_SIZE, Snbt.write(maxStack));
         String rarity = get(map, "rarity", String.class);

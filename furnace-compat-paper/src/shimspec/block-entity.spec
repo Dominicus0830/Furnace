@@ -281,8 +281,8 @@ class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
   targetCooldownLength:I => bound port write
   isOminous:Z => bound port write
   overridePeacefulAndMobSpawnRule:Z => bound port write
-# shimtry   normalConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
-# shimtry   ominousConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write
+  normalConfig:Lnet/minecraft/core/Holder; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
+  ominousConfig:Lnet/minecraft/core/Holder; => bound port write
   data:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData; => bound port   # 3단계: 서버 데이터에 묶인 할당 보기(늘 같은 객체)
   stateAccessor:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor; => bound port   # 4단계: 블록 엔티티 보기 자신
   playerDetector:Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector; => bound port write   # 서버 두 감지 ↔ 같은 이름 Paper 상수

@@ -88,12 +88,17 @@ ref net.minecraft.core.component.DataComponentPredicate
   EMPTY
   test(Lnet/minecraft/core/component/DataComponentMap;)Z
 ref net.minecraft.core.component.DataComponentPredicate$Builder
-# shimtry   expect
+  expect(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;
   build
 
-# StackedContentsExtraMap(손 복사)이 부르는 형식. 몸통은 전체 껍데기가 정한다
+# StackedContentsExtrasMap(손 복사)이 부르는 형식. 몸통은 전체 껍데기가 정한다
 ref net.minecraft.world.item.ItemStackLinkedSet
   TYPE_AND_TAG
+ref net.minecraft.world.item.crafting.PlacementInfo
+  unpackedIngredients()Ljava/util/List;
+ref net.minecraft.world.entity.player.StackedContents$IngredientInfo
+  isExact()Z
+  allowedItems()Ljava/util/List;
 
 # CraftBlockInventoryHolder 가 받는 블록 창 접근(몸통은 전체 껍데기가 정한다)
 ref net.minecraft.world.inventory.ContainerLevelAccess
@@ -108,6 +113,9 @@ ref net.minecraft.advancements.critereon.MinMaxBounds$Doubles
 # 선택자 읽개 손 조각(EntitySelectorParser)의 필드 형과 기본값
 ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
   ANY
+  matches(I)Z
+ref net.minecraft.advancements.critereon.ItemSubPredicate
+  matches
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
 ref net.minecraft.world.LockCode

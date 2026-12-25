@@ -147,7 +147,7 @@ public class Camel extends AbstractHorse {
     @Override
     protected void updateWalkAnimation(float distance) {
         float target = getPose() == POSE_STANDING ? Math.min(distance * 6.0F, 1.0F) : 0.0F;
-        walkAnimation.update(target, 0.2F);
+        walkAnimation.update(target, 0.2F, isBaby() ? 3.0F : 1.0F);
     }
 
     public boolean refuseToMove() { return isCamelSitting() || isInPoseTransition(); }

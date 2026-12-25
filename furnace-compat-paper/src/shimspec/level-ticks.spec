@@ -24,6 +24,7 @@ ref net.minecraft.world.ticks.LevelChunkTicks
   removeIf
   getAll
   count
+  pack(J)Ljava/util/List;
   save(JLjava/util/function/Function;)Lnet/minecraft/nbt/ListTag;
   unpack
   load

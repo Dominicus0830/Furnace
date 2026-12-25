@@ -1486,7 +1486,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
                 var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var w = ph.serverWorldNow();
-                return PlayerCooldownEdits.apply(cd, sp, (w != null ? w : host.core().world()).itemRegistry());
+                return PlayerCooldownEdits.apply(cd, sp);
             }
             if (edit instanceof EntityEdit.OnCombat c) {   // 전투 기록(CombatTracker 보기)
                 var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
@@ -1755,7 +1755,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     case "positionPartial" -> walk.position(w.a());
                     case "moving" -> walk.isMoving();
                     case "setSpeed" -> { walk.setSpeed(w.a()); yield null; }
-                    case "update" -> { walk.update(w.a(), w.b()); yield null; }
+                    case "stop" -> { walk.stop(); yield null; }
+                    case "update" -> { walk.update(w.a(), w.b(), w.c()); yield null; }
                     case "calc" -> { living.calculateEntityAnimation(w.a() != 0.0F); yield null; }
                     case "updateWalk" -> { living.updateWalkAnimationPublic(w.a()); yield null; }
                     default -> throw new IllegalArgumentException("unknown walk op " + w.op());
@@ -6286,8 +6287,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
 
             @Override
-            public float damageAmount(Object target, int part, float vanilla) {
-                return (o & ExplosionCalculator.DAMAGE_AMOUNT) == 0 ? vanilla : c.entityDamageAmount(explosionTarget(target), part);
+            public float damageAmount(Object target, int part, float seen, float vanilla) {
+                return (o & ExplosionCalculator.DAMAGE_AMOUNT) == 0 ? vanilla : c.entityDamageAmount(explosionTarget(target), part, seen);
             }
         };
     }

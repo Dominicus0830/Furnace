@@ -120,7 +120,7 @@ public class CraftLootTable implements LootTable {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void setMaybe(LootParams.Builder builder, ContextKey param, Object value) {
-        if (getHandle().getParamSet().getRequired().contains(param) || getHandle().getParamSet().getAllowed().contains(param)) {
+        if (getHandle().getParamSet().required().contains(param) || getHandle().getParamSet().allowed().contains(param)) {
             builder.withParameter(param, value);
         }
     }

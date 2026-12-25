@@ -287,6 +287,17 @@ class ServerPlayer {
         getBukkitEntity().furnaceHandle().setSpectatorTarget(entity == null || entity == this ? null : entity.getBukkitEntity().furnaceHandle());
     }
 
+    private final net.minecraft.commands.CommandSource furnaceCommandSource = new net.minecraft.commands.CommandSource() {
+        @Override public void sendSystemMessage(net.minecraft.network.chat.Component message) { ServerPlayer.this.sendSystemMessage(message); }
+        @Override public boolean acceptsSuccess() { return !Boolean.FALSE.equals(getBukkitEntity().getWorld().getGameRuleValue(org.bukkit.GameRule.SEND_COMMAND_FEEDBACK)); }
+        @Override public boolean acceptsFailure() { return true; }
+        @Override public boolean shouldInformAdmins() { return true; }
+        @Override public org.bukkit.command.CommandSender getBukkitSender(net.minecraft.commands.CommandSourceStack wrapper) { return getBukkitEntity(); }
+    };
+
+    /** 1.21.2 부터 플레이어 자신이 아니라 이 객체가 명령 출처다. */
+    public net.minecraft.commands.CommandSource commandSource() { return furnaceCommandSource; }
+
     /** Paper: 이벤트 없이 창의 removed(커서·격자 돌려주기) → 동기 상태를 인벤토리 창에 넘기고 인벤토리 창으로. 클라이언트에는 알리지 않는다. */
     public void doCloseContainer() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#doCloseContainer");

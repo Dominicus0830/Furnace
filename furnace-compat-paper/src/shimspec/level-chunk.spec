@@ -192,8 +192,8 @@ ref net.minecraft.util.profiling.InactiveProfiler
   INSTANCE
 ref net.minecraft.world.level.redstone.NeighborUpdater
   shapeUpdate
-# shimtry   neighborChanged(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;)V
-# shimtry   neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V
+  neighborChanged(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/redstone/Orientation;)V
+  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/redstone/Orientation;Z)V
   updateNeighborsAtExceptFromFacing
 class net.minecraft.world.level.Level
   # 물리 갱신이 스택을 넘친 자리(감시 스레드가 읽는 진단 값): 쓰는 몸통도 읽는 몸통도 껍데기 쪽이라 평범한 정적 필드

@@ -1,12 +1,12 @@
 package org.domi.furnace.compat.nms;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -16,6 +16,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
@@ -23,8 +24,8 @@ import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.compat.paper.Compat;
 
 /**
- * 폭발 결과 다리(NMS {@code Level#explode}, 2026-12-20). Paper 의 {@code Level#explode} 몸통처럼 폭발 객체(Paper 생성자)를 만들고 설정기를 부른 뒤,
- * 폭발 계산·블록 부수기·이벤트·패킷은 서버 폭발({@link ChunkInternals#explodeNow})이 하고 그 결과(터진 칸 목록·맞은 플레이어와 밀림·취소)를 폭발 객체에 채운다.
+ * 폭발 결과 다리(NMS {@code ServerLevel#explode0}, 2026-12-20). Paper 의 {@code explode0} 몸통처럼 폭발 객체(Paper 생성자)를 만들고 설정기를 부른 뒤,
+ * 폭발 계산·블록 부수기·이벤트·패킷은 서버 폭발({@link ChunkInternals#explodeNow})이 하고 그 결과(맞은 플레이어와 밀림·취소)를 폭발 객체에 채운다.
  * <p>플러그인이 넘긴 계산기는 덮어쓴 메서드만 서버가 되부르고(폭발이 도는 그 스레드), 나머지는 서버가 바닐라 기본 계산기대로 한다 —
  * 계산기를 넘기지 않으면 바닐라처럼 원인 엔티티 기준 계산기(EntityBasedExplosionDamageCalculator)를 서버가 쓴다.
  * <p>피해 출처: 바닐라가 폭발에 만드는 꼴(explosion·player_explosion·bad_respawn_point)은 서버 폭발이 스스로 만들고, 다른 꼴(다른 종류·직접 엔티티·명시 위치·
@@ -35,40 +36,30 @@ public final class NmsExplosions {
 
     private NmsExplosions() {}
 
-    /**
-     * Paper Level#explode(… particles, small, large, sound, configurator) 와 ServerLevel#explode(… small, large, sound, configurator).
-     * serverLevel 이 참이면 ServerLevel 판(64칸 안 플레이어에게 폭발 패킷, 블록을 건드리지 않는 폭발이면 끝난 뒤 목록 비우기).
-     */
-    public static Explosion explode(Level level, Entity source, DamageSource damageSource, ExplosionDamageCalculator calculator, double x, double y, double z,
-                                    float power, boolean fire, Level.ExplosionInteraction interaction, ParticleOptions small, ParticleOptions large,
-                                    Holder<SoundEvent> sound, Consumer<Explosion> configurator, boolean serverLevel) {
-        String at = serverLevel ? "ServerLevel#explode" : "Level#explode";
+    /** Paper ServerLevel#explode0(… small, large, sound, configurator): 64칸 안 플레이어에게 폭발 패킷까지 서버가 보낸다. */
+    public static ServerExplosion explode(ServerLevel level, Entity source, DamageSource damageSource, ExplosionDamageCalculator calculator, double x, double y, double z,
+                                          float power, boolean fire, Level.ExplosionInteraction interaction, ParticleOptions small, ParticleOptions large,
+                                          Holder<SoundEvent> sound, Consumer<ServerExplosion> configurator) {
+        String at = "ServerLevel#explode";
         var bridge = NmsChunks.bridge();
         var world = level.getWorld().furnaceHandle();
         Explosion.BlockInteraction blockInteraction = Explosion.BlockInteraction.valueOf(bridge.explosionBlockInteraction(world, interaction.name()));
         // 패킷에 실리는 입자·소리는 폭발 전에 바꾼다(못 바꾸는 입자면 아무것도 하기 전에 실패)
-        org.domi.furnace.api.particle.Particle smallApi = null, largeApi = null;
-        ChunkInternals.ExplosionSound soundApi = null;
-        if (serverLevel) {
-            smallApi = NmsParticles.toApi(small, at);
-            largeApi = NmsParticles.toApi(large, at);
-            soundApi = sound(sound, at);
-        }
-        Explosion explosion = new Explosion(level, source, damageSource, calculator, x, y, z, power, fire, blockInteraction, small, large, sound);
+        var smallApi = NmsParticles.toApi(small, at);
+        var largeApi = NmsParticles.toApi(large, at);
+        ChunkInternals.ExplosionSound soundApi = sound(sound, at);
+        ServerExplosion explosion = new ServerExplosion(level, source, damageSource, calculator, new Vec3(x, y, z), power, fire, blockInteraction);
         if (configurator != null) configurator.accept(explosion);
         // 바닐라 생성자와 같은 피해 출처(null 이면 그 폭발의 직접·간접 원인)
-        DamageSource ds = damageSource != null ? damageSource : level.damageSources().explosion(explosion);
+        DamageSource ds = damageSource != null ? damageSource : Explosion.getDefaultDamageSource(level, source);
         String damageType = vanillaDamageType(ds, source);
         ChunkInternals.ExplosionDamage damage = damageType == null ? damage(ds) : null;
         Entity causing = damageType == null || damageType.equals("minecraft:bad_respawn_point") ? null : ds.getEntity();
         var request = new ChunkInternals.ExplosionRequest(api(source), damageType != null, api(causing), x, y, z, power, fire, blockInteraction.name(),
-                damageType, damage, explosion.excludeSourceFromDamage, smallApi, largeApi, soundApi, serverLevel,
+                damageType, damage, explosion.excludeSourceFromDamage, smallApi, largeApi, soundApi, true,
                 calculator == null ? null : Calculator.of(calculator, explosion, level));
         ChunkInternals.ExplosionResult result = bridge.explodeNow(world, request);
         explosion.wasCanceled = result.canceled();
-        List<BlockPos> toBlow = explosion.getToBlow();
-        toBlow.clear();
-        for (var p : result.toBlow()) toBlow.add(new BlockPos(p.x(), p.y(), p.z()));
         Map<Player, Vec3> hit = explosion.getHitPlayers();
         hit.clear();
         result.hitPlayers().forEach((p, v) -> hit.put(((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(p)).getHandle(), new Vec3(v[0], v[1], v[2])));
@@ -144,7 +135,7 @@ public final class NmsExplosions {
                 if (overrides(type, "shouldBlockExplode", Explosion.class, BlockGetter.class, BlockPos.class, BlockState.class, float.class)) o |= BLOCK_EXPLODE;
                 if (overrides(type, "shouldDamageEntity", Explosion.class, Entity.class)) o |= DAMAGE_ENTITY;
                 if (overrides(type, "getKnockbackMultiplier", Entity.class)) o |= KNOCKBACK;
-                if (overrides(type, "getEntityDamageAmount", Explosion.class, Entity.class)) o |= DAMAGE_AMOUNT;
+                if (overrides(type, "getEntityDamageAmount", Explosion.class, Entity.class, float.class)) o |= DAMAGE_AMOUNT;
                 return o;
             }
         };
@@ -203,11 +194,11 @@ public final class NmsExplosions {
         }
 
         @Override
-        public float entityDamageAmount(org.domi.furnace.api.entity.Entity target, int part) {
+        public float entityDamageAmount(org.domi.furnace.api.entity.Entity target, int part, float seen) {
             Entity e = nms(target);
             // 바닐라: 드래곤 부위가 맞으면 그 부위(EnderDragonPart) 객체로 부른다
             if (part >= 0) e = ((net.minecraft.world.entity.boss.enderdragon.EnderDragon) e).getSubEntities()[part];
-            return calculator.getEntityDamageAmount(explosion, e);
+            return calculator.getEntityDamageAmount(explosion, e, seen);
         }
     }
 }
