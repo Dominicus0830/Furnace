@@ -397,6 +397,8 @@ public final class TreeFeature implements ConfiguredFeature {
     private static volatile LogTable logTable;
 
     /** #logs 소속 state 표. 데이터 팩 리로드로 태그가 바뀌면 다시 만든다(바닐라는 태그를 그때그때 읽는다). */
+    public static boolean isLog(int state) { return logStates()[state]; }
+
     private static boolean[] logStates() {
         List<String> blocks = BlockTags.get().blocksOf("minecraft:logs");
         LogTable t = logTable;

@@ -231,8 +231,19 @@ public final class BlockSurvival implements BlockPredicate.Survival {
         }
     }
 
+    /** 블록 동작의 배치 코드(MossyCarpetBlock.placeAt)가 생성 중 화면에 쓰는 레벨. */
+    public static org.domi.furnace.server.block.BlockLevel writableLevel(FeatureWorldView view) {
+        return new WorldgenLevel(view) {
+            @Override
+            public boolean setBlock(Pos p, int state, int flags, int recursionLeft) {
+                view.setBlock(p.x(), p.y(), p.z(), state);
+                return true;
+            }
+        };
+    }
+
     /** 블록 동작의 canSurvive 가 읽는 생성 중 레벨. 밝기는 위 MUSHROOM 과 같은 근사(하늘이 열려 있으면 15). */
-    private static final class WorldgenLevel extends ReadOnlyLevel {
+    private static class WorldgenLevel extends ReadOnlyLevel {
 
         private final FeatureWorldView view;
 

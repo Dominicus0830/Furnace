@@ -117,11 +117,25 @@ public final class WorldgenData {
     }
 
     public JsonArray biomeParameters() {
-        JsonElement el = loadResource(basePath + "/biome_parameters.json");
-        if (el == null) {
-            throw new IllegalStateException("biome_parameters.json not found: " + basePath + "/biome_parameters.json");
+        // 데이터 팩이 minecraft:overworld 목록을 다른 프리셋으로 이었으면 따라간다(1.21.3 winter_drop 팩 → 창백한 정원이 든 목록)
+        String file = parameterListFile("minecraft:overworld");
+        return resourceArray(file != null ? file : "biome_parameters.json");
+    }
+
+    /** 바이옴 파라미터 목록 id(팩이 덮었으면 그 프리셋) → 내장 파일 이름. 모르는 프리셋이면 null. */
+    String parameterListFile(String id) {
+        WorldgenPacks.Item it = packs.item(WorldgenPacks.Kind.PARAMETER_LIST, ResourceId.parse(id));
+        String preset = id;
+        if (it != null) {
+            preset = it.json().getAsJsonObject().get("preset").getAsString();
+            if (preset.indexOf(':') < 0) preset = "minecraft:" + preset;
         }
-        return el.getAsJsonArray();
+        return switch (preset) {
+            case "minecraft:overworld" -> "biome_parameters.json";
+            case "minecraft:overworld_winter_drop" -> "biome_parameters_winter_drop.json";
+            case "minecraft:nether" -> "biome_parameters_nether.json";
+            default -> null;
+        };
     }
 
     /**

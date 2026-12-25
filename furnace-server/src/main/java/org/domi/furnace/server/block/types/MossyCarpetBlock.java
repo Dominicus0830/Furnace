@@ -84,10 +84,10 @@ public class MossyCarpetBlock extends BlockBehavior implements BonemealableBlock
         if (!B.isAir(topper)) level.setBlock(pos.above(), topper, 3);
     }
 
-    /** placeAt: 지형 장식이 놓는 바닥 양탄자와 덧자란 면. */
-    public void placeAt(BlockLevel level, Pos pos, RandomSource random, int flags) {
+    /** placeAt: 지형 장식이 놓는 바닥 양탄자와 덧자란 면. keep 은 난수의 nextBoolean. */
+    public void placeAt(BlockLevel level, Pos pos, BooleanSupplier keep, int flags) {
         level.setBlock(pos, getUpdatedState(defaultState(), level, pos, true), 3);
-        int topper = createTopper(level, pos, random::nextBoolean);
+        int topper = createTopper(level, pos, keep);
         if (!B.isAir(topper)) level.setBlock(pos.above(), topper, flags);
     }
 
