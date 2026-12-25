@@ -180,6 +180,7 @@ public final class PlayerFiles implements PlayerFilePort {
         p.vitals().load(root);
         p.loadSleepTimer(root);
         if (root.tags().get("recipeBook") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound book) p.recipeBook().merge(book, core().recipes());
+        p.loadEnteredNether(root);
         p.seenCredits = root.getBoolean("seenCredits");
         p.loadShoulders(root);
     }

@@ -1431,6 +1431,24 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 바닐라 enteredNetherPosition: 오버월드에서 네더로 들어갈 때의 오버월드 위치(nether_travel 거리 기준). 아니면 null. */
     public volatile double[] enteredNetherPosition;
+
+    /** ServerPlayer.addAdditionalSaveData 의 enteredNetherPosition(있을 때만). */
+    public void saveEnteredNether(org.domi.furnace.server.net.io.nbt.NbtCompound out) {
+        double[] at = enteredNetherPosition;
+        if (at == null) return;
+        var t = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        t.putDouble("x", at[0]);
+        t.putDouble("y", at[1]);
+        t.putDouble("z", at[2]);
+        out.putCompound("enteredNetherPosition", t);
+    }
+
+    /** readAdditionalSaveData: 칸이 없으면 지금 값을 그대로 둔다. */
+    public void loadEnteredNether(org.domi.furnace.server.net.io.nbt.NbtCompound in) {
+        if (in.tags().get("enteredNetherPosition") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound t) {
+            enteredNetherPosition = new double[] {t.getDouble("x"), t.getDouble("y"), t.getDouble("z")};
+        }
+    }
     /** PlayerDeathEvent 처리기가 도는 중(사망 처리의 뒷부분이 아직 남았다) — 그 안의 되살리기는 사망 처리 뒤로 미룬다. */
     public volatile boolean inDeathEvent;
 
