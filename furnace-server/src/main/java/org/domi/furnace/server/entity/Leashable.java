@@ -43,7 +43,9 @@ public interface Leashable {
 
     /** tickLeash 에서 묶인 쪽이나 붙잡은 쪽이 없어졌을 때. 까닭은 Paper 그대로다(묶인 쪽이 죽었으면 PLAYER_UNLEASH). */
     default void unleashGone() {
-        unleash(((Entity) this).isAlive() ? UnleashReason.HOLDER_GONE : UnleashReason.PLAYER_UNLEASH, !holderPluginRemoved(getLeashHolder()), false);
+        Entity self = (Entity) this;
+        boolean drop = !holderPluginRemoved(getLeashHolder()) && self.level.gameRule("doEntityDrops");
+        unleash(self.isAlive() ? UnleashReason.HOLDER_GONE : UnleashReason.PLAYER_UNLEASH, drop, false);
     }
 
     /** 이 플레이어의 클라이언트에 지금 끈 상태를 다시 보낸다(플러그인이 취소했을 때). */
