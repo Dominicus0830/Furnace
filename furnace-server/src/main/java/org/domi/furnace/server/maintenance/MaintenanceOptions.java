@@ -69,6 +69,12 @@ public record MaintenanceOptions(int idlePauseSeconds, boolean idlePauseFlush,
         return o;
     }
 
+    /**
+     * 빈 서버를 멈출 때까지의 초. server.properties 의 pause-when-empty-seconds 가 켜져 있으면(1 이상) 그 값이고, 꺼져 있으면(Paper 기본 -1)
+     * furnace.properties 의 idle-pause.empty-seconds 를 쓴다. 둘 다 꺼져 있으면 server.properties 값 그대로(Paper getPauseWhenEmptyTime).
+     */
+    public int pauseSeconds(int serverProperty) { return serverProperty > 0 || !idlePauseEnabled() ? serverProperty : idlePauseSeconds; }
+
     /** 위험하거나 바닐라와 다른 설정이면 시작 로그에 경고한다. */
     void warnings(Consumer<String> warn) {
         if (idlePauseEnabled()) {

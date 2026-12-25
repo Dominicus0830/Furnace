@@ -36,8 +36,6 @@ public final class ServerProperties extends VanillaSettings {
     public final boolean onlineMode = get("online-mode", true);
     public final boolean preventProxyConnections = get("prevent-proxy-connections", false);
     public final String serverIp = get("server-ip", "");
-    public final boolean spawnAnimals = get("spawn-animals", true);
-    public final boolean spawnNpcs = get("spawn-npcs", true);
     public final boolean pvp = get("pvp", true);
     public final boolean allowFlight = get("allow-flight", false);
     public final String motd = get("motd", "A Minecraft Server");
@@ -83,6 +81,7 @@ public final class ServerProperties extends VanillaSettings {
     public final boolean hideOnlinePlayers = get("hide-online-players", false);
     public final int entityBroadcastRangePercentage = get("entity-broadcast-range-percentage", v -> Math.clamp(v, 10, 1000), 100);
     public final String textFilteringConfig = get("text-filtering-config", "");
+    public final int textFilteringVersion = get("text-filtering-version", 0);
     public final Optional<ResourcePackInfo> serverResourcePackInfo;
     public final List<String> initialEnabledPacks;
     public final List<String> initialDisabledPacks;
@@ -91,6 +90,8 @@ public final class ServerProperties extends VanillaSettings {
     public final MutableValue<Boolean> whiteList = getMutable("white-list", Boolean::valueOf, Object::toString, false);
     public final boolean enforceSecureProfile = get("enforce-secure-profile", true);
     public final boolean logIps = get("log-ips", true);
+    /** 접속자가 없는 채로 이만큼(초) 지나면 틱을 멈춘다. 0 이하 = 끔. 바닐라 기본은 60, Paper 기본은 -1 — Paper 를 따른다. */
+    public final int pauseWhenEmptySeconds = get("pause-when-empty-seconds", -1);
     /** level-seed 가 비어 있으면 비어 있다(바닐라는 이때 새 월드에 임의 시드를 쓴다). */
     public final OptionalLong levelSeed;
     public final boolean generateStructures;

@@ -1,5 +1,5 @@
 // 스폰 정책(E3)을 실제 스폰 루프(NaturalSpawner.spawnForChunk)에 걸어 본다: 월드 상한 0, 플레이어 상한 0, 조건 필터, 아무것도 안 걸면 바닐라처럼 난다.
-// spawn-animals=false 와 같이 쓰이는 flags(spawnFriendlies=false)도 같은 루프로 확인한다 — 동물 종류는 한 마리도 나지 않는다.
+// 동물 스폰 끔(플러그인 setSpawnFlags) 와 같이 쓰이는 flags(spawnFriendlies=false)도 같은 루프로 확인한다 — 동물 종류는 한 마리도 나지 않는다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -137,7 +137,7 @@ class SpawnPolicySpawnTest {
 
     @Test
     void spawnAnimalsFalseFlagSpawnsNoAnimalsButMonstersStillSpawn() {
-        // spawn-animals=false: spawnForChunk 의 spawnFriendlies=false — 바닐라와 같이 친화 종류(동물·물 동물·박쥐)는 고르지 않는다
+        // 동물 스폰 끔(플러그인 setSpawnFlags): spawnForChunk 의 spawnFriendlies=false — 바닐라와 같이 친화 종류(동물·물 동물·박쥐)는 고르지 않는다
         var day = arena(false);
         assertTrue(spawn(day, new WorldSpawnPolicy(), false, true, 600).stream()
                 .noneMatch(e -> EntityMeta.category(e.type().name()).isFriendly()), "친화 종류는 없다");

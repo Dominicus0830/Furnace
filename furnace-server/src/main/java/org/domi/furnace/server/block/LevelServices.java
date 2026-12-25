@@ -244,13 +244,10 @@ public interface LevelServices {
     /** 그 차원의 월드 스폰 지점(엔드 귀환 포털이 목적 월드의 것을 미리 본다). 모르는 차원이면 이 월드 것. */
     default int[] sharedSpawnPosOf(String dimension) { return sharedSpawnPos(); }
 
-    /** server.properties spawn-monsters / spawn-animals. */
+    /** server.properties spawn-monsters. 동물은 설정이 없어졌고(1.21.2) 플러그인만 끌 수 있다(Bukkit setSpawnFlags). */
     default boolean spawnMonsters() { return true; }
 
     default boolean spawnAnimals() { return true; }
-
-    /** server.properties spawn-npcs(끄면 마을 주민·떠돌이 상인 같은 Npc 를 틱 때 지운다). */
-    default boolean spawnNpcs() { return true; }
 
     /** server.properties simulation-distance. */
     default int simulationDistance() { return 10; }
@@ -431,7 +428,6 @@ public interface LevelServices {
         public int[] sharedSpawnPosOf(String dimension) { return d.sharedSpawnPosOf(dimension); }
         public boolean spawnMonsters() { return d.spawnMonsters(); }
         public boolean spawnAnimals() { return d.spawnAnimals(); }
-        public boolean spawnNpcs() { return d.spawnNpcs(); }
         public void runSignCommand(Player player, int x, int y, int z, String command) { d.runSignCommand(player, x, y, z, command); }
         public boolean runSignCommand(Player player, int x, int y, int z, boolean front, String command) { return d.runSignCommand(player, x, y, z, front, command); }
         public void resolveSignLines(BlockLevel level, int x, int y, int z, java.util.List<org.domi.furnace.api.text.Text> lines,

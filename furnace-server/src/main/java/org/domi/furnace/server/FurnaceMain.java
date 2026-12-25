@@ -643,8 +643,9 @@ public final class FurnaceMain {
         CountDownLatch shutdown = new CountDownLatch(1);
         // 운영·관측 서비스(RCON·Query·워치독): 전용 IO/데몬 스레드. 종료 훅이 가장 먼저 닫는다.
         java.util.List<AutoCloseable> remoteServices = new java.util.concurrent.CopyOnWriteArrayList<>();
-        // 빈 서버 일시정지·주기 백업(furnace.properties idle-pause.*, backup.*, 기본 꺼짐). 저장·복사는 유지보수 스레드에서.
-        remoteServices.add(installMaintenance(furnaceProps, core, dimensions, worldManager, world, worldDir, saveLevelData));
+        // 빈 서버 일시정지·주기 백업(server.properties pause-when-empty-seconds, furnace.properties idle-pause.*, backup.*, 기본 꺼짐). 저장·복사는 유지보수 스레드에서.
+        remoteServices.add(installMaintenance(furnaceProps, core, dimensions, worldManager, world, worldDir, saveLevelData,
+                props.pauseWhenEmptySeconds));
 
         // 종료 순서 계약(ShutdownSequence.Step 순서, docs/api/lifecycle.md): 종료 이벤트 → 플러그인 끄기(접속자·region 살아 있음)
         // → 원격 서비스 → 네트워크 → region 저장 → 저장소 → 스케줄러 → 플러그인 클래스로더. region 정지는 onDisable 이 다 끝난 뒤다.
@@ -844,7 +845,7 @@ public final class FurnaceMain {
     /** 빈 서버 일시정지와 주기 백업을 건다. 닫으면 유지보수 스레드를 멈춘다(종료 훅). */
     private static AutoCloseable installMaintenance(Path furnaceProps, ServerCore core, org.domi.furnace.server.world.Dimensions dimensions,
                                                     org.domi.furnace.server.world.WorldManager worldManager, World world, Path worldDir,
-                                                    Runnable saveLevelData) {
+                                                    Runnable saveLevelData, int pauseWhenEmptySeconds) {
         var opts = org.domi.furnace.server.maintenance.MaintenanceOptions.load(furnaceProps, log::warn);
         var maintenance = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "furnace-maintenance");
@@ -878,8 +879,9 @@ public final class FurnaceMain {
             log.info(Lang.t("backup.schedule", period, opts.backupDirectory().toAbsolutePath(),
                     opts.backupFormat().name().toLowerCase(java.util.Locale.ROOT), opts.backupKeep() == 0 ? Lang.t("backup.keep-all") : opts.backupKeep()));
         }
-        {   // 꺼져 있어도(0 초) 만든다 — 플러그인이 실행 중에 켤 수 있다(Paper setPauseWhenEmptyTime)
-            core.idlePause(new org.domi.furnace.server.maintenance.IdlePause(opts.idlePauseSeconds(), opts.idlePauseFlush(),
+        {   // 꺼져 있어도(0 이하) 만든다 — 플러그인이 실행 중에 켤 수 있다(Paper setPauseWhenEmptyTime)
+            int pauseSeconds = opts.pauseSeconds(pauseWhenEmptySeconds);
+            core.idlePause(new org.domi.furnace.server.maintenance.IdlePause(pauseSeconds, opts.idlePauseFlush(),
                     new org.domi.furnace.server.maintenance.IdlePause.Hooks() {
                         @Override public void holdWorlds(boolean on) { for (World w : dimensions.all()) w.holdTicks(on); }
                         @Override public void saveAll() { core.saveAll(); }
@@ -901,7 +903,7 @@ public final class FurnaceMain {
                             log.info(Lang.t("pause.paused", closed));
                         }
                     }, maintenance));
-            if (opts.idlePauseEnabled()) log.info(Lang.t("pause.armed", opts.idlePauseSeconds()));
+            if (pauseSeconds > 0) log.info(Lang.t("pause.armed", pauseSeconds, pauseWhenEmptySeconds > 0 ? "pause-when-empty-seconds" : "idle-pause.empty-seconds"));
         }
         return maintenance::shutdownNow;
     }

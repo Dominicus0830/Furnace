@@ -35,7 +35,6 @@ public final class IdlePause {
     private volatile int pauses;
 
     public IdlePause(int seconds, boolean flush, Hooks hooks, Executor maintenance) {
-        if (seconds < 0) throw new IllegalArgumentException("seconds " + seconds);
         this.seconds = seconds;
         this.flush = flush;
         this.hooks = hooks;
