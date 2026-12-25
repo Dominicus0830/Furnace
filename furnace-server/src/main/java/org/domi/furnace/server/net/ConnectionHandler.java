@@ -5990,6 +5990,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var t = target != at.world() ? spawnTransition(target) : new TeleportTransition(null, at.x(), at.y(), at.z(), 0, 0, 0, at.yaw(), at.pitch());
         for (Packet removed : p.takeLeftBehind()) send(ctx, removed);
         p.bumpSpawnGeneration();   // 바닐라: 새 ServerPlayer — 관찰자가 지웠다 다시 스폰한다
+        p.runOnOwner(p::restoreAfterWinning);
         p.markEntityDataResend();
         if (at.missing()) {
             send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));

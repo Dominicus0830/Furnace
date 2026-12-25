@@ -9,12 +9,12 @@
 | 방치 쫓아내기 | 안 함(3단계에서 끔) | Paper 는 가짜 플레이어에게 돌지 않는다 |
 | `tickCooldowns`·`tickAttackStrength`·`tickSwing` | 몸통 | `doTick` 쪽(플러그인이 부를 때만) |
 | `tickRiding`·`tickCamera` | 서버 | 탄 자리·관전 시점은 서버가 가진다 |
-| `processMoves`·`checkInsideBlocks`·`PlayerFire.afterMove`(클라이언트 move) | 안 함 | 이동 패킷이 없다 |
+| `processMoves`(클라이언트 move) | 안 함 | 이동 패킷이 없다. 1.21.3 부터 칸의 효과(`applyEffectsFromBlocks`)는 `aiStep` 이 한다 |
 | `drainPending`·`PlayerMoveValidator.tick` | 안 함 | 패킷·이동 검사 |
 | `currentLevel`·`ownerRegion`·`drainOwnerTasks`·월드 텔레포트 | 서버 | 스레드 소유 |
 | `PlayerSleeping.tick`·`tickVitals`·`PlayerShoulders`·`PlayerPose`·`ElytraFlight` | 몸통 | 두 번 돌면 안 된다 |
 | `motion().tick`·서버 move 순회·`tickBodyRotation` | 몸통 | 객체의 `aiStep`·`travel` |
-| `checkInsidePortals`·`handlePlayerPortal` | 서버 | 차원 이동은 region 을 바꾼다(Paper 는 `doTick` 쪽 — 견줄 것) |
+| `drivenInsidePortals`·`handlePlayerPortal` | 서버 | 차원 이동은 region 을 바꾼다(Paper 는 `doTick` 쪽 — 견줄 것) |
 | 지도·마법·아이템 동작·XP 지연·`Consuming`·급류 | 몸통 | 인벤토리 틱 |
 | `tickArrowCount`·`syncLivingFlags`·`PlayerLocationEffects` | 몸통(플래그 방송은 서버) | |
 | `syncEquipment`·`broadcastInventory` | 서버 | 보임 |

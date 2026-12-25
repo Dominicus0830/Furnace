@@ -2042,14 +2042,8 @@ public final class Region {
             p.tickRiding();
             tickCamera(p);
             // 바닐라 ChunkMap.move — 이동 패킷마다 엔티티 보임을 다시 본다(탄 동안은 회전 패킷이 매 틱 온다)
-            double tickX = p.x(), tickZ = p.z();   // 바닐라 xOld·zOld(틱 머리 setOldPosAndRot)
-            p.resetInPowderSnowTick();   // baseTick: isInPowderSnow = false — 아래 서버 move 의 checkInsideBlocks 가 다시 켠다
             boolean moved = processMoves(p);
             if ((moved || p.vehicle() != null) && level != null) level.playerMoved(p);
-            if (moved) {   // 클라이언트 move 순회(handleMovePlayer 의 player.move) — 실제 자리. 서버 travel 의 move 순회는 아래 motion.tick 뒤
-                checkInsideBlocksPlayer(p, p.x(), p.y(), p.z(), p.onGround(), p.serverMovement()[1], p.x() - tickX, p.z() - tickZ, null, false);
-                org.domi.furnace.server.entity.PlayerFire.afterMove(p, level, p.wasTouchingWater, p.x(), p.y(), p.z());   // Entity.move 의 끝: 불·용암이 없으면 면역 틱, 비·물에서 꺼짐
-            }
             p.drainPending();
             org.domi.furnace.server.entity.PlayerMoveValidator.tick(p);   // 틱 머리: 기준 위치·패킷 수·떠 있는 틱(비행 킥)
             p.currentLevel = level;
@@ -2070,19 +2064,16 @@ public final class Region {
             if (level != null && world.probe() != null) org.domi.furnace.server.entity.PlayerPose.update(p, level, world.probe(), blocks);
             org.domi.furnace.server.entity.ElytraFlight.tick(p, level);   // aiStep 의 updateFallFlying·travel(겉날개)
             if (level != null) {
+                boolean wasOnFire = p.isOnFire();
                 p.motion().tick(level);   // 서버 물리 그림자(doTick → travel): 속도·충돌만, 자리는 그대로
-                if (p.vehicle() == null) {   // 바닐라는 연결 틱마다 서버에서 travel→move 를 한 번 돌린다 — 그 move 의 칸 순회(그림자 자리, 모든 블록)·끝 처리
-                    var m = p.motion();
-                    double sx = m.shadowMoved() ? m.shadowX() : p.x(), sy = m.shadowMoved() ? m.shadowY() : p.y(), sz = m.shadowMoved() ? m.shadowZ() : p.z();
-                    checkInsideBlocksPlayer(p, sx, sy, sz, m.shadowMoved() ? m.serverOnGround() : p.onGround(), m.vy(), sx - tickX, sz - tickZ, m.honeySlidePos(), m.shadowMoved());
-                    org.domi.furnace.server.entity.PlayerFire.afterMove(p, level, p.wasTouchingWater, sx, sy, sz);
-                    if (m.shadowMoved()) serverTravelEmission(p, m, sx, sy, sz);
-                }
+                var m = p.motion();
+                if (m.shadowMoved()) serverTravelEmission(p, m, m.shadowX(), m.shadowY(), m.shadowZ());
+                // 이동 패킷들과 서버 travel 이 지나온 칸의 효과를 틱마다 한 번(바닐라 aiStep 의 applyEffectsFromBlocks). 엔드에서 크레딧을 띄우면 이 region 에서 뺀다
+                if (applyEffectsFromBlocks(p, wasOnFire, true)) { players.remove(p.entityId()); continue; }
             }
             p.tickBodyRotation(p.motion().shadowMoved() ? p.motion().shadowX() - p.x() : 0.0, p.motion().shadowMoved() ? p.motion().shadowZ() - p.z() : 0.0);
-            // Entity.checkInsideBlocks 의 포털 칸 + baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
+            // baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
             if (players.get(p.entityId()) != p) continue;
-            if (level != null && checkInsidePortals(p)) { players.remove(p.entityId()); continue; }
             if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); continue; }
             org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
             var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();
@@ -2280,11 +2271,13 @@ public final class Region {
         while ((m = p.pollMove()) != null) {
             if (m == Player.MoveSample.TICK_END) { p.handleClientTickEnd(); continue; }
             any = true;
+            double beforeX = p.x(), beforeY = p.y(), beforeZ = p.z();
             org.domi.furnace.server.entity.PlayerMoveValidator.Check packet = m.check();   // 패킷의 감기지 않은 시선 — CraftBukkit 은 to.setYaw(packet.yRot) 원값끼리 비교한다
             if (m.teleport()) {
                 // 서버가 정한 자리: 뒤따르는 검증 패킷의 기준이 되도록 위치를 먼저 맞춘다(회전은 곧 드레인이 맞춘다)
                 p.applyMove(m.x(), m.y(), m.z(), p.yaw(), p.pitch(), p.onGround());
                 org.domi.furnace.server.entity.PlayerMoveValidator.teleported(p, m.x(), m.y(), m.z());
+                p.passedBlocks.clear();   // teleportSetPosition: movementThisTick.clear()
                 p.clearMoveEventBase();   // CraftBukkit teleport: lastPos 를 도착 자리로 — 다음 이동 패킷이 그 자리(와 그때 시선)를 기준으로 잡는다
             } else if (m.check() != null) {
                 // 바닐라 handleMovePlayer 검증: 되돌렸으면 이 패킷은 없던 것(위치·소모 계산 없음)
@@ -2302,6 +2295,8 @@ public final class Region {
             }
             Player.MoveSample prev = p.moveAnchor();
             if (!m.teleport() && !movedEvent(p, prev, m, packet)) continue;
+            if (level != null && packet != null) p.passedBlocks.record(beforeX, beforeY, beforeZ, m.x(), m.y(), m.z());   // recordMovementThroughBlocks
+            else if (level != null && !m.teleport() && prev != null) p.passedBlocks.record(prev.x(), prev.y(), prev.z(), m.x(), m.y(), m.z());
             p.moveAnchor(m);
             if (m.teleport() || prev == null || probe == null) continue;
             boolean sneaking = p.sneaking();
@@ -3443,7 +3438,7 @@ public final class Region {
     }
 
     /**
-     * 서버 travel 의 Entity.move 끝(그림자 자리): 발밑 stepOn·걸음 거리·걸음/헤엄 소리·게임 이벤트(관전자는 noPhysics 라 없음)와
+     * 서버 travel 의 Entity.move 끝(그림자 자리): 걸음 거리·걸음/헤엄 소리·게임 이벤트(관전자는 noPhysics 라 없음)와
      * ServerPlayer.travel 의 checkMovementStatistics. 클라이언트 move 와 별개로 한 번 더 — 바닐라와 같다.
      */
     private void serverTravelEmission(Player p, org.domi.furnace.server.entity.PlayerMotion m, double sx, double sy, double sz) {
@@ -3500,6 +3495,7 @@ public final class Region {
                 vitalsStep(p, surroundings(p), PlayerVitals.TickParts.AI_STEP);
                 org.domi.furnace.server.entity.PlayerShoulders.tick(p);
                 org.domi.furnace.server.entity.ElytraFlight.tick(p, owned);
+                if (owned == level) applyEffectsFromBlocks(p, p.isOnFire(), false);
             }
             case "doTick" -> {
                 org.domi.furnace.server.entity.PlayerSleeping.tick(p, owned);
@@ -3545,7 +3541,7 @@ public final class Region {
             if (p.firstBodyFailure()) LOG.warn(Lang.t("entity.driven-tick-failed", p.name()), e);
         }
         if (players.get(p.entityId()) != p) return;
-        if (level != null && checkInsidePortals(p)) { players.remove(p.entityId()); return; }
+        if (level != null && drivenInsidePortals(p)) { players.remove(p.entityId()); return; }
         if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); return; }
         p.syncLivingFlags();
         p.syncEquipment();
@@ -3574,77 +3570,99 @@ public final class Region {
     }
 
     /**
-     * Entity.checkInsideBlocks 의 플레이어 쪽(바닐라 handleMovePlayer 의 player.move 뒤): 몸통(1e-7 안쪽)이 걸친 칸의 켜진 모닥불은
-     * 불 피해, 큰 흘림잎은 기울기, 달콤한 열매 덤불은 이번 틱 가로 변위(dx, dz = 위치 - xOld·zOld)로 피해. 나머지 블록의
-     * entityInside 는 플레이어에게 아직 연결되지 않았다(끼임·속도는 클라이언트가 계산한다).
-     * 같은 칸 순회에서 ServerPlayer.onInsideBlock(state) → enter_block 트리거(공기 포함, 칸마다 entityInside 다음).
+     * 바닐라 Entity.applyEffectsFromBlocks 의 플레이어 쪽: 발밑 블록의 stepOn → 이동 패킷들과 서버 travel 이 지나온 칸마다 한 번씩
+     * entityInside 와 enter_block 트리거 → 불 끄기. 몸통은 서버 travel 이 끝난 그림자 자리의 것이다. 속도에 닿는 효과(끼임·거품·꿀)는
+     * PlayerMotion 이 같은 길에서 이미 걸었다.
+     *
+     * @param portals 차원문 칸도 처리한다
+     * @return 엔드 크레딧을 띄워 월드에서 빠졌으면 참(호출자가 목록에서 지운다)
      */
-    private void checkInsideBlocksPlayer(Player p, double px, double py, double pz, boolean onGround, double vy, double tickDx, double tickDz,
-                                         org.domi.furnace.server.block.Pos shadowSlide, boolean shadowPass) {
-        if (level == null || p.vitals().health() <= 0.0F || p.gameMode() == GameMode.SPECTATOR) return;
-        double h = p.bbHeight();
-        double hw = p.bbWidth() / 2.0;
-        int x0 = (int) Math.floor(px - hw + 1.0E-7), x1 = (int) Math.floor(px + hw - 1.0E-7);
-        int y0 = (int) Math.floor(py + 1.0E-7), y1 = (int) Math.floor(py + h - 1.0E-7);
-        int z0 = (int) Math.floor(pz - hw + 1.0E-7), z1 = (int) Math.floor(pz + hw - 1.0E-7);
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return;
-        p.takeInPowderSnow();   // move 마다 isInPowderSnow 를 거짓으로 시작한다(떠난 뒤 낡은 표시가 불을 끄지 않게)
+    private boolean applyEffectsFromBlocks(Player p, boolean wasOnFire, boolean portals) {
+        p.resetInPowderSnowTick();
+        // isAffectedByBlocks: 관전자(noPhysics)와 월드에서 빠진 플레이어는 받지 않는다
+        if (p.gameMode() == GameMode.SPECTATOR || p.vitals().removedAfterDeath()) {
+            p.passedBlocks.clear();
+            return false;
+        }
+        var m = p.motion();
+        boolean shadow = m.shadowMoved(), onGround = shadow ? m.serverOnGround() : p.onGround();
+        double x = shadow ? m.shadowX() : p.x(), y = shadow ? m.shadowY() : p.y(), z = shadow ? m.shadowZ() : p.z();
+        if (onGround) {
+            var on = org.domi.furnace.server.entity.Entity.onPos(level, m.supportingBlockPos(), x, y, z, 0.2F);
+            org.domi.furnace.server.entity.PlayerMovementEmission.stepOn(level, on, level.getBlockState(on), p, x, y, z);
+        }
         var adv = p.advancements();
-        boolean enterBlock = adv != null && adv.hasListeners("minecraft:enter_block");
-        boolean slide = adv != null && adv.hasListeners("minecraft:slide_down_block");
-        // 바닐라는 첫 꿀 칸의 doSlideMovement 가 vy 를 -0.05 로 묶어 다음 칸은 isSlidingDown 이 거짓 — 한 move 에 한 칸만 미끄러진다
-        boolean slid = false, heard = level.gameEvents().listensInsideBlock();
-        for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
-            int s = level.getBlockState(new org.domi.furnace.server.block.Pos(bx, by, bz));
+        boolean enterBlock = adv != null && adv.hasListeners("minecraft:enter_block"), heard = level.gameEvents().listensInsideBlock();
+        double[] known = p.knownMovement();
+        var body = p.boundingBox().move(x - p.x(), y - p.y(), z - p.z());
+        boolean[] credits = {false};
+        boolean burning = p.passedBlocks.walk(level, body, p.x(), p.y(), p.z(), x, y, z, (pos, s) -> {
+            if (p.vitals().isDeadOrDying()) return false;
             var beh = org.domi.furnace.server.block.B.behavior(s);
-            boolean blocked = heard && org.domi.furnace.server.block.InsideBlocks.reacts(s) && !org.domi.furnace.server.block.InsideBlocks.isPortal(beh)
-                    && !level.gameEvents().entityInsideBlock(p, new org.domi.furnace.server.block.Pos(bx, by, bz));   // Paper EntityInsideBlockEvent
-            if (blocked) {
+            boolean portal = org.domi.furnace.server.block.InsideBlocks.isPortal(beh);
+            if (portal && !portals || heard && org.domi.furnace.server.block.InsideBlocks.reacts(s)
+                    && !level.gameEvents().entityInsideBlock(p, pos)) {   // Paper EntityInsideBlockEvent
                 // 이 칸은 아무것도 하지 않는다(아래 enter_block 은 entityInside 밖이라 그대로)
-            } else if (beh instanceof org.domi.furnace.server.block.types.BasePressurePlateBlock plate) {
-                plate.pressedBy(s, level, new org.domi.furnace.server.block.Pos(bx, by, bz));
-            } else if (beh instanceof org.domi.furnace.server.block.types.TripWireBlock wire) {
-                wire.pressedBy(s, level, new org.domi.furnace.server.block.Pos(bx, by, bz));
-            } else if (beh instanceof org.domi.furnace.server.block.types.WitherRoseBlock) {
-                if (level.difficulty() != 0) p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.WITHER, 40),
-                        org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE);
-            } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
-                cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals());
-            } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
-                org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz), level.random());
-            } else if (insideCauldronOrSnow(p, beh, s, bx, by, bz)) {
-                // 용암·물·가루눈 가마솥, 가루눈
-            } else if (beh instanceof org.domi.furnace.server.block.types.BigDripleafBlock bd) {
-                bd.entityInsideAt(s, level, new org.domi.furnace.server.block.Pos(bx, by, bz), onGround, py, p);
-            } else if (beh instanceof org.domi.furnace.server.block.types.SweetBerryBushBlock
-                    && org.domi.furnace.server.block.types.SweetBerryBushBlock.hurtsPlayer(s, tickDx, tickDz)) {
-                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(new org.domi.furnace.server.block.Pos(bx, by, bz)),
-                        () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("sweet_berry_bush"), 1.0F));
-            } else if (beh instanceof org.domi.furnace.server.block.types.CactusBlock) {
-                // CactusBlock.entityInside: 선인장 피해 1(Paper directBlock)
-                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(new org.domi.furnace.server.block.Pos(bx, by, bz)),
-                        () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("cactus"), 1.0F));
+            } else if (portal) {
+                if (insidePortal(p, beh, pos)) {
+                    credits[0] = true;
+                    return false;
+                }
+            } else {
+                insideBlock(p, beh, s, pos, onGround, y, known);
             }
             if (enterBlock) adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
-            // HoneyBlock.entityInside: 미끄러지는 중이면 maybeDoSlideAchievement(20틱마다 slide_down_block) → maybeDoSlideEffects
-            // (플레이어 이동은 서버가 아는 변위로)
-            if (!slid && !blocked && beh instanceof org.domi.furnace.server.block.types.HoneyBlock
-                    && (shadowPass ? shadowSlide != null && shadowSlide.x() == bx && shadowSlide.y() == by && shadowSlide.z() == bz
-                            : org.domi.furnace.server.block.types.HoneyBlock.isSlidingDown(new org.domi.furnace.server.block.Pos(bx, by, bz), onGround,
-                                    px, py, pz, vy, 0.6))) {
-                slid = true;
-                if (slide && level.gameTime() % 20L == 0L) {
-                    adv.trigger("minecraft:slide_down_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
-                }
-                org.domi.furnace.server.block.types.HoneyBlock.playerSlideEffects(level,
-                        () -> org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, level, "minecraft:block.honey_block.slide", 1.0F, 1.0F),
-                        () -> {
-                            var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 53);
-                            p.send(ev);
-                            p.vitals().broadcastToTrackers(ev);
-                        });
+            return true;
+        });
+        p.passedBlocks.clear();
+        if (credits[0]) return true;
+        org.domi.furnace.server.entity.PlayerFire.afterBlocks(p, level, burning, wasOnFire, p.wasTouchingWater, x, y, z);
+        return false;
+    }
+
+    /** 칸 하나의 entityInside 플레이어 쪽(차원문 빼고). */
+    private void insideBlock(Player p, org.domi.furnace.server.block.BlockBehavior beh, int s, org.domi.furnace.server.block.Pos pos, boolean onGround, double y,
+                             double[] known) {
+        if (beh instanceof org.domi.furnace.server.block.types.BasePressurePlateBlock plate) {
+            plate.pressedBy(s, level, pos);
+        } else if (beh instanceof org.domi.furnace.server.block.types.TripWireBlock wire) {
+            wire.pressedBy(s, level, pos);
+        } else if (beh instanceof org.domi.furnace.server.block.types.WitherRoseBlock) {
+            if (level.difficulty() != 0) p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.WITHER, 40),
+                    org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE);
+        } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
+            cf.entityInsidePlayer(s, pos, p.vitals());
+        } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
+            org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), pos, level.random());
+        } else if (insideCauldronOrSnow(p, beh, s, pos.x(), pos.y(), pos.z())) {
+            // 용암·물·가루눈 가마솥, 가루눈
+        } else if (beh instanceof org.domi.furnace.server.block.types.BigDripleafBlock bd) {
+            bd.entityInsideAt(s, level, pos, onGround, y, p);
+        } else if (beh instanceof org.domi.furnace.server.block.types.SweetBerryBushBlock) {
+            // 클라이언트가 조종하므로 마지막으로 알려 온 움직임을 본다(getKnownMovement)
+            if (org.domi.furnace.server.block.types.SweetBerryBushBlock.hurtsPlayer(s, known[0], known[2])) blockHurt(p, pos, "sweet_berry_bush");
+        } else if (beh instanceof org.domi.furnace.server.block.types.CactusBlock) {
+            blockHurt(p, pos, "cactus");
+        } else if (pos.equals(p.motion().honeySlidePos())) {
+            // HoneyBlock.entityInside: 미끄러진 칸이면 maybeDoSlideAchievement(20틱마다 slide_down_block) → maybeDoSlideEffects
+            var adv = p.advancements();
+            if (adv != null && level.gameTime() % 20L == 0L && adv.hasListeners("minecraft:slide_down_block")) {
+                adv.trigger("minecraft:slide_down_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
             }
+            org.domi.furnace.server.block.types.HoneyBlock.playerSlideEffects(level,
+                    () -> org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, level, "minecraft:block.honey_block.slide", 1.0F, 1.0F),
+                    () -> {
+                        var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 53);
+                        p.send(ev);
+                        p.vitals().broadcastToTrackers(ev);
+                    });
         }
+    }
+
+    /** 블록이 주는 피해 1(Paper directBlock). */
+    private static void blockHurt(Player p, org.domi.furnace.server.block.Pos pos, String type) {
+        org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos),
+                () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey(type), 1.0F));
     }
 
     /**
@@ -3675,44 +3693,45 @@ public final class Region {
 
     // ------------------------------------------------------------------ 포털·차원 이동(플레이어)
 
-    /**
-     * Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 포털. 엔드에서 크레딧을 본 적 없이 엔드 포털에 들면
-     * 크레딧을 띄우고 이 region 에서 뺀다(참 — 호출자가 목록에서 지운다).
-     */
     /** canUsePortal(false) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
     public static boolean canTriggerPortals(Player p) {
         return p.vehicle() == null && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
     }
 
-    private boolean checkInsidePortals(Player p) {
+    /**
+     * 차원문 칸 하나의 entityInside: 지옥문·엔드 차원문·관문. 엔드에서 크레딧을 본 적 없이 엔드 차원문에 들면 크레딧을 띄우고 참을 돌려준다
+     * (호출자가 목록에서 지운다).
+     */
+    private boolean insidePortal(Player p, org.domi.furnace.server.block.BlockBehavior b, org.domi.furnace.server.block.Pos pos) {
         if (!canTriggerPortals(p)) return false;
-        double h = p.bbHeight();
-        var box = new org.domi.furnace.server.entity.AABB(p.x() - 0.3, p.y(), p.z() - 0.3, p.x() + 0.3, p.y() + h, p.z() + 0.3);
-        int x0 = (int) Math.floor(box.minX() + 1.0E-7), x1 = (int) Math.floor(box.maxX() - 1.0E-7);
-        int y0 = (int) Math.floor(box.minY() + 1.0E-7), y1 = (int) Math.floor(box.maxY() - 1.0E-7);
-        int z0 = (int) Math.floor(box.minZ() + 1.0E-7), z1 = (int) Math.floor(box.maxZ() - 1.0E-7);
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return false;
-        boolean heard = level.gameEvents().listensInsideBlock();
-        for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
-            var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
-            int s = level.getBlockState(pos);
-            var b = org.domi.furnace.server.block.B.behavior(s);
-            if (heard && org.domi.furnace.server.block.InsideBlocks.isPortal(b) && !level.gameEvents().entityInsideBlock(p, pos)) continue;   // Paper EntityInsideBlockEvent
-            if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
-                if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
-            } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep
-                    && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
-                if (!level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) continue;
-                if (world.dimensionType().sameLevel(DimensionType.END) && !p.seenCredits) {
-                    showEndCredits(p);
-                    return true;
-                }
-                p.setAsInsidePortal(ep, pos);
-            } else if (b instanceof org.domi.furnace.server.block.types.EndGatewayBlock gw) {
-                gw.entityInsidePlayer(level, pos, p);
+        if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
+            if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
+        } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep) {
+            if (!level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) return false;
+            if (world.dimensionType().sameLevel(DimensionType.END) && !p.seenCredits) {
+                showEndCredits(p);
+                return true;
             }
+            p.setAsInsidePortal(ep, pos);
+        } else if (b instanceof org.domi.furnace.server.block.types.EndGatewayBlock gw) {
+            gw.entityInsidePlayer(level, pos, p);
         }
         return false;
+    }
+
+    /** 플러그인이 만든 접속자: 차원문 칸만 서버가 본다(나머지 칸은 객체의 aiStep 이 한다). */
+    private boolean drivenInsidePortals(Player p) {
+        if (!canTriggerPortals(p)) return false;
+        boolean[] credits = {false};
+        boolean heard = level.gameEvents().listensInsideBlock();
+        p.passedBlocks.walk(level, p.boundingBox(), p.x(), p.y(), p.z(), p.x(), p.y(), p.z(), (pos, s) -> {
+            var b = org.domi.furnace.server.block.B.behavior(s);
+            if (!org.domi.furnace.server.block.InsideBlocks.isPortal(b) || heard && !level.gameEvents().entityInsideBlock(p, pos)) return true;
+            credits[0] = insidePortal(p, b, pos);
+            return !credits[0];
+        });
+        p.passedBlocks.clear();
+        return credits[0];
     }
 
     /**

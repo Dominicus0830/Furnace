@@ -42,7 +42,6 @@ org.domi.furnace.compat.nms.NmsParticlesTest#registryFollowsTheServerOrder
 org.domi.furnace.compat.nms.NmsRegistryAccessTest#configuredFeatureAndStructureKeySetsEqualVanillaData
 org.domi.furnace.compat.nms.NmsRegistryAccessTest#featureKeyClassesResolveToConfiguredFeatures
 org.domi.furnace.compat.nms.NmsServerFieldTest#sourceIsTheEntityForPlayersAndTheServerForConsole
-org.domi.furnace.compat.nms.NmsVillagersTest#wolfAndPaintingVariantRegistries
 org.domi.furnace.compat.nms.PacketShimSchemaTest#helperTypesExistWithEnumConstants
 org.domi.furnace.compat.nms.PacketShimVanillaBehaviorTest#reportCountsOnlyPacketsWithoutASendBridgeAsUnsupported
 org.domi.furnace.compat.nms.PipelineTapTest#bundleIsSeenWholeAndCanBeEdited

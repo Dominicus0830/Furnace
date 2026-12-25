@@ -128,6 +128,7 @@ class EnderPearlTravelTest {
             double px = p.x() + 5.0, pz = p.z();
             ThrownEnderpearl e = pearl(core.world(), p, px, 60.0, pz, 0.0);
             assertTrue(p.enderPearls().contains(e));
+            await("진주가 날기 시작한다(둘레 청크를 붙든다)", () -> e.y() < 60.0);   // 막 접속해 옆 청크가 아직 틱을 돌지 않을 수 있다
             assertTrue(core.plugins().player(p).teleportNow(new Location(NETHER, 600.5, -60.0, -300.5, 0f, 0f)));
             await("네더로 갔다", () -> NETHER.equals(p.dimension()) && p.ownerRegion != null);
             await("진주가 주인을 오버월드로 데려온다", () -> OVERWORLD.equals(p.dimension()) && p.ownerRegion != null && p.x() == px && p.z() == pz);

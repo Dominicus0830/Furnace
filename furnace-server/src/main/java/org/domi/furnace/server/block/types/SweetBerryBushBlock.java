@@ -43,10 +43,10 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
         entity.makeStuckInBlock(STUCK_XZ, STUCK_Y, STUCK_XZ);
         if (AGE.intValue(state) == 0) return;
         double dx = entity.xOld - entity.x(), dz = entity.zOld - entity.z();
-        if (entity.getControllingPassenger() instanceof org.domi.furnace.server.entity.Player rider) {   // isControlledByClient → getKnownMovement
-            double[] known = entity.isAlive() ? rider.knownMovement() : new double[] {entity.vx(), 0.0, entity.vz()};
-            dx = known[0];
-            dz = known[2];
+        if (entity.isControlledByClient()) {
+            var known = entity.getKnownMovement();
+            dx = known.x();
+            dz = known.z();
         }
         if (hurtsMoving(dx, dz)) {
             org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> entity.hurt(org.domi.furnace.server.entity.Entity.Damage.SWEET_BERRY_BUSH, 1.0F));   // Paper directBlock
@@ -55,7 +55,7 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
 
     public static final double STUCK_XZ = 0.8F, STUCK_Y = 0.75;
 
-    /** 플레이어 쪽(Region): 나이 1 이상이고 이번 이동의 가로 변위가 0.003 이상이면 피해. 끼임은 클라이언트가 계산한다. */
+    /** 플레이어 쪽(Region): 나이 1 이상이고 알려 온 움직임의 가로 성분이 0.003 이상이면 피해. 끼임은 PlayerMotion 이 건다. */
     public static boolean hurtsPlayer(int state, double dx, double dz) { return AGE.intValue(state) > 0 && (dx != 0.0 || dz != 0.0) && hurtsMoving(dx, dz); }
 
     private static boolean hurtsMoving(double dx, double dz) { return Math.abs(dx) >= 0.003F || Math.abs(dz) >= 0.003F; }
