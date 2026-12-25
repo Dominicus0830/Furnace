@@ -68,8 +68,10 @@ final class GenericComplex {
                     .f("override_limiter", BOOL).f("x", F64).f("y", F64).f("z", F64)
                     .f("x_dist", F32).f("y_dist", F32).f("z_dist", F32).f("max_speed", F32).f("count", I32)
                     .f("particle", particle(c)).build();
-            // TODO(1.21.3 통신 묶음): 새 모양(center·knockback·입자 하나·소리) 손 코덱
-            case "explode", "move_minecart_along_track" -> throw new GenericCodec.Unsupported("the 1.21.3 wire has no hand codec yet");
+            case "explode" -> new Seq()
+                    .f("center", GenericCodec.VEC3).f("player_knockback", GenericCodec.optional(GenericCodec.VEC3, false))
+                    .f("explosion_particle", particle(c)).f("explosion_sound", c.fieldNode(d, "explosionSound")).build();
+            case "move_minecart_along_track" -> throw new GenericCodec.Unsupported("the 1.21.3 wire has no hand codec yet");
             case "light_update" -> new Seq().f("x", VARINT).f("z", VARINT).f("light_data", LIGHT_DATA).build();
             case "level_chunk_with_light" -> new Seq().f("x", I32).f("z", I32).f("chunk_data", chunkData()).f("light_data", LIGHT_DATA).build();
             case "commands" -> commands();
@@ -182,7 +184,6 @@ final class GenericComplex {
     }
 
     /** 바닐라 Vector3f(f32 셋) — {x, y, z} Float. */
-    private static final Node VEC3F = struct(List.of("x", "y", "z"), List.of(F32, F32, F32));
 
     // ------------------------------------------------------------------ 입자
 
@@ -206,9 +207,10 @@ final class GenericComplex {
     private static Node particle(GenericCodec c) {
         Compiled block = shape(List.of("state"), List.of(c.blockState()));
         Map<String, Compiled> shapes = new HashMap<>();
-        for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar")) shapes.put(b, block);
-        shapes.put("minecraft:dust", shape(List.of("color", "scale"), List.of(VEC3F, SCALE)));
-        shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "to_color", "scale"), List.of(VEC3F, VEC3F, SCALE)));
+        for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar", "minecraft:block_crumble")) shapes.put(b, block);
+        shapes.put("minecraft:dust", shape(List.of("color", "scale"), List.of(I32, SCALE)));
+        shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "to_color", "scale"), List.of(I32, I32, SCALE)));
+        shapes.put("minecraft:trail", shape(List.of("target", "color"), List.of(GenericCodec.VEC3, I32)));
         shapes.put("minecraft:entity_effect", shape(List.of("color"), List.of(I32)));
         shapes.put("minecraft:item", shape(List.of("item_stack"), List.of(nonEmptyItem(c))));
         shapes.put("minecraft:sculk_charge", shape(List.of("roll"), List.of(F32)));
@@ -242,73 +244,6 @@ final class GenericComplex {
         if (!(key instanceof String k)) return;   // 값 종류 검사는 코덱이 한다
         String id = GenericCodec.identifier(k);
         if (!ClientRegistries.NAMES.contains(id)) throw bad(where + " must be a registry the vanilla client has (otherwise the connection drops): " + k);
-    }
-
-    /** 바닐라 Mth.floor(double). */
-    private static int floor(double v) {
-        int i = (int) v;
-        return v < i ? i - 1 : i;
-    }
-
-    /**
-     * x·y·z, power, to_blow(부서진 칸 — 와이어는 floor(x,y,z) 에서 i8 셋 차이, 값은 절대 좌표 BlockPos), 밀림 셋, block_interaction,
-     * small_explosion_particles·large_explosion_particles(입자), explosion_sound(소리). 차이가 i8 밖이면 바닐라는 잘라 엉뚱한 칸을 보내므로 쓰지 않는다.
-     */
-    private static Compiled explode(GenericCodec c, PacketDef d) {
-        Node interaction = c.fieldNode(d, "blockInteraction"), sound = c.fieldNode(d, "explosionSound"), particle = particle(c);
-        Node toBlow = GenericCodec.list(BLOCK_POS, false);
-        List<String> names = List.of("x", "y", "z", "power", "to_blow", "knockback_x", "knockback_y", "knockback_z", "block_interaction",
-                "small_explosion_particles", "large_explosion_particles", "explosion_sound");
-        List<Node> nodes = List.of(F64, F64, F64, F32, toBlow, F32, F32, F32, interaction, particle, particle, sound);
-        return GenericCodec.shape(names, nodes, GenericHand.hand((b, m) -> {
-            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
-            m.put("x", x);
-            m.put("y", y);
-            m.put("z", z);
-            m.put("power", b.readFloat());
-            int fx = floor(x), fy = floor(y), fz = floor(z);
-            int n = Types.readVarInt(b);
-            if (n < 0 || (long) n * 3 > b.readableBytes()) throw bad("invalid cell count: " + n);
-            List<Object> l = new ArrayList<>(n);
-            for (int i = 0; i < n; i++) l.add(new BlockPos(b.readByte() + fx, b.readByte() + fy, b.readByte() + fz));
-            m.put("to_blow", Collections.unmodifiableList(l));
-            m.put("knockback_x", b.readFloat());
-            m.put("knockback_y", b.readFloat());
-            m.put("knockback_z", b.readFloat());
-            m.put("block_interaction", interaction.read(b));
-            m.put("small_explosion_particles", particle.read(b));
-            m.put("large_explosion_particles", particle.read(b));
-            m.put("explosion_sound", sound.read(b));
-        }, (o, m) -> {
-            double x = (Double) m.get("x"), y = (Double) m.get("y"), z = (Double) m.get("z");
-            long fx = floor(x), fy = floor(y), fz = floor(z);
-            List<?> l = (List<?>) m.get("to_blow");
-            for (int i = 0; i < l.size(); i++) {
-                if (!(l.get(i) instanceof BlockPos p)) throw bad("to_blow[" + i + "] must be a BlockPos: " + l.get(i));
-                long dx = p.x() - fx, dy = p.y() - fy, dz = p.z() - fz;
-                if (dx < -128 || dx > 127 || dy < -128 || dy > 127 || dz < -128 || dz > 127) {
-                    throw bad("to_blow[" + i + "] is farther than i8 (-128~127) from the explosion center: " + p);
-                }
-            }
-            o.writeDouble(x);
-            o.writeDouble(y);
-            o.writeDouble(z);
-            o.writeFloat((Float) m.get("power"));
-            Types.writeVarInt(o, l.size());
-            for (Object e : l) {
-                BlockPos p = (BlockPos) e;
-                o.writeByte((int) (p.x() - fx));
-                o.writeByte((int) (p.y() - fy));
-                o.writeByte((int) (p.z() - fz));
-            }
-            o.writeFloat((Float) m.get("knockback_x"));
-            o.writeFloat((Float) m.get("knockback_y"));
-            o.writeFloat((Float) m.get("knockback_z"));
-            interaction.write(o, m.get("block_interaction"));
-            particle.write(o, m.get("small_explosion_particles"));
-            particle.write(o, m.get("large_explosion_particles"));
-            sound.write(o, m.get("explosion_sound"));
-        }));
     }
 
     // ------------------------------------------------------------------ 청크·빛

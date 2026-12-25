@@ -3,6 +3,8 @@ package org.domi.furnace.server.command.arguments;
 
 import java.util.Collection;
 import java.util.List;
+import org.domi.furnace.api.text.Content;
+import org.domi.furnace.api.text.HoverEvent;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.server.command.CommandSource;
@@ -27,6 +29,8 @@ public final class ComponentArgument implements ArgumentType<Text> {
     public Text parse(StringReader reader) throws CommandSyntaxException {
         try {
             JsonTextSerializer.Parsed p = JsonTextSerializer.json().deserializePrefix(reader.getString(), reader.getCursor());
+            String bad = invalidSelector(p.text());
+            if (bad != null) throw ERROR_INVALID_JSON.createWithContext(reader, bad);
             reader.setCursor(p.end());
             return p.text();
         } catch (RuntimeException e) {
@@ -44,6 +48,43 @@ public final class ComponentArgument implements ArgumentType<Text> {
             }
             throw ERROR_INVALID_JSON.createWithContext(reader, msg);
         }
+    }
+
+    /**
+     * 바닐라 SelectorPattern.CODEC: selector 글 구성 요소의 선택자는 읽을 때 해석해 보고, 틀리면 글 자체가 틀린 것이다.
+     * 점수(score)의 name 은 선택자가 아니면 그냥 이름이라 보지 않는다. 틀린 것이 없으면 null.
+     */
+    private static String invalidSelector(Text text) {
+        if (text.content() instanceof Content.Selector sel) {
+            try {
+                new EntitySelectorParser(new StringReader(sel.pattern()), true).parse();
+            } catch (CommandSyntaxException e) {
+                return "Invalid selector component: " + sel.pattern() + ": " + e.getMessage();
+            }
+            if (sel.separator() != null) {
+                String bad = invalidSelector(sel.separator());
+                if (bad != null) return bad;
+            }
+        } else if (text.content() instanceof Content.Translatable tr) {
+            for (Object a : tr.args()) {
+                if (a instanceof Text t) {
+                    String bad = invalidSelector(t);
+                    if (bad != null) return bad;
+                }
+            }
+        } else if (text.content() instanceof Content.Nbt nbt && nbt.separator() != null) {
+            String bad = invalidSelector(nbt.separator());
+            if (bad != null) return bad;
+        }
+        if (text.style().hoverEvent() instanceof HoverEvent.ShowText st) {
+            String bad = invalidSelector(st.text());
+            if (bad != null) return bad;
+        }
+        for (Text child : text.children()) {
+            String bad = invalidSelector(child);
+            if (bad != null) return bad;
+        }
+        return null;
     }
 
     /** 바닐라 ParserUtils 가 반사로 읽는 JsonReader 의 pos - lineStart. 못 읽으면 0. */

@@ -7,13 +7,13 @@ import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes;
 
-public record ClientboundSetCarriedItemPacket(int slot) implements ClientboundPacket, FieldBacked {
+public record ClientboundSetHeldSlotPacket(int slot) implements ClientboundPacket, FieldBacked {
 
     @Override
-    public PacketType<ClientboundSetCarriedItemPacket> type() { return PacketTypes.Clientbound.SET_CARRIED_ITEM; }
+    public PacketType<ClientboundSetHeldSlotPacket> type() { return PacketTypes.Clientbound.SET_HELD_SLOT; }
 
     @Override
     public PacketStruct fields() { return PacketStruct.of().with("slot", slot); }
 
-    public static ClientboundSetCarriedItemPacket of(PacketStruct f) { return new ClientboundSetCarriedItemPacket((Integer) f.get("slot")); }
+    public static ClientboundSetHeldSlotPacket of(PacketStruct f) { return new ClientboundSetHeldSlotPacket((Integer) f.get("slot")); }
 }

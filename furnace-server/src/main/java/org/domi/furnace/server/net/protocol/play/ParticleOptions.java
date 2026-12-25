@@ -34,32 +34,42 @@ public sealed interface ParticleOptions {
         @Override public void writeData(ByteBuf buf) {}
     }
 
-    /** BlockParticleOption: block, block_marker, falling_dust, dust_pillar — 블록 상태 id(VarInt). */
+    /** BlockParticleOption: block, block_marker, falling_dust, dust_pillar, block_crumble — 블록 상태 id(VarInt). */
     record Block(String type, int blockState) implements ParticleOptions {
         @Override public void writeData(ByteBuf buf) { Types.writeVarInt(buf, blockState); }
     }
 
-    /** DustParticleOptions(dust): 색 Vector3f(float×3), 크기 float(0.01~4 로 죔). */
-    record Dust(float r, float g, float b, float scale) implements ParticleOptions {
+    /** DustParticleOptions(dust): 색 Int(0xRRGGBB, 알파는 보낸 값 그대로), 크기 float(0.01~4 로 죔). */
+    record Dust(int color, float scale) implements ParticleOptions {
         public Dust { scale = Math.max(0.01F, Math.min(4.0F, scale)); }
+        /** 0~1 실수 색(Bukkit 의 asRGB 처럼 알파 없이). */
+        public Dust(float r, float g, float b, float scale) { this(rgb(r, g, b), scale); }
         @Override public String type() { return "minecraft:dust"; }
-        @Override public void writeData(ByteBuf buf) {
-            buf.writeFloat(r); buf.writeFloat(g); buf.writeFloat(b); buf.writeFloat(scale);
-        }
+        @Override public void writeData(ByteBuf buf) { buf.writeInt(color); buf.writeFloat(scale); }
     }
 
-    /** DustColorTransitionOptions: 시작색 float×3, 끝색 float×3, 크기 float(0.01~4). */
-    record DustTransition(float fr, float fg, float fb, float tr, float tg, float tb, float scale) implements ParticleOptions {
+    /** DustColorTransitionOptions: 시작색 Int, 끝색 Int, 크기 float(0.01~4). */
+    record DustTransition(int fromColor, int toColor, float scale) implements ParticleOptions {
         public DustTransition { scale = Math.max(0.01F, Math.min(4.0F, scale)); }
+        public DustTransition(float fr, float fg, float fb, float tr, float tg, float tb, float scale) { this(rgb(fr, fg, fb), rgb(tr, tg, tb), scale); }
         @Override public String type() { return "minecraft:dust_color_transition"; }
+        @Override public void writeData(ByteBuf buf) { buf.writeInt(fromColor); buf.writeInt(toColor); buf.writeFloat(scale); }
+    }
+
+    /** TargetColorParticleOption(trail): 목표 Vec3(double 셋), 색 Int. */
+    record Trail(double targetX, double targetY, double targetZ, int color) implements ParticleOptions {
+        @Override public String type() { return "minecraft:trail"; }
         @Override public void writeData(ByteBuf buf) {
-            buf.writeFloat(fr); buf.writeFloat(fg); buf.writeFloat(fb);
-            buf.writeFloat(tr); buf.writeFloat(tg); buf.writeFloat(tb);
-            buf.writeFloat(scale);
+            buf.writeDouble(targetX); buf.writeDouble(targetY); buf.writeDouble(targetZ);
+            buf.writeInt(color);
         }
     }
 
-    /** ColorParticleOption(entity_effect): ARGB int (1.21.1 바이트코드로 확인: Int 하나, 알파 포함). */
+    private static int rgb(float r, float g, float b) {
+        return (Math.round(r * 255.0F) & 0xFF) << 16 | (Math.round(g * 255.0F) & 0xFF) << 8 | (Math.round(b * 255.0F) & 0xFF);
+    }
+
+    /** ColorParticleOption(entity_effect): ARGB int (바이트코드로 확인: Int 하나, 알파 포함). */
     record Color(int argb) implements ParticleOptions {
         @Override public String type() { return "minecraft:entity_effect"; }
         @Override public void writeData(ByteBuf buf) { buf.writeInt(argb); }

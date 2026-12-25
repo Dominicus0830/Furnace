@@ -69,6 +69,16 @@ class PlayerMotionTest {
     }
 
     @Test
+    void acceptedPacketKeepsClientHorizontalCollisionFlag() {
+        var l = new PlayerMoveValidatorTest.Level();
+        var p = player(0.5, -60, 0.5, true);
+        PlayerMoveValidator.tick(p);
+        assertTrue(PlayerMoveValidator.handle(l, p, new PlayerMoveValidator.Check(true, false, 0.6, -60, 0.5, 0, 0, true), true));
+        assertTrue(p.motion().horizontalCollision());
+        assertEquals(0.1, p.knownMovement()[0], 1e-9);
+    }
+
+    @Test
     void jumpPacketSetsJumpPowerAndSprintAddsHorizontalPointTwo() {
         var l = new PlayerMoveValidatorTest.Level();
         var p = player(0.5, -60, 0.5, true);

@@ -11,7 +11,7 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
     public static final int DATA_FUSE_ID = EntityDataIds.PrimedTnt_DATA_FUSE_ID, DATA_BLOCK_STATE_ID = EntityDataIds.PrimedTnt_DATA_BLOCK_STATE_ID;
     private Targetable owner;
     private java.util.UUID ownerUuid;
-    /** Paper PrimedTnt.yield·isIncendiary(Bukkit Explosive): 폭발 세기·불. 저장하지 않는다(1.21.1 바닐라에는 explosion_power 가 없다). */
+    /** Paper PrimedTnt.yield·isIncendiary(Bukkit Explosive): 폭발 세기(바닐라 explosionPower — explosion_power 로 저장)·불(저장하지 않는다). */
     public float yield = 4.0F;
     public boolean isIncendiary;
 
@@ -124,6 +124,7 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
     protected void addAdditionalSaveData(NbtCompound tag) {
         tag.putShort("fuse", (short) getFuse());
         tag.putCompound("block_state", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(getBlockState()));
+        if (yield != 4.0F) tag.putFloat("explosion_power", yield);
         if (ownerUuid != null) tag.putIntArray("owner", uuidToInts(ownerUuid));
     }
 
@@ -131,6 +132,7 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
     protected void readAdditionalSaveData(NbtCompound tag) {
         setFuse(tag.getIntOr0("fuse") == 0 && !tag.contains("fuse") ? 80 : tag.getIntOr0("fuse"));
         if (tag.tags().get("block_state") instanceof NbtCompound c) setBlockState(org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c));
+        if (tag.containsNumber("explosion_power")) yield = Math.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F);
         if (tag.tags().get("owner") instanceof int[] u && u.length == 4) ownerUuid = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
     }
 }

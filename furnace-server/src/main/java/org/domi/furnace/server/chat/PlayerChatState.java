@@ -87,7 +87,7 @@ public final class PlayerChatState {
     /** 서명 기억을 잠그고 쓴다(보내기와 엇갈리지 않게). */
     public synchronized <T> T withSignatures(java.util.function.Function<MessageSignatureCache, T> use) { return use.apply(signatureCache); }
 
-    /** 스팸 카운터를 올리고, 기준(200)을 넘었는지 돌려준다. */
+    /** 스팸 카운터를 올리고, 기준(200)에 닿았는지 돌려준다. */
     public synchronized boolean incrementSpamAndCheck() {
         long now = System.nanoTime();
         long ticks = (now - spamUpdatedNanos) / 50_000_000L;
@@ -96,6 +96,6 @@ public final class PlayerChatState {
             spamUpdatedNanos += ticks * 50_000_000L;
         }
         spamTicks += 20;
-        return spamTicks > 200;
+        return spamTicks >= 200;
     }
 }

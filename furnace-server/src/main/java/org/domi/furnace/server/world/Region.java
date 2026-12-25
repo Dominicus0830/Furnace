@@ -2230,6 +2230,7 @@ public final class Region {
         boolean any = false;
         p.validatesMoves = true;   // 이 region 이 검증한다 — 연결은 위치를 발행하지 않고 검증 대기열에 넣는다
         while ((m = p.pollMove()) != null) {
+            if (m == Player.MoveSample.TICK_END) { p.handleClientTickEnd(); continue; }
             any = true;
             org.domi.furnace.server.entity.PlayerMoveValidator.Check packet = m.check();   // 패킷의 감기지 않은 시선 — CraftBukkit 은 to.setYaw(packet.yRot) 원값끼리 비교한다
             if (m.teleport()) {
@@ -3768,14 +3769,14 @@ public final class Region {
     }
 
     /**
-     * 엔드 귀환 포털: 리스폰 위치(ServerPlayer.findRespawnPositionAndUseSpawnBlock(false) — 침대·충전 소모하는 정박기·강제 지점, 없으면
+     * 엔드 귀환 포털: 리스폰 위치(ServerPlayer.findRespawnPositionAndUseSpawnBlock(false) — 침대·정박기(충전은 그대로)·강제 지점, 없으면
      * 오버월드 월드 스폰)로 보낸다. 목적지를 못 정하면 이 월드로 되돌린다. 목적지가 이 차원이면 떠난 자리로 되돌려 텔레포트.
      */
     void sendAcrossToRespawn(Player p) {
         final int cooldown = p.portalCooldown;
         detachForDimensionChange(p);
         World src = world;
-        RespawnFinder.travel(src, p, false, (target, t, worldSpawn, kind) -> {
+        RespawnFinder.travel(src, p, (target, t, worldSpawn, kind) -> {
             var events = src.levelServices().gameEvents();
             if (!(target instanceof RegionLevel rl) || t == null || !events.listensPlayerRespawn()) {
                 arriveAtRespawn(src, p, target, t, cooldown);
@@ -4153,6 +4154,7 @@ public final class Region {
         p.worldKnown(world.dimension(), world.levelServices().gameEvents());   // 떠난 월드에서 빠짐 → 이 월드에 들어옴
         if (level != null) level.afterDimensionTransition(t);
         if (fromDimension != null) triggerDimensionChange(p, fromDimension, world.dimension());
+        if (fromDimension != null && !fromDimension.equals(world.dimension())) p.stopUsingItem();   // ServerPlayer.teleport(1.21.3) — 플러그인 월드 이동·리스폰(목적 → 목적)은 아니다
         if (changedFrom != null && !changedFrom.equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, changedFrom);
         // 탈것째 포털을 건넌 승객이면 건너간 새 탈것에 다시 탄다 — 바닐라는 승객의 changeDimension(발전 과제 포함)이 끝난 뒤 탈것 쪽이 태운다
         remountCarried(p, p.takeCarriedVehicle());

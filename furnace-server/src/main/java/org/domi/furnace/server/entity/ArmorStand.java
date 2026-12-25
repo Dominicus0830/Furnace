@@ -306,7 +306,8 @@ public class ArmorStand extends LivingEntity {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isDeadOrDying() || isRemoved()) return false;
+        if (isRemoved()) return false;
+        if (!level.gameRule("mobGriefing") && attacker instanceof Mob) return false;
         if (source.bypassesInvulnerability()) {
             if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper 피해 이벤트(BASE 하나)
             kill(source, attacker);

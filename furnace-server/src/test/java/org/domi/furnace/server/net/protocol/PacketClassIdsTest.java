@@ -261,6 +261,7 @@ class PacketClassIdsTest {
             row(SetBorderWarningDistance.class, "ID", "game", PacketDirection.CLIENTBOUND, "set_border_warning_distance"),
             row(SetCamera.class, "ID", "game", PacketDirection.CLIENTBOUND, "set_camera"),
             row(SetHeldSlot.class, "ID", "game", PacketDirection.CLIENTBOUND, "set_held_slot"),
+            row(org.domi.furnace.server.net.protocol.play.PlayerRotation.class, "ID", "game", PacketDirection.CLIENTBOUND, "player_rotation"),
             row(SetCenterChunk.class, "ID", "game", PacketDirection.CLIENTBOUND, "set_chunk_cache_center"),
             row(SetChunkCacheRadius.class, "ID", "game", PacketDirection.CLIENTBOUND, "set_chunk_cache_radius"),
             row(SetDefaultSpawnPosition.class, "ID", "game", PacketDirection.CLIENTBOUND, "set_default_spawn_position"),

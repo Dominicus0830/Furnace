@@ -38,8 +38,8 @@ class ParticleArgumentTest {
 
     @Test
     void dust() throws Exception {
-        assertEquals(new ParticleOptions.Dust(1, 0, 0, 1.5F), parse("dust{color:[1.0f,0f,0f],scale:1.5f}"));
-        assertEquals(new ParticleOptions.Dust(1, 0, 0, 1), parse("dust{color:[1,0,0],scale:1}"));
+        assertEquals(new ParticleOptions.Dust(0xFFFF0000, 1.5F), parse("dust{color:[1.0f,0f,0f],scale:1.5f}"));
+        assertEquals(new ParticleOptions.Dust(0xFFFF0000, 1), parse("dust{color:[1,0,0],scale:1}"));
         invalid("dust");                                           // 필수 필드 없음
         invalid("dust{color:[1,0,0]}");                            // scale 없음
         invalid("dust{color:[1,0],scale:1}");                      // 원소 3개 아님
@@ -50,7 +50,7 @@ class ParticleArgumentTest {
 
     @Test
     void transition() throws Exception {
-        assertEquals(new ParticleOptions.DustTransition(1, 0, 0, 0, 0, 1, 2),
+        assertEquals(new ParticleOptions.DustTransition(0xFFFF0000, 0xFF0000FF, 2),
                 parse("dust_color_transition{from_color:[1,0,0],to_color:[0,0,1],scale:2}"));
         invalid("dust_color_transition{from_color:[1,0,0],scale:2}");
     }

@@ -3012,7 +3012,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_PING_REQUEST -> send(ctx, new org.domi.furnace.server.net.protocol.play.PlayPongResponse(frame.readLong()));   // ping_request → pong_response(바닐라: 주 스레드를 거치지 않고 바로)
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS -> { // move_player_pos: Double x,y,z, 깃발(1 땅 위, 2 옆 막힘)
                 double x = frame.readDouble(), y = frame.readDouble(), z = frame.readDouble();
-                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
+                int flags = frame.readUnsignedByte();
+                boolean g = (flags & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
                 if (invalidMovement(ctx, x, y, z, 0f, 0f)) return;
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
@@ -3021,13 +3022,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     acceptRiding(p, iyaw, ipitch, g);
                 } else if (p != null && pendingTeleportId == -1 && acceptPosition(ctx, x, y, z)) {
                     ig = g;
-                    acceptMove(p, true, false);
+                    acceptMove(p, true, false, (flags & 2) != 0);
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS_ROT -> { // move_player_pos_rot: Double x,y,z, Float yaw,pitch, 깃발(1 땅 위, 2 옆 막힘)
                 double x = frame.readDouble(), y = frame.readDouble(), z = frame.readDouble();
                 float yaw = frame.readFloat(), pitch = frame.readFloat();
-                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
+                int flags = frame.readUnsignedByte();
+                boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, x, y, z, yaw, pitch)) return;
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
@@ -3038,12 +3040,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     iyaw = yaw;
                     ipitch = pitch;
                     ig = g;
-                    acceptMove(p, true, true);
+                    acceptMove(p, true, true, (flags & 2) != 0);
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT -> { // move_player_rot: Float yaw,pitch, 깃발(1 땅 위, 2 옆 막힘)
                 float yaw = frame.readFloat(), pitch = frame.readFloat();
-                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
+                int flags = frame.readUnsignedByte();
+                boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, 0.0, 0.0, 0.0, yaw, pitch)) return;
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
@@ -3054,11 +3057,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     iyaw = yaw;
                     ipitch = pitch;
                     ig = g;
-                    acceptMove(p, false, true);
+                    acceptMove(p, false, true, (flags & 2) != 0);
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY -> { // move_player_status_only: 깃발(1 땅 위, 2 옆 막힘) — 위치·회전 없이 땅 위 여부만(바닐라 StatusOnly)
-                boolean g = (frame.readUnsignedByte() & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
+                int flags = frame.readUnsignedByte();
+                boolean g = (flags & 1) != 0;
                 Player p = player;
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), iyaw, ipitch);
@@ -3066,7 +3070,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     acceptRiding(p, iyaw, ipitch, g);
                 } else if (p != null && pendingTeleportId == -1 && correctionTpId == -1) {
                     ig = g;
-                    acceptMove(p, false, false);
+                    acceptMove(p, false, false, (flags & 2) != 0);
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_MOVE_VEHICLE -> { // move_vehicle: Double x,y,z, Float yRot,xRot — 조종 중인 탈것의 위치(클라이언트 권위)
@@ -3092,7 +3096,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null) p.setClientInput(keys);
             }
-            case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> { }   // client_tick_end: TODO(1.21.3 통신 묶음) 이 틱에 이동이 없었으면 knownMovement 0
+            case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> {   // client_tick_end: 이 틱에 이동이 없었으면 knownMovement 0
+                Player p = player;
+                // 이동 패킷과 같은 차례로 처리한다 — 탄 동안은 탈것 이동(region 작업) 뒤, 아니면 이동 대기열 끝
+                if (p != null && p.vehicle() != null) world.runAt(p.x(), p.z(), region -> p.handleClientTickEnd());
+                else if (p != null) p.pushTickEnd();
+            }
             case PacketIds.PLAY_SERVERBOUND_BUNDLE_ITEM_SELECTED -> {   // bundle_item_selected: 칸, 고른 번호(-1 = 없음)
                 int slotId = Types.readVarInt(frame), selected = Types.readVarInt(frame);
                 Player p = player;
@@ -4068,7 +4077,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         Player tp = region.players().get(entityId);
         if (tp != null) {   // 다른 플레이어: 공격만(상호작용은 플레이어에게 할 것이 없다). 관전자는 공격 대신 시점이라 넘어간다
-            boolean inReach = p.canInteractWithEntity(tp.boundingBox(), 1.0);
+            boolean inReach = p.canInteractWithEntity(tp.boundingBox(), 3.0);
             if (action == 1 && inReach) {
                 // ServerPlayer.attack: 관전자는 때리지 않고 그 대상의 시점으로
                 if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { if (tp != p) region.setCamera(p, tp); }
@@ -4090,7 +4099,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (int k = 1; k <= 8 && e == null; k++) {
                 if (region.level().entities().get(entityId - k) instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
                     var part = dragon.partById(entityId);
-                    if (action == 1 && dragon.isAlive() && p.canInteractWithEntity(part.boundingBox(), 1.0)) region.attackDragonPart(p, part);
+                    if (action == 1 && dragon.isAlive() && p.canInteractWithEntity(part.boundingBox(), 3.0)) region.attackDragonPart(p, part);
                     return;
                 }
             }
@@ -4100,7 +4109,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (elsewhere == null || elsewhere == e) p.gameEvents().useUnknownEntity(p, entityId, action == 1, action == 1 ? 0 : hand, action == 2 ? new double[] {hitX, hitY, hitZ} : null);
         }
         if (e == null || e.isRemoved()) return;
-        if (!p.canInteractWithEntity(e.boundingBox(), 1.0)) return;
+        if (!p.canInteractWithEntity(e.boundingBox(), 3.0)) return;
         if (action != 1) {
             var ge = region.level().gameEvents();
             boolean go = action == 2 ? ge.playerInteractAtEntity(p, e, hand, heldBefore, hitX, hitY, hitZ) : ge.playerInteractEntity(p, e, hand, heldBefore);
@@ -4176,7 +4185,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (used) interactedWith(p, heldBefore, e);
             }
         } else if (e instanceof org.domi.furnace.server.entity.HangingEntity hanging) {
-            if (action == 0) hanging.interact(p, hand);
+            if (action == 0 && hanging.interact(p, hand)) interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Interaction box) {
             if (action == 0 && box.interact(p)) interactedWith(p, heldBefore, e);   // 서버 결과 CONSUME: 소비한 상호작용
         } else if (e instanceof org.domi.furnace.server.entity.ArmorStand stand) {
@@ -5469,7 +5478,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             ChunkPos c = ChunkPos.ofBlock(tr.x(), tr.z());
             send(ctx, new SetCenterChunk(c.x(), c.z()));
             p.lastCenter(c);
-            if (!keepAll) sendDepleteSound(ctx, depleteSeed(arrived, tr.x(), tr.y(), tr.z()), tr.x(), tr.y(), tr.z());
+            if (!keepAll) sendDepleteSound(ctx, depleteSeed(login.core, p), p.vitals().respawnPos());
             sendPluginWorldChangeTail(ctx, p);
             String left = from.dimension();
             adoptAt(arrived, tr.x(), tr.z(), here, r -> r.adoptAfterDimensionChange(p, tr, arrived.dimension(), left));
@@ -5488,23 +5497,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (l.equals(first)) return at;
         World to = core.world(l.dimension());
         if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드
-        return new Landing(to, l.x(), l.y(), l.z(), l.yaw(), l.pitch(), at.missing(), depleteSeed(to, l.x(), l.y(), l.z()), at.worldSpawn(), at.kind());
+        return new Landing(to, l.x(), l.y(), l.z(), l.yaw(), l.pitch(), at.missing(), at.depleteSeed(), at.worldSpawn(), at.kind());
     }
 
-    /** PlayerList.respawn: 되살아나는 칸이 정박기면 그 소리의 씨앗(레벨 난수). 그 칸을 지금 읽을 수 없으면(안 올라왔거나 남의 region) 소리 없음. */
-    private static Long depleteSeed(World w, double x, double y, double z) {
-        var pos = new org.domi.furnace.server.block.Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-        int cx = pos.x() >> 4, cz = pos.z() >> 4;
+    /** PlayerList.respawn: 리스폰 지점 칸이 정박기면 그 소리의 씨앗(레벨 난수). 그 칸을 지금 읽을 수 없으면(안 올라왔거나 남의 region) 소리 없음. */
+    private static Long depleteSeed(org.domi.furnace.server.ServerCore core, Player p) {
+        int[] rp = p.vitals().respawnPos();
+        World w = rp == null || core == null ? null : core.world(p.vitals().respawnDimension());
+        if (w == null) return null;
+        int cx = rp[0] >> 4, cz = rp[2] >> 4;
         if (!w.isChunkLoaded(cx, cz) || !org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) return null;
         var level = w.regionizer().ownerOf(cx, cz).level();
-        return org.domi.furnace.server.block.B.is(level.getBlockState(pos), "minecraft:respawn_anchor") ? level.random().nextLong() : null;
+        return org.domi.furnace.server.block.B.is(level.getBlockState(new org.domi.furnace.server.block.Pos(rp[0], rp[1], rp[2])), "minecraft:respawn_anchor")
+                ? level.random().nextLong() : null;
     }
 
-    private void sendDepleteSound(ChannelHandlerContext ctx, Long seed, double x, double y, double z) {
-        if (seed == null) return;   // 리스폰 자리 칸이 정박기: 그 칸 좌표에서 deplete 소리(본인에게만)
+    private void sendDepleteSound(ChannelHandlerContext ctx, Long seed, int[] pos) {
+        if (seed == null || pos == null) return;   // 리스폰 지점 칸이 정박기: 그 칸 좌표에서 deplete 소리(본인에게만)
         send(ctx, new org.domi.furnace.server.net.protocol.play.SoundPacket(
                 org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", "minecraft:block.respawn_anchor.deplete"), null,
-                org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), Math.floor(x), Math.floor(y), Math.floor(z), 1.0F, 1.0F, seed));
+                org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), pos[0], pos[1], pos[2], 1.0F, 1.0F, seed));
     }
 
     /** 편입: here 면 그 칸 region 을 빌려 이 자리에서, 못 빌리거나 here 가 아니면 그 region 의 다음 차례에. */
@@ -5915,7 +5927,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (core != null) core.sendPlayerPermissionLevel(p);
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
-        sendDepleteSound(ctx, at.depleteSeed(), x, y, z);
+        sendDepleteSound(ctx, at.depleteSeed(), p.vitals().respawnPos());
         if (here) placeServerPosition(p);   // 부른 쪽이 돌아가자마자 보는 위치
         if (core != null && core.difficultyOf(core.world()).hardcore()) {   // handleClientCommand: 하드코어에서 죽으면 관전자로
             vitals.setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH, null);
@@ -6108,9 +6120,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 수락한 이동 패킷 하나를 넘긴다. region 이 검증 중이면(validatesMoves) 위치 발행 없이 검증 대기열에만 넣고(받아들이면 region 이 위치를 정한다),
      * 아니면(region 이 아직 이 플레이어를 돌리지 않음) 이전처럼 바로 발행한다.
      */
-    private void acceptMove(Player p, boolean hasPos, boolean hasRot) {
+    private void acceptMove(Player p, boolean hasPos, boolean hasRot, boolean horizontalCollision) {
         if (p.validatesMoves) {
-            p.pushCheckedMove(new org.domi.furnace.server.entity.PlayerMoveValidator.Check(hasPos, hasRot, ix, iy, iz, iyaw, ipitch), ig);
+            p.pushCheckedMove(new org.domi.furnace.server.entity.PlayerMoveValidator.Check(hasPos, hasRot, ix, iy, iz, iyaw, ipitch, horizontalCollision), ig);
         } else {
             publishInput(p);
             p.pushMove(ix, iy, iz, ig);

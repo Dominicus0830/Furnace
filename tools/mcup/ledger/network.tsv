@@ -1,115 +1,263 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
-70b22ffb0705	d7cdaaea6c9e	옮김	사람	ServerCore#detectRateSpam
+70b22ffb0705	6f3006945e26	옮김	사람	ServerCore#detectRateSpam
 f5eb4076dc04	4bbe2bfaba2a	옮김	이름	chat.ChatType#bind
+086da1670790	44ec973d682e	옮김	사람	command.ComponentUtils
+218f26cf68e1	5e9ca85018c5	옮김	사람	command.ComponentUtils
+2267c26efd55	ae397d03d255	옮김	사람	command.ComponentUtils
+2ee039f74f43	d65133c7e2e7	옮김	사람	command.ComponentUtils
+48a6afaef7db	1d19988b6d92	옮김	사람	command.ComponentUtils
 70b03b04c7f4	4d2c8af0b37f	옮김	사람	command.ComponentUtils
+72d2ee1cbff7	42a79b6196e2	옮김	사람	command.ComponentUtils
+78e890360878	cc87656c2cfe	옮김	사람	command.ComponentUtils
+85ee5a4ce8f6	e4e430e846db	옮김	사람	command.ComponentUtils
+87aaf70e35ac	8d5c7d0678b6	옮김	사람	command.ComponentUtils
+98b4ad022e8a	e8469fc9c841	옮김	사람	command.ComponentUtils
 a112b9be37cd	30b92502a768	옮김	사람	command.ComponentUtils
+a61c3a9d30f3	4b709e2d7f69	옮김	사람	command.ComponentUtils
+a72493584d1b	afa55e4e63a5	옮김	사람	command.ComponentUtils
+bedb9cac6828	ff09acf5c355	옮김	사람	command.ComponentUtils
 c4df5ba0e9e0	336446d77976	옮김	사람	command.ComponentUtils
+c9ef7ff274cd	266594db8a21	옮김	사람	command.ComponentUtils
+d21c7615e93d	c056efe31606	옮김	사람	command.ComponentUtils
+e64054ee0411	fcdfd2036137	옮김	사람	command.ComponentUtils
+34969dca6f03	81b9b903c2d0	옮김	사람	data.JsonSources
+3836185a803c	a451371b3008	옮김	사람	data.JsonSources
+58913b52bf4d	5ae88c7ec45c	옮김	사람	data.JsonSources
+5e0b1fe3a952	feed028f0810	옮김	사람	data.JsonSources
 84282fe7d65a	ad71e4be884f	옮김	사람	data.JsonSources
-c4946b5e40aa	78d2e8ec5f99	옮김	주석	entity.PlayerMoveValidator#tick
-6e834ba71eb6	f7b41e564cd2	옮김	사람	entity.VehicleMoves
-151afdd4411d	0860cf00e9e0	옮김	사람	item.NCodec
-1d7ad8f16938	d326208d2c26	옮김	사람	item.NCodec
-4c09de628a0b	52966929c184	옮김	사람	item.NCodec
-69482bbbb27a	d036dd17b275	옮김	사람	item.NCodec
+c40065cb4741	70ceefd456a4	옮김	사람	data.JsonSources
+cb591f9bb079	543882975ab7	옮김	사람	data.JsonSources
+6f896be4c201	b1466af57670	옮김	사람	entity.Player#handleClientTickEnd
+f0aa2dd2ce0d	7f1a10f3f207	옮김	사람	entity.Player#handlePlayerKnownMovement
+b72f519eb1ab	b43ba4b0f2b6	옮김	사람	entity.PlayerMoveValidator#handle
+c4946b5e40aa	ef58b856aa2d	옮김	사람	entity.PlayerMoveValidator#tick
+6e834ba71eb6	9a046065057f	옮김	사람	entity.VehicleMoves
+009185928452	6d2a1abeb3e3	옮김	사람	item.NCodec,net.io.Types
+017f673ed759	284e5e34c61b	옮김	사람	item.NCodec,net.io.Types
+073f262a322c	c1f00022e632	옮김	사람	item.NCodec,net.io.Types
 12a1752b89e9	6828c0cedd58	옮김	사람	item.NCodec,net.io.Types
+151afdd4411d	e033c0aeb4a1	옮김	사람	item.NCodec,net.io.Types
+153c955d4213	996d333cb2a8	옮김	사람	item.NCodec,net.io.Types
 174b1d93219d	3f883e80d22d	옮김	사람	item.NCodec,net.io.Types
+1789fcbb4655	eb64dfb7c9a3	옮김	사람	item.NCodec,net.io.Types
+18005c26baaf	900bde15c012	옮김	사람	item.NCodec,net.io.Types
+18171f46cf73	b44017d8c38c	옮김	사람	item.NCodec,net.io.Types
+18a533c6dedb	e9b4104ee5b8	옮김	사람	item.NCodec,net.io.Types
+1acb5477af59	52f2f1915fbe	옮김	사람	item.NCodec,net.io.Types
+1b8fd2f0f156	c265ac912f63	옮김	사람	item.NCodec,net.io.Types
+1c82377dd000	869173ab56c5	옮김	사람	item.NCodec,net.io.Types
+1d2bb4d84e41	b1812c83c187	옮김	사람	item.NCodec,net.io.Types
+1d7ad8f16938	beb81cafdd3d	옮김	사람	item.NCodec,net.io.Types
+1e98f0d52290	ed430a89ff3f	옮김	사람	item.NCodec,net.io.Types
+1fb75283971d	e9b4104ee5b8	옮김	사람	item.NCodec,net.io.Types
+24a12d8a3a2d	f09a29386660	옮김	사람	item.NCodec,net.io.Types
 260997cc1dda	3233443a2a45	옮김	사람	item.NCodec,net.io.Types
+28fe1eacad07	b197efc01249	옮김	사람	item.NCodec,net.io.Types
+2c0dd223be65	c265ac912f63	옮김	사람	item.NCodec,net.io.Types
+2d54a1f018b3	b44017d8c38c	옮김	사람	item.NCodec,net.io.Types
+2e9f586a2826	996d333cb2a8	옮김	사람	item.NCodec,net.io.Types
+2ebc592d80d4	d036dd17b275	옮김	사람	item.NCodec,net.io.Types
+2f6741890693	e3ef784c3e2e	옮김	사람	item.NCodec,net.io.Types
+304e36e78467	b25e02eaf365	옮김	사람	item.NCodec,net.io.Types
+33bed4abc0c5	56253c95a944	옮김	사람	item.NCodec,net.io.Types
+3445db23c366	4a6eaaeb9376	옮김	사람	item.NCodec,net.io.Types
+35cff5d836ec	52966929c184	옮김	사람	item.NCodec,net.io.Types
+36a8a1c8f5f6	c4676636ead9	옮김	사람	item.NCodec,net.io.Types
+36ac6f2098bf	4b58c7c33110	옮김	사람	item.NCodec,net.io.Types
+393f17ac790a	65f5a76ee811	옮김	사람	item.NCodec,net.io.Types
+3947e5388840	1b865d7515dd	옮김	사람	item.NCodec,net.io.Types
+3aceebbbf8f0	c5fc461dcde5	옮김	사람	item.NCodec,net.io.Types
+3fb6c41beda6	9afda35ecdaa	옮김	사람	item.NCodec,net.io.Types
+4a9b8b372a10	820b8701899e	옮김	사람	item.NCodec,net.io.Types
+4b5c036c2f33	ee9649552dea	옮김	사람	item.NCodec,net.io.Types
+4d2dcb892a8c	97f689751748	옮김	사람	item.NCodec,net.io.Types
+4e35f55cd519	c15a57649b4a	옮김	사람	item.NCodec,net.io.Types
+4f1f1d8d877e	0c5eea3c7e00	옮김	사람	item.NCodec,net.io.Types
+4f41134ea84a	955ddf5cd876	옮김	사람	item.NCodec,net.io.Types
+4fe5bdf9a528	7262a35fa9e7	옮김	사람	item.NCodec,net.io.Types
 55514691a2c4	3a8d977ed4a7	옮김	사람	item.NCodec,net.io.Types
 59f06214ad6f	c44844dfb14b	옮김	사람	item.NCodec,net.io.Types
+5a1dfdf909ab	c2028187655d	옮김	사람	item.NCodec,net.io.Types
+5c6ba78cfc6b	c8042451d533	옮김	사람	item.NCodec,net.io.Types
 63bdfc83714a	fb731d378e39	옮김	사람	item.NCodec,net.io.Types
+659de16e3488	d9aa3154bd98	옮김	사람	item.NCodec,net.io.Types
+663050895c2e	7488434144d9	옮김	사람	item.NCodec,net.io.Types
+6637d0d185ad	db23efebf8e0	옮김	사람	item.NCodec,net.io.Types
+66cabaa14062	7a0c95c0bb1d	옮김	사람	item.NCodec,net.io.Types
+67cc721afbb3	a342150901cb	옮김	사람	item.NCodec,net.io.Types
+69482bbbb27a	e149937d97e8	옮김	사람	item.NCodec,net.io.Types
+699e461a0634	be239114f78a	옮김	사람	item.NCodec,net.io.Types
+6c553a657539	fbb5a57b13c9	옮김	사람	item.NCodec,net.io.Types
+70f3ecfc511e	45aa67131b07	옮김	사람	item.NCodec,net.io.Types
 7144b0e2ff75	02b340906a78	옮김	사람	item.NCodec,net.io.Types
+718cefdd284d	3e1728d38048	옮김	사람	item.NCodec,net.io.Types
+71ecfd760a96	9009ec4c7a4f	옮김	사람	item.NCodec,net.io.Types
+73956705858d	5ed6ef600fba	옮김	사람	item.NCodec,net.io.Types
+73ba08a9bd9c	d30bf2a46af4	옮김	사람	item.NCodec,net.io.Types
+7575ec7c11f6	cd35a61504f2	옮김	사람	item.NCodec,net.io.Types
+78a1db0831ac	1a8cab14686c	옮김	사람	item.NCodec,net.io.Types
 7ae3743f15e3	3344e1565e32	옮김	사람	item.NCodec,net.io.Types
+7f3ea92a38c9	c0df66e26805	옮김	사람	item.NCodec,net.io.Types
 842b53ff1514	c7d601df615b	옮김	사람	item.NCodec,net.io.Types
+863fbc96f8e7	46342985090d	옮김	사람	item.NCodec,net.io.Types
+86c0ae531b3e	fcbb4f4e7675	옮김	사람	item.NCodec,net.io.Types
 86f4bca2c3e7	016084c3eec6	옮김	사람	item.NCodec,net.io.Types
+87ddfad77a59	5699ce2ad4a9	옮김	사람	item.NCodec,net.io.Types
+89242e283e88	368bfdeb016e	옮김	사람	item.NCodec,net.io.Types
 898b2ee30f46	bb28763ec7d7	옮김	사람	item.NCodec,net.io.Types
 8ae7257b3a89	dc0f0f929e22	옮김	사람	item.NCodec,net.io.Types
+8ca56a24167e	fadae09bbb6d	옮김	사람	item.NCodec,net.io.Types
+8f7815e9c2c5	e9b4104ee5b8	옮김	사람	item.NCodec,net.io.Types
+90b5d5b4f780	243e69b74ae8	옮김	사람	item.NCodec,net.io.Types
+938cbff6bfcc	750291eb5716	옮김	사람	item.NCodec,net.io.Types
+95b5613dab1c	af99d3f37f67	옮김	사람	item.NCodec,net.io.Types
 9abb2e1084c2	4b8429353b5f	옮김	사람	item.NCodec,net.io.Types
 9bc7e530e6b8	1a7e07724e48	옮김	사람	item.NCodec,net.io.Types
+9cd193be962a	7230b0c85b65	옮김	사람	item.NCodec,net.io.Types
+a293310ec3e2	b9e4eb01165c	옮김	사람	item.NCodec,net.io.Types
+a32f72c0c0b4	581a8bd80dc3	옮김	사람	item.NCodec,net.io.Types
+a3f07569e294	a369e7698077	옮김	사람	item.NCodec,net.io.Types
+a4cdd89ec1bd	e9b4104ee5b8	옮김	사람	item.NCodec,net.io.Types
+a7fba4fcb7d3	e9b4104ee5b8	옮김	사람	item.NCodec,net.io.Types
+ab643265594d	c9f371e0134f	옮김	사람	item.NCodec,net.io.Types
+adbf1acc4dc6	bf6394ae3ca6	옮김	사람	item.NCodec,net.io.Types
+af4a78ca6a72	698401a2cf12	옮김	사람	item.NCodec,net.io.Types
+b0669dc53c01	6c76e9e31ccd	옮김	사람	item.NCodec,net.io.Types
+b0b5c94640e1	63241d85b944	옮김	사람	item.NCodec,net.io.Types
 b3064c7f02c5	47be2441e8f0	옮김	사람	item.NCodec,net.io.Types
+b44d8d993ad8	cb1abc2ccfb7	옮김	사람	item.NCodec,net.io.Types
 b5602ac05d74	7c46eecd1ef0	옮김	사람	item.NCodec,net.io.Types
+b5cf69b1d4ad	0558d8a6b95f	옮김	사람	item.NCodec,net.io.Types
+bbfd6d076795	d326208d2c26	옮김	사람	item.NCodec,net.io.Types
 bf9ce2f55b25	5d159b93ebd7	옮김	사람	item.NCodec,net.io.Types
+c3400d7a63d7	c1a0b575c44a	옮김	사람	item.NCodec,net.io.Types
 c3743acb3839	7d3355ed4a0d	옮김	사람	item.NCodec,net.io.Types
+c63dd6a410ae	9bce179e6217	옮김	사람	item.NCodec,net.io.Types
+c65b5a0cb447	285f3a8cb545	옮김	사람	item.NCodec,net.io.Types
+cfc4c422996c	631a7ae55f31	옮김	사람	item.NCodec,net.io.Types
+d0639b7769ab	8c1dca4b3a1c	옮김	사람	item.NCodec,net.io.Types
 d1853565faab	ce12a43e8437	옮김	사람	item.NCodec,net.io.Types
+d2fd026588eb	62af6b016e9c	옮김	사람	item.NCodec,net.io.Types
+d684e73b3492	c938527ea158	옮김	사람	item.NCodec,net.io.Types
+d6e38fe3a60e	42ce0a615f03	옮김	사람	item.NCodec,net.io.Types
+d98c6e70b8fc	2928fa7455c3	옮김	사람	item.NCodec,net.io.Types
+e52f7c4910b9	d54f150a8efd	옮김	사람	item.NCodec,net.io.Types
 e9facdd56293	e2e75c4eecc7	옮김	사람	item.NCodec,net.io.Types
 eae87b752f2a	5fbd8e7a0515	옮김	사람	item.NCodec,net.io.Types
+eb95f27c9d7b	b7794c1967e8	옮김	사람	item.NCodec,net.io.Types
 ebeb83212d3c	79bdd5bd790c	옮김	사람	item.NCodec,net.io.Types
+ebfce9d9f6b8	c1bc0816feae	옮김	사람	item.NCodec,net.io.Types
 eda12c9aad8d	4c56d1762c70	옮김	사람	item.NCodec,net.io.Types
-599cb1cf440e	a484f447067b	옮김	사람	item.ProfileFill
+ee2a52314114	225e657d6ebd	옮김	사람	item.NCodec,net.io.Types
+efc3d3cc1c9f	996d333cb2a8	옮김	사람	item.NCodec,net.io.Types
+f19859aec9c3	8462630be4c3	옮김	사람	item.NCodec,net.io.Types
+f1c8ec78c835	d17fe07fadab	옮김	사람	item.NCodec,net.io.Types
+f23e2f9a6efa	bb0053ca457e	옮김	사람	item.NCodec,net.io.Types
+f3b52d48b66e	a146a7f5b1ae	옮김	사람	item.NCodec,net.io.Types
+f6f9470f8785	18f44483bfea	옮김	사람	item.NCodec,net.io.Types
+f9a96e809740	b0be4b5043dc	옮김	사람	item.NCodec,net.io.Types
+ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
+599cb1cf440e	90d5d448fda1	옮김	사람	item.ProfileFill
 06a7a82fb706	b28947efa1be	옮김	사람	net.ConnectionHandler
 097c4e0f0af3	7d3d8385643d	옮김	사람	net.ConnectionHandler
 0f26aebc5bc7	bc857c201b15	옮김	사람	net.ConnectionHandler
 0f8e8f890e12	eaa3a8919b0e	옮김	사람	net.ConnectionHandler
-19db360ceb3c	707daf54adf0	옮김	사람	net.ConnectionHandler
+19db360ceb3c	4729984f3cbf	옮김	사람	net.ConnectionHandler
 1bcebf516793	72f9da0f4f18	옮김	사람	net.ConnectionHandler
-203e387f49e9	d252958a3faa	옮김	사람	net.ConnectionHandler
+203e387f49e9	79c22cfa3d34	옮김	사람	net.ConnectionHandler
 20d33380a80b	b921eb981e96	옮김	사람	net.ConnectionHandler
-2c92cd3517a7	eff8ad15ce4c	옮김	사람	net.ConnectionHandler
+2196fd1c9b88	4d25089b751f	옮김	사람	net.ConnectionHandler
+2c92cd3517a7	c43abe07d14a	옮김	사람	net.ConnectionHandler
+36f8339ff2ab	5d50eaf11934	옮김	사람	net.ConnectionHandler
+413d101efed8	f611034c2919	옮김	사람	net.ConnectionHandler
 4b16127ccb14	d8cd846e9369	옮김	사람	net.ConnectionHandler
+50bfe833fbaa	1c5a467f8d62	옮김	사람	net.ConnectionHandler
 51ac4feaeadd	a738242fc319	옮김	사람	net.ConnectionHandler
 51b55b0adc3a	8164897d862c	옮김	사람	net.ConnectionHandler
+5c1c370d25f5	9f55f16bb39f	옮김	사람	net.ConnectionHandler
 621c67808d87	5c2662c9fe1d	옮김	사람	net.ConnectionHandler
-6dc826da6b35	625e92bc2347	옮김	사람	net.ConnectionHandler
+6af8a28a33d8	b56b3a4a5d99	옮김	사람	net.ConnectionHandler
+6b9633232bd8	b799e1291b57	옮김	사람	net.ConnectionHandler
+6dc826da6b35	181b11e87bdb	옮김	사람	net.ConnectionHandler
 721e6112c2d4	016c9aaf6b1d	옮김	사람	net.ConnectionHandler
+764720414b9f	61fd0ff5c0c5	옮김	사람	net.ConnectionHandler
 7a7a371d122c	fd00b7f4f978	옮김	사람	net.ConnectionHandler
 7dadec706d3d	2a021f660ba3	옮김	사람	net.ConnectionHandler
-80ee6461177b	c3f3222cf4c5	옮김	사람	net.ConnectionHandler
+80ee6461177b	37b16affae7b	옮김	사람	net.ConnectionHandler
 8e8544841a9e	60e708856b68	옮김	사람	net.ConnectionHandler
 8ec833d37224	49d330cfa5b5	옮김	사람	net.ConnectionHandler
 9248db04f052	77b8d7b408f6	옮김	사람	net.ConnectionHandler
 938fb95122b4	e2791f83e3d7	옮김	사람	net.ConnectionHandler
 971968603160	c13a33fd5d11	옮김	사람	net.ConnectionHandler
 97498d52f2b3	6bbe4cf76d08	옮김	사람	net.ConnectionHandler
+a26352ddbe03	d81034f5c0c5	옮김	사람	net.ConnectionHandler
 ad3eb2f6c138	b505855098a4	옮김	사람	net.ConnectionHandler
 aff924e77df5	0239f462a47f	옮김	사람	net.ConnectionHandler
+b55a60f980cb	f5017cf51d5e	옮김	사람	net.ConnectionHandler
+b733998ede5f	53ef50380db9	옮김	사람	net.ConnectionHandler
 bac2db70e310	765d6487d606	옮김	사람	net.ConnectionHandler
-bf4b6572d757	39c680fb2469	옮김	사람	net.ConnectionHandler
-c320d86a2cd5	2b693ea7f2d3	옮김	사람	net.ConnectionHandler
+bf4b6572d757	d6b3d3340dbc	옮김	사람	net.ConnectionHandler
+c320d86a2cd5	5c72b4b7fb2c	옮김	사람	net.ConnectionHandler
 c3747d36dbce	9ae2376629f8	옮김	사람	net.ConnectionHandler
-c6a893d3bcfb	6aa357c456c1	옮김	사람	net.ConnectionHandler
+c6a893d3bcfb	cd23be47fb28	옮김	사람	net.ConnectionHandler
 cb949cf42b65	78bdb216e676	옮김	사람	net.ConnectionHandler
-d1c5ea784d79	f026a4affa82	옮김	사람	net.ConnectionHandler
-d69e49028c7c	651ea65dfa25	옮김	사람	net.ConnectionHandler
-d76153255289	bf37fa65bf68	옮김	사람	net.ConnectionHandler
+d1c5ea784d79	cc2e9ef3a07e	옮김	사람	net.ConnectionHandler
+d69e49028c7c	891a005eba58	옮김	사람	net.ConnectionHandler
+d76153255289	66977b34fb2e	옮김	사람	net.ConnectionHandler
 db91ec9dffb6	b4cc7b823048	옮김	사람	net.ConnectionHandler
-dcdf46972420	b8f93896d409	옮김	사람	net.ConnectionHandler
+dcdf46972420	233a9cb2f94e	옮김	사람	net.ConnectionHandler
 e749b11ad27a	c542722e672f	옮김	사람	net.ConnectionHandler
 e8174493c216	bc465eae069f	옮김	사람	net.ConnectionHandler
-fa290f96eff4	8d92fa0d7722	옮김	사람	net.ConnectionHandler
-fa70a6cb6093	5ae81637e0d4	옮김	사람	net.ConnectionHandler
-5c7879a1a761	2c3094e858f1	옮김	사람	net.ConnectionHandler#<init>
+f436e280aa45	249ff5af79ef	옮김	사람	net.ConnectionHandler
+fa290f96eff4	d87704daa390	옮김	사람	net.ConnectionHandler
+fa70a6cb6093	d6e777c3c020	옮김	사람	net.ConnectionHandler
+5c7879a1a761	0b1b0b6af026	옮김	사람	net.ConnectionHandler#<init>
 cc95c4606ae2	519696b6faa5	옮김	주석	net.ConnectionHandler#handleUseItemOn
 4be00c1776a1	44f830d8d546	옮김	주석	net.ConnectionHandler#teleportPlayerRelative
 985d32eae05e	e7217e692ef1	옮김	주석	net.ConnectionHandler#teleportPlayerRelative
+48b22a7065af	67c43c3268d0	옮김	사람	net.ConnectionHandler,ServerCore
 961a97d011c7	35cfbb27e882	옮김	사람	net.ConnectionHandler,ServerCore
-693503f35fa7	1d4351cfff53	옮김	사람	net.ConnectionHandler,entity.PlayerMoveValidator#handle
+d221a236bc67	5d2e9d15a00b	옮김	사람	net.ConnectionHandler,ServerCore
+693503f35fa7	610db9c7ecd8	옮김	사람	net.ConnectionHandler,entity.PlayerMoveValidator#handle
 42d1afd3b134	fcdad6458401	옮김	사람	net.KeepAliveState
-414001e18fde	8ae2af24542f	옮김	사람	net.io.Types
-6c813892726b	ae8656718bc7	옮김	사람	net.io.Types
-d3bf1f123d51	1dfd308ef4ad	옮김	사람	net.io.Types
-f7e0f8e33cf5	563c5c201b73	옮김	사람	net.io.Types
-05d92c25a602	e89006b6d07c	옮김	사람	net.protocol.login.LoginSuccess
-1e3ce85f8b3a	346f5b0bece4	옮김	사람	net.protocol.login.LoginSuccess
-35b79c0c780c	77a7d8c8b90c	옮김	사람	net.protocol.login.LoginSuccess
-7e2701fd1e7f	8ec4a019fde0	옮김	사람	net.protocol.login.LoginSuccess
-85827067de47	f9fcf276e1b7	옮김	사람	net.protocol.login.LoginSuccess
-c136772874e2	9a31ebb2a15c	옮김	사람	net.protocol.login.LoginSuccess
-d72d8305470f	3dbfe9dc70a3	옮김	이름	net.protocol.login.LoginSuccess#<init>
-26f0fca7a578	e7c585613052	옮김	사람	net.protocol.play.AddEntity
-8238fe11a5cf	8e0fe91ac4ea	옮김	사람	net.protocol.play.AddEntity
-95a6608096b9	52c65c4202ec	옮김	사람	net.protocol.play.AddEntity
-07df333cb2f2	f87593831bd2	옮김	이름	net.protocol.play.AddEntity#<init>
-270752775d18	b34ea4564176	옮김	이름	net.protocol.play.ContainerClose#<init>
-d11dc16a522e	c2296f92d964	옮김	이름	net.protocol.play.ContainerClose#write
-05dae1336edc	861722c6d58d	옮김	이름	net.protocol.play.ContainerSetContent#<init>
-646f45673735	a6ea489e7be1	옮김	이름	net.protocol.play.ContainerSetContent#write
-0be02f86a29f	a4a7f52d3bd6	옮김	이름	net.protocol.play.ContainerSetData#<init>
-62d381e172f2	5f32c2bd8e8b	옮김	이름	net.protocol.play.ContainerSetData#write
-19d4343f862b	957e3a0f1885	옮김	이름	net.protocol.play.ContainerSetSlot#<init>
-b5095fa90eaa	6eaaf3690608	옮김	이름	net.protocol.play.ContainerSetSlot#write
-815c67afd4b0	2a1d1c02407d	옮김	사람	net.protocol.play.Cooldown
-c0cb35a94108	1a8d94322388	옮김	사람	net.protocol.play.Cooldown
+cd7b5f6c364b	8312aef5bc0f	옮김	사람	net.KeepAliveState
+d99d50b55fb9	37887c414e57	옮김	사람	net.KeepAliveState
+414001e18fde	b4d459d455ab	옮김	사람	net.io.Types
+6459b428c97f	e29201931a5f	옮김	사람	net.io.Types
+66b0b4e0d369	116632bc5494	옮김	사람	net.io.Types
+6c813892726b	fe8cfc97bc33	옮김	사람	net.io.Types
+77cb0f0850c1	d42ff55805ed	옮김	사람	net.io.Types
+961d01af9801	771fa6b79a4a	옮김	사람	net.io.Types
+9cf86fddcfd2	5c478869864b	옮김	사람	net.io.Types
+bb7c4ead2b7b	3981e795bc12	옮김	사람	net.io.Types
+d092d74b3807	78e2434f48b2	옮김	사람	net.io.Types
+d3bf1f123d51	befc215e5861	옮김	사람	net.io.Types
+f7e0f8e33cf5	60428085a311	옮김	사람	net.io.Types
+fbbfcdc7b9ad	1a55b2b1ded6	옮김	사람	net.io.Types
+03d672960d9e	7d678e08acec	옮김	사람	net.protocol.login.LoginSuccess
+280e7b16edac	77250be7368d	옮김	사람	net.protocol.login.LoginSuccess
+30e651aa63b3	9a31ebb2a15c	옮김	사람	net.protocol.login.LoginSuccess
+41481a297b0d	d8a7370e03b6	옮김	사람	net.protocol.login.LoginSuccess
+8d72cac7e3c6	77a7d8c8b90c	옮김	사람	net.protocol.login.LoginSuccess
+97f628579d16	f9fcf276e1b7	옮김	사람	net.protocol.login.LoginSuccess
+c2a97cd8cb92	e34f1f182d85	옮김	사람	net.protocol.login.LoginSuccess
+07df333cb2f2	7f56c1b53e80	옮김	사람	net.protocol.play.AddEntity
+26f0fca7a578	487f71b54338	옮김	사람	net.protocol.play.AddEntity
+8238fe11a5cf	b986b7116d7d	옮김	사람	net.protocol.play.AddEntity
+95a6608096b9	db51761ced78	옮김	사람	net.protocol.play.AddEntity
+270752775d18	b56b3a4a5d99	옮김	사람	net.protocol.play.ContainerClose
+d11dc16a522e	f5017cf51d5e	옮김	사람	net.protocol.play.ContainerClose
+05dae1336edc	3e67aa4e9bf5	옮김	사람	net.protocol.play.ContainerSetContent
+646f45673735	edeb9a40999f	옮김	사람	net.protocol.play.ContainerSetContent
+0be02f86a29f	cb3adfa8c9c9	옮김	사람	net.protocol.play.ContainerSetData
+62d381e172f2	83d9f0dd3ea7	옮김	사람	net.protocol.play.ContainerSetData
+19d4343f862b	08f25c7bb966	옮김	사람	net.protocol.play.ContainerSetSlot
+b5095fa90eaa	d86fa0df5132	옮김	사람	net.protocol.play.ContainerSetSlot
+4b5801d13555	1aa67a61e113	옮김	사람	net.protocol.play.Cooldown
+815c67afd4b0	728c775d64dc	옮김	사람	net.protocol.play.Cooldown
+ec52fd7003d8	72c18c749b4d	옮김	사람	net.protocol.play.Cooldown
 ed64ea447840	ac060a7e249b	옮김	이름	net.protocol.play.Cooldown#<init>
-f53295950930	4ddba5145b08	옮김	사람	net.protocol.play.CustomPayloadPacket
+f53295950930	ad5381a90460	옮김	사람	net.protocol.play.CustomPayloadPacket
 12b675a4178c	7b39e1cb92bc	옮김	사람	net.protocol.play.ExplodePacket
 34223e5c1f30	dc5dbf7094ec	옮김	사람	net.protocol.play.ExplodePacket
 914fe290a78d	192ca56c97bb	옮김	사람	net.protocol.play.ExplodePacket
@@ -117,28 +265,51 @@ c59141590332	7726564e4e38	옮김	사람	net.protocol.play.ExplodePacket
 d4b7e67efa24	06232db41304	옮김	사람	net.protocol.play.ExplodePacket
 06acc1b79a6e	12ce655b76ec	옮김	사람	net.protocol.play.ExplodePacket#<init>
 6173b772dccd	9368d9be7926	옮김	이름	net.protocol.play.ExplodePacket#<init>
-a0382415d89c	c6c597bd0427	옮김	이름	net.protocol.play.HorseScreenOpen#<init>
-f57b1a369088	777b07425e5c	옮김	이름	net.protocol.play.HorseScreenOpen#write
+a0382415d89c	2764f42fc244	옮김	사람	net.protocol.play.HorseScreenOpen
+f57b1a369088	409123b823e3	옮김	사람	net.protocol.play.HorseScreenOpen
 27fe7f72c635	fd4e7fdb4b59	옮김	사람	net.protocol.play.LoginPlay,net.protocol.play.Respawn
-cc19b4a4380b	c6a8e0bf31ac	옮김	이름	net.protocol.play.MerchantOffersPacket#<init>
-f3f7b2de7d60	5aa1196003d5	옮김	이름	net.protocol.play.MerchantOffersPacket#write
+786d12b774e2	a4f4b169c256	옮김	사람	net.protocol.play.LoginPlay,net.protocol.play.Respawn
+a52f2041fbe3	bd4a4913f024	옮김	사람	net.protocol.play.LoginPlay,net.protocol.play.Respawn
+a7af1a686559	f9d4877500aa	옮김	사람	net.protocol.play.LoginPlay,net.protocol.play.Respawn
+d7d26cb0d8a4	43ea925d168f	옮김	사람	net.protocol.play.LoginPlay,net.protocol.play.Respawn
+cc19b4a4380b	296b7e954986	옮김	사람	net.protocol.play.MerchantOffersPacket
+f3f7b2de7d60	b4aaa719ccb0	옮김	사람	net.protocol.play.MerchantOffersPacket
 24b8549a6f84	e4bfc00c3bed	옮김	사람	net.protocol.play.MoveEntity
+6237f3e4a0fe	db51761ced78	옮김	사람	net.protocol.play.MoveEntity
 dc2031ae46aa	61875d5b6378	옮김	사람	net.protocol.play.MoveEntity
-95e1aaf198e4	2823728e0c68	옮김	사람	net.protocol.play.OpenScreen
-199f75138a5c	905c365b540a	옮김	사람	net.protocol.play.PlayerInfoLatency
-3aad8804dacf	eb4a3877bc6c	옮김	사람	net.protocol.play.PlayerInfoLatency
-4384bd78243e	226bac43b602	옮김	사람	net.protocol.play.PlayerInfoLatency
+fc8e16ece2bc	b986b7116d7d	옮김	사람	net.protocol.play.MoveEntity
+95e1aaf198e4	58ae1435ba01	옮김	사람	net.protocol.play.OpenScreen
+199f75138a5c	733077f28e80	옮김	사람	net.protocol.play.PlayerInfoUpdate
+3aad8804dacf	286374f4fa30	옮김	사람	net.protocol.play.PlayerInfoUpdate
+4384bd78243e	d2b3f441868c	옮김	사람	net.protocol.play.PlayerInfoUpdate
+6b894e235761	620f8676c41d	옮김	사람	net.protocol.play.PlayerInfoUpdate
+6e5fc922531b	d352cc5e84a0	옮김	사람	net.protocol.play.PlayerInfoUpdate
+9b9d9e59a8ca	20668dfe1957	옮김	사람	net.protocol.play.PlayerInfoUpdate
 526d008b7bc6	dd73bb902838	옮김	이름	net.protocol.play.PlayerInfoUpdate$Entry#<init>
-6b894e235761	ff660f90ede8	옮김	이름	net.protocol.play.PlayerInfoUpdate$Entry#<init>
 876ed208b8b5	3caf4c7dabe9	옮김	사람	net.protocol.play.RotateHead
-4fa21939c842	2a78b39ecd9a	옮김	이름	net.protocol.play.SetEquipment#<init>
+bbd687e78cd1	487f71b54338	옮김	사람	net.protocol.play.RotateHead
+0aee84b348c9	9d2357c24822	옮김	사람	net.protocol.play.SetCursorItem
+3e20d3743c17	00e8a320445f	옮김	사람	net.protocol.play.SetCursorItem
+5d8f850b57bd	ed2662b11c8a	옮김	사람	net.protocol.play.SetCursorItem
+891eabcb33c6	4d2d2fc65222	옮김	사람	net.protocol.play.SetCursorItem
+c1ee4674b998	2cb64a075c6b	옮김	사람	net.protocol.play.SetCursorItem
+e106d6dc02c8	90ee22943e3e	옮김	사람	net.protocol.play.SetCursorItem
+4fa21939c842	9fdde3b1fc09	옮김	사람	net.protocol.play.SetEquipment
+22d7bc29a3d9	b71d42dfa74b	옮김	사람	net.protocol.play.SetHeldSlot
+81cf1dc56b2f	367bef50e3ac	옮김	사람	net.protocol.play.SetHeldSlot
 cd7d9c934be2	30ccb2a3a66b	옮김	사람	net.protocol.play.SetHeldSlot
-4a82e24df46d	c1fccf9542a4	옮김	사람	net.protocol.play.SetTime
-b89341c9ba6d	782efacec803	옮김	사람	net.protocol.play.SetTime
-ec425f1754a5	67085370d695	옮김	사람	net.protocol.play.SetTime
-3230f90e8d76	c443ed90d855	옮김	이름	net.protocol.play.SetTime#<init>
-96d3d9e6205b	7094f8bdb02d	옮김	이름	net.protocol.play.SetTime#<init>
-789a49a63710	fb4040ca59e9	옮김	이름	net.protocol.play.SetTime#write
+075e3ab9fced	90ee22943e3e	옮김	사람	net.protocol.play.SetPlayerInventory
+0cfefbcafd67	2cb64a075c6b	옮김	사람	net.protocol.play.SetPlayerInventory
+1ff55b917f33	d071ef6532f1	옮김	사람	net.protocol.play.SetPlayerInventory
+b94e3973ab69	6b2fdf785e9e	옮김	사람	net.protocol.play.SetPlayerInventory
+c998169992d9	366f79735191	옮김	사람	net.protocol.play.SetPlayerInventory
+e085c6d6be66	afcd59337365	옮김	사람	net.protocol.play.SetPlayerInventory
+e559921cb5d8	d5a3eaa1631a	옮김	사람	net.protocol.play.SetPlayerInventory
+267ff260f1d8	782efacec803	옮김	사람	net.protocol.play.SetTime
+3230f90e8d76	d0df29aa5956	옮김	사람	net.protocol.play.SetTime
+4a82e24df46d	2e480542f81b	옮김	사람	net.protocol.play.SetTime
+4e1b4473c101	67085370d695	옮김	사람	net.protocol.play.SetTime
+d3f37693c85b	4a06c34a4931	옮김	사람	net.protocol.play.SetTime
 0a751a376493	23b2cabb6eb3	옮김	사람	net.protocol.play.SyncPlayerPosition
 329555435639	095b4061f6c3	옮김	사람	net.protocol.play.SyncPlayerPosition
 731491c89269	0cfc205fd391	옮김	사람	net.protocol.play.SyncPlayerPosition
@@ -177,45 +348,141 @@ d308d232e2f3	6ff0c75f4956	표	사람	tables
 3e576f66da90	7abbb61f8945	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
 527cbc369658	a2fe2f7bd07c	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
 00ddf3dd0667	-	해당없음	사람	1.21.3 에서 사라져 정리함
+02cf36a98350	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0393e40176f4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+05d92c25a602	-	해당없음	사람	1.21.3 에서 사라져 정리함
 07ebd0f149b7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 100d812fc29a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1127853c94dc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1845bcf8de1e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1952ce0d73d0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1d074f7dc38f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1e3ce85f8b3a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+23fb3ad54106	-	해당없음	사람	1.21.3 에서 사라져 정리함
 251fa1e0cb63	-	해당없음	사람	1.21.3 에서 사라져 정리함
+26086044017d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 299274317ba0	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2a5946675cab	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2aaa0527a1ca	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2c28f67ec9c7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3086e5ab746e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+35b79c0c780c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+36502ef42c8c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+36e7679465f3	-	해당없음	사람	1.21.3 에서 사라져 정리함
+38d7d1486c7c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3a43af5ba83a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3c9eb48ee9db	-	해당없음	사람	1.21.3 에서 사라져 정리함
 48e1829f84c6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 49990bf8b0b9	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4bdd0249c966	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4c09de628a0b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4efc100b60ed	-	해당없음	사람	1.21.3 에서 사라져 정리함
+556e4dd0ffe1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5592d060c70c	-	해당없음	사람	1.21.3 에서 사라져 정리함
+58e5c8b87f31	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5a6129bb6cbd	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5bd59e10748d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5bef63f49d07	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5d153b62c21f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+62fec5204cbd	-	해당없음	사람	1.21.3 에서 사라져 정리함
+65d9f26f771b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+68baf06e3cad	-	해당없음	사람	1.21.3 에서 사라져 정리함
 76b6ef0e9e9d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+784d44be0e75	-	해당없음	사람	1.21.3 에서 사라져 정리함
+789a49a63710	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7a3030fa526a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7c518cd18faf	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7e2701fd1e7f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+85827067de47	-	해당없음	사람	1.21.3 에서 사라져 정리함
 894508a80219	-	해당없음	사람	1.21.3 에서 사라져 정리함
+8d3060c80a03	-	해당없음	사람	1.21.3 에서 사라져 정리함
 90e118813b7e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 91e2245cbca4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 93408f4c8194	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9458fd4df472	-	해당없음	사람	1.21.3 에서 사라져 정리함
+947f8087681f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+96095d80d0c4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+96d3d9e6205b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a0040d6a4fb4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a6d91ff4fd83	-	해당없음	사람	1.21.3 에서 사라져 정리함
 aa246bf7e014	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ae8fc54579ab	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b1bc4069f49a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b45ab57a6c51	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b89341c9ba6d	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c0cb35a94108	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c0f9ead7e05e	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c136772874e2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c58607ecdd1b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d38f1af40f69	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d3a419a57e0d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d688fc3224dc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d72d8305470f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+dc0e44ae06f9	-	해당없음	사람	1.21.3 에서 사라져 정리함
 df1996698daa	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e3d45285ecad	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e63204b5b7a4	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e7c5beedb81f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+eabd28faf760	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ec425f1754a5	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ef6a93c52a52	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f6ec66994a99	-	해당없음	사람	1.21.3 에서 사라져 정리함
+25b6cde3be5c	44ec973d682e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+46f1f8ae5a70	90b02fd4bb0a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+4fc24692756b	23bdd4c47f5e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+50765859d320	1e877187a557	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+512e03f2cc7d	106659c9d85f	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+916e8b7b9df6	f7220d6170fe	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+945fb5bb3cd1	d4b744f3814f	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+a5abfceae5c8	9a96534f0144	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+a6eb04f05c8a	405de5cf43bf	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+c44d82037cbc	174f13479e45	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+dabfb7c6d178	e53c2c60c637	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+4c3826978c6d	3f75b928f4dd	해당없음	사람	디버그 화면용 패킷
 0c11ac58309d	a7d28c9afe4c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 2be570b593d0	1a526768dd8c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 69dc21118998	86e35f3196dc	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 dad4cac26790	0306fb472561	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 e1287719de26	55f44aea5012	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+0d6861294e61	612ab577fcfb	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
+288ff99a0ad5	00a0ded38529	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 5042fe52beb0	d81cc452ed04	해당없음	사람	클라이언트 화면에서만 쓴다
 115c8c3a099a	1245e9b32211	해당없음	사람	클라이언트가 받는 쪽 코드
+044ea4cc5933	64b3decf7441	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+079160737120	6bb2eb6e762d	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+0d3cf83f2b2c	e3e6569b3c80	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+0f843a6308e7	ec4e75c255ab	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+100ef2e8c306	9ab4043d0aa6	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+11dda69a15fd	54800e3e289c	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+11f5e847ff04	f0bf5e8b65ea	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+16917ab8eacb	5e7d3d8c0dc9	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 16942f04ea27	9e6d2b09fac4	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+1ac4adc4f7c8	0d6a3f776703	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+228c39577e83	5a2eacce2e84	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+240ee8e14805	412ab978729d	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+25e74fee8ad2	22a46982ffdd	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+30e3e0be6316	56011813bbbe	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+35fcdd6634ca	bdca83870a0f	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+3d55a9a637fc	d9a4ed4d288f	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+55b15b0e75c2	1e44fe1fccd3	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 67a8cf86bba1	4391deecbc0c	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+78fecd337239	08c5e8fbc8a5	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+7bc3830bfec0	b248e10c2704	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+803b517197ce	fec138846350	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+83ee71b7f723	68af97089e66	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+874f2e448d29	aedb323fff28	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+881aa4ddb426	7998acdc33b3	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+8ba6bb9c9518	d53cdcbf204e	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 94fc1c688266	5b5e78cc32d5	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+9cf4a36bbbf0	d7314564489b	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+a0dd740ca47c	6efcf157df69	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+a3036f34098a	630f60a7802c	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+b5cbaaa214da	d3c1bd5c97f4	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+b6be5357dbcb	0e0f7abc4b1b	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+bef757d74baa	5e87271fbb23	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+c5a3a48d8a56	a6548e5ba56d	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 d64ae84559a3	f5c0ec64608f	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+d7bd5dd4bd64	e313fce6ae84	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+e491309a1962	f9bf8f3e8de7	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+ea4c0b254699	3aa6bd27a62d	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
+effdb83cb9de	d53cdcbf204e	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다

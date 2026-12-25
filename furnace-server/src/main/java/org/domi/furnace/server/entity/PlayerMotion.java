@@ -138,6 +138,12 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
+    /** 이동 패킷의 옆 막힘 깃발로 덮어쓴다. */
+    void horizontalCollision(boolean horizontal) {
+        horizontalCollision = horizontal;
+        publish();
+    }
+
     /** 마지막 move 의 세로 충돌(주인 스레드 값). */
     public boolean verticalCollision() { return verticalCollision; }
 
@@ -495,12 +501,12 @@ public final class PlayerMotion implements MotionBody {
             } else if (beh instanceof PowderSnowBlock) {
                 if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
             } else if (beh instanceof BubbleColumnBlock) {
-                boolean drag = BubbleColumnBlock.isDrag(st);
+                boolean drag = BubbleColumnBlock.isDrag(st), flying = p.vitals().isFlying();   // 날고 있으면 끌리지 않는다(입자는 그대로)
                 if (B.isAir(level.getBlockState(pos.above()))) {
-                    vy = BubbleColumnBlock.aboveVy(drag, vy);
+                    if (!flying) vy = BubbleColumnBlock.aboveVy(drag, vy);
                     BubbleColumnBlock.aboveParticleDraws(level);
                 } else {
-                    vy = BubbleColumnBlock.insideVy(drag, vy);
+                    if (!flying) vy = BubbleColumnBlock.insideVy(drag, vy);
                 }
             } else if (!slid && beh instanceof HoneyBlock
                     && HoneyBlock.isSlidingDown(pos, onGround, sx, sy, sz, vy, p.bbWidth())) {
