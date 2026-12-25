@@ -95,6 +95,13 @@ public interface LevelServices {
     /** 차원과 무관하게 서버에 접속한 플레이어 전원(바닐라 {@code PlayerList.getPlayers}). 월드가 하나뿐인 구현은 그 월드의 목록이다. */
     default void forEachServerPlayer(Consumer<Player> c) { forEachConnectedPlayer(c); }
 
+    /** 어느 레벨에 있든 접속해 있는 그 UUID 의 플레이어. 없으면 null. 서버 없이 쓰는 레벨은 이 레벨에서만 찾는다. */
+    default Player onlinePlayer(java.util.UUID id) {
+        Player[] found = new Player[1];
+        forEachConnectedPlayer(p -> { if (id.equals(p.uuid())) found[0] = p; });
+        return found[0];
+    }
+
     /**
      * forEachPlayer 와 같은 플레이어·같은 순서를 근접 색인으로 거를 수 있는 목록(실서버 월드). null 이면 근접 조회도 forEachPlayer 를
      * 모두 훑는다. forEachPlayer 를 바꿔 쓰는 구현은 이것을 그와 맞게 주거나 null 로 둬야 한다(Delegating 은 넘기지 않는다).

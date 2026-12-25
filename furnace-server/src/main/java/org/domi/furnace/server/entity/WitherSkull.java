@@ -27,8 +27,6 @@ public class WitherSkull extends AbstractHurtingProjectile {
 
     @Override protected boolean shouldBurn() { return false; }
 
-    @Override protected boolean hurtBody(Damage source, float amount) { return false; }
-
     @Override
     protected void onHitEntity(Hit hit) {
         Targetable target = hit.target();

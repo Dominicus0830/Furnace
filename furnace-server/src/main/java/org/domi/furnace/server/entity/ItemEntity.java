@@ -13,6 +13,9 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.item.ItemEntity")
 public final class ItemEntity extends Entity {
+    /** ItemEntity.ignoreExplosion: 블록 같은 엔티티를 건드리지 않는 폭발은 지나간다. */
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return !explosion.shouldAffectBlocklikeEntities(); }
+
     @Override public boolean isAttackable() { return false; }
 
 
