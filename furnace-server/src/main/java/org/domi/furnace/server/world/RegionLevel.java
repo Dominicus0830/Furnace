@@ -428,12 +428,14 @@ public final class RegionLevel extends ChunkLevel {
                 spawnState = org.domi.furnace.server.entity.spawn.NaturalSpawner.createState(capChunkCount, entities().tickSnapshot(), this, world.spawnPolicy());
             }
             boolean spawnPassives = gameTime() % 400L == 0L;
+            java.util.List<org.domi.furnace.server.entity.spawn.MobCategory> spawnCategories = spawnState == null ? java.util.List.of()
+                    : org.domi.furnace.server.entity.spawn.NaturalSpawner.spawningCategories(this, spawnState, spawnAnimals, spawnMonsters, spawnPassives);
             java.util.function.LongPredicate spawnNear = frozen || !gameEvents().listensNaturalSpawn() ? null : naturalSpawnNear(gameEvents(), regionPlayers, world.viewDistance());
             for (int i = 0; i < count; i++) {
                 long k = tickingChunks[i];
                 int cx = Regionizer.chunkX(k), cz = Regionizer.chunkZ(k);
-                if (spawnState != null && i < spawnCount && (spawnNear == null || spawnNear.test(k)) && withinBorder(new org.domi.furnace.server.block.Pos(cx * 16 + 8, 64, cz * 16 + 8))) {
-                    org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnForChunk(this, cx, cz, spawnState, spawnAnimals, spawnMonsters, spawnPassives);
+                if (!spawnCategories.isEmpty() && i < spawnCount && (spawnNear == null || spawnNear.test(k)) && withinBorder(new org.domi.furnace.server.block.Pos(cx * 16 + 8, 64, cz * 16 + 8))) {
+                    org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnForChunk(this, cx, cz, spawnState, spawnCategories);
                 }
                 if (randomTicking.test(k)) tickChunk(cx, cz, zones == null ? speed : zones.randomTickSpeedAt(cx, cz, speed));   // ServerLevel.shouldTickBlocksAt
             }
