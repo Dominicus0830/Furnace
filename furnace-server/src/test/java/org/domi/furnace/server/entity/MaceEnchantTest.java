@@ -168,6 +168,49 @@ class MaceEnchantTest {
         assertEquals((short) SetEntityMotion.encode(power), m[0]);
     }
 
+    /** 1.21.3 MaceItem.getDamageSource: 내려찍을 때만 피해 유형이 mace_smash 다. */
+    @Test
+    void smashUsesItsOwnDamageType() {
+        var level = new ZombieCombatTest.ArenaLevel();
+        var a = player(1, 0.5, -90, new PlayerVitalsTest.TestEnv());
+        ready(a, mace());
+        var z = new Zombie(level, level.nextEntityId());
+        z.moveTo(1.5, -60, 0.5, 0, 0);
+        PlayerMelee.attack(world(level, a), a, z);
+        assertEquals("player_attack", z.getLastDamageType());
+        var z2 = new Zombie(level, level.nextEntityId());
+        z2.moveTo(1.5, -60, 0.5, 0, 0);
+        a.vitals().setFallDistance(2.0F);
+        a.attackStrengthTicker = 200;
+        PlayerMelee.attack(world(level, a), a, z2);
+        assertEquals("mace_smash", z2.getLastDamageType());
+    }
+
+    /** 1.21.3 Mob.doHurtTarget: 철퇴를 든 몹도 떨어지며 때리면 추가 피해와 충격파를 낸다. */
+    @Test
+    void mobSmashesWithMace() {
+        var level = new ZombieCombatTest.ArenaLevel();
+        var env = new PlayerVitalsTest.TestEnv();
+        var v = player(2, 1.5, 90, env);
+        var o = player(3, 3.5, 90, env);
+        level.player = o;
+        var z = new Zombie(level, level.nextEntityId());
+        z.moveTo(0.5, -60, 0.5, 0, 0);
+        z.setItemSlot(EquipmentSlot.MAINHAND, mace());
+        float base = (float) z.attributeValue(org.domi.furnace.server.attribute.Attribute.ATTACK_DAMAGE);
+        z.fallDistance = 2.0F;
+        z.setDeltaMovement(0.0, -0.5, 0.0);
+        drain(o);
+        assertTrue(z.doHurtTarget(v));
+        // 시험 환경은 쉬움 난이도라 몹 피해가 d / 2 + 1 로 준다(mace_smash 도 플레이어 아닌 생물이면 난이도를 탄다)
+        assertEquals(20.0F - ((base + 8.0F) / 2.0F + 1.0F), v.vitals().health(), 1e-4, "공격력 + 4 × 낙하 거리");
+        assertEquals((double) 0.01F, z.vy());
+        assertEquals(2.0F, z.fallDistance, "몹은 postHurtEnemy 를 부르지 않아 낙하 거리가 남는다");
+        int[] m = lastMotion(o);
+        assertNotNull(m, "충격파 속도 패킷");
+        assertEquals((short) SetEntityMotion.encode((3.5 - 2.0) * (double) 0.7F), m[0]);
+    }
+
     @Test
     void breachReducesArmorEffectiveness() {
         // 방어력 8, 강인함 2, 피해 6: g = clamp(8 - 6/2.5, 1.6, 20) = 5.6, h = 5.6/25

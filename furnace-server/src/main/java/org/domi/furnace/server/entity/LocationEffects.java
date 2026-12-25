@@ -1,8 +1,8 @@
 // 위치에 따라 켜지는 마법 부여(EnchantmentHelper.runLocationChangedEffects·stopLocationBasedEffects·tickEffects): 영혼 가속·차가운 걸음.
 // 플레이어(PlayerLocationEffects)와 몹(LivingEntity)이 같은 규칙을 쓴다. 칸은 둘 다 feet 뿐이라 발 장비만 본다.
 // 데이터: data/minecraft/enchantment/{soul_speed,frost_walker}.json
-//  - 영혼 가속 location_changed: ① movement_speed +0.0405F+0.0105F×(L-1) (탈것·비행 아님, 영혼 블록 위이거나 켜진 채 공중) ② movement_efficiency +1.0
-//    (영혼 블록 위) ③ 확률 0.04F 로 지면+영혼 블록일 때 장비 내구 1. 수정자는 켜질 때 달리고 꺼질 때 빠진다.
+//  - 영혼 가속 location_changed: ① all_of[movement_speed +0.0405F+0.0105F×(L-1), movement_efficiency +1.0] (탈것·비행 아님, 영혼 블록 위이거나
+//    켜진 채 공중 — 1.21.3 부터 둘이 한 효과라 함께 켜지고 꺼진다) ② 확률 0.04F 로 지면+영혼 블록일 때 장비 내구 1. 수정자는 켜질 때 달리고 꺼질 때 빠진다.
 //  - 영혼 가속 tick: 소울 입자와 소리(tick 메서드 주석).
 //  - 차가운 걸음 location_changed: 지면에 있으면 발 아래 원판의 물을 frosted_ice 로.
 // 도는 때: 블록 칸이 바뀜(LivingEntity.baseTick), 떨어진 뒤 땅에 닿음(LivingEntity.checkFallDamage), 발 장비가 바뀜(collectEquipmentChanges).
@@ -24,7 +24,7 @@ public final class LocationEffects {
     private static final String SOUL_SPEED_ID = "minecraft:enchantment.soul_speed/feet";
 
     /** 정의의 location_changed 목록 차례(영혼 가속). */
-    static final int SPEED = 1, EFFICIENCY = 2, WEAR = 4;
+    static final int SPEED = 1, WEAR = 2;
     /** 차가운 걸음의 하나뿐인 효과. */
     static final int FREEZE = 1;
 
@@ -56,11 +56,10 @@ public final class LocationEffects {
     /** 마지막으로 돌렸을 때 닳기·얼리기 조건이 맞았는가. 꺼질 때 하는 일이 없는 효과라 목록에 보이기만 한다. */
     private boolean wear, freeze;
 
-    /** activeLocationDependentEnchantments: 이 마법 부여에서 켜져 있는 효과의 비트(정의의 location_changed 차례대로 1, 2, 4). */
+    /** activeLocationDependentEnchantments: 이 마법 부여에서 켜져 있는 효과의 비트(정의의 location_changed 차례대로 1, 2). */
     int active(Host h, String enchantment) {
         return switch (enchantment) {
-            case SOUL_SPEED -> (h.hasModifier(Attribute.MOVEMENT_SPEED, SOUL_SPEED_ID) ? SPEED : 0)
-                    | (h.hasModifier(Attribute.MOVEMENT_EFFICIENCY, SOUL_SPEED_ID) ? EFFICIENCY : 0) | (wear ? WEAR : 0);
+            case SOUL_SPEED -> (h.hasModifier(Attribute.MOVEMENT_SPEED, SOUL_SPEED_ID) ? SPEED : 0) | (wear ? WEAR : 0);
             case FROST_WALKER -> freeze ? FREEZE : 0;
             default -> 0;
         };
@@ -114,7 +113,7 @@ public final class LocationEffects {
         boolean onSoul = h.onSoulBlock(), flying = h.isFlying(), ground = h.onGround();
         boolean speed = !h.isPassenger() && !flying && (onSoul || !ground && h.hasModifier(Attribute.MOVEMENT_SPEED, SOUL_SPEED_ID));
         toggle(h, speed, Attribute.MOVEMENT_SPEED, EnchantAttributes.linear(0.0405F, 0.0105F, l));
-        toggle(h, onSoul, Attribute.MOVEMENT_EFFICIENCY, 1.0F);
+        toggle(h, speed, Attribute.MOVEMENT_EFFICIENCY, 1.0F);
         // all_of[random_chance 0.04F, 지면, 영혼 블록] — 난수(레벨)는 첫 항이라 늘 굴린다
         wear = level.random().nextFloat() < 0.04F && ground && onSoul;
         if (wear) EnchantEffects.damageEquipment(level, h.self(), EquipmentSlot.FEET, boots, 1);

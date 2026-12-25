@@ -116,7 +116,7 @@ public final class PlayerMelee {
         float g = (f + enchantDamageBonus(weapon, new Raw(target))) - f;
         g *= p.attackStrengthScale(0.5F);
         ChunkLevel level = target.level();
-        if (level == null || !Float.isNaN(level.gameEvents().nonLivingDamage(target, "player_attack", g, p, p, false))) return false;
+        if (level == null || !Float.isNaN(level.gameEvents().nonLivingDamage(target, MaceSmash.damageType(p, weapon, DamageType.PLAYER_ATTACK).path(), g, p, p, false))) return false;
         target.lastDamageCancelled = true;
         return true;
     }
@@ -224,11 +224,12 @@ public final class PlayerMelee {
 
     /** target.hurt(playerAttack(p), amount). 플레이어 대상은 바닐라 LivingEntity.hurt 의 0.4 넉백까지(그쪽 피해 경로엔 넉백이 없다). */
     static boolean hurt(ChunkLevel level, Player p, Targetable target, float amount, ItemStack weapon) {
-        var dmg = Entity.Damage.playerAttack(p).withWeapon(weapon);
+        DamageType type = MaceSmash.damageType(p, weapon, DamageType.PLAYER_ATTACK);   // Item.getDamageSource: 철퇴로 내려찍으면 mace_smash
+        var dmg = Entity.Damage.of(type).withCreativeSource(p.vitals().instabuild()).withWeapon(weapon);
         if (target instanceof LivingEntity le) return le.hurtBy(dmg, amount, p);
         if (target instanceof Player victim) {
             victim.shieldLevel = level;
-            boolean r = victim.vitals().hurt(DamageType.PLAYER_ATTACK, amount, p, victim.shieldSource(DamageType.PLAYER_ATTACK.key(), p, null));
+            boolean r = victim.vitals().hurt(type, amount, p, victim.shieldSource(type.key(), p, null));
             if (victim.vitals().lastHurtFresh) {
                 // 방향이 거의 0 일 때의 보정은 knockback 안에서(엔티티 난수 소비 없음)
                 victim.knockback(0.4F, LivingEntity.hideFar(p.x() - victim.x()), LivingEntity.hideFar(p.z() - victim.z()), p, "ENTITY_ATTACK");
