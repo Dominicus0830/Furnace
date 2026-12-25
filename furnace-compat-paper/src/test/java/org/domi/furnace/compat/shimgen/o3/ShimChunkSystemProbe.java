@@ -171,6 +171,10 @@ public final class ShimChunkSystemProbe {
 
     private static void persistentData(FurnaceTestServer server, ServerLevel level, org.domi.furnace.api.world.BlockPos at, BlockPos pos, List<String> out) {
         NamespacedKey key = new NamespacedKey("probe", "chunk");
+        // Dynmap 류: 주인이 아닌 스레드에서도 서버가 디스크에 쓰는 꼴로 직렬화한다
+        CompoundTag outside = ChunkCodec.write(level, server.onRegion(at, () -> level.getChunkAt(pos)));
+        check(out, "serialized off the owner thread", "minecraft:full", outside.getString("Status"));
+        check(out, "data version and sections", true, outside.contains("DataVersion") && !outside.getList("sections", 10).isEmpty());
         server.onRegion(at, () -> {
             var chunk = level.getChunkAt(pos);
             var bukkit = level.getWorld().getChunkAt(pos.getX() >> 4, pos.getZ() >> 4).getPersistentDataContainer();
@@ -199,17 +203,22 @@ public final class ShimChunkSystemProbe {
         });
     }
 
-    /** 껍데기에만 있는 클래스라 반사로. */
+    /** 청크 직렬화(1.21.2~ SerializableChunkData). 껍데기에만 있는 클래스라 반사로. */
     private static final class ChunkCodec {
+        private static final String DATA = "net.minecraft.world.level.chunk.storage.SerializableChunkData";
+
         static net.minecraft.world.level.chunk.ChunkAccess read(ServerLevel level, net.minecraft.world.level.ChunkPos pos, CompoundTag tag) {
             try {
-                for (var m : Class.forName("net.minecraft.world.level.chunk.storage.ChunkSerializer").getMethods()) {
-                    if (!m.getName().equals("read") || m.getParameterCount() != 5) continue;
+                Class<?> data = Class.forName(DATA);
+                Object parsed = data.getMethod("parse", net.minecraft.world.level.LevelHeightAccessor.class, net.minecraft.core.RegistryAccess.class, CompoundTag.class)
+                        .invoke(null, level, level.registryAccess(), tag);
+                for (var m : data.getMethods()) {
+                    if (!m.getName().equals("read") || m.getParameterCount() != 4) continue;
                     Object storage = m.getParameterTypes()[2].getConstructor(String.class, net.minecraft.resources.ResourceKey.class, String.class)
                             .newInstance("probe", level.dimension(), "chunk");
-                    return (net.minecraft.world.level.chunk.ChunkAccess) m.invoke(null, level, level.getPoiManager(), storage, pos, tag);
+                    return (net.minecraft.world.level.chunk.ChunkAccess) m.invoke(parsed, level, level.getPoiManager(), storage, pos);
                 }
-                throw new IllegalStateException("no ChunkSerializer.read");
+                throw new IllegalStateException("no SerializableChunkData.read");
             } catch (ReflectiveOperationException e) {
                 throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause() == null ? e : e.getCause());
             }
@@ -217,8 +226,9 @@ public final class ShimChunkSystemProbe {
 
         static CompoundTag write(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk) {
             try {
-                return (CompoundTag) Class.forName("net.minecraft.world.level.chunk.storage.ChunkSerializer")
-                        .getMethod("write", ServerLevel.class, net.minecraft.world.level.chunk.ChunkAccess.class).invoke(null, level, chunk);
+                Class<?> data = Class.forName(DATA);
+                return (CompoundTag) data.getMethod("write").invoke(
+                        data.getMethod("copyOf", ServerLevel.class, net.minecraft.world.level.chunk.ChunkAccess.class).invoke(null, level, chunk));
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
             }

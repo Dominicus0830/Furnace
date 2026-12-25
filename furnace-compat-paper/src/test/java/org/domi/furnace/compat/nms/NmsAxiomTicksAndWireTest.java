@@ -97,9 +97,9 @@ class NmsAxiomTicksAndWireTest {
             {ItemStack.EMPTY, "00"},
             {stack("minecraft:diamond", 3, Map.of(), Set.of()), "03bb060000"},
             {stack("minecraft:stick", 300, Map.of(), Set.of()), "ac02e6060000"},
-            // Paper 는 컴포넌트를 넣은 순서(01 max_stack_size, 03 damage, 05 custom_name)로 쓴다: 01c60603010110030505080002486908.
+            // Paper 는 컴포넌트를 넣은 순서(01 max_stack_size, 03 damage, 05 custom_name)로 쓴다: 01dc0603010110030505080002486909.
             // Furnace 는 이름 순서(custom_name, damage, max_stack_size)다 — 같은 아이템으로 읽힌다(아래에서 Paper 바이트를 읽어 확인, user-todo 5e-3c-2 ①)
-            {stack("minecraft:diamond_sword", 1, comps, Set.of("minecraft:rarity")), "01c60603010508000248690305011008"},
+            {stack("minecraft:diamond_sword", 1, comps, Set.of("minecraft:rarity")), "01dc0603010508000248690305011009"},
             {stack("minecraft:diamond", 0, Map.of(), Set.of()), "00"},
         };
         for (Object[] c : cases) {
@@ -122,7 +122,7 @@ class NmsAxiomTicksAndWireTest {
                 assertEquals(s.furnaceValue(), ItemStack.STREAM_CODEC.decode(nb).furnaceValue());
             }
         }
-        var paper = buf(io.netty.buffer.ByteBufUtil.decodeHexDump("01c60603010110030505080002486908"));
+        var paper = buf(io.netty.buffer.ByteBufUtil.decodeHexDump("01dc0603010110030505080002486909"));
         assertEquals(((ItemStack) cases[3][0]).furnaceValue(), ItemStack.STREAM_CODEC.decode(paper).furnaceValue(), "Paper 순서 바이트도 같은 아이템");
         assertEquals(0, paper.readableBytes());
         var zero = buf((byte) 0, (byte) 7);

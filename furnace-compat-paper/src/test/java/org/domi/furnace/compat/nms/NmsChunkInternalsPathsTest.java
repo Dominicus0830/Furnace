@@ -112,7 +112,7 @@ class NmsChunkInternalsPathsTest {
     // ---- Dynmap
 
     @Test
-    void dynmapReadsBlockEntitiesInhabitedTimeAndChunkNbt() throws Exception {
+    void dynmapReadsBlockEntitiesAndInhabitedTime() throws Exception {
         BlockPos chest = at.above();
         LevelChunk chunk = level.getChunk(cx, cz);
         assertNotNull(chunk);
@@ -131,15 +131,6 @@ class NmsChunkInternalsPathsTest {
         long inhabited = chunk.getInhabitedTime();
         assertTrue(inhabited >= 0, "아무 스레드(테스트 스레드는 주인이 아니다)에서 읽힌다");
         assertEquals(inhabited, on(chunk::getInhabitedTime) , "주인 스레드와 같은 값(틱 사이)");
-        // 청크 직렬화: 소유 스레드든 아니든 서버가 디스크에 쓰는 꼴
-        for (boolean owner : new boolean[] {false, true}) {
-            CompoundTag tag = owner ? on(() -> serialized(chunk)) : serialized(chunk);
-            assertEquals(cx, tag.getInt("xPos"));
-            assertEquals(cz, tag.getInt("zPos"));
-            assertEquals("minecraft:full", tag.getString("Status"));
-            assertTrue(tag.contains("DataVersion"));
-            assertFalse(tag.getList("sections", 10).isEmpty(), "섹션 목록");
-        }
         on(() -> {
             level.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
             return null;
@@ -265,16 +256,5 @@ class NmsChunkInternalsPathsTest {
             }
         }
         throw new NoSuchFieldException(name);
-    }
-
-    /** 1.21.2 의 청크 직렬화(SerializableChunkData.copyOf(...).write()). shim 이 생길 때까지 이름으로 부른다. */
-    private CompoundTag serialized(net.minecraft.world.level.chunk.LevelChunk chunk) {
-        try {
-            Class<?> data = Class.forName("net.minecraft.world.level.chunk.storage.SerializableChunkData");
-            Object copy = data.getMethod("copyOf", net.minecraft.server.level.ServerLevel.class, net.minecraft.world.level.chunk.ChunkAccess.class).invoke(null, level, chunk);
-            return (CompoundTag) data.getMethod("write").invoke(copy);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
     }
 }

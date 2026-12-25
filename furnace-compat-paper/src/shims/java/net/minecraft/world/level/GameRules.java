@@ -131,8 +131,13 @@ class GameRules {
         rules.forEach((key, value) -> gameruleArray[key.gameRuleIndex] = value);
     }
 
+    /** 켜지지 않은 기능의 규칙(minecartMaxSpeed)은 바닐라처럼 IllegalArgumentException. */
     @SuppressWarnings("unchecked")
-    public <T extends Value<T>> T getRule(Key<T> key) { return key == null ? null : (T) gameruleArray[key.gameRuleIndex]; }
+    public <T extends Value<T>> T getRule(Key<T> key) {
+        T value = key == null || key.gameRuleIndex >= gameruleArray.length ? null : (T) gameruleArray[key.gameRuleIndex];
+        if (value == null) throw new IllegalArgumentException("Tried to access invalid game rule");
+        return value;
+    }
 
     public boolean getBoolean(Key<BooleanValue> key) { return getRule(key).get(); }
 
