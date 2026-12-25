@@ -367,7 +367,7 @@ public final class EndDragonFight {
         pendingExitPortal = null;
         if (portalLocation == null) {
             Pos p = new Pos(origin.x(), level.getMotionBlockingNoLeavesHeight(origin.x(), origin.z()) - 1, origin.z());
-            while (B.is(level.getBlockState(p), "minecraft:bedrock") && p.y() > 0) p = new Pos(p.x(), p.y() - 1, p.z());
+            while (B.is(level.getBlockState(p), "minecraft:bedrock") && p.y() > 63) p = new Pos(p.x(), p.y() - 1, p.z());   // 바닐라 EndDragonFight: 63 상수
             portalLocation = p;
         }
         placePodium(portalLocation, active);

@@ -92,6 +92,9 @@ public interface LevelServices {
      */
     default void forEachConnectedPlayer(Consumer<Player> c) { forEachPlayer(c); }
 
+    /** 차원과 무관하게 서버에 접속한 플레이어 전원(바닐라 {@code PlayerList.getPlayers}). 월드가 하나뿐인 구현은 그 월드의 목록이다. */
+    default void forEachServerPlayer(Consumer<Player> c) { forEachConnectedPlayer(c); }
+
     /** 어느 레벨에 있든 접속해 있는 그 UUID 의 플레이어. 없으면 null. 서버 없이 쓰는 레벨은 이 레벨에서만 찾는다. */
     default Player onlinePlayer(java.util.UUID id) {
         Player[] found = new Player[1];
@@ -372,6 +375,7 @@ public interface LevelServices {
         public org.domi.furnace.server.world.DimensionType dimensionType() { return d.dimensionType(); }
         public int maxChainedNeighborUpdates() { return d.maxChainedNeighborUpdates(); }
         public void forEachPlayer(Consumer<Player> c) { d.forEachPlayer(c); }
+        public void forEachServerPlayer(Consumer<Player> c) { d.forEachServerPlayer(c); }
         public ChunkLevel otherLevel(String dimension) { return d.otherLevel(dimension); }
         public DimensionTravel dimensionTravel() { return d.dimensionTravel(); }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> blockDrops(String lootTable, int state, double x, double y, double z,

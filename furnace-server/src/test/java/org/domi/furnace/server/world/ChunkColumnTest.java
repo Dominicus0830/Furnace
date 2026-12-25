@@ -39,8 +39,8 @@ class ChunkColumnTest {
         assertEquals(6, c.sections()[0].getBiome(0, 0, 0));
     }
 
-    // rail(레일): blocksMotion=false — blocks/1.21.3.txt의 실제 state id.
-    private static final int RAIL_STATE = org.domi.furnace.server.block.Blocks.get().defaultState("minecraft:rail");
+    // rail(레일) 기본 상태: blocksMotion=false 이고 물에 잠기지 않았다.
+    private static final int RAIL_STATE = BlockRegistry.load("blocks/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt").defaultStateId("minecraft:rail");
 
     @Test
     void motionBlockingHeightmap_packs9Bit_fromRealBlock() {

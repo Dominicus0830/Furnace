@@ -97,7 +97,7 @@ class DecorationSupportTest {
         assertTrue(kelp.place(view, random(1), 8, 0, 8));
     }
 
-    /** 바닐라는 자리를 시드 없는 Collections.shuffle 로 고른다 — 월드젠 난수는 확률 1번과 벌(마리 수 1번 + 마리마다 1번)에만 쓰인다. */
+    /** 1.21.3 은 자리 후보를 월드젠 난수로 섞는다(Util.shuffle) — 확률 1번, 섞기(후보 수 − 1번), 벌(마리 수 1번 + 마리마다 1번). */
     @Test
     void beeNestPlacementLeavesTheWorldgenRandomAlone() {
         List<BlockPos> logs = new ArrayList<>(), leaves = new ArrayList<>();
@@ -109,6 +109,7 @@ class DecorationSupportTest {
         new BeehiveDecorator(1.0F).place(new TreeDecorator.Context(view, used, new ArrayList<>(), logs, leaves, new ArrayList<>(), config));
 
         expected.nextFloat();
+        for (int n = 3; n > 1; n--) expected.nextInt(n);   // 잎 아래 첫 높이(y=66)의 통나무 둘레 남·동·서 3칸
         int bees = 2 + expected.nextInt(2);
         for (int i = 0; i < bees; i++) expected.nextInt(599);
         assertEquals(expected.nextLong(), used.nextLong());

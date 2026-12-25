@@ -1,10 +1,10 @@
-// 구조물 템플릿 데이터 픽서(Q8): 옛 DataVersion 의 구조물 NBT 를 1.21.1(3955) 꼴로 올린다.
+// 구조물 템플릿 데이터 픽서(Q8): 옛 DataVersion 의 구조물 NBT 를 이 서버의 판으로 올린다. 1.21.1(3955)까지는 아래 손 고침, 그 뒤는 furnace-datafix 변환기.
 // 바닐라 StructureTemplateManager.readStructure 는 DataFixTypes.STRUCTURE 로 전체 데이터 픽서를 돌린다. 여기서는 그중
 // 구조물 템플릿에 실제로 나오는 것(팔레트 블록 상태, blocks[].nbt 블록 엔티티, entities[].nbt 엔티티와 그 안의 아이템)에 닿는
 // 고침만 바닐라 순서대로 옮겼다. 고친 범위·뺀 것은 docs/feature-parity/structure-datafixer-2026-11-07.md 의 표.
 //
-// 지원 범위: DataVersion 1452(1.13 평탄화 직후) ~ 3955. 그보다 옛 판(평탄화 전 숫자 블록·1.12 이하)이나 DataVersion 이 없는 파일,
-// 3955 보다 새 판은 고치지 않고 그대로 읽는다(호출하는 쪽이 경고를 남긴다).
+// 지원 범위: DataVersion 1452(1.13 평탄화 직후) ~ 이 서버의 판. 그보다 옛 판(평탄화 전 숫자 블록·1.12 이하)이나 DataVersion 이 없는 파일,
+// 이 서버보다 새 판은 고치지 않고 그대로 읽는다(호출하는 쪽이 경고를 남긴다).
 package org.domi.furnace.server.datafix;
 
 import org.domi.furnace.api.GameVersion;
@@ -19,8 +19,10 @@ import org.domi.furnace.server.net.io.nbt.NbtList;
 public final class StructureDataFixer {
     private StructureDataFixer() {}
 
-    /** 1.21.1 SharedConstants.WORLD_VERSION. */
+    /** 이 서버의 SharedConstants.WORLD_VERSION. */
     public static final int CURRENT_VERSION = GameVersion.DATA_VERSION;
+    /** 손으로 옮긴 고침 표가 닿는 판(1.21.1). */
+    private static final int HAND_VERSION = 3955;
     /** 이 판부터 고칠 수 있다(1451 하위 버전들의 평탄화는 옮기지 않았다). */
     public static final int MIN_SUPPORTED_VERSION = 1452;
 
@@ -30,16 +32,26 @@ public final class StructureDataFixer {
     }
 
     /**
-     * root(구조물 템플릿 NBT)를 제자리에서 고쳐 DataVersion 을 3955 로 맞춘다. 지원 범위 밖이면 아무것도 하지 않고 false.
-     * 이미 3955 면 아무것도 하지 않고 true.
+     * root(구조물 템플릿 NBT)를 제자리에서 고쳐 DataVersion 을 이 서버의 판으로 맞춘다. 지원 범위 밖이면 아무것도 하지 않고 false.
+     * 이미 이 서버의 판이면 아무것도 하지 않고 true.
      */
     public static boolean update(NbtCompound root, int dataVersion) {
         if (!supports(dataVersion)) return false;
         if (dataVersion == CURRENT_VERSION) return true;
-        int fromKey = dataVersion * 10;
-        normalizeIds(root);
-        for (FixStep s : FixTable.STEPS) {
-            if (s.key > fromKey) apply(s, root);
+        if (dataVersion < HAND_VERSION) {
+            int fromKey = dataVersion * 10;
+            normalizeIds(root);
+            for (FixStep s : FixTable.STEPS) {
+                if (s.key > fromKey) apply(s, root);
+            }
+        }
+        int from = Math.max(dataVersion, HAND_VERSION);
+        if (DataUpgrade.needsUpgrade(from)) {
+            NbtCompound out = DataUpgrade.upgrade(DataUpgrade.Kind.STRUCTURE, root, from, "structure");
+            if (out != root) {
+                root.tags().clear();
+                root.tags().putAll(out.tags());
+            }
         }
         root.putInt("DataVersion", CURRENT_VERSION);
         return true;

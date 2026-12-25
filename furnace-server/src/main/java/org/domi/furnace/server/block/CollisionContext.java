@@ -81,7 +81,7 @@ public final class CollisionContext {
      */
     public static CollisionContext of(Rider entity, double bottom) {
         if (entity == null) return EMPTY;
-        // 바닐라 LivingEntity.canStandOnFluid 는 기본 false, 덮어쓰는 것은 Strider 뿐(1.21.1). 플레이어·생물 아닌 엔티티는 언제나 false.
+        // 바닐라 LivingEntity.canStandOnFluid 는 기본 false, 덮어쓰는 것은 Strider 뿐. 플레이어·생물 아닌 엔티티는 언제나 false.
         boolean water = false, lava = false;
         if (entity instanceof Mob m) {
             water = m.canStandOnFluid(Fluids.WATER_SOURCE);
@@ -119,6 +119,11 @@ public final class CollisionContext {
      */
     public static CollisionContext of(double bottom, boolean descending, boolean standsOnWaterSource, boolean standsOnLavaSource) {
         return new CollisionContext(null, descending, bottom, standsOnWaterSource, standsOnLavaSource);
+    }
+
+    /** CollisionContext.of(entity, true): 같은 문맥이되 모든 유체 위에 선다 — 스폰 자리 찾기가 물·용암 위를 막힌 칸으로 본다(noCollisionNoLiquid). */
+    public CollisionContext standingOnAnyFluid() {
+        return new CollisionContext(entity, descending, entityBottom, true, true, detached, walksOnPowderSnow, fallingBlock, fallDistance);
     }
 
     /** 문맥 엔티티(EMPTY·본체 없는 행위자·스냅샷이면 null). 바닐라 EntityCollisionContext.getEntity. */

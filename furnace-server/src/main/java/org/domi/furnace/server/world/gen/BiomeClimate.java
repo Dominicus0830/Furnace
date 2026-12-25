@@ -17,8 +17,8 @@ public final class BiomeClimate {
     /** Biome.BIOME_INFO_NOISE.getValue(x, z, false) — 풀 색 swamp 보정(GrassColorModifier)이 쓴다. */
     public static double biomeInfoNoise(double x, double z) { return BIOME_INFO_NOISE.getValue(x, z, false); }
 
-    /** Biome.getHeightAdjustedTemperature(pos) — temperature_modifier(frozen) 적용 후 y>80 고도 보정. */
-    public static float temperature(float baseTemperature, boolean frozenModifier, int x, int y, int z) {
+    /** Biome.getHeightAdjustedTemperature(pos, seaLevel) — temperature_modifier(frozen) 적용 후 y>seaLevel+17 고도 보정. */
+    public static float temperature(float baseTemperature, boolean frozenModifier, int x, int y, int z, int seaLevel) {
         float t = baseTemperature;
         if (frozenModifier) {
             double d = FROZEN_TEMPERATURE_NOISE.getValue(x * 0.05, z * 0.05, false) * 7.0;
@@ -28,20 +28,21 @@ public final class BiomeClimate {
                 if (f < 0.8) t = 0.2F;
             }
         }
-        if (y > 80) {
+        int snowLine = seaLevel + 17;
+        if (y > snowLine) {
             float g = (float) (TEMPERATURE_NOISE.getValue((double) ((float) x / 8.0F), (double) ((float) z / 8.0F), false) * 8.0);
-            return t - (g + (float) y - 80.0F) * 0.05F / 40.0F;
+            return t - (g + (float) y - (float) snowLine) * 0.05F / 40.0F;
         }
         return t;
     }
 
     /** Biome.coldEnoughToSnow(pos) = !warmEnoughToRain(pos) = !(temperature >= 0.15). */
-    public static boolean coldEnoughToSnow(float baseTemperature, boolean frozenModifier, int x, int y, int z) {
-        return !(temperature(baseTemperature, frozenModifier, x, y, z) >= 0.15F);
+    public static boolean coldEnoughToSnow(float baseTemperature, boolean frozenModifier, int x, int y, int z, int seaLevel) {
+        return !(temperature(baseTemperature, frozenModifier, x, y, z, seaLevel) >= 0.15F);
     }
 
     /** Biome.shouldMeltFrozenOceanIcebergSlightly(pos) = temperature(pos) > 0.1. */
-    public static boolean meltsIcebergSlightly(float baseTemperature, boolean frozenModifier, int x, int y, int z) {
-        return temperature(baseTemperature, frozenModifier, x, y, z) > 0.1F;
+    public static boolean meltsIcebergSlightly(float baseTemperature, boolean frozenModifier, int x, int y, int z, int seaLevel) {
+        return temperature(baseTemperature, frozenModifier, x, y, z, seaLevel) > 0.1F;
     }
 }
