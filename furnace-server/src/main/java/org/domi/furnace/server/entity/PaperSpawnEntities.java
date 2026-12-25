@@ -73,8 +73,8 @@ public final class PaperSpawnEntities {
                 yield e;
             }
             // MOVE
-            case "minecraft:shulker_bullet", "minecraft:oak_boat", "minecraft:spruce_boat", "minecraft:birch_boat", "minecraft:jungle_boat", "minecraft:acacia_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:mangrove_boat", "minecraft:bamboo_raft",
-                 "minecraft:oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:birch_chest_boat", "minecraft:jungle_chest_boat", "minecraft:acacia_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:mangrove_chest_boat", "minecraft:bamboo_chest_raft", "minecraft:llama_spit",
+            case "minecraft:shulker_bullet", "minecraft:oak_boat", "minecraft:spruce_boat", "minecraft:birch_boat", "minecraft:jungle_boat", "minecraft:acacia_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:pale_oak_boat", "minecraft:mangrove_boat", "minecraft:bamboo_raft",
+                 "minecraft:oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:birch_chest_boat", "minecraft:jungle_chest_boat", "minecraft:acacia_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:pale_oak_chest_boat", "minecraft:mangrove_chest_boat", "minecraft:bamboo_chest_raft", "minecraft:llama_spit",
                  "minecraft:ominous_item_spawner", "minecraft:area_effect_cloud" -> {
                 Entity e = fresh(level, id);
                 if (e != null) e.moveTo(x, y, z, yaw, pitch);

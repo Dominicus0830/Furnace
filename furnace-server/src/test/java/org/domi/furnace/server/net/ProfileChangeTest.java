@@ -512,7 +512,7 @@ class ProfileChangeTest {
                 }
             });
             assertTrue(held.await(5, java.util.concurrent.TimeUnit.SECONDS));
-            alex.write(0x1A, b -> { b.writeDouble(x0 + 0.3); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); });   // move_player_pos
+            alex.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(x0 + 0.3); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); });   // move_player_pos
             moveSent.countDown();
             assertTrue(sawPending.get(5, java.util.concurrent.TimeUnit.SECONDS), "연결이 받은 이동이 검증 대기 중이었다");
             List<Frame> af = readWhile(alex, fr -> fr.stream().anyMatch(f -> f.id() == SetExperience.ID)

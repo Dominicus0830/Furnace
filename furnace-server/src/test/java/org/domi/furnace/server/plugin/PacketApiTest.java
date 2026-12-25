@@ -193,7 +193,7 @@ class PacketApiTest {
                 new ClientboundMoveEntityPosRotPacket(7, (short) 1, (short) 2, (short) 3, (byte) 64, (byte) -32, false),
                 new ClientboundMoveEntityRotPacket(7, (byte) 64, (byte) -32, true),
                 new ClientboundSetEntityLinkPacket(7, 8), new ClientboundProjectilePowerPacket(7, 0.1),
-                new ClientboundSetCarriedItemPacket(3), new ClientboundSetChunkCacheCenterPacket(1, -1), new ClientboundSetChunkCacheRadiusPacket(10),
+                new ClientboundSetChunkCacheCenterPacket(1, -1), new ClientboundSetChunkCacheRadiusPacket(10),
                 new ClientboundSetSimulationDistancePacket(8), new ClientboundCooldownPacket("minecraft:shield", 100),
                 new ClientboundTickingStatePacket(20f, false), new ClientboundTickingStepPacket(1),
                 new ClientboundAddExperienceOrbPacket(7, 1, 2, 3, 5), new ClientboundHorseScreenOpenPacket(1, 3, 7), new ClientboundContainerSetDataPacket(1, 0, 200),

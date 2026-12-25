@@ -142,7 +142,7 @@ public final class ItemSupportImpl implements ItemSupport {
         });
         addMarker(ItemComponents.HIDE_TOOLTIP);
         addMarker(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
-        addMarker(ItemComponents.FIRE_RESISTANT);
+        add(ItemComponents.DAMAGE_RESISTANT, v -> Val.string(Val.map(v).get("types")), s -> Map.of("types", s));
         addMarker(ItemComponents.INTANGIBLE_PROJECTILE);
         add(ItemComponents.LOCK, Val::string, s -> s);
         add(ItemComponents.NOTE_BLOCK_SOUND, Val::string, s -> s);

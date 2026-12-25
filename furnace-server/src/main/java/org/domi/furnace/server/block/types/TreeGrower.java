@@ -69,6 +69,8 @@ public final class TreeGrower {
             case "acacia" -> "ACACIA";
             case "birch", "birch_bees_005" -> "BIRCH";
             case "dark_oak" -> "DARK_OAK";
+            case "pale_oak" -> "PALE_OAK";
+            case "pale_oak_creaking" -> "PALE_OAK_CREAKING";
             case "mangrove" -> "MANGROVE";
             case "tall_mangrove" -> "TALL_MANGROVE";
             case "azalea_tree" -> "AZALEA";

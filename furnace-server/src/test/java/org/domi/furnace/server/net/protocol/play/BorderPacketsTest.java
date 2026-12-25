@@ -50,7 +50,7 @@ class BorderPacketsTest {
         border.lerpSizeBetween(100.0, 400.0, 60_000L);
         now[0] = 15_000L;
         InitializeBorder p = InitializeBorder.of(border);
-        assertEquals(0x25, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER, p.id());
         ByteBuf b = write(p);
         assertEquals(12.5, b.readDouble());
         assertEquals(-3.0, b.readDouble());

@@ -79,8 +79,8 @@ class ItemComponentsApiTest {
         assertEquals(Boolean.TRUE, s.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE));
         assertEquals(Marker.PRESENT, s.get(ItemComponents.HIDE_TOOLTIP));
         assertTrue(s.has(ItemComponents.HIDE_TOOLTIP));
-        assertFalse(s.has(ItemComponents.FIRE_RESISTANT));
-        assertNull(s.get(ItemComponents.FIRE_RESISTANT));
+        assertFalse(s.has(ItemComponents.DAMAGE_RESISTANT));
+        assertNull(s.get(ItemComponents.DAMAGE_RESISTANT));
     }
 
     @Test

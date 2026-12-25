@@ -217,7 +217,7 @@ public final class DispenseBehaviors {
                 return r;
             }
         });
-        for (String t : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "cherry", "dark_oak", "mangrove"}) {
+        for (String t : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "cherry", "dark_oak", "pale_oak", "mangrove"}) {
             register(t + "_boat", new BoatDispense(t, false));
             register(t + "_chest_boat", new BoatDispense(t, true));
         }

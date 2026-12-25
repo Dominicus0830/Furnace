@@ -288,8 +288,8 @@ public final class TemplatePlacer {
         "minecraft:painting", "minecraft:leash_knot", "minecraft:marker", "minecraft:block_display", "minecraft:item_display",
         "minecraft:text_display", "minecraft:interaction", "minecraft:minecart", "minecraft:chest_minecart", "minecraft:furnace_minecart",
         "minecraft:hopper_minecart", "minecraft:tnt_minecart", "minecraft:spawner_minecart", "minecraft:command_block_minecart",
-        "minecraft:oak_boat", "minecraft:spruce_boat", "minecraft:birch_boat", "minecraft:jungle_boat", "minecraft:acacia_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:mangrove_boat", "minecraft:bamboo_raft",
-        "minecraft:oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:birch_chest_boat", "minecraft:jungle_chest_boat", "minecraft:acacia_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:mangrove_chest_boat", "minecraft:bamboo_chest_raft", "minecraft:item", "minecraft:experience_orb", "minecraft:end_crystal",
+        "minecraft:oak_boat", "minecraft:spruce_boat", "minecraft:birch_boat", "minecraft:jungle_boat", "minecraft:acacia_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:pale_oak_boat", "minecraft:mangrove_boat", "minecraft:bamboo_raft",
+        "minecraft:oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:birch_chest_boat", "minecraft:jungle_chest_boat", "minecraft:acacia_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:pale_oak_chest_boat", "minecraft:mangrove_chest_boat", "minecraft:bamboo_chest_raft", "minecraft:item", "minecraft:experience_orb", "minecraft:end_crystal",
         "minecraft:falling_block", "minecraft:tnt", "minecraft:area_effect_cloud");
 
     /** 바닐라 HangingEntity 하위(rotate·mirror 를 재정의) — 끈 매듭은 BlockAttachedEntity 라 Entity 규칙. */

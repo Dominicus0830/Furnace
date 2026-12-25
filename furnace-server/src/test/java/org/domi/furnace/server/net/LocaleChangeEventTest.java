@@ -53,7 +53,7 @@ class LocaleChangeEventTest {
     private static void info(TestClient c, String locale) throws Exception { info(c, locale, 1); }
 
     private static void info(TestClient c, String locale, int mainArm) throws Exception {
-        c.write(0x0A, b -> {
+        c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> {
             Types.writeString(b, locale);
             b.writeByte(8);
             Types.writeVarInt(b, 0);

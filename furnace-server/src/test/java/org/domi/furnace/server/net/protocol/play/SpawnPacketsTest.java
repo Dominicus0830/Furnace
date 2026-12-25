@@ -14,7 +14,7 @@ class SpawnPacketsTest {
     void playerInfoUpdate_addPlayer() {
         UUID id = UUID.randomUUID();
         PlayerInfoUpdate p = new PlayerInfoUpdate(id, "Dom");
-        assertEquals(0x3E, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_INFO_UPDATE, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         // 바닐라 createPlayerInitializing: add_player|initialize_chat|update_game_mode|update_listed|update_latency|update_display_name
@@ -61,7 +61,7 @@ class SpawnPacketsTest {
     void spawnEntity_writesTypeAndPos() {
         UUID id = UUID.randomUUID();
         SpawnEntity p = new SpawnEntity(5, id, 1.0, -60.0, 2.0, 0f, 90f);
-        assertEquals(0x01, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_ADD_ENTITY, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));     // entityId
@@ -74,7 +74,7 @@ class SpawnPacketsTest {
     @Test
     void removeEntities_writesIds() {
         RemoveEntities p = new RemoveEntities(java.util.List.of(5, 9));
-        assertEquals(0x42, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_REMOVE_ENTITIES, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(2, Types.readVarInt(buf));
@@ -87,7 +87,7 @@ class SpawnPacketsTest {
     void playerInfoRemove_listsUuids() {
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();
         PlayerInfoRemove p = new PlayerInfoRemove(java.util.List.of(a, b));
-        assertEquals(0x3D, p.id());               // 바닐라 datagen player_info_remove = 61
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_INFO_REMOVE, p.id());               // 바닐라 datagen player_info_remove = 61
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(2, Types.readVarInt(buf));    // count

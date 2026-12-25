@@ -145,7 +145,7 @@ public final class TestPlayer implements AutoCloseable {
         write(0x07, b -> Types.writeVarInt(b, 0));   // known packs: 없음
         await(0x03, 0x02);                       // finish configuration (0x02 = 구성 단계 끊기)
         write(0x03, null);                       // ack → 플레이
-        await(0x2B, 0x1D);                       // login(play)
+        await(0x2B, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT);                       // login(play)
         codec = server.internals().plugins().packetsImpl().codec();
         int[] ping = codec.ids(PacketTypes.Clientbound.PING);
         pingId = ping.length > 0 ? ping[0] : -1;
@@ -272,7 +272,7 @@ public final class TestPlayer implements AutoCloseable {
 
     /** 위치를 보낸다(move_player_pos). 서버는 다음 틱에 이동을 검사·반영한다. */
     public TestPlayer moveTo(double x, double y, double z, boolean onGround) {
-        send(0x1A, b -> {
+        send(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> {
             b.writeDouble(x);
             b.writeDouble(y);
             b.writeDouble(z);
@@ -284,7 +284,7 @@ public final class TestPlayer implements AutoCloseable {
 
     /** 플러그인 채널로 보낸다(play custom_payload). 서버가 처리한 뒤 돌아온다(전역 스레드로 넘긴 일까지). */
     public TestPlayer sendPluginMessage(String channel, byte[] data) {
-        send(0x12, b -> {
+        send(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, b -> {
             Types.writeString(b, channel);
             b.writeBytes(data);
         });
@@ -325,7 +325,7 @@ public final class TestPlayer implements AutoCloseable {
      */
     public void sync() {
         long n = syncSent.incrementAndGet();
-        send(0x12, b -> {   // custom_payload
+        send(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, b -> {   // custom_payload
             Types.writeString(b, SYNC_CHANNEL);
             b.writeBytes(Long.toString(n).getBytes(StandardCharsets.UTF_8));
         });

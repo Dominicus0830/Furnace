@@ -24,8 +24,8 @@ class ResourcePackPushTest {
     @Test
     void ids() {
         UUID id = new UUID(1L, 2L);
-        assertEquals(0x09, new ResourcePackPush(id, "u", "", false, null, false).id());
-        assertEquals(0x46, new ResourcePackPush(id, "u", "", false, null, true).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_BLOCK_UPDATE, new ResourcePackPush(id, "u", "", false, null, false).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK_PUSH, new ResourcePackPush(id, "u", "", false, null, true).id());
     }
 
     @Test

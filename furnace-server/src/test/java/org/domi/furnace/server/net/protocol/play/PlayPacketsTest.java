@@ -11,7 +11,7 @@ class PlayPacketsTest {
     @Test
     void loginPlay_writesWithoutError() {
         LoginPlay p = new LoginPlay(1, "minecraft:overworld", 0, 8);
-        assertEquals(0x2B, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LOGIN, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertTrue(buf.readableBytes() > 0);
@@ -21,7 +21,7 @@ class PlayPacketsTest {
     @Test
     void syncPlayerPosition_writes_yawPitchAndTeleportId() {
         SyncPlayerPosition p = new SyncPlayerPosition(0, 64, 0, 90f, 10f, 42);
-        assertEquals(0x40, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         buf.skipBytes(Double.BYTES * 3); // x, y, z
@@ -33,7 +33,7 @@ class PlayPacketsTest {
     @Test
     void setDefaultSpawn_writes() {
         SetDefaultSpawnPosition p = new SetDefaultSpawnPosition(0, 64, 0);
-        assertEquals(0x56, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_DEFAULT_SPAWN_POSITION, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertTrue(buf.readableBytes() > 0);

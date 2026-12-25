@@ -15,11 +15,15 @@ import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.control.Mth;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Squid")
-public class Squid extends WaterAnimal {
+public class Squid extends AgeableWaterCreature {
     /** canBeLeashed(디컴파일 y): 오징어(cgd)는 맬 수 있다. */
     @Override
     public boolean canBeLeashed() { return true; }
 
+
+    // TODO(1.21.3 엔티티 묶음): 새끼로 태어날 확률(finalizeSpawn), 새끼 크기·행동
+    @Override
+    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Squid(level, level.nextEntityId()); }
 
     private float tentacleMovement;
     private float tentacleSpeed;

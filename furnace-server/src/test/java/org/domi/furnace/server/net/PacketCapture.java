@@ -46,8 +46,8 @@ class PacketCapture {
                         else if (id == 0x03) { raw.write(0x03, null); phase = "play"; end = System.nanoTime() + seconds * 1_000_000_000L; }
                     }
                     case "play" -> {
-                        if (id == 0x26) { long v = f.readLong(); raw.write(0x18, b -> b.writeLong(v)); }
-                        else if (id == 0x40) {
+                        if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE) { long v = f.readLong(); raw.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
+                        else if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION) {
                             f.skipBytes(8 * 3 + 4 * 2 + 1);
                             int tid = Types.readVarInt(f);
                             raw.write(0x00, b -> Types.writeVarInt(b, tid));

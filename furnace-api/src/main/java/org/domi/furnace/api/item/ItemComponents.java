@@ -41,7 +41,8 @@ public final class ItemComponents {
     // ---- 있고 없고만 뜻하는 것
     public static final ItemComponent<Marker> HIDE_TOOLTIP = new ItemComponent<>("hide_tooltip", Marker.class);
     public static final ItemComponent<Marker> HIDE_ADDITIONAL_TOOLTIP = new ItemComponent<>("hide_additional_tooltip", Marker.class);
-    public static final ItemComponent<Marker> FIRE_RESISTANT = new ItemComponent<>("fire_resistant", Marker.class);
+    /** 막아 주는 피해 종류 태그("#minecraft:is_fire" 꼴). 떨어진 아이템과 입은 장비가 그 피해를 받지 않는다. */
+    public static final ItemComponent<String> DAMAGE_RESISTANT = new ItemComponent<>("damage_resistant", String.class);
     public static final ItemComponent<Marker> INTANGIBLE_PROJECTILE = new ItemComponent<>("intangible_projectile", Marker.class);
 
     // ---- 문자열·목록·맵

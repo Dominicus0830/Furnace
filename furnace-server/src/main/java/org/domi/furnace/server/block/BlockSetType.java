@@ -39,7 +39,7 @@ public record BlockSetType(String name, boolean canOpenByHand, boolean canOpenBy
             reg(n, true, true, false, false, "block.iron_door.close", "block.iron_door.open", "block.iron_trapdoor.close", "block.iron_trapdoor.open",
                     "block.stone_pressure_plate.click_off", "block.stone_pressure_plate.click_on", "block.stone_button.click_off", "block.stone_button.click_on");
         }
-        for (String n : new String[] {"oak", "spruce", "birch", "acacia", "jungle", "dark_oak", "mangrove"}) wood(n);
+        for (String n : new String[] {"oak", "spruce", "birch", "acacia", "jungle", "dark_oak", "pale_oak", "mangrove"}) wood(n);
         reg("cherry", true, true, true, true, "block.cherry_wood_door.close", "block.cherry_wood_door.open", "block.cherry_wood_trapdoor.close",
                 "block.cherry_wood_trapdoor.open", "block.cherry_wood_pressure_plate.click_off", "block.cherry_wood_pressure_plate.click_on",
                 "block.cherry_wood_button.click_off", "block.cherry_wood_button.click_on");

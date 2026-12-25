@@ -48,7 +48,7 @@ public final class TestClient implements AutoCloseable {
         c.write(0x07, b -> Types.writeVarInt(b, 0));
         c.await(0x03);
         c.write(0x03, null);
-        c.await(0x2B);
+        c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LOGIN);
         return c;
     }
 

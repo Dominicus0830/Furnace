@@ -19,7 +19,7 @@ public class BrushableBlock extends BaseEntityBlock {
         var p = Blocks.get().params(block);
         this.turnsInto = B.id(p.get("turns_into").getAsString());
         this.brushSound = p.get("brush_sound").getAsString();
-        this.brushCompletedSound = p.get("brush_comleted_sound").getAsString();
+        this.brushCompletedSound = p.get("brush_completed_sound").getAsString();
     }
 
     public int turnsInto() { return turnsInto; }

@@ -51,7 +51,7 @@ public final class ItemUse {
     private static final Map<Integer, Integer> STRIPPABLES = new java.util.HashMap<>();
 
     static {
-        for (String wood : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "cherry", "mangrove"}) {
+        for (String wood : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "pale_oak", "cherry", "mangrove"}) {
             STRIPPABLES.put(B.id(wood + "_wood"), B.id("stripped_" + wood + "_wood"));
             STRIPPABLES.put(B.id(wood + "_log"), B.id("stripped_" + wood + "_log"));
         }

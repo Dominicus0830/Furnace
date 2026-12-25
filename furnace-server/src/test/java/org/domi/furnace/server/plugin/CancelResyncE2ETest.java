@@ -259,7 +259,7 @@ class CancelResyncE2ETest {
     private int count(int windowSlot) { return p.inventory().get(windowSlot).count(); }
 
     private void useItemOn(int hand, int x, int y, int z, int face, int seq) {
-        send(frame(0x38, b -> {
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, hand);
             Types.writeBlockPos(b, x, y, z);
             Types.writeVarInt(b, face);
@@ -270,11 +270,11 @@ class CancelResyncE2ETest {
     }
 
     private void useItem(int hand, int seq) {
-        send(frame(0x39, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, seq); b.writeFloat(p.yaw()); b.writeFloat(p.pitch()); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, seq); b.writeFloat(p.yaw()); b.writeFloat(p.pitch()); }));
     }
 
     private void playerAction(int status, int x, int y, int z, int face, int seq) {
-        send(frame(0x24, b -> { Types.writeVarInt(b, status); Types.writeBlockPos(b, x, y, z); b.writeByte(face); Types.writeVarInt(b, seq); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> { Types.writeVarInt(b, status); Types.writeBlockPos(b, x, y, z); b.writeByte(face); Types.writeVarInt(b, seq); }));
     }
 
     private static final int HOT0 = 36;   // 창 칸 36 = 단축 칸 0 = Inventory 번호 0
@@ -479,7 +479,7 @@ class CancelResyncE2ETest {
         });
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerInteractEntityEvent.class, e -> { log.add(e.target().type()); e.setCancelled(true); });
-        send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
         await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 4), "손 칸 재전송");
         assertEquals(List.of("minecraft:cow"), log);
         assertEquals(4, count(HOT0), "취소하면 밀을 먹이지 않는다");
@@ -506,7 +506,7 @@ class CancelResyncE2ETest {
             r.level().addFreshEntity(c);
             return c;
         });
-        send(frame(0x16, b -> { Types.writeVarInt(b, cow.id()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, cow.id()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
         until(cow::isLeashed, "끈 묶기");
         tick(1);
         assertEquals(1, count(HOT0), "끈이 남는다");
@@ -521,7 +521,7 @@ class CancelResyncE2ETest {
     }
 
     private void interactAt(int eid, float x, float y, float z) {
-        send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 2); b.writeFloat(x); b.writeFloat(y); b.writeFloat(z); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 2); b.writeFloat(x); b.writeFloat(y); b.writeFloat(z); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
     }
 
     /** 열매 따기와 몹 담기는 클라이언트가 먼저 그린다: 막으면 덤불·손 칸·물고기를 다시 보낸다. */
@@ -547,7 +547,7 @@ class CancelResyncE2ETest {
         tick(2);
         drain();
         out.clear();
-        send(frame(0x16, b -> { Types.writeVarInt(b, cod.id()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, cod.id()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
         await(ContainerSetContent.ID, k -> true, "창 재전송");
         await(org.domi.furnace.server.net.protocol.play.AddEntity.ID, k -> Types.readVarInt(k.buf()) == cod.id(), "물고기 재전송");
         assertFalse(cod.isRemoved());
@@ -567,8 +567,8 @@ class CancelResyncE2ETest {
         });
         interactAt(known, 0, 0.5F, 0);
         interactAt(987654, 0, 0.5F, 0);
-        send(frame(0x16, b -> { Types.writeVarInt(b, 987654); Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
-        send(frame(0x16, b -> { Types.writeVarInt(b, 987654); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, 987654); Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, 987654); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
         waitFor(log, 3);
         assertEquals(List.of("987654 false MAIN_HAND 0.5", "987654 false OFF_HAND -", "987654 true MAIN_HAND -"), log);
     }
@@ -687,13 +687,13 @@ class CancelResyncE2ETest {
         List<Boolean> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent.class, e -> { log.add(e.willAttack()); e.setCancelled(stop[0]); });
         float full = cow[0].health();
-        send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
         until(() -> log.size() == 1, "공격 전 이벤트");
         tick(1);
         assertEquals(List.of(true), log);
         assertEquals(full, cow[0].health());
         stop[0] = false;
-        send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 1); b.writeBoolean(false); }));
         until(() -> cow[0].health() < full, "허용하면 다친다");
     }
 
@@ -837,7 +837,7 @@ class CancelResyncE2ETest {
         boolean[] cancel = {true};
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerEditBookEvent.class, e -> { log.add(e.pages().toString()); e.setCancelled(cancel[0]); });
-        Runnable edit = () -> send(frame(0x14, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); Types.writeString(b, "hello"); b.writeBoolean(false); }));
+        Runnable edit = () -> send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_EDIT_BOOK, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); Types.writeString(b, "hello"); b.writeBoolean(false); }));
         edit.run();
         until(() -> !log.isEmpty(), "책 편집 이벤트");
         tick(3);
@@ -884,7 +884,7 @@ class CancelResyncE2ETest {
         on(InventoryClickEvent.class, e -> { log.add(e.slot()); e.setCancelled(true); });
         int state = p.inventoryMenu().getStateId();
         ItemStack stack = inv(HOT0);
-        send(frame(0x0E, b -> {
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);
             Types.writeVarInt(b, state);
             b.writeShort(HOT0);
@@ -904,7 +904,7 @@ class CancelResyncE2ETest {
     void itemHeldCancelResendsSelectedSlot() throws Exception {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerItemHeldEvent.class, e -> { log.add(e.previousSlot() + ">" + e.newSlot()); e.setCancelled(true); });
-        send(frame(0x2F, b -> b.writeShort(3)));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(3)));
         await(SetHeldSlot.ID, k -> k.buf().readByte() == 0, "선택 칸 0 으로 되돌림");
         assertEquals(List.of("0>3"), log);
         assertEquals(0, p.inventory().selected());
@@ -949,7 +949,7 @@ class CancelResyncE2ETest {
         out.clear();
         List<Boolean> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerToggleFlightEvent.class, e -> { log.add(e.isFlying()); e.setCancelled(true); });
-        send(frame(0x23, b -> b.writeByte(0x02)));   // 비행 시작
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ABILITIES, b -> b.writeByte(0x02)));   // 비행 시작
         await(PlayerAbilities.ID, k -> true, "능력 재전송");
         assertEquals(List.of(true), log);
         assertFalse(p.vitals().isFlying(), "취소하면 날지 않는다");
@@ -960,8 +960,8 @@ class CancelResyncE2ETest {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerToggleSneakEvent.class, e -> { log.add("sneak"); e.setCancelled(true); });
         on(PlayerToggleSprintEvent.class, e -> { log.add("sprint"); e.setCancelled(true); });
-        send(frame(0x25, b -> { Types.writeVarInt(b, p.entityId()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));   // PRESS_SHIFT_KEY
-        send(frame(0x25, b -> { Types.writeVarInt(b, p.entityId()); Types.writeVarInt(b, 3); Types.writeVarInt(b, 0); }));   // START_SPRINTING
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, b -> { Types.writeVarInt(b, p.entityId()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));   // PRESS_SHIFT_KEY
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, b -> { Types.writeVarInt(b, p.entityId()); Types.writeVarInt(b, 3); Types.writeVarInt(b, 0); }));   // START_SPRINTING
         until(() -> log.size() == 2, "두 이벤트");
         assertFalse(p.sneaking(), "취소하면 서버는 웅크리지 않은 것으로 둔다");
         assertFalse(p.sprinting());
@@ -973,7 +973,7 @@ class CancelResyncE2ETest {
         double x0 = p.x(), y0 = p.y(), z0 = p.z();
         List<Integer> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerMoveEvent.class, e -> { log.add(1); e.setCancelled(true); });
-        send(frame(0x1A, b -> { b.writeDouble(x0 + 0.4); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(x0 + 0.4); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); }));
         await(SyncPlayerPosition.ID, k -> true, "되돌림 텔레포트");
         tick(3);   // 되돌린 위치는 다음 틱에 반영된다
         assertEquals(List.of(1), log);

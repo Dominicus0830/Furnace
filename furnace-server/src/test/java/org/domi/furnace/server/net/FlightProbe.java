@@ -42,8 +42,8 @@ class FlightProbe {
                             if (t != null) latencies.add(System.nanoTime() - t);
                         }
                         case 0x21 -> { long k = f.readLong(); have.remove(key((int) k, (int) (k >> 32))); have.remove(k); }
-                        case 0x0C -> { batches.incrementAndGet(); c.write(0x08, b -> b.writeFloat(64f)); }
-                        case 0x26 -> { long v = f.readLong(); c.write(0x18, b -> b.writeLong(v)); }
+                        case 0x0C -> { batches.incrementAndGet(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(64f)); }
+                        case 0x26 -> { long v = f.readLong(); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
                         case 0x40 -> {
                             synchronized (lock) {
                                 pos[0] = f.readDouble(); pos[1] = f.readDouble(); pos[2] = f.readDouble();
@@ -73,7 +73,7 @@ class FlightProbe {
             x += diag ? speed / Math.sqrt(2) : speed;
             if (diag) z += speed / Math.sqrt(2);
             final double fx = x, fy = y, fz = z;
-            c.write(0x1A, b -> { b.writeDouble(fx); b.writeDouble(fy); b.writeDouble(fz); b.writeBoolean(false); });
+            c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(fx); b.writeDouble(fy); b.writeDouble(fz); b.writeBoolean(false); });
             int cx = (int) Math.floor(x) >> 4, cz = (int) Math.floor(z) >> 4;
             if (cx != lastCx || cz != lastCz) {
                 long now = System.nanoTime();

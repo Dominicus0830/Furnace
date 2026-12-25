@@ -191,7 +191,7 @@ class A12OpenBookOrderTest {
     }
 
     private void useItemOn(int hand, int x, int y, int z, int face, int seq) {
-        send(frame(0x38, b -> {
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, hand);
             Types.writeBlockPos(b, x, y, z);
             Types.writeVarInt(b, face);
@@ -203,7 +203,7 @@ class A12OpenBookOrderTest {
 
     /** player_action 3(Ctrl+Q 한 칸 통째)·4(Q 하나)·6(손 바꾸기). */
     private void playerAction(int status) {
-        send(frame(0x24, b -> { Types.writeVarInt(b, status); Types.writeBlockPos(b, 0, 0, 0); b.writeByte(0); Types.writeVarInt(b, 0); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> { Types.writeVarInt(b, status); Types.writeBlockPos(b, 0, 0, 0); b.writeByte(0); Types.writeVarInt(b, 0); }));
     }
 
 
@@ -232,7 +232,7 @@ class A12OpenBookOrderTest {
         p.inventory().set(ws, book(false));
         tick(1);
         drain();   // 클라이언트는 풀리지 않은 책을 안다
-        send(frame(0x39, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); b.writeFloat(p.yaw()); b.writeFloat(p.pitch()); }));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); b.writeFloat(p.yaw()); b.writeFloat(p.pitch()); }));
         at(r -> null);   // region 이 use_item 을 처리할 때까지
         at(r -> null);
         var ids = outIds();

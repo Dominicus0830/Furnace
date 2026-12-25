@@ -18,7 +18,7 @@ class JoinStatePacketsTest {
     @Test
     void setTime_twoLongsAndRunning() {
         SetTime p = new SetTime(123L, 456L, true);
-        assertEquals(0x64, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_TIME, p.id());
         ByteBuf b = write(p);
         assertEquals(17, b.readableBytes());
         assertEquals(123L, b.readLong());
@@ -29,7 +29,7 @@ class JoinStatePacketsTest {
     @Test
     void changeDifficulty_byteAndBool() {
         ChangeDifficulty p = new ChangeDifficulty(1, false);
-        assertEquals(0x0B, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHANGE_DIFFICULTY, p.id());
         ByteBuf b = write(p);
         assertEquals(1, b.readUnsignedByte());
         assertFalse(b.readBoolean());
@@ -39,7 +39,7 @@ class JoinStatePacketsTest {
     @Test
     void playerAbilities_creativeFlagsAndSpeeds() {
         PlayerAbilities p = PlayerAbilities.creative();
-        assertEquals(0x38, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_ABILITIES, p.id());
         ByteBuf b = write(p);
         assertEquals(1 | 4 | 8, b.readByte());   // invulnerable | mayfly | instabuild
         assertEquals(0.05f, b.readFloat());
@@ -50,7 +50,7 @@ class JoinStatePacketsTest {
     @Test
     void initializeBorder_layout() {
         InitializeBorder p = InitializeBorder.vanillaDefault();
-        assertEquals(0x25, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER, p.id());
         ByteBuf b = write(p);
         assertEquals(0.0, b.readDouble());
         assertEquals(0.0, b.readDouble());
@@ -79,11 +79,11 @@ class JoinStatePacketsTest {
         assertEquals(20, Types.readVarInt(b));
         assertEquals(5f, b.readFloat());
         assertEquals(0, b.readableBytes());
-        assertEquals(0x5D, new SetHealth(1, 1, 1).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_HEALTH, new SetHealth(1, 1, 1).id());
         ByteBuf e = write(new SetExperience(0.5f, 3, 40));
         assertEquals(0.5f, e.readFloat());
         assertEquals(3, Types.readVarInt(e));
         assertEquals(40, Types.readVarInt(e));
-        assertEquals(0x5C, new SetExperience(0, 0, 0).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_EXPERIENCE, new SetExperience(0, 0, 0).id());
     }
 }

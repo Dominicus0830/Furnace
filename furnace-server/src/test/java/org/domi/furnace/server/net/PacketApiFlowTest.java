@@ -92,15 +92,15 @@ class PacketApiFlowTest {
             if (e.packet().slot() == 7) e.setCancelled(true);
             if (e.packet().slot() == 5) e.setPacket(new ServerboundSetCarriedItemPacket(6));
         });
-        ch.writeInbound(frame(0x2F, b -> b.writeShort(3)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(3)));
         ch.runPendingTasks();
         world.submitAtChunk(p.chunkPos(), r -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);   // 고른 칸은 인벤토리 줄(플레이어 region)에서 바뀐다(A04)
         assertEquals(3, inv.selected());
-        ch.writeInbound(frame(0x2F, b -> b.writeShort(5)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(5)));
         ch.runPendingTasks();
         world.submitAtChunk(p.chunkPos(), r -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);   // 고른 칸은 인벤토리 줄(플레이어 region)에서 바뀐다(A04)
         assertEquals(6, inv.selected(), "리스너가 5 → 6 으로 바꿨다");
-        ch.writeInbound(frame(0x2F, b -> b.writeShort(7)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(7)));
         ch.runPendingTasks();
         world.submitAtChunk(p.chunkPos(), r -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);   // 고른 칸은 인벤토리 줄(플레이어 region)에서 바뀐다(A04)
         assertEquals(6, inv.selected(), "취소된 패킷은 처리하지 않는다");

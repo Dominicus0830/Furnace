@@ -25,7 +25,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     /** 배를 만드는 나무(등록 이름의 앞부분). 엔티티 종류와 아이템 이름이 같다. */
     public enum Type {
         OAK("oak"), SPRUCE("spruce"), BIRCH("birch"), JUNGLE("jungle"), ACACIA("acacia"), CHERRY("cherry"), DARK_OAK("dark_oak"), MANGROVE("mangrove"),
-        BAMBOO("bamboo");
+        BAMBOO("bamboo"), PALE_OAK("pale_oak");
 
         public final String name;
 

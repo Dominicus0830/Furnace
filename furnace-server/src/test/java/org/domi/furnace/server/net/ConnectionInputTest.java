@@ -129,7 +129,7 @@ class ConnectionInputTest {
     }
 
     private static void move(EmbeddedChannel ch, double x, double y, double z) {
-        ch.writeInbound(frame(0x1A, b -> { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeBoolean(true); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeBoolean(true); }));
     }
 
     /** 위치 패킷과 회전 전용 패킷이 region이 drain하기 전에 연달아 오면 서로의 값을 덮어쓰면 안 된다. */
@@ -137,7 +137,7 @@ class ConnectionInputTest {
     void positionThenRotationInSameTick_keepsBoth() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
         move(ch, 10, -60, 3);
-        ch.writeInbound(frame(0x1C, b -> { b.writeFloat(45f); b.writeFloat(10f); b.writeBoolean(true); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, b -> { b.writeFloat(45f); b.writeFloat(10f); b.writeBoolean(true); }));
         p.drainPending();
         assertEquals(10.0, p.x(), "회전 전용 패킷이 대기 중인 새 위치를 옛 위치로 덮어썼다");
         assertEquals(45f, p.yaw());
@@ -146,7 +146,7 @@ class ConnectionInputTest {
     @Test
     void rotationThenPositionInSameTick_keepsBoth() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        ch.writeInbound(frame(0x1C, b -> { b.writeFloat(90f); b.writeFloat(0f); b.writeBoolean(true); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, b -> { b.writeFloat(90f); b.writeFloat(0f); b.writeBoolean(true); }));
         move(ch, 20, -60, 0);
         p.drainPending();
         assertEquals(20.0, p.x());
@@ -156,9 +156,9 @@ class ConnectionInputTest {
     @Test
     void positionRotationPacket_thenRotationOnly_keepsPosition() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        ch.writeInbound(frame(0x1B, b -> { b.writeDouble(7); b.writeDouble(-60); b.writeDouble(7);
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS_ROT, b -> { b.writeDouble(7); b.writeDouble(-60); b.writeDouble(7);
             b.writeFloat(30f); b.writeFloat(5f); b.writeBoolean(true); }));
-        ch.writeInbound(frame(0x1C, b -> { b.writeFloat(60f); b.writeFloat(15f); b.writeBoolean(true); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, b -> { b.writeFloat(60f); b.writeFloat(15f); b.writeBoolean(true); }));
         p.drainPending();
         assertEquals(7.0, p.x());
         assertEquals(7.0, p.z());
@@ -193,7 +193,7 @@ class ConnectionInputTest {
         join(new SpawnPoint(0, -60, 0, 0f));
         move(ch, Double.NaN, -60, 0);
         List<int[]> out = drainOutbound();
-        assertEquals(1, count(out, 0x1D), "Disconnect(play) 가 나간다");
+        assertEquals(1, count(out, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT), "Disconnect(play) 가 나간다");
         assertEquals(0, count(out, SyncPlayerPosition.ID));
         assertFalse(ch.isActive());
     }
@@ -201,27 +201,27 @@ class ConnectionInputTest {
     @Test
     void nonFiniteRotation_disconnects() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        ch.writeInbound(frame(0x1C, b -> { b.writeFloat(Float.POSITIVE_INFINITY); b.writeFloat(0f); b.writeBoolean(true); }));
-        assertEquals(1, count(drainOutbound(), 0x1D));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, b -> { b.writeFloat(Float.POSITIVE_INFINITY); b.writeFloat(0f); b.writeBoolean(true); }));
+        assertEquals(1, count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT));
         assertFalse(ch.isActive());
     }
 
-    /** move_player_status_only(0x1D): 위치·회전은 그대로, 땅 위 여부만 바뀐다. */
+    /** move_player_status_only(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT): 위치·회전은 그대로, 땅 위 여부만 바뀐다. */
     @Test
     void statusOnlyPacket_updatesOnGroundOnly() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
         move(ch, 3, -60, 3);
-        ch.writeInbound(frame(0x1C, b -> { b.writeFloat(40f); b.writeFloat(5f); b.writeBoolean(true); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, b -> { b.writeFloat(40f); b.writeFloat(5f); b.writeBoolean(true); }));
         p.drainPending();
         assertTrue(p.onGround());
-        ch.writeInbound(frame(0x1D, b -> b.writeBoolean(false)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY, b -> b.writeBoolean(false)));
         p.drainPending();
         assertFalse(p.onGround());
         assertEquals(3.0, p.x());
         assertEquals(3.0, p.z());
         assertEquals(40f, p.yaw());
         assertEquals(5f, p.pitch());
-        ch.writeInbound(frame(0x1D, b -> b.writeBoolean(true)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY, b -> b.writeBoolean(true)));
         p.drainPending();
         assertTrue(p.onGround());
     }
@@ -230,7 +230,7 @@ class ConnectionInputTest {
     @Test
     void correctionTeleport_carriesLastAcceptedRotation_notStaleRegionValue() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        ch.writeInbound(frame(0x1C, b -> { b.writeFloat(45f); b.writeFloat(10f); b.writeBoolean(true); }));   // drain 안 함
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, b -> { b.writeFloat(45f); b.writeFloat(10f); b.writeBoolean(true); }));   // drain 안 함
         move(ch, 5_000_000, -60, 0);                                                                          // 급이동 → 보정
         ch.runPendingTasks();
         float[] rot = null;
@@ -264,7 +264,7 @@ class ConnectionInputTest {
         join(new SpawnPoint(0, -60, 0, 0f));
         ch.advanceTimeBy(1100, java.util.concurrent.TimeUnit.MILLISECONDS);
         ch.runScheduledPendingTasks();
-        assertTrue(count(drainOutbound(), 0x64) >= 1, "1초 뒤 SetTime이 다시 가야 한다");
+        assertTrue(count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_TIME) >= 1, "1초 뒤 SetTime이 다시 가야 한다");
     }
 
     /** 저장된 인벤토리는 서버 메모리에만 두지 말고 접속 때 클라이언트에도 보내야 한다(안 보이는 아이템으로 설치되는 불일치 방지). */
@@ -277,7 +277,7 @@ class ConnectionInputTest {
                 org.domi.furnace.server.net.protocol.login.LoginStart.offlineUuid("Tester"),
                 0, -60, 0, 0f, 0f, true, saved);
         join(new SpawnPoint(0, -60, 0, 0f));
-        assertEquals(1, count(joinOut, 0x13), "container 0 내용이 접속 때 전송돼야 한다");
+        assertEquals(1, count(joinOut, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CONTAINER_SET_CONTENT), "container 0 내용이 접속 때 전송돼야 한다");
         assertEquals(1, count(joinOut, 0x53), "선택 슬롯(Set Held Item)이 전송돼야 한다");
     }
 
@@ -311,16 +311,16 @@ class ConnectionInputTest {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         // 0x32: 돌 65개 — 최대 스택(64)을 넘으면 바닐라처럼 조용히 무시
-        ch.writeInbound(frame(0x32, b -> { b.writeShort(36); Types.writeVarInt(b, 65); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(36); Types.writeVarInt(b, 65); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[36].isEmpty(), "최대 스택을 넘는 개수는 거부돼야 한다");
         // 정상 아이템은 그대로 들어간다
-        ch.writeInbound(frame(0x32, b -> { b.writeShort(38); Types.writeVarInt(b, 3); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(38); Types.writeVarInt(b, 3); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
         if (ch.isActive()) settle();
         assertEquals(3, slotsOf()[38].count());
 
         // 0x0E: 음수 개수(= 비정상 스택)가 든 클릭 보고는 인벤토리에 아무것도 만들지 않는다
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
             b.writeShort(30); writeStrictSlot(b, -1, 1, 0);
@@ -331,7 +331,7 @@ class ConnectionInputTest {
         assertTrue(ch.isActive());
 
         // 알 수 없는 아이템 id 는 바닐라처럼 디코드 실패 → 연결 종료
-        ch.writeInbound(frame(0x32, b -> { b.writeShort(37); Types.writeVarInt(b, 1); Types.writeVarInt(b, 99999); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(37); Types.writeVarInt(b, 1); Types.writeVarInt(b, 99999); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[37].isEmpty(), "알 수 없는 아이템 id는 거부돼야 한다");
         assertFalse(ch.isActive(), "디코드할 수 없는 아이템은 바닐라처럼 연결을 끊는다");
@@ -347,7 +347,7 @@ class ConnectionInputTest {
         var im = p.inventoryMenu();
         int st = im.getStateId();
         // 핫바 0(창 36)의 10개를 집는다: 서버가 재현 → 36 비움, 커서 10. 클라이언트 예측과 같으므로 추가 패킷이 없다.
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, st); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
             b.writeShort(36); writeStrictSlot(b, 0, 0, 0);
@@ -358,7 +358,7 @@ class ConnectionInputTest {
         assertEquals(10, im.getCarried().count());
         drainOutbound();
         // 창 20 에 내려놓기
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(20); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
             b.writeShort(20); writeStrictSlot(b, 10, 1, 0);
@@ -368,7 +368,7 @@ class ConnectionInputTest {
         assertEquals(10, slotsOf()[20].count(), "재배치는 반영");
         assertEquals(0, count(drainOutbound(), ContainerSetSlot.ID), "예측과 같으면 되돌려 보내지 않는다");
         // 거짓 보고: 21 은 빈 칸이고 커서도 비었는데 "21 에 10개가 생겼다"고 보고 → 서버는 아무것도 만들지 않고 그 칸을 바로잡는다
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(21); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
             b.writeShort(21); writeStrictSlot(b, 10, 1, 0);
@@ -387,7 +387,7 @@ class ConnectionInputTest {
                 org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
         slotsOf()[36] = new ItemStack(1, 10, null);
         var im = p.inventoryMenu();
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, (im.getStateId() + 5) & 32767); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
             writeStrictSlot(b, 0, 0, 0);
@@ -405,7 +405,7 @@ class ConnectionInputTest {
                 new org.domi.furnace.server.world.BlockEntityContainer(chest), new int[]{1000, -60, 1000}, null);
         p.setContainerMenu(menu);
         ChunkPos far = ChunkPos.ofBlock(1000, 1000);
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 7); Types.writeVarInt(b, 0); b.writeShort(5); b.writeByte(0);
             Types.writeVarInt(b, 0);          // PICKUP
             Types.writeVarInt(b, 1);
@@ -417,7 +417,7 @@ class ConnectionInputTest {
         long deadline = System.nanoTime() + 5_000_000_000L;
         long closes = 0;
         while (closes == 0 && System.nanoTime() < deadline) {
-            closes = count(drainOutbound(), 0x12);
+            closes = count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CONTAINER_CLOSE);
             if (closes == 0) Thread.sleep(20);
         }
         RegionPos frp = new RegionPos(1000 >> 4, 1000 >> 4);
@@ -437,8 +437,8 @@ class ConnectionInputTest {
         var menu = new org.domi.furnace.server.menu.CrafterMenu(7, p.inventoryMenu().inventoryContainer(),
                 new org.domi.furnace.server.world.BlockEntityContainer(be), new int[]{1, -60, 1}, null);
         p.setContainerMenu(menu);
-        ch.writeInbound(frame(0x10, b -> { Types.writeVarInt(b, 3); Types.writeVarInt(b, 8); b.writeBoolean(false); }));   // 다른 창 번호
-        ch.writeInbound(frame(0x10, b -> { Types.writeVarInt(b, 2); Types.writeVarInt(b, 7); b.writeBoolean(false); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_SLOT_STATE_CHANGED, b -> { Types.writeVarInt(b, 3); Types.writeVarInt(b, 8); b.writeBoolean(false); }));   // 다른 창 번호
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_SLOT_STATE_CHANGED, b -> { Types.writeVarInt(b, 2); Types.writeVarInt(b, 7); b.writeBoolean(false); }));
         long deadline = System.nanoTime() + 5_000_000_000L;
         while (!be.isSlotDisabled(2) && System.nanoTime() < deadline) {
             ch.runPendingTasks();
@@ -446,7 +446,7 @@ class ConnectionInputTest {
         }
         assertTrue(be.isSlotDisabled(2), "제작기 칸 잠금");
         assertFalse(be.isSlotDisabled(3), "창 번호가 다르면 무시");
-        ch.writeInbound(frame(0x10, b -> { Types.writeVarInt(b, 2); Types.writeVarInt(b, 7); b.writeBoolean(true); }));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_SLOT_STATE_CHANGED, b -> { Types.writeVarInt(b, 2); Types.writeVarInt(b, 7); b.writeBoolean(true); }));
         deadline = System.nanoTime() + 5_000_000_000L;
         while (be.isSlotDisabled(2) && System.nanoTime() < deadline) {
             ch.runPendingTasks();
@@ -542,7 +542,7 @@ class ConnectionInputTest {
         join(new SpawnPoint(0, -60, 0, 0f));
         var chest = openRealChest(2, -60, 2);
         List<int[]> opened = drainOutbound();
-        assertEquals(1, count(opened, 0x33), "open_screen 한 번");
+        assertEquals(1, count(opened, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_OPEN_SCREEN), "open_screen 한 번");
         assertEquals(1, count(opened, ContainerSetContent.ID), "첫 container_set_content 한 번");
         var menu = p.containerMenu();
         assertEquals(1, menu.containerId, "첫 창 번호는 1");
@@ -550,7 +550,7 @@ class ConnectionInputTest {
         assertEquals(5, menu.getSlot(0).getItem().count());
 
         // 상자 칸 0 의 돌 5개를 집는다 (클라이언트 예측: 칸 비움 + 커서 5)
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(0); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
             b.writeShort(0); writeStrictSlot(b, 0, 0, 0);
@@ -561,7 +561,7 @@ class ConnectionInputTest {
         assertEquals(0, count(drainOutbound(), ContainerSetSlot.ID), "예측과 같으면 추가 패킷이 없다");
 
         // 플레이어 인벤토리 첫 칸(메뉴 27 = Inventory 9)에 놓는다
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
             b.writeShort(27); writeStrictSlot(b, 5, 1, 0);
@@ -571,7 +571,7 @@ class ConnectionInputTest {
         assertTrue(menu.getCarried().isEmpty());
 
         // shift-클릭으로 상자로 되돌린다
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 2);
             b.writeShort(27); writeStrictSlot(b, 0, 0, 0);
@@ -582,7 +582,7 @@ class ConnectionInputTest {
         await("상자로 되돌림", () -> chest.items[0].count() == 5 && slotsOf()[9].isEmpty());
 
         // 닫기: 클라이언트가 보낸 container_close — 서버는 인벤토리 창으로 돌아가고 닫힘 패킷은 보내지 않는다
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, 1)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, 1)));
         await("창 닫힘", () -> !p.hasOpenContainer());
         assertEquals(0, count(drainOutbound(), ContainerClose.ID));
     }
@@ -599,7 +599,7 @@ class ConnectionInputTest {
         await("창 닫힘", () -> !p.hasOpenContainer());
         assertEquals(1, count(drainOutbound(), ContainerClose.ID), "열어 둔 사람에게 강제 container_close");
         // 늦게 도착한 클릭(닫기 전 창 번호)은 무시된다
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, 0); b.writeShort(0); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
             writeStrictSlot(b, 5, 1, 0);
@@ -623,7 +623,7 @@ class ConnectionInputTest {
         m.invoke(handler, 2, -60, 2, false, null);
         awaitOpen("제작대 창 열림", 2, 2);
         List<int[]> opened = drainOutbound();
-        assertEquals(1, count(opened, 0x33), "open_screen 한 번");
+        assertEquals(1, count(opened, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_OPEN_SCREEN), "open_screen 한 번");
         assertEquals(1, count(opened, ContainerSetContent.ID));
         assertTrue(p.containerMenu() instanceof org.domi.furnace.server.menu.CraftingMenu);
         assertEquals(46, p.containerMenu().slots.size());
@@ -666,7 +666,7 @@ class ConnectionInputTest {
         assertEquals("minecraft:generic_9x3", menu.menuType());
         assertEquals(63, menu.slots.size());
         assertEquals(7, menu.getSlot(3).getItem().count());
-        assertEquals(1, count(drainOutbound(), 0x33));
+        assertEquals(1, count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_OPEN_SCREEN));
         assertNotNull(barrel);
     }
 
@@ -703,7 +703,7 @@ class ConnectionInputTest {
         var menu = p.containerMenu();
         assertEquals("minecraft:stonecutter", menu.menuType());
         assertEquals(38, menu.slots.size());
-        assertEquals(1, count(drainOutbound(), 0x14), "고른 레시피 번호(-1) 데이터가 초기 동기에 실린다");
+        assertEquals(1, count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CONTAINER_SET_DATA), "고른 레시피 번호(-1) 데이터가 초기 동기에 실린다");
     }
 
     @Test
@@ -721,7 +721,7 @@ class ConnectionInputTest {
         var menu = (org.domi.furnace.server.menu.AnvilMenu) p.containerMenu();
         menu.getSlot(0).set(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_sword"), 1));
         drainOutbound();
-        ch.writeInbound(frame(0x2A, b -> Types.writeString(b, "Foo")));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RENAME_ITEM, b -> Types.writeString(b, "Foo")));
         await("이름 바뀜", () -> !menu.getSlot(2).getItem().isEmpty());
         assertEquals(1, menu.cost());
     }
@@ -733,7 +733,7 @@ class ConnectionInputTest {
         var menu = p.containerMenu();
         assertEquals("minecraft:furnace", menu.menuType());
         assertEquals(39, menu.slots.size());
-        assertEquals(4, count(drainOutbound(), 0x14));
+        assertEquals(4, count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CONTAINER_SET_DATA));
     }
 
     @Test
@@ -743,7 +743,7 @@ class ConnectionInputTest {
         var menu = p.containerMenu();
         assertEquals("minecraft:brewing_stand", menu.menuType());
         assertEquals(41, menu.slots.size());
-        assertEquals(2, count(drainOutbound(), 0x14));
+        assertEquals(2, count(drainOutbound(), org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CONTAINER_SET_DATA));
     }
 
     @Test
@@ -752,7 +752,7 @@ class ConnectionInputTest {
         org.junit.jupiter.api.Assumptions.assumeTrue(p.stats() != null, "아이템 레지스트리가 없으면 통계가 붙지 않는다");
         p.awardStat("minecraft:crafted:minecraft:stick", 4);
         drainOutbound();
-        ch.writeInbound(frame(0x09, b -> Types.writeVarInt(b, 1)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> Types.writeVarInt(b, 1)));
         assertEquals(1, count(drainOutbound(), 0x04));
     }
 
@@ -777,7 +777,7 @@ class ConnectionInputTest {
         openBlock(2, -60, 2, "minecraft:hopper", Map.of("facing", "down", "enabled", "true"), null);
         assertEquals("minecraft:hopper", p.containerMenu().menuType());
         assertEquals(41, p.containerMenu().slots.size());
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, p.containerMenu().containerId)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, p.containerMenu().containerId)));
         await("깔때기 창 닫힘", () -> !p.hasOpenContainer());
         openBlock(3, -60, 2, "minecraft:dispenser", Map.of("facing", "north", "triggered", "false"), null);
         assertEquals("minecraft:generic_3x3", p.containerMenu().menuType());
@@ -813,7 +813,7 @@ class ConnectionInputTest {
         assertEquals(5, menu.getSlot(0).getItem().count(), "첫째 = 오른쪽 상자");
         assertEquals(4, menu.getSlot(27).getItem().count(), "둘째 = 왼쪽 상자");
         // 왼쪽 상자 칸(메뉴 27)의 것을 집는다
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
             b.writeShort(27); writeStrictSlot(b, 0, 0, 0);
@@ -835,7 +835,7 @@ class ConnectionInputTest {
         sched.region(chestRp).execute(() -> world.regionAt(chestRp).tick()).get();   // 블록 이벤트는 틱에서 방송된다(테스트 월드는 자동 틱이 없다)
         List<int[]> out = drainOutbound();
         assertTrue(count(out, org.domi.furnace.server.net.protocol.play.BlockEventPacket.ID) >= 1, "뚜껑 block_event 가 나가야 한다");
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, p.containerMenu().containerId)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, p.containerMenu().containerId)));
         await("상자 창 닫힘", () -> !p.hasOpenContainer());
         await("상자 여는 수 0", () -> chest.openCount == 0);
 
@@ -847,7 +847,7 @@ class ConnectionInputTest {
             return reg.canonicalKeyOf(openState[0]).contains("open=true");
         });
         assertEquals(1, barrel.openCount);
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, p.containerMenu().containerId)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, p.containerMenu().containerId)));
         await("통 닫힘", () -> {
             sched.region(rp).execute(() -> openState[0] = world.regionAt(rp).level().getBlockState(new org.domi.furnace.server.block.Pos(4, -60, 2))).get();
             return reg.canonicalKeyOf(openState[0]).contains("open=false");
@@ -891,7 +891,7 @@ class ConnectionInputTest {
         slotsOf()[1] = new ItemStack(1, 3, null);     // 제작 격자
         slotsOf()[36] = new ItemStack(2, 4, null);
         var im = p.inventoryMenu();
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
             writeStrictSlot(b, 4, 2, 0);
@@ -909,13 +909,13 @@ class ConnectionInputTest {
         join(new SpawnPoint(0, -60, 0, 0f));
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        ch.writeInbound(frame(0x32, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
             b.writeShort(36); Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 13); Types.writeVarInt(b, 7);   // custom_model_data = 7
         }));
         if (ch.isActive()) settle();
         assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)), slotsOf()[36].patch());
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);   // carried: 컴포넌트 있음
@@ -932,7 +932,7 @@ class ConnectionInputTest {
         var named = new ItemStack(1, 1, org.domi.furnace.server.item.ComponentPatch.of(
                 java.util.Map.of("minecraft:custom_name", "\"" + "x".repeat(40) + "\"")));
         Consumer<ByteBuf> body = b -> { b.writeShort(36); org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, named); };
-        ch.writeInbound(frame(0x32, body));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, body));
         if (ch.isActive()) settle();
         assertTrue(ch.isActive(), "기본은 바닐라와 같아 긴 이름도 받는다");
         assertEquals(1, slotsOf()[36].count());
@@ -941,7 +941,7 @@ class ConnectionInputTest {
         java.util.Properties props = new java.util.Properties();
         props.setProperty("limits.item.display-name", "20");
         login.limits(ConnectionLimits.fromProperties(props, m -> {}));
-        ch.writeInbound(frame(0x32, body));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, body));
         if (ch.isActive()) settle();
         assertFalse(ch.isActive(), "상한(20)을 넘는 이름은 연결을 끊는다");
     }
@@ -950,7 +950,7 @@ class ConnectionInputTest {
     @Test
     void containerClick_hugeChangedCount_isRejected() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        ch.writeInbound(frame(0x0E, b -> {
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1_000_000);
         }));
@@ -966,7 +966,7 @@ class ConnectionInputTest {
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
         second.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
         List<int[]> out = drainOutbound();
-        assertEquals(1, count(out, 0x1D), "기존 세션에 Disconnect(0x1D)가 가야 한다");
+        assertEquals(1, count(out, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT), "기존 세션에 Disconnect(0x1D)가 가야 한다");
         assertFalse(ch.isActive(), "기존 세션은 끊겨야 한다");
         second.close();
     }
@@ -994,11 +994,11 @@ class ConnectionInputTest {
     @Test
     void packetFlood_isKicked_butSmallBurstIsNot() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        for (int i = 0; i < 60; i++) ch.writeInbound(frame(0x2F, b -> b.writeShort(1)));   // Set Held Item 60개
+        for (int i = 0; i < 60; i++) ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));   // Set Held Item 60개
         assertTrue(ch.isActive(), "작은 버스트까지 킥하면 안 된다");
         for (int i = 0; i < 3000; i++) {
             if (!ch.isActive()) break;
-            ch.writeInbound(frame(0x2F, b -> b.writeShort(1)));
+            ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));
         }
         assertFalse(ch.isActive(), "패킷 폭주는 연결을 끊어야 한다");
     }
@@ -1066,9 +1066,9 @@ class ConnectionInputTest {
         int[][] outOfHeight = {{0, 1000, 0}, {0, -1000, 0}};
         int[][] all = java.util.stream.Stream.concat(java.util.Arrays.stream(bad), java.util.Arrays.stream(outOfHeight)).toArray(int[][]::new);
         for (int[] b : all) {
-            ch.writeInbound(frame(0x24, f -> { Types.writeVarInt(f, 0); Types.writeBlockPos(f, b[0], b[1], b[2]);
+            ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, f -> { Types.writeVarInt(f, 0); Types.writeBlockPos(f, b[0], b[1], b[2]);
                 f.writeByte(1); Types.writeVarInt(f, 7); }));                       // 파괴
-            ch.writeInbound(frame(0x38, f -> { Types.writeVarInt(f, 0); Types.writeBlockPos(f, b[0], b[1], b[2]);
+            ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, f -> { Types.writeVarInt(f, 0); Types.writeBlockPos(f, b[0], b[1], b[2]);
                 Types.writeVarInt(f, 1); f.writeFloat(0.5f); f.writeFloat(0.5f); f.writeFloat(0.5f);
                 f.writeBoolean(false); Types.writeVarInt(f, 8); }));                // 설치/상자 열기
         }
@@ -1086,7 +1086,7 @@ class ConnectionInputTest {
     @Test
     void digWithinReachOnLoadedChunk_breaksBlock() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        ch.writeInbound(frame(0x24, f -> { Types.writeVarInt(f, 0); Types.writeBlockPos(f, 1, -61, 1);
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, f -> { Types.writeVarInt(f, 0); Types.writeBlockPos(f, 1, -61, 1);
             f.writeByte(1); Types.writeVarInt(f, 3); }));
         RegionPos r00 = new RegionPos(0, 0);
         int[] state = new int[1];

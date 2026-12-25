@@ -81,7 +81,7 @@ class EnterPlayAsyncLoadTest {
     }
 
     private static ByteBuf clientInfo(int viewDistance, String locale) {
-        return frame(0x0A, b -> {
+        return frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> {
             Types.writeString(b, locale);
             b.writeByte(viewDistance);
             Types.writeVarInt(b, 0); b.writeBoolean(true); b.writeByte(0x7F); Types.writeVarInt(b, 1);

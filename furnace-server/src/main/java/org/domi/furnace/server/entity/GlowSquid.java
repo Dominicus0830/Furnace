@@ -12,6 +12,9 @@ public class GlowSquid extends Squid {
     public GlowSquid(ChunkLevel level, int id) { super(EntityType.GLOW_SQUID, level, id); }
 
     @Override
+    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new GlowSquid(level, level.nextEntityId()); }
+
+    @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_DARK_TICKS_REMAINING, SetEntityData.SERIALIZER_INT, 0);

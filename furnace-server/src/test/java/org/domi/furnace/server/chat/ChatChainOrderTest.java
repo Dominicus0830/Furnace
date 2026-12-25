@@ -51,7 +51,7 @@ class ChatChainOrderTest {
             int port = server.start();
             core.lists().op(GameProfile.offline("Alice"), 4);   // 20개를 몰아 보내도 스팸 킥이 없게(바닐라: op 제외)
             try (TestClient a = TestClient.join(port, "Alice"); TestClient b = TestClient.join(port, "Bob")) {
-                a.await(0x6C, x -> {
+                a.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SYSTEM_CHAT, x -> {
                     byte[] raw = new byte[x.readableBytes()];
                     x.readBytes(raw);
                     String s = new String(raw, StandardCharsets.ISO_8859_1);
@@ -108,11 +108,11 @@ class ChatChainOrderTest {
                         throw new AssertionError("Bob 이 " + sent.size() + "개를 다 받지 못했다. 받은 것: " + got, e);
                     }
                     int id = Types.readVarInt(f);
-                    if (id == 0x39) {
+                    if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT) {
                         SignedChatFlowTest.Chat c = SignedChatFlowTest.readChat(f);
                         got.add(c.content());
                         signed.add(c.signed());
-                    } else if (id == 0x1E) {
+                    } else if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISGUISED_CHAT) {
                         byte[] raw = new byte[f.readableBytes()];
                         f.readBytes(raw);
                         String s = new String(raw, StandardCharsets.ISO_8859_1);

@@ -22,16 +22,16 @@ class ClientboundMiscPacketsTest {
 
     @Test
     void ids_matchPacketsJson() {
-        assertEquals(0x24, new HurtAnimation(1, 0).id());
-        assertEquals(0x67, new SoundEntity(0, null, 0, 1, 1, 1, 0).id());
-        assertEquals(0x3A, new PlayerCombatEnd(1).id());
-        assertEquals(0x3B, new PlayerCombatEnter().id());
-        assertEquals(0x1C, new DeleteChat(0, null).id());
-        assertEquals(0x3F, PlayerLookAt.atPosition(0, 0, 0, 0).id());
-        assertEquals(0x62, new SetSimulationDistance(1).id());
-        assertEquals(0x55, new SetChunkCacheRadius(1).id());
-        assertEquals(0x7B, new ServerLinksPacket(List.of(), true).id());
-        assertEquals(0x10, new ServerLinksPacket(List.of(), false).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_HURT_ANIMATION, new HurtAnimation(1, 0).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SOUND_ENTITY, new SoundEntity(0, null, 0, 1, 1, 1, 0).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_COMBAT_END, new PlayerCombatEnd(1).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_COMBAT_ENTER, new PlayerCombatEnter().id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DELETE_CHAT, new DeleteChat(0, null).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_LOOK_AT, PlayerLookAt.atPosition(0, 0, 0, 0).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_SIMULATION_DISTANCE, new SetSimulationDistance(1).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_CHUNK_CACHE_RADIUS, new SetChunkCacheRadius(1).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SERVER_LINKS, new ServerLinksPacket(List.of(), true).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS, new ServerLinksPacket(List.of(), false).id());
     }
 
     @Test

@@ -12,7 +12,7 @@ class JoinFlowPacketsTest {
     @Test
     void gameEvent_writesByteAndFloat() {
         GameEvent p = new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f);
-        assertEquals(0x22, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_GAME_EVENT, p.id());
         assertEquals(13, GameEvent.START_WAITING_FOR_CHUNKS);
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
@@ -24,7 +24,7 @@ class JoinFlowPacketsTest {
     @Test
     void chunkBatchStart_hasNoBody() {
         ChunkBatchStart p = new ChunkBatchStart();
-        assertEquals(0x0D, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_START, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertFalse(buf.isReadable());
@@ -34,7 +34,7 @@ class JoinFlowPacketsTest {
     @Test
     void chunkBatchFinished_writesBatchSize() {
         ChunkBatchFinished p = new ChunkBatchFinished(121);
-        assertEquals(0x0C, p.id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(121, Types.readVarInt(buf));

@@ -35,6 +35,11 @@ public final class ItemTools {
         return ItemData.vanilla().defaultComponent(itemName(s), name);
     }
 
+    /** 불 피해를 막는 damage_resistant 를 가졌나. TODO(1.21.3 아이템 묶음): 어떤 피해 태그든 보는 ItemStack.canBeHurtBy. */
+    public static boolean fireResistant(ItemStack s) {
+        return component(s, "minecraft:damage_resistant") instanceof Map<?, ?> m && "#minecraft:is_fire".equals(m.get("types"));
+    }
+
     /** 컴포넌트 하나를 (정규화해서) 설정한 새 스택 — 값이 아이템 기본값과 같으면 패치에서 빠진다. value null = 지움. */
     public static ItemStack with(ItemStack s, String component, Object rawValue) {
         java.util.LinkedHashMap<String, Object> raw = new java.util.LinkedHashMap<>();

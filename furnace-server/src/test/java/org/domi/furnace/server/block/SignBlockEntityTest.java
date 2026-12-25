@@ -278,7 +278,7 @@ class SignBlockEntityTest {
         assertEquals(packed, b.readLong());
         assertFalse(b.readBoolean());
         assertEquals(0, b.readableBytes());
-        assertEquals(0x34, new OpenSignEditor(0, 0, 0, true).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_OPEN_SIGN_EDITOR, new OpenSignEditor(0, 0, 0, true).id());
 
         ByteBuf d = Unpooled.buffer();
         NbtCompound t = new NbtCompound();
@@ -289,7 +289,7 @@ class SignBlockEntityTest {
         // pos 0(8바이트) · VarInt 7 · 이름 없는 compound{ byte "is_waxed" 1 } · END
         byte[] expect = {0, 0, 0, 0, 0, 0, 0, 0, 7, 10, 1, 0, 8, 'i', 's', '_', 'w', 'a', 'x', 'e', 'd', 1, 0};
         assertArrayEquals(expect, out);
-        assertEquals(0x07, new BlockEntityDataPacket(0, 0, 0, 7, t).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_BLOCK_ENTITY_DATA, new BlockEntityDataPacket(0, 0, 0, 7, t).id());
     }
 
     @Test
