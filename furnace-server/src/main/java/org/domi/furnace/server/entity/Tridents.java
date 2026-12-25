@@ -75,7 +75,7 @@ public final class Tridents {
             t.shootFromRotation(p.pitch(), p.yaw(), 0.0F, SHOOT_POWER, 1.0F, p.knownMovement(), p.onGround());
             if (p.hasInfiniteMaterials()) t.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
             var launch = level.gameEvents().playerLaunchProjectile(p, original, t);   // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전
-            if (launch.cancelled() || !level.addFreshEntity(t)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
+            if (launch.cancelled() || !t.spawnInto(level, cur)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
                 actor.setItemInHand(hand, original);
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
                 return false;
