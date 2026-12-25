@@ -19,7 +19,7 @@
     {"cmd": "summon minecraft:item 10 -55 0 {Tags:[\"item\"],Item:{id:\"minecraft:diamond\",count:3},Motion:[0.05,0.2,0.0],PickupDelay:32767}"},
     {"cmd": "summon minecraft:arrow 0 -57 4 {Tags:[\"arrow\"],Motion:[1.0,0.2,0.0]}"},
     {"cmd": "summon minecraft:minecart 0 -60 8 {Tags:[\"cart\"],Motion:[0.3,0.0,0.0]}"},
-    {"cmd": "summon minecraft:boat 3 -55 12 {Tags:[\"boat\"]}"},
+    {"cmd": "summon minecraft:oak_boat 3 -55 12 {Tags:[\"boat\"]}"},
     {"cmd": "summon minecraft:falling_block 14 -50 0 {Tags:[\"fall\"],BlockState:{Name:\"minecraft:oak_planks\"},Time:1}"},
     {"step": 1}, {"check": "1틱"},
     {"step": 4}, {"check": "5틱"},

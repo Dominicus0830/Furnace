@@ -59,7 +59,7 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
     @Override
     public void tick() {
         super.tick();
-        if (y() > level.maxBuildHeight() + 30) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD);
+        if (blockPosition().y() >= level.maxBuildHeight() + 30) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD);
     }
 
     @Override protected boolean shouldBurn() { return false; }

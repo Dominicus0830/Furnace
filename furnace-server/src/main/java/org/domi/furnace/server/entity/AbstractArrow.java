@@ -70,6 +70,13 @@ public abstract class AbstractArrow extends Projectile {
         entityData.define(DATA_IN_GROUND, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
+    /** AbstractArrow.onSyncedDataUpdated: 첫 틱 뒤에 박힘 표시가 켜지면 흔들린다(흔들리는 동안은 줍지 못한다). */
+    @Override
+    protected void onSyncedDataUpdated(int index) {
+        super.onSyncedDataUpdated(index);
+        if (index == DATA_IN_GROUND && !firstTick && shakeTime <= 0 && inGround()) shakeTime = 7;
+    }
+
     /**
      * Paper AbstractArrow.setOwner(entity, resetPickup)(javap 확인): 주인을 바꾸고, resetPickup 이면 플레이어 주인이고 줍기가 DISALLOWED 일 때만 ALLOWED 로
      * 바꾼다(그 밖에는 그대로). resetPickup 이 거짓이면 줍기 규칙을 건드리지 않는다.
