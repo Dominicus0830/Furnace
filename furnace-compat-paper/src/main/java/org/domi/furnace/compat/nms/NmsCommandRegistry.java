@@ -22,9 +22,9 @@ public final class NmsCommandRegistry {
     private static final String[] COMMON = {"AdvancementCommands", "AttributeCommand+", "ExecuteCommand+", "BossBarCommands+", "ClearInventoryCommands+",
             "CloneCommands+", "DamageCommand+", "data.DataCommands", "DataPackCommand", "DebugCommand", "DefaultGameModeCommands", "DifficultyCommand",
             "EffectCommands+", "EmoteCommands", "EnchantCommand+", "ExperienceCommand", "FillCommand+", "FillBiomeCommand+", "ForceLoadCommand",
-            "FunctionCommand", "GameModeCommand", "GameRuleCommand", "GiveCommand+", "HelpCommand", "ItemCommands+", "KickCommand", "KillCommand",
+            "FunctionCommand", "GameModeCommand", "GameRuleCommand+", "GiveCommand+", "HelpCommand", "ItemCommands+", "KickCommand", "KillCommand",
             "ListPlayersCommand", "LocateCommand+", "LootCommand+", "MsgCommand", "ParticleCommand+", "PlaceCommand", "PlaySoundCommand", "RandomCommand",
-            "ReloadCommand", "RecipeCommand", "ReturnCommand", "RideCommand", "SayCommand", "ScheduleCommand", "ScoreboardCommand+", "SeedCommand",
+            "ReloadCommand", "RecipeCommand", "ReturnCommand", "RideCommand", "RotateCommand", "SayCommand", "ScheduleCommand", "ScoreboardCommand+", "SeedCommand",
             "SetBlockCommand+", "SetSpawnCommand", "SetWorldSpawnCommand", "SpectateCommand", "SpreadPlayersCommand", "StopSoundCommand",
             "SummonCommand+", "TagCommand", "TeamCommand+", "TeamMsgCommand", "TeleportCommand", "TellRawCommand+", "TickCommand", "TimeCommand",
             "TitleCommand+", "TriggerCommand", "WeatherCommand", "WorldBorderCommand"};

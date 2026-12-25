@@ -107,13 +107,13 @@ public final class ShimBlockEntityStateProbe {
         check(out, "furnace check exists", true, NmsBlockEntityMisc.furnaceCheck(f) != null);
         check(out, "furnace ints", "0 0 0 0", ints(f));
         check(out, "furnace slots", "3 true", slots(f, "getItems"));
-        check(out, "furnace used", 0, ((java.util.Map<?, ?>) call(f, "getRecipesUsed")).size());
+        check(out, "furnace used", 0, NmsRecipesUsed.of(f).size());
         check(out, "furnace fresh save", nbt("{BurnTime:0s,CookTime:0s,CookTimeTotal:0s,Items:[],RecipesUsed:{}}"), serverSave(f, level));
         String cooked = "{BurnTime:100s,CookTime:30s,CookTimeTotal:200s,Items:[{Slot:0b,count:3,id:\"minecraft:sand\"}],"
                 + "\"Paper.CookSpeedMultiplier\":2.0d,RecipesUsed:{\"minecraft:glass\":2}}";
         f.loadWithComponents(nbt(cooked), level.registryAccess());
         check(out, "furnace loaded ints", "100 0 30 200", ints(f));
-        check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(ResourceLocation.parse("minecraft:glass")));
+        check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, ResourceLocation.parse("minecraft:glass"))));
         check(out, "furnace loaded save", nbt(cooked), serverSave(f, level));
         check(out, "furnace keeps recipe type", blasting, NmsBlockEntityMisc.furnaceRecipes(f));
 
@@ -160,7 +160,7 @@ public final class ShimBlockEntityStateProbe {
                 {Material.CHEST, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}]}"},
                 {Material.CHEST, "{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:55L}"},
                 {Material.CHEST, "{lock:{items:\"minecraft:tripwire_hook\",count:{min:2},components:{\"minecraft:custom_name\":'\"Key\"'}}}"},
-                {Material.BEACON, "{lock:{items:\"#minecraft:swords\"}}"},
+                {Material.BEACON, "{lock:{items:\"minecraft:diamond_sword\"}}"},
                 {Material.BARREL, "{Items:[{Slot:0b,id:\"minecraft:apple\",count:3}]}"},
                 {Material.HOPPER, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}],TransferCooldown:5}"},
                 {Material.SUSPICIOUS_SAND, "{item:" + stack + "}"},

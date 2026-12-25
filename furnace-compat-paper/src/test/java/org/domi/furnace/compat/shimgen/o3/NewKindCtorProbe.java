@@ -32,7 +32,7 @@ public final class NewKindCtorProbe {
         Class<?> itemProps = Class.forName("net.minecraft.world.item.Item$Properties", true, l);
         Class<?> blockProps = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour$Properties", true, l);
         Object blocksStone = Class.forName("net.minecraft.world.level.block.Blocks", true, l).getField("STONE").get(null);
-        Object iron = Class.forName("net.minecraft.world.item.Tiers", true, l).getField("IRON").get(null);
+        Object iron = Class.forName("net.minecraft.world.item.ToolMaterial", true, l).getField("IRON").get(null);
 
         // Paper: Item(Properties) 은 맨 처음 얼린 ITEM 레지스트리에서 던진다 — 속성이 null 이어도 같다
         expectFrozen(out, "Item(null)", () -> item.getConstructor(itemProps).newInstance((Object) null));
@@ -47,8 +47,8 @@ public final class NewKindCtorProbe {
         }
         if (props != null) {
             Object p = props;
-            Class<?> tier = Class.forName("net.minecraft.world.item.Tier", true, l);
-            expectFrozen(out, "SwordItem(IRON, props)", () -> ctor(l, "net.minecraft.world.item.SwordItem", tier, itemProps).newInstance(iron, p));
+            Class<?> material = Class.forName("net.minecraft.world.item.ToolMaterial", true, l);
+            expectFrozen(out, "SwordItem(IRON, props)", () -> ctor(l, "net.minecraft.world.item.SwordItem", material, float.class, float.class, itemProps).newInstance(iron, 3.0F, -2.4F, p));
         }
         // 블록도 같은 길(손 Block(Properties) 는 속성 null 이면 Paper 처럼 먼저 NPE — BlockBehaviour 생성자가 속성을 읽는다)
         Object bp = blockProps.getMethod("of").invoke(null);

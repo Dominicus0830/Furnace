@@ -177,18 +177,16 @@ public final class ShimRegionStorageProbe {
         Path region = tmp.resolve("own").resolve("region");
         ChunkPos pos = new ChunkPos(40, -7), none = new ChunkPos(900, 900);
         ChunkStorage cs = new ChunkStorage(info, region, net.minecraft.util.datafix.DataFixers.getDataFixer(), false);
-        CompletableFuture<Void> w = call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, tag(pos, "own"));
+        CompletableFuture<Void> w = call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, java.util.function.Supplier.class}, pos, (java.util.function.Supplier<CompoundTag>) () -> tag(pos, "own"));
         w.get(60, TimeUnit.SECONDS);
         CompletableFuture<Optional<CompoundTag>> r = call(cs, ChunkStorage.class, "read", new Class<?>[] {ChunkPos.class}, pos);
         check("own chunk storage", "own", mark(r.get(60, TimeUnit.SECONDS).orElse(null)));
         r = call(cs, ChunkStorage.class, "read", new Class<?>[] {ChunkPos.class}, none);
         check("own chunk storage, missing", true, r.get(60, TimeUnit.SECONDS).isEmpty());
-        try {
-            call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, tag(none, "wrong"));
-            OUT.add("mismatched coordinates were stored");
-        } catch (IllegalArgumentException expected) {
-            // Paper: 좌표가 다른 청크 NBT 는 거절
-        }
+        // Paper: 좌표가 다른 청크 NBT 는 거절 — 1.21.3 은 던지지 않고 실패한 future 를 준다
+        CompletableFuture<Void> wrong = call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, java.util.function.Supplier.class}, pos,
+                (java.util.function.Supplier<CompoundTag>) () -> tag(none, "wrong"));
+        check("mismatched coordinates", IllegalArgumentException.class, wrong.isCompletedExceptionally() ? wrong.exceptionNow().getClass() : null);
         check("storage info", info, call(cs, ChunkStorage.class, "storageInfo", new Class<?>[0]));
         call(cs, ChunkStorage.class, "flushWorker", new Class<?>[0]);
         check("own file", true, Files.isRegularFile(region.resolve("r.1.-1.mca")));

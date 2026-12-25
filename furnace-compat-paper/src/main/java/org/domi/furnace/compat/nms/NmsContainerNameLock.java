@@ -17,7 +17,6 @@ public final class NmsContainerNameLock {
     private NmsContainerNameLock() {}
 
     private static final String LOCK = "ContainerBlockEntity#lock";
-    private static final String LOCK_TAG = "lock";
     private static final String NAME = "ContainerBlockEntity#customName";
 
     private static boolean inWorld(BlockEntity be) { return be.furnaceViewChunk() != null; }

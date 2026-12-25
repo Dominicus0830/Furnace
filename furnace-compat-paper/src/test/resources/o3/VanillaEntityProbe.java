@@ -23,7 +23,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -315,7 +314,6 @@ public final class VanillaEntityProbe {
         put(u, level, Level.class, "random", RandomSource.create(0L));
         put(u, level, Level.class, "threadSafeRandom", RandomSource.createThreadSafe());
         put(u, level, Level.class, "registryAccess", access);
-        put(u, level, Level.class, "profiler", (java.util.function.Supplier<?>) () -> InactiveProfiler.INSTANCE);
         put(u, level, Level.class, "damageSources", new DamageSources(access));
         put(u, level, Level.class, "levelData", java.lang.reflect.Proxy.newProxyInstance(VanillaEntityProbe.class.getClassLoader(),
                 new Class<?>[] {net.minecraft.world.level.storage.WritableLevelData.class}, (proxy, m, a) -> zero(m.getReturnType())));

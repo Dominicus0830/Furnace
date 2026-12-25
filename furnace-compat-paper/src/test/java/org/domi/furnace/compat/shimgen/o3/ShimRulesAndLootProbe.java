@@ -69,7 +69,7 @@ public final class ShimRulesAndLootProbe {
         GameRules live = level.getGameRules();
         check(out, "one rule set per level", true, live == level.getGameRules());
         live.getRule(GameRules.RULE_KEEPINVENTORY).set(true, level);
-        GameRules copy = (GameRules) call(live, "copy");
+        GameRules copy = (GameRules) call(live, "copy", LOOSE);
         live.getRule(GameRules.RULE_KEEPINVENTORY).set(false, level);
         check(out, "world rule", false, level.getWorld().getGameRuleValue(org.bukkit.GameRule.KEEP_INVENTORY));
         check(out, "copy keeps its value", true, copy.getBoolean(GameRules.RULE_KEEPINVENTORY));
@@ -80,7 +80,7 @@ public final class ShimRulesAndLootProbe {
         check(out, "saved rules", 51, tag.getAllKeys().size());
         check(out, "saved value", "7", tag.getString("randomTickSpeed"));
         Object saved = Class.forName("com.mojang.serialization.Dynamic").getConstructor(DynamicOps.class, Object.class).newInstance(ops("net.minecraft.nbt.NbtOps"), tag);
-        GameRules read = GameRules.class.getConstructor(Class.forName("com.mojang.serialization.DynamicLike")).newInstance(saved);
+        GameRules read = GameRules.class.getConstructor(net.minecraft.world.flag.FeatureFlagSet.class, Class.forName("com.mojang.serialization.DynamicLike")).newInstance(LOOSE, saved);
         check(out, "read back", "7 true", read.getInt(GameRules.RULE_RANDOMTICKING) + " " + read.getBoolean(GameRules.RULE_KEEPINVENTORY));
 
         call(live, "assignFrom", copy, level);

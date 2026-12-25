@@ -847,7 +847,6 @@ public final class NmsEntityFields {
         return rows;
     }
 
-    /** {@code EnderDragon.positions}: 지난 64틱의 (yRot, y) — 서버 배열 그 자체. */
     /** 바닐라 {@code MinecartFurnace.push}: 서버 xPush·zPush(y 는 늘 0). */
     public static net.minecraft.world.phys.Vec3 minecartFurnacePush(net.minecraft.world.entity.vehicle.MinecartFurnace self) {
         return new net.minecraft.world.phys.Vec3((Double) named(self, "MinecartFurnace#xPush"), 0.0, (Double) named(self, "MinecartFurnace#zPush"));

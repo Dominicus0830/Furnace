@@ -89,11 +89,11 @@ public final class ShimVehicleHorseProbe {
         check(out, what + " max stack applies", 16, inv.getItem(3).getAmount());
         // 표: 값만 다룬다 — 칸은 건드리지 않는다
         Object table = org.bukkit.craftbukkit.CraftLootTable.bukkitToMinecraft(org.bukkit.loot.LootTables.SIMPLE_DUNGEON.getLootTable());
-        call(e, "setLootTable", table);
-        check(out, what + " loot table", table, call(e, "getLootTable"));
+        call(e, "setContainerLootTable", table);
+        check(out, what + " loot table", table, call(e, "getContainerLootTable"));
         check(out, what + " raw list keeps the items", 1, ((ItemStack) list.get(1)).getCount());
-        call(e, "setLootTable", new Object[] {null});
-        check(out, what + " loot table cleared", null, call(e, "getLootTable"));
+        call(e, "setContainerLootTable", new Object[] {null});
+        check(out, what + " loot table cleared", null, call(e, "getContainerLootTable"));
         check(out, what + " no viewers", 0, ((List<?>) call(e, "getViewers")).size());
         call(e, "clearItemStacks");
         check(out, what + " cleared", true, inv.isEmpty());

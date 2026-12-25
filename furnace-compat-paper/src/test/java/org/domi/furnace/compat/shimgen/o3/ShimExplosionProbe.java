@@ -73,13 +73,14 @@ public final class ShimExplosionProbe {
         check("distanceToSqr", at.distanceSquared(new Location(world, 1, 2, 3)), net.minecraft.world.entity.Entity.class.getMethod("distanceToSqr", double.class, double.class, double.class)
                 .invoke(((org.bukkit.craftbukkit.entity.CraftEntity) cow).getHandle(), 1.0, 2.0, 3.0));
         ServerLevel level = world.getHandle();
-        var constructor = Explosion.class.getConstructor(net.minecraft.world.level.Level.class, net.minecraft.world.entity.Entity.class, double.class, double.class, double.class,
-                float.class, boolean.class, Explosion.BlockInteraction.class);
-        Explosion e = constructor.newInstance(level, null, 8.5, y + 1.5, 8.5, 3.0F, false, Explosion.BlockInteraction.DESTROY);
-        Explosion.class.getMethod("explode").invoke(e);
-        check("nothing is broken before finalize", Material.DIRT, world.getBlockAt(7, y, 8).getType());
+        // 1.21.3: 서버 폭발은 ServerExplosion 이고 explode 하나가 다치게 하기와 부수기를 다 한다
+        Class<?> type = Class.forName("net.minecraft.world.level.ServerExplosion");
+        var constructor = type.getConstructor(ServerLevel.class, net.minecraft.world.entity.Entity.class, net.minecraft.world.damagesource.DamageSource.class,
+                net.minecraft.world.level.ExplosionDamageCalculator.class, net.minecraft.world.phys.Vec3.class, float.class, boolean.class, Explosion.BlockInteraction.class);
+        Object e = constructor.newInstance(level, null, null, null, new net.minecraft.world.phys.Vec3(8.5, y + 1.5, 8.5), 3.0F, false, Explosion.BlockInteraction.DESTROY);
+        check("nothing is broken by the constructor", Material.DIRT, world.getBlockAt(7, y, 8).getType());
+        type.getMethod("explode").invoke(e);
         check("the cow is hurt", true, cow.getHealth() < health || cow.isDead());
-        Explosion.class.getMethod("finalizeExplosion", boolean.class).invoke(e, false);
         check("dirt is broken", Material.AIR, world.getBlockAt(7, y, 8).getType());
         check("obsidian stands", Material.OBSIDIAN, world.getBlockAt(8, y, 8).getType());
     }

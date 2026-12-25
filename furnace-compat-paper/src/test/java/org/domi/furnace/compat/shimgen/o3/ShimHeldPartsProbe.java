@@ -279,11 +279,10 @@ public final class ShimHeldPartsProbe {
 
     private static void madeByPlugins(List<String> out, ServerPlayer sp) {
         on(() -> {
-            var hook = (net.minecraft.world.entity.projectile.FishingHook) construct(net.minecraft.world.entity.projectile.FishingHook.class, sp, level, 3, 200);
+            var hook = (net.minecraft.world.entity.projectile.FishingHook) construct(net.minecraft.world.entity.projectile.FishingHook.class, sp, level, 3, 200, new ItemStack(Items.FISHING_ROD));
             check(out, "luck", 3, get(hook, "FishingHook$luck"));
             check(out, "lure speed", 200, get(hook, "FishingHook$lureSpeed"));
             check(out, "owner", sp, call(hook, "getOwner"));
-            check(out, "hooks are never culled", true, get(hook, "Entity$noCulling"));
             var speed = hook.getDeltaMovement();
             check(out, "thrown", true, speed.lengthSqr() > 0.01);
             check(out, "hook added", true, level.addFreshEntity(hook));
@@ -344,7 +343,6 @@ public final class ShimHeldPartsProbe {
         set(cow, "Entity$preserveMotion", true);
         cow.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         check(out, "kept on request", new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0), cow.getDeltaMovement());
-        check(out, "cows are culled", false, get(cow, "Entity$noCulling"));
-        check(out, "an empty display is not culled", true, get(make(EntityType.TEXT_DISPLAY, 0.5, 0.5), "Entity$noCulling"));
+        check(out, "an empty display is not culled", true, get(make(EntityType.TEXT_DISPLAY, 0.5, 0.5), "Display$noCulling"));
     }
 }

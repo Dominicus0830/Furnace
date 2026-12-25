@@ -5618,6 +5618,7 @@ F	net/minecraft/world/level/block/entity/JukeboxBlockEntity	jukeboxSongPlayer	Ln
 C	net/minecraft/world/level/block/entity/LecternBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/MenuProvider	-	-	paper-server-1.21.3
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	book	Lnet/minecraft/world/item/ItemStack;	0	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	bookAccess	Lnet/minecraft/world/Container;	17	-
+F	net/minecraft/world/level/block/entity/LecternBlockEntity	commandSource	Lnet/minecraft/commands/CommandSource;	18	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	dataAccess	Lnet/minecraft/world/inventory/ContainerData;	18	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	page	I	0	-
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	pageCount	I	2	-
@@ -5664,6 +5665,7 @@ F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	O
 F	net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus	OPENING	Lnet/minecraft/world/level/block/entity/ShulkerBoxBlockEntity$AnimationStatus;	16409	-
 C	net/minecraft/world/level/block/entity/SignBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.21.3
 F	net/minecraft/world/level/block/entity/SignBlockEntity	backText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
+F	net/minecraft/world/level/block/entity/SignBlockEntity	commandSource	Lnet/minecraft/commands/CommandSource;	18	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	frontText	Lnet/minecraft/world/level/block/entity/SignText;	2	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	isWaxed	Z	2	-
 F	net/minecraft/world/level/block/entity/SignBlockEntity	playerWhoMayEdit	Ljava/util/UUID;	1	-
