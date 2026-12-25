@@ -1,0 +1,39 @@
+{
+  "about": "던진 것·쏜 것의 날기·박힘·튕김: 화살·삼지창·눈덩이·물약·폭죽·돌풍구·화염구·셜커 탄환·진주",
+  "watch": [[-20, -63, -20, 40, -20, 40]],
+  "setup": [
+    "fill 12 -60 -10 12 -50 30 minecraft:stone",
+    "fill 0 -60 20 4 -60 24 minecraft:water",
+    "setblock 12 -58 4 minecraft:target",
+    "setblock 11 -58 8 minecraft:cobweb",
+    "fill 6 -60 26 8 -58 28 minecraft:honey_block"
+  ],
+  "steps": [
+    {"cmd": "summon minecraft:arrow 0 -57 0 {Motion:[1.5,0.1,0.0]}"},
+    {"cmd": "summon minecraft:arrow 0 -57.6 4.5 {Motion:[2.0,0.0,0.0],crit:1b}"},
+    {"cmd": "summon minecraft:arrow 0 -57.5 8.5 {Motion:[2.0,0.0,0.0]}"},
+    {"cmd": "summon minecraft:spectral_arrow 2 -50 22 {Motion:[0.0,-0.5,0.0]}"},
+    {"cmd": "summon minecraft:trident 0 -57 2 {Motion:[1.0,0.3,0.0]}"},
+    {"cmd": "summon minecraft:snowball 0 -57 6 {Motion:[0.8,0.2,0.0]}"},
+    {"cmd": "summon minecraft:ender_pearl 0 -57 10 {Motion:[0.8,0.2,0.0]}"},
+    {"cmd": "summon minecraft:experience_bottle 0 -40 12 {Motion:[0.2,0.2,0.0]}"},
+    {"cmd": "summon minecraft:potion 0 -57 14 {Motion:[0.6,0.2,0.0],Item:{id:\"minecraft:lingering_potion\",count:1,components:{\"minecraft:potion_contents\":{potion:\"minecraft:swiftness\"}}}}"},
+    {"cmd": "summon minecraft:firework_rocket 0 -57 16 {Motion:[0.0,0.05,0.0],LifeTime:12}"},
+    {"cmd": "summon minecraft:firework_rocket 0 -57 18 {ShotAtAngle:1b,Motion:[0.8,0.0,0.0],LifeTime:40,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":{flight_duration:1b,explosions:[{shape:\"small_ball\",colors:[I;1]}]}}}}"},
+    {"cmd": "summon minecraft:small_fireball 0 -57 -4 {Motion:[0.3,0.0,0.0],acceleration_power:0.1d}"},
+    {"cmd": "summon minecraft:fireball 0 -55 -8 {Motion:[0.3,0.0,0.0],acceleration_power:0.1d,ExplosionPower:1b}"},
+    {"cmd": "summon minecraft:wind_charge 0 -57 -2 {Motion:[0.7,0.0,0.0]}"},
+    {"cmd": "summon minecraft:shulker_bullet 0 -57 -6 {Motion:[0.2,0.1,0.0]}"},
+    {"cmd": "summon minecraft:llama_spit 0 -57 -9 {Motion:[0.5,0.2,0.0]}"},
+    {"cmd": "summon minecraft:arrow 7.5 -50 27.5 {Motion:[0.0,-1.0,0.0]}"},
+    {"cmd": "summon minecraft:armor_stand 8 -60 30 {Tags:[\"mark\"]}"},
+    {"cmd": "summon minecraft:arrow 2 -59 30 {Motion:[1.0,0.0,0.0]}"},
+    {"step": 1}, {"check": "1틱"},
+    {"step": 4}, {"check": "5틱"},
+    {"step": 10}, {"check": "15틱"},
+    {"cmd": "setblock 12 -57 0 minecraft:air"},
+    {"cmd": "setblock 12 -58 0 minecraft:air"},
+    {"step": 15}, {"check": "30틱"},
+    {"step": 40}, {"check": "70틱"}
+  ]
+}
