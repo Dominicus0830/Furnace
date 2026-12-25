@@ -36,6 +36,8 @@ public class Squid extends AgeableWaterCreature {
     /** 몸통 앞뒤 기울기(도). 바닐라 서버도 계산한다 — 먹물이 나가는 방향에 쓴다. */
     private float xBodyRot, xBodyRotO;
     private double tx, ty, tz;
+    /** 바닐라 1.21.3 에는 선언만 남은 필드(항상 0). 플러그인이 NMS 로 읽고 쓴다. */
+    private float speed;
 
     public Squid(ChunkLevel level, int id) { this(EntityType.SQUID, level, id); }
 
