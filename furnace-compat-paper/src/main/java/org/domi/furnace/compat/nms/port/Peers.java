@@ -227,6 +227,12 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "not a block pos: " + typeOf(p));
     }
 
+    /** 엔티티 줄의 ServerLevel 칸: 그 엔티티의 레벨만 받는다(다른 월드를 넘기는 부름은 뜻이 없어 거절). child 줄은 받는 쪽이 엔티티가 아니라 확인하지 않는다. */
+    public static void ownLevel(Object self, Object level, String what) {
+        if (level == null) throw new NullPointerException(what + ": level is null");
+        if (self instanceof net.minecraft.world.entity.Entity e && e.level() != level) throw new UnsupportedNmsCall(what, "the level must be the entity's own level");
+    }
+
     /**
      * level(P1): 월드 자신의 ServerLevel 만 — 그 월드 손잡이를 넘기면 서버가 그 칸의 주인 region 레벨을 쓴다.
      * 플러그인이 상속해 만든 레벨(FAWE 레벨 프록시 등)은 읽기를 재정의하므로 서버 월드로 바꾸면 결과가 Paper 와 달라진다 —
@@ -257,6 +263,14 @@ public final class Peers {
         if (d instanceof net.minecraft.core.Direction x) return x.ordinal();
         if (d == null) return -1;
         throw new UnsupportedNmsCall(what, "not a Direction: " + typeOf(d));
+    }
+
+    /** 레드스톤 방향(Orientation) 인자: 번호 + 1, 없으면 0. */
+    public static int orientation(Object o, String what) {
+        if (o == null || o instanceof net.minecraft.world.level.redstone.Orientation) {
+            return org.domi.furnace.compat.nms.NmsNeighborUpdater.code((net.minecraft.world.level.redstone.Orientation) o);
+        }
+        throw new UnsupportedNmsCall(what, "not an Orientation: " + typeOf(o));
     }
 
     /** dir 반환: 서수 → Direction(−1 은 null). */

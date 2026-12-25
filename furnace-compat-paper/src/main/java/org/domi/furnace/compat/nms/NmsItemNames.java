@@ -7,7 +7,7 @@ import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.nbt.Snbt;
 
 /**
- * 바닐라 {@code Item#getName(ItemStack)} 을 재정의한 아이템(1.21.3: PotionItem·TippedArrowItem·ShieldItem·CompassItem·PlayerHeadItem)의 이름.
+ * 바닐라 {@code Item#getName(ItemStack)} 을 재정의한 아이템(1.21.3: PotionItem·TippedArrowItem·ShieldItem·CompassItem·PlayerHeadItem·AirItem)의 이름.
  * 스택의 컴포넌트를 SNBT 로 읽는다 — 컴포넌트 값 클래스는 전체 껍데기에만 있는 것이 있다.
  */
 public final class NmsItemNames {
@@ -33,6 +33,7 @@ public final class NmsItemNames {
                 String name = v instanceof String s ? s : v instanceof NbtCompound c && c.contains("name") ? c.getString("name") : null;
                 yield name == null ? null : Component.translatable(base + ".named", name);
             }
+            case "minecraft:air" -> item.getName();   // AirItem: 빈 스택은 컴포넌트가 없어도 종류의 이름
             default -> null;
         };
     }

@@ -506,7 +506,7 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse = entity.AbstractHor
 class net.minecraft.world.entity.monster.Strider = entity.Strider kind=entity
   getControllingPassenger()Lnet/minecraft/world/entity/LivingEntity; -> getControllingPassenger check=entity
 class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity
-# TODO(1.21.3 shim)   isAlliedTo(Lnet/minecraft/world/entity/Entity;)Z -> isAlliedTo check=entity
+  considersEntityAsAlly(Lnet/minecraft/world/entity/Entity;)Z -> considersEntityAsAlly check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   getDismountLocationForPassenger(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/Vec3; -> getDismountLocationForPassenger check=entity players
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
@@ -525,7 +525,7 @@ class net.minecraft.world.entity.monster.warden.Warden = entity.Warden kind=enti
   increaseAngerAt(Lnet/minecraft/world/entity/Entity;)V -> increaseAngerAt check=entity
   clearAnger(Lnet/minecraft/world/entity/Entity;)V -> clearAnger check=entity
 class net.minecraft.world.entity.monster.ZombifiedPiglin = entity.ZombifiedPiglin kind=entity
-# TODO(1.21.3 shim)   isPreventingPlayerRest(Lnet/minecraft/world/entity/player/Player;)Z -> isPreventingPlayerRest check=entity
+  isPreventingPlayerRest(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/player/Player;)Z -> isPreventingPlayerRest check=entity
 class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
   getPlayerReputation(Lnet/minecraft/world/entity/player/Player;)I -> getPlayerReputation check=entity
 class net.minecraft.world.entity.TamableAnimal = entity.TamableAnimal kind=entity

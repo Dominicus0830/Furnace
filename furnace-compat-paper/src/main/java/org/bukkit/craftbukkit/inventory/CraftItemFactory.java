@@ -123,9 +123,8 @@ public final class CraftItemFactory implements ItemFactory {
     /** Paper: 서버 언어(en_us)로 편 번역 키(Language.getOrDefault(Item.getDescriptionId(stack))) — 붙인 이름은 보지 않는다. */
     @Override
     public String getI18NDisplayName(ItemStack item) {
-        String key = org.domi.furnace.compat.paper.ItemTranslationKeys.of(item.asFurnace());
-        String s = org.domi.furnace.api.text.Translators.translate(key, org.domi.furnace.api.text.Translators.SERVER_LOCALE);
-        return s != null ? s : key;
+        var nms = CraftItemStack.asNMSCopy(item);
+        return nms.getItem().getName(nms).getString();
     }
 
     /** Paper: show_item 호버(종류 키·개수·컴포넌트 패치)를 op 로 고친 것. */

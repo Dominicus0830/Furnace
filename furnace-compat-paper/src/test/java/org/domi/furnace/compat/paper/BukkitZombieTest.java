@@ -96,7 +96,7 @@ class BukkitZombieTest {
                 assertTrue(drowned.shouldBurnInDay(), "드라운드는 바닐라도 낮에 탄다");
                 assertTrue(drowned.supportsBreakingDoors());
                 drowned.setCanBreakDoors(true);
-                assertFalse(drowned.canBreakDoors(), "문 부수기를 지원하지 않는 종류");
+                assertTrue(drowned.canBreakDoors(), "1.21.2~: 모든 좀비 갈래가 문을 부순다");
 
                 ZombieVillager zv = spawn(world, pos, 6, EntityType.ZOMBIE_VILLAGER);
                 assertTrue(zv.isVillager());

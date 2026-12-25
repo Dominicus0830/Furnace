@@ -10,9 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * 레지스트리(Mojang 이름 shim, N0). 1.21.3 부터 레지스트리가 곧 조회기({@link HolderLookup.RegistryLookup})다 — {@code get} 은 손잡이, {@code getValue} 는 값을 준다.
  * 읽기·조회 표면과, 바닐라 부트스트랩 자리의 등록({@code register*}, 12-05 레지스트리 연결)을 둔다.
+ * 바닐라의 {@code Keyable}(DataFixerUpper)은 붙이지 않는다 — 그 라이브러리를 쓰는 플러그인이 없으면 서버가 싣지 않아 레지스트리를 쓰는 클래스가 모두 못 올라간다.
  * 예외 문구 {@code Missing key in …: …} 는 바닐라 {@code jz} 와 같다.
  */
-public interface Registry<T> extends com.mojang.serialization.Keyable, HolderLookup.RegistryLookup<T>, IdMap<T> {
+public interface Registry<T> extends HolderLookup.RegistryLookup<T>, IdMap<T> {
 
     /**
      * 바닐라 등록. 바닐라 클래스 초기화·레지스트리 부트스트랩에서 오면 shim 레지스트리에 잇고(서버 값이 있으면 그 값), 그 밖은 바닐라처럼
@@ -43,7 +44,6 @@ public interface Registry<T> extends com.mojang.serialization.Keyable, HolderLoo
     @Override
     ResourceKey<? extends Registry<T>> key();
 
-    @Override
     default <U> Stream<U> keys(com.mojang.serialization.DynamicOps<U> ops) { return keySet().stream().map(l -> ops.createString(l.toString())); }
 
     ResourceLocation getKey(T value);

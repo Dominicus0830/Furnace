@@ -724,12 +724,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return missing;
     }
 
-    /** 이웃 갱신의 방향: 0 이면 없음, 아니면 번호 + 1. */
-    private static org.domi.furnace.server.block.Orientation orientation(int code) {
-        if (code < 0 || code > 48) throw new IllegalArgumentException("unknown orientation " + code);
-        return code == 0 ? null : org.domi.furnace.server.block.Orientation.fromIndex(code - 1);
-    }
-
     @Override
     public int blockEffectNow(org.domi.furnace.api.world.World world, int kind, int x, int y, int z, int a, int b, int c, long other) {
         if (kind < 0 || kind >= EFFECT_NAMES.length) throw new IllegalArgumentException("unknown block effect " + kind);
@@ -789,13 +783,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EFFECT_OUTPUT_SIGNAL -> lv.updateNeighbourForOutputSignal(p, org.domi.furnace.server.block.B.block(a));
             case EFFECT_POI -> lv.poiManager().onBlockStateChange(p, a, b);
             case EFFECT_ON_PLACE -> beh.onPlace(a, lv, p, b, c != 0);
-            case EFFECT_NEIGHBOR_CHANGED -> beh.neighborChanged(a, lv, p, org.domi.furnace.server.block.B.block(b), orientation(c >> 1), (c & 1) != 0);
+            case EFFECT_NEIGHBOR_CHANGED -> beh.neighborChanged(a, lv, p, org.domi.furnace.server.block.B.block(b), org.domi.furnace.server.port.PortKinds.orientation(c >> 1), (c & 1) != 0);
             case EFFECT_UPDATER_NEIGHBORS -> {
                 if (b < -1 || b > 5) throw new IllegalArgumentException("unknown direction " + b);
-                lv.updateNeighborsAtExceptFromFacing(p, org.domi.furnace.server.block.B.block(a), b, orientation(c));
+                lv.updateNeighborsAtExceptFromFacing(p, org.domi.furnace.server.block.B.block(a), b, org.domi.furnace.server.port.PortKinds.orientation(c));
             }
-            case EFFECT_UPDATER_NEIGHBOR -> lv.neighborChanged(p, org.domi.furnace.server.block.B.block(a), orientation(c));
-            case EFFECT_UPDATER_NEIGHBOR_STATE -> lv.neighborChanged(a, p, org.domi.furnace.server.block.B.block(b), orientation(c >> 1), (c & 1) != 0);
+            case EFFECT_UPDATER_NEIGHBOR -> lv.neighborChanged(p, org.domi.furnace.server.block.B.block(a), org.domi.furnace.server.port.PortKinds.orientation(c));
+            case EFFECT_UPDATER_NEIGHBOR_STATE -> lv.neighborChanged(a, p, org.domi.furnace.server.block.B.block(b), org.domi.furnace.server.port.PortKinds.orientation(c >> 1), (c & 1) != 0);
             case EFFECT_UPDATER_SHAPE -> {
                 int dir = Math.floorMod(c, 8);
                 if (dir > 5) throw new IllegalArgumentException("unknown direction " + dir);
