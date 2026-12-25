@@ -2,6 +2,7 @@
 // 그래야 다시 읽은 뒤 정말 새 클래스가 돌고 옛 클래스로더가 풀리는지 볼 수 있다.
 package org.domi.furnace.server.plugin;
 
+import org.domi.furnace.api.plugin.PluginJarLoader;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -234,7 +235,7 @@ class HotReloadTest {
         assertTrue(TestPlugins.LOG.contains("hot:enable:v1"));
         ClassLoader oldLoader = before.getClass().getClassLoader();
         assertNotEquals(PluginHost.class.getClassLoader(), oldLoader, "플러그인 클래스는 jar 에서 읽혀야 한다");
-        Path oldShadow = ((PluginManagerImpl.PluginClassLoader) oldLoader).shadow();
+        Path oldShadow = ((PluginJarLoader) oldLoader).shadow();
         assertTrue(Files.exists(oldShadow), "개발 모드는 jar 사본을 읽는다");
 
         hotJar("v2");   // 켜져 있는 동안 원본 jar 를 덮어쓴다
@@ -259,7 +260,7 @@ class HotReloadTest {
         assertFalse(TestPlugins.LOG.contains("hot:cmd:v1"));
         // 옛 클래스로더는 닫히고 사본은 지워진다
         assertFalse(Files.exists(oldShadow));
-        assertNull(((PluginManagerImpl.PluginClassLoader) oldLoader).findResource("hot/a/Api.class"), "닫힌 로더");
+        assertNull(((PluginJarLoader) oldLoader).findResource("hot/a/Api.class"), "닫힌 로더");
     }
 
     @Test

@@ -65,7 +65,7 @@ public final class InternalsImpl implements Internals {
         ClassLoader cl = WALKER.walk(s -> s.filter(f -> !f.getClassName().startsWith("org.domi.furnace.server.")
                         && !f.getClassName().startsWith("org.domi.furnace.api."))
                 .findFirst().map(f -> f.getDeclaringClass().getClassLoader())
-                .filter(l -> l instanceof PluginManagerImpl.PluginClassLoader).orElse(null));
+                .filter(l -> l instanceof org.domi.furnace.api.plugin.PluginJarLoader).orElse(null));
         if (cl == null) return;
         String name = host.pluginsImpl().pluginNameOf(cl);
         if (name != null && users.add(name)) {
