@@ -26,7 +26,6 @@ public final class FeatureFlags {
         redstoneExperiments = enabled.contains(REDSTONE_EXPERIMENTS);
     }
 
-    public static final String REDSTONE_EXPERIMENTS = "minecraft:redstone_experiments";
     private static volatile boolean redstoneExperiments;
 
     /** 레드스톤 실험 기능이 켜졌는가 — 이웃 갱신마다 물으므로 따로 들고 있다. */
