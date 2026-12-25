@@ -20,7 +20,7 @@ public final class ScratchWorldSource implements WorldSource {
         if (base instanceof NoiseWorldSource n) {
             ChunkColumn col = n.generateWithFeatures(chunkX, chunkZ);
             // 노이즈 생성기만 청크 생성 때 동물을 놓는다(NoiseBasedChunkGenerator.spawnOriginalMobs — AnvilWorldSource 와 같다)
-            if (n.spawnsOriginalMobs(chunkX, chunkZ)) col.freshlyGenerated(true);
+            if (n.spawnsOriginalMobs(chunkX, chunkZ)) col.spawnsOriginalMobs(n.spawnRandom(chunkX, chunkZ));
             return col;
         }
         return base.generate(chunkX, chunkZ);

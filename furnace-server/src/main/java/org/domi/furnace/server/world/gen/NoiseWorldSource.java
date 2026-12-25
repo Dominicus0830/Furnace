@@ -963,6 +963,11 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         return asked && !isFlat();
     }
 
+    /** 동물을 놓는 단계의 레벨 난수(바닐라는 단계마다 WorldGenRegion 을 새로 만들어 같은 자리에서 다시 시작한다). 장식기가 없으면 null. */
+    public org.domi.furnace.server.block.RandomSource spawnRandom(int chunkX, int chunkZ) {
+        return featurePlacer == null ? null : org.domi.furnace.server.world.gen.structure.StructureMobs.randomOf(featurePlacer.regionRandom(chunkX, chunkZ));
+    }
+
     private Generated generateWithBiomes(int chunkX, int chunkZ, org.domi.furnace.server.world.gen.structure.Beardifier beard) {
         if (flatLayers != null) return generateFlat(chunkX, chunkZ);
         ReplacedGenerator o = override;

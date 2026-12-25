@@ -22,6 +22,16 @@ public final class FeatureFlags {
     /** 이 서버 월드에 켜진 기능 플래그(데이터 팩 구성이 정해질 때마다 DataPackManager 가 건다). */
     public static void install(Set<String> flags) { enabled = Set.copyOf(flags); }
 
+    /** 바닐라 FeatureElement.isEnabled: 1.21.1 에서 바닐라가 아닌 기능이 필요한 아이템은 꾸러미 하나다. */
+    public static boolean elementEnabled(String id) { return isEnabled(BUNDLE) || !id.equals("minecraft:bundle"); }
+
+    /** 바닐라 ItemStack.isItemEnabled(빈 칸은 켜짐). */
+    public static boolean stackEnabled(org.domi.furnace.server.entity.ItemStack s) {
+        if (s.isEmpty() || !org.domi.furnace.server.item.ItemContext.installed()) return true;
+        String name = org.domi.furnace.server.item.ItemContext.name("minecraft:item", s.itemId());
+        return name == null || elementEnabled(name);
+    }
+
     /** 아이템·기능이 켜져 있는가(ItemStack.isItemEnabled / Level.enabledFeatures().contains). 바닐라 플래그는 늘 켜져 있다. */
     public static boolean isEnabled(String flag) { return VANILLA.equals(flag) || enabled.contains(flag); }
 

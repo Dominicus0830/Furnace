@@ -124,6 +124,7 @@ public class Sheep extends Animal {
                 PlayerActor actor = new PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
                 org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, 1);
                 if (actor.handChanged(hand)) inv.set(ws, actor.itemInHand(hand));
+                p.swing(hand, true);   // SUCCESS
                 return true;
             }
             return false;
