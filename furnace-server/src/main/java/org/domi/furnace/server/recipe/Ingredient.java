@@ -3,7 +3,6 @@ package org.domi.furnace.server.recipe;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Arrays;
@@ -81,28 +80,28 @@ public final class Ingredient {
         return s;
     }
 
-    /** JSON: {"item": …} · {"tag": …} · 그 배열. allowEmpty 가 아니면 빈 배열은 오류. */
+    /** JSON: "아이템" · "#태그" · 아이템 이름 배열. allowEmpty 가 아니면 빈 배열은 오류. */
     static Ingredient parse(JsonElement e, RecipeContext ctx, boolean allowEmpty) {
-        List<Value> vs = new ArrayList<>();
         if (e.isJsonArray()) {
             JsonArray a = e.getAsJsonArray();
             if (a.isEmpty() && !allowEmpty) throw new IllegalArgumentException("Item array cannot be empty, at least one item must be defined");
-            for (JsonElement x : a) vs.add(value(x.getAsJsonObject(), ctx));
-        } else {
-            vs.add(value(e.getAsJsonObject(), ctx));
+            List<Value> vs = new ArrayList<>();
+            for (JsonElement x : a) vs.add(item(string(x), ctx));
+            return new Ingredient(List.copyOf(vs));
         }
-        return new Ingredient(List.copyOf(vs));
+        String s = string(e);
+        return new Ingredient(List.of(s.startsWith("#") ? new Value(true, ResourceId.parse(s.substring(1))) : item(s, ctx)));
     }
 
-    private static Value value(JsonObject o, RecipeContext ctx) {
-        boolean hasItem = o.has("item"), hasTag = o.has("tag");
-        if (hasItem == hasTag) throw new IllegalArgumentException("Ingredient needs exactly one of item or tag: " + o);
-        if (hasItem) {
-            ResourceId id = ResourceId.parse(o.get("item").getAsString());
-            if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
-            return new Value(false, id);
-        }
-        return new Value(true, ResourceId.parse(o.get("tag").getAsString()));
+    private static String string(JsonElement e) {
+        if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString()) throw new IllegalArgumentException("Not a string: " + e);
+        return e.getAsString();
+    }
+
+    private static Value item(String name, RecipeContext ctx) {
+        ResourceId id = ResourceId.parse(name);
+        if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
+        return new Value(false, id);
     }
 
     /** 펼친 아이템 숫자 id(바닐라 Ingredient.getItems — distinct 는 ItemStack 동일성이라 중복은 남는다). */
