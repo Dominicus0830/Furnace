@@ -1,9 +1,8 @@
-// 레시피(바닐라 Recipe 의 23개 직렬화기). 네트워크 인코딩은 바닐라 각 Serializer.STREAM_CODEC 순서 그대로.
+// 레시피(바닐라 Recipe 의 22개 직렬화기). 클라이언트에는 본문이 아니라 표시 정보(recipe.display)만 간다.
 package org.domi.furnace.server.recipe;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.data.ResourceId;
-import org.domi.furnace.server.net.io.Types;
 
 @VanillaPort({
         "net.minecraft.world.item.crafting.Recipe",
@@ -21,6 +19,7 @@ import org.domi.furnace.server.net.io.Types;
         "net.minecraft.world.item.crafting.ShapelessRecipe",
         "net.minecraft.world.item.crafting.AbstractCookingRecipe",
         "net.minecraft.world.item.crafting.SingleItemRecipe",
+        "net.minecraft.world.item.crafting.TransmuteRecipe",
         "net.minecraft.world.item.crafting.SmithingTransformRecipe",
         "net.minecraft.world.item.crafting.SmithingTrimRecipe",
         "net.minecraft.world.item.crafting.CustomRecipe"})
@@ -28,9 +27,6 @@ public sealed interface Recipe {
 
     /** 직렬화기 이름(minecraft:crafting_shaped …). */
     String type();
-
-    /** 직렬화기별 본문(바닐라 STREAM_CODEC). */
-    void encode(ByteBuf buf, RecipeContext ctx);
 
     /** 제작대 레시피인가(minecraft:crafting_*). */
     default boolean isCrafting() { return false; }
@@ -80,31 +76,10 @@ public sealed interface Recipe {
             return new Result(id, count, patch);
         }
 
-        void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeVarInt(buf, count);
-            Types.writeVarInt(buf, ctx.itemId(item));
-            patch.write(buf);
-        }
-
         /** 결과 스택(새로 만든 것). */
         public org.domi.furnace.server.entity.ItemStack stack(RecipeContext ctx) {
             return new org.domi.furnace.server.entity.ItemStack(ctx.itemId(item), count, patch);
         }
-    }
-
-    /** ItemStack.STREAM_CODEC(컴포넌트 없음): 수량, 아이템 id, 추가/제거 컴포넌트 수(0, 0). */
-    static void writeStack(ByteBuf buf, int itemId, int count) {
-        Types.writeVarInt(buf, count);
-        Types.writeVarInt(buf, itemId);
-        Types.writeVarInt(buf, 0);
-        Types.writeVarInt(buf, 0);
-    }
-
-    /** Ingredient.CONTENTS_STREAM_CODEC — 펼친 아이템 스택 목록(각 수량 1). */
-    static void writeIngredient(ByteBuf buf, Ingredient ing, RecipeContext ctx) {
-        int[] ids = ing.itemIds(ctx);
-        Types.writeVarInt(buf, ids.length);
-        for (int id : ids) writeStack(buf, id, 1);
     }
 
     enum CraftingCategory { BUILDING, REDSTONE, EQUIPMENT, MISC }
@@ -152,16 +127,6 @@ public sealed interface Recipe {
         }
 
         @Override public org.domi.furnace.server.entity.ItemStack assemble(CraftingInput input, RecipeContext ctx) { return result.stack(ctx); }
-
-        public void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeString(buf, group);
-            Types.writeVarInt(buf, category.ordinal());
-            Types.writeVarInt(buf, width);
-            Types.writeVarInt(buf, height);
-            for (Ingredient i : ingredients) writeIngredient(buf, i, ctx);
-            result.encode(buf, ctx);
-            buf.writeBoolean(showNotification);
-        }
 
         static Shaped parse(JsonObject o, RecipeContext ctx) {
             Map<Character, Ingredient> key = new HashMap<>();
@@ -267,20 +232,9 @@ public sealed interface Recipe {
 
         @Override public org.domi.furnace.server.entity.ItemStack assemble(CraftingInput input, RecipeContext ctx) { return result.stack(ctx); }
 
-        public void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeString(buf, group);
-            Types.writeVarInt(buf, category.ordinal());
-            Types.writeVarInt(buf, ingredients.size());
-            for (Ingredient i : ingredients) writeIngredient(buf, i, ctx);
-            result.encode(buf, ctx);
-        }
-
         static Shapeless parse(JsonObject o, RecipeContext ctx) {
             List<Ingredient> ings = new ArrayList<>();
-            for (JsonElement e : o.getAsJsonArray("ingredients")) {
-                Ingredient i = Ingredient.parse(e, ctx, true);
-                if (!i.isEmpty()) ings.add(i);   // 바닐라: 빈 재료는 거른다
-            }
+            for (JsonElement e : o.getAsJsonArray("ingredients")) ings.add(Ingredient.parse(e, ctx, false));
             if (ings.isEmpty()) throw new IllegalArgumentException("No ingredients for shapeless recipe");
             if (ings.size() > 9) throw new IllegalArgumentException("Too many ingredients for shapeless recipe");
             return new Shapeless(Recipe.readGroup(o), Recipe.readCategory(o, CraftingCategory.class, CraftingCategory.MISC),
@@ -290,8 +244,6 @@ public sealed interface Recipe {
 
     /** 특수 제작(갑옷 염색·지도 복제 …)과 장식 단지 — 카테고리만 실린다. */
     record Special(String type, CraftingCategory category) implements Recipe {
-        public void encode(ByteBuf buf, RecipeContext ctx) { Types.writeVarInt(buf, category.ordinal()); }
-
         @Override public boolean isCrafting() { return type.startsWith("minecraft:crafting_"); }
 
         @Override public boolean isSpecial() { return true; }
@@ -306,19 +258,49 @@ public sealed interface Recipe {
         }
     }
 
+    /** 바닐라 TransmuteRecipe(꾸러미·셜커 상자 염색): 입력 아이템의 종류만 바꾸고 컴포넌트는 그대로 둔다. */
+    record Transmute(String group, CraftingCategory category, Ingredient input, Ingredient material, ResourceId result) implements Recipe {
+        public String type() { return "minecraft:crafting_transmute"; }
+
+        @Override public java.util.List<Ingredient> placementIngredients() { return java.util.List.of(input, material); }
+
+        @Override public boolean isCrafting() { return true; }
+
+        @Override public boolean matches(CraftingInput in, RecipeContext ctx) {
+            if (in.ingredientCount() != 2) return false;
+            int resultId = ctx.itemId(result);
+            boolean foundInput = false, foundMaterial = false;
+            for (org.domi.furnace.server.entity.ItemStack s : in.items()) {
+                if (s.isEmpty()) continue;
+                if (!foundInput && input.test(s, ctx) && s.itemId() != resultId) foundInput = true;
+                else {
+                    if (foundMaterial || !material.test(s, ctx)) return false;
+                    foundMaterial = true;
+                }
+            }
+            return foundInput && foundMaterial;
+        }
+
+        @Override public org.domi.furnace.server.entity.ItemStack assemble(CraftingInput in, RecipeContext ctx) {
+            int resultId = ctx.itemId(result);
+            org.domi.furnace.server.entity.ItemStack from = org.domi.furnace.server.entity.ItemStack.EMPTY;
+            for (org.domi.furnace.server.entity.ItemStack s : in.items()) if (!s.isEmpty() && input.test(s, ctx) && s.itemId() != resultId) from = s;
+            if (from.isEmpty()) return from;
+            return new org.domi.furnace.server.entity.ItemStack(resultId, 1, from.patch().normalizedFor(result.toString()));
+        }
+
+        static Transmute parse(JsonObject o, RecipeContext ctx) {
+            ResourceId result = ResourceId.parse(o.get("result").getAsString());
+            if (ctx.itemId(result) == null) throw new IllegalArgumentException("Unknown item: " + result);
+            return new Transmute(Recipe.readGroup(o), Recipe.readCategory(o, CraftingCategory.class, CraftingCategory.MISC),
+                Ingredient.parse(o.get("input"), ctx, false), Ingredient.parse(o.get("material"), ctx, false), result);
+        }
+    }
+
     // ------------------------------------------------------------------ 화로류
 
     record Cooking(String type, String group, CookingCategory category, Ingredient ingredient, Result result, float experience,
                    int cookingTime) implements Recipe {
-        public void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeString(buf, group);
-            Types.writeVarInt(buf, category.ordinal());
-            writeIngredient(buf, ingredient, ctx);
-            result.encode(buf, ctx);
-            buf.writeFloat(experience);
-            Types.writeVarInt(buf, cookingTime);
-        }
-
         static Cooking parse(String type, JsonObject o, RecipeContext ctx, int defaultTime) {
             return new Cooking(type, Recipe.readGroup(o), Recipe.readCategory(o, CookingCategory.class, CookingCategory.MISC),
                 Ingredient.parse(o.get("ingredient"), ctx, false), Result.parse(o.getAsJsonObject("result"), ctx),
@@ -329,12 +311,6 @@ public sealed interface Recipe {
 
     record Stonecutting(String group, Ingredient ingredient, Result result) implements Recipe {
         public String type() { return "minecraft:stonecutting"; }
-
-        public void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeString(buf, group);
-            writeIngredient(buf, ingredient, ctx);
-            result.encode(buf, ctx);
-        }
     }
 
     // ------------------------------------------------------------------ 대장장이 작업대
@@ -355,9 +331,6 @@ public sealed interface Recipe {
             return isTemplate(t, ctx) && isBase(b, ctx) && isAddition(a, ctx);
         }
 
-        /** 바닐라 getResultItem(정렬 키로 쓰인다). */
-        ResourceId sortItem();
-
         org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
                 org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims);
     }
@@ -370,30 +343,19 @@ public sealed interface Recipe {
     record SmithingTransform(Ingredient template, Ingredient base, Ingredient addition, Result result) implements Smithing {
         public String type() { return "minecraft:smithing_transform"; }
 
-        public ResourceId sortItem() { return result.item(); }
-
-        /** 바닐라 SmithingTransformRecipe.assemble: 결과에 밑감의 컴포넌트 패치를 덮어 씌운다. */
+        /** 바닐라 SmithingTransformRecipe.assemble: 밑감의 컴포넌트를 옮긴 뒤 결과의 패치를 덮어 씌운다. */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
                 org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims) {
             var r = result.stack(ctx);
-            java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(r.patch().entries());
-            merged.putAll(b.patch().entries());
+            java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(b.patch().entries());
+            merged.putAll(r.patch().entries());
             return new org.domi.furnace.server.entity.ItemStack(r.itemId(), r.count(),
                     org.domi.furnace.server.item.ComponentPatch.ofNormalized(merged).normalizedFor(result.item().toString()));
-        }
-
-        public void encode(ByteBuf buf, RecipeContext ctx) {
-            writeIngredient(buf, template, ctx);
-            writeIngredient(buf, base, ctx);
-            writeIngredient(buf, addition, ctx);
-            result.encode(buf, ctx);
         }
     }
 
     record SmithingTrim(Ingredient template, Ingredient base, Ingredient addition) implements Smithing {
         public String type() { return "minecraft:smithing_trim"; }
-
-        public ResourceId sortItem() { return ResourceId.parse("minecraft:iron_chestplate"); }
 
         /** 바닐라 SmithingTrimRecipe.assemble: 재료·거푸집에 맞는 장식을 붙인다(같은 장식이 이미 있으면 결과 없음). */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
@@ -415,12 +377,11 @@ public sealed interface Recipe {
             if (!show) trim.put("show_in_tooltip", false);
             return org.domi.furnace.server.item.ItemTools.with(b.withCount(1), "minecraft:trim", trim);
         }
+    }
 
-        public void encode(ByteBuf buf, RecipeContext ctx) {
-            writeIngredient(buf, template, ctx);
-            writeIngredient(buf, base, ctx);
-            writeIngredient(buf, addition, ctx);
-        }
+    /** 대장장이 작업대의 선택 재료(바닐라 Optional&lt;Ingredient>): 없으면 빈 칸만 받는 {@link Ingredient#EMPTY}. */
+    private static Ingredient optional(JsonObject o, String key, RecipeContext ctx) {
+        return o.has(key) ? Ingredient.parse(o.get(key), ctx, false) : Ingredient.EMPTY;
     }
 
     /** JSON 하나를 레시피로(바닐라 Recipe.CODEC 디스패치). 모르는 타입·잘못된 내용은 예외. */
@@ -429,21 +390,19 @@ public sealed interface Recipe {
         return switch (type) {
             case "minecraft:crafting_shaped" -> Shaped.parse(o, ctx);
             case "minecraft:crafting_shapeless" -> Shapeless.parse(o, ctx);
+            case "minecraft:crafting_transmute" -> Transmute.parse(o, ctx);
             case "minecraft:smelting" -> Cooking.parse(type, o, ctx, 200);
             case "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking" -> Cooking.parse(type, o, ctx, 100);
             case "minecraft:stonecutting" -> new Stonecutting(Recipe.readGroup(o), Ingredient.parse(o.get("ingredient"), ctx, false),
                 Result.parse(o.getAsJsonObject("result"), ctx));
-            case "minecraft:smithing_transform" -> new SmithingTransform(Ingredient.parse(o.get("template"), ctx, true),
-                Ingredient.parse(o.get("base"), ctx, true), Ingredient.parse(o.get("addition"), ctx, true),
-                Result.parse(o.getAsJsonObject("result"), ctx));
-            case "minecraft:smithing_trim" -> new SmithingTrim(Ingredient.parse(o.get("template"), ctx, true),
-                Ingredient.parse(o.get("base"), ctx, true), Ingredient.parse(o.get("addition"), ctx, true));
+            case "minecraft:smithing_transform" -> new SmithingTransform(optional(o, "template", ctx), optional(o, "base", ctx),
+                optional(o, "addition", ctx), Result.parse(o.getAsJsonObject("result"), ctx));
+            case "minecraft:smithing_trim" -> new SmithingTrim(optional(o, "template", ctx), optional(o, "base", ctx), optional(o, "addition", ctx));
             case "minecraft:crafting_special_armordye", "minecraft:crafting_special_bookcloning", "minecraft:crafting_special_mapcloning",
                  "minecraft:crafting_special_mapextending", "minecraft:crafting_special_firework_rocket",
                  "minecraft:crafting_special_firework_star", "minecraft:crafting_special_firework_star_fade",
                  "minecraft:crafting_special_tippedarrow", "minecraft:crafting_special_bannerduplicate",
-                 "minecraft:crafting_special_shielddecoration", "minecraft:crafting_special_shulkerboxcoloring",
-                 "minecraft:crafting_special_suspiciousstew", "minecraft:crafting_special_repairitem",
+                 "minecraft:crafting_special_shielddecoration", "minecraft:crafting_special_repairitem",
                  "minecraft:crafting_decorated_pot" -> new Special(type, Recipe.readCategory(o, CraftingCategory.class, CraftingCategory.MISC));
             default -> throw new IllegalArgumentException("Unknown recipe serializer " + type);
         };

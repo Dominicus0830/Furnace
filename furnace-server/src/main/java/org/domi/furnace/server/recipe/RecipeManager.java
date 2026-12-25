@@ -1,6 +1,6 @@
 // 레시피 매니저(바닐라 RecipeManager) — 데이터 팩 recipe/ 를 읽는다. 순서는 바닐라와 같다:
-// 파일 id 순(TreeMap)으로 HashMap 에 넣은 뒤 그 HashMap 순서 그대로(ResourceId.hashCode = 바닐라 ResourceLocation.hashCode).
-// update_recipes 본문은 읽을 때 한 번 만들어 둔다(1,290개 ≈ 108KB 를 접속마다 다시 만들지 않는다).
+// 1.21.3 부터 레시피 표의 순서는 파일 id 순(TreeMap: 경로, 이름공간)이다. 첫 일치·석재 절단기 버튼·레시피 표시 번호가 이 순서를 따른다.
+// update_recipes 본문과 표시 정보는 표를 만들 때 한 번만 만든다.
 package org.domi.furnace.server.recipe;
 
 import com.google.gson.JsonObject;
@@ -35,8 +35,7 @@ public final class RecipeManager {
         "minecraft:crafting_special_firework_rocket", "minecraft:crafting_special_firework_star",
         "minecraft:crafting_special_firework_star_fade", "minecraft:crafting_special_tippedarrow",
         "minecraft:crafting_special_bannerduplicate", "minecraft:crafting_special_shielddecoration",
-        "minecraft:crafting_special_shulkerboxcoloring", "minecraft:crafting_special_suspiciousstew",
-        "minecraft:crafting_special_repairitem", "minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
+        "minecraft:crafting_transmute", "minecraft:crafting_special_repairitem", "minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
         "minecraft:campfire_cooking", "minecraft:stonecutting", "minecraft:smithing_transform", "minecraft:smithing_trim",
         "minecraft:crafting_decorated_pot");
 
@@ -156,8 +155,8 @@ public final class RecipeManager {
     }
 
     public static RecipeManager load(ResourceManager rm, RecipeContext ctx) {
-        // 바닐라 SimpleJsonResourceReloadListener.scanDirectory → HashMap(파일 id 순으로 put)
-        Map<ResourceId, JsonObject> prepared = new HashMap<>();
+        // 바닐라 RecipeManager.prepare: SortedMap(파일 id 순)
+        Map<ResourceId, JsonObject> prepared = new java.util.TreeMap<>();
         String prefix = "recipe/";
         for (var e : rm.listResources("recipe", id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
@@ -208,12 +207,11 @@ public final class RecipeManager {
         return file.withPath(file.path().substring(dir.length() + 1, file.path().length() - ".json".length()));
     }
 
-    /** 바닐라 getRecipesFor(SMITHING, input): 맞는 레시피를 결과 번역 키 순(같으면 맵 순서)으로. */
+    /** 바닐라 getRecipesFor(SMITHING, input): 맞는 레시피를 레시피 표 순서로(첫째가 쓰인다). */
     public List<SmithingEntry> findSmithing(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
             org.domi.furnace.server.entity.ItemStack a) {
         List<SmithingEntry> out = new ArrayList<>();
         for (SmithingEntry e : state.smithing) if (e.recipe().matches(t, b, a, ctx)) out.add(e);
-        out.sort(java.util.Comparator.comparing(e -> descriptionId(e.recipe().sortItem())));
         return out;
     }
 
@@ -262,19 +260,16 @@ public final class RecipeManager {
         return null;
     }
 
-    /**
-     * 바닐라 getRecipesFor(STONECUTTING, input): 재료가 맞는 레시피를 결과 아이템의 번역 키(getDescriptionId) 순으로(같으면 레시피 맵 순서).
-     */
     /** 이 이름의 석재 절단 레시피(없으면 null). */
     public StonecuttingEntry stonecutting(String id) {
         for (StonecuttingEntry e : state.stonecutting) if (e.id().toString().equals(id)) return e;
         return null;
     }
 
+    /** 바닐라 stonecutterRecipes().selectByInput: 재료가 맞는 레시피를 레시피 표 순서로 — 클라이언트 버튼 번호와 같아야 한다. */
     public List<StonecuttingEntry> findStonecutting(org.domi.furnace.server.entity.ItemStack input) {
         List<StonecuttingEntry> out = new ArrayList<>();
         for (StonecuttingEntry e : state.stonecutting) if (e.recipe().ingredient().test(input, ctx)) out.add(e);
-        out.sort(java.util.Comparator.comparing(e -> descriptionId(e.recipe().result().item())));
         return out;
     }
 
