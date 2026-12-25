@@ -247,6 +247,12 @@ class CancelResyncE2ETest {
         return Types.readVarInt(b) == slot && Types.readVarInt(b) == count;
     }
 
+    private static int handItem(Pkt k) {
+        ByteBuf b = k.buf();
+        Types.readVarInt(b);
+        return Types.readVarInt(b) > 0 ? Types.readVarInt(b) : 0;
+    }
+
     private static int[] blockUpdateAt(Pkt k) {
         ByteBuf b = k.buf();
         int[] pos = Types.readBlockPos(b);
@@ -295,7 +301,7 @@ class CancelResyncE2ETest {
         useItemOn(0, gx, GY, gz, 1, 7);
         await(BlockChangedAck.ID, k -> true, "block_changed_ack");
         Pkt hand = await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 5), "손 칸(-2, 0번) 5개로 되돌림");
-        assertEquals(B.stack("minecraft:stone", 5).itemId(), slotOf(hand).item());
+        assertEquals(B.stack("minecraft:stone", 5).itemId(), handItem(hand));
         await(BlockUpdate.ID, k -> blockUpdateIs(k, gx, GY + 1, gz, AIR), "설치하려던 칸을 공기로");
         assertEquals(AIR, blockAt(gx, GY + 1, gz), "취소하면 블록이 놓이지 않는다");
         assertEquals(5, count(HOT0), "취소하면 아이템이 줄지 않는다");
@@ -1126,7 +1132,7 @@ class CancelResyncE2ETest {
     void commandPreprocessCancelRunsNothing() throws Exception {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PlayerCommandPreprocessEvent.class, e -> { log.add(e.message()); e.setCancelled(true); });
-        send(frame(0x04, b -> Types.writeString(b, "me waves")));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> Types.writeString(b, "me waves")));
         until(() -> !log.isEmpty(), "명령 사전 처리 이벤트");
         assertEquals(List.of("/me waves"), log);
         assertTrue(none(org.domi.furnace.server.net.protocol.play.SystemChat.ID, k -> true), "취소하면 명령이 실행되지 않는다(/me 의 알림이 없다)");
@@ -1149,7 +1155,7 @@ class CancelResyncE2ETest {
     void chatCancelBroadcastsNothing() throws Exception {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.AsyncChatEvent.class, e -> { log.add(e.message().toString()); e.setCancelled(true); });
-        send(frame(0x06, b -> {
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, b -> {
             Types.writeString(b, "hello");
             b.writeLong(System.currentTimeMillis());
             b.writeLong(0L);
@@ -1169,7 +1175,7 @@ class CancelResyncE2ETest {
             seen.add(who);
             return org.domi.furnace.api.text.Text.text("[to " + who + "] " + source.name() + ": " + message.getString());
         }));
-        send(frame(0x06, b -> {
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, b -> {
             Types.writeString(b, "hello");
             b.writeLong(System.currentTimeMillis());
             b.writeLong(0L);

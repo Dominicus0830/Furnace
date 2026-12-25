@@ -139,8 +139,10 @@ class PlayerPassengersTest {
         assertOn(mid, PLAYER_ON_PLAYER, t.x(), t.y(), t.z());
         assertEquals(base.uuid(), mid.player().vehicle().orElseThrow().uniqueId());
 
-        // 가운데가 웅크리면(player_input) 내리고, 그 위 사람은 그대로 탄 채다
-        mid.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT, b -> { b.writeByte(0x20); });
+        // 가운데가 웅크리면(player_command, 1.21.2 부터 player_input 은 웅크림을 바꾸지 않는다) 내리고, 그 위 사람은 그대로 탄 채다
+        mid.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, b -> {
+            org.domi.furnace.server.net.io.Types.writeVarInt(b, m.entityId()); b.writeByte(0); b.writeByte(0);   // press_shift_key
+        });
         server.tick(2);
         mid.sync();
         assertNull(m.vehicle());
