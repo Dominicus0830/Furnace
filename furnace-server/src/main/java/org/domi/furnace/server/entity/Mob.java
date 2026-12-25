@@ -256,6 +256,16 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Mob.mobInteract: 플레이어가 우클릭했을 때. 처리했으면 true. */
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) { return false; }
 
+    /** 마지막으로 처리한 우클릭이 손에 든 것을 쓰지 않았는가(InteractionResult.Success.withoutItem). 소유 region 스레드 전용. */
+    protected boolean itemlessInteraction;
+
+    /** {@link #itemlessInteraction} 을 읽고 지운다 — player_interacted_with_entity 에 빈 아이템을 넘길지. */
+    public boolean takeItemlessInteraction() {
+        boolean r = itemlessInteraction;
+        itemlessInteraction = false;
+        return r;
+    }
+
     /** stack.hurtAndBreak(amount, player, hand): 손에 든 도구의 내구도를 깎는다(다 닳으면 부서진다). */
     protected void hurtHeldItem(Player p, int hand, ItemStack held, int amount) {
         var inv = p.inventory();
