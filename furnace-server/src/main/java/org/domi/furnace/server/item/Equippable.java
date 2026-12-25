@@ -32,7 +32,12 @@ public record Equippable(EquipmentSlot slot, String equipSound, Object allowedEn
         if (allowedEntities == null) return true;
         if (allowedEntities instanceof List<?> l) return l.contains(type);
         String s = allowedEntities.toString();
-        return s.startsWith("#") ? ItemContext.isInTag("minecraft:entity_type", s.substring(1), ItemContext.id("minecraft:entity_type", type)) : s.equals(type);
+        if (!s.startsWith("#")) return s.equals(type);
+        int[] ids = ItemContext.gameplayTags().ids("minecraft:entity_type", s.substring(1));
+        if (ids == null) return false;
+        int id = ItemContext.id("minecraft:entity_type", type);
+        for (int i : ids) if (i == id) return true;
+        return false;
     }
 
     private static EquipmentSlot slotByName(Object name) {

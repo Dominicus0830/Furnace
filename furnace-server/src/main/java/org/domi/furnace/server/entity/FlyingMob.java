@@ -17,7 +17,7 @@ public abstract class FlyingMob extends Mob {
 
     @Override
     protected void travel(float inX, float inY, float inZ) {
-        if (isEffectiveAi()) {
+        if (isControlledByLocalInstance()) {
             if (isInWater()) {
                 moveRelative(0.02F, inX, inY, inZ);
                 move(MOVER_SELF, vx(), vy(), vz());
@@ -37,7 +37,6 @@ public abstract class FlyingMob extends Mob {
                 setDeltaMovement(vx() * friction, vy() * friction, vz() * friction);
             }
         }
-        calculateEntityAnimation(false);   // 바닐라 FlyingMob.travel: 제어 갈래 뒤에 늘
     }
 
     @Override

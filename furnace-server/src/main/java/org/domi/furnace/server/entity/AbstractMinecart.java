@@ -227,6 +227,17 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     // ------------------------------------------------------------------ 틱
 
+    /** AbstractMinecart.move: 움직일 때마다(한 틱에 여러 번) 바로 블록 효과를 받는다. */
+    @Override
+    protected void moveBody(int mover, double dx, double dy, double dz) {
+        super.moveBody(mover, dx, dy, dz);
+        applyEffectsFromBlocks();
+    }
+
+    /** 수레는 지나온 길이 아니라 지금 자리의 칸만 본다. */
+    @Override
+    public void applyEffectsFromBlocks() { applyEffectsFromBlocks(x(), y(), z(), x(), y(), z()); }
+
     @Override
     public void tick() {
         double fx = x(), fy = y(), fz = z();   // Paper VehicleMoveEvent: 틱 시작 위치·방향
@@ -247,7 +258,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         } else {
             comeOffTrack();
         }
-        checkInsideBlocks();
+        applyEffectsFromBlocks();
         setXRot(0.0F);
         double d = xo - x(), e = zo - z();
         if (d * d + e * e > 0.001) {

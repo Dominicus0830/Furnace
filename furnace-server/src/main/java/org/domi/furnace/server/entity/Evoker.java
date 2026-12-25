@@ -47,11 +47,10 @@ public class Evoker extends SpellcasterIllager {
     }
 
     @Override
-    public boolean isAlliedTo(Targetable other) {
-        if (other == null) return false;
+    public boolean considersEntityAsAlly(Targetable other) {
         if (other == this) return true;
-        if (super.isAlliedTo(other)) return true;
-        return other instanceof Vex v ? v.getOwner() != null && isAlliedTo(v.getOwner()) : false;
+        if (super.considersEntityAsAlly(other)) return true;
+        return other instanceof Vex v ? v.getOwner() != null && considersEntityAsAlly(v.getOwner()) : false;
     }
 
     @Override public void applyRaidBuffs(int wave, boolean captain) { }

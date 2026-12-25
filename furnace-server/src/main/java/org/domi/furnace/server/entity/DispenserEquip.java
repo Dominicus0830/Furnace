@@ -36,8 +36,8 @@ public final class DispenserEquip {
     /** canUseSlot: 생물 기본 false, 몹·거치대·플레이어는 몸통 칸만 빼고(거치대는 막힌 칸도 뺀다), 늑대·말·라마는 모두. */
     public static boolean canUseSlot(Object e, EquipmentSlot slot) {
         if (e instanceof Wolf || e instanceof Horse || e instanceof Llama) return true;
-        if (e instanceof ArmorStand a && a.isSlotDisabled(slot)) return false;
-        if (e instanceof Mob || e instanceof ArmorStand || e instanceof Player) return slot != EquipmentSlot.BODY;
+        if (e instanceof ArmorStand a) return slot != EquipmentSlot.BODY && !a.isSlotDisabled(slot);
+        if (e instanceof Mob || e instanceof Player) return slot != EquipmentSlot.BODY;
         return false;
     }
 
@@ -57,16 +57,9 @@ public final class DispenserEquip {
         if (!alive) return false;
         Equippable eq = Equippable.of(stack);
         if (eq == null || !eq.dispensable()) return false;
-        String type = e instanceof LivingEntity le ? le.type().name() : "minecraft:player";
-        return canUseSlot(e, eq.slot()) && eq.canBeEquippedBy(type) && itemBySlot(e, eq.slot()).isEmpty() && canDispenserEquipIntoSlot(e, eq.slot());
-    }
-
-    /** canDispenserEquipIntoSlot: 생물 기본 참, 몹은 줍기 가능, 돌고래·여우·판다는 주 손만, 알레이는 거절, 말 무리는 길들었으면 몸통 칸도. */
-    private static boolean canDispenserEquipIntoSlot(Object e, EquipmentSlot slot) {
-        if (!(e instanceof Mob m)) return true;
-        if (e instanceof Allay) return false;
-        if (e instanceof Dolphin || e instanceof Fox || e instanceof Panda) return slot == EquipmentSlot.MAINHAND && m.canPickUpLoot();
-        return e instanceof AbstractHorse h && slot == EquipmentSlot.BODY && h.isTamed() || m.canPickUpLoot();
+        LivingEntity living = e instanceof LivingEntity le ? le : null;   // 플레이어면 null
+        return canUseSlot(e, eq.slot()) && eq.canBeEquippedBy(living != null ? living.type().name() : "minecraft:player")
+                && itemBySlot(e, eq.slot()).isEmpty() && (living == null || living.canDispenserEquipIntoSlot(eq.slot()));
     }
 
     /** setItemSlot + onEquipItem. 플레이어는 인벤토리 칸이라 여기서 직접(빈 칸에 새 장비: 장착 칸이 맞으면 장착 소리, 씨앗은 엔티티 난수). */

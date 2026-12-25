@@ -196,6 +196,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
         NOCLIP.set(noClipDir);
         try {
             e.move(Entity.MOVER_PISTON, d * Dir.DX[moveDir], d * Dir.DY[moveDir], d * Dir.DZ[moveDir]);
+            e.applyEffectsFromBlocks();
         } finally {
             NOCLIP.remove();
         }

@@ -138,10 +138,9 @@ public class Strider extends Animal {
         return isInLava() ? Float.NEGATIVE_INFINITY : 0.0F;
     }
 
-    /** Strider.checkFallDamage: 칸 안 블록 동작을 먼저 보고, 용암 안이면 낙하 거리를 지운다. */
+    /** Strider.checkFallDamage: 용암 안이면 낙하 거리를 지운다. */
     @Override
     protected void checkFallDamage(double dy, boolean ground, int state, Pos pos) {
-        checkInsideBlocks();
         if (isInLava()) resetFallDistance();
         else super.checkFallDamage(dy, ground, state, pos);
     }
@@ -151,7 +150,7 @@ public class Strider extends Animal {
 
     /**
      * Strider.tick: 유혹 중이면 1/140 로 happy, 아니면 패닉 중 1/60 로 retreat(엔티티 난수). AI 가 있으면 따뜻한 곳이 아니거나
-     * 탄 탈것이 떠는 스트라이더면 떤다. 그 뒤 기본 틱, 용암 위 뜨기, 칸 안 블록 동작.
+     * 탄 탈것이 떠는 스트라이더면 떤다. 그 뒤 기본 틱, 용암 위 뜨기.
      */
     @Override
     public void tick() {
@@ -167,7 +166,6 @@ public class Strider extends Animal {
         }
         super.tick();
         floatStrider();
-        checkInsideBlocks();
     }
 
     /** nextStep: moveDist + 0.6. */

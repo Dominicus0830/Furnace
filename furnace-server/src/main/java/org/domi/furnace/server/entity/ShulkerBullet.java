@@ -166,9 +166,9 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
         if (hit != null) hitTargetOrDeflectSelf(hit);
         if (isRemoved()) return;
-        checkInsideBlocks();
         double nx = x() + vx(), ny = y() + vy(), nz = z() + vz();
         setPos(nx, ny, nz);
+        applyEffectsFromBlocks();
         rotateTowardsMovement(0.5F);
         if (finalTarget != null && finalTarget.isAlive()) {
             if (flightSteps > 0) {

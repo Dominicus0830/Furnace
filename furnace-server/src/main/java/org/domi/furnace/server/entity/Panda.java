@@ -99,6 +99,10 @@ public class Panda extends Animal {
         map.add(Attribute.MOVEMENT_SPEED, 0.15F).add(Attribute.ATTACK_DAMAGE, 6.0);
     }
 
+    /** 발사기는 주 손에만, 줍기가 켜져 있을 때만. */
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.MAINHAND && canPickUpLoot(); }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();

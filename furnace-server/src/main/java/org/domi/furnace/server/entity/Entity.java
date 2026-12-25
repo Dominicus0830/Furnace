@@ -760,11 +760,16 @@ public abstract non-sealed class Entity implements Rider {
     /** canUsePortal(allowPassengers): 탄 것이 아니고(허용 시 예외) 살아 있다. */
     public boolean canUsePortal(boolean allowPassengers) { return (allowPassengers || vehicle == null) && isAlive(); }
 
-    /** canChangeDimensions(old, new): 기본은 언제나. */
-    public boolean canChangeDimensions(ChunkLevel from, ChunkLevel to) { return canChangeDimensions(from.dimension(), to.dimension()); }
+    /** canTeleport(old, new): 엔드에서 오버월드로는, 크레딧을 아직 못 본 플레이어가 타고 있으면 갈 수 없다. */
+    public boolean canTeleport(ChunkLevel from, ChunkLevel to) { return canTeleport(from.dimension(), to.dimension()); }
 
     /** 차원 이름판(목적 레벨이 다른 스레드 소유일 때). */
-    public boolean canChangeDimensions(String from, String to) { return true; }
+    public boolean canTeleport(String from, String to) {
+        if (from.equals("minecraft:the_end") && to.equals("minecraft:overworld")) {
+            for (Rider r : passengers()) if (r instanceof Player p && !p.seenCredits) return false;
+        }
+        return true;
+    }
 
     /** setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 들어온 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
     public void setAsInsidePortal(Portal portal, Pos pos) {
@@ -822,7 +827,7 @@ public abstract non-sealed class Entity implements Rider {
             DimensionTransition t = portalProcess.getPortalDestination(level, this);
             if (t != null) {
                 ChunkLevel target = t.newLevel();
-                if (target == level || target.dimension().equals(level.dimension()) || canChangeDimensions(level, target)) changeDimension(t);
+                if (target == level || target.dimension().equals(level.dimension()) || canTeleport(level, target)) changeDimension(t);
             }
         } else if (portalProcess.hasExpired()) {
             portalProcess = null;
@@ -832,7 +837,7 @@ public abstract non-sealed class Entity implements Rider {
     /** EntityPortalEvent(취소·바뀐 도착 자리·반경)를 묻고 떠난다. */
     private void askThenTravel(PortalTravel plan, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, int cause) {
         if (plan.exit() == null) {
-            if (canChangeDimensions(level.dimension(), plan.targetDimension()) && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
+            if (canTeleport(level.dimension(), plan.targetDimension()) && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
             return;
         }
         PortalTravel.Exit to = level.gameEvents().entityPortal(this, plan.exit(), cause);
@@ -840,7 +845,7 @@ public abstract non-sealed class Entity implements Rider {
         if (plan.createRadius() > 0 && cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END && !plan.exit().equals(to)) travel.travel(plan, (target, t) -> { });
         if (to == null || !isAlive() || isRemoved() || !travel.isLevelEnabled(to.dimension())) return;
         PortalTravel go = to.equals(plan.exit()) ? plan : plan.redirect().apply(to);
-        if (go.targetDimension().equals(level.dimension()) || canChangeDimensions(level.dimension(), go.targetDimension())) travelAcross(go, travel);
+        if (go.targetDimension().equals(level.dimension()) || canTeleport(level.dimension(), go.targetDimension())) travelAcross(go, travel);
     }
 
     /**
@@ -1240,9 +1245,12 @@ public abstract non-sealed class Entity implements Rider {
             // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
             boolean hurt = lastLavaContact == null ? hurt(Damage.LAVA, 4.0F)
                     : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(lastLavaContact), () -> hurt(Damage.LAVA, 4.0F));
-            if (hurt) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
+            if (hurt && shouldPlayLavaHurtSound() && !isSilent()) playSound("minecraft:entity.generic.burn", 0.4F, 2.0F + random.nextFloat() * 0.4F);
         }
     }
+
+    /** 용암에 다쳤을 때 타는 소리를 내는가. 떨어진 아이템은 덜 자주 낸다. */
+    protected boolean shouldPlayLavaHurtSound() { return true; }
 
     /** Paper igniteForSeconds(초): EntityCombustEvent(블록·엔티티 없는 것)를 부르고, 취소가 아니면 그 시간만큼 붙인다. */
     public final void igniteForSeconds(float seconds) { igniteForSeconds(seconds, true); }
@@ -1425,8 +1433,11 @@ public abstract non-sealed class Entity implements Rider {
         }
     }
 
-    /** Entity.isInvulnerableTo(bsr.b): 빠졌거나, 무적(우회 태그·창조 모드 플레이어의 직접 공격이 아님)이거나, 불 피해에 불 면역이거나, 낙하(#is_fall) 피해에 #fall_damage_immune 종류. */
-    public boolean isInvulnerableTo(Damage source) {
+    /** 이 피해가 통하지 않는가. 비생물은 기본 규칙 그대로이고 생물이 마법 부여 면역을 더한다. */
+    public boolean isInvulnerableTo(Damage source) { return isInvulnerableToBase(source); }
+
+    /** Entity.isInvulnerableToBase: 빠졌거나, 무적(우회 태그·창조 모드 플레이어의 직접 공격이 아님)이거나, 불 피해에 불 면역이거나, 낙하(#is_fall) 피해에 #fall_damage_immune 종류. */
+    protected final boolean isInvulnerableToBase(Damage source) {
         return isRemoved() || invulnerable && !source.bypassesInvulnerability() && !source.creativeSource() || source.fire() && fireImmune()
                 || typeInTag("minecraft:fall_damage_immune") && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "is_fall");
     }
@@ -1646,7 +1657,11 @@ public abstract non-sealed class Entity implements Rider {
         var hooks = overrides;
         if (hooks != null) hooks.removed(this);
         entityData().unwatch();   // 플러그인 칸 보기(D5): 빠진 엔티티의 사본 갱신을 멈춘다
+        onRemoval(reason);
     }
+
+    /** Entity.onRemoval: 월드에서 빠진 바로 뒤 이번에 넘어온 이유로 불린다. 종류별 뒷정리는 여기에 둔다. */
+    protected void onRemoval(RemovalReason reason) {}
 
     // ------------------------------------------------------------------ 이동(바닐라 Entity.move)
 
@@ -1700,7 +1715,7 @@ public abstract non-sealed class Entity implements Rider {
         double[] m = collide(dx, dy, dz);
         double mx = m[0], my = m[1], mz = m[2];
         double lenSqr = mx * mx + my * my + mz * mz;
-        if (lenSqr > 1.0E-7) setPos(x + mx, y + my, z + mz);
+        if (lenSqr > 1.0E-7 || dx * dx + dy * dy + dz * dz - lenSqr < 1.0E-7) setPos(x + mx, y + my, z + mz);
         boolean collX = !equalish(dx, mx), collZ = !equalish(dz, mz);
         horizontalCollision = collX || collZ;
         verticalCollision = dy != my;
@@ -1713,19 +1728,52 @@ public abstract non-sealed class Entity implements Rider {
         checkFallDamage(my, onGround, onState, onPos);
         if (isRemoved()) return;
         if (horizontalCollision) setDeltaMovement(collX ? 0.0 : vx, vy, collZ ? 0.0 : vz);
-        var behavior = BlockBehaviors.at(level, onPos, onState);
-        if (dy != my) behavior.updateEntityAfterFallOn(level, this);
+        if (dy != my && isControlledByLocalInstance()) BlockBehaviors.at(level, onPos, onState).updateEntityAfterFallOn(level, this);
         if (horizontalCollision && level.gameEvents().listensVehicleBlockCollision() && isBukkitVehicle()) vehicleHitBlock(dx, dy, dz, mx, mz);
+        applyMovementEmission(onPos, onState, mx, my, mz, dx, dy, dz);
+        if (isRemoved()) return;
+        float f = getBlockSpeedFactor();
+        setDeltaMovement(vx * f, vy, vz * f);
+    }
+
+    // ------------------------------------------------------------------ 지나간 블록의 효과(바닐라 Entity.applyEffectsFromBlocks)
+
+    /** 이번 틱에 따로 기록한 이동(출발·도착 좌표 여섯 개씩). 거의 늘 비어 있어 처음 적을 때 만든다. */
+    private double[] recordedMoves;
+    private int recordedMoveCount;
+
+    /** 이 엔티티가 블록의 효과를 받는가: 지워지지 않았고 물리가 있을 때. 벡스가 덮는다. */
+    protected boolean isAffectedByBlocks() { return !isRemoved() && !noPhysics; }
+
+    /** 패킷으로 옮겨진 탈것처럼 move 밖에서 지나간 길을 적어 둔다. 다음 {@link #applyEffectsFromBlocks} 가 함께 본다. */
+    public void recordMovementThroughBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
+        int at = recordedMoveCount * 6;
+        if (recordedMoves == null) recordedMoves = new double[6];
+        else if (at == recordedMoves.length) recordedMoves = java.util.Arrays.copyOf(recordedMoves, at * 2);
+        double[] m = recordedMoves;
+        m[at] = fx;
+        m[at + 1] = fy;
+        m[at + 2] = fz;
+        m[at + 3] = tx;
+        m[at + 4] = ty;
+        m[at + 5] = tz;
+        recordedMoveCount++;
+    }
+
+    /** 틱이 시작할 때의 자리에서 지금 자리까지 지나간 블록의 효과를 받는다. 이동하는 종류는 틱마다 이동 뒤에 스스로 부른다. */
+    public void applyEffectsFromBlocks() { applyEffectsFromBlocks(xOld, yOld, zOld, x, y, z); }
+
+    /** 디딘 블록의 stepOn → 지나간 칸의 entityInside → 불 끄기. */
+    public void applyEffectsFromBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
+        if (!isAffectedByBlocks()) return;
         if (onGround) {
+            Pos onPos = getOnPosLegacy();
+            int onState = level.getBlockState(onPos);
+            var behavior = BlockBehaviors.at(level, onPos, onState);
             var hook = org.domi.furnace.server.block.VanillaBlockHooks.of(behavior, onState);
             if (hook == null || !hook.stepOn(level, onPos, onState, this)) behavior.stepOn(level, onPos, onState, this);
         }
-        applyMovementEmission(onPos, onState, mx, my, mz, dx, dy, dz);
-        if (isRemoved()) return;
-        checkInsideBlocks();
-        float f = getBlockSpeedFactor();
-        setDeltaMovement(vx * f, vy, vz * f);
-        if (noneFireOrLava(bb.deflate(1.0E-6))) {
+        if (!checkInsideBlocks(fx, fy, fz, tx, ty, tz) && isAlive()) {
             if (remainingFireTicks <= 0) setRemainingFireTicks(-FIRE_IMMUNE_TICKS);
             if (wasOnFire && (isInPowderSnow || isInWaterRainOrBubble())) playEntityOnFireExtinguishedSound();
         }
@@ -1942,22 +1990,6 @@ public abstract non-sealed class Entity implements Rider {
 
     public void playEntityOnFireExtinguishedSound() {
         playSound("minecraft:entity.generic.extinguish_fire", 0.7F, 1.6F + (random.nextFloat() - random.nextFloat()) * 0.4F);
-    }
-
-    /** level.getBlockStatesIfLoaded(box).noneMatch(불 태그 또는 용암). 로드 안 됐으면 참. */
-    private boolean noneFireOrLava(AABB box) {
-        int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
-        int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return true;
-        for (int bx = x0; bx <= x1; bx++) {
-            for (int by = y0; by <= y1; by++) {
-                for (int bz = z0; bz <= z1; bz++) {
-                    int s = level.getBlockState(new Pos(bx, by, bz));
-                    if (B.isTag(s, "minecraft:fire") || B.is(s, LAVA)) return false;
-                }
-            }
-        }
-        return true;
     }
 
     private static final int LAVA = B.id("lava"), WATER = B.id("water"), BUBBLE_COLUMN = B.id("bubble_column"),
@@ -2232,24 +2264,72 @@ public abstract non-sealed class Entity implements Rider {
         if (!B.isAir(level.getBlockState(at))) level.gameEvents().vehicleBlockCollision(this, at, dx, dy, dz);
     }
 
-    /** checkInsideBlocks: 몸통(1e-7 안쪽)이 걸친 칸마다 entityInside(로드된 경우만). */
-    protected void checkInsideBlocks() {
-        int x0 = floor(bb.minX() + 1.0E-7), y0 = floor(bb.minY() + 1.0E-7), z0 = floor(bb.minZ() + 1.0E-7);
-        int x1 = floor(bb.maxX() - 1.0E-7), y1 = floor(bb.maxY() - 1.0E-7), z1 = floor(bb.maxZ() - 1.0E-7);
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return;
-        boolean heard = level.gameEvents().listensInsideBlock();
-        for (int bx = x0; bx <= x1; bx++) {
-            for (int by = y0; by <= y1; by++) {
-                for (int bz = z0; bz <= z1; bz++) {
-                    if (!isAlive()) return;
-                    Pos p = new Pos(bx, by, bz);
-                    int s = level.getBlockState(p);
-                    if (heard && org.domi.furnace.server.block.InsideBlocks.reacts(s) && !level.gameEvents().entityInsideBlock(this, p)) continue;   // Paper EntityInsideBlockEvent
-                    BlockBehaviors.of(s).entityInside(s, level, p, this);
-                }
+    /** 아직 들어가 보지 않은 칸인지 가린다. 이동이 둘 이상일 때만 쓴다. */
+    private java.util.HashSet<Pos> visitedBlocks;
+
+    /**
+     * checkInsideBlocks: 적어 둔 이동과 이번 이동이 지나간 칸마다 entityInside 를 한 번씩 부른다. 지나간 칸 가운데 불이나 용암이 있었으면 참.
+     * 로드되지 않은 칸은 공기로 읽혀 건너뛴다.
+     */
+    private boolean checkInsideBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
+        AABB box = bb.deflate(1.0E-5F);
+        int recorded = recordedMoveCount;
+        if (recorded == 0) return checkInsideAlong(fx, fy, fz, tx, ty, tz, box, null);
+        double[] m = recordedMoves;
+        recordedMoves = null;   // 도는 동안 새로 적히는 이동과 섞이지 않게 떼어 둔다
+        recordedMoveCount = 0;
+        java.util.HashSet<Pos> visited = visitedBlocks == null ? visitedBlocks = new java.util.HashSet<>() : visitedBlocks;
+        try {
+            boolean burning = false;
+            for (int i = 0; i < recorded; i++) {
+                int at = i * 6;
+                burning |= checkInsideAlong(m[at], m[at + 1], m[at + 2], m[at + 3], m[at + 4], m[at + 5], box, visited);
             }
+            return burning | checkInsideAlong(fx, fy, fz, tx, ty, tz, box, visited);
+        } finally {
+            visited.clear();
         }
     }
+
+    /** 이동 하나가 지나간 칸들. 한 칸보다 짧게 움직였으면 몸통이 걸친 칸만(x 가 가장 빨리 돌고 y, z 순), 길면 지나온 길의 칸부터. */
+    private boolean checkInsideAlong(double fx, double fy, double fz, double tx, double ty, double tz, AABB box, java.util.HashSet<Pos> visited) {
+        boolean heard = level.gameEvents().listensInsideBlock(), burning = false;
+        if (!BoxTraversal.isLong(fx, fy, fz, tx, ty, tz)) {
+            int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
+            int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
+            for (int bz = z0; bz <= z1; bz++) {
+                for (int by = y0; by <= y1; by++) {
+                    for (int bx = x0; bx <= x1; bx++) {
+                        if (!isAlive()) return burning;
+                        burning |= insideCell(new Pos(bx, by, bz), fx, fy, fz, tx, ty, tz, visited, heard);
+                    }
+                }
+            }
+            return burning;
+        }
+        for (Pos p : BoxTraversal.cells(fx, fy, fz, tx, ty, tz, box)) {
+            if (!isAlive()) return burning;
+            burning |= insideCell(p, fx, fy, fz, tx, ty, tz, visited, heard);
+        }
+        return burning;
+    }
+
+    /** 칸 하나: 공기·이미 본 칸은 건너뛰고, 모양이 한 칸 전체가 아닌 블록은 지나온 몸통이 그 모양에 닿았을 때만. 불이나 용암이면 참. */
+    private boolean insideCell(Pos p, double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited, boolean heard) {
+        int s = level.getBlockState(p);
+        if (B.isAir(s) || visited != null && !visited.add(p)) return false;
+        var shape = org.domi.furnace.server.block.InsideBlocks.shape(s, level, p);
+        if (shape != null && !BoxTraversal.touches(bb, fx, fy, fz, tx, ty, tz, p, shape)) return false;
+        // Paper EntityInsideBlockEvent: 취소하면 블록의 동작만 건너뛴다(부르는 자리가 블록의 entityInside 안이라)
+        if (!heard || !org.domi.furnace.server.block.InsideBlocks.reacts(s) || level.gameEvents().entityInsideBlock(this, p)) {
+            BlockBehaviors.of(s).entityInside(s, level, p, this);
+        }
+        onInsideBlock(s);
+        return B.is(s, LAVA) || B.isTag(s, "minecraft:fire");
+    }
+
+    /** 칸 하나의 entityInside 뒤에 불린다(엔더 진주가 던진 사람의 발전 과제에 쓴다). */
+    protected void onInsideBlock(int state) {}
 
     /** getBlockSpeedFactor: 발 칸(물·거품 기둥이 아니고 1.0 이면 아래 칸)의 속도 계수. */
     protected float getBlockSpeedFactor() {
@@ -3211,6 +3291,18 @@ public abstract non-sealed class Entity implements Rider {
     /** getControllingPassenger: 조종하는 승객(기본 없음). */
     @Override
     public Rider getControllingPassenger() { return null; }
+
+    /** isEffectiveAi: 스스로 움직이는가. NoAI 몹과 표시 갑옷 거치대가 덮는다. */
+    protected boolean isEffectiveAi() { return true; }
+
+    /** isControlledByClient: 조종하는 승객이 플레이어거나, 그 승객도 플레이어가 조종하고 있는가. */
+    public boolean isControlledByClient() {
+        Rider ctl = getControllingPassenger();
+        return ctl instanceof Player || ctl instanceof Entity e && e.isControlledByClient();
+    }
+
+    /** isControlledByLocalInstance(서버): 플레이어가 조종하면 거짓(움직임은 클라이언트가 정한다), 아니면 스스로 움직이는가. */
+    public final boolean isControlledByLocalInstance() { return !(getControllingPassenger() instanceof Player) && isEffectiveAi(); }
 
     public final boolean hasControllingPassenger() { return getControllingPassenger() != null; }
 

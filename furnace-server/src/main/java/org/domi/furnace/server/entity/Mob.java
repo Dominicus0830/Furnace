@@ -205,7 +205,11 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
     }
 
+    @Override
     public boolean canPickUpLoot() { return canPickUpLoot; }
+
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return canPickUpLoot(); }
 
     public void setCanPickUpLoot(boolean v) { canPickUpLoot = v; }
 
@@ -852,17 +856,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** 아이템 같은 비생물 엔티티까지의 시선(Mob.hasLineOfSight(Entity), 캐시 없음). */
     public boolean hasLineOfSightToEntity(Entity e) {
-        double dx = e.x() - x(), dy = e.eyeY() - eyeY(), dz = e.z() - z();
-        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 128.0) return false;
-        return org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), eyeY(), z(), e.x(), e.eyeY(), e.z()).miss();
+        return lineOfSight(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), eyeY(), z(), e.x(), e.eyeY(), e.z(), false);
     }
 
     /** LivingEntity.hasLineOfSight: 눈에서 눈까지(128칸 안) 충돌 모양에 안 막힌다. */
     private boolean rayHasLineOfSight(Targetable t) {
         if (t instanceof Player p && !level.dimension().equals(p.dimension())) return false;   // 다른 레벨로 간 플레이어(엔티티는 건너가면 새 객체다)
-        double dx = t.x() - x(), dy = t.eyeY() - eyeY(), dz = t.z() - z();
-        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 128.0) return false;
-        return org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), eyeY(), z(), t.x(), t.eyeY(), t.z()).miss();
+        return lineOfSight(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), eyeY(), z(), t.x(), t.eyeY(), t.z(), false);
     }
 
     private static final double MELEE_REACH = Math.sqrt(2.04F) - 0.6F;
