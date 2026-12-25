@@ -94,9 +94,9 @@ public final class BreezeAi {
         }
     }
 
-    /** BreezeShoot: 대상이 4~16칸 사이에서 정면에 있으면 바람 폭탄을 쏜다. */
+    /** BreezeShoot: 대상이 16칸 안이면 바람 폭탄을 쏜다. */
     static final class ShootBehavior extends Behavior<Breeze> {
-        private static final int ATTACK_RANGE_MIN_SQRT = 4, ATTACK_RANGE_MAX_SQRT = 256, CHARGE = 15, RECOVER = 4, COOLDOWN = 10;
+        private static final int ATTACK_RANGE_MAX_SQRT = 256, CHARGE = 15, RECOVER = 4, COOLDOWN = 10;
 
         ShootBehavior() {
             super(Map.of(MemoryModuleType.ATTACK_TARGET, PRESENT, MemoryModuleType.BREEZE_SHOOT_COOLDOWN, ABSENT, MemoryModuleType.BREEZE_SHOOT_CHARGING, ABSENT,
@@ -111,7 +111,7 @@ public final class BreezeAi {
             if (t == null) return false;
             double dx = t.x() - b.x(), dy = t.y() - b.y(), dz = t.z() - b.z();
             double d = dx * dx + dy * dy + dz * dz;
-            boolean inRange = d > ATTACK_RANGE_MIN_SQRT && d < ATTACK_RANGE_MAX_SQRT;
+            boolean inRange = d < ATTACK_RANGE_MAX_SQRT;
             if (!inRange) b.getBrain().eraseMemory(MemoryModuleType.BREEZE_SHOOT);
             return inRange;
         }
@@ -143,26 +143,17 @@ public final class BreezeAi {
             b.lookAtEyes(t.x(), t.y(), t.z());
             if (!brain.getMemory(MemoryModuleType.BREEZE_SHOOT_CHARGING).isPresent() && !brain.getMemory(MemoryModuleType.BREEZE_SHOOT_RECOVER).isPresent()) {
                 brain.setMemoryWithExpiry(MemoryModuleType.BREEZE_SHOOT_RECOVER, Unit.INSTANCE, RECOVER);
-                if (isFacing(b, t)) {
-                    double dx = t.x() - b.x();
-                    double dy = t.y() + t.bbHeight() * 0.3 - (b.y() + b.bbHeight() * 0.5);
-                    double dz = t.z() - b.z();
-                    BreezeWindCharge charge = new BreezeWindCharge(level, level.nextEntityId());
-                    charge.setOwner(b);
-                    charge.setPos(b.x(), b.eyeY() - 0.4, b.z());
-                    b.playSound("entity.breeze.shoot", 1.5F, 1.0F);
-                    charge.shoot(dx, dy, dz, 0.7F, 5 - level.difficulty() * 4);
-                    level.addFreshEntity(charge);
-                }
+                double firingY = b.y() + b.bbHeight() / 2.0F + 0.3F;   // Breeze.getFiringYPosition
+                double dx = t.x() - b.x();
+                double dy = t.y() + t.bbHeight() * 0.3 - firingY;
+                double dz = t.z() - b.z();
+                BreezeWindCharge charge = new BreezeWindCharge(level, level.nextEntityId());
+                charge.setOwner(b);
+                charge.setPos(b.x(), firingY, b.z());
+                b.playSound("entity.breeze.shoot", 1.5F, 1.0F);
+                charge.shoot(dx, dy, dz, 0.7F, 5 - level.difficulty() * 4);
+                level.addFreshEntity(charge);
             }
-        }
-
-        static boolean isFacing(Breeze b, Targetable t) {
-            double[] view = Dir.viewVector(b.xRot(), b.yRot());
-            double dx = t.x() - b.x(), dy = t.y() - b.y(), dz = t.z() - b.z();
-            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (len < 1.0E-5) return false;
-            return (view[0] * dx + view[1] * dy + view[2] * dz) / len > 0.5;
         }
     }
 
@@ -184,7 +175,8 @@ public final class BreezeAi {
             Targetable t = brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
             if (t == null) return false;
             double dx = t.x() - b.x(), dy = t.y() - b.y(), dz = t.z() - b.z();
-            if (dx * dx + dy * dy + dz * dz > 24.0 * 24.0) {
+            double aggro = b.attributeValue(org.domi.furnace.server.attribute.Attribute.FOLLOW_RANGE);
+            if (dx * dx + dy * dy + dz * dz >= aggro * aggro) {
                 brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
                 return false;
             }
@@ -208,6 +200,7 @@ public final class BreezeAi {
 
         private static boolean canJumpFromCurrentPosition(ChunkLevel level, Breeze b) {
             Pos p = b.blockPosition();
+            if (B.is(level.getBlockState(p), "minecraft:honey_block")) return false;
             for (int i = 1; i <= 4; i++) {
                 Pos q = p.above(i);
                 if (!B.isAir(level.getBlockState(q)) && !org.domi.furnace.server.block.Fluids.isWater(level.getFluidState(q))) return false;
@@ -285,9 +278,17 @@ public final class BreezeAi {
                 angles.set(i - 1, angles.get(j));
                 angles.set(j, tmp);
             }
+            float power = 0.058333334F * (float) b.attributeValue(org.domi.furnace.server.attribute.Attribute.FOLLOW_RANGE);
             for (int angle : angles) {
-                Optional<double[]> v = LongJumpUtil.calculateJumpVectorForAngle(b, target, 1.4F, angle, false);
-                if (v.isPresent()) return v;
+                Optional<double[]> v = LongJumpUtil.calculateJumpVectorForAngle(b, target, power, angle, false);
+                if (v.isEmpty()) continue;
+                if (b.hasEffect(MobEffect.JUMP_BOOST)) {
+                    double[] j = v.get();
+                    double len = Math.sqrt(j[0] * j[0] + j[1] * j[1] + j[2] * j[2]);
+                    double boost = len < 1.0E-5 ? 0.0 : j[1] / len * b.getJumpBoostPower();
+                    return Optional.of(new double[] {j[0], j[1] + boost, j[2]});
+                }
+                return v;
             }
             return Optional.empty();
         }

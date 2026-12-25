@@ -36,8 +36,38 @@ public final class MaceSmash {
     /** MaceItem.getAttackDamageBonus(target, damage, source): 철퇴가 아니거나 스매시 조건이 아니면 0. */
     public static float attackDamageBonus(Player p, ItemStack weapon) {
         if (!isMace(weapon) || !canSmash(p)) return 0.0F;
-        float f = p.vitals().fallDistance();
-        return baseBonus(f) + Math.max(0.0F, densityPerBlock(weapon)) * f;
+        return bonus(weapon, p.vitals().fallDistance());
+    }
+
+    private static float bonus(ItemStack weapon, float fall) { return baseBonus(fall) + Math.max(0.0F, densityPerBlock(weapon)) * fall; }
+
+    /** 1.21.3 부터 몹의 근접 공격(Mob.doHurtTarget)도 철퇴 스매시를 쓴다. */
+    static boolean canSmash(Mob m, ItemStack weapon) { return isMace(weapon) && m.fallDistance > 1.5F && !m.isFallFlyingFlag(); }
+
+    static float attackDamageBonus(Mob m, ItemStack weapon) { return canSmash(m, weapon) ? bonus(weapon, (float) m.fallDistance) : 0.0F; }
+
+    /** MaceItem.hurtEnemy (몹이 맞힌 뒤): 소리를 내고 대상 둘레를 민다. 플레이어 전용인 충격 맥락·위 속도는 없다. */
+    static void hurtEnemy(Mob m, ItemStack weapon, Targetable target) {
+        if (!canSmash(m, weapon)) return;
+        ChunkLevel level = m.level();
+        boolean heavy = m.fallDistance > 5.0F;
+        String sound = !onGroundOf(target) ? "minecraft:item.mace.smash_air" : heavy ? "minecraft:item.mace.smash_ground_heavy" : "minecraft:item.mace.smash_ground";
+        level.playSound(null, m.x(), m.y(), m.z(), sound, "hostile", 1.0F, 1.0F);
+        level.levelEvent(null, 2013, new Pos((int) Math.floor(target.x()), (int) Math.floor(target.y() - 1.0E-5), (int) Math.floor(target.z())), 750);
+        AABB box = target.boundingBox().inflate(3.5);
+        for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != m && e != target && !m.isAlliedTo(e)
+                && !(e instanceof ArmorStand as && as.isMarker()) && within(target, e.x(), e.y(), e.z()))) {
+            push(le, le.x() - target.x(), le.y() - target.y(), le.z() - target.z(), heavy, le.attributeValue(Attribute.KNOCKBACK_RESISTANCE));
+        }
+        level.forEachPlayerIn(box, o -> {
+            if (o == target || !o.isAlive() || o.vitals().isSpectator() || m.isAlliedTo(o) || !within(target, o.x(), o.y(), o.z())) return;
+            push(o, o.x() - target.x(), o.y() - target.y(), o.z() - target.z(), heavy, HoglinBase.knockbackResistance(o));
+        });
+    }
+
+    private static boolean within(Targetable t, double x, double y, double z) {
+        double dx = t.x() - x, dy = t.y() - y, dz = t.z() - z;
+        return dx * dx + dy * dy + dz * dz <= 3.5 * 3.5;
     }
 
     /**
