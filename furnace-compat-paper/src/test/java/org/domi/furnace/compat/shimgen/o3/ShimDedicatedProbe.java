@@ -23,8 +23,8 @@ public final class ShimDedicatedProbe {
             {"max-tick-time", "12345"}, {"rate-limit", "17"}, {"entity-broadcast-range-percentage", "150"},
             {"hide-online-players", "true"}, {"enable-status", "false"}, {"max-world-size", "1000"},
             {"max-chained-neighbor-updates", "5000"}, {"log-ips", "false"}, {"accepts-transfers", "true"},
-            {"broadcast-rcon-to-ops", "false"}, {"use-native-transport", "false"}, {"spawn-npcs", "false"},
-            {"spawn-animals", "false"}, {"hardcore", "true"}, {"white-list", "false"}};
+            {"broadcast-rcon-to-ops", "false"}, {"use-native-transport", "false"},
+            {"hardcore", "true"}, {"white-list", "false"}};
 
     private ShimDedicatedProbe() {}
 

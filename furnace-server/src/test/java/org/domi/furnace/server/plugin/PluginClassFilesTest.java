@@ -57,7 +57,7 @@ class PluginClassFilesTest {
                 return null;
             }
         };
-        try (var loader = new PluginManagerImpl.PluginClassLoader(plugin, null, false, List.of(lib), t)) {
+        try (var loader = new PluginManagerImpl.PluginClassLoader(plugin, List.of(lib), t)) {
             assertEquals("rev.A", loader.loadClass("rev.A").getName());
         }
         assertEquals(Map.of("rev/A", true, "lib/L", true, "java/lang/Object", false,
@@ -84,7 +84,7 @@ class PluginClassFilesTest {
                 return className.equals("lib.L") ? bytes.clone() : null;   // L 은 "바꿨다"(같은 바이트), M 은 그대로
             }
         };
-        try (var loader = new PluginManagerImpl.PluginClassLoader(plugin, null, false, List.of(lib, lib3), t)) {
+        try (var loader = new PluginManagerImpl.PluginClassLoader(plugin, List.of(lib, lib3), t)) {
             Class<?> l = loader.loadClass("lib.L");
             Class<?> m = loader.loadClass("lib.M");
             assertSame(loader, l.getClassLoader());

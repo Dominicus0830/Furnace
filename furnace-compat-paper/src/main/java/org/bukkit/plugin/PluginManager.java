@@ -79,4 +79,7 @@ public interface PluginManager {
     void clearPermissions();
 
     boolean useTimings();
+
+    /** Paper: plugin 이 depend 에 바로나 건너서 기대는가. */
+    boolean isTransitiveDependency(io.papermc.paper.plugin.configuration.PluginMeta plugin, io.papermc.paper.plugin.configuration.PluginMeta depend);
 }

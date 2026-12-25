@@ -3643,7 +3643,6 @@ public abstract class ChunkLevel implements BlockLevel {
             long key = (long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL;
             if (!sectionTicking.test(key)) continue;
             if (zoneFrozen != null && zoneFrozen.test(key) && !e.carriesPlayer()) continue;
-            // spawn-animals / spawn-npcs=false 여도 있는 동물·Npc 는 지우지 않는다(1.21.3 부터 바닐라도 같다, 새로 생기는 것만 막는다)
             try {
                 e.checkDespawn();   // 바닐라도 범위 검사 앞에서 부르고, 지워져도 그 틱의 tick 은 그대로 간다
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {

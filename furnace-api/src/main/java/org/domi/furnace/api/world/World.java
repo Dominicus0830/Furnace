@@ -887,7 +887,7 @@ public interface World {
 
     default void setVoidDamageMinBuildHeightOffset(double offset) { throw new UnsupportedOperationException("setVoidDamageMinBuildHeightOffset"); }
 
-    /** 이 월드에서 동물이 자연 스폰되는가(바꾸지 않았으면 server.properties spawn-animals). */
+    /** 이 월드에서 동물이 자연 스폰되는가(바꾸지 않았으면 참 — server.properties spawn-animals 는 1.21.2 에서 없어졌다). */
     default boolean allowsAnimalSpawns() { throw new UnsupportedOperationException("allowsAnimalSpawns"); }
 
     /** 이 월드에서 몬스터가 자연 스폰되는가(바꾸지 않았으면 server.properties spawn-monsters). */

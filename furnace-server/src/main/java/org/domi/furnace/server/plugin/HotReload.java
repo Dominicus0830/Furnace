@@ -62,7 +62,7 @@ final class HotReload {
     // ------------------------------------------------------------------ 옛 클래스로더
 
     /** 옛 클래스로더를 닫고 사본을 지운 뒤, 회수되는지 지켜본다. */
-    static void retire(String plugin, PluginManagerImpl.PluginClassLoader loader, long checkDelayMillis) {
+    static void retire(String plugin, org.domi.furnace.api.plugin.PluginJarLoader loader, long checkDelayMillis) {
         warnLiveThreads(plugin, loader);
         Path shadow = loader.shadow();
         PluginManagerImpl.closeQuietly(loader);

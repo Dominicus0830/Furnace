@@ -1,5 +1,6 @@
 package org.domi.furnace.server.plugin;
 
+import org.domi.furnace.api.plugin.PluginJarLoader;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
@@ -35,15 +36,15 @@ class PluginClassLoaderCloseTest {
                 jo.closeEntry();
             }
         }
-        var withT = new PluginManagerImpl.PluginClassLoader(jar, null, false, List.of(), (n, b) -> null);
+        var withT = new PluginManagerImpl.PluginClassLoader(jar, List.of(), (n, b) -> null);
         assertEquals("rev.A", withT.loadClass("rev.A").getName());
         withT.close();
         assertNull(withT.findLocal("rev.B"), "닫은 로더가 클래스를 찾았다");
-        Field f = PluginManagerImpl.PluginClassLoader.class.getDeclaredField("jarFile");
+        Field f = PluginJarLoader.class.getDeclaredField("jarFile");
         f.setAccessible(true);
         assertNull(f.get(withT), "닫은 로더가 jar 를 다시 열었다");
 
-        var plain = new PluginManagerImpl.PluginClassLoader(jar, null, false, List.of(), null);
+        var plain = new PluginManagerImpl.PluginClassLoader(jar, List.of(), null);
         plain.loadClass("rev.A");
         plain.close();
         assertNull(plain.findLocal("rev.B"));

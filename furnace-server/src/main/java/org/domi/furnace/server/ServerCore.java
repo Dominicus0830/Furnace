@@ -1390,7 +1390,7 @@ public final class ServerCore {
 
     private volatile org.domi.furnace.server.maintenance.IdlePause idlePause;
 
-    /** 빈 서버 일시정지(furnace.properties idle-pause.*). null 이면 끔(기본 — 1.21.1 바닐라에는 없다). */
+    /** 빈 서버 일시정지(furnace.properties idle-pause.*). null 이면 끔(server.properties pause-when-empty-seconds 도 여기로 온다). */
     public void idlePause(org.domi.furnace.server.maintenance.IdlePause p) { this.idlePause = p; }
 
     public org.domi.furnace.server.maintenance.IdlePause idlePause() { return idlePause; }
@@ -2099,8 +2099,7 @@ public final class ServerCore {
             return new int[] {sp.x(), sp.y(), sp.z()};
         }
         public boolean spawnMonsters() { return world.toggles().spawnMonsters(settings.get().spawnMonsters); }
-        public boolean spawnAnimals() { return world.toggles().spawnAnimals(settings.get().spawnAnimals); }
-        public boolean spawnNpcs() { return settings.get().spawnNpcs; }
+        public boolean spawnAnimals() { return world.toggles().spawnAnimals(true); }
         public int simulationDistance() { return ServerCore.this.simulationDistance(); }
         public int playerIdleTimeoutMinutes() { return settings.get().playerIdleTimeout.get(); }
         public int entityBroadcastRangePercentage() { return settings.get().entityBroadcastRangePercentage; }
@@ -2338,7 +2337,7 @@ public final class ServerCore {
         @Override public boolean pvp() { return w.toggles().pvp(settings.get().pvp); }
         @Override public org.domi.furnace.server.world.WorldToggles toggles() { return w.toggles(); }
         @Override public boolean spawnMonsters() { return w.toggles().spawnMonsters(settings.get().spawnMonsters); }
-        @Override public boolean spawnAnimals() { return w.toggles().spawnAnimals(settings.get().spawnAnimals); }
+        @Override public boolean spawnAnimals() { return w.toggles().spawnAnimals(true); }
 
         @Override public String dimension() { return w.dimension(); }
         @Override public void unpackContainerLoot(Object container) { unpackContainerLootIn(w, container); }

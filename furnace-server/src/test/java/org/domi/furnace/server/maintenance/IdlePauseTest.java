@@ -47,6 +47,22 @@ class IdlePauseTest {
         assertEquals(List.of("hold true", "save"), calls, "flush-caches=false 면 비우지 않는다");
     }
 
+    /** server.properties 의 pause-when-empty-seconds 가 먼저이고, 꺼져 있으면 furnace.properties 값을 쓴다. */
+    @Test
+    void serverPropertyWinsOverTheFurnaceSetting() {
+        var off = MaintenanceOptions.from(new Properties(), w -> fail(w));
+        assertEquals(60, off.pauseSeconds(60));
+        assertEquals(-1, off.pauseSeconds(-1), "둘 다 꺼져 있으면 Paper 기본값 그대로 보인다");
+        Properties p = new Properties();
+        p.setProperty("idle-pause.empty-seconds", "30");
+        var on = MaintenanceOptions.from(p, w -> {});
+        assertEquals(60, on.pauseSeconds(60));
+        assertEquals(30, on.pauseSeconds(-1));
+        IdlePause negative = pause(-1, true);
+        for (int i = 0; i < 100; i++) assertFalse(negative.onGlobalTick(true, false));
+        assertTrue(calls.isEmpty());
+    }
+
     @Test
     void optionsDefaultOff_andValidate() {
         var d = MaintenanceOptions.from(new Properties(), w -> fail(w));

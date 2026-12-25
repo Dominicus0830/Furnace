@@ -27,8 +27,8 @@ public final class ServerReload {
      * 다시 읽으면 바로 적용되는 server.properties 키: 쓰는 곳이 매번 {@code settings().get()} 으로 읽거나(pvp 등) {@link #config} 가 옮긴다(motd·difficulty).
      * 나머지(포트·시야 거리·월드 이름·white-list 등)는 기동 때 한 번 읽어 구조를 만들므로 다시 시작해야 적용된다.
      */
-    static final Set<String> LIVE_SERVER_KEYS = Set.of("motd", "difficulty", "pvp", "allow-flight", "spawn-monsters", "spawn-animals",
-            "spawn-npcs", "spawn-protection", "op-permission-level", "function-permission-level", "force-gamemode", "enable-command-block",
+    static final Set<String> LIVE_SERVER_KEYS = Set.of("motd", "difficulty", "pvp", "allow-flight", "spawn-monsters",
+            "spawn-protection", "op-permission-level", "function-permission-level", "force-gamemode", "enable-command-block",
             "broadcast-rcon-to-ops", "player-idle-timeout", "enforce-whitelist", "entity-broadcast-range-percentage", "max-chained-neighbor-updates");
 
     /** 설정 다시 읽기 결과: 바로 적용한 키, 다시 시작해야 적용되는 키(파일 이름:키). */

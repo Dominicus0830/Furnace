@@ -10,7 +10,7 @@ import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** server.properties 의 max-world-size / spawn-npcs / max-tick-time 프로브가 실제 서버에 연결됐는지. */
+/** server.properties 의 max-world-size / max-tick-time 프로브가 실제 서버에 연결됐는지. */
 class OpsConfigWiringTest {
 
     @TempDir Path tmp;
