@@ -536,7 +536,9 @@ public final class PlayerMotion implements MotionBody {
     /** 예약된 끼임 배수(시험용, 0 이면 없음). */
     double[] stuckMultiplier() { return new double[] {stuckX, stuckY, stuckZ}; }
 
+    /** Player.makeStuckInBlock: 날고 있으면 걸리지 않는다. */
     private void makeStuckInBlock(double mx, double my, double mz) {
+        if (p.vitals().isFlying()) return;
         stuckX = mx;
         stuckY = my;
         stuckZ = mz;
@@ -567,6 +569,7 @@ public final class PlayerMotion implements MotionBody {
             } else if (beh instanceof SweetBerryBushBlock) {
                 makeStuckInBlock(SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
             } else if (beh instanceof PowderSnowBlock) {
+                p.setInPowderSnowTick();   // setIsInPowderSnow(true): 가만히 서 있어도 이 순회가 켜서 언다
                 if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
             } else if (beh instanceof BubbleColumnBlock) {
                 boolean drag = BubbleColumnBlock.isDrag(st);
@@ -692,6 +695,8 @@ public final class PlayerMotion implements MotionBody {
         return B.is(level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz))), POWDER_SNOW)
                 && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(p);
     }
+    @Override public boolean isFlyingAnimal() { return false; }
+
     @Override public void resetFallDistance() {}
 
     /** onClimbable: 사다리·덩굴(climbable 태그) 또는 아래가 받쳐 주는 다락문. 관전자는 아니다. */

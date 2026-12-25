@@ -52,16 +52,15 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     @Override
     public void tick() {
         Targetable owner = getOwner();
-        if ((owner == null || owner.isAlive()) && level.hasChunkAt(blockPosition())) {
+        if ((owner == null || !removed(owner)) && level.hasChunkAt(blockPosition())) {
             super.tick();
             if (shouldBurn()) igniteForSeconds(1.0F);   // 바닐라·Paper: 1초(20틱) 붙임 — Paper 는 매 틱 EntityCombustEvent
             Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
             if (hit != null) hitTargetOrDeflectSelf(hit);
+            checkInsideBlocks();
             double dx = vx(), dy = vy(), dz = vz();
             double nx = x() + dx, ny = y() + dy, nz = z() + dz;
-            double h = Math.sqrt(dx * dx + dz * dz);
-            setYRot(lerpRotation(yRotO, (float) (Mth.atan2(dx, dz) * (double) (180.0F / (float) Math.PI))));
-            setXRot(lerpRotation(xRotO, (float) (Mth.atan2(dy, h) * (double) (180.0F / (float) Math.PI))));
+            rotateTowardsMovement(0.2F);
             float inertia = isInWater() ? getLiquidInertia() : getInertia();
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
             double ux = len < 1.0E-5F ? 0.0 : dx / len, uy = len < 1.0E-5F ? 0.0 : dy / len, uz = len < 1.0E-5F ? 0.0 : dz / len;

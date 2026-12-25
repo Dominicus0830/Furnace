@@ -175,7 +175,7 @@ class ElytraFlightTest {
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
         assertEquals(1, p.pose());
         assertEquals(0.6F, p.bbHeight());
-        assertEquals(p.y() + 0.4, p.eyeY(), 1e-9);
+        assertEquals(p.y() + 0.4F, p.eyeY(), 1e-9);
         p.syncLivingFlags();
         var d = (SetEntityData) env.trackerPackets.get(before);
         // 엔티티 11, [0, byte, 0x80], [6, pose(21), 1 FALL_FLYING], 끝

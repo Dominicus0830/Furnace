@@ -10,7 +10,7 @@ public class Stray extends AbstractSkeleton {
 
     public Stray(ChunkLevel level, int id) { super(EntityType.STRAY, level, id); }
 
-    @Override protected void prepareArrow(Arrow arrow) { arrow.addEffect(new MobEffectInstance(MobEffect.SLOWNESS, 600)); }
+    @Override protected void prepareArrow(AbstractArrow shot) { if (shot instanceof Arrow arrow) arrow.addEffect(new MobEffectInstance(MobEffect.SLOWNESS, 600)); }
 
     @Override public String getAmbientSound() { return "entity.stray.ambient"; }
 

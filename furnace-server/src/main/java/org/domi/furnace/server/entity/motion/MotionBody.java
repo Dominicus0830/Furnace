@@ -86,4 +86,7 @@ public interface MotionBody {
 
     /** Entity.isFree(dx, dy, dz): 옮긴 상자에 충돌이 없고 액체도 없다. */
     boolean isFree(double dx, double dy, double dz);
+
+    /** FlyingAnimal 인가: 공중에서 세로 속도도 가로와 같은 비율로 줄어든다. */
+    boolean isFlyingAnimal();
 }

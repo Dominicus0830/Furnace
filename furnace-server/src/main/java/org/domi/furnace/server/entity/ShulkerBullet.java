@@ -189,22 +189,6 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         }
     }
 
-    /** ProjectileUtil.rotateTowardsMovement(entity, factor) */
-    private void rotateTowardsMovement(float factor) {
-        double mx = vx(), my = vy(), mz = vz();
-        if (mx * mx + my * my + mz * mz != 0.0) {
-            double h = Math.sqrt(mx * mx + mz * mz);
-            setYRot((float) (Mth.atan2(mz, mx) * (double) (180.0F / (float) Math.PI)) + 90.0F);
-            setXRot((float) (Mth.atan2(h, my) * (double) (180.0F / (float) Math.PI)) - 90.0F);
-            while (xRot() - xRotO < -180.0F) xRotO -= 360.0F;
-            while (xRot() - xRotO >= 180.0F) xRotO += 360.0F;
-            while (yRot() - yRotO < -180.0F) yRotO -= 360.0F;
-            while (yRot() - yRotO >= 180.0F) yRotO += 360.0F;
-            setXRot(xRotO + (xRot() - xRotO) * factor);
-            setYRot(yRotO + (yRot() - yRotO) * factor);
-        }
-    }
-
     /** 바닐라 ShulkerBullet.canHitEntity: 대상이 noPhysics 면 못 맞힌다. */
     @Override
     protected boolean canHit(Object t) { return super.canHit(t) && !targetNoPhysics(t); }

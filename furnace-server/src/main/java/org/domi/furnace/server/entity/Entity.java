@@ -1700,7 +1700,11 @@ public abstract non-sealed class Entity implements Rider {
         double[] m = collide(dx, dy, dz);
         double mx = m[0], my = m[1], mz = m[2];
         double lenSqr = mx * mx + my * my + mz * mz;
-        if (lenSqr > 1.0E-7) setPos(x + mx, y + my, z + mz);
+        if (lenSqr > 1.0E-7) {
+            // 한 틱에 한 칸 넘게 떨어질 때 지나친 물·거미줄·덩굴도 낙하 거리를 끊는다
+            if (fallDistance != 0.0F && lenSqr >= 1.0 && org.domi.furnace.server.block.Clip.crossesFallResetting(level, x, y, z, x + mx, y + my, z + mz)) resetFallDistance();
+            setPos(x + mx, y + my, z + mz);
+        }
         boolean collX = !equalish(dx, mx), collZ = !equalish(dz, mz);
         horizontalCollision = collX || collZ;
         verticalCollision = dy != my;
@@ -2313,6 +2317,12 @@ public abstract non-sealed class Entity implements Rider {
     private String customNameJson;
 
     public boolean hasCustomName() { return entityData.get(DATA_CUSTOM_NAME) != null; }
+
+    /** 이 엔티티가 아이템으로 바뀔 때의 아이템 한 개(minecraft: 이름). 붙인 이름이 있으면 아이템도 그 이름을 갖는다. */
+    protected final ItemStack namedItem(String item) {
+        ItemStack s = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", item), 1);
+        return hasCustomName() ? org.domi.furnace.server.item.ItemTools.with(s, "minecraft:custom_name", getCustomName().toJson()) : s;
+    }
 
     public org.domi.furnace.api.text.Text getCustomName() { return (org.domi.furnace.api.text.Text) entityData.get(DATA_CUSTOM_NAME); }
 

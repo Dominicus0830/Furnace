@@ -65,7 +65,7 @@ public class ItemFrame extends HangingEntity {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (fixed) return source.bypassesInvulnerability() && super.hurtByBody(source, amount, attacker);
+        if (fixed) return (source.bypassesInvulnerability() || source.creativeSource()) && super.hurtByBody(source, amount, attacker);
         if (isInvulnerableTo(source)) return false;
         if (!source.explosion() && !getItem().isEmpty()) {
             if (nonLivingDamageCancelled(source, amount, attacker, false, false) || isRemoved()) return true;   // Paper: 취소면 아이템이 남는다(true)
@@ -75,6 +75,7 @@ public class ItemFrame extends HangingEntity {
                 setItem(out, false);
             }
             removeItem(attacker, false);
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, attacker);
             playSound(sound("remove_item"), 1.0F, 1.0F);
             return true;
         }
@@ -85,6 +86,7 @@ public class ItemFrame extends HangingEntity {
     public void dropItem(Targetable attacker) {
         playSound(sound("break"), 1.0F, 1.0F);
         removeItem(attacker, true);
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, attacker);
     }
 
     @Override
@@ -93,7 +95,7 @@ public class ItemFrame extends HangingEntity {
     private void removeItem(Targetable attacker, boolean withFrame) {
         if (fixed) return;
         ItemStack item = getItem();
-        setItem(ItemStack.EMPTY, false);
+        setItem(ItemStack.EMPTY);
         if (!level.gameRule("doEntityDrops")) {
             if (attacker == null) removeFramedMap(item);
             return;
@@ -172,9 +174,12 @@ public class ItemFrame extends HangingEntity {
         boolean hasItem = !getItem().isEmpty();
         if (!hasItem) {
             if (!held.isEmpty() && !isRemoved()) {
+                var map = org.domi.furnace.server.map.MapStore.of(held);
+                if (map != null && map.isTrackedCountOverLimit(org.domi.furnace.server.map.MapData.MAX_BANNERS_OR_FRAMES)) return false;
                 ItemStack placed = level.gameEvents().itemFrameChange(p, this, held, org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.PLACE);
                 if (placed == null) return false;   // Paper: InteractionResult.FAIL
                 setItem(placed);
+                gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, p);
                 if (p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) inv.set(ws, held.withCount(held.count() - 1));
             }
         } else {
@@ -183,6 +188,7 @@ public class ItemFrame extends HangingEntity {
             setItem(kept, false, false);
             playSound(sound("rotate_item"), 1.0F, 1.0F);
             setRotation(rotation() + 1);
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, p);
         }
         return true;
     }

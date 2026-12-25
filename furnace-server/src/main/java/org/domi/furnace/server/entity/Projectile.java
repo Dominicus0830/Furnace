@@ -145,8 +145,11 @@ public abstract class Projectile extends Entity {
     /** 마지막으로 찾은 주인(살아 있는지 보지 않는다 — 바닐라 getOwner 는 제거되지 않았으면 죽었어도 돌려준다). */
     protected Targetable lastOwner() { return owner; }
 
+    /** 월드에서 빠졌는가. 죽는 중인 주인은 아직 빠지지 않았다 — 쏜 가스트가 죽어도 불덩이는 계속 난다. */
+    static boolean removed(Targetable t) { return t instanceof Rider r ? r.isRemoved() : !t.isAlive(); }
+
     public Targetable getOwner() {
-        if (owner != null && owner.isAlive()) return owner;
+        if (owner != null && !removed(owner)) return owner;
         if (ownerUUID != null) {
             owner = level.getTargetableByUuid(ownerUUID);
             return owner;
@@ -339,14 +342,13 @@ public abstract class Projectile extends Entity {
     /** Projectile.calculateHorizontalHurtKnockbackDirection: 기본은 투사체 속도 (x, z). 맞은 쪽은 이 반대로 밀린다. */
     public double[] hurtKnockbackDirection(Targetable target) { return new double[] {vx(), vz()}; }
 
-    /** ProjectileUtil.getEntityHitResult 의 한 칸: 상자를 0.3 키워 선분과 교차(시작점이 안이면 시작점). */
+    /** ProjectileUtil.getEntityHitResult 의 한 칸: 상자를 0.3 키워 선분과 교차. 이미 상자 안에서 떠나면 맞지 않는다(들어가는 면이 없다). */
     protected static double[] clipTarget(Targetable t, double fx, double fy, double fz, double tx, double ty, double tz) {
-        AABB bb = t.boundingBox().inflate(0.3F);
-        if (bb.contains(fx, fy, fz)) return new double[] {fx, fy, fz};
-        return bb.clip(fx, fy, fz, tx, ty, tz);
+        return t.boundingBox().inflate(0.3F).clip(fx, fy, fz, tx, ty, tz);
     }
 
     protected void onHit(Hit hit) {
+        Targetable at = hit.target();   // EntityHitResult(entity).getLocation: 맞은 엔티티가 선 자리(상자에 닿은 점이 아니다)
         if (hit.target() instanceof EnderDragonPart part) {
             // 파트는 Entity·LivingEntity 가 아니라 각 투사체가 hurtByMob 으로 부른다 — 주인(플레이어 포함)·투사체를 실어 둔다
             part.beginProjectileHit(getOwner(), this);
@@ -355,12 +357,12 @@ public abstract class Projectile extends Entity {
             } finally {
                 part.endProjectileHit();
             }
-            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(hit.x(), hit.y(), hit.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
+            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(at.x(), at.y(), at.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
             return;
         }
         if (hit.isEntity()) {
             onHitEntity(hit);
-            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(hit.x(), hit.y(), hit.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // cnp:172 맞은 위치
+            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(at.x(), at.y(), at.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
         } else {
             onHitBlock(hit);
             if (hit.blockPos() != null) level.gameEventFrom("projectile_land", hit.blockPos(), this, level.getBlockState(hit.blockPos()));   // cnp:177 칸 가운데 + 블록 상태
@@ -393,6 +395,21 @@ public abstract class Projectile extends Entity {
     /** Projectile.mayBreak(level): impact_projectiles 종류이고 게임룰 projectilesCanBreakBlocks. */
     public boolean mayBreak(org.domi.furnace.server.block.BlockLevel level) {
         return type().is("minecraft:impact_projectiles") && level.gameRule("projectilesCanBreakBlocks");
+    }
+
+    /** ProjectileUtil.rotateTowardsMovement: 날아가는 방향으로 factor 만큼 튼다(updateRotation 과 각도 기준이 다르다). */
+    protected final void rotateTowardsMovement(float factor) {
+        double mx = vx(), my = vy(), mz = vz();
+        if (mx * mx + my * my + mz * mz == 0.0) return;
+        double h = Math.sqrt(mx * mx + mz * mz);
+        setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mz, mx) * (double) (180.0F / (float) Math.PI)) + 90.0F);
+        setXRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(h, my) * (double) (180.0F / (float) Math.PI)) - 90.0F);
+        while (xRot() - xRotO < -180.0F) xRotO -= 360.0F;
+        while (xRot() - xRotO >= 180.0F) xRotO += 360.0F;
+        while (yRot() - yRotO < -180.0F) yRotO -= 360.0F;
+        while (yRot() - yRotO >= 180.0F) yRotO += 360.0F;
+        setXRot(xRotO + (xRot() - xRotO) * factor);
+        setYRot(yRotO + (yRot() - yRotO) * factor);
     }
 
     /** Projectile.updateRotation: 이동 방향으로 0.2 보간. */

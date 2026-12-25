@@ -1913,6 +1913,7 @@ public class PlayerVitals {
                                 (int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z()));
                         fallDistance = 0.0f;   // travel → handleOnClimbable → resetFallDistance
                     }
+                    if (abilities.flying && player.vehicle() == null) fallDistance = 0.0f;   // Player.travel 의 비행 갈래
                     if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
                 }
                 var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)

@@ -47,7 +47,10 @@ public class OminousItemSpawner extends Entity implements ProjectileSolid {
     @Override
     public void tick() {
         super.tick();
-        if (tickCount == spawnItemAfterTicks - 36L) level.playSound(null, x(), y(), z(), "minecraft:block.trial_spawner.about_to_spawn_item", "hostile", 1.0F, 1.0F);
+        if (tickCount == spawnItemAfterTicks - 36L) {
+            var at = blockPosition();
+            level.playSound(null, at.x() + 0.5, at.y() + 0.5, at.z() + 0.5, "minecraft:block.trial_spawner.about_to_spawn_item", "neutral", 1.0F, 1.0F);
+        }
         if (tickCount >= spawnItemAfterTicks) {
             spawnItem();
             kill();

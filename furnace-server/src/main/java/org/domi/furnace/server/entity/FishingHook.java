@@ -260,21 +260,19 @@ public class FishingHook extends Projectile {
         }
         Hit ent = findHitEntity(fx, fy, fz, tx, ty, tz);
         double best = ent == null ? Double.MAX_VALUE : sq(ent.x() - fx, ent.y() - fy, ent.z() - fz);
-        ItemEntity item = null;
         AABB box = boundingBox().expandTowards(vx(), vy(), vz()).inflate(1.0);
         for (Entity e : level.getEntitiesOfType(ItemEntity.class, box, Entity::isAlive)) {
-            AABB bb = e.boundingBox().inflate(0.3F);
-            double[] p = bb.contains(fx, fy, fz) ? new double[] {fx, fy, fz} : bb.clip(fx, fy, fz, tx, ty, tz);
+            double[] p = e.boundingBox().inflate(0.3F).clip(fx, fy, fz, tx, ty, tz);
             if (p == null) continue;
             double d = sq(p[0] - fx, p[1] - fy, p[2] - fz);
             if (d < best) {
                 best = d;
-                item = (ItemEntity) e;
+                ent = new Hit(new EntityTarget(e), null, 0, p[0], p[1], p[2]);
             }
         }
-        if (item != null) setHookedEntity(item);
-        else if (ent != null) onHit(ent);
-        else if (block != null) onHit(block);
+        // 다른 투사체와 같은 길: 튕김 판정과 맞음 이벤트를 거친 뒤 onHit
+        if (ent != null) hitTargetOrDeflectSelf(ent);
+        else if (block != null) hitTargetOrDeflectSelf(block);
     }
 
     private static double sq(double a, double b, double c) { return a * a + b * b + c * c; }

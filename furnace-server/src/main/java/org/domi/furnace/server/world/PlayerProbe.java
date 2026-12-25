@@ -92,10 +92,13 @@ public final class PlayerProbe {
     }
 
     /** Entity.updateFluidHeightAndDoFluidPushing(WATER) 의 "닿았는가": 몸 상자(0.001 줄임)와 물 높이가 겹치는가. */
-    public boolean inWater(Blocks b, double x, double y, double z, double height) {
-        double minX = x - WIDTH / 2 + 0.001, maxX = x + WIDTH / 2 - 0.001;
+    public boolean inWater(Blocks b, double x, double y, double z, double height) { return inWater(b, x, y, z, WIDTH, height); }
+
+    /** 크기 속성으로 폭이 바뀐 몸. */
+    public boolean inWater(Blocks b, double x, double y, double z, double width, double height) {
+        double minX = x - width / 2 + 0.001, maxX = x + width / 2 - 0.001;
         double minY = y + 0.001, maxY = y + height - 0.001;
-        double minZ = z - WIDTH / 2 + 0.001, maxZ = z + WIDTH / 2 - 0.001;
+        double minZ = z - width / 2 + 0.001, maxZ = z + width / 2 - 0.001;
         int x0 = floor(minX), x1 = (int) Math.ceil(maxX), y0 = floor(minY), y1 = (int) Math.ceil(maxY), z0 = floor(minZ), z1 = (int) Math.ceil(maxZ);
         for (int bx = x0; bx < x1; bx++)
             for (int by = y0; by < y1; by++)
@@ -137,10 +140,10 @@ public final class PlayerProbe {
     }
 
     /** 몸이 거미줄·가루눈·달콤한 열매 덤불 안에 있는가(makeStuckInBlock → 낙하 거리 초기화). */
-    public boolean stuckInBlock(Blocks b, double x, double y, double z, double height) {
-        int x0 = floor(x - WIDTH / 2 + 1e-7), x1 = floor(x + WIDTH / 2 - 1e-7);
+    public boolean stuckInBlock(Blocks b, double x, double y, double z, double width, double height) {
+        int x0 = floor(x - width / 2 + 1e-7), x1 = floor(x + width / 2 - 1e-7);
         int y0 = floor(y + 1e-7), y1 = floor(y + height - 1e-7);
-        int z0 = floor(z - WIDTH / 2 + 1e-7), z1 = floor(z + WIDTH / 2 - 1e-7);
+        int z0 = floor(z - width / 2 + 1e-7), z1 = floor(z + width / 2 - 1e-7);
         for (int bx = x0; bx <= x1; bx++)
             for (int by = y0; by <= y1; by++)
                 for (int bz = z0; bz <= z1; bz++) {
@@ -165,14 +168,16 @@ public final class PlayerProbe {
     }
 
     /** onPosLegacy 의 블록 상태(청크가 없으면 -1). */
-    public int onPosLegacyState(Blocks b, double x, double y, double z, boolean onGround) {
-        int[] p = onPosLegacyPos(b, x, y, z, onGround);
+    public int onPosLegacyState(Blocks b, double x, double y, double z, boolean onGround) { return onPosLegacyState(b, x, y, z, WIDTH, onGround); }
+
+    public int onPosLegacyState(Blocks b, double x, double y, double z, double width, boolean onGround) {
+        int[] p = onPosLegacyPos(b, x, y, z, width, onGround);
         return b.stateAt(p[0], p[1], p[2]);
     }
 
     /** onPosLegacy 의 블록 좌표 {x,y,z}. */
-    public int[] onPosLegacyPos(Blocks b, double x, double y, double z, boolean onGround) {
-        int[] support = onGround ? supportingBlock(b, x, y, z) : null;
+    public int[] onPosLegacyPos(Blocks b, double x, double y, double z, double width, boolean onGround) {
+        int[] support = onGround ? supportingBlock(b, x, y, z, width) : null;
         if (support != null) {
             int s = b.stateAt(support[0], support[1], support[2]);
             String n = s < 0 ? null : registry.nameOf(s);
@@ -188,8 +193,10 @@ public final class PlayerProbe {
      * 울타리(yOffset ≤ 0.5 일 때만)·담·울타리 문이면 지지 블록 그대로, 아니면 y 를 floor(y - yOffset) 로), 없으면 발 위치 기준.
      * getBlockPosBelowThatAffectsMyMovement 는 yOffset 0.500001. 청크가 없어 블록을 모르면 null.
      */
-    public int[] onPos(Blocks b, float yOffset, double x, double y, double z, boolean onGround) {
-        int[] support = onGround ? supportingBlock(b, x, y, z) : null;
+    public int[] onPos(Blocks b, float yOffset, double x, double y, double z, boolean onGround) { return onPos(b, yOffset, x, y, z, WIDTH, onGround); }
+
+    public int[] onPos(Blocks b, float yOffset, double x, double y, double z, double width, boolean onGround) {
+        int[] support = onGround ? supportingBlock(b, x, y, z, width) : null;
         if (support == null) return new int[] {floor(x), floor((double) (y - yOffset)), floor(z)};
         if (!(yOffset > 1.0E-5F)) return support;
         int s = b.stateAt(support[0], support[1], support[2]);
@@ -199,10 +206,10 @@ public final class PlayerProbe {
         return keep ? support : new int[] {support[0], floor(y - yOffset), support[2]};
     }
 
-    private int[] supportingBlock(Blocks b, double x, double y, double z) {
+    private int[] supportingBlock(Blocks b, double x, double y, double z, double width) {
         int by = floor(y - 1.0e-6);
-        int x0 = floor(x - WIDTH / 2), x1 = floor(x + WIDTH / 2 - 1e-7);
-        int z0 = floor(z - WIDTH / 2), z1 = floor(z + WIDTH / 2 - 1e-7);
+        int x0 = floor(x - width / 2), x1 = floor(x + width / 2 - 1e-7);
+        int z0 = floor(z - width / 2), z1 = floor(z + width / 2 - 1e-7);
         BlockAttrs attrs = BlockAttrs.get();
         int[] best = null;
         double bestDist = Double.MAX_VALUE;

@@ -232,7 +232,7 @@ public class Strider extends Animal {
      */
     @Override
     public Vec3 getDismountLocationForPassenger(Rider r) {
-        float pw = r instanceof Entity e ? e.bbWidth() : DismountHelper.PLAYER_WIDTH;
+        float pw = r.bbWidth();
         float yaw = r.riderYRot();
         Vec3[] dirs = {
                 collisionHorizontalEscapeVector(bbWidth(), pw, yaw),

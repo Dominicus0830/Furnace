@@ -69,7 +69,7 @@ public final class Travel {
                 y -= gravity;
             }
             if (b.shouldDiscardFriction()) b.setDeltaMovement(mx, y, mz);
-            else b.setDeltaMovement(mx * friction, y * 0.98F, mz * friction);
+            else b.setDeltaMovement(mx * friction, y * (b.isFlyingAnimal() ? friction : 0.98F), mz * friction);
         }
     }
 

@@ -131,6 +131,7 @@ class VanillaReachAndMobParityTest {
         piglin.moveTo(0.5, -60, 0.5, 0, 0);
         piglin.setNoAi(true);
         level.addFreshEntity(piglin);
+        piglin.setItemSlot(EquipmentSlot.HEAD, Mob.stackOf("minecraft:leather_helmet"));   // 낮 햇빛이 다시 붙이는 우연(약 4%)을 막는다
         piglin.setRemainingFireTicks(100);
         piglin.tick();
         assertTrue(piglin.remainingFireTicks() <= 0, "남은 틱 " + piglin.remainingFireTicks());

@@ -209,10 +209,10 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     /** destroy(source) = destroy(getDropItem()). attacker 는 부순 쪽(없으면 null). */
     protected void destroy(Damage source, Targetable attacker) { destroyAsItem(dropItem()); }
 
-    /** destroy(item): 지우고 엔티티 드롭 규칙이면 그 아이템(TODO(이름표): 사용자 지정 이름을 아이템 이름으로). */
+    /** destroy(item): 지우고 엔티티 드롭 규칙이면 그 아이템(이름이 있으면 아이템도 그 이름). */
     protected final void destroyAsItem(String item) {
         kill();
-        if (level.gameRule("doEntityDrops")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", item.substring(10)), 1));
+        if (level.gameRule("doEntityDrops")) spawnAtLocation(namedItem(item));
     }
 
     /** Entity.spawnAtLocation(stack): 발 위치에 아이템 엔티티(줍기 지연 10). */
@@ -593,7 +593,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         int dir = getMotionDirection();
         int[][] offsets = offsetsForDirection(dir);
         Pos pos = blockPosition();
-        float[][] poses = r instanceof Player ? new float[][] {{0.6F, 1.8F}, {0.6F, 1.5F}, {0.6F, 0.6F}} : new float[][] {{((Entity) r).bbWidth(), r.bbHeight()}};
+        float[][] poses = DismountHelper.dismountBounds(r);
         for (int pi = 0; pi < poses.length; pi++) {
             float hw = Math.min(poses[pi][0], 1.0F) / 2.0F;
             for (int dy : DISMOUNT_HEIGHTS[pi]) {

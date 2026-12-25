@@ -390,6 +390,19 @@ public final class RangedWeapons {
         return arrow;
     }
 
+    /**
+     * ProjectileUtil.getMobArrow(mob, mob.getProjectile(활), power, 활): 다른 손에 든 화살(없으면 일반 화살)로 만들고, 활의 인챈트(힘·밀어내기·화염)는 화살이
+     * 무기로 지닌다. 몹은 든 화살을 쓰지 않는다. 피해량은 난이도와 power 로 다시 정한다.
+     */
+    static AbstractArrow mobBowArrow(Mob mob, int hand, float power) {
+        ItemStack main = mob.getItemBySlot(EquipmentSlot.MAINHAND), off = mob.getItemBySlot(EquipmentSlot.OFFHAND);
+        ItemStack bow = hand == 0 ? main : off;
+        ItemStack ammo = isArrow(off) ? off : isArrow(main) ? main : new ItemStack(ItemContext.id("minecraft:item", "arrow"), 1);
+        AbstractArrow arrow = createArrow(mob.level(), mob, mob.x(), mob.eyeY() - 0.1F, mob.z(), ammo, bow.isEmpty() ? null : bow);
+        arrow.setEnchantmentEffectsFromEntity(power);
+        return arrow;
+    }
+
     /** CrossbowItem.shootProjectile(대상 없음): 시선 벡터를 위쪽 벡터 축으로 각도만큼 돌려 shoot, 쏘는 소리(발 순서별 음높이). */
     private static void crossbowShootProjectile(ChunkLevel level, Player p, Projectile proj, int index, float speed, float inaccuracy, float angle) {
         float[] up = viewVector(p.pitch() - 90.0F, p.yaw());

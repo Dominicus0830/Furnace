@@ -48,7 +48,7 @@ public final class Shields {
 
     /**
      * LivingEntity.isDamageSourceBlocked: bypasses_shield 가 아니고, 막는 중이고, 관통 화살이 아니고, 원인 위치가 있으면
-     * 원인→나 방향(수평, 정규화)과 calculateViewVector(0, yRot) 의 내적이 음수일 때.
+     * 원인→나 방향(수평, 정규화)과 calculateViewVector(0, 머리 방향) 의 내적이 음수일 때.
      */
     public static boolean isDamageSourceBlocked(boolean blocking, float yRot, double x, double z, Source src) {
         if (src.piercing()) return false;
