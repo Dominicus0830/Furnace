@@ -17,7 +17,7 @@ import java.util.jar.Manifest;
  */
 public final class MappingEnvironment {
     public static final boolean DISABLE_PLUGIN_REMAPPING = Boolean.getBoolean("paper.disablePluginRemapping");
-    public static final String LEGACY_CB_VERSION = "v1_21_R2";
+    public static final String LEGACY_CB_VERSION = org.domi.furnace.api.GameVersion.CRAFT_PACKAGE_SUFFIX;
     private static final String MAPPINGS_HASH = readMappingsHash();
     private static final boolean REOBF = checkReobf();
 

@@ -187,7 +187,7 @@ public final class TypedPacketBridge {
                 case 3 -> ClientboundAnimatePacket.Animation.SWING_OFF_HAND;
                 case 4 -> ClientboundAnimatePacket.Animation.CRITICAL_HIT;
                 case 5 -> ClientboundAnimatePacket.Animation.MAGIC_CRITICAL_HIT;
-                default -> throw new IllegalArgumentException(at + ".action " + v[1] + " is an animation the vanilla client does not know (1 = hurt is the hurt_animation packet in 1.21.1)");
+                default -> throw new IllegalArgumentException(at + ".action " + v[1] + " is an animation the vanilla client does not know (1 = hurt is the hurt_animation packet now)");
             });
             case "game/clientbound/teleport_entity" -> teleportToFurnace(v, at);
             case "game/clientbound/block_update" -> new ClientboundBlockUpdatePacket(((net.minecraft.core.BlockPos) need(v[0], at + ".pos")).furnace(),

@@ -1,0 +1,5 @@
+# 판마다 다른 값의 표. 새 판으로 올릴 때 그 판의 줄을 더한다(check-version-literals.py 가 gradle/minecraft.properties 와 맞는지 본다).
+# paperMappings 는 그 판 Paper 서버의 CraftMagicNumbers.getMappingsVersion 이 돌려주는 상수(javap 로 읽는다).
+# version	protocol	dataVersion	craftPackageSuffix	packFormat.data	paperMappings
+1.21.1	767	3955	v1_21_R1	48	7092ff1ff9352ad7e2260dc150e6a3ec
+1.21.3	768	4082	v1_21_R2	57	61a218cda78417b6039da56e08194083
