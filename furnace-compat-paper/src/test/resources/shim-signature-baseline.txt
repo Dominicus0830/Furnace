@@ -43,7 +43,6 @@ class-access	net/minecraft/sounds/SoundEvents	-	shim 만 final	미분류 — 손
 class-access	net/minecraft/util/GsonHelper	-	shim 만 final	미분류 — 클래스 접근·final·abstract 가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/util/Mth	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/util/StringUtil	-	shim 만 final	미분류 — 클래스 접근·final·abstract 가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-class-access	net/minecraft/world/InteractionResult	-	shim 만 final	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 class-access	net/minecraft/world/effect/MobEffects	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/world/entity/ai/behavior/GateBehavior$RunningPolicy	-	shim 만 final	명세 ref 틀 열거형(컴파일 전용) — 상수 몸통 없는 틀이라 final, 실행 때는 껍데기 jar 의 진짜 클래스가 이긴다
 class-access	net/minecraft/world/item/Items	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -68,7 +67,6 @@ class-access	org/bukkit/craftbukkit/metadata/EntityMetadataStore	-	shim 만 fina
 class-access	org/bukkit/craftbukkit/metadata/PlayerMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/WorldMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/sounds/SoundEvent	-	shim=class ref=record	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-class-kind	net/minecraft/world/InteractionResult	-	shim=enum ref=interface	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 class-kind	net/minecraft/world/item/enchantment/Enchantment	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/biome/Biome$ClimateSettings	-	shim=class ref=record	미분류 — 클래스 종류(인터페이스·열거형·레코드)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/world/level/chunk/PalettedContainer$Data	-	shim=record ref=class	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
@@ -99,10 +97,6 @@ descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Ln
 descriptor	net/minecraft/server/network/ServerConfigurationPacketListenerImpl	<init>(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/Connection;)V	기준=#fbeac183052e	의도한 차이 — 호환 모듈 전용: 설정 단계로 되돌린 접속의 처리자가 같은 연결을 이어받는다(서버·쿠키 인자는 서버가 든다)
 descriptor	net/minecraft/server/network/ServerConnectionListener	<init>()V	기준=#da5dd4413f4c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/players/PlayerList	<init>()V	기준=#55f9078556d4	의도 — 접속자에서 그때그때 만드는 상태 없는 보기라 바닐라 생성자(서버·레지스트리·플레이어 저장소)를 두지 않는다. 플러그인은 MinecraftServer#getPlayerList 로 얻는다(NMS shim 2번 묶음)
-descriptor	net/minecraft/world/InteractionResult	CONSUME : Lnet/minecraft/world/InteractionResult;	기준=#47464e6ec06d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/InteractionResult	FAIL : Lnet/minecraft/world/InteractionResult;	기준=#6159b5ae8e19	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/InteractionResult	PASS : Lnet/minecraft/world/InteractionResult;	기준=#0ce54c61e54d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/InteractionResult	SUCCESS : Lnet/minecraft/world/InteractionResult;	기준=#47464e6ec06d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/Entity	hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z	기준=#10eb63fe1670	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/EntityType	create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	기준=#bdf853c34ef8	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/EntityType	create(Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/entity/Entity;	기준=#bdf853c34ef8	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
@@ -116,7 +110,6 @@ descriptor	net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal
 descriptor	net/minecraft/world/entity/vehicle/NewMinecartBehavior$MinecartStep	<init>()V	기준=#188cc1a09059	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/food/FoodData	<init>(Lnet/minecraft/world/entity/player/Player;)V	기준=#8db329472a27	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/inventory/ItemCombinerMenu	<init>(Lnet/minecraft/world/inventory/MenuType;ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V	기준=#f93769efc4dc	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/item/Item	use(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResultHolder;	기준=#d640deeee38d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/GameRules	<init>()V	기준=#426bee8c1fe6	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/Level	<init>(Lorg/bukkit/craftbukkit/CraftWorld;)V	기준=#182dda9accaa	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/StructureManager	<init>(Lorg/domi/furnace/api/world/World;Lnet/minecraft/world/level/LevelAccessor;)V	기준=#6cba03060849	의도한 차이 — Furnace 구조물 관리자는 서버 레벨의 손잡이(월드 + Paper 가 공개한 level 칸)다. 구조물 확인 표·월드 설정은 서버가 가진다
@@ -129,10 +122,8 @@ descriptor	net/minecraft/world/level/block/state/BlockBehaviour	getLootTable()Ln
 descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getFaceOcclusionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/phys/shapes/VoxelShape;	기준=#1266e007ec5e	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getLightBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	기준=#9fb4a7c6e01b	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getOcclusionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;	기준=#43a2ddfed6cf	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	handleNeighborChanged(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V	기준=#637177f08a41	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isSolidRender(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	기준=#fc0aebeb51c2	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	propagatesSkylightDown(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	기준=#fc0aebeb51c2	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	useItemOn(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/ItemInteractionResult;	기준=#d2643b996f10	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/block/state/StateDefinition	<init>(Ljava/lang/Object;Ljava/util/Map;Ljava/util/List;)V	기준=#8c55a48276f5	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/world/level/block/state/StateHolder	findNextInCollection(Ljava/util/Collection;Ljava/lang/Object;)Ljava/lang/Object;	기준=#624af3433593	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/chunk/GlobalPalette	copy()Lnet/minecraft/world/level/chunk/Palette;	기준=#7db49f82e193	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
@@ -433,7 +424,6 @@ member-access	net/minecraft/world/level/block/entity/SignBlockEntity	<init>(Lnet
 member-access	net/minecraft/world/level/chunk/ChunkSource	<init>()V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/server/level/ServerChunkCache$MainThreadExecutor	-	shim=java/lang/Object ref=#6311fde52300	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/sounds/SoundEvent	-	shim=java/lang/Object ref=#e7f93413726d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-super	net/minecraft/world/InteractionResult	-	shim=java/lang/Enum ref=#c1307bf3492c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	net/minecraft/world/entity/vehicle/NewMinecartBehavior	-	shim=java/lang/Object ref=#4154422f788e	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 super	net/minecraft/world/item/enchantment/Enchantment	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/level/ChunkPos$1	-	shim=java/util/Spliterators$AbstractSpliterator ref=#c1307bf3492c	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
