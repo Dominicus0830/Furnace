@@ -52,7 +52,7 @@ public class RedStoneWireBlock extends BlockBehavior {
 
     private static int side(int state, int dir) { return SIDE[dir].get(state); }
 
-    private static boolean connected(int state, int dir) { return SIDE[dir].get(state) != NONE; }
+    static boolean connected(int state, int dir) { return SIDE[dir].get(state) != NONE; }
 
     @Override
     public int getStateForPlacement(PlaceContext ctx) { return getConnectionState(ctx.level(), crossState, ctx.clickedPos()); }
@@ -149,9 +149,13 @@ public class RedStoneWireBlock extends BlockBehavior {
 
     /**
      * updatePowerStrength: 기본 계산(DefaultRedstoneWireEvaluator). orientation·added 는 레드스톤 실험 기능의 계산만 쓴다.
-     * TODO(1.21.3 실험 기능 묶음): FeatureFlags.redstoneExperiments() 면 ExperimentalRedstoneWireEvaluator 로 넘긴다.
+     * redstone_experiments 를 켠 월드는 ExperimentalRedstoneWireEvaluator 가 대신 계산한다.
      */
     public void updatePowerStrength(BlockLevel level, Pos pos, int state, Orientation orientation, boolean added) {
+        if (FeatureFlags.redstoneExperiments()) {
+            new ExperimentalRedstoneWireEvaluator(this).updatePowerStrength(level, pos, state, orientation, added);
+            return;
+        }
         int target = calculateTargetStrength(level, pos);
         int old = POWER.intValue(state);
         if (old != target) target = level.gameEvents().blockRedstone(level.dimension(), pos, state, old, target);   // 플러그인 BlockRedstoneEvent
@@ -179,16 +183,20 @@ public class RedStoneWireBlock extends BlockBehavior {
         return out;
     }
 
-    public int calculateTargetStrength(BlockLevel level, Pos pos) {
+    /** 가루를 뺀 주변 신호(바닐라 getBlockSignal) — 재는 동안 가루는 신호를 내지 않는다. */
+    int getBlockSignal(BlockLevel level, Pos pos) {
         boolean[] flag = NO_SIGNAL.get();
         boolean was = flag[0];
         flag[0] = true;
-        int best;
         try {
-            best = level.getBestNeighborSignal(pos, block);
+            return level.getBestNeighborSignal(pos, block);
         } finally {
             flag[0] = was;
         }
+    }
+
+    public int calculateTargetStrength(BlockLevel level, Pos pos) {
+        int best = getBlockSignal(level, pos);
         int wire = 0;
         if (best < 15) {
             BlockInfo info = BlockInfo.get();
