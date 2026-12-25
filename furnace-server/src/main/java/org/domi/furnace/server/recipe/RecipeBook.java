@@ -196,7 +196,7 @@ public final class RecipeBook {
             if (id == null) {
                 log.error("Tried to load improperly formatted recipe: {} removed now.", s);
             } else if (recipes != null && recipes.recipe(id) == null) {
-                log.error("Tried to load unrecognized recipe: {} removed now.", id);
+                log.error("Tried to load unrecognized recipe: ResourceKey[minecraft:recipe / {}] removed now.", id);   // 1.21.3 은 ResourceKey 를 찍는다
             } else {
                 into.add(id);
             }
