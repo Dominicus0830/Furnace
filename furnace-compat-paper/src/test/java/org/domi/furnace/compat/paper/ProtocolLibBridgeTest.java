@@ -376,14 +376,14 @@ class ProtocolLibBridgeTest {
             server.tick(2);
             tp.sync();
             ProtocolLibBridge bridge = ProtocolLibBridge.start(owner(), () -> List.of(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class,
-                    net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket.class));
+                    net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket.class));
             try {
                 bridge.resync();
                 net.minecraft.server.level.ServerLevel level = ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getPlayer("Trk").getWorld()).getHandle();
                 List<String> found = new CopyOnWriteArrayList<>();
                 install(connectionOf("Trk"), packet -> {
                     int id = packet instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket a ? a.getId()
-                            : packet instanceof net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket t ? (int) ((org.domi.furnace.compat.nms.SchemaPacket) t).schemaValues()[0] : -1;
+                            : packet instanceof net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket t ? t.id() : -1;
                     if (id >= 0) {
                         try {
                             net.minecraft.world.entity.Entity e = level.getEntity(id);
@@ -413,8 +413,8 @@ class ProtocolLibBridgeTest {
                 bridge.resync();
                 server.execute("tp @e[type=minecraft:pig,limit=1] " + (loc.x() + 20) + " " + loc.y() + " " + (loc.z() + 3));
                 server.tick(3);
-                tp.awaitPacket(PacketTypes.Clientbound.TELEPORT_ENTITY, t -> true);
-                assertEquals(List.of("ClientboundTeleportEntityPacket:PIG"), found.stream().distinct().toList());
+                tp.awaitPacket(PacketTypes.Clientbound.ENTITY_POSITION_SYNC, t -> true);
+                assertEquals(List.of("ClientboundEntityPositionSyncPacket:PIG"), found.stream().distinct().toList());
 
                 // 없어지면 놓는다
                 server.execute("kill @e[type=minecraft:pig]");

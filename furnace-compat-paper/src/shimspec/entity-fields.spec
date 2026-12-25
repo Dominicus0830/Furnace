@@ -159,6 +159,13 @@ class net.minecraft.world.entity.monster.piglin.Piglin  owner=org.domi.furnace.c
   inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner
   allowedBarterItems => org.domi.furnace.compat.nms.NmsEntityFields.piglinAllowedBarterItems read=owner write
   interestItems => org.domi.furnace.compat.nms.NmsEntityFields.piglinInterestItems read=owner write
+class net.minecraft.world.entity.monster.creaking.Creaking  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  attackAnimationRemainingTicks:I => server read=owner write
+  attackAnimationState => client = new net.minecraft.world.entity.AnimationState()
+  invulnerabilityAnimationState => client = new net.minecraft.world.entity.AnimationState()
+class net.minecraft.world.entity.monster.creaking.CreakingTransient  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  invulnerabilityAnimationRemainingTicks:I => server read=owner write
+  homePos => org.domi.furnace.compat.nms.NmsEntityServerFields.creakingHome read=owner write
 class net.minecraft.world.entity.monster.Ravager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   stunnedTick:I => server read=owner write
   attackTick:I => server read=owner write
@@ -576,6 +583,7 @@ ref net.minecraft.world.entity.vehicle.MinecartBehavior
 ref net.minecraft.world.entity.vehicle.OldMinecartBehavior
   <init>
 ref net.minecraft.world.entity.vehicle.NewMinecartBehavior
+  <init>
 ref net.minecraft.world.entity.vehicle.NewMinecartBehavior$MinecartStep
   <init>
   position()

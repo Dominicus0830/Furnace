@@ -369,11 +369,11 @@ public final class NmsBlockEntityParts {
 
     // ------------------------------------------------------------------ 엔티티를 가리키는 칸
 
-    private static LivingEntity living(BlockEntity be, UUID id) {
+    static LivingEntity living(BlockEntity be, UUID id) {
         return id != null && be.getLevel() instanceof ServerLevel l && l.getEntity(id) instanceof LivingEntity e ? e : null;
     }
 
-    private static org.domi.furnace.api.entity.Entity handle(LivingEntity e, String key) {
+    static org.domi.furnace.api.entity.Entity handle(LivingEntity e, String key) {
         if (e == null) return null;
         org.domi.furnace.api.entity.Entity h = e.furnaceHandleOrNull();
         if (h == null) throw new UnsupportedNmsCall(key, "the entity is not in a world");

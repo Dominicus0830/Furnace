@@ -5,13 +5,16 @@ class AbstractMinecart {
 
     private volatile MinecartBehavior furnaceBehavior;
 
-    /** 호환 모듈 전용: 서버 수레와 같은 옛 움직임. TODO(1.21.3 실험 묶음): 서버가 minecart_improvements 의 새 움직임을 갖추면 NewMinecartBehavior. */
+    /** 호환 모듈 전용: 서버 수레와 같은 움직임(minecart_improvements 를 켰으면 새 움직임 — 바닐라 생성자의 고르기). */
     public MinecartBehavior furnaceBehavior() {
         var b = furnaceBehavior;
         if (b == null) {
             synchronized (this) {
                 b = furnaceBehavior;
-                if (b == null) furnaceBehavior = b = new OldMinecartBehavior(this);
+                if (b == null) {
+                    boolean improved = net.minecraft.world.level.Level.furnaceEnabledFeatures().contains(net.minecraft.world.flag.FeatureFlags.MINECART_IMPROVEMENTS);
+                    furnaceBehavior = b = improved ? new NewMinecartBehavior(this) : new OldMinecartBehavior(this);
+                }
             }
         }
         return b;

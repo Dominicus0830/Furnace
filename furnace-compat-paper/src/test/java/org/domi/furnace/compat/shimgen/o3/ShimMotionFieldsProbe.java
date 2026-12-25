@@ -50,6 +50,7 @@ public final class ShimMotionFieldsProbe {
             on(() -> {
                 blocks(out, world);
                 minecart(out, world);
+                creakingHeart(out, world);
                 player(out, player);
                 return null;
             });
@@ -101,6 +102,55 @@ public final class ShimMotionFieldsProbe {
         set(handle, "MinecartTNT$explosionPowerBase", 2.5F);
         check(out, "explosion power set", 2.5F, get(handle, "MinecartTNT$explosionPowerBase"));
         cart.remove();
+
+        // 새 광산 수레 실험을 켠 서버: 새 움직임 부품과 그 감속 계수
+        org.domi.furnace.server.data.FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:minecart_improvements"));
+        try {
+            ExplosiveMinecart improved = world.spawn(new Location(world, at.x() + 5.5, at.y() + 1, at.z() + 0.5), ExplosiveMinecart.class);
+            Object next = get(((CraftEntity) improved).getHandle(), "AbstractMinecart$behavior");
+            check(out, "improved cart behavior", "NewMinecartBehavior", next.getClass().getSimpleName());
+            check(out, "improved empty cart slows down", 0.975, call(next, "getSlowdownFactor"));
+            improved.setFrictionState(TriState.FALSE);
+            check(out, "improved frictionless cart", 1.0, call(next, "getSlowdownFactor"));
+            improved.remove();
+        } finally {
+            org.domi.furnace.server.data.FeatureFlags.install(org.domi.furnace.server.data.FeatureFlags.DEFAULT);
+        }
+    }
+
+    /** 크리킹 심장: Paper 몸통이 서버 심장·크리킹 값 위에서 돈다. */
+    private static void creakingHeart(List<String> out, CraftWorld world) {
+        org.domi.furnace.server.data.FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:winter_drop"));
+        try {
+            BlockPos pos = new BlockPos(at.x() + 3, at.y() + 1, at.z() - 3);
+            var block = world.getBlockAt(pos.getX(), pos.getY(), pos.getZ());
+            block.setType(Material.CREAKING_HEART, false);
+            Object heart = world.getHandle().getBlockEntity(pos);
+            check(out, "heart signal", 0, call(heart, "getAnalogOutputSignal"));
+            set(heart, "CreakingHeartBlockEntity$outputSignal", 7);
+            check(out, "heart signal set", 7, call(heart, "getAnalogOutputSignal"));
+            var target = new net.minecraft.world.phys.Vec3(1.5, 2.5, 3.5);
+            set(heart, "CreakingHeartBlockEntity$emitterTarget", target);
+            check(out, "heart particle target", target, get(heart, "CreakingHeartBlockEntity$emitterTarget"));
+
+            var creaking = world.spawn(new Location(world, pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5), org.bukkit.entity.CreakingTransient.class);
+            Object mob = ((CraftEntity) creaking).getHandle();
+            check(out, "not this heart's creaking", false, call(heart, "isProtector", mob));
+            set(heart, "CreakingHeartBlockEntity$creaking", mob);
+            call(mob, "bindToCreakingHeart", pos);
+            check(out, "this heart's creaking", true, call(heart, "isProtector", mob));
+            check(out, "creaking home", pos, get(mob, "CreakingTransient$homePos"));
+            call(heart, "creakingHurt");
+            check(out, "hurt call starts the emitter", 100, get(heart, "CreakingHeartBlockEntity$emitter"));
+            set(mob, "Creaking$attackAnimationRemainingTicks", 9);
+            check(out, "attack animation ticks", 9, get(mob, "Creaking$attackAnimationRemainingTicks"));
+            call(heart, "removeProtector", new Object[] {null});
+            check(out, "the heart lets go", null, get(heart, "CreakingHeartBlockEntity$creaking"));
+            check(out, "the creaking is torn down", true, creaking.isDead());
+            block.setType(Material.AIR, false);
+        } finally {
+            org.domi.furnace.server.data.FeatureFlags.install(org.domi.furnace.server.data.FeatureFlags.DEFAULT);
+        }
     }
 
     @SuppressWarnings("unchecked")

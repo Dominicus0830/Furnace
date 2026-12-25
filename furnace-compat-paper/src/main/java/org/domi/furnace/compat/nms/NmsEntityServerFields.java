@@ -139,6 +139,11 @@ public final class NmsEntityServerFields {
 
     public static void enderDragonNearestCrystal(net.minecraft.world.entity.boss.enderdragon.EnderDragon self, net.minecraft.world.entity.boss.enderdragon.EndCrystal value) { NmsEntityFields.setNamedEntity(self, "EnderDragon#nearestCrystal", value); }
 
+    // CreakingTransient
+    public static net.minecraft.core.BlockPos creakingHome(net.minecraft.world.entity.monster.creaking.CreakingTransient self) { return NmsEntityFields.namedBlockPos(self, "CreakingTransient#homePos"); }
+
+    public static void creakingHome(net.minecraft.world.entity.monster.creaking.CreakingTransient self, net.minecraft.core.BlockPos value) { NmsEntityFields.setNamedBlockPos(self, "CreakingTransient#homePos", value); }
+
     // Vex
     public static net.minecraft.core.BlockPos vexBoundOrigin(net.minecraft.world.entity.monster.Vex self) { return NmsEntityFields.namedBlockPos(self, "Vex#boundOrigin"); }
 

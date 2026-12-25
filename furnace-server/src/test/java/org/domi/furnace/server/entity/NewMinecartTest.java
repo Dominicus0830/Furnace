@@ -63,6 +63,18 @@ class NewMinecartTest {
         assertEquals(m.x(), steps.getLast().position().x(), 1.0E-9);
     }
 
+    /** Paper Minecart#setFrictionState(FALSE): 빈 수레도 느려지지 않는다. */
+    @Test
+    void frictionStateFalseKeepsSpeed() {
+        var level = track(-6, 6);
+        Minecart m = cart(level, -4.5);
+        m.frictionState = 1;
+        m.setDeltaMovement(0.3, 0.0, 0.0);
+        tick(m);
+        assertEquals(0.3, m.vx(), 1.0E-9);
+        assertEquals(-4.5 + 0.3, m.x(), 1.0E-9);
+    }
+
     @Test
     void maxSpeedFollowsRuleAndPluginValue() {
         var level = track(-6, 12);

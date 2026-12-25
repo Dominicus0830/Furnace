@@ -13,6 +13,7 @@ import org.domi.furnace.server.block.entity.BrewingStandBlockEntity;
 import org.domi.furnace.server.block.entity.CampfireBlockEntity;
 import org.domi.furnace.server.block.entity.ConduitBlockEntity;
 import org.domi.furnace.server.block.entity.ContainerBlockEntity;
+import org.domi.furnace.server.block.entity.CreakingHeartBlockEntity;
 import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
 import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
@@ -94,6 +95,14 @@ final class BlockEntityValueOps {
             case "ConduitBlockEntity#destroyTarget" -> {
                 LivingEntity t = as(be, ConduitBlockEntity.class, key).destroyTarget();
                 yield t == null ? null : t.uuid();
+            }
+            case "CreakingHeartBlockEntity#creaking" -> {
+                var c = (LivingEntity) NamedBlockEntityFields.raw(as(be, CreakingHeartBlockEntity.class, key), "creaking");
+                yield c == null ? null : c.uuid();
+            }
+            case "CreakingHeartBlockEntity#emitterTarget" -> {
+                var v = (org.domi.furnace.server.entity.Vec3) NamedBlockEntityFields.raw(as(be, CreakingHeartBlockEntity.class, key), "emitterTarget");
+                yield v == null ? null : new double[] {v.x(), v.y(), v.z()};
             }
             case "BellBlockEntity#nearbyEntities" -> {
                 List<LivingEntity> l = (List<LivingEntity>) NamedBlockEntityFields.raw(as(be, BellBlockEntity.class, key), "nearbyEntities");
@@ -208,6 +217,9 @@ final class BlockEntityValueOps {
             }
             case "VibrationSelector#currentVibrationData" -> vibration(be, key).getSelectionStrategy().replace(compound(key, value));
             case "ConduitBlockEntity#destroyTarget" -> NamedBlockEntityFields.setRaw(as(be, ConduitBlockEntity.class, key), "destroyTarget", living(key, value));
+            case "CreakingHeartBlockEntity#creaking" -> NamedBlockEntityFields.setRaw(as(be, CreakingHeartBlockEntity.class, key), "creaking", living(key, value));
+            case "CreakingHeartBlockEntity#emitterTarget" -> NamedBlockEntityFields.setRaw(as(be, CreakingHeartBlockEntity.class, key), "emitterTarget",
+                    value instanceof double[] v ? new org.domi.furnace.server.entity.Vec3(v[0], v[1], v[2]) : null);
             case "BellBlockEntity#nearbyEntities" -> {
                 List<LivingEntity> out = value == null ? null : new ArrayList<>();
                 if (value != null) for (Object e : (List<?>) value) out.add(living(key, java.util.Objects.requireNonNull(e, key)));
