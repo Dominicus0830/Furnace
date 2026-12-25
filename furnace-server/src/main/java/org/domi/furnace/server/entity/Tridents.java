@@ -77,6 +77,7 @@ public final class Tridents {
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
                 return false;
             }
+            t.applyOnProjectileSpawned(cur);
             level.playSound(null, t, sound, "players", 1.0F, 1.0F);
             if (!launch.consume()) actor.setItemInHand(hand, original);   // consumeItem 을 끄면 내구도도 쓰지 않고 손에 그대로
             else if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);

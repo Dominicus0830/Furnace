@@ -3,7 +3,6 @@ package org.domi.furnace.server.menu;
 
 import org.domi.furnace.server.block.entity.BrewingStandBlockEntity;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.item.PotionBrewing;
 import org.domi.furnace.server.world.BlockEntityContainer;
 import org.domi.furnace.server.VanillaPort;
@@ -35,7 +34,7 @@ public class BrewingStandMenu extends ContainerBackedMenu {
 
         @Override public boolean mayPlace(ItemStack stack) { return mayPlaceItem(stack); }
 
-        static boolean mayPlaceItem(ItemStack s) { return "minecraft:blaze_powder".equals(ItemTools.itemName(s)); }
+        static boolean mayPlaceItem(ItemStack s) { return PotionBrewing.isFuel(s); }
     }
 
     private static final class PotionSlot extends Slot {

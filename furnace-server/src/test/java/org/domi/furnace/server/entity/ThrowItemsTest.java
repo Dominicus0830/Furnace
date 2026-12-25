@@ -51,6 +51,15 @@ class ThrowItemsTest {
         assertEquals(p.y() + 1.62F - 0.1F, b.y(), 0.01, "눈높이 - 0.1 에서 시작");
     }
 
+    /** 1.21.3 Projectile.applyOnProjectileSpawned: 던진 아이템에 화염이 붙어 있으면 투사체가 불붙은 채 나간다. */
+    @Test
+    void flameOnTheThrownStackIgnitesTheProjectile() {
+        var level = new BlockPlacementTest.TestLevel();
+        var flaming = org.domi.furnace.server.item.EnchantTools.update(stack("snowball", 2), m -> m.put("minecraft:flame", 1));
+        use(level, player(GameMode.SURVIVAL), flaming, new Object[1]);
+        assertEquals(2000, level.entities().tickSnapshot().get(0).remainingFireTicks(), "100초");
+    }
+
     @Test
     void creativeKeepsTheStack() {
         var level = new BlockPlacementTest.TestLevel();

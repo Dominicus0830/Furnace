@@ -1,6 +1,7 @@
 // 바닐라 MaceItem: 스매시 조건(낙하 > 1.5, 겉날개 비행 아님)·낙하 거리 기반 추가 피해·착지 충격파 knockback.
 // 밀도(density)의 낙하 1칸당 +0.5×레벨(smash_damage_per_fallen_block)은 여기서 합산한다.
-// 소유권: 플레이어를 때리는 region 스레드에서만 부른다(주변 몹·플레이어를 같은 region 에서 민다).
+// 1.21.3: 철퇴를 든 생물이면 누구나 내려찍고(몹 포함), 그때 피해 유형은 mace_smash 다.
+// 소유권: 때리는 쪽의 region 스레드에서만 부른다(주변 몹·플레이어를 같은 region 에서 민다).
 // 차이(가정): 플레이어 넉백 저항은 방어구 합 근사, w.players() 는 호출 region 의 플레이어만, 레벨 이벤트 위치는 대상 getOnPos 근사.
 // 착지 추가 입자(setSpawnExtraParticlesOnFall → dust_pillar)는 땅 위의 대상을 때릴 때 켜고 Region.processMoves 의 착지에서 뿌린다.
 // 차이: 낙하-폭발 발전 과제(FALL_AFTER_EXPLOSION)는 아직 없다.
@@ -9,7 +10,11 @@ package org.domi.furnace.server.entity;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.item.ItemTools;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class MaceSmash {
     private MaceSmash() {}
@@ -18,7 +23,14 @@ public final class MaceSmash {
     public static boolean isMace(ItemStack s) { return !s.isEmpty() && ItemTools.itemName(s).equals("minecraft:mace"); }
 
     /** MaceItem.canSmashAttack(attacker): 낙하 거리 > 1.5 이고 겉날개 비행 중이 아니다. */
-    public static boolean canSmash(Player p) { return p.vitals().fallDistance() > 1.5F && !p.isFallFlying(); }
+    public static boolean canSmash(Targetable a) {
+        return fallDistance(a) > 1.5F && !(a instanceof Player p ? p.isFallFlying() : ((Entity) a).isFallFlyingFlag());
+    }
+
+    private static float fallDistance(Targetable a) { return a instanceof Player p ? p.vitals().fallDistance() : ((Entity) a).fallDistance; }
+
+    /** Item.getDamageSource(attacker) 의 피해 유형: 철퇴로 내려찍으면 mace_smash, 아니면 fallback. */
+    static DamageType damageType(Targetable a, ItemStack weapon, DamageType fallback) { return isMace(weapon) && canSmash(a) ? DamageType.MACE_SMASH : fallback; }
 
     /** 낙하 거리 f 의 기본 보너스: ≤3 → 4f, ≤8 → 12 + 2(f-3), 그 위 → 22 + f - 8. */
     static float baseBonus(float f) {
@@ -34,9 +46,9 @@ public final class MaceSmash {
     }
 
     /** MaceItem.getAttackDamageBonus(target, damage, source): 철퇴가 아니거나 스매시 조건이 아니면 0. */
-    public static float attackDamageBonus(Player p, ItemStack weapon) {
-        if (!isMace(weapon) || !canSmash(p)) return 0.0F;
-        float f = p.vitals().fallDistance();
+    public static float attackDamageBonus(Targetable a, ItemStack weapon) {
+        if (!isMace(weapon) || !canSmash(a)) return 0.0F;
+        float f = fallDistance(a);
         return baseBonus(f) + Math.max(0.0F, densityPerBlock(weapon)) * f;
     }
 
@@ -56,15 +68,25 @@ public final class MaceSmash {
         }
         v.setIgnoreFallDamageFromCurrentImpulse(true);
         p.setVelocityYAndSendNow((double) 0.01F);   // 속도 Y 를 0.01 로(서버 속도) 하고 바로 보낸다
-        String sound;
-        if (onGroundOf(target)) {
-            v.setSpawnExtraParticlesOnFall(true);   // 땅 위 대상: 다음 착지에 먼지 기둥 입자(ServerPlayer.checkFallDamage)
-            sound = v.fallDistance() > 5.0F ? "minecraft:item.mace.smash_ground_heavy" : "minecraft:item.mace.smash_ground";
-        } else {
-            sound = "minecraft:item.mace.smash_air";
-        }
-        if (level != null) level.playSound(null, p.x(), p.y(), p.z(), sound, "players", 1.0F, 1.0F);
-        knockback(w, p, target);
+        if (onGroundOf(target)) v.setSpawnExtraParticlesOnFall(true);   // 땅 위 대상: 다음 착지에 먼지 기둥 입자(ServerPlayer.checkFallDamage)
+        if (level == null) return;
+        level.playSound(null, p.x(), p.y(), p.z(), sound(p, target), "players", 1.0F, 1.0F);
+        knockback(level, w.players(), p, target);
+    }
+
+    /** MaceItem.hurtEnemy 의 몹 쪽(Mob.doHurtTarget 이 부른다): 속도 Y 를 0.01 로 하고 소리와 충격파. 낙하 거리는 그대로 둔다(postHurtEnemy 는 플레이어 공격만). */
+    static void hurtEnemy(Mob m, ItemStack weapon, Targetable target) {
+        if (!isMace(weapon) || !canSmash(m)) return;
+        m.setDeltaMovement(m.vx(), (double) 0.01F, m.vz());
+        m.level().playSound(null, m.x(), m.y(), m.z(), sound(m, target), m.soundSource(), 1.0F, 1.0F);
+        List<Player> players = new ArrayList<>();
+        m.level().forEachPlayerIn(target.boundingBox().inflate(3.5), players::add);
+        knockback(m.level(), players, m, target);
+    }
+
+    private static String sound(Targetable a, Targetable target) {
+        if (!onGroundOf(target)) return "minecraft:item.mace.smash_air";
+        return fallDistance(a) > 5.0F ? "minecraft:item.mace.smash_ground_heavy" : "minecraft:item.mace.smash_ground";
     }
 
     private static boolean onGroundOf(Targetable t) {
@@ -74,16 +96,14 @@ public final class MaceSmash {
     }
 
     /** MaceItem.knockback: 대상 상자를 3.5 넓힌 안, 대상에서 3.5 이내의 살아 있는 것들을 대상 기준 바깥쪽으로 민다. */
-    static void knockback(PlayerMelee.World w, Player p, Targetable target) {
-        ChunkLevel level = w.level();
-        if (level == null) return;
+    private static void knockback(ChunkLevel level, Iterable<Player> players, Targetable p, Targetable target) {
         level.levelEvent(null, 2013, new Pos((int) Math.floor(target.x()), (int) Math.floor(target.y() - 1.0E-5), (int) Math.floor(target.z())), 750);
         AABB box = target.boundingBox().inflate(3.5);
-        boolean heavy = p.vitals().fallDistance() > 5.0F;
+        boolean heavy = fallDistance(p) > 5.0F;
         for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class, box, e -> eligible(p, target, e))) {
             push(le, le.x() - target.x(), le.y() - target.y(), le.z() - target.z(), heavy, le.attributeValue(Attribute.KNOCKBACK_RESISTANCE));
         }
-        for (Player o : w.players()) {
+        for (Player o : players) {
             if (o == p || o == target || p.isAlliedTo(o) || !o.isAlive() || o.vitals().isSpectator() || !o.boundingBox().intersects(box)) continue;
             double dx = target.x() - o.x(), dy = target.y() - o.y(), dz = target.z() - o.z();
             if (dx * dx + dy * dy + dz * dz > 3.5 * 3.5) continue;
@@ -92,9 +112,9 @@ public final class MaceSmash {
     }
 
     /** 살아 있는 몹 쪽 대상 조건: 대상 자신 아님·같은 팀 아님·주인이 나인 길들인 동물 아님·표식 거치대 아님·거리 ≤ 3.5. */
-    private static boolean eligible(Player p, Targetable target, LivingEntity e) {
-        if (e == target || p.isAlliedTo(e)) return false;
-        if (e instanceof TamableAnimal t && t.isTame() && p.uuid().equals(t.getOwnerUUID())) return false;
+    private static boolean eligible(Targetable p, Targetable target, LivingEntity e) {
+        if (e == p || e == target || p.isAlliedTo(e)) return false;
+        if (e instanceof TamableAnimal t && t.isTame() && (p instanceof Player pl ? pl.uuid() : ((Entity) p).uuid()).equals(t.getOwnerUUID())) return false;
         if (e instanceof ArmorStand as && as.isMarker()) return false;
         double dx = target.x() - e.x(), dy = target.y() - e.y(), dz = target.z() - e.z();
         return dx * dx + dy * dy + dz * dz <= 3.5 * 3.5;

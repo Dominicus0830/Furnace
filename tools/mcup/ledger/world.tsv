@@ -208,6 +208,12 @@ ebe0bdcc98f0	fea4c50e3060	옮김	이름	entity.spawn.NaturalSpawner#spawnCategor
 ca642768002d	a6f2b8522281	옮김	이름	entity.spawn.NaturalSpawner$SpawnState#canSpawnForCategory
 607740f71360	e087f5e290e2	옮김	이름	entity.spawn.PatrolSpawner#spawnPatrolMember
 d72dbf87f85a	00f604f0392f	옮김	이름	entity.spawn.PhantomSpawner#tick
+509093398799	03ad637876fe	옮김	사람	item.LockCode
+7f195b8b34a6	d9cd20e06273	옮김	사람	item.LockCode
+b27752678596	0a6840859571	옮김	사람	item.LockCode
+bec8baf62778	bb7211c04c3c	옮김	사람	item.LockCode
+d0d4c9a981cc	da0779d0f8c4	옮김	사람	item.LockCode
+e7853088e44f	155935bcd580	옮김	사람	item.LockCode
 77cc1b9ea6d2	f770fd512d43	옮김	사람	light.LevelLight
 e8d8f3a90c91	560424851387	옮김	사람	light.LevelLight
 01f79bb7c323	c356a3441228	옮김	사람	light.LightBatch
@@ -589,6 +595,7 @@ e27b2ea60f0b	e0b39c4c0d0c	해당없음	사람	1.13 이전 청크를 올릴 때�
 87f5d2129008	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8d24a1af33a5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 917fe12ce989	-	해당없음	사람	1.21.3 에서 사라져 정리함
+9203c02cf867	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9342a34eef45	-	해당없음	사람	1.21.3 에서 사라져 정리함
 94a4e1b83ab7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9503519ae331	-	해당없음	사람	1.21.3 에서 사라져 정리함
