@@ -238,12 +238,12 @@ class CustomBlocksApiTest {
             var used = BlockPlacement.useItemOn(level, actor, 0, new Hit(pos(AT), Dir.UP, 3.5, -59, 3.5, false));
             return new Object[] {placed, state, entry == null ? null : entry.key(), actor.itemInHand(0).count(), used, B.isAir(level.getBlockState(pos(AT).above()))};
         });
-        assertEquals(InteractionResult.CONSUME, out[0]);
+        assertEquals(InteractionResult.SUCCESS, out[0]);
         assertEquals(carrierState(), out[1]);
         assertEquals(t.key(), out[2]);
         assertEquals(2, out[3], "놓으면 하나 준다");
         assertEquals(List.of("placed by true"), rec.calls);
-        assertEquals(InteractionResult.SUCCESS, out[4]);
+        assertEquals(InteractionResult.SUCCESS_SERVER, out[4]);
         assertEquals(true, out[5]);
         assertEquals(1, uses.size());
         assertEquals(AT, uses.get(0).block());

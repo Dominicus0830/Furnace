@@ -49,7 +49,7 @@ class BlockEntityComponentsTest {
         a.x = 3.5; a.z = 3.5;
         a.hands[0] = shulkerItem();
         Pos ground = new Pos(1, -61, 1);
-        assertEquals(InteractionResult.CONSUME, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
+        assertEquals(InteractionResult.SUCCESS, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
         var be = (ShulkerBoxBlockEntity) level.getBlockEntity(ground.above());
         assertEquals(new ItemStack(item("minecraft:diamond"), 2), be.items[3]);
         assertEquals("\"Box\"", be.customName);
@@ -131,7 +131,7 @@ class BlockEntityComponentsTest {
         ItemStack placedItem = ItemTools.with(new ItemStack(item("minecraft:campfire"), 1), "minecraft:block_entity_data", campfireData());
         a.hands[0] = placedItem;
         Pos ground = new Pos(1, -61, 1);
-        assertEquals(InteractionResult.CONSUME, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
+        assertEquals(InteractionResult.SUCCESS, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
         var be = (CampfireBlockEntity) level.getBlockEntity(ground.above());
         assertEquals(7, be.cookingProgress[0]);
         assertTrue(be.components().isEmpty(), "block_entity_data 는 남은 컴포넌트가 아니다");

@@ -10,7 +10,6 @@ import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -61,17 +60,17 @@ public class ComposterBlock extends BlockBehavior {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         int lvl = LEVEL.intValue(state);
         if (lvl < READY && isCompostable(stack)) {
             if (lvl < MAX_LEVEL) {
                 int ns = addItem(player, player == null ? null : player.handle() instanceof org.domi.furnace.server.entity.Rider r ? r : null, state, level, pos, stack);
-                if (ns < 0) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;   // Paper: EntityChangeBlockEvent 를 막았다 — 아이템·통계 그대로
+                if (ns < 0) return InteractionResult.PASS;   // Paper: EntityChangeBlockEvent 를 막았다 — 아이템·통계 그대로
                 level.levelEvent(null, 1500, pos, state != ns ? 1 : 0);
                 player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
                 if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
             }
-            return ItemInteractionResult.sidedSuccess(false);
+            return InteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
@@ -80,7 +79,7 @@ public class ComposterBlock extends BlockBehavior {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (LEVEL.intValue(state) == READY) {
             extractProduce(player, null, state, level, pos);   // 플레이어는 CraftBukkit 도 묻지 않는다
-            return InteractionResult.sidedSuccess(false);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }

@@ -12,7 +12,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -74,14 +74,14 @@ public class BeehiveBlock extends BaseEntityBlock {
     public static void dropHoneycomb(BlockLevel level, Pos pos) { level.popResource(pos, B.stack("honeycomb", 3)); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         boolean used = false;
         if (HONEY_LEVEL.intValue(state) >= MAX_HONEY_LEVELS) {
             if (B.holds(stack, "shears")) {
                 var drops = java.util.List.of(B.stack("honeycomb", 3));
                 if (player.handle() instanceof Player p) {
                     drops = level.gameEvents().shearBlock(level.dimension(), pos, p, stack, hand, drops);
-                    if (drops == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+                    if (drops == null) return InteractionResult.PASS;
                 }
                 level.playSound(player, player.x(), player.y(), player.z(), "minecraft:block.beehive.shear", "blocks", 1.0F, 1.0F);
                 for (ItemStack drop : drops) level.popResource(pos, drop);
@@ -110,7 +110,7 @@ public class BeehiveBlock extends BaseEntityBlock {
         } else {
             resetHoneyLevel(level, state, pos);
         }
-        return ItemInteractionResult.sidedSuccess(false);
+        return InteractionResult.SUCCESS;
     }
 
     private static boolean hiveContainsBees(BlockLevel level, Pos pos) {

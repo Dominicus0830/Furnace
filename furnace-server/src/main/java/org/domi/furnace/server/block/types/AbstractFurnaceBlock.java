@@ -22,7 +22,7 @@ public abstract class AbstractFurnaceBlock extends BaseEntityBlock {
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         openContainer(level, pos, player);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /** openContainer: 그 화로 화면을 열고 통계(interact_with_furnace 등). */

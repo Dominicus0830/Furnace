@@ -43,7 +43,7 @@ public class DaylightDetectorBlock extends BaseEntityBlock {
         level.setBlock(pos, s, 2);
         level.gameEvent("minecraft:block_change", pos, player, s);
         updateSignalStrength(s, level, pos);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

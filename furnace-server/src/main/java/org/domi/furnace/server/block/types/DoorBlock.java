@@ -108,7 +108,7 @@ public class DoorBlock extends BlockBehavior {
         level.setBlock(pos, state, 10);
         playSound(player, level, pos, OPEN.is(state));
         level.gameEvent(OPEN.is(state) ? "minecraft:block_open" : "minecraft:block_close", pos, player, -1);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     public boolean isOpen(int state) { return OPEN.is(state); }

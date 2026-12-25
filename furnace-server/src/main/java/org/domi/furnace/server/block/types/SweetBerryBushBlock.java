@@ -7,7 +7,6 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -56,10 +55,10 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
     private static boolean hurtsMoving(double dx, double dz) { return Math.abs(dx) >= 0.003F || Math.abs(dz) >= 0.003F; }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         boolean full = AGE.intValue(state) == 3;
         return !full && B.holds(stack, "minecraft:bone_meal")
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
+                ? InteractionResult.PASS : super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override
@@ -74,7 +73,7 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
             int s = AGE.withInt(state, 1);
             level.setBlock(pos, s, 2);
             level.gameEvent("minecraft:block_change", pos, player, s);
-            return InteractionResult.CONSUME;
+            return InteractionResult.SUCCESS;
         }
         return super.useWithoutItem(state, level, pos, player, hit);
     }

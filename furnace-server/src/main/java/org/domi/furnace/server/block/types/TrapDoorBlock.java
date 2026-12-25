@@ -43,7 +43,7 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (!type.canOpenByHand()) return InteractionResult.PASS;
         toggle(state, level, pos, player);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

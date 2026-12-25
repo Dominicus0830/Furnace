@@ -24,7 +24,7 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         pull(state, level, pos, null);
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     @Override

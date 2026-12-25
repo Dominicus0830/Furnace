@@ -1403,7 +1403,7 @@ public interface ChunkInternals {
      *   <li>{@link ItemUseKind#USE_ITEM_ON}: 바닐라 {@code BlockState#useItemOn(stack, level, player, hand, hit)} — 그 상태(state, 블록 상태 번호)와 stack 으로.</li>
      *   <li>{@link ItemUseKind#USE}: 바닐라 {@code Item#use(level, player, hand)} — 맞은 칸은 쓰지 않는다((x, z) 는 플레이어가 선 칸).</li>
      * </ul>
-     * 결과 이름은 바닐라 {@code InteractionResult}(USE_ITEM_ON 은 {@code ItemInteractionResult}) 상수 이름이다. 청크가 로드되지 않았으면
+     * 결과 이름은 바닐라 {@code InteractionResult}(SUCCESS·SUCCESS_SERVER·CONSUME·FAIL·PASS·TRY_WITH_EMPTY_HAND) 상수 이름이다. 청크가 로드되지 않았으면
      * IllegalStateException, 그런 플레이어가 아니면 IllegalArgumentException, 아직 못 하는 아이템(USE 의 활·쇠뇌·삼지창·낚싯대)은
      * UnsupportedOperationException.
      */
@@ -1417,7 +1417,7 @@ public interface ChunkInternals {
     enum ItemUseKind { USE_ON, USE_ITEM_ON, USE }
 
     /**
-     * {@link #useItemNow} 의 결과: 결과 상수 이름, USE 가 돌려준 스택({@code InteractionResultHolder#getObject}, 다른 종류는 null), 쓴 뒤 두 손.
+     * {@link #useItemNow} 의 결과: 결과 상수 이름, USE 뒤 손의 스택({@code Success#heldItemTransformedTo}, 안 바뀌었으면 손에 든 것. 다른 종류는 null), 쓴 뒤 두 손.
      */
     record ItemUse(String result, org.domi.furnace.api.item.ItemStack used, org.domi.furnace.api.item.ItemStack mainHand,
                    org.domi.furnace.api.item.ItemStack offHand) {}

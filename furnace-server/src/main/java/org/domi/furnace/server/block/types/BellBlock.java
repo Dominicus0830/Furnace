@@ -46,7 +46,7 @@ public class BellBlock extends BaseEntityBlock {
 
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        return onHit(level, state, hit, player, true) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        return onHit(level, state, hit, player, true) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     /** onHit: 알맞은 면이면 울리고 통계 bell_ring. */

@@ -152,7 +152,7 @@ public class CommandBlock extends BaseEntityBlock {
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (level.getBlockEntity(pos) instanceof CommandBlockEntity be && player.canUseGameMasterBlocks()) {
             player.openCommandBlock(pos, be.typeId(), be.screenTag());
-            return InteractionResult.CONSUME;
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }

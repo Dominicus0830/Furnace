@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -41,8 +40,8 @@ public class DecoratedPotBlock extends BaseEntityBlock {
 
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (!(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be)) return InteractionResult.PASS;
         ItemStack in = be.theItem(level);
         if (!stack.isEmpty() && (in.isEmpty() || Stacks.isSameItemSameComponents(in, stack) && in.count() < Stacks.maxStack(in))) {
             be.wobble(DecoratedPotBlockEntity.WOBBLE_POSITIVE, level);
@@ -62,9 +61,9 @@ public class DecoratedPotBlock extends BaseEntityBlock {
             level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("dust_plume"), pos.x() + 0.5, pos.y() + 1.2, pos.z() + 0.5, 7, 0.0, 0.0, 0.0, 0.0);
             be.setChanged(level);
             level.gameEvent("minecraft:block_change", pos, player, state);
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override

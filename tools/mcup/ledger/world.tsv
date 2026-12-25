@@ -95,18 +95,26 @@ c2d33d9288e3	fd1541524c29	옮김	이름	block.Explosion$BlockInteraction
 6d30e4a1abaf	c41c6f85b25f	옮김	사람	block.Hit
 f92006cd3f4d	37077d73bb98	옮김	이름	block.Hit#<init>
 f95c3903c464	318a0972de29	옮김	이름	block.Hit#<init>
+0564c127a736	fd1541524c29	옮김	사람	block.InteractionResult
+05867c23e488	9a758d95f75f	옮김	사람	block.InteractionResult
+186a5f73505b	e128a3fba100	옮김	사람	block.InteractionResult
+21e815d4154d	41cf48b6b916	옮김	사람	block.InteractionResult
+2474b280cf1d	cce765ab61d6	옮김	사람	block.InteractionResult
+2583cf3873c0	fe5586a0f819	옮김	사람	block.InteractionResult
 29b534bb66c7	212b9ae6b90e	옮김	사람	block.InteractionResult
-bb627ad122a1	fd1541524c29	옮김	이름	block.InteractionResult
-e2d0e3504e5f	82d0ba3df910	옮김	사람	block.InteractionResult
-b972588ae31d	ca259fa9237d	옮김	이름	block.InteractionResult#<clinit>
-21e815d4154d	6a4bde400ac4	옮김	이름	block.InteractionResult#consumesAction
-d4d73d756925	8fbd6d443d5a	옮김	이름	block.InteractionResult#shouldSwing
-e38d88a4ad16	d9248c555b5b	옮김	이름	block.InteractionResult#sidedSuccess
-1471e513ba36	fd1541524c29	옮김	이름	block.ItemInteractionResult
-d261503a0955	e15385b12d6c	옮김	이름	block.ItemInteractionResult#<clinit>
-5db30936ed7e	daefdee4cdf3	옮김	이름	block.ItemInteractionResult#consumesAction
-ecab6a3ea11a	55b4281da6d9	옮김	이름	block.ItemInteractionResult#result
-ed9b144b837b	670de0e8c2b8	옮김	이름	block.ItemInteractionResult#sidedSuccess
+41bf96fb33a2	7e392371b783	옮김	사람	block.InteractionResult
+485e8f84b0d1	e128a3fba100	옮김	사람	block.InteractionResult
+5bc3851fff00	6c43a3f189c7	옮김	사람	block.InteractionResult
+6c2118ce6698	88aa88cac3f1	옮김	사람	block.InteractionResult
+7e76f3e53147	c2af969f737a	옮김	사람	block.InteractionResult
+8235a2fba3df	938d07334391	옮김	사람	block.InteractionResult
+8307e4b1d9ca	e128a3fba100	옮김	사람	block.InteractionResult
+8c103f6df610	40226df00788	옮김	사람	block.InteractionResult
+b77af2c3348f	ba5d9314d20e	옮김	사람	block.InteractionResult
+b972588ae31d	96a1bffc41ea	옮김	사람	block.InteractionResult
+c0e245d972af	2d7e44d0283c	옮김	사람	block.InteractionResult
+cf57d53b49ab	32d129566ef9	옮김	사람	block.InteractionResult
+f49a5fc71b21	9a31ebb2a15c	옮김	사람	block.InteractionResult
 caac9ddc030a	c8a2eca4792c	옮김	주석	block.ItemUse#openWrittenBook
 b222e6d60a8d	236fb9d71811	옮김	이름	block.ItemUse#useItem
 700ae79fcf5b	d402b06e4c5a	옮김	사람	block.Shape
@@ -535,27 +543,44 @@ d7e79982548a	0f36e84d0128	해당없음	사람	1.13 이전 청크를 올릴 때�
 e27b2ea60f0b	e0b39c4c0d0c	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 0af71381784f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 0b03ca43f939	-	해당없음	사람	1.21.3 에서 사라져 정리함
+1471e513ba36	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1726226df3b2	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1e7bdaeb9564	-	해당없음	사람	1.21.3 에서 사라져 정리함
+228307bf776a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2a5df5ce3dc0	-	해당없음	사람	1.21.3 에서 사라져 정리함
+31d1bb4e35f6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 34ae85367ece	-	해당없음	사람	1.21.3 에서 사라져 정리함
 36349e81b379	-	해당없음	사람	1.21.3 에서 사라져 정리함
 39b9b525ca0d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3f59eacfd24e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 472652f2456b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+4f5780aac13c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 524c12140b60	-	해당없음	사람	1.21.3 에서 사라져 정리함
+5db30936ed7e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 5fc5b5ba4136	-	해당없음	사람	1.21.3 에서 사라져 정리함
 62ad688d9e5f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+64bde41b6849	-	해당없음	사람	1.21.3 에서 사라져 정리함
 71d08a620d76	-	해당없음	사람	1.21.3 에서 사라져 정리함
+7b8c7f3b9d8e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 80297b879035	-	해당없음	사람	1.21.3 에서 사라져 정리함
 808de469c02c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8d24a1af33a5	-	해당없음	사람	1.21.3 에서 사라져 정리함
+917fe12ce989	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9342a34eef45	-	해당없음	사람	1.21.3 에서 사라져 정리함
 94a4e1b83ab7	-	해당없음	사람	1.21.3 에서 사라져 정리함
+aa328158a459	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ab95eb012243	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b3fb3cc09a09	-	해당없음	사람	1.21.3 에서 사라져 정리함
+bb627ad122a1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c6c02c0300bc	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d261503a0955	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d4d73d756925	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e06bafc6540a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e2d0e3504e5f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e38b466bf56f	-	해당없음	사람	1.21.3 에서 사라져 정리함
+e38d88a4ad16	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ecab6a3ea11a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+ed9b144b837b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ef48ced4887b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 f28a3abdffb8	-	해당없음	사람	1.21.3 에서 사라져 정리함
 fbfee7ad191f	-	해당없음	사람	1.21.3 에서 사라져 정리함

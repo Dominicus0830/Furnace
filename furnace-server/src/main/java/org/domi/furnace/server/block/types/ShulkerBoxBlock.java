@@ -27,14 +27,13 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
 
     @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        if (player.isSpectator()) return InteractionResult.CONSUME;
-        if (!(level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity be)) return InteractionResult.PASS;
-        if (canOpen(state, level, pos, be)) {
+        if (player.isSpectator()) return InteractionResult.SUCCESS;
+        if (level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity be && canOpen(state, level, pos, be)) {
             player.openContainer(pos);
             player.awardStat("minecraft:open_shulker_box");
             level.angerNearbyPiglins(player, true);
         }
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
     }
 
     /**
