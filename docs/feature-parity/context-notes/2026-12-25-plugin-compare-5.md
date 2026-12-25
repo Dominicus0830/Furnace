@@ -15,6 +15,6 @@
 - 플러그인 명령은 바닐라 명령만 덮는다. Paper 의 Bukkit 서버 명령(tps·mspt·version·plugins·reload·timings)은 `플러그인:이름` 으로만 올라간다(Brigadier 등록 경로도).
 - 내림 이벤트 안에서 플러그인이 플레이어를 옮기고 탈것을 지우면 옮긴 자리에서 내린다(GSit 계단에서 일어서기).
 
-## 남은 차이
-- `World#getSpawnLocation`: 네더·엔드도 오버월드 스폰을 돌려준다. Paper 는 월드마다 따로 갖는다(dynmap 표시에서 보임).
-- 아주 옛 아이템(1.12.2, 데이터 버전 1343)은 변환하지 않는다. 변환기 하한이 1452(1.13)라 NBTAPI 의 LegacyItemTest 하나가 실패한다.
+## 이어서 고친 것 (별도 PR)
+- `World#getSpawnLocation`: 주 월드의 네더·엔드는 Paper 처럼 그 월드의 setInitialSpawn 값을 준다(처음 물을 때 계산). 되살아남·스폰 청크는 바닐라처럼 오버월드 공유 스폰.
+- 1.12.2 아이템(1343) 등 1452 앞 데이터는 플러그인 데이터 픽서가 `furnace-datafix` 로 올린다.
