@@ -227,7 +227,7 @@ class SchemaPacketReverseTest {
                     "boss_event", "map_item_data", "set_objective", "set_player_team",
                     // 범용 코덱이 새로 읽게 된 손 코덱 와이어·빈 값 shim(shim → Furnace 도 없다) — 구분자는 서버가 넣는다
                     "bundle_delimiter", "commands", "explode", "level_particles", "merchant_offers",
-                    "recipe", "update_advancements", "update_recipes", "update_tags")), no, "되돌리는 것 " + yes.size() + "종: " + yes);
+                    "place_ghost_recipe", "recipe_book_add", "recipe_book_settings", "update_advancements", "update_recipes", "update_tags")), no, "되돌리는 것 " + yes.size() + "종: " + yes);
         }
     }
 }

@@ -239,7 +239,7 @@ class ProtocolLibBridgeTest {
                 tp.awaitPacket(PacketTypes.Clientbound.SET_HEALTH, g -> g.food() == 11);
                 tp.flushReceived();
 
-                assertEquals(List.of("ClientboundSetTimePacket[gameTime=777, dayTime=888]"),
+                assertEquals(List.of("ClientboundSetTimePacket[gameTime=777, dayTime=888, tickDayTime=true]"),
                         tp.received(PacketTypes.Clientbound.SET_TIME).stream().filter(t -> t.gameTime() != 0L && t.gameTime() == 777L || t.gameTime() == 1L)
                                 .map(Object::toString).toList(), "라이브러리가 바꾼 시간이 나간다");
                 List<String> chat = tp.received(PacketTypes.Clientbound.SYSTEM_CHAT).stream().map(m -> m.message().plainText()).toList();

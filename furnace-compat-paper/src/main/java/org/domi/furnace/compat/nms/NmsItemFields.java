@@ -22,10 +22,10 @@ public final class NmsItemFields {
         return id.substring("minecraft:".length());
     }
 
-    /** 바닐라 Item.requiredFeatures: 1.21.1 의 Items 등록에는 requiredFeatures 를 부르는 아이템이 없어 모두 속성 묶음의 기본값(바닐라 기능만)이다 — 가방도. */
-    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return net.minecraft.world.flag.FeatureFlags.VANILLA_SET; }
+    /** 바닐라 Item.requiredFeatures 필드. */
+    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return NmsFeatureFlags.itemField(path(self)); }
 
-    /** 바닐라 MenuType.requiredFeatures: 1.21.1 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
+    /** 바닐라 MenuType.requiredFeatures: 1.21.3 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
     public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(net.minecraft.world.inventory.MenuType<?> self) {
         return net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
     }

@@ -193,9 +193,6 @@ class EntityType {
             "small_fireball", "snowball", "spawner_minecart", "spectral_arrow", "text_display", "tnt", "tnt_minecart", "trident", "wind_charge", "wither_skull",
             "fishing_bobber");
 
-    /** 바닐라 requiredFeatures(winter_drop) 종류: 실험 데이터팩이 꺼져 있으면 {@code create} 가 null 이다. */
-    private static final java.util.Set<String> WINTER_DROP = java.util.Set.of("creaking", "creaking_transient", "pale_oak_boat", "pale_oak_chest_boat");
-
     /** 바닐라 canSerialize: 청크에 저장되는 종류인가(플레이어·번개·낚시찌·끈 매듭은 거짓). */
     public boolean canSerialize() { return !("minecraft".equals(key.getNamespace()) && NO_SAVE.contains(key.getPath())); }
 
@@ -293,7 +290,7 @@ class EntityType {
      * 크리킹과 창백한 참나무 배는 winter_drop 데이터팩이 켜진 서버에서만 만든다(바닐라 {@code isEnabled}). reason 은 바닐라도 여기서 쓰지 않는다.
      */
     public Entity create(net.minecraft.world.level.Level level, EntitySpawnReason reason) {
-        if (WINTER_DROP.contains(key.getPath()) && !level.enabledFeatures().contains(net.minecraft.world.flag.FeatureFlags.WINTER_DROP)) return null;
+        if (!org.domi.furnace.compat.nms.NmsFeatureFlags.entity(key.getPath()).isSubsetOf(level.enabledFeatures())) return null;
         return furnaceBuild(level);
     }
 

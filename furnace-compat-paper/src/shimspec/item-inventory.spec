@@ -38,7 +38,7 @@ ref net.minecraft.stats.ServerRecipeBook$DisplayResolver
 
 # 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
 class net.minecraft.world.item.Item
-  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure   # 1.21.1 은 모든 아이템이 바닐라 기능만
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.item pure   # 바닐라 등록 손잡이 — ITEM 의 같은 이름
   craftingRemainingItem:Lnet/minecraft/world/item/Item; => NmsItemFields.craftingRemainingItem pure   # 제작 뒤 남는 아이템(양동이·유리병, 없으면 null)
 # 아이템 속성 묶음(2026-12-20): 손 Item(Properties) 생성자의 인자 형식 — Paper 처럼 얼린 ITEM 레지스트리에서 던진다(조각 Item.java)

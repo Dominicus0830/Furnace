@@ -109,12 +109,12 @@ class NmsVeinMinerSurfaceTest {
     @Test
     void foodFieldsChangeAloneAndKeepTheOthers() {
         var food = on(() -> handle.getFoodData());
-        on(() -> { food.setFoodLevel(15); food.setSaturation(4F); food.exhaustionLevel = 1F; return null; });
+        on(() -> { food.setFoodLevel(15); food.setSaturation(4F); NmsFoodFields.exhaustionLevel(food, 1F); return null; });
         on(() -> { food.setSaturation(2F); return null; });
         assertEquals(15, (int) on(() -> food.getFoodLevel()), "포화만 바꿨다");
-        assertEquals(1F, on(() -> food.exhaustionLevel));
+        assertEquals(1F, on(() -> NmsFoodFields.exhaustionLevel(food)));
         on(() -> { food.addExhaustion(100F); return null; });
-        assertEquals(40F, on(() -> food.exhaustionLevel), "최대 40");
+        assertEquals(40F, on(() -> NmsFoodFields.exhaustionLevel(food)), "최대 40");
         on(() -> { food.setFoodLevel(99); return null; });
         assertEquals(20, (int) on(() -> food.getFoodLevel()), "서버는 0..20 으로 자른다");
     }

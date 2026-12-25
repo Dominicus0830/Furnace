@@ -38,7 +38,8 @@ class NmsItemsSectionTest {
                 Item it = (Item) f.get(null);
                 assertEquals(i, reg.getId(it), f.getName());
                 assertSame(it, Item.byId(i));
-                assertEquals(f.getName().toLowerCase(java.util.Locale.ROOT), it.furnaceKey().substring("minecraft:".length()));
+                // 바닐라 상수 이름의 오타(CUT_STANDSTONE_SLAB)는 그대로 둔다
+                assertEquals(f.getName().replace("STANDSTONE", "SANDSTONE").toLowerCase(java.util.Locale.ROOT), it.furnaceKey().substring("minecraft:".length()));
                 i++;
             }
             assertEquals(1375, i);

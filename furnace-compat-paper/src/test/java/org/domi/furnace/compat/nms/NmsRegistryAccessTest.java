@@ -258,7 +258,7 @@ class NmsRegistryAccessTest {
             total += n;
             assertTrue(n > 0, c.getName());
         }
-        assertEquals(146, total, "바닐라 1.21.1 키 모음 7개의 필드 수");
+        assertEquals(150, total, "바닐라 1.21.3 키 모음 7개의 필드 수");
         assertEquals(37, countKeys(TreeFeatures.class));
         assertEquals("minecraft:warped_forest_vegetation", NetherFeatures.WARPED_FOREST_VEGETION.location().toString(), "바닐라 필드 이름 오타(VEGETION) 그대로");
         // FAWE 가 직접 읽는 것

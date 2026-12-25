@@ -309,7 +309,7 @@ class NmsDetachedSectionOracleTest {
             sections++;
         }
         assertEquals(300, sections);
-        assertEquals(90, negative, "다시 센 뒤 바꾼 섹션의 tickingFluid 음수 수(N2b-0 정답표와 같아야 한다)");
+        assertEquals(97, negative, "다시 센 뒤 바꾼 섹션의 tickingFluid 음수 수(N2b-0 정답표와 같아야 한다)");
         assertTrue(quirk > 0, "같은 블록인데 무작위 틱 판정이 갈리는 바닐라 특이점이 재현되지 않음");
     }
 

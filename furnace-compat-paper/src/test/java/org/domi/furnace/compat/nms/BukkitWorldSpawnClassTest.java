@@ -69,7 +69,7 @@ class BukkitWorldSpawnClassTest {
     }
 
     /** winter_drop 기능을 켜지 않은 월드에서는 Paper 도 만들지 않고 IllegalArgumentException. */
-    static final Set<EntityType> WINTER_DROP = Set.of(EntityType.CREAKING, EntityType.CREAKING_TRANSIENT);
+    static final Set<EntityType> WINTER_DROP = Set.of(EntityType.CREAKING, EntityType.CREAKING_TRANSIENT, EntityType.PALE_OAK_BOAT, EntityType.PALE_OAK_CHEST_BOAT);
 
     @Test
     void kindsOfADisabledFeatureAreRefused() {
