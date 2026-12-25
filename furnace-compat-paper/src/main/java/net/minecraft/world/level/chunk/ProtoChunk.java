@@ -23,7 +23,7 @@ public class ProtoChunk extends ChunkAccess {
     private volatile net.minecraft.world.level.lighting.LevelLightEngine lightEngine;
     private volatile ChunkStatus status = ChunkStatus.EMPTY;
     private final java.util.List<net.minecraft.nbt.CompoundTag> entities;
-    private final java.util.Map<net.minecraft.world.level.levelgen.GenerationStep.Carving, CarvingMask> carvingMasks;
+    private CarvingMask carvingMask;
     private net.minecraft.world.level.levelgen.BelowZeroRetrogen belowZeroRetrogen;
     private final net.minecraft.world.ticks.ProtoChunkTicks<net.minecraft.world.level.block.Block> blockTicks;
     private final net.minecraft.world.ticks.ProtoChunkTicks<net.minecraft.world.level.material.Fluid> fluidTicks;
@@ -41,7 +41,6 @@ public class ProtoChunk extends ChunkAccess {
                       LevelHeightAccessor heightAccessor, Registry<Biome> biomeRegistry, BlendingData blendingData) {
         super(pos, upgradeData, heightAccessor, biomeRegistry, 0L, sections, blendingData);
         this.entities = new java.util.ArrayList<>();
-        this.carvingMasks = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>();
         this.blockTicks = blockTicks;
         this.fluidTicks = fluidTicks;
     }
@@ -55,7 +54,6 @@ public class ProtoChunk extends ChunkAccess {
         super(furnaceWorld, chunkX, chunkZ, generating);
         this.status = ChunkStatus.FULL;
         this.entities = new java.util.ArrayList<>();
-        this.carvingMasks = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>();
         this.blockTicks = null;   // 생성 단계의 예약 틱은 서버가 쥔다(NmsStageChunk 가 거절한다)
         this.fluidTicks = null;
     }
@@ -65,7 +63,6 @@ public class ProtoChunk extends ChunkAccess {
         super(wrapped);
         this.status = ChunkStatus.FULL;
         this.entities = new java.util.ArrayList<>();
-        this.carvingMasks = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>();
         this.blockTicks = furnaceTicks();
         this.fluidTicks = furnaceTicks();
     }
@@ -75,7 +72,6 @@ public class ProtoChunk extends ChunkAccess {
         super(furnaceWorld, chunkX, chunkZ, fixed);
         this.status = ChunkStatus.FULL;
         this.entities = new java.util.ArrayList<>();
-        this.carvingMasks = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>();
         this.blockTicks = furnaceTicks();
         this.fluidTicks = furnaceTicks();
     }

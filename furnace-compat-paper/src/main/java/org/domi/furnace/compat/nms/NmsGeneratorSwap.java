@@ -228,7 +228,7 @@ public final class NmsGeneratorSwap {
         public void applyCarvers(GeneratorInternals.StageChunk chunk, Runnable nativeStep) {
             NmsStageChunk c = new NmsStageChunk(world, chunk);
             bound(Stage.CARVERS, c, nativeStep, () -> generator.applyCarvers(null, level.getSeed(), level.getChunkSource().randomState(), null,
-                    level.structureManager(), c, Carvings.AIR));
+                    level.structureManager(), c));
         }
 
         @Override
@@ -256,19 +256,6 @@ public final class NmsGeneratorSwap {
             int[] out = new int[depth];
             for (int i = 0; i < depth; i++) out[i] = col.getBlock(min + i).furnaceStateId();
             return out;
-        }
-    }
-
-    /** 바닐라 GenerationStep.Carving.AIR(1.21.1 이 부르는 유일한 단계). 컴파일용 틀에는 상수가 없어 실행 때 이름으로 꺼낸다(껍데기가 없으면 null). */
-    private static final class Carvings {
-        static final GenerationStep.Carving AIR = air();
-
-        private static GenerationStep.Carving air() {
-            try {
-                return Enum.valueOf(GenerationStep.Carving.class, "AIR");
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
         }
     }
 }

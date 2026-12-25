@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.state.properties.BellAttachType;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.ComparatorMode;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.DripstoneThickness;
@@ -122,8 +121,7 @@ public final class NmsBlockProperties {
         for (String v : info.values()) {
             for (Enum<?> e : c.getEnumConstants()) if (((StringRepresentable) e).getSerializedName().equals(v)) values.add(e);
         }
-        Property<?> p = c == Direction.class ? DirectionProperty.create(info.name(), (List<Direction>) values)
-                : EnumProperty.create(info.name(), (Class) c, (java.util.Collection) values);
+        Property<?> p = EnumProperty.create(info.name(), (Class) c, values);
         if (!names(p).equals(info.values())) throw new IllegalStateException("enum property values do not match: " + info);
         return p;
     }

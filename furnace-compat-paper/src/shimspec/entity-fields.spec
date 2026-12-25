@@ -448,7 +448,7 @@ class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_START_POS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.item.FallingBlockEntity.class, "DATA_START_POS")
   # <<< 엔티티 데이터 칸 상수
-# shimtry   changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
+  teleport -> org.domi.furnace.compat.nms.NmsEntityOps.teleport write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   cancelDrop:Z => server read=owner write
   dropItem:Z => server read=owner write
@@ -657,7 +657,7 @@ ref net.minecraft.world.entity.Leashable$LeashData
   delayedLeashInfo:Lcom/mojang/datafixers/util/Either; => bound port write
 # shimtry ref net.minecraft.world.entity.vehicle.Boat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# shimtry   changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
+  teleport -> org.domi.furnace.compat.nms.NmsEntityOps.teleport write
   owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write
   usedPortal:Z => org.domi.furnace.compat.nms.NmsEntityFields.tntUsedPortal read=owner write
 
@@ -763,20 +763,27 @@ ref net.minecraft.world.entity.ItemBasedSteering
   hasSaddle
   boosting:Z => bound port write
   boostTime:I => bound port write
-# 다른 레벨로 옮길 자리(Entity#changeDimension 의 인자, 2026-12-22)
-# shimtry ref net.minecraft.world.level.portal.DimensionTransition
-# shimtry   <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition;)V
-# shimtry   DO_NOTHING
-# shimtry   newLevel()
-# shimtry   pos()
-# shimtry   speed()
-# shimtry   yRot()
-# shimtry   xRot()
-# shimtry   missingRespawnBlock()
-# shimtry   postDimensionTransition()
-# shimtry   cause()
-# shimtry ref net.minecraft.world.level.portal.DimensionTransition$PostDimensionTransition
-# shimtry   onTransition
+# 다른 레벨로 옮길 자리(Entity#teleport 의 인자, 2026-12-22)
+ref net.minecraft.world.level.portal.TeleportTransition
+  <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;)V
+  DO_NOTHING
+  newLevel()
+  position()
+  deltaMovement()
+  yRot()
+  xRot()
+  missingRespawnBlock()
+  relatives()
+  postTeleportTransition()
+  cause()
+ref net.minecraft.world.level.portal.TeleportTransition$PostTeleportTransition
+  onTransition
+ref net.minecraft.world.entity.PositionMoveRotation
+  <init>
+  position()
+  deltaMovement()
+  yRot()
+  xRot()
 # 포털 처리 상태(Entity.portalProcess — 서버 PortalProcessor 에 묶인 보기 NmsLinkedPortalProcessor 의 상위, 2026-12-21). 생성자·나머지는 Paper 몸통
 ref net.minecraft.world.entity.PortalProcessor
   <init>(Lnet/minecraft/world/level/block/Portal;Lnet/minecraft/core/BlockPos;)V

@@ -1125,8 +1125,8 @@ class Entity {
      * 아닌 엔티티에서 바닐라도 상대 표시는 쓰지 않는다. 다른 레벨이면 승객을 내리고 그 레벨에 같은 종류를 새로 만들어 저장 데이터를 옮긴다(이벤트 없음).
      * 닿는 것은 목적지 region 이 받을 때라 참은 "떠났다"는 뜻이고, 이 객체는 Paper 와 달리 그대로 건너간 엔티티를 가리킨다.
      */
-    public boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z, java.util.Set<RelativeMovement> relative,
-                              float yRot, float xRot) {
+    public boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z, java.util.Set<Relative> relative,
+                              float yRot, float xRot, boolean resetCamera) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#teleportTo");
         if (detached == null && !java.util.Objects.equals(level.getWorld().furnaceHandle(), furnaceWorld())) {
             return (Boolean) furnaceEdit("Entity#teleportTo", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportToLevel(
@@ -1137,25 +1137,26 @@ class Entity {
     }
 
     /**
-     * Paper {@code Entity#changeDimension}: 이벤트(EntityTeleportEvent, 포털 안이면 관문·EntityPortalExitEvent)를 내고 승객째 그 레벨로 옮긴다. 옮기지 않았으면 null.
-     * 닿는 것은 목적지 region 이 받을 때라 {@code postDimensionTransition} 도 닿은 뒤 그 region 에서 부른다. Paper 는 새 객체를 주지만 여기서는 이 객체가 건너간
+     * Paper {@code Entity#teleport}: 이벤트(EntityTeleportEvent, 포털 안이면 관문·EntityPortalExitEvent)를 내고 승객째 그 레벨로 옮긴다. 옮기지 않았으면 null.
+     * 닿는 것은 목적지 region 이 받을 때라 {@code postTeleportTransition} 도 닿은 뒤 그 region 에서 부른다. Paper 는 새 객체를 주지만 여기서는 이 객체가 건너간
      * 엔티티를 그대로 가리킨다. 플레이어는 ServerPlayer 가 덮는다.
      */
-    public Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition transition) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#changeDimension");
-        return furnaceChangeDimension(transition);
+    public Entity teleport(net.minecraft.world.level.portal.TeleportTransition transition) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#teleport");
+        return furnaceTeleport(transition);
     }
 
-    /** 호환 모듈 전용: {@link #changeDimension} 의 몸통. 아이템·낙하 블록·TNT 가 옮긴 뒤 하는 일은 서버 엔티티가 닿을 때 스스로 한다. */
-    public Entity furnaceChangeDimension(net.minecraft.world.level.portal.DimensionTransition t) {
+    /** 호환 모듈 전용: {@link #teleport} 의 몸통. 아이템·낙하 블록·TNT 가 옮긴 뒤 하는 일은 서버 엔티티가 닿을 때 스스로 한다. */
+    public Entity furnaceTeleport(net.minecraft.world.level.portal.TeleportTransition t) {
         boolean gone = detached != null || !isAlive();
         if (gone) {   // Paper: 죽었거나 월드에 없으면 경고만 남기고 null
-            System.getLogger("Entity").log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + t.newLevel() + ":" + t.pos(), new Throwable());
+            System.getLogger("Entity").log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + t.newLevel() + ":" + t.position(), new Throwable());
             return null;
         }
-        boolean moved = (Boolean) furnaceEdit("Entity#changeDimension", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ChangeDimension(
-                t.newLevel().getWorld().furnaceHandle().dimension(), t.pos().x, t.pos().y, t.pos().z, t.yRot(), t.speed().x, t.speed().y, t.speed().z,
-                () -> t.postDimensionTransition().onTransition(this)));
+        double[] at = org.domi.furnace.compat.nms.NmsEntityOps.absolute(this, t);
+        boolean moved = (Boolean) furnaceEdit("Entity#teleport", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ChangeDimension(
+                t.newLevel().getWorld().furnaceHandle().dimension(), at[0], at[1], at[2], (float) at[3], at[5], at[6], at[7],
+                () -> t.postTeleportTransition().onTransition(this)));
         return moved ? this : null;
     }
 

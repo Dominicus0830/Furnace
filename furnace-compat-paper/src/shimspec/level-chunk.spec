@@ -218,7 +218,8 @@ ref net.minecraft.world.level.block.entity.TickingBlockEntity
 class net.minecraft.world.level.chunk.ChunkSource
 class net.minecraft.util.context.ContextKey
 class net.minecraft.world.level.storage.loot.parameters.LootContextParams
-# shimtry class net.minecraft.world.level.storage.loot.parameters.LootContextParamSet
+class net.minecraft.util.context.ContextKeySet
+class net.minecraft.util.context.ContextMap
 class net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 class net.minecraft.world.level.storage.loot.LootParams
 # 플러그인이 만든 전리품 표: 손 조각이 내용을 들고, 굴리기는 Paper 몸통이 아래 형식들로 한다(서버 데이터 팩 표는 서버 다리)

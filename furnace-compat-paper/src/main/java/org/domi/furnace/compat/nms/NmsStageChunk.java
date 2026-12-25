@@ -96,9 +96,9 @@ public final class NmsStageChunk extends ProtoChunk {
 
     public net.minecraft.world.ticks.TickContainerAccess<net.minecraft.world.level.material.Fluid> getFluidTicks() { throw kept("getFluidTicks"); }
 
-    public net.minecraft.world.level.chunk.CarvingMask getCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving step) { throw kept("getCarvingMask"); }
+    public net.minecraft.world.level.chunk.CarvingMask getCarvingMask() { throw kept("getCarvingMask"); }
 
-    public net.minecraft.world.level.chunk.CarvingMask getOrCreateCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving step) { throw kept("getOrCreateCarvingMask"); }
+    public net.minecraft.world.level.chunk.CarvingMask getOrCreateCarvingMask() { throw kept("getOrCreateCarvingMask"); }
 
-    public void setCarvingMask(net.minecraft.world.level.levelgen.GenerationStep.Carving step, net.minecraft.world.level.chunk.CarvingMask mask) { throw kept("setCarvingMask"); }
+    public void setCarvingMask(net.minecraft.world.level.chunk.CarvingMask mask) { throw kept("setCarvingMask"); }
 }

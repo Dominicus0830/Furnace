@@ -113,9 +113,9 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   remove(Lnet/minecraft/world/entity/Entity$RemovalReason;)V -> @hand write
   setPosRaw(DDD)V -> @hand write
   setPosRaw(DDDZ)V -> @hand write
-# shimtry   teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z -> @hand write
+  teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FFZ)Z -> @hand write
   # 다른 레벨로 옮기기·지움 표시(2026-12-22, docs/compat/entity-dimension-2026-12-22.md)
-# shimtry   changeDimension -> @hand write
+  teleport -> @hand write
   setRemoved(Lnet/minecraft/world/entity/Entity$RemovalReason;)V -> @hand write
   setRemoved(Lnet/minecraft/world/entity/Entity$RemovalReason;Lorg/bukkit/event/entity/EntityRemoveEvent$Cause;)V -> @hand write
   setYHeadRot -> @hand write
@@ -353,7 +353,7 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   currentImpulseImpactPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseImpactPos read=owner write
   currentExplosionCause:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsEntityFields.currentExplosionCause read=owner write
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# shimtry   changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
+  teleport -> org.domi.furnace.compat.nms.NmsEntityOps.teleport write
   age:I => server read=owner write
   health:I => server read=owner write
   getItem -> @hand read=snapshot

@@ -55,9 +55,9 @@ class DebugLevelSource {
 
     @Override
     public void applyCarvers(net.minecraft.server.level.WorldGenRegion region, long seed, RandomState randomState, net.minecraft.world.level.biome.BiomeManager biomeManager,
-                             net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk, GenerationStep.Carving step) {
+                             net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk) {
         if (furnacePaperStep(chunk)) {
-            furnacePaperApplyCarvers(region, seed, randomState, biomeManager, structureManager, chunk, step);
+            furnacePaperApplyCarvers(region, seed, randomState, biomeManager, structureManager, chunk);
             return;
         }
         NmsGeneratorSwap.nativeStep(NmsGeneratorSwap.Stage.CARVERS, chunk);
@@ -65,7 +65,7 @@ class DebugLevelSource {
 
     @NmsPaperBody("applyCarvers")
     private void furnacePaperApplyCarvers(net.minecraft.server.level.WorldGenRegion region, long seed, RandomState randomState, net.minecraft.world.level.biome.BiomeManager biomeManager,
-                             net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk, GenerationStep.Carving step) { throw NmsGeneratorSwap.noPaperBody("applyCarvers"); }
+                             net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk) { throw NmsGeneratorSwap.noPaperBody("applyCarvers"); }
 
     @Override
     public void spawnOriginalMobs(net.minecraft.server.level.WorldGenRegion region) {

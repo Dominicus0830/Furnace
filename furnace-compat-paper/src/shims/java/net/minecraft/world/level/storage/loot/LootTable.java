@@ -16,7 +16,7 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSet;
+import net.minecraft.util.context.ContextKeySet;
 import org.domi.furnace.api.internal.ChunkInternals;
 
 /**
@@ -28,12 +28,12 @@ import org.domi.furnace.api.internal.ChunkInternals;
  */
 class LootTable {
 
-    public static final LootContextParamSet DEFAULT_PARAM_SET = LootContextParamSets.ALL_PARAMS;
+    public static final ContextKeySet DEFAULT_PARAM_SET = LootContextParamSets.ALL_PARAMS;
     public static final long RANDOMIZE_SEED = 0L;
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(LootTable.class);
     public static final LootTable EMPTY = new LootTable(LootContextParamSets.EMPTY, "minecraft:empty", List.of(), (stack, context) -> stack);
 
-    private final LootContextParamSet paramSet;
+    private final ContextKeySet paramSet;
     private final Optional<ResourceLocation> randomSequence;
     private final List<LootPool> pools;
     private final List<LootItemFunction> functions;
@@ -43,7 +43,7 @@ class LootTable {
     /** 서버 데이터 팩 표의 이름(내용을 스스로 든 표면 null). */
     private final String furnaceId;
 
-    private LootTable(LootContextParamSet paramSet, String furnaceId, List contents, BiFunction<ItemStack, LootContext, ItemStack> compositeFunction) {
+    private LootTable(ContextKeySet paramSet, String furnaceId, List contents, BiFunction<ItemStack, LootContext, ItemStack> compositeFunction) {
         this.paramSet = paramSet;
         this.randomSequence = Optional.empty();
         this.pools = contents;
@@ -52,7 +52,7 @@ class LootTable {
         this.furnaceId = furnaceId;
     }
 
-    LootTable(LootContextParamSet paramSet, Optional<ResourceLocation> randomSequence, List<LootPool> pools, List<LootItemFunction> functions) {
+    LootTable(ContextKeySet paramSet, Optional<ResourceLocation> randomSequence, List<LootPool> pools, List<LootItemFunction> functions) {
         this.paramSet = paramSet;
         this.randomSequence = randomSequence;
         this.pools = pools;
@@ -135,14 +135,14 @@ class LootTable {
     }
 
     /** 호환 모듈 전용: 데이터 팩 표 이름({@code minecraft:chests/simple_dungeon})의 손잡이. */
-    public static LootTable furnaceOf(String id, LootContextParamSet paramSet) {
+    public static LootTable furnaceOf(String id, ContextKeySet paramSet) {
         return new LootTable(paramSet, id, new ServerContents(id), (stack, context) -> stack);
     }
 
     /** 내용을 든 표의 굴리기 자리(바닐라: 씨앗이 0 이면 표의 난수열, 그것도 없으면 월드 난수). */
     private LootContext context(LootParams params, long seed) { return new LootContext.Builder(params).withOptionalRandomSeed(seed).create(randomSequence); }
 
-    public LootContextParamSet getParamSet() { return paramSet; }
+    public ContextKeySet getParamSet() { return paramSet; }
 
     public ObjectArrayList<ItemStack> getRandomItems(LootParams params) { return getRandomItems(params, RANDOMIZE_SEED); }
 
@@ -215,10 +215,10 @@ class LootTable {
     }
 
     private org.bukkit.event.world.LootGenerateEvent lootEvent(net.minecraft.world.Container container, LootParams params, List<org.bukkit.inventory.ItemStack> rolled, boolean plugin) {
-        var values = params.furnaceValues();
-        var origin = (net.minecraft.world.phys.Vec3) values.get(LootContextParams.ORIGIN);
-        var looted = (net.minecraft.world.entity.Entity) values.get(LootContextParams.THIS_ENTITY);
-        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.ATTACKING_ENTITY);
+        var values = params.contextMap();
+        var origin = (net.minecraft.world.phys.Vec3) values.getOptional(LootContextParams.ORIGIN);
+        var looted = (net.minecraft.world.entity.Entity) values.getOptional(LootContextParams.THIS_ENTITY);
+        var attacker = (net.minecraft.world.entity.Entity) values.getOptional(LootContextParams.ATTACKING_ENTITY);
         if (origin == null) origin = looted.position();
         org.bukkit.World world = params.getLevel().getWorld();
         var context = new org.bukkit.loot.LootContext.Builder(new org.bukkit.Location(world, origin.x, origin.y, origin.z)).luck(params.getLuck());
@@ -229,26 +229,26 @@ class LootTable {
 
     /** kind 0 = getRandomItems(스택 나눔), 1 = getRandomItemsRaw, 2 = fill(contents 가 칸 내용). */
     private List<org.domi.furnace.api.item.ItemStack> bridgeCall(LootParams params, long seed, String what, int kind, List<org.domi.furnace.api.item.ItemStack> contents, boolean plugin, net.minecraft.world.Container container) {
-        var values = params.furnaceValues();
-        var tool = (ItemStack) values.get(LootContextParams.TOOL);
-        var origin = (net.minecraft.world.phys.Vec3) values.get(LootContextParams.ORIGIN);
-        var thisEntity = (net.minecraft.world.entity.Entity) values.get(LootContextParams.THIS_ENTITY);
-        var lastPlayer = (net.minecraft.world.entity.Entity) values.get(LootContextParams.LAST_DAMAGE_PLAYER);
-        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.ATTACKING_ENTITY);
-        var direct = (net.minecraft.world.entity.Entity) values.get(LootContextParams.DIRECT_ATTACKING_ENTITY);
-        var state = (net.minecraft.world.level.block.state.BlockState) values.get(LootContextParams.BLOCK_STATE);
-        var damage = (net.minecraft.world.damagesource.DamageSource) values.get(LootContextParams.DAMAGE_SOURCE);
+        var values = params.contextMap();
+        var tool = (ItemStack) values.getOptional(LootContextParams.TOOL);
+        var origin = (net.minecraft.world.phys.Vec3) values.getOptional(LootContextParams.ORIGIN);
+        var thisEntity = (net.minecraft.world.entity.Entity) values.getOptional(LootContextParams.THIS_ENTITY);
+        var lastPlayer = (net.minecraft.world.entity.Entity) values.getOptional(LootContextParams.LAST_DAMAGE_PLAYER);
+        var attacker = (net.minecraft.world.entity.Entity) values.getOptional(LootContextParams.ATTACKING_ENTITY);
+        var direct = (net.minecraft.world.entity.Entity) values.getOptional(LootContextParams.DIRECT_ATTACKING_ENTITY);
+        var state = (net.minecraft.world.level.block.state.BlockState) values.getOptional(LootContextParams.BLOCK_STATE);
+        var damage = (net.minecraft.world.damagesource.DamageSource) values.getOptional(LootContextParams.DAMAGE_SOURCE);
         String damageType = damage == null ? null : damage.typeHolder().getRegisteredName();
         org.domi.furnace.api.entity.Entity damageEntity = damage == null ? null : apiEntity(damage.getEntity());
         org.domi.furnace.api.entity.Entity damageDirect = damage == null ? null : apiEntity(damage.getDirectEntity());
-        var blockEntity = (net.minecraft.world.level.block.entity.BlockEntity) values.get(LootContextParams.BLOCK_ENTITY);
+        var blockEntity = (net.minecraft.world.level.block.entity.BlockEntity) values.getOptional(LootContextParams.BLOCK_ENTITY);
         var api = new ChunkInternals.LootRollParams(
                 origin == null ? null : new double[] {origin.x, origin.y, origin.z},
                 tool == null ? null : tool.furnaceValue(),
                 apiEntity(thisEntity), apiEntity(lastPlayer), apiEntity(attacker), apiEntity(direct),
                 state == null ? null : state.furnaceStateId(),
-                (Float) values.get(LootContextParams.EXPLOSION_RADIUS), (Integer) values.get(LootContextParams.ENCHANTMENT_LEVEL),
-                (Boolean) values.get(LootContextParams.ENCHANTMENT_ACTIVE), params.getLuck(),
+                (Float) values.getOptional(LootContextParams.EXPLOSION_RADIUS), (Integer) values.getOptional(LootContextParams.ENCHANTMENT_LEVEL),
+                (Boolean) values.getOptional(LootContextParams.ENCHANTMENT_ACTIVE), params.getLuck(),
                 damageType, damageEntity, damageDirect,
                 blockEntity == null ? null : blockEntity.getBlockState().furnaceStateId(),
                 blockEntity == null ? null : blockEntity.furnaceSaveForLoot(),

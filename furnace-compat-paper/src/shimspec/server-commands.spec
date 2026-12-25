@@ -93,7 +93,7 @@ ref alternate.current.wire.WireHandler
   <init>
 ref net.minecraft.server.level.ChunkTrackingView
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-# shimtry   changeDimension -> @hand write
+  teleport -> @hand write
   seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
   # 플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)가 읽고 쓰는 공개 필드(gameProfile 은 Player 의 손 필드)(2026-12-22)
   listName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsPlayerState.listName read=any write

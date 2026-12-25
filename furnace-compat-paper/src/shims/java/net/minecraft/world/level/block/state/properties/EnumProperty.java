@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block.state.properties;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,15 +8,15 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.util.StringRepresentable;
 
-/** 열거 속성(Mojang 이름 shim, N0). 값 순서는 만든 순서, 같은 직렬화 이름 거부 문구·equals·hashCode 는 바닐라 {@code dua} 와 같다. */
+/** 열거 속성(Mojang 이름 shim, N0). 값 순서는 만든 순서, 같은 직렬화 이름 거부 문구·equals·hashCode 는 바닐라 1.21.3 와 같다. */
 class EnumProperty {
 
-    private final Collection<T> values;
+    private final List<T> values;
     private final Map<String, T> names = new HashMap<>();
 
-    protected EnumProperty(String name, Class<T> clazz, Collection<T> values) {
+    private EnumProperty(String name, Class<T> clazz, List<T> values) {
         super(name, clazz);
-        this.values = org.domi.furnace.compat.nms.NmsCollections.orderedSet(List.copyOf(values));
+        this.values = List.copyOf(values);
         for (T v : values) {
             String key = v.getSerializedName();
             if (names.containsKey(key)) throw new IllegalArgumentException("Multiple values have the same name '" + key + "'");
@@ -38,12 +37,12 @@ class EnumProperty {
         return create(name, clazz, List.of(values));
     }
 
-    public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String name, Class<T> clazz, Collection<T> values) {
+    public static <T extends Enum<T> & StringRepresentable> EnumProperty<T> create(String name, Class<T> clazz, List<T> values) {
         return new EnumProperty<>(name, clazz, values);
     }
 
     @Override
-    public Collection<T> getPossibleValues() { return values; }
+    public List<T> getPossibleValues() { return values; }
 
     @Override
     public Optional<T> getValue(String name) { return Optional.ofNullable(names.get(name)); }
@@ -52,7 +51,7 @@ class EnumProperty {
     public String getName(T value) { return value.getSerializedName(); }
 
     @Override
-    public int getIdFor(T value) {
+    public int getInternalIndex(T value) {
         int i = 0;
         for (T v : values) {
             if (v == value) return i;
@@ -64,19 +63,18 @@ class EnumProperty {
     /** Paper 가 옛 값 비교를 남긴 것. */
     public boolean equals_unused(Object o) {
         if (this == o) return true;
-        return o instanceof EnumProperty<?> p && super.equals(o) && values.equals(p.values) && names.equals(p.names);
+        return o instanceof EnumProperty<?> p && super.equals(o) && values.equals(p.values);
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        return o instanceof EnumProperty<?> p && super.equals(o) && values.equals(p.values) && names.equals(p.names);
+        return o instanceof EnumProperty<?> p && super.equals(o) && values.equals(p.values);
     }
 
     @Override
     public int generateHashCode() {
         int h = super.generateHashCode();
-        h = 31 * h + values.hashCode();
-        return 31 * h + names.hashCode();
+        return 31 * h + values.hashCode();
     }
 }

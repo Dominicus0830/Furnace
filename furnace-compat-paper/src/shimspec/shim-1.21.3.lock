@@ -12,6 +12,11 @@ M	ca/spottedleaf/moonrise/common/list/ReferenceList	add	(Ljava/lang/Object;)Z	1	
 M	ca/spottedleaf/moonrise/common/list/ReferenceList	contains	(Ljava/lang/Object;)Z	1	(TE;)Z
 M	ca/spottedleaf/moonrise/common/list/ReferenceList	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<TE;>;
 M	ca/spottedleaf/moonrise/common/list/ReferenceList	size	()I	1	-
+C	ca/spottedleaf/moonrise/common/list/ShortList	49	java/lang/Object	-	-	-	paper-server-1.21.3
+Q	ca/spottedleaf/moonrise/common/list/ShortList
+M	ca/spottedleaf/moonrise/common/list/ShortList	<init>	()V	1	-
+M	ca/spottedleaf/moonrise/common/list/ShortList	add	(S)Z	1	-
+M	ca/spottedleaf/moonrise/common/list/ShortList	size	()I	1	-
 C	ca/spottedleaf/moonrise/common/misc/NearbyPlayers	49	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	ca/spottedleaf/moonrise/common/misc/NearbyPlayers
 M	ca/spottedleaf/moonrise/common/misc/NearbyPlayers	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	1	-
@@ -878,6 +883,7 @@ M	net/minecraft/server/level/ServerPlayer	closeUnloadedInventory	(Lorg/bukkit/ev
 M	net/minecraft/server/level/ServerPlayer	doCloseContainer	()V	1	-
 M	net/minecraft/server/level/ServerPlayer	setCamera	(Lnet/minecraft/world/entity/Entity;)V	1	-
 M	net/minecraft/server/level/ServerPlayer	setRespawnPosition	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z	1	(Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/Level;>;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z
+M	net/minecraft/server/level/ServerPlayer	teleport	(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;	1	-
 C	net/minecraft/server/level/ServerPlayerGameMode	33	java/lang/Object	-	-	-	paper-server-1.21.3
 F	net/minecraft/server/level/ServerPlayerGameMode	delayedDestroyPos	Lnet/minecraft/core/BlockPos;	2	-
 F	net/minecraft/server/level/ServerPlayerGameMode	delayedTickStart	I	2	-
@@ -1137,6 +1143,8 @@ C	net/minecraft/util/StringRepresentable	1537	java/lang/Object	-	-	-	paper-serve
 C	net/minecraft/util/TaskChainer	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 A	net/minecraft/util/TaskChainer	Ljava/lang/FunctionalInterface;
 C	net/minecraft/util/context/ContextKey	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.3
+C	net/minecraft/util/context/ContextKeySet	33	java/lang/Object	-	-	-	paper-server-1.21.3
+C	net/minecraft/util/context/ContextMap	33	java/lang/Object	-	-	-	paper-server-1.21.3
 C	net/minecraft/util/datafix/DataFixTypes	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/util/datafix/DataFixTypes;>;	-	paper-server-1.21.3
 Q	net/minecraft/util/datafix/DataFixTypes
 E	net/minecraft/util/datafix/DataFixTypes	19
@@ -1567,7 +1575,9 @@ M	net/minecraft/world/entity/Entity	startRiding	(Lnet/minecraft/world/entity/Ent
 M	net/minecraft/world/entity/Entity	startRiding	(Lnet/minecraft/world/entity/Entity;Z)Z	1	-
 M	net/minecraft/world/entity/Entity	stopRiding	()V	1	-
 M	net/minecraft/world/entity/Entity	stopRiding	(Z)V	1	-
+M	net/minecraft/world/entity/Entity	teleport	(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/world/entity/Entity;	1	-
 M	net/minecraft/world/entity/Entity	teleportTo	(DDD)V	1	-
+M	net/minecraft/world/entity/Entity	teleportTo	(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FFZ)Z	17	(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set<Lnet/minecraft/world/entity/Relative;>;FFZ)Z
 C	net/minecraft/world/entity/EntityAttachment	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/EntityAttachment;>;	-	paper-server-1.21.3
 Q	net/minecraft/world/entity/EntityAttachment
 E	net/minecraft/world/entity/EntityAttachment	4
@@ -2014,6 +2024,34 @@ F	net/minecraft/world/entity/Pose	STANDING	Lnet/minecraft/world/entity/Pose;	164
 F	net/minecraft/world/entity/Pose	SWIMMING	Lnet/minecraft/world/entity/Pose;	16409	-
 F	net/minecraft/world/entity/Pose	USING_TONGUE	Lnet/minecraft/world/entity/Pose;	16409	-
 M	net/minecraft/world/entity/Pose	id	()I	1	-
+C	net/minecraft/world/entity/PositionMoveRotation	65585	java/lang/Record	-	-	-	paper-server-1.21.3
+Q	net/minecraft/world/entity/PositionMoveRotation
+R	net/minecraft/world/entity/PositionMoveRotation	position	Lnet/minecraft/world/phys/Vec3;	-
+R	net/minecraft/world/entity/PositionMoveRotation	deltaMovement	Lnet/minecraft/world/phys/Vec3;	-
+R	net/minecraft/world/entity/PositionMoveRotation	yRot	F	-
+R	net/minecraft/world/entity/PositionMoveRotation	xRot	F	-
+M	net/minecraft/world/entity/PositionMoveRotation	<init>	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FF)V	1	-
+M	net/minecraft/world/entity/PositionMoveRotation	deltaMovement	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/world/entity/PositionMoveRotation	position	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/world/entity/PositionMoveRotation	xRot	()F	1	-
+M	net/minecraft/world/entity/PositionMoveRotation	yRot	()F	1	-
+C	net/minecraft/world/entity/Relative	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/Relative;>;	-	paper-server-1.21.3
+E	net/minecraft/world/entity/Relative	9
+F	net/minecraft/world/entity/Relative	ALL	Ljava/util/Set;	25	Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;
+F	net/minecraft/world/entity/Relative	DELTA	Ljava/util/Set;	25	Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;
+F	net/minecraft/world/entity/Relative	DELTA_X	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	DELTA_Y	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	DELTA_Z	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	ROTATE_DELTA	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	ROTATION	Ljava/util/Set;	25	Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;
+F	net/minecraft/world/entity/Relative	X	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	X_ROT	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	Y	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	Y_ROT	Lnet/minecraft/world/entity/Relative;	16409	-
+F	net/minecraft/world/entity/Relative	Z	Lnet/minecraft/world/entity/Relative;	16409	-
+M	net/minecraft/world/entity/Relative	pack	(Ljava/util/Set;)I	9	(Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;)I
+M	net/minecraft/world/entity/Relative	union	([Ljava/util/Set;)Ljava/util/Set;	137	([Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;)Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;
+M	net/minecraft/world/entity/Relative	unpack	(I)Ljava/util/Set;	9	(I)Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;
 C	net/minecraft/world/entity/ReputationEventHandler	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/entity/Saddleable	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/entity/Shearable	1537	java/lang/Object	-	-	-	paper-server-1.21.3
@@ -3431,6 +3469,7 @@ F	net/minecraft/world/entity/item/FallingBlockEntity	fallDamagePerDistance	F	1	-
 F	net/minecraft/world/entity/item/FallingBlockEntity	forceTickAfterTeleportToDuplicate	Z	1	-
 F	net/minecraft/world/entity/item/FallingBlockEntity	hurtEntities	Z	1	-
 M	net/minecraft/world/entity/item/FallingBlockEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/FallingBlockEntity;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/item/FallingBlockEntity	teleport	(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/world/entity/Entity;	1	-
 C	net/minecraft/world/entity/item/ItemEntity	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/item/ItemEntity	age	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	bobOffs	F	17	-
@@ -3444,10 +3483,12 @@ F	net/minecraft/world/entity/item/ItemEntity	target	Ljava/util/UUID;	1	-
 F	net/minecraft/world/entity/item/ItemEntity	thrower	Ljava/util/UUID;	1	-
 M	net/minecraft/world/entity/item/ItemEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/ItemEntity;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/item/ItemEntity	getItem	()Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/entity/item/ItemEntity	teleport	(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/world/entity/Entity;	1	-
 C	net/minecraft/world/entity/item/PrimedTnt	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/TraceableEntity	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/item/PrimedTnt	owner	Lnet/minecraft/world/entity/LivingEntity;	1	-
 F	net/minecraft/world/entity/item/PrimedTnt	usedPortal	Z	2	-
 M	net/minecraft/world/entity/item/PrimedTnt	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/item/PrimedTnt;>;Lnet/minecraft/world/level/Level;)V
+M	net/minecraft/world/entity/item/PrimedTnt	teleport	(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/world/entity/Entity;	1	-
 C	net/minecraft/world/entity/monster/AbstractIllager	1057	net/minecraft/world/entity/raid/Raider	-	-	-	paper-server-1.21.3
 M	net/minecraft/world/entity/monster/AbstractIllager	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/AbstractIllager;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/AbstractSkeleton	1057	net/minecraft/world/entity/monster/Monster	net/minecraft/world/entity/monster/RangedAttackMob	-	-	paper-server-1.21.3
@@ -5847,6 +5888,11 @@ Q	net/minecraft/world/level/chunk/BlockColumn
 C	net/minecraft/world/level/chunk/CarvingMask	33	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/world/level/chunk/CarvingMask
 C	net/minecraft/world/level/chunk/ChunkAccess	1057	java/lang/Object	net/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource,net/minecraft/world/level/chunk/LightChunk,net/minecraft/world/level/chunk/StructureAccess	-	-	paper-server-1.21.3
+C	net/minecraft/world/level/chunk/ChunkAccess$PackedTicks	65585	java/lang/Record	-	-	25	paper-server-1.21.3
+Q	net/minecraft/world/level/chunk/ChunkAccess$PackedTicks
+R	net/minecraft/world/level/chunk/ChunkAccess$PackedTicks	blocks	Ljava/util/List;	-
+R	net/minecraft/world/level/chunk/ChunkAccess$PackedTicks	fluids	Ljava/util/List;	-
+M	net/minecraft/world/level/chunk/ChunkAccess$PackedTicks	<init>	(Ljava/util/List;Ljava/util/List;)V	1	-
 C	net/minecraft/world/level/chunk/ChunkGenerator	1057	java/lang/Object	-	-	-	paper-server-1.21.3
 M	net/minecraft/world/level/chunk/ChunkGenerator	applyCarvers	(Lnet/minecraft/server/level/WorldGenRegion;JLnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/biome/BiomeManager;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)V	1025	-
 M	net/minecraft/world/level/chunk/ChunkGenerator	buildSurface	(Lnet/minecraft/server/level/WorldGenRegion;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;)V	1025	-
@@ -6595,6 +6641,33 @@ M	net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getPathTypeFromState	(L
 C	net/minecraft/world/level/portal/PortalForcer	33	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/world/level/portal/PortalForcer
 M	net/minecraft/world/level/portal/PortalForcer	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	1	-
+C	net/minecraft/world/level/portal/TeleportTransition	65585	java/lang/Record	-	-	-	paper-server-1.21.3
+Q	net/minecraft/world/level/portal/TeleportTransition
+R	net/minecraft/world/level/portal/TeleportTransition	newLevel	Lnet/minecraft/server/level/ServerLevel;	-
+R	net/minecraft/world/level/portal/TeleportTransition	position	Lnet/minecraft/world/phys/Vec3;	-
+R	net/minecraft/world/level/portal/TeleportTransition	deltaMovement	Lnet/minecraft/world/phys/Vec3;	-
+R	net/minecraft/world/level/portal/TeleportTransition	yRot	F	-
+R	net/minecraft/world/level/portal/TeleportTransition	xRot	F	-
+R	net/minecraft/world/level/portal/TeleportTransition	missingRespawnBlock	Z	-
+R	net/minecraft/world/level/portal/TeleportTransition	asPassenger	Z	-
+R	net/minecraft/world/level/portal/TeleportTransition	relatives	Ljava/util/Set;	Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;
+R	net/minecraft/world/level/portal/TeleportTransition	postTeleportTransition	Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;	-
+R	net/minecraft/world/level/portal/TeleportTransition	cause	Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;	-
+F	net/minecraft/world/level/portal/TeleportTransition	DO_NOTHING	Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;	25	-
+M	net/minecraft/world/level/portal/TeleportTransition	<init>	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;)V	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	cause	()Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	deltaMovement	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	missingRespawnBlock	()Z	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	newLevel	()Lnet/minecraft/server/level/ServerLevel;	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	position	()Lnet/minecraft/world/phys/Vec3;	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	postTeleportTransition	()Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	relatives	()Ljava/util/Set;	1	()Ljava/util/Set<Lnet/minecraft/world/entity/Relative;>;
+M	net/minecraft/world/level/portal/TeleportTransition	xRot	()F	1	-
+M	net/minecraft/world/level/portal/TeleportTransition	yRot	()F	1	-
+C	net/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition	1537	java/lang/Object	-	-	1545	paper-server-1.21.3
+Q	net/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition
+A	net/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition	Ljava/lang/FunctionalInterface;
+M	net/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition	onTransition	(Lnet/minecraft/world/entity/Entity;)V	1025	-
 C	net/minecraft/world/level/redstone/NeighborUpdater	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 Q	net/minecraft/world/level/redstone/NeighborUpdater
 M	net/minecraft/world/level/redstone/NeighborUpdater	shapeUpdate	(Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;II)V	1025	-
@@ -7137,6 +7210,7 @@ H	net/minecraft/world/level/block/ChangeOverTimeBlock	getChanceModifier	()F	1025
 H	net/minecraft/world/level/block/ChangeOverTimeBlock	getNext	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional;	1025	(Lnet/minecraft/world/level/block/state/BlockState;)Ljava/util/Optional<Lnet/minecraft/world/level/block/state/BlockState;>;
 H	net/minecraft/world/level/block/LiquidBlockContainer	canPlaceLiquid	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z	1025	-
 H	net/minecraft/world/level/block/LiquidBlockContainer	placeLiquid	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)Z	1025	-
+H	net/minecraft/world/level/block/Portal	getPortalDestination	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/portal/TeleportTransition;	1025	-
 H	net/minecraft/world/level/block/SculkBehaviour	attemptUseCharge	(Lnet/minecraft/world/level/block/SculkSpreader$ChargeCursor;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/block/SculkSpreader;Z)I	1025	-
 H	net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	1025	-
 H	net/minecraft/world/level/block/entity/Hopper	getLevelX	()D	1025	-

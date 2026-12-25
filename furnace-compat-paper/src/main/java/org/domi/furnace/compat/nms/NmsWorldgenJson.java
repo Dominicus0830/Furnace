@@ -54,7 +54,6 @@ import net.minecraft.world.level.levelgen.heightproviders.VeryBiasedToBottomHeig
 import net.minecraft.world.level.levelgen.heightproviders.WeightedListHeight;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.BlockPredicateFilter;
-import net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement;
 import net.minecraft.world.level.levelgen.placement.CountOnEveryLayerPlacement;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement;
@@ -113,7 +112,6 @@ final class NmsWorldgenJson {
             case "minecraft:surface_relative_threshold_filter" -> SurfaceRelativeThresholdFilter.of(heightmap(o.get("heightmap")),
                     o.has("min_inclusive") ? o.get("min_inclusive").getAsInt() : Integer.MIN_VALUE,
                     o.has("max_inclusive") ? o.get("max_inclusive").getAsInt() : Integer.MAX_VALUE);
-            case "minecraft:carving_mask" -> CarvingMaskPlacement.forStep(carving(o.get("step").getAsString()));
             case "minecraft:fixed_placement" -> {
                 JsonArray ps = o.getAsJsonArray("positions");
                 BlockPos[] positions = new BlockPos[ps.size()];
@@ -311,14 +309,6 @@ final class NmsWorldgenJson {
                 o.has("water_state") ? state(o.get("water_state")) : d.getWaterState(),
                 o.has("lava_state") ? state(o.get("lava_state")) : d.getLavaState(),
                 o.has("barrier_state") ? state(o.get("barrier_state")) : d.getBarrierState());
-    }
-
-    static GenerationStep.Carving carving(String name) {
-        return switch (name) {
-            case "air" -> GenerationStep.Carving.AIR;
-            case "liquid" -> GenerationStep.Carving.LIQUID;
-            default -> throw new IllegalArgumentException("unknown carving step " + name);
-        };
     }
 
     // ------------------------------------------------------------------ 지형지물 설정(2단계, 2026-12-20)

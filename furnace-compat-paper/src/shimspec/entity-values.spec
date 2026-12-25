@@ -42,16 +42,22 @@ class net.minecraft.world.entity.HumanoidArm
   getId -> @hand pure
   getKey -> @hand pure
   getSerializedName -> @hand pure
-# shimtry class net.minecraft.world.entity.RelativeMovement
-# shimtry   X = (0)
-# shimtry   Y = (1)
-# shimtry   Z = (2)
-# shimtry   Y_ROT = (3)
-# shimtry   X_ROT = (4)
-# shimtry   unpack -> @hand pure
-# shimtry   pack -> @hand pure
-# shimtry   ALL = @hand
-# shimtry   ROTATION = @hand
+class net.minecraft.world.entity.Relative
+  X = (0)
+  Y = (1)
+  Z = (2)
+  Y_ROT = (3)
+  X_ROT = (4)
+  DELTA_X = (5)
+  DELTA_Y = (6)
+  DELTA_Z = (7)
+  ROTATE_DELTA = (8)
+  unpack -> @hand pure
+  union -> @hand pure
+  pack -> @hand pure
+  ALL = @hand
+  ROTATION = @hand
+  DELTA = @hand
 class net.minecraft.world.entity.npc.VillagerType
   DESERT = @hand
   JUNGLE = @hand
