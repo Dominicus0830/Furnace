@@ -1,5 +1,6 @@
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -277,10 +278,10 @@ class ItemEntityTest {
         ItemEntity e = new ItemEntity(level, level.nextEntityId(), 0.5, -59, 0.5, stack("minecraft:dirt", 1));
         level.addFreshEntity(e);
         List<Integer> ids = drainIds(ch);
-        assertEquals(List.of(0x00, 0x01, 0x58, 0x5A, 0x00), ids, "묶음: add_entity → 데이터(아이템) → 속도");
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER, PacketIds.PLAY_CLIENTBOUND_ADD_ENTITY, PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_DATA, PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_MOTION, PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER), ids, "묶음: add_entity → 데이터(아이템) → 속도");
         assertTrue(e.tracker.isSeenBy(p));
         e.discard();
-        assertEquals(List.of(0x42), drainIds(ch), "remove_entities");
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_REMOVE_ENTITIES), drainIds(ch), "remove_entities");
     }
 
     @Test

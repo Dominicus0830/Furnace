@@ -85,7 +85,7 @@ class EnterPlayAsyncLoadTest {
             Types.writeString(b, locale);
             b.writeByte(viewDistance);
             Types.writeVarInt(b, 0); b.writeBoolean(true); b.writeByte(0x7F); Types.writeVarInt(b, 1);
-            b.writeBoolean(false); b.writeBoolean(true);
+            b.writeBoolean(false); b.writeBoolean(true); Types.writeVarInt(b, 0);
         });
     }
 

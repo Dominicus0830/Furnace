@@ -127,5 +127,6 @@ class BlockStateProperties {
     public static final BooleanProperty CRAFTING = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "crafting", "true", "false");
     public static final EnumProperty<net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState> TRIAL_SPAWNER_STATE = (EnumProperty<net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState>) NmsBlockProperties.vanillaEnum("trial_spawner_state", net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState.class);
     public static final EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState> VAULT_STATE = (EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState>) NmsBlockProperties.vanillaEnum("vault_state", net.minecraft.world.level.block.entity.vault.VaultState.class);
+    public static final EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState> CREAKING = (EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState>) NmsBlockProperties.vanillaEnum("creaking", net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState.class);
     public static final BooleanProperty OMINOUS = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "ominous", "true", "false");
 }

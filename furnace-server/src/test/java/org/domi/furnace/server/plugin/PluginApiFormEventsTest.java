@@ -360,12 +360,12 @@ class PluginApiFormEventsTest {
         assertTrue(res[2], "VehicleExitEvent 취소면 계속 탄다");
         assertTrue(res[3]);
         assertTrue(res[4], "강제 하차는 취소해도 내린다");
-        assertEquals(List.of("enter:minecraft:cow>minecraft:boat",
-                "enter:minecraft:cow>minecraft:boat", "mount:minecraft:cow>minecraft:boat",
-                "exit:minecraft:cow<minecraft:boat:true",
-                "exit:minecraft:cow<minecraft:boat:true", "dismount:minecraft:cow<minecraft:boat",
-                "enter:minecraft:cow>minecraft:boat", "mount:minecraft:cow>minecraft:boat",
-                "exit:minecraft:cow<minecraft:boat:false", "dismount:minecraft:cow<minecraft:boat"), log);
+        assertEquals(List.of("enter:minecraft:cow>minecraft:oak_boat",
+                "enter:minecraft:cow>minecraft:oak_boat", "mount:minecraft:cow>minecraft:oak_boat",
+                "exit:minecraft:cow<minecraft:oak_boat:true",
+                "exit:minecraft:cow<minecraft:oak_boat:true", "dismount:minecraft:cow<minecraft:oak_boat",
+                "enter:minecraft:cow>minecraft:oak_boat", "mount:minecraft:cow>minecraft:oak_boat",
+                "exit:minecraft:cow<minecraft:oak_boat:false", "dismount:minecraft:cow<minecraft:oak_boat"), log);
     }
 
     /** 이벤트 취소 계약: EntityMountEvent·EntityDismountEvent 도 VehicleEnter·Exit 처럼 취소하면 탄 상태가 그대로다. */

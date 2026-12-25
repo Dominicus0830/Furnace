@@ -22,6 +22,7 @@ import org.domi.furnace.api.packet.clientbound.ClientboundSetTitleTextPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetTitlesAnimationPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSoundPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundSystemChatPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundTeleportEntityPacket;
 import org.domi.furnace.api.world.SoundCategory;
 
@@ -99,7 +100,10 @@ public final class TypedPacketBridge {
                 case CRITICAL_HIT -> 4;
                 case MAGIC_CRITICAL_HIT -> 5;
             });
-            case ClientboundTeleportEntityPacket t -> make(TELEPORT_ENTITY, t.entityId(), t.x(), t.y(), t.z(), angle(t.yaw()), angle(t.pitch()), t.onGround());
+            case ClientboundTeleportEntityPacket t -> new net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket(t.entityId(),
+                    new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(t.x(), t.y(), t.z()),
+                            new net.minecraft.world.phys.Vec3(t.velocityX(), t.velocityY(), t.velocityZ()), t.yaw(), t.pitch()),
+                    relativesToShim(t.relatives()), t.onGround());
             case ClientboundBlockUpdatePacket t -> new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(
                     net.minecraft.core.BlockPos.fromFurnace(t.pos()), SchemaPacketReverse.blockState(t.block(), "block_update.block"));
             case ClientboundSoundPacket t -> make(SOUND, sound(t.sound(), t.fixedRange()), net.minecraft.sounds.SoundSource.valueOf(t.category().name()),
@@ -143,8 +147,6 @@ public final class TypedPacketBridge {
             int.class);
     private static final Constructor<?> ROTATE_HEAD = allFields(net.minecraft.network.protocol.game.ClientboundRotateHeadPacket.class, int.class, byte.class);
     private static final Constructor<?> ANIMATE = allFields(net.minecraft.network.protocol.game.ClientboundAnimatePacket.class, int.class, int.class);
-    private static final Constructor<?> TELEPORT_ENTITY = allFields(net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket.class, int.class,
-            double.class, double.class, double.class, byte.class, byte.class, boolean.class);
     private static final Constructor<?> SOUND = allFields(net.minecraft.network.protocol.game.ClientboundSoundPacket.class, net.minecraft.core.Holder.class,
             net.minecraft.sounds.SoundSource.class, int.class, int.class, int.class, float.class, float.class, long.class);
 
@@ -188,7 +190,7 @@ public final class TypedPacketBridge {
                 case 5 -> ClientboundAnimatePacket.Animation.MAGIC_CRITICAL_HIT;
                 default -> throw new IllegalArgumentException(at + ".action " + v[1] + " is an animation the vanilla client does not know (1 = hurt is the hurt_animation packet in 1.21.1)");
             });
-            case "game/clientbound/teleport_entity" -> new ClientboundTeleportEntityPacket(i(v[0]), d(v[1]), d(v[2]), d(v[3]), deg(v[4]), deg(v[5]), (Boolean) v[6]);
+            case "game/clientbound/teleport_entity" -> teleportToFurnace(v, at);
             case "game/clientbound/block_update" -> new ClientboundBlockUpdatePacket(((net.minecraft.core.BlockPos) need(v[0], at + ".pos")).furnace(),
                     org.domi.furnace.api.Furnace.server().blockTypes().byStateId(((net.minecraft.world.level.block.state.BlockState) need(v[1], at + ".blockState")).furnaceStateId())
                             .orElseThrow(() -> new IllegalArgumentException(at + ": unknown block state")));
@@ -233,6 +235,24 @@ public final class TypedPacketBridge {
     }
 
     private static int i(Object o) { return ((Number) o).intValue(); }
+
+    private static ClientboundTeleportEntityPacket teleportToFurnace(Object[] v, String at) {
+        var change = (net.minecraft.world.entity.PositionMoveRotation) need(v[1], at + ".change");
+        var pos = change.position();
+        var delta = change.deltaMovement();
+        var relatives = java.util.EnumSet.noneOf(ClientboundPlayerPositionPacket.Relative.class);
+        for (Object r : (java.util.Set<?>) need(v[2], at + ".relatives"))
+            relatives.add(ClientboundPlayerPositionPacket.Relative.valueOf(((net.minecraft.world.entity.Relative) r).name()));
+        return new ClientboundTeleportEntityPacket(i(v[0]), pos.x, pos.y, pos.z, delta.x, delta.y, delta.z, change.yRot(), change.xRot(),
+                relatives, (Boolean) v[3]);
+    }
+
+    /** 상대값 표시는 두 쪽 이름이 같다. */
+    private static java.util.Set<net.minecraft.world.entity.Relative> relativesToShim(java.util.Set<ClientboundPlayerPositionPacket.Relative> in) {
+        var out = java.util.EnumSet.noneOf(net.minecraft.world.entity.Relative.class);
+        for (var r : in) out.add(net.minecraft.world.entity.Relative.valueOf(r.name()));
+        return out;
+    }
 
     private static double d(Object o) { return ((Number) o).doubleValue(); }
 

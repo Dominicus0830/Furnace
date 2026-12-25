@@ -70,7 +70,10 @@ class PlayerViewsApiTest {
         return out;
     }
 
-    private static final int BLOCK_UPDATE = 0x09, SECTION_UPDATE = 0x49, INIT_BORDER = 0x25, SET_EQUIPMENT = 0x5B;
+    private static final int BLOCK_UPDATE = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_BLOCK_UPDATE,
+            SECTION_UPDATE = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SECTION_BLOCKS_UPDATE,
+            INIT_BORDER = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER,
+            SET_EQUIPMENT = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_EQUIPMENT;
 
     private org.domi.furnace.api.world.World overworld() { return host.world("minecraft:overworld"); }
 

@@ -95,7 +95,7 @@ class NmsTagsTest {
         TagKey<Block> itemTag = (TagKey) ItemTags.SWORDS;
         assertTrue(reg.getTag(itemTag).isEmpty(), "다른 레지스트리의 태그");
         assertTrue(reg.getTagNames().anyMatch(t -> t == BlockTags.LOGS));
-        assertEquals(185, reg.getTagNames().count(), "바닐라 블록 태그 184 + 위에서 만든 빈 묶음");
+        assertEquals(186, reg.getTagNames().count(), "바닐라 블록 태그 185 + 위에서 만든 빈 묶음");
         assertTrue(reg.getTagNames().anyMatch(t -> t == none));
         assertSame(want, server.api().gameRegistries().tag("minecraft:block", "minecraft:logs").orElseThrow(), "같은 태그 표면 같은 목록 객체(shim 캐시의 바탕)");
         assertTrue(BuiltInRegistries.ITEM.getTag(ItemTags.SWORDS).orElseThrow().contains(Items.DIAMOND_SWORD.builtInRegistryHolder()));

@@ -241,6 +241,12 @@ class CancelResyncE2ETest {
         return s.container() == container && s.slot() == slot && s.count() == count;
     }
 
+    /** set_player_inventory: 칸 번호, 아이템(개수가 앞). */
+    private static boolean handSlot(Pkt k, int slot, int count) {
+        ByteBuf b = k.buf();
+        return Types.readVarInt(b) == slot && Types.readVarInt(b) == count;
+    }
+
     private static int[] blockUpdateAt(Pkt k) {
         ByteBuf b = k.buf();
         int[] pos = Types.readBlockPos(b);
@@ -264,7 +270,7 @@ class CancelResyncE2ETest {
             Types.writeBlockPos(b, x, y, z);
             Types.writeVarInt(b, face);
             b.writeFloat(0.5f); b.writeFloat(1.0f); b.writeFloat(0.5f);
-            b.writeBoolean(false);
+            b.writeBoolean(false); b.writeBoolean(false);   // 블록 안, 월드 경계
             Types.writeVarInt(b, seq);
         }));
     }
@@ -288,7 +294,7 @@ class CancelResyncE2ETest {
         give(HOT0, "minecraft:stone", 5);
         useItemOn(0, gx, GY, gz, 1, 7);
         await(BlockChangedAck.ID, k -> true, "block_changed_ack");
-        Pkt hand = await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 5), "손 칸(-2, 0번) 5개로 되돌림");
+        Pkt hand = await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 5), "손 칸(-2, 0번) 5개로 되돌림");
         assertEquals(B.stack("minecraft:stone", 5).itemId(), slotOf(hand).item());
         await(BlockUpdate.ID, k -> blockUpdateIs(k, gx, GY + 1, gz, AIR), "설치하려던 칸을 공기로");
         assertEquals(AIR, blockAt(gx, GY + 1, gz), "취소하면 블록이 놓이지 않는다");
@@ -448,7 +454,7 @@ class CancelResyncE2ETest {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerInteractEvent.class, e -> { log.add(e.action().name()); e.setCancelled(true); });
         useItem(0, 4);
-        await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 5), "손 칸 재전송");
+        await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 5), "손 칸 재전송");
         assertEquals(List.of("RIGHT_CLICK_AIR"), log);
         assertEquals(5, count(HOT0));
     }
@@ -459,7 +465,7 @@ class CancelResyncE2ETest {
         on(PlayerInteractEvent.class, e -> { if (e.action().isRightClick()) e.setCancelled(true); });
         int ground = blockAt(gx, GY, gz);
         useItemOn(0, gx, GY, gz, 1, 9);
-        await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 5), "손 칸 재전송");
+        await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 5), "손 칸 재전송");
         await(BlockUpdate.ID, k -> blockUpdateIs(k, gx, GY, gz, ground), "눌린 블록 재전송");
         await(BlockUpdate.ID, k -> blockUpdateIs(k, gx, GY + 1, gz, AIR), "면 너머 칸 재전송");
         assertEquals(AIR, blockAt(gx, GY + 1, gz));
@@ -480,7 +486,7 @@ class CancelResyncE2ETest {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerInteractEntityEvent.class, e -> { log.add(e.target().type()); e.setCancelled(true); });
         send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
-        await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 4), "손 칸 재전송");
+        await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 4), "손 칸 재전송");
         assertEquals(List.of("minecraft:cow"), log);
         assertEquals(4, count(HOT0), "취소하면 밀을 먹이지 않는다");
         assertEquals(0, (int) at(r -> cow[0].inLoveTime()), "사랑 상태가 되지 않는다");
@@ -784,7 +790,7 @@ class CancelResyncE2ETest {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(ProjectileLaunchEvent.class, e -> { log.add(e.entity().type()); e.setCancelled(true); });
         useItem(0, 4);
-        await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 5), "눈덩이 5개로 되돌림");
+        await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 5), "눈덩이 5개로 되돌림");
         assertEquals(List.of("minecraft:snowball"), log);
         assertEquals(5, count(HOT0), "취소하면 눈덩이가 줄지 않는다");
     }
@@ -794,7 +800,7 @@ class CancelResyncE2ETest {
         give(HOT0, "minecraft:armor_stand", 3);
         on(EntitySpawnEvent.class, e -> e.setCancelled(true));
         useItemOn(0, gx, GY, gz, 1, 5);
-        await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 3), "거치대 3개로 되돌림");
+        await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 3), "거치대 3개로 되돌림");
         assertEquals(3, count(HOT0), "취소하면 아이템이 줄지 않는다");
     }
 
@@ -934,7 +940,7 @@ class CancelResyncE2ETest {
         on(PlayerItemConsumeEvent.class, e -> { log.add(1); e.setCancelled(true); });
         useItem(0, 4);
         until(() -> !log.isEmpty(), "먹기 이벤트(약 32틱)");
-        await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 3), "먹던 칸 재전송");
+        await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 3), "먹던 칸 재전송");
         assertEquals(3, count(HOT0));
         assertEquals(10, p.vitals().foodLevel(), "허기 상태가 바뀌지 않았다");
     }
@@ -1186,7 +1192,7 @@ class CancelResyncE2ETest {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.entity.EntityPlaceEvent.class, e -> { log.add(e.entity().type() + " " + e.block().y() + " " + e.blockFace() + " " + e.isMainHand()); e.setCancelled(true); });
         useItemOn(0, gx, GY, gz, 1, 5);
-        await(ContainerSetSlot.ID, k -> setSlot(k, -2, 0, 3), "거치대 3개로 되돌림");
+        await(org.domi.furnace.server.net.protocol.play.SetPlayerInventory.ID, k -> handSlot(k, 0, 3), "거치대 3개로 되돌림");
         assertEquals(List.of("minecraft:armor_stand " + GY + " up true"), log);
         assertEquals(3, count(HOT0));
     }

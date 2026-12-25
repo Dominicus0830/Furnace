@@ -196,7 +196,7 @@ class A04InventoryLineTest {
             Types.writeBlockPos(b, x, y, z);
             Types.writeVarInt(b, face);
             b.writeFloat(0.5f); b.writeFloat(1.0f); b.writeFloat(0.5f);
-            b.writeBoolean(false);
+            b.writeBoolean(false); b.writeBoolean(false);   // 블록 안, 월드 경계
             Types.writeVarInt(b, seq);
         }));
     }

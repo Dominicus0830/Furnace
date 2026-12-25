@@ -60,7 +60,7 @@ class A04RealSocketLineTest {
                     Types.writeBlockPos(b, gx, gy, gz);
                     Types.writeVarInt(b, 1);
                     b.writeFloat(0.5f); b.writeFloat(1.0f); b.writeFloat(0.5f);
-                    b.writeBoolean(false);
+                    b.writeBoolean(false); b.writeBoolean(false);
                     Types.writeVarInt(b, seq);
                 };
                 Consumer<ByteBuf> dropAll = b -> { Types.writeVarInt(b, 3); Types.writeBlockPos(b, 0, 0, 0); b.writeByte(0); Types.writeVarInt(b, 0); };
@@ -74,8 +74,8 @@ class A04RealSocketLineTest {
                     });
                     started.await();
                 }
-                send.invoke(tp, 0x38, place);
-                if (busyMs >= 0) send.invoke(tp, 0x24, dropAll);
+                send.invoke(tp, org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, place);
+                if (busyMs >= 0) send.invoke(tp, org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, dropAll);
                 tp.sync();
                 server.tick(2);
                 tp.sync();

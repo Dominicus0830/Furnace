@@ -49,7 +49,7 @@ class EntityHandlesReviewTest {
             assertEquals(60, range(level, t, s), t);
         for (String t : new String[]{"minecraft:block_display", "minecraft:item_display", "minecraft:text_display"})
             assertEquals(70, range(level, t, s), t);
-        for (String t : new String[]{"minecraft:arrow", "minecraft:armor_stand", "minecraft:boat", "minecraft:tnt", "minecraft:minecart"})
+        for (String t : new String[]{"minecraft:arrow", "minecraft:armor_stand", "minecraft:oak_boat", "minecraft:tnt", "minecraft:minecart"})
             assertEquals(80, range(level, t, s), t);
         assertEquals(90, s.playerRange());
     }

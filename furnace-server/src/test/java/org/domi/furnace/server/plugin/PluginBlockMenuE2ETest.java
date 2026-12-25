@@ -339,11 +339,11 @@ class PluginBlockMenuE2ETest {
         drain();
         assertEquals("minecraft:diamond", handle().cursorItem().type());
         assertEquals(3, handle().cursorItem().amount());
-        assertEquals(1, count(org.domi.furnace.server.net.protocol.play.ContainerSetSlot.ID), "커서 칸(-1) 바로 간다");
+        assertEquals(1, count(org.domi.furnace.server.net.protocol.play.SetCursorItem.ID), "커서 칸(-1) 바로 간다");
         // 같은 값을 다시 써도 CraftBukkit 은 다시 보낸다
         handle().setCursorItem(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3));
         drain();
-        assertEquals(2, count(org.domi.furnace.server.net.protocol.play.ContainerSetSlot.ID));
+        assertEquals(2, count(org.domi.furnace.server.net.protocol.play.SetCursorItem.ID));
         handle().setCursorItem(null);
         drain();
         assertTrue(handle().cursorItem().isEmpty());

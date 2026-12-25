@@ -52,7 +52,7 @@ class ConnectionDefenseTest {
     /** 올바른 Client Information 본문(바닐라 여덟 필드) — 빈 본문은 이제 디코드 실패로 끊기므로 속도 제한 시험은 이것으로 흘린다. */
     static void clientInfoBody(ByteBuf b) {
         Types.writeString(b, "en_us"); b.writeByte(8); Types.writeVarInt(b, 0); b.writeBoolean(true);
-        b.writeByte(0x7F); Types.writeVarInt(b, 1); b.writeBoolean(false); b.writeBoolean(true);
+        b.writeByte(0x7F); Types.writeVarInt(b, 1); b.writeBoolean(false); b.writeBoolean(true); Types.writeVarInt(b, 0);
     }
 
     @Test

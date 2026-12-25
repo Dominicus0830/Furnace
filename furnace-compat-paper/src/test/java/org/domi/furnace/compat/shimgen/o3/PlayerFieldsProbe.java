@@ -77,7 +77,7 @@ public final class PlayerFieldsProbe {
                 call(counter, "markAllDirty", new Class<?>[0]);
                 check(out, "dirty after markAllDirty", true, dirty.contains(jumpStat));
                 check(out, "file name", sp.getUUID() + ".json", FieldRedirects.get$ServerStatsCounter$file(counter).getName());
-                call(counter, "parseLocal", new Class<?>[] {Class.forName("com.mojang.datafixers.DataFixer"), String.class}, net.minecraft.util.datafix.DataFixers.getDataFixer(), "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":9}},\"DataVersion\":3955}");
+                call(counter, "parseLocal", new Class<?>[] {Class.forName("com.mojang.datafixers.DataFixer"), String.class}, net.minecraft.util.datafix.DataFixers.getDataFixer(), "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":9}},\"DataVersion\":" + org.domi.furnace.api.GameVersion.DATA_VERSION + "}");
                 check(out, "parseLocal merges", 9, bukkit.getStatistic(org.bukkit.Statistic.JUMP));
             } catch (ReflectiveOperationException | RuntimeException e) {
                 out.add("stats: " + e + (e.getCause() != null ? " cause " + e.getCause() + " at " + e.getCause().getStackTrace()[0] + " / " + e.getCause().getStackTrace()[1] : ""));

@@ -541,12 +541,12 @@ class NmsLinkerTest {
         Set<String> own = Set.of(
                 // Orebfuscator 꼴: 같은 판의 Spigot 이름 어댑터와 _mojang 어댑터
                 "net/imprex/ore/nms/v1_21_R1/NmsManager", "net/imprex/ore/nms/v1_21_R1_mojang/NmsManager", "net/imprex/ore/nms/v1_21_R2/NmsManager",
-                // Geyser 꼴: 프로토콜 번호 어댑터(767 이하 최대 = 766)와 spigot·paper 갈래
-                "org/geyser/adapters/paper/v766/Adapter", "org/geyser/adapters/paper/v768/Adapter", "org/geyser/adapters/paper/v774/Adapter",
+                // Geyser 꼴: 프로토콜 번호 어댑터(768 이하 최대 = 766)와 spigot·paper 갈래
+                "org/geyser/adapters/paper/v766/Adapter", "org/geyser/adapters/paper/v769/Adapter", "org/geyser/adapters/paper/v774/Adapter",
                 "org/geyser/adapters/spigot/v1_21_R1/Adapter", "org/geyser/adapters/spigot/SpigotAdapters", "org/geyser/adapters/AdapterLoader",
                 // 짝이 없는 것은 그대로
                 "com/x/nms/v1_21_R1/Inv", "com/y/api/v100/Thing", "com/z/spigot/Util");
-        assertEquals(Set.of("net/imprex/ore/nms/v1_21_R1/", "org/geyser/adapters/paper/v768/", "org/geyser/adapters/paper/v774/",
+        assertEquals(Set.of("net/imprex/ore/nms/v1_21_R1/", "org/geyser/adapters/paper/v769/", "org/geyser/adapters/paper/v774/",
                 "org/geyser/adapters/spigot/v1_21_R1/"), NmsCompatReport.unusedAdapters(own));
         Set<String> unused = NmsCompatReport.unusedAdapters(own);
         assertTrue(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/spigot/v1_21_R1/Adapter"));

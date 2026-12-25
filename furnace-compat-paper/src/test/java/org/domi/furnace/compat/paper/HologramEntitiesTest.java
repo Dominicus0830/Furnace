@@ -316,7 +316,7 @@ class HologramEntitiesTest {
 
             // 오른쪽 클릭(interact 패킷 INTERACT, 주 손) → PlayerInteractEntityEvent, 리스너가 취소한다
             int holoId = ids.get(holoPig);
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, holoId);
                 Types.writeVarInt(b, 0);
                 Types.writeVarInt(b, 0);
@@ -330,7 +330,7 @@ class HologramEntitiesTest {
             int plainId = ids.get(plain);
             HoloProbe.cancelDamage = true;
             float before = health(server, HoloProbe.plainPig);
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, plainId);
                 Types.writeVarInt(b, 1);
                 b.writeBoolean(false);
@@ -344,7 +344,7 @@ class HologramEntitiesTest {
             HoloProbe.cancelDamage = false;
             HoloProbe.LOG.clear();
             server.tick(20);   // 무적 시간·공격 쿨다운이 지나게
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, plainId);
                 Types.writeVarInt(b, 1);
                 b.writeBoolean(false);

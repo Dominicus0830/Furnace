@@ -317,7 +317,7 @@ class BukkitAdventureAudienceTest {
 
     /** serverbound resource_pack(play 0x2B): UUID, VarInt 상태. */
     private void respond(java.util.UUID id, int action) {
-        tp.sendPacket(0x2B, buf -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK, buf -> {
             buf.writeLong(id.getMostSignificantBits());
             buf.writeLong(id.getLeastSignificantBits());
             buf.writeByte(action);

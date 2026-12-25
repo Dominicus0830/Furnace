@@ -85,7 +85,7 @@ class PlayerGameModeChangeTest {
         var world = tp.player().world();
         world.setHardcore(true);
         on(r -> { nms().vitals().hurt(DamageType.byKey("generic_kill"), Float.MAX_VALUE); return null; });
-        tp.sendPacket(0x09, b -> b.writeByte(0));   // client_command: 되살아나기
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> b.writeByte(0));   // client_command: 되살아나기
         until("관전자로 되살아난다", () -> tp.player().gameMode() == GameMode.SPECTATOR);
         assertEquals(List.of("SPECTATOR HARDCORE_DEATH"), events);
         assertEquals("false", world.gameRule("spectatorsGenerateChunks"));

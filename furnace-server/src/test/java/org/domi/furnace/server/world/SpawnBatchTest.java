@@ -20,9 +20,9 @@ import org.junit.jupiter.api.Test;
 
 class SpawnBatchTest {
 
-    private static final int CHUNK_BATCH_START = 0x0D;
-    private static final int CHUNK_BATCH_FINISHED = 0x0C;
-    private static final int LEVEL_CHUNK = 0x27;
+    private static final int CHUNK_BATCH_START = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_START;
+    private static final int CHUNK_BATCH_FINISHED = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED;
+    private static final int LEVEL_CHUNK = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT;
 
     @Test
     void spawnChunks_wrappedInBatch() throws Exception {

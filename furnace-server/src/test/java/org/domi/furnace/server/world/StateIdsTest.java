@@ -99,7 +99,7 @@ class StateIdsTest {
 
     @Test
     void 잎_distance_공식이_열_종류_모두에서_속성값과_맞는다() {
-        String[] leaves = {"oak", "spruce", "birch", "jungle", "acacia", "cherry", "dark_oak", "mangrove", "azalea", "flowering_azalea"};
+        String[] leaves = {"oak", "spruce", "birch", "jungle", "acacia", "cherry", "dark_oak", "pale_oak", "mangrove", "azalea", "flowering_azalea"};
         int total = 0;
         for (String leaf : leaves) {
             for (int id : STATES.get("minecraft:" + leaf + "_leaves")) {
@@ -121,9 +121,9 @@ class StateIdsTest {
         assertEquals(new TreeSet<>(List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:birch_log", "minecraft:jungle_log",
                 "minecraft:acacia_log", "minecraft:cherry_log", "minecraft:dark_oak_log")), inRange);
         for (int s = 0; s < 30000; s++) {
-            boolean old = s >= 130 && s <= 150 && s != 145 && s != 146 && s != 147;   // StateIds 이전의 손으로 쓴 식
+            boolean old = s >= 136 && s <= 156 && s != 151 && s != 152 && s != 153;   // StateIds 이전의 손으로 쓴 식
             assertEquals(old, TreeFeature.isLog(s, null), "state " + s);
-            boolean oldLeaves = s >= 237 && s <= 516;
+            boolean oldLeaves = s >= 252 && s <= 559;
             assertEquals(oldLeaves, TreeFeature.isLeaves(s), "state " + s);
         }
     }

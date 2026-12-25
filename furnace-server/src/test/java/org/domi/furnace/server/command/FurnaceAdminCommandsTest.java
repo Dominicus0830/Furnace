@@ -104,7 +104,7 @@ class FurnaceAdminCommandsTest {
     void compatGapsTsvHasHeaderColumnsAndNoTabsInsideValues() {
         String t = FurnaceAdminCommands.gapsTsv(gaps(), org.domi.furnace.api.GameVersion.MINECRAFT, java.time.Instant.parse("2026-11-20T14:31:17.123Z"));
         String[] lines = t.split("\n");
-        assertEquals("#furnace-compat-gaps\t1\t1.21.1\t2026-11-20T14:31:17Z", lines[0]);
+        assertEquals("#furnace-compat-gaps\t1\t" + org.domi.furnace.api.GameVersion.MINECRAFT + "\t2026-11-20T14:31:17Z", lines[0]);
         assertEquals("plugin\tkind\ttarget\treferenced\tcalls", lines[1]);
         assertEquals("Citizens\textends\textends a.Npc -> net.minecraft.world.entity.LivingEntity\tyes\t12", lines[2]);
         assertEquals("Weird Name\tmethod\tnet.minecraft.X#y(1)\tno\t0", lines[3], "값 안의 탭은 공백으로");

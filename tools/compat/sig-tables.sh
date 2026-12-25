@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # T-227: 서명표 세 개(바닐라·paper-api·Mojang 이름 Paper 서버)를 개발자 캐시(~/.cache/furnace-vanilla-extract/<판>/)에 만든다.
 # 표는 커밋·배포하지 않는다(Mojang 대응표 조건). Paper 서버 jar 는 worldgen-oracle(paperweight)이 닿는 곳에서만 만들어지며,
-# 닿지 않으면(-PskipOracle 환경) 그 칸만 "Paper 표 없음"으로 건너뛴다. 사용법: tools/compat/sig-tables.sh [판=1.21.1]
+# 닿지 않으면(-PskipOracle 환경) 그 칸만 "Paper 표 없음"으로 건너뛴다. 사용법: tools/compat/sig-tables.sh [판=이 가지의 판, gradle/minecraft.properties]
 set -euo pipefail
-MC="${1:-1.21.1}"
+MC="${1:-$(sed -n 's/^mc.version=//p' "$(dirname "$0")/../../gradle/minecraft.properties")}"
 cd "$(dirname "$0")/../.."
 G=(./gradlew -q)
 "${G[@]}" -PskipOracle=true :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table

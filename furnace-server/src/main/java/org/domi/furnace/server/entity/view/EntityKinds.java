@@ -21,10 +21,14 @@ public final class EntityKinds {
 
     public static final int PLAYER_TYPE_ID = EntityType.registryId("minecraft:player");
 
-    /** 1.21.1 에서 LivingEntity 가 아닌 엔티티 종류. */
+    /** LivingEntity 가 아닌 엔티티 종류. */
     static final Set<String> NON_LIVING_TYPES = Set.of(
-            "minecraft:area_effect_cloud", "minecraft:arrow", "minecraft:block_display", "minecraft:boat", "minecraft:breeze_wind_charge",
-            "minecraft:chest_boat", "minecraft:chest_minecart", "minecraft:command_block_minecart", "minecraft:dragon_fireball", "minecraft:egg",
+            "minecraft:area_effect_cloud", "minecraft:arrow", "minecraft:block_display", "minecraft:breeze_wind_charge",
+            "minecraft:acacia_boat", "minecraft:birch_boat", "minecraft:cherry_boat", "minecraft:dark_oak_boat", "minecraft:jungle_boat",
+            "minecraft:mangrove_boat", "minecraft:oak_boat", "minecraft:pale_oak_boat", "minecraft:spruce_boat", "minecraft:bamboo_raft",
+            "minecraft:acacia_chest_boat", "minecraft:birch_chest_boat", "minecraft:cherry_chest_boat", "minecraft:dark_oak_chest_boat", "minecraft:jungle_chest_boat",
+            "minecraft:mangrove_chest_boat", "minecraft:oak_chest_boat", "minecraft:pale_oak_chest_boat", "minecraft:spruce_chest_boat", "minecraft:bamboo_chest_raft",
+            "minecraft:chest_minecart", "minecraft:command_block_minecart", "minecraft:dragon_fireball", "minecraft:egg",
             "minecraft:end_crystal", "minecraft:ender_pearl", "minecraft:evoker_fangs", "minecraft:experience_bottle", "minecraft:experience_orb",
             "minecraft:eye_of_ender", "minecraft:falling_block", "minecraft:firework_rocket", "minecraft:furnace_minecart", "minecraft:glow_item_frame",
             "minecraft:hopper_minecart", "minecraft:interaction", "minecraft:item", "minecraft:item_display", "minecraft:item_frame",

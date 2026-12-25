@@ -228,7 +228,7 @@ class ConnectionGapsTest {
             Player p = awaitPlayer("GoodInfo");
             c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> {
                 Types.writeString(b, "ko_kr"); b.writeByte(6); Types.writeVarInt(b, 1); b.writeBoolean(true);
-                b.writeByte(0x7F); Types.writeVarInt(b, 0); b.writeBoolean(false); b.writeBoolean(true);
+                b.writeByte(0x7F); Types.writeVarInt(b, 0); b.writeBoolean(false); b.writeBoolean(true); Types.writeVarInt(b, 0);
             });
             for (int i = 0; i < 100 && !"ko_kr".equals(p.locale()); i++) Thread.sleep(20);
             assertEquals("ko_kr", p.locale());

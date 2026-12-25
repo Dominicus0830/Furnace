@@ -605,7 +605,7 @@ class EventBridgeTest {
             var enderman = server.await(server.overworld().spawnEntity("minecraft:enderman", to));
             var slime = server.await(server.overworld().spawnEntity("minecraft:slime", to));
             var trapHorse = server.await(server.overworld().spawnEntity("minecraft:skeleton_horse", to));
-            var boat = server.await(server.overworld().spawnEntity("minecraft:boat", to));
+            var boat = server.await(server.overworld().spawnEntity("minecraft:oak_boat", to));
             var otherOrb = server.await(server.overworld().spawnEntity("minecraft:experience_orb", p.location()));
             var signPos = new BlockPos(5, 65, 6);
             server.await(server.overworld().editBlocks(ed -> ed.set(signPos, org.domi.furnace.api.world.BlockData.of("minecraft:oak_sign"))));

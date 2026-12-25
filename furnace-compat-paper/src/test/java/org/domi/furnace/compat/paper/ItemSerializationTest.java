@@ -130,7 +130,7 @@ class ItemSerializationTest {
     void plainStackMapShape() {
         Map<String, Object> m = new ItemStack(Material.STONE).serialize();
         assertEquals(List.of("v", "type"), new ArrayList<>(m.keySet()), "amount 1 · 빈 메타는 뺀다");
-        assertEquals(3955, m.get("v"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, m.get("v"));
         assertEquals("STONE", m.get("type"));
 
         Map<String, Object> m3 = new ItemStack(Material.STONE, 3).serialize();
@@ -146,7 +146,7 @@ class ItemSerializationTest {
         assertFalse(m.containsKey("meta"));
 
         Map<String, Object> full = fancySword().serialize();
-        assertEquals(3955, full.get("v"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, full.get("v"));
         ItemMeta meta = assertInstanceOf(ItemMeta.class, full.get("meta"), "meta 값은 ItemMeta 객체(스트림·설정이 ==: ItemMeta 로 풀어 쓴다)");
         Map<String, Object> mm = meta.serialize();
         assertEquals("UNSPECIFIC", mm.get("meta-type"));
@@ -334,7 +334,7 @@ class ItemSerializationTest {
         meta.put("PublicBukkitValues", "{\"foo:bar\":\"baz\",\"foo:n\":7}");
         meta.put("Damage", 9);
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("v", 3955);
+        m.put("v", org.domi.furnace.api.GameVersion.DATA_VERSION);
         m.put("type", "IRON_SWORD");
         m.put("amount", 4);
         m.put("meta", ConfigurationSerialization.deserializeObject(withAlias(meta)));
@@ -368,7 +368,7 @@ class ItemSerializationTest {
         assertEquals(5, s.getDurability());
         assertEquals(4, s.getEnchantmentLevel(Enchantment.EFFICIENCY));
 
-        assertThrows(IllegalArgumentException.class, () -> ItemStack.deserialize(Map.of("v", 3955, "type", "NOT_A_THING")));
+        assertThrows(IllegalArgumentException.class, () -> ItemStack.deserialize(Map.of("v", org.domi.furnace.api.GameVersion.DATA_VERSION, "type", "NOT_A_THING")));
 
         assertThrows(NoSuchElementException.class, () -> org.bukkit.craftbukkit.inventory.SerializableMeta.deserialize(Map.of("display-name", "x")));
         var bad = assertThrows(IllegalArgumentException.class, () -> org.bukkit.craftbukkit.inventory.SerializableMeta.deserialize(Map.of("meta-type", "BOGUS")));
@@ -496,7 +496,7 @@ class ItemSerializationTest {
         assertTrue(yaml.contains("ItemMeta"), yaml);
         assertTrue(yaml.contains("meta-type: UNSPECIFIC"), yaml);
         assertTrue(yaml.contains("type: DIAMOND_SWORD"), yaml);
-        assertTrue(yaml.contains("v: 3955"), yaml);
+        assertTrue(yaml.contains("v: " + org.domi.furnace.api.GameVersion.DATA_VERSION), yaml);
 
         YamlConfiguration back = new YamlConfiguration();
         back.loadFromString(yaml);

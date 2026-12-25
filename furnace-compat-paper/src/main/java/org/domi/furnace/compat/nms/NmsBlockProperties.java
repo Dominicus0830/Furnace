@@ -50,7 +50,8 @@ public final class NmsBlockProperties {
             Direction.class, Direction.Axis.class, FrontAndTop.class, AttachFace.class, BambooLeaves.class, BedPart.class, BellAttachType.class,
             ChestType.class, ComparatorMode.class, DoorHingeSide.class, DoubleBlockHalf.class, DripstoneThickness.class, Half.class,
             NoteBlockInstrument.class, PistonType.class, RailShape.class, RedstoneSide.class, SculkSensorPhase.class, SlabType.class,
-            StairsShape.class, StructureMode.class, Tilt.class, WallSide.class, TrialSpawnerState.class, VaultState.class);
+            StairsShape.class, StructureMode.class, Tilt.class, WallSide.class, TrialSpawnerState.class, VaultState.class,
+            net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState.class);
 
     private static final Map<String, Property<?>> INTERN = new ConcurrentHashMap<>();
 

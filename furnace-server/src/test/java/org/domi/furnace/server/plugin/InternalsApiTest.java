@@ -204,7 +204,7 @@ class InternalsApiTest {
         InternalsImpl in = host.internals();
         assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, in.minecraftVersion());
         assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, in.protocolVersion());
-        assertEquals(3955, in.dataVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, in.dataVersion());
         assertTrue(in.isMinecraft("1.21", org.domi.furnace.api.GameVersion.MINECRAFT));
         in.requireMinecraft(org.domi.furnace.api.GameVersion.MINECRAFT);
         var ex = assertThrows(UnsupportedVersionException.class, () -> in.requireMinecraft("1.21.4", "1.21.5"));

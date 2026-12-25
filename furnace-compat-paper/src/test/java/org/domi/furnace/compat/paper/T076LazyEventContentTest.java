@@ -281,7 +281,7 @@ class T076LazyEventContentTest {
     void lazyBukkitPhysicsEventEqualsTheEagerOneForEveryState() {
         var types = Compat.furnace().blockTypes();
         int checked = 0;
-        for (int id = 0; id < 26684; id += 1) {
+        for (int id = 0; id < 27318; id += 1) {
             var d = types.byStateId(id);
             if (d.isEmpty()) continue;
             var data = d.get();

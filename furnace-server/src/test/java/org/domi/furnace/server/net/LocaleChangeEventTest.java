@@ -62,6 +62,7 @@ class LocaleChangeEventTest {
             Types.writeVarInt(b, mainArm);
             b.writeBoolean(false);
             b.writeBoolean(true);
+            Types.writeVarInt(b, 0);   // 입자 설정
         });
     }
 

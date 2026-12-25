@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class TagSetTest {
 
-    private static final int LADDER = 196, VINE = 317;
+    private static final int LADDER = 205, VINE = 331;
 
     @Test
     void fluidWaterTag_containsWaterAndFlowingWater() {
@@ -28,7 +28,7 @@ class TagSetTest {
         int[] ids = tags.ids("minecraft:block", "minecraft:climbable");
         assertNotNull(ids);
         // 바닐라 registries.json의 block protocol_id: ladder=LADDER, vine=VINE
-        assertEquals(9, ids.length, "1.21.1 climbable 태그는 9개");
+        assertEquals(9, ids.length, "climbable 태그는 9개");
         assertTrue(Arrays.stream(ids).anyMatch(i -> i == LADDER), "사다리");
         assertTrue(Arrays.stream(ids).anyMatch(i -> i == VINE), "덩굴");
     }

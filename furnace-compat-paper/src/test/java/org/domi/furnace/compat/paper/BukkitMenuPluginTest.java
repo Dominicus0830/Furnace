@@ -115,7 +115,7 @@ class BukkitMenuPluginTest {
     void reset() { MenuProbe.reset(); }
 
     private static void click(TestPlayer tp, int slot, int button, int mode) {
-        tp.sendPacket(0x0E, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             b.writeByte(1);          // 창 번호: 그 플레이어가 처음 연 화면
             writeVarInt(b, 0);       // 상태 번호(틀려도 클릭은 처리하고 화면을 다시 보낸다)
             b.writeShort(slot);
@@ -210,7 +210,7 @@ class BukkitMenuPluginTest {
             assertTrue(log.contains("close=true,Steve,OPEN_NEW,1"), log.toString());
 
             // 클라이언트가 닫는다(container_close) → PLAYER
-            tp.sendPacket(0x0F, b -> writeVarInt(b, 2));
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> writeVarInt(b, 2));
             tp.sync();
             server.tick(3);
             tp.sync();

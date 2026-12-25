@@ -1,6 +1,7 @@
 // ConnectionHandler 입력 검증: 비정상 이동은 거르고 한 번만 보정, 임의 좌표 블록 요청은 청크를 생성하지 않고, 임의 스폰 좌표에서도 정상 이동은 수락
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
@@ -254,7 +255,7 @@ class ConnectionInputTest {
     @Test
     void join_sendsVanillaStatePackets() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        for (int id : new int[]{0x0B, 0x38, 0x25, 0x64, 0x5D, 0x5C}) {
+        for (int id : new int[]{PacketIds.PLAY_CLIENTBOUND_CHANGE_DIFFICULTY, PacketIds.PLAY_CLIENTBOUND_PLAYER_ABILITIES, PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER, PacketIds.PLAY_CLIENTBOUND_SET_TIME, PacketIds.PLAY_CLIENTBOUND_SET_HEALTH, PacketIds.PLAY_CLIENTBOUND_SET_EXPERIENCE}) {
             assertEquals(1, count(joinOut, id), "접속 시 패킷 0x" + Integer.toHexString(id) + " 한 번 전송돼야 한다");
         }
     }
@@ -311,7 +312,7 @@ class ConnectionInputTest {
                 org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        // 0x32: 돌 65개 — 최대 스택(64)을 넘으면 바닐라처럼 조용히 무시
+        // 돌 65개 — 최대 스택(64)을 넘으면 바닐라처럼 조용히 무시
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(36); Types.writeVarInt(b, 65); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[36].isEmpty(), "최대 스택을 넘는 개수는 거부돼야 한다");
@@ -320,7 +321,7 @@ class ConnectionInputTest {
         if (ch.isActive()) settle();
         assertEquals(3, slotsOf()[38].count());
 
-        // 0x0E: 음수 개수(= 비정상 스택)가 든 클릭 보고는 인벤토리에 아무것도 만들지 않는다
+        // 음수 개수(= 비정상 스택)가 든 클릭 보고는 인벤토리에 아무것도 만들지 않는다
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
@@ -430,7 +431,7 @@ class ConnectionInputTest {
         assertTrue(slotsOf()[12].isEmpty());
     }
 
-    /** 0x10 container_slot_state_changed(VarInt 칸, VarInt 창 번호, Boolean 새 상태): 열린 제작기 창이면 그 region 에서 칸 잠금. */
+    /** container_slot_state_changed(VarInt 칸, VarInt 창 번호, Boolean 새 상태): 열린 제작기 창이면 그 region 에서 칸 잠금. */
     @Test
     void crafterSlotStateChanged_locksEmptySlot_ignoresWrongContainer() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
@@ -1071,7 +1072,7 @@ class ConnectionInputTest {
                 f.writeByte(1); Types.writeVarInt(f, 7); }));                       // 파괴
             ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, f -> { Types.writeVarInt(f, 0); Types.writeBlockPos(f, b[0], b[1], b[2]);
                 Types.writeVarInt(f, 1); f.writeFloat(0.5f); f.writeFloat(0.5f); f.writeFloat(0.5f);
-                f.writeBoolean(false); Types.writeVarInt(f, 8); }));                // 설치/상자 열기
+                f.writeBoolean(false); f.writeBoolean(false); Types.writeVarInt(f, 8); }));   // 설치/상자 열기
         }
         for (int i = 0; i < 20; i++) { ch.runPendingTasks(); Thread.sleep(25); }
         for (int[] b : bad) {

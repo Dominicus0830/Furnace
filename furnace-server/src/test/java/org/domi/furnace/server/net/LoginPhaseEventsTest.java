@@ -201,7 +201,7 @@ class LoginPhaseEventsTest {
             Player p = awaitPlayer("Alex");
             for (int i = 0; i < 500 && log.stream().noneMatch(s -> s.startsWith("join:")); i++) Thread.sleep(20);
             assertEquals(List.of(
-                    "handshake:Play.Example.com:25570:767:LOGIN:virtual=false",
+                    "handshake:Play.Example.com:25570:" + org.domi.furnace.api.GameVersion.PROTOCOL + ":LOGIN:virtual=false",
                     "prelogin:Alex:auth-platform",
                     "login:Alex:ALLOWED",
                     "configure:Alex:CONFIGURATION:auth-platform",

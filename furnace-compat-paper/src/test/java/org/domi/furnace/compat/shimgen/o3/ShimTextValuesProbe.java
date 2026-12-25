@@ -192,7 +192,7 @@ public final class ShimTextValuesProbe {
         var convert = java.util.Arrays.stream(Class.forName("ca.spottedleaf.dataconverter.minecraft.MCDataConverter").getMethods())
                 .filter(m -> m.getName().equals("convertTag")).findFirst().orElseThrow();
         CompoundTag old = TagParser.parseTag("{id:\"minecraft:wool\",Count:3b,Damage:14s,tag:{display:{Name:\"Red\"}}}");
-        CompoundTag now = (CompoundTag) convert.invoke(null, itemStack, old, 1343, 3955);
+        CompoundTag now = (CompoundTag) convert.invoke(null, itemStack, old, 1343, org.domi.furnace.api.GameVersion.DATA_VERSION);
         check("converted id", "minecraft:red_wool", now.getString("id"));
         check("converted count", 3, now.getInt("count"));
         check("converted name", true, now.getCompound("components").getString("minecraft:custom_name").contains("Red"));

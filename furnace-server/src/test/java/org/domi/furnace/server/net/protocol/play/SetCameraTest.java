@@ -20,7 +20,7 @@ class SetCameraTest {
     @Test
     void idMatchesVanillaProtocolAndBodyIsAVarInt() {
         assertEquals(87, SetCamera.ID);
-        assertEquals(82, new SetCamera(1).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_CAMERA, new SetCamera(1).id());
         assertEquals(1, body(1).length);
         assertEquals(1, body(1)[0]);
         // 300 = 0b1_0010_1100 → VarInt 0xAC 0x02

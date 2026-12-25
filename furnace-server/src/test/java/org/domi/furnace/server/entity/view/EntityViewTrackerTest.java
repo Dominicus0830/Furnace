@@ -165,7 +165,7 @@ class EntityViewTrackerTest {
         EntityViewRules.show(PLUGIN_B, a, e.uuid(), null, false);
         assertTrue(EntityViewRules.canSee(a, e.uuid()));
         level.refreshViews(e, a, false);
-        assertEquals(List.of(0x00, AddEntity.ID, SetEntityData.ID, 0x5A, 0x00), drainIds(a), "다시 보이면 스폰 묶음 전체");
+        assertEquals(List.of(0x00, AddEntity.ID, SetEntityData.ID, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_MOTION, 0x00), drainIds(a), "다시 보이면 스폰 묶음 전체");
         assertEquals(0, EntityViewRules.targetCount(), "규칙이 다 거둬지면 대상도 지운다");
         assertFalse(EntityViewRules.active());
     }
@@ -204,7 +204,7 @@ class EntityViewTrackerTest {
         level.refreshViews(e, a, true);
         List<Sent> out = drain(a);
         // 지우고 → 묶음 [add_entity(좀비), 속도] — 아이템 칸(8)은 좀비의 체력 칸이라 넘기지 않는다
-        assertEquals(List.of(RemoveEntities.ID, 0x00, AddEntity.ID, 0x5A, 0x00), ids(out));
+        assertEquals(List.of(RemoveEntities.ID, 0x00, AddEntity.ID, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_MOTION, 0x00), ids(out));
         assertEquals(EntityType.registryId("minecraft:zombie"), addType(first(out, AddEntity.ID)));
         assertEquals(e.uuid(), addUuid(first(out, AddEntity.ID)));
         assertEquals(List.of(), drainIds(b), "다른 사람은 그대로");

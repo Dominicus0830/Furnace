@@ -62,7 +62,7 @@ class StructureDataFixerTest {
 
     @Test
     void unsupportedVersionsAreLeftAsIs() {
-        for (int v : new int[] {500, 1343, 1451, 3956, 4100}) {
+        for (int v : new int[] {500, 1343, 1451, org.domi.furnace.api.GameVersion.DATA_VERSION + 1, 4100}) {
             NbtCompound root = template(v, "{Name:\"minecraft:grass_path\"}", null);
             String before = Snbt.write(root);
             assertFalse(StructureDataFixer.update(root, v), "범위 밖: " + v);
@@ -72,9 +72,9 @@ class StructureDataFixerTest {
 
     @Test
     void currentVersionIsUntouched() {
-        NbtCompound root = template(3955, "{Name:\"minecraft:grass\"}", "{id:\"chest\",Items:[]}");
+        NbtCompound root = template(org.domi.furnace.api.GameVersion.DATA_VERSION, "{Name:\"minecraft:grass\"}", "{id:\"chest\",Items:[]}");
         String before = Snbt.write(root);
-        assertTrue(StructureDataFixer.update(root, 3955));
+        assertTrue(StructureDataFixer.update(root, org.domi.furnace.api.GameVersion.DATA_VERSION));
         assertEquals(before, Snbt.write(root), "최신 판은 id 이름공간도 건드리지 않는다");
     }
 

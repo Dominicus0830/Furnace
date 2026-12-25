@@ -99,11 +99,6 @@ descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Ln
 descriptor	net/minecraft/server/network/ServerConfigurationPacketListenerImpl	<init>(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/Connection;)V	기준=#fbeac183052e	의도한 차이 — 호환 모듈 전용: 설정 단계로 되돌린 접속의 처리자가 같은 연결을 이어받는다(서버·쿠키 인자는 서버가 든다)
 descriptor	net/minecraft/server/network/ServerConnectionListener	<init>()V	기준=#da5dd4413f4c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/players/PlayerList	<init>()V	기준=#55f9078556d4	의도 — 접속자에서 그때그때 만드는 상태 없는 보기라 바닐라 생성자(서버·레지스트리·플레이어 저장소)를 두지 않는다. 플러그인은 MinecraftServer#getPlayerList 로 얻는다(NMS shim 2번 묶음)
-descriptor	net/minecraft/sounds/SoundEvents	GENERIC_DRINK : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	GENERIC_EAT : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	HONEY_DRINK : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	HORSE_ARMOR : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	OMINOUS_BOTTLE_DISPOSE : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/InteractionResult	CONSUME : Lnet/minecraft/world/InteractionResult;	기준=#47464e6ec06d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/InteractionResult	FAIL : Lnet/minecraft/world/InteractionResult;	기준=#6159b5ae8e19	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	net/minecraft/world/InteractionResult	PASS : Lnet/minecraft/world/InteractionResult;	기준=#0ce54c61e54d	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다

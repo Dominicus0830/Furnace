@@ -9,7 +9,7 @@ import org.domi.furnace.server.advancement.VanillaAdvancementsTest;
 import org.domi.furnace.server.loot.NetworkComponents;
 import org.junit.jupiter.api.Test;
 
-/** 발전 과제 API: 바닐라 데이터 팩 1399개를 읽어 정의·트리·표시 정보를 바닐라와 같게 보여 준다(로컬 바닐라 데이터가 있을 때). */
+/** 발전 과제 API: 바닐라 데이터 팩 1448개를 읽어 정의·트리·표시 정보를 바닐라와 같게 보여 준다(로컬 바닐라 데이터가 있을 때). */
 class AdvancementsApiTest {
 
     private static Advancements api() throws Exception {
@@ -21,7 +21,7 @@ class AdvancementsApiTest {
     @Test
     void definitionsAndTree() throws Exception {
         Advancements api = api();
-        assertEquals(1399, api.keys().size());
+        assertEquals(1448, api.keys().size());
         assertNull(api.get("minecraft:no/such"));
         assertNull(api.get("not a key!"));
         assertNull(api.get(null));

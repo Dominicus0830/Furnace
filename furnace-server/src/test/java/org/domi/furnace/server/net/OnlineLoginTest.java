@@ -156,7 +156,7 @@ class OnlineLoginTest {
         assertEquals("dGV4", Types.readString(b, 32767));
         assertTrue(b.readBoolean());
         assertEquals("c2ln", Types.readString(b, 1024));
-        assertTrue(b.readBoolean(), "strict error handling");
+        assertEquals(0, b.readableBytes());
         assertFalse(seenQuery.get().contains("ip="), "prevent-proxy-connections 꺼짐이면 ip 를 보내지 않는다");
     }
 
@@ -231,7 +231,7 @@ class OnlineLoginTest {
             ByteBuf f = readFrame(s.getInputStream());
             assertEquals(0x00, Types.readVarInt(f));
             assertEquals("{\"description\":\"A Minecraft Server\",\"players\":{\"max\":37,\"online\":0},"
-                    + "\"version\":{\"name\":\"1.21.1\",\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL + "},\"enforcesSecureChat\":false}", Types.readString(f, 32767));
+                    + "\"version\":{\"name\":\"" + org.domi.furnace.api.GameVersion.MINECRAFT + "\",\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL + "},\"enforcesSecureChat\":false}", Types.readString(f, 32767));
         }
     }
 

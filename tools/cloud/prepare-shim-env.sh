@@ -4,10 +4,10 @@
 #   2) 서명표 3종(바닐라·paper-api·Paper 서버)과 채움표 2종을 ~/.cache/furnace-vanilla-extract/<판>/ 에 만든다.
 #   3) ps.jar 를 같은 캐시의 work/paper-server-mojmap.jar 로 복사한다(inferLinks·몸통 복사가 읽는다).
 # 이미 만들어져 있으면 건너뛴다(처음 약 4분, 그 뒤 몇 초). 캐시는 커밋하지 않는다(Mojang 대응표 조건).
-# 사용: tools/cloud/prepare-shim-env.sh [판=1.21.1]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc), GRADLE_INIT(미러 init 스크립트 경로, 선택)
+# 사용: tools/cloud/prepare-shim-env.sh [판=이 가지의 판, gradle/minecraft.properties]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc), GRADLE_INIT(미러 init 스크립트 경로, 선택)
 # 클라우드 환경 설정 스크립트에서 부르려면: 저장소를 받은 뒤 `bash tools/cloud/prepare-shim-env.sh`(실패해도 세션은 계속 쓸 수 있게 종료 코드만 알린다).
 set -euo pipefail
-MC="${1:-1.21.1}"
+MC="${1:-$(sed -n 's/^mc.version=//p' "$(dirname "$0")/../../gradle/minecraft.properties")}"
 cd "$(dirname "$0")/../.."
 REPO=$(pwd)
 PREP=${PREP_DIR:-/tmp/pc}

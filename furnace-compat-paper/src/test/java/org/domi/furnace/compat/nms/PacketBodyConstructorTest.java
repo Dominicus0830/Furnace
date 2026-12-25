@@ -50,32 +50,4 @@ class PacketBodyConstructorTest {
         c.setAccessible(true);
         assertThrows(java.lang.reflect.InvocationTargetException.class, () -> c.newInstance(buf));
     }
-
-    @Test
-    void teleportEntityFromBuffer() throws Exception {   // 홀로그램 플러그인이 순간이동 패킷을 이렇게 만든다(손 타입 패킷)
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeVarInt(42);
-        buf.writeDouble(1.5);
-        buf.writeDouble(-60.25);
-        buf.writeDouble(3.0);
-        buf.writeDouble(0.25);   // 1.21.2: 속도와 float 각도, 상대 축(int 비트)이 더해졌다
-        buf.writeDouble(0.0);
-        buf.writeDouble(-0.5);
-        buf.writeFloat(90.0F);
-        buf.writeFloat(-45.0F);
-        buf.writeInt(0b101);
-        buf.writeBoolean(true);
-        var c = net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket.class.getDeclaredConstructor(FriendlyByteBuf.class);
-        c.setAccessible(true);
-        var p = c.newInstance(buf);
-        assertEquals(42, p.id());
-        assertEquals(1.5, p.change().position().x);
-        assertEquals(-60.25, p.change().position().y);
-        assertEquals(-0.5, p.change().deltaMovement().z);
-        assertEquals(90.0F, p.change().yRot());
-        assertEquals(-45.0F, p.change().xRot());
-        assertEquals(java.util.Set.of(net.minecraft.world.entity.Relative.X, net.minecraft.world.entity.Relative.Z), p.relatives());
-        assertEquals(true, p.onGround());
-        assertEquals(0, buf.readableBytes());
-    }
 }

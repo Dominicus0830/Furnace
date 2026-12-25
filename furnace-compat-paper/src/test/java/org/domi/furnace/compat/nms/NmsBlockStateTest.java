@@ -58,7 +58,7 @@ class NmsBlockStateTest {
     @Test
     void everyStateIdRoundTripsToOneObject() {
         int count = server.api().blockTypes().stateCount();
-        assertEquals(26684, count);
+        assertEquals(27318, count);
         assertEquals(count, NmsBlocks.stateCount());
         for (int id = 0; id < count; id++) {
             BlockState s = Block.stateById(id);
@@ -136,7 +136,7 @@ class NmsBlockStateTest {
     @Test
     void blockRegistryMatchesVanillaOrder() throws IllegalAccessException {
         var reg = BuiltInRegistries.BLOCK;
-        assertEquals(1060, reg.size());
+        assertEquals(1084, reg.size());
         int i = 0;
         for (Field f : Blocks.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || f.getType() != Block.class) continue;
@@ -152,7 +152,7 @@ class NmsBlockStateTest {
             assertEquals(path, b.furnaceKey().getPath());
             i++;
         }
-        assertEquals(1060, i);
+        assertEquals(1084, i);
         assertSame(Blocks.STONE, reg.get(ResourceLocation.withDefaultNamespace("stone")));
         assertSame(Blocks.AIR, reg.get(ResourceLocation.withDefaultNamespace("no_such_block")), "모르는 이름은 기본값(공기)");
         assertSame(Blocks.AIR, reg.byId(-5));

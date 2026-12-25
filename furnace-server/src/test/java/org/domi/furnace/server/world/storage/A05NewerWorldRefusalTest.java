@@ -60,7 +60,7 @@ class A05NewerWorldRefusalTest {
 
     @Test
     void otherSeries_isRefusedLikeVanilla(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 3955, 3955, GameVersion.RESOURCE_TAG + "-ccpreview", "ccpreview");
+        writeLevel(dir.resolve("level.dat"), org.domi.furnace.api.GameVersion.DATA_VERSION, org.domi.furnace.api.GameVersion.DATA_VERSION, GameVersion.RESOURCE_TAG + "-ccpreview", "ccpreview");
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
         }
@@ -68,7 +68,7 @@ class A05NewerWorldRefusalTest {
 
     @Test
     void sameVersion_opens(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 3955, 3955, org.domi.furnace.api.GameVersion.MINECRAFT, "main");
+        writeLevel(dir.resolve("level.dat"), org.domi.furnace.api.GameVersion.DATA_VERSION, org.domi.furnace.api.GameVersion.DATA_VERSION, org.domi.furnace.api.GameVersion.MINECRAFT, "main");
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertNotNull(ls.loadLevelData());
         }

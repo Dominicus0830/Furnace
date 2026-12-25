@@ -1,4 +1,4 @@
-// region 틱에서 지도를 든 플레이어: 로드된 청크 둘레가 칠해지고, 갱신 패킷(map_item_data 0x2C)은 바뀔 때만 나간다.
+// region 틱에서 지도를 든 플레이어: 로드된 청크 둘레가 칠해지고, 갱신 패킷(map_item_data)은 바뀔 때만 나간다.
 package org.domi.furnace.server.world;
 
 import org.domi.furnace.api.GameVersion;
@@ -45,7 +45,7 @@ class MapRegionTest {
         Object o;
         while ((o = ch.readOutbound()) != null) {
             ByteBuf bb = (ByteBuf) o;
-            if (Types.readVarInt(bb) == 0x2C) {
+            if (Types.readVarInt(bb) == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_MAP_ITEM_DATA) {
                 if (n == 0 && firstBody != null) {
                     firstBody[0] = Types.readVarInt(bb);   // 지도 번호
                     firstBody[1] = bb.readByte();          // 배율

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 class SpectatorsGenerateChunksTest {
 
-    private static final int LEVEL_CHUNK = 0x27;
+    private static final int LEVEL_CHUNK = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT;
 
     private record Rig(FurnaceSchedulerImpl sched, World w, EmbeddedChannel ch, Player p, java.util.concurrent.ExecutorService io) {
         void close() { io.shutdown(); sched.close(); }

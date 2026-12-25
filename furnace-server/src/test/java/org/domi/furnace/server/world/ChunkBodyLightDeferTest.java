@@ -34,7 +34,7 @@ class ChunkBodyLightDeferTest {
 
     private static final RegionPos R00 = new RegionPos(0, 0);
     private static final ChunkPos C00 = new ChunkPos(0, 0);
-    private static final int LEVEL_CHUNK = 0x27;
+    private static final int LEVEL_CHUNK = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT;
     private static final int VD = 5;
 
     private FurnaceSchedulerImpl sched;

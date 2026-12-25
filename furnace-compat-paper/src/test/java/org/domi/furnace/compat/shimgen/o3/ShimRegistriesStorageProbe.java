@@ -280,7 +280,7 @@ public final class ShimRegistriesStorageProbe {
         String id = java.util.UUID.randomUUID().toString();
         check("nobody saved", false, players.load("Nobody", id).isPresent());
         CompoundTag stored = new CompoundTag();
-        stored.putInt("DataVersion", 3955);
+        stored.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         stored.putString("mark", "hello");
         net.minecraft.nbt.NbtIo.writeCompressed(stored, players.getPlayerDir().toPath().resolve(id + ".dat"));
         check("a saved player", "hello", players.load("Nobody", id).map(t -> t.getString("mark")).orElse(null));
@@ -304,7 +304,7 @@ public final class ShimRegistriesStorageProbe {
         check("tag: level name", level.getWorld().getName(), tag.getString("LevelName"));
         check("tag: day time", level.getWorld().getFullTime(), tag.getLong("DayTime"));
         check("tag: spawn", level.serverLevelData.getSpawnPos().getX(), tag.getInt("SpawnX"));
-        check("tag: version", 3955, tag.getInt("DataVersion"));
+        check("tag: version", org.domi.furnace.api.GameVersion.DATA_VERSION, tag.getInt("DataVersion"));
         check("tag: rules", "true", tag.getCompound("GameRules").getString("doDaylightCycle"));
         check("tag: border", level.getWorldBorder().getSize(), tag.getDouble("BorderSize"));
         check("tag: difficulty", (byte) ((net.minecraft.world.Difficulty) call(level, "getDifficulty")).getId(), tag.getByte("Difficulty"));

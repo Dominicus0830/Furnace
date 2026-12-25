@@ -43,7 +43,7 @@ class TabCompleteAndCommandSendTest {
     }
 
     private static void suggest(TestPlayer tp, int id, String text) {
-        tp.sendPacket(0x0B, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, b -> {
             Types.writeVarInt(b, id);
             Types.writeString(b, text);
         });

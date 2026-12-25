@@ -357,7 +357,7 @@ class EntityDataKeysTest {
         assertFalse(EntityData767.has("minecraft:block_display", EntityDataKeys.Mob.MOB_FLAGS), "block_display 15번은 billboard(byte)");
         assertFalse(EntityData767.has("minecraft:arrow", EntityDataKeys.LivingEntity.LIVING_ENTITY_FLAGS), "arrow 8번은 AbstractArrow.flags");
         assertTrue(EntityData767.has("minecraft:minecart", EntityDataKeys.VehicleEntity.HURT));
-        assertTrue(EntityData767.has("minecraft:chest_boat", EntityDataKeys.VehicleEntity.DAMAGE));
+        assertTrue(EntityData767.has("minecraft:oak_chest_boat", EntityDataKeys.VehicleEntity.DAMAGE));
         assertTrue(EntityData767.has("minecraft:player", EntityDataKeys.Player.MODE_CUSTOMISATION));
     }
 

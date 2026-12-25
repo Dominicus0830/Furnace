@@ -6,11 +6,12 @@ Paper 서버 서명표(tools/compat/sig-tables.sh 가 캐시에 만든다)에서
 private·package 필드는 적지 않는다(필요하면 따로 결정). 다른 명세 파일에 이미 있는 클래스는 그 클래스 블록 안 표지 사이에 넣고,
 나머지는 entity-data.spec 에 쓴다. 표지 블록과 entity-data.spec 은 이 도구가 통째로 다시 쓴다(손으로 고치지 않는다).
 
-쓰기: python3 tools/compat/entity-data-spec.py [판=1.21.1] [--check]
+쓰기: python3 tools/compat/entity-data-spec.py [판=이 가지의 판] [--check]
 """
 import gzip, os, re, sys
 
-MC = next((a for a in sys.argv[1:] if not a.startswith('-')), '1.21.1')
+MC = next((a for a in sys.argv[1:] if not a.startswith('-')), None) \
+    or re.search(r'^mc\.version=(.+)$', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../gradle/minecraft.properties')).read(), re.M)[1]
 CHECK = '--check' in sys.argv
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SPEC = os.path.join(ROOT, 'furnace-compat-paper/src/shimspec')

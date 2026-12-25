@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Test;
 
 class ChunkSendAutoTest {
 
-    private static final int CHUNK_BATCH_START = 0x0D;
-    private static final int CHUNK_BATCH_FINISHED = 0x0C;
-    private static final int LEVEL_CHUNK = 0x27;
+    private static final int CHUNK_BATCH_START = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_START;
+    private static final int CHUNK_BATCH_FINISHED = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED;
+    private static final int LEVEL_CHUNK = org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT;
     private static final int VD = 4;   // 바닐라 둥근 시야 109 청크(구역 16×16 하나 안)
 
     private FurnaceSchedulerImpl sched;

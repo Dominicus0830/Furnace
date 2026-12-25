@@ -139,7 +139,7 @@ class ScenarioBot {
                         b.writeLong(((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (long) y & 0xFFF);
                         Types.writeVarInt(b, face);
                         b.writeFloat(fx); b.writeFloat(fy); b.writeFloat(fz);
-                        b.writeBoolean(in);
+                        b.writeBoolean(in); b.writeBoolean(false);
                         Types.writeVarInt(b, s);
                     });
                     c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SWING, b -> Types.writeVarInt(b, hand));   // swing(바닐라 클라이언트처럼)

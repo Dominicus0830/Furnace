@@ -34,7 +34,7 @@ class DataFixerPiecesTest {
         assertEquals("minecraft:short_grass", StructureDataFixer.fixBlockName("grass", 1631));
         // 이미 새 이름이면 그대로, 같은 판·밖의 판이면 아무것도 안 한다
         assertEquals("minecraft:stone", StructureDataFixer.fixBlockName("minecraft:stone", 1631));
-        assertEquals("minecraft:grass", StructureDataFixer.fixBlockName("minecraft:grass", 3955));
+        assertEquals("minecraft:grass", StructureDataFixer.fixBlockName("minecraft:grass", org.domi.furnace.api.GameVersion.DATA_VERSION));
         assertEquals("minecraft:grass", StructureDataFixer.fixBlockName("minecraft:grass", 1451));
         assertEquals("minecraft:grass", StructureDataFixer.fixBlockName("minecraft:grass", 4000));
         // grass(3692) 보다 새 판의 데이터는 grass 를 그대로 둔다(그때는 이미 풀 블록이 아니라 grass_block 이다)
@@ -49,7 +49,7 @@ class DataFixerPiecesTest {
         assertEquals("minecraft:yellow_dye", StructureDataFixer.fixItemName("minecraft:dandelion_yellow", 1631));
         assertEquals("minecraft:short_grass", StructureDataFixer.fixItemName("minecraft:grass", 1631));
         assertEquals("minecraft:stone", StructureDataFixer.fixItemName("minecraft:stone", 1631));
-        assertEquals("minecraft:rose_red", StructureDataFixer.fixItemName("minecraft:rose_red", 3955));
+        assertEquals("minecraft:rose_red", StructureDataFixer.fixItemName("minecraft:rose_red", org.domi.furnace.api.GameVersion.DATA_VERSION));
     }
 
     @Test
@@ -80,7 +80,7 @@ class DataFixerPiecesTest {
     @Test
     void sameOrUnsupportedVersionReturnsTheInput() {
         NbtCompound st = nbt("{Name:\"minecraft:grass\"}");
-        assertSame(st, StructureDataFixer.fixBlockState(st, 3955));
+        assertSame(st, StructureDataFixer.fixBlockState(st, org.domi.furnace.api.GameVersion.DATA_VERSION));
         assertSame(st, StructureDataFixer.fixBlockState(st, 1000));
     }
 }

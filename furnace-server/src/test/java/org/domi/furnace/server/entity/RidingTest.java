@@ -2,6 +2,7 @@
 // set_passengers·move_vehicle 패킷, 플레이어 승객(회전만 받기·웅크려 내리기·조종 탈것 이동 검증), 닭 기수 좀비.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -141,7 +142,7 @@ class RidingTest {
         assertEquals(5, Types.readVarInt(b));
         assertEquals(129, Types.readVarInt(b));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x65, SetPassengers.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_PASSENGERS, SetPassengers.ID);
         ByteBuf m = Unpooled.buffer();
         new org.domi.furnace.server.net.protocol.play.MoveVehicle(1.5, 2.5, 3.5, 90.0F, -10.0F).write(m);
         assertEquals(1.5, m.readDouble());
@@ -149,7 +150,7 @@ class RidingTest {
         assertEquals(3.5, m.readDouble());
         assertEquals(90.0F, m.readFloat());
         assertEquals(-10.0F, m.readFloat());
-        assertEquals(0x31, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
     }
 
     /** 채널에 쌓인 패킷 (id, 내용) 들. */
@@ -273,7 +274,7 @@ class RidingTest {
         assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 20.0, -60, 0.5, 0.0F, 0.0F), "틱 시작점에서 10 블록 넘게");
         var sent = drain(ch);
         assertEquals(1, sent.size());
-        assertEquals(0x31, Types.readVarInt(sent.get(0)));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, Types.readVarInt(sent.get(0)));
         assertEquals(1.0, sent.get(0).readDouble(), 1e-9, "지금 탈것 위치로 되돌린다");
         assertTrue(VehicleMoves.invalid(Double.NaN, 0, 0, 0, 0));
     }

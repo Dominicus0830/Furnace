@@ -159,7 +159,7 @@ class MenuTitleSoundParityTest {
         assertEquals(List.of(), drain(), "아무것도 보내지 않는다");
         handle.stopSound("custom:music/boss_1");
         handle.stopSound(Sound.Source.MUSIC, null);
-        assertEquals(List.of(0x6A, 0x6A), drain());
+        assertEquals(List.of(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_STOP_SOUND, org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_STOP_SOUND), drain());
         // 높이는 바닐라 /playsound 처럼 0~2(0.5 밑은 클라이언트가 올린다)
         assertEquals(0.0F, Sound.sound("block.note_block.harp", Sound.Source.RECORD, 1, 0).pitch());
         assertThrows(IllegalArgumentException.class, () -> Sound.sound("a", Sound.Source.MASTER, 1, -0.1F));

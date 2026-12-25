@@ -50,7 +50,7 @@ class EntityGameEventsTest {
     @Test
     void mountAndDismountFromVehicleWithPassengerAsSource() {
         var level = new RecLevel();
-        Boat boat = spawn(level, "minecraft:boat", 0.5, 0.5);
+        Boat boat = spawn(level, "minecraft:oak_boat", 0.5, 0.5);
         Zombie z = spawn(level, "minecraft:zombie", 0.5, 0.5);
         level.events.clear();
         assertTrue(z.startRiding(boat, true));
@@ -112,7 +112,7 @@ class EntityGameEventsTest {
     void vehicleDamageUsesAttackerAsSource() {
         var level = new RecLevel();
         Minecart cart = spawn(level, "minecraft:minecart", 0.5, 0.5);
-        Boat boat = spawn(level, "minecraft:boat", 4.5, 0.5);
+        Boat boat = spawn(level, "minecraft:oak_boat", 4.5, 0.5);
         Zombie z = spawn(level, "minecraft:zombie", 2.5, 0.5);
         level.events.clear();
         cart.hurtBy(new Entity.Damage("mob_attack", false, false, false), 1.0F, z);
@@ -183,7 +183,7 @@ class EntityGameEventsTest {
         assertTrue(level.of(GameEvent.CONTAINER_OPEN).isEmpty(), "깔때기 수레는 이벤트 없음");
         assertTrue(level.of(GameEvent.CONTAINER_CLOSE).isEmpty());
 
-        ChestBoat cb = spawn(level, "minecraft:chest_boat", 8.5, 0.5);
+        ChestBoat cb = spawn(level, "minecraft:oak_chest_boat", 8.5, 0.5);
         p.sneaking(true);
         level.events.clear();
         assertTrue(cb.interact(p, 0));

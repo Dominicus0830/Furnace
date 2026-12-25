@@ -23,3 +23,4 @@ class net.minecraft.world.item.crafting.SingleRecipeInput
 class net.minecraft.world.item.crafting.SelectableRecipe$SingleInputSet
 class net.minecraft.world.item.crafting.display.SlotDisplay
 class net.minecraft.world.item.crafting.RecipeBookCategory
+class net.minecraft.world.level.block.CreakingHeartBlock

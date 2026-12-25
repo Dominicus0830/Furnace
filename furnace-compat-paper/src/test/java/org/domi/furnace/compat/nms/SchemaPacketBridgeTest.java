@@ -199,7 +199,7 @@ class SchemaPacketBridgeTest {
         try (FurnaceTestServer server = start()) {
             var sounds = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT;
             var ids = Furnace.server().gameRegistries().builtIn("minecraft:sound_event");
-            assertEquals(1611, sounds.size());
+            assertEquals(1636, sounds.size());
             assertEquals(ids.size(), sounds.size());
             // 상수 필드 1603개 + 염소 뿔 변형 8개(GOAT_HORN_SOUND_VARIANTS — Guava 목록이라 두지 않음) = 레지스트리 전부, 같은 객체
             Set<String> covered = new TreeSet<>();
