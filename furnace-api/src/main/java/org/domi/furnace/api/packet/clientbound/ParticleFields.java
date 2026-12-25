@@ -21,6 +21,8 @@ final class ParticleFields {
                     .with("to_color", vec(d.toRed(), d.toGreen(), d.toBlue())).with("scale", d.scale());
             case Particle.Color c -> s.with("color", c.argb());
             case Particle.Item i -> s.with("item_stack", i.item());
+            case Particle.Trail t -> s.with("target", PacketStruct.of().with("x", t.targetX()).with("y", t.targetY()).with("z", t.targetZ()))
+                    .with("color", t.color());
             case Particle.SculkCharge c -> s.with("roll", c.roll());
             case Particle.Shriek x -> s.with("delay", x.delay());
             case Particle.Vibration v -> s.with("destination", switch (v.destination()) {
@@ -44,6 +46,10 @@ final class ParticleFields {
             }
             case "minecraft:entity_effect" -> new Particle.Color(type, (Integer) s.get("color"));
             case "minecraft:item" -> Particle.item((ItemStack) s.get("item_stack"));
+            case "minecraft:trail" -> {
+                PacketStruct t = (PacketStruct) s.get("target");
+                yield new Particle.Trail((Double) t.get("x"), (Double) t.get("y"), (Double) t.get("z"), (Integer) s.get("color"));
+            }
             case "minecraft:sculk_charge" -> new Particle.SculkCharge((Float) s.get("roll"));
             case "minecraft:shriek" -> new Particle.Shriek((Integer) s.get("delay"));
             case "minecraft:vibration" -> {
