@@ -10,7 +10,9 @@ import org.domi.furnace.server.entity.LivingEntity;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerSleeping;
+import org.domi.furnace.server.entity.Relative;
 import org.domi.furnace.server.entity.Rider;
+import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.world.World;
 
 public final class Teleports {
@@ -54,27 +56,46 @@ public final class Teleports {
      */
     static java.util.concurrent.CompletableFuture<Void> teleport(CommandSource source, Rider target, String dimension,
                                                                  double x, double y, double z, float yaw, float pitch, boolean entityEvent) {
+        return teleport(source, target, dimension, x, y, z, yaw, pitch, 0, entityEvent);
+    }
+
+    /**
+     * 위와 같고 relatives({@code Relative} 비트)의 축은 바닐라 performTeleport 처럼 대상의 지금 값과의 차이로 옮긴다 — x·y·z·yaw·pitch 는 언제나 목적지
+     * 값이고 차이는 주인 스레드에서 낸다(상대 회전은 접은 차이를 더한다). DELTA_* 축은 속도를 잇는다. 플러그인 처리기가 목적지를 바꾸면 절대값으로 간다.
+     */
+    static java.util.concurrent.CompletableFuture<Void> teleport(CommandSource source, Rider target, String dimension, double x, double y, double z,
+                                                                 float yaw, float pitch, int relatives, boolean entityEvent) {
         var done = new java.util.concurrent.CompletableFuture<Void>();
         World world = worldOf(source, target);
         World dest = source.getServer().world(dimension);
         boolean across = dest != null && dest != world;
         if (target instanceof Player p) {
             (across ? dest : world).addTicket((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4, 1, 5);
-            teleportPlayer(source, p, dimension, x, y, z, yaw, pitch, done);
+            teleportPlayer(source, p, dimension, x, y, z, yaw, pitch, relatives, done);
         } else if (target instanceof Entity en) {
             org.domi.furnace.server.command.EntityOps.runOnOwner(source, en, e -> {
                 try {
-                    var to = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(across ? dimension : e.dimensionKey(), x, y, z, yaw, pitch);
+                    float yr = (relatives & Relative.Y_ROT) != 0 ? e.yRot() + wrapDegrees(yaw - e.yRot()) : yaw;
+                    float xr = (relatives & Relative.X_ROT) != 0 ? e.xRot() + wrapDegrees(pitch - e.xRot()) : pitch;
+                    var requested = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(across ? dimension : e.dimensionKey(), x, y, z, yr, xr);
+                    var to = requested;
                     if (entityEvent && !e.isRemoved()) to = e.level().gameEvents().entityTeleport(e, to);
                     if (e.isRemoved() || to == null) {
                         done.complete(null);
                     } else if (!to.dimension().equals(e.dimensionKey())) {
                         if (source.getServer().world(to.dimension()) == null
-                                || !e.teleportToDimension(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch(), () -> done.complete(null))) done.complete(null);
+                                || !e.teleportAcross(to.dimension(), new TeleportTransition(null, to.x(), to.y(), to.z(), to.yaw(),
+                                        Math.clamp(to.pitch(), -90.0F, 90.0F), relatives & Relative.DELTA), () -> done.complete(null))) done.complete(null);
                     } else {
-                        e.teleportSameLevel(to.x(), to.y(), to.z(), 0, to.yaw(), to.pitch());
-                        e.setDeltaMovement(e.vx(), 0.0, e.vz());
-                        e.setOnGround(true);
+                        int rel = to.equals(requested) ? relatives : relatives & Relative.DELTA;
+                        e.teleportSameLevel((rel & Relative.X) != 0 ? to.x() - e.x() : to.x(), (rel & Relative.Y) != 0 ? to.y() - e.y() : to.y(),
+                                (rel & Relative.Z) != 0 ? to.z() - e.z() : to.z(), rel,
+                                (rel & Relative.Y_ROT) != 0 ? wrapDegrees(to.yaw() - e.yRot()) : to.yaw(),
+                                (rel & Relative.X_ROT) != 0 ? wrapDegrees(to.pitch() - e.xRot()) : to.pitch());
+                        if (!(e instanceof LivingEntity le && le.isFallFlyingFlag())) {
+                            e.setDeltaMovement(e.vx(), 0.0, e.vz());
+                            e.setOnGround(true);
+                        }
                         if (e instanceof PathfinderMob m) m.getNavigation().stop();
                         done.complete(null);
                     }
@@ -93,14 +114,15 @@ public final class Teleports {
      * 주인을 끝내 못 찾으면(접속 끊김·차원 이동 중) 실패로 끝낸다(명령 오류).
      */
     private static void teleportPlayer(CommandSource source, Player p, String dimension, double x, double y, double z, float yaw, float pitch,
-                                       java.util.concurrent.CompletableFuture<Void> done) {
+                                       int relatives, java.util.concurrent.CompletableFuture<Void> done) {
         org.domi.furnace.server.command.EntityOps.runOnPlayerOwner(source, p, region -> {
             try {
                 if (p.vehicle() != null) org.domi.furnace.server.entity.Entity.stopRidingForced(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
                 if (p.isSleeping()) PlayerSleeping.stopSleepInBed(p, region.level(), true, true);
                 region.setCamera(p, null);   // ServerPlayer.teleportTo(level, …, true) 의 첫머리: 관전하던 시점을 자기로 되돌린다
                 if (p.dimension().equals(dimension) || source.getServer().world(dimension) == null) {
-                    p.teleportTo(x, y, z, yaw, pitch, "COMMAND");
+                    if (relatives == 0) p.teleportTo(x, y, z, yaw, pitch, "COMMAND");
+                    else p.commandTeleport(x, y, z, yaw, pitch, relatives);
                     done.complete(null);
                 } else {
                     // 취소됐거나 옮길 수 없으면 거짓 — 명령은 바닐라처럼 성공으로 센다

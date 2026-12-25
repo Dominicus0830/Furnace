@@ -3783,6 +3783,27 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         return t;
     }
 
+    /**
+     * /tp 의 상대 순간이동(바닐라 ServerPlayer.teleportTo(level, …, relatives, …)): x·y·z·yaw·pitch 는 목적지 값이고 relatives({@link Relative} 비트)의
+     * 축은 지금 값과의 차이를 상대 깃발과 함께 보낸다. PlayerTeleportEvent(COMMAND)를 거치고, 처리기가 목적지를 바꾸면 절대 보정으로 간다. 소유 스레드 전용.
+     */
+    public void commandTeleport(double x, double y, double z, float yaw, float pitch, int relatives) {
+        boolean rx = (relatives & Relative.X) != 0, ry = (relatives & Relative.Y) != 0, rz = (relatives & Relative.Z) != 0,
+                ryaw = (relatives & Relative.Y_ROT) != 0, rpitch = (relatives & Relative.X_ROT) != 0;
+        int flags = (rx ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_X : 0) | (ry ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y : 0)
+                | (rz ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z : 0) | (ryaw ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW : 0)
+                | (rpitch ? org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH : 0);
+        float yr = ryaw ? yaw() + Mth.wrapDegrees(yaw - yaw()) : yaw, xr = rpitch ? pitch() + Mth.wrapDegrees(pitch - pitch()) : pitch;
+        var requested = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(dimension(), x, y, z, yr, xr);
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yr, xr, "COMMAND", flags);
+        if (!requested.equals(t)) {
+            arriveAfterEvent(t);
+            return;
+        }
+        sendTeleport(new TeleportTransition(null, rx ? x - x() : x, ry ? y - y() : y, rz ? z - z() : z,
+                ryaw ? Mth.wrapDegrees(yaw - yaw()) : yaw, rpitch ? Mth.wrapDegrees(pitch - pitch()) : pitch, relatives));
+    }
+
     /** 이벤트가 정한 자리로 보정. null(취소)이면 Paper 처럼 지금 자리로 되돌리는 보정만 보낸다. */
     private void arriveAfterEvent(org.domi.furnace.server.plugin.GameEvents.TeleportTarget t) {
         if (t == null) {

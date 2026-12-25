@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.command.CommandSource;
+import org.domi.furnace.server.command.arguments.BlockPosArgument;
 import org.domi.furnace.server.command.arguments.EntityAnchorArgument;
 import org.domi.furnace.server.command.arguments.EntityArgument;
 import org.domi.furnace.server.command.arguments.RotationArgument;
@@ -21,6 +22,7 @@ import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
+import org.domi.furnace.server.entity.Relative;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.server.VanillaPort;
 
@@ -36,17 +38,16 @@ public final class TeleportCommand {
     public static void register(CommandDispatcher<CommandSource> d) {
         var node = d.register(literal("teleport").requires(s -> s.hasPermission(2))
                 .then(argument("location", Vec3Argument.vec3())
-                        .executes(c -> EntityOps.result(c.getSource(), toPosition(c, self(c.getSource()), Vec3Argument.getVec3(c, "location"), sourceRotation(c.getSource()), null))))
+                        .executes(c -> EntityOps.result(c.getSource(), toPosition(c, self(c.getSource()), null, null))))
                 .then(argument("destination", EntityArgument.entity())
                         .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntityAsync(c, "destination", dest -> toEntityAsync(c.getSource(), self(c.getSource()), dest.get(0))))))
                 .then(argument("targets", EntityArgument.entities())
                         .then(argument("location", Vec3Argument.vec3())
                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",
-                                        t -> toPosition(c, t, Vec3Argument.getVec3(c, "location"), null, null))))
+                                        t -> toPosition(c, t, null, null))))
                                 .then(argument("rotation", RotationArgument.rotation())
                                         .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",
-                                                t -> toPosition(c, t, Vec3Argument.getVec3(c, "location"),
-                                                        RotationArgument.getRotation(c, "rotation").get(c.getSource()), null)))))
+                                                t -> toPosition(c, t, RotationArgument.getRotation(c, "rotation"), null)))))
                                 .then(literal("facing")
                                         .then(literal("entity")
                                                 .then(argument("facingEntity", EntityArgument.entity())
@@ -55,7 +56,7 @@ public final class TeleportCommand {
                                                                 .executes(c -> facingEntity(c, EntityAnchorArgument.getAnchor(c, "facingAnchor"))))))
                                         .then(argument("facingLocation", Vec3Argument.vec3())
                                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",
-                                                        t -> toPosition(c, t, Vec3Argument.getVec3(c, "location"), null,
+                                                        t -> toPosition(c, t, null,
                                                                 new LookAt(Vec3Argument.getVec3(c, "facingLocation")))))))))
                         .then(argument("destination", EntityArgument.entity())
                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",
@@ -66,37 +67,59 @@ public final class TeleportCommand {
 
     private static int facingEntity(CommandContext<CommandSource> c, EntityAnchorArgument.Anchor anchor) throws CommandSyntaxException {
         return EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets", t -> EntityArgument.withEntityAsync(c, "facingEntity",
-                f -> toPosition(c, t, Vec3Argument.getVec3(c, "location"), null, new LookAt(anchor.apply(f.get(0)))))));
+                f -> toPosition(c, t, null, new LookAt(anchor.apply(f.get(0)))))));
     }
 
     private static List<Rider> self(CommandSource source) throws CommandSyntaxException {
         return List.of(source.getEntityOrException());
     }
 
-    private static Vec2Argument.Vec2 sourceRotation(CommandSource source) { return new Vec2Argument.Vec2(source.xRot(), source.yRot()); }
-
-    /** 좌표로 옮긴다. rotation(x=pitch, y=yaw)이 null 이면 각자 지금 회전을 유지한다. */
-    private static CompletableFuture<Integer> toPosition(CommandContext<CommandSource> c, List<Rider> targets, double[] pos, Vec2Argument.Vec2 rotation, LookAt look)
+    /** 좌표로 옮긴다. rotation 이 null 이면 각자 지금 회전을 유지한다(상대 회전 0). */
+    private static CompletableFuture<Integer> toPosition(CommandContext<CommandSource> c, List<Rider> targets, RotationArgument.Rotation rotation, LookAt look)
             throws CommandSyntaxException {
-        return toPositionAsync(c.getSource(), targets, pos, rotation, look);
+        return toPositionAsync(c.getSource(), targets, c.getArgument("location", BlockPosArgument.Coordinates.class), rotation, look);
     }
 
-    static CompletableFuture<Integer> toPositionAsync(CommandSource source, List<Rider> targets, double[] pos, Vec2Argument.Vec2 rotation, LookAt look)
-            throws CommandSyntaxException {
+    /** 바닐라 getRelatives: '~'·'^' 인 좌표 축은 속도를 잇고, 같은 차원이면 위치도 상대값으로. 회전은 생략했거나 '~' 면 상대값. */
+    static int relatives(BlockPosArgument.Coordinates location, RotationArgument.Rotation rotation, boolean sameDimension) {
+        boolean x = true, y = true, z = true;   // ^ 좌표는 세 축 모두 상대
+        if (location instanceof BlockPosArgument.World w) {
+            x = w.c().x().relative();
+            y = w.c().y().relative();
+            z = w.c().z().relative();
+        }
+        int r = 0;
+        if (x) r |= Relative.DELTA_X | (sameDimension ? Relative.X : 0);
+        if (y) r |= Relative.DELTA_Y | (sameDimension ? Relative.Y : 0);
+        if (z) r |= Relative.DELTA_Z | (sameDimension ? Relative.Z : 0);
+        if (rotation == null || rotation.isPitchRelative()) r |= Relative.X_ROT;
+        if (rotation == null || rotation.isYawRelative()) r |= Relative.Y_ROT;
+        return r;
+    }
+
+    static CompletableFuture<Integer> toPositionAsync(CommandSource source, List<Rider> targets, BlockPosArgument.Coordinates location,
+                                                      RotationArgument.Rotation rotation, LookAt look) throws CommandSyntaxException {
+        double[] pos = location.getPosition(source);
+        Vec2Argument.Vec2 rot = rotation == null ? null : rotation.get(source);
         if (!Teleports.inSpawnableBounds(pos[0], pos[1], pos[2])) throw INVALID_POSITION.create();
         String dimension = source.level().dimension();
         List<CompletableFuture<Void>> moves = new java.util.ArrayList<>(targets.size());
         for (Rider t : targets) {
-            float yaw = Teleports.wrapDegrees(rotation == null ? t.riderYRot() : rotation.y());
-            float pitch = Teleports.wrapDegrees(rotation == null ? t.riderXRot() : rotation.x());
+            boolean same = t.dimensionKey().equals(dimension);
+            int relatives = relatives(location, rotation, same);
+            float yaw = rot == null ? t.riderYRot() : rot.y();
+            float pitch = rot == null ? t.riderXRot() : rot.x();
+            if ((relatives & Relative.Y_ROT) == 0) yaw = Teleports.wrapDegrees(yaw);
+            if ((relatives & Relative.X_ROT) == 0) pitch = Teleports.wrapDegrees(pitch);
             // 바닐라는 facing(lookAt)을 teleportTo 가 돌려준 뒤 원래 엔티티에 한다 — 다른 차원으로 간 일반 엔티티는 이미 새 엔티티라 안 바뀐다
-            boolean lookApplies = t instanceof org.domi.furnace.server.entity.Player || t.dimensionKey().equals(dimension);
+            boolean lookApplies = t instanceof org.domi.furnace.server.entity.Player || same;
             if (look != null && lookApplies) {
                 float[] r = Teleports.lookAt(pos[0], pos[1], pos[2], look.point());
                 yaw = r[0];
                 pitch = r[1];
+                relatives &= ~(Relative.X_ROT | Relative.Y_ROT);
             }
-            var move = Teleports.teleport(source, t, dimension, pos[0], pos[1], pos[2], yaw, pitch, true);
+            var move = Teleports.teleport(source, t, dimension, pos[0], pos[1], pos[2], yaw, pitch, relatives, true);
             if (look != null && t instanceof org.domi.furnace.server.entity.Player pl) {
                 // 바닐라 ServerPlayer.lookAt: 옮긴 뒤 player_look_at 을 보낸다(앵커는 발 — 엔티티 대상도 점으로 보낸다, 결과 회전은 같다)
                 double[] pt = look.point();
