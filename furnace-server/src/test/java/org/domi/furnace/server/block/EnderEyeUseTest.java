@@ -143,7 +143,7 @@ class EnderEyeUseTest {
         assertEquals(List.of(new Pos(1000, 0, 200)), u.eyeTriggers, "used_ender_eye 는 찾은 칸으로");
         assertEquals(2, u.hands[0].count());
         assertTrue(u.stats.contains("minecraft:used:minecraft:ender_eye"));
-        assertEquals(0, u.swings, "1.21.3 은 스스로 휘두르지 않고 SUCCESS_SERVER 로 부른 쪽에 맡긴다");
+        assertEquals(0, u.swings, "휘두르기는 SUCCESS_SERVER 를 받은 쪽이 한다");
     }
 
     @Test

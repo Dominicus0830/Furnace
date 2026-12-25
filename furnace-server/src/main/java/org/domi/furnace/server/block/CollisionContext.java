@@ -90,8 +90,9 @@ public final class CollisionContext {
         return new CollisionContext(entity, entity.isShiftKeyDown(), bottom, water, lava);
     }
 
-    /** CollisionContext.of(entity, true): 다른 값은 그대로 두고 어느 원천 유체 위에나 설 수 있는 것으로 — 발보다 낮은 원천이 단단해진다(스폰 자리 찾기). */
+    /** CollisionContext.of(entity, true): 다른 값은 그대로 두고 어느 원천 유체 위에나 설 수 있는 것으로 — 발보다 낮은 원천이 단단해진다(스폰 자리 찾기). EMPTY 는 엔티티가 없어 그대로다. */
     public CollisionContext standingOnFluids() {
+        if (this == EMPTY) return this;
         return new CollisionContext(entity, descending, entityBottom, true, true, detached, walksOnPowderSnow, fallingBlock, fallDistance);
     }
 
@@ -119,11 +120,6 @@ public final class CollisionContext {
      */
     public static CollisionContext of(double bottom, boolean descending, boolean standsOnWaterSource, boolean standsOnLavaSource) {
         return new CollisionContext(null, descending, bottom, standsOnWaterSource, standsOnLavaSource);
-    }
-
-    /** CollisionContext.of(entity, true): 같은 문맥이되 모든 유체 위에 선다 — 스폰 자리 찾기가 물·용암 위를 막힌 칸으로 본다(noCollisionNoLiquid). */
-    public CollisionContext standingOnAnyFluid() {
-        return new CollisionContext(entity, descending, entityBottom, true, true, detached, walksOnPowderSnow, fallingBlock, fallDistance);
     }
 
     /** 문맥 엔티티(EMPTY·본체 없는 행위자·스냅샷이면 null). 바닐라 EntityCollisionContext.getEntity. */

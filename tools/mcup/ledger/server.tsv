@@ -86,16 +86,7 @@ e93119f5239f	95e6411e9df3	옮김	사람	advancement.Criterion,entity.AdvTriggers
 afcdeb8a347e	352ee92abd50	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 3c2ea47c0624	c6e23d99adb5	옮김	주석	block.Clip#nearest
 97e0260bc46b	d8ea702ccf68	옮김	주석	block.Clip#nearest
-1ec400dccfed	83f848060555	옮김	이름	block.Dir
-5912961c50f5	b33f2dd262b1	옮김	사람	block.Dir
-653b4fb84a5c	e42ba4d38955	옮김	사람	block.Dir
-f9f800b0b9a4	7c252a364e0f	옮김	사람	block.Dir
-d04312e83053	c985ad291f8f	옮김	이름	block.Pos#<clinit>
-92bad6f9767e	149a53746ea9	옮김	사람	block.Pos#x
-a297245e1569	631d37c03259	옮김	사람	block.Pos#z
 1b6816ee7cf0	0ab6cddf0f2f	옮김	사람	block.dispenser.DispenseBehaviors
-00c10e84b0d4	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
-1b6816ee7cf0	3654fadf13df	옮김	사람	block.dispenser.DispenseBehaviors
 20f92138f766	5587f856a6ca	옮김	사람	block.dispenser.DispenseBehaviors
 219cdc5c8bdb	4fee9227bdb7	옮김	사람	block.dispenser.DispenseBehaviors
 223746cdc4d3	7b81d1d22725	옮김	사람	block.dispenser.DispenseBehaviors
@@ -129,15 +120,6 @@ e4cd7fae8f76	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
 f49faf5a8f4c	af8dfde14f58	옮김	사람	block.dispenser.DispenseBehaviors
 f9d5a5b00347	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
 589db7d86852	534b6de8678a	옮김	사람	block.dispenser.ProjectileDispense#execute
-1b3b1f5d1ab1	c1d06bc37026	옮김	사람	block.types.CauldronInteraction
-5cc67217b184	245f45253514	옮김	사람	block.types.CauldronInteraction
-6bd7ca4acd07	858e5bd27609	옮김	이름	block.types.CauldronInteraction#<clinit>
-157136d303c8	02f6f043a8e6	옮김	이름	block.types.CauldronInteraction$Builder#addDefaultInteractions
-d743e62be913	e434a18e15e7	옮김	이름	block.dispenser.DispenseBehaviors
-d9c4f51c2f9c	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
-e4cd7fae8f76	aa18348e6453	옮김	이름	block.dispenser.DispenseBehaviors
-f9d5a5b00347	d755ab164887	옮김	이름	block.dispenser.DispenseBehaviors
-589db7d86852	ad91bdb910f4	옮김	이름	block.dispenser.ProjectileDispense#execute
 09104c9e1660	97ac9be6db06	옮김	사람	block.types.CauldronInteraction
 157136d303c8	e7a67c6b5b6e	옮김	사람	block.types.CauldronInteraction
 16c45d66fbd1	7f51d5360af8	옮김	사람	block.types.CauldronInteraction
@@ -181,7 +163,6 @@ c06b38897c9e	1a58d1cc0080	옮김	사람	function.FunctionLibrary#load
 aa4b689eff4b	4723ca74cfba	옮김	사람	function.FunctionManager
 eeac555d509c	07361303b6c2	옮김	사람	function.FunctionManager
 a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
-2fbbf879c3cc	11baa81fb5e6	옮김	이름	item.DataComponents#<clinit>
 2fbbf879c3cc	ea0c43bc8b9d	옮김	사람	item.DataComponents
 98099ec7d0c3	8cc2168a2e13	옮김	이름	item.ItemTags#<clinit>
 1c053ed261ef	e3ae31809a15	옮김	사람	loot.EntityPredicate
@@ -425,10 +406,10 @@ f5f10f888409	e6786cfe8d3a	표	사람	tables
 8905aafe7ee5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 899ae9878fb6	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8a7c4162d6aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
-92dcf5fbe42b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8bd68b3aeeba	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8cfd26595e23	-	해당없음	사람	1.21.3 에서 사라져 정리함
 8dc4086d8a8a	-	해당없음	사람	1.21.3 에서 사라져 정리함
+92dcf5fbe42b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 98f58e09ceca	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9a2fb0545dce	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9f5ccc7eb86e	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -453,8 +434,8 @@ b0fdc34b7111	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b16941be425c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b198d087281f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b32e63b8986e	-	해당없음	사람	1.21.3 에서 사라져 정리함
-b7e1e135a555	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b79653277255	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b7e1e135a555	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b9aaf1b0e2db	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bd6ef05b0bc5	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bffecf66d321	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -492,8 +473,8 @@ d738f7d2845b	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d74d488bc060	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d7f0b0f034aa	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d85f8c41615c	-	해당없음	사람	1.21.3 에서 사라져 정리함
-d9c4f51c2f9c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
+d9c4f51c2f9c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 db212bc01c48	-	해당없음	사람	1.21.3 에서 사라져 정리함
 de497409bd69	-	해당없음	사람	1.21.3 에서 사라져 정리함
 dd98409e8082	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -702,6 +683,12 @@ fc8f31811cc1	1d76371b6f2c	해당없음	사람	레지스트리 객체 구조 재�
 a8b3e8ceac91	bc078cd46309	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 d430623af1d1	8d6a510e4648	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 dae2cdc11c46	202a2cbc4f77	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
+6ba714d09490	5655b8353ef6	해당없음	사람	번역 빠짐 검사 — 개발용
+b8b02c0aa155	551e60e7d00f	해당없음	사람	번역 빠짐 검사 — 개발용
+4ff7cf719a7e	16072fd6f60e	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+640c4a953793	53d3e12b0d8f	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+f4b942bf3528	07bd6ab66664	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
+cc4be244f15c	db1ec505ca5b	해당없음	사람	새로 만든 스택에만 불러 결과가 같다
 055d1f7c8f72	657d385ae00d	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 1cf300a2d89f	c62c76420e68	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 46ce0589a033	7060bbf8ea3c	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -727,18 +714,6 @@ e1ceb2e73dad	e128a3fba100	해당없음	사람	색 계산 도우미가 ARGB 로 �
 f0353e32187a	b987e5a424c3	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f471970b02a8	ce596fc4cb0a	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 fa447a20e40f	f70812225947	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
-6ba714d09490	5655b8353ef6	해당없음	사람	번역 빠짐 검사 — 개발용
-b8b02c0aa155	551e60e7d00f	해당없음	사람	번역 빠짐 검사 — 개발용
-4ff7cf719a7e	16072fd6f60e	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
-640c4a953793	53d3e12b0d8f	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
-f4b942bf3528	07bd6ab66664	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
-cc4be244f15c	db1ec505ca5b	해당없음	사람	새로 만든 스택에만 불러 결과가 같다
-2af436482902	bf2466179f29	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
-3cd2cbb3b177	e4c24c08abe0	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
-60696ddd218b	8e70d7c6139d	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
-7cd510eed781	620e73ed94fe	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
-8941a2d35147	8ac175f65f4a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
-a11525836573	4c2e32f189ab	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 b6e6b024df58	585daf79600a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 f0758f8a2a11	3ee025b94529	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 090d21052e74	60d7510eef6e	해당없음	사람	소리 이벤트가 record 로 바뀐 것이며 번호와 패킷 바이트는 같다
