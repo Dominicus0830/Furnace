@@ -1,0 +1,11 @@
+{
+  "name": "advancedbackups",
+  "plugins": ["advanced-backups"],
+  "steps": [
+    {"chat": "/backup snapshot", "wait": 5000},
+    {"chat": "/backup start", "wait": 5000},
+    {"console": "backup snapshot", "wait": 6000},
+    {"console": "backup reload-config"},
+    {"console": "backup reset-chain"}
+  ]
+}

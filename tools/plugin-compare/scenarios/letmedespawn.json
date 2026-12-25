@@ -1,0 +1,12 @@
+{
+  "name": "letmedespawn",
+  "plugins": ["lmd"],
+  "properties": {"difficulty": "easy"},
+  "steps": [
+    {"chat": "/letmedespawn"},
+    {"console": "summon zombie 8.5 -60 0.5 {NoAI:1b}"},
+    {"console": "item replace entity @e[type=zombie,limit=1] weapon.mainhand with diamond_sword"},
+    {"console": "data get entity @e[type=zombie,limit=1] PersistenceRequired", "wait": 2500},
+    {"chat": "/letmedespawn reload"}
+  ]
+}

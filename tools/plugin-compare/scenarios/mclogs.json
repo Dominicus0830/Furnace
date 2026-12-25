@@ -1,0 +1,10 @@
+{
+  "name": "mclogs",
+  "plugins": ["mclogs"],
+  "steps": [
+    {"chat": "/version mclogs"},
+    {"complete": "/mclogs "},
+    {"chat": "/mclogs list", "wait": 3000},
+    {"chat": "/mclogs nosuch.log", "wait": 3000}
+  ]
+}

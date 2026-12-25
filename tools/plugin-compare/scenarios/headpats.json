@@ -1,0 +1,14 @@
+{
+  "name": "headpats",
+  "plugins": ["headpat"],
+  "steps": [
+    {"register": ["headpats:petting", "cardinal-components:entity_sync"]},
+    {"join": "Second", "wait": 4000},
+    {"console": "tp Second 2.5 -60 0.5"},
+    {"useEntity": "Second"},
+    {"sneak": true},
+    {"useEntity": "Second", "wait": 3000},
+    {"sneak": false},
+    {"quit": "Second"}
+  ]
+}

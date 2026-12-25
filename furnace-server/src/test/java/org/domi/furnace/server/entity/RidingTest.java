@@ -223,6 +223,8 @@ class RidingTest {
         p.teleporter(teleports::add);
         p.applyMove(2.5, -60, 2.5, 0, 0, true);
         assertTrue(p.startRiding(c, false));
+        assertEquals(1, teleports.size(), "타면 탄 자리로 보정(ServerPlayer.startRiding)");
+        teleports.clear();
         assertEquals(List.of(p, z), c.passengers(), "플레이어는 맨 앞(조종자)");
         assertSame(p, c.getControllingPassenger());
         c.positionRider(p);
@@ -334,6 +336,7 @@ class RidingTest {
         List<double[]> teleports = new ArrayList<>();
         p.teleporter(teleports::add);
         assertTrue(p.startRiding(c, false));
+        teleports.clear();   // 탈 때의 보정
         p.bumpSpawnGeneration();
         p.tickRiding();
         assertNull(p.vehicle());

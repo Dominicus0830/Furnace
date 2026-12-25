@@ -1,0 +1,13 @@
+{
+  "name": "plasmovoice",
+  "plugins": ["plasmo-voice"],
+  "steps": [
+    {"register": ["plasmo:voice/v2"], "wait": 4000},
+    {"chat": "/vlist"},
+    {"chat": "/vreconnect", "wait": 3000},
+    {"chat": "/vreload"},
+    {"chat": "/vmute Tester"},
+    {"chat": "/vunmute Tester"},
+    {"complete": "/v"}
+  ]
+}

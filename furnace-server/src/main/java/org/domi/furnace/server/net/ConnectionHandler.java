@@ -2984,12 +2984,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 float hitX = 0.0F, hitY = 0.0F, hitZ = 0.0F;
                 if (action == 2) { hitX = frame.readFloat(); hitY = frame.readFloat(); hitZ = frame.readFloat(); }
                 if (action != 1) hand = Types.readVarInt(frame);
-                frame.readBoolean();
+                boolean secondary = frame.readBoolean();
                 Player actor = player;
                 int h = hand;
                 float hx = hitX, hy = hitY, hz = hitZ;
                 if (actor != null) {   // 관전자도 온다: 왼쪽 클릭은 그 엔티티의 시점으로, 오른쪽 클릭은 상자 수레 같은 창 열기
-                    onLine(actor, region -> handleInteractEntity(region, actor, entityId, action, h, hx, hy, hz));   // 손으로 먹이·이름표 — 인벤토리 줄(A04)
+                    int shiftAt = shiftSeq;
+                    onLine(actor, region -> {   // 손으로 먹이·이름표 — 인벤토리 줄(A04)
+                        actor.sneaking(secondary);   // 바닐라 handleInteract: setShiftKeyDown(isUsingSecondaryAction) — 이벤트 없이 패킷 값이 웅크림을 정한다
+                        try {
+                            handleInteractEntity(region, actor, entityId, action, h, hx, hy, hz);
+                        } finally {
+                            if (shiftSeq != shiftAt) actor.sneaking(shiftKey);   // 줄을 기다리는 사이에 온 웅크림 패킷이 이긴다
+                        }
+                    });
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE -> { // Keep Alive (serverbound)
@@ -3158,8 +3166,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null) {
                     switch (action) {
-                        case 0 -> toggle(p, 0, true, () -> p.sneaking(true));      // PRESS_SHIFT_KEY
-                        case 1 -> toggle(p, 0, false, () -> p.sneaking(false));    // RELEASE_SHIFT_KEY
+                        case 0 -> { shiftKey = true; shiftSeq++; toggle(p, 0, true, () -> p.sneaking(true)); }      // PRESS_SHIFT_KEY
+                        case 1 -> { shiftKey = false; shiftSeq++; toggle(p, 0, false, () -> p.sneaking(false)); }   // RELEASE_SHIFT_KEY
                         case 2 -> world.runAt(p.x(), p.z(), region -> {   // STOP_SLEEPING: 침대에서 나가기 버튼
                             if (p.isSleeping()) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, region.level(), false, true);
                         });
@@ -5263,6 +5271,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 웅크림(0)·달리기(1) 전환: 플러그인이 들으면 소유 스레드에서 물은 뒤 적용, 아니면 지금처럼 바로 적용. */
+    /** 마지막으로 받은 웅크림 키 패킷(연결 스레드가 쓰고 인벤토리 줄이 읽는다). */
+    private volatile boolean shiftKey;
+    private volatile int shiftSeq;
+
     private void toggle(Player p, int kind, boolean on, Runnable apply) {
         var ge = pluginEvents();
         var type = kind == 0 ? org.domi.furnace.api.event.player.PlayerToggleSneakEvent.class : org.domi.furnace.api.event.player.PlayerToggleSprintEvent.class;

@@ -1951,6 +1951,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 p.vitals().setScore((Integer) v);
                 return before != (Integer) v;
             }
+            case 17 -> {
+                byte before = p.skinParts();
+                p.setSkinParts((Byte) v);
+                return before != (Byte) v;
+            }
+            case 19, 20 -> {
+                boolean left = d.index() == org.domi.furnace.server.entity.Player.DATA_SHOULDER_LEFT;
+                var before = left ? p.shoulderLeft() : p.shoulderRight();
+                var next = ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v);
+                p.nmsShoulder(left, next);
+                return org.domi.furnace.server.entity.Player.shoulderDiffers(before, next);
+            }
             case 18 -> {
                 int before = p.mainArm(), next = ((Number) v).intValue();
                 p.setMainArm(next);

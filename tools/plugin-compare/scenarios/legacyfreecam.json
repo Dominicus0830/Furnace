@@ -1,0 +1,10 @@
+{
+  "name": "legacyfreecam",
+  "plugins": ["legacyfreecam"],
+  "steps": [
+    {"register": ["legacyfreecam:control"], "wait": 2000},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000},
+    {"chat": "/version LegacyFreecam"}
+  ]
+}

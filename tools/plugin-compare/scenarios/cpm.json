@@ -1,0 +1,11 @@
+{
+  "name": "cpm",
+  "plugins": ["custom-player-models"],
+  "steps": [
+    {"register": ["cpm:helo", "cpm:set_skin", "cpm:get_skin", "cpm:play_anim", "cpm:anim_dat", "cpm:animg", "cpm:scale", "cpm:rec"], "wait": 3000},
+    {"chat": "/cpm"},
+    {"console": "cpm help", "wait": 2000},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}

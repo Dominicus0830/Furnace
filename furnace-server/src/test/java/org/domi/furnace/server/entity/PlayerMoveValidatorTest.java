@@ -342,7 +342,7 @@ class PlayerMoveValidatorTest {
         assertFalse(p.crawling);
         assertEquals(5, p.pose());
         assertEquals(1.5F, p.bbHeight(), 1e-6);
-        assertEquals(-59.5 + 1.27, p.eyeY(), 1e-9);
+        assertEquals(-59.5 + (double) 1.27F, p.eyeY(), 1e-9);
         assertEquals(1.5, Traveler.of(p).height(), 1e-6);
         // 천장이 사라지면 다시 선다
         l.setBlock(new Pos(0, -58, 0), B.defaultState("minecraft:air"), 3);
@@ -355,11 +355,11 @@ class PlayerMoveValidatorTest {
     @Test
     void autoSpinAttack_eyeHeightIs0_4() {
         var p = player(0.5, -60, 0.5, GameMode.SURVIVAL);
-        assertEquals(-60 + 1.62, p.eyeY(), 1e-9);
+        assertEquals(-60 + (double) 1.62F, p.eyeY(), 1e-9);
         p.autoSpinAttackTicks = 10;
         assertEquals(4, p.pose());
         assertEquals(0.6F, p.bbHeight(), 1e-6);
-        assertEquals(-60 + 0.4, p.eyeY(), 1e-9);
+        assertEquals(-60 + (double) 0.4F, p.eyeY(), 1e-9);
     }
 
     @Test
@@ -375,7 +375,7 @@ class PlayerMoveValidatorTest {
         assertEquals(3, p.pose(), "SWIMMING 자세");
         assertEquals(0.6F, p.bbHeight(), 1e-6);
         assertEquals(0, p.sharedFlags() & 0x10, "기어가기는 수영 비트가 없다");
-        assertEquals(-60 + 0.4, p.eyeY(), 1e-9);
+        assertEquals(-60 + (double) 0.4F, p.eyeY(), 1e-9);
         // 통로 밖으로 나오면 다시 선다
         p.applyMove(0.5, -60, 0.5, 0, 0, true);
         PlayerPose.update(p, l, probe, blocks);

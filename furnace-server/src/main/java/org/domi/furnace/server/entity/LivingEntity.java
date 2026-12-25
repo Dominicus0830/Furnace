@@ -2102,34 +2102,21 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     private static boolean sameStack(ItemStack a, ItemStack b) { return a.itemId() == b.itemId() && a.count() == b.count() && a.patch().equals(b.patch()) || a.isEmpty() && b.isEmpty(); }
 
-    /** 두 손의 아이템이 서로 바뀌었을 때의 엔티티 이벤트. */
-    static final byte HAND_SWAP_EVENT = 55;
-
-    /** handleHandSwap: 두 손이 함께 바뀌었고 새 것이 서로의 지난 것이면 두 칸을 목록에서 빼고 true(장비 패킷 대신 이벤트 55 를 보낸다). */
-    static boolean handSwap(java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> changes, ItemStack lastMain, ItemStack lastOff) {
-        ItemStack main = null, off = null;
-        for (var c : changes) {
-            if (c.slot() == EquipmentSlot.MAINHAND) main = c.stack();
-            else if (c.slot() == EquipmentSlot.OFFHAND) off = c.stack();
-        }
-        if (main == null || off == null || !sameStack(main, lastOff) || !sameStack(off, lastMain)) return false;
-        changes.removeIf(c -> c.slot() == EquipmentSlot.MAINHAND || c.slot() == EquipmentSlot.OFFHAND);
-        return true;
-    }
-
     /**
      * detectEquipmentUpdates → collectEquipmentChanges: 바뀐 칸의 속성 수정자(방어·공격력 …)를 갈아 끼우고 장비 패킷을 보낸다.
      * 수정자 id 가 같은 것은 먼저 지우고 다시 단다(transient).
      */
     protected void detectEquipmentUpdates() {
         java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> changes = null;
-        ItemStack lastMain = lastEquipment(EquipmentSlot.MAINHAND), lastOff = lastEquipment(EquipmentSlot.OFFHAND);
+        java.util.List<ItemStack> removed = null;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = getItemBySlot(slot);
             ItemStack last = lastEquipmentItems.getOrDefault(slot, ItemStack.EMPTY);
             if (sameStack(cur, last)) continue;
             if (changes == null) changes = new java.util.ArrayList<>();
             changes.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, cur));
+            if (removed == null) removed = new java.util.ArrayList<>();
+            removed.add(last);
             lastEquipmentItems.put(slot, cur);
             if (last.isEmpty()) continue;
             for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(last)) {
@@ -2145,15 +2132,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
             });
             if (slot == EquipmentSlot.FEET) locationEffects.stop(locationHost, last);
         }
-        // 바뀐 칸을 모두 뗀 뒤에 새 것을 단다. 다 닳은 아이템은 아무것도 주지 않는다
-        if (changes != null) for (var change : changes) {
-            EquipmentSlot slot = change.slot();
-            ItemStack cur = change.stack();
-            if (cur.isEmpty() || org.domi.furnace.server.item.ItemTools.isBroken(cur)) continue;
-            EnchantAttributes.forEachModifier(cur, slot, (a, m) -> {
-                var inst = attributes().get(a);
-                if (inst != null) inst.addOrReplaceTransientModifier(m);
-            });
+        if (changes == null) return;
+        // 바뀐 칸의 옛 수정자를 모두 지운 뒤에 새것을 단다(두 칸이 같은 id 를 쓰면 섞어서 할 때와 결과가 다르다)
+        for (int i = 0; i < changes.size(); i++) {
+            EquipmentSlot slot = changes.get(i).slot();
+            ItemStack cur = changes.get(i).stack();
+            if (cur.isEmpty() || org.domi.furnace.server.item.ItemTools.isBroken(cur)) continue;   // 다 닳은 아이템은 아무것도 주지 않는다
             for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(cur)) {
                 if (!org.domi.furnace.server.item.ItemTools.slotGroupMatches(e.slot(), slot.slotName())) continue;
                 Attribute a = Attribute.byName(e.type());
@@ -2164,10 +2148,29 @@ public abstract class LivingEntity extends Entity implements Targetable {
                             org.domi.furnace.server.attribute.AttributeModifier.operationOf(e.operation())));
                 }
             }
+            EnchantAttributes.forEachModifier(cur, slot, (a, m) -> {
+                var inst = attributes().get(a);
+                if (inst != null) inst.addOrReplaceTransientModifier(m);
+            });
             if (slot == EquipmentSlot.FEET) locationEffects.run(level, locationHost);
         }
-        if (changes != null && handSwap(changes, lastMain, lastOff)) broadcastEntityEvent(HAND_SWAP_EVENT);
-        if (changes != null && !changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
+        if (takeHandSwap(changes, removed)) broadcastEntityEvent(HAND_SWAP_EVENT);
+        if (!changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
+    }
+
+    /** 두 손이 서로 바뀌었을 뿐이라는 엔티티 이벤트 — 클라이언트가 두 손을 맞바꾼다. */
+    static final byte HAND_SWAP_EVENT = 55;
+
+    /** handleHandSwap: 두 손이 서로의 옛 아이템으로 바뀌었으면 두 칸을 목록에서 빼고 참(장비 패킷 대신 이벤트를 보낸다). lasts 는 changes 와 같은 순서의 옛 아이템. */
+    static boolean takeHandSwap(java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> changes, java.util.List<ItemStack> lasts) {
+        int main = -1, off = -1;
+        for (int i = 0; i < changes.size(); i++) {
+            if (changes.get(i).slot() == EquipmentSlot.MAINHAND) main = i;
+            else if (changes.get(i).slot() == EquipmentSlot.OFFHAND) off = i;
+        }
+        if (main < 0 || off < 0 || !sameStack(changes.get(main).stack(), lasts.get(off)) || !sameStack(changes.get(off).stack(), lasts.get(main))) return false;
+        changes.removeIf(c -> c.slot() == EquipmentSlot.MAINHAND || c.slot() == EquipmentSlot.OFFHAND);
+        return true;
     }
 
     /** LivingEntity.igniteForTicks: 태우는 시간 속성(burning_time)을 곱해 올림한다(불 보호 인챈트가 줄인다). */
@@ -2342,11 +2345,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected float getJumpPower() { return getJumpPower(1.0F); }
 
-    protected float getJumpPower(float multiplier) { return (float) attributeValue(Attribute.JUMP_STRENGTH) * multiplier * getBlockJumpFactor() + jumpBoostPower(); }
+    protected float getJumpPower(float multiplier) { return (float) attributeValue(Attribute.JUMP_STRENGTH) * multiplier * getBlockJumpFactor() + getJumpBoostPower(); }
 
     public boolean isJumping() { return jumping; }
-
-    protected float jumpBoostPower() { return 0.0F; }
 
     @Override
     public void virtualCall(String method) {

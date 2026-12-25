@@ -158,8 +158,11 @@ public abstract class Projectile extends Entity {
     /** 마지막으로 찾은 주인(살아 있는지 보지 않는다 — 바닐라 getOwner 는 제거되지 않았으면 죽었어도 돌려준다). */
     protected Targetable lastOwner() { return owner; }
 
+    /** 월드에서 빠졌는가. 죽는 중인 주인은 아직 빠지지 않았다 — 쏜 가스트가 죽어도 불덩이는 계속 난다. */
+    static boolean removed(Targetable t) { return t instanceof Rider r ? r.isRemoved() : !t.isAlive(); }
+
     public Targetable getOwner() {
-        if (owner != null && owner.isAlive()) return owner;
+        if (owner != null && !removed(owner)) return owner;
         if (ownerUUID != null) {
             owner = findOwner(ownerUUID);
             return owner;
@@ -399,6 +402,7 @@ public abstract class Projectile extends Entity {
     }
 
     protected void onHit(Hit hit) {
+        Targetable at = hit.target();   // EntityHitResult(entity).getLocation: 맞은 엔티티가 선 자리(상자에 닿은 점이 아니다)
         if (hit.target() instanceof EnderDragonPart part) {
             // 파트는 Entity·LivingEntity 가 아니라 각 투사체가 hurtByMob 으로 부른다 — 주인(플레이어 포함)·투사체를 실어 둔다
             part.beginProjectileHit(getOwner(), this);
@@ -407,12 +411,12 @@ public abstract class Projectile extends Entity {
             } finally {
                 part.endProjectileHit();
             }
-            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(hit.x(), hit.y(), hit.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
+            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(at.x(), at.y(), at.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
             return;
         }
         if (hit.isEntity()) {
             onHitEntity(hit);
-            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(hit.x(), hit.y(), hit.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // cnp:172 맞은 위치
+            level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_LAND, new Vec3(at.x(), at.y(), at.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
         } else {
             onHitBlock(hit);
             if (hit.blockPos() != null) level.gameEventFrom("projectile_land", hit.blockPos(), this, level.getBlockState(hit.blockPos()));   // cnp:177 칸 가운데 + 블록 상태

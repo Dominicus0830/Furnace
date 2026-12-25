@@ -170,8 +170,6 @@ public class ThrownTrident extends AbstractArrow {
         return super.tryPickup(player) || isNoPhysics() && ownedBy(player) && player.inventory().add(getPickupItem(), false, 64, false).isEmpty();
     }
 
-    @Override protected String defaultHitGroundSound() { return "item.trident.hit_ground"; }
-
     @Override protected ItemStack getDefaultPickupItem() { return new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "trident"), 1); }
 
     @Override protected float waterInertia() { return 0.99F; }

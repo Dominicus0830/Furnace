@@ -926,7 +926,7 @@ public final class Explosion {
     }
 
     /** StackCollector: 떨굴 아이템 하나와 놓을 칸(처음 나온 칸). */
-    private static final class Drop {
+    static final class Drop {
         final Pos pos;
         ItemStack stack;
 
@@ -937,7 +937,7 @@ public final class Explosion {
     }
 
     /** addOrAppendStack: 두 스택을 합쳐 한 스택에 들어갈 때만(ItemEntity.areMergable) 16개까지 합치고, 남으면 다음 스택을 본다. */
-    private static void addOrAppendStack(List<Drop> drops, ItemStack stack, Pos pos) {
+    static void addOrAppendStack(List<Drop> drops, ItemStack stack, Pos pos) {
         if (stack.isEmpty()) return;   // Paper
         int max = org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack);
         for (Drop d : drops) {

@@ -52,7 +52,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     public void tick() {
         Targetable owner = getOwner();
         applyInertia();
-        if ((owner == null || owner.isAlive()) && level.hasChunkAt(blockPosition())) {
+        if ((owner == null || !removed(owner)) && level.hasChunkAt(blockPosition())) {
             Hit hit = findHitOnMove();
             rotateTowardsMovement(0.2F);
             if (hit != null) setPos(hit.x(), hit.y(), hit.z());

@@ -1,0 +1,15 @@
+{
+  "name": "chunksmith",
+  "plugins": ["chunksmith"],
+  "steps": [
+    {"console": "cs world world"},
+    {"console": "cs radius 48"},
+    {"console": "cs start", "wait": 8000},
+    {"console": "cs progress"},
+    {"chat": "/cs cancel"},
+    {"chat": "/cs", "wait": 2000},
+    {"chat": "/cs shape circle"},
+    {"chat": "/cs center 0 0"},
+    {"complete": "/cs "}
+  ]
+}

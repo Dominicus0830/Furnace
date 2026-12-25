@@ -197,7 +197,7 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
 
     private boolean exists(String key) {
         if (changes.containsKey(key)) return changes.get(key) != null;
-        return view != null && view.has(key);
+        return view != null && view.raw(key) != null;
     }
 
     // ------------------------------------------------------------------ Bukkit PersistentDataContainer
@@ -289,6 +289,11 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
     public void remove(NamespacedKey key) {
         Objects.requireNonNull(key, "key");
         if (exists(key.toString())) changes.put(key.toString(), null);
+    }
+
+    @Override
+    public void removeRaw(String key) {
+        if (exists(key)) changes.put(key, null);
     }
 
     @Override

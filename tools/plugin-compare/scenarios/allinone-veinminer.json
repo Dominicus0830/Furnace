@@ -1,0 +1,21 @@
+{
+  "name": "allinone-veinminer",
+  "plugins": ["all-in-one-veinminer"],
+  "steps": [
+    {"console": "give Tester diamond_pickaxe"},
+    {"hold": 0},
+    {"console": "give Tester diamond_axe"},
+    {"console": "fill 2 -60 0 2 -58 0 iron_ore"},
+    {"sneak": true, "wait": 500},
+    {"dig": [2, -60, 0], "wait": 5000},
+    {"sneak": false, "wait": 3000},
+    {"chat": "/all-in-one-options", "wait": 2500},
+    {"click": 11},
+    {"close": true},
+    {"hold": 1},
+    {"console": "fill 2 -60 2 2 -56 2 oak_log"},
+    {"sneak": true},
+    {"dig": [2, -60, 2], "wait": 5000},
+    {"sneak": false}
+  ]
+}

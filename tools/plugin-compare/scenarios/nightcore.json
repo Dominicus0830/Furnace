@@ -1,0 +1,11 @@
+{
+  "name": "nightcore",
+  "plugins": ["nightcore"],
+  "steps": [
+    {"console": "plugins"},
+    {"chat": "/nightcore"},
+    {"chat": "/nightcore reload"},
+    {"chat": "/nc"},
+    {"chat": "/version nightcore"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "fokusapi",
+  "plugins": ["fokusapi"],
+  "steps": [
+    {"console": "plugins"},
+    {"chat": "/version FokusAPI"},
+    {"register": ["fokusapi:main"]},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "armorhider",
+  "plugins": ["zannaghs-armor-hider"],
+  "steps": [
+    {"register": ["armor-hider:settings", "armor_hider:settings", "armorhider:settings"]},
+    {"console": "plugins"},
+    {"chat": "/version ArmorHider"},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}

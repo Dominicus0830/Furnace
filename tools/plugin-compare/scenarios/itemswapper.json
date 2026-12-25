@@ -1,0 +1,12 @@
+{
+  "name": "itemswapper",
+  "plugins": ["itemswapper"],
+  "steps": [
+    {"register": ["itemswapper:enableshulker", "itemswapper:enablerefill", "itemswapper:disable", "itemswapper:swap", "itemswapper:refill"], "wait": 2000},
+    {"console": "give Tester stone 5"},
+    {"console": "give Tester dirt 5"},
+    {"payload": {"channel": "itemswapper:swap", "hex": "00000025"}, "wait": 3000},
+    {"join": "Second", "wait": 4000},
+    {"quit": "Second", "wait": 2000}
+  ]
+}
