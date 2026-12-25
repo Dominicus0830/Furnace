@@ -56,16 +56,16 @@ public final class Tridents {
 
     /**
      * releaseUsing: 10틱 이상이고 (급류가 아니거나 물·비 안)이고 너무 닳지 않았으면 내구도 1. 급류가 아니면 ThrownTrident 를
-     * shootFromRotation(0, 2.5, 1)·창조 전용 줍기·소리·손에서 뺀다. 통계. 급류면 회전 공격을 시작하고 그 레벨 소리.
+     * shootFromRotation(0, 2.5, 1)·창조 전용 줍기·소리·손에서 뺀다. 급류면 통계, 회전 공격을 시작하고 그 레벨 소리. 쏘거나 돌진했으면 true.
      * 돌진 밀기(push)와 땅에서 1.2 띄우기 move 를 서버 속도 그림자에도 한다(위치는 다음 이동 패킷이 덮지만 천장 충돌의 속도 영향은 반영).
      */
-    static void release(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
+    static boolean release(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
         int ticks = USE_TICKS - remaining;
-        if (ticks < THROW_THRESHOLD) return;
+        if (ticks < THROW_THRESHOLD) return false;
         ItemStack s = actor.itemInHand(hand);
         float spin = spinStrength(s);
-        if (spin > 0.0F && !isInWaterOrRain(level, p)) return;
-        if (tooDamaged(s)) return;
+        if (spin > 0.0F && !isInWaterOrRain(level, p)) return false;
+        if (tooDamaged(s)) return false;
         String sound = sound(s);
         ItemStack original = s;
         BlockBreaking.hurtAndBreak(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
@@ -78,29 +78,29 @@ public final class Tridents {
             if (launch.cancelled() || !level.addFreshEntity(t)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
                 actor.setItemInHand(hand, original);
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
-                return;
+                return false;
             }
             level.playSound(null, t, sound, "players", 1.0F, 1.0F);
             if (!launch.consume()) actor.setItemInHand(hand, original);   // consumeItem 을 끄면 내구도도 쓰지 않고 손에 그대로
             else if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);
+            return true;   // 1.21.3: 던지면 사용 통계가 오르지 않는다
         }
         p.awardStat("minecraft:used:minecraft:trident", 1);
-        if (spin > 0.0F) {
-            // 돌진 밀기: 바닐라 서버도 player.push(방향 × 세기) 를 한다(속도만 — 패킷 없음). 땅에서 1.2 띄우는 move 는 아래에서 그림자로
-            float g = p.yaw(), h = p.pitch();
-            float j = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
-            float k = -Mth.sin(h * (float) (Math.PI / 180.0));
-            float l = Mth.cos(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
-            float mm = (float) Math.sqrt(j * j + k * k + l * l);
-            j *= spin / mm;
-            k *= spin / mm;
-            l *= spin / mm;
-            level.gameEvents().playerRiptide(p, cur, j, k, l);   // Paper PlayerRiptideEvent: 밀기 전
-            p.addDeltaMovement((double) j, (double) k, (double) l);
-            p.startAutoSpinAttack(SPIN_TICKS, SPIN_DAMAGE, cur);
-            if (p.onGround()) p.runOnOwnerOrNow(() -> p.motion().moveOnce(level, 0.0, 1.1999999F, 0.0));   // TridentItem: 땅이면 move(SELF, (0, 1.2, 0))
-            level.playSound(null, p, sound, "players", 1.0F, 1.0F);
-        }
+        // 돌진 밀기: 바닐라 서버도 player.push(방향 × 세기) 를 한다(속도만 — 패킷 없음). 땅에서 1.2 띄우는 move 는 아래에서 그림자로
+        float g = p.yaw(), h = p.pitch();
+        float j = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
+        float k = -Mth.sin(h * (float) (Math.PI / 180.0));
+        float l = Mth.cos(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
+        float mm = (float) Math.sqrt(j * j + k * k + l * l);
+        j *= spin / mm;
+        k *= spin / mm;
+        l *= spin / mm;
+        level.gameEvents().playerRiptide(p, cur, j, k, l);   // Paper PlayerRiptideEvent: 밀기 전
+        p.addDeltaMovement((double) j, (double) k, (double) l);
+        p.startAutoSpinAttack(SPIN_TICKS, SPIN_DAMAGE, cur);
+        if (p.onGround()) p.runOnOwnerOrNow(() -> p.motion().moveOnce(level, 0.0, 1.1999999F, 0.0));   // TridentItem: 땅이면 move(SELF, (0, 1.2, 0))
+        level.playSound(null, p, sound, "players", 1.0F, 1.0F);
+        return true;
     }
 
     /**

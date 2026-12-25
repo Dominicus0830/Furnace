@@ -2857,7 +2857,7 @@ public final class Region {
         }
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
-                && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
+                && !actor.isOnCooldown(actor.itemInHand(hand))) {
             float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
             if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
@@ -2868,11 +2868,13 @@ public final class Region {
                 return;
             }
         }
-        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
+        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
+                && org.domi.furnace.server.entity.Consuming.startsHere(actor.itemInHand(hand))
+                && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
         float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
         if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
         actor = breakerActor(p);
-        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
+        if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand))
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
             writeBackHand(p, actor);
             return;
@@ -2938,9 +2940,11 @@ public final class Region {
                 writeBackHand(p, actor);
             }
         }
-        boolean spyglass = p.usingHand >= 0 && "minecraft:spyglass".equals(org.domi.furnace.server.item.ItemTools.itemName(breakerActor(p).itemInHand(p.usingHand)));
+        if (p.usingHand >= 0) {
+            var using = breakerActor(p).itemInHand(p.usingHand);
+            if (org.domi.furnace.server.entity.Consuming.isSpyglass(using)) org.domi.furnace.server.entity.Consumables.finishUsing(p, using);   // SpyglassItem.releaseUsing: finishUsingItem 과 같다
+        }
         org.domi.furnace.server.entity.Consuming.stop(p);
-        if (spyglass) org.domi.furnace.server.entity.Consuming.spyglassStopSound(p);   // SpyglassItem.releaseUsing → stopUsing
     }
 
     /**

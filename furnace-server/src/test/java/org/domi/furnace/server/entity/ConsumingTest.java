@@ -43,9 +43,9 @@ class ConsumingTest {
         assertTrue(v.hasEffect(MobEffect.ABSORPTION));
     }
 
-    /** Paper PotionItem(U3c): 지속 효과를 먼저 다 걸고 즉시 효과는 뒤에 — 최대 체력이 28 로 먼저 서서 18 + 8 = 26(바닐라 순서면 20 에서 막힌다). 빈 칸엔 유리병. */
+    /** 1.21.3 PotionContents.applyToLivingEntity(Paper 도 같다): 목록 순서대로 — 즉시 회복이 먼저라 20 에서 막히고 최대 체력은 그 뒤에 28 이 된다. 빈 칸엔 유리병. */
     @Test
-    void potionAppliesInstantEffectsAfterLastingLikePaper() {
+    void potionAppliesEffectsInListOrder() {
         v.setHealth(18.0F);
         ItemStack potion = org.domi.furnace.server.item.ItemTools.with(TestRecipes.item("potion", 1), "minecraft:potion_contents",
                 java.util.Map.of("custom_effects", java.util.List.of(
@@ -55,7 +55,7 @@ class ConsumingTest {
         assertTrue(Consuming.tryStart(player, 0, player.inventory().get(player.inventory().heldWindowSlot())));
         run(32);
         assertEquals(28.0F, v.maxHealth());
-        assertEquals(26.0F, v.health());
+        assertEquals(20.0F, v.health());
         assertEquals("minecraft:glass_bottle", org.domi.furnace.server.item.ItemTools.itemName(player.inventory().get(player.inventory().heldWindowSlot())));
     }
 
@@ -65,7 +65,7 @@ class ConsumingTest {
 
     private static String name(ItemStack s) { return s.isEmpty() ? "minecraft:air" : org.domi.furnace.server.item.ItemTools.itemName(s); }
 
-    /** 마신 뒤 처리만(Consuming.finishPotion) — 레벨이 필요한 경우(죽음·유리병 떨굼). keep 은 레벨과 사망 처리의 keepInventory. */
+    /** 마신 뒤 처리만(Consumables.finishUsing) — 레벨이 필요한 경우(죽음·유리병 떨굼). keep 은 레벨과 사망 처리의 keepInventory. */
     private org.domi.furnace.server.block.BlockPlacementTest.TestLevel drinkAt(ItemStack s, boolean keep, java.util.List<java.util.List<ItemStack>> deaths) {
         env.rules.put("keepInventory", keep);
         var level = new org.domi.furnace.server.block.BlockPlacementTest.TestLevel() {
@@ -77,7 +77,9 @@ class ConsumingTest {
         };
         v.deathListener((k, drops, originals, toKeep) -> deaths.add(java.util.List.copyOf(originals)));
         hold(s);
-        Consuming.finishPotion(player, level, player.inventory(), player.inventory().heldWindowSlot(), s);
+        player.currentLevel = level;
+        ItemStack r = Consumables.finishUsing(player, s);
+        if (r != s) player.inventory().set(player.inventory().heldWindowSlot(), r);
         return level;
     }
 
@@ -87,9 +89,9 @@ class ConsumingTest {
         return n;
     }
 
-    /** Paper: 소모가 즉시 효과 앞 — 마시다 죽으면 사망 드롭에 물약이 없고, 유리병 하나는 발밑에 따로 떨어진다. 칸은 비고 drink 이벤트는 없다. */
+    /** 마시다 죽으면 사망 드롭의 물약도 줄어 없고, 유리병은 되살아날 때 사라지는 손에 놓인다(떨어지지 않는다). */
     @Test
-    void dyingFromPotionDropsBottleSeparatelyAndNoPotion() {
+    void dyingFromPotionDropsNeitherPotionNorBottle() {
         for (int i = 0; i < 61; i++) v.tick(PlayerVitals.Surroundings.NONE);   // 접속 직후 무적(60틱)이 지나게
         v.setHealth(1.0F);
         var deaths = new java.util.ArrayList<java.util.List<ItemStack>>();
@@ -98,7 +100,7 @@ class ConsumingTest {
         assertEquals(1, deaths.size(), "한 번 죽었다");
         assertTrue(deaths.get(0).stream().noneMatch(x -> name(x).equals("minecraft:potion")), "사망 드롭에 물약이 없다: " + deaths.get(0));
         assertTrue(deaths.get(0).stream().noneMatch(x -> name(x).equals("minecraft:glass_bottle")), "유리병은 사망 드롭이 아니다");
-        assertEquals(1, bottlesOnGround(level), "유리병 하나는 발밑에 따로");
+        assertEquals(0, bottlesOnGround(level), "유리병은 떨어지지 않는다");
         assertTrue(player.inventory().get(player.inventory().heldWindowSlot()).isEmpty());
     }
 
@@ -113,15 +115,14 @@ class ConsumingTest {
         assertEquals("minecraft:glass_bottle", name(player.inventory().get(player.inventory().heldWindowSlot())));
     }
 
-    /** 물약이 남고 인벤토리가 가득이면 Paper 처럼 유리병이 사라진다(Inventory.add 반환값을 버린다 — 떨어뜨리지 않는다). */
+    /** 물약이 남고 인벤토리가 가득이면 유리병은 인벤토리에 없다(월드에 있으면 떨어뜨린다 — ItemUsingApiTest). */
     @Test
-    void fullInventoryLosesBottle() {
+    void fullInventoryDoesNotKeepBottle() {
         for (int i = 9; i < 45; i++) player.inventory().set(i, TestRecipes.item("stone", 64));
-        var level = drinkAt(potion("minecraft:water", 2), false, new java.util.ArrayList<>());
+        drinkAt(potion("minecraft:water", 2), false, new java.util.ArrayList<>());
         ItemStack held = player.inventory().get(player.inventory().heldWindowSlot());
         assertEquals("minecraft:potion", name(held));
         assertEquals(1, held.count(), "하나 소모");
-        assertEquals(0, bottlesOnGround(level), "떨어뜨리지 않는다");
         for (int i = 0; i < 46; i++) assertFalse(name(player.inventory().get(i)).equals("minecraft:glass_bottle"), "칸 " + i);
     }
 
@@ -172,7 +173,7 @@ class ConsumingTest {
         assertEquals(-1, player.usingHand);
     }
 
-    /** A12-05: 먹기·마시기가 used 통계를 올린다(바닐라 Player.eat·PotionItem·MilkBucketItem·HoneyBottleItem). 꿀은 두 번. */
+    /** A12-05: 먹기·마시기가 used 통계를 올린다(바닐라 Consumable.onConsume). */
     @Test
     void eatingAndDrinkingAwardUsedStats(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
         var st = new org.domi.furnace.server.stats.PlayerStats(dir, UUID.randomUUID());
@@ -197,7 +198,7 @@ class ConsumingTest {
         hold(TestRecipes.item("honey_bottle", 1));
         assertTrue(Consuming.tryStart(player, 0, player.inventory().get(player.inventory().heldWindowSlot())));
         run(60);
-        assertEquals(2, st.get("minecraft:used:minecraft:honey_bottle"), "바닐라 꿀 병은 음식 경로와 고유 경로에서 각각 한 번");
+        assertEquals(1, st.get("minecraft:used:minecraft:honey_bottle"), "1.21.3: 한 길로 한 번만");
 
         v.setFoodLevel(10);
         hold(TestRecipes.item("apple", 1));

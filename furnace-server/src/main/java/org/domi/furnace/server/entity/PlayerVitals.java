@@ -1262,9 +1262,9 @@ public class PlayerVitals {
     }
 
     /**
-     * LivingEntity.checkTotemDeathProtection(1.21.1, ServerPlayer 분기 포함): bypasses_invulnerability 가 아니면 주 손 → 보조 손에서
-     * 불사의 토템을 하나 줄이고, used:totem_of_undying 통계·used_totem 발전과제·item_interact_finish 게임 이벤트,
-     * 체력 1·효과 전부 제거·재생 II 900·흡수 II 100·화염 저항 800, 엔티티 이벤트 35(입자·item.totem.use 소리는 클라이언트).
+     * LivingEntity.checkTotemDeathProtection(ServerPlayer 분기 포함): bypasses_invulnerability 가 아니면 주 손 → 보조 손에서 death_protection 을 가진
+     * 아이템을 하나 줄이고, 사용 통계·used_totem 발전과제·item_interact_finish 게임 이벤트, 체력 1, 그 컴포넌트의 효과,
+     * 엔티티 이벤트 35(입자·item.totem.use 소리는 클라이언트).
      */
     boolean checkTotemDeathProtection(DamageType type) {
         if (type.bypassesInvulnerability()) return false;
@@ -1273,7 +1273,7 @@ public class PlayerVitals {
         int usedWs = -1;
         for (int ws : new int[] {inv.heldWindowSlot(), 45}) {
             ItemStack s = inv.get(ws);
-            if (!s.isEmpty() && "minecraft:totem_of_undying".equals(org.domi.furnace.server.item.ItemTools.itemName(s))) {
+            if (Consumables.protectsFromDeath(s)) {
                 used = s;   // 바닐라: 줄이기 전 스택 복사(개수 그대로)
                 usedWs = ws;
                 break;
@@ -1283,30 +1283,16 @@ public class PlayerVitals {
         // Paper EntityResurrectEvent: 토템이 없으면 처음부터 취소된 채 불린다. 토템은 이벤트 뒤에 줄인다
         boolean proceed = lvl != null ? lvl.gameEvents().playerResurrect(player, used == null ? -1 : usedWs == 45 ? 1 : 0) : used != null;
         if (!proceed) return false;
-        if (used == null) {
-            // 토템 없이 되살아남(처리기가 취소를 풀었다): 통계·발전과제·게임 이벤트 없이 효과만
-            synchronized (this) { setHealthRaw(1.0f); }
-            removeAllEffects(Cause.TOTEM);
-            addEffect(new MobEffectInstance(MobEffect.REGENERATION, 900, 1), Cause.TOTEM);
-            addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 1), Cause.TOTEM);
-            addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 800, 0), Cause.TOTEM);
-            Packet ev0 = new EntityEvent(player.entityId(), (byte) 35);
-            player.send(ev0);
-            env.broadcastToTrackers(player.entityId(), ev0);
-            return true;
+        if (used != null) {   // 토템 없이 되살아났으면(처리기가 취소를 풀었다) 통계·발전과제·게임 이벤트가 없다
+            inv.set(usedWs, used.withCount(used.count() - 1));
+            player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(used), 1);
+            var adv = player.advancements();
+            if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));
+            if (lvl != null) lvl.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH,
+                    new Vec3(player.x(), player.y(), player.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         }
-        inv.set(usedWs, used.withCount(used.count() - 1));
-        player.awardStat("minecraft:used:minecraft:totem_of_undying", 1);
-        var adv = player.advancements();
-        if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));
-        var level = player.currentLevel;
-        if (level != null) level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_FINISH,
-                new Vec3(player.x(), player.y(), player.z()), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         synchronized (this) { setHealthRaw(1.0f); }
-        removeAllEffects(Cause.TOTEM);
-        addEffect(new MobEffectInstance(MobEffect.REGENERATION, 900, 1), Cause.TOTEM);
-        addEffect(new MobEffectInstance(MobEffect.ABSORPTION, 100, 1), Cause.TOTEM);
-        addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 800, 0), Cause.TOTEM);
+        Consumables.applyDeathEffects(ItemUser.of(player), used);
         Packet ev = new EntityEvent(player.entityId(), (byte) 35);
         player.send(ev);
         env.broadcastToTrackers(player.entityId(), ev);
