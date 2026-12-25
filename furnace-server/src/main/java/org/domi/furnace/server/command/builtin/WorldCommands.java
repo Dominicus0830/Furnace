@@ -131,6 +131,7 @@ public final class WorldCommands {
     public static void registerGameRule(CommandDispatcher<CommandSource> d) {
         LiteralArgumentBuilder<CommandSource> l = literal("gamerule").requires(s -> s.hasPermission(2));
         for (GameRules.Rule rule : GameRules.RULES.values()) l.then(ruleNode(rule));
+        l.then(ruleNode(GameRules.MINECART_MAX_SPEED).requires(s -> GameRules.minecartMaxSpeedAvailable()));
         d.register(l);
     }
 

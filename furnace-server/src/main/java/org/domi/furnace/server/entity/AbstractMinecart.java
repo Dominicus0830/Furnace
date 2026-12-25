@@ -51,7 +51,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     protected AbstractMinecart(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
-        behavior = new OldMinecartBehavior(this);   // TODO(1.21.3 실험 묶음): useExperimentalMovement 면 새 움직임
+        behavior = useExperimentalMovement() ? new NewMinecartBehavior(this) : new OldMinecartBehavior(this);
         // blocksBuilding = true
     }
 
@@ -192,6 +192,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     /** Paper 필드: 최고 속도(기본 0.4 = 바닐라 8 블록/초)·빈 수레 감속·탈선 속도 배율(기본 0.5)·비행 속도 배율(기본 0.95). */
     public double maxSpeed = 0.4;
+    /** 플러그인이 최고 속도를 정했는가(새 움직임은 정하지 않으면 게임 규칙 minecartMaxSpeed). */
+    public boolean maxSpeedSet;
     public boolean slowWhenEmpty = true;
     public double derailedX = 0.5, derailedY = 0.5, derailedZ = 0.5;
     public double flyingX = 0.95, flyingY = 0.95, flyingZ = 0.95;

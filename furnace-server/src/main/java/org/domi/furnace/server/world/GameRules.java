@@ -50,6 +50,13 @@ public final class GameRules {
         RULES = java.util.Collections.unmodifiableMap(m);
     }
 
+    /** 실험 기능이 만든 규칙(바닐라 GameRules 의 requiredFeatures). 값은 늘 들고 있고, 그 기능을 켠 월드에서만 보이고 저장한다. */
+    public static final Rule MINECART_MAX_SPEED = new Rule("minecartMaxSpeed", Type.INTEGER, 8, 1, 1000);
+
+    public static boolean minecartMaxSpeedAvailable() {
+        return org.domi.furnace.server.data.FeatureFlags.isEnabled(org.domi.furnace.server.data.FeatureFlags.MINECART_IMPROVEMENTS);
+    }
+
     private final Map<String, Integer> values = new ConcurrentHashMap<>();
     private volatile BiConsumer<Rule, Integer> listener = (r, v) -> {};
     /** 플러그인 규칙(이름 "namespace:이름") → 정의·주인. 바닐라 규칙 이름에는 ':' 가 없다. */
@@ -65,6 +72,7 @@ public final class GameRules {
     public GameRules() {
         this((GameRules) null);
         for (Rule r : RULES.values()) values.put(r.name(), r.defaultValue());
+        values.put(MINECART_MAX_SPEED.name(), MINECART_MAX_SPEED.defaultValue());
     }
 
     private GameRules(GameRules parent) { this.parent = parent; }
@@ -88,7 +96,7 @@ public final class GameRules {
 
     private void load(Map<String, String> saved) {
         for (var e : saved.entrySet()) {
-            Rule r = RULES.get(e.getKey());
+            Rule r = e.getKey().equals(MINECART_MAX_SPEED.name()) ? MINECART_MAX_SPEED : RULES.get(e.getKey());
             if (r == null) {
                 if (e.getKey().indexOf(':') > 0) dormant.put(e.getKey(), e.getValue());   // 플러그인 규칙(등록되면 이 값으로 시작)
                 continue;
@@ -114,6 +122,7 @@ public final class GameRules {
     public Map<String, String> toStrings() {
         Map<String, String> out = new TreeMap<>();
         for (Rule r : RULES.values()) out.put(r.name(), serialize(r, raw(r.name())));
+        if (minecartMaxSpeedAvailable()) out.put(MINECART_MAX_SPEED.name(), serialize(MINECART_MAX_SPEED, raw(MINECART_MAX_SPEED.name())));
         if (parent != null) out.putAll(parent.dormant);
         out.putAll(dormant);
         for (Rule r : custom.values()) out.put(r.name(), serialize(r, raw(r.name())));
@@ -153,6 +162,7 @@ public final class GameRules {
     /** 바닐라 또는 플러그인 규칙(없으면 null). */
     public Rule rule(String name) {
         Rule r = RULES.get(name);
+        if (r == null && name.equals(MINECART_MAX_SPEED.name()) && minecartMaxSpeedAvailable()) return MINECART_MAX_SPEED;
         return r != null ? r : custom.get(name);
     }
 

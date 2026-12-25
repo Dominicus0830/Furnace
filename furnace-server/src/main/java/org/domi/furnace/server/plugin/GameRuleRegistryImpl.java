@@ -111,6 +111,7 @@ final class GameRuleRegistryImpl implements GameRuleRegistry {
     @Override
     public Collection<String> names() {
         List<String> out = new ArrayList<>(GameRules.RULES.keySet());
+        if (GameRules.minecartMaxSpeedAvailable()) out.add(GameRules.MINECART_MAX_SPEED.name());
         for (GameRules.Rule r : rules().customRules()) out.add(r.name());
         return out;
     }
