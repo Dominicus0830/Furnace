@@ -102,7 +102,7 @@ class GameRules {
 
     /** 호환 모듈 전용 — 월드의 규칙을 보는 묶음(서버가 모르는 규칙, 곧 플러그인이 표에 더한 규칙은 이 묶음 안의 값이다). */
     public static GameRules furnaceOf(org.domi.furnace.api.world.World world) {
-        GameRules rules = new GameRules(net.minecraft.server.MinecraftServer.getServer().overworld().enabledFeatures());
+        GameRules rules = new GameRules(Level.furnaceEnabledFeatures());
         var known = org.domi.furnace.api.Furnace.server().gameRules();
         rules.rules.forEach((key, value) -> {
             if (known.find(key.id).isPresent()) value.world = world;

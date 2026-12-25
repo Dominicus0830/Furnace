@@ -197,7 +197,10 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** 바닐라 ServerLevel#enabledFeatures: 서버에 켜진 기능 플래그(데이터 팩 구성). 아무 스레드. */
     @Override
-    public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() {
+    public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() { return furnaceEnabledFeatures(); }
+
+    /** 호환 모듈 전용: 서버에 켜진 기능(모든 레벨이 같다) — 레벨 객체를 만드는 도중에도 부를 수 있다. */
+    public static net.minecraft.world.flag.FeatureFlagSet furnaceEnabledFeatures() {
         java.util.List<ResourceLocation> names = new java.util.ArrayList<>();
         for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(ResourceLocation.parse(n));
         return net.minecraft.world.flag.FeatureFlags.REGISTRY.fromNames(names);
