@@ -97,8 +97,9 @@ e5b46487f21c	800bb6cd6a92	옮김	사람	entity.AbstractMinecartContainer#lootTab
 f5e0c727b06f	c639da2dddfa	옮김	이름	entity.AbstractMinecartContainer#setLootTable
 ab1cdb86cc92	890fb66c1404	옮김	이름	entity.AbstractMinecartContainer#setLootTableSeed
 022870e091e5	9d4f0d377717	옮김	이름	entity.AbstractPiglin#customServerAiStep
-1467e2a19dc0	db9377f15505	옮김	이름	entity.AbstractPiglin#finishConversion
-c75a18403d5a	f0191cf3d16c	옮김	이름	entity.AbstractPiglin#isHoldingMeleeWeapon
+11b211a2905b	9bbf22df18e6	옮김	사람	entity.AbstractPiglin#customServerAiStep
+1467e2a19dc0	2ae65476791e	옮김	사람	entity.AbstractPiglin#finishConversion
+c75a18403d5a	d03a8b0b25ba	옮김	사람	entity.AbstractPiglin#isHoldingMeleeWeapon
 d736161c52e5	05b265065438	옮김	이름	entity.AbstractSkeleton#performRangedAttack
 74c9e4054a61	9aadce263888	옮김	사람	entity.AbstractVillager
 f8b5b8c030c1	fe371868a1c7	옮김	사람	entity.AbstractWindCharge#explodeAt
@@ -520,17 +521,25 @@ e9097a71da10	4342b80f4c11	옮김	사람	entity.Guardian#hurtByBody
 fcba4219f248	e3c25123eb21	옮김	이름	entity.Guardian$GuardianAttackSelector#test
 60c220214014	c75e8e987720	옮김	사람	entity.HangingEntity#spawnItem
 8f78266b766c	626b25ecd85e	옮김	사람	entity.HangingEntity,entity.LeashFenceKnotEntity
+df2292b54df4	ebdc360ba1cb	옮김	사람	entity.Hoglin
+f2d2350e9c55	54e358515c3e	옮김	사람	entity.Hoglin
 f8252f926238	54e358515c3e	옮김	사람	entity.Hoglin
+73ad133521aa	821632063426	옮김	사람	entity.Hoglin#customServerAiStep
 ae40151dd3c1	d21234d2a53a	옮김	이름	entity.Hoglin#customServerAiStep
+040da80990c0	c650cbf4738e	옮김	사람	entity.Hoglin#doHurtTarget
 b86f67e01bfe	bd10f40ed504	옮김	이름	entity.Hoglin#doHurtTarget
 ba1d6b738155	54f6dc3fcb01	옮김	이름	entity.Hoglin#finishConversion
+bb591b0d29c6	cac6b70452cf	옮김	사람	entity.Hoglin#finishConversion
 30e684b7e3b3	bf2a4fd9a03a	옮김	이름	entity.Hoglin#getBreedOffspring
-b66a6fabd824	3509d92410b2	옮김	사람	entity.Hoglin#hurtByBody
 d9772524d351	281d8a11ad12	옮김	사람	entity.Hoglin#interact
 5a74c52f1da1	c56dc27a15f5	옮김	이름	entity.HoglinAi#findNearestValidAttackTarget
-f80b97e18081	f68e8487c3ab	옮김	이름	entity.HoglinAi#initIdleActivity
+f084631a8a2e	02bf1f2b8568	옮김	사람	entity.HoglinAi#findNearestValidAttackTarget
+f80b97e18081	75d5f6541bf1	옮김	사람	entity.HoglinAi#initIdleActivity
+22ae79b1a0d1	4c4cd5f01be3	옮김	사람	entity.HoglinAi#maybeRetaliate
 5ae94c5d725c	35d7d81ff9c8	옮김	이름	entity.HoglinAi#maybeRetaliate
+635e902a0623	38efe76f2139	옮김	사람	entity.HoglinAi#onHurtBy
 d7a6ccca25ef	f86978fb6008	옮김	모양	entity.HoglinAi#onHurtBy
+9c355659ac6f	868efd9ec704	옮김	사람	entity.HoglinBase#hurtAndThrowTarget
 c2b54676a5c9	1b2ae112653e	옮김	이름	entity.HoglinBase#hurtAndThrowTarget
 23b2939dca57	959acedf12c0	옮김	이름	entity.Horse#containerChanged
 15a82cb2b5d6	cf466769f522	옮김	이름	entity.Horse#getBreedOffspring
@@ -719,6 +728,7 @@ c2419fc2a24f	401fdaf51577	옮김	사람	entity.Mob#updateControlFlags
 5d0eaa11d1ff	8b3484012532	옮김	사람	entity.Mob#wantsToPickUp
 be09f69d2f75	2863f8455ad9	옮김	사람	entity.Mob#wantsToPickUp
 bf93d9570c7d	afecafb6cf87	옮김	사람	entity.Mob#wantsToPickUp
+ee12938eaced	5b7e7b88b3b1	옮김	사람	entity.Mob#wantsToPickUp
 f2d075de02c9	8b3484012532	옮김	이름	entity.Mob#wantsToPickUp
 7fe940c2c085	ea71b07f651d	옮김	사람	entity.MobItemUse#drinkingSound
 b678b92d1ddf	2bc3b1d36c61	옮김	사람	entity.MobItemUse#eat,entity.Consuming#tick
@@ -784,45 +794,68 @@ cbff9bdca499	1d7d34bbec51	옮김	이름	entity.Parrot#<clinit>
 400be94c6254	eda746b30493	옮김	이름	entity.Pig#getBreedOffspring
 cc9ab8f9bef5	893af6aad0e1	옮김	사람	entity.Pig#interact
 e2b0b976a75d	62c5dea20501	옮김	이름	entity.Pig#thunderHit
+c2b5055cdde0	f6b2958ca91b	옮김	사람	entity.Piglin
+13953d1f28c2	6aa8b1906223	옮김	사람	entity.Piglin#canReplaceCurrentItem
 3b3c2b7c3bb9	7f0d1bb8d067	옮김	이름	entity.Piglin#canReplaceCurrentItem
-cdb86237be48	ab2f2e773c29	옮김	이름	entity.Piglin#canReplaceCurrentItem
+cdb86237be48	720b18f5ee71	옮김	사람	entity.Piglin#canReplaceCurrentItem
 9727e403b52a	3667b786850d	옮김	이름	entity.Piglin#customServerAiStep
-ca96408af841	92e6c4ce9eb6	옮김	이름	entity.Piglin#dropCustomDeathLoot
-be2b2ae483b0	7ef6823ce440	옮김	이름	entity.Piglin#finishConversion
+f6545388575a	c86a3ac45b1b	옮김	사람	entity.Piglin#customServerAiStep
+ca96408af841	4a50b126c5ac	옮김	사람	entity.Piglin#dropCustomDeathLoot
+be2b2ae483b0	dcf61981dbf9	옮김	사람	entity.Piglin#finishConversion
+d5f8dace85f7	54e358515c3e	옮김	사람	entity.Piglin#getExperienceReward
 f35c01372f38	54e358515c3e	옮김	사람	entity.Piglin#getExperienceReward
-a76c7b33fec7	23cb6dc1647c	옮김	사람	entity.Piglin#hurtByBody
 8a5539bc4918	659ad4d096ed	옮김	사람	entity.Piglin#interact
 6e2d266c6880	58039adb5c33	옮김	이름	entity.Piglin#pickUpItem
+c7a91ded6b58	e466b9318b78	옮김	사람	entity.Piglin#pickUpItem
+22c7ffc6f2fd	fb63cf697d0f	옮김	사람	entity.Piglin#wantsToPickUp
 81beb8038ea7	42a2e72c881b	옮김	이름	entity.Piglin#wantsToPickUp
+26b4a7c16159	383de7b48c56	옮김	사람	entity.PiglinAi#angerNearbyPiglins
 5ac6b8b20b1a	07da131362fa	옮김	이름	entity.PiglinAi#angerNearbyPiglins
+a955b5254d25	179f3be324f0	옮김	사람	entity.PiglinAi#broadcastAngerTarget
 c8cab652bc6f	abbbf52014d9	옮김	이름	entity.PiglinAi#broadcastAngerTarget
+5f49b94ddf14	a7b3196066c4	옮김	사람	entity.PiglinAi#broadcastUniversalAnger
 ef548e6a1a5a	8b5ca78758bd	옮김	이름	entity.PiglinAi#broadcastUniversalAnger
+4e5547a975b0	903ab3653a3a	옮김	사람	entity.PiglinAi#cancelAdmiring
 699da5a1f539	e2ebbc0ec4c7	옮김	이름	entity.PiglinAi#cancelAdmiring
 c771d6a8e06f	e07f44af7ec1	옮김	이름	entity.PiglinAi#findNearestValidAttackTarget
+dee69022085e	dd34019bf760	옮김	사람	entity.PiglinAi#findNearestValidAttackTarget
 16c920afcad3	00bfb063a65c	옮김	이름	entity.PiglinAi#holdInOffhand
-9b3efe794bde	0083f44f3ff9	옮김	이름	entity.PiglinAi#initCelebrateActivity
-729c50ce5a44	3271c0eb61fd	옮김	이름	entity.PiglinAi#initFightActivity
-c825ff843600	3cb69a060400	옮김	이름	entity.PiglinAi#initIdleActivity
+65797d718ef4	aa70064c3671	옮김	사람	entity.PiglinAi#holdInOffhand
+9b3efe794bde	7cc325bbc3b3	옮김	사람	entity.PiglinAi#initCelebrateActivity
+729c50ce5a44	cb00d63d69bf	옮김	사람	entity.PiglinAi#initFightActivity
+c825ff843600	276d1d3d1d6b	옮김	사람	entity.PiglinAi#initIdleActivity
+0408a67c5d49	2210b2c6ae0c	옮김	사람	entity.PiglinAi#isNearestValidAttackTarget
 1f13c6dcb6e6	12da0d9410ea	옮김	이름	entity.PiglinAi#isNearestValidAttackTarget
 01781a424c21	42d10e6810a3	옮김	이름	entity.PiglinAi#maybeRetaliate
+897da1424e7a	781d0d28bab8	옮김	사람	entity.PiglinAi#maybeRetaliate
 009158d80e3b	0b0df040bad7	옮김	이름	entity.PiglinAi#mobInteract
+18a4d25b1be0	1740055cc2cb	옮김	사람	entity.PiglinAi#pickUpItem
 c6425c79182f	e5a87bf879d3	옮김	이름	entity.PiglinAi#pickUpItem
+461519daa84b	72088ad239a7	옮김	사람	entity.PiglinAi#setAngerTarget
 c6088f797e09	f8a2e324fb5f	옮김	이름	entity.PiglinAi#setAngerTarget
+5d40abe6ae5e	acae5fac7147	옮김	사람	entity.PiglinAi#setAngerTargetIfCloserThanCurrentTarget
 9f6a64510484	14c063008bce	옮김	모양	entity.PiglinAi#setAngerTargetIfCloserThanCurrentTarget
+35196afcfbb0	96e9b3c7eba9	옮김	사람	entity.PiglinAi#setAngerTargetToNearestTargetablePlayerIfFound
 7768095e7148	98dd7f6f8d2a	옮김	이름	entity.PiglinAi#setAngerTargetToNearestTargetablePlayerIfFound
 5ada04cb4dcc	eb9a853545f7	옮김	이름	entity.PiglinAi#stopHoldingOffHandItem
+cc822328c8b5	2a64e63430ea	옮김	사람	entity.PiglinAi#stopHoldingOffHandItem
 a2569967cece	65053d0e7edb	옮김	이름	entity.PiglinAi#wasHurtBy
-2a949ac484f1	b02eef1767e8	옮김	주석	entity.PiglinAi#wearsGoldArmor
-3f93c862a4db	e901a401943d	옮김	이름	entity.PiglinBrute#createAttributes
+dcd07834eb74	3bfd17bc2843	옮김	사람	entity.PiglinAi#wasHurtBy
+cd4c198171b4	650ee8fd74e0	옮김	사람	entity.PiglinAi#wearsSafeArmor
+0f5fdf1977f0	a33834e73e6c	옮김	사람	entity.PiglinBrute
+3f93c862a4db	0f11636f5e19	옮김	사람	entity.PiglinBrute#createAttributes
+603cb713e3ce	324ae47815cd	옮김	사람	entity.PiglinBrute#customServerAiStep
 d48685518158	dc82d6d52618	옮김	이름	entity.PiglinBrute#customServerAiStep
-d8d38418e1a7	10452f32d4dc	옮김	사람	entity.PiglinBrute#hurtByBody
 4e0c6a598ac2	7c34e99f1440	옮김	이름	entity.PiglinBrute#wantsToPickUp
+8dc9a7cddcc7	fa5802fe3db1	옮김	사람	entity.PiglinBrute#wantsToPickUp
 0a3135059c1b	6c33a53a7fc4	옮김	이름	entity.PiglinBruteAi#findNearestValidAttackTarget
-3e273d2e0efa	fd708f480ddc	옮김	사람	entity.PiglinBruteAi#findNearestValidAttackTarget
-a085be7b653d	2c4a52951b5e	옮김	이름	entity.PiglinBruteAi#initFightActivity
-79e053e36c97	e91543169155	옮김	이름	entity.PiglinBruteAi#initIdleActivity
+7ebdec7b5683	d52aa07ff3ec	옮김	사람	entity.PiglinBruteAi#findNearestValidAttackTarget
+a085be7b653d	25717fbc34da	옮김	사람	entity.PiglinBruteAi#initFightActivity
+79e053e36c97	0a081ca0a23b	옮김	사람	entity.PiglinBruteAi#initIdleActivity
 60b5712601aa	78b05d98a7a7	옮김	이름	entity.PiglinBruteAi#isNearestValidAttackTarget
+9b6486f4b501	042ba5a3c537	옮김	사람	entity.PiglinBruteAi#isNearestValidAttackTarget
 06c12ab5ba68	5937f8d26bd2	옮김	이름	entity.PiglinBruteAi#wasHurtBy
+62483c7ee62e	2ecfa46714b5	옮김	사람	entity.PiglinBruteAi#wasHurtBy
 b60a2f0803a1	56ab9e2f81cd	옮김	이름	entity.Pillager#pickUpItem
 4095fc194101	8c00c4507624	옮김	이름	entity.Pillager#registerGoals
 f6245962b3a5	fa7983bc6724	옮김	이름	entity.Player#giveExperienceLevels
@@ -1048,12 +1081,16 @@ f20284b2b3eb	803ecab8020b	옮김	사람	entity.Wolf#armorAbsorbs
 301aa68aeae8	938097682b0e	옮김	사람	entity.Wolf#interact
 a289bfa89e12	0314338f69b0	옮김	이름	entity.Wolf#isWet
 8de2fff14ed6	6c4a40bf3ab2	옮김	이름	entity.Wolf#readAdditionalSaveData
+19b4e136d518	24b3daa8b64f	옮김	사람	entity.Zoglin
+19e512259b8e	dbad50fa29c8	옮김	사람	entity.Zoglin#customServerAiStep
 2590393dc01b	d9d95b9c22a5	옮김	이름	entity.Zoglin#customServerAiStep
 9a5ca7c54906	93d219ce1e4d	옮김	이름	entity.Zoglin#doHurtTarget
+f82edc573a74	21f6d2e6d68d	옮김	사람	entity.Zoglin#doHurtTarget
 0efa5b6b5093	fa0fe54e3467	옮김	이름	entity.Zoglin#findNearestValidAttackTarget
-c45f882ede78	c9b954a6c4e7	옮김	사람	entity.Zoglin#hurtByBody
-21268cd829ba	0bf75c204025	옮김	모양	entity.Zoglin#initIdle
+b3c5012b9c13	9884ec463dcf	옮김	사람	entity.Zoglin#findNearestValidAttackTarget
+21268cd829ba	ba51b58cbbc6	옮김	사람	entity.Zoglin#initIdle
 530b8ee74bb3	4beb9db2c3d4	옮김	사람	entity.Zoglin#isTarget
+b744899c7497	ed134df51ec4	옮김	사람	entity.Zoglin#isTarget
 9e4b0f391ff7	41cf48b6b916	옮김	사람	entity.Zombie#canSpawnInLiquids
 e7565fa0f4ab	31bf009e2527	옮김	사람	entity.Zombie#convertToZombieType
 c4c4ad6b5f60	2ac8e9b73834	옮김	이름	entity.Zombie#doHurtTarget
@@ -1073,7 +1110,9 @@ f20544b5ce32	e78160b38aa0	옮김	이름	entity.ZombieHorse#getBreedOffspring
 5b72b0a440db	85d0eff2cc58	옮김	사람	entity.ZombieVillager#finishConversion
 23258831d844	ae59eb122048	옮김	사람	entity.ZombieVillager#interact
 31051f33685b	729c9055e0e5	옮김	이름	entity.ZombifiedPiglin#customServerAiStep
+715ce30f81bf	5cb0ab707dfd	옮김	사람	entity.ZombifiedPiglin#customServerAiStep
 4c98947124e3	fa23fad95d29	옮김	이름	entity.ZombifiedPiglin#isPreventingPlayerRest
+950f300e9443	758b01ff200d	옮김	사람	entity.ZombifiedPiglin#isPreventingPlayerRest
 1a88396cf95f	b9c3d3cf58fb	옮김	이름	entity.ai.GoalSelector#<init>
 23bbe7050810	4908405b5e50	옮김	사람	entity.ai.GoalSelector#<init>
 413703b03ea8	df969ca905d2	옮김	사람	entity.ai.GoalSelector#tick
@@ -1090,9 +1129,9 @@ cbb6b9399a7c	ff068fb8d4b7	옮김	이름	entity.ai.behavior.GiveGiftToHero#throwG
 5c5f414115f5	6813387d1d80	옮김	이름	entity.ai.behavior.RamTarget#tick
 90ca578c8aea	b2385842aae3	옮김	이름	entity.ai.behavior.ShootTongue#eatEntity
 a0317c00be92	f60cefc4db15	옮김	이름	entity.ai.behavior.StartAttacking#create
-c02bfe8d8676	6044bb4bdf65	옮김	이름	entity.ai.behavior.StartHuntingHoglin#create
+c02bfe8d8676	f0a967fd263d	옮김	사람	entity.ai.behavior.StartHuntingHoglin#create
 4cc7b468d045	d56f2f1bb2c6	옮김	이름	entity.ai.behavior.StopAttackingIfTargetInvalid#create
-3f3cc93af9ab	421f1c13d42d	옮김	이름	entity.ai.behavior.StopHoldingItemIfNoLongerAdmiring#create
+3f3cc93af9ab	2e46cb3e90de	옮김	사람	entity.ai.behavior.StopHoldingItemIfNoLongerAdmiring#create
 08d0d0fd1677	3ffaca5d350f	옮김	이름	entity.ai.behavior.WorkAtComposter#makeBread
 d9241469c057	dc14ebf935b8	옮김	이름	entity.ai.behavior.WorkAtComposter#useWorkstation
 8e829cf7a14f	214b3f664992	옮김	사람	entity.ai.brain.NearestVisibleLivingEntities#<init>
@@ -1149,7 +1188,7 @@ daac9021f13b	8b66c919cb04	옮김	사람	entity.ai.navigation.WaterBoundPathNavig
 41dd0d004da4	461764b4959e	옮김	사람	entity.ai.sensing.NearestVisibleLivingEntitySensor#doTick
 32e9e5634393	42c01040bc88	옮김	사람	entity.ai.sensing.NearestVisibleLivingEntitySensor#getMatchingEntity
 f628c7250fc6	aac25b55e84a	옮김	모양	entity.ai.sensing.NearestVisibleLivingEntitySensor#getMatchingEntity
-3a9fc98fecf4	78f6ba79c437	옮김	이름	entity.ai.sensing.PiglinSpecificSensor#doTick
+3a9fc98fecf4	6dfee15222fa	옮김	사람	entity.ai.sensing.PiglinSpecificSensor#doTick
 450c9b269745	218115242866	옮김	사람	entity.ai.sensing.PlayerSensor#doTick
 eb5093cb613a	8d7f1c514b38	옮김	사람	entity.ai.sensing.PlayerSensor#doTick
 bb69df4f6a90	34b35db37812	옮김	사람	entity.ai.sensing.TemptingSensor#<clinit>
@@ -1260,11 +1299,13 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 10311077116d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 1b40060940a3	-	해당없음	사람	1.21.3 에서 사라져 정리함
 29618c81065b	-	해당없음	사람	1.21.3 에서 사라져 정리함
+2a949ac484f1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 2dc7d675e79e	-	해당없음	사람	1.21.3 에서 사라져 정리함
 310abe2b1e74	-	해당없음	사람	1.21.3 에서 사라져 정리함
 37783d76fe56	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3980f81243ee	-	해당없음	사람	1.21.3 에서 사라져 정리함
 3cf888db9063	-	해당없음	사람	1.21.3 에서 사라져 정리함
+3e273d2e0efa	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4ce96b51494a	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4e150f1e243f	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4ea0dd4a245c	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1290,13 +1331,17 @@ e377b0f9988e	602a36019b2f	표	사람	tables
 97a2620a054c	-	해당없음	사람	1.21.3 에서 사라져 정리함
 9e010a507108	-	해당없음	사람	1.21.3 에서 사라져 정리함
 a424ec522423	-	해당없음	사람	1.21.3 에서 사라져 정리함
+a76c7b33fec7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 b05863f360d4	-	해당없음	사람	1.21.3 에서 사라져 정리함
+b66a6fabd824	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bf229d3e51db	-	해당없음	사람	1.21.3 에서 사라져 정리함
 bf315cf25571	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c0266a2e2660	-	해당없음	사람	1.21.3 에서 사라져 정리함
 c3c1ce7b3e62	-	해당없음	사람	1.21.3 에서 사라져 정리함
+c45f882ede78	-	해당없음	사람	1.21.3 에서 사라져 정리함
 cfc9d8f393e1	-	해당없음	사람	1.21.3 에서 사라져 정리함
 d24f92e5a5ce	-	해당없음	사람	1.21.3 에서 사라져 정리함
+d8d38418e1a7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 daffa8bc362d	-	해당없음	사람	1.21.3 에서 사라져 정리함
 e7049abbbc81	-	해당없음	사람	1.21.3 에서 사라져 정리함
 ead2991efbe1	-	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1310,6 +1355,8 @@ eef90c52dd82	44f2233860f1	해당없음	사람	Furnace 는 region 레벨을 직�
 305380cc771f	c212f00120e3	해당없음	사람	Paper 시험용 접근자
 86a9fd26ab65	7edcd9d31965	해당없음	사람	Paper 시험용 접근자
 cfcd411de000	16cfc7b6e67e	해당없음	사람	Paper 시험용 접근자
+eb4c31d19304	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
+f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 034c3770965e	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	69ddc617e6b0	해당없음	사람	클라이언트 화면에서만 쓴다
 1ac812d1d87f	cfa78f337597	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -1326,7 +1373,7 @@ cfcd411de000	16cfc7b6e67e	해당없음	사람	Paper 시험용 접근자
 842623ed381d	a1bc58b39b2f	해당없음	사람	클라이언트 화면에서만 쓴다
 8517e9b573e8	b0f15c408907	해당없음	사람	클라이언트 화면에서만 쓴다
 8e386899548c	c219220603aa	해당없음	사람	클라이언트 화면에서만 쓴다
-a539d20d5689	3fd7c93cc8a8	해당없음	사람	클라이언트 화면에서만 쓴다
+a539d20d5689	b6c5959cb7ae	해당없음	사람	클라이언트 화면에서만 쓴다
 b847a298fe18	9cddf5a5f79d	해당없음	사람	클라이언트 화면에서만 쓴다
 d07525c46bf2	adfd18b97ee3	해당없음	사람	클라이언트 화면에서만 쓴다
 d4e754367b8a	9d44208f86b6	해당없음	사람	클라이언트 화면에서만 쓴다
