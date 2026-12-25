@@ -561,6 +561,10 @@ public final class Region {
         o.observedPlayers = 0;
         dirtyChunks.addAll(o.dirtyChunks);
         o.dirtyChunks.clear();
+        autosaveEntityQueue = joinQueues(autosaveEntityQueue, o.autosaveEntityQueue);
+        autosaveChunkQueue = joinQueues(autosaveChunkQueue, o.autosaveChunkQueue);
+        o.autosaveEntityQueue = null;
+        o.autosaveChunkQueue = null;
         for (long k : o.evictGrace.keys()) evictGrace.put(k, o.evictGrace.get(k));
         o.evictGrace.clear();
         if (o.level != null) level().absorbFrom(o.level);
@@ -632,6 +636,27 @@ public final class Region {
             Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
             if (t != null) {
                 t.dirtyChunks.add(c);
+                it.remove();
+            }
+        }
+        // 하던 자동 저장도 청크를 따라간다 — 두고 가면 그 청크들은 다음 자동 저장(5분 뒤)까지 밀린다
+        if (autosaveEntityQueue != null) {
+            for (var it = autosaveEntityQueue.iterator(); it.hasNext(); ) {
+                Long k = it.next();
+                Region t = targetOf.apply(k);
+                if (t == null) continue;
+                if (t.autosaveEntityQueue == null) t.autosaveEntityQueue = new java.util.ArrayDeque<>();
+                t.autosaveEntityQueue.add(k);
+                it.remove();
+            }
+        }
+        if (autosaveChunkQueue != null) {
+            for (var it = autosaveChunkQueue.iterator(); it.hasNext(); ) {
+                ChunkPos c = it.next();
+                Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
+                if (t == null) continue;
+                if (t.autosaveChunkQueue == null) t.autosaveChunkQueue = new java.util.ArrayDeque<>();
+                t.autosaveChunkQueue.add(c);
                 it.remove();
             }
         }
@@ -1459,10 +1484,7 @@ public final class Region {
             if (!(atLeastOne && first) && world.ioBackedUp()) { autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks); return dirtyChunks.size(); }
             first = false;
             if (col != null && col.dirty()) {
-                writeChunkTicks(cp.x(), cp.z(), col, false);
-                if (level != null) level.settleLightForSave(cp.x(), cp.z());   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
-                world.saveChunkAsync(ChunkSnapshot.forSave(cp.x(), cp.z(), col), col);
-                col.clearDirty();
+                saveLoadedChunk(cp.x(), cp.z(), col);
             }
             dirtyChunks.remove(cp);
         }
@@ -1474,7 +1496,12 @@ public final class Region {
     private java.util.ArrayDeque<Long> autosaveEntityQueue;
     private java.util.ArrayDeque<ChunkPos> autosaveChunkQueue;
 
-    private void beginAutosave() {
+    /** 이번 자동 저장에서 아직 훑지 않은 청크 수(엔티티 쪽·블록 쪽 중 많은 것, 시험용). */
+    int autosavePending() {
+        return Math.max(autosaveEntityQueue == null ? 0 : autosaveEntityQueue.size(), autosaveChunkQueue == null ? 0 : autosaveChunkQueue.size());
+    }
+
+    void beginAutosave() {
         var io = world.ioPool();
         if (io != null) io.execute(org.domi.furnace.server.map.MapStore::saveDirty);   // 지도 데이터는 IO 풀에서(바뀐 것만)
         publishRaids();
@@ -1486,6 +1513,12 @@ public final class Region {
         world.logStorageOnce();
         autosaveEntityQueue = new java.util.ArrayDeque<>(present);
         autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks);
+    }
+
+    private static <T> java.util.ArrayDeque<T> joinQueues(java.util.ArrayDeque<T> a, java.util.ArrayDeque<T> b) {
+        if (a == null) return b;
+        if (b != null) a.addAll(b);
+        return a;
     }
 
     /** 이 틱의 저장 마감 시각 — 퇴출이 먼저 쓰고 남은 시간을 자동 저장이 쓴다(예산 하나를 공유). */
@@ -1510,13 +1543,12 @@ public final class Region {
         ChunkPos cp;
         while (autosaveChunkQueue != null && (cp = autosaveChunkQueue.poll()) != null) {
             ChunkColumn col = ownedChunk(cp.x(), cp.z());
-            if (world.ioBackedUp()) { autosaveChunkQueue.addFirst(cp); return; }   // 레인이 밀렸다 — 다음 틱에
+            boolean save = col != null && (col.dirty() || col.mirror() != null);
+            // 레인이 밀렸거나 월드 전체의 저장 속도(AutosavePace)를 채웠다 — 다음 틱에
+            if (world.ioBackedUp() || save && !world.autosaveTurn()) { autosaveChunkQueue.addFirst(cp); return; }
             if (col != null && col.mirror() != null) syncMirror(col, true);   // 저장 직전 맞춤 지점(N2b-4 — 플러그인이 섹션 배열에 넣은 것도 이 저장에)
             if (col != null && col.dirty()) {
-                writeChunkTicks(cp.x(), cp.z(), col, false);
-                if (level != null) level.settleLightForSave(cp.x(), cp.z());   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
-                world.saveChunkAsync(ChunkSnapshot.forSave(cp.x(), cp.z(), col), col);
-                col.clearDirty();
+                saveLoadedChunk(cp.x(), cp.z(), col);
             }
             dirtyChunks.remove(cp);
             if (System.nanoTime() > deadline) return;
@@ -1654,6 +1686,22 @@ public final class Region {
         if (level != null && !level.asyncLight()) level.runLightUpdates();
         evictChunk(key);
         return true;
+    }
+
+    /** 올라와 있는 dirty 청크 하나의 저장본을 떠 IO 레인에 넣고 dirty 를 지운다. */
+    private void saveLoadedChunk(int cx, int cz, ChunkColumn col) {
+        writeChunkTicks(cx, cz, col, false);
+        if (level != null) level.settleLightForSave(cx, cz);   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
+        world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
+        col.clearDirty();
+        // 저장본에 실은 예약 틱 목록을 청크에 남겨 두지 않는다 — 진짜 예약은 레벨에 있고 저장할 때마다 새로 쓴다. 남겨 두면 예약마다
+        // NBT 객체 여남은 개가 다음 저장까지 살아, 새로 만든 청크가 많은 서버는 자동 저장 뒤 메모리가 수백 MB 는다.
+        var extra = col.extraNbt();
+        if (level != null && extra != null) {
+            extra.tags().remove("block_ticks");
+            extra.tags().remove("fluid_ticks");
+            if (extra.tags().isEmpty()) col.extraNbt(null);
+        }
     }
 
     /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks)에 쓴다. 예약이 있었는가. remove 면 레벨에서 꺼낸다. */
