@@ -445,6 +445,49 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return result;
     }
 
+    // ------------------------------------------------------------------ 데이터 구성 요소(Paper 1.21.3)
+
+    /** 지금 값(붙은 값, 없으면 아이템 기본값). 없거나 빈 스택이면 null. */
+    public <T> T getData(final io.papermc.paper.datacomponent.DataComponentType.Valued<T> type) { return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.get(slot.get(), type); }
+
+    public <T> T getDataOrDefault(final io.papermc.paper.datacomponent.DataComponentType.Valued<? extends T> type, final T fallback) {
+        T value = getData(type);
+        return value != null ? value : fallback;
+    }
+
+    public boolean hasData(final io.papermc.paper.datacomponent.DataComponentType type) { return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.has(slot.get(), type); }
+
+    public java.util.Set<io.papermc.paper.datacomponent.DataComponentType> getDataTypes() { return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.types(slot.get()); }
+
+    public <T> void setData(final io.papermc.paper.datacomponent.DataComponentType.Valued<T> type, final io.papermc.paper.datacomponent.DataComponentBuilder<T> builder) {
+        setData(type, builder.build());
+    }
+
+    public <T> void setData(final io.papermc.paper.datacomponent.DataComponentType.Valued<T> type, final T value) { replaceData(org.domi.furnace.compat.paper.datacomponent.ComponentAccess.set(slot.get(), type, value)); }
+
+    public void setData(final io.papermc.paper.datacomponent.DataComponentType.NonValued type) { replaceData(org.domi.furnace.compat.paper.datacomponent.ComponentAccess.set(slot.get(), type)); }
+
+    public void unsetData(final io.papermc.paper.datacomponent.DataComponentType type) { replaceData(org.domi.furnace.compat.paper.datacomponent.ComponentAccess.unset(slot.get(), type)); }
+
+    /** 아이템 기본값으로 되돌린다. */
+    public void resetData(final io.papermc.paper.datacomponent.DataComponentType type) { replaceData(org.domi.furnace.compat.paper.datacomponent.ComponentAccess.reset(slot.get(), type)); }
+
+    public boolean isDataOverridden(final io.papermc.paper.datacomponent.DataComponentType type) { return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.isOverridden(slot.get(), type); }
+
+    private void replaceData(final org.domi.furnace.api.item.ItemStack next) {
+        if (next != slot.get()) slot.set(next);
+    }
+
+    public boolean matchesWithoutData(final ItemStack item, final java.util.Set<io.papermc.paper.datacomponent.DataComponentType> exclude) { return matchesWithoutData(item, exclude, false); }
+
+    public boolean matchesWithoutData(final ItemStack item, final java.util.Set<io.papermc.paper.datacomponent.DataComponentType> exclude, final boolean ignoreCount) {
+        if (item == this) return true;
+        if (isEmpty() || item.isEmpty()) return isEmpty() && item.isEmpty();
+        if (!ignoreCount && getAmount() != item.getAmount()) return false;
+        if (getType() != item.getType()) return false;
+        return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.samePatch(slot.get(), item.slot.get(), exclude);
+    }
+
     // ------------------------------------------------------------------ 같음
 
     /** 종류와 메타가 같은가(개수는 보지 않는다). */

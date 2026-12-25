@@ -631,7 +631,7 @@ org/bukkit/craftbukkit/inventory/CraftItemCraftResult 3 952a6ef502f91d11
 org/bukkit/craftbukkit/inventory/CraftItemFactory 17 f838e57e78a011b2
 org/bukkit/craftbukkit/inventory/CraftItemStack 3 8ffa4ffc38420e7f
 org/bukkit/craftbukkit/inventory/CraftItemStack$3 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/inventory/CraftItemType 29 694ff9bfc74fd773
+org/bukkit/craftbukkit/inventory/CraftItemType 32 8023ddcf3b077e00
 org/bukkit/craftbukkit/inventory/CraftMenuType 2 d61175ef33b7e091
 org/bukkit/craftbukkit/inventory/CraftMerchantCustom 7 ac24cad80420cb75
 org/bukkit/craftbukkit/inventory/CraftMerchantRecipe 1 86283db59cc9f119

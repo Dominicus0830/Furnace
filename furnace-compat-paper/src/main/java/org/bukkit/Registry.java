@@ -125,6 +125,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     };
     /** 창(메뉴) 종류(Paper 1.21.1 MenuType 25개). */
     Registry<org.bukkit.inventory.MenuType> MENU = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.MenuType.class, org.domi.furnace.compat.paper.CompatMenuType.all());
+    /** 데이터 구성 요소 종류(Paper 1.21.3 가 내놓는 것만). */
+    Registry<io.papermc.paper.datacomponent.DataComponentType> DATA_COMPONENT_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(
+            new org.domi.furnace.compat.paper.datacomponent.DataComponentTypeRegistry());
     /** 개구리 변종(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Frog.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FROG, null, k -> new org.bukkit.craftbukkit.entity.CraftFrog.CraftVariant(k, null)));

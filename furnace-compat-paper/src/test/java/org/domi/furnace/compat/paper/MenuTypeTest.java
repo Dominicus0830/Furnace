@@ -42,7 +42,7 @@ class MenuTypeTest {
                 assertTrue(r != null, f.getName());
                 n++;
             }
-            assertEquals(29, n, "Paper 1.21.1 RegistryKey 상수 29개가 모두 RegistryAccess.getRegistry 로 나온다");
+            assertEquals(30, n, "RegistryKey 상수 30개(1.21.1 의 29개 + 1.21.3 의 DATA_COMPONENT_TYPE)가 모두 RegistryAccess.getRegistry 로 나온다");
 
             var tp = server.join("Menu");
             server.tick(3);

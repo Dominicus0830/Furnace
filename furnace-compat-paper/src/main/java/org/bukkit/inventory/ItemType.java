@@ -1460,6 +1460,13 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     @Override
     default String translationKey() { return getTranslationKey(); }
 
+    /** 아이템 기본 데이터(없으면 null). */
+    default <T> T getDefaultData(final io.papermc.paper.datacomponent.DataComponentType.Valued<T> type) { return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.defaultValue(getKey().toString(), type); }
+
+    default boolean hasDefaultData(final io.papermc.paper.datacomponent.DataComponentType type) { return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.hasDefault(getKey().toString(), type); }
+
+    default java.util.Set<io.papermc.paper.datacomponent.DataComponentType> getDefaultDataTypes() { return org.domi.furnace.compat.paper.datacomponent.ComponentAccess.defaultTypes(getKey().toString()); }
+
     /** 아이템 메타의 형을 아는 아이템 종류. */
     interface Typed<M extends ItemMeta> extends ItemType {
 
