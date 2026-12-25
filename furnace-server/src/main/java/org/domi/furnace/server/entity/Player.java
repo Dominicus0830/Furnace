@@ -1472,15 +1472,24 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         // 바닐라 ServerRecipeBook.addRecipes: 레시피마다 recipe_unlocked 를 ADD 패킷보다 먼저
         var adv = advancements;
         if (adv != null) for (var id : added) adv.trigger("minecraft:recipe_unlocked", id);
-        // TODO(1.21.3 레시피 묶음): added 가 있으면 recipe_book_add(표시 정보)
+        var packet = recipeBook.addPacket(added, recipes);
+        if (packet != null) send(packet);
         return added.size();
     }
 
-    /** 바닐라 ServerPlayer.resetRecipes — 바닐라처럼 잊은 게 없어도 REMOVE 를 보낸다. @return 잊은 수 */
-    public int resetRecipes(java.util.Collection<org.domi.furnace.server.data.ResourceId> ids) {
+    /** 바닐라 ServerPlayer.resetRecipes — 잊은 것의 표시를 REMOVE 로 알린다. @return 잊은 수 */
+    public int resetRecipes(java.util.Collection<org.domi.furnace.server.data.ResourceId> ids,
+                            org.domi.furnace.server.recipe.RecipeManager recipes) {
         var removed = recipeBook.removeRecipes(ids);
-        // TODO(1.21.3 레시피 묶음): recipe_book_remove(표시 번호)
+        var packet = recipes == null ? null : org.domi.furnace.server.recipe.RecipeBook.removePacket(removed, recipes);
+        if (packet != null) send(packet);
         return removed.size();
+    }
+
+    /** 바닐라 ServerRecipeBook.sendInitialRecipeBook: 설정을 보내고 아는 레시피로 책을 새로 채운다. */
+    public void sendRecipeBook(org.domi.furnace.server.recipe.RecipeManager recipes) {
+        send(recipeBook.settingsPacket());
+        if (recipes != null) send(recipeBook.initialPacket(recipes));
     }
 
     public org.domi.furnace.server.world.GameMode gameMode() { return vitals.gameMode(); }

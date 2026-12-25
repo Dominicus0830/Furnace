@@ -370,7 +370,7 @@ public abstract class AbstractArrow extends Projectile {
 
     /**
      * 바닐라 onHitEntity 의 살아 있는 대상 갈래(몹·플레이어 같은 순서): 박힌 화살 수 → 밀어내기 → 화살 효과 → 맞힌 플레이어에게 소리 → 관통으로 죽인 목록 →
-     * 쇠뇌로 죽였으면 killed_by_crossbow(관통이면 지금까지 죽인 목록, 아니면 이번 대상).
+     * 죽였으면 killed_by_arrow(관통이면 지금까지 죽인 목록, 아니면 이번 대상).
      */
     private void hitLiving(Targetable target, Targetable owner) {
         if (getPierceLevel() <= 0) {   // 몸에 박힌 화살
@@ -384,9 +384,10 @@ public abstract class AbstractArrow extends Projectile {
         }
         boolean killed = !target.isAlive();
         if (killed && piercedAndKilled != null) piercedAndKilled.add((Rider) target);
-        if (owner instanceof Player op && isShotFromCrossbow() && (piercedAndKilled != null || killed)) {
+        if (owner instanceof Player op && (piercedAndKilled != null || killed)) {
             var victims = AdvTriggers.lootOfAll(piercedAndKilled != null ? piercedAndKilled : java.util.List.of((Rider) target));
-            op.triggerAdvancement(a -> a.triggerVictims("minecraft:killed_by_crossbow", victims));
+            var weapon = firedFromWeapon == null ? null : org.domi.furnace.server.ServerCore.lootStackOf(firedFromWeapon);
+            op.triggerAdvancement(a -> a.triggerVictims("minecraft:killed_by_arrow", victims, weapon));
         }
     }
 

@@ -583,8 +583,8 @@ public final class PlayerAdvancements {
         trigger("minecraft:fishing_rod_hooked", new Criterion.FishingEvent(rod, entityContext(host.playerContext(), hooked), hookedItem, loot));
     }
 
-    /** ChanneledLightningTrigger / KilledByCrossbowTrigger: 피해자 목록(killed_by_crossbow 는 서로 다른 종류 수까지 센다). */
-    public void triggerVictims(String trigger, List<org.domi.furnace.server.loot.LootEntity> victims) {
+    /** ChanneledLightningTrigger / KilledByArrowTrigger: 피해자 목록(killed_by_arrow 는 서로 다른 종류 수까지 세고 쏜 무기도 본다). */
+    public void triggerVictims(String trigger, List<org.domi.furnace.server.loot.LootEntity> victims, org.domi.furnace.server.loot.LootStack weapon) {
         if (!hasListeners(trigger)) return;
         LootContext pc = host.playerContext();
         List<LootContext> ctxs = new ArrayList<>();
@@ -593,7 +593,7 @@ public final class PlayerAdvancements {
             ctxs.add(entityContext(pc, v));
             types.add(v.type());
         }
-        trigger(trigger, new Criterion.VictimsEvent(ctxs, types.size()));
+        trigger(trigger, new Criterion.VictimsEvent(ctxs, types.size(), weapon));
     }
 
     /** TargetBlockTrigger.trigger(player, projectile, hitPos, signal). */

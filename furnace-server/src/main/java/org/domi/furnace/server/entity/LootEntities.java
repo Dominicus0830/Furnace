@@ -160,6 +160,7 @@ public final class LootEntities {
             }
             if (key.equals("gamemode")) return p.gameMode().key();
             if (key.equals("level")) return p.vitals().xpLevel();
+            if (key.equals("input")) return p.clientInput();
             if (key.startsWith("recipe:")) return p.recipeBook().contains(org.domi.furnace.server.data.ResourceId.parse(key.substring(7)));
             if (key.startsWith("advancement:")) {
                 String rest = key.substring(12);
