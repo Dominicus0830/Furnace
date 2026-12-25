@@ -4160,7 +4160,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (used) interactedWith(p, heldBefore, e);
             }
         } else if (e instanceof org.domi.furnace.server.entity.HangingEntity hanging) {
-            if (action == 0) hanging.interact(p, hand);
+            if (action == 0 && hanging.interact(p, hand)) interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Interaction box) {
             if (action == 0 && box.interact(p)) interactedWith(p, heldBefore, e);   // 서버 결과 CONSUME: 소비한 상호작용
         } else if (e instanceof org.domi.furnace.server.entity.ArmorStand stand) {

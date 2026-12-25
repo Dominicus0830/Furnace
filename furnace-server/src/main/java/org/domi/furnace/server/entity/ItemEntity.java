@@ -64,10 +64,10 @@ public final class ItemEntity extends Entity {
         entityData.define(DATA_ITEM, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
     }
 
-    /** 바닐라 ItemEntity.getName: 커스텀 이름, 없으면 든 아이템의 번역 이름. */
+    /** 바닐라 ItemEntity.getName: 커스텀 이름, 없으면 든 아이템의 이름(ItemStack.getItemName — item_name 까지 본다). */
     @Override public org.domi.furnace.api.text.Text getName() {
         var n = getCustomName();
-        return n != null ? n : org.domi.furnace.api.text.Text.translatable(org.domi.furnace.server.item.ItemNames.descriptionId(getItem()));
+        return n != null ? n : org.domi.furnace.server.item.ItemNames.name(getItem());
     }
 
     public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ITEM); }
@@ -252,6 +252,7 @@ public final class ItemEntity extends Entity {
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (isInvulnerableTo(source)) return false;
+        if (!level.gameRule("mobGriefing") && attacker instanceof Mob) return false;
         ItemStack s = getItem();
         if (!ItemTools.canBeHurtBy(s, source.type())) return false;
         if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper: 취소나 0 피해면 그대로(체력은 받은 값으로 깎는다)
