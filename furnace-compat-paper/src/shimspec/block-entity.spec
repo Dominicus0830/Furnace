@@ -8,7 +8,7 @@ class net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
   lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.blockEntity port   # 다시 채우기 기록 보기(서버 용기에 묶임, 2026-12-22)
 class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   # 쓴 레시피·레시피 찾개(12-22 안쪽 상태)
-  recipesUsed:Lit/unimi/dsi/fastutil/objects/Object2IntOpenHashMap; => org.domi.furnace.compat.nms.NmsRecipesUsed.of port   # 서버 표의 살아 있는 보기
+# shimtry   recipesUsed:Lit/unimi/dsi/fastutil/objects/Object2IntOpenHashMap; => org.domi.furnace.compat.nms.NmsRecipesUsed.of port   # 서버 표의 살아 있는 보기
   quickCheck:Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceCheck port
   recipeType:Lnet/minecraft/world/item/crafting/RecipeType; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceRecipes port
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
@@ -19,7 +19,7 @@ class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   cookingProgress:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceCookingProgress port write
   cookingTotalTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceCookingTotalTime port write
   dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsFurnaceData.dataAccess port   # 창 숫자 4칸 보기(위 네 필드로 읽고 씀)
-  fuelCache = null   # 연료 표 늦은 캐시 — Paper 도 처음엔 null, 처음 getFuel 이 짠다
+# shimtry   fuelCache = null   # 연료 표 늦은 캐시 — Paper 도 처음엔 null, 처음 getFuel 이 짠다
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 # 화로 창 숫자 칸(12-20): 화로 dataAccess 보기 NmsFurnaceData 가 구현한다
 ref net.minecraft.world.inventory.ContainerData
@@ -108,7 +108,7 @@ class net.minecraft.world.level.block.entity.CampfireBlockEntity
   cookingProgress:[I => org.domi.furnace.compat.nms.NmsCampfires.progress port
   cookingTime:[I => org.domi.furnace.compat.nms.NmsCampfires.time port
   stopCooking:[Z => org.domi.furnace.compat.nms.NmsCampfires.stop port
-  quickCheck:Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.campfireCheck port
+# shimtry   quickCheck:Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.campfireCheck port
 class net.minecraft.world.level.block.entity.ChestBlockEntity
   openersCounter:Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter; => org.domi.furnace.compat.nms.NmsBlockEntityParts.chestOpeners port   # 여는 사람 수와 뚜껑(12-22 2차)
   chestLidController:Lnet/minecraft/world/level/block/entity/ChestLidController; => org.domi.furnace.compat.nms.NmsBlockEntityParts.lid port
@@ -281,8 +281,8 @@ class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
   targetCooldownLength:I => bound port write
   isOminous:Z => bound port write
   overridePeacefulAndMobSpawnRule:Z => bound port write
-  normalConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
-  ominousConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write
+# shimtry   normalConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
+# shimtry   ominousConfig:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerConfig; => bound port write
   data:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData; => bound port   # 3단계: 서버 데이터에 묶인 할당 보기(늘 같은 객체)
   stateAccessor:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor; => bound port   # 4단계: 블록 엔티티 보기 자신
   playerDetector:Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector; => bound port write   # 서버 두 감지 ↔ 같은 이름 Paper 상수

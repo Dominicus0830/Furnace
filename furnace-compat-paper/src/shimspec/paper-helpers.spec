@@ -88,7 +88,7 @@ ref net.minecraft.core.component.DataComponentPredicate
   EMPTY
   test(Lnet/minecraft/core/component/DataComponentMap;)Z
 ref net.minecraft.core.component.DataComponentPredicate$Builder
-  expect
+# shimtry   expect
   build
 
 # StackedContentsExtraMap(손 복사)이 부르는 형식. 몸통은 전체 껍데기가 정한다
@@ -111,6 +111,6 @@ ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
 ref net.minecraft.world.LockCode
-  <init>(Ljava/lang/String;)V
-  key()Ljava/lang/String;
+# shimtry   <init>(Ljava/lang/String;)V
+# shimtry   key()Ljava/lang/String;
   NO_LOCK

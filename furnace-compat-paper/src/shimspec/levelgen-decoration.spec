@@ -27,8 +27,8 @@ ref net.minecraft.world.level.levelgen.placement.RandomOffsetPlacement
   of
 ref net.minecraft.world.level.levelgen.placement.SurfaceRelativeThresholdFilter
   of
-ref net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement
-  forStep
+# shimtry ref net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement
+# shimtry   forStep
 ref net.minecraft.world.level.levelgen.placement.FixedPlacement
   of
 ref net.minecraft.world.level.levelgen.placement.HeightRangePlacement

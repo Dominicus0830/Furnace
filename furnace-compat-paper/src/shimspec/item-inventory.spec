@@ -8,11 +8,11 @@ class net.minecraft.world.food.FoodData
   saturationLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.saturationLevel port write
   exhaustionLevel:F => org.domi.furnace.compat.nms.NmsFoodFields.exhaustionLevel port write
   tickTimer:I => org.domi.furnace.compat.nms.NmsFoodFields.tickTimer port write
-  lastFoodLevel:I => org.domi.furnace.compat.nms.NmsFoodFields.lastFoodLevel port write
+# shimtry   lastFoodLevel:I => org.domi.furnace.compat.nms.NmsFoodFields.lastFoodLevel port write
   saturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.saturatedRegenRate port write
   unsaturatedRegenRate:I => org.domi.furnace.compat.nms.NmsFoodFields.unsaturatedRegenRate port write
   starvationRate:I => org.domi.furnace.compat.nms.NmsFoodFields.starvationRate port write
-  entityhuman => org.domi.furnace.compat.nms.NmsFoodFields.entityhuman port
+# shimtry   entityhuman => org.domi.furnace.compat.nms.NmsFoodFields.entityhuman port
 class net.minecraft.world.inventory.Slot
 class net.minecraft.world.inventory.MenuType
   requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure
@@ -31,8 +31,8 @@ class net.minecraft.stats.ServerStatsCounter
   file:Ljava/io/File; => org.domi.furnace.compat.nms.NmsServerFields.statsFile read=any
 class net.minecraft.stats.RecipeBook
   <init> -> @hand
-  known:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookKnown read=any
-  highlight:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookHighlight read=any
+# shimtry   known:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookKnown read=any
+# shimtry   highlight:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookHighlight read=any
   bookSettings:Lnet/minecraft/stats/RecipeBookSettings; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookSettings read=any
 class net.minecraft.stats.ServerRecipeBook
 
@@ -68,24 +68,24 @@ class net.minecraft.world.item.MobBucketItem
 ref net.minecraft.world.item.AnimalArmorItem$BodyType
   EQUESTRIAN
   CANINE
-ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
-  RIDEABLE
-  CHEST
-  FURNACE
-  TNT
-  SPAWNER
-  HOPPER
-  COMMAND_BLOCK
+# shimtry ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
+# shimtry   RIDEABLE
+# shimtry   CHEST
+# shimtry   FURNACE
+# shimtry   TNT
+# shimtry   SPAWNER
+# shimtry   HOPPER
+# shimtry   COMMAND_BLOCK
 class net.minecraft.world.item.AnimalArmorItem
   bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
-  textureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorTexture pure
-  overlayTextureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorOverlayTexture pure
+# shimtry   textureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorTexture pure
+# shimtry   overlayTextureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorOverlayTexture pure
 class net.minecraft.world.item.BoatItem
-  hasChest:Z => NmsItemFields.boatHasChest pure
+# shimtry   hasChest:Z => NmsItemFields.boatHasChest pure
 class net.minecraft.world.item.SmithingTemplateItem
   appliesTo:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.appliesTo pure
   ingredients:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.ingredients pure
-  upgradeDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.upgradeDescription pure
+# shimtry   upgradeDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.upgradeDescription pure
   baseSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotDescription pure
   additionsSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionsSlotDescription pure
   baseSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotIcons pure
@@ -95,21 +95,21 @@ class net.minecraft.world.item.BannerPatternItem
 class net.minecraft.world.item.InstrumentItem
   instruments:Lnet/minecraft/tags/TagKey; => NmsItemFields.instruments pure
 class net.minecraft.world.item.MinecartItem
-  type:Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type; => NmsItemFields.minecartType pure
+# shimtry   type:Lnet/minecraft/world/entity/vehicle/AbstractMinecart$Type; => NmsItemFields.minecartType pure
 class net.minecraft.world.item.SolidBucketItem
   placeSound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.solidBucketSound pure
-class net.minecraft.world.item.TieredItem
-  tier:Lnet/minecraft/world/item/Tier; => NmsItemFields.tier pure   # 도구 재질(아이템 이름 앞 wooden·stone·iron·golden·diamond·netherite)
+# shimtry class net.minecraft.world.item.TieredItem
+# shimtry   tier:Lnet/minecraft/world/item/Tier; => NmsItemFields.tier pure   # 도구 재질(아이템 이름 앞 wooden·stone·iron·golden·diamond·netherite)
 class net.minecraft.world.item.ArmorItem
-  material:Lnet/minecraft/core/Holder; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
-  type:Lnet/minecraft/world/item/ArmorItem$Type; => NmsItemFields.armorType pure
-ref net.minecraft.world.item.ArmorItem$Type
-  HELMET
-  CHESTPLATE
-  LEGGINGS
-  BOOTS
-  BODY
-ref net.minecraft.world.item.Tier
+# shimtry   material:Lnet/minecraft/core/Holder; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
+# shimtry   type:Lnet/minecraft/world/item/ArmorItem$Type; => NmsItemFields.armorType pure
+# shimtry ref net.minecraft.world.item.ArmorItem$Type
+# shimtry   HELMET
+# shimtry   CHESTPLATE
+# shimtry   LEGGINGS
+# shimtry   BOOTS
+# shimtry   BODY
+# shimtry ref net.minecraft.world.item.Tier
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
 

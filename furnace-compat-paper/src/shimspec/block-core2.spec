@@ -7,7 +7,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   jumpFactor:F => NmsBlockFields.jumpFactor pure
   dynamicShape:Z => NmsBlockFields.dynamicShape pure
   isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure
-  drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
+# shimtry   drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
   soundType:Lnet/minecraft/world/level/block/SoundType; => NmsBlockFields.soundType pure   # 블록 속성의 sound(서버 블록 소리 표 → 바닐라 상수)
   properties:Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; => NmsBlockFields.properties pure   # 블록 속성 묶음(서버 블록 표로 다시 짠 Properties)
   requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsBlockFields.requiredFeatures pure   # 블록 속성의 requiredFeatures
@@ -24,7 +24,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   spawnTerrainParticles:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.spawnTerrainParticles pure
   shapeExceedsCube:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube pure
   isConditionallyFullOpaque:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.isConditionallyFullOpaque pure
-  opacityIfCached:I => org.domi.furnace.compat.nms.NmsBlockStateFields.opacityIfCached pure
+# shimtry   opacityIfCached:I => org.domi.furnace.compat.nms.NmsBlockStateFields.opacityIfCached pure
   emptyCollisionShape:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.emptyCollisionShape pure
 class net.minecraft.world.level.block.state.BlockState
 
@@ -234,7 +234,7 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
   randomTicks
   dynamicShape()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   noLootTable
-  dropsLike
+# shimtry   dropsLike
   ignitedByLava()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   liquid()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   forceSolidOn()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;

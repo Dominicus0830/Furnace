@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -124,7 +124,7 @@ public final class NmsDecorationRegion implements DecorationRegion {
             try {
                 CALL = java.lang.invoke.MethodHandles.publicLookup().findVirtual(Mob.class, "finalizeSpawn", java.lang.invoke.MethodType.methodType(
                         net.minecraft.world.entity.SpawnGroupData.class, net.minecraft.world.level.ServerLevelAccessor.class,
-                        net.minecraft.world.DifficultyInstance.class, MobSpawnType.class, net.minecraft.world.entity.SpawnGroupData.class));
+                        net.minecraft.world.DifficultyInstance.class, EntitySpawnReason.class, net.minecraft.world.entity.SpawnGroupData.class));
             } catch (ReflectiveOperationException e) {
                 throw new ExceptionInInitializerError(e);
             }
@@ -132,7 +132,7 @@ public final class NmsDecorationRegion implements DecorationRegion {
 
         static void run(Mob mob, WorldGenLevel level) {
             try {
-                CALL.invoke(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.COMMAND, null);
+                CALL.invoke(mob, level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.COMMAND, null);
             } catch (RuntimeException | Error e) {
                 throw e;
             } catch (Throwable e) {

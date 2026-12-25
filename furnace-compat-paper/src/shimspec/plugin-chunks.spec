@@ -28,5 +28,5 @@ ref net.minecraft.world.level.gameevent.EuclideanGameEventListenerRegistry
   <init>
 ref net.minecraft.world.level.gameevent.EuclideanGameEventListenerRegistry$OnEmptyAction
   apply
-ref net.minecraft.world.level.chunk.ChunkAccess$TicksToSave
-  <init>
+# shimtry ref net.minecraft.world.level.chunk.ChunkAccess$TicksToSave
+# shimtry   <init>

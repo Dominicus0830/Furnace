@@ -14,7 +14,7 @@ ref net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplat
   blocks()Ljava/util/List;
 ref net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate$StructureEntityInfo
 # 플러그인이 건넨 NMS 레벨을 생성 영역으로 볼 때(NmsDecorationRegion)
-ref net.minecraft.world.entity.MobSpawnType
+ref net.minecraft.world.entity.EntitySpawnReason
   COMMAND
 ref net.minecraft.world.level.levelgen.WorldgenRandom
   <init>

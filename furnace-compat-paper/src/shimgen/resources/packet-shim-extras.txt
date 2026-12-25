@@ -90,16 +90,6 @@ private static java.util.List<net.minecraft.world.item.ItemStack> copyItems(java
 @@ net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 public ClientboundEntityEventPacket(net.minecraft.world.entity.Entity entity, byte eventId) { this(entity.getId(), eventId); }
 
-@@ net.minecraft.network.protocol.game.ClientboundExplodePacket
-public ClientboundExplodePacket(double x, double y, double z, float power, java.util.List<net.minecraft.core.BlockPos> toBlow,
-        net.minecraft.world.phys.Vec3 knockback, net.minecraft.world.level.Explosion.BlockInteraction blockInteraction,
-        net.minecraft.core.particles.ParticleOptions smallExplosionParticles, net.minecraft.core.particles.ParticleOptions largeExplosionParticles,
-        net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> explosionSound) {
-    this(x, y, z, power, new java.util.ArrayList<>(toBlow), knockback == null ? 0.0F : (float) knockback.x,
-            knockback == null ? 0.0F : (float) knockback.y, knockback == null ? 0.0F : (float) knockback.z,
-            smallExplosionParticles, largeExplosionParticles, blockInteraction, explosionSound);
-}
-
 @@ net.minecraft.network.protocol.game.ClientboundGameEventPacket
 // 바닐라처럼 종류 상수는 바깥 패킷 클래스에 있다
 public static final Type NO_RESPAWN_BLOCK_AVAILABLE = new Type(0);
@@ -187,12 +177,6 @@ public ClientboundPlayerLookAtPacket(net.minecraft.commands.arguments.EntityAnch
 
 public net.minecraft.commands.arguments.EntityAnchorArgument.Anchor getFromAnchor() { return fromAnchor; }
 
-@@ net.minecraft.network.protocol.game.ClientboundRecipePacket
-public ClientboundRecipePacket(State state, java.util.Collection<net.minecraft.resources.ResourceLocation> recipes,
-        java.util.Collection<net.minecraft.resources.ResourceLocation> toHighlight, net.minecraft.stats.RecipeBookSettings bookSettings) {
-    this(state, java.util.List.copyOf(recipes), java.util.List.copyOf(toHighlight), bookSettings);
-}
-
 @@ net.minecraft.network.protocol.game.ClientboundRespawnPacket
 public static final byte KEEP_ATTRIBUTES = 1;
 public static final byte KEEP_ENTITY_DATA = 2;
@@ -245,11 +229,6 @@ public boolean isEffectVisible() { return (flags & 2) != 0; }
 public boolean effectShowsIcon() { return (flags & 4) != 0; }
 public boolean shouldBlend() { return (flags & 8) != 0; }
 
-@@ net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket
-public ClientboundUpdateRecipesPacket(java.util.Collection<net.minecraft.world.item.crafting.RecipeHolder<?>> recipes) {
-    this(java.util.List.copyOf(recipes));
-}
-
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 public double getX(double fallback) { return hasPos ? x : fallback; }
 public double getY(double fallback) { return hasPos ? y : fallback; }
@@ -257,20 +236,21 @@ public double getZ(double fallback) { return hasPos ? z : fallback; }
 public float getYRot(float fallback) { return hasRot ? yRot : fallback; }
 public float getXRot(float fallback) { return hasRot ? xRot : fallback; }
 public boolean isOnGround() { return onGround; }
+public boolean horizontalCollision() { return horizontalCollision; }
 public boolean hasPosition() { return hasPos; }
 public boolean hasRotation() { return hasRot; }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$Pos
-public Pos(double x, double y, double z, boolean onGround) { super(x, y, z, 0.0F, 0.0F, onGround, true, false); }
+public Pos(double x, double y, double z, boolean onGround, boolean horizontalCollision) { super(x, y, z, 0.0F, 0.0F, onGround, horizontalCollision, true, false); }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$PosRot
-public PosRot(double x, double y, double z, float yRot, float xRot, boolean onGround) { super(x, y, z, yRot, xRot, onGround, true, true); }
+public PosRot(double x, double y, double z, float yRot, float xRot, boolean onGround, boolean horizontalCollision) { super(x, y, z, yRot, xRot, onGround, horizontalCollision, true, true); }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$Rot
-public Rot(float yRot, float xRot, boolean onGround) { super(0.0, 0.0, 0.0, yRot, xRot, onGround, false, true); }
+public Rot(float yRot, float xRot, boolean onGround, boolean horizontalCollision) { super(0.0, 0.0, 0.0, yRot, xRot, onGround, horizontalCollision, false, true); }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$StatusOnly
-public StatusOnly(boolean onGround) { super(0.0, 0.0, 0.0, 0.0F, 0.0F, onGround, false, false); }
+public StatusOnly(boolean onGround, boolean horizontalCollision) { super(0.0, 0.0, 0.0, 0.0F, 0.0F, onGround, horizontalCollision, false, false); }
 
 @@ net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket
 public ServerboundMoveVehiclePacket(net.minecraft.world.entity.Entity entity) {

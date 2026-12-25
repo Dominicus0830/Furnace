@@ -46,7 +46,7 @@ class net.minecraft.world.entity.monster.Illusioner  owner=org.domi.furnace.comp
   clientSideIllusionTicks:I => client
   clientSideIllusionOffsets => client = org.domi.furnace.compat.nms.NmsMobGoalFields.illusionOffsets()
 class net.minecraft.world.entity.animal.axolotl.Axolotl  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  modelRotationValues => client = new java.util.HashMap<>()
+# shimtry   modelRotationValues => client = new java.util.HashMap<>()
 class net.minecraft.world.entity.npc.WanderingTrader  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   wanderTarget => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderWanderTarget read=owner write
   canDrinkMilk => org.domi.furnace.compat.nms.NmsEntityServerFields.wanderingTraderCanDrinkMilk read=owner write

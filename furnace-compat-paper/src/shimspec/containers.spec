@@ -24,21 +24,21 @@ class net.minecraft.world.Container
 class net.minecraft.world.inventory.RecipeBookMenu
   getRecipeBookType
   fillCraftSlotsStackedContents
-  clearCraftingContent
-  getResultSlotIndex
-  getGridWidth
-  getGridHeight
-  getSize
-  shouldMoveToInventory
+# shimtry   clearCraftingContent
+# shimtry   getResultSlotIndex
+# shimtry   getGridWidth
+# shimtry   getGridHeight
+# shimtry   getSize
+# shimtry   shouldMoveToInventory
 # 위 메서드의 서술자에 나오는 형식(선언만)
 ref net.minecraft.world.item.crafting.CustomRecipe
 ref net.minecraft.world.entity.player.StackedContents
   <init>()V
-  accountStack(Lnet/minecraft/world/item/ItemStack;I)V
-  accountStack(Lnet/minecraft/world/item/ItemStack;)V
-  accountSimpleStack
-  contents
-  getStackingIndex
+# shimtry   accountStack(Lnet/minecraft/world/item/ItemStack;I)V
+# shimtry   accountStack(Lnet/minecraft/world/item/ItemStack;)V
+# shimtry   accountSimpleStack
+# shimtry   contents
+# shimtry   getStackingIndex
   take
   put
 class net.minecraft.world.inventory.RecipeBookType
@@ -82,7 +82,7 @@ class net.minecraft.world.inventory.ContainerListener
   slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> @hand pure
   dataChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V
 class net.minecraft.world.inventory.StackedContentsCompatible
-  fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
+# shimtry   fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
 ref net.minecraft.world.CompoundContainer
 ref net.minecraft.world.item.component.ItemAttributeModifiers
 # 제작대 창의 자리(12-23): 플러그인이 만든 창은 생성자 값, 서버 창 보기는 창이 매인 블록 자리

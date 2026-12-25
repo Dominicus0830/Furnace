@@ -5,10 +5,10 @@ ref ca.spottedleaf.moonrise.common.list.ReferenceList
   size
   contains
   iterator
-ref ca.spottedleaf.moonrise.common.list.IBlockDataList
-  <init>()V
-  add(ILnet/minecraft/world/level/block/state/BlockState;)J
-  size()I
+# shimtry ref ca.spottedleaf.moonrise.common.list.IBlockDataList
+# shimtry   <init>()V
+# shimtry   add(ILnet/minecraft/world/level/block/state/BlockState;)J
+# shimtry   size()I
 ref ca.spottedleaf.moonrise.common.misc.NearbyPlayers
   <init>(Lnet/minecraft/server/level/ServerLevel;)V
   addPlayer

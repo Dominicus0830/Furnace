@@ -26,8 +26,8 @@ public final class NmsDataDrivenRegistries {
     static final Map<String, String> VALUE_CLASSES = Map.ofEntries(
             Map.entry("minecraft:chat_type", "net.minecraft.network.chat.ChatType"),
             Map.entry("minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern"),
-            Map.entry("minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial"),
-            Map.entry("minecraft:trim_pattern", "net.minecraft.world.item.armortrim.TrimPattern"),
+            Map.entry("minecraft:trim_material", "net.minecraft.world.item.equipment.trim.TrimMaterial"),
+            Map.entry("minecraft:trim_pattern", "net.minecraft.world.item.equipment.trim.TrimPattern"),
             Map.entry("minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong"),
             Map.entry("minecraft:worldgen/structure_set", "net.minecraft.world.level.levelgen.structure.StructureSet"),
             Map.entry("minecraft:worldgen/template_pool", "net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool"),

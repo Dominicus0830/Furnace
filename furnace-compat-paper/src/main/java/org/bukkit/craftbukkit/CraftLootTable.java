@@ -18,7 +18,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootContext;
 import org.bukkit.loot.LootTable;
 import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.domi.furnace.compat.nms.NmsChunks;
@@ -119,7 +119,7 @@ public class CraftLootTable implements LootTable {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private void setMaybe(LootParams.Builder builder, LootContextParam param, Object value) {
+    private void setMaybe(LootParams.Builder builder, ContextKey param, Object value) {
         if (getHandle().getParamSet().getRequired().contains(param) || getHandle().getParamSet().getAllowed().contains(param)) {
             builder.withParameter(param, value);
         }
