@@ -26,7 +26,7 @@ class DimensionArrivalTest {
     private static LevelServices.DimensionTravel into(DimensionTestLevel source, DimensionTestLevel target) {
         return new LevelServices.DimensionTravel() {
             @Override public boolean isLevelEnabled(String dimension) { return true; }
-            @Override public void travel(PortalTravel plan, BiConsumer<ChunkLevel, DimensionTransition> arrive) { arrive.accept(target, plan.complete().apply(target)); }
+            @Override public void travel(PortalTravel plan, BiConsumer<ChunkLevel, TeleportTransition> arrive) { arrive.accept(target, plan.complete().apply(target)); }
             @Override public void runAtSource(int blockX, int blockZ, Consumer<ChunkLevel> task) { task.accept(source); }
         };
     }
@@ -57,7 +57,7 @@ class DimensionArrivalTest {
             if (crossed) {
                 PrimedTnt old = new PrimedTnt(l[0], l[0].nextEntityId(), 4.5, -60.0, 0.5, null);
                 l[0].addFreshEntity(old);
-                assertTrue(old.changeDimensionTo(EndPortalBlock.THE_END, 4.5, -59.0, 4.5, 0.0F, 0, 0, 0, null));
+                assertTrue(old.changeDimensionTo(EndPortalBlock.THE_END, 4.5, -59.0, 4.5, 0.0F, 0.0F, 0, 0, 0, null));
                 assertTrue(old.isRemoved());
                 tnt = only(end, PrimedTnt.class);
             } else {
@@ -74,14 +74,14 @@ class DimensionArrivalTest {
         }
     }
 
-    /** 명령 텔레포트(바닐라 teleportTo → restoreFrom)는 usedPortal 을 켜지 않는다. */
+    /** 명령 텔레포트도 1.21.3 부터 teleport(전이)를 거쳐 usedPortal 을 켠다. */
     @Test
-    void commandTeleportDoesNotMarkTnt() {
+    void commandTeleportMarksTntToo() {
         var l = levels();
         PrimedTnt old = new PrimedTnt(l[0], l[0].nextEntityId(), 4.5, -60.0, 0.5, null);
         l[0].addFreshEntity(old);
         assertTrue(old.teleportToDimension(EndPortalBlock.THE_END, 4.5, -59.0, 4.5, 0.0F, 0.0F, null));
-        assertTrue(only(l[1], PrimedTnt.class).plainBlockExplosion());
+        assertFalse(only(l[1], PrimedTnt.class).plainBlockExplosion());
     }
 
     private static ItemStack stone(int count) {
@@ -96,7 +96,7 @@ class DimensionArrivalTest {
         end.addFreshEntity(there);
         ItemEntity here = new ItemEntity(l[0], l[0].nextEntityId(), 0.5, -60.0, 0.5, stone(7), 0, 0, 0);
         l[0].addFreshEntity(here);
-        assertTrue(here.changeDimensionTo(EndPortalBlock.THE_END, 4.6, -60.0, 4.5, 0.0F, 0, 0, 0, null));
+        assertTrue(here.changeDimensionTo(EndPortalBlock.THE_END, 4.6, -60.0, 4.5, 0.0F, 0.0F, 0, 0, 0, null));
         assertEquals(12, only(end, ItemEntity.class).getItem().count(), "틱 없이 곧바로 합쳐졌다");
     }
 }

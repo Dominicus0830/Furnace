@@ -125,7 +125,7 @@ public interface LevelServices {
          * 목적 차원이 없거나 목적지가 없으면 arrive(null, null) — 부르는 쪽이 되돌린다. 어느 스레드에서 불러도 된다.
          */
         void travel(org.domi.furnace.server.entity.PortalTravel plan,
-                    java.util.function.BiConsumer<ChunkLevel, org.domi.furnace.server.entity.DimensionTransition> arrive);
+                    java.util.function.BiConsumer<ChunkLevel, org.domi.furnace.server.entity.TeleportTransition> arrive);
 
         /** 원천 레벨 스레드에서: 되돌릴 때 그 칸 주인 region 에서 task(그 레벨). */
         void runAtSource(int blockX, int blockZ, java.util.function.Consumer<ChunkLevel> task);
@@ -150,7 +150,7 @@ public interface LevelServices {
          * 목적 레벨 스레드에서: 뗀 승객 플레이어를 탈것과 같은 목적지 t 로 보내고(다른 차원이면 ServerPlayer.changeDimension, 같은 레벨이면
          * connection.teleport), 목적 region 에 편입되면 vehicle 에 startRiding(vehicle, true) 로 다시 태운다. vehicle 이 null 이면 태우지 않는다.
          */
-        default void arrivePassenger(Player p, ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t,
+        default void arrivePassenger(Player p, ChunkLevel target, org.domi.furnace.server.entity.TeleportTransition t,
                                      org.domi.furnace.server.entity.Entity vehicle) {}
 
         /** 원천 레벨 스레드에서: 목적지가 없어 되돌릴 때 뗀 승객 플레이어를 제자리 region 에 되돌리고 vehicle(되살린 탈것)에 다시 태운다. */

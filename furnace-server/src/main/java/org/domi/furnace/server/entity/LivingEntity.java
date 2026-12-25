@@ -165,6 +165,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 바닐라 `entity instanceof LivingEntity` 자리(돌 압력판·밭 밟기·가루눈 끼임·침대·슬라임 튕김): 모든 생물은 참. */
     @Override public final boolean isLiving() { return true; }
 
+    @Override
     public void setYHeadRot(float v) { if (Float.isFinite(v)) yHeadRot = v; }
 
     public float yBodyRot() { return yBodyRot; }
@@ -2468,9 +2469,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         return false;
     }
-
-    /** Entity.teleportTo(x, y, z): 방향은 그대로 위치만 옮긴다. */
-    public void teleportTo(double nx, double ny, double nz) { moveTo(nx, ny, nz, yRot(), xRot()); }
 
     /** LivingEntity.randomTeleport(x, y, z, particleEffects): 발밑이 단단한 곳까지 내려가 몸이 들어가는지 보고 옮긴다. 실패하면 제자리. */
     public boolean randomTeleport(double nx, double ny, double nz, boolean particleEffects) {

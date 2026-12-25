@@ -3622,9 +3622,33 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         return t;
     }
 
+    /** ServerPlayer.teleportTo(x, y, z): 자리만 절대값이고 회전·속도는 클라이언트 것에 0 을 더한다(시선과 움직임이 끊기지 않는다). */
     private void teleportTo0(double x, double y, double z) {
+        sendTeleport(new TeleportTransition(null, x, y, z, 0.0F, 0.0F, Relative.DELTA | Relative.ROTATION));
+    }
+
+    /** PositionMoveRotation.of(this): 속도는 getKnownMovement(클라이언트가 알려 준 움직임). */
+    public PositionMoveRotation positionMoveRotation() {
+        double[] m = knownMovement();
+        return new PositionMoveRotation(x(), y(), z(), m[0], m[1], m[2], yaw(), pitch());
+    }
+
+    /** ServerGamePacketListenerImpl.teleport(값, 상대 축): 상대 축이 섞인 보정 텔레포트 — 수락 위치는 지금 값에 더해 정하고 패킷에는 값 그대로 보낸다. */
+    public void sendTeleport(TeleportTransition c) {
         var t = teleporter;
-        if (t != null) t.accept(new double[] {x, y, z});
+        if (t == null) return;
+        PositionMoveRotation to = c.absoluteFrom(positionMoveRotation());
+        t.accept(new double[] {to.x(), to.y(), to.z(), to.yRot(), to.xRot(), c.x(), c.y(), c.z(), c.yRot(), c.xRot(), c.relatives(), c.vx(), c.vy(), c.vz()});
+    }
+
+    /**
+     * 탄 채로 탈것과 함께 같은 레벨 안을 순간이동한다(바닐라 ServerPlayer.teleport(전이) 의 asPassenger). 탈것이 곧 새 자리로 가므로 서버 자리도 바로 맞춘다.
+     * 소유 region 스레드에서 부른다.
+     */
+    void teleportAsPassenger(TeleportTransition c) {
+        PositionMoveRotation to = c.absoluteFrom(positionMoveRotation());
+        sendTeleport(c);
+        applyMove(to.x(), to.y(), to.z(), to.yRot(), to.xRot(), onGround());
     }
 
     /**
@@ -3776,7 +3800,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         boolean rx = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0, ry = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0,
                 rz = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0, ryaw = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0,
                 rpitch = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0;
-        // 11칸: 수락 위치(x,y,z,yaw,pitch) · 보낼 값(x,y,z,yaw,pitch) · RelativeMovement 비트(X=1 Y=2 Z=4 Y_ROT=8 X_ROT=16)
+        // 11칸: 수락 위치(x,y,z,yaw,pitch) · 보낼 값(x,y,z,yaw,pitch) · Relative 비트(그 뒤 세 칸은 속도, 없으면 0)
         t.accept(new double[] {
                 rx ? x() + x : x, ry ? y() + y : y, rz ? z() + z : z, ryaw ? yaw() + yaw : yaw, rpitch ? pitch() + pitch : pitch,
                 x, y, z, yaw, pitch, rel >> 3});
@@ -3915,7 +3939,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 목적 region 스레드에서: 플러그인 다른 월드 텔레포트의 도착을 연결에 넘긴다(연결이 없으면 거짓). {@link #changeDimension} 과 같은 넘기기판을
      * 쓰되 연결은 바닐라 changeDimension 이 아니라 Paper PlayerList.respawn(위치) 순서로 보낸다. done 은 편입한 뒤 참.
      */
-    public boolean changeWorldForPlugin(org.domi.furnace.server.world.World target, DimensionTransition t, java.util.function.Consumer<Boolean> done) {
+    public boolean changeWorldForPlugin(org.domi.furnace.server.world.World target, TeleportTransition t, java.util.function.Consumer<Boolean> done) {
         var c = dimensionChanger;
         if (c == null) return false;
         ArrivalHandoff h = new ArrivalHandoff();
@@ -4060,27 +4084,26 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 보정 텔레포트(correctTo — 이동 대기열을 비우고 위치를 보낸다)를 보내고, 연결 스레드가 그것을 처리한 뒤에 then 을 연결 스레드에서 한다
      * (같은 실행기라 앞서 넣은 텔레포트가 먼저 끝난다). 연결이 없으면 아무것도 하지 않고 거짓.
      */
-    public boolean correctToThen(double x, double y, double z, float yaw, float pitch, Runnable then) {
-        var t = teleporter;
+    public boolean teleportThen(TeleportTransition t, Runnable then) {
         var c = connectionTasks;
-        if (t == null || c == null) return false;
-        t.accept(new double[] {x, y, z, yaw, pitch});
+        if (teleporter == null || c == null) return false;
+        sendTeleport(t);
         c.accept(then);
         return true;
     }
 
     /** 차원 이동 도착(목적 월드, 목적지, 그때의 포털 대기) — 연결이 패킷을 보내고 목적 region 에 넣는다. */
     public interface DimensionChanger {
-        void change(org.domi.furnace.server.world.World target, DimensionTransition t, int portalCooldown);
+        void change(org.domi.furnace.server.world.World target, TeleportTransition t, int portalCooldown);
 
         /** 편입 넘기기판: 연결은 패킷을 다 보낸 뒤 handoff.sent 로 편입을 맡긴다. 기본은 넘기기 없이(시험용 기록기). */
-        default void change(org.domi.furnace.server.world.World target, DimensionTransition t, int portalCooldown, ArrivalHandoff handoff) {
+        default void change(org.domi.furnace.server.world.World target, TeleportTransition t, int portalCooldown, ArrivalHandoff handoff) {
             handoff.detach();
             change(target, t, portalCooldown);
         }
 
         /** 플러그인 다른 월드 텔레포트 도착(Paper PlayerList.respawn(위치) 순서). 기본은 차원 이동과 같게(시험용 기록기). */
-        default void changeForPlugin(org.domi.furnace.server.world.World target, DimensionTransition t, ArrivalHandoff handoff,
+        default void changeForPlugin(org.domi.furnace.server.world.World target, TeleportTransition t, ArrivalHandoff handoff,
                                      java.util.function.Consumer<Boolean> done) {
             change(target, t, 0, handoff);
             done.accept(true);
@@ -4098,7 +4121,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 목적 region 스레드에서: 연결 스레드로 넘긴다(연결이 없으면 거짓). 연결이 리스폰 패킷들을 보내는 동안 잠깐(ARRIVAL_WAIT_NANOS) 기다렸다가
      * 이 스레드가 그 칸 주인 region 이고 틱 사이면 그 자리에서 편입한다 — 바닐라처럼 넘어간 그 틱에 새 차원에 있다(M10). 아니면 연결이 편입 작업을 보낸다.
      */
-    public boolean changeDimension(org.domi.furnace.server.world.World target, DimensionTransition t, int portalCooldown) {
+    public boolean changeDimension(org.domi.furnace.server.world.World target, TeleportTransition t, int portalCooldown) {
         var c = dimensionChanger;
         if (c == null) return false;
         ArrivalHandoff h = new ArrivalHandoff();

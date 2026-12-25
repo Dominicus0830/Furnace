@@ -9,7 +9,7 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.types.BedBlock;
 import org.domi.furnace.server.block.types.RespawnAnchorBlock;
-import org.domi.furnace.server.entity.DimensionTransition;
+import org.domi.furnace.server.entity.TeleportTransition;
 import org.domi.furnace.server.entity.DismountHelper;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PortalTravel;
@@ -34,8 +34,8 @@ public final class RespawnFinder {
      * 첫 단계의 결과. transition 이 있으면 그 차원 그 자리(level 은 그 차원 region 레벨). 없으면 오버월드 월드 스폰으로 가고,
      * missing 이면 리스폰 블록이 없다는 알림(리스폰 지점은 이어받지 않는다). depleteSoundSeed 는 리스폰 자리 칸이 정박기면 그 소리 씨앗.
      */
-    public record Outcome(World world, DimensionTransition transition, boolean missing, Long depleteSoundSeed, int kind) {
-        public Outcome(World world, DimensionTransition transition, boolean missing, Long depleteSoundSeed) {
+    public record Outcome(World world, TeleportTransition transition, boolean missing, Long depleteSoundSeed, int kind) {
+        public Outcome(World world, TeleportTransition transition, boolean missing, Long depleteSoundSeed) {
             this(world, transition, missing, depleteSoundSeed, KIND_FORCED);
         }
     }
@@ -81,7 +81,7 @@ public final class RespawnFinder {
                     "minecraft:respawn_anchor")) {
                 seed[0] = level.random().nextLong();
             }
-            return new DimensionTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, s.yaw(), 0.0F);
+            return new TeleportTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, s.yaw(), 0.0F);
         }), here, (level, t) -> done.accept(t == null ? new Outcome(null, null, true, null) : new Outcome(target, t, false, seed[0], kind[0])));
     }
 
@@ -89,7 +89,7 @@ public final class RespawnFinder {
     public static final int MAX_SPAWN_PRELOAD = 32;
 
     /**
-     * 월드 스폰의 설 자리: ServerPlayer.adjustSpawnLocation(오버월드, 공유 스폰).getBottomCenter(), 회전 0(바닐라 생성자·DimensionTransition 모두 0).
+     * 월드 스폰의 설 자리: ServerPlayer.adjustSpawnLocation(오버월드, 공유 스폰).getBottomCenter(), 회전 0(바닐라 생성자·TeleportTransition 모두 0).
      * 오버월드 region 스레드에서 계산하고 done(자리)는 아무 스레드에서나. 못 정하면 공유 스폰 그대로.
      * self·(selfX, selfZ) 는 adjustSpawnLocation 을 부르는 플레이어의 그때 충돌 문맥과 위치 — 처음 들어오면 생성자가 놓은 공유 스폰
      * (x+0.5, y+1, z+0.5) 의 갓 만든 플레이어, 리스폰이면 죽은 플레이어(스냅샷). 블록 충돌 문맥과 보더 충돌 판정에 쓴다.
@@ -109,7 +109,7 @@ public final class RespawnFinder {
             Pos p = org.domi.furnace.server.block.SpawnLocation.adjust(level, new Pos(spawn.x(), spawn.y(), spawn.z()), spawnRadius, worldAdventure, self, selfX, selfZ);
             Spot s = new Spot(p.x() + 0.5, p.y(), p.z() + 0.5, 0.0F);
             out[0] = s;
-            return new DimensionTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, 0.0F, 0.0F);
+            return new TeleportTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, 0.0F, 0.0F);
         }), here, (level, t) -> done.accept(out[0] != null ? out[0] : fallback));
     }
 
@@ -129,7 +129,7 @@ public final class RespawnFinder {
 
     /** {@link #travel} 의 도착: 목적 레벨과 목적지(못 정하면 둘 다 null), 월드 스폰인가, 자리 종류({@code KIND_*}). */
     @FunctionalInterface
-    public interface Arrival { void at(ChunkLevel level, DimensionTransition t, boolean worldSpawn, int kind); }
+    public interface Arrival { void at(ChunkLevel level, TeleportTransition t, boolean worldSpawn, int kind); }
 
     /** find 뒤 월드 스폰까지 이어 목적지를 정한다(엔드 귀환): arrive 를 목적 region 스레드에서. */
     public static void travel(World src, Player p, boolean keepAllPlayerData, Arrival arrive) {
@@ -146,7 +146,7 @@ public final class RespawnFinder {
             boolean adventure = over.levelServices().worldAdventure();
             over.completeTravel(new PortalTravel(over.dimension(), spawn.x(), spawn.z(), 0, Math.min(Math.max(0, radius), MAX_SPAWN_PRELOAD), level -> {
                 Pos at = org.domi.furnace.server.block.SpawnLocation.adjust(level, new Pos(spawn.x(), spawn.y(), spawn.z()), radius, adventure, self, selfX, selfZ);
-                return new DimensionTransition(level, at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0, 0, 0.0F, 0.0F, false, null, o.missing());
+                return new TeleportTransition(level, at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0, 0, 0.0F, 0.0F, false, null, o.missing());
             }), (level, t) -> arrive.at(level, t, true, KIND_FORCED));
         });
     }
