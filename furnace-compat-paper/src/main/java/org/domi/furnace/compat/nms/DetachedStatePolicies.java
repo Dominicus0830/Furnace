@@ -83,13 +83,13 @@ final class DetachedStatePolicies {
         put(out, "VehicleState", Policy.READ, """
                 boatDropItem boatMaxSpeed boatOccupiedDeceleration boatStatus boatType boatUnoccupiedDeceleration boatWorkOnLand lootLastFill
                 lootLastLooted lootNextRefill lootSeed lootTable minecartCommand minecartCommandName minecartDamage minecartDerailedMod
-                minecartDisplayBlock minecartDisplayOffset minecartFlyingMod minecartFrictionState minecartFuel minecartFuse minecartHopperEnabled minecartItem
-                minecartLastOutput minecartMaxSpeed minecartPrimed minecartPush minecartSlowWhenEmpty minecartSpawnedType minecartSpawnerActivated
+                minecartDisplayBlock minecartDisplayOffset minecartFlyingMod minecartFrictionState minecartFuel minecartFuse minecartHopperEnabled minecartIncendiary minecartItem
+                minecartLastOutput minecartMaxSpeed minecartPrimed minecartPush minecartSlowWhenEmpty minecartSpawnedType minecartSpawnerActivated minecartYield
                 minecartSpawnerInt minecartSpawnerNbt minecartSuccessCount""");
         put(out, "VehicleState", Policy.WRITE, """
                 primeMinecart resetMinecartSpawnerTimer setBoatMaxSpeed setBoatOccupiedDeceleration setBoatType setBoatUnoccupiedDeceleration
                 setBoatWorkOnLand setLootLooted setLootNextRefill setLootSeed setLootTable setMinecartCommand setMinecartCommandName setMinecartDamage
-                setMinecartDerailedMod setMinecartDisplayBlock setMinecartDisplayOffset setMinecartFlyingMod setMinecartFrictionState setMinecartFuel setMinecartFuse
+                setMinecartDerailedMod setMinecartDisplayBlock setMinecartDisplayOffset setMinecartFlyingMod setMinecartFrictionState setMinecartFuel setMinecartFuse setMinecartIncendiary setMinecartYield
                 setMinecartHopperEnabled setMinecartLastOutput setMinecartMaxSpeed setMinecartPush setMinecartSlowWhenEmpty setMinecartSpawnedEntity
                 setMinecartSpawnedType setMinecartSpawnerInt setMinecartSpawnerNbt setMinecartSuccessCount""");
         put(out, "VehicleState", Policy.WORLD, """
