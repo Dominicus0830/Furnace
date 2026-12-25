@@ -139,6 +139,14 @@ public final class ServerLibraries {
             new Group("commons-codec", "Apache Commons Codec (shipped by Paper)", List.of(
                     new Artifact("commons-codec:commons-codec:1.16.0", "56595fb20b0b85bc91d0d503dad50bb7f1b9afc0eed5dffa6cbb25929000484d", C)),
                     List.of("org/apache/commons/codec/"), List.of()),
+            // 바닐라가 서버 정보(기계 사양)를 볼 때 쓰는 OSHI 와 그 의존 JNA. 사양을 보여 주는 플러그인이 그대로 쓴다(AxGraves 2026-12-25 실측)
+            new Group("jna", "Java Native Access (shipped by Paper)", List.of(
+                    new Artifact("net.java.dev.jna:jna:5.14.0", "34ed1e1f27fa896bca50dbc4e99cf3732967cec387a7a0d5e3486c09673fe8c6", C),
+                    new Artifact("net.java.dev.jna:jna-platform:5.14.0", "ae4caceb3840730c2537f9b7fb55a01baba580286b4122951488bcee558c2449", C)),
+                    List.of("com/sun/jna/"), List.of()),
+            new Group("oshi", "OSHI (system information, shipped by Paper)", List.of(
+                    new Artifact("com.github.oshi:oshi-core:6.4.10", "fef001a7a13515c273f30915915580782afbc45273cc07aa15994e51563ef310", C)),
+                    List.of("oshi/hardware/", "oshi/software/", "oshi/util/"), List.of("jna")),
             // Paper 1.21.1 이 서버 jar 에 싣는 maven-artifact(버전 비교 ComparableVersion 등, Paper 라이브러리 로더가 쓴다)와 그 의존 plexus-utils.
             // FancyHolograms·FancyNpcs 가 업데이트 확인에 그대로 쓴다(2026-12-21 실측)
             // Paper 1.21.1 이 서버 jar 에 싣는 lz4-java(net.jpountz — XXHashFactory·LZ4Factory). 자기 해시·압축에 쓰는 플러그인이 그대로 쓴다(ItemsAdder 2026-12-21 실측)

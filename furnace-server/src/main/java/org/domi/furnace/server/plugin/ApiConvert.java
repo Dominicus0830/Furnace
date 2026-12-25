@@ -50,7 +50,8 @@ public final class ApiConvert {
     }
 
     private static ItemStack withComponents(int id, org.domi.furnace.api.item.ItemStack a) {
-        return new ItemStack(id, a.amount(), ComponentPatch.fromApi(a.components(), a.removedComponents()));
+        // 바닐라 applyComponents: 종류 기본값과 같은 값은 패치에 남지 않는다 — 남으면 바닐라가 만든 같은 아이템과 겹쳐지지 않는다
+        return new ItemStack(id, a.amount(), ComponentPatch.fromApi(a.components(), a.removedComponents()).normalizedFor(a.type()));
     }
 
     // ------------------------------------------------------------------ 블록

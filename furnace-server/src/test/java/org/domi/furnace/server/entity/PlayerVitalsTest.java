@@ -230,6 +230,32 @@ class PlayerVitalsTest {
         assertEquals(5.0f, v.exhaustion(), 1e-5, "회복한 만큼 소모 5");
     }
 
+    /** 바닐라는 질식 피해(baseTick)를 허기 회복보다 먼저 준다: 회복 전 9틱 동안 19, 회복한 틱에 20, 다음 틱에 다시 19. */
+    @Test
+    void suffocationDamageComesBeforeFoodRegeneration() {
+        for (int i = 0; i < 60; i++) v.tick(DRY);   // 스폰 무적 해제
+        PlayerVitals.Surroundings inWall = new PlayerVitals.Surroundings(true, false, false, false, null, false, -64, true, false, true);
+        List<Float> seen = new ArrayList<>();
+        for (int i = 0; i < 21; i++) {
+            v.tick(inWall);
+            seen.add(v.health());
+        }
+        assertEquals(19.0f, seen.get(0));
+        assertEquals(19.0f, seen.get(8));
+        assertEquals(19.0f + 5.0f / 6.0f, seen.get(9), 1e-5, "맞은 틱부터 10틱째에 회복(포화 5)이 보인다");
+        assertEquals(18.0f + 5.0f / 6.0f, seen.get(10), 1e-5, "그다음 틱에 다시 질식 1");
+    }
+
+    /** 평화로움 회복(20틱마다 1)도 같은 틱의 질식 피해 뒤에 온다. */
+    @Test
+    void peacefulRegenerationComesAfterSuffocationDamage() {
+        env.difficulty = Difficulty.PEACEFUL;
+        env.rules.put("naturalRegeneration", true);
+        for (int i = 0; i < 79; i++) v.tick(DRY);
+        v.tick(new PlayerVitals.Surroundings(true, false, false, false, null, false, -64, true, false, true));   // tickCount 80
+        assertEquals(20.0f, v.health(), "19 로 깎인 뒤 같은 틱에 1 회복");
+    }
+
     @Test
     void sprintingAndJumpingExhaust() {
         v.onMove(10, 0, 0, true, true, true, false, false, false, null, "minecraft:stone", false);
