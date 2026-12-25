@@ -95,7 +95,7 @@ class NmsAxiomTicksAndWireTest {
         comps.put("minecraft:custom_name", "'\"Hi\"'");
         Object[][] cases = {
             {ItemStack.EMPTY, "00"},
-            {stack("minecraft:diamond", 3, Map.of(), Set.of()), "03a5060000"},
+            {stack("minecraft:diamond", 3, Map.of(), Set.of()), "03bb060000"},
             {stack("minecraft:stick", 300, Map.of(), Set.of()), "ac02d0060000"},
             // Paper 는 컴포넌트를 넣은 순서(01 max_stack_size, 03 damage, 05 custom_name)로 쓴다: 01c60603010110030505080002486908.
             // Furnace 는 이름 순서(custom_name, damage, max_stack_size)다 — 같은 아이템으로 읽힌다(아래에서 Paper 바이트를 읽어 확인, user-todo 5e-3c-2 ①)
@@ -178,7 +178,7 @@ class NmsAxiomTicksAndWireTest {
             level.setBlock(p, Blocks.WATER.defaultBlockState(), 2 | 16);
         });
         // 빈 유체는 아무것도 하지 않는다
-        run(p, () -> Fluids.EMPTY.defaultFluidState().tick(level, p.east(), at(p.east())));
+        run(p, () -> Fluids.EMPTY.defaultFluidState().tick(level, p.east(), level.getBlockState(p.east())));
         assertSame(Blocks.AIR, at(p.east()).getBlock());
         run(p, () -> Fluids.WATER.defaultFluidState().tick(level, p, level.getBlockState(p)));
         for (BlockPos n : List.of(p.east(), p.west(), p.north(), p.south())) {

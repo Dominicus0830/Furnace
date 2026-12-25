@@ -912,6 +912,16 @@ public final class NmsEntityFields {
         });
     }
 
+    /** 배가 부서질 때 떨어뜨릴 아이템(서버 배의 아이템 이름). */
+    public static java.util.function.Supplier<net.minecraft.world.item.Item> boatDropItem(net.minecraft.world.entity.vehicle.AbstractBoat self) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.ResourceLocation.parse((String) named(self, "Boat#dropItem")));
+        return () -> item;
+    }
+
+    public static void boatDropItem(net.minecraft.world.entity.vehicle.AbstractBoat self, java.util.function.Supplier<net.minecraft.world.item.Item> value) {
+        setNamed(self, "Boat#dropItem", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(value.get()).toString());
+    }
+
     /** 배의 두 노가 돌아간 각도(서버 배열). */
     public static float[] boatPaddlePositions(net.minecraft.world.entity.vehicle.AbstractBoat self) { return (float[]) self.furnaceArrayField("Boat#paddlePositions", "Boat#paddlePositions"); }
 

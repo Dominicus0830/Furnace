@@ -192,7 +192,7 @@ class NmsRegistryAccessTest {
         Set<String> pf = dataIds("placed_feature");
         Set<String> gotPf = access.lookupOrThrow(Registries.PLACED_FEATURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(pf, gotPf);
-        assertEquals(233, gotPf.size());
+        assertEquals(235, gotPf.size());
         Structure village = access.lookupOrThrow(Registries.STRUCTURE).getValue(ResourceLocation.withDefaultNamespace("village_plains"));
         assertEquals(TYPE.matcher(json("structure", "minecraft:village_plains")).results().findFirst().orElseThrow().group(1), ((net.minecraft.world.level.levelgen.structure.FurnaceStructure) village).furnaceTypeId());
     }

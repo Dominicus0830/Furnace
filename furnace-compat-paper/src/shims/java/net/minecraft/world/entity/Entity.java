@@ -1112,7 +1112,7 @@ class Entity {
      * 아닌 엔티티에서 바닐라도 상대 표시는 쓰지 않는다. 다른 레벨이면 승객을 내리고 그 레벨에 같은 종류를 새로 만들어 저장 데이터를 옮긴다(이벤트 없음).
      * 닿는 것은 목적지 region 이 받을 때라 참은 "떠났다"는 뜻이고, 이 객체는 Paper 와 달리 그대로 건너간 엔티티를 가리킨다.
      */
-    public boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z, java.util.Set<Relative> relative,
+    public final boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z, java.util.Set<Relative> relative,
                               float yRot, float xRot, boolean resetCamera) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#teleportTo");
         if (detached == null && !java.util.Objects.equals(level.getWorld().furnaceHandle(), furnaceWorld())) {

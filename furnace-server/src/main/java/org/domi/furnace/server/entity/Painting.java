@@ -2,6 +2,7 @@
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
+import org.domi.furnace.api.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -22,16 +23,29 @@ public class Painting extends HangingEntity {
     private static final class Variants {
         static final TagSet TAGS = TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt");
         static final java.util.Map<String, int[]> SIZES = new java.util.HashMap<>();
+        /** 바닐라 정의(제목·작가 포함). */
+        static final java.util.Map<String, org.domi.furnace.api.registry.PaintingVariant> VANILLA = new java.util.HashMap<>();
 
         static {
             try (var in = org.domi.furnace.server.data.BuiltinResources.stream("entities/painting_variants-" + GameVersion.RESOURCE_TAG + ".txt")) {
                 for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                     String[] p = line.trim().split(" ");
-                    if (p.length == 3) SIZES.put("minecraft:" + p[0], new int[] {Integer.parseInt(p[1]), Integer.parseInt(p[2])});
+                    if (p.length < 3) continue;
+                    String id = "minecraft:" + p[0];
+                    int w = Integer.parseInt(p[1]), h = Integer.parseInt(p[2]);
+                    SIZES.put(id, new int[] {w, h});
+                    VANILLA.put(id, new org.domi.furnace.api.registry.PaintingVariant(w, h, id, p.length > 3 ? tableText(p[3]) : null, p.length > 4 ? tableText(p[4]) : null));
                 }
             } catch (java.io.IOException e) {
                 throw new IllegalStateException(e);
             }
+        }
+
+        /** 표의 "색:번역 키"("-" 는 없음). */
+        private static Text tableText(String s) {
+            if (s.equals("-")) return null;
+            int c = s.indexOf(':');
+            return Text.translatable(s.substring(c + 1)).color(org.domi.furnace.api.text.NamedTextColor.byName(s.substring(0, c)));
         }
     }
 
@@ -114,10 +128,13 @@ public class Painting extends HangingEntity {
         if (def != null) {
             String asset = def.get("asset_id").getAsString();
             return new org.domi.furnace.api.registry.PaintingVariant(def.get("width").getAsInt(), def.get("height").getAsInt(),
-                    asset.indexOf(':') < 0 ? "minecraft:" + asset : asset);
+                    asset.indexOf(':') < 0 ? "minecraft:" + asset : asset, text(def, "title"), text(def, "author"));
         }
-        int[] size = Variants.SIZES.get(id);
-        return size == null ? null : new org.domi.furnace.api.registry.PaintingVariant(size[0], size[1], id);
+        return Variants.VANILLA.get(id);
+    }
+
+    private static Text text(com.google.gson.JsonObject def, String key) {
+        return def.has(key) ? org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(def.get(key).toString()) : null;
     }
 
     /** 레지스트리에 있는 변종인가. */

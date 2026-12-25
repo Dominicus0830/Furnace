@@ -221,7 +221,7 @@ class ServerPlayer {
      * 승객은 먼저 내린다. 엔드 관문 안에 선 플레이어에게 플러그인이 부르면 Paper 는 PlayerTeleportEndGatewayEvent 를, 여기서는 PlayerTeleportEvent 를 낸다.
      */
     @Override
-    public net.minecraft.world.entity.Entity teleport(net.minecraft.world.level.portal.TeleportTransition t) {
+    public ServerPlayer teleport(net.minecraft.world.level.portal.TeleportTransition t) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#teleport");
         if (getBukkitEntity().isSleeping()) return this;
         if (isRemoved()) return null;

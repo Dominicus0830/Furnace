@@ -194,10 +194,10 @@ class NmsEntitySettersTest {
                 rows++;
             }
         }
-        assertEquals(129, rows);
+        assertEquals(149, rows);
         long constants = java.util.Arrays.stream(EntityType.class.getFields())
                 .filter(f -> Modifier.isStatic(f.getModifiers()) && f.getType() == EntityType.class).count();
-        assertEquals(130, constants, "바닐라 1.21.1 EntityType 상수 수(PLAYER 포함)");
+        assertEquals(150, constants, "바닐라 1.21.3 EntityType 상수 수(PLAYER 포함)");
     }
 
     /** 장비 칸: Paper 1.21.1 정적 초기화의 값(종류·번호·필터 번호·이름)과 byName. */
@@ -236,17 +236,21 @@ class NmsEntitySettersTest {
         try (var in = java.nio.file.Files.lines(java.nio.file.Path.of("src/shimspec/kind-classes-1.21.3.txt"))) {
             for (String line : (Iterable<String>) in.filter(l -> l.startsWith("E "))::iterator) {
                 Class<?> c = Class.forName(line.split(" ")[2]);
-                var k = c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class);
+                // 1.21.2: 배·뗏목은 떨어뜨릴 아이템 공급자를 하나 더 받는다
+                boolean boat = net.minecraft.world.entity.vehicle.AbstractBoat.class.isAssignableFrom(c);
+                var k = boat ? c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class, java.util.function.Supplier.class)
+                        : c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class);
                 assertTrue(Modifier.isPublic(k.getModifiers()), c.getName());
-                // 129개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
+                // 149개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
                 var type = (EntityType<?>) EntityType.class.getField(
                         line.split(" ")[1].substring("minecraft:".length()).toUpperCase(java.util.Locale.ROOT)).get(null);
-                var e = (Entity) k.newInstance(type, level);
+                java.util.function.Supplier<?> drop = () -> net.minecraft.world.item.Items.STICK;
+                var e = (Entity) (boat ? k.newInstance(type, level, drop) : k.newInstance(type, level));
                 assertSame(type, e.getType(), c.getName());
                 made++;
             }
         }
-        assertEquals(129, made);
+        assertEquals(149, made);
         var shulker = new net.minecraft.world.entity.monster.Shulker(EntityType.SHULKER, level);
         assertSame(EntityType.SHULKER, shulker.getType());
         var text = new net.minecraft.world.entity.Display.TextDisplay(EntityType.TEXT_DISPLAY, level);

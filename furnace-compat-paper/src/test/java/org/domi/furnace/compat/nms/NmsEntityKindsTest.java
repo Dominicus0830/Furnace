@@ -89,7 +89,8 @@ class NmsEntityKindsTest {
         List<String> wrong = new ArrayList<>();
         for (String[] k : kinds) {
             Entity e = EntityType.byString(k[1]).orElseThrow().create(level, EntitySpawnReason.COMMAND);
-            if (k[1].equals("minecraft:fishing_bobber")) {   // 바닐라 공장 createNothing: create(level) 은 null(낚시찌는 낚싯대가 만든다)
+            // 바닐라 공장 createNothing: create(level) 은 null(낚시찌는 낚싯대가 만든다). 크리킹은 winter_drop 기능이 꺼진 월드에서 null
+            if (k[1].equals("minecraft:fishing_bobber") || k[1].startsWith("minecraft:creaking")) {
                 if (e != null) wrong.add(k[1] + " -> " + e.getClass().getName() + " (vanilla create gives null)");
                 continue;
             }

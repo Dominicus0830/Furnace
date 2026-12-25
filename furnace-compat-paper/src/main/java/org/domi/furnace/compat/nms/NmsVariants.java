@@ -99,12 +99,15 @@ public final class NmsVariants {
             for (String id : ids) {
                 var d = regs.paintingVariant(id).orElseThrow(() -> new IllegalStateException("the server has no definition for painting variant " + id));
                 r.add(ResourceLocation.parse(id), new PaintingVariant(d.width(), d.height(), ResourceLocation.parse(d.assetId()),
-                    java.util.Optional.empty(), java.util.Optional.empty())   // TODO(1.21.3 아이템 묶음): 제목·작가 — API PaintingVariant 가 아직 들지 않는다
-            );
+                        text(d.title()), text(d.author())));
             }
             paintings = new Synced<>(server, ids, r);
             return r;
         }
+    }
+
+    private static java.util.Optional<net.minecraft.network.chat.Component> text(org.domi.furnace.api.text.Text t) {
+        return t == null ? java.util.Optional.empty() : java.util.Optional.of(net.minecraft.network.chat.Component.Serializer.fromJson(t.toJson(), net.minecraft.core.RegistryAccess.SERVER));
     }
 
     /**

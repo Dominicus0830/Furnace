@@ -334,7 +334,7 @@ old_enum("org/bukkit/block/Biome.java", "Biome", "org.bukkit.craftbukkit.block.C
 
 sizes = {}
 for l_ in lines("entities/painting_variants-1.21.3.txt"):
-    n_, w_, h_ = l_.split()
+    n_, w_, h_ = l_.split()[:3]
     sizes[n_] = (int(w_), int(h_))
 art_members = """
     /** 가로 블록 수. */

@@ -32,6 +32,7 @@ class BlockStateProperties {
     public static final BooleanProperty INVERTED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "inverted", "true", "false");
     public static final BooleanProperty IN_WALL = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "in_wall", "true", "false");
     public static final BooleanProperty LIT = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "lit", "true", "false");
+    public static final BooleanProperty TIP = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "tip", "true", "false");
     public static final BooleanProperty LOCKED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "locked", "true", "false");
     public static final BooleanProperty OCCUPIED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "occupied", "true", "false");
     public static final BooleanProperty OPEN = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "open", "true", "false");
@@ -129,5 +130,4 @@ class BlockStateProperties {
     public static final EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState> VAULT_STATE = (EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState>) NmsBlockProperties.vanillaEnum("vault_state", net.minecraft.world.level.block.entity.vault.VaultState.class);
     public static final EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState> CREAKING = (EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState>) NmsBlockProperties.vanillaEnum("creaking", net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState.class);
     public static final BooleanProperty OMINOUS = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "ominous", "true", "false");
-    public static final BooleanProperty TIP = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "tip", "true", "false");
 }

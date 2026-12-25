@@ -111,6 +111,7 @@ class net.minecraft.world.entity.animal.Bee  owner=org.domi.furnace.compat.nms.N
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   persistentAngerTarget:Ljava/util/UUID; => server read=owner write
 class net.minecraft.world.entity.vehicle.AbstractBoat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  dropItem:Ljava/util/function/Supplier; => org.domi.furnace.compat.nms.NmsEntityFields.boatDropItem read=owner
   landFriction:F => server=Boat read=owner write
   deltaRotation:F => server=Boat read=owner write
   invFriction:F => server=Boat read=owner write

@@ -42,8 +42,9 @@ class NmsLevelMembersTest {
     }
 
     @Test
-    void seaLevelIs63OnEveryDimensionInVanilla121() {
-        assertEquals(63, level.getSeaLevel());
+    void seaLevelComesFromTheChunkGenerator() {
+        // 1.21.2 부터 Level#getSeaLevel 은 생성기의 값이다: 평지(FlatLevelSource)는 -63
+        assertEquals(-63, level.getSeaLevel());
     }
 
     @Test

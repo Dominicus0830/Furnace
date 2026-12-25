@@ -341,8 +341,9 @@ class NmsDetachedSectionOracleTest {
         assertSame(PalettedContainer.Data.class, data.getType());
         assertSame(net.minecraft.core.IdMap.class, PalettedContainer.class.getDeclaredField("registry").getType());
         assertSame(PalettedContainer.Strategy.class, PalettedContainer.class.getDeclaredField("strategy").getType());
-        var comps = PalettedContainer.Data.class.getRecordComponents();
-        assertEquals(List.of("configuration", "storage", "palette"), Arrays.stream(comps).map(rc -> rc.getName()).toList());
+        // Paper 1.21.3 의 Data 는 record 가 아니라 필드를 가진 클래스다(Moonrise)
+        var fields = Arrays.stream(PalettedContainer.Data.class.getDeclaredFields()).map(Field::getName).toList();
+        assertTrue(fields.containsAll(List.of("configuration", "storage", "palette")), fields.toString());
         assertEquals(List.of("factory", "bits"), Arrays.stream(PalettedContainer.Configuration.class.getRecordComponents()).map(rc -> rc.getName()).toList());
         for (Field f : new Field[] {NON_EMPTY, TICKING_BLOCK, TICKING_FLUID}) assertSame(short.class, f.getType(), f.getName());
         Field states = LevelChunkSection.class.getDeclaredField("states"), biomes = LevelChunkSection.class.getDeclaredField("biomes");

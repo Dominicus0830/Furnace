@@ -4163,6 +4163,7 @@ F	net/minecraft/world/entity/vehicle/AbstractBoat	bubbleAngleO	F	2	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	bubbleColumnDirectionIsDown	Z	2	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	bubbleMultiplier	F	2	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	deltaRotation	F	2	-
+F	net/minecraft/world/entity/vehicle/AbstractBoat	dropItem	Ljava/util/function/Supplier;	18	Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;
 F	net/minecraft/world/entity/vehicle/AbstractBoat	inputDown	Z	2	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	inputLeft	Z	2	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	inputRight	Z	2	-
@@ -4183,6 +4184,7 @@ F	net/minecraft/world/entity/vehicle/AbstractBoat	outOfControlTicks	F	2	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	paddlePositions	[F	18	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	status	Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status;	1	-
 F	net/minecraft/world/entity/vehicle/AbstractBoat	waterLevel	D	2	-
+M	net/minecraft/world/entity/vehicle/AbstractBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/AbstractBoat;>;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;)V
 C	net/minecraft/world/entity/vehicle/AbstractBoat$Status	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/vehicle/AbstractBoat$Status;>;	16409	paper-server-1.21.3
 Q	net/minecraft/world/entity/vehicle/AbstractBoat$Status
 E	net/minecraft/world/entity/vehicle/AbstractBoat$Status	5
@@ -4193,6 +4195,7 @@ F	net/minecraft/world/entity/vehicle/AbstractChestBoat	lootTableSeed	J	2	-
 F	net/minecraft/world/entity/vehicle/AbstractChestBoat	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	16	-
 F	net/minecraft/world/entity/vehicle/AbstractChestBoat	maxStack	I	2	-
 F	net/minecraft/world/entity/vehicle/AbstractChestBoat	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
+M	net/minecraft/world/entity/vehicle/AbstractChestBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/AbstractChestBoat;>;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;)V
 M	net/minecraft/world/entity/vehicle/AbstractChestBoat	clearContent	()V	1	-
 C	net/minecraft/world/entity/vehicle/AbstractMinecart	1057	net/minecraft/world/entity/vehicle/VehicleEntity	-	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/vehicle/AbstractMinecart	derailedX	D	2	-
@@ -4216,8 +4219,11 @@ F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	transaction	Ljava
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	clearContent	()V	1	-
 C	net/minecraft/world/entity/vehicle/Boat	33	net/minecraft/world/entity/vehicle/AbstractBoat	-	-	-	paper-server-1.21.3
+M	net/minecraft/world/entity/vehicle/Boat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;)V
 C	net/minecraft/world/entity/vehicle/ChestBoat	33	net/minecraft/world/entity/vehicle/AbstractChestBoat	-	-	-	paper-server-1.21.3
+M	net/minecraft/world/entity/vehicle/ChestBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/ChestBoat;>;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;)V
 C	net/minecraft/world/entity/vehicle/ChestRaft	33	net/minecraft/world/entity/vehicle/AbstractChestBoat	-	-	-	paper-server-1.21.3
+M	net/minecraft/world/entity/vehicle/ChestRaft	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/ChestRaft;>;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;)V
 C	net/minecraft/world/entity/vehicle/ContainerEntity	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/MenuProvider	-	-	paper-server-1.21.3
 C	net/minecraft/world/entity/vehicle/Minecart	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.21.3
 M	net/minecraft/world/entity/vehicle/Minecart	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
@@ -4244,6 +4250,7 @@ C	net/minecraft/world/entity/vehicle/MinecartTNT	33	net/minecraft/world/entity/v
 F	net/minecraft/world/entity/vehicle/MinecartTNT	fuse	I	1	-
 M	net/minecraft/world/entity/vehicle/MinecartTNT	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/MinecartTNT;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/vehicle/Raft	33	net/minecraft/world/entity/vehicle/AbstractBoat	-	-	-	paper-server-1.21.3
+M	net/minecraft/world/entity/vehicle/Raft	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Raft;>;Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier<Lnet/minecraft/world/item/Item;>;)V
 C	net/minecraft/world/entity/vehicle/VehicleEntity	1057	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.3
 F	net/minecraft/world/entity/vehicle/VehicleEntity	DATA_ID_DAMAGE	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Float;>;
 F	net/minecraft/world/entity/vehicle/VehicleEntity	DATA_ID_HURT	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
