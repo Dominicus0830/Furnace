@@ -420,6 +420,9 @@ public final class EntityData767 {
         return org.domi.furnace.server.plugin.ApiEffects.particleOf(p, blocks(), items());
     }
 
+    // ARGB.vector3fFromRGB24 와 같은 나눗셈
+    private static float channel(int rgb, int shift) { return ((rgb >> shift) & 0xFF) / 255.0F; }
+
     /** 입자 한 개를 읽는다(종류 번호 + 종류별 옵션). */
     Particle readParticle(ByteBuf b) {
         int id = Types.readVarInt(b);
@@ -428,9 +431,16 @@ public final class EntityData767 {
         String type = names.get(id);
         if (Particle.BLOCK_TYPES.contains(type)) return new Particle.Block(type, ApiConvert.block(Types.readVarInt(b), blocks()));
         return switch (type) {
-            case "minecraft:dust" -> new Particle.Dust(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
-            case "minecraft:dust_color_transition" -> new Particle.DustTransition(b.readFloat(), b.readFloat(), b.readFloat(),
-                    b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
+            case "minecraft:dust" -> {
+                int c = b.readInt();
+                yield new Particle.Dust(channel(c, 16), channel(c, 8), channel(c, 0), b.readFloat());
+            }
+            case "minecraft:dust_color_transition" -> {
+                int from = b.readInt(), to = b.readInt();
+                yield new Particle.DustTransition(channel(from, 16), channel(from, 8), channel(from, 0),
+                        channel(to, 16), channel(to, 8), channel(to, 0), b.readFloat());
+            }
+            case "minecraft:trail" -> new Particle.Trail(b.readDouble(), b.readDouble(), b.readDouble(), b.readInt());
             case "minecraft:entity_effect" -> new Particle.Color(type, b.readInt());
             case "minecraft:item" -> new Particle.Item(ApiConvert.item(ItemStackCodecs.readStack(b), items()));
             case "minecraft:sculk_charge" -> new Particle.SculkCharge(b.readFloat());
