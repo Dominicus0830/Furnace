@@ -261,7 +261,7 @@ public final class Bukkit {
 
     public static WorldBorder createWorldBorder() { return s().createWorldBorder(); }
 
-    public static org.bukkit.block.data.BlockData createBlockData(Material material, java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer) { return s().createBlockData(material, consumer); }
+    public static org.bukkit.block.data.BlockData createBlockData(Material material, java.util.function.Consumer<org.bukkit.block.data.BlockData> consumer) { return s().createBlockData(material, consumer); }
 
     public static java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars() { return s().getBossBars(); }
 

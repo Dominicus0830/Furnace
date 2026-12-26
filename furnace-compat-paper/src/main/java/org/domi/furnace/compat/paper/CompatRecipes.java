@@ -77,7 +77,7 @@ public final class CompatRecipes {
     }
 
     private static org.domi.furnace.api.recipe.RecipeChoice choice(RecipeChoice c) {
-        if (c == null || c == RecipeChoice.empty()) return org.domi.furnace.api.recipe.RecipeChoice.NONE;
+        if (c == null) return org.domi.furnace.api.recipe.RecipeChoice.NONE;
         if (c instanceof RecipeChoice.MaterialChoice m) {
             List<String> names = new ArrayList<>();
             for (Material x : m.getChoices()) names.add(x.getKey().toString());
@@ -166,12 +166,12 @@ public final class CompatRecipes {
                     Material m = Material.matchMaterial(n);
                     if (m != null) ms.add(m);
                 }
-                return ms.isEmpty() ? RecipeChoice.empty() : new RecipeChoice.MaterialChoice(ms);
+                return ms.isEmpty() ? null : new RecipeChoice.MaterialChoice(ms);
             }
             case org.domi.furnace.api.recipe.RecipeChoice.Tag t -> {
                 NamespacedKey k = NamespacedKey.fromString(t.tag());
                 org.bukkit.Tag<Material> tag = k == null ? null : org.bukkit.Bukkit.getTag("items", k, Material.class);
-                if (tag == null || tag.getValues().isEmpty()) return RecipeChoice.empty();
+                if (tag == null || tag.getValues().isEmpty()) return null;
                 return new RecipeChoice.MaterialChoice(tag);
             }
             case org.domi.furnace.api.recipe.RecipeChoice.Exact e -> {
@@ -185,7 +185,7 @@ public final class CompatRecipes {
                 for (var x : a.choices()) {
                     if (choice(x) instanceof RecipeChoice.MaterialChoice m) ms.addAll(m.getChoices());
                 }
-                return ms.isEmpty() ? RecipeChoice.empty() : new RecipeChoice.MaterialChoice(ms);
+                return ms.isEmpty() ? null : new RecipeChoice.MaterialChoice(ms);
             }
             case org.domi.furnace.api.recipe.RecipeChoice.Matching m -> {
                 return choice(m.base());   // Bukkit 에는 판정 코드가 없다: 바탕 재료로 보인다

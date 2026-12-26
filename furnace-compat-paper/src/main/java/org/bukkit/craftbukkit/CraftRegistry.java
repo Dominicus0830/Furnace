@@ -20,8 +20,6 @@ public class CraftRegistry<B extends Keyed, M> implements Registry<B> {
     @Override
     public B get(NamespacedKey key) { return body.get(key); }
 
-    public NamespacedKey getKey(B value) { return body.getKey(value); }
-
     @Override
     public Stream<B> stream() { return body.stream(); }
 
@@ -31,12 +29,6 @@ public class CraftRegistry<B extends Keyed, M> implements Registry<B> {
     @Override
     public String toString() { return body.toString(); }
 
-    private String serverId() {
-        for (var e : io.papermc.paper.registry.PaperRegistries.all()) {
-            if (e.registry().get() == this) return e.serverId();
-        }
-        throw new UnsupportedOperationException(this + " doesn't have tags");
-    }
 
     /** Paper CraftRegistry.getMinecraftRegistry() — 서버의 레지스트리 묶음(T-264, 덫 계측 11-23 에서 6개 플러그인이 리플렉션으로 부름). */
     public static net.minecraft.core.RegistryAccess getMinecraftRegistry() { return net.minecraft.core.RegistryAccess.SERVER; }

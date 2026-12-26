@@ -112,7 +112,7 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     @Override
     public void removeModifier(AttributeModifier modifier) {
         if (modifier == null) throw new IllegalArgumentException("modifier");
-        String id = BukkitAttributes.api(modifier).id();
+        java.util.UUID id = modifier.getUniqueId();
         write(i -> i.removeModifier(id), "AttributeInstance#removeModifier");
     }
 

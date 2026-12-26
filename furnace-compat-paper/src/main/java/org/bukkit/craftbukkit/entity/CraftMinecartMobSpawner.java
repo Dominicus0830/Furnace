@@ -17,11 +17,6 @@ final class CraftMinecartMobSpawner extends org.bukkit.craftbukkit.entity.CraftM
 
     private void set(String key, int v) { EntityStates.write(furnaceHandle(), V, s -> s.setMinecartSpawnerInt(key, v), "SpawnerMinecart#set" + key); }
 
-    @Override public void setDelay(int delay) { set("Delay", delay); }
-    @Override public int getMinSpawnDelay() { return get("MinSpawnDelay", 200); }
-
-    @Override public void setMaxNearbyEntities(int n) { set("MaxNearbyEntities", n); }
-    @Override public int getSpawnCount() { return get("SpawnCount", 4); }
     @Override public void setSpawnCount(int n) { set("SpawnCount", n); }
     @Override public int getRequiredPlayerRange() { return get("RequiredPlayerRange", 16); }
     @Override public void setRequiredPlayerRange(int n) { set("RequiredPlayerRange", n); }

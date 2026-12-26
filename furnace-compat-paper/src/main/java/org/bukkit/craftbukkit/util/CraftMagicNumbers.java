@@ -245,11 +245,21 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
-    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getItemAttributes(
             Material material, org.bukkit.inventory.EquipmentSlot slot) {
-        org.bukkit.inventory.ItemType item = material.asItemType();
-        com.google.common.base.Preconditions.checkArgument(item != null, material + " is not an item and does not have default attributes");
-        return item.getDefaultAttributeModifiers(slot);
+        com.google.common.base.Preconditions.checkArgument(material.isItem(), material + " is not an item and does not have default attributes");
+        var out = com.google.common.collect.ImmutableMultimap.<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier>builder();
+        getItem(material).getDefaultAttributeModifiers(org.bukkit.craftbukkit.CraftEquipmentSlot.getNMS(slot)).forEach((attribute, m) -> out.put(
+                org.bukkit.craftbukkit.attribute.CraftAttributeMap.fromMinecraft(net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(attribute).toString()),
+                new org.bukkit.attribute.AttributeModifier(m.getId(), m.getName(), m.getAmount(),
+                        org.bukkit.attribute.AttributeModifier.Operation.values()[m.getOperation().toValue()], slot)));
+        return out.build();
+    }
+
+    @Override
+    public boolean isCollidable(Material material) {
+        com.google.common.base.Preconditions.checkArgument(material.isBlock(), material + " is not a block");
+        return getBlock(material).hasCollision;
     }
 
     @Override
@@ -352,4 +362,29 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     @Override
     public byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz) { return clazz; }
+
+    @Override
+    public io.papermc.paper.inventory.ItemRarity getItemRarity(Material material) {
+        com.google.common.base.Preconditions.checkArgument(material.isItem(), material + " is not an item, and rarity does not apply to blocks");
+        var item = getItem(material);
+        return io.papermc.paper.inventory.ItemRarity.values()[item.getRarity(new net.minecraft.world.item.ItemStack(item)).ordinal()];
+    }
+
+    @Override
+    public io.papermc.paper.inventory.ItemRarity getItemStackRarity(org.bukkit.inventory.ItemStack itemStack) {
+        var nms = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(itemStack);
+        return io.papermc.paper.inventory.ItemRarity.values()[getItem(itemStack.getType()).getRarity(nms).ordinal()];
+    }
+
+    @Override
+    public org.bukkit.FeatureFlag getFeatureFlag(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "NamespacedKey cannot be null");
+        return () -> key;
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+            Material material, org.bukkit.inventory.EquipmentSlot slot) {
+        return getItemAttributes(material, slot);
+    }
 }

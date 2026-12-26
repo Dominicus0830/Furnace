@@ -133,4 +133,31 @@ public abstract class CraftFurnace extends CraftContainer implements org.bukkit.
 
     @Override
     public FurnaceInventory getSnapshotInventory() { return (FurnaceInventory) super.getSnapshotInventory(); }
+
+    @Override
+    public java.util.Map<org.bukkit.inventory.CookingRecipe<?>, Integer> getRecipesUsed() {
+        var used = snapshotNbt().getCompound("RecipesUsed");
+        var out = new java.util.LinkedHashMap<org.bukkit.inventory.CookingRecipe<?>, Integer>();
+        for (String id : used.keys()) {
+            var key = org.bukkit.NamespacedKey.fromString(id);
+            if (key != null && org.bukkit.Bukkit.getRecipe(key) instanceof org.bukkit.inventory.CookingRecipe<?> recipe) out.put(recipe, used.getInt(id));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    @Override
+    public void setRecipeUsedCount(org.bukkit.inventory.CookingRecipe<?> furnaceRecipe, int count) {
+        com.google.common.base.Preconditions.checkArgument(furnaceRecipe != null, "recipe cannot be null");
+        var used = snapshotNbt().getCompound("RecipesUsed").copy();
+        if (count <= 0) used.remove(furnaceRecipe.getKey().toString());
+        else used.putInt(furnaceRecipe.getKey().toString(), count);
+        snapshotNbt().putCompound("RecipesUsed", used);
+    }
+
+    @Override
+    public void setRecipesUsed(java.util.Map<org.bukkit.inventory.CookingRecipe<?>, Integer> recipesUsed) {
+        com.google.common.base.Preconditions.checkArgument(recipesUsed != null, "recipesUsed cannot be null");
+        snapshotNbt().putCompound("RecipesUsed", new org.domi.furnace.api.nbt.NbtCompound());
+        recipesUsed.forEach(this::setRecipeUsedCount);
+    }
 }

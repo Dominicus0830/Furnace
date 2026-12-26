@@ -73,7 +73,7 @@ public class CraftDataPack implements DataPack {
     public String toString() {
         String requested = this.getRequestedFeatures().stream().map(feature -> feature.getKey().toString()).collect(Collectors.joining(","));
         return "CraftDataPack{rawId=" + this.getRawId() + ",id=" + this.getKey() + ",title=" + this.getTitle() + ",description=" + this.getDescription()
-                + ",packformat=" + this.getPackFormat() + ",minSupportedPackFormat=" + this.getMinSupportedPackFormat() + ",maxSupportedPackFormat=" + this.getMaxSupportedPackFormat()
+                + ",packformat=" + this.getPackFormat()
                 + ",compatibility=" + this.getCompatibility() + ",source=" + this.getSource() + ",enabled=" + this.isEnabled() + ",requestedFeatures=[" + requested + "]}";
     }
 }
