@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -83,6 +84,16 @@ public final class PlayerStats {
 
     /** 그 종류의 레지스트리에 값이 있는 통계인가(점수판 통계 기준 검사). */
     public static boolean isValid(Stat s) { return valid(s); }
+
+    /** {@code minecraft:custom} 통계 전부(바닐라는 {@code Stats} 초기화 때 만든다). */
+    public static List<Stat> customStats() {
+        List<Stat> out = new java.util.ArrayList<>();
+        String registry = registryOf("minecraft:custom");
+        for (int i = 0; ItemContext.installed() && i < ItemContext.size(registry); i++) {
+            out.add(new Stat("minecraft:custom", ItemContext.name(registry, i)));
+        }
+        return out;
+    }
 
     private static boolean valid(Stat s) {
         String reg = registryOf(s.type());

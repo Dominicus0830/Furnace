@@ -22,5 +22,9 @@ public final class PaperDetectPlugin extends JavaPlugin {
     public void onLoad() {
         boolean paper = hasClass("com.destroystokyo.paper.PaperConfig") || hasClass("io.papermc.paper.configuration.Configuration");
         LOG.add("paper=" + paper);
+        // 이름 하나만 보는 플러그인도 있다(ItemEdit 4 는 VersionData, 옛 플러그인은 PaperConfig)
+        for (String name : List.of("com.destroystokyo.paper.PaperConfig", "com.destroystokyo.paper.VersionHistoryManager$VersionData")) {
+            LOG.add(name.substring(name.lastIndexOf('.') + 1) + "=" + hasClass(name));
+        }
     }
 }

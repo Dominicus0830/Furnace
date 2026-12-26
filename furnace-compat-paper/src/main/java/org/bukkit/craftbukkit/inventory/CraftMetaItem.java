@@ -142,18 +142,15 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     ItemStack applyTo(ItemStack stack) {
         ItemStack r = new ItemStack(stack.type(), stack.amount(), work.components(), work.removedComponents());
 
-        ItemEnchantments ench = r.get(ItemComponents.ENCHANTMENTS);
-        if (flags.contains(ItemFlag.HIDE_ENCHANTS)) {
-            // Paper: 마법 부여 칸이 없으면 숨김 플래그만으로는 빈 칸을 만들지 않는다
-            if (ench != null) r = r.with(ItemComponents.ENCHANTMENTS, ench.withShowInTooltip(false));
-        } else if (ench != null && !ench.showInTooltip()) {
-            r = ench.isEmpty() ? r.without(ItemComponents.ENCHANTMENTS) : r.with(ItemComponents.ENCHANTMENTS, ench.withShowInTooltip(true));
+        // Paper: 마법 부여·속성 칸이 null(아이템 패치에 없음)이면 숨김 플래그만으로는 컴포넌트를 만들지 않는다 — 종류 기본값의 빈 목록은 칸이 아니다
+        if (patched("minecraft:enchantments")) {
+            ItemEnchantments ench = r.get(ItemComponents.ENCHANTMENTS);
+            boolean show = !flags.contains(ItemFlag.HIDE_ENCHANTS);
+            if (ench.showInTooltip() != show) r = r.with(ItemComponents.ENCHANTMENTS, ench.withShowInTooltip(show));
         }
-        AttributeModifiers attrs = r.get(ItemComponents.ATTRIBUTE_MODIFIERS);
-        if (flags.contains(ItemFlag.HIDE_ATTRIBUTES)) {
-            r = r.with(ItemComponents.ATTRIBUTE_MODIFIERS, new AttributeModifiers((attrs == null ? AttributeModifiers.EMPTY : attrs).modifiers(), false));
-        } else if (attrs != null && !attrs.showInTooltip()) {
-            r = r.with(ItemComponents.ATTRIBUTE_MODIFIERS, new AttributeModifiers(attrs.modifiers(), true));
+        if (hasModifierSlot()) {
+            r = r.with(ItemComponents.ATTRIBUTE_MODIFIERS,
+                    new AttributeModifiers(work.get(ItemComponents.ATTRIBUTE_MODIFIERS).modifiers(), !flags.contains(ItemFlag.HIDE_ATTRIBUTES)));
         }
         if (r.get(ItemComponents.UNBREAKABLE) != null) r = r.with(ItemComponents.UNBREAKABLE, new Unbreakable(!flags.contains(ItemFlag.HIDE_UNBREAKABLE)));
         DyedColor dye = r.get(ItemComponents.DYED_COLOR);
@@ -713,7 +710,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     // Paper: 아이템 패치에 attribute_modifiers 가 있을 때만 칸이 있다(없으면 null — 종류 기본값은 들지 않는다). 순서는 LinkedHashMultimap.
 
     private com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> modifiers() {
-        if (!patched("minecraft:attribute_modifiers")) return null;
+        if (!hasModifierSlot()) return null;
         com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> out =
                 com.google.common.collect.LinkedHashMultimap.create();
         AttributeModifiers attrs = work.get(ItemComponents.ATTRIBUTE_MODIFIERS);
@@ -727,7 +724,17 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         return out;
     }
 
+    /**
+     * 종류 기본값과 같은 속성을 직접 넣었다(빈 목록이 기본값인 아이템에 빈 목록, 검에 검의 기본 속성). 스택 컴포넌트에서는 기본값과 같아 사라지므로
+     * 따로 든다 — Paper 는 이 칸이 있어야 {@link ItemFlag#HIDE_ATTRIBUTES} 가 먹는다.
+     */
+    boolean defaultModifiers;
+
+    /** Paper {@code attributeModifiers != null}. */
+    private boolean hasModifierSlot() { return defaultModifiers || patched("minecraft:attribute_modifiers"); }
+
     private void modifiers(com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> m) {
+        defaultModifiers = false;
         if (m == null) {
             work = unpatched("minecraft:attribute_modifiers");
             return;
@@ -741,6 +748,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         AttributeModifiers cur = patched("minecraft:attribute_modifiers") ? work.get(ItemComponents.ATTRIBUTE_MODIFIERS) : null;
         // 종류 기본값과 같으면 패치에서 빠진다(바닐라 패치 규칙 — Paper 도 적용 때 같다)
         work = work.with(ItemComponents.ATTRIBUTE_MODIFIERS, new AttributeModifiers(l, cur == null || cur.showInTooltip()));
+        defaultModifiers = !patched("minecraft:attribute_modifiers");
     }
 
     @Override
@@ -1077,6 +1085,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     public CraftMetaItem clone() {
         CraftMetaItem c = create(kind(), work, EnumSet.copyOf(flags), pdc.copy());
         c.emptyLore = emptyLore;
+        c.defaultModifiers = defaultModifiers;
         return c;
     }
 
@@ -1095,7 +1104,10 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
             w = new ItemStack(w.type(), w.amount(), comps, w.removedComponents());
             w = CraftMetaBook.convertPages(kind(), target, work, w);
         }
-        return create(target, w, EnumSet.copyOf(flags), pdc.copy());
+        CraftMetaItem c = create(target, w, EnumSet.copyOf(flags), pdc.copy());
+        c.emptyLore = emptyLore;
+        c.defaultModifiers = defaultModifiers;
+        return c;
     }
 
     /** 아무것도 정하지 않은 메타인가(Paper CraftMetaItem#isEmpty). 비어 있으면 setItemMeta 가 아이템의 컴포넌트를 모두 지운다. */

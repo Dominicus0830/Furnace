@@ -331,7 +331,7 @@ class ItemSerializationTest {
         meta.put("display-name", "{\"extra\":[{\"italic\":false,\"color\":\"red\",\"text\":\"Hot\"}],\"text\":\"\"}");
         meta.put("lore", new ArrayList<>(List.of("{\"extra\":[{\"italic\":false,\"text\":\"a\"}],\"text\":\"\"}", "plain legacy")));
         meta.put("enchants", new LinkedHashMap<>(Map.of("minecraft:fire_aspect", 2)));
-        meta.put("ItemFlags", new ArrayList<>(List.of("HIDE_ATTRIBUTES", "HIDE_REMOVED_LONG_AGO")));
+        meta.put("ItemFlags", new ArrayList<>(List.of("HIDE_ENCHANTS", "HIDE_REMOVED_LONG_AGO")));
         meta.put("PublicBukkitValues", "{\"foo:bar\":\"baz\",\"foo:n\":7}");
         meta.put("Damage", 9);
         Map<String, Object> m = new LinkedHashMap<>();
@@ -346,7 +346,7 @@ class ItemSerializationTest {
         assertEquals("§cHot", im.getDisplayName());
         assertEquals(List.of("a", "plain legacy"), im.getLore());
         assertEquals(2, im.getEnchantLevel(Enchantment.FIRE_ASPECT));
-        assertTrue(im.hasItemFlag(ItemFlag.HIDE_ATTRIBUTES), "알 수 없는 옛 이름은 무시, 아는 것은 적용");
+        assertTrue(im.hasItemFlag(ItemFlag.HIDE_ENCHANTS), "알 수 없는 옛 이름은 무시, 아는 것은 적용");
         assertEquals("baz", im.getPersistentDataContainer().get(new NamespacedKey("foo", "bar"), PersistentDataType.STRING));
         assertEquals(7, im.getPersistentDataContainer().get(new NamespacedKey("foo", "n"), PersistentDataType.INTEGER));
         assertEquals(9, ((Damageable) im).getDamage());

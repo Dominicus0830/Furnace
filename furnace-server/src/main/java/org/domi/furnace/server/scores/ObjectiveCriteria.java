@@ -2,7 +2,9 @@
 // readOnly 기준(health 등)은 명령으로 값을 바꿀 수 없고, 서버가 자동으로 갱신한다.
 package org.domi.furnace.server.scores;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -74,6 +76,13 @@ public final class ObjectiveCriteria {
 
     /** 바닐라 getCustomCriteriaNames(HashMap 키 순서). */
     public static Set<String> customCriteriaNames() { return Set.copyOf(CUSTOM.keySet()); }
+
+    /** 바닐라 CRITERIA_CACHE 에 서버가 켜질 때부터 있는 것: 이름 있는 기준과 {@code minecraft.custom} 통계(나머지 통계는 처음 쓸 때 생긴다). */
+    public static List<ObjectiveCriteria> defaults() {
+        List<ObjectiveCriteria> out = new ArrayList<>(CUSTOM.values());
+        for (PlayerStats.Stat stat : PlayerStats.customStats()) out.add(byName(statCriteriaName(stat)).orElseThrow());
+        return out;
+    }
 
     /** 바닐라 byName: 이름 있는 기준 또는 "종류:값"(점을 콜론 대신 쓴 리소스 이름) 통계 기준. 모르면 빈 값. */
     public static Optional<ObjectiveCriteria> byName(String name) {

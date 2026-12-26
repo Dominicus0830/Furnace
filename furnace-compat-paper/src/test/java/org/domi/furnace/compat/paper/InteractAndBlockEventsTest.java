@@ -73,7 +73,8 @@ class InteractAndBlockEventsTest {
                 api-version: '1.21'
                 """, Map.of(), PaperDetectPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
-            assertEquals(List.of("paper=true"), PaperDetectPlugin.LOG);
+            assertEquals(List.of("paper=true", "PaperConfig=true", "VersionHistoryManager$VersionData=true"), PaperDetectPlugin.LOG);
+            assertFalse(java.nio.file.Files.exists(Path.of("version_history.json")), "판별만으로 파일을 만들지 않는다");
         }
     }
 
