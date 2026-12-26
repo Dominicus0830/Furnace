@@ -247,28 +247,32 @@ class ProfileChangeTest {
                     ContainerSetContent.ID, UpdateAttributes.ID, SetHealth.ID, SetEntityData.ID, SetHeldSlot.ID, EntityEvent.ID, GameEvent.ID,
                     SetExperience.ID), ids, "Paper refreshPlayer 순서");
             Frame respawn = af.get(start);
-            assertEquals(3, respawn.body()[respawn.body().length - 1], "KEEP_ALL_DATA");
+            ByteBuf rb = respawn.buf();
+            Types.readString(rb, 256);
+            Types.readString(rb, 256);
+            rb.skipBytes(8 + 1 + 1 + 1 + 1);
+            assertEquals(Respawn.KEEP_ALL, rb.readByte(), "KEEP_ALL_DATA");
             ByteBuf perm = af.get(start + 3).buf();
             assertEquals(eid, perm.readInt());
             assertEquals(24 + 4, perm.readByte(), "권한 레벨 엔티티 이벤트(24+레벨, 프로필 op 4)");
             // updateScaledHealth: syncable 속성 가운데 최대 체력은 한 번, 맨 끝에, 수정자 없이 수정자 반영 값으로
-            ByteBuf at = af.get(start + 9).buf();
+            ByteBuf at = af.get(start + ids.indexOf(UpdateAttributes.ID)).buf();
             assertEquals(eid, Types.readVarInt(at));
             int n = Types.readVarInt(at);
-            List<int[]> rows = new ArrayList<>();   // {속성 id, 수정자 수}
+            List<int[]> rows = new ArrayList<>();   // {최대 체력인가, 수정자 수}
             double lastBase = Double.NaN;
             for (int i = 0; i < n; i++) {
-                int id = Types.readVarInt(at);
+                boolean maxHealth = Types.readString(at, 32767).equals(maxHealthAttr.name());
                 lastBase = at.readDouble();
                 int mods = Types.readVarInt(at);
-                for (int k = 0; k < mods; k++) { Types.readString(at, 32767); at.readDouble(); at.readByte(); }
-                rows.add(new int[] {id, mods});
+                for (int k = 0; k < mods; k++) { Types.readUuid(at); at.readDouble(); at.readByte(); }
+                rows.add(new int[] {maxHealth ? 1 : 0, mods});
             }
-            assertEquals(1, rows.stream().filter(r -> r[0] == maxHealthAttr.id()).count(), "최대 체력은 한 번");
-            assertEquals(maxHealthAttr.id(), rows.get(n - 1)[0], "최대 체력은 맨 끝");
+            assertEquals(1, rows.stream().filter(r -> r[0] == 1).count(), "최대 체력은 한 번");
+            assertEquals(1, rows.get(n - 1)[0], "최대 체력은 맨 끝");
             assertEquals(0, rows.get(n - 1)[1], "수정자 없이");
             assertEquals(24.0, lastBase, 1e-9, "값은 수정자를 반영한 최대 체력(20+4)");
-            Frame data = af.get(start + 13);
+            Frame data = af.get(start + ids.indexOf(SetEntityData.ID));
             ByteBuf d = data.buf();
             assertEquals(eid, Types.readVarInt(d));
             assertEquals(0, d.readUnsignedByte(), "엔티티 데이터 전부(0번부터)");

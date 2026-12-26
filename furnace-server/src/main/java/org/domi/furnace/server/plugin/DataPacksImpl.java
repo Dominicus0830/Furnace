@@ -21,8 +21,7 @@ final class DataPacksImpl implements DataPacks {
     private static DataPacks.Pack view(org.domi.furnace.server.data.Pack p, boolean enabled) {
         return new DataPacks.Pack(p.id(), p.title(), p.description(), p.required(), Compatibility.valueOf(p.compatibility().name()),
                 java.util.Set.copyOf(p.requestedFeatures()), Source.valueOf(p.source().name()), enabled, p.chatLink(enabled),
-                p.metadata().packFormat(), p.metadata().supportedFormats().map(r -> r.min()).orElse(p.metadata().packFormat()),
-                p.metadata().supportedFormats().map(r -> r.max()).orElse(p.metadata().packFormat()));
+                p.metadata().packFormat(), p.metadata().packFormat(), p.metadata().packFormat());   // 1.20.1 에는 supported_formats 가 없다
     }
 
     @Override

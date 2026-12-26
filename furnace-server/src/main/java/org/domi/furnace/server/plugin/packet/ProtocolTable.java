@@ -465,6 +465,8 @@ public final class ProtocolTable implements ProtocolCodec {
         else entityData.write(o, v);
     }
 
+    private static final int POSE_SERIALIZER = EntityData767.serializerId(org.domi.furnace.api.entity.data.EntityDataType.POSE);
+
     private ClientboundSetEntityDataPacket decodeEntityData(ByteBuf b) {
         int eid = Types.readVarInt(b);
         List<ClientboundSetEntityDataPacket.Entry> out = new ArrayList<>();
@@ -474,7 +476,7 @@ public final class ProtocolTable implements ProtocolCodec {
             int ser = Types.readVarInt(b);
             ClientboundSetEntityDataPacket.Value v;
             try {
-                v = ser == 21 ? ClientboundSetEntityDataPacket.Value.ofPose(Types.readVarInt(b)) : entityData.read(ser, b);
+                v = ser == POSE_SERIALIZER ? ClientboundSetEntityDataPacket.Value.ofPose(Types.readVarInt(b)) : entityData.read(ser, b);
             } catch (RuntimeException ex) {
                 v = null;   // 값을 읽거나 이름으로 바꾸지 못함(범위 밖 번호, 직접 정의 등) — 패킷 전체를 버리지 않고 여기서 멈춘다(리스너는 관찰·취소 가능)
             }
@@ -590,8 +592,38 @@ public final class ProtocolTable implements ProtocolCodec {
             o.writeByte(bits >>> 16 & 0xFF);
             return id(Serverbound.CHAT);
         });
-        codec(Serverbound.CHAT_COMMAND, (id, b) -> new ServerboundChatCommandPacket(Types.readString(b, 256)),
-                (p, o) -> { Types.writeString(o, p.command()); return id(Serverbound.CHAT_COMMAND); });
+        codec(Serverbound.CHAT_COMMAND, (id, b) -> {
+            String command = Types.readString(b, 256);
+            java.time.Instant ts = java.time.Instant.ofEpochMilli(b.readLong());
+            long salt = b.readLong();
+            int n = Types.readVarInt(b);
+            if (n < 0 || n > 8) throw new IllegalArgumentException("invalid argument signature count: " + n);
+            List<ServerboundChatCommandPacket.ArgumentSignature> sigs = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                String name = Types.readString(b, 16);
+                byte[] sig = new byte[256];
+                b.readBytes(sig);
+                sigs.add(new ServerboundChatCommandPacket.ArgumentSignature(name, sig));
+            }
+            int offset = Types.readVarInt(b);
+            int bits = b.readUnsignedByte() | b.readUnsignedByte() << 8 | b.readUnsignedByte() << 16;
+            return new ServerboundChatCommandPacket(command, ts, salt, sigs, offset, bits);
+        }, (p, o) -> {
+            Types.writeString(o, p.command());
+            o.writeLong(p.timestamp().toEpochMilli());
+            o.writeLong(p.salt());
+            Types.writeVarInt(o, p.argumentSignatures().size());
+            for (var s : p.argumentSignatures()) {
+                Types.writeString(o, s.name());
+                o.writeBytes(s.signature());
+            }
+            Types.writeVarInt(o, p.lastSeenOffset());
+            int bits = p.lastSeenAcknowledged() & 0xFFFFF;
+            o.writeByte(bits & 0xFF);
+            o.writeByte(bits >>> 8 & 0xFF);
+            o.writeByte(bits >>> 16 & 0xFF);
+            return id(Serverbound.CHAT_COMMAND);
+        });
         codec(Serverbound.CLIENT_COMMAND, (id, b) -> new ServerboundClientCommandPacket(enumOf(ServerboundClientCommandPacket.Action.values(), Types.readVarInt(b), "client_command")),
                 (p, o) -> { Types.writeVarInt(o, p.action().ordinal()); return id(Serverbound.CLIENT_COMMAND); });
         codec(Serverbound.CLIENT_INFORMATION, (id, b) -> {

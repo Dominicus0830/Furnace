@@ -330,7 +330,7 @@ public abstract class Projectile extends Entity {
         return o == null || level.gameRule("mobGriefing");
     }
 
-    /** 1.20.1: 블록을 부술 수 있는 것은 impact_projectiles 종류(게임룰 없음). */
+    /** 블록을 깰 수 있는 투사체(1.20.1 은 게임 규칙 없이 impact_projectiles 종류면 된다). */
     public boolean mayBreak(org.domi.furnace.server.block.BlockLevel level) {
         return type().is("minecraft:impact_projectiles");
     }

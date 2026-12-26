@@ -25,8 +25,8 @@ class PlayerScoreboardsTest {
         red.color(ChatFormatting.RED);
         main.addPlayerToTeam("Victim", red);
         ObjectiveCriteria crit = ObjectiveCriteria.TEAM_KILL[ChatFormatting.RED.id()];
-        Objective onMain = main.addObjective("k", crit, Text.text("k"), ObjectiveCriteria.RenderType.INTEGER, true, null);
-        Objective onPlugin = plugin.addObjective("k", crit, Text.text("k"), ObjectiveCriteria.RenderType.INTEGER, true, null);
+        Objective onMain = main.addObjective("k", crit, Text.text("k"), ObjectiveCriteria.RenderType.INTEGER);
+        Objective onPlugin = plugin.addObjective("k", crit, Text.text("k"), ObjectiveCriteria.RenderType.INTEGER);
 
         main.handleTeamKill(ScoreHolder.forNameOnly("Killer"), "Victim", ObjectiveCriteria.TEAM_KILL);
         assertEquals(1, main.getPlayerScoreInfo(ScoreHolder.forNameOnly("Killer"), onMain).value());

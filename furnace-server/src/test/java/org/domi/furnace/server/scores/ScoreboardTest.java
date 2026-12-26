@@ -10,9 +10,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import org.domi.furnace.api.text.NamedTextColor;
-import org.domi.furnace.api.text.Style;
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.TextDecoration;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.command.CommandSource;
 
@@ -42,7 +40,7 @@ class ScoreboardTest {
     }
 
     private static Objective dummy(Scoreboard b, String name) {
-        return b.addObjective(name, ObjectiveCriteria.DUMMY, Text.text(name), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        return b.addObjective(name, ObjectiveCriteria.DUMMY, Text.text(name), ObjectiveCriteria.RenderType.INTEGER);
     }
 
     private static int apply(String op, int a, int bv) throws CommandSyntaxException {
@@ -77,13 +75,10 @@ class ScoreboardTest {
     void saveRoundTrip() {
         ServerScoreboard b = new ServerScoreboard(List::of, null);
         Objective o = dummy(b, "kills");
-        Objective h = b.addObjective("hp", ObjectiveCriteria.HEALTH, Text.text("HP", NamedTextColor.RED), ObjectiveCriteria.RenderType.HEARTS, true,
-                new NumberFormat.Styled(Style.style(NamedTextColor.GOLD, TextDecoration.BOLD)));
+        Objective h = b.addObjective("hp", ObjectiveCriteria.HEALTH, Text.text("HP", NamedTextColor.RED), ObjectiveCriteria.RenderType.HEARTS);
         b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Alex"), o).set(5);
         ScoreAccess a = b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#fake"), o);
         a.set(-3);
-        a.display(Text.text("Fake"));
-        a.numberFormatOverride(new NumberFormat.Fixed(Text.text("??")));
         b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Alex"), h, true).set(20);
         b.setDisplayObjective(DisplaySlot.SIDEBAR, o);
         b.setDisplayObjective(DisplaySlot.LIST, h);
@@ -102,14 +97,10 @@ class ScoreboardTest {
         Objective o2 = c.getObjective("kills"), h2 = c.getObjective("hp");
         assertSame(ObjectiveCriteria.HEALTH, h2.criteria());
         assertEquals(ObjectiveCriteria.RenderType.HEARTS, h2.renderType());
-        assertTrue(h2.displayAutoUpdate());
         assertEquals(Text.text("HP", NamedTextColor.RED), h2.displayName());
-        assertEquals(new NumberFormat.Styled(Style.style(NamedTextColor.GOLD, TextDecoration.BOLD)), h2.numberFormat());
         assertEquals(5, c.getPlayerScoreInfo(ScoreHolder.forNameOnly("Alex"), o2).value());
         Score fake = c.getPlayerScoreInfo(ScoreHolder.forNameOnly("#fake"), o2);
         assertEquals(-3, fake.value());
-        assertEquals(Text.text("Fake"), fake.display());
-        assertEquals(new NumberFormat.Fixed(Text.text("??")), fake.numberFormat());
         assertTrue(fake.isLocked());
         assertSame(o2, c.getDisplayObjective(DisplaySlot.SIDEBAR));
         assertSame(h2, c.getDisplayObjective(DisplaySlot.LIST));
@@ -161,10 +152,10 @@ class ScoreboardTest {
     @Test
     void readOnlyAndLockedScores() {
         Scoreboard b = new Scoreboard();
-        Objective h = b.addObjective("h", ObjectiveCriteria.HEALTH, Text.text("h"), ObjectiveCriteria.RenderType.HEARTS, false, null);
+        Objective h = b.addObjective("h", ObjectiveCriteria.HEALTH, Text.text("h"), ObjectiveCriteria.RenderType.HEARTS);
         assertThrows(IllegalStateException.class, () -> b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("x"), h).set(1));
         b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("x"), h, true).set(1);
-        Objective t = b.addObjective("t", ObjectiveCriteria.TRIGGER, Text.text("t"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        Objective t = b.addObjective("t", ObjectiveCriteria.TRIGGER, Text.text("t"), ObjectiveCriteria.RenderType.INTEGER);
         ScoreAccess a = b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("x"), t);
         assertTrue(a.locked());
         a.unlock();

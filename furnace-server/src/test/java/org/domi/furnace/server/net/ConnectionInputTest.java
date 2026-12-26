@@ -872,9 +872,9 @@ class ConnectionInputTest {
         assertTrue(slotsOf()[1].isEmpty(), "제작 격자는 월드에 떨어지고 저장되지 않는다");
     }
 
-    /** 컴포넌트 달린 아이템도 정확히 읽어 그대로 담는다(크리에이티브 슬롯·클릭 모두). */
+    /** 태그 달린 아이템도 정확히 읽어 그대로 담는다(크리에이티브 슬롯·클릭 모두). */
     @Test
-    void componentItems_areDecodedAndKept() throws Exception {
+    void taggedItems_areDecodedAndKept() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
@@ -891,7 +891,7 @@ class ConnectionInputTest {
             org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, model);   // 커서
         }));
         if (ch.isActive()) settle();
-        assertTrue(ch.isActive(), "컴포넌트 아이템 하나로 접속이 끊겼다");
+        assertTrue(ch.isActive(), "태그 달린 아이템 하나로 접속이 끊겼다");
     }
 
     /** limits.item.display-name: 켜면 상한을 넘는 이름의 아이템은 디코드 실패처럼 연결을 끊고, 기본(꺼짐)에서는 그대로 받는다. */
