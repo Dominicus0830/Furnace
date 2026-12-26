@@ -17,7 +17,7 @@ import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.NearestVisibleLivingEntities;
 import org.domi.furnace.server.entity.ai.brain.PositionTracker;
 import org.domi.furnace.server.entity.ai.brain.WalkTarget;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.BehaviorUtils")
 public final class BehaviorUtils {
@@ -98,14 +98,16 @@ public final class BehaviorUtils {
         return dx * dx + dy * dy + dz * dz;
     }
 
-    /** BehaviorUtils.getRandomSwimmablePos 와 같은 방식으로 땅 위 무작위 점을 찾되 길찾기 가능한 곳만(최대 10회). */
-    public static double[] getRandomLandPos(PathfinderMob mob, int h, int v) {
-        double[] p = LandRandomPos.getPos(mob, h, v);
-        int tries = 0;
-        while (p != null && !org.domi.furnace.server.block.Pathfinding.isPathfindable(mob.level().getBlockState(new Pos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]))), org.domi.furnace.server.block.Pathfinding.LAND) && tries++ < 10) {
-            p = LandRandomPos.getPos(mob, h, v);
-        }
+    /** getRandomSwimmablePos(mob, h, v): DefaultRandomPos 로 뽑되 물 통행이 되는 칸이 아니면 최대 10번 다시 뽑는다. */
+    public static double[] getRandomSwimmablePos(PathfinderMob mob, int h, int v) {
+        double[] p = DefaultRandomPos.getPos(mob, h, v);
+        for (int i = 0; p != null && !isWaterPathfindable(mob, p) && i++ < 10; ) p = DefaultRandomPos.getPos(mob, h, v);
         return p;
+    }
+
+    private static boolean isWaterPathfindable(PathfinderMob mob, double[] p) {
+        Pos pos = new Pos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]));
+        return org.domi.furnace.server.block.Pathfinding.isPathfindable(mob.level().getBlockState(pos), org.domi.furnace.server.block.Pathfinding.WATER);
     }
 
     /** BehaviorUtils.throwItem(mob, stack, target): 몹 앞에서 목표 쪽으로 아이템을 던진다. */
@@ -119,7 +121,7 @@ public final class BehaviorUtils {
         item.setThrower(mob);
         double dx = target[0] - mob.x(), dy = target[1] - mob.y(), dz = target[2] - mob.z();
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double nx = len < 1.0E-5F ? 0.0 : dx / len, ny = len < 1.0E-5F ? 0.0 : dy / len, nz = len < 1.0E-5F ? 0.0 : dz / len;
+        double nx = len < 1.0E-4 ? 0.0 : dx / len, ny = len < 1.0E-4 ? 0.0 : dy / len, nz = len < 1.0E-4 ? 0.0 : dz / len;
         item.setDeltaMovement(nx * speed[0], ny * speed[1], nz * speed[2]);
         item.setDefaultPickUpDelay();
         mob.dropItemEntity(item);

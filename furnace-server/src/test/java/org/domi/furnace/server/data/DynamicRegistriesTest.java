@@ -46,7 +46,7 @@ class DynamicRegistriesTest {
     }
 
     private static void assumeVanilla() {
-        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/enchantment")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/trim_material")), "로컬 바닐라 데이터 없음");
     }
 
     @Test
@@ -97,68 +97,6 @@ class DynamicRegistriesTest {
         assertEquals(0.1F, ((NbtCompound) value.get(ids.size() - 1)).getCompound("element").getFloat("exhaustion"));
     }
 
-    /**
-     * minecraft:core 를 모르는 클라에게 보내는 바닐라 항목의 NBT(숫자 종류까지) — Paper 1.21.1 이 "아는 팩 없음" 답에 보낸 것을 {@link #canonical} 로 적은 값의
-     * SHA-256 앞 16자리(2026-12-22 실측). 채팅 유형은 바닐라 7개만.
-     */
-    private static final java.util.Map<String, String> PAPER_FULL_DATA = java.util.Map.ofEntries(
-            java.util.Map.entry("minecraft:banner_pattern", "ba9dd5627674504e"),
-            java.util.Map.entry("minecraft:chat_type", "f45775429ac2d664"),
-            java.util.Map.entry("minecraft:damage_type", "c89f38f852741718"),
-            java.util.Map.entry("minecraft:dimension_type", "89aa9e2eb84d9842"),
-            java.util.Map.entry("minecraft:enchantment", "69657628130022ef"),
-            java.util.Map.entry("minecraft:jukebox_song", "0e6ddb629bffad3e"),
-            java.util.Map.entry("minecraft:painting_variant", "a97c19702647763f"),
-            java.util.Map.entry("minecraft:trim_material", "336184572856fcd0"),
-            java.util.Map.entry("minecraft:trim_pattern", "d663fc1428126639"),
-            java.util.Map.entry("minecraft:wolf_variant", "cd45678edf062a75"),
-            java.util.Map.entry("minecraft:worldgen/biome", "7c4751199009d7d1"));
-
-    /** 키 순서를 없앤 글자 꼴: 숫자는 종류 글자 + 값(소수는 비트). */
-    private static String canonical(Object v) {
-        return switch (v) {
-            case String s -> "s\"" + s + "\"";
-            case NbtCompound c -> new java.util.TreeMap<>(c.tags()).entrySet().stream().map(e -> e.getKey() + "=" + canonical(e.getValue()))
-                    .collect(java.util.stream.Collectors.joining(",", "{", "}"));
-            case NbtList l -> java.util.stream.IntStream.range(0, l.size()).mapToObj(i -> canonical(l.get(i))).collect(java.util.stream.Collectors.joining(",", "[", "]"));
-            case int[] a -> "i" + java.util.Arrays.toString(a).replace(" ", "");
-            case byte[] a -> "b" + java.util.Arrays.toString(a).replace(" ", "");
-            case long[] a -> "q" + java.util.Arrays.toString(a).replace(" ", "");
-            case Byte b -> "b" + b;
-            case Short s -> "s" + s;
-            case Integer i -> "i" + i;
-            case Long l -> "l" + l;
-            case Float f -> String.format("f%08x", Float.floatToIntBits(f));
-            case Double d -> String.format("d%016x", Double.doubleToLongBits(d));
-            default -> throw new AssertionError(v.getClass());
-        };
-    }
-
-    @Test
-    void clientsWithoutTheCorePackGetTheSameFullDataAsPaper() throws Exception {
-        assumeVanilla();
-        PackRepository repo = new PackRepository(VANILLA, null);
-        repo.reload();
-        repo.setSelected(List.of("vanilla"));
-        try (ResourceManager rm = repo.openResourceManager()) {
-            RegistrySet set = DynamicRegistries.load(BUILTIN, rm, List.of()).registries();
-            assertEquals(PAPER_FULL_DATA.keySet(), java.util.Set.copyOf(set.registryKeys()));
-            for (String r : set.registryKeys()) {
-                StringBuilder all = new StringBuilder();
-                for (String e : set.entries(r)) {
-                    if (!e.startsWith("minecraft:")) continue;
-                    NbtCompound full = set.fullData(r, e);
-                    assertNotNull(full, r + " " + e);
-                    assertNull(set.data(r, e), "core 를 아는 클라에게는 여전히 데이터 없이");
-                    all.append(all.isEmpty() ? "" : "\n").append(e).append(' ').append(canonical(full));
-                }
-                byte[] sha = java.security.MessageDigest.getInstance("SHA-256").digest(all.toString().getBytes(StandardCharsets.UTF_8));
-                assertEquals(PAPER_FULL_DATA.get(r), java.util.HexFormat.of().formatHex(sha).substring(0, 16), r);
-            }
-        }
-        assertNull(BUILTIN.fullData("minecraft:damage_type", "minecraft:arrow"), "바닐라 데이터가 없으면 데이터 없이");
-    }
-
     @Test
     void vanillaDataReproducesBuiltinOrderWithoutData() {
         assumeVanilla();
@@ -174,7 +112,7 @@ class DynamicRegistriesTest {
                 assertEquals(BUILTIN.entries(r).size(), d.definitions(r).size(), r + " 정의");
             }
             // 채팅 유형: 바닐라 7개(데이터 없이) + Paper 내장 팩의 paper:raw(데이터 실음). 순서는 ResourceLocation 순(경로 먼저) —
-            // "raw" 가 msg_command_outgoing 과 say_command 사이(Paper 1.21.1 과 같다)
+            // "raw" 가 msg_command_outgoing 과 say_command 사이(Paper 와 같다)
             String ct = "minecraft:chat_type";
             List<String> expected = new java.util.ArrayList<>(BUILTIN.entries(ct));
             expected.add(expected.indexOf("minecraft:say_command"), "paper:raw");
@@ -184,7 +122,7 @@ class DynamicRegistriesTest {
             assertEquals("%s", raw.getCompound("chat").getString("translation_key"));
             assertEquals("paper", d.source(ct, "paper:raw"));
             assertEquals(BUILTIN.registryKeys(), d.registries().registryKeys(), "레지스트리 순서도 그대로");
-            assertEquals("vanilla", d.source("minecraft:enchantment", "minecraft:sharpness"));
+            assertEquals("vanilla", d.source("minecraft:trim_material", "minecraft:gold"));
         }
     }
 
@@ -194,31 +132,29 @@ class DynamicRegistriesTest {
         Path world = tmp.resolve("world");
         Path pack = world.resolve("datapacks/extra");
         write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"x\"}}");
-        write(pack.resolve("data/extra/wolf_variant/aaa.json"),
-                "{\"wild_texture\":\"extra:w\",\"tame_texture\":\"extra:t\",\"angry_texture\":\"extra:a\",\"biomes\":\"#minecraft:is_forest\"}");
-        write(pack.resolve("data/extra/painting_variant/broken.json"), "{\"asset_id\":\"extra:broken\",\"width\":40,\"height\":1}");
-        write(pack.resolve("data/minecraft/enchantment/sharpness.json"), Files.readString(VANILLA.resolve("data/minecraft/enchantment/sharpness.json"))
-                .replace("\"max_level\": 5", "\"max_level\": 7"));
+        String gold = Files.readString(VANILLA.resolve("data/minecraft/trim_material/gold.json"));
+        write(pack.resolve("data/extra/trim_material/aaa.json"), gold);
+        write(pack.resolve("data/extra/trim_pattern/broken.json"), "{\"asset_id\":\"extra:broken\"}");
+        write(pack.resolve("data/minecraft/trim_material/gold.json"), gold.replace("\"item_model_index\": 0.6", "\"item_model_index\": 0.65"));
         LevelData level = LevelData.create("world", 1L, true, false, GameMode.SURVIVAL, false, Difficulty.EASY, List.of(), List.of());
         try (DataPackManager m = DataPackManager.start(VANILLA, world, level, BUILTIN, true, List.of("vanilla"), List.of())) {
             RegistrySet r = RegistrySet.current();
-            List<String> wolves = r.entries("minecraft:wolf_variant");
-            assertEquals("extra:aaa", wolves.get(0), "경로 'aaa' 가 가장 앞");
-            assertEquals(BUILTIN.entries("minecraft:wolf_variant").size() + 1, wolves.size());
-            assertNotNull(r.data("minecraft:wolf_variant", "extra:aaa"));
-            assertFalse(r.entries("minecraft:painting_variant").contains("extra:broken"), "모양이 틀린 항목은 뺀다");
-            var sharp = r.data("minecraft:enchantment", "minecraft:sharpness");
-            assertNotNull(sharp, "데이터 팩이 덮어쓴 바닐라 항목은 데이터째");
-            assertEquals(7, sharp.tags().get("max_level"), "숫자 종류도 바닐라 코덱처럼 int");
-            assertNull(r.data("minecraft:enchantment", "minecraft:smite"));
-            assertEquals(7, m.loot().registries().enchantment("minecraft:sharpness").maxLevel(), "전리품·마법 부여대도 덮어쓴 정의를 본다");
+            String tm = "minecraft:trim_material";
+            List<String> materials = r.entries(tm);
+            assertEquals("extra:aaa", materials.get(0), "경로 'aaa' 가 가장 앞");
+            assertEquals(BUILTIN.entries(tm).size() + 1, materials.size());
+            assertNotNull(r.data(tm, "extra:aaa"));
+            assertFalse(r.entries("minecraft:trim_pattern").contains("extra:broken"), "모양이 틀린 항목은 뺀다");
+            var changed = r.data(tm, "minecraft:gold");
+            assertNotNull(changed, "데이터 팩이 덮어쓴 바닐라 항목은 데이터째");
+            assertEquals(0.65F, changed.tags().get("item_model_index"), "숫자 종류도 바닐라 코덱처럼 float");
+            assertNull(r.data(tm, "minecraft:iron"));
         }
-        assertEquals(BUILTIN.entries("minecraft:wolf_variant"), RegistrySet.current().entries("minecraft:wolf_variant"));
+        assertEquals(BUILTIN.entries("minecraft:trim_material"), RegistrySet.current().entries("minecraft:trim_material"));
     }
 
     @Test
     void disabledEnchantmentNeverSelectedForTable() throws Exception {
-        assumeVanilla();
         LootRegistries regs = org.domi.furnace.server.loot.VanillaChestLootTest.vanillaLoot().registries();
         boolean seen = false;
         for (long seed = 0; seed < 400 && !seen; seed++) {

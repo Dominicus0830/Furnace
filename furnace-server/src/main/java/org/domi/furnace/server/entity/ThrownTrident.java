@@ -68,7 +68,7 @@ public class ThrownTrident extends AbstractArrow {
                 setPosRaw(x(), y() + dy * 0.015 * loyalty, z());
                 double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 double d = 0.05 * loyalty;
-                double ux = len < 1.0E-5F ? 0.0 : dx / len, uy = len < 1.0E-5F ? 0.0 : dy / len, uz = len < 1.0E-5F ? 0.0 : dz / len;
+                double ux = len < 1.0E-4 ? 0.0 : dx / len, uy = len < 1.0E-4 ? 0.0 : dy / len, uz = len < 1.0E-4 ? 0.0 : dz / len;
                 setDeltaMovement(vx() * 0.95 + ux * d, vy() * 0.95 + uy * d, vz() * 0.95 + uz * d);
                 if (clientSideReturnTridentTickCount == 0) playSound("item.trident.return", 10.0F, 1.0F);
                 clientSideReturnTridentTickCount++;

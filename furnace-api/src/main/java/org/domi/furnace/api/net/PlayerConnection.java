@@ -58,12 +58,12 @@ public interface PlayerConnection {
     void disconnect(Text reason);
 
     /**
-     * 끊긴 이유. 끊기기 전에는 null. 로그인·구성 단계에서 끊겨 PlayerQuitEvent 가 없는 연결도 이 값으로 알 수 있다.
+     * 끊긴 이유. 끊기기 전에는 null. 로그인 단계에서 끊겨 PlayerQuitEvent 가 없는 연결도 이 값으로 알 수 있다.
      * (PlayerQuitEvent.reason() 과 같은 값이다.)
      */
     QuitReason quitReason();
 
-    // ---- 구성·플레이 중 클라이언트와 주고받기 ----
+    // ---- 클라이언트와 주고받기 ----
     // 아래 메서드는 어느 스레드에서나 부를 수 있다(패킷은 연결의 이벤트 루프로 넘겨 보낸다).
     // Future 는 응답이 오면 완료되고, 연결이 끊기면 ConnectionClosedException 으로 완료된다.
     // 그래서 AsyncPlayerConfigureEvent 처리기가 get()/join() 으로 기다려도 연결이 끊기면 풀려난다.
@@ -74,10 +74,12 @@ public interface PlayerConnection {
     //   - Future 를 돌려주지 않는 메서드는 IllegalStateException 을 던진다.
     // 인자가 잘못되면(쿠키 키 꼴, 값 크기) 둘 다 IllegalArgumentException 을 던진다.
     //
+    // 1.20.1 프로토콜에 없는 것(쿠키, 전송, 리소스 팩 빼기)은 UnsupportedOperationException 이다(Future 는 그 예외로 완료된다).
+    //
     // Future 의 후속 처리(thenApply 등)는 연결의 네트워크 스레드가 아니라 플러그인 비동기 실행기에서 돈다.
 
     /**
-     * 리소스 팩을 내려받게 한다(구성·플레이 단계).
+     * 리소스 팩을 내려받게 한다(플레이 단계). 1.20.1 클라이언트는 서버 팩을 하나만 두므로 새로 보내면 앞의 팩을 바꾼다.
      * 돌려준 Future 는 클라이언트의 끝 상태 응답(적용 성공, 거절, 실패 등)이 오면 그 값으로 완료된다.
      * 필수 팩({@link ResourcePack#required()})을 거절하면 서버가 클라이언트를 내보낸다(Future 는 DECLINED 로 완료).
      * 그 밖의 실패는 그대로 알려 줄 뿐 연결을 끊지 않는다.
@@ -85,13 +87,13 @@ public interface PlayerConnection {
      */
     CompletableFuture<ResourcePackStatus> sendResourcePack(ResourcePack pack);
 
-    /** id 가 같은 리소스 팩을 클라이언트에서 뺀다(구성·플레이 단계). 기다리던 Future 는 DISCARDED 로 완료된다. */
+    /** id 가 같은 리소스 팩을 클라이언트에서 뺀다. 1.20.1 프로토콜에 없어 UnsupportedOperationException 이다. */
     void removeResourcePack(UUID id);
 
-    /** 서버가 보낸 리소스 팩을 모두 뺀다(구성·플레이 단계). */
+    /** 서버가 보낸 리소스 팩을 모두 뺀다. 1.20.1 프로토콜에 없어 UnsupportedOperationException 이다. */
     void removeAllResourcePacks();
 
-    /** 이 연결이 마지막으로 받은 리소스 팩 응답 상태(구성 단계 포함, 어느 팩이든 — Paper CraftPlayer.resourcePackStatus). 아직 없으면 null. */
+    /** 이 연결이 마지막으로 받은 리소스 팩 응답 상태(어느 팩이든 — Paper CraftPlayer.resourcePackStatus). 아직 없으면 null. */
     default ResourcePackStatus lastResourcePackStatus() { return null; }
 
     /**
@@ -101,12 +103,11 @@ public interface PlayerConnection {
     default void onResourcePackStatus(UUID id, java.util.function.Consumer<ResourcePackStatus> callback) { throw new UnsupportedOperationException("onResourcePackStatus"); }
 
     /**
-     * 클라이언트에 저장된 쿠키를 읽어 오게 한다(구성·플레이 단계, 그리고 로그인 단계의 {@code PlayerAdmitEvent} 처리기 안 — 이때는 답이 올 때까지 로그인을 잇지 않는다). 키는 {@code namespace:path} 꼴이다. 없는 쿠키는 null 로 완료된다.
-     * 같은 키를 이미 기다리는 중이면 그 Future 를 돌려준다.
+     * 클라이언트에 저장된 쿠키를 읽어 오게 한다. 키는 {@code namespace:path} 꼴이다. 쿠키는 1.20.5 부터 있어 이 판에서는 Future 가 UnsupportedOperationException 으로 완료된다.
      */
     CompletableFuture<byte[]> requestCookie(String key);
 
-    /** 클라이언트에 쿠키를 저장하게 한다(구성 단계만, 바닐라 상한은 값 5120바이트). 전송(transfer)으로 다른 서버에 넘어가도 남는다. */
+    /** 클라이언트에 쿠키를 저장하게 한다. 1.20.1 프로토콜에 없어 UnsupportedOperationException 이다. */
     void storeCookie(String key, byte[] value);
 
     /**
@@ -118,6 +119,6 @@ public interface PlayerConnection {
         return CompletableFuture.failedFuture(new UnsupportedOperationException("loginQuery"));
     }
 
-    /** 클라이언트를 다른 서버로 옮긴다(구성·플레이 단계). 받는 서버가 전송을 받아야 한다. */
+    /** 클라이언트를 다른 서버로 옮긴다. 1.20.1 프로토콜에 없어 UnsupportedOperationException 이다. */
     void transfer(String host, int port);
 }

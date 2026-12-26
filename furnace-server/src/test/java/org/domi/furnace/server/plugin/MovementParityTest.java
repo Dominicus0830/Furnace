@@ -377,19 +377,16 @@ class MovementParityTest {
             var at = p.teleportTo(20.5, -60, 8.5, 0, 0, "COMMAND");
             assertEquals(11.5, at.x());
             assertArrayEquals(new double[] {11.5, -60, 9.5, 45, 10}, corrections.get(1), 1e-6, "바꾼 자리로, 월드는 못 바꾼다");
-            assertEquals(11.5, p.pearlTeleport(30.5, -60, 8.5) == null ? 11.5 : 0.0, "진주는 월드를 바꿀 수 있지만 없는 월드면 그대로다");
 
             handler[0] = e -> e.to(new Location(OVERWORLD, 12.5, -60, 9.5, 45, 10));
-            assertEquals(12.5, p.pearlTeleport(30.5, -60, 8.5).x());
-            assertArrayEquals(new double[] {12.5, -60, 9.5, 45, 10}, corrections.get(corrections.size() - 1), 1e-6);
+            assertEquals(12.5, p.askPearlTeleport(30.5, -60, 8.5).x());
 
             handler[0] = e -> e.setCancelled(true);
             int before = corrections.size();
             assertNull(p.teleportTo(20.5, -60, 8.5, 0, 0, "COMMAND"));
             assertEquals(before + 1, corrections.size(), "취소하면 지금 자리로 보정");
             assertEquals(p.x(), corrections.get(before)[0]);
-            assertNull(p.pearlTeleport(30.5, -60, 8.5));
-            assertEquals(before + 1, corrections.size(), "진주는 취소하면 아무것도 보내지 않는다");
+            assertNull(p.askPearlTeleport(30.5, -60, 8.5));
 
             p.teleportRelative(0, 1.5, 0);
             assertArrayEquals(new double[] {0, 0, 0}, Arrays.copyOfRange(corrections.get(before + 1), 5, 8), "상대 이동을 취소하면 0 을 더한다");
@@ -402,6 +399,6 @@ class MovementParityTest {
             assertArrayEquals(new double[] {2, 2.5, 0}, Arrays.copyOfRange(corrections.get(before + 2), 5, 8), 1e-6, "바꾼 자리까지의 차이를 더한다");
             return null;
         }).get(30, TimeUnit.SECONDS);
-        assertEquals(List.of("COMMAND", "ENDER_PEARL", "ENDER_PEARL", "COMMAND", "ENDER_PEARL", "UNKNOWN", "UNKNOWN"), causes);
+        assertEquals(List.of("COMMAND", "ENDER_PEARL", "COMMAND", "ENDER_PEARL", "UNKNOWN", "UNKNOWN"), causes);
     }
 }

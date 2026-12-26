@@ -29,7 +29,7 @@ public final class PluginChannels {
         public InvalidChannelException(String message) { super(message); }
     }
 
-    /** 알린 순서를 지킨다(play 진입 때 구성 단계 채널을 그 순서로 PlayerChannelEvent 로 알린다). */
+    /** 알린 순서를 지킨다. */
     private final Set<String> channels = new LinkedHashSet<>();
 
     /** 등록 본문을 반영한다. 새로 더해진 채널 수를 돌려준다. */

@@ -122,12 +122,6 @@ public interface GameRegistries {
      */
     default java.util.Optional<String> worldgenJson(String registry, String id) { throw new UnsupportedOperationException("worldgenJson"); }
 
-    /**
-     * 늑대 변종(minecraft:wolf_variant) 항목의 정의. 데이터 팩·플러그인이 낸 정의, 바닐라 항목은 바닐라 값. 레지스트리에 없는 키면 empty.
-     * biomes 는 정의에 적힌 꼴 그대로다(태그면 "#…" 하나). NMS 호환용.
-     */
-    default java.util.Optional<WolfVariant> wolfVariant(String key) { throw new UnsupportedOperationException("wolfVariant"); }
-
     /** 그림 변종(minecraft:painting_variant) 항목의 정의. 레지스트리에 없는 키면 empty. NMS 호환용. */
     default java.util.Optional<PaintingVariant> paintingVariant(String key) { throw new UnsupportedOperationException("paintingVariant"); }
 
@@ -135,8 +129,8 @@ public interface GameRegistries {
     default java.util.Optional<DamageType> damageType(String key) { throw new UnsupportedOperationException("damageType"); }
 
     /**
-     * 마법부여(minecraft:enchantment) 항목의 정의(효과 빼고). 데이터 팩·플러그인이 낸 정의, 바닐라 항목은 바닐라 내장 팩 값. 레지스트리에 없는 키면 empty.
-     * 항목 묶음은 정의에 적힌 꼴 그대로다(태그면 "#…" 하나). 앞 항목이 없으면 primaryItems 는 null. NMS·Bukkit 호환용.
+     * 마법부여(minecraft:enchantment) 항목의 정의(효과 빼고). 1.20.1 의 마법부여는 게임에 박힌 39종이라 데이터 팩으로 바뀌지 않는다. 없는 키면 empty.
+     * 항목 묶음은 아이템·마법부여 id 목록이다. NMS·Bukkit 호환용.
      */
     default java.util.Optional<EnchantmentDefinition> enchantment(String key) { throw new UnsupportedOperationException("enchantment"); }
 

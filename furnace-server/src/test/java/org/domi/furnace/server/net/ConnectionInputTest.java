@@ -788,9 +788,8 @@ class ConnectionInputTest {
             b.writeShort(27); writeSlot(b, 0, 0);
             writeSlot(b, 4, 3);
         }));
-        await("왼쪽 상자에서 꺼냄", () -> chests[0].items[0].isEmpty());
+        await("왼쪽 상자에서 꺼냄", () -> chests[0].items[0].isEmpty() && menu.getCarried().count() == 4);   // 상자를 비운 뒤에 커서에 든다
         assertEquals(5, chests[1].items[0].count(), "오른쪽 상자는 그대로");
-        assertEquals(4, menu.getCarried().count());
     }
 
     /** 상자를 열면 여는 수가 1 이 되어 뚜껑 block_event(1, 1) 이 나가고, 닫으면 0 으로 돌아온다. 통은 open 속성이 따라 켜졌다 꺼진다. */

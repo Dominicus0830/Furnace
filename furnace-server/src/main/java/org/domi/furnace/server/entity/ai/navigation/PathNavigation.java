@@ -233,7 +233,7 @@ public abstract class PathNavigation {
 
     private static double[] normalize(double[] v) {
         double len = Math.sqrt(lengthSqr(v));
-        return len < 1.0E-5F ? new double[] {0, 0, 0} : new double[] {v[0] / len, v[1] / len, v[2] / len};
+        return len < 1.0E-4 ? new double[] {0, 0, 0} : new double[] {v[0] / len, v[1] / len, v[2] / len};
     }
 
     protected boolean canMoveDirectly(double[] a, double[] b) { return false; }
