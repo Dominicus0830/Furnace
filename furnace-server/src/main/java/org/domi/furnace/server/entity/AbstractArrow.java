@@ -356,7 +356,7 @@ public abstract class AbstractArrow extends Projectile {
     protected final void doPostHurtEffects(Targetable target) {
         for (var e : hitEffects()) {
             if (target instanceof LivingEntity le) le.addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
-            else if (target instanceof Player p) p.vitals().addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+            else if (target instanceof Player p) p.vitals().addEffect(e, effectSource(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
         }
     }
 

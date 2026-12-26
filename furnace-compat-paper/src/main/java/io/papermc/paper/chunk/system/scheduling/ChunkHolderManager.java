@@ -26,9 +26,6 @@ import org.domi.furnace.compat.nms.NmsTickets;
  */
 public final class ChunkHolderManager {
 
-    /** Paper 그대로 100틱 뒤 풀리는 티켓 종류(청크를 잠깐 더 붙잡을 때 — FAWE 가 편집할 청크에 건다). */
-    public static final TicketType<net.minecraft.util.Unit> UNLOAD_COOLDOWN = TicketType.create("unload_cooldown", (a, b) -> 0, 100);
-
     private final ServerLevel world;
     private final ChunkTaskScheduler taskScheduler;
 
@@ -54,8 +51,6 @@ public final class ChunkHolderManager {
     }
 
     public List<ChunkHolder> getOldChunkHolders() { return ChunkSystem.getVisibleChunkHolders(world); }
-
-    public Iterable<ChunkHolder> getOldChunkHoldersIterable() { return getOldChunkHolders(); }
 
     public int size() { return world.getChunkSource().getLoadedChunksCount(); }
 

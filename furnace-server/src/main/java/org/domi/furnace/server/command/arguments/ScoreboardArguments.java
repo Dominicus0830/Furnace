@@ -160,7 +160,7 @@ public final class ScoreboardArguments {
         public DisplaySlot parse(StringReader r) throws CommandSyntaxException {
             String s = r.readUnquotedString();
             DisplaySlot d = DisplaySlot.byName(s);
-            if (d == null) throw ERROR_INVALID.createWithContext(r, s);
+            if (d == null) throw ERROR_INVALID.create(s);
             return d;
         }
 

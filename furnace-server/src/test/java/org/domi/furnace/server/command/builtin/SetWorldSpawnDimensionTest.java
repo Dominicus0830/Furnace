@@ -1,4 +1,4 @@
-// /setworldspawn: 바닐라는 오버월드에서만(그 밖은 commands.setworldspawn.failure.not_overworld), 네더·엔드는 공유 스폰이라 오버월드 것을 따른다.
+// /setworldspawn: 1.20.1 은 어느 차원에서든 된다. 네더·엔드에서 부르면 Paper 처럼 그 월드의 스폰만 바뀌고, 오버월드에서 부르면 네더가 공유 스폰을 따른다.
 package org.domi.furnace.server.command.builtin;
 
 import org.domi.furnace.api.GameVersion;
@@ -61,11 +61,12 @@ class SetWorldSpawnDimensionTest {
     }
 
     @Test
-    void otherDimensionRefusesAndChangesNothing() {
+    void otherDimensionSetsOnlyItsOwnSpawn() {
         var before = core.world().defaultSpawn();
         var console = CommandSource.console(core);
-        assertEquals(0, core.commands().performPrefixedCommandAsync(console, "execute in minecraft:the_nether run setworldspawn 40 70 -30").join().result());
+        assertEquals(1, core.commands().performPrefixedCommandAsync(console, "execute in minecraft:the_nether run setworldspawn 40 70 -30").join().result());
         assertEquals(before, core.world().defaultSpawn());
-        assertEquals(before, nether.defaultSpawn());
+        assertEquals(40, nether.defaultSpawn().x());
+        assertEquals(-30, nether.defaultSpawn().z());
     }
 }

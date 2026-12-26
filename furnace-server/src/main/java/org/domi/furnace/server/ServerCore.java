@@ -31,6 +31,8 @@ public final class ServerCore {
     private final PlayerLists lists;
     private final GameProfileCache profileCache;
     private final org.domi.furnace.server.item.ProfileFill.Service profileFill;
+    /** 옛 저장이 이름으로 적은 몹 주인을 찾는 곳(OldUsersConverter). */
+    private final java.util.function.Function<String, java.util.Optional<org.domi.furnace.server.players.GameProfile>> mobOwnerLookup;
     private final World world;
     private final LevelData levelData;
     private final FurnaceScheduler scheduler;
@@ -60,6 +62,8 @@ public final class ServerCore {
         this.settings = settings;
         this.lists = lists;
         this.profileCache = profileCache;
+        this.mobOwnerLookup = n -> profileCache.get(n);
+        if (profileCache != null) org.domi.furnace.server.players.MobOwners.install(mobOwnerLookup);
         // 이름·UUID 만 있는 머리의 스킨 확인(PlayerHeadItem.verifyComponentsAfterLoad) — 접속자·사용자 캐시·Mojang 이름 조회와 세션 서버. 서버가 멈출 때 closeProfileFill 이 뗀다.
         this.profileFill = org.domi.furnace.server.item.ProfileFill.install(new org.domi.furnace.server.players.HeadProfileBackend(
                 n -> java.util.Optional.ofNullable(playerByName(n)).map(ServerCore::profileOf), profileCache,
@@ -298,6 +302,8 @@ public final class ServerCore {
             var names = dp.loot().registries().entries("minecraft:worldgen/biome");
             return id >= 0 && id < names.size() ? names.get(id) : null;
         }
+
+        public boolean isLoaded(int x, int z) { return world.regionizer().ownerOf(x >> 4, z >> 4) != null; }
 
         /** 그 칸 청크를 지금 스레드가 가진 region 에서만 읽는다(아니면 null — 위치 조건은 거짓). */
         public org.domi.furnace.server.loot.LootBlockState blockAt(int x, int y, int z) {
@@ -1969,6 +1975,9 @@ public final class ServerCore {
                                      java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
             ServerCore.this.resolveSignLines(world, level, x, y, z, lines, apply);
         }
+        public void resolveEntityText(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text, java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+            ServerCore.this.resolveEntityText(world, e, text, apply);
+        }
         public void resolveLecternBook(org.domi.furnace.server.block.BlockLevel level, int x, int y, int z, ItemStack book,
                                        java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, ItemStack> apply) {
             ServerCore.this.resolveLecternBook(world, level, x, y, z, book, apply);
@@ -1996,6 +2005,9 @@ public final class ServerCore {
         public boolean ultraWarm() { return false; }
         public int maxChainedNeighborUpdates() { return settings.get().maxChainedNeighborUpdates; }
         public void forEachPlayer(java.util.function.Consumer<Player> c) { world.forEachPlayerHere(c); }
+
+        @Override
+        public Player globalPlayer(UUID id) { return playerByUuid(id); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
         public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return world.playerIndex(); }
         public boolean biomeIs(int x, int y, int z, String tag) {
@@ -2294,6 +2306,9 @@ public final class ServerCore {
                                                java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
             ServerCore.this.resolveSignLines(w, level, x, y, z, lines, apply);
         }
+        @Override public void resolveEntityText(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text, java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+            ServerCore.this.resolveEntityText(w, e, text, apply);
+        }
         @Override public void resolveLecternBook(org.domi.furnace.server.block.BlockLevel level, int x, int y, int z, ItemStack book,
                                                  java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, ItemStack> apply) {
             ServerCore.this.resolveLecternBook(w, level, x, y, z, book, apply);
@@ -2323,6 +2338,7 @@ public final class ServerCore {
         @Override public float thunderLevel(float delta) { return sky() ? w.clock().thunderLevel(delta) : 0f; }
         @Override public float thunderLevel() { return sky() ? w.clock().thunderLevel() : 0f; }
         @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { w.forEachPlayerHere(c); }
+        @Override public Player globalPlayer(UUID id) { return playerByUuid(id); }
         @Override public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { w.forEachConnectedPlayerHere(c); }
         @Override public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return w.playerIndex(); }
         @Override public org.domi.furnace.server.block.LevelServices.DimensionTravel dimensionTravel() { return w.travelService(); }
@@ -2413,6 +2429,24 @@ public final class ServerCore {
             return;
         }
         all.whenComplete((v, e) -> w.runAtChunk(new org.domi.furnace.server.world.ChunkPos(x >> 4, z >> 4), r -> apply.accept(r.level(), out.get())));
+    }
+
+    /** 글자 표시의 글 풀기: 그 엔티티 소스(권한 2)로 updateForEntity(…, 그 엔티티). 실패하면 경고만 남기고 글을 바꾸지 않는다. */
+    void resolveEntityText(World w, org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text,
+                           java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+        var source = org.domi.furnace.server.command.CommandSource.entity(this, w, e, 2);
+        java.util.concurrent.CompletableFuture<org.domi.furnace.api.text.Text> f;
+        try {
+            f = org.domi.furnace.server.command.ComponentUtils.resolve(source, text, e);
+        } catch (RuntimeException x) {
+            f = java.util.concurrent.CompletableFuture.failedFuture(x);
+        }
+        boolean now = f.isDone();
+        f.whenComplete((out, x) -> {
+            if (x != null) org.slf4j.LoggerFactory.getLogger(org.domi.furnace.server.entity.Display.class).warn("Failed to parse display entity text {}", text.toJson(), x);
+            else if (now) apply.accept(out);
+            else w.runAtChunk(new org.domi.furnace.server.world.ChunkPos((int) Math.floor(e.x()) >> 4, (int) Math.floor(e.z()) >> 4), r -> apply.accept(out));
+        });
     }
 
     /**
@@ -2656,8 +2690,11 @@ public final class ServerCore {
     /** Paper World#save: 그 월드만 저장을 시작한다(플레이어는 저장하지 않는다). 기다림은 저장 스레드에서. */
     public java.util.concurrent.CompletableFuture<Void> saveWorldAsync(World world) { return saveWorld.save(world); }
 
-    /** 서버가 멈출 때: 머리 스킨 확인 서비스(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
-    public void closeProfileFill() { org.domi.furnace.server.item.ProfileFill.uninstall(profileFill); }
+    /** 서버가 멈출 때: 머리 스킨 확인·몹 주인 이름 조회(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
+    public void closeProfileFill() {
+        org.domi.furnace.server.item.ProfileFill.uninstall(profileFill);
+        org.domi.furnace.server.players.MobOwners.uninstall(mobOwnerLookup);
+    }
 
     /**
      * /stop — 새 "Server Shutdown Thread" 에서 종료 단계(플러그인 끄기·저장)를 다 돈 뒤 JVM 을 끝낸다. Paper 처럼 onDisable 이 JVM 종료 훅보다

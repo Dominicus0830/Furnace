@@ -37,9 +37,6 @@ class MinecraftServer {
     public final TickTimes tickTimes10s = new TickTimes(200);
     public final TickTimes tickTimes60s = new TickTimes(1200);
 
-    /** Paper: 최근 100 틱 소요 시간(나노초). */
-    public long[] getTickTimesNanos() { return tickTimes5s.getTimes(); }
-
     /** Paper MinecraftServer.TickTimes: 틱 수로 칸을 고르는 고리 — 서버가 돌면 서버 표본(TickControl#tickTimesNanos(int))을 읽는다. */
     public static class TickTimes {
         private final long[] times;

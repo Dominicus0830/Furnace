@@ -77,8 +77,9 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 yield (s, c) -> {
                     LootEntity attacker = c.param(LootParams.ATTACKING_ENTITY);
                     if (attacker != null) {
-                        int level = Enchantments.entityLevel(c.registries().enchantment("minecraft:looting"), attacker);
-                        if (level == 0) return s;
+                        Integer forced = c.param(LootParams.LOOTING_MOD);
+                        int level = forced != null ? forced : Enchantments.entityLevel(c.registries().enchantment("minecraft:looting"), attacker);
+                        if (level <= 0) return s;
                         float f = (float) level * count.getFloat(c);
                         s.grow(Math.round(f));
                         if (limit > 0) s.limitSize(limit);

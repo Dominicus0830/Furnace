@@ -17,6 +17,9 @@ class ClientboundSetActionBarTextPacket implements NmsPacket {
     public Component getText() { return text; }
 
     @Override
+    public void write(net.minecraft.network.FriendlyByteBuf buf) { org.domi.furnace.compat.nms.NmsPacketBody.writeBody("game/clientbound/set_action_bar_text", this, buf); }
+
+    @Override
     public ClientboundPacket toFurnace() {
         return new org.domi.furnace.api.packet.clientbound.ClientboundSetActionBarTextPacket(PaperPacketTexts.text(text, adventure$text, components));
     }

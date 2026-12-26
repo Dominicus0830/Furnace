@@ -1343,6 +1343,12 @@ public abstract non-sealed class Entity implements Rider {
 
     public void clearFire() { setRemainingFireTicks(0); }
 
+    /** Entity.extinguishFire: 마지막으로 움직이기 시작할 때 불타고 있었으면 꺼지는 소리를 내고 불을 끈다. */
+    public void extinguishFire() {
+        if (wasOnFire) playEntityOnFireExtinguishedSound();
+        clearFire();
+    }
+
     public boolean isOnFire() { return !fireImmune() && remainingFireTicks > 0; }
 
     /** Pose 번호(net.minecraft.world.entity.Pose 순서). */
@@ -1718,6 +1724,11 @@ public abstract non-sealed class Entity implements Rider {
         if (removalReason == RemovalReason.CHANGED_DIMENSION) removeAfterChangingDimensions();
         if (removalReason.shouldDestroy()) stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.REMOVED);
         if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r, org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED);
+        // 바닐라 onDestroyed → Scoreboard.entityRemoved: 죽거나 지워지면(플레이어는 Entity 가 아니다) 점수와 팀에서 뺀다(차원 이동·언로드는 아님)
+        if (level != null && worldKnown && removalReason.shouldDestroy()) {
+            var board = level.scoreboard();
+            if (board != null) board.entityRemoved(uuid.toString());
+        }
         if (level != null) level.entityRemoved(this);
         var hooks = overrides;
         if (hooks != null) hooks.removed(this);
@@ -2363,6 +2374,9 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 투사체가 맞출 수 있는 엔티티인가(Entity.isPickable). 생물만 기본 참. */
     public boolean isPickable() { return false; }
+
+    /** Entity.getPickRadius: 시선으로 고를 때 상자를 넓히는 폭(힘 받는 투사체만 1). */
+    public float getPickRadius() { return 0.0F; }
 
     public int getAirSupply() { return (Integer) entityData.get(DATA_AIR_SUPPLY); }
 

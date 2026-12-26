@@ -31,15 +31,14 @@ public final class KillCredit {
     private static LootEntity snapshot(LootEntity e, int depth) {
         if (e == null) return null;
         String type = e.type();
-        boolean fire = e.isOnFire(), crouch = e.isCrouching(), sprint = e.isSprinting(), swim = e.isSwimming(), baby = e.isBaby(), ground = e.onGround(), flying = e.isFlying();
+        boolean fire = e.isOnFire(), crouch = e.isCrouching(), sprint = e.isSprinting(), swim = e.isSwimming(), baby = e.isBaby(), living = e.isLiving();
         double[] pos = e.position() == null ? null : e.position().clone();
-        float luck = e.luck(), fall = e.fallDistance();
+        float luck = e.luck();
         java.util.Map<String, LootStack> eq = new java.util.HashMap<>();
-        for (String slot : new String[] {"mainhand", "offhand", "head", "chest", "legs", "feet", "body"}) eq.put(slot, e.equipment(slot));
+        for (String slot : new String[] {"mainhand", "offhand", "head", "chest", "legs", "feet"}) eq.put(slot, e.equipment(slot));
         var effects = new java.util.LinkedHashMap<>(e.effects());
-        double[] stepping = clone(e.steppingOnPos()), affected = clone(e.movementAffectedByPos()), vel = clone(e.velocity());
+        double[] stepping = clone(e.steppingOnPos());
         String team = e.team();
-        int ticks = e.tickCount();
         var nbt = org.domi.furnace.server.loot.EntityPredicate.nbtUsed ? e.nbt() : null;
         // 종류별 값은 소유 스레드에서 미리 읽어 둔다(변종은 저장 NBT 를 거치므로 다른 스레드에서 읽으면 경쟁). 플레이어 기록 키는 잠금 있는 원본에 묻는다.
         java.util.Map<String, Object> specific = new java.util.HashMap<>();
@@ -64,8 +63,7 @@ public final class KillCredit {
             public boolean isSprinting() { return sprint; }
             public boolean isSwimming() { return swim; }
             public boolean isBaby() { return baby; }
-            public boolean isFlying() { return flying; }
-            public boolean onGround() { return ground; }
+            public boolean isLiving() { return living; }
             public double[] position() { return pos; }
             public float luck() { return luck; }
             public LootStack equipment(String slot) { return eq.containsKey(slot) ? eq.get(slot) : e.equipment(slot); }
@@ -89,16 +87,11 @@ public final class KillCredit {
             public java.util.List<LootEntity> passengers() { return passengers; }
             public LootEntity targetedEntity() { return target; }
             public double[] steppingOnPos() { return stepping; }
-            public double[] movementAffectedByPos() { return affected; }
-            public double[] velocity() { return vel; }
-            public float fallDistance() { return fall; }
             public String team() { return team; }
-            public java.util.List<LootStack> slotItems(String range) { return e.slotItems(range); }
-            public int tickCount() { return ticks; }
         };
     }
 
-    private static final String[] SPECIFIC_KEYS = {"size", "is_captain", "has_raid", "blocks_set_on_fire", "variant", "entity_struck",
+    private static final String[] SPECIFIC_KEYS = {"size", "blocks_set_on_fire", "variant", "entity_struck",
             "in_open_water", "gamemode", "level"};
 
     private static double[] clone(double[] a) { return a == null ? null : a.clone(); }

@@ -345,7 +345,6 @@ class NmsFaweSurfaceTest {
     void referencesHaveVanillaTypeNames() {
         assertEquals("block_entity", net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY.typeName());
         assertEquals("@item_stack", net.minecraft.util.datafix.fixes.References.ITEM_STACK.toString());
-        assertEquals("saved_data/chunks", net.minecraft.util.datafix.fixes.References.SAVED_DATA_FORCED_CHUNKS.typeName());
     }
 
     /** T-199: FAWE LegacyMapper 가 1631 → 3465 로 올리는 길(DataFixers.update). 서버 데이터 픽서로 이름·상태·아이템이 바닐라 결과로 올라간다. */

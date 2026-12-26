@@ -209,6 +209,11 @@ public final class CraftItemStack extends ItemStack {
     public static CraftItemStack asCraftCopy(ItemStack original) {
         if (original instanceof CraftItemStack c) return c.clone();
         Objects.requireNonNull(original, "original");
+        if (original.getType().isLegacy()) {   // Paper 는 여기서만 내구도를 데이터 값으로 보지 않는다(LEGACY_WOOL 에 14 도 하얀 양털)
+            var value = original.asFurnace();
+            if (!CompatItems.material(value.type()).isItem()) return new CraftItemStack((net.minecraft.world.item.ItemStack) null);
+            return new CraftItemStack(nonEmpty(net.minecraft.world.item.ItemStack.fromFurnace(value, original.getAmount())));
+        }
         return new CraftItemStack(nonEmpty(asNMSCopy(original)));
     }
 
@@ -262,6 +267,7 @@ public final class CraftItemStack extends ItemStack {
     @Override
     public void setType(Material type) {
         if (type == null) type = Material.AIR;   // Paper: 모르는 종류처럼 빈 스택이 된다
+        type = org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(type);
         var slot = (Mirror) furnaceSlot();
         String key = type.getKey().toString();
         if (slot.get().type().equals(key)) return;

@@ -29,11 +29,9 @@ public final class AdvancementProgress implements Comparable<AdvancementProgress
 
     AdvancementProgress(HashMap<String, CriterionProgress> criteria) { this.criteria = criteria; }
 
-    /** 바닐라 update: 없어진 조건은 지우고, 빠진 조건은 fastutil 집합 순서로 채운다. */
-    void update(List<List<String>> reqs) {
-        List<String> names = FastutilOrder.names(reqs);
-        java.util.Set<String> set = new java.util.HashSet<>(names);
-        criteria.entrySet().removeIf(e -> !set.contains(e.getKey()));
+    /** 바닐라 1.20.1 update: 과제에 없는 조건은 지우고, 빠진 조건은 과제 조건 맵(HashMap) 순서로 채운다. */
+    void update(java.util.Set<String> names, List<List<String>> reqs) {
+        criteria.entrySet().removeIf(e -> !names.contains(e.getKey()));
         for (String n : names) criteria.putIfAbsent(n, new CriterionProgress());
         requirements = reqs;
     }

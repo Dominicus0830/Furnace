@@ -147,10 +147,15 @@ final class ChatValues {
         };
     }
 
+    private static final String CHAT_TYPE = "minecraft:chat_type";
+
+    /** 1.20.1 패킷의 채팅 종류 칸은 레지스트리 번호를 담은 {@code BoundNetwork} 다. 서버 코덱은 이름을 받는다. */
     static PacketStruct chatType(Object v, String at) {
-        ChatType.Bound b = need((ChatType.Bound) v, at);
+        ChatType.BoundNetwork b = need((ChatType.BoundNetwork) v, at);
+        List<String> types = org.domi.furnace.api.Furnace.server().gameRegistries().entries(CHAT_TYPE);
+        if (b.chatType() < 0 || b.chatType() >= types.size()) throw new IllegalArgumentException(at + ".chatType: no chat type has the id " + b.chatType());
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        m.put("chat_type", chatTypeKey(b, at));
+        m.put("chat_type", types.get(b.chatType()));
         m.put("name", Component.furnace(need(b.name(), at + ".name")));
         m.put("target_name", java.util.Optional.ofNullable(b.targetName()).map(Component::furnace));
         return PacketStruct.of(m);
@@ -168,13 +173,12 @@ final class ChatValues {
         return (net.minecraft.core.Registry) net.minecraft.server.MinecraftServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CHAT_TYPE);
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    static ChatType.Bound chatTypeFrom(Object v, String at) {
+    static ChatType.BoundNetwork chatTypeFrom(Object v, String at) {
         PacketStruct s = need((PacketStruct) v, at);
-        String id = (String) s.get("chat_type");
-        ChatType type = chatTypes().getOptional(new net.minecraft.resources.ResourceLocation(id))
-                .orElseThrow(() -> new IllegalStateException("chat type missing from the registry: " + id));
-        return new ChatType.Bound(type, Component.fromFurnace((org.domi.furnace.api.text.Text) s.get("name")),
+        String name = (String) s.get("chat_type");
+        int id = org.domi.furnace.api.Furnace.server().gameRegistries().entries(CHAT_TYPE).indexOf(name);
+        if (id < 0) throw new IllegalStateException("chat type missing from the registry: " + name);
+        return new ChatType.BoundNetwork(id, Component.fromFurnace((org.domi.furnace.api.text.Text) s.get("name")),
                 ((java.util.Optional<?>) s.get("target_name")).map(t -> Component.fromFurnace((org.domi.furnace.api.text.Text) t)).orElse(null));
     }
 

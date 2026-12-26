@@ -17,7 +17,7 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.commands.arguments.SlotArgument")
 public final class SlotArgument implements ArgumentType<Integer> {
 
-    private static final List<String> EXAMPLES = List.of("container.5", "weapon");
+    private static final List<String> EXAMPLES = List.of("container.5", "12", "weapon");
     public static final DynamicCommandExceptionType ERROR_UNKNOWN_SLOT = new DynamicCommandExceptionType(n -> Text.translatable("slot.unknown", n));
 
     public static SlotArgument slot() { return new SlotArgument(); }

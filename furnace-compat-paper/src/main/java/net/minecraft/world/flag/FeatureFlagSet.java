@@ -40,15 +40,9 @@ public final class FeatureFlagSet {
 
     public boolean contains(FeatureFlag feature) { return universe == feature.universe && (mask & feature.mask) != 0L; }
 
-    public boolean isEmpty() { return equals(EMPTY); }
-
     public boolean isSubsetOf(FeatureFlagSet features) {
         if (universe == null) return true;
         return universe == features.universe && (mask & ~features.mask) == 0L;
-    }
-
-    public boolean intersects(FeatureFlagSet features) {
-        return universe != null && features.universe != null && universe == features.universe && (mask & features.mask) != 0L;
     }
 
     public FeatureFlagSet join(FeatureFlagSet features) {
@@ -56,13 +50,6 @@ public final class FeatureFlagSet {
         if (features.universe == null) return this;
         if (universe != features.universe) throw new IllegalArgumentException("Mismatched set elements: '" + universe + "' != '" + features.universe + "'");
         return new FeatureFlagSet(universe, mask | features.mask);
-    }
-
-    public FeatureFlagSet subtract(FeatureFlagSet features) {
-        if (universe == null || features.universe == null) return this;
-        if (universe != features.universe) throw new IllegalArgumentException("Mismatched set elements: '" + universe + "' != '" + features.universe + "'");
-        long l = mask & ~features.mask;
-        return l == 0L ? EMPTY : new FeatureFlagSet(universe, l);
     }
 
     @Override

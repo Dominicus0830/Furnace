@@ -114,13 +114,6 @@ public class Dolphin extends WaterAnimal {
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Guardian.class).setAlertOthers());
     }
 
-    /** Dolphin.canHoldItem: 주 손이 비어 있고 주 손에 들 물건일 때만. */
-    @Override
-    public boolean canHoldItem(ItemStack stack) {
-        EquipmentSlot slot = equipmentSlotFor(stack);
-        return getItemBySlot(slot).isEmpty() && slot == EquipmentSlot.MAINHAND && super.canHoldItem(stack);
-    }
-
     /** Dolphin.pickUpItem: 주 손이 비었으면 통째로 들고(죽으면 확실히 떨굼) 아이템 엔티티를 지운다. */
     @Override
     protected void pickUpItem(ItemEntity ie) {
@@ -323,7 +316,7 @@ public class Dolphin extends WaterAnimal {
 
         @Override
         public void start() {
-            { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
+            { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), dolphin, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
         }
 
         @Override
@@ -339,7 +332,7 @@ public class Dolphin extends WaterAnimal {
             if (dx * dx + dy * dy + dz * dz < 6.25) dolphin.getNavigation().stop();
             else dolphin.getNavigation().moveTo(player, speedModifier);
             if (player.swimming && dolphin.level().random().nextInt(6) == 0) {
-                { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
+                { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), dolphin, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
             }
         }
     }

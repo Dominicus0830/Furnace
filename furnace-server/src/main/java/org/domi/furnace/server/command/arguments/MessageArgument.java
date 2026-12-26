@@ -1,4 +1,4 @@
-// 바닐라 MessageArgument(minecraft:message) — 나머지 전부(최대 256자). 권한 2 이상이면 안의 @선택자를 이름 목록으로 바꾼다.
+// 바닐라 1.20.1 MessageArgument(minecraft:message) — 나머지 전부(길이 제한 없음). 안의 @선택자는 늘 해석하고, 권한 2 이상이면 이름 목록으로 바꾼다.
 package org.domi.furnace.server.command.arguments;
 
 import java.util.ArrayList;
@@ -8,7 +8,6 @@ import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.brigadier.ArgumentType;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
-import org.domi.furnace.server.command.brigadier.Dynamic2CommandExceptionType;
 import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.api.text.Text;
@@ -17,9 +16,7 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.commands.arguments.MessageArgument")
 public final class MessageArgument implements ArgumentType<MessageArgument.Message> {
 
-    public static final Dynamic2CommandExceptionType TOO_LONG = new Dynamic2CommandExceptionType((len, max) -> Text.translatable("argument.message.too_long", len, max));
     private static final List<String> EXAMPLES = List.of("Hello world!", "foo", "@e", "Hello @p :)");
-    private static final int MAX_LENGTH = 256;
 
     public record Part(int start, int end, EntitySelector selector) {}
 
@@ -141,20 +138,8 @@ public final class MessageArgument implements ArgumentType<MessageArgument.Messa
     }
 
     @Override
-    public Message parse(StringReader reader) throws CommandSyntaxException { return parseText(reader, true); }
-
-    @Override
-    public <S> Message parse(StringReader reader, S source) throws CommandSyntaxException {
-        return parseText(reader, !(source instanceof CommandSource cs) || cs.hasPermission(2));
-    }
-
-    public static Message parseText(StringReader reader, boolean allowSelectors) throws CommandSyntaxException {
-        if (reader.getRemainingLength() > MAX_LENGTH) throw TOO_LONG.create(reader.getRemainingLength(), MAX_LENGTH);
+    public Message parse(StringReader reader) throws CommandSyntaxException {
         String s = reader.getRemaining();
-        if (!allowSelectors) {
-            reader.setCursor(reader.getTotalLength());
-            return new Message(s, List.of());
-        }
         List<Part> parts = new ArrayList<>();
         int base = reader.getCursor();
         while (reader.canRead()) {

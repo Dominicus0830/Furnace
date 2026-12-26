@@ -32,9 +32,10 @@ public class Horse extends AbstractHorse {
 
     private void setVariantRaw(int v) { entityData.set(DATA_ID_TYPE_VARIANT, v); }
 
-    public int color() { return variant() & 0xFF; }
+    /** Variant.byId·Markings.byId: 목록 밖의 번호는 돌아서 이어진다(저장 값은 그대로 둔다). */
+    public int color() { return (variant() & 0xFF) % COLORS; }
 
-    public int markings() { return (variant() & 0xFF00) >> 8; }
+    public int markings() { return ((variant() & 0xFF00) >> 8) % MARKINGS; }
 
     public void setVariantAndMarkings(int color, int marking) { setVariantRaw(color & 0xFF | marking << 8 & 0xFF00); }
 

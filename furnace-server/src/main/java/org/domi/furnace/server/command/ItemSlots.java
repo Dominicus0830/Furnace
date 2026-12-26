@@ -84,6 +84,7 @@ public final class ItemSlots {
                 public ItemStack get() { return le.getItemBySlot(es); }
 
                 public boolean set(ItemStack s) {
+                    if (!fits(es, s)) return false;
                     le.setItemSlot(es, s);
                     return true;
                 }
@@ -144,8 +145,8 @@ public final class ItemSlots {
 
                 public boolean set(ItemStack s) {
                     var c = h.inventoryContainer();
-                    int max = Math.min(c.maxStackSize(), org.domi.furnace.server.menu.Stacks.maxStack(s));
-                    c.set(i, !s.isEmpty() && s.count() > max ? s.withCount(max) : s);   // SimpleContainer.setItem: limitSize 뒤 setChanged
+                    int max = c.maxStackSize();   // SimpleContainer.setItem: 용기의 최대 개수로만 자른다(아이템의 최대 개수는 안 본다)
+                    c.set(i, !s.isEmpty() && s.count() > max ? s.withCount(max) : s);
                     return true;
                 }
             };
@@ -163,6 +164,14 @@ public final class ItemSlots {
             case 102 -> EquipmentSlot.CHEST;
             case 103 -> EquipmentSlot.HEAD;
             default -> null;
+        };
+    }
+
+    /** LivingEntity.createEquipmentSlotAccess: 가슴·다리·발은 그 칸에 입는 아이템(또는 빈 것)만, 머리와 두 손은 무엇이든. */
+    private static boolean fits(EquipmentSlot slot, ItemStack s) {
+        return switch (slot) {
+            case CHEST, LEGS, FEET -> s.isEmpty() || org.domi.furnace.server.entity.Mob.equipmentSlotFor(s) == slot;
+            default -> true;
         };
     }
 
@@ -212,6 +221,7 @@ public final class ItemSlots {
             public ItemStack get() { return inner.get(); }
 
             public boolean set(ItemStack s) {
+                if (!fits(es, s)) return false;
                 ItemStack old = inner.get();
                 if (!inner.set(s)) return false;
                 p.onEquipItem(es, old, s);

@@ -337,7 +337,7 @@ final class ExecuteConditions {
         double[] origin = {s.x(), s.y(), s.z()};
         Rider self = s.entity();
         CompletableFuture<LootEntity> snap = self == null ? CompletableFuture.completedFuture(null)
-                : EntityOps.onOwner(s, self, r -> snapshot(lootEntity(r)));
+                : EntityOps.onOwner(s, self, org.domi.furnace.server.entity.KillCredit::lootOf);
         return ExecuteCommands.<LootEntity, CompletableFuture<Boolean>>onGlobal(s, snap, ent -> {
             var params = new LootParams().with(LootParams.ORIGIN, origin);
             if (ent != null) params.with(LootParams.THIS_ENTITY, ent);
@@ -349,48 +349,11 @@ final class ExecuteConditions {
         }).thenCompose(f -> f);
     }
 
-    private static final String[] EQUIPMENT_SLOTS = {"mainhand", "offhand", "head", "chest", "legs", "feet", "body"};
-
-    /** 소유 스레드에서 한 번에 읽은 전리품 엔티티 값(typeSpecific 만 살아 있는 보기로 넘긴다). */
-    private static LootEntity snapshot(LootEntity live) {
-        String type = live.type();
-        boolean fire = live.isOnFire(), crouch = live.isCrouching(), sprint = live.isSprinting(), swim = live.isSwimming(), baby = live.isBaby(), ground = live.onGround();
-        double[] pos = live.position() == null ? null : live.position().clone();
-        float luck = live.luck();
-        java.util.Map<String, org.domi.furnace.server.loot.LootStack> eq = new java.util.HashMap<>();
-        for (String slot : EQUIPMENT_SLOTS) eq.put(slot, live.equipment(slot));
-        boolean flying = live.isFlying();
-        // 시선 끝의 엔티티(looking_at)는 레이캐스트라 조건이 쓰일 때만, 소유 스레드에서 떠 둔다
-        Object lookedAt = org.domi.furnace.server.loot.EntityPredicate.lookingAtUsed && live.isPlayer()
-                && live.typeSpecific("looking_at") instanceof LootEntity hit ? org.domi.furnace.server.entity.KillCredit.snapshot(hit) : null;
-        return new LootEntity() {
-            public String type() { return type; }
-            public boolean isOnFire() { return fire; }
-            public boolean isCrouching() { return crouch; }
-            public boolean isSprinting() { return sprint; }
-            public boolean isSwimming() { return swim; }
-            public boolean isBaby() { return baby; }
-            public boolean isFlying() { return flying; }
-            public boolean onGround() { return ground; }
-            public double[] position() { return pos == null ? null : pos.clone(); }
-            public float luck() { return luck; }
-            public org.domi.furnace.server.loot.LootStack equipment(String slot) { return eq.containsKey(slot) ? eq.get(slot) : live.equipment(slot); }
-            public Object typeSpecific(String key) { return key.equals("looking_at") ? lookedAt : live.typeSpecific(key); }
-        };
-    }
-
     private static LootCondition resolveCondition(CommandSource s, ResourceId id) throws CommandSyntaxException {
         var dp = s.getServer().dataPacks();
         LootCondition cond = dp == null || dp.loot() == null ? null : dp.loot().predicate(id.toString());
         if (cond == null) throw ERROR_UNKNOWN_PREDICATE.create(id.toString());
         return cond;
-    }
-
-    private static LootEntity lootEntity(Rider r) {
-        if (r instanceof Player p) return ServerCore.playerLootEntity(p);
-        if (r instanceof LivingEntity l) return l.lootEntity();
-        String type = r.typeName();
-        return () -> type;
     }
 
     // ---------------------------------------------------------------- data

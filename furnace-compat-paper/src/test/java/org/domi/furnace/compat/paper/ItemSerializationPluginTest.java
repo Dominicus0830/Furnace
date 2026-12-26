@@ -76,7 +76,7 @@ class ItemSerializationPluginTest {
                         ItemMeta m = s.getItemMeta();
                         m.setDisplayName("§bPlug");
                         m.setLore(List.of("§7one", "two"));
-                        m.addEnchant(Enchantment.SHARPNESS, 4, true);
+                        m.addEnchant(Enchantment.DAMAGE_ALL, 4, true);
                         m.addItemFlags(ItemFlag.HIDE_ENCHANTS);
                         m.setUnbreakable(true);
                         m.getPersistentDataContainer().set(new NamespacedKey(this, "k"), PersistentDataType.STRING, "v");
@@ -147,7 +147,7 @@ class ItemSerializationPluginTest {
             assertTrue(log.contains("single.equal=true"), log.toString());
             assertTrue(log.contains("single.name=§bPlug"), log.toString());
             assertTrue(log.contains("single.pdc=v"), log.toString());
-            assertTrue(log.contains("single.class=org.bukkit.inventory.ItemStack"), log.toString());
+            assertTrue(log.contains("single.class=org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack"), log.toString());
             assertTrue(log.contains("array=3,true,true,true"), log.toString());
             assertTrue(log.contains("yaml.equal=true"), log.toString());
             assertTrue(log.contains("token.direct=true"), log.toString());

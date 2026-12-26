@@ -67,11 +67,11 @@ public class ExportItemStackOracle {
     public static void main(String[] a) throws Exception {
         Vanilla.boot();
         ResourceManager rm = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(new ServerPacksSource().getVanillaPack()));
-        bind(BuiltInRegistries.ITEM, rm);
-        bind(BuiltInRegistries.BLOCK, rm);
-        bind(BuiltInRegistries.INSTRUMENT, rm);
-        bind(BuiltInRegistries.BANNER_PATTERN, rm);
-        bind(BuiltInRegistries.PAINTING_VARIANT, rm);
+        EntityLab.bind(BuiltInRegistries.ITEM, rm);
+        EntityLab.bind(BuiltInRegistries.BLOCK, rm);
+        EntityLab.bind(BuiltInRegistries.INSTRUMENT, rm);
+        EntityLab.bind(BuiltInRegistries.BANNER_PATTERN, rm);
+        EntityLab.bind(BuiltInRegistries.PAINTING_VARIANT, rm);
 
         List<String> full = new ArrayList<>();
         Map<String, String> tags = new LinkedHashMap<>();
@@ -282,15 +282,5 @@ public class ExportItemStackOracle {
         } else {
             t.write(o);
         }
-    }
-
-    static <T> void bind(Registry<T> reg, ResourceManager rm) {
-        ResourceKey<? extends Registry<T>> key = reg.key();
-        TagLoader<Holder<T>> loader = new TagLoader<>(id -> reg.getHolder(ResourceKey.create(key, id)), TagManager.getTagDir(key));
-        Map<TagKey<T>, List<Holder<T>>> m = new LinkedHashMap<>();
-        for (Map.Entry<ResourceLocation, Collection<Holder<T>>> e : loader.loadAndBuild(rm).entrySet()) {
-            m.put(TagKey.create(key, e.getKey()), List.copyOf(e.getValue()));
-        }
-        reg.bindTags(m);
     }
 }

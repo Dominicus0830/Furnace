@@ -97,7 +97,7 @@ public class SculkCatalystBlockEntity extends BlockEntity implements GameEventLi
                     if (living.dropsExperience() && i > 0) {
                         // BlockPos.containing(pos.relative(UP, 0.5))
                         sculkSpreader.addCursors(level, new Pos((int) Math.floor(pos.x()), (int) Math.floor(pos.y() + 0.5), (int) Math.floor(pos.z())), i);
-                        // 바닐라: 마지막으로 때린 생물이 플레이어면 kill_mob_near_sculk_catalyst(죽은 몹, 마지막 피해 — 없으면 player_attack)
+                        // 바닐라: getLastHurtByMob 이 플레이어면 kill_mob_near_sculk_catalyst(죽은 몹, 마지막 피해 — 없으면 player_attack)
                         if (living.getLastHurtByMob() instanceof Player killer) {
                             String type = living.getLastDamageType() == null ? "player_attack" : living.getLastDamageType();
                             var attacker = living.getLastDamageAttacker();

@@ -18,6 +18,8 @@ import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -169,6 +171,11 @@ public final class PlaceCommand {
 
     // ------------------------------------------------------------------ jigsaw
 
+    private static Throwable jigsawError(Throwable t) {
+        if (!(t instanceof LiveGrid.GridException e)) return t;
+        return e.tooLarge ? ERROR_UNSUPPORTED.create("anything larger than 19x19 chunks") : BlockPosArgument.ERROR_NOT_LOADED.create();
+    }
+
     private static int placeJigsaw(CommandContext<CommandSource> c, String posArg) throws CommandSyntaxException {
         CommandSource source = c.getSource();
         ResourceId poolId = ResourceKeyArgument.get(c, "pool");
@@ -179,24 +186,18 @@ public final class PlaceCommand {
         String target = ResourceLocationArgument.getId(c, "target").toString();
         int maxDepth = c.getArgument("max_depth", Integer.class);
         int[] p = posArg == null ? sourceBlockPos(source) : BlockPosArgument.getBlockPos(c, posArg);
-        boolean loadedCheck = posArg != null;
-        StructureEngine engine = gen.structureEngine();
         PostMessages post = new PostMessages();
-        return post.finish(source, EntityOps.atRegion(source.level(), p[0], p[2], region -> {
-            RegionLevel level = region.level();
-            if (loadedCheck) checkLoadedPos(level, p);
-            // JigsawPlacement.generateJigsaw
-            boolean ok;
-            try {
-                ok = org.domi.furnace.server.world.gen.structure.JigsawGenerate.generate(level, gen, pool, target, maxDepth, p[0], p[1], p[2], false);
-            } catch (LiveGrid.GridException e) {
-                if (e.tooLarge) throw ERROR_UNSUPPORTED.create("anything larger than 19x19 chunks");
-                throw BlockPosArgument.ERROR_NOT_LOADED.create();
-            }
-            if (!ok) throw ERROR_JIGSAW_FAILED.create();
-            post.success(source, () -> Text.translatable("commands.place.jigsaw.success", p[0], p[1], p[2]), true);
-            return 1;
-        }));
+        // JigsawPlacement.generateJigsaw — 1.20.1 은 올라온 청크를 따지지 않고 읽어 가며 놓는다
+        CompletableFuture<Integer> placed = EntityOps.atRegion(source.level(), p[0], p[2],
+                        region -> org.domi.furnace.server.world.gen.structure.JigsawGenerate.generate(region.level(), gen, pool, target, maxDepth, p[0], p[1], p[2], false))
+                .thenCompose(f -> f)
+                .handle((ok, t) -> {
+                    if (t != null) throw new CompletionException(jigsawError(EntityOps.unwrap(t)));
+                    if (!ok) throw new CompletionException(ERROR_JIGSAW_FAILED.create());
+                    post.success(source, () -> Text.translatable("commands.place.jigsaw.success", p[0], p[1], p[2]), true);
+                    return 1;
+                });
+        return post.finish(source, placed);
     }
 
     // ------------------------------------------------------------------ structure

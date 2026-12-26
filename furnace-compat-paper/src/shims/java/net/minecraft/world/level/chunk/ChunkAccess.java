@@ -297,9 +297,9 @@ class ChunkAccess {
      */
     public net.minecraft.world.level.levelgen.blending.BlendingData getBlendingData() { return blendingData; }
 
-    public boolean isOldNoiseGeneration() { return getBlendingData() != null; }
+    public ChunkStatus getStatus() { return ChunkStatus.FULL; }
 
-    public ChunkStatus getPersistedStatus() { return ChunkStatus.FULL; }
+    public boolean isOldNoiseGeneration() { return getBlendingData() != null; }
 
     /**
      * 저장 대상 표시. true 면 서버가 이 청크를 저장 대상으로 표시한다. false(이미 저장됐다고 알림)는 Furnace 가 따로 저장 시점을 관리해 무시한다.

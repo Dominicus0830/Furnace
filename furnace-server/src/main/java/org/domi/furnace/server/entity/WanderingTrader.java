@@ -1,6 +1,6 @@
 // 바닐라 WanderingTrader(+AbstractVillager 의 거래 부분): 방랑 상인. 거래표는 WANDERING_TRADER_TRADES 에서 처음 열 때 5+1개,
 // 사라지기까지 despawnDelay 틱, 밤엔 투명 물약·낮엔 우유, 위협에서 달아남, 사라질 위치(wander target)로 걷기.
-// AbstractVillager 의 8칸 Inventory(NBT "Inventory", /item 의 villager.0~7). TODO(트리거): 거래 발전 과제(CriteriaTriggers.TRADE)는 생략.
+// AbstractVillager 의 8칸 Inventory(NBT "Inventory", /item 의 villager.0~7).
 package org.domi.furnace.server.entity;
 
 import java.util.EnumSet;
@@ -157,15 +157,20 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     public void processTrade(MerchantOffer offer, boolean rewardExp, boolean increaseUses) {
         if (increaseUses) offer.increaseUses();
+        resetAmbientSoundTime();
         if (rewardExp && offer.shouldRewardExp()) {
             int xp = 3 + random.nextInt(4);
             ExperienceOrb.award(level, x(), y() + 0.5, z(), xp, ExperienceOrb.VILLAGER_TRADE, tradingPlayer == null ? null : ExperienceOrb.uuidOf(tradingPlayer.entityPlayer()), uuid());
         }
     }
 
+    /** AbstractVillager.notifyTradeUpdated: 마지막 소리에서 20틱이 지났을 때만 예/아니요 소리(볼륨·목소리 높이). */
     @Override
     public void notifyTradeUpdated(ItemStack stack) {
-        playSound(stack.isEmpty() ? "entity.wandering_trader.no" : "entity.wandering_trader.yes", 1.0F, 1.0F);
+        if (ambientSoundTime > -getAmbientSoundInterval() + 20) {
+            resetAmbientSoundTime();
+            playSound(stack.isEmpty() ? "entity.wandering_trader.no" : "entity.wandering_trader.yes", getSoundVolume(), getVoicePitch());
+        }
     }
 
     @Override public int villagerXp() { return 0; }
@@ -198,6 +203,11 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override protected String getHurtSound(Damage source) { return "entity.wandering_trader.hurt"; }
 
     @Override protected String getDeathSound() { return "entity.wandering_trader.death"; }
+
+    @Override
+    protected String getDrinkingSound(ItemStack s) {
+        return "minecraft:milk_bucket".equals(ItemTools.itemName(s)) ? "entity.wandering_trader.drink_milk" : "entity.wandering_trader.drink_potion";
+    }
 
     // ------------------------------------------------------------------ 사라짐·마시기
 
@@ -248,13 +258,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList list) {
-            offers = new MerchantOffers();
-            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
-                MerchantOffer o = Villager.readOffer(c);
-                if (o != null) offers.add(o);
-            }
-        }
+        if (tag.tags().get("Offers") instanceof NbtCompound w) offers = Villager.readOffers(w);
         readInventoryFromSave(tag);
         if (tag.tags().get("DespawnDelay") instanceof Number n) despawnDelay = n.intValue();
         if (tag.contains("WanderTarget")) wanderTarget = tag.tags().get("WanderTarget") instanceof NbtCompound t ? new Pos(t.getInt("X"), t.getInt("Y"), t.getInt("Z")) : new Pos(0, 0, 0);

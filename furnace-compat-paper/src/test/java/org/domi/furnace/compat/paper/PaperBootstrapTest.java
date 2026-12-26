@@ -36,16 +36,11 @@ class PaperBootstrapTest {
     private static final String BOOT = """
             package bs;
             import io.papermc.paper.plugin.bootstrap.*;
-            import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
             import org.bukkit.plugin.java.JavaPlugin;
             import org.domi.furnace.compat.paper.fixtures.CommandProbe;
             public final class Boot implements PluginBootstrap {
                 @Override public void bootstrap(BootstrapContext ctx) {
-                    CommandProbe.LOG.add("bootstrap:" + ctx.getPluginMeta().getName() + ":" + ctx.getDataDirectory().getFileName() + ":" + ctx.getPluginSource().getFileName());
-                    ctx.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, e -> {
-                        CommandProbe.LOG.add("commands:bootstrap:" + e.cause());
-                        e.registrar().register(io.papermc.paper.command.brigadier.Commands.literal("bscmd").executes(c -> 1).build());
-                    });
+                    CommandProbe.LOG.add("bootstrap:" + ctx.getConfiguration().getName() + ":" + ctx.getDataDirectory().getFileName() + ":" + ctx.getPluginSource().getFileName());
                 }
                 @Override public JavaPlugin createPlugin(PluginProviderContext ctx) {
                     CommandProbe.LOG.add("createPlugin:" + ctx.getConfiguration().getMainClass());
@@ -114,8 +109,6 @@ class PaperBootstrapTest {
             assertEquals("bootstrap:Bs:Bs:bs.jar", log.get(1), log.toString());
             assertEquals("createPlugin:bs.Main", log.get(2), log.toString());
             assertTrue(log.contains("lib:lib-ok"), "loader 가 더한 jar 의 클래스가 플러그인에 보인다: " + log);
-            assertTrue(log.contains("commands:bootstrap:INITIAL"), log.toString());
-            assertTrue(log.indexOf("enable") < log.indexOf("commands:bootstrap:INITIAL"), log.toString());
             assertTrue(server.plugin("Bs").isEnabled());
         }
     }

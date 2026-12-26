@@ -10,7 +10,6 @@ import net.minecraft.world.level.ChunkPos;
  */
 class ChunkMap {
 
-    public static final int MIN_VIEW_DISTANCE = 2;
     public static final int MAX_VIEW_DISTANCE = 32;
 
     /** 바닐라(Paper 가 공개): 이 지도가 속한 월드. */
@@ -19,8 +18,8 @@ class ChunkMap {
     /** 바닐라 ChunkMap.storageName(Paper 가 둠): 차원 저장 폴더 이름 — 오버월드는 월드 폴더, 네더 DIM-1, 엔드 DIM1, 그 밖은 차원 키의 경로(서버 저장 로그와 같은 이름). */
     private final String storageName;
 
-    /** Paper: 월드의 서버 시야 거리(2~32로 맞춘 값) — {@code ServerChunkCache#setViewDistance} 가 바꾸면 따라 바뀐다. */
-    public int serverViewDistance;
+    /** 바닐라: 이 월드의 시야 거리(2~32로 맞춘 값). */
+    int viewDistance;
 
     /**
      * 바닐라(Paper 가 공개): 이 레벨의 청크를 만드는 생성기. 플러그인이 이 칸을 바꿔 생성기를 갈아 끼우면(Terra) 호환 계층이 WorldInitEvent 뒤에 알아보고
@@ -55,7 +54,7 @@ class ChunkMap {
         this.lightEngine = lightEngine;
         this.poiManager = level.getPoiManager();
         this.storageName = storageNameOf(level.getWorld());
-        this.serverViewDistance = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, level.getWorld().getViewDistance()));
+        this.viewDistance = net.minecraft.util.Mth.clamp(level.getWorld().getViewDistance(), 2, MAX_VIEW_DISTANCE);
         this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
         this.generator = furnaceNativeGenerator;
     }
@@ -134,10 +133,12 @@ class ChunkMap {
         return false;
     }
 
-    /** 바닐라: 이 월드의 시야 거리를 바꾼다(2~32 로 맞춘다). */
-    public void setServerViewDistance(int watchDistance) {
-        int d = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, watchDistance));
-        if (d != serverViewDistance) level.getChunkSource().setViewDistance(d);
+    /** 바닐라: 이 월드의 시야 거리를 바꾼다(2~32 로 맞춘다). Furnace 는 서버 전체 값이라 {@code World#setViewDistance} 와 같다. */
+    public void setViewDistance(int watchDistance) {
+        int d = net.minecraft.util.Mth.clamp(watchDistance, 2, MAX_VIEW_DISTANCE);
+        if (d == viewDistance) return;
+        viewDistance = d;
+        level.getWorld().setViewDistance(d);
     }
 
     // ------------------------------------------------------------------ 플레이어 자리(서버가 스스로 따라간다)

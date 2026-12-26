@@ -60,7 +60,7 @@ class TimeArgument {
         }
         return name.equals("ERROR_INVALID_UNIT")
                 ? new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(net.minecraft.network.chat.Component.translatable("argument.time.invalid_unit"))
-                : new com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType((ticks, min) -> net.minecraft.network.chat.Component.translatableEscape("argument.time.tick_count_too_low", min, ticks));
+                : new com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType((ticks, min) -> net.minecraft.network.chat.Component.translatable("argument.time.tick_count_too_low", min, ticks));
     }
 
     @Override

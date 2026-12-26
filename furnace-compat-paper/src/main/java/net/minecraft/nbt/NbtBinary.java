@@ -169,7 +169,14 @@ final class NbtBinary {
             case LongTag l -> out.writeLong(l.getAsLong());
             case FloatTag f -> out.writeFloat(f.getAsFloat());
             case DoubleTag d -> out.writeDouble(d.getAsDouble());
-            case StringTag s -> out.writeUTF(s.getAsString());
+            case StringTag s -> {
+                try {
+                    out.writeUTF(s.getAsString());
+                } catch (java.io.UTFDataFormatException tooLong) {   // 바닐라: 65535 바이트를 넘으면 알리고 빈 글자로
+                    org.slf4j.LoggerFactory.getLogger(StringTag.class).error("Failed to write NBT String", tooLong);
+                    out.writeUTF("");
+                }
+            }
             case ByteArrayTag a -> {
                 byte[] v = a.getAsByteArray();
                 out.writeInt(v.length);

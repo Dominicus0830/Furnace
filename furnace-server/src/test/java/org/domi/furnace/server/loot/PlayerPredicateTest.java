@@ -64,14 +64,16 @@ class PlayerPredicateTest {
     }
 
     @Test
-    void unknownStatTypeOrStatIsRejectedLikeTheCodec() {
+    void unknownStatTypeOrCustomStatIsRejected() {
         for (String s : new String[] {
                 "{\"type\":\"minecraft:nothing\",\"stat\":\"minecraft:jump\"}",
-                "{\"type\":\"minecraft:custom\",\"stat\":\"minecraft:no_such_stat\"}",
-                "{\"type\":\"minecraft:mined\",\"stat\":\"minecraft:no_such_block\"}"}) {
+                "{\"type\":\"minecraft:custom\",\"stat\":\"minecraft:no_such_stat\"}"}) {
             String json = "{\"type_specific\":{\"type\":\"player\",\"stats\":[" + s + "]}}";
             assertThrows(LootParseException.class, () -> EntityPredicate.parse(JsonParser.parseString(json), ItemFunctionsTest.regs), s);
         }
+        // 기본값이 있는 레지스트리(블록·아이템·엔티티)는 모르는 이름이 기본값이 된다 — 읽히기는 한다
+        EntityPredicate.parse(JsonParser.parseString("{\"type_specific\":{\"type\":\"player\",\"stats\":["
+                + "{\"type\":\"minecraft:mined\",\"stat\":\"minecraft:no_such_block\",\"value\":1}]}}"), ItemFunctionsTest.regs);
     }
 
     @Test

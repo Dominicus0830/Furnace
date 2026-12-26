@@ -141,6 +141,12 @@ public final class CommandSource {
                 sink.yRot(), sink.xRot(), EntityAnchorArgument.Anchor.FEET, ResultCallback.EMPTY, null, java.util.Map.of(), null, sink);
     }
 
+    /** Entity.createCommandSourceStack().withPermission(level): 이름·위치·회전은 그 엔티티 것, 출력은 없다. */
+    public static CommandSource entity(ServerCore server, World w, org.domi.furnace.server.entity.Entity e, int permissionLevel) {
+        return new CommandSource(server, null, e, w, e.getName().getString(), e.displayName(), permissionLevel, true, e.x(), e.y(), e.z(),
+                e.yRot(), e.xRot(), EntityAnchorArgument.Anchor.FEET, ResultCallback.EMPTY, null, java.util.Map.of(), null, null);
+    }
+
     /** 명령 트리 필터용: 접속 직전 플레이어의 이름·권한만 가진 소스(Player 객체가 아직 없을 때). */
     public static CommandSource forProfile(ServerCore server, String name, int permissionLevel) {
         var spawn = server.world().defaultSpawn();

@@ -42,6 +42,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     /** 불러오기(load)로 배율이 바뀐 화로 — 다음 굽기까지 진행 > 총 시간도 완료로 본다(배율을 1.0 으로 되돌린 화로가 멈추지 않게). 저장하지 않는다. */
     private boolean multiplierChanged;
     private final String recipeType;
+    private ResourceId lastRecipe;   // 바닐라 quickCheck(저장하지 않는다)
     private final String blockName;
     private final String titleKey;
 
@@ -110,7 +111,12 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
 
     private RecipeManager recipes(BlockLevel level) { return level.recipes() instanceof RecipeManager rm ? rm : null; }
 
-    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack input) { return rm == null ? null : rm.findCooking(recipeType, input); }
+    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack input) {
+        if (rm == null) return null;
+        var e = rm.findCooking(recipeType, input, lastRecipe);
+        if (e != null) lastRecipe = e.id();
+        return e;
+    }
 
     private static boolean canBurn(RecipeManager.CookingEntry recipe, ItemStack[] items, int maxStack, RecipeManager rm) {
         if (items[0].isEmpty() || recipe == null) return false;

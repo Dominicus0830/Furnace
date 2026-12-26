@@ -27,19 +27,19 @@ public class BubbleColumnBlock extends BlockBehavior {
         boolean drag = DRAG.is(state);
         if (B.isAir(level.getBlockState(pos.above()))) {
             entity.onAboveBubbleCol(drag);
-            aboveParticleDraws(level);
+            aboveParticles(level, pos);
         } else {
             entity.onInsideBubbleColumn(drag);
         }
     }
 
-    /** sendParticles(SPLASH)·(BUBBLE) — 입자는 아직 보내지 않지만 난수는 같은 수만큼(몹·플레이어 공통). */
-    public static void aboveParticleDraws(BlockLevel level) {
+    /** 수면의 SPLASH·BUBBLE 입자 두 벌(자리는 레벨 난수, 몹·플레이어 공통). */
+    public static void aboveParticles(BlockLevel level, Pos pos) {
         for (int i = 0; i < 2; i++) {
-            level.random().nextDouble();
-            level.random().nextDouble();
-            level.random().nextDouble();
-            level.random().nextDouble();
+            level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("splash"),
+                    pos.x() + level.random().nextDouble(), pos.y() + 1, pos.z() + level.random().nextDouble(), 1, 0.0, 0.0, 0.0, 1.0);
+            level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("bubble"),
+                    pos.x() + level.random().nextDouble(), pos.y() + 1, pos.z() + level.random().nextDouble(), 1, 0.0, 0.01, 0.0, 0.2);
         }
     }
 

@@ -170,7 +170,7 @@ public final class ShimChunkHoldersProbe {
         check("both views are one holder", h, go(vanilla, "moonrise$getRealChunkHolder"));
         check("vanilla ticket level", 31, go(vanilla, "getTicketLevel"));
         check("latest status", ChunkStatus.FULL, go(vanilla, "getLatestStatus"));
-        check("persisted status", ChunkStatus.FULL, go(vanilla, "getPersistedStatus"));
+        check("persisted status", ChunkStatus.FULL, go(vanilla, "getStatus"));
         check("chunk at a status", level.getChunk(px, pz), go(vanilla, "getChunkIfPresent", ChunkStatus.FULL));
         check("full chunk", level.getChunk(px, pz), go(vanilla, "moonrise$getFullChunk"));
         check("sent", true, go(vanilla, "moonrise$hasChunkBeenSent", player));

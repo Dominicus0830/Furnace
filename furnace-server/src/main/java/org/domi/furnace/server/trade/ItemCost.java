@@ -16,9 +16,10 @@ public record ItemCost(ItemStack stack) {
 
     public int count() { return stack.count(); }
 
-    /** isRequiredItem: 둘 다 비었거나, 아이템이 같고 값에 태그가 있으면 그 태그가 모두 같다. */
+    /** isRequiredItem: 둘 다 비었거나, 아이템이 같고 값에 태그가 있으면 그 태그가 모두 같다. 닳는 아이템은 Damage 태그가 없어도 0 으로 본다. */
     public boolean test(ItemStack s) {
         if (stack.isEmpty() && s.isEmpty()) return true;
+        if (stack.tag().present() && ItemTools.maxDamage(s) > 0) s = ItemTools.withDamage(s, ItemTools.damage(s));
         return stack.itemId() == s.itemId() && (!stack.tag().present() || s.tag().present() && NbtTags.compareNbt(stack.tag().nbt(), s.tag().nbt(), false));
     }
 
