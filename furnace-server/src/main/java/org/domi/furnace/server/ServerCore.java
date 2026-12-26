@@ -937,12 +937,27 @@ public final class ServerCore {
         return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.queueLength() : 0;
     }
 
+    /** 플러그인이 "아직 일하는 중"이라고 마지막으로 알린 시각(nanoTime). 0 이면 없음. */
+    private volatile long tickProgressAt;
+
+    /** 바닐라 {@code nextTickTime} 쓰기의 뜻: 감시자가 멈춘 시간을 이 시각부터 센다(바닐라처럼 서버 전체에 하나). 앞으로의 시각은 지금으로 본다. 아무 스레드. */
+    public void tickProgress(long nanos) {
+        long now = System.nanoTime();
+        tickProgressAt = nanos - now > 0 ? now : nanos;
+    }
+
+    /** 멈춘 시간에서 플러그인이 알린 시각 앞의 것을 뺀다. */
+    private long sinceProgress(long stalled, long now) {
+        long at = tickProgressAt;
+        return at == 0 ? stalled : Math.min(stalled, now - at);
+    }
+
     /** 워치독이 볼 곳들: 전역 틱 + 차원마다 region 틱. 잠금 없이 휘발성 값만 읽는다. */
     public List<ServerWatchdog.Probe> watchdogProbes() {
         List<ServerWatchdog.Probe> out = new ArrayList<>();
         out.add(new ServerWatchdog.Probe() {
             @Override public String name() { return "global tick"; }
-            @Override public long stalledNanos(long now) { long b = globalBeat; return b == 0 ? 0 : now - b; }
+            @Override public long stalledNanos(long now) { long b = globalBeat; return b == 0 ? 0 : sinceProgress(now - b, now); }
             @Override public Thread thread() { return globalTickThread; }
         });
         for (World w : worlds()) {
@@ -950,7 +965,7 @@ public final class ServerCore {
             if (rz == null) continue;
             out.add(new ServerWatchdog.Probe() {
                 @Override public String name() { return "region tick " + rz.dimension(); }
-                @Override public long stalledNanos(long now) { return rz.stalledNanos(now); }
+                @Override public long stalledNanos(long now) { return sinceProgress(rz.stalledNanos(now), now); }
                 @Override public Thread thread() { return rz.longestRunningThread(System.nanoTime()); }
             });
         }

@@ -190,6 +190,12 @@ public final class NmsServerState {
     /** {@code MinecraftServer.nextTickTime}: 다음 서버 틱 마감({@code Util.getMillis} 기준 밀리초). */
     public static long nextTickTime(MinecraftServer self) { return CompatInternals.get().nextTickNanos() / 1_000_000L; }
 
+    /**
+     * {@code nextTickTime} 쓰기. 플러그인은 오래 걸리는 일을 하면서 "멈춘 것이 아니다"라고 감시자(max-tick-time)에게 알리려고 지금 시각을 적는다 — 서버
+     * 감시자에 그렇게 전한다. 틱 일정은 스레드마다 서버가 정하므로 바뀌지 않는다.
+     */
+    public static void nextTickTime(MinecraftServer self, long value) { CompatInternals.get().tickProgress(value * 1_000_000L); }
+
     /** Paper {@code MinecraftServer.lastTick}: 마지막 서버 틱이 시작한 시각({@code System.nanoTime}). */
     public static long lastTick(MinecraftServer self) { return CompatInternals.get().lastTickStartNanos(); }
 

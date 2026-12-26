@@ -374,6 +374,52 @@ class Level {
     /** Paper Level#getChunkIfLoaded(pos): 그 칸의 로드된 청크, 아니면 null. */
     public final LevelChunk getChunkIfLoaded(BlockPos pos) { return getChunkIfLoaded(pos.getX() >> 4, pos.getZ() >> 4); }
 
+    // ------------------------------------------------------------------ 가까운 플레이어(1.20.1 Paper: 플레이어마다 둘레 40청크에 적어 둔 표를 본다)
+
+    /** 그 자리의 청크가 Paper 의 플레이어 표를 쓰는가: 거리가 표 안(39청크 미만)이고 청크가 올라와 있다. */
+    private boolean furnacePlayerMapUsed(double x, double z, double maxRange) {
+        return maxRange >= 0.0 && maxRange < 16.0 * 39
+                && getChunkIfLoadedImmediately(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4) != null;
+    }
+
+    protected static double furnaceDistanceSqr(net.minecraft.world.entity.Entity e, double x, double y, double z) {
+        double dx = e.getX() - x, dy = e.getY() - y, dz = e.getZ() - z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** Paper: 거리 안의 플레이어(음수면 모두). 표를 쓰는 짧은 거리는 끝값을 넣고, 월드 전체를 훑을 때는 뺀다. */
+    public final java.util.List<net.minecraft.server.level.ServerPlayer> getNearbyPlayers(net.minecraft.world.entity.Entity source, double sourceX, double sourceY, double sourceZ,
+            double maxRange, java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        java.util.List<net.minecraft.server.level.ServerPlayer> out = new java.util.ArrayList<>();
+        boolean map = furnacePlayerMapUsed(sourceX, sourceZ, maxRange);
+        double limit = maxRange * maxRange;
+        for (var p : ((net.minecraft.server.level.ServerLevel) (Object) this).players()) {
+            double d = furnaceDistanceSqr(p, sourceX, sourceY, sourceZ);
+            if ((maxRange < 0.0 || d < limit || map && d == limit) && (predicate == null || predicate.test(p))) out.add(p);
+        }
+        return out;
+    }
+
+    /** Paper: 거리 안에서 가장 가까운 플레이어(음수면 끝없이), 없으면 null. */
+    public final net.minecraft.server.level.ServerPlayer getNearestPlayer(net.minecraft.world.entity.Entity source, double sourceX, double sourceY, double sourceZ, double maxRange,
+            java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        net.minecraft.server.level.ServerPlayer closest = null;
+        double best = maxRange < 0.0 ? Double.MAX_VALUE : maxRange * maxRange;
+        for (var p : ((net.minecraft.server.level.ServerLevel) (Object) this).players()) {
+            double d = furnaceDistanceSqr(p, sourceX, sourceY, sourceZ);
+            if (d < best && (predicate == null || predicate.test(p))) {
+                closest = p;
+                best = d;
+            }
+        }
+        return closest;
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(double x, double y, double z, double maxRange,
+            java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        return getNearestPlayer(null, x, y, z, maxRange, predicate);
+    }
+
     /** 바닐라 isInSpawnableBounds: 높이 ±2000만 안, 가로 ±3000만 안. */
     public static boolean isInSpawnableBounds(BlockPos pos) {
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
