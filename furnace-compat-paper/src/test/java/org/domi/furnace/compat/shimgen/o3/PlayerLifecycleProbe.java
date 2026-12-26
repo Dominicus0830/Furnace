@@ -35,6 +35,7 @@ public final class PlayerLifecycleProbe {
 
     private static void kill(FurnaceTestServer server, TestPlayer p) {
         var v = ((org.domi.furnace.server.plugin.PlayerHandle) p.player()).handle().vitals();
+        server.tickUntil(v::hasClientLoaded, "client loaded");   // 1.21.4: 화면을 다 그리기 전에는 피해를 받지 않는다
         p.player().scheduler().execute(v::kill);
         server.tickUntil(v::isDeadOrDying, "player died");
         LOG.clear();
@@ -107,6 +108,7 @@ public final class PlayerLifecycleProbe {
             onDeath = () -> list.respawn(sp, false, Entity.RemovalReason.KILLED, RespawnReason.PLUGIN);
             var v = ((org.domi.furnace.server.plugin.PlayerHandle) a.player()).handle().vitals();
             LOG.clear();
+            server.tickUntil(v::hasClientLoaded, "client loaded");
             a.player().scheduler().execute(v::kill);
             server.tickUntil(() -> !LOG.isEmpty() && !v.isDeadOrDying(), "respawned from the death event");
             onDeath = null;
