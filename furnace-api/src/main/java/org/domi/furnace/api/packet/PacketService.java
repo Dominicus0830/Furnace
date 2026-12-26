@@ -108,7 +108,7 @@ public interface PacketService {
      */
     boolean hasEntityData(String entityType, org.domi.furnace.api.entity.data.EntityDataKey<?> key);
 
-    /** 클라이언트 프로토콜 번호(1.21.1 은 767). 버전별 분기가 꼭 필요할 때만 쓴다. */
+    /** 클라이언트 프로토콜 번호(1.20.1 은 763). 버전별 분기가 꼭 필요할 때만 쓴다. */
     int protocolVersion();
 
     /**

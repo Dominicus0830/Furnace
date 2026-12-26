@@ -32,7 +32,7 @@ public interface Internals {
     /** "1.21.1". */
     String minecraftVersion();
 
-    /** 프로토콜 번호(1.21.1 = 767). */
+    /** 프로토콜 번호(1.20.1 = 763). */
     int protocolVersion();
 
     /** 저장 데이터 버전(1.21.1 = 3955). NBT 키 구조가 이 버전을 따른다. */

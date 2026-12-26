@@ -131,7 +131,7 @@ final class TextNbt {
                     Map<String, Object> it = new HashMap<>();
                     it.put("id", si.item());
                     if (si.count() != 1) it.put("count", si.count());
-                    Object comps = componentsTag(si.components());
+                    Object comps = componentsTag(si.tag());
                     if (comps != null) it.put("components", comps);   // HoverEvent.ItemStackInfo: 빈 패치면 빠진다
                     h.put("contents", it);
                 }

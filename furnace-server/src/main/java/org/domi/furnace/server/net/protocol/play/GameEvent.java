@@ -1,4 +1,4 @@
-// S→C 게임 이벤트. event 13 = "청크 로딩 대기 시작"(join 시 클라가 로딩 화면을 정상 종료하게 함).
+// S→C 게임 이벤트.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -11,8 +11,6 @@ public record GameEvent(int event, float value) implements Packet {
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_GAME_EVENT;
 
-    /** event 13: 클라에 "이제부터 청크를 받을 때까지 대기하라"고 알림. */
-    public static final int START_WAITING_FOR_CHUNKS = 13;
     public static final int NO_RESPAWN_BLOCK_AVAILABLE = 0;
     public static final int START_RAINING = 1;
     public static final int CHANGE_GAME_MODE = 3;

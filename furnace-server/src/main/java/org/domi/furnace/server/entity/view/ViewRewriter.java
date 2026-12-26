@@ -28,8 +28,9 @@ import org.domi.furnace.server.net.protocol.play.RemoveEntities;
 import org.domi.furnace.server.net.protocol.play.Respawn;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.net.protocol.play.SetEquipment;
+import org.domi.furnace.server.net.protocol.play.SetHeadRotation;
 import org.domi.furnace.server.net.protocol.play.SetPlayerTeam;
-import org.domi.furnace.server.net.protocol.play.SpawnEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.UpdateAttributes;
 import org.domi.furnace.server.scores.ChatFormatting;
 
@@ -64,7 +65,7 @@ public final class ViewRewriter {
             Packet q = layer(layers, p);
             if (q == null) return null;
             if (q != p) p = q;
-            if (layers.equipment.active() && (p instanceof AddEntity || p instanceof SpawnEntity)) return withEquipment(layers, p, entities(viewer, p));
+            if (layers.equipment.active() && (p instanceof AddEntity || p instanceof AddPlayer)) return withEquipment(layers, p, entities(viewer, p));
         }
         return entities(viewer, p);
     }
@@ -194,7 +195,7 @@ public final class ViewRewriter {
 
     /** 스폰 패킷 뒤에 덮어쓴 장비를 붙인다(서버가 빈 장비라 따로 보내지 않아도 보이게). 서버의 장비 패킷이 뒤따르면 같은 값으로 한 번 더 간다. */
     private Object withEquipment(ViewLayers layers, Packet spawn, Object rewritten) {
-        int eid = spawn instanceof AddEntity a ? a.entityId() : ((SpawnEntity) spawn).entityId();
+        int eid = spawn instanceof AddEntity a ? a.entityId() : ((AddPlayer) spawn).entityId();
         var o = layers.equipment.of(eid);
         if (o == null || rewritten == null) return rewritten;
         Applied ap = applied.get(eid);
@@ -216,7 +217,7 @@ public final class ViewRewriter {
         boolean any = !applied.isEmpty();
         if (!any && !EntityViewRules.active()) return p;
         if (p instanceof AddEntity a) return spawn(viewer, p, a.entityId(), a.uuid(), a.type(), a);
-        if (p instanceof SpawnEntity s) return spawn(viewer, p, s.entityId(), s.uuid(), EntityKinds.PLAYER_TYPE_ID, null);
+        if (p instanceof AddPlayer s) return spawn(viewer, p, s.entityId(), s.uuid(), EntityKinds.PLAYER_TYPE_ID, null);
         if (!any) return p;
         if (p instanceof SetEntityData d) return entityData(d);
         if (p instanceof RemoveEntities r) return removed(r);
@@ -255,11 +256,20 @@ public final class ViewRewriter {
                 out.add(new SetPlayerTeam(team, SetPlayerTeam.METHOD_ADD, params, List.of(prof.name())));
             }
         }
-        if (add != null) {
+        if (a.typeId() == EntityKinds.PLAYER_TYPE_ID) {   // 플레이어 모습은 전용 스폰 패킷으로만 만들 수 있다. 머리 방향은 따로 알린다
+            if (add != null) {
+                float headYaw = add.yHeadRot() * 360F / 256F;
+                out.add(new AddPlayer(eid, shownUuid, add.x(), add.y(), add.z(), add.yRot() * 360F / 256F, add.xRot() * 360F / 256F));
+                out.add(new SetHeadRotation(eid, headYaw));
+            } else {
+                AddPlayer s = (AddPlayer) original;
+                out.add(new AddPlayer(eid, shownUuid, s.x(), s.y(), s.z(), s.yaw(), s.pitch()));
+            }
+        } else if (add != null) {
             out.add(new AddEntity(eid, shownUuid, a.typeId(), add.x(), add.y(), add.z(), add.xRot(), add.yRot(), add.yHeadRot(), a.spawnData(),
                     add.vx(), add.vy(), add.vz()));
         } else {
-            SpawnEntity s = (SpawnEntity) original;
+            AddPlayer s = (AddPlayer) original;
             int pitch = angle(s.pitch()), yaw = angle(s.yaw());
             out.add(new AddEntity(eid, shownUuid, a.typeId(), s.x(), s.y(), s.z(), pitch, yaw, yaw, a.spawnData(), 0, 0, 0));
         }
