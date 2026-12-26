@@ -1,7 +1,6 @@
 // 머리 프로필 확인(item/ProfileFill)이 쓰는 서버 쪽 조회: 접속자·사용자 캐시 → Mojang 이름 조회 → 오프라인 프로필(오프라인 모드), 그리고 세션 서버 UUID 조회.
 //
-// 바닐라 GameProfileCache.get(name) 은 이름을 소문자로 바꾼 key 로 조회·오프라인 프로필 만들기를 한다(그래서 오프라인 서버에서 Mojang 에 없는 "Steve2X" 는
-// (offlineUuid("steve2x"), "steve2x") 가 된다). 이 서버의 GameProfileCache 는 Mojang 조회기가 없어(ProfileLookup.NONE) 캐시만 보므로 세션·서비스 서버 조회를 여기서 부른다.
+// 이름은 Paper 처럼 받은 그대로 쓴다(바닐라는 소문자로 바꿔서, 오프라인 서버의 "Steve2X" 머리가 접속한 그 사람과 다른 UUID 의 "steve2x" 가 된다). 이 서버의 GameProfileCache 는 Mojang 조회기가 없어(ProfileLookup.NONE) 캐시만 보므로 세션·서비스 서버 조회를 여기서 부른다.
 //
 // 요청은 동시에 몇 개로 묶고(바닐라 Util.backgroundExecutor 가 동시 실행을 제한하는 것처럼), 429·5xx·연결 실패는 몇 번 다시 시도한다. 끝내 안 되면 온라인 모드에서는
 // **실패한 Future** 로 끝내 스킨 없는 결과가 아이템·블록에 굳지 않게 한다(머리는 확인 안 됨으로 남아 다음에 다시 시도). 오프라인 모드는 인터넷이 없을 수도 있어 바닐라처럼
@@ -10,7 +9,6 @@ package org.domi.furnace.server.players;
 
 import java.time.Duration;
 import java.util.ArrayDeque;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -52,15 +50,14 @@ public final class HeadProfileBackend implements ProfileFill.Backend {
         if (joined.isPresent()) return CompletableFuture.completedFuture(joined);
         var cached = cache.peekAndTouch(name);
         if (cached.isPresent()) return CompletableFuture.completedFuture(cached);
-        String key = name.toLowerCase(Locale.ROOT);   // GameProfileCache.get: lookupGameProfile(key)
-        return limiter.submit(() -> sessions.lookupByName(key)).handle((found, error) -> {
+        return limiter.submit(() -> sessions.lookupByName(name)).handle((found, error) -> {
             if (error == null && found.isPresent()) {
                 cache.add(found.get());
                 return found;
             }
             if (error != null && cache.usesAuthentication()) throw new java.util.concurrent.CompletionException(unwrap(error));
-            // 못 찾음(또는 오프라인 모드의 연결 실패): 온라인 모드는 없음, 오프라인 모드는 소문자 이름의 오프라인 프로필 — 사용자 캐시에는 넣지 않는다
-            return cache.usesAuthentication() ? Optional.<GameProfile>empty() : Optional.of(GameProfile.offline(key));
+            // 못 찾음(또는 오프라인 모드의 연결 실패): 온라인 모드는 없음, 오프라인 모드는 그 이름 그대로의 오프라인 프로필(Paper) — 사용자 캐시에는 넣지 않는다
+            return cache.usesAuthentication() ? Optional.<GameProfile>empty() : Optional.of(GameProfile.offline(name));
         });
     }
 

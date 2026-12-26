@@ -12,6 +12,9 @@ import org.domi.furnace.server.net.io.nbt.NbtList;
 @VanillaPort("net.minecraft.world.level.block.entity.BannerBlockEntity")
 public class BannerBlockEntity extends BlockEntity {
 
+    /** CraftBukkit: 읽을 때 무늬를 스무 개까지만 남긴다. */
+    private static final int MAX_LOADED_PATTERNS = 20;
+
     public String customName;
     /** itemPatterns: [{Pattern: 무늬 글자, Color: 염료 번호}]. 읽은 적이 없으면 null. */
     private NbtList patterns;
@@ -32,6 +35,7 @@ public class BannerBlockEntity extends BlockEntity {
     public void load(NbtCompound tag) {
         if (tag.tags().get("CustomName") instanceof String s) customName = s;
         patterns = tag.getList("Patterns", NbtIo.TAG_COMPOUND).copy();
+        while (patterns.items().size() > MAX_LOADED_PATTERNS) patterns.items().remove(MAX_LOADED_PATTERNS);
     }
 
     @Override

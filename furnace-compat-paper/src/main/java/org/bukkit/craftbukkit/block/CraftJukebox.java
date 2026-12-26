@@ -62,7 +62,7 @@ public class CraftJukebox extends org.bukkit.craftbukkit.block.CraftBlockEntityS
     @Override
     public boolean update(boolean force, boolean applyPhysics) {
         boolean result = super.update(force, applyPhysics);
-        if (result && isPlaced() && getType() == Material.JUKEBOX) Compat.furnace().world(dimension()).jukeboxRefreshNow(position());   // Paper: setTheItem(getTheItem())
+        if (result && isPlaced() && getType() == Material.JUKEBOX) Compat.furnace().world(dimension()).jukeboxRefreshNow(position());   // Paper: 틀거나 멈추는 신호를 주변에 보낸다
         return result;
     }
 
@@ -92,6 +92,7 @@ public class CraftJukebox extends org.bukkit.craftbukkit.block.CraftBlockEntityS
     public void setRecord(ItemStack record) {
         var f = CompatItems.toFurnace(record);
         ItemNbtCodec.writeRecord(snapshotNbt(), f);
+        snapshotNbt().putBoolean("IsPlaying", !f.isEmpty()).putLong("RecordStartTick", snapshotNbt().getLong("TickCount"));   // Paper: 넣으면 처음부터 트는 상태다
         if (snapshotInv != null) snapshotInv.setItem(0, f.isEmpty() ? null : CompatItems.copyOf(f));
         boolean has = !f.isEmpty();
         setBlockData(Bukkit.createBlockData(getBlockData().getAsString().replace("has_record=" + !has, "has_record=" + has)));

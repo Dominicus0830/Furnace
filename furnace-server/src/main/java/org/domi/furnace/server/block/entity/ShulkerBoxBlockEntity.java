@@ -1,6 +1,6 @@
 // 바닐라 ShulkerBoxBlockEntity: 27칸 용기. 여는 사람이 있으면 뚜껑 애니메이션 상태(닫힘→열리는 중→열림→닫히는 중)를 틱마다 0.1 씩 움직이고,
-// 시작·끝 때 이웃 모양·블록을 갱신한다(관측자 등). 소리와 block_event(1, 여는 수)는 여는 즉시.
-// 열리는 동안 뚜껑에 닿은 엔티티를 민다(moveCollidedEntities, 이 region 엔티티만 — 플레이어는 클라이언트가 스스로). TODO(블록): canOpen — 뚜껑 앞이 막혔는지.
+// 시작(block_event 를 처리할 때)·끝에 이웃 모양을 갱신한다(관측자 등). 소리와 block_event(1, 여는 수)는 여는 즉시.
+// 열리는 동안 뚜껑에 닿은 엔티티를 민다(moveCollidedEntities, 이 region 엔티티만 — 플레이어는 클라이언트가 스스로).
 package org.domi.furnace.server.block.entity;
 
 import org.domi.furnace.server.VanillaPort;
@@ -45,11 +45,34 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
         level.blockEvent(pos, B.block(state), 1, now);
     }
 
+    /** startOpen: 자기 openCount 만 센다. 어긋나 음수가 된 수는 0 부터. */
+    @Override public void startOpen(BlockLevel level, Object who) {
+        int state = level.getBlockState(pos);
+        if (openCount < 0) openCount = 0;
+        openCount++;
+        openerCountChanged(level, pos, state, openCount - 1, openCount);
+        if (openCount == 1) {
+            level.gameEventFrom("minecraft:container_open", pos, who, -1);
+            onOpen(level, pos, state);
+        }
+    }
+
+    /** stopOpen: 여는 수가 0 이하면 닫힌 것으로 친다. */
+    @Override public void stopOpen(BlockLevel level, Object who) {
+        int state = level.getBlockState(pos);
+        openCount--;
+        openerCountChanged(level, pos, state, openCount + 1, openCount);
+        if (openCount <= 0) {
+            level.gameEventFrom("minecraft:container_close", pos, who, -1);
+            onClose(level, pos, state);
+        }
+    }
+
     private static void playSound(BlockLevel level, Pos pos, String sound) {
         level.playSound(null, pos, sound, "blocks", 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
     }
 
-    /** 바닐라 triggerEvent(1, n): 여는 수를 맞추고 0 이면 닫히는 중, 1 이면 열리는 중으로(클라이언트로도 보낸다). */
+    /** 바닐라 triggerEvent(1, n): 여는 수를 맞추고 0 이면 닫히는 중, 1 이면 열리는 중으로(클라이언트로도 보낸다). 둘 다 이웃 모양을 갱신한다. */
     @Override
     public boolean triggerEvent(BlockLevel level, int type, int data) {
         if (type != 1) return super.triggerEvent(level, type, data);

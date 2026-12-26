@@ -36,10 +36,12 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     static final int MAX_OWNER_LENGTH = 16;
 
     // profile·serializedProfile·setProfile 은 Paper 와 같은 이름이다. 머리 스킨을 넣는 플러그인이 리플렉션으로 읽고 쓰거나 부른다.
-    // authlib 은 그것을 쓰는 플러그인이 있을 때만 있어(없으면 profile 이 늘 null) 값은 serializedProfile 이 가진다.
-    // 넷 다 deserializeInternal(위 생성자 안에서 불린다)이 채우므로 초기값을 적지 않는다.
+    // authlib 은 그것을 쓰는 플러그인이 있을 때만 있어(없으면 profile 이 늘 null) 값은 value 가 가진다.
+    // 모두 deserializeInternal(위 생성자 안에서 불린다)이 채우므로 초기값을 적지 않는다.
     private GameProfile profile;
     private CompoundTag serializedProfile;
+    /** serializedProfile 이 적지 못하는 빈 이름("")까지 든 지금 값(머리 스킨 플러그인은 흔히 UUID·빈 이름·textures 로 만든다). */
+    private ProfileValue value;
     /** serializedProfile 을 만든 profile. 다르면 플러그인이 profile 칸만 바꾼 것이다. */
     private GameProfile serializedFrom;
     private ResourceLocation noteBlockSound;
@@ -50,6 +52,7 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
         other.sync();
         profile = serializedFrom = other.profile;
         serializedProfile = other.serializedProfile;
+        value = other.value;
         noteBlockSound = other.noteBlockSound;
     }
 
@@ -90,7 +93,8 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
 
     private void setProfile(GameProfile profile) {
         this.profile = serializedFrom = profile;
-        serializedProfile = profile == null ? null : CompoundTag.fromFurnace(new ProfileValue(profile.getId(), profile.getName(), ProfileValue.fromApi(Profiles.properties(profile))).toNbt());
+        value = profile == null ? null : new ProfileValue(profile.getId(), profile.getName(), ProfileValue.fromApi(Profiles.properties(profile)));
+        serializedProfile = value == null ? null : CompoundTag.fromFurnace(value.toNbt());
     }
 
     /** 플러그인이 리플렉션으로 profile 칸만 바꿨으면 저장 꼴을 맞춘다. */
@@ -104,11 +108,12 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
         }
         profile = serializedFrom = value == null ? null : Profiles.of(value.id(), value.name(), value.apiProperties());
         serializedProfile = value == null ? null : CompoundTag.fromFurnace(value.toNbt());
+        this.value = value;
     }
 
     private ProfileValue owner() {
         sync();
-        return serializedProfile == null ? null : ProfileValue.fromNbt(serializedProfile.furnace());
+        return value;
     }
 
     @Override

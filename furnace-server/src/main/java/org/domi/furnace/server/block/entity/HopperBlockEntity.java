@@ -165,7 +165,9 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 level.gameEvents().inventoryMoved(level.dimension(), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, moving);
                 return true;
             }
-            self.setItem(i, s.withCount(count));   // 바닐라: 떼기 전 사본을 되돌려 넣는다
+            int put = moving.count() - rest.count();
+            self.setItem(i, s.withCount(Math.max(count - put, 0)));   // 떼기 전 사본을 되돌려 넣는다. 처리기가 늘린 스택이 일부만 들어갔으면 그만큼 뺀다(Spigot)
+            if (put > 0) return true;
         }
         return false;
     }
@@ -205,7 +207,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         if (source != null) {
             if (isEmptyContainer(source, Dir.DOWN)) return false;
             for (int slot : getSlots(source, Dir.DOWN)) {
-                if (tryTakeInItemFromSlot(level, hopper, self, source, above, slot, Dir.DOWN)) return true;   // 취소돼도 다음 칸을 본다(CraftBukkit)
+                if (tryTakeInItemFromSlot(level, hopper, self, source, above, slot, Dir.DOWN)) return true;
             }
             return false;
         }
@@ -220,7 +222,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         return true;
     }
 
-    /** 플러그인 InventoryMoveItemEvent 가 취소하면 되돌리고 false(블록 깔때기는 쉰다). */
+    /** 옮겼으면 true. 플러그인 InventoryMoveItemEvent 가 취소하면 되돌리고 true(블록 깔때기는 쉰다). */
     private static boolean tryTakeInItemFromSlot(BlockLevel level, Hopper h, Inv hopper, Inv source, Pos sourcePos, int slot, int dir) {
         ItemStack s = source.get(slot);
         if (!s.isEmpty() && canTakeItemFromContainer(hopper, source, s, slot, dir)) {
@@ -230,7 +232,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             if (moving == null) {
                 source.setItem(slot, s.withCount(count));
                 if (h instanceof HopperBlockEntity hb) hb.setCooldown(MOVE_ITEM_SPEED);
-                return false;
+                return true;   // Paper hopperPull: 다음 칸은 보지 않는다
             }
             ItemStack rest = addItem(source, hopper, moving, -1);
             if (rest.isEmpty()) {
@@ -239,7 +241,9 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                         h.levelX(), h.levelY(), h.levelZ(), moving);
                 return true;
             }
-            source.setItem(slot, s.withCount(count));
+            int put = moving.count() - rest.count();
+            source.setItem(slot, s.withCount(Math.max(count - put, 0)));
+            return put > 0;
         }
         return false;
     }
@@ -477,6 +481,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 be.items[i] = s.count() > max ? s.withCount(max) : s;
                 return;
             }
+            if (s.count() > maxStackSize()) s = s.withCount(maxStackSize());
             be.items[i] = s;
             be.onItemSet(i, old, s, level);
             setChanged();
