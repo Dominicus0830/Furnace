@@ -46,9 +46,12 @@ public final class LootData {
         EntityPredicate.nbtUsed = false;
         EntityPredicate.lookingAtUsed = false;
         EntityPredicate.variantUsed = false;   // 리로드마다 다시 센다(이후 읽는 조건이 켠다)
-        Map<String, LootCondition> predicates = parseAll(rm, "predicates", e -> LootCondition.parse(e, regs));
-        Map<String, LootFunction> modifiers = parseAll(rm, "item_modifiers", e -> LootFunction.parse(e, regs));
+        Map<String, LootCondition> predicates = parseAll(rm, "predicates", e -> LootCondition.parseFile(e, regs));
+        Map<String, LootFunction> modifiers = parseAll(rm, "item_modifiers", e -> LootFunction.parseFile(e, regs));
         Map<String, JsonElement> tableJson = read(rm, "loot_tables");
+        if (tableJson.remove("minecraft:empty") != null) {   // 바닐라 LootDataManager.apply: 빈 표는 늘 코드의 것
+            log.warn("Datapack tried to redefine {} loot table, ignoring", "minecraft:empty");
+        }
         if (edits != null) edits.applyTo(tableJson);
         Map<String, LootTable> tables = parse("loot_tables", tableJson, e -> LootTable.parse(e.getAsJsonObject(), regs));
         return new LootData(regs, tables, predicates, modifiers);
@@ -101,7 +104,7 @@ public final class LootData {
     public LootTable parseTable(JsonElement e) { return LootTable.parse(e.getAsJsonObject(), registries); }
 
     /** 명령 인자의 인라인 수정자(JSON 꼴, 배열이면 순서대로). */
-    public LootFunction parseModifier(JsonElement e) { return LootFunction.parse(e, registries); }
+    public LootFunction parseModifier(JsonElement e) { return LootFunction.parseFile(e, registries); }
 
     /** 이 키의 표가 데이터 팩에 실제로 있는가(table 은 없으면 빈 표를 준다). */
     public boolean has(String id) { return tables.containsKey(LootJson.id(id)); }

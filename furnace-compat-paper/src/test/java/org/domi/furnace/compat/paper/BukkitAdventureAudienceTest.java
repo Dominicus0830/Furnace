@@ -260,7 +260,7 @@ class BukkitAdventureAudienceTest {
 
     /** serverbound resource_pack(play 0x24): VarInt 상태. */
     private void respond(int action) {
-        tp.sendPacket(0x24, buf -> buf.writeByte(action));
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK, buf -> buf.writeByte(action));
         server.tick(2);
     }
 

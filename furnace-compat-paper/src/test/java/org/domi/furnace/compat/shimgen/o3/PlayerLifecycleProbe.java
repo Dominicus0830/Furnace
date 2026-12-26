@@ -67,7 +67,7 @@ public final class PlayerLifecycleProbe {
             // 전역 스레드: 돌아왔을 때 이미 살아 있고, 같은 객체다
             kill(server, a);
             var back = server.onGlobal(() -> {
-                boolean same = list.respawn(sp, false, Entity.RemovalReason.KILLED, RespawnReason.PLUGIN) == sp;
+                boolean same = list.respawn(sp, sp.serverLevel(), false, null, true, RespawnReason.PLUGIN) == sp;
                 return same + " " + state(p);
             });
             check(out, "respawn on the global thread", "true " + alive, back);
@@ -88,7 +88,7 @@ public final class PlayerLifecycleProbe {
             // 정한 자리: 이벤트 없음. 살아 있어도 된다
             LOG.clear();
             check(out, "respawn at a given location", alive + " 20.5", server.onGlobal(() -> {
-                list.respawn(sp, true, Entity.RemovalReason.CHANGED_DIMENSION, RespawnReason.PLUGIN, new Location(Bukkit.getWorlds().get(0), 20.5, 100, 20.5));
+                list.respawn(sp, sp.serverLevel(), true, new Location(Bukkit.getWorlds().get(0), 20.5, 100, 20.5), true, RespawnReason.PLUGIN);
                 return state(p) + " " + p.getLocation().getX();
             }));
             check(out, "no event with a location", List.of(), List.copyOf(LOG));
@@ -97,14 +97,14 @@ public final class PlayerLifecycleProbe {
             // 비동기 스레드: 전역 스레드에 맡기고 기다린다
             kill(server, a);
             var async = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
-                list.respawn(sp, false, Entity.RemovalReason.KILLED, RespawnReason.PLUGIN);
+                list.respawn(sp, sp.serverLevel(), false, null, true, RespawnReason.PLUGIN);
                 return state(p);
             });
             check(out, "respawn from an async thread", alive, server.await(async));
             server.awaitPlayersTicking();
 
             // 사망 이벤트 안(region 틱): 사망 처리가 끝난 뒤 이어서 되살아난다
-            onDeath = () -> list.respawn(sp, false, Entity.RemovalReason.KILLED, RespawnReason.PLUGIN);
+            onDeath = () -> list.respawn(sp, sp.serverLevel(), false, null, true, RespawnReason.PLUGIN);
             var v = ((org.domi.furnace.server.plugin.PlayerHandle) a.player()).handle().vitals();
             LOG.clear();
             a.player().scheduler().execute(v::kill);

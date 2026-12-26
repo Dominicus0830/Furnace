@@ -2082,7 +2082,8 @@ public final class Region {
             if (players.get(p.entityId()) != p) continue;
             if (level != null) checkInsidePortals(p);
             if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); continue; }
-            org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
+            org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime(),   // Inventory.tick 의 지도·나침반 + 갱신 패킷
+                    (stack, slot) -> org.domi.furnace.server.item.LodestoneCompasses.tick(p, slot, stack, level, world));
             var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();
             if (enchantHooks != null) enchantHooks.tick(p);
             var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 같은 자리의 플러그인 아이템 동작 inventoryTick
@@ -3320,7 +3321,8 @@ public final class Region {
         if (!actor.handChanged(hand) || p.usingHand >= 0 || p.inventoryMenu() == null) return;
         ItemStack before = hand == org.domi.furnace.server.block.BlockActor.MAIN_HAND ? actor.originalMainHand() : actor.originalOffHand(), now = actor.itemInHand(hand);
         if (before.itemId() == now.itemId() && before.count() == now.count()
-                && org.domi.furnace.server.item.ItemTools.damage(before) == org.domi.furnace.server.item.ItemTools.damage(now)) return;
+                && org.domi.furnace.server.item.ItemTools.damage(before) == org.domi.furnace.server.item.ItemTools.damage(now)
+                && org.domi.furnace.server.entity.MobItemUse.duration(now) <= 0) return;   // 오래 쓰는 아이템(크리에이티브 쇠뇌 발사)은 개수·내구가 같아도 보낸다
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
     }
 

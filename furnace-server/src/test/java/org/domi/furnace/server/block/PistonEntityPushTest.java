@@ -189,7 +189,7 @@ class PistonEntityPushTest {
         l.setBlock(new Pos(0, -60, 0), B.prop("facing").with(B.defaultState("minecraft:shulker_box"), "up"), 3);
         var be = assertInstanceOf(ShulkerBoxBlockEntity.class, l.getBlockEntity(new Pos(0, -60, 0)));
         ItemEntity e = item(l, 0.5, -59.0, 0.5);
-        be.triggerEvent(1, 1);
+        be.triggerEvent(l, 1, 1);
         l.step(1, false);
         // 뚜껑 띠 [-59, -59 + 0.1F], 두께 + 0.01 만큼 위로
         double thick = (-59.0 + (double) 0.1F) - (-59.0);

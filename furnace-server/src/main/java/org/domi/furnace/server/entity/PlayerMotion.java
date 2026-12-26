@@ -291,6 +291,7 @@ public final class PlayerMotion implements MotionBody {
         try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
+                onGround = false;
                 return;
             }
             if (p.isFallFlying()) {

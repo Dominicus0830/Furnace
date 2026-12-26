@@ -35,9 +35,6 @@ public final class ShimConnectionStateProbe {
         server.awaitPlayersTicking();
         Object listener = ((CraftPlayer) Bukkit.getPlayerExact("CloseProbe")).getHandle().connection;
 
-        check(out, "awaiting teleport", false, (boolean) call(listener, "updateAwaitingTeleport"));
-        var suggestion = new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(1, "/he");
-        call(listener, "sendServerSuggestions", suggestion, new com.mojang.brigadier.StringReader("/he"));
         var sign = new net.minecraft.network.protocol.game.ServerboundSignUpdatePacket(new net.minecraft.core.BlockPos(1, 80, 1), true, "a", "b", "c", "d");
         var text = new ArrayList<Object>();
         for (String line : List.of("a", "b", "c", "d")) {
@@ -53,20 +50,6 @@ public final class ShimConnectionStateProbe {
         check(out, "first and eight more", 9, accepted);
 
         for (int i = 0; i < 700; i++) call(MinecraftServer.getServer().getPlayerList(), "tick");
-
-        long now = System.nanoTime() / 1_000_000L;
-        check(out, "open", true, (boolean) call(listener, "checkIfClosed", now));
-        call(listener, "close");
-        check(out, "closing", false, (boolean) call(listener, "checkIfClosed", now));
-        call(listener, "keepConnectionAlive");
-        server.tick(3);
-        check(out, "still online before the timeout", true, Bukkit.getPlayerExact("CloseProbe") != null);
-        call(listener, "checkIfClosed", now + 60_000L);
-        for (int i = 0; i < 100 && Bukkit.getPlayerExact("CloseProbe") != null; i++) {
-            server.tick(1);
-            Thread.sleep(20);
-        }
-        check(out, "timed out", null, Bukkit.getPlayerExact("CloseProbe"));
     }
 
     static void disconnect(List<String> out, FurnaceTestServer server) throws Exception {
@@ -77,14 +60,14 @@ public final class ShimConnectionStateProbe {
         var failed = (io.papermc.paper.event.player.PlayerFailMoveEvent) call(listener, "fireFailMove", reason, 1.0, 90.0, 2.0, 0f, 0f, false);
         check(out, "fail move target", 90.0, failed.getTo().getY());
         Object connection = call(listener, "compatConnection");
-        check(out, "no details while connected", null, call(connection, "getDisconnectedReason"));
-        call(listener, "onDisconnect", net.minecraft.network.chat.Component.literal("bye"), net.kyori.adventure.text.Component.text("KickProbe left"));
+        check(out, "no reason while connected", null, call(connection, "getDisconnectedReason"));
+        call(listener, "disconnect", net.minecraft.network.chat.Component.literal("bye"));
         for (int i = 0; i < 100 && Bukkit.getPlayerExact("KickProbe") != null; i++) {
             server.tick(1);
             Thread.sleep(20);
         }
-        check(out, "gone without a kick", null, Bukkit.getPlayerExact("KickProbe"));
-        check(out, "details after closing", true, call(connection, "getDisconnectedReason") != null);
+        check(out, "gone", null, Bukkit.getPlayerExact("KickProbe"));
+        check(out, "reason after closing", true, call(connection, "getDisconnectedReason") != null);
         call(connection, "handleDisconnection");
     }
 }

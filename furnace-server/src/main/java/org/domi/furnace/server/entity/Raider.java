@@ -104,7 +104,7 @@ public abstract class Raider extends Monster {
         return super.hurtBody(source, amount);
     }
 
-    /** ItemStack.matches: 수량·아이템·구성 요소가 같다. */
+    /** ItemStack.matches: 수량·아이템·태그가 같다. */
     static boolean matches(ItemStack a, ItemStack b) {
         return a.count() == b.count() && a.sameItemSameTags(b);
     }

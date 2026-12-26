@@ -268,7 +268,7 @@ class NmsCommandDispatcherTest {
             lines(server, "nmsdim minecraft:overworld 0.5d");
             assertTrue(CommandProbe.LOG.contains("dim:minecraft:overworld:12000"), CommandProbe.LOG.toString());
             // 최솟값(20틱)보다 작으면 바닐라 읽기 오류
-            assertTrue(lines(server, "nmsdim the_end 5t").get(0).startsWith("The tick count must not be less than 20, found 5"), lines(server, "nmsdim the_end 5t").toString());
+            assertTrue(lines(server, "nmsdim the_end 5t").get(0).startsWith("Tick count must not be less than 20, found 5"), lines(server, "nmsdim the_end 5t").toString());
             assertTrue(lines(server, "nmsdim the_end 5q").get(0).startsWith("Invalid unit"), lines(server, "nmsdim the_end 5q").toString());
             // 자동완성은 서버의 바닐라 시간 인자(단위)
             assertEquals(complete(server, "time add 5"), complete(server, "nmsdim the_end 5"));

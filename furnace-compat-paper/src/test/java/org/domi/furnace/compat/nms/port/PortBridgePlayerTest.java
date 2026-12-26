@@ -58,12 +58,6 @@ class PortBridgePlayerTest {
 
     @Test
     void ownerThreadCallsMatchTheServer() {
-        onOwner(() -> { ServerCommandsStatsPorts.ServerPlayer$setRaidOmenPosition(handle, new BlockPos(5, 64, -7)); return null; });
-        BlockPos got = onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getRaidOmenPosition(handle));
-        assertEquals(new BlockPos(5, 64, -7), got);
-        assertEquals(new org.domi.furnace.server.block.Pos(5, 64, -7), onOwner(() -> sp.raidOmenPosition()));
-        onOwner(() -> { sp.setRaidOmenPosition(null); return null; });
-        assertNull(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getRaidOmenPosition(handle)), "no raid omen position is null like vanilla");
         boolean listing = onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$allowsListing(handle));
         assertEquals(sp.allowsListing(), listing);
     }

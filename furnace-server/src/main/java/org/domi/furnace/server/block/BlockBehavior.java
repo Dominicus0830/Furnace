@@ -146,12 +146,11 @@ public class BlockBehavior {
     public int expDrop(int state, BlockLevel level, Pos pos, ItemStack tool) { return 0; }
 
     /**
-     * Block.tryDropExperience 의 양 계산(IntProvider[min..max]): 표본(uniform 이면 레벨 난수 nextInt) → 섬세한 손길이면 0
-     * (EnchantmentHelper.processBlockExperience — block_experience 효과).
+     * 블록 경험치 양: 섬세한 손길이면 난수를 뽑지 않고 0, 아니면 [min..max](uniform 이면 레벨 난수 nextInt).
      */
     protected static int experienceSample(BlockLevel level, ItemStack tool, int min, int max) {
-        int sample = min == max ? min : level.random().nextInt(max - min + 1) + min;
-        return org.domi.furnace.server.item.ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") > 0 ? 0 : sample;
+        if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") > 0) return 0;   // 1.20.1: 섬세한 손길이면 뽑지도 않는다
+        return min == max ? min : level.random().nextInt(max - min + 1) + min;
     }
 
     /** Block.tryDropExperience 의 마무리: 0 보다 크면 popExperience. */

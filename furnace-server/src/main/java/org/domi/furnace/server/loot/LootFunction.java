@@ -31,12 +31,16 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
         return LootJson.list(o, key, e -> parse(e, regs));
     }
 
+    /** item_modifiers 파일 하나(바닐라 LootDataType.MODIFIER): 배열이면 순서대로, 아니면 함수 하나. */
+    static LootFunction parseFile(JsonElement e, LootRegistries regs) {
+        if (!e.isJsonArray()) return parse(e, regs);
+        List<LootFunction> fns = new ArrayList<>();
+        for (JsonElement x : e.getAsJsonArray()) fns.add(parse(x, regs));
+        return compose(fns);
+    }
+
     static LootFunction parse(JsonElement e, LootRegistries regs) {
-        if (e.isJsonArray()) {
-            List<LootFunction> fns = new ArrayList<>();
-            for (JsonElement x : e.getAsJsonArray()) fns.add(parse(x, regs));
-            return compose(fns);
-        }
+        if (!e.isJsonObject()) throw new LootParseException("Expected function to be a JsonObject, was " + e);
         JsonObject o = e.getAsJsonObject();
         String type = LootJson.id(o, "function");
         List<LootCondition> conditions = LootCondition.list(o, "conditions", regs);
@@ -152,7 +156,7 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 return s;
             };
             case "minecraft:exploration_map" -> {
-                String destination = o.has("destination") ? LootJson.id(o.get("destination").getAsString().replace("#", "")) : "minecraft:on_treasure_maps";
+                String destination = o.has("destination") ? LootJson.id(o.get("destination").getAsString()) : "minecraft:on_treasure_maps";
                 String wanted = o.has("decoration") ? o.get("decoration").getAsString().toLowerCase(java.util.Locale.ROOT) : "mansion";
                 boolean known = wanted.indexOf(':') < 0 && org.domi.furnace.server.map.MapDecorationType.byName(wanted) != null;
                 if (!known) LOG.error("Error while parsing loot table decoration entry. Found {}. Defaulting to {}", wanted, "mansion");

@@ -144,7 +144,7 @@ class ProtocolLibInboundTest {
                 tp.chat("swap");
                 var at = tp.player().location();
                 tp.moveTo(at.x(), at.y(), at.z(), true);
-                tp.sendPacket(42, b -> org.domi.furnace.server.net.io.Types.writeString(b, "a"));   // rename_item(범용 종류)
+                tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RENAME_ITEM, b -> org.domi.furnace.server.net.io.Types.writeString(b, "a"));   // rename_item(범용 종류)
                 tp.sync();
 
                 List<String> commands = got.stream().filter(g -> g.packet() instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatCommandPacket)
@@ -233,7 +233,7 @@ class ProtocolLibInboundTest {
                 inject(c, (Hook) (ctx, packet) -> {
                     if (packet instanceof net.minecraft.network.protocol.game.ServerboundChatCommandPacket cmd) {
                         switch (cmd.command()) {
-                            case "inject" -> c.read(null, command("injected"));   // receiveClientPacket
+                            case "inject" -> c.read(null, command("injected", cmd.timeStamp()));   // receiveClientPacket
                             case "later" -> {   // SYNC 리스너: 주 스레드로 미뤘다가 넘긴다(ProtocolLib processInboundInternal)
                                 Bukkit.getScheduler().runTask(Bukkit.getPluginManager().getPlugin("Plin"), () -> {
                                     laterPrimary.add(Bukkit.isPrimaryThread());
@@ -250,7 +250,7 @@ class ProtocolLibInboundTest {
                         } catch (InterruptedException ie) {
                             Thread.currentThread().interrupt();
                         }
-                        return command("swapped");
+                        return command("swapped", chat.timeStamp());
                     }
                     return packet;
                 });
@@ -259,7 +259,7 @@ class ProtocolLibInboundTest {
                 assertEquals(List.of("injected", "inject"), commands(got), "넣은 것이 먼저, 원래 것도 한 번: " + got);
 
                 got.clear();
-                tp.sendPacketNoWait(0x06, b -> {   // 채팅 "swap"
+                tp.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, b -> {   // 채팅 "swap"
                     org.domi.furnace.server.net.io.Types.writeString(b, "swap");
                     b.writeLong(System.currentTimeMillis());
                     b.writeLong(0L);
@@ -267,7 +267,14 @@ class ProtocolLibInboundTest {
                     org.domi.furnace.server.net.io.Types.writeVarInt(b, 0);
                     b.writeBytes(new byte[3]);
                 });
-                tp.sendPacketNoWait(0x04, b -> org.domi.furnace.server.net.io.Types.writeString(b, "after"));
+                tp.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> {
+                    org.domi.furnace.server.net.io.Types.writeString(b, "after");
+                    b.writeLong(System.currentTimeMillis());
+                    b.writeLong(0L);
+                    org.domi.furnace.server.net.io.Types.writeVarInt(b, 0);   // 서명한 인자 없음
+                    org.domi.furnace.server.net.io.Types.writeVarInt(b, 0);
+                    b.writeBytes(new byte[3]);
+                });
                 tp.sync();
                 assertEquals(List.of("swapped", "after"), commands(got), "다른 종류로 바꾼 것이 뒤이어 온 패킷보다 먼저: " + got);
 
@@ -297,8 +304,11 @@ class ProtocolLibInboundTest {
         assertFalse(org.domi.furnace.compat.nms.ServerboundBridge.same(a, new org.domi.furnace.api.packet.serverbound.ServerboundChatPacket("y", java.time.Instant.EPOCH, 1L, sig, 0, 5)));
     }
 
-    private static net.minecraft.network.protocol.game.ServerboundChatCommandPacket command(String text) {
-        return new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(text, java.time.Instant.now(), 0L,
+    private static net.minecraft.network.protocol.game.ServerboundChatCommandPacket command(String text) { return command(text, java.time.Instant.now()); }
+
+    /** 보낸 때를 정한 판: 1.20.1 은 앞 채팅·명령보다 이른 때의 것이 오면 접속을 끊는다. */
+    private static net.minecraft.network.protocol.game.ServerboundChatCommandPacket command(String text, java.time.Instant time) {
+        return new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(text, time, 0L,
                 net.minecraft.commands.arguments.ArgumentSignatures.EMPTY, new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet()));
     }
 }

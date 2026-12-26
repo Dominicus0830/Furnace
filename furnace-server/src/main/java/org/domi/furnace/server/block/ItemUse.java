@@ -648,7 +648,6 @@ public final class ItemUse {
     /** Equipable.getEquipSound — 갑옷 재질별. */
     public static String equipSound(String n) {
         if (n.equals("minecraft:elytra")) return "minecraft:item.armor.equip_elytra";
-        if (n.endsWith("_carpet")) return "minecraft:entity.llama.swag";   // WoolCarpetBlock(장착 아이템인 양털 양탄자만 여기 온다)
         String m = n.substring("minecraft:".length());
         if (m.startsWith("leather_")) return "minecraft:item.armor.equip_leather";
         if (m.startsWith("chainmail_")) return "minecraft:item.armor.equip_chain";
@@ -779,7 +778,7 @@ public final class ItemUse {
 
     /**
      * SpawnEggItem.useOn: 맞은 칸의 충돌 모양이 비었으면 그 칸, 아니면 맞은 면 앞 칸에 몹을 만든다(바닥에 맞춰 내림).
-     * 생성기면 종류만 바꾼다. 알의 entity_data 가 종류(id)와 태그를 덮어쓰고(SpawnEggItem.getType, createDefaultStackConfig), 이름도 입힌다.
+     * 생성기면 종류만 바꾼다. 알의 EntityTag 가 종류(id)와 태그를 덮어쓰고(SpawnEggItem.getType, createDefaultStackConfig), 이름도 입힌다.
      */
     private static InteractionResult spawnEgg(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack, String itemName) {
         Pos pos = hit.pos();
@@ -855,7 +854,7 @@ public final class ItemUse {
         if (!cl.noCollision(box) || anyEntityIn(cl, box)) return InteractionResult.FAIL;
         var stand = new org.domi.furnace.server.entity.ArmorStand(cl, cl.nextEntityId());
         float yaw = (float) Math.floor((wrapDegrees(player.yRot() - 180.0F) + 22.5F) / 45.0F) * 45.0F;
-        // EntityType.create(…, extendDown): 바닥에 맞춰 내리고 무작위 방향(난수 1회) → 이름·entity_data → 45° 단위 방향 (1.21.1 에는 무작위 자세가 없다)
+        // EntityType.create(…, extendDown): 바닥에 맞춰 내리고 무작위 방향(난수 1회) → 이름·EntityTag → 45° 단위 방향 (1.21.1 에는 무작위 자세가 없다)
         double yOff = cl.snapOffset(stand, pos, true);
         stand.moveTo(bx, by + yOff, bz, wrapDegrees(cl.random().nextFloat() * 360.0F), 0.0F);
         org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, player, stand);
@@ -1419,12 +1418,12 @@ public final class ItemUse {
         eye.setItem(stack);
         Pos target = new Pos(found[0], found[1], found[2]);
         eye.signalTo(target);
+        cl.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_SHOOT, new org.domi.furnace.server.entity.Vec3(eye.x(), eye.y(), eye.z()),
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         if (!cl.addFreshEntity(eye)) {
             player.resyncHands();
             return Holder.fail(stack);
         }
-        cl.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_SHOOT, new org.domi.furnace.server.entity.Vec3(eye.x(), eye.y(), eye.z()),
-                org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         player.usedEnderEye(target);
         cl.playSound(null, player.x(), player.y(), player.z(), "minecraft:entity.ender_eye.launch", "neutral", 0.5F, 0.4F / (cl.random().nextFloat() * 0.4F + 0.8F));
         cl.levelEvent(null, 1003, new Pos((int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z())), 0);

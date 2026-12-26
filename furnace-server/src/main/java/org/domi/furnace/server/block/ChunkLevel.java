@@ -1102,7 +1102,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /**
-     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(randomTickSpeed 번, 1/48 로 강수 칸 하나) →
+     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(1/16 로 강수 칸 하나) →
      * 무작위 틱(무작위 틱 받는 섹션마다 randomTickSpeed 칸: 블록 randomTick, 그 유체 randomTick).
      */
     public void tickChunk(int chunkX, int chunkZ, int randomTickSpeed) {
@@ -1129,9 +1129,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
-        for (int l = 0; l < randomTickSpeed; l++) {
-            if (random.nextInt(48) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));
-        }
+        if (random.nextInt(16) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));   // 1.20.1: 무작위 틱 속도와 관계없이 청크당 한 번
         if (randomTickSpeed <= 0) return;
         randomTickSections(col, x0, z0, randomTickSpeed);
         if (col.hasCustomBlocks()) {   // 사용자 블록 무작위 틱: 레벨 난수를 쓰지 않는 따로 된 길(바닐라 난수 차례는 그대로)
@@ -2536,8 +2534,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * EntityType.spawn(level, stack, player, pos, reason, snapToGround, extendDown): create → 바닥에 맞춤 → moveTo(무작위 방향) → (몹이면) 머리·몸통 방향·finalizeSpawn →
-     * (몹이면) 주변 소리 → 아이템 설정(이름·entity_data, createDefaultStackConfig) → 추가. stack 이 없으면 몹만 만든다(몹이 아니면 null).
-     * 알의 entity_data 가 몹이 아닌 종류(배·수레 등)를 가리키면 그것도 만든다.
+     * (몹이면) 주변 소리 → 아이템 설정(이름·EntityTag, createDefaultStackConfig) → 추가. stack 이 없으면 몹만 만든다(몹이 아니면 null).
+     * 알의 EntityTag 가 몹이 아닌 종류(배·수레 등)를 가리키면 그것도 만든다.
      */
     public Entity spawnEntityFromStack(String entityType, Pos pos, boolean snapToGround, boolean extendDown,
             org.domi.furnace.server.entity.spawn.SpawnReason reason, String pluginReason, ItemStack stack, BlockActor player) {
@@ -2555,7 +2553,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (mob instanceof org.domi.furnace.server.entity.Raider r) r.setFinalizeReason(reason);   // 알·발사기 마녀도 습격에 참여
             mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null);   // 무리 데이터 경로(AgeableMob·말 능력치)
         }
-        if (mob != null) mob.makeSound(mob.ambientSoundForSpawn());   // 바닐라 create: finalizeSpawn → 주변 소리 → 이름·entity_data
+        if (mob != null) mob.makeSound(mob.ambientSoundForSpawn());   // 바닐라 create: finalizeSpawn → 주변 소리 → 이름·EntityTag
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, stack, player, e);
         addFreshEntityWithPassengers(mob != null ? mob.spawnReason(pluginReason) : e);
         return e;
@@ -2563,8 +2561,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * MobBucketItem.spawn → EntityType.spawn(level, 양동이, null, pos, BUCKET, true, false): create → 칸 위에서 바닥에 맞춰 내림 → moveTo(무작위 방향) →
-     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 주변 소리 → 이름(custom_name) → 추가 → loadFromBucketTag → setFromBucket(true).
-     * 이름과 entity_data 는 createDefaultStackConfig 가 입힌다(EntityStackConfig).
+     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 주변 소리 → 이름(display.Name) → 추가 → loadFromBucketTag → setFromBucket(true).
+     * 이름과 EntityTag 는 createDefaultStackConfig 가 입힌다(EntityStackConfig).
      */
     public org.domi.furnace.server.entity.Mob spawnMobFromBucket(String entityType, ItemStack bucket, Pos pos) {
         if (gameEvents().preCreatureSpawn(dimension(), pos.x(), pos.y(), pos.z(), entityType, "SPAWNER_EGG") != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) return null;

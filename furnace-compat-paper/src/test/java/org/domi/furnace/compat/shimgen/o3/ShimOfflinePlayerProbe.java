@@ -81,7 +81,7 @@ public final class ShimOfflinePlayerProbe {
 
     private static FakePlayer load(UUID id, String name) {
         FakePlayer fake = new FakePlayer(level, id, name);
-        eq(name + " 파일", true, NmsPlayerFiles.load(fake).isPresent());
+        eq(name + " 파일", true, NmsPlayerFiles.load(fake) != null);
         return fake;
     }
 

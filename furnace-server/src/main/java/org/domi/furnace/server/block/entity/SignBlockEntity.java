@@ -1,7 +1,7 @@
 // 바닐라 SignBlockEntity(+ HangingSignBlockEntity): 앞·뒤 면 글(SignText), 밀랍 칠, 편집 중인 플레이어.
 // 저장은 front_text·back_text·is_waxed. 갱신 태그는 저장 내용 그대로(블록 갱신 때 block_entity_data 로 보낸다).
 // 틱: 편집을 허락한 플레이어가 사라졌거나 상호작용 거리 + 4 밖이면 허락을 지운다.
-// 레벨에 놓인 뒤 읽으면(/data·/setblock·/clone·아이템 block_entity_data·구조물 배치) 읽은 면의 줄마다 선택자·점수를 푼다(loadLines → loadLine).
+// 레벨에 놓인 뒤 읽으면(/data·/setblock·/clone·아이템 BlockEntityTag·구조물 배치) 읽은 면의 줄마다 선택자·점수를 푼다(loadLines → loadLine).
 // 청크를 읽을 때는 레벨이 없어 풀지 않는다(바닐라와 같다).
 package org.domi.furnace.server.block.entity;
 

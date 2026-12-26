@@ -24,12 +24,10 @@ public interface LootWorld {
     /** 점수판 값(대상·목표·점수가 없으면 null). target = this/attacker/direct_attacker/attacking_player 또는 "fixed:<이름>". */
     default Integer score(LootContext ctx, String target, String objective) { return null; }
 
-    default Number storageNumber(String storage, String path) { return null; }
-
     /** exploration_map — 가까운 구조물 블록 좌표 {x, z}(없으면 null). */
     default int[] findNearestMapStructure(String structureTag, double[] origin, int radius, boolean skipExisting) { return null; }
 
-    /** exploration_map — 새 지도 id 를 받고 그 지도의 컴포넌트(map_id·map_decorations 등)를 스택에 쓴다. */
+    /** exploration_map — 새 지도 id 를 받고 그 지도의 태그(map·Decorations 등)를 스택에 쓴다. */
     default LootStack createExplorationMap(int x, int z, int zoom, String decoration) { return null; }
 
     /** location_check 등 — 그 자리의 블록 상태(모르면 null). */
@@ -57,8 +55,14 @@ public interface LootWorld {
     /** 그 칸 블록 엔티티의 saveWithFullMetadata(없으면 null). */
     default org.domi.furnace.server.net.io.nbt.NbtCompound blockEntityNbtAt(int x, int y, int z) { return null; }
 
-    /** 명령 저장소(command_storage)의 compound(없으면 null) — copy_custom_data 의 storage 원본. */
+    /** 명령 저장소(command_storage)의 compound(없으면 null) — copy_nbt 의 storage 원본. */
     default org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return null; }
+
+    /**
+     * 바닐라 ComponentUtils.updateForEntity(entity.createCommandSourceStack().withPermission(2), text, entity, 0): 글 안의 선택자·점수·NBT 를 푼다.
+     * entity 는 {@link LootEntity#source()} 값. 풀 수 없으면 원래 글.
+     */
+    default org.domi.furnace.api.text.Text resolveText(Object entity, org.domi.furnace.api.text.Text text) { return text; }
 
     default String dimension() { return "minecraft:overworld"; }
 }
