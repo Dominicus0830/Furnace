@@ -55,6 +55,7 @@ class net.minecraft.world.entity.npc.Villager  owner=org.domi.furnace.compat.nms
   lastTradedPlayer => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerLastTradedPlayer read=owner write
   increaseProfessionLevelOnUpdate => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerIncreaseProfessionLevelOnUpdate read=owner write
 class net.minecraft.world.entity.vehicle.MinecartTNT  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  explosionSpeedFactor:F => server read=owner write
   explosionPowerBase:F => server read=owner write
   isIncendiary:Z => server read=owner write
   fuse:I => server read=owner write
