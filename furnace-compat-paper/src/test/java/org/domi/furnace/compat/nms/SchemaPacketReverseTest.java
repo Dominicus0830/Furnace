@@ -187,7 +187,7 @@ class SchemaPacketReverseTest {
             api.sendPacket(new ClientboundSoundPacket("myplugin:boom", 32f, SoundCategory.BLOCKS, 0, 0, 0, 1f, 1f, 78L));
             api.sendPacket(new ClientboundSoundPacket("myplugin:quiet", null, SoundCategory.AMBIENT, 0, 0, 0, 1f, 1f, 79L));
             tp.awaitPacket(PacketTypes.Clientbound.SOUND, g -> g.seed() == 79L);
-            tp.awaitPacket(PacketTypes.Clientbound.SET_SCORE, g -> "o2".equals(g.get("objective_name")));
+            tp.awaitPacket(PacketTypes.Clientbound.SET_SCORE, g -> "o2".equals(g.objectiveName()));
             tp.awaitPacket(PacketTypes.Clientbound.CUSTOM_PAYLOAD, g -> "axiom:hello".equals(g.channel()) && java.util.Arrays.equals(g.data(), new byte[] {4, 5, 6}));
             server.tick(2);
             tp.flushReceived();

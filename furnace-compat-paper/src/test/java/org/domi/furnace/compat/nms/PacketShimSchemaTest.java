@@ -35,7 +35,8 @@ class PacketShimSchemaTest {
     private static final PacketSchema S = PacketSchema.current();
 
     /** 손으로 쓴 shim 중 스키마 필드와 일부러 다른 것(이유). */
-    private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of();
+    private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of(
+            "net.minecraft.network.protocol.game.ClientboundSystemChatPacket", "Paper 레코드는 앞에 adventure$content 가 있고 글이 JSON 문자열이다");
 
     /** Paper 가 바닐라 패킷에 더한 필드(스키마는 바닐라 통신 모양이라 없다): 스키마 필드 뒤에 이 이름으로 있어야 한다. */
     private static final Map<String, List<String>> PAPER_FIELDS = Map.of(
@@ -43,6 +44,7 @@ class PacketShimSchemaTest {
             "net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket", List.of("adventure$text", "components"),
             "net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket", List.of("adventure$text", "components"),
             "net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket", List.of("adventure$text", "components"),
+            "net.minecraft.network.protocol.game.ClientboundTabListPacket", List.of("adventure$header", "adventure$footer"),
             "net.minecraft.network.protocol.game.ServerboundUseItemPacket", List.of("timestamp"),
             "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", List.of("timestamp"));
 

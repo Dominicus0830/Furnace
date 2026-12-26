@@ -51,7 +51,7 @@ public final class ShimMenuInnerProbe {
                 return null;
             });
             server.tick(2);
-            t.sendPacket(0x38, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                 Types.writeVarInt(b, 0);
                 b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                 Types.writeVarInt(b, 1);
@@ -154,7 +154,7 @@ public final class ShimMenuInnerProbe {
                 return null;
             });
             server.tick(2);
-            t.sendPacket(0x38, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                 Types.writeVarInt(b, 0);
                 b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                 Types.writeVarInt(b, 1);

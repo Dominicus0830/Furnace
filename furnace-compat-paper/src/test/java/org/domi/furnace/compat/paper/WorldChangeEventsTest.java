@@ -150,7 +150,7 @@ class WorldChangeEventsTest {
     }
 
     private static void useItemOn(TestPlayer tp, int x, int y, int z, int face, int seq) {
-        tp.sendPacket(0x38, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, 0);
             Types.writeBlockPos(b, x, y, z);
             Types.writeVarInt(b, face);
@@ -385,7 +385,7 @@ class WorldChangeEventsTest {
     }
 
     private static void dropOne(TestPlayer tp) {
-        tp.sendPacket(0x24, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> {
             Types.writeVarInt(b, 4);   // DROP_ITEM(Q)
             Types.writeBlockPos(b, 0, 0, 0);
             b.writeByte(0);
