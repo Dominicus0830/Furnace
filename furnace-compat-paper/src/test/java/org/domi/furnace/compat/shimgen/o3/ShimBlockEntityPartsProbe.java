@@ -161,10 +161,17 @@ final class ShimBlockEntityPartsProbe {
     }
 
     static void profiles(List<String> out) throws Exception {
-        Class<?> skull = net.minecraft.world.level.block.entity.SkullBlockEntity.class;
-        Object bad = skull.getMethod("fetchGameProfile", String.class).invoke(null, "not a name");
-        check(out, "bad name", java.util.Optional.empty(), ((java.util.concurrent.CompletableFuture<?>) bad).join());
-        var f = (java.util.concurrent.CompletableFuture<?>) skull.getMethod("fetchGameProfile", UUID.class, String.class).invoke(null, new UUID(1, 2), "Steve");
-        check(out, "offline server does not ask", java.util.Optional.empty(), f.get(5, java.util.concurrent.TimeUnit.SECONDS));
+        // 1.20.1: updateGameprofile — 프로필 캐시가 없는(오프라인) 서버는 묻지 않고 받은 프로필을 그대로 넘긴다
+        var given = new com.mojang.authlib.GameProfile(new UUID(1, 2), "Steve");
+        var got = new java.util.concurrent.CompletableFuture<com.mojang.authlib.GameProfile>();
+        java.util.function.Consumer<com.mojang.authlib.GameProfile> sink = got::complete;
+        try {
+            net.minecraft.world.level.block.entity.SkullBlockEntity.class
+                    .getMethod("updateGameprofile", com.mojang.authlib.GameProfile.class, java.util.function.Consumer.class).invoke(null, given, sink);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            out.add("updateGameprofile threw " + e.getCause());
+            return;
+        }
+        check(out, "offline server does not ask", true, got.get(5, java.util.concurrent.TimeUnit.SECONDS) == given);
     }
 }

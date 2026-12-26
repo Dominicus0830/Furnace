@@ -55,15 +55,25 @@ public final class NmsJigsaws {
     public static void gatewayCooldown(BlockEntity be, int v) { NmsBlockEntityState.setUnsaved(be, G + "teleportCooldown", v); }
 
     public static BlockPos gatewayExit(BlockEntity be) {
-        int[] a = (int[]) NmsBlockEntityState.read(be, G + "exitPortal", n -> n.contains("exit_portal") ? n.getIntArray("exit_portal") : null);
+        // 1.20.1 저장 꼴: ExitPortal = NbtUtils.writeBlockPos 의 {X, Y, Z}
+        int[] a = (int[]) NmsBlockEntityState.read(be, G + "exitPortal", n -> {
+            if (!(n.get("ExitPortal") instanceof org.domi.furnace.api.nbt.NbtCompound c)) return null;
+            return new int[] {c.getInt("X"), c.getInt("Y"), c.getInt("Z")};
+        });
         return a == null ? null : new BlockPos(a[0], a[1], a[2]);
     }
 
     public static void gatewayExit(BlockEntity be, BlockPos v) {
         int[] a = v == null ? null : new int[] {v.getX(), v.getY(), v.getZ()};
         NmsBlockEntityState.write(be, G + "exitPortal", a, n -> {
-            if (a == null) n.remove("exit_portal");
-            else n.putIntArray("exit_portal", a);
+            if (a == null) n.remove("ExitPortal");
+            else {
+                org.domi.furnace.api.nbt.NbtCompound c = new org.domi.furnace.api.nbt.NbtCompound();
+                c.putInt("X", a[0]);
+                c.putInt("Y", a[1]);
+                c.putInt("Z", a[2]);
+                n.put("ExitPortal", c);
+            }
         });
     }
 
