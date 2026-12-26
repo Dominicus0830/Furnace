@@ -49,9 +49,9 @@ class PortBridgeBench {
                 Pos sp = new Pos(x, y, z);
                 report("direct-pure", ops, i -> AnvilMenu.calculateIncreasedRepairCost(i & 63));
                 report("port-pure", ops, i -> ItemInventoryPorts.AnvilMenu$calculateIncreasedRepairCost(i & 63));
-                report("direct-pos", ops, i -> crop.isValidBonemealTarget(lv, sp, sid) ? 1 : 0);
-                report("direct-pos-newpos", ops, i -> crop.isValidBonemealTarget(lv, new Pos(x, y, z), sid) ? 1 : 0);
-                report("port-pos", ops, i -> BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, level, p, s) ? 1 : 0);
+                report("direct-pos", ops, i -> crop.canSurvive(sid, lv, sp) ? 1 : 0);
+                report("direct-pos-newpos", ops, i -> crop.canSurvive(sid, lv, new Pos(x, y, z)) ? 1 : 0);
+                report("port-pos", ops, i -> BlockPorts.CropBlock$canSurvive(Blocks.WHEAT, s, level, p) ? 1 : 0);
                 return null;
             });
         }
