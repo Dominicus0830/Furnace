@@ -18,7 +18,7 @@ public interface Registry<T> extends IdMap<T> {
      * 얼린 레지스트리 오류다 — {@link org.domi.furnace.compat.nms.NmsRegistryWrites}.
      */
     static <T> T register(Registry<? super T> registry, String id, T value) {
-        return register(registry, ResourceLocation.parse(id), value);
+        return register(registry, new ResourceLocation(id), value);
     }
 
     @SuppressWarnings("unchecked")
@@ -56,8 +56,6 @@ public interface Registry<T> extends IdMap<T> {
 
     default Optional<T> getOptional(ResourceKey<T> key) { return Optional.ofNullable(get(key)); }
 
-    Optional<Holder.Reference<T>> getAny();
-
     default T getOrThrow(ResourceKey<T> key) {
         T v = get(key);
         if (v == null) throw new IllegalStateException("Missing key in " + key() + ": " + key);
@@ -80,7 +78,8 @@ public interface Registry<T> extends IdMap<T> {
 
     Optional<Holder.Reference<T>> getHolder(int id);
 
-    Optional<Holder.Reference<T>> getHolder(ResourceLocation location);
+    /** 호환 모듈 전용: 이름의 손잡이(바닐라 1.20.1 은 열쇠와 번호로만 꺼낸다). */
+    Optional<Holder.Reference<T>> furnaceHolder(ResourceLocation location);
 
     Optional<Holder.Reference<T>> getHolder(ResourceKey<T> key);
 

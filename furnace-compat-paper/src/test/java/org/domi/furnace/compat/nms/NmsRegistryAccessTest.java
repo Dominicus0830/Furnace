@@ -101,18 +101,18 @@ class NmsRegistryAccessTest {
     @Test
     void registryOrThrowForEveryKeyFaweUses() {
         assertEquals("minecraft:worldgen/biome", access.registryOrThrow(Registries.BIOME).key().location().toString());
-        assertNotNull(access.registryOrThrow(Registries.BLOCK).get(ResourceLocation.withDefaultNamespace("stone")));
-        assertNotNull(access.registryOrThrow(Registries.ITEM).get(ResourceLocation.withDefaultNamespace("stick")));
-        assertTrue(access.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(ResourceLocation.withDefaultNamespace("oak")));
-        assertTrue(access.registryOrThrow(Registries.PLACED_FEATURE).containsKey(ResourceLocation.withDefaultNamespace("oak_checked")));
-        assertTrue(access.registryOrThrow(Registries.STRUCTURE).containsKey(ResourceLocation.withDefaultNamespace("village_plains")));
+        assertNotNull(access.registryOrThrow(Registries.BLOCK).get(new ResourceLocation("stone")));
+        assertNotNull(access.registryOrThrow(Registries.ITEM).get(new ResourceLocation("stick")));
+        assertTrue(access.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(new ResourceLocation("oak")));
+        assertTrue(access.registryOrThrow(Registries.PLACED_FEATURE).containsKey(new ResourceLocation("oak_checked")));
+        assertTrue(access.registryOrThrow(Registries.STRUCTURE).containsKey(new ResourceLocation("village_plains")));
         assertSame(access.registryOrThrow(Registries.BIOME), access.registryOrThrow(Registries.BIOME), "서버 바이옴이 안 바뀌면 같은 레지스트리 객체");
         assertSame(net.minecraft.core.registries.BuiltInRegistries.BLOCK, access.registryOrThrow(Registries.BLOCK));
     }
 
     @Test
     void unknownRegistryThrowsLikeVanilla() {
-        ResourceKey<Registry<Object>> bogus = ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("furnace", "no_such_registry"));
+        ResourceKey<Registry<Object>> bogus = ResourceKey.createRegistryKey(new ResourceLocation("furnace", "no_such_registry"));
         var e = assertThrows(IllegalStateException.class, () -> access.registryOrThrow(bogus));
         assertEquals("Missing registry: " + bogus, e.getMessage());
         assertTrue(access.registry(bogus).isEmpty());
@@ -130,7 +130,7 @@ class NmsRegistryAccessTest {
         Holder.Reference<PlacedFeature> oak = all.stream().filter(h -> h.key().location().getPath().equals("oak_checked")).findFirst().orElseThrow();
         assertSame(oak.value(), placed.getOrThrow(oak.key()).value());
         assertInstanceOf(ConfiguredFeature.class, oak.value().feature().value());
-        assertThrows(IllegalStateException.class, () -> placed.getOrThrow(ResourceKey.create(Registries.PLACED_FEATURE, ResourceLocation.withDefaultNamespace("nope"))));
+        assertThrows(IllegalStateException.class, () -> placed.getOrThrow(ResourceKey.create(Registries.PLACED_FEATURE, new ResourceLocation("nope"))));
         assertEquals(access.registryOrThrow(Registries.BIOME).keySet().size(), access.lookupOrThrow(Registries.BIOME).listElements().count());
     }
 
@@ -153,16 +153,16 @@ class NmsRegistryAccessTest {
         }
         List<ResourceLocation> viaStream = reg.stream().map(reg::getKey).toList();
         assertEquals(64, viaStream.size());
-        assertTrue(viaStream.contains(ResourceLocation.withDefaultNamespace("cherry_grove")));
-        assertTrue(viaStream.contains(ResourceLocation.withDefaultNamespace("the_void")));
+        assertTrue(viaStream.contains(new ResourceLocation("cherry_grove")));
+        assertTrue(viaStream.contains(new ResourceLocation("the_void")));
         assertEquals(-1, reg.getId(null));
         assertThrows(IllegalStateException.class, () -> ((WritableRegistry<Biome>) reg).register(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("x", "y")), null, net.minecraft.core.RegistrationInfo.BUILT_IN));
+                ResourceKey.create(Registries.BIOME, new ResourceLocation("x", "y")), null, net.minecraft.core.RegistrationInfo.BUILT_IN));
         // FAWE getInternalBiomeId
         assertEquals(NmsChunks.biomeId(NmsChunks.biome("minecraft:plains")), reg.getId(reg.get(ResourceLocation.tryParse("minecraft:plains"))));
         // FAWE getRegisteredBiomes → CraftNamespacedKey
-        assertEquals("minecraft:plains", CraftNamespacedKey.fromMinecraft(ResourceLocation.withDefaultNamespace("plains")).toString());
-        assertEquals(ResourceLocation.fromNamespaceAndPath("a", "b/c"), CraftNamespacedKey.toMinecraft(new org.bukkit.NamespacedKey("a", "b/c")));
+        assertEquals("minecraft:plains", CraftNamespacedKey.fromMinecraft(new ResourceLocation("plains")).toString());
+        assertEquals(new ResourceLocation("a", "b/c"), CraftNamespacedKey.toMinecraft(new org.bukkit.NamespacedKey("a", "b/c")));
     }
 
     @Test
@@ -170,12 +170,12 @@ class NmsRegistryAccessTest {
         Registry<Biome> reg = access.registryOrThrow(Registries.BIOME);
         List<TagKey<Biome>> tags = reg.getTagNames().toList();
         assertFalse(tags.isEmpty());
-        TagKey<Biome> ocean = TagKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("is_ocean"));
+        TagKey<Biome> ocean = TagKey.create(Registries.BIOME, new ResourceLocation("is_ocean"));
         assertTrue(tags.contains(ocean));
         HolderSet.Named<Biome> named = reg.getTag(ocean).orElseThrow();
         Set<String> names = named.stream().map(h -> h.unwrapKey().orElseThrow().location().toString()).collect(Collectors.toSet());
         assertTrue(names.containsAll(Set.of("minecraft:ocean", "minecraft:deep_ocean", "minecraft:warm_ocean")), names.toString());
-        Holder<Biome> oceanHolder = named.stream().filter(h -> h.is(ResourceLocation.withDefaultNamespace("ocean"))).findFirst().orElseThrow();
+        Holder<Biome> oceanHolder = named.stream().filter(h -> h.is(new ResourceLocation("ocean"))).findFirst().orElseThrow();
         assertSame(NmsChunks.biome("minecraft:ocean"), oceanHolder, "태그 안의 손잡이도 청크 shim 과 같은 객체");
     }
 
@@ -195,7 +195,7 @@ class NmsRegistryAccessTest {
         Set<String> gotPf = access.registryOrThrow(Registries.PLACED_FEATURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(pf, gotPf);
         assertEquals(233, gotPf.size());
-        Structure village = access.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.withDefaultNamespace("village_plains"));
+        Structure village = access.registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation("village_plains"));
         assertEquals(TYPE.matcher(json("structure", "minecraft:village_plains")).results().findFirst().orElseThrow().group(1), ((net.minecraft.world.level.levelgen.structure.FurnaceStructure) village).furnaceTypeId());
     }
 
@@ -220,7 +220,7 @@ class NmsRegistryAccessTest {
         assertEquals(want, got);
         // 같은 종류는 같은 객체
         var reg = access.registryOrThrow(Registries.CONFIGURED_FEATURE);
-        assertSame(reg.get(ResourceLocation.withDefaultNamespace("oak")).feature(), reg.get(ResourceLocation.withDefaultNamespace("birch")).feature());
+        assertSame(reg.get(new ResourceLocation("oak")).feature(), reg.get(new ResourceLocation("birch")).feature());
     }
 
     @Test
@@ -230,7 +230,7 @@ class NmsRegistryAccessTest {
         for (String id : dataIds("placed_feature")) {
             Matcher f = FEATURE.matcher(json("placed_feature", id));
             assertTrue(f.find(), "직접 적은 지형지물 없음: " + id);
-            assertSame(cf.get(ResourceLocation.parse(f.group(1))), pf.get(ResourceLocation.parse(id)).feature().value(), id);
+            assertSame(cf.get(new ResourceLocation(f.group(1))), pf.get(new ResourceLocation(id)).feature().value(), id);
         }
     }
 

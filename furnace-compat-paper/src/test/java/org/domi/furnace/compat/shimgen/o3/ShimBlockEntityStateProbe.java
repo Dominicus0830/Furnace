@@ -113,7 +113,7 @@ public final class ShimBlockEntityStateProbe {
                 + "\"Paper.CookSpeedMultiplier\":2.0d,RecipesUsed:{\"minecraft:glass\":2}}";
         f.loadWithComponents(nbt(cooked), level.registryAccess());
         check(out, "furnace loaded ints", "100 0 30 200", ints(f));
-        check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(ResourceLocation.parse("minecraft:glass")));
+        check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(new ResourceLocation("minecraft:glass")));
         check(out, "furnace loaded save", nbt(cooked), serverSave(f, level));
         check(out, "furnace keeps recipe type", blasting, NmsBlockEntityMisc.furnaceRecipes(f));
 
@@ -210,7 +210,7 @@ public final class ShimBlockEntityStateProbe {
         @SuppressWarnings("unchecked")
         static void check(List<String> out, BlockEntity be, Object view) {
             var m = (it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<ResourceLocation>) view;
-            ResourceLocation x = ResourceLocation.parse("a:x"), y = ResourceLocation.parse("a:y"), z = ResourceLocation.parse("a:z");
+            ResourceLocation x = new ResourceLocation("a:x"), y = new ResourceLocation("a:y"), z = new ResourceLocation("a:z");
             ShimBlockEntityStateProbe.check(out, "same recipe map", true, m == org.domi.furnace.compat.nms.NmsRecipesUsed.of(be));
             ShimBlockEntityStateProbe.check(out, "addTo returns old", 0, m.addTo(x, 1));
             m.addTo(x, 2);
@@ -298,7 +298,7 @@ public final class ShimBlockEntityStateProbe {
         check(out, "bed color", net.minecraft.world.item.DyeColor.BLUE, call(bed, "getColor"));
 
         BlockEntity beacon = place(w, Material.BEACON);
-        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse("speed")).orElseThrow();
+        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(new ResourceLocation("speed")).orElseThrow();
         org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon, speed);
         check(out, "beacon effect", "minecraft:speed", serverSave(beacon, level).getString("primary_effect"));
         check(out, "beacon effect holder", speed, org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon));

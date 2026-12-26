@@ -14,9 +14,9 @@ public final class CraftNamespacedKey {
         return r == null ? null : fromMinecraft(r);
     }
 
-    public static NamespacedKey fromString(String string) { return fromMinecraft(ResourceLocation.parse(string)); }
+    public static NamespacedKey fromString(String string) { return fromMinecraft(new ResourceLocation(string)); }
 
     public static NamespacedKey fromMinecraft(ResourceLocation key) { return new NamespacedKey(key.getNamespace(), key.getPath()); }
 
-    public static ResourceLocation toMinecraft(NamespacedKey key) { return ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getKey()); }
+    public static ResourceLocation toMinecraft(NamespacedKey key) { return new ResourceLocation(key.getNamespace(), key.getKey()); }
 }

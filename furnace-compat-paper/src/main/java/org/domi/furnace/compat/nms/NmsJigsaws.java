@@ -26,7 +26,7 @@ public final class NmsJigsaws {
     public static void target(BlockEntity be, ResourceLocation v) { NmsBlockEntityState.name(be, J + "target", "target", required(v)); }
 
     public static ResourceKey<?> pool(BlockEntity be) {
-        return ResourceKey.create(ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/template_pool")), NmsBlockEntityState.name(be, J + "pool", "pool"));
+        return ResourceKey.create(ResourceKey.createRegistryKey(new ResourceLocation("worldgen/template_pool")), NmsBlockEntityState.name(be, J + "pool", "pool"));
     }
 
     public static void pool(BlockEntity be, ResourceKey<?> v) { NmsBlockEntityState.name(be, J + "pool", "pool", required(v.location())); }

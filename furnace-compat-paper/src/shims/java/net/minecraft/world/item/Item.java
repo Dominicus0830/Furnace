@@ -2,7 +2,6 @@ package net.minecraft.world.item;
 
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import org.bukkit.Material;
 
 /**
  * 아이템 종류 shim(Mojang 이름, H6 최소 표면). 같은 레지스트리 키는 같은 객체라 바닐라처럼 {@code ==} 로 비교할 수 있다.
@@ -76,18 +75,18 @@ class Item {
     public static Item byBlock(net.minecraft.world.level.block.Block block) { return block.asItem(); }
 
     public net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder() {
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.furnaceHolder(new net.minecraft.resources.ResourceLocation(key)).orElseThrow();
     }
 
     /**
      * 바닐라 getDescriptionId: 블록 아이템(BlockItem·AirItem)은 그 블록의 번역 키 block.&lt;이름공간&gt;.&lt;경로&gt;, 그 밖은 item.&lt;이름공간&gt;.&lt;경로&gt;
-     * (경로의 / 는 .). 1.21.1 에서 블록 아이템의 블록 이름은 아이템 이름과 같고, 이름이 다른 것(씨앗·당근 등 ItemNameBlockItem, 가루눈 양동이)은
-     * 아이템 키를 쓴다. 블록과 이름이 같은데 블록 키가 아닌 아이템은 밀(그냥 Item)과 네더 사마귀(ItemNameBlockItem) 둘뿐이다(1.21.1 jar 의
+     * (경로의 / 는 .). 1.20.1 에서 블록 아이템의 블록 이름은 아이템 이름과 같고, 이름이 다른 것(씨앗·당근 등 ItemNameBlockItem, 가루눈 양동이)은
+     * 아이템 키를 쓴다. 블록과 이름이 같은데 블록 키가 아닌 아이템은 밀(그냥 Item)과 네더 사마귀(ItemNameBlockItem) 둘뿐이다(1.20.1 jar 의
      * Items 등록 대조).
      */
     public String getDescriptionId() {
         boolean block = !ITEM_NAMED.contains(key)
-                && net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.ResourceLocation.parse(key));
+                && net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(new net.minecraft.resources.ResourceLocation(key));
         int c = key.indexOf(':');
         return (block ? "block." : "item.") + key.substring(0, c) + "." + key.substring(c + 1).replace('/', '.');
     }
@@ -101,24 +100,21 @@ class Item {
     /** 블록과 이름이 같지만 아이템 키를 쓰는 아이템. */
     private static final java.util.Set<String> ITEM_NAMED = java.util.Set.of("minecraft:wheat", "minecraft:nether_wart");
 
-    /**
-     * 바닐라 getDescriptionId(stack): 스택에 따라 키가 바뀌는 아이템 — 자석 나침반(lodestone_tracker 가 있는 나침반), 물약·투척·잔류 물약·물약 화살
-     * (키 + ".effect." + 물약 이름, 물약이 없으면 empty), 바탕색이 있는 방패(키 + "." + 색). 그 밖은 {@link #getDescriptionId()}.
-     */
-    public String getDescriptionId(ItemStack stack) {
-        return org.domi.furnace.compat.paper.ItemTranslationKeys.forStack(key, getDescriptionId(),
-                id -> stack.furnaceComponent(org.domi.furnace.api.item.ItemComponent.raw(id)));
-    }
+    /** 바닐라 getDescriptionId(stack): 물약·방패·자석 나침반처럼 스택에 따라 키가 바뀌는 종류는 하위 클래스(Paper 몸통)가 덮는다. */
+    public String getDescriptionId(ItemStack stack) { return getDescriptionId(); }
 
-    /** 바닐라 components(): 이 종류의 기본 컴포넌트(서버 아이템 기본값 표). */
-    public net.minecraft.core.component.DataComponentMap components() { return org.domi.furnace.compat.nms.NmsStackComponents.prototype(this); }
+    /** 바닐라 getName(stack): 스택의 번역 키로 된 이름. */
+    public net.minecraft.network.chat.Component getName(ItemStack stack) { return net.minecraft.network.chat.Component.translatable(getDescriptionId(stack)); }
 
-    /** 이 종류의 기본 최대 쌓기 개수(컴포넌트가 없을 때). Bukkit Material 표를 쓴다 — 표에 없는 종류는 UnsupportedNmsCall. */
-    public int getDefaultMaxStackSize() {
-        Material m = Material.matchMaterial(key);
-        if (m == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Item#getDefaultMaxStackSize(" + key + ")", "item is not in the Bukkit Material table (data pack or plugin item)");
-        return m.getMaxStackSize();
-    }
+    /** 바닐라: 태그를 읽은 뒤의 확인(머리 아이템이 덮는다). */
+    public void verifyTagAfterLoad(net.minecraft.nbt.CompoundTag nbt) {}
+
+    public final int getMaxStackSize() { return org.domi.furnace.compat.nms.NmsItemFields.maxStackSize(this); }
+
+    /** 내구도가 없으면 0. */
+    public final int getMaxDamage() { return org.domi.furnace.compat.nms.NmsItemFields.maxDamage(this); }
+
+    public boolean canBeDepleted() { return getMaxDamage() > 0; }
 
     /** 바닐라와 같다: 등록 이름(minecraft:stone). */
     @Override

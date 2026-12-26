@@ -513,7 +513,7 @@ class ChunkAccess {
     }
 
     private static net.minecraft.world.level.levelgen.structure.Structure furnaceStructure(String id) {
-        return org.domi.furnace.compat.nms.NmsWorldgen.structures().get(net.minecraft.resources.ResourceLocation.parse(id));
+        return org.domi.furnace.compat.nms.NmsWorldgen.structures().get(new net.minecraft.resources.ResourceLocation(id));
     }
 
     /** 바닐라 getStartForStructure: 이 청크가 시작점인 그 구조물의 시작(없으면 null). */

@@ -2,20 +2,23 @@ package org.domi.furnace.compat.nms;
 
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.AbsoptionMobEffect;
+import net.minecraft.world.effect.AttackDamageMobEffect;
+import net.minecraft.world.effect.HealthBoostMobEffect;
 import net.minecraft.world.effect.InstantenousMobEffect;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.domi.furnace.api.Furnace;
 
 /**
- * 상태 효과 레지스트리 shim(easy-nms E4c-1b). 번호 순서는 서버 내장 레지스트리 목록({@code builtIn("minecraft:mob_effect")}, 39개)이고,
- * 분류·색·즉시 여부는 바닐라 1.21.1 MobEffects 정의 값이다(서버 effect.MobEffect 와 같은지 시험이 본다). 기본값 없는 레지스트리다.
+ * 상태 효과 레지스트리 shim(easy-nms E4c-1b). 번호 순서는 서버 내장 레지스트리 목록({@code builtIn("minecraft:mob_effect")}, 33개)이고,
+ * 분류·색·즉시 여부는 바닐라 1.20.1 MobEffects 정의 값이다(서버 effect.MobEffect 와 같은지 시험이 본다). 기본값 없는 레지스트리다.
  */
 public final class NmsMobEffects {
 
@@ -29,7 +32,7 @@ public final class NmsMobEffects {
         ROWS.put("minecraft:" + name, new Row(category, color, instant));
     }
 
-    static {   // 바닐라 1.21.1 MobEffects 정의(이름, 분류, 색, 즉시 효과인가)
+    static {   // 바닐라 1.20.1 MobEffects 정의(이름, 분류, 색, 즉시 효과인가)
         row("speed", MobEffectCategory.BENEFICIAL, 3402751, false);
         row("slowness", MobEffectCategory.HARMFUL, 9154528, false);
         row("haste", MobEffectCategory.BENEFICIAL, 14270531, false);
@@ -63,12 +66,6 @@ public final class NmsMobEffects {
         row("bad_omen", MobEffectCategory.NEUTRAL, 745784, false);
         row("hero_of_the_village", MobEffectCategory.BENEFICIAL, 4521796, false);
         row("darkness", MobEffectCategory.HARMFUL, 2696993, false);
-        row("trial_omen", MobEffectCategory.NEUTRAL, 1484454, false);
-        row("raid_omen", MobEffectCategory.NEUTRAL, 14565464, false);
-        row("wind_charged", MobEffectCategory.HARMFUL, 12438015, false);
-        row("weaving", MobEffectCategory.HARMFUL, 7891290, false);
-        row("oozing", MobEffectCategory.HARMFUL, 10092451, false);
-        row("infested", MobEffectCategory.HARMFUL, 9214860, false);
     }
 
     private static volatile NmsMappedRegistry<MobEffect> registry;
@@ -86,23 +83,12 @@ public final class NmsMobEffects {
                     r.fillOnFirstRead(reg -> {
                         var ids = Furnace.server().gameRegistries().builtIn("minecraft:mob_effect");
                         if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the effect registry list");
+                        int no = 0;
                         for (String id : ids) {
                             Row row = ROWS.get(id);
                             if (row == null) throw new IllegalStateException("server effect without a definition: " + id);
-                            MobEffect effect = row.instant() ? new InstantenousMobEffect(row.category(), row.color()) : new MobEffect(row.category(), row.color()) {};
-                            // 속성 수정자는 서버 효과 데이터(바닐라 MobEffects 의 addAttributeModifier 줄)에서
-                            for (var m : Furnace.server().gameRegistries().mobEffectAttributeModifiers(id)) {
-                                effect.addAttributeModifier(NmsAttributes.holder("minecraft:" + m.attribute()), ResourceLocation.parse(m.id()), m.amount(),
-                                        AttributeModifier.Operation.BY_ID.apply(m.operation()));
-                            }
-                            if (id.equals("minecraft:darkness")) effect.setBlendDuration(22);   // 바닐라 MobEffects.DARKNESS
-                            switch (id) {   // 바닐라 MobEffects 의 withSoundOnAdded
-                                case "minecraft:bad_omen" -> effect.withSoundOnAdded(SoundEvents.APPLY_EFFECT_BAD_OMEN);
-                                case "minecraft:trial_omen" -> effect.withSoundOnAdded(SoundEvents.APPLY_EFFECT_TRIAL_OMEN);
-                                case "minecraft:raid_omen" -> effect.withSoundOnAdded(SoundEvents.APPLY_EFFECT_RAID_OMEN);
-                                default -> { }
-                            }
-                            reg.add(ResourceLocation.parse(id), effect);
+                            MobEffect effect = make(id, row);
+                            reg.put(++no, new ResourceLocation(id), effect);   // 바닐라 번호는 1부터
                         }
                     });
                     registry = r;
@@ -112,8 +98,43 @@ public final class NmsMobEffects {
         return r;
     }
 
-    /** MobEffects 상수용: 이름의 등록된 손잡이. */
-    public static Holder<MobEffect> holder(String id) {
-        return mapped().getHolder(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server effect registry: " + id));
+    /** 바닐라 MobEffects 정의의 클래스와 속성 수정자(UUID·양·연산). */
+    private static MobEffect make(String id, Row row) {
+        MobEffectCategory c = row.category();
+        int color = row.color();
+        if (row.instant()) return new InstantenousMobEffect(c, color);
+        return switch (id.substring("minecraft:".length())) {
+            case "speed" -> plain(row).addAttributeModifier(Attributes.MOVEMENT_SPEED, "91AEAA56-376B-4498-935B-2F7F68070635", 0.20000000298023224, Operation.MULTIPLY_TOTAL);
+            case "slowness" -> plain(row).addAttributeModifier(Attributes.MOVEMENT_SPEED, "7107DE5E-7CE8-4030-940E-514C1F160890", -0.15000000596046448, Operation.MULTIPLY_TOTAL);
+            case "haste" -> plain(row).addAttributeModifier(Attributes.ATTACK_SPEED, "AF8B6E3F-3328-4C0A-AA36-5BA2BB9DBEF3", 0.10000000149011612, Operation.MULTIPLY_TOTAL);
+            case "mining_fatigue" -> plain(row).addAttributeModifier(Attributes.ATTACK_SPEED, "55FCED67-E92A-486E-9800-B47F202C4386", -0.10000000149011612, Operation.MULTIPLY_TOTAL);
+            case "strength" -> new AttackDamageMobEffect(c, color, 3.0) {}
+                    .addAttributeModifier(Attributes.ATTACK_DAMAGE, "648D7064-6A60-4F59-8ABE-C2C23A6DD7A9", 0.0, Operation.ADDITION);
+            case "weakness" -> new AttackDamageMobEffect(c, color, -4.0) {}
+                    .addAttributeModifier(Attributes.ATTACK_DAMAGE, "22653B89-116E-49DC-9B6B-9971489B5BE5", 0.0, Operation.ADDITION);
+            case "health_boost" -> new HealthBoostMobEffect(c, color)
+                    .addAttributeModifier(Attributes.MAX_HEALTH, "5D6F0BA2-1186-46AC-B896-C61C5CEE99CC", 4.0, Operation.ADDITION);
+            case "absorption" -> new AbsoptionMobEffect(c, color) {};
+            case "luck" -> plain(row).addAttributeModifier(Attributes.LUCK, "03C3C89D-7037-4B42-869F-B146BCB64D2E", 1.0, Operation.ADDITION);
+            case "unluck" -> plain(row).addAttributeModifier(Attributes.LUCK, "CC5AF142-2BD2-4215-B636-2605AED11727", -1.0, Operation.ADDITION);
+            case "darkness" -> plain(row).setFactorDataFactory(() -> new MobEffectInstance.FactorData(22));
+            default -> plain(row);
+        };
+    }
+
+    private static MobEffect plain(Row row) { return new MobEffect(row.category(), row.color()) {}; }
+
+    /** MobEffects 상수용: 이름의 등록된 효과. */
+    public static MobEffect effect(String id) {
+        MobEffect e = mapped().get(new ResourceLocation(id));
+        if (e == null) throw new IllegalStateException("name missing from the server effect registry: " + id);
+        return e;
+    }
+
+    /** 효과의 이름("minecraft:speed"). 등록되지 않은 효과면 IllegalArgumentException. */
+    public static String name(MobEffect effect) {
+        ResourceLocation id = mapped().getKey(effect);
+        if (id == null) throw new IllegalArgumentException("effect not registered on the server: " + effect.getDescriptionId());
+        return id.toString();
     }
 }

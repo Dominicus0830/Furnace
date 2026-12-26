@@ -15,6 +15,6 @@ record LevelStem {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ResourceKey<LevelStem> key(String path) {
-        return (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.withDefaultNamespace(path));
+        return (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, new ResourceLocation(path));
     }
 }

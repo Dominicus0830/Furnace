@@ -33,9 +33,9 @@ public final class NmsVillagers {
     public static final Predicate<Holder<PoiType>> ALL_ACQUIRABLE_JOBS = holder -> holder.is(PoiTypeTags.ACQUIRABLE_JOB_SITE);
 
     private static final NmsDefaultedRegistry<VillagerType> TYPES =
-            new NmsDefaultedRegistry<>(Registries.VILLAGER_TYPE, ResourceLocation.withDefaultNamespace("plains"));
+            new NmsDefaultedRegistry<>(Registries.VILLAGER_TYPE, new ResourceLocation("plains"));
     private static final NmsDefaultedRegistry<VillagerProfession> PROFESSIONS =
-            new NmsDefaultedRegistry<>(Registries.VILLAGER_PROFESSION, ResourceLocation.withDefaultNamespace("none"));
+            new NmsDefaultedRegistry<>(Registries.VILLAGER_PROFESSION, new ResourceLocation("none"));
     private static volatile boolean checked;
 
     static {
@@ -46,14 +46,14 @@ public final class NmsVillagers {
 
     /** VillagerType 클래스 초기화가 상수마다 부른다(바닐라 Registry.register). */
     public static VillagerType registerType(VillagerType t) {
-        TYPES.add(ResourceLocation.withDefaultNamespace(t.toString()), t);
+        TYPES.add(new ResourceLocation(t.toString()), t);
         return t;
     }
 
     /** VillagerProfession 클래스 초기화가 상수마다 부른다: 바닐라 등록 성분으로 만들어 레지스트리에 넣는다. */
     public static VillagerProfession registerProfession(String name) {
         VillagerProfession p = create(name);
-        PROFESSIONS.add(ResourceLocation.withDefaultNamespace(name), p);
+        PROFESSIONS.add(new ResourceLocation(name), p);
         return p;
     }
 
@@ -63,7 +63,7 @@ public final class NmsVillagers {
 
     /** 이름(경로)의 등록된 종류. */
     public static VillagerType type(String path) {
-        return typeRegistry().getOptional(ResourceLocation.withDefaultNamespace(path))
+        return typeRegistry().getOptional(new ResourceLocation(path))
                 .orElseThrow(() -> new IllegalStateException("name missing from the server villager type registry: " + path));
     }
 

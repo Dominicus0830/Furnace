@@ -9,80 +9,74 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.domi.furnace.api.Furnace;
 
 /**
- * 마법 부여 레지스트리 shim(데이터 팩 레지스트리 {@code minecraft:enchantment}). 번호 순서는 서버가 클라에 보내는 순서({@code entries}),
- * 값은 이름만 든 {@link Enchantment} — 정의(최대 레벨·비용·붙는 아이템 등)는 값이 처음 읽힐 때 서버 정의({@code enchantment})에서 짓는다.
- * 서버·항목 목록이 바뀌면 다시 만든다({@link NmsVariants#wolves()} 와 같은 방식).
+ * 마법 부여 레지스트리 shim({@code BuiltInRegistries.ENCHANTMENT}). 값은 껍데기의 Paper {@code Enchantments} 가 정적 초기화 때 등록하는 바닐라 하위 클래스다.
+ * 처음 읽을 때 그 클래스를 초기화시키고, 이름과 번호 순서가 서버 목록과 같은지 본다. 껍데기가 없는 얇은 호환 모듈에서는 이름만 든 값을 넣는다.
  */
 public final class NmsEnchantments {
 
     private NmsEnchantments() {}
 
-    private record Synced(Furnace server, List<String> ids, NmsMappedRegistry<Enchantment> registry) {}
+    private static final String CONSTANTS = "net.minecraft.world.item.enchantment.Enchantments";
 
-    private static volatile Synced cache;
+    private static volatile NmsMappedRegistry<Enchantment> registry;
 
     public static Registry<Enchantment> registry() {
-        Furnace server = Furnace.server();
-        var ids = server.gameRegistries().entries("minecraft:enchantment");
-        var c = cache;
-        if (c != null && c.server() == server && c.ids().equals(ids)) return c.registry();
+        NmsMappedRegistry<Enchantment> r = registry;
+        if (r != null) return r;
         synchronized (NmsEnchantments.class) {
-            c = cache;
-            if (c != null && c.server() == server && c.ids().equals(ids)) return c.registry();
-            NmsMappedRegistry<Enchantment> r = new NmsMappedRegistry<>(Registries.ENCHANTMENT);
-            for (String id : ids) {
-                ResourceLocation rl = ResourceLocation.parse(id);
-                r.add(rl, new Enchantment(rl));
+            r = registry;
+            if (r == null) {
+                r = new NmsMappedRegistry<>(Registries.ENCHANTMENT);
+                r.fillOnFirstRead(NmsEnchantments::fill);
+                registry = r;
             }
-            cache = new Synced(server, ids, r);
-            return r;
         }
+        return r;
     }
 
-    /** 이름의 손잡이: 서버 레지스트리에 있으면 그 손잡이(바닐라처럼 같은 객체), 없으면(서버 없음·모르는 이름) 이름만 든 묶이는 손잡이. */
-    public static Holder<Enchantment> holder(String id) {
-        ResourceLocation rl = ResourceLocation.parse(id);
-        if (Furnace.serverOrNull() != null) {
-            var h = registry().getHolder(rl);
-            if (h.isPresent()) return h.get();
+    private static void fill(NmsMappedRegistry<Enchantment> reg) {
+        List<String> want = Furnace.server().gameRegistries().builtIn("minecraft:enchantment");
+        if (want.isEmpty()) throw new IllegalStateException("the server did not provide the enchantment registry list");
+        try {
+            Class.forName(CONSTANTS, true, NmsEnchantments.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            for (String id : want) reg.add(new ResourceLocation(id), new Named());
+            return;
         }
-        return new Holder.Reference<>(ResourceKey.create(Registries.ENCHANTMENT, rl), new Enchantment(rl));
+        List<String> have = new ArrayList<>();
+        reg.holders().forEach(h -> have.add(h.key().location().toString()));
+        if (!have.equals(want)) throw new IllegalStateException("minecraft:enchantment differs from the server list: " + have + " vs " + want);
     }
+
+    /** 껍데기가 없을 때의 이름만 든 마법 부여. */
+    private static final class Named extends Enchantment {
+        Named() { super(Rarity.COMMON, null, new EquipmentSlot[0]); }
+    }
+
+    /** 껍데기의 {@code Enchantments} 초기화가 상수마다 부른다(바닐라 Registry.register). */
+    public static Enchantment register(String name, Enchantment value) {
+        ((NmsMappedRegistry<Enchantment>) registry()).add(new ResourceLocation(name), value);
+        return value;
+    }
+
+    /** 이름("minecraft:sharpness")의 마법 부여. 없으면 null. */
+    public static Enchantment find(String id) { return registry().get(new ResourceLocation(id)); }
 
     /**
-     * 서버 정의의 묶음 문자열(태그 "#id" 하나 또는 id 목록) → HolderSet. 바닐라 코덱을 거친 꼴이라 태그면 이름 묶음, 아니면 그 레지스트리의 손잡이 목록.
-     * 레지스트리에 없는 id 는 바닐라라면 정의를 읽을 때 거부되므로 오지 않는다고 본다(가정) — 오면 그 id 만 뺀다.
+     * 서버 정의의 묶음 문자열(태그 "#id" 하나 또는 id 목록) → HolderSet. 태그면 이름 묶음, 아니면 그 레지스트리의 손잡이 목록이다.
+     * 레지스트리에 없는 id 는 서버가 정의를 읽을 때 거부하므로 오지 않는다고 본다(가정) — 오면 그 id 만 뺀다.
      */
     public static <T> HolderSet<T> holderSet(Registry<T> registry, ResourceKey<? extends Registry<T>> key, List<String> set) {
         if (set.size() == 1 && set.get(0).startsWith("#")) {
-            return registry.getOrCreateTag(TagKey.create(key, ResourceLocation.parse(set.get(0).substring(1))));
+            return registry.getOrCreateTag(TagKey.create(key, new ResourceLocation(set.get(0).substring(1))));
         }
         List<Holder<T>> out = new ArrayList<>(set.size());
-        for (String id : set) registry.getHolder(ResourceLocation.parse(id)).ifPresent(out::add);
+        for (String id : set) registry.getHolder(ResourceKey.create(key, new ResourceLocation(id))).ifPresent(out::add);
         return HolderSet.direct(out);
-    }
-
-    private static volatile com.mojang.serialization.Codec<net.minecraft.core.component.DataComponentMap> effectsCodec;
-
-    /**
-     * 바닐라 {@code EnchantmentEffectComponents.CODEC}(껍데기 jar 의 Paper 몸통). 인터페이스 정적 필드라 ref 틀로 이름을 못 쓰므로 한 번 반사로 읽는다.
-     */
-    @SuppressWarnings("unchecked")
-    public static com.mojang.serialization.Codec<net.minecraft.core.component.DataComponentMap> effectsCodec() {
-        var c = effectsCodec;
-        if (c != null) return c;
-        try {
-            c = (com.mojang.serialization.Codec<net.minecraft.core.component.DataComponentMap>) Class.forName(
-                    "net.minecraft.world.item.enchantment.EnchantmentEffectComponents", true, NmsEnchantments.class.getClassLoader())
-                    .getField("CODEC").get(null);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("enchantment effect codec is not in the shell jar", e);
-        }
-        effectsCodec = c;
-        return c;
     }
 }

@@ -107,7 +107,7 @@ public final class TypedPacketBridge {
             case org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket t -> EntityDataBridge.fromFurnace(t);
             case org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket t -> PlayerInfoBridge.fromFurnace(t);
             case org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket t -> new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(
-                    new net.minecraft.network.protocol.common.custom.DiscardedPayload(net.minecraft.resources.ResourceLocation.parse(t.channel()),
+                    new net.minecraft.network.protocol.common.custom.DiscardedPayload(new net.minecraft.resources.ResourceLocation(t.channel()),
                             io.netty.buffer.Unpooled.wrappedBuffer(t.data())));
             default -> throw new UnsupportedNmsCall("fromFurnace(" + p.type() + ")", "this typed record kind cannot be converted back to the shim yet (2b-4)");
         };
@@ -131,9 +131,9 @@ public final class TypedPacketBridge {
     private static byte angle(float degrees) { return (byte) (int) Math.floor(degrees * 256.0f / 360.0f); }
 
     private static Object sound(String name, Float fixedRange) {
-        var loc = net.minecraft.resources.ResourceLocation.parse(name);
+        var loc = new net.minecraft.resources.ResourceLocation(name);
         if (fixedRange != null) return net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(loc, fixedRange));
-        Optional<? extends net.minecraft.core.Holder<?>> ref = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(loc);
+        Optional<? extends net.minecraft.core.Holder<?>> ref = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.furnaceHolder(loc);
         if (ref.isPresent()) return ref.get();
         return net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(loc));
     }

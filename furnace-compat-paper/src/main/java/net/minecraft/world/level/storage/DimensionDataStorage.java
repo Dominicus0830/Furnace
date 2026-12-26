@@ -15,7 +15,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -140,7 +139,7 @@ public class DimensionDataStorage implements java.io.Closeable {
         CompoundTag tag;
         try (InputStream in = new FileInputStream(file); PushbackInputStream push = new PushbackInputStream(new java.io.BufferedInputStream(in), 2)) {
             if (isGzip(push)) {
-                tag = NbtIo.readCompressed(push, NbtAccounter.unlimitedHeap());
+                tag = NbtIo.readCompressed(push);
             } else {
                 try (DataInputStream data = new DataInputStream(push)) {
                     tag = NbtIo.read(data);

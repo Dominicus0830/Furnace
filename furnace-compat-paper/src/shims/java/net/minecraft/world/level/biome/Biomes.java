@@ -73,5 +73,5 @@ class Biomes {
 
     public Biomes() {}
 
-    private static ResourceKey<Biome> register(String name) { return ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(name)); }
+    private static ResourceKey<Biome> register(String name) { return ResourceKey.create(Registries.BIOME, new ResourceLocation(name)); }
 }

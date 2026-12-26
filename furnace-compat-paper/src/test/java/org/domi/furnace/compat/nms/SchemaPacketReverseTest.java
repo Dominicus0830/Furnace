@@ -81,7 +81,7 @@ class SchemaPacketReverseTest {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static net.minecraft.core.Holder holder(net.minecraft.resources.ResourceKey registry, String name) {
-        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, net.minecraft.resources.ResourceLocation.parse(name)), null);
+        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, new net.minecraft.resources.ResourceLocation(name)), null);
     }
 
     /** 패킷 하나를 돌려 보고 다르면 까닭을 남긴다. */
@@ -110,7 +110,7 @@ class SchemaPacketReverseTest {
             tp.sync();
             var at = tp.player().location();
             var region = new BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));
-            var rl = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) net.minecraft.resources.ResourceLocation::parse;
+            var rl = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) net.minecraft.resources.ResourceLocation::new;
             var item = net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:iron_helmet", 1), 1);
             var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:stone")).defaultBlockState();
             var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:gold_block")).defaultBlockState();

@@ -51,7 +51,7 @@ class NmsMobEffectModifiersTest {
         MobEffect speed = effect(MobEffects.MOVEMENT_SPEED);
         assertEquals(1, speed.attributeModifiers.size());
         var t = speed.attributeModifiers.get(Attributes.MOVEMENT_SPEED);
-        assertEquals(ResourceLocation.parse("minecraft:effect.speed"), t.id());
+        assertEquals(new ResourceLocation("minecraft:effect.speed"), t.id());
         assertEquals((double) 0.2F, t.amount());
         assertEquals(AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, t.operation());
         List<AttributeModifier> out = new ArrayList<>();
@@ -76,7 +76,7 @@ class NmsMobEffectModifiersTest {
     void everyServerModifierMatchesTheShimTable() {
         for (var id : Furnace.server().gameRegistries().builtIn("minecraft:mob_effect")) {
             var list = Furnace.server().gameRegistries().mobEffectAttributeModifiers(id);
-            MobEffect e = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(id));
+            MobEffect e = BuiltInRegistries.MOB_EFFECT.get(new ResourceLocation(id));
             assertEquals(list.size(), e.attributeModifiers.size(), id);
             for (var m : list) {
                 Holder<Attribute> a = NmsAttributes.holder("minecraft:" + m.attribute());

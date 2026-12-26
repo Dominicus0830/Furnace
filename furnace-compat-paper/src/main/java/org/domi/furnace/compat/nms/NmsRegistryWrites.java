@@ -40,13 +40,13 @@ public final class NmsRegistryWrites {
     @SuppressWarnings("unchecked")
     public static <V, T extends V> Holder.Reference<V> registerForHolder(Registry<V> registry, ResourceKey<V> key, T value) {
         if (registry instanceof NmsMappedRegistry<?> m && bootstrapping()) return ((NmsMappedRegistry<V>) m).bootstrapRegister(key, value);
-        return ((WritableRegistry<V>) registry).register(key, value, net.minecraft.core.RegistrationInfo.BUILT_IN);
+        return ((WritableRegistry<V>) registry).register(key, value, com.mojang.serialization.Lifecycle.stable());
     }
 
     /** 바닐라는 넘긴 값을 돌려준다 — 서버 값에 이었으면 그 서버 값이다. */
     @SuppressWarnings("unchecked")
     public static <V, T extends V> T register(Registry<V> registry, ResourceKey<V> key, T value) {
         if (registry instanceof NmsMappedRegistry<?> m && bootstrapping()) return (T) ((NmsMappedRegistry<V>) m).bootstrapValue(key, value);
-        return (T) ((WritableRegistry<V>) registry).register(key, value, net.minecraft.core.RegistrationInfo.BUILT_IN).value();
+        return (T) ((WritableRegistry<V>) registry).register(key, value, com.mojang.serialization.Lifecycle.stable()).value();
     }
 }

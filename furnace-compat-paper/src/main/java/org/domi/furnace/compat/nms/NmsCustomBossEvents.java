@@ -69,7 +69,7 @@ public final class NmsCustomBossEvents extends CustomBossEvents {
     @Override
     public Collection<ResourceLocation> getIds() {
         List<ResourceLocation> out = new ArrayList<>();
-        for (var e : bars().all()) out.add(ResourceLocation.parse(e.key()));
+        for (var e : bars().all()) out.add(new ResourceLocation(e.key()));
         return out;
     }
 

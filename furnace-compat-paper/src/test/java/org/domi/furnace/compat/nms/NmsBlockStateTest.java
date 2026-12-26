@@ -153,14 +153,14 @@ class NmsBlockStateTest {
             i++;
         }
         assertEquals(1060, i);
-        assertSame(Blocks.STONE, reg.get(ResourceLocation.withDefaultNamespace("stone")));
-        assertSame(Blocks.AIR, reg.get(ResourceLocation.withDefaultNamespace("no_such_block")), "모르는 이름은 기본값(공기)");
+        assertSame(Blocks.STONE, reg.get(new ResourceLocation("stone")));
+        assertSame(Blocks.AIR, reg.get(new ResourceLocation("no_such_block")), "모르는 이름은 기본값(공기)");
         assertSame(Blocks.AIR, reg.byId(-5));
-        assertTrue(reg.getOptional(ResourceLocation.withDefaultNamespace("no_such_block")).isEmpty());
-        assertEquals(ResourceLocation.withDefaultNamespace("stone"), reg.getKey(Blocks.STONE));
+        assertTrue(reg.getOptional(new ResourceLocation("no_such_block")).isEmpty());
+        assertEquals(new ResourceLocation("stone"), reg.getKey(Blocks.STONE));
         assertEquals("Registry[ResourceKey[minecraft:root / minecraft:block] (Stable)]", reg.toString());
 
-        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace("stone"));
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, new ResourceLocation("stone"));
         assertSame(key, Blocks.STONE.builtInRegistryHolder().key(), "ResourceKey 는 바닐라처럼 intern");
         assertEquals("ResourceKey[minecraft:block / minecraft:stone]", key.toString());
         assertEquals("Reference{ResourceKey[minecraft:block / minecraft:stone]=Block{minecraft:stone}}", Blocks.STONE.builtInRegistryHolder().toString());

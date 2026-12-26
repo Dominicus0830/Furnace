@@ -38,7 +38,7 @@ public final class BossEventsProbe {
             MinecraftServer ms = MinecraftServer.getServer();
             var events = (CustomBossEvents) MethodHandles.publicLookup()
                     .findVirtual(ms.getClass(), "getCustomBossEvents", MethodType.methodType(CustomBossEvents.class)).bindTo(ms).invoke();
-            ResourceLocation id = ResourceLocation.parse("probe:bar");
+            ResourceLocation id = new ResourceLocation("probe:bar");
             NamespacedKey key = new NamespacedKey("probe", "bar");
 
             var bar = (org.domi.furnace.compat.nms.NmsCustomBossEvent) events.create(id, Component.literal("Boss"));

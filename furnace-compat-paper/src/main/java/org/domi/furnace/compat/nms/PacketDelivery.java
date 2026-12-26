@@ -9,7 +9,7 @@ import org.domi.furnace.api.packet.ClientboundPacket;
 import org.domi.furnace.compat.CompatInternals;
 
 /**
- * shim 패킷 → Furnace 패킷으로 바꿔 한 플레이어에게 내보내는 마지막 걸음(ProtocolLib 다리). {@code ServerCommonPacketListenerImpl#send} 가
+ * shim 패킷 → Furnace 패킷으로 바꿔 한 플레이어에게 내보내는 마지막 걸음(ProtocolLib 다리). {@code ServerGamePacketListenerImpl#send} 가
  * 연결의 이벤트 루프 작업으로 올리고, 패킷 라이브러리가 그 작업을 보고 난 뒤 이 메서드가 실행된다. 플러그인용이 아니다.
  *
  * <p>변환 규칙: 이 모듈의 clientbound 패킷 shim 이 Furnace 패킷으로 바뀌어 나간다 — 손으로 쓴 shim 은 타입 레코드로, 스키마로 생성한 shim 은 범용 패킷
@@ -75,7 +75,7 @@ public final class PacketDelivery {
             var t = PacketBytes.clientbound(packet.getClass());
             return t != null && PacketBytes.supports(t) ? (ClientboundPacket) PacketBytes.toFurnace(t, packet) : SchemaPacketBridge.toFurnace(s);   // 뒤의 것은 까닭을 밝혀 던진다
         }
-        throw new UnsupportedNmsCall("ServerCommonPacketListenerImpl#send(" + packet.getClass().getName() + ")",
+        throw new UnsupportedNmsCall("ServerGamePacketListenerImpl#send(" + packet.getClass().getName() + ")",
                 "there is no shim for this packet kind yet - use the Furnace packet API (docs/api/packets.md)");
     }
 

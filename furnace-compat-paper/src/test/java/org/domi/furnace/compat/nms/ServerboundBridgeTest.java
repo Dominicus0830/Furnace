@@ -151,7 +151,7 @@ class ServerboundBridgeTest {
                     new net.minecraft.network.protocol.game.ServerboundPlayerInputPacket(0.98f, -0.5f, true, false),
                     new net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket(
                             net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket.Action.OPENED_TAB,
-                            net.minecraft.resources.ResourceLocation.parse("minecraft:story/root")),
+                            new net.minecraft.resources.ResourceLocation("minecraft:story/root")),
                     new net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket(
                             net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket.Action.CLOSED_SCREEN, null),
                     new net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket(new net.minecraft.core.BlockPos(1, 2, 3),

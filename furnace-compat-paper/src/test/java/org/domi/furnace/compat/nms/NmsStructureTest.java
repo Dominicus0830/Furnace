@@ -70,7 +70,7 @@ class NmsStructureTest {
         });
     }
 
-    static Structure structure(String id) { return NmsWorldgen.structures().get(ResourceLocation.parse(id)); }
+    static Structure structure(String id) { return NmsWorldgen.structures().get(new ResourceLocation(id)); }
 
     /** FAWE FaweBlockStateListPopulator 꼴: 쓰기·읽기·시드·난수를 서버 레벨로 돌린다. */
     static final class FawePopulator extends BlockStateListPopulator {

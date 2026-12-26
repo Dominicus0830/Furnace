@@ -86,16 +86,16 @@ public final class ShimRegistryRootsProbe {
     /** 플러그인이 만든 레지스트리: 넣고, 태그를 묶고, 얼린다. */
     @SuppressWarnings("unchecked")
     static void pluginRegistry(List<String> out) throws Exception {
-        ResourceKey<Registry<String>> key = ResourceKey.createRegistryKey(ResourceLocation.parse("probe:words"));
+        ResourceKey<Registry<String>> key = ResourceKey.createRegistryKey(new ResourceLocation("probe:words"));
         Class<?> type = Class.forName("net.minecraft.core.MappedRegistry");
         Object stable = com.mojang.serialization.Lifecycle.stable();
         Registry<String> reg = (Registry<String>) type.getConstructor(ResourceKey.class, com.mojang.serialization.Lifecycle.class).newInstance(key, stable);
         Object info = Class.forName("net.minecraft.core.RegistrationInfo").getField("BUILT_IN").get(null);
-        ResourceKey<String> one = ResourceKey.create(key, ResourceLocation.parse("probe:one"));
+        ResourceKey<String> one = ResourceKey.create(key, new ResourceLocation("probe:one"));
         Holder.Reference<String> h = (Holder.Reference<String>) call(reg, "register", one, "first", info);
-        call(reg, "register", ResourceKey.create(key, ResourceLocation.parse("probe:two")), "second", info);
+        call(reg, "register", ResourceKey.create(key, new ResourceLocation("probe:two")), "second", info);
         check(out, "id", 1, reg.getId("second"));
-        TagKey<String> tag = TagKey.create(key, ResourceLocation.parse("probe:odd"));
+        TagKey<String> tag = TagKey.create(key, new ResourceLocation("probe:odd"));
         HolderSet.Named<String> set = reg.getOrCreateTag(tag);
         check(out, "empty tag", 0, set.size());
         check(out, "not tagged yet", false, h.is(tag));
@@ -109,7 +109,7 @@ public final class ShimRegistryRootsProbe {
         check(out, "value", "first", h.value());
         check(out, "bound", true, h.isBound());
         try {
-            call(reg, "register", ResourceKey.create(key, ResourceLocation.parse("probe:late")), "late", info);
+            call(reg, "register", ResourceKey.create(key, new ResourceLocation("probe:late")), "late", info);
             out.add("a frozen registry must refuse new values");
         } catch (IllegalStateException expected) {
             // 바닐라: Registry is already frozen

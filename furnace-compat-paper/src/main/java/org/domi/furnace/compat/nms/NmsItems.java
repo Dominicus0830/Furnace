@@ -22,12 +22,12 @@ public final class NmsItems {
             synchronized (NmsItems.class) {
                 r = registry;
                 if (r == null) {
-                    r = new NmsDefaultedRegistry<>(Registries.ITEM, ResourceLocation.withDefaultNamespace("air"));
+                    r = new NmsDefaultedRegistry<>(Registries.ITEM, new ResourceLocation("air"));
                     // 레지스트리 객체를 먼저 두고 값은 처음 읽을 때 만든다 — 값 클래스의 초기화가 BuiltInRegistries 필드를 읽어도 빈 값이 아니게(바닐라 부트스트랩 순서)
                     r.fillOnFirstRead(reg -> {
                         var ids = Furnace.server().gameRegistries().builtIn("minecraft:item");
                         if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the item registry list");
-                        for (String id : ids) reg.add(ResourceLocation.parse(id), Item.byKey(id));
+                        for (String id : ids) reg.add(new ResourceLocation(id), Item.byKey(id));
                     });
                     registry = r;
                 }
@@ -41,7 +41,7 @@ public final class NmsItems {
      * 아이템도 서버 목록에 있으면 그 객체를 준다 — 공기를 주면 {@code Items.BREAD} 같은 상수가 끝까지 공기로 굳는다.
      */
     public static Item get(String key) {
-        ResourceLocation id = ResourceLocation.parse(key);
+        ResourceLocation id = new ResourceLocation(key);
         DefaultedRegistry<Item> r = registry();
         if (!r.containsKey(id) && Furnace.server().gameRegistries().builtIn("minecraft:item").contains(id.toString())) return Item.byKey(id.toString());
         return r.get(id);

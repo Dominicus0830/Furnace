@@ -10,11 +10,11 @@ import net.minecraft.network.chat.Component;
  */
 class ServerLoginPacketListenerImpl {
 
-    public GameProfile authenticatedProfile;
+    public GameProfile gameProfile;
 
     public final Connection connection;
 
-    public ServerLoginPacketListenerImpl(net.minecraft.server.MinecraftServer server, Connection connection, boolean transferred) {
+    public ServerLoginPacketListenerImpl(net.minecraft.server.MinecraftServer server, Connection connection) {
         this.connection = connection;
     }
 
@@ -32,7 +32,7 @@ class ServerLoginPacketListenerImpl {
 
     /** 바닐라: 이 프로필로 검증을 시작한다. */
     void startClientVerification(GameProfile profile) {
-        authenticatedProfile = profile;
+        gameProfile = profile;
         connection.compatVerify(profile);
     }
 }

@@ -6,7 +6,7 @@ import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializer;
-import net.minecraft.network.syncher.SyncedDataHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.network.syncher.SynchedEntityData;
 
 /**
@@ -25,16 +25,16 @@ public final class NmsEntityData {
 
     /** 처음 꺼낼 때: 칸마다 DataItem(처음 값 = 정의 값, 값·더러움 = 서버 재생 뒤). */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static SynchedEntityData build(SyncedDataHolder holder, String kind, ChunkInternals.DetachedEntityData session) {
+    public static SynchedEntityData build(Entity holder, String kind, ChunkInternals.DetachedEntityData session) {
         List<ChunkInternals.EntityDataSlot> slots = session.slots();
-        SynchedEntityData data = new SynchedEntityData(holder, items(kind, slots));
+        SynchedEntityData data = new SynchedEntityData(holder).furnaceDefine(items(kind, slots));
         assign(data, kind, slots);
         return data;
     }
 
     /** 월드 밖 플레이어가 스스로 드는 칸: 지금 사본으로 채우고 더러움 없이 시작한다(뒤의 쓰기는 이 객체에만). */
-    public static SynchedEntityData own(SyncedDataHolder holder, String kind, List<ChunkInternals.EntityDataSlot> slots) {
-        SynchedEntityData data = new SynchedEntityData(holder, items(kind, slots));
+    public static SynchedEntityData own(Entity holder, String kind, List<ChunkInternals.EntityDataSlot> slots) {
+        SynchedEntityData data = new SynchedEntityData(holder).furnaceDefine(items(kind, slots));
         assign(data, kind, slots);
         return data;
     }
@@ -68,11 +68,11 @@ public final class NmsEntityData {
     /** {@code SynchedEntityData#set} 하나를 넣을 때 재생할 조작으로(값은 API 값 종류로 바꾼다). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static ChunkInternals.EntityOp setOp(EntityDataAccessor<?> accessor, Object value) {
-        String name = EntityDataBridge.name(accessor.serializer());
+        String name = EntityDataBridge.name(accessor.getSerializer());
         EntityDataType type = name == null ? null : EntityDataType.byName(name);
-        if (type == null) throw new UnsupportedNmsCall("SynchedEntityData#set", "metadata value kind that Furnace does not have: " + accessor.serializer());
-        Object v = EntityDataBridge.toApi(name, value, "SynchedEntityData#set[" + accessor.id() + "]");
-        return new ChunkInternals.EntityOp.SetData(accessor.id(), ClientboundSetEntityDataPacket.Value.of(type, v), true);
+        if (type == null) throw new UnsupportedNmsCall("SynchedEntityData#set", "metadata value kind that Furnace does not have: " + accessor.getSerializer());
+        Object v = EntityDataBridge.toApi(name, value, "SynchedEntityData#set[" + accessor.getId() + "]");
+        return new ChunkInternals.EntityOp.SetData(accessor.getId(), ClientboundSetEntityDataPacket.Value.of(type, v), true);
     }
 
     /**

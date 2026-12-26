@@ -36,5 +36,5 @@ public final class NmsCommandStorage extends CommandStorage {
     public void set(ResourceLocation id, CompoundTag tag) { CompatInternals.get().commandStorageSet(id.toString(), tag.furnace()); }
 
     @Override
-    public Stream<ResourceLocation> keys() { return CompatInternals.get().commandStorageKeys().stream().map(ResourceLocation::parse); }
+    public Stream<ResourceLocation> keys() { return CompatInternals.get().commandStorageKeys().stream().map(ResourceLocation::new); }
 }

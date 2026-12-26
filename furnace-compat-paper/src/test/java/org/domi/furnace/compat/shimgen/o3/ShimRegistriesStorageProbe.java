@@ -134,7 +134,7 @@ public final class ShimRegistriesStorageProbe {
     /** 이름 붙은 난수 순서(전리품이 쓴다): 상태를 저장했다 읽으면 이어지는 수가 같다. */
     private static void randomSequence() throws Exception {
         Class<?> c = Class.forName("net.minecraft.world.RandomSequence");
-        Object seq = c.getConstructor(long.class, ResourceLocation.class).newInstance(42L, ResourceLocation.parse("test:one"));
+        Object seq = c.getConstructor(long.class, ResourceLocation.class).newInstance(42L, new ResourceLocation("test:one"));
         XoroshiroRandomSource random = (XoroshiroRandomSource) c.getMethod("random").invoke(seq);
         random.nextInt();
         Codec<Object> codec = constant(c, "CODEC");
@@ -186,8 +186,8 @@ public final class ShimRegistriesStorageProbe {
     private static final ConstantInt SEVEN = ConstantInt.of(7);
 
     private static DimensionType made(int minY, int height, OptionalLong time) {
-        return new DimensionType(time, true, false, true, false, 4.0, false, true, minY, height, height, TagKey.create(Registries.BLOCK, ResourceLocation.parse("infiniburn_overworld")),
-                ResourceLocation.parse("the_end"), 0.25F, new DimensionType.MonsterSettings(true, false, SEVEN, 3));
+        return new DimensionType(time, true, false, true, false, 4.0, false, true, minY, height, height, TagKey.create(Registries.BLOCK, new ResourceLocation("infiniburn_overworld")),
+                new ResourceLocation("the_end"), 0.25F, new DimensionType.MonsterSettings(true, false, SEVEN, 3));
     }
 
     /** 서버 평지 월드의 설정: 시험 월드는 기반암·흙 2·잔디에 평원이다. */
@@ -209,7 +209,7 @@ public final class ShimRegistriesStorageProbe {
         check("made piglin safe", true, d.piglinSafe());
         check("made raids", false, d.hasRaids());
         check("made block light limit", 3, d.monsterSpawnBlockLightLimit());
-        check("made effects", ResourceLocation.parse("the_end"), d.effectsLocation());
+        check("made effects", new ResourceLocation("the_end"), d.effectsLocation());
         check("noon", 0.0F, d.timeOfDay(6000L));
         check("fixed time", made(0, 16, OptionalLong.of(6000L)).timeOfDay(100L), d.timeOfDay(6000L));
         check("same values are equal", d, made(-32, 128, OptionalLong.empty()));
@@ -229,7 +229,7 @@ public final class ShimRegistriesStorageProbe {
         var settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT);
         var d = new PrimaryLevelData(settings, new WorldOptions(77L, true, false), PrimaryLevelData.SpecialWorldProperty.NONE, Lifecycle.stable());
         var stems = new NmsMappedRegistry<LevelStem>((net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<LevelStem>>) (net.minecraft.resources.ResourceKey<?>) Registries.LEVEL_STEM);
-        stems.add(ResourceLocation.parse("overworld"), new LevelStem(Holder.direct(made(0, 64, OptionalLong.empty())), level.getChunkSource().getGenerator()));
+        stems.add(new ResourceLocation("overworld"), new LevelStem(Holder.direct(made(0, 64, OptionalLong.empty())), level.getChunkSource().getGenerator()));
         d.customDimensions = stems;
         return d;
     }

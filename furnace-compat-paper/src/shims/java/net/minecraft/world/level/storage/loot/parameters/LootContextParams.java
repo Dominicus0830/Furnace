@@ -18,5 +18,5 @@ class LootContextParams {
     public static final LootContextParam<Integer> ENCHANTMENT_LEVEL = create("enchantment_level");
     public static final LootContextParam<Boolean> ENCHANTMENT_ACTIVE = create("enchantment_active");
 
-    private static <T> LootContextParam<T> create(String name) { return new LootContextParam<>(ResourceLocation.withDefaultNamespace(name)); }
+    private static <T> LootContextParam<T> create(String name) { return new LootContextParam<>(new ResourceLocation(name)); }
 }

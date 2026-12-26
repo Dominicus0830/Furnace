@@ -765,7 +765,7 @@ public final class SchemaPacketBridge {
             PacketDef d = def(packet.schemaKey()).orElseThrow(() -> new UnsupportedNmsCall("send(" + packet.getClass().getName() + ")", "packet not in the schema"));
             BY_KEY.put(packet.schemaKey(), p = plan(d));
         }
-        PacketStruct fields = convert(packet, p.def(), p, "ServerCommonPacketListenerImpl#send");
+        PacketStruct fields = convert(packet, p.def(), p, "ServerGamePacketListenerImpl#send");
         // 필드 기반 타입 레코드 종류는 레코드로(필드 묶음은 같다)
         return p.type().fieldBacked() ? (org.domi.furnace.api.packet.ClientboundPacket) p.type().ofFields(fields) : generic(p, fields);
     }

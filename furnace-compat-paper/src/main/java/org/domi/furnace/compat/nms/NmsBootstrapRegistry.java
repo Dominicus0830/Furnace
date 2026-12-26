@@ -46,7 +46,7 @@ public class NmsBootstrapRegistry<T> extends NmsMappedRegistry<T> {
         if (m == null) {
             List<String> ids = Furnace.server().gameRegistries().builtIn(key().location().toString());
             Map<ResourceLocation, Integer> out = new HashMap<>();
-            for (int i = 0; i < ids.size(); i++) out.put(ResourceLocation.parse(ids.get(i)), i);
+            for (int i = 0; i < ids.size(); i++) out.put(new ResourceLocation(ids.get(i)), i);
             vanillaIds = m = Map.copyOf(out);
         }
         return m;

@@ -201,7 +201,7 @@ final class NmsWorldgenJson {
         return switch (type(o)) {
             case "minecraft:matching_blocks" -> BlockPredicate.matchesBlocks(offset(o), entries(o.get("blocks"), BuiltInRegistries.BLOCK, "blocks"));
             case "minecraft:matching_block_tag" -> BlockPredicate.matchesTag(offset(o),
-                    TagKey.create(Registries.BLOCK, ResourceLocation.parse(o.get("tag").getAsString())));
+                    TagKey.create(Registries.BLOCK, new ResourceLocation(o.get("tag").getAsString())));
             case "minecraft:matching_fluids" -> BlockPredicate.matchesFluids(offset(o), entries(o.get("fluids"), BuiltInRegistries.FLUID, "fluids"));
             case "minecraft:solid" -> BlockPredicate.solid(offset(o));
             case "minecraft:replaceable" -> BlockPredicate.replaceable(offset(o));
@@ -239,7 +239,7 @@ final class NmsWorldgenJson {
         List<T> out = new ArrayList<>(names.size());
         for (String n : names) {
             if (n.startsWith("#")) throw new IllegalArgumentException("tag form of " + field + " is not supported: " + n);
-            T value = registry.getOptional(ResourceLocation.parse(n)).orElseThrow(() -> new IllegalArgumentException("unknown " + field + " entry " + n));
+            T value = registry.getOptional(new ResourceLocation(n)).orElseThrow(() -> new IllegalArgumentException("unknown " + field + " entry " + n));
             out.add(value);
         }
         return out;
@@ -248,7 +248,7 @@ final class NmsWorldgenJson {
     /** 바닐라 RegistryCodecs.homogeneousList: 태그("#…")면 이름 있는 묶음, 아니면 바로 적은 묶음. */
     static HolderSet<Block> blockSet(JsonElement e) {
         if (e.isJsonPrimitive() && e.getAsString().startsWith("#")) {
-            return BuiltInRegistries.BLOCK.getOrCreateTag(TagKey.create(Registries.BLOCK, ResourceLocation.parse(e.getAsString().substring(1))));
+            return BuiltInRegistries.BLOCK.getOrCreateTag(TagKey.create(Registries.BLOCK, new ResourceLocation(e.getAsString().substring(1))));
         }
         return HolderSet.direct(Block::builtInRegistryHolder, entries(e, BuiltInRegistries.BLOCK, "blocks"));
     }
@@ -258,7 +258,7 @@ final class NmsWorldgenJson {
     static BlockState state(JsonElement e) {
         JsonObject o = e.getAsJsonObject();
         String name = o.get("Name").getAsString();
-        Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(name))
+        Block block = BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(name))
                 .orElseThrow(() -> new IllegalArgumentException("unknown block " + name));
         BlockState s = block.defaultBlockState();
         JsonObject props = o.has("Properties") && o.get("Properties").isJsonObject() ? o.getAsJsonObject("Properties") : null;

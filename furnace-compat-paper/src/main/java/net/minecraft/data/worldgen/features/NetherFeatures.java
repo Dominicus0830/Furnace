@@ -32,6 +32,6 @@ public class NetherFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> PATCH_SOUL_FIRE = key("patch_soul_fire");
 
     private static ResourceKey<ConfiguredFeature<?, ?>> key(String name) {
-        return ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, new ResourceLocation(name));
     }
 }

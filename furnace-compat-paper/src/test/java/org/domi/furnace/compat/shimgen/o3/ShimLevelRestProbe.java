@@ -271,7 +271,7 @@ public final class ShimLevelRestProbe {
         check("one queue", true, queue == data(level).getScheduledEvents());
         check("no calls", 0, queue.getEventsIds().size());
         Class<?> type = Class.forName("net.minecraft.world.level.timers.FunctionCallback");
-        var id = net.minecraft.resources.ResourceLocation.parse("test:later");
+        var id = new net.minecraft.resources.ResourceLocation("test:later");
         Object callback = type.getConstructor(net.minecraft.resources.ResourceLocation.class).newInstance(id);
         @SuppressWarnings("unchecked")
         var typed = (net.minecraft.world.level.timers.TimerCallback<net.minecraft.server.MinecraftServer>) callback;

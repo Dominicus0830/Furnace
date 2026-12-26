@@ -57,7 +57,7 @@ public class FeatureFlagRegistry {
 
         public Builder(String universe) { this.universe = new FeatureFlagUniverse(universe); }
 
-        public FeatureFlag createVanilla(String feature) { return create(ResourceLocation.withDefaultNamespace(feature)); }
+        public FeatureFlag createVanilla(String feature) { return create(new ResourceLocation(feature)); }
 
         public FeatureFlag create(ResourceLocation feature) {
             if (id >= 64) throw new IllegalStateException("Too many feature flags");

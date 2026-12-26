@@ -1792,7 +1792,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public String toString() { return "CraftPlayer{name=" + handle.name() + "}"; }
 
-    /** 쿠키·전송 접속 계약(Paper 의 {@code ServerCommonPacketListenerImpl} 이 구현하는 안쪽 인터페이스). */
+    /** 쿠키·전송 접속 계약(Paper 의 {@code ServerGamePacketListenerImpl} 이 구현하는 안쪽 인터페이스). */
     public interface TransferCookieConnection {
         boolean isTransferred();
 

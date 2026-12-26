@@ -558,7 +558,7 @@ class NmsMobGoalsTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static net.minecraft.tags.TagKey<net.minecraft.world.damagesource.DamageType> damageTag(String path) {
         return (net.minecraft.tags.TagKey) net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-                net.minecraft.resources.ResourceLocation.withDefaultNamespace(path));
+                new net.minecraft.resources.ResourceLocation(path));
     }
 
     void hitByPlayer(Mob m) {
@@ -605,7 +605,7 @@ class NmsMobGoalsTest {
             // 다른 레지스트리의 태그는 바닐라 is 처럼 늘 거짓
             @SuppressWarnings({"unchecked", "rawtypes"})
             net.minecraft.tags.TagKey<net.minecraft.world.damagesource.DamageType> blockTag = (net.minecraft.tags.TagKey) net.minecraft.tags.TagKey.create(
-                    net.minecraft.core.registries.Registries.BLOCK, net.minecraft.resources.ResourceLocation.withDefaultNamespace("panic_causes"));
+                    net.minecraft.core.registries.Registries.BLOCK, new net.minecraft.resources.ResourceLocation("panic_causes"));
             assertFalse(new PanicGoal(pm, 1.0, blockTag).canUse());
         } finally {
             remove(m);

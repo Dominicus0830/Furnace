@@ -54,7 +54,7 @@ class ItemFrame {
         CompoundTag item = tag.getCompound("Item");
         String id = item.getString("id");
         net.minecraft.resources.ResourceLocation key = net.minecraft.resources.ResourceLocation.tryParse(id);
-        if (key == null || key.equals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("air"))
+        if (key == null || key.equals(new net.minecraft.resources.ResourceLocation("air"))
                 || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)) return false;
         if (!item.contains("count", 99)) return true;
         int count = item.getInt("count");

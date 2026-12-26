@@ -8,7 +8,9 @@ import net.minecraft.resources.ResourceKey;
  */
 public interface WritableRegistry<T> extends Registry<T> {
 
-    Holder.Reference<T> register(ResourceKey<T> key, T value, RegistrationInfo info);
+    Holder.Reference<T> register(ResourceKey<T> key, T value, com.mojang.serialization.Lifecycle lifecycle);
+
+    Holder<T> registerMapping(int id, ResourceKey<T> key, T value, com.mojang.serialization.Lifecycle lifecycle);
 
     boolean isEmpty();
 

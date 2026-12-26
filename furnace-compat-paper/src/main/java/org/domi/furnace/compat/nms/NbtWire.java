@@ -14,7 +14,7 @@ import org.domi.furnace.api.nbt.NbtList;
 import org.domi.furnace.api.nbt.NbtType;
 
 /**
- * 패킷 안 NBT(1.20.2+ 네트워크 형식: 이름 없는 뿌리 태그) 읽기·쓰기(T-182). 바닐라 FriendlyByteBuf#readNbt·writeNbt 와 같은 바이트.
+ * 패킷 안 NBT(1.20.1 형식: 뿌리 묶음에 빈 이름이 붙는다) 읽기·쓰기(T-182). 바닐라 FriendlyByteBuf#readNbt·writeNbt 와 같은 바이트.
  * 깊이 상한은 바닐라 NbtAccounter 와 같은 512, 크기 상한(2 MiB)은 바닐라 패킷 상한에 맡긴다.
  */
 public final class NbtWire {
@@ -32,6 +32,7 @@ public final class NbtWire {
             if (t == 0) return null;
             DataInput in = new DataInputStream(new ByteBufInputStream(buf));
             if (t != 10) throw new IllegalArgumentException("the packet NBT root is not a compound (10): " + t);
+            in.skipBytes(in.readUnsignedShort());   // 뿌리 이름(바닐라는 빈 이름을 쓰고, 읽을 때는 무엇이든 건너뛴다)
             return compound(in, 0);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -47,31 +48,11 @@ public final class NbtWire {
                 return;
             }
             out.writeByte(10);
+            out.writeUTF("");
             writeCompound(out, c);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    /**
-     * 아무 태그(바닐라 NbtIo#readAnyTag 네트워크 형식: 타입 바이트 + 이름 없는 값, FriendlyByteBuf#readNbt(NbtAccounter)). END(0) 면 null.
-     * 값은 {@link NbtType} 의 Furnace 값(수는 박싱, 리스트·묶음은 NbtList·NbtCompound).
-     */
-    public static Object readAny(ByteBuf buf) throws IOException {
-        int t = buf.readByte();
-        if (t == 0) return null;
-        return payload(new DataInputStream(new ByteBufInputStream(buf)), t, 0);
-    }
-
-    /** 아무 값 쓰기(바닐라 NbtIo#writeAnyTag): null 이면 END(0) 한 바이트. */
-    public static void writeAny(ByteBuf buf, Object v) throws IOException {
-        DataOutput out = new DataOutputStream(new ByteBufOutputStream(buf));
-        if (v == null) {
-            out.writeByte(0);
-            return;
-        }
-        out.writeByte(NbtType.of(v).id());
-        writePayload(out, v);
     }
 
     private static NbtCompound compound(DataInput in, int depth) throws IOException {

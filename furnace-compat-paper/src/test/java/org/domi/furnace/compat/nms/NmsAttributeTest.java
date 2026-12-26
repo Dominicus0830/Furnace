@@ -43,7 +43,7 @@ import org.junit.jupiter.api.TestInstance;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsAttributeTest {
 
-    static final ResourceLocation SPEED_ID = ResourceLocation.parse("veinminer:speed");
+    static final ResourceLocation SPEED_ID = new ResourceLocation("veinminer:speed");
 
     FurnaceTestServer server;
     TestPlayer tp;
@@ -120,8 +120,8 @@ class NmsAttributeTest {
 
     @Test
     void aDuplicateAddFromAnotherThreadThrowsAndHandsNothingOff() {
-        ResourceLocation dup = ResourceLocation.parse("test:dup");
-        ResourceLocation other = ResourceLocation.parse("test:other");
+        ResourceLocation dup = new ResourceLocation("test:dup");
+        ResourceLocation other = new ResourceLocation("test:other");
         AttributeInstance speed = handle.getAttribute(Attributes.BLOCK_BREAK_SPEED);
         owner(() -> {
             speed.addTransientModifier(new AttributeModifier(dup, 1.0, AttributeModifier.Operation.ADD_VALUE));
@@ -194,7 +194,7 @@ class NmsAttributeTest {
         inst.setBaseValue(10);
         inst.setBaseValue(10);   // 같은 값이면 알리지 않는다
         assertEquals(1, dirty[0]);
-        ResourceLocation a = ResourceLocation.parse("test:a"), b = ResourceLocation.parse("test:b"), c = ResourceLocation.parse("test:c");
+        ResourceLocation a = new ResourceLocation("test:a"), b = new ResourceLocation("test:b"), c = new ResourceLocation("test:c");
         inst.addTransientModifier(new AttributeModifier(a, 5, AttributeModifier.Operation.ADD_VALUE));
         inst.addPermanentModifier(new AttributeModifier(b, 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         inst.addTransientModifier(new AttributeModifier(c, 0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));

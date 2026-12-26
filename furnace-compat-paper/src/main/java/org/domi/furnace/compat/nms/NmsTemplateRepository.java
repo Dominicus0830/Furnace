@@ -196,7 +196,7 @@ public final class NmsTemplateRepository extends AbstractMap<ResourceLocation, O
     public Optional<StructureTemplate> read(ResourceLocation id) { return store.read(id.toString()).map(this::open); }
 
     /** 바닐라 sources 의 이름 목록. */
-    public Stream<ResourceLocation> list() { return store.list().stream().map(ResourceLocation::parse); }
+    public Stream<ResourceLocation> list() { return store.list().stream().map(ResourceLocation::new); }
 
     // ------------------------------------------------------------------ Map
 
@@ -285,7 +285,7 @@ public final class NmsTemplateRepository extends AbstractMap<ResourceLocation, O
                     /** 도는 사이에 빠진 이름은 건너뛴다(바닐라 ConcurrentHashMap 처럼 예외 없이). */
                     private Entry<ResourceLocation, Optional<StructureTemplate>> advance() {
                         while (names.hasNext()) {
-                            ResourceLocation key = ResourceLocation.parse(names.next());
+                            ResourceLocation key = new ResourceLocation(names.next());
                             Optional<StructureTemplate> value = get(key);
                             if (value != null) return new Slot(key, value);
                         }

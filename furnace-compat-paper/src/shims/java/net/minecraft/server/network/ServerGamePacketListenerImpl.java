@@ -6,70 +6,158 @@ import net.minecraft.server.level.ServerPlayer;
 @org.domi.furnace.compat.nms.NmsInheritable
 class ServerGamePacketListenerImpl {
 
-    /** 바닐라처럼 공개 필드. */
-    public final ServerPlayer player;
+    /** 바닐라: 이 접속의 플레이어. */
+    public ServerPlayer player;
 
-    /** 호환 모듈 전용(ServerPlayer 가 만든다). */
-    public ServerGamePacketListenerImpl(ServerPlayer player) {
-        super(player);
-        this.player = player;
-    }
+    /** Paper 필드(CraftServer). */
+    protected final org.bukkit.craftbukkit.CraftServer cserver = org.bukkit.craftbukkit.CraftServer.INSTANCE;
+
+    /** 바닐라: 이 접속의 연결(패킷 라이브러리가 형식으로 이 필드를 찾는다). */
+    public final net.minecraft.network.Connection connection;   // Paper 는 public(접근 변환)
+
+    /** 호환 모듈 전용: 서버 접속의 처리기가 아니라 플러그인이 월드 밖 플레이어에게 만들어 단 처리기인가(바닐라 생성자). */
+    protected final boolean furnaceOwn;
 
     /**
-     * 바닐라 생성자(플러그인이 직접 만들거나 상속한다). 월드 밖 플레이어에게 {@code player.connection} 으로 단다. {@code placeNewPlayer} 는 Paper 처럼
-     * 새 처리기로 바꿔 단다.
+     * 바닐라 생성자(가짜 플레이어 플러그인이 상속해 빈 연결로 만든다 — docs/compat/connection-handler-state-2026-12-23.md ⑤). 서버를 건드리지 않고 넘긴
+     * 연결을 그대로 든다. 월드 밖 플레이어에게만 쓴다 — 접속한 플레이어에게 새 처리기를 붙이면 서버 연결과 어긋난다.
      */
-    public ServerGamePacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection, ServerPlayer player,
-                                        CommonListenerCookie clientData) {
-        super(server, connection, clientData, player);
+    public ServerGamePacketListenerImpl(net.minecraft.server.MinecraftServer server, net.minecraft.network.Connection connection, ServerPlayer player) {
+        boolean placed = !player.furnaceOutsideWorld() && player.furnacePluginMade();
+        if (!player.furnaceOutsideWorld() && !placed) {
+            throw new UnsupportedOperationException("a connected player keeps the server's own packet listener; this constructor is only for a player made with the ServerPlayer constructor or placed by a plugin");
+        }
         this.player = player;
+        this.connection = java.util.Objects.requireNonNull(connection, "connection");
+        // 접속시킨 가짜 플레이어에 갈아 끼운 처리기: 보내기는 넘긴 연결의 send(Paper 와 같다), 내보내기는 서버로
+        this.furnaceOwn = !placed;
+        this.furnaceKeepAlive = placed ? null : new org.domi.furnace.compat.nms.NmsServerFields.DetachedKeepAlive();
+        connection.setListener(this);
         player.connection = this;
     }
 
-    public ServerPlayer getPlayer() { return player; }
+    /** 호환 모듈 전용: 서버에 접속한 플레이어의 처리기. */
+    public ServerGamePacketListenerImpl(ServerPlayer player) {
+        this.player = player;
+        this.furnaceOwn = false;
+        this.connection = net.minecraft.network.Connection.compatFor(this);
+    }
 
-    /** Paper 필드: 설정 단계로 되돌리는 중. */
-    private boolean waitingForSwitchToConfig;
+    /** 떨어진 처리기의 keep-alive 칸(서버 접속이 없어 이 객체가 든다). 그 밖에는 null. */
+    private org.domi.furnace.api.internal.Internals.KeepAlive furnaceKeepAlive;
+
+    /** 호환 모듈 전용. */
+    public boolean compatOwn() { return furnaceOwn; }
+
+    /** 호환 모듈 전용. */
+    public org.domi.furnace.api.internal.Internals.KeepAlive compatKeepAlive() { return furnaceKeepAlive; }
+
+    private org.domi.furnace.api.entity.Player f() { return player.getBukkitEntity().furnaceHandle(); }
 
     /**
-     * 바닐라 switchToConfig: 퇴장 처리(PlayerQuitEvent·저장)를 하고 접속은 남긴 채 설정 단계로 보낸다. 클라이언트가 넘어오면 {@code connection} 의 처리기가
-     * {@link ServerConfigurationPacketListenerImpl} 이 된다 — 그 {@code returnToWorld()} 로 다시 들여보낸다.
+     * 패킷을 보낸다 — 바닐라처럼 연결({@code connection.send})의 이벤트 루프 작업으로 올려 패킷 라이브러리가 가로챌 수 있게 하고,
+     * 실행되면 Furnace 패킷으로 바뀌어 나간다({@link org.domi.furnace.compat.nms.PacketDelivery}: 묶음·변환 규칙·오류).
      */
-    public void switchToConfig() {
-        if (waitingForSwitchToConfig) return;
-        waitingForSwitchToConfig = true;   // 퇴장 처리가 연결의 가상 채널을 닫지 않게 먼저
-        var owner = player;
-        var link = connection;
-        if (!org.domi.furnace.compat.CompatInternals.get().lifecycle().switchToConfig(furnacePlayer(),
-                () -> {
-                    link.compatConfigurationListener(new ServerConfigurationPacketListenerImpl(owner, link));
-                    var open = net.minecraft.server.MinecraftServer.getServer().getConnection().getConnections();
-                    if (!open.contains(link)) open.add(link);
-                })) {
-            waitingForSwitchToConfig = false;
+    public void send(net.minecraft.network.protocol.Packet<?> packet) {
+        if (furnaceOwn) furnaceWrite(packet);
+        else connection.send(packet);
+    }
+
+    /** 떨어진 처리기: 플러그인이 끼운 채널이 열려 있으면 거기에 쓰고, 없으면 버린다(Paper 도 이어지지 않은 연결로는 보내지 않는다). */
+    private void furnaceWrite(net.minecraft.network.protocol.Packet<?> packet) {
+        io.netty.channel.Channel ch = connection.channel;
+        if (packet != null && ch != null && ch.isActive()) ch.writeAndFlush(packet);
+    }
+
+    /**
+     * 바닐라: 패킷을 보내고 결과를 알린다 — 써지면 {@code onSuccess}, 못 써지면 {@code onFailure} 가 준 패킷을 대신 보낸다({@link net.minecraft.network.Connection#send(Packet, net.minecraft.network.PacketSendListener)}).
+     * Paper 처럼 끊김 처리가 끝난 접속이면 아무것도 하지 않는다.
+     */
+    public void send(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
+        if (furnaceOwn) {
+            furnaceWrite(packet);
+            return;
+        }
+        if (packet == null || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this)) return;
+        connection.send(packet, listener);
+    }
+
+    /**
+     * Paper: {@code (!player.joining && !connection.isConnected()) || processedDisconnect} — 끊김 처리가 끝났거나, 접속을 마친 뒤 연결이 닫혔다.
+     * 이 shim 의 연결은 가상 채널이라 "접속 중(joining)"은 채널이 아직 없는 때다({@link net.minecraft.network.Connection#isConnecting()}).
+     * 퇴장 이벤트 처리기 안에서는 참이다(Paper 도 끊김 처리 표시 뒤 PlayerQuitEvent).
+     */
+    public final boolean isDisconnected() {
+        if (!furnaceOwn && player.furnacePluginMade() && !f().isOnline()) return true;
+        return !connection.isConnecting() && !connection.isConnected() || org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this);
+    }
+
+    /** 호환 모듈 전용: 접속이 끝났다 — 연결의 가상 채널을 닫는다. */
+    public void compatDisconnected() { connection.disconnected(); }
+
+    /** 호환 모듈 전용(ProtocolLib 다리 2b-2): 이 접속의 연결. */
+    public net.minecraft.network.Connection compatConnection() { return connection; }
+
+    /** 호환 모듈 전용: 이 접속의 Furnace 플레이어(패킷을 실제로 내보낼 곳). */
+    public org.domi.furnace.api.entity.Player furnacePlayer() { return f(); }
+
+    /** 바닐라: 글로 끊는다. */
+    public void disconnect(String reason) { disconnect(net.minecraft.network.chat.Component.literal(reason)); }
+
+    /** Paper: 글과 원인으로 끊는다. */
+    public void disconnect(String reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) { disconnect(net.minecraft.network.chat.Component.literal(reason), cause); }
+
+    /** Paper(더는 쓰지 않음 표시): 원인 없이 부르면 UNKNOWN. */
+    public void disconnect(net.minecraft.network.chat.Component reason) { disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); }
+
+    /** Paper: 원인과 함께 연결을 끊는다 — 내보내기 이벤트의 원인 칸. 이름이 없는 원인은 UNKNOWN. */
+    public void disconnect(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        if (furnaceOwn) {
+            furnaceDisconnect(reason, cause);
+            return;
+        }
+        f().kick(net.minecraft.network.chat.Component.furnace(reason), furnaceCause(cause));
+    }
+
+    /** 떨어진 처리기 끊기: 서버 접속이 없어 내보내기 이벤트 뒤에 플러그인 채널에 끊김 패킷을 쓰고 닫는다. */
+    private void furnaceDisconnect(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        var text = io.papermc.paper.adventure.PaperAdventure.asAdventure(reason);
+        var legacy = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection();
+        var event = new org.bukkit.event.player.PlayerKickEvent(player.getBukkitEntity(), legacy.serialize(text), "", cause);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
+        furnaceWrite(new net.minecraft.network.protocol.game.ClientboundDisconnectPacket(
+                io.papermc.paper.adventure.PaperAdventure.asVanilla(event.reason())));
+        io.netty.channel.Channel ch = connection.channel;
+        if (ch != null) ch.close();
+    }
+
+    /** Paper adventure: 글을 JSON 으로 옮겨 그대로 이유로 쓴다. */
+    public void disconnect(net.kyori.adventure.text.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        f().kick(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
+                net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(reason)), furnaceCause(cause));
+    }
+
+    private static org.domi.furnace.api.event.player.PlayerKickEvent.Cause furnaceCause(org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        try {
+            return org.domi.furnace.api.event.player.PlayerKickEvent.Cause.valueOf(cause.name());
+        } catch (IllegalArgumentException e) {
+            return org.domi.furnace.api.event.player.PlayerKickEvent.Cause.UNKNOWN;
         }
     }
 
-    /** 호환 모듈 전용: 설정 단계로 되돌리는 중이라 접속이 남는다. */
-    public boolean compatSwitchingToConfig() { return waitingForSwitchToConfig; }
+    @Override
+    public boolean isAcceptingMessages() { return f().isOnline(); }
 
-    /** 바닐라: 설정 단계로 되돌리는 중에는 그 확인만 받는다. */
-    public boolean shouldHandleMessage(net.minecraft.network.protocol.Packet<?> packet) {
-        return isAcceptingMessages() || waitingForSwitchToConfig && connection.isConnected()
-                && packet instanceof net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket;
+    public ServerPlayer getPlayer() { return player; }
+
+    /** 바닐라: 끊김이 알려졌다 — 서버의 퇴장 처리를 한다. */
+    public void onDisconnect(net.minecraft.network.chat.Component reason) { onDisconnect(reason, null); }
+
+    /** Paper: 퇴장 글과 함께. */
+    public void onDisconnect(net.minecraft.network.chat.Component reason, net.kyori.adventure.text.Component quitMessage) {
+        furnaceLeave(quitMessage, net.minecraft.network.chat.Component.furnace(reason));
     }
-
-    /** 바닐라: 접속이 끊겼을 때의 처리(보통 퇴장 문구). */
-    public void onDisconnect(net.minecraft.network.DisconnectionDetails info) { onDisconnect(info, null); }
-
-    /** Paper: 끊긴 까닭을 기록하고 이 퇴장 문구(null 이면 보통 문구)로 내보내며 알린다. 이미 했으면 아무것도 하지 않는다. */
-    public void onDisconnect(net.minecraft.network.DisconnectionDetails info, net.kyori.adventure.text.Component quitMessage) {
-        furnaceLeave(quitMessage, org.domi.furnace.compat.paper.AdventureBridge.text(io.papermc.paper.adventure.PaperAdventure.asAdventure(info.reason())));
-    }
-
-    private void removePlayerFromWorld() { removePlayerFromWorld(null); }
-
-    private void removePlayerFromWorld(net.kyori.adventure.text.Component quitMessage) { furnaceLeave(quitMessage, null); }
 
     private void furnaceLeave(net.kyori.adventure.text.Component quitMessage, org.domi.furnace.api.text.Text why) {
         org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(player.getBukkitEntity().furnaceHandle(),
@@ -119,22 +207,24 @@ class ServerGamePacketListenerImpl {
         if (furnaceOwn) furnaceKeepConnectionAlive();   // 떨어진 처리기: 서버가 돌리지 않으므로 keep-alive 판정만(이동 검증은 없다)
     }
 
-    /** Paper keepConnectionAlive(전체 껍데기의 몸통) — 하위 클래스가 덮었으면 그것이 불린다. */
+    /** 떨어진 처리기의 keep-alive 판정(바닐라 tick 안의 몫: 15초마다 묻고 30초 답이 없으면 끊는다). */
     private void furnaceKeepConnectionAlive() {
-        try {
-            var method = ServerCommonPacketListenerImpl.class.getDeclaredMethod("keepConnectionAlive");
-            method.setAccessible(true);
-            method.invoke(this);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException r) throw r;
-            if (e.getCause() instanceof Error err) throw err;
-            throw new IllegalStateException("keepConnectionAlive", e);
-        } catch (NoSuchMethodException e) {
-            // 전체 껍데기가 없는 구성: 부를 몸통이 없다
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("keepConnectionAlive", e);
+        long now = net.minecraft.Util.getMillis();
+        long waited = now - furnaceKeepAlive.time();
+        if (furnaceKeepAlive.pending()) {
+            if (waited >= KEEPALIVE_LIMIT) {
+                disconnect(net.minecraft.network.chat.Component.translatable("disconnect.timeout"), org.bukkit.event.player.PlayerKickEvent.Cause.TIMEOUT);
+            }
+        } else if (waited >= 15000L) {
+            furnaceKeepAlive.pending(true);
+            furnaceKeepAlive.time(now);
+            furnaceKeepAlive.challenge(now);
+            send(new net.minecraft.network.protocol.game.ClientboundKeepAlivePacket(now));
         }
     }
+
+    /** Paper 의 시간 초과(30초, {@code -Dpaper.playerconnection.keepalive}). */
+    private static final long KEEPALIVE_LIMIT = Long.getLong("paper.playerconnection.keepalive", 30L) * 1000L;
 
     /** 바닐라: 이동 검증의 처음·마지막 좋은 위치를 지금 위치로 맞춘다(플러그인이 플레이어를 탈것에 태운 직후 불러 되돌림 판정을 막는다). */
     public void resetPosition() {
@@ -242,16 +332,12 @@ class ServerGamePacketListenerImpl {
     public void handleChatAck(net.minecraft.network.protocol.game.ServerboundChatAckPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleChatCommand(net.minecraft.network.protocol.game.ServerboundChatCommandPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleChatSessionUpdate(net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleChunkBatchReceived(net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleClientCommand(net.minecraft.network.protocol.game.ServerboundClientCommandPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleClientInformation(net.minecraft.network.protocol.game.ServerboundClientInformationPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleConfigurationAcknowledged(net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleContainerButtonClick(net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleContainerClick(net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleContainerSlotStateChanged(net.minecraft.network.protocol.game.ServerboundContainerSlotStateChangedPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions0(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleDebugSampleSubscription(net.minecraft.network.protocol.game.ServerboundDebugSampleSubscriptionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEditBook(net.minecraft.network.protocol.game.ServerboundEditBookPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEntityTagQuery(net.minecraft.network.protocol.game.ServerboundEntityTagQuery packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
@@ -267,6 +353,7 @@ class ServerGamePacketListenerImpl {
     public void handlePlayerCommand(net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePlayerInput(net.minecraft.network.protocol.game.ServerboundPlayerInputPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleRecipeBookChangeSettingsPacket(net.minecraft.network.protocol.game.ServerboundRecipeBookChangeSettingsPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleResourcePackResponse(net.minecraft.network.protocol.game.ServerboundResourcePackPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleRecipeBookSeenRecipePacket(net.minecraft.network.protocol.game.ServerboundRecipeBookSeenRecipePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleRenameItem(net.minecraft.network.protocol.game.ServerboundRenameItemPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleSeenAdvancements(net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
@@ -279,7 +366,6 @@ class ServerGamePacketListenerImpl {
     public void handleSetJigsawBlock(net.minecraft.network.protocol.game.ServerboundSetJigsawBlockPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleSetStructureBlock(net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleSignUpdate(net.minecraft.network.protocol.game.ServerboundSignUpdatePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleSignedChatCommand(net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleTeleportToEntityPacket(net.minecraft.network.protocol.game.ServerboundTeleportToEntityPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleUseItem(net.minecraft.network.protocol.game.ServerboundUseItemPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleUseItemOn(net.minecraft.network.protocol.game.ServerboundUseItemOnPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }

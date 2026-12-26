@@ -87,7 +87,7 @@ public final class NmsAdvancements {
     /** 월드 밖 플레이어의 {@code CraftPlayer.getAdvancementProgress}: 그 플레이어의 발전 과제 객체에서 읽고 쓴다. 모르는 과제면 null. */
     public static org.bukkit.advancement.AdvancementProgress detachedProgress(ServerPlayer self, org.bukkit.advancement.Advancement advancement) {
         var key = advancement.getKey();
-        AdvancementHolder holder = Manager.SHARED.get(ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getKey()));
+        AdvancementHolder holder = Manager.SHARED.get(new ResourceLocation(key.getNamespace(), key.getKey()));
         if (holder == null) return null;
         PlayerAdvancements own = playerAdvancements(self);
         return new org.bukkit.advancement.AdvancementProgress() {
@@ -173,7 +173,7 @@ public final class NmsAdvancements {
     @SuppressWarnings("unchecked")
     private static net.minecraft.core.Registry<Object> triggers() {
         var r = triggerTypes;
-        if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(ResourceLocation.withDefaultNamespace("trigger_type"));
+        if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(new ResourceLocation("trigger_type"));
         return r;
     }
 

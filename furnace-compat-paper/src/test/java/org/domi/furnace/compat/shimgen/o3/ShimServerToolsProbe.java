@@ -198,15 +198,15 @@ public final class ShimServerToolsProbe {
 
     /** 플러그인이 만든 등록표에 처리기 없이 넣기: Paper 등록표 이벤트 관리자가 값을 그대로 넣는다. */
     private static void registries() throws Exception {
-        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<String>> key = net.minecraft.resources.ResourceKey.createRegistryKey(ResourceLocation.parse("probe:words"));
+        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<String>> key = net.minecraft.resources.ResourceKey.createRegistryKey(new ResourceLocation("probe:words"));
         @SuppressWarnings("unchecked") net.minecraft.core.Registry<String> registry = (net.minecraft.core.Registry<String>) Class.forName("net.minecraft.core.MappedRegistry")
                 .getConstructor(net.minecraft.resources.ResourceKey.class, com.mojang.serialization.Lifecycle.class).newInstance(key, com.mojang.serialization.Lifecycle.stable());
         var manager = io.papermc.paper.registry.PaperRegistryListenerManager.INSTANCE;
         check("the value comes back", "one", manager.registerWithListeners(registry, "first", "one"));
-        check("the holder comes back", "probe:second", manager.registerForHolderWithListeners(registry, ResourceLocation.parse("probe:second"), "two").key().location().toString());
+        check("the holder comes back", "probe:second", manager.registerForHolderWithListeners(registry, new ResourceLocation("probe:second"), "two").key().location().toString());
         manager.runFreezeListeners(key, null);
         registry.freeze();
-        check("registered", "one two", registry.get(ResourceLocation.parse("minecraft:first")) + " " + registry.get(ResourceLocation.parse("probe:second")));
+        check("registered", "one two", registry.get(new ResourceLocation("minecraft:first")) + " " + registry.get(new ResourceLocation("probe:second")));
     }
 
     // ---- 서버·연결의 작은 것들

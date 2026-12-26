@@ -28,9 +28,9 @@ public final class NmsNoiseData {
 
     private NmsNoiseData() {}
 
-    private static final ResourceKey<Registry<Object>> NOISE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/noise"));
-    private static final ResourceKey<Registry<Object>> DENSITY_FUNCTION = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/density_function"));
-    private static final ResourceKey<Registry<Object>> NOISE_SETTINGS = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/noise_settings"));
+    private static final ResourceKey<Registry<Object>> NOISE = ResourceKey.createRegistryKey(new ResourceLocation("worldgen/noise"));
+    private static final ResourceKey<Registry<Object>> DENSITY_FUNCTION = ResourceKey.createRegistryKey(new ResourceLocation("worldgen/density_function"));
+    private static final ResourceKey<Registry<Object>> NOISE_SETTINGS = ResourceKey.createRegistryKey(new ResourceLocation("worldgen/noise_settings"));
 
     private record Built(Lookup noises, Lookup densityFunctions, Lookup settings) {}
 
@@ -84,9 +84,9 @@ public final class NmsNoiseData {
     }
 
     private static Holder.Reference<Object> settingsHolder(String id) {
-        ResourceLocation at = ResourceLocation.parse(id);
+        ResourceLocation at = new ResourceLocation(id);
         var served = served(NOISE_SETTINGS);
-        return served != null ? served.getHolder(at).orElse(null) : built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, at));
+        return served != null ? served.furnaceHolder(at).orElse(null) : built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, at));
     }
 
     /**

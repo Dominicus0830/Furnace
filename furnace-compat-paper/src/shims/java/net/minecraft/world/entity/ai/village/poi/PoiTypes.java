@@ -33,7 +33,7 @@ class PoiTypes {
     public static final ResourceKey<PoiType> LIGHTNING_ROD = createKey("lightning_rod");
 
     private static ResourceKey<PoiType> createKey(String id) {
-        return ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, ResourceLocation.withDefaultNamespace(id));
+        return ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, new ResourceLocation(id));
     }
 
     /** 바닐라: 그 상태의 관심 지점 종류(레지스트리 손잡이 — 같은 종류면 같은 객체), 없으면 빈 값. */

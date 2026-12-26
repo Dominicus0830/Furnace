@@ -133,7 +133,7 @@ class FriendlyByteBufHelpersTest {
     @Test
     void resourceKeysHitResultsAndVectors() {
         FriendlyByteBuf b = buf();
-        ResourceKey<net.minecraft.world.item.Item> key = ResourceKey.create(Registries.ITEM, ResourceLocation.parse("minecraft:stone"));
+        ResourceKey<net.minecraft.world.item.Item> key = ResourceKey.create(Registries.ITEM, new ResourceLocation("minecraft:stone"));
         b.writeResourceKey(key);
         BlockPos pos = new BlockPos(10, 64, -3);
         b.writeBlockHitResult(new BlockHitResult(new Vec3(10.25, 64.5, -2.75), Direction.UP, pos, true));
@@ -190,7 +190,7 @@ class FriendlyByteBufHelpersTest {
 
     @Test
     void discardedPayloadCodecAndType() {
-        ResourceLocation id = ResourceLocation.parse("axiom:hello");
+        ResourceLocation id = new ResourceLocation("axiom:hello");
         StreamCodec<FriendlyByteBuf, DiscardedPayload> codec = DiscardedPayload.codec(id, 4);
         FriendlyByteBuf in = buf();
         in.writeBytes(new byte[] {7, 8, 9});
@@ -205,14 +205,14 @@ class FriendlyByteBufHelpersTest {
         big.writeBytes(new byte[5]);
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> codec.decode(big));
         assertEquals("Payload may not be larger than 4 bytes", e.getMessage());
-        assertEquals(ResourceLocation.withDefaultNamespace("brand"), CustomPacketPayload.createType("brand").id());
+        assertEquals(new ResourceLocation("brand"), CustomPacketPayload.createType("brand").id());
     }
 
     /** 플러그인이 connection.send 로 보내는 플러그인 메시지 → Furnace 패킷(채널·바이트), 그리고 반대. */
     @Test
     void customPayloadPacketConvertsBothWays() {
         ByteBuf data = Unpooled.wrappedBuffer(new byte[] {1, 2, 3});
-        var shim = new ClientboundCustomPayloadPacket(new DiscardedPayload(ResourceLocation.parse("veinminer:sync"), data));
+        var shim = new ClientboundCustomPayloadPacket(new DiscardedPayload(new ResourceLocation("veinminer:sync"), data));
         var api = (org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket) PacketDelivery.convert(shim);
         assertEquals("veinminer:sync", api.channel());
         assertArrayEquals(new byte[] {1, 2, 3}, api.data());
@@ -222,14 +222,14 @@ class FriendlyByteBufHelpersTest {
         assertTrue(PacketDelivery.losslessRoundTrip(PacketTypes.Clientbound.CUSTOM_PAYLOAD));
         var back = (ClientboundCustomPayloadPacket) PacketDelivery.fromFurnace(api);
         DiscardedPayload d = (DiscardedPayload) back.payload();
-        assertEquals(ResourceLocation.parse("veinminer:sync"), d.id());
+        assertEquals(new ResourceLocation("veinminer:sync"), d.id());
         assertArrayEquals(new byte[] {1, 2, 3}, bytes(d.data()));
         assertEquals(api, PacketDelivery.convert(back));
 
         record Mine(ResourceLocation id) implements CustomPacketPayload {
             @Override public Type<Mine> type() { return new Type<>(id); }
         }
-        var own = new ClientboundCustomPayloadPacket(new Mine(ResourceLocation.parse("p:own")));
+        var own = new ClientboundCustomPayloadPacket(new Mine(new ResourceLocation("p:own")));
         UnsupportedNmsCall refused = assertThrows(UnsupportedNmsCall.class, () -> PacketDelivery.convert(own));
         assertTrue(refused.getMessage().contains("DiscardedPayload"), refused.getMessage());
     }
