@@ -356,8 +356,16 @@ def diff_packet_layout(A, B, out):
 def diff_data(A, B, out):
     ga, gb = os.path.join(vdir(A), "generated"), os.path.join(vdir(B), "generated")
     st = {}
+    def report(name):
+        """두 판의 보고서. 1.20.4 이하에는 packets.json·items.json 이 없다 — 한쪽이라도 없으면 알리고 둘 다 비워, 전부 삭제된 것처럼 세지 않는다."""
+        paths = [f"{g}/reports/{name}" for g in (ga, gb)]
+        gone = [v for v, p in zip((A, B), paths) if not os.path.isfile(p)]
+        if gone:
+            print(f"[알림] {name} 보고서가 없어 건너뜀(없는 판: {', '.join(gone)})", file=sys.stderr)
+            return {}, {}
+        return jload(paths[0]), jload(paths[1])
     # 패킷
-    pa, pb = jload(f"{ga}/reports/packets.json"), jload(f"{gb}/reports/packets.json")
+    pa, pb = report("packets.json")
     pk = collections.Counter()
     for state in sorted(set(pa) | set(pb)):
         for dr in ("clientbound", "serverbound"):
@@ -417,7 +425,7 @@ def diff_data(A, B, out):
     bk["states_b"] = sum(len(v["states"]) for v in bb.values())
     st["blocks"] = dict(bk)
     # 아이템
-    ia, ib = jload(f"{ga}/reports/items.json"), jload(f"{gb}/reports/items.json")
+    ia, ib = report("items.json")
     ik = collections.Counter()
     for n in sorted(set(ia) | set(ib)):
         if n not in ia:
