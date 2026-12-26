@@ -61,7 +61,7 @@ public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.c
     @Override
     public GameEvent getHandle() {
         GameEvent h = handle;
-        if (h == null) handle = h = net.minecraft.core.registries.BuiltInRegistries.GAME_EVENT.get(new net.minecraft.resources.ResourceLocation(key.toString()));
+        if (h == null) handle = h = org.domi.furnace.compat.nms.NmsGameEventRegistry.event(key.toString());
         return h;
     }
 
