@@ -4279,6 +4279,35 @@ public abstract class ChunkLevel implements BlockLevel {
     /** scanCollisions 이되 이미 만든 문맥으로(다른 스레드에서 떠 온 스냅샷 — 포털 출구 자리 찾기). */
     public void scanCollisionsWith(AABB box, CollisionContext ctx, CollisionSink out) { scanCollisions(box, null, Double.NaN, ctx, out); }
 
+    /**
+     * 칸 상자(양 끝 포함)가 모두 공기인가. 세계 높이 밖과 다룰 수 없는 청크는 {@link #getBlockState} 처럼 공기로 친다. sectionsOnly 면 칸은 읽지 않고
+     * 구역이 통째로 비었는지만 본다(그래서 거짓이어도 공기뿐일 수 있다).
+     */
+    public boolean onlyAir(int x0, int y0, int z0, int x1, int y1, int z1, boolean sectionsOnly) {
+        y0 = Math.max(y0, minBuildHeight());
+        y1 = Math.min(y1, maxBuildHeight() - 1);
+        if (y0 > y1) return true;
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                ChunkColumn c = chunk(cx, cz);
+                if (c == null) continue;
+                int minY = c.minY();
+                for (int si = y0 - minY >> 4; si <= y1 - minY >> 4; si++) {
+                    var sec = c.sectionForRead(si);
+                    if (sec.hasOnlyAir() && !sec.scratchOpen()) continue;   // scratch 가 열린 구역은 비공기 수가 낡았을 수 있다(scanCollisions 와 같다)
+                    if (sectionsOnly) return false;
+                    int bx = cx << 4, by = minY + (si << 4), bz = cz << 4;
+                    for (int y = Math.max(y0, by); y <= Math.min(y1, by + 15); y++) {
+                        for (int z = Math.max(z0, bz); z <= Math.min(z1, bz + 15); z++) {
+                            for (int x = Math.max(x0, bx); x <= Math.min(x1, bx + 15); x++) if (!B.isAir(sec.getBlock(x & 15, y & 15, z & 15))) return false;
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     /** ctx 가 null 이면 self 로 처음 쓸 때 만든다(그때 self 는 null 이 아니다). */
     private void scanCollisions(AABB box, Rider self, double selfBottom, CollisionContext ctx, CollisionSink out) {
         // 액체는 원천 유체 위에 설 수 있는 문맥(스트라이더)에서만 모양이 생긴다 — 나머지(물속 몹·배·플레이어·문맥 없음)는 액체 칸을 공기처럼

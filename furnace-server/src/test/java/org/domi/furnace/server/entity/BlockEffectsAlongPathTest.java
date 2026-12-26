@@ -74,6 +74,30 @@ class BlockEffectsAlongPathTest {
         assertTrue(BoxTraversal.isLong(0, 0, 0, 1.0, 0, 0));
     }
 
+    /** 목록 없이 미리 보는 {@link BoxTraversal#onlyAir} 는 {@link BoxTraversal#cells} 의 칸이 모두 공기일 때만, 그리고 그때는 꼭 참이다. */
+    @Test
+    void onlyAirAgreesWithTheCellList() {
+        var level = new Lvl();
+        var random = new java.util.Random(1213);
+        int stone = B.defaultState("minecraft:stone");
+        for (int i = 0; i < 60; i++) level.setBlock(new Pos(random.nextInt(24) - 12, random.nextInt(12) - 50, random.nextInt(24) - 12), stone, 2);
+        int empty = 0, blocked = 0;
+        for (int i = 0; i < 4000; i++) {
+            double w = i % 4 == 0 ? 2.5 : 0.98, reach = i % 3 == 0 ? 30.0 : 4.0;
+            double fx = random.nextDouble() * 24 - 12, fy = random.nextDouble() * 12 - 50, fz = random.nextDouble() * 24 - 12;
+            double tx = fx + (random.nextDouble() - 0.5) * reach, ty = fy + (random.nextDouble() - 0.5) * reach, tz = fz + (random.nextDouble() - 0.5) * reach;
+            if (i % 5 == 0) tx = fx;   // 한 축으로는 안 움직인 길
+            if (!BoxTraversal.isLong(fx, fy, fz, tx, ty, tz)) continue;
+            var box = new AABB(tx - w / 2, ty, tz - w / 2, tx + w / 2, ty + w, tz + w / 2).deflate(1.0E-5F);
+            boolean air = true;
+            for (Pos p : BoxTraversal.cells(fx, fy, fz, tx, ty, tz, box)) air &= B.isAir(level.getBlockState(p));
+            assertEquals(air, BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box), "길 " + i);
+            if (air) empty++;
+            else blocked++;
+        }
+        assertTrue(empty > 200 && blocked > 200, empty + " / " + blocked);
+    }
+
     @Test
     void shapesNarrowerThanACellNeedARealTouch() {
         var bb = new AABB(0.0, 0.5, 0.0, 0.5, 1.0, 0.5);
