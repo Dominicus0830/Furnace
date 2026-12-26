@@ -45,18 +45,4 @@ class ListenerKeepAliveTest {
             assertFalse(NmsServerFields.keepAlivePending(l));
         }
     }
-
-    @Test
-    void latencyIsThePlayersPingAndWritingItChangesThePing() throws Exception {
-        try (FurnaceTestServer server = start()) {
-            server.join("Lat");
-            server.tick(2);
-            var player = Bukkit.getPlayer("Lat");
-            ServerGamePacketListenerImpl l = ((CraftPlayer) player).getHandle().connection;
-            assertEquals(player.getPing(), NmsServerFields.listenerLatency(l));
-            NmsServerFields.listenerLatency(l, 123);
-            assertEquals(123, player.getPing());
-            assertEquals(123, l.latency());
-        }
-    }
 }

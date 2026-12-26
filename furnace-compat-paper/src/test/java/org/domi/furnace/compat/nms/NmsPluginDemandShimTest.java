@@ -38,8 +38,8 @@ class NmsPluginDemandShimTest {
     @Test
     void enchantmentConvertsBothWays() {
         var sharpness = org.bukkit.enchantments.Enchantment.DAMAGE_ALL;
-        var holder = CraftEnchantment.bukkitToMinecraftHolder(sharpness);
-        assertSame(sharpness, CraftEnchantment.minecraftHolderToBukkit(holder));
+        var holder = CraftEnchantment.bukkitToMinecraft(sharpness);
+        assertSame(sharpness, CraftEnchantment.minecraftToBukkit(holder));
     }
 
     @Test
