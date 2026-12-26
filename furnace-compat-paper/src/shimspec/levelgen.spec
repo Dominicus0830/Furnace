@@ -26,7 +26,6 @@ class net.minecraft.world.level.levelgen.PositionalRandomFactory
   at(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/util/RandomSource; -> @hand pure
   fromHashOf(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/util/RandomSource; -> @hand pure
   fromHashOf(Ljava/lang/String;)Lnet/minecraft/util/RandomSource;
-  fromSeed
   at(III)Lnet/minecraft/util/RandomSource;
   parityConfigString
 class net.minecraft.world.level.levelgen.SingleThreadedRandomSource
@@ -97,7 +96,6 @@ class net.minecraft.world.level.levelgen.structure.BoundingBox
   fromCorners -> @hand pure
   infinite -> @hand pure
   orientBox -> @hand pure
-  intersectingChunks -> @hand pure
   intersects(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)Z -> @hand pure
   intersects(IIII)Z -> @hand pure
   encapsulatingPositions -> @hand pure
@@ -108,7 +106,6 @@ class net.minecraft.world.level.levelgen.structure.BoundingBox
   move(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/structure/BoundingBox; -> @hand pure
   moved -> @hand pure
   inflatedBy(I)Lnet/minecraft/world/level/levelgen/structure/BoundingBox; -> @hand pure
-  inflatedBy(III)Lnet/minecraft/world/level/levelgen/structure/BoundingBox; -> @hand pure
   isInside(Lnet/minecraft/core/Vec3i;)Z -> @hand pure
   isInside(III)Z -> @hand pure
   getLength -> @hand pure
@@ -149,9 +146,7 @@ ref net.minecraft.world.level.levelgen.NoiseGeneratorSettings
   bootstrap
   dummy
 ref net.minecraft.world.level.levelgen.NoiseRouterData
-  bootstrap
 ref net.minecraft.data.worldgen.NoiseData
-  bootstrap
-ref net.minecraft.data.worldgen.BootstrapContext
+ref net.minecraft.data.worldgen.BootstapContext
   register(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;
   lookup

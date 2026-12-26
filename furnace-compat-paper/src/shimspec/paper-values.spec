@@ -2,26 +2,17 @@
 # 여기 적는 것은 컴파일용 틀뿐이다 — 손 코드가 이름으로 쓰는 멤버만 적는다(몸통은 전체 껍데기가 정한다).
 # 패킷 필드 형식으로만 있던 빈 틀이었던 값 클래스(패킷 생성기는 ref 줄이 있는 클래스의 빈 stub 을 만들지 않는다). 설계 메모: docs/feature-parity/context-notes/2026-12-16-paper-values-takeover.md
 ref net.minecraft.core.RegistrySynchronization
-ref net.minecraft.core.RegistrySynchronization$PackedRegistryEntry
 ref net.minecraft.network.chat.ChatType
 ref net.minecraft.network.chat.ChatType$Bound
+ref net.minecraft.network.chat.ChatType$BoundNetwork
 ref net.minecraft.network.chat.ChatTypeDecoration$Parameter
 ref net.minecraft.network.protocol.status.ServerStatus$Players
 ref net.minecraft.network.protocol.status.ServerStatus$Version
 ref net.minecraft.network.protocol.status.ServerStatus$Favicon
 ref net.minecraft.network.protocol.status.ServerStatus
-ref net.minecraft.server.ServerLinks
-  <init>(Ljava/util/List;)V
-ref net.minecraft.server.ServerLinks$Entry
-  knownType
-  custom
-ref net.minecraft.server.ServerLinks$KnownLinkType
-  values
-ref net.minecraft.server.ServerLinks$UntrustedEntry
 ref net.minecraft.server.network.TextFilterClient
   close
 ref net.minecraft.world.item.alchemy.PotionBrewing
-  bootstrap
   addPotionMix
   removePotionMix
 ref net.minecraft.stats.RecipeBookSettings
@@ -42,27 +33,21 @@ ref net.minecraft.tags.TagNetworkSerialization
 ref net.minecraft.tags.TagNetworkSerialization$NetworkPayload
 # 폭발(2026-12-20 폭발 결과 다리): 손 Level#explode 가 Paper 생성자로 폭발 객체를 만들고 서버 결과(터진 칸·맞은 플레이어·취소)를 채운다
 ref net.minecraft.world.level.Explosion
-  <init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/Holder;)V
   getToBlow
   getHitPlayers
   getDirectSourceEntity
   getIndirectSourceEntity
   wasCanceled
-  excludeSourceFromDamage
   source
 ref net.minecraft.world.level.Explosion$BlockInteraction
   KEEP
   DESTROY
   DESTROY_WITH_DECAY
-  TRIGGER_BLOCK
 # 플러그인이 넘긴 폭발 계산기: 손 폭발 다리가 덮어쓴 메서드만 서버 폭발에서 되부른다
 ref net.minecraft.world.level.ExplosionDamageCalculator
   <init>()V
   getBlockExplosionResistance
   shouldBlockExplode
-  shouldDamageEntity
-  getKnockbackMultiplier
-  getEntityDamageAmount
 ref net.minecraft.network.chat.ChatTypeDecoration
 ref net.minecraft.network.chat.FilterMask
   <init>(I)V
@@ -78,15 +63,12 @@ ref net.minecraft.world.level.WorldDataConfiguration
   DEFAULT
   CODEC
 ref net.minecraft.world.level.DataPackConfig
-ref net.minecraft.core.RegistrationInfo
-  BUILT_IN
 
 # 발전 과제 진행(2026-12-18): Paper 값 클래스 그대로 — 손 PlayerAdvancements.getOrStartProgress 의 NmsAdvancementProgress 가 하위 클래스로 서버 진행을 비춘다.
 # 하위 클래스가 덮는 멤버(Comparable.compareTo 포함 — 틀이 인터페이스 추상 메서드를 갖춰야 컴파일된다)를 적는다.
 ref net.minecraft.advancements.AdvancementProgress
-  CODEC
   <init>()V
-  update(Lnet/minecraft/advancements/AdvancementRequirements;)V
+  update(Ljava/util/Map;[[Ljava/lang/String;)V
   isDone()Z
   hasProgress()Z
   grantProgress(Ljava/lang/String;)Z
@@ -94,41 +76,32 @@ ref net.minecraft.advancements.AdvancementProgress
   serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
   getCriterion(Ljava/lang/String;)Lnet/minecraft/advancements/CriterionProgress;
   getPercent()F
-  getProgressText()Lnet/minecraft/network/chat/Component;
+  getProgressText()Ljava/lang/String;
   getRemainingCriteria()Ljava/lang/Iterable;
   getCompletedCriteria()Ljava/lang/Iterable;
-  getFirstProgressDate()Ljava/time/Instant;
+  getFirstProgressDate()Ljava/util/Date;
   compareTo(Lnet/minecraft/advancements/AdvancementProgress;)I
 ref net.minecraft.advancements.CriterionProgress
   <init>()V
-  <init>(Ljava/time/Instant;)V
   isDone()Z
-  getObtained()Ljava/time/Instant;
+  getObtained()Ljava/util/Date;
   serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
 # PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다). 2026-12-20: 서버 과제 표를 비추는 하위 클래스(NmsAdvancementManager)가 덮는 것
 # 발전 과제 비공개 메서드(2026-12-23): 진행 묶음 코덱과 보임 판정 몸통
-ref net.minecraft.server.PlayerAdvancements$Data
-  CODEC
 ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator
-  evaluateVisibility(Lnet/minecraft/advancements/AdvancementNode;Ljava/util/function/Predicate;Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;)V
+  evaluateVisibility(Lnet/minecraft/advancements/Advancement;Ljava/util/function/Predicate;Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;)V
 ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator$Output
-  accept(Lnet/minecraft/advancements/AdvancementNode;Z)V
+  accept(Lnet/minecraft/advancements/Advancement;Z)V
+ref net.minecraft.world.level.storage.loot.LootDataManager
 ref net.minecraft.server.ServerAdvancementManager
   <init>
-  get
-  tree()Lnet/minecraft/advancements/AdvancementTree;
+  getAdvancement
   getAllAdvancements
 
 # 채팅 꾸밈·측정 기록·등록표와 태그를 따로 읽는 도구(2026-12-22): 손 클래스(ImprovedChatDecorator·NmsMetrics·PaperRegistryListenerManager·PaperTagListenerManager)의 서술자에 든 형
-ref net.minecraft.network.chat.ChatDecorator
-  decorate(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture;
-  decorate(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/network/chat/Component;)Ljava/util/concurrent/CompletableFuture;
 ref net.minecraft.util.profiling.metrics.profiling.MetricsRecorder
 ref net.minecraft.util.profiling.metrics.profiling.InactiveMetricsRecorder
   INSTANCE
-ref io.papermc.paper.registry.data.util.Conversions
-ref io.papermc.paper.plugin.lifecycle.event.types.AbstractLifecycleEventType
-ref io.papermc.paper.tag.TagEventConfig
 ref net.minecraft.tags.TagEntry
 ref net.minecraft.tags.TagLoader
 ref net.minecraft.tags.TagLoader$EntryWithSource

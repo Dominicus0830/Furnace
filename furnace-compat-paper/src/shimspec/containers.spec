@@ -2,7 +2,6 @@
 # 상자 수레·상자 배 같은 생성 클래스는 던지는 몸통과 색인 한 줄을 받고(링크 때 "없음"), 손 구현(Inventory 등)은 모두 직접 채운다.
 # default 메서드(바닐라 규칙)는 조각 src/shims/java/net/minecraft/world/Container.java 에 있다.
 class net.minecraft.world.Container
-  DEFAULT_DISTANCE_BUFFER = 4.0F
   MAX_STACK = 99
   getContainerSize
   isEmpty
@@ -46,9 +45,7 @@ class net.minecraft.world.inventory.RecipeBookType
   FURNACE
   BLAST_FURNACE
   SMOKER
-class net.minecraft.world.item.crafting.RecipeInput
 class net.minecraft.world.item.crafting.Recipe
-class net.minecraft.world.item.crafting.CraftingInput
 class net.minecraft.world.item.crafting.CraftingRecipe
 # 플러그인이 NMS 로 만든 창(docs/roadmap/plugin-menus-2026-12-19.md, 2026-12-19): 창 필드를 그 서버 창(서버가 연 창의 보기·플러그인 모루의 짝) 값에 잇는다
 class net.minecraft.world.inventory.AbstractContainerMenu
@@ -57,7 +54,6 @@ class net.minecraft.world.inventory.AnvilMenu
   itemName:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsPluginMenus.itemName port write
   repairItemCountCost:I => org.domi.furnace.compat.nms.NmsPluginMenus.repairItemCountCost port write
   maximumRepairCost:I => org.domi.furnace.compat.nms.NmsPluginMenus.maximumRepairCost port write
-  bypassEnchantmentLevelRestriction:Z => org.domi.furnace.compat.nms.NmsPluginMenus.bypassEnchantmentLevelRestriction port write
   cost:Lnet/minecraft/world/inventory/DataSlot; => org.domi.furnace.compat.nms.NmsPluginMenus.cost port
 # 모루 비용 칸(Paper DataSlot) — 플러그인 모루의 cost 필드가 서버 비용 칸에 묶인 하위 클래스를 준다
 ref net.minecraft.world.inventory.DataSlot
@@ -84,7 +80,6 @@ class net.minecraft.world.inventory.ContainerListener
 class net.minecraft.world.inventory.StackedContentsCompatible
   fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
 ref net.minecraft.world.CompoundContainer
-ref net.minecraft.world.item.component.ItemAttributeModifiers
 # 제작대 창의 자리(12-23): 플러그인이 만든 창은 생성자 값, 서버 창 보기는 창이 매인 블록 자리
 class net.minecraft.world.inventory.CraftingMenu
   access:Lnet/minecraft/world/inventory/ContainerLevelAccess; => org.domi.furnace.compat.nms.NmsMenuAccess.access port write-final

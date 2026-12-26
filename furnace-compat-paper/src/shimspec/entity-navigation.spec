@@ -25,7 +25,6 @@ ref net.minecraft.world.entity.ai.navigation.PathNavigation
   createPath(Lnet/minecraft/core/BlockPos;II)Lnet/minecraft/world/level/pathfinder/Path;
   createPath(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;
   moveTo(DDDD)Z
-  moveTo(DDDID)Z
   moveTo(Lnet/minecraft/world/entity/Entity;D)Z
   moveTo(Lnet/minecraft/world/level/pathfinder/Path;D)Z
   getPath

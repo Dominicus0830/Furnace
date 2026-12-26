@@ -23,23 +23,12 @@ ref net.minecraft.server.packs.resources.Resource
   sourcePackId
 ref net.minecraft.server.packs.resources.IoSupplier
   get
-ref net.minecraft.advancements.AdvancementTree
-  <init>
-  addAll
-  roots()Ljava/lang/Iterable;
-  get(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/AdvancementNode;
-ref net.minecraft.advancements.AdvancementNode
-  holder()Lnet/minecraft/advancements/AdvancementHolder;
-  root
-  parent()Lnet/minecraft/advancements/AdvancementNode;
 ref net.minecraft.advancements.TreeNodePosition
   run
 # 플러그인이 API 로 더한 레시피(원문 JSON 없음)를 Paper Craft*Recipe.addToCraftingManager 와 같은 생성자로 만든다
 ref io.papermc.paper.inventory.recipe.RecipeBookExactChoiceRecipe
-ref net.minecraft.world.item.crafting.ShapedRecipePattern
-  of(Ljava/util/Map;[Ljava/lang/String;)Lnet/minecraft/world/item/crafting/ShapedRecipePattern;
 ref net.minecraft.world.item.crafting.ShapedRecipe
-  <init>(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;Lnet/minecraft/world/item/crafting/ShapedRecipePattern;Lnet/minecraft/world/item/ItemStack;)V
+  <init>(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;IILnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;)V
 ref net.minecraft.world.item.crafting.ShapelessRecipe
   <init>
 ref net.minecraft.world.item.crafting.SmeltingRecipe
@@ -53,6 +42,6 @@ ref net.minecraft.world.item.crafting.CampfireCookingRecipe
 ref net.minecraft.world.item.crafting.StonecutterRecipe
   <init>
 ref net.minecraft.world.item.crafting.SmithingTransformRecipe
-  <init>(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;Z)V
+  <init>(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;Z)V
 ref net.minecraft.world.item.crafting.SmithingTrimRecipe
-  <init>(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Z)V
+  <init>(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Z)V

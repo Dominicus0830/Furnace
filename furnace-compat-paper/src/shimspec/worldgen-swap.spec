@@ -9,13 +9,6 @@ ref net.minecraft.world.level.levelgen.DensityFunction$FunctionContext
   blockY
   blockZ
 ref net.minecraft.world.level.levelgen.DensityFunction$SinglePointContext
-ref net.minecraft.world.level.chunk.status.WorldGenContext
-  <init>
-  level()Lnet/minecraft/server/level/ServerLevel;
-  generator()Lnet/minecraft/world/level/chunk/ChunkGenerator;
-  structureManager()Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;
-  lightEngine()Lnet/minecraft/server/level/ThreadedLevelLightEngine;
-  mainThreadMailBox()Lnet/minecraft/util/thread/ProcessorHandle;
 ref net.minecraft.world.level.NoiseColumn
   <init>
   getBlock

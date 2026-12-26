@@ -320,7 +320,7 @@ public final class ShimBlockEntityStateProbe {
         check(out, "conduit frame", List.of(new BlockPos(4, 5, 6)), blocks);
 
         // 월드 밖에서 붙인 영속 데이터·이름은 저장 꼴에
-        BlockEntity table = new net.minecraft.world.level.block.entity.EnchantingTableBlockEntity(POS, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE.defaultBlockState());
+        BlockEntity table = new net.minecraft.world.level.block.entity.EnchantmentTableBlockEntity(POS, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE.defaultBlockState());
         call(table, "setCustomName", net.minecraft.network.chat.Component.literal("책상"));
         check(out, "table name", "책상", ((net.minecraft.network.chat.Component) call(table, "getCustomName")).getString());
     }

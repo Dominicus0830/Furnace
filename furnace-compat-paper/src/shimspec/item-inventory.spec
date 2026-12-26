@@ -65,9 +65,6 @@ class net.minecraft.world.item.SignItem
 class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
   emptySound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.mobBucketSound pure
-ref net.minecraft.world.item.AnimalArmorItem$BodyType
-  EQUESTRIAN
-  CANINE
 ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
   RIDEABLE
   CHEST
@@ -76,10 +73,6 @@ ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
   SPAWNER
   HOPPER
   COMMAND_BLOCK
-class net.minecraft.world.item.AnimalArmorItem
-  bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
-  textureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorTexture pure
-  overlayTextureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorOverlayTexture pure
 class net.minecraft.world.item.BoatItem
   hasChest:Z => NmsItemFields.boatHasChest pure
 class net.minecraft.world.item.SmithingTemplateItem
@@ -101,33 +94,19 @@ class net.minecraft.world.item.SolidBucketItem
 class net.minecraft.world.item.TieredItem
   tier:Lnet/minecraft/world/item/Tier; => NmsItemFields.tier pure   # 도구 재질(아이템 이름 앞 wooden·stone·iron·golden·diamond·netherite)
 class net.minecraft.world.item.ArmorItem
-  material:Lnet/minecraft/core/Holder; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
+  material:Lnet/minecraft/world/item/ArmorMaterial; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
   type:Lnet/minecraft/world/item/ArmorItem$Type; => NmsItemFields.armorType pure
 ref net.minecraft.world.item.ArmorItem$Type
   HELMET
   CHESTPLATE
   LEGGINGS
   BOOTS
-  BODY
 ref net.minecraft.world.item.Tier
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
 
-# 아이템 스택 컴포넌트 지도(12-05): 손 ItemStack#getComponents 가 돌려주는 살아 있는 보기(NmsStackComponents)의 형식
-ref net.minecraft.core.component.DataComponentMap
-  iterator
-  get
-  keySet
 
-# 위치에 따라 켜지는 마법 부여 효과(12-22): NmsLocationEnchantments 가 서버가 켜 둔 효과를 정의의 효과 객체로 바꾼다
-ref net.minecraft.world.item.enchantment.ConditionalEffect
-  effect()Ljava/lang/Object;
-ref net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect
 
-# 마법 부여 정의의 장비 칸 묶음(12-05): 손 Enchantment 가 서버 정의의 칸 이름을 바닐라 열거형으로 바꾼다
-ref net.minecraft.world.entity.EquipmentSlotGroup
-  values
-  getSerializedName
 
 # 통계(12-05): 손 조각 Stat 이 통계 종류·표시 형식을 이름으로 쓴다(몸통은 껍데기 복사)
 ref net.minecraft.stats.StatType
@@ -137,12 +116,9 @@ ref net.minecraft.stats.StatType
 ref net.minecraft.stats.StatFormatter
   format
 
-# 아이템 구성 요소 패치(12-17): Paper 몸통(get·forget·split·Builder#copy)이 읽는 map 을 손 패치의 보기로 잇는다. 패키지 전용 생성자는 손 조각이 가진다.
-class net.minecraft.core.component.DataComponentPatch
-  map => NmsItemFields.patchMap pure
 
 # 아이템 스택(12-22): 값의 주인은 손 ItemStack 하나. Paper 몸통이 읽는 components 는 그 스택을 비추는 살아 있는 지도다.
 class net.minecraft.world.item.ItemStack
-  components => NmsItemFields.stackComponents pure
-ref net.minecraft.core.component.TypedDataComponent
-  createUnchecked
+  tag:Lnet/minecraft/nbt/CompoundTag; => NmsItemFields.stackTag port write
+# 갑옷 재질(ArmorItem.material)
+ref net.minecraft.world.item.ArmorMaterial

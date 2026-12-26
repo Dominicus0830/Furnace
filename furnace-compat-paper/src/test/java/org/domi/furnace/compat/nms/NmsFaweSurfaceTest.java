@@ -240,7 +240,7 @@ class NmsFaweSurfaceTest {
         LevelChunk.class.getDeclaredMethod("removeBlockEntityTicker", BlockPos.class);
         net.minecraft.world.level.block.entity.BlockEntity.class.getDeclaredField("remove");
         net.minecraft.world.level.Level.class.getDeclaredMethod("moonrise$getEntityLookup");
-        ca.spottedleaf.moonrise.patches.chunk_system.level.entity.ChunkEntitySlices.class.getDeclaredMethod("getAllEntities");
+        io.papermc.paper.world.ChunkEntitySlices.class.getDeclaredMethod("getAllEntities");
         Method get = pc.getDeclaredMethod("get", int.class);
         assertTrue(Modifier.isPublic(get.getModifiers()), "Paper 는 공개");
         assertTrue(Modifier.isPublic(pc.getDeclaredField("registry").getModifiers()), "Paper 는 공개 필드");

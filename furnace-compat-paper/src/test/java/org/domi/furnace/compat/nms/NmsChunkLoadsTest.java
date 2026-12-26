@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority;
-import ca.spottedleaf.moonrise.common.util.ChunkSystem;
+import io.papermc.paper.chunk.system.ChunkSystem;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -183,7 +183,7 @@ class NmsChunkLoadsTest {
         assertTrue(ChunkSystem.getVisibleChunkHolders(level).stream().anyMatch(h -> h.getPos().x == cx && h.getPos().z == cz));
     }
 
-    private boolean TickThread(int cx, int cz) { return ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, cx, cz); }
+    private boolean TickThread(int cx, int cz) { return io.papermc.paper.util.TickThread.isTickThreadFor(level, cx, cz); }
 
     @Test
     void tickingStateLoadsTheRingAroundTheChunk() throws Exception {

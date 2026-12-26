@@ -1,6 +1,6 @@
 package org.domi.furnace.compat.nms;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler;
+import io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.minecraft.server.level.FullChunkStatus;
@@ -155,7 +155,7 @@ public final class NmsChunkLoads {
      * 방금 올라온 청크의 공개본이 아직 없어 "없음"으로 보인다.
      */
     private static void onOwner(ServerLevel level, int x, int z, Runnable task) {
-        if (ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, x, z)) task.run();
+        if (io.papermc.paper.util.TickThread.isTickThreadFor(level, x, z)) task.run();
         else runAtChunk(level, x, z, task);
     }
 

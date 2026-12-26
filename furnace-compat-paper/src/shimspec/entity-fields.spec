@@ -15,9 +15,10 @@ class net.minecraft.world.entity.projectile.Projectile  owner=org.domi.furnace.c
   ownerUUID:Ljava/util/UUID; => server read=owner
   cachedOwner => org.domi.furnace.compat.nms.NmsEntityFields.cachedOwner read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
-  lastDeflectedBy => org.domi.furnace.compat.nms.NmsEntityServerFields.projectileLastDeflectedBy read=owner write
 class net.minecraft.world.entity.projectile.AbstractHurtingProjectile  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  accelerationPower:D => server read=owner write
+  xPower:D => server read=owner write
+  yPower:D => server read=owner write
+  zPower:D => server read=owner write
   isIncendiary => org.domi.furnace.compat.nms.NmsEntityFields.abstractHurtingProjectileIsIncendiary read=owner write
   bukkitYield => org.domi.furnace.compat.nms.NmsEntityFields.abstractHurtingProjectileBukkitYield read=owner write
 class net.minecraft.world.entity.monster.SpellcasterIllager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -32,8 +33,6 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   lastState => org.domi.furnace.compat.nms.NmsEntityFields.abstractArrowLastState read=owner write
   inGround:Z => server read=owner write
   inGroundTime:I => server read=owner write
-  pickupItemStack => org.domi.furnace.compat.nms.NmsEntityFields.pickupItemStack read=owner write
-  firedFromWeapon => org.domi.furnace.compat.nms.NmsEntityFields.firedFromWeapon read=owner write
   life:I => server read=owner write
   pickup => org.domi.furnace.compat.nms.NmsEntityFields.pickup read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -57,8 +56,6 @@ class net.minecraft.world.entity.npc.Villager  owner=org.domi.furnace.compat.nms
   increaseProfessionLevelOnUpdate => org.domi.furnace.compat.nms.NmsEntityServerFields.villagerIncreaseProfessionLevelOnUpdate read=owner write
 class net.minecraft.world.entity.vehicle.MinecartTNT  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   fuse:I => server read=owner write
-class net.minecraft.world.entity.projectile.windcharge.WindCharge  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  noDeflectTicks:I => server read=owner write
 class net.minecraft.world.entity.animal.AbstractSchoolingFish  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   schoolSize:I => server read=owner write
   leader => org.domi.furnace.compat.nms.NmsEntityServerFields.abstractSchoolingFishLeader read=owner write
@@ -122,7 +119,6 @@ class net.minecraft.world.entity.vehicle.Boat  owner=org.domi.furnace.compat.nms
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   bubbleColumnDirectionIsDown:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 열거형 — 서버 상수 이름으로 오감, 12-06)
-  leashData:Lnet/minecraft/world/entity/Leashable$LeashData; => org.domi.furnace.compat.nms.NmsLeashes.data read=owner write
   oldStatus:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
   status:Lnet/minecraft/world/entity/vehicle/Boat$Status; => server read=owner write
   lerpSteps:I => client
@@ -188,7 +184,6 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furn
   mouthAnimO:F => server read=owner write
   playerJumpPendingScale:F => client
   isJumping:Z => client
-  bodyArmorAccess => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseBodyArmorAccess read=any
 class net.minecraft.world.entity.animal.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   interestedAngle:F => server read=owner write
   interestedAngleO:F => server read=owner write
@@ -223,8 +218,6 @@ class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   sitAmountO:F => server read=owner write
   sitAmount => org.domi.furnace.compat.nms.NmsEntityServerFields.pandaSitAmount read=owner write
-class net.minecraft.world.entity.OminousItemSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  spawnItemAfterTicks:J => server read=owner write
 class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   age:I => server read=owner write
   count:I => server read=owner write
@@ -258,7 +251,6 @@ class net.minecraft.world.entity.monster.Drowned  owner=org.domi.furnace.compat.
   waterNavigation => org.domi.furnace.compat.nms.NmsEntityFields.drownedWaterNavigation read=any
   groundNavigation => org.domi.furnace.compat.nms.NmsEntityFields.drownedGroundNavigation read=any
 class net.minecraft.world.entity.monster.Creeper  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  entityIgniter => org.domi.furnace.compat.nms.NmsMobValueFields.entityIgniter read=owner write
   oldSwell:I => server read=owner write
   explosionRadius:I => server read=owner write
   maxSwell:I => server read=owner write
@@ -274,13 +266,6 @@ class net.minecraft.world.entity.animal.PolarBear  owner=org.domi.furnace.compat
   clientSideStandAnimationO:F => client
 class net.minecraft.world.entity.animal.horse.TraderLlama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   despawnDelay:I => server read=owner write
-class net.minecraft.world.entity.animal.armadillo.Armadillo  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  inStateTicks:J => server read=owner write
-  scuteTime:I => server read=owner write
-  rollOutAnimationState => client = new net.minecraft.world.entity.AnimationState()
-  rollUpAnimationState => client = new net.minecraft.world.entity.AnimationState()
-  peekAnimationState => client = new net.minecraft.world.entity.AnimationState()
-  peekReceivedClient:Z => client
 class net.minecraft.world.entity.animal.Chicken  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   flap => org.domi.furnace.compat.nms.NmsEntityServerFields.chickenFlap read=owner write
   oFlap:F => server read=owner write
@@ -324,7 +309,6 @@ class net.minecraft.world.entity.animal.Squid  owner=org.domi.furnace.compat.nms
   tz:F => server read=owner write
 class net.minecraft.world.entity.LightningBolt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   hitEntities => org.domi.furnace.compat.nms.NmsMobValueFields.hitEntities read=owner
-  isEffect => org.domi.furnace.compat.nms.NmsMobValueFields.isEffect read=owner write
   visualOnly:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   blocksSetOnFire:I => server read=owner write
@@ -344,7 +328,6 @@ class net.minecraft.world.entity.animal.Animal  owner=org.domi.furnace.compat.nm
   finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V -> @hand write
   finalizeSpawnChildFromBreeding(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;I)V -> @hand write
 class net.minecraft.world.entity.animal.horse.AbstractChestedHorse  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  babyDimensions => org.domi.furnace.compat.nms.NmsEntityFields.babyDimensions pure
 class net.minecraft.world.entity.animal.horse.Llama  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   didSpit => org.domi.furnace.compat.nms.NmsEntityFields.llamaDidSpit read=owner write
   caravanHead => org.domi.furnace.compat.nms.NmsEntityServerFields.llamaCaravanHead read=owner write
@@ -359,7 +342,8 @@ class net.minecraft.world.entity.animal.IronGolem  owner=org.domi.furnace.compat
   offerFlowerTick => org.domi.furnace.compat.nms.NmsEntityFields.ironGolemOfferFlowerTick read=owner write
   attackAnimationTick => org.domi.furnace.compat.nms.NmsEntityFields.ironGolemAttackAnimationTick read=owner write
 class net.minecraft.world.entity.animal.MushroomCow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  stewEffects => org.domi.furnace.compat.nms.NmsMobValueFields.stewEffects read=owner write
+  effect:Lnet/minecraft/world/effect/MobEffect; => org.domi.furnace.compat.nms.NmsMobValueFields.stewEffect read=owner write
+  effectDuration:I => org.domi.furnace.compat.nms.NmsMobValueFields.stewDuration read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   lastLightningBoltUUID:Ljava/util/UUID; => server=Mooshroom read=owner write
 class net.minecraft.world.entity.boss.enderdragon.EnderDragon  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -448,14 +432,12 @@ class net.minecraft.world.entity.item.FallingBlockEntity  owner=org.domi.furnace
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_START_POS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.item.FallingBlockEntity.class, "DATA_START_POS")
   # <<< 엔티티 데이터 칸 상수
-  changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   cancelDrop:Z => server read=owner write
   dropItem:Z => server read=owner write
   fallDamageMax:I => server read=owner write
   fallDamagePerDistance:F => server read=owner write
   hurtEntities:Z => server read=owner write
-  forceTickAfterTeleportToDuplicate => org.domi.furnace.compat.nms.NmsEntityFields.fallingBlockEntityForceTickAfterTeleportToDuplicate read=owner write
   blockState => org.domi.furnace.compat.nms.NmsEntityFields.fallingBlockEntityBlockState read=owner write
 class net.minecraft.world.entity.monster.EnderMan  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
@@ -491,7 +473,6 @@ class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Vex.class, "DATA_FLAGS_ID")
   # <<< 엔티티 데이터 칸 상수
-  restoreFrom -> org.domi.furnace.compat.nms.NmsEntityOps.restoreVex write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   hasLimitedLife:Z => server read=owner write
   limitedLifeTicks:I => server read=owner write
@@ -504,7 +485,6 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   inWaterTime:I => server read=owner write
   conversionTime:I => server read=owner write
   shouldBurnInDay:Z => server read=owner write
-  SPEED_MODIFIER_BABY_ID = net.minecraft.resources.ResourceLocation.withDefaultNamespace("baby")
   # Paper 생성자가 만드는 값 그대로(서버 setBaby 도 0.5 배수 더하기)
   babyModifier:Lnet/minecraft/world/entity/ai/attributes/AttributeModifier; => client = new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED_MODIFIER_BABY_ID, 0.5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE)
   canBreakDoors => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieCanBreakDoors read=owner write
@@ -521,7 +501,6 @@ class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.
   villagerConversionTime => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieVillagerVillagerConversionTime read=owner write
 class net.minecraft.world.entity.projectile.FireworkRocketEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
-  DATA_ATTACHED_TO_TARGET = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_ATTACHED_TO_TARGET")
   DATA_ID_FIREWORKS_ITEM = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_ID_FIREWORKS_ITEM")
   DATA_SHOT_AT_ANGLE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.projectile.FireworkRocketEntity.class, "DATA_SHOT_AT_ANGLE")
   # <<< 엔티티 데이터 칸 상수
@@ -584,15 +563,17 @@ class net.minecraft.world.entity.vehicle.AbstractMinecart  owner=org.domi.furnac
   flyingX => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingX read=owner write
   flyingY => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingY read=owner write
   flyingZ => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartFlyingZ read=owner write
-  targetDeltaMovement => org.domi.furnace.compat.nms.NmsPaperEntityValues.abstractMinecartTargetDeltaMovement read=owner write
   maxSpeed => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartMaxSpeed read=owner write
   slowWhenEmpty => org.domi.furnace.compat.nms.NmsEntityFields.abstractMinecartSlowWhenEmpty read=owner write
-  lerpSteps:I => client
-  lerpX:D => client
-  lerpY:D => client
-  lerpZ:D => client
-  lerpYRot:D => client
-  lerpXRot:D => client
+  lSteps:I => client
+  lx:D => client
+  ly:D => client
+  lz:D => client
+  lyr:D => client
+  lxr:D => client
+  lxd:D => client
+  lyd:D => client
+  lzd:D => client
 class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ID_COMMAND_NAME = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.vehicle.MinecartCommandBlock.class, "DATA_ID_COMMAND_NAME")
@@ -606,7 +587,7 @@ class net.minecraft.world.entity.vehicle.MinecartCommandBlock  owner=org.domi.fu
 ref net.minecraft.world.level.BaseCommandBlock
   <init>()V
   command:Ljava/lang/String; => bound port write
-  customName:Lnet/minecraft/network/chat/Component; => bound port write
+  name:Lnet/minecraft/network/chat/Component; => bound port write
   lastOutput:Lnet/minecraft/network/chat/Component; => bound port write
   successCount:I => bound port write
   trackOutput:Z => bound port write
@@ -617,10 +598,9 @@ ref net.minecraft.world.level.BaseCommandBlock
   createCommandSourceStack
   getBukkitSender
   getCommand
-  getCustomName
+  getName
   getLastOutput
   getLevel
-  getName
   getPosition
   getSuccessCount
   isTrackOutput
@@ -631,7 +611,7 @@ ref net.minecraft.world.level.BaseCommandBlock
   save
   sendSystemMessage
   setCommand
-  setCustomName
+  setName
   setLastOutput
   setSuccessCount
   setTrackOutput
@@ -651,15 +631,9 @@ ref net.minecraft.world.entity.monster.SpellcasterIllager$IllagerSpell
 ref net.minecraft.world.entity.projectile.FishingHook$FishHookState
 ref net.minecraft.world.entity.projectile.AbstractArrow$Pickup
 # 끈 정보(12-22): 필드는 그 엔티티의 서버 끈(NmsLeashes)에 묶인다. delayedLeashHolderId 는 클라이언트만 쓰는 값
-class net.minecraft.world.entity.Leashable
-ref net.minecraft.world.entity.Leashable$LeashData
-  leashHolder:Lnet/minecraft/world/entity/Entity; => bound port write
-  delayedLeashInfo:Lcom/mojang/datafixers/util/Either; => bound port write
 ref net.minecraft.world.entity.vehicle.Boat$Status
 class net.minecraft.world.entity.item.PrimedTnt  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
   owner => org.domi.furnace.compat.nms.NmsEntityFields.owner read=owner write
-  usedPortal:Z => org.domi.furnace.compat.nms.NmsEntityFields.tntUsedPortal read=owner write
 
 # 워든 분노 관리(Warden.angerManagement — 서버 워든 분노 표에 묶인 보기 NmsLinkedAnger, 2026-12-17)
 class net.minecraft.world.entity.monster.warden.Warden  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -713,7 +687,6 @@ ref net.minecraft.world.SimpleContainer
   isEmpty
   clearContent
   getContents
-  getItems
 
 # 거래 목록 보기(AbstractVillager.offers, 2026-12-18): 손 코드가 껍데기의 Paper 거래 값 클래스를 쓴다
 ref net.minecraft.world.item.trading.MerchantOffers
@@ -763,31 +736,6 @@ ref net.minecraft.world.entity.ItemBasedSteering
   hasSaddle
   boosting:Z => bound port write
   boostTime:I => bound port write
-# 다른 레벨로 옮길 자리(Entity#changeDimension 의 인자, 2026-12-22)
-ref net.minecraft.world.level.portal.DimensionTransition
-  <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/DimensionTransition$PostDimensionTransition;)V
-  DO_NOTHING
-  newLevel()
-  pos()
-  speed()
-  yRot()
-  xRot()
-  missingRespawnBlock()
-  postDimensionTransition()
-  cause()
-ref net.minecraft.world.level.portal.DimensionTransition$PostDimensionTransition
-  onTransition
-# 포털 처리 상태(Entity.portalProcess — 서버 PortalProcessor 에 묶인 보기 NmsLinkedPortalProcessor 의 상위, 2026-12-21). 생성자·나머지는 Paper 몸통
-ref net.minecraft.world.entity.PortalProcessor
-  <init>(Lnet/minecraft/world/level/block/Portal;Lnet/minecraft/core/BlockPos;)V
-  processPortalTeleportation
-  hasExpired
-  getEntryPosition
-  updateEntryPosition
-  getPortalTime
-  isInsidePortalThisTick
-  setAsInsidePortalThisTick
-  isSamePortal
 # 아이템 재사용 대기 표(Player.cooldowns — 서버 플레이어의 표에 묶인 보기 NmsLinkedItemCooldowns 의 상위, 2026-12-21)
 ref net.minecraft.world.item.ItemCooldowns
   <init>()V
@@ -811,16 +759,14 @@ ref net.minecraft.world.level.SpawnData
   LIST_CODEC
   entityToSpawn()Lnet/minecraft/nbt/CompoundTag;
   customSpawnRules()Ljava/util/Optional;
-  equipment()Ljava/util/Optional;
 ref net.minecraft.world.level.SpawnData$CustomSpawnRules
 ref net.minecraft.util.InclusiveRange
-ref net.minecraft.world.entity.EquipmentTable
 ref net.minecraft.util.random.Weight
   asInt
 ref net.minecraft.util.random.WeightedEntry
   getWeight
 ref net.minecraft.util.random.WeightedEntry$Wrapper
-  data()Ljava/lang/Object;
+  getData
 ref net.minecraft.util.random.WeightedRandomList
   unwrap
   create(Ljava/util/List;)Lnet/minecraft/util/random/WeightedRandomList;
@@ -879,7 +825,7 @@ ref net.minecraft.world.entity.ai.gossip.GossipContainer
 
 # 전리품 용기 다시 채우기 기록(lootableData 의 보기 NmsLinkedLootableData 의 상위 — Paper 몸통을 쓰고 세 칸만 서버 용기에 묶는다. 털어 간 플레이어 목록은 보기가 서버 조작으로 따로 보낸다, 2026-12-22)
 ref com.destroystokyo.paper.loottable.PaperLootableInventoryData
-  <init>()V
+  <init>(Lcom/destroystokyo/paper/loottable/PaperLootableInventory;)V
   lastFill:J => bound port write
   nextRefill:J => bound port write
   numRefills:I => bound port write
@@ -892,13 +838,7 @@ ref com.destroystokyo.paper.loottable.PaperLootableInventoryData
   saveNbt
   setNextRefill
   setPlayerLootedState
-  shouldClearLootTable
   shouldReplenish
-ref com.destroystokyo.paper.loottable.PaperLootableInventoryData$LootTableInterface
-  paperConfig
-  setSeed
-  hasLootTable
-  getInventoryForEvent
 class net.minecraft.world.entity.animal.sniffer.Sniffer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   feelingHappyAnimationState => client = new net.minecraft.world.entity.AnimationState()
   scentingAnimationState => client = new net.minecraft.world.entity.AnimationState()
@@ -910,13 +850,9 @@ class net.minecraft.world.entity.monster.Pillager  owner=org.domi.furnace.compat
 
 # 화면 보간 값·뭍에서의 시간. entity-data.spec 은 도구가 통째로 다시 쓰므로 손 줄이 있는 클래스는 여기에 둔다.
 class net.minecraft.world.entity.Display  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
-  DATA_POS_ROT_INTERPOLATION_DURATION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Display.class, "DATA_POS_ROT_INTERPOLATION_DURATION_ID")
-  # <<< 엔티티 데이터 칸 상수
   interpolationStartClientTick:J => client = -2147483648L
   interpolationDuration:I => client
   lastProgress:F => client
-  posRotInterpolationTarget => client
   renderState => client
   # 위치와 크기에서 늘 다시 나오는 값(12-23)
   cullingBoundingBox => org.domi.furnace.compat.nms.NmsDisplays.cullingBoundingBox read=owner write

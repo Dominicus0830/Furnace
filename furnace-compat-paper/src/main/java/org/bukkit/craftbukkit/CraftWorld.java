@@ -431,8 +431,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public boolean hasCollisionsIn(org.bukkit.util.BoundingBox box) {
         var at = new net.minecraft.world.phys.AABB(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
-        return ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.getCollisions(getHandle(), null, at, null, null,
-                ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null, null);
+        return io.papermc.paper.util.CollisionUtil.getCollisions(getHandle(), null, at, null, null,
+                io.papermc.paper.util.CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null, null);
     }
 
     private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,

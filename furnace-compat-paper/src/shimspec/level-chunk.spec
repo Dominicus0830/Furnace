@@ -67,10 +67,7 @@ class net.minecraft.world.level.chunk.PaletteResize
 class net.minecraft.world.level.chunk.PalettedContainer
 class net.minecraft.world.level.chunk.PalettedContainerRO
 class net.minecraft.world.level.chunk.SingleValuePalette
-class net.minecraft.world.level.chunk.status.ChunkDependencies
 class net.minecraft.world.level.chunk.ChunkStatus
-class net.minecraft.world.level.chunk.status.ChunkStep
-class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
 class net.minecraft.world.level.chunk.storage.ChunkSerializer
   write -> @hand read=any
 class net.minecraft.world.level.chunk.storage.RegionFileVersion
@@ -87,7 +84,6 @@ class net.minecraft.world.level.material.Fluids
 class net.minecraft.world.level.material.LavaFluid
 class net.minecraft.world.level.material.MapColor
 class net.minecraft.world.level.material.WaterFluid
-class net.minecraft.world.level.saveddata.maps.MapDecorationTypes
 class net.minecraft.world.level.storage.DataVersion
 class net.minecraft.world.level.storage.LevelData
 class net.minecraft.world.level.storage.LevelResource
@@ -101,15 +97,7 @@ ref net.minecraft.world.level.validation.PathAllowList
 # 플레이어 저장 파일(PlayerList.playerIo, 2026-12-22): 읽기·쓰기는 서버 저장 줄로(NmsPlayerFiles)
 class net.minecraft.world.level.storage.PlayerDataStorage
 # 디스크 저장소(2026-12-22, 설계 docs/compat/level-region-storage-2026-12-22.md): 플러그인이 만든 것은 Paper 그대로, 서버 월드의 것은 서버 저장에 묶는다(NmsLevelStorages)
-ref net.minecraft.world.level.chunk.storage.RegionFileStorage
-  getRegionFile(Lnet/minecraft/world/level/ChunkPos;Z)Lnet/minecraft/world/level/chunk/storage/RegionFile; -> @bound
-  moonrise$getRegionFileIfExists(II)Lnet/minecraft/world/level/chunk/storage/RegionFile; -> @bound
-  flush()V -> @bound
-  read
-  write
-  close
 ref net.minecraft.world.level.chunk.storage.RegionFile
-  getPath()Ljava/nio/file/Path; -> @bound
   hasChunk(Lnet/minecraft/world/level/ChunkPos;)Z -> @bound
   doesChunkExist(Lnet/minecraft/world/level/ChunkPos;)Z -> @bound
   getChunkDataInputStream(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataInputStream; -> @bound
@@ -127,10 +115,6 @@ ref net.minecraft.world.level.chunk.storage.IOWorker
   storage
   close
   scanChunk
-ref net.minecraft.world.level.chunk.storage.SimpleRegionStorage
-  <init>
-  worker
-  close
 ref net.minecraft.world.level.levelgen.structure.LegacyStructureDataHandler
 # 저장 데이터 Factory 의 자료 고침 종류(DimensionDataStorage)
 ref net.minecraft.util.datafix.DataFixTypes
@@ -233,15 +217,8 @@ ref net.minecraft.world.level.storage.loot.LootPool
 ref net.minecraft.world.level.storage.loot.functions.LootItemFunction
 ref net.minecraft.world.level.storage.loot.functions.LootItemFunctions
   compose
-# 길 종류 캐시(ServerLevel.pathTypesByPosCache — 설계 level-shim-roots-design 1.1): 손 하위 클래스 NmsPathTypeCache 가 늘 계산(서버 길찾기와 같은 답)
-ref net.minecraft.world.level.pathfinder.PathType
-ref net.minecraft.world.level.pathfinder.PathTypeCache
-  <init>
-  getOrCompute
-  invalidate
-ref net.minecraft.world.level.pathfinder.WalkNodeEvaluator
-  <init>
-  getPathTypeFromState
+# 길 종류(Mob#getPathfindingMalus·setPathfindingMalus 의 인자)
+ref net.minecraft.world.level.pathfinder.BlockPathTypes
 # EntityLookup#getEntitiesWithoutDragonParts 가 거른다. EnderDragon#getSubEntities 가 서버 부위에 묶인 객체를 준다(2026-12-20, 폭발 계산기 되부르기 —
 # 위치·상자는 부위 핸들 DragonPartHandle, 이름·크기는 바닐라 EnderDragon 생성자의 부위 표). 나머지 몸통은 전체 껍데기(몸통 복사)
 class net.minecraft.world.entity.boss.EnderDragonPart  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -257,15 +234,13 @@ class net.minecraft.world.entity.raid.Raids
   raidMap => org.domi.furnace.compat.nms.NmsRaids.raidMap read=any
 # 지도 깃발 표식(MapItemSavedData#getBanners 가 서버 깃발 목록으로 만든다 — 지도 표식 쓰기 다리 2026-12-20)
 ref net.minecraft.world.level.saveddata.maps.MapBanner
-  <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Ljava/util/Optional;)V
+  <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/network/chat/Component;)V
 # 폭발 원인 종류(Level#explode 인자 — 폭발 결과 다리 2026-12-20): 서버 게임 규칙으로 블록 처리 방식을 정한다
 ref net.minecraft.world.level.Level$ExplosionInteraction
   NONE
   BLOCK
   MOB
   TNT
-  TRIGGER
-  STANDARD
 # 풀·잎 색 표: 서버에는 색 그림이 없어 바닐라 서버도 0 으로 찬 표에서 시작한다(init 이 바꾼다)(12-22)
 class net.minecraft.world.level.GrassColor
   pixels = new int[65536]

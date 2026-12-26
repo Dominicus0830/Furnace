@@ -32,7 +32,6 @@ ref net.minecraft.world.entity.ai.behavior.DoNothing
   minDuration:I => bound port
   status:Lnet/minecraft/world/entity/ai/behavior/Behavior$Status; => bound port write
 ref net.minecraft.world.entity.ai.behavior.AnimalMakeLove
-  closeEnoughDistance:I => bound port
   spawnChildAtTime:J => bound port write
   speedModifier:F => bound port
 ref net.minecraft.world.entity.ai.behavior.AnimalPanic

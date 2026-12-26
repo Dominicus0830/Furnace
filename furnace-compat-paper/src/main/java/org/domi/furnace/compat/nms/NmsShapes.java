@@ -43,7 +43,7 @@ public final class NmsShapes {
             Object onlyFirst = null;
             try {
                 var lk = MethodHandles.publicLookup();
-                intersects = lk.findStatic(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.class, "voxelShapeIntersectNoEmpty",
+                intersects = lk.findStatic(io.papermc.paper.util.CollisionUtil.class, "voxelShapeIntersectNoEmpty",
                         MethodType.methodType(boolean.class, VoxelShape.class, AABB.class));
                 Class<?> op = Class.forName("net.minecraft.world.phys.shapes.BooleanOp", true, VoxelShape.class.getClassLoader());
                 join = lk.findStatic(Shapes.class, "join", MethodType.methodType(VoxelShape.class, VoxelShape.class, VoxelShape.class, op))

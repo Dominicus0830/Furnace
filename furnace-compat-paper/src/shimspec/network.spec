@@ -1,33 +1,4 @@
 # 네트워크 영역(영역 7) 손 shim 의 명세 이전(2026-11-24). 바닐라(Paper)에서 추상인 메서드는 이름만 적어 추상으로 둔다.
-class net.minecraft.network.codec.StreamDecoder
-  decode
-class net.minecraft.network.codec.StreamEncoder
-  encode
-class net.minecraft.network.codec.StreamMemberEncoder
-  encode
-class net.minecraft.network.syncher.SyncedDataHolder
-  onSyncedDataUpdated(Lnet/minecraft/network/syncher/EntityDataAccessor;)V
-  onSyncedDataUpdated(Ljava/util/List;)V
-class net.minecraft.network.ProtocolInfo
-  id
-  flow
-  codec
-  bundlerInfo
-class net.minecraft.network.ProtocolInfo$Unbound
-  bind
-  id
-  flow
-  listPackets
-class net.minecraft.network.ProtocolInfo$Unbound$PacketVisitor
-  accept
-class net.minecraft.network.VarInt
-  <init> -> @hand
-  getByteSize -> @hand pure
-  getByteSizeOld -> @hand pure
-  hasContinuationBit -> @hand pure
-  read -> @hand pure
-  write -> @hand pure
-  writeOld -> @hand pure
 class net.minecraft.network.chat.ClickEvent
 class net.minecraft.locale.Language
 class net.minecraft.network.chat.HoverEvent
@@ -35,19 +6,9 @@ class net.minecraft.network.chat.Style
 class net.minecraft.network.chat.TextColor
 class net.minecraft.network.chat.CommonComponents
 class net.minecraft.network.chat.ComponentUtils
-class net.minecraft.network.chat.ComponentSerialization
-class net.minecraft.network.chat.numbers.NumberFormat
-class net.minecraft.network.chat.numbers.BlankFormat
-class net.minecraft.network.chat.numbers.FixedFormat
-class net.minecraft.network.chat.numbers.StyledFormat
-class net.minecraft.network.Utf8String
-class net.minecraft.network.codec.StreamCodec
-class net.minecraft.network.codec.IdDispatchCodec
 class net.minecraft.network.protocol.BundlerInfo
 class net.minecraft.network.protocol.BundlePacket
 class net.minecraft.network.PacketListener
-class net.minecraft.network.protocol.common.custom.CustomPacketPayload
-class net.minecraft.network.RegistryFriendlyByteBuf
 class net.minecraft.network.syncher.EntityDataSerializer
 class net.minecraft.network.syncher.EntityDataSerializers
 class net.minecraft.network.syncher.SynchedEntityData
@@ -75,9 +36,8 @@ ref net.minecraft.network.chat.PlayerChatMessage
 ref net.minecraft.network.chat.SignedMessageChain
 ref net.minecraft.network.chat.SignedMessageChain$Decoder
   unpack
-  setChainBroken
 ref net.minecraft.network.chat.SignedMessageChain$DecodeException
-  <init>(Lnet/minecraft/network/chat/Component;Lorg/bukkit/event/player/PlayerKickEvent$Cause;)V
+  <init>(Lnet/minecraft/network/chat/Component;ZLorg/bukkit/event/player/PlayerKickEvent$Cause;)V
 ref net.minecraft.network.chat.LastSeenMessagesValidator
   <init>
   addPending
@@ -88,7 +48,9 @@ ref net.minecraft.network.chat.MessageSignatureCache
   <init>
   pack
   unpack
-  push(Lnet/minecraft/network/chat/SignedMessageBody;Lnet/minecraft/network/chat/MessageSignature;)V
+  push(Lnet/minecraft/network/chat/PlayerChatMessage;)V
+ref net.minecraft.network.chat.ChatDecorator$Result
+ref net.minecraft.util.TaskChainer$DelayedTask
 ref net.minecraft.util.FutureChain
   <init>
   append

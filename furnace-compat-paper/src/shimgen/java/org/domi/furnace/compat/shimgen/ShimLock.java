@@ -117,7 +117,7 @@ final class ShimLock {
                 if (found != null) { src = t.label(); break; }
             }
             if (found == null) { problems.add("class not in the signature tables: " + n); continue; }
-            // Paper 내부 패치 인터페이스(moonrise 청크·추적 시스템 — T-232 Entity)는 플러그인이 쓰는 형식이 아니고 shim 에 없다: 선언에서 뺀다
+            // Paper 내부 패치 인터페이스(starlight 조명 — T-232 Entity)는 플러그인이 쓰는 형식이 아니고 shim 에 없다: 선언에서 뺀다
             List<String> itfs = found.interfaces().stream().filter(i -> !i.startsWith(PAPER_INTERNAL)).toList();
             // 제네릭 서명에서도 같은 인터페이스를 글자 그대로 걸러 낸다(형식 매개변수·상위·남는 인터페이스는 원문 그대로)
             String sig = found.signature() == null || itfs.size() == found.interfaces().size() ? found.signature()
@@ -295,7 +295,7 @@ final class ShimLock {
         return out;
     }
 
-    /** Paper 서버 내부 구현 패키지(moonrise). 이 이름의 인터페이스는 shim 선언에 두지 않는다. */
+    /** Paper 서버 내부 구현 패키지(starlight). 이 이름의 인터페이스는 shim 선언에 두지 않는다. */
     static final String PAPER_INTERNAL = "ca/spottedleaf/";
 
     static boolean isNms(String internalName) {

@@ -32,7 +32,7 @@ class BlockEntityType {
     public static final BlockEntityType<DecoratedPotBlockEntity> DECORATED_POT = typed("minecraft:decorated_pot");
     public static final BlockEntityType<DispenserBlockEntity> DISPENSER = typed("minecraft:dispenser");
     public static final BlockEntityType<DropperBlockEntity> DROPPER = typed("minecraft:dropper");
-    public static final BlockEntityType<EnchantingTableBlockEntity> ENCHANTING_TABLE = typed("minecraft:enchanting_table");
+    public static final BlockEntityType<EnchantmentTableBlockEntity> ENCHANTING_TABLE = typed("minecraft:enchanting_table");
     public static final BlockEntityType<EnderChestBlockEntity> ENDER_CHEST = typed("minecraft:ender_chest");
     public static final BlockEntityType<TheEndGatewayBlockEntity> END_GATEWAY = typed("minecraft:end_gateway");
     public static final BlockEntityType<TheEndPortalBlockEntity> END_PORTAL = typed("minecraft:end_portal");
