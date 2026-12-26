@@ -32,9 +32,6 @@ class ServerChunkCache {
         this.distanceManager = chunkMap.getDistanceManager();
     }
 
-    /** Paper: 청크와 그 자리의 짝({@code LevelChunk#moonrise$getChunkAndHolder}). */
-    public record ChunkAndHolder(LevelChunk chunk, ChunkHolder holder) {}
-
     private volatile org.domi.furnace.compat.nms.NmsSpawning.Counted furnaceSpawns;
     private final java.util.concurrent.locks.ReentrantLock furnaceCounting = new java.util.concurrent.locks.ReentrantLock();
 
@@ -102,18 +99,18 @@ class ServerChunkCache {
 
     /**
      * 바닐라(주 스레드 전용) 청크 미래 — Furnace: 로드돼 있으면 끝난 미래, 아니면 그 청크를 가진 region 이 불러온 뒤(create 면 만들어서) 끝난다.
-     * 못 얻으면 {@link ChunkHolder#UNLOADED_LEVEL_CHUNK}. Paper 의 이 메서드를 리플렉션으로 찾는 어댑터가 쓴다.
+     * 못 얻으면 {@link ChunkHolder#UNLOADED_CHUNK}. Paper 의 이 메서드를 리플렉션으로 찾는 어댑터가 쓴다.
      */
-    private java.util.concurrent.CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(int x, int z, ChunkStatus status, boolean create) {
+    private java.util.concurrent.CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getChunkFutureMainThread(int x, int z, ChunkStatus status, boolean create) {
         ChunkAccess now = getChunk(x, z, status, false);
-        if (now != null) return java.util.concurrent.CompletableFuture.completedFuture(ChunkResult.of(now));
+        if (now != null) return java.util.concurrent.CompletableFuture.completedFuture(com.mojang.datafixers.util.Either.left(now));
         if (create && status != ChunkStatus.FULL) {   // 바닐라: 그 단계까지만 — EMPTY 는 디스크에서 읽기만 하고 만들지 않는다
             return org.domi.furnace.compat.nms.NmsChunkLoads.load(level, x, z, status, true)
-                    .thenApply(c -> c != null ? ChunkResult.of(c) : ChunkResult.<ChunkAccess>error("Unloaded level chunk"));
+                    .thenApply(c -> c != null ? com.mojang.datafixers.util.Either.left(c) : ChunkHolder.UNLOADED_CHUNK);
         }
         return level.getWorld().furnaceHandle().loadChunkAsync(x, z, create).thenApply(ok -> {
             ChunkAccess c = ok ? getChunkNow(x, z) : null;
-            return c != null ? ChunkResult.of(c) : ChunkResult.<ChunkAccess>error("Unloaded level chunk");
+            return c != null ? com.mojang.datafixers.util.Either.left(c) : ChunkHolder.UNLOADED_CHUNK;
         });
     }
 
@@ -121,7 +118,7 @@ class ServerChunkCache {
      * 바닐라: 그 청크(status 까지)의 미래. Furnace 는 아무 스레드에서나 {@link #getChunkFutureMainThread} 와 같다 — 로드돼 있으면 끝난 미래, 아니면 그 청크를
      * 가진 region 이 불러온 뒤 끝난다. 바닐라 주 스레드는 끝날 때까지 기다린 뒤 돌려주지만 region 스레드가 자기 일을 기다리면 멈추므로 기다리지 않는다.
      */
-    public java.util.concurrent.CompletableFuture<ChunkResult<ChunkAccess>> getChunkFuture(int x, int z, ChunkStatus status, boolean create) {
+    public java.util.concurrent.CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getChunkFuture(int x, int z, ChunkStatus status, boolean create) {
         return getChunkFutureMainThread(x, z, status, create);
     }
 
@@ -179,9 +176,6 @@ class ServerChunkCache {
     /** 기다리지 않는다(아무 스레드) — 주인이 아닌 스레드에서 공개본이 아직 없으면 null(주인에게 부탁해 두어 다음 틱부터 보인다). */
     @Override
     public LevelChunk getChunkNow(int x, int z) { return NmsChunks.loadedChunk(level, x, z); }
-
-    /** Paper(Moonrise): 다 만들어 올라온 청크, 없으면 null. */
-    public final LevelChunk moonrise$getFullChunkIfLoaded(int x, int z) { return getChunkNow(x, z); }
 
     /** Paper: 로드된 다 만든 청크면 그 청크, 아니면 null. 아무 스레드. */
     public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) { return getChunkNow(x, z); }

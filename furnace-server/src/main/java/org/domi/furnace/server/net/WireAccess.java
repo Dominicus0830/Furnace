@@ -11,7 +11,7 @@ import org.domi.furnace.server.net.protocol.ConnectionState;
  */
 public final class WireAccess {
 
-    /** 이 접속의 지금 처리기(게임 중 설정 단계로 돌아가면 새 처리기로 바뀐다). */
+    /** 이 접속의 지금 처리기. */
     static final AttributeKey<ConnectionHandler> HANDLER = AttributeKey.valueOf("furnace:connection_handler");
 
     /** 플러그인이 만든 채널(프로세스 안 연결)의 클라이언트 주소 — 그 채널의 주소 칸은 쓸 수 없다. */

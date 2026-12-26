@@ -2454,6 +2454,12 @@ public abstract class ChunkLevel implements BlockLevel {
         return to;
     }
 
+    /**
+     * 엔드 관문이 플레이어를 출구로 보낸다(TheEndGatewayBlockEntity.teleportEntity 의 플레이어 쪽). 연결과 region 이 있는 서버 레벨만 한다.
+     * since 는 관문의 지금 나이, inGateway 는 관문에 든 본인인가(거짓이면 진주 주인 — 다른 곳에 있다).
+     */
+    public void sendPlayerThroughGateway(Player p, Pos gateway, long since, boolean inGateway) {}
+
     /** 상자와 겹치는 플레이어들(Level.getEntitiesOfClass(Player.class, box) 의 플레이어 쪽). */
     @Override
     public void forEachPlayerIn(org.domi.furnace.server.entity.AABB box, java.util.function.Consumer<Player> c) {
@@ -3688,7 +3694,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** 이 레벨(region)이 그 플레이어를 갖고 있는가 — 넘어오는 중인 승객을 다른 스레드에서 만지지 않게. 기본은 참(시험용 레벨). */
-    protected boolean hasPlayer(Player p) { return true; }
+    public boolean hasPlayer(Player p) { return true; }
 
     /** ServerLevel.tickPassenger: 지워졌거나 다른 것에 탔으면 내리고, 아니면 rideTick 뒤 그 승객의 승객. 플레이어는 자기 틱 대신 탑승 처리만. */
     private void tickPassenger(org.domi.furnace.server.entity.Rider vehicle, org.domi.furnace.server.entity.Rider r) {

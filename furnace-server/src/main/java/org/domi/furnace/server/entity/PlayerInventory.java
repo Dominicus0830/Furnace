@@ -245,7 +245,7 @@ public final class PlayerInventory {
                 int ws = windowSlot(slot);
                 ItemStack cur = slots[ws];
                 int have = cur.isEmpty() ? 0 : cur.count();
-                int room = Math.min(maxStack, 99) - have;
+                int room = Math.min(maxStack, 64) - have;
                 int put = Math.min(left, room);
                 if (put <= 0) break;
                 slots[ws] = stack.withCount(have + put);
@@ -270,11 +270,11 @@ public final class PlayerInventory {
             for (int i = 0; i < 36; i++) {
                 ItemStack cur = slots[windowSlot(i)];
                 if (cur.isEmpty()) return stack.count();
-                if (hasRemainingSpace(cur, stack, maxStack)) remains -= Math.min(maxStack, 99) - cur.count();
+                if (hasRemainingSpace(cur, stack, maxStack)) remains -= Math.min(maxStack, 64) - cur.count();
                 if (remains <= 0) return stack.count();
             }
             ItemStack off = slots[45];
-            if (hasRemainingSpace(off, stack, maxStack)) remains -= Math.min(maxStack, 99) - off.count();
+            if (hasRemainingSpace(off, stack, maxStack)) remains -= Math.min(maxStack, 64) - off.count();
             return remains <= 0 ? stack.count() : stack.count() - remains;
         } finally {
             lock.unlock();
@@ -296,7 +296,7 @@ public final class PlayerInventory {
 
     private static boolean hasRemainingSpace(ItemStack dest, ItemStack stack, int maxStack) {
         return !dest.isEmpty() && dest.sameItemSameTags(stack) && maxStack > 1
-                && dest.count() < Math.min(maxStack, 99);
+                && dest.count() < Math.min(maxStack, 64);
     }
 
     private int freeSlot() {

@@ -195,7 +195,7 @@ public final class DamageType {
         return false;
     }
 
-    /** 설정 단계에서 보낸 damage_type 레지스트리 안의 순번(damage_event 패킷용). */
+    /** 로그인 패킷으로 보낸 damage_type 레지스트리 안의 순번(damage_event 패킷용). */
     public int registryId() {
         int id = registryId;
         if (id < 0) registryId = id = Math.max(0, Registry.SET.indexOf("minecraft:damage_type", key()));

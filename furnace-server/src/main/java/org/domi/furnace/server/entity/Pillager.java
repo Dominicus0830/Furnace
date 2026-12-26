@@ -29,7 +29,7 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
 
     /** SimpleContainer.setItem: 넣은 뒤 min(99, 아이템 최대)로 자른다(/item 가방 칸 300..304). */
     public void setInventoryItem(int i, ItemStack s) {
-        int max = Math.min(99, org.domi.furnace.server.menu.Stacks.maxStack(s));
+        int max = Math.min(64, org.domi.furnace.server.menu.Stacks.maxStack(s));
         inventory[i] = !s.isEmpty() && s.count() > max ? s.withCount(max) : s;
     }
 

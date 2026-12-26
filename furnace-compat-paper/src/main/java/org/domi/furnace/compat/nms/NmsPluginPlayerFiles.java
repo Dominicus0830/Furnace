@@ -29,7 +29,7 @@ public record NmsPluginPlayerFiles(File dir) {
             Path folder = dir.toPath();
             String id = player.getStringUUID();
             Path temp = Files.createTempFile(folder, id + "-", ".dat");
-            NbtIo.writeCompressed(tag, temp);
+            NbtIo.writeCompressed(tag, temp.toFile());
             NmsFileSwap.replace(folder.resolve(id + ".dat"), temp, folder.resolve(id + ".dat_old"), false);
         } catch (Exception e) {
             LOG.warn("Failed to save player data for {}", player.getScoreboardName(), e);

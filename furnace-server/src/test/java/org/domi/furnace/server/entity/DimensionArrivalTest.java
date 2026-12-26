@@ -57,7 +57,7 @@ class DimensionArrivalTest {
         end.addFreshEntity(there);
         ItemEntity here = new ItemEntity(l[0], l[0].nextEntityId(), 0.5, -60.0, 0.5, stone(7), 0, 0, 0);
         l[0].addFreshEntity(here);
-        assertTrue(here.changeDimensionTo(EndPortalBlock.THE_END, 4.6, -60.0, 4.5, 0.0F, 0, 0, 0, null));
+        assertTrue(here.changeDimensionTo(EndPortalBlock.THE_END, 4.6, -60.0, 4.5, 0.0F, 0.0F, 0, 0, 0, null));
         assertEquals(12, only(end, ItemEntity.class).getItem().count(), "틱 없이 곧바로 합쳐졌다");
     }
 }

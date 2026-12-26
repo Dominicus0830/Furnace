@@ -77,7 +77,7 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
         @Override
         public boolean handle(String event, double x, double y, double z, Entity source, int state) {
             var from = source == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(source)).getHandle();
-            return listener.handleGameEvent(level, NmsLevelCodecs.gameEvent(event), new GameEvent.Context(from, state < 0 ? null : NmsChunks.state(state)), new Vec3(x, y, z));
+            return listener.handleGameEvent(level, event(event), new GameEvent.Context(from, state < 0 ? null : NmsChunks.state(state)), new Vec3(x, y, z));
         }
 
         @Override public String toString() { return listener.toString(); }
@@ -113,5 +113,12 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
             return tap.handle(name, pos.x, pos.y, pos.z, source == null ? null : source.furnaceHandleOrNull(),
                     context.affectedState() == null ? -1 : context.affectedState().furnaceStateId());
         }
+    }
+
+    /** 이름의 게임 이벤트(등록표 값). */
+    public static GameEvent event(String name) {
+        ResourceLocation id = new ResourceLocation(name);
+        return net.minecraft.core.registries.BuiltInRegistries.GAME_EVENT.getOptional(id)
+                .orElseThrow(() -> new IllegalStateException("unknown game event " + name));
     }
 }

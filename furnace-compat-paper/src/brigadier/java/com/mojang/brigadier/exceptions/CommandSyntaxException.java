@@ -2,7 +2,7 @@ package com.mojang.brigadier.exceptions;
 
 import com.mojang.brigadier.Message;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용): 진짜와 같은 서술자·문구("… at position N: …<--[HERE]"). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용): 진짜와 같은 서술자·문구("… at position N: …<--[HERE]"). */
 public class CommandSyntaxException extends Exception {
     public static final int CONTEXT_AMOUNT = 10;
     public static boolean ENABLE_COMMAND_STACK_TRACES = true;

@@ -122,7 +122,7 @@ public final class ExperienceOrb extends Entity {
             if (d < 64.0) {
                 double f = 1.0 - Math.sqrt(d) / 8.0;
                 double len = Math.sqrt(d);
-                double k = len < 1.0E-5 ? 0.0 : f * f * 0.1 / len;   // normalize() * (f*f*0.1)
+                double k = len < 1.0E-4 ? 0.0 : f * f * 0.1 / len;   // normalize() * (f*f*0.1)
                 setDeltaMovement(vx() + dx * k, vy() + dy * k, vz() + dz * k);
             }
         }

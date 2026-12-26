@@ -71,7 +71,7 @@ public final class OptionKeys {
             new Option("chat.strict-order", "ON/OFF", "true"),
             new Option("chat.unsigned-as-system", "ON/OFF", "false"),
             new Option("server-brand", "text", "Furnace"),
-            new Option("gravity-block-portal-dupe", "ON/OFF", "true"),
+            new Option("gravity-block-portal-dupe", "ON/OFF", "false"),
             new Option("commands.send-namespaced", "ON/OFF", "true"),
             new Option("commands.region-drain", "ON/OFF", "true"),
             new Option("announce-sleep-status", "ON/OFF", "true"),

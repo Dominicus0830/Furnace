@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
-/** DataFixerUpper 8.0.16 대역(컴파일·시험 전용): 진짜의 추상 메서드와 같은 서술자, {@link MapBuilder} 는 진짜처럼 mergeToMap 으로 만든다. */
+/** DataFixerUpper 6.0.8 대역(컴파일·시험 전용): 진짜의 추상 메서드와 같은 서술자, {@link MapBuilder} 는 진짜처럼 mergeToMap 으로 만든다. */
 public interface RecordBuilder<T> {
     DynamicOps<T> ops();
 
@@ -54,7 +54,7 @@ public interface RecordBuilder<T> {
 
         @Override
         public RecordBuilder<T> withErrorsFrom(DataResult<?> result) {
-            if (result.isError()) {
+            if (result.error().isPresent()) {
                 String m = result.error().get().message();
                 error = error == null ? m : error + "; " + m;
             }
@@ -75,7 +75,7 @@ public interface RecordBuilder<T> {
             DataResult<T> merged = ops.mergeToMap(prefix, entries);
             if (error == null) return merged;
             String m = error;
-            return DataResult.error(() -> m, merged.resultOrPartial().orElse(prefix));
+            return DataResult.error(() -> m, merged.resultOrPartial(x -> { }).orElse(prefix));
         }
     }
 }

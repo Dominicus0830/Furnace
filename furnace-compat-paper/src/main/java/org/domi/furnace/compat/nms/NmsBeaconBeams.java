@@ -25,13 +25,13 @@ public final class NmsBeaconBeams {
         BlockPos pos = be.getBlockPos();
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ());
         Object section = null;
-        int color = 0;
+        float[] color = null;
         for (BlockPos p = pos; p.getY() <= top; p = p.above()) {
             var state = level.getBlockState(p);
             DyeColor dye = beamColor(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
             if (dye != null) {
-                int next = dye.getTextureDiffuseColor();
-                if (out.size() > 1 && next == color) grow(section);
+                float[] next = dye.getTextureDiffuseColors();
+                if (out.size() > 1 && java.util.Arrays.equals(next, color)) grow(section);
                 else {
                     color = out.size() <= 1 ? next : average(color, next);
                     section = new BeaconBlockEntity.BeaconBeamSection(color);
@@ -55,11 +55,7 @@ public final class NmsBeaconBeams {
         return cut < 0 ? null : DyeColor.byName(block.substring(0, cut), null);
     }
 
-    static int average(int a, int b) {
-        int out = 0;
-        for (int shift = 0; shift < 32; shift += 8) out |= (((a >>> shift & 255) + (b >>> shift & 255)) / 2) << shift;
-        return out;
-    }
+    static float[] average(float[] a, float[] b) { return new float[] {(a[0] + b[0]) / 2.0F, (a[1] + b[1]) / 2.0F, (a[2] + b[2]) / 2.0F}; }
 
     private static void grow(Object section) {
         try {

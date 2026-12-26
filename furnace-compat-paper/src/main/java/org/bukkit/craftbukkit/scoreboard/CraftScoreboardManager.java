@@ -32,9 +32,9 @@ public final class CraftScoreboardManager implements ScoreboardManager {
     /** 플레이어가 보는 점수판(따로 단 것이 없으면 주 점수판). */
     public CraftScoreboard getPlayerBoard(org.bukkit.craftbukkit.entity.CraftPlayer player) { return CraftScoreboard.of(bridge().playerBoard(player.getUniqueId())); }
 
-    /** Paper forAllObjectives: 주 점수판과 플러그인 점수판 전부에서 그 기준의 목표마다 주인의 점수 칸을 건넨다(통계·처치 점수가 이것으로 오른다). */
-    public void forAllObjectives(net.minecraft.world.scores.criteria.ObjectiveCriteria criteria, net.minecraft.world.scores.ScoreHolder holder,
-            java.util.function.Consumer<net.minecraft.world.scores.ScoreAccess> consumer) {
+    /** Paper getScoreboardScores: 주 점수판과 플러그인 점수판 전부에서 그 기준의 목표마다 주인의 점수 칸을 건넨다(통계·처치 점수가 이것으로 오른다). */
+    public void getScoreboardScores(net.minecraft.world.scores.criteria.ObjectiveCriteria criteria, String holder,
+            java.util.function.Consumer<net.minecraft.world.scores.Score> consumer) {
         for (ScoreboardInternals.Board b : bridge().all()) org.domi.furnace.compat.nms.NmsLinkedScoreboard.of(b).forEachScore(criteria, holder, consumer);
     }
 

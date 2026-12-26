@@ -3247,35 +3247,34 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean listensEntityChangeDimension() { return wEntityTeleport.on() || wEntityPortalExit.on(); }
+    public boolean listensEntityChangeDimension() { return wEntityPortalExit.on(); }
 
     @Override
-    public Arrival entityChangeDimension(Entity e, Arrival to, org.domi.furnace.server.block.Pos gateway, boolean inPortal) {
-        Location dest = new Location(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch());
-        double vx = to.vx(), vy = to.vy(), vz = to.vz();
-        if (wEntityTeleport.on()) {
-            var ev = bus().call(new org.domi.furnace.api.event.entity.EntityTeleportEvent(EntityHandle.of(host, e), here(e), dest,
-                    gateway == null ? null : new org.domi.furnace.api.world.BlockPos(gateway.x(), gateway.y(), gateway.z())));
-            if (ev.isCancelled() || ev.to() == null) return null;
-            dest = ev.to();
-        }
-        // Paper: portalProcess 가 null 이면 바꾼 to 를 버리고 원래 전이 그대로 간다(취소·null 만 효과)
-        if (!inPortal) return to;
-        if (wEntityPortalExit.on()) {
-            // Paper: from = 지금 위치(앞 처리기가 옮겼으면 그 자리), before = 지금 속도, after = 전이 속도. 취소하면 바꾼 값을 버린다(이동은 그대로)
-            var ex = bus().call(new org.domi.furnace.api.event.entity.EntityPortalExitEvent(EntityHandle.of(host, e), here(e), dest,
-                    new org.domi.furnace.api.math.Vector3d(e.vx(), e.vy(), e.vz()), new org.domi.furnace.api.math.Vector3d(vx, vy, vz)));
-            if (!ex.isCancelled() && ex.to() != null) {
-                dest = ex.to();
-                var a = ex.after();
-                if (a != null) {
-                    vx = a.x();
-                    vy = a.y();
-                    vz = a.z();
-                }
-            }
-        }
-        return new Arrival(dest.world(), dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch(), vx, vy, vz);
+    public Arrival entityChangeDimension(Entity e, Arrival to) {
+        if (!wEntityPortalExit.on()) return to;
+        // Paper: from = 지금 위치, before = 지금 속도, after = 전이 속도. 취소하거나 to 를 비우면 바꾼 값을 버린다(이동은 그대로)
+        var ex = bus().call(new org.domi.furnace.api.event.entity.EntityPortalExitEvent(EntityHandle.of(host, e), here(e),
+                new Location(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch()),
+                new org.domi.furnace.api.math.Vector3d(e.vx(), e.vy(), e.vz()), new org.domi.furnace.api.math.Vector3d(to.vx(), to.vy(), to.vz())));
+        Location dest = ex.to();
+        if (ex.isCancelled() || dest == null) return to;
+        var a = ex.after();
+        return new Arrival(dest.world(), dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch(),
+                a == null ? to.vx() : a.x(), a == null ? to.vy() : a.y(), a == null ? to.vz() : a.z());
+    }
+
+    @Override
+    public boolean listensEntityTeleportEndGateway() { return wEntityTeleport.on(); }
+
+    @Override
+    public TeleportTarget entityTeleportEndGateway(Entity e, TeleportTarget to, org.domi.furnace.server.block.Pos gateway) {
+        if (!wEntityTeleport.on()) return to;
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityTeleportEvent(EntityHandle.of(host, e), here(e),
+                new Location(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.pitch()),
+                new org.domi.furnace.api.world.BlockPos(gateway.x(), gateway.y(), gateway.z())));
+        Location t = ev.to();
+        if (ev.isCancelled() || t == null) return null;
+        return new TeleportTarget(to.dimension(), t.x(), t.y(), t.z(), t.yaw(), t.pitch());
     }
 
     private static Location here(Entity e) { return new Location(e.dimensionKey(), e.x(), e.y(), e.z(), e.yRot(), e.xRot()); }

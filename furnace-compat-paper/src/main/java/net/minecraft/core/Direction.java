@@ -55,8 +55,6 @@ public enum Direction implements net.minecraft.util.StringRepresentable {
         };
     }
 
-    public final int moonrise$uniqueId() { return id; }
-
     public Direction getOpposite() { return from3DDataValue(oppositeIndex); }
 
     /** Y 축 시계 방향(위·아래는 IllegalStateException — 바닐라와 같은 문구). */

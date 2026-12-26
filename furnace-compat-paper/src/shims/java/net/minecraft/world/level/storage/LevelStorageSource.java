@@ -157,7 +157,7 @@ class LevelStorageSource {
             Path dir = levelDirectory.path();
             try {
                 Path temp = java.nio.file.Files.createTempFile(dir, "level", ".dat");
-                net.minecraft.nbt.NbtIo.writeCompressed(nbt, temp);
+                net.minecraft.nbt.NbtIo.writeCompressed(nbt, temp.toFile());
                 org.domi.furnace.compat.nms.NmsFileSwap.replace(levelDirectory.dataFile(), temp, levelDirectory.oldDataFile(), false);
             } catch (Exception e) {
                 FURNACE_LOG.error("Failed to save level {}", dir, e);

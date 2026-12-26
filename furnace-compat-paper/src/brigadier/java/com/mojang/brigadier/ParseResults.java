@@ -6,7 +6,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import java.util.Collections;
 import java.util.Map;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). */
 public class ParseResults<S> {
     private final CommandContextBuilder<S> context;
     private final Map<CommandNode<S>, CommandSyntaxException> exceptions;
