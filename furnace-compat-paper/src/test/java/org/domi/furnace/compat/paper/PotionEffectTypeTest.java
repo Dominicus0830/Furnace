@@ -39,8 +39,8 @@ class PotionEffectTypeTest {
     @Test
     void lookupsAndNamesMatchPaper() {
         assertSame(PotionEffectType.INVISIBILITY, PotionEffectType.getByName("invisibility"));
-        assertSame(PotionEffectType.SLOWNESS, PotionEffectType.getByName("slowness"));
-        assertEquals("SLOW", PotionEffectType.SLOWNESS.getName(), "옛 이름");
+        assertSame(PotionEffectType.SLOW, PotionEffectType.getByName("slowness"));
+        assertEquals("SLOW", PotionEffectType.SLOW.getName(), "옛 이름");
         assertEquals("INVISIBILITY", PotionEffectType.INVISIBILITY.getName());
         assertEquals("CraftPotionEffectType[minecraft:invisibility]", PotionEffectType.INVISIBILITY.toString());
         assertEquals(PotionEffectTypeCategory.BENEFICIAL, PotionEffectType.INVISIBILITY.getCategory());
@@ -67,6 +67,6 @@ class PotionEffectTypeTest {
         assertEquals(five, new PotionEffect(m));
         assertEquals(five.hashCode(), new PotionEffect(m).hashCode());
         assertNotEquals(five, five.withAmplifier(1));
-        assertEquals(1, PotionEffectType.INSTANT_HEALTH.createEffect(200, 0).getDuration(), "즉시 효과는 길이 1");
+        assertEquals(1, PotionEffectType.HEAL.createEffect(200, 0).getDuration(), "즉시 효과는 길이 1");
     }
 }

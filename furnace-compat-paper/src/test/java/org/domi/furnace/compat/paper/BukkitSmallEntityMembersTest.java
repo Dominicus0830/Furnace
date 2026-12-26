@@ -50,7 +50,7 @@ class BukkitSmallEntityMembersTest {
         Camel camel = spawn(EntityType.CAMEL);
         PolarBear bear = spawn(EntityType.POLAR_BEAR);
         PufferFish puffer = spawn(EntityType.PUFFERFISH);
-        Snowman snowman = spawn(EntityType.SNOW_GOLEM);
+        Snowman snowman = spawn(EntityType.SNOWMAN);
         Strider strider = spawn(EntityType.STRIDER);
         Vindicator vindicator = spawn(EntityType.VINDICATOR);
         Zoglin zoglin = spawn(EntityType.ZOGLIN);
