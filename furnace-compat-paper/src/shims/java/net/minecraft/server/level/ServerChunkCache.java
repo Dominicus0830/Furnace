@@ -183,6 +183,17 @@ class ServerChunkCache {
     /** Paper: 메모리에 있는 다 만든 청크면 그 청크, 아니면 null(Furnace 는 로드된 청크와 같다). */
     public LevelChunk getChunkAtIfCachedImmediately(int x, int z) { return getChunkNow(x, z); }
 
+    /** Paper(주 스레드용): 로드된 청크, 아니면 null. Furnace 는 아무 스레드에서나 {@link #getChunkNow} 와 같다. */
+    public final LevelChunk getChunkAtIfLoadedMainThread(int x, int z) { return getChunkNow(x, z); }
+
+    public final LevelChunk getChunkAtIfLoadedMainThreadNoCache(int x, int z) { return getChunkNow(x, z); }
+
+    /** Paper: 로드된 청크, 아니면 불러와 기다린다({@link #getChunk} 과 같은 규칙). */
+    public final LevelChunk getChunkAtMainThread(int x, int z) {
+        LevelChunk now = getChunkNow(x, z);
+        return now != null ? now : (LevelChunk) getChunk(x, z, ChunkStatus.FULL, true);
+    }
+
     /** 바닐라 ServerChunkCache#blockChanged: 그 칸을 틱 끝 변경 방송에 넣는다(T-204 — 주인이 아닌 스레드는 주인 작업으로, {@code NmsEffects}). */
     public void blockChanged(net.minecraft.core.BlockPos pos) {
         org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.BLOCK_CHANGED, 0, 0, 0, 0L, "ServerChunkCache#blockChanged");

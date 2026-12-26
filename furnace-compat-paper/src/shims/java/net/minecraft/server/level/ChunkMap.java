@@ -141,6 +141,10 @@ class ChunkMap {
         level.getWorld().setViewDistance(d);
     }
 
+    public void setTickViewDistance(int distance) { level.setTickViewDistance(distance); }
+
+    public void setSendViewDistance(int distance) { level.setSendViewDistance(distance); }
+
     // ------------------------------------------------------------------ 플레이어 자리(서버가 스스로 따라간다)
 
     /**

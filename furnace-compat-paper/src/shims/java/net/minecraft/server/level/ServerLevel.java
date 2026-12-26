@@ -547,6 +547,54 @@ class ServerLevel {
         return null;
     }
 
+    // ------------------------------------------------------------------ 몹 AI 가 묻는 가까운 플레이어(1.20.1 Paper: 그 구역 둘레 40청크 안의 플레이어만 본다)
+
+    private List<ServerPlayer> furnacePlayersAround(double x, double z) {
+        int cx = net.minecraft.util.Mth.floor(x) >> 4, cz = net.minecraft.util.Mth.floor(z) >> 4;
+        List<ServerPlayer> out = players();
+        out.removeIf(p -> Math.max(Math.abs((net.minecraft.util.Mth.floor(p.getX()) >> 4) - cx), Math.abs((net.minecraft.util.Mth.floor(p.getZ()) >> 4) - cz)) > 40);
+        return out;
+    }
+
+    public final ServerPlayer getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+            double centerX, double centerY, double centerZ) {
+        double best = Double.MAX_VALUE;
+        ServerPlayer closest = null;
+        for (ServerPlayer p : furnacePlayersAround(centerX, centerZ)) {
+            double d = furnaceDistanceSqr(p, centerX, centerY, centerZ);
+            if (d < best && condition.test(source, p)) {
+                closest = p;
+                best = d;
+            }
+        }
+        return closest;
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source) {
+        return getNearestPlayer(condition, source, source.getX(), source.getY(), source.getZ());
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, double x, double y, double z) {
+        return getNearestPlayer(condition, null, x, y, z);
+    }
+
+    public List<net.minecraft.world.entity.player.Player> getNearbyPlayers(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+            net.minecraft.world.phys.AABB box) {
+        List<net.minecraft.world.entity.player.Player> out = new ArrayList<>();
+        for (ServerPlayer p : furnacePlayersAround((box.maxX + box.minX) * 0.5, (box.maxZ + box.minZ) * 0.5)) {
+            double x = p.getX(), y = p.getY(), z = p.getZ();
+            if (x >= box.minX && x < box.maxX && y >= box.minY && y < box.maxY && z >= box.minZ && z < box.maxZ && condition.test(source, p)) out.add(p);
+        }
+        return out;
+    }
+
+    /** Paper: 이 월드의 틱 거리·불러오는 거리(시야 + 1)·보내는 거리. {@code World} 의 같은 메서드와 같다(범위 밖이면 예외, -1 은 서버 값 그대로). */
+    public void setTickViewDistance(int distance) { getWorld().setSimulationDistance(distance); }
+
+    public void setLoadViewDistance(int distance) { if (distance != -1) getWorld().setViewDistance(distance - 1); }
+
+    public void setSendViewDistance(int distance) { if (distance != -1) getWorld().setSendViewDistance(distance); }
+
     /**
      * 바닐라·Paper ServerLevel#explode: 레벨 몸통과 같은 폭발에 더해 64칸 안 플레이어에게 폭발 패킷을 보내고, 블록을 건드리지 않는 폭발이면 끝난 뒤 목록을 비운다
      * (취소된 폭발은 둘 다 없음). 서버 폭발이 한다({@link org.domi.furnace.compat.nms.NmsExplosions}).

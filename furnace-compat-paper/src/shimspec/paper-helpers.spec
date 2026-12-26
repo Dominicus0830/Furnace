@@ -91,3 +91,9 @@ ref net.minecraft.advancements.FrameType
   TASK
   CHALLENGE
   GOAL
+# Bukkit 위치로 바꾸기(CraftLocation, 포털·이동 자리)
+ref net.minecraft.core.PositionImpl
+  <init>
+  x()
+  y()
+  z()
