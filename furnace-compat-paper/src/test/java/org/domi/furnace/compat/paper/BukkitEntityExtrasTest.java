@@ -142,6 +142,7 @@ class BukkitEntityExtrasTest {
             pig[0].broadcastSlotBreak(EquipmentSlot.CHEST);
             pig[0].broadcastSlotBreak(EquipmentSlot.OFF_HAND, List.of(p));
             pig[0].playPickupItemAnimation(item[0]);
+            pig[0].playHurtAnimation(0F);
             assertThrows(UnsupportedOperationException.class, () -> pig[0].setHurtDirection(3F));
             assertEquals(0F, pig[0].getHurtDirection());
             return null;
@@ -166,7 +167,7 @@ class BukkitEntityExtrasTest {
         on(() -> {
             p.setHurtDirection(12.5F);
             assertEquals(12.5F, p.getHurtDirection());
-            assertTrue(p.isRiptiding());
+            assertFalse(p.isRiptiding(), "1.20.1 API 에는 급류 돌진을 시작하는 길이 없다");
             assertThrows(IllegalArgumentException.class, () -> p.fireworkBoost(new ItemStack(Material.STICK)));
             var rocket = p.fireworkBoost(new ItemStack(Material.FIREWORK_ROCKET));
             assertNotNull(rocket);

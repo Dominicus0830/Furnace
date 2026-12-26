@@ -10,8 +10,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.tags.TagManager;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.packs.PackType;
@@ -45,9 +47,9 @@ public final class VanillaBlockProbe {
      * 태그가 비어 is(태그) 가 늘 거짓이다. 다른 레지스트리의 태그는 묶지 않는다(블록 태그를 읽는 몸통만 견준다).
      */
     static void bindVanillaBlockTags() {
-        try (MultiPackResourceManager rm = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource()))) {
+        try (MultiPackResourceManager rm = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(new ServerPacksSource().getVanillaPack()))) {
             Map<ResourceLocation, Collection<Holder<Block>>> built =
-                    new TagLoader<Holder<Block>>(id -> BuiltInRegistries.BLOCK.getHolder(id), Registries.tagsDirPath(Registries.BLOCK)).loadAndBuild(rm);
+                    new TagLoader<Holder<Block>>(id -> BuiltInRegistries.BLOCK.getHolder(ResourceKey.create(Registries.BLOCK, id)), TagManager.getTagDir(Registries.BLOCK)).loadAndBuild(rm);
             Map<TagKey<Block>, List<Holder<Block>>> tags = new HashMap<>();
             built.forEach((id, holders) -> tags.put(TagKey.create(Registries.BLOCK, id), List.copyOf(holders)));
             if (tags.isEmpty()) throw new IllegalStateException("no vanilla block tags loaded");

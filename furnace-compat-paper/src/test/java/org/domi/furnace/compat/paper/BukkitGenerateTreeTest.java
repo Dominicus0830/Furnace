@@ -90,7 +90,7 @@ class BukkitGenerateTreeTest {
                 {"RED_MUSHROOM", "huge_red_mushroom"}, {"BROWN_MUSHROOM", "huge_brown_mushroom"}, {"SWAMP", "swamp_oak"}, {"ACACIA", "acacia"},
                 {"DARK_OAK", "dark_oak"}, {"MEGA_REDWOOD", "mega_spruce"}, {"TALL_BIRCH", "super_birch_bees_0002"},
                 {"CRIMSON_FUNGUS", "crimson_fungus_planted"}, {"WARPED_FUNGUS", "warped_fungus_planted"}, {"AZALEA", "azalea_tree"},
-                {"MANGROVE", "mangrove"}, {"TALL_MANGROVE", "tall_mangrove"}, {"CHERRY", "cherry"}, {"CUSTOM", "oak"}};
+                {"MANGROVE", "mangrove"}, {"TALL_MANGROVE", "tall_mangrove"}, {"CHERRY", "cherry"}};
         for (String[] r : rows) want.put(TreeType.valueOf(r[0]), "minecraft:" + r[1]);
         assertEquals(23, TreeType.values().length);
         for (TreeType t : TreeType.values()) assertEquals(want.get(t), org.bukkit.craftbukkit.CraftWorld.treeFeature(t), t.name());

@@ -6,7 +6,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.function.Predicate;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -19,18 +18,18 @@ public final class NmsCommandRegistry {
     private NmsCommandRegistry() {}
 
     /** 이름 끝의 {@code +} 는 빌드 문맥을 받는 register. */
-    private static final String[] COMMON = {"AdvancementCommands", "AttributeCommand+", "ExecuteCommand+", "BossBarCommands+", "ClearInventoryCommands+",
+    private static final String[] COMMON = {"AdvancementCommands", "AttributeCommand+", "ExecuteCommand+", "BossBarCommands", "ClearInventoryCommands+",
             "CloneCommands+", "DamageCommand+", "data.DataCommands", "DataPackCommand", "DebugCommand", "DefaultGameModeCommands", "DifficultyCommand",
             "EffectCommands+", "EmoteCommands", "EnchantCommand+", "ExperienceCommand", "FillCommand+", "FillBiomeCommand+", "ForceLoadCommand",
             "FunctionCommand", "GameModeCommand", "GameRuleCommand", "GiveCommand+", "HelpCommand", "ItemCommands+", "KickCommand", "KillCommand",
-            "ListPlayersCommand", "LocateCommand+", "LootCommand+", "MsgCommand", "ParticleCommand+", "PlaceCommand", "PlaySoundCommand", "RandomCommand",
-            "ReloadCommand", "RecipeCommand", "ReturnCommand", "RideCommand", "SayCommand", "ScheduleCommand", "ScoreboardCommand+", "SeedCommand",
+            "ListPlayersCommand", "LocateCommand+", "LootCommand+", "MsgCommand", "ParticleCommand+", "PlaceCommand", "PlaySoundCommand",
+            "ReloadCommand", "RecipeCommand", "ReturnCommand", "RideCommand", "SayCommand", "ScheduleCommand", "ScoreboardCommand", "SeedCommand",
             "SetBlockCommand+", "SetSpawnCommand", "SetWorldSpawnCommand", "SpectateCommand", "SpreadPlayersCommand", "StopSoundCommand",
-            "SummonCommand+", "TagCommand", "TeamCommand+", "TeamMsgCommand", "TeleportCommand", "TellRawCommand+", "TickCommand", "TimeCommand",
-            "TitleCommand+", "TriggerCommand", "WeatherCommand", "WorldBorderCommand"};
+            "SummonCommand+", "TagCommand", "TeamCommand", "TeamMsgCommand", "TeleportCommand", "TellRawCommand", "TimeCommand",
+            "TitleCommand", "TriggerCommand", "WeatherCommand", "WorldBorderCommand"};
     private static final String[] DEDICATED = {"BanIpCommands", "BanListCommands", "BanPlayerCommands", "DeOpCommands", "OpCommand", "PardonCommand",
             "PardonIpCommand", "PerfCommand", "SaveAllCommand", "SaveOffCommand", "SaveOnCommand", "SetPlayerIdleTimeoutCommand", "StopCommand",
-            "TransferCommand", "WhitelistCommand"};
+            "WhitelistCommand"};
 
     public static CommandDispatcher<CommandSourceStack> build(boolean seedNeedsPermission, boolean dedicated, boolean integrated, CommandBuildContext context) {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
@@ -64,28 +63,31 @@ public final class NmsCommandRegistry {
         }
     }
 
-    /** Paper 생성자 뒷부분: 조건 없는 뿌리에 {@code minecraft.command.<이름>} 권한 조건, 넘겨주는 뿌리의 {@code minecraft:} 별칭, 서버 실행. */
+    /** Paper 생성자 뒷부분: 조건 없는 뿌리에 {@code minecraft.command.<이름>} 권한 조건(출처가 NULL 이면 통과), 서버 실행. */
     private static void finish(CommandDispatcher<CommandSourceStack> dispatcher) {
         // Brigadier 의 조건 없는 노드는 모두 같은 람다 객체를 든다
         Predicate<CommandSourceStack> unrestricted = LiteralArgumentBuilder.<CommandSourceStack>literal("furnace").getRequirement();
         Field requirement = field(CommandNode.class, "requirement");
+        Object nullSource = nullSource();
         for (CommandNode<CommandSourceStack> node : dispatcher.getRoot().getChildren()) {
             if (node.getRequirement() == unrestricted) {
-                Predicate<CommandSourceStack> permitted = stack -> stack.getBukkitSender().hasPermission(org.bukkit.craftbukkit.command.VanillaCommandWrapper.getPermission(node));
+                Predicate<CommandSourceStack> permitted = stack -> stack.furnaceSourceOverride() == nullSource || stack.getBukkitSender().hasPermission(org.bukkit.craftbukkit.command.VanillaCommandWrapper.getPermission(node));
                 set(requirement, node, permitted);
-            }
-        }
-        for (CommandNode<CommandSourceStack> node : new ArrayList<>(dispatcher.getRoot().getChildren())) {
-            CommandNode<CommandSourceStack> target = node.getRedirect();
-            if (target != null) {
-                dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("minecraft:" + node.getName())
-                        .executes(node.getCommand()).requires(node.getRequirement()).redirect(target.getRedirect() == null ? target : target.getRedirect()));
             }
         }
         var server = net.minecraft.server.MinecraftServer.getServer().getCommands().getDispatcher().getRoot();
         Field command = field(CommandNode.class, "command");
         for (CommandNode<CommandSourceStack> node : dispatcher.getRoot().getChildren()) {
             if (server.getChild(node.getName()) != null) routeToServer(command, node, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+        }
+    }
+
+    /** {@code CommandSource.NULL}(전체 껍데기에만 있는 상수). */
+    private static Object nullSource() {
+        try {
+            return field(net.minecraft.commands.CommandSource.class, "NULL").get(null);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("CommandSource.NULL", e);
         }
     }
 

@@ -264,28 +264,20 @@ public final class ShimMobOwnGoalsProbe {
         check(out, "read food", 12, on(food::getFoodLevel));
         check(out, "regen rate", 10, on(() -> get(food, "FoodData$saturatedRegenRate")));
         var bread = new ItemStack(Items.BREAD);
-        on(() -> { call(food, "eat", bread, foodOf(bread)); return null; });
+        on(() -> { call(food, "eat", bread.getItem(), bread); return null; });
         check(out, "ate bread", 17, on(food::getFoodLevel));
         on(() -> { call(food, "tick", sp); return null; });
         check(out, "last food level", 17, on(() -> call(food, "getLastFoodLevel")));
     }
 
-    private static Object foodOf(ItemStack stack) {
-        try {
-            return call(stack, "get", Class.forName("net.minecraft.core.component.DataComponents").getField("FOOD").get(null));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     private static void sections(List<String> out, ServerPlayer sp) {
         var cow = spawn(EntityType.COW, 20.5, 0.5);
-        check(out, "section x", at.x() + 20 >> 4, on(() -> call(cow, "moonrise$getSectionX")));
-        check(out, "section y", at.y() >> 4, on(() -> call(cow, "moonrise$getSectionY")));
-        Object tracked = on(() -> call(cow, "moonrise$getTrackedEntity"));
+        check(out, "section x", at.x() + 20 >> 4, on(() -> get(cow, "Entity$sectionX")));
+        check(out, "section y", at.y() >> 4, on(() -> get(cow, "Entity$sectionY")));
+        Object tracked = on(() -> get(cow, "Entity$tracker"));
         check(out, "tracked entity", true, tracked != null && tracked.equals(on(() -> level.getChunkSource().chunkMap.entityMap.get(cow.getId()))));
         var loose = make(EntityType.COW, 0, 0);
-        check(out, "loose tracked entity", null, call(loose, "moonrise$getTrackedEntity"));
+        check(out, "loose tracked entity", null, get(loose, "Entity$tracker"));
         var arrow = spawn(EntityType.ARROW, 0.5, 12.5);
         check(out, "arrow state in the air", null, on(() -> get(arrow, "AbstractArrow$lastState")));
         on(() -> { set(arrow, "AbstractArrow$lastState", net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()); return null; });

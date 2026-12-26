@@ -132,4 +132,31 @@ class PassengerPortalTest {
         assertFalse(pig.isRemoved());
         assertNull(pig.vehicle());
     }
+
+    /** Paper: 차원문을 지나는 몹은 떠난 자리에 끈을 떨구고, 새 몹은 묶여 있지 않다. */
+    @Test
+    void leashDropsWhereTheMobLeft() {
+        for (boolean server : new boolean[] {false, true}) {
+            var l = overAndEnd();
+            var over = l[0];
+            var end = l[1];
+            if (server) over.travel = new SyncTravel(over, end);
+            var cow = new Cow(over, over.nextEntityId());
+            cow.moveTo(2.5, -59.8, 2.5, 0, 0);
+            over.addFreshEntity(cow);
+            var knot = new LeashFenceKnotEntity(over, over.nextEntityId(), new Pos(4, -60, 4));
+            over.addFreshEntity(knot);
+            cow.setLeashedTo(knot, true);
+            over.tickEntities(4);
+            assertTrue(cow.isRemoved());
+            var arrived = only(end, Cow.class);
+            assertNotNull(arrived);
+            assertFalse(arrived.isLeashed());
+            assertFalse(arrived.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()).contains("Leash"));
+            var here = only(over, ItemEntity.class);   // 차원문 칸에 떨어져 끈도 따라 건너가기도 한다 — 어느 쪽이든 하나뿐
+            var there = only(end, ItemEntity.class);
+            assertTrue(here == null ^ there == null);
+            assertEquals("minecraft:lead", org.domi.furnace.server.item.ItemTools.itemName((here != null ? here : there).getItem()));
+        }
+    }
 }

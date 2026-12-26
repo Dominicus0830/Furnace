@@ -58,7 +58,7 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
         NbtCompound all = be.furnaceDetachedSave();
         String nbtKey = switch (op.key()) {
             case "command" -> "Command";
-            case "customName" -> "CustomName";
+            case "name" -> "CustomName";
             case "lastOutput" -> "LastOutput";
             case "successCount" -> "SuccessCount";
             case "trackOutput" -> "TrackOutput";
@@ -69,7 +69,10 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
         if (!op.write()) {
             switch (op.key()) {
                 case "command": return all.contains(nbtKey) ? all.getString(nbtKey) : "";
-                case "customName", "lastOutput": return readText(all, nbtKey);
+                case "name":
+                    var name = readText(all, nbtKey);
+                    return name == null ? NmsCommandBlockState.DEFAULT_NAME : name;
+                case "lastOutput": return readText(all, nbtKey);
                 case "successCount": return all.contains(nbtKey) ? all.getInt(nbtKey) : 0;
                 case "trackOutput", "updateLastExecution": return all.contains(nbtKey) ? all.getBoolean(nbtKey) : Boolean.TRUE;
                 default: return all.contains(nbtKey) ? all.getLong(nbtKey) : -1L;   // lastExecution
@@ -78,7 +81,7 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
         Object v = op.value();
         switch (op.key()) {
             case "command" -> all.putString(nbtKey, (String) v);
-            case "customName", "lastOutput" -> {
+            case "name", "lastOutput" -> {
                 if (v == null) all.remove(nbtKey);
                 else all.putString(nbtKey, JsonTextSerializer.json().serialize((org.domi.furnace.api.text.Text) v));
             }

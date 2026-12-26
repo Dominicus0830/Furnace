@@ -25,8 +25,6 @@ class DedicatedSettingsShellTest {
             areNpcsEnabled=false
             hidesOnlinePlayers=true
             repliesToStatus=false
-            logIPs=false
-            acceptsTransfers=true
             shouldRconBroadcast=false
             isEpollEnabled=false
             isHardcore=true

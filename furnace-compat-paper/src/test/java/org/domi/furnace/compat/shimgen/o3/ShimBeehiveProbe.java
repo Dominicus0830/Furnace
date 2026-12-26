@@ -75,9 +75,10 @@ public final class ShimBeehiveProbe {
         Object be = level.getBlockEntity(pos);
         check(out, "empty", true, call(be, "isEmpty"));
 
-        // Paper storeBee: new BeeData 를 목록에 넣는다 — 서버 벌집에 벌이 생긴다
-        Class<?> occ = Class.forName("net.minecraft.world.level.block.entity.BeehiveBlockEntity$Occupant");
-        call(be, "storeBee", call(occ, "create", 100));
+        // Paper 1.20.1 storeBee(태그, 지난 틱, 꿀 있음): new BeeData 를 목록에 넣는다 — 서버 벌집에 벌이 생긴다
+        net.minecraft.nbt.CompoundTag beeTag = new net.minecraft.nbt.CompoundTag();
+        beeTag.putString("id", "minecraft:bee");
+        call(be, "storeBee", beeTag, 100, false);
         check(out, "occupant count", 1, call(be, "getOccupantCount"));
         check(out, "bukkit entity count", 1, ((Beehive) b.getState()).getEntityCount());
 
@@ -86,13 +87,13 @@ public final class ShimBeehiveProbe {
         check(out, "same list view", true, stored == call(nms, "stored", be));
         Object bee = stored.get(0);
         check(out, "same bee object", true, bee == stored.get(0));
-        check(out, "ticks in hive", 100, call(call(bee, "toOccupant"), "ticksInHive"));
-        check(out, "no nectar", false, call(bee, "hasNectar"));
-        // BeeData.tick 은 서버 벌의 칸을 센다(나가기 칸은 Paper 처럼 ticksInHive 에서 시작)
-        call(bee, "tick");
-        check(out, "ticked", 101, call(call(bee, "toOccupant"), "ticksInHive"));
-        List<Object> bees = (List<Object>) call(be, "getBees");
-        check(out, "getBees ticks", 101, call(bees.get(0), "ticksInHive"));
+        // 1.20.1 BeeData 는 칸만 있는 클래스 — Paper writeBees 몸통이 서버 벌의 칸을 읽는다
+        check(out, "ticks in hive", 100, hiveBee(be).getInt("TicksInHive"));
+        check(out, "no nectar", 600, hiveBee(be).getInt("MinOccupationTicks"));
+        check(out, "entity id", "minecraft:bee", hiveBee(be).getCompound("EntityData").getString("id"));
+        // Paper tickOccupants 가 서버 벌의 틱 칸을 센다
+        call(be.getClass(), "tickOccupants", level, pos, level.getBlockState(pos), stored, null);
+        check(out, "ticked", 101, hiveBee(be).getInt("TicksInHive"));
 
         // 최대 벌 수: Bukkit 이 바꾼 서버 값으로 isFull
         check(out, "not full", false, call(be, "isFull"));
@@ -108,19 +109,24 @@ public final class ShimBeehiveProbe {
         check(out, "bukkit flower", new org.bukkit.Location(w, 5, 64, 6), ((Beehive) b.getState()).getFlower());
 
         // 저장: Paper saveAdditional 이 서버 벌·최대 수를 쓴다
-        net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
-        check(out, "saved bees", 1, saved.getList("bees", 10).size());
+        net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata");
+        check(out, "saved bees", 1, saved.getList("Bees", 10).size());
         check(out, "saved max", 1, saved.getInt("Bukkit.MaxEntities"));
 
-        // 목록 지우기, stored = 새 목록 대입(Paper loadAdditional 의 첫 줄 — 그 몸통은 BlockEntity.loadAdditional 뿌리로 아직 던진다)
+        // 목록 지우기, stored = 새 목록 대입
         Object kept = stored.get(0);
         stored.remove(0);
         check(out, "removed", 0, ((Beehive) b.getState()).getEntityCount());
         call(nms, "stored", be, new ArrayList<>(List.of(kept)));
         check(out, "assigned back", 1, ((Beehive) b.getState()).getEntityCount());
         check(out, "kept bee object", true, stored.get(0) == kept);
-        check(out, "kept ticks", 101, call(call(kept, "toOccupant"), "ticksInHive"));
+        check(out, "kept ticks", 101, hiveBee(be).getInt("TicksInHive"));
         call(nms, "stored", be, new ArrayList<>());
         check(out, "assigned empty", 0, call(be, "getOccupantCount"));
+    }
+
+    /** Paper writeBees 의 첫 벌. */
+    static net.minecraft.nbt.CompoundTag hiveBee(Object be) throws Exception {
+        return ((net.minecraft.nbt.ListTag) call(be, "writeBees")).getCompound(0);
     }
 }

@@ -51,6 +51,13 @@ class net.minecraft.server.MinecraftServer
   enforceWhitelist:Z => org.domi.furnace.compat.nms.NmsServerState.enforceWhitelist port write
   serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
   nextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime pure
+  # 틱을 기다리는 동안 다음 틱까지 남은 때를 정하는 칸(1.20.1 getAverageTickTime·haveTime, 2026-12-26). forceTicks 는 Furnace 틱이 남은 때를 보고 멈추지 않아 받아 두기만 한다
+  averageTickTime:F => org.domi.furnace.compat.nms.NmsServerState.averageTickTime pure
+  delayedTasksMaxNextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime pure
+  mayHaveDelayedTasks:Z => org.domi.furnace.compat.nms.NmsServerState.mayHaveDelayedTasks pure
+  forceTicks:Z => org.domi.furnace.compat.nms.NmsServerState.forceTicks port write
+  frameTimer:Lnet/minecraft/util/FrameTimer; => org.domi.furnace.compat.nms.NmsServerState.frameTimer pure
+  chatExecutor:Ljava/util/concurrent/ExecutorService; => org.domi.furnace.compat.nms.NmsServerState.chatExecutor pure
   lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
   # 플러그인 수요(2026-12-22): 데이터 픽서는 DataFixers.getDataFixer 와 같은 객체, recentTps 는 1·5·15분 TPS 를 담는 늘 같은 배열
   fixerUpper:Lcom/mojang/datafixers/DataFixer; => org.domi.furnace.compat.nms.NmsServerState.fixerUpper pure
@@ -62,6 +69,9 @@ class net.minecraft.server.MinecraftServer
   resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
   # 불러온 월드 표·양조 목록(2026-12-23): 표에 바닐라 addLevel 처럼 이미 있는 월드를 다시 넣는 것만 받는다. 양조 목록은 서버 양조와 이어진 객체 하나(NmsPotionBrewing)
   levels:Ljava/util/Map; => org.domi.furnace.compat.nms.NmsServerState.levels port write
+ref net.minecraft.util.FrameTimer
+  <init>()V
+  logFrameDuration
 class net.minecraft.server.TickTask
 class net.minecraft.server.PlayerAdvancements
 class net.minecraft.server.dedicated.DedicatedPlayerList

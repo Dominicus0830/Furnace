@@ -7,7 +7,7 @@ import org.domi.furnace.api.text.Text;
 
 /**
  * 명령 블록 {@code BaseCommandBlock} 보기({@link NmsLinkedCommandBlock}·{@link NmsLinkedCartCommandBlock})의 필드 칸(2026-12-21). 바닐라 필드 일곱 개
- * ({@code command}·{@code customName}·{@code lastOutput}·{@code successCount}·{@code trackOutput}·{@code updateLastExecution}·{@code lastExecution})를
+ * ({@code command}·{@code name}·{@code lastOutput}·{@code successCount}·{@code trackOutput}·{@code updateLastExecution}·{@code lastExecution})를
  * 읽고 쓰는 길은 하나다 — 월드에 있는 쪽은 서버 BaseCommandBlock({@link OnCommandBlock}, 그 칸 주인 스레드 규칙은 호스트가 지킨다), 월드 밖 수레는 이 객체가 값을
  * 들고(처음은 바닐라 기본값) 쓴 값을 수레에 기록해 넣을 때 서버가 재생한다. 글(이름·마지막 출력)은 서버 글과 NMS {@code Component} 사이를 오간다.
  */
@@ -29,22 +29,26 @@ final class NmsCommandBlockState {
 
     NmsCommandBlockState(Host host) { this.host = host; }
 
-    /** 바닐라 {@code BaseCommandBlock} 필드 초기값(Paper 1.21.1). 글 칸의 null 은 map 에 못 넣어 따로 센다. */
+    /** 바닐라 {@code BaseCommandBlock} 필드 초기값. 마지막 출력의 null 은 map 에 못 넣어 따로 센다. */
     private static Object initial(String field) {
         return switch (field) {
             case "command" -> "";
             case "successCount" -> 0;
             case "trackOutput", "updateLastExecution" -> Boolean.TRUE;
             case "lastExecution" -> -1L;
+            case "name" -> DEFAULT_NAME;
             default -> null;
         };
     }
+
+    /** 바닐라 {@code DEFAULT_NAME}. */
+    static final Text DEFAULT_NAME = Text.text("@");
 
     private static String field(String key) {
         if (!key.startsWith(KEY)) throw new UnsupportedNmsCall(key, "no such command block field");
         String f = key.substring(KEY.length());
         switch (f) {
-            case "command", "customName", "lastOutput", "successCount", "trackOutput", "updateLastExecution", "lastExecution" -> { return f; }
+            case "command", "name", "lastOutput", "successCount", "trackOutput", "updateLastExecution", "lastExecution" -> { return f; }
             default -> throw new UnsupportedNmsCall(key, "no such command block field");
         }
     }
@@ -79,10 +83,10 @@ final class NmsCommandBlockState {
     }
 
     private static Object toNms(String field, Object v) {
-        return (field.equals("customName") || field.equals("lastOutput")) && v instanceof Text t ? Component.fromFurnace(t) : v;
+        return (field.equals("name") || field.equals("lastOutput")) && v instanceof Text t ? Component.fromFurnace(t) : v;
     }
 
     private static Object toServer(String field, Object v) {
-        return (field.equals("customName") || field.equals("lastOutput")) && v instanceof Component c ? Component.furnace(c) : v;
+        return (field.equals("name") || field.equals("lastOutput")) && v instanceof Component c ? Component.furnace(c) : v;
     }
 }

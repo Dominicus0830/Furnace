@@ -39,14 +39,14 @@ public final class ElytraFlight {
         return false;
     }
 
-    /** startFallFlying: 공유 플래그 7. 서버 deltaMovement 는 마지막 이동 패킷 변위로 시작한다(차이: 바닐라는 서버가 굴리던 값). */
+    /** startFallFlying: 공유 플래그 7. 서버가 굴리던 속도에서 이어 간다. */
     public static void startFallFlying(Player p) {
         if (!toggleGlide(p, true)) {   // Paper Player.startFallFlying: 취소하면 켰다가 바로 꺼 클라이언트에 깃발을 다시 보낸다
             p.forceSharedFlagsResend();
             return;
         }
         if (!p.isFallFlying()) {
-            double[] m = p.knownMovement();
+            double[] m = p.motion().velocity();
             p.flyVx = m[0];
             p.flyVy = m[1];
             p.flyVz = m[2];
@@ -80,10 +80,6 @@ public final class ElytraFlight {
      */
     public static void tick(Player p, ChunkLevel level) {
         updateFallFlying(p, level);
-        if (p.isFallFlying() && p.wasTouchingWater) {   // 물 분기가 겉날개 분기를 가린다 — 물 이동은 서버가 굴리지 않아 이동 패킷 변위로 이어 간다(용암 분기는 아직 없다)
-            double[] m = p.knownMovement();
-            p.flyVx = m[0]; p.flyVy = m[1]; p.flyVz = m[2];
-        }
         // 겉날개 travel 은 같은 틱 뒤의 PlayerMotion.tick 이 한다(아래 fallFlyTicks 는 그 앞 값 — 땅에 닿아 풀리면 motion 이 0 으로)
         // Player.travel 의 창조 비행 갈래(겉날개 travel 뒤 플래그 7 을 끈다)는 PlayerMotion.elytraBody 가 travel 에 이어서 한다
         p.fallFlyTicks = p.isFallFlying() ? p.fallFlyTicks + 1 : 0;

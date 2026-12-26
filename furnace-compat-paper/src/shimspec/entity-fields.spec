@@ -674,6 +674,7 @@ class net.minecraft.world.entity.monster.Evoker  owner=org.domi.furnace.compat.n
 # 거래 상인의 거래 중인 플레이어(AbstractVillager.tradingPlayer — 서버 거래 창의 상대, 2026-12-17)
 class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tradingPlayer => org.domi.furnace.compat.nms.NmsEntityFields.tradingPlayer read=owner write
+  getCraftMerchant -> @hand read=any
   inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner
   offers => org.domi.furnace.compat.nms.NmsEntityFields.offers read=owner write
 # 몹 칸 보기의 상위(껍데기 SimpleContainer 의 Paper 몸통을 쓰고 공개 메서드만 서버 칸에 묶는다)

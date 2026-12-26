@@ -392,6 +392,28 @@ class RidingTest {
         assertNull(passengersPacket(sent, 912), "빈 목록은 틱 끝에 region 이 모두에게 보낸다");
     }
 
+    /** LivingEntity.sendEffectToPassengers: 몹의 효과는 탄 사람에게만 간다 — 탈 때·걸릴 때·지워질 때·내릴 때. */
+    @Test
+    void mobEffectsGoOnlyToItsPassengers() {
+        var level = new BlockPlacementTest.TestLevel();
+        var ch = new ConcurrentEmbeddedChannel();
+        Player rider = player(level, 913, ch);
+        rider.teleporter(t -> {});
+        var cow = new Cow(level, 914);
+        cow.setPos(0.5, -60, 0.5);
+        level.addFreshEntity(cow);
+        cow.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SPEED, 200, 1));
+        assertEquals(0, count(drain(ch), org.domi.furnace.server.net.protocol.play.UpdateMobEffect.ID, 914), "타지 않은 사람은 모른다");
+        assertTrue(rider.startRiding(cow, true));
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.UpdateMobEffect.ID, 914));
+        cow.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.STRENGTH, 200, 0));
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.UpdateMobEffect.ID, 914));
+        cow.removeEffect(org.domi.furnace.server.effect.MobEffect.STRENGTH);
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.RemoveMobEffect.ID, 914));
+        rider.stopRiding();
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.RemoveMobEffect.ID, 914), "남은 신속");
+    }
+
     private static int count(List<ByteBuf> packets, int id, int entity) {
         int n = 0;
         for (ByteBuf b : packets) {

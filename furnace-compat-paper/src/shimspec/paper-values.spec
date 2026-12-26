@@ -12,9 +12,8 @@ ref net.minecraft.network.protocol.status.ServerStatus$Favicon
 ref net.minecraft.network.protocol.status.ServerStatus
 ref net.minecraft.server.network.TextFilterClient
   close
-ref net.minecraft.world.item.alchemy.PotionBrewing
-  addPotionMix
-  removePotionMix
+# 양조(1.20.1 은 정적 목록): 판정은 서버 양조 목록, 플러그인이 더한 것은 서버와 이어진 CUSTOM_MIXES(NmsPotionBrewing) — 손 조각
+class net.minecraft.world.item.alchemy.PotionBrewing
 ref net.minecraft.stats.RecipeBookSettings
   <init>()V
   isOpen(Lnet/minecraft/world/inventory/RecipeBookType;)Z

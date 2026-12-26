@@ -2972,8 +2972,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 b.setCommand((String) v);
                 b.setSuccessCount(count);
             }
-            case "customName" -> {
-                if (!op.write()) return b.customName();
+            case "name" -> {
+                if (!op.write()) return b.name();
                 b.setCustomName((org.domi.furnace.api.text.Text) v);
             }
             case "lastOutput" -> {
@@ -4546,6 +4546,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                              java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) {
         org.domi.furnace.server.item.PotionBrewing.addCustomMix(key, ApiConvert.item(result), s -> input.test(apiItem(s)), s -> ingredient.test(apiItem(s)));
+    }
+
+    @Override
+    public boolean brewingIngredient(org.domi.furnace.api.item.ItemStack ingredient) {
+        return org.domi.furnace.server.item.PotionBrewing.isIngredient(ApiConvert.item(ingredient));
+    }
+
+    @Override
+    public boolean hasPotionMix(org.domi.furnace.api.item.ItemStack bottle, org.domi.furnace.api.item.ItemStack ingredient) {
+        return org.domi.furnace.server.item.PotionBrewing.hasMix(ApiConvert.item(bottle), ApiConvert.item(ingredient));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack brew(org.domi.furnace.api.item.ItemStack ingredient, org.domi.furnace.api.item.ItemStack bottle) {
+        var from = ApiConvert.item(bottle);
+        var to = org.domi.furnace.server.item.PotionBrewing.mix(ApiConvert.item(ingredient), from);
+        return to == from ? null : apiItem(to);
     }
 
     @Override

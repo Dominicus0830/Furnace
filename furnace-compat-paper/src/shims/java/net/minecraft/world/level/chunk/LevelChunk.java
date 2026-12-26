@@ -187,6 +187,19 @@ class LevelChunk {
         return net.minecraft.server.level.FullChunkStatus.furnaceOf(s);
     }
 
+    private volatile boolean furnacePostProcessed;
+
+    /**
+     * Paper {@code isPostProcessingDone} 필드(명세 {@code =>} 줄): 생성 뒤 마무리(미룬 모양 맞추기)가 끝났는가. 서버의 청크는 틱 단계에 오르기 전에 서버가 끝내고,
+     * Paper 처럼 한 번 참이 되면 단계가 내려가도 참이다.
+     */
+    public boolean furnacePostProcessingDone() {
+        if (!furnacePostProcessed && !furnaceLoose() && furnaceFixedView == null && getFullStatus().isOrAfter(net.minecraft.server.level.FullChunkStatus.BLOCK_TICKING)) furnacePostProcessed = true;
+        return furnacePostProcessed;
+    }
+
+    public void furnacePostProcessingDone(boolean done) { furnacePostProcessed = done; }
+
     // ------------------------------------------------------------------ 블록 엔티티(N2b-6 읽기, T-198 쓰기)
 
     /** 바닐라 LevelChunk.EntityCreationType: IMMEDIATE 는 없으면 만들고, QUEUED·CHECK 는 있는 것만(1.21.1 서버에서 둘은 같다). */

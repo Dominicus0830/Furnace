@@ -25,6 +25,11 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   tags => org.domi.furnace.compat.nms.NmsEntityTags.tags read=owner
   persist => org.domi.furnace.compat.nms.NmsEntityFields.entityPersist read=owner write
   activatedTick => org.domi.furnace.compat.nms.NmsEntityFields.entityActivatedTick read=owner write
+  isTemporarilyActive:Z => org.domi.furnace.compat.nms.NmsEntityFields.entityTemporarilyActive read=owner write
+  # Spigot 활성 범위·보이는 거리의 종류(1.20.1 은 org.spigotmc 의 열거형, 2026-12-26)
+  activationType => org.spigotmc.ActivationRange.initializeEntityActivationType read=any
+  defaultActivationState:Z => org.domi.furnace.compat.nms.NmsEntityFields.entityDefaultActivationState read=any
+  trackingRangeType:Lorg/spigotmc/TrackingRange$TrackingRangeType; => org.spigotmc.TrackingRange.getTrackingRangeType read=any
   # moonrise 추적기·청크 칸(2026-12-22): 추적기는 ChunkMap.entityMap 의 것, 칸은 지금 자리에서 센다. 쓰기는 서버 몫이라 잇지 않는다
   tracker => org.domi.furnace.compat.nms.NmsEntitySections.trackedEntity read=owner
   sectionX:I => org.domi.furnace.compat.nms.NmsEntitySections.sectionX read=owner
