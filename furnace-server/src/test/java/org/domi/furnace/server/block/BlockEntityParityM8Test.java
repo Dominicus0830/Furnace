@@ -156,7 +156,7 @@ class BlockEntityParityM8Test {
         assertEquals(8, level.resolved.size(), "읽은 앞면 4줄 × (걸러지지 않은 것, 걸러진 것)");
         assertEquals("{\"color\":\"red\",\"selector\":\"@p\"}", level.resolved.get(0));
         assertEquals(level.resolved.get(0), level.resolved.get(1), "줄마다 원문 → 걸러진 것 순서");
-        assertEquals("\"a\"", level.resolved.get(2));
+        assertEquals("{\"text\":\"a\"}", level.resolved.get(2));
         assertEquals("풀림:@p", sign.frontText().message(0, false).getString());
         assertEquals(NamedTextColor.RED, sign.frontText().message(0, false).style().color(), "스타일은 원래 줄의 것");
         assertEquals("풀림:@p", sign.frontText().message(0, true).getString());
@@ -212,7 +212,7 @@ class BlockEntityParityM8Test {
         assertFalse(s.hasGlowingText());
         NbtCompound out = s.save();
         assertEquals("black", out.getString("color"), "기본값도 늘 쓴다(fieldOf)");
-        assertEquals("\"x\"", out.getList("messages").get(0));
+        assertEquals("{\"text\":\"x\"}", out.getList("messages").get(0));
     }
 
     // ------------------------------------------------------------------ 벌집

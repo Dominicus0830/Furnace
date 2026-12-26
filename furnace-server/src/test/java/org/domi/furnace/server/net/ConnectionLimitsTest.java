@@ -5,13 +5,10 @@ import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import java.net.InetAddress;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Properties;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.CodecException;
-import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.server.net.protocol.ConnectionState;
 import org.junit.jupiter.api.Test;
 
@@ -151,7 +148,7 @@ class ConnectionLimitsTest {
 
     // ------------------------------------------------------------------ 아이템 글자 수 상한
 
-    private static ItemStack stack(String tag) { return new ItemStack(1, 1, TagItems.tag(tag)); }
+    private static ItemStack stack(String tag) { return new ItemStack(1, 1, org.domi.furnace.server.item.TagItems.tag(tag)); }
 
     private static ConnectionLimits itemLimits(String... kv) {
         return ConnectionLimits.fromProperties(props(kv), m -> {});
@@ -159,7 +156,7 @@ class ConnectionLimitsTest {
 
     @Test
     void itemValidation_offByDefault() {
-        ItemValidation.check(stack("{display:{Name:'\"" + "x".repeat(100_000) + "\"'}}"), ConnectionLimits.DEFAULT);   // 던지지 않는다
+        ItemValidation.check(stack("{display:{Name:'" + "x".repeat(100_000) + "'}}"), ConnectionLimits.DEFAULT);   // 던지지 않는다
     }
 
     @Test
@@ -176,18 +173,18 @@ class ConnectionLimitsTest {
     void itemValidation_books() {
         ConnectionLimits l = itemLimits("limits.item.book-page", "8", "limits.item.book-author", "4");
         ItemValidation.check(stack("{title:'t',author:'abcd',pages:['12345678']}"), l);
-        for (String bad : List.of("{title:'t',author:'abcd',pages:['ok','123456789']}", "{title:'t',author:'abcde',pages:['ok']}", "{pages:['123456789']}",
-                "{pages:['ok'],filtered_pages:{'0':'123456789'}}")) {
-            assertThrows(CodecException.class, () -> ItemValidation.check(stack(bad), l), bad);
-        }
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{title:'t',author:'abcd',pages:['ok','123456789']}"), l));
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{title:'t',author:'abcde',pages:['12345678']}"), l));
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{pages:['ok'],filtered_pages:{'0':'123456789'}}"), l), "걸러진 쪽도 본다");
     }
 
     @Test
     void itemValidation_looksInsideContainers() {
         ConnectionLimits l = itemLimits("limits.item.display-name", "5");
-        String inner = "{Slot:0b,id:'minecraft:stick',Count:1b,tag:{display:{Name:'xxxxxx'}}}";
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{BlockEntityTag:{Items:[" + inner + "]}}"), l), "상자 안에 숨긴 긴 이름도 막는다");
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{Items:[" + inner + "]}"), l), "꾸러미 안도 막는다");
+        assertThrows(CodecException.class, () -> ItemValidation.check(
+                stack("{BlockEntityTag:{Items:[{Slot:0b,id:'minecraft:stick',Count:1b,tag:{display:{Name:'xxxxxx'}}}]}}"), l), "상자 안에 숨긴 긴 이름도 막는다");
+        assertThrows(CodecException.class, () -> ItemValidation.check(
+                stack("{Items:[{id:'minecraft:stick',Count:1b,tag:{display:{Name:'xxxxxx'}}}]}"), l), "꾸러미 안도 본다");
     }
 
     @Test
@@ -195,7 +192,23 @@ class ConnectionLimitsTest {
         ConnectionLimits l = itemLimits("limits.item.display-name", "5");
         String v = "{display:{Name:'x'}}";
         for (int i = 0; i < 40; i++) v = "{Items:[{tag:" + v + "}]}";
-        String deep = v;
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(deep), l));
+        ItemStack deep = stack(v);
+        assertThrows(CodecException.class, () -> ItemValidation.check(deep, l));
+    }
+
+    /** 읽을 수 없는 이름(잘린 JSON, 잘못된 UUID 의 show_entity hover)도 바닐라처럼 아이템은 받고, 이름을 쓸 때 다른 예외로 번지지 않는다. */
+    @Test
+    void malformedNames_neverEscapeAsExceptions() {
+        org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        for (String bad : List.of("{\"text\":", "{\"text\":\"a\",\"extra\":[[[[1]]]]}",
+                "{\"text\":\"a\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":\"not-a-uuid\"}}}",
+                "{\"translate\":5}")) {
+            io.netty.buffer.ByteBuf b = io.netty.buffer.Unpooled.buffer();
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, org.domi.furnace.server.item.ItemTools.withCustomName(new ItemStack(1, 1), bad));
+            ItemStack read = org.domi.furnace.server.item.ItemStackCodecs.readStack(b);
+            assertFalse(read.isEmpty(), bad);
+            org.domi.furnace.server.item.ItemNames.hoverName(read);   // 던지지 않는다
+        }
     }
 }

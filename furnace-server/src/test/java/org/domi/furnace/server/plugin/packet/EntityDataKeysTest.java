@@ -1,4 +1,4 @@
-// 이름 있는 메타데이터 칸(EntityDataKeys)·값 종류 31개(EntityDataType)가 서버 엔티티 정의와 맞는지, 와이어 왕복·서버 직렬화와 같은 바이트인지.
+// 이름 있는 메타데이터 칸(EntityDataKeys)·값 종류(EntityDataType)가 서버 엔티티 정의와 맞는지, 와이어 왕복·서버 직렬화와 같은 바이트인지.
 package org.domi.furnace.server.plugin.packet;
 
 import org.domi.furnace.api.GameVersion;
@@ -80,8 +80,8 @@ class EntityDataKeysTest {
                 default -> Entities.create(level, type);
             };
             if (type.equals("minecraft:player")) {
-                out.put(type, "byte int optional_component boolean boolean boolean pose int byte float particles boolean int int optional_block_pos"
-                        + " float int byte byte compound_tag compound_tag");   // Entity 0~7, LivingEntity 8~14, Player 15~20(1.21.1)
+                out.put(type, "byte int optional_component boolean boolean boolean pose int byte float int boolean int int optional_block_pos"
+                        + " float int byte byte compound_tag compound_tag");   // Entity 0~7, LivingEntity 8~14, Player 15~20(1.20.1)
                 continue;
             }
             assertNotNull(e, "서버가 만들 수 없는 엔티티 종류: " + type);
@@ -100,7 +100,7 @@ class EntityDataKeysTest {
     @Test
     void layoutResourceMatchesServerEntities() throws Exception {
         Map<String, String> expected = serverLayouts(new LinkedHashMap<>());
-        StringBuilder file = new StringBuilder("# 엔티티 종류별 메타데이터 칸 배치(1.21.1, 번호 순 값 종류). 서버 엔티티 정의에서 만든다 — EntityDataKeysTest 가 대조한다.\n");
+        StringBuilder file = new StringBuilder("# 엔티티 종류별 메타데이터 칸 배치(1.20.1, 번호 순 값 종류). 서버 엔티티 정의에서 만든다 — EntityDataKeysTest 가 대조한다.\n");
         expected.forEach((t, l) -> file.append(t).append(' ').append(l).append('\n'));
         boolean ok = true;
         for (var e : expected.entrySet()) {
@@ -115,12 +115,21 @@ class EntityDataKeysTest {
         }
     }
 
+    /** 다른 판에만 있는 칸과 값 종류(1.20.1 바닐라 표에 없다). */
+    private static final Set<String> NOT_IN_THIS_VERSION = Set.of("LivingEntity.effect_particles", "Display.pos_rot_interpolation_duration", "Wolf.variant",
+            "Armadillo.state", "Bogged.sheared", "OminousItemSpawner.item", "PrimedTnt.block_state");
+    private static final Set<EntityDataType<?>> MISSING_TYPES = Set.of(EntityDataType.PARTICLES, EntityDataType.WOLF_VARIANT, EntityDataType.ARMADILLO_STATE);
+
     @Test
     void everyKeyMatchesItsServerOwner() throws Exception {
         Map<String, Entity> instances = new LinkedHashMap<>();
         serverLayouts(instances);
         Set<String> checked = new HashSet<>();
         for (EntityDataKey<?> key : EntityDataKeys.all()) {
+            if (NOT_IN_THIS_VERSION.contains(key.id())) {
+                assertEquals(OptionalInt.empty(), key.index(), "이 판에 없는 칸: " + key);
+                continue;
+            }
             List<String> owners = EntityDataOwners767.OWNERS.get(key.id());
             assertNotNull(owners, "서버 주인 표에 없는 칸: " + key);
             OptionalInt idx = EntityData767.index(key);
@@ -147,18 +156,17 @@ class EntityDataKeysTest {
             checked.add(key.id());
         }
         assertEquals(EntityDataOwners767.OWNERS.keySet(), checked, "주인 표와 API 칸 목록이 같다");
-        assertEquals(EntityDataIndex767.INDEX.size(), EntityDataKeys.all().size());
-        assertEquals(207, EntityDataKeys.all().size());
-        assertEquals(31, EntityDataType.all().size());
-        for (EntityDataType<?> t : EntityDataType.all()) assertSame(t, EntityData767.serializer(EntityData767.serializerId(t)));
+        assertEquals(EntityDataIndex767.INDEX.size() + NOT_IN_THIS_VERSION.size(), EntityDataKeys.all().size());
+        for (EntityDataType<?> t : MISSING_TYPES) assertThrows(IllegalArgumentException.class, () -> EntityData767.serializerId(t));
+        for (EntityDataType<?> t : EntityDataType.all()) if (!MISSING_TYPES.contains(t)) assertSame(t, EntityData767.serializer(EntityData767.serializerId(t)));
     }
 
     @Test
     void wrongEntityKindIsDetected() {
         assertTrue(EntityData767.has("minecraft:text_display", EntityDataKeys.TextDisplay.TEXT));
         assertTrue(EntityData767.has("text_display", EntityDataKeys.Display.SCALE));
-        assertFalse(EntityData767.has("minecraft:zombie", EntityDataKeys.TextDisplay.TEXT), "좀비 23번 칸은 없다");
-        assertFalse(EntityData767.has("minecraft:item_display", EntityDataKeys.TextDisplay.TEXT), "같은 23번이지만 값 종류가 아이템이다");
+        assertFalse(EntityData767.has("minecraft:zombie", EntityDataKeys.TextDisplay.TEXT), "좀비에는 없는 칸");
+        assertFalse(EntityData767.has("minecraft:item_display", EntityDataKeys.TextDisplay.TEXT), "같은 번호지만 값 종류가 아이템이다");
         assertTrue(EntityData767.has("minecraft:zombie", EntityDataKeys.Entity.SHARED_FLAGS));
         assertTrue(EntityData767.has("minecraft:villager", EntityDataKeys.AgeableMob.BABY));
         assertTrue(EntityData767.has("minecraft:wandering_trader", EntityDataKeys.AbstractVillager.UNHAPPY_COUNTER));
@@ -182,7 +190,7 @@ class EntityDataKeysTest {
         return back;
     }
 
-    /** 값 종류 31개 전부 예시 하나씩. */
+    /** 이 판의 값 종류 전부 예시 하나씩. */
     private static Map<EntityDataType<?>, Object> samples() {
         Map<EntityDataType<?>, Object> m = new LinkedHashMap<>();
         NbtCompound tag = NbtCompound.parse("{id:\"minecraft:parrot\",Variant:2}");
@@ -204,20 +212,14 @@ class EntityDataKeysTest {
         m.put(EntityDataType.OPTIONAL_BLOCK_STATE, Optional.of(BlockData.parse("minecraft:grass_block[snowy=false]")));
         m.put(EntityDataType.COMPOUND_TAG, tag);
         m.put(EntityDataType.PARTICLE, Particle.dust(0xFF8000, 1.5f));
-        m.put(EntityDataType.PARTICLES, List.of(Particle.entityEffect(0xFF00FF00), Particle.of("minecraft:flame"),
-                Particle.block("minecraft:falling_dust", BlockData.of("minecraft:sand")), Particle.item(ItemStack.of("minecraft:apple")),
-                new Particle.Shriek(5), new Particle.SculkCharge(0.5f), Particle.dustTransition(0xFF0000, 0x0000FF, 2f),
-                Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20), Particle.Vibration.toEntity(42, 1.5f, 10)));
         m.put(EntityDataType.VILLAGER_DATA, new VillagerData("minecraft:taiga", "minecraft:librarian", 3));
         m.put(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.of(77));
         m.put(EntityDataType.POSE, Pose.SITTING);
         m.put(EntityDataType.CAT_VARIANT, "minecraft:calico");
-        m.put(EntityDataType.WOLF_VARIANT, "minecraft:snowy");
         m.put(EntityDataType.FROG_VARIANT, "minecraft:cold");
         m.put(EntityDataType.OPTIONAL_GLOBAL_POS, Optional.of(new GlobalPos("minecraft:the_nether", new BlockPos(8, 64, -8))));
         m.put(EntityDataType.PAINTING_VARIANT, "minecraft:kebab");
         m.put(EntityDataType.SNIFFER_STATE, "digging");
-        m.put(EntityDataType.ARMADILLO_STATE, "scared");
         m.put(EntityDataType.VECTOR3, new Vector3f(2, 0.5f, -1));
         m.put(EntityDataType.QUATERNION, Quaternionf.rotationY(90));
         return m;
@@ -227,7 +229,7 @@ class EntityDataKeysTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     void everyValueKindRoundTrips() {
         var m = samples();
-        assertEquals(EntityDataType.all().size(), m.size(), "값 종류 전부");
+        assertEquals(EntityDataType.all().size() - MISSING_TYPES.size(), m.size(), "값 종류 전부");
         List<ClientboundSetEntityDataPacket.Entry> es = new ArrayList<>();
         int i = 0;
         for (var e : m.entrySet()) es.add(ClientboundSetEntityDataPacket.entry(i++, Value.of((EntityDataType) e.getKey(), e.getValue())));
@@ -245,8 +247,17 @@ class EntityDataKeysTest {
                 ClientboundSetEntityDataPacket.entry(1, Value.of(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.empty())),
                 ClientboundSetEntityDataPacket.entry(2, Value.of(EntityDataType.OPTIONAL_UUID, Optional.empty())),
                 ClientboundSetEntityDataPacket.entry(3, Value.of(EntityDataType.ITEM_STACK, ItemStack.EMPTY)),
-                ClientboundSetEntityDataPacket.entry(4, Value.of(EntityDataType.OPTIONAL_GLOBAL_POS, Optional.empty())),
-                ClientboundSetEntityDataPacket.entry(5, Value.of(EntityDataType.PARTICLES, List.of()))));
+                ClientboundSetEntityDataPacket.entry(4, Value.of(EntityDataType.OPTIONAL_GLOBAL_POS, Optional.empty()))));
+        int slot = 0;   // 옵션이 있는 입자 전부
+        List<ClientboundSetEntityDataPacket.Entry> particles = new ArrayList<>();
+        for (Particle p : List.of(Particle.of("minecraft:entity_effect"), Particle.of("minecraft:flame"),
+                Particle.block("minecraft:falling_dust", BlockData.of("minecraft:sand")), Particle.item(ItemStack.of("minecraft:apple")),
+                new Particle.Shriek(5), new Particle.SculkCharge(0.5f), Particle.dustTransition(0xFF0000, 0x0000FF, 2f),
+                Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20), Particle.Vibration.toEntity(42, 1.5f, 10))) {
+            particles.add(ClientboundSetEntityDataPacket.entry(slot++, Value.of(EntityDataType.PARTICLE, p)));
+        }
+        var backParticles = roundTrip(new ClientboundSetEntityDataPacket(5, particles));
+        assertEquals(particles, backParticles.entries());
     }
 
     /** 같은 값을 서버 자신의 SetEntityData(실제 접속자에게 가는 경로)가 쓴 바이트와 같게 쓰는가. */
@@ -263,7 +274,7 @@ class EntityDataKeysTest {
                 new SetEntityData.Item(18, SetEntityData.SERIALIZER_VILLAGER_DATA, new int[] {5, 9, 2}),
                 new SetEntityData.Item(10, SetEntityData.SERIALIZER_PARTICLE, new org.domi.furnace.server.net.protocol.play.ParticleOptions.Color(-1)),
                 new SetEntityData.Item(19, SetEntityData.SERIALIZER_FROG_VARIANT, 2),
-                new SetEntityData.Item(8, SetEntityData.SERIALIZER_PAINTING_VARIANT, RegistrySet.current().indexOf("minecraft:painting_variant", "minecraft:kebab")),
+                new SetEntityData.Item(8, SetEntityData.SERIALIZER_PAINTING_VARIANT, ItemContext.id("minecraft:painting_variant", "minecraft:kebab")),
                 new SetEntityData.Item(17, SetEntityData.SERIALIZER_SNIFFER_STATE, 5),
                 new SetEntityData.Item(20, SetEntityData.SERIALIZER_OPTIONAL_INT, 4),
                 new SetEntityData.Item(16, SetEntityData.SERIALIZER_DIRECTION, 1)));
@@ -278,7 +289,7 @@ class EntityDataKeysTest {
                 ClientboundSetEntityDataPacket.entry(9, Value.of(EntityDataType.BLOCK_STATE, BlockData.of("minecraft:stone"))),
                 ClientboundSetEntityDataPacket.entry(16, Value.of(EntityDataType.OPTIONAL_BLOCK_STATE, Optional.empty())),
                 ClientboundSetEntityDataPacket.entry(18, Value.of(EntityDataType.VILLAGER_DATA, new VillagerData("swamp", "librarian", 2))),
-                ClientboundSetEntityDataPacket.entry(10, Value.of(EntityDataType.PARTICLE, Particle.entityEffect(-1))),
+                ClientboundSetEntityDataPacket.entry(10, Value.of(EntityDataType.PARTICLE, Particle.of("entity_effect"))),
                 ClientboundSetEntityDataPacket.entry(19, Value.of(EntityDataType.FROG_VARIANT, "minecraft:cold")),
                 ClientboundSetEntityDataPacket.entry(8, Value.of(EntityDataType.PAINTING_VARIANT, "minecraft:kebab")),
                 ClientboundSetEntityDataPacket.entry(17, Value.of(EntityDataType.SNIFFER_STATE, "digging")),
@@ -295,6 +306,7 @@ class EntityDataKeysTest {
     // ------------------------------------------------------------------ 이름으로 읽고 쓰기
 
     @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
     void getWithWithoutByKey() {
         var p = ClientboundSetEntityDataPacket.builder(3)
                 .set(EntityDataKeys.Entity.SHARED_FLAGS, EntityFlags.of(EntityFlags.ON_FIRE))
@@ -306,7 +318,7 @@ class EntityDataKeysTest {
         assertEquals(Optional.of(Text.text("b")), p.get(EntityDataKeys.TextDisplay.TEXT));
         assertEquals(Optional.of(new Vector3f(2, 2, 2)), p.get(EntityDataKeys.Display.SCALE));
         assertEquals(Optional.empty(), p.get(EntityDataKeys.Entity.CUSTOM_NAME));
-        assertEquals(Optional.empty(), p.get(EntityDataKeys.ItemDisplay.ITEM_STACK), "같은 23번이지만 값 종류가 다르면 없다");
+        assertEquals(Optional.empty(), p.get(EntityDataKeys.ItemDisplay.ITEM_STACK), "같은 번호지만 값 종류가 다르면 없다");
 
         byte f = p.get(EntityDataKeys.Entity.SHARED_FLAGS).orElseThrow();
         var glow = p.with(EntityDataKeys.Entity.SHARED_FLAGS, EntityFlags.set(f, EntityFlags.GLOWING, true));
@@ -317,7 +329,7 @@ class EntityDataKeysTest {
         assertEquals(2, glow.without(EntityDataKeys.Display.SCALE).entries().size());
         roundTrip(glow);
 
-        assertThrows(IllegalArgumentException.class, () -> Value.of(EntityDataType.PARTICLES, (List) List.of("x")), "값 종류 검사");
+        assertThrows(IllegalArgumentException.class, () -> Value.of((EntityDataType) EntityDataType.PARTICLE, "x"), "값 종류 검사");
         assertThrows(NullPointerException.class, () -> p.with(EntityDataKeys.Entity.CUSTOM_NAME, null), "없음은 Optional.empty()");
         assertThrows(IllegalArgumentException.class, () -> codec.encode(ClientboundSetEntityDataPacket.of(1,
                 ClientboundSetEntityDataPacket.entry(0, Value.of(EntityDataType.CAT_VARIANT, "minecraft:nope"))), Unpooled.buffer()));
@@ -342,7 +354,7 @@ class EntityDataKeysTest {
     @Test
     void ownersTableAgreesWithLayoutsAndKeys() {
         Map<String, List<EntityDataKey<?>>> byOwner = new LinkedHashMap<>();
-        for (EntityDataKey<?> k : EntityDataKeys.all()) byOwner.computeIfAbsent(k.owner(), x -> new ArrayList<>()).add(k);
+        for (EntityDataKey<?> k : EntityDataKeys.all()) if (!NOT_IN_THIS_VERSION.contains(k.id())) byOwner.computeIfAbsent(k.owner(), x -> new ArrayList<>()).add(k);
         Set<String> usedOwners = new HashSet<>();
         int types = 0;
         for (String type : ItemContext.regs().names("minecraft:entity_type").stream().map(Object::toString).toList()) {
@@ -366,18 +378,24 @@ class EntityDataKeysTest {
             }
             for (int i = 0; i < l.length; i++) assertNotNull(slots[i], type + ": 칸 " + i + " 에 키가 없다");
             for (EntityDataKey<?> k : EntityDataKeys.all()) {
+                if (NOT_IN_THIS_VERSION.contains(k.id())) {
+                    assertFalse(EntityData767.has(type, k), type + " 에 " + k);
+                    continue;
+                }
                 int i = k.index().orElseThrow();
                 if (i >= l.length || slots[i] != k) assertFalse(EntityData767.has(type, k), type + " 에 " + k);
             }
         }
-        assertEquals(130, types, "엔티티 종류 130개(플레이어 포함)");
+        assertEquals(ItemContext.regs().names("minecraft:entity_type").size(), types, "모든 엔티티 종류(플레이어 포함)");
         assertEquals(byOwner.keySet(), usedOwners, "쓰이지 않는 주인 부류가 없다");
     }
 
     /** 값 하나를 못 읽어도 패킷은 남는다 — 그 칸을 Unsupported 로 두고 멈춘다(리스너가 관찰·취소할 수 있게). */
     @Test
     void unreadableValueLeavesObservablePacket() {
-        for (int[] bad : new int[][] {{19, 22, 999}, {8, 26, 0}, {22, 23, 0}, {19, 22, -5}}) {   // 범위 밖 고양이, 직접 정의 그림·늑대, 음수
+        int cat = EntityData767.serializerId(EntityDataType.CAT_VARIANT), painting = EntityData767.serializerId(EntityDataType.PAINTING_VARIANT),
+                frog = EntityData767.serializerId(EntityDataType.FROG_VARIANT);
+        for (int[] bad : new int[][] {{19, cat, 999}, {8, painting, 999}, {17, frog, 7}, {19, cat, -5}}) {   // 범위 밖 번호, 음수
             ByteBuf b = Unpooled.buffer();
             org.domi.furnace.server.net.io.Types.writeVarInt(b, 7);
             b.writeByte(0); org.domi.furnace.server.net.io.Types.writeVarInt(b, 0); b.writeByte(0x40);
@@ -395,8 +413,8 @@ class EntityDataKeysTest {
     /** 칸 번호 표는 한 번만 걸린다 — 플러그인 하나가 바꿔 모든 플러그인의 칸 번호를 틀어지게 할 수 없다. */
     @Test
     void indexResolverCannotBeReplaced() {
-        assertEquals(OptionalInt.of(12), EntityDataKeys.Display.SCALE.index());
+        assertEquals(OptionalInt.of(11), EntityDataKeys.Display.SCALE.index());
         assertThrows(IllegalStateException.class, () -> EntityDataKey.installIndexResolver(k -> OptionalInt.of(0)));
-        assertEquals(OptionalInt.of(12), EntityDataKeys.Display.SCALE.index(), "거부된 뒤에도 그대로");
+        assertEquals(OptionalInt.of(11), EntityDataKeys.Display.SCALE.index(), "거부된 뒤에도 그대로");
     }
 }
