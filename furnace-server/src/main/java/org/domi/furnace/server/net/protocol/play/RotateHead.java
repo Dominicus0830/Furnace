@@ -1,4 +1,4 @@
-// S→C 머리 방향(rotate_head 0x48) — 추적기가 계산한 1/256 바퀴 byte.
+// S→C 머리 방향(rotate_head 0x42) — 추적기가 계산한 1/256 바퀴 byte.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

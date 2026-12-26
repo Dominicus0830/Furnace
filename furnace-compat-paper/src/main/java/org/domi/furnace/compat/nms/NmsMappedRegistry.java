@@ -180,7 +180,9 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     protected final Holder.Reference<T> put(int id, ResourceLocation location, T value) {
         @SuppressWarnings("unchecked")
         ResourceKey<T> k = ResourceKey.create((ResourceKey<Registry<T>>) (ResourceKey<?>) key, location);
-        Holder.Reference<T> h = new Holder.Reference<>(k, value);
+        Holder.Reference<T> h = waitingHolder(value);
+        if (h == null) h = new Holder.Reference<>(k, value);
+        else h.furnaceBind(k);
         while (byId.size() <= id) byId.add(null);
         byId.set(id, h);
         idOf.put(value, id);
@@ -189,6 +191,9 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         if (location.equals(defaultKey)) defaultValue = h;
         return h;
     }
+
+    /** 값의 생성자가 미리 받아 간, 이름을 기다리는 손잡이(바닐라 unregisteredIntrusiveHolders). 없으면 null. */
+    protected Holder.Reference<T> waitingHolder(T value) { return null; }
 
     /**
      * 만든 뒤 한 번 — 이름의 값을 바꾼다(번호·키는 그대로, 손잡이는 새것). Paper 몸통이 만든 값으로 자리 값을 갈아 끼울 때만 쓴다.

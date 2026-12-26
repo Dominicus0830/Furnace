@@ -28,14 +28,15 @@ class HurtKnockbackParityTest {
     }
 
     @Test
-    void projectilePushesAlongItsVelocity() {
+    void projectilePushesAwayFromTheAttacker() {
         var level = new ZombieCombatTest.ArenaLevel();
         var z = zombie(level, 0.5);
-        var a = new Arrow(level, level.nextEntityId(), 5.5, -59, 0.5);   // +x 쪽에 있지만 +z 로 날아가는 화살
-        a.setDeltaMovement(0, 0, 1);
-        assertTrue(z.hurtByVia(ARROW, 1.0F, null, a));
-        assertEquals(0.0, z.vx(), 1e-9, "위치가 아니라 속도 기준");
-        assertEquals(0.4, z.vz(), 1e-6);
+        var shooter = zombie(level, 8.5);
+        var a = new Arrow(level, level.nextEntityId(), 5.5, -59, 0.5);
+        a.setDeltaMovement(0, 0, 1);   // 속도는 보지 않는다
+        assertTrue(z.hurtByVia(ARROW, 1.0F, shooter, a));
+        assertEquals(-0.4, z.vx(), 1e-6, "쏜 엔티티의 자리에서 멀어지는 쪽");
+        assertEquals(0.0, z.vz(), 1e-9);
     }
 
     @Test
@@ -49,12 +50,11 @@ class HurtKnockbackParityTest {
     }
 
     @Test
-    void noSourceStillKnocksBack() {
+    void noAttackerNoKnockback() {
         var level = new ZombieCombatTest.ArenaLevel();
         var z = zombie(level, 0.5);
-        // generic 은 no_knockback 태그라 넉백 없음 — 태그 밖 종류로 원인만 비운다
         assertTrue(z.hurtBy(MOB, 1.0F, null));
-        assertEquals(0.4, Math.hypot(z.vx(), z.vz()), 1e-6, "(0,0) 은 Math.random 방향으로 0.4");
+        assertEquals(0.0, Math.hypot(z.vx(), z.vz()), 0.0, "1.20.1: source.getEntity() 가 없으면 밀지 않는다");
     }
 
     @Test
@@ -73,28 +73,24 @@ class HurtKnockbackParityTest {
     }
 
     @Test
-    void fireworkAndPotionUseTargetMinusSelf() {
+    void directEntityAloneDoesNotPush() {
         var level = new ZombieCombatTest.ArenaLevel();
         var z = zombie(level, 0.5);
         var f = new FireworkRocketEntity(level, level.nextEntityId());
         f.moveTo(5.5, -59, 0.5, 0, 0);
-        f.setDeltaMovement(0, 0, 1);   // 속도는 무시
         assertTrue(z.hurtByVia(MOB, 1.0F, null, f));
-        assertEquals(-0.4, z.vx(), 1e-6, "폭죽 반대쪽(-x)으로");
-        assertEquals(0.0, z.vz(), 1e-9);
+        assertEquals(0.0, z.vx(), 0.0);
 
         var z2 = zombie(level, 20.5);
         var pot = new ThrownPotion(level, level.nextEntityId());
         pot.moveTo(20.5, -59, 5.5, 0, 0);
-        pot.setDeltaMovement(1, 0, 0);
         assertTrue(z2.hurtByVia(MOB, 1.0F, null, pot));
-        assertEquals(0.0, z2.vx(), 1e-9);
-        assertEquals(-0.4, z2.vz(), 1e-6, "물약 반대쪽(-z)으로");
+        assertEquals(0.0, z2.vz(), 0.0);
     }
 
-    /** 플레이어 DamageSource 경로: 직접 원인이 화살이면 위치가 아니라 화살 속도 쪽으로 밀린다(속도 패킷으로 확인). */
+    /** 플레이어 DamageSource 경로: 주인 없는 화살은 자기 자신이 원인이라 화살 자리에서 멀어지는 쪽으로 밀린다(속도 패킷으로 확인). */
     @Test
-    void playerDamageSourceProjectileUsesVelocity() {
+    void playerIsPushedAwayFromAnOwnerlessArrow() {
         var level = new ZombieCombatTest.ArenaLevel();
         var ch = new org.domi.furnace.server.ConcurrentEmbeddedChannel();
         var p = new Player(7, java.util.UUID.randomUUID(), "Steve", ch);
@@ -109,12 +105,12 @@ class HurtKnockbackParityTest {
         a.setDeltaMovement(0, 0, 1);
         drain(ch);
         assertTrue(p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageSource.by(
-                org.domi.furnace.server.entity.damage.DamageType.ARROW, a, null), 1.0F));
+                org.domi.furnace.server.entity.damage.DamageType.ARROW, a, a), 1.0F));
         p.sendPendingKnockback();
         int[] m = lastMotion(ch);
         assertNotNull(m, "속도 패킷");
-        assertEquals(0, m[0]);
-        assertEquals(SetEntityMotionEncode.z(0.4), m[2]);
+        assertEquals(-SetEntityMotionEncode.z(0.4), m[0]);
+        assertEquals(0, m[2]);
     }
 
     private static final class SetEntityMotionEncode {

@@ -151,7 +151,7 @@ class ShieldTest {
         assertTrue(z.isBlocking());
         z.moveTo(0.5, -60, 0.5, -90, 0);   // +x(공격자 쪽)를 본다
         float hp = z.health();
-        // Paper: 방패 소리가 나지만 몹에는 BLOCKING 단계가 없어 피해는 BASE 그대로 들어간다(방어력도 0 에서 계산 — Paper 동작). 피해가 남아 true.
+        // Paper 1.20.1: 몹에는 BLOCKING 단계가 없어 피해는 BASE 그대로 들어가고 맞은 것으로 끝난다.
         // 바닐라 몹은 방패를 들지 않는다(플러그인이 들게 할 때만).
         assertTrue(z.hurtBy(new Entity.Damage("player_attack", false, false, false), 4.0F, attacker));
         assertEquals(hp - 4.0F, z.health());

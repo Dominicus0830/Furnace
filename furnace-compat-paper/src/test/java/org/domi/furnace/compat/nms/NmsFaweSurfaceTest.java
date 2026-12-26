@@ -34,9 +34,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.ChunkStatus;
-import net.minecraft.world.level.chunk.status.ChunkStep;
 import net.minecraft.world.level.material.Fluids;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftWorld;
@@ -71,43 +69,11 @@ class NmsFaweSurfaceTest {
 
     @Test
     void versionConstants() {
-        assertEquals(3955, SharedConstants.getCurrentVersion().getDataVersion().getVersion(), "FAWE 는 3953·3955 만 받는다");
+        assertEquals(3465, SharedConstants.getCurrentVersion().getDataVersion().getVersion(), "1.20.1 데이터 판");
         assertEquals("main", SharedConstants.getCurrentVersion().getDataVersion().getSeries());
-        assertEquals("1.21.1", SharedConstants.getCurrentVersion().getId());
-        assertEquals(767, SharedConstants.getProtocolVersion());
+        assertEquals("1.20.1", SharedConstants.getCurrentVersion().getId());
+        assertEquals(763, SharedConstants.getProtocolVersion());
         assertTrue(SharedConstants.getCurrentVersion().isStable());
-    }
-
-    /** Paper 1.21.1 에서 잰 표(ChunkStep#getAccumulatedRadiusOf, 단계마다 empty … 그 단계). */
-    private static final String GENERATION = "minecraft:empty:0, minecraft:structure_starts:0,0, minecraft:structure_references:8,8,0, minecraft:biomes:8,8,0,0, "
-            + "minecraft:noise:9,9,1,1,0, minecraft:surface:9,9,1,1,0,0, minecraft:carvers:9,9,1,1,0,0,0, minecraft:features:10,10,2,2,1,1,1,0, "
-            + "minecraft:initialize_light:10,10,2,2,1,1,1,0,0, minecraft:light:11,11,3,3,2,2,2,1,1,0, minecraft:spawn:11,11,3,3,2,2,2,1,1,0,0, "
-            + "minecraft:full:11,11,3,3,2,2,2,1,1,0,0,0, ";
-    private static final String LOADING = "minecraft:empty:0, minecraft:structure_starts:0,0, minecraft:structure_references:0,0,0, minecraft:biomes:0,0,0,0, "
-            + "minecraft:noise:0,0,0,0,0, minecraft:surface:0,0,0,0,0,0, minecraft:carvers:0,0,0,0,0,0,0, minecraft:features:0,0,0,0,0,0,0,0, "
-            + "minecraft:initialize_light:0,0,0,0,0,0,0,0,0, minecraft:light:0,0,0,0,0,0,0,0,0,0, minecraft:spawn:0,0,0,0,0,0,0,0,0,0,0, "
-            + "minecraft:full:0,0,0,0,0,0,0,0,0,0,0,0, ";
-
-    private static String table(ChunkPyramid p) {
-        StringBuilder sb = new StringBuilder();
-        for (ChunkStatus to : ChunkStatus.getStatusList()) {
-            ChunkStep st = p.getStepTo(to);
-            sb.append(to.getName()).append(':');
-            for (ChunkStatus s : ChunkStatus.getStatusList()) {
-                if (s.getIndex() > to.getIndex()) break;
-                sb.append(st.getAccumulatedRadiusOf(s)).append(',');
-            }
-            sb.append(' ');
-        }
-        return sb.toString();
-    }
-
-    @Test
-    void chunkPyramidsMatchPaper() {
-        assertEquals(GENERATION, table(ChunkPyramid.GENERATION_PYRAMID));
-        assertEquals(LOADING, table(ChunkPyramid.LOADING_PYRAMID));
-        // FAWE 빛 티켓 수준 = MAX_VIEW_DISTANCE + 이 값
-        assertEquals(0, ChunkPyramid.LOADING_PYRAMID.getStepTo(ChunkStatus.FULL).getAccumulatedRadiusOf(ChunkStatus.LIGHT));
     }
 
     @Test
@@ -266,13 +232,13 @@ class NmsFaweSurfaceTest {
         ChunkHolder h = server.onRegion(at, () -> map.getVisibleChunkIfPresent(ChunkPos.asLong(cx, cz)));
         assertNotNull(h, () -> "플레이어 청크는 올라와 있다: " + cx + "," + cz + " hasChunk=" + level.getChunkSource().hasChunk(cx, cz) + " world=" + level.getWorld().getName());
         // 주인 region 에서 묻는다(다른 스레드는 공개 스냅샷 — 첫 틱 전에는 아직 없을 수 있다, N2b-3)
-        LevelChunk c = server.onRegion(at, () -> h.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null));
+        LevelChunk c = server.onRegion(at, () -> h.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null));
         assertNotNull(c);
         assertEquals(cx, c.locX);
         assertEquals(cz, c.locZ);
         assertSame(level, c.level);
         assertNull(map.getVisibleChunkIfPresent(ChunkPos.asLong(100_000, 100_000)), "안 올라온 청크는 없다");
-        assertFalse(ChunkHolder.UNLOADED_LEVEL_CHUNK.isSuccess());
+        assertTrue(ChunkHolder.UNLOADED_LEVEL_CHUNK.right().isPresent());
     }
 
     @Test
@@ -314,15 +280,6 @@ class NmsFaweSurfaceTest {
         assertEquals(0, level.getChunkSource().getLightEngine().starlight$serverRelightChunks(List.of(far), p -> { throw new AssertionError(); },
                 none::complete));
         assertEquals(0, none.get(10, java.util.concurrent.TimeUnit.SECONDS), "받은 것이 없어도 onComplete(0)");
-    }
-
-    @Test
-    void dataComponentPatchCodecIsARealCodec() {
-        assertTrue(net.minecraft.core.component.DataComponentPatch.EMPTY.isEmpty());
-        assertNotNull(net.minecraft.core.component.DataComponentPatch.CODEC);
-        // 쓰고 읽는 것은 NmsComponentCodecTest(T-200)
-        var enc = net.minecraft.core.component.DataComponentPatch.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, net.minecraft.core.component.DataComponentPatch.EMPTY);
-        assertEquals(new net.minecraft.nbt.CompoundTag(), enc.getOrThrow(IllegalStateException::new));
     }
 
     @Test

@@ -22,10 +22,6 @@ public final class CraftItemFactory implements ItemFactory {
 
     private static final CraftItemFactory INSTANCE = new CraftItemFactory();
 
-    static {
-        org.bukkit.configuration.serialization.ConfigurationSerialization.registerClass(CraftMetaItem.SerializableMeta.class);
-    }
-
     private CraftItemFactory() {}
 
     public static CraftItemFactory instance() { return INSTANCE; }

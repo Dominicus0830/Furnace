@@ -64,7 +64,7 @@ class PlayerDataTest {
         ItemStack[] slots = new ItemStack[46];
         java.util.Arrays.fill(slots, ItemStack.EMPTY);
         var full = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        for (String k : new String[] {"active_effects", "ShoulderEntityLeft", "ShoulderEntityRight", "current_explosion_impact_pos"}) {
+        for (String k : new String[] {"ActiveEffects", "ShoulderEntityLeft", "ShoulderEntityRight"}) {
             full.putCompound(k, new org.domi.furnace.server.net.io.nbt.NbtCompound());
         }
         for (String k : new String[] {"Glowing", "Silent", "NoGravity", "CustomNameVisible", "TicksFrozen"}) full.putInt(k, 1);

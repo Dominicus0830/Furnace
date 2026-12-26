@@ -40,7 +40,7 @@ final class NmsFeatureCodecs {
         if (codec == null) throw new IllegalArgumentException("the feature type " + feature + " has no Paper codec on this server");
         JsonObject map = new JsonObject();
         map.add("config", configured.has("config") ? configured.get("config") : new JsonObject());
-        ConfiguredFeature<?, ?> cf = NmsDfuResults.orThrow(codec.codec().parse(ops(), map), IllegalArgumentException::new);
+        ConfiguredFeature<?, ?> cf = NmsDfuResults.orThrow(codec.parse(ops(), map), IllegalArgumentException::new);
         return cf.config();
     }
 

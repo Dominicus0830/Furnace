@@ -5734,7 +5734,7 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
             Material match = getMaterial(name);
             return match == null ? null : org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(match);
         }
-        return getMaterial(name);
+        return BY_NAME.get(name);
     }
 
     /**

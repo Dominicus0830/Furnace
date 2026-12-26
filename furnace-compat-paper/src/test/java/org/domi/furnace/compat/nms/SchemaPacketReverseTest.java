@@ -127,12 +127,11 @@ class SchemaPacketReverseTest {
                         net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:chest")), 1, 300));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(net.minecraft.network.chat.Component.literal("head"),
                         net.minecraft.network.chat.Component.literal("foot")));
-                conn.send(new net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket(new net.minecraft.world.level.ChunkPos(100, -7)));
+                conn.send(new net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket(100, -7));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSoundEntityPacket(net.minecraft.sounds.SoundEvents.AMBIENT_CAVE, neutral, handle, 1f, 1f, 1L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSoundEntityPacket(net.minecraft.core.Holder.direct(
                         net.minecraft.sounds.SoundEvent.createFixedRangeEvent(rl.apply("myplugin:far"), 64f)), neutral, handle, 1f, 1f, 5L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId(), net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
-                conn.send(new net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket(rl.apply("plug:token")));
                 conn.send(new net.minecraft.network.protocol.status.ClientboundPongResponsePacket(4242L));
                 conn.send(construct(net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket.class, true, false, true, false, 0.07f, 0.1f));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(0.5f, 30, 2));
@@ -148,17 +147,15 @@ class SchemaPacketReverseTest {
                         pair(net.minecraft.world.entity.EquipmentSlot.HEAD, item), pair(net.minecraft.world.entity.EquipmentSlot.MAINHAND, item))));
                 conn.send(construct(net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket.class, net.minecraft.core.SectionPos.of(3, 4, -5),
                         new short[] {0x123, 0x000}, new net.minecraft.world.level.block.state.BlockState[] {stone, gold}));
-                conn.send(new net.minecraft.network.protocol.game.ClientboundDamageEventPacket(905, holder(net.minecraft.core.registries.Registries.DAMAGE_TYPE, "minecraft:fall"),
+                conn.send(new net.minecraft.network.protocol.game.ClientboundDamageEventPacket(905, server.api().gameRegistries().entries("minecraft:damage_type").indexOf("minecraft:fall"),
                         -1, 7, java.util.Optional.of(new net.minecraft.world.phys.Vec3(1, 2, 3))));
-                conn.send(new net.minecraft.network.protocol.game.ClientboundDamageEventPacket(906, holder(net.minecraft.core.registries.Registries.DAMAGE_TYPE, "minecraft:magic"),
+                conn.send(new net.minecraft.network.protocol.game.ClientboundDamageEventPacket(906, server.api().gameRegistries().entries("minecraft:damage_type").indexOf("minecraft:magic"),
                         0, 0, java.util.Optional.empty()));
-                conn.send(new net.minecraft.network.protocol.game.ClientboundSetScorePacket("Rev", "o1", 12, java.util.Optional.empty(),
-                        java.util.Optional.of(new net.minecraft.network.chat.numbers.FixedFormat(net.minecraft.network.chat.Component.literal("MAX")))));
-                conn.send(new net.minecraft.network.protocol.game.ClientboundSetScorePacket("Rev", "o2", 3, java.util.Optional.of(net.minecraft.network.chat.Component.literal("n")),
-                        java.util.Optional.of(net.minecraft.network.chat.numbers.BlankFormat.INSTANCE)));
+                conn.send(construct(net.minecraft.network.protocol.game.ClientboundSetScorePacket.class, "Rev", "o1", 12, net.minecraft.server.ServerScoreboard.Method.CHANGE));
+                conn.send(construct(net.minecraft.network.protocol.game.ClientboundSetScorePacket.class, "Rev", "o2", 3, net.minecraft.server.ServerScoreboard.Method.CHANGE));
                 // 플러그인 메시지(Axiom·VeinMiner 가 connection.send 로 보내는 모양, 1번 묶음)
-                conn.send(new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.DiscardedPayload(
-                        rl.apply("axiom:hello"), io.netty.buffer.Unpooled.wrappedBuffer(new byte[] {4, 5, 6}))));
+                conn.send(new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(rl.apply("axiom:hello"),
+                        new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(new byte[] {4, 5, 6}))));
                 return null;
             });
             // 타입 레코드 종류는 Furnace 패킷 API 로
@@ -192,7 +189,7 @@ class SchemaPacketReverseTest {
             for (Packet v : tp.received()) roundTrip(v, failures, checked);
             // 연결을 끊는 패킷은 받아 볼 수 없다 — 값만
             roundTrip(new ClientboundDisconnectPacket(Text.text("bye")), failures, checked);
-            // 바닐라 Animate 의 1(맞음 — 1.21.1 에서는 hurt_animation)은 Furnace 레코드에 없다 — 지어내지 않고 까닭을 밝힌다
+            // 바닐라 Animate 의 1(맞음 — 1.20.1 에서는 hurt_animation)은 Furnace 레코드에 없다 — 지어내지 않고 까닭을 밝힌다
             var hurt = construct(net.minecraft.network.protocol.game.ClientboundAnimatePacket.class, 3, 1);
             var refused = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> PacketDelivery.convert(hurt));
             assertTrue(refused.getMessage().contains("animation"), refused.getMessage());
@@ -200,7 +197,7 @@ class SchemaPacketReverseTest {
             // 접속 때 서버가 보내는 것(청크·엔티티·시간 등)과 위 표본을 모두 돌렸다
             for (String must : List.of("minecraft:set_health", "minecraft:game_event", "minecraft:container_set_slot", "minecraft:sound_entity", "minecraft:player_abilities",
                     "minecraft:stop_sound", "minecraft:player_look_at", "minecraft:move_entity_pos_rot", "minecraft:set_equipment", "minecraft:section_blocks_update",
-                    "minecraft:damage_event", "minecraft:set_score", "minecraft:cookie_request", "minecraft:pong_response", "minecraft:set_title_text",
+                    "minecraft:damage_event", "minecraft:set_score", "minecraft:pong_response", "minecraft:set_title_text",
                     "minecraft:set_entity_motion", "minecraft:add_entity", "minecraft:teleport_entity", "minecraft:block_update", "minecraft:sound",
                     "minecraft:disconnect", "minecraft:set_time", "minecraft:set_entity_motion", "minecraft:player_position", "minecraft:custom_payload")) {
                 assertTrue(checked.contains(must), must + " 를 돌려 보지 못했다: " + checked);

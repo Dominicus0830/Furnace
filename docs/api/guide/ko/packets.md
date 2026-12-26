@@ -1,6 +1,6 @@
 +++
 title = "패킷과 연결"
-description = "패킷 보내기·넣기·가로채기, 이름 붙은 필드로 다루는 범용 패킷, 엔티티 메타데이터, 번들, 구성 단계의 리소스 팩·쿠키·서버 옮기기."
+description = "패킷 보내기·넣기·가로채기, 이름 붙은 필드로 다루는 범용 패킷, 엔티티 메타데이터, 번들, 리소스 팩 보내기."
 +++
 
 ProtocolLib 으로 하던 일을 공식 API 로 합니다. 패킷 번호나 바이트 배치는 드러나지 않고, 값은 이름 기반 불변 레코드(`BlockData`, `"minecraft:zombie"`, `Text`)입니다. 서버의 버전별 변환 계층이 실제 형식과 서로 변환해 주므로, 마인크래프트 버전이 바뀌어도 플러그인 코드는 그대로 쓸 수 있습니다.
@@ -52,7 +52,7 @@ public final class PacketTricks extends FurnacePlugin {
 
 | 이름 | 뜻 |
 |---|---|
-| `PacketTypes.Clientbound.*`·`Serverbound.*` | play 단계 전체(서버→클라이언트 124종, 클라이언트→서버 55종). 각 패킷의 역할은 [패킷 목록](api:packet-list)에 있습니다 |
+| `PacketTypes.Clientbound.*`·`Serverbound.*` | play 단계 전체. 각 패킷의 역할과 이 판에 없는 종류는 [패킷 목록](api:packet-list)에 있습니다 |
 | 타입 래퍼 | `ClientboundSystemChatPacket` 처럼 자주 쓰는 종류의 레코드. Mojang 매핑 이름과 같습니다 |
 | `GenericPacket` | 나머지 종류. 바닐라 필드 이름(snake_case)으로 `get`·`with` 합니다. `server().packets().fields(type)` 가 필드 목록을 줍니다 |
 | `PacketEvent` | `player()`·`packet()`·`setPacket()`·`setCancelled()`·`isPluginPacket()` |
@@ -76,7 +76,7 @@ public final class PacketTricks extends FurnacePlugin {
 
 ## 엔티티 메타데이터
 
-엔티티 모습(불 붙음·발광·이름표·자세 등)은 인덱스 번호 대신 이름이 붙은 상수 `EntityDataKeys` 로 다룹니다. 바닐라 1.21.1 의 모든 항목이 들어 있습니다.
+엔티티 모습(불 붙음·발광·이름표·자세 등)은 인덱스 번호 대신 이름이 붙은 상수 `EntityDataKeys` 로 다룹니다. 바닐라 1.20.1 의 모든 항목이 들어 있습니다.
 
 ```java
 import java.util.List;
@@ -111,13 +111,13 @@ public final class GhostZombie extends FurnacePlugin {
 
 ## 접속 중 주고받기
 
-`PlayerConnection` 은 접속 하나입니다. 접속 단계 이벤트가 모두 같은 객체를 넘겨주므로, 단계가 달라도 같은 접속을 이어서 다룰 수 있습니다([이벤트](api:events#접속-단계-이벤트)). `AsyncPlayerConfigureEvent` 에서는 구성 단계를 멈춰 둔 채 클라이언트와 패킷을 주고받을 수 있습니다. 이 스레드는 접속마다 따로 있으므로, 기다려도 다른 접속이 지연되지 않습니다.
+`PlayerConnection` 은 접속 하나입니다. 접속 단계 이벤트가 모두 같은 객체를 넘겨주므로, 단계가 달라도 같은 접속을 이어서 다룰 수 있습니다([이벤트](api:events#접속-단계-이벤트)). 1.20.1 에는 구성 단계가 없어 리소스 팩은 플레이어가 들어온 뒤에 보냅니다.
 
 ```java
 import java.util.UUID;
 import org.domi.furnace.api.event.Listener;
 import org.domi.furnace.api.event.Subscribe;
-import org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent;
+import org.domi.furnace.api.event.player.PlayerJoinEvent;
 import org.domi.furnace.api.net.ResourcePack;
 import org.domi.furnace.api.net.ResourcePackStatus;
 import org.domi.furnace.api.plugin.FurnacePlugin;
@@ -134,22 +134,23 @@ public final class PackGate extends FurnacePlugin implements Listener {
     }
 
     @Subscribe
-    public void onConfigure(AsyncPlayerConfigureEvent e) {
-        var conn = e.connection();
-        ResourcePackStatus status = conn.sendResourcePack(PACK).join();   // 접속 전용 스레드라 기다려도 된다
-        if (status != ResourcePackStatus.SUCCESSFULLY_LOADED) {
-            conn.disconnect(Text.text("리소스 팩을 받아야 들어올 수 있습니다"));
-        }
+    public void onJoin(PlayerJoinEvent e) {
+        var conn = e.player().connection();
+        conn.sendResourcePack(PACK).thenAccept(status -> {   // 여기서 기다리지 않는다. 응답이 오면 비동기로 불린다
+            if (status != ResourcePackStatus.SUCCESSFULLY_LOADED) {
+                conn.disconnect(Text.text("리소스 팩을 받아야 들어올 수 있습니다"));
+            }
+        });
     }
 }
 ```
 
 | 메서드 | 하는 일 |
 |---|---|
-| `sendResourcePack(pack)`·`removeResourcePack(id)` | 리소스 팩을 보내거나 제거하고 최종 응답(적용·거절·실패)을 future 로 받습니다 |
-| `requestCookie(key)`·`storeCookie(key, value)` | 클라이언트에 저장된 쿠키를 읽고 씁니다(구성 단계) |
-| `transfer(host, port)` | 플레이어를 다른 서버로 보냅니다 |
-| `hostname()`·`protocolVersion()`·`isTransferred()` | 접속 주소, 프로토콜 버전, 다른 서버에서 넘어온 접속인지 여부 |
+| `sendResourcePack(pack)` | 리소스 팩을 보내고 최종 응답(적용·거절·실패)을 future 로 받습니다. 클라이언트는 팩을 하나만 쓰므로 새 팩이 앞의 팩을 대신합니다 |
+| `loginQuery(channel, data)` | 로그인 단계에서 클라이언트에 묻습니다. `AsyncPlayerPreLoginEvent` 에서 기다립니다 |
+| `removeResourcePack(id)`·`requestCookie(key)`·`storeCookie(key, value)`·`transfer(host, port)` | 1.20.1 프로토콜에 없어 `UnsupportedOperationException` 이 납니다 |
+| `hostname()`·`protocolVersion()` | 접속 주소, 프로토콜 버전 |
 | `quitReason()` | 끊긴 이유(스스로 나감·킥·시간 초과·잘못된 패킷·서버 종료) |
 
 ## 패킷의 공통 형식

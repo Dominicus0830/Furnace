@@ -83,7 +83,7 @@ class ServerboundBridgeTest {
                 // 칸 안 위치는 float 로 오간다 — 0.1f 같은 값도 바닐라처럼 double 로 더하고 float 로 빼면 같다
                 new ServerboundUseItemOnPacket(Hand.MAIN_HAND, new BlockPos(1000, 64, -2000), BlockFace.UP, 0.1f, 1.0f, 0.9999f, false, 12),
                 new ServerboundUseItemOnPacket(Hand.OFF_HAND, new BlockPos(-29_999_999, -64, 29_999_999), BlockFace.NORTH, 0.5f, 0.3f, 0f, true, 13),
-                new ServerboundUseItemPacket(Hand.OFF_HAND, 14, 45.5f, -30f));
+                new ServerboundUseItemPacket(Hand.OFF_HAND, 14));
     }
 
     @Test
@@ -113,8 +113,8 @@ class ServerboundBridgeTest {
             assertEquals(256, chat.signature().bytes().length);
             assertEquals(java.util.BitSet.valueOf(new long[] {0b101}), chat.lastSeenMessages().acknowledged());
             var info = (net.minecraft.network.protocol.game.ServerboundClientInformationPacket) ServerboundBridge.fromFurnace(typedSamples().get(4));
-            assertEquals(net.minecraft.world.entity.HumanoidArm.LEFT, info.information().mainHand());
-            assertEquals(net.minecraft.world.entity.player.ChatVisiblity.SYSTEM, info.information().chatVisibility());
+            assertEquals(net.minecraft.world.entity.HumanoidArm.LEFT, info.mainHand());
+            assertEquals(net.minecraft.world.entity.player.ChatVisiblity.SYSTEM, info.chatVisibility());
         }
     }
 
@@ -140,7 +140,7 @@ class ServerboundBridgeTest {
             var rsa = java.security.KeyPairGenerator.getInstance("RSA");
             rsa.initialize(1024);
             List<net.minecraft.network.protocol.Packet<?>> shims = List.of(
-                    new net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket("me 서명", Instant.ofEpochMilli(1_700_000_000_000L), 42L,
+                    new net.minecraft.network.protocol.game.ServerboundChatCommandPacket("me 서명", Instant.ofEpochMilli(1_700_000_000_000L), 42L,
                             new net.minecraft.commands.arguments.ArgumentSignatures(List.of(
                                     new net.minecraft.commands.arguments.ArgumentSignatures.Entry("action", new net.minecraft.network.chat.MessageSignature(sig)))),
                             new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet())),
@@ -167,7 +167,7 @@ class ServerboundBridgeTest {
                     new net.minecraft.network.protocol.game.ServerboundKeepAlivePacket(987654321L),
                     new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(4),
                     new net.minecraft.network.protocol.game.ServerboundPickItemPacket(7),
-                    new net.minecraft.network.protocol.game.ServerboundResourcePackPacket(java.util.UUID.randomUUID(),
+                    new net.minecraft.network.protocol.game.ServerboundResourcePackPacket(
                             net.minecraft.network.protocol.game.ServerboundResourcePackPacket.Action.DECLINED));
             Map<String, String> failures = new TreeMap<>();
             Set<String> checked = new TreeSet<>();

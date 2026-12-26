@@ -30,13 +30,10 @@ class RandomSequencesTest {
     void writesOnlyAfterADraw(@TempDir Path world) {
         RandomSequences s = RandomSequences.open(42L, world);
         s.saveIfDirty();
-        assertFalse(Files.exists(file(world)), "새 월드(바닐라 1.21.1 은 파일을 만들지 않는다)");
+        assertFalse(Files.exists(file(world)), "새 월드(바닐라는 파일을 만들지 않는다)");
         s.get(SHEEP);
-        s.reset(CHEST);
-        s.setSeedDefaults(3, false, true);
-        s.clear();
         s.saveIfDirty();
-        assertFalse(Files.exists(file(world)), "만들기·reset·clear 만으로는 dirty 가 아니다");
+        assertFalse(Files.exists(file(world)), "만들기만으로는 dirty 가 아니다");
         s.get(SHEEP).nextInt(5);
         s.saveIfDirty();
         assertTrue(Files.exists(file(world)));
@@ -50,10 +47,19 @@ class RandomSequencesTest {
         NbtCompound root = read(world);
         assertEquals(GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         NbtCompound data = root.getCompound("data");
-        assertEquals(Integer.valueOf(0), data.tags().get("salt"));
-        assertEquals(Byte.valueOf((byte) 1), data.tags().get("include_world_seed"));
-        assertEquals(Byte.valueOf((byte) 1), data.tags().get("include_sequence_id"));
-        assertEquals(2, data.getCompound("sequences").getCompound("minecraft:entities/sheep").getLongArray("source").length);
+        assertEquals(java.util.Set.of("minecraft:entities/sheep"), data.tags().keySet(), "1.20.1 은 이름이 바로 data 아래에 있다");
+        assertEquals(2, data.getCompound("minecraft:entities/sheep").getLongArray("source").length);
+    }
+
+    /** 시드 1234 바닐라 1.20.1 서버가 blocks/comparator 를 쓰고 저장한 값. */
+    @Test
+    void sequenceMatchesVanillaServer(@TempDir Path world) throws Exception {
+        ResourceId id = ResourceId.parse("minecraft:blocks/comparator");
+        RandomSequences s = RandomSequences.open(1234L, world);
+        s.get(id);              // 이 전리품 표는 난수를 뽑지 않아 처음 상태가 그대로 저장된다
+        s.get(SHEEP).nextInt();   // 저장하게 만든다
+        s.saveIfDirty();
+        assertArrayEquals(new long[] {-8658445696450841706L, -4221657205721961322L}, read(world).getCompound("data").getCompound(id.toString()).getLongArray("source"));
     }
 
     @Test
@@ -74,28 +80,14 @@ class RandomSequencesTest {
     }
 
     @Test
-    void keepsSeedDefaults(@TempDir Path world) {
-        RandomSequences s = RandomSequences.open(42L, world);
-        s.setSeedDefaults(9, false, false);
-        s.get(SHEEP).nextBoolean();
-        s.saveIfDirty();
-        RandomSequences fresh = new RandomSequences(42L);
-        fresh.setSeedDefaults(9, false, false);
-        NoiseRandom expected = fresh.get(CHEST);
-        assertEquals(expected.nextLong(), RandomSequences.open(42L, world).get(CHEST).nextLong(), "다시 연 뒤 만드는 시퀀스도 저장한 기본 규칙을 쓴다");
-    }
-
-    @Test
     void skipsBrokenEntry(@TempDir Path world) throws Exception {
         NbtCompound good = new NbtCompound();
         good.putLongArray("source", new long[] {1L, 2L});
         NbtCompound bad = new NbtCompound();
         bad.putLongArray("source", new long[] {1L});
-        NbtCompound all = new NbtCompound();
-        all.putCompound(SHEEP.toString(), good);
-        all.putCompound(CHEST.toString(), bad);
         NbtCompound data = new NbtCompound();
-        data.putCompound("sequences", all);
+        data.putCompound(SHEEP.toString(), good);
+        data.putCompound(CHEST.toString(), bad);
         NbtCompound root = new NbtCompound();
         root.putCompound("data", data);
         root.putInt("DataVersion", GameVersion.DATA_VERSION);

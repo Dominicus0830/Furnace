@@ -1,4 +1,4 @@
-// S→C disguised_chat(0x1E) — 서명 없는(시스템 출처) 채팅을 채팅 타입 장식으로 보여 준다(콘솔 /say 등).
+// S→C disguised_chat(0x1B) — 서명 없는(시스템 출처) 채팅을 채팅 타입 장식으로 보여 준다(콘솔 /say 등).
 package org.domi.furnace.server.net.protocol.play;
 
 import org.domi.furnace.server.net.io.Types;

@@ -1,4 +1,4 @@
-// S→C 엔티티 속도(set_entity_motion 0x5A): 축마다 ±3.9 로 자른 값 × 8000 을 short 로.
+// S→C 엔티티 속도(set_entity_motion 0x54): 축마다 ±3.9 로 자른 값 × 8000 을 short 로.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

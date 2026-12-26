@@ -1,4 +1,4 @@
-// S→C 레시피 목록(0x77, 바닐라 ClientboundUpdateRecipesPacket). 본문은 RecipeManager 가 미리 만들어 둔 바이트.
+// S→C 레시피 목록(0x6D, 바닐라 ClientboundUpdateRecipesPacket). 본문은 RecipeManager 가 미리 만들어 둔 바이트.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

@@ -42,9 +42,7 @@ class NmsConnectionCookieTest {
         server.api().events().subscribe(server.plugin(CompatTestPlugin.class), PlayerKickEvent.class, e -> causes.add(e.cause()));
         Player p = Compat.player(tp.player());
         var conn = ((CraftPlayer) p).getHandle().connection;
-        assertEquals(ConnectionProtocol.PLAY, conn.getProtocol());
-        assertFalse(conn.isTransferred());
-        conn.kickPlayer(Component.literal("spam"), Cause.SPAM);
+        conn.disconnect(Component.literal("spam"), Cause.SPAM);
         for (int i = 0; i < 200 && causes.isEmpty(); i++) { server.tick(); Thread.sleep(10); }
         assertEquals(java.util.List.of(PlayerKickEvent.Cause.SPAM), causes);
     }

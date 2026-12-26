@@ -26,8 +26,8 @@ public abstract class VoxelShape {
         this.furnaceBoxList = boxes;
     }
 
-    /** 바닐라 getCoords(축의 경계 좌표 목록, Paper 는 public). 격자 모양의 하위 클래스(바닐라 몸통)가 채운다. */
-    public abstract it.unimi.dsi.fastutil.doubles.DoubleList getCoords(net.minecraft.core.Direction.Axis axis);
+    /** 바닐라 getCoords(축의 경계 좌표 목록). 격자 모양의 하위 클래스(바닐라 몸통)가 채운다. */
+    protected abstract it.unimi.dsi.fastutil.doubles.DoubleList getCoords(net.minecraft.core.Direction.Axis axis);
 
     /** 바닐라 isEmpty(격자가 비었는가). */
     public boolean isEmpty() { return furnaceBoxList != null ? furnaceBoxList.length == 0 : shape.isEmpty(); }
