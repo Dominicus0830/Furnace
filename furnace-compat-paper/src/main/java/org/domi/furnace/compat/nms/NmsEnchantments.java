@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import org.domi.furnace.compat.nms.link.LinkTarget;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Holder;
@@ -59,6 +60,7 @@ public final class NmsEnchantments {
     }
 
     /** 껍데기의 {@code Enchantments} 초기화가 상수마다 부른다(바닐라 Registry.register). */
+    @LinkTarget(check = "read=any")
     public static Enchantment register(String name, Enchantment value) {
         ((NmsMappedRegistry<Enchantment>) registry()).add(new ResourceLocation(name), value);
         return value;
