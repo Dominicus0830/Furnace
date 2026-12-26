@@ -59,7 +59,7 @@ class ClientChannelRegisterFlowTest {
     }
 
     @Test
-    void configurationRegisterAndBrandReachPlayer_playUnregisterApplies() throws Exception {
+    void registerAndBrandReachPlayer_unregisterApplies() throws Exception {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
         io = org.domi.furnace.server.TestServers.ioPool();
@@ -71,8 +71,8 @@ class ClientChannelRegisterFlowTest {
         ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
         ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY, b -> { Types.writeString(b, "minecraft:brand"); Types.writeString(b, "fabric"); }));
-        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY, PluginChannels.REGISTER, "mod:a\0mod:b\0".getBytes(StandardCharsets.UTF_8)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, b -> { Types.writeString(b, "minecraft:brand"); Types.writeString(b, "fabric"); }));
+        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.REGISTER, "mod:a\0mod:b\0".getBytes(StandardCharsets.UTF_8)));
         long deadline = System.nanoTime() + 10_000_000_000L;
         while (field("player") == null) {
             ch.runPendingTasks();
@@ -80,7 +80,8 @@ class ClientChannelRegisterFlowTest {
             Thread.sleep(20);
         }
         Player p = (Player) field("player");
-        assertEquals("fabric", p.clientBrand(), "구성 단계 brand 가 Player 에 넘어간다");
+        while (p.clientBrand() == null && System.nanoTime() < deadline) { ch.runPendingTasks(); Thread.sleep(20); }
+        assertEquals("fabric", p.clientBrand(), "들어가는 동안 온 brand 가 Player 에 넘어간다");
         assertEquals(Set.of("mod:a", "mod:b"), p.pluginChannels().snapshot());
         ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.UNREGISTER, "mod:a".getBytes(StandardCharsets.UTF_8)));
         ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.REGISTER, "mod:c".getBytes(StandardCharsets.UTF_8)));
@@ -102,9 +103,13 @@ class ClientChannelRegisterFlowTest {
         ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
         ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY, PluginChannels.REGISTER, "mod:ok\0NoColon".getBytes(StandardCharsets.UTF_8)));
-        ch.runPendingTasks();
-        ch.runScheduledPendingTasks();
+        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.REGISTER, "mod:ok\0NoColon".getBytes(StandardCharsets.UTF_8)));
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        while (ch.isOpen() && System.nanoTime() < deadline) {
+            ch.runPendingTasks();
+            ch.runScheduledPendingTasks();
+            Thread.sleep(20);
+        }
         assertFalse(ch.isOpen(), "':' 없는 채널을 등록하면 Paper 처럼 연결이 끊긴다");
     }
 }

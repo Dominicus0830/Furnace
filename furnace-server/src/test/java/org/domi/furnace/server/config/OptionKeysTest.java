@@ -78,8 +78,7 @@ class OptionKeysTest {
         assertEquals(Integer.toString(d.displayNameLength()), t.get("limits.item.display-name").def());
         assertEquals(Integer.toString(d.bookAuthorLength()), t.get("limits.item.book-author").def());
         assertEquals(Boolean.toString(d.proxyProtocol()), t.get("proxy-protocol").def());
-        for (ConnectionState s : new ConnectionState[] {ConnectionState.HANDSHAKE, ConnectionState.STATUS, ConnectionState.LOGIN,
-                ConnectionState.CONFIGURATION, ConnectionState.PLAY}) {
+        for (ConnectionState s : new ConnectionState[] {ConnectionState.HANDSHAKE, ConnectionState.STATUS, ConnectionState.LOGIN, ConnectionState.PLAY}) {
             String n = s.name().toLowerCase();
             var l = d.of(s);
             assertEquals(Integer.toString(l.packetsPerSecond()), t.get("connection." + n + ".packets-per-second").def());

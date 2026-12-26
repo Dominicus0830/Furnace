@@ -1,4 +1,4 @@
-// 구성 단계 리소스 팩: push → (대기 중 keep-alive) → 끝 상태 응답 → Finish. 필수 팩 거절은 킥. 팩이 없으면 순서가 그대로다.
+// server.properties 의 리소스 팩: 게임에 들어가면서 한 번 보낸다. 필수 팩 거절은 킥.
 package org.domi.furnace.server.net;
 
 import org.domi.furnace.api.GameVersion;
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class ConfigResourcePackFlowTest {
+class ServerResourcePackFlowTest {
 
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;
@@ -49,12 +49,22 @@ class ConfigResourcePackFlowTest {
         EmbeddedChannel ch = new ConcurrentEmbeddedChannel(new ConnectionHandler(login, -1, sched, world, new EntityIdAllocator()));
         ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
         ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
-        drain(ch);
         return ch;
     }
 
-    private static List<Integer> ids(EmbeddedChannel ch) {
-        return drain(ch).stream().map(b -> Types.readVarInt(b)).toList();
+    /** 게임에 들어갈 때까지(명령 트리·위치 뒤의 PLAY_CLIENTBOUND_SERVER_DATA) 받은 패킷. */
+    private static List<ByteBuf> join(EmbeddedChannel ch) {
+        List<ByteBuf> out = new ArrayList<>();
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (System.nanoTime() < deadline) {
+            for (ByteBuf b : drain(ch)) out.add(b);
+            if (ids(out).contains(PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER)) return out;
+        }
+        return fail("게임에 들어가지 못했다: " + ids(out));
+    }
+
+    private static List<Integer> ids(List<ByteBuf> l) {
+        return l.stream().map(b -> Types.readVarInt(b.duplicate())).toList();
     }
 
     private static List<ByteBuf> drain(EmbeddedChannel ch) {
@@ -70,7 +80,7 @@ class ConfigResourcePackFlowTest {
     }
 
     private static void respond(EmbeddedChannel ch, int action) {
-        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CHAT, b -> { Types.writeUuid(b, new UUID(1, 2)); Types.writeVarInt(b, action); }));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK, b -> Types.writeVarInt(b, action)));
     }
 
     @AfterEach
@@ -79,66 +89,48 @@ class ConfigResourcePackFlowTest {
     }
 
     @Test
-    void noPack_finishesRightAfterTags() {
-        EmbeddedChannel ch = connect(null);
-        List<Integer> ids = ids(ch);
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_ANIMATE, ids.get(ids.size() - 1), "팩이 없으면 태그 바로 뒤에 Finish: " + ids);
-        assertFalse(ids.contains(0x09));
+    void noPack_sendsNothing() {
+        assertFalse(ids(join(connect(null))).contains(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK));
     }
 
     @Test
-    void pack_pushesThenWaitsForTerminalResponse() {
+    void pack_isSentOnceOnJoin() {
         EmbeddedChannel ch = connect(pack(false));
-        List<Integer> ids = ids(ch);
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_BLOCK_UPDATE, ids.get(ids.size() - 1), "push 가 마지막: " + ids);
-        assertFalse(ids.contains(0x03), "응답 전에는 Finish 를 보내지 않는다");
-        respond(ch, 3);   // ACCEPTED — 중간 상태
-        respond(ch, 4);   // DOWNLOADED — 중간 상태
-        assertTrue(ids(ch).isEmpty());
-        respond(ch, 0);   // SUCCESSFULLY_LOADED
-        assertEquals(List.of(0x03), ids(ch));
-    }
-
-    @Test
-    void waitingForPack_sendsConfigKeepAliveEvery15Seconds() {
-        EmbeddedChannel ch = connect(pack(false));
-        ids(ch);
-        ch.advanceTimeBy(15, TimeUnit.SECONDS);
-        ch.runScheduledPendingTasks();
-        assertEquals(List.of(0x04), ids(ch));
-        ch.advanceTimeBy(15, TimeUnit.SECONDS);
-        ch.runScheduledPendingTasks();
-        assertEquals(List.of(0x04), ids(ch));
+        List<ByteBuf> out = join(ch);
+        List<Integer> ids = ids(out);
+        int at = ids.indexOf(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK);
+        assertTrue(at > 0, "팩을 보낸다: " + ids);
+        assertEquals(at, ids.lastIndexOf(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK));
+        ByteBuf b = out.get(at);
+        Types.readVarInt(b);
+        assertEquals("https://example.invalid/p.zip", Types.readString(b, 32767));
+        respond(ch, 3);
         respond(ch, 0);
-        assertEquals(List.of(0x03), ids(ch));
-        ch.advanceTimeBy(15, TimeUnit.SECONDS);
-        ch.runScheduledPendingTasks();
-        assertTrue(ids(ch).isEmpty(), "응답을 받은 뒤에는 더 보내지 않는다");
+        assertTrue(ch.isActive());
     }
 
     @Test
     void declinedRequiredPack_kicks() {
         EmbeddedChannel ch = connect(pack(true));
-        ids(ch);
+        join(ch);
         respond(ch, 1);   // DECLINED
-        List<ByteBuf> out = drain(ch);
-        assertFalse(out.isEmpty());
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_ADD_EXPERIENCE_ORB, Types.readVarInt(out.get(0)), "구성 Disconnect");
+        assertTrue(ids(drain(ch)).contains(PacketIds.PLAY_CLIENTBOUND_DISCONNECT));
         assertFalse(ch.isActive());
     }
 
     @Test
     void declinedOptionalPack_continues() {
         EmbeddedChannel ch = connect(pack(false));
-        ids(ch);
+        join(ch);
         respond(ch, 1);
-        assertEquals(List.of(0x03), ids(ch));
+        assertFalse(ids(drain(ch)).contains(PacketIds.PLAY_CLIENTBOUND_DISCONNECT));
+        assertTrue(ch.isActive());
     }
 
     @Test
     void outOfRangeStatus_closesConnection() {
         EmbeddedChannel ch = connect(pack(false));
-        ids(ch);
+        join(ch);
         respond(ch, 99);
         assertFalse(ch.isActive());
     }

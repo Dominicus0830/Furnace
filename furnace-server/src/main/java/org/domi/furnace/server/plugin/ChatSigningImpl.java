@@ -69,19 +69,12 @@ final class ChatSigningImpl implements ChatSigning {
 
     @Override
     public Object unpack(byte[] signature, Body body) throws DecodeFailure {
-        var decoder = chat.decoder();
         try {
-            var m = decoder.unpack(signature(signature), body(body));
-            // chat.strict-order=false: 순서가 어긋난 메시지는 사슬에는 이었지만 버린다
-            if (decoder.consumeOutOfOrder()) throw new DecodeFailure(SignedMessageChain.DecodeException.OUT_OF_ORDER_CHAT);
-            return m;
+            return chat.decoder().unpack(signature(signature), body(body));
         } catch (SignedMessageChain.DecodeException e) {
-            throw new DecodeFailure(e.component());
+            throw new DecodeFailure(e.component(), e.shouldDisconnect());
         }
     }
-
-    @Override
-    public void breakChain() { chat.decoder().setChainBroken(); }
 
     // ------------------------------------------------------------------ 본 메시지·서명 기억
 

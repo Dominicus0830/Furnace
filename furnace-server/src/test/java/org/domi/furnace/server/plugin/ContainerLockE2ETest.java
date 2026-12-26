@@ -311,7 +311,8 @@ class ContainerLockE2ETest {
         out.clear();
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {   // container_click: 0번 칸 PICKUP, 바뀐 칸 없음, 든 것 없음
             Types.writeVarInt(b, cid); Types.writeVarInt(b, 0); b.writeShort(0); b.writeByte(0);
-            Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
+            Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, org.domi.furnace.server.entity.ItemStack.EMPTY);
         }));
         settle();
         assertEquals(5, (int) at(r -> be.items[0].count()), "관전자는 꺼내지 못한다");

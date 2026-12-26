@@ -172,7 +172,7 @@ class DimensionChangeTest {
         }
         // 바닐라 ServerPlayer.changeDimension 순서
         int[] order = {Respawn.ID, ChangeDifficulty.ID, SyncPlayerPosition.ID, SetCenterChunk.ID, PlayerAbilities.ID, InitializeBorder.ID,
-                SetTime.ID, SetDefaultSpawnPosition.ID, GameEvent.ID, TickingState.ID, TickingStep.ID, ContainerSetContent.ID,
+                SetTime.ID, SetDefaultSpawnPosition.ID, ContainerSetContent.ID,
                 SetHeldSlot.ID, LevelEventPacket.ID};
         int at = out.indexOf(Respawn.ID);
         assertTrue(at >= 0, "리스폰 패킷: " + out);

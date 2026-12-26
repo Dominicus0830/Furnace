@@ -31,8 +31,6 @@ class ClientboundMiscPacketsTest {
         assertEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_LOOK_AT, PlayerLookAt.atPosition(0, 0, 0, 0).id());
         assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_SIMULATION_DISTANCE, new SetSimulationDistance(1).id());
         assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_CHUNK_CACHE_RADIUS, new SetChunkCacheRadius(1).id());
-        assertEquals(0x7B, new ServerLinksPacket(List.of(), true).id());
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS, new ServerLinksPacket(List.of(), false).id());
     }
 
     @Test
@@ -86,10 +84,4 @@ class ClientboundMiscPacketsTest {
         assertEquals("0c", hex(new SetChunkCacheRadius(12)));
     }
 
-    @Test
-    void serverLinks_knownType() {
-        // 개수 1, 알려진 종류(true), 종류 0 report_bug, 문자열 "u"
-        assertEquals("01" + "01" + "00" + "0175", hex(new ServerLinksPacket(
-                List.of(new ServerLinksPacket.Entry(0, null, "u")), true)));
-    }
 }

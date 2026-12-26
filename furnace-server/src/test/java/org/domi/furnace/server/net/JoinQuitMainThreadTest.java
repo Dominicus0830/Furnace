@@ -43,7 +43,6 @@ import org.junit.jupiter.api.io.TempDir;
 class JoinQuitMainThreadTest {
 
     private static final int SYSTEM_CHAT = org.domi.furnace.server.net.protocol.play.SystemChat.ID;
-    private static final int PONG = org.domi.furnace.server.net.protocol.play.PlayPongResponse.ID;
 
     /** 퇴장 처리기가 옮기는 자리 — 저장에 남는지로 "이벤트 뒤에 저장"을 본다. */
     private static final Location DEST = new Location("minecraft:overworld", 40.5, -50, 44.5, 90f, 10f);
@@ -63,6 +62,7 @@ class JoinQuitMainThreadTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "jqm", tmp);
         plugin.setEnabled(true);
+        TestClient.answerEchoes(core, plugin);
         ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
@@ -93,10 +93,6 @@ class JoinQuitMainThreadTest {
     private Player online(TestClient c) throws InterruptedException {
         until(() -> core.playerByUuid(c.uuid) != null && core.playerByUuid(c.uuid).ownerRegion != null, "월드에 들어온다");
         return core.playerByUuid(c.uuid);
-    }
-
-    private static void ping(TestClient c, long v) throws Exception {
-        c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PING_REQUEST, b -> b.writeLong(v));
     }
 
     private static List<Integer> drain(TestClient c, long millis) throws Exception {
@@ -187,8 +183,8 @@ class JoinQuitMainThreadTest {
             others.remove(0).close();
             assertTrue(entered.await(10, TimeUnit.SECONDS));
             long t0 = System.nanoTime();
-            for (TestClient c : others) ping(c, 7);
-            for (TestClient c : others) assertEquals(7, c.await(PONG).readLong());
+            for (TestClient c : others) c.echo(7);
+            for (TestClient c : others) assertEquals(7, c.awaitEcho());
             long ms = (System.nanoTime() - t0) / 1_000_000;
             assertTrue(ms < 2_000, "퇴장 처리기가 막힌 동안의 응답 " + ms + "ms");
             assertEquals(1, gate.getCount());
@@ -307,7 +303,7 @@ class JoinQuitMainThreadTest {
         try (TestClient c = TestClient.join(port, "Alex")) {
             id = c.uuid;
             assertTrue(entered.await(10, TimeUnit.SECONDS));
-            ping(c, 3);
+            c.echo(3);
         }
         Thread.sleep(300);
         gate.countDown();
@@ -330,10 +326,10 @@ class JoinQuitMainThreadTest {
             }
         });
         try (TestClient c = TestClient.join(port, "Alex")) {
-            ping(c, 11);
+            c.echo(11);
             Thread.sleep(200);
             gate.countDown();
-            assertEquals(11, c.await(PONG).readLong());
+            assertEquals(11, c.awaitEcho());
         }
     }
 

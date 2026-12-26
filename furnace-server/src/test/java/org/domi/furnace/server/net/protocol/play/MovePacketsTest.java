@@ -36,14 +36,14 @@ class MovePacketsTest {
     }
 
     @Test
-    void unloadChunk_writesPackedLong() {
+    void unloadChunk_writesTwoInts() {
         UnloadChunk p = new UnloadChunk(3, -5);
         assertEquals(PacketIds.PLAY_CLIENTBOUND_FORGET_LEVEL_CHUNK, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
-        long packed = buf.readLong();
-        assertEquals(3, (int) (packed & 0xFFFFFFFFL)); // x = 하위 32비트
-        assertEquals(-5, (int) (packed >> 32));         // z = 상위 32비트
+        assertEquals(3, buf.readInt());
+        assertEquals(-5, buf.readInt());
+        assertFalse(buf.isReadable());
         buf.release();
     }
 

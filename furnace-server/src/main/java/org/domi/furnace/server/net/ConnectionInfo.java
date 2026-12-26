@@ -49,7 +49,6 @@ final class ConnectionInfo implements PlayerConnection {
             case HANDSHAKE -> ConnectionPhase.HANDSHAKE;
             case STATUS -> ConnectionPhase.STATUS;
             case LOGIN -> ConnectionPhase.LOGIN;
-            case CONFIGURATION -> ConnectionPhase.CONFIGURATION;
             case PLAY -> ConnectionPhase.PLAY;
         };
     }

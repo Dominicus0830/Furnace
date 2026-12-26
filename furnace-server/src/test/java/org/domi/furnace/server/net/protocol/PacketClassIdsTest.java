@@ -7,7 +7,9 @@ import java.util.List;
 import org.domi.furnace.server.advancement.SelectAdvancementsTab;
 import org.domi.furnace.server.advancement.UpdateAdvancements;
 import org.domi.furnace.server.command.CommandTreePacket;
-import org.domi.furnace.server.net.protocol.configuration.UpdateTags;
+import org.domi.furnace.server.net.protocol.play.UpdateTags;
+import org.domi.furnace.server.net.protocol.play.ServerResourcePack;
+import org.domi.furnace.server.net.protocol.play.UpdateEnabledFeatures;
 import org.domi.furnace.server.net.protocol.handshake.Handshake;
 import org.domi.furnace.server.net.protocol.login.EncryptionRequest;
 import org.domi.furnace.server.net.protocol.login.EncryptionResponse;
@@ -127,7 +129,7 @@ import org.domi.furnace.api.packet.schema.ProtocolIds;
 import org.junit.jupiter.api.Test;
 
 /**
- * 서버 패킷 클래스의 번호(ID·ID_PLAY·ID_CONFIG)가 바닐라에서 뽑은 번호표(protocol-<프로토콜>-ids.txt)와 같은 번호를 말하는지.
+ * 서버 패킷 클래스의 번호(ID)가 바닐라에서 뽑은 번호표(protocol-<프로토콜>-ids.txt)와 같은 번호를 말하는지.
  * 클래스마다 "어느 상태·방향의 어느 와이어 이름인가"를 손으로 적어 두고, 그 이름이 번호표에서 가리키는 번호와 비교한다.
  * 번호가 상수 생성(PacketIds)으로 바뀐 뒤에도 클래스와 와이어 이름의 짝이 맞는지 이 표가 잡는다.
  */
@@ -140,13 +142,14 @@ class PacketClassIdsTest {
     }
 
     private static final List<Row> ROWS = List.of(
-            row(CustomPayloadPacket.class, "ID_CONFIG", "configuration", PacketDirection.CLIENTBOUND, "custom_payload"),
-            row(UpdateTags.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "update_tags"),
             row(BundleDelimiter.class, "ID", "game", PacketDirection.CLIENTBOUND, "bundle_delimiter"),
             row(AddEntity.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_entity"),
-            row(AddPlayer.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_entity"),
+            row(AddPlayer.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_player"),
             row(AddExperienceOrb.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_experience_orb"),
             row(Animate.class, "ID", "game", PacketDirection.CLIENTBOUND, "animate"),
+            row(ServerResourcePack.class, "ID", "game", PacketDirection.CLIENTBOUND, "resource_pack"),
+            row(UpdateEnabledFeatures.class, "ID", "game", PacketDirection.CLIENTBOUND, "update_enabled_features"),
+            row(UpdateTags.class, "ID", "game", PacketDirection.CLIENTBOUND, "update_tags"),
             row(AwardStats.class, "ID", "game", PacketDirection.CLIENTBOUND, "award_stats"),
             row(BlockChangedAck.class, "ID", "game", PacketDirection.CLIENTBOUND, "block_changed_ack"),
             row(BlockDestruction.class, "ID", "game", PacketDirection.CLIENTBOUND, "block_destruction"),
@@ -164,7 +167,7 @@ class PacketClassIdsTest {
             row(ContainerSetData.class, "ID", "game", PacketDirection.CLIENTBOUND, "container_set_data"),
             row(ContainerSetSlot.class, "ID", "game", PacketDirection.CLIENTBOUND, "container_set_slot"),
             row(Cooldown.class, "ID", "game", PacketDirection.CLIENTBOUND, "cooldown"),
-            row(CustomPayloadPacket.class, "ID_PLAY", "game", PacketDirection.CLIENTBOUND, "custom_payload"),
+            row(CustomPayloadPacket.class, "ID", "game", PacketDirection.CLIENTBOUND, "custom_payload"),
             row(DamageEvent.class, "ID", "game", PacketDirection.CLIENTBOUND, "damage_event"),
             row(DeleteChat.class, "ID", "game", PacketDirection.CLIENTBOUND, "delete_chat"),
             row(Disconnect.class, "ID", "game", PacketDirection.CLIENTBOUND, "disconnect"),

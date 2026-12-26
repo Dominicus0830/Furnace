@@ -990,7 +990,6 @@ public final class InternalsImpl implements Internals {
                     case HANDSHAKE -> Stage.HANDSHAKE;
                     case STATUS -> Stage.STATUS;
                     case LOGIN -> Stage.LOGIN;
-                    case CONFIGURATION -> Stage.CONFIGURATION;
                     case PLAY -> Stage.PLAY;
                 };
             }

@@ -16,6 +16,7 @@ class LoginPacketsTest {
         ByteBuf buf = Unpooled.buffer();
         Types.writeString(buf, "Dominicus");
         UUID id = UUID.randomUUID();
+        buf.writeBoolean(true);
         Types.writeUuid(buf, id);
         LoginStart p = LoginStart.read(buf);
         assertEquals("Dominicus", p.name());
@@ -33,7 +34,7 @@ class LoginPacketsTest {
         assertEquals(id, Types.readUuid(buf));
         assertEquals("Dominicus", Types.readString(buf, 16));
         assertEquals(0, Types.readVarInt(buf));   // property count
-        assertEquals(1, buf.readByte());          // strict error handling = true (바닐라 서버)
+        assertFalse(buf.isReadable());
         buf.release();
     }
 

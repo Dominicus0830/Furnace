@@ -25,16 +25,15 @@ class TagQueryAndPayloadTest {
     void tagQuery_nullAndEmptyCompound() {
         assertEquals(PacketIds.PLAY_CLIENTBOUND_TAG_QUERY, new TagQuery(1, null).id());
         assertEquals("0500", hex(new TagQuery(5, null)));            // 처리 번호 5, TAG_END
-        assertEquals("05" + "0a" + "00", hex(new TagQuery(5, new NbtCompound())));   // 빈 무명 루트 compound
+        assertEquals("05" + "0a" + "0000" + "00", hex(new TagQuery(5, new NbtCompound())));   // 이름이 빈 글인 빈 루트 compound
     }
 
     @Test
     void customPayload_channelThenRawBytes() {
         // "a:b" = 03 61 3a 62, 본문 01 02
-        assertEquals("03613a62" + "0102", hex(new CustomPayloadPacket("a:b", new byte[] {1, 2}, true)));
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_CUSTOM_PAYLOAD, new CustomPayloadPacket("a:b", new byte[0], true).id());
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_ADD_ENTITY, new CustomPayloadPacket("a:b", new byte[0], false).id());
+        assertEquals("03613a62" + "0102", hex(new CustomPayloadPacket("a:b", new byte[] {1, 2})));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_CUSTOM_PAYLOAD, new CustomPayloadPacket("a:b", new byte[0]).id());
         assertThrows(IllegalArgumentException.class,
-                () -> hex(new CustomPayloadPacket("a:b", new byte[CustomPayloadPacket.MAX_CLIENTBOUND + 1], true)));
+                () -> hex(new CustomPayloadPacket("a:b", new byte[CustomPayloadPacket.MAX_CLIENTBOUND + 1])));
     }
 }

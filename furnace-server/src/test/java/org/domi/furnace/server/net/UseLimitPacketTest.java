@@ -62,8 +62,6 @@ class UseLimitPacketTest {
         c.write(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> {
             Types.writeVarInt(b, 0);
             Types.writeVarInt(b, seq);
-            b.writeFloat(0F);
-            b.writeFloat(0F);
         });
     }
 

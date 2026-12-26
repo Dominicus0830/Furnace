@@ -35,7 +35,7 @@ class ConnectionLimitsTest {
         assertEquals(ConnectionLimits.HARD_FRAME_MAX, d.of(ConnectionState.PLAY).maxFrameBytes());
         assertEquals(30, d.of(ConnectionState.LOGIN).timeoutSeconds(), "바닐라 slow_login 30초");
         assertEquals(0, d.of(ConnectionState.HANDSHAKE).timeoutSeconds());
-        assertEquals(0, d.of(ConnectionState.CONFIGURATION).timeoutSeconds());
+        assertEquals(0, d.of(ConnectionState.STATUS).timeoutSeconds());
         assertEquals(30, d.readTimeoutSeconds(), "바닐라 ReadTimeoutHandler(30)");
         assertEquals(256, d.chatLength());
         assertEquals(256, d.commandLength());
@@ -49,21 +49,20 @@ class ConnectionLimitsTest {
 
     @Test
     void defaultFrameLimits_coverLargestVanillaPackets() {
-        // 로그인: 질의 응답 페이로드 1 MiB + id·질의 번호. 구성: custom_payload(채널 32767자 × 3B + 페이로드 32767).
+        // 로그인: 질의 응답 페이로드 1 MiB + id·질의 번호.
         assertTrue(ConnectionLimits.DEFAULT.of(ConnectionState.LOGIN).maxFrameBytes() >= 1 + 5 + 1_048_576);
-        assertTrue(ConnectionLimits.DEFAULT.of(ConnectionState.CONFIGURATION).maxFrameBytes() >= 1 + 3 + 32767 * 3 + 32767);
     }
 
     @Test
     void parsesPerStateKeys() {
         ConnectionLimits l = ConnectionLimits.fromProperties(props(
                 "connection.login.packets-per-second", "5", "connection.login.packets-burst", "8",
-                "connection.configuration.max-frame-bytes", "4096", "connection.configuration.timeout-seconds", "20",
+                "connection.status.max-frame-bytes", "4096", "connection.status.timeout-seconds", "20",
                 "connection.handshake.timeout-seconds", "7", "connection.play.packets-per-second", "0",
                 "connection.read-timeout-seconds", "10"), m -> fail(m));
         assertEquals(new ConnectionLimits.StateLimits(5, 8, ConnectionLimits.LOGIN_FRAME_DEFAULT, 30), l.of(ConnectionState.LOGIN));
-        assertEquals(4096, l.of(ConnectionState.CONFIGURATION).maxFrameBytes());
-        assertEquals(20, l.of(ConnectionState.CONFIGURATION).timeoutSeconds());
+        assertEquals(4096, l.of(ConnectionState.STATUS).maxFrameBytes());
+        assertEquals(20, l.of(ConnectionState.STATUS).timeoutSeconds());
         assertEquals(7, l.of(ConnectionState.HANDSHAKE).timeoutSeconds());
         assertEquals(0, l.of(ConnectionState.PLAY).packetsPerSecond(), "0 = 제한 없음");
         assertEquals(10, l.readTimeoutSeconds());
@@ -94,7 +93,8 @@ class ConnectionLimitsTest {
     void knownKeysListEveryParsedKey() {
         var keys = ConnectionLimits.knownKeys();
         assertTrue(keys.contains("connection.login.packets-per-second"));
-        assertTrue(keys.contains("connection.configuration.timeout-seconds"));
+        assertTrue(keys.contains("connection.status.timeout-seconds"));
+        assertTrue(keys.stream().noneMatch(k -> k.startsWith("connection.configuration.")), "이 판에는 설정 단계가 없다");
         assertFalse(keys.contains("connection.play.timeout-seconds"), "플레이 단계에는 시간 제한 키가 없다");
         assertTrue(keys.contains("proxy-protocol.trusted"));
         assertTrue(keys.contains("limits.item.lore-line"));

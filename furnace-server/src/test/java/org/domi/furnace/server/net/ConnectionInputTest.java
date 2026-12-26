@@ -279,12 +279,8 @@ class ConnectionInputTest {
         assertEquals(1, count(joinOut, PacketIds.PLAY_CLIENTBOUND_SET_CARRIED_ITEM), "선택 슬롯(Set Held Item)이 전송돼야 한다");
     }
 
-    private static void writeStrictSlot(ByteBuf b, int count, int itemId, int numAdd) {
-        Types.writeVarInt(b, count);
-        if (count == 0) return;
-        Types.writeVarInt(b, itemId);
-        Types.writeVarInt(b, numAdd);
-        Types.writeVarInt(b, 0);
+    private static void writeSlot(ByteBuf b, int count, int itemId) {
+        org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, count == 0 ? ItemStack.EMPTY : new ItemStack(itemId, count, null));
     }
 
     /** 인벤토리 줄(플레이어 region 큐)에 넣은 패킷 처리(창 클릭·크리에이티브 칸 등)가 끝날 때까지 기다린다(A04). */
@@ -309,11 +305,11 @@ class ConnectionInputTest {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         // 0x32: 돌 65개 — 최대 스택(64)을 넘으면 바닐라처럼 조용히 무시
-        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(36); Types.writeVarInt(b, 65); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(36); writeSlot(b, 65, 1); }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[36].isEmpty(), "최대 스택을 넘는 개수는 거부돼야 한다");
         // 정상 아이템은 그대로 들어간다
-        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(38); Types.writeVarInt(b, 3); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(38); writeSlot(b, 3, 1); }));
         if (ch.isActive()) settle();
         assertEquals(3, slotsOf()[38].count());
 
@@ -321,15 +317,15 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(30); writeStrictSlot(b, -1, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(30); writeSlot(b, -1, 1);
+            writeSlot(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[12].isEmpty(), "음수 개수 클릭이 인벤토리에 반영됐다");
         assertTrue(ch.isActive());
 
         // 알 수 없는 아이템 id 는 바닐라처럼 디코드 실패 → 연결 종료
-        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(37); Types.writeVarInt(b, 1); Types.writeVarInt(b, 99999); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(37); writeSlot(b, 1, 99999); }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[37].isEmpty(), "알 수 없는 아이템 id는 거부돼야 한다");
         assertFalse(ch.isActive(), "디코드할 수 없는 아이템은 바닐라처럼 연결을 끊는다");
@@ -348,8 +344,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, st); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(36); writeStrictSlot(b, 0, 0, 0);
-            writeStrictSlot(b, 10, 1, 0);
+            b.writeShort(36); writeSlot(b, 0, 0);
+            writeSlot(b, 10, 1);
         }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[36].isEmpty(), "집은 칸은 비어야 한다");
@@ -359,8 +355,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(20); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(20); writeStrictSlot(b, 10, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(20); writeSlot(b, 10, 1);
+            writeSlot(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertEquals(10, slotsOf()[20].count(), "재배치는 반영");
@@ -369,8 +365,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(21); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(21); writeStrictSlot(b, 10, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(21); writeSlot(b, 10, 1);
+            writeSlot(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[21].isEmpty(), "서버가 재현한 결과(빈 칸)가 진실이다");
@@ -388,7 +384,7 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, (im.getStateId() + 5) & 32767); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            writeSlot(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertEquals(1, count(drainOutbound(), ContainerSetContent.ID), "상태 번호 불일치 → 전체 재전송");
@@ -427,38 +423,12 @@ class ConnectionInputTest {
         assertTrue(slotsOf()[12].isEmpty());
     }
 
-    /** 0x10 container_slot_state_changed(VarInt 칸, VarInt 창 번호, Boolean 새 상태): 열린 제작기 창이면 그 region 에서 칸 잠금. */
-    @Test
-    void crafterSlotStateChanged_locksEmptySlot_ignoresWrongContainer() throws Exception {
-        join(new SpawnPoint(0, -60, 0, 0f));
-        var be = new org.domi.furnace.server.block.entity.CrafterBlockEntity(new org.domi.furnace.server.block.Pos(1, -60, 1), 0);
-        var menu = new org.domi.furnace.server.menu.CrafterMenu(7, p.inventoryMenu().inventoryContainer(),
-                new org.domi.furnace.server.world.BlockEntityContainer(be), new int[]{1, -60, 1}, null);
-        p.setContainerMenu(menu);
-        ch.writeInbound(frame(0x10, b -> { Types.writeVarInt(b, 3); Types.writeVarInt(b, 8); b.writeBoolean(false); }));   // 다른 창 번호
-        ch.writeInbound(frame(0x10, b -> { Types.writeVarInt(b, 2); Types.writeVarInt(b, 7); b.writeBoolean(false); }));
-        long deadline = System.nanoTime() + 5_000_000_000L;
-        while (!be.isSlotDisabled(2) && System.nanoTime() < deadline) {
-            ch.runPendingTasks();
-            Thread.sleep(20);
-        }
-        assertTrue(be.isSlotDisabled(2), "제작기 칸 잠금");
-        assertFalse(be.isSlotDisabled(3), "창 번호가 다르면 무시");
-        ch.writeInbound(frame(0x10, b -> { Types.writeVarInt(b, 2); Types.writeVarInt(b, 7); b.writeBoolean(true); }));
-        deadline = System.nanoTime() + 5_000_000_000L;
-        while (be.isSlotDisabled(2) && System.nanoTime() < deadline) {
-            ch.runPendingTasks();
-            Thread.sleep(20);
-        }
-        assertFalse(be.isSlotDisabled(2), "다시 풀기");
-    }
-
     /**
      * 제작기 열기는 블록의 region 스레드에서 끝난다 — 메뉴 생성(결과 미리보기)·첫 내용이 블록 엔티티를 읽으므로 이벤트 루프로 넘기지 않는다.
      * 이벤트 루프 작업을 돌리지 않아도 창이 열리고 첫 내용이 맞으며, 패킷은 open_screen → container_set_content 순서다.
      */
     @Test
-    void crafterOpen_buildsMenuOnOwnerRegion_notEventLoop() throws Exception {
+    void dispenserOpen_buildsMenuOnOwnerRegion_notEventLoop() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
         world.setRegistries(reg, org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
@@ -466,7 +436,7 @@ class ConnectionInputTest {
         org.domi.furnace.server.block.entity.ContainerBlockEntity[] be = new org.domi.furnace.server.block.entity.ContainerBlockEntity[1];
         sched.region(rp).execute(() -> {
             var r = world.regionAt(rp);
-            r.placeBlock(2, -60, 2, reg.defaultStateId("minecraft:crafter"));
+            r.placeBlock(2, -60, 2, reg.defaultStateId("minecraft:dispenser"));
             be[0] = (org.domi.furnace.server.block.entity.ContainerBlockEntity) r.level().getBlockEntity(new org.domi.furnace.server.block.Pos(2, -60, 2));
             be[0].items[4] = new ItemStack(1, 3, null);
         }).get();
@@ -480,7 +450,7 @@ class ConnectionInputTest {
             Thread.sleep(10);
         }
         var menu = p.containerMenu();
-        assertEquals("minecraft:crafter_3x3", menu.menuType());
+        assertEquals("minecraft:generic_3x3", menu.menuType());
         assertEquals(3, menu.getSlot(4).getItem().count());
         List<int[]> out = drainOutbound();
         int open = -1, content = -1;
@@ -551,8 +521,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(0); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(0); writeStrictSlot(b, 0, 0, 0);
-            writeStrictSlot(b, 5, 1, 0);
+            b.writeShort(0); writeSlot(b, 0, 0);
+            writeSlot(b, 5, 1);
         }));
         await("커서에 돌 5개", () -> menu.getCarried().count() == 5);
         assertTrue(chest.items[0].isEmpty(), "상자 칸이 비어야 한다");
@@ -562,8 +532,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(27); writeStrictSlot(b, 5, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(27); writeSlot(b, 5, 1);
+            writeSlot(b, 0, 0);
         }));
         await("인벤토리에 돌 5개", () -> slotsOf()[9].count() == 5);
         assertTrue(menu.getCarried().isEmpty());
@@ -572,9 +542,9 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 2);
-            b.writeShort(27); writeStrictSlot(b, 0, 0, 0);
-            b.writeShort(0); writeStrictSlot(b, 5, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(27); writeSlot(b, 0, 0);
+            b.writeShort(0); writeSlot(b, 5, 1);
+            writeSlot(b, 0, 0);
         }));
         // region 스레드가 상자 칸을 먼저 쓰고 인벤토리 칸을 비운다 — 둘 다 끝날 때까지 기다린다
         await("상자로 되돌림", () -> chest.items[0].count() == 5 && slotsOf()[9].isEmpty());
@@ -600,7 +570,7 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, 0); b.writeShort(0); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
-            writeStrictSlot(b, 5, 1, 0);
+            writeSlot(b, 5, 1);
         }));
         assertTrue(slotsOf()[12].isEmpty());
         assertTrue(p.inventoryMenu().getCarried().isEmpty());
@@ -814,8 +784,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(27); writeStrictSlot(b, 0, 0, 0);
-            writeStrictSlot(b, 4, 3, 0);
+            b.writeShort(27); writeSlot(b, 0, 0);
+            writeSlot(b, 4, 3);
         }));
         await("왼쪽 상자에서 꺼냄", () -> chests[0].items[0].isEmpty());
         assertEquals(5, chests[1].items[0].count(), "오른쪽 상자는 그대로");
@@ -892,7 +862,7 @@ class ConnectionInputTest {
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
-            writeStrictSlot(b, 4, 2, 0);
+            writeSlot(b, 4, 2);
         }));
         if (ch.isActive()) settle();
         assertEquals(4, im.getCarried().count());
@@ -907,17 +877,17 @@ class ConnectionInputTest {
         join(new SpawnPoint(0, -60, 0, 0f));
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        ItemStack model = new ItemStack(1, 1, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)));
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
-            b.writeShort(36); Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 13); Types.writeVarInt(b, 7);   // custom_model_data = 7
+            b.writeShort(36);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, model);
         }));
         if (ch.isActive()) settle();
         assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)), slotsOf()[36].patch());
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);   // carried: 컴포넌트 있음
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 13); Types.writeVarInt(b, 7);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, model);   // 커서
         }));
         if (ch.isActive()) settle();
         assertTrue(ch.isActive(), "컴포넌트 아이템 하나로 접속이 끊겼다");

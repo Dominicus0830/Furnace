@@ -22,8 +22,6 @@ import org.domi.furnace.server.identity.PacketTape;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.play.BlockUpdate;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchFinished;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchStart;
 import org.domi.furnace.server.net.protocol.play.LevelChunkWithLight;
 import org.domi.furnace.server.net.protocol.play.MoveEntityPosRot;
 import org.domi.furnace.server.net.protocol.play.MoveEntityRot;
@@ -40,8 +38,7 @@ class ChunkSendPacketOrderGoldenTest {
     private static final ChunkPos C00 = new ChunkPos(0, 0);
 
     private static final Map<Integer, String> NAMES = Map.of(
-            LevelChunkWithLight.ID, "chunk", BlockUpdate.ID, "block", ChunkBatchStart.ID, "batchStart",
-            ChunkBatchFinished.ID, "batchEnd", SetCenterChunk.ID, "center", UnloadChunk.ID, "unload",
+            LevelChunkWithLight.ID, "chunk", BlockUpdate.ID, "block", SetCenterChunk.ID, "center", UnloadChunk.ID, "unload",
             MoveEntityPosRot.ID, "movePosRot", MoveEntityRot.ID, "moveRot", SetHeadRotation.ID, "head",
             AddPlayer.ID, "spawn");
 
@@ -123,11 +120,11 @@ class ChunkSendPacketOrderGoldenTest {
                 r.schedule(Regionizer.chunkKey(4, 0), r2 -> r2.breakBlock(64, -61, 1), 1);
             });
             List<String> seq = settle(w, chA);
-            // 현재 구현: 청크 본문은 틱 안에서 요청만 하고(배치 시작은 그 자리), 본문 홉은 다음 틱 드레인에서 돈다 —
+            // 현재 구현: 청크 본문은 틱 안에서 요청만 하고, 본문 홉은 다음 틱 드레인에서 돈다 —
             // 그래서 같은 틱의 엔티티 이동 패킷이 청크보다 앞선다. 새 구독 청크 (4,0) 편집(1틱 지연 작업)은 전달 뒤라 즉시 나간다.
             assertEquals(List.of("block@1,-61,1", "center", "unload", "unload", "unload", "unload", "unload", "unload", "unload",
-                    "batchStart", "movePosRot", "head",
-                    "chunk@4,0", "chunk@4,-1", "chunk@4,1", "chunk@3,-3", "chunk@3,3", "chunk@4,-2", "chunk@4,2", "batchEnd",
+                    "movePosRot", "head",
+                    "chunk@4,0", "chunk@4,-1", "chunk@4,1", "chunk@3,-3", "chunk@3,3", "chunk@4,-2", "chunk@4,2",
                     "block@64,-61,1"), seq);
         } finally {
             sched.close();

@@ -50,7 +50,7 @@ class LoginFlowTest {
     }
 
     private void handshake(EmbeddedChannel ch, int protocol, int next) {
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, protocol); Types.writeString(b, "localhost");
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, protocol); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, next); }));
     }
 
@@ -72,26 +72,6 @@ class LoginFlowTest {
     }
 
     @Test
-    void loginAcknowledgedWithoutLoginStart_isRejected() {
-        EmbeddedChannel ch = newConn();
-        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
-        ch.writeInbound(frame(0x03, null));
-        assertFalse(ch.isActive(), "로그인 시작 없이 Login Acknowledged를 보내면 연결을 닫아야 한다");
-        assertEquals(0, world.onlinePlayers().size());
-    }
-
-    @Test
-    void enterPlayWithoutFinishingConfiguration_isRejected() {
-        EmbeddedChannel ch = newConn();
-        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
-        loginStart(ch, "Tester");
-        ch.writeInbound(frame(0x03, null));      // → CONFIGURATION
-        ch.writeInbound(frame(0x03, null));      // Finish를 보내기도 전에 PLAY 진입 시도
-        assertFalse(ch.isActive());
-        assertEquals(0, world.onlinePlayers().size(), "고아 Player가 등록되면 안 된다");
-    }
-
-    @Test
     void invalidName_isKickedWithReason() {
         EmbeddedChannel ch = newConn();
         handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
@@ -100,7 +80,7 @@ class LoginFlowTest {
         assertFalse(ch.isActive());
         assertFalse(out.isEmpty());
         ByteBuf b = out.get(0);
-        assertEquals(0x00, Types.readVarInt(b), "Login Disconnect(0x00)");
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, Types.readVarInt(b), "Login Disconnect");
         String json = Types.readString(b, 262144);
         assertTrue(json.contains("username"), json);
     }
@@ -112,7 +92,7 @@ class LoginFlowTest {
         List<ByteBuf> out = drain(ch);
         assertFalse(ch.isActive());
         ByteBuf b = out.get(0);
-        assertEquals(0x00, Types.readVarInt(b));
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, Types.readVarInt(b));
         assertTrue(Types.readString(b, 262144).contains(org.domi.furnace.api.GameVersion.MINECRAFT));
     }
 
@@ -120,23 +100,9 @@ class LoginFlowTest {
     void statusPing_withOtherProtocolVersion_stillWorks() {
         EmbeddedChannel ch = newConn();
         handshake(ch, 760, 1);
-        ch.writeInbound(frame(0x00, null));
+        ch.writeInbound(frame(PacketIds.STATUS_SERVERBOUND_STATUS_REQUEST, null));
         assertTrue(ch.isActive());
         assertFalse(drain(ch).isEmpty());
-    }
-
-    @Test
-    void knownPacksResponseTwice_doesNotResendRegistries() {
-        EmbeddedChannel ch = newConn();
-        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
-        loginStart(ch, "Tester");
-        ch.writeInbound(frame(0x03, null));
-        drain(ch);
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        int first = drain(ch).size();
-        assertTrue(first > 1);
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        assertTrue(drain(ch).isEmpty(), "Known Packs 응답이 반복돼도 레지스트리를 다시 보내면 안 된다(증폭)");
     }
 
     @Test
@@ -147,21 +113,27 @@ class LoginFlowTest {
 
     private static int packetId(ByteBuf b) { return Types.readVarInt(b); }
 
-    /** 구성 단계 순서: brand(0x01) → 기능 플래그(0x0C) → Known Packs(0x0E) → (응답 후) 레지스트리(0x07)… → Update Tags(0x0D) → Finish(0x03). */
+    /** 이 판에는 설정 단계가 없다: 로그인 성공 바로 다음이 게임 시작(login)이고, 바닐라 placeNewPlayer 순서로 이어진다. */
     @Test
-    void configurationSequence_matchesVanillaOrder() {
+    void loginSuccessIsFollowedByPlayPacketsInVanillaOrder() {
         EmbeddedChannel ch = newConn();
         handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
         loginStart(ch, "Tester");
-        ch.writeInbound(frame(0x03, null));
-        List<Integer> first = new ArrayList<>();
-        for (ByteBuf b : drain(ch)) first.add(packetId(b));
-        assertEquals(List.of(0x01, 0x0C, 0x0E), first.subList(first.size() - 3, first.size()));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        List<Integer> second = new ArrayList<>();
-        for (ByteBuf b : drain(ch)) second.add(packetId(b));
-        int tags = second.indexOf(0x0D), fin = second.indexOf(0x03), lastReg = second.lastIndexOf(0x07);
-        assertTrue(tags > lastReg && fin > tags, "레지스트리 → 태그 → Finish 순서: " + second);
-        assertEquals(fin, second.size() - 1);
+        List<Integer> ids = new ArrayList<>();
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (!ids.contains(PacketIds.PLAY_CLIENTBOUND_UPDATE_TAGS) && System.nanoTime() < deadline) for (ByteBuf b : drain(ch)) ids.add(packetId(b));
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, ids.get(0));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_LOGIN, ids.get(1));
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_UPDATE_ENABLED_FEATURES, PacketIds.PLAY_CLIENTBOUND_CUSTOM_PAYLOAD, PacketIds.PLAY_CLIENTBOUND_CHANGE_DIFFICULTY,
+                PacketIds.PLAY_CLIENTBOUND_PLAYER_ABILITIES, PacketIds.PLAY_CLIENTBOUND_SET_CARRIED_ITEM, PacketIds.PLAY_CLIENTBOUND_UPDATE_TAGS), ids.subList(2, 8));
+    }
+
+    @Test
+    void packetBeforeLoginStart_isRejected() {
+        EmbeddedChannel ch = newConn();
+        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_KEY, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));
+        assertFalse(ch.isActive(), "로그인 시작 없이 열쇠를 보내면 연결을 닫아야 한다");
+        assertEquals(0, world.onlinePlayers().size());
     }
 }

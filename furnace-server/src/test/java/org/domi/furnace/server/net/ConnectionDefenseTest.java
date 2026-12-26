@@ -58,21 +58,21 @@ class ConnectionDefenseTest {
 
     @Test
     void packetRate_isPerState_andAppliesBurst() {
-        // 구성 단계만 버스트 3, 회복 초당 1 로 조인다
-        Rig r = rig(limits("connection.configuration.packets-burst", "3", "connection.configuration.packets-per-second", "1"));
-        r.handler.state(ConnectionState.CONFIGURATION);
+        // 게임 단계만 버스트 3, 회복 초당 1 로 조인다
+        Rig r = rig(limits("connection.play.packets-burst", "3", "connection.play.packets-per-second", "1"));
+        r.handler.state(ConnectionState.PLAY);
         for (int i = 0; i < 3; i++) {
-            r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, ConnectionDefenseTest::clientInfoBody));   // Client Information
+            r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 99)));
             assertTrue(r.ch.isOpen(), (i + 1) + "번째는 버스트 안");
         }
-        r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, ConnectionDefenseTest::clientInfoBody));
+        r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 99)));
         assertFalse(r.ch.isOpen(), "4번째는 버스트 초과 — 끊긴다");
         r.ch.finishAndReleaseAll();
     }
 
     @Test
     void packetRate_otherStatesKeepDefaults() {
-        Rig r = rig(limits("connection.configuration.packets-burst", "3", "connection.configuration.packets-per-second", "1"));
+        Rig r = rig(limits("connection.login.packets-burst", "3", "connection.login.packets-per-second", "1"));
         r.handler.state(ConnectionState.PLAY);
         for (int i = 0; i < 100; i++) r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 99)));   // 확인 안 된 텔레포트 id — 무시
         assertTrue(r.ch.isOpen(), "플레이 단계는 기본 버스트 400 이라 100개쯤은 괜찮다");
@@ -99,13 +99,11 @@ class ConnectionDefenseTest {
 
     @Test
     void frameLimit_followsStateAndConfig() {
-        Rig r = rig(limits("connection.login.max-frame-bytes", "64", "connection.configuration.max-frame-bytes", "128"));
+        Rig r = rig(limits("connection.login.max-frame-bytes", "64"));
         FrameDecoder fd = r.ch.pipeline().get(FrameDecoder.class);
         assertEquals(ConnectionHandler.HANDSHAKE_FRAME_MAX, fd.maxLength());
         r.handler.state(ConnectionState.LOGIN);
         assertEquals(64, fd.maxLength());
-        r.handler.state(ConnectionState.CONFIGURATION);
-        assertEquals(128, fd.maxLength());
         r.handler.state(ConnectionState.PLAY);
         assertEquals(ConnectionLimits.HARD_FRAME_MAX, fd.maxLength());
         r.ch.finishAndReleaseAll();
@@ -123,13 +121,11 @@ class ConnectionDefenseTest {
     }
 
     @Test
-    void defaultLoginAndConfigurationFramesAcceptVanillaMaximum() {
+    void defaultLoginFrameAcceptsVanillaMaximum() {
         Rig r = rig(ConnectionLimits.DEFAULT);
         FrameDecoder fd = r.ch.pipeline().get(FrameDecoder.class);
         r.handler.state(ConnectionState.LOGIN);
         assertTrue(fd.maxLength() >= 1 + 5 + 1_048_576, "로그인 질의 응답 최대 크기");
-        r.handler.state(ConnectionState.CONFIGURATION);
-        assertTrue(fd.maxLength() >= 1 + 3 + 32767 * 3 + 32767, "구성 custom_payload 최대 크기");
         r.ch.finishAndReleaseAll();
     }
 

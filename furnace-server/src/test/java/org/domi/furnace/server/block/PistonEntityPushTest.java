@@ -179,7 +179,7 @@ class PistonEntityPushTest {
             io.netty.buffer.ByteBuf b = (io.netty.buffer.ByteBuf) o;
             int id = org.domi.furnace.server.net.io.Types.readVarInt(b);
             b.release();
-            assertNotEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION, id, "바닐라도 피스톤 밀기에 따로 위치 보정 패킷을 보내지 않는다");
+            assertNotEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION, id, "바닐라도 피스톤 밀기에 따로 위치 보정 패킷을 보내지 않는다");
         }
     }
 

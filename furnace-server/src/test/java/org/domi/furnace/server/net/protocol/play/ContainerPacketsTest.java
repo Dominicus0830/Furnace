@@ -20,9 +20,8 @@ class ContainerPacketsTest {
         p.write(buf);
         assertEquals(3, Types.readVarInt(buf));   // containerId
         assertEquals(2, Types.readVarInt(buf));   // menuTypeId(GENERIC_9x3)
-        byte[] rest = new byte[buf.readableBytes()];
-        buf.readBytes(rest);
-        assertArrayEquals(title.networkNbt(), rest, "제목은 번역 키 컴포넌트의 네트워크 NBT");
+        assertEquals("{\"translate\":\"container.chest\"}", Types.readString(buf, 262144));   // 제목은 JSON 글
+        assertFalse(buf.isReadable());
         buf.release();
     }
 

@@ -125,7 +125,7 @@ class OnlineLoginTest {
             req.readBytes(pub);
             byte[] token = new byte[Types.readVarInt(req)];
             req.readBytes(token);
-            assertTrue(req.readBoolean(), "shouldAuthenticate");
+            assertFalse(req.isReadable());
             PublicKey serverKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(pub));
             KeyGenerator kg = KeyGenerator.getInstance("AES");
             kg.init(128);

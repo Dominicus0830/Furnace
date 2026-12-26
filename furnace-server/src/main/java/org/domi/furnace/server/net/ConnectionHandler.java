@@ -523,7 +523,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case STATUS -> handleStatus(ctx, packetId, frame);
             case LOGIN -> handleLogin(ctx, packetId, frame);
             case PLAY -> dispatchPlay(ctx, packetId, frame, false);
-            default -> log.debug("미처리 패킷: state={}, id=0x{}", state, Integer.toHexString(packetId));
         }
         if (state != frameLimitState) applyStateLimits(ctx);
     }
@@ -783,20 +782,39 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private static boolean isChatMessageIllegal(String s) { return org.domi.furnace.server.chat.ChatCharacters.isChatMessageIllegal(s); }
 
     /**
-     * 바닐라 tryHandleChat: 금지 문자면 끊고, 채팅을 숨긴 설정이면 알리고, 아니면 이 연결의 채팅 사슬(T-035)에 넣는다.
-     * 넣기(enqueue)는 사슬의 append·appendGlobal 중 하나 — 채팅은 채팅 실행기에서, 명령은 전역 스레드에서 돈다. 한 연결 안의
-     * 채팅·명령·세션 갱신은 도착 순서대로 하나씩 끝난다(Paper: 채팅은 비동기 채팅 스레드, 명령은 주 스레드).
+     * 바닐라 handleChat·handleChatCommand 의 앞부분과 tryHandleChat: 금지 문자면 끊고, 시각이 거꾸로 갔으면 끊고, 본 메시지 확인을 적용하고, 채팅을
+     * 숨긴 설정이면 알리고, 아니면 이 연결의 채팅 사슬(T-035)에 넣는다. 넣기(enqueue)는 사슬의 append·appendGlobal 중 하나 — 채팅은 채팅 실행기에서,
+     * 명령은 전역 스레드에서 돈다. 한 연결 안의 채팅·명령·세션 갱신은 도착 순서대로 하나씩 끝난다(Paper: 채팅은 비동기 채팅 스레드, 명령은 주 스레드).
      */
-    private void tryHandleChat(String message, java.util.function.Predicate<org.domi.furnace.server.chat.ChatChain> enqueue) {
+    private void tryHandleChat(String message, java.time.Instant timeStamp, org.domi.furnace.server.chat.LastSeenMessages.Update update, ChatEnqueue enqueue) {
         Player p = player;
         if (isChatMessageIllegal(message)) {
             kickWithCause(ctx, Text.translatable("multiplayer.disconnect.illegal_characters"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.ILLEGAL_CHARACTERS);
-        } else if (p.chat().visibility() == org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_HIDDEN) {
-            p.send(new org.domi.furnace.server.net.protocol.play.SystemChat(Text.translatable("chat.disabled.options").color(org.domi.furnace.api.text.NamedTextColor.RED), false));
-        } else {
-            p.resetLastActionTime();   // 바닐라 resetLastActionTime — 채팅·명령도 "행동"
-            if (!enqueue.test(p.chat().chain())) chatChainOverflow(p);
+            return;
         }
+        boolean late = !p.chat().updateChatOrder(timeStamp);
+        if (late) {
+            log.warn("{} sent out-of-order chat: '{}'", p.name(), message);
+            if (org.domi.furnace.server.config.OperatorOptions.current().strictChatOrder()) {
+                kickWithCause(ctx, OUT_OF_ORDER_CHAT, org.domi.furnace.api.event.player.PlayerKickEvent.Cause.OUT_OF_ORDER_CHAT);
+                return;
+            }
+        }
+        var lastSeen = unpackAndApplyLastSeen(update);
+        if (p.chat().visibility() == org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_HIDDEN) {
+            p.send(new org.domi.furnace.server.net.protocol.play.SystemChat(Text.translatable("chat.disabled.options").color(org.domi.furnace.api.text.NamedTextColor.RED), false));
+            return;
+        }
+        p.resetLastActionTime();   // 바닐라 resetLastActionTime — 채팅·명령도 "행동"
+        if (lastSeen.isPresent() && !enqueue.test(p.chat().chain(), lastSeen.get(), late)) chatChainOverflow(p);
+    }
+
+    private static final Text OUT_OF_ORDER_CHAT = Text.translatable("multiplayer.disconnect.out_of_order_chat");
+
+    /** late: 시각이 거꾸로 간 메시지다(chat.strict-order=false 일 때만 온다) — 서명 고리는 이어 가되 내용은 버린다. */
+    @FunctionalInterface
+    private interface ChatEnqueue {
+        boolean test(org.domi.furnace.server.chat.ChatChain chain, org.domi.furnace.server.chat.LastSeenMessages lastSeen, boolean late);
     }
 
     /** 넘침 킥을 이미 넘겼다(루프에서만 읽고 쓴다) — 이미 읽힌 뒤 패킷마다 경고·킥 이벤트를 또 내지 않게. */
@@ -837,16 +855,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void handleMessageDecodeFailure(org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
-        log.warn("Failed to update secure chat state for {}: '{}'", player.name(), e.component().getString());
-        player.sendSystemMessage(Text.empty().append(e.component()).color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+        if (e.shouldDisconnect()) kickWithCause(ctx, e.component(), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.UNSIGNED_CHAT);
+        else player.sendSystemMessage(e.component().color(org.domi.furnace.api.text.NamedTextColor.RED), false);
     }
 
-    /** chat.strict-order=false 로 체인에 이어 붙인 순서 어긋난 메시지·명령은 여기서 버린다(알림만 보낸다). */
-    private boolean dropIfOutOfOrder() {
-        if (!player.chat().decoder().consumeOutOfOrder()) return false;
-        handleMessageDecodeFailure(new org.domi.furnace.server.chat.SignedMessageChain.DecodeException(
-                org.domi.furnace.server.chat.SignedMessageChain.DecodeException.OUT_OF_ORDER_CHAT));
-        return true;
+    /** chat.strict-order=false 로 끊지 않은 순서 어긋난 메시지·명령은 여기서 버린다(알림만 보낸다). */
+    private boolean dropIfLate(boolean late) {
+        if (late) player.sendSystemMessage(OUT_OF_ORDER_CHAT.color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+        return late;
     }
 
     private void handleChat(ByteBuf frame) {
@@ -859,20 +875,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.chat.MessageSignature signature =
                 frame.readBoolean() ? org.domi.furnace.server.chat.MessageSignature.read(frame) : null;
         var update = org.domi.furnace.server.chat.LastSeenMessages.Update.read(frame);
-        var lastSeen = unpackAndApplyLastSeen(update);
-        if (lastSeen.isEmpty()) return;
         Runnable spam = detectRateSpam(message);
         // 채팅 실행기 스레드에서: 서명 풀기 → AsyncChatEvent → 방송. 처리기가 막혀도 전역 틱은 멈추지 않는다(T-035).
-        tryHandleChat(message, chain -> chain.appendThen(() -> {
+        tryHandleChat(message, timeStamp, update, (chain, lastSeen, late) -> chain.appendThen(() -> {
             org.domi.furnace.server.chat.PlayerChatMessage msg;
             try {
                 msg = p.chat().decoder().unpack(signature,
-                        new org.domi.furnace.server.chat.SignedMessageBody(message, timeStamp, salt, lastSeen.get()));
+                        new org.domi.furnace.server.chat.SignedMessageBody(message, timeStamp, salt, lastSeen));
             } catch (org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
                 handleMessageDecodeFailure(e);
                 return null;
             }
-            if (dropIfOutOfOrder()) return null;
+            if (dropIfLate(late)) return null;
             return deliverChat(core, p, msg, message, spam);
         }));
     }
@@ -905,7 +919,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (!queued) chatChainOverflow(p);
         } catch (org.domi.furnace.server.chat.ProfilePublicKey.ValidationException e) {
             log.error("Failed to validate profile key: {}", e.getMessage());
-            kickWithCause(ctx, e.component(), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_PUBLIC_KEY_SIGNATURE);
+            kickWithCause(ctx, e.component(), e.component() == org.domi.furnace.server.chat.ProfilePublicKey.EXPIRED_PROFILE_PUBLIC_KEY
+                    ? org.domi.furnace.api.event.player.PlayerKickEvent.Cause.EXPIRED_PROFILE_PUBLIC_KEY
+                    : org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_PUBLIC_KEY_SIGNATURE);
         }
     }
 
@@ -964,7 +980,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return null;
     }
 
-    /** chat_command(서명 없음): 바닐라 performUnsignedChatCommand. */
     /**
      * PlayerCommandPreprocessEvent(구독자가 있을 때만): 취소면 null, 아니면 실행할 명령('/' 없이). 바뀐 명령은 서명 없이 실행된다.
      */
@@ -976,7 +991,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return ev.message().substring(1);
     }
 
-    /** 명령 한 줄('/' 없이)을 이 플레이어로 실행한다: 이벤트 → 서명 검사 → 실행. 전역 스레드에서 부른다. */
+    /** 명령 한 줄('/' 없이)을 이 플레이어로 실행한다(플러그인이 시킨 것 — 서명 없음): 이벤트 → 실행. 전역 스레드에서 부른다. */
     private static void runChatCommand(org.domi.furnace.server.ServerCore core, Player p, String rawCommand, Runnable detectSpam) {
         if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
         log.info("{} issued server command: /{}", p.name(), rawCommand);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
@@ -986,13 +1001,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return;
         }
         var source = org.domi.furnace.server.command.CommandSource.player(core, p);
-        var parse = core.commands().getDispatcher().parse(command, source);
-        if (core.enforceSecureProfile() && org.domi.furnace.server.command.SignableCommand.hasSignableArguments(parse)) {
-            log.error("Received unsigned command packet from {}, but the command requires signable arguments: {}", p.name(), command);
-            p.sendSystemMessage(Text.translatable("chat.disabled.invalid_command_signature").color(org.domi.furnace.api.text.NamedTextColor.RED), false);
-        } else {
-            core.commands().performCommand(parse, command);
-        }
+        core.commands().performCommand(core.commands().getDispatcher().parse(command, source), command);
         detectSpam.run();
     }
 
@@ -1012,12 +1021,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** chat_command_signed: 바닐라 performSignedChatCommand — 인자 서명을 검증해 서명된 메시지로 명령에 넘긴다. */
-    private void handleSignedChatCommand(ByteBuf frame) {
+    /** chat_command: 바닐라 handleChatCommand·performChatCommand — 인자 서명을 검증해 서명된 메시지로 명령에 넘긴다. */
+    private void handleChatCommand(ByteBuf frame) {
+        String command = Types.readString(frame, limits().commandLength());
         Player p = player;
         org.domi.furnace.server.ServerCore core = login.core;
         if (p == null || core == null) return;
-        String command = Types.readString(frame, limits().commandLength());
         java.time.Instant timeStamp = java.time.Instant.ofEpochMilli(frame.readLong());
         long salt = frame.readLong();
         int n = Types.readVarInt(frame);
@@ -1025,10 +1034,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         java.util.LinkedHashMap<String, org.domi.furnace.server.chat.MessageSignature> sigs = new java.util.LinkedHashMap<>();
         for (int i = 0; i < n; i++) sigs.put(Types.readString(frame, 16), org.domi.furnace.server.chat.MessageSignature.read(frame));
         var update = org.domi.furnace.server.chat.LastSeenMessages.Update.read(frame);
-        var lastSeen = unpackAndApplyLastSeen(update);
-        if (lastSeen.isEmpty()) return;
         Runnable spam = detectRateSpam("/" + command);
-        tryHandleChat(command, chain -> chain.appendGlobal(core.scheduler().global(), () -> {
+        tryHandleChat(command, timeStamp, update, (chain, lastSeen, late) -> chain.appendGlobal(core.scheduler().global(), () -> {
             if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
             log.info("{} issued server command: /{}", p.name(), command);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
             String changed = preprocessCommand(core, p, command);
@@ -1036,12 +1043,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var parse = core.commands().getDispatcher().parse(command, source);
             java.util.Map<String, org.domi.furnace.server.chat.PlayerChatMessage> signed;
             try {
-                signed = collectSignedArguments(command, sigs, org.domi.furnace.server.command.SignableCommand.of(parse), timeStamp, salt, lastSeen.get());
+                signed = collectSignedArguments(sigs, org.domi.furnace.server.command.SignableCommand.of(parse), timeStamp, salt, lastSeen);
             } catch (org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
                 handleMessageDecodeFailure(e);
+                spam.run();
                 return;
             }
-            if (dropIfOutOfOrder()) return;
+            if (dropIfLate(late)) return;
             // 서명 체인은 원문으로 진행했다 — 플러그인이 취소했으면 여기서 끝, 바꿨으면 서명 없이 바뀐 명령을 실행한다.
             if (changed == null) {
                 spam.run();
@@ -1057,38 +1065,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }));
     }
 
+    /** 바닐라 collectSignedArguments: 서버가 본 서명 대상 인자마다 이름이 같은 서명으로 푼다(클라이언트가 더 보낸 이름은 버린다). */
     private java.util.Map<String, org.domi.furnace.server.chat.PlayerChatMessage> collectSignedArguments(
-            String command, java.util.Map<String, org.domi.furnace.server.chat.MessageSignature> sigs,
-            org.domi.furnace.server.command.SignableCommand signable, java.time.Instant timeStamp, long salt,
-            org.domi.furnace.server.chat.LastSeenMessages lastSeen) throws org.domi.furnace.server.chat.SignedMessageChain.DecodeException {
+            java.util.Map<String, org.domi.furnace.server.chat.MessageSignature> sigs, org.domi.furnace.server.command.SignableCommand signable,
+            java.time.Instant timeStamp, long salt, org.domi.furnace.server.chat.LastSeenMessages lastSeen)
+            throws org.domi.furnace.server.chat.SignedMessageChain.DecodeException {
         var decoder = player.chat().decoder();
         java.util.Map<String, org.domi.furnace.server.chat.PlayerChatMessage> out = new java.util.HashMap<>();
-        if (sigs.isEmpty()) {
-            for (var a : signable.arguments()) {
-                out.put(a.name(), decoder.unpack(null, org.domi.furnace.server.chat.SignedMessageBody.unsigned(a.value())));
-            }
-            return out;
+        for (var a : signable.arguments()) {
+            out.put(a.name(), decoder.unpack(sigs.get(a.name()), new org.domi.furnace.server.chat.SignedMessageBody(a.value(), timeStamp, salt, lastSeen)));
         }
-        for (var e : sigs.entrySet()) {
-            var arg = signable.get(e.getKey());
-            if (arg == null) {
-                decoder.setChainBroken();
-                throw signedCommandMismatch(command, sigs, signable);
-            }
-            out.put(arg.name(), decoder.unpack(e.getValue(),
-                    new org.domi.furnace.server.chat.SignedMessageBody(arg.value(), timeStamp, salt, lastSeen)));
-        }
-        for (var a : signable.arguments()) if (!out.containsKey(a.name())) throw signedCommandMismatch(command, sigs, signable);
         return out;
-    }
-
-    private static org.domi.furnace.server.chat.SignedMessageChain.DecodeException signedCommandMismatch(
-            String command, java.util.Map<String, ?> sigs, org.domi.furnace.server.command.SignableCommand signable) {
-        String got = String.join(", ", sigs.keySet());
-        String expected = String.join(", ", signable.arguments().stream().map(org.domi.furnace.server.command.SignableCommand.Argument::name).toList());
-        log.error("Signed command mismatch between server and client ('{}'): got [{}] from client, but expected [{}]", command, got, expected);
-        return new org.domi.furnace.server.chat.SignedMessageChain.DecodeException(
-                Text.translatable("chat.disabled.invalid_command_signature").color(org.domi.furnace.api.text.NamedTextColor.RED));
     }
 
     /** 바닐라 handleCustomCommandSuggestions — 서버 측 자동완성(ask_server 노드). */
@@ -2772,7 +2759,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION -> readClientInformation(ctx, frame); // Client Information(play): 게임중 렌더거리 변경
             case PacketIds.PLAY_SERVERBOUND_CHAT_ACK -> handleChatAck(Types.readVarInt(frame));                    // chat_ack
-            case PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND -> handleSignedChatCommand(frame);                                    // chat_command
+            case PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND -> handleChatCommand(frame);                                    // chat_command
             case PacketIds.PLAY_SERVERBOUND_CHAT -> handleChat(frame);                                         // chat
             case PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE -> handleChatSessionUpdate(org.domi.furnace.server.chat.RemoteChatSession.Data.read(frame)); // chat_session_update
             case PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION -> handleCommandSuggestion(Types.readVarInt(frame), Types.readString(frame, 32500));
@@ -6512,7 +6499,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 || !core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class)) return;
         java.net.InetAddress addr = clientAddress(ctx) instanceof java.net.InetSocketAddress isa ? isa.getAddress() : null;
         var phase = switch (state) {
-            case CONFIGURATION -> org.domi.furnace.api.net.ConnectionPhase.CONFIGURATION;
             case PLAY -> org.domi.furnace.api.net.ConnectionPhase.PLAY;
             default -> org.domi.furnace.api.net.ConnectionPhase.LOGIN;
         };

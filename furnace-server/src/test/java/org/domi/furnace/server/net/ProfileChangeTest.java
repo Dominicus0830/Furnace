@@ -42,8 +42,6 @@ import org.domi.furnace.server.net.protocol.play.SetHeldSlot;
 import org.domi.furnace.server.net.protocol.play.SetTime;
 import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.SyncPlayerPosition;
-import org.domi.furnace.server.net.protocol.play.TickingState;
-import org.domi.furnace.server.net.protocol.play.TickingStep;
 import org.domi.furnace.server.net.protocol.play.UpdateAttributes;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
@@ -245,7 +243,7 @@ class ProfileChangeTest {
             assertTrue(lastInfo < start, "본인 탭 Remove·Update 가 리스폰보다 먼저(설계 §5)");
             List<Integer> ids = af.subList(start, af.size()).stream().map(Frame::id).toList();
             assertEquals(List.of(Respawn.ID, PlayerAbilities.ID, SyncPlayerPosition.ID, EntityEvent.ID,
-                    InitializeBorder.ID, SetTime.ID, SetDefaultSpawnPosition.ID, GameEvent.ID, TickingState.ID, TickingStep.ID,
+                    InitializeBorder.ID, SetTime.ID, SetDefaultSpawnPosition.ID,
                     ContainerSetContent.ID, UpdateAttributes.ID, SetHealth.ID, SetEntityData.ID, SetHeldSlot.ID, EntityEvent.ID, GameEvent.ID,
                     SetExperience.ID), ids, "Paper refreshPlayer 순서");
             Frame respawn = af.get(start);
@@ -254,7 +252,7 @@ class ProfileChangeTest {
             assertEquals(eid, perm.readInt());
             assertEquals(24 + 4, perm.readByte(), "권한 레벨 엔티티 이벤트(24+레벨, 프로필 op 4)");
             // updateScaledHealth: syncable 속성 가운데 최대 체력은 한 번, 맨 끝에, 수정자 없이 수정자 반영 값으로
-            ByteBuf at = af.get(start + 11).buf();
+            ByteBuf at = af.get(start + 9).buf();
             assertEquals(eid, Types.readVarInt(at));
             int n = Types.readVarInt(at);
             List<int[]> rows = new ArrayList<>();   // {속성 id, 수정자 수}

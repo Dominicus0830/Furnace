@@ -59,6 +59,23 @@ public final class TestClient implements AutoCloseable {
         b.writeBytes(new byte[3]);
     }
 
+    /**
+     * 되돌아오는 것이 있는 요청(자동완성)을 보낸다 — 답은 {@link #awaitEcho}. 이 판의 게임 단계에는 핑이 없다. 답을 자동완성 스레드에서 바로 만들게
+     * {@link #answerEchoes} 를 먼저 부른다(전역 스레드가 막혀 있어도 온다).
+     */
+    public void echo(int id) throws Exception {
+        write(PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, b -> { Types.writeVarInt(b, id); Types.writeString(b, "/"); });
+    }
+
+    public int awaitEcho() throws Exception {
+        return Types.readVarInt(await(PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS));
+    }
+
+    public static void answerEchoes(org.domi.furnace.server.ServerCore core, org.domi.furnace.api.plugin.FurnacePlugin plugin) {
+        core.plugins().eventsImpl().subscribe(plugin, org.domi.furnace.api.event.server.AsyncTabCompleteEvent.class,
+                e -> e.completions().add(new org.domi.furnace.api.event.server.AsyncTabCompleteEvent.Completion("x")));
+    }
+
     /** 읽기 대기 한도(밀리초)를 바꾼다. 일부러 아무것도 안 오는 것을 확인할 때 짧게. */
     public void socketTimeout(int millis) throws Exception { socket.setSoTimeout(millis == 0 ? 15000 : millis); }
 

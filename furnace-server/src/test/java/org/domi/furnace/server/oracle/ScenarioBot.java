@@ -50,7 +50,6 @@ class ScenarioBot {
                     int id = Types.readVarInt(f);
                     switch (id) {
                         case PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE -> { long v = f.readLong(); c.write(PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }          // keep_alive
-                        case 0x0C -> c.write(0x08, b -> b.writeFloat(64f));                                     // chunk_batch_finished
                         case PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {                                                                          // player_position
                             double x = f.readDouble(), y = f.readDouble(), z = f.readDouble();
                             float yaw = f.readFloat(), pitch = f.readFloat();
@@ -107,7 +106,7 @@ class ScenarioBot {
                     int id = items.idOf(a[2].contains(":") ? a[2] : "minecraft:" + a[2]);
                     if (id < 0) throw new IllegalArgumentException(lineNo + ": 모르는 아이템 " + a[2]);
                     int count = a.length > 3 ? Integer.parseInt(a[3]) : 1;
-                    c.write(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(slot); Types.writeVarInt(b, count); Types.writeVarInt(b, id); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(slot); org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, new org.domi.furnace.server.entity.ItemStack(id, count, null)); });
                 }
                 case "hold" -> {
                     int slot = Integer.parseInt(a[1]);
@@ -146,9 +145,7 @@ class ScenarioBot {
                 }
                 case "useitem" -> {
                     int hand = a.length > 1 && a[1].equals("off") ? 1 : 0, s = seq.getAndIncrement();
-                    float yw, pt;
-                    synchronized (lock) { yw = rot[0]; pt = rot[1]; }
-                    c.write(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, s); b.writeFloat(yw); b.writeFloat(pt); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, s); });
                 }
                 case "break" -> {
                     int x = Integer.parseInt(a[1]), y = Integer.parseInt(a[2]), z = Integer.parseInt(a[3]);

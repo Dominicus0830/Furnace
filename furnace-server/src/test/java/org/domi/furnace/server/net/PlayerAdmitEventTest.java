@@ -152,33 +152,6 @@ class PlayerAdmitEventTest {
     }
 
     @Test
-    void loginWaitsForTheCookiesAskedForInTheEvent() throws Exception {
-        start(20);
-        CompletableFuture<byte[]> got = new CompletableFuture<>();
-        on(PlayerAdmitEvent.class, e -> e.connection().requestCookie("test:token").thenAccept(got::complete));
-        try (TestClient c = hello("Alex")) {
-            assertEquals("test:token", Types.readString(c.await(PacketIds.PLAY_CLIENTBOUND_BLOCK_CHANGED_ACK), 32767));
-            assertNull(c.poll(200), "쿠키가 올 때까지 로그인을 잇지 않는다");
-            c.write(PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> { Types.writeString(b, "test:token"); b.writeBoolean(true); Types.writeVarInt(b, 2); b.writeBytes(new byte[] {7, 8}); });
-            enter(c);
-        }
-        assertArrayEquals(new byte[] {7, 8}, got.get(10, TimeUnit.SECONDS));
-    }
-
-    @Test
-    void aCookieNobodyAskedForStillEndsTheLogin() throws Exception {
-        start(20);
-        CompletableFuture<Void> release = new CompletableFuture<>();
-        on(PlayerAdmitEvent.class, e -> release.orTimeout(10, TimeUnit.SECONDS).join());
-        try (TestClient c = hello("Alex")) {
-            c.write(PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> { Types.writeString(b, "test:token"); b.writeBoolean(false); });
-            release.complete(null);
-            ByteBuf f = c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT);
-            assertTrue(Types.readString(f, 262144).contains("unexpected_query_response"));
-        }
-    }
-
-    @Test
     void aConnectionLostBeforeEnteringLeavesNoPlayerBehind() throws Exception {
         start(20);
         List<org.domi.furnace.api.entity.Player> players = new CopyOnWriteArrayList<>();

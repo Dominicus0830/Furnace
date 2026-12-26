@@ -81,7 +81,7 @@ class LoginPhaseEventsTest {
         c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, host); b.writeShort(hostPort); Types.writeVarInt(b, 2); });
     }
 
-    /** 로그인 → 구성 → 플레이(LoginPlay 를 받을 때까지). */
+    /** 로그인 → 플레이(LoginPlay 를 받을 때까지). */
     private static void login(TestClient c, String name) throws Exception {
         c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
         c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);                                   // Login Success
@@ -201,7 +201,7 @@ class LoginPhaseEventsTest {
                     "handshake:Play.Example.com:25570:" + org.domi.furnace.api.GameVersion.PROTOCOL + ":LOGIN:virtual=false",
                     "prelogin:Alex:auth-platform",
                     "login:Alex:ALLOWED",
-                    "configure:Alex:CONFIGURATION:auth-platform",
+                    "configure:Alex:LOGIN:auth-platform",
                     "create:Alex:PLAY",
                     "spawn:minecraft:overworld:first=true",
                     "join:Alex"), log);
@@ -241,15 +241,26 @@ class LoginPhaseEventsTest {
     void connectionCloseFiresForLoginAndPlayConnections() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class, e -> log.add(e.name() + ":" + e.phase() + ":" + e.joined()));
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        on(org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent.class, e -> {   // "Early" 를 로그인 단계에 붙잡아 둔다
+            entered.countDown();
+            try {
+                release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException closed) {
+                Thread.currentThread().interrupt();
+            }
+        });
         try (TestClient c = TestClient.open(port)) {   // 핸드셰이크만 하고 끊긴 연결은 인증 전이라 부르지 않는다
             handshake(c, "localhost", 25565);
         }
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
             c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Early"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
-            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
+            assertTrue(entered.await(10, java.util.concurrent.TimeUnit.SECONDS));
         }
         for (int i = 0; i < 500 && log.size() < 1; i++) Thread.sleep(20);
+        release.countDown();
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
             login(c, "Full");
@@ -279,7 +290,7 @@ class LoginPhaseEventsTest {
     void configureMayBlockThenDisallow() throws Exception {
         on(AsyncPlayerConfigureEvent.class, e -> {
             try {
-                Thread.sleep(300);   // 블로킹 허용(가상 스레드) — 그동안 구성이 멈춰 있어야 한다
+                Thread.sleep(300);   // 블로킹 허용 — 그동안 로그인이 멈춰 있어야 한다
             } catch (InterruptedException ignored) {
             }
             if (e.connection().name().equals("Bad")) e.disallow(Text.text("no config for you"));
@@ -287,18 +298,10 @@ class LoginPhaseEventsTest {
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
             c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Bad"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
-            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
-            // 구성 끝(0x03) 전에 구성 끊기(0x02)가 와야 한다
-            while (true) {
-                ByteBuf f = c.read();
-                int id = Types.readVarInt(f);
-                assertNotEquals(0x03, id, "거부된 연결에 구성 끝을 보내면 안 된다");
-                if (id == PacketIds.PLAY_CLIENTBOUND_ADD_EXPERIENCE_ORB) {   // 구성 끊기: NBT 텍스트 — 사유 문자열이 들어 있다
-                    byte[] rest = new byte[f.readableBytes()];
-                    f.readBytes(rest);
-                    if (new String(rest, StandardCharsets.UTF_8).contains("no config for you")) break;
-                }
-            }
+            // 로그인 성공 전에 로그인 끊기가 와야 한다
+            ByteBuf f = c.read();
+            assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, Types.readVarInt(f), "거부된 연결에 로그인 성공을 보내면 안 된다");
+            assertTrue(Types.readString(f, 262144).contains("no config for you"));
         }
         try (TestClient c = TestClient.open(port)) {   // 허용된 연결은 기다린 뒤 정상 진행
             handshake(c, "localhost", 25565);
@@ -360,27 +363,14 @@ class LoginPhaseEventsTest {
     }
 
     @Test
-    void connectionDisconnectFromPluginKicksDuringConfiguration() throws Exception {
+    void connectionDisconnectFromPluginKicksInTheConfigureEvent() throws Exception {
         on(AsyncPlayerConfigureEvent.class, e -> e.connection().disconnect(Text.text("bye from plugin")));
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
             c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Kicked"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
-            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
-            boolean got = false;
-            try {
-                while (true) {
-                    ByteBuf f = c.read();
-                    int id = Types.readVarInt(f);
-                    if (id == PacketIds.PLAY_CLIENTBOUND_ADD_EXPERIENCE_ORB) {
-                        byte[] rest = new byte[f.readableBytes()];
-                        f.readBytes(rest);
-                        if (new String(rest, StandardCharsets.UTF_8).contains("bye from plugin")) { got = true; break; }
-                    }
-                }
-            } catch (java.io.EOFException | java.net.SocketException closed) {
-                // 닫힘
-            }
-            assertTrue(got, "구성 단계 끊기 패킷으로 사유를 보낸다");
+            ByteBuf f = c.read();
+            assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, Types.readVarInt(f), "로그인 단계 끊기 패킷으로 사유를 보낸다");
+            assertTrue(Types.readString(f, 262144).contains("bye from plugin"));
         }
         assertNull(core.playerByName("Kicked"));
     }
@@ -445,7 +435,7 @@ class LoginPhaseEventsTest {
                 int id = Types.readVarInt(q);
                 String channel = Types.readString(q, 32767);
                 assertEquals(known ? "test:hello" : "test:unknown", channel);
-                c.write(PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY, b -> {
+                c.write(PacketIds.LOGIN_SERVERBOUND_CUSTOM_QUERY_ANSWER, b -> {
                     Types.writeVarInt(b, id);
                     b.writeBoolean(known);
                     if (known) b.writeBytes("world".getBytes(StandardCharsets.UTF_8));

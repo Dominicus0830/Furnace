@@ -117,7 +117,7 @@ class JoinWorldTeleportTest {
             if (f == null) continue;
             int id = Types.readVarInt(f);
             if (id == Respawn.ID) {
-                Types.readVarInt(f);
+                Types.readString(f, 256);
                 String dim = Types.readString(f, 256);
                 f.skipBytes(8 + 1 + 1 + 1 + 1);
                 if (f.readBoolean()) {

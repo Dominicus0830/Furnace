@@ -36,7 +36,7 @@ class StatusPingTest {
             InputStream in = s.getInputStream();
 
             ByteBuf hs = Unpooled.buffer();
-            Types.writeVarInt(hs, 0x00);
+            Types.writeVarInt(hs, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION);
             Types.writeVarInt(hs, org.domi.furnace.api.GameVersion.PROTOCOL);
             Types.writeString(hs, "127.0.0.1");
             hs.writeShort(port);
@@ -44,7 +44,7 @@ class StatusPingTest {
             writeFrame(out, hs);
 
             ByteBuf req = Unpooled.buffer();
-            Types.writeVarInt(req, 0x00);
+            Types.writeVarInt(req, PacketIds.STATUS_SERVERBOUND_STATUS_REQUEST);
             writeFrame(out, req);
 
             int frameLen = readVarInt(in);

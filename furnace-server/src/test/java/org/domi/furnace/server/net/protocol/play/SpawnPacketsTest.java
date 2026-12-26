@@ -19,7 +19,7 @@ class SpawnPacketsTest {
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         // 바닐라 createPlayerInitializing: add_player|initialize_chat|update_game_mode|update_listed|update_latency|update_display_name
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_LOOK_AT, buf.readByte());
+        assertEquals(0b111111, buf.readByte());
         assertEquals(1, Types.readVarInt(buf));     // count
         assertEquals(id, Types.readUuid(buf));
         assertEquals("Dom", Types.readString(buf, 16));
@@ -51,7 +51,7 @@ class SpawnPacketsTest {
         PlayerInfoLatency p = new PlayerInfoLatency(java.util.List.of(new PlayerInfoLatency.Entry(a, 42)));
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS, buf.readByte());
+        assertEquals(1 << 4, buf.readByte());
         assertEquals(1, Types.readVarInt(buf));
         assertEquals(a, Types.readUuid(buf));
         assertEquals(42, Types.readVarInt(buf));
@@ -59,16 +59,20 @@ class SpawnPacketsTest {
     }
 
     @Test
-    void spawnEntity_writesTypeAndPos() {
+    void addPlayer_layout() {
         UUID id = UUID.randomUUID();
-        AddPlayer p = new AddPlayer(5, id, 1.0, -60.0, 2.0, 0f, 90f);
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_ADD_ENTITY, p.id());
+        AddPlayer p = new AddPlayer(5, id, 1.0, -60.0, 2.0, 90f, 45f);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_ADD_PLAYER, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));     // entityId
         assertEquals(id, Types.readUuid(buf));
-        assertEquals(128, Types.readVarInt(buf));   // player type
         assertEquals(1.0, buf.readDouble());
+        assertEquals(-60.0, buf.readDouble());
+        assertEquals(2.0, buf.readDouble());
+        assertEquals(64, buf.readByte(), "yaw 90도 = 64/256");
+        assertEquals(32, buf.readByte(), "pitch 45도 = 32/256");
+        assertFalse(buf.isReadable());
         buf.release();
     }
 
@@ -88,7 +92,7 @@ class SpawnPacketsTest {
     void playerInfoRemove_listsUuids() {
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();
         PlayerInfoRemove p = new PlayerInfoRemove(java.util.List.of(a, b));
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_INFO_REMOVE, p.id());               // 바닐라 datagen player_info_remove = 61
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_INFO_REMOVE, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(2, Types.readVarInt(buf));    // count

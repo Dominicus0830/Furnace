@@ -20,7 +20,6 @@ import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
-import org.domi.furnace.server.net.protocol.configuration.RegistryData;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.world.Difficulty;
 import org.domi.furnace.server.world.GameMode;
@@ -76,23 +75,26 @@ class DynamicRegistriesTest {
         assertEquals(0, ((NbtList) c.tags().get("empty")).size());
     }
 
+    /** 게임 시작 패킷의 레지스트리 묶음: 바닐라 항목도 내용까지, 더한 항목은 맨 뒤 번호로. */
     @Test
-    void registryDataPacketCarriesDataOnlyForUnknownEntries() throws Exception {
+    void networkCodecCarriesEveryEntryWithItsNumber() {
         NbtCompound d = new NbtCompound();
-        d.putString("asset_id", "x:y");
-        RegistrySet set = BUILTIN.with("minecraft:painting_variant", List.of("minecraft:alban", "x:y"), java.util.Map.of("x:y", d));
-        ByteBuf buf = Unpooled.buffer();
-        new RegistryData("minecraft:painting_variant", set.entries("minecraft:painting_variant"),
-                set).write(buf);
-        assertEquals("minecraft:painting_variant", Types.readString(buf, 32767));
-        assertEquals(2, Types.readVarInt(buf));
-        assertEquals("minecraft:alban", Types.readString(buf, 32767));
-        assertFalse(buf.readBoolean());
-        assertEquals("x:y", Types.readString(buf, 32767));
-        assertTrue(buf.readBoolean());
-        byte[] rest = new byte[buf.readableBytes()];
-        buf.readBytes(rest);
-        assertEquals("x:y", ((NbtCompound) NbtIo.readUnnamed(rest)).getString("asset_id"));
+        d.putFloat("exhaustion", 0.1F);
+        List<String> ids = new java.util.ArrayList<>(BUILTIN.entries("minecraft:damage_type"));
+        ids.add("x:y");
+        RegistrySet set = BUILTIN.with("minecraft:damage_type", ids, java.util.Map.of("x:y", d));
+        NbtCompound root = set.networkCodec();
+        assertEquals(java.util.Set.copyOf(org.domi.furnace.server.net.registry.RegistryCodec.NETWORKABLE), root.tags().keySet());
+        NbtCompound registry = root.getCompound("minecraft:damage_type");
+        assertEquals("minecraft:damage_type", registry.getString("type"));
+        NbtList value = (NbtList) registry.tags().get("value");
+        assertEquals(ids.size(), value.size());
+        for (int i = 0; i < ids.size(); i++) {
+            NbtCompound e = (NbtCompound) value.get(i);
+            assertEquals(ids.get(i), e.getString("name"));
+            assertEquals(i, e.getInt("id"));
+        }
+        assertEquals(0.1F, ((NbtCompound) value.get(ids.size() - 1)).getCompound("element").getFloat("exhaustion"));
     }
 
     /**

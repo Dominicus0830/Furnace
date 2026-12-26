@@ -17,7 +17,6 @@ import org.domi.furnace.api.event.inventory.InventoryCloseEvent;
 import org.domi.furnace.api.event.inventory.InventoryOpenEvent;
 import org.domi.furnace.api.event.player.PlayerChannelEvent;
 import org.domi.furnace.api.event.player.PlayerCommandSendEvent;
-import org.domi.furnace.api.event.player.PlayerLinksSendEvent;
 import org.domi.furnace.api.event.player.PlayerLocaleChangeEvent;
 import org.domi.furnace.api.event.player.PlayerQuitEvent;
 import org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent;
@@ -43,8 +42,6 @@ import org.junit.jupiter.api.io.TempDir;
 @Timeout(60)
 class PlayEventThreadTest {
 
-    private static final int PONG = org.domi.furnace.server.net.protocol.play.PlayPongResponse.ID;
-
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;
     private ServerCore core;
@@ -60,6 +57,7 @@ class PlayEventThreadTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "pet", tmp);
         plugin.setEnabled(true);
+        TestClient.answerEchoes(core, plugin);
         ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
@@ -219,13 +217,13 @@ class PlayEventThreadTest {
             Player p = dead(c);
             respawn(c);
             assertTrue(entered.await(15, TimeUnit.SECONDS));
-            for (TestClient o : others) o.write(PacketIds.PLAY_SERVERBOUND_PING_REQUEST, b -> b.writeLong(7));
-            for (TestClient o : others) assertEquals(7, o.await(PONG).readLong());
-            c.write(PacketIds.PLAY_SERVERBOUND_PING_REQUEST, b -> b.writeLong(9));   // 맡긴 동안 온 패킷은 리스폰 뒤에
+            for (TestClient o : others) o.echo(7);
+            for (TestClient o : others) assertEquals(7, o.awaitEcho());
+            c.echo(9);   // 맡긴 동안 온 패킷은 리스폰 뒤에
             assertEquals(1, gate.getCount());
             gate.countDown();
             c.await(org.domi.furnace.server.net.protocol.play.Respawn.ID);
-            assertEquals(9, c.await(PONG).readLong());
+            assertEquals(9, c.awaitEcho());
             until(() -> p.vitals().health() > 0 && Math.abs(p.x() - to.x()) < 0.01, "바꾼 자리로 되살아난다");
         } finally {
             gate.countDown();
@@ -282,10 +280,9 @@ class PlayEventThreadTest {
         assertEquals(List.of("PlayerRespawnEvent region", "PlayerQuitEvent global"), log);
     }
 
-    /** 구성 단계의 서버 링크 이벤트와 명령 트리 이벤트는 전역 스레드. 접속은 그대로 끝까지 간다. */
+    /** 명령 트리 이벤트는 전역 스레드. 접속은 그대로 끝까지 간다. */
     @Test
-    void configurationAndCommandTreeEventsRunOnTheGlobalThread() throws Exception {
-        on(PlayerLinksSendEvent.class, e -> { });
+    void commandTreeEventsRunOnTheGlobalThread() throws Exception {
         on(PlayerCommandSendEvent.class, e -> { });
         try (TestClient c = TestClient.join(port, "Alex")) {
             Player p = online(c);
@@ -294,7 +291,6 @@ class PlayEventThreadTest {
             core.sendPlayerPermissionLevel(p);   // 틱 스레드 밖(차원 이동·비동기 updateCommands 꼴)
             until(() -> log.size() > before, "다시 보낸다");
         }
-        assertEquals("PlayerLinksSendEvent global", log.get(0));
         assertTrue(log.stream().allMatch(l -> l.endsWith(" global")), log.toString());
     }
 

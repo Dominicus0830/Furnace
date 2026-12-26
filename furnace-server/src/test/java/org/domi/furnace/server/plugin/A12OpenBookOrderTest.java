@@ -230,7 +230,7 @@ class A12OpenBookOrderTest {
         p.inventory().set(ws, book(false));
         tick(1);
         drain();   // 클라이언트는 풀리지 않은 책을 안다
-        send(frame(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); b.writeFloat(p.yaw()); b.writeFloat(p.pitch()); }));
+        send(frame(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 1); }));
         at(r -> null);   // region 이 use_item 을 처리할 때까지
         at(r -> null);
         var ids = outIds();

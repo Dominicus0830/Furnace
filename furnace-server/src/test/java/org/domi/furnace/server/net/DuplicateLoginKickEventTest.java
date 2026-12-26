@@ -96,12 +96,12 @@ class DuplicateLoginKickEventTest {
         });
         try (TestClient first = TestClient.join(port, "Twin"); TestClient second = TestClient.open(port)) {
             startLogin(second, "Twin");
-            // 새 접속은 Login Success(0x02)가 아니라 Login Disconnect(0x00)를 받는다
+            // 새 접속은 Login Success가 아니라 Login Disconnect를 받는다
             int id;
             do {
                 ByteBuf f = second.read();
                 id = Types.readVarInt(f);
-                assertNotEquals(0x02, id, "취소했는데 새 접속이 로그인을 마쳤다 — 같은 계정 이중 접속");
+                assertNotEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, id, "취소했는데 새 접속이 로그인을 마쳤다 — 같은 계정 이중 접속");
             } while (id != PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT);
         }
     }

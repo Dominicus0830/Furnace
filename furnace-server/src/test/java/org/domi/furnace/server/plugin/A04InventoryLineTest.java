@@ -521,7 +521,7 @@ class A04InventoryLineTest {
             b.writeByte(button);
             Types.writeVarInt(b, type);
             Types.writeVarInt(b, 0);
-            Types.writeVarInt(b, 0);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, ItemStack.EMPTY);
         }));
     }
 

@@ -269,7 +269,7 @@ class CancelResyncE2ETest {
     }
 
     private void useItem(int hand, int seq) {
-        send(frame(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, seq); b.writeFloat(p.yaw()); b.writeFloat(p.pitch()); }));
+        send(frame(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, seq); }));
     }
 
     private void playerAction(int status, int x, int y, int z, int face, int seq) {
