@@ -49,7 +49,7 @@ public interface NumberProvider {
     }
 
     static NumberProvider parse(JsonElement e) {
-        if (e.isJsonPrimitive()) return new Constant(e.getAsFloat());
+        if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) return new Constant(e.getAsFloat());
         if (!e.isJsonObject()) throw new LootParseException("not a number provider: " + e);
         JsonObject o = e.getAsJsonObject();
         if (!o.has("type")) {

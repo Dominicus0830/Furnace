@@ -26,9 +26,10 @@ final class LootJson {
     static <T> List<T> list(JsonObject o, String key, Function<JsonElement, T> f) {
         JsonElement e = o.get(key);
         if (e == null) return List.of();
+        // 바닐라 1.20.1 GsonHelper.getAsObject(…, X[].class): 배열만 받는다(하나짜리 객체를 목록으로 봐주지 않는다)
+        if (!e.isJsonArray()) throw new LootParseException("Expected " + key + " to be a JsonArray");
         List<T> out = new ArrayList<>();
-        if (e.isJsonArray()) for (JsonElement x : (JsonArray) e) out.add(f.apply(x));
-        else out.add(f.apply(e));
+        for (JsonElement x : (JsonArray) e) out.add(f.apply(x));
         return List.copyOf(out);
     }
 

@@ -60,5 +60,11 @@ public interface LootWorld {
     /** 명령 저장소(command_storage)의 compound(없으면 null) — copy_custom_data 의 storage 원본. */
     default org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return null; }
 
+    /**
+     * 바닐라 ComponentUtils.updateForEntity(entity.createCommandSourceStack().withPermission(2), text, entity, 0): 글 안의 선택자·점수·NBT 를 푼다.
+     * entity 는 {@link LootEntity#source()} 값. 풀 수 없으면 원래 글.
+     */
+    default org.domi.furnace.api.text.Text resolveText(Object entity, org.domi.furnace.api.text.Text text) { return text; }
+
     default String dimension() { return "minecraft:overworld"; }
 }

@@ -388,6 +388,18 @@ public final class ServerCore {
             return lootStack(org.domi.furnace.server.map.ExplorerMaps.createAt(b, x, z, (byte) zoom, type));
         }
 
+        public org.domi.furnace.api.text.Text resolveText(Object entity, org.domi.furnace.api.text.Text text) {
+            if (!(entity instanceof org.domi.furnace.server.entity.Rider r)) return text;
+            var source = r instanceof Player p ? org.domi.furnace.server.command.CommandSource.player(ServerCore.this, p)
+                    : org.domi.furnace.server.command.CommandSource.console(ServerCore.this).withEntity(r).withLevel(world).withPosition(r.x(), r.y(), r.z());
+            try {
+                return org.domi.furnace.server.command.ComponentUtils.resolveNow(source.withPermission(2), text, r);
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException | RuntimeException e) {
+                log.warn("Failed to resolve text component", e);
+                return text;
+            }
+        }
+
         public String dimension() { return world.dimension(); }
         };
     }
