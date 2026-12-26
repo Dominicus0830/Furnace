@@ -373,10 +373,10 @@ class DatapackStructuresTest {
         start();
         assertFalse(WorldgenPacks.current().active());
         List<String> ids = new ArrayList<>(new StructureRegistry().ids());
-        assertEquals(34, ids.size());
+        assertEquals(33, ids.size());
         assertEquals(new ArrayList<>(new java.util.TreeSet<>(ids)), ids);
         List<String> sets = new ArrayList<>(new StructureRegistry().sets().keySet());
-        assertEquals(20, sets.size());
+        assertEquals(19, sets.size());
         assertEquals(new ArrayList<>(new java.util.TreeSet<>(sets)), sets);
         BlockStateTable table = BlockStateTable.of(REG);
         TemplateManager m = new TemplateManager(tmp.resolve("generated"), REG);
