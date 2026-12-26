@@ -110,9 +110,9 @@ public final class NmsBlockContainer {
         if (cur.isEmpty()) return ItemStack.EMPTY;
         int n = Math.min(amount, cur.amount());
         var rest = n == cur.amount() ? org.domi.furnace.api.item.ItemStack.EMPTY
-                : new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount() - n, cur.components(), cur.removedComponents());
+                : new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount() - n, cur.tag());
         if (!swapRaw(be, slot, cur, rest, what)) return removeItem(be, slot, amount);   // 그새 칸이 바뀜 — 다시 읽어서
-        return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(cur.type(), n, cur.components(), cur.removedComponents()), n);
+        return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(cur.type(), n, cur.tag()), n);
     }
 
     public static ItemStack removeItemNoUpdate(BlockEntity be, int slot) {

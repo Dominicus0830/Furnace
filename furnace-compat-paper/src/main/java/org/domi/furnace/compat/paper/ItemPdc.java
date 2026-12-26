@@ -356,8 +356,16 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
         return copyPrim(v);
     }
 
+    /** compound 의 모든 항목을 넣는다(같은 이름은 바꾸고 없는 이름은 그대로). */
+    public void putAll(org.domi.furnace.api.nbt.NbtCompound compound) {
+        for (var e : compound.entries()) {
+            Object v = fromNbtValue(e.getValue());
+            changes.put(e.getKey(), new Value(typeOf(v), v));
+        }
+    }
+
     /** 지금 내용 → Furnace NBT compound. */
-    org.domi.furnace.api.nbt.NbtCompound toNbt() {
+    public org.domi.furnace.api.nbt.NbtCompound toNbt() {
         var out = new org.domi.furnace.api.nbt.NbtCompound();
         for (String k : rawKeys()) {
             Value v = lookup(k);
@@ -571,30 +579,8 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (!(o instanceof ItemPdc p)) return false;
-        Set<NamespacedKey> a = getKeys();
-        if (!a.equals(p.getKeys())) return false;
-        for (NamespacedKey k : a) {
-            Value x = lookup(k.toString()), y = p.lookup(k.toString());
-            if (x == null || y == null) return false;
-            if (!valueEquals(x.value(), y.value())) return false;
-        }
-        return true;
-    }
-
-    private static boolean valueEquals(Object a, Object b) {
-        if (a instanceof byte[] x && b instanceof byte[] y) return java.util.Arrays.equals(x, y);
-        if (a instanceof int[] x && b instanceof int[] y) return java.util.Arrays.equals(x, y);
-        if (a instanceof long[] x && b instanceof long[] y) return java.util.Arrays.equals(x, y);
-        if (a instanceof List<?> x && b instanceof List<?> y) {
-            if (x.size() != y.size()) return false;
-            for (int i = 0; i < x.size(); i++) if (!valueEquals(x.get(i), y.get(i))) return false;
-            return true;
-        }
-        return Objects.equals(a, b);
-    }
+    public boolean equals(Object o) { return this == o || o instanceof ItemPdc p && toNbt().equals(p.toNbt()); }
 
     @Override
-    public int hashCode() { return getKeys().hashCode(); }
+    public int hashCode() { return toNbt().hashCode(); }
 }

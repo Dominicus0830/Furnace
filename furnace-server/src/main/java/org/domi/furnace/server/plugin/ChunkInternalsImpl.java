@@ -4508,14 +4508,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
-        org.domi.furnace.server.command.arguments.ItemArgument.ItemInput in;
+        var in = itemInput(arguments);
+        var s = ApiConvert.item(stack);
+        return s.isEmpty() ? stack : apiItem(s.withTag(in.tag() == null ? null : in.tag().copy()));
+    }
+
+    private static org.domi.furnace.server.command.arguments.ItemArgument.ItemInput itemInput(String text) {
         try {
-            in = org.domi.furnace.server.command.arguments.ItemArgument.item().parse(new org.domi.furnace.server.command.brigadier.StringReader(arguments));
+            return org.domi.furnace.server.command.arguments.ItemArgument.item().parse(new org.domi.furnace.server.command.brigadier.StringReader(text));
         } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        var s = ApiConvert.item(stack);
-        return s.isEmpty() ? stack : apiItem(s.withTag(in.tag() == null ? null : in.tag().copy()));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack parseItem(String input) {
+        try {
+            return apiItem(itemInput(input).createItemStack(1, false));
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
     }
 
     @Override

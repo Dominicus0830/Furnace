@@ -1,139 +1,157 @@
-// CraftMetaSuspiciousStew — minecraft:suspicious_stew_effects [{id,duration}].
 package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import org.bukkit.NamespacedKey;
+import java.util.Objects;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import org.bukkit.Material;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.SuspiciousStewMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.api.nbt.NbtCompound;
-import org.domi.furnace.api.nbt.NbtList;
-import org.domi.furnace.api.nbt.Snbt;
-import org.domi.furnace.compat.paper.ItemPdc;
-import org.domi.furnace.compat.paper.MetaKind;
 
-@DelegateDeserialization(SerializableMeta.class)
+/** 수상한 스튜: 효과 번호와 시간(Effects:[{EffectId,EffectDuration}]). */
+@DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
 public class CraftMetaSuspiciousStew extends CraftMetaItem implements SuspiciousStewMeta {
 
-    CraftMetaSuspiciousStew(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    static final ItemMetaKey DURATION = new ItemMetaKey("EffectDuration", "duration");
+    static final ItemMetaKey EFFECTS = new ItemMetaKey("Effects", "effects");
+    static final ItemMetaKey ID = new ItemMetaKey("EffectId", "id");
 
-    @Override
-    MetaKind kind() { return MetaKind.SUSPICIOUS_STEW; }
+    private List<PotionEffect> customEffects;
 
-    static final String COMPONENT = "minecraft:suspicious_stew_effects";
-
-    /** 저장 값 한 칸(효과 종류·지속 틱). */
-    private record SuspiciousEffectEntry(PotionEffectType effect, int duration) {
-        static SuspiciousEffectEntry create(PotionEffectType effect, int duration) { return new SuspiciousEffectEntry(effect, duration); }
+    CraftMetaSuspiciousStew(CraftMetaItem meta) {
+        super(meta);
+        if (meta instanceof CraftMetaSuspiciousStew other && other.hasCustomEffects()) customEffects = new ArrayList<>(other.customEffects);
     }
 
-    private List<SuspiciousEffectEntry> entries() {
-        List<SuspiciousEffectEntry> out = new ArrayList<>();
-        String raw = work.components().get(COMPONENT);
-        if (raw != null && Snbt.parse(raw) instanceof NbtList l) {
-            for (Object o : l.values()) {
-                if (!(o instanceof NbtCompound c)) continue;
-                PotionEffectType type = PotionEffectType.getByKey(NamespacedKey.fromString(c.getString("id")));
-                if (type != null) out.add(SuspiciousEffectEntry.create(type, c.contains("duration") ? c.getInt("duration") : 160));
-            }
+    @SuppressWarnings("deprecation")
+    CraftMetaSuspiciousStew(CompoundTag tag) {
+        super(tag);
+        if (!tag.contains(EFFECTS.NBT)) return;
+        ListTag list = tag.getList(EFFECTS.NBT, Tag.TAG_COMPOUND);
+        customEffects = new ArrayList<>(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag effect = list.getCompound(i);
+            PotionEffectType type = PotionEffectType.getById(effect.getByte(ID.NBT));
+            if (type != null) customEffects.add(new PotionEffect(type, effect.getInt(DURATION.NBT), 0));
         }
-        return out;
     }
 
-    private void store(List<SuspiciousEffectEntry> list) {
-        NbtList l = new NbtList();
-        for (SuspiciousEffectEntry e : list) l.add(new NbtCompound().putString("id", e.effect().getKey().toString()).putInt("duration", e.duration()));
-        setComponent(COMPONENT, Snbt.write(l));
+    CraftMetaSuspiciousStew(Map<String, Object> map) {
+        super(map);
+        Iterable<?> from = SerializableMeta.getObject(Iterable.class, map, EFFECTS.BUKKIT, true);
+        if (from == null) return;
+        for (Object o : from) {
+            Preconditions.checkArgument(o instanceof PotionEffect, "Object (%s) in effect list is not valid", o.getClass());
+            addCustomEffect((PotionEffect) o, true);
+        }
     }
 
     @Override
-    public boolean hasCustomEffects() { return work.components().containsKey(COMPONENT); }
+    @SuppressWarnings("deprecation")
+    void applyToItem(CompoundTag tag) {
+        super.applyToItem(tag);
+        if (customEffects == null) return;
+        ListTag list = new ListTag();
+        for (PotionEffect effect : customEffects) {
+            CompoundTag out = new CompoundTag();
+            out.putByte(ID.NBT, (byte) effect.getType().getId());
+            out.putInt(DURATION.NBT, effect.getDuration());
+            list.add(out);
+        }
+        tag.put(EFFECTS.NBT, list);
+    }
 
     @Override
-    public List<PotionEffect> getCustomEffects() {
-        return entries().stream().map(e -> e.effect().createEffect(e.duration(), 0)).toList();
+    boolean isEmpty() { return super.isEmpty() && isStewEmpty(); }
+
+    boolean isStewEmpty() { return !hasCustomEffects(); }
+
+    @Override
+    boolean applicableTo(Material type) { return type == Material.SUSPICIOUS_STEW; }
+
+    @Override
+    public CraftMetaSuspiciousStew clone() {
+        CraftMetaSuspiciousStew c = (CraftMetaSuspiciousStew) super.clone();
+        if (customEffects != null) c.customEffects = new ArrayList<>(customEffects);
+        return c;
     }
+
+    @Override
+    public boolean hasCustomEffects() { return customEffects != null; }
+
+    @Override
+    public List<PotionEffect> getCustomEffects() { return hasCustomEffects() ? ImmutableList.copyOf(customEffects) : ImmutableList.of(); }
 
     @Override
     public boolean addCustomEffect(PotionEffect effect, boolean overwrite) {
         Preconditions.checkArgument(effect != null, "Potion effect cannot be null");
-        return addCustomEffect(SuspiciousEffectEntry.create(effect.getType(), effect.getDuration()), overwrite);
-    }
-
-    private boolean addCustomEffect(SuspiciousEffectEntry entry, boolean overwrite) {
-        Preconditions.checkArgument(entry != null, "Suspicious effect entry cannot be null");
-        List<SuspiciousEffectEntry> list = entries();
-        List<SuspiciousEffectEntry> same = list.stream().filter(e -> e.effect() == entry.effect()).toList();
-        if (!same.isEmpty()) {
-            if (!overwrite) return false;
-            // Paper 그대로: 시간이 다른 것이 있으면 넘겨받은 항목과 같은 것만 지운다(옛 항목은 남고 새 항목이 더해진다)
-            boolean foundSame = false;
-            boolean changed = false;
-            for (SuspiciousEffectEntry e : same) {
-                if (e.duration() != entry.duration()) {
-                    list.remove(entry);
-                    changed = true;
-                } else {
-                    foundSame = true;
-                }
-            }
-            if (foundSame && !changed) return false;
-            if (!foundSame) list.add(entry);
-            store(list);
+        int index = indexOfEffect(effect.getType());
+        if (index == -1) {
+            if (customEffects == null) customEffects = new ArrayList<>();
+            customEffects.add(effect);
             return true;
         }
-        list.add(entry);
-        store(list);
+        if (!overwrite) return false;
+        PotionEffect old = customEffects.get(index);
+        if (old.getDuration() == effect.getDuration()) return false;
+        customEffects.set(index, effect);
         return true;
     }
 
     @Override
     public boolean removeCustomEffect(PotionEffectType type) {
         Preconditions.checkArgument(type != null, "Potion effect type cannot be null");
-        List<SuspiciousEffectEntry> list = entries();
-        if (!list.removeIf(e -> e.effect().equals(type))) return false;
-        if (list.isEmpty()) clearComponent(COMPONENT);
-        else store(list);
-        return true;
+        if (!hasCustomEffects()) return false;
+        boolean changed = customEffects.removeIf(e -> type.equals(e.getType()));
+        if (customEffects.isEmpty()) customEffects = null;
+        return changed;
     }
 
     @Override
     public boolean hasCustomEffect(PotionEffectType type) {
         Preconditions.checkArgument(type != null, "Potion effect type cannot be null");
-        return entries().stream().anyMatch(e -> e.effect().equals(type));
+        return indexOfEffect(type) != -1;
+    }
+
+    private int indexOfEffect(PotionEffectType type) {
+        if (!hasCustomEffects()) return -1;
+        for (int i = 0; i < customEffects.size(); i++) if (customEffects.get(i).getType().equals(type)) return i;
+        return -1;
     }
 
     @Override
     public boolean clearCustomEffects() {
-        boolean had = hasCustomEffects();
-        clearComponent(COMPONENT);
-        return had;
+        boolean changed = hasCustomEffects();
+        customEffects = null;
+        return changed;
     }
 
     @Override
-    public CraftMetaSuspiciousStew clone() { return (CraftMetaSuspiciousStew) super.clone(); }
-
-    @Override
-    void serializeKind(Map<String, Object> out) {
-        if (!hasCustomEffects()) return;
-        List<PotionEffect> list = new ArrayList<>();
-        for (SuspiciousEffectEntry e : entries()) list.add(new PotionEffect(e.effect(), e.duration(), 0));
-        out.put("effects", com.google.common.collect.ImmutableList.copyOf(list));
+    int applyHash() {
+        int hash = super.applyHash();
+        return hasCustomEffects() ? CraftMetaSuspiciousStew.class.hashCode() ^ (73 * hash + customEffects.hashCode()) : hash;
     }
 
     @Override
-    void deserializeKind(Map<String, Object> map) {
-        if (!(map.get("effects") instanceof Iterable<?> it)) return;
-        for (Object o : it) {
-            Preconditions.checkArgument(o instanceof PotionEffect, "Object (%s) in effect list is not valid", o == null ? null : o.getClass());
-            addCustomEffect((PotionEffect) o, true);
-        }
+    boolean equalsCommon(CraftMetaItem meta) {
+        return super.equalsCommon(meta) && (!(meta instanceof CraftMetaSuspiciousStew that) || Objects.equals(customEffects, that.customEffects));
+    }
+
+    @Override
+    boolean notUncommon(CraftMetaItem meta) { return super.notUncommon(meta) && (meta instanceof CraftMetaSuspiciousStew || isStewEmpty()); }
+
+    @Override
+    ImmutableMap.Builder<String, Object> serialize(ImmutableMap.Builder<String, Object> builder) {
+        super.serialize(builder);
+        if (hasCustomEffects()) builder.put(EFFECTS.BUKKIT, ImmutableList.copyOf(customEffects));
+        return builder;
     }
 }
