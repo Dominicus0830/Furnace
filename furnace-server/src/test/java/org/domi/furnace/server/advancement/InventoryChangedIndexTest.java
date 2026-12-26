@@ -322,7 +322,7 @@ class InventoryChangedIndexTest {
         Map<ResourceId, Advancement> all = new java.util.LinkedHashMap<>();
         // 표 순서: general 먼저, dirt 색인 기준 나중 (색인 경로는 dirt 후보를 먼저 만난다)
         all.put(ResourceId.parse("probe:g"), adv("probe:g", "{" + rc + "}", regs));
-        all.put(ResourceId.parse("probe:d"), adv("probe:d", "{" + rc + ",\"items\":[{\"items\":\"minecraft:dirt\"}]}", regs));
+        all.put(ResourceId.parse("probe:d"), adv("probe:d", "{" + rc + ",\"items\":[{\"items\":[\"minecraft:dirt\"]}]}", regs));
         AdvancementManager m = manager(all);
         RandomHost ha = new RandomHost(regs, 42), hb = new RandomHost(regs, 42);
         UUID id = UUID.randomUUID();

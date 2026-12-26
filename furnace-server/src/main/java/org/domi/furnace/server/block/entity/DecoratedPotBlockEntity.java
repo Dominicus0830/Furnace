@@ -1,5 +1,5 @@
 // 바닐라 DecoratedPotBlockEntity: 아이템 한 종류(스택 한도까지)와 네 면의 도자기 조각(sherds, 벽돌 = 장식 없음). 저장 꼴은 바닐라 그대로:
-// "sherds"(기본이 아닐 때만 아이템 이름 4개), "item"(비어 있지 않을 때), 열지 않은 전리품 표면 LootTable·LootTableSeed.
+// "sherds"(아이템 이름 4개), "item"(비어 있지 않을 때), 열지 않은 전리품 표면 LootTable·LootTableSeed.
 // 넣거나 두드리면 블록 이벤트 1 로 흔들림을 알린다(wobble 정류는 클라이언트 몫 — 서버는 시각만 기억한다).
 package org.domi.furnace.server.block.entity;
 
@@ -73,11 +73,6 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
         for (int i = 0; i < 4; i++) sherds[i] = i < names.size() && names.get(i) instanceof String s ? s : BRICK;
     }
 
-    private boolean defaultSherds() {
-        for (String s : sherds) if (!BRICK.equals(s)) return false;
-        return true;
-    }
-
     @Override
     public void load(NbtCompound tag) {
         Arrays.fill(items, ItemStack.EMPTY);
@@ -99,11 +94,9 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (!defaultSherds()) {
-            NbtList l = new NbtList(NbtIo.TAG_STRING);
-            for (String s : sherds) l.add(s);
-            tag.putList("sherds", l);
-        }
+        NbtList l = new NbtList(NbtIo.TAG_STRING);   // 1.20.1 Decorations.save 는 벽돌뿐이어도 늘 쓴다
+        for (String s : sherds) l.add(s);
+        tag.putList("sherds", l);
         if (lootTable != null) {
             tag.putString("LootTable", lootTable);
             if (lootSeed != 0L) tag.putLong("LootTableSeed", lootSeed);

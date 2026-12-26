@@ -74,6 +74,15 @@ class VanillaBlockLootTest {
                 for (LootAnswers.Item it : LootAnswers.parse(p[3])) expected.add(it.text());
                 LootParams params = new LootParams().with(LootParams.ORIGIN, new double[]{2.5, 100.5, 0.5})
                         .with(LootParams.BLOCK_STATE, st).with(LootParams.TOOL, tool(p[1]));
+                // 놓인 단지·벌집은 블록 엔티티를 갖는다(기본 저장 꼴)
+                var at = new org.domi.furnace.server.block.Pos(2, 100, 0);
+                if (st.block().equals("minecraft:decorated_pot")) {
+                    var tag = new org.domi.furnace.server.block.entity.DecoratedPotBlockEntity(at, -1).saveWithFullMetadata();
+                    params.with(LootParams.BLOCK_ENTITY, tag).sherds(tag);
+                }
+                if (st.block().equals("minecraft:bee_nest")) {
+                    params.with(LootParams.BLOCK_ENTITY, new org.domi.furnace.server.block.entity.BeehiveBlockEntity(at, -1).saveWithFullMetadata());
+                }
                 LootTable table = data.table(st.block().replace("minecraft:", "minecraft:blocks/"));
                 List<String> actual = new ArrayList<>();
                 for (LootStack s : table.getRandomItems(table.context(data, world, params, 0L))) {

@@ -54,7 +54,7 @@ class MapExtendTest {
         assertNotNull(e);
         ItemStack out = e.recipe().assemble(grid(m7), rm.context());
         assertEquals("minecraft:filled_map", ItemTools.itemName(out));
-        assertEquals("{map: 7, map_scale_direction: 1}", org.domi.furnace.server.item.Snbt.write(out.tag().nbt()));
+        assertEquals("{map:7,map_scale_direction:1}", org.domi.furnace.server.item.Snbt.write(out.tag().nbt()));
         assertNull(rm.findCrafting(grid(m8), null), "배율 4 는 더 늘릴 수 없다");
         assertNull(rm.findCrafting(grid(m9), null), "지도 데이터가 없으면 안 된다");
         MapStore.install(dir);
