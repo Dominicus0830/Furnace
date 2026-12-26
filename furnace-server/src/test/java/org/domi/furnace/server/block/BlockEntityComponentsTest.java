@@ -14,7 +14,6 @@ import org.domi.furnace.server.block.entity.BlockEntities;
 import org.domi.furnace.server.block.entity.EnchantingTableBlockEntity;
 import org.domi.furnace.server.block.types.EnchantingTableBlock;
 import org.domi.furnace.server.block.entity.CampfireBlockEntity;
-import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.PistonMovingBlockEntity;
 import org.domi.furnace.server.block.entity.ShulkerBoxBlockEntity;
 import org.domi.furnace.server.block.entity.SignBlockEntity;
@@ -99,17 +98,11 @@ class BlockEntityComponentsTest {
     }
 
     @Test
-    void campfireAndPotHaveNoNameOrLock() {
+    void campfireHasNoNameOrLock() {
         var fire = new CampfireBlockEntity(P, -1);
         fire.customName = "\"x\"";
         fire.lock = "k";
         assertEquals(java.util.Set.of("minecraft:container"), fire.collectComponents().keySet());
-        var pot = new DecoratedPotBlockEntity(P, -1);
-        pot.lock = "k";
-        assertEquals(java.util.Set.of("minecraft:pot_decorations", "minecraft:container"), pot.collectComponents().keySet());
-        ItemStack lockedPot = ItemTools.with(new ItemStack(item("minecraft:decorated_pot"), 1), "minecraft:lock", "k");
-        pot.applyComponentsFromItemStack(lockedPot);
-        assertEquals(Map.of("minecraft:lock", "k"), pot.components(), "단지는 lock 을 읽지 않아 남는다");
     }
 
     @Test

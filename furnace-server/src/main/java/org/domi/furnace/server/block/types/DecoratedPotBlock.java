@@ -6,15 +6,12 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
-import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemTools;
-import org.domi.furnace.server.menu.Stacks;
 
 @VanillaPort("net.minecraft.world.level.block.DecoratedPotBlock")
 public class DecoratedPotBlock extends BaseEntityBlock {
@@ -38,17 +35,6 @@ public class DecoratedPotBlock extends BaseEntityBlock {
     @Override
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return new DecoratedPotBlockEntity(pos, state); }
 
-    /** Containers.dropContentsOnDestroy: 다른 블록이 되면 내용물을 쏟는다(열지 않은 전리품은 먼저 채운다). */
-    @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block) && level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be) {
-            be.theItem(level);
-            level.dropContents(pos, be.items);
-            level.updateNeighbourForOutputSignal(pos, block);
-        }
-        super.onRemove(state, level, pos, newState, moved);
-    }
-
     // getDrops 는 바닐라처럼 전리품 표(blocks/decorated_pot — 금 간 단지는 동적 항목 minecraft:sherds, 아니면 pot_decorations 복사)에 맡긴다.
     // 동적 항목은 ServerCore.blockDrops 가 LootParams.sherds 로 이어 준다(데이터 팩이 표를 고치면 그대로 따른다).
 
@@ -56,32 +42,12 @@ public class DecoratedPotBlock extends BaseEntityBlock {
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
         ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
         int s = state;
-        // 섬세한 손길 등 #prevents_decorated_pot_shattering 인챈트가 있으면 금 가지 않고 통째로 나온다
-        if (B.holdsTag(tool, "minecraft:breaks_decorated_pots") && !ItemTools.hasEnchantmentTag(tool, "minecraft:prevents_decorated_pot_shattering")) {
+        // 섬세한 손길이면 금 가지 않고 통째로 나온다
+        if (B.holdsTag(tool, "minecraft:breaks_decorated_pots") && ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") == 0) {
             s = CRACKED.with(state, true);
             level.setBlock(pos, s, 4);
         }
         return super.playerWillDestroy(level, pos, s, player);
     }
 
-    /** onProjectileHit: 투사체가 mayInteract·mayBreak 면 금 간 상태로 바꾸고(플래그 4) 부순다 — 조각이 떨어진다. */
-    @Override
-    public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
-                                org.domi.furnace.server.entity.Projectile projectile) {
-        Pos pos = hit.blockPos();
-        // CraftBukkit: EntityChangeBlockEvent 를 막으면 깨지 않는다(새 상태 = 그 칸의 유체)
-        if (projectile.mayInteract(level, pos) && projectile.mayBreak(level)
-                && org.domi.furnace.server.block.B.entityChange(level, projectile, pos, org.domi.furnace.server.block.B.fluidLeftover(state))) {
-            level.setBlock(pos, CRACKED.with(state, true), BlockLevel.UPDATE_INVISIBLE);
-            level.destroyBlockByEntity(pos, true, projectile);
-        }
-    }
-
-    @Override
-    public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) {
-        return level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be ? ChestBlock.redstoneSignalFromContainer(java.util.List.<ItemStack[]>of(be.items)) : 0;
-    }
-
-    @Override
-    public boolean hasAnalogOutputSignal(int state) { return true; }
 }

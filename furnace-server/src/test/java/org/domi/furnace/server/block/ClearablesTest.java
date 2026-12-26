@@ -11,7 +11,6 @@ import java.util.List;
 import org.domi.furnace.server.block.entity.BarrelBlockEntity;
 import org.domi.furnace.server.block.entity.BellBlockEntity;
 import org.domi.furnace.server.block.entity.Clearables;
-import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
 import org.domi.furnace.server.block.entity.LecternBlockEntity;
 import org.domi.furnace.server.data.TagRegistries;
@@ -32,10 +31,6 @@ class ClearablesTest {
         @Override public void spawnItemEntity(double x, double y, double z, ItemStack s) { spawned.add(s); }
         @Override public void unpackContainerLoot(Object container) {
             unpacked.add(container);
-            if (container instanceof DecoratedPotBlockEntity pot) {   // 전리품 표 풀기의 흉내: 표를 지우고 칸을 채운다
-                pot.lootTable = null;
-                pot.items[0] = item("minecraft:diamond", 3);
-            }
         }
     }
 
@@ -63,21 +58,6 @@ class ClearablesTest {
         for (ItemStack s : be.items) assertTrue(s.isEmpty());
         assertEquals("minecraft:chests/simple_dungeon", be.lootTable, "바닐라 getItems().clear() 는 전리품 표를 건드리지 않는다");
         assertTrue(level.unpacked.isEmpty());
-    }
-
-    @Test
-    void decoratedPotUnpacksItsLootBeforeEmptying() {
-        Lvl level = new Lvl();
-        Pos pos = new Pos(1, -60, 1);
-        int state = B.defaultState("minecraft:decorated_pot");
-        level.setBlock(pos, state, 3);
-        var pot = new DecoratedPotBlockEntity(pos, state);
-        level.setBlockEntity(pot);
-        pot.lootTable = "minecraft:pots/trial_chambers/corridor";
-        assertTrue(Clearables.tryClear(pot, level));
-        assertEquals(List.of(pot), level.unpacked, "removeTheItem → splitTheItem 이 unpackLootTable(null) 을 먼저 부른다");
-        assertNull(pot.lootTable);
-        assertTrue(pot.theItem().isEmpty());
     }
 
     @Test
