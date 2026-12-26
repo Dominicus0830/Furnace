@@ -22,7 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
         "unused",
         "SpellCheckingInspection"
 })
-@GeneratedFrom("1.21.4")
+@GeneratedFrom(org.domi.furnace.api.GameVersion.MINECRAFT)
 
 @ApiStatus.Experimental
 public final class EntityTypeTagKeys {
