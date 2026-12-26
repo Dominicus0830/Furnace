@@ -1,28 +1,52 @@
 package org.bukkit.inventory.meta;
 
+import org.bukkit.entity.EntityType;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-import org.bukkit.entity.EntitySnapshot;
-import org.bukkit.entity.EntityType;
-
-/** 생성 알이 만드는 엔티티. */
+/**
+ * Represents a spawn egg and it's spawned type.
+ */
 public interface SpawnEggMeta extends ItemMeta {
 
-    @Deprecated
+    /**
+     * Get the type of entity this egg will spawn.
+     *
+     * @return The entity type. May be null for implementation specific default.
+     * @deprecated different types are different items
+     */
+    @Deprecated(forRemoval = true) // Paper
+    @Contract("-> fail")
     EntityType getSpawnedType();
 
-    @Deprecated
+    /**
+     * Set the type of entity this egg will spawn.
+     *
+     * @param type The entity type. May be null for implementation specific
+     * default.
+     * @deprecated different types are different items
+     */
+    @Deprecated(forRemoval = true) // Paper
+    @Contract("_ -> fail")
     void setSpawnedType(EntityType type);
 
+    // Paper start
+    /**
+     * Get the custom type of entity this egg will spawn.
+     *
+     * @return the entity type or null if no custom type is set
+     */
+    @org.jetbrains.annotations.Nullable EntityType getCustomSpawnedType();
 
+    /**
+     * Set the custom type of entity this egg will spawn.
+     *
+     * @param type the entity type or null to clear the custom type
+     */
+    void setCustomSpawnedType(@org.jetbrains.annotations.Nullable EntityType type);
+    // Paper end
 
-
-
-    EntityType getCustomSpawnedType();
-
-    void setCustomSpawnedType(EntityType type);
-
+    @NotNull
     @Override
     SpawnEggMeta clone();
 }

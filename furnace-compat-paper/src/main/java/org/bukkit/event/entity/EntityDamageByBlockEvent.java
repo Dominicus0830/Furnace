@@ -3,43 +3,55 @@ package org.bukkit.event.entity;
 import com.google.common.base.Function;
 import java.util.Map;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockState;
-import org.bukkit.damage.DamageSource;
-import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 엔티티가 블록에게 피해를 받기 직전(Paper 1.21.1 모양). 처리기 목록은 EntityDamageEvent 의 것을 나눠 쓴다.
- * 아직 서버가 이 하위 이벤트를 만들지 않는다(블록 피해도 EntityDamageEvent 로 온다) — 피해 원인 블록을 이벤트에 싣는 다리는 후속.
+ * Called when an entity is damaged by a block
+ * <p>
+ * For explosions, the Block returned by {@link #getDamager()} has
+ * already been cleared. See {@link #getDamagerBlockState()} for a snapshot
+ * of the block if it has already been changed.
  */
 public class EntityDamageByBlockEvent extends EntityDamageEvent {
-
     private final Block damager;
+    private final org.bukkit.block.BlockState damagerBlockState; // Paper
 
-
-    @Deprecated(forRemoval = true)
-    public EntityDamageByBlockEvent(@Nullable Block damager, @NotNull Entity damagee, @NotNull DamageCause cause, double damage) {
-        this(damager, damager != null ? damager.getState() : null, damagee, cause,
-                damager != null ? DamageSource.builder(DamageType.GENERIC).withDamageLocation(damager.getLocation()).build() : DamageSource.builder(DamageType.GENERIC).build(),
-                damage);
+    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage) {
+        // Paper start
+        this(damager, damagee, cause, damage, null);
+    }
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage, final @Nullable org.bukkit.block.BlockState damagerBlockState) {
+        // Paper end
+        super(damagee, cause, damage);
+        this.damager = damager;
+        this.damagerBlockState = damagerBlockState; // Paper
     }
 
-
-
-    @Deprecated(forRemoval = true)
-    public EntityDamageByBlockEvent(@Nullable Block damager, @NotNull Entity damagee, @NotNull DamageCause cause, @NotNull Map<DamageModifier, Double> modifiers,
-                                    @NotNull Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
-        this(damager, damager != null ? damager.getState() : null, damagee, cause,
-                damager != null ? DamageSource.builder(DamageType.GENERIC).withDamageLocation(damager.getLocation()).build() : DamageSource.builder(DamageType.GENERIC).build(),
-                modifiers, modifierFunctions);
+    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
+        // Paper start
+        this(damager, damagee, cause, modifiers, modifierFunctions, null);
     }
 
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions, final @Nullable org.bukkit.block.BlockState damagerBlockState) {
+        // Paper end
+        super(damagee, cause, modifiers, modifierFunctions);
+        this.damager = damager;
+        this.damagerBlockState = damagerBlockState; // Paper
+    }
 
-
+    /**
+     * Returns the block that damaged the player.
+     *
+     * @return Block that damaged the player
+     */
     @Nullable
-    public Block getDamager() { return damager; }
+    public Block getDamager() {
+        return damager;
+    }
 
     // Paper start
     /**
@@ -55,22 +67,5 @@ public class EntityDamageByBlockEvent extends EntityDamageEvent {
     public @Nullable org.bukkit.block.BlockState getDamagerBlockState() {
         return this.damagerBlockState;
     }
-
-    private final org.bukkit.block.BlockState damagerBlockState;
-
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage, final @Nullable org.bukkit.block.BlockState damagerBlockState) {
-        // Paper end
-        super(damagee, cause, damage);
-        this.damager = damager;
-        this.damagerBlockState = damagerBlockState; // Paper
-    }
-
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions, final @Nullable org.bukkit.block.BlockState damagerBlockState) {
-        // Paper end
-        super(damagee, cause, modifiers, modifierFunctions);
-        this.damager = damager;
-        this.damagerBlockState = damagerBlockState; // Paper
-    }
+    // Paper end
 }

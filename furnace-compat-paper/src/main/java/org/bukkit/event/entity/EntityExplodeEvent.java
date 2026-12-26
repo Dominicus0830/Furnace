@@ -1,45 +1,53 @@
 package org.bukkit.event.entity;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.List;
-import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * 엔티티(크리퍼·TNT·가스트 불덩이 등)가 터진다. blockList() 를 고치면 서버가 그 목록의 블록을 부순다(넣은 칸도 부서진다). 취소하면 블록·불·패킷 모두 없다.
- * setYield 는 서버가 적용하지 않는다(읽기만 — BlockExplodeEvent 와 같은 한계).
+ * Called when an entity explodes interacting with blocks. The
+ * event isn't called if the {@link org.bukkit.GameRule#MOB_GRIEFING}
+ * is disabled as no block interaction will occur.
  */
 public class EntityExplodeEvent extends EntityEvent implements Cancellable {
-
     private static final HandlerList handlers = new HandlerList();
-
-    @Override
-    public HandlerList getHandlers() { return handlers; }
-
-    public static HandlerList getHandlerList() { return handlers; }
-
-    private boolean cancelled;
+    private boolean cancel;
     private final Location location;
     private final List<Block> blocks;
     private float yield;
 
-
-
+    public EntityExplodeEvent(@NotNull final Entity what, @NotNull final Location location, @NotNull final List<Block> blocks, final float yield) {
+        super(what);
+        this.location = location;
+        this.blocks = blocks;
+        this.yield = yield;
+        this.cancel = false;
+    }
 
     @Override
-    public boolean isCancelled() { return cancelled; }
+    public boolean isCancelled() {
+        return cancel;
+    }
 
     @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
+    }
 
-
-
-    public List<Block> blockList() { return blocks; }
+    /**
+     * Returns the list of blocks that would have been removed or were removed
+     * from the explosion event.
+     *
+     * @return All blown-up blocks
+     */
+    @NotNull
+    public List<Block> blockList() {
+        return blocks;
+    }
 
     /**
      * Returns the location where the explosion happened.
@@ -54,15 +62,32 @@ public class EntityExplodeEvent extends EntityEvent implements Cancellable {
         return location;
     }
 
-    public float getYield() { return yield; }
+    /**
+     * Returns the percentage of blocks to drop from this explosion
+     *
+     * @return The yield.
+     */
+    public float getYield() {
+        return yield;
+    }
 
-    public void setYield(float yield) { this.yield = yield; }
-
-    public EntityExplodeEvent(@NotNull final Entity what, @NotNull final Location location, @NotNull final List<Block> blocks, final float yield) {
-        super(what);
-        this.location = location;
-        this.blocks = blocks;
+    /**
+     * Sets the percentage of blocks to drop from this explosion
+     *
+     * @param yield The new yield percentage
+     */
+    public void setYield(float yield) {
         this.yield = yield;
-        this.cancel = false;
+    }
+
+    @NotNull
+    @Override
+    public HandlerList getHandlers() {
+        return handlers;
+    }
+
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
     }
 }

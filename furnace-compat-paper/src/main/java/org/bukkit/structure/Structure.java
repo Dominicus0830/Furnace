@@ -1,6 +1,5 @@
 package org.bukkit.structure;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Random;
 import org.bukkit.Location;
@@ -9,10 +8,7 @@ import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.Entity;
 import org.bukkit.persistence.PersistentDataHolder;
-import org.bukkit.util.BlockTransformer;
 import org.bukkit.util.BlockVector;
-import org.bukkit.util.EntityTransformer;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -93,8 +89,6 @@ public interface Structure extends PersistentDataHolder {
      */
     void place(@NotNull Location location, boolean includeEntities, @NotNull StructureRotation structureRotation, @NotNull Mirror mirror, int palette, float integrity, @NotNull Random random);
 
-
-
     /**
      * Place a structure in the world.
      *
@@ -113,8 +107,6 @@ public interface Structure extends PersistentDataHolder {
      * {@link org.bukkit.loot.LootTable}s and integrity.
      */
     void place(@NotNull RegionAccessor regionAccessor, @NotNull BlockVector location, boolean includeEntities, @NotNull StructureRotation structureRotation, @NotNull Mirror mirror, int palette, float integrity, @NotNull Random random);
-
-
 
     /**
      * Fills the structure from an area in a world. The origin and size will be
