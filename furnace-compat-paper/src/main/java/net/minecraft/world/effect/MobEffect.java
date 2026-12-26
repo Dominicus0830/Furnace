@@ -1,21 +1,17 @@
 package net.minecraft.world.effect;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.world.entity.LivingEntity;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.BiConsumer;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.flag.FeatureFlag;
-import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.flag.FeatureFlags;
 
 /**
  * 상태 효과(Mojang 이름 shim, easy-nms E4c-1b). 읽기 멤버만 — 분류·색·즉시 여부·번역 키·이름. 값은 {@link MobEffects}·{@code BuiltInRegistries.MOB_EFFECT}
@@ -25,14 +21,12 @@ import net.minecraft.world.flag.FeatureFlags;
  */
 public class MobEffect {
 
-    /** 바닐라처럼 공개 필드 — 속성 → 수정자 틀(바닐라처럼 fastutil 해시 맵이라 순회 순서도 같다). */
-    public final Map<Holder<Attribute>, AttributeTemplate> attributeModifiers = new Object2ObjectOpenHashMap<>();
+    /** 속성 → 증폭 0 의 수정자(바닐라처럼 HashMap). */
+    private final Map<Attribute, AttributeModifier> attributeModifiers = new java.util.HashMap<>();
     private final MobEffectCategory category;
     private final int color;
     private String descriptionId;
-    private int blendDurationTicks;
-    private Optional<SoundEvent> soundOnAdded = Optional.empty();
-    private FeatureFlagSet requiredFeatures = FeatureFlags.VANILLA_SET;
+    private Supplier<MobEffectInstance.FactorData> factorDataFactory = () -> null;
 
     protected MobEffect(MobEffectCategory category, int color) {
         this.category = category;
@@ -61,55 +55,45 @@ public class MobEffect {
 
     public Component getDisplayName() { return Component.translatable(getDescriptionId()); }
 
-    public int getBlendDurationTicks() { return blendDurationTicks; }
+    /** 바닐라 번호(1부터). 없는 번호면 null. */
+    public static MobEffect byId(int id) { return BuiltInRegistries.MOB_EFFECT.byId(id); }
 
-    public MobEffect setBlendDuration(int blendDuration) {
-        this.blendDurationTicks = blendDuration;
+    public static int getId(MobEffect effect) { return BuiltInRegistries.MOB_EFFECT.getId(effect); }
+
+    public static int getIdFromNullable(MobEffect effect) { return BuiltInRegistries.MOB_EFFECT.getId(effect); }
+
+    public Optional<MobEffectInstance.FactorData> createFactorData() { return Optional.ofNullable(factorDataFactory.get()); }
+
+    public MobEffect setFactorDataFactory(Supplier<MobEffectInstance.FactorData> factory) {
+        this.factorDataFactory = factory;
         return this;
     }
 
-    public MobEffect withSoundOnAdded(SoundEvent sound) {
-        this.soundOnAdded = Optional.of(sound);
+    public MobEffect addAttributeModifier(Attribute attribute, String uuid, double amount, AttributeModifier.Operation operation) {
+        attributeModifiers.put(attribute, new AttributeModifier(UUID.fromString(uuid), this::getDescriptionId, amount, operation));
         return this;
     }
 
-    public MobEffect requiredFeatures(FeatureFlag... requiredFeatures) {
-        this.requiredFeatures = FeatureFlags.REGISTRY.subset(requiredFeatures);
-        return this;
-    }
+    public Map<Attribute, AttributeModifier> getAttributeModifiers() { return attributeModifiers; }
 
-    public FeatureFlagSet requiredFeatures() { return requiredFeatures; }
-
-    public MobEffect addAttributeModifier(Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
-        this.attributeModifiers.put(attribute, new AttributeTemplate(id, amount, operation));
-        return this;
-    }
-
-    public void createModifiers(int amplifier, BiConsumer<Holder<Attribute>, AttributeModifier> output) {
-        this.attributeModifiers.forEach((holder, template) -> output.accept(holder, template.create(amplifier)));
-    }
-
-    public void removeAttributeModifiers(AttributeMap attributeMap) {
-        for (Map.Entry<Holder<Attribute>, AttributeTemplate> e : this.attributeModifiers.entrySet()) {
-            AttributeInstance instance = attributeMap.getInstance(e.getKey());
-            if (instance != null) instance.removeModifier(e.getValue().id());
+    public void removeAttributeModifiers(LivingEntity entity, AttributeMap attributes, int amplifier) {
+        for (Map.Entry<Attribute, AttributeModifier> e : attributeModifiers.entrySet()) {
+            AttributeInstance instance = attributes.getInstance(e.getKey());
+            if (instance != null) instance.removeModifier(e.getValue());
         }
     }
 
-    public void addAttributeModifiers(AttributeMap attributeMap, int amplifier) {
-        for (Map.Entry<Holder<Attribute>, AttributeTemplate> e : this.attributeModifiers.entrySet()) {
-            AttributeInstance instance = attributeMap.getInstance(e.getKey());
+    public void addAttributeModifiers(LivingEntity entity, AttributeMap attributes, int amplifier) {
+        for (Map.Entry<Attribute, AttributeModifier> e : attributeModifiers.entrySet()) {
+            AttributeInstance instance = attributes.getInstance(e.getKey());
             if (instance != null) {
-                instance.removeModifier(e.getValue().id());
-                instance.addPermanentModifier(e.getValue().create(amplifier));
+                AttributeModifier m = e.getValue();
+                instance.removeModifier(m);
+                instance.addPermanentModifier(new AttributeModifier(m.getId(), getDescriptionId() + " " + amplifier, getAttributeModifierValue(amplifier, m), m.getOperation()));
             }
         }
     }
 
-    /** 바닐라 MobEffect.AttributeTemplate — 증폭 0 의 수정자 틀. */
-    public record AttributeTemplate(ResourceLocation id, double amount, AttributeModifier.Operation operation) {
-        public AttributeModifier create(int amplifier) {
-            return new AttributeModifier(this.id, this.amount * (double) (amplifier + 1), this.operation);
-        }
-    }
+    /** 증폭 단계에 맞춘 수정자의 양. */
+    public double getAttributeModifierValue(int amplifier, AttributeModifier modifier) { return modifier.getAmount() * (double) (amplifier + 1); }
 }

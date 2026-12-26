@@ -12,6 +12,15 @@ public final class NbtBridge {
 
     private NbtBridge() {}
 
+    /**
+     * 이 태그와 안쪽 태그가 바뀔 때마다 w 를 부르게 한다(null 이면 그만). 바닐라는 칸이 스택 객체를, 스택이 태그 객체를 그대로 들어서
+     * {@code stack.getOrCreateTag().putInt(…)} 만으로 칸이 바뀐다 — 칸에 묶인 보기의 태그를 이렇게 지켜보다 되쓴다.
+     */
+    public static void watch(Tag tag, Runnable w) {
+        if (tag instanceof CompoundTag c) c.furnaceWatch(w);
+        else if (tag instanceof CollectionTag<?> c) c.furnaceWatch(w);
+    }
+
     public static Object toFurnace(Tag t) {
         return switch (t) {
             case ByteTag b -> b.getAsByte();

@@ -24,8 +24,6 @@ public interface Holder<T> {
 
     boolean is(Predicate<ResourceKey<T>> predicate);
 
-    boolean is(Holder<T> other);
-
     boolean is(TagKey<T> tag);
 
     Stream<TagKey<T>> tags();
@@ -46,8 +44,6 @@ public interface Holder<T> {
         return k.isPresent() ? com.mojang.datafixers.util.Either.left(k.get()) : com.mojang.datafixers.util.Either.right(value());
     }
 
-    default String getRegisteredName() { return unwrapKey().map(k -> k.location().toString()).orElse("[unregistered]"); }
-
     static <T> Holder<T> direct(T value) { return new Direct<>(value); }
 
     enum Kind { REFERENCE, DIRECT }
@@ -65,9 +61,6 @@ public interface Holder<T> {
 
         @Override
         public boolean is(Predicate<ResourceKey<T>> predicate) { return false; }
-
-        @Override
-        public boolean is(Holder<T> other) { return value.equals(other.value()); }
 
         @Override
         public boolean is(TagKey<T> tag) { return false; }
@@ -185,9 +178,6 @@ public interface Holder<T> {
 
         @Override
         public boolean is(Predicate<ResourceKey<T>> predicate) { return predicate.test(key()); }
-
-        @Override
-        public boolean is(Holder<T> other) { return other.is(key()); }
 
         @Override
         public boolean is(TagKey<T> tag) { return tags != null ? tags.contains(tag) : key != null && org.domi.furnace.compat.nms.NmsTags.isTagged(key, tag); }

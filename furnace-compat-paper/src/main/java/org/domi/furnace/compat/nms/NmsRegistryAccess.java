@@ -18,16 +18,10 @@ import net.minecraft.resources.ResourceKey;
 public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     private static final java.util.List<ResourceKey<? extends Registry<?>>> KEYS = java.util.List.of(
-            Registries.BLOCK, Registries.ITEM, Registries.ENTITY_TYPE, Registries.FLUID, Registries.SOUND_EVENT, Registries.MOB_EFFECT, Registries.MAP_DECORATION_TYPE,
-            Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.WOLF_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE, Registries.ENCHANTMENT,
+            Registries.BLOCK, Registries.ITEM, Registries.ENTITY_TYPE, Registries.FLUID, Registries.SOUND_EVENT, Registries.MOB_EFFECT, Registries.ENCHANTMENT,
+            Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE, Registries.ENCHANTMENT,
             Registries.DIMENSION_TYPE, Registries.BIOME, Registries.CONFIGURED_FEATURE, Registries.PLACED_FEATURE, Registries.STRUCTURE, Registries.CONFIGURED_CARVER, NmsWorldgen.PROCESSOR_LIST,
-            Registries.ATTRIBUTE, Registries.DATA_COMPONENT_TYPE, Registries.BLOCK_ENTITY_TYPE, Registries.CHUNK_STATUS, Registries.POINT_OF_INTEREST_TYPE);
-
-    /** 다시 읽히는 층(바닐라 RegistryLayer.RELOADABLE — 서버 registryAccess 에 함께 보인다, {@link NmsLootRegistries}). */
-    private static final java.util.List<ResourceKey<? extends Registry<?>>> RELOADABLE = java.util.List.of(
-            ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("loot_table")),
-            ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("predicate")),
-            ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("item_modifier")));
+            Registries.ATTRIBUTE, Registries.BLOCK_ENTITY_TYPE, Registries.CHUNK_STATUS, Registries.POINT_OF_INTEREST_TYPE);
 
     @SuppressWarnings("unchecked")
     @Override
@@ -40,15 +34,13 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:fluid" -> BuiltInRegistries.FLUID;
             case "minecraft:sound_event" -> BuiltInRegistries.SOUND_EVENT;
             case "minecraft:mob_effect" -> BuiltInRegistries.MOB_EFFECT;
-            case "minecraft:map_decoration_type" -> BuiltInRegistries.MAP_DECORATION_TYPE;
             case "minecraft:villager_type" -> BuiltInRegistries.VILLAGER_TYPE;
             case "minecraft:villager_profession" -> BuiltInRegistries.VILLAGER_PROFESSION;
             case "minecraft:cat_variant" -> BuiltInRegistries.CAT_VARIANT;
             case "minecraft:frog_variant" -> BuiltInRegistries.FROG_VARIANT;
-            case "minecraft:wolf_variant" -> NmsVariants.wolves();
-            case "minecraft:painting_variant" -> NmsVariants.paintings();
+            case "minecraft:painting_variant" -> BuiltInRegistries.PAINTING_VARIANT;
             case "minecraft:damage_type" -> NmsDamageTypes.registry();
-            case "minecraft:enchantment" -> NmsEnchantments.registry();
+            case "minecraft:enchantment" -> BuiltInRegistries.ENCHANTMENT;
             case "minecraft:dimension_type" -> NmsDimensionTypes.registry();
             case "minecraft:worldgen/biome" -> NmsBiomes.registry();
             case "minecraft:worldgen/configured_feature" -> NmsWorldgen.configuredFeatures();
@@ -58,16 +50,14 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:worldgen/processor_list" -> NmsWorldgen.processorLists();
             // 바닐라 서버 묶음의 STATIC 층은 내장 레지스트리 전부다 — 호환 계층에 있는 내장 레지스트리는 모두 여기서도 보인다(T-264 P4)
             case "minecraft:attribute" -> BuiltInRegistries.ATTRIBUTE;
-            case "minecraft:data_component_type" -> BuiltInRegistries.DATA_COMPONENT_TYPE;
             case "minecraft:block_entity_type" -> BuiltInRegistries.BLOCK_ENTITY_TYPE;
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
-            case "minecraft:loot_table", "minecraft:predicate", "minecraft:item_modifier" -> NmsLootRegistries.registry(key.location().toString());
-            case "minecraft:chat_type", "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:jukebox_song", "minecraft:worldgen/structure_set",
+            case "minecraft:chat_type", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:worldgen/structure_set",
                     "minecraft:worldgen/template_pool", "minecraft:worldgen/noise_settings", "minecraft:worldgen/noise", "minecraft:worldgen/density_function",
                     "minecraft:worldgen/multi_noise_biome_source_parameter_list" ->
                     NmsDataDrivenRegistries.registry(key.location().toString()).orElse(null);
-            case "minecraft:worldgen/world_preset", "minecraft:worldgen/flat_level_generator_preset", "minecraft:enchantment_provider", "minecraft:dimension" ->
+            case "minecraft:worldgen/world_preset", "minecraft:worldgen/flat_level_generator_preset", "minecraft:dimension" ->
                     NmsBootstrapRegistries.registry(key.location().toString()).orElse(null);
             default -> builtIn().get(key.location().toString());
         };
@@ -103,7 +93,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
         Stream<ResourceKey<? extends Registry<?>>> dataDriven = Stream.concat(NmsDataDrivenRegistries.ORDER.stream().filter(n -> NmsDataDrivenRegistries.registry(n).isPresent()),
                         NmsBootstrapRegistries.LISTED.stream().filter(n -> NmsBootstrapRegistries.registry(n).isPresent()))
                 .map(n -> ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(n)));
-        return Stream.of(KEYS.stream(), dataDriven, RELOADABLE.stream()).flatMap(x -> x).<RegistryEntry<?>>map(this::entry);
+        return Stream.of(KEYS.stream(), dataDriven).flatMap(x -> x).<RegistryEntry<?>>map(this::entry);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

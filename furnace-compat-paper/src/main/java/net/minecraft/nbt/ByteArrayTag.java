@@ -6,7 +6,7 @@ import java.util.List;
 /** byte 배열 태그(가변). 원소는 ByteTag 로 보인다. */
 public final class ByteArrayTag extends CollectionTag<ByteTag> {
 
-    /** 바닐라 {@code ByteArrayTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
+    /** 바닐라 {@code ByteArrayTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.20.1 jar 와 대조). */
     public static final TagType<ByteArrayTag> TYPE = new TagType<>() {
         @Override public String getName() { return "BYTE[]"; }
         @Override public String getPrettyName() { return "TAG_Byte_Array"; }
@@ -48,6 +48,7 @@ public final class ByteArrayTag extends CollectionTag<ByteTag> {
     public ByteTag set(int i, ByteTag tag) {
         byte old = data[i];
         data[i] = tag.getAsByte();
+        touched(null);
         return ByteTag.valueOf(old);
     }
 
@@ -59,12 +60,14 @@ public final class ByteArrayTag extends CollectionTag<ByteTag> {
         System.arraycopy(data, i, n, i + 1, data.length - i);
         n[i] = tag.getAsByte();
         data = n;
+        touched(null);
     }
 
     @Override
     public boolean setTag(int i, Tag tag) {
         if (tag instanceof NumericTag n) {
             data[i] = n.getAsByte();
+            touched(null);
             return true;
         }
         return false;
@@ -86,11 +89,15 @@ public final class ByteArrayTag extends CollectionTag<ByteTag> {
         System.arraycopy(data, 0, n, 0, i);
         System.arraycopy(data, i + 1, n, i, data.length - i - 1);
         data = n;
+        touched(null);
         return ByteTag.valueOf(old);
     }
 
     @Override
-    public void clear() { data = new byte[0]; }
+    public void clear() {
+        data = new byte[0];
+        touched(null);
+    }
 
     @Override
     public boolean equals(Object o) { return this == o || o instanceof ByteArrayTag t && Arrays.equals(data, t.data); }

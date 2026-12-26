@@ -201,7 +201,7 @@ public final class NmsMobValueFields {
         var out = new ArrayList<SuspiciousStewEffects.Entry>();
         for (String e : split(v)) {
             int at = e.indexOf('=');
-            var effect = BuiltInRegistries.MOB_EFFECT.getHolder(new ResourceLocation(e.substring(0, at))).orElseThrow();
+            var effect = BuiltInRegistries.MOB_EFFECT.furnaceHolder(new ResourceLocation(e.substring(0, at))).orElseThrow();
             out.add(new SuspiciousStewEffects.Entry(effect, Integer.parseInt(e.substring(at + 1))));
         }
         return new SuspiciousStewEffects(out);

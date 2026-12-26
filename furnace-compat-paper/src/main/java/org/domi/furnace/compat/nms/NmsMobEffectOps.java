@@ -33,7 +33,7 @@ public final class NmsMobEffectOps {
     }
 
     static MobEffectInstance nms(org.domi.furnace.api.entity.MobEffect m) {
-        Holder<MobEffect> h = BuiltInRegistries.MOB_EFFECT.getHolder(new ResourceLocation(m.type()))
+        Holder<MobEffect> h = BuiltInRegistries.MOB_EFFECT.furnaceHolder(new ResourceLocation(m.type()))
                 .orElseThrow(() -> new IllegalArgumentException("unknown effect: " + m.type()));
         return new MobEffectInstance(h, m.duration(), m.amplifier(), m.ambient(), m.particles(), m.icon());
     }

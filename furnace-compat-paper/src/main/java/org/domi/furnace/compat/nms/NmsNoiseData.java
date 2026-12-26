@@ -86,7 +86,7 @@ public final class NmsNoiseData {
     private static Holder.Reference<Object> settingsHolder(String id) {
         ResourceLocation at = new ResourceLocation(id);
         var served = served(NOISE_SETTINGS);
-        return served != null ? served.getHolder(at).orElse(null) : built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, at));
+        return served != null ? served.furnaceHolder(at).orElse(null) : built().settings.values.get(ResourceKey.create(NOISE_SETTINGS, at));
     }
 
     /**

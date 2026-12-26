@@ -94,7 +94,7 @@ public final class NmsCodecs {
             String m = e.getMessage();
             return DataResult.error(() -> "Not a valid resource location: " + id + " " + m);
         }
-        Optional<Holder.Reference<E>> h = registry.getHolder(loc);
+        Optional<Holder.Reference<E>> h = registry.furnaceHolder(loc);
         if (h.isEmpty()) return DataResult.error(() -> "Unknown registry key in " + registry.key() + ": " + loc);
         return DataResult.success(h.get());
     }

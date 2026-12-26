@@ -699,11 +699,11 @@ final class SchemaPacketReverse {
         if (!(v instanceof String name)) throw new IllegalArgumentException(at + ": " + registry + " value must be a name: " + v);
         var loc = new net.minecraft.resources.ResourceLocation(name);
         return switch (registry) {
-            case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(loc)
+            case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.furnaceHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the sound registry " + name));
-            case "MobEffect" -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(loc)
+            case "MobEffect" -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.furnaceHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the effect registry " + name));
-            case "Attribute" -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(loc)
+            case "Attribute" -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.furnaceHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the attribute registry " + name));
             case "DimensionType" -> reference(net.minecraft.core.registries.Registries.DIMENSION_TYPE, name, null);
             default -> throw new IllegalArgumentException(at + ": Holder<" + registry + "> is not handled yet");

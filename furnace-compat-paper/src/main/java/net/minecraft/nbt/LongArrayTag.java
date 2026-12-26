@@ -6,7 +6,7 @@ import java.util.List;
 /** long 배열 태그(가변). 원소는 LongTag 로 보인다. */
 public final class LongArrayTag extends CollectionTag<LongTag> {
 
-    /** 바닐라 {@code LongArrayTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
+    /** 바닐라 {@code LongArrayTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.20.1 jar 와 대조). */
     public static final TagType<LongArrayTag> TYPE = new TagType<>() {
         @Override public String getName() { return "LONG[]"; }
         @Override public String getPrettyName() { return "TAG_Long_Array"; }
@@ -48,6 +48,7 @@ public final class LongArrayTag extends CollectionTag<LongTag> {
     public LongTag set(int i, LongTag tag) {
         long old = data[i];
         data[i] = tag.getAsLong();
+        touched(null);
         return LongTag.valueOf(old);
     }
 
@@ -59,12 +60,14 @@ public final class LongArrayTag extends CollectionTag<LongTag> {
         System.arraycopy(data, i, n, i + 1, data.length - i);
         n[i] = tag.getAsLong();
         data = n;
+        touched(null);
     }
 
     @Override
     public boolean setTag(int i, Tag tag) {
         if (tag instanceof NumericTag n) {
             data[i] = n.getAsLong();
+            touched(null);
             return true;
         }
         return false;
@@ -86,11 +89,15 @@ public final class LongArrayTag extends CollectionTag<LongTag> {
         System.arraycopy(data, 0, n, 0, i);
         System.arraycopy(data, i + 1, n, i, data.length - i - 1);
         data = n;
+        touched(null);
         return LongTag.valueOf(old);
     }
 
     @Override
-    public void clear() { data = new long[0]; }
+    public void clear() {
+        data = new long[0];
+        touched(null);
+    }
 
     @Override
     public boolean equals(Object o) { return this == o || o instanceof LongArrayTag t && Arrays.equals(data, t.data); }

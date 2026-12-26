@@ -77,11 +77,6 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     /** 바닐라 registryLifecycle: 내장 레지스트리는 안정. */
     public com.mojang.serialization.Lifecycle registryLifecycle() { return com.mojang.serialization.Lifecycle.stable(); }
 
-    /** 바닐라 registrationInfo: 들어 있는 키는 내장 등록(서버 데이터). */
-    public Optional<net.minecraft.core.RegistrationInfo> registrationInfo(ResourceKey<T> k) {
-        return containsKey(k) ? Optional.of(net.minecraft.core.RegistrationInfo.BUILT_IN) : Optional.empty();
-    }
-
     /** 바닐라 getRandom(Util.getRandomSafe): 비었으면 빈 값, 아니면 번호 하나를 고른다. */
     public Optional<Holder.Reference<T>> getRandom(net.minecraft.util.RandomSource random) {
         beforeRead();
@@ -268,7 +263,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
      */
     @Override
     @SuppressWarnings("unchecked")
-    public Holder.Reference<T> register(ResourceKey<T> k, T value, net.minecraft.core.RegistrationInfo info) {
+    public Holder.Reference<T> register(ResourceKey<T> k, T value, com.mojang.serialization.Lifecycle lifecycle) {
         if (frozen()) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
         java.util.Objects.requireNonNull(k);
         java.util.Objects.requireNonNull(value);
@@ -399,9 +394,6 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     }
 
     @Override
-    public Optional<Holder.Reference<T>> getAny() { beforeRead(); return holderStream().findFirst(); }
-
-    @Override
     public Set<ResourceLocation> keySet() { beforeRead(); return Collections.unmodifiableSet(byLocation.keySet()); }
 
     @Override
@@ -432,7 +424,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     public Optional<Holder.Reference<T>> getHolder(int id) { beforeRead(); return id >= 0 && id < byId.size() ? Optional.ofNullable(byId.get(id)) : Optional.empty(); }
 
     @Override
-    public Optional<Holder.Reference<T>> getHolder(ResourceLocation location) { beforeRead(); return Optional.ofNullable(byLocation.get(location)); }
+    public Optional<Holder.Reference<T>> furnaceHolder(ResourceLocation location) { beforeRead(); return Optional.ofNullable(byLocation.get(location)); }
 
     @Override
     public Optional<Holder.Reference<T>> getHolder(ResourceKey<T> k) {

@@ -52,7 +52,7 @@ public final class NmsBiomeDefs {
     public static Holder<SoundEvent> sound(String id) {
         ResourceLocation loc = new ResourceLocation(id);
         try {
-            Optional<Holder.Reference<SoundEvent>> h = NmsSounds.registry().getHolder(loc);
+            Optional<Holder.Reference<SoundEvent>> h = NmsSounds.registry().furnaceHolder(loc);
             if (h.isPresent()) return h.get();
         } catch (RuntimeException | LinkageError noRegistry) {
             // 서버 없이 만든 시험 값

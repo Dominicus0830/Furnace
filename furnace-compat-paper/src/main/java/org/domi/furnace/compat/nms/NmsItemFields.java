@@ -7,14 +7,30 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * 필드 리다이렉트 대상(item-inventory.spec 의 {@code =>} 줄): 아이템 표가 ShimCtor 로 만든 아이템 객체의 Paper 생성자 필드를 바닐라
- * {@code Items} 등록 인자로 보여 준다. 1.21.1 바닐라 Items 의 등록 규칙(이름 = 인자)을 따르고, 값은 모두 고정 표라 어느 스레드에서 읽어도 된다(pure).
+ * {@code Items} 등록 인자로 보여 준다. 1.20.1 바닐라 Items 의 등록 규칙(이름 = 인자)을 따르고, 값은 모두 고정 표라 어느 스레드에서 읽어도 된다(pure).
  */
 public final class NmsItemFields {
 
     private NmsItemFields() {}
 
-    /** 바닐라 ItemStack.components: 그 스택을 읽고 쓰는 살아 있는 지도(값의 주인은 스택). */
-    public static net.minecraft.core.component.PatchedDataComponentMap stackComponents(net.minecraft.world.item.ItemStack self) { return self.furnaceComponentMap(); }
+    /** 종류마다 바뀌지 않는 값(서버 아이템 표) — 스택을 만들 때마다 물어 여기 담아 둔다. {최대 쌓기 개수, 최대 내구도}. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, int[]> LIMITS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int[] limits(Item self) {
+        String key = self.furnaceKey();
+        int[] v = LIMITS.get(key);
+        if (v != null) return v;
+        var one = new org.domi.furnace.api.item.ItemStack(key, 1);
+        v = new int[] {one.getOrDefault(org.domi.furnace.api.item.ItemComponents.MAX_STACK_SIZE, 64), one.getOrDefault(org.domi.furnace.api.item.ItemComponents.MAX_DAMAGE, 0)};
+        LIMITS.put(key, v);
+        return v;
+    }
+
+    /** 바닐라 Item.maxStackSize. */
+    public static int maxStackSize(Item self) { return limits(self)[0]; }
+
+    /** 바닐라 Item.maxDamage(닳지 않으면 0). */
+    public static int maxDamage(Item self) { return limits(self)[1]; }
 
     private static String path(Item self) {
         String id = self.furnaceKey();
@@ -22,10 +38,10 @@ public final class NmsItemFields {
         return id.substring("minecraft:".length());
     }
 
-    /** 바닐라 Item.requiredFeatures: 1.21.1 의 Items 등록에는 requiredFeatures 를 부르는 아이템이 없어 모두 속성 묶음의 기본값(바닐라 기능만)이다 — 가방도. */
+    /** 바닐라 Item.requiredFeatures: 1.20.1 의 Items 등록에는 requiredFeatures 를 부르는 아이템이 없어 모두 속성 묶음의 기본값(바닐라 기능만)이다 — 가방도. */
     public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return net.minecraft.world.flag.FeatureFlags.VANILLA_SET; }
 
-    /** 바닐라 MenuType.requiredFeatures: 1.21.1 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
+    /** 바닐라 MenuType.requiredFeatures: 1.20.1 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
     public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(net.minecraft.world.inventory.MenuType<?> self) {
         return net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
     }
@@ -85,11 +101,6 @@ public final class NmsItemFields {
         return c;
     }
 
-    /** 바닐라 AnimalArmorItem.bodyType: 늑대 갑옷만 개과, 말 갑옷은 말과. */
-    public static net.minecraft.world.item.AnimalArmorItem.BodyType armorBodyType(Item self) {
-        return path(self).equals("wolf_armor") ? net.minecraft.world.item.AnimalArmorItem.BodyType.CANINE : net.minecraft.world.item.AnimalArmorItem.BodyType.EQUESTRIAN;
-    }
-
     /** 바닐라 BannerPatternItem.bannerPattern: {@code <무늬>_banner_pattern} 의 태그 {@code pattern_item/<무늬>}. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.tags.TagKey bannerPattern(Item self) {
@@ -99,7 +110,7 @@ public final class NmsItemFields {
                 new ResourceLocation("pattern_item/" + p.substring(0, p.length() - "_banner_pattern".length())));
     }
 
-    /** 바닐라 InstrumentItem.instruments: 1.21.1 의 악기 아이템은 염소 뿔 하나(태그 goat_horns). */
+    /** 바닐라 InstrumentItem.instruments: 1.20.1 의 악기 아이템은 염소 뿔 하나(태그 goat_horns). */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.tags.TagKey instruments(Item self) {
         if (!path(self).equals("goat_horn")) throw new IllegalStateException("not an instrument item: " + path(self));
@@ -120,7 +131,7 @@ public final class NmsItemFields {
         return net.minecraft.world.entity.vehicle.AbstractMinecart.Type.valueOf(name);
     }
 
-    /** 바닐라 SolidBucketItem.placeSound: 1.21.1 은 가루눈 양동이 하나. */
+    /** 바닐라 SolidBucketItem.placeSound: 1.20.1 은 가루눈 양동이 하나. */
     public static net.minecraft.sounds.SoundEvent solidBucketSound(Item self) {
         if (!path(self).equals("powder_snow_bucket")) throw new IllegalStateException("not a solid bucket: " + path(self));
         return net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_POWDER_SNOW;
@@ -132,7 +143,7 @@ public final class NmsItemFields {
         return BuiltInRegistries.ENTITY_TYPE.get(id);
     }
 
-    /** 바닐라 SpawnEggItem.defaultType: {@code <엔티티>_spawn_egg}(1.21.1 알 모두 이 규칙 — 종류 표로 확인). */
+    /** 바닐라 SpawnEggItem.defaultType: {@code <엔티티>_spawn_egg}(1.20.1 알 모두 이 규칙 — 종류 표로 확인). */
     public static net.minecraft.world.entity.EntityType<?> spawnEggType(Item self) {
         String p = path(self);
         if (!p.endsWith("_spawn_egg")) throw new IllegalStateException("not a spawn egg: " + p);
@@ -220,7 +231,7 @@ public final class NmsItemFields {
     public static net.minecraft.core.Holder<?> armorMaterial(Item self) {
         net.minecraft.core.Registry r = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.ARMOR_MATERIAL);
         ResourceLocation id = new ResourceLocation(armorMaterial(path(self)));
-        java.util.Optional<net.minecraft.core.Holder<?>> h = r.getHolder(id);
+        java.util.Optional<net.minecraft.core.Holder<?>> h = r.furnaceHolder(id);
         return h.orElseThrow(() -> new IllegalStateException("unknown armor material " + id));
     }
 
@@ -248,11 +259,5 @@ public final class NmsItemFields {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Tiers unavailable", e);
         }
-    }
-
-    /** 바닐라 DataComponentPatch.map: 패치의 (종류 → 값/지움) 사본 — 불변 패치의 보기라 어느 스레드든 읽는다(pure). */
-    public static it.unimi.dsi.fastutil.objects.Reference2ObjectMap<net.minecraft.core.component.DataComponentType<?>, java.util.Optional<?>> patchMap(
-            net.minecraft.core.component.DataComponentPatch self) {
-        return self.furnaceMapView();
     }
 }

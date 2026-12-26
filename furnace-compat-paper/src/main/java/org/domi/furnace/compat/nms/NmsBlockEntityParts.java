@@ -226,7 +226,7 @@ public final class NmsBlockEntityParts {
         String name = (String) NmsBlockEntityFields.named(be, SONG);
         if (name == null) return null;
         if (name.isEmpty()) throw new UnsupportedNmsCall("JukeboxSongPlayer#song", "the playing song is defined inside the disc and has no registry entry");
-        return NmsBlockEntityState.same(be, SONG, name, n -> (Holder<JukeboxSong>) (Holder) registries().registryOrThrow(Registries.JUKEBOX_SONG).getHolder(new ResourceLocation(n))
+        return NmsBlockEntityState.same(be, SONG, name, n -> (Holder<JukeboxSong>) (Holder) registries().registryOrThrow(Registries.JUKEBOX_SONG).furnaceHolder(new ResourceLocation(n))
                 .orElseThrow(() -> new IllegalStateException("unknown jukebox song " + n)));
     }
 

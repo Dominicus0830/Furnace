@@ -86,7 +86,7 @@ public final class NmsMapDecorations {
 
     /** MapDecorationTypes 상수용: 이름의 등록된 손잡이. */
     public static Holder<MapDecorationType> holder(String name) {
-        return mapped().getHolder(new ResourceLocation(name))
+        return mapped().furnaceHolder(new ResourceLocation(name))
                 .orElseThrow(() -> new IllegalStateException("name missing from the server map decoration type registry: " + name));
     }
 }

@@ -32,12 +32,4 @@ public interface DamageTypeTags {
     TagKey<DamageType> AVOIDS_GUARDIAN_THORNS = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("avoids_guardian_thorns"));
     TagKey<DamageType> ALWAYS_TRIGGERS_SILVERFISH = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("always_triggers_silverfish"));
     TagKey<DamageType> ALWAYS_HURTS_ENDER_DRAGONS = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("always_hurts_ender_dragons"));
-    TagKey<DamageType> NO_KNOCKBACK = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("no_knockback"));
-    TagKey<DamageType> ALWAYS_KILLS_ARMOR_STANDS = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("always_kills_armor_stands"));
-    TagKey<DamageType> CAN_BREAK_ARMOR_STAND = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("can_break_armor_stand"));
-    TagKey<DamageType> BYPASSES_WOLF_ARMOR = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("bypasses_wolf_armor"));
-    TagKey<DamageType> IS_PLAYER_ATTACK = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("is_player_attack"));
-    TagKey<DamageType> BURN_FROM_STEPPING = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("burn_from_stepping"));
-    TagKey<DamageType> PANIC_CAUSES = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("panic_causes"));
-    TagKey<DamageType> PANIC_ENVIRONMENTAL_CAUSES = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("panic_environmental_causes"));
 }

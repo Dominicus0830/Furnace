@@ -83,7 +83,7 @@ public final class NmsBlockEntityMisc {
     public static void secondary(BlockEntity be, Holder<MobEffect> v) { NmsBlockEntityState.name(be, "BeaconBlockEntity#secondaryPower", "secondary_effect", effectId(v)); }
 
     private static Holder<MobEffect> effect(ResourceLocation id) {
-        return id == null ? null : BuiltInRegistries.MOB_EFFECT.getHolder(id).orElseThrow(() -> new IllegalStateException("unknown beacon effect " + id));
+        return id == null ? null : BuiltInRegistries.MOB_EFFECT.furnaceHolder(id).orElseThrow(() -> new IllegalStateException("unknown beacon effect " + id));
     }
 
     private static ResourceLocation effectId(Holder<MobEffect> v) {

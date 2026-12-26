@@ -28,8 +28,5 @@ public interface HolderGetter<T> {
             return this.<T>lookup(registry).orElseThrow(() -> new IllegalStateException("Missing registry: " + registry));
         }
 
-        default <T> Optional<Holder.Reference<T>> get(ResourceKey<? extends Registry<? extends T>> registry, ResourceKey<T> key) {
-            return this.<T>lookup(registry).flatMap(g -> g.get(key));
-        }
     }
 }

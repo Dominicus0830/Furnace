@@ -9,11 +9,9 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import org.domi.furnace.compat.nms.NmsFluids;
 import org.domi.furnace.compat.nms.NmsBlocks;
 import org.domi.furnace.compat.nms.NmsItems;
-import org.domi.furnace.compat.nms.NmsMapDecorations;
 import org.domi.furnace.compat.nms.NmsMobEffects;
 import org.domi.furnace.compat.nms.NmsSounds;
 
@@ -44,13 +42,14 @@ public final class BuiltInRegistries {
     public static final DefaultedRegistry<net.minecraft.world.level.chunk.ChunkStatus> CHUNK_STATUS = root(org.domi.furnace.compat.nms.NmsChunkStatuses.registry());
     public static final Registry<SoundEvent> SOUND_EVENT = root(NmsSounds.registry());
     public static final Registry<MobEffect> MOB_EFFECT = root(NmsMobEffects.registry());
+    public static final Registry<net.minecraft.world.item.enchantment.Enchantment> ENCHANTMENT = root(org.domi.furnace.compat.nms.NmsEnchantments.registry());
     public static final Registry<net.minecraft.world.entity.ai.attributes.Attribute> ATTRIBUTE = root(org.domi.furnace.compat.nms.NmsAttributes.registry());
-    public static final Registry<net.minecraft.core.component.DataComponentType<?>> DATA_COMPONENT_TYPE = root(org.domi.furnace.compat.nms.NmsDataComponentTypes.registry());
     public static final Registry<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITY_TYPE = root(org.domi.furnace.compat.nms.NmsBlockEntityTypes.registry());
-    public static final Registry<MapDecorationType> MAP_DECORATION_TYPE = root(NmsMapDecorations.registry());
     /** 고양이·개구리 무늬(바닐라 registerSimple, 기본값 없음 — 엔티티 데이터 설계 D4). */
     public static final Registry<net.minecraft.world.entity.animal.CatVariant> CAT_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.cats());
     public static final Registry<net.minecraft.world.entity.animal.FrogVariant> FROG_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.frogs());
+    /** 그림 종류(바닐라 DefaultedMappedRegistry, 기본값 minecraft:kebab). */
+    public static final DefaultedRegistry<net.minecraft.world.entity.decoration.PaintingVariant> PAINTING_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.paintings());
     /** 주민 종류·직업(바닐라 DefaultedMappedRegistry, 기본값 minecraft:plains·minecraft:none — 엔티티 데이터 설계 D4). */
     public static final DefaultedRegistry<net.minecraft.world.entity.npc.VillagerType> VILLAGER_TYPE = root(org.domi.furnace.compat.nms.NmsVillagers.typeRegistry());
     public static final DefaultedRegistry<net.minecraft.world.entity.npc.VillagerProfession> VILLAGER_PROFESSION = root(org.domi.furnace.compat.nms.NmsVillagers.professionRegistry());
@@ -70,7 +69,7 @@ public final class BuiltInRegistries {
 
     /** 바닐라 {@code BuiltInRegistries.RegistryBootstrap}. */
     interface RegistryBootstrap<T> {
-        Object run(Registry<T> registry);
+        T run(Registry<T> registry);
     }
 
     private static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, RegistryBootstrap<T> bootstrap) {
