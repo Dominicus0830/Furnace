@@ -67,6 +67,8 @@ public final class TestPlayer implements AutoCloseable {
     private final java.util.ArrayDeque<String> decodeFailureLog = new java.util.ArrayDeque<>();
     private volatile boolean connected;
     private volatile String disconnectReason;
+    /** 서버가 끊는 사유 패킷을 이 플레이어에게 내보냈다(소켓에서 읽지 못했어도). */
+    private volatile boolean disconnectSent;
     private Thread reader;
 
     private TestPlayer(FurnaceTestServer server, String name, Socket socket, String[] configChannels) throws IOException {
@@ -112,6 +114,9 @@ public final class TestPlayer implements AutoCloseable {
         }));
         subs.add(packets.listenInternal(PacketTypes.Clientbound.CUSTOM_PAYLOAD, EventPriority.MONITOR, e -> {
             if (isMe(e.player())) pluginMessages.add(e.packet());
+        }));
+        subs.add(packets.listenInternal(PacketTypes.Clientbound.DISCONNECT, EventPriority.MONITOR, e -> {
+            if (isMe(e.player())) disconnectSent = true;
         }));
         subs.add(packets.listenInternal(PacketTypes.Serverbound.CUSTOM_PAYLOAD, EventPriority.LOWEST, e -> {
             if (!SYNC_CHANNEL.equals(e.packet().channel()) || !isMe(e.player())) return;
@@ -213,7 +218,8 @@ public final class TestPlayer implements AutoCloseable {
                 }
             }
         } catch (Throwable e) {   // Error 로 읽기 스레드가 죽어도 이유가 남게
-            if (connected && disconnectReason == null) disconnectReason = String.valueOf(e);
+            // 서버가 사유를 보내고 바로 닫을 때(바닐라와 같다) 우리가 보낸 답이 아직 안 읽혔으면 TCP 가 RST 를 보내 받은 사유까지 버린다 — 그래도 서버가 끊은 것이다
+            if (connected && disconnectReason == null) disconnectReason = disconnectSent && e instanceof IOException ? "disconnect" : String.valueOf(e);
         } finally {
             connected = false;
         }
