@@ -223,13 +223,12 @@ public final class DataPackManager implements AutoCloseable {
         var tagIds = tagRegistries.loadAll(rm, editor(), initial);
         applyTagAdditions(tagIds);
         TagSet t = TagSet.of(tagIds);
-        // 바닐라 ReloadableServerRegistries: 전리품 표·조건·아이템 수정자. 인챈트 정의는 시작 때 고정된 레지스트리에서.
+        // 바닐라 LootDataManager: 전리품 표·조건·아이템 수정자(인챈트는 내장 목록).
         var loot = org.domi.furnace.server.loot.LootData.load(rm, new org.domi.furnace.server.loot.LootRegistries(tagRegistries, tagIds),
-                dynamic.definitions("minecraft:enchantment"), lootEdits);
+                lootEdits);
         var recipeCtx = new org.domi.furnace.server.recipe.RecipeContext() {
             public Integer itemId(ResourceId item) { return tagRegistries.id("minecraft:item", item); }
             public int[] itemTag(ResourceId tag) { return t.ids("minecraft:item", tag.toString()); }
-            public int serializerId(String type) { return org.domi.furnace.server.recipe.RecipeManager.serializerIndex(type); }
         };
         // 바닐라 리로드 순서: 태그 → 레시피 → 함수 → 발전 과제
         var recipeManager = org.domi.furnace.server.recipe.RecipeManager.load(rm, recipeCtx);

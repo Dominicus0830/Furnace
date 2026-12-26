@@ -160,7 +160,7 @@ public final class ApiRecipes {
         ItemStack s = items.apply(stack);   // 알 수 없는 아이템·컴포넌트면 IllegalArgumentException
         ResourceId id = ResourceId.parse(stack.type());
         if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
-        if (stack.amount() < 1 || stack.amount() > 99) throw new IllegalArgumentException("Value must be within range [1;99]: " + stack.amount());
+        if (stack.amount() < 1) throw new IllegalArgumentException("Invalid output count: " + stack.amount());
         return new Recipe.Result(id, stack.amount(), s.patch().normalizedFor(id.toString()));
     }
 

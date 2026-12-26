@@ -667,8 +667,8 @@ public final class VillagerTrades {
             int level = 5 + r.nextInt(15);
             ItemStack s = stack(mc(item), 1);
             if (ctx.loot() != null) {
-                LootStack picked = Enchantments.enchantItemFromTag(new LegacyNoiseRandom(r), new LootStack(mc(item), 1), level,
-                        "minecraft:on_traded_equipment", ctx.loot().registries());
+                LootStack picked = Enchantments.enchantItem(new LegacyNoiseRandom(r), new LootStack(mc(item), 1), level, false,
+                        ctx.loot().registries());
                 s = withEnchantments(s, picked);
             }
             return new MerchantOffer(new ItemCost(EMERALD, Math.min(baseCost + level, 64)), s, maxUses, xp, mult);
