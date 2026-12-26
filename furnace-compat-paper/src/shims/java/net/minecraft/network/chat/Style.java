@@ -1,6 +1,5 @@
 package net.minecraft.network.chat;
 
-import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
 import org.domi.furnace.api.text.TextDecoration;
@@ -17,7 +16,7 @@ class Style {
 
     private final org.domi.furnace.api.text.Style s;
 
-    /** 1.21.4 그림자 색. Furnace 글자 모양에는 이 칸이 없어 shim 이 들고 다니며, Furnace 값으로 나갔다 돌아오면 없어진다. */
+    /** 1.21.4 그림자 색(ARGB). 값은 {@link #s} 와 같다. */
     final Integer shadowColor;
 
     /** 바닐라 칸들: 직렬화 코덱(Paper 몸통 {@code Style$Serializer})이 "정하지 않음"(null)을 여기서 읽는다. 값은 {@link #s} 와 늘 같다(불변). */
@@ -30,12 +29,8 @@ class Style {
     final ResourceLocation font;
 
     private Style(org.domi.furnace.api.text.Style s) {
-        this(s, (Integer) null);
-    }
-
-    private Style(org.domi.furnace.api.text.Style s, Integer shadowColor) {
         this.s = s;
-        this.shadowColor = shadowColor;
+        this.shadowColor = s.shadowColor();
         this.color = TextColor.fromFurnace(s.color());
         this.bold = flag(TextDecoration.BOLD);
         this.italic = flag(TextDecoration.ITALIC);
@@ -53,22 +48,18 @@ class Style {
                 .decoration(TextDecoration.UNDERLINED, state(underlined)).decoration(TextDecoration.STRIKETHROUGH, state(strikethrough))
                 .decoration(TextDecoration.OBFUSCATED, state(obfuscated))
                 .clickEvent(clickEvent == null ? null : clickEvent.furnace()).hoverEvent(hoverEvent == null ? null : hoverEvent.furnace())
-                .insertion(insertion).font(font == null ? null : font.toString()), shadowColor);
+                .insertion(insertion).font(font == null ? null : font.toString()).shadowColor(shadowColor));
     }
 
     private static TriState state(Boolean v) { return v == null ? TriState.NOT_SET : v ? TriState.TRUE : TriState.FALSE; }
 
     /** 호환 모듈 전용. 빈 스타일은 EMPTY(바닐라처럼 isEmpty 가 정체성으로 맞는다). */
-    public static Style fromFurnace(org.domi.furnace.api.text.Style s) { return of(s, null); }
-
-    private static Style of(org.domi.furnace.api.text.Style s, Integer shadowColor) {
-        return s.isEmpty() && shadowColor == null ? EMPTY : new Style(s, shadowColor);
-    }
+    public static Style fromFurnace(org.domi.furnace.api.text.Style s) { return s.isEmpty() ? EMPTY : new Style(s); }
 
     /** 호환 모듈 전용. */
     public org.domi.furnace.api.text.Style furnace() { return s; }
 
-    private Style with(org.domi.furnace.api.text.Style n) { return n.equals(s) ? this : of(n, shadowColor); }
+    private Style with(org.domi.furnace.api.text.Style n) { return n.equals(s) ? this : fromFurnace(n); }
 
     private Boolean flag(TextDecoration d) {
         TriState t = s.decoration(d);
@@ -103,9 +94,7 @@ class Style {
 
     public Style withColor(int rgb) { return withColor(TextColor.fromRgb(rgb)); }
 
-    public Style withShadowColor(int argb) {
-        return shadowColor != null && shadowColor == argb ? this : of(s, argb);
-    }
+    public Style withShadowColor(int argb) { return with(s.shadowColor(argb)); }
 
     public Style withBold(Boolean v) { return flag(TextDecoration.BOLD, v); }
 
@@ -147,11 +136,11 @@ class Style {
         return switch (f) {
             case OBFUSCATED, BOLD, STRIKETHROUGH, UNDERLINE, ITALIC -> applyFormat(f);
             case RESET -> EMPTY;
-            default -> of(org.domi.furnace.api.text.Style.empty().color(TextColor.fromLegacyFormat(f).furnace())
+            default -> fromFurnace(org.domi.furnace.api.text.Style.empty().color(TextColor.fromLegacyFormat(f).furnace())
                     .decoration(TextDecoration.BOLD, false).decoration(TextDecoration.ITALIC, false)
                     .decoration(TextDecoration.STRIKETHROUGH, false).decoration(TextDecoration.UNDERLINED, false)
                     .decoration(TextDecoration.OBFUSCATED, false)
-                    .clickEvent(s.clickEvent()).hoverEvent(s.hoverEvent()).insertion(s.insertion()).font(s.font()), shadowColor);
+                    .clickEvent(s.clickEvent()).hoverEvent(s.hoverEvent()).insertion(s.insertion()).font(s.font()).shadowColor(shadowColor));
         };
     }
 
@@ -165,14 +154,14 @@ class Style {
     public Style applyTo(Style parent) {
         if (this == EMPTY) return parent;
         if (parent == EMPTY) return this;
-        return of(s.applyTo(parent.s), shadowColor != null ? shadowColor : parent.shadowColor);
+        return fromFurnace(s.applyTo(parent.s));
     }
 
     @Override
-    public boolean equals(Object o) { return this == o || o instanceof Style st && s.equals(st.s) && Objects.equals(shadowColor, st.shadowColor); }
+    public boolean equals(Object o) { return this == o || o instanceof Style st && s.equals(st.s); }
 
     @Override
-    public int hashCode() { return Objects.hash(s, shadowColor); }
+    public int hashCode() { return s.hashCode(); }
 
     @Override
     public String toString() { return s.toString(); }
