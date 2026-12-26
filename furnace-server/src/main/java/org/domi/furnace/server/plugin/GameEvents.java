@@ -1345,7 +1345,7 @@ public interface GameEvents {
     /** 낚시 상태 변화(hook 의 region 스레드). 취소면 -1, 아니면 떨어뜨릴 경험치. caughtEntity·caughtPlayer 는 얻은 아이템·걸린 것(없으면 둘 다 null). */
     default int playerFish(Player p, Entity hook, Entity caughtEntity, Player caughtPlayer, int state, int exp, int hand) { return exp; }
 
-    int PORTAL_NETHER = 0, PORTAL_END = 1, PORTAL_GATEWAY = 2;
+    int PORTAL_NETHER = 0, PORTAL_END = 1;
 
     /** 플레이어가 차원문으로 넘어가기 직전(목적 차원만 안다). false 면 취소. */
     default boolean playerPortal(Player p, String toDimension, int cause) { return true; }
@@ -1394,11 +1394,16 @@ public interface GameEvents {
     default boolean listensEntityChangeDimension() { return false; }
 
     /**
-     * Paper Entity#changeDimension 의 플러그인 이벤트(플레이어가 아닌 엔티티, 소유 region 스레드에서, 도착 위치가 정해진 뒤 떠나기 전):
-     * EntityTeleportEvent(엔드 관문 칸 gateway 가 있으면 Paper EntityTeleportEndGatewayEvent) — 취소했거나 도착 위치를 비웠으면 null.
-     * 그다음 inPortal(포털 처리 중)이면 EntityPortalExitEvent — 취소하지 않았고 도착 위치가 있으면 그 위치·도착 속도를 쓴다. 결과 도착.
+     * Paper Entity#teleportTo(월드, 위치) 의 EntityPortalExitEvent(플레이어가 아닌 엔티티, 소유 region 스레드에서, 도착 위치가 정해진 뒤 떠나기 전).
+     * 취소하지 않았고 도착 위치가 있으면 그 위치·도착 속도, 아니면 to 그대로 — 이 이벤트로 이동을 막지는 못한다.
      */
-    default Arrival entityChangeDimension(Entity e, Arrival to, Pos gateway, boolean inPortal) { return to; }
+    default Arrival entityChangeDimension(Entity e, Arrival to) { return to; }
+
+    /** {@link #entityTeleportEndGateway} 를 듣는 구독자가 있는가. 없으면 관문에 닿은 틱에 곧바로 떠난다. */
+    default boolean listensEntityTeleportEndGateway() { return false; }
+
+    /** 플레이어가 아닌 엔티티가 엔드 관문으로 건너기 직전(Paper EntityTeleportEndGatewayEvent, 소유 region 스레드에서): 처리기가 정한 도착 위치(좌표만 쓴다), 취소면 null. */
+    default TeleportTarget entityTeleportEndGateway(Entity e, TeleportTarget to, Pos gateway) { return to; }
 
     /** 비가 바뀌기 직전(WeatherChangeEvent). cause: WorldClock.CAUSE_*. false 면 취소. */
     default boolean weatherChange(String dimension, boolean to, int cause) { return true; }

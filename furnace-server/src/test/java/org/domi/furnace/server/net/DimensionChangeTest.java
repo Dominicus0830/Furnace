@@ -371,20 +371,6 @@ class DimensionChangeTest {
         drain();
     }
 
-    /**
-     * 탈것을 가진 region 스레드에서 뜬 표본: 그 플레이어가 그 region 에 있고 old 가 아닌 살아 있는 수레(그 region 레벨의)에 타 있으면
-     * {수레 x, 수레 z, 플레이어 x, 플레이어 z}, 아니면 null.
-     */
-    private static double[] ridingNewCart(World w, ChunkPos c, Player p, Object old) throws Exception {
-        return w.submitAtChunk(c, r -> {
-            if (!r.players().containsKey(p.entityId())) return null;
-            var v = p.vehicle();
-            if (!(v instanceof org.domi.furnace.server.entity.AbstractMinecart cart) || v == old || v.isRemoved() || !r.level().entities().contains(cart)
-                    || !v.passengers().contains(p)) return null;
-            return new double[] {v.x(), v.z(), p.x(), p.z()};
-        }).get();
-    }
-
     private int spawnWatchedStand(Player p) throws Exception {
         int id = over.submitAtChunk(new ChunkPos(1, 0), r -> {
             var stand = new org.domi.furnace.server.entity.ArmorStand(r.level(), r.level().nextEntityId());
@@ -448,47 +434,36 @@ class DimensionChangeTest {
         assertFalse(out.contains(Respawn.ID));
     }
 
-    /** 탈것째 엔드 관문(같은 레벨 — 바닐라 ServerPlayer.changeDimension 의 같은 차원 쪽은 connection.teleport): 정확 출구로 함께 가서 다시 탄다. */
+    /** Paper canChangeDimensions: 수레를 탄 플레이어도 태운 수레도 관문이 보내지 않는다. 내리면 플레이어만 건넌다. */
     @Test
-    void playerRidingMinecartThroughGateway_teleportsWithCartAndRidesAgain() throws Exception {
+    void playerRidingMinecartStaysInTheGatewayUntilDismounted() throws Exception {
         start(new SpawnPoint(16, -60, 0, 0f));
         Player p = (Player) field("player");
-        var oldCart = new org.domi.furnace.server.entity.AbstractMinecart[1];
+        var cart = new org.domi.furnace.server.entity.AbstractMinecart[1];
         over.submitAtChunk(new ChunkPos(1, 0), r -> {
-            var cart = org.domi.furnace.server.entity.AbstractMinecart.create(r.level(), 16.5, -60.0, 0.5,
+            cart[0] = org.domi.furnace.server.entity.AbstractMinecart.create(r.level(), 16.5, -60.0, 0.5,
                     org.domi.furnace.server.entity.AbstractMinecart.Type.RIDEABLE);
-            r.level().addFreshEntity(cart);
-            assertTrue(p.startRiding(cart, true));
-            oldCart[0] = cart;
-            org.domi.furnace.server.block.entity.EndGatewayBlockEntity.placeGatewayPortal(r.level(), new Pos(16, -60, 0), new Pos(40, -60, 40), true);
+            r.level().addFreshEntity(cart[0]);
+            assertTrue(p.startRiding(cart[0], true));
+            var gw = new Pos(16, -60, 0);
+            org.domi.furnace.server.block.entity.EndGatewayBlockEntity.placeGatewayPortal(r.level(), gw, new Pos(40, -60, 40), true);
+            var g = (org.domi.furnace.server.block.entity.EndGatewayBlockEntity) r.level().getBlockEntity(gw);
+            g.tick(r.level());
+            assertFalse(g.isCoolingDown());
+            assertSame(cart[0], p.vehicle());
+            org.domi.furnace.server.entity.Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.OTHER);
+            cart[0].discard();
+            p.applyMove(16.5, -60.0, 0.5, 0, 0, true);
+            g.tick(r.level());
+            assertTrue(g.isCoolingDown());
             return null;
         }).get();
-        drain();
-        java.util.UUID cartId = oldCart[0].uuid();
-        int oldId = oldCart[0].id();
-        List<Integer> added = new ArrayList<>(), removed = new ArrayList<>();
-        over.startTicking();
-        List<Integer> out = new ArrayList<>();
-        double[] at;
         long deadline = System.nanoTime() + 20_000_000_000L;
-        while ((at = ridingNewCart(over, new ChunkPos(2, 2), p, oldCart[0])) == null) {
-            out.addAll(drainIds(added, removed));
-            assertTrue(System.nanoTime() < deadline, "수레째 출구로 가 다시 타지 않음: " + hex(out) + " vehicle=" + p.vehicle());
+        while (Math.abs((double) field("ix") - 40.5) > 1) {
+            drain();
+            assertTrue(System.nanoTime() < deadline, "출구로 가지 않음: x=" + field("ix"));
             Thread.sleep(10);
         }
-        out.addAll(drainIds(added, removed));
-        assertFalse(out.contains(Respawn.ID), "같은 레벨이라 리스폰 패킷은 없다");
-        if (added.contains(oldId)) {
-            assertTrue(removed.contains(oldId), "승객 클라이언트도 옛 수레를 지우라고 받는다(유령 수레 없음): added=" + added + " removed=" + removed);
-        }
-        var cart = p.vehicleEntity();
-        assertEquals(cartId, cart.uuid());
-        assertTrue(oldCart[0].isRemoved());
-        assertEquals(40.5, at[0], 1.0, "정확 출구 칸");
-        assertEquals(40.5, at[1], 1.0);
-        assertEquals(at[0], at[2], 1e-6, "수레 위 자리");
-        assertEquals(at[1], at[3], 1e-6);
-        assertEquals(40.5, (double) field("ix"), 1.0, "연결도 출구로 보정 텔레포트했다");
     }
 
     private static int indexFrom(List<Integer> l, int id, int from) {

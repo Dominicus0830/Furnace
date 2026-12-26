@@ -541,7 +541,7 @@ class PluginApiFormEventsTest {
         allow[0] = true;
         boolean moved = at(r -> handle.teleport(to)).get(10, java.util.concurrent.TimeUnit.SECONDS);
         assertEquals(true, moved);
-        assertEquals(List.of("blocked", "blocked", "teleport"), log);
+        assertEquals(List.of("blocked", "blocked"), log);
     }
 
     @Test

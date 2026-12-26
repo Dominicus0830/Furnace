@@ -11,8 +11,15 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.entity.AABB;
+import org.domi.furnace.server.entity.Entity;
+import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.Rider;
+import org.domi.furnace.server.entity.ThrownEnderpearl;
+import org.domi.furnace.server.loot.LootBlockState;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.world.ChunkColumn;
+import org.domi.furnace.server.world.Region;
 
 @VanillaPort("net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity")
 public class EndGatewayBlockEntity extends EndPortalBlockEntity {
@@ -20,6 +27,8 @@ public class EndGatewayBlockEntity extends EndPortalBlockEntity {
     public static final String THE_END = "minecraft:the_end";
     /** SPAWN_TIME·COOLDOWN_TIME·ATTENTION_INTERVAL·GATEWAY_HEIGHT_ABOVE_SURFACE. */
     public static final int SPAWN_TIME = 200, COOLDOWN_TIME = 40, ATTENTION_INTERVAL = 2400, GATEWAY_HEIGHT_ABOVE_SURFACE = 10;
+    /** teleportEntity 가 첫머리에 거는 쿨다운(이벤트가 취소되면 이것이 남는다). */
+    private static final int REFUSED_COOLDOWN = 100;
     private static final int END_GATEWAY = B.id("end_gateway");
 
     private long age;
@@ -78,17 +87,69 @@ public class EndGatewayBlockEntity extends EndPortalBlockEntity {
     /** isCoolingDown: 순간이동(또는 주의 빔) 뒤 40틱. */
     public boolean isCoolingDown() { return teleportCooldown > 0; }
 
-    /** portalTick: 나이를 먹고, 쿨다운 중이면 줄이고 아니면 2400틱마다 쿨다운(빔 번쩍임). 두 상태가 바뀌면 setChanged. */
+    /**
+     * teleportTick: 나이를 먹고, 쿨다운 중이면 줄인다. 아니면 이 칸에 걸친 것 하나를 보내고(Paper: 첫 번째로 건널 수 있는 것 — 난수를 쓰지 않는다)
+     * 2400틱마다 쿨다운(빔 번쩍임). 두 상태가 바뀌면 setChanged.
+     */
     @Override
     public void tick(BlockLevel level) {
         boolean spawning = isSpawning(), cooling = isCoolingDown();
         age++;
         if (cooling) {
             teleportCooldown--;
-        } else if (age % ATTENTION_INTERVAL == 0L) {
-            triggerCooldown(level);
+        } else {
+            if (level instanceof ChunkLevel cl) {
+                Rider r = firstTraveler(cl);
+                if (r != null) teleportEntity(cl, r);
+            }
+            if (age % ATTENTION_INTERVAL == 0L) triggerCooldown(level);
         }
         if (spawning != isSpawning() || cooling != isCoolingDown()) setChanged(level);
+    }
+
+    /**
+     * 이 칸에 걸친 것 가운데 처음으로 건널 수 있는 것(canEntityTeleport: 관전자가 아니고 재사용 대기가 없다, canChangeDimensions: 탄 것도 태운 것도
+     * 없이 살아 있다). Furnace 는 엔티티와 플레이어를 따로 들고 있어 엔티티부터 본다. 없으면 null.
+     */
+    private Rider firstTraveler(ChunkLevel level) {
+        AABB box = AABB.of(pos.x(), pos.y(), pos.z(), pos.x() + 1, pos.y() + 1, pos.z() + 1);
+        for (Entity e : level.getEntities(null, box, e -> !e.isSpectator() && !e.isOnPortalCooldown() && e.canUsePortal(false))) return e;
+        Player[] found = {null};
+        level.forEachPlayerIn(box, p -> {
+            if (found[0] == null && p.portalCooldown <= 0 && Region.canTriggerPortals(p)) found[0] = p;
+        });
+        return found[0];
+    }
+
+    /**
+     * teleportEntity: 쿨다운 100 을 걸고, 출구(엔드면 없을 때 만든다)로 보낸 뒤 쿨다운 40. 엔더 진주는 주인이 있으면 진주를 지우고 주인을 보내고,
+     * 없으면 진주를 보낸다. 플러그인이 이동을 취소하면 100 이 남는다 — Furnace 는 출구 청크를 기다린 뒤에야 물어보므로 40 을 먼저 걸고
+     * {@link #refused} 가 되돌린다.
+     */
+    private void teleportEntity(ChunkLevel level, Rider traveler) {
+        if (exitPortal != null || THE_END.equals(level.dimension())) {
+            Rider who = traveler;
+            boolean thrown = false;
+            if (traveler instanceof ThrownEnderpearl pearl) {
+                Rider owner = pearl.ownerToSend();
+                if (owner instanceof Player p) p.triggerAdvancement(a -> a.trigger("minecraft:enter_block", LootBlockState.parse("minecraft:end_gateway")));
+                if (owner != null) {
+                    pearl.discard();
+                    who = owner;
+                    thrown = true;
+                }
+            }
+            if (who instanceof Player p) level.sendPlayerThroughGateway(p, pos, age, !thrown);
+            else if (who instanceof Entity e) e.goThroughGateway(this);
+        }
+        triggerCooldown(level);
+    }
+
+    /** since 나이에 보내려던 것을 플러그인이 취소했다: 그때 건 쿨다운 100 의 남은 만큼으로. 그 칸 region 스레드에서. */
+    public static void refused(ChunkLevel level, Pos gateway, long since) {
+        if (level != null && level.getBlockEntity(gateway) instanceof EndGatewayBlockEntity g) {
+            g.teleportCooldown = (int) Math.max(0L, REFUSED_COOLDOWN - (g.age - since));
+        }
     }
 
     /** triggerCooldown: 쿨다운 40, 블록 이벤트 (1, 0)(클라이언트 빔), setChanged. */
@@ -115,13 +176,13 @@ public class EndGatewayBlockEntity extends EndPortalBlockEntity {
         if (level != null) setChanged(level);
     }
 
-    // ------------------------------------------------------------------ 목적지(getPortalPosition)
+    // ------------------------------------------------------------------ 목적지
 
     /**
-     * getPortalPosition 의 동기판(목적 청크를 같은 스레드에서 쓸 수 있는 시험 레벨): 출구가 없고 엔드면 출구를 만들어 기록한다.
+     * 도착 칸의 동기판(목적 청크를 같은 스레드에서 쓸 수 있는 시험 레벨): 출구가 없고 엔드면 출구를 만들어 기록한다.
      * 출구가 있으면 정확 이동이면 그 칸, 아니면 findExitPosition. 돌려주는 것은 블록 칸(호출자가 바닥 가운데로 바꾼다). 없으면 null.
      */
-    public Pos getPortalPosition(ChunkLevel level) {
+    public Pos findArrival(ChunkLevel level) {
         if (exitPortal == null && THE_END.equals(level.dimension())) {
             ExitWalk walk = new ExitWalk(pos);
             while (!walk.feed(isChunkEmpty(level, walk.chunkX(), walk.chunkZ()))) { }
@@ -231,7 +292,7 @@ public class EndGatewayBlockEntity extends EndPortalBlockEntity {
     }
 
     /**
-     * findOrCreateValidTeleportPos 의 뒷부분 + getPortalPosition 의 출구 세우기: walk 가 멈춘 청크에서 엔드 돌 칸을 찾고(없으면
+     * findOrCreateValidTeleportPos 의 뒷부분 + 출구 세우기: walk 가 멈춘 청크에서 엔드 돌 칸을 찾고(없으면
      * (w + 0.5, 75) 에 end_island 를 RandomSource.create(pos.asLong()) 로 놓는다), 그 둘레 16 의 가장 높은 블록(기반암 포함)에서 10 위에
      * exit = gateway 인 관문을 세운다. 필요한 청크(그 청크 둘레 2청크)는 올라와 있어야 한다. 출구 관문 칸을 돌려준다.
      */

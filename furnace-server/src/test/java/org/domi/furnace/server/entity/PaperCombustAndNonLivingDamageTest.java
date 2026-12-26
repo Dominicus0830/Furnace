@@ -155,7 +155,7 @@ class PaperCombustAndNonLivingDamageTest {
         pearl.setOwner(z);
         pearl.onHit(new Projectile.Hit(null, new Pos(5, -61, 5), 1, 5.5, -60, 5.5));
         assertEquals(5.5, z.x());
-        assertEquals(hp, z.health(), "1.21.1: 플레이어가 아닌 주인은 낙하 피해가 없다");
+        assertEquals(hp, z.health(), "플레이어가 아닌 주인은 낙하 피해가 없다");
         assertTrue(pearl.isRemoved());
     }
 }

@@ -2454,6 +2454,12 @@ public abstract class ChunkLevel implements BlockLevel {
         return to;
     }
 
+    /**
+     * 엔드 관문이 플레이어를 출구로 보낸다(TheEndGatewayBlockEntity.teleportEntity 의 플레이어 쪽). 연결과 region 이 있는 서버 레벨만 한다.
+     * since 는 관문의 지금 나이, inGateway 는 관문에 든 본인인가(거짓이면 진주 주인 — 다른 곳에 있다).
+     */
+    public void sendPlayerThroughGateway(Player p, Pos gateway, long since, boolean inGateway) {}
+
     /** 상자와 겹치는 플레이어들(Level.getEntitiesOfClass(Player.class, box) 의 플레이어 쪽). */
     @Override
     public void forEachPlayerIn(org.domi.furnace.server.entity.AABB box, java.util.function.Consumer<Player> c) {

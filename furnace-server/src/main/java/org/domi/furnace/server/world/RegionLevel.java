@@ -52,6 +52,9 @@ public final class RegionLevel extends ChunkLevel {
     public org.domi.furnace.server.light.VirtualLights virtualLights() { return world.virtualLights(); }
 
     @Override
+    public void sendPlayerThroughGateway(Player p, Pos gateway, long since, boolean inGateway) { region.sendThroughGateway(p, gateway, since, inGateway); }
+
+    @Override
     public boolean isOwnerThread() { return region.isOwnerThread(); }
 
     /** 엔티티 틱 청크(바닐라 canPositionTick): 이 region 이 가진 로드된 청크이고 서버 시야 거리·엔티티 틱 티켓 안(Region.naturalSpawningAllowed)이며 둘레 2 청크가 올라와 그 단계에 올랐다. */

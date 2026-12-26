@@ -1,4 +1,4 @@
-// 몹이 스스로 순간이동할 때의 EntityTeleportEvent 자리(Paper LivingEntity.randomTeleport, Shulker.teleportSomewhere, TamableAnimal.maybeTeleportTo, ThrownEnderpearl.onHit).
+// 몹이 스스로 순간이동할 때의 EntityTeleportEvent 자리(Paper LivingEntity.randomTeleport, Shulker.teleportSomewhere, TamableAnimal.maybeTeleportTo).
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
