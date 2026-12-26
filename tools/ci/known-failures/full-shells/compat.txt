@@ -19,7 +19,6 @@ org.domi.furnace.compat.shimgen.o3.NetworkBitsShellTest#networkHelpersWorkLikePa
 org.domi.furnace.compat.shimgen.o3.NmsCommandsShellTest#paperConstructorRegistersVanillaCommandsAgain
 org.domi.furnace.compat.shimgen.o3.PacketCodecShellTest#rewritesVanillaFramesByteForByte
 org.domi.furnace.compat.shimgen.o3.PacksShellTest#packRepositoryMirrorsServerPacks
-org.domi.furnace.compat.shimgen.o3.PlayerLifecycleShellTest#respawnAndRemoveFinishInTheCallingPlace
 org.domi.furnace.compat.shimgen.o3.PlayerReceiverShellTest#writesOnConnectedPlayerKeepTheirValue
 org.domi.furnace.compat.shimgen.o3.PluginChestShellTest#pluginBuiltChestMenusRunPaperBodies
 org.domi.furnace.compat.shimgen.o3.ServerResourcesShellTest#recipesAdvancementsAndResourcesComeFromTheServer
