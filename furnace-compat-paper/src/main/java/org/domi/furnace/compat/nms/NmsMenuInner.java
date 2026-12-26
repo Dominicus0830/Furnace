@@ -140,11 +140,11 @@ public final class NmsMenuInner {
     }
 
     /** {@code cost}: NMS {@code ItemCost}. 조건 판정은 그대로 그 객체가 한다(서버 값으로 바꾸면 조건 일부가 빠진다). */
-    public static void payment(AbstractContainerMenu menu, int slot, Object cost) {
+    public static void payment(AbstractContainerMenu menu, int slot, ItemStack cost) {
         Objects.requireNonNull(cost, "cost");
         if (slot != 0 && slot != 1) throw new UnsupportedNmsCall("MerchantMenu#moveFromInventoryToPaymentSlot", "only the payment slots 0 and 1: " + slot);
         java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> test = item ->
-                (boolean) NmsMenuCalls.call(cost, "test", ItemStack.class, ItemStack.fromFurnace(item, item.amount()));
+                !cost.isEmpty() && ItemStack.isSameItemSameTags(cost, ItemStack.fromFurnace(item, item.amount()));
         inner(menu, "payment", test, slot);
     }
 
@@ -158,7 +158,7 @@ public final class NmsMenuInner {
         // 마법 부여는 데이터 팩 레지스트리 표가 아니라 자기 손 레지스트리를 쓴다
         Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
                 : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
-        Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "getHolder", net.minecraft.resources.ResourceLocation.class,
+        Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "furnaceHolder", net.minecraft.resources.ResourceLocation.class,
                 new net.minecraft.resources.ResourceLocation(name));
         return found.orElseThrow(() -> new IllegalStateException(name + " is not in " + registry));
     }

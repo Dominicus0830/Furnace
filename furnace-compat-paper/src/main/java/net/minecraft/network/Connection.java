@@ -191,7 +191,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             stage = now;
             // Paper: 로그인 단계의 처리자를 처리기가 볼 수 있게 — Floodgate 는 이것으로 자기 프로필을 넣고 로그인을 잇는다
             if (now == Stage.LOGIN && packetListener == null && org.domi.furnace.api.Furnace.serverOrNull() != null) {
-                compatLogin(new net.minecraft.server.network.ServerLoginPacketListenerImpl(net.minecraft.server.MinecraftServer.getServer(), this, false),
+                compatLogin(new net.minecraft.server.network.ServerLoginPacketListenerImpl(net.minecraft.server.MinecraftServer.getServer(), this),
                         wire.real().remoteAddress());
             }
         }
@@ -683,6 +683,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 바닐라: 이 연결의 패킷 처리자. */
     public PacketListener getPacketListener() { return packetListener; }
 
+    /** 바닐라: 처리자를 단다. */
+    public void setListener(PacketListener listener) { this.packetListener = java.util.Objects.requireNonNull(listener, "packetListener"); }
+
     /**
      * 바닐라: 패킷을 보낸다. 바닐라처럼 {@code channel.eventLoop().execute(작업)} 로 올린다 — 패킷 라이브러리가 {@link #channel} 을 프록시로 바꿔 두었으면
      * 그 프록시가 작업 안의 패킷을 보고 바꾸거나 취소한 뒤 실행한다. 작업은 바닐라처럼 {@code channel.writeAndFlush(패킷)} 으로 파이프라인에 써서
@@ -983,29 +986,22 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 바닐라: 이유를 보여 주며 끊는다. */
     public void disconnect(Component reason) {
+        disconnectedReason = reason;
         if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l) l.disconnect(reason);
         // 로그인 처리자는 끊기 전에 알림 패킷을 보낸다 — 그것이 나간 뒤에 닫는다
         else if (wire != null && packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl) wire.execute(() -> wire.execute(wire::close));
         else if (wire != null) wire.close();   // 게임에 들어가기 전 — 이유를 보여 줄 서버 쪽 처리자가 아직 없다
     }
 
-    /** 바닐라: 끊는 이유 묶음으로 끊는다 — 이유 글은 {@link #disconnect(Component)} 와 같은 길로 간다. */
-    public void disconnect(DisconnectionDetails details) {
-        this.disconnectionDetails = details;
-        disconnect(details.reason());
-    }
-
-    private volatile DisconnectionDetails disconnectionDetails;
-
     /** 호환 모듈 전용: 이쪽에서 이벤트 없이 끊을 때 까닭을 남긴다. */
-    public void compatDisconnectionDetails(DisconnectionDetails details) { this.disconnectionDetails = details; }
+    public void compatDisconnectedReason(Component reason) { this.disconnectedReason = reason; }
+
+    private volatile Component disconnectedReason;
 
     /** 바닐라: 끊긴 까닭. 연결돼 있고 이쪽에서 끊은 적이 없으면 null, 상대가 닫았으면 endOfStream. 한 번 만들면 같은 객체. */
-    public synchronized DisconnectionDetails getDisconnectionDetails() {
-        if (disconnectionDetails == null && (closed || !isConnected())) {
-            disconnectionDetails = new DisconnectionDetails(Component.translatable("disconnect.endOfStream"), java.util.Optional.empty(), java.util.Optional.empty());
-        }
-        return disconnectionDetails;
+    public synchronized Component getDisconnectedReason() {
+        if (disconnectedReason == null && (closed || !isConnected())) disconnectedReason = Component.translatable("disconnect.endOfStream");
+        return disconnectedReason;
     }
 
     /**
@@ -1023,7 +1019,12 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public void disconnected() {
         synchronized (this) {
             closed = true;
-            compatUntap();
+            seesOutbound = false;
+            seesInbound = false;
+            if (virtual.loop() instanceof TapLoop tapped) {
+                tapped.net.tap(null);
+                virtual.loop(wire);
+            }
         }
         virtual.disconnected();
     }

@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.core.HolderLookup;
 
 /**
  * 채팅 글(Mojang 이름 shim, H7b, 등급 B). 값은 Furnace {@link org.domi.furnace.api.text.Text} 와 같은 모양(내용·스타일·자식)이고,
@@ -44,7 +43,7 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
 
     /** 내용이 글자 그대로이고 자식·스타일이 없으면 그 글자, 아니면 null. */
     default String tryCollapseToString() {
-        if (getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents p && getSiblings().isEmpty() && getStyle().isEmpty()) return p.text();
+        if (getContents() instanceof net.minecraft.network.chat.contents.LiteralContents p && getSiblings().isEmpty() && getStyle().isEmpty()) return p.text();
         return null;
     }
 
@@ -138,17 +137,22 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
      * JSON 직렬화(바닐라 Component.Serializer, 1.21 서명 — 레지스트리 인자는 받기만 한다). 글 규칙은 Furnace
      * {@link org.domi.furnace.api.text.TextJson}(바닐라 ComponentSerialization 과 같은 모양).
      */
-    final class Serializer {
+    class Serializer {
 
-        private Serializer() {}
+        public Serializer() {}
 
         /** Gson 관대 읽기가 따옴표 없이 한 낱말로 받아들이는 글(공백·구분 문자 없음). */
         private static final java.util.regex.Pattern BARE_WORD = java.util.regex.Pattern.compile("[^\\s{}\\[\\],:;#=/\\\\\"']+");
 
-        public static String toJson(Component c, HolderLookup.Provider registries) { return furnace(c).toJson(); }
+        public static String toJson(Component c) { return furnace(c).toJson(); }
+
+        /** 바닐라 toStableJson: 키를 차례로 늘어놓은 JSON. */
+        public static String toStableJson(Component c) { return net.minecraft.util.GsonHelper.toStableString(toJsonTree(c)); }
+
+        public static com.google.gson.JsonElement toJsonTree(Component c) { return com.google.gson.JsonParser.parseString(toJson(c)); }
 
         /** 빈 글·null JSON 은 null(바닐라와 같다). 틀린 JSON 은 IllegalArgumentException 계열. */
-        public static MutableComponent fromJson(String json, HolderLookup.Provider registries) {
+        public static MutableComponent fromJson(String json) {
             if (json == null) return null;
             String t = json.strip();
             if (t.isEmpty() || t.equals("null")) return null;
@@ -157,6 +161,8 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
             return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
         }
 
-        public static MutableComponent fromJsonLenient(String json, HolderLookup.Provider registries) { return fromJson(json, registries); }
+        public static MutableComponent fromJsonLenient(String json) { return fromJson(json); }
+
+        public static MutableComponent fromJson(com.google.gson.JsonElement json) { return json == null ? null : fromJson(json.toString()); }
     }
 }

@@ -164,7 +164,7 @@ class Raids {
         Raid raid = getOrCreateRaid(player.serverLevel(), n > 0 ? BlockPos.containing(x * scale, y * scale, z * scale) : pos);
         if (!raid.isStarted() || raid.isInProgress() && raid.getRaidOmenLevel() < raid.getMaxRaidOmenLevel()) {
             if (!org.bukkit.craftbukkit.event.CraftEventFactory.callRaidTriggerEvent(raid, player)) {
-                player.removeEffect(net.minecraft.world.effect.MobEffects.RAID_OMEN);
+                player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
                 return null;
             }
             if (!raid.isStarted()) own.putIfAbsent(raid.getId(), raid);

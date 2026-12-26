@@ -429,7 +429,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     @Override
     public Optional<Holder.Reference<T>> getHolder(ResourceKey<T> k) {
         beforeRead();
-        return k != null && k.registry().equals(key.location()) ? getHolder(k.location()) : Optional.empty();
+        return k != null && k.registry().equals(key.location()) ? furnaceHolder(k.location()) : Optional.empty();
     }
 
     @Override

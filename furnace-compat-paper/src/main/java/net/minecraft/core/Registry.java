@@ -104,7 +104,7 @@ public interface Registry<T> extends IdMap<T> {
             public int getId(Holder<T> holder) { return Registry.this.getId(holder.value()); }
 
             @Override
-            public Holder<T> byId(int id) { return Registry.this.furnaceHolder(id).orElse(null); }
+            public Holder<T> byId(int id) { return Registry.this.getHolder(id).orElse(null); }
 
             @Override
             public int size() { return Registry.this.size(); }

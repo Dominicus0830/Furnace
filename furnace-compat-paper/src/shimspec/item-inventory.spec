@@ -130,5 +130,4 @@ ref net.minecraft.commands.arguments.item.ItemInput
 ref net.minecraft.commands.arguments.item.ItemParser
 ref net.minecraft.commands.arguments.item.ItemParser$ItemResult
 ref net.minecraft.world.level.gameevent.BlockPositionSource
-ref net.minecraft.data.worldgen.BootstapContext
 ref net.minecraft.world.level.chunk.ChunkStatus$ChunkType

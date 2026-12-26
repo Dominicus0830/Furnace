@@ -100,6 +100,6 @@ class Fluid {
 
     public Holder.Reference<Fluid> builtInRegistryHolder() {
         ResourceLocation key = BuiltInRegistries.FLUID.getKey(this);
-        return BuiltInRegistries.FLUID.getHolder(key).orElseThrow();
+        return BuiltInRegistries.FLUID.furnaceHolder(key).orElseThrow();
     }
 }

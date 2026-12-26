@@ -12,11 +12,9 @@ import net.minecraft.server.packs.resources.IoSupplier;
  */
 interface PackResources {
 
-    PackLocationInfo location();
+    String packId();
 
-    default String packId() { return location().id(); }
-
-    default java.util.Optional<net.minecraft.server.packs.repository.KnownPack> knownPackInfo() { return location().knownPackInfo(); }
+    default boolean isBuiltin() { return false; }
 
     IoSupplier<InputStream> getRootResource(String... path);
 

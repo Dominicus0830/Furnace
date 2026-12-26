@@ -281,7 +281,7 @@ class Block {
     public String getDescriptionId() { return "block." + key.getNamespace() + "." + key.getPath().replace('/', '.'); }
 
     public Holder.Reference<Block> builtInRegistryHolder() {
-        return BuiltInRegistries.BLOCK.getHolder(key).orElseThrow();
+        return BuiltInRegistries.BLOCK.furnaceHolder(key).orElseThrow();
     }
 
     @Override
