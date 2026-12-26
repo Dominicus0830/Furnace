@@ -246,7 +246,7 @@ class DataComponentsVanillaTest {
                 net("minecraft:repairable", m("items", List.of("stone", "dirt"))));
         assertEquals("0447000000010101",
                 net("minecraft:equippable", m("slot", "head")));
-        assertEquals("064700000103408e01010101",
+        assertEquals("0647000001033f8d01010101",
                 net("minecraft:equippable", m("slot", "body", "allowed_entities", List.of("horse", "wolf"))));
         assertEquals("0202000109018407000101003f800000",
                 net("minecraft:death_protection", m("death_effects", List.of(m("type", "clear_all_effects"),

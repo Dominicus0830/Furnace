@@ -46,7 +46,7 @@ public class VanillaChestLootTest {
     @Test
     void chestLootMatchesVanillaServer() throws Exception {
         LootData data = vanillaLoot();
-        assertEquals(1227, data.size());
+        assertEquals(1237, data.size());
         List<String> failures = new ArrayList<>();
         int cases = 0;
         try (BufferedReader r = new BufferedReader(new InputStreamReader(

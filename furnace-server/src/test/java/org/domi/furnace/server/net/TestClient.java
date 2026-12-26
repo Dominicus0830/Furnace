@@ -34,7 +34,7 @@ public final class TestClient implements AutoCloseable {
         return new TestClient(s);
     }
 
-    /** 접속해 플레이 단계까지 들어간다(LoginPlay 를 받을 때까지 읽는다). */
+    /** 접속해 플레이 단계까지 들어간다(LoginPlay 를 받을 때까지 읽고 지형을 다 그렸다고 알린다). */
     public static TestClient join(int port, String name) throws Exception {
         Socket s = new Socket();
         s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
@@ -49,6 +49,7 @@ public final class TestClient implements AutoCloseable {
         c.await(0x03);
         c.write(0x03, null);
         c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_LOGIN);
+        c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, null);   // 지형을 다 그렸다 — 안 보내면 60틱 동안 행동·피해가 막힌다
         return c;
     }
 

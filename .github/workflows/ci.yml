@@ -402,8 +402,8 @@ jobs:
           python3 -I tools/ci/known-failures.py run vanilla-diff --results furnace-compat-paper/build/test-results/vanillaDiffTest -- \
             ./gradlew -PskipOracle=true -PvdiffQuick="${VQUICK:-false}" :furnace-compat-paper:vanillaDiffTest
           sed -n '1,12p' furnace-compat-paper/build/reports/vanilla-diff/shim-proof-report.md >> "$GITHUB_STEP_SUMMARY"
-      # T-228: 기준 서명표 셋(바닐라·paper-api·Mojang 이름 Paper 서버)을 만든다. Paper 서버 칸은 paperweight 가 Paper 저장소에 닿아야 하므로
-      # 이 스크립트만 오라클을 켠다. 못 구하면 다음 관문이 "기준 표 없음"으로 건너뛰지 않고 실패한다.
+      # T-228: 기준 서명표 셋(바닐라·paper-api·Mojang 이름 Paper 서버)을 만든다. Paper 서버 칸은 첫 기동(RuntimeShells)이
+      # 받는 것과 같은 공개 빌드로 만든다. 못 구하면 다음 관문이 "기준 표 없음"으로 건너뛰지 않고 실패한다.
       # 관문은 서로 독립이라 앞의 것이 떨어져도 뒤의 것을 돈다 — 한 번에 어디가 틀렸는지 모두 보인다.
       - name: 서명표 만들기 (T-228)
         if: ${{ !cancelled() }}
