@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import org.domi.furnace.compat.nms.link.LinkTarget;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,6 +58,31 @@ public final class NmsExplosions {
         hit.clear();
         result.hitPlayers().forEach((p, v) -> hit.put(((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(p)).getHandle(), new Vec3(v[0], v[1], v[2])));
         return explosion;
+    }
+
+    /** 1.20.1 {@code ProtectionEnchantment.getExplosionKnockbackAfterDampener}: 방어구의 폭발 보호 최고 단계마다 밀림 15% 감소. */
+    @LinkTarget(check = "read=any")
+    public static double knockbackAfterDampener(net.minecraft.world.entity.LivingEntity entity, double knockback) {
+        int level = armorLevel(entity, org.bukkit.enchantments.Enchantment.PROTECTION_EXPLOSIONS);
+        return level > 0 ? knockback * Math.max(0.0, Math.min(1.0, 1.0 - level * 0.15)) : knockback;
+    }
+
+    /** 1.20.1 {@code ProtectionEnchantment.getFireAfterDampener}: 화염 보호 최고 단계마다 불타는 틱 15% 감소(내림). */
+    @LinkTarget(check = "read=any")
+    public static int fireAfterDampener(net.minecraft.world.entity.LivingEntity entity, int ticks) {
+        int level = armorLevel(entity, org.bukkit.enchantments.Enchantment.PROTECTION_FIRE);
+        return level > 0 ? ticks - net.minecraft.util.Mth.floor(ticks * (level * 0.15F)) : ticks;
+    }
+
+    private static int armorLevel(net.minecraft.world.entity.LivingEntity entity, org.bukkit.enchantments.Enchantment enchantment) {
+        var equipment = ((org.bukkit.entity.LivingEntity) entity.getBukkitEntity()).getEquipment();
+        int max = 0;
+        if (equipment != null) {
+            for (var item : equipment.getArmorContents()) {
+                if (item != null) max = Math.max(max, item.getEnchantmentLevel(enchantment));
+            }
+        }
+        return max;
     }
 
     /**
