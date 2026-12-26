@@ -180,7 +180,7 @@ public final class ShimPluginWorldgenProbe {
 
         for (ChunkPos pos : List.of(new ChunkPos(40, -30), new ChunkPos(-200, 75))) {
             ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level, biomes, null);
-            CompletableFuture<ChunkAccess> f = go(made, "createBiomes", random, noBlending(), structureManager, chunk);
+            CompletableFuture<ChunkAccess> f = go(made, "createBiomes", (java.util.concurrent.Executor) Runnable::run, random, noBlending(), structureManager, chunk);
             check("biome step returns the chunk", chunk, f.get(60, TimeUnit.SECONDS));
             check("noise step returns the chunk", chunk, made.fillFromNoise(Runnable::run, noBlending(), random, structureManager, chunk).get(60, TimeUnit.SECONDS));
             Object context = make(Class.forName("net.minecraft.world.level.levelgen.WorldGenerationContext"), made, level);

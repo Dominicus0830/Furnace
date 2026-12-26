@@ -65,6 +65,12 @@ public final class NmsLevelStorages {
         }
     }
 
+    /** Paper {@code ChunkStorage#flushWorker}: 지금까지 넣은 지역 파일 읽기·쓰기가 끝날 때까지 기다린다(모든 월드). */
+    @org.domi.furnace.compat.nms.link.LinkTarget(check = "api", mutates = true)
+    public static void flushWorker(Object self) {
+        io.papermc.paper.chunk.system.io.RegionFileIOThread.flush();
+    }
+
     /** server.properties sync-chunk-writes. 서버 없는 시험이면 거짓. */
     public static boolean sync() {
         try {

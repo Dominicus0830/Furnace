@@ -82,6 +82,7 @@ public final class ShimStructureProbe {
             var found = w.locateNearestStructure(new Location(w, 0, 64, 0), org.bukkit.generator.structure.Structure.BURIED_TREASURE, 100, false);
             if (found == null) { out.add("no buried treasure found"); return out; }
             int cx = found.getLocation().getBlockX() >> 4, cz = found.getLocation().getBlockZ() >> 4;
+            w.setChunkForceLoaded(cx, cz, true);   // 견주는 동안 내려가지 않게
             w.getChunkAt(cx, cz);   // 불러 온다(시작점·참조까지 만든 FULL 청크)
             int bx = found.getLocation().getBlockX(), bz = found.getLocation().getBlockZ();
             Structure treasure = NmsWorldgen.structures().get(new ResourceLocation("minecraft:buried_treasure"));

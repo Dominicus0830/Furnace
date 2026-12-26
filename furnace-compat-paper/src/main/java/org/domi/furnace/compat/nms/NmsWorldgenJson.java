@@ -119,10 +119,14 @@ final class NmsWorldgenJson {
 
     // ------------------------------------------------------------------ 값 공급자
 
+    /** 1.20.1 의 정수·실수 공급자는 값을 {@code "value"} 안에 한 겹 더 적는다(weighted_list 만 종류 옆에 바로). 상수는 수 하나를 바로 적어도 된다. */
+    private static JsonObject values(JsonObject o) { return o.get("value") instanceof JsonObject v ? v : o; }
+
     static IntProvider intProvider(JsonElement e) {
         if (e.isJsonPrimitive()) return ConstantInt.of(e.getAsInt());
-        JsonObject o = e.getAsJsonObject();
-        return switch (type(o)) {
+        String type = type(e.getAsJsonObject());
+        JsonObject o = values(e.getAsJsonObject());
+        return switch (type) {
             case "minecraft:constant" -> ConstantInt.of(o.get("value").getAsInt());
             case "minecraft:uniform" -> UniformInt.of(o.get("min_inclusive").getAsInt(), o.get("max_inclusive").getAsInt());
             case "minecraft:biased_to_bottom" -> BiasedToBottomInt.of(o.get("min_inclusive").getAsInt(), o.get("max_inclusive").getAsInt());
@@ -137,20 +141,21 @@ final class NmsWorldgenJson {
                 }
                 yield new WeightedListInt(b.build());
             }
-            default -> throw new IllegalArgumentException("unknown int provider type " + type(o));
+            default -> throw new IllegalArgumentException("unknown int provider type " + type);
         };
     }
 
     static FloatProvider floatProvider(JsonElement e) {
         if (e.isJsonPrimitive()) return ConstantFloat.of(e.getAsFloat());
-        JsonObject o = e.getAsJsonObject();
-        return switch (type(o)) {
+        String type = type(e.getAsJsonObject());
+        JsonObject o = values(e.getAsJsonObject());
+        return switch (type) {
             case "minecraft:constant" -> ConstantFloat.of(o.get("value").getAsFloat());
             case "minecraft:uniform" -> UniformFloat.of(o.get("min_inclusive").getAsFloat(), o.get("max_exclusive").getAsFloat());
             case "minecraft:clamped_normal" -> ClampedNormalFloat.of(o.get("mean").getAsFloat(), o.get("deviation").getAsFloat(),
                     o.get("min").getAsFloat(), o.get("max").getAsFloat());
             case "minecraft:trapezoid" -> TrapezoidFloat.of(o.get("min").getAsFloat(), o.get("max").getAsFloat(), o.get("plateau").getAsFloat());
-            default -> throw new IllegalArgumentException("unknown float provider type " + type(o));
+            default -> throw new IllegalArgumentException("unknown float provider type " + type);
         };
     }
 

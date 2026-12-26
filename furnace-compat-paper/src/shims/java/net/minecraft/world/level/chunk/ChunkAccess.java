@@ -61,6 +61,8 @@ class ChunkAccess {
     /** Paper 필드(비공개): 플러그인이 만든 청크의 빛 배열(서버 청크는 서버 빛을 본다 — {@link #getBlockNibbles}). */
     private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] blockNibbles;
     private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] skyNibbles;
+    /** 바닐라 필드(보호): 기둥마다 하늘빛이 막히지 않고 내려오는 가장 낮은 높이. 서버 청크에는 두지 않고 부를 때 센다({@link #getSkyLightSources}). */
+    protected net.minecraft.world.level.lighting.ChunkSkyLightSources skyLightSources;
     private volatile boolean[] skyEmptinessMap;
     private volatile boolean[] blockEmptinessMap;
 
@@ -163,6 +165,7 @@ class ChunkAccess {
             else org.slf4j.LoggerFactory.getLogger(ChunkAccess.class).warn("Could not set level chunk sections, array length is {} instead of {}", sections.length, this.sections.length);
         }
         for (int i = 0; i < this.sections.length; i++) if (this.sections[i] == null) this.sections[i] = new LevelChunkSection(biomeRegistry);
+        this.skyLightSources = new net.minecraft.world.level.lighting.ChunkSkyLightSources(heightAccessor);
         setBlockNibbles(furnaceEmptyLight(heightAccessor));
         setSkyNibbles(furnaceEmptyLight(heightAccessor));
     }
@@ -181,6 +184,7 @@ class ChunkAccess {
         this.upgradeData = UpgradeData.EMPTY;
         this.levelHeightAccessor = wrapped.levelHeightAccessor;
         this.blendingData = wrapped.getBlendingData();
+        this.skyLightSources = wrapped.skyLightSources;
         this.isLightCorrect = wrapped.isLightCorrect;
         this.furnaceInhabited = wrapped.furnaceInhabited;
         this.furnaceStarts = wrapped.furnaceStarts;
@@ -219,6 +223,19 @@ class ChunkAccess {
     public org.domi.furnace.api.internal.ChunkInternals.ChunkMirror furnaceMirror() { return furnaceMirror; }
 
     public ChunkPos getPos() { return pos; }
+
+    /** 바닐라 initializeLightSources: 지금 블록으로 하늘빛 높이를 다시 센다. 서버 청크는 읽을 때마다 세므로 할 일이 없다. */
+    public void initializeLightSources() {
+        if (furnaceLoose()) skyLightSources.fillFrom(this);
+    }
+
+    /** 바닐라 getSkyLightSources. 서버 청크는 지금 블록으로 센 새 값을 준다(서버가 블록을 바꿔도 이 보기는 모르므로 담아 두지 않는다). */
+    public net.minecraft.world.level.lighting.ChunkSkyLightSources getSkyLightSources() {
+        if (furnaceLoose()) return skyLightSources;
+        var now = new net.minecraft.world.level.lighting.ChunkSkyLightSources(this);
+        now.fillFrom(this);
+        return now;
+    }
 
     /** 바닐라 ChunkAccess.isLightCorrect: 마지막으로 setLightCorrect 한 값(Furnace 빛은 늘 계산돼 있어 처음은 참). */
     public boolean isLightCorrect() { return isLightCorrect; }

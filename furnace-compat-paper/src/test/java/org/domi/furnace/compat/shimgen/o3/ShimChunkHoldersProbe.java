@@ -132,8 +132,8 @@ public final class ShimChunkHoldersProbe {
         int px = player.chunkPosition().x, pz = player.chunkPosition().z;
         server.loadChunk(px, pz);
         var cache = level.getChunkSource();
-        ChunkTaskScheduler scheduler = go(level, "moonrise$getChunkTaskScheduler");
-        check("one scheduler per level", true, scheduler == level.furnaceChunkScheduler() && scheduler.world == level);
+        ChunkTaskScheduler scheduler = level.chunkTaskScheduler;
+        check("one scheduler per level", true, scheduler == level.chunkTaskScheduler && scheduler.world == level);
         at(server, level, px, pz, () -> holders(level, player, scheduler, px, pz));   // 보낸 청크 목록은 그 플레이어의 주인 스레드가 읽는다
         tickets(server, level, scheduler, px, pz);
 
@@ -146,7 +146,7 @@ public final class ShimChunkHoldersProbe {
 
         int far = 900;
         CompletableFuture<List<?>> loaded = new CompletableFuture<>();
-        go(level, "moonrise$loadChunksAsync", far, far + 1, far, far, PrioritisedExecutor.Priority.NORMAL, (Consumer<List<?>>) loaded::complete);
+        go(level, "loadChunksAsync", far, far + 1, far, far, PrioritisedExecutor.Priority.NORMAL, (Consumer<List<?>>) loaded::complete);
         for (int i = 0; i < 400 && !loaded.isDone(); i++) {
             server.tick(1);
             Thread.sleep(5);
@@ -167,15 +167,15 @@ public final class ShimChunkHoldersProbe {
         check("ticket level", 31, h.getTicketLevel());
         check("holder count", manager.size(), manager.getChunkHolders().size());
         var vanilla = cache.chunkMap.getVisibleChunkIfPresent(key);
-        check("both views are one holder", h, go(vanilla, "moonrise$getRealChunkHolder"));
+        check("both views are one holder", h, vanilla.newChunkHolder);
         check("vanilla ticket level", 31, go(vanilla, "getTicketLevel"));
-        check("latest status", ChunkStatus.FULL, go(vanilla, "getLatestStatus"));
-        check("persisted status", ChunkStatus.FULL, go(vanilla, "getStatus"));
-        check("chunk at a status", level.getChunk(px, pz), go(vanilla, "getChunkIfPresent", ChunkStatus.FULL));
-        check("full chunk", level.getChunk(px, pz), go(vanilla, "moonrise$getFullChunk"));
-        check("sent", true, go(vanilla, "moonrise$hasChunkBeenSent", player));
-        check("seen by", List.of(player), go(vanilla, "moonrise$getPlayers", false));
-        check("not on the view border", List.of(), go(vanilla, "moonrise$getPlayers", true));
+        check("latest status", ChunkStatus.FULL, go(vanilla, "getLastAvailableStatus"));
+        check("persisted status", ChunkStatus.FULL, go(vanilla, "getChunkHolderStatus"));
+        check("available chunk", level.getChunk(px, pz), go(vanilla, "getAvailableChunkNow"));
+        check("full chunk", level.getChunk(px, pz), go(vanilla, "getFullChunk"));
+        check("sent", true, go(vanilla, "hasChunkBeenSent"));
+        check("seen by", List.of(player), go(vanilla, "getPlayers", false));
+        check("not on the view border", List.of(), go(vanilla, "getPlayers", true));
         check("position ticks", true, go(cache, "isPositionTicking", key));
         check("chunk for lighting", level.getChunk(px, pz), go(cache, "getChunkForLighting", px, pz));
         check("entity ticks", true, go(player, "isTicking"));

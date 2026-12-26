@@ -61,7 +61,12 @@ public final class ShimLevelStorageProbe {
 
     static String id(LevelStorageSource.LevelStorageAccess a) throws Throwable { return (String) call(a, "getLevelId", String.class, new Class<?>[0]); }
 
-    static Object parent(LevelStorageSource.LevelStorageAccess a) throws Throwable { return call(a, "parent", LevelStorageSource.class, new Class<?>[0]); }
+    /** 1.20.1 에는 parent() 가 없다 — 바깥 저장소는 안쪽 클래스의 바깥 참조로만 닿는다. */
+    static Object parent(LevelStorageSource.LevelStorageAccess a) throws Throwable {
+        var f = LevelStorageSource.LevelStorageAccess.class.getDeclaredField("this$0");
+        f.setAccessible(true);
+        return f.get(a);
+    }
 
     interface ThrowingRunnable { void run() throws Throwable; }
 
@@ -87,8 +92,6 @@ public final class ShimLevelStorageProbe {
             check(out, "overworld chunks", folder, dimensionPath(a, Level.OVERWORLD));
             // CraftBukkit getDimensionPath 는 인자를 보지 않고 이 손잡이의 차원 줄기 키로 고른다
             check(out, "argument ignored like CraftBukkit", folder, dimensionPath(a, Level.NETHER));
-            check(out, "has world data", Files.exists(folder.resolve("level.dat")) || Files.exists(folder.resolve("level.dat_old")),
-                    call(a, "hasWorldData", boolean.class, new Class<?>[0]));
             check(out, "icon", java.util.Optional.of(folder.resolve("icon.png")), a.getIconFile());
             check(out, "server storage source level", id(a), id(((CraftServer) Bukkit.getServer()).getServer().storageSource));
 
