@@ -24,13 +24,13 @@ class ShootBowEventTest {
     private static ItemStack stack(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", name), n); }
 
     static final class Lvl extends BlockPlacementTest.TestLevel {
-        boolean cancel;
+        boolean cancel, keep;
         final List<String> log = new ArrayList<>();
         @Override public GameEvents gameEvents() {
             return new GameEvents() {
-                @Override public boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
+                @Override public Launch entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force, boolean consume) {
                     log.add(projectile.getClass().getSimpleName() + ":" + force + ":" + hand);
-                    return !cancel;
+                    return new Launch(cancel, consume && !keep);
                 }
                 @Override public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
                     log.add("mob:" + shooter.getClass().getSimpleName() + ":" + force);
@@ -59,7 +59,7 @@ class ShootBowEventTest {
     }
 
     @Test
-    void shootBowEventCanCancelTheArrowButTheAmmoStaysSpent() {
+    void cancelledShootBowEventKeepsTheAmmo() {
         var level = new Lvl();
         var p = shooter(level, null);
         var actor = new PlayerActor(p, p.inventory().get(p.inventory().heldWindowSlot()), ItemStack.EMPTY, 0);
@@ -73,8 +73,14 @@ class ShootBowEventTest {
         level.cancel = true;
         RangedWeapons.bowRelease(level, actor, p, 0, RangedWeapons.BOW_USE_TICKS - 20);
         assertEquals(2, level.log.size());
-        assertEquals(3, arrows(p), "취소해도 쏜 화살은 소비된 채(Paper)");
+        assertEquals(4, arrows(p), "취소하면 화살을 쓰지 않는다(Paper: 이벤트가 소비보다 먼저)");
         assertEquals(1, level.entities().tickSnapshot().stream().filter(e -> e instanceof Arrow).count(), "취소한 발사체는 월드에 없다");
+
+        level.cancel = false;
+        level.keep = true;   // setConsumeItem(false)
+        RangedWeapons.bowRelease(level, actor, p, 0, RangedWeapons.BOW_USE_TICKS - 20);
+        assertEquals(4, arrows(p), "플러그인이 소비를 끄면 화살이 남는다");
+        assertEquals(2, level.entities().tickSnapshot().stream().filter(e -> e instanceof Arrow).count());
     }
 
     @Test
