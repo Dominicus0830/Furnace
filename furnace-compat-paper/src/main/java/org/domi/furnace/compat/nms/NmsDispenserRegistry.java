@@ -29,7 +29,7 @@ import org.domi.furnace.api.internal.ChunkInternals;
 public final class NmsDispenserRegistry extends AbstractMap<Item, Object> {
 
     private static final String BEHAVIOR = "net.minecraft.core.dispenser.DispenseItemBehavior";
-    private static final String SOURCE = "net.minecraft.core.dispenser.BlockSource";
+    private static final String SOURCE = "net.minecraft.core.BlockSource", SOURCE_IMPL = "net.minecraft.core.BlockSourceImpl";   // 1.20.1
 
     private final ConcurrentHashMap<Item, Object> plugin = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Item, Object> wrapped = new ConcurrentHashMap<>();
@@ -90,8 +90,8 @@ public final class NmsDispenserRegistry extends AbstractMap<Item, Object> {
     }
 
     private static ItemStack dispenseOnServer(Object source, ItemStack stack) throws ReflectiveOperationException {
-        ServerLevel level = (ServerLevel) accessor(source, "level");
-        BlockPos pos = (BlockPos) accessor(source, "pos");
+        ServerLevel level = (ServerLevel) accessor(source, "getLevel");
+        BlockPos pos = (BlockPos) accessor(source, "getPos");
         org.domi.furnace.api.world.World world = level.getWorld().furnaceHandle();
         var out = NmsChunks.bridge().dispenseNow(world, new org.domi.furnace.api.world.BlockPos(pos.getX(), pos.getY(), pos.getZ()), -1, stack.furnaceValue());
         return ItemStack.fromFurnace(out, out.amount());
@@ -104,8 +104,8 @@ public final class NmsDispenserRegistry extends AbstractMap<Item, Object> {
             ServerLevel level = ((org.bukkit.craftbukkit.CraftWorld) org.domi.furnace.compat.paper.Compat.world(world)).getHandle();
             BlockPos pos = new BlockPos(apiPos.x(), apiPos.y(), apiPos.z());
             Class<?> src = Class.forName(SOURCE, false, Item.class.getClassLoader());
-            Constructor<?> c = src.getConstructors()[0];
-            Object source = c.newInstance(level, pos, level.getBlockState(pos), level.getBlockEntity(pos));
+            Constructor<?> c = Class.forName(SOURCE_IMPL, false, Item.class.getClassLoader()).getConstructor(ServerLevel.class, BlockPos.class);
+            Object source = c.newInstance(level, pos);
             Method dispense = behaviorType().getMethod("dispense", src, ItemStack.class);
             ItemStack in = ItemStack.fromFurnace(stack, stack.amount());
             ItemStack out = (ItemStack) dispense.invoke(behavior, source, in);

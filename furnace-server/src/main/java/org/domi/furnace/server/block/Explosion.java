@@ -75,6 +75,12 @@ public final class Explosion {
     private boolean soundDirect;
     private Float soundFixedRange;
 
+    /** 계산기만 바꾼다(입자·소리는 서버 기본 explosion·explosion_emitter·entity.generic.explode). */
+    public Explosion withCalculator(Calculator c) {
+        calculator = c;
+        return this;
+    }
+
     /** 입자는 옵션 없는 종류 번호(particle_types 순서). */
     public Explosion withCalculator(Calculator c, int small, int large, String sound) {
         List<String> names = ParticleOptions.Registry.names();

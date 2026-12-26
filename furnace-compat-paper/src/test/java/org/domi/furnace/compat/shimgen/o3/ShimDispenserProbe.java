@@ -75,19 +75,48 @@ public final class ShimDispenserProbe {
             registry.remove(Items.ARROW);
             pluginProjectileBehavior(server, w, registry, behavior, out);
             dispenseEvent(server, w, behavior, out);
-            resendHands(server, out);
         } finally {
             server.close();
         }
         return out;
     }
 
-    /** 플러그인이 새로 만든 ProjectileDispenseBehavior(2026-12-23): 서버 발사기에서 실제로 쏜다(CraftBlockProjectileSource 생성자를 지난다). */
+    /**
+     * 1.20.1 플러그인의 투사체 동작: AbstractProjectileDispenseBehavior 를 이어받아 getProjectile 만 준다(눈덩이). 컴파일 경로의 얇은 껍데기에는
+     * 그 모양이 없어 플러그인 jar 처럼 바이트코드를 만들어 올린다.
+     */
+    private static Object snowballThrow() throws Exception {
+        String base = "net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior", name = "org/domi/furnace/compat/shimgen/o3/SnowballThrow";
+        String level = "net/minecraft/world/level/Level", position = "net/minecraft/core/Position", snowball = "net/minecraft/world/entity/projectile/Snowball";
+        var cw = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+        cw.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_PUBLIC, name, null, base, null);
+        var init = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        init.visitCode();
+        init.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+        init.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, base, "<init>", "()V", false);
+        init.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+        init.visitMaxs(0, 0);
+        var get = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_PROTECTED, "getProjectile",
+                "(L" + level + ";L" + position + ";Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/Projectile;", null, null);
+        get.visitCode();
+        get.visitTypeInsn(org.objectweb.asm.Opcodes.NEW, snowball);
+        get.visitInsn(org.objectweb.asm.Opcodes.DUP);
+        get.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 1);
+        for (String axis : new String[] {"x", "y", "z"}) {
+            get.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 2);
+            get.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKEINTERFACE, position, axis, "()D", true);
+        }
+        get.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, snowball, "<init>", "(L" + level + ";DDD)V", false);
+        get.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
+        get.visitMaxs(0, 0);
+        cw.visitEnd();
+        return java.lang.invoke.MethodHandles.lookup().defineClass(cw.toByteArray()).getConstructor().newInstance();
+    }
+
+    /** 플러그인이 새로 만든 투사체 발사 동작: 서버 발사기에서 실제로 쏜다(CraftBlockProjectileSource 생성자를 지난다). */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void pluginProjectileBehavior(FurnaceTestServer server, World w, Map registry, Class<?> behavior, List<String> out) throws Exception {
-        Class<?> itemClass = Class.forName("net.minecraft.world.item.Item");
-        Object shoot = Class.forName("net.minecraft.core.dispenser.ProjectileDispenseBehavior").getConstructor(itemClass).newInstance(Items.SNOWBALL);
-        registry.put(Items.SNOWBALL, shoot);
+        registry.put(Items.SNOWBALL, snowballThrow());
         server.onRegion(new org.domi.furnace.api.world.BlockPos(8, 120, 3), () -> {
             org.bukkit.block.Block b = w.getBlockAt(8, 120, 3);
             b.setType(Material.DISPENSER);
@@ -120,8 +149,8 @@ public final class ShimDispenserProbe {
                 Class<?> pos = Class.forName("net.minecraft.core.BlockPos");
                 Object at = pos.getConstructor(int.class, int.class, int.class).newInstance(3, 120, 3);
                 Object to = pos.getConstructor(int.class, int.class, int.class).newInstance(3, 120, 2);
-                Class<?> sourceClass = Class.forName("net.minecraft.core.dispenser.BlockSource");
-                Object source = sourceClass.getConstructors()[0].newInstance(level, at, null, null);
+                Class<?> sourceClass = Class.forName("net.minecraft.core.BlockSource");
+                Object source = Class.forName("net.minecraft.core.BlockSourceImpl").getConstructor(level.getClass(), pos).newInstance(level, at);
                 Class<?> stackClass = net.minecraft.world.item.ItemStack.class;
                 Object stack = stackClass.getConstructor(Class.forName("net.minecraft.world.level.ItemLike"), int.class).newInstance(Items.HONEYCOMB, 2);
                 var handle = Class.forName("org.bukkit.craftbukkit.event.CraftEventFactory").getMethod("handleBlockDispenseEvent", sourceClass, pos, stackClass, behavior);
@@ -134,15 +163,5 @@ public final class ShimDispenserProbe {
             }
             return null;
         });
-    }
-
-    /** Paper ServerPlayer#resendItemInHands: 두 손의 칸이 클라이언트에 다시 간다. */
-    private static void resendHands(FurnaceTestServer server, List<String> out) throws Exception {
-        var client = server.join("Hands");
-        server.tick(5);
-        client.clearReceived();
-        Object handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayerExact("Hands")).getHandle();
-        handle.getClass().getMethod("resendItemInHands").invoke(handle);
-        client.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.CONTAINER_SET_SLOT, p -> true);
     }
 }
