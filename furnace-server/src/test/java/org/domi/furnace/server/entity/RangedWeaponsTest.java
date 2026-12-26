@@ -203,7 +203,7 @@ class RangedWeaponsTest {
         p.inventory().set(9, stack("arrow", 5));
         var actor = new PlayerActor(p, enchanted("crossbow", "multishot", 1), ItemStack.EMPTY, 0);
         useFor(level, p, actor, 25);
-        assertEquals(3, RangedWeapons.chargedProjectiles(actor.itemInHand(0)).size());
+        assertEquals(3, Crossbow.chargedProjectiles(actor.itemInHand(0)).size());
         assertEquals(4, p.inventory().get(9).count(), "탄약은 하나만");
         RangedWeapons.use(level, actor, p, 0);
         var list = arrows(level);

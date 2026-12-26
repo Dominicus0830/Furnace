@@ -47,7 +47,7 @@ class GrindstoneMenuTest {
         ItemStack out = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
         assertFalse(out.isEmpty());
         assertEquals(Map.of("minecraft:vanishing_curse", 1), EnchantTools.levels(out, EnchantTools.ENCHANTMENTS));
-        assertEquals(1, ItemTools.component(out, "minecraft:repair_cost"));
+        assertEquals(1, ItemTools.repairCost(out));
     }
 
     @Test

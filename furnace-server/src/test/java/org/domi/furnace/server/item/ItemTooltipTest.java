@@ -61,7 +61,7 @@ class ItemTooltipTest {
     @Test
     void customNameLoreDyeAndHiddenParts() {
         ItemStack s = stack("minecraft:leather_helmet");
-        s = ItemTools.with(s, "minecraft:custom_name", "{\"text\":\"Hat\"}");
+        s = ItemTools.withCustomName(s, "{\"text\":\"Hat\"}");
         s = ItemTools.with(s, "minecraft:lore", List.of("{\"text\":\"one\"}", "{\"text\":\"two\",\"color\":\"red\"}"));
         s = ItemTools.with(s, "minecraft:dyed_color", Map.of("rgb", 0x112233));
         s = ItemTools.with(s, "minecraft:unbreakable", Map.of("show_in_tooltip", false));
@@ -131,7 +131,7 @@ class ItemTooltipTest {
     }
     @Test
     void potionEffectLines() {
-        ItemStack strength = ItemTools.with(stack("minecraft:potion"), "minecraft:potion_contents", Map.of("potion", "minecraft:strong_strength"));
+        ItemStack strength = PotionItems.withPotion(stack("minecraft:potion"), "minecraft:strong_strength");
         List<Text> l = lines(strength, NORMAL);
         // 힘 II 1:30: potion.withDuration(potion.withAmplifier(effect, potency.1), "01:30"), 파랑 — 마셨을 때 공격력 +6
         Text e = l.get(1);
@@ -146,7 +146,7 @@ class ItemTooltipTest {
         assertEquals("attribute.modifier.plus.0", key(l.get(4)));
         assertEquals("6", args(l.get(4)).get(0));
         // 물약 화살은 지속 1/8, 효과 없는 물약은 "효과 없음"
-        Text arrow = lines(ItemTools.with(stack("minecraft:tipped_arrow"), "minecraft:potion_contents", Map.of("potion", "minecraft:strong_strength")), NORMAL).get(1);
+        Text arrow = lines(PotionItems.withPotion(stack("minecraft:tipped_arrow"), "minecraft:strong_strength"), NORMAL).get(1);
         assertEquals("00:11", ((Text) args(arrow).get(1)).literal());
         assertEquals("effect.none", key(lines(stack("minecraft:potion"), NORMAL).get(1)));
         // 불길한 병: 흉조 100분 → "01:40:00"
@@ -181,7 +181,7 @@ class ItemTooltipTest {
 
     @Test
     void mapSpawnerBucketAndTemplateLines() {
-        ItemStack map = ItemTools.with(stack("minecraft:filled_map"), "minecraft:map_id", 7);
+        ItemStack map = org.domi.furnace.server.map.MapItems.withMapId(stack("minecraft:filled_map"), 7);
         assertEquals("filled_map.id", key(lines(map, NORMAL).get(1)));
         assertEquals("filled_map.unknown", key(lines(map, ADVANCED).get(1)));   // 지도 데이터 없음(Paper TooltipContext.of)
         ItemTooltip.Context ctx = new ItemTooltip.Context(null, 20.0F, id -> new ItemTooltip.MapState(true, 2));

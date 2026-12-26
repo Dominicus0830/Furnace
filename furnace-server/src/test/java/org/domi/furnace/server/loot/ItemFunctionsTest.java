@@ -2,6 +2,7 @@
 // 바닐라 데이터 없이 도는 단위 시험이다(빈 리소스 매니저).
 package org.domi.furnace.server.loot;
 
+import org.domi.furnace.server.item.ItemValues;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -354,7 +355,7 @@ class ItemFunctionsTest {
             var item = net.toItemStack(out);
             assertNotNull(item, c[2] + " 변환 실패");
             assertFalse(item.isEmpty(), c[2]);
-            assertTrue(item.patch().entries().get(c[2]) != null, c[2] + " 이 서버 아이템에 없다: " + item.patch().entries());
+            assertTrue(ItemValues.get(c[0], item.tag().nbt(), c[2]) != null, c[2] + " 이 서버 아이템에 없다: " + item.tag().nbt());
         }
     }
 
@@ -409,7 +410,7 @@ class ItemFunctionsTest {
             public NoiseRandom random() { return new LegacyRandom(1L); }
             public NoiseRandom randomSequence(ResourceId id) { return new LegacyRandom(1L); }
             public LootStack smeltingResult(LootStack s) {
-                return s.is("minecraft:porkchop") ? LootStack.of("minecraft:cooked_porkchop", 1, java.util.Map.of("minecraft:max_stack_size", 16)) : null;
+                return s.is("minecraft:porkchop") ? new LootStack("minecraft:cooked_porkchop", 1, snbt("{CustomModelData:16}")) : null;
             }
         };
         LootFunction f = LootFunction.parse(JsonParser.parseString("{\"function\":\"minecraft:furnace_smelt\"}"), regs);
@@ -417,7 +418,7 @@ class ItemFunctionsTest {
         LootStack cooked = f.apply(new LootStack("minecraft:porkchop", 3), ctx);
         assertEquals("minecraft:cooked_porkchop", cooked.item());
         assertEquals(3, cooked.count());
-        assertEquals(16, cooked.patch().get("minecraft:max_stack_size"));
+        assertEquals(16, cooked.tag().getInt("CustomModelData"));
         LootStack stone = new LootStack("minecraft:bone", 2);
         assertSame(stone, f.apply(stone, ctx));
     }

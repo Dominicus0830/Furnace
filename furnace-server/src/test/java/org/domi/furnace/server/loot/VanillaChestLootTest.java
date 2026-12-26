@@ -67,7 +67,7 @@ public class VanillaChestLootTest {
                 data.table(table).fill(chest, data, NO_WORLD, new LootParams().with(LootParams.ORIGIN, new double[]{0.5, 100.5, 0.5}), seed);
                 Map<Integer, String> actual = new TreeMap<>();
                 for (int i = 0; i < chest.length; i++) {
-                    if (chest[i] != null && !chest[i].isEmpty()) actual.put(i, describe(chest[i].item(), chest[i].count(), chest[i].encodedPatch()));
+                    if (chest[i] != null && !chest[i].isEmpty()) actual.put(i, describe(chest[i].item(), chest[i].count(), chest[i].tag()));
                 }
                 // 보물 지도: 바닐라는 filled_map(구조물 위치·지도 id), 월드 없는 이 평가에서는 구조물을 못 찾아 빈 map 으로 남는다
                 expected.replaceAll((slot, d) -> d.startsWith("minecraft:filled_map ") ? "MAP" : d);

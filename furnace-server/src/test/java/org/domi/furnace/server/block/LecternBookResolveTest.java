@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.entity.LecternBlockEntity;
 import org.domi.furnace.server.entity.ItemStack;
@@ -33,13 +34,10 @@ class LecternBookResolveTest {
         }
     }
 
-    private static ItemStack book(boolean resolved, Object... pages) {
+    private static ItemStack book(boolean resolved, String... pages) {
         ItemStack s = new ItemStack(ItemContext.id("minecraft:item", "written_book"), 1);
-        return ItemTools.with(s, "minecraft:written_book_content",
-                Map.of("title", "T", "author", "A", "generation", 0, "pages", List.of(pages), "resolved", resolved));
+        return TagItems.with(s, "{title:'T',author:'A',pages:['" + String.join("','", pages) + "']" + (resolved ? ",resolved:1b}" : "}"));
     }
-
-    private static Map<?, ?> content(ItemStack b) { return (Map<?, ?>) ItemTools.component(b, "minecraft:written_book_content"); }
 
     private static LecternBlockEntity lectern(Lvl level, Pos pos) {
         level.setBlock(pos, B.prop("facing").with(B.defaultState(B.id("minecraft:lectern")), "east"), 3);
@@ -54,8 +52,8 @@ class LecternBookResolveTest {
         ItemUseTest.User u = new ItemUseTest.User();
         u.hands[0] = book(false, "{\"selector\":\"@p\"}");
         assertTrue(org.domi.furnace.server.block.types.LecternBlock.tryPlaceBook(u, level, pos, level.getBlockState(pos), 0, u.hands[0]));
-        assertEquals(Boolean.TRUE, content(be.book()).get("resolved"));
-        assertEquals(List.of(Map.of("raw", "\"Lectern\"")), content(be.book()).get("pages"));
+        assertEquals("1b", TagItems.at(be.book(), "resolved"));
+        assertEquals("['{\"text\":\"Lectern\"}']", TagItems.at(be.book(), "pages"));
         assertEquals(pos, level.lastPos);
     }
 
@@ -75,15 +73,15 @@ class LecternBookResolveTest {
         Pos pos = new Pos(0, -60, 0);
         var raw = new LecternBlockEntity(pos, level.getBlockState(pos));
         raw.setBook(book(false, "{\"selector\":\"@p\"}"), null);   // 레벨 없음: 풀리지 않는다
-        assertNotEquals(Boolean.TRUE, content(raw.book()).get("resolved"));
+        assertNull(TagItems.at(raw.book(), "resolved"));
         NbtCompound nbt = raw.saveWithoutMetadata();
         var chunkLoaded = new LecternBlockEntity(pos, level.getBlockState(pos));
         chunkLoaded.load(nbt);   // 청크 읽기: 레벨 없이 load 만
-        assertNotEquals(Boolean.TRUE, content(chunkLoaded.book()).get("resolved"));
+        assertNull(TagItems.at(chunkLoaded.book(), "resolved"));
         var placed = lectern(level, pos);   // 레벨에 놓인 독서대
-        placed.loadWithComponentsInLevel(level, nbt);   // /data·/setblock: 레벨이 있는 읽기
-        assertEquals(Boolean.TRUE, content(placed.book()).get("resolved"));
-        assertEquals(List.of(Map.of("raw", "\"Lectern\"")), content(placed.book()).get("pages"));
+        placed.loadInLevel(level, nbt);   // /data·/setblock: 레벨이 있는 읽기
+        assertEquals("1b", TagItems.at(placed.book(), "resolved"));
+        assertEquals("['{\"text\":\"Lectern\"}']", TagItems.at(placed.book(), "pages"));
     }
 
     @Test
@@ -109,7 +107,7 @@ class LecternBookResolveTest {
         level.pending = new CompletableFuture<>();
         be.setBook(book(false, "{\"selector\":\"@e\"}"), level);
         level.pending.complete(Text.text("Late"));
-        assertEquals(List.of(Map.of("raw", "\"Late\"")), content(be.book()).get("pages"));
-        assertEquals(Boolean.TRUE, content(be.book()).get("resolved"));
+        assertEquals("['{\"text\":\"Late\"}']", TagItems.at(be.book(), "pages"));
+        assertEquals("1b", TagItems.at(be.book(), "resolved"));
     }
 }

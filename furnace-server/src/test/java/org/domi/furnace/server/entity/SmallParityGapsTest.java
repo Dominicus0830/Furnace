@@ -1,6 +1,7 @@
 // 작은 바닐라 차이 정리: 몹 장비 인챈트 속성(화염 보호), 스폰 알로 새끼 낳기(SpawnEggItem.spawnOffspringFromSpawnEgg), 변환 때 아기 유지.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,7 +45,7 @@ class SmallParityGapsTest {
     void mobArmorFireProtectionShortensBurning() {
         var level = new BlockPlacementTest.TestLevel();
         var z = new Zombie(level, level.nextEntityId());
-        var helmet = ItemTools.with(item("minecraft:iron_helmet"), "minecraft:enchantments", Map.of("levels", Map.of("minecraft:fire_protection", 4)));
+        var helmet = EnchantTools.enchant(item("minecraft:iron_helmet"), "minecraft:fire_protection", 4);
         z.setItemSlot(EquipmentSlot.HEAD, helmet);
         z.detectEquipmentUpdates();
         // 화염 보호 IV: add_multiplied_base −0.15 − 0.15 × 3 = −0.6 → 0.4 배
@@ -60,7 +61,7 @@ class SmallParityGapsTest {
     void blastProtectionAddsExplosionKnockbackResistanceToMobArmor() {
         var level = new BlockPlacementTest.TestLevel();
         var z = new Zombie(level, level.nextEntityId());
-        var chest = ItemTools.with(item("minecraft:iron_chestplate"), "minecraft:enchantments", Map.of("levels", Map.of("minecraft:blast_protection", 2)));
+        var chest = EnchantTools.enchant(item("minecraft:iron_chestplate"), "minecraft:blast_protection", 2);
         z.setItemSlot(EquipmentSlot.CHEST, chest);
         z.detectEquipmentUpdates();
         assertEquals(0.3, z.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE), 1e-6, "linear(0.15, +0.15) 레벨 2 = 0.30");
@@ -138,8 +139,8 @@ class SmallParityGapsTest {
         var p = player(5, GameMode.SURVIVAL);
         var data = new NbtCompound();
         data.putString("id", "minecraft:cow");
-        var egg = ItemTools.with(item("minecraft:pig_spawn_egg"), "minecraft:entity_data", data);
-        egg = ItemTools.with(egg, "minecraft:custom_name", "{\"text\":\"Bessie\"}");
+        var egg = item("minecraft:pig_spawn_egg").edit(t -> t.putCompound("EntityTag", data));
+        egg = ItemTools.withCustomName(egg, "{\"text\":\"Bessie\"}");
         p.inventory().set(p.inventory().heldWindowSlot(), egg);
         assertTrue(ItemEffects.spawnEggOffspring(p, 0, egg, cow), "entity_data 의 id 가 알의 종류");
         Cow baby = (Cow) level.entities().tickSnapshot().stream().filter(e -> e instanceof Cow c && c.isBaby()).findFirst().orElseThrow();

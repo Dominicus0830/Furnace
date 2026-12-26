@@ -2,6 +2,7 @@
 // 기대값은 디컴파일 손계산(Instruments 140틱/256, handleEditBook 변환, CauldronInteraction 3종, OminousBottleItem 120000틱).
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,15 +39,8 @@ class ItemEffectsTest {
     void goatHornInstruments() {
         var d = ItemEffects.instrumentOf(item("goat_horn", 1));
         assertEquals(new ItemEffects.Instrument("minecraft:item.goat_horn.sound.0", 140, 256.0F), d);
-        var seek = ItemEffects.instrumentOf(ItemTools.with(item("goat_horn", 1), "minecraft:instrument", "minecraft:seek_goat_horn"));
+        var seek = ItemEffects.instrumentOf(TagItems.with(item("goat_horn", 1), "{instrument:'minecraft:seek_goat_horn'}"));
         assertEquals("minecraft:item.goat_horn.sound.2", seek.sound());
-        Map<String, Object> inline = new LinkedHashMap<>();
-        inline.put("sound_event", "minecraft:block.bell.use");
-        inline.put("use_duration", 20);
-        inline.put("range", 8.0F);
-        var custom = ItemEffects.instrumentOf(ItemTools.with(item("goat_horn", 1), "minecraft:instrument", inline));
-        assertEquals(20, custom.useDuration());
-        assertEquals(8.0F, custom.range());
     }
 
     static final class Lvl extends BlockPlacementTest.TestLevel {
@@ -80,11 +74,10 @@ class ItemEffectsTest {
         List<String> pages = new ArrayList<>();
         for (int i = 0; i < 120; i++) pages.add("p" + i);
         var out = BookEditing.write(book, pages);
-        var content = (Map<?, ?>) ItemTools.component(out, "minecraft:writable_book_content");
-        var list = (List<?>) content.get("pages");
+        var list = out.tag().nbt().getList("pages");
         assertEquals(100, list.size());
-        assertEquals("p0", ((Map<?, ?>) list.get(0)).get("raw"));
-        assertEquals("p99", ((Map<?, ?>) list.get(99)).get("raw"));
+        assertEquals("p0", list.get(0));
+        assertEquals("p99", list.get(99));
         assertNull(BookEditing.write(item("book", 1), pages));
         assertNull(BookEditing.sign(item("stone", 1), "t", pages, "a"));
         assertTrue(BookEditing.validSlot(0) && BookEditing.validSlot(8) && BookEditing.validSlot(40));
@@ -100,14 +93,9 @@ class ItemEffectsTest {
         var out = BookEditing.sign(book, "제목", List.of("hi", "둘째"), "Steve");
         assertEquals("minecraft:written_book", ItemTools.itemName(out));
         assertEquals(1, out.count());
-        assertNull(ItemTools.component(out, "minecraft:writable_book_content"));
-        var c = (Map<?, ?>) ItemTools.component(out, "minecraft:written_book_content");
-        assertEquals("제목", ((Map<?, ?>) c.get("title")).get("raw"));
-        assertEquals("Steve", c.get("author"));
-        assertEquals(Boolean.TRUE, c.get("resolved"));
-        var pages = (List<?>) c.get("pages");
-        assertEquals(2, pages.size());
-        assertEquals("\"hi\"", ((Map<?, ?>) pages.get(0)).get("raw"));
+        assertEquals("제목", out.tag().nbt().getString("title"));
+        assertEquals("Steve", out.tag().nbt().getString("author"));
+        assertEquals("['{\"text\":\"hi\"}', '{\"text\":\"둘째\"}']", TagItems.at(out, "pages"));
     }
 
     @Test
@@ -145,11 +133,11 @@ class ItemEffectsTest {
         Lvl level = new Lvl();
         int st = waterCauldron(level, 3);
         var a = new Stats();
-        var dyed = ItemTools.with(item("leather_helmet", 1), "minecraft:dyed_color", Map.of("rgb", 255));
+        var dyed = TagItems.with(item("leather_helmet", 1), "{display:{color:255}}");
         a.hands[0] = dyed;
         var r = CauldronInteraction.WATER.get(dyed).interact(st, level, POS, a, 0, dyed);
         assertEquals(ItemInteractionResult.sidedSuccess(false), r);
-        assertNull(ItemTools.component(a.hands[0], "minecraft:dyed_color"));
+        assertNull(TagItems.at(a.hands[0], "display.color"));
         assertEquals(List.of("minecraft:clean_armor"), a.stats);
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 색 없는 가죽 모자는 넘긴다
@@ -158,18 +146,15 @@ class ItemEffectsTest {
                 CauldronInteraction.WATER.get(plain).interact(level.getBlockState(POS), level, POS, a, 0, plain));
         // 깃발: 무늬 두 겹 → 한 겹, 3개 중 1개만 건넨다
         st = waterCauldron(level, 3);
-        var layers = new ArrayList<Object>();
-        layers.add(Map.of("pattern", "minecraft:stripe_bottom", "color", "red"));
-        layers.add(Map.of("pattern", "minecraft:border", "color", "blue"));
-        var banner = ItemTools.with(item("white_banner", 3), "minecraft:banner_patterns", layers);
+        var banner = TagItems.with(item("white_banner", 3), "{BlockEntityTag:{id:'minecraft:banner',Patterns:[{Pattern:'bs',Color:14},{Pattern:'bo',Color:11}]}}");
         a.hands[0] = banner;
         a.stats.clear();
         CauldronInteraction.WATER.get(banner).interact(st, level, POS, a, 0, banner);
         assertEquals(List.of("minecraft:clean_banner"), a.stats);
         assertEquals(2, a.hands[0].count());   // 나머지 2개는 그대로(무늬 2겹), 씻은 1개는 인벤토리에 못 넣어 던져진다
-        assertEquals(2, ((List<?>) ItemTools.component(a.hands[0], "minecraft:banner_patterns")).size());
+        assertEquals(2, org.domi.furnace.server.item.BannerPatterns.count(a.hands[0]));
         assertEquals(1, a.dropped.size());
-        assertEquals(1, ((List<?>) ItemTools.component(a.dropped.get(0), "minecraft:banner_patterns")).size());
+        assertEquals(1, org.domi.furnace.server.item.BannerPatterns.count(a.dropped.get(0)));
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 패턴 없는 깃발은 넘긴다
         var bare = item("white_banner", 1);
@@ -186,29 +171,14 @@ class ItemEffectsTest {
         assertEquals(1, B.prop("level").intValue(level.getBlockState(POS)));
     }
 
-    // ------------------------------------------------------------------ 불길한 병 · 이름표 · 합창 열매
-
-    @Test
-    void ominousBottleGivesBadOmenWithAmplifier() {
-        Lvl level = new Lvl();
-        Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
-        var bottle = ItemTools.with(item("ominous_bottle", 1), "minecraft:ominous_bottle_amplifier", 3);
-        ItemEffects.ominousBottleDrunk(p, level, bottle);
-        var fx = p.vitals().activeEffects();
-        assertEquals(1, fx.size());
-        assertEquals(120000, fx.get(0).duration());
-        assertEquals(3, fx.get(0).amplifier());
-        assertFalse(fx.get(0).visible());
-        assertEquals(1, level.sounds.size());
-        assertTrue(level.sounds.get(0).startsWith("minecraft:item.ominous_bottle.dispose/players/1.0/1.0"));
-    }
+    // ------------------------------------------------------------------ 이름표 · 합창 열매
 
     @Test
     void nameTagNamesLivingEntityAndConsumesOneUnlessCreative() {
         Lvl level = new Lvl();
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         var cow = new Cow(level, level.nextEntityId());
-        var tag = ItemTools.with(item("name_tag", 2), "minecraft:custom_name", "\"Bessie\"");
+        var tag = ItemTools.withCustomName(item("name_tag", 2), "\"Bessie\"");
         int ws = p.inventory().heldWindowSlot();
         p.inventory().set(ws, tag);
         assertTrue(ItemEffects.nameTag(p, 0, tag, cow));
@@ -225,7 +195,7 @@ class ItemEffectsTest {
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         var cow = new Cow(level, level.nextEntityId());
         level.addFreshEntity(cow);
-        var tag = ItemTools.with(item("name_tag", 1), "minecraft:custom_name", "\"B\"");
+        var tag = ItemTools.withCustomName(item("name_tag", 1), "\"B\"");
         p.inventory().set(p.inventory().heldWindowSlot(), tag);
         cow.setLeashedTo(p, true);
         assertFalse(ItemEffects.nameTag(p, 0, tag, cow), "내가 맨 몹은 이름표가 아니라 끈 풀기");

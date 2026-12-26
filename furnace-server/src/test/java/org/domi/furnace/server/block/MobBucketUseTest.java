@@ -46,7 +46,7 @@ class MobBucketUseTest {
 
     private static ItemStack stack(String item, int n) { return new ItemStack(ItemContext.id("minecraft:item", item), n); }
 
-    private static ItemStack bucket(String item, NbtCompound tag) { return ItemTools.with(stack(item, 1), "minecraft:bucket_entity_data", tag); }
+    private static ItemStack bucket(String item, NbtCompound tag) { return stack(item, 1).edit(t -> tag.tags().forEach(t::put)); }
 
     private static <T> T only(RecLevel level, Class<T> type) {
         var list = level.entities().tickSnapshot().stream().filter(type::isInstance).map(type::cast).toList();
@@ -65,7 +65,7 @@ class MobBucketUseTest {
         tag.putBoolean("Glowing", true);
         tag.putBoolean("Invulnerable", true);
         tag.putFloat("Health", 1.5F);
-        ItemStack b = ItemTools.with(bucket("cod_bucket", tag), "minecraft:custom_name", Text.text("Bob").toJson());
+        ItemStack b = ItemTools.withCustomName(bucket("cod_bucket", tag), Text.text("Bob").toJson());
         u.hands[0] = b;
         assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
         assertEquals("minecraft:water[level=0]", Blocks.get().describe(level.getBlockState(new Pos(0, -60, 0))));

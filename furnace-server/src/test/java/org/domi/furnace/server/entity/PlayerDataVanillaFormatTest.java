@@ -1,6 +1,7 @@
 // playerdata 가 바닐라 슬롯 번호·문자열 id 로 저장되고, 서버가 아직 다루지 않는 바닐라 필드는 보존되는지.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +32,7 @@ class PlayerDataVanillaFormatTest {
         ItemStack[] slots = new ItemStack[46];
         java.util.Arrays.fill(slots, ItemStack.EMPTY);
         slots[36] = new ItemStack(stone, 64, null);     // 핫바 0
-        slots[20] = new ItemStack(stone, 3, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 9)));
+        slots[20] = new ItemStack(stone, 3, TagItems.tag("{CustomModelData:9}"));
         slots[5] = new ItemStack(helmet, 1, null);      // 머리
         slots[45] = new ItemStack(shield, 1, null);     // 왼손
         slots[2] = new ItemStack(stick, 2, null);       // 제작 칸
@@ -69,7 +70,7 @@ class PlayerDataVanillaFormatTest {
         PlayerData.Snapshot back = PlayerData.load(dir, id);
         assertEquals(stone, back.slots()[36].itemId());
         assertEquals(64, back.slots()[36].count());
-        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 9)), back.slots()[20].patch());
+        assertEquals(TagItems.tag("{CustomModelData:9}"), back.slots()[20].tag());
         assertEquals(9, ((NbtCompound) ((NbtCompound) inv.get(1)).tags().get("components")).getInt("minecraft:custom_model_data"), "바닐라 components 형식");
         assertEquals(helmet, back.slots()[5].itemId());
         assertEquals(shield, back.slots()[45].itemId());

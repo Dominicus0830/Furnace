@@ -249,12 +249,8 @@ class A04InventoryLineTest {
      */
     @Test
     void placeFullShulkerThenDropAllDuplicatesContents() throws Exception {
-        ItemStack[] items = new ItemStack[27];
-        java.util.Arrays.fill(items, ItemStack.EMPTY);
-        items[0] = B.stack("minecraft:diamond", 64);
-        var patch = org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:container",
-                org.domi.furnace.server.block.entity.ContainerBlockEntity.containerOf(items)));
-        p.inventory().set(HOT0, new ItemStack(B.stack("minecraft:shulker_box", 1).itemId(), 1, patch));
+        p.inventory().set(HOT0, org.domi.furnace.server.item.TagItems.with(B.stack("minecraft:shulker_box", 1),
+                "{BlockEntityTag:{id:'minecraft:shulker_box',Items:[{Slot:0b,id:'minecraft:diamond',Count:64b}]}}"));
         CountDownLatch release = holdRegion();
         useItemOn(0, gx, GY, gz, 1, 7);
         playerAction(3);

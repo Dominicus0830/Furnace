@@ -70,7 +70,7 @@ class VanillaEntityLootTest {
                 List<LootStack> items = table.getRandomItems(table.context(data, world, params, 0L));
                 for (int i = 0; i < items.size(); i++) {
                     LootStack s = items.get(i);
-                    if (!s.isEmpty()) actual.put(i, describe(s.item(), s.count(), s.encodedPatch()));
+                    if (!s.isEmpty()) actual.put(i, describe(s.item(), s.count(), s.tag()));
                 }
                 cases++;
                 if (!expected.equals(actual)) failures.add(p[0] + " #" + p[1] + "\n  바닐라 " + expected + "\n  Furnace " + actual);

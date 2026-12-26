@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.ByteBuf;
 import java.util.Map;
+import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.effect.MobEffect;
 import org.domi.furnace.server.item.ItemContext;
@@ -73,7 +74,7 @@ class ArrowHitsPlayerTest {
         var p = victim();
         var a = arrow();
         var bow = new ItemStack(ItemContext.id("minecraft:item", "bow"), 1);
-        a.setFiredFromWeapon(punch == 0 ? bow : ItemTools.with(bow, "minecraft:enchantments", Map.of("levels", Map.of("minecraft:punch", punch))));
+        a.setFiredFromWeapon(punch == 0 ? bow : EnchantTools.enchant(bow, "minecraft:punch", punch));
         hit(a, p);
         return p.motion().velocity()[0];
     }

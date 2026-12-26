@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.domi.furnace.server.item.BundleItems;
 import org.domi.furnace.server.data.FeatureFlags;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.PlayerInventory;
@@ -50,7 +51,7 @@ class BundleMenuTest {
 
     private void rightClick(int slot) { menu.clicked(slot, 1, ClickType.PICKUP, player); }
 
-    private List<ItemStack> contents(ItemStack bundle) { return BundleContents.of(bundle).items(); }
+    private List<ItemStack> contents(ItemStack bundle) { return BundleItems.contents(bundle); }
 
     @Test
     void rightClickingABundleSlotWithItemsCarriedInsertsThem() {
@@ -91,13 +92,10 @@ class BundleMenuTest {
 
     @Test
     void carriedBundleRightClickingAnEmptySlotPutsOneStackDown() {
-        ItemStack bundle = it("bundle", 1);
-        var c = BundleContents.of(bundle);
-        c.tryInsert(it("stone", 20));
-        menu.setCarried(c.applyTo(bundle));
+        menu.setCarried(BundleItems.add(it("bundle", 1), it("stone", 20)).bundle());
         rightClick(B);
         assertEquals(20, menu.getSlot(B).getItem().count());
-        assertTrue(BundleContents.of(menu.getCarried()).isEmpty());
+        assertTrue(contents(menu.getCarried()).isEmpty());
         assertEquals(List.of("minecraft:item.bundle.remove_one"), player.sounds);
     }
 
@@ -110,7 +108,7 @@ class BundleMenuTest {
         assertEquals("minecraft:bundle", org.domi.furnace.server.item.ItemTools.itemName(menu.getCarried()), "그냥 바뀐다");
     }
 
-    /** 바닐라 1.21.1 의 가방 아이템은 요구 기능이 없다(플래그는 제작법 데이터팩만 켠다) — 기본 월드에서도 가방은 가방처럼 돈다. */
+    /** 가방 제작법은 실험 데이터팩에만 있지만 아이템은 기본 월드에서도 가방처럼 돈다. */
     @Test
     void bundlesWorkWithoutTheExperimentalFlag() {
         FeatureFlags.install(Set.of("minecraft:vanilla"));
@@ -122,47 +120,48 @@ class BundleMenuTest {
         assertEquals("minecraft:bundle", org.domi.furnace.server.item.ItemTools.itemName(menu.getSlot(A).getItem()));
     }
 
+    /** 가방에 차례로 넣고 마지막 상태와 넣은 개수를 돌려준다. */
+    private static ItemStack fill(ItemStack bundle, int[] added, ItemStack... in) {
+        for (int i = 0; i < in.length; i++) {
+            var a = BundleItems.add(bundle, in[i]);
+            added[i] = a.count();
+            bundle = a.bundle();
+        }
+        return bundle;
+    }
+
     @Test
     void weightLimitsInsertionAndStacksMerge() {
-        var c = BundleContents.of(it("bundle", 1));
-        assertEquals(64, c.tryInsert(it("stone", 64)), "돌 64개 = 무게 1");
-        assertEquals(0, c.tryInsert(it("stone", 1)));
-        var d = BundleContents.of(it("bundle", 1));
-        assertEquals(16, d.tryInsert(it("ender_pearl", 16)), "엔더 진주는 16개가 무게 1");
-        var e = BundleContents.of(it("bundle", 1));
-        assertEquals(32, e.tryInsert(it("stone", 32)));
-        assertEquals(8, e.tryInsert(it("ender_pearl", 8)), "남은 무게 1/2 = 진주 8개");
-        assertEquals(0, e.tryInsert(it("stone", 1)));
-        assertEquals(2, e.items().size());
+        int[] n = new int[3];
+        fill(it("bundle", 1), n, it("stone", 64), it("stone", 1));
+        assertArrayEquals(new int[] {64, 0, 0}, n, "돌 64개면 가득");
+        fill(it("bundle", 1), n, it("ender_pearl", 16));
+        assertEquals(16, n[0], "엔더 진주는 16개면 가득");
+        ItemStack e = fill(it("bundle", 1), n, it("stone", 32), it("ender_pearl", 8), it("stone", 1));
+        assertArrayEquals(new int[] {32, 8, 0}, n, "남은 절반 = 진주 8개");
+        assertEquals(2, contents(e).size());
         // 같은 것은 합쳐져 맨 앞으로
-        var f = BundleContents.of(it("bundle", 1));
-        f.tryInsert(it("stone", 5));
-        f.tryInsert(it("dirt", 3));
-        f.tryInsert(it("stone", 4));
-        assertEquals(2, f.items().size());
-        assertEquals(9, f.items().get(0).count());
-        assertEquals("minecraft:stone", org.domi.furnace.server.item.ItemTools.itemName(f.items().get(0)));
+        ItemStack f = fill(it("bundle", 1), n, it("stone", 5), it("dirt", 3), it("stone", 4));
+        assertEquals(2, contents(f).size());
+        assertEquals(9, contents(f).get(0).count());
+        assertEquals("minecraft:stone", org.domi.furnace.server.item.ItemTools.itemName(contents(f).get(0)));
     }
 
     @Test
     void shulkerBoxesAndNothingCannotBeInserted() {
-        var c = BundleContents.of(it("bundle", 1));
-        assertEquals(0, c.tryInsert(it("shulker_box", 1)));
-        assertEquals(0, c.tryInsert(ItemStack.EMPTY));
-        assertTrue(c.isEmpty());
+        int[] n = new int[2];
+        ItemStack c = fill(it("bundle", 1), n, it("shulker_box", 1), ItemStack.EMPTY);
+        assertArrayEquals(new int[2], n);
+        assertTrue(contents(c).isEmpty());
     }
 
     @Test
-    void nestedBundleWeighsOneSixteenthPlusItsContents() {
-        ItemStack inner = it("bundle", 1);
-        var ic = BundleContents.of(inner);
-        ic.tryInsert(it("stone", 32));   // 무게 1/2
-        inner = ic.applyTo(inner);
-        var outer = BundleContents.of(it("bundle", 1));
-        assertEquals(1, outer.tryInsert(inner));
-        long[] w = outer.weight();
-        assertEquals(9, w[0] * 16 / w[1] , "1/16 + 1/2 = 9/16");
-        // 남은 무게 7/16 → 진주 7개
-        assertEquals(7, outer.tryInsert(it("ender_pearl", 16)));
+    void nestedBundleWeighsFourPlusItsContents() {
+        int[] n = new int[2];
+        ItemStack inner = fill(it("bundle", 1), n, it("stone", 32));
+        ItemStack outer = fill(it("bundle", 1), n, inner, it("ender_pearl", 16));
+        // 안쪽 가방 4 + 32 = 36, 남은 28 → 진주(4) 7개
+        assertArrayEquals(new int[] {1, 7}, n);
+        assertEquals(64, BundleItems.contentWeight(outer));
     }
 }

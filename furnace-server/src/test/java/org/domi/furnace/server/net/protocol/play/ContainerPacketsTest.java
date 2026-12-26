@@ -4,6 +4,7 @@ package org.domi.furnace.server.net.protocol.play;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.net.io.Types;
 import org.junit.jupiter.api.Test;
@@ -62,7 +63,7 @@ class ContainerPacketsTest {
     @Test
     void containerSetContent_componentPatch_writtenLikeVanilla() {
         // custom_model_data(종류 id 13) = 7 하나를 더한 패치
-        ItemStack stack = new ItemStack(7, 1, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)));
+        ItemStack stack = new ItemStack(7, 1, TagItems.tag("{CustomModelData:7}"));
         ContainerSetContent p = new ContainerSetContent(1, 0, new ItemStack[]{stack}, ItemStack.EMPTY);
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);

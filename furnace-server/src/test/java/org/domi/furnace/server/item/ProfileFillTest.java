@@ -347,7 +347,7 @@ class ProfileFillTest {
         list.add(item);
         NbtCompound tag = new NbtCompound();
         tag.put("Items", list);
-        be.loadWithComponentsInLevel(level, tag);
+        be.loadInLevel(level, tag);
         notchSessionDone();
         assertTrue(hasTextures(profileOf(be.items[4])));
     }
@@ -360,7 +360,7 @@ class ProfileFillTest {
         var skull = (SkullBlockEntity) level.getBlockEntity(AT);
         NbtCompound tag = new NbtCompound();
         tag.putString("profile", "Notch");
-        skull.loadWithComponentsInLevel(level, tag);
+        skull.loadInLevel(level, tag);
         assertFalse(hasTextures(skullProfile(skull)));
         notchSessionDone();
         assertTrue(hasTextures(skullProfile(skull)));
@@ -375,10 +375,10 @@ class ProfileFillTest {
         var skull = (SkullBlockEntity) level.getBlockEntity(AT);
         NbtCompound tag = new NbtCompound();
         tag.putString("profile", "Notch");
-        skull.loadWithComponentsInLevel(level, tag);
+        skull.loadInLevel(level, tag);
         NbtCompound other = new NbtCompound();
         other.putString("profile", "Dinnerbone");
-        skull.loadWithComponentsInLevel(level, other);
+        skull.loadInLevel(level, other);
         notchSessionDone();
         assertEquals("Dinnerbone", name(skullProfile(skull)), "뒤에 온 소유자를 덮지 않는다");
     }

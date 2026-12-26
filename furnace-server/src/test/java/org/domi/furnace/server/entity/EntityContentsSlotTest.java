@@ -3,6 +3,7 @@ package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.command.ItemSlots;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -79,8 +80,7 @@ class EntityContentsSlotTest {
     }
 
     private static ItemStack tipped(String potion) {
-        return org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
-                "minecraft:potion_contents", java.util.Map.of("potion", potion));
+        return PotionItems.withPotion(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1), potion);
     }
 
     /** 바닐라 AbstractArrow.getSlot(0) setter = Arrow.setPickupItemStack → updateColor(K) : 색 데이터가 새 스택의 물약 색으로 바뀐다. */
@@ -114,10 +114,10 @@ class EntityContentsSlotTest {
         assertEquals(0xFF000000 | slow.effect().color(), a.color());
         a.addEffect(poison);
         assertEquals(Creeper.effectsColor(java.util.List.of(slow, poison)), a.color());
-        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1), "minecraft:potion_contents", java.util.Map.of()));
-        assertEquals(-1, a.color(), "빈 potion_contents");
-        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
-                "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:poison", "custom_color", 0x112233)));
+        a.setPickupItemStack(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1));
+        assertEquals(-1, a.color(), "물약 태그 없음");
+        a.setPickupItemStack(org.domi.furnace.server.item.TagItems.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
+                "{Potion:'minecraft:poison',CustomPotionColor:" + 0x112233 + "}"));
         assertEquals(0x112233, a.color(), "사용자 지정 색은 그대로");
     }
 }

@@ -121,7 +121,7 @@ class ItemUseTest {
         assertEquals(2, u.hands[0].count());
         ItemStack potion = u.added.get(0);
         assertEquals("minecraft:potion", name(potion));
-        assertEquals(Map.of("potion", "minecraft:water"), potion.patch().entries().get("minecraft:potion_contents"));
+        assertEquals("minecraft:water", potion.tag().nbt().getString("Potion"));
     }
 
     @Test
@@ -226,9 +226,9 @@ class ItemUseTest {
         assertEquals("minecraft:oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]", at(level, 0, -60, 0));
         // 오른쪽 클릭은 고른 속성을 적지 않는다 — 왼쪽 클릭이 처음엔 첫 속성(facing), 다음엔 half 를 고른다
         assertTrue(ItemUse.debugStickInteraction(level, u, 0, level.getBlockState(pos), pos, false, u.hands[0]));
-        assertEquals(Map.of("minecraft:oak_stairs", "facing"), u.hands[0].patch().entries().get("minecraft:debug_stick_state"));
+        assertEquals("{DebugProperty: {\"minecraft:oak_stairs\": \"facing\"}}", org.domi.furnace.server.item.Snbt.write(u.hands[0].tag().nbt()));
         ItemUse.debugStickInteraction(level, u, 0, level.getBlockState(pos), pos, false, u.hands[0]);
-        assertEquals(Map.of("minecraft:oak_stairs", "half"), u.hands[0].patch().entries().get("minecraft:debug_stick_state"));
+        assertEquals("{DebugProperty: {\"minecraft:oak_stairs\": \"half\"}}", org.domi.furnace.server.item.Snbt.write(u.hands[0].tag().nbt()));
         useOn(level, u, pos, Dir.UP);
         assertEquals("minecraft:oak_stairs[facing=south,half=top,shape=straight,waterlogged=false]", at(level, 0, -60, 0));
         u.permission = 0;

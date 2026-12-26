@@ -221,8 +221,7 @@ class A12OpenBookOrderTest {
 
     private static ItemStack book(boolean resolved) {
         ItemStack s = new ItemStack(ItemContext.id("minecraft:item", "written_book"), 1);
-        return org.domi.furnace.server.item.ItemTools.with(s, "minecraft:written_book_content",
-                java.util.Map.of("title", "T", "author", "A", "generation", 0, "pages", List.of("{\"text\":\"hi\"}"), "resolved", resolved));
+        return org.domi.furnace.server.item.TagItems.with(s, "{title:'T',author:'A',pages:['{\"text\":\"hi\"}']" + (resolved ? ",resolved:1b}" : "}"));
     }
 
     /** R1: 풀린 책의 칸 갱신(container_set_slot/content)이 open_book 보다 먼저 가야 한다(같은 틱 안, 다음 틱 broadcast 를 기다리지 않고). */
@@ -243,8 +242,7 @@ class A12OpenBookOrderTest {
             int id = ids.get(i);
             if (id == org.domi.furnace.server.net.protocol.play.ContainerSetSlot.ID || id == org.domi.furnace.server.net.protocol.play.ContainerSetContent.ID) { slot = i; break; }
         }
-        Object c = org.domi.furnace.server.item.ItemTools.component(p.inventory().get(ws), "minecraft:written_book_content");
-        assertEquals(Boolean.TRUE, ((java.util.Map<?, ?>) c).get("resolved"), "서버 쪽 책은 풀렸다");
+        assertEquals("1b", org.domi.furnace.server.item.TagItems.at(p.inventory().get(ws), "resolved"), "서버 쪽 책은 풀렸다");
         assertTrue(slot >= 0 && slot < open, "바닐라: 칸 갱신 → open_book. 보낸 순서(id): " + ids);
     }
 }

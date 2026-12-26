@@ -44,8 +44,7 @@ class LecternPageEventTest {
     @Test
     void cancelKeepsThePage() throws Exception {
         var be = new LecternBlockEntity(new Pos(1, -60, 1), B.defaultState("minecraft:lectern"));
-        be.setBook(org.domi.furnace.server.item.ItemTools.with(TestRecipes.item("writable_book", 1), "minecraft:writable_book_content",
-                java.util.Map.of("pages", java.util.List.of("a", "b", "c", "d", "e", "f", "g", "h"))), null);
+        be.setBook(org.domi.furnace.server.item.TagItems.with(TestRecipes.item("writable_book", 1), "{pages:['a','b','c','d','e','f','g','h']}"), null);
         var menu = menu(be);
         var player = player();
         mode = 1;

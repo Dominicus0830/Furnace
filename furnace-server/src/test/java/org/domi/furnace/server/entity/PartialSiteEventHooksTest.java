@@ -220,7 +220,7 @@ class PartialSiteEventHooksTest {
                 {"iron_chestplate", "elytra", true}, {"bow", "bow", false}, {"bow", "crossbow", false},
         };
         for (Object[] c : cases) assertEquals(c[2], z.canReplaceCurrentItem(B.stack("minecraft:" + c[0], 1), B.stack("minecraft:" + c[1], 1)), c[0] + " → " + c[1]);
-        ItemStack worn = ItemTools.with(B.stack("minecraft:bow", 1), "minecraft:damage", 10);
+        ItemStack worn = ItemTools.withDamage(B.stack("minecraft:bow", 1), 10);
         assertTrue(z.canReplaceCurrentItem(B.stack("minecraft:bow", 1), worn), "덜 닳은 활");
         assertFalse(z.canReplaceCurrentItem(worn, B.stack("minecraft:bow", 1)));
     }
@@ -272,8 +272,7 @@ class PartialSiteEventHooksTest {
     // ------------------------------------------------------------------ 쇠뇌·환술사
 
     private static ItemStack loaded() {
-        return ItemTools.with(B.stack("minecraft:crossbow", 1), "minecraft:charged_projectiles",
-                List.of(org.domi.furnace.server.item.ItemStackCodecs.toCanonical(B.stack("minecraft:arrow", 1))));
+        return org.domi.furnace.server.item.TagItems.with(B.stack("minecraft:crossbow", 1), "{Charged:1b,ChargedProjectiles:[{id:'minecraft:arrow',Count:1b}]}");
     }
 
     @Test

@@ -95,13 +95,11 @@ class ContainerClickNbtBombTest {
     void survivalContainerClickWithNegativeListDoesNotAllocate() throws Exception {
         join();
         int stone = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:stone");
-        int customData = org.domi.furnace.server.item.DataComponents.networkId(org.domi.furnace.server.item.DataComponents.CUSTOM_DATA);
         ByteBuf pkt = frame(0x0E, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-999); b.writeByte(0);   // 창 0, 상태 0, 칸 -999, 버튼 0
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);                                      // PICKUP, 바뀐 칸 0개
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, stone);                                  // 들고 있는 아이템: 돌 1개
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, customData);    // 패치 +1 -0: custom_data
-            b.writeByte(10);                                                                       // compound
+            b.writeBoolean(true); Types.writeVarInt(b, stone); b.writeByte(1);                     // 들고 있는 아이템: 돌 1개
+            b.writeByte(10); utf(b, "");                                                           // 태그: 이름 있는 뿌리 compound
             b.writeByte(9); utf(b, "a"); b.writeByte(0); b.writeInt(Integer.MIN_VALUE);            // 음수 길이 리스트 → 바로 거절(예전: 한도 +8 GiB)
             b.writeByte(12); utf(b, "b"); b.writeInt(134_217_728);                                 // long[134M] = 1 GiB 주장
             b.writeByte(0);

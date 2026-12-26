@@ -82,7 +82,7 @@ class VanillaBlockLootTest {
                 LootTable table = data.table(st.block().replace("minecraft:", "minecraft:blocks/"));
                 List<String> actual = new ArrayList<>();
                 for (LootStack s : table.getRandomItems(table.context(data, world, params, 0L))) {
-                    if (!s.isEmpty()) actual.add(describe(s.item(), s.count(), s.encodedPatch()));
+                    if (!s.isEmpty()) actual.add(describe(s.item(), s.count(), s.tag()));
                 }
                 cases++;
                 if (!expected.equals(actual)) failures.add(p[0] + " " + p[1] + " #" + p[2] + "\n  바닐라 " + expected + "\n  Furnace " + actual);

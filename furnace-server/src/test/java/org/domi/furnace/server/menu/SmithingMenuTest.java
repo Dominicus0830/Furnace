@@ -55,14 +55,15 @@ class SmithingMenuTest {
     }
 
     @Test
-    void armorTrimAddsTrimComponentAndRejectsSameTrim() {
+    void armorTrimAddsTrimTagAndRejectsSameTrim() {
         menu.getSlot(0).set(it("coast_armor_trim_smithing_template", 1));
         menu.getSlot(1).set(it("iron_chestplate", 1));
         menu.getSlot(2).set(it("amethyst_shard", 1));
         ItemStack out = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
         assertEquals("minecraft:iron_chestplate", ItemTools.itemName(out));
-        Object trim = ItemTools.component(out, "minecraft:trim");
-        assertEquals(Map.of("material", "minecraft:amethyst", "pattern", "minecraft:coast"), trim);
+        var trim = out.tag().nbt().getCompound("Trim");
+        assertEquals("minecraft:amethyst", trim.getString("material"));
+        assertEquals("minecraft:coast", trim.getString("pattern"));
         // 같은 장식이 이미 있으면 결과 없음
         menu.getSlot(1).set(out);
         assertTrue(menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty());

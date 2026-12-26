@@ -59,7 +59,7 @@ class VillagerTradesTest {
             m.costB().ifPresent(b -> sb.append('+').append(b.item()).append('x').append(b.count()));
             sb.append("->").append(ItemTools.itemName(m.result())).append('x').append(m.result().count())
                     .append(' ').append(m.maxUses()).append('/').append(m.xp()).append('/').append(m.priceMultiplier())
-                    .append(ItemTools.component(m.result(), "minecraft:dyed_color")).append(';');
+                    .append(org.domi.furnace.server.item.TagItems.at(m.result(), "display.color")).append(';');
         }
         return sb.toString();
     }
@@ -162,7 +162,7 @@ class VillagerTradesTest {
         var offer = tunic.getOffer(ctx, rec);
         assertEquals("minecraft:emerald", offer.baseCostA().item());
         assertTrue(rec.calls.get(0).equals("i16") && rec.calls.contains("f"), rec.calls.toString());
-        assertNotNull(ItemTools.component(offer.result(), "minecraft:dyed_color"));
+        assertNotNull(org.domi.furnace.server.item.TagItems.at(offer.result(), "display.color"));
     }
 
     @Test
@@ -291,7 +291,7 @@ class VillagerTradesTest {
             MerchantOffer a = rod.getOffer(ctx, new LegacyRandomSource(seed));
             MerchantOffer b = rod.getOffer(ctx, new LegacyRandomSource(seed));
             assertEquals(sig(one(a)), sig(one(b)));
-            assertEquals(ItemTools.component(a.result(), "minecraft:enchantments"), ItemTools.component(b.result(), "minecraft:enchantments"));
+            assertEquals(a.result(), b.result());
             assertTrue(a.baseCostA().count() >= 3 + 5 && a.baseCostA().count() <= 3 + 19);
             var lv = EnchantTools.levels(a.result(), EnchantTools.ENCHANTMENTS);
             for (String id : lv.keySet()) assertTrue(data.registries().enchantment(id).supports("minecraft:fishing_rod", data.registries()), id);

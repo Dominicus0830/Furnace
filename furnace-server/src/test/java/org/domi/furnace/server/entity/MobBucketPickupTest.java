@@ -37,8 +37,7 @@ class MobBucketPickupTest {
     }
 
     private static NbtCompound tagOf(ItemStack bucket) {
-        assertInstanceOf(NbtCompound.class, ItemTools.component(bucket, "minecraft:bucket_entity_data"));
-        return (NbtCompound) ItemTools.component(bucket, "minecraft:bucket_entity_data");
+        return bucket.tag().nbt();
     }
 
     private static boolean pick(Player p, Mob mob) {
@@ -85,8 +84,8 @@ class MobBucketPickupTest {
         NbtCompound tag = tagOf(out);
         for (String k : new String[] {"NoAI", "Silent", "NoGravity", "Glowing", "Invulnerable"}) assertTrue(tag.getBoolean(k), k);
         assertEquals(2.0F, tag.getFloat("Health"), 0.0F);
-        assertInstanceOf(String.class, ItemTools.component(out, "minecraft:custom_name"));
-        assertTrue(((String) ItemTools.component(out, "minecraft:custom_name")).contains("Bob"));
+        assertInstanceOf(String.class, ItemTools.customName(out));
+        assertTrue(((String) ItemTools.customName(out)).contains("Bob"));
     }
 
     @Test

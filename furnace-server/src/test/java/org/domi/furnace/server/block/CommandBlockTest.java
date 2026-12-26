@@ -192,7 +192,7 @@ class CommandBlockTest {
             NbtCompound tag = new NbtCompound();
             tag.putString("Command", "r");
             tag.putBoolean("auto", true);
-            be.loadWithComponentsInLevel(l, tag);
+            be.loadInLevel(l, tag);
             assertTrue(be.isAutomatic());
             assertEquals(!block.startsWith("chain"), l.hasScheduledTick(P, B.id(block)), block);
         }
@@ -201,7 +201,7 @@ class CommandBlockTest {
         NbtCompound tag = new NbtCompound();
         tag.putBoolean("auto", true);
         tag.putBoolean("powered", true);
-        be.loadWithComponentsInLevel(l, tag);
+        be.loadInLevel(l, tag);
         assertFalse(l.hasScheduledTick(P, B.id("repeating_command_block")), "이미 신호가 있던 블록은 새로 예약하지 않는다");
     }
 

@@ -2,6 +2,7 @@
 // 구독자가 없으면 예전 동작 그대로인지도 같이 본다.
 package org.domi.furnace.server.plugin;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -408,7 +409,7 @@ class PluginApiFormEventsTest {
             var l = r.level();
             l.setBlock(p, B.defaultState("minecraft:brewing_stand"), 3);
             var be = (BrewingStandBlockEntity) l.getBlockEntity(p);
-            be.items[0] = org.domi.furnace.server.item.ItemTools.with(B.stack("minecraft:potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:water"));
+            be.items[0] = PotionItems.withPotion(B.stack("minecraft:potion", 1), "minecraft:water");
             be.items[3] = B.stack("minecraft:nether_wart", 2);
             be.items[4] = B.stack("minecraft:blaze_powder", 3);
             for (int i = 0; i < 5; i++) be.tick(l);
@@ -437,7 +438,7 @@ class PluginApiFormEventsTest {
             var l = r.level();
             l.setBlock(p, B.defaultState("minecraft:brewing_stand"), 3);
             var be = (BrewingStandBlockEntity) l.getBlockEntity(p);
-            be.items[0] = org.domi.furnace.server.item.ItemTools.with(B.stack("minecraft:potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:water"));
+            be.items[0] = PotionItems.withPotion(B.stack("minecraft:potion", 1), "minecraft:water");
             be.items[3] = B.stack("minecraft:nether_wart", 2);
             be.items[4] = B.stack("minecraft:blaze_powder", 3);
             be.tick(l);
@@ -469,12 +470,12 @@ class PluginApiFormEventsTest {
             var l = r.level();
             l.setBlock(p, B.defaultState("minecraft:brewing_stand"), 3);
             var be = (BrewingStandBlockEntity) l.getBlockEntity(p);
-            be.items[0] = org.domi.furnace.server.item.ItemTools.with(B.stack("minecraft:potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:water"));
+            be.items[0] = PotionItems.withPotion(B.stack("minecraft:potion", 1), "minecraft:water");
             be.items[3] = B.stack("minecraft:nether_wart", 2);
             be.items[4] = B.stack("minecraft:blaze_powder", 3);
             for (int i = 0; i < 401; i++) be.tick(l);
             String bottle = org.domi.furnace.server.item.ItemTools.itemName(be.items[0]) + ":"
-                    + ((java.util.Map<?, ?>) org.domi.furnace.server.item.ItemTools.component(be.items[0], "minecraft:potion_contents")).get("potion");
+                    + be.items[0].tag().nbt().getString("Potion");
             return new Object[] {bottle, be.items[3].count(), be.items[4].count(), be.fuel};
         });
         assertEquals("minecraft:potion:minecraft:water", res[0], "BrewEvent 취소면 병이 그대로");
@@ -500,7 +501,7 @@ class PluginApiFormEventsTest {
             var l = r.level();
             l.setBlock(p, B.defaultState("minecraft:brewing_stand"), 3);
             var be = (BrewingStandBlockEntity) l.getBlockEntity(p);
-            var water = org.domi.furnace.server.item.ItemTools.with(B.stack("minecraft:potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:water"));
+            var water = PotionItems.withPotion(B.stack("minecraft:potion", 1), "minecraft:water");
             be.items[0] = water;
             be.items[1] = water;
             be.items[3] = B.stack("minecraft:nether_wart", 2);

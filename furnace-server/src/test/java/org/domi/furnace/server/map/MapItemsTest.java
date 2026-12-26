@@ -50,9 +50,9 @@ class MapItemsTest {
         ItemStack base = MapItems.create(MapData.OVERWORLD, 0, 0, (byte) 1, true, false);   // 배율 1: 256 칸, 중심 (128-64=64 → 64,64)
         MapData orig = MapStore.of(base);
         assertEquals(64, orig.centerX());
-        ItemStack marked = ItemTools.with(base, MapItems.POST_PROCESSING, "scale");
+        ItemStack marked = base.edit(t -> t.putInt(MapItems.SCALE_DIRECTION, 1));
         ItemStack out = MapItems.postProcess(marked);
-        assertNull(ItemTools.component(out, MapItems.POST_PROCESSING), "처리 표시는 떼어진다");
+        assertFalse(out.tag().nbt().contains(MapItems.SCALE_DIRECTION), "처리 표시는 떼어진다");
         assertNotEquals(MapItems.mapId(base), MapItems.mapId(out));
         MapData scaled = MapStore.of(out);
         assertEquals(2, scaled.scale());
@@ -70,7 +70,7 @@ class MapItemsTest {
         MapData orig = MapStore.of(base);
         orig.setColor(9, 9, (byte) 77);
         orig.addDecoration(MapDecorationType.TARGET_X, null, "x", 3, 3, 0, null);
-        ItemStack out = MapItems.postProcess(ItemTools.with(base, MapItems.POST_PROCESSING, "lock"));
+        ItemStack out = MapItems.postProcess(base.edit(t -> t.putBoolean(MapItems.LOCK, true)));
         assertNotEquals(MapItems.mapId(base), MapItems.mapId(out));
         MapData locked = MapStore.of(out);
         assertTrue(locked.locked());
@@ -82,7 +82,7 @@ class MapItemsTest {
     @Test
     void scaledMapCannotExceedFour() {
         MapData d = MapData.createFresh(0, 0, (byte) 4, true, false, MapData.OVERWORLD);
-        assertEquals(4, d.scaled().scale());
+        assertEquals(4, d.scaled(1).scale());
     }
 
     @Test

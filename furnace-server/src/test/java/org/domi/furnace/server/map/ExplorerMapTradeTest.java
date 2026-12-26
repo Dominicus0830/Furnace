@@ -67,14 +67,10 @@ class ExplorerMapTradeTest {
         assertEquals(5, offer.xp());
         ItemStack map = offer.result();
         assertTrue(MapItems.isFilledMap(map));
-        assertEquals("{\"translate\":\"filled_map.monument\"}", ItemTools.component(map, "minecraft:item_name"));
-        assertEquals(3830373, ItemTools.component(map, "minecraft:map_color"));
+        assertEquals("{\"translate\":\"filled_map.monument\"}", ItemTools.customName(map));
+        assertEquals(3830373, map.tag().nbt().getCompound("display").getInt("MapColor"));
         // 목표 표식 "+" — 위치는 구조물 좌표, 회전 180
-        Map<?, ?> decos = (Map<?, ?>) ItemTools.component(map, MapItems.DECORATIONS);
-        Map<?, ?> target = (Map<?, ?>) decos.get("+");
-        assertEquals("minecraft:monument", target.get("type"));
-        assertEquals(1000.0, ((Number) target.get("x")).doubleValue());
-        assertEquals(2000.0, ((Number) target.get("z")).doubleValue());
+        assertEquals("[{type: 9b, id: \"+\", x: 1000.0d, z: 2000.0d, rot: 180.0d}]", org.domi.furnace.server.item.TagItems.at(map, "Decorations"));
         // 지도 데이터: 배율 2, 구조물을 담는 512 칸 격자(중심 (1216, 2240)), 위치·무제한 추적
         MapData data = MapStore.of(map);
         assertEquals(2, data.scale());
@@ -98,19 +94,14 @@ class ExplorerMapTradeTest {
     }
 
     @Test
-    void mansionAndTrialChamberTradesAndMissingStructure() {
+    void mansionTradeAndMissingStructure() {
         FakeBackend backend = new FakeBackend();
         var ctx = new TradeContext("plains", null, 0, 64, 0, backend);
         MerchantOffer mansion = VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(ctx, new LegacyRandomSource(1));
         assertEquals("minecraft:on_woodland_explorer_maps", backend.lastTag);
         assertEquals(14, mansion.baseCostA().count());
         assertEquals(10, mansion.xp());
-        Map<?, ?> t = (Map<?, ?>) ((Map<?, ?>) ItemTools.component(mansion.result(), MapItems.DECORATIONS)).get("+");
-        assertEquals("minecraft:mansion", t.get("type"));
-        MerchantOffer trial = VillagerTrades.TRADES.get("cartographer")[2][2].getOffer(ctx, new LegacyRandomSource(1));
-        assertEquals("minecraft:on_trial_chambers_maps", backend.lastTag);
-        assertEquals(12, trial.baseCostA().count());
-        assertEquals(12741452, ItemTools.component(trial.result(), "minecraft:map_color"));
+        assertEquals(MapDecorationType.MANSION, MapItems.markers(mansion.result()).get("+").type());
         // 구조물을 못 찾으면 거래가 없다
         backend.found = false;
         assertNull(VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(ctx, new LegacyRandomSource(1)));

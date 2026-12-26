@@ -164,7 +164,7 @@ class AdvancementTriggerWiringTest {
         return p.criterion("c") != null && p.criterion("c").isDone();
     }
 
-    static LootStack stack(String item) { return LootStack.of(item, 1, new LinkedHashMap<>()); }
+    static LootStack stack(String item) { return new LootStack(item, 1); }
 
     // ------------------------------------------------------------------ 파싱
 

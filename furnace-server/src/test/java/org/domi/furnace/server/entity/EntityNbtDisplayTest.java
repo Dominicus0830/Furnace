@@ -437,7 +437,7 @@ class EntityNbtDisplayTest {
         boolean found = false;
         for (Entity e : level.entities().all()) {
             if (e instanceof ItemEntity ie && org.domi.furnace.server.item.ItemTools.itemName(ie.getItem()).equals("minecraft:armor_stand")) {
-                found = org.domi.furnace.server.item.ItemTools.component(ie.getItem(), "minecraft:custom_name") instanceof String s && s.contains("Bob");
+                found = org.domi.furnace.server.item.ItemTools.customName(ie.getItem()) instanceof String s && s.contains("Bob");
             }
         }
         assertTrue(found, "거치대 아이템에 커스텀 이름");

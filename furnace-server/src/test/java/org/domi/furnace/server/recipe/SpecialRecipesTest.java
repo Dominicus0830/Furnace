@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
@@ -137,7 +138,7 @@ class SpecialRecipesTest {
 
     @Test
     void shulkerColoring_keepsComponents() {
-        ItemStack box = ItemTools.with(item("shulker_box"), "minecraft:custom_name", "\"My Box\"");
+        ItemStack box = ItemTools.withCustomName(item("shulker_box"), "\"My Box\"");
         ItemStack out = craft(row(box, item("lime_dye")));
         assertEquals("minecraft:lime_shulker_box", name(out));
         assertEquals(box.patch().entries().get("minecraft:custom_name"), out.patch().entries().get("minecraft:custom_name"));
@@ -157,7 +158,7 @@ class SpecialRecipesTest {
 
     @Test
     void tippedArrow_eightAroundLingeringPotion() {
-        ItemStack potion = ItemTools.with(item("lingering_potion"), "minecraft:potion_contents", Map.of("potion", "minecraft:swiftness"));
+        ItemStack potion = PotionItems.withPotion(item("lingering_potion"), "minecraft:swiftness");
         ItemStack a = item("arrow");
         ItemStack out = craft(grid(3, 3, a, a, a, a, potion, a, a, a, a));
         assertEquals("minecraft:tipped_arrow", name(out));
@@ -185,13 +186,13 @@ class SpecialRecipesTest {
 
     @Test
     void smithingTransform_resultComponentsOverrideBaseComponents() {
-        var patch = ItemTools.with(ItemTools.with(item("netherite_sword"), "minecraft:repair_cost", 7), "minecraft:max_stack_size", 1).patch();
+        var patch = ItemTools.with(ItemTools.withRepairCost(item("netherite_sword"), 7), "minecraft:max_stack_size", 1).patch();
         var recipe = new Recipe.SmithingTransform(null, null, null,
                 new Recipe.Result(org.domi.furnace.server.data.ResourceId.parse("minecraft:netherite_sword"), 1, patch));
-        ItemStack base = ItemTools.with(ItemTools.with(item("diamond_sword"), "minecraft:damage", 5), "minecraft:repair_cost", 3);
+        ItemStack base = ItemTools.withRepairCost(ItemTools.withDamage(item("diamond_sword"), 5), 3);
         ItemStack out = recipe.assemble(item("netherite_upgrade_smithing_template"), base, item("netherite_ingot"), rm.context(), null);
         assertEquals("minecraft:netherite_sword", name(out));
-        assertEquals(7, ItemTools.component(out, "minecraft:repair_cost"), "결과의 패치가 밑감 것을 덮는다");
+        assertEquals(7, ItemTools.repairCost(out), "결과의 패치가 밑감 것을 덮는다");
         assertEquals(5, ItemTools.component(out, "minecraft:damage"), "나머지 밑감 컴포넌트는 남는다");
     }
 }

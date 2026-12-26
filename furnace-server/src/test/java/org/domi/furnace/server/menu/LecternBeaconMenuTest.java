@@ -35,8 +35,7 @@ class LecternBeaconMenuTest {
     static ItemStack it(String n, int c) { return TestRecipes.item(n, c); }
 
     static ItemStack book3() {
-        return ItemTools.with(it("writable_book", 1), "minecraft:writable_book_content",
-                Map.of("pages", List.of(Map.of("raw", "a"), Map.of("raw", "b"), Map.of("raw", "c"))));
+        return org.domi.furnace.server.item.TagItems.with(it("writable_book", 1), "{pages:['a','b','c']}");
     }
 
     @Test

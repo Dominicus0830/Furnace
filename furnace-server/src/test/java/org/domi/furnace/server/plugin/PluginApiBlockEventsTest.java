@@ -440,8 +440,8 @@ class PluginApiBlockEventsTest {
             hopperRef.set(hopper);
             chestRef.set(chest);
             hopper.items[0] = B.stack("minecraft:stick", 2);
-            chest.items[0] = new org.domi.furnace.server.entity.ItemStack(reg.idOf("minecraft:diamond_sword"), 1, org.domi.furnace.server.item.ComponentPatch.of(
-                    java.util.Map.of("minecraft:enchantments", java.util.Map.of("sharpness", 5), "minecraft:custom_name", "\"검\"", "minecraft:damage", 3)));
+            chest.items[0] = new org.domi.furnace.server.entity.ItemStack(reg.idOf("minecraft:diamond_sword"), 1, org.domi.furnace.server.item.TagItems.tag(
+                    "{Damage:3,Enchantments:[{id:'minecraft:sharpness',lvl:5s}],display:{Name:'\"검\"'}}"));
             chest.items[5] = B.stack("minecraft:stone", 7);
             hopper.tick(l);
             return null;
@@ -458,7 +458,7 @@ class PluginApiBlockEventsTest {
         assertEquals(expected.get(0)[1], e.destination());
         assertEquals("minecraft:air", e.destination().get(1).type(), "이벤트 시점에 상자 칸 1 은 비어 있었다");
         assertEquals("minecraft:diamond_sword", e.destination().get(0).type());
-        assertTrue(e.destination().get(0).components().get("minecraft:enchantments").contains("sharpness"), e.destination().get(0).toString());
+        assertTrue(e.destination().get(0).tag().snbt().contains("sharpness"), e.destination().get(0).toString());
     }
 
     @Test

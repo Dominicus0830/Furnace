@@ -627,8 +627,8 @@ class PluginApiStage3Test {
         Object[] out = at(r -> {
             r.adopt(p);
             p.currentLevel = r.level();
-            var pick = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:diamond_pickaxe"), 1, org.domi.furnace.server.item.ComponentPatch.of(
-                    java.util.Map.of("minecraft:enchantments", java.util.Map.of("levels", java.util.Map.of("minecraft:mending", 1)), "minecraft:damage", 100)));
+            var pick = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:diamond_pickaxe"), 1, org.domi.furnace.server.item.TagItems.tag(
+                    "{Damage:100,Enchantments:[{id:'minecraft:mending',lvl:1s}]}"));
             int ws = p.inventory().heldWindowSlot();
             p.inventory().set(ws, pick);
             int[] rest = new int[3];

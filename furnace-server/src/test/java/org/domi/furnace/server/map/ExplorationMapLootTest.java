@@ -97,11 +97,10 @@ class ExplorationMapLootTest {
             chest.lootTable = "minecraft:chests/shipwreck_map";
             chest.lootSeed = 1L;   // 바닐라 정답지(chests-1.21.1.txt)에서 23번 칸이 지도인 시드
             core.unpackLoot(w, chest, null);
-            Map<?, ?> deco = (Map<?, ?>) ItemTools.component(chest.items[23], "minecraft:map_decorations");
-            Map<?, ?> plus = (Map<?, ?>) deco.get("+");
+            var plus = MapItems.markers(chest.items[23]).get("+");
             int[] want = w == extra ? extraPos : mainPos;
-            assertEquals((double) want[0], ((Number) plus.get("x")).doubleValue(), "x " + w);
-            assertEquals((double) want[1], ((Number) plus.get("z")).doubleValue(), "z " + w);
+            assertEquals((double) want[0], plus.x(), "x " + w);
+            assertEquals((double) want[1], plus.z(), "z " + w);
         }
     }
 

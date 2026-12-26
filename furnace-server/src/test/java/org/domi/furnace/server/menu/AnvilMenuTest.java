@@ -59,9 +59,9 @@ class AnvilMenuTest {
     void renameCostsOneLevelAndSetsCustomName() {
         menu.getSlot(0).set(it("iron_sword", 1));
         menu.setItemName("Foo");
-        assertEquals("\"Foo\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("\"Foo\"", ItemTools.customName(result()));
         assertEquals(1, menu.cost());
-        assertEquals(0, ItemTools.component(result(), "minecraft:repair_cost") instanceof Number n ? n.intValue() - 0 : -1, "이름만 바꾸면 수리 비용은 오르지 않는다");
+        assertEquals(0, ItemTools.repairCost(result()) instanceof Number n ? n.intValue() - 0 : -1, "이름만 바꾸면 수리 비용은 오르지 않는다");
         menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
         assertEquals("minecraft:iron_sword", ItemTools.itemName(menu.getCarried()));
         assertEquals(4, player.level);
@@ -82,7 +82,7 @@ class AnvilMenuTest {
         menu.setItemName("Stone");
         assertTrue(result().isEmpty());
         menu.setItemName("Stone2");
-        assertEquals("\"Stone2\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("\"Stone2\"", ItemTools.customName(result()));
     }
 
     @Test
@@ -91,7 +91,7 @@ class AnvilMenuTest {
         menu.getSlot(1).set(it("iron_ingot", 3));
         assertEquals(0, ItemTools.damage(result()), "62 + 38 로 두 번에 다 고친다");
         assertEquals(2, menu.cost());
-        assertEquals(1, ItemTools.component(result(), "minecraft:repair_cost"));
+        assertEquals(1, ItemTools.repairCost(result()));
         menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
         assertEquals(1, menu.getSlot(1).getItem().count(), "철괴는 쓴 만큼(2개)만 줄어든다");
     }
@@ -102,7 +102,7 @@ class AnvilMenuTest {
         menu.getSlot(1).set(EnchantTools.update(it("enchanted_book", 1), m -> m.put("minecraft:sharpness", 2)));
         assertEquals(Map.of("minecraft:sharpness", 2), EnchantTools.levels(result(), EnchantTools.ENCHANTMENTS));
         assertEquals(2, menu.cost(), "max(1, 1/2) * 레벨 2");
-        assertEquals(1, ItemTools.component(result(), "minecraft:repair_cost"));
+        assertEquals(1, ItemTools.repairCost(result()));
     }
 
     @Test
@@ -120,7 +120,7 @@ class AnvilMenuTest {
         menu.getSlot(0).set(EnchantTools.update(it("iron_sword", 1), m -> m.put("minecraft:unbreaking", 3)));
         menu.getSlot(1).set(EnchantTools.update(it("enchanted_book", 1), m -> m.put("minecraft:unbreaking", 3)));
         // 3 + 3 → 레벨 3(상한), 비용 max(1, 2/2)*3 = 3 → 싸다. 비싸게: 큰 수리 비용
-        ItemStack worn = ItemTools.with(menu.getSlot(0).getItem(), "minecraft:repair_cost", 63);
+        ItemStack worn = ItemTools.withRepairCost(menu.getSlot(0).getItem(), 63);
         menu.getSlot(0).set(worn);
         assertTrue(result().isEmpty());
         player.creative = true;
@@ -132,7 +132,7 @@ class AnvilMenuTest {
     void maximumRepairCostMovesTheTooExpensiveLimit() {
         menu.getSlot(0).set(EnchantTools.update(it("iron_sword", 1), m -> m.put("minecraft:unbreaking", 3)));
         menu.getSlot(1).set(EnchantTools.update(it("enchanted_book", 1), m -> m.put("minecraft:unbreaking", 3)));
-        ItemStack worn = ItemTools.with(menu.getSlot(0).getItem(), "minecraft:repair_cost", 63);
+        ItemStack worn = ItemTools.withRepairCost(menu.getSlot(0).getItem(), 63);
         assertEquals(40, menu.maximumRepairCost());
         menu.setMaximumRepairCost(Integer.MAX_VALUE);
         menu.getSlot(0).set(worn);
@@ -145,7 +145,7 @@ class AnvilMenuTest {
 
     @Test
     void renameOnlyIsCappedBelowTheMaximum() {
-        menu.getSlot(0).set(ItemTools.with(it("iron_sword", 1), "minecraft:repair_cost", 0));
+        menu.getSlot(0).set(ItemTools.withRepairCost(it("iron_sword", 1), 0));
         menu.setMaximumRepairCost(1);
         menu.setItemName("Foo");
         assertEquals(0, menu.cost(), "이름만 바꾸면 비용이 한계 - 1 로 눌린다");
@@ -165,6 +165,6 @@ class AnvilMenuTest {
         menu.getSlot(0).set(it("iron_sword", 1));
         assertFalse(menu.setItemName("x".repeat(51)));
         assertTrue(menu.setItemName("§aBar"));
-        assertEquals("\"aBar\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("\"aBar\"", ItemTools.customName(result()));
     }
 }

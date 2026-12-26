@@ -1,6 +1,7 @@
 // ConnectionHandler 입력 검증: 비정상 이동은 거르고 한 번만 보정, 임의 좌표 블록 요청은 청크를 생성하지 않고, 임의 스폰 좌표에서도 정상 이동은 수락
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
@@ -914,7 +915,7 @@ class ConnectionInputTest {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 13); Types.writeVarInt(b, 7);   // custom_model_data = 7
         }));
         if (ch.isActive()) settle();
-        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)), slotsOf()[36].patch());
+        assertEquals(TagItems.tag("{CustomModelData:7}"), slotsOf()[36].tag());
         ch.writeInbound(frame(0x0E, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개
@@ -929,8 +930,7 @@ class ConnectionInputTest {
     @Test
     void itemValidation_longCustomName_kicksOnlyWhenEnabled() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        var named = new ItemStack(1, 1, org.domi.furnace.server.item.ComponentPatch.of(
-                java.util.Map.of("minecraft:custom_name", "\"" + "x".repeat(40) + "\"")));
+        var named = org.domi.furnace.server.item.ItemTools.withCustomName(new ItemStack(1, 1), "\"" + "x".repeat(40) + "\"");
         Consumer<ByteBuf> body = b -> { b.writeShort(36); org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, named); };
         ch.writeInbound(frame(0x32, body));
         if (ch.isActive()) settle();

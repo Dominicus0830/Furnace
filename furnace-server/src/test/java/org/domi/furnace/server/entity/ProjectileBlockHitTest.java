@@ -47,10 +47,10 @@ class ProjectileBlockHitTest {
             };
         }
 
-        /** 장식 단지 전리품: 바닐라 표를 block_entity 컴포넌트로 평가한다(ServerCore.blockDrops 와 같은 매개변수). */
+        /** 장식 단지 전리품: 바닐라 표를 block_entity 태그로 평가한다(ServerCore.blockDrops 와 같은 매개변수). */
         @Override
         public List<ItemStack> lootDrops(String lootTable, int state, org.domi.furnace.server.block.Pos pos, BlockActor entity, ItemStack tool,
-                                         Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                         Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
             try {
                 var loot = org.domi.furnace.server.loot.VanillaChestLootTest.vanillaLoot();
                 var net = new org.domi.furnace.server.loot.NetworkComponents(new org.domi.furnace.server.data.TagRegistries(

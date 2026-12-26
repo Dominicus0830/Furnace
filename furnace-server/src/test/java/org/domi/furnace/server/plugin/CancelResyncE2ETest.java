@@ -888,7 +888,7 @@ class CancelResyncE2ETest {
         assertNull(p.fishing, "취소하면 낚시찌가 연결되지 않는다");
         assertEquals(0, (int) at(r -> r.level().getEntities(null, new org.domi.furnace.server.entity.AABB(p.x() - 8, p.y() - 8, p.z() - 8, p.x() + 8, p.y() + 8, p.z() + 8),
                 e -> e instanceof org.domi.furnace.server.entity.FishingHook).size()), "낚시찌 엔티티가 생기지 않는다");
-        assertTrue(before.sameItemSameComponents(p.inventory().get(HOT0)), "낚싯대는 그대로");
+        assertTrue(before.sameItemSameTags(p.inventory().get(HOT0)), "낚싯대는 그대로");
         cancel[0] = false;   // 대조: 허용하면 던져진다
         useItem(0, 5);
         until(() -> p.fishing != null, "허용하면 낚시찌가 연결된다");
@@ -907,10 +907,10 @@ class CancelResyncE2ETest {
         edit.run();
         until(() -> !log.isEmpty(), "책 편집 이벤트");
         tick(3);
-        assertTrue(before.sameItemSameComponents(p.inventory().get(HOT0)), "취소하면 책 내용이 그대로");
+        assertTrue(before.sameItemSameTags(p.inventory().get(HOT0)), "취소하면 책 내용이 그대로");
         cancel[0] = false;   // 대조: 허용하면 저장된다
         edit.run();
-        until(() -> !before.sameItemSameComponents(p.inventory().get(HOT0)), "허용하면 책이 바뀐다");
+        until(() -> !before.sameItemSameTags(p.inventory().get(HOT0)), "허용하면 책이 바뀐다");
     }
 
     // ------------------------------------------------------------------ 버리기

@@ -1,6 +1,7 @@
 // 용기 블록 엔티티(통·셜커 상자·깔때기·발사기·공급기)의 바닐라 저장 꼴: Items[{Slot,id,count,components}], LootTable(있으면 아이템 대신), CustomName, TransferCooldown.
 package org.domi.furnace.server.world;
 
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,7 +16,6 @@ import org.domi.furnace.server.block.entity.HopperBlockEntity;
 import org.domi.furnace.server.block.entity.ShulkerBoxBlockEntity;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.registry.RegistrySet;
@@ -39,7 +39,7 @@ class ContainerBlockEntityTest {
     void barrelItemsRoundTripInVanillaFormat() {
         var barrel = new BarrelBlockEntity(new Pos(1, -60, 2), -1);
         barrel.items[0] = new ItemStack(id("stone"), 12);
-        barrel.items[26] = new ItemStack(id("diamond_sword"), 1, ComponentPatch.of(Map.of("minecraft:custom_model_data", 4)));
+        barrel.items[26] = new ItemStack(id("diamond_sword"), 1, TagItems.tag("{CustomModelData:4}"));
         NbtCompound tag = barrel.saveWithFullMetadata();
         assertEquals("minecraft:barrel", tag.getString("id"));
         assertEquals(2, tag.getList("Items").size());
