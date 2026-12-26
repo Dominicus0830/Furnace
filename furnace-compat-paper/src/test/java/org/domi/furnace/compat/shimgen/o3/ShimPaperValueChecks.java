@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.bukkit.Material;
@@ -74,24 +76,31 @@ final class ShimPaperValueChecks {
             for (int i = 0; i < 4; i++) armorPiece(m.getKey() + "_" + pieces[i].toUpperCase(java.util.Locale.ROOT), m.getValue()[i], m.getValue()[4], m.getValue()[5], slots[i], pieces[i], out);
         }
         armorPiece("TURTLE_HELMET", 2, 0, 0, "HEAD", "helmet", out);
-        armorPiece("WOLF_ARMOR", 11, 0, 0, "BODY", "body", out);
-        armorPiece("LEATHER_HORSE_ARMOR", 3, 0, 0, "BODY", "body", out);
-        armorPiece("IRON_HORSE_ARMOR", 5, 0, 0, "BODY", "body", out);
-        armorPiece("GOLDEN_HORSE_ARMOR", 7, 0, 0, "BODY", "body", out);
-        armorPiece("DIAMOND_HORSE_ARMOR", 11, 2, 0, "BODY", "body", out);
+        // 1.20.1 말 갑옷은 속성 수정자가 없고 HorseArmorItem.protection 만 든다(늑대 갑옷은 없다)
+        for (var horse : Map.of("LEATHER_HORSE_ARMOR", 3, "IRON_HORSE_ARMOR", 5, "GOLDEN_HORSE_ARMOR", 7, "DIAMOND_HORSE_ARMOR", 11).entrySet()) {
+            Object item = Items.class.getField(horse.getKey()).get(null);
+            Object protection = call(item, "getProtection");
+            if (!horse.getValue().equals(protection)) out.add(horse.getKey() + " protection: " + protection + " want " + horse.getValue());
+        }
     }
 
+    /** 1.20.1 ArmorItem.defaultModifiers: 이름 · 값 · ADDITION · 부위별 UUID, 그 칸에서만. */
     private static void armorPiece(String field, double armor, double toughness, double knockback, String slot, String piece, List<String> out) throws Exception {
         Object item = Items.class.getField(field).get(null);
-        List<String> want = new ArrayList<>(List.of("generic.armor " + armor, "generic.armor_toughness " + toughness));
-        if (knockback > 0) want.add("generic.knockback_resistance " + knockback);
-        want.replaceAll(s -> s + " ADD_VALUE " + slot + " armor." + piece);
+        String uuid = Map.of("boots", "845db27c-c624-495f-8c9f-6020a9a58b6b", "leggings", "d8499b04-0e66-4726-ab29-64469d734e0d",
+                "chestplate", "9f3d476d-c118-4544-8365-64846904b48e", "helmet", "2ad3f246-fee1-4e67-b886-69fd380bb150").get(piece);
+        List<String> want = new ArrayList<>(List.of("attribute.name.generic.armor Armor modifier " + armor,
+                "attribute.name.generic.armor_toughness Armor toughness " + toughness));
+        if (knockback > 0) want.add("attribute.name.generic.knockback_resistance Armor knockback resistance " + (double) (float) knockback);
+        want.replaceAll(s -> s + " ADDITION " + uuid);
         List<String> got = new ArrayList<>();
-        for (Object e : (List<?>) call(call(item, "getDefaultAttributeModifiers"), "modifiers")) {
-            Object modifier = call(e, "modifier");
-            Object key = ((java.util.Optional<?>) call(call(e, "attribute"), "unwrapKey")).orElseThrow();
-            got.add(call(call(key, "location"), "getPath") + " " + call(modifier, "amount") + " " + call(modifier, "operation") + " "
-                    + ((Enum<?>) call(e, "slot")).name() + " " + call(call(modifier, "id"), "getPath"));
+        for (EquipmentSlot s : EquipmentSlot.values()) {
+            for (var entry : ((Item) item).getDefaultAttributeModifiers(s).entries()) {
+                var modifier = entry.getValue();
+                got.add(entry.getKey().getDescriptionId() + " " + modifier.getName() + " " + modifier.getAmount() + " "
+                        + modifier.getOperation() + " " + modifier.getId());
+                if (!s.name().equals(slot)) out.add(field + " modifier in wrong slot " + s);
+            }
         }
         if (!got.equals(want)) out.add(field + " modifiers: " + got + " want " + want);
     }
@@ -142,7 +151,7 @@ final class ShimPaperValueChecks {
     private static void crossbow(ServerPlayer sp, List<String> out) throws Exception {
         var item = (net.minecraft.world.item.CrossbowItem) Items.CROSSBOW;
         var stack = new ItemStack(Items.CROSSBOW);
-        int duration = (int) on(item, "getUseDuration", stack, sp);
+        int duration = (int) on(item, "getUseDuration", stack);   // 1.20.1 은 아이템만 받는다
         if (duration != 28) out.add("crossbow use duration: " + duration);
         int[] used = {4, 5, 12, 13, 0};
         boolean[][] want = {{false, false}, {true, false}, {true, false}, {true, true}, {false, false}};
@@ -192,7 +201,7 @@ final class ShimPaperValueChecks {
         Object be = on(sp.level(), "getBlockEntity", pos);
         Object spreader = call(call(be, "getListener"), "getSculkSpreader");
         on(spreader, "addCursors", new BlockPos(1, 64, 2), 100);
-        String got = String.valueOf(on(be, "saveWithoutMetadata", call(sp.level(), "registryAccess")));
+        String got = String.valueOf(on(be, "saveWithoutMetadata"));   // 1.20.1 은 레지스트리를 받지 않는다
         if (!got.contains("cursors:[{charge:100,decay_delay:1,pos:[I;1,64,2],update_delay:0}]")) out.add("sculk save: " + got);
     }
 
