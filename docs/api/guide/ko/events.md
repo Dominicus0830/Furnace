@@ -103,7 +103,7 @@ public final class GriefLog extends FurnacePlugin implements Listener {
 | 2 | `AsyncPlayerPreLoginEvent` | 접속 전용 스레드 | 인증 후 DB 조회, 접속 거부 |
 | 3 | `PlayerLoginEvent` | 연결 스레드 | 밴·화이트리스트·인원 제한 검사 결과 변경 |
 | 4 | `PlayerAdmitEvent` | 전역 스레드 | Player 객체가 처음 생긴 시점. 권한을 보고 검사 결과 변경(만석일 때 들여보내기 등) |
-| 5 | `AsyncPlayerConfigureEvent` | 접속 전용 스레드 | 구성 단계에서 리소스 팩·쿠키 주고받기, 데이터 미리 읽기 |
+| 5 | `AsyncPlayerConfigureEvent` | 접속 전용 스레드 | 로그인 성공 직전. 데이터 미리 읽기, 접속 거부(30초 안에 끝내야 합니다) |
 | 6 | `PlayerCreateEvent` | 전역 스레드 | 저장 데이터를 읽고 월드에 들어가기 직전. 여기서 부여한 권한은 처음 전송되는 명령 목록부터 반영됩니다 |
 | 7 | `PlayerSpawnLocationEvent` | 전역 스레드 | 처음 나타날 위치·차원 변경 |
 | 8 | `PlayerJoinEvent` | 전역 스레드 | 입장 메시지 변경 |

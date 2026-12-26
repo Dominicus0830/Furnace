@@ -94,7 +94,7 @@ public final class NightClub extends FurnacePlugin {
 
 - `kick(reason)` 은 사유를 보여 주고 연결을 끊습니다. 원인을 정하려면 `kick(reason, cause)` 를 사용합니다.
 - `ping()`·`address()`·`locale()`·`clientBrand()`·`clientViewDistance()`·`firstPlayed()`·`lastLogin()`·`lastSeen()` 으로 연결 정보를 읽습니다.
-- `connection()` 은 접속 단계 이벤트에서 받은 것과 같은 `PlayerConnection` 입니다. 리소스 팩 보내기, 쿠키 저장·읽기, 다른 서버로 옮기기(transfer)를 할 수 있습니다.
+- `connection()` 은 접속 단계 이벤트에서 받은 것과 같은 `PlayerConnection` 입니다. 리소스 팩을 보내고 응답을 받을 수 있습니다. 쿠키와 다른 서버로 옮기기(transfer)는 1.20.1 프로토콜에 없어 `UnsupportedOperationException` 이 납니다.
 - `sendPluginMessage(channel, data)` 로 플러그인 채널에 메시지를 보냅니다.
 - `chat(message)` 는 그 플레이어가 친 것처럼 채팅을 보내고, `performCommand(command)` 는 그 플레이어로서 명령을 실행합니다. `chatInputHandler(line -> …)` 는 다음 채팅 한 줄을 플러그인이 받아 갑니다.
 
