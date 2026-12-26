@@ -36,27 +36,12 @@ final class CraftConversions {
             "org/bukkit/Material", "Material conversions go through CraftMagicNumbers (null for a material that is not a block/item)");
 
     /**
-     * Paper 1.21.1 에서 minecraftToBukkit 을 CraftRegistry 로 넘기지 않고 제 몸통으로 바꾸는 클래스(등록 안 된 NMS 값이 IllegalStateException 이
-     * 아니라 NoSuchElementException). 11-23 Paper 1.21.1 서버(userdev) 바이트코드 대조. 여기에 없는 클래스는 CraftRegistry 길.
+     * minecraftToBukkit 을 CraftRegistry 로 넘기지 않고 제 몸통으로 바꾸는 클래스(등록 안 된 NMS 값이 IllegalStateException 이 아니라
+     * NoSuchElementException). 1.20.1 에는 변환 가족이 CraftMusicInstrument 하나뿐이라 비어 있다.
      */
-    static final Set<String> DIRECT = Set.of(
-            "org/bukkit/craftbukkit/CraftArt", "org/bukkit/craftbukkit/CraftFluid", "org/bukkit/craftbukkit/CraftParticle",
-            "org/bukkit/craftbukkit/attribute/CraftAttribute", "org/bukkit/craftbukkit/entity/CraftEntityType", "org/bukkit/craftbukkit/potion/CraftPotionType");
-    /**
-     * bukkitToMinecraftHolder 를 제 몸통으로 쓰는 클래스의 예외 문구 꼬리("No Reference holder found for " + 값 뒤) — Paper 가 클래스마다 베껴 쓴 문구
-     * 그대로(오타·다른 종류 이름 포함). 같은 대조. 여기에 없는 클래스는 CraftRegistry 의 꼬리({@code CraftConvert.REGISTRY_HOLDER_TAIL}).
-     */
-    static final Map<String, String> HOLDER_TAIL = Map.of(
-            "org/bukkit/craftbukkit/CraftArt", tail("painting variant", true),
-            "org/bukkit/craftbukkit/CraftJukeboxSong", tail("trim pattern", false),
-            "org/bukkit/craftbukkit/CraftMusicInstrument", tail("instrument", false),
-            "org/bukkit/craftbukkit/attribute/CraftAttribute", tail("sound effect", true),
-            "org/bukkit/craftbukkit/block/banner/CraftPatternType", tail("banner pattern", false),
-            "org/bukkit/craftbukkit/damage/CraftDamageType", tail("damage type", true),
-            "org/bukkit/craftbukkit/entity/CraftWolf$CraftVariant", tail("wolf variant", true),
-            "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial", tail("trim material", false),
-            "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern", tail("trim pattern", false),
-            "org/bukkit/craftbukkit/potion/CraftPotionType", tail("sound effect", true));
+    static final Set<String> DIRECT = Set.of();
+    /** bukkitToMinecraftHolder 를 제 몸통으로 쓰는 클래스의 예외 문구 꼬리. 1.20.1 에는 Holder 를 주는 변환이 없어 비어 있다. */
+    static final Map<String, String> HOLDER_TAIL = Map.of();
     static final String REGISTRY_HOLDER_TAIL = tail("registry entry", true);
 
     private static String tail(String what, boolean spaced) {

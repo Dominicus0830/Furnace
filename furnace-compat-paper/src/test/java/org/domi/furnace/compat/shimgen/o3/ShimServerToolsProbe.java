@@ -13,7 +13,6 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.ChatDecorator;
@@ -105,7 +104,6 @@ public final class ShimServerToolsProbe {
         MinecraftServer mc = MinecraftServer.getServer();
         ChatDecorator d = (ChatDecorator) call(mc.getClass(), mc, "getChatDecorator");
         source = (net.minecraft.commands.CommandSourceStack) call(mc.getClass(), mc, "createCommandSourceStack");   // 명령에서 왔다는 표시일 뿐이다
-        check("one decorator", true, d == call(mc.getClass(), mc, "getChatDecorator"));
         check("untouched", "hi", decorate(d, player, "hi", false));
         var owner = (org.bukkit.plugin.Plugin) java.lang.reflect.Proxy.newProxyInstance(ShimServerToolsProbe.class.getClassLoader(), new Class<?>[] {org.bukkit.plugin.Plugin.class},
                 (self, m, a) -> m.getName().equals("isEnabled") ? (Object) true : m.getName().equals("getName") ? "Probe" : m.getName().equals("hashCode") ? (Object) 1 : null);
@@ -128,11 +126,10 @@ public final class ShimServerToolsProbe {
     private static net.minecraft.commands.CommandSourceStack source;
 
     private static String decorate(ChatDecorator d, ServerPlayer player, String text, boolean command) throws Exception {
-        // Paper 몸통(전체 껍데기)에만 있는 decorate 라 반사로 부른다
-        @SuppressWarnings("unchecked")
-        CompletableFuture<Component> f = (CompletableFuture<Component>) (command ? ShimBlockComponentsProbe.call(d, "decorate", player, source, Component.literal(text))
-                : ShimBlockComponentsProbe.call(d, "decorate", player, Component.literal(text)));
-        return f.get(10, TimeUnit.SECONDS).getString();
+        // Paper 몸통(전체 껍데기)에만 있는 decorate 라 반사로 부른다. 명령 쪽은 옛 색 글자인지까지 든 결과(Result)를 준다
+        Object done = ((CompletableFuture<?>) (command ? ShimBlockComponentsProbe.call(d, "decorate", player, source, Component.literal(text))
+                : ShimBlockComponentsProbe.call(d, "decorate", player, Component.literal(text)))).get(10, TimeUnit.SECONDS);
+        return ((Component) (command ? ShimBlockComponentsProbe.call(done, "component") : done)).getString();
     }
 
     // ---- 창이 기억하는 칸
@@ -186,12 +183,12 @@ public final class ShimServerToolsProbe {
 
     private static void tags() throws Exception {
         Path root = Files.createTempDirectory("furnace-tags");
-        write(root, "data/probe/tags/item/gems.json", "{\"values\":[\"minecraft:diamond\",\"minecraft:emerald\"]}");
-        write(root, "data/probe/tags/item/shiny.json", "{\"values\":[\"#probe:gems\",\"minecraft:gold_ingot\"]}");
+        write(root, "data/probe/tags/items/gems.json", "{\"values\":[\"minecraft:diamond\",\"minecraft:emerald\"]}");
+        write(root, "data/probe/tags/items/shiny.json", "{\"values\":[\"#probe:gems\",\"minecraft:gold_ingot\"]}");
         Function<ResourceLocation, Optional<String>> find = id -> Optional.of(id.toString());
         Class<?> type = Class.forName("net.minecraft.tags.TagLoader");
-        Object loader = type.getConstructor(Function.class, String.class).newInstance(find, "tags/item");
-        Map<?, ?> built = (Map<?, ?>) call(type, loader, "loadAndBuild", folderManager(root), null);
+        Object loader = type.getConstructor(Function.class, String.class).newInstance(find, "tags/items");
+        Map<?, ?> built = (Map<?, ?>) call(type, loader, "loadAndBuild", folderManager(root));
         Map<String, TreeSet<String>> seen = new TreeMap<>();
         built.forEach((k, v) -> { TreeSet<String> s = new TreeSet<>(); ((Collection<?>) v).forEach(x -> s.add(x.toString())); seen.put(k.toString(), s); });
         check("tags", "{probe:gems=[minecraft:diamond, minecraft:emerald], probe:shiny=[minecraft:diamond, minecraft:emerald, minecraft:gold_ingot]}", seen.toString());
@@ -226,10 +223,6 @@ public final class ShimServerToolsProbe {
 
     private static void connection(ServerPlayer player) throws Exception {
         Connection c = player.connection.connection;
-        List<Object> ran = new ArrayList<>();
-        Consumer<Object> action = ran::add;
-        call(Connection.class, c, "runOnceConnected", action);
-        check("runs now on a live connection", List.of(c), ran);
         check("nothing queued", true, call(Connection.class, c, "processQueue"));
         call(Connection.class, c, "clearPacketQueue");
     }
