@@ -110,7 +110,7 @@ public final class PlaceCommand {
                         .then(argument("pool", ResourceKeyArgument.key("minecraft:worldgen/template_pool",
                                         () -> worldgenIds(WorldgenPacks.Kind.TEMPLATE_POOL)))
                                 .then(argument("target", ResourceLocationArgument.id())
-                                        .then(argument("max_depth", Arguments.integer(1, 20))
+                                        .then(argument("max_depth", Arguments.integer(1, 7))
                                                 .executes(c -> placeJigsaw(c, null))
                                                 .then(argument("position", BlockPosArgument.blockPos()).executes(c -> placeJigsaw(c, "position")))))))
                 .then(literal("structure")

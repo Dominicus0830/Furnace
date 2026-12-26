@@ -293,9 +293,8 @@ public final class ScoreboardCommand {
         if (list.isEmpty()) {
             s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.list.empty"), false);
         } else {
-            List<Text> names = new ArrayList<>();
-            for (ScoreHolder h : list) names.add(h.feedbackDisplayName());
-            s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.list.success", list.size(), formatList(names)), false);
+            List<String> names = list.stream().map(ScoreHolder::scoreboardName).toList();
+            s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.list.success", list.size(), ComponentUtils.formatNames(names)), false);
         }
         return list.size();
     }
