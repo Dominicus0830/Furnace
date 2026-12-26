@@ -66,4 +66,22 @@ class ItemSerializationApiTest {
         assertThrows(IllegalArgumentException.class, () -> ItemStack.EMPTY.toNbt());
         assertThrows(IllegalArgumentException.class, () -> ItemStack.fromBytes(new byte[] {1, 2, 3}));
     }
+
+    /** 플러그인이 1.21.1 에서 저장한 아이템: 1.21.2 에서 없어진 컴포넌트가 새 꼴로 바뀌어 읽힌다. */
+    @Test
+    void itemsSavedBy1211AreUpgraded() {
+        NbtCompound tag = NbtCompound.parse("{id:\"minecraft:diamond_sword\",count:1,DataVersion:3955,components:{\"minecraft:fire_resistant\":{},"
+                + "\"minecraft:attribute_modifiers\":{modifiers:[{type:\"minecraft:generic.attack_damage\",id:\"minecraft:x\",amount:2.0d,operation:\"add_value\",slot:\"mainhand\"}]}}}");
+        String components = ItemStack.fromNbt(tag).toNbt().getCompound("components").toString();
+        assertTrue(components.contains("minecraft:damage_resistant"), components);
+        assertTrue(components.contains("minecraft:attack_damage") && !components.contains("generic."), components);
+    }
+
+    /** 플러그인이 1.21.3 에서 저장한 아이템: 숫자 하나이던 custom_model_data 가 1.21.4 꼴로 바뀌어 읽힌다. */
+    @Test
+    void itemsSavedBy1213KeepTheirCustomModelData() {
+        NbtCompound tag = NbtCompound.parse("{id:\"minecraft:stick\",count:1,DataVersion:4082,components:{\"minecraft:custom_model_data\":7}}");
+        NbtCompound expected = NbtCompound.parse("{\"minecraft:custom_model_data\":{floats:[7.0f]}}");
+        assertEquals(expected, ItemStack.fromNbt(tag).toNbt().getCompound("components"));
+    }
 }

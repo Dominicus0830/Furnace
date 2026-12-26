@@ -87,6 +87,28 @@ class TestPlayerPacketsTest {
         }
     }
 
+    /** 서버가 사유를 보내고 바로 닫을 때 클라이언트가 보낸 것이 안 읽힌 채면 TCP 가 받은 사유까지 버린다. 그래도 끊긴 까닭은 "disconnect" 다. */
+    @Test
+    void kickWhileTheClientIsStillSendingIsReportedAsDisconnect() throws Exception {
+        try (var server = FurnaceTestServer.builder().plugin(CounterPlugin.class).timeout(5_000).start()) {
+            for (int i = 0; i < 20; i++) {
+                TestPlayer p = server.join("Busy" + i);
+                Thread sender = new Thread(() -> {
+                    try {
+                        while (p.isConnected()) p.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, null);
+                    } catch (RuntimeException closed) {
+                        // 서버가 끊었다
+                    }
+                });
+                sender.start();
+                p.player().kick(Text.text("bye"));
+                server.tickUntil(() -> !p.isConnected(), "kicked");
+                sender.join();
+                assertEquals("disconnect", p.disconnectReason(), "round " + i);
+            }
+        }
+    }
+
     @Test
     void pluginPingDoesNotBreakBarrierAndDecodeFailuresAreCounted() {
         try (var server = FurnaceTestServer.builder().plugin(CounterPlugin.class).timeout(2_000).start()) {
