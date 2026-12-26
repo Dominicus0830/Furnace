@@ -9,6 +9,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.types.AbstractCandleBlock;
 import org.domi.furnace.server.block.types.CampfireBlock;
 import org.domi.furnace.server.effect.MobEffectInstance;
+import org.domi.furnace.server.effect.Potions;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.ThrownPotion")
 public class ThrownPotion extends ThrowableProjectile {
@@ -65,7 +66,8 @@ public class ThrownPotion extends ThrowableProjectile {
         else shown = applySplash(effects, hit);
         if (shown) {
             int color = Consuming.potionColor(stack);
-            boolean instant = !effects.isEmpty() && effects.get(0).effect().isInstantaneous();
+            boolean instant = org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_contents") instanceof java.util.Map<?, ?> pc
+                    && pc.get("potion") instanceof String id && Potions.effectsOf(id).stream().anyMatch(e -> e.effect().isInstantaneous());   // Potion.hasInstantEffects: 사용자 지정 효과는 보지 않는다
             level.levelEvent(null, instant ? 2007 : 2002, blockPosition(), color);
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);

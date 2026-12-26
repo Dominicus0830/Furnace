@@ -28,10 +28,10 @@ class PotionMobEventHooksTest {
 
     /** 레벨 이벤트 번호를 적고 pvp 를 끌 수 있는 레벨. */
     private static class Lvl extends EntityEventHooksTest.Lvl {
-        final List<Integer> shown = new ArrayList<>();
+        final List<Integer> shown = new ArrayList<>(), data = new ArrayList<>();
         boolean pvp = true;
 
-        @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { shown.add(type); }
+        @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { shown.add(type); this.data.add(data); }
 
         @Override public boolean pvp() { return pvp; }
     }
@@ -80,6 +80,27 @@ class PotionMobEventHooksTest {
         assertFalse(near.hasEffect(MobEffect.POISON));
         assertEquals(450, added.getEffect(MobEffect.POISON).duration(), "900틱의 절반");
         assertEquals(List.of(2002), level.shown);
+    }
+
+    /** ThrownPotion.splash 의 레벨 이벤트: 색은 PotionContents.getColor, 번호는 기본 물약에 즉시 효과가 있을 때만 2007. */
+    @Test
+    void splashShowsTheColourOfTheContents() {
+        record Case(Map<String, Object> contents, int type, int color) {}
+        Map<String, Object> hidden = Map.of("id", "minecraft:speed", "duration", 100, "show_particles", false), heal = Map.of("id", "minecraft:instant_health", "duration", 1);
+        for (var c : List.of(
+                new Case(Map.of("potion", "minecraft:poison"), 2002, 0xFF000000 | MobEffect.POISON.color()),
+                new Case(Map.of("potion", "minecraft:healing"), 2007, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()),
+                new Case(Map.of("potion", "minecraft:poison", "custom_color", 0x112233), 2002, 0x112233),
+                new Case(Map.of("custom_effects", List.of(hidden)), 2002, -13083194),
+                new Case(Map.of("custom_effects", List.of(heal)), 2002, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()))) {
+            var level = new Lvl();
+            var cow = put(level, new Cow(level, level.nextEntityId()), 0.5, 0.5);
+            var p = potion(level, "splash_potion", "water", 0.5, 0.5);
+            p.setItem(ItemTools.with(item("splash_potion"), "minecraft:potion_contents", c.contents()));
+            p.onHit(hit(cow));
+            assertEquals(List.of(c.type()), level.shown, c.toString());
+            assertEquals(List.of(c.color()), level.data, c.toString());
+        }
     }
 
     @Test

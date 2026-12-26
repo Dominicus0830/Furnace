@@ -121,7 +121,7 @@ class MobRemainderTest {
         int a = MobEffect.SPEED.color(), b = MobEffect.STRENGTH.color();
         int r = (2 * (a >> 16 & 255) + (b >> 16 & 255)) / 3, g = (2 * (a >> 8 & 255) + (b >> 8 & 255)) / 3, bl = (2 * (a & 255) + (b & 255)) / 3;
         int got = Creeper.effectsColor(java.util.List.of(new MobEffectInstance(MobEffect.SPEED, 100, 1), new MobEffectInstance(MobEffect.STRENGTH, 100, 0)));
-        assertEquals(r << 16 | g << 8 | bl, got);
+        assertEquals(0xFF000000 | r << 16 | g << 8 | bl, got);
         assertEquals(-13083194, Creeper.effectsColor(java.util.List.of(new MobEffectInstance(MobEffect.SPEED, 100, 0, false, false))), "보이는 효과가 없으면 기본색");
     }
 
