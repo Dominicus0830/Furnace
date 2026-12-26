@@ -103,7 +103,8 @@ public final class ItemContext {
     /** 숫자 id → 이름(범위 밖이면 null). */
     public static String name(String registry, int id) {
         List<ResourceId> l = names.computeIfAbsent(registry, k -> regs().names(k));
-        return id >= 0 && id < l.size() ? l.get(id).toString() : null;
+        int i = id - regs().firstId(registry);
+        return i >= 0 && i < l.size() ? l.get(i).toString() : null;
     }
 
     public static int size(String registry) { return names.computeIfAbsent(registry, k -> regs().names(k)).size(); }

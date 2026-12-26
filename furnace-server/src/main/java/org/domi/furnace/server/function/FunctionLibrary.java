@@ -1,4 +1,4 @@
-// 바닐라 ServerFunctionLibrary(alf) — data/<ns>/function/**.mcfunction 과 data/<ns>/tags/function/*.json.
+// 바닐라 ServerFunctionLibrary(alf) — data/<ns>/functions/**.mcfunction 과 data/<ns>/tags/functions/*.json.
 // 불변 스냅샷이다: /reload 는 새 라이브러리를 만들어 통째로 바꾸고, 실행 중인 컨텍스트는 옛 함수 객체를 쥔 채 끝난다.
 package org.domi.furnace.server.function;
 
@@ -25,7 +25,7 @@ public final class FunctionLibrary {
 
     private static final Logger log = LoggerFactory.getLogger("Furnace");
     public static final String REGISTRY = "minecraft:function";
-    private static final String DIR = "function";
+    private static final String DIR = "functions";
     private static final String EXT = ".mcfunction";
 
     public static final FunctionLibrary EMPTY = new FunctionLibrary(Map.of(), Map.of());

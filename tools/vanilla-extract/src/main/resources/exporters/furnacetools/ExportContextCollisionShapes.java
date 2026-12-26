@@ -150,8 +150,19 @@ public class ExportContextCollisionShapes {
                     .append(box.maxX).append(',').append(box.maxY).append(',').append(box.maxZ);
         }
         if (b.length() == 0) b.append('-');
-        String key = b + "\t" + shape.getCoords(Direction.Axis.Y).toString().replace(" ", "");
+        String key = b + "\t" + yCoords(shape).toString().replace(" ", "");
         Integer id = shapeIds.computeIfAbsent(key, k -> shapeIds.size());
         return block + "\t" + props + "\t" + ctx + "\t" + above + "\t" + id;
+    }
+
+    /** VoxelShape.getCoords 는 이 판에서 protected 다. */
+    static Object yCoords(net.minecraft.world.phys.shapes.VoxelShape shape) {
+        try {
+            var m = net.minecraft.world.phys.shapes.VoxelShape.class.getDeclaredMethod("getCoords", Direction.Axis.class);
+            m.setAccessible(true);
+            return m.invoke(shape, Direction.Axis.Y);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }
