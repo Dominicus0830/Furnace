@@ -74,7 +74,6 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Blaze;
-import net.minecraft.world.entity.monster.Bogged;
 import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Drowned;
@@ -428,6 +427,5 @@ public class MobGoalHelper {
       bukkitMap.put(Sniffer.class, org.bukkit.entity.Sniffer.class);
       bukkitMap.put(Breeze.class, org.bukkit.entity.Breeze.class);
       bukkitMap.put(Armadillo.class, org.bukkit.entity.Armadillo.class);
-      bukkitMap.put(Bogged.class, org.bukkit.entity.Bogged.class);
    }
 }

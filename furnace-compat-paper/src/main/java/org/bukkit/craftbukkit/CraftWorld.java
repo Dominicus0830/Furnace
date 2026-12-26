@@ -730,14 +730,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return awaitFor(handle.structureStarts(x, z), 60);
     }
 
-    private java.util.List<org.bukkit.generator.structure.GeneratedStructure> generatedStructures(int x, int z, java.util.function.Predicate<org.domi.furnace.api.world.StructureStartInfo> keep) {
-        java.util.List<org.bukkit.generator.structure.GeneratedStructure> out = new java.util.ArrayList<>();
-        for (var info : structureStartsAt(x, z)) {
-            if (keep.test(info)) out.add(new org.bukkit.craftbukkit.generator.structure.CraftGeneratedStructure(handle.dimension(), info));
-        }
-        return out;
-    }
-
     @Override
     public org.bukkit.boss.DragonBattle getEnderDragonBattle() {
         return handle.hasDragonFight() ? new org.bukkit.craftbukkit.boss.CraftDragonBattle(handle.dimension()) : null;

@@ -61,14 +61,6 @@ public final class CraftChunk implements Chunk {
     public int getZ() { return z; }
 
     @Override
-    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures() { return getWorld().getStructures(x, z); }
-
-    @Override
-    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(org.bukkit.generator.structure.Structure structure) {
-        return getWorld().getStructures(x, z, structure);
-    }
-
-    @Override
     public boolean addPluginChunkTicket(org.bukkit.plugin.Plugin plugin) { return getWorld().addPluginChunkTicket(getX(), getZ(), plugin); }
 
     @Override
