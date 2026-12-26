@@ -27,9 +27,9 @@ class HarnessCanaryTest {
 
     /** 예외 종류만 다르다(바닐라·shim 은 ResourceLocationException). */
     public static final class WrongException {
-        public static net.minecraft.resources.ResourceLocation of(String s, char separator) {
+        public static net.minecraft.resources.ResourceLocation of(String s, char c) {
             try {
-                return net.minecraft.resources.ResourceLocation.of(s, separator);
+                return net.minecraft.resources.ResourceLocation.of(s, c);
             } catch (net.minecraft.ResourceLocationException e) {
                 throw new IllegalArgumentException(e);
             }

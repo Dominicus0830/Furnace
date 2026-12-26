@@ -460,7 +460,7 @@ public class Cat extends TamableAnimal {
 
         private void giveMorningGift() {
             var random = cat.random();
-            var pos = cat.isPassenger() ? cat.vehicle().blockPosition() : cat.blockPosition();
+            var pos = cat.isLeashed() ? cat.getLeashHolder().blockPosition() : cat.blockPosition();   // 줄에 묶였으면 줄 쥔 쪽 둘레로
             cat.randomTeleport(pos.x() + random.nextInt(11) - 5, pos.y() + random.nextInt(5) - 2, pos.z() + random.nextInt(11) - 5, false);
             var at = cat.blockPosition();
             var level = cat.level();

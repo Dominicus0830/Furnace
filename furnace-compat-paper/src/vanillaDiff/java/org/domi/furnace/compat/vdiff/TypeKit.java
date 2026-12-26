@@ -122,7 +122,7 @@ public final class TypeKit {
         LOWERERS.put("java.util.UUID", new String[]{"toString()"});
         LOWERERS.put("org.joml.Quaternionf", new String[]{"x()", "y()", "z()", "w()"});
         LOWERERS.put("net.minecraft.nbt.TagType", new String[]{"getName()", "getPrettyName()", "isValue()"});
-        LOWERERS.put("net.minecraft.nbt.NbtAccounter", new String[]{"usage"});
+        LOWERERS.put("net.minecraft.nbt.NbtAccounter", new String[]{"getUsage()"});
         LOWERERS.put("com.mojang.brigadier.StringReader", new String[]{"getString()", "getCursor()"});
         LOWERERS.put("net.minecraft.resources.ResourceLocation", new String[]{"getNamespace()", "getPath()"});
     }

@@ -335,13 +335,13 @@ class PluginFoundationTest {
         assertEquals(PluginSettings.DEFAULT, d, "빈 설정 = 기본값");
         Properties pr = new Properties();
         pr.setProperty("plugins.compat.nms.strict", "true");
-        pr.setProperty("plugins.compat.nms.version-package", "Versioned");
+        pr.setProperty("plugins.compat.nms.version-package", "Plain");
         PluginSettings s = PluginSettings.from(pr, log);
         assertEquals("true", s.compatOption("plugins.compat.nms.strict"));
-        assertEquals("versioned", s.compatOption("plugins.compat.nms.version-package"));
+        assertEquals("plain", s.compatOption("plugins.compat.nms.version-package"));
         Properties same = new Properties();
         same.setProperty("plugins.compat.nms.strict", "false");
-        same.setProperty("plugins.compat.nms.version-package", "plain");
+        same.setProperty("plugins.compat.nms.version-package", "versioned");
         assertEquals(PluginSettings.DEFAULT, PluginSettings.from(same, log), "기본값과 같게 적은 것은 안 적은 것과 같다");
         Properties bad = new Properties();
         bad.setProperty("plugins.compat.nms.version-package", "spigot");

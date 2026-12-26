@@ -123,6 +123,25 @@ class BeeTest {
     }
 
     @Test
+    void storedBeeForgetsItsLeadAndOldHive() {
+        // IGNORED_BEE_TAGS: 끈이 남으면 나올 때 다시 묶여 떨어진 끈과 함께 둘이 된다
+        var level = new PatrolSpawnerTest.PatrolLevel(3);
+        NbtCompound d = new NbtCompound();
+        d.putString("id", "minecraft:bee");
+        for (String k : List.of("Leash", "HivePos")) {
+            NbtCompound p = new NbtCompound();
+            for (String axis : List.of("X", "Y", "Z")) p.putInt(axis, 5);
+            d.putCompound(k, p);
+        }
+        Bee bee = (Bee) new BeehiveBlockEntity.Occupant(d, 0, 600).createEntity(level, HIVE);
+        NbtCompound saved = bee.saveAsPassenger();
+        assertFalse(saved.contains("Leash"));
+        assertEquals(HIVE.x(), saved.getCompound("HivePos").getInt("X"));
+        NbtCompound stored = BeehiveBlockEntity.Occupant.of(bee).entityData();
+        assertFalse(stored.contains("HivePos"));
+    }
+
+    @Test
     void hiveSaveRoundTrips() {
         var level = new PatrolSpawnerTest.PatrolLevel(3);
         var be = placeHive(level, 0);

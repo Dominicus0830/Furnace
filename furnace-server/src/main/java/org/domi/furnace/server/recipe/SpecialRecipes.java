@@ -1,4 +1,4 @@
-// 특수 제작 레시피 14종의 매칭·결과·남는 아이템(바닐라 CustomRecipe 계열 + 장식 단지). 바닐라 1.21.1 디컴파일 원본(cyi·cyj·cyl·cys·cyt·cyu·cyv·cyx·czg·czk·czl·czx·czy)을 이식했다.
+// 특수 제작 레시피 14종의 매칭·결과·남는 아이템(바닐라 CustomRecipe 계열 + 장식 단지). 바닐라 1.20.1 의 matches·assemble·getRemainingItems 를 이식했다.
 // 지도 확장(crafting_special_mapextending)은 world/data/map_N.dat 에서 읽은 지도 데이터(MapStore)로 판정한다.
 package org.domi.furnace.server.recipe;
 
@@ -256,7 +256,7 @@ public final class SpecialRecipes {
                 copies++;
             }
         }
-        return !book.isEmpty() && copies > 0;
+        return !book.isEmpty() && book.tag().hasTag() && copies > 0;
     }
 
     private static ItemStack bookCloning(CraftingInput in) {
@@ -492,7 +492,7 @@ public final class SpecialRecipes {
             } else {
                 if (!is(s, "minecraft:shield")) return false;
                 if (!shield.isEmpty()) return false;
-                if (BannerPatterns.count(s) > 0) return false;
+                if (ItemTools.blockEntityTag(s) != null) return false;
                 shield = s;
             }
         }
@@ -608,7 +608,7 @@ public final class SpecialRecipes {
         NbtList sides = new NbtList(NbtIo.TAG_STRING);
         for (int i : new int[]{1, 3, 5, 7}) sides.add(name(in.getItem(i)));
         NbtCompound data = new NbtCompound();
-        if (!sides.items().equals(java.util.Collections.nCopies(4, "minecraft:brick"))) data.putList("sherds", sides);
+        data.putList("sherds", sides);   // 1.20.1 은 넷 다 벽돌이어도 남긴다
         return ItemTools.withBlockEntityTag(stack("minecraft:decorated_pot", 1), "minecraft:decorated_pot", data);
     }
 }

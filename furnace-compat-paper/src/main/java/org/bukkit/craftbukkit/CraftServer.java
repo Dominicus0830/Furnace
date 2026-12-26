@@ -1576,49 +1576,13 @@ public final class CraftServer implements Server {
         getPluginManager().callEvent(new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, view,
                 found.isPresent() && "minecraft:repair_item".equals(found.get().key())));
         org.bukkit.inventory.ItemStack result = org.domi.furnace.compat.paper.CompatItems.copyOf(inventory.readSlot(0));
-        consumeMatrix(craftingMatrix, found, player);
+        // 1.20.1: 넘긴 배열에 남는 아이템(물 양동이 → 양동이)만 적는다. 나머지 칸은 개수·레시피와 상관없이 null 이 된다
+        for (int i = 0; i < craftingMatrix.length; i++) {
+            org.bukkit.Material left = org.domi.furnace.compat.paper.CompatItems.copyOf(grid.get(i)).getType().getCraftingRemainingItem();
+            craftingMatrix[i] = left == null ? null : new org.bukkit.inventory.ItemStack(left);
+        }
         return result;
     }
-
-    /**
-     * CraftBukkit craftItem: 칸마다 하나씩 쓰고 남는 아이템(getRemainingItemsFor, 맞춘 입력의 칸 순서 그대로 칸 번호에 쓴다)을 빈 칸이면 그 자리에,
-     * 같은 아이템이면 겹쳐서, 아니면 플레이어가 떨어뜨린다. 결과 격자는 넘긴 배열에 쓴다. 맞는 레시피가 없으면 바닐라 getRemainingItemsFor 가 입력 칸 자신을 돌려주므로
-     * 같은 스택 객체가 남는 아이템이 된다(그 동작도 그대로).
-     */
-    private static void consumeMatrix(org.bukkit.inventory.ItemStack[] craftingMatrix,
-            java.util.Optional<org.domi.furnace.api.recipe.RecipeRegistry.CraftMatch> found, org.bukkit.entity.Player player) {
-        org.bukkit.inventory.ItemStack[] slots = new org.bukkit.inventory.ItemStack[9];
-        for (int i = 0; i < 9; i++) slots[i] = emptyStack(craftingMatrix[i]) ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR) : craftingMatrix[i].clone();
-        List<org.bukkit.inventory.ItemStack> remaining = new ArrayList<>();
-        if (found.isPresent()) {
-            for (var r : found.get().remaining()) remaining.add(org.domi.furnace.compat.paper.CompatItems.copyOf(r));
-        } else {
-            // 맞춘 입력: 앞뒤 빈 줄·열을 자른 칸들(같은 스택 객체)
-            int minX = 3, maxX = -1, minY = 3, maxY = -1;
-            for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) {
-                if (emptyStack(slots[x + y * 3])) continue;
-                minX = Math.min(minX, x);
-                maxX = Math.max(maxX, x);
-                minY = Math.min(minY, y);
-                maxY = Math.max(maxY, y);
-            }
-            for (int y = minY; y <= maxY; y++) for (int x = minX; x <= maxX; x++) remaining.add(slots[x + y * 3]);
-        }
-        for (int i = 0; i < remaining.size(); i++) {
-            org.bukkit.inventory.ItemStack item = slots[i];
-            org.bukkit.inventory.ItemStack rest = remaining.get(i);
-            if (!emptyStack(item)) item.setAmount(item.getAmount() - 1);
-            if (emptyStack(rest)) continue;
-            if (emptyStack(item)) slots[i] = rest;
-            else if (item.isSimilar(rest)) {
-                rest.setAmount(rest.getAmount() + item.getAmount());
-                slots[i] = rest;
-            } else player.getWorld().dropItemNaturally(player.getLocation(), rest.clone());
-        }
-        for (int i = 0; i < 9; i++) craftingMatrix[i] = emptyStack(slots[i]) ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR) : slots[i].clone();
-    }
-
-    private static boolean emptyStack(org.bukkit.inventory.ItemStack s) { return s == null || s.getType().isAir() || s.getAmount() <= 0; }
 
     @Override
     public java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() { return new org.bukkit.craftbukkit.inventory.RecipeIterator(); }

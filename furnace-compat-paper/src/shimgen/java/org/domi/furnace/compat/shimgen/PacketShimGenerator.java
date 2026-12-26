@@ -372,8 +372,8 @@ public final class PacketShimGenerator {
      * 손 shim). 나머지 종류의 두 몸통은 껍데기 합치기가 Paper 것으로 채운다.
      */
     static final Set<String> BRIDGED_BODIES = Set.of("game/clientbound/disguised_chat", "game/clientbound/player_chat", "game/clientbound/game_event",
-            "game/clientbound/set_entity_data", "game/clientbound/set_equipment", "game/serverbound/interact", "game/serverbound/use_item",
-            "game/serverbound/use_item_on");
+            "game/clientbound/set_entity_data", "game/clientbound/set_equipment", "game/clientbound/tab_list", "game/serverbound/interact",
+            "game/serverbound/use_item", "game/serverbound/use_item_on");
 
     private String packet(PacketDef p) {
         String name = simple(p.binaryName());

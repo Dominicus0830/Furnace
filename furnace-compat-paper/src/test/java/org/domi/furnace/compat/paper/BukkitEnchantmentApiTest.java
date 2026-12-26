@@ -42,8 +42,8 @@ class BukkitEnchantmentApiTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
             installDefinitions();
             Enchantment[] all = Enchantment.values();
-            assertEquals(42, all.length);
-            assertSame(Enchantment.WATER_WORKER, all[0], "레지스트리(키) 순");
+            assertEquals(39, all.length);
+            assertEquals(Enchantment.PROTECTION_FIRE, all[0], "Paper 1.20.1: 이름 표(HashMap)의 순서");
             assertEquals("DAMAGE_ALL", Enchantment.DAMAGE_ALL.getName());
             assertEquals("LOOT_BONUS_BLOCKS", Enchantment.LOOT_BONUS_BLOCKS.getName());
             assertEquals("MENDING", Enchantment.MENDING.getName());

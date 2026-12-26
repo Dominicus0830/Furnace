@@ -43,6 +43,18 @@ public final class PushScratch {
         return myRule != CollisionRule.PUSH_OTHER_TEAMS && r2 != CollisionRule.PUSH_OTHER_TEAMS || allied;
     }
 
+    /** EntitySelector.pushableBy(pusher).test(other): 탈것처럼 후보를 바로 돌며 다른 일을 하는 쪽이 쓴다. */
+    static boolean pushableBy(Entity pusher, Rider other) {
+        boolean can = other instanceof Player p ? p.isPushableByEntities() && !p.collisionExempt(pusher) : ((Entity) other).isPushable() && !((Entity) other).collisionExempt(pusher);
+        if (!can || other instanceof Entity e && e.isSpectator() || exempts(pusher, other)) return false;
+        Scoreboard board = pusher.level().scoreboard();
+        if (board == null || !board.hasTeams()) return true;
+        var rule = new PushScratch();
+        rule.myTeam = teamOf(pusher);
+        rule.myRule = rule.myTeam == null ? CollisionRule.ALWAYS : rule.myTeam.collisionRule();
+        return rule.myRule != CollisionRule.NEVER && rule.teamAllows(teamOf(other));
+    }
+
     private static PlayerTeam teamOf(Rider r) { return r instanceof Player p ? p.team() : ((Entity) r).getTeam(); }
 
     /** 상자에 걸친 밀 수 있는 엔티티·플레이어를 모은다(자기 자신 제외). 팀 규칙이 never 면 아무도 모으지 않는다. */

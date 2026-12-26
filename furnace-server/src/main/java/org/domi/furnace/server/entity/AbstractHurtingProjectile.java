@@ -43,6 +43,9 @@ public abstract class AbstractHurtingProjectile extends Projectile {
         if (owner instanceof Entity e) {
             setYRot(e.yRot());
             setXRot(e.xRot());
+        } else if (owner instanceof Player p) {
+            setYRot(p.yaw());
+            setXRot(p.pitch());
         }
     }
 
@@ -71,6 +74,8 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     }
 
     @Override public boolean isPickable() { return true; }
+
+    @Override public float getPickRadius() { return 1.0F; }
 
     /** 1.20.1 hurt: 때린 엔티티가 보는 쪽으로 튕겨 나가고 주인이 때린 쪽으로 바뀐다. 때린 엔티티가 없으면 거짓. */
     @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }

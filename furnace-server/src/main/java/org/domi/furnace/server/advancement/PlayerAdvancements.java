@@ -204,7 +204,7 @@ public final class PlayerAdvancements {
                 tmp.put(c.getKey(), new AdvancementProgress.CriterionProgress(t));
             }
         }
-        return new AdvancementProgress(new HashMap<>(tmp));   // 바닐라: Collectors.toMap 다음 복사 생성자
+        return new AdvancementProgress(tmp);
     }
 
     private JsonObject toJson() {
@@ -277,7 +277,7 @@ public final class PlayerAdvancements {
     }
 
     private void startProgress(Advancement a, AdvancementProgress p) {
-        p.update(a.requirements());
+        p.update(a.criteria().keySet(), a.requirements());
         progress.put(a.id(), p);
     }
 
@@ -358,7 +358,7 @@ public final class PlayerAdvancements {
         Text desc = json.deserialize(d.description.toString());
         var color = d.frame == DisplayInfo.Frame.CHALLENGE ? org.domi.furnace.api.text.NamedTextColor.DARK_PURPLE
                 : org.domi.furnace.api.text.NamedTextColor.GREEN;
-        Text hover = title.color(color).append("\n").append(desc);
+        Text hover = title.colorIfAbsent(color).append("\n").append(desc);   // 제목에 색이 있으면 그 색(바닐라 mergeStyles)
         return Text.translatable("chat.square_brackets", title.hoverText(hover)).color(color);
     }
 
@@ -551,12 +551,12 @@ public final class PlayerAdvancements {
 
     /**
      * levitation·nether_travel·fall_from_height·ride_entity_in_lava.
-     * @param now 지금 플레이어 위치, cause 는 원인 문맥이 있는 사건용(1.20.1 에는 없어 null)
+     * @param now 지금 플레이어 위치
      */
-    public void triggerMoved(String trigger, double[] start, double[] now, int duration, org.domi.furnace.server.loot.LootEntity cause) {
+    public void triggerMoved(String trigger, double[] start, double[] now, int duration) {
         if (!hasListeners(trigger)) return;
         LootContext pc = host.playerContext();
-        trigger(trigger, new Criterion.MovedEvent(start, now, pc, duration, ctxOrNull(pc, cause)));
+        trigger(trigger, new Criterion.MovedEvent(start, now, pc, duration));
     }
 
     /** PlayerHurtEntityTrigger.trigger(player, victim, source, dealt, taken, blocked). */
@@ -605,7 +605,7 @@ public final class PlayerAdvancements {
     /** PickedUpItemTrigger / PlayerInteractTrigger: (player, stack, entity). entity 는 null 일 수 있다. */
     public void triggerItemEntity(String trigger, org.domi.furnace.server.loot.LootStack item, org.domi.furnace.server.loot.LootEntity entity) {
         if (!hasListeners(trigger)) return;
-        trigger(trigger, new Criterion.ItemEntityEvent(item, ctxOrNull(host.playerContext(), entity)));
+        trigger(trigger, new Criterion.ItemEntityEvent(item, entityContext(host.playerContext(), entity)));
     }
 
     /** LightningStrikeTrigger.trigger(player, lightning, bystanders). */
@@ -643,57 +643,56 @@ public final class PlayerAdvancements {
         return new LootContext(pc.data(), pc.world(), params, pc.random());
     }
 
-    private int ticks;
-
-    /**
-     * 플레이어 틱 하나 — 바닐라 doTick 의 location(20틱마다, 다음 틱에 보내진다)과 ServerPlayer.tick 끝의 tick 트리거·flushDirty.
-     */
-    public void tickPlayer() { tickPlayer(null); }
-
-    /**
-     * 플레이어가 이동·상태 기록에 쓰는 한 틱의 값(ServerPlayer.tick 끝에서 보는 것들).
-     * @param vehicleLava 0 = 탈것 없음, 1 = 탈것이 용암 속, -1 = 탈것이 용암 밖
-     */
-    public record TickState(double[] pos, int tickCount, boolean levitating, float fallDistance, boolean alive, int vehicleLava) {}
-
     // 바닐라 ServerPlayer 의 levitationStartPos / startingToFallPosition / enteredLavaOnVehiclePosition (소유 region 스레드에서만 바꾼다)
     private double[] levitationStart;
     private int levitationStartTick;
     private double[] fallStart;
     private double[] lavaStart;
 
+    /** ServerPlayer.onEffectAdded(공중 부양): 그 순간의 자리와 틱을 기억한다. 저장에서 읽은 효과는 여기를 지나지 않는다. */
+    public void levitationStarted(double[] pos, int tickCount) {
+        levitationStart = pos;
+        levitationStartTick = tickCount;
+    }
+
+    /** ServerPlayer.onEffectRemoved(공중 부양). */
+    public void levitationEnded() { levitationStart = null; }
+
+    /** ServerPlayer.resetFallDistance: 떨어지던 중이었고 살아 있으면 fall_from_height, 그 뒤 시작 자리를 지운다. */
+    public void fallReset(double[] pos, boolean alive) {
+        double[] start = fallStart;
+        fallStart = null;
+        if (alive && start != null) triggerMoved("minecraft:fall_from_height", start, pos, 0);
+    }
+
     /**
-     * 틱 하나: location(20틱마다), tick, 그 뒤 ServerPlayer.tick 순서대로 levitation → trackStartFallingPosition → trackEnteredOrExitedLavaOnVehicle,
-     * flushDirty. 차이(가정): 효과를 건 순간이 아니라 틱 끝에서 시작 위치를 잡고, fall_from_height 는 resetFallDistance 호출 순간이 아니라
-     * 다음 틱 끝에서 낙하 거리가 0 이 된 것을 보고 부른다.
+     * 플레이어가 이동 기록에 쓰는 한 틱의 값(ServerPlayer.tick 끝에서 보는 것들).
+     * @param vehicleInLava 탈것이 있고 용암 속인가
      */
-    public void tickPlayer(TickState st) {
-        if (++ticks % 20 == 0) trigger("minecraft:location", null);
+    public record TickState(double[] pos, int tickCount, float fallDistance, boolean vehicleInLava) {}
+
+    /** 이동 기록 없이 한 틱(시험용 발전 과제 하나만 돌릴 때). */
+    public void tickPlayer(int tickCount) { tickPlayer(new TickState(null, tickCount, 0.0F, false)); }
+
+    /**
+     * 틱 하나. 바닐라 차례: doTick 끝의 location(tickCount 가 20의 배수일 때) → 다음 ServerPlayer.tick 의 tick·levitation·
+     * trackStartFallingPosition·trackEnteredOrExitedLavaOnVehicle·flushDirty. 뒤의 것들은 tickCount 가 하나 는 다음이라 부양 시간에 1 을 더한다.
+     *
+     * @return 떨어지는 중이라 낙하 거리가 지워질 때 {@link #fallReset} 을 불러야 하는가
+     */
+    public boolean tickPlayer(TickState st) {
+        if (st.tickCount() % 20 == 0) trigger("minecraft:location", null);
         trigger("minecraft:tick", null);
-        if (st != null) {
-            if (st.levitating()) {
-                if (levitationStart == null) {
-                    levitationStart = st.pos().clone();
-                    levitationStartTick = st.tickCount();
-                }
-                triggerMoved("minecraft:levitation", levitationStart, st.pos(), st.tickCount() - levitationStartTick, null);
-            } else {
-                levitationStart = null;
-            }
-            if (fallStart != null && st.fallDistance() <= 0.0F) {   // resetFallDistance: 살아 있을 때만 fall_from_height
-                if (st.alive()) triggerMoved("minecraft:fall_from_height", fallStart, st.pos(), 0, null);
-                fallStart = null;
-            }
-            if (st.fallDistance() > 0.0F && fallStart == null) {
-                fallStart = st.pos().clone();
-            }
-            if (st.vehicleLava() == 1) {
-                if (lavaStart == null) lavaStart = st.pos().clone();
-                else triggerMoved("minecraft:ride_entity_in_lava", lavaStart, st.pos(), 0, null);
-            }
-            if (lavaStart != null && st.vehicleLava() != 1) lavaStart = null;
+        if (levitationStart != null) triggerMoved("minecraft:levitation", levitationStart, st.pos(), st.tickCount() + 1 - levitationStartTick);
+        if (st.fallDistance() > 0.0F && fallStart == null) fallStart = st.pos().clone();
+        if (st.vehicleInLava()) {
+            if (lavaStart == null) lavaStart = st.pos().clone();
+            else triggerMoved("minecraft:ride_entity_in_lava", lavaStart, st.pos(), 0);
+        } else {
+            lavaStart = null;
         }
         flushDirty();
+        return fallStart != null;
     }
 
     // ------------------------------------------------------------------ 보내기

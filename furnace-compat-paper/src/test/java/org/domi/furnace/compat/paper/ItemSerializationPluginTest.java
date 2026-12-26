@@ -147,7 +147,7 @@ class ItemSerializationPluginTest {
             assertTrue(log.contains("single.equal=true"), log.toString());
             assertTrue(log.contains("single.name=§bPlug"), log.toString());
             assertTrue(log.contains("single.pdc=v"), log.toString());
-            assertTrue(log.contains("single.class=org.bukkit.inventory.ItemStack"), log.toString());
+            assertTrue(log.contains("single.class=org.bukkit.craftbukkit.v1_20_R1.inventory.CraftItemStack"), log.toString());
             assertTrue(log.contains("array=3,true,true,true"), log.toString());
             assertTrue(log.contains("yaml.equal=true"), log.toString());
             assertTrue(log.contains("token.direct=true"), log.toString());

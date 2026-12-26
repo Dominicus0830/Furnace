@@ -264,12 +264,8 @@ public final class PlayerStateCommands {
     }
 
     private static int setWorldSpawn(CommandSource source, int[] pos, float angle) {
-        // 바닐라 SetWorldSpawnCommand 는 오버월드에서만 된다(네더·엔드는 실패 문구 그대로). 추가 월드는 Paper 처럼 자기 스폰을 바꾼다.
+        // 1.20.1 은 어느 차원에서든 된다. Paper 처럼 오버월드가 아니면 그 월드의 스폰만 바꾼다.
         var level = source.level();
-        if (level != source.getServer().world() && !level.isExtraWorld()) {
-            source.sendFailure(Text.translatable("commands.setworldspawn.failure.not_overworld"));
-            return 0;
-        }
         source.getServer().setWorldSpawn(level, pos[0], pos[1], pos[2], angle);
         source.sendSuccess(() -> Text.translatable("commands.setworldspawn.success", pos[0], pos[1], pos[2], angle), true);
         return 1;

@@ -611,7 +611,7 @@ public final class PlayerMotion implements MotionBody {
                 boolean drag = BubbleColumnBlock.isDrag(st);
                 if (B.isAir(level.getBlockState(pos.above()))) {
                     vy = BubbleColumnBlock.aboveVy(drag, vy);
-                    BubbleColumnBlock.aboveParticleDraws(level);
+                    BubbleColumnBlock.aboveParticles(level, pos);
                 } else {
                     vy = BubbleColumnBlock.insideVy(drag, vy);
                 }

@@ -95,8 +95,8 @@ final class NbtKit {
             case "java.io.OutputStream" -> new OutSeed(false);
             case "java.io.DataInput" -> in(r, false, true, boundaryIndex);
             case "java.io.InputStream" -> in(r, true, false, boundaryIndex);
-            // 큰 배열 길이 파일은 0번(바이트·이름 있음·압축 없음 → read(Path))과 4번(정수·이름 있음·gzip → readCompressed(Path))이 늘 생기게
-            case "java.nio.file.Path" -> isHuge(boundaryIndex)
+            // 큰 배열 길이 파일은 0번(바이트·이름 있음·압축 없음 → read(File))과 4번(정수·이름 있음·gzip → readCompressed(File))이 늘 생기게
+            case "java.io.File" -> isHuge(boundaryIndex)
                     ? new PathSeed(in(r, (boundaryIndex / 4) % 2 == 1, false, boundaryIndex))
                     : new PathSeed(r.nextBoolean() ? in(r, r.nextBoolean(), false, boundaryIndex) : null);
             default -> null;
@@ -183,7 +183,7 @@ final class NbtKit {
         if (seed instanceof PathSeed ps) {
             java.nio.file.Path f = tempDir().resolve("f" + TEMP_COUNTER.incrementAndGet() + ".nbt");
             if (ps.content != null) java.nio.file.Files.write(f, inputBytes(ps.content));
-            return f;
+            return f.toFile();
         }
         if (seed instanceof InSeed in) {
             byte[] b = inputBytes(in);
@@ -404,7 +404,8 @@ final class NbtKit {
     static Object lowerCapture(Object v) {
         if (v instanceof CaptureData d) return List.of("bytes", java.util.HexFormat.of().formatHex(d.bytes()));
         if (v instanceof CaptureStream s) return List.of("bytes", java.util.HexFormat.of().formatHex(s.toByteArray()));
-        if (v instanceof java.nio.file.Path p) {
+        if (v instanceof java.io.File file) {
+            java.nio.file.Path p = file.toPath();
             try {
                 return java.nio.file.Files.isRegularFile(p)
                         ? List.of("file", java.util.HexFormat.of().formatHex(java.nio.file.Files.readAllBytes(p))) : List.of("nofile");

@@ -333,7 +333,7 @@ class EntityInventoryMenuTest {
         Donkey d = tamed(new Donkey(level, level.nextEntityId()));
         d.setChest(true);
         d.createInventory();
-        d.equipSaddle(item("saddle", 1));
+        d.equipSaddle();
         d.inventory[2] = item("stone", 7);
         d.inventory[16] = item("dirt", 2);
         var tag = d.save();

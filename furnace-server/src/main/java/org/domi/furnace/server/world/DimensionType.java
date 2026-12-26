@@ -148,6 +148,9 @@ public record DimensionType(String levelKey, String typeKey, int minY, int heigh
     /** 데이터 팩이 더한 차원인가. */
     public boolean packLevel() { return folder != null; }
 
+    /** CraftDimensionUtil.getMainDimensionKey: 추가 월드면 그 계열(환경)의 기본 차원 키, 데이터 팩이 더한 차원이면 자기 키. */
+    public String mainLevelKey() { return packLevel() ? levelKey : gen.levelId; }
+
     private DimensionType forLevel(String levelKey, NoiseWorldSource.Dimension gen, String folder) {
         return new DimensionType(levelKey, typeKey, minY, height, logicalHeight, hasSkyLight, hasCeiling, ultraWarm, natural, coordinateScale,
                 fixedTime, bedWorks, respawnAnchorWorks, piglinSafe, gen, infiniburn, hasRaids, monsterSpawnLightMin, monsterSpawnLightMax,

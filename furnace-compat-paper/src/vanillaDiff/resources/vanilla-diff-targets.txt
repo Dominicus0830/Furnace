@@ -16,10 +16,6 @@
 
 class net.minecraft.util.Mth
   exclude binarySearch(int,int,java.util.function.IntPredicate)  # IntPredicate 입력을 못 만든다 — MthVanillaValuesTest(tools/compat/mth-values)가 바닐라 값과 견준다
-  exclude rotationAroundAxis(org.joml.Vector3f,org.joml.Quaternionf,org.joml.Quaternionf)  # JOML 입력을 못 만든다 — MthVanillaValuesTest 가 바닐라 값과 견준다
-  exclude X_AXIS  # JOML 형식 필드를 못 견준다 — MthVanillaValuesTest(e.axes 줄)가 바닐라 값과 견준다
-  exclude Y_AXIS  # JOML 형식 필드를 못 견준다 — MthVanillaValuesTest(e.axes 줄)가 바닐라 값과 견준다
-  exclude Z_AXIS  # JOML 형식 필드를 못 견준다 — MthVanillaValuesTest(e.axes 줄)가 바닐라 값과 견준다
 class net.minecraft.core.Vec3i
 class net.minecraft.core.BlockPos
 class net.minecraft.core.BlockPos$MutableBlockPos
@@ -53,10 +49,10 @@ class net.minecraft.nbt.NbtAccounter  iterations=3000
 # NbtIo 는 1000: 바닐라 읽기가 실패마다 CrashReport(시스템 정보 수집, 입력당 약 10ms)를 만들어 3000 이면 CI 에서 멤버당 120초를 넘는다.
 # 근거 입력은 고정 훑기에 있어 입력 수와 무관하다
 class net.minecraft.nbt.NbtIo  iterations=1000 budget=45
-  paper read(java.io.DataInput) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라 1.21.1 에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
-  paper read(java.io.DataInput,net.minecraft.nbt.NbtAccounter) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라 1.21.1 에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
-  paper read(java.io.File) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라 1.21.1 에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
-  paper readCompressed(java.io.InputStream) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라 1.21.1 에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
-  paper readCompressed(java.io.File) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라 1.21.1 에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
+  paper read(java.io.DataInput) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
+  paper read(java.io.File) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
+  paper readCompressed(java.io.File) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
+  paper read(java.io.DataInput,net.minecraft.nbt.NbtAccounter) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
+  paper readCompressed(java.io.InputStream) when=nbt-array-limit vanilla=net.minecraft.ReportedException shim=java.lang.IllegalArgumentException vanilla=java.lang.RuntimeException shim=java.lang.IllegalArgumentException  # Paper 는 바이트·정수 배열 길이를 할당량 계산 전에 checkArgument(n < 1<<24) 로 막는다(바닐라에는 없음). Paper Mojang 이름 jar 의 ByteArrayTag$1·IntArrayTag$1 바이트코드로 확인(11-23). 근거 입력: NbtKit 큰 배열 길이(고정 훑기 0·4·8·12)
 class net.minecraft.world.entity.ai.memory.ExpirableValue
   exclude codec(com.mojang.serialization.Codec)  # DFU Codec 입력을 못 만든다 — 껍데기(던짐)로 남는다
