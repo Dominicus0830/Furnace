@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import org.bukkit.NamespacedKey;
 
 /**
- * 바닐라 {@code PotionBrewing}(정적 목록)에 플러그인이 더한 것. 판정(hasMix·mix …)은 Paper 몸통이 돌고,
+ * 바닐라 {@code PotionBrewing}(정적 목록)에 플러그인이 더한 것. 판정(hasMix·mix …)은 서버 목록에 묻고,
  * 실제 양조대는 서버가 돌린다. 그래서 어느 쪽에서 더하고 빼든(Bukkit {@code PotionBrewer}, NMS {@code PotionBrewing.addPotionMix}) 두 목록이 같아야 한다:
  * Paper 몸통이 쥐는 {@code CUSTOM_MIXES} 를 쓰기를 서버에도 전하는 맵({@link Linked})으로 둔다. 아무 스레드(목록 쓰기는 잠금 안).
  * 바닐라 목록 셋은 처음 볼 때 Paper {@code bootStrap} 몸통이 채운다({@link VanillaList} — 바닐라는 기동 때 한 번 채운다).
@@ -35,7 +35,7 @@ public final class NmsPotionBrewing {
     }
 
     public static void reset() {
-        synchronized (CUSTOM) { CUSTOM.forgetAll(); }
+        synchronized (CUSTOM) { CUSTOM.clear(); }
     }
 
     private static final List<VanillaList<?>> VANILLA = new ArrayList<>();
@@ -86,14 +86,20 @@ public final class NmsPotionBrewing {
         @Override public void clear() { boot(); super.clear(); }
     }
 
-    /** Paper {@code customMixes}: 넣기(putAndMoveToFirst)·빼기(remove)를 서버 양조 목록에도 전한다. */
+    /** Paper {@code PotionBrewing.reload}: 플러그인이 더한 것을 양쪽에서 지운다. */
+    public static void reload() {
+        synchronized (CUSTOM) {
+            NmsChunks.bridge().resetPotionMixes();
+            CUSTOM.clear();
+        }
+    }
+
+    /** Paper {@code CUSTOM_MIXES}: 넣기(putAndMoveToFirst)·빼기(remove)를 서버 양조 목록에도 전한다. */
     private static final class Linked extends Object2ObjectLinkedOpenHashMap<NamespacedKey, PaperPotionMix> {
 
         void record(NamespacedKey key, PaperPotionMix mix) { super.putAndMoveToFirst(key, mix); }
 
         void forget(Object key) { super.remove(key); }
-
-        void forgetAll() { super.clear(); }
 
         @Override
         public PaperPotionMix putAndMoveToFirst(NamespacedKey key, PaperPotionMix mix) {
@@ -109,15 +115,6 @@ public final class NmsPotionBrewing {
             synchronized (CUSTOM) {
                 NmsChunks.bridge().removePotionMix(key.toString());
                 return super.remove(key);
-            }
-        }
-
-        /** Paper {@code PotionBrewing.reload} 가 부른다. */
-        @Override
-        public void clear() {
-            synchronized (CUSTOM) {
-                NmsChunks.bridge().resetPotionMixes();
-                super.clear();
             }
         }
     }

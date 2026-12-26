@@ -55,20 +55,13 @@ public final class ShimTextValuesProbe {
         }
     }
 
-    /** adventure 글을 감싼 NMS 글: JSON 으로 쓰고 다시 읽으면 같은 글이다. */
-    private static void adventureText() {
-        var component = net.kyori.adventure.text.Component.text("hi").color(net.kyori.adventure.text.format.NamedTextColor.RED);
-        var wrapped = io.papermc.paper.adventure.PaperAdventure.asVanilla(component);
-        check("adventure text round trip", "hi", Component.Serializer.fromJson(Component.Serializer.toJson(wrapped)).getString());
-    }
-
     public static List<String> run() {
         OUT.clear();
         try {
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
             Bukkit.setServer(CraftServer.INSTANCE);
             var world = (CraftWorld) Bukkit.getWorlds().get(0);
-            server.join("TextValues");
+            var player = server.join("TextValues");
             server.awaitPlayersTicking();
             part("adventure text", ShimTextValuesProbe::adventureText);
             part("style", ShimTextValuesProbe::style);
@@ -85,6 +78,13 @@ public final class ShimTextValuesProbe {
             if (server != null) server.close();
         }
         return List.copyOf(OUT);
+    }
+
+    /** adventure 글을 감싼 NMS 글: JSON 으로 쓰고 다시 읽으면 같은 글이다. */
+    private static void adventureText() {
+        var component = net.kyori.adventure.text.Component.text("hi").color(net.kyori.adventure.text.format.NamedTextColor.RED);
+        var wrapped = io.papermc.paper.adventure.PaperAdventure.asVanilla(component);
+        check("adventure text round trip", "hi", Component.Serializer.fromJson(Component.Serializer.toJson(wrapped)).getString());
     }
 
     @SuppressWarnings("unchecked")
@@ -197,6 +197,12 @@ public final class ShimTextValuesProbe {
         var dirt = new ItemStack(Items.DIRT);
         var water = CraftItemStack.asNMSCopy(water());
         check("vanilla mix", true, has.invoke(null, water, new ItemStack(Items.NETHER_WART)));
+        var brew = brewing.getMethod("mix", ItemStack.class, ItemStack.class);
+        check("unchanged bottle", true, brew.invoke(null, stone, water) == water);
+        check("brewed potion", "minecraft:awkward", ((ItemStack) brew.invoke(null, new ItemStack(Items.NETHER_WART), water)).getTag().getString("Potion"));
+        var brewable = brewing.getMethod("isBrewablePotion", net.minecraft.world.item.alchemy.Potion.class);
+        check("awkward can be brewed", true, brewable.invoke(null, net.minecraft.world.item.alchemy.Potion.byName("awkward")));
+        check("water cannot be brewed", false, brewable.invoke(null, net.minecraft.world.item.alchemy.Potion.byName("water")));
         check("no mix yet", false, has.invoke(null, stone, dirt));
         var key = new NamespacedKey("probe", "mix");
         var mix = new io.papermc.paper.potion.PotionMix(key, new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND),

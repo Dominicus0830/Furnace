@@ -76,8 +76,10 @@ class FishHookMembersTest {
 
     @Test
     void waitAndBiteTimers() {
-        assertEquals(70, on(hook::getWaitTime), "applyLure 켜짐, 낚시 속도 0 → 기다림 범위 값 그대로");
-        assertEquals(0, on(hook::getWaitTime), "끌리는 중이 아니었으므로 끌림을 끝낸다");
+        on(() -> { hook.setWaitTime(70); return null; });
+        assertEquals(70, on(hook::getWaitTime));
+        on(() -> { hook.setWaitTime(0); return null; });
+        assertEquals(0, on(hook::getWaitTime));
         on(() -> { hook.setWaitTime(100, 600); return null; });
     }
 

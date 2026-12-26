@@ -89,25 +89,32 @@ public final class Tridents {
     /**
      * LivingEntity.aiStep 의 회전 공격: 남은 틱을 하나 줄이고 checkAutoSpinAttack(이동 전·후 상자를 합친 곳)에서 처음 만난 생물을
      * doAutoAttackOnTouch(= Player.attack) 하고 끝낸다. 끝나면 회전 비트를 끈다.
-     * 되튕김(속도 × -0.2)과 벽 충돌로 끝나는 것은 클라이언트 이동이라 서버는 보지 않는다.
+     * 맞히면 속도 × -0.2, 상자에 아무것도 없는데 옆으로 막혔으면 거기서 끝난다.
      */
     public static void tickSpin(PlayerMelee.World w, Player p, java.util.function.Consumer<Targetable> attack) {
         if (p.autoSpinAttackTicks <= 0) return;
         p.autoSpinAttackTicks--;
-        double[] mv = p.knownMovement();
+        var m = p.motion();
+        double dx = m.shadowMoved() ? m.shadowX() - p.x() : 0.0, dy = m.shadowMoved() ? m.shadowY() - p.y() : 0.0, dz = m.shadowMoved() ? m.shadowZ() - p.z() : 0.0;
         var now = p.boundingBox();
-        var box = new org.domi.furnace.server.entity.AABB(Math.min(now.minX(), now.minX() - mv[0]), Math.min(now.minY(), now.minY() - mv[1]),
-                Math.min(now.minZ(), now.minZ() - mv[2]), Math.max(now.maxX(), now.maxX() - mv[0]), Math.max(now.maxY(), now.maxY() - mv[1]),
-                Math.max(now.maxZ(), now.maxZ() - mv[2]));
+        var box = new org.domi.furnace.server.entity.AABB(now.minX() + Math.min(0.0, dx), now.minY() + Math.min(0.0, dy), now.minZ() + Math.min(0.0, dz),
+                now.maxX() + Math.max(0.0, dx), now.maxY() + Math.max(0.0, dy), now.maxZ() + Math.max(0.0, dz));
         Targetable hit = null;
+        boolean any = false;
         if (w.level() != null) {
-            for (Entity e : w.level().getEntities(null, box, e -> true)) if (e instanceof LivingEntity le) { hit = le; break; }
+            for (Entity e : w.level().getEntities(null, box, e -> true)) {
+                any = true;
+                if (e instanceof LivingEntity le) { hit = le; break; }
+            }
         }
         if (hit == null) {
             for (Player o : w.players()) if (o != p && o.isAlive() && o.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && o.boundingBox().intersects(box)) { hit = o; break; }
         }
         if (hit != null) {
             attack.accept(hit);
+            p.autoSpinAttackTicks = 0;
+            m.setVelocity(m.vx() * -0.2, m.vy() * -0.2, m.vz() * -0.2);
+        } else if (!any && m.horizontalCollision()) {
             p.autoSpinAttackTicks = 0;
         }
     }
