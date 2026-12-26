@@ -23,7 +23,7 @@ public final class GoatAi {
     private static final UniformInt TIME_BETWEEN_LONG_JUMPS = UniformInt.of(600, 1200);
     static final int MAX_LONG_JUMP_HEIGHT = 5;
     static final int MAX_LONG_JUMP_WIDTH = 5;
-    static final float MAX_JUMP_VELOCITY_MULTIPLIER = 3.5714288F;
+    static final float MAX_JUMP_VELOCITY = 1.5F;
     private static final UniformInt TIME_BETWEEN_RAMS = UniformInt.of(600, 6000);
     private static final UniformInt TIME_BETWEEN_RAMS_SCREAMER = UniformInt.of(100, 300);
     private static final TargetingConditions RAM_TARGET_CONDITIONS = TargetingConditions.forCombat()
@@ -65,7 +65,7 @@ public final class GoatAi {
     private static void initIdleActivity(Brain<Goat> brain) {
         brain.addActivityWithConditions(Activity.IDLE, List.of(
                 p(0, SetEntityLookTargetSometimes.createPlayers(6.0F, UniformInt.of(30, 60))),
-                p(0, new AnimalMakeLove(EntityType.GOAT)),
+                p(0, new AnimalMakeLove(EntityType.GOAT, 1.0F)),
                 p(1, new FollowTemptation(m -> SPEED_MULTIPLIER_WHEN_TEMPTED)),
                 p(2, BabyFollowAdult.create(ADULT_FOLLOW_RANGE, SPEED_MULTIPLIER_WHEN_FOLLOWING_ADULT)),
                 p(3, new RunOne<Goat>(List.<Map.Entry<? extends BehaviorControl<? super Goat>, Integer>>of(w(RandomStroll.stroll(SPEED_MULTIPLIER_WHEN_IDLING), 2),
@@ -77,7 +77,7 @@ public final class GoatAi {
     private static void initLongJumpActivity(Brain<Goat> brain) {
         brain.addActivityWithConditions(Activity.LONG_JUMP, List.of(
                 p(0, new LongJumpMidJump(TIME_BETWEEN_LONG_JUMPS, "entity.goat.step")),
-                p(1, new LongJumpToRandomPos<Goat>(TIME_BETWEEN_LONG_JUMPS, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, MAX_JUMP_VELOCITY_MULTIPLIER,
+                p(1, new LongJumpToRandomPos<Goat>(TIME_BETWEEN_LONG_JUMPS, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, MAX_JUMP_VELOCITY,
                         g -> g.isScreamingGoat() ? "entity.goat.screaming.long_jump" : "entity.goat.long_jump"))),
                 Set.of(Map.entry(MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT), Map.entry(MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT),
                         Map.entry(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT), Map.entry(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, MemoryStatus.VALUE_ABSENT)));

@@ -101,7 +101,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
         goalSelector.addGoal(0, new BeeAttackGoal(this, 1.4F, true));
         goalSelector.addGoal(1, new BeeEnterHiveGoal());
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.25, s -> ItemTags.is(s, "minecraft:bee_food"), false));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.25, s -> ItemTags.is(s, "minecraft:flowers"), false));
         beePollinateGoal = new BeePollinateGoal();
         goalSelector.addGoal(4, beePollinateGoal);
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.25));
@@ -120,15 +120,21 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
     // ------------------------------------------------------------------ 저장
 
-    private static void putPos(NbtCompound tag, String k, Pos p) { tag.putIntArray(k, new int[] {p.x(), p.y(), p.z()}); }
+    private static void putPos(NbtCompound tag, String k, Pos p) {
+        NbtCompound c = new NbtCompound();
+        c.putInt("X", p.x());
+        c.putInt("Y", p.y());
+        c.putInt("Z", p.z());
+        tag.putCompound(k, c);
+    }
 
-    private static Pos readPos(NbtCompound tag, String k) { return tag.tags().get(k) instanceof int[] a && a.length == 3 ? new Pos(a[0], a[1], a[2]) : null; }
+    private static Pos readPos(NbtCompound tag, String k) { return tag.tags().get(k) instanceof NbtCompound c ? new Pos(c.getInt("X"), c.getInt("Y"), c.getInt("Z")) : null; }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if (hasHive()) putPos(tag, "hive_pos", hivePos);
-        if (hasSavedFlowerPos()) putPos(tag, "flower_pos", savedFlowerPos);
+        if (hasHive()) putPos(tag, "HivePos", hivePos);
+        if (hasSavedFlowerPos()) putPos(tag, "FlowerPos", savedFlowerPos);
         tag.putBoolean("HasNectar", hasNectar());
         tag.putBoolean("HasStung", hasStung());
         tag.putInt("TicksSincePollination", ticksWithoutNectarSinceExitingHive);
@@ -139,8 +145,8 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        hivePos = readPos(tag, "hive_pos");
-        savedFlowerPos = readPos(tag, "flower_pos");
+        hivePos = readPos(tag, "HivePos");
+        savedFlowerPos = readPos(tag, "FlowerPos");
         super.readAdditionalSaveData(tag);
         setHasNectar(tag.getBoolean("HasNectar"));
         setHasStung(tag.getBoolean("HasStung"));
@@ -157,7 +163,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     public boolean doHurtTarget(Targetable t) {
         boolean hurt = t.hurtByMob(new Damage("sting", false, false, false), (float) (int) attributeValue(Attribute.ATTACK_DAMAGE), this);
         if (hurt) {
-            EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시
+            enchantDamageEffects(t);
             int seconds = level.difficulty() == 2 ? POISON_SECONDS_NORMAL : level.difficulty() == 3 ? POISON_SECONDS_HARD : 0;
             if (t instanceof LivingEntity le) {
                 le.setStingerCount(le.getStingerCount() + 1);
@@ -398,7 +404,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:bee_food"); }
+    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:flowers"); }
 
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Bee(level, level.nextEntityId()); }
@@ -546,7 +552,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
         private boolean pathfindDirectlyTowards(Pos p) {
             navigation.setMaxVisitedNodesMultiplier(10.0F);
-            navigation.moveTo(p.x(), p.y(), p.z(), 2, 1.0);
+            navigation.moveTo(p.x(), p.y(), p.z(), 1.0);
             return navigation.getPath() != null && navigation.getPath().canReach();
         }
 
@@ -649,7 +655,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
                     }
                     // CraftBukkit: EntityChangeBlockEvent 를 막으면 자라게 하지 않는다
                     if (grown != -1 && B.entityChange(level, Bee.this, p, grown)) {
-                        level.levelEvent(null, 2011, p, 15);
+                        level.levelEvent(null, 2005, p, 0);
                         level.setBlockAndUpdate(p, grown);
                         incrementNumCropsGrownSincePollination();
                     }

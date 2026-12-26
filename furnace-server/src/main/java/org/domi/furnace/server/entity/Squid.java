@@ -18,7 +18,7 @@ import org.domi.furnace.server.entity.ai.control.Mth;
 public class Squid extends WaterAnimal {
     /** canBeLeashed(디컴파일 y): 오징어(cgd)는 맬 수 있다. */
     @Override
-    public boolean canBeLeashed() { return true; }
+    public boolean canBeLeashed() { return !isLeashed(); }
 
 
     private float tentacleMovement;

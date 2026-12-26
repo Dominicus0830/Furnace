@@ -15,7 +15,6 @@ import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.control.MoveControl;
 import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.entity.ai.goal.*;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -116,7 +115,7 @@ public class Panda extends Animal {
         goalSelector.addGoal(2, new PandaPanicGoal(this, 2.0));
         goalSelector.addGoal(2, new PandaBreedGoal(this, 1.0));
         goalSelector.addGoal(3, new PandaAttackGoal(this, 1.2F, true));
-        goalSelector.addGoal(4, new TemptGoal(this, 1.0, s -> ItemTags.is(s, "minecraft:panda_food"), false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.0, s -> MobItems.is(s, "minecraft:bamboo"), false));
         goalSelector.addGoal(6, new PandaAvoidGoal(this, Player.class, 8.0F, 2.0, 2.0));
         goalSelector.addGoal(6, new PandaAvoidGoal(this, Monster.class, 4.0F, 2.0, 2.0));
         goalSelector.addGoal(7, new PandaSitGoal());
@@ -280,10 +279,9 @@ public class Panda extends Animal {
 
     // ------------------------------------------------------------------ 틱
 
-    @Override protected void playAttackSound() { playSound("entity.panda.bite", 1.0F, 1.0F); }
-
     @Override
     public boolean doHurtTarget(Targetable t) {
+        playSound("entity.panda.bite", 1.0F, 1.0F);
         if (!isAggressive()) didBite = true;
         return super.doHurtTarget(t);
     }
@@ -397,15 +395,13 @@ public class Panda extends Animal {
                 else setJumping(false);
             }
         }
-        if (level.gameRule("doMobLoot")) {
-            for (ItemStack s : level.entityDrops("minecraft:gameplay/panda_sneeze", lootEntity(), x(), y(), z(), "generic", null, null, 0L)) spawnAtLocation(s);
-        }
+        if (random.nextInt(700) == 0 && level.gameRule("doMobLoot")) spawnAtLocation(stackOf("minecraft:slime_ball"));
     }
 
     public boolean isFoodOrCake(ItemStack s) { return isFood(s) || ItemTools.itemName(s).equals("minecraft:cake"); }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:panda_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:bamboo"); }
 
     @Override
     protected void pickUpItem(ItemEntity ie) {
@@ -459,7 +455,7 @@ public class Panda extends Animal {
                 tryToSit();
                 eat(true);
                 ItemStack inHand = getItemBySlot(EquipmentSlot.MAINHAND);
-                if (!inHand.isEmpty() && !p.vitals().isCreative()) spawnAtLocation(inHand);
+                if (!inHand.isEmpty() && !p.vitals().instabuild()) spawnAtLocation(inHand);
                 setItemSlot(EquipmentSlot.MAINHAND, held.withCount(1));
                 usePlayerItem(p, hand, held);
             }
@@ -485,9 +481,11 @@ public class Panda extends Animal {
         private final Panda panda;
 
         PandaPanicGoal(Panda panda, double speed) {
-            super(panda, speed, "minecraft:panic_environmental_causes");
+            super(panda, speed);
             this.panda = panda;
         }
+
+        @Override protected boolean shouldPanic() { return mob.isFreezing() || mob.isOnFire(); }
 
         @Override
         public boolean canContinueToUse() {

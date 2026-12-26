@@ -17,7 +17,6 @@ import org.domi.furnace.server.entity.ai.navigation.AmphibiousPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.entity.ai.util.LandRandomPos;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -133,7 +132,7 @@ public class Turtle extends Animal {
         goalSelector.addGoal(0, new TurtlePanicGoal(this, 1.2));
         goalSelector.addGoal(1, new TurtleBreedGoal(this, 1.0));
         goalSelector.addGoal(1, new TurtleLayEggGoal(this, 1.0));
-        goalSelector.addGoal(2, new TemptGoal(this, 1.1, s -> ItemTags.is(s, "minecraft:turtle_food"), false));
+        goalSelector.addGoal(2, new TemptGoal(this, 1.1, s -> MobItems.is(s, "minecraft:seagrass"), false));
         goalSelector.addGoal(3, new TurtleGoToWaterGoal(this, 1.0));
         goalSelector.addGoal(4, new TurtleGoHomeGoal(this, 1.0));
         goalSelector.addGoal(7, new TurtleTravelGoal(this, 1.0));
@@ -158,7 +157,7 @@ public class Turtle extends Animal {
     public boolean canFallInLove() { return super.canFallInLove() && !hasEgg(); }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:turtle_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:seagrass"); }
 
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Turtle(level, level.nextEntityId()); }
@@ -183,7 +182,6 @@ public class Turtle extends Animal {
             Pos pos = blockPosition();
             if (TurtleEggBlock.onSand(level, pos)) {
                 level.levelEvent(null, 2001, pos, level.getBlockState(pos.below()));
-                gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
             }
         }
     }
@@ -528,4 +526,6 @@ public class Turtle extends Animal {
 
     /** Turtle.playSwimSound: 크기 ×1.5. */
     @Override public void playSwimSound(float volume) { super.playSwimSound(volume * 1.5F); }
+
+    @Override public boolean canBreatheUnderwater() { return true; }
 }

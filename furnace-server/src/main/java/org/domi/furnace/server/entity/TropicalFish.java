@@ -89,13 +89,6 @@ public class TropicalFish extends AbstractSchoolingFish {
         return Bucketable.withBucketTag(s, tag);
     }
 
-    /** TropicalFish.loadFromBucketTag: 공통 데이터 + BucketVariantTag 가 정수(태그 3)일 때만 변종. */
-    @Override
-    public void loadFromBucketTag(NbtCompound tag) {
-        Bucketable.loadDefaultDataFromBucketTag(this, tag);
-        if (tag.tags().get("BucketVariantTag") instanceof Integer v) setVariant(v);
-    }
-
     /** 처음 스폰된 변종을 무리가 함께 쓰는 그룹 데이터. */
     public static final class TropicalFishGroupData extends SchoolSpawnGroupData {
         final int variant;
@@ -125,6 +118,22 @@ public class TropicalFish extends AbstractSchoolingFish {
         }
         setVariant(variant);
         return data;
+    }
+
+    private Integer bucketVariant;
+
+    /** 양동이 스택의 BucketVariantTag 가 정수(태그 3)면 finalizeSpawn(BUCKET) 이 그 변종을 쓴다. */
+    public void setBucketTag(NbtCompound tag) { bucketVariant = tag.tags().get("BucketVariantTag") instanceof Integer v ? v : null; }
+
+    /** TropicalFish.finalizeSpawn(BUCKET): 떼 데이터만 만들고 담긴 변종을 그대로 쓴다(변종 난수를 굴리지 않는다). */
+    @Override
+    public Object finalizeSpawnGroup(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, Object group, org.domi.furnace.server.entity.spawn.SpawnReason reason) {
+        if (reason == org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET && bucketVariant != null) {
+            Object data = super.finalizeSpawn(r, difficulty, group instanceof SchoolSpawnGroupData g ? g : null);
+            setVariant(bucketVariant);
+            return data;
+        }
+        return super.finalizeSpawnGroup(r, difficulty, group, reason);
     }
 
     @Override public String getAmbientSound() { return "entity.tropical_fish.ambient"; }

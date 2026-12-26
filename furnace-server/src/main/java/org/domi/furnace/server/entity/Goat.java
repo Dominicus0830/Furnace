@@ -12,7 +12,6 @@ import org.domi.furnace.server.entity.ai.brain.SensorType;
 import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -103,7 +102,7 @@ public class Goat extends Animal {
         super.setYHeadRot(yBodyRot() + Math.clamp(diff, (float) -max, (float) max));
     }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:goat_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat"); }
 
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {

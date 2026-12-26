@@ -3102,7 +3102,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case "tame" -> {
                 if (!(e instanceof org.domi.furnace.server.entity.TamableAnimal t)) throw new IllegalArgumentException("tame on a non-tamable: " + e.type().name());
-                t.setTame(mc.a(), mc.b());
+                t.setTame(mc.a());
             }
             case "beeRolling" -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Bee bee)) throw new IllegalArgumentException("rolling on a non-bee: " + e.type().name());

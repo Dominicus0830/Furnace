@@ -23,9 +23,9 @@ import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 public final class BehaviorUtils {
     private BehaviorUtils() {}
 
-    public static void lockGazeAndWalkToEachOther(Mob a, Mob b, float speed, int closeEnough) {
+    public static void lockGazeAndWalkToEachOther(Mob a, Mob b, float speed) {
         lookAtEachOther(a, b);
-        setWalkAndLookTargetMemoriesToEachOther(a, b, speed, closeEnough);
+        setWalkAndLookTargetMemoriesToEachOther(a, b, speed);
     }
 
     public static boolean entityIsVisible(Brain<?> brain, Targetable t) {
@@ -48,9 +48,9 @@ public final class BehaviorUtils {
 
     public static void lookAtEntity(Mob mob, Targetable target) { mob.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(target, true)); }
 
-    private static void setWalkAndLookTargetMemoriesToEachOther(Mob a, Mob b, float speed, int closeEnough) {
-        setWalkAndLookTargetMemories(a, b, speed, closeEnough);
-        setWalkAndLookTargetMemories(b, a, speed, closeEnough);
+    private static void setWalkAndLookTargetMemoriesToEachOther(Mob a, Mob b, float speed) {
+        setWalkAndLookTargetMemories(a, b, speed, 2);
+        setWalkAndLookTargetMemories(b, a, speed, 2);
     }
 
     public static void setWalkAndLookTargetMemories(Mob mob, Targetable target, float speed, int closeEnough) {

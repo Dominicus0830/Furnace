@@ -31,7 +31,7 @@ public class VillagerMakeLove extends Behavior<Villager> {
     @Override
     protected void start(ChunkLevel level, Villager v, long time) {
         AgeableMob t = v.getBrain().getMemory(MemoryModuleType.BREED_TARGET).get();
-        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F, 2);
+        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F);
         t.broadcastEntityEvent((byte) 18);
         v.broadcastEntityEvent((byte) 18);
         int d = 275 + v.random().nextInt(50);
@@ -42,7 +42,7 @@ public class VillagerMakeLove extends Behavior<Villager> {
     protected void tick(ChunkLevel level, Villager v, long time) {
         Villager t = (Villager) v.getBrain().getMemory(MemoryModuleType.BREED_TARGET).get();
         if (BehaviorUtils.distSqr(v, t) > 5.0) return;
-        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F, 2);
+        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F);
         if (time >= birthTimestamp) {
             v.eatAndDigestFood();
             t.eatAndDigestFood();

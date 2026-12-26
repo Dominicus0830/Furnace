@@ -143,10 +143,10 @@ public class Dolphin extends WaterAnimal {
 
     @Override
     public boolean doHurtTarget(Targetable t) {
-        boolean hit = t.hurtByMob(new Damage("mob_attack", false, false, false), (int) attributeValue(Attribute.ATTACK_DAMAGE), this);
+        boolean hit = t.hurtByMob(mobAttack(), (int) attributeValue(Attribute.ATTACK_DAMAGE), this);
         if (hit) {
+            enchantDamageEffects(t);
             playSound("entity.dolphin.attack", 1.0F, 1.0F);
-            setLastHurtMob(t);
         }
         return hit;
     }
@@ -549,4 +549,6 @@ public class Dolphin extends WaterAnimal {
             }
         }
     }
+
+    @Override public boolean canBreatheUnderwater() { return false; }
 }

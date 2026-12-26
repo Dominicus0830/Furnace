@@ -17,7 +17,6 @@ import org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -51,6 +50,7 @@ public class Strider extends Animal {
 
     private final ItemBasedSteering steering = new ItemBasedSteering(entityData, DATA_BOOST_TIME, DATA_SADDLE_ID);
     private TemptGoal temptGoal;
+    private PanicGoal panicGoal;
 
     @Override
     protected void addAdditionalSaveData(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
@@ -97,9 +97,10 @@ public class Strider extends Animal {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new PanicGoal(this, 1.65));
+        panicGoal = new PanicGoal(this, 1.65);
+        goalSelector.addGoal(1, panicGoal);
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        temptGoal = new TemptGoal(this, 1.4, s -> ItemTags.is(s, "minecraft:strider_tempt_items"), false);
+        temptGoal = new TemptGoal(this, 1.4, s -> MobItems.is(s, "minecraft:warped_fungus", "minecraft:warped_fungus_on_a_stick"), false);
         goalSelector.addGoal(3, temptGoal);
         goalSelector.addGoal(4, new StriderGoToLavaGoal(1.0));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.0));
@@ -127,7 +128,7 @@ public class Strider extends Animal {
     public boolean isOnFire() { return false; }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:strider_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:warped_fungus"); }
 
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Strider(level, level.nextEntityId()); }
@@ -146,6 +147,8 @@ public class Strider extends Animal {
         else super.checkFallDamage(dy, ground, state, pos);
     }
 
+    private boolean isPanicking() { return panicGoal != null && panicGoal.isRunning(); }
+
     /** temptGoal.isRunning — 유혹당하는 중. */
     private boolean isBeingTempted() { return temptGoal != null && temptGoal.isRunning(); }
 
@@ -155,8 +158,8 @@ public class Strider extends Animal {
      */
     @Override
     public void tick() {
-        if (isBeingTempted() && random.nextInt(140) == 0) makeSound("minecraft:entity.strider.happy");
-        else if (isPanicking() && random.nextInt(60) == 0) makeSound("minecraft:entity.strider.retreat");
+        if (isBeingTempted() && random.nextInt(140) == 0) playSound("minecraft:entity.strider.happy", 1.0F, getVoicePitch());
+        else if (isPanicking() && random.nextInt(60) == 0) playSound("minecraft:entity.strider.retreat", 1.0F, getVoicePitch());
         if (!isNoAi()) {
             int here = level.getBlockState(blockPosition());
             int below = level.getBlockState(getOnPosLegacy());
@@ -198,11 +201,10 @@ public class Strider extends Animal {
 
     // ------------------------------------------------------------------ 탑승·조종
 
-    /** Strider.getControllingPassenger: 안장이 있고 첫 승객이 뒤틀린 균류 막대를 든 플레이어면 그 플레이어, 아니면 Mob 기본(좀비 피글린 기수 등). */
+    /** Strider.getControllingPassenger: 첫 승객이 뒤틀린 균류 막대를 든 플레이어면 그 플레이어, 아니면 없음(안장은 보지 않는다). */
     @Override
     public Rider getControllingPassenger() {
-        if (isSaddled() && firstPassenger() instanceof Player p && ItemBasedSteering.isHolding(p, "minecraft:warped_fungus_on_a_stick")) return p;
-        return super.getControllingPassenger();
+        return firstPassenger() instanceof Player p && ItemBasedSteering.isHolding(p, "minecraft:warped_fungus_on_a_stick") ? p : null;
     }
 
     /** Strider.tickRidden: 탄 플레이어 방향(pitch 는 절반)을 따르고 가속 시간을 진행한다. 이동 입력·속도(getRiddenSpeed)는 클라이언트가 쓴다. */

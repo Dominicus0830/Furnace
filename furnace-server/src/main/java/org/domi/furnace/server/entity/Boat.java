@@ -634,7 +634,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     public boolean mayBeLeashed() { return leashHolder != null || leashPending != null; }
 
-    @Override public boolean canHaveALeashAttachedToIt() { return !isLeashed(); }
+    @Override public boolean canBeLeashed() { return !isLeashed(); }
 
     @Override
     public void setLeashedTo(Rider holder, boolean broadcast) {

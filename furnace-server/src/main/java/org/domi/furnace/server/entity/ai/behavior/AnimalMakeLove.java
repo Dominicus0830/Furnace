@@ -17,17 +17,13 @@ public class AnimalMakeLove extends Behavior<Animal> {
     private static final int MAX_DURATION = 110;
     private final EntityType partnerType;
     private final float speedModifier;
-    private final int closeEnoughDistance;
     private long spawnChildAtTime;
 
-    public AnimalMakeLove(EntityType partnerType) { this(partnerType, 1.0F, 2); }
-
-    public AnimalMakeLove(EntityType partnerType, float speed, int closeEnough) {
+    public AnimalMakeLove(EntityType partnerType, float speed) {
         super(Map.of(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES, MemoryStatus.VALUE_PRESENT, MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT,
-                MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED, MemoryModuleType.LOOK_TARGET, MemoryStatus.REGISTERED, MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT), 110);
+                MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED, MemoryModuleType.LOOK_TARGET, MemoryStatus.REGISTERED), 110);
         this.partnerType = partnerType;
         this.speedModifier = speed;
-        this.closeEnoughDistance = closeEnough;
     }
 
     @Override protected boolean checkExtraStartConditions(ChunkLevel level, Animal animal) { return animal.isInLove() && findValidBreedPartner(animal).isPresent(); }
@@ -37,7 +33,7 @@ public class AnimalMakeLove extends Behavior<Animal> {
         Animal partner = findValidBreedPartner(animal).get();
         animal.getBrain().setMemory(MemoryModuleType.BREED_TARGET, partner);
         partner.getBrain().setMemory(MemoryModuleType.BREED_TARGET, animal);
-        BehaviorUtils.lockGazeAndWalkToEachOther(animal, partner, speedModifier, closeEnoughDistance);
+        BehaviorUtils.lockGazeAndWalkToEachOther(animal, partner, speedModifier);
         int i = MIN_DURATION + animal.random().nextInt(50);
         spawnChildAtTime = gameTime + i;
     }
@@ -46,13 +42,13 @@ public class AnimalMakeLove extends Behavior<Animal> {
     protected boolean canStillUse(ChunkLevel level, Animal animal, long gameTime) {
         if (!hasBreedTargetOfRightType(animal)) return false;
         Animal partner = getBreedTarget(animal);
-        return partner.isAlive() && animal.canMate(partner) && BehaviorUtils.entityIsVisible(animal.getBrain(), partner) && gameTime <= spawnChildAtTime && !animal.isPanicking() && !partner.isPanicking();
+        return partner.isAlive() && animal.canMate(partner) && BehaviorUtils.entityIsVisible(animal.getBrain(), partner) && gameTime <= spawnChildAtTime;
     }
 
     @Override
     protected void tick(ChunkLevel level, Animal animal, long gameTime) {
         Animal partner = getBreedTarget(animal);
-        BehaviorUtils.lockGazeAndWalkToEachOther(animal, partner, speedModifier, closeEnoughDistance);
+        BehaviorUtils.lockGazeAndWalkToEachOther(animal, partner, speedModifier);
         if (BehaviorUtils.distSqr(animal, partner) < BREED_RANGE * BREED_RANGE) {
             if (gameTime >= spawnChildAtTime) {
                 animal.spawnChildFromBreeding(level, partner);
@@ -79,6 +75,6 @@ public class AnimalMakeLove extends Behavior<Animal> {
 
     private Optional<Animal> findValidBreedPartner(Animal animal) {
         return animal.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).get()
-                .findClosest(t -> t instanceof Entity e && e.type() == partnerType && t instanceof Animal a && animal.canMate(a) && !a.isPanicking()).map(Animal.class::cast);
+                .findClosest(t -> t instanceof Entity e && e.type() == partnerType && t instanceof Animal a && animal.canMate(a)).map(Animal.class::cast);
     }
 }

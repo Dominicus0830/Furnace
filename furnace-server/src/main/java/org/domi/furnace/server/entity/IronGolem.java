@@ -134,6 +134,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
             double kbRes = HoglinBase.knockbackResistance(t);
             double d1 = Math.max(0.0, 1.0 - kbRes);
             t.addDeltaMovement(0.0, 0.4F * d1, 0.0);
+            enchantDamageEffects(t);
         }
         playSound("entity.iron_golem.attack", 1.0F, 1.0F);
         return hurt;

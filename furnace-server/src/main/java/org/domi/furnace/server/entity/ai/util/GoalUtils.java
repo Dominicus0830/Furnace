@@ -36,7 +36,7 @@ public final class GoalUtils {
     public static boolean isWater(PathfinderMob mob, Pos pos) { return Fluids.isWater(mob.level().getFluidState(pos)); }
 
     public static boolean hasMalus(PathfinderMob mob, Pos pos) {
-        return mob.getPathfindingMalus(WalkNodeEvaluator.getPathTypeFromState(
+        return mob.getPathfindingMalus(WalkNodeEvaluator.getPathTypeStatic(
                 new org.domi.furnace.server.entity.ai.navigation.PathfindingContext(mob.level(), mob), pos)) != 0.0F;
     }
 

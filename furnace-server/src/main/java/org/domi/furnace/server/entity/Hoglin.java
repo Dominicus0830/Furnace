@@ -13,7 +13,6 @@ import org.domi.furnace.server.effect.MobEffectInstance;
 import org.domi.furnace.server.entity.ai.brain.Brain;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.SensorType;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -21,7 +20,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Hoglin extends Animal implements Enemy, HoglinBase {
     /** canBeLeashed(디컴파일 y): Hoglin(clh)은 Enemy 여도 맬 수 있다. */
     @Override
-    public boolean canBeLeashed() { return true; }
+    public boolean canBeLeashed() { return !isLeashed(); }
 
 
     public static final int DATA_IMMUNE_TO_ZOMBIFICATION = EntityDataIds.Hoglin_DATA_IMMUNE_TO_ZOMBIFICATION;
@@ -128,9 +127,8 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 
     @Override public int getAttackAnimationRemainingTicks() { return attackAnimationRemainingTicks; }
 
-    @Override public Targetable getTarget() { return getTargetFromBrain(); }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:hoglin_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:crimson_fungus"); }
 
     public boolean isAdult() { return !isBaby(); }
 

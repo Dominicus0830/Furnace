@@ -11,10 +11,10 @@ public interface Leashable {
     /** N_: 붙잡은 쪽이 있다. */
     boolean isLeashed();
 
-    /** q(): 맬 수 있고 아직 안 매였다. */
-    boolean canHaveALeashAttachedToIt();
+    /** canBeLeashed: 지금 맬 수 있다. */
+    boolean canBeLeashed();
 
-    /** LeashData.delayedLeashInfo: 저장에서 읽어 아직 못 이은 끈 — UUID 또는 울타리 Pos. 없으면 null. */
+    /** leashInfoTag: 저장에서 읽어 아직 못 이은 끈 — UUID 또는 울타리 Pos. 없으면 null. */
     Object leashPending();
 
     /** 필드 대입만: 붙잡은 쪽과 못 이은 끈을 이 값으로 둔다(알리지도 내리지도 않는다). */
@@ -53,33 +53,33 @@ public interface Leashable {
     }
 
     /**
-     * Entity.interact 의 끈 부분(bsr:1763): 내가 맨 끈이면 풀고, 끈 아이템을 들었고 맬 수 있으면 맨다(손 아이템 1개 감소 — 크리에이티브도).
-     * 처리했으면 true. 플러그인이 취소하면 클라이언트를 되돌리고 false(Paper PASS — 이어서 mobInteract 가 돈다).
+     * Mob.interact 의 끈 부분: 내가 맨 끈이면 풀고, 끈 아이템을 들었고 맬 수 있으면 맨다(손 아이템 1개 감소 — 크리에이티브도). 이름표·스폰 알보다 먼저다.
+     * SUCCESS 면 처리했고, PASS 면 다음(이름표 …)으로 간다. FAIL 은 플러그인이 풀기를 취소한 것으로, Paper 처럼 거기서 끝난다(mobInteract 도 안 돈다).
      */
-    default boolean interactLeash(Player p, int hand, ItemStack held) {
+    default org.domi.furnace.server.block.InteractionResult interactLeash(Player p, int hand, ItemStack held) {
         var self = (Entity) this;
-        if (!self.isAlive()) return false;
+        if (!self.isAlive()) return org.domi.furnace.server.block.InteractionResult.PASS;
         if (getLeashHolder() == p) {
             var r = self.level.gameEvents().entityUnleash(self, UnleashReason.PLAYER_UNLEASH, !p.hasInfiniteMaterials(), p, hand);
             if (r.cancelled()) {
                 resendLeash(p);
-                return false;
+                return org.domi.furnace.server.block.InteractionResult.FAIL;
             }
             dropLeash(true, r.dropLead());
             self.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_INTERACT, p);
-            return true;
+            return org.domi.furnace.server.block.InteractionResult.SUCCESS;
         }
-        if (!held.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:lead") && canHaveALeashAttachedToIt()) {
+        if (!held.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:lead") && canBeLeashed()) {
             if (!self.level.gameEvents().playerLeashEntity(self, p, p, hand)) {
                 resendLeash(p);
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
-                return false;
+                return org.domi.furnace.server.block.InteractionResult.PASS;
             }
             setLeashedTo(p, true);
             var inv = p.inventory();
             inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
-            return true;
+            return org.domi.furnace.server.block.InteractionResult.SUCCESS;
         }
-        return false;
+        return org.domi.furnace.server.block.InteractionResult.PASS;
     }
 }

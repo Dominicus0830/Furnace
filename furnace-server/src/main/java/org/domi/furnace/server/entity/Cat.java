@@ -7,7 +7,6 @@ import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.goal.*;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -21,7 +20,6 @@ public class Cat extends TamableAnimal {
 
     public Cat(ChunkLevel level, int id) {
         super(EntityType.CAT, level, id);
-        reassessTameGoals();
     }
 
     @Override
@@ -35,14 +33,14 @@ public class Cat extends TamableAnimal {
 
     @Override
     protected void registerGoals() {
-        temptGoal = new CatTemptGoal(this, 0.6, s -> ItemTags.is(s, "minecraft:cat_food"), true);
+        temptGoal = new CatTemptGoal(this, 0.6, s -> MobItems.is(s, "minecraft:cod", "minecraft:salmon"), true);
         goalSelector.addGoal(1, new FloatGoal(this));
-        goalSelector.addGoal(1, new TamablePanicGoal(this, 1.5));
+        goalSelector.addGoal(1, new PanicGoal(this, 1.5));
         goalSelector.addGoal(2, new SitWhenOrderedToDoGoal(this));
         goalSelector.addGoal(3, new CatRelaxOnOwnerGoal(this));
         goalSelector.addGoal(4, temptGoal);
         goalSelector.addGoal(5, new CatLieOnBedGoal(this, 1.1, 8));
-        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 5.0F));
+        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 5.0F, false));
         goalSelector.addGoal(7, new CatSitOnBlockGoal(this, 0.8));
         goalSelector.addGoal(8, new LeapAtTargetGoal(this, 0.3F));
         goalSelector.addGoal(9, new OcelotAttackGoal(this));
@@ -172,13 +170,16 @@ public class Cat extends TamableAnimal {
     }
 
     @Override
+    public boolean doHurtTarget(Targetable t) { return t.hurtByMob(mobAttack(), (float) attributeValue(Attribute.ATTACK_DAMAGE), this); }
+
+    @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
         Cat child = new Cat(level, level.nextEntityId());
         if (partner instanceof Cat p) {
             child.setVariant(random.nextBoolean() ? variant() : p.variant());
             if (isTame()) {
                 child.setOwnerUUID(getOwnerUUID());
-                child.setTame(true, true);
+                child.setTame(true);
                 child.setCollarColor(random.nextBoolean() ? getCollarColor() : p.getCollarColor());
             }
         }
@@ -206,32 +207,28 @@ public class Cat extends TamableAnimal {
 
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
-        String name = held.isEmpty() ? "" : ItemTools.itemName(held);
         if (isTame()) {
             if (isOwnedBy(p)) {
-                if (name.endsWith("_dye")) {
-                    String c = name.substring("minecraft:".length(), name.length() - "_dye".length());
-                    for (DyeColor d : DyeColor.values()) {
-                        if (d.key().equals(c) && d != getCollarColor()) {
-                            int color = level.gameEvents().entityDye(this, p, d.id());   // Paper EntityDyeEvent
-                            if (color < 0) return false;
-                            setCollarColor(DyeColor.byId(color));
-                            usePlayerItem(p, hand, held);
-                            return true;
-                        }
+                String name = held.isEmpty() ? "" : ItemTools.itemName(held);
+                if (!name.endsWith("_dye")) {
+                    if (isFood(held) && MobItems.isEdible(held) && health() < maxHealth()) {
+                        usePlayerItem(p, hand, held);
+                        heal(MobItems.nutrition(held), org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+                        return true;
                     }
-                } else if (isFood(held) && health() < (float) attributeValue(Attribute.MAX_HEALTH)) {
-                    float nutrition = ItemTools.component(held, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("nutrition") instanceof Number n ? n.floatValue() : 1.0F;
+                    boolean handled = super.interact(p, hand, held, region);
+                    if (!handled || isBaby()) setOrderedToSit(!isOrderedToSit());
+                    return handled;
+                }
+                DyeColor d = DyeColor.byKey(name.substring("minecraft:".length(), name.length() - "_dye".length()));
+                if (d != getCollarColor()) {
+                    int color = level.gameEvents().entityDye(this, p, d.id());   // Paper EntityDyeEvent
+                    if (color < 0) return false;
+                    setCollarColor(DyeColor.byId(color));
                     usePlayerItem(p, hand, held);
-                    heal(nutrition, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
+                    persistenceRequired = true;
                     return true;
                 }
-                boolean handled = super.interact(p, hand, held, region);
-                if (!handled) {
-                    setOrderedToSit(!isOrderedToSit());
-                    return true;
-                }
-                return handled;
             }
         } else if (isFood(held)) {
             usePlayerItem(p, hand, held);
@@ -242,24 +239,19 @@ public class Cat extends TamableAnimal {
             } else {
                 broadcastEntityEvent((byte) 6);
             }
+            persistenceRequired = true;
             return true;
         }
-        return super.interact(p, hand, held, region);
+        boolean handled = super.interact(p, hand, held, region);
+        if (handled) persistenceRequired = true;
+        return handled;
     }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:cat_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:cod", "minecraft:salmon"); }
 
     @Override public boolean removeWhenFarAway(double distSqr) { return !isTame() && tickCount > 2400; }
 
     @Override
-    protected void applyTamingSideEffects() {}
-
-    @Override
-    public void setTame(boolean tame, boolean side) {
-        super.setTame(tame, side);
-        reassessTameGoals();
-    }
-
     protected void reassessTameGoals() {
         if (avoidPlayersGoal == null) avoidPlayersGoal = new CatAvoidEntityGoal(this, Player.class, 16.0F, 0.8, 1.33);
         goalSelector.removeGoal(avoidPlayersGoal);

@@ -154,12 +154,17 @@ public final class Shields {
     }
 
     /** Player.disableShield: 방패 100틱 대기, 사용 끝, 엔티티 이벤트 30(본인·보는 사람). */
-    static void disableShield(Player p, Rider attacker) {
+    static void disableShield(Player p, Rider attacker) { disableShield(p, attacker, true); }
+
+    /** Mob.maybeDisableShield: 재사용 대기와 이벤트 30 만 — 쓰던 것은 멈추지 않는다. */
+    static void shieldCooldown(Player p, Rider attacker) { disableShield(p, attacker, false); }
+
+    private static void disableShield(Player p, Rider attacker, boolean stopUsing) {
         int ticks = p.gameEvents().shieldDisable(p, attacker, DISABLE_TICKS);   // Paper PlayerShieldDisableEvent
         if (ticks < 0) return;
         int id = shieldId();
         if (id >= 0) p.addCooldown(id, ticks);
-        p.stopUsingItem();
+        if (stopUsing) p.stopUsingItem();
         var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 30);
         p.send(ev);
         p.vitals().broadcastToTrackers(ev);

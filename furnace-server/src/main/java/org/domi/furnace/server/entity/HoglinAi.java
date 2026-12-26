@@ -49,7 +49,7 @@ public final class HoglinAi {
     private static void initIdleActivity(Brain<Hoglin> brain) {
         brain.addActivity(Activity.IDLE, 10, List.of(
                 BecomePassiveIfMemoryPresent.<Hoglin>create(MemoryModuleType.NEAREST_REPELLENT, REPELLENT_PACIFY_TIME),
-                new AnimalMakeLove(EntityType.HOGLIN, SPEED_MULTIPLIER_WHEN_MAKING_LOVE, 2),
+                new AnimalMakeLove(EntityType.HOGLIN, SPEED_MULTIPLIER_WHEN_MAKING_LOVE),
                 SetWalkTargetAwayFrom.pos(MemoryModuleType.NEAREST_REPELLENT, 1.0F, 8, true),
                 StartAttacking.<Hoglin>create(HoglinAi::findNearestValidAttackTarget),
                 OneShot.sequence(OneShot.triggerIf((Hoglin h) -> h.isAdult()), SetWalkTargetAwayFrom.entity(MemoryModuleType.NEAREST_VISIBLE_ADULT_PIGLIN, SPEED_MULTIPLIER_WHEN_IDLING,
@@ -63,7 +63,7 @@ public final class HoglinAi {
     private static void initFightActivity(Brain<Hoglin> brain) {
         brain.addActivityAndRemoveMemoryWhenStopped(Activity.FIGHT, 10, List.of(
                 BecomePassiveIfMemoryPresent.<Hoglin>create(MemoryModuleType.NEAREST_REPELLENT, REPELLENT_PACIFY_TIME),
-                new AnimalMakeLove(EntityType.HOGLIN, SPEED_MULTIPLIER_WHEN_MAKING_LOVE, 2),
+                new AnimalMakeLove(EntityType.HOGLIN, SPEED_MULTIPLIER_WHEN_MAKING_LOVE),
                 SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(1.0F),
                 OneShot.sequence(OneShot.triggerIf((Hoglin h) -> h.isAdult()), MeleeAttack.create(ATTACK_INTERVAL)),
                 OneShot.sequence(OneShot.triggerIf((Hoglin h) -> h.isBaby()), MeleeAttack.create(BABY_ATTACK_INTERVAL)),

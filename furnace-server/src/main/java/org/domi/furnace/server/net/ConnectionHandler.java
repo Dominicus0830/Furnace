@@ -4155,25 +4155,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (r.consumesAction()) interactedWith(p, heldBefore, e);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
+        org.domi.furnace.server.block.InteractionResult leash;
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
             // ServerPlayer.attack: 관전자의 왼쪽 클릭은 공격 대신 그 엔티티의 시점으로
             if (e instanceof org.domi.furnace.server.entity.LivingEntity || e.isPickable()) region.setCamera(p, e);
         } else if (action == 1) {
             if (e instanceof org.domi.furnace.server.entity.LivingEntity le) region.attack(p, le);
             else if (e.isPickable()) region.attackEntity(p, e);
+        } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
+                && (leash = leashMob.interactLeash(p, hand, heldBefore)) != org.domi.furnace.server.block.InteractionResult.PASS) {
+            // Mob.interact: 끈 맺기·풀기가 이름표·스폰 알·mobInteract 보다 먼저
+            if (leash.consumesAction()) interactedWith(p, heldBefore, e);
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob nameMob
                 && org.domi.furnace.server.entity.ItemEffects.nameTag(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), nameMob)) {
-            // Mob.checkAndHandleImportantInteractions: 이름표가 끈·mobInteract 보다 먼저
+            // Mob.checkAndHandleImportantInteractions: 이름표가 mobInteract 보다 먼저
             interactedWith(p, heldBefore, e);
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob eggMob
                 && org.domi.furnace.server.entity.ItemEffects.spawnEggOffspring(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), eggMob)) {
-            // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, 끈·mobInteract 보다 먼저 같은 종류 새끼를 낳는다
+            // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, mobInteract 보다 먼저 같은 종류 새끼를 낳는다
             interactedWith(p, heldBefore, e);
             p.swing(hand, true);   // SUCCESS
-        } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
-                && leashMob.interactLeash(p, hand, heldBefore)) {
-            // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저)
-            interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.LeashFenceKnotEntity knot) {
             if (action == 0) {
                 knot.interact(p, hand);

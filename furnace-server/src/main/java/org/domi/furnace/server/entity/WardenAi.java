@@ -290,7 +290,7 @@ public final class WardenAi {
             if (!b.hasMemoryValue(MemoryModuleType.SONIC_BOOM_SOUND_DELAY) && !b.hasMemoryValue(MemoryModuleType.SONIC_BOOM_SOUND_COOLDOWN)) {
                 b.setMemoryWithExpiry(MemoryModuleType.SONIC_BOOM_SOUND_COOLDOWN, Unit.INSTANCE, DURATION - TICKS_BEFORE_PLAYING_SOUND);
                 b.getMemory(MemoryModuleType.ATTACK_TARGET).filter(w::canTargetEntity).filter(e -> Warden.closerThan(w, e, 15.0, 20.0)).ifPresent(e -> {
-                    double ox = w.x(), oy = w.y() + 1.6F, oz = w.z();   // WARDEN_CHEST 부착점
+                    double ox = w.x(), oy = w.y() + 1.6F, oz = w.z();   // 가슴 높이
                     double dx = e.x() - ox, dy = e.eyeY() - oy, dz = e.z() - oz;
                     double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
                     double nx = len < 1.0E-4 ? 0 : dx / len, ny = len < 1.0E-4 ? 0 : dy / len, nz = len < 1.0E-4 ? 0 : dz / len;
@@ -300,11 +300,10 @@ public final class WardenAi {
                                 ox + nx * i, oy + ny * i, oz + nz * i, 1, 0.0, 0.0, 0.0, 0.0);
                     }
                     w.playSound("minecraft:entity.warden.sonic_boom", 3.0F, 1.0F);
-                    if (e.hurtByMob(new Entity.Damage("sonic_boom", false, false, false), 10.0F, w)) {
-                        double kr = HoglinBase.knockbackResistance(e);
-                        double v = 0.5 * (1.0 - kr), h = 2.5 * (1.0 - kr);
-                        e.pushBy(nx * h, ny * v, nz * h, w);
-                    }
+                    e.hurtByMob(new Entity.Damage("sonic_boom", false, false, false), 10.0F, w);
+                    double kr = HoglinBase.knockbackResistance(e);
+                    double v = 0.5 * (1.0 - kr), h = 2.5 * (1.0 - kr);
+                    e.pushBy(nx * h, ny * v, nz * h, w);
                 });
             }
         }

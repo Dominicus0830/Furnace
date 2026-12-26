@@ -19,9 +19,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
     private static final double DEFAULT_MOB_JUMP_HEIGHT = 1.125;
     /** Direction.Plane.HORIZONTAL 순서: 북, 동, 남, 서. */
     private static final int[] DX = {0, 1, 0, -1}, DZ = {-1, 0, 1, 0};
+    private static final int NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3;
     private static final Prop OPEN = B.prop("open");
-
-    private final Node[] reusableNeighbors = new Node[4];
 
     @Override
     public void prepare(org.domi.furnace.server.block.ChunkLevel level, Mob mob) {
@@ -52,13 +51,11 @@ public class WalkNodeEvaluator extends NodeEvaluator {
             } else if (mob.onGround()) {
                 y = floor(mob.y() + 0.5);
             } else {
-                int py = floor(mob.y() + 1.0);
-                while (py > level.minBuildHeight()) {
-                    y = py;
-                    py--;
-                    int s = level.getBlockState(new Pos(bx, py, bz));
-                    if (!B.isAir(s) && !Pathfinding.isPathfindable(s, Pathfinding.LAND)) break;
+                Pos p = mob.blockPosition();
+                for (int s = level.getBlockState(p); (B.isAir(s) || Pathfinding.isPathfindable(s, Pathfinding.LAND)) && p.y() > level.minBuildHeight(); s = level.getBlockState(p)) {
+                    p = p.below();
                 }
+                y = p.y() + 1;
             }
         } else {
             while (canStandOnFluid(BlockBehaviors.of(state).getFluidState(state))) {
@@ -103,35 +100,33 @@ public class WalkNodeEvaluator extends NodeEvaluator {
             maxYStep = (int) Math.floor(Math.max(1.0F, mob.getStepHeight()));
         }
         double floor = floorLevel(node.x, node.y, node.z);
-        for (int d = 0; d < 4; d++) {
-            Node n = findAcceptedNode(node.x + DX[d], node.y, node.z + DZ[d], maxYStep, floor, d, here);
-            reusableNeighbors[d] = n;
-            if (isNeighborValid(n, node)) out[count++] = n;
-        }
-        for (int d = 0; d < 4; d++) {
-            int c = (d + 1) & 3;   // getClockWise
-            if (isDiagonalValid(node, reusableNeighbors[d], reusableNeighbors[c])) {
-                Node diag = findAcceptedNode(node.x + DX[d] + DX[c], node.y, node.z + DZ[d] + DZ[c], maxYStep, floor, d, here);
-                if (isDiagonalValid(diag)) out[count++] = diag;
-            }
-        }
+        Node south = findAcceptedNode(node.x, node.y, node.z + 1, maxYStep, floor, SOUTH, here);
+        if (isNeighborValid(south, node)) out[count++] = south;
+        Node west = findAcceptedNode(node.x - 1, node.y, node.z, maxYStep, floor, WEST, here);
+        if (isNeighborValid(west, node)) out[count++] = west;
+        Node east = findAcceptedNode(node.x + 1, node.y, node.z, maxYStep, floor, EAST, here);
+        if (isNeighborValid(east, node)) out[count++] = east;
+        Node north = findAcceptedNode(node.x, node.y, node.z - 1, maxYStep, floor, NORTH, here);
+        if (isNeighborValid(north, node)) out[count++] = north;
+        // 대각은 갈 수 없어도 늘 만든다(노드 비용이 바뀌는 부수 효과까지 바닐라와 같게)
+        Node nw = findAcceptedNode(node.x - 1, node.y, node.z - 1, maxYStep, floor, NORTH, here);
+        if (isDiagonalValid(node, west, north, nw)) out[count++] = nw;
+        Node ne = findAcceptedNode(node.x + 1, node.y, node.z - 1, maxYStep, floor, NORTH, here);
+        if (isDiagonalValid(node, east, north, ne)) out[count++] = ne;
+        Node sw = findAcceptedNode(node.x - 1, node.y, node.z + 1, maxYStep, floor, SOUTH, here);
+        if (isDiagonalValid(node, west, south, sw)) out[count++] = sw;
+        Node se = findAcceptedNode(node.x + 1, node.y, node.z + 1, maxYStep, floor, SOUTH, here);
+        if (isDiagonalValid(node, east, south, se)) out[count++] = se;
         return count;
     }
 
     protected boolean isNeighborValid(Node n, Node from) { return n != null && !n.closed && (n.costMalus >= 0.0F || from.costMalus < 0.0F); }
 
-    protected boolean isDiagonalValid(Node from, Node a, Node b) {
-        if (b == null || a == null || b.y > from.y || a.y > from.y) return false;
-        if (a.type != PathType.WALKABLE_DOOR && b.type != PathType.WALKABLE_DOOR) {
-            boolean fence = b.type == PathType.FENCE && a.type == PathType.FENCE && mob.bbWidth() < 0.5;
-            return (b.y < from.y || b.costMalus >= 0.0F || fence) && (a.y < from.y || a.costMalus >= 0.0F || fence);
-        }
-        return false;
-    }
-
-    protected boolean isDiagonalValid(Node n) {
-        if (n == null || n.closed) return false;
-        return n.type == PathType.WALKABLE_DOOR ? false : n.costMalus >= 0.0F;
+    protected boolean isDiagonalValid(Node from, Node a, Node b, Node diag) {
+        if (diag == null || b == null || a == null || diag.closed || b.y > from.y || a.y > from.y) return false;
+        if (a.type == PathType.WALKABLE_DOOR || b.type == PathType.WALKABLE_DOOR || diag.type == PathType.WALKABLE_DOOR) return false;
+        boolean fence = b.type == PathType.FENCE && a.type == PathType.FENCE && mob.bbWidth() < 0.5;
+        return diag.costMalus >= 0.0F && (b.y < from.y || b.costMalus >= 0.0F || fence) && (a.y < from.y || a.costMalus >= 0.0F || fence);
     }
 
     private static boolean doesBlockHavePartialCollision(PathType t) { return t == PathType.FENCE || t == PathType.DOOR_WOOD_CLOSED || t == PathType.DOOR_IRON_CLOSED; }
@@ -184,16 +179,42 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         if (type != PathType.WALKABLE && (!isAmphibious() || type != PathType.WATER)) {
             if ((result == null || result.costMalus < 0.0F) && maxYStep > 0 && (type != PathType.FENCE || canWalkOverFences())
                     && type != PathType.UNPASSABLE_RAIL && type != PathType.TRAPDOOR && type != PathType.POWDER_SNOW) {
-                result = tryJumpOn(x, y, z, maxYStep, nodeFloorLevel, dir, pathTypeOfCurrent);
-            } else if (!isAmphibious() && type == PathType.WATER && !canFloat()) {
-                result = tryFindFirstNonWaterBelow(x, y, z, result);
-            } else if (type == PathType.OPEN) {
-                result = tryFindFirstGroundNodeBelow(x, y, z);
-            } else if (doesBlockHavePartialCollision(type) && result == null) {
-                result = getClosedNode(x, y, z, type);
+                result = findAcceptedNode(x, y + 1, z, maxYStep - 1, nodeFloorLevel, dir, pathTypeOfCurrent);
+                if (result != null && (result.type == PathType.OPEN || result.type == PathType.WALKABLE) && mob.bbWidth() < 1.0F && jumpCollides(result, x, y, z, dir)) result = null;
             }
+            if (!isAmphibious() && type == PathType.WATER && !canFloat()) {
+                if (getCachedPathType(x, y - 1, z) != PathType.WATER) return result;
+                while (y > level.minBuildHeight()) {
+                    type = getCachedPathType(x, --y, z);
+                    if (type != PathType.WATER) return result;
+                    result = getNodeAndUpdateCostToMax(x, y, z, type, mob.getPathfindingMalus(type));
+                }
+            }
+            if (type == PathType.OPEN) {
+                int fallen = 0, top = y;
+                while (type == PathType.OPEN) {
+                    if (--y < level.minBuildHeight()) return getBlockedNode(x, top, z);
+                    if (fallen++ >= mob.getMaxFallDistance()) return getBlockedNode(x, y, z);
+                    type = getCachedPathType(x, y, z);
+                    malus = mob.getPathfindingMalus(type);
+                    if (type != PathType.OPEN && malus >= 0.0F) {
+                        result = getNodeAndUpdateCostToMax(x, y, z, type, malus);
+                        break;
+                    }
+                    if (malus < 0.0F) return getBlockedNode(x, y, z);
+                }
+            }
+            if (doesBlockHavePartialCollision(type) && result == null) result = getClosedNode(x, y, z, type);
         }
         return result;
+    }
+
+    /** 한 칸 올라선 자리 위로 뛰는 동안 몸이 걸리는가. */
+    private boolean jumpCollides(Node up, int x, int y, int z, int dir) {
+        double cx = x - (dir < 0 ? 0 : DX[dir]) + 0.5, cz = z - (dir < 0 ? 0 : DZ[dir]) + 0.5;   // 위·아래(dir < 0)는 걸음 폭이 0
+        double half = mob.bbWidth() / 2.0;
+        return hasCollisions(new AABB(cx - half, floorLevel(floor(cx), y + 1, floor(cz)) + 0.001, cz - half,
+                cx + half, mob.bbHeight() + floorLevel(up.x, up.y, up.z) - 0.002, cz + half));
     }
 
     private double getMobJumpHeight() { return Math.max(DEFAULT_MOB_JUMP_HEIGHT, mob.getStepHeight()); }
@@ -220,42 +241,6 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         return n;
     }
 
-    private Node tryJumpOn(int x, int y, int z, int maxYStep, double nodeFloorLevel, int dir, PathType pathTypeOfCurrent) {
-        Node up = findAcceptedNode(x, y + 1, z, maxYStep - 1, nodeFloorLevel, dir, pathTypeOfCurrent);
-        if (up == null) return null;
-        if (mob.bbWidth() >= 1.0F) return up;
-        if (up.type != PathType.OPEN && up.type != PathType.WALKABLE) return up;
-        double cx = x - (dir < 0 ? 0 : DX[dir]) + 0.5, cz = z - (dir < 0 ? 0 : DZ[dir]) + 0.5;   // 위·아래(dir < 0)는 걸음 폭이 0
-        double half = mob.bbWidth() / 2.0;
-        AABB bb = new AABB(cx - half, floorLevel(floor(cx), y + 1, floor(cz)) + 0.001, cz - half,
-                cx + half, mob.bbHeight() + floorLevel(up.x, up.y, up.z) - 0.002, cz + half);
-        return hasCollisions(bb) ? null : up;
-    }
-
-    private Node tryFindFirstNonWaterBelow(int x, int y, int z, Node node) {
-        y--;
-        while (y > level.minBuildHeight()) {
-            PathType t = getCachedPathType(x, y, z);
-            if (t != PathType.WATER) return node;
-            node = getNodeAndUpdateCostToMax(x, y, z, t, mob.getPathfindingMalus(t));
-            y--;
-        }
-        return node;
-    }
-
-    private Node tryFindFirstGroundNodeBelow(int x, int y, int z) {
-        for (int i = y - 1; i >= level.minBuildHeight(); i--) {
-            if (y - i > mob.getMaxFallDistance()) return getBlockedNode(x, i, z);
-            PathType t = getCachedPathType(x, i, z);
-            float malus = mob.getPathfindingMalus(t);
-            if (t != PathType.OPEN) {
-                if (malus >= 0.0F) return getNodeAndUpdateCostToMax(x, i, z, t, malus);
-                return getBlockedNode(x, i, z);
-            }
-        }
-        return getBlockedNode(x, y, z);
-    }
-
     /** 바닐라 noCollision(mob, box) — PathNavigationRegion 위라 엔티티 충돌은 없고 블록(mob 문맥)·월드 보더만 본다. */
     private boolean hasCollisions(AABB box) { return scratch().collisions.computeIfAbsent(box, b -> !level.noCollisionIgnoringEntities(mob, b)); }
 
@@ -264,6 +249,12 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         int types = typesWithinMobBB(ctx, x, y, z);
         if ((types & 1 << PathType.FENCE.ordinal()) != 0) return PathType.FENCE;
         if ((types & 1 << PathType.UNPASSABLE_RAIL.ordinal()) != 0) return PathType.UNPASSABLE_RAIL;
+        PathType best = worstType(types, mob);
+        return entityWidth <= 1 && best != PathType.OPEN && mob.getPathfindingMalus(best) == 0.0F && getPathType(ctx, x, y, z) == PathType.OPEN ? PathType.OPEN : best;
+    }
+
+    /** 모인 종류 가운데 못 가는 것(음수)이 있으면 그것, 없으면 비용이 가장 큰 것(같으면 뒤의 것). */
+    static PathType worstType(int types, Mob mob) {
         PathType best = PathType.BLOCKED;
         float bestMalus = mob.getPathfindingMalus(best);
         for (int left = types; left != 0; left &= left - 1) {   // EnumSet 과 같은 차례(선언 순서)
@@ -275,7 +266,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
                 bestMalus = malus;
             }
         }
-        return entityWidth <= 1 && best != PathType.OPEN && bestMalus == 0.0F && getPathType(ctx, x, y, z) == PathType.OPEN ? PathType.OPEN : best;
+        return best;
     }
 
     public Set<PathType> getPathTypeWithinMobBB(PathfindingContext ctx, int x, int y, int z) {
@@ -287,7 +278,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
     private static final PathType[] TYPES = PathType.values();
 
     /** getPathTypeWithinMobBB 를 종류 번호의 비트로. */
-    private int typesWithinMobBB(PathfindingContext ctx, int x, int y, int z) {
+    final int typesWithinMobBB(PathfindingContext ctx, int x, int y, int z) {
         int set = 0;
         Pos mobPos = mob.blockPosition();
         boolean doors = canPassDoors();
@@ -323,7 +314,6 @@ public class WalkNodeEvaluator extends NodeEvaluator {
                 case STICKY_HONEY -> PathType.STICKY_HONEY;
                 case POWDER_SNOW -> PathType.DANGER_POWDER_SNOW;
                 case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
-                case TRAPDOOR -> PathType.DANGER_TRAPDOOR;
                 default -> checkNeighbourBlocks(ctx, x, y, z, PathType.WALKABLE);
             };
         }
@@ -335,11 +325,8 @@ public class WalkNodeEvaluator extends NodeEvaluator {
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     if (dx != 0 || dz != 0) {
-                        PathType t = ctx.getPathTypeFromState(x + dx, y + dy, z + dz);
-                        if (t == PathType.DAMAGE_OTHER) return PathType.DANGER_OTHER;
-                        if (t == PathType.DAMAGE_FIRE || t == PathType.LAVA) return PathType.DANGER_FIRE;
-                        if (t == PathType.WATER) return PathType.WATER_BORDER;
-                        if (t == PathType.DAMAGE_CAUTIOUS) return PathType.DAMAGE_CAUTIOUS;
+                        PathType t = dangerOfState(ctx.getBlockState(new Pos(x + dx, y + dy, z + dz)));
+                        if (t != null) return t;
                     }
                 }
             }
@@ -347,7 +334,30 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         return def;
     }
 
-    /** WalkNodeEvaluator.getPathTypeFromState(level, pos): 칸 하나의 블록으로 정해지는 종류. */
+    /** 옆에 있을 때의 위험(없으면 null). 칸 종류가 아니라 블록과 유체로 정한다 — 물에 잠긴 울타리도 WATER_BORDER. 상태별로 한 번만 계산해 둔다. */
+    private static PathType dangerOfState(int s) {
+        byte[] m = dangerMemo;
+        if (m == null) dangerMemo = m = new byte[B.BLOCKS.stateCount()];
+        if (s < 0 || s >= m.length) return computeDangerOfState(s);
+        byte b = m[s];
+        if (b == 0) {
+            PathType t = computeDangerOfState(s);
+            m[s] = b = (byte) (t == null ? -1 : t.ordinal() + 1);
+        }
+        return b < 0 ? null : TYPES[b - 1];
+    }
+
+    /** {@link #dangerOfState} 의 기억: 0 = 아직 모름, -1 = 위험 없음, 나머지는 종류 번호 + 1. */
+    private static volatile byte[] dangerMemo;
+
+    private static PathType computeDangerOfState(int s) {
+        if (B.is(s, "minecraft:cactus") || B.is(s, "minecraft:sweet_berry_bush")) return PathType.DANGER_OTHER;
+        if (isBurningBlock(s)) return PathType.DANGER_FIRE;
+        if (Fluids.isWater(BlockBehaviors.of(s).getFluidState(s))) return PathType.WATER_BORDER;
+        return B.is(s, "minecraft:wither_rose") || B.is(s, "minecraft:pointed_dripstone") ? PathType.DAMAGE_CAUTIOUS : null;
+    }
+
+    /** WalkNodeEvaluator.getBlockPathTypeRaw(level, pos): 칸 하나의 블록으로 정해지는 종류. */
     public static PathType getPathTypeFromState(PathfindingContext ctx, Pos pos) { return pathTypeOfState(ctx.getBlockState(pos)); }
 
     /**

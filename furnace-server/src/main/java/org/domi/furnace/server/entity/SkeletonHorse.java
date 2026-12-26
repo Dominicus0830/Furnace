@@ -140,11 +140,11 @@ public class SkeletonHorse extends AbstractHorse {
             return s;
         }
 
-        /** 마법 부여를 비우고 mob_spawn_equipment 제공자로 건다(해골 자기 난수). */
+        /** 마법 부여를 비우고 난이도에 따른 레벨로 다시 건다(해골 자기 난수, 보물 마법 제외). */
         private static void enchant(Skeleton s, EquipmentSlot slot, DifficultyInstance diff) {
             ItemStack st = org.domi.furnace.server.item.EnchantTools.update(s.getItemBySlot(slot), java.util.Map::clear);
-            st = org.domi.furnace.server.item.EnchantTools.enchantFromProvider(st, s.level().lootData(), Mob.MOB_SPAWN_EQUIPMENT, diff.specialMultiplier(), s.random());
-            s.updateItemSlot(slot, st);   // 바닐라는 같은 스택을 고쳐 다시 넣는다(같은 것 — 이벤트 없음)
+            int cost = (int) (5.0F + diff.specialMultiplier() * s.random().nextInt(18));
+            s.updateItemSlot(slot, MobItems.enchantItem(s.level(), s.random(), st, cost, false));   // 바닐라는 같은 스택을 고쳐 다시 넣는다(같은 것 — 이벤트 없음)
         }
     }
 

@@ -24,7 +24,7 @@ public final class FrogAi {
     private static final UniformInt TIME_BETWEEN_LONG_JUMPS = UniformInt.of(100, 140);
     private static final int MAX_LONG_JUMP_HEIGHT = 2;
     private static final int MAX_LONG_JUMP_WIDTH = 4;
-    private static final float MAX_JUMP_VELOCITY_MULTIPLIER = 3.5714288F;
+    private static final float MAX_JUMP_VELOCITY = 1.5F;
     private static final float SPEED_MULTIPLIER_WHEN_TEMPTED = 1.25F;
 
     private FrogAi() {}
@@ -60,7 +60,7 @@ public final class FrogAi {
     private static void initIdleActivity(Brain<Frog> brain) {
         brain.addActivityWithConditions(Activity.IDLE, List.of(
                 p(0, SetEntityLookTargetSometimes.createPlayers(6.0F, UniformInt.of(30, 60))),
-                p(0, new AnimalMakeLove(EntityType.FROG)),
+                p(0, new AnimalMakeLove(EntityType.FROG, 1.0F)),
                 p(1, new FollowTemptation(m -> SPEED_MULTIPLIER_WHEN_TEMPTED)),
                 p(2, StartAttacking.create(FrogAi::canAttack, m -> m.getBrain().getMemory(MemoryModuleType.NEAREST_ATTACKABLE))),
                 p(3, TryFindLand.create(6, SPEED_MULTIPLIER_ON_LAND)),
@@ -97,7 +97,7 @@ public final class FrogAi {
     private static void initJumpActivity(Brain<Frog> brain) {
         brain.addActivityWithConditions(Activity.LONG_JUMP, List.of(
                 p(0, new LongJumpMidJump(TIME_BETWEEN_LONG_JUMPS, "entity.frog.step")),
-                p(1, new LongJumpToPreferredBlock<Frog>(TIME_BETWEEN_LONG_JUMPS, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, MAX_JUMP_VELOCITY_MULTIPLIER, m -> "entity.frog.long_jump",
+                p(1, new LongJumpToPreferredBlock<Frog>(TIME_BETWEEN_LONG_JUMPS, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, MAX_JUMP_VELOCITY, m -> "entity.frog.long_jump",
                         "minecraft:frog_prefer_jump_to", 0.5F, FrogAi::isAcceptableLandingPosition))),
                 Set.of(Map.entry(MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_ABSENT), Map.entry(MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT),
                         Map.entry(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, MemoryStatus.VALUE_ABSENT), Map.entry(MemoryModuleType.IS_IN_WATER, MemoryStatus.VALUE_ABSENT)));

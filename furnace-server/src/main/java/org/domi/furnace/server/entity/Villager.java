@@ -201,7 +201,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         finalizeReason = org.domi.furnace.server.entity.spawn.SpawnReason.NATURAL;
         if (reason == org.domi.furnace.server.entity.spawn.SpawnReason.BREEDING) setProfession("none");
         if (reason == org.domi.furnace.server.entity.spawn.SpawnReason.COMMAND || reason == org.domi.furnace.server.entity.spawn.SpawnReason.SPAWN_EGG
-                || reason.isSpawner() || reason == org.domi.furnace.server.entity.spawn.SpawnReason.DISPENSER) {
+                || reason == org.domi.furnace.server.entity.spawn.SpawnReason.SPAWNER || reason == org.domi.furnace.server.entity.spawn.SpawnReason.DISPENSER) {
             var p = blockPosition();
             setVillagerData(typeForBiome(level.biomeAt(p.x(), p.y(), p.z())), profession(), villagerLevel());
         }

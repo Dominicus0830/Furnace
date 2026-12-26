@@ -15,7 +15,6 @@ import org.domi.furnace.server.entity.ai.brain.Unit;
 import org.domi.furnace.server.entity.ai.control.LookControl;
 import org.domi.furnace.server.entity.ai.control.SmoothSwimmingMoveControl;
 import org.domi.furnace.server.entity.ai.navigation.*;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.world.gen.BiomeTags;
@@ -168,7 +167,7 @@ public class Frog extends Animal {
         return t instanceof Entity e && e.type().is("minecraft:frog_food");
     }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:frog_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:slime_ball"); }
 
     /** 혀를 내미는 동안엔 X 회전을 되돌리지 않는다. */
     private static class FrogLookControl extends LookControl {
@@ -213,4 +212,6 @@ public class Frog extends Animal {
     /** Frog.playStepSound: frog.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.frog.step", 0.15F, 1.0F); }
+
+    @Override public boolean canBreatheUnderwater() { return true; }
 }

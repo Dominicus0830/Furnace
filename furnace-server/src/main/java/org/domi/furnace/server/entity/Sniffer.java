@@ -89,7 +89,9 @@ public class Sniffer extends Animal {
 
     public boolean isTempted() { return getBrain().getMemory(MemoryModuleType.IS_TEMPTED).orElse(false); }
 
-    public boolean canSniff() { return !isTempted() && !isPanicking() && !isInWater() && !isInLove() && onGround() && !isPassenger() && !isLeashed(); }
+    public boolean canSniff() { return !isTempted() && !isPanicking() && !isInWater() && !isInLove() && onGround() && !isPassenger(); }
+
+    public boolean isPanicking() { return getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING); }
 
     public boolean isSearching() { return getState() == State.SEARCHING; }
 
@@ -134,10 +136,12 @@ public class Sniffer extends Animal {
 
     @Override
     public void tick() {
-        // emitDiggingParticles: 파는 동안 10틱마다 머리 칸에서 entity_action(입자·소리는 클라이언트의 애니메이션 시간이 있어야 해 서버에선 없음)
-        if (getState() == State.DIGGING && tickCount % 10 == 0) level.gameEventFrom("minecraft:entity_action", getHeadBlock(), this, -1);
+        // emitDiggingParticles: 파는 동안 10틱마다 머리 칸에서 entity_shake(입자·소리는 클라이언트의 애니메이션 시간이 있어야 해 서버에선 없음)
+        if (getState() == State.DIGGING) {
+            if (tickCount % 10 == 0) level.gameEventFrom("minecraft:entity_shake", getHeadBlock(), this, -1);
+            dropSeed();
+        }
         super.tick();
-        if (getState() == State.DIGGING) dropSeed();
     }
 
     /** 상태 전환: 소리와 파기 시작 처리까지 함께. */

@@ -6,7 +6,6 @@ import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -37,7 +36,7 @@ public class Pig extends Animal {
         goalSelector.addGoal(1, new PanicGoal(this, 1.25));
         goalSelector.addGoal(3, new BreedGoal(this, 1.0));
         goalSelector.addGoal(4, new TemptGoal(this, 1.2, s -> ItemTools.itemName(s).equals("minecraft:carrot_on_a_stick"), false));
-        goalSelector.addGoal(4, new TemptGoal(this, 1.2, s -> ItemTags.is(s, "minecraft:pig_food"), false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.2, s -> MobItems.is(s, "minecraft:carrot", "minecraft:potato", "minecraft:beetroot"), false));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.1));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, 6.0F));
@@ -45,7 +44,7 @@ public class Pig extends Animal {
     }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:pig_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:carrot", "minecraft:potato", "minecraft:beetroot"); }
 
     @Override
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {
@@ -83,11 +82,11 @@ public class Pig extends Animal {
     /** Pig.boost: ItemBasedSteering.boost(엔티티 난수). */
     public boolean boost() { return steering.boost(random); }
 
-    /** Pig.getControllingPassenger: 안장이 있고 첫 승객이 당근 낚싯대를 들고 있는 플레이어면 그 플레이어, 아니면 Mob 기본. */
+    /** Pig.getControllingPassenger: 안장이 있고 첫 승객이 당근 낚싯대를 들고 있는 플레이어면 그 플레이어, 아니면 없음. */
     @Override
     public Rider getControllingPassenger() {
         if (isSaddled() && firstPassenger() instanceof Player p && ItemBasedSteering.isHolding(p, "minecraft:carrot_on_a_stick")) return p;
-        return super.getControllingPassenger();
+        return null;
     }
 
     /** Pig.tickRidden: 탄 플레이어의 방향(pitch 는 절반)을 따르고 가속 시간을 진행한다. */

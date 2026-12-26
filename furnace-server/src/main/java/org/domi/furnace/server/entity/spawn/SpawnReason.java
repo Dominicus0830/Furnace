@@ -3,10 +3,8 @@ package org.domi.furnace.server.entity.spawn;
 
 public enum SpawnReason {
     NATURAL, CHUNK_GENERATION, SPAWNER, STRUCTURE, BREEDING, MOB_SUMMONED, JOCKEY, EVENT, CONVERSION, REINFORCEMENT, TRIGGERED, BUCKET, SPAWN_EGG, COMMAND,
-    DISPENSER, PATROL, TRIAL_SPAWNER;
-
-    /** MobSpawnType.isSpawner. */
-    public boolean isSpawner() { return this == SPAWNER || this == TRIAL_SPAWNER; }
+    DISPENSER, PATROL;
+}
 
     /** MobSpawnType.ignoresLightRequirements. */
     public boolean ignoresLight() { return this == TRIAL_SPAWNER; }

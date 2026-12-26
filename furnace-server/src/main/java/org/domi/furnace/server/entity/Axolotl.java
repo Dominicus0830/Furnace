@@ -236,7 +236,6 @@ public class Axolotl extends Animal implements Bucketable {
         return child;
     }
 
-    @Override public Targetable getTarget() { return getTargetFromBrain(); }
 
     @Override public boolean isFood(ItemStack s) { return AxolotlAi.isFood(s); }
 
@@ -330,7 +329,21 @@ public class Axolotl extends Animal implements Bucketable {
 
     @Override protected String swimSplashSound() { return "minecraft:entity.axolotl.splash"; }
 
-    @Override protected void playAttackSound() { playSound("entity.axolotl.attack", 1.0F, 1.0F); }
+    @Override public boolean canBreatheUnderwater() { return true; }
+
+    @Override public boolean canBeLeashed() { return true; }
+
+    @Override public double getMeleeAttackRangeSqr(Targetable t) { return 1.5 + t.bbWidth() * 2.0; }
+
+    @Override
+    public boolean doHurtTarget(Targetable t) {
+        boolean hurt = t.hurtByMob(mobAttack(), (int) attributeValue(Attribute.ATTACK_DAMAGE), this);
+        if (hurt) {
+            enchantDamageEffects(t);
+            playSound("entity.axolotl.attack", 1.0F, 1.0F);
+        }
+        return hurt;
+    }
 
     @Override
     protected void playAmbientSound() {

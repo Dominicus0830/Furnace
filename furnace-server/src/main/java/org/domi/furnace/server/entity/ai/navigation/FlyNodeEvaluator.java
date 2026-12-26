@@ -62,9 +62,9 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
             return List.of(new Pos((int) Math.floor(bb.minX()), by, (int) Math.floor(bb.minZ())), new Pos((int) Math.floor(bb.minX()), by, (int) Math.floor(bb.maxZ())),
                     new Pos((int) Math.floor(bb.maxX()), by, (int) Math.floor(bb.minZ())), new Pos((int) Math.floor(bb.maxX()), by, (int) Math.floor(bb.maxZ())));
         }
-        double dz = Math.max(0.0, 1.1F - bb.getZsize());
-        double dx = Math.max(0.0, 1.1F - bb.getXsize());
-        double dy = Math.max(0.0, 1.1F - bb.getYsize());
+        double dz = Math.max(0.0, (1.5 - bb.getZsize()) / 2.0);
+        double dx = Math.max(0.0, (1.5 - bb.getXsize()) / 2.0);
+        double dy = Math.max(0.0, (1.5 - bb.getYsize()) / 2.0);
         AABB box = bb.inflate(dx, dy, dz);
         int minX = (int) Math.floor(box.minX()), minY = (int) Math.floor(box.minY()), minZ = (int) Math.floor(box.minZ());
         int maxX = (int) Math.floor(box.maxX()), maxY = (int) Math.floor(box.maxY()), maxZ = (int) Math.floor(box.maxZ());
@@ -157,6 +157,15 @@ public class FlyNodeEvaluator extends WalkNodeEvaluator {
             if (type == PathType.WALKABLE) node.costMalus++;
         }
         return node;
+    }
+
+    /** 걷기와 달리 못 지나는 선로를 따로 보지 않고, 몸이 넓어도 기준 칸이 비어 있으면 OPEN 이다. */
+    @Override
+    public PathType getPathTypeOfMob(PathfindingContext ctx, int x, int y, int z, org.domi.furnace.server.entity.Mob mob) {
+        int types = typesWithinMobBB(ctx, x, y, z);
+        if ((types & 1 << PathType.FENCE.ordinal()) != 0) return PathType.FENCE;
+        PathType best = worstType(types, mob);
+        return best != PathType.OPEN && mob.getPathfindingMalus(best) == 0.0F && getPathType(ctx, x, y, z) == PathType.OPEN ? PathType.OPEN : best;
     }
 
     @Override

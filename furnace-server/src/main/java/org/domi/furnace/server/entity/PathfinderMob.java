@@ -25,40 +25,43 @@ public abstract class PathfinderMob extends Mob {
     @Override
     public boolean checkSpawnRules(ChunkLevel level, org.domi.furnace.server.entity.spawn.SpawnReason reason) { return getWalkTargetValue(blockPosition(), level) >= 0.0F; }
 
-    /** PathfinderMob.isPanicking: 달리는 PanicGoal 이 있나. */
-    public boolean isPanicking() {
-        if (brain != null && brain.checkMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.IS_PANICKING, org.domi.furnace.server.entity.ai.brain.MemoryStatus.REGISTERED)) {
-            return brain.getMemory(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.IS_PANICKING).isPresent();
+    /** PathfinderMob.tickLeash: 붙잡은 쪽 둘레 5칸으로 제한하고, 10칸 넘으면 끊고, 6칸 넘으면 당기고, 가까우면 그쪽으로 걷는다. */
+    @Override
+    protected void leashTick() {
+        super.leashTick();
+        Rider holder = leashHolderHere();
+        if (holder == null) return;
+        restrictTo(new Pos((int) Math.floor(holder.x()), (int) Math.floor(holder.y()), (int) Math.floor(holder.z())), 5);
+        float f = distanceTo(this, holder);
+        if (this instanceof TamableAnimal t && t.isInSittingPose()) {
+            if (f > 10.0F) unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true);
+            return;
         }
-        for (var w : goalSelector.getAvailableGoals()) {
-            if (w.isRunning() && w.getGoal() instanceof org.domi.furnace.server.entity.ai.goal.PanicGoal) return true;
+        onLeashDistance(f);
+        if (f > 10.0F) {
+            if (unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true)) goalSelector.disableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
+        } else if (f > 6.0F) {
+            double dx = (holder.x() - x()) / f, dy = (holder.y() - y()) / f, dz = (holder.z() - z()) / f;
+            setDeltaMovement(vx() + Math.copySign(dx * dx * 0.4, dx), vy() + Math.copySign(dy * dy * 0.4, dy), vz() + Math.copySign(dz * dz * 0.4, dz));
+            checkSlowFallDistance();
+        } else if (shouldStayCloseToLeashHolder()) {
+            goalSelector.enableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
+            double dx = holder.x() - x(), dy = holder.y() - y(), dz = holder.z() - z();
+            double len = Math.sqrt(dx * dx + dy * dy + dz * dz), sc = Math.max(f - 2.0F, 0.0F);
+            if (len < 1.0E-4) dx = dy = dz = 0.0;   // Vec3.normalize
+            else {
+                dx = dx / len * sc;
+                dy = dy / len * sc;
+                dz = dz / len * sc;
+            }
+            getNavigation().moveTo(x() + dx, y() + dy, z() + dz, followLeashSpeed());
         }
-        return false;
     }
 
-    /** PathfinderMob.checkLeashDistance(btw:56): 끈에 매이면 붙잡은 쪽 둘레 5칸으로 제한한다. */
-    @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
-        restrictTo(new Pos((int) Math.floor(holder.x()), (int) Math.floor(holder.y()), (int) Math.floor(holder.z())), 5);
-        return true;
-    }
+    /** 끈에 매인 동안 붙잡은 쪽과의 거리로 틱마다 불린다(말은 풀 뜯기를 멈추고 낙타는 일어난다). */
+    protected void onLeashDistance(float dist) {}
 
     protected boolean shouldStayCloseToLeashHolder() { return true; }
 
     protected double followLeashSpeed() { return 1.0; }
-
-    /** closeRangeLeashBehaviour(btw:44): 가까울 때 붙잡은 쪽 쪽으로 걷는다(패닉 중이면 제외). */
-    @Override
-    protected void closeRangeLeashBehaviour(Rider holder) {
-        super.closeRangeLeashBehaviour(holder);
-        if (shouldStayCloseToLeashHolder() && !isPanicking()) {
-            goalSelector.enableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
-            float f = Mob.distanceTo(this, holder);
-            double sc = Math.max(f - 2.0F, 0.0F);
-            double dx = holder.x() - x(), dy = holder.y() - y(), dz = holder.z() - z();
-            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (len >= 1.0E-5) { dx = dx / len * sc; dy = dy / len * sc; dz = dz / len * sc; } else { dx = dy = dz = 0.0; }
-            getNavigation().moveTo(x() + dx, y() + dy, z() + dz, followLeashSpeed());
-        }
-    }
 }

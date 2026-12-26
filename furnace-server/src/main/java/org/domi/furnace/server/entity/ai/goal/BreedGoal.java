@@ -38,7 +38,7 @@ public class BreedGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return partner.isAlive() && partner.isInLove() && loveTime < 60 && !partner.isPanicking();
+        return partner.isAlive() && partner.isInLove() && loveTime < 60;
     }
 
     @Override
@@ -65,7 +65,7 @@ public class BreedGoal extends Goal {
         double best = Double.MAX_VALUE;
         Animal found = null;
         for (Animal a : list) {
-            if (animal.canMate(a) && !a.isPanicking() && distSqr(a) < best) {
+            if (animal.canMate(a) && distSqr(a) < best) {
                 found = a;
                 best = distSqr(a);
             }

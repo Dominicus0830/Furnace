@@ -46,12 +46,11 @@ public final class CamelAi {
     private static void initIdleActivity(Brain<Camel> brain) {
         brain.addActivity(Activity.IDLE, List.of(
                 p(0, SetEntityLookTargetSometimes.createPlayers(6.0F, UniformInt.of(30, 60))),
-                p(1, new AnimalMakeLove(EntityType.CAMEL)),
-                p(2, new RunOne<Camel>(List.<Map.Entry<? extends BehaviorControl<? super Camel>, Integer>>of(
-                        w(new FollowTemptation(m -> SPEED_MULTIPLIER_WHEN_TEMPTED, m -> m.isBaby() ? 2.5 : 3.5), 1),
-                        w(OneShot.sequence(OneShot.triggerIf((Camel c) -> !c.refuseToMove()), BabyFollowAdult.create(ADULT_FOLLOW_RANGE, SPEED_MULTIPLIER_FOLLOWING_ADULT)), 1)))),
-                p(3, new RandomLookAround(UniformInt.of(150, 250), 30.0F, 0.0F, 0.0F)),
-                p(4, new RunOne<Camel>(Map.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT), List.<Map.Entry<? extends BehaviorControl<? super Camel>, Integer>>of(
+                p(1, new AnimalMakeLove(EntityType.CAMEL, 1.0F)),
+                p(2, new FollowTemptation(m -> SPEED_MULTIPLIER_WHEN_TEMPTED)),
+                p(3, OneShot.sequence(OneShot.triggerIf((Camel c) -> !c.refuseToMove()), BabyFollowAdult.create(ADULT_FOLLOW_RANGE, SPEED_MULTIPLIER_FOLLOWING_ADULT))),
+                p(4, new RandomLookAround(UniformInt.of(150, 250), 30.0F, 0.0F, 0.0F)),
+                p(5, new RunOne<Camel>(Map.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT), List.<Map.Entry<? extends BehaviorControl<? super Camel>, Integer>>of(
                         w(OneShot.sequence(OneShot.triggerIf((Camel c) -> !c.refuseToMove()), RandomStroll.stroll(SPEED_MULTIPLIER_WHEN_IDLING)), 1),
                         w(OneShot.sequence(OneShot.triggerIf((Camel c) -> !c.refuseToMove()), SetWalkTargetFromLookTarget.create(SPEED_MULTIPLIER_WHEN_IDLING, 3)), 1),
                         w(new RandomSitting(20), 1), w(new DoNothing(30, 60), 1))))));
@@ -81,7 +80,7 @@ public final class CamelAi {
 
         @Override
         protected boolean checkExtraStartConditions(ChunkLevel level, Camel camel) {
-            return !camel.isInWater() && camel.getPoseTime() >= minimalPoseTicks && !camel.isLeashed() && camel.onGround() && !camel.hasControllingPassenger() && camel.canChangePose();
+            return !camel.isInWater() && camel.getPoseTime() >= minimalPoseTicks && !camel.isLeashed() && camel.onGround() && !camel.hasControllingPassenger();
         }
 
         @Override

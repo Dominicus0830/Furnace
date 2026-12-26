@@ -103,7 +103,7 @@ public class UseBonemeal extends Behavior<Villager> {
             if (ItemUse.growCrop(level, null, 0, s, p)) {
                 // growCrop 는 플레이어가 없으면 줄이지 않는다 — 바닐라 stack.shrink(1)
                 inv.set(slot, before <= 1 ? ItemStack.EMPTY : s.withCount(before - 1));
-                level.levelEvent(null, 1505, p, 15);
+                level.levelEvent(null, 1505, p, 0);
                 cropPos = pickNextTarget(level, v);
                 setCurrentCropAsTarget(v);
                 nextWorkCycleTime = time + 40L;

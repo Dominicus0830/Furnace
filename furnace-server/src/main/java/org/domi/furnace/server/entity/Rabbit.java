@@ -4,7 +4,6 @@ package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
-import org.domi.furnace.server.attribute.AttributeModifier;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -12,7 +11,6 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ai.control.JumpControl;
 import org.domi.furnace.server.entity.ai.control.MoveControl;
 import org.domi.furnace.server.entity.ai.goal.*;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -20,7 +18,6 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Rabbit extends Animal {
     public static final int DATA_TYPE = EntityDataIds.Rabbit_DATA_TYPE_ID;
     public static final int TYPE_BROWN = 0, TYPE_WHITE = 1, TYPE_BLACK = 2, TYPE_WHITE_SPLOTCHED = 3, TYPE_GOLD = 4, TYPE_SALT = 5, TYPE_EVIL = 99;
-    private static final String EVIL_ATTACK_MODIFIER = "minecraft:evil";
 
     private int jumpTicks, jumpDuration;
     private boolean wasOnGround;
@@ -41,7 +38,7 @@ public class Rabbit extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 3.0).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 3.0);
+        map.add(Attribute.MAX_HEALTH, 3.0).add(Attribute.MOVEMENT_SPEED, 0.3F);
     }
 
     @Override
@@ -56,7 +53,7 @@ public class Rabbit extends Animal {
         goalSelector.addGoal(1, new ClimbOnTopOfPowderSnowGoal(this));
         goalSelector.addGoal(1, new RabbitPanicGoal(this, 2.2));
         goalSelector.addGoal(2, new BreedGoal(this, 0.8));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.0, s -> ItemTags.is(s, "minecraft:rabbit_food"), false));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.0, s -> MobItems.is(s, "minecraft:carrot", "minecraft:golden_carrot", "minecraft:dandelion"), false));
         goalSelector.addGoal(4, new RabbitAvoidEntityGoal(this, Player.class, 8.0F, 2.2, 2.2));
         goalSelector.addGoal(4, new RabbitAvoidEntityGoal(this, Wolf.class, 10.0F, 2.2, 2.2));
         goalSelector.addGoal(4, new RabbitAvoidEntityGoal(this, Monster.class, 4.0F, 2.2, 2.2));
@@ -183,21 +180,18 @@ public class Rabbit extends Animal {
     }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:rabbit_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:carrot", "minecraft:golden_carrot", "minecraft:dandelion"); }
 
     public int getVariant() { return (Integer) entityData.get(DATA_TYPE); }
 
     public void setVariant(int v) {
         if (v == TYPE_EVIL) {
             attributes().get(Attribute.ARMOR).setBaseValue(8.0);
-            goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.4, true));
+            goalSelector.addGoal(4, new EvilRabbitAttackGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
             targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
             targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Wolf.class, true));
-            attributes().get(Attribute.ATTACK_DAMAGE).addOrReplaceTransientModifier(new AttributeModifier(EVIL_ATTACK_MODIFIER, 5.0, AttributeModifier.ADD_VALUE));
             if (!hasCustomName()) setCustomName(org.domi.furnace.api.text.Text.translatable("entity.minecraft.killer_bunny"));   // 이름 없으면 킬러 토끼
-        } else {
-            attributes().get(Attribute.ATTACK_DAMAGE).materialize().removeModifier(EVIL_ATTACK_MODIFIER);
         }
         entityData.set(DATA_TYPE, v);
     }
@@ -242,8 +236,19 @@ public class Rabbit extends Animal {
     @Override public String soundSource() { return getVariant() == TYPE_EVIL ? "hostile" : "neutral"; }
 
     @Override
-    protected void playAttackSound() {
-        if (getVariant() == TYPE_EVIL) playSound("entity.rabbit.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+    public boolean doHurtTarget(Targetable t) {
+        if (getVariant() == TYPE_EVIL) {
+            playSound("entity.rabbit.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+            return t.hurtByMob(mobAttack(), 8.0F, this);
+        }
+        return t.hurtByMob(mobAttack(), 3.0F, this);
+    }
+
+    /** Rabbit.EvilRabbitAttackGoal: 킬러 토끼는 상대 너비 + 4 (제곱 거리) 안에서 때린다. */
+    private static final class EvilRabbitAttackGoal extends MeleeAttackGoal {
+        EvilRabbitAttackGoal(Rabbit rabbit) { super(rabbit, 1.4, true); }
+
+        @Override protected double getAttackReachSqr(Targetable t) { return 4.0F + t.bbWidth(); }
     }
 
     @Override
@@ -386,7 +391,6 @@ public class Rabbit extends Animal {
                     } else {
                         if (!B.entityChange(level, rabbit, above, B.prop("age").withInt(state, age - 1))) return;
                         level.setBlock(above, B.prop("age").withInt(state, age - 1), 2, 512);
-                        level.gameEventFrom("minecraft:block_change", above, rabbit, -1);   // 바닐라: Context.of(rabbit) — 새 상태 없음
                         level.levelEvent(null, 2001, above, state);
                     }
                     rabbit.moreCarrotTicks = 40;

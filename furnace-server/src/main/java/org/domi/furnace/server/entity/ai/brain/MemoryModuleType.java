@@ -150,7 +150,6 @@ public final class MemoryModuleType<U> {
     public static final MemoryModuleType<Long> HEARD_BELL_TIME = of("heard_bell_time");
     public static final MemoryModuleType<Long> CANT_REACH_WALK_TARGET_SINCE = of("cant_reach_walk_target_since");
     public static final MemoryModuleType<Boolean> GOLEM_DETECTED_RECENTLY = of("golem_detected_recently", BOOL);
-    public static final MemoryModuleType<Boolean> DANGER_DETECTED_RECENTLY = of("danger_detected_recently", BOOL);
     public static final MemoryModuleType<Long> LAST_SLEPT = of("last_slept", LONG);
     public static final MemoryModuleType<Long> LAST_WOKEN = of("last_woken", LONG);
     public static final MemoryModuleType<Long> LAST_WORKED_AT_POI = of("last_worked_at_poi", LONG);
@@ -216,12 +215,4 @@ public final class MemoryModuleType<U> {
     public static final MemoryModuleType<Pos> SNIFFER_SNIFFING_TARGET = of("sniffer_sniffing_target");
     public static final MemoryModuleType<Boolean> SNIFFER_DIGGING = of("sniffer_digging");
     public static final MemoryModuleType<Boolean> SNIFFER_HAPPY = of("sniffer_happy");
-    public static final MemoryModuleType<Unit> BREEZE_JUMP_COOLDOWN = of("breeze_jump_cooldown", UNIT);
-    public static final MemoryModuleType<Unit> BREEZE_SHOOT = of("breeze_shoot", UNIT);
-    public static final MemoryModuleType<Unit> BREEZE_SHOOT_CHARGING = of("breeze_shoot_charging", UNIT);
-    public static final MemoryModuleType<Unit> BREEZE_SHOOT_RECOVER = of("breeze_shoot_recover", UNIT);
-    public static final MemoryModuleType<Unit> BREEZE_SHOOT_COOLDOWN = of("breeze_shoot_cooldown", UNIT);
-    public static final MemoryModuleType<Unit> BREEZE_JUMP_INHALING = of("breeze_jump_inhaling", UNIT);
-    public static final MemoryModuleType<Pos> BREEZE_JUMP_TARGET = of("breeze_jump_target", BLOCK_POS);
-    public static final MemoryModuleType<Unit> BREEZE_LEAVING_WATER = of("breeze_leaving_water", UNIT);
 }
