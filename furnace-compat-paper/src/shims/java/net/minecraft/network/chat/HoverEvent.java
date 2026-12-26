@@ -2,7 +2,6 @@ package net.minecraft.network.chat;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -160,7 +159,8 @@ class HoverEvent {
         private static CompoundTag parse(String snbt) {
             try {
                 return TagParser.parseTag(snbt);
-            } catch (CommandSyntaxException e) {
+            } catch (Exception e) {   // 읽기 오류(CommandSyntaxException). 형 이름을 적으면 Brigadier 없는 서버에서 이 클래스가 안 올라간다
+                if (e instanceof RuntimeException r && !(e instanceof org.domi.furnace.compat.nms.UnsupportedNmsCall)) throw r;
                 LOGGER.warn("Failed to parse tag: {}", snbt, e);
                 return null;
             }

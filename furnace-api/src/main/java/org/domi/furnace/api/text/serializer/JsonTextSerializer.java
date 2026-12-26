@@ -95,7 +95,7 @@ public final class JsonTextSerializer {
         if (m.containsKey("translate")) {
             String key = string(m, "translate"), fallback = string(m, "fallback", null);
             List<Object> args = new ArrayList<>();
-            if (m.containsKey("with")) for (Object a : array(m, "with")) args.add(unwrap(a, toText(a)));
+            if (m.containsKey("with")) for (Object a : array(m, "with")) args.add(unwrapTextArgument(toText(a)));
             return new Content.Translatable(key, fallback, args);
         }
         if (m.containsKey("score")) {
@@ -122,10 +122,9 @@ public final class JsonTextSerializer {
         return new Content.Nbt(path, interpret, separator, source);
     }
 
-    /** unwrapTextArgument: 글자·숫자·참거짓 하나로 적은 인자는 글자로 둔다. 묶음으로 적은 글({@code {"text":"a"}})은 꾸밈이 없어도 글로 남는다. */
-    private static Object unwrap(Object json, Text t) {
-        while (json instanceof List<?> l && l.size() == 1) json = l.get(0);
-        return json instanceof Map || json instanceof List ? t : String.valueOf(json);
+    /** 바닐라 unwrapTextArgument: 꾸밈도 자식도 없는 글자 인자는 그 글자로 접는다. */
+    private static Object unwrapTextArgument(Text t) {
+        return t.content() instanceof Content.Literal l && t.style().isEmpty() && t.children().isEmpty() ? l.text() : t;
     }
 
     private static Text separator(Map<?, ?> m) { return m.containsKey("separator") ? toText(m.get("separator")) : null; }
