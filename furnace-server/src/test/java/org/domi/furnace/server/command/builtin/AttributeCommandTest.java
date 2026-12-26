@@ -72,6 +72,19 @@ class AttributeCommandTest {
     }
 
     @Test
+    void baseResetReturnsToTheSupplierValue() throws Exception {
+        var console = CommandSource.console(core);
+        var hp = cow.attributes().get(Attribute.MAX_HEALTH);
+        AttributeCommand.opSetBase(console, cow, Attribute.MAX_HEALTH, 30.0);
+        AttributeCommand.opAddModifier(console, cow, Attribute.MAX_HEALTH, "t:m", 4.0, AttributeModifier.ADD_VALUE);
+        core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] max_health base reset").join();
+        TeleportCommandTest.awaitTrue(() -> hp.baseValue() == 10.0);
+        assertEquals(14.0, hp.value(), "수정자는 남는다");
+        assertEquals("commands.attribute.failed.no_attribute",
+                key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opResetBase(console, cow, Attribute.ATTACK_DAMAGE))));
+    }
+
+    @Test
     void getReturnsScaledValue() throws Exception {
         var console = CommandSource.console(core);
         assertEquals(10, AttributeCommand.opGet(console, cow, Attribute.MAX_HEALTH, 1.0));
