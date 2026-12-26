@@ -4,7 +4,6 @@ org.domi.furnace.compat.shimgen.DrivenPlayerShellMethodsTest#tableMatchesTheShel
 org.domi.furnace.compat.shimgen.o3.AttributeLeashShellTest#attributesBlendAndLeashFollowTheServer
 org.domi.furnace.compat.shimgen.o3.BiomeSourceShellTest#biomeSourcesMatchTheServer
 org.domi.furnace.compat.shimgen.o3.BlockCacheShellTest#cacheValuesMatchVanilla
-org.domi.furnace.compat.shimgen.o3.BlockEntityStateShellTest#innerStateFollowsTheServer
 org.domi.furnace.compat.shimgen.o3.BlockEntityTickShellTest#tickersDriveTheServerBlockEntity
 org.domi.furnace.compat.shimgen.o3.BlockStateOracleTest#linkedBlockStateMembersMatchVanilla
 org.domi.furnace.compat.shimgen.o3.ChatSigningShellTest#paperChatBodiesRunOnTheServerState
@@ -25,4 +24,3 @@ org.domi.furnace.compat.shimgen.o3.PluginChestShellTest#pluginBuiltChestMenusRun
 org.domi.furnace.compat.shimgen.o3.ServerResourcesShellTest#recipesAdvancementsAndResourcesComeFromTheServer
 org.domi.furnace.compat.shimgen.o3.SpawningShellTest#wholeWorldValuesMatchTheServer
 org.domi.furnace.compat.shimgen.o3.TextValuesShellTest#textMapAndBrewingValues
-org.domi.furnace.compat.shimgen.o3.TrialSpawnerShellTest#trialSpawnerFollowsTheServer
