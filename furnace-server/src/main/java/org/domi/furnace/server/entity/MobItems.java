@@ -1,7 +1,6 @@
 // 몹이 쓰는 아이템 만들기: 장비 마법 부여처럼 여러 몹이 함께 부르는 것.
 package org.domi.furnace.server.entity;
 
-import java.util.Set;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.item.ItemProps;
@@ -13,16 +12,11 @@ import org.domi.furnace.server.loot.LootStack;
 public final class MobItems {
     private MobItems() { }
 
-    /** getMobType() == UNDEAD. */
-    static boolean isUndead(Object e) {
-        return e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof WitherBoss || e instanceof Phantom || e instanceof Zoglin || e instanceof SkeletonHorse || e instanceof ZombieHorse;
+    /** Item.isEdible 이면서 FoodProperties.isMeat 인 것. */
+    static boolean isMeat(ItemStack s) {
+        var food = s.isEmpty() ? null : ItemProps.of(s).food();
+        return food != null && food.meat();
     }
-
-    /** Item.isEdible 이면서 FoodProperties.isMeat 인 것(Foods 의 meat()). */
-    private static final Set<String> MEAT = Set.of("minecraft:beef", "minecraft:cooked_beef", "minecraft:chicken", "minecraft:cooked_chicken", "minecraft:mutton", "minecraft:cooked_mutton",
-            "minecraft:porkchop", "minecraft:cooked_porkchop", "minecraft:rabbit", "minecraft:cooked_rabbit", "minecraft:rotten_flesh");
-
-    static boolean isMeat(ItemStack s) { return !s.isEmpty() && MEAT.contains(ItemTools.itemName(s)); }
 
     /** 먹는 것인가(Item.isEdible). */
     static boolean isEdible(ItemStack s) { return !s.isEmpty() && ItemProps.of(s).food() != null; }

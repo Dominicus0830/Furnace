@@ -204,8 +204,6 @@ public class Slime extends Mob implements Enemy {
 
     @Override public int getMaxHeadXRot() { return 0; }
 
-    @Override public int getMaxHeadYRot() { return 0; }
-
     protected boolean doPlayJumpSound() { return getSize() > 0; }
 
     @Override

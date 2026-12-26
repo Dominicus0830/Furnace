@@ -443,7 +443,7 @@ public abstract class AbstractHorse extends Animal {
         if (isAlive()) {
             if (random.nextInt(900) == 0 && deathTime == 0) heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
             if (canEatGrass()) {
-                if (!isEating() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
+                if (!isEating() && !isVehicle() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
                 if (isEating() && ++eatingCounter > 50) {
                     eatingCounter = 0;
                     setEating(false);
@@ -558,8 +558,8 @@ public abstract class AbstractHorse extends Animal {
         int temperDelta = 0;
         String n = ItemTools.itemName(s);
         switch (n) {
-            case "minecraft:sugar" -> { heal = 2.0F; age = 20; temperDelta = 3; }
-            case "minecraft:wheat" -> { heal = 1.0F; age = 30; temperDelta = 3; }
+            case "minecraft:wheat" -> { heal = 2.0F; age = 20; temperDelta = 3; }
+            case "minecraft:sugar" -> { heal = 1.0F; age = 30; temperDelta = 3; }
             case "minecraft:hay_block" -> { heal = 20.0F; age = 180; }
             case "minecraft:apple" -> { heal = 3.0F; age = 60; temperDelta = 3; }
             case "minecraft:golden_carrot" -> {
@@ -673,7 +673,7 @@ public abstract class AbstractHorse extends Animal {
     }
 
     private void setOffspringAttribute(AgeableMob partner, AbstractHorse child, Attribute a, double min, double max) {
-        double v = createOffspringAttribute(attributeValue(a), ((AbstractHorse) partner).attributeValue(a), min, max, random);
+        double v = createOffspringAttribute(attributes().baseValue(a), partner.attributes().baseValue(a), min, max, random);
         child.attributes().get(a).setBaseValue(v);
     }
 

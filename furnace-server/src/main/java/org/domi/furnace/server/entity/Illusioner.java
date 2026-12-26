@@ -31,7 +31,7 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
         goalSelector.addGoal(5, new IllusionerBlindnessSpellGoal());
         goalSelector.addGoal(6, new RangedBowAttackGoal<>(this, 0.5, 20, 15.0F));
         goalSelector.addGoal(8, new RandomStrollGoal(this, 0.6));
-        goalSelector.addGoal(9, new InteractGoal(this, 3.0F, 1.0F));
+        goalSelector.addGoal(9, new LookAtPlayerGoal(this, 3.0F, 1.0F));
         goalSelector.addGoal(10, new LookAtMobGoal(this, Mob.class, 8.0F, 0.02F));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Raider.class).setAlertOthers());
         targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true).setUnseenMemoryTicks(300));

@@ -33,7 +33,7 @@ public class Vindicator extends AbstractIllager {
         targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, IronGolem.class, true));
         targetSelector.addGoal(4, new VindicatorJohnnyAttackGoal(this));
         goalSelector.addGoal(8, new RandomStrollGoal(this, 0.6));
-        goalSelector.addGoal(9, new InteractGoal(this, 3.0F, 1.0F));
+        goalSelector.addGoal(9, new LookAtPlayerGoal(this, 3.0F, 1.0F));
         goalSelector.addGoal(10, new LookAtMobGoal(this, Mob.class, 8.0F, 0.02F));
     }
 
