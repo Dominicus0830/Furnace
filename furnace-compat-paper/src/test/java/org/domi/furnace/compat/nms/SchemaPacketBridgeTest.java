@@ -82,7 +82,7 @@ class SchemaPacketBridgeTest {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static net.minecraft.core.Holder holder(net.minecraft.resources.ResourceKey registry, String name) {
-        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, net.minecraft.resources.ResourceLocation.parse(name)), null);
+        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, new net.minecraft.resources.ResourceLocation(name)), null);
     }
 
     @Test
@@ -109,11 +109,11 @@ class SchemaPacketBridgeTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(net.minecraft.network.chat.Component.literal("head"),
                         net.minecraft.network.chat.Component.literal("foot")));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockEventPacket(new net.minecraft.core.BlockPos(2, 3, 4),
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("minecraft:note_block")), 1, 2));
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("minecraft:note_block")), 1, 2));
                 // 바닐라처럼 명시 와이어 크기로 잘린다: 진행도 -1(u8 → 255 = 지우기), 블록 이벤트 300(u8 → 44), 컨테이너 200(i8 → -56)
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket(777, new net.minecraft.core.BlockPos(5, 6, 7), -1));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBlockEventPacket(new net.minecraft.core.BlockPos(8, 9, 10),
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("minecraft:chest")), 1, 300));
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("minecraft:chest")), 1, 300));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(200, 6, 37, item));
                 // 묶음은 번들 하나로
                 conn.send(new net.minecraft.network.protocol.game.ClientboundBundlePacket(List.of(
@@ -221,16 +221,16 @@ class SchemaPacketBridgeTest {
             assertEquals(ids.indexOf("minecraft:ambient.cave"), sounds.getId(net.minecraft.sounds.SoundEvents.AMBIENT_CAVE.value()));
             assertEquals(16f, net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getRange(0.5f));
             assertEquals(32f, net.minecraft.sounds.SoundEvents.PIG_AMBIENT.getRange(2f));
-            assertEquals(5f, net.minecraft.sounds.SoundEvent.createFixedRangeEvent(net.minecraft.resources.ResourceLocation.parse("a:b"), 5f).getRange(2f));
+            assertEquals(5f, net.minecraft.sounds.SoundEvent.createFixedRangeEvent(new net.minecraft.resources.ResourceLocation("a:b"), 5f).getRange(2f));
             // 기본값 없는 레지스트리(바닐라 MappedRegistry): 모르는 것은 null·-1
-            assertEquals(null, sounds.get(net.minecraft.resources.ResourceLocation.parse("minecraft:nope")));
-            assertEquals(-1, sounds.getId(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("a:b"))));
+            assertEquals(null, sounds.get(new net.minecraft.resources.ResourceLocation("minecraft:nope")));
+            assertEquals(-1, sounds.getId(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation("a:b"))));
             assertTrue(!(sounds instanceof net.minecraft.core.DefaultedRegistry<?>));
 
             // 효과 39개: 바닐라 이름·순서, 분류·색·즉시 여부는 서버 정의와 같다
             var effects = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT;
             assertEquals(Furnace.server().gameRegistries().builtIn("minecraft:mob_effect"), effects.keySet().stream().map(Object::toString)
-                    .sorted(java.util.Comparator.comparingInt(k -> effects.getId(effects.get(net.minecraft.resources.ResourceLocation.parse(k))))).toList());
+                    .sorted(java.util.Comparator.comparingInt(k -> effects.getId(effects.get(new net.minecraft.resources.ResourceLocation(k))))).toList());
             var fields = net.minecraft.world.effect.MobEffects.class.getFields();
             assertEquals(39, fields.length);
             for (int i = 0; i < fields.length; i++) {
@@ -279,16 +279,16 @@ class SchemaPacketBridgeTest {
                         net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.PIG_AMBIENT), neutral, handle, 1f, 1f, 3L));
                 // 직접 정의: 리소스 팩 소리, 고정 범위, 등록된 이름이라도 직접 정의로(바닐라 Holder.direct 와 같은 바이트)
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSoundEntityPacket(net.minecraft.core.Holder.direct(
-                        net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("myplugin:boom"))), neutral, handle, 1f, 1f, 4L));
+                        net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation("myplugin:boom"))), neutral, handle, 1f, 1f, 4L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSoundEntityPacket(net.minecraft.core.Holder.direct(
-                        net.minecraft.sounds.SoundEvent.createFixedRangeEvent(net.minecraft.resources.ResourceLocation.parse("myplugin:far"), 64f)), neutral, handle, 1f, 1f, 5L));
+                        net.minecraft.sounds.SoundEvent.createFixedRangeEvent(new net.minecraft.resources.ResourceLocation("myplugin:far"), 64f)), neutral, handle, 1f, 1f, 5L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSoundEntityPacket(net.minecraft.core.Holder.direct(
-                        net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("minecraft:entity.pig.ambient"))), neutral, handle, 1f, 1f, 6L));
+                        net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation("minecraft:entity.pig.ambient"))), neutral, handle, 1f, 1f, 6L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId(), net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
                 // 등록된 효과를 담은 직접 정의: 바닐라 holderRegistry 처럼 그 번호로(검토 PR #263 R3)
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId() + 1000,
                         net.minecraft.core.Holder.direct(net.minecraft.world.effect.MobEffects.DIG_SPEED.value())));
-                conn.send(new net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket(net.minecraft.resources.ResourceLocation.parse("plug:token")));
+                conn.send(new net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket(new net.minecraft.resources.ResourceLocation("plug:token")));
                 conn.send(new net.minecraft.network.protocol.status.ClientboundPongResponsePacket(4242L));
                 return null;
             });
@@ -376,7 +376,7 @@ class SchemaPacketBridgeTest {
             long failuresBefore = tp.decodeFailures();
             var at = tp.player().location();
             var region = new org.domi.furnace.api.world.BlockPos((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z()));
-            var rl = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) net.minecraft.resources.ResourceLocation::parse;
+            var rl = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) net.minecraft.resources.ResourceLocation::new;
             var item = net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:iron_helmet", 1), 1);
             var stone = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:stone")).defaultBlockState();
             var gold = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(rl.apply("minecraft:gold_block")).defaultBlockState();

@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -33,16 +31,10 @@ public final class NmsMobEffectOps {
     }
 
     static MobEffectInstance nms(org.domi.furnace.api.entity.MobEffect m) {
-        Holder<MobEffect> h = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(m.type()))
-                .orElseThrow(() -> new IllegalArgumentException("unknown effect: " + m.type()));
-        return new MobEffectInstance(h, m.duration(), m.amplifier(), m.ambient(), m.particles(), m.icon());
+        return new MobEffectInstance(NmsMobEffects.effect(m.type()), m.duration(), m.amplifier(), m.ambient(), m.particles(), m.icon());
     }
 
-    private static String key(Holder<MobEffect> h) {
-        var k = h.unwrapKey();
-        if (k.isEmpty()) throw new IllegalArgumentException("effect is not registered: " + h);
-        return k.get().location().toString();
-    }
+    private static String key(MobEffect h) { return NmsMobEffects.name(h); }
 
     public static List<MobEffectInstance> list(LivingEntity e) {
         List<org.domi.furnace.api.entity.MobEffect> src = e instanceof Player p ? p.effects()
@@ -52,8 +44,8 @@ public final class NmsMobEffectOps {
         return out;
     }
 
-    public static Map<Holder<MobEffect>, MobEffectInstance> map(LivingEntity e) {
-        Map<Holder<MobEffect>, MobEffectInstance> out = new LinkedHashMap<>();
+    public static Map<MobEffect, MobEffectInstance> map(LivingEntity e) {
+        Map<MobEffect, MobEffectInstance> out = new LinkedHashMap<>();
         for (var i : list(e)) out.put(i.getEffect(), i);
         return java.util.Collections.unmodifiableMap(out);   // 사본이라 여기에 넣은 것은 서버에 닿지 않는다 — 조용히 버리지 않고 던진다
     }
@@ -62,10 +54,10 @@ public final class NmsMobEffectOps {
      * Paper 공개 필드 {@code LivingEntity.activeEffects} 자리(명세 {@code activeEffects =>} 줄): 지금 걸린 효과를 비추는 읽기 전용 맵. 읽는 값은
      * {@code getEffect} 처럼 사본이다. 맵에 직접 쓰기는 속성·패킷을 건너뛰는 길이라 UnsupportedOperationException. 월드에 없는 생물은 빈 맵.
      */
-    public static Map<Holder<MobEffect>, MobEffectInstance> activeEffects(net.minecraft.world.entity.LivingEntity self) {
+    public static Map<MobEffect, MobEffectInstance> activeEffects(net.minecraft.world.entity.LivingEntity self) {
         return new java.util.AbstractMap<>() {
             @Override
-            public java.util.Set<Map.Entry<Holder<MobEffect>, MobEffectInstance>> entrySet() {
+            public java.util.Set<Map.Entry<MobEffect, MobEffectInstance>> entrySet() {
                 return self.furnaceHandleOrNull() == null ? java.util.Set.of() : self.getActiveEffectsMap().entrySet();
             }
 
@@ -73,15 +65,14 @@ public final class NmsMobEffectOps {
             public boolean containsKey(Object key) { return get(key) != null; }
 
             @Override
-            @SuppressWarnings("unchecked")
             public MobEffectInstance get(Object key) {
-                if (!(key instanceof Holder<?> h) || self.furnaceHandleOrNull() == null) return null;
-                return self.getEffect((Holder<MobEffect>) h);
+                if (!(key instanceof MobEffect h) || self.furnaceHandleOrNull() == null) return null;
+                return self.getEffect(h);
             }
         };
     }
 
-    public static MobEffectInstance get(LivingEntity e, Holder<MobEffect> effect) {
+    public static MobEffectInstance get(LivingEntity e, MobEffect effect) {
         String k = key(effect);
         java.util.Optional<org.domi.furnace.api.entity.MobEffect> m = e instanceof Player p
                 ? p.effects().stream().filter(x -> x.type().equals(k)).findFirst()
@@ -119,7 +110,7 @@ public final class NmsMobEffectOps {
     }
 
     /** Paper removeEffectNoUpdate(종류, 원인). */
-    public static MobEffectInstance removeNoUpdate(net.minecraft.world.entity.LivingEntity e, Holder<MobEffect> effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+    public static MobEffectInstance removeNoUpdate(net.minecraft.world.entity.LivingEntity e, MobEffect effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
         NmsEntityOwner.write(e, "LivingEntity#removeEffectNoUpdate");
         var gone = (org.domi.furnace.api.entity.MobEffect) e.furnaceEffectEdit("LivingEntity#removeEffectNoUpdate",
                 new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.RemoveEffectNoUpdate(key(effect), cause(cause)));
@@ -127,9 +118,9 @@ public final class NmsMobEffectOps {
     }
 
     /** Paper removeEffect(종류): 원인 UNKNOWN. */
-    public static boolean remove(LivingEntity e, Holder<MobEffect> effect) { return remove(e, effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN); }
+    public static boolean remove(LivingEntity e, MobEffect effect) { return remove(e, effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN); }
 
-    public static boolean remove(LivingEntity e, Holder<MobEffect> effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
+    public static boolean remove(LivingEntity e, MobEffect effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
         String k = key(effect);
         if (e instanceof Player p) {
             boolean had = p.effects().stream().anyMatch(x -> x.type().equals(k));

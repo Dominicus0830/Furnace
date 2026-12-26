@@ -165,6 +165,14 @@ C	net/minecraft/commands/arguments/EntityArgument	33	java/lang/Object	com/mojang
 C	net/minecraft/commands/arguments/TimeArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Ljava/lang/Integer;>;	-	paper-server-1.20.1
 C	net/minecraft/commands/arguments/blocks/BlockPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/blocks/BlockPredicateArgument$Result;>;	-	paper-server-1.20.1
 C	net/minecraft/commands/arguments/blocks/BlockStateParser	33	java/lang/Object	-	-	-	paper-server-1.20.1
+C	net/minecraft/commands/arguments/item/ItemInput	33	java/lang/Object	java/util/function/Predicate	Ljava/lang/Object;Ljava/util/function/Predicate<Lnet/minecraft/world/item/ItemStack;>;	-	paper-server-1.20.1
+Q	net/minecraft/commands/arguments/item/ItemInput
+C	net/minecraft/commands/arguments/item/ItemParser	33	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/commands/arguments/item/ItemParser
+C	net/minecraft/commands/arguments/item/ItemParser$ItemResult	65585	java/lang/Record	-	-	25	paper-server-1.20.1
+Q	net/minecraft/commands/arguments/item/ItemParser$ItemResult
+R	net/minecraft/commands/arguments/item/ItemParser$ItemResult	item	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
+R	net/minecraft/commands/arguments/item/ItemParser$ItemResult	nbt	Lnet/minecraft/nbt/CompoundTag;	-
 C	net/minecraft/commands/arguments/item/ItemPredicateArgument	33	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;>;	-	paper-server-1.20.1
 C	net/minecraft/commands/arguments/selector/EntitySelector	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/commands/arguments/selector/EntitySelectorParser	33	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -1589,6 +1597,8 @@ C	net/minecraft/world/entity/MobSpawnType	16433	java/lang/Enum	-	Ljava/lang/Enum
 Q	net/minecraft/world/entity/MobSpawnType
 E	net/minecraft/world/entity/MobSpawnType	16
 F	net/minecraft/world/entity/MobSpawnType	COMMAND	Lnet/minecraft/world/entity/MobSpawnType;	16409	-
+C	net/minecraft/world/entity/MobType	33	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/entity/MobType
 C	net/minecraft/world/entity/MoverType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/MoverType;>;	-	paper-server-1.20.1
 E	net/minecraft/world/entity/MoverType	5
 F	net/minecraft/world/entity/MoverType	PISTON	Lnet/minecraft/world/entity/MoverType;	16409	-
@@ -4021,6 +4031,9 @@ M	net/minecraft/world/item/crafting/SmokingRecipe	<init>	(Lnet/minecraft/resourc
 C	net/minecraft/world/item/crafting/StonecutterRecipe	33	net/minecraft/world/item/crafting/SingleItemRecipe	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/item/crafting/StonecutterRecipe
 M	net/minecraft/world/item/crafting/StonecutterRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;)V	1	-
+C	net/minecraft/world/item/enchantment/EnchantmentCategory	17441	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/item/enchantment/EnchantmentCategory;>;	-	paper-server-1.20.1
+Q	net/minecraft/world/item/enchantment/EnchantmentCategory
+E	net/minecraft/world/item/enchantment/EnchantmentCategory	14
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/item/trading/Merchant	getCraftMerchant	()Lorg/bukkit/craftbukkit/inventory/CraftMerchant;	1025	-
 C	net/minecraft/world/item/trading/MerchantOffer	33	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -5268,6 +5281,9 @@ M	net/minecraft/world/level/chunk/ChunkGeneratorStructureState	createForFlat	(Ln
 M	net/minecraft/world/level/chunk/ChunkGeneratorStructureState	createForNormal	(Lnet/minecraft/world/level/levelgen/RandomState;JLnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/HolderLookup;Lorg/spigotmc/SpigotWorldConfig;)Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;	9	(Lnet/minecraft/world/level/levelgen/RandomState;JLnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/core/HolderLookup<Lnet/minecraft/world/level/levelgen/structure/StructureSet;>;Lorg/spigotmc/SpigotWorldConfig;)Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;
 C	net/minecraft/world/level/chunk/ChunkSource	1057	java/lang/Object	net/minecraft/world/level/chunk/LightChunkGetter,java/lang/AutoCloseable	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/ChunkStatus	33	java/lang/Object	-	-	-	paper-server-1.20.1
+C	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/chunk/ChunkStatus$ChunkType;>;	16409	paper-server-1.20.1
+Q	net/minecraft/world/level/chunk/ChunkStatus$ChunkType
+E	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	2
 C	net/minecraft/world/level/chunk/DataLayer	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/GlobalPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/HashMapPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
@@ -5370,6 +5386,8 @@ F	net/minecraft/world/level/dimension/end/EndDragonFight$Data	DEFAULT	Lnet/minec
 C	net/minecraft/world/level/entity/EntityAccess	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/entity/EntityTypeTest	1537	java/lang/Object	-	<B:Ljava/lang/Object;T:TB;>Ljava/lang/Object;	-	paper-server-1.20.1
 C	net/minecraft/world/level/entity/LevelEntityGetter	1537	java/lang/Object	-	<T::Lnet/minecraft/world/level/entity/EntityAccess;>Ljava/lang/Object;	-	paper-server-1.20.1
+C	net/minecraft/world/level/gameevent/BlockPositionSource	33	java/lang/Object	net/minecraft/world/level/gameevent/PositionSource	-	-	paper-server-1.20.1
+Q	net/minecraft/world/level/gameevent/BlockPositionSource
 C	net/minecraft/world/level/gameevent/DynamicGameEventListener	33	java/lang/Object	-	<T::Lnet/minecraft/world/level/gameevent/GameEventListener;>Ljava/lang/Object;	-	paper-server-1.20.1
 Q	net/minecraft/world/level/gameevent/DynamicGameEventListener
 M	net/minecraft/world/level/gameevent/DynamicGameEventListener	<init>	(Lnet/minecraft/world/level/gameevent/GameEventListener;)V	1	(TT;)V

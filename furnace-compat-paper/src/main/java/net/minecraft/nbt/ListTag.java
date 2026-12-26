@@ -11,7 +11,7 @@ import java.util.Locale;
  */
 public final class ListTag extends CollectionTag<Tag> {
 
-    /** 바닐라 {@code ListTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
+    /** 바닐라 {@code ListTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.20.1 jar 와 대조). */
     public static final TagType<ListTag> TYPE = new TagType<>() {
         @Override public String getName() { return "LIST"; }
         @Override public String getPrettyName() { return "TAG_List"; }
@@ -25,6 +25,12 @@ public final class ListTag extends CollectionTag<Tag> {
     ListTag(List<Tag> list, byte type) {
         this.list = list;
         this.type = type;
+    }
+
+    @Override
+    void furnaceWatch(Runnable w) {
+        super.furnaceWatch(w);
+        for (Tag t : list) NbtBridge.watch(t, w);
     }
 
     @Override
@@ -75,6 +81,7 @@ public final class ListTag extends CollectionTag<Tag> {
     public boolean setTag(int i, Tag tag) {
         if (updateType(tag)) {
             list.set(i, tag);
+            touched(tag);
             return true;
         }
         return false;
@@ -84,6 +91,7 @@ public final class ListTag extends CollectionTag<Tag> {
     public boolean addTag(int i, Tag tag) {
         if (updateType(tag)) {
             list.add(i, tag);
+            touched(tag);
             return true;
         }
         return false;
@@ -102,6 +110,7 @@ public final class ListTag extends CollectionTag<Tag> {
     public Tag remove(int i) {
         Tag t = list.remove(i);
         if (list.isEmpty()) type = TAG_END;
+        touched(null);
         return t;
     }
 
@@ -109,6 +118,7 @@ public final class ListTag extends CollectionTag<Tag> {
     public void clear() {
         list.clear();
         type = TAG_END;
+        touched(null);
     }
 
     private Tag at(int i, byte want) {

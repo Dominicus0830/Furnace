@@ -474,16 +474,6 @@ class ServerLevel {
         return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.ENTITY_TICKING);
     }
 
-    private volatile org.domi.furnace.compat.nms.NmsSpawning.Near furnaceNear;
-
-    /** Moonrise: 청크마다 둘레의 플레이어를 적은 표. 틱마다 처음 물을 때 지금 자리로 새로 만든다. */
-    public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
-        int tick = MinecraftServer.currentTick;
-        var near = furnaceNear;
-        if (near == null || near.tick() != tick) furnaceNear = near = org.domi.furnace.compat.nms.NmsSpawning.near(this, tick);
-        return near.players();
-    }
-
     /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.ChunkStatus, boolean)} 와 같은 규칙. */
     public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.ChunkStatus status) {
         if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);

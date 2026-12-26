@@ -50,7 +50,7 @@ class ChunkStatus {
 
     private static ChunkStatus register(String name, ChunkStatus parent, EnumSet<Heightmap.Types> heightmapsAfter, ChunkType chunkType) {
         ChunkStatus s = new ChunkStatus(parent, heightmapsAfter, chunkType);
-        s.name = ResourceLocation.withDefaultNamespace(name);
+        s.name = new ResourceLocation(name);
         ALL.add(s);
         return s;
     }

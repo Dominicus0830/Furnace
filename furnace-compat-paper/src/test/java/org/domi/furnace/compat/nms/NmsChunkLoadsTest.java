@@ -130,7 +130,7 @@ class NmsChunkLoadsTest {
         assertSame(Blocks.DIAMOND_BLOCK, c.getSections()[slot].getStates().copy().get(4, 70 & 15, 9).getBlock());
         assertEquals(71, c.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE).getFirstAvailable(4, 9));
         assertTrue(c.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE));
-        assertTrue(proto.getNoiseBiome(diamond.getX() >> 2, 70 >> 2, diamond.getZ() >> 2).is(net.minecraft.resources.ResourceLocation.parse("plains")));
+        assertTrue(proto.getNoiseBiome(diamond.getX() >> 2, 70 >> 2, diamond.getZ() >> 2).is(new net.minecraft.resources.ResourceLocation("plains")));
         assertTrue(c.getBlockEntitiesPos().isEmpty());
         assertEquals(0L, c.getInhabitedTime());
 

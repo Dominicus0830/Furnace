@@ -100,16 +100,16 @@ class NmsValueShimsTest {
 
     @Test
     void resourceLocationValidatesLikeVanilla() {
-        ResourceLocation r = ResourceLocation.parse("stone");
+        ResourceLocation r = new ResourceLocation("stone");
         assertEquals("minecraft", r.getNamespace());
         assertEquals("minecraft:stone", r.toString());
-        assertEquals(ResourceLocation.fromNamespaceAndPath("my_plugin", "a/b"), ResourceLocation.parse("my_plugin:a/b"));
-        var e = assertThrows(ResourceLocationException.class, () -> ResourceLocation.parse("Bad:x"));
+        assertEquals(new ResourceLocation("my_plugin", "a/b"), new ResourceLocation("my_plugin:a/b"));
+        var e = assertThrows(ResourceLocationException.class, () -> new ResourceLocation("Bad:x"));
         assertEquals("Non [a-z0-9_.-] character in namespace of location: Bad:x", e.getMessage());
-        e = assertThrows(ResourceLocationException.class, () -> ResourceLocation.parse("ok:Bad"));
+        e = assertThrows(ResourceLocationException.class, () -> new ResourceLocation("ok:Bad"));
         assertEquals("Non [a-z0-9/._-] character in path of location: ok:Bad", e.getMessage());
         assertNull(ResourceLocation.tryParse("a b"));
-        assertTrue(ResourceLocation.parse("b:a").compareTo(ResourceLocation.parse("a:b")) < 0, "경로 먼저, 다음 이름공간");
+        assertTrue(new ResourceLocation("b:a").compareTo(new ResourceLocation("a:b")) < 0, "경로 먼저, 다음 이름공간");
         assertEquals("block.minecraft.stone", r.toLanguageKey("block"));
     }
 

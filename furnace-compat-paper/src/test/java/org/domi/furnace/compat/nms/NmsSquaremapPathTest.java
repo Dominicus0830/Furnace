@@ -75,11 +75,11 @@ class NmsSquaremapPathTest {
     void stop() { server.close(); }
 
     private static <T> ResourceKey<T> key(ResourceKey<? extends net.minecraft.core.Registry<T>> registry, String name) {
-        return ResourceKey.create(registry, ResourceLocation.parse(name));
+        return ResourceKey.create(registry, new ResourceLocation(name));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static ResourceKey<LevelStem> stemKey(String name) { return (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.parse(name)); }
+    private static ResourceKey<LevelStem> stemKey(String name) { return (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, new ResourceLocation(name)); }
 
     @Test
     void storageFoldersFollowTheVanillaLayout() {
@@ -107,7 +107,7 @@ class NmsSquaremapPathTest {
         assertEquals(8, net.minecraft.util.Mth.log2(384));
     }
 
-    private Biome biome(String name) { return NmsBiomes.registry().get(ResourceLocation.parse(name)); }
+    private Biome biome(String name) { return NmsBiomes.registry().get(new ResourceLocation(name)); }
 
     @Test
     void biomeClimateAndColorsComeFromServerData() {
@@ -167,9 +167,9 @@ class NmsSquaremapPathTest {
 
     @Test
     void chunkKinds() {
-        assertSame(ChunkStatus.FULL, BuiltInRegistries.CHUNK_STATUS.get(ResourceLocation.parse("minecraft:full")));
-        assertEquals(ResourceLocation.parse("minecraft:spawn"), BuiltInRegistries.CHUNK_STATUS.getKey(ChunkStatus.SPAWN));
-        assertSame(ChunkStatus.EMPTY, BuiltInRegistries.CHUNK_STATUS.get(ResourceLocation.parse("minecraft:nope")), "모르는 이름은 기본값 empty");
+        assertSame(ChunkStatus.FULL, BuiltInRegistries.CHUNK_STATUS.get(new ResourceLocation("minecraft:full")));
+        assertEquals(new ResourceLocation("minecraft:spawn"), BuiltInRegistries.CHUNK_STATUS.getKey(ChunkStatus.SPAWN));
+        assertSame(ChunkStatus.EMPTY, BuiltInRegistries.CHUNK_STATUS.get(new ResourceLocation("minecraft:nope")), "모르는 이름은 기본값 empty");
         var pos = player.blockPosition();
         var chunk = level.getChunkAt(pos);
         assertNull(chunk.getBelowZeroRetrogen());
@@ -270,7 +270,7 @@ class NmsSquaremapPathTest {
     void dimensionArgumentReadsAResourceName() throws Exception {
         assertSame(net.minecraft.commands.arguments.DimensionArgument.dimension(), net.minecraft.commands.arguments.DimensionArgument.dimension());
         var reader = new com.mojang.brigadier.StringReader("the_nether rest");
-        assertEquals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("the_nether"), net.minecraft.commands.arguments.DimensionArgument.dimension().parse(reader));
+        assertEquals(new net.minecraft.resources.ResourceLocation("the_nether"), net.minecraft.commands.arguments.DimensionArgument.dimension().parse(reader));
         assertEquals(10, reader.getCursor());
     }
 

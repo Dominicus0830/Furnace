@@ -93,7 +93,7 @@ class ChunkMap {
         synchronized (this) {
             if (chunkGeneratorState == null) {
                 net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet>> sets =
-                        net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
+                        net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("worldgen/structure_set"));
                 chunkGeneratorState = furnaceNativeGenerator.createState(level.registryAccess().lookupOrThrow(sets), level.getChunkSource().randomState(), level.getSeed(), level.spigotConfig);
             }
             return chunkGeneratorState;

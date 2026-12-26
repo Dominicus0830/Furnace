@@ -9,11 +9,9 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import org.domi.furnace.compat.nms.NmsFluids;
 import org.domi.furnace.compat.nms.NmsBlocks;
 import org.domi.furnace.compat.nms.NmsItems;
-import org.domi.furnace.compat.nms.NmsMapDecorations;
 import org.domi.furnace.compat.nms.NmsMobEffects;
 import org.domi.furnace.compat.nms.NmsSounds;
 
@@ -32,7 +30,7 @@ public final class BuiltInRegistries {
      * 번호는 이 shim 의 만든 순서다(바닐라는 BuiltInRegistries 정적 초기화의 등록 순서).
      */
     private static final org.domi.furnace.compat.nms.NmsMappedRegistry<net.minecraft.core.WritableRegistry<?>> ROOT =
-            new org.domi.furnace.compat.nms.NmsMappedRegistry<>(ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("root")));
+            new org.domi.furnace.compat.nms.NmsMappedRegistry<>(ResourceKey.createRegistryKey(new ResourceLocation("root")));
     private static final net.minecraft.core.WritableRegistry<net.minecraft.core.WritableRegistry<?>> WRITABLE_REGISTRY = ROOT;
     public static final Registry<? extends Registry<?>> REGISTRY = WRITABLE_REGISTRY;
 
@@ -44,13 +42,14 @@ public final class BuiltInRegistries {
     public static final DefaultedRegistry<net.minecraft.world.level.chunk.ChunkStatus> CHUNK_STATUS = root(org.domi.furnace.compat.nms.NmsChunkStatuses.registry());
     public static final Registry<SoundEvent> SOUND_EVENT = root(NmsSounds.registry());
     public static final Registry<MobEffect> MOB_EFFECT = root(NmsMobEffects.registry());
+    public static final Registry<net.minecraft.world.item.enchantment.Enchantment> ENCHANTMENT = root(org.domi.furnace.compat.nms.NmsEnchantments.registry());
     public static final Registry<net.minecraft.world.entity.ai.attributes.Attribute> ATTRIBUTE = root(org.domi.furnace.compat.nms.NmsAttributes.registry());
-    public static final Registry<net.minecraft.core.component.DataComponentType<?>> DATA_COMPONENT_TYPE = root(org.domi.furnace.compat.nms.NmsDataComponentTypes.registry());
     public static final Registry<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITY_TYPE = root(org.domi.furnace.compat.nms.NmsBlockEntityTypes.registry());
-    public static final Registry<MapDecorationType> MAP_DECORATION_TYPE = root(NmsMapDecorations.registry());
     /** 고양이·개구리 무늬(바닐라 registerSimple, 기본값 없음 — 엔티티 데이터 설계 D4). */
     public static final Registry<net.minecraft.world.entity.animal.CatVariant> CAT_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.cats());
     public static final Registry<net.minecraft.world.entity.animal.FrogVariant> FROG_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.frogs());
+    /** 그림 종류(바닐라 DefaultedMappedRegistry, 기본값 minecraft:kebab). */
+    public static final DefaultedRegistry<net.minecraft.world.entity.decoration.PaintingVariant> PAINTING_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.paintings());
     /** 주민 종류·직업(바닐라 DefaultedMappedRegistry, 기본값 minecraft:plains·minecraft:none — 엔티티 데이터 설계 D4). */
     public static final DefaultedRegistry<net.minecraft.world.entity.npc.VillagerType> VILLAGER_TYPE = root(org.domi.furnace.compat.nms.NmsVillagers.typeRegistry());
     public static final DefaultedRegistry<net.minecraft.world.entity.npc.VillagerProfession> VILLAGER_PROFESSION = root(org.domi.furnace.compat.nms.NmsVillagers.professionRegistry());
@@ -70,7 +69,7 @@ public final class BuiltInRegistries {
 
     /** 바닐라 {@code BuiltInRegistries.RegistryBootstrap}. */
     interface RegistryBootstrap<T> {
-        Object run(Registry<T> registry);
+        T run(Registry<T> registry);
     }
 
     private static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, RegistryBootstrap<T> bootstrap) {
@@ -78,7 +77,7 @@ public final class BuiltInRegistries {
     }
 
     private static <T> DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId, RegistryBootstrap<T> bootstrap) {
-        return root((DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.defaulted(key, ResourceLocation.parse(defaultId), bootstrap::run));
+        return root((DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.defaulted(key, new ResourceLocation(defaultId), bootstrap::run));
     }
 
     /** 바닐라 internalRegister 의 루트 등록: 만든 레지스트리를 루트에 이름(키 위치)으로 넣는다. */

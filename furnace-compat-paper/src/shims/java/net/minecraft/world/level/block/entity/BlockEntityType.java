@@ -65,7 +65,7 @@ class BlockEntityType {
     public final java.util.Set<net.minecraft.world.level.block.Block> validBlocks = new ValidBlocks();
 
     @SuppressWarnings("unchecked")
-    private static <T extends BlockEntity> BlockEntityType<T> typed(String key) { return (BlockEntityType<T>) furnaceTyped(ResourceLocation.parse(key)); }
+    private static <T extends BlockEntity> BlockEntityType<T> typed(String key) { return (BlockEntityType<T>) furnaceTyped(new ResourceLocation(key)); }
 
     /** 호환 모듈 전용: 이 이름의 하나뿐인 값(상수와 레지스트리가 함께 쓴다). */
     public static BlockEntityType<?> furnaceTyped(ResourceLocation key) { return BY_KEY.computeIfAbsent(key.toString(), k -> new BlockEntityType<>(key)); }
@@ -114,7 +114,7 @@ class BlockEntityType {
 
     /** 호환 모듈 전용(N2b-6): 키("minecraft:chest")의 레지스트리 값. 모르는 키면 IllegalArgumentException. */
     public static BlockEntityType<?> furnaceOf(String key) {
-        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(ResourceLocation.parse(key));
+        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(new ResourceLocation(key));
         if (t == null) throw new IllegalArgumentException("unknown block entity type: " + key);
         return t;
     }

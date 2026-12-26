@@ -118,7 +118,7 @@ public final class ShimTextValuesProbe {
     /** 정하지 않은 칸은 빠지고(null), 거짓은 거짓으로 남고, 다시 읽으면 같다. */
     private static void style() throws Exception {
         Codec<Style> codec = codec("net.minecraft.network.chat.Style$Serializer", "CODEC");
-        Style s = Style.EMPTY.withBold(true).withItalic(false).withColor(0x123456).withFont(ResourceLocation.parse("minecraft:uniform")).withInsertion("in")
+        Style s = Style.EMPTY.withBold(true).withItalic(false).withColor(0x123456).withFont(new ResourceLocation("minecraft:uniform")).withInsertion("in")
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/x"));
         CompoundTag tag = (CompoundTag) write(codec, s);
         check("bold", true, tag.getBoolean("bold"));

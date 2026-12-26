@@ -25,9 +25,9 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  */
 class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel,
         ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel {
-    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
-    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
-    public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_end"));
+    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("overworld"));
+    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_nether"));
+    public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_end"));
 
     private final CraftWorld world;
 
@@ -212,7 +212,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     @Override
     public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() {
         java.util.List<ResourceLocation> names = new java.util.ArrayList<>();
-        for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(ResourceLocation.parse(n));
+        for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(new ResourceLocation(n));
         return net.minecraft.world.flag.FeatureFlags.REGISTRY.fromNames(names);
     }
 
@@ -295,12 +295,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
             case "minecraft:overworld" -> net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
             case "minecraft:the_nether" -> net.minecraft.world.level.dimension.LevelStem.NETHER;
             case "minecraft:the_end" -> net.minecraft.world.level.dimension.LevelStem.END;
-            default -> (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.parse(type));
+            default -> (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, new ResourceLocation(type));
         };
     }
 
     /** 이 월드의 차원 키(minecraft:overworld 등). */
-    public ResourceKey<Level> dimension() { return ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(furnace().dimension())); }
+    public ResourceKey<Level> dimension() { return ResourceKey.create(Registries.DIMENSION, new ResourceLocation(furnace().dimension())); }
 
     /**
      * 바닐라 Level#getEntity(int): 그 네트워크 id 의 이 월드 엔티티(플레이어 포함), 없으면 null — ProtocolLib 의 getEntityFromID 가 쓴다.

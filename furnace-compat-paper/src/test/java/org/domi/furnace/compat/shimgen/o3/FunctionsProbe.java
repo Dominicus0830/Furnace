@@ -60,13 +60,13 @@ public final class FunctionsProbe {
             tagNames.forEach(n -> ts.add(n.toString()));
             check(out, "tag names", List.of("probe:all"), ts);
             var tag = (Collection<CommandFunction<CommandSourceStack>>) lookup.findVirtual(ServerFunctionManager.class, "getTag",
-                    MethodType.methodType(Collection.class, ResourceLocation.class)).bindTo(fm).invoke(ResourceLocation.parse("probe:all"));
+                    MethodType.methodType(Collection.class, ResourceLocation.class)).bindTo(fm).invoke(new ResourceLocation("probe:all"));
             List<String> tagIds = new ArrayList<>();
             for (var f : tag) tagIds.add(f.id().toString());
             check(out, "tag members", List.of("probe:add", "probe:twice"), tagIds);
             var get = lookup.findVirtual(ServerFunctionManager.class, "get", MethodType.methodType(Optional.class, ResourceLocation.class)).bindTo(fm);
-            check(out, "missing", Optional.empty(), get.invoke(ResourceLocation.parse("probe:none")));
-            var twiceFn = (Optional<CommandFunction<CommandSourceStack>>) get.invoke(ResourceLocation.parse("probe:twice"));
+            check(out, "missing", Optional.empty(), get.invoke(new ResourceLocation("probe:none")));
+            var twiceFn = (Optional<CommandFunction<CommandSourceStack>>) get.invoke(new ResourceLocation("probe:twice"));
             check(out, "found", "probe:twice", twiceFn.map(f -> f.id().toString()).orElse(null));
 
             var stack = (CommandSourceStack) lookup.findVirtual(ms.getClass(), "createCommandSourceStack", MethodType.methodType(CommandSourceStack.class)).bindTo(ms).invoke();
@@ -77,7 +77,7 @@ public final class FunctionsProbe {
 
             // 라이브러리를 바꾸면(/reload) 목록이 따라온다
             server.onGlobal(() -> { core.functions().replaceLibrary(FunctionLibrary.EMPTY); return null; });
-            check(out, "after reload", Optional.empty(), get.invoke(ResourceLocation.parse("probe:add")));
+            check(out, "after reload", Optional.empty(), get.invoke(new ResourceLocation("probe:add")));
             fm.execute(twiceFn.orElseThrow(), stack);   // 서버가 모르는 이름 → 경고만, 점수 그대로
             check(out, "unknown not run", 4, server.execute("scoreboard players get #p o").result());
         } catch (Throwable t) {

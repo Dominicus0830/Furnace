@@ -30,7 +30,7 @@ import org.domi.furnace.compat.nms.NmsPacketCodecs;
  * ({@link ProtocolIds})에서, 읽는 함수는 {@link NmsPacketCodecs} 에서 온다. 패킷 라이브러리가 리플렉션으로 {@code flows} 와 {@link PacketSet} 의 칸을 읽으므로
  * 이름과 형식이 바닐라와 같다.
  */
-enum ConnectionProtocol implements BundlerInfo.Provider {
+enum ConnectionProtocol {
 
     public static final int NOT_REGISTERED = -1;
 

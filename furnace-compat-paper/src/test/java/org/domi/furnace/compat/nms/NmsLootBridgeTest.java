@@ -91,7 +91,7 @@ class NmsLootBridgeTest {
         var pot = cracked;
         var params = chest().withParameter(LootContextParams.BLOCK_STATE, pot)
                 .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
-                .withDynamicDrop(ResourceLocation.withDefaultNamespace("sherds"), out -> out.accept(new ItemStack(net.minecraft.world.item.Items.BRICK, 3)))
+                .withDynamicDrop(new ResourceLocation("sherds"), out -> out.accept(new ItemStack(net.minecraft.world.item.Items.BRICK, 3)))
                 .create(LootContextParamSets.BLOCK);
         List<ItemStack> drops = t.getRandomItems(params, 1L);
         assertTrue(drops.stream().anyMatch(s -> s.getItem() == net.minecraft.world.item.Items.BRICK && s.getCount() == 3), drops.toString());

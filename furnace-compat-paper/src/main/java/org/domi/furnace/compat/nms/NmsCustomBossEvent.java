@@ -32,7 +32,7 @@ public final class NmsCustomBossEvent extends CustomBossEvent {
     private org.bukkit.boss.KeyedBossBar bukkit;
 
     NmsCustomBossEvent(ServerBossBars.Entry entry) {
-        super(ResourceLocation.parse(entry.key()), Component.fromFurnace(entry.name()));
+        super(new ResourceLocation(entry.key()), Component.fromFurnace(entry.name()));
         this.entry = entry;
         pull();
     }

@@ -83,7 +83,7 @@ public final class NmsBlocks {
     }
 
     /** 블록 레지스트리 객체 — 값(블록 표)은 처음 읽을 때 만든다. 블록 클래스의 초기화가 BuiltInRegistries.BLOCK 을 읽어도 비어 있지 않게(바닐라 부트스트랩 순서). */
-    private static final NmsDefaultedRegistry<Block> REGISTRY = new NmsDefaultedRegistry<>(Registries.BLOCK, ResourceLocation.withDefaultNamespace("air"));
+    private static final NmsDefaultedRegistry<Block> REGISTRY = new NmsDefaultedRegistry<>(Registries.BLOCK, new ResourceLocation("air"));
     private static volatile Thread building;
 
     static {
@@ -127,7 +127,7 @@ public final class NmsBlocks {
     public static int stateCount() { return table().stateCount; }
 
     /** 이름의 블록. 모르면 공기(바닐라 DefaultedRegistry.get 과 같다). */
-    public static Block get(String key) { return table().registry.get(ResourceLocation.parse(key)); }
+    public static Block get(String key) { return table().registry.get(new ResourceLocation(key)); }
 
     private static final java.util.concurrent.ConcurrentHashMap<Block, net.minecraft.world.item.DyeColor> BEAM_COLORS = new java.util.concurrent.ConcurrentHashMap<>();
 

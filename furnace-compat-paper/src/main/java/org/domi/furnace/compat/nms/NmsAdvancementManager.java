@@ -104,7 +104,7 @@ public final class NmsAdvancementManager extends ServerAdvancementManager {
 
         private static AdvancementHolder decode(com.mojang.serialization.Codec<Advancement> codec,
                                                 com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops, String id, String json) {
-            ResourceLocation key = ResourceLocation.parse(id);
+            ResourceLocation key = new ResourceLocation(id);
             if (json == null) return null;   // 서버는 과제마다 원문을 가진다 — 없으면 표가 바뀌는 중에 지워진 것
             try {
                 Advancement a = codec.parse(ops, com.google.gson.JsonParser.parseString(json)).getOrThrow(com.google.gson.JsonParseException::new);
