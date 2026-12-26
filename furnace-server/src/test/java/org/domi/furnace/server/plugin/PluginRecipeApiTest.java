@@ -139,13 +139,13 @@ class PluginRecipeApiTest {
     }
 
     @Test
-    void resultKeepsComponents() {
-        var named = new ItemStack("minecraft:stick", 1).withComponent("minecraft:damage", "0").withComponent("minecraft:max_stack_size", "16");
+    void resultKeepsTag() {
+        var named = new ItemStack("minecraft:stick", 1).editTag(t -> t.putInt("CustomModelData", 16));
         host.recipes().register(plugin, "myplugin:special_stick", new Recipe.Shaped(List.of("G"), Map.of('G', RecipeChoice.item("gravel")), named));
         var in = grid(1, 1, "gravel");
         var assembled = rm().findCrafting(in, null).recipe().assemble(in, rm().context());
         var api = ApiConvert.item(assembled, core.world().itemRegistry());
-        assertEquals("16", api.components().get("minecraft:max_stack_size"));
+        assertEquals(16, api.tag().nbt().getInt("CustomModelData"));
     }
 
     // ------------------------------------------------------------------ 굽기·석재·대장장이
@@ -405,8 +405,8 @@ class PluginRecipeApiTest {
     // ------------------------------------------------------------------ Bukkit 호환 지원: 정확 일치 재료·영구 등록·제작 조회·전체 지우기
 
     @Test
-    void exactIngredientMatchesComponentsAndRoundTrips() {
-        var special = new ItemStack("minecraft:stick", 1).withComponent("minecraft:max_stack_size", "16");
+    void exactIngredientMatchesTagsAndRoundTrips() {
+        var special = new ItemStack("minecraft:stick", 1).editTag(t -> t.putInt("CustomModelData", 16));
         var reg = host.recipes();
         reg.register(plugin, "myplugin:wand", new Recipe.Shapeless("", RecipeCategory.MISC,
                 List.of(new RecipeChoice.Exact(List.of(special)), RecipeChoice.item("gold_ingot")), new ItemStack("minecraft:blaze_rod", 1)));
@@ -414,11 +414,11 @@ class PluginRecipeApiTest {
         var plainStick = stack("stick");
         var gold = stack("gold_ingot");
         var in = CraftingInput.of(2, 1, List.of(withComp, gold));
-        assertNotNull(rm().findCrafting(in, null), "컴포넌트가 같은 막대기는 맞는다");
-        assertNull(rm().findCrafting(CraftingInput.of(2, 1, List.of(plainStick, gold)), null), "컴포넌트 없는 막대기는 맞지 않는다");
+        assertNotNull(rm().findCrafting(in, null), "태그가 같은 막대기는 맞는다");
+        assertNull(rm().findCrafting(CraftingInput.of(2, 1, List.of(plainStick, gold)), null), "태그 없는 막대기는 맞지 않는다");
         var back = (Recipe.Shapeless) reg.get("myplugin:wand").orElseThrow();
         assertInstanceOf(RecipeChoice.Exact.class, back.ingredients().get(0));
-        assertEquals("16", ((RecipeChoice.Exact) back.ingredients().get(0)).stacks().get(0).components().get("minecraft:max_stack_size"));
+        assertEquals(16, ((RecipeChoice.Exact) back.ingredients().get(0)).stacks().get(0).tag().nbt().getInt("CustomModelData"));
     }
 
     @Test

@@ -185,7 +185,7 @@ class BlockEntityParityM8Test {
         NbtCompound onlyFront = new NbtCompound();
         onlyFront.putCompound("front_text", face("{\"selector\":\"@p\",\"color\":\"red\"}", "\"a\"", "\"\"", "\"\""));
         level.updates.clear();
-        sign.loadWithComponentsInLevel(level, onlyFront);   // /data merge block 등
+        sign.loadInLevel(level, onlyFront);   // /data merge block 등
         assertTrue(level.updates.isEmpty(), "바로 끝나면 갱신은 부른 쪽(명령)이 보낸다");
         assertEquals(8, level.resolved.size(), "읽은 앞면 4줄 × (걸러지지 않은 것, 걸러진 것)");
         assertEquals("{\"color\":\"red\",\"selector\":\"@p\"}", level.resolved.get(0));
@@ -209,14 +209,14 @@ class BlockEntityParityM8Test {
         var sign = (SignBlockEntity) level.getBlockEntity(POS);
         NbtCompound tag = new NbtCompound();
         tag.putCompound("front_text", face("{\"selector\":\"@e\"}", "\"\"", "\"\"", "\"\""));
-        sign.loadWithComponentsInLevel(level, tag);
+        sign.loadInLevel(level, tag);
         assertTrue(sign.frontText().message(0, false).content() instanceof Content.Selector, "아직 안 끝남");
         level.updates.clear();
         level.pending.remove(0).run();
         assertEquals("풀림:@e", sign.frontText().message(0, false).getString());
         assertEquals(List.of(POS), level.updates, "늦게 넣으면 갱신을 직접 보낸다");
 
-        sign.loadWithComponentsInLevel(level, tag);
+        sign.loadInLevel(level, tag);
         NbtCompound other = new NbtCompound();
         other.putCompound("front_text", face("\"새 글\"", "\"\"", "\"\"", "\"\""));
         sign.load(other);
@@ -274,8 +274,8 @@ class BlockEntityParityM8Test {
         assertEquals(POS.z(), ie.z());
         ItemStack stack = ie.getItem();
         assertEquals("minecraft:bee_nest", ItemTools.itemName(stack));
-        assertEquals(Map.of("honey_level", "3"), ItemTools.component(stack, "minecraft:block_state"));
-        assertEquals(1, ((List<?>) ItemTools.component(stack, "minecraft:bees")).size());
+        assertEquals(3, stack.tag().nbt().getCompound("BlockStateTag").getInt("honey_level"));
+        assertEquals(1, stack.tag().nbt().getCompound("BlockEntityTag").getList("Bees").size());
     }
 
     @Test

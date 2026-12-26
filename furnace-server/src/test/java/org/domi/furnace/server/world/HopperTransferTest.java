@@ -174,7 +174,6 @@ class HopperTransferTest {
     void hopperBelowJukeboxIsLockedWhileSongPlaysThenTakesDisc() {
         // 바닐라: 재생 시작·정지 때 notifyChange(updateNeighborsAt) — 재생 중 주크박스는 신호 15 라 아래 깔때기가 잠겨(enabled=false) 음반을 못 뺀다.
         // 노래가 끝나 정지(1011)하면 깔때기가 풀리고 다음 틱에 음반을 가져간다(이미 멈춘 뒤라 1011 은 다시 나가지 않는다).
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:13", 178.0F, 1);
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -185,8 +184,7 @@ class HopperTransferTest {
         assertNotNull(jb);
         var h = placeHopper(l, hp, "down");
         ItemStack disc = stack("music_disc_13", 1);
-        org.junit.jupiter.api.Assumptions.assumeTrue(org.domi.furnace.server.item.JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
-        jb.insert(disc, null, l);
+        jb.setItem(0, disc, l);
         assertTrue(jb.isPlaying());
         assertFalse(B.prop("enabled").is(l.getBlockState(hp)), "재생 중 신호 15 로 깔때기가 잠긴다");
         h.tick(l);
@@ -207,7 +205,6 @@ class HopperTransferTest {
     @Test
     void jukeboxIsVanillaSingleItemContainer() {
         // 바닐라 JukeboxBlockEntity(ContainerSingleItem): 칸 1, 최대 1, 음반만·빈 칸에만, 빼면 통째로 + 정지(1011), 받는 쪽 빈 칸 필요
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:13", 178.0F, 1);
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -216,7 +213,6 @@ class HopperTransferTest {
         l.setBlock(jp, B.defaultState("minecraft:jukebox"), 3);
         var jb = (org.domi.furnace.server.block.entity.JukeboxBlockEntity) l.getBlockEntity(jp);
         ItemStack disc = stack("music_disc_13", 1);
-        org.junit.jupiter.api.Assumptions.assumeTrue(org.domi.furnace.server.item.JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
         var c = HopperBlockEntity.containerOf(l, jb);
         assertNotNull(c, "/item·execute if items block 이 쓰는 containerOf 에 주크박스가 잡힌다");
         assertSame(jb, c.blockEntity());
@@ -248,7 +244,6 @@ class HopperTransferTest {
 
     @Test
     void hopperAboveJukeboxInsertsDiscAndStartsSong() {
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:13", 178.0F, 1);
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -258,7 +253,6 @@ class HopperTransferTest {
         var jb = (org.domi.furnace.server.block.entity.JukeboxBlockEntity) l.getBlockEntity(jp);
         var h = placeHopper(l, hp, "down");
         ItemStack disc = stack("music_disc_13", 1);
-        org.junit.jupiter.api.Assumptions.assumeTrue(org.domi.furnace.server.item.JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
         h.items[0] = stack("stone", 1);
         h.items[1] = disc;
         h.tick(l);

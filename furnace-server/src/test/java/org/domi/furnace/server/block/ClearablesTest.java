@@ -17,7 +17,6 @@ import org.domi.furnace.server.block.entity.LecternBlockEntity;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.JukeboxSongs;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,7 +41,6 @@ class ClearablesTest {
     @BeforeAll
     static void install() {
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        JukeboxSongs.put("minecraft:13", 178.0F, 1);
     }
 
     static ItemStack item(String id, int count) { return new ItemStack(ItemContext.id("minecraft:item", id), count); }
@@ -89,8 +87,7 @@ class ClearablesTest {
         var be = new JukeboxBlockEntity(pos, off);
         level.setBlockEntity(be);
         ItemStack disc = item("minecraft:music_disc_13", 1);
-        assumeTrue(JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
-        be.insert(disc, null, level);
+        be.setItem(0, disc, level);
         assertTrue(be.isPlaying());
         assertTrue(Clearables.tryClear(be, level));
         assertTrue(be.theItem().isEmpty());
