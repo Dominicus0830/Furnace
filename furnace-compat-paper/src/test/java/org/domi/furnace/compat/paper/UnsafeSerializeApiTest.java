@@ -118,10 +118,10 @@ class UnsafeSerializeApiTest {
     }
 
     @Test
-    void spawnEggColorsComeFromTheVanillaEggTable() {
+    void spawnEggColorsAreNoLongerKnownToTheServer() {
         var unsafe = Bukkit.getUnsafe();
-        assertEquals(org.bukkit.Color.fromRGB(56063), unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 0));
-        assertEquals(org.bukkit.Color.fromRGB(44543), unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 1));
+        // Paper 1.21.4: 알이 있는 종류는 색을 더는 알려 주지 않는다
+        assertThrows(UnsupportedOperationException.class, () -> unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 0));
         assertEquals(null, unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ARROW, 0));
     }
 

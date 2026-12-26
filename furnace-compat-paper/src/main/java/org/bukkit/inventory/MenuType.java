@@ -166,6 +166,14 @@ public interface MenuType extends Keyed, io.papermc.paper.world.flag.FeatureDepe
         @NotNull
         V create(@NotNull HumanEntity player, @NotNull net.kyori.adventure.text.Component title);
         // Paper end - adventure
+
+        /** 1.21.4: 기본 제목의 창. */
+        @NotNull
+        V create(@NotNull HumanEntity player);
+
+        /** 1.21.4: 제목 따위를 정해 창을 만드는 빌더. */
+        @NotNull
+        org.bukkit.inventory.view.builder.InventoryViewBuilder<V> builder();
     }
 
     // Paper start - adventure

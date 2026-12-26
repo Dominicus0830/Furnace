@@ -69,7 +69,8 @@ class T076LazyEventContentTest {
             // 데이터 구성 요소(setData 는 옛 MaterialData 판과 이름이 같다) — 모두 칸 set 을 거친다
             "setData", "unsetData", "resetData",
             // Paper 편의 메서드 — 모두 setAmount·setItemMeta·칸 set 을 거친다(lore 는 읽기 판과 이름이 같다)
-            "add", "subtract", "editMeta", "setLore", "lore", "addItemFlags", "removeItemFlags", "removeEnchantments");
+            "add", "subtract", "editMeta", "setLore", "lore", "addItemFlags", "removeItemFlags", "removeEnchantments",
+            "editPersistentDataContainer", "copyDataFrom");
 
     /** 값을 바꾸지 않는 공개 메서드(읽기·복사·직렬화·번호 자체). */
     private static final Set<String> READERS = Set.of("asFurnace", "furnaceSlot", "getData", "changeStamp", "getDataOrDefault", "getDataTypes", "hasData", "isDataOverridden",
@@ -80,7 +81,7 @@ class T076LazyEventContentTest {
             "of", "empty", "asOne", "asQuantity", "withType", "getLore", "getItemFlags", "hasItemFlag", "getTranslationKey", "translationKey",
             "isRepairableBy", "canRepair",
             // 평범한 스택은 원본을 두고 깎은 사본을 돌려준다(CraftItemStack 은 setItemMeta·setAmount 로 깎아 번호가 오른다)
-            "damage", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent", "computeTooltipLines");
+            "damage", "effectiveName", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent", "computeTooltipLines");
 
     @Test
     void everyPublicMethodOfItemStackIsClassifiedAsMutatorOrReader() {
@@ -158,6 +159,13 @@ class T076LazyEventContentTest {
             s.resetData(io.papermc.paper.datacomponent.DataComponentTypes.REPAIR_COST);
             assertTrue(s.changeStamp() > mid);
         });
+        ops.add(s -> assertTrue(s.editPersistentDataContainer(c -> c.set(new org.bukkit.NamespacedKey("furnace", "t076"),
+                org.bukkit.persistence.PersistentDataType.INTEGER, 1))));
+        ops.add(s -> {
+            var other = fresh();
+            other.setData(io.papermc.paper.datacomponent.DataComponentTypes.REPAIR_COST, 9);
+            s.copyDataFrom(other, type -> true);
+        });
         for (int i = 0; i < ops.size(); i++) {
             var s = fresh();
             long before = s.changeStamp();
@@ -166,7 +174,7 @@ class T076LazyEventContentTest {
             assertTrue(s.changeStamp() > before, "변경 연산 " + i + " 가 번호를 올리지 않았다");
         }
         // 연산 이름이 분류표 변경 목록을 모두 덮는지: 위 목록이 쓰는 메서드 이름 = MUTATORS
-        assertEquals(MUTATORS.size(), 20);
+        assertEquals(MUTATORS.size(), 22);
     }
 
     @Test

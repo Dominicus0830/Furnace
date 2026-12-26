@@ -64,4 +64,8 @@ public interface Skull extends TileState {
     /** 지원하지 않는다 — 블록 종류를 바꿔야 한다(UnsupportedOperationException). */
     @Deprecated
     void setSkullType(SkullType skullType);
+
+    net.kyori.adventure.text.Component customName();
+
+    void customName(net.kyori.adventure.text.Component customName);
 }

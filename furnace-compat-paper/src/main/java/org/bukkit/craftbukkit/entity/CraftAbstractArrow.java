@@ -115,4 +115,27 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
         java.util.UUID id = source instanceof org.bukkit.entity.Entity e ? e.getUniqueId() : null;
         org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowOwner(id, resetPickup), "AbstractArrow#setShooter");
     }
+
+    /** Paper: 박힌 화살 둘레 0.06 안에서 충돌 모양이 닿는 블록들. */
+    @Override
+    public java.util.List<org.bukkit.block.Block> getAttachedBlocks() {
+        if (!isInBlock()) return java.util.List.of();
+        org.bukkit.Location at = getLocation();
+        var box = org.bukkit.util.BoundingBox.of(at.toVector(), at.toVector()).expand(0.06);
+        var out = com.google.common.collect.ImmutableList.<org.bukkit.block.Block>builder();
+        for (int x = (int) Math.floor(box.getMinX()); x <= (int) Math.floor(box.getMaxX()); x++) {
+            for (int y = (int) Math.floor(box.getMinY()) - 1; y <= (int) Math.floor(box.getMaxY()); y++) {   // 울타리·담은 위 칸까지 솟는다
+                for (int z = (int) Math.floor(box.getMinZ()); z <= (int) Math.floor(box.getMaxZ()); z++) {
+                    var block = getWorld().getBlockAt(x, y, z);
+                    for (var part : block.getCollisionShape().getBoundingBoxes()) {
+                        if (part.shift(x, y, z).overlaps(box)) {
+                            out.add(block);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return out.build();
+    }
 }

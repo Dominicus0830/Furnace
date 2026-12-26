@@ -82,7 +82,13 @@ final class ComponentCodecTable {
 
     private static NbtCompound compound(Object v) { return v instanceof NbtCompound c ? c : new NbtCompound(); }
 
-    private static List<Object> list(Object v) { return v instanceof NbtList l ? l.values() : List.of(); }
+    private static List<Object> list(Object v) {
+        if (v instanceof NbtList l) return l.values();
+        // 서버가 참거짓·정수 목록을 배열 태그로 돌려줄 수 있다
+        if (v instanceof byte[] a) return java.util.stream.IntStream.range(0, a.length).<Object>mapToObj(i -> a[i]).toList();
+        if (v instanceof int[] a) return java.util.Arrays.stream(a).mapToObj(i -> (Object) i).toList();
+        return List.of();
+    }
 
     private static int number(Object v) { return ((Number) v).intValue(); }
 

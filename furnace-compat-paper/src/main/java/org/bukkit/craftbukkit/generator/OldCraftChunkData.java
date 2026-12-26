@@ -96,4 +96,10 @@ public final class OldCraftChunkData implements ChunkGenerator.ChunkData {
             }
         }
     }
+
+    /** Paper: 그 높이 지도 조건에 맞는 가장 높은 블록 y(없으면 최저 높이 - 1). */
+    @Override
+    public int getHeight(org.bukkit.HeightMap heightMap, int x, int z) {
+        return org.domi.furnace.compat.paper.ChunkHeights.highest(this, heightMap, x, z);
+    }
 }

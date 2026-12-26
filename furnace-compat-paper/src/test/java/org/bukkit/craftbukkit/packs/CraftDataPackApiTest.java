@@ -50,7 +50,7 @@ class CraftDataPackApiTest {
             assertTrue(m.isEnabledByFeature(Material.STONE, world));
             assertTrue(m.isEnabledByFeature(EntityType.ZOMBIE, world));
             assertTrue(m.isEnabledByFeature(Material.BUNDLE, world), "1.21.2 부터 꾸러미는 늘 켜져 있다");
-            assertFalse(m.isEnabledByFeature(Material.PALE_OAK_LOG, world), "winter_drop 플래그가 꺼져 있다");
+            assertTrue(m.isEnabledByFeature(Material.PALE_OAK_LOG, world), "1.21.4 부터 창백한 참나무는 늘 켜져 있다");
         }
     }
 }

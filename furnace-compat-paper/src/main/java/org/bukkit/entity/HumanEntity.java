@@ -1,5 +1,19 @@
 package org.bukkit.entity;
 
+import java.util.Collection; // api-copy:import
+import java.util.Set; // api-copy:import
+import java.util.function.Consumer; // api-copy:import
+import org.bukkit.Location; // api-copy:import
+import org.bukkit.Material; // api-copy:import
+import org.bukkit.NamespacedKey; // api-copy:import
+import org.bukkit.inventory.EquipmentSlot; // api-copy:import
+import org.bukkit.inventory.Inventory; // api-copy:import
+import org.bukkit.inventory.InventoryView; // api-copy:import
+import org.bukkit.inventory.MainHand; // api-copy:import
+import org.bukkit.inventory.MenuType; // api-copy:import
+import org.bukkit.inventory.Merchant; // api-copy:import
+import org.bukkit.inventory.meta.FireworkMeta; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import org.bukkit.GameMode;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -202,4 +216,74 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     /** Paper: 이 플레이어가 던져 둔 낚시찌(없으면 null). */
     @org.jetbrains.annotations.Nullable
     FishHook getFishHook();
+
+    /**
+     * Makes the player drop all items from their inventory based on the inventory slot.
+     *
+     * @param slot the equipment slot to drop
+     * @return the dropped item entity, or null if the action was unsuccessful
+     */
+    
+    default Item dropItem(final int slot) {
+        return this.dropItem(slot, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Makes the player drop an item from their inventory based on the inventory slot.
+     *
+     * @param slot   the slot to drop
+     * @param amount the number of items to drop from this slot. Values below one always return null
+     * @return the dropped item entity, or null if the action was unsuccessful
+     * @throws IllegalArgumentException if the slot is negative or bigger than the player's inventory
+     */
+    
+    default Item dropItem(final int slot, final int amount) {
+        return this.dropItem(slot, amount, false, null);
+    }
+
+    /**
+     * Makes the player drop all items from their inventory based on the equipment slot.
+     *
+     * @param slot the equipment slot to drop
+     * @return the dropped item entity, or null if the action was unsuccessful
+     */
+    
+    default Item dropItem(final EquipmentSlot slot) {
+        return this.dropItem(slot, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Makes the player drop an item from their inventory based on the equipment slot.
+     *
+     * @param slot   the equipment slot to drop
+     * @param amount the amount of items to drop from this equipment slot. Values below one always return null
+     * @return the dropped item entity, or null if the action was unsuccessful
+     */
+    
+    default Item dropItem(final EquipmentSlot slot, final int amount) {
+        return this.dropItem(slot, amount, false, null);
+    }
+
+    /**
+     * Makes the player drop any arbitrary {@link ItemStack}, independently of whether the player actually
+     * has that item in their inventory.
+     * <p>
+     * This method modifies neither the item nor the player's inventory.
+     * Item removal has to be handled by the method caller.
+     *
+     * @param itemStack the itemstack to drop
+     * @return the dropped item entity, or null if the action was unsuccessful
+     */
+    
+    default Item dropItem(final ItemStack itemStack) {
+        return this.dropItem(itemStack, false, null);
+    }
+
+    org.bukkit.entity.Item dropItem(int slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation);
+
+    org.bukkit.entity.Item dropItem(org.bukkit.inventory.EquipmentSlot slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation);
+
+    org.bukkit.entity.Item dropItem(org.bukkit.inventory.ItemStack itemStack, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation);
+
+    org.bukkit.Location getPotentialRespawnLocation();
 }

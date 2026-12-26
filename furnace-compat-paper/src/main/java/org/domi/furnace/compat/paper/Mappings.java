@@ -315,7 +315,7 @@ final class Mappings {
                     if (f.reason() == org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL) {
                         flags.add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL);
                     }
-                    return new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), f.isBedSpawn(), f.isAnchorSpawn(),
+                    return new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), f.isBedSpawn(), f.isAnchorSpawn(), false,
                             org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.valueOf(f.reason().name()), flags);
                 },
                 (f, b) -> {

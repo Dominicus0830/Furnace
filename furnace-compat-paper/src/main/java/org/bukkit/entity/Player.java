@@ -1,5 +1,42 @@
 package org.bukkit.entity;
 
+import java.net.InetAddress; // api-copy:import
+import java.time.Instant; // api-copy:import
+import java.util.Collection; // api-copy:import
+import java.util.Date; // api-copy:import
+import java.util.List; // api-copy:import
+import java.util.Map; // api-copy:import
+import java.util.concurrent.CompletableFuture; // api-copy:import
+import io.papermc.paper.entity.LookAnchor; // api-copy:import
+import io.papermc.paper.entity.PlayerGiveResult; // api-copy:import
+import org.bukkit.BanEntry; // api-copy:import
+import org.bukkit.DyeColor; // api-copy:import
+import org.bukkit.Input; // api-copy:import
+import org.bukkit.Instrument; // api-copy:import
+import org.bukkit.Material; // api-copy:import
+import org.bukkit.NamespacedKey; // api-copy:import
+import org.bukkit.Note; // api-copy:import
+import org.bukkit.Server; // api-copy:import
+import org.bukkit.ServerLinks; // api-copy:import
+import org.bukkit.WeatherType; // api-copy:import
+import org.bukkit.WorldBorder; // api-copy:import
+import org.bukkit.advancement.Advancement; // api-copy:import
+import org.bukkit.advancement.AdvancementProgress; // api-copy:import
+import org.bukkit.ban.IpBanList; // api-copy:import
+import org.bukkit.ban.ProfileBanList; // api-copy:import
+import org.bukkit.block.Block; // api-copy:import
+import org.bukkit.block.BlockState; // api-copy:import
+import org.bukkit.block.Sign; // api-copy:import
+import org.bukkit.block.TileState; // api-copy:import
+import org.bukkit.block.sign.Side; // api-copy:import
+import org.bukkit.event.block.BlockBreakEvent; // api-copy:import
+import org.bukkit.event.block.BlockDropItemEvent; // api-copy:import
+import org.bukkit.event.player.PlayerExpCooldownChangeEvent; // api-copy:import
+import org.bukkit.inventory.EquipmentSlot; // api-copy:import
+import org.bukkit.map.MapView; // api-copy:import
+import org.bukkit.potion.PotionEffect; // api-copy:import
+import org.bukkit.potion.PotionEffectType; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import java.time.Duration;
 import java.util.UUID;
 import org.bukkit.Effect;
@@ -968,4 +1005,36 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     /** 지금 누르고 있는 키. */
     org.bukkit.Input getCurrentInput();
+
+    // Paper end - entity effect API
+
+    /**
+     * Gives the player the items following full vanilla logic,
+     * making the player drop the items that did not fit into
+     * the inventory.
+     *
+     * @param items the items to give.
+     * @return the result of this method, holding leftovers and spawned items.
+     */
+    default PlayerGiveResult give(final ItemStack ... items) {
+        return this.give(List.of(items));
+    }
+
+    /**
+     * Gives the player those items following full vanilla logic,
+     * making the player drop the items that did not fit into
+     * the inventory.
+     *
+     * @param items the items to give
+     * @return the result of this method, holding leftovers and spawned items.
+     */
+    default PlayerGiveResult give(final Collection<ItemStack> items) {
+        return this.give(items, true);
+    }
+
+    int getDeathScreenScore();
+
+    void setDeathScreenScore(int score);
+
+    io.papermc.paper.entity.PlayerGiveResult give(java.util.Collection<org.bukkit.inventory.ItemStack> items, boolean dropIfFull);
 }

@@ -1713,4 +1713,11 @@ public final class CraftServer implements Server {
         com.google.common.base.Preconditions.checkArgument(key != null, "recipeKey cannot be null");
         return recipes().remove(key.toString());
     }
+
+    @Override
+    public org.bukkit.inventory.Merchant createMerchant() { return createMerchant((net.kyori.adventure.text.Component) null); }
+
+    /** Paper: 재시작 스크립트가 없으면 spigot().restart() 와 같이 알리고 끝낸다. */
+    @Override
+    public void restart() { spigot().restart(); }
 }
