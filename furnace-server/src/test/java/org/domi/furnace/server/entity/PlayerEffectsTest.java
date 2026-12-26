@@ -142,12 +142,9 @@ class PlayerEffectsTest {
         var particles = items.stream().filter(i -> i.index() == LivingEntity.DATA_EFFECT_COLOR).findFirst().orElseThrow();
         assertEquals(MobEffect.SPEED.color(), particles.value(), "효과가 하나면 그 색");
         assertTrue(items.stream().anyMatch(i -> i.index() == LivingEntity.DATA_EFFECT_AMBIENT && Boolean.TRUE.equals(i.value())), "환경 효과만 있으면 ambient");
-        // 지우면 색은 0 이고(기본값), ambient 는 바닐라 removeEffectParticles 처럼 그대로
+        // 지우면 removeEffectParticles 가 색과 ambient 를 모두 기본값으로 돌린다
         v.removeAllEffects();
         player.syncLivingFlags();
-        var after = player.pairingData();
-        assertNotNull(after);
-        assertTrue(after.items().stream().noneMatch(i -> i.index() == LivingEntity.DATA_EFFECT_COLOR));
-        assertTrue(after.items().stream().anyMatch(i -> i.index() == LivingEntity.DATA_EFFECT_AMBIENT));
+        assertNull(player.pairingData());
     }
 }

@@ -68,8 +68,6 @@ class PlayerFallLocationTest {
         g.set(0, 10, 0, ladder("west"));
         g.set(0, 11, 0, with(with(state("minecraft:iron_trapdoor"), "open", "true"), "facing", "west"));
         assertEquals("ladder", PROBE.climbable(g, 0.5, 11.2, 0.5), "철 다락문도 TrapDoorBlock");
-        g.set(0, 11, 0, with(with(state("minecraft:waxed_oxidized_copper_trapdoor"), "open", "true"), "facing", "west"));
-        assertEquals("ladder", PROBE.climbable(g, 0.5, 11.2, 0.5), "구리 다락문도 TrapDoorBlock");
 
         g.set(0, 11, 0, state("minecraft:vine"));
         assertEquals("vines", PROBE.climbable(g, 0.5, 11.2, 0.5), "#climbable 은 그대로");

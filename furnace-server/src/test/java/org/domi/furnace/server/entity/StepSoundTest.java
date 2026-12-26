@@ -51,7 +51,6 @@ class StepSoundTest {
         assertEquals("minecraft:block.wood.step", s.of(B.defaultState("minecraft:oak_button")).stepSound());
         assertEquals("minecraft:block.stone.step", s.of(B.defaultState("minecraft:stone_button")).stepSound());
         assertEquals("minecraft:block.nether_wood.step", s.of(B.defaultState("minecraft:crimson_door")).stepSound());
-        assertEquals("minecraft:block.copper.step", s.of(B.defaultState("minecraft:copper_door")).stepSound());
         assertEquals("minecraft:block.metal.step", s.of(B.defaultState("minecraft:iron_door")).stepSound());
         assertEquals("minecraft:block.bamboo_wood.step", s.of(B.defaultState("minecraft:bamboo_sign")).stepSound());
         assertEquals("minecraft:block.hanging_sign.step", s.of(B.defaultState("minecraft:oak_hanging_sign")).stepSound());
@@ -138,7 +137,7 @@ class StepSoundTest {
                 {"minecraft:chicken", "entity.chicken.step"}, {"minecraft:cow", "entity.cow.step"}, {"minecraft:mooshroom", "entity.cow.step"},
                 {"minecraft:panda", "entity.panda.step"}, {"minecraft:parrot", "entity.parrot.step"}, {"minecraft:pig", "entity.pig.step"},
                 {"minecraft:polar_bear", "entity.polar_bear.step"}, {"minecraft:sheep", "entity.sheep.step"}, {"minecraft:wolf", "entity.wolf.step"},
-                {"minecraft:armadillo", "entity.armadillo.step"}, {"minecraft:frog", "entity.frog.step"}, {"minecraft:goat", "entity.goat.step"},
+                {"minecraft:frog", "entity.frog.step"}, {"minecraft:goat", "entity.goat.step"},
                 {"minecraft:llama", "entity.llama.step"}, {"minecraft:trader_llama", "entity.llama.step"}, {"minecraft:sniffer", "entity.sniffer.step"},
                 {"minecraft:endermite", "entity.endermite.step"}, {"minecraft:ravager", "entity.ravager.step"},
                 {"minecraft:silverfish", "entity.silverfish.step"}, {"minecraft:spider", "entity.spider.step"}, {"minecraft:cave_spider", "entity.spider.step"},
@@ -253,22 +252,25 @@ class StepSoundTest {
     }
 
     @Test
-    void donkeyGallopSometimesBreathes() {
+    void onlyHorsesBreatheWhileGalloping() {
         var level = level();
-        Donkey d = spawn(level, "minecraft:donkey");
         var type = BlockSounds.get().of(stone());
-        int breathes = 0;
-        for (int i = 0; i < 200; i++) {
-            level.sounds.clear();
-            d.playGallopSound(type);
-            assertEquals("minecraft:entity.horse.gallop", level.sounds.get(0).sound());
-            if (level.sounds.size() == 2) {
-                breathes++;
-                assertEquals("minecraft:entity.horse.breathe", level.sounds.get(1).sound());
-                assertEquals(0.6F, level.sounds.get(1).volume());
+        for (String id : new String[] {"minecraft:donkey", "minecraft:horse"}) {
+            AbstractHorse h = spawn(level, id);
+            int breathes = 0;
+            for (int i = 0; i < 200; i++) {
+                level.sounds.clear();
+                h.playGallopSound(type);
+                assertEquals("minecraft:entity.horse.gallop", level.sounds.get(0).sound());
+                if (level.sounds.size() == 2) {
+                    breathes++;
+                    assertEquals("minecraft:entity.horse.breathe", level.sounds.get(1).sound());
+                    assertEquals(0.6F, level.sounds.get(1).volume());
+                }
             }
+            if (id.endsWith("donkey")) assertEquals(0, breathes, "1.20.1 은 Horse 만 숨소리를 낸다");
+            else assertTrue(breathes > 5 && breathes < 50, "10분의 1 확률: " + breathes);
         }
-        assertTrue(breathes > 5 && breathes < 50, "10분의 1 확률: " + breathes);
     }
 
     @Test
@@ -302,9 +304,9 @@ class StepSoundTest {
 
     @Test
     void eventsOnlyMobsMakeNoMovementSounds() {
-        // 바닐라 getMovementEmission = EVENTS: 박쥐·오징어·수호자·브리즈·좀벌레·엔더마이트는 이동으로 소리를 내지 않는다
+        // 바닐라 getMovementEmission = EVENTS: 박쥐·오징어·수호자·좀벌레·엔더마이트는 이동으로 소리를 내지 않는다
         for (String id : new String[] {"minecraft:bat", "minecraft:squid", "minecraft:glow_squid", "minecraft:guardian", "minecraft:elder_guardian",
-                "minecraft:breeze", "minecraft:silverfish", "minecraft:endermite"}) {
+                "minecraft:silverfish", "minecraft:endermite"}) {
             Entity e = spawn(level(), id);
             assertTrue(!e.getMovementEmission().emitsSounds() && e.getMovementEmission().emitsEvents(), id);
         }
