@@ -120,7 +120,7 @@ class ContainerEntityReviewM3Test {
         assertNotNull(ItemSlots.of(new Llama(level, level.nextEntityId()), 499), "horse.chest");
         assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 499), "상자를 못 다는 말");
         assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 500), "말 인벤토리는 안장 칸뿐");
-        assertNotNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 105), "armor.body 는 장비로");
+        assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 105), "1.20.1 에는 armor.body 칸이 없다");
     }
 
     @Test

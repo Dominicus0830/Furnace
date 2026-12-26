@@ -278,19 +278,14 @@ class EntityNbtDisplayTest {
     void cloudParticleAndPotionContentsRoundTrip() {
         var level = new BlockPlacementTest.TestLevel();
         NbtCompound in = display("minecraft:area_effect_cloud");
-        NbtCompound particle = new NbtCompound();
-        particle.putString("type", "minecraft:dust");
-        particle.putList("color", floats(1.0F, 0.5F, 0.0F));
-        particle.putFloat("scale", 2.0F);
-        in.putCompound("Particle", particle);
+        in.putString("Particle", "minecraft:dust 1.00 0.50 0.00 2.00");   // 1.20.1: 입자 명령 문법의 글자
         NbtCompound pc = new NbtCompound();
         pc.putString("potion", "minecraft:poison");
         in.putCompound("potion_contents", pc);
         AreaEffectCloud cloud = (AreaEffectCloud) Entities.load(level, in);
         assertEquals(new ParticleOptions.Dust(1.0F, 0.5F, 0.0F, 2.0F), cloud.getParticle());
         NbtCompound out = cloud.save();
-        NbtCompound p2 = (NbtCompound) out.tags().get("Particle");
-        assertEquals("minecraft:dust", p2.tags().get("type"));
+        assertEquals("minecraft:dust 1.00 0.50 0.00 2.00", out.tags().get("Particle"));
         assertEquals("minecraft:poison", ((NbtCompound) out.tags().get("potion_contents")).tags().get("potion"));
     }
 

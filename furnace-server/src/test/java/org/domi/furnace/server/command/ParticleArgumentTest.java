@@ -1,4 +1,4 @@
-// ParticleArgument: 바닐라 1.21.1 문법 "id{SNBT}" 파싱과 particle.notFound / particle.invalidOptions 오류.
+// ParticleArgument: 바닐라 1.20.1 공백 문법("dust r g b scale" …) 파싱, particle.notFound, 저장용 글자(writeToString).
 package org.domi.furnace.server.command;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -19,15 +19,16 @@ class ParticleArgumentTest {
     }
 
     private static void invalid(String s) {
-        var e = assertThrows(CommandSyntaxException.class, () -> parse(s));
-        assertTrue(e.getMessage().contains("particle.invalidOptions") || e.getRawMessage().toString().contains("invalidOptions"), s + " -> " + e.getMessage());
+        assertThrows(CommandSyntaxException.class, () -> ParticleArgument.particle().parse(new StringReader(s)), s);
     }
 
     @Test
-    void simple_withAndWithoutBraces() throws Exception {
+    void simpleLeavesTheRestUnread() throws Exception {
         assertEquals(new ParticleOptions.Simple("minecraft:smoke"), parse("smoke"));
-        assertEquals(new ParticleOptions.Simple("minecraft:smoke"), parse("minecraft:smoke{}"));
-        assertEquals(new ParticleOptions.Simple("minecraft:smoke"), parse("smoke{foo:1}"));   // 알 수 없는 필드는 무시
+        assertEquals(new ParticleOptions.Simple("minecraft:entity_effect"), parse("entity_effect"));
+        StringReader r = new StringReader("smoke 1 2 3");   // 옵션이 없는 종류는 id 만 읽는다(뒤는 좌표 인자)
+        ParticleArgument.particle().parse(r);
+        assertEquals(" 1 2 3", r.getRemaining());
     }
 
     @Test
@@ -37,64 +38,46 @@ class ParticleArgumentTest {
     }
 
     @Test
-    void dust() throws Exception {
-        assertEquals(new ParticleOptions.Dust(1, 0, 0, 1.5F), parse("dust{color:[1.0f,0f,0f],scale:1.5f}"));
-        assertEquals(new ParticleOptions.Dust(1, 0, 0, 1), parse("dust{color:[1,0,0],scale:1}"));
-        invalid("dust");                                           // 필수 필드 없음
-        invalid("dust{color:[1,0,0]}");                            // scale 없음
-        invalid("dust{color:[1,0],scale:1}");                      // 원소 3개 아님
-        invalid("dust{color:[1,0,0],scale:5}");                    // 크기 범위 밖
-        invalid("dust{color:[1,0,0],scale:0}");
-        invalid("dust 1 0 0 1");                                   // 옛 공백 문법은 id 뒤 공백이라 남은 입력 → 파서는 id 만 읽는다
-    }
-
-    @Test
-    void transition() throws Exception {
-        assertEquals(new ParticleOptions.DustTransition(1, 0, 0, 0, 0, 1, 2),
-                parse("dust_color_transition{from_color:[1,0,0],to_color:[0,0,1],scale:2}"));
-        invalid("dust_color_transition{from_color:[1,0,0],scale:2}");
-    }
-
-    @Test
-    void entityEffect_intOrFloatList() throws Exception {
-        assertEquals(new ParticleOptions.Color(-65536), parse("entity_effect{color:-65536}"));
-        // [r,g,b,a] → floor(v*255): a=1 → 255, r=1 → 255
-        assertEquals(new ParticleOptions.Color(0xFFFF0000), parse("entity_effect{color:[1.0f,0.0f,0.0f,1.0f]}"));
-        invalid("entity_effect{color:[1,0,0]}");
-        invalid("entity_effect");
+    void dustAndTransition() throws Exception {
+        assertEquals(new ParticleOptions.Dust(1, 0, 0, 1.5F), parse("dust 1 0 0 1.5"));
+        assertEquals(new ParticleOptions.Dust(1, 0, 0, 4.0F), parse("dust 1 0 0 5"));   // 크기는 0.01~4 로 죔
+        assertEquals(new ParticleOptions.DustTransition(1, 0, 0, 0, 0, 1, 2), parse("dust_color_transition 1 0 0 2 0 0 1"));
+        invalid("dust");
+        invalid("dust 1 0 0");
+        invalid("dust{color:[1,0,0],scale:1}");
+        invalid("dust_color_transition 1 0 0 2");
     }
 
     @Test
     void sculkShriekVibration() throws Exception {
-        assertEquals(new ParticleOptions.SculkCharge(0.5F), parse("sculk_charge{roll:0.5f}"));
-        assertEquals(new ParticleOptions.Shriek(7), parse("shriek{delay:7}"));
-        assertEquals(ParticleOptions.Vibration.toBlock(1, 2, 3, 20),
-                parse("vibration{destination:{type:\"block\",pos:[I;1,2,3]},arrival_in_ticks:20}"));
+        assertEquals(new ParticleOptions.SculkCharge(0.5F), parse("sculk_charge 0.5"));
+        assertEquals(new ParticleOptions.Shriek(7), parse("shriek 7"));
+        assertEquals(ParticleOptions.Vibration.toBlock(1, -3, 3, 20), parse("vibration 1.5 -2.5 3 20"));
         invalid("sculk_charge");
-        invalid("shriek");
-        invalid("vibration{arrival_in_ticks:20}");
-        invalid("vibration{destination:{type:\"block\",pos:[1,2]},arrival_in_ticks:20}");
-        invalid("vibration{destination:{type:\"entity\",source_entity:[I;1,2,3,4]},arrival_in_ticks:20}");
+        invalid("shriek 1.5");
+        invalid("vibration 1 2 3");
     }
 
     @Test
-    void blockStates() throws Exception {
-        var b = (ParticleOptions.Block) parse("block{block_state:\"minecraft:stone\"}");
-        assertEquals("minecraft:block", b.type());
-        var c = (ParticleOptions.Block) parse("falling_dust{block_state:{Name:\"stone\"}}");
-        assertEquals(b.blockState(), c.blockState());
-        var lit = (ParticleOptions.Block) parse("block{block_state:{Name:\"minecraft:furnace\",Properties:{lit:\"true\"}}}");
-        var unlit = (ParticleOptions.Block) parse("block{block_state:\"minecraft:furnace\"}");
-        assertNotEquals(lit.blockState(), unlit.blockState());
+    void blockStatesAndItems() throws Exception {
+        var stone = (ParticleOptions.Block) parse("block stone");
+        assertEquals("minecraft:block", stone.type());
+        assertEquals(stone.blockState(), ((ParticleOptions.Block) parse("falling_dust minecraft:stone")).blockState());
+        assertNotEquals(((ParticleOptions.Block) parse("block furnace[lit=true]")).blockState(),
+                ((ParticleOptions.Block) parse("block furnace")).blockState());
+        assertEquals("minecraft:item", parse("item apple").type());
         invalid("block");
-        invalid("block{block_state:\"minecraft:nope\"}");
-        invalid("block{block_state:{Name:\"minecraft:furnace\",Properties:{lit:\"maybe\"}}}");
+        invalid("block minecraft:nope");
+        invalid("block furnace[lit=maybe]");
+        invalid("item");
     }
 
     @Test
-    void item_requiresRegistryAndNonEmpty() {
-        invalid("item");
-        invalid("item{item:\"minecraft:air\"}");
-        assertThrows(IllegalArgumentException.class, () -> new ParticleOptions.Item(org.domi.furnace.server.entity.ItemStack.EMPTY));
+    void writeToStringMatchesVanillaFormatAndReadsBack() throws Exception {
+        for (String text : new String[] {"minecraft:smoke", "minecraft:dust 1.00 0.50 0.00 1.50",
+                "minecraft:dust_color_transition 1.00 0.00 0.00 2.00 0.00 0.00 1.00", "minecraft:sculk_charge 0.50",
+                "minecraft:shriek 7", "minecraft:vibration 1.50 2.50 3.50 20", "minecraft:block minecraft:stone", "minecraft:item minecraft:apple"}) {
+            assertEquals(text, ParticleArgument.writeToString(parse(text)));
+        }
     }
 }
