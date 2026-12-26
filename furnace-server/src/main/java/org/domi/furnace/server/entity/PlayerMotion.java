@@ -524,7 +524,7 @@ public final class PlayerMotion implements MotionBody {
             vx = vy = vz = 0.0;
         }
         var box = box();
-        float step = Player.MAX_UP_STEP;
+        float step = p.maxUpStep;
         if (backOff) {
             double[] back = PlayerMoveValidator.maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
             dx = back[0];

@@ -1085,7 +1085,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         var handChances = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
         for (float f : handDropChances) handChances.add(f);
         tag.putList("HandDropChances", handChances);
-        Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
+        Object leash = leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
         if (leash instanceof java.util.UUID u) {
             NbtCompound c = new NbtCompound();
             c.putIntArray("UUID", Entity.uuidToInts(u));

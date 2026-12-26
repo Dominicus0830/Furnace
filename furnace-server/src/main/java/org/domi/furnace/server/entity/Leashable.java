@@ -20,9 +20,6 @@ public interface Leashable {
     /** 필드 대입만: 붙잡은 쪽과 못 이은 끈을 이 값으로 둔다(알리지도 내리지도 않는다). */
     void leashData(Rider holder, Object pending);
 
-    /** 붙잡은 쪽이 플러그인이 지운 엔티티인가(Paper: 그런 끈은 저장하지 않고, 끊길 때 끈 아이템도 떨구지 않는다). */
-    static boolean holderPluginRemoved(Rider holder) { return holder instanceof Entity e && e.pluginRemoved; }
-
     /** b(holder, broadcast): holder 에 맨다. 타고 있던 탈것에서는 내린다. */
     void setLeashedTo(Rider holder, boolean broadcast);
 
@@ -43,7 +40,7 @@ public interface Leashable {
 
     /** tickLeash 에서 묶인 쪽이나 붙잡은 쪽이 없어졌을 때. 까닭은 Paper 그대로다(묶인 쪽이 죽었으면 PLAYER_UNLEASH). */
     default void unleashGone() {
-        unleash(((Entity) this).isAlive() ? UnleashReason.HOLDER_GONE : UnleashReason.PLAYER_UNLEASH, !holderPluginRemoved(getLeashHolder()), false);
+        unleash(((Entity) this).isAlive() ? UnleashReason.HOLDER_GONE : UnleashReason.PLAYER_UNLEASH, true, false);
     }
 
     /** 이 플레이어의 클라이언트에 지금 끈 상태를 다시 보낸다(플러그인이 취소했을 때). */

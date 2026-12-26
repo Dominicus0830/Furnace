@@ -99,7 +99,7 @@ class BlockStateOracleTest {
         vanUrls.add(0, tmp.toUri().toURL());
         List<URL> shimUrls = ShimLoaderUrls.urls();
 
-        List<Member> members = members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")));
+        List<Member> members = members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", org.domi.furnace.api.GameVersion.MINECRAFT)));
         int proved = 0, constants = 0, undiscriminating = 0, opaque = 0, unmodeled = 0, noReceiver = 0, unsupported = 0, privateUnresolved = 0, canaryCaught = 0, canaryMissed = 0;
         long inputs = 0;
         List<String> failures = new ArrayList<>();

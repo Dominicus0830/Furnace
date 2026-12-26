@@ -228,7 +228,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
         /** Paper PlayerList.respawn(플러그인): 전역 스레드에서 부르면 보통 돌아오기 전에 끝난다(참). at 이 있으면 그 월드의 spot 으로. 어느 스레드에서든. */
         default boolean respawn(boolean keepAll, Entity.RemovalReason removal, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason,
-                                org.domi.furnace.server.world.World at, org.domi.furnace.api.world.Location spot) { return false; }
+                                org.domi.furnace.server.world.World at, org.domi.furnace.api.world.Location spot, boolean raise) { return false; }
 
         /** Paper PlayerList.remove(broadcast 거짓)·onDisconnect(참): 퇴장 처리를 부른 자리에서 하고 퇴장 문구를 돌려준다(없거나 이미 나갔으면 null). */
         default org.domi.furnace.api.text.Text leave(org.domi.furnace.api.text.Text message, org.domi.furnace.api.text.Text why, boolean broadcast) { return null; }
@@ -1627,8 +1627,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** getViewVector: 바라보는 방향의 단위 벡터. */
     public Vec3 viewVector() { return Entity.rotationVector(pitch(), yaw()); }
 
-    /** 바닐라 LivingEntity.maxUpStep: 걸어 오를 수 있는 높이. */
-    public static final float MAX_UP_STEP = 1.0F;
+    /** 바닐라 Entity.maxUpStep: 걸어 오를 수 있는 높이. ServerPlayer 생성자가 1.0 을 넣고 플러그인이 바꿀 수 있다. */
+    public volatile float maxUpStep = 1.0F;
 
     public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
 
