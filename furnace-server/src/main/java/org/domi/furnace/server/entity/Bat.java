@@ -169,4 +169,6 @@ public class Bat extends PathfinderMob {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() / 2.0F; }
+
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
 }

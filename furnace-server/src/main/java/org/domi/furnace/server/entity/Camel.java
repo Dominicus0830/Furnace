@@ -409,4 +409,6 @@ public class Camel extends AbstractHorse {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() - 0.1F; }
+
+    @Override protected boolean canPerformRearing() { return false; }
 }

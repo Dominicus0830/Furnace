@@ -1152,4 +1152,11 @@ public abstract class Mob extends LivingEntity implements Leashable {
         setNoAi(tag.getBoolean("NoAI"));
         if (tag.tags().containsKey("Bukkit.Aware")) aware = tag.getBoolean("Bukkit.Aware");
     }
+
+    /** Mob.jumpInLiquid: 뜨지 않는 길찾기면 0.3 만큼 밀어 올린다. */
+    @Override
+    protected void jumpInLiquid(boolean lava) {
+        if (getNavigation().canFloat()) super.jumpInLiquid(lava);
+        else setDeltaMovement(vx(), vy() + 0.3, vz());
+    }
 }

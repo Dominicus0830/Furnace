@@ -167,4 +167,11 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     public double getMyRidingOffset() { return -0.6; }
 
     @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    /** AbstractSkeleton.rideTick: 조종하는 탈것이 길 찾는 몹이면 몸통 방향을 그쪽에 맞춘다. */
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        if (getControlledVehicle() instanceof PathfinderMob m) yBodyRot = m.yBodyRot;
+    }
 }

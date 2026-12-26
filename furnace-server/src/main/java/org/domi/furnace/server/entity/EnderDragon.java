@@ -692,4 +692,10 @@ public class EnderDragon extends Mob implements Enemy {
 
     @Override
     public double getPassengersRidingOffset() { return body.bbHeight(); }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
+
+    /** 효과를 받지 않는다. */
+    @Override
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) { return false; }
 }

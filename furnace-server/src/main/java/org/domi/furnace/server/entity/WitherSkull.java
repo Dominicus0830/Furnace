@@ -78,4 +78,6 @@ public class WitherSkull extends AbstractHurtingProjectile {
         super.readAdditionalSaveData(tag);
         if (tag.contains("dangerous")) setDangerous(tag.getBoolean("dangerous"));
     }
+
+    @Override public boolean isOnFire() { return false; }
 }

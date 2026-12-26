@@ -1,5 +1,4 @@
 // 바닐라 Ravager: 덩치 큰 습격자 짐승. 달리다 막히면 나뭇잎을 부수고, 방패에 막히면 기절했다가 포효(주변 6 피해 + 강한 밀치기)한다.
-// TODO(탑승): 일러저 기수 태우기와 기수에 따른 목표 플래그(updateControlFlags)는 탑승 시스템이 생기면.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
@@ -236,4 +235,23 @@ public class Ravager extends Raider {
 
     @Override
     public double getPassengersRidingOffset() { return 2.1; }
+
+    /** Ravager.updateControlFlags: 습격대가 몰면 스스로 움직이고 대상도 고른다. */
+    @Override
+    protected void updateControlFlags() {
+        Rider c = getControllingPassenger();
+        boolean free = !(c instanceof Mob m) || m.typeInTag("minecraft:raiders");
+        boolean notInBoat = !(vehicle() instanceof Boat);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE, free);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.JUMP, free && notInBoat);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.LOOK, free);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.TARGET, free);
+    }
+
+    /** Ravager.getControllingPassenger: 살아 있는 첫 승객(플레이어 포함). */
+    @Override
+    public Rider getControllingPassenger() {
+        Rider r = firstPassenger();
+        return !isNoAi() && (r instanceof LivingEntity || r instanceof Player) ? r : null;
+    }
 }
