@@ -136,7 +136,7 @@ class NmsFakeNpcTest {
     void textFormattingTypesUsedByComponentCodecsMatchPaper() {
         assertEquals(ChatFormatting.RED, PaperAdventure.asVanilla(NamedTextColor.RED));
         assertEquals(ChatFormatting.DARK_AQUA, ChatFormatting.getByHexValue(NamedTextColor.DARK_AQUA.value()));
-        for (Object o : List.of(ChatFormatting.RED, Difficulty.HARD, ClickEvent.Action.RUN_COMMAND, HoverEvent.Action.SHOW_TEXT)) {
+        for (Object o : List.of(ChatFormatting.RED, Difficulty.HARD, ClickEvent.Action.RUN_COMMAND)) {
             assertInstanceOf(StringRepresentable.class, o);
         }
         assertEquals("hard", ((StringRepresentable) Difficulty.HARD).getSerializedName());

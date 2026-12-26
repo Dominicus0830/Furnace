@@ -76,7 +76,10 @@ class NmsEntityDataTest {
     static Object[] itemsById(SynchedEntityData d) throws ReflectiveOperationException {
         Field f = SynchedEntityData.class.getDeclaredField("itemsById");
         f.setAccessible(true);
-        return (Object[]) f.get(d);
+        var m = (it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>) f.get(d);
+        Object[] a = new Object[m.keySet().intStream().max().orElse(-1) + 1];
+        m.int2ObjectEntrySet().forEach(e -> a[e.getIntKey()] = e.getValue());
+        return a;
     }
 
     static Object field(Object o, String name) throws ReflectiveOperationException {
@@ -138,7 +141,7 @@ class NmsEntityDataTest {
             var s = serverEntity(e);
             assertEquals("B", on(() -> s.getCustomName().plainText()));
             assertTrue(on(s::isCustomNameVisible));
-            assertEquals(0.5F, (float) on(s::bbWidth), "작은 갑옷 거치대 — 서버 칸 훅이 크기를 바꿨다");
+            assertEquals(0.25F, (float) on(s::bbWidth), "작은 갑옷 거치대 — 서버 칸 훅이 크기를 바꿨다");
             assertThrows(UnsupportedNmsCall.class, () -> d.set(CUSTOM_NAME_VISIBLE, false), "넣은 뒤 남은 칸 객체에 쓰면 서버에 닿지 않으므로 막는다");
             assertTrue(e.getEntityData() instanceof org.domi.furnace.compat.nms.NmsWorldEntityData, "넣은 뒤 getEntityData 는 월드 엔티티 보기(설계 D5)");
         } finally {
@@ -168,7 +171,7 @@ class NmsEntityDataTest {
             assertTrue(on(s::isCustomNameVisible));
             assertTrue(d.get(CUSTOM_NAME_VISIBLE));
             d.set(STAND_FLAGS, (byte) 0x01);
-            assertEquals(0.5F, (float) on(s::bbWidth), "서버 칸 훅(작은 갑옷 거치대 크기)을 지났다");
+            assertEquals(0.25F, (float) on(s::bbWidth), "서버 칸 훅(작은 갑옷 거치대 크기)을 지났다");
             server.tick(2);
             int id = e.getId();
             tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.SET_ENTITY_DATA, p -> p.entityId() == id

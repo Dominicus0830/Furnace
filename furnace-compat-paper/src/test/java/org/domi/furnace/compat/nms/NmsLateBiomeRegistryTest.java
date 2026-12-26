@@ -110,8 +110,8 @@ class NmsLateBiomeRegistryTest {
         Map<Holder.Reference<Biome>, List<TagKey<Biome>>> perHolder = new java.util.IdentityHashMap<>();
         byKey.values().forEach(h -> perHolder.put(h, new ArrayList<>()));
         reg.holders().forEach(h -> assertTrue(perHolder.containsKey(h), "byKey 와 목록이 같은 손잡이 객체를 준다"));
-        Biome plains = reg.get(ResourceLocation.withDefaultNamespace("plains"));
-        Holder.Reference<Biome> h = reg.getHolder(ResourceLocation.withDefaultNamespace("plains")).orElseThrow();
+        Biome plains = reg.get(new ResourceLocation("plains"));
+        Holder.Reference<Biome> h = reg.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, new ResourceLocation("plains"))).orElseThrow();
         assertSame(h, byKey.get(h.key()));
         assertSame(h, ((Map<Biome, ?>) field(reg, "byValue")).get(plains));
         assertSame(h, ((Map<ResourceLocation, ?>) field(reg, "byLocation")).get(h.key().location()));
@@ -122,8 +122,8 @@ class NmsLateBiomeRegistryTest {
         Map<TagKey<Biome>, List<Holder<Biome>>> tags = new HashMap<>();
         reg.getTags().forEach(p -> tags.put(p.getFirst(), new ArrayList<>(p.getSecond().stream().toList())));
         assertEquals(tags.keySet(), ((Map<?, ?>) field(reg, "tags")).keySet());
-        TagKey<Biome> village = TagKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("has_structure/village_plains"));
-        Holder<Biome> ocean = reg.getHolder(ResourceLocation.withDefaultNamespace("ocean")).orElseThrow();
+        TagKey<Biome> village = TagKey.create(Registries.BIOME, new ResourceLocation("has_structure/village_plains"));
+        Holder<Biome> ocean = reg.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, new ResourceLocation("ocean"))).orElseThrow();
         assertFalse(ocean.is(village));
         tags.get(village).add(ocean);
 
