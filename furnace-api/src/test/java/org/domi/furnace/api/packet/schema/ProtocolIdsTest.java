@@ -14,33 +14,28 @@ class ProtocolIdsTest {
     private static final PacketSchema SCHEMA = PacketSchema.current();
 
     @Test
-    void entryCountsMatchVanilla1211() {
-        // 바닐라 1.21.1 GameProtocols·ConfigurationProtocols 등의 등록 수(tools/compat/protocol-ids-extract.py 로 센 값)
-        assertEquals(124, IDS.entries("game", PacketDirection.CLIENTBOUND).size());
-        assertEquals(58, IDS.entries("game", PacketDirection.SERVERBOUND).size());
-        assertEquals(17, IDS.entries("configuration", PacketDirection.CLIENTBOUND).size());
-        assertEquals(8, IDS.entries("configuration", PacketDirection.SERVERBOUND).size());
-        assertEquals(6, IDS.entries("login", PacketDirection.CLIENTBOUND).size());
-        assertEquals(5, IDS.entries("login", PacketDirection.SERVERBOUND).size());
+    void entryCountsMatchVanilla() {
+        // 바닐라 1.20.1 ConnectionProtocol 의 단계별 등록 수(tools/vanilla-extract -Pmode=protocol-ids 로 센 값)
+        assertEquals(111, IDS.entries("game", PacketDirection.CLIENTBOUND).size());
+        assertEquals(51, IDS.entries("game", PacketDirection.SERVERBOUND).size());
+        assertEquals(5, IDS.entries("login", PacketDirection.CLIENTBOUND).size());
+        assertEquals(3, IDS.entries("login", PacketDirection.SERVERBOUND).size());
         assertEquals(2, IDS.entries("status", PacketDirection.CLIENTBOUND).size());
         assertEquals(2, IDS.entries("status", PacketDirection.SERVERBOUND).size());
         assertEquals(0, IDS.entries("handshake", PacketDirection.CLIENTBOUND).size());
         assertEquals(1, IDS.entries("handshake", PacketDirection.SERVERBOUND).size());
-        assertEquals(List.of("configuration", "game", "handshake", "login", "status"), IDS.protocols().stream().sorted().toList());
+        assertEquals(List.of("game", "handshake", "login", "status"), IDS.protocols().stream().sorted().toList());
     }
 
     @Test
     void wellKnownIdsMatchTheProtocol() {
         assertEquals("bundle_delimiter", IDS.entries("game", PacketDirection.CLIENTBOUND).get(0).wireName());
         assertEquals("add_entity", IDS.entries("game", PacketDirection.CLIENTBOUND).get(1).wireName());
-        assertEquals("set_time", IDS.entries("game", PacketDirection.CLIENTBOUND).get(100).wireName());
+        assertEquals("set_time", IDS.entries("game", PacketDirection.CLIENTBOUND).get(94).wireName());
         assertEquals("accept_teleportation", IDS.entries("game", PacketDirection.SERVERBOUND).get(0).wireName());
         assertEquals("hello", IDS.entries("login", PacketDirection.SERVERBOUND).get(0).wireName());
-        // 구성 단계는 common·cookie 종류를 섞어 쓴다
-        ProtocolIds.Entry customPayload = IDS.entries("configuration", PacketDirection.CLIENTBOUND).get(1);
-        assertEquals("common", customPayload.holder());
-        assertEquals("custom_payload", customPayload.wireName());
-        assertEquals("cookie", IDS.entries("configuration", PacketDirection.CLIENTBOUND).get(0).holder());
+        // 1.20.1 은 구성 단계도 common·cookie 묶음도 없다 — 플러그인 채널 메시지도 game 이 갖는다
+        assertTrue(IDS.entries("game", PacketDirection.CLIENTBOUND).stream().anyMatch(e -> e.wireName().equals("custom_payload") && e.holder().equals("game")));
     }
 
     @Test
@@ -50,7 +45,7 @@ class ProtocolIdsTest {
         Set<String> schema = new HashSet<>();
         for (PacketDef p : SCHEMA.packets()) schema.add(p.state() + "/" + p.direction() + "/" + p.wireName());
         assertEquals(schema, types);
-        assertEquals(202, types.size());
+        assertEquals(176, types.size());
     }
 
     @Test
