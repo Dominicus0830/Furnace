@@ -1,49 +1,50 @@
-// 바닐라 데이터(로컬 tools/vanilla-data/server-1.21.1)로 만든 update_recipes 본문이 바닐라 1.21.1 서버가 보낸 것과
-// 바이트 단위로 같은지(순서·인코딩 전부). 기대값은 바닐라 서버에 접속해 캡처한 본문의 SHA-256.
+// 바닐라 데이터(로컬 tools/vanilla-data/server-1.20.1)로 만든 update_recipes 의 레시피 조각이 바닐라 1.20.1 서버가 보낸 것과
+// 바이트 단위로 같은지. 바닐라는 레시피를 HashSet 순서(실행마다 다름)로 보내므로 조각을 id 순으로 정렬해 SHA-256 을 견준다.
+// 기대값은 바닐라 서버에 접속해 캡처한 본문에서 뽑았다.
 package org.domi.furnace.server.recipe;
 
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
-import java.util.List;
-import org.domi.furnace.server.data.PackRepository;
 import org.domi.furnace.server.data.ResourceId;
-import org.domi.furnace.server.data.ResourceManager;
-import org.domi.furnace.server.data.TagRegistries;
-import org.domi.furnace.server.net.registry.RegistrySet;
-import org.domi.furnace.server.net.registry.TagSet;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import java.util.List;
+import org.domi.furnace.server.net.io.Types;
 
 class VanillaRecipesTest {
 
-    static final String VANILLA_UPDATE_RECIPES_SHA256 = "bd4193d33199e1850fe20f115cc7c02be824a48bd7635603ba7e1ef353dfe6ce";
+    static final String VANILLA_SORTED_RECIPES_SHA256 = "e3ff7e9386a8daac7d3c0234095105714c852e9f46606aa279a83dc493bd1612";
+    static final int VANILLA_BODY_BYTES = 136056;
 
     @Test
     void updateRecipesMatchesVanillaServerBytes() throws Exception {
         Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
         Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/recipes")), "로컬 바닐라 데이터 없음");
-        PackRepository repo = new PackRepository(root, null);
-        repo.reload();
-        repo.setSelected(List.of("vanilla"));
-        TagRegistries regs = new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"));
-        try (ResourceManager rm = repo.openResourceManager()) {
-            TagSet tags = TagSet.of(regs.loadAll(rm));
-            RecipeManager m = RecipeManager.load(rm, new RecipeContext() {
-                public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
-                public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
-                public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
-            });
-            assertEquals(1290, m.size());
-            String dump = System.getProperty("furnace.recipeDump");
-            if (dump != null) Files.write(Path.of(dump), m.networkBody());
-            String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(m.networkBody()));
-            assertEquals(VANILLA_UPDATE_RECIPES_SHA256, sha);
+        RecipeManager m = TestRecipes.manager();
+        assertEquals(1174, m.size());
+        String dump = System.getProperty("furnace.recipeDump");
+        if (dump != null) Files.write(Path.of(dump), m.networkBody());
+        // 본문 = 레시피 수 + 조각들. 조각 = 직렬화기 이름, id, 내용
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        int bytes = 0;
+        for (ResourceId id : m.ids().stream().sorted(java.util.Comparator.comparing(ResourceId::toString)).toList()) {
+            var buf = io.netty.buffer.Unpooled.buffer();
+            Types.writeString(buf, m.recipe(id).type());
+            Types.writeString(buf, id.toString());
+            m.recipe(id).encode(buf, m.context());
+            byte[] piece = new byte[buf.readableBytes()];
+            buf.readBytes(piece);
+            buf.release();
+            digest.update(piece);
+            bytes += piece.length;
         }
+        assertEquals(VANILLA_BODY_BYTES, bytes + 2, "레시피 수(VarInt 2바이트)를 더한 본문 길이");
+        assertEquals(VANILLA_BODY_BYTES, m.networkBody().length);
+        assertEquals(VANILLA_SORTED_RECIPES_SHA256, HexFormat.of().formatHex(digest.digest()));
     }
 
     @Test

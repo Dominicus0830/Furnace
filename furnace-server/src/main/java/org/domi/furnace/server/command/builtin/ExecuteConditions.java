@@ -41,7 +41,8 @@ import org.domi.furnace.server.command.arguments.ScoreHolderArgument;
 import org.domi.furnace.server.command.arguments.ScoreboardArguments;
 import org.domi.furnace.server.scores.Objective;
 import org.domi.furnace.server.scores.ScoreHolder;
-import org.domi.furnace.server.command.arguments.ResourceOrIdArgument;
+import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
+import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.command.arguments.ResourceOrTagKeyArgument;
 import org.domi.furnace.server.command.arguments.SlotsArgument;
 import org.domi.furnace.server.command.brigadier.ArgumentBuilder;
@@ -75,6 +76,8 @@ final class ExecuteConditions {
 
     private static final SimpleCommandExceptionType ERROR_FAIL = new SimpleCommandExceptionType(Text.translatable("commands.execute.conditional.fail"));
     private static final DynamicCommandExceptionType ERROR_FAIL_COUNT = new DynamicCommandExceptionType(n -> Text.translatable("commands.execute.conditional.fail_count", n));
+    private static final DynamicCommandExceptionType ERROR_UNKNOWN_PREDICATE =
+            new DynamicCommandExceptionType(id -> Text.translatable("predicate.unknown", id));
     private static final Dynamic2CommandExceptionType ERROR_AREA_TOO_LARGE =
             new Dynamic2CommandExceptionType((max, given) -> Text.translatable("commands.execute.blocks.toobig", max, given));
     private static final Dynamic2CommandExceptionType ERROR_UNKNOWN_RESOURCE =
@@ -121,7 +124,7 @@ final class ExecuteConditions {
                 .then(literal("score").then(argument("target", ScoreHolderArgument.scoreHolder()).suggests(ScoreHolderArgument.SUGGEST_SCORE_HOLDERS)
                         .then(scoreCompare(execute, expected))))
                 .then(literal("entity").then(count(execute, argument("entities", EntityArgument.entities()), expected, ExecuteConditions::entity)))
-                .then(literal("predicate").then(bool(execute, argument("predicate", ResourceOrIdArgument.lootPredicate()).suggests((c, b) -> {
+                .then(literal("predicate").then(bool(execute, argument("predicate", ResourceLocationArgument.id()).suggests((c, b) -> {
                     var dp = c.getSource().getServer().dataPacks();
                     return SharedSuggestions.suggest(dp == null || dp.loot() == null ? List.of() : List.copyOf(dp.loot().predicateIds()), b);
                 }), expected, ExecuteConditions::predicate)))
@@ -338,7 +341,7 @@ final class ExecuteConditions {
      */
     private static CompletableFuture<Boolean> predicate(CommandContext<CommandSource> c) throws CommandSyntaxException {
         CommandSource s = c.getSource();
-        LootCondition cond = resolveCondition(s, ResourceOrIdArgument.get(c, "predicate"));
+        LootCondition cond = resolveCondition(s, ResourceLocationArgument.getId(c, "predicate"));
         double[] origin = {s.x(), s.y(), s.z()};
         Rider self = s.entity();
         CompletableFuture<LootEntity> snap = self == null ? CompletableFuture.completedFuture(null)
@@ -384,18 +387,10 @@ final class ExecuteConditions {
         };
     }
 
-    private static LootCondition resolveCondition(CommandSource s, ResourceOrIdArgument.Ref ref) throws CommandSyntaxException {
+    private static LootCondition resolveCondition(CommandSource s, ResourceId id) throws CommandSyntaxException {
         var dp = s.getServer().dataPacks();
-        if (dp == null || dp.loot() == null) throw ResourceOrIdArgument.missing("minecraft:predicate", String.valueOf(ref.id()));
-        if (ref.inline() != null) {
-            try {
-                return LootCondition.parse(ref.inline(), dp.loot().registries());
-            } catch (RuntimeException e) {
-                throw ResourceOrIdArgument.ERROR_FAILED_TO_PARSE.create(String.valueOf(e.getMessage()));
-            }
-        }
-        LootCondition cond = dp.loot().predicate(ref.id());
-        if (cond == null) throw ResourceOrIdArgument.missing("minecraft:predicate", ref.id());
+        LootCondition cond = dp == null || dp.loot() == null ? null : dp.loot().predicate(id.toString());
+        if (cond == null) throw ERROR_UNKNOWN_PREDICATE.create(id.toString());
         return cond;
     }
 

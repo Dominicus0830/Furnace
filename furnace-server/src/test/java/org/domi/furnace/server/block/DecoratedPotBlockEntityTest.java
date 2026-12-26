@@ -102,7 +102,7 @@ class DecoratedPotBlockEntityTest {
     void saveRoundTripKeepsItemAndSherds() {
         Lvl level = new Lvl();
         var be = new DecoratedPotBlockEntity(POS, B.defaultState("minecraft:decorated_pot"));
-        assertFalse(be.saveWithoutMetadata().contains("sherds"), "기본(전부 벽돌)이면 쓰지 않는다");
+        assertEquals(4, be.saveWithoutMetadata().getList("sherds").size(), "1.20.1 은 전부 벽돌이어도 쓴다");
         be.setSherds(List.of("minecraft:skull_pottery_sherd", "minecraft:brick", "minecraft:brick", "minecraft:brick"));
         be.setTheItem(item("apple", 12), level);
         var back = new DecoratedPotBlockEntity(POS, B.defaultState("minecraft:decorated_pot"));
