@@ -3,25 +3,26 @@ package org.bukkit.craftbukkit.block;
 import org.bukkit.Location;
 import org.domi.furnace.compat.paper.Compat;
 
-/** Paper CraftBeehive: 벌집 블록 상태. 꽃 위치는 사본 NBT(flower_pos int[3])에서, 진정 상태는 서버 값(모닥불 연기). */
+/** Paper CraftBeehive: 벌집 블록 상태. 꽃 위치는 사본 NBT(FlowerPos{X,Y,Z})에서, 진정 상태는 서버 값(모닥불 연기). */
 public class CraftBeehive extends CraftBlockEntityState implements org.bukkit.block.Beehive {
 
-    private static final String FLOWER = "flower_pos";
-    private static final String BEES = "bees", MAX = "Bukkit.MaxEntities";
+    private static final String FLOWER = "FlowerPos";
+    private static final String BEES = "Bees", MAX = "Bukkit.MaxEntities";
     public CraftBeehive(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
     @Override
     public Location getFlower() {
-        int[] a = snapshotNbt().getIntArray(FLOWER);
-        if (a.length != 3) return null;
-        return new Location(isPlaced() ? getWorld() : null, a[0], a[1], a[2]);
+        if (!snapshotNbt().contains(FLOWER)) return null;
+        var p = snapshotNbt().getCompound(FLOWER);
+        return new Location(isPlaced() ? getWorld() : null, p.getInt("X"), p.getInt("Y"), p.getInt("Z"));
     }
 
     @Override
     public void setFlower(Location location) {
         if (location != null && isPlaced() && !getWorld().equals(location.getWorld())) throw new IllegalArgumentException("Flower must be in same world");
         if (location == null) snapshotNbt().remove(FLOWER);
-        else snapshotNbt().putIntArray(FLOWER, new int[] {location.getBlockX(), location.getBlockY(), location.getBlockZ()});
+        else snapshotNbt().putCompound(FLOWER, new org.domi.furnace.api.nbt.NbtCompound()
+                .putInt("X", location.getBlockX()).putInt("Y", location.getBlockY()).putInt("Z", location.getBlockZ()));
     }
 
     @Override
@@ -65,9 +66,9 @@ public class CraftBeehive extends CraftBlockEntityState implements org.bukkit.bl
         org.domi.furnace.api.nbt.NbtCompound data = saved == null ? new org.domi.furnace.api.nbt.NbtCompound() : saved.copy();
         for (String k : org.domi.furnace.compat.nms.NmsBeehive.ignoredBeeTags()) data.remove(k);
         var occupant = new org.domi.furnace.api.nbt.NbtCompound();
-        occupant.putCompound("entity_data", data);
-        occupant.putInt("ticks_in_hive", 0);
-        occupant.putInt("min_ticks_in_hive", data.getBoolean("HasNectar") ? 2400 : 600);
+        occupant.putCompound("EntityData", data);
+        occupant.putInt("TicksInHive", 0);
+        occupant.putInt("MinOccupationTicks", data.getBoolean("HasNectar") ? 2400 : 600);
         var list = snapshotNbt().getList(BEES);
         list.add(occupant);
         snapshotNbt().putList(BEES, list);
