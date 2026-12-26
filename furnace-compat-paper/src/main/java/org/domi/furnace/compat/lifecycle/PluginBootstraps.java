@@ -6,7 +6,6 @@ import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
 import io.papermc.paper.plugin.bootstrap.PluginProviderContext;
 import io.papermc.paper.plugin.configuration.PluginMeta;
-import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
 import io.papermc.paper.plugin.loader.PluginClasspathBuilder;
 import io.papermc.paper.plugin.loader.PluginLoader;
 import io.papermc.paper.plugin.loader.library.ClassPathLibrary;
@@ -129,13 +128,11 @@ public final class PluginBootstraps {
             try {
                 PluginBootstrap boot = instantiate(e.extras().bootstrapper(), PluginBootstrap.class, e.loader());
                 boot.bootstrap(ctx);
-                ctx.lock();
                 instances.put(name, boot);
                 contexts.put(name, ctx);
             } catch (Throwable t) {
-                // Paper: "Failed to run bootstrapper for <jar>. This plugin will not be loaded." — 걸린 처리기는 주인이 사라지니 거둔다
+                // Paper: "Failed to run bootstrapper for <jar>. This plugin will not be loaded." 
                 LOG.error("Failed to run bootstrapper for {}. This plugin will not be loaded.", e.jar(), t);
-                LifecycleRunner.unregisterAllEventHandlersFor(name);
                 failed.add(name);
             }
         }
@@ -218,13 +215,11 @@ public final class PluginBootstraps {
         @Override public PluginProviderContext getContext() { return context; }
     }
 
-    /** Paper PluginBootstrapContextImpl: 부트스트랩이 끝나면(예외 없이) 처리기 등록을 닫는다. */
+    /** Paper PluginBootstrapContextImpl. */
     private static final class BootstrapContextImpl implements BootstrapContext {
         private final PluginMeta meta;
         private final Path dataDir, source;
         private final ComponentLogger logger;
-        private boolean open = true;
-        private final PluginLifecycleManager<BootstrapContext> manager = new PluginLifecycleManager<>(this, () -> open);
 
         BootstrapContextImpl(PluginMeta meta, Path dataDir, ComponentLogger logger, Path source) {
             this.meta = meta;
@@ -233,14 +228,10 @@ public final class PluginBootstraps {
             this.source = source;
         }
 
-        void lock() { open = false; }
-
         @Override public PluginMeta getConfiguration() { return meta; }
-        @Override public PluginMeta getPluginMeta() { return meta; }
         @Override public Path getDataDirectory() { return dataDir; }
         @Override public ComponentLogger getLogger() { return logger; }
         @Override public Path getPluginSource() { return source; }
-        @Override public LifecycleEventManager<BootstrapContext> getLifecycleManager() { return manager; }
 
         @Override public String toString() { return "PluginBootstrapContextImpl{" + meta.getName() + "}"; }
     }

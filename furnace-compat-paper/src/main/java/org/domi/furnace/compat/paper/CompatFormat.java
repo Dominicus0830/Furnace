@@ -125,34 +125,6 @@ public final class CompatFormat implements PluginFormat {
         org.bukkit.util.permissions.DefaultPermissions.registerCorePermissions();
         org.bukkit.craftbukkit.util.permissions.CraftDefaultPermissions.registerCorePermissions();
         if (createdPlugin && !CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
-        if (createdPlugin) fireCommandsEvent(server, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
-    }
-
-    /** Paper: 데이터 팩 /reload 가 새 명령 트리를 만든 뒤 일반 플러그인 주인의 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부른다. */
-    @Override
-    public void dataPacksReloaded(org.domi.furnace.api.Furnace server) {
-        if (createdPlugin) fireCommandsEvent(server, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD);
-    }
-
-    /**
-     * Paper MinecraftServer: 플러그인을 다 켠 뒤(도움말 목록·ServerLoadEvent 앞) 일반 플러그인 주인의 LifecycleEvents.COMMANDS 를 cause(시작 때 INITIAL)로 부른다.
-     * 처리기가 없으면 Brigadier 를 건드리지 않는다. Brigadier 묶음이 없으면(플러그인이 Brigadier 를 참조하지 않음) 건너뛰고 알린다.
-     */
-    private void fireCommandsEvent(org.domi.furnace.api.Furnace server, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause cause) {
-        var type = io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS;
-        if (!org.domi.furnace.compat.lifecycle.LifecycleRunner.hasHandlers(type)) return;
-        if (!brigadierVisible()) {
-            LOG.warn(CompatLang.t("compat.brigadier-missing", type.name(), org.domi.furnace.compat.lifecycle.LifecycleRunner.ownerNames(type)));
-            return;
-        }
-        try (var ignored = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
-            var commands = new org.domi.furnace.compat.command.BrigadierCommands(server);
-            // Paper: 부트스트랩 주인은 데이터 읽기(ReloadableServerResources.loadResources) 때, 일반 플러그인은 켠 뒤. Furnace 는 명령을 플러그인에 묶어 올리므로
-            // 플러그인이 만들어진 뒤 같은 자리에서 부트스트랩 주인 → 일반 플러그인 순으로 부른다
-            if (bootstrapped) org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, commands, io.papermc.paper.plugin.bootstrap.BootstrapContext.class, cause);
-            commands.setValid();   // 사건이 끝나면 등록기가 무효가 된다 — 다음 주인 몫에 다시 켠다(Paper 도 사건마다 켠다)
-            org.domi.furnace.compat.lifecycle.LifecycleRunner.callReloadableRegistrarEvent(type, commands, org.bukkit.plugin.Plugin.class, cause);
-        }
     }
 
     /** 기본 월드의 Bukkit 생성기·공급자(T-219, bukkit.yml worlds.<이름>.generator 자리). */
@@ -286,7 +258,6 @@ public final class CompatFormat implements PluginFormat {
     private final Map<String, PluginBootstraps.Extras> bootstrapExtras = new java.util.concurrent.ConcurrentHashMap<>();
     private final PluginBootstraps bootstraps = new PluginBootstraps();
     /** 부트스트랩 문맥이 처리기를 건 주인이 하나라도 있는가(COMMANDS 사건을 부를지). */
-    private volatile boolean bootstrapped;
 
     @Override
     public List<Path> loaderLibraries(PluginDescription d, Path jar, Path pluginsDir, LibraryHost host) throws Exception {
@@ -305,17 +276,8 @@ public final class CompatFormat implements PluginFormat {
             if (extra != null && pdf != null) list.add(new PluginBootstraps.Entry(pdf, extra, e.jar(), e.logger(), e.loader()));
         }
         if (list.isEmpty()) return Set.of();
-        bootstrapped = true;
         Set<String> failed = bootstraps.bootstrap(list, pluginsDir);
-        // Paper: 부트스트래퍼가 다 돈 뒤 내장 레지스트리를 채우며 게임 이벤트 사건을 부른다
-        org.domi.furnace.compat.lifecycle.PaperRegistryEditor.INSTANCE.fireGameEvents();
         return failed;
-    }
-
-    /** 레지스트리·태그 고치기 걸이(Paper 의 LifecycleEvents.TAGS·RegistryEvents): 부트스트래퍼가 처리기를 건 뒤에만 서버가 부른다. */
-    @Override
-    public org.domi.furnace.api.registry.RegistryEditor registryEditor() {
-        return bootstrapped ? org.domi.furnace.compat.lifecycle.PaperRegistryEditor.INSTANCE : null;
     }
 
     /** 이름이 같은 jar 가 둘일 때(부트스트랩이 하나를 버린다) 버려진 쪽 설명이 덮어쓰지 않게 main 클래스까지 키로 쓴다. */

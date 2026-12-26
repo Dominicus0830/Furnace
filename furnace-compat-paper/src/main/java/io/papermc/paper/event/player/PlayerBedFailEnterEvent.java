@@ -114,7 +114,7 @@ public class PlayerBedFailEnterEvent extends PlayerEvent implements Cancellable 
         /**
          * Entering the bed is prevented due to there being monsters nearby.
          */
-        NOT_SAFE
+        NOT_SAFE;
     
         public static final FailReason[] VALUES = values();
 }
