@@ -19,6 +19,7 @@ public abstract class CraftingRecipe implements Recipe, Keyed {
 
     protected CraftingRecipe(@NotNull NamespacedKey key, @NotNull ItemStack result) {
         Preconditions.checkArgument(key != null, "key cannot be null");
+        Preconditions.checkArgument(result.getType() != Material.AIR, "Recipe must have non-AIR result.");
         this.key = key;
         this.output = new ItemStack(result);
     }
@@ -87,19 +88,5 @@ public abstract class CraftingRecipe implements Recipe, Keyed {
         this.category = category;
     }
 
-    /**
-     * Checks an ItemStack to be used in constructors related to CraftingRecipe
-     * is not empty.
-     *
-     * @param result an ItemStack
-     * @return the same result ItemStack
-     * @throws IllegalArgumentException if the {@code result} is an empty item
-     * (AIR)
-     */
-    @ApiStatus.Internal
-    @NotNull
-    protected static ItemStack checkResult(@NotNull ItemStack result) {
-        Preconditions.checkArgument(!result.isEmpty(), "Recipe cannot have an empty result."); // Paper
-        return result;
-    }
+
 }

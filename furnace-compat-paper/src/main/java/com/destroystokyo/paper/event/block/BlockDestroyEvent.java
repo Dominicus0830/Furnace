@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.block;
 
+import org.bukkit.event.block.BlockEvent;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.Cancellable;
@@ -12,25 +15,19 @@ import org.bukkit.event.block.BlockExpEvent;
  */
 public class BlockDestroyEvent extends BlockExpEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final BlockData newState;
     private boolean willDrop;
     private boolean playEffect = true;
-    private BlockData effectBlock;
-    private boolean cancelled;
 
-    public BlockDestroyEvent(Block block, BlockData newState, BlockData effectBlock, int xp, boolean willDrop) {
-        super(block, xp);
-        this.newState = newState;
-        this.effectBlock = effectBlock;
-        this.willDrop = willDrop;
-    }
+    private boolean cancelled = false;
 
-    /** 부서지는 효과(입자·소리)에 쓸 블록. */
-    public BlockData getEffectBlock() { return effectBlock; }
 
-    public void setEffectBlock(BlockData effectBlock) { this.effectBlock = effectBlock; }
+
+
+
+
 
     /** 부서진 뒤 그 칸(복사본). */
     public BlockData getNewState() { return newState.clone(); }
@@ -46,11 +43,30 @@ public class BlockDestroyEvent extends BlockExpEvent implements Cancellable {
     @Override
     public boolean isCancelled() { return cancelled; }
 
+    /**
+     * If the event is cancelled, the block will remain in its previous state.
+     * @param cancel true if you wish to cancel this event
+     */
     @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
+    }
 
-    @Override
-    public HandlerList getHandlers() { return HANDLER_LIST; }
+    @NotNull
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return HANDLER_LIST; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    public BlockDestroyEvent(@NotNull Block block, @NotNull BlockData newState, boolean willDrop) {
+        super(block);
+        this.newState = newState;
+        this.willDrop = willDrop;
+    }
 }

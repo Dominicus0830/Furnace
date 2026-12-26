@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.Cancellable;
@@ -18,7 +20,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Projectile projectile;
     private final ItemStack itemStack;
@@ -38,8 +40,9 @@ public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancella
      *
      * @return the launched projectile
      */
+    @NotNull
     public Projectile getProjectile() {
-        return this.projectile;
+        return projectile;
     }
 
     /**
@@ -47,17 +50,18 @@ public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancella
      *
      * @return The ItemStack used
      */
+    @NotNull
     public ItemStack getItemStack() {
-        return this.itemStack;
+        return itemStack;
     }
 
     /**
      * Get whether to consume the ItemStack or not
      *
-     * @return {@code true} to consume
+     * @return True to consume
      */
     public boolean shouldConsume() {
-        return this.consumeItem;
+        return consumeItem;
     }
 
     /**
@@ -69,22 +73,24 @@ public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancella
         this.consumeItem = consumeItem;
     }
 
-    @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
-    @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

@@ -1,5 +1,14 @@
 package org.bukkit.entity;
 
+import java.util.List;
+import org.bukkit.Color;
+import org.bukkit.potion.PotionData;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.projectiles.ProjectileSource;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Particle;
 
 /** Paper 1.21.1 AreaEffectCloud: 반경·지속·대기·재적용 간격·사용자 지정 효과·기본 물약·색·입자·source·소유자. */
@@ -41,11 +50,9 @@ public interface AreaEffectCloud extends Entity {
     @Deprecated
     void setBasePotionData(org.bukkit.potion.PotionData data);
 
-    /** 기본 물약(없으면 null). */
-    org.bukkit.potion.PotionType getBasePotionType();
 
-    /** 기본 물약을 바꾼다(null 이면 비운다). */
-    void setBasePotionType(org.bukkit.potion.PotionType type);
+
+
 
     /** 구름 색(기본 물약·효과 색 평균 또는 사용자 지정). */
     org.bukkit.Color getColor();

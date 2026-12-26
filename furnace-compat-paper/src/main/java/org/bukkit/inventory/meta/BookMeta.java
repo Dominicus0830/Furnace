@@ -1,5 +1,7 @@
 package org.bukkit.inventory.meta;
 
+import org.bukkit.Material;
+
 import java.util.List;
 import net.kyori.adventure.inventory.Book;
 import net.kyori.adventure.text.Component;
@@ -138,4 +140,18 @@ public interface BookMeta extends WritableBookMeta, Book {
 
         public void addPage(BaseComponent[]... pages) { throw new UnsupportedOperationException("Not supported yet."); }
     }
+
+    /**
+     * Checks for the existence of pages in the book.
+     *
+     * @return true if the book has pages
+     */
+    boolean hasPages();
+
+    /**
+     * Gets the number of pages in the book.
+     *
+     * @return the number of pages in the book
+     */
+    int getPageCount();
 }

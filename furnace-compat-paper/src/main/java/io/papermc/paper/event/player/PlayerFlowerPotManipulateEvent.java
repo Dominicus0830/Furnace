@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -13,13 +15,13 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerFlowerPotManipulateEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Block flowerpot;
     private final ItemStack item;
     private final boolean placing;
 
-    private boolean cancelled;
+
 
     @ApiStatus.Internal
     public PlayerFlowerPotManipulateEvent(final Player player, final Block flowerpot, final ItemStack item, final boolean placing) {
@@ -34,8 +36,9 @@ public class PlayerFlowerPotManipulateEvent extends PlayerEvent implements Cance
      *
      * @return the flowerpot that is involved with this event
      */
+    @NotNull
     public Block getFlowerpot() {
-        return this.flowerpot;
+        return flowerpot;
     }
 
     /**
@@ -44,8 +47,9 @@ public class PlayerFlowerPotManipulateEvent extends PlayerEvent implements Cance
      *
      * @return the item placed, or taken from, the flowerpot
      */
+    @NotNull
     public ItemStack getItem() {
-        return this.item;
+        return item;
     }
 
     /**
@@ -54,25 +58,31 @@ public class PlayerFlowerPotManipulateEvent extends PlayerEvent implements Cance
      * @return if the item is being placed into the flowerpot
      */
     public boolean isPlacing() {
-        return this.placing;
+        return placing;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancel;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean cancel = false;
 }

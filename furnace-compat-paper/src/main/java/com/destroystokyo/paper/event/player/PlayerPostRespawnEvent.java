@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -11,7 +13,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerPostRespawnEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Location respawnedLocation;
     private final boolean isBedSpawn;
@@ -28,8 +30,9 @@ public class PlayerPostRespawnEvent extends PlayerEvent {
      *
      * @return location of the respawned player
      */
+    @NotNull
     public Location getRespawnedLocation() {
-        return this.respawnedLocation.clone();
+        return respawnedLocation.clone();
     }
 
     /**
@@ -38,15 +41,19 @@ public class PlayerPostRespawnEvent extends PlayerEvent {
      * @return whether the player respawned to their bed
      */
     public boolean isBedSpawn() {
-        return this.isBedSpawn;
+        return isBedSpawn;
     }
 
     @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private final static HandlerList handlers = new HandlerList();
 }

@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.advancement.Advancement;
 import org.bukkit.advancement.AdvancementProgress;
 import org.bukkit.entity.Player;
@@ -14,20 +16,18 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerAdvancementCriterionGrantEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Advancement advancement;
     private final String criterion;
-    private final AdvancementProgress advancementProgress;
 
-    private boolean cancelled;
 
-    @ApiStatus.Internal
-    public PlayerAdvancementCriterionGrantEvent(final Player player, final Advancement advancement, final String criterion) {
-        super(player);
+
+
+    public PlayerAdvancementCriterionGrantEvent(@NotNull Player who, @NotNull Advancement advancement, @NotNull String criterion) {
+        super(who);
         this.advancement = advancement;
         this.criterion = criterion;
-        this.advancementProgress = player.getAdvancementProgress(advancement);
     }
 
     /**
@@ -35,8 +35,9 @@ public class PlayerAdvancementCriterionGrantEvent extends PlayerEvent implements
      *
      * @return affected advancement
      */
+    @NotNull
     public Advancement getAdvancement() {
-        return this.advancement;
+        return advancement;
     }
 
     /**
@@ -44,35 +45,33 @@ public class PlayerAdvancementCriterionGrantEvent extends PlayerEvent implements
      *
      * @return granted criterion
      */
+    @NotNull
     public String getCriterion() {
-        return this.criterion;
+        return criterion;
     }
 
-    /**
-     * Gets the current AdvancementProgress.
-     *
-     * @return advancement progress
-     */
-    public AdvancementProgress getAdvancementProgress() {
-        return this.advancementProgress;
-    }
 
-    @Override
+
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancel;
     }
 
-    @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean cancel = false;
 }

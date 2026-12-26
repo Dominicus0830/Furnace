@@ -1,5 +1,7 @@
 package org.bukkit.plugin.java;
 
+import org.bukkit.plugin.PluginLoader;
+
 import com.google.common.base.Charsets;
 import com.google.common.base.Preconditions;
 import java.io.FileOutputStream;
@@ -42,9 +44,7 @@ import org.domi.furnace.compat.paper.PluginLoaders;
 public abstract class JavaPlugin extends PluginBase {
 
     private final PluginInit init;
-    /** Paper: 수명주기 관리자 — onEnable 이 끝나면 등록이 닫힌다. */
-    private final io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> lifecycleEventManager =
-            org.domi.furnace.compat.lifecycle.PluginLifecycleManager.forPlugin(this);
+
     // Paper JavaPlugin 과 같은 이름·형식의 필드다. 플러그인이 리플렉션으로 읽고 바꾼다(EssentialsX 는 logger 를 갈아 끼운다) —
     // 아래 접근자는 이 필드를 돌려줘야 바꾼 값이 보인다.
     private org.bukkit.plugin.PluginLoader loader;
@@ -111,8 +111,7 @@ public abstract class JavaPlugin extends PluginBase {
     @Override
     public final io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta() { return pluginMeta; }
 
-    @Override
-    public final io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> getLifecycleManager() { return lifecycleEventManager; }
+
 
     @Override
     public FileConfiguration getConfig() {

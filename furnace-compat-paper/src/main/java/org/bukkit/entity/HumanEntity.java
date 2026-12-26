@@ -1,5 +1,18 @@
 package org.bukkit.entity;
 
+import java.util.Collection;
+import java.util.Set;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.MainHand;
+import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.meta.FireworkMeta;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.GameMode;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -156,8 +169,7 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     @org.jetbrains.annotations.Nullable
     Firework fireworkBoost(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack fireworkItemStack);
 
-    /** 급류 회전 공격을 시작한다: duration 틱 동안 돌며 처음 닿은 생물을 attackStrength 로 때린다. */
-    void startRiptideAttack(int duration, float attackStrength, @org.jetbrains.annotations.Nullable org.bukkit.inventory.ItemStack attackItem);
+
 
     /** @deprecated Paper: openSign(Sign, Side) 를 쓴다. */
     @Deprecated
@@ -195,4 +207,16 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     /** Paper: 이 플레이어가 던져 둔 낚시찌(없으면 null). */
     @org.jetbrains.annotations.Nullable
     FishHook getFishHook();
+
+    /**
+     * Gets the item that the player is using (eating food, drawing back a bow,
+     * blocking, etc.)
+     *
+     * @return the item being used by the player, or null if they are not using
+     * an item
+     * @deprecated Deprecated in favor of {@link LivingEntity#getActiveItem()}
+     */
+    @Deprecated // Paper
+    @Nullable
+    public ItemStack getItemInUse();
 }

@@ -1,5 +1,12 @@
 package org.bukkit.inventory;
 
+import org.bukkit.Server;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.meta.BookMeta;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -38,13 +45,11 @@ public interface ItemFactory {
     /** 그 몹의 스폰 알. 알이 없는 몹과 UNKNOWN 은 null. */
     Material getSpawnEgg(EntityType type);
 
-    /** 아직 지원하지 않는다(서버의 마법 부여 로직을 호출할 길이 없다). */
-    ItemStack enchantItem(Entity entity, ItemStack item, int level, boolean allowTreasures);
 
-    ItemStack enchantItem(World world, ItemStack item, int level, boolean allowTreasures);
 
-    @Deprecated
-    ItemStack enchantItem(ItemStack item, int level, boolean allowTreasures);
+
+
+
 
     /** 아직 지원하지 않는다. */
     ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random);
@@ -62,4 +67,18 @@ public interface ItemFactory {
 
     /** 서버가 읽을 때 하는 변환을 거친 사본. Furnace 는 옛 형식을 따로 변환하지 않아 사본 그대로다. */
     ItemStack ensureServerConversions(ItemStack item);
+
+    /**
+     * Apply a material change for an item meta. Do not use under any
+     * circumstances.
+     *
+     * @param meta meta
+     * @param material material
+     * @return updated material
+     * @throws IllegalArgumentException if bad material or data
+     * @deprecated for internal use only
+     */
+    @Deprecated
+    @NotNull
+    Material updateMaterial(@NotNull final ItemMeta meta, @NotNull final Material material) throws IllegalArgumentException;
 }

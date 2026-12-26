@@ -1,5 +1,8 @@
 package org.bukkit;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Locale;
 import java.util.Random;
 import org.bukkit.command.CommandSender;
@@ -168,16 +171,9 @@ public class WorldCreator {
         return keepSpawnLoaded == null ? net.kyori.adventure.util.TriState.NOT_SET : net.kyori.adventure.util.TriState.byBoolean(keepSpawnLoaded);
     }
 
-    /** Paper: keepSpawnLoaded(TriState.byBoolean(v)). */
-    @Deprecated(forRemoval = true)
-    public WorldCreator keepSpawnInMemory(boolean keepSpawnInMemory) {
-        this.keepSpawnLoaded = keepSpawnInMemory;
-        return this;
-    }
 
-    /** Paper: keepSpawnLoaded() == TRUE(정하지 않았으면 false). */
-    @Deprecated(forRemoval = true)
-    public boolean keepSpawnInMemory() { return Boolean.TRUE.equals(keepSpawnLoaded); }
+
+
 
     public World createWorld() { return Bukkit.createWorld(this); }
 

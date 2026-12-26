@@ -1,5 +1,7 @@
 package org.bukkit.attribute;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.Collection;
 import java.util.UUID;
 
@@ -14,17 +16,13 @@ public interface AttributeInstance {
 
     Collection<AttributeModifier> getModifiers();
 
-    AttributeModifier getModifier(net.kyori.adventure.key.Key key);
 
-    void removeModifier(net.kyori.adventure.key.Key key);
 
-    /** @deprecated Paper: 옛 UUID 는 1.21 이름으로 바꿔 찾는다. */
-    @Deprecated
-    AttributeModifier getModifier(UUID uuid);
 
-    /** @deprecated Paper: 옛 UUID 는 1.21 이름으로 바꿔 뗀다. */
-    @Deprecated
-    void removeModifier(UUID uuid);
+
+
+
+
 
     void addModifier(AttributeModifier modifier);
 

@@ -1,5 +1,8 @@
 package org.bukkit.event.enchantment;
 
+import org.bukkit.inventory.InventoryView;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.EnchantmentOffer;
 import org.bukkit.entity.Player;
@@ -21,17 +24,9 @@ public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellab
     private boolean cancelled;
     private final Player enchanter;
 
-    public PrepareItemEnchantEvent(Player enchanter, EnchantmentView view, Block table, ItemStack item, EnchantmentOffer[] offers, int bonus) {
-        super(view);
-        this.enchanter = enchanter;
-        this.table = table;
-        this.item = item;
-        this.offers = offers;
-        this.bonus = bonus;
-    }
 
-    @Override
-    public EnchantmentView getView() { return (EnchantmentView) super.getView(); }
+
+
 
     public Player getEnchanter() { return enchanter; }
 
@@ -62,4 +57,13 @@ public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellab
     public HandlerList getHandlers() { return handlers; }
 
     public static HandlerList getHandlerList() { return handlers; }
+
+    public PrepareItemEnchantEvent(@NotNull final Player enchanter, @NotNull InventoryView view, @NotNull final Block table, @NotNull final ItemStack item, @org.jetbrains.annotations.Nullable final EnchantmentOffer @NotNull [] offers, final int bonus) { // Paper - offers can contain null values
+        super(view);
+        this.enchanter = enchanter;
+        this.table = table;
+        this.item = item;
+        this.offers = offers;
+        this.bonus = bonus;
+    }
 }

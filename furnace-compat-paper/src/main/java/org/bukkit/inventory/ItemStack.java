@@ -1,5 +1,17 @@
 package org.bukkit.inventory;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableMap;
+import java.util.List;
+import org.bukkit.Bukkit;
+import org.bukkit.Translatable;
+import org.bukkit.UndefinedNullability;
+import org.bukkit.Utility;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.material.MaterialData;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -65,18 +77,20 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return type;
     }
 
-    /** 그 종류 한 개(Paper). 아이템이 아니면 IllegalArgumentException. */
-    public static ItemStack of(Material type) { return of(type, 1); }
 
-    /** 그 종류·개수의 스택(Paper). 아이템이 아닌 종류("X isn't an item")와 0 이하 개수("amount must be greater than 0")는 IllegalArgumentException. */
-    public static ItemStack of(Material type, int amount) {
-        if (!type.isItem()) throw new IllegalArgumentException(type + " isn't an item");
-        if (amount <= 0) throw new IllegalArgumentException("amount must be greater than 0");
-        return type.isAir() ? empty() : new ItemStack(CompatItems.plainSlot(type, amount));
+
+
+
+    /**
+     * Returns an empty item stack, consists of an air material and a stack size of 0.
+     *
+     * Any item stack with a material of air or a stack size of 0 is seen
+     * as being empty by {@link ItemStack#isEmpty}.
+     */
+    @NotNull
+    public static ItemStack empty() {
+        return new ItemStack();
     }
-
-    /** 빈 스택(공기, 개수 0) — Paper {@code Bukkit.getUnsafe().createEmptyStack()}. */
-    public static ItemStack empty() { return org.bukkit.Bukkit.getUnsafe().createEmptyStack(); }
 
     public ItemStack(ItemStack stack) {
         this(CompatItems.copySlot(Objects.requireNonNull(stack, "Cannot copy null stack")));
@@ -116,18 +130,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return v != null ? v : m.getMaxStackSize();
     }
 
-    /**
-     * 종류만 바꾼 새 스택(Paper CraftItemStack#withType): 개수·컴포넌트를 옮기고, 새 종류에 맞지 않는 메타는 메타 다시 넣기로 걸러진다. 공기면 빈 스택.
-     */
-    public ItemStack withType(Material type) {
-        if (type == Material.AIR) return empty();
-        var cur = slot.get();
-        int amount = getAmount();
-        ItemStack out = new ItemStack(new PlainSlot(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount),
-                cur.components(), cur.removedComponents()), amount));
-        out.setItemMeta(out.getItemMeta());
-        return out;
-    }
+
 
     /** 한 개짜리 사본(Paper). */
     public ItemStack asOne() { return asQuantity(1); }
@@ -186,18 +189,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     public void setDurability(short durability) { slot.set(slot.get().with(ItemComponents.DAMAGE, (int) durability)); }
 
-    // ------------------------------------------------------------------ 메타
 
-    /**
-     * 이 스택의 영속 데이터 읽기 전용 보기(Paper 와 같다) — 읽을 때마다 지금 칸의 데이터를 본다(스택을 고친 뒤에도 같은 보기가 새 값을 준다).
-     * 쓰려면 {@link #getItemMeta()} 의 컨테이너를 고쳐 {@link #setItemMeta} 로 돌려놓는다.
-     */
-    @Override
-    public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer() {
-        var v = pdcView;
-        if (v == null) pdcView = v = org.domi.furnace.compat.paper.PdcViews.live(() -> slot.get().persistentData());
-        return v;
-    }
 
     public boolean hasItemMeta() {
         var s = slot.get();
@@ -327,19 +319,15 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     /** 이 스택(재료)으로 toBeRepaired 를 고칠 수 있는가. */
     public boolean canRepair(ItemStack toBeRepaired) { return org.bukkit.Bukkit.getUnsafe().isValidRepairItemStack(toBeRepaired, this); }
 
-    /** 최대 사용 틱(엔티티 없이). 쇠뇌는 엔티티가 있어야 해 UnsupportedOperationException(Paper). */
-    @Deprecated
-    public int getMaxItemUseDuration() { return getMaxItemUseDuration(null); }
-
-    /** 최대 사용 틱(바닐라 ItemStack.getUseDuration(entity)). 빈 스택은 0. 엔티티 없이 쇠뇌면 UnsupportedOperationException(Paper). */
-    public int getMaxItemUseDuration(org.bukkit.entity.LivingEntity entity) {
-        var s = slot.get();
-        if (isEmpty() || !getType().isItem()) return 0;   // 바닐라 빈 스택(공기·개수 0·아이템 아닌 종류)의 아이템은 공기 — 쇠뇌도 0
-        if (entity == null && "minecraft:crossbow".equals(s.type())) {
-            throw new UnsupportedOperationException("This item requires an entity to determine the max use duration");
+    public int getMaxItemUseDuration() {
+        if (type == null || type == Material.AIR || !type.isItem()) {
+            return 0;
         }
-        return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().itemUseDuration(s);
+        // Requires access to NMS
+        return ensureServerConversions().getMaxItemUseDuration();
     }
+
+
 
     // ------------------------------------------------------------------ 마법 부여
 
@@ -392,11 +380,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return old;
     }
 
-    /** 마법 부여를 모두 지운다(Paper: enchantments 컴포넌트를 빈 값으로 — 아이템 기본값이면 패치에서 빠진다). 공기는 그대로. */
-    public void removeEnchantments() {
-        if (getType() == Material.AIR) return;
-        slot.set(slot.get().with(ItemComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
-    }
+
 
     // ------------------------------------------------------------------ 직렬화
 
@@ -467,11 +451,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return Objects.hash(s.type(), getAmount(), s.components(), s.removedComponents());
     }
 
-    /** Paper: 이 아이템의 설명 줄(Bukkit.getUnsafe().computeTooltipLines). */
-    public java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(final io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext,
-                                                                                 final org.bukkit.entity.Player player) {
-        return org.bukkit.Bukkit.getUnsafe().computeTooltipLines(this, tooltipContext, player);
-    }
+
 
     @Override
     public ItemStack clone() { return new ItemStack(this); }
@@ -481,5 +461,36 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         var s = slot.get();
         return "ItemStack{" + s.type().substring(s.type().indexOf(':') + 1).toUpperCase(java.util.Locale.ROOT) + " x " + getAmount()
                 + (hasItemMeta() ? ", " + s.components() : "") + "}";
+    }
+
+    private Material type = Material.AIR;
+
+    private int amount = 0;
+
+    private ItemMeta meta;
+
+    /*
+     * Cannot be overridden, so it's safe for constructor call
+     */
+    private boolean setItemMeta0(@Nullable ItemMeta itemMeta, @NotNull Material material) {
+        if (itemMeta == null) {
+            this.meta = null;
+            return true;
+        }
+        if (!Bukkit.getItemFactory().isApplicable(itemMeta, material)) {
+            return false;
+        }
+        this.meta = Bukkit.getItemFactory().asMetaFor(itemMeta, material);
+
+        Material newType = Bukkit.getItemFactory().updateMaterial(meta, material);
+        if (this.type != newType) {
+            this.type = newType;
+        }
+
+        if (this.meta == itemMeta) {
+            this.meta = itemMeta.clone();
+        }
+
+        return true;
     }
 }

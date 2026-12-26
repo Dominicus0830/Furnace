@@ -27,9 +27,9 @@ public interface LightningStrike extends Entity {
 
     boolean isEffect();
 
-    int getFlashes();
 
-    void setFlashes(int flashes);
+
+
 
     int getLifeTicks();
 
@@ -37,9 +37,21 @@ public interface LightningStrike extends Entity {
 
     @Nullable org.bukkit.entity.Entity getCausingEntity();
 
-    @Nullable Player getCausingPlayer();
 
-    void setCausingPlayer(@Nullable Player player);
+
+    /**
+     * Updates the player that caused this lightning to be summoned into the world.
+     * By default, players that channel their {@link Trident} will be the cause of the respective lightning.
+     * <p>
+     * While the respective getter method {@link #getCausingEntity()} does not guarantee a player as the cause of a
+     * lightning to stay as future proof as possible, as of implementing this method, players are the only entities
+     * that can cause a lightning strike and hence this setter is restricted to players.
+     * </p>
+     *
+     * @param causingPlayer the player that should be the new cause of this lightning. {@code null} may be passed to
+     *                      indicate that no player is responsible for this lightning.
+     */
+    void setCausingPlayer(@org.jetbrains.annotations.Nullable Player causingPlayer);
 
     int getFlashCount();
 

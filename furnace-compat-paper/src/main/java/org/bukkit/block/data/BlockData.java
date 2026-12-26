@@ -1,5 +1,20 @@
 package org.bukkit.block.data;
 
+import org.bukkit.Location;
+import org.bukkit.Server;
+import org.bukkit.SoundGroup;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.BlockSupport;
+import org.bukkit.block.PistonMoveReaction;
+import org.bukkit.block.structure.Mirror;
+import org.bukkit.block.structure.StructureRotation;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Material;
 
 /**
@@ -23,8 +38,7 @@ public interface BlockData extends Cloneable {
     /** 이 블록 데이터를 놓을 때 쓰는 아이템 재료(아이템이 없는 블록은 AIR). */
     org.bukkit.Material getPlacementMaterial();
 
-    /** 이 데이터의 속성 중 다른 데이터에도 있는 것을 그쪽으로 복사한다. */
-    void copyTo(BlockData other);
+
 
     /** 문자열로 만든 {@code data} 가 적은 속성만 이 데이터 위에 덮은 새 데이터. */
     BlockData merge(BlockData data);
@@ -44,8 +58,7 @@ public interface BlockData extends Cloneable {
     /** 블록 소리 묶음. */
     org.bukkit.SoundGroup getSoundGroup();
 
-    /** 지도 색(RGB). */
-    org.bukkit.Color getMapColor();
+
 
     /** 맞는 도구가 있어야 드롭이 나오는가. */
     boolean requiresCorrectToolForDrops();

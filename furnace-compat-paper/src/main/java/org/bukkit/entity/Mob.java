@@ -1,5 +1,10 @@
 package org.bukkit.entity;
 
+import org.bukkit.Sound;
+import org.bukkit.loot.Lootable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /** AI 가 있는 몹(Bukkit 계층 이름). Paper 1.21.1 Mob 의 대상·인식·바라보기·손·경험치 멤버. */
 public interface Mob extends LivingEntity, org.bukkit.loot.Lootable, io.papermc.paper.entity.Leashable {
 
@@ -43,10 +48,9 @@ public interface Mob extends LivingEntity, org.bukkit.loot.Lootable, io.papermc.
 
     boolean isAware();
 
-    /** 바닐라 공격 자세 깃발(좀비 팔 들기 등). */
-    boolean isAggressive();
 
-    void setAggressive(boolean aggressive);
+
+
 
     boolean isLeftHanded();
 

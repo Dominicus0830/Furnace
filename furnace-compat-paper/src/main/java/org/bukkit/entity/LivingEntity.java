@@ -1,5 +1,24 @@
 package org.bukkit.entity;
 
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.attribute.Attributable;
+import org.bukkit.block.Block;
+import org.bukkit.entity.memory.MemoryKey;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.projectiles.ProjectileSource;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Collection;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -234,11 +253,9 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
 
     void setArrowsInBody(int count, boolean fireEvent);
 
-    /** 다음 화살이 빠질 때까지 남은 틱(getArrowCooldown 과 같다). */
-    int getNextArrowRemoval();
 
-    /** 0 이상이어야 한다. */
-    void setNextArrowRemoval(int ticks);
+
+
 
     int getBeeStingersInBody();
 
@@ -249,10 +266,9 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
 
     void setBeeStingerCooldown(int ticks);
 
-    int getNextBeeStingerRemoval();
 
-    /** 0 이상이어야 한다. */
-    void setNextBeeStingerRemoval(int ticks);
+
+
 
     // ---- 행동 시간·몸 방향·이동 입력·급류(Paper)
 
@@ -266,16 +282,15 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
 
     void setBodyYaw(float bodyYaw);
 
-    /** 이동 입력: 앞(zza)·옆(xxa)·위(yya). */
-    float getForwardsMovement();
 
-    float getSidewaysMovement();
 
-    float getUpwardsMovement();
+
+
+
 
     boolean isRiptiding();
 
-    void setRiptiding(boolean riptiding);
+
 
     /** Paper CraftLivingEntity 는 목줄이 없는 생물로 늘 false 를 돌려준다. */
     boolean isLeashed();
@@ -286,43 +301,30 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
     /** Paper CraftLivingEntity 는 목줄이 없는 생물이라 늘 IllegalStateException("Entity not leashed"). */
     Entity getLeashHolder() throws IllegalStateException;
 
-    // ---- 쓰는 중인 아이템(Paper)
 
-    boolean hasActiveItem();
 
     /** 쓰는 아이템(쓰지 않으면 빈 칸). */
     org.bukkit.inventory.ItemStack getActiveItem();
 
-    /** 쓰는 손(쓰지 않으면 HAND). */
-    org.bukkit.inventory.EquipmentSlot getActiveItemHand();
 
-    /** 쓰기 시작한 뒤 지난 틱. */
-    int getActiveItemUsedTime();
 
-    /** 쓰는 아이템의 남은 틱. */
-    int getActiveItemRemainingTime();
 
-    /** 0 이상, 쓰는 아이템의 사용 시간 이하여야 한다. */
-    void setActiveItemRemainingTime(int ticks);
+
+
+
+
 
     void clearActiveItem();
 
-    /** HAND 또는 OFF_HAND 만. 손이 비었거나 이미 쓰는 중이면 아무 일도 없다. */
-    void startUsingItem(org.bukkit.inventory.EquipmentSlot hand);
 
-    void completeUsingActiveItem();
 
-    /** @deprecated Paper 는 getActiveItem 을 쓰라고 한다. 쓰지 않으면 null. */
-    @Deprecated
-    org.bukkit.inventory.ItemStack getItemInUse();
 
-    /** @deprecated Paper 이름 그대로 남은 틱을 돌려준다(getActiveItemRemainingTime 과 같다). */
-    @Deprecated
-    int getItemInUseTicks();
 
-    /** @deprecated 남은 틱을 그대로 정한다. */
-    @Deprecated
-    void setItemInUseTicks(int ticks);
+
+
+
+
+
 
     /** @deprecated getActiveItemHand 와 같다. */
     @Deprecated

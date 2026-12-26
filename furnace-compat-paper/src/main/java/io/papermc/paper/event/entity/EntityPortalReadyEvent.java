@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.PortalType;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
@@ -36,16 +38,16 @@ public class EntityPortalReadyEvent extends EntityEvent implements Cancellable {
 
     /**
      * Gets the world this portal will teleport to.
-     * Can be {@code null} if "allow-nether" is false in server.properties
+     * Can be null if "allow-nether" is false in server.properties
      * or if there is another situation where there is no world to teleport to.
      * <p>
      * This world may be modified by later events such as {@link org.bukkit.event.player.PlayerPortalEvent}
-     * or {@link EntityPortalEvent}.
+     * or {@link org.bukkit.event.entity.EntityPortalEvent}.
      *
      * @return the world the portal will teleport the entity to.
      */
     public @Nullable World getTargetWorld() {
-        return this.targetWorld;
+        return targetWorld;
     }
 
     /**
@@ -67,13 +69,13 @@ public class EntityPortalReadyEvent extends EntityEvent implements Cancellable {
      *
      * @return the portal type
      */
-    public PortalType getPortalType() {
-        return this.portalType;
+    public @NotNull PortalType getPortalType() {
+        return portalType;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override

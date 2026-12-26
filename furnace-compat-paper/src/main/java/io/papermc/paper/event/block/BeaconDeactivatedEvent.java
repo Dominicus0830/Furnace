@@ -2,6 +2,9 @@
 // 플러그인이 부른다 — FAWE 가 편집으로 지운 신호기마다 끄는 소리와 함께 부른다(T-198).
 package io.papermc.paper.event.block;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Material;
 import org.bukkit.block.Beacon;
 import org.bukkit.block.Block;
@@ -10,15 +13,23 @@ import org.bukkit.event.block.BlockEvent;
 
 public class BeaconDeactivatedEvent extends BlockEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     public BeaconDeactivatedEvent(Block block) { super(block); }
 
     /** 그 칸이 아직 신호기면 그 상태, 아니면 null(Paper 와 같다 — 지운 뒤에 부르면 null). */
     public Beacon getBeacon() { return block.getType() == Material.BEACON ? (Beacon) block.getState() : null; }
 
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return HANDLER_LIST; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return HANDLER_LIST; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    private static final HandlerList handlers = new HandlerList();
 }

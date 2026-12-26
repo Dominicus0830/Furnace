@@ -40,11 +40,7 @@ public abstract class PlayerBucketEvent extends PlayerEvent implements Cancellab
         this.blockClicked = blockClicked;
         this.blockFace = blockFace;
         this.itemStack = itemInHand;
-        if (bucket != null && bucket.isLegacy()) {
-            this.bucket = Bukkit.getUnsafe().fromLegacy(new MaterialData(bucket), true);
-        } else {
-            this.bucket = bucket;
-        }
+        this.bucket = bucket;
         this.hand = hand;
     }
 

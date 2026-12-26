@@ -1,5 +1,8 @@
 package org.bukkit.inventory.meta;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import org.bukkit.Color;
 import org.bukkit.potion.PotionData;
@@ -16,11 +19,11 @@ public interface PotionMeta extends ItemMeta {
     @Deprecated
     PotionData getBasePotionData();
 
-    void setBasePotionType(PotionType type);
 
-    PotionType getBasePotionType();
 
-    boolean hasBasePotionType();
+
+
+
 
     boolean hasCustomEffects();
 

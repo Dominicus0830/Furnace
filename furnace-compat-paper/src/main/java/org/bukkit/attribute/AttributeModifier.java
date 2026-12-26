@@ -1,5 +1,11 @@
 package org.bukkit.attribute;
 
+import com.google.common.base.Preconditions;
+import java.util.HashMap;
+import org.bukkit.util.NumberConversions;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -18,39 +24,28 @@ import org.bukkit.inventory.EquipmentSlotGroup;
 @SerializableAs("AttributeModifier")
 public class AttributeModifier implements ConfigurationSerializable, Keyed {
 
-    private final NamespacedKey key;
+
     private final double amount;
     private final Operation operation;
-    private final EquipmentSlotGroup slot;
+    private final EquipmentSlot slot;
 
     @Deprecated
     public AttributeModifier(String name, double amount, Operation operation) { this(UUID.randomUUID(), name, amount, operation); }
 
-    @Deprecated
-    public AttributeModifier(UUID uuid, String name, double amount, Operation operation) { this(uuid, name, amount, operation, (EquipmentSlot) null); }
+    public AttributeModifier(@NotNull UUID uuid, @NotNull String name, double amount, @NotNull Operation operation) {
+        this(uuid, name, amount, operation, null);
+    }
 
     @Deprecated
     public AttributeModifier(UUID uuid, String name, double amount, Operation operation, EquipmentSlot slot) {
         this(uuid, name, amount, operation, slot == null ? EquipmentSlotGroup.ANY : group(slot));
     }
 
-    @Deprecated
-    public AttributeModifier(UUID uuid, String name, double amount, Operation operation, EquipmentSlotGroup slot) {
-        this(NamespacedKey.fromString(Objects.requireNonNull(uuid, "uuid").toString()), amount, operation, slot);
-    }
 
-    /** Paper: 칸 묶음 없이(ANY). */
-    public AttributeModifier(NamespacedKey key, double amount, Operation operation) { this(key, amount, operation, EquipmentSlotGroup.ANY); }
 
-    public AttributeModifier(NamespacedKey key, double amount, Operation operation, EquipmentSlotGroup slot) {
-        if (key == null) throw new IllegalArgumentException("Key cannot be null");
-        if (operation == null) throw new IllegalArgumentException("Operation cannot be null");
-        if (slot == null) throw new IllegalArgumentException("EquipmentSlotGroup cannot be null");
-        this.key = key;
-        this.amount = amount;
-        this.operation = operation;
-        this.slot = slot;
-    }
+
+
+
 
     private static EquipmentSlotGroup group(EquipmentSlot s) {
         return s.getGroup();
@@ -66,22 +61,34 @@ public class AttributeModifier implements ConfigurationSerializable, Keyed {
     private static final java.util.regex.Pattern UUID_SHAPE =
             java.util.regex.Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
-    @Override
-    public NamespacedKey getKey() { return key; }
 
-    /** @deprecated 키 이름. */
-    @Deprecated
-    public String getName() { return key.getKey(); }
+
+    /**
+     * Get the name of this modifier.
+     *
+     * @return name
+     */
+    @NotNull
+    public String getName() {
+        return name;
+    }
 
     public double getAmount() { return amount; }
 
     public Operation getOperation() { return operation; }
 
-    /** @deprecated 칸 하나(ANY 면 null, 여러 칸 묶음이면 대표 칸). */
-    @Deprecated
-    public EquipmentSlot getSlot() { return slot == EquipmentSlotGroup.ANY ? null : slot.getExample(); }
+    /**
+     * Get the {@link EquipmentSlot} this AttributeModifier is active on,
+     * or null if this modifier is applicable for any slot.
+     *
+     * @return the slot
+     */
+    @Nullable
+    public EquipmentSlot getSlot() {
+        return slot;
+    }
 
-    public EquipmentSlotGroup getSlotGroup() { return slot; }
+
 
     @Override
     public Map<String, Object> serialize() {
@@ -129,4 +136,8 @@ public class AttributeModifier implements ConfigurationSerializable, Keyed {
         /** 결과에 (1 + 양)을 곱한다(add_multiplied_total). */
         MULTIPLY_SCALAR_1
     }
+
+    private final UUID uuid;
+
+    private final String name;
 }

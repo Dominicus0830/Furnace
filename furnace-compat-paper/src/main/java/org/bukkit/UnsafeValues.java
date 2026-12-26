@@ -1,5 +1,15 @@
 package org.bukkit;
 
+import com.google.common.collect.Multimap;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.inventory.CreativeCategory;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.material.MaterialData;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
@@ -17,11 +27,9 @@ import org.bukkit.plugin.PluginDescriptionFile;
 @Deprecated
 public interface UnsafeValues {
 
-    /** Paper: 피해 출처 만들개(DamageSource#builder 가 부른다). */
-    org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType);
 
-    /** Paper: 피해 효과(소리)를 직렬화 이름으로 찾는다(hurt·thorns·drowning·burning·poking·freezing), 없으면 null. */
-    org.bukkit.damage.DamageEffect getDamageEffect(String key);
+
+
 
     /** Paper: 통계의 점수판 기준 이름(통계 기준 만들기 Criteria.statistic 이 쓴다). */
     String getStatisticCriteriaKey(Statistic statistic);
@@ -62,8 +70,7 @@ public interface UnsafeValues {
     /** 엔티티 종류의 번역 키(entity.minecraft.&lt;이름&gt;). 이름이 없는 종류(UNKNOWN)는 IllegalArgumentException. */
     String getTranslationKey(org.bukkit.entity.EntityType type);
 
-    /** 속성의 번역 키(바닐라 Attribute.getDescriptionId). */
-    String getTranslationKey(org.bukkit.attribute.Attribute attribute);
+
 
     /** 아이템 번역 키(아이템이 아니면 null) = {@link Material#getItemTranslationKey()}. */
     String getItemTranslationKey(Material material);
@@ -88,11 +95,9 @@ public interface UnsafeValues {
     /** Paper: 월드에 넣지 않은 새 엔티티(preserveUUID 가 거짓이면 UUID 를 새로 정한다). */
     org.bukkit.entity.Entity deserializeEntity(byte[] data, World world, boolean preserveUUID);
 
-    /** Paper: 아이템을 바닐라 ItemStack.CODEC 의 JSON 꼴로(+DataVersion). CustomData 는 SNBT 문자열. 빈 스택이면 IllegalArgumentException. */
-    com.google.gson.JsonObject serializeItemAsJson(org.bukkit.inventory.ItemStack itemStack);
 
-    /** Paper: {@link #serializeItemAsJson} 의 반대(옛 DataVersion 이면 고쳐 읽는다). 읽을 수 없으면 IllegalArgumentException. */
-    org.bukkit.inventory.ItemStack deserializeItemFromJson(com.google.gson.JsonObject data) throws IllegalArgumentException;
+
+
 
     /** Paper: 그 칸의 바이옴 키(월드는 흔든 값). */
     NamespacedKey getBiomeKey(RegionAccessor accessor, int x, int y, int z);
@@ -113,15 +118,12 @@ public interface UnsafeValues {
     /** Paper: 그 엔티티 종류의 기본 속성(바꿀 수 없는 보기). 없으면 IllegalArgumentException. */
     org.bukkit.attribute.Attributable getDefaultEntityAttributes(NamespacedKey entityKey);
 
-    /** 빈 스택(공기, 개수 0). */
-    org.bukkit.inventory.ItemStack createEmptyStack();
+
 
     /** 이 재료로 이 아이템을 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem). 둘 중 하나가 아이템이 아니면 false. */
     boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial);
 
-    /** Paper: 아이템 설명 줄(바닐라 ItemStack.getTooltipLines) — 고급·창작 표시는 tooltipContext, player 는 보는 플레이어(null 가능). */
-    java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(org.bukkit.inventory.ItemStack itemStack,
-            io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext, org.bukkit.entity.Player player);
+
 
     /** Adventure 기본 JSON 직렬기(GsonComponentSerializer.gson()). */
     net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer();
@@ -139,9 +141,7 @@ public interface UnsafeValues {
     net.kyori.adventure.text.Component resolveWithContext(net.kyori.adventure.text.Component component, org.bukkit.command.CommandSender context,
                                                           org.bukkit.entity.Entity scoreboardSubject, boolean bypassPermissions) throws java.io.IOException;
 
-    /** Paper 내부: JavaPlugin 의 수명주기 관리자를 만든다(registrationCheck 가 false 면 등록을 거부). */
-    io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
-            org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck);
+
 
     /** Paper 평탄기(번역 키는 서버 언어 en_us 로 푼다). */
     net.kyori.adventure.text.flattener.ComponentFlattener componentFlattener();
@@ -156,11 +156,9 @@ public interface UnsafeValues {
     /** Paper: timings 보고서 만들기. timings 는 Paper 기본값처럼 꺼져 있어 보낼 것이 없다. */
     void reportTimings();
 
-    /** Paper: 옛 이름(마법부여 등)을 지금 이름으로 바꾼다. 지금 API 판이라 이름은 그대로다. */
-    String get(Class<?> aClass, String value);
 
-    /** Paper: 레지스트리에서 키로 값을 찾는다(없으면 null). */
-    <T extends org.bukkit.Keyed> T get(org.bukkit.Registry<T> registry, NamespacedKey namespacedKey);
+
+
 
     /** Paper: 플러그인 클래스 바이트를 올리기 전에 옛 API 호출을 지금 것으로 바꾼다. Furnace 는 올릴 때 바꾸지 않아 그대로 돌려준다. */
     byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz);
@@ -172,11 +170,9 @@ public interface UnsafeValues {
     /** Paper: 레지스트리 태그(엔티티 종류·유체만 지원). 없는 태그면 null, 다른 레지스트리면 UnsupportedOperationException. */
     <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey);
 
-    /** Paper: 그 엔티티 종류의 스폰 알 색(layer 0 배경, 그 밖 점). 스폰 알이 없는 종류면 null. */
-    @org.jetbrains.annotations.Nullable org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer);
 
-    /** Paper: 물약 종류의 내부 값(레지스트리에 없는 키면 NoSuchElementException). */
-    org.bukkit.potion.PotionType.InternalPotionData getInternalPotionData(NamespacedKey key);
+
+
 
     /** Paper: 버전 확인기(기본은 아무 일도 못 하는 더미). */
     default com.destroystokyo.paper.util.VersionFetcher getVersionFetcher() {
@@ -201,4 +197,45 @@ public interface UnsafeValues {
     }
 
 
+
+    @Nullable
+    FeatureFlag getFeatureFlag(@NotNull NamespacedKey key);
+
+    /**
+     * Gets the item rarity of a material. The material <b>MUST</b> be an item.
+     * Use {@link Material#isItem()} before this.
+     *
+     * @param material the material to get the rarity of
+     * @return the item rarity
+     */
+    public io.papermc.paper.inventory.ItemRarity getItemRarity(Material material);
+
+    /**
+     * Gets the item rarity of the itemstack. The rarity can change based on enchantements.
+     *
+     * @param itemStack the itemstack to get the rarity of
+     * @return the itemstack rarity
+     */
+    public io.papermc.paper.inventory.ItemRarity getItemStackRarity(ItemStack itemStack);
+
+    /**
+     * Returns an immutable multimap of attributes for the material and slot.
+     * {@link Material#isItem()} must be true for this material.
+     *
+     * @param material the material
+     * @param equipmentSlot the slot to get the attributes for
+     * @throws IllegalArgumentException if {@link Material#isItem()} is false
+     * @return an immutable multimap of attributes
+     */
+    @org.jetbrains.annotations.NotNull
+    public Multimap<Attribute, AttributeModifier> getItemAttributes(@org.jetbrains.annotations.NotNull Material material, @org.jetbrains.annotations.NotNull EquipmentSlot equipmentSlot);
+
+    /**
+     * Checks if this material is collidable.
+     *
+     * @param material the material to check
+     * @return true if collidable
+     * @throws IllegalArgumentException if {@link Material#isBlock()} is false
+     */
+    boolean isCollidable(@org.jetbrains.annotations.NotNull Material material);
 }

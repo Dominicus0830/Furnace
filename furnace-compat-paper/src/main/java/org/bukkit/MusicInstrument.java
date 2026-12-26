@@ -1,5 +1,7 @@
 package org.bukkit;
 
+import com.google.common.base.Preconditions;
+
 import com.google.common.collect.Lists;
 import java.util.Collection;
 import java.util.Collections;
@@ -8,14 +10,14 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class MusicInstrument implements Keyed, net.kyori.adventure.translation.Translatable { // Paper - translation keys
 
-    public static final MusicInstrument PONDER_GOAT_HORN = getInstrument("ponder_goat_horn");
-    public static final MusicInstrument SING_GOAT_HORN = getInstrument("sing_goat_horn");
-    public static final MusicInstrument SEEK_GOAT_HORN = getInstrument("seek_goat_horn");
-    public static final MusicInstrument FEEL_GOAT_HORN = getInstrument("feel_goat_horn");
-    public static final MusicInstrument ADMIRE_GOAT_HORN = getInstrument("admire_goat_horn");
-    public static final MusicInstrument CALL_GOAT_HORN = getInstrument("call_goat_horn");
-    public static final MusicInstrument YEARN_GOAT_HORN = getInstrument("yearn_goat_horn");
-    public static final MusicInstrument DREAM_GOAT_HORN = getInstrument("dream_goat_horn");
+
+
+
+
+
+
+
+
 
     /**
      * Returns a {@link MusicInstrument} by a {@link NamespacedKey}.
@@ -44,17 +46,15 @@ public abstract class MusicInstrument implements Keyed, net.kyori.adventure.tran
 
     @NotNull
     private static MusicInstrument getInstrument(@NotNull String key) {
-        return Registry.INSTRUMENT.getOrThrow(NamespacedKey.minecraft(key));
+        NamespacedKey namespacedKey = NamespacedKey.minecraft(key);
+        MusicInstrument instrument = Registry.INSTRUMENT.get(namespacedKey);
+
+        Preconditions.checkNotNull(instrument, "No MusicInstrument found for %s. This is a bug.", namespacedKey);
+
+        return instrument;
     }
 
-    // Paper start - deprecate getKey
-    /**
-     * @deprecated use {@link Registry#getKey(Keyed)} and {@link Registry#INSTRUMENT}. MusicInstruments
-     * can exist without a key.
-     */
-    @Deprecated(forRemoval = true, since = "1.20.5")
-    @Override
-    public abstract @NotNull NamespacedKey getKey();
+
     // Paper end - deprecate getKey
 
     // Paper start - translation key
@@ -63,4 +63,20 @@ public abstract class MusicInstrument implements Keyed, net.kyori.adventure.tran
         return "instrument.minecraft." + this.getKey().value();
     }
     // Paper end - translation key
+
+    public static final MusicInstrument PONDER = getInstrument("ponder_goat_horn");
+
+    public static final MusicInstrument SING = getInstrument("sing_goat_horn");
+
+    public static final MusicInstrument SEEK = getInstrument("seek_goat_horn");
+
+    public static final MusicInstrument FEEL = getInstrument("feel_goat_horn");
+
+    public static final MusicInstrument ADMIRE = getInstrument("admire_goat_horn");
+
+    public static final MusicInstrument CALL = getInstrument("call_goat_horn");
+
+    public static final MusicInstrument YEARN = getInstrument("yearn_goat_horn");
+
+    public static final MusicInstrument DREAM = getInstrument("dream_goat_horn");
 }

@@ -29,8 +29,7 @@ public interface Chunk extends PersistentDataHolder {
         return getChunkSnapshot(includeMaxblocky, includeBiome, includeBiomeTempRain, true);
     }
 
-    /** 이 청크의 읽기 전용 사본. 청크가 로드되지 않았으면 UnsupportedFeature(동기로 불러오지 않는다). */
-    ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain, boolean includeLightData);
+
 
     default org.bukkit.block.BlockState[] getTileEntities() { return getTileEntities(true); }
 
@@ -48,8 +47,7 @@ public interface Chunk extends PersistentDataHolder {
     /** Paper: 청크를 붙잡거나 놓는다. */
     default void setForceLoaded(boolean forced) { getWorld().setChunkForceLoaded(getX(), getZ(), forced); }
 
-    /** Paper: 이 청크를 보고 있는 플레이어. */
-    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk() { return getWorld().getPlayersSeeingChunk(this); }
+
 
     /** Paper: 슬라임이 나오는 청크인가(월드 시드와 슬라임 시드 987234911 로 정해진다). */
     boolean isSlimeChunk();
@@ -170,8 +168,7 @@ public interface Chunk extends PersistentDataHolder {
     }
 
 
-    /** Gets all generated structures that intersect this chunk (Paper Chunk#getStructures). */
-    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures();
 
-    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(@org.jetbrains.annotations.NotNull org.bukkit.generator.structure.Structure structure);
+
+
 }

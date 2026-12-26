@@ -1,5 +1,8 @@
 package org.bukkit.util;
 
+import com.google.common.base.Preconditions;
+import com.google.common.primitives.Doubles;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
@@ -333,36 +336,9 @@ public class Vector implements Cloneable, org.bukkit.configuration.serialization
         return new Vector(vector.x(), vector.y(), vector.z());
     }
 
-    /**
-     * Gets a vector with components that match the provided JOML {@link Vector3fc}.
-     *
-     * @param vector the vector to match
-     * @return the new vector
-     */
-    @NotNull
-    public static Vector fromJOML(@NotNull Vector3fc vector) {
-        return new Vector(vector.x(), vector.y(), vector.z());
-    }
 
-    /**
-     * Gets a vector with components that match the provided JOML {@link Vector3dc}.
-     *
-     * @param vector the vector to match
-     * @return the new vector
-     */
-    @NotNull
-    public static Vector fromJOML(@NotNull Vector3dc vector) {
-        return new Vector(vector.x(), vector.y(), vector.z());
-    }
 
-    /**
-     * Gets a vector with components that match the provided JOML {@link Vector3ic}.
-     *
-     * @param vector the vector to match
-     * @return the new vector
-     */
-    @NotNull
-    public static Vector fromJOML(@NotNull Vector3ic vector) {
-        return new Vector(vector.x(), vector.y(), vector.z());
-    }
+
+
+
 }

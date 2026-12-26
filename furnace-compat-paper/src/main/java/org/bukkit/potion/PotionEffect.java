@@ -1,5 +1,9 @@
 package org.bukkit.potion;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableMap;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.configuration.serialization.SerializableAs;
@@ -21,7 +25,7 @@ public class PotionEffect implements ConfigurationSerializable {
     /** 끝나지 않는 지속시간. */
     public static final int INFINITE_DURATION = -1;
 
-    private static final String HIDDEN_EFFECT = "hidden_effect";
+
     private static final String AMPLIFIER = "amplifier";
     private static final String DURATION = "duration";
     private static final String TYPE = "effect";
@@ -35,22 +39,28 @@ public class PotionEffect implements ConfigurationSerializable {
     private final boolean ambient;
     private final boolean particles;
     private final boolean icon;
-    private final PotionEffect hiddenEffect;
 
-    /** Paper 내부용(숨은 효과 포함). */
-    public PotionEffect(PotionEffectType type, int duration, int amplifier, boolean ambient, boolean particles, boolean icon, PotionEffect hiddenEffect) {
-        if (type == null) throw new IllegalArgumentException("effect type cannot be null");
+
+
+
+    /**
+     * Creates a potion effect.
+     * @param type effect type
+     * @param duration measured in ticks, see {@link
+     *     PotionEffect#getDuration()}
+     * @param amplifier the amplifier, see {@link PotionEffect#getAmplifier()}
+     * @param ambient the ambient status, see {@link PotionEffect#isAmbient()}
+     * @param particles the particle status, see {@link PotionEffect#hasParticles()}
+     * @param icon the icon status, see {@link PotionEffect#hasIcon()}
+     */
+    public PotionEffect(@NotNull PotionEffectType type, int duration, int amplifier, boolean ambient, boolean particles, boolean icon) {
+        Preconditions.checkArgument(type != null, "effect type cannot be null");
         this.type = type;
         this.duration = duration;
         this.amplifier = amplifier;
         this.ambient = ambient;
         this.particles = particles;
         this.icon = icon;
-        this.hiddenEffect = hiddenEffect;
-    }
-
-    public PotionEffect(PotionEffectType type, int duration, int amplifier, boolean ambient, boolean particles, boolean icon) {
-        this(type, duration, amplifier, ambient, particles, icon, null);
     }
 
     /** 아이콘은 입자를 따른다. */
@@ -101,8 +111,7 @@ public class PotionEffect implements ConfigurationSerializable {
 
     public PotionEffect withIcon(boolean icon) { return new PotionEffect(type, duration, amplifier, ambient, particles, icon); }
 
-    /** 더 센 효과에 가려진 약한 효과(끝나면 이것으로 돌아간다). 없으면 null. */
-    public PotionEffect getHiddenPotionEffect() { return hiddenEffect; }
+
 
     @Override
     public Map<String, Object> serialize() {

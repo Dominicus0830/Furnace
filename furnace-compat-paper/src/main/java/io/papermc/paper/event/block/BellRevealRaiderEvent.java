@@ -1,5 +1,7 @@
 package io.papermc.paper.event.block;
 
+import org.bukkit.entity.Entity;
+
 import org.bukkit.block.Block;
 import org.bukkit.entity.Raider;
 import org.bukkit.event.Cancellable;
@@ -16,16 +18,12 @@ import org.jetbrains.annotations.NotNull;
 @Deprecated(since = "1.19.4")
 public class BellRevealRaiderEvent extends BlockEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Raider raider;
-    private boolean cancelled;
+    private boolean cancelled = false;
 
-    @ApiStatus.Internal
-    public BellRevealRaiderEvent(@NotNull Block theBlock, @NotNull Raider raider) {
-        super(theBlock);
-        this.raider = raider;
-    }
+
 
     /**
      * Gets the raider that the bell revealed.
@@ -34,12 +32,12 @@ public class BellRevealRaiderEvent extends BlockEvent implements Cancellable {
      */
     @NotNull
     public Raider getEntity() {
-        return this.raider;
+        return raider;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**
@@ -54,10 +52,17 @@ public class BellRevealRaiderEvent extends BlockEvent implements Cancellable {
 
     @Override
     public @NotNull HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
     public static @NotNull HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
+    }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    public BellRevealRaiderEvent(@NotNull Block theBlock, @NotNull Entity raider) {
+        super(theBlock);
+        this.raider = (Raider) raider;
     }
 }

@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import org.bukkit.entity.Entity;
@@ -15,11 +17,7 @@ public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEven
 
     private final float knockbackStrength;
 
-    @ApiStatus.Internal
-    public EntityKnockbackByEntityEvent(final LivingEntity entity, final Entity hitBy, final EntityKnockbackEvent.Cause cause, final float knockbackStrength, final Vector knockback) {
-        super(entity, cause, hitBy, knockback);
-        this.knockbackStrength = knockbackStrength;
-    }
+
 
     /**
      * @return the entity which was knocked back
@@ -31,11 +29,9 @@ public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEven
 
     /**
      * @return the original knockback strength.
-     * @apiNote this value doesn't necessarily relate to {@link #getKnockback()}.
      */
-    @ApiStatus.Obsolete(since = "1.20.6")
     public float getKnockbackStrength() {
-        return this.knockbackStrength;
+        return knockbackStrength;
     }
 
     /**
@@ -47,4 +43,9 @@ public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEven
         return super.getPushedBy();
     }
 
+
+    public EntityKnockbackByEntityEvent(@NotNull LivingEntity entity, @NotNull Entity hitBy, float knockbackStrength, @NotNull Vector acceleration) {
+        super(entity, hitBy, acceleration);
+        this.knockbackStrength = knockbackStrength;
+    }
 }

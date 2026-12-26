@@ -1,5 +1,10 @@
 package org.bukkit;
 
+import java.lang.ref.Reference;
+import java.lang.ref.WeakReference;
+import java.util.HashMap;
+import org.jetbrains.annotations.Nullable;
+
 import com.google.common.base.Preconditions;
 import com.google.common.base.Preconditions;
 import java.util.Map;
@@ -197,10 +202,7 @@ public class Location implements Cloneable, org.bukkit.configuration.serializati
     @Override
     public double z() { return getZ(); }
 
-    /** 좌표 셋과 yaw·pitch 가 모두 유한한가. */
-    public boolean isFinite() {
-        return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z) && Float.isFinite(yaw) && Float.isFinite(pitch);
-    }
+
 
     /** 이 좌표·시선을 world 에서 쓰는 새 Location. */
     public Location toLocation(World world) { return new Location(world, x, y, z, yaw, pitch); }
@@ -380,4 +382,20 @@ public class Location implements Cloneable, org.bukkit.configuration.serializati
 
 
 
+
+    /**
+     * Returns a copy of this location except with y = getWorld().getHighestBlockYAt(this.getBlockX(), this.getBlockZ(), heightmap)
+     * @param heightmap The heightmap to use for finding the highest y location.
+     * @return A copy of this location except with y = getWorld().getHighestBlockYAt(this.getBlockX(), this.getBlockZ(), heightmap)
+     * @throws NullPointerException if {{@link #getWorld()}} is {@code null}
+     * @throws UnsupportedOperationException if {@link World#getHighestBlockYAt(int, int, com.destroystokyo.paper.HeightmapType)} does not support the specified heightmap
+     * @deprecated Use {@link org.bukkit.Location#toHighestLocation(HeightMap)}
+     */
+    @NotNull
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    public Location toHighestLocation(@NotNull final com.destroystokyo.paper.HeightmapType heightmap) {
+        final Location ret = this.clone();
+        ret.setY(this.getWorld().getHighestBlockYAt(this, heightmap));
+        return ret;
+    }
 }

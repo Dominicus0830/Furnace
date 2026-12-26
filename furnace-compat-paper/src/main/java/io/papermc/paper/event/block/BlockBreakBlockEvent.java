@@ -1,5 +1,8 @@
 package io.papermc.paper.event.block;
 
+import org.bukkit.event.block.BlockEvent;
+import org.jetbrains.annotations.NotNull;
+
 import java.util.List;
 import org.bukkit.block.Block;
 import org.bukkit.event.HandlerList;
@@ -19,20 +22,20 @@ public class BlockBreakBlockEvent extends BlockExpEvent {
     private final Block source;
     private final List<ItemStack> drops;
 
-    @ApiStatus.Internal
-    public BlockBreakBlockEvent(final Block block, final Block source, final List<ItemStack> drops) {
-        super(block, 0);
+    public BlockBreakBlockEvent(@NotNull Block block, @NotNull Block source, @NotNull List<ItemStack> drops) {
+        super(block);
         this.source = source;
         this.drops = drops;
     }
 
     /**
-     * Gets a mutable list of drops for this event
+     * Get the drops of this event
      *
      * @return the drops
      */
+    @NotNull
     public List<ItemStack> getDrops() {
-        return this.drops;
+        return drops;
     }
 
     /**
@@ -40,8 +43,9 @@ public class BlockBreakBlockEvent extends BlockExpEvent {
      *
      * @return the source
      */
+    @NotNull
     public Block getSource() {
-        return this.source;
+        return source;
     }
 
     @Override

@@ -1,5 +1,8 @@
 package org.bukkit.event.player;
 
+import com.destroystokyo.paper.profile.PlayerProfile;
+import org.bukkit.Bukkit;
+
 import java.net.InetAddress;
 import java.util.UUID;
 import org.bukkit.event.Event;
@@ -26,45 +29,25 @@ public class AsyncPlayerPreLoginEvent extends Event {
     private com.destroystokyo.paper.profile.PlayerProfile profile; // Paper
     private final InetAddress rawAddress; // Paper
     private final String hostname; // Paper
-    private final boolean transferred;
+
 
     @Deprecated
     public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress) {
         this(name, ipAddress, null);
     }
 
-    @Deprecated
     public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId) {
-        this(name, ipAddress, uniqueId, false);
-    }
-
-    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred) {
         // Paper start
-        this(name, ipAddress, uniqueId, transferred, org.bukkit.Bukkit.createProfile(uniqueId, name));
+        this(name, ipAddress, uniqueId, Bukkit.createProfile(uniqueId, name));
     }
 
-    @Deprecated(forRemoval = true)
-    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
-        this(name, ipAddress, ipAddress, uniqueId, transferred, profile);
-    }
 
-    @Deprecated(forRemoval = true)
-    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile) {
-        this(name, ipAddress, rawAddress, uniqueId, transferred, profile, "");
-    }
 
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile, @NotNull String hostname) {
-        // Paper end
-        super(true);
-        this.result = Result.ALLOWED;
-        this.message = net.kyori.adventure.text.Component.empty(); // Paper
-        this.profile = profile;
-        this.ipAddress = ipAddress;
-        this.rawAddress = rawAddress; // Paper
-        this.hostname = hostname; // Paper
-        this.transferred = transferred;
-    }
+
+
+
+
+
 
     /**
      * Gets the current result of the login, as an enum
@@ -286,16 +269,7 @@ public class AsyncPlayerPreLoginEvent extends Event {
     public String getHostname() {
         return hostname;
     }
-    // Paper end
 
-    /**
-     * Gets if this connection has been transferred from another server.
-     *
-     * @return true if the connection has been transferred
-     */
-    public boolean isTransferred() {
-        return transferred;
-    }
 
     @NotNull
     @Override
@@ -340,5 +314,32 @@ public class AsyncPlayerPreLoginEvent extends Event {
         private PlayerPreLoginEvent.Result old() {
             return PlayerPreLoginEvent.Result.valueOf(name());
         }
+    }
+
+    // Paper end
+
+    @Deprecated
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final UUID uniqueId, @NotNull PlayerProfile profile) {
+        this(name, ipAddress, ipAddress, uniqueId, profile);
+    }
+
+    @Deprecated // Paper - Add hostname
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, @NotNull PlayerProfile profile) {
+        // Paper start - Add hostname
+        this(name, ipAddress, rawAddress, uniqueId, profile, "");
+    }
+
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, @NotNull PlayerProfile profile, @NotNull String hostname) {
+        // Paper end - Add hostname
+        super(true);
+        this.profile = profile;
+        // Paper end
+        this.result = Result.ALLOWED;
+        this.message = net.kyori.adventure.text.Component.empty(); // Paper
+        //this.name = name; // Paper - Not used anymore
+        this.ipAddress = ipAddress;
+        this.rawAddress = rawAddress; // Paper
+        //this.uniqueId = uniqueId; // Paper - Not used anymore
+        this.hostname = hostname; // Paper - Add hostname
     }
 }

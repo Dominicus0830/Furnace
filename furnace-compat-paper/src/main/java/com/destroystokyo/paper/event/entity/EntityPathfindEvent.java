@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
@@ -9,11 +12,11 @@ import org.bukkit.event.entity.EntityEvent;
 /** 몹이 길을 찾기 직전(Paper — 취소하면 길을 만들지 않는다). Furnace 서버는 아직 이 이벤트를 내지 않는다(플러그인이 직접 만들고 부르는 것은 된다). */
 public class EntityPathfindEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Entity targetEntity;
-    private final Location location;
-    private boolean cancelled;
+
+    private boolean cancelled = false;
 
     public EntityPathfindEvent(Entity entity, Location location, Entity targetEntity) {
         super(entity);
@@ -36,8 +39,17 @@ public class EntityPathfindEvent extends EntityEvent implements Cancellable {
     @Override
     public void setCancelled(boolean cancel) { cancelled = cancel; }
 
-    @Override
-    public HandlerList getHandlers() { return HANDLER_LIST; }
+    @NotNull
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return HANDLER_LIST; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    @NotNull private final Location loc;
+
+    private static final HandlerList handlers = new HandlerList();
 }

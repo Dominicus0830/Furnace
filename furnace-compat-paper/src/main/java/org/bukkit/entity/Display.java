@@ -25,11 +25,9 @@ public interface Display extends Entity {
     /** Sets the interpolation duration of this display. */
     void setInterpolationDuration(int duration);
 
-    /** Gets the teleport duration of this display. */
-    int getTeleportDuration();
 
-    /** Sets the teleport duration of this display (0 to 59). */
-    void setTeleportDuration(int duration);
+
+
 
     /** Gets the view distance multiplier of this display. */
     float getViewRange();

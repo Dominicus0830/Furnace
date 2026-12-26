@@ -1,5 +1,10 @@
 package org.bukkit;
 
+import org.bukkit.boss.DragonBattle;
+import org.bukkit.generator.structure.Structure;
+import org.bukkit.generator.structure.StructureType;
+import org.bukkit.util.StructureSearchResult;
+
 import java.io.File;
 import org.bukkit.generator.ChunkGenerator;
 import java.util.HashMap;
@@ -107,23 +112,11 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     @NotNull
     Collection<Chunk> getForceLoadedChunks();
 
-    /** Paper CraftWorld#playNote: 악기 소리를 RECORDS 분류·음량 3.0·음 높이로 낸다. */
-    default void playNote(@NotNull Location loc, @NotNull Instrument instrument, @NotNull Note note) {
-        playSound(loc, instrument.getSound(), SoundCategory.RECORDS, 3.0f, note.getPitch());
-    }
 
-    /** Paper: 그 청크가 불러져 있고 플레이어에게 보내졌으면 그 플레이어들(읽기 전용). */
-    @NotNull
-    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(int x, int z) {
-        if (!isChunkLoaded(x, z)) return java.util.Collections.emptySet();
-        long key = org.bukkit.Chunk.getChunkKey(x, z);
-        java.util.Set<org.bukkit.entity.Player> out = new java.util.HashSet<>();
-        for (org.bukkit.entity.Player p : getPlayers()) if (p.isChunkSent(key)) out.add(p);
-        return java.util.Collections.unmodifiableSet(out);
-    }
 
-    @NotNull
-    default Collection<org.bukkit.entity.Player> getPlayersSeeingChunk(@NotNull Chunk chunk) { return getPlayersSeeingChunk(chunk.getX(), chunk.getZ()); }
+
+
+
 
     /** Paper: 칸을 바꾸지 않고 (x, y, z) 그대로 떨어지는 블록을 만든다(time = 1, 스폰 원인 CUSTOM). */
     @NotNull
@@ -147,8 +140,7 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     <T extends org.bukkit.entity.AbstractArrow> T spawnArrow(@NotNull Location location, @NotNull org.bukkit.util.Vector direction, float speed, float spread, @NotNull Class<T> clazz);
 
-    <T extends org.bukkit.entity.LivingEntity> T spawn(@NotNull Location location, @NotNull Class<T> clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason,
-            boolean randomizeData, java.util.function.Consumer<? super T> function);
+
 
     /** Paper: loc 열에서 벼락이 칠 피뢰침 위 칸(없으면 null). */
     Location findLightningRod(@NotNull Location location);
@@ -188,9 +180,44 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     org.bukkit.util.RayTraceResult rayTraceEntities(Location start, org.bukkit.util.Vector direction, double maxDistance, double raySize);
 
-    org.bukkit.util.RayTraceResult rayTraceEntities(Location start, org.bukkit.util.Vector direction, double maxDistance, Predicate<? super Entity> filter);
+    /**
+     * Performs a ray trace that checks for entity collisions.
+     * <p>
+     * This may not consider entities in currently unloaded chunks. Some
+     * implementations may impose artificial restrictions on the maximum
+     * distance.
+     *
+     * @param start the start position
+     * @param direction the ray direction
+     * @param maxDistance the maximum distance
+     * @param filter only entities that fulfill this predicate are considered,
+     *     or <code>null</code> to consider all entities
+     * @return the closest ray trace hit result, or <code>null</code> if there
+     *     is no hit
+     * @see #rayTraceEntities(Location, Vector, double, double, Predicate)
+     */
+    @Nullable
+    public RayTraceResult rayTraceEntities(@NotNull Location start, @NotNull Vector direction, double maxDistance, @Nullable Predicate<Entity> filter);
 
-    org.bukkit.util.RayTraceResult rayTraceEntities(Location start, org.bukkit.util.Vector direction, double maxDistance, double raySize, Predicate<? super Entity> filter);
+    /**
+     * Performs a ray trace that checks for entity collisions.
+     * <p>
+     * This may not consider entities in currently unloaded chunks. Some
+     * implementations may impose artificial restrictions on the maximum
+     * distance.
+     *
+     * @param start the start position
+     * @param direction the ray direction
+     * @param maxDistance the maximum distance
+     * @param raySize entity bounding boxes will be uniformly expanded (or
+     *     shrinked) by this value before doing collision checks
+     * @param filter only entities that fulfill this predicate are considered,
+     *     or <code>null</code> to consider all entities
+     * @return the closest ray trace hit result, or <code>null</code> if there
+     *     is no hit
+     */
+    @Nullable
+    public RayTraceResult rayTraceEntities(@NotNull Location start, @NotNull Vector direction, double maxDistance, double raySize, @Nullable Predicate<Entity> filter);
 
     org.bukkit.util.RayTraceResult rayTraceEntities(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, double raySize, Predicate<? super Entity> filter);
 
@@ -203,7 +230,38 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** canCollide 가 false 를 주는 블록은 블록도 유체도 건너뛴다(null 이면 모두 본다). canCollide 는 광선을 도는 region 스레드에서 불린다. */
     org.bukkit.util.RayTraceResult rayTraceBlocks(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, Predicate<? super Block> canCollide);
 
-    org.bukkit.util.RayTraceResult rayTrace(Location start, org.bukkit.util.Vector direction, double maxDistance, FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, Predicate<? super Entity> filter);
+    /**
+     * Performs a ray trace that checks for both block and entity collisions.
+     * <p>
+     * Block collisions use the blocks' precise collision shapes. The
+     * <code>raySize</code> parameter is only taken into account for entity
+     * collision checks.
+     * <p>
+     * If collisions with passable blocks are ignored, fluid collisions are
+     * ignored as well regardless of the fluid collision mode.
+     * <p>
+     * Portal blocks are only considered passable if the ray starts within them.
+     * Apart from that collisions with portal blocks will be considered even if
+     * collisions with passable blocks are otherwise ignored.
+     * <p>
+     * This may cause loading of chunks! Some implementations may impose
+     * artificial restrictions on the maximum distance.
+     *
+     * @param start the start location
+     * @param direction the ray direction
+     * @param maxDistance the maximum distance
+     * @param fluidCollisionMode the fluid collision mode
+     * @param ignorePassableBlocks whether to ignore passable but collidable
+     *     blocks (ex. tall grass, signs, fluids, ..)
+     * @param raySize entity bounding boxes will be uniformly expanded (or
+     *     shrinked) by this value before doing collision checks
+     * @param filter only entities that fulfill this predicate are considered,
+     *     or <code>null</code> to consider all entities
+     * @return the closest ray trace hit result with either a block or an
+     *     entity, or <code>null</code> if there is no hit
+     */
+    @Nullable
+    public RayTraceResult rayTrace(@NotNull Location start, @NotNull Vector direction, double maxDistance, @NotNull FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, @Nullable Predicate<Entity> filter);
 
     org.bukkit.util.RayTraceResult rayTrace(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, Predicate<? super Entity> filter, Predicate<? super Block> canCollide);
 
@@ -286,14 +344,7 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** Paper: 틱 받는 청크 수(FullChunkStatus ≥ BLOCK_TICKING). */
     int getChunkCount();
 
-    /** Paper: 상자 범위와 겹치는 청크 전부(x 바깥, z 안쪽 순). */
-    default Collection<Chunk> getIntersectingChunks(org.bukkit.util.BoundingBox box) {
-        int minX = (int) Math.floor(box.getMinX()) >> 4, maxX = (int) Math.floor(box.getMaxX()) >> 4;
-        int minZ = (int) Math.floor(box.getMinZ()) >> 4, maxZ = (int) Math.floor(box.getMaxZ()) >> 4;
-        java.util.List<Chunk> out = new java.util.ArrayList<>((maxX - minX + 1) * (maxZ - minZ + 1));
-        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) out.add(getChunkAt(x, z));
-        return out;
-    }
+
 
     /** Paper: 그 청크를 내린다(저장). */
     default boolean unloadChunk(Chunk chunk) { return unloadChunk(chunk.getX(), chunk.getZ()); }
@@ -330,20 +381,16 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     boolean isPiglinSafe();
     boolean hasRaids();
 
-    /** Gets all generated structures that intersect the chunk (Paper World#getStructures). */
-    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z);
 
-    @org.jetbrains.annotations.NotNull java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z,
-            @org.jetbrains.annotations.NotNull org.bukkit.generator.structure.Structure structure);
 
-    /** Checks if there is a structure piece of the given structure at the position (Paper World#hasStructureAt). */
-    boolean hasStructureAt(io.papermc.paper.math.@org.jetbrains.annotations.NotNull Position position, @org.jetbrains.annotations.NotNull org.bukkit.generator.structure.Structure structure);
+
+
+
 
     /** Finds the nearest raid close to the given location (Paper locateNearestRaid). */
     @org.jetbrains.annotations.Nullable Raid locateNearestRaid(@org.jetbrains.annotations.NotNull Location location, int radius);
 
-    /** Get a raid with the specific id from {@link Raid#getId} from this world. */
-    @org.jetbrains.annotations.Nullable Raid getRaid(int id);
+
 
     /** Paper: 이 월드의 드래곤 전투(엔드가 아니거나 없으면 null). */
     @org.jetbrains.annotations.Nullable org.bukkit.boss.DragonBattle getEnderDragonBattle();
@@ -483,18 +530,17 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     default void setPVP(boolean pvp) { throw new UnsupportedOperationException("setPVP"); }
 
-    /** Paper CraftWorld 허공 피해 — 켬·피해량·최소 높이 오프셋(월드별). */
-    default boolean isVoidDamageEnabled() { throw new UnsupportedOperationException("isVoidDamageEnabled"); }
 
-    default void setVoidDamageEnabled(boolean enabled) { throw new UnsupportedOperationException("setVoidDamageEnabled"); }
 
-    default float getVoidDamageAmount() { throw new UnsupportedOperationException("getVoidDamageAmount"); }
 
-    default void setVoidDamageAmount(float amount) { throw new UnsupportedOperationException("setVoidDamageAmount"); }
 
-    default double getVoidDamageMinBuildHeightOffset() { throw new UnsupportedOperationException("getVoidDamageMinBuildHeightOffset"); }
 
-    default void setVoidDamageMinBuildHeightOffset(double minBuildHeightOffset) { throw new UnsupportedOperationException("setVoidDamageMinBuildHeightOffset"); }
+
+
+
+
+
+
 
     /** Paper CraftWorld#getAllowAnimals / getAllowMonsters — 청크 소스의 자연 스폰 허용 칸. */
     default boolean getAllowAnimals() { throw new UnsupportedOperationException("getAllowAnimals"); }
@@ -624,13 +670,32 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 그 자리에 떨어진 아이템을 만든다(줍기 지연 10틱). 그 자리를 가진 region 스레드에서만. */
     default org.bukkit.entity.Item dropItem(Location location, org.bukkit.inventory.ItemStack item) { return dropItem(location, item, null); }
 
-    /** function 은 월드에 넣기 전에 부른다. */
-    org.bukkit.entity.Item dropItem(Location location, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<? super org.bukkit.entity.Item> function);
+    /**
+     * Drops an item at the specified {@link Location}
+     * Note that functions will run before the entity is spawned
+     *
+     * @param location Location to drop the item
+     * @param item ItemStack to drop
+     * @param function the function to be run before the entity is spawned.
+     * @return ItemDrop entity created as a result of this method
+     */
+    @NotNull
+    public Item dropItem(@NotNull Location location, @NotNull ItemStack item, @Nullable Consumer<Item> function);
 
     /** 각 축 0.25~0.75 를 무작위로 더한 자리에 떨군다. */
     default org.bukkit.entity.Item dropItemNaturally(Location location, org.bukkit.inventory.ItemStack item) { return dropItemNaturally(location, item, null); }
 
-    org.bukkit.entity.Item dropItemNaturally(Location location, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<? super org.bukkit.entity.Item> function);
+    /**
+     * Drops an item at the specified {@link Location} with a random offset
+     * Note that functions will run before the entity is spawned
+     *
+     * @param location Location to drop the item
+     * @param item ItemStack to drop
+     * @param function the function to be run before the entity is spawned.
+     * @return ItemDrop entity created as a result of this method
+     */
+    @NotNull
+    public Item dropItemNaturally(@NotNull Location location, @NotNull ItemStack item, @Nullable Consumer<Item> function);
 
     /** 이 월드에 켜진 기능 플래그(Paper). */
     java.util.Set<FeatureFlag> getFeatureFlags();
@@ -682,7 +747,7 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     boolean createExplosion(Location loc, float power, boolean setFire, boolean breakBlocks, Entity source);
 
-    boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks, boolean excludeSourceFromDamage);
+
 
     /** Paper: 원인 위치에서, 불 켬·블록 부숨·원인은 피해에서 뺌(setFire 기본 true). */
     default boolean createExplosion(Entity source, float power) { return createExplosion(source, source.getLocation(), power, true, true); }
@@ -695,7 +760,19 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     default boolean createExplosion(Entity source, Location loc, float power, boolean setFire) { return createExplosion(source, loc, power, setFire, true); }
 
-    default boolean createExplosion(Entity source, Location loc, float power, boolean setFire, boolean breakBlocks) { return createExplosion(source, loc, power, setFire, breakBlocks, true); }
+    // Paper start
+    /**
+     * Creates explosion at given location with given power and optionally
+     * setting blocks on fire, with the specified entity as the source.
+     *
+     * @param source The source entity of the explosion
+     * @param loc Location to blow up
+     * @param power The power of explosion, where 4F is TNT
+     * @param setFire Whether or not to set blocks on fire
+     * @param breakBlocks Whether or not to have blocks be destroyed
+     * @return false if explosion was canceled, otherwise true
+     */
+    public boolean createExplosion(@Nullable Entity source, @NotNull Location loc, float power, boolean setFire, boolean breakBlocks);
 
     /** 하드코어 월드인가(Paper CraftWorld#isHardcore). */
     boolean isHardcore();
@@ -780,11 +857,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         playSound(location, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
 
-    /** 그 지점에서 소리를 낸다: 이 월드 접속자 중 크기에 따른 거리(16칸, 크기가 1 을 넘으면 16×크기) 안의 사람에게. 인자 중 null 이 있으면 아무 일도 없다. */
-    void playSound(Location location, Sound sound, SoundCategory category, float volume, float pitch, long seed);
 
-    /** 이름(리소스 id, 리소스 팩 소리도 된다)으로. 이름이 리소스 id 가 아니면 IllegalArgumentException. */
-    void playSound(Location location, String sound, SoundCategory category, float volume, float pitch, long seed);
+
+
 
     default void playSound(Entity entity, Sound sound, float volume, float pitch) { playSound(entity, sound, SoundCategory.MASTER, volume, pitch); }
 
@@ -798,10 +873,9 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         playSound(entity, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
 
-    /** 엔티티에 붙어 따라가는 소리: 그 엔티티를 보는 사람과(플레이어면) 그 자신에게. 다른 월드의 엔티티거나 인자가 null 이면 아무 일도 없다. */
-    void playSound(Entity entity, Sound sound, SoundCategory category, float volume, float pitch, long seed);
 
-    void playSound(Entity entity, String sound, SoundCategory category, float volume, float pitch, long seed);
+
+
 
     // ---- 입자(H4 묶음 C). 퍼짐을 적지 않으면 0, extra(보통 속도)를 적지 않으면 1. force 를 적지 않으면 false(32칸) — 받는 사람을 고르는 Paper 판만 true.
 
@@ -947,15 +1021,7 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         }
     }
 
-    /**
-     * Checks if this position is loaded.
-     *
-     * @param position position to check
-     * @return true if loaded
-     */
-    default boolean isPositionLoaded(io.papermc.paper.math.@NotNull Position position) {
-        return this.isChunkLoaded(position.blockX() >> 4, position.blockZ() >> 4);
-    }
+
 
     // Paper start
     /**
@@ -1014,25 +1080,163 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     @Nullable
     org.bukkit.util.StructureSearchResult locateNearestStructure(@NotNull Location origin, @NotNull org.bukkit.generator.structure.Structure structure, int radius, boolean findUnexplored);
 
-    /** Paper: 가장 가까운 바이옴(간격 8). */
-    @Deprecated
+    // Paper start
+    /**
+     * Locates the nearest biome based on an origin, biome type, and radius to search.
+     * Step defaults to {@code 8}.
+     *
+     * @param origin Origin location
+     * @param biome Biome to find
+     * @param radius radius to search
+     * @return Location of biome or null if not found in specified radius
+     */
     @Nullable
-    default Location locateNearestBiome(@NotNull Location origin, @NotNull org.bukkit.block.Biome biome, int radius) {
-        return java.util.Optional.ofNullable(this.locateNearestBiome(origin, radius, 8, 8, biome)).map(org.bukkit.util.BiomeSearchResult::getLocation).orElse(null);
+    Location locateNearestBiome(@NotNull Location origin, @NotNull Biome biome, int radius);
+
+    /**
+     * Locates the nearest biome based on an origin, biome type, and radius to search
+     * and step
+     *
+     * @param origin Origin location
+     * @param biome Biome to find
+     * @param radius radius to search
+     * @param step Search step 1 would mean checking every block, 8 would be every 8th block
+     * @return Location of biome or null if not found in specified radius
+     */
+    @Nullable
+    Location locateNearestBiome(@NotNull Location origin, @NotNull Biome biome, int radius, int step);
+
+
+
+
+
+    // Paper start - Add heightmap API
+    /**
+     * Returns the highest block's y-coordinate at the specified block coordinates that match the specified heightmap's conditions.
+     * <p>
+     * <b>implNote:</b> Implementations are recommended to use an iterative search as a fallback before resorting to
+     * throwing an {@code UnsupportedOperationException}.
+     * </p>
+     *
+     * @param x The block's x-coordinate.
+     * @param z The block's z-coordinate.
+     * @param heightmap The specified heightmap to use. See {@link com.destroystokyo.paper.HeightmapType}
+     * @return The highest block's y-coordinate at (x, z) that matches the specified heightmap's conditions.
+     * @throws UnsupportedOperationException If the heightmap type is not supported.
+     * @deprecated Upstream has added support for this, use {@link World#getHighestBlockYAt(int, int, HeightMap)}
+     *
+     * @see com.destroystokyo.paper.HeightmapType
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    public int getHighestBlockYAt(int x, int z, @NotNull com.destroystokyo.paper.HeightmapType heightmap) throws UnsupportedOperationException;
+
+    /**
+     * Returns the highest block's y-coordinate at the specified block coordinates that match the specified heightmap's conditions.
+     * Note that the y-coordinate of the specified location is ignored.
+     * <p>
+     * <b>implNote:</b> Implementations are recommended to use an iterative search as a fallback before resorting to
+     * throwing an {@code UnsupportedOperationException}.
+     * </p>
+     *
+     * @param location The specified block coordinates.
+     * @param heightmap The specified heightmap to use. See {@link com.destroystokyo.paper.HeightmapType}
+     * @return The highest block's y-coordinate at {@code location} that matches the specified heightmap's conditions.
+     * @throws UnsupportedOperationException If the heightmap type is not supported.
+     * @deprecated Upstream has added support for this, use {@link World#getHighestBlockYAt(Location, HeightMap)}
+     * @see com.destroystokyo.paper.HeightmapType
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    default int getHighestBlockYAt(@NotNull Location location, @NotNull com.destroystokyo.paper.HeightmapType heightmap) throws UnsupportedOperationException {
+        return this.getHighestBlockYAt(location.getBlockX(), location.getBlockZ(), heightmap);
     }
 
-    /** Paper: 가장 가까운 바이옴(간격 step). */
-    @Deprecated
-    @Nullable
-    default Location locateNearestBiome(@NotNull Location origin, @NotNull org.bukkit.block.Biome biome, int radius, int step) {
-        return java.util.Optional.ofNullable(this.locateNearestBiome(origin, radius, step, step, biome)).map(org.bukkit.util.BiomeSearchResult::getLocation).orElse(null);
+    /**
+     * Returns the highest {@link Block} at the specified block coordinates that match the specified heightmap's conditions.
+     * <p>
+     * <b>implNote:</b> Implementations are recommended to use an iterative search as a fallback before resorting to
+     * throwing an {@code UnsupportedOperationException}.
+     * </p>
+     * @param x The block's x-coordinate.
+     * @param z The block's z-coordinate.
+     * @param heightmap The specified heightmap to use. See {@link com.destroystokyo.paper.HeightmapType}
+     * @return The highest {@link Block} at (x, z) that matches the specified heightmap's conditions.
+     * @throws UnsupportedOperationException If the heightmap type is not supported.
+     * @deprecated Upstream has added support for this, use {@link World#getHighestBlockAt(int, int, HeightMap)}
+     * @see com.destroystokyo.paper.HeightmapType
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    @NotNull
+    default Block getHighestBlockAt(int x, int z, @NotNull com.destroystokyo.paper.HeightmapType heightmap) throws UnsupportedOperationException {
+        return this.getBlockAt(x, this.getHighestBlockYAt(x, z, heightmap), z);
     }
 
-    /** Paper: 가장 가까운 바이옴(가로 32, 세로 64 간격). */
-    @Nullable
-    org.bukkit.util.BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, @NotNull org.bukkit.block.Biome... biomes);
+    /**
+     * Returns the highest {@link Block} at the specified block coordinates that match the specified heightmap's conditions.
+     * Note that the y-coordinate of the specified location is ignored.
+     * <p>
+     * <b>implNote:</b> Implementations are recommended to use an iterative search as a fallback before resorting to
+     * throwing an {@code UnsupportedOperationException}.
+     * </p>
+     * @param location The specified block coordinates.
+     * @param heightmap The specified heightmap to use. See {@link com.destroystokyo.paper.HeightmapType}
+     * @return The highest {@link Block} at {@code location} that matches the specified heightmap's conditions.
+     * @throws UnsupportedOperationException If the heightmap type is not supported.
+     * @deprecated Upstream has added support for this, use {@link World#getHighestBlockAt(Location, HeightMap)}
+     * @see com.destroystokyo.paper.HeightmapType
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    @NotNull
+    default Block getHighestBlockAt(@NotNull Location location, @NotNull com.destroystokyo.paper.HeightmapType heightmap) throws UnsupportedOperationException {
+        return this.getHighestBlockAt(location.getBlockX(), location.getBlockZ(), heightmap);
+    }
 
-    /** Paper: 가장 가까운 바이옴. */
-    @Nullable
-    org.bukkit.util.BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, int horizontalInterval, int verticalInterval, @NotNull org.bukkit.block.Biome... biomes);
+    /**
+     * Checks if the world:
+     * <ul>
+     *     <li>evaporates water</li>
+     *     <li>dries sponges</li>
+     *     <li>has lava spread faster and further</li>
+     * </ul>
+     *
+     * @return true if ultrawarm, false if not
+     * @deprecated use {@link #isUltraWarm()}
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    boolean isUltrawarm();
+
+    /**
+     * Checks if the world has skylight access
+     *
+     * @return whether there is skylight
+     * @deprecated use {@link #hasSkyLight()}
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    boolean hasSkylight();
+
+    /**
+     * Checks if the world has a bedrock ceiling
+     *
+     * @return whether the world has a bedrock ceiling
+     * @deprecated use {@link #hasCeiling()}
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    boolean hasBedrockCeiling();
+
+    /**
+     * Checks if beds work
+     *
+     * @return whether beds work
+     * @deprecated use {@link #isBedWorks()}
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    boolean doesBedWork();
+
+    /**
+     * Checks if respawn anchors work
+     *
+     * @return whether respawn anchors work
+     * @deprecated use {@link #isRespawnAnchorWorks()}
+     */
+    @Deprecated(forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    boolean doesRespawnAnchorWork();
 }

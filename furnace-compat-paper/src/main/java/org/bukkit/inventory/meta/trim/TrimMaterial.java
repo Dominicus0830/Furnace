@@ -1,5 +1,7 @@
 package org.bukkit.inventory.meta.trim;
 
+import org.bukkit.Material;
+
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -19,10 +21,7 @@ public interface TrimMaterial extends Keyed, Translatable {
     TrimMaterial LAPIS = getTrimMaterial("lapis");
     TrimMaterial AMETHYST = getTrimMaterial("amethyst");
 
-    private static TrimMaterial getTrimMaterial(String key) {
-        return Registry.TRIM_MATERIAL.getOrThrow(NamespacedKey.minecraft(key));
-    }
 
-    @Override
-    NamespacedKey getKey();
+
+
 }

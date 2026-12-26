@@ -13,9 +13,7 @@ public interface PinkPetals extends Directional {
         ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("flower_amount", value);
     }
 
-    default int getMinimumFlowerAmount() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("flower_amount");
-    }
+
 
     default int getMaximumFlowerAmount() {
         return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("flower_amount");

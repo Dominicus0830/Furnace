@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.executor;
 
+import org.bukkit.Bukkit;
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.util.SneakyThrow;
 import com.google.common.base.Preconditions;
 import java.lang.invoke.MethodHandle;
@@ -33,11 +36,11 @@ public class StaticMethodHandleEventExecutor implements EventExecutor {
     }
 
     @Override
-    public void execute(final Listener listener, final Event event) throws EventException {
-        if (!this.eventClass.isInstance(event)) return;
+    public void execute(@NotNull Listener listener, @NotNull Event event) throws EventException {
+        if (!eventClass.isInstance(event)) return;
         try {
-            this.handle.invoke(event);
-        } catch (final Throwable throwable) {
+            handle.invoke(event);
+        } catch (Throwable throwable) {
             SneakyThrow.sneaky(throwable);
         }
     }

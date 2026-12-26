@@ -6,11 +6,7 @@ import org.bukkit.block.data.Waterlogged;
 
 public interface DecoratedPot extends Directional, Waterlogged {
 
-    default boolean isCracked() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("cracked");
-    }
 
-    default void setCracked(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("cracked", value);
-    }
+
+
 }

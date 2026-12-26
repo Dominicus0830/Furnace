@@ -1,5 +1,15 @@
 package org.bukkit.inventory.meta;
 
+import com.google.common.collect.Multimap;
+import java.util.Collection;
+import net.kyori.adventure.text.Component;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.meta.tags.CustomItemTagContainer;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,12 +32,11 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void setDisplayName(String name);
 
-    /** 기본 아이템 이름(minecraft:item_name). */
-    boolean hasItemName();
 
-    String getItemName();
 
-    void setItemName(String name);
+
+
+
 
     boolean hasLore();
 
@@ -41,9 +50,9 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void displayName(net.kyori.adventure.text.Component displayName);
 
-    net.kyori.adventure.text.Component itemName();
 
-    void itemName(net.kyori.adventure.text.Component name);
+
+
 
     List<net.kyori.adventure.text.Component> lore();
 
@@ -95,20 +104,19 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void setUnbreakable(boolean unbreakable);
 
-    boolean isFireResistant();
 
-    void setFireResistant(boolean fireResistant);
 
-    boolean isHideTooltip();
 
-    void setHideTooltip(boolean hideTooltip);
 
-    boolean hasEnchantmentGlintOverride();
 
-    /** 없으면 IllegalStateException(Bukkit 과 같다) — hasEnchantmentGlintOverride 로 먼저 본다. */
-    Boolean getEnchantmentGlintOverride();
 
-    void setEnchantmentGlintOverride(Boolean override);
+
+
+
+
+
+
+
 
     // ---- 1.21.1 Paper 의 나머지 멤버
 
@@ -121,33 +129,33 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
     @Deprecated
     void setLocalizedName(String name);
 
-    void removeEnchantments();
+
 
     boolean hasConflictingEnchant(Enchantment ench);
 
-    boolean hasMaxStackSize();
 
-    int getMaxStackSize();
 
-    void setMaxStackSize(Integer max);
 
-    boolean hasRarity();
 
-    org.bukkit.inventory.ItemRarity getRarity();
 
-    void setRarity(org.bukkit.inventory.ItemRarity rarity);
 
-    boolean hasFood();
 
-    org.bukkit.inventory.meta.components.FoodComponent getFood();
 
-    void setFood(org.bukkit.inventory.meta.components.FoodComponent food);
 
-    boolean hasTool();
 
-    org.bukkit.inventory.meta.components.ToolComponent getTool();
 
-    void setTool(org.bukkit.inventory.meta.components.ToolComponent tool);
+
+
+
+
+
+
+
+
+
+
+
+
 
     boolean hasAttributeModifiers();
 
@@ -167,8 +175,7 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     boolean removeAttributeModifier(org.bukkit.attribute.Attribute attribute, org.bukkit.attribute.AttributeModifier modifier);
 
-    /** 컴포넌트 문자열 {@code [키=값,…]}. */
-    String getAsComponentString();
+
 
     @Deprecated
     String getAsString();

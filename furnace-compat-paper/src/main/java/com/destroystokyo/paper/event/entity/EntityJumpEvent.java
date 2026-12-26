@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -13,36 +15,41 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class EntityJumpEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private boolean cancelled;
+
+
 
     @ApiStatus.Internal
     public EntityJumpEvent(final LivingEntity entity) {
         super(entity);
     }
 
+    @NotNull
     @Override
     public LivingEntity getEntity() {
-        return (LivingEntity) super.getEntity();
+        return (LivingEntity) entity;
     }
 
-    @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return canceled;
     }
 
-    @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        canceled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean canceled;
 }

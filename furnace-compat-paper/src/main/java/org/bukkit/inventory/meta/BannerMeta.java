@@ -1,5 +1,9 @@
 package org.bukkit.inventory.meta;
 
+import org.bukkit.DyeColor;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import org.bukkit.block.banner.Pattern;
 
@@ -28,4 +32,23 @@ public interface BannerMeta extends ItemMeta {
 
     @Override
     BannerMeta clone();
+
+    /**
+     * Returns the base color for this banner
+     *
+     * @return the base color
+     * @deprecated banner color is now stored as the data value, not meta.
+     */
+    @Deprecated
+    @Nullable
+    DyeColor getBaseColor();
+
+    /**
+     * Sets the base color for this banner
+     *
+     * @param color the base color
+     * @deprecated banner color is now stored as the data value, not meta.
+     */
+    @Deprecated
+    void setBaseColor(@Nullable DyeColor color);
 }

@@ -1,5 +1,51 @@
 package org.bukkit;
 
+import com.google.common.collect.ImmutableList;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.Serializable;
+import java.net.InetAddress;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import org.bukkit.Warning.WarningState;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarFlag;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
+import org.bukkit.boss.KeyedBossBar;
+import org.bukkit.command.CommandException;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.SpawnCategory;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.server.ServerListPingEvent;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.help.HelpMap;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFactory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.loot.LootTable;
+import org.bukkit.map.MapView;
+import org.bukkit.packs.DataPackManager;
+import org.bukkit.permissions.Permissible;
+import org.bukkit.plugin.messaging.Messenger;
+import org.bukkit.profile.PlayerProfile;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.ScoreboardManager;
+import org.bukkit.structure.StructureManager;
+import org.bukkit.util.CachedServerIcon;
+import org.jetbrains.annotations.Contract;
+import io.papermc.paper.util.JarManifests;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
@@ -273,7 +319,7 @@ public final class Bukkit {
 
     public static org.bukkit.structure.StructureManager getStructureManager() { return s().getStructureManager(); }
 
-    public static org.bukkit.packs.ResourcePack getServerResourcePack() { return s().getServerResourcePack(); }
+
 
     public static org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback) { return s().createCommandSender(feedback); }
 
@@ -289,7 +335,7 @@ public final class Bukkit {
 
     public static org.bukkit.loot.LootTable getLootTable(NamespacedKey key) { return s().getLootTable(key); }
 
-    public static org.bukkit.entity.EntityFactory getEntityFactory() { return s().getEntityFactory(); }
+
 
     public static java.util.List<org.bukkit.entity.Entity> selectEntities(org.bukkit.command.CommandSender sender, String selector) throws IllegalArgumentException {
         return s().selectEntities(sender, selector);
@@ -335,11 +381,11 @@ public final class Bukkit {
 
     public static void setDefaultGameMode(GameMode mode) { s().setDefaultGameMode(mode); }
 
-    public static boolean isLoggingIPs() { return s().isLoggingIPs(); }
+
 
     public static boolean isEnforcingSecureProfiles() { return s().isEnforcingSecureProfiles(); }
 
-    public static boolean isAcceptingTransfers() { return s().isAcceptingTransfers(); }
+
 
     public static boolean getHideOnlinePlayers() { return s().getHideOnlinePlayers(); }
 
@@ -369,7 +415,7 @@ public final class Bukkit {
 
     public static long[] getTickTimes() { return s().getTickTimes(); }
 
-    public static ServerTickManager getServerTickManager() { return s().getServerTickManager(); }
+
 
     public static net.kyori.adventure.text.Component motd() { return s().motd(); }
 
@@ -403,7 +449,7 @@ public final class Bukkit {
 
     public static World getWorld(NamespacedKey worldKey) { return s().getWorld(worldKey); }
 
-    public static World getWorld(net.kyori.adventure.key.Key worldKey) { return s().getWorld(worldKey); }
+
 
     public static boolean isOwnedByCurrentRegion(Location location) { return s().isOwnedByCurrentRegion(location); }
 
@@ -426,7 +472,7 @@ public final class Bukkit {
     public static Server.Spigot spigot() { return s().spigot(); }
 
     
-    public static ServerLinks getServerLinks() { return s().getServerLinks(); }
+
 
     @Nullable
     public static org.bukkit.advancement.Advancement getAdvancement(@NotNull NamespacedKey key) { return s().getAdvancement(key); }
@@ -473,11 +519,11 @@ public final class Bukkit {
 
     public static org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) { return s().craftItem(craftingMatrix, world, player); }
 
-    public static org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) { return s().craftItem(craftingMatrix, world); }
 
-    public static org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) { return s().craftItemResult(craftingMatrix, world, player); }
 
-    public static org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) { return s().craftItemResult(craftingMatrix, world); }
+
+
+
 
     public static java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() { return s().recipeIterator(); }
 
@@ -488,4 +534,21 @@ public final class Bukkit {
     public static boolean removeRecipe(NamespacedKey key) { return s().removeRecipe(key); }
 
     public static boolean removeRecipe(NamespacedKey key, boolean resendRecipes) { return s().removeRecipe(key, resendRecipes); }
+
+    // Paper start
+    /**
+     * Create a ChunkData for use in a generator, that is populated by the vanilla generator for that world
+     *
+     * @param world the world to create the ChunkData for
+     * @param x the x coordinate of the chunk
+     * @param z the z coordinate of the chunk
+     * @return a new ChunkData for the world
+     * @deprecated The new multi-stage worldgen API allows a similar effect by overriding all of the "shouldGenerate..." methods to
+     * return true, and then modifying the chunkdata in a later stage such as surface or bedrock generation.
+     */
+    @NotNull
+    @Deprecated(forRemoval = true)
+    public static ChunkGenerator.ChunkData createVanillaChunkData(@NotNull World world, int x, int z) {
+        return server.createVanillaChunkData(world, x, z);
+    }
 }

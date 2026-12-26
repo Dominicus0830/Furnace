@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
@@ -16,12 +18,12 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class EntityMoveEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private Location from;
     private Location to;
 
-    private boolean cancelled;
+
 
     @ApiStatus.Internal
     public EntityMoveEvent(final LivingEntity entity, final Location from, final Location to) {
@@ -31,8 +33,9 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
     }
 
     @Override
+    @NotNull
     public LivingEntity getEntity() {
-        return (LivingEntity) super.getEntity();
+        return (LivingEntity) entity;
     }
 
     /**
@@ -40,8 +43,9 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      *
      * @return Location the entity moved from
      */
+    @NotNull
     public Location getFrom() {
-        return this.from;
+        return from;
     }
 
     /**
@@ -49,8 +53,8 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      *
      * @param from New location to mark as the entity's previous location
      */
-    public void setFrom(final Location from) {
-        this.validateLocation(from);
+    public void setFrom(@NotNull Location from) {
+        validateLocation(from);
         this.from = from;
     }
 
@@ -59,8 +63,9 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      *
      * @return Location the entity moved to
      */
+    @NotNull
     public Location getTo() {
-        return this.to;
+        return to;
     }
 
     /**
@@ -68,8 +73,8 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      *
      * @param to New Location this entity will move to
      */
-    public void setTo(final Location to) {
-        this.validateLocation(to);
+    public void setTo(@NotNull Location to) {
+        validateLocation(to);
         this.to = to;
     }
 
@@ -79,7 +84,7 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      * @return whether the entity has changed position or not
      */
     public boolean hasChangedPosition() {
-        return this.hasExplicitlyChangedPosition() || !this.from.getWorld().equals(this.to.getWorld());
+        return hasExplicitlyChangedPosition() || !from.getWorld().equals(to.getWorld());
     }
 
     /**
@@ -88,7 +93,7 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      * @return whether the entity has changed position or not
      */
     public boolean hasExplicitlyChangedPosition() {
-        return this.from.getX() != this.to.getX() || this.from.getY() != this.to.getY() || this.from.getZ() != this.to.getZ();
+        return from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ();
     }
 
     /**
@@ -97,7 +102,7 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      * @return whether the entity has moved to a new block or not
      */
     public boolean hasChangedBlock() {
-        return this.hasExplicitlyChangedBlock() || !this.from.getWorld().equals(this.to.getWorld());
+        return hasExplicitlyChangedBlock() || !from.getWorld().equals(to.getWorld());
     }
 
     /**
@@ -106,7 +111,7 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      * @return whether the entity has moved to a new block or not
      */
     public boolean hasExplicitlyChangedBlock() {
-        return this.from.getBlockX() != this.to.getBlockX() || this.from.getBlockY() != this.to.getBlockY() || this.from.getBlockZ() != this.to.getBlockZ();
+        return from.getBlockX() != to.getBlockX() || from.getBlockY() != to.getBlockY() || from.getBlockZ() != to.getBlockZ();
     }
 
     /**
@@ -115,7 +120,7 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
      * @return whether the entity has changed orientation or not
      */
     public boolean hasChangedOrientation() {
-        return this.from.getPitch() != this.to.getPitch() || this.from.getYaw() != this.to.getYaw();
+        return from.getPitch() != to.getPitch() || from.getYaw() != to.getYaw();
     }
 
     private void validateLocation(final Location loc) {
@@ -123,22 +128,26 @@ public class EntityMoveEvent extends EntityEvent implements Cancellable {
         Preconditions.checkArgument(loc.getWorld() != null, "Cannot use null location with null world!");
     }
 
-    @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return canceled;
+    }
+
+    public void setCancelled(boolean cancel) {
+        canceled = cancel;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
-    }
-
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean canceled;
 }

@@ -1,5 +1,35 @@
 package org.bukkit.entity;
 
+import java.net.InetAddress;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Date;
+import java.util.Map;
+import org.bukkit.BanEntry;
+import org.bukkit.DyeColor;
+import org.bukkit.Instrument;
+import org.bukkit.Material;
+import org.bukkit.Note;
+import org.bukkit.Server;
+import org.bukkit.WeatherType;
+import org.bukkit.WorldBorder;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.advancement.AdvancementProgress;
+import org.bukkit.ban.IpBanList;
+import org.bukkit.ban.ProfileBanList;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Sign;
+import org.bukkit.block.TileState;
+import org.bukkit.block.sign.Side;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.player.PlayerExpCooldownChangeEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.map.MapView;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+
 import java.time.Duration;
 import java.util.UUID;
 import org.bukkit.Effect;
@@ -32,10 +62,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     @Deprecated
     void setBedSpawnLocation(org.bukkit.Location location, boolean force);
 
-    void setRespawnLocation(org.bukkit.Location location);
 
-    /** 리스폰 지점을 바꾼다(PlayerSpawnChangeEvent·PlayerSetSpawnEvent 까닭 PLUGIN). null 이면 지운다. force 면 침대·정박기가 없어도 그 칸에서 되살아난다. */
-    void setRespawnLocation(org.bukkit.Location location, boolean force);
+
+
 
     /** Paper: 이 플레이어 UUID 의 Adventure 신원. */
     @Override
@@ -66,7 +95,7 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
         setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
     }
 
-    void setResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force);
+
 
     void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force);
 
@@ -88,17 +117,23 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus();
 
-    /** Paper: 늘 null(옛 API). */
+    /**
+     * @return the most recent resource pack hash received from the player,
+     *         or null if no hash has ever been received from this player.
+     *
+     * @deprecated This is no longer sent from the client and will always be null
+     */
+    @Nullable
     @Deprecated
-    default String getResourcePackHash() { return null; }
+    String getResourcePackHash();
 
     default boolean hasResourcePack() { return getResourcePackStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED; }
 
-    void addResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force);
 
-    void removeResourcePack(java.util.UUID id);
 
-    void removeResourcePacks();
+
+
+
 
 
     /** 이 플레이어의 프로필(Paper 형). 접속 때 받은 속성(스킨)을 복사해 담은 값 복사본이다 — 고쳐도 접속한 플레이어의 프로필은 바뀌지 않는다. */
@@ -146,13 +181,18 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** 엔티티 연출(EntityEffect)을 이 플레이어에게만 보낸다. 그 엔티티에 맞지 않는 연출이면 아무 일도 없다. */
     void sendEntityEffect(@org.jetbrains.annotations.NotNull org.bukkit.EntityEffect effect, @org.jetbrains.annotations.NotNull Entity target);
 
-    /** @deprecated {@link #fireworkBoost} 를 쓴다. 겉날개로 날고 있지 않으면 IllegalStateException. */
-    @Deprecated
-    @org.jetbrains.annotations.Nullable
-    default Firework boostElytra(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack firework) {
-        com.google.common.base.Preconditions.checkState(this.isGliding(), "Player must be gliding");
-        return this.fireworkBoost(firework);
-    }
+    /**
+     * Boost a Player that's {@link #isGliding()} using a {@link Firework}.
+     * If the creation of the entity is cancelled, no boosting is done.
+     * This method does not fire {@link com.destroystokyo.paper.event.player.PlayerElytraBoostEvent}.
+     *
+     * @param firework The {@link Material#FIREWORK_ROCKET} to boost the player with
+     * @return The {@link Firework} boosting the Player or null if the spawning of the entity was cancelled
+     * @throws IllegalArgumentException if {@link #isGliding()} is false
+     * or if the {@code firework} isn't a {@link Material#FIREWORK_ROCKET}
+     */
+    @Nullable
+    Firework boostElytra(@NotNull ItemStack firework);
 
     /** 자기 몸이 맞는 모습(yaw 방향으로 기울어짐)을 이 플레이어에게만 보낸다. */
     void sendHurtAnimation(float yaw);
@@ -169,9 +209,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, java.util.Map<org.bukkit.inventory.EquipmentSlot, org.bukkit.inventory.ItemStack> items);
 
-    void sendPotionEffectChange(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffect effect);
 
-    void sendPotionEffectChangeRemove(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffectType type);
+
+
 
     /** 서버 권한은 그대로 두고 클라이언트가 아는 권한 수준(0~4)만 바꾼다. */
     void sendOpLevel(byte level);
@@ -199,8 +239,7 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     @Deprecated
     void removeAdditionalChatCompletions(java.util.Collection<String> completions);
 
-    /** 다른 서버에서 전송(transfer)으로 들어왔는가. */
-    boolean isTransferred();
+
 
     /** Paper: 이 플레이어가 손으로 부순 것처럼 그 블록을 부순다(이벤트·드롭·도구 닳기). 같은 월드의 블록만. */
     boolean breakBlock(org.bukkit.block.Block block);
@@ -216,28 +255,24 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void giveExp(int amount, boolean applyMending);
 
-    java.util.Set<Long> getSentChunkKeys();
 
-    java.util.Set<org.bukkit.Chunk> getSentChunks();
 
-    boolean isChunkSent(long chunkKey);
 
-    /** Paper 1.21.1: 그 청크의 키로 {@link #isChunkSent(long)}. */
-    default boolean isChunkSent(org.bukkit.Chunk chunk) { return isChunkSent(chunk.getChunkKey()); }
+
+
+
+
 
     int getExpCooldown();
 
     /** Paper: 쿨다운을 바꾼다(PlayerExpCooldownChangeEvent PLUGIN 이 불려 값을 바꿀 수 있다). */
     void setExpCooldown(int ticks);
 
-    /** Paper: 클라이언트에 저장된 쿠키를 읽는다(구성·플레이 단계). 없으면 null 로 완료. */
-    java.util.concurrent.CompletableFuture<byte[]> retrieveCookie(org.bukkit.NamespacedKey key);
 
-    /** Paper: 클라이언트에 쿠키를 저장한다(구성·플레이 단계만, 값 5120바이트 이하). */
-    void storeCookie(org.bukkit.NamespacedKey key, byte[] value);
 
-    /** 이 클라이언트를 다른 서버로 옮긴다(받는 서버가 전송을 받아야 한다). */
-    void transfer(String host, int port);
+
+
+
 
     // ---- 밴(Paper Player: 프로필·IP 밴 목록에 올리고 kickPlayer 면 내보낸다)
 
@@ -345,7 +380,7 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     org.bukkit.Location getBedSpawnLocation();
 
-    org.bukkit.Location getRespawnLocation();
+
 
     void sendRawMessage(String message);
 
@@ -369,13 +404,11 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void giveExpLevels(int amount);
 
-    /** 총 점수를 바닐라 레벨 공식으로 레벨과 진행도로 나눠 넣는다(Paper). totalExperience 필드는 그대로. */
-    void setExperienceLevelAndProgress(int totalExperience);
 
-    /** 지금 레벨·진행도를 총 점수로(Paper — 레벨 공식 합 + 다음 레벨 필요 점수 × 진행도 반올림). */
-    int calculateTotalExperiencePoints();
 
-    int getExperiencePointsNeededForNextLevel();
+
+
+
 
     /** 걷기 속도(Paper 값 = 능력 값 × 2, 기본 0.2). */
     float getWalkSpeed();
@@ -443,10 +476,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void showElderGuardian(boolean silent);
 
-    /** 마지막 행동 뒤 지난 시간(바닐라 lastActionTime). */
-    java.time.Duration getIdleDuration();
 
-    void resetIdleDuration();
+
+
 
     boolean isAllowingServerListings();
 
@@ -646,14 +678,12 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** Paper getClientOption: 클라이언트가 보낸 설정 값. */
     <T> T getClientOption(com.destroystokyo.paper.ClientOption<T> type);
 
-    /** Paper getHAProxyAddress: PROXY 프로토콜로 접속했으면 프록시(소켓 상대) 주소, 아니면 null. */
-    java.net.InetSocketAddress getHAProxyAddress();
+
 
     /** Paper chat: 이 플레이어가 그 글을 친 것처럼 처리한다('/' 로 시작하면 명령). */
     void chat(String msg);
 
-    /** Paper sendLinks: 그 서버 링크 목록을 이 플레이어에게 보낸다(일시정지 메뉴의 서버 링크). */
-    void sendLinks(org.bukkit.ServerLinks links);
+
 
     /** 기본 시간(나타남 10, 머묾 70, 사라짐 20 틱)으로 제목을 띄운다. */
     @Deprecated
@@ -770,11 +800,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
         playSound(location, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
 
-    /** 그 지점에서 나는 소리(거리는 클라이언트가 크기로 줄인다). 인자 중 null 이 있으면 아무 일도 없다. */
-    void playSound(org.bukkit.Location location, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed);
 
-    /** 이름(리소스 id)으로. 리소스 id 가 아니면 IllegalArgumentException. */
-    void playSound(org.bukkit.Location location, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed);
+
+
 
     default void playSound(Entity entity, org.bukkit.Sound sound, float volume, float pitch) { playSound(entity, sound, org.bukkit.SoundCategory.MASTER, volume, pitch); }
 
@@ -788,10 +816,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
         playSound(entity, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
 
-    /** 그 엔티티에 붙어 따라가는 소리(이 플레이어에게만). */
-    void playSound(Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed);
 
-    void playSound(Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed);
+
+
 
     default void stopSound(org.bukkit.Sound sound) { stopSound(sound, null); }
 
@@ -849,12 +876,9 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
         spawnParticle(particle, x, y, z, count, offsetX, offsetY, offsetZ, extra, data, false);
     }
 
-    default <T> void spawnParticle(org.bukkit.Particle particle, org.bukkit.Location location, int count, double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
-        spawnParticle(particle, location.getX(), location.getY(), location.getZ(), count, offsetX, offsetY, offsetZ, extra, data, force);
-    }
 
-    /** data 형이 {@link org.bukkit.Particle#getDataType()} 과 맞지 않거나 필요한데 null 이면 IllegalArgumentException. */
-    <T> void spawnParticle(org.bukkit.Particle particle, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force);
+
+
 
     /** Paper 1.21.1 Player.Spigot. 기본 몸은 Paper 처럼 UnsupportedOperationException — CraftPlayer 가 채운다. */
     class Spigot extends Entity.Spigot {

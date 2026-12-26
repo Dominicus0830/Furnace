@@ -80,15 +80,15 @@ public interface AbstractArrow extends Projectile {
 
     @NotNull ItemStack getItemStack();
 
-    void setItemStack(@NotNull ItemStack item);
 
-    @NotNull ItemStack getItem();
 
-    void setItem(@NotNull ItemStack item);
 
-    @Nullable ItemStack getWeapon();
 
-    void setWeapon(@NotNull ItemStack item);
+
+
+
+
+
 
     @NotNull org.bukkit.Sound getHitSound();
 
@@ -98,5 +98,19 @@ public interface AbstractArrow extends Projectile {
 
     void setLifetimeTicks(int ticks);
 
-    void setShooter(@Nullable org.bukkit.projectiles.ProjectileSource source, boolean resetPickup);
+
+
+    /**
+     * Sets this arrow to "noclip" status.
+     *
+     * @param noPhysics true to set "noclip"
+     */
+    void setNoPhysics(boolean noPhysics);
+
+    /**
+     * Gets if this arrow has "noclip".
+     *
+     * @return true if noclip is active
+     */
+    boolean hasNoPhysics();
 }

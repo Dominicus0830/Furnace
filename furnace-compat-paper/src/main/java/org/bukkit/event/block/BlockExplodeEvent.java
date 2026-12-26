@@ -1,5 +1,7 @@
 package org.bukkit.event.block;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.List;
 import org.bukkit.ExplosionResult;
 import org.bukkit.block.Block;
@@ -26,24 +28,49 @@ public class BlockExplodeEvent extends BlockEvent implements Cancellable {
     public void setCancelled(boolean cancel) { this.cancelled = cancel; }
     private final List<Block> blocks;
     private float yield;
-    private final BlockState blockState;
-    private final ExplosionResult result;
 
-    public BlockExplodeEvent(Block what, BlockState blockState, List<Block> blocks, float yield, ExplosionResult result) {
-        super(what);
-        this.blockState = blockState;
-        this.blocks = blocks;
-        this.yield = yield;
-        this.result = result;
+
+
+
+
+
+
+    // Paper start
+    /**
+     * Get a capture of the block that directly caused
+     * the explosion, like a bed or respawn anchor. This
+     * block state is not placed so {@link org.bukkit.block.BlockState#isPlaced}
+     * will be false.
+     * <p>
+     * Can be null if no block directly caused the explosion.
+     *
+     * @return the exploded block state or null if not applicable
+     */
+    public @org.jetbrains.annotations.Nullable org.bukkit.block.BlockState getExplodedBlockState() {
+        return this.explodedBlockState;
     }
-
-    public ExplosionResult getExplosionResult() { return result; }
-
-    public BlockState getExplodedBlockState() { return blockState; }
 
     public List<Block> blockList() { return blocks; }
 
     public float getYield() { return yield; }
 
     public void setYield(float yield) { this.yield = yield; }
+
+    private final org.bukkit.block.BlockState explodedBlockState;
+
+    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper
+    public BlockExplodeEvent(@NotNull final Block what, @NotNull final List<Block> blocks, final float yield) {
+        // Paper start
+        this(what, blocks, yield, null);
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public BlockExplodeEvent(@NotNull final Block what, @NotNull final List<Block> blocks, final float yield, @org.jetbrains.annotations.Nullable org.bukkit.block.BlockState explodedBlockState) {
+        // Paper end
+        super(what);
+        this.blocks = blocks;
+        this.yield = yield;
+        this.cancel = false;
+        this.explodedBlockState = explodedBlockState; // Paper
+    }
 }

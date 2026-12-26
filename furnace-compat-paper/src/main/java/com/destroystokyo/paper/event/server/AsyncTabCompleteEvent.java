@@ -1,5 +1,16 @@
 package com.destroystokyo.paper.event.server;
 
+import com.google.common.base.Preconditions;
+import io.papermc.paper.util.TransformingRandomAccessList;
+import net.kyori.adventure.text.Component;
+import net.kyori.examination.Examinable;
+import net.kyori.examination.ExaminableProperty;
+import net.kyori.examination.string.StringExaminer;
+import org.bukkit.command.Command;
+import java.util.stream.Stream;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.Location;
@@ -16,34 +27,34 @@ import org.bukkit.event.HandlerList;
  */
 public class AsyncTabCompleteEvent extends Event implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final CommandSender sender;
     private final String buffer;
     private final boolean isCommand;
-    private final Location location;
+
     private final List<Completion> completions = new ArrayList<>();
     /** Paper TransformingRandomAccessList: 읽기는 후보 문자열, 넣기·바꾸기는 설명 없는 후보. */
     private final List<String> stringCompletions = new org.domi.furnace.compat.paper.TransformingList<>(completions, Completion::suggestion, Completion::completion);
-    private boolean handled;
+    private boolean handled = false;
     private boolean cancelled;
 
-    public AsyncTabCompleteEvent(CommandSender sender, String buffer, boolean isCommand, Location loc) {
+    public AsyncTabCompleteEvent(@NotNull CommandSender sender, @NotNull String buffer, boolean isCommand, @Nullable Location loc) {
         super(true);
         this.sender = sender;
         this.buffer = buffer;
         this.isCommand = isCommand;
-        this.location = loc;
+        this.loc = loc;
     }
 
     @Deprecated
-    public AsyncTabCompleteEvent(CommandSender sender, List<String> completions, String buffer, boolean isCommand, Location loc) {
+    public AsyncTabCompleteEvent(@NotNull CommandSender sender, @NotNull List<String> completions, @NotNull String buffer, boolean isCommand, @Nullable Location loc) {
         super(true);
         this.sender = sender;
         this.completions.addAll(fromStrings(completions));
         this.buffer = buffer;
         this.isCommand = isCommand;
-        this.location = loc;
+        this.loc = loc;
     }
 
     /** 자동완성을 요청한 쪽. */
@@ -96,14 +107,24 @@ public class AsyncTabCompleteEvent extends Event implements Cancellable {
     @Override
     public boolean isCancelled() { return cancelled; }
 
-    /** 취소하면 후보도 없고 표준 과정도 불리지 않는다. */
+    /**
+     * Will provide no completions, and will not fire the synchronous process
+     * @param cancelled true if you wish to cancel this event
+     */
     @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
+    }
 
-    @Override
-    public HandlerList getHandlers() { return HANDLER_LIST; }
+    @NotNull
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return HANDLER_LIST; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 
     /** 자동완성 후보 하나: 넣을 글과 마우스를 올리면 보이는 설명(없으면 null). */
     public interface Completion extends net.kyori.examination.Examinable {
@@ -148,4 +169,11 @@ public class AsyncTabCompleteEvent extends Event implements Cancellable {
 
         @Override public String toString() { return net.kyori.examination.string.StringExaminer.simpleEscaping().examine(this); }
     }
+
+    @Nullable
+    private final Location loc;
+
+    private boolean fireSyncHandler = true;
+
+    private static final HandlerList handlers = new HandlerList();
 }

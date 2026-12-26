@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -29,24 +31,27 @@ public class PlayerBedFailEnterEvent extends PlayerEvent implements Cancellable 
         this.message = message;
     }
 
+    @NotNull
     public FailReason getFailReason() {
-        return this.failReason;
+        return failReason;
     }
 
+    @NotNull
     public Block getBed() {
-        return this.bed;
+        return bed;
     }
 
     public boolean getWillExplode() {
-        return this.willExplode;
+        return willExplode;
     }
 
     public void setWillExplode(final boolean willExplode) {
         this.willExplode = willExplode;
     }
 
-    public @Nullable Component getMessage() {
-        return this.message;
+    @Nullable
+    public Component getMessage() {
+        return message;
     }
 
     public void setMessage(final @Nullable Component message) {
@@ -55,18 +60,19 @@ public class PlayerBedFailEnterEvent extends PlayerEvent implements Cancellable 
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**
-     * {@inheritDoc}
+     * Cancel this event.
      * <p>
-     * <b>NOTE</b>: This does not cancel the player getting in the bed, but any messages/explosions
-     * that may occur because of the interaction.
+     * <b>NOTE: This does not cancel the player getting in the bed, but any messages/explosions
+     * that may occur because of the interaction.</b>
+     * @param cancel true if you wish to cancel this event
      */
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
     @Override
@@ -109,5 +115,7 @@ public class PlayerBedFailEnterEvent extends PlayerEvent implements Cancellable 
          * Entering the bed is prevented due to there being monsters nearby.
          */
         NOT_SAFE
-    }
+    
+        public static final FailReason[] VALUES = values();
+}
 }

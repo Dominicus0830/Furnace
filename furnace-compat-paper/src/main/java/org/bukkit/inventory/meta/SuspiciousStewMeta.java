@@ -1,5 +1,7 @@
 package org.bukkit.inventory.meta;
 
+import org.jetbrains.annotations.NotNull;
+
 import io.papermc.paper.potion.SuspiciousEffectEntry;
 import java.util.List;
 import org.bukkit.potion.PotionEffect;
@@ -15,7 +17,7 @@ public interface SuspiciousStewMeta extends ItemMeta {
     @Deprecated
     boolean addCustomEffect(PotionEffect effect, boolean overwrite);
 
-    boolean addCustomEffect(SuspiciousEffectEntry suspiciousEffectEntry, boolean overwrite);
+
 
     boolean removeCustomEffect(PotionEffectType type);
 

@@ -37,7 +37,7 @@ public abstract class BaseTag<T extends Keyed, C extends BaseTag<T, C>> implemen
     }
 
     public BaseTag(@NotNull Class<T> clazz, @NotNull NamespacedKey key, @NotNull Collection<T> values, @NotNull Predicate<T>... globalPredicates) {
-        this.key = key;
+        this.key = key != null ? key : NamespacedKey.randomKey();
         this.tagged = clazz.isEnum() ? createEnumSet(clazz) : new HashSet<>();
         this.tagged.addAll(values);
         this.globalPredicates = Lists.newArrayList(globalPredicates);

@@ -1,5 +1,10 @@
 package org.bukkit.inventory.meta;
 
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemFactory;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Color;
 
 /**
@@ -15,8 +20,7 @@ public interface LeatherArmorMeta extends ItemMeta {
     /** 염색 색을 정한다. null 이면 염색을 지운다. 알파는 버려진다. */
     void setColor(Color color);
 
-    /** 염색했는가(Paper 확장). */
-    boolean isDyed();
+
 
     @Override
     LeatherArmorMeta clone();

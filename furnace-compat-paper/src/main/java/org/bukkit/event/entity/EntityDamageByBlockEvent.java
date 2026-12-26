@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 public class EntityDamageByBlockEvent extends EntityDamageEvent {
 
     private final Block damager;
-    private final BlockState damagerState;
+
 
     @Deprecated(forRemoval = true)
     public EntityDamageByBlockEvent(@Nullable Block damager, @NotNull Entity damagee, @NotNull DamageCause cause, double damage) {
@@ -26,12 +26,7 @@ public class EntityDamageByBlockEvent extends EntityDamageEvent {
                 damage);
     }
 
-    public EntityDamageByBlockEvent(@Nullable Block damager, @Nullable BlockState damagerState, @NotNull Entity damagee, @NotNull DamageCause cause,
-                                    @NotNull DamageSource damageSource, double damage) {
-        super(damagee, cause, damageSource, damage);
-        this.damager = damager;
-        this.damagerState = damagerState;
-    }
+
 
     @Deprecated(forRemoval = true)
     public EntityDamageByBlockEvent(@Nullable Block damager, @NotNull Entity damagee, @NotNull DamageCause cause, @NotNull Map<DamageModifier, Double> modifiers,
@@ -41,17 +36,41 @@ public class EntityDamageByBlockEvent extends EntityDamageEvent {
                 modifiers, modifierFunctions);
     }
 
-    public EntityDamageByBlockEvent(@Nullable Block damager, @Nullable BlockState damagerState, @NotNull Entity damagee, @NotNull DamageCause cause,
-                                    @NotNull DamageSource damageSource, @NotNull Map<DamageModifier, Double> modifiers,
-                                    @NotNull Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
-        super(damagee, cause, damageSource, modifiers, modifierFunctions);
-        this.damager = damager;
-        this.damagerState = damagerState;
-    }
+
 
     @Nullable
     public Block getDamager() { return damager; }
 
-    @Nullable
-    public BlockState getDamagerBlockState() { return damagerState; }
+    // Paper start
+    /**
+    * Get a capture of the block that directly caused
+    * the damage, like a bed or respawn anchor. This
+    * block state is not placed so {@link org.bukkit.block.BlockState#isPlaced}
+    * will be false.
+    * <p>
+    * Can be null if the block wasn't changed before the event
+    *
+    * @return the damager block state or null if not applicable
+    */
+    public @Nullable org.bukkit.block.BlockState getDamagerBlockState() {
+        return this.damagerBlockState;
+    }
+
+    private final org.bukkit.block.BlockState damagerBlockState;
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage, final @Nullable org.bukkit.block.BlockState damagerBlockState) {
+        // Paper end
+        super(damagee, cause, damage);
+        this.damager = damager;
+        this.damagerBlockState = damagerBlockState; // Paper
+    }
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public EntityDamageByBlockEvent(@Nullable final Block damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions, final @Nullable org.bukkit.block.BlockState damagerBlockState) {
+        // Paper end
+        super(damagee, cause, modifiers, modifierFunctions);
+        this.damager = damager;
+        this.damagerBlockState = damagerBlockState; // Paper
+    }
 }

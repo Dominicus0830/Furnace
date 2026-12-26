@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerUntrackEntityEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Entity entity;
 
@@ -26,19 +28,23 @@ public class PlayerUntrackEntityEvent extends PlayerEvent {
 
     /**
      * Gets the entity that will be untracked
-     *
      * @return the entity untracked
      */
+    @NotNull
     public Entity getEntity() {
-        return this.entity;
+        return entity;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

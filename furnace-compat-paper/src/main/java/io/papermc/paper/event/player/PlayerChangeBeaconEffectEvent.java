@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -21,21 +23,22 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
     private @Nullable PotionEffectType secondary;
     private boolean consumeItem = true;
 
-    private boolean cancelled;
+
 
     @ApiStatus.Internal
-    public PlayerChangeBeaconEffectEvent(final Player player, final @Nullable PotionEffectType primary, final @Nullable PotionEffectType secondary, final Block beacon) {
+    public PlayerChangeBeaconEffectEvent(@NotNull Player player, @Nullable PotionEffectType primary, @Nullable PotionEffectType secondary, @NotNull Block beacon) {
         super(player);
         this.primary = primary;
         this.secondary = secondary;
+        this.isCancelled = false;
         this.beacon = beacon;
     }
 
     /**
      * @return the primary effect
      */
-    public @Nullable PotionEffectType getPrimary() {
-        return this.primary;
+    @Nullable public PotionEffectType getPrimary() {
+        return primary;
     }
 
     /**
@@ -52,8 +55,8 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
     /**
      * @return the secondary effect
      */
-    public @Nullable PotionEffectType getSecondary() {
-        return this.secondary;
+    @Nullable public PotionEffectType getSecondary() {
+        return secondary;
     }
 
     /**
@@ -71,8 +74,9 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
     /**
      * @return the beacon block associated with this event
      */
+    @NotNull
     public Block getBeacon() {
-        return this.beacon;
+        return beacon;
     }
 
     /**
@@ -81,10 +85,10 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
      * Independent of {@link #isCancelled()}. If the event is cancelled
      * the item will <b>NOT</b> be consumed.
      *
-     * @return {@code true} if item will be consumed
+     * @return true if item will be consumed
      */
     public boolean willConsumeItem() {
-        return this.consumeItem;
+        return consumeItem;
     }
 
     /**
@@ -100,27 +104,33 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
     }
 
     /**
-     * {@inheritDoc}
+     * Gets the cancellation state of this event. A cancelled event will not
+     * be executed in the server, but will still pass to other plugins
      * <p>
      * If a {@link PlayerChangeBeaconEffectEvent} is cancelled, the changes will
      * not take effect
+     *
+     * @return true if this event is cancelled
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return this.isCancelled;
     }
 
     /**
-     * {@inheritDoc}
+     * Sets the cancellation state of this event. A cancelled event will not
+     * be executed in the server, but will still pass to other plugins
      * <p>
      * If cancelled, the item will <b>NOT</b> be consumed regardless of what {@link #willConsumeItem()} says
      * <p>
      * If a {@link PlayerChangeBeaconEffectEvent} is cancelled, the changes will not be applied
      * or saved.
+     *
+     * @param cancel true if you wish to cancel this event
      */
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.isCancelled = cancel;
     }
 
     @Override
@@ -131,4 +141,6 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    private boolean isCancelled;
 }

@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -12,16 +14,15 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerAttackEntityCooldownResetEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Entity attackedEntity;
     private final float cooledAttackStrength;
 
-    private boolean cancelled;
 
-    @ApiStatus.Internal
-    public PlayerAttackEntityCooldownResetEvent(final Player player, final Entity attackedEntity, final float cooledAttackStrength) {
-        super(player);
+
+    public PlayerAttackEntityCooldownResetEvent(@NotNull Player who, @NotNull Entity attackedEntity, float cooledAttackStrength) {
+        super(who);
         this.attackedEntity = attackedEntity;
         this.cooledAttackStrength = cooledAttackStrength;
     }
@@ -32,7 +33,7 @@ public class PlayerAttackEntityCooldownResetEvent extends PlayerEvent implements
      * @return returns the original player cooldown value
      */
     public float getCooledAttackStrength() {
-        return this.cooledAttackStrength;
+        return cooledAttackStrength;
     }
 
     /**
@@ -40,36 +41,44 @@ public class PlayerAttackEntityCooldownResetEvent extends PlayerEvent implements
      *
      * @return the entity attacked by the player
      */
+    @NotNull
     public Entity getAttackedEntity() {
-        return this.attackedEntity;
+        return attackedEntity;
     }
 
     /**
-     * {@inheritDoc}
+     * Gets the cancellation state of this event. A cancelled event will not
+     * be executed in the server, but will still pass to other plugins
      * <p>
      * If an attack cooldown event is cancelled, the players attack strength will remain at the same value instead of being reset.
+     *
+     * @return true if this event is cancelled
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancel;
     }
 
     /**
-     * {@inheritDoc}
-     * <p>
      * Cancelling this event will prevent the target player from having their cooldown reset from attacking this entity
+     *
+     * @param cancel true if you wish to cancel this event
      */
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
     @Override
-    public HandlerList getHandlers() {
-        return HANDLER_LIST;
+    public @NotNull HandlerList getHandlers() {
+        return handlers;
     }
 
-    public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+    public static @NotNull HandlerList getHandlerList() {
+        return handlers;
     }
+
+    private boolean cancel = false;
+
+    private static final HandlerList handlers = new HandlerList();
 }

@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.block;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -13,7 +15,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class BeaconEffectEvent extends BlockEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Player player;
     private final boolean primary;
@@ -34,8 +36,9 @@ public class BeaconEffectEvent extends BlockEvent implements Cancellable {
      *
      * @return Potion effect
      */
+    @NotNull
     public PotionEffect getEffect() {
-        return this.effect;
+        return effect;
     }
 
     /**
@@ -52,35 +55,40 @@ public class BeaconEffectEvent extends BlockEvent implements Cancellable {
      *
      * @return Affected player
      */
+    @NotNull
     public Player getPlayer() {
-        return this.player;
+        return player;
     }
 
     /**
      * Gets whether the effect is a primary beacon effect.
      *
-     * @return {@code true} if this event represents a primary effect
+     * @return true if this event represents a primary effect
      */
     public boolean isPrimary() {
-        return this.primary;
+        return primary;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

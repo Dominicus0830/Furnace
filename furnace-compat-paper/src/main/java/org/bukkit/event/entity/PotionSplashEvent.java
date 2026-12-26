@@ -22,15 +22,13 @@ public class PotionSplashEvent extends ProjectileHitEvent implements Cancellable
     private boolean cancelled;
     protected final Map<LivingEntity, Double> affectedEntities; // Paper
 
-    @Deprecated
     public PotionSplashEvent(@NotNull final ThrownPotion potion, @NotNull final Map<LivingEntity, Double> affectedEntities) {
-        this(potion, null, null, null, affectedEntities);
-    }
+        super(potion);
 
-    public PotionSplashEvent(@NotNull final ThrownPotion potion, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace, @NotNull final Map<LivingEntity, Double> affectedEntities) {
-        super(potion, hitEntity, hitBlock, hitFace);
         this.affectedEntities = affectedEntities;
     }
+
+
 
     @NotNull
     @Override
