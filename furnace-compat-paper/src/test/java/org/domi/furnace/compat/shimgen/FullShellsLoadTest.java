@@ -175,6 +175,14 @@ class FullShellsLoadTest {
             nms.getMethod("freeze").invoke(r);
             assertEquals(true, frozen.get(r), "freeze() closes it again");
             assertTrue(mapped.getMethod("holderOwner").invoke(r) != null);
+            // 물려받은 필드는 빈 Paper 값이 아니라 이 레지스트리의 지금 내용을 보여 준다(NmsRegistryFields)
+            for (String n : List.of("byId", "toId", "byLocation", "byKey", "byValue", "tags")) {
+                var f = mapped.getDeclaredField(n);
+                f.setAccessible(true);
+                Object view = f.get(r);
+                String from = view.getClass().getName();
+                assertTrue(from.startsWith("org.domi.furnace.compat.nms.NmsRegistryFields"), n + " is " + from);
+            }
         }
     }
 

@@ -455,7 +455,7 @@ class NmsEffectProfileAttributeTest {
     void scratchLevelDataKeepsWhatWasWritten() {
         var settings = ((PrimaryLevelData) MinecraftServer.getServer().getWorldData()).getLevelSettings();
         var mine = new PrimaryLevelData(new net.minecraft.world.level.LevelSettings("mine", net.minecraft.world.level.GameType.CREATIVE, false,
-                net.minecraft.world.Difficulty.HARD, true, settings.gameRules(), settings.getDataConfiguration()),
+                net.minecraft.world.Difficulty.HARD, true, settings.gameRules(), null),
                 new net.minecraft.world.level.levelgen.WorldOptions(42L, true, false), PrimaryLevelData.SpecialWorldProperty.NONE, com.mojang.serialization.Lifecycle.stable());
         assertEquals("mine", mine.getLevelName());
         assertEquals(net.minecraft.world.level.GameType.CREATIVE, mine.getGameType());

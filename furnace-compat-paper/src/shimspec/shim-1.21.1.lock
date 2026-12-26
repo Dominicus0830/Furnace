@@ -4672,6 +4672,7 @@ C	net/minecraft/world/level/CollisionGetter	1537	java/lang/Object	net/minecraft/
 C	net/minecraft/world/level/CommonLevelAccessor	1537	java/lang/Object	net/minecraft/world/level/EntityGetter,net/minecraft/world/level/LevelReader,net/minecraft/world/level/LevelSimulatedRW	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/DataPackConfig	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	net/minecraft/world/level/DataPackConfig
+M	net/minecraft/world/level/DataPackConfig	<init>	(Ljava/util/List;Ljava/util/List;)V	1	(Ljava/util/List<Ljava/lang/String;>;Ljava/util/List<Ljava/lang/String;>;)V
 C	net/minecraft/world/level/EmptyBlockGetter	16433	java/lang/Enum	net/minecraft/world/level/BlockGetter	Ljava/lang/Enum<Lnet/minecraft/world/level/EmptyBlockGetter;>;Lnet/minecraft/world/level/BlockGetter;	-	paper-server-1.21.1
 E	net/minecraft/world/level/EmptyBlockGetter	1
 F	net/minecraft/world/level/EmptyBlockGetter	INSTANCE	Lnet/minecraft/world/level/EmptyBlockGetter;	16409	-
@@ -4786,6 +4787,7 @@ R	net/minecraft/world/level/WorldDataConfiguration	dataPacks	Lnet/minecraft/worl
 R	net/minecraft/world/level/WorldDataConfiguration	enabledFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	-
 F	net/minecraft/world/level/WorldDataConfiguration	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/WorldDataConfiguration;>;
 F	net/minecraft/world/level/WorldDataConfiguration	DEFAULT	Lnet/minecraft/world/level/WorldDataConfiguration;	25	-
+M	net/minecraft/world/level/WorldDataConfiguration	<init>	(Lnet/minecraft/world/level/DataPackConfig;Lnet/minecraft/world/flag/FeatureFlagSet;)V	1	-
 C	net/minecraft/world/level/WorldGenLevel	1537	java/lang/Object	net/minecraft/world/level/ServerLevelAccessor	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/Biome	49	java/lang/Object	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/biome/Biome$Precipitation	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/biome/Biome$Precipitation;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.1

@@ -40,7 +40,17 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         this.key = key;
         this.defaultKey = defaultKey;
         FROZEN.set(this, true);   // 서버가 뜬 뒤의 레지스트리는 얼어 있다
+        NmsRegistryFields.install(this);
     }
+
+    /** 상위 필드 보기({@link NmsRegistryFields})가 읽는 목록들 — 늘 지금 것이다. */
+    final List<Holder.Reference<T>> holdersById() { beforeRead(); return byId; }
+
+    final Map<ResourceLocation, Holder.Reference<T>> holdersByLocation() { beforeRead(); return byLocation; }
+
+    final Map<T, Holder.Reference<T>> holdersByValue() { beforeRead(); return holderOf; }
+
+    final Map<T, Integer> idsByValue() { beforeRead(); return idOf; }
 
     /**
      * 바닐라 {@code MappedRegistry.frozen}(플러그인이 리플렉션으로 푼다). 실행 때 상위는 껍데기(Paper)라 이름으로만 닿는다 — 축소 빌드의 손 틀도
@@ -283,11 +293,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
 
     /** 바닐라 resetTags: 바이옴은 뒤따르는 bindTags 가 태그 전부를 다시 정하므로 따로 할 일이 없다(가정: Paper 처럼 둘을 이어 부른다). */
     @Override
-    public void resetTags() {
-        if (!key.equals(net.minecraft.core.registries.Registries.BIOME)) {
-            throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key + " (only biomes)");
-        }
-    }
+    public void resetTags() { requireTagWrites(); }
 
     /**
      * 바닐라 bindTags: 받은 태그마다 구성원을 그 목록으로 바꾼다(바이옴만 — 서버의 구조물 바이옴 판정·명령·술어가 함께 본다). 받지 않은 태그는 그대로다.
@@ -295,20 +301,38 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
      */
     @Override
     public void bindTags(Map<net.minecraft.tags.TagKey<T>, List<Holder<T>>> tagEntries) {
+        requireTagWrites();
+        Map<String, List<String>> names = new java.util.LinkedHashMap<>();
+        tagEntries.forEach((tag, entries) -> names.put(tag.location().toString(), tagMembers(tag, entries)));
+        var bridge = NmsBiomeDefs.bridge();
+        names.forEach(bridge::setBiomeTag);
+        holderStream().forEach(Holder.Reference::furnaceServerTags);
+    }
+
+    /**
+     * 바닐라 {@code HolderSet.Named.bind}(플러그인이 리플렉션으로 부른다 — Terra 가 얼어 있는 레지스트리의 태그를 다시 묶는 길): 이 레지스트리 묶음의
+     * 내용을 바꾼다. 묶음의 내용은 서버 태그이므로 서버 태그를 바꾼다. 지금 내용과 같으면 아무 일도 없다.
+     */
+    public final void bindNamed(net.minecraft.tags.TagKey<T> tag, List<Holder<T>> entries) {
+        List<String> ids = tagMembers(tag, entries);
+        if (NmsTags.exists(key, tag) && new java.util.HashSet<>(ids).equals(new java.util.HashSet<>(NmsTags.entries(key, tag)))) return;
+        requireTagWrites();
+        NmsBiomeDefs.bridge().setBiomeTag(tag.location().toString(), ids);
+    }
+
+    private void requireTagWrites() {
         if (!key.equals(net.minecraft.core.registries.Registries.BIOME)) {
             throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key + " (only biomes)");
         }
-        Map<String, List<String>> names = new java.util.LinkedHashMap<>();
-        tagEntries.forEach((tag, entries) -> {
-            List<String> ids = new ArrayList<>(entries.size());
-            for (Holder<T> h : entries) {
-                if (!(h instanceof Holder.Reference<T> r)) throw new IllegalStateException("Found direct holder " + h + " value in tag " + tag);
-                ids.add(r.key().location().toString());
-            }
-            names.put(tag.location().toString(), ids);
-        });
-        var bridge = NmsBiomeDefs.bridge();
-        names.forEach(bridge::setBiomeTag);
+    }
+
+    private List<String> tagMembers(net.minecraft.tags.TagKey<T> tag, List<Holder<T>> entries) {
+        List<String> ids = new ArrayList<>(entries.size());
+        for (Holder<T> h : entries) {
+            if (!(h instanceof Holder.Reference<T> r)) throw new IllegalStateException("Found direct holder " + h + " value in tag " + tag);
+            ids.add(r.key().location().toString());
+        }
+        return ids;
     }
 
     /**
@@ -470,7 +494,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     @Override
     public net.minecraft.core.HolderSet.Named<T> getOrCreateTag(net.minecraft.tags.TagKey<T> tag) {
         beforeRead();
-        return named.computeIfAbsent(tag, t -> new net.minecraft.core.HolderSet.Named<>(t, new TagContents(t)));
+        return named.computeIfAbsent(tag, t -> new net.minecraft.core.HolderSet.Named<>(this, t, new TagContents(t)));
     }
 
     /** 서버 태그 목록이 바뀔 때만(서버는 같은 태그 표에서 같은 목록 객체를 준다) 손잡이 목록을 다시 만든다. */

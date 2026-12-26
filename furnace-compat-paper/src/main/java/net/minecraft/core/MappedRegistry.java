@@ -1,7 +1,12 @@
 package net.minecraft.core;
 
 import com.mojang.serialization.Lifecycle;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
+import java.util.Map;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import org.domi.furnace.compat.nms.NmsShellRef;
 
 /**
@@ -16,6 +21,12 @@ public abstract class MappedRegistry<T> implements WritableRegistry<T> {
 
     // 바닐라 필드 이름 그대로(플러그인이 리플렉션으로 바꾼다). 값은 하위 클래스가 리플렉션으로 넣는다(껍데기에서도 같은 길).
     private boolean frozen;
+    private final ObjectList<Holder.Reference<T>> byId = null;
+    private final Reference2IntMap<T> toId = null;
+    private final Map<ResourceLocation, Holder.Reference<T>> byLocation = null;
+    private final Map<ResourceKey<T>, Holder.Reference<T>> byKey = null;
+    private final Map<T, Holder.Reference<T>> byValue = null;
+    private volatile Map<TagKey<T>, HolderSet.Named<T>> tags = null;
 
     public MappedRegistry(ResourceKey<? extends Registry<T>> key, Lifecycle lifecycle) {
         this(key, lifecycle, false);

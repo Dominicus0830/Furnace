@@ -357,12 +357,10 @@ class MinecraftServer {
 
     /**
      * 바닐라 getWorldPath: 서버 월드 폴더(기본 월드의 폴더 — Bukkit {@code level-name}) 안의 자원 경로. {@code ROOT} 는 폴더 자신("." 을 붙인 경로, 바닐라와 같다).
-     * 아직 월드가 없으면 IllegalStateException.
+     * 플러그인 onLoad 때도 된다(Paper 는 월드보다 먼저 폴더를 연다).
      */
     public java.nio.file.Path getWorldPath(net.minecraft.world.level.storage.LevelResource resource) {
-        var worlds = CraftServer.INSTANCE.getWorlds();
-        if (worlds.isEmpty()) throw new IllegalStateException("no world is loaded yet");
-        return worlds.get(0).getWorldFolder().toPath().resolve(resource.getId());
+        return CraftServer.INSTANCE.furnaceMainWorld().getWorldFolder().toPath().resolve(resource.getId());
     }
 
     public int getPlayerCount() { return CraftServer.INSTANCE.getOnlinePlayers().size(); }
@@ -444,12 +442,10 @@ class MinecraftServer {
 
     /**
      * 바닐라 getWorldData: 서버의 월드 데이터(level.dat 윗면). 서버 월드의 것은 기본 월드에서 그때그때 읽는 {@link net.minecraft.world.level.storage.PrimaryLevelData} —
-     * 서버 월드가 아직 없으면 IllegalStateException.
+     * Paper 는 월드를 만들기 전에 level.dat 을 읽어 두므로 플러그인 onLoad 때도 된다(CommandAPI 가 그때 명령 문맥을 만든다).
      */
     public net.minecraft.world.level.storage.WorldData getWorldData() {
-        var worlds = CraftServer.INSTANCE.getWorlds();
-        if (worlds.isEmpty()) throw new IllegalStateException("no world is loaded yet");
-        return ((CraftWorld) worlds.get(0)).getHandle().serverLevelData;
+        return CraftServer.INSTANCE.furnaceMainWorld().getHandle().serverLevelData;
     }
 
     /** 오버월드. */

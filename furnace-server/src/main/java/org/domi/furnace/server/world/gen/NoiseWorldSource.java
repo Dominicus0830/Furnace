@@ -1523,8 +1523,14 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         return lateBiomeName(id);
     }
 
-    /** BiomeSource.possibleBiomes 의 레지스트리 id. */
-    public java.util.Set<Integer> possibleBiomeIds() { return biomeSampler.possibleBiomeIds(); }
+    /** BiomeSource.possibleBiomes 의 레지스트리 id(생성기를 바꿔 끼웠으면 그 생성기의 바이옴). */
+    public java.util.Set<Integer> possibleBiomeIds() {
+        ReplacedGenerator o = override;
+        if (o == null) return biomeSampler.possibleBiomeIds();
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        for (String name : o.possibleBiomes()) ids.add(overrideBiomeId(name));
+        return ids;
+    }
 
     /** vanilla getNoiseBiome(quart 좌표) — 구조물 validBiome 판정용. */
     private String biomeNameAt(int blockX, int blockY, int blockZ) {
@@ -1650,8 +1656,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     private final java.util.concurrent.ConcurrentHashMap<String, Integer> overrideBiomeIds = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 바뀐 생성기의 quart 바이옴의 레지스트리 번호(늦게 넣은 바이옴 포함). 레지스트리에 없는 이름이면 바닐라처럼 실패. */
-    private int overrideBiomeId(ReplacedGenerator o, int qx, int qy, int qz) {
-        String name = o.noiseBiome(qx, qy, qz);
+    private int overrideBiomeId(ReplacedGenerator o, int qx, int qy, int qz) { return overrideBiomeId(o.noiseBiome(qx, qy, qz)); }
+
+    private int overrideBiomeId(String name) {
         Integer id = name == null ? null : overrideBiomeIds.get(name);
         if (id != null) return id;
         int i = name == null ? -1 : org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(BIOME_REGISTRY, name);
@@ -1691,7 +1698,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         Set<String> s = nativePossibleNames;
         if (s == null) {
             Set<String> out = new HashSet<>();
-            for (int id : possibleBiomeIds()) out.add(biomeName(id));
+            for (int id : biomeSampler.possibleBiomeIds()) out.add(biomeName(id));
             nativePossibleNames = s = java.util.Set.copyOf(out);
         }
         return s;

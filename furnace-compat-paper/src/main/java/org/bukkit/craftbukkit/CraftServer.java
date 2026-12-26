@@ -607,6 +607,16 @@ public final class CraftServer implements Server {
         return out;
     }
 
+    /**
+     * 호환 모듈 전용: 서버의 주 월드(level-name 의 오버월드). Paper 는 월드를 만들기 전(플러그인 onLoad)에도 level.dat 과 월드 폴더를 알므로,
+     * {@link #getWorlds()} 가 아직 감추는 단계에도 준다.
+     */
+    public CraftWorld furnaceMainWorld() {
+        var worlds = f().worlds();
+        if (worlds.isEmpty()) throw new IllegalStateException("no world is loaded yet");
+        return (CraftWorld) Compat.world(worlds.iterator().next());
+    }
+
     @Override
     public World getWorld(String name) { return name == null ? null : Compat.worldNamed(name); }
 
