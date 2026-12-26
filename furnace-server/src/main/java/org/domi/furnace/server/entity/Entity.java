@@ -1718,6 +1718,11 @@ public abstract non-sealed class Entity implements Rider {
         if (removalReason == RemovalReason.CHANGED_DIMENSION) removeAfterChangingDimensions();
         if (removalReason.shouldDestroy()) stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.REMOVED);
         if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r, org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED);
+        // 바닐라 onDestroyed → Scoreboard.entityRemoved: 죽거나 지워지면(플레이어는 Entity 가 아니다) 점수와 팀에서 뺀다(차원 이동·언로드는 아님)
+        if (level != null && worldKnown && removalReason.shouldDestroy()) {
+            var board = level.scoreboard();
+            if (board != null) board.entityRemoved(uuid.toString());
+        }
         if (level != null) level.entityRemoved(this);
         var hooks = overrides;
         if (hooks != null) hooks.removed(this);

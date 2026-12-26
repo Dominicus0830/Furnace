@@ -1,4 +1,4 @@
-// 기능 플래그(바닐라 FeatureFlags) — 1.21.1: minecraft:vanilla · minecraft:bundle · minecraft:trade_rebalance.
+// 기능 플래그(바닐라 FeatureFlags) — 1.20.1: minecraft:vanilla · minecraft:bundle.
 package org.domi.furnace.server.data;
 
 import java.util.LinkedHashSet;
@@ -10,9 +10,9 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.world.flag.FeatureFlags")
 public final class FeatureFlags {
 
-    public static final String VANILLA = "minecraft:vanilla", BUNDLE = "minecraft:bundle", TRADE_REBALANCE = "minecraft:trade_rebalance";
+    public static final String VANILLA = "minecraft:vanilla", BUNDLE = "minecraft:bundle";
     /** 등록 순서(바닐라 REGISTRY). */
-    public static final List<String> ALL = List.of(VANILLA, BUNDLE, TRADE_REBALANCE);
+    public static final List<String> ALL = List.of(VANILLA, BUNDLE);
     public static final Set<String> DEFAULT = Set.of(VANILLA);
 
     private FeatureFlags() {}
@@ -22,7 +22,7 @@ public final class FeatureFlags {
     /** 이 서버 월드에 켜진 기능 플래그(데이터 팩 구성이 정해질 때마다 DataPackManager 가 건다). */
     public static void install(Set<String> flags) { enabled = Set.copyOf(flags); }
 
-    /** 바닐라 FeatureElement.isEnabled: 1.21.1 에서 바닐라가 아닌 기능이 필요한 아이템은 꾸러미 하나다. */
+    /** 바닐라 FeatureElement.isEnabled: 1.20.1 에서 바닐라가 아닌 기능이 필요한 아이템은 꾸러미 하나다. */
     public static boolean elementEnabled(String id) { return isEnabled(BUNDLE) || !id.equals("minecraft:bundle"); }
 
     /** 바닐라 ItemStack.isItemEnabled(빈 칸은 켜짐). */

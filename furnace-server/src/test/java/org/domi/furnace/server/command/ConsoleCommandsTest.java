@@ -239,4 +239,15 @@ class ConsoleCommandsTest {
             assertEquals(List.of("#minecraft:village"), poi);
         }
     }
+    /** 1.20.1 에는 @n 선택자와 메시지 256자 제한이 없고, 제안은 '_' 로만 나눠 맞춘다. */
+    @Test
+    void selectorsAndMessagesFollow1201() {
+        assertEquals("Unknown selector type '@n'", run("kill @n").get(0).split("\n")[0]);
+        String longText = "a".repeat(300);
+        assertTrue(run("say " + longText).get(0).endsWith("[Server] " + longText));
+        var builder = new org.domi.furnace.server.command.brigadier.SuggestionsBuilder("b", 0);
+        assertTrue(SharedSuggestions.suggest(List.of("a.b", "a_b"), builder).join().getList().stream()
+                .map(x -> x.getText()).toList().equals(List.of("a_b")));
+    }
+
 }

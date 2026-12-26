@@ -35,17 +35,10 @@ public final class GameProfileArgument implements ArgumentType<GameProfileArgume
     }
 
     @Override
-    public Result parse(StringReader reader) throws CommandSyntaxException { return parse(reader, true); }
-
-    @Override
-    public <S> Result parse(StringReader reader, S source) throws CommandSyntaxException {
-        return parse(reader, !(source instanceof CommandSource cs) || cs.hasPermission(2));
-    }
-
-    private Result parse(StringReader reader, boolean allowSelectors) throws CommandSyntaxException {
+    public Result parse(StringReader reader) throws CommandSyntaxException {
         if (reader.canRead() && reader.peek() == '@') {
-            EntitySelector selector = new EntitySelectorParser(reader, allowSelectors).parse();
-            if (selector.includesEntities()) throw EntityArgument.ERROR_ONLY_PLAYERS_ALLOWED.createWithContext(reader);
+            EntitySelector selector = new EntitySelectorParser(reader, true).parse();
+            if (selector.includesEntities()) throw EntityArgument.ERROR_ONLY_PLAYERS_ALLOWED.create();
             return source -> {
                 List<Player> players = selector.findPlayers(source);
                 if (players.isEmpty()) throw EntitySelector.NO_PLAYERS_FOUND.create();
