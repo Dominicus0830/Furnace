@@ -269,7 +269,7 @@ public final class EntityTracker {
         lastVx = entity.vx();
         lastVy = entity.vy();
         lastVz = entity.vz();
-        Packet custom = entity.customSpawnPacket(entity.spawnX(), entity.spawnY(), entity.spawnZ());
+        Packet custom = entity.customSpawnPacket();
         list.add(custom != null ? custom : new AddEntity(entity.id(), entity.uuid(), entity.type().id(), entity.spawnX(), entity.spawnY(), entity.spawnZ(),
                 angle(entity.xRot()), angle(entity.yRot()), yHeadRotp, entity.spawnData(), lastVx, lastVy, lastVz));
         if (trackedDataValues != null) list.add(new SetEntityData(entity.id(), trackedDataValues));
