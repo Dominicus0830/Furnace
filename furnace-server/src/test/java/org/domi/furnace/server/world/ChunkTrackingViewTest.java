@@ -1,4 +1,4 @@
-// 바닐라 1.21.1 ChunkTrackingView(둥근 시야 모양)와 같은 청크 집합을 보내는지 — 판정 함수·보낼 집합·내릴 집합·실제 접속 전송 수.
+// 바닐라 1.20.1 ChunkMap.isChunkInRange(둥근 시야 모양)와 같은 청크 집합을 보내는지 — 판정 함수·보낼 집합·내릴 집합·실제 접속 전송 수.
 package org.domi.furnace.server.world;
 
 import org.domi.furnace.api.GameVersion;
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 class ChunkTrackingViewTest {
 
     /**
-     * 바닐라 net.minecraft.server.level.ChunkTrackingView.isWithinDistance(1.21.1) 를 원문 그대로(변수 순서·형 변환까지) 옮긴 기준 구현.
+     * 바닐라 ChunkTrackingView.isWithinDistance(1.21.1 — true 일 때 1.20.1 ChunkMap.isChunkInRange 와 같은 식) 를 원문 그대로(변수 순서·형 변환까지) 옮긴 기준 구현.
      * 서버 쪽 구현과 일부러 따로 쓴다(서로 맞는지 보는 시험이라서).
      */
     private static boolean vanillaIsWithinDistance(int var0, int var1, int var2, int var3, int var4, boolean var5) {

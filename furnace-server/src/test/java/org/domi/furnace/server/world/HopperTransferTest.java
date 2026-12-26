@@ -19,7 +19,10 @@ import org.junit.jupiter.api.Test;
 class HopperTransferTest {
 
     @BeforeAll
-    static void install() { ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"))); }
+    static void install() {
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        ItemContext.installTags(org.domi.furnace.server.net.registry.TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt"));   // 음반은 #music_discs 로 가린다
+    }
 
     /** 음반 판정은 태그 music_discs 를 본다. */
     @org.junit.jupiter.api.BeforeEach

@@ -155,6 +155,8 @@ public final class FurnaceMain {
         }
         if (org.domi.furnace.server.world.anvil.Compression.writeType() == org.domi.furnace.server.world.anvil.Compression.ZSTD) {
             log.warn(Lang.t("config.zstd"));
+        } else if (org.domi.furnace.server.world.anvil.Compression.writeType() == org.domi.furnace.server.world.anvil.Compression.LZ4) {
+            log.warn(Lang.t("config.lz4"));   // 바닐라 1.20.1 은 압축 종류 1~3 만 읽는다
         }
         if (!props.textFilteringConfig.isEmpty()) {
             log.warn(Lang.t("config.text-filtering-ignored"));
