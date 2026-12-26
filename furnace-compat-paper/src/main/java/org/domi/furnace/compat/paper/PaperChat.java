@@ -66,7 +66,7 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
     @Override
     public Text decorate(org.domi.furnace.api.entity.Player player, Text message) {
         if (!heard(AsyncChatDecorateEvent.getHandlerList())) return message;
-        var event = new AsyncChatDecorateEvent(Compat.player(player), AdventureBridge.component(message));
+        var event = new AsyncChatDecorateEvent(true, Compat.player(player), AdventureBridge.component(message), AdventureBridge.component(message));
         return event.callEvent() ? AdventureBridge.textOrEmpty(event.result()) : message;
     }
 
@@ -76,7 +76,7 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
     /** Paper ImprovedChatDecorator 의 명령 쪽: 자기 처리기 목록을 쓰는 하위 이벤트를 부른다. */
     @Override
     public Text decorateCommand(org.domi.furnace.api.entity.Player player, Text message) {
-        var event = new io.papermc.paper.event.player.AsyncChatCommandDecorateEvent(player == null ? null : Compat.player(player), AdventureBridge.component(message));
+        var event = new io.papermc.paper.event.player.AsyncChatCommandDecorateEvent(true, player == null ? null : Compat.player(player), AdventureBridge.component(message), AdventureBridge.component(message));
         return event.callEvent() ? AdventureBridge.textOrEmpty(event.result()) : message;
     }
 

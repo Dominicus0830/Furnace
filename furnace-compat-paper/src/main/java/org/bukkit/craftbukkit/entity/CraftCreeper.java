@@ -43,20 +43,7 @@ public class CraftCreeper extends org.bukkit.craftbukkit.entity.CraftMonster imp
 
     @Override public void explode() { EntityStates.write(furnaceHandle(), M, MobState::creeperExplode, "Creeper#explode"); }
 
-    @Override
-    public void ignite(org.bukkit.entity.Entity entity) {
-        Preconditions.checkNotNull(entity, "entity cannot be null");
-        java.util.UUID id = ((CraftEntity) entity).furnaceHandle().uniqueId();
-        EntityStates.write(furnaceHandle(), M, s -> s.creeperIgnite(id), "Creeper#ignite");
-    }
-
     @Override public void ignite() { EntityStates.write(furnaceHandle(), M, s -> s.creeperIgnite(null), "Creeper#ignite"); }
-
-    @Override
-    public org.bukkit.entity.Entity getIgniter() {
-        java.util.UUID id = EntityStates.read(furnaceHandle(), M, MobState::creeperIgniter, null, "Creeper#getIgniter");
-        return id == null ? null : org.bukkit.Bukkit.getEntity(id);
-    }
 
     @Override public void setIgnited(boolean ignited) { EntityStates.write(furnaceHandle(), M, s -> s.setCreeperIgnited(ignited), "Creeper#setIgnited"); }
 

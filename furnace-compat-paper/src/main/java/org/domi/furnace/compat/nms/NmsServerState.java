@@ -162,8 +162,8 @@ public final class NmsServerState {
     /** {@code MinecraftServer.serverThread}: 서버 틱을 도는 스레드(Furnace 전역 틱 스레드). */
     public static Thread serverThread(MinecraftServer self) { return CompatInternals.get().serverThread(); }
 
-    /** {@code MinecraftServer.nextTickTimeNanos}: 다음 서버 틱 마감({@code System.nanoTime} 기준). */
-    public static long nextTickTimeNanos(MinecraftServer self) { return CompatInternals.get().nextTickNanos(); }
+    /** {@code MinecraftServer.nextTickTime}: 다음 서버 틱 마감({@code Util.getMillis} 기준 밀리초). */
+    public static long nextTickTime(MinecraftServer self) { return CompatInternals.get().nextTickNanos() / 1_000_000L; }
 
     /** Paper {@code MinecraftServer.lastTick}: 마지막 서버 틱이 시작한 시각({@code System.nanoTime}). */
     public static long lastTick(MinecraftServer self) { return CompatInternals.get().lastTickStartNanos(); }

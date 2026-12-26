@@ -12,7 +12,7 @@ public record SpawnTarget(org.bukkit.entity.EntityType type, java.util.function.
     private static java.util.Map<Class<?>, org.bukkit.entity.EntityType> spawnTypes() {
         java.util.Map<Class<?>, org.bukkit.entity.EntityType> out = new java.util.HashMap<>();
         for (var t : org.bukkit.entity.EntityType.values()) {
-            if (t.getEntityClass() != null && t != org.bukkit.entity.EntityType.PLAYER && t != org.bukkit.entity.EntityType.FISHING_BOBBER) out.put(t.getEntityClass(), t);
+            if (t.getEntityClass() != null && t != org.bukkit.entity.EntityType.PLAYER && t != org.bukkit.entity.EntityType.FISHING_HOOK) out.put(t.getEntityClass(), t);
         }
         return out;
     }

@@ -15,12 +15,6 @@ public class CraftExperienceOrb extends CraftEntity implements org.bukkit.entity
     public void setExperience(int value) { EntityStates.write(furnaceHandle(), ExperienceOrbState.class, s -> s.setValue(value), "ExperienceOrb#setExperience"); }
 
     @Override
-    public int getCount() { return EntityStates.read(furnaceHandle(), ExperienceOrbState.class, ExperienceOrbState::count, 0, "ExperienceOrb#getCount"); }
-
-    @Override
-    public void setCount(int count) { EntityStates.write(furnaceHandle(), ExperienceOrbState.class, s -> s.setCount(count), "ExperienceOrb#setCount"); }
-
-    @Override
     public java.util.UUID getTriggerEntityId() {
         return EntityStates.read(furnaceHandle(), ExperienceOrbState.class, ExperienceOrbState::triggerEntityId, null, "ExperienceOrb#getTriggerEntityId");
     }

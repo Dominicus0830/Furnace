@@ -182,18 +182,6 @@ public final class NmsItemFields {
     /** 바닐라 HangingEntityItem.type: 그림·아이템 액자·발광 아이템 액자(아이템 이름 = 엔티티 이름). */
     public static net.minecraft.world.entity.EntityType<?> hangingType(Item self) { return entity(path(self)); }
 
-    // 동물 갑옷 그림(바닐라 AnimalArmorItem 생성자): 늑대는 고정 경로, 말은 재질 이름이 붙고, 덧그림은 늑대 갑옷만.
-    public static ResourceLocation armorTexture(Item self) { return new ResourceLocation(armorTexturePath(path(self)) + ".png"); }
-
-    public static ResourceLocation armorOverlayTexture(Item self) {
-        String p = path(self);
-        return p.equals("wolf_armor") ? new ResourceLocation(armorTexturePath(p) + "_overlay.png") : null;
-    }
-
-    private static String armorTexturePath(String p) {
-        return p.equals("wolf_armor") ? "textures/entity/wolf/wolf_armor" : "textures/entity/horse/armor/horse_armor_" + armorMaterial(p);
-    }
-
     public static boolean boatHasChest(Item self) { String p = path(self); return p.endsWith("_chest_boat") || p.endsWith("_chest_raft"); }
 
     /** 바닐라: 벽에 걸 때 받치는 방향은 매다는 표지판만 위, 나머지(횃불·표지판·머리·깃발·산호 부채)는 아래. */
@@ -217,32 +205,28 @@ public final class NmsItemFields {
         throw new IllegalStateException("not a bucket: " + p);
     }
 
-    /** 갑옷 아이템 이름 → 바닐라 Items 등록의 갑옷 재질(ArmorMaterials 이름). */
-    private static String armorMaterial(String p) {
-        if (p.equals("turtle_helmet")) return "turtle";
-        if (p.equals("wolf_armor")) return "armadillo";
-        if (p.startsWith("golden_")) return "gold";
-        for (String m : new String[] {"leather", "chainmail", "iron", "diamond", "netherite"}) if (p.startsWith(m + "_")) return m;
-        throw new IllegalStateException("not an armor item: " + p);
-    }
-
-    /** 바닐라 ArmorItem.material: 재질 레지스트리(armor_material — 부트스트랩 내장 레지스트리)의 그 이름 손잡이. */
+    /** 바닐라 ArmorItem.material: 이름 앞머리의 ArmorMaterials 상수. ArmorMaterials 는 껍데기(복사)라 이름으로 읽는다. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static net.minecraft.core.Holder<?> armorMaterial(Item self) {
-        net.minecraft.core.Registry r = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.ARMOR_MATERIAL);
-        ResourceLocation id = new ResourceLocation(armorMaterial(path(self)));
-        java.util.Optional<net.minecraft.core.Holder<?>> h = r.furnaceHolder(id);
-        return h.orElseThrow(() -> new IllegalStateException("unknown armor material " + id));
+    public static net.minecraft.world.item.ArmorMaterial armorMaterial(Item self) {
+        String p = path(self);
+        String name = p.startsWith("leather_") ? "LEATHER" : p.startsWith("chainmail_") ? "CHAIN" : p.startsWith("iron_") ? "IRON" : p.startsWith("golden_") ? "GOLD"
+                : p.startsWith("diamond_") ? "DIAMOND" : p.startsWith("netherite_") ? "NETHERITE" : p.equals("turtle_helmet") ? "TURTLE" : null;
+        if (name == null) throw new IllegalStateException("not an armor item: " + p);
+        try {
+            Class<? extends Enum> all = (Class<? extends Enum>) Class.forName("net.minecraft.world.item.ArmorMaterials", true, Item.class.getClassLoader());
+            return (net.minecraft.world.item.ArmorMaterial) Enum.valueOf(all, name);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("ArmorMaterials unavailable", e);
+        }
     }
 
-    /** 바닐라 ArmorItem.type: 머리·가슴·다리·발(이름 끝), 늑대·말 갑옷(AnimalArmorItem)은 BODY. */
+    /** 바닐라 ArmorItem.type: 머리·가슴·다리·발(이름 끝). */
     public static net.minecraft.world.item.ArmorItem.Type armorType(Item self) {
         String p = path(self);
         if (p.endsWith("_helmet")) return net.minecraft.world.item.ArmorItem.Type.HELMET;
         if (p.endsWith("_chestplate")) return net.minecraft.world.item.ArmorItem.Type.CHESTPLATE;
         if (p.endsWith("_leggings")) return net.minecraft.world.item.ArmorItem.Type.LEGGINGS;
         if (p.endsWith("_boots")) return net.minecraft.world.item.ArmorItem.Type.BOOTS;
-        if (p.equals("wolf_armor") || p.endsWith("_horse_armor")) return net.minecraft.world.item.ArmorItem.Type.BODY;
         throw new IllegalStateException("not an armor item: " + p);
     }
 

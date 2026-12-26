@@ -66,12 +66,6 @@ public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.c
     }
 
     @Override
-    public int getRange() { return range; }
-
-    @Override
-    public int getVibrationLevel() { return vibrationLevel; }
-
-    @Override
     public NamespacedKey getKey() { return key; }
 
     @Override

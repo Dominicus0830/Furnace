@@ -256,6 +256,20 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
         ;
     }
 
+    /** 호환 모듈 전용(Paper 에 없음): DamageModifier 순서의 단계 값(붙지 않은 단계 0) — 서버가 이 값으로 피해를 끝낸다. */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public double[] furnaceModifiers() {
+        double[] out = new double[DamageModifier.values().length];
+        for (DamageModifier m : DamageModifier.values()) out[m.ordinal()] = getDamage(m);
+        return out;
+    }
+
+    /** 호환 모듈 전용: 붙은 단계의 값을 values(DamageModifier 순서)로 덮어쓴다. */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public void furnaceSetModifiers(double[] values) {
+        for (DamageModifier m : DamageModifier.values()) if (modifiers.containsKey(m)) modifiers.put(m, values[m.ordinal()]);
+    }
+
     /**
      * An enum to specify the cause of the damage
      */

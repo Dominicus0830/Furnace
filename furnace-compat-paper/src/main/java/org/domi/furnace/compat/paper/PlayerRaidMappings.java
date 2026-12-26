@@ -78,9 +78,6 @@ final class PlayerRaidMappings {
                     }
                     b.setShiftClick(f.makeAll());
                 });
-        EventBridge.reg(org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent.class, org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.class,
-                f -> new org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent(Compat.player(f.player()),
-                        org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.RecipeBookType.valueOf(f.book().name()), f.open(), f.filtering()), (f, b) -> {});
     }
 
     private static void players() {

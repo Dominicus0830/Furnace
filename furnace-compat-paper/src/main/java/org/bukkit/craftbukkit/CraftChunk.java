@@ -44,13 +44,13 @@ public final class CraftChunk implements Chunk {
     }
 
     @Override
-    public org.bukkit.ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain, boolean includeLightData) {
+    public org.bukkit.ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain) {
         var cells = org.domi.furnace.compat.CompatInternals.get().chunks().chunkCellsNow(furnace(), x, z);
         if (cells == null) {
             throw new org.domi.furnace.compat.paper.UnsupportedFeature(
                     "Chunk#getChunkSnapshot(unloaded chunk)", "Furnace does not load a chunk synchronously - call it on a loaded chunk");
         }
-        return new CraftChunkSnapshot(x, z, getWorld().getName(), org.domi.furnace.compat.paper.SnapshotCells.of(cells, includeLightData), includeMaxblocky, includeBiome, includeBiomeTempRain,
+        return new CraftChunkSnapshot(x, z, getWorld().getName(), org.domi.furnace.compat.paper.SnapshotCells.of(cells, true), includeMaxblocky, includeBiome, includeBiomeTempRain,
                 getWorld().getFullTime());
     }
 
@@ -108,14 +108,14 @@ public final class CraftChunk implements Chunk {
     public boolean contains(org.bukkit.block.data.BlockData block) {
         java.util.Objects.requireNonNull(block, "block");
         return org.domi.furnace.compat.nms.NmsOwner.call(furnace(), x << 4, org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, z << 4,
-                "Chunk#contains", () -> getChunkSnapshot(false, false, false, false).contains(block));
+                "Chunk#contains", () -> getChunkSnapshot(false, false, false).contains(block));
     }
 
     @Override
     public boolean contains(org.bukkit.block.Biome biome) {
         java.util.Objects.requireNonNull(biome, "biome");
         return org.domi.furnace.compat.nms.NmsOwner.call(furnace(), x << 4, org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, z << 4,
-                "Chunk#contains", () -> getChunkSnapshot(false, true, false, false).contains(biome));
+                "Chunk#contains", () -> getChunkSnapshot(false, true, false).contains(biome));
     }
 
     @Override
@@ -132,7 +132,7 @@ public final class CraftChunk implements Chunk {
     }
 
     @Override
-    public java.util.Collection<org.bukkit.block.BlockState> getTileEntities(java.util.function.Predicate<? super org.bukkit.block.Block> blockPredicate, boolean useSnapshot) {
+    public java.util.Collection<org.bukkit.block.BlockState> getTileEntities(java.util.function.Predicate<org.bukkit.block.Block> blockPredicate, boolean useSnapshot) {
         java.util.Objects.requireNonNull(blockPredicate, "blockPredicate");
         java.util.List<org.bukkit.block.BlockState> out = new java.util.ArrayList<>();
         var cells = furnace().blockEntityPositionsNow(x, z);

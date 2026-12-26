@@ -29,7 +29,7 @@ public interface CraftRecipe extends org.bukkit.inventory.Recipe {
             stack = new Ingredient(((RecipeChoice.ExactChoice) bukkit).getChoices().stream()
                     .map(mat -> new Ingredient.ItemValue(CraftItemStack.asNMSCopy(mat))));
             stack.exact = true;
-        } else if (bukkit == RecipeChoice.empty()) {
+        } else if (bukkit == null) {
             stack = Ingredient.EMPTY;
         } else {
             throw new IllegalArgumentException("Unknown recipe stack instance " + bukkit);
@@ -46,7 +46,7 @@ public interface CraftRecipe extends org.bukkit.inventory.Recipe {
     static RecipeChoice toBukkit(Ingredient list) {
         list.getItems();
         if (list.itemStacks.length == 0) {
-            return RecipeChoice.empty();
+            return null;
         }
         if (list.exact) {
             List<org.bukkit.inventory.ItemStack> choices = new ArrayList<>(list.itemStacks.length);

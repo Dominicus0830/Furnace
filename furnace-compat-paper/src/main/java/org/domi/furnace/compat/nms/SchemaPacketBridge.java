@@ -46,7 +46,7 @@ public final class SchemaPacketBridge {
 
     /** 이 다리가 값을 바꿀 줄 아는 타입 와이어(나머지 — global_pos 등 — 는 shim 이 아직 빈 껍데기다). */
     private static final Set<String> WIRES = Set.of("component", "identifier", "block_pos", "item_stack", "block_state", "nbt", "i64", "vec3", "registry_id",
-            "number_format", "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound");
+            "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound");
 
     private static final Set<String> REGISTRY_IDS = Set.of("net.minecraft.world.item.Item", "net.minecraft.world.level.block.Block",
             "net.minecraft.world.entity.EntityType", "net.minecraft.world.inventory.MenuType");
@@ -259,6 +259,7 @@ public final class SchemaPacketBridge {
             case "player_chat" -> SchemaPacketBridge::playerChat;
             case "set_player_team" -> SchemaPacketBridge::playerTeam;
             case "set_objective" -> SchemaPacketBridge::objective;
+            case "set_score" -> SchemaPacketBridge::score;
             case "update_attributes" -> SchemaPacketBridge::attributes;
             case "map_item_data" -> SchemaPacketBridge::mapItemData;
             case "award_stats" -> SchemaPacketBridge::awardStats;
@@ -433,11 +434,11 @@ public final class SchemaPacketBridge {
     }
 
     /**
-     * objectiveName, displayName, renderType, numberFormat, method → objective_name method parameters. 바닐라 write 는 method 0·2 일 때만
-     * 이름·그리기 방식·숫자 형식을 쓴다.
+     * objectiveName, displayName, renderType, method → objective_name method parameters. 바닐라 write 는 method 0·2 일 때만
+     * 이름과 그리기 방식을 쓴다.
      */
     private static LinkedHashMap<String, Object> objective(Object[] v, Plan p, String at) {
-        int method = (Integer) v[4];
+        int method = (Integer) v[3];
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("objective_name", need(v[0], at + ".objectiveName"));
         m.put("method", method);
@@ -445,7 +446,6 @@ public final class SchemaPacketBridge {
             LinkedHashMap<String, Object> q = new LinkedHashMap<>();
             q.put("display_name", g(v, p, 1, at));
             q.put("render_type", g(v, p, 2, at));
-            q.put("number_format", g(v, p, 3, at));
             m.put("parameters", Optional.of(PacketStruct.of(q)));
         } else {
             m.put("parameters", Optional.empty());
@@ -453,36 +453,18 @@ public final class SchemaPacketBridge {
         return m;
     }
 
-    private static final Field STYLED_STYLE = declared(net.minecraft.network.chat.numbers.StyledFormat.class, "style");
-    private static final Field FIXED_VALUE = declared(net.minecraft.network.chat.numbers.FixedFormat.class, "value");
-
-    private static Field declared(Class<?> c, String name) {
-        try {
-            Field f = c.getDeclaredField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    /** 바닐라 숫자 형식 셋 → 서버 값({type, …}). 바닐라도 등록된 형식 종류(blank·styled·fixed)만 쓸 수 있다. */
-    private static PacketStruct numberFormat(Object f, String at) {
+    /** owner, objectiveName(null = 빈 글), score, method → owner method objective_name score. 바닐라 write 는 지우기가 아닐 때만 점수를 쓴다. */
+    private static LinkedHashMap<String, Object> score(Object[] v, Plan p, String at) {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        if (f instanceof net.minecraft.network.chat.numbers.BlankFormat) {
-            m.put("type", "minecraft:blank");
-        } else if (f instanceof net.minecraft.network.chat.numbers.StyledFormat) {
-            m.put("type", "minecraft:styled");
-            // 바닐라 Style.Serializer 와 같은 NBT(api TextNbt — 클릭·호버 포함, 검토 PR #267 R2)
-            var style = ((net.minecraft.network.chat.Style) need(get(STYLED_STYLE, f), at + ".style")).furnace();
-            m.put("style", org.domi.furnace.compat.paper.NbtBinary.readNetwork(style.networkNbt()));
-        } else if (f instanceof net.minecraft.network.chat.numbers.FixedFormat) {
-            m.put("type", "minecraft:fixed");
-            m.put("value", net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) need(get(FIXED_VALUE, f), at + ".value")));
-        } else {
-            throw new IllegalArgumentException(at + ": not a vanilla number format (BlankFormat, StyledFormat or FixedFormat; vanilla also fails to write it without a format type): " + f);
-        }
-        return PacketStruct.of(m);
+        String objective = (String) v[1];
+        Object method = g(v, p, 3, at);
+        boolean remove = "REMOVE".equals(method);
+        if (!remove && (objective == null || objective.isEmpty())) throw new IllegalArgumentException(at + ": a score change needs an objective name (vanilla refuses it too)");
+        m.put("owner", need(v[0], at + ".owner"));
+        m.put("method", method);
+        m.put("objective_name", objective == null || objective.isEmpty() ? Optional.empty() : Optional.of(objective));
+        m.put("score", remove ? Optional.empty() : Optional.of(v[2]));
+        return m;
     }
 
     /** entityId, attributes(List&lt;AttributeSnapshot{attribute, base, modifiers}&gt;) → entity_id attributes List&lt;{attribute, base, modifiers List&lt;{id, amount, operation}&gt;}&gt;. */
@@ -496,19 +478,19 @@ public final class SchemaPacketBridge {
             var a = (net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot) need(o, here);
             List<Object> mods = new ArrayList<>();
             int j = 0;
-            if (a.modifiers() == null) throw new IllegalArgumentException(here + ".modifiers is null (vanilla also fails to write this packet)");
-            for (var mod : a.modifiers()) {
+            if (a.getModifiers() == null) throw new IllegalArgumentException(here + ".modifiers is null (vanilla also fails to write this packet)");
+            for (var mod : a.getModifiers()) {
                 String mh = here + ".modifiers[" + j++ + "]";
                 need(mod, mh);
                 LinkedHashMap<String, Object> e = new LinkedHashMap<>();
-                e.put("id", need(mod.id(), mh + ".id").toString());
-                e.put("amount", mod.amount());
-                e.put("operation", ((Enum<?>) need(mod.operation(), mh + ".operation")).name());
+                e.put("id", need(mod.getId(), mh + ".id"));
+                e.put("amount", mod.getAmount());
+                e.put("operation", ((Enum<?>) need(mod.getOperation(), mh + ".operation")).name());
                 mods.add(PacketStruct.of(e));
             }
             LinkedHashMap<String, Object> e = new LinkedHashMap<>();
-            e.put("attribute", referenceName(a.attribute(), "Attribute", here + ".attribute"));
-            e.put("base", a.base());
+            e.put("attribute", attributeName((net.minecraft.world.entity.ai.attributes.Attribute) need(a.getAttribute(), here + ".attribute"), here + ".attribute"));
+            e.put("base", a.getBase());
             e.put("modifiers", mods);
             out.add(PacketStruct.of(e));
         }
@@ -517,55 +499,51 @@ public final class SchemaPacketBridge {
     }
 
     /**
-     * mapId, scale, locked, decorations, colorPatch → map_id scale locked decorations color_patch. 표시 종류는 등록된 것(Reference 나 레지스트리에 있는
-     * 같은 값 — 바닐라 holderRegistry 와 같다). 색 조각의 네 수는 바닐라 writeByte 처럼 아래 8비트만 보낸다.
+     * mapId, scale, locked, decorations, colorPatch → map_id scale locked decorations color_patch. 표시 종류는 열거형 이름의
+     * 등록 이름. 색 조각의 네 수는 바닐라 writeByte 처럼 아래 8비트만 보낸다.
      */
     private static LinkedHashMap<String, Object> mapItemData(Object[] v, Plan p, String at) {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        m.put("map_id", ((net.minecraft.world.level.saveddata.maps.MapId) need(v[0], at + ".mapId")).id());
+        m.put("map_id", v[0]);
         m.put("scale", v[1]);
         m.put("locked", v[2]);
-        m.put("decorations", ((Optional<?>) need(v[3], at + ".decorations")).map(l -> {
+        m.put("decorations", Optional.ofNullable((Collection<?>) v[3]).map(l -> {
             List<Object> out = new ArrayList<>();
             int i = 0;
-            for (Object o : (Collection<?>) l) {
+            for (Object o : l) {
                 String here = at + ".decorations[" + i++ + "]";
                 var d = (net.minecraft.world.level.saveddata.maps.MapDecoration) need(o, here);
                 LinkedHashMap<String, Object> e = new LinkedHashMap<>();
-                e.put("type", mapDecorationType(d.type(), here + ".type"));
-                e.put("x", d.x());
-                e.put("y", d.y());
-                e.put("rot", d.rot());
-                e.put("name", ((Optional<?>) need(d.name(), here + ".name")).map(c -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) c)));
+                e.put("type", NmsMapDecorationsView.typeName((net.minecraft.world.level.saveddata.maps.MapDecoration.Type) need(d.getType(), here + ".type")));
+                e.put("x", d.getX());
+                e.put("y", d.getY());
+                e.put("rot", d.getRot());
+                e.put("name", Optional.ofNullable(d.getName()).map(net.minecraft.network.chat.Component::furnace));
                 out.add(PacketStruct.of(e));
             }
             return out;
         }));
-        m.put("color_patch", ((Optional<?>) need(v[4], at + ".colorPatch")).map(o -> {
+        m.put("color_patch", Optional.ofNullable(v[4]).map(o -> {
             var c = (net.minecraft.world.level.saveddata.maps.MapItemSavedData.MapPatch) o;
-            if (c.width() != 0 && (c.width() & 0xFF) == 0) {
-                throw new IllegalArgumentException(at + ".colorPatch: width " + c.width() + " is truncated to its low 8 bits like vanilla writeByte and becomes 0 (= no patch)"
+            if (c.width != 0 && (c.width & 0xFF) == 0) {
+                throw new IllegalArgumentException(at + ".colorPatch: width " + c.width + " is truncated to its low 8 bits like vanilla writeByte and becomes 0 (= no patch)"
                         + " - vanilla also disconnects the client on the leftover bytes");
             }
             LinkedHashMap<String, Object> e = new LinkedHashMap<>();
-            e.put("width", c.width() & 0xFF);
-            e.put("height", c.height() & 0xFF);
-            e.put("start_x", c.startX() & 0xFF);
-            e.put("start_y", c.startY() & 0xFF);
-            e.put("map_colors", need(c.mapColors(), at + ".colorPatch.mapColors"));
+            e.put("width", c.width & 0xFF);
+            e.put("height", c.height & 0xFF);
+            e.put("start_x", c.startX & 0xFF);
+            e.put("start_y", c.startY & 0xFF);
+            e.put("map_colors", need(c.mapColors, at + ".colorPatch.mapColors"));
             return PacketStruct.of(e);
         }));
         return m;
     }
 
-    private static String mapDecorationType(Object h, String at) {
-        if (h instanceof net.minecraft.core.Holder<?> holder && holder.unwrapKey().isEmpty()
-                && holder.value() instanceof net.minecraft.world.level.saveddata.maps.MapDecorationType t) {
-            var loc = net.minecraft.core.registries.BuiltInRegistries.MAP_DECORATION_TYPE.getKey(t);
-            if (loc == null) throw new IllegalArgumentException(at + ": value missing from the map decoration type registry (vanilla also fails to write it without an id): " + t);
-            return loc.toString();
-        }
-        return referenceName(h, "MapDecorationType", at);
+    private static String attributeName(net.minecraft.world.entity.ai.attributes.Attribute a, String at) {
+        var loc = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(a);
+        if (loc == null) throw new IllegalArgumentException(at + ": the attribute is not registered (vanilla also fails to write it): " + a.getDescriptionId());
+        return loc.toString();
     }
 
     /** 레지스트리 shim 이 아직 없는 종류의 Holder: 등록된 Reference 의 이름만(직접 정의는 바닐라가 번호로 바꾸는 값인지 Furnace 가 알 수 없어 거절). */
@@ -692,7 +670,6 @@ public final class SchemaPacketBridge {
                     return PacketStruct.of(m);
                 };
                 case "registry_id" -> (v, at) -> registryName(need(v, at));
-                case "number_format" -> (v, at) -> numberFormat(need(v, at), at);
                 case "argument_signatures" -> ChatValues::argumentSignatures;
                 case "chat_session" -> ChatValues::chatSession;
                 case "last_seen_update" -> ChatValues::lastSeen;

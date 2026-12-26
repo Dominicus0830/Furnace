@@ -205,7 +205,6 @@ final class NmsWorldgenJson {
             case "minecraft:any_of" -> BlockPredicate.anyOf(predicates(o));
             case "minecraft:not" -> BlockPredicate.not(predicate(o.get("predicate")));
             case "minecraft:true" -> BlockPredicate.alwaysTrue();
-            case "minecraft:unobstructed" -> BlockPredicate.unobstructed(offset(o));
             default -> throw new IllegalArgumentException("unknown block predicate type " + type(o));
         };
     }

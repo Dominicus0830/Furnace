@@ -27,8 +27,14 @@ ref net.minecraft.server.packs.resources.IoSupplier
 ref io.papermc.paper.inventory.recipe.RecipeBookExactChoiceRecipe
 ref net.minecraft.world.item.crafting.ShapedRecipe
   <init>(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;IILnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;)V
+  getId
 ref net.minecraft.world.item.crafting.ShapelessRecipe
   <init>
+  getId
+ref net.minecraft.world.item.crafting.AbstractCookingRecipe
+  getId
+ref net.minecraft.world.item.crafting.SingleItemRecipe
+  getId
 ref net.minecraft.world.item.crafting.SmeltingRecipe
   <init>
 ref net.minecraft.world.item.crafting.BlastingRecipe
@@ -41,5 +47,7 @@ ref net.minecraft.world.item.crafting.StonecutterRecipe
   <init>
 ref net.minecraft.world.item.crafting.SmithingTransformRecipe
   <init>(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/ItemStack;Z)V
+  getId
 ref net.minecraft.world.item.crafting.SmithingTrimRecipe
   <init>(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Z)V
+  getId
