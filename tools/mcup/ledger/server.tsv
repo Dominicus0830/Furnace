@@ -240,8 +240,6 @@ f5b80f6c6b5b	c763568ad0f9	옮김	사람	recipe.RecipeBook#addRecipes
 074f3b57cc82	f3b4848daff8	옮김	사람	recipe.RecipeBook#merge
 6ebc096befb2	e7fe0095056e	옮김	사람	recipe.RecipeBook#removeRecipes
 76e0201c3dca	63f942f0cf6b	옮김	사람	recipe.RecipeBook#save
-37da659d0012	5d536b137370	표	사람	GameVersion
-3e0c0c7462fc	f1f8a6515e7b	표	사람	GameVersion
 698d3452ef8e	89bf9f5c3a81	표	사람	GameVersion
 b65baf5c8521	cd68a9907e11	표	사람	GameVersion
 012b4dea83be	c07f3cce60f7	표	사람	tables
@@ -568,6 +566,11 @@ d24f0559f983	618f60457f00	해당없음	사람	싱글플레이 화면에 알릴 �
 bf2b67ceb154	3d5b24175319	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 c572e464d8f7	25d94682783b	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 c8b86bd8cf9a	df170fac74d8	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
+12d15a9f0acd	067f6528d2fa	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+37266d222cbe	1b0ea525fa18	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+37da659d0012	4f2d415c3e80	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3e0c0c7462fc	dcdb9ba42a6e	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+fde85b508c80	d4da4a330c20	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 26f762ba04d9	50649670062b	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 3391c14e2cf6	d918c2bdd582	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 7529a5730e0e	c875c6d6aa58	해당없음	사람	자료 생성기가 쓰는 조립 도우미

@@ -1057,6 +1057,9 @@ c037e8f2bc79	3b1b94554f08	옮김	사람	entity.PlayerMelee#attack
 1f6c71b38f21	88739fa79462	옮김	사람	entity.PlayerMotion#aiStepAndTravel
 6f4535ffd17e	bdf677d971df	옮김	사람	entity.PlayerMotion#aiStepAndTravel,entity.PlayerVitals#tick
 b127f83a33f8	f43c523bde53	옮김	주석	entity.PlayerShoulders#respawn
+92542754d926	a2dd67c9e4b5	옮김	사람	entity.PlayerVitals
+c04b9c4763d2	e518fb713284	옮김	사람	entity.PlayerVitals
+d31fe418ae4e	17a31ce941aa	옮김	사람	entity.PlayerVitals
 8031b175d88b	f523337e81c8	옮김	사람	entity.PlayerVitals#baseExperienceReward
 c8d3d15175f0	905b110c696a	옮김	사람	entity.PlayerVitals#eat
 10d459308607	f7a742099ec5	옮김	사람	entity.PlayerVitals#fallDamage
@@ -1614,9 +1617,13 @@ c475a1ea4626	16b099461308	표	사람	tables
 c4ade9e1b3ac	7d3325afa143	표	사람	tables
 cd50ccd52b1a	dad3e691a742	표	사람	tables
 1659fc81470a	-	해당없음	사람	1.21.4 에서 사라져 정리함
+18d7d58156ad	-	해당없음	사람	1.21.4 에서 사라져 정리함
 36ec06680521	-	해당없음	사람	1.21.4 에서 사라져 정리함
 400e597f45c3	-	해당없음	사람	1.21.4 에서 사라져 정리함
+510b1565ef1c	-	해당없음	사람	1.21.4 에서 사라져 정리함
 7214fe77601e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+7a972c46cc9f	-	해당없음	사람	1.21.4 에서 사라져 정리함
+7b074e6b0fd0	-	해당없음	사람	1.21.4 에서 사라져 정리함
 86c64063fd15	-	해당없음	사람	1.21.4 에서 사라져 정리함
 8e9ad62bdc64	-	해당없음	사람	1.21.4 에서 사라져 정리함
 9419253ddc60	-	해당없음	사람	1.21.4 에서 사라져 정리함

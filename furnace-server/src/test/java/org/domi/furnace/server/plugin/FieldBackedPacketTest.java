@@ -147,7 +147,7 @@ class FieldBackedPacketTest {
         assertEquals("01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d00ff800040200000",
                 ByteBufUtil.hexDump(body(dust)), "GenericComplexPacketTest 의 바닐라 바이트와 같고 색만 Color.asRGB 꼴(알파 0, 반올림)");
         var toEntity = new ClientboundLevelParticlesPacket(false, false, 0, 0, 0, 0f, 0f, 0f, 0f, 0, Particle.Vibration.toEntity(42, 1.62f, 5));
-        assertEquals("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002e012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
+        assertEquals("00".repeat(46) + "2e012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
         for (Particle p : List.of(Particle.of("flame"), Particle.block("minecraft:falling_dust", org.domi.furnace.api.world.BlockData.of("minecraft:sand")),
                 Particle.dustTransition(0xFF0000, 0x00FF00, 0.5f), Particle.entityEffect(0x80FF00FF), Particle.item(new org.domi.furnace.api.item.ItemStack("minecraft:apple", 1)),
                 new Particle.SculkCharge(0.5f), new Particle.Shriek(9), Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20), Particle.Vibration.toEntity(7, 0.5f, 3))) {

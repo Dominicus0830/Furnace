@@ -172,7 +172,6 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 2c92cd3517a7	c43abe07d14a	옮김	사람	net.ConnectionHandler
 36f8339ff2ab	5d50eaf11934	옮김	사람	net.ConnectionHandler
 3d0aed6a04ce	2a8afec669bc	옮김	사람	net.ConnectionHandler
-413d101efed8	f611034c2919	옮김	사람	net.ConnectionHandler
 4b16127ccb14	d8cd846e9369	옮김	사람	net.ConnectionHandler
 50bfe833fbaa	1c5a467f8d62	옮김	사람	net.ConnectionHandler
 51ac4feaeadd	a738242fc319	옮김	사람	net.ConnectionHandler
@@ -303,10 +302,6 @@ ca79d163d305	2897289ff5cc	옮김	사람	net.protocol.play.MoveMinecart
 95e1aaf198e4	58ae1435ba01	옮김	사람	net.protocol.play.OpenScreen
 6ded13a0c3ef	063175b1f1d1	옮김	사람	net.protocol.play.PlaceGhostRecipe
 f3e9e80d3919	cd28c8ba2953	옮김	사람	net.protocol.play.PlaceGhostRecipe
-199f75138a5c	733077f28e80	옮김	사람	net.protocol.play.PlayerInfoUpdate
-3aad8804dacf	286374f4fa30	옮김	사람	net.protocol.play.PlayerInfoUpdate
-4384bd78243e	d2b3f441868c	옮김	사람	net.protocol.play.PlayerInfoUpdate
-6b894e235761	620f8676c41d	옮김	사람	net.protocol.play.PlayerInfoUpdate
 6e5fc922531b	d352cc5e84a0	옮김	사람	net.protocol.play.PlayerInfoUpdate
 9b9d9e59a8ca	20668dfe1957	옮김	사람	net.protocol.play.PlayerInfoUpdate
 0b299b7bce42	90ee22943e3e	옮김	사람	net.protocol.play.PlayerRotation
@@ -378,9 +373,53 @@ c791333135d6	cbe3959b7e9d	옮김	사람	net.protocol.play.UpdateRecipes#<init>
 692d5897797e	6af8f4b0cd84	옮김	사람	recipe.RecipeBook
 764ddc92e75f	16272b2c5f86	옮김	사람	recipe.RecipeBook
 8ec833d37224	5996a8dd6717	옮김	사람	world.Region#handleUseItem
-084071e3c992	e651f164c47f	표	사람	tables
+084071e3c992	e020ab86bc64	표	사람	packets
+126cea2f249f	985a4b704953	표	사람	packets
+199f75138a5c	bb57918540bc	표	사람	packets
+1e148f70fc1b	ba2163b936ae	표	사람	packets
+25388e4b764f	095b4061f6c3	표	사람	packets
+2944443210df	3822abc55081	표	사람	packets
+2ff883787805	b496228a0f19	표	사람	packets
+3784371a63a6	8df38f65907b	표	사람	packets
+3aad8804dacf	a3f99a4c746b	표	사람	packets
+3da5a4f1aca6	7be78a7d7b4c	표	사람	packets
+4384bd78243e	a55c14258cb6	표	사람	packets
+4957482424b7	a8a92be729c3	표	사람	packets
+4e79730f54db	551e070573ae	표	사람	packets
+4fba333a7ed0	5d7ba02e79d5	표	사람	packets
+525e949ea4c8	c25df1ce5605	표	사람	packets
+5faa08e1f3df	74cd10d86d96	표	사람	packets
+60f7aa312125	095b4061f6c3	표	사람	packets
+683c221b4008	3665dee8ce10	표	사람	packets
+6b894e235761	52a35c4a22ca	표	사람	packets
+6ef0fe727247	4f4e19ee1c21	표	사람	packets
+700ff20620e2	7d880f8faa22	표	사람	packets
+75c5dda0c0df	febdb1589b2f	표	사람	packets
+77d886979e5e	ed92cd4d8482	표	사람	packets
+888f45ee3de5	74cd10d86d96	표	사람	packets
+911ec381780d	c542722e672f	표	사람	packets
+91f701ee4d59	0e81380e0314	표	사람	packets
+968b95124f2f	1658d9680a9c	표	사람	packets
+97365d40d217	9e8c2648772b	표	사람	packets
+9e3cc402d105	4c10daa498c2	표	사람	packets
+b09966fd1824	c542722e672f	표	사람	packets
+b1a6ceccb52e	532ee92084e5	표	사람	packets
+b264423e7d05	75661b19ed0e	표	사람	packets
+b34aa8855283	a8be925cf16e	표	사람	packets
+b684a4eb46ea	508ac30c2b18	표	사람	packets
+bf40a3a6914a	583daedd4c76	표	사람	packets
+bf9a63c60d3d	359d7b5359ad	표	사람	packets
+c71888fc1e3c	6b2fdf785e9e	표	사람	packets
+ca8da5ba3f80	18871c25d147	표	사람	packets
+cd73cae80cda	e128a3fba100	표	사람	packets
+d247027f84f9	be56b57b023a	표	사람	packets
+d31048426e78	583daedd4c76	표	사람	packets
+dce40e509f59	c542722e672f	표	사람	packets
+e369481b77f2	42502071ffce	표	사람	packets
+edd82f9b0e30	15d990d0afa6	표	사람	packets
+f3d00648f13d	359d7b5359ad	표	사람	packets
+f6874d5d8b1d	ccce3304f6ce	표	사람	packets
 2fe72f2fab23	9acf3f118026	표	사람	tables
-2ff883787805	e9afd644645b	표	사람	tables
 69f2846318d0	dda15e8a5bf7	표	사람	tables
 79940689d1b2	0c954059a186	표	사람	tables
 84eedfac173a	4ebdc19c1ae5	표	사람	tables
@@ -388,6 +427,40 @@ c791333135d6	cbe3959b7e9d	옮김	사람	net.protocol.play.UpdateRecipes#<init>
 d308d232e2f3	6ff0c75f4956	표	사람	tables
 3e576f66da90	d315a289d74b	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
 527cbc369658	a2fe2f7bd07c	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
+09d91c0f470e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+0f29a0794dec	-	해당없음	사람	1.21.4 에서 사라져 정리함
+1876082f18b4	-	해당없음	사람	1.21.4 에서 사라져 정리함
+1b8c0c3d640c	-	해당없음	사람	1.21.4 에서 사라져 정리함
+27da3c81712a	-	해당없음	사람	1.21.4 에서 사라져 정리함
+2bd6f84a2912	-	해당없음	사람	1.21.4 에서 사라져 정리함
+2cd15b24368c	-	해당없음	사람	1.21.4 에서 사라져 정리함
+3b7b50e76bfd	-	해당없음	사람	1.21.4 에서 사라져 정리함
+40545ae0e427	-	해당없음	사람	1.21.4 에서 사라져 정리함
+413d101efed8	-	해당없음	사람	1.21.4 에서 사라져 정리함
+4802f3c4d202	-	해당없음	사람	1.21.4 에서 사라져 정리함
+58123747de02	-	해당없음	사람	1.21.4 에서 사라져 정리함
+634f191a8073	-	해당없음	사람	1.21.4 에서 사라져 정리함
+6601985fb33f	-	해당없음	사람	1.21.4 에서 사라져 정리함
+7f064c34ab9f	-	해당없음	사람	1.21.4 에서 사라져 정리함
+84177c822ee8	-	해당없음	사람	1.21.4 에서 사라져 정리함
+84d5291b8899	-	해당없음	사람	1.21.4 에서 사라져 정리함
+8a234651e290	-	해당없음	사람	1.21.4 에서 사라져 정리함
+8ba52f180ac1	-	해당없음	사람	1.21.4 에서 사라져 정리함
+8fd5f6cfee7e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+93745813ea0c	-	해당없음	사람	1.21.4 에서 사라져 정리함
+94e278a9b682	-	해당없음	사람	1.21.4 에서 사라져 정리함
+9850a49735ca	-	해당없음	사람	1.21.4 에서 사라져 정리함
+a77a94219133	-	해당없음	사람	1.21.4 에서 사라져 정리함
+d30d5bd997d1	-	해당없음	사람	1.21.4 에서 사라져 정리함
+d45a0b8581ac	-	해당없음	사람	1.21.4 에서 사라져 정리함
+e1bac49b66b6	-	해당없음	사람	1.21.4 에서 사라져 정리함
+e2896388f5e3	-	해당없음	사람	1.21.4 에서 사라져 정리함
+eb42fdda35db	-	해당없음	사람	1.21.4 에서 사라져 정리함
+ed1c39720b52	-	해당없음	사람	1.21.4 에서 사라져 정리함
+f0eba9cd0956	-	해당없음	사람	1.21.4 에서 사라져 정리함
+f4232e88ed57	-	해당없음	사람	1.21.4 에서 사라져 정리함
+fbad99c7ca7f	-	해당없음	사람	1.21.4 에서 사라져 정리함
+ff923a0e9f8e	-	해당없음	사람	1.21.4 에서 사라져 정리함
 25b6cde3be5c	44ec973d682e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 46f1f8ae5a70	90b02fd4bb0a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 4fc24692756b	23bdd4c47f5e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
@@ -409,6 +482,26 @@ dabfb7c6d178	e53c2c60c637	해당없음	사람	데이터 다시 읽기 객체 구
 a4c67fb0061b	a8a92be729c3	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 e36364051953	fba65e3d300b	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 f1d83183c764	fd7e7ceb26e2	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+0f4c3ca45a0a	84dbd5fd94e7	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1d66506c581b	db42944c8e0a	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+2818ca94b883	0d2d6de654a6	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+291a7709ee1c	b89c67f790b0	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3e8cab86cfa8	5496b29a39fd	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+425d6786e4ce	67f46fbdd42d	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+5541d7477483	906c37a21df9	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+647d2638756f	ffedf007efd9	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+64c6d92abb58	0fd474848b8e	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+7cbd2d09ed5a	601382f9cf9b	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9099a3a56ed1	2cb64a075c6b	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9191b45a31cc	d98d9e6ecab2	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+952dfb605d8c	c94cab0ec7be	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9e5b4161cb4d	b551f2ced428	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+ba13297f673a	1b94f3b982e0	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c25977779b3d	1e96658df8fd	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+da876a2418d6	44ec973d682e	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+dbae914715dc	fb81085a6248	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e294ecb6174d	81170424408d	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+f7f217afb57a	bb1f73e61f6e	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 0c11ac58309d	3185fb249ce4	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 2be570b593d0	a9a2a7c23c6f	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 69dc21118998	beaa0f5f6ba0	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
