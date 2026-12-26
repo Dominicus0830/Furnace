@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// fluid 레지스트리 1.21.3 의 5 종.
+// fluid 레지스트리 1.21.4 의 5 종.
 package org.bukkit;
 
 public interface Fluid extends org.bukkit.util.OldEnum<Fluid>, org.bukkit.Keyed {

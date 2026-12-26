@@ -132,7 +132,7 @@ class JoinWorldTeleportTest {
                 f.readDouble();
                 double z = f.readDouble();
                 out.add(new Frame(id, null, -1, x, z, tpId, 0, 0));
-                c.write(0x00, b -> Types.writeVarInt(b, tpId));
+                c.write(0x00, b -> Types.writeVarInt(b, tpId)); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });
             } else if (id == SetCenterChunk.ID) {
                 out.add(new Frame(id, null, -1, Double.NaN, Double.NaN, -1, Types.readVarInt(f), Types.readVarInt(f)));
             } else if (id == LevelChunkWithLight.ID) {

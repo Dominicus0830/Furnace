@@ -68,7 +68,7 @@ final class GenericComplex {
         return switch (d.wireName()) {
             case "bundle_delimiter" -> new Seq().build();   // 본문 없음(구분자 짝은 서버가 맞춘다 — PacketServiceImpl 이 혼자 보내기를 막는다)
             case "level_particles" -> new Seq()
-                    .f("override_limiter", BOOL).f("x", F64).f("y", F64).f("z", F64)
+                    .f("override_limiter", BOOL).f("always_show", BOOL).f("x", F64).f("y", F64).f("z", F64)
                     .f("x_dist", F32).f("y_dist", F32).f("z_dist", F32).f("max_speed", F32).f("count", I32)
                     .f("particle", particle(c)).build();
             case "explode" -> new Seq()

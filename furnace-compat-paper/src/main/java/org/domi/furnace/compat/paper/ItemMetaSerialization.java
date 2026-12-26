@@ -100,7 +100,7 @@ public final class ItemMetaSerialization {
             for (Text t : lore) json.add(t.toJson());
             out.put("lore", json);
         }
-        if (comps.containsKey(CUSTOM_MODEL_DATA)) out.put("custom-model-data", w.get(ItemComponents.CUSTOM_MODEL_DATA));
+        if (comps.containsKey(CUSTOM_MODEL_DATA)) out.put("custom-model-data", meta.getCustomModelDataComponent());
 
         ItemEnchantments ench = w.get(ItemComponents.ENCHANTMENTS);
         if (ench != null && !ench.isEmpty()) out.put("enchants", new LinkedHashMap<String, Integer>(ench.levels()));
@@ -204,8 +204,14 @@ public final class ItemMetaSerialization {
             blockState.forEach((k, v) -> state.putString(String.valueOf(k), String.valueOf(v)));
             w = w.withComponent("minecraft:block_state", Snbt.write(state));
         }
-        Integer cmd = get(map, "custom-model-data", Integer.class);
-        if (cmd != null) w = w.withComponent(CUSTOM_MODEL_DATA, Snbt.write(cmd));
+        // 1.21.3 까지는 번호 하나로 적었다
+        if (map.get("custom-model-data") instanceof org.bukkit.craftbukkit.inventory.components.CraftCustomModelDataComponent c) {
+            var v = c.getHandle();
+            w = w.with(ItemComponents.CUSTOM_MODEL_DATA, new org.domi.furnace.api.item.CustomModelData(v.floats(), v.flags(), v.strings(), v.colors()));
+        } else {
+            Integer cmd = get(map, "custom-model-data", Integer.class);
+            if (cmd != null) w = w.with(ItemComponents.CUSTOM_MODEL_DATA, org.domi.furnace.api.item.CustomModelData.of(cmd));
+        }
 
         Map<?, ?> ench = get(map, "enchants", Map.class);
         if (ench != null) {

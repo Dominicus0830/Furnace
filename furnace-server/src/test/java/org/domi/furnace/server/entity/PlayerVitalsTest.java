@@ -120,7 +120,8 @@ class PlayerVitalsTest {
 
     @Test
     void spawnInvulnerabilityBlocksNonFallDamage() {
-        assertFalse(v.hurt(DamageType.DROWN, 2), "접속 직후 60틱은 익사 피해 무시");
+        v.clientLoaded(false);
+        assertFalse(v.hurt(DamageType.DROWN, 2), "접속 직후(player_loaded 를 받기 전)에는 피해 무시");
         for (int i = 0; i < 60; i++) v.tick(DRY);
         assertTrue(v.hurt(DamageType.DROWN, 2));
     }
@@ -384,6 +385,7 @@ class PlayerVitalsTest {
         assertEquals(0, v.xpLevel(), "keepInventory 꺼짐 → 경험치 잃음");
         assertFalse(v.removedAfterDeath());
         assertNotNull(v.lastDeathPos(), "마지막 사망 위치 기록");
+        v.clientLoaded(true);   // 부활한 클라이언트가 지형을 다 그렸다
         v.giveExperienceLevels(3);
         env.rules.put("keepInventory", true);
         v.kill();

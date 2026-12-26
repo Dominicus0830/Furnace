@@ -288,6 +288,11 @@ public final class SoundEventKeys {
     public static final TypedKey<org.bukkit.Sound> BLOCK_END_PORTAL_FRAME_FILL = create(Key.key("block.end_portal_frame.fill"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_ENDER_CHEST_CLOSE = create(Key.key("block.ender_chest.close"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_ENDER_CHEST_OPEN = create(Key.key("block.ender_chest.open"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_EYEBLOSSOM_CLOSE = create(Key.key("block.eyeblossom.close"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_EYEBLOSSOM_CLOSE_LONG = create(Key.key("block.eyeblossom.close_long"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_EYEBLOSSOM_IDLE = create(Key.key("block.eyeblossom.idle"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_EYEBLOSSOM_OPEN = create(Key.key("block.eyeblossom.open"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_EYEBLOSSOM_OPEN_LONG = create(Key.key("block.eyeblossom.open_long"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_FENCE_GATE_CLOSE = create(Key.key("block.fence_gate.close"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_FENCE_GATE_OPEN = create(Key.key("block.fence_gate.open"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_FIRE_AMBIENT = create(Key.key("block.fire.ambient"));
@@ -544,6 +549,15 @@ public final class SoundEventKeys {
     public static final TypedKey<org.bukkit.Sound> BLOCK_POWDER_SNOW_STEP = create(Key.key("block.powder_snow.step"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_PUMPKIN_CARVE = create(Key.key("block.pumpkin.carve"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_REDSTONE_TORCH_BURNOUT = create(Key.key("block.redstone_torch.burnout"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_BREAK = create(Key.key("block.resin.break"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_FALL = create(Key.key("block.resin.fall"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_PLACE = create(Key.key("block.resin.place"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_STEP = create(Key.key("block.resin.step"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_BRICKS_BREAK = create(Key.key("block.resin_bricks.break"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_BRICKS_FALL = create(Key.key("block.resin_bricks.fall"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_BRICKS_HIT = create(Key.key("block.resin_bricks.hit"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_BRICKS_PLACE = create(Key.key("block.resin_bricks.place"));
+    public static final TypedKey<org.bukkit.Sound> BLOCK_RESIN_BRICKS_STEP = create(Key.key("block.resin_bricks.step"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_RESPAWN_ANCHOR_AMBIENT = create(Key.key("block.respawn_anchor.ambient"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_RESPAWN_ANCHOR_CHARGE = create(Key.key("block.respawn_anchor.charge"));
     public static final TypedKey<org.bukkit.Sound> BLOCK_RESPAWN_ANCHOR_DEPLETE = create(Key.key("block.respawn_anchor.deplete"));
@@ -885,6 +899,7 @@ public final class SoundEventKeys {
     public static final TypedKey<org.bukkit.Sound> ENTITY_CREAKING_SPAWN = create(Key.key("entity.creaking.spawn"));
     public static final TypedKey<org.bukkit.Sound> ENTITY_CREAKING_STEP = create(Key.key("entity.creaking.step"));
     public static final TypedKey<org.bukkit.Sound> ENTITY_CREAKING_SWAY = create(Key.key("entity.creaking.sway"));
+    public static final TypedKey<org.bukkit.Sound> ENTITY_CREAKING_TWITCH = create(Key.key("entity.creaking.twitch"));
     public static final TypedKey<org.bukkit.Sound> ENTITY_CREAKING_UNFREEZE = create(Key.key("entity.creaking.unfreeze"));
     public static final TypedKey<org.bukkit.Sound> ENTITY_CREEPER_DEATH = create(Key.key("entity.creeper.death"));
     public static final TypedKey<org.bukkit.Sound> ENTITY_CREEPER_HURT = create(Key.key("entity.creeper.hurt"));

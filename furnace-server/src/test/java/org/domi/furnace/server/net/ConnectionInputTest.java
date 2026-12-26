@@ -93,6 +93,7 @@ class ConnectionInputTest {
             Thread.sleep(20);
         }
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));   // 스폰 텔레포트 confirm → 게이트 해제
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         ch.runPendingTasks();
         assertEquals(-1, (int) field("pendingTeleportId"), "스폰 게이트가 풀려야 한다");
         p = (Player) field("player");
@@ -183,6 +184,7 @@ class ConnectionInputTest {
 
         int tpId = (int) field("correctionTpId");
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, tpId)));   // 클라가 보정 확인
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         move(ch, x0 + 1, -60, 0);
         p.drainPending();
         assertEquals(x0 + 1, p.x(), "확인 후엔 정상 이동 수락 재개");

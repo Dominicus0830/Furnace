@@ -292,14 +292,28 @@ public final class DataComponents {
             .post(v -> "#" + PCodec.RESOURCE_LOCATION.normalize(((String) v).substring(1)))));
     private static final NCodec DAMAGE_RESISTANT_STREAM = NCodec.record(f("types", NCodec.RESOURCE_LOCATION.map(v -> "#" + v, v -> ((String) v).substring(1))));
 
+    // 모델 값
+    /** RGB_COLOR_CODEC: 수 하나, 또는 0~1 실수 셋(불투명 색). */
+    static final PCodec RGB_COLOR = PCodec.alternative(PCodec.INT, PCodec.list(PCodec.FLOAT, 3, 3), v -> {
+        List<Object> c = Val.list(v);
+        return 0xFF000000 | channel(c.get(0)) << 16 | channel(c.get(1)) << 8 | channel(c.get(2));
+    });
+
+    private static int channel(Object v) { return (int) Math.floor((Float) v * 255.0F) & 0xFF; }
+
+    private static final PCodec CUSTOM_MODEL = record(opt("floats", PCodec.FLOAT.listOf(), List.of()), opt("flags", PCodec.BOOL.listOf(), List.of()),
+            opt("strings", PCodec.STRING.listOf(), List.of()), opt("colors", RGB_COLOR.listOf(), List.of()));
+    private static final NCodec CUSTOM_MODEL_STREAM = NCodec.record(fDef("floats", NCodec.FLOAT.listOf(), List.of()), fDef("flags", NCodec.BOOL.listOf(), List.of()),
+            fDef("strings", NCodec.STRING.listOf(), List.of()), fDef("colors", NCodec.INT.listOf(), List.of()));
+
     // 장비
     private static final List<String> EQUIPMENT_SLOTS = List.of("mainhand", "feet", "legs", "chest", "head", "offhand", "body");   // 네트워크 번호 순
     private static final PCodec EQUIPPABLE = record(req("slot", PCodec.enumByName(EQUIPMENT_SLOTS)),
-            opt("equip_sound", Codecs.SOUND_EVENT, "minecraft:item.armor.equip_generic"), optEmpty("model", PCodec.RESOURCE_LOCATION),
+            opt("equip_sound", Codecs.SOUND_EVENT, "minecraft:item.armor.equip_generic"), optEmpty("asset_id", PCodec.RESOURCE_LOCATION),
             optEmpty("camera_overlay", PCodec.RESOURCE_LOCATION), optEmpty("allowed_entities", Codecs.holderSet("minecraft:entity_type")),
             opt("dispensable", PCodec.BOOL, true), opt("swappable", PCodec.BOOL, true), opt("damage_on_hurt", PCodec.BOOL, true));
     private static final NCodec EQUIPPABLE_STREAM = NCodec.record(f("slot", NCodec.enumById(EQUIPMENT_SLOTS)),
-            fDef("equip_sound", Codecs.SOUND_EVENT_STREAM, "minecraft:item.armor.equip_generic"), fOpt("model", NCodec.RESOURCE_LOCATION),
+            fDef("equip_sound", Codecs.SOUND_EVENT_STREAM, "minecraft:item.armor.equip_generic"), fOpt("asset_id", NCodec.RESOURCE_LOCATION),
             fOpt("camera_overlay", NCodec.RESOURCE_LOCATION), fOpt("allowed_entities", NCodec.holderSet("minecraft:entity_type")),
             fDef("dispensable", NCodec.BOOL, true), fDef("swappable", NCodec.BOOL, true), fDef("damage_on_hurt", NCodec.BOOL, true));
 
@@ -531,7 +545,7 @@ public final class DataComponents {
     public static final ComponentType CAN_PLACE_ON = reg("can_place_on", ADVENTURE_PREDICATE, ADVENTURE_PREDICATE_STREAM);
     public static final ComponentType CAN_BREAK = reg("can_break", ADVENTURE_PREDICATE, ADVENTURE_PREDICATE_STREAM);
     public static final ComponentType ATTRIBUTE_MODIFIERS_TYPE = reg("attribute_modifiers", ATTRIBUTE_MODIFIERS, ATTRIBUTE_MODIFIERS_STREAM);
-    public static final ComponentType CUSTOM_MODEL_DATA = reg("custom_model_data", PCodec.INT, NCodec.VAR_INT);
+    public static final ComponentType CUSTOM_MODEL_DATA = reg("custom_model_data", CUSTOM_MODEL, CUSTOM_MODEL_STREAM);
     public static final ComponentType HIDE_ADDITIONAL_TOOLTIP = reg("hide_additional_tooltip", PCodec.UNIT, NCodec.UNIT);
     public static final ComponentType HIDE_TOOLTIP = reg("hide_tooltip", PCodec.UNIT, NCodec.UNIT);
     public static final ComponentType REPAIR_COST = reg("repair_cost", PCodec.NON_NEGATIVE_INT, NCodec.VAR_INT);

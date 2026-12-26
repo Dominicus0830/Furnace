@@ -62,6 +62,12 @@ public final class ItemSupportImpl implements ItemSupport {
 
     private static void addMarker(ItemComponent<Marker> c) { add(c, v -> Marker.PRESENT, m -> new LinkedHashMap<String, Object>()); }
 
+    /** 레코드의 목록 칸(없으면 빈 목록). */
+    private static <T> List<T> each(Map<String, Object> m, String key, java.util.function.Function<Object, T> read) {
+        Object v = m.get(key);
+        return v == null ? List.of() : Val.list(v).stream().map(read).toList();
+    }
+
     private static ItemEnchantments enchantments(Object v) {
         Map<String, Object> m = Val.map(v);
         Map<String, Integer> levels = new LinkedHashMap<>();
@@ -93,10 +99,21 @@ public final class ItemSupportImpl implements ItemSupport {
         addInt(ItemComponents.MAX_DAMAGE);
         addInt(ItemComponents.DAMAGE);
         addInt(ItemComponents.REPAIR_COST);
-        addInt(ItemComponents.CUSTOM_MODEL_DATA);
         addInt(ItemComponents.MAP_COLOR);
         addInt(ItemComponents.MAP_ID);
         addInt(ItemComponents.OMINOUS_BOTTLE_AMPLIFIER);
+        add(ItemComponents.CUSTOM_MODEL_DATA, v -> {
+            Map<String, Object> m = Val.map(v);
+            return new org.domi.furnace.api.item.CustomModelData(each(m, "floats", o -> Val.number(o).floatValue()), each(m, "flags", Val::bool),
+                    each(m, "strings", Val::string), each(m, "colors", o -> Val.number(o).intValue()));
+        }, d -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            if (!d.floats().isEmpty()) m.put("floats", d.floats());
+            if (!d.flags().isEmpty()) m.put("flags", d.flags());
+            if (!d.strings().isEmpty()) m.put("strings", d.strings());
+            if (!d.colors().isEmpty()) m.put("colors", d.colors());
+            return m;
+        });
         add(ItemComponents.UNBREAKABLE, v -> new Unbreakable(flag(Val.map(v), "show_in_tooltip")), u -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("show_in_tooltip", u.showInTooltip());

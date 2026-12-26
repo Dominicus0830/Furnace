@@ -46,6 +46,7 @@ public class ConfigurationSerialization {
         registerClass(org.bukkit.craftbukkit.inventory.components.CraftFoodComponent.class);
         registerClass(org.bukkit.craftbukkit.inventory.components.CraftEquippableComponent.class);
         registerClass(org.bukkit.craftbukkit.inventory.components.CraftUseCooldownComponent.class);
+        registerClass(org.bukkit.craftbukkit.inventory.components.CraftCustomModelDataComponent.class);
         registerClass(org.bukkit.craftbukkit.inventory.components.CraftToolComponent.class);
         registerClass(org.bukkit.craftbukkit.inventory.components.CraftToolComponent.CraftToolRule.class);
         registerClass(org.bukkit.craftbukkit.CraftOfflinePlayer.class);   // 별칭 Player

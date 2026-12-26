@@ -34,7 +34,6 @@ class net.minecraft.world.entity.EntityType
   COMMAND_BLOCK_MINECART = @hand
   COW = @hand
   CREAKING = @hand
-  CREAKING_TRANSIENT = @hand
   CREEPER = @hand
   DARK_OAK_BOAT = @hand
   DARK_OAK_CHEST_BOAT = @hand

@@ -431,7 +431,6 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   isNoAi -> @hand read=owner
   setNoAi -> @hand write
   customServerAiStep -> @hand write
-  dropLeash(ZZ)V -> @hand write
   # 길찾기(entity-navigation.spec): 서버 몹 길찾기에 잇는 보기
   navigation => org.domi.furnace.compat.nms.NmsEntityFields.navigation read=owner write
   getNavigation -> @hand read=owner

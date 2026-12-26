@@ -97,10 +97,9 @@ ref net.minecraft.world.item.ItemStackLinkedSet
 ref net.minecraft.world.item.crafting.PlacementInfo
   create(Lnet/minecraft/world/item/crafting/Ingredient;)Lnet/minecraft/world/item/crafting/PlacementInfo;
   ingredients()Ljava/util/List;
-  unpackedIngredients()Ljava/util/List;
+  slotsToIngredientIndex()Lit/unimi/dsi/fastutil/ints/IntList;
 ref net.minecraft.world.entity.player.StackedContents$IngredientInfo
-  isExact()Z
-  allowedItems()Ljava/util/List;
+  acceptsItem(Ljava/lang/Object;)Z
 
 # CraftBlockInventoryHolder 가 받는 블록 창 접근(몸통은 전체 껍데기가 정한다)
 ref net.minecraft.world.inventory.ContainerLevelAccess

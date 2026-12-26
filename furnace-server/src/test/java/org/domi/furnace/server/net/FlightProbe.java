@@ -50,7 +50,7 @@ class FlightProbe {
                                 pos[0] = f.readDouble(); pos[1] = f.readDouble(); pos[2] = f.readDouble();
                             }
                             resyncs.incrementAndGet();
-                            if (resyncs.get() > 1) { int tid = teleport.get(); c.write(0x00, b -> Types.writeVarInt(b, tid)); }
+                            if (resyncs.get() > 1) { int tid = teleport.get(); c.write(0x00, b -> Types.writeVarInt(b, tid)); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }); }
                         }
                         default -> { }
                     }
@@ -60,7 +60,7 @@ class FlightProbe {
         reader.setDaemon(true);
         reader.start();
         while (teleport.get() < 0) Thread.sleep(10);
-        c.write(0x00, b -> Types.writeVarInt(b, teleport.get()));
+        c.write(0x00, b -> Types.writeVarInt(b, teleport.get())); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });
         Thread.sleep(8000); // 처음 시야를 받게 둔다
         double x, y, z;
         synchronized (lock) { x = pos[0]; y = 160; z = pos[2]; }

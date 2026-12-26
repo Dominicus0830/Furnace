@@ -1622,6 +1622,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = earlyPlayer;
         if (p == null) {
             p = new Player(idAllocator.next(), playerUuid, playerName, ctx.channel());
+            p.vitals().clientLoaded(false);
             var profileHook = login.profileForTest;
             if (profileHook != null) p.profileForTest(profileHook.apply(p.profile()));   // 시험 전용: 엔티티 UUID 와 다른 프로필(E11c-2a)
             p.dimension(world.dimension());
@@ -2142,6 +2143,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         dimIndex = Math.max(0, registries().indexOf("minecraft:dimension_type", world.dimensionType().typeKey()));
         Player p = early != null ? early : new Player(eid, playerUuid, playerName, ctx.channel());
         if (early == null) {
+            p.vitals().clientLoaded(false);
             var profileHook = login.profileForTest;
             if (profileHook != null) p.profileForTest(profileHook.apply(p.profile()));   // 시험 전용: 엔티티 UUID 와 다른 프로필(E11c-2a)
         }

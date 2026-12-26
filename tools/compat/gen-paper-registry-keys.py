@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paper 1.21.3 API 의 io.papermc.paper.registry.keys 상수 모음(EnchantmentKeys·ItemTypeKeys 등)을 호환 계층용 소스로 만든다.
+"""Paper 1.21.4 API 의 io.papermc.paper.registry.keys 상수 모음(EnchantmentKeys·ItemTypeKeys 등)을 호환 계층용 소스로 만든다.
 사용: tools/compat/gen-paper-registry-keys.py <paper-api.jar> <출력 폴더(.../src/main/java)>
 이름·키는 API jar 의 javap 출력(상수 이름과 ldc 키 문자열)에서만 읽는다. 호환 계층에 값 형식이 없는 레지스트리(구조물·피해 형식·악기 …)는 만들지 않는다."""
 import re, subprocess, sys, pathlib
@@ -65,7 +65,7 @@ for name, sub, value, regkey, tag in CLASSES:
     dst.parent.mkdir(parents=True, exist_ok=True)
     lines = [
         "// 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.",
-        "// Paper API 1.21.3 " + name + ": 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).",
+        "// Paper API 1.21.4 " + name + ": 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).",
         "package " + pkg + ";",
         "",
         "import io.papermc.paper.registry.RegistryKey;",

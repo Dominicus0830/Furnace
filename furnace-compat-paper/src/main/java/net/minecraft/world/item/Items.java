@@ -3,7 +3,7 @@ package net.minecraft.world.item;
 import org.domi.furnace.compat.nms.NmsItems;
 
 /**
- * 아이템 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 아이템 레지스트리 순서 그대로(1375개, 바닐라 클래스의 같은 타입 필드 수와 같다),
+ * 아이템 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 아이템 레지스트리 순서 그대로(1385개, 바닐라 클래스의 같은 타입 필드 수와 같다),
  * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).
  * 값은 {@link NmsItems} 표의 같은 객체라 {@code ==} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -237,6 +237,8 @@ public final class Items {
     public static final Item RED_WOOL = NmsItems.get("minecraft:red_wool");
     public static final Item BLACK_WOOL = NmsItems.get("minecraft:black_wool");
     public static final Item DANDELION = NmsItems.get("minecraft:dandelion");
+    public static final Item OPEN_EYEBLOSSOM = NmsItems.get("minecraft:open_eyeblossom");
+    public static final Item CLOSED_EYEBLOSSOM = NmsItems.get("minecraft:closed_eyeblossom");
     public static final Item POPPY = NmsItems.get("minecraft:poppy");
     public static final Item BLUE_ORCHID = NmsItems.get("minecraft:blue_orchid");
     public static final Item ALLIUM = NmsItems.get("minecraft:allium");
@@ -385,6 +387,13 @@ public final class Items {
     public static final Item MELON = NmsItems.get("minecraft:melon");
     public static final Item VINE = NmsItems.get("minecraft:vine");
     public static final Item GLOW_LICHEN = NmsItems.get("minecraft:glow_lichen");
+    public static final Item RESIN_CLUMP = NmsItems.get("minecraft:resin_clump");
+    public static final Item RESIN_BLOCK = NmsItems.get("minecraft:resin_block");
+    public static final Item RESIN_BRICKS = NmsItems.get("minecraft:resin_bricks");
+    public static final Item RESIN_BRICK_STAIRS = NmsItems.get("minecraft:resin_brick_stairs");
+    public static final Item RESIN_BRICK_SLAB = NmsItems.get("minecraft:resin_brick_slab");
+    public static final Item RESIN_BRICK_WALL = NmsItems.get("minecraft:resin_brick_wall");
+    public static final Item CHISELED_RESIN_BRICKS = NmsItems.get("minecraft:chiseled_resin_bricks");
     public static final Item BRICK_STAIRS = NmsItems.get("minecraft:brick_stairs");
     public static final Item STONE_BRICK_STAIRS = NmsItems.get("minecraft:stone_brick_stairs");
     public static final Item MUD_BRICK_STAIRS = NmsItems.get("minecraft:mud_brick_stairs");
@@ -1169,6 +1178,7 @@ public final class Items {
     public static final Item FIREWORK_STAR = NmsItems.get("minecraft:firework_star");
     public static final Item ENCHANTED_BOOK = NmsItems.get("minecraft:enchanted_book");
     public static final Item NETHER_BRICK = NmsItems.get("minecraft:nether_brick");
+    public static final Item RESIN_BRICK = NmsItems.get("minecraft:resin_brick");
     public static final Item PRISMARINE_SHARD = NmsItems.get("minecraft:prismarine_shard");
     public static final Item PRISMARINE_CRYSTALS = NmsItems.get("minecraft:prismarine_crystals");
     public static final Item RABBIT = NmsItems.get("minecraft:rabbit");

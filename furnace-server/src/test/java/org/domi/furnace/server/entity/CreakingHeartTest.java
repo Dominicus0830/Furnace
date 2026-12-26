@@ -101,7 +101,7 @@ class CreakingHeartTest {
         assertTrue(creaking.canMove());
         assertTrue(Math.hypot(creaking.x() - px, creaking.z() - pz) < before, "안 보면 다가온다");
 
-        creaking.hurt(Entity.Damage.playerAttack(player), 10.0F);
+        creaking.hurtBy(Entity.Damage.playerAttack(player), 10.0F, player);
         assertFalse(creaking.isRemoved(), "심장이 불러낸 크리킹은 맞아도 죽지 않는다");
         assertEquals(1.0F, creaking.health());
         int resin = 0;

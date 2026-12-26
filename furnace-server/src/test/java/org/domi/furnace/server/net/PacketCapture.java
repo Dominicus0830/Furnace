@@ -49,7 +49,7 @@ class PacketCapture {
                         if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE) { long v = f.readLong(); raw.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
                         else if (id == org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION) {
                             int tid = Types.readVarInt(f);
-                            raw.write(0x00, b -> Types.writeVarInt(b, tid));
+                            raw.write(0x00, b -> Types.writeVarInt(b, tid)); raw.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });
                         }
                     }
                     default -> { }

@@ -109,8 +109,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   save -> @hand read=owner
   saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;)Z -> @hand read=owner
   saveWithoutId(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag; -> @hand read=owner
-  saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;Z)Z -> @hand read=owner
-  saveWithoutId(Lnet/minecraft/nbt/CompoundTag;Z)Lnet/minecraft/nbt/CompoundTag; -> @hand read=owner
+  saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;ZZZ)Z -> @hand read=owner
+  saveWithoutId(Lnet/minecraft/nbt/CompoundTag;ZZZ)Lnet/minecraft/nbt/CompoundTag; -> @hand read=owner
   # 주인 스레드에서 바꾼다
   discard() -> @hand write
   remove(Lnet/minecraft/world/entity/Entity$RemovalReason;)V -> @hand write
@@ -306,7 +306,6 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   lerpXRot:D => client
   lerpYHeadRot:D => client
   lerpHeadSteps:I => client
-  deathScore:I => client
   lastHurtByPlayer => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastHurtByPlayer read=owner write
   lastHurtByMob => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastHurtByMob read=owner write
   lastDamageStamp => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastDamageStamp read=owner write

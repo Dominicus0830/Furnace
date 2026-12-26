@@ -22,10 +22,10 @@ public final class NmsItemFields {
         return id.substring("minecraft:".length());
     }
 
-    /** 바닐라 Item.requiredFeatures 필드. */
-    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return NmsFeatureFlags.itemField(path(self)); }
+    /** 바닐라 Item.requiredFeatures 필드: 1.21.4 의 아이템은 모두 기본값이다. */
+    public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(Item self) { return net.minecraft.world.flag.FeatureFlags.VANILLA_SET; }
 
-    /** 바닐라 MenuType.requiredFeatures: 1.21.3 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
+    /** 바닐라 MenuType.requiredFeatures: 1.21.4 의 창 종류는 모두 기능 인자 없이 등록돼 기본값이다. */
     public static net.minecraft.world.flag.FeatureFlagSet requiredFeatures(net.minecraft.world.inventory.MenuType<?> self) {
         return net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
     }

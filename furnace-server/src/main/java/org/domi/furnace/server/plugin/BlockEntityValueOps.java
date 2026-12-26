@@ -96,10 +96,7 @@ final class BlockEntityValueOps {
                 LivingEntity t = as(be, ConduitBlockEntity.class, key).destroyTarget();
                 yield t == null ? null : t.uuid();
             }
-            case "CreakingHeartBlockEntity#creaking" -> {
-                var c = (LivingEntity) NamedBlockEntityFields.raw(as(be, CreakingHeartBlockEntity.class, key), "creaking");
-                yield c == null ? null : c.uuid();
-            }
+            case "CreakingHeartBlockEntity#creakingInfo" -> as(be, CreakingHeartBlockEntity.class, key).creakingId();
             case "CreakingHeartBlockEntity#emitterTarget" -> {
                 var v = (org.domi.furnace.server.entity.Vec3) NamedBlockEntityFields.raw(as(be, CreakingHeartBlockEntity.class, key), "emitterTarget");
                 yield v == null ? null : new double[] {v.x(), v.y(), v.z()};
@@ -217,7 +214,11 @@ final class BlockEntityValueOps {
             }
             case "VibrationSelector#currentVibrationData" -> vibration(be, key).getSelectionStrategy().replace(compound(key, value));
             case "ConduitBlockEntity#destroyTarget" -> NamedBlockEntityFields.setRaw(as(be, ConduitBlockEntity.class, key), "destroyTarget", living(key, value));
-            case "CreakingHeartBlockEntity#creaking" -> NamedBlockEntityFields.setRaw(as(be, CreakingHeartBlockEntity.class, key), "creaking", living(key, value));
+            case "CreakingHeartBlockEntity#creakingInfo" -> {   // 엔티티 손잡이·UUID·null
+                var heart = as(be, CreakingHeartBlockEntity.class, key);
+                if (value instanceof java.util.UUID id) heart.creakingInfo(null, id);
+                else heart.creakingInfo((org.domi.furnace.server.entity.Creaking) living(key, value), null);
+            }
             case "CreakingHeartBlockEntity#emitterTarget" -> NamedBlockEntityFields.setRaw(as(be, CreakingHeartBlockEntity.class, key), "emitterTarget",
                     value instanceof double[] v ? new org.domi.furnace.server.entity.Vec3(v[0], v[1], v[2]) : null);
             case "BellBlockEntity#nearbyEntities" -> {

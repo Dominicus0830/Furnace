@@ -97,7 +97,7 @@ public class CraftArt implements Art, org.bukkit.craftbukkit.util.Handleable<net
         };
     }
 
-    /** 가로·세로 블록 수(painting_variant 1.21.3 데이터 값). */
+    /** 가로·세로 블록 수(painting_variant 1.21.4 데이터 값). */
     private int[] size() {
         return switch (key.getKey()) {
             case "alban" -> new int[] {1, 1};

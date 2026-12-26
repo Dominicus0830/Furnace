@@ -233,6 +233,15 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 
     public boolean isProtector(Creaking other) { return protector(other.level()) == other; }
 
+    /** 지키는 크리킹의 UUID(없으면 null). 월드를 뒤지지 않는다. */
+    public UUID creakingId() { return creaking != null ? creaking.uuid() : creakingId; }
+
+    /** creakingInfo 필드 쓰기: 만난 크리킹이나 UUID 가운데 하나(둘 다 null 이면 없음). 다른 값은 그대로 둔다. */
+    public void creakingInfo(Creaking found, UUID id) {
+        creaking = found;
+        creakingId = id;
+    }
+
     public int getAnalogOutputSignal() { return outputSignal; }
 
     private int computeAnalogOutputSignal(ChunkLevel level) {

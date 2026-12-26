@@ -189,8 +189,8 @@ public class PlayerVitals {
     public synchronized int hurtDuration() { return hurtDuration; }
 
     public synchronized void hurtDuration(int v) { hurtDuration = v; }
-    private volatile boolean clientLoaded;     // 클라이언트가 player_loaded 를 보냈다
-    private volatile int clientLoadedTimeoutTimer = CLIENT_LOAD_TIMEOUT_TICKS;
+    private volatile boolean clientLoaded = true;   // 접속 처리기가 플레이어를 만들 때 거짓으로 바꾸고, 클라이언트의 player_loaded 가 참으로 되돌린다
+    private volatile int clientLoadedTimeoutTimer;
     private float lastHurt;
     private boolean invulnerableFlag;          // 엔티티 NBT "Invulnerable"
     private CombatTracker combat = newCombat();

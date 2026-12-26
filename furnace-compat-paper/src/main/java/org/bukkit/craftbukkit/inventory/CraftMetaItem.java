@@ -330,14 +330,32 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
     @Override
     public int getCustomModelData() {
-        Integer v = work.get(ItemComponents.CUSTOM_MODEL_DATA);
+        var v = work.get(ItemComponents.CUSTOM_MODEL_DATA);
         if (v == null) throw new IllegalStateException("We don't have CustomModelData! Check hasCustomModelData first!");
-        return v;
+        if (v.floats().isEmpty()) throw new IllegalStateException("No numeric custom model data");
+        return v.floats().get(0).intValue();
     }
 
     @Override
     public void setCustomModelData(Integer data) {
-        work = data == null ? work.without(ItemComponents.CUSTOM_MODEL_DATA) : work.with(ItemComponents.CUSTOM_MODEL_DATA, data);
+        work = data == null ? work.without(ItemComponents.CUSTOM_MODEL_DATA) : work.with(ItemComponents.CUSTOM_MODEL_DATA, org.domi.furnace.api.item.CustomModelData.of(data));
+    }
+
+    @Override
+    public org.bukkit.inventory.meta.components.CustomModelDataComponent getCustomModelDataComponent() {
+        var v = work.get(ItemComponents.CUSTOM_MODEL_DATA);
+        return new org.bukkit.craftbukkit.inventory.components.CraftCustomModelDataComponent(v == null ? net.minecraft.world.item.component.CustomModelData.EMPTY
+                : new net.minecraft.world.item.component.CustomModelData(v.floats(), v.flags(), v.strings(), v.colors()));
+    }
+
+    @Override
+    public void setCustomModelDataComponent(org.bukkit.inventory.meta.components.CustomModelDataComponent customModelData) {
+        if (customModelData == null) {
+            work = work.without(ItemComponents.CUSTOM_MODEL_DATA);
+            return;
+        }
+        var v = ((org.bukkit.craftbukkit.inventory.components.CraftCustomModelDataComponent) customModelData).getHandle();
+        work = work.with(ItemComponents.CUSTOM_MODEL_DATA, new org.domi.furnace.api.item.CustomModelData(v.floats(), v.flags(), v.strings(), v.colors()));
     }
 
     // ------------------------------------------------------------------ 마법 부여

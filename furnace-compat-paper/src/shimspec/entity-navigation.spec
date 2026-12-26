@@ -45,9 +45,6 @@ ref net.minecraft.world.entity.ai.navigation.GroundPathNavigation
   createPath(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;
   createPath(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;
   setCanOpenDoors
-  canPassDoors
-  setCanPassDoors
-  canOpenDoors
   setAvoidSun
   setCanWalkOverFences
 ref net.minecraft.world.entity.ai.navigation.WallClimberNavigation
@@ -61,9 +58,6 @@ ref net.minecraft.world.entity.ai.navigation.FlyingPathNavigation
   createPath(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;
   tick()V
   setCanOpenDoors
-  canPassDoors
-  setCanPassDoors
-  canOpenDoors
   isStableDestination
 ref net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation
   allowBreaching:Z => bound port write

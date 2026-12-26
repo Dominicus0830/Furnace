@@ -51,6 +51,7 @@ public final class ItemTypeTagKeys {
     public static final TagKey<org.bukkit.inventory.ItemType> DIAMOND_TOOL_MATERIALS = create(Key.key("diamond_tool_materials"));
     public static final TagKey<org.bukkit.inventory.ItemType> DIRT = create(Key.key("dirt"));
     public static final TagKey<org.bukkit.inventory.ItemType> DOORS = create(Key.key("doors"));
+    public static final TagKey<org.bukkit.inventory.ItemType> DROWNED_PREFERRED_WEAPONS = create(Key.key("drowned_preferred_weapons"));
     public static final TagKey<org.bukkit.inventory.ItemType> DUPLICATES_ALLAYS = create(Key.key("duplicates_allays"));
     public static final TagKey<org.bukkit.inventory.ItemType> DYEABLE = create(Key.key("dyeable"));
     public static final TagKey<org.bukkit.inventory.ItemType> EMERALD_ORES = create(Key.key("emerald_ores"));
@@ -76,7 +77,6 @@ public final class ItemTypeTagKeys {
     public static final TagKey<org.bukkit.inventory.ItemType> FENCE_GATES = create(Key.key("fence_gates"));
     public static final TagKey<org.bukkit.inventory.ItemType> FENCES = create(Key.key("fences"));
     public static final TagKey<org.bukkit.inventory.ItemType> FISHES = create(Key.key("fishes"));
-    public static final TagKey<org.bukkit.inventory.ItemType> FLOWERS = create(Key.key("flowers"));
     public static final TagKey<org.bukkit.inventory.ItemType> FOOT_ARMOR = create(Key.key("foot_armor"));
     public static final TagKey<org.bukkit.inventory.ItemType> FOX_FOOD = create(Key.key("fox_food"));
     public static final TagKey<org.bukkit.inventory.ItemType> FREEZE_IMMUNE_WEARABLES = create(Key.key("freeze_immune_wearables"));
@@ -121,8 +121,10 @@ public final class ItemTypeTagKeys {
     public static final TagKey<org.bukkit.inventory.ItemType> PIG_FOOD = create(Key.key("pig_food"));
     public static final TagKey<org.bukkit.inventory.ItemType> PIGLIN_FOOD = create(Key.key("piglin_food"));
     public static final TagKey<org.bukkit.inventory.ItemType> PIGLIN_LOVED = create(Key.key("piglin_loved"));
+    public static final TagKey<org.bukkit.inventory.ItemType> PIGLIN_PREFERRED_WEAPONS = create(Key.key("piglin_preferred_weapons"));
     public static final TagKey<org.bukkit.inventory.ItemType> PIGLIN_REPELLENTS = create(Key.key("piglin_repellents"));
     public static final TagKey<org.bukkit.inventory.ItemType> PIGLIN_SAFE_ARMOR = create(Key.key("piglin_safe_armor"));
+    public static final TagKey<org.bukkit.inventory.ItemType> PILLAGER_PREFERRED_WEAPONS = create(Key.key("pillager_preferred_weapons"));
     public static final TagKey<org.bukkit.inventory.ItemType> PLANKS = create(Key.key("planks"));
     public static final TagKey<org.bukkit.inventory.ItemType> RABBIT_FOOD = create(Key.key("rabbit_food"));
     public static final TagKey<org.bukkit.inventory.ItemType> RAILS = create(Key.key("rails"));
@@ -141,6 +143,7 @@ public final class ItemTypeTagKeys {
     public static final TagKey<org.bukkit.inventory.ItemType> SHOVELS = create(Key.key("shovels"));
     public static final TagKey<org.bukkit.inventory.ItemType> SHULKER_BOXES = create(Key.key("shulker_boxes"));
     public static final TagKey<org.bukkit.inventory.ItemType> SIGNS = create(Key.key("signs"));
+    public static final TagKey<org.bukkit.inventory.ItemType> SKELETON_PREFERRED_WEAPONS = create(Key.key("skeleton_preferred_weapons"));
     public static final TagKey<org.bukkit.inventory.ItemType> SKULLS = create(Key.key("skulls"));
     public static final TagKey<org.bukkit.inventory.ItemType> SLABS = create(Key.key("slabs"));
     public static final TagKey<org.bukkit.inventory.ItemType> SMALL_FLOWERS = create(Key.key("small_flowers"));
@@ -156,11 +159,9 @@ public final class ItemTypeTagKeys {
     public static final TagKey<org.bukkit.inventory.ItemType> STRIDER_FOOD = create(Key.key("strider_food"));
     public static final TagKey<org.bukkit.inventory.ItemType> STRIDER_TEMPT_ITEMS = create(Key.key("strider_tempt_items"));
     public static final TagKey<org.bukkit.inventory.ItemType> SWORDS = create(Key.key("swords"));
-    public static final TagKey<org.bukkit.inventory.ItemType> TALL_FLOWERS = create(Key.key("tall_flowers"));
     public static final TagKey<org.bukkit.inventory.ItemType> TERRACOTTA = create(Key.key("terracotta"));
     public static final TagKey<org.bukkit.inventory.ItemType> TRAPDOORS = create(Key.key("trapdoors"));
     public static final TagKey<org.bukkit.inventory.ItemType> TRIM_MATERIALS = create(Key.key("trim_materials"));
-    public static final TagKey<org.bukkit.inventory.ItemType> TRIM_TEMPLATES = create(Key.key("trim_templates"));
     public static final TagKey<org.bukkit.inventory.ItemType> TRIMMABLE_ARMOR = create(Key.key("trimmable_armor"));
     public static final TagKey<org.bukkit.inventory.ItemType> TURTLE_FOOD = create(Key.key("turtle_food"));
     public static final TagKey<org.bukkit.inventory.ItemType> VILLAGER_PICKS_UP = create(Key.key("villager_picks_up"));
@@ -168,6 +169,7 @@ public final class ItemTypeTagKeys {
     public static final TagKey<org.bukkit.inventory.ItemType> WALLS = create(Key.key("walls"));
     public static final TagKey<org.bukkit.inventory.ItemType> WARPED_STEMS = create(Key.key("warped_stems"));
     public static final TagKey<org.bukkit.inventory.ItemType> WART_BLOCKS = create(Key.key("wart_blocks"));
+    public static final TagKey<org.bukkit.inventory.ItemType> WITHER_SKELETON_DISLIKED_WEAPONS = create(Key.key("wither_skeleton_disliked_weapons"));
     public static final TagKey<org.bukkit.inventory.ItemType> WOLF_FOOD = create(Key.key("wolf_food"));
     public static final TagKey<org.bukkit.inventory.ItemType> WOODEN_BUTTONS = create(Key.key("wooden_buttons"));
     public static final TagKey<org.bukkit.inventory.ItemType> WOODEN_DOORS = create(Key.key("wooden_doors"));

@@ -113,16 +113,16 @@ class GenericComplexPacketTest {
 
     @Test
     void particlesExplosionAndLightMatchVanillaBytes() {
-        vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
+        vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "always_show", false, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
                 "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f)),
-                "013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0dffff7f0040200000");
-        vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
+                "01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0dffff7f0040200000");
+        vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "always_show", true, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
-                "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905");
+                "000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000002e012a3fcf5c2905");
         // 1.21.3 폭발: 중심 f64×3, 밀림 있음(bool + f64×3), 입자(번호 + 옵션), 소리 홀더(번호 + 1)
         vanilla(raw(Clientbound.EXPLODE, "center", s("x", -10.5, "y", 64.0, "z", 3.99), "player_knockback", Optional.of(s("x", 0.5, "y", 0.25, "z", -1.0)),
                 "explosion_particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f), "explosion_sound", "minecraft:entity.generic.explode"),
-                "c0250000000000004050000000000000400feb851eb851ec013fe00000000000003fd0000000000000bff00000000000000dffff7f0040200000d504");
+                "c0250000000000004050000000000000400feb851eb851ec013fe00000000000003fd0000000000000bff00000000000000dffff7f0040200000db04");
         vanilla(raw(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
         vanilla(g(Clientbound.BUNDLE_DELIMITER), "");
     }
@@ -141,7 +141,7 @@ class GenericComplexPacketTest {
                         s("base_cost_a", new ItemStack("minecraft:emerald", 64), "result", new ItemStack("minecraft:bread", 6), "cost_b", Optional.empty(), "out_of_stock", true,
                                 "uses", 12, "max_uses", 12, "xp", 0, "special_price_diff", 0, "price_multiplier", 0.2f, "demand", 0)),
                         "villager_level", 3, "villager_xp", 120, "show_progress", true, "can_restock", false),
-                "0502bc06030002dc060200050800024869011001b5070202050800024869011000000000010000000c00000005fffffffe3d4ccccd00000003bc06400006ed06000000010000000c0000000c00000000000000003e4ccccd0000000003780100");   // 바닐라 1.21.3 jar 가 쓴 바이트
+                "0502c506030002e5060200050800024869011001be070202050800024869011000000000010000000c00000005fffffffe3d4ccccd00000003c506400006f606000000010000000c0000000c00000000000000003e4ccccd0000000003780100");   // 바닐라 jar 가 쓴 바이트(아이템 번호는 1.21.4 registries.json)
         // 플레이어 채팅 — 바닐라 jar 가 쓴 프레임(서명·마지막 확인 목록·부분 거름 / 서명 없음·채팅 종류 대상 이름)을 읽고 그대로 다시 쓴다.
         UUID u = new UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
         var chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);
@@ -179,14 +179,14 @@ class GenericComplexPacketTest {
         light = s("sky_y_mask", new long[]{1}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[10]), "block_updates", List.of());
         assertTrue(rejected(raw(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("2048"));
-        assertTrue(rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        assertTrue(rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "always_show", true, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:item", "item_stack", ItemStack.EMPTY))).contains("empty item"));
-        rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "always_show", true, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:flame", "scale", 1f)));   // 모르는 필드
-        rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "always_show", true, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:nope")));
         // 먼지 크기는 바닐라 생성자처럼 0.01~4 로 죈다
-        String clamped = hex(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
+        String clamped = hex(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "always_show", true, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "dust", "color", 0, "scale", 9f)));
         assertTrue(clamped.endsWith("40800000"), clamped);
     }

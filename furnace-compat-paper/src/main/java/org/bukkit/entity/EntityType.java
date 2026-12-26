@@ -41,7 +41,6 @@ public enum EntityType implements Keyed, org.bukkit.Translatable, net.kyori.adve
     COMMAND_BLOCK_MINECART("command_block_minecart", org.bukkit.entity.minecart.CommandMinecart.class, 40),
     COW("cow", Cow.class, 92),
     CREAKING("creaking", Creaking.class, -1),
-    CREAKING_TRANSIENT("creaking_transient", CreakingTransient.class, -1),
     CREEPER("creeper", Creeper.class, 50),
     DARK_OAK_BOAT("dark_oak_boat", org.bukkit.entity.boat.DarkOakBoat.class, -1),
     DARK_OAK_CHEST_BOAT("dark_oak_chest_boat", org.bukkit.entity.boat.DarkOakChestBoat.class, -1),

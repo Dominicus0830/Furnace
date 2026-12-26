@@ -154,7 +154,6 @@ final class CompatEntityKinds {
             case "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftBambooRaft.class : null;
             case "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.boat.CraftBambooChestRaft.class : null;
             case "minecraft:creaking" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftCreaking.class : null;
-            case "minecraft:creaking_transient" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftCreakingTransient.class : null;
             default -> null;
         };
     }
@@ -307,7 +306,6 @@ final class CompatEntityKinds {
             case "minecraft:bamboo_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftBambooRaft(x) : null;
             case "minecraft:bamboo_chest_raft" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.boat.CraftBambooChestRaft(x) : null;
             case "minecraft:creaking" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftCreaking(x) : null;
-            case "minecraft:creaking_transient" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftCreakingTransient(x) : null;
             default -> null;
         };
     }

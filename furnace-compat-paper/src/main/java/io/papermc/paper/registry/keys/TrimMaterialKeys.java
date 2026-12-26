@@ -18,6 +18,7 @@ public final class TrimMaterialKeys {
     public static final TypedKey<org.bukkit.inventory.meta.trim.TrimMaterial> NETHERITE = create(Key.key("netherite"));
     public static final TypedKey<org.bukkit.inventory.meta.trim.TrimMaterial> QUARTZ = create(Key.key("quartz"));
     public static final TypedKey<org.bukkit.inventory.meta.trim.TrimMaterial> REDSTONE = create(Key.key("redstone"));
+    public static final TypedKey<org.bukkit.inventory.meta.trim.TrimMaterial> RESIN = create(Key.key("resin"));
 
     public static TypedKey<org.bukkit.inventory.meta.trim.TrimMaterial> create(final Key key) {
         return TypedKey.create(RegistryKey.TRIM_MATERIAL, key);

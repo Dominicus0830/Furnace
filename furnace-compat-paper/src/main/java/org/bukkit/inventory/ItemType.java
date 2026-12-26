@@ -238,6 +238,8 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RED_WOOL = org.domi.furnace.compat.paper.CraftTypes.item("RED_WOOL");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> BLACK_WOOL = org.domi.furnace.compat.paper.CraftTypes.item("BLACK_WOOL");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> DANDELION = org.domi.furnace.compat.paper.CraftTypes.item("DANDELION");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> OPEN_EYEBLOSSOM = org.domi.furnace.compat.paper.CraftTypes.item("OPEN_EYEBLOSSOM");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> CLOSED_EYEBLOSSOM = org.domi.furnace.compat.paper.CraftTypes.item("CLOSED_EYEBLOSSOM");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> POPPY = org.domi.furnace.compat.paper.CraftTypes.item("POPPY");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> BLUE_ORCHID = org.domi.furnace.compat.paper.CraftTypes.item("BLUE_ORCHID");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> ALLIUM = org.domi.furnace.compat.paper.CraftTypes.item("ALLIUM");
@@ -386,6 +388,13 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> MELON = org.domi.furnace.compat.paper.CraftTypes.item("MELON");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> VINE = org.domi.furnace.compat.paper.CraftTypes.item("VINE");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> GLOW_LICHEN = org.domi.furnace.compat.paper.CraftTypes.item("GLOW_LICHEN");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RESIN_CLUMP = org.domi.furnace.compat.paper.CraftTypes.item("RESIN_CLUMP");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RESIN_BLOCK = org.domi.furnace.compat.paper.CraftTypes.item("RESIN_BLOCK");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RESIN_BRICKS = org.domi.furnace.compat.paper.CraftTypes.item("RESIN_BRICKS");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RESIN_BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.item("RESIN_BRICK_STAIRS");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RESIN_BRICK_SLAB = org.domi.furnace.compat.paper.CraftTypes.item("RESIN_BRICK_SLAB");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RESIN_BRICK_WALL = org.domi.furnace.compat.paper.CraftTypes.item("RESIN_BRICK_WALL");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> CHISELED_RESIN_BRICKS = org.domi.furnace.compat.paper.CraftTypes.item("CHISELED_RESIN_BRICKS");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.item("BRICK_STAIRS");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> STONE_BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.item("STONE_BRICK_STAIRS");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> MUD_BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.item("MUD_BRICK_STAIRS");
@@ -1170,6 +1179,7 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.FireworkEffectMeta> FIREWORK_STAR = org.domi.furnace.compat.paper.CraftTypes.item("FIREWORK_STAR");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.EnchantmentStorageMeta> ENCHANTED_BOOK = org.domi.furnace.compat.paper.CraftTypes.item("ENCHANTED_BOOK");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> NETHER_BRICK = org.domi.furnace.compat.paper.CraftTypes.item("NETHER_BRICK");
+    org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RESIN_BRICK = org.domi.furnace.compat.paper.CraftTypes.item("RESIN_BRICK");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> PRISMARINE_SHARD = org.domi.furnace.compat.paper.CraftTypes.item("PRISMARINE_SHARD");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> PRISMARINE_CRYSTALS = org.domi.furnace.compat.paper.CraftTypes.item("PRISMARINE_CRYSTALS");
     org.bukkit.inventory.ItemType.Typed<org.bukkit.inventory.meta.ItemMeta> RABBIT = org.domi.furnace.compat.paper.CraftTypes.item("RABBIT");

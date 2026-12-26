@@ -55,7 +55,7 @@ public class ParticleTypes {
     public static final SimpleParticleType INSTANT_EFFECT = register("instant_effect", false);
     public static final ParticleType<ItemParticleOption> ITEM = register("item", false, ItemParticleOption.class);
     public static final ParticleType<VibrationParticleOption> VIBRATION = register("vibration", true, VibrationParticleOption.class);
-    public static final ParticleType<TargetColorParticleOption> TRAIL = register("trail", false, TargetColorParticleOption.class);
+    public static final ParticleType<TrailParticleOption> TRAIL = register("trail", false, TrailParticleOption.class);
     public static final SimpleParticleType ITEM_SLIME = register("item_slime", false);
     public static final SimpleParticleType ITEM_COBWEB = register("item_cobweb", false);
     public static final SimpleParticleType ITEM_SNOWBALL = register("item_snowball", false);

@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 바닐라 블록 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 데이터의 블록 태그 186개(바닐라 클래스의 TagKey 필드 수와 같다).
+ * 바닐라 블록 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 데이터의 블록 태그 186개(바닐라 클래스의 TagKey 필드 수와 같다).
  * 필드 이름은 경로 대문자이고 mineable/x → MINEABLE_WITH_X, enchantable/x → X_ENCHANTABLE, 규칙 밖 이름 둘은 생성기 FIELD_EXCEPTIONS(가정: 필드 이름은 난독화 jar 에 없어 확인하지 못했다).
  * 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -35,6 +35,7 @@ public final class BlockTags {
     public static final TagKey<Block> BATS_SPAWNABLE_ON = create("bats_spawnable_on");
     public static final TagKey<Block> BEACON_BASE_BLOCKS = create("beacon_base_blocks");
     public static final TagKey<Block> BEDS = create("beds");
+    public static final TagKey<Block> BEE_ATTRACTIVE = create("bee_attractive");
     public static final TagKey<Block> BEE_GROWABLES = create("bee_growables");
     public static final TagKey<Block> BEEHIVES = create("beehives");
     public static final TagKey<Block> BIG_DRIPLEAF_PLACEABLE = create("big_dripleaf_placeable");
@@ -174,7 +175,6 @@ public final class BlockTags {
     public static final TagKey<Block> STONE_PRESSURE_PLATES = create("stone_pressure_plates");
     public static final TagKey<Block> STRIDER_WARM_BLOCKS = create("strider_warm_blocks");
     public static final TagKey<Block> SWORD_EFFICIENT = create("sword_efficient");
-    public static final TagKey<Block> TALL_FLOWERS = create("tall_flowers");
     public static final TagKey<Block> TERRACOTTA = create("terracotta");
     public static final TagKey<Block> TRAIL_RUINS_REPLACEABLE = create("trail_ruins_replaceable");
     public static final TagKey<Block> TRAPDOORS = create("trapdoors");

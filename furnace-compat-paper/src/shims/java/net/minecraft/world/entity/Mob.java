@@ -225,13 +225,6 @@ class Mob {
     /** 호환 모듈 전용: {@code bodyArmorItem} 쓰기 — 소리·이벤트 없이 칸만 바꾼다(필드 쓰기와 같다). */
     public void furnaceBodyArmorWrite(net.minecraft.world.item.ItemStack value) { furnaceEquipmentField(2).set(0, value); }
 
-    /** 바닐라 {@code Mob#dropLeash(broadcast, dropItem)}: 매인 끈을 푼다(서버 몹의 같은 메서드 — 이동 제한도 지운다). */
-    public void dropLeash(boolean broadcastPacket, boolean dropLeash) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#dropLeash");
-        org.domi.furnace.compat.nms.NmsLeashes.forget(this);
-        furnaceMobCall("Mob#dropLeash", "dropLeash", 0, broadcastPacket, dropLeash);
-    }
-
     /** 바닐라 {@code customServerAiStep(ServerLevel)}: 서버 몹의 같은 가상 메서드 한 번(종류별 AI). 월드 밖은 UnsupportedNmsCall. */
     protected void customServerAiStep(net.minecraft.server.level.ServerLevel level) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#customServerAiStep");

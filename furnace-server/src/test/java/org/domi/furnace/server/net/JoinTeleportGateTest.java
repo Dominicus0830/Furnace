@@ -90,7 +90,7 @@ class JoinTeleportGateTest {
                 f.readDouble();
                 double z = f.readDouble();
                 seen.tps.add(new Tp(x, z, tpId));
-                if (confirm) c.write(0x00, b -> Types.writeVarInt(b, tpId));
+                if (confirm) { c.write(0x00, b -> Types.writeVarInt(b, tpId)); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }); }
             } else if (id == SetCenterChunk.ID && seen.firstCenter == null) {
                 seen.firstCenter = new int[] {Types.readVarInt(f), Types.readVarInt(f)};
             }

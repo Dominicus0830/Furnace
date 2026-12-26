@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// sound_event 레지스트리 1.21.3 의 1636 종.
+// sound_event 레지스트리 1.21.4 의 1651 종.
 package org.bukkit;
 
 public interface Sound extends org.bukkit.util.OldEnum<Sound>, org.bukkit.Keyed, net.kyori.adventure.sound.Sound.Type {
@@ -284,6 +284,11 @@ public interface Sound extends org.bukkit.util.OldEnum<Sound>, org.bukkit.Keyed,
     Sound BLOCK_END_GATEWAY_SPAWN = org.bukkit.craftbukkit.CraftSound.create("block.end_gateway.spawn");
     Sound BLOCK_END_PORTAL_FRAME_FILL = org.bukkit.craftbukkit.CraftSound.create("block.end_portal_frame.fill");
     Sound BLOCK_END_PORTAL_SPAWN = org.bukkit.craftbukkit.CraftSound.create("block.end_portal.spawn");
+    Sound BLOCK_EYEBLOSSOM_CLOSE = org.bukkit.craftbukkit.CraftSound.create("block.eyeblossom.close");
+    Sound BLOCK_EYEBLOSSOM_CLOSE_LONG = org.bukkit.craftbukkit.CraftSound.create("block.eyeblossom.close_long");
+    Sound BLOCK_EYEBLOSSOM_IDLE = org.bukkit.craftbukkit.CraftSound.create("block.eyeblossom.idle");
+    Sound BLOCK_EYEBLOSSOM_OPEN = org.bukkit.craftbukkit.CraftSound.create("block.eyeblossom.open");
+    Sound BLOCK_EYEBLOSSOM_OPEN_LONG = org.bukkit.craftbukkit.CraftSound.create("block.eyeblossom.open_long");
     Sound BLOCK_FENCE_GATE_CLOSE = org.bukkit.craftbukkit.CraftSound.create("block.fence_gate.close");
     Sound BLOCK_FENCE_GATE_OPEN = org.bukkit.craftbukkit.CraftSound.create("block.fence_gate.open");
     Sound BLOCK_FIRE_AMBIENT = org.bukkit.craftbukkit.CraftSound.create("block.fire.ambient");
@@ -540,6 +545,15 @@ public interface Sound extends org.bukkit.util.OldEnum<Sound>, org.bukkit.Keyed,
     Sound BLOCK_POWDER_SNOW_STEP = org.bukkit.craftbukkit.CraftSound.create("block.powder_snow.step");
     Sound BLOCK_PUMPKIN_CARVE = org.bukkit.craftbukkit.CraftSound.create("block.pumpkin.carve");
     Sound BLOCK_REDSTONE_TORCH_BURNOUT = org.bukkit.craftbukkit.CraftSound.create("block.redstone_torch.burnout");
+    Sound BLOCK_RESIN_BREAK = org.bukkit.craftbukkit.CraftSound.create("block.resin.break");
+    Sound BLOCK_RESIN_BRICKS_BREAK = org.bukkit.craftbukkit.CraftSound.create("block.resin_bricks.break");
+    Sound BLOCK_RESIN_BRICKS_FALL = org.bukkit.craftbukkit.CraftSound.create("block.resin_bricks.fall");
+    Sound BLOCK_RESIN_BRICKS_HIT = org.bukkit.craftbukkit.CraftSound.create("block.resin_bricks.hit");
+    Sound BLOCK_RESIN_BRICKS_PLACE = org.bukkit.craftbukkit.CraftSound.create("block.resin_bricks.place");
+    Sound BLOCK_RESIN_BRICKS_STEP = org.bukkit.craftbukkit.CraftSound.create("block.resin_bricks.step");
+    Sound BLOCK_RESIN_FALL = org.bukkit.craftbukkit.CraftSound.create("block.resin.fall");
+    Sound BLOCK_RESIN_PLACE = org.bukkit.craftbukkit.CraftSound.create("block.resin.place");
+    Sound BLOCK_RESIN_STEP = org.bukkit.craftbukkit.CraftSound.create("block.resin.step");
     Sound BLOCK_RESPAWN_ANCHOR_AMBIENT = org.bukkit.craftbukkit.CraftSound.create("block.respawn_anchor.ambient");
     Sound BLOCK_RESPAWN_ANCHOR_CHARGE = org.bukkit.craftbukkit.CraftSound.create("block.respawn_anchor.charge");
     Sound BLOCK_RESPAWN_ANCHOR_DEPLETE = org.bukkit.craftbukkit.CraftSound.create("block.respawn_anchor.deplete");
@@ -881,6 +895,7 @@ public interface Sound extends org.bukkit.util.OldEnum<Sound>, org.bukkit.Keyed,
     Sound ENTITY_CREAKING_SPAWN = org.bukkit.craftbukkit.CraftSound.create("entity.creaking.spawn");
     Sound ENTITY_CREAKING_STEP = org.bukkit.craftbukkit.CraftSound.create("entity.creaking.step");
     Sound ENTITY_CREAKING_SWAY = org.bukkit.craftbukkit.CraftSound.create("entity.creaking.sway");
+    Sound ENTITY_CREAKING_TWITCH = org.bukkit.craftbukkit.CraftSound.create("entity.creaking.twitch");
     Sound ENTITY_CREAKING_UNFREEZE = org.bukkit.craftbukkit.CraftSound.create("entity.creaking.unfreeze");
     Sound ENTITY_CREEPER_DEATH = org.bukkit.craftbukkit.CraftSound.create("entity.creeper.death");
     Sound ENTITY_CREEPER_HURT = org.bukkit.craftbukkit.CraftSound.create("entity.creeper.hurt");

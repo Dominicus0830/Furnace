@@ -128,7 +128,7 @@ class GenericPacketTest {
                 }
             }
         }
-        assertEquals(154, readable, "범용 코덱이 읽는 종류 수(1.21.1 의 145 에서 둘이 빠지고 1.21.3 의 열하나가 더해짐)");
+        assertEquals(156, readable, "범용 코덱이 읽는 종류 수(1.21.3 의 154 에서 pick_item 이 둘로 나뉘고 player_loaded 가 더해짐)");
         assertTrue(codec.readable(Clientbound.BUNDLE_DELIMITER), "E5: 빈 본문");
     }
 

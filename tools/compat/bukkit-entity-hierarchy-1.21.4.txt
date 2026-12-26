@@ -155,7 +155,6 @@ T SPRUCE_CHEST_BOAT org.bukkit.entity.boat.SpruceChestBoat boat.CraftSpruceChest
 T BAMBOO_RAFT org.bukkit.entity.boat.BambooRaft boat.CraftBambooRaft
 T BAMBOO_CHEST_RAFT org.bukkit.entity.boat.BambooChestRaft boat.CraftBambooChestRaft
 T CREAKING org.bukkit.entity.Creaking CraftCreaking
-T CREAKING_TRANSIENT org.bukkit.entity.CreakingTransient CraftCreakingTransient
 I org.bukkit.entity.AbstractArrow org.bukkit.entity.Projectile
 I org.bukkit.entity.AbstractHorse org.bukkit.entity.Vehicle org.bukkit.entity.Tameable
 I org.bukkit.entity.AbstractSkeleton org.bukkit.entity.Monster
@@ -351,4 +350,3 @@ I org.bukkit.entity.boat.SpruceChestBoat org.bukkit.entity.ChestBoat
 I org.bukkit.entity.boat.BambooRaft org.bukkit.entity.Boat
 I org.bukkit.entity.boat.BambooChestRaft org.bukkit.entity.ChestBoat
 I org.bukkit.entity.Creaking org.bukkit.entity.Monster
-I org.bukkit.entity.CreakingTransient org.bukkit.entity.Creaking

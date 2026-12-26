@@ -42,7 +42,7 @@ public enum EntityEffect {
     /**
      * Colored particles from a tipped arrow.
      */
-    ARROW_PARTICLES(0, TippedArrow.class),
+    ARROW_PARTICLES(0, org.bukkit.entity.Arrow.class),
     /**
      * Rabbit jumping.
      */
@@ -79,6 +79,8 @@ public enum EntityEffect {
      * Spawns the snowball breaking particles
      */
     SNOWBALL_BREAK(3, Snowball.class),
+    /** 던진 알·눈덩이가 부딪혀 깨진다. */
+    PROJECTILE_CRACK(3, Egg.class, Snowball.class),
     /**
      * Plays the entity death sound and animation
      * <p>
@@ -109,6 +111,8 @@ public enum EntityEffect {
      * Plays the zoglin attack animation
      */
     ZOGLIN_ATTACK(4, Zoglin.class),
+    /** 엔티티가 공격 동작을 한다. */
+    ENTITY_ATTACK(4, EvokerFangs.class, Hoglin.class, IronGolem.class, Ravager.class, Warden.class, Zoglin.class, org.bukkit.entity.Creaking.class),
     // 5 - unused
     /**
      * The smoke when taming an entity fails.
@@ -116,6 +120,13 @@ public enum EntityEffect {
      */
     @Deprecated(since = "1.21") // Paper
     WOLF_SMOKE(6, Tameable.class),
+    // Paper end - rename "wolf" effects
+    /**
+     * The hearts when taming an entity succeeds.
+     * @deprecated use {@link EntityEffect#TAMING_SUCCEEDED}
+     */
+    @Deprecated(since = "1.21") // Paper
+    WOLF_HEARTS(7, Tameable.class),
     // Paper start - rename "wolf" effects
     /**
      * The smoke when taming an entity fails.
@@ -125,13 +136,6 @@ public enum EntityEffect {
      * The hearts when taming an entity succeeds.
      */
     TAMING_SUCCEEDED(7, Tameable.class),
-    // Paper end - rename "wolf" effects
-    /**
-     * The hearts when taming an entity succeeds.
-     * @deprecated use {@link EntityEffect#TAMING_SUCCEEDED}
-     */
-    @Deprecated(since = "1.21") // Paper
-    WOLF_HEARTS(7, Tameable.class),
     /**
      * When a wolf shakes (after being wet).
      *
@@ -189,7 +193,7 @@ public enum EntityEffect {
     /**
      * Hearts from a breeding entity.
      */
-    LOVE_HEARTS(18, Ageable.class),
+    LOVE_HEARTS(18, org.bukkit.entity.Animals.class, org.bukkit.entity.Allay.class),
     /**
      * Resets squid rotation.
      */
@@ -197,7 +201,7 @@ public enum EntityEffect {
     /**
      * Silverfish entering block, spawner spawning.
      */
-    ENTITY_POOF(20, LivingEntity.class),
+    ENTITY_POOF(20, org.bukkit.entity.Mob.class),
     /**
      * Guardian plays the attack sound effect.
      */
@@ -230,6 +234,8 @@ public enum EntityEffect {
      * Totem prevents entity death.
      */
     TOTEM_RESURRECT(35, LivingEntity.class),
+    /** 죽음에서 지켜 준 동작(불사의 토템)을 보인다. */
+    PROTECTED_FROM_DEATH(35, Entity.class),
     /**
      * Entity hurt due to drowning damage.
      * @deprecated in favor of {@link LivingEntity#playHurtAnimation(float)} or {@link Entity#broadcastHurtAnimation(java.util.Collection)}
@@ -258,6 +264,10 @@ public enum EntityEffect {
      * Cat taming succeeded.
      */
     CAT_TAME_SUCCESS(41, Cat.class),
+    /** 오실롯이 믿지 않는다(연기 입자). */
+    TRUSTING_FAILED(40, org.bukkit.entity.Ocelot.class),
+    /** 오실롯이 믿는다(하트 입자). */
+    TRUSTING_SUCCEEDED(41, org.bukkit.entity.Ocelot.class),
     /**
      * Villager splashes particles during a raid.
      */
@@ -365,18 +375,22 @@ public enum EntityEffect {
      * {@link org.bukkit.inventory.EquipmentSlot#BODY} armor piece breaks
      */
     BODY_BREAK(65, LivingEntity.class),
+    /** 몸통(BODY) 칸의 장비가 부서진다. */
+    BREAK_EQUIPMENT_BODY(65, LivingEntity.class),
     /**
      * Creaking shakes when hit while being protected
      */
-    SHAKE(66, org.bukkit.entity.CreakingTransient.class);
+    SHAKE(66, org.bukkit.entity.Creaking.class);
     // Paper end - add missing EntityEffect
 
     private final byte data;
-    private final Class<? extends Entity> applicable;
+    private final java.util.Set<Class<? extends Entity>> applicableClasses;
 
-    EntityEffect(final int data, /*@NotNull*/ Class<? extends Entity> clazz) {
+    @SafeVarargs
+    EntityEffect(final int data, /*@NotNull*/ Class<? extends Entity>... clazz) {
+        Preconditions.checkState(clazz.length > 0, "Unknown applicable classes");
         this.data = (byte) data;
-        this.applicable = clazz;
+        this.applicableClasses = java.util.Set.of(clazz);
     }
 
     /**
@@ -394,10 +408,22 @@ public enum EntityEffect {
      * Gets entity superclass which this affect is applicable to.
      *
      * @return applicable class
+     * @deprecated an effect can apply to several classes, use {@link #getApplicableClasses()}
      */
+    @Deprecated(since = "1.21.4")
     @NotNull
     public Class<? extends Entity> getApplicable() {
-        return applicable;
+        return applicableClasses.iterator().next();
+    }
+
+    /**
+     * Gets the entity classes this effect is applicable to.
+     *
+     * @return applicable classes
+     */
+    @NotNull
+    public java.util.Set<Class<? extends Entity>> getApplicableClasses() {
+        return applicableClasses;
     }
 
     /**
@@ -421,6 +447,9 @@ public enum EntityEffect {
     public boolean isApplicableTo(@NotNull Class<? extends Entity> clazz) {
         Preconditions.checkArgument(clazz != null, "Class cannot be null");
 
-        return applicable.isAssignableFrom(clazz);
+        for (Class<? extends Entity> applicable : applicableClasses) {
+            if (applicable.isAssignableFrom(clazz)) return true;
+        }
+        return false;
     }
 }

@@ -18,7 +18,7 @@ public final class NmsAdvancementData {
 
     /** DFU JsonOps.INSTANCE — 호환 모듈은 DFU 대역(JsonOps 없음)으로 컴파일하므로 실행 때 붙은 진짜 DFU 에서 읽는다. */
     @SuppressWarnings("unchecked")
-    private static DynamicOps<JsonElement> ops() {
+    static DynamicOps<JsonElement> ops() {
         try {
             return (DynamicOps<JsonElement>) Class.forName("com.mojang.serialization.JsonOps", true, NmsAdvancementData.class.getClassLoader())
                     .getField("INSTANCE").get(null);

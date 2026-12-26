@@ -37,13 +37,6 @@ class RegionPlayerServerStepOnTest {
                 r.chunkAtBlocking(new ChunkPos(0, 0));
                 r.level().setBlock(new org.domi.furnace.server.block.Pos(8, -61, 8), state, 11);
                 r.adopt(p);
-                try {   // 접속 직후 무적(spawnInvulnerableTime)을 치운다 — 피해 판정 시험
-                    var f = PlayerVitals.class.getDeclaredField("spawnInvulnerableTime");
-                    f.setAccessible(true);
-                    f.setInt(p.vitals(), 0);
-                } catch (ReflectiveOperationException e) {
-                    throw new AssertionError(e);
-                }
             }).get();
             float before = p.vitals().health();
             int[] st = new int[1];

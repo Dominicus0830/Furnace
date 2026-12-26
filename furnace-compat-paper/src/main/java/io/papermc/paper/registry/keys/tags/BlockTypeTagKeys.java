@@ -28,6 +28,7 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> BATS_SPAWNABLE_ON = create(Key.key("bats_spawnable_on"));
     public static final TagKey<org.bukkit.block.BlockType> BEACON_BASE_BLOCKS = create(Key.key("beacon_base_blocks"));
     public static final TagKey<org.bukkit.block.BlockType> BEDS = create(Key.key("beds"));
+    public static final TagKey<org.bukkit.block.BlockType> BEE_ATTRACTIVE = create(Key.key("bee_attractive"));
     public static final TagKey<org.bukkit.block.BlockType> BEE_GROWABLES = create(Key.key("bee_growables"));
     public static final TagKey<org.bukkit.block.BlockType> BEEHIVES = create(Key.key("beehives"));
     public static final TagKey<org.bukkit.block.BlockType> BIG_DRIPLEAF_PLACEABLE = create(Key.key("big_dripleaf_placeable"));
@@ -167,7 +168,6 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> STONE_PRESSURE_PLATES = create(Key.key("stone_pressure_plates"));
     public static final TagKey<org.bukkit.block.BlockType> STRIDER_WARM_BLOCKS = create(Key.key("strider_warm_blocks"));
     public static final TagKey<org.bukkit.block.BlockType> SWORD_EFFICIENT = create(Key.key("sword_efficient"));
-    public static final TagKey<org.bukkit.block.BlockType> TALL_FLOWERS = create(Key.key("tall_flowers"));
     public static final TagKey<org.bukkit.block.BlockType> TERRACOTTA = create(Key.key("terracotta"));
     public static final TagKey<org.bukkit.block.BlockType> TRAIL_RUINS_REPLACEABLE = create(Key.key("trail_ruins_replaceable"));
     public static final TagKey<org.bukkit.block.BlockType> TRAPDOORS = create(Key.key("trapdoors"));

@@ -109,8 +109,8 @@ class PacketApiTest {
 
     @Test
     void idTableMatchesServerPacketClasses() {
-        assertEquals(132, PacketTypes.all(PacketDirection.CLIENTBOUND).size(), "1.21.3 서버→클라이언트 play 패킷 132종");
-        assertEquals(57, PacketTypes.all(PacketDirection.SERVERBOUND).size(), "클라이언트→서버 60종(이동 넷을 하나로)");
+        assertEquals(132, PacketTypes.all(PacketDirection.CLIENTBOUND).size(), "1.21.4 서버→클라이언트 play 패킷 132종");
+        assertEquals(59, PacketTypes.all(PacketDirection.SERVERBOUND).size(), "클라이언트→서버 62종(이동 넷을 하나로)");
         assertEquals(SystemChat.ID, codec.ids(PacketTypes.Clientbound.SYSTEM_CHAT)[0]);
         assertEquals(BlockUpdate.ID, codec.ids(PacketTypes.Clientbound.BLOCK_UPDATE)[0]);
         assertEquals(org.domi.furnace.server.net.protocol.play.AddEntity.ID, codec.ids(PacketTypes.Clientbound.ADD_ENTITY)[0]);
@@ -120,7 +120,7 @@ class PacketApiTest {
         assertEquals(org.domi.furnace.server.net.protocol.play.UpdateTagsPlay.ID, codec.ids(PacketTypes.Clientbound.UPDATE_TAGS)[0]);
         assertEquals(0x82, codec.ids(PacketTypes.Clientbound.SERVER_LINKS)[0]);
         assertArrayEquals(new int[]{0x1C, 0x1D, 0x1E, 0x1F}, codec.ids(PacketTypes.Serverbound.MOVE_PLAYER));
-        assertEquals(0x3B, codec.ids(PacketTypes.Serverbound.USE_ITEM)[0]);
+        assertEquals(0x3D, codec.ids(PacketTypes.Serverbound.USE_ITEM)[0]);
         assertEquals(0x18, codec.ids(PacketTypes.Serverbound.INTERACT)[0]);
         for (PacketDirection d : PacketDirection.values()) {
             // 1.21.3 에서 없어진 것은 recipe 하나(레시피 책 패킷 셋으로 갈림)

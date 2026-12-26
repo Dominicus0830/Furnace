@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""H4 묶음 C: Bukkit 값 형(Sound·Particle·block.Biome·Art·attribute.Attribute·Fluid·potion.PotionType)을 Furnace 1.21.3 데이터에서 만든다.
+"""H4 묶음 C: Bukkit 값 형(Sound·Particle·block.Biome·Art·attribute.Attribute·Fluid·potion.PotionType)을 Furnace 1.21.4 데이터에서 만든다.
 
   python3 tools/compat/gen-bukkit-values.py
 
-1.21.3 Paper 처럼 Sound·Biome·Art·Attribute·Fluid 는 OldEnum 을 잇는 인터페이스이고 상수 객체는 org.bukkit.craftbukkit 의 Craft 클래스다(같이 만든다).
+1.21.4 Paper 처럼 Sound·Biome·Art·Attribute·Fluid 는 OldEnum 을 잇는 인터페이스이고 상수 객체는 org.bukkit.craftbukkit 의 Craft 클래스다(같이 만든다).
 Particle·PotionType 은 enum 이다. 상수 이름은 레지스트리 키를 대문자로 하고 '.' 을 '_' 로 한 것(entity.player.levelup → ENTITY_PLAYER_LEVELUP).
-선언 순서(ordinal)는 Paper 1.21.3 과 같다(bukkit-value-order-1.21.4.txt, Particle·PotionType 은 아래 순서표). 키·값은 데이터에서 온다.
+선언 순서(ordinal)는 Paper 1.21.4 과 같다(bukkit-value-order-1.21.4.txt, Particle·PotionType 은 아래 순서표). 키·값은 데이터에서 온다.
 데이터가 바뀌면 다시 돌려 커밋한다. 호환 시험(BukkitValueTypesTest)이 어긋남을 잡는다.
 """
 import os
@@ -44,9 +44,9 @@ def const(key):
     return key.upper().replace(".", "_")
 
 
-# ------------------------------------------------------------------ 1.21.3 부터 인터페이스인 값 형(Sound·Biome·Art·Attribute·Fluid)
+# ------------------------------------------------------------------ 1.21.4 부터 인터페이스인 값 형(Sound·Biome·Art·Attribute·Fluid)
 # Paper 처럼 org.bukkit 형은 OldEnum 을 잇는 인터페이스이고, 상수 객체는 org.bukkit.craftbukkit 의 Craft 클래스다. 상수 순서(=ordinal)는
-# Paper 1.21.3 선언 순서(bukkit-value-order-1.21.4.txt), 키는 서버 레지스트리다.
+# Paper 1.21.4 선언 순서(bukkit-value-order-1.21.4.txt), 키는 서버 레지스트리다.
 ORDER = {}
 for l_ in open(os.path.join(here, "bukkit-value-order-1.21.4.txt"), encoding="utf-8"):
     if l_.strip() and not l_.startswith("#"):
@@ -209,7 +209,7 @@ particles = [l[len("minecraft:"):] for l in lines("registries/particle_types-1.2
 DATA = {
     "block": "org.bukkit.block.data.BlockData.class", "block_marker": "org.bukkit.block.data.BlockData.class",
     "falling_dust": "org.bukkit.block.data.BlockData.class", "dust_pillar": "org.bukkit.block.data.BlockData.class",
-    "block_crumble": "org.bukkit.block.data.BlockData.class", "trail": "TargetColor.class",
+    "block_crumble": "org.bukkit.block.data.BlockData.class", "trail": "Trail.class",
     "dust": "DustOptions.class", "dust_color_transition": "DustTransition.class", "entity_effect": "Color.class",
     "item": "org.bukkit.inventory.ItemStack.class", "vibration": "Vibration.class", "sculk_charge": "Float.class",
     "shriek": "Integer.class",
@@ -226,13 +226,13 @@ falling_water dripping_honey falling_honey landing_honey falling_nectar soul_fir
 soul dripping_obsidian_tear falling_obsidian_tear landing_obsidian_tear reverse_portal white_ash dust_color_transition
 vibration falling_spore_blossom spore_blossom_air small_flame snowflake dripping_dripstone_lava falling_dripstone_lava
 dripping_dripstone_water falling_dripstone_water glow_squid_ink glow wax_on wax_off electric_spark scrape sonic_boom
-sculk_soul sculk_charge sculk_charge_pop shriek cherry_leaves egg_crack dust_plume white_smoke gust small_gust
+sculk_soul sculk_charge sculk_charge_pop shriek cherry_leaves pale_oak_leaves egg_crack dust_plume white_smoke gust small_gust
 gust_emitter_large gust_emitter_small trial_spawner_detection trial_spawner_detection_ominous vault_connection
 infested item_cobweb dust_pillar block_crumble trail ominous_spawning raid_omen trial_omen block_marker""".split()
 assert sorted(PARTICLE_ORDER) == sorted(particles), set(PARTICLE_ORDER) ^ set(particles)
 particles = PARTICLE_ORDER
 body = ",\n".join('    %s("%s", %s)' % (const(k), k, DATA.get(k, "Void.class")) for k in particles)
-write("org/bukkit/Particle.java", HEADER + """// particle_type 레지스트리 1.21.4 의 %d 종(순서는 1.21.3 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
+write("org/bukkit/Particle.java", HEADER + """// particle_type 레지스트리 1.21.4 의 %d 종(순서는 1.21.4 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
 // 옛 이름(REDSTONE·EXPLOSION_NORMAL …)은 Paper 처럼 클래스를 올릴 때 바꿔 준다(compat.nms.ApiRenames).
 package org.bukkit;
 
@@ -297,29 +297,33 @@ public enum Particle implements Keyed {
         public Color getToColor() { return toColor; }
     }
 
-    /** trail 입자가 향하는 곳과 색. */
-    public static class TargetColor {
+    /** trail 입자가 향하는 곳·색·걸리는 틱 수. */
+    public static class Trail {
         private final Location target;
         private final Color color;
+        private final int duration;
 
-        public TargetColor(Location target, Color color) {
+        public Trail(Location target, Color color, int duration) {
             if (target == null) throw new IllegalArgumentException("target");
             if (color == null) throw new IllegalArgumentException("color");
             this.target = target;
             this.color = color;
+            this.duration = duration;
         }
 
         public Location getTarget() { return target; }
 
         public Color getColor() { return color; }
+
+        public int getDuration() { return duration; }
     }
 }
 """ % (len(particles), body))
 
 biomes = [l.split()[1].split(":")[1] for l in lines("registries/1.21.4.txt") if l.startswith("minecraft:worldgen/biome ")]
 old_enum("org/bukkit/block/Biome.java", "Biome", "org.bukkit.craftbukkit.block.CraftBiome", biomes,
-         "worldgen/biome 1.21.4 의 %d 종(CUSTOM 과 winter_drop 실험의 PALE_GARDEN 포함).", "org.bukkit.Keyed, net.kyori.adventure.translation.Translatable",
-         extra=("custom", "pale_garden"), members="""
+         "worldgen/biome 1.21.4 의 %d 종(CUSTOM 포함).", "org.bukkit.Keyed, net.kyori.adventure.translation.Translatable",
+         extra=("custom",), members="""
     /** 번역 키(biome.minecraft.plains). */
     @Override
     default String translationKey() { return "biome.minecraft." + getKey().getKey(); }
@@ -414,7 +418,7 @@ art_text = """
 """
 
 art_size = """
-    /** 가로·세로 블록 수(painting_variant 1.21.3 데이터 값). */
+    /** 가로·세로 블록 수(painting_variant 1.21.4 데이터 값). */
     private int[] size() {
         return switch (key.getKey()) {
 %s            default -> throw new IllegalStateException("unknown painting " + key);

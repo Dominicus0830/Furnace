@@ -17,8 +17,8 @@ class SpawnPacketsTest {
         assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_INFO_UPDATE, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
-        // 바닐라 createPlayerInitializing: add_player|initialize_chat|update_game_mode|update_listed|update_latency|update_display_name|update_list_order
-        assertEquals(0x7F, buf.readByte());
+        // 바닐라 createPlayerInitializing: add_player|initialize_chat|update_game_mode|update_listed|update_latency|update_display_name|update_list_order|update_hat
+        assertEquals(0xFF, buf.readUnsignedByte());
         assertEquals(1, Types.readVarInt(buf));     // count
         assertEquals(id, Types.readUuid(buf));
         assertEquals("Dom", Types.readString(buf, 16));
@@ -29,6 +29,7 @@ class SpawnPacketsTest {
         assertEquals(0, Types.readVarInt(buf));     // latency
         assertEquals(0, buf.readByte());            // display name 없음
         assertEquals(0, Types.readVarInt(buf));     // 목록 순서
+        assertEquals(0, buf.readByte());            // 겉머리를 그리지 않음
         assertEquals(0, buf.readableBytes());
         buf.release();
     }
@@ -67,7 +68,7 @@ class SpawnPacketsTest {
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));     // entityId
         assertEquals(id, Types.readUuid(buf));
-        assertEquals(148, Types.readVarInt(buf));   // player type
+        assertEquals(147, Types.readVarInt(buf));   // player type
         assertEquals(1.0, buf.readDouble());
         buf.release();
     }

@@ -322,7 +322,19 @@ final class ComponentCodecTable {
         add("can_place_on", ComponentCodecTable::adventure, ComponentCodecTable::adventure);
         add("can_break", ComponentCodecTable::adventure, ComponentCodecTable::adventure);
         add("attribute_modifiers", ComponentCodecTable::attributes, ComponentCodecTable::attributes);
-        add("custom_model_data", v -> new ItemValues.CustomModelDataImpl(number(v)), (CustomModelData d) -> d.id());
+        add("custom_model_data", v -> {
+            NbtCompound c = compound(v);
+            return new ItemValues.CustomModelDataImpl(list(c.get("floats")).stream().map(o -> ((Number) o).floatValue()).toList(),
+                    list(c.get("flags")).stream().map(o -> ((Number) o).byteValue() != 0).toList(), list(c.get("strings")).stream().map(o -> (String) o).toList(),
+                    list(c.get("colors")).stream().map(o -> Color.fromRGB(((Number) o).intValue() & 0xFFFFFF)).toList());
+        }, (CustomModelData d) -> {
+            NbtCompound c = new NbtCompound();
+            if (!d.floats().isEmpty()) c.put("floats", list(d.floats(), f -> f));
+            if (!d.flags().isEmpty()) c.put("flags", list(d.flags(), f -> (byte) (f ? 1 : 0)));
+            if (!d.strings().isEmpty()) c.put("strings", list(d.strings(), s -> s));
+            if (!d.colors().isEmpty()) c.put("colors", list(d.colors(), Color::asRGB));
+            return c;
+        });
         add("enchantable", v -> new ItemValues.EnchantableImpl(compound(v).getInt("value")), (Enchantable e) -> new NbtCompound().putInt("value", e.value()));
         add("map_id", v -> new ItemValues.MapIdImpl(number(v)), (MapId m) -> m.id());
         add("ominous_bottle_amplifier", v -> new ItemValues.OminousImpl(number(v)), (OminousBottleAmplifier o) -> o.amplifier());
@@ -377,13 +389,13 @@ final class ComponentCodecTable {
             NbtCompound c = compound(v);
             return new ItemValues.EquippableImpl(slot(c.getString("slot")),
                     c.contains("equip_sound") ? sound(c.get("equip_sound")) : Key.key("minecraft:item.armor.equip_generic"),
-                    c.contains("model") ? key(c.get("model")) : null,
+                    c.contains("asset_id") ? key(c.get("asset_id")) : null,
                     c.contains("camera_overlay") ? key(c.get("camera_overlay")) : null,
                     c.contains("allowed_entities") ? keys(RegistryKey.ENTITY_TYPE, c.get("allowed_entities")) : null,
                     flag(c, "dispensable", true), flag(c, "swappable", true), flag(c, "damage_on_hurt", true));
         }, (Equippable e) -> {
             NbtCompound c = new NbtCompound().putString("slot", slot(e.slot())).putString("equip_sound", e.equipSound().asString());
-            if (e.model() != null) c.putString("model", e.model().asString());
+            if (e.assetId() != null) c.putString("asset_id", e.assetId().asString());
             if (e.cameraOverlay() != null) c.putString("camera_overlay", e.cameraOverlay().asString());
             if (e.allowedEntities() != null) c.put("allowed_entities", keys(e.allowedEntities()));
             return c.putBoolean("dispensable", e.dispensable()).putBoolean("swappable", e.swappable()).putBoolean("damage_on_hurt", e.damageOnHurt());

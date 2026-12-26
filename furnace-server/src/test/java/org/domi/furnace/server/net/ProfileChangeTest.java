@@ -555,7 +555,7 @@ class ProfileChangeTest {
             alexP.teleportTo(x0 + 3.0, alexP.y(), alexP.z());   // 연결이 보내고 대기열에 텔레포트 샘플을 넣는다
             List<Frame> tpf = readWhile(alex, fr -> fr.stream().anyMatch(f -> f.id() == SyncPlayerPosition.ID), 5_000);
             int id = teleportId(tpf.stream().filter(f -> f.id() == SyncPlayerPosition.ID).findFirst().orElseThrow());
-            alex.write(0x00, b -> Types.writeVarInt(b, id));   // accept_teleportation
+            alex.write(0x00, b -> Types.writeVarInt(b, id)); alex.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });   // accept_teleportation
             Thread.sleep(300);   // 연결이 확인을 처리할 때까지(보정 대기 해제)
             confirmed.countDown();
             assertEquals(x0, sampledX.get(5, java.util.concurrent.TimeUnit.SECONDS), 1e-9, "갱신 때 region 은 아직 텔레포트 전 위치였다");
