@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.item.ItemContext;
@@ -79,7 +80,7 @@ class MobItemUseTest {
         assertFalse(z.isUsingItem());
         assertTrue(z.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty(), "몹은 우유를 마셔도 양동이를 받지 않는다(하나 소모)");
 
-        var potion = org.domi.furnace.server.item.ItemTools.with(stack("potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:invisibility"));
+        var potion = PotionItems.withPotion(stack("potion", 1), "minecraft:invisibility");
         z.setItemSlot(EquipmentSlot.MAINHAND, potion);
         z.startUsingItem(0);
         for (int i = 0; i < 32; i++) z.tick();
@@ -109,9 +110,8 @@ class MobItemUseTest {
         var level = new BlockPlacementTest.TestLevel();
         var p = pig(level);
         p.setHealth(5.0F);
-        var potion = org.domi.furnace.server.item.ItemTools.with(stack("potion", 1), "minecraft:potion_contents", java.util.Map.of("custom_effects", java.util.List.of(
-                java.util.Map.of("id", "minecraft:instant_health", "amplifier", 1, "duration", 1),
-                java.util.Map.of("id", "minecraft:health_boost", "amplifier", 1, "duration", 600))));
+        var potion = org.domi.furnace.server.item.TagItems.with(stack("potion", 1),
+                "{CustomPotionEffects:[{Id:6,Amplifier:1b,Duration:1},{Id:21,Amplifier:1b,Duration:600}]}");
         drink(p, potion);
         assertEquals(18.0F, p.maxHealth(), "생명력 강화 II: 10 + 8");
         assertEquals(13.0F, p.health(), "Paper: 최대 체력이 먼저 18 로 오른 뒤 8 회복(바닐라 순서면 10 에서 막힌다)");
@@ -123,7 +123,7 @@ class MobItemUseTest {
         var level = new BlockPlacementTest.TestLevel();
         var p = pig(level);
         p.setHealth(1.0F);
-        drink(p, org.domi.furnace.server.item.ItemTools.with(stack("potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:harming")));
+        drink(p, PotionItems.withPotion(stack("potion", 1), "minecraft:harming"));
         assertTrue(p.health() <= 0.0F);
         assertTrue(p.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty(), "손은 빈다");
         int bottle = ItemContext.id("minecraft:item", "glass_bottle"), bottles = 0;

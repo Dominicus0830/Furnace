@@ -499,11 +499,10 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** ItemAttributeModifiers.compute(공격력 기본값, MAINHAND): 바닐라는 어떤 속성의 수정자인지 가리지 않고 주 손 수정자를 모두 더한다(공격 속도도 들어간다). */
     private double approximateAttackDamageWith(ItemStack stack) {
         double base = attributes().baseValue(Attribute.ATTACK_DAMAGE), d = base;
-        for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(stack)) {
-            if (!ItemTools.slotGroupMatches(e.slot(), EquipmentSlot.MAINHAND.slotName())) continue;
+        for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(stack, EquipmentSlot.MAINHAND.slotName())) {
             d += switch (e.operation()) {
-                case "add_multiplied_base" -> e.amount() * base;
-                case "add_multiplied_total" -> e.amount() * d;
+                case 1 -> e.amount() * base;
+                case 2 -> e.amount() * d;
                 default -> e.amount();
             };
         }

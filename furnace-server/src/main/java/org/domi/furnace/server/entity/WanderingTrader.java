@@ -81,8 +81,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(0, new UseItemGoal<>(this, ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "potion"), 1),
-                "minecraft:potion_contents", Map.of("potion", "minecraft:invisibility")), "entity.wandering_trader.disappeared",
+        goalSelector.addGoal(0, new UseItemGoal<>(this, org.domi.furnace.server.item.PotionItems.of("potion", "minecraft:invisibility"), "entity.wandering_trader.disappeared",
                 t -> t.canDrinkPotion && t.level().isNight() && !t.isInvisible()));
         goalSelector.addGoal(0, new UseItemGoal<>(this, new ItemStack(ItemContext.id("minecraft:item", "milk_bucket"), 1),
                 "entity.wandering_trader.reappeared", t -> t.canDrinkMilk && t.level().isDay() && t.isInvisible()));

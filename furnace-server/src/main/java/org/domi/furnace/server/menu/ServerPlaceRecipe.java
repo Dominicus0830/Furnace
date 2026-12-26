@@ -177,12 +177,12 @@ public final class ServerPlaceRecipe {
         return remaining - taken;
     }
 
-    /** Inventory.findSlotMatchingUnusedItem: 같은 아이템·컴포넌트이고 손상·마법·이름이 없는 첫 칸. */
+    /** Inventory.findSlotMatchingUnusedItem: 같은 아이템·태그이고 손상·마법·이름이 없는 첫 칸. */
     private int findSlotMatchingUnusedItem(ItemStack stack) {
         for (int i = 0; i < 36; i++) {
             ItemStack s = inv(i);
-            if (!s.isEmpty() && Stacks.isSameItemSameComponents(stack, s) && !(ItemTools.isDamageable(s) && ItemTools.damage(s) > 0)
-                    && EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty() && ItemTools.component(s, "minecraft:custom_name") == null) return i;
+            if (!s.isEmpty() && Stacks.isSameItemSameTags(stack, s) && !(ItemTools.isDamageable(s) && ItemTools.damage(s) > 0)
+                    && EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty() && !ItemTools.hasCustomName(s)) return i;
         }
         return -1;
     }

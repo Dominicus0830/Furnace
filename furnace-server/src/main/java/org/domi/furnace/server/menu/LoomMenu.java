@@ -1,6 +1,9 @@
 // 바닐라 LoomMenu(베틀, loom) — 칸: 0 깃발, 1 염료, 2 무늬 아이템, 3 결과, 4..30 주 인벤토리, 31..39 핫바. 데이터 0 = 고른 무늬 번호.
 package org.domi.furnace.server.menu;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -124,10 +127,6 @@ public class LoomMenu extends AbstractContainerMenu {
 
     private boolean isValidPatternIndex(int i) { return i >= 0 && i < selectablePatterns.size(); }
 
-    private static int layerCount(ItemStack banner) {
-        return ItemTools.component(banner, "minecraft:banner_patterns") instanceof List<?> l ? l.size() : 0;
-    }
-
     @Override
     public void slotsChanged(Container container) {
         if (container != inputContainer) return;   // 바닐라는 slotsChanged 를 이렇게 덮어써 broadcastChanges 를 직접 부른다
@@ -156,7 +155,7 @@ public class LoomMenu extends AbstractContainerMenu {
                 }
             }
             if (sel != null) {
-                if (layerCount(banner) >= 6) {
+                if (org.domi.furnace.server.item.BannerPatterns.count(banner) >= 6) {
                     selectedBannerPatternIndex.set(-1);
                     resultSlot.set(ItemStack.EMPTY);
                 } else {
@@ -179,13 +178,14 @@ public class LoomMenu extends AbstractContainerMenu {
         ItemStack out = ItemStack.EMPTY;
         if (!banner.isEmpty() && !dye.isEmpty()) {
             out = banner.withCount(1);
-            List<Object> layers = new ArrayList<>();
-            if (ItemTools.component(banner, "minecraft:banner_patterns") instanceof List<?> l) layers.addAll(l);
-            Map<String, Object> layer = new LinkedHashMap<>();
-            layer.put("pattern", pattern);
-            layer.put("color", SpecialRecipes.DYES.get(SpecialRecipes.dye(dye)));
+            NbtCompound had = ItemTools.blockEntityTag(banner), data = had == null ? new NbtCompound() : had.copy();
+            NbtList layers = ItemTools.list(data, "Patterns", NbtIo.TAG_COMPOUND);
+            while (layers.size() > 20) layers.remove(20);   // Paper
+            NbtCompound layer = new NbtCompound();
+            layer.putString("Pattern", org.domi.furnace.server.item.BannerPatterns.hash(pattern));
+            layer.putInt("Color", SpecialRecipes.dye(dye));
             layers.add(layer);
-            out = ItemTools.with(out, "minecraft:banner_patterns", layers);
+            out = ItemTools.withBlockEntityTag(out, "minecraft:banner", data);
         }
         if (!out.equals(resultSlot.getItem())) resultSlot.set(out);
     }

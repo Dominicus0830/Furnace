@@ -11,7 +11,7 @@ public final class TestBlockLoot {
     private TestBlockLoot() {}
 
     public static List<ItemStack> drops(LootData data, NetworkComponents net, String table, String block, Map<String, String> props,
-                                        Map<String, Object> blockEntity, LootStack tool) {
+                                        org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity, LootStack tool) {
         RandomSequences seqs = new RandomSequences(1L);
         LootWorld world = new LootWorld() {
             public NoiseRandom random() { throw new AssertionError(); }

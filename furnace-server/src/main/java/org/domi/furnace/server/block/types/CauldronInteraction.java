@@ -12,7 +12,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.item.ItemContext;
 
 @FunctionalInterface
@@ -151,41 +150,36 @@ public interface CauldronInteraction {
             return false;
         }
 
-        /** DYED_ITEM: #dyeable 이면서 dyed_color 가 있어야. 색을 지우고 통계 clean_armor, 물 한 단계. */
+        /** DYED_ITEM: 염색되는 가죽 아이템이면서 색(display.color)이 있어야. 색을 지우고 통계 clean_armor, 물 한 단계. */
         static ItemInteractionResult cleanDyedItem(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack) {
-            if (!org.domi.furnace.server.item.ItemTags.is(stack, "minecraft:dyeable") || !stack.patch().entries().containsKey("minecraft:dyed_color")
-                    || stack.patch().entries().get("minecraft:dyed_color") == null) {
+            if (!org.domi.furnace.server.item.DyedLeather.hasCustomColor(stack)) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
             if (!washAllowed(level, pos, player, stack)) return ItemInteractionResult.sidedSuccess(false);
             if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "ARMOR_WASH")) return ItemInteractionResult.SUCCESS;   // Paper CauldronLevelChangeEvent
-            Map<String, Object> m = new LinkedHashMap<>(stack.patch().entries());
-            m.remove("minecraft:dyed_color");
-            player.setItemInHand(hand, new ItemStack(stack.itemId(), stack.count(), ComponentPatch.ofNormalized(m)));
+            player.setItemInHand(hand, org.domi.furnace.server.item.DyedLeather.clearColor(stack));
             player.awardStat("minecraft:clean_armor");
             return ItemInteractionResult.sidedSuccess(false);
         }
 
         /** BANNER: 무늬가 있어야. 하나만 떼어(copyWithCount(1)) 마지막 무늬 한 겹을 지운 것을 건네고, 통계 clean_banner, 물 한 단계. */
         static ItemInteractionResult cleanBanner(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack) {
-            if (!(stack.patch().entries().get("minecraft:banner_patterns") instanceof java.util.List<?> layers) || layers.isEmpty()) {
+            if (org.domi.furnace.server.item.BannerPatterns.count(stack) <= 0) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
             if (!washAllowed(level, pos, player, stack)) return ItemInteractionResult.sidedSuccess(false);
             if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "BANNER_WASH")) return ItemInteractionResult.SUCCESS;
-            ItemStack one = org.domi.furnace.server.item.ItemTools.with(stack.withCount(1), "minecraft:banner_patterns",
-                    new java.util.ArrayList<Object>(layers.subList(0, layers.size() - 1)));
+            ItemStack one = org.domi.furnace.server.item.BannerPatterns.removeLast(stack.withCount(1));
             player.setItemInHand(hand, player.createFilledResult(stack, one, false));
             player.awardStat("minecraft:clean_banner");
             return ItemInteractionResult.sidedSuccess(false);
         }
 
-        /** SHULKER_BOX: 색 셜커 상자 하나를 흰(무색) 셜커 상자로 바꾸고(내용물 컴포넌트는 그대로), 통계 clean_shulker_box, 물 한 단계. */
+        /** SHULKER_BOX: 색 셜커 상자 하나를 무색 셜커 상자 하나로 바꾸고(태그는 그대로, 겹친 것도 하나가 된다), 통계 clean_shulker_box, 물 한 단계. */
         static ItemInteractionResult cleanShulkerBox(int state, BlockLevel level, Pos pos, BlockActor player, int hand, ItemStack stack) {
             if (!washAllowed(level, pos, player, stack)) return ItemInteractionResult.sidedSuccess(false);
             if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player.handle(), "SHULKER_WASH")) return ItemInteractionResult.SUCCESS;
-            ItemStack plain = new ItemStack(item("shulker_box"), 1, stack.patch().normalizedFor("minecraft:shulker_box"));
-            player.setItemInHand(hand, player.createFilledResult(stack, plain, false));
+            player.setItemInHand(hand, new ItemStack(item("shulker_box"), 1, stack.tag()));
             player.awardStat("minecraft:clean_shulker_box");
             return ItemInteractionResult.sidedSuccess(false);
         }
@@ -240,18 +234,10 @@ public interface CauldronInteraction {
             return ItemInteractionResult.sidedSuccess(false);
         }
 
-        /** PotionContents.is(Potions.WATER). */
-        static boolean isWaterPotion(ItemStack s) {
-            return s.patch().entries().get("minecraft:potion_contents") instanceof Map<?, ?> m && "minecraft:water".equals(m.get("potion"));
-        }
+        /** PotionUtils.getPotion(stack) == Potions.WATER. */
+        static boolean isWaterPotion(ItemStack s) { return org.domi.furnace.server.item.PotionItems.potion(s).equals("minecraft:water"); }
 
-        /** PotionContents.createItemStack(POTION, WATER). */
-        static ItemStack waterPotion() {
-            Map<String, Object> pc = new LinkedHashMap<>();
-            pc.put("potion", "minecraft:water");
-            Map<String, Object> raw = new LinkedHashMap<>();
-            raw.put("minecraft:potion_contents", pc);
-            return new ItemStack(item("potion"), 1, ComponentPatch.of(raw));
-        }
+        /** PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.WATER). */
+        static ItemStack waterPotion() { return org.domi.furnace.server.item.PotionItems.of("minecraft:potion", "minecraft:water"); }
     }
 }

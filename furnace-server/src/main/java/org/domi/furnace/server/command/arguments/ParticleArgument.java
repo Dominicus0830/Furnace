@@ -195,7 +195,7 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
         return blocks.defaultState(b);
     }
 
-    /** 아이템 코덱: 문자열 아이템 id 또는 {id, components}. 개수는 1. 빈 스택(air)은 바닐라처럼 허용하지 않는다. */
+    /** 아이템 코덱: 문자열 아이템 id 또는 {id, tag}. 개수는 1. 빈 스택(air)은 바닐라처럼 허용하지 않는다. */
     private static ItemStack itemStack(Object o) throws Bad {
         String id;
         NbtCompound comps = null;
@@ -209,13 +209,7 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
         Integer iid = ItemContext.installed() ? ItemContext.id("minecraft:item", full) : null;
         if (iid == null) throw new Bad("Unknown registry key in minecraft:item: " + full);
         if (full.equals("minecraft:air")) throw new Bad("Empty ItemStack not allowed");
-        Object raw = comps == null ? null : comps.tags().get(org.domi.furnace.server.item.ItemNbt.KEY);
-        if (raw == null) return new ItemStack(iid, 1);
-        try {   // DataComponentPatch.CODEC: 맵이 아니거나 모르는·틀린 컴포넌트면 코덱 오류(로그 없이 명령 오류로)
-            return new ItemStack(iid, 1, org.domi.furnace.server.item.ComponentPatch.fromCodec(raw).normalizedFor(full));
-        } catch (org.domi.furnace.server.item.CodecException e) {
-            throw new Bad(e.getMessage());
-        }
+        return comps != null && comps.tags().get("tag") instanceof NbtCompound tag ? new ItemStack(iid, 1).withTag(tag) : new ItemStack(iid, 1);
     }
 
     /** ARGB.color(colorFromFloat(a), r, g, b): 채널은 floor(값×255), 마스크 없이 이어 붙인다(바닐라 그대로). */

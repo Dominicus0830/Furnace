@@ -207,7 +207,7 @@ public class VaultBlockEntity extends BlockEntity {
 
         /** isValidToInsert: 같은 아이템·같은 컴포넌트이고 개수가 열쇠 이상. */
         static boolean isValidToInsert(VaultConfig config, ItemStack stack) {
-            return !stack.isEmpty() && stack.sameItemSameComponents(config.keyItem()) && stack.count() >= config.keyItem().count();
+            return !stack.isEmpty() && stack.sameItemSameTags(config.keyItem()) && stack.count() >= config.keyItem().count();
         }
 
         private static void playInsertFailSound(ChunkLevel level, VaultServerData sd, Pos pos, String sound) {

@@ -146,7 +146,7 @@ public final class ApiRecipes {
                     ResourceId id = ResourceId.parse(st.type());
                     if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
                     ItemStack conv = items.apply(st);   // 알 수 없는 컴포넌트면 IllegalArgumentException
-                    exact.add(new ItemStack(conv.itemId(), 1, conv.patch().normalizedFor(id.toString())));
+                    exact.add(new ItemStack(conv.itemId(), 1, conv.tag()));
                 }
             }
             case RecipeChoice.Any a -> {
@@ -161,7 +161,7 @@ public final class ApiRecipes {
         ResourceId id = ResourceId.parse(stack.type());
         if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
         if (stack.amount() < 1 || stack.amount() > 99) throw new IllegalArgumentException("Value must be within range [1;99]: " + stack.amount());
-        return new Recipe.Result(id, stack.amount(), s.patch().normalizedFor(id.toString()));
+        return new Recipe.Result(id, stack.amount(), s.tag());
     }
 
     // ------------------------------------------------------------------ 서버 → API

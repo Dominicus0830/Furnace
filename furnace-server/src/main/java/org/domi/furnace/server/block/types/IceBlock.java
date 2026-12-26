@@ -28,7 +28,7 @@ public class IceBlock extends HalfTransparentBlock {
 
     /** playerDestroy 의 뒷부분(Paper 가 Block#breakNaturally 에서 쓰려고 떼어 낸 IceBlock.afterDestroy). */
     public void afterDestroy(BlockLevel level, Pos pos, ItemStack tool) {
-        if (org.domi.furnace.server.item.ItemTools.hasEnchantmentTag(tool, "minecraft:prevents_ice_melting")) return;
+        if (org.domi.furnace.server.item.ItemTools.hasEnchantment(tool, "minecraft:silk_touch")) return;
         if (level.ultraWarm()) {
             level.removeBlock(pos, false);
             return;

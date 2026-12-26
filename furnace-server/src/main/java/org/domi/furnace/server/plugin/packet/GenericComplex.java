@@ -38,9 +38,6 @@ import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.schema.PacketDef;
 import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.server.command.ArgumentTypeIds;
-import org.domi.furnace.server.item.ComponentPatch;
-import org.domi.furnace.server.item.ComponentType;
-import org.domi.furnace.server.item.DataComponents;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.play.ParticleOptions;
@@ -726,59 +723,11 @@ final class GenericComplex {
     // ------------------------------------------------------------------ 상인 거래
 
     /**
-     * ItemCost(바닐라: 아이템 번호, 개수, 같아야 하는 컴포넌트 목록) — 값은 ItemStack(종류·개수·components = 조건 컴포넌트).
-     * 지운 컴포넌트(!x)는 조건으로 나타낼 수 없어 쓰지 않는다. 컴포넌트 값은 그 종류의 네트워크 코덱 그대로.
-     */
-    private static Node itemCost(GenericCodec c) {
-        return node(ItemStack.class, b -> {
-            int item = Types.readVarInt(b);
-            if (ItemContext.name("minecraft:item", item) == null) throw bad("no such item id: " + item);
-            int count = Types.readVarInt(b);
-            if (count <= 0) throw bad("a trade value count must be 1 or more: " + count);
-            int n = Types.readVarInt(b);
-            if (n < 0 || n > b.readableBytes()) throw bad("invalid component count: " + n);
-            LinkedHashMap<String, Object> e = new LinkedHashMap<>();
-            try {
-                for (int i = 0; i < n; i++) {
-                    ComponentType t = DataComponents.byNetworkId(Types.readVarInt(b));
-                    if (e.containsKey(t.name())) throw bad("the same condition component appears twice: " + t.name());
-                    e.put(t.name(), t.network().read(b));
-                }
-            } catch (IllegalArgumentException ex) {
-                throw ex;
-            } catch (RuntimeException ex) {
-                throw bad("could not read a condition component: " + ex.getMessage());
-            }
-            return ApiConvert.item(new org.domi.furnace.server.entity.ItemStack(item, count, ComponentPatch.ofNormalized(e)), c.itemRegistry());
-        }, (o, v) -> {
-            ItemStack a = (ItemStack) v;
-            if (a.isEmpty()) throw bad("a trade value cannot be an empty item");
-            if (!a.removedComponents().isEmpty()) throw bad("a trade value cannot have removed components (vanilla conditions only have components that must match): " + a.removedComponents());
-            org.domi.furnace.server.entity.ItemStack s;
-            try {
-                s = ApiConvert.item(a, c.itemRegistry());
-            } catch (IllegalArgumentException ex) {
-                throw ex;
-            } catch (RuntimeException ex) {
-                throw bad("could not read the components of a trade value: " + ex.getMessage());
-            }
-            Types.writeVarInt(o, s.itemId());
-            Types.writeVarInt(o, s.count());
-            Types.writeVarInt(o, s.patch().size());
-            for (var e : s.patch().entries().entrySet()) {
-                ComponentType t = DataComponents.require(e.getKey());
-                Types.writeVarInt(o, DataComponents.networkId(t));
-                t.network().write(o, e.getValue());
-            }
-        });
-    }
-
-    /**
      * MerchantOffer: base_cost_a, result(빈 것 안 됨), cost_b(선택), out_of_stock, uses, max_uses, xp, special_price_diff, price_multiplier, demand.
      * 바닐라 클라이언트는 out_of_stock 이 참이면 uses 를 max_uses 로 맞춘다.
      */
     private static Node offer(GenericCodec c) {
-        Node cost = itemCost(c);
+        Node cost = nonEmptyItem(c);
         return struct(List.of("base_cost_a", "result", "cost_b", "out_of_stock", "uses", "max_uses", "xp", "special_price_diff", "price_multiplier", "demand"),
                 List.of(cost, nonEmptyItem(c), GenericCodec.optional(cost, false), BOOL, I32, I32, I32, I32, F32, I32));
     }

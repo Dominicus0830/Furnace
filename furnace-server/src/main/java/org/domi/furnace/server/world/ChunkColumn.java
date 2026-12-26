@@ -792,7 +792,6 @@ public final class ChunkColumn {
         // 다른 용기의 디스크 읽기와 같이: 아이템·전리품 표·이름·잠금·컴포넌트·영속 데이터(구조물 템플릿, 생성 중 플러그인이 채운 상자)
         c.load(nbt);
         c.readBukkitValues(nbt);
-        c.loadComponents(nbt);
         generatedBlockEntities.remove(local);
         blockEntities.put(blockEntityKey(x, y, z), c);
         touch();
@@ -897,7 +896,6 @@ public final class ChunkColumn {
                     be = org.domi.furnace.server.block.BlockBehaviors.of(state).newBlockEntity(pos, state);
                     if (be == null || !org.domi.furnace.server.block.entity.BlockEntities.known(be.type())) continue;
                     be.loadWithBukkitValues(nbt);
-                    be.loadComponents(nbt);
                 } else {
                     be = org.domi.furnace.server.block.entity.BlockEntities.loadStatic(pos, state, nbt);
                 }
