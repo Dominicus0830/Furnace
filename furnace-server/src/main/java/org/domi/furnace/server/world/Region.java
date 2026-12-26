@@ -3242,7 +3242,9 @@ public final class Region {
             public void openAnvil(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.ANVIL, at); }
 
             @Override
-            public void openEnchanting(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.ENCHANTING_TABLE, at); }
+            public void openEnchanting(org.domi.furnace.server.block.Pos at, org.domi.furnace.api.text.Text title) {
+                if (inv != null) inv.openBlockMenu(org.domi.furnace.api.menu.BlockMenu.ENCHANTING_TABLE, at.x(), at.y(), at.z(), false, title, new java.util.concurrent.CompletableFuture<>());
+            }
 
             @Override
             public void openSmithing(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.SMITHING_TABLE, at); }

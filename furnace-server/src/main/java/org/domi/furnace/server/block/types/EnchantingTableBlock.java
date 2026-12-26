@@ -1,6 +1,7 @@
 // 바닐라 EnchantingTableBlock: 마법 부여대. 누르면 마법 부여 화면(둘레 책장 수는 메뉴가 센다).
 package org.domi.furnace.server.block.types;
 
+import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
@@ -31,8 +32,19 @@ public class EnchantingTableBlock extends BaseEntityBlock {
     }
 
     @Override
+    public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) {
+        return new org.domi.furnace.server.block.entity.EnchantingTableBlockEntity(pos, state);
+    }
+
+    /** getMenuProvider 의 제목: 블록 엔티티에 붙인 이름(없으면 null → 기본 제목). 이 칸의 region 스레드에서. */
+    public static Text screenName(BlockLevel level, Pos pos) {
+        if (!(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.EnchantingTableBlockEntity be) || be.customName == null) return null;
+        return org.domi.furnace.server.block.entity.ContainerBlockEntity.displayName(be.customName, "container.enchant");
+    }
+
+    @Override
     public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        player.openEnchanting(pos);   // TODO(블록 엔티티): 화면 이름은 블록 엔티티의 사용자 이름
+        player.openEnchanting(pos, screenName(level, pos));
         return InteractionResult.CONSUME;
     }
 }

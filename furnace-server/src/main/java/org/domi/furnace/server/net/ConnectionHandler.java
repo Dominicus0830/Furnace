@@ -6380,8 +6380,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
 
                 @Override
-                public void openEnchanting(org.domi.furnace.server.block.Pos p) {
-                    queueMenuTask(ctx, actor, () -> ConnectionHandler.this.openEnchanting(p.x(), p.y(), p.z(), false, null));
+                public void openEnchanting(org.domi.furnace.server.block.Pos p, Text title) {
+                    queueMenuTask(ctx, actor, () -> ConnectionHandler.this.openEnchanting(p.x(), p.y(), p.z(), false, title));
                 }
 
                 @Override
