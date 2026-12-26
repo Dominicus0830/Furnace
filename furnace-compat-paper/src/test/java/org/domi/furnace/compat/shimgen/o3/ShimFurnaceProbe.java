@@ -81,6 +81,18 @@ public final class ShimFurnaceProbe {
         check(out, "isFuel coal", true, call(fuel, "isFuel", new ItemStack(Items.COAL)));
         check(out, "isFuel stone", false, call(fuel, "isFuel", new ItemStack(Items.STONE)));
 
+        // 플러그인이 표를 바꾼다(CommandAPI 는 데이터를 다시 읽은 뒤 fuelValues 칸에 새 표를 넣는다): 서버의 화로도 그 표로 태운다
+        var server = net.minecraft.server.MinecraftServer.getServer();
+        Object fast = call(fuel.getClass(), "vanillaBurnTimes", server.registryAccess(), level.enabledFeatures(), 100);
+        var regs = org.domi.furnace.api.Furnace.server().gameRegistries();
+        Class<?> accessor = Class.forName("org.domi.furnace.compat.nms.NmsServerFields");
+        call(accessor, "fuelValues", server, fast);
+        check(out, "replaced table", true, fast == call(level, "fuelValues"));
+        check(out, "server coal", 800, regs.fuelBurnTime("minecraft:coal"));
+        check(out, "server stone", 0, regs.fuelBurnTime("minecraft:stone"));
+        call(accessor, "fuelValues", server, fuel);
+        check(out, "server coal back", 1600, regs.fuelBurnTime("minecraft:coal"));
+
         org.bukkit.block.Block b = w.getBlockAt(3, 120, 3);
         b.setType(Material.FURNACE);
         Furnace f = (Furnace) b.getState();

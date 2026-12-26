@@ -31,7 +31,7 @@ class net.minecraft.server.MinecraftServer
   customBossEvents:Lnet/minecraft/server/bossevents/CustomBossEvents; => org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents pure
   localIp:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerState.localIp port write
   preventProxyConnections:Z => org.domi.furnace.compat.nms.NmsServerState.preventProxyConnections port write
-  fuelValues:Lnet/minecraft/world/level/block/entity/FuelValues; => org.domi.furnace.compat.nms.NmsServerFields.fuelValues pure
+  fuelValues:Lnet/minecraft/world/level/block/entity/FuelValues; => org.domi.furnace.compat.nms.NmsServerFields.fuelValues port write
   suppressedExceptions:Lnet/minecraft/server/SuppressedExceptionCollector; => org.domi.furnace.compat.nms.NmsServerFields.suppressedExceptions pure
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
@@ -354,3 +354,5 @@ class net.minecraft.util.profiling.Profiler
   get -> @hand read=any
 ref net.minecraft.world.level.block.entity.FuelValues
   vanillaBurnTimes(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/world/flag/FeatureFlagSet;)Lnet/minecraft/world/level/block/entity/FuelValues;
+  burnDuration(Lnet/minecraft/world/item/ItemStack;)I
+  fuelItems()Ljava/util/SequencedSet;

@@ -3,6 +3,7 @@
 package org.domi.furnace.server.item;
 
 import java.util.List;
+import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -34,9 +35,26 @@ public final class FuelRegistry {
             new Entry("minecraft:fletching_table", 300), new Entry("minecraft:smithing_table", 300), new Entry("minecraft:composter", 300),
             new Entry("minecraft:azalea", 100), new Entry("minecraft:flowering_azalea", 100), new Entry("minecraft:mangrove_roots", 300));
 
+    /** 플러그인이 넣은 표(아이템 번호 → 틱). 없으면 null. */
+    private static volatile int[] replaced;
+
+    /** 표를 통째로 바꾼다(1.21.2~ 바닐라 {@code MinecraftServer.fuelValues} 쓰기). 다음 {@link #reset} 까지 간다. */
+    public static void replace(Map<Integer, Integer> ticksByItem) {
+        int max = -1;
+        for (int id : ticksByItem.keySet()) max = Math.max(max, id);
+        int[] table = new int[max + 1];
+        ticksByItem.forEach((id, ticks) -> table[id] = ticks);
+        replaced = table;
+    }
+
+    /** 데이터 팩을 (다시) 읽은 뒤 — 바닐라처럼 기본 표로 돌아간다. */
+    public static void reset() { replaced = null; }
+
     /** 이 아이템이 태울 수 있는 틱(연료가 아니면 0). */
     public static int burnTime(ItemStack s) {
         if (s == null || s.isEmpty()) return 0;
+        int[] table = replaced;
+        if (table != null) return s.itemId() < table.length ? table[s.itemId()] : 0;
         Integer id = s.itemId();
         if (ItemContext.isInTag("minecraft:item", "minecraft:non_flammable_wood", id)) return 0;
         String name = ItemTools.itemName(s);

@@ -1183,6 +1183,9 @@ public final class InternalsImpl implements Internals {
     @Override
     public java.util.List<String> trialSpawnerConfigIds() { return org.domi.furnace.server.block.entity.TrialSpawnerConfigs.ids(); }
 
+    @Override
+    public void fuelTable(java.util.Map<Integer, Integer> ticksByItem) { org.domi.furnace.server.item.FuelRegistry.replace(ticksByItem); }
+
     /** 마지막으로 만든 자원 보기(같은 서버 자원 관리자면 같은 객체). */
     private volatile ResourcesView resourcesView;
 

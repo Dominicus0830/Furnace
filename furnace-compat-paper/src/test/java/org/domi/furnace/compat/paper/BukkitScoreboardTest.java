@@ -86,6 +86,19 @@ class BukkitScoreboardTest {
         assertFalse(unknown.isReadOnly());
     }
 
+    /** 플러그인(SkBee)은 기준 목록을 CraftCriteria.DEFAULTS 에서 리플렉션으로 읽는다 — 이름 있는 기준과 사용자 통계만 있다. */
+    @Test
+    void defaultCriteriaMapHoldsNamedAndCustomStatistics() throws Exception {
+        java.lang.reflect.Field f = Criteria.DUMMY.getClass().getDeclaredField("DEFAULTS");
+        f.setAccessible(true);
+        java.util.Map<?, ?> defaults = (java.util.Map<?, ?>) f.get(null);
+        assertSame(Criteria.DUMMY, defaults.get("dummy"));
+        assertSame(Criteria.HEALTH, defaults.get("health"));
+        assertTrue(defaults.containsKey("killedByTeam.white"));
+        assertTrue(defaults.containsKey("minecraft.custom:minecraft.jump"));
+        assertFalse(defaults.containsKey("minecraft.mined:minecraft.stone"), "블록·아이템 통계는 처음 쓸 때 생긴다");
+    }
+
     @Test
     void statisticCriteriaFollowPaperNames() {
         // 더 받는 것 없는 통계: 바닐라 사용자 통계 이름(Bukkit 이름과 다를 수 있다)

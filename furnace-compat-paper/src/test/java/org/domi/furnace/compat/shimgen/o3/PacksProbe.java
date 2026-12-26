@@ -69,6 +69,15 @@ public final class PacksProbe {
             check(out, "vanilla selected", true, selected.contains("vanilla"));
             check(out, "mine auto-enabled", true, selected.contains("file/mine"));
 
+            // 서버 레벨 데이터의 데이터 구성: 지금 켜진·꺼진 팩과 기능(CommandAPI 가 데이터를 다시 읽을 때 쓴다)
+            var config = ms.getWorldData().getDataConfiguration();
+            Object packConfig = ShimFurnaceProbe.call(config, "dataPacks");
+            check(out, "config enabled packs", selected, new ArrayList<>((Collection<?>) ShimFurnaceProbe.call(packConfig, "getEnabled")));
+            check(out, "config disabled packs", repo.getAvailableIds().stream().filter(id -> !selected.contains(id)).toList(),
+                    new ArrayList<>((Collection<?>) ShimFurnaceProbe.call(packConfig, "getDisabled")));
+            check(out, "config features", Bukkit.getWorlds().isEmpty() ? null : ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getWorlds().get(0)).getHandle().enabledFeatures(),
+                    ShimFurnaceProbe.call(config, "enabledFeatures"));
+
             Pack mine = repo.getPack("file/mine");
             check(out, "same pack object", true, mine == repo.getPack("file/mine"));
             check(out, "id", "file/mine", mine.getId());

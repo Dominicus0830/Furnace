@@ -743,6 +743,9 @@ public interface Internals {
     /** 데이터 팩 trial_spawner 구성의 이름들(바닐라 등록 순서). */
     default java.util.List<String> trialSpawnerConfigIds() { throw new UnsupportedOperationException("trialSpawnerConfigIds"); }
 
+    /** 연료 표를 통째로 바꾼다(아이템 번호 → 태우는 틱, 없는 아이템은 연료가 아님). 데이터 팩을 다시 읽으면 바닐라 표로 돌아간다. */
+    default void fuelTable(java.util.Map<Integer, Integer> ticksByItem) { throw new UnsupportedOperationException("fuelTable"); }
+
     /** 지금 데이터 팩 자원(바닐라 {@code MinecraftServer.getResourceManager}) — 다시 읽을 때마다 새 객체. 서버에 데이터 팩이 없으면 null. */
     default DataResources dataResources() { throw new UnsupportedOperationException("dataResources"); }
 

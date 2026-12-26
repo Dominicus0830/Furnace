@@ -126,8 +126,10 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
      */
     class Named<T> extends ListBacked<T> {
 
-        /** 바닐라 소유자. 서버 레지스트리의 묶음이면 null. */
+        /** 바닐라 소유자. 서버 레지스트리의 묶음이면 null({@link #registry}). */
         private final HolderOwner<T> owner;
+        /** 내용이 서버 태그인 묶음의 레지스트리. 플러그인이 만든 묶음이면 null. */
+        private final org.domi.furnace.compat.nms.NmsMappedRegistry<T> registry;
         private final TagKey<T> key;
         private final Supplier<List<Holder<T>>> source;
         /**
@@ -139,18 +141,27 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
         /** 바닐라 생성자: 내용이 없는 묶음. 내용은 {@link #bind} 로 받고, 그 전에 읽으면 바닐라처럼 던진다. */
         Named(HolderOwner<T> owner, TagKey<T> key) {
             this.owner = owner;
+            this.registry = owner instanceof org.domi.furnace.compat.nms.NmsMappedRegistry<T> r ? r : null;   // Paper 몸통 createTag 가 만든 새 태그
             this.key = key;
             this.source = null;
         }
 
-        void bind(List<Holder<T>> contents) { this.contents = List.copyOf(contents); }
+        /** 바닐라 bind. 서버 레지스트리의 묶음이면 서버 태그를 바꾼다. */
+        void bind(List<Holder<T>> contents) {
+            if (registry != null) registry.bindNamed(key, contents);
+            if (source == null) this.contents = List.copyOf(contents);
+        }
 
         @Override
         public boolean canSerializeIn(HolderOwner<T> owner) { return this.owner == null || this.owner.canSerializeIn(owner); }
 
         /** 호환 모듈 전용 — 레지스트리 shim 이 만든다. source 는 부를 때마다 지금 태그 내용을 준다. */
-        public Named(TagKey<T> key, Supplier<List<Holder<T>>> source) {
+        public Named(TagKey<T> key, Supplier<List<Holder<T>>> source) { this(null, key, source); }
+
+        /** 호환 모듈 전용 — 서버 레지스트리의 묶음({@link #bind} 가 그 레지스트리의 서버 태그를 바꾼다). */
+        public Named(org.domi.furnace.compat.nms.NmsMappedRegistry<T> registry, TagKey<T> key, Supplier<List<Holder<T>>> source) {
             this.owner = null;
+            this.registry = registry;
             this.key = key;
             this.source = source;
             try {

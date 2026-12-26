@@ -23,7 +23,7 @@ public final class LateBiomeTags {
     /** 태그에 바이옴을 넣는다(뺐던 것이면 되돌린다). */
     public static synchronized void add(String tag, String biome) {
         Set<String> r = REMOVED.get(tag);
-        if (r != null) r.remove(biome);
+        if (r != null && r.remove(biome)) return;
         ADDED.computeIfAbsent(tag, k -> ConcurrentHashMap.newKeySet()).add(biome);
         any = true;
     }

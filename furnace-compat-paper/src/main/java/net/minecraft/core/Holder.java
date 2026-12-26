@@ -147,7 +147,9 @@ public interface Holder<T> {
             if (owner == null && (key == null || !key.isFor(net.minecraft.core.registries.Registries.BIOME))) {
                 throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Holder$Reference#bindTags", "tags of a server registry come from the server data packs");
             }
-            this.tags = java.util.Collections.unmodifiableSet(new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(tags));
+            Set<TagKey<T>> bound = java.util.Collections.unmodifiableSet(new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(tags));
+            // 서버 태그와 같으면 서버의 지금 태그를 계속 본다 — 데이터 팩을 다시 읽은 뒤에도 옛 태그로 굳지 않는다
+            this.tags = owner == null && bound.equals(org.domi.furnace.compat.nms.NmsTags.tagsOf(key).collect(java.util.stream.Collectors.toSet())) ? null : bound;
         }
 
         /** 호환 모듈 전용 — 서버 레지스트리의 손잡이가 다시 서버의 지금 태그를 보게 한다. */

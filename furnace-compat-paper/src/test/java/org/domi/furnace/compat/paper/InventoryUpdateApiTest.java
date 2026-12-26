@@ -60,6 +60,24 @@ class InventoryUpdateApiTest {
         }
     }
 
+    /** Paper CraftInventoryPlayer#setItem: 다른 메뉴가 열려 있어도 그 칸(방어구 포함)을 0번 창으로 바로 보낸다. */
+    @Test
+    void settingASlotBehindAnOpenMenuIsShownAtOnce() throws Exception {
+        try (TestPlayer tp = server.join("Armored")) {
+            server.tick(2);
+            Player p = Bukkit.getPlayerExact("Armored");
+            p.openInventory(Bukkit.createInventory(null, 9, "open"));
+            server.tick(3);
+            tp.sync();
+            tp.clearReceived();
+            p.getInventory().setHelmet(new ItemStack(Material.DIAMOND_HELMET));
+            server.tick(3);
+            tp.sync();
+            var sent = tp.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.CONTAINER_SET_SLOT);
+            assertTrue(sent.stream().anyMatch(s -> s.containerId() == 0 && s.slot() == 5), sent.toString());
+        }
+    }
+
     @Test
     void outOfRangeFailsLikeGetAndSet() throws Exception {
         try (TestPlayer tp = server.join("Ranger")) {

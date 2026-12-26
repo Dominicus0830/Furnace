@@ -17,12 +17,21 @@ public final class StartupProbe extends JavaPlugin implements Listener {
     /** null 이 아니면 onEnable 에서 이 이름으로 Bukkit.createWorld 를 부르고 결과를 적는다. */
     public static volatile String CREATE_ON_ENABLE;
 
+    /** onLoad 에서 NMS 로 본 서버 월드(월드 이름·씨앗·폴더) — 월드 목록은 비어 있어도 이것은 이미 있다. */
+    public static volatile String NMS_ON_LOAD;
+
     /** 참이면 onEnable 에서 스스로 끈다(켜기 실패한 플러그인 꼴 — Terra 가 명령 등록에 실패하면 이렇게 한다). */
     public static volatile boolean DISABLE_SELF;
 
     /** Paper 는 모든 플러그인의 onLoad 를 월드를 만들기 전에 부른다 — 0·false 여야 한다. */
     @Override
-    public void onLoad() { LOG.add(getName() + ":onload worlds=" + Bukkit.getWorlds().size() + " byName=" + (Bukkit.getWorld("world") != null)); }
+    public void onLoad() {
+        LOG.add(getName() + ":onload worlds=" + Bukkit.getWorlds().size() + " byName=" + (Bukkit.getWorld("world") != null));
+        var server = net.minecraft.server.MinecraftServer.getServer();
+        var data = server.getWorldData();
+        NMS_ON_LOAD = data.getLevelName() + " " + data.worldGenOptions().seed()
+                + " " + server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+    }
 
     @Override
     public void onEnable() {

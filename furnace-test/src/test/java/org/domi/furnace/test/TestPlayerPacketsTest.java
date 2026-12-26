@@ -93,6 +93,7 @@ class TestPlayerPacketsTest {
         try (var server = FurnaceTestServer.builder().plugin(CounterPlugin.class).timeout(5_000).start()) {
             for (int i = 0; i < 20; i++) {
                 TestPlayer p = server.join("Busy" + i);
+                var player = p.player();   // 보내기 시작하면 서버가 패킷 홍수로 먼저 끊을 수 있어 미리 잡아 둔다
                 Thread sender = new Thread(() -> {
                     try {
                         while (p.isConnected()) p.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, null);
@@ -101,7 +102,7 @@ class TestPlayerPacketsTest {
                     }
                 });
                 sender.start();
-                p.player().kick(Text.text("bye"));
+                player.kick(Text.text("bye"));
                 server.tickUntil(() -> !p.isConnected(), "kicked");
                 sender.join();
                 assertEquals("disconnect", p.disconnectReason(), "round " + i);
