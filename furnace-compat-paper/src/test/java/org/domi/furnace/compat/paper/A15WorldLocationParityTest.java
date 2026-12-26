@@ -55,6 +55,7 @@ class A15WorldLocationParityTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Nora");
         server.tick(3);
+        server.awaitPlayersTicking();   // 느린 기계에서는 스폰 청크를 기다리느라 아직 월드에 안 붙었을 수 있다
         var loc = tp.player().location();
         at = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
         player = Compat.player(tp.player());

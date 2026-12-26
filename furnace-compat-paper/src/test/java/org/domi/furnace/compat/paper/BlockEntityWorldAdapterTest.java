@@ -171,6 +171,7 @@ class BlockEntityWorldAdapterTest {
         assertEquals(EntityType.ZOMBIE, zombie.getType());
         assertEquals("minecraft:zombie", zombie.getTypeKey());
         Entity pig = owner(() -> world.spawnEntity(at.clone().add(3, 0, 0), EntityType.PIG));
+        server.loadChunk((origin.x() + 30) >> 4, origin.chunkZ());
         Entity farCow = owner(() -> world.spawnEntity(at.clone().add(30, 0, 0), EntityType.COW));
         server.tick(1);
 
