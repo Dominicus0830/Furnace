@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ProtocolLib 다리 2b-3(T-180): 클라이언트가 보낸 패킷(serverbound) ↔ shim. 타입 레코드 12종과 범용 종류가 같은 값으로 돌아오고(왕복),
+ * ProtocolLib 다리 2b-3(T-180): 클라이언트가 보낸 패킷(serverbound) ↔ shim. 타입 레코드 13종과 범용 종류가 같은 값으로 돌아오고(왕복),
  * shim 값은 바닐라 모양이다(패킷 라이브러리가 필드로 읽는다). 바꿀 수 없는 종류는 까닭을 밝힌다.
  */
 class ServerboundBridgeTest {
@@ -59,7 +59,7 @@ class ServerboundBridgeTest {
         return b;
     }
 
-    /** 표본: 타입 레코드 12종(이동은 넷 모두, 상호작용은 셋 모두). */
+    /** 표본: 타입 레코드 13종(이동은 넷 모두, 상호작용은 셋 모두). */
     static List<ServerboundPacket> typedSamples() {
         return List.of(
                 new ServerboundChatCommandPacket("give @p diamond 3"),
@@ -68,6 +68,7 @@ class ServerboundBridgeTest {
                 new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN),
                 new ServerboundClientInformationPacket("ko_kr", 12, ServerboundClientInformationPacket.ChatVisibility.SYSTEM, false, 0x7F,
                         ServerboundClientInformationPacket.MainArm.LEFT, true, false),
+                new org.domi.furnace.api.packet.serverbound.ServerboundCustomPayloadPacket("test:in", new byte[] {1, 0, -1}),
                 ServerboundInteractPacket.attack(17, true),
                 ServerboundInteractPacket.interact(18, Hand.OFF_HAND, false),
                 new ServerboundInteractPacket(19, ServerboundInteractPacket.Action.INTERACT_AT, Hand.MAIN_HAND, 0.25f, 1.375f, -0.3f, true),
@@ -207,8 +208,7 @@ class ServerboundBridgeTest {
                 String r = ServerboundBridge.refusal(t);
                 if (r != null) why.put(t.name().substring("minecraft:".length()), r);
             }
-            assertEquals(Set.of("custom_payload"), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
-            assertTrue(ServerboundBridge.refusal(PacketTypes.Serverbound.CUSTOM_PAYLOAD).contains("registerIncomingPluginChannel"));
+            assertEquals(Set.of(), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
             // play 연결 밖·clientbound shim 은 받을 수 없다고 밝힌다
             var e = assertThrows(UnsupportedNmsCall.class, () -> ServerboundBridge.toFurnace(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 2, 3f)));
             assertTrue(e.getMessage().contains("PacketService.receive"), e.getMessage());

@@ -61,8 +61,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** Paper: 패킷 한도 검사에서 면제인가. */
     public boolean queueImmunity;
 
-    /** Paper: 접속자가 핸드셰이크에서 보낸 서버 주소. 이 shim 은 핸드셰이크를 거치지 않아 null. */
-    public java.lang.String hostname;
+    /** Paper: 접속자가 핸드셰이크에서 보낸 서버 주소. 이 shim 은 핸드셰이크를 거치지 않아 Paper 의 처음 값. */
+    public java.lang.String hostname = "";
 
     /** Paper: 접속자 클라이언트의 프로토콜 번호(핸드셰이크 값). */
     public int protocolVersion;

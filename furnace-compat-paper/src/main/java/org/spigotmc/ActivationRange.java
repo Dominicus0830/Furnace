@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import org.domi.furnace.compat.nms.UnsupportedNmsCall;
+import org.domi.furnace.compat.nms.gen.FieldRedirects;
 
 /**
  * Spigot 엔티티 활성 범위(플레이어에게서 먼 엔티티의 틱을 줄인다). 종류 가르기는 Paper 1.20.1 과 같고, 틱마다 활성을 표시하는 일은 서버가 한다
@@ -64,7 +65,9 @@ public class ActivationRange {
     public static boolean checkIfActive(Entity entity) {
         return entity instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity
                 || org.domi.furnace.compat.nms.NmsEntityFields.entityDefaultActivationState(entity)
-                || entity.tickCount < 10 * 20 || !entity.isAlive()
+                || FieldRedirects.get$Entity$tickCount(entity) < 10 * 20 || !entity.isAlive()
+                || FieldRedirects.get$Entity$isInsidePortal(entity) || FieldRedirects.get$Entity$portalCooldown(entity) > 0
+                || entity.getBukkitEntity() instanceof org.bukkit.entity.Mob mob && mob.isLeashed() && mob.getLeashHolder() instanceof org.bukkit.entity.Player
                 || org.domi.furnace.compat.nms.NmsEntityFields.entityTemporarilyActive(entity)
                 || org.domi.furnace.compat.nms.NmsEntityFields.entityActivatedTick(entity) >= MinecraftServer.currentTick;
     }
