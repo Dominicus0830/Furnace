@@ -94,7 +94,7 @@ final class CompatEntityKinds {
             case "minecraft:painting" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftPainting.class : null;
             case "minecraft:item_frame" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftItemFrame.class : null;
             case "minecraft:glow_item_frame" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftGlowItemFrame.class : null;
-            case "minecraft:arrow" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftArrow.class : null;
+            case "minecraft:arrow" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftTippedArrow.class : null;
             case "minecraft:ender_pearl" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftEnderPearl.class : null;
             case "minecraft:experience_bottle" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftThrownExpBottle.class : null;
             case "minecraft:spectral_arrow" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftSpectralArrow.class : null;
@@ -221,7 +221,7 @@ final class CompatEntityKinds {
             case "minecraft:painting" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftPainting(x) : null;
             case "minecraft:item_frame" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftItemFrame(x) : null;
             case "minecraft:glow_item_frame" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftGlowItemFrame(x) : null;
-            case "minecraft:arrow" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftArrow(x) : null;
+            case "minecraft:arrow" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftTippedArrow(x) : null;
             case "minecraft:ender_pearl" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftEnderPearl(x) : null;
             case "minecraft:experience_bottle" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftThrownExpBottle(x) : null;
             case "minecraft:spectral_arrow" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftSpectralArrow(x) : null;

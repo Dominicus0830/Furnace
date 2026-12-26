@@ -119,7 +119,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (result.isEmpty()) return false;
         ItemStack out = items[2];
         if (out.isEmpty()) return true;
-        if (!Stacks.isSameItemSameTags(out, result)) return false;
+        if (out.itemId() != result.itemId()) return false;   // 1.20.1 canBurn 은 태그를 보지 않는다(isSameItem)
         return out.count() < maxStack && out.count() < Stacks.maxStack(out) ? true : out.count() < Stacks.maxStack(result);
     }
 
@@ -132,7 +132,8 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (made.isEmpty()) {
             // 아무것도 나오지 않는다
         } else if (out.isEmpty()) items[2] = made;
-        else if (Stacks.isSameItemSameTags(out, made)) items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 grow(1)
+        else if (made == result ? out.itemId() == made.itemId() : Stacks.isSameItemSameTags(out, made))
+            items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 같은 종류면 grow(1), 플러그인이 바꾼 결과는 태그까지 같아야 합친다
         else return false;
         if ("minecraft:wet_sponge".equals(ItemTools.itemName(input)) && !items[1].isEmpty() && "minecraft:bucket".equals(ItemTools.itemName(items[1]))) {
             Integer water = ItemContext.id("minecraft:item", "minecraft:water_bucket");

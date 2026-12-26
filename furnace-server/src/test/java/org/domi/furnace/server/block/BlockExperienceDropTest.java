@@ -90,12 +90,11 @@ class BlockExperienceDropTest {
     }
 
     @Test
-    void silkTouchGivesNothingButStillDrawsSample() {
+    void silkTouchGivesNothingAndDrawsNothing() {
         Lvl level = new Lvl();
         assertEquals(List.of(), drop("diamond_ore", silk("iron_pickaxe"), true, 5, level));
         var r = new LegacyRandomSource(SEED);
-        for (int i = 0; i < 5; i++) r.nextInt(5);
-        assertEquals(r.nextInt(), level.rnd.nextInt(), "바닐라는 표본을 뽑은 뒤 섬세한 손길로 0 — 난수는 소비된다");
+        assertEquals(r.nextInt(), level.rnd.nextInt(), "1.20.1 은 섬세한 손길이면 표본을 뽑지 않는다");
     }
 
     @Test

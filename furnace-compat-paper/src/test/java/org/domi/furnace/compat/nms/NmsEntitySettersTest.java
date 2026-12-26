@@ -175,7 +175,7 @@ class NmsEntitySettersTest {
         }
     }
 
-    /** EntityType 상수: 바닐라 130개(종류 표 123 + PLAYER), 형식 인자는 표의 클래스, byString 과 같은 객체. */
+    /** EntityType 상수: 바닐라 124개(종류 표 123 + PLAYER), 형식 인자는 표의 클래스, byString 과 같은 객체. */
     @Test
     void entityTypeConstantsMatchTheKindTable() throws Exception {
         int rows = 0;
@@ -196,7 +196,7 @@ class NmsEntitySettersTest {
         assertEquals(123, rows);
         long constants = java.util.Arrays.stream(EntityType.class.getFields())
                 .filter(f -> Modifier.isStatic(f.getModifiers()) && f.getType() == EntityType.class).count();
-        assertEquals(130, constants, "바닐라 1.21.1 EntityType 상수 수(PLAYER 포함)");
+        assertEquals(124, constants, "바닐라 1.20.1 EntityType 상수 수(PLAYER 포함)");
     }
 
     /** 장비 칸: Paper 1.20.1 정적 초기화의 값(종류·번호·필터 번호·이름)과 byName. */

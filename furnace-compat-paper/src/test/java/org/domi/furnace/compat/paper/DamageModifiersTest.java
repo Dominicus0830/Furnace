@@ -115,10 +115,8 @@ class DamageModifiersTest {
         assertEquals(e.getFinalDamage(), sum, "서버로 가는 값의 합 = getFinalDamage");
         assertEquals(0.0, o[DamagePreview.ARMOR]);
         assertEquals(10.0, o[DamagePreview.BASE]);
-        assertEquals(0.0, o[DamagePreview.FREEZING], "붙지 않은 단계는 0");
         assertEquals(e.getOriginalDamage(DamageModifier.ARMOR), -4.0, 1e-6, "처음 값은 그대로");
         o[DamagePreview.MAGIC] = -1.0;
-        o[DamagePreview.FREEZING] = 5.0;
         e.furnaceSetModifiers(o);
         assertEquals(-1.0, e.getDamage(DamageModifier.MAGIC));
     }

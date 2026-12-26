@@ -144,11 +144,29 @@ class DecorationSupportTest {
         view.skyLight(false);
         assertTrue(survival.canSurvive(view, StateIds.BROWN_MUSHROOM, 8, 64, 8));
 
-        assertFalse(WorldgenLight.blockLightAtLeast(view, 8, 64, 8, 13));
+        assertFalse(WorldgenLight.brightnessAtLeast(view, 8, 64, 8, 13));   // 하늘빛 없는 차원은 블록 빛만
         col.setBlock(10, 64, 8, id("glowstone"));
-        assertTrue(WorldgenLight.blockLightAtLeast(view, 8, 64, 8, 13));
+        assertTrue(WorldgenLight.brightnessAtLeast(view, 8, 64, 8, 13));
         col.setBlock(9, 64, 8, id("stone"));
-        assertFalse(WorldgenLight.blockLightAtLeast(view, 8, 64, 8, 13));
+        assertFalse(WorldgenLight.brightnessAtLeast(view, 8, 64, 8, 13));
+    }
+
+    /** 둘레에 장식된 청크가 있으면 열린 하늘 아래도 0 이라 버섯이 놓이고, 없으면 땅속도 15 라 놓이지 않는다. 후처리는 진짜 하늘빛으로 거른다. */
+    @Test
+    void mushroomsAskTheUnlitChunkWhileGeneratingAndTheRealSkyAfterwards() {
+        col.setBlock(8, 63, 8, id("stone"));
+        BlockSurvival survival = new BlockSurvival(REG, new FluidKinds(REG));
+        boolean[] known = new boolean[9];
+        view.lightKnown(known);
+        assertFalse(survival.canSurvive(view, StateIds.BROWN_MUSHROOM, 8, 64, 8));
+        known[4] = true;
+        assertTrue(survival.canSurvive(view, StateIds.BROWN_MUSHROOM, 8, 64, 8));
+
+        assertTrue(WorldgenLight.brightnessAtLeast(view, 8, 64, 8, 13));
+        for (int x = 5; x <= 11; x++) for (int z = 5; z <= 11; z++) col.setBlock(x, 70, z, id("oak_leaves"));
+        assertFalse(WorldgenLight.brightnessAtLeast(view, 8, 64, 8, 13));
+        assertTrue(WorldgenLight.brightnessAtLeast(view, 10, 64, 8, 13));   // 하늘이 열린 열에서 두 칸
+        assertFalse(WorldgenLight.brightnessAtLeast(view, 9, 64, 8, 13));
     }
 
     /** LeavesBlock·FallingBlock·LiquidBlock.updateShape 가 거는 예약 — 바닐라 새 청크의 block_ticks·fluid_ticks(지연 0)와 견줬다. */

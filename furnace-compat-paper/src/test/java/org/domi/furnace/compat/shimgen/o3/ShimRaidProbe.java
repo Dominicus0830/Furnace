@@ -45,7 +45,7 @@ public final class ShimRaidProbe {
     /** 플러그인이 만든 목록과 습격(12-23): 월드의 목록에는 들어가지 않고, 저장했다 읽어도 값이 같고, 틱은 자기가 돌린다. */
     static void outside(List<String> out, ServerLevel level, net.minecraft.world.entity.raid.Raid worldRaid, org.domi.furnace.server.world.raid.Raid serverRaid) {
         var worldRaids = (net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE);
-        var saved = worldRaids.save(new net.minecraft.nbt.CompoundTag(), null);
+        var saved = worldRaids.save(new net.minecraft.nbt.CompoundTag());
         check(out, "world save raids", 1, saved.getList("Raids", 10).size());
         check(out, "world save id", 41, saved.getList("Raids", 10).getCompound(0).getInt("Id"));
 
@@ -63,7 +63,7 @@ public final class ShimRaidProbe {
         list.furnaceRaidMap().put(900, mine);
         check(out, "own list by id", true, list.get(900) == mine);
         check(out, "own list by position", true, list.getNearbyRaid(new BlockPos(12, -60, 9), 9216) == mine);
-        var tag = list.save(new net.minecraft.nbt.CompoundTag(), null);
+        var tag = list.save(new net.minecraft.nbt.CompoundTag());
         check(out, "saved next id", 1, tag.getInt("NextAvailableID"));
         var back = net.minecraft.world.entity.raid.Raids.load(level, tag);
         var loaded = back.get(900);
@@ -72,7 +72,7 @@ public final class ShimRaidProbe {
             check(out, "loaded omen", 2, call(loaded, net.minecraft.world.entity.raid.Raid.class, "getBadOmenLevel", int.class, NONE));
             check(out, "loaded center", new BlockPos(9, -60, 9), loaded.getCenter());
         }
-        check(out, "loaded saves the same", tag, back.save(new net.minecraft.nbt.CompoundTag(), null));
+        check(out, "loaded saves the same", tag, back.save(new net.minecraft.nbt.CompoundTag()));
         mine.stop();
         list.tick();
         check(out, "a stopped raid leaves its list on tick", null, list.get(900));

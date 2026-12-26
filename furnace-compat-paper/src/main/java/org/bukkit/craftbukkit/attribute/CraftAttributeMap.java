@@ -6,8 +6,8 @@ import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
 
-/** 속성 이름 바꾸기(CraftBukkit {@code CraftAttributeMap} 의 정적 메서드). 1.16 이전 아이템·설정에 남은 옛 이름을 지금 이름으로 고친다. */
-public class CraftAttributeMap {
+/** 속성 이름 바꾸기(CraftBukkit {@code CraftAttributeMap}). 1.16 이전 아이템·설정에 남은 옛 이름을 지금 이름으로 고친다. */
+public class CraftAttributeMap implements org.bukkit.attribute.Attributable {
 
     private static final Map<String, String> LEGACY = Map.ofEntries(
             Map.entry("generic.maxHealth", "generic.max_health"),
@@ -29,7 +29,16 @@ public class CraftAttributeMap {
             Map.entry("generic.attackSpeed", "generic.attack_speed"),
             Map.entry("generic.armorToughness", "generic.armor_toughness"));
 
-    private CraftAttributeMap() {}
+    private final org.bukkit.attribute.Attributable owner;
+
+    /** 그 엔티티의 속성 지도. */
+    public CraftAttributeMap(org.bukkit.attribute.Attributable owner) { this.owner = owner; }
+
+    @Override
+    public org.bukkit.attribute.AttributeInstance getAttribute(Attribute attribute) { return owner.getAttribute(attribute); }
+
+    @Override
+    public void registerAttribute(Attribute attribute) { owner.registerAttribute(attribute); }
 
     /** 지금 이름으로. 고친 뒤에도 대문자·공백이 있으면(키가 될 수 없으면) null. */
     public static String convertIfNeeded(String nms) {
