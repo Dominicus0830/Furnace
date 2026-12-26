@@ -59,7 +59,7 @@ class NmsLateBiomeRegistryTest {
         ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation("terra", "test/plains_like"));
         Biome plains = reg.get(new ResourceLocation("plains"));
         assertNotNull(plains);
-        assertThrows(IllegalStateException.class, () -> reg.register(key, plains, net.minecraft.core.RegistrationInfo.BUILT_IN));
+        assertThrows(IllegalStateException.class, () -> reg.register(key, plains, com.mojang.serialization.Lifecycle.stable()));
 
         BiomeSpecialEffects.Builder fx = new BiomeSpecialEffects.Builder()
                 .fogColor(plains.getFogColor()).waterColor(0x123456).waterFogColor(plains.getWaterFogColor()).skyColor(plains.getSkyColor())
@@ -70,7 +70,7 @@ class NmsLateBiomeRegistryTest {
 
         frozen.invoke(mapped, false);
         int before = Furnace().registries().biomes().size();
-        Holder.Reference<Biome> h = reg.register(key, made, net.minecraft.core.RegistrationInfo.BUILT_IN);
+        Holder.Reference<Biome> h = reg.register(key, made, com.mojang.serialization.Lifecycle.stable());
         var bind = MethodHandles.privateLookupIn(Holder.Reference.class, MethodHandles.lookup())
                 .findVirtual(Holder.Reference.class, "bindValue", java.lang.invoke.MethodType.methodType(void.class, Object.class));
         bind.invoke(h, made);
@@ -85,7 +85,7 @@ class NmsLateBiomeRegistryTest {
         // 부모의 스폰을 물려받았다
         assertFalse(Furnace().registries().biomeDefinition("terra:test/plains_like").spawners().isEmpty());
         assertThrows(IllegalStateException.class, () -> reg.register(
-                ResourceKey.create(Registries.BIOME, new ResourceLocation("terra", "test/late")), made, net.minecraft.core.RegistrationInfo.BUILT_IN));
+                ResourceKey.create(Registries.BIOME, new ResourceLocation("terra", "test/late")), made, com.mojang.serialization.Lifecycle.stable()));
 
         // 부모 태그에 넣기(Terra "tag garbage")
         Map<TagKey<Biome>, List<Holder<Biome>>> tags = new HashMap<>();

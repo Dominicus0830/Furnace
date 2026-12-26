@@ -36,7 +36,7 @@ public class RegionFileStorage implements AutoCloseable {
     public synchronized RegionFile getRegionFile(ChunkPos pos, boolean existingOnly, boolean lock) throws IOException {
         if (!NmsBoundCalls.bound(this)) return paperRegionFile(pos, existingOnly, lock);
         RegionFile file = (RegionFile) NmsBoundCalls.call(this, "RegionFileStorage#getRegionFile", new Object[] {pos, existingOnly});
-        if (file != null && lock) file.fileLock.lock();
+        if (file != null && lock) org.domi.furnace.compat.nms.NmsLevelStorages.lock(file);
         return file;
     }
 

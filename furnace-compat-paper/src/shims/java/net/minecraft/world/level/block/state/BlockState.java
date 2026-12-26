@@ -39,7 +39,7 @@ class BlockState {
      * Paper 생성자. 플러그인이 새로 만든 상태는 같은 속성값의 서버 상태 번호를 가져 읽기(속성·블록 성질)가 그대로 된다.
      * 객체는 Paper 처럼 표준 상태와 {@code ==} 가 아니고 블록 표에도 들어가지 않는다.
      */
-    public BlockState(Block owner, it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<Property<?>, Comparable<?>> values,
+    public BlockState(Block owner, com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values,
             com.mojang.serialization.MapCodec<BlockState> propertiesCodec) { super(owner, values, propertiesCodec); }
 
     @Override

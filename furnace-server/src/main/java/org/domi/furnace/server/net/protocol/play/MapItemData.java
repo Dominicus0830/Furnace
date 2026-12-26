@@ -1,4 +1,4 @@
-// S→C 지도 데이터(map_item_data, 0x2C): 지도 번호, 배율, 잠금, 표식 목록(선택), 바뀐 색 사각형(선택).
+// S→C 지도 데이터(map_item_data, 0x29): 지도 번호, 배율, 잠금, 표식 목록(선택), 바뀐 색 사각형(선택).
 // 바닐라 ClientboundMapItemDataPacket — 색 조각은 너비 0 이면 없음(바이트 하나 0).
 package org.domi.furnace.server.net.protocol.play;
 

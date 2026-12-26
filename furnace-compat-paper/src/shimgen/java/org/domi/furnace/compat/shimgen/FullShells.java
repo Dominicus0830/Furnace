@@ -122,6 +122,8 @@ public final class FullShells {
         ShellMerge merge = g.mergeFromArgs(args, classes);
         g.checkLinks(merge);
         List<String> refProblems = ShellRefChecks.check(g, classes);
+        // 막힌 멤버의 까닭을 찾아볼 수 있게 멈추기 전에 몸통 복사 목록(body-copies-removed.tsv)을 남긴다
+        if (!refProblems.isEmpty() && g.copies != null) g.copies.report(new StringBuilder(), report.toAbsolutePath().getParent());
         if (!refProblems.isEmpty()) throw new IllegalStateException("shell ref checks failed (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 2.4):\n" + String.join("\n", refProblems));
         List<String> mirrorProblems = RedirectFieldChecks.check(classes, n -> superOf(n, classes, g.existing), g.existing.redirects());
         if (!mirrorProblems.isEmpty()) throw new IllegalStateException("shell jar reads field redirect mirrors (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 4.2-5):\n"

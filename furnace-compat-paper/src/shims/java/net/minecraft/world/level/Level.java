@@ -53,7 +53,7 @@ class Level {
         var c = furnacePaperConfig;
         if (c != null) return c;
         synchronized (this) {   // 처음 동시에 불러도 한 객체만(Paper 는 월드마다 하나)
-            if (furnacePaperConfig == null) furnacePaperConfig = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults();
+            if (furnacePaperConfig == null) furnacePaperConfig = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults(spigotConfig, dimension().location());
             return furnacePaperConfig;
         }
     }

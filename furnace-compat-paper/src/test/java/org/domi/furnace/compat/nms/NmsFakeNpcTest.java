@@ -17,7 +17,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
@@ -61,7 +60,7 @@ class NmsFakeNpcTest {
     void stop() { server.close(); }
 
     private ServerPlayer npc() {
-        return new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "Npc"), ClientInformation.createDefault());
+        return new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "Npc"));
     }
 
     @Test

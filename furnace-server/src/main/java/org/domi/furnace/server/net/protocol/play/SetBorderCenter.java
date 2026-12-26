@@ -1,4 +1,4 @@
-// S→C 월드 보더 중심 변경(0x4D): double x, double z (바닐라 ClientboundSetBorderCenterPacket).
+// S→C 월드 보더 중심 변경(0x47): double x, double z (바닐라 ClientboundSetBorderCenterPacket).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

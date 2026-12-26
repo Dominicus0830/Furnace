@@ -127,13 +127,12 @@ class NmsEntityBlockTest {
             assertTrue(make(f) instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity, f.toString());
         }
         assertTrue(make(Blocks.DROPPER) instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity);
-        for (Block c : new Block[] {Blocks.CHEST, Blocks.BARREL, Blocks.HOPPER, Blocks.DISPENSER, Blocks.WHITE_SHULKER_BOX, Blocks.CRAFTER}) {
+        for (Block c : new Block[] {Blocks.CHEST, Blocks.BARREL, Blocks.HOPPER, Blocks.DISPENSER, Blocks.WHITE_SHULKER_BOX}) {
             assertTrue(make(c) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity, c.toString());
         }
         assertFalse(make(Blocks.ENDER_CHEST) instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity);
         assertTrue(make(Blocks.END_GATEWAY) instanceof net.minecraft.world.level.block.entity.TheEndPortalBlockEntity);
         assertTrue(make(Blocks.CALIBRATED_SCULK_SENSOR) instanceof net.minecraft.world.level.block.entity.SculkSensorBlockEntity);
-        assertTrue(make(Blocks.VAULT) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity);
         assertTrue(make(Blocks.SPAWNER) instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity);
         assertTrue(make(Blocks.SKELETON_SKULL) instanceof net.minecraft.world.level.block.entity.SkullBlockEntity);
         assertTrue(make(Blocks.WHITE_BANNER) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity);

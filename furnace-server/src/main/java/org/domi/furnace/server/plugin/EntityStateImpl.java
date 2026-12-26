@@ -981,6 +981,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setArrowHitSound(String key) { if (writable()) arrow().setSoundEvent(key); }
 
+        @Override public boolean arrowNoPhysics() { check(); return arrow().isNoPhysics(); }
+
         @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().getPickupItem(), host.core().world().itemRegistry()); }
 
         @Override public boolean arrowShotFromCrossbow() { check(); return arrow().isShotFromCrossbow(); }
@@ -1788,6 +1790,28 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             super(host, m);
             this.m = m;
         }
+
+        private org.domi.furnace.server.entity.AbstractSchoolingFish fish() {
+            if (!(m instanceof org.domi.furnace.server.entity.AbstractSchoolingFish f)) throw new IllegalStateException(m.type().name() + " is not a schooling fish");
+            return f;
+        }
+
+        @Override public int fishSchoolSize() { check(); return fish().schoolSize(); }
+
+        @Override public int fishMaxSchoolSize() { check(); return fish().getMaxSchoolSize(); }
+
+        @Override public UUID fishSchoolLeader() { check(); var leader = fish().leader(); return leader == null ? null : leader.uuid(); }
+
+        @Override
+        public void startFollowingFish(org.domi.furnace.api.entity.Entity leader) {
+            check();
+            if (!(rider(host, leader) instanceof org.domi.furnace.server.entity.AbstractSchoolingFish to) || to == fish()) return;
+            if (!writable()) return;
+            if (fish().leader() != null) fish().stopFollowing();
+            fish().startFollowing(to);
+        }
+
+        @Override public void stopFollowingFish() { check(); if (writable() && fish().leader() != null) fish().stopFollowing(); }
 
         @Override public String mobAmbientSound() { check(); return m.ambientSoundForSpawn(); }
 

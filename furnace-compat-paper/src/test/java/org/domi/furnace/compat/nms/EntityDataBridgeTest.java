@@ -151,6 +151,10 @@ class EntityDataBridgeTest {
             bad.add(new SynchedEntityData.DataValue(10, EntityDataSerializers.PARTICLE, new net.minecraft.core.particles.ParticleOptions() {
                 @Override
                 public net.minecraft.core.particles.ParticleType<?> getType() { return net.minecraft.core.particles.ParticleTypes.VIBRATION; }
+                @Override
+                public void writeToNetwork(net.minecraft.network.FriendlyByteBuf buf) {}
+                @Override
+                public String writeToString() { return "minecraft:vibration"; }
             }));   // 진동 입자 — 위치 원천 shim 이 없어 아직 못 바꾼다
             var good = new ArrayList<SynchedEntityData.DataValue<?>>();
             good.add(new SynchedEntityData.DataValue<>(0, EntityDataSerializers.BYTE, (byte) 0x40));

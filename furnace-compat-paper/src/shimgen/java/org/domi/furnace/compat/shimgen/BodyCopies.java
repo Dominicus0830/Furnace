@@ -397,10 +397,14 @@ final class BodyCopies {
      * RecipeBookExactChoiceRecipe: 조합법(ShapedRecipe·ShapelessRecipe·AbstractCookingRecipe …)의 상위 — 생성자가 던지면 조합법 생성자가 다 막힌다.
      */
     static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe",
+            // 조합 재료 세기의 태그 달린 재료 표(모음 자료 구조와 조합법 읽기뿐)
+            "io/papermc/paper/inventory/recipe/StackedContentsExtraMap",
             // 전리품 용기 다시 채우기 기록(2026-12-22): 필드 세 칸만 호환 보기(NmsLinkedLootableData)가 서버에 묶는다 — 판정·난수·NBT 몸통은 Paper 그대로
             "com/destroystokyo/paper/loottable/PaperLootableInventoryData",
             // 충돌 문맥을 처음 물을 때 만드는 감싸개(필드 둘과 바닐라 CollisionContext 호출뿐, 12-23)
             "io/papermc/paper/util/CollisionUtil$LazyEntityCollisionContext",
+            // 상자 하나로 된 모양(값만 든 VoxelShape)
+            "io/papermc/paper/voxel/AABBVoxelShape",
             // 양조기 창의 숫자 세 칸(양조 시간 기본값만 다르다)과 명령 소스 감싸개(모두 넘겨주기만 한다)
             "io/papermc/paper/commands/DelegatingCommandSource",
             // 도는 중에 빼고 넣어도 되는 순서 있는 묶음(모음 자료 구조, 12-23): EntityTickList 가 쥔다
@@ -1726,7 +1730,7 @@ final class BodyCopies {
     }
 
     static boolean isLogUtils(String owner, String name, String desc) {
-        return owner.equals("com/mojang/logging/LogUtils") && name.equals("getLogger") && desc.equals("()Lorg/slf4j/Logger;");
+        return owner.equals("com/mojang/logging/LogUtils") && (name.equals("getLogger") || name.equals("getClassLogger")) && desc.equals("()Lorg/slf4j/Logger;");
     }
 
     /** 몸통이 닿는 라이브러리 클래스 가운데 실행 때 없을 수 있는 것(없으면 null). LogUtils.getLogger() 는 바꿔 쓰므로 뺀다. */

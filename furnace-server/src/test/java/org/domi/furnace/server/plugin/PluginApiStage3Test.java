@@ -339,7 +339,7 @@ class PluginApiStage3Test {
     }
 
     @Test
-    void projectileHitCancelLetsSnowballFlyOn() throws Exception {
+    void projectileHitCancelOnABlockStillConsumesTheSnowball() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(ProjectileHitEvent.class, e -> {
             log.add(e.entity().type() + ":" + (e.hitBlock() == null ? "-" : e.hitBlock().type() + "/" + e.hitFace()));
@@ -356,7 +356,7 @@ class PluginApiStage3Test {
         });
         assertFalse(log.isEmpty());
         assertEquals("minecraft:snowball:minecraft:stone/up", log.get(0));
-        assertTrue(alive, "취소하면 눈덩이가 사라지지 않는다");
+        assertFalse(alive, "Paper 1.20.1 preOnHit: 블록에 맞은 것을 취소해도 onHit 은 돈다(블록 반응만 건너뛴다)");
 
         host.eventsImpl().unregisterAll(plugin);
         boolean gone = at(r -> {

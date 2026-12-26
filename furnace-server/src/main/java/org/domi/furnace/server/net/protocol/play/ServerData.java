@@ -1,4 +1,4 @@
-// S→C server_data(0x4B, 바닐라 ClientboundServerDataPacket) — MOTD(글(JSON))와 서버 아이콘 PNG(있으면), 서명 채팅 강제 여부.
+// S→C server_data(0x45, 바닐라 ClientboundServerDataPacket) — MOTD(글(JSON))와 서버 아이콘 PNG(있으면), 서명 채팅 강제 여부.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

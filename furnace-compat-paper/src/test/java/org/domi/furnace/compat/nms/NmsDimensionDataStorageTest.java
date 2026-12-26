@@ -45,8 +45,8 @@ class NmsDimensionDataStorageTest {
 
     @Test
     void readsCurrentVersionFilesLikeVanilla(@TempDir Path dir) throws Exception {
-        NbtIo.writeCompressed(file(42, net.minecraft.SharedConstants.WORLD_VERSION), dir.resolve("gz.dat"));
-        NbtIo.write(file(7, net.minecraft.SharedConstants.WORLD_VERSION + 5), dir.resolve("raw.dat"));
+        NbtIo.writeCompressed(file(42, net.minecraft.SharedConstants.WORLD_VERSION), dir.resolve("gz.dat").toFile());
+        NbtIo.write(file(7, net.minecraft.SharedConstants.WORLD_VERSION + 5), dir.resolve("raw.dat").toFile());
         var storage = new DimensionDataStorage(dir.toFile(), null, null);
         Counter gz = storage.get(FACTORY, "gz");
         assertEquals(42, gz.value);
@@ -60,7 +60,7 @@ class NmsDimensionDataStorageTest {
     @Test
     void olderVersionFilesAreNotReadOrReplaced(@TempDir Path dir) throws Exception {
         Path old = dir.resolve("old.dat");
-        NbtIo.writeCompressed(file(3, 3700), old);
+        NbtIo.writeCompressed(file(3, 3700), old.toFile());
         byte[] before = Files.readAllBytes(old);
         var storage = new DimensionDataStorage(dir.toFile(), null, null);
         assertNull(storage.get(FACTORY, "old"));
