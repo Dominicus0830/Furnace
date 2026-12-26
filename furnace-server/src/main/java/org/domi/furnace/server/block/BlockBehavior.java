@@ -317,4 +317,14 @@ public class BlockBehavior {
 
     @Override
     public String toString() { return getClass().getSimpleName() + "(" + name() + ")"; }
+
+    /** getCloneItemStack: 가운데 클릭으로 고를 아이템(없으면 빈 스택). includeData 는 크리에이티브의 Ctrl. region 스레드. */
+    public ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) { return itemNamed(BlockItems.asItem(block)); }
+
+    /** 그 이름의 아이템 하나(없거나 공기면 빈 스택). */
+    protected static ItemStack itemNamed(String name) {
+        Integer id = name.equals("minecraft:air") || !org.domi.furnace.server.item.ItemContext.installed() ? null
+                : org.domi.furnace.server.item.ItemContext.id("minecraft:item", name);
+        return id == null ? ItemStack.EMPTY : new ItemStack(id, 1);
+    }
 }

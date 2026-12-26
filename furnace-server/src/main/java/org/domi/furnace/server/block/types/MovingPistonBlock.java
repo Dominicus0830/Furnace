@@ -64,4 +64,8 @@ public class MovingPistonBlock extends BaseEntityBlock {
     public Shape getCollisionShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) {
         return level.getBlockEntity(pos) instanceof PistonMovingBlockEntity m ? m.getCollisionShape(level, pos) : Shape.EMPTY;
     }
+
+    /** getCloneItemStack: 움직이는 중에는 고를 아이템이 없다. */
+    @Override
+    public ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) { return ItemStack.EMPTY; }
 }

@@ -161,4 +161,10 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         Pos ticket = found != null ? found : new Pos(Entity.floor(p[0]), Entity.floor(p[1]), Entity.floor(p[2]));
         return new TeleportTransition(target, p[0], p[1], p[2], 0.0, 0.0, 0.0, rot, 0.0F, Relative.DELTA | Relative.ROTATION, true, ticket, false, found == null);
     }
+
+    /** getCloneItemStack: 고를 아이템이 없다. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return org.domi.furnace.server.entity.ItemStack.EMPTY;
+    }
 }

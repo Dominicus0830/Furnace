@@ -66,4 +66,10 @@ public class FrostedIceBlock extends IceBlock {
         }
         return true;
     }
+
+    /** getCloneItemStack: 고를 아이템이 없다. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return org.domi.furnace.server.entity.ItemStack.EMPTY;
+    }
 }

@@ -392,4 +392,10 @@ public class BeehiveBlockEntity extends BlockEntity {
         if (savedFlowerPos != null) tag.putIntArray("flower_pos", new int[] {savedFlowerPos.x(), savedFlowerPos.y(), savedFlowerPos.z()});
         tag.putInt("Bukkit.MaxEntities", maxBees);   // Paper: 항상 쓴다
     }
+
+    /** 컴포넌트로 옮겨지는 저장 항목(removeComponentsFromTag). */
+    @Override
+    public void removeComponentsFromTag(NbtCompound tag) {
+        tag.tags().remove("bees");
+    }
 }

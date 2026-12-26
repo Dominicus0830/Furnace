@@ -109,4 +109,7 @@ public class EndCrystal extends Entity implements ProjectileSolid {
     public boolean showsBottom() { return (Boolean) entityData.get(DATA_SHOW_BOTTOM); }
 
     @Override public boolean isPickable() { return true; }
+
+    /** getPickResult: 그 아이템. */
+    @Override public ItemStack pickResult() { return plainItem("minecraft:end_crystal"); }
 }

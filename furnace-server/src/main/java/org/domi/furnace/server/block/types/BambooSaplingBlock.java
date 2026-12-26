@@ -53,4 +53,10 @@ public class BambooSaplingBlock extends BlockBehavior implements BonemealableBlo
     public float getDestroyProgress(int state, org.domi.furnace.server.block.BlockActor player, BlockLevel level, Pos pos) {
         return BambooStalkBlock.isSword(player.itemInHand(org.domi.furnace.server.block.BlockActor.MAIN_HAND)) ? 1.0F : super.getDestroyProgress(state, player, level, pos);
     }
+
+    /** getCloneItemStack: 대나무. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return itemNamed("minecraft:bamboo");
+    }
 }

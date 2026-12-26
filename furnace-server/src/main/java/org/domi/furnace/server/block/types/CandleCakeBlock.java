@@ -67,4 +67,10 @@ public class CandleCakeBlock extends AbstractCandleBlock {
 
     /** canLight: 꺼진 #candle_cakes. */
     public static boolean canLight(int state) { return B.isTag(state, "minecraft:candle_cakes") && LIT.has(state) && !LIT.is(state); }
+
+    /** getCloneItemStack: 케이크. */
+    @Override
+    public ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return itemNamed("minecraft:cake");
+    }
 }

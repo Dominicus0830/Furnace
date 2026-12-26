@@ -157,4 +157,7 @@ public class LeashFenceKnotEntity extends Entity {
     @Override protected void addAdditionalSaveData(NbtCompound tag) {}
 
     @Override protected void readAdditionalSaveData(NbtCompound tag) {}
+
+    /** getPickResult: 그 아이템. */
+    @Override public ItemStack pickResult() { return plainItem("minecraft:lead"); }
 }

@@ -214,4 +214,10 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
 
     /** 칸이 모두 비어도 Items 목록을 쓰는가(바닐라 saveAllItems 의 alwaysPutTag — 셜커 상자만 거짓). */
     protected boolean alwaysWriteItems() { return true; }
+
+    /** 컴포넌트로 옮겨지는 저장 항목(BaseContainerBlockEntity·RandomizableContainerBlockEntity.removeComponentsFromTag — 전리품 표가 없는 종류에는 뒤의 둘이 없다). */
+    @Override
+    public void removeComponentsFromTag(NbtCompound tag) {
+        for (String key : new String[] {"CustomName", "lock", "Items", "LootTable", "LootTableSeed"}) tag.tags().remove(key);
+    }
 }

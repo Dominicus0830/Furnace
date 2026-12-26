@@ -70,4 +70,10 @@ public class BigDripleafStemBlock extends HorizontalDirectionalBlock implements 
             BigDripleafBlock.place(level, above, level.getFluidState(above), facing);
         }
     }
+
+    /** getCloneItemStack: 큰 흘림잎. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return itemNamed("minecraft:big_dripleaf");
+    }
 }

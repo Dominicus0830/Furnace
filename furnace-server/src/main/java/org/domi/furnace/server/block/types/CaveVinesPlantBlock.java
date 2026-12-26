@@ -27,4 +27,10 @@ public class CaveVinesPlantBlock extends GrowingPlantBlock.GrowingPlantBody {
     public void performBonemeal(BlockLevel level, RandomSource random, Pos pos, int state) {
         level.setBlock(pos, CaveVines.BERRIES.with(state, true), 2);
     }
+
+    /** getCloneItemStack: 발광 열매. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return itemNamed("minecraft:glow_berries");
+    }
 }

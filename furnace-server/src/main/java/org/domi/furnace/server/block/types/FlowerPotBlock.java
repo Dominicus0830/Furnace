@@ -89,4 +89,10 @@ public class FlowerPotBlock extends BlockBehavior {
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
         return dir == Dir.DOWN && !canSurvive(state, level, pos) ? B.defaultState("air") : super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
+
+    /** getCloneItemStack: 심긴 식물, 빈 화분은 화분. */
+    @Override
+    public ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return isEmpty() ? super.cloneItem(state, level, pos, includeData) : itemNamed(BlockItems.asItem(potted));
+    }
 }

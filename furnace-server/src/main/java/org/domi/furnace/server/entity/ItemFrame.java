@@ -218,4 +218,11 @@ public class ItemFrame extends HangingEntity {
         setInvisible(tag.getBoolean("Invisible"));
         fixed = tag.getBoolean("Fixed");
     }
+
+    /** getPickResult: 담긴 아이템의 사본, 비었으면 액자(getFrameItemStack). */
+    @Override
+    public ItemStack pickResult() {
+        ItemStack held = getItem();
+        return held.isEmpty() ? plainItem(glow ? "minecraft:glow_item_frame" : "minecraft:item_frame") : held;
+    }
 }
