@@ -767,7 +767,7 @@ final class Mappings {
         // 사망: 플레이어는 Furnace PlayerDeathEvent(메시지·유지 여부·드롭·경험치를 되돌려 쓴다), 몹은 Furnace EntityDeathEvent. Bukkit 은 둘 다 EntityDeathEvent 목록이다.
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeathEvent.class, org.bukkit.event.entity.EntityDeathEvent.class,
                 f -> {
-                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp(),
+                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), bukkitDrops(f.drops()), f.droppedExp(),
                             Compat.legacy(f.deathMessage()));
                     b.setKeepInventory(f.keepInventory());
                     b.setKeepLevel(f.keepLevel());
@@ -828,7 +828,7 @@ final class Mappings {
                 f -> {
                     if (f.entity() instanceof org.domi.furnace.api.entity.Player) return null;   // 플레이어는 위 짝
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le)) return null;
-                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp());
+                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, bukkitDrops(f.drops()), f.droppedExp());
                     b.initReviveHealth(f.reviveHealth());
                     deathSound(f.deathSound(), b);
                     return b;
@@ -898,14 +898,14 @@ final class Mappings {
      * damager 는 Paper getCustomEventDamager(customEventDamager, 없으면 직접 엔티티)이다 — 원인 엔티티만 있고 직접 엔티티가 없으면 때린 쪽이 없다.
      */
     static org.bukkit.event.entity.EntityDamageEvent damageEvent(org.domi.furnace.api.event.entity.EntityDamageEvent f, org.bukkit.entity.Entity target,
-                                                                 org.bukkit.damage.DamageSource ds, DamageModifiers mods) {
+                                                                 DamageModifiers mods) {
         String k = f.cause() == null ? "" : f.cause().substring(f.cause().indexOf(':') + 1);
         var furnaceDamager = f.customDamager() != null ? f.customDamager() : f.directEntity();
         org.bukkit.entity.Entity damager = furnaceDamager == null ? null : Compat.entity(furnaceDamager);
         if (f.isExplosion()) {
-            if (damager == null) return byBlock(f, target, DamageCause.BLOCK_EXPLOSION, ds, mods);
+            if (damager == null) return byBlock(f, target, DamageCause.BLOCK_EXPLOSION, mods);
             DamageCause c = damager instanceof org.bukkit.entity.TNTPrimed ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
-            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, ds, mods.values, mods.functions, f.isCritical());
+            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, mods.values, mods.functions, f.isCritical());
         }
         if (damager != null) {
             DamageCause c = f.isSweep() ? DamageCause.ENTITY_SWEEP_ATTACK : DamageCause.ENTITY_ATTACK;
@@ -923,10 +923,10 @@ final class Mappings {
                     default -> { }
                 }
             }
-            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, ds, mods.values, mods.functions, f.isCritical());
+            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, mods.values, mods.functions, f.isCritical());
         }
-        if (k.equals("out_of_world")) return byBlock(f, target, DamageCause.VOID, ds, mods);
-        if (k.equals("lava")) return byBlock(f, target, DamageCause.LAVA, ds, mods);
+        if (k.equals("out_of_world")) return byBlock(f, target, DamageCause.VOID, mods);
+        if (k.equals("lava")) return byBlock(f, target, DamageCause.LAVA, mods);
         if (f.damagerBlock() == null) {
             DamageCause c;
             if (k.equals("in_fire")) c = DamageCause.FIRE;
@@ -946,7 +946,7 @@ final class Mappings {
             else if (k.equals("generic_kill")) c = DamageCause.KILL;
             else if (k.equals("outside_border")) c = DamageCause.WORLD_BORDER;
             else c = DamageCause.CUSTOM;
-            return new org.bukkit.event.entity.EntityDamageEvent(target, c, ds, mods.values, mods.functions);
+            return new org.bukkit.event.entity.EntityDamageEvent(target, c, mods.values, mods.functions);
         }
         DamageCause c = switch (k) {
             case "cactus", "sweet_berry_bush", "stalagmite", "falling_stalactite", "anvil" -> DamageCause.CONTACT;
@@ -956,15 +956,15 @@ final class Mappings {
             case "campfire" -> DamageCause.CAMPFIRE;
             default -> throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s", target, f.damagerBlock(), f.cause()));
         };
-        return byBlock(f, target, c, ds, mods);
+        return byBlock(f, target, c, mods);
     }
 
     /** EntityDamageByBlockEvent: 블록(있으면)과 사라진 블록의 상태 스냅샷(침대·정박기 폭발, 있으면). Paper 처럼 둘 다 없어도 만든다(허공·용암·블록 폭발). */
     private static org.bukkit.event.entity.EntityDamageByBlockEvent byBlock(org.domi.furnace.api.event.entity.EntityDamageEvent f, org.bukkit.entity.Entity target,
-                                                                           DamageCause cause, org.bukkit.damage.DamageSource ds, DamageModifiers mods) {
+                                                                           DamageCause cause, DamageModifiers mods) {
         var block = f.damagerBlock() == null ? null : Compat.block(f.damagerWorld(), f.damagerBlock());
         var state = f.damagerState() == null ? null : BlockStateSnapshots.of(f.damagerWorld(), f.damagerStatePos(), f.damagerState());
-        return new org.bukkit.event.entity.EntityDamageByBlockEvent(block, state, target, cause, ds, mods.values, mods.functions);
+        return new org.bukkit.event.entity.EntityDamageByBlockEvent(block, target, cause, mods.values, mods.functions, state);
     }
 
     /** PlayerKickEvent#getLeaveMessage 의 기본값("§e이름 left the game"). */
@@ -1036,7 +1036,7 @@ final class Mappings {
                 f -> {
                     var target = Compat.entity(f.entity());
                     var mods = f.hasModifiers() ? DamageModifiers.living(f.preview(), f.modifiers()) : DamageModifiers.base(f.damage());
-                    return damageEvent(f, target, DamageModifiers.source(f), mods);
+                    return damageEvent(f, target, mods);
                 },
                 (f, b) -> {
                     // 단계 값은 Bukkit 이벤트가 이미 Paper 규칙으로 옮긴 그대로 넘긴다(서버는 그 합으로 피해를 끝낸다)
