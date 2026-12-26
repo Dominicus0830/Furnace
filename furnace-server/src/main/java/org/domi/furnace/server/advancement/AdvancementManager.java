@@ -168,8 +168,8 @@ public final class AdvancementManager {
             buf.writeBoolean(d != null);
             if (d != null) {
                 var json = org.domi.furnace.api.text.serializer.JsonTextSerializer.json();
-                buf.writeBytes(json.deserialize(d.title.toString()).networkNbt());
-                buf.writeBytes(json.deserialize(d.description.toString()).networkNbt());
+                org.domi.furnace.server.net.io.Types.writeText(buf, json.deserialize(d.title.toString()));
+                org.domi.furnace.server.net.io.Types.writeText(buf, json.deserialize(d.description.toString()));
                 var stack = iconStack(d, items);
                 org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack);
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, d.frame.ordinal());

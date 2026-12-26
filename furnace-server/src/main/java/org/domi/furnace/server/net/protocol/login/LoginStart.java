@@ -1,4 +1,4 @@
-// C→S 로그인 시작. 플레이어 이름과 (클라가 보낸) UUID를 담는다. 오프라인 UUID 유틸 포함.
+// C→S 로그인 시작. 플레이어 이름과 (클라가 알면 보내는) UUID 를 담는다. 오프라인 UUID 유틸 포함.
 package org.domi.furnace.server.net.protocol.login;
 
 import io.netty.buffer.ByteBuf;
@@ -15,7 +15,7 @@ public record LoginStart(String name, UUID uuid) {
 
     public static LoginStart read(ByteBuf buf) {
         String name = Types.readString(buf, 16);
-        UUID uuid = Types.readUuid(buf);
+        UUID uuid = buf.readBoolean() ? Types.readUuid(buf) : null;
         return new LoginStart(name, uuid);
     }
 

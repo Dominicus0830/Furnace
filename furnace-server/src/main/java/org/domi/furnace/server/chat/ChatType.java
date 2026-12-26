@@ -72,9 +72,9 @@ public enum ChatType {
         /** 네트워크 형식: holder(레지스트리 참조 = id+1), 이름, 대상(선택). */
         public void write(ByteBuf buf) {
             Types.writeVarInt(buf, type.registryIndex() + 1);
-            buf.writeBytes(name.networkNbt());
+            Types.writeText(buf, name);
             buf.writeBoolean(targetName != null);
-            if (targetName != null) buf.writeBytes(targetName.networkNbt());
+            if (targetName != null) Types.writeText(buf, targetName);
         }
     }
 }

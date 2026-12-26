@@ -22,7 +22,6 @@ final class ConnectionInfo implements PlayerConnection {
     volatile String hostname;
     volatile int hostPort;
     volatile int protocolVersion = -1;
-    volatile boolean transferred;
     volatile String name;
     volatile UUID uniqueId;
 
@@ -71,7 +70,7 @@ final class ConnectionInfo implements PlayerConnection {
     public int protocolVersion() { return protocolVersion; }
 
     @Override
-    public boolean isTransferred() { return transferred; }
+    public boolean isTransferred() { return false; }
 
     @Override
     public String name() { return name; }
@@ -95,10 +94,10 @@ final class ConnectionInfo implements PlayerConnection {
     public CompletableFuture<ResourcePackStatus> sendResourcePack(ResourcePack pack) { return handler.apiSendResourcePack(pack); }
 
     @Override
-    public void removeResourcePack(UUID id) { handler.apiRemoveResourcePack(java.util.Objects.requireNonNull(id, "id")); }
+    public void removeResourcePack(UUID id) { throw unavailable("removing a resource pack"); }
 
     @Override
-    public void removeAllResourcePacks() { handler.apiRemoveResourcePack(null); }
+    public void removeAllResourcePacks() { throw unavailable("removing resource packs"); }
 
     @Override
     public ResourcePackStatus lastResourcePackStatus() { return handler.lastPackStatus(); }
@@ -109,16 +108,21 @@ final class ConnectionInfo implements PlayerConnection {
     }
 
     @Override
-    public CompletableFuture<byte[]> requestCookie(String key) { return handler.apiRequestCookie(key); }
+    public CompletableFuture<byte[]> requestCookie(String key) { return CompletableFuture.failedFuture(unavailable("cookies")); }
 
     @Override
     public CompletableFuture<java.util.Optional<byte[]>> loginQuery(String channel, byte[] data) { return handler.apiLoginQuery(channel, data); }
 
     @Override
-    public void storeCookie(String key, byte[] value) { handler.apiStoreCookie(key, value); }
+    public void storeCookie(String key, byte[] value) { throw unavailable("cookies"); }
 
     @Override
-    public void transfer(String host, int port) { handler.apiTransfer(host, port); }
+    public void transfer(String host, int port) { throw unavailable("transferring to another server"); }
+
+    /** 이 판의 프로토콜에 없는 기능. */
+    private static UnsupportedOperationException unavailable(String what) {
+        return new UnsupportedOperationException(what + " is not available in Minecraft " + org.domi.furnace.api.GameVersion.MINECRAFT);
+    }
 
     @Override
     public String toString() { return "PlayerConnection#" + id + (name != null ? "(" + name + ")" : ""); }
