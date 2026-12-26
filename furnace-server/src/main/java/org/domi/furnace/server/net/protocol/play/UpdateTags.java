@@ -21,8 +21,10 @@ public record UpdateTags(TagSet tags) implements Packet {
 
     @Override
     public void write(ByteBuf buf) {
-        Types.writeVarInt(buf, tags.registries().size());
-        for (String registry : tags.registries()) {
+        // 바닐라 serializeTagsToNetwork: 태그가 하나도 없는 레지스트리는 싣지 않는다
+        var registries = tags.registries().stream().filter(r -> !tags.tagsOf(r).isEmpty()).toList();
+        Types.writeVarInt(buf, registries.size());
+        for (String registry : registries) {
             Types.writeString(buf, registry);
             Map<String, int[]> map = tags.tagsOf(registry);
             Types.writeVarInt(buf, map.size());

@@ -3275,8 +3275,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null) onLineAwait(p, r -> handleContainerButtonClick(r, p, containerId, buttonId));   // 인벤토리 줄(A04)
             }
-            case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE -> { // Container Close(serverbound): VarInt containerId — 바닐라는 번호를 보지 않고 열린 창을 닫는다(doCloseContainer)
-                Types.readVarInt(frame);
+            case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE -> { // Container Close(serverbound): byte containerId — 바닐라는 번호를 보지 않고 열린 창을 닫는다(doCloseContainer)
+                frame.readByte();
                 Player p = player;
                 if (p != null) onLineAwait(p, r -> p.containerMenu() != null ? handleContainerClose(r, p) : null);   // 커서·제작 격자를 인벤토리로 — 인벤토리 줄(A04)
             }
@@ -3293,7 +3293,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (p != null && hasPermission(p, 2)) handleEntityTagQuery(p, tx, eid);
             }
             case PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY -> { // change_difficulty: Paper(CraftBukkit) 는 읽고 버린다 — 난이도는 월드마다라 /difficulty·플러그인만 바꾼다
-                Types.readVarInt(frame);
+                frame.readUnsignedByte();
             }
             case PacketIds.PLAY_SERVERBOUND_LOCK_DIFFICULTY -> { // lock_difficulty: boolean — op(2)만
                 boolean locked = frame.readBoolean();
@@ -3679,7 +3679,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 menu.removed(menus);
                 return;
             }
-            menus.out(new org.domi.furnace.server.net.protocol.play.HorseScreenOpen(containerId, columns, horse.id()));
+            menus.out(new org.domi.furnace.server.net.protocol.play.HorseScreenOpen(containerId, 2 + columns * 3, horse.id()));   // 바닐라 getInventorySize: 안장·갑옷 칸 + 상자
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);

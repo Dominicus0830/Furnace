@@ -1,4 +1,4 @@
-// 바닐라 ChatType(1.21.1 기본 데이터팩) — 장식 번역 키·매개변수·스타일, 그리고 Bound(타입 + 보낸이 이름 + 대상 이름).
+// 바닐라 ChatType(1.20.1 기본 데이터팩) — 장식 번역 키·매개변수·스타일, 그리고 Bound(타입 + 보낸이 이름 + 대상 이름).
 package org.domi.furnace.server.chat;
 
 import io.netty.buffer.ByteBuf;
@@ -69,9 +69,9 @@ public enum ChatType {
             return t;
         }
 
-        /** 네트워크 형식: holder(레지스트리 참조 = id+1), 이름, 대상(선택). */
+        /** 네트워크 형식(BoundNetwork): 레지스트리 번호, 이름, 대상(선택). */
         public void write(ByteBuf buf) {
-            Types.writeVarInt(buf, type.registryIndex() + 1);
+            Types.writeVarInt(buf, type.registryIndex());
             Types.writeText(buf, name);
             buf.writeBoolean(targetName != null);
             if (targetName != null) Types.writeText(buf, targetName);
