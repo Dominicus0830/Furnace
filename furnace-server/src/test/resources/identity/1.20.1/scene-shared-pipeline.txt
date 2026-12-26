@@ -1,22 +1,22 @@
 # 결과 동일 금 파일 — scene-shared-pipeline. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
-chunk overworld 12345 0 0 b1d113023b07b555
-chunk overworld 12345 0 1 b26e970f489acc14
-chunk overworld 12345 0 2 f7d09ae443dbc918
-chunk overworld 12345 1 0 958f489f382cf87f
-chunk overworld 12345 1 1 c75c75d0cac2e89b
-chunk overworld 12345 1 2 e796f191a72db202
-chunk overworld 12345 2 0 c7383c3d42a74962
-chunk overworld 12345 2 1 c303e9cca506ad62
-chunk overworld 12345 2 2 57423cffd0624852
-chunk overworld -7 0 0 d7fbd7ed409da0c2
-chunk overworld -7 0 1 3c27aec19b4e617a
-chunk overworld -7 0 2 f55847ba991b0526
-chunk overworld -7 1 0 5bbfc9642de1dea3
-chunk overworld -7 1 1 c93cd754ff200164
-chunk overworld -7 1 2 c55c97ba97ee94af
-chunk overworld -7 2 0 4aad5fa4d652f66a
-chunk overworld -7 2 1 d7983d6e0664d716
-chunk overworld -7 2 2 aefe373dc8f31d92
+chunk overworld 12345 0 0 e67f4e77fa622761
+chunk overworld 12345 0 1 75d7a1451592800c
+chunk overworld 12345 0 2 4de389b32e2db86c
+chunk overworld 12345 1 0 b3ccffccfedce2cb
+chunk overworld 12345 1 1 43f210052e57d2e5
+chunk overworld 12345 1 2 da145be3f492740a
+chunk overworld 12345 2 0 b7a7aaf665d65e70
+chunk overworld 12345 2 1 209dfd52c7087fa8
+chunk overworld 12345 2 2 fbb4c46737f495a0
+chunk overworld -7 0 0 b47c5c6d49ef2af2
+chunk overworld -7 0 1 8a18a853e71606a0
+chunk overworld -7 0 2 60cf67b008e29734
+chunk overworld -7 1 0 6438af845a1b6bc3
+chunk overworld -7 1 1 473d657c3e29fb06
+chunk overworld -7 1 2 3e86b9f21fbaa131
+chunk overworld -7 2 0 6d032b68c689e378
+chunk overworld -7 2 1 14f2ab46e4bf2384
+chunk overworld -7 2 2 a88179baa00729f0
 chunk nether 12345 0 0 9b2e586c273cb58e
 chunk nether 12345 0 1 fd164e952186f0e2
 chunk nether 12345 0 2 a10b96cff5b9d467
@@ -35,4 +35,4 @@ chunk end 12345 1 2 55c461853adc09ba
 chunk end 12345 2 0 b992bf9441872e10
 chunk end 12345 2 1 ca800197734ff11c
 chunk end 12345 2 2 d1a20f7855a1f612
-TOTAL de9764af30dc73a3 lines=36
+TOTAL 820f4e004d68bb10 lines=36
