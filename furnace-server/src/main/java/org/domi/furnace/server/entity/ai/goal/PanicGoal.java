@@ -6,7 +6,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.util.GoalUtils;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.world.gen.feature.BlockPosIter;
 
@@ -40,7 +40,7 @@ public class PanicGoal extends Goal {
     protected boolean shouldPanic() { return mob.getLastHurtByMob() != null || mob.isFreezing() || mob.isOnFire(); }
 
     protected boolean findRandomPosition() {
-        double[] p = LandRandomPos.getPos(mob, 5, 4);
+        double[] p = DefaultRandomPos.getPos(mob, 5, 4);
         if (p == null) return false;
         posX = p[0];
         posY = p[1];

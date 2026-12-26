@@ -523,10 +523,10 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (en instanceof AbstractMinecart other) {
             double ox = en.x() - x(), oz = en.z() - z();
             double ol = Math.sqrt(ox * ox + oz * oz);
-            double nx = ol < 1.0E-5F ? 0.0 : ox / ol, nz = ol < 1.0E-5F ? 0.0 : oz / ol;
+            double nx = ol < 1.0E-4 ? 0.0 : ox / ol, nz = ol < 1.0E-4 ? 0.0 : oz / ol;
             double vx0 = Mth.cos(yRot() * (float) (Math.PI / 180.0)), vz0 = Mth.sin(yRot() * (float) (Math.PI / 180.0));
             double vl = Math.sqrt(vx0 * vx0 + vz0 * vz0);
-            double fx = vl < 1.0E-5F ? 0.0 : vx0 / vl, fz = vl < 1.0E-5F ? 0.0 : vz0 / vl;
+            double fx = vl < 1.0E-4 ? 0.0 : vx0 / vl, fz = vl < 1.0E-4 ? 0.0 : vz0 / vl;
             double dot = Math.abs(nx * fx + nz * fz);
             if (dot < 0.8F) return;
             double ax = vx(), ay = vy(), az = vz();

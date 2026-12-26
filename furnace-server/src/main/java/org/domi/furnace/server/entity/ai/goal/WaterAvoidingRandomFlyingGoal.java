@@ -13,7 +13,7 @@ public class WaterAvoidingRandomFlyingGoal extends WaterAvoidingRandomStrollGoal
     @Override
     protected double[] getPosition() {
         double[] view = Clip.viewVector(mob.xRot(), mob.yRot());
-        double[] p = FlyingRandomPos.getAirPosTowards(mob, 8, 7, view[0], view[2], (float) (Math.PI / 2), 3, 1);
-        return p != null ? p : FlyingRandomPos.getHoverPos(mob, 8, 4, -2, view[0], view[2], (float) (Math.PI / 2));
+        double[] p = FlyingRandomPos.getHoverPos(mob, 8, 7, view[0], view[2], (float) (Math.PI / 2), 3, 1);
+        return p != null ? p : FlyingRandomPos.getAirAndWaterPos(mob, 8, 4, -2, view[0], view[2], (float) (Math.PI / 2));
     }
 }

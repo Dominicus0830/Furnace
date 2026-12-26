@@ -21,8 +21,8 @@ public final class FlyingRandomPos {
         return !GoalUtils.isOutsideLimits(p, mob) && !GoalUtils.isRestricted(restrict, mob, p) && !GoalUtils.isNotStable(mob.getNavigation(), p) ? p : null;
     }
 
-    /** AirRandomPos.getPosTowards(mob, h, v, x, z, maxAngle, flyHeight, minHeight). */
-    public static double[] getAirPosTowards(PathfinderMob mob, int horizontal, int vertical, double x, double z, double maxAngle, int flyHeight, int minHeight) {
+    /** HoverRandomPos.getPos(mob, h, v, x, z, maxAngle, flyHeight, minHeight). */
+    public static double[] getHoverPos(PathfinderMob mob, int horizontal, int vertical, double x, double z, double maxAngle, int flyHeight, int minHeight) {
         boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
         var rand = rand(mob);
         return RandomPos.generateRandomPos(mob, () -> {
@@ -35,15 +35,15 @@ public final class FlyingRandomPos {
         });
     }
 
-    /** HoverRandomPos.getPos(mob, h, v, yOffset, x, z, maxAngle). */
-    public static double[] getHoverPos(PathfinderMob mob, int horizontal, int vertical, int yOffset, double x, double z, double maxAngle) {
+    /** AirAndWaterRandomPos.getPos(mob, h, v, yOffset, x, z, maxAngle). */
+    public static double[] getAirAndWaterPos(PathfinderMob mob, int horizontal, int vertical, int yOffset, double x, double z, double maxAngle) {
         boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
         var rand = rand(mob);
-        return RandomPos.generateRandomPos(mob, () -> hoverPosOnce(mob, horizontal, vertical, yOffset, x, z, maxAngle, restrict, rand));
+        return RandomPos.generateRandomPos(mob, () -> airAndWaterPosOnce(mob, horizontal, vertical, yOffset, x, z, maxAngle, restrict, rand));
     }
 
     /** AirAndWaterRandomPos.generateRandomPos 한 번. */
-    private static Pos hoverPosOnce(PathfinderMob mob, int horizontal, int vertical, int yOffset, double x, double z, double maxAngle, boolean restrict, RandomPos.Rand rand) {
+    private static Pos airAndWaterPosOnce(PathfinderMob mob, int horizontal, int vertical, int yOffset, double x, double z, double maxAngle, boolean restrict, RandomPos.Rand rand) {
         Pos rel = RandomPos.generateRandomDirectionWithinRadians(rand, horizontal, vertical, yOffset, x, z, maxAngle);
         if (rel == null) return null;
         Pos p = RandomPos.generateRandomPosTowardDirection(mob, horizontal, rand, rel);
@@ -58,7 +58,7 @@ public final class FlyingRandomPos {
         boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
         var rand = rand(mob);
         return RandomPos.generateRandomPos(mob, () -> {
-            Pos p = hoverPosOnce(mob, horizontal, vertical, yOffset, x, z, maxAngle, restrict, rand);
+            Pos p = airAndWaterPosOnce(mob, horizontal, vertical, yOffset, x, z, maxAngle, restrict, rand);
             return p != null && !GoalUtils.isWater(mob, p) ? p : null;
         });
     }
