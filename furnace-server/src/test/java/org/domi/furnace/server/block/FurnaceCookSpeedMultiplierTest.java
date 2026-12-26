@@ -159,7 +159,7 @@ class FurnaceCookSpeedMultiplierTest {
         be.items[1] = item("coal", 1);
         be.tick(r.level());
         var tag = be.saveWithoutMetadata();
-        tag.putShort("CookTime", (short) 199);   // 플러그인이 250 을 적은 update 결과
+        tag.putShort("cooking_time_spent", (short) 199);   // 플러그인이 250 을 적은 update 결과
         be.load(tag);
         be.tick(r.level());
         assertEquals("minecraft:iron_ingot", ItemTools.itemName(be.items[2]));
