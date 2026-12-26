@@ -273,7 +273,6 @@ public final class DataPackManager implements AutoCloseable {
         tags = l.tags();
         org.domi.furnace.server.item.ItemContext.installTags(tags);
         recipes = l.recipes();
-        org.domi.furnace.server.item.JukeboxSongs.install(l.rm());
         org.domi.furnace.server.entity.spawn.StructureSpawnOverrides.install(l.rm());
         org.domi.furnace.server.world.gen.structure.template.TemplateManager.installDataPacks(l.rm());
         loot = l.loot();

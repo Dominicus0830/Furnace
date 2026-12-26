@@ -214,7 +214,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         NbtCompound merged = be.saveWithoutMetadata();
         for (var e : blockData.tags().entrySet()) merged.put(e.getKey(), org.domi.furnace.server.net.io.nbt.NbtTags.copy(e.getValue()));
         try {
-            be.loadWithComponentsInLevel(level, merged);
+            be.loadInLevel(level, merged);
         } catch (RuntimeException ex) {
             // 바닐라는 읽기 실패를 기록만 하고 넘어간다(setChanged 는 그대로 부른다)
         }

@@ -61,6 +61,15 @@ public class SkullBlockEntity extends BlockEntity {
         }));
     }
 
+    /** PlayerHeadBlock.setPlacedBy: 아이템의 SkullOwner(묶음이나 이름)를 소유자로 삼는다. 없으면 비운다. */
+    @Override
+    public void placedFrom(org.domi.furnace.server.entity.ItemStack stack) {
+        if (!isPlayerHead()) return;
+        Object o = stack.tag().get("SkullOwner");
+        if (o instanceof NbtCompound c) owner = ProfileFill.read(c);
+        else owner = o instanceof String name && !name.isBlank() ? new GameProfile(null, name) : null;
+    }
+
     private boolean isPlayerHead() {
         var b = BlockBehaviors.of(blockState());
         return b instanceof org.domi.furnace.server.block.types.PlayerHeadBlock || b instanceof org.domi.furnace.server.block.types.PlayerWallHeadBlock;

@@ -1,4 +1,4 @@
-// 바닐라 Bucketable: 물 양동이로 잡을 수 있는 몹(물고기 4종·아홀로틀·올챙이). 잡으면 몹 데이터를 양동이의 bucket_entity_data 에 담고,
+// 바닐라 Bucketable: 물 양동이로 잡을 수 있는 몹(물고기 4종·아홀로틀·올챙이). 잡으면 몹 데이터를 양동이의 태그에 바로 담고,
 // 양동이를 쏟으면(MobBucketItem) 그 데이터로 몹을 되살린다.
 package org.domi.furnace.server.entity;
 
@@ -7,8 +7,6 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Bucketable")
 public interface Bucketable {
-
-    String BUCKET_ENTITY_DATA = "minecraft:bucket_entity_data";
 
     boolean fromBucket();
 
@@ -26,20 +24,20 @@ public interface Bucketable {
     /** loadFromBucketTag: 양동이 데이터를 몹에 입힌다. 기본은 공통 데이터만. */
     default void loadFromBucketTag(NbtCompound tag) { loadDefaultDataFromBucketTag((Mob) this, tag); }
 
-    /** 양동이 스택의 bucket_entity_data 사본(없으면 빈 것). */
+    /** 양동이 스택의 태그 사본(없으면 빈 것). */
     static NbtCompound bucketTag(ItemStack bucket) {
-        return ItemTools.component(bucket, BUCKET_ENTITY_DATA) instanceof NbtCompound c ? c.copy() : new NbtCompound();
+        return bucket.tag().copyOrNew();
     }
 
-    /** 양동이 스택의 bucket_entity_data 를 바꾼다(CustomData.update: 비면 지운다). */
+    /** 양동이 스택의 태그를 바꾼다. */
     static ItemStack withBucketTag(ItemStack bucket, NbtCompound tag) {
-        return ItemTools.with(bucket, BUCKET_ENTITY_DATA, tag.tags().isEmpty() ? null : tag);
+        return bucket.withTag(tag);
     }
 
-    /** Bucketable.saveDefaultDataToBucketTag: 이름(custom_name 컴포넌트)과 NoAI·Silent·NoGravity·Glowing·Invulnerable·Health. */
+    /** Bucketable.saveDefaultDataToBucketTag: 이름(display.Name)과 NoAI·Silent·NoGravity·Glowing·Invulnerable·Health. */
     static ItemStack saveDefaultDataToBucketTag(Mob mob, ItemStack bucket) {
         ItemStack s = bucket;
-        if (mob.hasCustomName()) s = ItemTools.with(s, "minecraft:custom_name", mob.getCustomName().toJson());
+        if (mob.hasCustomName()) s = ItemTools.withCustomName(s, mob.getCustomName().toJson());
         NbtCompound tag = bucketTag(s);
         if (mob.isNoAi()) tag.putBoolean("NoAI", true);
         if (mob.isSilent()) tag.putBoolean("Silent", true);

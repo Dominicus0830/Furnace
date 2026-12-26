@@ -119,7 +119,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (result.isEmpty()) return false;
         ItemStack out = items[2];
         if (out.isEmpty()) return true;
-        if (!Stacks.isSameItemSameComponents(out, result)) return false;
+        if (!Stacks.isSameItemSameTags(out, result)) return false;
         return out.count() < maxStack && out.count() < Stacks.maxStack(out) ? true : out.count() < Stacks.maxStack(result);
     }
 
@@ -132,7 +132,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (made.isEmpty()) {
             // 아무것도 나오지 않는다
         } else if (out.isEmpty()) items[2] = made;
-        else if (Stacks.isSameItemSameComponents(out, made)) items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 grow(1)
+        else if (Stacks.isSameItemSameTags(out, made)) items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 grow(1)
         else return false;
         if ("minecraft:wet_sponge".equals(ItemTools.itemName(input)) && !items[1].isEmpty() && "minecraft:bucket".equals(ItemTools.itemName(items[1]))) {
             Integer water = ItemContext.id("minecraft:item", "minecraft:water_bucket");
@@ -208,7 +208,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     /** 바닐라 setItem 부수 효과: 재료 칸이 다른 아이템으로 바뀌면 굽는 시간을 새로 정하고 진행을 0 으로. */
     @Override
     public void onItemSet(int index, ItemStack old, ItemStack now, BlockLevel level) {
-        boolean same = !now.isEmpty() && Stacks.isSameItemSameComponents(old, now);
+        boolean same = !now.isEmpty() && Stacks.isSameItemSameTags(old, now);
         if (index == 0 && !same) {
             cookingTotalTime = cookTime(recipes(level));
             cookingProgress = 0;

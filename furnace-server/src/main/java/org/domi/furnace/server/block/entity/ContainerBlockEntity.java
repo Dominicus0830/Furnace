@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemNbt;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
@@ -51,11 +50,12 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     /** 메뉴/깔때기가 setItem 으로 칸을 바꿀 때의 부수 효과(바닐라 화로 setItem). 기본은 없음. */
     public void onItemSet(int index, ItemStack old, ItemStack now, BlockLevel level) { }
 
-    /** LockCode.unlocksWith: 열쇠가 없으면 늘 열리고, 있으면 든 아이템의 custom_name 글자(getString)가 열쇠와 같아야 한다. */
+    /** LockCode.unlocksWith: 열쇠가 없으면 늘 열리고, 있으면 든 아이템에 붙인 이름의 글자(getString)가 열쇠와 같아야 한다. */
     public static boolean unlocksWith(String lock, ItemStack held) {
         if (lock == null || lock.isEmpty()) return true;
         if (held == null || held.isEmpty()) return false;
-        if (!(org.domi.furnace.server.item.ItemTools.component(held, "minecraft:custom_name") instanceof String json)) return false;
+        String json = org.domi.furnace.server.item.ItemTools.customName(held);
+        if (json == null) return false;
         try {
             return lock.equals(org.domi.furnace.server.item.FlatText.parse(json).getString());
         } catch (RuntimeException badName) {

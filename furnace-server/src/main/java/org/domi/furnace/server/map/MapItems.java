@@ -2,6 +2,9 @@
 // 제작 뒤처리(잠금·확대 때 새 번호), 목표 표식. ItemStack 이 불변이라 바꾸는 메서드는 새 스택을 돌려준다.
 package org.domi.furnace.server.map;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -17,8 +20,8 @@ import org.domi.furnace.server.VanillaPort;
 public final class MapItems {
     private MapItems() { }
 
-    public static final String FILLED_MAP = "minecraft:filled_map", MAP_ID = "minecraft:map_id", DECORATIONS = "minecraft:map_decorations",
-            POST_PROCESSING = "minecraft:map_post_processing", MAP_COLOR = "minecraft:map_color";
+    public static final String FILLED_MAP = "minecraft:filled_map", MAP_ID = "map", DECORATIONS = "Decorations",
+            SCALE_DIRECTION = "map_scale_direction", LOCK = "map_to_lock";
 
     private static volatile int filledMapItemId = -1;
 
@@ -30,12 +33,12 @@ public final class MapItems {
         return s.itemId() == id;
     }
 
-    /** 스택의 map_id(없으면 null). */
+    /** 스택의 지도 번호(태그 map, 없으면 null). */
     public static Integer mapId(ItemStack s) {
-        return ItemTools.component(s, MAP_ID) instanceof Number n ? n.intValue() : null;
+        return s.tag().get(MAP_ID) instanceof Number n ? n.intValue() : null;
     }
 
-    public static ItemStack withMapId(ItemStack s, int id) { return ItemTools.with(s, MAP_ID, id); }
+    public static ItemStack withMapId(ItemStack s, int id) { return s.edit(t -> t.putInt(MAP_ID, id)); }
 
     /**
      * MapItem.create(level, x, z, scale, trackingPosition, unlimitedTracking): 새 지도 데이터를 만들어 번호를 받고(idcounts 한 칸),
@@ -50,56 +53,49 @@ public final class MapItems {
     }
 
     /**
-     * MapItemSavedData.addTargetDecoration(stack, pos, id, type): 스택의 map_decorations 에 목표 표식(위치 x,z 는 정수 블록 좌표, 회전 180)을 더하고,
-     * 종류에 지도 색이 있으면 map_color 도 붙인다.
+     * MapItemSavedData.addTargetDecoration(stack, pos, id, type): 스택의 Decorations 에 목표 표식(위치 x,z 는 정수 블록 좌표, 회전 180)을 더하고,
+     * 종류에 지도 색이 있으면 display.MapColor 도 붙인다.
      */
     public static ItemStack addTargetDecoration(ItemStack stack, int x, int z, String id, MapDecorationType type) {
-        Map<String, Object> all = new LinkedHashMap<>();
-        if (ItemTools.component(stack, DECORATIONS) instanceof Map<?, ?> cur) {
-            for (var e : cur.entrySet()) all.put(String.valueOf(e.getKey()), e.getValue());
-        }
-        Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("type", type.name());
-        entry.put("x", (double) x);
-        entry.put("z", (double) z);
-        entry.put("rotation", 180.0F);
-        all.put(id, entry);
-        ItemStack out = ItemTools.with(stack, DECORATIONS, all);
-        if (type.mapColor() != -1) out = ItemTools.with(out, MAP_COLOR, type.mapColor());
-        return out;
+        return stack.edit(t -> {
+            NbtCompound e = new NbtCompound();
+            e.putByte("type", (byte) type.id());
+            e.putString("id", id);
+            e.putDouble("x", x);
+            e.putDouble("z", z);
+            e.putDouble("rot", 180.0);
+            ItemTools.list(t, DECORATIONS, NbtIo.TAG_COMPOUND).add(e);
+            if (type.mapColor() != -1) ItemTools.element(t, "display").putInt("MapColor", type.mapColor());
+        });
     }
 
-    /** 스택의 map_decorations → 표식 목록(없으면 빈 맵). */
+    /** 스택의 Decorations → 표식 목록(없으면 빈 맵). 같은 id 는 먼저 것. */
     public static Map<String, MapData.Marker> markers(ItemStack stack) {
-        if (!(ItemTools.component(stack, DECORATIONS) instanceof Map<?, ?> m) || m.isEmpty()) return Map.of();
+        NbtList l = stack.tag().getList(DECORATIONS, NbtIo.TAG_COMPOUND);
+        if (l.size() == 0) return Map.of();
         Map<String, MapData.Marker> out = new LinkedHashMap<>();
-        for (var e : m.entrySet()) {
-            if (!(e.getValue() instanceof Map<?, ?> v) || !(v.get("type") instanceof String t)) continue;
-            MapDecorationType type = MapDecorationType.byName(t);
-            if (type == null) continue;
-            double x = v.get("x") instanceof Number n ? n.doubleValue() : 0.0, z = v.get("z") instanceof Number n ? n.doubleValue() : 0.0;
-            float rot = v.get("rotation") instanceof Number n ? n.floatValue() : 0.0F;
-            out.put(String.valueOf(e.getKey()), new MapData.Marker(type, x, z, rot));
+        for (int i = 0; i < l.size(); i++) {
+            NbtCompound e = l.getCompound(i);
+            out.putIfAbsent(e.getString("id"), new MapData.Marker(MapDecorationType.byId(e.getByte("type")), e.getDouble("x"), e.getDouble("z"), (float) e.getDouble("rot")));
         }
         return out;
     }
 
     /**
-     * MapItem.onCraftedPostProcess(stack, level): map_post_processing 을 떼고 — lock 이면 잠근 복사본, scale 이면 한 단계 큰 지도를 새 번호로 두고
-     * map_id 를 바꾼다. 지도 데이터가 없으면 표시만 뗀다. 표시가 없으면 그대로.
+     * MapItem.onCraftedBy: map_scale_direction 이 있으면 배율을 바꾼 지도를, 아니면 map_to_lock 이 켜졌으면 잠근 복사본을 새 번호로 두고 그 표시를 뗀다.
+     * 지도 데이터가 없으면 표시만 뗀다. 표시가 없으면 그대로.
      */
     public static ItemStack postProcess(ItemStack stack) {
         if (!isFilledMap(stack)) return stack;
-        Object mode = ItemTools.component(stack, POST_PROCESSING);
-        if (mode == null) return stack;
-        ItemStack out = ItemTools.with(stack, POST_PROCESSING, null);
-        MapData data = MapStore.of(out);
-        if (data == null) return out;
-        int id = MapStore.nextId();
-        if ("lock".equals(mode)) MapStore.put(id, data.lockedCopy());
-        else if ("scale".equals(mode)) MapStore.put(id, data.scaled());
-        else return out;
-        return withMapId(out, id);
+        boolean scale = stack.tag().contains(SCALE_DIRECTION, 99);
+        if (!scale && !stack.tag().getBoolean(LOCK)) return stack;
+        MapData data = MapStore.of(stack);
+        Integer id = data == null ? null : MapStore.nextId();
+        if (data != null) MapStore.put(id, scale ? data.scaled(stack.tag().getInt(SCALE_DIRECTION)) : data.lockedCopy());
+        return stack.edit(t -> {
+            if (id != null) t.putInt(MAP_ID, id);
+            t.remove(scale ? SCALE_DIRECTION : LOCK);
+        });
     }
 
     // ------------------------------------------------------------------ 액자 속 지도

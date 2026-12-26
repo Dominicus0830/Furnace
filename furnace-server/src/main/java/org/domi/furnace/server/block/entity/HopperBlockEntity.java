@@ -317,7 +317,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
     }
 
     private static boolean canMergeItems(ItemStack a, ItemStack b) {
-        return a.count() <= ItemStackCodecs.maxStackSize(a) && Stacks.isSameItemSameComponents(a, b);
+        return a.count() <= ItemStackCodecs.maxStackSize(a) && Stacks.isSameItemSameTags(a, b);
     }
 
     /** getItemsAtAndAbove: 빨아들이는 상자(기준 좌표 - 0.5 만큼 옮김) 안의 살아 있는 아이템 엔티티. */
@@ -528,7 +528,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 // 받는 쪽에 빈 칸이 있거나, 같은 아이템이라 합쳐도 최대 수량을 넘지 않는 칸이 있다
                 for (int i = 0; i < target.size(); i++) {
                     ItemStack t = target.get(i);
-                    if (t.isEmpty() || Stacks.isSameItemSameComponents(s, t) && t.count() + s.count() <= ItemStackCodecs.maxStackSize(t)) return true;
+                    if (t.isEmpty() || Stacks.isSameItemSameTags(s, t) && t.count() + s.count() <= ItemStackCodecs.maxStackSize(t)) return true;
                 }
                 return false;
             }

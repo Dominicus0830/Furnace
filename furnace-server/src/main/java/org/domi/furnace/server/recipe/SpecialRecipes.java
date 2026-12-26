@@ -8,9 +8,17 @@ import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.item.BannerPatterns;
 import org.domi.furnace.server.item.CraftRemainders;
+import org.domi.furnace.server.item.DyedLeather;
+import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.item.ItemProps;
 import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.item.PotionItems;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 
 @VanillaPort({
         "net.minecraft.world.item.crafting.ArmorDyeRecipe",
@@ -33,9 +41,6 @@ public final class SpecialRecipes {
 
     public static final List<String> DYES = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
             "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
-    /** DyeColor.getTextureDiffuseColor (불투명 ARGB 에서 RGB 만). */
-    private static final int[] TEXTURE = {16383998, 16351261, 13061821, 3847130, 16701501, 8439583, 15961002, 4673362, 10329495, 1481884,
-            8991416, 3949738, 8606770, 6192150, 11546150, 1908001};
     /** DyeColor.getFireworkColor. */
     public static final int[] FIREWORK = {15790320, 15435844, 12801229, 6719955, 14602026, 4312372, 14188952, 4408131, 11250603, 2651799,
             8073150, 2437522, 5320730, 3887386, 11743532, 1973019};
@@ -150,7 +155,7 @@ public final class SpecialRecipes {
 
     private static ItemStack mapExtending(CraftingInput in) {
         ItemStack map = findMapExtendTarget(in);
-        return map.isEmpty() ? ItemStack.EMPTY : ItemTools.with(map.withCount(1), "minecraft:map_post_processing", "scale");
+        return map.isEmpty() ? ItemStack.EMPTY : map.withCount(1).edit(t -> t.putInt("map_scale_direction", 1));
     }
 
     // ------------------------------------------------------------------ 갑옷 염색 (ArmorDyeRecipe)
@@ -160,7 +165,7 @@ public final class SpecialRecipes {
         int dyes = 0;
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            if (inTag(s, "minecraft:dyeable")) {
+            if (DyedLeather.isDyeable(s)) {
                 if (!dyeable.isEmpty()) return false;
                 dyeable = s;
             } else {
@@ -176,7 +181,7 @@ public final class SpecialRecipes {
         ItemStack target = ItemStack.EMPTY;
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            if (inTag(s, "minecraft:dyeable")) {
+            if (DyedLeather.isDyeable(s)) {
                 if (!target.isEmpty()) return ItemStack.EMPTY;
                 target = s;
             } else {
@@ -185,52 +190,10 @@ public final class SpecialRecipes {
                 dyes.add(d);
             }
         }
-        return target.isEmpty() || dyes.isEmpty() ? ItemStack.EMPTY : applyDyes(target, dyes);
-    }
-
-    /** DyedItemColor.applyDyes — 기존 색(있으면)과 염료 색의 평균(밝기 보정). */
-    public static ItemStack applyDyes(ItemStack target, List<Integer> dyes) {
-        ItemStack out = target.withCount(1);
-        int r = 0, g = 0, b = 0, maxSum = 0, n = 0;
-        Object cur = ItemTools.component(out, "minecraft:dyed_color");
-        Map<?, ?> curMap = cur instanceof Map<?, ?> m ? m : null;
-        if (curMap != null && curMap.get("rgb") instanceof Number rgb) {
-            int c = rgb.intValue();
-            int cr = c >> 16 & 255, cg = c >> 8 & 255, cb = c & 255;
-            maxSum += Math.max(cr, Math.max(cg, cb));
-            r += cr;
-            g += cg;
-            b += cb;
-            n++;
-        }
-        for (int d : dyes) {
-            int c = TEXTURE[d];
-            int cr = c >> 16 & 255, cg = c >> 8 & 255, cb = c & 255;
-            maxSum += Math.max(cr, Math.max(cg, cb));
-            r += cr;
-            g += cg;
-            b += cb;
-            n++;
-        }
-        int ar = r / n, ag = g / n, ab = b / n;
-        float avgMax = (float) maxSum / n;
-        float curMax = Math.max(ar, Math.max(ag, ab));
-        ar = (int) (ar * avgMax / curMax);
-        ag = (int) (ag * avgMax / curMax);
-        ab = (int) (ab * avgMax / curMax);
-        int rgb = ar << 16 | ag << 8 | ab;
-        boolean showInTooltip = curMap == null || !(curMap.get("show_in_tooltip") instanceof Boolean sb) || sb;
-        Map<String, Object> v = new LinkedHashMap<>();
-        v.put("rgb", rgb);
-        v.put("show_in_tooltip", showInTooltip);
-        return ItemTools.with(out, "minecraft:dyed_color", v);
+        return target.isEmpty() || dyes.isEmpty() ? ItemStack.EMPTY : DyedLeather.dyeArmor(target, dyes);
     }
 
     // ------------------------------------------------------------------ 깃발 복제 (BannerDuplicateRecipe)
-
-    private static int layers(ItemStack s) {
-        return ItemTools.component(s, "minecraft:banner_patterns") instanceof List<?> l ? l.size() : 0;
-    }
 
     private static boolean bannerDuplicateMatches(CraftingInput in) {
         int color = -1;
@@ -241,7 +204,7 @@ public final class SpecialRecipes {
             if (c < 0) return false;
             if (color < 0) color = c;
             else if (color != c) return false;
-            int n = layers(s);
+            int n = BannerPatterns.count(s);
             if (n > 6) return false;
             if (n > 0) {
                 if (patterned != null) return false;
@@ -257,7 +220,7 @@ public final class SpecialRecipes {
     private static ItemStack bannerDuplicate(CraftingInput in) {
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            int n = layers(s);
+            int n = BannerPatterns.count(s);
             if (n > 0 && n <= 6) return s.withCount(1);
         }
         return ItemStack.EMPTY;
@@ -271,7 +234,7 @@ public final class SpecialRecipes {
             if (!s.isEmpty()) {
                 ItemStack rem = CraftRemainders.of(s);
                 if (!rem.isEmpty()) r = rem;
-                else if (layers(s) > 0) r = s.withCount(1);
+                else if (BannerPatterns.count(s) > 0) r = s.withCount(1);
             }
             out.add(r);
         }
@@ -310,13 +273,8 @@ public final class SpecialRecipes {
             }
         }
         if (book.isEmpty() || copies < 1) return ItemStack.EMPTY;
-        if (!(ItemTools.component(book, "minecraft:written_book_content") instanceof Map<?, ?> content)) return ItemStack.EMPTY;
-        int gen = content.get("generation") instanceof Number n ? n.intValue() : 0;
-        if (gen >= 2) return ItemStack.EMPTY;   // WrittenBookContent.tryCraftCopy: 사본의 사본은 못 만든다
-        Map<String, Object> copy = new LinkedHashMap<>();
-        for (var e : content.entrySet()) copy.put(String.valueOf(e.getKey()), e.getValue());
-        copy.put("generation", gen + 1);
-        return ItemTools.with(book.withCount(copies), "minecraft:written_book_content", copy);
+        if (!book.tag().present() || book.tag().getInt("generation") >= 2) return ItemStack.EMPTY;   // 사본의 사본은 못 만든다
+        return book.withCount(copies).edit(t -> t.putInt("generation", t.getInt("generation") + 1));
     }
 
     private static List<ItemStack> bookRemaining(CraftingInput in) {
@@ -370,12 +328,6 @@ public final class SpecialRecipes {
 
     // ------------------------------------------------------------------ 불꽃놀이
 
-    private static List<Integer> list(Object o) {
-        List<Integer> out = new ArrayList<>();
-        if (o instanceof List<?> l) for (Object x : l) if (x instanceof Number n) out.add(n.intValue());
-        return out;
-    }
-
     private static boolean rocketMatches(CraftingInput in) {
         boolean paper = false;
         int powder = 0;
@@ -394,27 +346,32 @@ public final class SpecialRecipes {
     }
 
     private static ItemStack rocket(CraftingInput in) {
-        List<Object> explosions = new ArrayList<>();
+        NbtList explosions = new NbtList(NbtIo.TAG_COMPOUND);
         int powder = 0;
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
             if (is(s, "minecraft:gunpowder")) powder++;
             else if (is(s, "minecraft:firework_star")) {
-                Object e = ItemTools.component(s, "minecraft:firework_explosion");
-                if (e != null) explosions.add(e);
+                NbtCompound e = s.tag().element("Explosion");
+                if (e != null) explosions.add(e.copy());
             }
         }
-        Map<String, Object> v = new LinkedHashMap<>();
-        v.put("flight_duration", powder);
-        v.put("explosions", explosions);
-        return ItemTools.with(stack("minecraft:firework_rocket", 3), "minecraft:fireworks", v);
+        int flight = powder;
+        return stack("minecraft:firework_rocket", 3).edit(t -> {
+            NbtCompound f = ItemTools.element(t, "Fireworks");
+            f.putByte("Flight", (byte) flight);
+            if (explosions.size() > 0) f.putList("Explosions", explosions);
+        });
     }
 
-    private static final Map<String, String> STAR_SHAPE = Map.ofEntries(
-            Map.entry("minecraft:fire_charge", "large_ball"), Map.entry("minecraft:feather", "burst"), Map.entry("minecraft:gold_nugget", "star"),
-            Map.entry("minecraft:skeleton_skull", "creeper"), Map.entry("minecraft:wither_skeleton_skull", "creeper"),
-            Map.entry("minecraft:creeper_head", "creeper"), Map.entry("minecraft:player_head", "creeper"),
-            Map.entry("minecraft:dragon_head", "creeper"), Map.entry("minecraft:zombie_head", "creeper"), Map.entry("minecraft:piglin_head", "creeper"));
+    /** 재료 → FireworkRocketItem.Shape 번호(1 큰 공, 2 별, 3 크리퍼, 4 터짐). */
+    private static final Map<String, Integer> STAR_SHAPE = Map.ofEntries(
+            Map.entry("minecraft:fire_charge", 1), Map.entry("minecraft:feather", 4), Map.entry("minecraft:gold_nugget", 2),
+            Map.entry("minecraft:skeleton_skull", 3), Map.entry("minecraft:wither_skeleton_skull", 3),
+            Map.entry("minecraft:creeper_head", 3), Map.entry("minecraft:player_head", 3),
+            Map.entry("minecraft:dragon_head", 3), Map.entry("minecraft:zombie_head", 3), Map.entry("minecraft:piglin_head", 3));
+
+    private static int[] ints(List<Integer> l) { return l.stream().mapToInt(Integer::intValue).toArray(); }
 
     private static boolean starMatches(CraftingInput in) {
         boolean powder = false, dye = false, shape = false, twinkle = false, trail = false;
@@ -442,24 +399,20 @@ public final class SpecialRecipes {
     }
 
     private static ItemStack star(CraftingInput in) {
-        String shape = "small_ball";
-        boolean twinkle = false, trail = false;
+        NbtCompound explosion = new NbtCompound();
+        int shape = 0;
         List<Integer> colors = new ArrayList<>();
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
             String n = name(s);
             if (STAR_SHAPE.containsKey(n)) shape = STAR_SHAPE.get(n);
-            else if ("minecraft:glowstone_dust".equals(n)) twinkle = true;
-            else if ("minecraft:diamond".equals(n)) trail = true;
+            else if ("minecraft:glowstone_dust".equals(n)) explosion.putBoolean("Flicker", true);
+            else if ("minecraft:diamond".equals(n)) explosion.putBoolean("Trail", true);
             else if (dye(s) >= 0) colors.add(FIREWORK[dye(s)]);
         }
-        Map<String, Object> v = new LinkedHashMap<>();
-        v.put("shape", shape);
-        v.put("colors", colors);
-        v.put("fade_colors", List.of());
-        v.put("has_trail", trail);
-        v.put("has_twinkle", twinkle);
-        return ItemTools.with(stack("minecraft:firework_star", 1), "minecraft:firework_explosion", v);
+        explosion.putIntArray("Colors", ints(colors));
+        explosion.putByte("Type", (byte) shape);
+        return stack("minecraft:firework_star", 1).edit(t -> t.putCompound("Explosion", explosion));
     }
 
     private static boolean starFadeMatches(CraftingInput in) {
@@ -486,14 +439,7 @@ public final class SpecialRecipes {
             else if (is(s, "minecraft:firework_star")) star = s.withCount(1);
         }
         if (star == null || fade.isEmpty()) return ItemStack.EMPTY;
-        Map<String, Object> v = new LinkedHashMap<>();
-        if (ItemTools.component(star, "minecraft:firework_explosion") instanceof Map<?, ?> cur) {
-            for (var e : cur.entrySet()) v.put(String.valueOf(e.getKey()), e.getValue());
-        } else {
-            v.put("shape", "small_ball");
-        }
-        v.put("fade_colors", fade);
-        return ItemTools.with(star, "minecraft:firework_explosion", v);
+        return star.edit(t -> ItemTools.element(t, "Explosion").putIntArray("FadeColors", ints(fade)));
     }
 
     // ------------------------------------------------------------------ 수리 (RepairItemRecipe)
@@ -510,8 +456,7 @@ public final class SpecialRecipes {
         }
         if (a == null || b == null) return null;
         boolean ok = b.itemId() == a.itemId() && a.count() == 1 && b.count() == 1
-                && ItemTools.component(a, "minecraft:max_damage") != null && ItemTools.component(b, "minecraft:max_damage") != null
-                && ItemTools.component(a, "minecraft:damage") != null && ItemTools.component(b, "minecraft:damage") != null;
+                && ItemProps.of(a).depletable();
         return ok ? new ItemStack[]{a, b} : null;
     }
 
@@ -524,25 +469,14 @@ public final class SpecialRecipes {
         int rb = ItemTools.maxDamage(b) - ItemTools.damage(b);
         int total = ra + rb + max * 5 / 100;
         ItemStack out = new ItemStack(a.itemId(), 1);
-        out = ItemTools.with(out, "minecraft:max_damage", max);
         out = ItemTools.withDamage(out, Math.max(max - total, 0));
-        // 저주만 남긴다(EnchantmentTags.CURSE): 두 쪽 중 높은 레벨
-        Map<String, Object> levels = new LinkedHashMap<>();
-        for (ItemStack s : new ItemStack[]{a, b}) {
-            if (!(ItemTools.component(s, ItemTools.ENCHANTMENTS) instanceof Map<?, ?> m) || !(m.get("levels") instanceof Map<?, ?> l)) continue;
-            for (var e : l.entrySet()) {
-                String ench = String.valueOf(e.getKey());
-                Integer id = ItemContext.id("minecraft:enchantment", ench);
-                if (id == null || !ItemContext.isInTag("minecraft:enchantment", "minecraft:curse", id)) continue;
-                int lv = Math.max(ItemTools.enchantmentLevel(a, ench), ItemTools.enchantmentLevel(b, ench));
-                if (lv > 0) levels.put(ench, lv);
-            }
+        // 저주만 남긴다(Enchantment.isCurse): 두 쪽 중 높은 레벨
+        Map<String, Integer> la = EnchantTools.forCrafting(a), lb = EnchantTools.forCrafting(b), curses = new LinkedHashMap<>();
+        for (String e : new String[] {"minecraft:binding_curse", "minecraft:vanishing_curse"}) {
+            int lv = Math.max(la.getOrDefault(e, 0), lb.getOrDefault(e, 0));
+            if (lv > 0) curses.put(e, lv);
         }
-        if (!levels.isEmpty()) {
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("levels", levels);
-            out = ItemTools.with(out, ItemTools.ENCHANTMENTS, v);
-        }
+        if (!curses.isEmpty()) out = EnchantTools.set(out, curses);
         return out;
     }
 
@@ -558,7 +492,7 @@ public final class SpecialRecipes {
             } else {
                 if (!is(s, "minecraft:shield")) return false;
                 if (!shield.isEmpty()) return false;
-                if (layers(s) > 0) return false;
+                if (BannerPatterns.count(s) > 0) return false;
                 shield = s;
             }
         }
@@ -573,8 +507,9 @@ public final class SpecialRecipes {
             else if (is(s, "minecraft:shield")) shield = s.withCount(1);
         }
         if (shield.isEmpty()) return shield;
-        shield = ItemTools.with(shield, "minecraft:banner_patterns", ItemTools.component(banner, "minecraft:banner_patterns"));
-        return ItemTools.with(shield, "minecraft:base_color", DYES.get(banner(banner)));
+        NbtCompound from = ItemTools.blockEntityTag(banner), data = from == null ? new NbtCompound() : from.copy();
+        data.putInt("Base", banner(banner));
+        return ItemTools.withBlockEntityTag(shield, "minecraft:banner", data);
     }
 
     // ------------------------------------------------------------------ 셜커 상자 염색 (ShulkerBoxColoringRecipe)
@@ -602,7 +537,7 @@ public final class SpecialRecipes {
             else if (dye(s) >= 0) color = dye(s);
         }
         Integer id = ItemContext.id("minecraft:item", "minecraft:" + DYES.get(color) + "_shulker_box");
-        return box.isEmpty() || id == null ? ItemStack.EMPTY : new ItemStack(id, 1, box.patch());
+        return box.isEmpty() || id == null ? ItemStack.EMPTY : new ItemStack(id, 1, box.tag());
     }
 
     // ------------------------------------------------------------------ 수상한 스튜 (SuspiciousStewRecipe)
@@ -626,10 +561,8 @@ public final class SpecialRecipes {
         ItemStack out = stack("minecraft:suspicious_stew", 1);
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            List<Object> effects = StewEffects.of(name(s));
-            if (effects != null) {
-                return ItemTools.with(out, "minecraft:suspicious_stew_effects", effects);
-            }
+            StewEffects.Stew stew = StewEffects.of(name(s));
+            if (stew != null) return PotionItems.withStewEffect(out, stew.effect(), stew.duration());
         }
         return out;
     }
@@ -655,7 +588,8 @@ public final class SpecialRecipes {
     private static ItemStack tippedArrow(CraftingInput in) {
         ItemStack potion = in.getItem(1, 1);
         if (!is(potion, "minecraft:lingering_potion")) return ItemStack.EMPTY;
-        return ItemTools.with(stack("minecraft:tipped_arrow", 8), "minecraft:potion_contents", ItemTools.component(potion, "minecraft:potion_contents"));
+        return PotionItems.withCustomEffects(PotionItems.withPotion(stack("minecraft:tipped_arrow", 8), PotionItems.potion(potion)),
+                PotionItems.customEffects(potion.tag().nbt()));
     }
 
     // ------------------------------------------------------------------ 장식 단지 (DecoratedPotRecipe)
@@ -671,8 +605,10 @@ public final class SpecialRecipes {
     }
 
     private static ItemStack pot(CraftingInput in) {
-        List<Object> sides = new ArrayList<>(4);
+        NbtList sides = new NbtList(NbtIo.TAG_STRING);
         for (int i : new int[]{1, 3, 5, 7}) sides.add(name(in.getItem(i)));
-        return ItemTools.with(stack("minecraft:decorated_pot", 1), "minecraft:pot_decorations", sides);
+        NbtCompound data = new NbtCompound();
+        if (!sides.items().equals(java.util.Collections.nCopies(4, "minecraft:brick"))) data.putList("sherds", sides);
+        return ItemTools.withBlockEntityTag(stack("minecraft:decorated_pot", 1), "minecraft:decorated_pot", data);
     }
 }

@@ -248,7 +248,7 @@ public final class PlayerInventory {
                 int room = Math.min(maxStack, 99) - have;
                 int put = Math.min(left, room);
                 if (put <= 0) break;
-                slots[ws] = new ItemStack(stack.itemId(), have + put, stack.patch());
+                slots[ws] = stack.withCount(have + put);
                 stored(ws);
                 left -= put;
             } while (left > 0 && left < prev);
@@ -295,7 +295,7 @@ public final class PlayerInventory {
     }
 
     private static boolean hasRemainingSpace(ItemStack dest, ItemStack stack, int maxStack) {
-        return !dest.isEmpty() && dest.itemId() == stack.itemId() && dest.patch().equals(stack.patch()) && maxStack > 1
+        return !dest.isEmpty() && dest.sameItemSameTags(stack) && maxStack > 1
                 && dest.count() < Math.min(maxStack, 99);
     }
 
@@ -304,13 +304,13 @@ public final class PlayerInventory {
         return -1;
     }
 
-    /** Inventory.contains(stack): 같은 아이템·컴포넌트가 어느 칸에든 있는가. */
+    /** Inventory.contains(stack): 같은 아이템·태그가 어느 칸에든 있는가. */
     public boolean contains(ItemStack stack) {
         acquire();
         try {
             for (int ws = 5; ws < SIZE; ws++) {
                 ItemStack cur = slots[ws];
-                if (!cur.isEmpty() && cur.itemId() == stack.itemId() && cur.patch().equals(stack.patch())) return true;
+                if (!cur.isEmpty() && cur.sameItemSameTags(stack)) return true;
             }
             return false;
         } finally {

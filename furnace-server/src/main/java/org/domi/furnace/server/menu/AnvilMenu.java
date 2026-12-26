@@ -58,27 +58,12 @@ public class AnvilMenu extends ItemCombinerMenu {
         } else {
             inputSlots.set(1, ItemStack.EMPTY);
         }
-        cost.set(0);
+        cost.set(-1);
         access.anvilUsed(p.isCreative());
     }
 
-    private static int repairCost(ItemStack s) { return ItemTools.component(s, "minecraft:repair_cost") instanceof Number n ? n.intValue() : 0; }
-
     /** AnvilMenu.calculateIncreasedRepairCost. */
     public static int calculateIncreasedRepairCost(int c) { return (int) Math.min(c * 2L + 1L, Integer.MAX_VALUE); }
-
-    private static String customNameText(ItemStack s) {
-        Object v = ItemTools.component(s, "minecraft:custom_name");
-        if (v == null) return null;
-        if (v instanceof String str) {   // 텍스트 컴포넌트의 정규 값은 JSON 문자열
-            if (str.startsWith("\"")) {
-                try { return com.google.gson.JsonParser.parseString(str).getAsString(); } catch (RuntimeException e) { return str; }
-            }
-            return str;
-        }
-        if (v instanceof Map<?, ?> m && m.get("text") != null) return String.valueOf(m.get("text"));
-        return v.toString();
-    }
 
     /** 결과를 가져올 수 있는 비용의 위쪽 한계(Paper AnvilMenu.maximumRepairCost, 기본 40). 이 값 이상이면 생존 모드에서 "너무 비쌈". 창마다 따로다. */
     private int maximumRepairCost = 40;
@@ -89,7 +74,7 @@ public class AnvilMenu extends ItemCombinerMenu {
 
     private void empty() {
         resultSlots.set(0, ItemStack.EMPTY);
-        cost.set(0);
+        cost.set(-1);   // Paper DEFAULT_DENIED_COST
         if (firePrepare()) broadcastChanges();
     }
 
@@ -114,11 +99,10 @@ public class AnvilMenu extends ItemCombinerMenu {
         ItemStack result = input;
         ItemStack addition = inputSlots.get(1);
         Map<String, Integer> mutable = new LinkedHashMap<>(EnchantTools.forCrafting(result));
-        baseCost += repairCost(input) + repairCost(addition);
+        baseCost += ItemTools.repairCost(input) + ItemTools.repairCost(addition);
         repairItemCountCost = 0;
         if (!addition.isEmpty()) {
-            boolean bookLike = ItemTools.component(addition, EnchantTools.STORED) != null
-                    || "minecraft:enchanted_book".equals(ItemTools.itemName(addition));
+            boolean bookLike = EnchantTools.isBook(addition) && !EnchantTools.levels(addition, EnchantTools.STORED).isEmpty();
             if (ItemTools.isDamageable(result) && RepairMaterials.isValidRepairItem(input, addition)) {
                 int d = Math.min(ItemTools.damage(result), ItemTools.maxDamage(result) / 4);
                 if (d <= 0) { empty(); return; }
@@ -177,12 +161,12 @@ public class AnvilMenu extends ItemCombinerMenu {
             if (!itemName.equals(current)) {
                 renameCost = 1;
                 levelCost += 1;
-                result = ItemTools.with(result, "minecraft:custom_name", new com.google.gson.JsonPrimitive(itemName).toString());
+                result = ItemTools.withCustomName(result, org.domi.furnace.api.text.Text.text(itemName).toJson());
             }
-        } else if (customNameText(input) != null) {
+        } else if (ItemTools.hasCustomName(input)) {
             renameCost = 1;
             levelCost += 1;
-            result = ItemTools.with(result, "minecraft:custom_name", null);
+            result = ItemTools.withCustomName(result, null);
         }
         int total = (int) Math.max(0L, Math.min(baseCost + levelCost, Integer.MAX_VALUE));
         cost.set(total);
@@ -190,12 +174,12 @@ public class AnvilMenu extends ItemCombinerMenu {
         if (renameCost == levelCost && renameCost > 0 && cost.get() >= maximumRepairCost) cost.set(maximumRepairCost - 1);
         if (cost.get() >= maximumRepairCost && !player.isCreative()) result = ItemStack.EMPTY;
         if (!result.isEmpty()) {
-            int rc = repairCost(result);
-            if (rc < repairCost(addition)) rc = repairCost(addition);
+            int rc = ItemTools.repairCost(result);
+            if (rc < ItemTools.repairCost(addition)) rc = ItemTools.repairCost(addition);
             if (renameCost != levelCost || renameCost == 0) rc = calculateIncreasedRepairCost(rc);
-            result = ItemTools.with(result, "minecraft:repair_cost", rc);
+            result = ItemTools.withRepairCost(result, rc);
             final Map<String, Integer> fin = mutable;
-            result = EnchantTools.update(result, m -> { m.clear(); m.putAll(fin); });
+            result = EnchantTools.set(result, fin);
         }
         resultSlots.set(0, result);
         firePrepare();

@@ -8,7 +8,6 @@ import java.util.Optional;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemNbt;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.menu.MenuPlayer;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -889,46 +888,32 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         }
     }
 
-    private static NbtCompound writeStack(ItemStack s) { return ItemStackNbt.write(s); }
-
-    private static ItemStack readStack(NbtCompound it) { return ItemStackNbt.read(it); }
-
-    private static NbtCompound writeCost(ItemCost c) {
-        NbtCompound t = new NbtCompound();
-        t.putString("id", c.item());
-        t.putInt("count", c.count());
-        return t;
-    }
-
-    private static ItemCost readCost(NbtCompound c) {
-        return c.tags().get("id") instanceof String id ? new ItemCost(id, Math.max(1, c.tags().get("count") instanceof Number n ? n.intValue() : 1)) : null;
-    }
-
+    /** MerchantOffer.createTag(Paper). */
     static NbtCompound writeOffer(MerchantOffer o) {
         NbtCompound t = new NbtCompound();
-        t.putCompound("buy", writeCost(o.baseCostA()));
-        o.costB().ifPresent(b -> t.putCompound("buyB", writeCost(b)));
-        t.putCompound("sell", writeStack(o.result()));
-        // 바닐라 MerchantOffer.CODEC 의 optionalFieldOf: 기본값인 칸은 적지 않는다(readOffer 가 같은 기본값으로 읽는다)
-        if (o.uses() != 0) t.putInt("uses", o.uses());
-        if (o.maxUses() != 4) t.putInt("maxUses", o.maxUses());
-        if (!o.rewardExp()) t.putBoolean("rewardExp", false);
-        if (o.xp() != 1) t.putInt("xp", o.xp());
-        if (o.priceMultiplier() != 0.0F) t.putFloat("priceMultiplier", o.priceMultiplier());
-        if (o.specialPriceDiff() != 0) t.putInt("specialPrice", o.specialPriceDiff());
-        if (o.demand() != 0) t.putInt("demand", o.demand());
+        t.putCompound("buy", ItemStackNbt.write(o.baseCostAStack()));
+        t.putCompound("sell", ItemStackNbt.write(o.result()));
+        t.putCompound("buyB", ItemStackNbt.write(o.costBStack()));
+        t.putInt("uses", o.uses());
+        t.putInt("maxUses", o.maxUses());
+        t.putBoolean("rewardExp", o.rewardExp());
+        t.putInt("xp", o.xp());
+        t.putFloat("priceMultiplier", o.priceMultiplier());
+        t.putInt("specialPrice", o.specialPriceDiff());
+        t.putInt("demand", o.demand());
+        t.putBoolean("Paper.IgnoreDiscounts", o.ignoreDiscounts());
         return t;
     }
 
+    /** MerchantOffer(CompoundTag)(Paper). */
     static MerchantOffer readOffer(NbtCompound t) {
-        ItemCost a = t.tags().get("buy") instanceof NbtCompound b ? readCost(b) : null;
-        ItemStack sell = t.tags().get("sell") instanceof NbtCompound s ? readStack(s) : ItemStack.EMPTY;
-        if (a == null || sell.isEmpty()) return null;
-        ItemCost b = t.tags().get("buyB") instanceof NbtCompound bb ? readCost(bb) : null;
-        boolean reward = !t.contains("rewardExp") || t.getBoolean("rewardExp");
-        return new MerchantOffer(a, Optional.ofNullable(b), sell, t.getIntOr0("uses"), t.contains("maxUses") ? t.getIntOr0("maxUses") : 4, reward,
-                t.getIntOr0("specialPrice"), t.getIntOr0("demand"), t.contains("priceMultiplier") ? t.getFloat("priceMultiplier") : 0.0F,
-                t.contains("xp") ? t.getIntOr0("xp") : 1);
+        ItemStack b = ItemStackNbt.read(t.getCompound("buyB"));
+        MerchantOffer o = new MerchantOffer(new ItemCost(ItemStackNbt.read(t.getCompound("buy"))), b.isEmpty() ? Optional.empty() : Optional.of(new ItemCost(b)),
+                ItemStackNbt.read(t.getCompound("sell")), t.getInt("uses"), t.contains("maxUses", 99) ? t.getInt("maxUses") : 4,
+                !t.contains("rewardExp", 1) || t.getBoolean("rewardExp"), t.getInt("specialPrice"), t.getInt("demand"),
+                t.contains("priceMultiplier", 5) ? t.getFloat("priceMultiplier") : 0.0F, t.contains("xp", 3) ? t.getInt("xp") : 1);
+        o.setIgnoreDiscounts(t.getBoolean("Paper.IgnoreDiscounts"));
+        return o;
     }
 
     /** 바닐라 customServerAiStep: 브레인 → 구조물 직업 표시 끄기 → (거래 중 아니면) 레벨업 대기 → 거래 기쁨 표시 → 레이드 중 땀(42) → 무직 거래 중단. */

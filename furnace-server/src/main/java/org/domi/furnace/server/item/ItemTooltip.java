@@ -154,7 +154,7 @@ public final class ItemTooltip {
         List<Text> out = new ArrayList<>();
         try {
             BlockStateArgument.Parsed p = BlockStateArgument.parse(new StringReader(text), true, true);
-            if (p.tag() == null) out.add(blockName(B.name(p.state())));
+            if (p.tag() == null) out.add(blockName(B.BLOCKS.nameOfState(p.state())));
             else for (int b : ItemContext.tagEntries("minecraft:block", p.tag())) out.add(blockName(ItemContext.name("minecraft:block", b)));
         } catch (CommandSyntaxException e) {
             out.add(Text.text("missingno").color(NamedTextColor.DARK_GRAY));

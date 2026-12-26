@@ -429,7 +429,6 @@ public abstract class ChunkLevel implements BlockLevel {
         boolean load = stored != null && be instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity;
         if (load) {
             be.loadWithBukkitValues(stored);
-            be.loadComponents(stored);
         }
         entry.cell().attach(be, load);
         addBlockEntity(col, be);
@@ -806,7 +805,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public java.util.List<ItemStack> lootDrops(String lootTable, int state, Pos pos, BlockActor entity, ItemStack tool, Float explosionRadius,
-                                            java.util.Map<String, Object> blockEntity) {
+                                            org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
         return services().blockDrops(lootTable, state, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tool,
                 entity == null ? null : entity.handle(), explosionRadius, blockEntity);
     }

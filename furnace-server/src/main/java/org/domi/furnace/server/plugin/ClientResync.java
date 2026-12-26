@@ -78,7 +78,7 @@ public final class ClientResync {
                 return ItemStack.EMPTY;
             }
             int max = org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(cur);
-            if (cur.sameItemSameComponents(stack) && cur.count() + stack.count() <= max) {
+            if (cur.sameItemSameTags(stack) && cur.count() + stack.count() <= max) {
                 inv.set(windowSlot, cur.withCount(cur.count() + stack.count()));
                 return ItemStack.EMPTY;
             }

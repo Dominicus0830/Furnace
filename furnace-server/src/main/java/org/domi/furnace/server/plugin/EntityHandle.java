@@ -826,12 +826,10 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             return offer;
         }
 
-        /** 거래 값: 아이템 + 개수 + 컴포넌트 조건(넣은 컴포넌트가 모두 같아야 맞는다 — 바닐라 ItemCost). 지운 컴포넌트는 조건이 되지 않는다. */
+        /** 거래 값 스택: 태그가 있으면 그 태그가 모두 같아야 맞는다. */
         static ItemCost cost(org.domi.furnace.api.item.ItemStack s, org.domi.furnace.server.world.ItemRegistry items) {
             if (items.idOf(s.type()) < 0) throw new IllegalArgumentException("unknown item: " + s.type());
-            java.util.Map<String, Object> comps = new java.util.LinkedHashMap<>();
-            for (var e : s.components().entrySet()) comps.put(e.getKey(), org.domi.furnace.server.item.Snbt.parse(e.getValue()));
-            return new ItemCost(s.type(), s.amount(), comps);
+            return new ItemCost(ApiConvert.item(s, items));
         }
     }
     /** 마을 주민: 직업·단계(핸들 시점)와 평판(소문). */

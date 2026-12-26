@@ -2,6 +2,7 @@
 // 밀려나기, 가까운 같은 아이템과 합치기(움직였으면 2틱·아니면 40틱마다), 6000틱 뒤 사라짐, 체력 5(불·선인장·폭발), 플레이어 줍기.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import java.util.UUID;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -116,7 +117,7 @@ public final class ItemEntity extends Entity {
     protected double defaultGravity() { return 0.04; }
 
     @Override
-    public boolean fireImmune() { return ItemTools.component(getItem(), "minecraft:fire_resistant") != null || super.fireImmune(); }
+    public boolean fireImmune() { return org.domi.furnace.server.item.ItemProps.of(getItem()).fireResistant() || super.fireImmune(); }
 
     /** 아이템은 0.999999 아래 블록의 미끄러움을 본다. */
     @Override
@@ -225,7 +226,7 @@ public final class ItemEntity extends Entity {
 
     /** areMergable(a, b): 합친 개수가 b 의 최대 이하이고 같은 아이템·컴포넌트. */
     public static boolean areMergable(ItemStack a, ItemStack b) {
-        return b.count() + a.count() <= ItemStackCodecs.maxStackSize(b) && a.sameItemSameComponents(b);
+        return b.count() + a.count() <= ItemStackCodecs.maxStackSize(b) && a.sameItemSameTags(b);
     }
 
     private static void merge(ItemEntity dest, ItemStack destStack, ItemEntity src, ItemStack srcStack) {
@@ -246,7 +247,7 @@ public final class ItemEntity extends Entity {
         if (isInvulnerableTo(source)) return false;
         ItemStack s = getItem();
         if (!s.isEmpty() && "minecraft:nether_star".equals(ItemTools.itemName(s)) && source.explosion()) return false;
-        if (source.fire() && ItemTools.component(s, "minecraft:fire_resistant") != null) return false;   // canBeHurtBy
+        if (source.fire() && org.domi.furnace.server.item.ItemProps.of(s).fireResistant()) return false;   // canBeHurtBy
         if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper: 취소나 0 피해면 그대로(체력은 받은 값으로 깎는다)
         markHurt();
         health = (int) ((float) health - amount);
@@ -258,14 +259,15 @@ public final class ItemEntity extends Entity {
         return true;
     }
 
-    /** Item.onDestroyed(itemEntity): 상자류(container)·꾸러미(bundle_contents)는 안의 아이템을 그 자리에 떨군다. */
+    /** Item.onDestroyed(itemEntity) → ItemUtils.onContainerDestroyed: 셜커 상자(BlockEntityTag.Items)·꾸러미(Items)는 안의 아이템을 그 자리에 떨군다. */
     private void onDestroyed(ItemStack s) {
-        Object contents = ItemTools.component(s, "minecraft:container");
-        if (contents == null) contents = ItemTools.component(s, "minecraft:bundle_contents");
-        if (!(contents instanceof java.util.List<?> list)) return;
-        for (Object o : list) {
-            ItemStack inner = o instanceof ItemStack is ? is : o instanceof java.util.Map<?, ?> m && m.get("item") instanceof ItemStack is ? is : null;
-            if (inner != null && !inner.isEmpty()) dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), inner));
+        String n = ItemTools.itemName(s);
+        NbtCompound from = n.endsWith("shulker_box") ? ItemTools.blockEntityTag(s) : n.equals("minecraft:bundle") ? s.tag().nbt() : null;
+        if (from == null) return;
+        NbtList items = from.getList("Items", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack inner = ItemStackNbt.read(items.getCompound(i));
+            if (!inner.isEmpty()) dropItemEntity(new ItemEntity(level, level.nextEntityId(), x(), y(), z(), inner));
         }
     }
 
@@ -383,14 +385,7 @@ public final class ItemEntity extends Entity {
         if (thrower != null) tag.putIntArray("Thrower", uuidToInts(thrower));
         if (target != null) tag.putIntArray("Owner", uuidToInts(target));
         ItemStack s = getItem();
-        if (!s.isEmpty()) {
-            NbtCompound it = new NbtCompound();
-            it.putString("id", ItemTools.itemName(s));
-            it.putInt("count", s.count());
-            NbtCompound components = org.domi.furnace.server.item.ItemNbt.write(s.patch());
-            if (components != null) it.putCompound(org.domi.furnace.server.item.ItemNbt.KEY, components);
-            tag.putCompound("Item", it);
-        }
+        if (!s.isEmpty()) tag.putCompound("Item", ItemStackNbt.write(s));
     }
 
     @Override
@@ -404,16 +399,7 @@ public final class ItemEntity extends Entity {
         if (tag.contains("PickupDelay")) pickupDelay = tag.getShort("PickupDelay");
         if (tag.tags().get("Owner") instanceof int[] o && o.length == 4) target = ints(o);
         if (tag.tags().get("Thrower") instanceof int[] t && t.length == 4) thrower = ints(t);
-        ItemStack s = ItemStack.EMPTY;
-        if (tag.tags().get("Item") instanceof NbtCompound it && it.tags().get("id") instanceof String name) {
-            Integer itemId = ItemContext.id("minecraft:item", name);
-            int count = it.tags().get("count") instanceof Number c ? c.intValue() : 1;
-            if (itemId != null && itemId > 0 && count > 0) {
-                var patch = org.domi.furnace.server.item.ItemNbt.read(it, name, "furnace:components");
-                if (patch != null) s = new ItemStack(itemId, count, patch);
-            }
-        }
-        setItem(s);
+        setItem(ItemStackNbt.read(tag.getCompound("Item")));
         if (getItem().isEmpty()) discard();
     }
 

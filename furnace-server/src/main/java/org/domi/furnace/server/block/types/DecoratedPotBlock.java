@@ -44,7 +44,7 @@ public class DecoratedPotBlock extends BaseEntityBlock {
     public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         ItemStack in = be.theItem(level);
-        if (!stack.isEmpty() && (in.isEmpty() || Stacks.isSameItemSameComponents(in, stack) && in.count() < Stacks.maxStack(in))) {
+        if (!stack.isEmpty() && (in.isEmpty() || Stacks.isSameItemSameTags(in, stack) && in.count() < Stacks.maxStack(in))) {
             be.wobble(DecoratedPotBlockEntity.WOBBLE_POSITIVE, level);
             player.awardStat("minecraft:used:" + ItemTools.itemName(stack));
             ItemStack one = stack.withCount(1);   // consumeAndReturn(1, player)
@@ -95,7 +95,7 @@ public class DecoratedPotBlock extends BaseEntityBlock {
         ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
         int s = state;
         // 섬세한 손길 등 #prevents_decorated_pot_shattering 인챈트가 있으면 금 가지 않고 통째로 나온다
-        if (B.holdsTag(tool, "minecraft:breaks_decorated_pots") && !ItemTools.hasEnchantmentTag(tool, "minecraft:prevents_decorated_pot_shattering")) {
+        if (B.holdsTag(tool, "minecraft:breaks_decorated_pots") && !ItemTools.hasEnchantment(tool, "minecraft:silk_touch")) {
             s = CRACKED.with(state, true);
             level.setBlock(pos, s, 4);
         }

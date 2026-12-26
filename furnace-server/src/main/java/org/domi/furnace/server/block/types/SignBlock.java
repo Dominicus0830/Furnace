@@ -165,9 +165,9 @@ public abstract class SignBlock extends BaseEntityBlock {
         player.openTextEdit(sign.pos(), sign.blockState(), front);
     }
 
-    /** 갓 놓은 표지판 아이템(SignItem.updateCustomBlockEntityTag): block_entity_data 가 없으면 앞면 편집을 연다. */
-    public static void afterPlaced(BlockLevel level, Pos pos, BlockActor player, ItemStack stack) {
-        if (player == null || stack.patch().entries().get("minecraft:block_entity_data") != null) return;
+    /** 갓 놓은 표지판 아이템(SignItem.updateCustomBlockEntityTag): 태그로 읽은 글이 없으면 앞면 편집을 연다. */
+    public static void afterPlaced(BlockLevel level, Pos pos, BlockActor player) {
+        if (player == null) return;
         if (level.getBlockEntity(pos) instanceof SignBlockEntity sign && B.behavior(level.getBlockState(pos)) instanceof SignBlock) {
             openTextEdit(level, player, sign, true, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.PLACE);
         }

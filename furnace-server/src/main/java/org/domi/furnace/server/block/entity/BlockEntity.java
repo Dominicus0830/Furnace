@@ -149,6 +149,17 @@ public abstract class BlockEntity {
         return tag;
     }
 
+    /** saveToItem: 저장 꼴을 아이템의 BlockEntityTag 로 싣는다. */
+    public org.domi.furnace.server.entity.ItemStack saveToItem(org.domi.furnace.server.entity.ItemStack stack) {
+        return org.domi.furnace.server.item.ItemTools.withBlockEntityTag(stack, type, saveWithoutMetadata());
+    }
+
+    /** 블록 setPlacedBy 의 블록 엔티티 몫: 놓은 아이템의 이름(머리는 소유자)을 받는다. */
+    public void placedFrom(org.domi.furnace.server.entity.ItemStack stack) {
+        String name = org.domi.furnace.server.item.ItemTools.customName(stack);
+        if (name != null) setPlacedName(name);
+    }
+
     /** 이름 붙은 아이템으로 놓았을 때 그 이름(JSON)을 받는다. 바닐라 1.20.1 에서 블록의 setPlacedBy 가 setCustomName 을 부르는 종류만 재정의한다. */
     public void setPlacedName(String json) { }
 

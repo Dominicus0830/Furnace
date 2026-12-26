@@ -4,20 +4,17 @@ package org.domi.furnace.server.entity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBreaking;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemStackCodecs;
 import org.domi.furnace.server.item.ItemTools;
 
 public final class RangedWeapons {
     private RangedWeapons() {}
 
     public static final int BOW_USE_TICKS = 72000;
-    private static final String CHARGED = "minecraft:charged_projectiles", INTANGIBLE = "minecraft:intangible_projectile";
 
     public static boolean isBow(ItemStack s) { return ItemTools.itemName(s).equals("minecraft:bow"); }
 
@@ -97,10 +94,10 @@ public final class RangedWeapons {
 
     // ------------------------------------------------------------------ ProjectileWeaponItem.draw / useAmmo
 
-    /** draw(weapon, ammo, shooter): 개수만큼 — 첫 발은 진짜 탄약에서, 나머지는 사본(줍기 불가 표시). 진짜 탄약은 그 칸에서 줄인다. */
+    /** draw(weapon, ammo, shooter): 개수만큼 — 첫 발은 진짜 탄약에서, 나머지는 사본. 진짜 탄약은 그 칸에서 줄인다. */
     static List<ItemStack> draw(Player p, BlockActor actor, ItemStack weapon, Ammo ammo) { return draw(p, actor, weapon, ammo, true); }
 
-    /** consume 이 거짓이면(플러그인) 탄약을 줄이지 않고 줍지 못하는 사본으로. */
+    /** consume 이 거짓이면(플러그인) 탄약을 줄이지 않고 사본으로. */
     private static List<ItemStack> draw(Player p, BlockActor actor, ItemStack weapon, Ammo ammo, boolean consume) {
         if (ammo.stack().isEmpty()) return List.of();
         int n = projectileCount(weapon);
@@ -117,7 +114,7 @@ public final class RangedWeapons {
         ItemStack a = ammo.stack();
         int use = !isCopy && !p.hasInfiniteMaterials() ? ammoUse(weapon, a) : 0;
         if (use > a.count()) return ItemStack.EMPTY;
-        if (use == 0) return ItemTools.with(a.withCount(1), INTANGIBLE, Map.of());
+        if (use == 0) return a.withCount(1);
         setSlot(p, actor, ammo.windowSlot(), a.withCount(a.count() - use));
         return a.withCount(use);
     }
@@ -145,9 +142,8 @@ public final class RangedWeapons {
             return "CONSUME";
         }
         if (!isCrossbow(weapon)) return null;
-        List<?> charged = chargedRaw(weapon);
-        if (!charged.isEmpty()) {   // CrossbowItem#use: 장전돼 있으면 쏘고 consume(플러그인이 모두 취소해도 consume)
-            performShooting(level, actor, p, hand, containsFirework(charged) ? 1.6F : 3.15F, 1.0F);
+        if (isCharged(weapon)) {   // CrossbowItem#use: 장전돼 있으면 쏘고 consume(플러그인이 모두 취소해도 consume)
+            performShooting(level, actor, p, hand, containsFirework(weapon) ? 1.6F : 3.15F, 1.0F);
             return "CONSUME";
         }
         if (projectile(p, actor, weapon).stack().isEmpty()) return "FAIL";
@@ -254,21 +250,10 @@ public final class RangedWeapons {
         return new String[] {"item.crossbow.loading_start", "item.crossbow.loading_middle", "item.crossbow.loading_end"};
     }
 
-    static List<?> chargedRaw(ItemStack crossbow) {
-        return ItemTools.component(crossbow, CHARGED) instanceof List<?> l ? l : List.of();
-    }
+    public static boolean isCharged(ItemStack crossbow) { return Crossbow.isCharged(crossbow); }
 
-    public static boolean isCharged(ItemStack crossbow) { return !chargedRaw(crossbow).isEmpty(); }
-
-    @SuppressWarnings("unchecked")
-    static List<ItemStack> chargedProjectiles(ItemStack crossbow) {
-        List<ItemStack> out = new ArrayList<>();
-        for (Object o : chargedRaw(crossbow)) if (o instanceof Map<?, ?> m) out.add(ItemStackCodecs.fromCanonical((Map<String, Object>) m));
-        return out;
-    }
-
-    private static boolean containsFirework(List<?> raw) {
-        for (Object o : raw) if (o instanceof Map<?, ?> m && "minecraft:firework_rocket".equals(m.get("id"))) return true;
+    private static boolean containsFirework(ItemStack crossbow) {
+        for (ItemStack s : Crossbow.chargedProjectiles(crossbow)) if (isFirework(s)) return true;
         return false;
     }
 
@@ -289,24 +274,28 @@ public final class RangedWeapons {
         }
     }
 
-    /** CrossbowItem.tryLoadProjectiles: draw 한 것을 charged_projectiles 로. */
+    /** CrossbowItem.tryLoadProjectiles: draw 한 것을 ChargedProjectiles 에 담고 장전 표시를 켠다. */
     private static boolean tryLoad(BlockActor actor, Player p, int hand, boolean consume) {
         ItemStack weapon = actor.itemInHand(hand);
         List<ItemStack> list = draw(p, actor, weapon, projectile(p, actor, weapon), consume);
         if (list.isEmpty()) return false;
-        List<Object> raw = new ArrayList<>(list.size());
-        for (ItemStack s : list) raw.add(ItemStackCodecs.toCanonical(s));
-        actor.setItemInHand(hand, ItemTools.with(actor.itemInHand(hand), CHARGED, raw));
+        actor.setItemInHand(hand, actor.itemInHand(hand).edit(t -> {
+            Crossbow.addChargedProjectiles(t, list);
+            t.putBoolean("Charged", true);
+        }));
         return true;
     }
 
     /** CrossbowItem.performShooting: 장전을 비우고, 장전돼 있던 것을 쏜 뒤 사용 통계. */
     static void performShooting(ChunkLevel level, BlockActor actor, Player p, int hand, float speed, float inaccuracy) {
         ItemStack weapon = actor.itemInHand(hand);
-        List<ItemStack> list = chargedProjectiles(weapon);
-        if (list.isEmpty()) return;
+        List<ItemStack> list = Crossbow.chargedProjectiles(weapon);
+        if (list.isEmpty()) {
+            actor.setItemInHand(hand, Crossbow.setCharged(weapon, false));
+            return;
+        }
         ItemStack loaded = weapon;
-        weapon = ItemTools.with(weapon, CHARGED, List.of());
+        weapon = Crossbow.setCharged(Crossbow.clearChargedProjectiles(weapon), false);
         actor.setItemInHand(hand, weapon);
         if (shoot(level, actor, p, hand, weapon, list, speed, inaccuracy, true) == 0) {   // 플러그인이 발사를 모두 취소: 장전된 채로
             actor.setItemInHand(hand, loaded);
@@ -341,7 +330,9 @@ public final class RangedWeapons {
             if (ammo.isEmpty()) continue;
             float angle = offset + sign * ((i + 1) / 2) * step;
             sign = -sign;
-            Projectile proj = createProjectile(level, p, weapon, ammo, crit, crossbow);
+            // 줍기: 창조 모드거나, 쇠뇌는 옆으로 나간 발, 활은 무한으로 쏜 일반 화살이면 창조 모드만 줍는다
+            boolean creativeOnly = p.hasInfiniteMaterials() || (crossbow ? angle != 0.0F : ammoUse(weapon, ammo) == 0);
+            Projectile proj = createProjectile(level, p, weapon, ammo, crit, crossbow, creativeOnly);
             if (crossbow) crossbowShootProjectile(level, p, proj, i, speed, inaccuracy, angle);
             else proj.shootFromRotation(p.pitch(), p.yaw() + angle, 0.0F, speed, inaccuracy, p.knownMovement(), p.onGround());
             // Paper ProjectileWeaponItem.shoot: 발사체를 쏜 뒤 EntityShootBowEvent(활·쇠뇌), 취소면 발사체를 버리고 끝낸다(탄약은 이미 소비된 채)
@@ -355,7 +346,7 @@ public final class RangedWeapons {
     }
 
     /** createProjectile: 쇠뇌의 폭죽은 로켓(눈 − 0.15, 비스듬히), 나머지는 ArrowItem.createArrow(+ 치명타, 쇠뇌면 맞는 소리 바꿈). */
-    private static Projectile createProjectile(ChunkLevel level, Player p, ItemStack weapon, ItemStack ammo, boolean crit, boolean crossbow) {
+    private static Projectile createProjectile(ChunkLevel level, Player p, ItemStack weapon, ItemStack ammo, boolean crit, boolean crossbow, boolean creativeOnly) {
         if (crossbow && isFirework(ammo)) {
             var rocket = new FireworkRocketEntity(level, level.nextEntityId(), p.x(), p.eyeY() - 0.15F, p.z(), ammo);
             rocket.setOwner(p);
@@ -366,6 +357,7 @@ public final class RangedWeapons {
         AbstractArrow arrow = createArrow(level, p, ammo, weapon);
         if (crit) arrow.setCritArrow(true);
         if (crossbow) arrow.setSoundEvent("item.crossbow.hit");
+        if (creativeOnly) arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         return arrow;
     }
 

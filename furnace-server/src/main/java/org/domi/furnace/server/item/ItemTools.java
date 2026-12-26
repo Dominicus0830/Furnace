@@ -114,8 +114,18 @@ public final class ItemTools {
     /** 바닐라 BlockItem.getBlockEntityData: BlockEntityTag(없으면 null). */
     public static NbtCompound blockEntityTag(ItemStack s) { return s == null || s.isEmpty() ? null : s.tag().element("BlockEntityTag"); }
 
+    /** BlockItem.setBlockEntityData: 비었으면 BlockEntityTag 를 지우고, 아니면 id 를 넣어 싣는다. */
+    public static ItemStack withBlockEntityTag(ItemStack s, String blockEntityType, NbtCompound data) {
+        if (data.tags().isEmpty()) return s.withoutTagKey("BlockEntityTag");
+        data.putString("id", blockEntityType);
+        return s.edit(t -> t.putCompound("BlockEntityTag", data));
+    }
+
     /** getBaseRepairCost. */
     public static int repairCost(ItemStack s) { return s.tag().contains("RepairCost", 3) ? s.tag().getInt("RepairCost") : 0; }
+
+    /** setRepairCost. */
+    public static ItemStack withRepairCost(ItemStack s, int cost) { return s.edit(t -> t.putInt("RepairCost", cost)); }
 
     // ------------------------------------------------------------------ 속성 수정자
 

@@ -61,43 +61,29 @@ public sealed interface Recipe {
     /** 바닐라 Recipe.isSpecial — 레시피 북에 오르지 않는 특수 제작. */
     default boolean isSpecial() { return false; }
 
-    /** 결과 아이템(바닐라 ItemStack.STRICT_CODEC — 수량 1..99, 컴포넌트 패치). */
-    record Result(ResourceId item, int count, org.domi.furnace.server.item.ComponentPatch patch) {
+    /** 결과 아이템(바닐라 ItemStack.STRICT_CODEC — 태그는 플러그인 조합법만 싣는다). */
+    record Result(ResourceId item, int count, org.domi.furnace.server.item.ItemTag tag) {
         static Result parse(JsonObject o, RecipeContext ctx) {
             ResourceId id = ResourceId.parse(o.get("id").getAsString());
             if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
             int count = o.has("count") ? o.get("count").getAsInt() : 1;
             if (count < 1 || count > 99) throw new IllegalArgumentException("Value must be within range [1;99]: " + count);
-            var patch = org.domi.furnace.server.item.ComponentPatch.EMPTY;
-            if (o.has("components")) {
-                try {
-                    patch = org.domi.furnace.server.item.ComponentPatch.fromCodec(
-                            org.domi.furnace.server.loot.Components.fromJson(o.get("components"))).normalizedFor(id.toString());
-                } catch (org.domi.furnace.server.item.CodecException e) {
-                    throw new IllegalArgumentException(e.getMessage());
-                }
-            }
-            return new Result(id, count, patch);
+            return new Result(id, count, org.domi.furnace.server.item.ItemTag.NONE);
         }
 
         void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeVarInt(buf, count);
-            Types.writeVarInt(buf, ctx.itemId(item));
-            patch.write(buf);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack(ctx));
         }
 
         /** 결과 스택(새로 만든 것). */
         public org.domi.furnace.server.entity.ItemStack stack(RecipeContext ctx) {
-            return new org.domi.furnace.server.entity.ItemStack(ctx.itemId(item), count, patch);
+            return new org.domi.furnace.server.entity.ItemStack(ctx.itemId(item), count, tag);
         }
     }
 
-    /** ItemStack.STREAM_CODEC(컴포넌트 없음): 수량, 아이템 id, 추가/제거 컴포넌트 수(0, 0). */
+    /** FriendlyByteBuf.writeItem: 그 아이템의 기본 스택. */
     static void writeStack(ByteBuf buf, int itemId, int count) {
-        Types.writeVarInt(buf, count);
-        Types.writeVarInt(buf, itemId);
-        Types.writeVarInt(buf, 0);
-        Types.writeVarInt(buf, 0);
+        org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, new org.domi.furnace.server.entity.ItemStack(itemId, count));
     }
 
     /** Ingredient.CONTENTS_STREAM_CODEC — 펼친 아이템 스택 목록(각 수량 1). */
@@ -374,14 +360,11 @@ public sealed interface Recipe {
 
         public ResourceId sortItem() { return result.item(); }
 
-        /** 바닐라 SmithingTransformRecipe.assemble: 밑감의 컴포넌트를 옮긴 뒤 결과의 패치를 덮어 씌운다. */
+        /** 바닐라 SmithingTransformRecipe.assemble: 결과의 태그를 밑감의 태그로 바꾼다(밑감에 태그가 있을 때). */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
                 org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims) {
             var r = result.stack(ctx);
-            java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(b.patch().entries());
-            merged.putAll(r.patch().entries());
-            return new org.domi.furnace.server.entity.ItemStack(r.itemId(), r.count(),
-                    org.domi.furnace.server.item.ComponentPatch.ofNormalized(merged).normalizedFor(result.item().toString()));
+            return b.tag().present() ? new org.domi.furnace.server.entity.ItemStack(r.itemId(), r.count(), b.tag()) : r;
         }
 
         public void encode(ByteBuf buf, RecipeContext ctx) {
@@ -405,17 +388,15 @@ public sealed interface Recipe {
             ResourceId material = trims.materialByIngredient().get(ResourceId.parse(org.domi.furnace.server.item.ItemTools.itemName(a)));
             ResourceId pattern = trims.patternByTemplate().get(ResourceId.parse(org.domi.furnace.server.item.ItemTools.itemName(t)));
             if (material == null || pattern == null) return E;
-            Object existing = org.domi.furnace.server.item.ItemTools.component(b, "minecraft:trim");
-            boolean show = true;
-            if (existing instanceof java.util.Map<?, ?> m) {
-                if (material.toString().equals(String.valueOf(m.get("material"))) && pattern.toString().equals(String.valueOf(m.get("pattern")))) return E;
-                if (m.get("show_in_tooltip") instanceof Boolean bo) show = bo;
-            }
-            java.util.LinkedHashMap<String, Object> trim = new java.util.LinkedHashMap<>();
-            trim.put("material", material.toString());
-            trim.put("pattern", pattern.toString());
-            if (!show) trim.put("show_in_tooltip", false);
-            return org.domi.furnace.server.item.ItemTools.with(b.withCount(1), "minecraft:trim", trim);
+            if (!org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:trimmable_armor", b.itemId())) return E;
+            var had = b.tag().element("Trim");
+            if (had != null && material.toString().equals(had.getString("material")) && pattern.toString().equals(had.getString("pattern"))) return E;
+            return b.withCount(1).edit(tag -> {
+                var trim = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                trim.putString("material", material.toString());
+                trim.putString("pattern", pattern.toString());
+                tag.putCompound("Trim", trim);
+            });
         }
 
         public void encode(ByteBuf buf, RecipeContext ctx) {
