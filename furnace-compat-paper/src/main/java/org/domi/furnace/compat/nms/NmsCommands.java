@@ -17,6 +17,9 @@ public final class NmsCommands {
 
     private static volatile Holder holder;
 
+    /** 필드 {@code MinecraftServer.vanillaCommandDispatcher}: Furnace 는 명령 트리가 하나라 같은 관리자다. */
+    public static Commands vanilla(net.minecraft.server.MinecraftServer server) { return commands(); }
+
     /** 지금 서버의 명령 관리자. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Commands commands() {

@@ -101,7 +101,7 @@ class NmsBlockPlaceTest {
     String serverBeSave(BlockPos p) {
         return on(p, () -> {
             var be = level.getBlockEntity(p);
-            return be == null ? "" : be.saveWithId(level.registryAccess()).toString();
+            return be == null ? "" : be.saveWithId().toString();
         });
     }
 

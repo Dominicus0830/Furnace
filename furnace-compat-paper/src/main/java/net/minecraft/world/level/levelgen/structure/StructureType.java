@@ -7,7 +7,7 @@ package net.minecraft.world.level.levelgen.structure;
 public interface StructureType<S extends Structure> {
 
     /** 바닐라: 이 종류의 구조물 설정 코덱. */
-    com.mojang.serialization.MapCodec<S> codec();
+    com.mojang.serialization.Codec<S> codec();
 
     /** Furnace: 종류 키(minecraft:jigsaw). 레지스트리에 없는(플러그인이 만들고 등록하지 않은) 종류는 null. */
     default String furnaceKey() {

@@ -919,7 +919,7 @@ public final class ShimControlProbe {
                     FieldRedirects.set$BaseSpawner$requiredPlayerRange(dsp, 9);
                     FieldRedirects.set$BaseSpawner$spawnCount(dsp, 6);
                     check(out, "spawner be detached read back", 9, FieldRedirects.get$BaseSpawner$requiredPlayerRange(dsp));
-                    check(out, "spawner be detached saved", 6, (int) det.saveWithoutMetadata(null).getShort("SpawnCount"));
+                    check(out, "spawner be detached saved", 6, (int) det.saveWithoutMetadata().getShort("SpawnCount"));
                     level.setBlock(bpos, bstate, 3);
                     var live = (net.minecraft.world.level.block.entity.SpawnerBlockEntity) level.getBlockEntity(bpos);
                     var lsp = live.getSpawner();
@@ -1035,7 +1035,7 @@ public final class ShimControlProbe {
                     dcb.setName(net.minecraft.network.chat.Component.literal("Det"));
                     check(out, "command block be detached read back", "say detached", dcb.getCommand());
                     check(out, "command block be detached name", "Det", dcb.getName().getString());
-                    check(out, "command block be detached saved", "say detached", det.saveWithoutMetadata(null).getString("Command"));
+                    check(out, "command block be detached saved", "say detached", det.saveWithoutMetadata().getString("Command"));
                     level.setBlock(bpos, bstate, 3);
                     var live = (net.minecraft.world.level.block.entity.CommandBlockEntity) level.getBlockEntity(bpos);
                     var lcb = commandBlockOf(live);
@@ -1047,7 +1047,7 @@ public final class ShimControlProbe {
                     check(out, "command block be live read back", "say live", lcb.getCommand());
                     check(out, "command block be live count", 3, lcb.getSuccessCount());
                     check(out, "command block be live output", "hello", lcb.getLastOutput().getString());
-                    var savedBe = live.saveWithoutMetadata(null);
+                    var savedBe = live.saveWithoutMetadata();
                     check(out, "command block be server command", "say live", savedBe.getString("Command"));
                     check(out, "command block be server count", 3, savedBe.getInt("SuccessCount"));
                     var awardStats = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<net.minecraft.stats.Stat<?>>();
@@ -1066,14 +1066,14 @@ public final class ShimControlProbe {
                     check(out, "command block be live perform", true, lcb.performCommand(level));
                     lcb.setCommand("say live");
                     lcb.setTrackOutput(false);
-                    check(out, "command block be server track", false, live.saveWithoutMetadata(null).getBoolean("TrackOutput"));
+                    check(out, "command block be server track", false, live.saveWithoutMetadata().getBoolean("TrackOutput"));
                     var viaSave = lcb.save(new net.minecraft.nbt.CompoundTag());
                     check(out, "command block be view save command", "say live", viaSave.getString("Command"));
                     var toLoad = new net.minecraft.nbt.CompoundTag();
                     toLoad.putString("Command", "say loaded");
                     toLoad.putInt("SuccessCount", 9);
                     lcb.load(toLoad);
-                    check(out, "command block be load reached server", "say loaded", live.saveWithoutMetadata(null).getString("Command"));
+                    check(out, "command block be load reached server", "say loaded", live.saveWithoutMetadata().getString("Command"));
                     check(out, "command block be load count", 9, lcb.getSuccessCount());
                 }
                 // 명령 블록 수레의 getCommandBlock: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 수레의 명령 블록
