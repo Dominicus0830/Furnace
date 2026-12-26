@@ -2535,6 +2535,47 @@ public final class World {
         return CompletableFuture.allOf(loads.toArray(new CompletableFuture[0]));
     }
 
+    /** 올린 청크가 한 region 것이 되기를 기다리는 틱 수(region 합치기는 틱 사이에만 한다). */
+    private static final int AREA_GATHER_TICKS = 100;
+
+    /**
+     * 명령이 바닐라처럼 안 읽은 청크까지 손대야 할 때: 직사각형(청크 좌표, 양 끝 포함)을 올려 두고, 모두 한 region 것이 되면 그 region 스레드에서
+     * task 를 돌린 뒤 놓는다. 끝내 모이지 않으면 LiveGrid.GridException 으로 실패한다.
+     */
+    public <T> CompletableFuture<T> withLoadedArea(int minCx, int minCz, int maxCx, int maxCz, java.util.function.Function<Region, T> task) {
+        CompletableFuture<T> out = new CompletableFuture<>();
+        addPluginTicket(minCx, minCz, maxCx, maxCz, false).whenComplete((v, t) -> {
+            if (t != null) out.completeExceptionally(t);
+            else gatherArea(minCx, minCz, maxCx, maxCz, task, out, 0);
+        });
+        return out.whenComplete((v, t) -> removePluginTicket(minCx, minCz, maxCx, maxCz, false));
+    }
+
+    private <T> void gatherArea(int minCx, int minCz, int maxCx, int maxCz, java.util.function.Function<Region, T> task, CompletableFuture<T> out,
+                                int attempt) {
+        ChunkPos center = new ChunkPos((minCx + maxCx) >> 1, (minCz + maxCz) >> 1);
+        try {
+            runAtChunk(center, r -> {
+                try {
+                    for (int cz = minCz; cz <= maxCz; cz++) {
+                        for (int cx = minCx; cx <= maxCx; cx++) {
+                            if (regionizer.owns(r, cx, cz) && loadedChunk(cx, cz) != null) continue;
+                            if (attempt >= AREA_GATHER_TICKS) throw new LiveGrid.GridException(false);
+                            r.schedule(Regionizer.chunkKey(center.x(), center.z()),
+                                    r2 -> gatherArea(minCx, minCz, maxCx, maxCz, task, out, attempt + 1), 1);
+                            return;
+                        }
+                    }
+                    out.complete(task.apply(r));
+                } catch (Throwable e) {
+                    out.completeExceptionally(e);
+                }
+            });
+        } catch (RuntimeException e) {   // 월드가 그새 내려갔다 등
+            out.completeExceptionally(e);
+        }
+    }
+
     /** {@link #addPluginTicket} 로 건 티켓을 한 번 놓는다(같은 인자로). 청크는 퇴출 유예가 지나면 보통 규칙대로 내려간다. */
     public void removePluginTicket(int cx, int cz, int radius, boolean ticking) {
         removePluginTicket(cx - radius, cz - radius, cx + radius, cz + radius, ticking);

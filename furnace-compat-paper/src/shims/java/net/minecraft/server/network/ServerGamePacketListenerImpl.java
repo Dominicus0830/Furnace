@@ -350,15 +350,18 @@ class ServerGamePacketListenerImpl {
     public void handleContainerClick(net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions0(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleCustomPayload(net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEditBook(net.minecraft.network.protocol.game.ServerboundEditBookPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEntityTagQuery(net.minecraft.network.protocol.game.ServerboundEntityTagQuery packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleJigsawGenerate(net.minecraft.network.protocol.game.ServerboundJigsawGeneratePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleKeepAlive(net.minecraft.network.protocol.game.ServerboundKeepAlivePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleLockDifficulty(net.minecraft.network.protocol.game.ServerboundLockDifficultyPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleMovePlayer(net.minecraft.network.protocol.game.ServerboundMovePlayerPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleMoveVehicle(net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePaddleBoat(net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePickItem(net.minecraft.network.protocol.game.ServerboundPickItemPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handlePong(net.minecraft.network.protocol.game.ServerboundPongPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePlaceRecipe(net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePlayerAbilities(net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePlayerAction(net.minecraft.network.protocol.game.ServerboundPlayerActionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }

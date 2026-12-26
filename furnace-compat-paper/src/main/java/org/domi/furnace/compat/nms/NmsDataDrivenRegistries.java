@@ -22,7 +22,7 @@ public final class NmsDataDrivenRegistries {
 
     private NmsDataDrivenRegistries() {}
 
-    /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC 으로 정의를 읽는다). */
+    /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC, 없으면 CODEC 으로 정의를 읽는다). */
     static final Map<String, String> VALUE_CLASSES = Map.ofEntries(
             Map.entry("minecraft:chat_type", "net.minecraft.network.chat.ChatType"),
             Map.entry("minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial"),
@@ -41,8 +41,6 @@ public final class NmsDataDrivenRegistries {
     private static final String WORLDGEN = "minecraft:worldgen/";
     /** 같은 레지스트리의 다른 항목을 이름으로 가리키는 것 — 이름부터 모두 넣고 값을 채운다. */
     private static final java.util.Set<String> SELF_REFERENCING = java.util.Set.of("minecraft:worldgen/template_pool", "minecraft:worldgen/density_function");
-    /** 손잡이를 거치지 않는 코덱의 이름이 DIRECT_CODEC 이 아니라 CODEC 인 하나(1.20.1). */
-    private static final String CHAT_TYPE_CLASS = "net.minecraft.network.chat.ChatType";
     private static final String NOISE_SETTINGS = "minecraft:worldgen/noise_settings";
 
     private record Synced(Furnace server, List<String> ids, Registry<Object> registry) {
@@ -143,11 +141,13 @@ public final class NmsDataDrivenRegistries {
         private static com.mojang.serialization.Codec<Object> codec(String valueClass) {
             try {
                 Class<?> c = Class.forName(valueClass, true, NmsDataDrivenRegistries.class.getClassLoader());
-                return (com.mojang.serialization.Codec<Object>) c.getField(valueClass.equals(CHAT_TYPE_CLASS) ? "CODEC" : "DIRECT_CODEC").get(null);
+                // 채팅 종류는 이름으로 가리키는 코덱이 따로 없어 CODEC 이 곧 정의다
+                String field = java.util.Arrays.stream(c.getFields()).anyMatch(f -> f.getName().equals("DIRECT_CODEC")) ? "DIRECT_CODEC" : "CODEC";
+                return (com.mojang.serialization.Codec<Object>) c.getField(field).get(null);
             } catch (ClassNotFoundException | NoSuchFieldException e) {
                 return null;
             } catch (IllegalAccessException e) {
-                throw new IllegalStateException(valueClass + ".DIRECT_CODEC", e);
+                throw new IllegalStateException(valueClass + ": definition codec", e);
             }
         }
     }

@@ -306,24 +306,12 @@ class A15ValueTypesParityTest {
         cfg.set("bv", new BlockVector(1, 2, 3));
         cfg.set("box", new BoundingBox(0, 1, 2, 3, 4, 5));
         String yaml = cfg.saveToString();
-        assertTrue(yaml.matches("(?s).*'?=='?: BlockVector\n.*"), () -> "별칭 BlockVector. 실제:\n" + yaml);
-        assertTrue(yaml.matches("(?s).*'?=='?: BoundingBox\n.*"), () -> "별칭 BoundingBox. 실제:\n" + yaml);
-        assertTrue(yaml.matches("(?s).*'?=='?: SpawnRule\n.*"), () -> "별칭 SpawnRule. 실제:\n" + yaml);
+        assertTrue(yaml.matches("(?s).*==: BlockVector\n.*"), () -> "별칭 BlockVector. 실제:\n" + yaml);
+        assertTrue(yaml.matches("(?s).*==: BoundingBox\n.*"), () -> "별칭 BoundingBox. 실제:\n" + yaml);
         YamlConfiguration back = new YamlConfiguration();
         back.loadFromString(yaml);
         assertEquals(new BlockVector(1, 2, 3), back.get("bv"));
         assertInstanceOf(BlockVector.class, back.getVector("bv"));
         assertEquals(new BoundingBox(0, 1, 2, 3, 4, 5), back.get("box"));
-        // Paper 가 쓴 꼴(SpawnRule 은 block-light·sky-light 맵)도 읽는다
-        back.loadFromString("""
-                r:
-                  ==: SpawnRule
-                  block-light:
-                    min: 0
-                    max: 7
-                  sky-light:
-                    min: 4
-                    max: 15
-                """);
     }
 }

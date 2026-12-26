@@ -95,7 +95,8 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 
     public Llama caravanTail() { return caravanTail; }
 
-    public int variant() { return Math.floorMod((Integer) entityData.get(DATA_VARIANT_ID), 4); }
+    /** Llama.Variant.byId: 목록 밖의 번호는 가까운 끝 값. */
+    public int variant() { return Math.clamp((Integer) entityData.get(DATA_VARIANT_ID), 0, 3); }
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
 
@@ -111,7 +112,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     protected void readAdditionalSaveData(NbtCompound tag) {
         setStrength(tag.getIntOr0("Strength"));
         super.readAdditionalSaveData(tag);
-        setVariant(tag.getIntOr0("Variant"));
+        setVariant(Math.clamp(tag.getIntOr0("Variant"), 0, 3));
         if (tag.tags().get("DecorItem") instanceof NbtCompound c) setArmorItem(ItemStackNbt.read(c));
         updateContainerEquipment();
     }
@@ -209,6 +210,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
             used = true;
         }
         if (isBaby() && age > 0) {
+            for (int i = 0; i < 3; i++) random.nextDouble();   // addParticle(HAPPY_VILLAGER) 인자
             ageUp(age);
             used = true;
         }

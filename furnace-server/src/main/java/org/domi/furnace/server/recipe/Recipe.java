@@ -69,7 +69,7 @@ public sealed interface Recipe {
             if (ctx.itemId(id) == null) throw new IllegalArgumentException("Unknown item '" + id + "'");
             if (id.equals(AIR)) throw new IllegalArgumentException("Empty ingredient not allowed here");
             if (o.has("data")) throw new IllegalArgumentException("Disallowed data tag found");
-            int count = o.has("count") ? o.get("count").getAsInt() : 1;
+            int count = o.has("count") ? number(o, "count").intValue() : 1;
             if (count < 1) throw new IllegalArgumentException("Invalid output count: " + count);
             return new Result(id, count, org.domi.furnace.server.item.ItemTag.NONE);
         }
@@ -85,7 +85,7 @@ public sealed interface Recipe {
         static Result parseStonecutting(JsonObject o, RecipeContext ctx) {
             ResourceId id = ResourceId.parse(string(o, "result"));
             if (!o.has("count")) throw new IllegalArgumentException("Missing count, expected to find a Int");
-            return new Result(ctx.itemId(id) == null ? AIR : id, o.get("count").getAsInt(), org.domi.furnace.server.item.ItemTag.NONE);
+            return new Result(ctx.itemId(id) == null ? AIR : id, number(o, "count").intValue(), org.domi.furnace.server.item.ItemTag.NONE);
         }
 
         private static String string(JsonObject o, String key) {
@@ -127,12 +127,24 @@ public sealed interface Recipe {
     static <E extends Enum<E>> E readCategory(JsonObject o, Class<E> type, E def) {
         // 바닐라 CODEC.byName(name, 기본값): 모르는 이름은 기본값
         if (!o.has("category")) return def;
-        String name = o.get("category").getAsString();
+        String name = text(o.get("category"), "category");
         for (E e : type.getEnumConstants()) if (e.name().toLowerCase(java.util.Locale.ROOT).equals(name)) return e;
         return def;
     }
 
-    static String readGroup(JsonObject o) { return o.has("group") ? o.get("group").getAsString() : ""; }
+    static String readGroup(JsonObject o) { return o.has("group") ? text(o.get("group"), "group") : ""; }
+
+    // 바닐라 1.20.1 GsonHelper: 자료형이 다르면 바꿔 읽지 않고 오류다.
+    private static String text(JsonElement e, String key) {
+        if (e == null || !e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString()) throw new IllegalArgumentException("Expected " + key + " to be a string");
+        return e.getAsString();
+    }
+
+    private static Number number(JsonObject o, String key) {
+        JsonElement e = o.get(key);
+        if (e == null || !e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber()) throw new IllegalArgumentException("Expected " + key + " to be a number");
+        return e.getAsNumber();
+    }
 
     // ------------------------------------------------------------------ 제작대
 
@@ -187,7 +199,7 @@ public sealed interface Recipe {
                 key.put(e.getKey().charAt(0), Ingredient.parse(e.getValue(), ctx, false));
             }
             List<String> pattern = new ArrayList<>();
-            for (JsonElement p : o.getAsJsonArray("pattern")) pattern.add(p.getAsString());
+            for (JsonElement p : o.getAsJsonArray("pattern")) pattern.add(text(p, "pattern"));
             if (pattern.size() > 3) throw new IllegalArgumentException("Invalid pattern: too many rows, 3 is maximum");
             if (pattern.isEmpty()) throw new IllegalArgumentException("Invalid pattern: empty pattern not allowed");
             int w0 = pattern.get(0).length();
@@ -196,6 +208,7 @@ public sealed interface Recipe {
                 if (p.length() != w0) throw new IllegalArgumentException("Invalid pattern: each row must be the same width");
             }
             String[] rows = shrink(pattern);
+            if (rows.length == 0) throw new IllegalArgumentException("Invalid pattern: every row is blank");   // 바닐라는 여기서 첫 행을 읽다 실패한다
             int width = rows.length == 0 ? 0 : rows[0].length(), height = rows.length;
             List<Ingredient> ings = new ArrayList<>(width * height);
             for (int i = 0; i < width * height; i++) ings.add(Ingredient.EMPTY);
@@ -210,7 +223,11 @@ public sealed interface Recipe {
                 }
             }
             if (!unused.isEmpty()) throw new IllegalArgumentException("Key defines symbols that aren't used in pattern: " + unused);
-            boolean notify = !o.has("show_notification") || o.get("show_notification").getAsBoolean();
+            boolean notify = true;
+            if (o.has("show_notification")) {
+                if (!(o.get("show_notification") instanceof com.google.gson.JsonPrimitive b) || !b.isBoolean()) throw new IllegalArgumentException("Expected show_notification to be a Boolean");
+                notify = b.getAsBoolean();
+            }
             return new Shaped(Recipe.readGroup(o), Recipe.readCategory(o, CraftingCategory.class, CraftingCategory.MISC), width, height, List.copyOf(ings),
                 Result.parse(o.getAsJsonObject("result"), ctx), notify);
         }
@@ -341,8 +358,8 @@ public sealed interface Recipe {
         static Cooking parse(String type, JsonObject o, RecipeContext ctx, int defaultTime) {
             return new Cooking(type, Recipe.readGroup(o), Recipe.readCategory(o, CookingCategory.class, CookingCategory.MISC),
                 Ingredient.parse(o.get("ingredient"), ctx, false), Result.parseCooking(o, ctx),
-                o.has("experience") ? o.get("experience").getAsFloat() : 0f,
-                o.has("cookingtime") ? o.get("cookingtime").getAsInt() : defaultTime);
+                o.has("experience") ? number(o, "experience").floatValue() : 0f,
+                o.has("cookingtime") ? number(o, "cookingtime").intValue() : defaultTime);
         }
     }
 

@@ -1323,8 +1323,8 @@ public interface GameEvents {
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 
-    /** playerFish 의 hand: 낚싯대를 든 손(0=주 손, 1=보조 손, -1=없음 — FAILED_ATTEMPT·BITE·LURED). */
-    int FISH_FISHING = 0, FISH_CAUGHT_FISH = 1, FISH_CAUGHT_ENTITY = 2, FISH_IN_GROUND = 3, FISH_FAILED_ATTEMPT = 4, FISH_REEL_IN = 5, FISH_BITE = 6, FISH_LURED = 7;
+    /** playerFish 의 hand: 낚싯대를 든 손(0=주 손, 1=보조 손, -1=없음 — FISHING 말고는 모두). */
+    int FISH_FISHING = 0, FISH_CAUGHT_FISH = 1, FISH_CAUGHT_ENTITY = 2, FISH_IN_GROUND = 3, FISH_FAILED_ATTEMPT = 4, FISH_REEL_IN = 5, FISH_BITE = 6;
 
     /** 낚시 상태 변화(hook 의 region 스레드). 취소면 -1, 아니면 떨어뜨릴 경험치. caughtEntity·caughtPlayer 는 얻은 아이템·걸린 것(없으면 둘 다 null). */
     default int playerFish(Player p, Entity hook, Entity caughtEntity, Player caughtPlayer, int state, int exp, int hand) { return exp; }

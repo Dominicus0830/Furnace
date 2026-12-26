@@ -1,6 +1,5 @@
-// 낚시 상태가 바뀔 때(낚시찌를 던질 때, 물고기가 다가오고 물 때, 거둘 때) 낚시찌의 region 스레드에서 불린다.
+// 낚시 상태가 바뀔 때(낚시찌를 던질 때, 물고기가 물 때, 거둘 때) 낚시찌의 region 스레드에서 불린다.
 //   FISHING: 낚싯대를 던지기 직전이다. 취소하면 낚시찌가 생기지 않는다.
-//   LURED: 물고기가 다가오기 시작할 때다. 취소하면 이번 입질은 건너뛴다.
 //   BITE: 물고기가 물 때다. 취소하면 물지 않는다.
 //   FAILED_ATTEMPT: 물고기가 문 채로 놓쳐 입질이 끝났을 때다.
 //   CAUGHT_FISH: 거둬서 전리품을 얻을 때다. 전리품마다 불리고, caught() 는 아직 월드에 없는 아이템이며, expToDrop 을 바꿀 수 있다. 취소하면 낚시찌가 남고 아무것도 얻지 못한다.
@@ -16,7 +15,7 @@ import org.domi.furnace.api.event.Cancellable;
 
 public final class PlayerFishEvent extends PlayerEvent implements Cancellable {
 
-    public enum State { FISHING, CAUGHT_FISH, CAUGHT_ENTITY, IN_GROUND, FAILED_ATTEMPT, REEL_IN, BITE, LURED }
+    public enum State { FISHING, CAUGHT_FISH, CAUGHT_ENTITY, IN_GROUND, FAILED_ATTEMPT, REEL_IN, BITE }
 
     private final Entity caught;
     private final Entity hook;
@@ -52,7 +51,7 @@ public final class PlayerFishEvent extends PlayerEvent implements Cancellable {
 
     public State state() { return state; }
 
-    /** 낚싯대를 든 손. Paper 처럼 FISHING·CAUGHT_ENTITY·CAUGHT_FISH·IN_GROUND·REEL_IN 에서만 있고 FAILED_ATTEMPT·BITE·LURED 에서는 null 이다. */
+    /** 낚싯대를 든 손. Paper 1.20.1 처럼 FISHING 에서만 있고 나머지에서는 null 이다. */
     public org.domi.furnace.api.entity.Hand hand() { return hand; }
 
     /** CAUGHT_FISH 에서 떨어뜨릴 경험치(0 이면 구슬이 없다). */

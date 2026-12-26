@@ -109,25 +109,26 @@ class CraftAdapterReviewTest {
         }
     }
 
-    /** 바닐라 getDamageValue = clamp(damage, 0, getMaxDamage()) — 내구도 없는 돌은 0, 도구는 최대 내구도에서 잘린다. */
+    /** 바닐라 1.20.1 getDamageValue 는 Damage 태그 그대로다 — 내구도 없는 돌도, 최대 내구도를 넘어도 자르지 않는다. */
     @Test
-    void damageValueIsClampedLikeVanilla() {
-        assertEquals(0, nms("minecraft:stone", 1, "{Damage:5}").getDamageValue());
+    void damageValueIsTheRawTag() {
+        assertEquals(5, nms("minecraft:stone", 1, "{Damage:5}").getDamageValue());
         var sword = nms("minecraft:diamond_sword", 1, "{Damage:99999}");
         assertEquals(1561, sword.getMaxDamage());
-        assertEquals(1561, sword.getDamageValue());
+        assertEquals(99999, sword.getDamageValue());
         assertEquals(7, nms("minecraft:diamond_sword", 1, "{Damage:7}").getDamageValue());
         assertEquals(0, net.minecraft.world.item.ItemStack.EMPTY.getMaxDamage());
     }
 
-    /** 바닐라 getMaxStackSize = getOrDefault(max_stack_size, 1): EMPTY 는 1, 개수 0 이어도 종류 기본값. */
+    /** 바닐라 1.20.1 getMaxStackSize = getItem().getMaxStackSize(): 비었으면(EMPTY·개수 0) getItem 이 공기라 64. */
     @Test
     void maxStackSizeFollowsVanillaDefaults() {
-        assertEquals(1, net.minecraft.world.item.ItemStack.EMPTY.getMaxStackSize());
+        assertEquals(64, net.minecraft.world.item.ItemStack.EMPTY.getMaxStackSize());
         var pearls = nms("minecraft:ender_pearl", 2, "");
+        assertEquals(16, pearls.getMaxStackSize());
         pearls.shrink(2);
         assertTrue(pearls.isEmpty());
-        assertEquals(16, pearls.getMaxStackSize());
+        assertEquals(64, pearls.getMaxStackSize());
         assertEquals(64, nms("minecraft:stone", 3, "").getMaxStackSize());
     }
 

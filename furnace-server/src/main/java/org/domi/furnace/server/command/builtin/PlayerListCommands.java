@@ -299,7 +299,7 @@ public final class PlayerListCommands {
         } else {
             source.sendSuccess(() -> Text.translatable("commands.banlist.list", bans.size()), false);
             for (BanListEntry<?> e : bans) {
-                Text who = e.getDisplayName() != null ? Text.text(e.getDisplayName()) : Text.translatable("commands.banlist.entry.unknown");
+                Text who = Text.text(e.getDisplayName());
                 source.sendSuccess(() -> Text.translatable("commands.banlist.entry", who, e.getSource(), e.getReason()), false);
             }
         }

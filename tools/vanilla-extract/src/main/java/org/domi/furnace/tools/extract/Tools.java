@@ -45,6 +45,7 @@ public final class Tools {
         java("craft-remainders", "ExportCraftRemainders", "제작 후 남는 아이템", Output.of(S + "items/craft_remainders_{mc}.txt"));
         java("item-stack-oracle", "ExportItemStackOracle", "아이템 스택(번호·개수·NBT) 저장·패킷·판정·글 정답", Output.gz(T + "item-nbt/oracle_{mc}.txt.gz"));
         java("enchantment-oracle", "ExportEnchantmentOracle", "인챈트·모루 수리 재료·양조 정답", Output.of(T + "enchantment/oracle_{mc}.txt"));
+        java("criteria-oracle", "ExportCriteriaOracle", "발전 과제 조건 읽기·견주기 정답", Output.of(T + "advancement/criteria_oracle_{mc}.txt"));
         java("stew-effects", "ExportStewEffects", "수상한 스튜 효과", Output.of(S + "items/stew_effects_{mc}.txt"));
         java("entity-type-props", "ExportEntityTypeProps", "엔티티 종류 고정 값(크기·추적·면역 블록·붙는 점)", Output.of(S + "entities/type_props_{mc}.txt"));
         java("entity-default-attributes", "ExportEntityDefaultAttributes", "엔티티 종류 기본 속성(DefaultAttributes)", Output.of(S + "entities/default_attributes_{mc}.txt"));

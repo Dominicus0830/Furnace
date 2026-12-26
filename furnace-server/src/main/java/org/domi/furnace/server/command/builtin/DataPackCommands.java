@@ -36,7 +36,6 @@ public final class DataPackCommands {
     private static final DynamicCommandExceptionType ERROR_UNKNOWN_PACK = new DynamicCommandExceptionType(p -> Text.translatable("commands.datapack.unknown", p));
     private static final DynamicCommandExceptionType ERROR_PACK_ALREADY_ENABLED = new DynamicCommandExceptionType(p -> Text.translatable("commands.datapack.enable.failed", p));
     private static final DynamicCommandExceptionType ERROR_PACK_ALREADY_DISABLED = new DynamicCommandExceptionType(p -> Text.translatable("commands.datapack.disable.failed", p));
-    private static final DynamicCommandExceptionType ERROR_CANNOT_DISABLE_FEATURE = new DynamicCommandExceptionType(p -> Text.translatable("commands.datapack.disable.failed.feature", p));
     private static final Dynamic2CommandExceptionType ERROR_PACK_FEATURES_NOT_ENABLED =
         new Dynamic2CommandExceptionType((p, f) -> Text.translatable("commands.datapack.enable.failed.no_flags", p, f));
 
@@ -180,7 +179,6 @@ public final class DataPackCommands {
         if (!enabling && !selected) throw ERROR_PACK_ALREADY_DISABLED.create(name);
         Set<String> world = m.worldFeatures();
         Set<String> req = pack.requestedFeatures();
-        if (!enabling && !req.isEmpty() && pack.source() == Pack.Source.FEATURE) throw ERROR_CANNOT_DISABLE_FEATURE.create(name);
         if (!FeatureFlags.isSubset(req, world)) throw ERROR_PACK_FEATURES_NOT_ENABLED.create(name, FeatureFlags.printMissing(world, req));
         return pack;
     }

@@ -1,5 +1,4 @@
 // 바닐라 Criterion — 트리거 id + 조건. 조건 중 "player" 는 모든 트리거 공통(전리품 조건 목록 또는 엔티티 조건).
-// 아직 서버에 그 사건이 없는 트리거(몹 처치·차원 이동 등)도 읽기는 하되 일치시키지 않는다.
 package org.domi.furnace.server.advancement;
 
 import com.google.gson.JsonElement;
@@ -9,11 +8,15 @@ import java.util.List;
 import java.util.Set;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.loot.Bounds;
+import org.domi.furnace.server.loot.DamageSourcePredicate;
 import org.domi.furnace.server.loot.EntityPredicate;
 import org.domi.furnace.server.loot.ItemPredicate;
+import org.domi.furnace.server.loot.LocationPredicate;
 import org.domi.furnace.server.loot.LootBlockState;
 import org.domi.furnace.server.loot.LootCondition;
 import org.domi.furnace.server.loot.LootContext;
+import org.domi.furnace.server.loot.LootDamageSource;
+import org.domi.furnace.server.loot.LootJson;
 import org.domi.furnace.server.loot.LootParams;
 import org.domi.furnace.server.loot.LootRegistries;
 import org.domi.furnace.server.loot.LootStack;
@@ -132,7 +135,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     public record LocationEvent(LootContext context) {}
 
     /** player_killed_entity·entity_killed_player 사건: 상대 문맥, 플레이어 문맥·위치, 죽인 피해. */
-    public record KillEvent(LootContext entity, LootContext player, double[] playerPos, org.domi.furnace.server.loot.LootDamageSource source) {}
+    public record KillEvent(LootContext entity, LootContext player, double[] playerPos, LootDamageSource source) {}
 
     /** bred_animals 사건: 부모·짝·새끼 문맥(새끼가 없으면 null). */
     public record BreedEvent(LootContext parent, LootContext partner, LootContext child) {}
@@ -143,12 +146,12 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     /** enchanted_item(levels)·item_durability_changed(새 피해 값): 아이템과 정수 하나. */
     public record ItemIntEvent(LootStack item, int value) {}
 
-    /** levitation·nether_travel·fall_from_height·ride_entity_in_lava·fall_after_explosion: 시작 위치, 지금 위치, 플레이어 문맥, 지속 틱, 원인 문맥(없으면 null). */
-    public record MovedEvent(double[] start, double[] now, LootContext ctx, int duration, LootContext cause) {}
+    /** levitation·nether_travel·fall_from_height·ride_entity_in_lava: 시작 위치, 지금 위치, 플레이어 문맥, 지속 틱. */
+    public record MovedEvent(double[] start, double[] now, LootContext ctx, int duration) {}
 
     /** player_hurt_entity·entity_hurt_player: 피해 입은 쪽 문맥(entity_hurt_player 는 null), 플레이어 문맥·위치, 피해 원인, 원래·실제 피해량, 막았나. */
     public record HurtEvent(LootContext entity, LootContext player, double[] playerPos,
-                            org.domi.furnace.server.loot.LootDamageSource source, float dealt, float taken, boolean blocked) {}
+                            LootDamageSource source, float dealt, float taken, boolean blocked) {}
 
     /** fishing_rod_hooked: 낚싯대, 걸린 엔티티 문맥, 걸린 것이 아이템 엔티티면 그 스택(아니면 null), 건진 전리품들. */
     public record FishingEvent(LootStack rod, LootContext hooked, LootStack hookedItem, List<LootStack> loot) {}
@@ -159,7 +162,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     /** target_hit: 투사체 문맥과 신호 세기. */
     public record TargetHitEvent(LootContext projectile, int signal) {}
 
-    /** thrown_item_picked_up_*·player_interacted_with_entity: 아이템과 엔티티 문맥(null 일 수 있다). */
+    /** thrown_item_picked_up_*·player_interacted_with_entity: 아이템과 엔티티 문맥(엔티티가 없으면 this_entity 가 빈 문맥). */
     public record ItemEntityEvent(LootStack item, LootContext entity) {}
 
     /** lightning_strike: 번개 문맥과 근처 구경꾼 문맥들. */
@@ -175,15 +178,12 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     public record CuredEvent(LootContext zombie, LootContext villager) {}
 
     static Criterion parse(JsonObject o, LootRegistries regs) {
-        if (!o.has("trigger")) throw new IllegalArgumentException("Missing trigger, expected to find a string");
-        String trigger = ResourceId.parse(o.get("trigger").getAsString()).toString();
+        String trigger = LootJson.location(o.get("trigger"), "trigger");
         if (!trigger.startsWith("minecraft:") || !TRIGGERS.contains(trigger.substring(10))) {
             throw new IllegalArgumentException("Invalid criterion trigger: " + trigger);
         }
-        if (o.has("conditions") && !o.get("conditions").isJsonObject()) {
-            throw new IllegalArgumentException("Expected conditions to be a JsonObject, was " + o.get("conditions"));
-        }
-        JsonObject c = o.has("conditions") ? o.getAsJsonObject("conditions") : new JsonObject();
+        JsonObject c = LootJson.objectOrEmpty(o, "conditions");
+        if (trigger.equals("minecraft:impossible")) return new Criterion(trigger, (ev, r) -> false, List.of());   // 조건을 읽지도 않는다
         // player 조건은 소유 스레드의 살아 있는 보기로 평가한다 — looking_at 을 스냅샷에서 미리 뜨게 만들지 않는다
         List<LootCondition> player = present(c, "player") ? EntityPredicate.liveViewOnly(() -> playerPredicate(c.get("player"), regs)) : List.of();
         return new Criterion(trigger, matcher(trigger, c, regs), player, inventoryKey(trigger, c));
@@ -219,11 +219,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     /** 바닐라 EntityPredicate.fromJson(ContextAwarePredicate) — 조건 목록이거나, 엔티티 조건 하나(this 대상 entity_properties). */
     static List<LootCondition> playerPredicate(JsonElement e, LootRegistries regs) {
         if (e.isJsonNull()) return List.of();
-        if (e.isJsonArray()) {
-            List<LootCondition> l = new ArrayList<>();
-            for (JsonElement x : e.getAsJsonArray()) l.add(LootCondition.parse(x, regs));
-            return List.copyOf(l);
-        }
+        if (e.isJsonArray()) return conditions(e, regs);
         EntityPredicate p = EntityPredicate.parse(e, regs);
         return List.of(ctx -> p.matches(ctx, ctx.param(LootParams.ORIGIN), ctx.param(LootParams.THIS_ENTITY)));
     }
@@ -231,13 +227,10 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     private static Matcher matcher(String trigger, JsonObject c, LootRegistries regs) {
         if (PLAYER_TRIGGERS.contains(trigger)) return (ev, r) -> true;
         return switch (trigger) {
-            case "minecraft:impossible" -> (ev, r) -> false;
             case "minecraft:recipe_crafted" -> {
                 // 바닐라 RecipeCraftedTrigger.TriggerInstance.matches: 레시피 id 가 같고, 재료 조건마다 아직 안 쓴 스택 하나씩이 맞아야 한다
-                if (!c.has("recipe_id")) throw new IllegalArgumentException("No key recipe_id in MapLike[" + c + "]");
-                ResourceId recipe = ResourceId.parse(c.get("recipe_id").getAsString());
-                List<ItemPredicate> ingredients = new ArrayList<>();
-                if (c.has("ingredients")) for (JsonElement x : c.getAsJsonArray("ingredients")) ingredients.add(ItemPredicate.parse(x, regs));
+                ResourceId recipe = ResourceId.parse(LootJson.string(c, "recipe_id"));
+                List<ItemPredicate> ingredients = ItemPredicate.parseArray(c.get("ingredients"), regs);
                 yield (ev, r) -> {
                     RecipeCraftedEvent e2 = (RecipeCraftedEvent) ev;
                     if (!recipe.equals(e2.recipe())) return false;
@@ -254,15 +247,13 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 };
             }
             case "minecraft:recipe_unlocked" -> {
-                if (!c.has("recipe")) throw new IllegalArgumentException("No key recipe in MapLike[" + c + "]");
-                ResourceId recipe = ResourceId.parse(c.get("recipe").getAsString());
+                ResourceId recipe = ResourceId.parse(LootJson.string(c, "recipe"));
                 yield (ev, r) -> recipe.equals(ev);
             }
             case "minecraft:inventory_changed" -> {
-                JsonObject slots = c.has("slots") ? c.getAsJsonObject("slots") : new JsonObject();
-                Bounds occupied = Bounds.parse(slots.get("occupied")), full = Bounds.parse(slots.get("full")), empty = Bounds.parse(slots.get("empty"));
-                List<ItemPredicate> items = new ArrayList<>();
-                if (c.has("items")) for (JsonElement x : c.getAsJsonArray("items")) items.add(ItemPredicate.parse(x, regs));
+                JsonObject slots = LootJson.objectOrEmpty(c, "slots");
+                Bounds occupied = Bounds.ints(slots.get("occupied")), full = Bounds.ints(slots.get("full")), empty = Bounds.ints(slots.get("empty"));
+                List<ItemPredicate> items = ItemPredicate.parseArray(c.get("items"), regs);
                 yield (ev, r) -> {
                     InventoryEvent inv = (InventoryEvent) ev;
                     if (!full.isAny() && !full.matches(inv.full())) return false;
@@ -284,41 +275,37 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             }
             case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block" -> {
                 if (!c.has("location") || !c.get("location").isJsonArray()) throw new IllegalArgumentException("Failed to parse 'location' field");
-                List<LootCondition> location = playerPredicateList(c.get("location"), regs);
+                List<LootCondition> location = conditions(c.get("location"), regs);
                 yield (ev, r) -> LootCondition.allOf(location, ((LocationEvent) ev).context());
             }
             case "minecraft:consume_item", "minecraft:using_item", "minecraft:filled_bucket", "minecraft:used_totem", "minecraft:shot_crossbow" -> {
-                ItemPredicate item = c.has("item") ? ItemPredicate.parse(c.get("item"), regs) : null;
-                yield (ev, r) -> item == null || item.test((LootStack) ev, r);
+                ItemPredicate item = ItemPredicate.parse(c.get("item"), regs);
+                yield (ev, r) -> item.test((LootStack) ev, r);
             }
             case "minecraft:player_killed_entity", "minecraft:entity_killed_player", "minecraft:kill_mob_near_sculk_catalyst" -> {
                 // 바닐라 KilledTrigger.TriggerInstance.matches: killing_blow 먼저, 그다음 entity
-                List<LootCondition> entity = c.has("entity") ? playerPredicate(c.get("entity"), regs) : List.of();
-                org.domi.furnace.server.loot.DamageSourcePredicate blow =
-                        c.has("killing_blow") ? org.domi.furnace.server.loot.DamageSourcePredicate.parse(c.get("killing_blow"), regs) : null;
+                List<LootCondition> entity = cond(c, "entity", regs);
+                DamageSourcePredicate blow = DamageSourcePredicate.parse(c.get("killing_blow"), regs);
                 yield (ev, r) -> {
                     KillEvent k = (KillEvent) ev;
                     if (blow != null && !blow.matches(k.player(), k.playerPos(), k.source())) return false;
-                    return entity.isEmpty() || LootCondition.allOf(entity, k.entity());
+                    return opt(entity, k.entity());
                 };
             }
             case "minecraft:used_ender_eye" -> {
                 // 바닐라 UsedEnderEyeTrigger.TriggerInstance.matches: distance.matchesSqr(수평 거리 제곱)
-                Bounds distance = c.has("distance") ? Bounds.parse(c.get("distance")) : Bounds.ANY;
-                yield (ev, r) -> {
-                    double sq = (Double) ev;
-                    return (distance.min() == null || distance.min() * distance.min() <= sq) && (distance.max() == null || sq <= distance.max() * distance.max());
-                };
+                Bounds distance = Bounds.doubles(c.get("distance"));
+                yield (ev, r) -> distance.matchesSqr((Double) ev);
             }
             case "minecraft:tame_animal" -> {
-                List<LootCondition> entity = c.has("entity") ? playerPredicate(c.get("entity"), regs) : List.of();
-                yield (ev, r) -> entity.isEmpty() || LootCondition.allOf(entity, (LootContext) ev);
+                List<LootCondition> entity = cond(c, "entity", regs);
+                yield (ev, r) -> opt(entity, (LootContext) ev);
             }
             case "minecraft:bred_animals" -> {
                 // 바닐라 BredAnimalsTrigger.TriggerInstance.matches: child 먼저, 그다음 (parent, partner) 또는 뒤바꾼 짝
-                List<LootCondition> parent = c.has("parent") ? playerPredicate(c.get("parent"), regs) : null;
-                List<LootCondition> partner = c.has("partner") ? playerPredicate(c.get("partner"), regs) : null;
-                List<LootCondition> child = c.has("child") ? playerPredicate(c.get("child"), regs) : null;
+                List<LootCondition> parent = cond(c, "parent", regs);
+                List<LootCondition> partner = cond(c, "partner", regs);
+                List<LootCondition> child = cond(c, "child", regs);
                 yield (ev, r) -> {
                     BreedEvent b = (BreedEvent) ev;
                     if (child != null && (b.child() == null || !LootCondition.allOf(child, b.child()))) return false;
@@ -326,26 +313,22 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 };
             }
             case "minecraft:villager_trade" -> {
-                List<LootCondition> villager = c.has("villager") ? playerPredicate(c.get("villager"), regs) : null;
-                ItemPredicate item = c.has("item") ? ItemPredicate.parse(c.get("item"), regs) : null;
-                yield (ev, r) -> {
-                    TradeEvent t = (TradeEvent) ev;
-                    if (villager != null && !LootCondition.allOf(villager, t.villager())) return false;
-                    return item == null || item.test(t.item(), r);
-                };
+                List<LootCondition> villager = cond(c, "villager", regs);
+                ItemPredicate item = ItemPredicate.parse(c.get("item"), regs);
+                yield (ev, r) -> opt(villager, ((TradeEvent) ev).villager()) && item.test(((TradeEvent) ev).item(), r);
             }
             case "minecraft:enter_block", "minecraft:slide_down_block" -> {
                 String block = block(c, regs);
-                java.util.Map<String, JsonElement> state = new java.util.LinkedHashMap<>();
-                if (c.has("state")) for (var s : c.getAsJsonObject("state").entrySet()) state.put(s.getKey(), s.getValue());
+                StateProperties state = StateProperties.parse(c.get("state"));
+                if (block != null) state.check(block);
                 yield (ev, r) -> {
                     LootBlockState s = (LootBlockState) ev;
-                    return (block == null || block.equals(s.block())) && (state.isEmpty() || StateProperties.matches(state, s));
+                    return (block == null || block.equals(s.block())) && state.matches(s);
                 };
             }
             case "minecraft:changed_dimension" -> {
-                String from = c.has("from") ? ResourceId.parse(c.get("from").getAsString()).toString() : null;
-                String to = c.has("to") ? ResourceId.parse(c.get("to").getAsString()).toString() : null;
+                String from = c.has("from") ? LootJson.location(c.get("from"), "from") : null;
+                String to = c.has("to") ? LootJson.location(c.get("to"), "to") : null;
                 yield (ev, r) -> {
                     String[] d = (String[]) ev;
                     return (from == null || from.equals(d[0])) && (to == null || to.equals(d[1]));
@@ -357,9 +340,10 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
 
     private static boolean opt(List<LootCondition> p, LootContext ctx) { return p == null || LootCondition.allOf(p, ctx); }
 
-    private static List<LootCondition> playerPredicateList(JsonElement e, LootRegistries regs) {
+    /** DeserializationContext.deserializeConditions: 조건 객체의 목록(목록 안의 목록은 받지 않는다). */
+    private static List<LootCondition> conditions(JsonElement e, LootRegistries regs) {
         List<LootCondition> l = new ArrayList<>();
-        for (JsonElement x : e.getAsJsonArray()) l.add(LootCondition.parse(x, regs));
+        for (JsonElement x : e.getAsJsonArray()) l.add(LootCondition.parse(LootJson.object(x, "condition"), regs));
         return List.copyOf(l);
     }
 
@@ -370,37 +354,30 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     /** 바닐라 트리거의 deserializeBlock — 없는 블록은 오류. */
     private static String block(JsonObject c, LootRegistries regs) {
         if (!c.has("block")) return null;
-        String id = ResourceId.parse(c.get("block").getAsString()).toString();
+        String id = LootJson.location(c.get("block"), "block");
         if (!regs.exists("minecraft:block", id)) throw new IllegalArgumentException("Unknown block type '" + id + "'");
         return id;
     }
 
-    private static ItemPredicate item(JsonObject c, String key, LootRegistries regs) {
-        return c.has(key) ? ItemPredicate.parse(c.get(key), regs) : null;
-    }
-
-    private static boolean itemOk(ItemPredicate p, LootStack s, LootRegistries r) { return p == null || p.test(s, r); }
-
     /** 이동 계열 공통: start_position·distance. */
     private static Matcher moved(JsonObject c, LootRegistries regs) {
-        org.domi.furnace.server.loot.LocationPredicate start = c.has("start_position")
-                ? org.domi.furnace.server.loot.LocationPredicate.parse(c.get("start_position"), regs) : null;
-        Bounds[] distance = c.has("distance") ? EntityPredicate.parseDistance(c.get("distance")) : null;
+        LocationPredicate start = LocationPredicate.parse(c.get("start_position"), regs);
+        EntityPredicate.Distance distance = EntityPredicate.Distance.parse(c.get("distance"));
         return (ev, r) -> {
             MovedEvent m = (MovedEvent) ev;
             if (start != null && !start.matches(m.ctx(), m.start())) return false;
-            return distance == null || EntityPredicate.matchesDistance(distance, m.start(), m.now());
+            return distance == null || distance.matches(m.start(), m.now());
         };
     }
 
     /** 바닐라 DamagePredicate (dealt·taken·source_entity·blocked·type). */
     private static java.util.function.Predicate<HurtEvent> damage(JsonElement e, LootRegistries regs) {
-        JsonObject o = e.getAsJsonObject();
-        Bounds dealt = Bounds.parse(o.get("dealt")), taken = Bounds.parse(o.get("taken"));
-        EntityPredicate src = o.has("source_entity") ? EntityPredicate.parse(o.get("source_entity"), regs) : null;
-        Boolean blocked = o.has("blocked") ? o.get("blocked").getAsBoolean() : null;
-        org.domi.furnace.server.loot.DamageSourcePredicate type =
-                o.has("type") ? org.domi.furnace.server.loot.DamageSourcePredicate.parse(o.get("type"), regs) : null;
+        if (LootJson.absent(e)) return h -> true;
+        JsonObject o = LootJson.object(e, "damage");
+        Bounds dealt = Bounds.doubles(o.get("dealt")), taken = Bounds.doubles(o.get("taken"));
+        Boolean blocked = LootJson.optionalBool(o, "blocked");
+        EntityPredicate src = EntityPredicate.parse(o.get("source_entity"), regs);
+        DamageSourcePredicate type = DamageSourcePredicate.parse(o.get("type"), regs);
         return h -> {
             if (!dealt.matches(h.dealt()) || !taken.matches(h.taken())) return false;
             if (src != null && !src.matches(h.player(), h.playerPos(), h.source().entity())) return false;
@@ -413,26 +390,26 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     private static Matcher more(String trigger, JsonObject c, LootRegistries regs) {
         return switch (trigger) {
             case "minecraft:construct_beacon" -> {
-                Bounds level = Bounds.parse(c.get("level"));
+                Bounds level = Bounds.ints(c.get("level"));
                 yield (ev, r) -> level.matches((Integer) ev);
             }
             case "minecraft:enchanted_item" -> {
-                ItemPredicate item = item(c, "item", regs);
-                Bounds levels = Bounds.parse(c.get("levels"));
-                yield (ev, r) -> itemOk(item, ((ItemIntEvent) ev).item(), r) && levels.matches(((ItemIntEvent) ev).value());
+                ItemPredicate item = ItemPredicate.parse(c.get("item"), regs);
+                Bounds levels = Bounds.ints(c.get("levels"));
+                yield (ev, r) -> item.test(((ItemIntEvent) ev).item(), r) && levels.matches(((ItemIntEvent) ev).value());
             }
             case "minecraft:item_durability_changed" -> {
-                ItemPredicate item = item(c, "item", regs);
-                Bounds durability = Bounds.parse(c.get("durability")), delta = Bounds.parse(c.get("delta"));
+                ItemPredicate item = ItemPredicate.parse(c.get("item"), regs);
+                Bounds durability = Bounds.ints(c.get("durability")), delta = Bounds.ints(c.get("delta"));
                 yield (ev, r) -> {
                     ItemIntEvent i = (ItemIntEvent) ev;
-                    if (!itemOk(item, i.item(), r)) return false;
+                    if (!item.test(i.item(), r)) return false;
                     // 바닐라: durability = 최대 - 새 피해, delta = 지금 피해 - 새 피해(깎이면 음수)
                     return durability.matches(i.item().maxDamage() - i.value()) && delta.matches(i.item().damage() - i.value());
                 };
             }
             case "minecraft:brewed_potion" -> {
-                String potion = c.has("potion") ? ResourceId.parse(c.get("potion").getAsString()).toString() : null;
+                String potion = c.has("potion") ? LootJson.location(c.get("potion"), "potion") : null;
                 if (potion != null && !regs.exists("minecraft:potion", potion)) throw new IllegalArgumentException("Unknown potion '" + potion + "'");
                 yield (ev, r) -> potion == null || potion.equals(ev);
             }
@@ -448,32 +425,29 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 };
             }
             case "minecraft:levitation" -> {
-                Bounds[] distance = c.has("distance") ? EntityPredicate.parseDistance(c.get("distance")) : null;
-                Bounds duration = Bounds.parse(c.get("duration"));
+                EntityPredicate.Distance distance = EntityPredicate.Distance.parse(c.get("distance"));
+                Bounds duration = Bounds.ints(c.get("duration"));
                 yield (ev, r) -> {
                     MovedEvent m = (MovedEvent) ev;
-                    return (distance == null || EntityPredicate.matchesDistance(distance, m.start(), m.now())) && duration.matches(m.duration());
+                    return (distance == null || distance.matches(m.start(), m.now())) && duration.matches(m.duration());
                 };
             }
             case "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava" -> moved(c, regs);
             case "minecraft:effects_changed" -> {
-                EntityPredicate effects = c.has("effects") ? effectsOnly(c.get("effects"), regs) : null;
+                var effects = EntityPredicate.effects(c.get("effects"), regs);
                 List<LootCondition> source = cond(c, "source", regs);
                 yield (ev, r) -> {
                     EffectsEvent e = (EffectsEvent) ev;
-                    if (effects != null) {
-                        var pc = e.player();
-                        if (!effects.matches(pc, pc.param(LootParams.ORIGIN), pc.param(LootParams.THIS_ENTITY))) return false;
-                    }
+                    if (!EntityPredicate.effectsMatch(effects, e.player().param(LootParams.THIS_ENTITY))) return false;
                     return source == null || e.source() != null && LootCondition.allOf(source, e.source());
                 };
             }
             case "minecraft:fishing_rod_hooked" -> {
-                ItemPredicate rod = item(c, "rod", regs), item = item(c, "item", regs);
+                ItemPredicate rod = ItemPredicate.parse(c.get("rod"), regs), item = ItemPredicate.parse(c.get("item"), regs);
                 List<LootCondition> entity = cond(c, "entity", regs);
                 yield (ev, r) -> {
                     FishingEvent f = (FishingEvent) ev;
-                    if (!itemOk(rod, f.rod(), r)) return false;
+                    if (!rod.test(f.rod(), r)) return false;
                     if (entity != null && !LootCondition.allOf(entity, f.hooked())) return false;
                     if (item == null) return true;
                     if (f.hookedItem() != null && item.test(f.hookedItem(), r)) return true;
@@ -495,7 +469,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             }
             case "minecraft:killed_by_crossbow" -> {
                 List<List<LootCondition>> victims = condList(c, "victims", regs);
-                Bounds unique = Bounds.parse(c.get("unique_entity_types"));
+                Bounds unique = Bounds.ints(c.get("unique_entity_types"));
                 yield (ev, r) -> {
                     VictimsEvent v = (VictimsEvent) ev;
                     List<LootContext> left = new ArrayList<>(v.victims());
@@ -512,16 +486,16 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             }
             case "minecraft:bee_nest_destroyed" -> {
                 String block = block(c, regs);
-                ItemPredicate item = item(c, "item", regs);
-                Bounds bees = Bounds.parse(c.get("num_bees_inside"));
+                ItemPredicate item = ItemPredicate.parse(c.get("item"), regs);
+                Bounds bees = Bounds.ints(c.get("num_bees_inside"));
                 yield (ev, r) -> {
                     BeeEvent b = (BeeEvent) ev;
                     if (block != null && !block.equals(b.block().block())) return false;
-                    return itemOk(item, b.tool(), r) && bees.matches(b.bees());
+                    return item.test(b.tool(), r) && bees.matches(b.bees());
                 };
             }
             case "minecraft:target_hit" -> {
-                Bounds signal = Bounds.parse(c.get("signal_strength"));
+                Bounds signal = Bounds.ints(c.get("signal_strength"));
                 List<LootCondition> projectile = cond(c, "projectile", regs);
                 yield (ev, r) -> {
                     TargetHitEvent t = (TargetHitEvent) ev;
@@ -529,17 +503,16 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 };
             }
             case "minecraft:player_generates_container_loot" -> {
-                if (!c.has("loot_table")) throw new IllegalArgumentException("No key loot_table in MapLike[" + c + "]");
-                String table = ResourceId.parse(c.get("loot_table").getAsString()).toString();
+                String table = LootJson.location(c.get("loot_table"), "loot_table");
                 yield (ev, r) -> table.equals(ev);
             }
             case "minecraft:thrown_item_picked_up_by_entity", "minecraft:thrown_item_picked_up_by_player",
                  "minecraft:player_interacted_with_entity" -> {
-                ItemPredicate item = item(c, "item", regs);
+                ItemPredicate item = ItemPredicate.parse(c.get("item"), regs);
                 List<LootCondition> entity = cond(c, "entity", regs);
                 yield (ev, r) -> {
                     ItemEntityEvent i = (ItemEntityEvent) ev;
-                    return itemOk(item, i.item(), r) && (entity == null || i.entity() != null && LootCondition.allOf(entity, i.entity()));
+                    return item.test(i.item(), r) && opt(entity, i.entity());
                 };
             }
             case "minecraft:lightning_strike" -> {
@@ -553,31 +526,25 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 };
             }
             case "minecraft:player_hurt_entity" -> {
-                var damage = c.has("damage") ? damage(c.get("damage"), regs) : null;
+                var damage = damage(c.get("damage"), regs);
                 List<LootCondition> entity = cond(c, "entity", regs);
                 yield (ev, r) -> {
                     HurtEvent h = (HurtEvent) ev;
-                    return (damage == null || damage.test(h)) && (entity == null || LootCondition.allOf(entity, h.entity()));
+                    return damage.test(h) && (entity == null || LootCondition.allOf(entity, h.entity()));
                 };
             }
             case "minecraft:entity_hurt_player" -> {
-                var damage = c.has("damage") ? damage(c.get("damage"), regs) : null;
-                yield (ev, r) -> damage == null || damage.test((HurtEvent) ev);
+                var damage = damage(c.get("damage"), regs);
+                yield (ev, r) -> damage.test((HurtEvent) ev);
             }
             default -> (ev, r) -> false;
         };
     }
 
-    private static EntityPredicate effectsOnly(JsonElement effects, LootRegistries regs) {
-        JsonObject o = new JsonObject();
-        o.add("effects", effects);
-        return EntityPredicate.parse(o, regs);
-    }
-
     /** 엔티티 조건 목록 필드(victims 등). */
     private static List<List<LootCondition>> condList(JsonObject c, String key, LootRegistries regs) {
         List<List<LootCondition>> l = new ArrayList<>();
-        if (c.has(key)) for (JsonElement x : c.getAsJsonArray(key)) l.add(playerPredicate(x, regs));
+        if (present(c, key)) for (JsonElement x : LootJson.array(c.get(key), key)) l.add(playerPredicate(x, regs));
         return l;
     }
 }

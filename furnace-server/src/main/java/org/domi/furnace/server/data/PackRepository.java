@@ -30,7 +30,7 @@ public final class PackRepository {
 
     private static final Logger log = LoggerFactory.getLogger("Furnace");
 
-    /** 1.21.1 데이터 팩 형식(version.json pack_version.data). */
+    /** 이 판의 데이터 팩 형식(version.json pack_version.data). */
     public static final int DATA_PACK_FORMAT = GameVersion.PACK_FORMAT_DATA;
     public static final String VANILLA = "vanilla";
 

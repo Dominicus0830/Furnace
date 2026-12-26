@@ -15,6 +15,8 @@ import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.ItemMetaBridge;
 import org.domi.furnace.compat.paper.ItemSlot;
 import org.domi.furnace.compat.paper.ItemTags;
+import org.domi.furnace.compat.paper.LegacyMaterials;
+import org.domi.furnace.compat.paper.MetaKind;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -28,6 +30,8 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     private ItemSlot slot;
     private MaterialData data = null;
+    /** 옛(LEGACY_) 상수로 만든 스택이면 그 상수, 아니면 null. 이때 칸에는 데이터 값 0 의 지금 종류를 넣어 둔다(메타의 종류가 그것을 따른다). */
+    private Material legacy;
 
     /** 호환 모듈 전용 — 칸에 붙은 스택. */
     public ItemStack(ItemSlot slot) { this.slot = Objects.requireNonNull(slot, "slot"); }
@@ -43,7 +47,10 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     /**
      * 그 종류·개수의 스택. 아이템이 아닌 종류와 0 이하 개수도 그대로 들고, 인벤토리에 넣을 때 빈 칸으로 본다.
      */
-    public ItemStack(Material type, int amount) { this(CompatItems.plainSlot(type, amount)); }
+    public ItemStack(Material type, int amount) {
+        this(CompatItems.plainSlot(LegacyMaterials.fromLegacy(type), amount));
+        if (type.isLegacy()) legacy = type;
+    }
 
     /** 내구도(손상 값)까지 정한 스택(옛 API). 0 이 아니면 {@link #setDurability} 한다. */
     @Deprecated
@@ -78,6 +85,8 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     public ItemStack(ItemStack stack) {
         this(CompatItems.copySlot(checkCopy(stack)));
+        legacy = stack.legacy;
+        if (legacy != null) data = stack.getData();
     }
 
     private static ItemStack checkCopy(ItemStack stack) {
@@ -94,11 +103,25 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
      */
     public long changeStamp() { return slot.changeStamp(); }
 
-    public Material getType() { return CompatItems.material(slot.get().type()); }
+    public Material getType() { return legacy != null ? legacy : CompatItems.material(slot.get().type()); }
+
+    /**
+     * 호환 모듈 전용 — 서버로 보낼 값. 옛 상수로 만든 스택이면 내구도를 데이터 값으로 보고 지금 종류를 고른다(LEGACY_WOOL 에 14 면 빨간 양털.
+     * Paper CraftItemStack#asNMSCopy). 그 데이터 값의 아이템이 없으면 빈 스택이다.
+     */
+    public final org.domi.furnace.api.item.ItemStack furnaceServerValue() {
+        var value = slot.get();
+        if (legacy == null) return value;
+        Material now = LegacyMaterials.fromLegacyItem(legacy, getDurability());
+        return now == Material.AIR ? org.domi.furnace.api.item.ItemStack.EMPTY
+                : new org.domi.furnace.api.item.ItemStack(now.getKey().toString(), value.amount(), value.tag());
+    }
 
     /** 종류를 바꾼다. 메타는 새 종류가 아는 것만 남긴다(ItemFactory#asMetaFor). */
     public void setType(Material type) {
         Preconditions.checkArgument(type != null, "Material cannot be null");
+        legacy = type.isLegacy() ? type : null;
+        type = LegacyMaterials.fromLegacy(type);
         var cur = slot.get();
         var next = new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), cur.amount());
         ItemMeta meta = cur.tag().present() && type != Material.AIR ? getItemMeta() : null;
@@ -107,7 +130,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
             if (with != null) next = with;
         }
         put(next);
-        this.data = null;
+        this.data = legacy == null ? null : legacy.getNewData((byte) 0);
     }
 
     /** 값을 바꾸되 Bukkit 쪽 개수(0·음수 포함)는 지킨다. */
@@ -190,6 +213,13 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public void setDurability(short durability) {
         var cur = slot.get();
         if (cur.type().equals("minecraft:air")) return;
+        // 메타를 넣는 것만으로 태그가 늘거나(물약·현수막) 종류가 바뀌는(생성 알: 옛 내구도가 엔티티 번호) 아이템은 Paper 처럼 메타로 넣는다
+        if (durability > 0 && MetaKind.writesOnDamage(cur.type())) {
+            ItemMeta meta = getItemMeta();
+            ((org.bukkit.inventory.meta.Damageable) meta).setDamage(durability);
+            setItemMeta(meta);
+            return;
+        }
         // 옛 플러그인이 "아무 데이터 값"으로 쓰는 음수도 그대로 돌려준다(서버로 갈 때 0 이 된다)
         put(cur.editTag(tag -> {
             if (durability == 0) tag.remove("Damage");
@@ -216,6 +246,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         if (!Bukkit.getItemFactory().isApplicable(meta, getType())) return false;
         var next = ItemMetaBridge.putInto(meta, cur);
         if (next == null) return false;
+        if (legacy == Material.LEGACY_MONSTER_EGG && Bukkit.getItemFactory().updateMaterial(meta.clone(), legacy) != legacy) legacy = null;
         put(next);
         return true;
     }
@@ -460,6 +491,12 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         if (stack == this) return true;
         var a = slot.get();
         var b = stack.slot.get();
+        if (legacy != null || stack.legacy != null) {
+            // 옛 상수 쪽은 데이터 값까지 본 지금 종류로 견준다. 상대가 옛 상수면 늘 다르다(Paper)
+            Material mine = legacy != null ? LegacyMaterials.fromLegacy(getData(), true) : getType();
+            return mine == stack.getType() && getDurability() == stack.getDurability() && hasItemMeta() == stack.hasItemMeta()
+                    && (!hasItemMeta() || Bukkit.getItemFactory().equals(getItemMeta(), stack.getItemMeta()));
+        }
         if (!a.type().equals(b.type()) || getDurability() != stack.getDurability()) return false;
         // 태그가 달라도(모르는 마법, 빈 목록) 메타로 읽어 같으면 같은 아이템이다
         return a.tag().equals(b.tag()) || hasItemMeta() == stack.hasItemMeta() && (!hasItemMeta() || Bukkit.getItemFactory().equals(getItemMeta(), stack.getItemMeta()));
@@ -474,7 +511,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     @Override
     public int hashCode() {
-        int hash = 31 + slot.get().type().hashCode();
+        int hash = 31 + (legacy != null ? legacy.name() : slot.get().type()).hashCode();
         hash = hash * 31 + getAmount();
         hash = hash * 31 + (getDurability() & 0xffff);
         return hash * 31 + (hasItemMeta() ? getItemMeta().hashCode() : 0);
@@ -496,7 +533,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     @Override
     public String toString() {
         String type = slot.get().type();
-        StringBuilder out = new StringBuilder("ItemStack{").append(type.substring(type.indexOf(':') + 1).toUpperCase(java.util.Locale.ROOT))
+        StringBuilder out = new StringBuilder("ItemStack{").append(legacy != null ? legacy.name() : type.substring(type.indexOf(':') + 1).toUpperCase(java.util.Locale.ROOT))
                 .append(" x ").append(getAmount());
         if (hasItemMeta()) out.append(", ").append(getItemMeta());
         return out.append('}').toString();

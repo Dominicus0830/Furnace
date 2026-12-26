@@ -1,7 +1,7 @@
 # 서버 내부 접근(NMS) 쉽게 쓰기
 
 > 2026-11-06. 대상: `furnace-api` 의 `org.domi.furnace.api.nbt`, `org.domi.furnace.api.internal`, `Entity.readNbt/editNbt/mergeNbt`, `World.blockEntityNbt/editBlockEntityNbt/mergeBlockEntityNbt`. 서버 구현은 `furnace-server/.../plugin/InternalsImpl.java`, `ApiNbt.java`.
-> 근거: Paper·Spigot 불만 조사 107번("NMS 가 필요 없게 하기"), 결정 D2·D5, 1.21.1 이후 버전 지원 방침.
+> 근거: Paper·Spigot 불만 조사 107번("NMS 가 필요 없게 하기"), 결정 D2·D5, 1.20.1 이후 버전 지원 방침.
 
 ## 1. 왜 Paper 의 NMS 는 어렵고 Furnace 는 어떻게 다른가
 
@@ -65,7 +65,7 @@ world.mergeBlockEntityNbt(pos, NbtCompound.parse("{CustomName:'\"Loot\"'}"));
   (소유 스레드에서는 `editBlockEntityPersistentDataNow`). 저장 위치는 Paper 와 같은 NBT `PublicBukkitValues` 이고, 나머지 블록 엔티티 필드를 다시 싣지 않으며
   클라이언트로 아무것도 보내지 않는다(영속 데이터는 클라이언트로 가지 않는다). 바뀌었을 때만 청크를 저장 대상으로 표시한다.
 
-**버전 메모**: NBT 의 키 이름·구조는 마인크래프트 데이터 버전을 따른다(1.21.1 = 3955, `Internals.dataVersion()`). 이후 버전 지원 때 API 메서드는 그대로이고, 바닐라가 키를 바꾸면 그 키만 바뀐다 — `/data` 명령을 쓰는 데이터팩과 같은 처지다.
+**버전 메모**: NBT 의 키 이름·구조는 마인크래프트 데이터 버전을 따른다(1.20.1 = 3465, `Internals.dataVersion()`). 이후 버전 지원 때 API 메서드는 그대로이고, 바닐라가 키를 바꾸면 그 키만 바뀐다 — `/data` 명령을 쓰는 데이터팩과 같은 처지다.
 
 ## 3. 2단 — 내부 객체 다리 `Internals`
 
@@ -86,7 +86,7 @@ dependencies {
 
 ```java
 Internals in = Internals.get();                 // = server().internals()
-in.requireMinecraft("1.21.1");                  // onEnable 첫 줄: 맞지 않는 서버에서는 이유가 분명한 오류로 켜지지 않는다
+in.requireMinecraft("1.20.1");                  // onEnable 첫 줄: 맞지 않는 서버에서는 이유가 분명한 오류로 켜지지 않는다
 
 // 비동기: 아무 스레드에서 → 엔티티를 가진 region 스레드에서 돈다
 in.runWithEntity(entity, Zombie.class, z -> z.setNoAi(true));
@@ -145,7 +145,7 @@ Entity api = in.wrapEntity(internalZombie);
 일반 플러그인은 `World`·블록 API 나 위의 `withLevel` 을 쓴다. "Now" 메서드는 그 청크를 가진 region 스레드에서만 되고, 로드되지 않은 청크는 표시값(-1·null·`Integer.MIN_VALUE`)을
 돌려줄 뿐 불러오지 않는다. `relightChunks`(T-197)는 아무 스레드에서 부르는 청크 빛 다시 계산이다(Paper `starlight$serverRelightChunks` 의 서버 몫 — 받은 수 반환, 청크 콜백·끝 콜백은 콜백 전용 스레드에서 차례로). 빛 읽기 `lightReadyNow`·`lightNow`·`lightLayerNow`(주인)와 `ChunkView#lightReady/light/lightLayer`(공개 스냅샷), 검사 걸기 `checkLight`(아무 스레드, 기다리지 않음)는 T-205 의 Paper 빛 엔진 면(`compat-nms-t205-light-surface-2026-11-16.md`)이다. 플러그인이 직접 꺼내면 `Internals` 처럼 로그에 남는다. 상세: `docs/feature-parity/compat-nms-n1-n2a-2026-11-14.md`, `compat-nms-n2b1-2026-11-14.md`.
 
-## 4. 버전 정책 (D5 와 1.21.1 이후 버전 지원)
+## 4. 버전 정책 (D5 와 1.20.1 이후 버전 지원)
 
 - **안정**: `Internals` 인터페이스, NBT 타입, 1단 메서드. semver 를 따르고 폐기는 대체를 먼저 낸 뒤 두 마이너 이상 유지한다.
 - **불안정**: `Internals` 로 꺼낸 내부 클래스·메서드. 마인크래프트 버전이나 Furnace 버전이 바뀌면 이름·동작이 달라질 수 있다. `requireMinecraft(...)` 로 지원 버전을 밝히고, 내부 접근은 플러그인 안 한 클래스에 모아 두면 새 버전 대응이 한 파일로 끝난다.

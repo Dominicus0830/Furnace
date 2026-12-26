@@ -18,7 +18,7 @@ public final class FishingRods {
     public static boolean use(ChunkLevel level, BlockActor actor, Player p, int hand) {
         ItemStack stack = actor.itemInHand(hand);
         if (p.fishing != null) {
-            int dmg = p.fishing.retrieve(stack, hand);
+            int dmg = p.fishing.retrieve(stack);
             BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), dmg);
             level.playSound(null, p.x(), p.y(), p.z(), "entity.fishing_bobber.retrieve", "neutral", 1.0F,
                     0.4F / (level.random().nextFloat() * 0.4F + 0.8F));

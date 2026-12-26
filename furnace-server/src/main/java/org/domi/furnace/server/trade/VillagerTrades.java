@@ -1,8 +1,7 @@
 // 바닐라 VillagerTrades: 직업(VillagerProfession) × 레벨(1~5)별 거래 후보(ItemListing)와 방랑 상인 거래표.
 // 거래표는 디컴파일 원본의 TRADES / WANDERING_TRADER_TRADES 를 그대로 옮겼다.
 // 후보 한 개는 getOffer(주민 정보, 난수) 로 거래를 만든다 — 난수는 호출 순서까지 바닐라와 같다.
-// 지도 거래(바다 탐험·삼림 탐험)는 ExplorerMaps 로 만든다. TODO(지도): skipKnown(이미 지도가 가리킨 구조물 건너뛰기)용 시작점 references 증가·저장은 아직 없다.
-//   표의 칸은 그대로 두어 후보 뽑기(Villager.addOffersFromItemListings)의 난수 소비 순서는 유지한다.
+// 지도 거래(바다 탐험·삼림 탐험)는 ExplorerMaps 로 만든다(이미 지도가 가리킨 구조물은 건너뛴다).
 package org.domi.furnace.server.trade;
 
 import java.util.HashMap;
@@ -499,7 +498,7 @@ public final class VillagerTrades {
         });
     }
 
-    /** 방랑 상인 거래표(WANDERING_TRADER_TRADES): index 0 = 첫 묶음(addOffersFromItemListings 로 5개), index 1 = 둘째 묶음(nextInt(길이) 로 1개). 방랑 상인 엔티티는 아직 없다. */
+    /** 방랑 상인 거래표(WANDERING_TRADER_TRADES): index 0 = 첫 묶음(addOffersFromItemListings 로 5개), index 1 = 둘째 묶음(nextInt(길이) 로 1개). */
     public static final ItemListing[][] WANDERING_TRADER_TRADES = {
             { // 거래 묶음 1
                 itemsForEmeralds("sea_pickle", 2, 1, 5, 1, 0.05F),
@@ -602,10 +601,11 @@ public final class VillagerTrades {
                 0, maxUses, true, 0, 0, mult, xp);
     }
 
-    /** DyedArmorForEmeralds: 가죽 방어구(표의 것은 모두 DyeableArmorItem·DyeableHorseArmorItem) — 무작위 염료 1~3 개로 물들인다(nextInt(16), nextFloat 순서). */
+    /** DyedArmorForEmeralds: 입는 가죽 방어구(DyeableArmorItem)면 무작위 염료 1~3 개로 물들인다(nextInt(16), nextFloat 순서). 말 갑옷은 DyeableArmorItem 이 아니라 물들이지 않고 난수도 쓰지 않는다. */
     static ItemListing dyedArmorForEmeralds(String item, int emeralds, int maxUses, int xp) {
         return (ctx, r) -> {
             ItemStack s = stack(mc(item), 1);
+            if (item.equals("leather_horse_armor")) return new MerchantOffer(new ItemCost(EMERALD, emeralds), s, maxUses, xp, 0.2F);
             List<Integer> dyes = new java.util.ArrayList<>();
             dyes.add(r.nextInt(16));
             if (r.nextFloat() > 0.7F) dyes.add(r.nextInt(16));

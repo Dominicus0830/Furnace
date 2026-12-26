@@ -111,8 +111,6 @@ public class EnderDragon extends Mob implements Enemy {
 
     @Override protected String getHurtSound(Damage source) { return "entity.ender_dragon.hurt"; }
 
-    @Override public boolean removeWhenFarAway(double distSqr) { return false; }
-
     @Override public boolean isPickable() { return false; }
 
     @Override public boolean canUsePortal(boolean allowPassengers) { return false; }

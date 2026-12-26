@@ -87,6 +87,8 @@ class AdvancementTriggerWiringTest {
         adv("hurtany", "minecraft:entity_hurt_player", "{\"damage\":{\"dealt\":{\"min\":3},\"taken\":{\"min\":3}}}");
         adv("durarm", "minecraft:item_durability_changed", "{\"item\":{\"items\":[\"minecraft:iron_helmet\"]}}");
         adv("effreal", "minecraft:effects_changed", "{\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1}}}}");
+        adv("brewempty", "minecraft:brewed_potion", "{\"potion\":\"minecraft:empty\"}");
+        adv("jump", "minecraft:effects_changed", "{\"effects\":{\"minecraft:jump_boost\":{}}}");
         // 엔티티 조건의 새 필드들
         adv("pred", "minecraft:player_killed_entity", "{\"entity\":{\"type\":\"minecraft:zombie\","
                 + "\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1},\"duration\":{\"min\":100},\"ambient\":false}},"
@@ -406,57 +408,71 @@ class AdvancementTriggerWiringTest {
     // ------------------------------------------------------------------ 틱 상태 트리거
 
     @Test
-    void levitationAccumulatesDurationAndDistance(@TempDir Path dir) {
+    void levitationMeasuresFromWhereTheEffectStarted(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        for (int t = 0; t < 3; t++) a.tickPlayer(tick(0, 64 + 30 * t, 0, 100 + t, true, 0.0F, true, 0));
-        assertFalse(done(a, "lev"), "높이 60 이지만 지속 2틱뿐");
-        a.tickPlayer(tick(0, 64 + 90, 0, 103, true, 0.0F, true, 0));
+        a.tickPlayer(tick(0, 200, 0, 99, 0.0F, false));
+        a.levitationStarted(new double[] {0, 64, 0}, 100);
+        a.tickPlayer(tick(0, 154, 0, 101, 0.0F, false));
+        assertFalse(done(a, "lev"), "높이 90 이지만 지속 2틱뿐");
+        a.tickPlayer(tick(0, 154, 0, 102, 0.0F, false));
         assertTrue(done(a, "lev"), "지속 3틱 이상, 높이 90");
+    }
+
+    @Test
+    void levitationStopsWhenTheEffectIsRemoved(@TempDir Path dir) {
+        PlayerAdvancements a = newAdv(dir, new Host());
+        a.levitationStarted(new double[] {0, 64, 0}, 100);
+        a.levitationEnded();
+        a.tickPlayer(tick(0, 154, 0, 200, 0.0F, false));
+        assertFalse(done(a, "lev"));
     }
 
     @Test
     void fallFromHeightFiresWhenFallDistanceResets(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0));   // 떨어지기 시작(시작점 y=80)
-        a.tickPlayer(tick(0, 70, 0, 2, false, 18.0F, true, 0));
+        assertFalse(a.tickPlayer(tick(0, 81, 0, 1, 0.0F, false)));
+        assertTrue(a.tickPlayer(tick(0, 80, 0, 2, 8.0F, false)), "떨어지기 시작(시작점 y=80)");
+        assertTrue(a.tickPlayer(tick(0, 70, 0, 3, 18.0F, false)));
         assertFalse(done(a, "fall"), "아직 낙하 중");
-        a.tickPlayer(tick(0, 60, 0, 3, false, 0.0F, true, 0));   // 착지(낙하 거리 0)
+        a.fallReset(new double[] {0, 60, 0}, true);
         assertTrue(done(a, "fall"), "시작점과 y 차 20");
     }
 
     @Test
     void fallFromHeightNotWhenDead(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0));
-        a.tickPlayer(tick(0, 60, 0, 2, false, 0.0F, false, 0));   // 체력 0
+        a.tickPlayer(tick(0, 80, 0, 1, 8.0F, false));
+        a.fallReset(new double[] {0, 60, 0}, false);
         assertFalse(done(a, "fall"));
+        a.fallReset(new double[] {0, 60, 0}, true);
+        assertFalse(done(a, "fall"), "죽은 채로 지워도 시작 자리는 사라진다");
     }
 
     @Test
     void rideEntityInLavaMeasuresFromEntry(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1));   // 용암에 들어간 첫 틱: 시작점만
+        a.tickPlayer(tick(0, 64, 0, 1, 0.0F, true));   // 용암에 들어간 첫 틱: 시작점만
         assertFalse(done(a, "lava"));
-        a.tickPlayer(tick(5, 64, 0, 2, false, 0.0F, true, 1));
+        a.tickPlayer(tick(5, 64, 0, 2, 0.0F, true));
         assertTrue(done(a, "lava"), "수평 5 이동");
         PlayerAdvancements b = newAdv(dir.resolve("out"), new Host());
-        b.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1));
-        b.tickPlayer(tick(2, 64, 0, 2, false, 0.0F, true, -1));   // 용암 밖 → 기록 지움
-        b.tickPlayer(tick(9, 64, 0, 3, false, 0.0F, true, 1));   // 다시 들어감: 새 시작점
+        b.tickPlayer(tick(0, 64, 0, 1, 0.0F, true));
+        b.tickPlayer(tick(2, 64, 0, 2, 0.0F, false));   // 용암 밖 → 기록 지움
+        b.tickPlayer(tick(9, 64, 0, 3, 0.0F, true));   // 다시 들어감: 새 시작점
         assertFalse(done(b, "lava"));
     }
 
     @Test
     void netherTravelDistanceUsesEnteredPosition(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {40, 64, 0}, 0, null);
+        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {40, 64, 0}, 0);
         assertFalse(done(a, "nether"));
-        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {400, 64, 0}, 0, null);
+        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {400, 64, 0}, 0);
         assertTrue(done(a, "nether"));
     }
 
-    static PlayerAdvancements.TickState tick(double x, double y, double z, int tickCount, boolean levitating, float fall, boolean alive, int lava) {
-        return new PlayerAdvancements.TickState(new double[] {x, y, z}, tickCount, levitating, fall, alive, lava);
+    static PlayerAdvancements.TickState tick(double x, double y, double z, int tickCount, float fall, boolean lava) {
+        return new PlayerAdvancements.TickState(new double[] {x, y, z}, tickCount, fall, lava);
     }
 
     // ------------------------------------------------------------------ 실제 Player 에서 부르는 호출 지점
@@ -492,6 +508,32 @@ class AdvancementTriggerWiringTest {
         p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.byName("minecraft:speed"), 600, 1));
         p.drainOwnerTasks();
         assertTrue(done(a, "effreal"), "속도 II 로 갱신되면 effects_changed 가 새 상태로 평가된다");
+    }
+
+    /** 효과가 다 돼서 끝나면 지운 뒤에 effects_changed 를 부른다(그 효과는 이미 없다). */
+    @Test
+    void realPlayerExpiredEffectIsGone(@TempDir Path dir) {
+        var p = survivalPlayer();
+        p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.byName("minecraft:jump_boost"), 3, 0));
+        p.drainOwnerTasks();
+        PlayerAdvancements a = newAdv(dir, realHost(p));
+        p.advancements(a);
+        for (int i = 0; i < 10; i++) p.vitals().tick(new org.domi.furnace.server.entity.PlayerVitals.Surroundings(true, false, false, false, null, false, -64));
+        p.drainOwnerTasks();
+        assertTrue(p.vitals().activeEffects().isEmpty());
+        assertFalse(done(a, "jump"));
+    }
+
+    /** 양조대에서 물약이 아닌 병을 꺼내도 brewed_potion 이 불리고 물약은 empty 다. */
+    @Test
+    void takingAnEmptyBottleCountsAsEmptyPotion(@TempDir Path dir) {
+        var p = survivalPlayer();
+        assertEquals("minecraft:empty", org.domi.furnace.server.item.PotionBrewing.potionOf(new org.domi.furnace.server.entity.ItemStack(
+                org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:glass_bottle"), 1)));
+        PlayerAdvancements a = newAdv(dir, realHost(p));
+        a.triggerBrewed("minecraft:empty");
+        assertTrue(done(a, "brewempty"));
+        assertFalse(done(a, "brew"));
     }
 
     @Test

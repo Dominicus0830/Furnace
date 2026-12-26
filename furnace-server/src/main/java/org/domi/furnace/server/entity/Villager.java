@@ -604,8 +604,14 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
 
     public int[] villagerData() { return (int[]) entityData.get(DATA_VILLAGER_DATA); }
 
+    /** villager_type 레지스트리의 기본값은 plains 라 모르는 종류는 그 값이 된다(직업은 none = 0). */
+    static int typeIndex(String type) {
+        int i = TYPES.indexOf(type);
+        return i >= 0 ? i : TYPES.indexOf("plains");
+    }
+
     public void setVillagerData(String type, String profession, int lvl) {
-        int t = Math.max(0, TYPES.indexOf(type)), p = Math.max(0, PROFESSIONS.indexOf(profession));
+        int t = typeIndex(type), p = Math.max(0, PROFESSIONS.indexOf(profession));
         if (p != villagerData()[1]) offers = null;   // 바닐라 setVillagerData: 직업이 바뀌면 거래표를 다시 만든다
         entityData.set(DATA_VILLAGER_DATA, new int[] {t, p, lvl});
     }
@@ -885,14 +891,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         readInventoryFromSave(tag);
         setCanPickUpLoot(true);
         refreshBrain(level);
-        offers = null;
-        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList list) {
-            offers = new MerchantOffers();
-            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
-                MerchantOffer o = readOffer(c);
-                if (o != null) offers.add(o);
-            }
-        }
+        if (tag.tags().get("Offers") instanceof NbtCompound w) offers = readOffers(w);
     }
 
     /** MerchantOffer.createTag(Paper). */
@@ -910,6 +909,18 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         t.putInt("demand", o.demand());
         t.putBoolean("Paper.IgnoreDiscounts", o.ignoreDiscounts());
         return t;
+    }
+
+    /** MerchantOffers(CompoundTag): Recipes 가 없으면 빈 목록이다(다시 뽑지 않는다). */
+    static MerchantOffers readOffers(NbtCompound tag) {
+        MerchantOffers out = new MerchantOffers();
+        if (tag.tags().get("Recipes") instanceof NbtList list) {
+            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
+                MerchantOffer o = readOffer(c);
+                if (o != null) out.add(o);
+            }
+        }
+        return out;
     }
 
     /** MerchantOffer(CompoundTag)(Paper). */

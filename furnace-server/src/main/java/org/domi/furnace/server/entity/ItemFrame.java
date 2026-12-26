@@ -209,13 +209,14 @@ public class ItemFrame extends HangingEntity {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        ItemStack item = tag.tags().get("Item") instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
-        if (!item.isEmpty()) {   // 빈 아이템이면 지금 것을 그대로 둔다(/data merge 로는 못 비운다)
-            entityData.set(DATA_ITEM, item.withCount(1));
+        if (tag.tags().get("Item") instanceof NbtCompound c && !c.tags().isEmpty()) {   // 비었거나 없는 태그면 지금 것을 그대로 둔다(공기를 적으면 비운다)
+            ItemStack item = ItemStackNbt.read(c), old = getItem();
+            if (!old.isEmpty() && !(old.count() == item.count() && old.sameItemSameTags(item))) removeFramedMap(old);
+            entityData.set(DATA_ITEM, item.isEmpty() ? item : item.withCount(1));
             setRotation(tag.getIntOr0("ItemRotation"), false);
             if (tag.containsNumber("ItemDropChance")) dropChance = tag.getFloat("ItemDropChance");
         }
-        setDirection(Dir.NAME.length > tag.getIntOr0("Facing") ? tag.getIntOr0("Facing") : Dir.SOUTH);
+        setDirection(Math.abs((byte) tag.getIntOr0("Facing") % 6));   // Direction.from3DDataValue
         setInvisible(tag.getBoolean("Invisible"));
         fixed = tag.getBoolean("Fixed");
     }

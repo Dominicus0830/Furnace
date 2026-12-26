@@ -1,6 +1,6 @@
 // 클라이언트로 태그를 보내는 레지스트리(바닐라 Update Tags 와 같은 13개)와, 엔트리 이름 → 클라이언트 숫자 id.
-//  - 내장 레지스트리: registries/builtin-1.21.1.txt (protocol_id 순서)
-//  - 동기화되는 동적 레지스트리: registries/1.21.1.txt (Furnace 가 보내는 순서)
+//  - 내장 레지스트리: registries/builtin-<판>.txt (protocol_id 순서)
+//  - 동기화되는 동적 레지스트리: registries/<판>.txt (Furnace 가 보내는 순서)
 package org.domi.furnace.server.data;
 
 import org.domi.furnace.api.GameVersion;
@@ -18,7 +18,7 @@ import org.domi.furnace.server.net.registry.RegistrySet;
 
 public final class TagRegistries {
 
-    /** Update Tags 에 실리는 레지스트리(바닐라 1.21.1 순서와 무관 — 패킷은 레지스트리 키로 구분된다). */
+    /** Update Tags 에 실리는 레지스트리(바닐라 순서와 무관 — 패킷은 레지스트리 키로 구분된다). */
     public static final List<String> SYNCED = List.of(
         "minecraft:banner_pattern", "minecraft:block", "minecraft:cat_variant", "minecraft:damage_type", "minecraft:enchantment",
         "minecraft:entity_type", "minecraft:fluid", "minecraft:game_event", "minecraft:instrument", "minecraft:item",

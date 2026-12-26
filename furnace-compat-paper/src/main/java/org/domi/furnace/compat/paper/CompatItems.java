@@ -38,7 +38,7 @@ public final class CompatItems {
     /** Bukkit → Furnace. null·공기·아이템이 아닌 종류·개수 0 이하는 EMPTY(칸을 비운다). */
     public static org.domi.furnace.api.item.ItemStack toFurnace(ItemStack s) {
         if (s == null) return org.domi.furnace.api.item.ItemStack.EMPTY;
-        org.domi.furnace.api.item.ItemStack f = s.asFurnace();
+        org.domi.furnace.api.item.ItemStack f = s.furnaceServerValue();
         if (f.isEmpty() || s.getAmount() <= 0) return org.domi.furnace.api.item.ItemStack.EMPTY;
         Material m = Material.matchMaterial(f.type());
         if (m == null || !m.isItem()) return org.domi.furnace.api.item.ItemStack.EMPTY;

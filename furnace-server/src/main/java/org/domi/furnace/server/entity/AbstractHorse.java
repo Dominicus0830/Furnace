@@ -171,9 +171,9 @@ public abstract class AbstractHorse extends Animal {
     /** Saddleable.isSaddleable: 살아 있고 다 자랐고 길들여졌다. */
     public boolean isSaddleable() { return isAlive() && !isBaby() && isTamed(); }
 
-    /** Saddleable.equipSaddle: 안장 칸에 넣는다(칸이 바뀌면 containerChanged). */
-    public void equipSaddle(ItemStack saddle) {
-        inventory[0] = saddle;
+    /** Saddleable.equipSaddle: 안장 칸에 새 안장을 넣는다 — 손에 든 안장의 태그(이름 등)는 옮기지 않는다. */
+    public void equipSaddle() {
+        inventory[0] = stackOf("minecraft:saddle");
         containerChanged();
     }
 
@@ -271,7 +271,7 @@ public abstract class AbstractHorse extends Animal {
 
     public int inventoryColumns() { return 0; }
 
-    public final int getInventorySize() { return inventoryColumns() * 3 + 2; }
+    public int getInventorySize() { return 2; }
 
     protected void createInventory() {
         ItemStack[] old = inventory;
@@ -536,7 +536,7 @@ public abstract class AbstractHorse extends Animal {
             if (isSaddleItem(held) && !isSaddled() && isSaddleable()) {
                 var inv = p.inventory();
                 inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
-                equipSaddle(held.withCount(1));
+                equipSaddle();
                 level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP, new Vec3(x(), y(), z()),
                         org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // SaddleItem.interactLivingEntity
                 return true;
@@ -583,6 +583,7 @@ public abstract class AbstractHorse extends Animal {
             used = true;
         }
         if (isBaby() && age > 0) {
+            for (int i = 0; i < 3; i++) random.nextDouble();   // addParticle(HAPPY_VILLAGER) 인자
             ageUp(age);
             used = true;
         }
@@ -641,9 +642,8 @@ public abstract class AbstractHorse extends Animal {
         setTemper(tag.getIntOr0("Temper"));
         setTamed(tag.getBoolean("Tame"));
         if (tag.tags().get("Bukkit.MaxDomestication") instanceof Number n) maxDomestication = n.intValue();
-        if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
-            ownerUUID = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        }
+        UUID owner = org.domi.furnace.server.players.MobOwners.read(tag.tags().get("Owner"));
+        if (owner != null) ownerUUID = owner;
         if (tag.tags().get("SaddleItem") instanceof NbtCompound c) {
             ItemStack s = ItemStackNbt.read(c);
             if (isSaddleItem(s)) inventory[0] = s;

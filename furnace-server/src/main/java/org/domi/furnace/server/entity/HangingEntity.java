@@ -54,6 +54,7 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     public void setPos(double nx, double ny, double nz) {
         blockPos = new Pos((int) Math.floor(nx), (int) Math.floor(ny), (int) Math.floor(nz));
         recalculate();
+        hasImpulse = true;
     }
 
     public Pos pos() { return blockPos; }
@@ -204,6 +205,10 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     /** 플레이어 우클릭(Entity.interact). */
     public boolean interact(Player p, int hand) { return false; }
 
+    /** Paper HangingEntity.push(dx, dy, dz): 아무 일도 하지 않는다(바닐라는 떨어진다). */
+    @Override
+    public void push(double dx, double dy, double dz) {}
+
     /** 걸이 엔티티는 움직임으로 밀리면 떨어진다. */
     @Override
     protected void moveBody(int mover, double dx, double dy, double dz) {
@@ -232,7 +237,15 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        blockPos = new Pos(tag.getIntOr0("TileX"), tag.getIntOr0("TileY"), tag.getIntOr0("TileZ"));
+        Pos at = new Pos(tag.getIntOr0("TileX"), tag.getIntOr0("TileY"), tag.getIntOr0("TileZ"));
+        // 바닐라: 몸 자리(Pos)에서 16칸 이상 떨어진 칸이면 오류만 남기고 받지 않는다
+        long dx = at.x() - (int) Math.floor(x()), dy = at.y() - (int) Math.floor(y()), dz = at.z() - (int) Math.floor(z());
+        if (dx * dx + dy * dy + dz * dz >= 256L) {
+            org.slf4j.LoggerFactory.getLogger(HangingEntity.class).error("Hanging entity at invalid position: {}", at);
+            if (blockPos == null) blockPos = blockPosition();   // 바닐라는 여기서 못 읽고 버린다 — 칸이 없는 채로 두지 않는다
+            return;
+        }
+        blockPos = at;
     }
 
 }
