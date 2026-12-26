@@ -166,6 +166,7 @@ a602f1735977	0d38c6fb1e9b	옮김	사람	item.ProfileFill
 267a75b3b37e	9cb58ec0ee10	옮김	사람	net.ConnectionHandler
 272745de59d9	30b60f1a1475	옮김	사람	net.ConnectionHandler
 27397fa308d9	3cde5d6128c7	옮김	사람	net.ConnectionHandler
+2b67ddd33f4d	d5ef3767e441	옮김	사람	net.ConnectionHandler
 2c92cd3517a7	0d5bae2458f7	옮김	사람	net.ConnectionHandler
 370ccdff3d2e	dab6131de5da	옮김	사람	net.ConnectionHandler
 38b50878357b	6191fd348359	옮김	사람	net.ConnectionHandler
@@ -251,6 +252,7 @@ a602f1735977	0d38c6fb1e9b	옮김	사람	item.ProfileFill
 99b8741323b1	758bc8e4c7d0	옮김	사람	net.ConnectionHandler
 9a7c4751762e	c0c77c433aaf	옮김	사람	net.ConnectionHandler
 9b2d47747c95	c542722e672f	옮김	사람	net.ConnectionHandler
+a0339e9a237f	1a19f3a4c5ca	옮김	사람	net.ConnectionHandler
 a1007bb90cbb	1f71b53b6c39	옮김	사람	net.ConnectionHandler
 a1b893bc370a	1ddc77e8298a	옮김	사람	net.ConnectionHandler
 a33f2b8fa082	354562f2bc12	옮김	사람	net.ConnectionHandler
@@ -728,10 +730,10 @@ f3f7b2de7d60	5aa1196003d5	옮김	이름	net.protocol.play.MerchantOffersPacket#w
 dc2031ae46aa	61875d5b6378	옮김	사람	net.protocol.play.MoveEntity
 8a94701b53d3	cb4d300e4839	옮김	사람	net.protocol.play.OpenScreen
 de61d755707e	addc1cba05d6	옮김	사람	net.protocol.play.OpenScreen
-692d5897797e	48b8bc715690	옮김	사람	net.protocol.play.PlaceGhostRecipe
 b1bc4069f49a	063175b1f1d1	옮김	사람	net.protocol.play.PlaceGhostRecipe
 f6ec66994a99	ffbfea7bae36	옮김	사람	net.protocol.play.PlaceGhostRecipe
 1d074f7dc38f	ef0ed171e45b	옮김	이름	net.protocol.play.PlaceGhostRecipe#<init>
+c227af6db155	81b35ed24f03	옮김	사람	net.protocol.play.PlaceGhostRecipe#<init>
 f9fabbdaac00	ea4a4405f42f	옮김	이름	net.protocol.play.PlaceGhostRecipe#<init>
 d688fc3224dc	aa96b2579a7b	옮김	이름	net.protocol.play.PlaceGhostRecipe#write
 0aa2278020e1	480f2f18851a	옮김	사람	net.protocol.play.PlayerChatPacket
@@ -757,13 +759,11 @@ aa91dd5a54db	e4821a9f6912	옮김	사람	net.protocol.play.PlayerInfoUpdate
 49990bf8b0b9	85ee5cf71275	옮김	사람	net.protocol.play.RecipeBookUpdate
 5d153b62c21f	997ac3cb7bb0	옮김	사람	net.protocol.play.RecipeBookUpdate
 90e118813b7e	3acf32341c8a	옮김	사람	net.protocol.play.RecipeBookUpdate
-93408f4c8194	4ff93c0f604c	옮김	사람	net.protocol.play.RecipeBookUpdate
-a0040d6a4fb4	3b7c91f48665	옮김	사람	net.protocol.play.RecipeBookUpdate
 a6d91ff4fd83	aa546ddd39d4	옮김	사람	net.protocol.play.RecipeBookUpdate
 e7c5beedb81f	de1971239bc1	옮김	사람	net.protocol.play.RecipeBookUpdate
-299274317ba0	67fef34b1b1b	옮김	이름	net.protocol.play.RecipeBookUpdate#<init>
+299274317ba0	3185a2b5482b	옮김	사람	net.protocol.play.RecipeBookUpdate#<init>
 3a43af5ba83a	4837ba81d656	옮김	이름	net.protocol.play.RecipeBookUpdate#<init>
-2aaa0527a1ca	2bcebfd49fcf	옮김	이름	net.protocol.play.RecipeBookUpdate#write
+2aaa0527a1ca	22bd949fb30c	옮김	사람	net.protocol.play.RecipeBookUpdate#write
 13d9c10d1903	241d4bfb45a0	옮김	사람	net.protocol.play.RemoveMobEffect
 6aa4995582f3	4ba0bd97bc97	옮김	사람	net.protocol.play.RemoveMobEffect
 d72fad48e930	2a3ce9e3164e	옮김	사람	net.protocol.play.RemoveMobEffect
@@ -890,9 +890,8 @@ f9f38df3366c	4f8d7e39082f	옮김	사람	net.protocol.play.UpdateEnabledFeatures
 8980b297e421	6498bb566892	옮김	사람	net.protocol.play.UpdateMobEffect
 8fa70e4ba9cf	6d594c1ab1d0	옮김	사람	net.protocol.play.UpdateMobEffect
 c02567bf5ee8	c3095980fc2d	옮김	사람	net.protocol.play.UpdateMobEffect
-3c13d5e1e726	539bb0a8d86e	옮김	사람	net.protocol.play.UpdateRecipes
 f147fed4ea0f	de1971239bc1	옮김	사람	net.protocol.play.UpdateRecipes
-adca6502868d	4996c154217d	옮김	이름	net.protocol.play.UpdateRecipes#<init>
+adca6502868d	c9ee6e7e5a3d	옮김	사람	net.protocol.play.UpdateRecipes#<init>
 16218753ea26	90ee22943e3e	옮김	사람	net.protocol.play.UpdateTags
 74647855facc	50a0f6145a5c	옮김	사람	net.protocol.play.UpdateTags
 82b1a1a3e4fe	55ae2b58f07d	옮김	사람	net.protocol.play.UpdateTags
@@ -911,6 +910,8 @@ d73dadd40bd8	f9ca0f4206a2	옮김	사람	players.GameProfileCache
 86e11f0fa8e7	396900c8f008	옮김	사람	players.StoredUserList
 bce661b691c7	39c171ba4cc7	옮김	사람	players.UserBanListEntry
 f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
+103b77ddf901	81734c1736be	옮김	사람	recipe.RecipeManager
+d4fcc786a198	64c1811c7497	옮김	사람	recipe.RecipeManager
 2fe72f2fab23	4c0a960ae14f	표	사람	tables
 69f2846318d0	750b1d3abeb7	표	사람	tables
 84eedfac173a	fd1511b4ccc3	표	사람	tables
@@ -1146,6 +1147,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 24b1fa331c71	-	해당없음	사람	1.20.1 에서 사라져 정리함
 24e18e7f2de7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 253787880750	-	해당없음	사람	1.20.1 에서 사라져 정리함
+25ba06bda54f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 25bcf6bc417f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 25bded445f2f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 25edc448f474	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1280,6 +1282,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 3bf878189f9a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3bf9f3487852	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3bff2f83e9a7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3c13d5e1e726	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3c39555b10a9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3c460245549b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3c9057e5d2a1	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1305,6 +1308,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 400d8bfa0200	-	해당없음	사람	1.20.1 에서 사라져 정리함
 401a7bf4ddce	-	해당없음	사람	1.20.1 에서 사라져 정리함
 40545ae0e427	-	해당없음	사람	1.20.1 에서 사라져 정리함
+405d1c9e2251	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4095f0431deb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 409b9411d71f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 40c559ce1253	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1498,6 +1502,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 63bc6f13ad16	-	해당없음	사람	1.20.1 에서 사라져 정리함
 63eccc7a68c9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 63fa8e019608	-	해당없음	사람	1.20.1 에서 사라져 정리함
+64148377c366	-	해당없음	사람	1.20.1 에서 사라져 정리함
 641fb9228237	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6422b65a7804	-	해당없음	사람	1.20.1 에서 사라져 정리함
 64249beba78f	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1533,6 +1538,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 689ea5fc9e37	-	해당없음	사람	1.20.1 에서 사라져 정리함
 68b1d3528812	-	해당없음	사람	1.20.1 에서 사라져 정리함
 691957007010	-	해당없음	사람	1.20.1 에서 사라져 정리함
+692d5897797e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 693796599f2b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6938e9806eb8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 69482bbbb27a	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1598,6 +1604,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 71f5199f0b8a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 721110208966	-	해당없음	사람	1.20.1 에서 사라져 정리함
 72577ac8e40c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+7259388384ed	-	해당없음	사람	1.20.1 에서 사라져 정리함
 725abe5b13d5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 725c7021974e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7265a203877b	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1815,6 +1822,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 92b289915bb9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 92c56a4abd92	-	해당없음	사람	1.20.1 에서 사라져 정리함
 92d0e770ce5b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+93408f4c8194	-	해당없음	사람	1.20.1 에서 사라져 정리함
 935c9bf3ee20	-	해당없음	사람	1.20.1 에서 사라져 정리함
 937e22357d2c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 938cbff6bfcc	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1888,6 +1896,7 @@ f295fc43cfbb	33bae20fc8e5	옮김	사람	players.UserBanListEntry
 9f794b6d135a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9f7aad09a949	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9f7d39e0e19b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a0040d6a4fb4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a008f416d64c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a01e89aa197c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a04b69f87e7e	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2172,6 +2181,7 @@ cb5a683a72bd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cb61c47923bb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cc0de2eef6c8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cc32d7dc75ad	-	해당없음	사람	1.20.1 에서 사라져 정리함
+cc381c933ae5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cc4a3187eba4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cc4aec34cb56	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cc64af2364c2	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2230,6 +2240,7 @@ d5d2bd12a6b4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d62dfa3db669	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d63675a29431	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d64c03651bb7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+d6583a920fc4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d66d9f4642fb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d760914c2387	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d7d26cb0d8a4	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2280,6 +2291,7 @@ dd523eb7807d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dd5d3803d82c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dd6dbef03e72	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ddb22c23343b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ddbbfd0b1188	-	해당없음	사람	1.20.1 에서 사라져 정리함
 de0abe24d7cf	-	해당없음	사람	1.20.1 에서 사라져 정리함
 de13c29754b0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 de4cd72eb9b4	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2464,6 +2476,7 @@ fa2770c33757	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fa63f5717014	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fa7783c8b29d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 faba8cf1e997	-	해당없음	사람	1.20.1 에서 사라져 정리함
+faec57c6aa1e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fb25d3949726	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fb6d28468de5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fb872990cc8d	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2623,6 +2636,8 @@ dbf4eb2e8d4d	43ddef412f50	해당없음	사람	바닐라도 개발용으로만 �
 e4b154eff9a2	98ea3cfc06bf	해당없음	사람	바닐라도 개발용으로만 켜는 몸통 빈 디버그 패킷이다
 15399ec28186	fd1541524c29	해당없음	사람	방향 이름표이고 Furnace 는 PacketIds 표로 나눈다
 36c900156990	03ee99d959d7	해당없음	사람	방향 이름표이고 Furnace 는 PacketIds 표로 나눈다
+6f0c062ce74b	b991a0c71a82	해당없음	사람	서버는 패킷에서 읽지 않는다(클라이언트 전용)
+c1610a764750	0897ea88b367	해당없음	사람	서버는 패킷에서 읽지 않는다(클라이언트 전용)
 0c11ac58309d	a7d28c9afe4c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 2be570b593d0	1a526768dd8c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 69dc21118998	86e35f3196dc	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다

@@ -95,6 +95,11 @@ class SpecialRecipesTest {
     }
 
     @Test
+    void bookCloning_needsTaggedBook() {
+        assertNull(rm.findCrafting(grid(2, 1, item("written_book"), item("writable_book")), null), "태그 없는 책은 1.20.1 에서 안 맞는다");
+    }
+
+    @Test
     void repair_combinesDurabilityPlusFivePercent() {
         ItemStack a = ItemTools.withDamage(item("iron_pickaxe"), 100);
         ItemStack b = ItemTools.withDamage(item("iron_pickaxe"), 200);
@@ -123,6 +128,12 @@ class SpecialRecipesTest {
         ItemStack out = craft(row(item("shield"), banner));
         assertEquals("minecraft:shield", name(out));
         assertEquals("{Base:14,Patterns:[{Color:0,Pattern:\"bo\"}],id:\"minecraft:banner\"}", TagItems.sorted(out.tag().get("BlockEntityTag")));
+    }
+
+    @Test
+    void shieldDecoration_rejectsShieldThatAlreadyHasBlockData() {
+        ItemStack colored = TagItems.with(item("shield"), "{BlockEntityTag:{Base:3,id:\"minecraft:banner\"}}");
+        assertNull(rm.findCrafting(row(colored, item("red_banner")), null));
     }
 
     @Test
@@ -159,6 +170,11 @@ class SpecialRecipesTest {
         assertEquals("minecraft:decorated_pot", name(out));
         assertEquals("{id:\"minecraft:decorated_pot\",sherds:[\"minecraft:brick\",\"minecraft:angler_pottery_sherd\",\"minecraft:brick\",\"minecraft:brick\"]}",
             TagItems.sorted(out.tag().get("BlockEntityTag")));
+        // 벽돌 넷은 decorated_pot_simple 이 먼저 맞으므로 특수 레시피의 결과는 직접 만든다
+        ItemStack bricks = new Recipe.Special("minecraft:crafting_decorated_pot", Recipe.CraftingCategory.MISC)
+            .assemble(grid(3, 3, e, brick, e, brick, e, brick, e, brick, e), null);
+        assertEquals("{id:\"minecraft:decorated_pot\",sherds:[\"minecraft:brick\",\"minecraft:brick\",\"minecraft:brick\",\"minecraft:brick\"]}",
+            TagItems.sorted(bricks.tag().get("BlockEntityTag")));
         assertNull(rm.findCrafting(grid(3, 3, brick, brick, e, brick, e, brick, e, brick, e), null), "모서리에 벽돌이 있으면 장식 단지가 아니다");
     }
 

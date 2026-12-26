@@ -31,12 +31,20 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
 
     @Override public boolean ticking() { return true; }
 
+    private org.domi.furnace.server.data.ResourceId lastRecipe;   // 바닐라 quickCheck
+
+    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack stack) {
+        var e = rm.findCooking(RECIPE_TYPE, stack, lastRecipe);
+        if (e != null) lastRecipe = e.id();
+        return e;
+    }
+
     /** 바닐라 getCookableRecipe: 빈 칸이 하나도 없으면 없다. */
     public RecipeManager.CookingEntry getCookableRecipe(ItemStack stack, BlockLevel level) {
         boolean anyEmpty = false;
         for (ItemStack s : items) if (s.isEmpty()) { anyEmpty = true; break; }
         if (!anyEmpty || !(level.recipes() instanceof RecipeManager rm)) return null;
-        return rm.findCooking(RECIPE_TYPE, stack);
+        return find(rm, stack);
     }
 
     /** 바닐라 placeFood: 첫 빈 칸에 한 개(consumeAndReturn)를 올린다. 올렸으면 true. */
@@ -82,7 +90,7 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
             if (!stopCooking[i]) cookingProgress[i]++;   // Paper API stopCooking: 진행을 멈춘 칸
             if (cookingProgress[i] >= cookingTime[i]) {
                 ItemStack result = stack;
-                var entry = rm == null ? null : rm.findCooking(RECIPE_TYPE, stack);
+                var entry = rm == null ? null : find(rm, stack);
                 if (entry != null) result = entry.recipe().result().stack(rm.context());
                 level.dropItemStack(pos.x(), pos.y(), pos.z(), result);
                 items[i] = ItemStack.EMPTY;
