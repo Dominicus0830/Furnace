@@ -75,6 +75,8 @@ public final class Tools {
         java("section-oracle", "ExportSectionOracle", "섹션 개수·하이트맵 정답표", Output.gz(T + "n2b/{mc}/section-oracle.txt.gz"));
         java("section-ticking", "ExportSectionTicking", "섹션 무작위 틱 대상 여부 정답 열", Output.of(T + "vanilla/{mc}/section-ticking-golden.txt"));
         java("raw-write-oracle", "ExportRawWriteOracle", "원시 쓰기 뒤 하이트맵·섹션 개수 정답표", Output.gz(T + "n2b/{mc}/rawwrite-oracle.txt.gz"));
+        java("snbt-golden", "ExportSnbtGolden", "SNBT 읽기 정답표(커밋된 표의 입력 열을 다시 잰다)", Output.of("furnace-server/src/test/resources/snbt/vanilla-tagparser-{mc}.tsv"));
+        java("text-golden", "ExportTextGolden", "글자(Component) JSON 정답표", Output.of("furnace-api/src/test/resources/text/{mc}/vanilla-golden.tsv"));
         ALL.put("palette-oracle", new Tool("palette-oracle", "furnacetools.ExportPaletteOracle",
                 List.of(Output.gz(C + "n2b/{mc}/palette-oracle.txt.gz")), List.of("{out0}", "{serverJar}"), true, "떨어진 PalettedContainer·섹션 직렬화 정답표"));
         // 데이터 생성기 출력(JSON)을 읽는 도구
