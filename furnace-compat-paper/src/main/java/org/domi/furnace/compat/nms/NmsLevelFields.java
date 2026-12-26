@@ -49,4 +49,14 @@ public final class NmsLevelFields {
         if (d == null || d.tick() != now) self.furnaceDensities = d = new Densities(now, new java.util.concurrent.ConcurrentHashMap<>());
         return d.values();
     }
+
+    // ------------------------------------------------------------------ ServerLevel.tickChunk 의 임시 값: Paper 는 월드마다 하나지만 여러 지역 스레드가 함께 돌므로 스레드마다 둔다
+
+    private static final ThreadLocal<net.minecraft.core.BlockPos.MutableBlockPos> CHUNK_TICK_POSITION = ThreadLocal.withInitial(net.minecraft.core.BlockPos.MutableBlockPos::new);
+    private static final ThreadLocal<io.papermc.paper.util.math.ThreadUnsafeRandom> RANDOM_TICK_RANDOM =
+            ThreadLocal.withInitial(() -> new io.papermc.paper.util.math.ThreadUnsafeRandom(java.util.concurrent.ThreadLocalRandom.current().nextLong()));
+
+    public static net.minecraft.core.BlockPos.MutableBlockPos chunkTickPosition(net.minecraft.server.level.ServerLevel self) { return CHUNK_TICK_POSITION.get(); }
+
+    public static io.papermc.paper.util.math.ThreadUnsafeRandom randomTickRandom(net.minecraft.server.level.ServerLevel self) { return RANDOM_TICK_RANDOM.get(); }
 }

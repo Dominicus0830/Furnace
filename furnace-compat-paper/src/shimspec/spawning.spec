@@ -17,3 +17,15 @@ ref net.minecraft.world.level.NaturalSpawner$SpawnState
   getSpawnableChunkCount
   getMobCategoryCounts
 ref net.minecraft.world.level.LocalMobCapCalculator
+# 무작위 틱에 쓰는 난수(ServerLevel.randomTickRandom)
+ref io.papermc.paper.util.math.ThreadUnsafeRandom
+  <init>(J)V
+# 청크마다 가까운 플레이어 표(NmsPlayerAreaMaps)
+ref com.destroystokyo.paper.util.misc.AreaMap
+  add(Ljava/lang/Object;III)Z
+ref com.destroystokyo.paper.util.misc.PlayerAreaMap
+  <init>(Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets;)V
+ref com.destroystokyo.paper.util.misc.PooledLinkedHashSets
+  <init>
+ref com.destroystokyo.paper.util.misc.PooledLinkedHashSets$PooledObjectLinkedOpenHashSet
+  <init>(Ljava/lang/Object;)V

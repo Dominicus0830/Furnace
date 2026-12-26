@@ -55,6 +55,18 @@ M	com/destroystokyo/paper/util/maplist/ReferenceList	add	(Ljava/lang/Object;)Z	1
 M	com/destroystokyo/paper/util/maplist/ReferenceList	contains	(Ljava/lang/Object;)Z	1	(TE;)Z
 M	com/destroystokyo/paper/util/maplist/ReferenceList	iterator	()Ljava/util/Iterator;	1	()Ljava/util/Iterator<TE;>;
 M	com/destroystokyo/paper/util/maplist/ReferenceList	size	()I	1	-
+C	com/destroystokyo/paper/util/misc/AreaMap	1057	java/lang/Object	-	<E:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.20.1
+Q	com/destroystokyo/paper/util/misc/AreaMap
+M	com/destroystokyo/paper/util/misc/AreaMap	add	(Ljava/lang/Object;III)Z	17	(TE;III)Z
+C	com/destroystokyo/paper/util/misc/PlayerAreaMap	49	com/destroystokyo/paper/util/misc/AreaMap	-	Lcom/destroystokyo/paper/util/misc/AreaMap<Lnet/minecraft/server/level/ServerPlayer;>;	-	paper-server-1.20.1
+Q	com/destroystokyo/paper/util/misc/PlayerAreaMap
+M	com/destroystokyo/paper/util/misc/PlayerAreaMap	<init>	(Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets;)V	1	(Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets<Lnet/minecraft/server/level/ServerPlayer;>;)V
+C	com/destroystokyo/paper/util/misc/PooledLinkedHashSets	33	java/lang/Object	-	<E:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.20.1
+Q	com/destroystokyo/paper/util/misc/PooledLinkedHashSets
+M	com/destroystokyo/paper/util/misc/PooledLinkedHashSets	<init>	()V	1	-
+C	com/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet	49	java/lang/Object	-	<E:Ljava/lang/Object;>Ljava/lang/Object;	25	paper-server-1.20.1
+Q	com/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet
+M	com/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet	<init>	(Ljava/lang/Object;)V	1	(TE;)V
 C	com/mojang/math/Transformation	49	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	com/mojang/math/Transformation
 C	io/papermc/paper/chunk/system/poi/PoiChunk	49	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -71,6 +83,9 @@ C	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	49	java/lang/Obj
 Q	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet
 M	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	<init>	()V	1	-
 M	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	add	(Ljava/lang/Object;)Z	1	(TE;)Z
+C	io/papermc/paper/util/math/ThreadUnsafeRandom	49	net/minecraft/world/level/levelgen/LegacyRandomSource	-	-	-	paper-server-1.20.1
+Q	io/papermc/paper/util/math/ThreadUnsafeRandom
+M	io/papermc/paper/util/math/ThreadUnsafeRandom	<init>	(J)V	1	-
 C	net/minecraft/SystemReport	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/SystemReport
 M	net/minecraft/SystemReport	<init>	()V	1	-
@@ -584,6 +599,7 @@ M	net/minecraft/server/level/ChunkLevel	byStatus	(Lnet/minecraft/server/level/Fu
 M	net/minecraft/server/level/ChunkLevel	byStatus	(Lnet/minecraft/world/level/chunk/ChunkStatus;)I	9	-
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider	-	-	paper-server-1.20.1
 F	net/minecraft/server/level/ChunkMap	playerMap	Lnet/minecraft/server/level/PlayerMap;	18	-
+F	net/minecraft/server/level/ChunkMap	playerMobDistanceMap	Lcom/destroystokyo/paper/util/misc/PlayerAreaMap;	17	-
 C	net/minecraft/server/level/ChunkMap$ChunkDistanceManager	32	net/minecraft/server/level/DistanceManager	-	-	2	paper-server-1.20.1
 C	net/minecraft/server/level/DistanceManager	1057	java/lang/Object	-	-	-	paper-server-1.20.1
 F	net/minecraft/server/level/DistanceManager	playersPerChunk	Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;	16	Lit/unimi/dsi/fastutil/longs/Long2ObjectMap<Lit/unimi/dsi/fastutil/objects/ObjectSet<Lnet/minecraft/server/level/ServerPlayer;>;>;
@@ -611,12 +627,15 @@ M	net/minecraft/server/level/ServerEntity	removePairing	(Lnet/minecraft/server/l
 M	net/minecraft/server/level/ServerEntity	sendChanges	()V	1	-
 M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer;)V	1	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/function/Consumer<Lnet/minecraft/network/protocol/Packet<Lnet/minecraft/network/protocol/game/ClientGamePacketListener;>;>;)V
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.20.1
+F	net/minecraft/server/level/ServerLevel	chunkTickMutablePosition	Lnet/minecraft/core/BlockPos$MutableBlockPos;	18	-
 F	net/minecraft/server/level/ServerLevel	dragonFight	Lnet/minecraft/world/level/dimension/end/EndDragonFight;	2	-
+F	net/minecraft/server/level/ServerLevel	randomTickRandom	Lio/papermc/paper/util/math/ThreadUnsafeRandom;	18	-
 F	net/minecraft/server/level/ServerLevel	sleepStatus	Lnet/minecraft/server/players/SleepStatus;	18	-
 F	net/minecraft/server/level/ServerLevel	structureCheck	Lnet/minecraft/world/level/levelgen/structure/StructureCheck;	18	-
 F	net/minecraft/server/level/ServerLevel	wireHandler	Lalternate/current/wire/WireHandler;	18	-
 C	net/minecraft/server/level/ServerPlayer	33	net/minecraft/world/entity/player/Player	-	-	-	paper-server-1.20.1
 F	net/minecraft/server/level/ServerPlayer	advancements	Lnet/minecraft/server/PlayerAdvancements;	18	-
+F	net/minecraft/server/level/ServerPlayer	cachedSingleHashSet	Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet;	17	Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet<Lnet/minecraft/server/level/ServerPlayer;>;
 F	net/minecraft/server/level/ServerPlayer	camera	Lnet/minecraft/world/entity/Entity;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
 F	net/minecraft/server/level/ServerPlayer	chatVisibility	Lnet/minecraft/world/entity/player/ChatVisiblity;	2	-
@@ -5521,6 +5540,7 @@ C	net/minecraft/world/level/chunk/HashMapPalette	33	java/lang/Object	net/minecra
 C	net/minecraft/world/level/chunk/LevelChunk	33	net/minecraft/world/level/chunk/ChunkAccess	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/level/chunk/LevelChunk	isPostProcessingDone	Z	1	-
 C	net/minecraft/world/level/chunk/LevelChunkSection	33	java/lang/Object	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/chunk/LevelChunkSection	tickingList	Lcom/destroystokyo/paper/util/maplist/IBlockDataList;	17	-
 C	net/minecraft/world/level/chunk/LightChunk	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/LightChunkGetter	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/LinearPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
