@@ -63,7 +63,7 @@ class TemplateManagerDataPackTest {
 
     private Path pack(String name, String ns, String path, String block, int dataVersion) throws IOException {
         Path root = tmp.resolve(name);
-        write(root.resolve("data").resolve(ns).resolve("structure").resolve(path + ".nbt"), template(block, dataVersion));
+        write(root.resolve("data").resolve(ns).resolve("structures").resolve(path + ".nbt"), template(block, dataVersion));
         return root;
     }
 
@@ -129,8 +129,8 @@ class TemplateManagerDataPackTest {
     @Test
     void listTemplatesMergesPacksAndGenerated() throws IOException {
         Path low = pack("low", "mypack", "a/b", "minecraft:stone", 3955);
-        write(low.resolve("data/mypack/structure/c.nbt"), template("minecraft:stone", 3955));
-        Files.writeString(low.resolve("data/mypack/structure/readme.txt"), "x");
+        write(low.resolve("data/mypack/structures/c.nbt"), template("minecraft:stone", 3955));
+        Files.writeString(low.resolve("data/mypack/structures/readme.txt"), "x");
         Path high = pack("high", "mypack", "a/b", "minecraft:dirt", 3955);   // 겹친 이름은 한 번만
         TemplateManager.installDataPacks(manager(low, high));
         write(tmp.resolve("world/generated/minecraft/structures/saved.nbt"), template("minecraft:stone", 3955));
@@ -140,9 +140,9 @@ class TemplateManagerDataPackTest {
 
     @Test
     void oldDataVersionTemplateIsDataFixed() throws IOException {
-        // 2975(1.18.2) 의 grass 는 3692 에서 short_grass 로 바뀐다 — 데이터 팩·월드 generated 둘 다
+        // 2975(1.18.2) 의 grass 는 3692 에서 grass 로 바뀐다 — 데이터 팩·월드 generated 둘 다
         TemplateManager.installDataPacks(manager(pack("p1", "mypack", "old", "minecraft:grass", 2975)));
-        assertEquals(REG.stateIdOrAir("minecraft:short_grass"), stateOf(mgr().get(ResourceId.parse("mypack:old")).orElseThrow()));
+        assertEquals(REG.stateIdOrAir("minecraft:grass"), stateOf(mgr().get(ResourceId.parse("mypack:old")).orElseThrow()));
         write(tmp.resolve("world/generated/mine/structures/hut.nbt"), template("minecraft:grass_path", 2586));
         assertEquals(REG.stateIdOrAir("minecraft:dirt_path"), stateOf(mgr().get(ResourceId.parse("mine:hut")).orElseThrow()));
     }
@@ -159,8 +159,8 @@ class TemplateManagerDataPackTest {
     @Test
     void corruptFileIsLoggedAndMissing() throws IOException {
         Path root = tmp.resolve("bad");
-        Files.createDirectories(root.resolve("data/mypack/structure"));
-        Files.writeString(root.resolve("data/mypack/structure/broken.nbt"), "not nbt");
+        Files.createDirectories(root.resolve("data/mypack/structures"));
+        Files.writeString(root.resolve("data/mypack/structures/broken.nbt"), "not nbt");
         TemplateManager.installDataPacks(manager(root));
         assertTrue(mgr().get(ResourceId.parse("mypack:broken")).isEmpty());
     }

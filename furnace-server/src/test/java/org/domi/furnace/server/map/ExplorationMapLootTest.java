@@ -75,7 +75,7 @@ class ExplorationMapLootTest {
     @Test
     void chestMapPointsAtStructureOfItsOwnWorld() throws Exception {
         Path vanilla = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        Assumptions.assumeTrue(Files.isDirectory(vanilla.resolve("data/minecraft/loot_table")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(vanilla.resolve("data/minecraft/loot_tables")), "로컬 바닐라 데이터 없음");
         ServerCore core = noiseCore();
         var ld = LevelData.create("world", 1234L, true, false, GameMode.SURVIVAL, false, Difficulty.EASY, List.of("vanilla"), List.of());
         packs = DataPackManager.start(vanilla, tmp, ld, RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());

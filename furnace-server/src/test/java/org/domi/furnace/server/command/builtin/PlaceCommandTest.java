@@ -100,7 +100,7 @@ class PlaceCommandTest {
     @Test
     void templateNbtCellSpillsOldContainerLikePaper() throws Exception {
         Path pack = tmp.resolve("clrpack");
-        Path file = pack.resolve("data/clr/structure/cell.nbt");
+        Path file = pack.resolve("data/clr/structures/cell.nbt");
         java.nio.file.Files.createDirectories(file.getParent());
         var root = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         var size = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT);
@@ -140,7 +140,7 @@ class PlaceCommandTest {
     @Test
     void templateFromDataPackIsPlaced() throws Exception {
         Path pack = tmp.resolve("q7pack");
-        Path file = pack.resolve("data/q7/structure/gold.nbt");
+        Path file = pack.resolve("data/q7/structures/gold.nbt");
         java.nio.file.Files.createDirectories(file.getParent());
         var root = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         var size = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT);

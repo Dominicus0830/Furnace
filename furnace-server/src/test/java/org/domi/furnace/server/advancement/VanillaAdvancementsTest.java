@@ -38,7 +38,7 @@ public class VanillaAdvancementsTest {
     /** 다른 패키지 시험이 쓴다: 아이콘 변환용 NetworkComponents 도 돌려 준다. */
     public static AdvancementManager vanilla(LootRegistries[] regsOut, NetworkComponents[] itemsOut) throws Exception {
         Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancement")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancements")), "로컬 바닐라 데이터 없음");
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));

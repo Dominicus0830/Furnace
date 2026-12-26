@@ -39,28 +39,28 @@ class DataPackTest {
     void higherPackOverridesAndFilterHidesLowerPacks() throws IOException {
         Path world = tmp.resolve("datapacks");
         write(world.resolve("a/pack.mcmeta"), meta(48, ""));
-        write(world.resolve("a/data/x/loot_table/one.json"), "A1");
-        write(world.resolve("a/data/x/loot_table/two.json"), "A2");
-        write(world.resolve("a/data/y/recipe/r.json"), "AR");
+        write(world.resolve("a/data/x/loot_tables/one.json"), "A1");
+        write(world.resolve("a/data/x/loot_tables/two.json"), "A2");
+        write(world.resolve("a/data/y/recipes/r.json"), "AR");
         write(world.resolve("b/pack.mcmeta"), meta(48, ",\"filter\":{\"block\":[{\"namespace\":\"y\"}]}"));
-        write(world.resolve("b/data/x/loot_table/one.json"), "B1");
+        write(world.resolve("b/data/x/loot_tables/one.json"), "B1");
         PackRepository repo = new PackRepository(null, world);
         repo.reload();
         repo.setSelected(List.of("file/a", "file/b"));
         try (ResourceManager rm = repo.openResourceManager()) {
-            assertEquals("B1", read(rm.getResource(ResourceId.parse("x:loot_table/one.json")).orElseThrow()));
-            assertEquals("A2", read(rm.getResource(ResourceId.parse("x:loot_table/two.json")).orElseThrow()));
+            assertEquals("B1", read(rm.getResource(ResourceId.parse("x:loot_tables/one.json")).orElseThrow()));
+            assertEquals("A2", read(rm.getResource(ResourceId.parse("x:loot_tables/two.json")).orElseThrow()));
             // b 의 filter 가 y 네임스페이스를 아래 팩(a)에서 숨긴다.
             assertTrue(rm.getResource(ResourceId.parse("y:recipe/r.json")).isEmpty());
-            assertEquals(2, rm.listResources("loot_table", id -> true).size());
-            assertTrue(rm.listResources("recipe", id -> true).isEmpty());
-            List<ResourceManager.Resource> stack = rm.getResourceStack(ResourceId.parse("x:loot_table/one.json"));
+            assertEquals(2, rm.listResources("loot_tables", id -> true).size());
+            assertTrue(rm.listResources("recipes", id -> true).isEmpty());
+            List<ResourceManager.Resource> stack = rm.getResourceStack(ResourceId.parse("x:loot_tables/one.json"));
             assertEquals(List.of("file/a", "file/b"), stack.stream().map(ResourceManager.Resource::packId).toList());
         }
         // 순서를 뒤집으면 a 가 위 — b 의 filter 는 아래(없음)에만 적용된다.
         repo.setSelected(List.of("file/b", "file/a"));
         try (ResourceManager rm = repo.openResourceManager()) {
-            assertEquals("A1", read(rm.getResource(ResourceId.parse("x:loot_table/one.json")).orElseThrow()));
+            assertEquals("A1", read(rm.getResource(ResourceId.parse("x:loot_tables/one.json")).orElseThrow()));
             assertTrue(rm.getResource(ResourceId.parse("y:recipe/r.json")).isPresent());
         }
     }
@@ -96,12 +96,12 @@ class DataPackTest {
     void tagReplaceAndMissingReferences() throws IOException {
         Path world = tmp.resolve("datapacks");
         write(world.resolve("a/pack.mcmeta"), meta(48, ""));
-        write(world.resolve("a/data/minecraft/tags/item/t.json"), "{\"values\":[\"minecraft:stone\",\"#minecraft:u\"]}");
-        write(world.resolve("a/data/minecraft/tags/item/u.json"), "{\"values\":[\"minecraft:dirt\",\"minecraft:stone\"]}");
-        write(world.resolve("a/data/minecraft/tags/item/bad.json"), "{\"values\":[\"minecraft:nope\"]}");
-        write(world.resolve("a/data/minecraft/tags/item/opt.json"), "{\"values\":[{\"id\":\"minecraft:nope\",\"required\":false},\"minecraft:dirt\"]}");
+        write(world.resolve("a/data/minecraft/tags/items/t.json"), "{\"values\":[\"minecraft:stone\",\"#minecraft:u\"]}");
+        write(world.resolve("a/data/minecraft/tags/items/u.json"), "{\"values\":[\"minecraft:dirt\",\"minecraft:stone\"]}");
+        write(world.resolve("a/data/minecraft/tags/items/bad.json"), "{\"values\":[\"minecraft:nope\"]}");
+        write(world.resolve("a/data/minecraft/tags/items/opt.json"), "{\"values\":[{\"id\":\"minecraft:nope\",\"required\":false},\"minecraft:dirt\"]}");
         write(world.resolve("b/pack.mcmeta"), meta(48, ""));
-        write(world.resolve("b/data/minecraft/tags/item/u.json"), "{\"replace\":true,\"values\":[\"minecraft:glass\"]}");
+        write(world.resolve("b/data/minecraft/tags/items/u.json"), "{\"replace\":true,\"values\":[\"minecraft:glass\"]}");
         PackRepository repo = new PackRepository(null, world);
         repo.reload();
         repo.setSelected(List.of("file/a", "file/b"));
@@ -118,7 +118,7 @@ class DataPackTest {
     @Test
     void newWorldAutoEnablesWorldPacksButNotFeaturePacks() throws IOException {
         Path vanilla = tmp.resolve("vanilla");
-        write(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        write(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         write(vanilla.resolve("data/minecraft/datapacks/bundle/pack.mcmeta"), meta(48, ",\"features\":{\"enabled\":[\"minecraft:bundle\"]}"));
         Path worldDir = tmp.resolve("world");
         write(worldDir.resolve("datapacks/mine/pack.mcmeta"), meta(48, ""));
@@ -148,7 +148,7 @@ class DataPackTest {
         System.setProperty("furnace.vanillaJar", jar.toString());
         try {
             Path root = VanillaData.ensure(tmp);
-            assertTrue(Files.isRegularFile(root.resolve("data/minecraft/recipe/stone.json")));
+            assertTrue(Files.isRegularFile(root.resolve("data/minecraft/recipes/stone.json")));
             assertTrue(Files.isRegularFile(root.resolve("data/minecraft/datapacks/bundle/pack.mcmeta")));
             assertEquals(VanillaData.MARKER, Files.readString(root.resolve(".complete")).trim());
             long t = System.nanoTime();

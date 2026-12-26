@@ -27,7 +27,7 @@ public class AreaEffectCloud extends Entity {
     @Override
     public boolean ignoresPistonPush() { return true; }
 
-    public static final int DATA_RADIUS = EntityDataIds.AreaEffectCloud_DATA_RADIUS, DATA_WAITING = EntityDataIds.AreaEffectCloud_DATA_WAITING, DATA_PARTICLE = EntityDataIds.AreaEffectCloud_DATA_PARTICLE;
+    public static final int DATA_RADIUS = EntityDataIds.AreaEffectCloud_DATA_RADIUS, DATA_COLOR = EntityDataIds.AreaEffectCloud_DATA_COLOR, DATA_WAITING = EntityDataIds.AreaEffectCloud_DATA_WAITING, DATA_PARTICLE = EntityDataIds.AreaEffectCloud_DATA_PARTICLE;
     public static final ParticleOptions DRAGON_BREATH_PARTICLE = ParticleOptions.simple("dragon_breath");
 
     /** PotionContents: 기본 물약 id(없으면 null) + 사용자 지정 효과 + 사용자 지정 색(없으면 null). */
@@ -48,6 +48,7 @@ public class AreaEffectCloud extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(DATA_RADIUS, SetEntityData.SERIALIZER_FLOAT, 3.0F);
+        entityData.define(DATA_COLOR, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_WAITING, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_PARTICLE, SetEntityData.SERIALIZER_PARTICLE, new ParticleOptions.Color(-1));
     }
@@ -109,6 +110,7 @@ public class AreaEffectCloud extends Entity {
     }
 
     private void updateColor() {
+        entityData.set(DATA_COLOR, contentsEmpty() ? 0 : contentsColor());
         if (entityData.get(DATA_PARTICLE) instanceof ParticleOptions.Color) {
             int c = contentsEmpty() ? 0 : contentsColor();
             entityData.set(DATA_PARTICLE, new ParticleOptions.Color(0xFF000000 | c));

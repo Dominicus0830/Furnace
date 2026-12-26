@@ -32,7 +32,7 @@ class CollisionScanParityTest {
             "pointed_dripstone", "shulker_box", "anvil", "cauldron", "soul_sand", "honey_block", "end_rod", "lectern", "grindstone",
             "piston_head", "piston", "ladder", "vine", "lily_pad", "cake", "composter", "chain", "lightning_rod", "candle",
             "sea_pickle", "turtle_egg", "flower_pot", "stonecutter", "bell", "campfire", "dirt_path", "farmland", "mud", "stone",
-            "short_grass", "water", "lava", "oak_sign", "rail", "torch", "cobweb", "sweet_berry_bush", "big_dripleaf", "azalea"};
+            "grass", "water", "lava", "oak_sign", "rail", "torch", "cobweb", "sweet_berry_bush", "big_dripleaf", "azalea"};
 
     private static ParityLevel level;
     private static Cow cow;
