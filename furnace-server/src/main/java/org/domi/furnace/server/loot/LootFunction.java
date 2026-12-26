@@ -323,10 +323,6 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                     return s;
                 };
             }
-            case "minecraft:set_custom_model_data" -> {
-                NumberProvider value = NumberProvider.parse(LootJson.req(o, "value"));
-                yield (s, c) -> { s.set("minecraft:custom_model_data", value.getInt(c)); return s; };
-            }
             default -> {
                 LootFunction f = ItemFunctions.parse(type, o, regs);
                 if (f == null) throw new LootParseException("loot function not supported yet: " + type);

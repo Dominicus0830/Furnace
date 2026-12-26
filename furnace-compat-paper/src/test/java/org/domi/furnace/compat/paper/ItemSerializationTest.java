@@ -155,7 +155,8 @@ class ItemSerializationTest {
         List<String> lore = (List<String>) mm.get("lore");
         assertEquals(2, lore.size());
         assertEquals("§7first", Compat.legacy(JsonTextSerializer.json().deserialize(lore.get(0))));
-        assertEquals(12, mm.get("custom-model-data"));
+        // Paper 1.21.4: 번호가 아니라 컴포넌트 객체를 그대로 적는다(CraftMetaItem.serialize)
+        assertEquals(List.of(12.0F), assertInstanceOf(org.bukkit.inventory.meta.components.CustomModelDataComponent.class, mm.get("custom-model-data")).getFloats());
         assertEquals(Map.of("minecraft:sharpness", 5, "minecraft:unbreaking", 3), mm.get("enchants"));
         assertEquals(3, mm.get("repair-cost"));
         assertEquals(List.of("HIDE_ENCHANTS", "HIDE_UNBREAKABLE"), mm.get("ItemFlags"));

@@ -219,7 +219,7 @@ public class Creeper extends Monster {
             count += amp;
         }
         if (count == 0) return -13083194;
-        return r / count << 16 | g / count << 8 | b / count;
+        return 0xFF000000 | r / count << 16 | g / count << 8 | b / count;   // ARGB.color(r, g, b) 는 불투명(1.21.2~)
     }
 
     /** Creeper.setTarget: 염소는 대상으로 삼지 않는다. */

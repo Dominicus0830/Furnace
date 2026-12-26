@@ -1,4 +1,4 @@
-# 바닐라 1.21.3 서버(시드 1): 엔티티 소환 → random reset * → 콘솔에서 /loot replace ... kill 을 4번(마법 피해, 공격자 없음).
+# 바닐라 1.21.4 서버(시드 1): 엔티티 소환 → random reset * → 콘솔에서 /loot replace ... kill 을 4번(마법 피해, 공격자 없음).
 # 형식: <엔티티> <회차> <SNBT>. 칸 번호 = 결과 목록 순서(개수 0 인 빈 스택도 칸을 차지한다).
 zombie 0 [{count: 1, Slot: 0b, id: "minecraft:rotten_flesh"}]
 zombie 1 [{count: 1, Slot: 0b, id: "minecraft:rotten_flesh"}]

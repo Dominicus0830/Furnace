@@ -137,6 +137,8 @@ beb83bc994d7	4fa00f25425e	옮김	사람	function.FunctionLibrary
 aa4b689eff4b	4723ca74cfba	옮김	사람	function.FunctionManager
 eeac555d509c	07361303b6c2	옮김	사람	function.FunctionManager
 a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
+cdb61c63e4f7	12e6135152ea	옮김	사람	item.ComponentPatch
+f56ab51ae810	a74c86c44c2d	옮김	사람	item.ComponentPatch
 2fbbf879c3cc	ea0c43bc8b9d	옮김	사람	item.DataComponents
 1c053ed261ef	e3ae31809a15	옮김	사람	loot.EntityPredicate
 38d997a64a23	37e2d89db54a	옮김	사람	loot.EntityPredicate
@@ -171,13 +173,14 @@ f859fc7d1291	7e2376472c82	옮김	사람	loot.EntityPredicate
 8c0278bc47f3	c6866dde86ba	옮김	사람	loot.LootParams
 0db0c8d25516	a863483224e5	옮김	사람	menu.ServerPlaceRecipe
 4aada4f99b62	226543357e26	옮김	사람	menu.ServerPlaceRecipe
-c32c77c3b604	7dce0963ed17	옮김	사람	menu.ServerPlaceRecipe
+57a0d526c18a	2a65a1925108	옮김	사람	menu.ServerPlaceRecipe
+c32c77c3b604	c33729aaf892	옮김	사람	menu.ServerPlaceRecipe
 c41a815e896c	a9631b67ac05	옮김	사람	menu.ServerPlaceRecipe
 c4ae08d00946	90e980b98cec	옮김	사람	menu.ServerPlaceRecipe
 fc020727fd6e	5d9375368adb	옮김	사람	menu.ServerPlaceRecipe
 803a8dcf381e	525e4bbb288b	옮김	사람	menu.ServerPlaceRecipe#<init>
 f54751f56c28	3c00b3cc32d7	옮김	사람	menu.ServerPlaceRecipe#clearGrid
-3a89a779a305	e4f71ff30070	옮김	사람	menu.ServerPlaceRecipe#moveItemToGrid
+3a89a779a305	be59600bcbe8	옮김	사람	menu.ServerPlaceRecipe#moveItemToGrid
 7564e2268d97	ca59b17e1738	옮김	사람	menu.ServerPlaceRecipe#testClearGrid
 0040e39913c3	1bdca31791f0	옮김	사람	net.protocol.play.ParticleOptions
 11525a176eba	fefc06dacb90	옮김	사람	net.protocol.play.ParticleOptions

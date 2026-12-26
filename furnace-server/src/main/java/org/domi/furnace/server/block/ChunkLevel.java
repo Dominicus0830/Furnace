@@ -2603,7 +2603,6 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.setYHeadRot(mob.yRot());
         mob.setYBodyRot(mob.yRot());
         mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null, org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET);
-        mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
         mob.spawnReason("SPAWNER_EGG");   // Paper EntityType.spawn(양동이): 발사기가 아니면 이유는 모두 SPAWNER_EGG
         if (mob instanceof org.domi.furnace.server.entity.Bucketable b) {
@@ -2611,6 +2610,7 @@ public abstract class ChunkLevel implements BlockLevel {
             b.setFromBucket(true);
         }
         addFreshEntityWithPassengers(mob);
+        mob.playAmbientSound();   // 1.21.4: 울음소리는 월드에 넣은 뒤(EntityType.create 에서 빠졌다)
         return mob;
     }
 
