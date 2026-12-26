@@ -74,7 +74,7 @@ public final class PaperSpawnEntities {
             }
             // MOVE
             case "minecraft:shulker_bullet", "minecraft:boat", "minecraft:chest_boat", "minecraft:llama_spit",
-                 "minecraft:ominous_item_spawner", "minecraft:area_effect_cloud" -> {
+                 "minecraft:area_effect_cloud" -> {
                 Entity e = fresh(level, id);
                 if (e != null) e.moveTo(x, y, z, yaw, pitch);
                 if (e instanceof AreaEffectCloud cloud) cloud.applyNewObjectDefaults();

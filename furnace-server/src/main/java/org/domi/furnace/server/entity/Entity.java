@@ -3293,9 +3293,6 @@ public abstract non-sealed class Entity implements Rider {
     /** dismountsUnderwater: dismounts_underwater 종류 태그. */
     public boolean dismountsUnderwater() { return typeInTag("minecraft:dismounts_underwater"); }
 
-    @Override
-    public boolean canControlVehicle() { return !typeInTag("minecraft:non_controlling_rider"); }
-
     public boolean typeInTag(String tag) {
         int[] ids = EntityTypeTags.ids(tag);
         if (ids == null) return false;

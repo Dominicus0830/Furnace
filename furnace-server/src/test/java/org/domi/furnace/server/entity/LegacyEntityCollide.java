@@ -1,6 +1,7 @@
-// LEGACY-ORACLE since 7b2d6b77: Entity 이동 충돌(collideMove·collideBoundingBox·collectColliders·stepHeightCandidates·collideWithShapes, T-018 이전)
+// LEGACY-ORACLE since 7b2d6b77: Entity 이동 충돌(collideMove·collideBoundingBox·collectColliders·collideWithShapes, T-018 이전)
 // 옮길 때 바꾼 것은 클래스 밖에서 돌게 하는 부분뿐이다: level.blockCollisions(e, box)·level.entityCollisions(self, box) → LegacyBlockCollisions 의 같은 이름(level 첫 인자)
-// (그 커밋의 블록 수집 사본). 모양 목록 순서·충돌·오르기 계산은 그 커밋 그대로다.
+// (그 커밋의 블록 수집 사본). 모양 목록 순서·충돌·오르기 계산은 그 커밋 그대로고,
+// 오르기만 바닐라 1.20.1 Entity.collide 의 것이다(그 커밋은 1.21 의 높이 후보 방식이었다).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.LegacyBlockCollisions;
@@ -8,7 +9,7 @@ import org.domi.furnace.server.block.Shape;
 import org.domi.furnace.server.identity.LegacyOracle;
 
 @LegacyOracle(since = "7b2d6b77",
-        copyOf = "Entity#collideMove, #collideBoundingBox, #collectColliders, #stepHeightCandidates, #collideWithShapes, #collideAxis")
+        copyOf = "Entity#collideMove, #collideBoundingBox, #collectColliders, #collideWithShapes, #collideAxis")
 public final class LegacyEntityCollide {
 
     private LegacyEntityCollide() {}
@@ -20,21 +21,25 @@ public final class LegacyEntityCollide {
         double[] r = dx * dx + dy * dy + dz * dz == 0.0 ? new double[] {dx, dy, dz}
                 : collideWithShapes(dx, dy, dz, box, collectColliders(level, self, entityShapes, box.expandTowards(dx, dy, dz)));
         boolean cx = dx != r[0], cy = dy != r[1], cz = dz != r[2];
-        boolean below = cy && dy < 0.0;
-        if (step > 0.0F && (below || onGround) && (cx || cz)) {
-            AABB base = below ? box.move(0.0, r[1], 0.0) : box;
-            AABB search = base.expandTowards(dx, step, dz);
-            if (!below) search = search.expandTowards(0.0, -1.0E-5F, 0.0);
-            var stepShapes = collectColliders(level, self, entityShapes, search);
-            for (float h : stepHeightCandidates(base, stepShapes, step, (float) r[1])) {
-                double[] c = collideWithShapes(dx, h, dz, base, stepShapes);
-                if (c[0] * c[0] + c[2] * c[2] > r[0] * r[0] + r[2] * r[2]) {
-                    c[1] -= box.minY() - base.minY();
-                    return c;
-                }
+        if (step > 0.0F && (onGround || cy && dy < 0.0) && (cx || cz)) {
+            double[] up = collideWith(level, self, entityShapes, box, dx, step, dz);
+            double[] lift = collideWith(level, self, entityShapes, box.expandTowards(dx, 0.0, dz), 0.0, step, 0.0);
+            if (lift[1] < step) {
+                double[] over = collideWith(level, self, entityShapes, box.move(lift[0], lift[1], lift[2]), dx, 0.0, dz);
+                for (int i = 0; i < 3; i++) over[i] += lift[i];
+                if (over[0] * over[0] + over[2] * over[2] > up[0] * up[0] + up[2] * up[2]) up = over;
+            }
+            if (up[0] * up[0] + up[2] * up[2] > r[0] * r[0] + r[2] * r[2]) {
+                double[] down = collideWith(level, self, entityShapes, box.move(up[0], up[1], up[2]), 0.0, -up[1] + dy, 0.0);
+                return new double[] {up[0] + down[0], up[1] + down[1], up[2] + down[2]};
             }
         }
         return r;
+    }
+
+    private static double[] collideWith(org.domi.furnace.server.block.ChunkLevel level, Rider self, java.util.List<Shape> entityShapes, AABB box,
+                                        double dx, double dy, double dz) {
+        return collideWithShapes(dx, dy, dz, box, collectColliders(level, self, entityShapes, box.expandTowards(dx, dy, dz)));
     }
 
     /**
@@ -55,36 +60,6 @@ public final class LegacyEntityCollide {
         out.addAll(entityShapes);
         if (border != null) out.add(border);
         out.addAll(blocks);
-        return out;
-    }
-
-    /**
-     * collectCandidateStepUpHeights: 모양들의 Y 좌표 - base.minY 중 0 이상·step 이하·(float)dy 아닌 값, 오름차순.
-     * 바닐라는 VoxelShape 격자 좌표 전부를 쓴다. 엔티티 상자·보더 모양은 격자가 바닐라와 같아 그대로 쓰고(exactYCoords),
-     * 블록 모양은 상자들의 minY/maxY 만 쓴다(오를 높이인 윗면은 둘 다 포함).
-     */
-    static float[] stepHeightCandidates(AABB base, java.util.List<Shape> shapes, float step, float dy) {
-        java.util.TreeSet<Float> set = new java.util.TreeSet<>();
-        for (Shape s : shapes) {
-            double[] ys = s.exactYCoords();
-            if (ys != null) {
-                for (double y : ys) {
-                    float h = (float) (y - base.minY());
-                    if (!(h < 0.0F) && h != dy && !(h > step)) set.add(h);
-                }
-                continue;
-            }
-            for (int i = 0; i < s.boxCount(); i++) {
-                double[] b = s.box(i);
-                for (double y : new double[] {b[1], b[4]}) {
-                    float h = (float) (y - base.minY());
-                    if (!(h < 0.0F) && h != dy && !(h > step)) set.add(h);
-                }
-            }
-        }
-        float[] out = new float[set.size()];
-        int i = 0;
-        for (float h : set) out[i++] = h;
         return out;
     }
 
