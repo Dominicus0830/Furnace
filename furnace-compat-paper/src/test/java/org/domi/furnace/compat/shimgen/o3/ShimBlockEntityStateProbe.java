@@ -95,7 +95,7 @@ public final class ShimBlockEntityStateProbe {
     }
 
     /**
-     * 플러그인이 new 로 만드는 화로·셜커 상자(2026-12-23). 기댓값은 같은 객체를 Paper 1.21.1 서버 jar(빌드 133)에서 만들어 찍은 값이다
+     * 플러그인이 new 로 만드는 화로·셜커 상자(2026-12-23). 기댓값은 같은 객체를 Paper 1.20.1 몸통(load·saveAdditional 바이트코드)에서 확인한 값이다
      * (docs/compat/block-entity-constructors-2026-12-23.md).
      */
     static void constructors(List<String> out, World w) throws Exception {
@@ -106,7 +106,7 @@ public final class ShimBlockEntityStateProbe {
         check(out, "furnace recipe type", blasting, NmsBlockEntityMisc.furnaceRecipes(f));
         check(out, "furnace check exists", true, NmsBlockEntityMisc.furnaceCheck(f) != null);
         check(out, "furnace ints", "0 0 0 0", ints(f));
-        check(out, "furnace slots", "3 true", slots(f, "getItems"));
+        check(out, "furnace slots", "3 true", slots(f, "getContents"));   // 1.20.1 화로는 getContents
         check(out, "furnace used", 0, ((java.util.Map<?, ?>) call(f, "getRecipesUsed")).size());
         check(out, "furnace fresh save", nbt("{BurnTime:0s,CookTime:0s,CookTimeTotal:0s,Items:[],RecipesUsed:{}}"), serverSave(f, level));
         String cooked = "{BurnTime:100s,CookTime:30s,CookTimeTotal:200s,Items:[{Slot:0b,Count:3b,id:\"minecraft:sand\"}],"

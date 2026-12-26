@@ -243,7 +243,7 @@ class BukkitEffectsTest {
 
     @Test
     void effectTableMatchesPaper() {
-        assertEquals(95, org.bukkit.Effect.values().length);
+        assertEquals(87, org.bukkit.Effect.values().length);
         assertEquals(2001, org.bukkit.Effect.STEP_SOUND.getId());
         assertEquals(org.bukkit.block.data.BlockData.class, org.bukkit.Effect.STEP_SOUND.getData());
         assertTrue(org.bukkit.Effect.STEP_SOUND.isApplicable(org.bukkit.Material.STONE));   // Paper: 재료도 받는다

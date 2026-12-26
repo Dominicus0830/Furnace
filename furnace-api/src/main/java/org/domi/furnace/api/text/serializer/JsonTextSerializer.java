@@ -122,7 +122,10 @@ public final class JsonTextSerializer {
         return new Content.Nbt(path, interpret, separator, source);
     }
 
-    /** unwrapTextArgument: 글자·숫자·참거짓 하나로 적은 인자는 글자로 둔다. 묶음으로 적은 글({@code {"text":"a"}})은 꾸밈이 없어도 글로 남는다. */
+    /**
+     * unwrapTextArgument: 글자·숫자·참거짓 하나로 적은 인자는 글자로 둔다. 묶음으로 적은 글({@code {"text":"a"}})은 꾸밈이 없어도 글로 남는다
+     * (바닐라 Style.isEmpty 는 EMPTY 와 같은 객체인지만 보고, 묶음에서 읽은 스타일은 늘 새 객체다).
+     */
     private static Object unwrap(Object json, Text t) {
         while (json instanceof List<?> l && l.size() == 1) json = l.get(0);
         return json instanceof Map || json instanceof List ? t : String.valueOf(json);

@@ -204,7 +204,7 @@ class BukkitSignStateTest {
                 assertTrue(s.update());
                 var t = w.blockEntityNbtNow(pos).orElseThrow().getCompound("front_text");
                 assertEquals(t.getList("messages").getString(0), t.getList("filtered_messages").getString(0));
-                assertEquals("\"거른 글1\"", t.getList("filtered_messages").getString(1), "안 고친 줄의 거른 글은 그대로");
+                assertEquals("{\"text\":\"거른 글1\"}", t.getList("filtered_messages").getString(1), "안 고친 줄의 거른 글은 그대로");
 
                 Sign again = (Sign) Compat.block(dim, pos).getState();
                 again.setLine(1, "x");

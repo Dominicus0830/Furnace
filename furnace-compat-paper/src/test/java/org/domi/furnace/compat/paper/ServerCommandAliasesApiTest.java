@@ -63,6 +63,7 @@ class ServerCommandAliasesApiTest {
         u.componentFlattener().flatten(Component.translatable("unknown.key.furnace"), sb::append);
         assertEquals("unknown.key.furnace", sb.toString());
         sb.setLength(0);
+        u.componentFlattener().flatten(Component.translatable("unknown.key.furnace").fallback("f %s %2$s").args(Component.text("A"), Component.text("B")), sb::append);
         assertEquals("f A B", sb.toString());
     }
 }
