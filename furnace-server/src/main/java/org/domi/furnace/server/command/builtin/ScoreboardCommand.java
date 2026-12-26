@@ -26,7 +26,6 @@ import org.domi.furnace.server.command.brigadier.Dynamic2CommandExceptionType;
 import org.domi.furnace.server.command.brigadier.LiteralArgumentBuilder;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
 import org.domi.furnace.server.scores.DisplaySlot;
-import org.domi.furnace.server.scores.NumberFormat;
 import org.domi.furnace.server.scores.Objective;
 import org.domi.furnace.server.scores.ObjectiveCriteria;
 import org.domi.furnace.server.scores.Score;
@@ -50,10 +49,6 @@ public final class ScoreboardCommand {
 
     private static SimpleCommandExceptionType err(String key) { return new SimpleCommandExceptionType(Text.translatable(key)); }
 
-    @FunctionalInterface
-    private interface FormatRunner {
-        int run(CommandContext<CommandSource> c, NumberFormat f) throws CommandSyntaxException;
-    }
 
     @FunctionalInterface
     private interface HoldersAction {
@@ -91,12 +86,7 @@ public final class ScoreboardCommand {
                                 .then(literal("displayname").then(argument("displayName", ComponentArgument.textComponent())
                                         .executes(c -> setDisplayName(c.getSource(), ScoreboardArguments.getObjective(c, "objective"),
                                                 ComponentArgument.getComponent(c, "displayName")))))
-                                .then(renderType)
-                                .then(literal("displayautoupdate").then(argument("value", Arguments.bool())
-                                        .executes(c -> setDisplayAutoUpdate(c.getSource(), ScoreboardArguments.getObjective(c, "objective"),
-                                                c.getArgument("value", Boolean.class)))))
-                                .then(addNumberFormats(literal("numberformat"), (c, f) ->
-                                        setObjectiveFormat(c.getSource(), ScoreboardArguments.getObjective(c, "objective"), f)))))
+                                .then(renderType)))
                         .then(literal("remove").then(argument("objective", ScoreboardArguments.objective())
                                 .executes(c -> removeObjective(c.getSource(), ScoreboardArguments.getObjective(c, "objective")))))
                         .then(literal("setdisplay").then(argument("slot", ScoreboardArguments.displaySlot())
@@ -147,23 +137,6 @@ public final class ScoreboardCommand {
                                             Objective o = ScoreboardArguments.getObjective(c, "objective");
                                             return holders(c, "targets", (s, h) -> enableTrigger(s, h, o));
                                         }))))
-                        .then(literal("display")
-                                .then(literal("name").then(argument("targets", ScoreHolderArgument.scoreHolders()).suggests(ScoreHolderArgument.SUGGEST_SCORE_HOLDERS)
-                                        .then(argument("objective", ScoreboardArguments.objective())
-                                                .then(argument("name", ComponentArgument.textComponent()).executes(c -> {
-                                                    Objective o = ScoreboardArguments.getObjective(c, "objective");
-                                                    Text n = ComponentArgument.getComponent(c, "name");
-                                                    return holders(c, "targets", (s, h) -> setScoreDisplay(s, h, o, n));
-                                                }))
-                                                .executes(c -> {
-                                                    Objective o = ScoreboardArguments.getObjective(c, "objective");
-                                                    return holders(c, "targets", (s, h) -> setScoreDisplay(s, h, o, null));
-                                                }))))
-                                .then(literal("numberformat").then(argument("targets", ScoreHolderArgument.scoreHolders()).suggests(ScoreHolderArgument.SUGGEST_SCORE_HOLDERS)
-                                        .then(addNumberFormats(argument("objective", ScoreboardArguments.objective()), (c, f) -> {
-                                            Objective o = ScoreboardArguments.getObjective(c, "objective");
-                                            return holders(c, "targets", (s, h) -> setScoreNumberFormat(s, h, o, f));
-                                        })))))
                         .then(literal("operation").then(argument("targets", ScoreHolderArgument.scoreHolders()).suggests(ScoreHolderArgument.SUGGEST_SCORE_HOLDERS)
                                 .then(argument("targetObjective", ScoreboardArguments.objective())
                                         .then(argument("operation", ScoreboardArguments.operation())
@@ -178,16 +151,6 @@ public final class ScoreboardCommand {
                                                             return ScoreHolderArgument.await(s, t.thenCombine(src, List::of),
                                                                     both -> performOperation(s, both.get(0), to, op, both.get(1), so));
                                                         })))))))));
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static <T extends ArgumentBuilder<CommandSource, T>> T addNumberFormats(T b, FormatRunner r) {
-        return (T) b.then(literal("blank").executes(c -> r.run(c, NumberFormat.BLANK)))
-                .then(literal("fixed").then(argument("contents", ComponentArgument.textComponent())
-                        .executes(c -> r.run(c, new NumberFormat.Fixed(ComponentArgument.getComponent(c, "contents"))))))
-                .then(literal("styled").then(argument("style", ScoreboardArguments.style())
-                        .executes(c -> r.run(c, new NumberFormat.Styled(c.getArgument("style", org.domi.furnace.api.text.Style.class))))))
-                .executes(c -> r.run(c, null));
     }
 
     private static java.util.concurrent.CompletableFuture<org.domi.furnace.server.command.brigadier.Suggestions> suggestTriggers(
@@ -297,29 +260,6 @@ public final class ScoreboardCommand {
         return value * targets.size();
     }
 
-    static int setScoreDisplay(CommandSource s, Collection<ScoreHolder> targets, Objective o, Text name) {
-        ServerScoreboard b = board(s);
-        for (ScoreHolder h : targets) b.getOrCreatePlayerScore(h, o).display(name);
-        if (name == null) {
-            if (targets.size() == 1) s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.display.name.clear.success.single", firstName(targets), o.formattedDisplayName()), true);
-            else s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.display.name.clear.success.multiple", targets.size(), o.formattedDisplayName()), true);
-        } else if (targets.size() == 1) {
-            s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.display.name.set.success.single", name, firstName(targets), o.formattedDisplayName()), true);
-        } else {
-            s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.display.name.set.success.multiple", name, targets.size(), o.formattedDisplayName()), true);
-        }
-        return targets.size();
-    }
-
-    static int setScoreNumberFormat(CommandSource s, Collection<ScoreHolder> targets, Objective o, NumberFormat f) {
-        ServerScoreboard b = board(s);
-        for (ScoreHolder h : targets) b.getOrCreatePlayerScore(h, o).numberFormatOverride(f);
-        String k = f == null ? "clear" : "set";
-        if (targets.size() == 1) s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.display.numberFormat." + k + ".success.single", firstName(targets), o.formattedDisplayName()), true);
-        else s.sendSuccess(() -> Text.translatable("commands.scoreboard.players.display.numberFormat." + k + ".success.multiple", targets.size(), o.formattedDisplayName()), true);
-        return targets.size();
-    }
-
     static int addScore(CommandSource s, Collection<ScoreHolder> targets, Objective o, int amount) {
         ServerScoreboard b = board(s);
         int total = 0;
@@ -392,22 +332,6 @@ public final class ScoreboardCommand {
             o.displayName(name);
             s.sendSuccess(() -> Text.translatable("commands.scoreboard.objectives.modify.displayname", o.name(), o.formattedDisplayName()), true);
         }
-        return 0;
-    }
-
-    static int setDisplayAutoUpdate(CommandSource s, Objective o, boolean v) {
-        if (o.displayAutoUpdate() != v) {
-            o.displayAutoUpdate(v);
-            String k = v ? "enable" : "disable";
-            s.sendSuccess(() -> Text.translatable("commands.scoreboard.objectives.modify.displayAutoUpdate." + k, o.name(), o.formattedDisplayName()), true);
-        }
-        return 0;
-    }
-
-    static int setObjectiveFormat(CommandSource s, Objective o, NumberFormat f) {
-        o.numberFormat(f);
-        if (f != null) s.sendSuccess(() -> Text.translatable("commands.scoreboard.objectives.modify.objectiveFormat.set", o.name()), true);
-        else s.sendSuccess(() -> Text.translatable("commands.scoreboard.objectives.modify.objectiveFormat.clear", o.name()), true);
         return 0;
     }
 

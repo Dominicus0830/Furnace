@@ -23,7 +23,6 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.BlockEntity;
-import org.domi.furnace.server.block.entity.HopperBlockEntity;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.EntityOps;
 import org.domi.furnace.server.command.ItemSlots;
@@ -34,16 +33,15 @@ import org.domi.furnace.server.command.arguments.DimensionArgument;
 import org.domi.furnace.server.command.arguments.EntityArgument;
 import org.domi.furnace.server.command.arguments.EntitySelector;
 import org.domi.furnace.server.command.arguments.IntRangeArgument;
-import org.domi.furnace.server.command.arguments.ItemPredicateArgument;
 import org.domi.furnace.server.command.arguments.NbtPathArgument;
 import org.domi.furnace.server.command.arguments.NbtPathArgument.NbtPath;
 import org.domi.furnace.server.command.arguments.ScoreHolderArgument;
 import org.domi.furnace.server.command.arguments.ScoreboardArguments;
 import org.domi.furnace.server.scores.Objective;
 import org.domi.furnace.server.scores.ScoreHolder;
-import org.domi.furnace.server.command.arguments.ResourceOrIdArgument;
+import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
+import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.command.arguments.ResourceOrTagKeyArgument;
-import org.domi.furnace.server.command.arguments.SlotsArgument;
 import org.domi.furnace.server.command.brigadier.ArgumentBuilder;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
@@ -74,6 +72,8 @@ final class ExecuteConditions {
     private static final String BIOME_REGISTRY = "minecraft:worldgen/biome";
 
     private static final SimpleCommandExceptionType ERROR_FAIL = new SimpleCommandExceptionType(Text.translatable("commands.execute.conditional.fail"));
+    private static final DynamicCommandExceptionType ERROR_UNKNOWN_PREDICATE =
+            new DynamicCommandExceptionType(id -> Text.translatable("predicate.unknown", id));
     private static final DynamicCommandExceptionType ERROR_FAIL_COUNT = new DynamicCommandExceptionType(n -> Text.translatable("commands.execute.conditional.fail_count", n));
     private static final Dynamic2CommandExceptionType ERROR_AREA_TOO_LARGE =
             new Dynamic2CommandExceptionType((max, given) -> Text.translatable("commands.execute.blocks.toobig", max, given));
@@ -121,19 +121,14 @@ final class ExecuteConditions {
                 .then(literal("score").then(argument("target", ScoreHolderArgument.scoreHolder()).suggests(ScoreHolderArgument.SUGGEST_SCORE_HOLDERS)
                         .then(scoreCompare(execute, expected))))
                 .then(literal("entity").then(count(execute, argument("entities", EntityArgument.entities()), expected, ExecuteConditions::entity)))
-                .then(literal("predicate").then(bool(execute, argument("predicate", ResourceOrIdArgument.lootPredicate()).suggests((c, b) -> {
+                .then(literal("predicate").then(bool(execute, argument("predicate", ResourceLocationArgument.id()).suggests((c, b) -> {
                     var dp = c.getSource().getServer().dataPacks();
                     return SharedSuggestions.suggest(dp == null || dp.loot() == null ? List.of() : List.copyOf(dp.loot().predicateIds()), b);
                 }), expected, ExecuteConditions::predicate)))
                 .then(literal("blocks").then(argument("start", BlockPosArgument.blockPos()).then(argument("end", BlockPosArgument.blockPos())
                         .then(argument("destination", BlockPosArgument.blockPos())
                                 .then(count(execute, literal("all"), expected, c -> blocks(c, false)))
-                                .then(count(execute, literal("masked"), expected, c -> blocks(c, true)))))))
-                .then(literal("items")
-                        .then(literal("entity").then(argument("entities", EntityArgument.entities()).then(argument("slots", SlotsArgument.slots())
-                                .then(count(execute, argument("item_predicate", ItemPredicateArgument.itemPredicate()), expected, ExecuteConditions::itemsEntity)))))
-                        .then(literal("block").then(argument("pos", BlockPosArgument.blockPos()).then(argument("slots", SlotsArgument.slots())
-                                .then(count(execute, argument("item_predicate", ItemPredicateArgument.itemPredicate()), expected, ExecuteConditions::itemsBlock))))));
+                                .then(count(execute, literal("masked"), expected, c -> blocks(c, true)))))));
     }
 
     /** 바닐라 if score: targetObjective 뒤에 비교 연산자 5개와 matches. */
@@ -338,7 +333,7 @@ final class ExecuteConditions {
      */
     private static CompletableFuture<Boolean> predicate(CommandContext<CommandSource> c) throws CommandSyntaxException {
         CommandSource s = c.getSource();
-        LootCondition cond = resolveCondition(s, ResourceOrIdArgument.get(c, "predicate"));
+        LootCondition cond = resolveCondition(s, ResourceLocationArgument.getId(c, "predicate"));
         double[] origin = {s.x(), s.y(), s.z()};
         Rider self = s.entity();
         CompletableFuture<LootEntity> snap = self == null ? CompletableFuture.completedFuture(null)
@@ -384,18 +379,10 @@ final class ExecuteConditions {
         };
     }
 
-    private static LootCondition resolveCondition(CommandSource s, ResourceOrIdArgument.Ref ref) throws CommandSyntaxException {
+    private static LootCondition resolveCondition(CommandSource s, ResourceId id) throws CommandSyntaxException {
         var dp = s.getServer().dataPacks();
-        if (dp == null || dp.loot() == null) throw ResourceOrIdArgument.missing("minecraft:predicate", String.valueOf(ref.id()));
-        if (ref.inline() != null) {
-            try {
-                return LootCondition.parse(ref.inline(), dp.loot().registries());
-            } catch (RuntimeException e) {
-                throw ResourceOrIdArgument.ERROR_FAILED_TO_PARSE.create(String.valueOf(e.getMessage()));
-            }
-        }
-        LootCondition cond = dp.loot().predicate(ref.id());
-        if (cond == null) throw ResourceOrIdArgument.missing("minecraft:predicate", ref.id());
+        LootCondition cond = dp == null || dp.loot() == null ? null : dp.loot().predicate(id.toString());
+        if (cond == null) throw ERROR_UNKNOWN_PREDICATE.create(id.toString());
         return cond;
     }
 
@@ -412,51 +399,6 @@ final class ExecuteConditions {
     private static CompletableFuture<OptionalInt> data(CommandContext<CommandSource> c, DataCommands.DataProvider provider) throws CommandSyntaxException {
         NbtPath path = NbtPathArgument.getPath(c, "path");
         return provider.with(c, a -> path.countMatching(a.getData())).thenApply(n -> n > 0 ? OptionalInt.of(n) : OptionalInt.empty());
-    }
-
-    // ---------------------------------------------------------------- items
-
-    private static int countItems(Rider r, List<Integer> slots, Predicate<ItemStack> predicate) {
-        int total = 0;
-        for (int slot : slots) {
-            var access = ItemSlots.of(r, slot);
-            if (access == null) continue;
-            ItemStack st = access.get();
-            if (st != null && predicate.test(st)) total += st.count();
-        }
-        return total;
-    }
-
-    private static CompletableFuture<OptionalInt> itemsEntity(CommandContext<CommandSource> c) throws CommandSyntaxException {
-        CommandSource s = c.getSource();
-        List<Integer> slots = SlotsArgument.getSlots(c, "slots").slots();
-        Predicate<ItemStack> predicate = ItemPredicateArgument.getItemPredicate(c, "item_predicate");
-        // getEntities: 대상이 없으면 오류
-        return EntityOps.awaitAsync(s, EntityArgument.findRiders(c, "entities", false), list -> EntityOps.forEachAsync(s, list, r -> {
-            if (r instanceof Player p) {
-                try (var menuHeld = p.menuLock().hold()) {
-                    return countItems(r, slots, predicate);
-                }
-            }
-            return countItems(r, slots, predicate);
-        }, results -> results.stream().mapToInt(Integer::intValue).sum())).thenApply(n -> n > 0 ? OptionalInt.of(n) : OptionalInt.empty());
-    }
-
-    private static CompletableFuture<OptionalInt> itemsBlock(CommandContext<CommandSource> c) throws CommandSyntaxException {
-        Pos p = pos(c, "pos");
-        List<Integer> slots = SlotsArgument.getSlots(c, "slots").slots();
-        Predicate<ItemStack> predicate = ItemPredicateArgument.getItemPredicate(c, "item_predicate");
-        return atLoaded(c.getSource(), p, level -> {
-            var container = HopperBlockEntity.containerOf(level, level.getBlockEntity(p));
-            if (container == null) throw LootCommand.ItemCommandsExt.ERROR_SOURCE_NOT_A_CONTAINER.create(p.x(), p.y(), p.z());
-            int total = 0;
-            for (int slot : slots) {
-                if (slot < 0 || slot >= container.size()) continue;
-                ItemStack st = container.get(slot);
-                if (st != null && predicate.test(st)) total += st.count();
-            }
-            return total;
-        }).thenApply(n -> n > 0 ? OptionalInt.of(n) : OptionalInt.empty());
     }
 
     // ---------------------------------------------------------------- blocks

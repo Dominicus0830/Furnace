@@ -29,7 +29,8 @@ import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.arguments.BlockPosArgument;
 import org.domi.furnace.server.command.arguments.EntityArgument;
 import org.domi.furnace.server.command.arguments.ItemArgument;
-import org.domi.furnace.server.command.arguments.ResourceOrIdArgument;
+import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
+import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.command.arguments.SlotArgument;
 import org.domi.furnace.server.command.arguments.Vec3Argument;
 import org.domi.furnace.server.command.brigadier.ArgumentBuilder;
@@ -92,18 +93,18 @@ public final class LootCommand {
 
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(addTargets(literal("loot").requires(s -> s.hasPermission(2)), (node, target) -> node
-                .then(literal("fish").then(argument("loot_table", ResourceOrIdArgument.lootTable()).suggests(LootCommand::suggestTables)
+                .then(literal("fish").then(argument("loot_table", ResourceLocationArgument.id()).suggests(LootCommand::suggestTables)
                         .then(argument("pos", BlockPosArgument.blockPos())
-                                .executes(c -> dropFishingLoot(c, ResourceOrIdArgument.get(c, "loot_table"), pos(c, "pos"), ItemStack.EMPTY, target))
+                                .executes(c -> dropFishingLoot(c, ResourceLocationArgument.getId(c, "loot_table"), pos(c, "pos"), ItemStack.EMPTY, target))
                                 .then(argument("tool", ItemArgument.item())
-                                        .executes(c -> dropFishingLoot(c, ResourceOrIdArgument.get(c, "loot_table"), pos(c, "pos"),
+                                        .executes(c -> dropFishingLoot(c, ResourceLocationArgument.getId(c, "loot_table"), pos(c, "pos"),
                                                 ItemArgument.getItem(c, "tool").createItemStack(1, false), target)))
-                                .then(literal("mainhand").executes(c -> dropFishingLoot(c, ResourceOrIdArgument.get(c, "loot_table"), pos(c, "pos"),
+                                .then(literal("mainhand").executes(c -> dropFishingLoot(c, ResourceLocationArgument.getId(c, "loot_table"), pos(c, "pos"),
                                         sourceHandItem(c.getSource(), true), target)))
-                                .then(literal("offhand").executes(c -> dropFishingLoot(c, ResourceOrIdArgument.get(c, "loot_table"), pos(c, "pos"),
+                                .then(literal("offhand").executes(c -> dropFishingLoot(c, ResourceLocationArgument.getId(c, "loot_table"), pos(c, "pos"),
                                         sourceHandItem(c.getSource(), false), target))))))
-                .then(literal("loot").then(argument("loot_table", ResourceOrIdArgument.lootTable()).suggests(LootCommand::suggestTables)
-                        .executes(c -> dropChestLoot(c, ResourceOrIdArgument.get(c, "loot_table"), target))))
+                .then(literal("loot").then(argument("loot_table", ResourceLocationArgument.id()).suggests(LootCommand::suggestTables)
+                        .executes(c -> dropChestLoot(c, ResourceLocationArgument.getId(c, "loot_table"), target))))
                 .then(literal("kill").then(argument("target", EntityArgument.entity()).executes(c -> dropKillLoot(c, target))))
                 .then(literal("mine").then(argument("pos", BlockPosArgument.blockPos())
                         .executes(c -> dropBlockLoot(c, pos(c, "pos"), ItemStack.EMPTY, target))
@@ -351,25 +352,16 @@ public final class LootCommand {
         return p == null ? null : ServerCore.playerLootEntity(p);
     }
 
-    /** 표 찾기: id 면 데이터 팩의 것(없으면 failed_to_parse), 인라인이면 그 자리에서 읽은 것. */
-    static LootTable resolveTable(CommandSource source, ResourceOrIdArgument.Ref ref) throws CommandSyntaxException {
+    /** 바닐라 getLootData().getLootTable: 없는 표는 빈 표(오류가 아니다). */
+    static LootTable resolveTable(CommandSource source, ResourceId id) {
         var dp = source.getServer().dataPacks();
-        if (dp == null || dp.loot() == null) throw ResourceOrIdArgument.missing("minecraft:loot_table", String.valueOf(ref.id()));
-        if (ref.inline() != null) {
-            try {
-                return dp.loot().parseTable(ref.inline());
-            } catch (RuntimeException e) {
-                throw ResourceOrIdArgument.ERROR_FAILED_TO_PARSE.create(String.valueOf(e.getMessage()));
-            }
-        }
-        if (!dp.loot().hasTable(ref.id())) throw ResourceOrIdArgument.missing("minecraft:loot_table", ref.id());
-        return dp.loot().table(ref.id());
+        return dp == null || dp.loot() == null ? LootTable.EMPTY : dp.loot().table(id.toString());
     }
 
     private static int finish(CommandSource source, CompletableFuture<Integer> f) throws CommandSyntaxException { return DataCommands.finish(source, f); }
 
     /** dropChestLoot: CHEST 문맥(this_entity 선택, origin). */
-    private static int dropChestLoot(CommandContext<CommandSource> c, ResourceOrIdArgument.Ref ref, DropConsumer target) throws CommandSyntaxException {
+    private static int dropChestLoot(CommandContext<CommandSource> c, ResourceId ref, DropConsumer target) throws CommandSyntaxException {
         CommandSource source = c.getSource();
         var params = new LootParams().with(LootParams.ORIGIN, new double[] {source.x(), source.y(), source.z()});
         LootEntity self = sourceLootEntity(source);
@@ -378,7 +370,7 @@ public final class LootCommand {
     }
 
     /** dropFishingLoot: FISHING 문맥(origin = 칸 중심, tool, this_entity 선택). 칸은 로드돼 있어야 한다. */
-    private static int dropFishingLoot(CommandContext<CommandSource> c, ResourceOrIdArgument.Ref ref, Pos pos, ItemStack tool, DropConsumer target)
+    private static int dropFishingLoot(CommandContext<CommandSource> c, ResourceId ref, Pos pos, ItemStack tool, DropConsumer target)
             throws CommandSyntaxException {
         CommandSource source = c.getSource();
         LootTable table = resolveTable(source, ref);

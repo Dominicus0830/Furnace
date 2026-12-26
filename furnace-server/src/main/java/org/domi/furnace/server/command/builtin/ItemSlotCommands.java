@@ -24,8 +24,10 @@ import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.arguments.BlockPosArgument;
 import org.domi.furnace.server.command.arguments.EntityArgument;
 import org.domi.furnace.server.command.arguments.ItemArgument;
-import org.domi.furnace.server.command.arguments.ResourceOrIdArgument;
+import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
+import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.command.arguments.SlotArgument;
+import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.Arguments;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
@@ -42,6 +44,9 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.server.commands.ItemCommands")
 public final class ItemSlotCommands {
     private ItemSlotCommands() {}
+
+    private static final DynamicCommandExceptionType ERROR_UNKNOWN_MODIFIER =
+            new DynamicCommandExceptionType(id -> Text.translatable("item_modifier.unknown", id));
 
     private static final SuggestionProvider<CommandSource> SUGGEST_MODIFIER = (c, b) -> {
         var dp = c.getSource().getServer().dataPacks();
@@ -60,21 +65,21 @@ public final class ItemSlotCommands {
                         .then(literal("block").then(argument("pos", BlockPosArgument.blockPos()).then(argument("slot", SlotArgument.slot())
                                 .then(literal("with").then(argument("item", ItemArgument.item())
                                         .executes(c -> setBlockItem(c, withItem(c, 1, false)))
-                                        .then(argument("count", Arguments.integer(1, 99))
+                                        .then(argument("count", Arguments.integer(1, 64))
                                                 .executes(c -> setBlockItem(c, withItem(c, c.getArgument("count", Integer.class), true))))))
                                 .then(fromTree(true)))))
                         .then(literal("entity").then(argument("targets", EntityArgument.entities()).then(argument("slot", SlotArgument.slot())
                                 .then(literal("with").then(argument("item", ItemArgument.item())
                                         .executes(c -> setEntityItem(c, withItem(c, 1, false)))
-                                        .then(argument("count", Arguments.integer(1, 99))
+                                        .then(argument("count", Arguments.integer(1, 64))
                                                 .executes(c -> setEntityItem(c, withItem(c, c.getArgument("count", Integer.class), true))))))
                                 .then(fromTree(false))))))
                 .then(literal("modify")
                         .then(literal("block").then(argument("pos", BlockPosArgument.blockPos()).then(argument("slot", SlotArgument.slot())
-                                .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                                .then(argument("modifier", ResourceLocationArgument.id()).suggests(SUGGEST_MODIFIER)
                                         .executes(ItemSlotCommands::modifyBlockItem)))))
                         .then(literal("entity").then(argument("targets", EntityArgument.entities()).then(argument("slot", SlotArgument.slot())
-                                .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                                .then(argument("modifier", ResourceLocationArgument.id()).suggests(SUGGEST_MODIFIER)
                                         .executes(ItemSlotCommands::modifyEntityItem)))))));
     }
 
@@ -83,11 +88,11 @@ public final class ItemSlotCommands {
         return literal("from")
                 .then(literal("block").then(argument("source", BlockPosArgument.blockPos()).then(argument("sourceSlot", SlotArgument.slot())
                         .executes(c -> finishFrom(c, toBlock, blockSource(), false))
-                        .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                        .then(argument("modifier", ResourceLocationArgument.id()).suggests(SUGGEST_MODIFIER)
                                 .executes(c -> finishFrom(c, toBlock, blockSource(), true))))))
                 .then(literal("entity").then(argument("source", EntityArgument.entity()).then(argument("sourceSlot", SlotArgument.slot())
                         .executes(c -> finishFrom(c, toBlock, entitySource(), false))
-                        .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                        .then(argument("modifier", ResourceLocationArgument.id()).suggests(SUGGEST_MODIFIER)
                                 .executes(c -> finishFrom(c, toBlock, entitySource(), true))))));
     }
 
@@ -104,7 +109,7 @@ public final class ItemSlotCommands {
     private static int finishFrom(CommandContext<CommandSource> c, boolean toBlock, ItemSource source, boolean modified) throws CommandSyntaxException {
         ItemSource src = source;
         if (modified) {
-            LootFunction m = resolveModifier(c.getSource(), ResourceOrIdArgument.get(c, "modifier"));
+            LootFunction m = resolveModifier(c.getSource(), ResourceLocationArgument.getId(c, "modifier"));
             src = ctx -> source.get(ctx).thenApply(s -> applyModifier(ctx.getSource(), m, s));
         }
         return toBlock ? setBlockItem(c, src) : setEntityItem(c, src);
@@ -195,7 +200,7 @@ public final class ItemSlotCommands {
         CommandSource source = c.getSource();
         Pos p = pos(c, "pos");
         int slot = SlotArgument.getSlot(c, "slot");
-        LootFunction m = resolveModifier(source, ResourceOrIdArgument.get(c, "modifier"));
+        LootFunction m = resolveModifier(source, ResourceLocationArgument.getId(c, "modifier"));
         PostMessages post = new PostMessages();
         return post.finish(source, atPos(source, p, level -> {
             var container = container(level, p, true);
@@ -270,7 +275,7 @@ public final class ItemSlotCommands {
     private static int modifyEntityItem(CommandContext<CommandSource> c) throws CommandSyntaxException {
         CommandSource source = c.getSource();
         int slot = SlotArgument.getSlot(c, "slot");
-        LootFunction m = resolveModifier(source, ResourceOrIdArgument.get(c, "modifier"));
+        LootFunction m = resolveModifier(source, ResourceLocationArgument.getId(c, "modifier"));
         CompletableFuture<Integer> f = EntityOps.awaitAsync(source, forTargets(c, slot, a -> {
             ItemStack result = applyModifier(source, m, a.get());
             return a.set(result) ? result : null;
@@ -289,18 +294,10 @@ public final class ItemSlotCommands {
 
     // ------------------------------------------------------------------ 수정자
 
-    static LootFunction resolveModifier(CommandSource source, ResourceOrIdArgument.Ref ref) throws CommandSyntaxException {
+    static LootFunction resolveModifier(CommandSource source, ResourceId id) throws CommandSyntaxException {
         var dp = source.getServer().dataPacks();
-        if (dp == null || dp.loot() == null) throw ResourceOrIdArgument.missing("minecraft:item_modifier", String.valueOf(ref.id()));
-        if (ref.inline() != null) {
-            try {
-                return dp.loot().parseModifier(ref.inline());
-            } catch (RuntimeException e) {
-                throw ResourceOrIdArgument.ERROR_FAILED_TO_PARSE.create(String.valueOf(e.getMessage()));
-            }
-        }
-        LootFunction m = dp.loot().modifier(ref.id());
-        if (m == null) throw ResourceOrIdArgument.missing("minecraft:item_modifier", ref.id());
+        LootFunction m = dp == null || dp.loot() == null ? null : dp.loot().modifier(id.toString());
+        if (m == null) throw ERROR_UNKNOWN_MODIFIER.create(id.toString());
         return m;
     }
 

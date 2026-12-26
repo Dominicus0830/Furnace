@@ -320,7 +320,7 @@ public class Scoreboard {
         NbtCompound slots = new NbtCompound();
         for (DisplaySlot slot : DisplaySlot.values()) {
             Objective o = getDisplayObjective(slot);
-            if (o != null) slots.putString(slot.key(), o.name());
+            if (o != null) slots.putString("slot_" + slot.id(), o.name());
         }
         if (!slots.tags().isEmpty()) out.putCompound("DisplaySlots", slots);
         return out;
@@ -334,8 +334,6 @@ public class Scoreboard {
             t.putString("CriteriaName", o.criteria().name());
             t.putString("DisplayName", o.displayName().toJson());
             t.putString("RenderType", o.renderType().id());
-            t.putBoolean("display_auto_update", o.displayAutoUpdate());
-            if (o.numberFormat() != null) t.putCompound("format", NumberFormat.save(o.numberFormat()));
             list.add(t);
         }
         return list;
@@ -378,17 +376,12 @@ public class Scoreboard {
     public synchronized void load(NbtCompound data) {
         if (data == null) return;
         for (NbtCompound t : compounds(data, "Objectives")) {
-            String criteriaName = str(t, "CriteriaName");
-            ObjectiveCriteria criteria = ObjectiveCriteria.byName(criteriaName).orElseGet(() -> {
-                LOG.warn("Unknown scoreboard criteria {}, replacing with {}", criteriaName, ObjectiveCriteria.DUMMY.name());
-                return ObjectiveCriteria.DUMMY;
-            });
+            ObjectiveCriteria criteria = ObjectiveCriteria.byName(str(t, "CriteriaName")).orElse(null);
+            if (criteria == null) continue;   // 바닐라: 모르는 기준의 목표는 버린다
             String name = str(t, "Name");
             Text display = json(str(t, "DisplayName"));
             ObjectiveCriteria.RenderType rt = ObjectiveCriteria.RenderType.byId(str(t, "RenderType"));
-            boolean autoUpdate = t.getBoolean("display_auto_update");
-            NumberFormat fmt = t.tags().get("format") instanceof NbtCompound f ? NumberFormat.load(f) : null;
-            addObjective(name, criteria, display == null ? Text.text(name) : display, rt, autoUpdate, fmt);
+            addObjective(name, criteria, display == null ? Text.text(name) : display, rt, false, null);
         }
         for (NbtCompound t : compounds(data, "PlayerScores")) {
             Score s = Score.read(t);
@@ -402,9 +395,8 @@ public class Scoreboard {
             }
         }
         if (data.tags().get("DisplaySlots") instanceof NbtCompound slots) {
-            for (var e : slots.tags().entrySet()) {
-                DisplaySlot slot = DisplaySlot.byName(e.getKey());
-                if (slot != null && e.getValue() instanceof String objName) setDisplayObjective(slot, getObjective(objName));
+            for (DisplaySlot slot : DisplaySlot.values()) {
+                if (slots.tags().get("slot_" + slot.id()) instanceof String objName) setDisplayObjective(slot, getObjective(objName));
             }
         }
         if (data.tags().get("Teams") instanceof NbtList) {
