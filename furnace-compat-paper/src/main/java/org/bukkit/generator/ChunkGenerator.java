@@ -108,6 +108,16 @@ public abstract class ChunkGenerator {
      * 청크 하나의 블록(x·z 는 0..15, y 는 [getMinHeight, getMaxHeight)). 범위 밖 쓰기는 무시, 읽기는 공기. MaterialData 판 메서드는 이 호환 계층에 없다.
      */
     public static interface ChunkData {
+        /** 옛 MaterialData 꼴. */
+        @Deprecated
+        org.bukkit.material.MaterialData getTypeAndData(int x, int y, int z);
+
+        @Deprecated
+        void setBlock(int x, int y, int z, org.bukkit.material.MaterialData material);
+
+        @Deprecated
+        void setRegion(int xMin, int yMin, int zMin, int xMax, int yMax, int zMax, org.bukkit.material.MaterialData material);
+
         int getMinHeight();
 
         int getMaxHeight();

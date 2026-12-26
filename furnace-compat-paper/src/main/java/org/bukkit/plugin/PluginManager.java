@@ -86,4 +86,11 @@ public interface PluginManager {
 
     /** Paper: plugin 이 depend 에 바로나 건너서 기대는가. */
     boolean isTransitiveDependency(io.papermc.paper.plugin.configuration.PluginMeta plugin, io.papermc.paper.plugin.configuration.PluginMeta depend);
+
+    /** 권한 관리를 다른 구현에 넘긴다. */
+    @Deprecated
+    void overridePermissionManager(Plugin plugin, io.papermc.paper.plugin.PermissionManager permissionManager);
+
+    @Deprecated
+    void registerInterface(Class<? extends PluginLoader> loader) throws IllegalArgumentException;
 }
