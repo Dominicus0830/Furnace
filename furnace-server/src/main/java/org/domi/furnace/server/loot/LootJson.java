@@ -23,6 +23,12 @@ final class LootJson {
 
     static String id(String s) { return ResourceId.parse(s).toString(); }
 
+    /** 있어야 하는 배열(바닐라 1.20.1 getAsObject 로 읽는 children·entries). */
+    static <T> List<T> reqList(JsonObject o, String key, Function<JsonElement, T> f) {
+        req(o, key);
+        return list(o, key, f);
+    }
+
     static <T> List<T> list(JsonObject o, String key, Function<JsonElement, T> f) {
         JsonElement e = o.get(key);
         if (e == null) return List.of();

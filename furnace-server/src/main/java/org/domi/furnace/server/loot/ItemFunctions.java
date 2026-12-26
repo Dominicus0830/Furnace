@@ -443,7 +443,7 @@ final class ItemFunctions {
 
     private static LootFunction setContents(JsonObject o, LootRegistries regs) {
         String type = blockEntityType(o, regs);
-        List<LootEntry> entries = LootJson.list(o, "entries", e -> LootEntry.parse(e, regs));
+        List<LootEntry> entries = LootJson.reqList(o, "entries", e -> LootEntry.parse(e, regs));
         return (s, c) -> {
             if (s.isEmpty()) return s;
             List<LootStack> items = new ArrayList<>();

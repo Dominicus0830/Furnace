@@ -43,6 +43,18 @@ class Loot1201ParseTest {
     }
 
     @Test
+    void entryListsAreRequired() {
+        rejectedTable("{\"pools\":[{\"rolls\":1}]}");
+        rejectedTable("{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"alternatives\"}]}]}");
+    }
+
+    @Test
+    void unknownBlockPropertyIsRejected() {
+        assertNotNull(LootCondition.parse(json("{\"condition\":\"block_state_property\",\"block\":\"wheat\",\"properties\":{\"age\":\"7\"}}"), ItemFunctionsTest.regs));
+        rejectedCondition("{\"condition\":\"block_state_property\",\"block\":\"wheat\",\"properties\":{\"half\":\"top\"}}");
+    }
+
+    @Test
     void numberProviderTextIsRejected() {
         assertThrows(LootParseException.class, () -> NumberProvider.parse(json("\"3\"")));
     }

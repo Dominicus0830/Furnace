@@ -12,7 +12,7 @@ public record LootPool(List<LootEntry> entries, List<LootCondition> conditions, 
                        NumberProvider rolls, NumberProvider bonusRolls) {
 
     static LootPool parse(JsonObject o, LootRegistries regs) {
-        return new LootPool(LootJson.list(o, "entries", x -> LootEntry.parse(x, regs)), LootCondition.list(o, "conditions", regs),
+        return new LootPool(LootJson.reqList(o, "entries", x -> LootEntry.parse(x, regs)), LootCondition.list(o, "conditions", regs),
                 LootFunction.compose(LootFunction.list(o, "functions", regs)), NumberProvider.parse(LootJson.req(o, "rolls")),
                 o.has("bonus_rolls") ? NumberProvider.parse(o.get("bonus_rolls")) : new NumberProvider.Constant(0.0f));
     }

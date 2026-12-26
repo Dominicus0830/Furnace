@@ -365,6 +365,22 @@ public final class ServerCore {
 
         public org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return ServerCore.this.world.commandStorage().get(storage); }
 
+        @Override
+        public Integer score(org.domi.furnace.server.loot.LootContext ctx, String target, String objective) {
+            var scores = ServerCore.this.scoreboard();
+            var o = scores.getObjective(objective);
+            if (o == null) return null;
+            String name;
+            if (target.startsWith("fixed:")) name = target.substring("fixed:".length());
+            else {
+                var e = ctx.param(org.domi.furnace.server.loot.LootCondition.entityTarget(target));
+                if (e == null || !(e.source() instanceof org.domi.furnace.server.entity.Rider r)) return null;
+                name = org.domi.furnace.server.scores.ScoreHolder.nameOf(r);
+            }
+            var score = scores.getPlayerScoreInfo(org.domi.furnace.server.scores.ScoreHolder.forNameOnly(name), o);
+            return score == null ? null : score.value();
+        }
+
         /**
          * 바닐라 ExplorationMapFunction.run 의 ServerLevel.findNearestMapStructure(태그, BlockPos.containing(origin), 반경, skip):
          * 구조물 생성이 꺼졌거나 태그가 없으면 null. 그 월드 생성기로 찾는다(탐험 지도 거래와 같은 경로).
