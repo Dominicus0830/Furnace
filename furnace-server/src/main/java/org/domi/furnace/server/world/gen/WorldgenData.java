@@ -117,7 +117,7 @@ public final class WorldgenData {
     }
 
     public JsonArray biomeParameters() {
-        // 데이터 팩이 minecraft:overworld 목록을 다른 프리셋으로 이었으면 따라간다(1.21.3 winter_drop 팩 → 창백한 정원이 든 목록)
+        // 데이터 팩이 minecraft:overworld 목록을 다른 프리셋으로 이었으면 따라간다
         String file = parameterListFile("minecraft:overworld");
         return resourceArray(file != null ? file : "biome_parameters.json");
     }
@@ -132,7 +132,6 @@ public final class WorldgenData {
         }
         return switch (preset) {
             case "minecraft:overworld" -> "biome_parameters.json";
-            case "minecraft:overworld_winter_drop" -> "biome_parameters_winter_drop.json";
             case "minecraft:nether" -> "biome_parameters_nether.json";
             default -> null;
         };

@@ -1,4 +1,4 @@
-// 바닐라 CreakingAi(1.21.3): 헤엄·바라보기·이동(CORE), 깨어난 뒤 공격 대상 고르기와 어슬렁(IDLE), 근접 공격(FIGHT).
+// 바닐라 CreakingAi: 헤엄·바라보기·이동(CORE), 깨어난 뒤 공격 대상 고르기와 어슬렁(IDLE), 근접 공격(FIGHT).
 package org.domi.furnace.server.entity;
 
 import java.util.List;
@@ -48,8 +48,8 @@ public final class CreakingAi {
                 StartAttacking.<Creaking>create(Creaking::isActive,
                         c -> c.creakingBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER).map(p -> (Targetable) p)),
                 SetEntityLookTargetSometimes.create(8.0F, UniformInt.of(30, 60)),
-                new RunOne<Creaking>(List.<Map.Entry<? extends BehaviorControl<? super Creaking>, Integer>>of(w(RandomStroll.stroll(0.2F), 2),
-                        w(SetWalkTargetFromLookTarget.create(0.2F, 3), 2), w(new DoNothing(30, 60), 1)))));
+                new RunOne<Creaking>(List.<Map.Entry<? extends BehaviorControl<? super Creaking>, Integer>>of(w(RandomStroll.stroll(0.3F), 2),
+                        w(SetWalkTargetFromLookTarget.create(0.3F, 3), 2), w(new DoNothing(30, 60), 1)))));
     }
 
     private static void initFight(Brain<Creaking> brain) {

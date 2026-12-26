@@ -2,6 +2,7 @@
 // 바닐라 jar 없이 돈다(잠금은 커밋돼 있다). 잠금을 새로 뽑는 방법: tools/vanilla-extract/README.md 의 packet-layout.
 package org.domi.furnace.api.packet.schema;
 
+import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;

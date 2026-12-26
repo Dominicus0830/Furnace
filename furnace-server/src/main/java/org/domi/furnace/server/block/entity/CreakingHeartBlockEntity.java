@@ -1,21 +1,29 @@
-// 바닐라 CreakingHeartBlockEntity(1.21.3): 크리킹 하나를 불러내 지키고, 맞으면 심장 쪽으로 입자·소리를 보낸다. 저장하는 값은 없다.
+// 바닐라 CreakingHeartBlockEntity: 밤에 크리킹 하나를 불러내 지키고, 맞으면 심장 쪽으로 입자·소리를 보내며 둘레 원목에 송진을 흘린다.
 package org.domi.furnace.server.block.entity;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.block.types.CreakingHeartBlock;
-import org.domi.furnace.server.data.FeatureFlags;
+import org.domi.furnace.server.block.types.MultifaceBlock;
+import org.domi.furnace.server.bossbar.CustomBossEvents;
 import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.Creaking;
-import org.domi.furnace.server.entity.CreakingTransient;
-import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.Vec3;
+import org.domi.furnace.server.entity.damage.DamageSource;
 import org.domi.furnace.server.entity.spawn.SpawnReason;
 import org.domi.furnace.server.entity.spawn.SpawnUtil;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 import org.domi.furnace.server.world.gameevent.GameEvent;
 
@@ -23,8 +31,13 @@ import org.domi.furnace.server.world.gameevent.GameEvent;
 public class CreakingHeartBlockEntity extends BlockEntity {
 
     private static final int HEART = B.id("creaking_heart");
+    private static final String LOGS = "minecraft:pale_oak_logs";
+    private static final org.domi.furnace.server.block.Prop WATERLOGGED = B.prop("waterlogged");
 
-    private CreakingTransient creaking;
+    /** 지키는 크리킹(creakingInfo): 만난 뒤에는 엔티티, 불러온 직후·사라진 뒤에는 UUID. 둘 다 null 이면 없음. */
+    private Creaking creaking;
+    private UUID creakingId;
+    private long ticksExisted;
     private int ticker;
     private int emitter;
     private Vec3 emitterTarget;
@@ -41,14 +54,15 @@ public class CreakingHeartBlockEntity extends BlockEntity {
     @Override
     public boolean hasUpdatePacket() { return true; }
 
-    /** serverTick: 블록의 getTicker 가 꺼진(disabled) 상태에는 틱을 주지 않는다. */
+    /** serverTick: 블록의 getTicker 가 꺼진(active=false) 상태에는 틱을 주지 않는다. */
     @Override
     public void tick(BlockLevel level) {
         if (!(level instanceof ChunkLevel cl)) return;
         int state = level.getBlockState(pos);
-        if (!isValid(state) || CreakingHeartBlock.CREAKING.valueName(state).equals("disabled")) return;
+        if (!isValid(state) || !CreakingHeartBlock.ACTIVE.is(state)) return;
+        ticksExisted++;
 
-        int signal = computeAnalogOutputSignal();
+        int signal = computeAnalogOutputSignal(cl);
         if (outputSignal != signal) {
             outputSignal = signal;
             level.updateNeighbourForOutputSignal(pos, HEART);
@@ -60,7 +74,8 @@ public class CreakingHeartBlockEntity extends BlockEntity {
                 emitParticles(cl, 1, false);
             }
             if (emitter % 10 == 0 && emitterTarget != null) {
-                if (creaking != null) emitterTarget = center(creaking.boundingBox());
+                Creaking protector = protector(cl);
+                if (protector != null) emitterTarget = center(protector.boundingBox());
                 Vec3 heart = new Vec3(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5);
                 float along = 0.2F + 0.8F * (100 - emitter) / 100.0F;
                 Vec3 at = heart.subtract(emitterTarget.x(), emitterTarget.y(), emitterTarget.z()).scale(along).add(emitterTarget);
@@ -71,70 +86,134 @@ public class CreakingHeartBlockEntity extends BlockEntity {
             emitter--;
         }
 
-        if (ticker-- < 0) {
-            ticker = 20;
-            if (creaking != null) {
-                if (CreakingHeartBlock.canSummonCreaking(level) && !(distanceToCreaking() > 34.0)) {
-                    if (creaking.isRemoved()) creaking = null;
-                    if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos) && creaking == null) setState(level, state, "disabled");
-                } else {
-                    removeProtector(null);
-                }
-            } else if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos)) {
-                setState(level, state, "disabled");
-            } else {
-                String mode = CreakingHeartBlock.CREAKING.valueName(state);
-                if (!CreakingHeartBlock.canSummonCreaking(level)) {
-                    if (mode.equals("active")) {
-                        setState(level, state, "dormant");
-                        return;
-                    }
-                } else if (mode.equals("dormant")) {
-                    setState(level, state, "active");
-                    return;
-                }
-                if (mode.equals("active") && level.difficulty() != 0 && level.gameRule("doMobSpawning")
-                        && cl.getNearestPlayer(pos.x(), pos.y(), pos.z(), 32.0, false) != null) {
-                    creaking = spawnProtector(cl);
-                    if (creaking != null) {
-                        creaking.makeSound("minecraft:entity.creaking.spawn");
-                        level.playSound(null, pos, "minecraft:block.creaking_heart.spawn", "blocks", 1.0F, 1.0F);
-                    }
+        if (ticker-- >= 0) return;
+        ticker = level.random().nextInt(5) + 20;
+        if (creaking == null && creakingId == null) {
+            if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos)) {
+                level.setBlock(pos, CreakingHeartBlock.ACTIVE.with(state, false), 3);
+            } else if (CreakingHeartBlock.isNaturalNight(level) && level.difficulty() != 0 && level.gameRule("doMobSpawning")
+                    && cl.getNearestPlayer(pos.x(), pos.y(), pos.z(), 32.0, false) != null) {
+                Creaking spawned = spawnProtector(cl);
+                if (spawned != null) {
+                    creaking = spawned;
+                    level.blockEntityChanged(pos);
+                    spawned.makeSound("minecraft:entity.creaking.spawn");
+                    level.playSound(null, pos, "minecraft:block.creaking_heart.spawn", "blocks", 1.0F, 1.0F);
                 }
             }
+            return;
+        }
+        Creaking protector = protector(cl);
+        if (protector != null && (!CreakingHeartBlock.isNaturalNight(level) || distanceTo(protector) > 34.0 || protector.playerIsStuckInYou())) {
+            removeProtector(null);
         }
     }
 
-    private void setState(BlockLevel level, int state, String mode) {
-        level.setBlock(pos, CreakingHeartBlock.CREAKING.with(state, mode), 3);
+    /** getCreakingProtector: 사라졌으면 UUID 로 바꿔 두고 30틱 동안 다시 나타나길 기다린다(청크를 다시 불러온 경우). */
+    private Creaking protector(ChunkLevel level) {
+        if (creaking != null) {
+            if (!creaking.isRemoved()) return creaking;
+            creakingId = creaking.uuid();
+            creaking = null;
+            ticksExisted = 0L;
+            level.blockEntityChanged(pos);
+        }
+        if (creakingId == null) return null;
+        if (level.entityByUuid(creakingId) instanceof Creaking found) {
+            creaking = found;
+            creakingId = null;
+            level.blockEntityChanged(pos);
+            return found;
+        }
+        if (ticksExisted >= 30L) clear(level);
+        return null;
     }
 
-    private CreakingTransient spawnProtector(ChunkLevel level) {
-        CreakingTransient mob = SpawnUtil.trySpawnMob(level, pos, 5, 16, 8, SpawnUtil.ON_TOP_OF_COLLIDER_NO_LEAVES,
-                "minecraft:creaking_transient", "SPAWNER", SpawnReason.SPAWNER, (l, p) -> {
-                    if (!FeatureFlags.isEnabled(FeatureFlags.WINTER_DROP)) return null;   // EntityType.create: 꺼진 기능의 엔티티는 만들지 않는다
-                    CreakingTransient c = new CreakingTransient(l, l.nextEntityId());
-                    SpawnUtil.place(l, c, p);
-                    c.makeSound(c.ambientSoundForSpawn());
-                    return c;
-                });
+    private void clear(ChunkLevel level) {
+        creaking = null;
+        creakingId = null;
+        level.blockEntityChanged(pos);
+    }
+
+    private Creaking spawnProtector(ChunkLevel level) {
+        Creaking mob = SpawnUtil.trySpawnMob(level, pos, 5, 16, 8, SpawnUtil.ON_TOP_OF_COLLIDER_NO_LEAVES,
+                "minecraft:creaking", "SPAWNER", SpawnReason.SPAWNER, EntityType.CREAKING, (l, p) -> SpawnUtil.place(l, new Creaking(l, l.nextEntityId()), p));
         if (mob != null) {
             mob.gameEvent(GameEvent.ENTITY_PLACE);
             mob.broadcastEntityEvent((byte) 60);
-            mob.bindToCreakingHeart(pos);
+            mob.setTransient(pos);
         }
         return mob;
     }
 
-    /** creakingHurt: 크리킹이 맞았다 — 심장에서 입자를 뿜고 5초 동안 잇는다. */
+    /** creakingHurt: 크리킹이 맞았다 — 심장에서 입자를 뿜고 송진을 두세 번 흘린 뒤 5초 동안 잇는다. */
     public void creakingHurt(ChunkLevel level) {
-        if (creaking == null) return;
+        Creaking protector = protector(level);
+        if (protector == null || emitter > 0) return;
         emitParticles(level, 20, false);
+        int spread = level.random().nextIntBetweenInclusive(2, 3);
+        for (int i = 0; i < spread; i++) {
+            Pos at = spreadResin(level);
+            if (at == null) continue;
+            level.playSound(null, at, "minecraft:block.resin.place", "blocks", 1.0F, 1.0F);
+            level.gameEvent("minecraft:block_place", at, null, level.getBlockState(at));
+        }
         emitter = 100;
-        emitterTarget = center(creaking.boundingBox());
+        emitterTarget = center(protector.boundingBox());
+    }
+
+    /** spreadResin: 심장에서 이어진 창백한 참나무 원목을 두 칸까지 훑어, 빈 옆면 하나에 송진 덩어리를 붙인다. 붙인 자리(없으면 null). */
+    private Pos spreadResin(ChunkLevel level) {
+        ArrayDeque<Pos> queue = new ArrayDeque<>();
+        ArrayDeque<Integer> depth = new ArrayDeque<>();
+        Set<Long> seen = new HashSet<>();
+        queue.add(pos);
+        depth.add(0);
+        int visited = 0;
+        while (!queue.isEmpty()) {
+            Pos p = queue.poll();
+            int d = depth.poll();
+            if (!seen.add(p.asLong())) continue;
+            if (B.isTag(level.getBlockState(p), LOGS)) {
+                for (int dir : shuffledDirections(level.random())) {
+                    Pos side = p.relative(dir);
+                    int state = level.getBlockState(side);
+                    if (B.isAir(state)) state = B.defaultState("resin_clump");
+                    else if (B.is(state, "minecraft:water") && Fluids.isWaterSource(B.fluid(state))) state = WATERLOGGED.with(B.defaultState("resin_clump"), true);
+                    int face = Dir.opposite(dir);
+                    if (B.is(state, "minecraft:resin_clump") && !MultifaceBlock.hasFace(state, face)) {
+                        level.setBlock(side, MultifaceBlock.withFace(state, face), 3);
+                        return side;
+                    }
+                }
+            }
+            if (++visited >= 64) return null;
+            if (d < 2) {
+                for (int dir : shuffledDirections(level.random())) {
+                    Pos next = p.relative(dir);
+                    if (B.isTag(level.getBlockState(next), LOGS)) {
+                        queue.add(next);
+                        depth.add(d + 1);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Util.shuffledCopy(Direction.values(), random). */
+    private static int[] shuffledDirections(RandomSource random) {
+        int[] dirs = {Dir.DOWN, Dir.UP, Dir.NORTH, Dir.SOUTH, Dir.WEST, Dir.EAST};
+        for (int i = dirs.length; i > 1; i--) {
+            int j = random.nextInt(i), t = dirs[i - 1];
+            dirs[i - 1] = dirs[j];
+            dirs[j] = t;
+        }
+        return dirs;
     }
 
     private void emitParticles(ChunkLevel level, int count, boolean toCreaking) {
+        Creaking creaking = protector(level);
         if (creaking == null) return;
         int color = toCreaking ? 16545810 : 6250335;
         RandomSource random = level.random();
@@ -148,30 +227,51 @@ public class CreakingHeartBlockEntity extends BlockEntity {
                 from = target;
                 target = swap;
             }
-            level.sendParticles(new ParticleOptions.Trail(target.x(), target.y(), target.z(), color), from.x(), from.y(), from.z(), 1, 0.0, 0.0, 0.0, 0.0);
+            level.sendParticles(new ParticleOptions.Trail(target.x(), target.y(), target.z(), color, random.nextInt(40) + 10), true, true, from.x(), from.y(), from.z(), 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 
-    public boolean isProtector(Creaking other) { return creaking == other; }
+    public boolean isProtector(Creaking other) { return protector(other.level()) == other; }
 
     public int getAnalogOutputSignal() { return outputSignal; }
 
-    private int computeAnalogOutputSignal() {
-        if (creaking == null) return 0;
-        double ratio = Math.clamp(distanceToCreaking(), 0.0, 32.0) / 32.0;
+    private int computeAnalogOutputSignal(ChunkLevel level) {
+        Creaking protector = protector(level);
+        if (protector == null) return 0;
+        double ratio = Math.clamp(distanceTo(protector), 0.0, 32.0) / 32.0;
         return 15 - (int) Math.floor(ratio * 15.0);
     }
 
-    private double distanceToCreaking() {
-        return creaking == null ? 0.0 : Math.sqrt(creaking.distanceToSqr(pos.x() + 0.5, pos.y(), pos.z() + 0.5));
+    private double distanceTo(Creaking protector) { return Math.sqrt(protector.distanceToSqr(pos.x() + 0.5, pos.y(), pos.z() + 0.5)); }
+
+    /** source: 심장을 부순 피해(없으면 null — 그 자리에서 무너진다). 있으면 처치로 매기고 비틀거리며 죽는다. */
+    public void removeProtector(DamageSource source) {
+        Creaking protector = creaking != null && !creaking.isRemoved() ? creaking : null;
+        if (protector == null) return;
+        if (source == null) {
+            protector.tearDown();
+        } else {
+            protector.creakingDeathEffects(source);
+            protector.setTearingDown();
+            protector.setHealth(0.0F);
+        }
+        clear(protector.level());
     }
 
-    /** killer: 심장을 부순 플레이어(없으면 null). */
-    public void removeProtector(Player killer) {
-        if (creaking != null) {
-            creaking.tearDown(killer);
-            creaking = null;
-        }
+    @Override
+    public NbtCompound updateTag() { return saveCustomOnly(); }
+
+    @Override
+    public void load(NbtCompound tag) {
+        creaking = null;
+        creakingId = tag.tags().get("creaking") instanceof int[] a && a.length == 4 ? CustomBossEvents.uuidFromInts(a) : null;
+        ticksExisted = 0L;
+    }
+
+    @Override
+    protected void saveAdditional(NbtCompound tag) {
+        UUID id = creaking != null ? creaking.uuid() : creakingId;
+        if (id != null) tag.putIntArray("creaking", CustomBossEvents.uuidToInts(id));
     }
 
     private static Vec3 center(AABB box) {

@@ -116,6 +116,9 @@ public class BlockBehavior {
     /** Fallable.falling(entity): 떨어지는 엔티티가 만들어질 때 손볼 것(모루 피해 설정). 엔티티는 FallingBlockEntity. */
     public void falling(Object fallingBlockEntity) {}
 
+    /** Block.onExplosionHit 가운데 칸을 비우기 전에 할 일(크리킹 심장). */
+    public void beforeExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {}
+
     /** Block.onExplosionHit 의 덧붙임: 폭발이 맞았을 때. 부수는 폭발이면 부순 뒤에 부르고, 움직이는 블록은 canTriggerBlocks 를 본다. */
     public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {}
 

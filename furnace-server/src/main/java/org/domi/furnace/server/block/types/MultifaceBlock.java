@@ -1,4 +1,4 @@
-// 바닐라 MultifaceBlock: 여러 면에 붙는 블록(발광 이끼·스컬크 맥) 바탕. 면마다 불리언 속성(down/up/north/south/west/east).
+// 바닐라 MultifaceBlock: 여러 면에 붙는 블록(송진 덩어리, 발광 이끼·스컬크 맥의 바탕). 면마다 불리언 속성(down/up/north/south/west/east).
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
@@ -12,20 +12,20 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 
 @VanillaPort("net.minecraft.world.level.block.MultifaceBlock")
-public abstract class MultifaceBlock extends BlockBehavior {
+public class MultifaceBlock extends BlockBehavior {
 
     /** 방향 번호 → 면 속성. */
     static final Prop[] FACE = {B.prop("down"), B.prop("up"), B.prop("north"), B.prop("south"), B.prop("west"), B.prop("east")};
     private static final int AIR = B.defaultState("air");
 
-    protected MultifaceBlock(int block) { super(block); }
+    public MultifaceBlock(int block) { super(block); }
 
     /** isFaceSupported: 이 종류가 그 면을 가질 수 있는가. */
     protected boolean isFaceSupported(int dir) { return true; }
 
-    public abstract MultifaceSpreader getSpreader();
-
     public static boolean hasFace(int state, int dir) { return FACE[dir].has(state) && FACE[dir].is(state); }
+
+    public static int withFace(int state, int dir) { return FACE[dir].with(state, true); }
 
     /** pack(방향들): 방향 번호 비트 묶음. */
     public static byte pack(java.util.Collection<Integer> dirs) {
@@ -46,7 +46,8 @@ public abstract class MultifaceBlock extends BlockBehavior {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        if (!hasAnyFace(state)) return AIR;
+        B.tickWaterlogged(state, level, pos);
+        if (!hasAnyFace(state)) return org.domi.furnace.server.block.Fluids.createLegacyBlock(getFluidState(state));
         return hasFace(state, dir) && !canAttachTo(level, dir, neighborPos, neighborState) ? removeFace(state, dir) : state;
     }
 
@@ -64,7 +65,7 @@ public abstract class MultifaceBlock extends BlockBehavior {
     }
 
     @Override
-    public boolean canBeReplaced(int state, PlaceContext ctx) { return hasAnyVacantFace(state); }
+    public boolean canBeReplaced(int state, PlaceContext ctx) { return !ctx.holding(block) || hasAnyVacantFace(state); }
 
     @Override
     public int getStateForPlacement(PlaceContext ctx) {

@@ -88,7 +88,9 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
                 if (!(target instanceof NbtList l) || l.size() != 3) throw new Bad("Input is not a list of 3 elements: " + target);
                 double[] v = new double[3];
                 for (int i = 0; i < 3; i++) v[i] = number(l.get(i)).doubleValue();
-                return new ParticleOptions.Trail(v[0], v[1], v[2], rgbColor(field(t, "color")));
+                int color = rgbColor(field(t, "color")), duration = number(field(t, "duration")).intValue();
+                if (duration <= 0) throw new Bad("Value must be positive: " + duration);
+                return new ParticleOptions.Trail(v[0], v[1], v[2], color, duration);
             }
             case "minecraft:entity_effect" -> {
                 Object c = field(t, "color");

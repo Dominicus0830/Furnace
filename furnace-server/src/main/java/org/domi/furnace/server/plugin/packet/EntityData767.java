@@ -440,7 +440,7 @@ public final class EntityData767 {
                 yield new Particle.DustTransition(channel(from, 16), channel(from, 8), channel(from, 0),
                         channel(to, 16), channel(to, 8), channel(to, 0), b.readFloat());
             }
-            case "minecraft:trail" -> new Particle.Trail(b.readDouble(), b.readDouble(), b.readDouble(), b.readInt());
+            case "minecraft:trail" -> new Particle.Trail(b.readDouble(), b.readDouble(), b.readDouble(), b.readInt(), Types.readVarInt(b));
             case "minecraft:entity_effect" -> new Particle.Color(type, b.readInt());
             case "minecraft:item" -> new Particle.Item(ApiConvert.item(ItemStackCodecs.readStack(b), items()));
             case "minecraft:sculk_charge" -> new Particle.SculkCharge(b.readFloat());

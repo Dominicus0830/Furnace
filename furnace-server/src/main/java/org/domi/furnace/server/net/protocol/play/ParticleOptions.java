@@ -57,11 +57,12 @@ public sealed interface ParticleOptions {
     }
 
     /** TargetColorParticleOption(trail): 목표 Vec3(double 셋), 색 Int. */
-    record Trail(double targetX, double targetY, double targetZ, int color) implements ParticleOptions {
+    record Trail(double targetX, double targetY, double targetZ, int color, int duration) implements ParticleOptions {
         @Override public String type() { return "minecraft:trail"; }
         @Override public void writeData(ByteBuf buf) {
             buf.writeDouble(targetX); buf.writeDouble(targetY); buf.writeDouble(targetZ);
             buf.writeInt(color);
+            org.domi.furnace.server.net.io.Types.writeVarInt(buf, duration);
         }
     }
 

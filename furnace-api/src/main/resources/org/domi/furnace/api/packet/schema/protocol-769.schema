@@ -1,4 +1,4 @@
-# Furnace 패킷 중립 스키마 — 프로토콜 768 (Minecraft 1.21.3, Mojang 이름)
+# Furnace 패킷 중립 스키마 — 프로토콜 769 (Minecraft 1.21.4, Mojang 이름)
 #
 # 손으로 쓴 파일이다. 바닐라 jar 에서 뽑은 것이 아니고 바닐라 코드도 들어 있지 않다(이름·필드 타입 목록뿐).
 # 바닐라 jar 와 모양이 맞는지는 커밋하지 않는 로컬 도구(tools/compat/packet-schema-check)로 확인한다.
@@ -458,6 +458,7 @@ packet clientbound level_particles ClientboundLevelParticlesPacket class custom
   float maxSpeed get=getMaxSpeed
   int count i32 get=getCount
   boolean overrideLimiter get=isOverrideLimiter
+  boolean alwaysShow get=alwaysShow
   ParticleOptions particle get=getParticle
 packet clientbound light_update ClientboundLightUpdatePacket class custom
   int x get=getX
@@ -515,12 +516,10 @@ packet clientbound move_entity_rot ClientboundMoveEntityPacket$Rot class custom 
 packet clientbound move_minecart_along_track ClientboundMoveMinecartPacket record
   int entityId
   List<NewMinecartBehavior.MinecartStep> lerpSteps
-packet clientbound move_vehicle ClientboundMoveVehiclePacket class
-  double x get=getX
-  double y get=getY
-  double z get=getZ
-  float yRot get=getYRot
-  float xRot get=getXRot
+packet clientbound move_vehicle ClientboundMoveVehiclePacket record
+  Vec3 position
+  float yRot
+  float xRot
 packet clientbound open_book ClientboundOpenBookPacket class new
   InteractionHand hand get=getHand
 packet clientbound open_screen ClientboundOpenScreenPacket class new
@@ -566,9 +565,10 @@ record ClientboundPlayerInfoUpdatePacket$Entry
   int latency
   GameType gameMode
   Component displayName nullable
+  boolean showHat
   int listOrder
   RemoteChatSession.Data chatSession nullable
-enum ClientboundPlayerInfoUpdatePacket$Action : ADD_PLAYER INITIALIZE_CHAT UPDATE_GAME_MODE UPDATE_LISTED UPDATE_LATENCY UPDATE_DISPLAY_NAME UPDATE_LIST_ORDER
+enum ClientboundPlayerInfoUpdatePacket$Action : ADD_PLAYER INITIALIZE_CHAT UPDATE_GAME_MODE UPDATE_LISTED UPDATE_LATENCY UPDATE_DISPLAY_NAME UPDATE_LIST_ORDER UPDATE_HAT
 packet clientbound player_look_at ClientboundPlayerLookAtPacket class custom
   double x
   double y
@@ -666,8 +666,8 @@ packet clientbound set_health ClientboundSetHealthPacket class new
   float health get=getHealth
   int food get=getFood
   float saturation get=getSaturation
-packet clientbound set_held_slot ClientboundSetHeldSlotPacket class new
-  int slot i8 get=getSlot
+packet clientbound set_held_slot ClientboundSetHeldSlotPacket record
+  int slot
 packet clientbound set_objective ClientboundSetObjectivePacket class custom
   String objectiveName get=getObjectiveName
   Component displayName get=getDisplayName
@@ -879,17 +879,20 @@ packet serverbound move_player_pos ServerboundMovePlayerPacket$Pos class custom 
 packet serverbound move_player_pos_rot ServerboundMovePlayerPacket$PosRot class custom extends=ServerboundMovePlayerPacket
 packet serverbound move_player_rot ServerboundMovePlayerPacket$Rot class custom extends=ServerboundMovePlayerPacket
 packet serverbound move_player_status_only ServerboundMovePlayerPacket$StatusOnly class custom extends=ServerboundMovePlayerPacket
-packet serverbound move_vehicle ServerboundMoveVehiclePacket class
-  double x get=getX
-  double y get=getY
-  double z get=getZ
-  float yRot get=getYRot
-  float xRot get=getXRot
+packet serverbound move_vehicle ServerboundMoveVehiclePacket record
+  Vec3 position
+  float yRot
+  float xRot
+  boolean onGround
 packet serverbound paddle_boat ServerboundPaddleBoatPacket class new
   boolean left get=getLeft
   boolean right get=getRight
-packet serverbound pick_item ServerboundPickItemPacket class new
-  int slot get=getSlot
+packet serverbound pick_item_from_block ServerboundPickItemFromBlockPacket record
+  BlockPos pos
+  boolean includeData
+packet serverbound pick_item_from_entity ServerboundPickItemFromEntityPacket record
+  int id
+  boolean includeData
 packet serverbound place_recipe ServerboundPlaceRecipePacket record
   int containerId
   RecipeDisplayId recipe
@@ -909,6 +912,7 @@ packet serverbound player_command ServerboundPlayerCommandPacket class
 enum ServerboundPlayerCommandPacket$Action : PRESS_SHIFT_KEY RELEASE_SHIFT_KEY STOP_SLEEPING START_SPRINTING STOP_SPRINTING START_RIDING_JUMP STOP_RIDING_JUMP OPEN_INVENTORY START_FALL_FLYING
 packet serverbound player_input ServerboundPlayerInputPacket record
   Input input
+packet serverbound player_loaded ServerboundPlayerLoadedPacket record
 packet serverbound recipe_book_change_settings ServerboundRecipeBookChangeSettingsPacket class new
   RecipeBookType bookType get=getBookType
   boolean isOpen get=isOpen

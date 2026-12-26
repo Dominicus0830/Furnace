@@ -1,4 +1,4 @@
-// 기능 플래그(바닐라 FeatureFlags) — 1.21.3: vanilla · winter_drop · trade_rebalance · redstone_experiments · minecart_improvements.
+// 기능 플래그(바닐라 FeatureFlags) — 1.21.4: vanilla · trade_rebalance · redstone_experiments · minecart_improvements.
 package org.domi.furnace.server.data;
 
 import java.util.LinkedHashSet;
@@ -10,10 +10,10 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.world.flag.FeatureFlags")
 public final class FeatureFlags {
 
-    public static final String VANILLA = "minecraft:vanilla", WINTER_DROP = "minecraft:winter_drop", TRADE_REBALANCE = "minecraft:trade_rebalance",
+    public static final String VANILLA = "minecraft:vanilla", TRADE_REBALANCE = "minecraft:trade_rebalance",
             REDSTONE_EXPERIMENTS = "minecraft:redstone_experiments", MINECART_IMPROVEMENTS = "minecraft:minecart_improvements";
     /** 등록 순서(바닐라 REGISTRY). */
-    public static final List<String> ALL = List.of(VANILLA, WINTER_DROP, TRADE_REBALANCE, REDSTONE_EXPERIMENTS, MINECART_IMPROVEMENTS);
+    public static final List<String> ALL = List.of(VANILLA, TRADE_REBALANCE, REDSTONE_EXPERIMENTS, MINECART_IMPROVEMENTS);
     public static final Set<String> DEFAULT = Set.of(VANILLA);
 
     private FeatureFlags() {}
@@ -29,13 +29,10 @@ public final class FeatureFlags {
     private static volatile boolean redstoneExperiments;
 
     /**
-     * 바닐라 FeatureElement.isEnabled: 아이템·블록·엔티티 가운데 winter_drop 것(1.21.3 의 52개 모두 이름에 아래 조각이 있고 바닐라 것에는 없다)은
-     * 그 팩을 켠 월드에만 있다. 명령·창작 모드·아이템 사용처럼 바닐라가 거르는 자리에서 부른다.
+     * 바닐라 FeatureElement.isEnabled: 1.21.4 에는 켜고 끄는 기능에 딸린 아이템·블록·엔티티가 없다(모두 바닐라 플래그).
+     * 명령·창작 모드·아이템 사용처럼 바닐라가 거르는 자리에서 부른다.
      */
-    public static boolean elementEnabled(String id) {
-        if (isEnabled(WINTER_DROP) || !id.startsWith("minecraft:")) return true;
-        return !(id.contains("pale_oak") || id.contains("pale_moss") || id.contains("pale_hanging_moss") || id.contains("creaking"));
-    }
+    public static boolean elementEnabled(String id) { return true; }
 
     /** 바닐라 ItemStack.isItemEnabled(빈 칸은 켜짐). */
     public static boolean stackEnabled(org.domi.furnace.server.entity.ItemStack s) {

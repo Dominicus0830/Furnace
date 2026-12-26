@@ -1822,7 +1822,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 p.locale(locale);
                 p.clientViewDistance(distance);
                 p.chat().visibility(chatMode);
+                boolean hat = p.showsHat();
                 p.clientOptions(skinParts, mainArm);
+                // 바닐라 handleClientInformation: 겉머리 표시가 바뀌면 모두의 탭 목록 머리도 바꾼다
+                if (p.showsHat() != hat) p.vitals().broadcastHat();
                 p.allowsListing(listing);
                 p.clientInfoRaw(vd, colors, filtering, particles);
             }, org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class, org.domi.furnace.api.event.player.PlayerChangedMainHandEvent.class,
@@ -2979,6 +2982,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (actor != null) onLine(actor, r -> handleEditBook(actor, slot, pages, title));   // 손의 책을 바꾼다 — 인벤토리 줄(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_INTERACT -> { // use_entity(interact): 엔티티 번호, 0 상호작용·1 공격·2 위치 상호작용, [x,y,z], [손], 웅크리기
+                if (loadedPlayer() == null) return;   // 바닐라 hasClientLoaded: 접속을 마치기 전의 행동은 조용히 버린다
                 touchLastAction();
                 int entityId = Types.readVarInt(frame);
                 int action = Types.readVarInt(frame);
@@ -3028,7 +3032,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int flags = frame.readUnsignedByte();
                 boolean g = (flags & 1) != 0;   // 1 땅 위, 2 옆으로 막힘
                 if (invalidMovement(ctx, x, y, z, 0f, 0f)) return;
-                Player p = player;
+                Player p = loadedPlayer();
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, x, y, z, iyaw, ipitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
@@ -3044,7 +3048,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int flags = frame.readUnsignedByte();
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, x, y, z, yaw, pitch)) return;
-                Player p = player;
+                Player p = loadedPlayer();
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, x, y, z, yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
@@ -3061,7 +3065,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int flags = frame.readUnsignedByte();
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, 0.0, 0.0, 0.0, yaw, pitch)) return;
-                Player p = player;
+                Player p = loadedPlayer();
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
@@ -3076,7 +3080,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY -> { // move_player_status_only: 깃발(1 땅 위, 2 옆 막힘) — 위치·회전 없이 땅 위 여부만(바닐라 StatusOnly)
                 int flags = frame.readUnsignedByte();
                 boolean g = (flags & 1) != 0;
-                Player p = player;
+                Player p = loadedPlayer();
                 if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), iyaw, ipitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
@@ -3086,10 +3090,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     acceptMove(p, false, false, (flags & 2) != 0);
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_MOVE_VEHICLE -> { // move_vehicle: Double x,y,z, Float yRot,xRot — 조종 중인 탈것의 위치(클라이언트 권위)
+            case PacketIds.PLAY_SERVERBOUND_MOVE_VEHICLE -> { // move_vehicle: Double x,y,z, Float yRot,xRot, Boolean 땅에 닿음 — 조종 중인 탈것의 위치(클라이언트 권위)
                 double x = frame.readDouble(), y = frame.readDouble(), z = frame.readDouble();
                 float yRot = frame.readFloat(), xRot = frame.readFloat();
-                Player p = player;
+                frame.readBoolean();
+                Player p = loadedPlayer();
                 if (p == null) return;
                 if (org.domi.furnace.server.entity.VehicleMoves.invalid(x, y, z, yRot, xRot)) {
                     kickWithCause(ctx, Text.translatable("multiplayer.disconnect.invalid_vehicle_movement"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_VEHICLE_MOVEMENT);
@@ -3161,6 +3166,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND -> { // player_command: eid, action, data
+                if (loadedPlayer() == null) return;
                 touchLastAction();
                 Types.readVarInt(frame);
                 int action = Types.readVarInt(frame);
@@ -3184,6 +3190,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION -> { // player_action: 0 시작, 1 취소, 2 완료(파괴), 3·4 버리기, 5 사용 끝, 6 손 바꾸기
+                if (loadedPlayer() == null) return;
                 touchLastAction();
                 int status = Types.readVarInt(frame);
                 int[] bp = Types.readBlockPos(frame);
@@ -3262,24 +3269,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     actor.attackStrengthTicker = 0;   // ServerPlayer.swing: resetAttackStrengthTicker(Paper 는 이것과 피해가 들어갈 때만 초기화)
                 });
             }
-            case PacketIds.PLAY_SERVERBOUND_PICK_ITEM -> { // pick_item: 인벤토리 번호(VarInt) — handlePickItem(서바이벌 휠클릭; 크리에이티브 복제는 클라이언트가 set_creative_mode_slot 으로)
-                int slot = Types.readVarInt(frame);
-                if (slot < 0 || slot >= 36) {   // 바닐라는 검사 없이 items.get → 예외(처리 오류) — 가정: 끊는다
-                    protocolError(ctx, "Pick Item", new IndexOutOfBoundsException(String.valueOf(slot)));
-                    break;
-                }
+            case PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_BLOCK -> { // pick_item_from_block: 블록 좌표, 블록 데이터까지(크리에이티브의 Ctrl) — 가운데 클릭
+                int[] at = Types.readBlockPos(frame);
+                boolean includeData = frame.readBoolean();
                 Player pp = player;
-                if (pp != null) onLine(pp, r -> {   // 칸을 옮기고 고른 칸을 바꾼다 — 인벤토리 줄에서 받은 순서대로(A04)
-                    int[] picked = r.level() == null ? new int[] {inv.suitableHotbarSlot(), slot}
-                            : r.level().gameEvents().playerPickItem(pp, inv.suitableHotbarSlot(), slot);   // Paper PlayerPickItemEvent
-                    if (picked == null) return;
-                    int source = picked[1];
-                    inv.pickSlot(source, picked[0]);
-                    int sel = inv.selected();
-                    pp.send(new org.domi.furnace.server.net.protocol.play.SetPlayerInventory(sel, inv.get(inv.heldWindowSlot())));
-                    pp.send(new org.domi.furnace.server.net.protocol.play.SetPlayerInventory(source, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(source))));
-                    pp.send(new SetHeldSlot(sel));
-                });
+                if (pp != null) onLine(pp, r -> org.domi.furnace.server.world.PickItems.fromBlock(r, pp, at[0], at[1], at[2], includeData));   // 인벤토리 줄(A04)
+            }
+            case PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_ENTITY -> { // pick_item_from_entity: 엔티티 번호(VarInt), 데이터까지(서버는 쓰지 않는다)
+                int entityId = Types.readVarInt(frame);
+                frame.readBoolean();
+                Player pp = player;
+                if (pp != null) onLine(pp, r -> org.domi.furnace.server.world.PickItems.fromEntity(r, pp, entityId));
+            }
+            case PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED -> { // player_loaded(내용 없음): 클라이언트가 지형을 다 그렸다 — 이제부터 이동·행동을 받는다
+                Player p = player;
+                if (p != null) p.vitals().clientLoaded(true);
             }
             case PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM -> { // Set Held Item(serverbound): Short slot(0~8)
                 int slot = frame.readShort();
@@ -3675,7 +3679,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** Paper handleUseItem·handleUseItemOn 의 머리: 죽었거나 자는 플레이어의 요청과 너무 잦은 요청은 블록 확인(ack)도 하지 않고 버린다. */
     private boolean acceptsUse(Player p) {
-        return !p.vitals().isDeadOrDying() && !p.isSleeping() && useLimiter.allow(System.currentTimeMillis(), limits().useWindowMs());
+        return p.vitals().hasClientLoaded() && !p.vitals().isDeadOrDying() && !p.isSleeping() && useLimiter.allow(System.currentTimeMillis(), limits().useWindowMs());
+    }
+
+    /** 지금 플레이어. 없거나 아직 접속을 마치지 않았으면(바닐라 Player.hasClientLoaded 거짓) null. */
+    private Player loadedPlayer() {
+        Player p = player;
+        return p != null && p.vitals().hasClientLoaded() ? p : null;
     }
 
     private void touchLastAction() {

@@ -580,7 +580,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void spawnParticle(org.domi.furnace.api.world.ParticleEffect particle, java.util.Collection<? extends org.domi.furnace.api.entity.Player> receivers,
                               double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double speed, boolean force) {
         var opts = ApiEffects.particle(particle, world.blockRegistry(), world.itemRegistry());
-        var pkt = new org.domi.furnace.server.net.protocol.play.LevelParticles(force, x, y, z, (float) offsetX, (float) offsetY, (float) offsetZ,
+        var pkt = new org.domi.furnace.server.net.protocol.play.LevelParticles(force, false, x, y, z, (float) offsetX, (float) offsetY, (float) offsetZ,
                 (float) speed, count, opts);
         java.util.function.Consumer<org.domi.furnace.server.entity.Player> send = p -> {
             // ServerLevel.sendParticles(player, …): 플레이어가 이 레벨에 있고 칸 가운데가 범위 안

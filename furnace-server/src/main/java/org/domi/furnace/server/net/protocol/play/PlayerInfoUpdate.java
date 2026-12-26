@@ -14,22 +14,22 @@ import org.domi.furnace.server.net.protocol.PacketIds;
 public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_PLAYER_INFO_UPDATE;
-    /** 바닐라 createPlayerInitializing: add_player | initialize_chat | update_game_mode | update_listed | update_latency | update_display_name | update_list_order. */
-    private static final int ACTIONS = 0x01 | 0x02 | 0x04 | 0x08 | 0x10 | 0x20 | 0x40;
+    /** 바닐라 createPlayerInitializing: add_player | initialize_chat | update_game_mode | update_listed | update_latency | update_display_name | update_list_order | update_hat. */
+    private static final int ACTIONS = 0x01 | 0x02 | 0x04 | 0x08 | 0x10 | 0x20 | 0x40 | 0x80;
     private static final int INITIALIZE_CHAT = 0x02;
     /** LoginPlay가 알리는 서버 기본 게임모드(1 = creative)와 일치해야 한다. */
     public static final int DEFAULT_GAME_MODE = 1;
 
     public record Entry(UUID uuid, String name, List<org.domi.furnace.server.players.GameProfile.Property> properties,
                         org.domi.furnace.server.chat.RemoteChatSession.Data chatSession, int gameMode, int latencyMs,
-                        org.domi.furnace.api.text.Text listName, int listOrder) {
+                        org.domi.furnace.api.text.Text listName, int listOrder, boolean showHat) {
         public Entry(UUID uuid, String name, List<org.domi.furnace.server.players.GameProfile.Property> properties,
                      org.domi.furnace.server.chat.RemoteChatSession.Data chatSession, int gameMode, int latencyMs, org.domi.furnace.api.text.Text listName) {
-            this(uuid, name, properties, chatSession, gameMode, latencyMs, listName, 0);
+            this(uuid, name, properties, chatSession, gameMode, latencyMs, listName, 0, false);
         }
 
         public Entry(UUID uuid, String name, int gameMode, int latencyMs) {
-            this(uuid, name, List.of(), null, gameMode, latencyMs, null, 0);
+            this(uuid, name, List.of(), null, gameMode, latencyMs, null, 0, false);
         }
     }
 
@@ -62,6 +62,22 @@ public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
                 Types.writeVarInt(buf, 1);
                 Types.writeUuid(buf, uuid);
                 Types.writeVarInt(buf, gameMode);
+            }
+        };
+    }
+
+    /** 겉머리 표시만 갱신(바닐라 broadcastAll(UPDATE_HAT)). */
+    public static Packet updateHat(UUID uuid, boolean showHat) {
+        return new Packet() {
+            @Override
+            public int id() { return ID; }
+
+            @Override
+            public void write(ByteBuf buf) {
+                buf.writeByte(0x80);
+                Types.writeVarInt(buf, 1);
+                Types.writeUuid(buf, uuid);
+                buf.writeBoolean(showHat);
             }
         };
     }
@@ -114,6 +130,7 @@ public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
             buf.writeBoolean(e.listName() != null);   // update_display_name: 탭 표시 이름(없으면 기본 이름)
             if (e.listName() != null) buf.writeBytes(e.listName().networkNbt());
             Types.writeVarInt(buf, e.listOrder());   // update_list_order(Paper ServerPlayer.listOrder, 바닐라는 늘 0)
+            buf.writeBoolean(e.showHat());   // update_hat
         }
     }
 }

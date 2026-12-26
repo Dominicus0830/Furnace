@@ -24,7 +24,7 @@ import org.domi.furnace.api.text.Text;
 public record ClientboundPlayerInfoUpdatePacket(Set<Action> actions, List<Entry> entries) implements ClientboundPacket {
 
     /** 동작 종류. 순서는 와이어 비트 순서와 같다. */
-    public enum Action { ADD_PLAYER, INITIALIZE_CHAT, UPDATE_GAME_MODE, UPDATE_LISTED, UPDATE_LATENCY, UPDATE_DISPLAY_NAME, UPDATE_LIST_ORDER }
+    public enum Action { ADD_PLAYER, INITIALIZE_CHAT, UPDATE_GAME_MODE, UPDATE_LISTED, UPDATE_LATENCY, UPDATE_DISPLAY_NAME, UPDATE_LIST_ORDER, UPDATE_HAT }
 
     /**
      * 항목 하나. 필드마다 어느 동작에서 뜻이 있는지는 다음과 같다.
@@ -36,21 +36,22 @@ public record ClientboundPlayerInfoUpdatePacket(Set<Action> actions, List<Entry>
      * <li>latencyMs: UPDATE_LATENCY
      * <li>displayName: UPDATE_DISPLAY_NAME (null 은 표시 이름 없음)
      * <li>listOrder: UPDATE_LIST_ORDER (큰 값이 탭 목록 위쪽)
+     * <li>showHat: UPDATE_HAT (탭 목록 머리에 겉머리를 그린다)
      * <li>chatSession: INITIALIZE_CHAT (null 은 세션 없음)
      * </ul>
      */
     public record Entry(UUID uuid, String name, List<ProfileProperty> properties, GameMode gameMode, boolean listed, int latencyMs, Text displayName,
-                        int listOrder, ChatSession chatSession) {
+                        boolean showHat, int listOrder, ChatSession chatSession) {
         public Entry {
             Objects.requireNonNull(uuid, "uuid");
             properties = properties == null ? List.of() : List.copyOf(properties);
             if (gameMode == null) gameMode = GameMode.SURVIVAL;
         }
 
-        /** 탭 목록 순서가 0 인 항목. */
+        /** 탭 목록 순서가 0 이고 겉머리를 그리지 않는 항목. */
         public Entry(UUID uuid, String name, List<ProfileProperty> properties, GameMode gameMode, boolean listed, int latencyMs, Text displayName,
                      ChatSession chatSession) {
-            this(uuid, name, properties, gameMode, listed, latencyMs, displayName, 0, chatSession);
+            this(uuid, name, properties, gameMode, listed, latencyMs, displayName, false, 0, chatSession);
         }
 
         /** 채팅 세션이 없는 항목. INITIALIZE_CHAT 을 쓰지 않을 때 쓴다. */

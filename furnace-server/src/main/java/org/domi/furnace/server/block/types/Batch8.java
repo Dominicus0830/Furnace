@@ -5,6 +5,7 @@ final class Batch8 {
     private Batch8() {}
 
     static void register() {
+        Reg.type("minecraft:multiface", MultifaceBlock::new);
         Reg.type("minecraft:glow_lichen", GlowLichenBlock::new);
         Reg.type("minecraft:sculk_vein", SculkVeinBlock::new);
         Reg.type("minecraft:comparator", ComparatorBlock::new);

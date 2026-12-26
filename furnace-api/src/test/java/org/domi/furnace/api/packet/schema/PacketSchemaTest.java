@@ -1,6 +1,7 @@
 // 프로토콜 768 중립 스키마: 읽기·이름 풀이·play 패킷 목록(PacketTypes)과 맞물림·문법 오류 보고.
 package org.domi.furnace.api.packet.schema;
 
+import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;

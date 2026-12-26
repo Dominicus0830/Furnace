@@ -358,7 +358,32 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
         return dx * dx + dy * dy + dz * dz < (double) d * d;
     }
 
-    boolean isFlowerValid(Pos p) { return level.hasChunkAt(p) && B.isTag(level.getBlockState(p), "minecraft:flowers"); }
+    boolean isFlowerValid(Pos p) { return level.hasChunkAt(p) && attractsBees(level.getBlockState(p)); }
+
+    /** mobInteract: 효과가 있는 꽃(시듦 장미·눈꽃)을 먹이면 짝짓기 대신 그 효과를 얻는다. */
+    @Override
+    public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
+        if (isFood(held)) {
+            var item = org.domi.furnace.server.block.BlockItems.entry(held.itemId());
+            if (item != null && B.behavior(B.defaultState(item.block())) instanceof org.domi.furnace.server.block.types.FlowerBlock flower) {
+                var effect = flower.beeInteractionEffect();
+                if (effect != null) {
+                    usePlayerItem(p, hand, held);
+                    addEffect(effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN);
+                    return true;
+                }
+            }
+        }
+        return super.interact(p, hand, held, region);
+    }
+
+    /** attractsBees: 벌이 꿀을 얻으러 가는 꽃(물에 잠긴 것·해바라기 아랫동은 빼고). */
+    public static boolean attractsBees(int state) {
+        if (!B.isTag(state, "minecraft:bee_attractive")) return false;
+        Prop wl = B.prop("waterlogged");
+        if (wl.has(state) && wl.is(state)) return false;
+        return !B.is(state, "minecraft:sunflower") || "upper".equals(B.prop("half").valueName(state));
+    }
 
     /** pathfindRandomlyTowards: 높이·거리에 맞춰 AirRandomPos 로 목표 쪽 공중 점을 골라 간다. */
     void pathfindRandomlyTowards(Pos pos) {
@@ -749,15 +774,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
         private int pollinatingTicks;
         private static final int MAX_POLLINATING_TICKS = 600;
 
-        private final IntPredicate validFlower = s -> {
-            Prop wl = B.prop("waterlogged");
-            if (wl.has(s) && wl.is(s)) return false;
-            if (B.isTag(s, "minecraft:flowers")) {
-                if (B.is(s, "minecraft:sunflower")) return "upper".equals(B.prop("half").valueName(s));
-                return true;
-            }
-            return false;
-        };
+        private final IntPredicate validFlower = Bee::attractsBees;
 
         BeePollinateGoal() { setFlags(EnumSet.of(Flag.MOVE)); }
 
@@ -900,7 +917,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
         @Override
         public void start() {
-            if (savedFlowerPos != null && level.hasChunkAt(savedFlowerPos) && !B.isTag(level.getBlockState(savedFlowerPos), "minecraft:flowers")) dropFlower();
+            if (savedFlowerPos != null && level.hasChunkAt(savedFlowerPos) && !attractsBees(level.getBlockState(savedFlowerPos))) dropFlower();
             lastValidateTick = level.gameTime();
         }
     }

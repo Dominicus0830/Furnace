@@ -72,7 +72,7 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
     @Override public String getAmbientSound() { return "entity.shulker.ambient"; }
 
     @Override
-    protected void playAmbientSound() {
+    public void playAmbientSound() {
         if (!isClosed()) super.playAmbientSound();
     }
 

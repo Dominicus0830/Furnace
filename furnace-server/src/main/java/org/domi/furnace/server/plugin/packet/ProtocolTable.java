@@ -461,6 +461,7 @@ public final class ProtocolTable implements ProtocolCodec {
                     if (e.displayName() != null) NetworkText.write(o, e.displayName());
                 }
                 if ((mask & 0x40) != 0) Types.writeVarInt(o, e.listOrder());
+                if ((mask & 0x80) != 0) o.writeBoolean(e.showHat());
             }
             return id(Clientbound.PLAYER_INFO_UPDATE);
         });
@@ -531,7 +532,8 @@ public final class ProtocolTable implements ProtocolCodec {
             if ((mask & 0x10) != 0) latency = Types.readVarInt(b);
             if ((mask & 0x20) != 0 && b.readBoolean()) display = NetworkText.read(b);
             int order = (mask & 0x40) != 0 ? Types.readVarInt(b) : 0;
-            es.add(new ClientboundPlayerInfoUpdatePacket.Entry(uuid, name, props, mode, listed, latency, display, order, session));
+            boolean hat = (mask & 0x80) != 0 && b.readBoolean();
+            es.add(new ClientboundPlayerInfoUpdatePacket.Entry(uuid, name, props, mode, listed, latency, display, hat, order, session));
         }
         return new ClientboundPlayerInfoUpdatePacket(actions, es);
     }

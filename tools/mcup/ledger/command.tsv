@@ -7,7 +7,7 @@ bc3af10430e8	3f2f43ed567e	옮김	사람	command.arguments.ComponentArgument
 d31bfbcb7f22	96f4b3facb39	옮김	사람	command.arguments.ComponentArgument
 e3453f379589	caff3560bc75	옮김	사람	command.arguments.ComponentArgument
 fb48c429305c	7675678b6278	옮김	사람	command.arguments.ComponentArgument
-b9cccedaa2d9	4f87a84db630	옮김	사람	command.arguments.EntitySelectorParser
+b9cccedaa2d9	f4ef7c6d1d9f	옮김	사람	command.arguments.EntitySelectorParser
 38da7ff09a95	ee0635e56daf	옮김	이름	command.arguments.ItemArgument#readComponentType
 1df019ff4df7	a6ec510160c9	옮김	사람	command.arguments.ResourceKeyArgument
 705688c5e5d9	f8d8470a72fc	옮김	사람	command.arguments.ResourceKeyArgument
@@ -39,32 +39,23 @@ a57d40175724	21c11066a0e1	옮김	사람	command.builtin.TeleportCommand#register
 c4094addcb96	3c6618808555	옮김	사람	command.builtin.TeleportCommand#relatives
 3230a8128753	aaac9d13e817	옮김	사람	command.builtin.TeleportCommand#toEntityAsync
 1e6da4410e7e	568d6bb52b2d	옮김	사람	command.builtin.TeleportCommand#toPosition
-7f4877cbbc8a	6673e8c4023c	옮김	사람	command.builtin.TeleportCommand#toPosition
-69b967a345dd	70c3e8a87165	옮김	주석	command.builtin.Teleports#teleport
 8bdf16a8b639	bf35add4d8d3	옮김	사람	command.builtin.Teleports#teleport
 3b8e5446b447	4261b2520a64	옮김	사람	command.builtin.TickCommand
 af2e6c32d33e	09b847ebc3e8	옮김	사람	command.builtin.TickCommand
 b4a270e1c186	1819ce24b5b4	옮김	사람	command.builtin.TickCommand
 04f8a147688b	5a0b5c4427be	옮김	사람	command.builtin.WorldCommands
 19ab09939f23	4badfaf0f85b	옮김	사람	command.builtin.WorldCommands
-35892aee2c40	7030c68a79d5	옮김	모양	command.builtin.WorldCommands#addGameRule
-20e4b9dd2f13	-	해당없음	사람	1.21.3 에서 사라져 정리함
-4038190a1dfc	-	해당없음	사람	1.21.3 에서 사라져 정리함
-590c3203a235	-	해당없음	사람	1.21.3 에서 사라져 정리함
-6f5907e8a796	-	해당없음	사람	1.21.3 에서 사라져 정리함
-739bb78c1e6e	-	해당없음	사람	1.21.3 에서 사라져 정리함
-f391e35ccdc7	-	해당없음	사람	1.21.3 에서 사라져 정리함
 4b27bede98a4	85128993201e	해당없음	사람	Entity.kill 모양만 바뀌고 명령 동작은 같다
 46f1cfa4df87	37c76f825bc1	해당없음	사람	hurt 모양(hurtServer)만 바뀌고 명령 동작은 같다
 1c3a499a1ee7	08f149529db0	해당없음	사람	개발용 명령이라 정식 서버에는 없다
-4f383f876ae8	f7a44e63473b	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+4f383f876ae8	c9bffa84151e	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 51450c3a959a	66cf09679ccf	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 9c4548798d75	ba414ac2ba64	해당없음	사람	개발용 명령이라 정식 서버에는 없다
-dfafc60b811d	21ded6b60ecf	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+dfafc60b811d	6f15786c14cc	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 1f9e46c3d654	4a87bf400e0e	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
 b8cdd7f3714b	6a3bcb54c849	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
 f851ac14ca02	1cdd653f8a0f	해당없음	사람	높이 질의 이름만 바뀌고 값이 같다
-a7d84238cfad	bef500879817	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+a7d84238cfad	402404593c37	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 866990374629	afc5af6ab4b8	해당없음	사람	레지스트리 조회 메서드 이름만 바뀌고 결과가 같다
 3adc3d224aaa	5b65e29c9c18	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
 624271b7156a	59ef8e6bd1c5	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)

@@ -14,6 +14,7 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.entity.ItemStack;
 
 @VanillaPort("net.minecraft.world.level.block.FlowerPotBlock")
@@ -22,6 +23,8 @@ public class FlowerPotBlock extends BlockBehavior {
     /** POTTED_BY_CONTENT: 심을 블록 → 심긴 화분 블록. */
     private static final Map<Integer, Integer> POTTED_BY_CONTENT = new ConcurrentHashMap<>();
     private static final int AIR = B.id("air"), FLOWER_POT = B.id("flower_pot");
+    private static final int OPEN = B.id("open_eyeblossom"), CLOSED = B.id("closed_eyeblossom"),
+            POTTED_OPEN = B.id("potted_open_eyeblossom"), POTTED_CLOSED = B.id("potted_closed_eyeblossom");
 
     private final int potted;
 
@@ -64,6 +67,22 @@ public class FlowerPotBlock extends BlockBehavior {
         level.setBlock(pos, B.defaultState(FLOWER_POT), 3);
         level.gameEvent("minecraft:block_change", pos, player, -1);
         return InteractionResult.SUCCESS;
+    }
+
+    /** 눈꽃을 심은 화분만 무작위 틱을 받는다. */
+    @Override
+    public boolean isRandomlyTicking(int state) { return potted == OPEN || potted == CLOSED; }
+
+    /** randomTick: 심긴 눈꽃도 밤에 피고 낮에 닫힌다. */
+    @Override
+    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
+        if (!isRandomlyTicking(state) || !level.dimensionType().natural()) return;
+        boolean open = potted == OPEN;
+        if (open == CreakingHeartBlock.isNaturalNight(level)) return;
+        level.setBlock(pos, B.defaultState(open ? POTTED_CLOSED : POTTED_OPEN), 3);
+        EyeblossomBlock.Type next = EyeblossomBlock.Type.of(open).transform();
+        next.spawnTransformParticle(level, pos, random);
+        level.playSound(null, pos, next.longSwitchSound, "blocks", 1.0F, 1.0F);
     }
 
     @Override

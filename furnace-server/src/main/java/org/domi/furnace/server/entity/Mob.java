@@ -1041,7 +1041,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     }
 
     /** Mob.playAmbientSound: 주변 소리를 낸다(여우 등이 재정의). */
-    protected void playAmbientSound() { makeSound(getAmbientSound()); }
+    public void playAmbientSound() { makeSound(getAmbientSound()); }
 
     @Override
     protected void playHurtSound(Damage source) {

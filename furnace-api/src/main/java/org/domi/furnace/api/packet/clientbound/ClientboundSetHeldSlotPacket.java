@@ -1,4 +1,4 @@
-// 손에 든 핫바 칸 바꾸기(0~8, 와이어 i8).
+// 손에 든 핫바 칸 바꾸기(0~8, 와이어 varint).
 package org.domi.furnace.api.packet.clientbound;
 
 import org.domi.furnace.api.packet.ClientboundPacket;

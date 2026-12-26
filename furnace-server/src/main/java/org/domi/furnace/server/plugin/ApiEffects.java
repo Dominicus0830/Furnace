@@ -48,7 +48,7 @@ public final class ApiEffects {
             case ParticleEffect.Item i -> new ParticleOptions.Item(ApiConvert.item(i.item(), items));
             case ParticleEffect.SculkCharge c -> new ParticleOptions.SculkCharge(c.roll());
             case ParticleEffect.Shriek s -> new ParticleOptions.Shriek(s.delay());
-            case ParticleEffect.Trail t -> new ParticleOptions.Trail(t.x(), t.y(), t.z(), t.rgb());
+            case ParticleEffect.Trail t -> new ParticleOptions.Trail(t.x(), t.y(), t.z(), t.rgb(), t.duration());
             case ParticleEffect.Vibration v -> v.block() != null
                     ? ParticleOptions.Vibration.toBlock(v.block().x(), v.block().y(), v.block().z(), v.arrivalTicks())
                     : ParticleOptions.Vibration.toEntity(v.entityId(), v.entityYOffset(), v.arrivalTicks());
@@ -67,7 +67,7 @@ public final class ApiEffects {
                     new ParticleOptions.DustTransition(d.fromRed(), d.fromGreen(), d.fromBlue(), d.toRed(), d.toGreen(), d.toBlue(), d.scale());
             case org.domi.furnace.api.particle.Particle.Color c -> new ParticleOptions.Color(c.argb());
             case org.domi.furnace.api.particle.Particle.Item i -> new ParticleOptions.Item(ApiConvert.item(i.item(), items));
-            case org.domi.furnace.api.particle.Particle.Trail t -> new ParticleOptions.Trail(t.targetX(), t.targetY(), t.targetZ(), t.color());
+            case org.domi.furnace.api.particle.Particle.Trail t -> new ParticleOptions.Trail(t.targetX(), t.targetY(), t.targetZ(), t.color(), t.duration());
             case org.domi.furnace.api.particle.Particle.SculkCharge s -> new ParticleOptions.SculkCharge(s.roll());
             case org.domi.furnace.api.particle.Particle.Shriek s -> new ParticleOptions.Shriek(s.delay());
             case org.domi.furnace.api.particle.Particle.Vibration v -> switch (v.destination()) {
