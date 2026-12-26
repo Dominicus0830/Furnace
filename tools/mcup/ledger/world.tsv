@@ -275,14 +275,20 @@ f995344124eb	e89213a027f4	옮김	사람	light.SkyLightEngine#scanDown
 26bbfd2a7f83	928b52fd98eb	옮김	사람	loot.ItemFunctions
 6667118b8bdc	61aacd7643db	옮김	사람	loot.ItemFunctions
 7c7734be62f6	be22d4a9de2e	옮김	사람	loot.ItemFunctions
+7f0e38983b66	03046c251d4e	옮김	사람	loot.ItemFunctions
 85e820943945	dc93f80f75d7	옮김	사람	loot.ItemFunctions
 c618ed3cf92c	80a7f9419dcf	옮김	사람	loot.ItemFunctions
 dfcba214ec10	8d50df76a3e8	옮김	사람	loot.ItemFunctions
 e3b5fe194789	b01c5e073725	옮김	사람	loot.ItemFunctions
 f82df8465396	b2cf52aca341	옮김	사람	loot.ItemFunctions
+775cb31bd00a	d717d630d06e	옮김	사람	loot.ItemFunctions#apply
+ff1c18cc9578	f2f1da837ee1	옮김	사람	loot.ItemFunctions#apply
 506d820c0000	9d38b2543d8b	옮김	사람	loot.ItemFunctions#fillPlayerHead
 5e6f07fe7634	a509e492f2d8	옮김	사람	loot.ItemFunctions#fillPlayerHead
 d8e639ef5a09	567455b33773	옮김	사람	loot.ItemFunctions#setAttributes
+0b3bb3e1c3d7	02401793128a	옮김	사람	loot.ItemFunctions#setCustomModelData
+40331f2576be	969b4d0a0868	옮김	사람	loot.ItemFunctions#setCustomModelData
+887aa5a0ba98	a9b879c86045	옮김	사람	loot.ItemFunctions#setCustomModelData
 e6fe1da14861	599c5b5f44b3	옮김	사람	loot.ItemFunctions#setLore
 0532ce86caa4	07bcf6b545c9	옮김	사람	loot.LootCondition
 089a8c74d8b6	8387dde7b46a	옮김	사람	loot.LootCondition
@@ -971,6 +977,7 @@ ec78ebe7eab4	bff4b046eeba	해당없음	사람	기하 도우미 모양 변경·�
 f07694e9daf8	13712bbdb17a	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f8a297db85f9	b148b9119e4d	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f92006cd3f4d	b5dbc66fd660	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+e30643a70de4	b77d416eaf47	해당없음	사람	데이터 검증용
 5fdc48876a7a	343d26e8c8b4	해당없음	사람	레코드 접근자
 8d9e8ec8b5f6	b939c0e87669	해당없음	사람	레코드 접근자
 155cba81e156	1b5663f9c534	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다

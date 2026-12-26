@@ -55,6 +55,21 @@ class PlaceRecipeTest {
     String name(ItemStack s) { return s.isEmpty() ? "empty" : ItemTools.itemName(s) + "x" + s.count(); }
 
     @Test
+    void stacksWithDifferentComponentsAreNotMixedIntoOneSlot() {
+        ItemStack tagged = ItemTools.with(it("oak_planks", 1), "minecraft:custom_name", "{\"text\":\"x\"}");
+        inv.set(PlayerInventory.windowSlot(9), tagged);
+        inv.set(PlayerInventory.windowSlot(10), it("oak_planks", 64));
+        place(table, "minecraft:crafting_table", true);
+        int total = 0;
+        for (int s : new int[]{1, 2, 4, 5}) {
+            ItemStack in = table.getSlot(s).getItem();
+            total += in.count();
+            if (ItemTools.component(in, "minecraft:custom_name") != null) assertEquals(1, in.count(), "다른 컴포넌트를 섞지 않는다");
+        }
+        assertTrue(total > 4);
+    }
+
+    @Test
     void placesTwoByTwoRecipeAtTopLeftOfThreeByThreeGrid() {
         inv.set(PlayerInventory.windowSlot(9), it("oak_planks", 2));
         inv.set(PlayerInventory.windowSlot(10), it("birch_planks", 8));

@@ -61,6 +61,22 @@ class ItemFunctionsTest {
     @SuppressWarnings("unchecked")
     static List<Object> list(Object o) { return (List<Object>) o; }
 
+    // ------------------------------------------------------------------ custom_model_data (1.21.4: 목록 네 개)
+
+    @Test
+    void setCustomModelDataAppliesListOperationsAndKeepsOtherLists() {
+        LootStack s = new LootStack("minecraft:stick", 1);
+        s = apply("{\"function\":\"minecraft:set_custom_model_data\",\"floats\":{\"values\":[1.5,2],\"mode\":\"replace_all\"},"
+                + "\"colors\":{\"values\":[[1.0,0.0,0.0],255],\"mode\":\"replace_all\"}}", s);
+        s = apply("{\"function\":\"minecraft:set_custom_model_data\",\"floats\":{\"values\":[3],\"mode\":\"append\"},"
+                + "\"strings\":{\"values\":[\"a\"],\"mode\":\"replace_all\"}}", s);
+        Map<String, Object> data = map(s.get("minecraft:custom_model_data"));
+        assertEquals(List.of(1.5f, 2.0f, 3.0f), data.get("floats"));
+        assertEquals(List.of(0xFFFF0000, 255), data.get("colors"));
+        assertEquals(List.of("a"), data.get("strings"));
+        assertFalse(data.containsKey("flags"), "빈 목록은 적지 않는다");
+    }
+
     // ------------------------------------------------------------------ custom_data
 
     @Test

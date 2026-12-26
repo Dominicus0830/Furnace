@@ -279,7 +279,7 @@ public final class DataComponents {
         }
     };
 
-    private static final List<String> USE_ANIMATIONS = List.of("none", "eat", "drink", "block", "bow", "spear", "crossbow", "spyglass", "toot_horn", "brush");
+    private static final List<String> USE_ANIMATIONS = List.of("none", "eat", "drink", "block", "bow", "spear", "crossbow", "spyglass", "toot_horn", "brush", "bundle");
     private static final PCodec CONSUMABLE = record(opt("consume_seconds", PCodec.NON_NEGATIVE_FLOAT, 1.6f),
             opt("animation", PCodec.enumByName(USE_ANIMATIONS), "eat"), opt("sound", Codecs.SOUND_EVENT, "minecraft:entity.generic.eat"),
             opt("has_consume_particles", PCodec.BOOL, true), opt("on_consume_effects", CONSUME_EFFECT.listOf(), List.of()));

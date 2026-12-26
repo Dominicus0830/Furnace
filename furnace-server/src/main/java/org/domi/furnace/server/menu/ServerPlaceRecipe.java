@@ -149,7 +149,8 @@ public final class ServerPlaceRecipe {
     }
 
     private int moveItemToGrid(Slot slot, int id, List<ItemStack> exact, int remaining) {
-        int idx = findSlotMatchingCraftingIngredient(id, exact);
+        ItemStack current = slot.getItem();
+        int idx = findSlotMatchingCraftingIngredient(id, exact, current);
         if (idx == -1) return -1;
         ItemStack invStack = inv(idx);
         int taken;
@@ -161,17 +162,18 @@ public final class ServerPlaceRecipe {
             inventory.set(ws, ItemStack.EMPTY);
             taken = invStack.count();
         }
-        if (slot.getItem().isEmpty()) slot.set(invStack.withCount(taken));
-        else slot.set(slot.getItem().withCount(slot.getItem().count() + taken));
+        if (current.isEmpty()) slot.set(invStack.withCount(taken));
+        else slot.set(current.withCount(current.count() + taken));
         return remaining - taken;
     }
 
-    /** 바닐라 Inventory.findSlotMatchingCraftingIngredient: 같은 아이템이고 손상·마법·이름이 없는 첫 칸. */
-    private int findSlotMatchingCraftingIngredient(int id, List<ItemStack> exact) {
+    /** 바닐라 Inventory.findSlotMatchingCraftingIngredient: 같은 아이템이고 손상·마법·이름이 없으며, 칸에 이미 든 것이 있으면 컴포넌트까지 같은 첫 칸. */
+    private int findSlotMatchingCraftingIngredient(int id, List<ItemStack> exact, ItemStack current) {
         for (int i = 0; i < 36; i++) {
             ItemStack s = inv(i);
             if (!s.isEmpty() && s.itemId() == id && !(ItemTools.isDamageable(s) && ItemTools.damage(s) > 0)
                     && EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty() && ItemTools.component(s, "minecraft:custom_name") == null
+                    && (current.isEmpty() || Stacks.isSameItemSameComponents(current, s))
                     && (exact.isEmpty() || exact.stream().anyMatch(e -> e.patch().equals(s.patch())))) return i;
         }
         return -1;
