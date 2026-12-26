@@ -1,6 +1,6 @@
 // 팩 저장소(바닐라 PackRepository + ServerPacksSource + FolderRepositorySource).
 //  - vanilla: 첫 실행 때 풀어 둔 바닐라 데이터(내장 메타데이터: 설명 dataPack.vanilla.description, 형식 48, 기능 vanilla), 아래쪽.
-//  - 기능 팩: 바닐라 데이터의 data/minecraft/datapacks/<이름>(bundle·trade_rebalance), id = 이름, 위쪽, 새로 보여도 자동으로 켜지지 않음.
+//  - 기능 팩: 바닐라 데이터의 data/minecraft/datapacks/<이름>(1.20.1 은 bundle 하나), id = 이름, 위쪽, 새로 보여도 자동으로 켜지지 않음.
 //  - 월드 팩: <월드>/datapacks/ 의 폴더(pack.mcmeta 있음)·.zip, id = "file/<파일 이름>", 위쪽.
 //  - 플러그인 팩(Furnace): 플러그인이 데이터 팩 찾기 훅으로 알린 jar 안 폴더, id = "plugin/<namespace>/<id>", 위쪽, 월드 팩처럼 자동으로 켜짐.
 package org.domi.furnace.server.data;

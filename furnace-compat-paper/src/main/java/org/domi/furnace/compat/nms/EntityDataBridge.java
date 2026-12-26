@@ -87,7 +87,7 @@ final class EntityDataBridge {
             case "block_state" -> blockData(v, at);
             case "optional_block_state" -> ((Optional<?>) v).map(s -> blockData(s, at));
             case "compound_tag" -> ((net.minecraft.nbt.CompoundTag) v).furnace();
-            case "pose" -> org.domi.furnace.api.entity.Pose.byId(((net.minecraft.world.entity.Pose) v).id());
+            case "pose" -> org.domi.furnace.api.entity.Pose.byId(((net.minecraft.world.entity.Pose) v).ordinal());
             case "sniffer_state" -> ((net.minecraft.world.entity.animal.sniffer.Sniffer.State) v).name().toLowerCase(Locale.ROOT);
             case "particle" -> NmsParticles.toApi((net.minecraft.core.particles.ParticleOptions) v, at);
             case "villager_data" -> villagerData((net.minecraft.world.entity.npc.VillagerData) v);
@@ -138,7 +138,7 @@ final class EntityDataBridge {
             case "block_state" -> SchemaPacketReverse.blockState(v, at);
             case "optional_block_state" -> ((Optional<?>) v).map(b -> SchemaPacketReverse.blockState(b, at));
             case "compound_tag" -> net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) v);
-            case "pose" -> net.minecraft.world.entity.Pose.byId(((org.domi.furnace.api.entity.Pose) v).id());
+            case "pose" -> net.minecraft.world.entity.Pose.values()[((org.domi.furnace.api.entity.Pose) v).id()];
             case "sniffer_state" -> net.minecraft.world.entity.animal.sniffer.Sniffer.State.valueOf(((String) v).toUpperCase(Locale.ROOT));
             case "particle" -> NmsParticles.fromApi((org.domi.furnace.api.particle.Particle) v, at);
             case "villager_data" -> villagerData((org.domi.furnace.api.entity.data.VillagerData) v);

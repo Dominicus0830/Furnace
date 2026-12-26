@@ -38,7 +38,7 @@ class WorldExportTool {
         NoiseWorldSource source = NoiseWorldSource.overworld(seed, reg, registries);
         try (LevelStorage storage = LevelStorage.open(dir)) {
             LevelData level = LevelData.create("world", seed, true, false, GameMode.SURVIVAL, false, Difficulty.EASY,
-                    List.of("vanilla"), List.of("bundle", "trade_rebalance"));
+                    List.of("vanilla"), List.of("bundle"));
             var spawn = source.defaultSpawn();
             level.spawnX = spawn.x(); level.spawnY = spawn.y(); level.spawnZ = spawn.z();
             level.initialized = true;

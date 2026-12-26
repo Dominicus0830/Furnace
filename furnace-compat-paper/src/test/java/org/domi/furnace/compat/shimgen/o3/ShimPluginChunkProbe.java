@@ -108,7 +108,7 @@ public final class ShimPluginChunkProbe {
         ProtoChunk c = new ProtoChunk(pos, UpgradeData.EMPTY, height, biomes, null);
 
         check("pos", pos, c.getPos());
-        check("status", ChunkStatus.EMPTY, c.getPersistedStatus());
+        check("status", ChunkStatus.EMPTY, c.getStatus());
         check("sections", 24, c.getSections().length);
         check("upgrade data", UpgradeData.EMPTY, call(c, A, "getUpgradeData", NONE));
         blocks(c);
@@ -147,8 +147,8 @@ public final class ShimPluginChunkProbe {
         // 바닐라: 단계가 적은 하이트맵만 채워진다
         check("worldgen heightmap", 203, c.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 1, 1));
         check("final heightmap is not primed yet", false, c.hasPrimedHeightmap(Heightmap.Types.MOTION_BLOCKING));
-        call(c, P, "setPersistedStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
-        check("new status", ChunkStatus.FEATURES, c.getPersistedStatus());
+        call(c, P, "setStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
+        check("new status", ChunkStatus.FEATURES, c.getStatus());
         go(c, "setBlockState", low, stone, false);
         check("motion blocking", 203, c.getHeight(Heightmap.Types.MOTION_BLOCKING, 1, 1));
         check("without leaves", 200, c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 1, 1));
