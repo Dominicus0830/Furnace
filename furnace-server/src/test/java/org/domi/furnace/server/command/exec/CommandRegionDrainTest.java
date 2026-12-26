@@ -45,12 +45,12 @@ class CommandRegionDrainTest {
         core.world().awaitChunk(FAR);
         DeferredResultTest.spawnCows(core, 2);
         vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        functionDir = pack.resolve("data/t/function");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        functionDir = pack.resolve("data/t/functions");
         Files.createDirectories(functionDir);
         run("scoreboard objectives add o dummy");
     }
@@ -67,7 +67,7 @@ class CommandRegionDrainTest {
     }
 
     private void tickTag(String... values) throws IOException {
-        Path dir = tmp.resolve("datapacks/mine/data/minecraft/tags/function");
+        Path dir = tmp.resolve("datapacks/mine/data/minecraft/tags/functions");
         Files.createDirectories(dir);
         StringBuilder sb = new StringBuilder("{\"values\":[");
         for (int i = 0; i < values.length; i++) sb.append(i > 0 ? "," : "").append('"').append(values[i]).append('"');

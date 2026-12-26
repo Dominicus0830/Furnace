@@ -59,7 +59,7 @@ class VanillaChunkFormatTest {
         }
         assertEquals(-4, ours.getInt("yPos"));
         assertEquals("minecraft:full", ours.getString("Status"));
-        assertEquals(3955, ours.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, ours.getInt("DataVersion"));
         assertTrue(ours.contains("structures"), "읽은 structures 보존");
         assertEquals(24, ours.getList("PostProcessing").size());
     }

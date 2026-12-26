@@ -43,8 +43,8 @@ class LootTableEditsTest {
         core.world().setRegistries(org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt"),
                 org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/loot_table/chests"));
-        Files.writeString(vanilla.resolve("data/minecraft/loot_table/chests/a.json"), table("minecraft:stone", 2));
+        Files.createDirectories(vanilla.resolve("data/minecraft/loot_tables/chests"));
+        Files.writeString(vanilla.resolve("data/minecraft/loot_tables/chests/a.json"), table("minecraft:stone", 2));
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                 org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());

@@ -43,12 +43,12 @@ class FunctionTest {
         DeferredResultTest.spawnCows(core, 2);
         core.addConsoleListener(t -> messages.add(t.getString()));
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        functionDir = pack.resolve("data/t/function");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        functionDir = pack.resolve("data/t/functions");
         Files.createDirectories(functionDir);
         fn("order", "tag @e[type=cow] add a", "execute if entity @e[tag=a] run scoreboard players set #n o 1", "tag @e[type=cow] remove a");
         fn("block", "setblock 0 70 0 minecraft:stone", "execute if block 0 70 0 minecraft:stone run scoreboard players set #b o 1",

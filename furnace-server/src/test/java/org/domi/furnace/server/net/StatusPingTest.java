@@ -1,4 +1,4 @@
-// handshake→status 핑 경로를 실제 소켓으로 검증(JSON에 protocol 767 포함)
+// handshake→status 핑 경로를 실제 소켓으로 검증(JSON에 protocol 번호 포함)
 package org.domi.furnace.server.net;
 
 import org.domi.furnace.api.GameVersion;
@@ -36,7 +36,7 @@ class StatusPingTest {
 
             ByteBuf hs = Unpooled.buffer();
             Types.writeVarInt(hs, 0x00);
-            Types.writeVarInt(hs, 767);
+            Types.writeVarInt(hs, org.domi.furnace.api.GameVersion.PROTOCOL);
             Types.writeString(hs, "127.0.0.1");
             hs.writeShort(port);
             Types.writeVarInt(hs, 1);
@@ -52,7 +52,7 @@ class StatusPingTest {
             int id = Types.readVarInt(resp);
             assertEquals(0x00, id);
             String json = Types.readString(resp, 32767);
-            assertTrue(json.contains("\"protocol\":767"), json);
+            assertTrue(json.contains("\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL), json);
             assertTrue(json.contains("Furnace Server"), json);
             resp.release();
         } finally {
