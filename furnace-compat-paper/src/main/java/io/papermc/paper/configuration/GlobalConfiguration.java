@@ -195,7 +195,7 @@ public class GlobalConfiguration extends ConfigurationPart {
 
     public class Commands extends ConfigurationPart {
         public boolean suggestPlayerNamesWhenNullTabCompletions = true;
-        public boolean fixTargetSelectorTagCompletion = true;
+        public boolean rideCommandAllowPlayerAsVehicle = false;
         public boolean timeCommandAffectsAllWorlds = false;
     }
 
