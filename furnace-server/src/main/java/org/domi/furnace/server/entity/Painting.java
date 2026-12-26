@@ -88,6 +88,13 @@ public class Painting extends HangingEntity {
         return true;
     }
 
+    /** Painting.trackingPosition: 붙은 블록 자리(크기가 바뀌어 가운데가 움직여도 이동으로 보내지 않는다). */
+    @Override public double trackingX() { return spawnX(); }
+
+    @Override public double trackingY() { return spawnY(); }
+
+    @Override public double trackingZ() { return spawnZ(); }
+
     private int[] size() { return sizeOf(variant); }
 
     /** 변종 크기(가로, 세로). 1.20.1 의 그림은 게임에 박힌 목록뿐이다. */

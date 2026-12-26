@@ -3322,6 +3322,20 @@ public abstract non-sealed class Entity implements Rider {
     /** 스폰 패킷의 data 칸(getAddEntityPacket). 대부분 0. */
     public int spawnData() { return 0; }
 
+    /** 스폰 패킷의 위치 칸(getAddEntityPacket). 걸린 엔티티는 붙은 블록 자리다. */
+    public double spawnX() { return x(); }
+
+    public double spawnY() { return y(); }
+
+    public double spawnZ() { return z(); }
+
+    /** trackingPosition: 추적기가 이동 델타를 재는 자리. 그림만 블록 자리다. */
+    public double trackingX() { return x(); }
+
+    public double trackingY() { return y(); }
+
+    public double trackingZ() { return z(); }
+
     /** 스폰 패킷을 add_entity 대신 따로 보내는 종류(경험치 구슬 등)의 패킷. 기본 null. */
     public org.domi.furnace.server.net.protocol.Packet customSpawnPacket(double baseX, double baseY, double baseZ) { return null; }
 
