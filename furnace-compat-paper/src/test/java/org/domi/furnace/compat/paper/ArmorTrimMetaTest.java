@@ -29,19 +29,19 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
 import org.bukkit.inventory.meta.trim.TrimPattern;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** T-141 E12: 방어구 장식 — ArmorMeta·ColorableArmorMeta·ArmorTrim·TrimMaterial·TrimPattern. 원문 기준은 Paper 1.21.1 CraftMetaArmor·CraftMetaColorableArmor·CraftItemMetas. */
+/** T-141 E12: 방어구 장식 — ArmorMeta·ColorableArmorMeta·ArmorTrim·TrimMaterial·TrimPattern. 원문 기준은 Paper 1.20.1 CraftMetaArmor·CraftMetaColorableArmor. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ArmorTrimMetaTest {
 
     FurnaceTestServer server;
     static final ItemFactory FACTORY = CraftItemFactory.instance();
-    static final String TRIM = "minecraft:trim";
 
     @BeforeAll
     void start() {
@@ -54,7 +54,10 @@ class ArmorTrimMetaTest {
 
     private static ArmorTrim trim() { return new ArmorTrim(TrimMaterial.QUARTZ, TrimPattern.SENTRY); }
 
-    private static String component(ItemStack s) { return s.asFurnace().components().get(TRIM); }
+    /** 공개 API 꼴의 태그(닳지 않은 내구도 Damage:0 은 적지 않는다). */
+    private static ItemTag tag(ItemStack s) { return s.asFurnace().tag(); }
+
+    private static final ItemTag QUARTZ_SENTRY = ItemTag.parse("{Trim:{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\"}}");
 
     // ------------------------------------------------------------------ 종류
 
@@ -87,20 +90,18 @@ class ArmorTrimMetaTest {
     @Test
     void registriesHoldTheVanillaValuesAsOneObjectPerKey() {
         assertEquals(10, Registry.TRIM_MATERIAL.stream().count());
-        assertEquals(18, Registry.TRIM_PATTERN.stream().count());
+        assertEquals(16, Registry.TRIM_PATTERN.stream().count());
         assertSame(TrimMaterial.QUARTZ, Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("quartz")));
-        assertSame(TrimPattern.SENTRY, Registry.TRIM_PATTERN.getOrThrow(NamespacedKey.minecraft("sentry")));
+        assertSame(TrimPattern.SENTRY, Registry.TRIM_PATTERN.get(NamespacedKey.minecraft("sentry")));
         assertNull(Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("sentry")));
         assertEquals(NamespacedKey.minecraft("amethyst"), TrimMaterial.AMETHYST.getKey());
-        assertEquals(NamespacedKey.minecraft("bolt"), TrimPattern.BOLT.getKey());
-        assertSame(TrimPattern.FLOW, Registry.TRIM_PATTERN.match("Flow"));
+        assertEquals(NamespacedKey.minecraft("host"), TrimPattern.HOST.getKey());
+        assertSame(TrimPattern.RIB, Registry.TRIM_PATTERN.match("Rib"));
         for (TrimMaterial m : new TrimMaterial[] {TrimMaterial.QUARTZ, TrimMaterial.IRON, TrimMaterial.NETHERITE, TrimMaterial.REDSTONE, TrimMaterial.COPPER,
                 TrimMaterial.GOLD, TrimMaterial.EMERALD, TrimMaterial.DIAMOND, TrimMaterial.LAPIS, TrimMaterial.AMETHYST}) {
             assertNotNull(m);
             assertSame(m, Registry.TRIM_MATERIAL.get(m.getKey()));
         }
-        assertEquals("trim_material.minecraft.quartz", TrimMaterial.QUARTZ.getTranslationKey());
-        assertEquals("trim_pattern.minecraft.sentry", TrimPattern.SENTRY.getTranslationKey());
     }
 
     @Test
@@ -123,7 +124,7 @@ class ArmorTrimMetaTest {
         meta.setTrim(trim());
         assertTrue(meta.hasTrim());
         assertTrue(boots.setItemMeta(meta));
-        assertEquals("{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\"}", component(boots), "툴팁에 보이는 장식은 show_in_tooltip 을 적지 않는다");
+        assertEquals(QUARTZ_SENTRY, tag(boots));
         ArmorMeta back = (ArmorMeta) boots.getItemMeta();
         assertEquals(trim(), back.getTrim());
         assertEquals(meta, back);
@@ -131,7 +132,7 @@ class ArmorTrimMetaTest {
         back.setTrim(null);
         assertFalse(back.hasTrim());
         assertTrue(boots.setItemMeta(back));
-        assertNull(component(boots));
+        assertEquals(ItemTag.NONE, tag(boots));
     }
 
     @Test
@@ -141,64 +142,39 @@ class ArmorTrimMetaTest {
         meta.setTrim(trim());
         meta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
         helmet.setItemMeta(meta);
-        assertTrue(component(helmet).contains("show_in_tooltip:0b"), component(helmet));
+        assertEquals(ItemTag.parse("{HideFlags:-128,Trim:{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\"}}"), tag(helmet));
 
         ArmorMeta back = (ArmorMeta) helmet.getItemMeta();
         assertTrue(back.hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
         assertEquals(trim(), back.getTrim());
         back.removeItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
+        assertFalse(back.clone().hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
         helmet.setItemMeta(back);
-        assertEquals("{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\"}", component(helmet));
-
-        // 표시 항목을 뺀 메타를 복제해도 다시 켜지지 않는다
-        helmet.setItemMeta(meta);
-        ArmorMeta hidden = (ArmorMeta) helmet.getItemMeta();
-        hidden.removeItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
-        assertFalse(hidden.clone().hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
+        assertEquals(QUARTZ_SENTRY, tag(helmet));
     }
 
     @Test
-    void hideFlagWithoutATrimIsLostOnTheStack() {
-        // 표시 항목은 장식 컴포넌트(show_in_tooltip)에만 실리므로, 장식이 없으면 스택에 남지 않는다(Paper 도 같다)
+    void hideFlagWithoutATrimStaysOnTheStack() {
+        // 1.20.1 의 표시 항목은 장식과 따로 HideFlags 비트에 실린다(Paper 는 비트를 byte 로 만들어 음수로 적힌다)
         ItemStack helmet = new ItemStack(Material.GOLDEN_HELMET);
         ArmorMeta meta = (ArmorMeta) helmet.getItemMeta();
         meta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
         assertTrue(helmet.setItemMeta(meta));
-        assertNull(component(helmet));
-        assertFalse(helmet.getItemMeta().hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
-        meta.setTrim(trim());
-        helmet.setItemMeta(meta);
-        assertTrue(component(helmet).contains("show_in_tooltip:0b"), "같은 메타에 장식을 더하면 표시 항목이 따른다");
+        assertEquals(ItemTag.parse("{HideFlags:-128}"), tag(helmet));
+        assertTrue(helmet.getItemMeta().hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
     }
 
     @Test
     void unknownReferencesAreDroppedLikePaper() {
-        ItemStack boots = new ItemStack(Material.NETHERITE_BOOTS);
-        // 레지스트리에 없는 재료(서버 코덱을 거치지 않는 날 컴포넌트): Paper 는 장식을 버린다
-        ItemStack bad = org.domi.furnace.compat.paper.CompatItems.copyOf(
-                boots.asFurnace().withComponent(TRIM, "{material:\"furnace:nope\",pattern:\"minecraft:sentry\"}"));
-        ArmorMeta meta = (ArmorMeta) bad.getItemMeta();
-        assertFalse(meta.hasTrim());
-        bad.setItemMeta(meta);
-        assertNull(component(bad), "되쓰면 장식이 사라진다");
-        // 인라인 재료(레지스트리 키가 아닌 값)도 마찬가지
-        ItemStack inline = org.domi.furnace.compat.paper.CompatItems.copyOf(boots.asFurnace().withComponent(TRIM,
-                "{material:{asset_name:\"x\",ingredient:\"minecraft:iron_ingot\",item_model_index:0.5f,description:\"x\"},pattern:\"minecraft:sentry\"}"));
-        assertFalse(((ArmorMeta) inline.getItemMeta()).hasTrim());
-    }
-
-    @Test
-    void aTrimValueNotFromTheRegistryIsRejected() {
-        TrimMaterial foreign = new TrimMaterial() {
-            @Override
-            public NamespacedKey getKey() { return new NamespacedKey("plugin", "own"); }
-
-            @Override
-            public String getTranslationKey() { return "own"; }
-        };
-        ArmorMeta meta = (ArmorMeta) FACTORY.getItemMeta(Material.IRON_HELMET);
-        assertThrows(IllegalArgumentException.class, () -> meta.setTrim(new ArmorTrim(foreign, TrimPattern.SENTRY)));
-        assertFalse(meta.hasTrim());
+        // 레지스트리에 없는 재료·글자가 아닌 재료·빠진 무늬: Paper 는 장식을 버린다
+        for (String odd : new String[] {"{Trim:{material:\"furnace:nope\",pattern:\"minecraft:sentry\"}}",
+                "{Trim:{material:{asset_name:\"x\"},pattern:\"minecraft:sentry\"}}", "{Trim:{material:\"minecraft:gold\"}}"}) {
+            ItemStack bad = CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack("minecraft:netherite_boots", 1).withTag(odd));
+            ArmorMeta meta = (ArmorMeta) bad.getItemMeta();
+            assertFalse(meta.hasTrim(), odd);
+            bad.setItemMeta(meta);
+            assertEquals(ItemTag.NONE, tag(bad), "되쓰면 장식이 사라진다: " + odd);
+        }
     }
 
     // ------------------------------------------------------------------ 염색 가능 방어구
@@ -212,7 +188,6 @@ class ArmorTrimMetaTest {
         chest.setItemMeta(meta);
         ColorableArmorMeta back = (ColorableArmorMeta) chest.getItemMeta();
         assertEquals(Color.RED, back.getColor());
-        assertTrue(back.isDyed());
         assertEquals(new ArmorTrim(TrimMaterial.GOLD, TrimPattern.WILD), back.getTrim());
         ColorableArmorMeta copy = back.clone();
         assertEquals(back, copy);
@@ -230,16 +205,21 @@ class ArmorTrimMetaTest {
         ItemMeta horse = FACTORY.asMetaFor(colorable, Material.LEATHER_HORSE_ARMOR);
         assertInstanceOf(LeatherArmorMeta.class, horse);
         assertFalse(horse instanceof ArmorMeta);
-        assertNull(ItemMetaBridge.putInto(horse, new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1)).components().get(TRIM), "Paper CraftMetaLeatherArmor 는 장식을 옮기지 않는다");
+        ItemStack horseArmor = new ItemStack(Material.LEATHER_HORSE_ARMOR);
+        assertTrue(horseArmor.setItemMeta(horse));
+        assertEquals(ItemTag.NONE, tag(horseArmor), "Paper CraftMetaLeatherArmor 는 장식도, 가죽 방어구 메타의 색도 옮기지 않는다");
         ItemMeta plain = FACTORY.asMetaFor(colorable, Material.STONE);
         assertFalse(plain instanceof ArmorMeta);
-        // 장식 메타는 자기 아이템 종류에만 붙는다(Paper: 메타 클래스의 첫 인터페이스가 아이템의 메타 클래스와 같아야 한다)
+        // Paper 1.20.1: 금속 방어구의 메타는 가죽 방어구에도 붙고, 그 반대는 안 된다
         ArmorMeta metal = (ArmorMeta) FACTORY.getItemMeta(Material.DIAMOND_HELMET);
-        metal.setTrim(trim());   // 비어 있는 메타는 어느 아이템에서나 "지우기"로 받아들여지므로 값을 넣는다
+        metal.setTrim(trim());
         assertTrue(FACTORY.isApplicable(metal, Material.IRON_BOOTS));
-        assertFalse(FACTORY.isApplicable(metal, Material.LEATHER_HELMET));
+        assertTrue(FACTORY.isApplicable(metal, Material.LEATHER_HELMET));
+        assertFalse(FACTORY.isApplicable(metal, Material.STONE));
         assertFalse(FACTORY.isApplicable(colorable, Material.DIAMOND_HELMET));
-        assertFalse(new ItemStack(Material.LEATHER_HELMET).setItemMeta(metal));
+        ItemStack leather = new ItemStack(Material.LEATHER_HELMET);
+        assertTrue(leather.setItemMeta(metal));
+        assertEquals(QUARTZ_SENTRY, tag(leather));
     }
 
     // ------------------------------------------------------------------ 직렬화
@@ -312,10 +292,7 @@ class ArmorTrimMetaTest {
 
     @Test
     void serverBuiltAndMetaBuiltTrimStacksAreSimilar() {
-        var raw = org.domi.furnace.api.item.ItemComponent.raw("trim");
-        var server = new org.domi.furnace.api.item.ItemStack("minecraft:iron_boots", 1)
-                .with(raw, "{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\"}");
-        ItemStack fromServer = org.domi.furnace.compat.paper.CompatItems.copyOf(server);
+        ItemStack fromServer = CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack("minecraft:iron_boots", 1).withTag(QUARTZ_SENTRY));
         ItemStack fromMeta = new ItemStack(Material.IRON_BOOTS);
         ArmorMeta meta = (ArmorMeta) fromMeta.getItemMeta();
         meta.setTrim(trim());
@@ -323,13 +300,10 @@ class ArmorTrimMetaTest {
         assertTrue(fromMeta.isSimilar(fromServer), "서버가 만든 장식과 메타로 만든 장식은 쌓인다");
         assertEquals(trim(), ((ArmorMeta) fromServer.getItemMeta()).getTrim());
 
-        var hiddenServer = new org.domi.furnace.api.item.ItemStack("minecraft:iron_boots", 1)
-                .with(raw, "{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\",show_in_tooltip:0b}");
-        ItemStack hiddenFromMeta = new ItemStack(Material.IRON_BOOTS);
+        ItemStack hidden = new ItemStack(Material.IRON_BOOTS);
         meta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
-        hiddenFromMeta.setItemMeta(meta);
-        assertTrue(hiddenFromMeta.isSimilar(org.domi.furnace.compat.paper.CompatItems.copyOf(hiddenServer)));
-        assertFalse(hiddenFromMeta.isSimilar(fromMeta));
+        hidden.setItemMeta(meta);
+        assertFalse(hidden.isSimilar(fromMeta));
     }
 
     @Test

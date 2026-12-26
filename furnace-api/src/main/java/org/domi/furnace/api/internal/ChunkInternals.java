@@ -3000,6 +3000,14 @@ public interface ChunkInternals {
     }
 
     /**
+     * 월드에 놓지 않은 type 종류 블록 엔티티가 tag 를 읽고(null 이면 갓 만든 그대로) 바닐라 {@code saveWithFullMetadata} 로 적은 NBT(기본값 칸과 id·x·y·z 가
+     * 다 있고 모르는 칸은 빠진다). 서버가 모르는 종류면 tag 에 id·x·y·z 만 붙인다. 아무 스레드.
+     */
+    default org.domi.furnace.api.nbt.NbtCompound blockEntityFullNbt(String type, int stateId, int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound tag) {
+        throw new UnsupportedOperationException("blockEntityFullNbt");
+    }
+
+    /**
      * Paper PotionBrewing#addPotionMix: 플러그인 양조 레시피를 더한다(나중에 더한 것이 먼저 맞춰진다). 같은 키가 이미 있으면 IllegalArgumentException.
      * 조건은 서버 스레드 어디서든 불릴 수 있다. 아무 스레드.
      */

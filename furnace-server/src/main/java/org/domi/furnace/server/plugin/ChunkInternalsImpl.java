@@ -4539,6 +4539,21 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.nbt.NbtCompound blockEntityFullNbt(String type, int stateId, int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound tag) {
+        var be = org.domi.furnace.server.block.entity.BlockEntities.create(type, new Pos(x, y, z), stateId);
+        if (be != null) {
+            if (tag != null) be.loadWithBukkitValues(ApiNbt.toServer(tag));
+            return ApiNbt.toApi(be.saveWithFullMetadata());
+        }
+        var out = tag == null ? new org.domi.furnace.api.nbt.NbtCompound() : tag.copy();
+        out.putString("id", type);
+        out.putInt("x", x);
+        out.putInt("y", y);
+        out.putInt("z", z);
+        return out;
+    }
+
+    @Override
     public void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                              java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) {
         org.domi.furnace.server.item.PotionBrewing.addCustomMix(key, ApiConvert.item(result), s -> input.test(apiItem(s)), s -> ingredient.test(apiItem(s)));
