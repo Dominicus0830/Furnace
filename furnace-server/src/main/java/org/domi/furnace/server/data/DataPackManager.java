@@ -229,7 +229,6 @@ public final class DataPackManager implements AutoCloseable {
         var recipeCtx = new org.domi.furnace.server.recipe.RecipeContext() {
             public Integer itemId(ResourceId item) { return tagRegistries.id("minecraft:item", item); }
             public int[] itemTag(ResourceId tag) { return t.ids("minecraft:item", tag.toString()); }
-            public int serializerId(String type) { return org.domi.furnace.server.recipe.RecipeManager.serializerIndex(type); }
         };
         // 바닐라 리로드 순서: 태그 → 레시피 → 함수 → 발전 과제
         var recipeManager = org.domi.furnace.server.recipe.RecipeManager.load(rm, recipeCtx);

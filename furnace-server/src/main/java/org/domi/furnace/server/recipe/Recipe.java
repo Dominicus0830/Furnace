@@ -1,4 +1,4 @@
-// 레시피(바닐라 Recipe 의 23개 직렬화기). 네트워크 인코딩은 바닐라 각 Serializer.STREAM_CODEC 순서 그대로.
+// 레시피(바닐라 1.20.1 Recipe 의 23개 직렬화기). JSON 읽기와 네트워크 인코딩은 각 Serializer 의 fromJson·toNetwork 순서 그대로.
 package org.domi.furnace.server.recipe;
 
 import com.google.gson.JsonElement;
@@ -29,7 +29,7 @@ public sealed interface Recipe {
     /** 직렬화기 이름(minecraft:crafting_shaped …). */
     String type();
 
-    /** 직렬화기별 본문(바닐라 STREAM_CODEC). */
+    /** 직렬화기별 본문(바닐라 Serializer.toNetwork). */
     void encode(ByteBuf buf, RecipeContext ctx);
 
     /** 제작대 레시피인가(minecraft:crafting_*). */
@@ -61,29 +61,43 @@ public sealed interface Recipe {
     /** 바닐라 Recipe.isSpecial — 레시피 북에 오르지 않는 특수 제작. */
     default boolean isSpecial() { return false; }
 
-    /** 결과 아이템(바닐라 ItemStack.STRICT_CODEC — 수량 1..99, 컴포넌트 패치). */
+    /** 결과 아이템. 데이터 팩 레시피에는 태그가 없고, 플러그인이 등록한 것만 패치를 갖는다. */
     record Result(ResourceId item, int count, org.domi.furnace.server.item.ComponentPatch patch) {
+        /** 바닐라 ShapedRecipe.itemStackFromJson: {"item", "count"}, "data" 금지, count 는 1 이상(상한 없음). */
         static Result parse(JsonObject o, RecipeContext ctx) {
-            ResourceId id = ResourceId.parse(o.get("id").getAsString());
-            if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
+            ResourceId id = ResourceId.parse(string(o, "item"));
+            if (ctx.itemId(id) == null) throw new IllegalArgumentException("Unknown item '" + id + "'");
+            if (id.equals(AIR)) throw new IllegalArgumentException("Empty ingredient not allowed here");
+            if (o.has("data")) throw new IllegalArgumentException("Disallowed data tag found");
             int count = o.has("count") ? o.get("count").getAsInt() : 1;
-            if (count < 1 || count > 99) throw new IllegalArgumentException("Value must be within range [1;99]: " + count);
-            var patch = org.domi.furnace.server.item.ComponentPatch.EMPTY;
-            if (o.has("components")) {
-                try {
-                    patch = org.domi.furnace.server.item.ComponentPatch.fromCodec(
-                            org.domi.furnace.server.loot.Components.fromJson(o.get("components"))).normalizedFor(id.toString());
-                } catch (org.domi.furnace.server.item.CodecException e) {
-                    throw new IllegalArgumentException(e.getMessage());
-                }
+            if (count < 1) throw new IllegalArgumentException("Invalid output count: " + count);
+            return new Result(id, count, org.domi.furnace.server.item.ComponentPatch.EMPTY);
+        }
+
+        /** 화로류: "result" 는 아이템 이름 문자열이고 개수는 1. */
+        static Result parseCooking(JsonObject o, RecipeContext ctx) {
+            ResourceId id = ResourceId.parse(string(o, "result"));
+            if (ctx.itemId(id) == null) throw new IllegalArgumentException("Item: " + id + " does not exist");
+            return new Result(id, 1, org.domi.furnace.server.item.ComponentPatch.EMPTY);
+        }
+
+        /** 석재 절단: "result" 문자열과 필수 "count". 모르는 아이템은 바닐라처럼 공기(빈 결과)가 된다. */
+        static Result parseStonecutting(JsonObject o, RecipeContext ctx) {
+            ResourceId id = ResourceId.parse(string(o, "result"));
+            if (!o.has("count")) throw new IllegalArgumentException("Missing count, expected to find a Int");
+            return new Result(ctx.itemId(id) == null ? AIR : id, o.get("count").getAsInt(), org.domi.furnace.server.item.ComponentPatch.EMPTY);
+        }
+
+        private static String string(JsonObject o, String key) {
+            JsonElement e = o.get(key);
+            if (e == null || !e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString()) {
+                throw new IllegalArgumentException("Missing " + key + ", expected to find a string");
             }
-            return new Result(id, count, patch);
+            return e.getAsString();
         }
 
         void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeVarInt(buf, count);
-            Types.writeVarInt(buf, ctx.itemId(item));
-            patch.write(buf);
+            writeStack(buf, stack(ctx));
         }
 
         /** 결과 스택(새로 만든 것). */
@@ -92,19 +106,18 @@ public sealed interface Recipe {
         }
     }
 
-    /** ItemStack.STREAM_CODEC(컴포넌트 없음): 수량, 아이템 id, 추가/제거 컴포넌트 수(0, 0). */
-    static void writeStack(ByteBuf buf, int itemId, int count) {
-        Types.writeVarInt(buf, count);
-        Types.writeVarInt(buf, itemId);
-        Types.writeVarInt(buf, 0);
-        Types.writeVarInt(buf, 0);
+    ResourceId AIR = ResourceId.parse("minecraft:air");
+
+    /** 바닐라 FriendlyByteBuf.writeItem(아이템 저장 쪽 인코더). */
+    static void writeStack(ByteBuf buf, org.domi.furnace.server.entity.ItemStack stack) {
+        org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack);
     }
 
-    /** Ingredient.CONTENTS_STREAM_CODEC — 펼친 아이템 스택 목록(각 수량 1). */
+    /** 바닐라 Ingredient.toNetwork: 펼친 아이템 스택 목록(각 수량 1). */
     static void writeIngredient(ByteBuf buf, Ingredient ing, RecipeContext ctx) {
         int[] ids = ing.itemIds(ctx);
         Types.writeVarInt(buf, ids.length);
-        for (int id : ids) writeStack(buf, id, 1);
+        for (int id : ids) writeStack(buf, new org.domi.furnace.server.entity.ItemStack(id, 1));
     }
 
     enum CraftingCategory { BUILDING, REDSTONE, EQUIPMENT, MISC }
@@ -112,8 +125,11 @@ public sealed interface Recipe {
     enum CookingCategory { FOOD, BLOCKS, MISC }
 
     static <E extends Enum<E>> E readCategory(JsonObject o, Class<E> type, E def) {
+        // 바닐라 CODEC.byName(name, 기본값): 모르는 이름은 기본값
         if (!o.has("category")) return def;
-        return Enum.valueOf(type, o.get("category").getAsString().toUpperCase(java.util.Locale.ROOT));
+        String name = o.get("category").getAsString();
+        for (E e : type.getEnumConstants()) if (e.name().toLowerCase(java.util.Locale.ROOT).equals(name)) return e;
+        return def;
     }
 
     static String readGroup(JsonObject o) { return o.has("group") ? o.get("group").getAsString() : ""; }
@@ -154,10 +170,10 @@ public sealed interface Recipe {
         @Override public org.domi.furnace.server.entity.ItemStack assemble(CraftingInput input, RecipeContext ctx) { return result.stack(ctx); }
 
         public void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeString(buf, group);
-            Types.writeVarInt(buf, category.ordinal());
             Types.writeVarInt(buf, width);
             Types.writeVarInt(buf, height);
+            Types.writeString(buf, group);
+            Types.writeVarInt(buf, category.ordinal());
             for (Ingredient i : ingredients) writeIngredient(buf, i, ctx);
             result.encode(buf, ctx);
             buf.writeBoolean(showNotification);
@@ -172,7 +188,8 @@ public sealed interface Recipe {
             }
             List<String> pattern = new ArrayList<>();
             for (JsonElement p : o.getAsJsonArray("pattern")) pattern.add(p.getAsString());
-            if (pattern.isEmpty() || pattern.size() > 3) throw new IllegalArgumentException("Invalid pattern: too many rows, 3 is maximum");
+            if (pattern.size() > 3) throw new IllegalArgumentException("Invalid pattern: too many rows, 3 is maximum");
+            if (pattern.isEmpty()) throw new IllegalArgumentException("Invalid pattern: empty pattern not allowed");
             int w0 = pattern.get(0).length();
             for (String p : pattern) {
                 if (p.length() > 3) throw new IllegalArgumentException("Invalid pattern: too many columns, 3 is maximum");
@@ -278,7 +295,7 @@ public sealed interface Recipe {
         static Shapeless parse(JsonObject o, RecipeContext ctx) {
             List<Ingredient> ings = new ArrayList<>();
             for (JsonElement e : o.getAsJsonArray("ingredients")) {
-                Ingredient i = Ingredient.parse(e, ctx, true);
+                Ingredient i = Ingredient.parse(e, ctx, false);
                 if (!i.isEmpty()) ings.add(i);   // 바닐라: 빈 재료는 거른다
             }
             if (ings.isEmpty()) throw new IllegalArgumentException("No ingredients for shapeless recipe");
@@ -323,7 +340,7 @@ public sealed interface Recipe {
 
         static Cooking parse(String type, JsonObject o, RecipeContext ctx, int defaultTime) {
             return new Cooking(type, Recipe.readGroup(o), Recipe.readCategory(o, CookingCategory.class, CookingCategory.MISC),
-                Ingredient.parse(o.get("ingredient"), ctx, false), Result.parse(o.getAsJsonObject("result"), ctx),
+                Ingredient.parse(o.get("ingredient"), ctx, false), Result.parseCooking(o, ctx),
                 o.has("experience") ? o.get("experience").getAsFloat() : 0f,
                 o.has("cookingtime") ? o.get("cookingtime").getAsInt() : defaultTime);
         }
@@ -374,14 +391,11 @@ public sealed interface Recipe {
 
         public ResourceId sortItem() { return result.item(); }
 
-        /** 바닐라 SmithingTransformRecipe.assemble: 밑감의 컴포넌트를 옮긴 뒤 결과의 패치를 덮어 씌운다. */
+        /** 바닐라 SmithingTransformRecipe.assemble: 밑감에 태그가 있으면 결과 태그를 통째로 그것으로 바꾼다. */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
                 org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims) {
             var r = result.stack(ctx);
-            java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(b.patch().entries());
-            merged.putAll(r.patch().entries());
-            return new org.domi.furnace.server.entity.ItemStack(r.itemId(), r.count(),
-                    org.domi.furnace.server.item.ComponentPatch.ofNormalized(merged).normalizedFor(result.item().toString()));
+            return b.patch().isEmpty() ? r : new org.domi.furnace.server.entity.ItemStack(r.itemId(), r.count(), b.patch());
         }
 
         public void encode(ByteBuf buf, RecipeContext ctx) {
@@ -434,7 +448,7 @@ public sealed interface Recipe {
             case "minecraft:smelting" -> Cooking.parse(type, o, ctx, 200);
             case "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking" -> Cooking.parse(type, o, ctx, 100);
             case "minecraft:stonecutting" -> new Stonecutting(Recipe.readGroup(o), Ingredient.parse(o.get("ingredient"), ctx, false),
-                Result.parse(o.getAsJsonObject("result"), ctx));
+                Result.parseStonecutting(o, ctx));
             case "minecraft:smithing_transform" -> new SmithingTransform(Ingredient.parse(o.get("template"), ctx, true),
                 Ingredient.parse(o.get("base"), ctx, true), Ingredient.parse(o.get("addition"), ctx, true),
                 Result.parse(o.getAsJsonObject("result"), ctx));

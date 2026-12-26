@@ -65,7 +65,7 @@ class RecipeBookTest {
     @Test
     void learningFollowsVanillaRules() throws Exception {
         Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/recipes")), "로컬 바닐라 데이터 없음");
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));
@@ -75,7 +75,6 @@ class RecipeBookTest {
             RecipeManager m = RecipeManager.load(rm, new RecipeContext() {
                 public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
                 public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
-                public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
             });
             ResourceId table = ResourceId.parse("crafting_table");
             ResourceId dye = ResourceId.parse("armor_dye");          // 특수 레시피 — 배우지 않는다
