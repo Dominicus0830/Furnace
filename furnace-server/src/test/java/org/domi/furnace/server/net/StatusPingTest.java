@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -35,7 +36,7 @@ class StatusPingTest {
             InputStream in = s.getInputStream();
 
             ByteBuf hs = Unpooled.buffer();
-            Types.writeVarInt(hs, 0x00);
+            Types.writeVarInt(hs, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION);
             Types.writeVarInt(hs, org.domi.furnace.api.GameVersion.PROTOCOL);
             Types.writeString(hs, "127.0.0.1");
             hs.writeShort(port);
@@ -43,14 +44,14 @@ class StatusPingTest {
             writeFrame(out, hs);
 
             ByteBuf req = Unpooled.buffer();
-            Types.writeVarInt(req, 0x00);
+            Types.writeVarInt(req, PacketIds.STATUS_SERVERBOUND_STATUS_REQUEST);
             writeFrame(out, req);
 
             int frameLen = readVarInt(in);
             byte[] body = in.readNBytes(frameLen);
             ByteBuf resp = Unpooled.wrappedBuffer(body);
             int id = Types.readVarInt(resp);
-            assertEquals(0x00, id);
+            assertEquals(PacketIds.STATUS_CLIENTBOUND_STATUS_RESPONSE, id);
             String json = Types.readString(resp, 32767);
             assertTrue(json.contains("\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL), json);
             assertTrue(json.contains("Furnace Server"), json);

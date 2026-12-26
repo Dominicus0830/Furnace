@@ -83,7 +83,7 @@ public class MobInventory {
 
     public boolean canAddItem(ItemStack stack) {
         for (ItemStack s : items) {
-            if (s.isEmpty() || s.sameItemSameComponents(stack) && s.count() < Math.min(99, ItemStackCodecs.maxStackSize(s))) return true;
+            if (s.isEmpty() || s.sameItemSameTags(stack) && s.count() < Math.min(99, ItemStackCodecs.maxStackSize(s))) return true;
         }
         return false;
     }
@@ -94,7 +94,7 @@ public class MobInventory {
         ItemStack rem = stack;
         for (int i = 0; i < items.length && !rem.isEmpty(); i++) {
             ItemStack s = items[i];
-            if (!s.isEmpty() && s.sameItemSameComponents(rem)) {
+            if (!s.isEmpty() && s.sameItemSameTags(rem)) {
                 int max = Math.min(99, ItemStackCodecs.maxStackSize(s));
                 int j = Math.min(rem.count(), max - s.count());
                 if (j > 0) {

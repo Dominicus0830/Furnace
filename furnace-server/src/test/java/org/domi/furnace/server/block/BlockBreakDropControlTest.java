@@ -29,7 +29,7 @@ class BlockBreakDropControlTest {
         final List<Integer> xp = new ArrayList<>();
         @Override public void popExperience(Pos pos, int amount, UUID trigger) { xp.add(amount); }
         /** 시험 레벨엔 전리품 표 서비스가 없다 — 다이아 하나로 대신한다. */
-        @Override public List<ItemStack> lootDrops(String table, int state, Pos pos, BlockActor entity, ItemStack tool, Float radius, java.util.Map<String, Object> be) {
+        @Override public List<ItemStack> lootDrops(String table, int state, Pos pos, BlockActor entity, ItemStack tool, Float radius, org.domi.furnace.server.net.io.nbt.NbtCompound be) {
             return List.of(stack("minecraft:diamond"));
         }
     }

@@ -1,6 +1,7 @@
 // 바닐라 ThrownPotion(투척/지속 물약 공통): 맞으면 반경 4×2×4 안 생물에게 효과(거리 비례), 물이면 불·양초·모닥불과 불붙은 몹을 끄고 물 감응 몹을 다치게 한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -24,7 +25,7 @@ public class ThrownPotion extends ThrowableProjectile {
     @Override
     protected void onHitBlock(Hit hit) {
         super.onHitBlock(hit);
-        if (hit.blockPos() != null && Consuming.isWaterPotion(getItem())) {
+        if (hit.blockPos() != null && isWater(getItem())) {
             Pos front = hit.blockPos().relative(hit.face());
             dowseFire(front);
             dowseFire(front.relative(Dir.opposite(hit.face())));
@@ -46,6 +47,9 @@ public class ThrownPotion extends ThrowableProjectile {
         }
     }
 
+    /** 물인가: 물약이 물이고 효과가 하나도 없다. */
+    static boolean isWater(ItemStack s) { return PotionItems.potion(s).equals("minecraft:water") && PotionItems.effects(s).isEmpty(); }
+
     /** onHit: 부딪힘 처리(블록 불 끄기·projectile_land) 뒤에 터뜨린다. */
     @Override
     protected void onHit(Hit hit) {
@@ -59,15 +63,14 @@ public class ThrownPotion extends ThrowableProjectile {
     /** Paper splash(HitResult): 플러그인이 취소하면 깨지는 입자·소리(2002·2007)도 없다. 물약은 늘 사라진다. */
     private void splash(Hit hit) {
         ItemStack stack = getItem();
-        java.util.List<MobEffectInstance> effects = Consuming.potionEffects(stack);
+        java.util.List<MobEffectInstance> effects = PotionItems.effects(stack);
         boolean shown;
-        if (Consuming.isWaterPotion(stack)) shown = applyWater(hit);
+        if (isWater(stack)) shown = applyWater(hit);
         else if (stack.itemId() == org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lingering_potion")) shown = makeCloud(stack, hit);
         else shown = applySplash(effects, hit);
         if (shown) {
-            int color = Consuming.potionColor(stack);
-            boolean instant = org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_contents") instanceof java.util.Map<?, ?> pc
-                    && pc.get("potion") instanceof String id && Potions.effectsOf(id).stream().anyMatch(e -> e.effect().isInstantaneous());   // Potion.hasInstantEffects: 사용자 지정 효과는 보지 않는다
+            int color = PotionItems.color(stack);
+            boolean instant = Potions.effectsOf(PotionItems.potion(stack)).stream().anyMatch(e -> e.effect().isInstantaneous());   // Potion.hasInstantEffects: 사용자 지정 효과는 보지 않는다
             level.levelEvent(null, instant ? 2007 : 2002, blockPosition(), color);
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
@@ -86,11 +89,10 @@ public class ThrownPotion extends ThrowableProjectile {
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
         cloud.setRadiusPerTick(-cloud.getRadius() / cloud.durationTicks());
-        java.util.Map<?, ?> pc = org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_contents") instanceof java.util.Map<?, ?> m ? m : java.util.Map.of();
-        java.util.List<MobEffectInstance> custom = new java.util.ArrayList<>();
-        if (pc.get("custom_effects") instanceof java.util.List<?> ce) for (Object o : ce) if (o instanceof java.util.Map<?, ?> m) custom.add(Consuming.fromMap(m));
-        cloud.setPotionContents(pc.get("potion") instanceof String id ? id : null, custom, pc.get("custom_color") instanceof Number n ? n.intValue() : null);
-        boolean noEffects = Consuming.potionEffects(stack).isEmpty();
+        String potion = PotionItems.potion(stack);
+        cloud.setPotionContents(potion.equals(PotionItems.EMPTY) ? null : potion, PotionItems.customEffects(stack.tag().nbt()),
+                stack.tag().contains("CustomPotionColor", 99) ? (Integer) stack.tag().getInt("CustomPotionColor") : null);
+        boolean noEffects = PotionItems.effects(stack).isEmpty();
         Boolean allowsEmpty = level.gameEvents().lingeringSplash(this, hit, cloud);
         if (allowsEmpty == null) return false;
         if (!cloud.isRemoved() && (allowsEmpty || !noEffects || !cloud.allEffects().isEmpty())) level.addFreshEntity(cloud);

@@ -53,7 +53,7 @@ public final class Main {
         if (o.mode == Options.Mode.REPORTS) {
             Prepared p = new Preparer(o).prepare(true);
             System.out.println("[보고서] " + p.generated().resolve("reports"));
-            return Files.isRegularFile(p.generated().resolve("reports").resolve("packets.json"));
+            return Files.isRegularFile(p.generated().resolve("reports").resolve("blocks.json"));
         }
         if (o.mode == Options.Mode.SIG_GATE) return SigGateCommand.run(o);
         if (o.mode == Options.Mode.BODY_TABLE) return BodyTableCommand.run(o);

@@ -28,7 +28,6 @@ import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
-import org.domi.furnace.server.net.protocol.configuration.RegistryData;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BiomeWeather;
@@ -167,31 +166,15 @@ class GameRegistryTest {
     }
 
     @Test
-    void registryDataPacketSendsBodyOnlyForPluginEntries() throws Exception {
+    void networkCodecPutsPluginEntriesAtTheEnd() throws Exception {
         RegistrySet set = bootstrapper().collectGameRegistries(vanilla());
-        RegistryData p = new RegistryData(DIM, set.entries(DIM), set);
-        ByteBuf buf = Unpooled.buffer();
-        p.write(buf);
-        assertEquals(DIM, Types.readString(buf, 256));
-        int n = Types.readVarInt(buf);
-        assertEquals(set.entries(DIM).size(), n);
-        for (int i = 0; i < n; i++) {
-            String id = Types.readString(buf, 256);
-            boolean hasData = buf.readBoolean();
-            if (!id.equals("glow:deep")) {
-                assertFalse(hasData, id);
-                continue;
-            }
-            assertTrue(hasData);
-            byte[] rest = new byte[buf.readableBytes()];
-            buf.getBytes(buf.readerIndex(), rest);
-            NbtCompound body = (NbtCompound) NbtIo.readUnnamed(rest);
-            assertEquals(128, body.getInt("height"));
-            assertEquals(i, n - 1, "플러그인 항목은 맨 뒤라 본문이 끝까지");
-            buf.release();
-            return;
-        }
-        fail("glow:deep 이 없다");
+        var value = (org.domi.furnace.server.net.io.nbt.NbtList) set.networkCodec().getCompound(DIM).tags().get("value");
+        int n = set.entries(DIM).size();
+        assertEquals(n, value.size());
+        NbtCompound last = (NbtCompound) value.get(n - 1);
+        assertEquals("glow:deep", last.getString("name"));
+        assertEquals(n - 1, last.getInt("id"));
+        assertEquals(128, last.getCompound("element").getInt("height"));
     }
 
     @Test

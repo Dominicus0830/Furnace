@@ -1,4 +1,4 @@
-// /item·/loot 의 엔티티 전용 칸(바닐라 1.21.1 getSlot 바이트코드 대조): 약탈자 가방 300..304, 아이템 엔티티·액자·디스플레이·화살·던진 아이템 contents(0).
+// /item·/loot 의 엔티티 전용 칸(바닐라 1.20.1 getSlot): 약탈자 가방 300..304, 액자·디스플레이 contents(0). 아이템 엔티티·화살·던진 아이템에는 칸이 없다.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -54,10 +54,10 @@ class EntityContentsSlotTest {
         assertEquals(0xFF000000 | slow.effect().color(), a.color());
         a.addEffect(poison);
         assertEquals(Creeper.effectsColor(java.util.List.of(slow, poison)), a.color());
-        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1), "minecraft:potion_contents", java.util.Map.of()));
-        assertEquals(-1, a.color(), "빈 potion_contents");
-        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
-                "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:poison", "custom_color", 0x112233)));
+        a.setPickupItemStack(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1));
+        assertEquals(-1, a.color(), "물약 태그 없음");
+        a.setPickupItemStack(org.domi.furnace.server.item.TagItems.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
+                "{Potion:'minecraft:poison',CustomPotionColor:" + 0x112233 + "}"));
         assertEquals(0x112233, a.color(), "사용자 지정 색은 그대로");
     }
 }

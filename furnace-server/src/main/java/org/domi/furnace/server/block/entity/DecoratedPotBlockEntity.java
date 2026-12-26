@@ -1,5 +1,5 @@
 // 바닐라 DecoratedPotBlockEntity: 아이템 한 종류(스택 한도까지)와 네 면의 도자기 조각(sherds, 벽돌 = 장식 없음). 저장 꼴은 바닐라 그대로:
-// "sherds"(기본이 아닐 때만 아이템 이름 4개), "item"(비어 있지 않을 때), 열지 않은 전리품 표면 LootTable·LootTableSeed.
+// "sherds"(아이템 이름 4개), "item"(비어 있지 않을 때), 열지 않은 전리품 표면 LootTable·LootTableSeed.
 // 넣거나 두드리면 블록 이벤트 1 로 흔들림을 알린다(wobble 정류는 클라이언트 몫 — 서버는 시각만 기억한다).
 package org.domi.furnace.server.block.entity;
 
@@ -9,7 +9,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemNbt;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
@@ -31,27 +30,6 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
     @Override public boolean isValid(int state) { return org.domi.furnace.server.block.B.is(state, "decorated_pot"); }
 
     @Override public String defaultTitleKey() { return "block.minecraft.decorated_pot"; }
-
-    /** 바닐라 DecoratedPotBlockEntity: pot_decorations ↔ 조각, container 의 첫 아이템 ↔ 담긴 아이템(이름·잠금 없음). */
-    @Override
-    protected void applyImplicitComponents(ComponentInput in) {
-        setSherds(in.getOrDefault("minecraft:pot_decorations", java.util.List.of()) instanceof java.util.List<?> l ? l : java.util.List.of());
-        items[0] = firstOf(in.get("minecraft:container"));   // ItemContainerContents.copyOne: 0번 칸
-    }
-
-    private static ItemStack firstOf(Object container) {
-        if (container instanceof java.util.List<?> l && !l.isEmpty() && l.get(0) instanceof java.util.Map<?, ?> m && Integer.valueOf(0).equals(m.get("slot")) && m.get("item") instanceof java.util.Map<?, ?> it) {
-            @SuppressWarnings("unchecked") var item = (java.util.Map<String, Object>) it;
-            return org.domi.furnace.server.item.ItemStackCodecs.fromCanonical(item);
-        }
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        out.put("minecraft:pot_decorations", new java.util.ArrayList<Object>(java.util.Arrays.asList(sherds)));
-        out.put("minecraft:container", containerOf(new ItemStack[] {items[0]}));
-    }
 
     public ItemStack theItem() { return items[0]; }
 
@@ -95,11 +73,6 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
         for (int i = 0; i < 4; i++) sherds[i] = i < names.size() && names.get(i) instanceof String s ? s : BRICK;
     }
 
-    private boolean defaultSherds() {
-        for (String s : sherds) if (!BRICK.equals(s)) return false;
-        return true;
-    }
-
     @Override
     public void load(NbtCompound tag) {
         Arrays.fill(items, ItemStack.EMPTY);
@@ -115,25 +88,15 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
             return;
         }
         if (tag.tags().get("item") instanceof NbtCompound ie && ItemContext.installed()) {
-            try {
-                String name = ie.getString("id");
-                Integer id = ItemContext.id("minecraft:item", name);
-                int count = ie.contains("count") ? ie.getInt("count") : 1;
-                var patch = id == null ? null : ItemNbt.read(ie, name, ItemNbt.LEGACY_KEY);
-                if (id != null && id > 0 && count > 0 && patch != null) items[0] = new ItemStack(id, count, patch);
-            } catch (RuntimeException e) {
-                // 이상한 아이템은 없는 것으로
-            }
+            items[0] = org.domi.furnace.server.entity.ItemStackNbt.read(ie);
         }
     }
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (!defaultSherds()) {
-            NbtList l = new NbtList(NbtIo.TAG_STRING);
-            for (String s : sherds) l.add(s);
-            tag.putList("sherds", l);
-        }
+        NbtList l = new NbtList(NbtIo.TAG_STRING);   // 1.20.1 Decorations.save 는 벽돌뿐이어도 늘 쓴다
+        for (String s : sherds) l.add(s);
+        tag.putList("sherds", l);
         if (lootTable != null) {
             tag.putString("LootTable", lootTable);
             if (lootSeed != 0L) tag.putLong("LootTableSeed", lootSeed);
@@ -141,12 +104,7 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
         }
         ItemStack s = items[0];
         if (!s.isEmpty() && ItemContext.installed()) {
-            NbtCompound e = new NbtCompound();
-            e.putString("id", ItemContext.name("minecraft:item", s.itemId()));
-            e.putInt("count", s.count());
-            NbtCompound comps = ItemNbt.write(s.patch());
-            if (comps != null) e.putCompound(ItemNbt.KEY, comps);
-            tag.putCompound("item", e);
+            tag.putCompound("item", org.domi.furnace.server.entity.ItemStackNbt.write(s));
         }
     }
 
@@ -156,4 +114,8 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
 
     /** 바닐라 getUpdatePacket: ClientboundBlockEntityDataPacket.create(this). */
     @Override public boolean hasUpdatePacket() { return true; }
+
+    /** 바닐라 1.20.1 의 이 블록 엔티티는 이름을 갖지 않는다. */
+    @Override
+    public void setPlacedName(String json) { }
 }

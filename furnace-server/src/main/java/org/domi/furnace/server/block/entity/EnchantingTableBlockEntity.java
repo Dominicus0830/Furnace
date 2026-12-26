@@ -27,13 +27,7 @@ public class EnchantingTableBlockEntity extends BlockEntity {
         if (customName != null) tag.putString("CustomName", customName);
     }
 
+    /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
     @Override
-    protected void applyImplicitComponents(ComponentInput in) {
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
-    }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        out.put("minecraft:custom_name", customName);
-    }
+    public void setPlacedName(String json) { customName = json; }
 }

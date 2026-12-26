@@ -1,6 +1,8 @@
 // 플레이어가 아닌 생물의 아이템 사용(바닐라 Item·ItemStack 의 getUseDuration·getUseAnimation·useOnRelease·finishUsingItem). 플레이어는 Consuming·RangedWeapons 가 맡는다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
+import org.domi.furnace.server.item.ItemProps;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.effect.MobEffect;
@@ -18,9 +20,9 @@ public final class MobItemUse {
 
     private static String name(ItemStack s) { return s.isEmpty() ? "minecraft:air" : ItemTools.itemName(s); }
 
-    private static Map<?, ?> food(ItemStack s) { return s.isEmpty() ? null : ItemTools.component(s, "minecraft:food") instanceof Map<?, ?> m ? m : null; }
+    private static ItemProps.Food food(ItemStack s) { return s.isEmpty() ? null : ItemProps.of(s).food(); }
 
-    /** ItemStack.getUseDuration(entity): 활·방패·삼지창 72000, 쇠뇌 장전+3, 망원경 1200, 솔 200, 엔더의 눈 0, 꿀 40, 물약·우유·불길한 병 32, 뿔은 악기, 그 밖은 음식 eat_seconds×20(없으면 0). */
+    /** ItemStack.getUseDuration(entity): 활·방패·삼지창 72000, 쇠뇌 장전+3, 망원경 1200, 솔 200, 엔더의 눈 0, 꿀 40, 물약·우유 32, 뿔은 악기, 그 밖은 음식 먹는 시간(없으면 0). */
     public static int duration(ItemStack s) {
         switch (name(s)) {
             case "minecraft:bow", "minecraft:shield", "minecraft:trident": return 72000;
@@ -29,7 +31,7 @@ public final class MobItemUse {
             case "minecraft:brush": return 200;
             case "minecraft:ender_eye": return 0;
             case "minecraft:honey_bottle": return 40;
-            case "minecraft:potion", "minecraft:milk_bucket", "minecraft:ominous_bottle": return 32;
+            case "minecraft:potion", "minecraft:milk_bucket": return 32;
             case "minecraft:goat_horn": {
                 var inst = ItemEffects.instrumentOf(s);   // InstrumentItem: 악기가 없으면 0
                 return inst == null ? 0 : inst.useDuration();
@@ -37,9 +39,7 @@ public final class MobItemUse {
             default: break;
         }
         var f = food(s);
-        if (f == null) return 0;
-        float secs = f.get("eat_seconds") instanceof Number x ? x.floatValue() : 1.6F;
-        return (int) (secs * 20.0F);   // FoodProperties.eatDurationTicks
+        return f == null ? 0 : f.eatTicks();
     }
 
     /** ItemStack.getUseAnimation. */
@@ -52,7 +52,7 @@ public final class MobItemUse {
             case "minecraft:spyglass" -> Anim.SPYGLASS;
             case "minecraft:brush" -> Anim.BRUSH;
             case "minecraft:goat_horn" -> Anim.TOOT_HORN;
-            case "minecraft:honey_bottle", "minecraft:potion", "minecraft:milk_bucket", "minecraft:ominous_bottle" -> Anim.DRINK;
+            case "minecraft:honey_bottle", "minecraft:potion", "minecraft:milk_bucket" -> Anim.DRINK;
             default -> food(s) != null ? Anim.EAT : Anim.NONE;
         };
     }
@@ -84,21 +84,14 @@ public final class MobItemUse {
                 e.removeEffect(MobEffect.byName("minecraft:poison"), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
                 return r.isEmpty() ? stack("glass_bottle") : r;
             }
-            case "minecraft:ominous_bottle": {   // OminousBottleItem: 소리 → 불길한 징조 → 소모(음식 경로 없음)
-                e.level().playSound(null, e.blockPosition(), "minecraft:item.ominous_bottle.dispose", e.soundSource(), 1.0F, 1.0F);
-                int amp = ItemTools.component(s, "minecraft:ominous_bottle_amplifier") instanceof Number n ? n.intValue() : 0;
-                e.addEffect(new MobEffectInstance(MobEffect.byName("minecraft:bad_omen"), ItemEffects.BAD_OMEN_TICKS, amp, false, false, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
-                return s.withCount(s.count() - 1);
+            case "minecraft:suspicious_stew": {   // SuspiciousStewItem: 먹기 → 효과 → 그릇
+                itemFinish(e, s);
+                for (MobEffectInstance i : PotionItems.stewEffects(s)) e.addEffect(i, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
+                return stack("bowl");
             }
-            case "minecraft:suspicious_stew": {   // SuspiciousStewItem: 효과(증폭 0) 먼저, 그다음 먹기
-                if (ItemTools.component(s, "minecraft:suspicious_stew_effects") instanceof List<?> stew) {
-                    for (Object o : stew) {
-                        if (!(o instanceof Map<?, ?> m)) continue;
-                        int dur = m.get("duration") instanceof Number x ? x.intValue() : 160;
-                        e.addEffect(new MobEffectInstance(MobEffect.byName(String.valueOf(m.get("id"))), dur, 0, false, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
-                    }
-                }
-                return itemFinish(e, s);
+            case "minecraft:mushroom_stew", "minecraft:rabbit_stew", "minecraft:beetroot_soup": {   // BowlFoodItem
+                itemFinish(e, s);
+                return stack("bowl");
             }
             case "minecraft:chorus_fruit": {
                 ItemStack r = itemFinish(e, s);
@@ -112,24 +105,18 @@ public final class MobItemUse {
     /** Item.finishUsingItem: 음식이면 LivingEntity.eat, 아니면 그대로. */
     private static ItemStack itemFinish(LivingEntity e, ItemStack s) {
         var f = food(s);
-        return f == null ? s : eat(e, s, f);
+        return f == null ? s : eat(e, s);
     }
 
     /**
-     * LivingEntity.eat(level, stack, food): 소리(레벨 난수 둘 — 높낮이 1 + (a − b) × 0.4) → 음식 효과(효과마다 엔티티 난수 하나, 확률 미만이면 건다)
+     * LivingEntity.eat(level, stack, food): 소리(레벨 난수 둘 — 높낮이 1 + (a − b) × 0.4) → 음식 효과(효과마다 레벨 난수 하나, 확률 미만이면 건다)
      * → 하나 소모 → eat 게임 이벤트.
      */
-    static ItemStack eat(LivingEntity e, ItemStack s, Map<?, ?> f) {
+    static ItemStack eat(LivingEntity e, ItemStack s) {
         var lr = e.level().random();
         float a = lr.nextFloat(), b = lr.nextFloat();
         e.level().playSound(null, e.x(), e.y(), e.z(), eatingSound(s), "neutral", 1.0F, 1.0F + (a - b) * 0.4F);
-        if (f.get("effects") instanceof List<?> fx) {
-            for (Object o : fx) {
-                if (!(o instanceof Map<?, ?> m) || !(m.get("effect") instanceof Map<?, ?> eff)) continue;
-                float prob = m.get("probability") instanceof Number x ? x.floatValue() : 1.0F;
-                if (e.random().nextFloat() < prob) e.addEffect(Consuming.fromMap(eff), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
-            }
-        }
+        Consuming.addEatEffect(s, lr, e::addEffect);
         ItemStack r = s.withCount(s.count() - 1);
         e.gameEvent(GameEvent.EAT);
         return r;
@@ -143,7 +130,7 @@ public final class MobItemUse {
      */
     private static ItemStack potion(LivingEntity e, ItemStack s) {
         List<MobEffectInstance> instant = new java.util.ArrayList<>();
-        for (MobEffectInstance i : Consuming.potionEffects(s)) {
+        for (MobEffectInstance i : PotionItems.effects(s)) {
             if (i.effect().isInstantaneous()) instant.add(i);
             else e.addEffect(i, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
         }

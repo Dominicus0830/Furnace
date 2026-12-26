@@ -170,7 +170,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
             ItemStack target = item;
             if ("minecraft:book".equals(ItemTools.itemName(item))) {
                 Integer eb = ItemContext.id("minecraft:item", "minecraft:enchanted_book");
-                if (eb != null) target = new ItemStack(eb, item.count(), item.patch().normalizedFor("minecraft:enchanted_book"));
+                if (eb != null) target = new ItemStack(eb, 1, item.tag());
             }
             for (var e : apply.enchants().entrySet()) {
                 final var en = e;

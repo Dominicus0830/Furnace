@@ -2,12 +2,9 @@
 // 아이템 스택은 불변이라 "손의 스택을 바꾼다"는 행위자의 setItemInHand 로 돌려준다.
 package org.domi.furnace.server.block;
 
-import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemPrototypes;
-import org.domi.furnace.server.item.Val;
 
 @VanillaPort({
     "net.minecraft.server.level.ServerPlayerGameMode",
@@ -71,7 +68,7 @@ public final class BlockPlacement {
      */
     public static ItemStack creativeKeeps(ItemStack before, ItemStack after) {
         if (before.isEmpty() || after == before) return after;
-        return after.isEmpty() || after.count() != before.count() && after.sameItemSameComponents(before) ? before : after;
+        return after.isEmpty() || after.count() != before.count() && after.sameItemSameTags(before) ? before : after;
     }
 
     /** 바닐라 getMenuProvider 가 블록 엔티티 자체인 용기 종류(BaseEntityBlock: 블록 엔티티가 MenuProvider). 엔더 상자·모닥불·책장·항아리는 아니다. */
@@ -174,10 +171,10 @@ public final class BlockPlacement {
         int placed = level.getBlockState(pos);
         if (BLOCKS.blockOf(placed) == BLOCKS.blockOf(s)) {
             placed = updateBlockStateFromTag(pos, level, stack, placed);
-            updateCustomBlockEntityTag(level, player, pos, stack);
-            if (e.kind() == BlockItems.Kind.SIGN || e.kind() == BlockItems.Kind.HANGING_SIGN)
-                org.domi.furnace.server.block.types.SignBlock.afterPlaced(level, pos, player, stack);   // SignItem.updateCustomBlockEntityTag
-            updateBlockEntityComponents(level, pos, stack);
+            boolean loaded = updateCustomBlockEntityTag(level, player, pos, stack);
+            if (!loaded && (e.kind() == BlockItems.Kind.SIGN || e.kind() == BlockItems.Kind.HANGING_SIGN))
+                org.domi.furnace.server.block.types.SignBlock.afterPlaced(level, pos, player);   // SignItem.updateCustomBlockEntityTag
+            applyPlacedItem(level, pos, stack);
             BlockBehaviors.of(placed).setPlacedBy(level, pos, placed, player, stack);
             if (player != null) player.trigger("minecraft:placed_block", pos, stack);
         }
@@ -193,21 +190,21 @@ public final class BlockPlacement {
     }
 
     /**
-     * BlockItem.updateCustomBlockEntityTag: block_entity_data 를 놓인 칸의 블록 엔티티에 합쳐 읽는다.
+     * BlockItem.updateCustomBlockEntityTag: BlockEntityTag 를 놓인 칸의 블록 엔티티에 합쳐 읽는다.
      * onlyOpCanSetNbt 종류는 관리자 블록 권한(크리에이티브 + 권한 2)이 있어야 한다.
      */
     public static boolean updateCustomBlockEntityTag(BlockLevel level, BlockActor player, Pos pos, ItemStack stack) {
-        if (!(org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:block_entity_data")
-                instanceof org.domi.furnace.server.net.io.nbt.NbtCompound data) || data.tags().isEmpty()) return false;
+        org.domi.furnace.server.net.io.nbt.NbtCompound data = org.domi.furnace.server.item.ItemTools.blockEntityTag(stack);
+        if (data == null) return false;
         if (!(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be)) return false;
         if (be.onlyOpCanSetNbt() && (player == null || !player.canUseGameMasterBlocks())) return false;
         return be.loadCustomDataInto(level, data);
     }
 
-    /** BlockItem.updateBlockEntityComponents: 놓인 칸의 블록 엔티티가 아이템 컴포넌트를 받는다. */
-    public static void updateBlockEntityComponents(BlockLevel level, Pos pos, ItemStack stack) {
+    /** 블록마다의 setPlacedBy 가 아이템에서 옮기는 이름·머리 소유자(BlockEntity.placedFrom). */
+    public static void applyPlacedItem(BlockLevel level, Pos pos, ItemStack stack) {
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be) {
-            be.applyComponentsFromItemStack(stack);
+            be.placedFrom(stack);
             be.onAddedToLevel(level);   // 이름만 있는 머리 아이템을 놓으면 블록 엔티티가 스킨을 확인한다(SkullBlockEntity.setOwner)
             be.setChanged(level);
         }
@@ -325,17 +322,15 @@ public final class BlockPlacement {
         };
     }
 
-    /** updateBlockStateFromTag: block_state 구성 요소의 (이름, 값)을 있는 속성에만 적용하고, 바뀌면 플래그 2로 다시 놓는다. */
+    /** updateBlockStateFromTag: BlockStateTag 의 (이름, 값)을 있는 속성에만 적용하고, 바뀌면 플래그 2로 다시 놓는다. */
     private static int updateBlockStateFromTag(Pos pos, BlockLevel level, ItemStack stack, int state) {
-        Object v = component(stack, "minecraft:block_state");
-        if (v == null) return state;
-        Map<String, Object> props = Val.map(v);
-        if (props.isEmpty()) return state;
+        org.domi.furnace.server.net.io.nbt.NbtCompound props = stack.tag().element("BlockStateTag");
+        if (props == null) return state;
         int n = state;
-        for (var p : props.entrySet()) {
+        for (var p : props.tags().entrySet()) {
             Prop prop = BLOCKS.prop(p.getKey());
             if (prop == null || !prop.has(n)) continue;
-            String value = Val.string(p.getValue());
+            String value = org.domi.furnace.server.item.Snbt.asString(p.getValue());
             if (prop.indexOf(n, value) >= 0) n = prop.with(n, value);
         }
         if (n != state) level.setBlock(pos, n, 2);
@@ -344,25 +339,9 @@ public final class BlockPlacement {
 
     // ------------------------------------------------------------------ 도우미
 
-    /** 스택의 구성 요소 값(패치 → 아이템 기본값). 지워졌으면 null. */
-    public static Object component(ItemStack stack, String name) {
-        Map<String, Object> patch = stack.patch().entries();
-        if (patch.containsKey(name)) return patch.get(name);
-        String item = ItemContext.installed() ? ItemContext.name("minecraft:item", stack.itemId()) : null;
-        return item == null ? null : ItemPrototypes.defaultValue(item, name);
-    }
-
-    /** 모험 모드 can_place_on — 술어 평가는 블록 술어 체계가 들어오면. 지금은 구성 요소가 없으면 거부. */
-    /** 모험 모드에서 손 아이템의 술어({@code minecraft:can_break}·{@code can_place_on})가 그 칸의 블록에 맞는가. */
-    public static boolean adventureAllows(ItemStack stack, String predicate, BlockLevel level, Pos pos) {
-        Object c = stack.isEmpty() ? null : component(stack, predicate);
-        return c != null && AdventurePredicate.test(c, level, pos);
-    }
-
+    /** hasAdventureModePlaceTagForBlock: 모험 모드에서 손 아이템의 CanPlaceOn 이 그 칸의 블록에 맞는가. */
     static boolean canPlaceOnInAdventure(ItemStack stack, BlockLevel level, Pos pos) {
-        Object c = component(stack, "minecraft:can_place_on");
-        if (c == null) return false;
-        return AdventurePredicate.test(c, level, pos);
+        return AdventurePredicate.test(stack, AdventurePredicate.CAN_PLACE_ON, level, pos);
     }
 
     static int itemId(String name) {

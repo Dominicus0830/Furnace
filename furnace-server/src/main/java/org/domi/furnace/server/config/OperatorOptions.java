@@ -8,8 +8,8 @@ import java.util.Properties;
 import java.util.function.Consumer;
 
 /**
- * strictChatOrder: true(바닐라)면 순서가 어긋난 채팅(시각이 이전 메시지보다 앞)을 만나면 서명 체인을 끊는다 — 그 세션은 재접속 전까지 채팅·서명 명령이 막힌다.
- *   false 면 그 메시지(또는 명령)만 버리고 체인은 이어 간다.
+ * strictChatOrder: true(바닐라)면 순서가 어긋난 채팅(시각이 이전 메시지보다 앞)을 만나면 접속을 끊는다(multiplayer.disconnect.out_of_order_chat).
+ *   false 면 그 메시지(또는 명령)만 버리고 서명 체인은 이어 간다.
  * unsignedChatAsSystem: true 면 플레이어 채팅을 서명 없는 시스템 메시지로 보낸다(클라이언트 채팅 신고·"Not Secure" 표시 대상이 아니게 된다). 기본 false.
  * serverBrand: 클라이언트 F3 의 서버 브랜드와 level.dat ServerBrands. 기본은 Furnace 의 기존 값.
  * announceSleepStatus: false 면 자는 사람 수("x/y 명 자는 중")·"밤을 건너뛰는 중" 액션바를 보내지 않는다. 기본 true(바닐라).

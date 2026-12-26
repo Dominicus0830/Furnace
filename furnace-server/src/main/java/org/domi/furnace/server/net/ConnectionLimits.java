@@ -24,18 +24,16 @@ public final class ConnectionLimits {
     /** 바닐라 채팅·명령 문자열 상한(ServerboundChatPacket·ServerboundChatCommandPacket). */
     public static final int VANILLA_CHAT_LENGTH = 256;
 
-    // 단계별 기본 프레임 상한. 핸드셰이크·상태는 기존 값(ConnectionHandler), 로그인·구성은 바닐라가 받아 주는 가장 큰 패킷 크기.
+    // 단계별 기본 프레임 상한. 핸드셰이크·상태는 기존 값(ConnectionHandler), 로그인은 바닐라가 받아 주는 가장 큰 패킷 크기.
     // 로그인: 서버 쪽 질의 응답 한 개(바닐라 ServerboundCustomQueryAnswerPacket 페이로드 1 MiB) + id·질의 번호.
     static final int LOGIN_FRAME_DEFAULT = 1 + 5 + 1 + 1_048_576;
-    // 구성: custom_payload — id(1) + 채널 문자열(길이 3 + 32767자 × 최대 3바이트) + 페이로드(32767).
-    static final int CONFIGURATION_FRAME_DEFAULT = 1 + 3 + 32767 * 3 + 32767;
 
     /** 한 접속 단계의 제한. 0 은 "제한 없음"(속도·시간) 이다. */
     public record StateLimits(int packetsPerSecond, int packetsBurst, int maxFrameBytes, int timeoutSeconds) {}
 
-    private static final String[] STATE_KEYS = {"handshake", "status", "login", "configuration", "play"};
+    private static final String[] STATE_KEYS = {"handshake", "status", "login", "play"};
 
-    private final StateLimits[] states = new StateLimits[5];
+    private final StateLimits[] states = new StateLimits[4];
     private int readTimeoutSeconds = 30;
     private int vanillaRateLimit;        // server.properties rate-limit(0 = 끔)
     private int chatLength = VANILLA_CHAT_LENGTH;
@@ -53,8 +51,7 @@ public final class ConnectionLimits {
         states[0] = new StateLimits(200, 400, ConnectionHandler.HANDSHAKE_FRAME_MAX, 0);
         states[1] = new StateLimits(200, 400, ConnectionHandler.STATUS_FRAME_MAX, 0);
         states[2] = new StateLimits(200, 400, LOGIN_FRAME_DEFAULT, 30);   // 바닐라 slow_login(600틱)
-        states[3] = new StateLimits(200, 400, CONFIGURATION_FRAME_DEFAULT, 0);
-        states[4] = new StateLimits(200, 400, HARD_FRAME_MAX, 0);
+        states[3] = new StateLimits(200, 400, HARD_FRAME_MAX, 0);
     }
 
     /** 지금까지의 동작과 같은 기본값. */

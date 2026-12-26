@@ -13,6 +13,7 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,7 @@ class LocaleChangeEventTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "loc", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -53,7 +54,7 @@ class LocaleChangeEventTest {
     private static void info(TestClient c, String locale) throws Exception { info(c, locale, 1); }
 
     private static void info(TestClient c, String locale, int mainArm) throws Exception {
-        c.write(0x0A, b -> {
+        c.write(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> {
             Types.writeString(b, locale);
             b.writeByte(8);
             Types.writeVarInt(b, 0);

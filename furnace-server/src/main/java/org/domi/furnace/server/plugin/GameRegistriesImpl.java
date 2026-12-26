@@ -21,8 +21,8 @@ final class GameRegistriesImpl implements GameRegistries {
         if (id == null || id <= 0) return List.of();
         var out = new java.util.ArrayList<org.domi.furnace.api.item.AttributeModifiers.Entry>();
         for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(new org.domi.furnace.server.entity.ItemStack(id, 1))) {
-            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id(), e.amount(),
-                    org.domi.furnace.api.item.AttributeModifiers.Operation.byId(e.operation()), e.slot()));
+            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id().toString(), e.amount(),
+                    org.domi.furnace.api.item.AttributeModifiers.Operation.values()[e.operation()], e.slot() == null ? "any" : e.slot()));
         }
         return out;
     }
@@ -31,7 +31,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public String defaultItemRarity(String item) {
         Integer id = item == null ? null : org.domi.furnace.server.item.ItemContext.id("minecraft:item", normalize(item));
         if (id == null || id <= 0) return null;
-        return org.domi.furnace.server.item.ItemTools.component(new org.domi.furnace.server.entity.ItemStack(id, 1), "minecraft:rarity") instanceof String r ? r : null;
+        return org.domi.furnace.server.item.ItemProps.of(id).rarity();
     }
 
     @Override

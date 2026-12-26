@@ -4,10 +4,7 @@ package org.domi.furnace.server.loot;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.BiFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,9 +30,6 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
     static List<LootFunction> list(JsonObject o, String key, LootRegistries regs) {
         return LootJson.list(o, key, e -> parse(e, regs));
     }
-
-    /** 즉시 효과(바닐라 InstantenousMobEffect) — 수상한 스튜 지속 시간을 20배 하지 않는다. */
-    Set<String> INSTANT_EFFECTS = Set.of("minecraft:instant_health", "minecraft:instant_damage", "minecraft:saturation");
 
     static LootFunction parse(JsonElement e, LootRegistries regs) {
         if (e.isJsonArray()) {
@@ -118,8 +112,12 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                     }
                     Enchantment pick = list.get(c.random().nextInt(list.size()));
                     int level = Mth.nextInt(c.random(), 1, pick.maxLevel());
-                    if (book) s = new LootStack("minecraft:enchanted_book", 1);
-                    Enchantments.enchant(s, pick.id(), level);
+                    if (book) {
+                        s = new LootStack("minecraft:enchanted_book", 1);
+                        Enchantments.addStored(s, pick.id(), level);
+                    } else {
+                        Enchantments.enchant(s, pick.id(), level);
+                    }
                     return s;
                 };
             }
@@ -153,112 +151,12 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 LOG.warn("Couldn't smelt {} because there is no smelting recipe", s);
                 return s;
             };
-            case "minecraft:set_enchantments" -> {
-                Map<String, NumberProvider> map = new LinkedHashMap<>();
-                if (o.has("enchantments")) {
-                    for (var x : o.getAsJsonObject("enchantments").entrySet()) {
-                        String id = LootJson.id(x.getKey());
-                        if (regs.enchantment(id) == null) throw new LootParseException("Unknown enchantment '" + id + "'");
-                        map.put(id, NumberProvider.parse(x.getValue()));
-                    }
-                }
-                boolean add = LootJson.bool(o, "add", false);
-                yield (s, c) -> {
-                    if (s.is("minecraft:book")) {
-                        Object ench = s.get(Enchantments.ENCHANTMENTS);
-                        s = s.transmute("minecraft:enchanted_book");
-                        s.remove(Enchantments.ENCHANTMENTS);
-                        s.set(Enchantments.STORED, ench);
-                    }
-                    String comp = s.is("minecraft:enchanted_book") ? Enchantments.STORED : Enchantments.ENCHANTMENTS;
-                    Map<String, Integer> levels = new LinkedHashMap<>(Enchantments.levels(s, comp));
-                    for (var x : map.entrySet()) {
-                        int lvl = add ? Math.max(levels.getOrDefault(x.getKey(), 0) + x.getValue().getInt(c), 0)
-                                : Math.max(x.getValue().getInt(c), 0);
-                        if (lvl <= 0) levels.remove(x.getKey());
-                        else levels.put(x.getKey(), lvl);
-                    }
-                    Enchantments.setLevels(s, comp, levels);
-                    return s;
-                };
-            }
-            case "minecraft:set_potion" -> {
-                String potion = LootJson.id(o, "id");
-                yield (s, c) -> {
-                    Map<String, Object> pc = s.get("minecraft:potion_contents") instanceof Map<?, ?> m
-                            ? LootStack.deepCopy((Map<String, Object>) m) : new LinkedHashMap<>();
-                    pc.put("potion", potion);
-                    s.set("minecraft:potion_contents", pc);
-                    return s;
-                };
-            }
-            case "minecraft:set_name" -> {
-                String comp = "minecraft:custom_name";
-                String name = o.has("name") ? o.get("name").toString() : null;
-                yield (s, c) -> { if (name != null) s.set(comp, name); return s; };
-            }
-            case "minecraft:set_stew_effect" -> {
-                List<Object[]> effects = new ArrayList<>();
-                for (JsonElement x : o.has("effects") ? o.getAsJsonArray("effects") : new com.google.gson.JsonArray()) {
-                    JsonObject ef = x.getAsJsonObject();
-                    effects.add(new Object[]{LootJson.id(ef, "type"), NumberProvider.parse(LootJson.req(ef, "duration"))});
-                }
-                yield (s, c) -> {
-                    if (s.is("minecraft:suspicious_stew") && !effects.isEmpty()) {
-                        Object[] ef = effects.get(c.random().nextInt(effects.size()));
-                        int duration = ((NumberProvider) ef[1]).getInt(c);
-                        if (!INSTANT_EFFECTS.contains((String) ef[0])) duration *= 20;
-                        List<Object> list = s.get("minecraft:suspicious_stew_effects") instanceof List<?> l
-                                ? new ArrayList<>((List<Object>) l) : new ArrayList<>();
-                        Map<String, Object> entry = new LinkedHashMap<>();
-                        entry.put("id", ef[0]);
-                        if (duration != 160) entry.put("duration", duration);   // 바닐라 코덱 기본값 160 은 생략된다
-                        list.add(entry);
-                        s.set("minecraft:suspicious_stew_effects", list);
-                    }
-                    return s;
-                };
-            }
-            case "minecraft:set_instrument" -> {
-                String tag = LootJson.req(o, "options").getAsString();
-                if (!tag.startsWith("#")) throw new LootParseException("Not a tag id: " + tag);
-                String t = LootJson.id(tag.substring(1));
-                yield (s, c) -> {
-                    List<String> list = c.registries().tag("minecraft:instrument", t);
-                    if (!list.isEmpty()) s.set("minecraft:instrument", list.get(c.random().nextInt(list.size())));
-                    return s;
-                };
-            }
-            case "minecraft:copy_state" -> {
-                String block = LootJson.id(o, "block");
-                List<String> props = LootJson.list(o, "properties", JsonElement::getAsString);
-                yield (s, c) -> {
-                    LootBlockState st = c.param(LootParams.BLOCK_STATE);
-                    if (st != null) {
-                        Map<String, Object> bs = s.get("minecraft:block_state") instanceof Map<?, ?> m
-                                ? LootStack.deepCopy((Map<String, Object>) m) : new LinkedHashMap<>();
-                        for (String p : props) {
-                            String v = st.properties().get(p);
-                            if (v != null) bs.put(p, v);
-                        }
-                        s.set("minecraft:block_state", bs);
-                    }
-                    return s;
-                };
-            }
-            case "minecraft:copy_name" -> {
-                String source = LootJson.req(o, "source").getAsString();
-                yield (s, c) -> {
-                    if (source.equals("block_entity") && c.param(LootParams.BLOCK_ENTITY) instanceof Map<?, ?> be
-                            && be.get("minecraft:custom_name") != null) {
-                        s.set("minecraft:custom_name", be.get("minecraft:custom_name"));
-                    }
-                    return s;
-                };
-            }
             case "minecraft:exploration_map" -> {
                 String destination = o.has("destination") ? LootJson.id(o.get("destination").getAsString().replace("#", "")) : "minecraft:on_treasure_maps";
-                String decoration = o.has("decoration") ? LootJson.id(o, "decoration") : "minecraft:mansion";
+                String wanted = o.has("decoration") ? o.get("decoration").getAsString().toLowerCase(java.util.Locale.ROOT) : "mansion";
+                boolean known = wanted.indexOf(':') < 0 && org.domi.furnace.server.map.MapDecorationType.byName(wanted) != null;
+                if (!known) LOG.error("Error while parsing loot table decoration entry. Found {}. Defaulting to {}", wanted, "mansion");
+                String decoration = known ? wanted : "mansion";
                 int zoom = LootJson.integer(o, "zoom", 2), radius = LootJson.integer(o, "search_radius", 50);
                 boolean skip = LootJson.bool(o, "skip_existing_chunks", true);
                 yield (s, c) -> {

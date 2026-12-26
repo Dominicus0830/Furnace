@@ -65,9 +65,9 @@ public final class PlayerAttributes {
             ItemStack s = bySlot[i];
             if (s == null || s.isEmpty()) continue;
             String slot = slots[i].slotName();
-            for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(s)) {
-                if (!e.type().equals(attr.name()) || !ItemTools.slotGroupMatches(e.slot(), slot)) continue;
-                out.put(e.id(), new AttributeModifier(e.id(), e.amount(), AttributeModifier.operationOf(e.operation())));
+            for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(s, slot)) {
+                if (!e.type().equals(attr.name())) continue;
+                out.put(e.id().toString(), new AttributeModifier(e.id().toString(), e.amount(), e.operation()));
             }
             for (AttributeModifier m : EnchantAttributes.modifiers(attr, s, slots[i])) out.put(m.id(), m);
         }

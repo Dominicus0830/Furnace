@@ -23,6 +23,7 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.ChangeDifficulty;
 import org.domi.furnace.server.net.protocol.play.LevelChunkWithLight;
 import org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate;
@@ -81,7 +82,7 @@ class JoinWorldTeleportTest {
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "jwt", tmp);
         plugin.setEnabled(true);
         core.plugins().eventsImpl().subscribe(plugin, PlayerChangedWorldEvent.class, e -> changedFrom.add(e.from()));
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -116,7 +117,7 @@ class JoinWorldTeleportTest {
             if (f == null) continue;
             int id = Types.readVarInt(f);
             if (id == Respawn.ID) {
-                Types.readVarInt(f);
+                Types.readString(f, 256);
                 String dim = Types.readString(f, 256);
                 f.skipBytes(8 + 1 + 1 + 1 + 1);
                 if (f.readBoolean()) {
@@ -132,7 +133,7 @@ class JoinWorldTeleportTest {
                 f.skipBytes(4 * 2 + 1);
                 int tpId = Types.readVarInt(f);
                 out.add(new Frame(id, null, -1, x, z, tpId, 0, 0));
-                c.write(0x00, b -> Types.writeVarInt(b, tpId));
+                c.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, tpId));
             } else if (id == SetCenterChunk.ID) {
                 out.add(new Frame(id, null, -1, Double.NaN, Double.NaN, -1, Types.readVarInt(f), Types.readVarInt(f)));
             } else if (id == LevelChunkWithLight.ID) {

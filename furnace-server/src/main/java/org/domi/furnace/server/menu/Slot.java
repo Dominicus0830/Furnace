@@ -102,7 +102,7 @@ public class Slot {
         if (cur.isEmpty()) {
             setByPlayer(stack.withCount(n));
             return stack.withCount(stack.count() - n);
-        } else if (Stacks.isSameItemSameComponents(cur, stack)) {
+        } else if (Stacks.isSameItemSameTags(cur, stack)) {
             setByPlayer(cur.withCount(cur.count() + n));
             return stack.withCount(stack.count() - n);
         }

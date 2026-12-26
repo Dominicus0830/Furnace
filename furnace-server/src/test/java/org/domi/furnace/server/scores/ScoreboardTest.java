@@ -175,23 +175,28 @@ class ScoreboardTest {
         assertEquals(ObjectiveCriteria.RenderType.HEARTS, ObjectiveCriteria.HEALTH.defaultRenderType());
     }
 
+    /** 1.20.1 의 글은 JSON 문자열이다. */
+    private static String json(String text) {
+        byte[] b = ("{\"text\":\"" + text + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return String.format("%02x", b.length) + java.util.HexFormat.of().formatHex(b);
+    }
+
     @Test
     void packetBytes() {
         assertEquals("01036f626a", hex(new SetDisplayObjective(DisplaySlot.SIDEBAR, "obj")));
-        assertEquals("01410100", hex(SetScore.remove("A", null)));
+        assertEquals("01410100", hex(SetScore.remove("A", null)), "목표 없이 지우면 빈 이름(모든 목표)");
         assertEquals("014101016f", hex(SetScore.remove("A", "o")));
         assertEquals("014100016f05", hex(SetScore.change("A", "o", 5)));
         assertEquals("016f01", hex(new SetObjective("o", SetObjective.METHOD_REMOVE, Text.text("o"), ObjectiveCriteria.RenderType.INTEGER)));
-        assertEquals("016f00" + "0c7b2274657874223a226f227d" + "01", hex(new SetObjective("o", SetObjective.METHOD_ADD, Text.text("o"), ObjectiveCriteria.RenderType.HEARTS)));
+        assertEquals("016f00" + json("o") + "01", hex(new SetObjective("o", SetObjective.METHOD_ADD, Text.text("o"), ObjectiveCriteria.RenderType.HEARTS)));
 
         Scoreboard b = new Scoreboard();
         PlayerTeam t = b.addPlayerTeam("t");
         String always = "06616c77617973";
-        String name = "0c7b2274657874223a2274227d", empty = "0b7b2274657874223a22227d";
-        assertEquals("017400" + name + "03" + always + always + "15" + empty + empty + "00", hex(SetPlayerTeam.addOrModify(t, true)));
+        assertEquals("017400" + json("t") + "03" + always + always + "15" + json("") + json("") + "00", hex(SetPlayerTeam.addOrModify(t, true)));
         b.addPlayerToTeam("A", t);
         t.color(ChatFormatting.RED);
-        assertEquals("017402" + name + "03" + always + always + "0c" + empty + empty, hex(SetPlayerTeam.addOrModify(t, false)));
+        assertEquals("017402" + json("t") + "03" + always + always + "0c" + json("") + json(""), hex(SetPlayerTeam.addOrModify(t, false)));
         assertEquals("017401", hex(SetPlayerTeam.remove(t)));
         assertEquals("0174030101" + "41", hex(SetPlayerTeam.player(t, "A", true)));
         assertEquals("0174040101" + "41", hex(SetPlayerTeam.player(t, "A", false)));

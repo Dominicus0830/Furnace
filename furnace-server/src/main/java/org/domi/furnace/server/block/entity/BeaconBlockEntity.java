@@ -225,18 +225,6 @@ public class BeaconBlockEntity extends BlockEntity {
     public String lock;
 
     @Override
-    protected void applyImplicitComponents(ComponentInput in) {
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
-        lock = in.get("minecraft:lock") instanceof String l && !l.isEmpty() ? l : null;
-    }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        out.put("minecraft:custom_name", customName);
-        if (lock != null) out.put("minecraft:lock", lock);
-    }
-
-    @Override
     protected void saveAdditional(NbtCompound tag) {
         if (primaryPower != null) tag.putString("primary_effect", primaryPower);
         if (secondaryPower != null) tag.putString("secondary_effect", secondaryPower);
@@ -253,4 +241,8 @@ public class BeaconBlockEntity extends BlockEntity {
 
     /** 바닐라 getUpdatePacket: ClientboundBlockEntityDataPacket.create(this). */
     @Override public boolean hasUpdatePacket() { return true; }
+
+    /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
+    @Override
+    public void setPlacedName(String json) { customName = json; }
 }

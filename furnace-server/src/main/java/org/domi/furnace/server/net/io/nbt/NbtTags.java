@@ -72,6 +72,25 @@ public final class NbtTags {
         return false;
     }
 
+    /** {@link #equal} 과 맞는 해시(키 순서와 상관없다). */
+    public static int hash(Object v) {
+        if (v instanceof NbtCompound c) {
+            int h = 0;
+            for (var e : c.tags().entrySet()) h += e.getKey().hashCode() ^ hash(e.getValue()) * 31;
+            return h;
+        }
+        if (v instanceof NbtList l) {
+            int h = 1;
+            for (Object o : l.items()) h = 31 * h + hash(o);
+            return h;
+        }
+        if (v instanceof NbtArray a) return hash(a.toArray());
+        if (v instanceof byte[] a) return Arrays.hashCode(a);
+        if (v instanceof int[] a) return Arrays.hashCode(a);
+        if (v instanceof long[] a) return Arrays.hashCode(a);
+        return v == null ? 0 : v.hashCode();
+    }
+
     private static boolean isArray(Object v) { return v instanceof byte[] || v instanceof int[] || v instanceof long[] || v instanceof NbtArray; }
 
     private static boolean arrayEquals(Object a, Object b) {

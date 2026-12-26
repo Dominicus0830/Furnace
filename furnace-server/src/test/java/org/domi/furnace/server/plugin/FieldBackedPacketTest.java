@@ -17,7 +17,6 @@ import org.domi.furnace.api.packet.PacketTypes.Clientbound;
 import org.domi.furnace.api.bossbar.BossBar;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.particle.Particle;
-import org.domi.furnace.api.scoreboard.NumberFormat;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.api.packet.clientbound.*;
@@ -71,30 +70,27 @@ class FieldBackedPacketTest {
 
     @Test
     void scoreboardPackets() {
-        var fixed = new ClientboundSetScorePacket("Steve", "obj", 7, java.util.Optional.of(Text.text("Hi")), java.util.Optional.of(NumberFormat.fixed(Text.text("Hi"))));
-        assertEquals("055374657665036f626a0701080002486901020800024869", ByteBufUtil.hexDump(body(fixed)), "GenericHandPacketTest 의 바닐라 바이트");
-        roundTrip(fixed);
+        var change = new ClientboundSetScorePacket("Steve", "obj", 7);
+        assertEquals("05537465766500036f626a07", ByteBufUtil.hexDump(body(change)), "주인, 방식 0, 목표, 점수");
+        roundTrip(change);
         roundTrip(new ClientboundSetScorePacket("a", "o", -3));
-        roundTrip(new ClientboundSetScorePacket("a", "o", 1, java.util.Optional.empty(), java.util.Optional.of(NumberFormat.blank())));
-        roundTrip(new ClientboundSetScorePacket("a", "o", 1, java.util.Optional.empty(),
-                java.util.Optional.of(NumberFormat.styled(new NbtCompound().put("color", "red").put("bold", (byte) 1)))));
-        assertEquals("016100", ByteBufUtil.hexDump(body(new ClientboundResetScorePacket("a", java.util.Optional.empty()))), "owner + 없음(모든 목표)");
-        roundTrip(new ClientboundResetScorePacket("a", java.util.Optional.of("obj")));
+        assertEquals("01610100", ByteBufUtil.hexDump(body(ClientboundSetScorePacket.remove("a", null))), "주인, 방식 1, 빈 이름(모든 목표)");
+        assertEquals("016101016f", ByteBufUtil.hexDump(body(ClientboundSetScorePacket.remove("a", "o"))));
+        roundTrip(ClientboundSetScorePacket.remove("a", null));
+        roundTrip(ClientboundSetScorePacket.remove("a", "obj"));
         var shown = new ClientboundSetDisplayObjectivePacket(ClientboundSetDisplayObjectivePacket.Slot.SIDEBAR, "obj");
-        assertEquals("01036f626a", ByteBufUtil.hexDump(body(shown)), "DisplaySlot 서수 varint + 이름");
+        assertEquals("01036f626a", ByteBufUtil.hexDump(body(shown)), "자리 byte + 이름");
         roundTrip(shown);
         roundTrip(new ClientboundSetDisplayObjectivePacket(ClientboundSetDisplayObjectivePacket.Slot.TEAM_WHITE, ""));
-        // 바닐라가 못 읽는 스타일은 레코드로 만들어도 보낼 때 거부된다
-        ClientboundPacket bad = new ClientboundSetScorePacket("a", "o", 1, java.util.Optional.empty(),
-                java.util.Optional.of(NumberFormat.styled(new NbtCompound().put("color", "notacolor"))));
-        assertThrows(IllegalArgumentException.class, () -> table.encode(bad, Unpooled.buffer()));
     }
+
+    /** Text.text("Hi") 의 와이어: JSON 문자열. */
+    private static final String HI = "0d7b2274657874223a224869227d";
 
     @Test
     void objectiveAndTeamPackets() {
-        var params = new ClientboundSetObjectivePacket.Parameters(Text.text("Hi"), ClientboundSetObjectivePacket.RenderType.INTEGER,
-                java.util.Optional.of(NumberFormat.blank()));
-        assertEquals("036f626a020800024869000100", ByteBufUtil.hexDump(body(ClientboundSetObjectivePacket.change("obj", params))), "GenericHandPacketTest 의 바닐라 바이트");
+        var params = new ClientboundSetObjectivePacket.Parameters(Text.text("Hi"), ClientboundSetObjectivePacket.RenderType.INTEGER);
+        assertEquals("036f626a02" + HI + "00", ByteBufUtil.hexDump(body(ClientboundSetObjectivePacket.change("obj", params))), "GenericHandPacketTest 의 바닐라 바이트");
         assertEquals("036f626a01", ByteBufUtil.hexDump(body(ClientboundSetObjectivePacket.remove("obj"))));
         roundTrip(ClientboundSetObjectivePacket.add("o", new ClientboundSetObjectivePacket.Parameters(Text.text("x"), ClientboundSetObjectivePacket.RenderType.HEARTS)));
         roundTrip(ClientboundSetObjectivePacket.change("obj", params));
@@ -105,7 +101,7 @@ class FieldBackedPacketTest {
         Text hi = Text.text("Hi");
         var team = new ClientboundSetPlayerTeamPacket.Parameters(hi, ClientboundSetPlayerTeamPacket.ALLOW_FRIENDLY_FIRE | ClientboundSetPlayerTeamPacket.SEE_FRIENDLY_INVISIBLES,
                 "hideForOtherTeams", "never", "RESET", hi, Text.empty());
-        assertEquals("047465616d000800024869031168696465466f724f746865725465616d73056e657665721508000248690800000205537465766504416c6578",
+        assertEquals("047465616d00" + HI + "031168696465466f724f746865725465616d73056e6576657215" + HI + "0b7b2274657874223a22227d" + "0205537465766504416c6578",
                 ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.add("team", team, List.of("Steve", "Alex")))), "GenericHandPacketTest 의 바닐라 바이트");
         assertEquals("047465616d01", ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.remove("team"))));
         assertEquals("047465616d0401055374657665", ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.leave("team", List.of("Steve")))));
@@ -190,17 +186,13 @@ class FieldBackedPacketTest {
     }
 
     @Test
-    void orbsContainersChunkBatchesAndCombat() {
+    void orbsContainersAndCombat() {
         assertEquals("05" + "4000000000000000" + "0000000000000000" + "c008000000000000" + "000a",
                 ByteBufUtil.hexDump(body(new ClientboundAddExperienceOrbPacket(5, 2.0, 0.0, -3.0, 10))), "varint id, f64 셋, i16 값");
-        assertEquals("", ByteBufUtil.hexDump(body(new ClientboundChunkBatchStartPacket())), "본문 없음");
         assertEquals("", ByteBufUtil.hexDump(body(new ClientboundPlayerCombatEnterPacket())));
-        assertEquals("19", ByteBufUtil.hexDump(body(new ClientboundChunkBatchFinishedPacket(25))));
         roundTrip(new ClientboundAddExperienceOrbPacket(5, 2.0, 0.0, -3.0, 10));
         roundTrip(new ClientboundHorseScreenOpenPacket(255, 5, 256));
         roundTrip(new ClientboundContainerSetDataPacket(2, -1, 7));
-        roundTrip(new ClientboundChunkBatchStartPacket());
-        roundTrip(new ClientboundChunkBatchFinishedPacket(25));
         roundTrip(new ClientboundPlayerCombatEnterPacket());
         roundTrip(new ClientboundPlayerCombatEndPacket(40));
         roundTrip(new ClientboundPlayerCombatKillPacket(7, Text.text("You died")));
@@ -291,14 +283,10 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundSectionBlocksUpdatePacket(0L, List.of(), List.of()));
         assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 1), List.of()));
         assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 4096), List.of(org.domi.furnace.api.world.BlockData.AIR)));
-        var ex = new ClientboundExplodePacket(-10.5, 64, 3.99, 4f, List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124)), 0.1f, 0.2f, -0.3f,
-                ClientboundExplodePacket.BlockInteraction.DESTROY, Particle.of("minecraft:explosion"), Particle.of("minecraft:explosion_emitter"),
-                "minecraft:entity.generic.explode", false, null);
+        var ex = new ClientboundExplodePacket(-10.5, 64, 3.99, 4f, List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124)), 0.1f, 0.2f, -0.3f);
         roundTrip(ex);
-        roundTrip(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(), 0f, 0f, 0f, ClientboundExplodePacket.BlockInteraction.KEEP, Particle.of("minecraft:explosion"),
-                Particle.of("minecraft:explosion"), "myplugin:boom", true, 12.5f));
-        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(new BlockPos(128, 0, 0)), 0f, 0f, 0f,
-                ClientboundExplodePacket.BlockInteraction.KEEP, Particle.of("minecraft:explosion"), Particle.of("minecraft:explosion"), "minecraft:entity.generic.explode", false, null)));
+        roundTrip(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(), 0f, 0f, 0f));
+        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundExplodePacket(0, 0, 0, 1f, List.of(new BlockPos(128, 0, 0)), 0f, 0f, 0f)));
     }
 
     @Test
@@ -308,37 +296,26 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundStopSoundPacket(java.util.Optional.of(org.domi.furnace.api.world.SoundCategory.HOSTILE), java.util.Optional.of("minecraft:entity.pig.ambient")));
         roundTrip(new ClientboundStopSoundPacket(java.util.Optional.empty(), java.util.Optional.empty()));
         assertEquals("00", ByteBufUtil.hexDump(body(new ClientboundStopSoundPacket(java.util.Optional.empty(), java.util.Optional.empty()))));
-        roundTrip(new ClientboundPongResponsePacket(123456789L));
-        roundTrip(new ClientboundDebugSamplePacket(new long[]{1, 2, 3}, ClientboundDebugSamplePacket.Type.TICK_TIME));
-        roundTrip(new ClientboundResourcePackPopPacket(java.util.Optional.empty()));
-        roundTrip(new ClientboundResourcePackPopPacket(java.util.Optional.of(java.util.UUID.randomUUID())));
+        roundTrip(new ClientboundResourcePackPacket("https://x", "a".repeat(40), true, java.util.Optional.of(Text.text("p"))));
+        roundTrip(new ClientboundResourcePackPacket("https://x", "", false, java.util.Optional.empty()));
+        roundTrip(new ClientboundAddPlayerPacket(5, java.util.UUID.randomUUID(), 1.5, -60, 2.5, (byte) 64, (byte) -32));
         roundTrip(new ClientboundSelectAdvancementsTabPacket(java.util.Optional.of("minecraft:story/root")));
-        roundTrip(new ClientboundTransferPacket("play.example.com", 25566));
-        roundTrip(new ClientboundStartConfigurationPacket());
-        roundTrip(new ClientboundCookieRequestPacket("myplugin:session"));
-        roundTrip(new ClientboundStoreCookiePacket("myplugin:session", new byte[]{1, 2, 3}));
         roundTrip(new ClientboundTagQueryPacket(5, java.util.Optional.of(new NbtCompound().put("a", 1))));
-        roundTrip(new ClientboundBlockEntityDataPacket(new BlockPos(1, -5, 9), "minecraft:vault", new NbtCompound()));
+        roundTrip(new ClientboundBlockEntityDataPacket(new BlockPos(1, -5, 9), "minecraft:chest", new NbtCompound()));
         roundTrip(ClientboundPlayerLookAtPacket.atPoint(ClientboundPlayerLookAtPacket.Anchor.EYES, 1, 2, 3));
         roundTrip(new ClientboundPlayerLookAtPacket(ClientboundPlayerLookAtPacket.Anchor.FEET, 0, 0, 0, 77, ClientboundPlayerLookAtPacket.Anchor.EYES));
         assertThrows(IllegalArgumentException.class, () -> new ClientboundPlayerLookAtPacket(ClientboundPlayerLookAtPacket.Anchor.FEET, 0, 0, 0, 77, null));
-        roundTrip(new ClientboundServerDataPacket(Text.text("motd"), null));
-        roundTrip(new ClientboundServerDataPacket(Text.text("motd"), new byte[]{9, 8}));
+        roundTrip(new ClientboundServerDataPacket(Text.text("motd"), null, true));
+        roundTrip(new ClientboundServerDataPacket(Text.text("motd"), new byte[]{9, 8}, false));
     }
 
     @Test
-    void contentLinksAndReportDetails() {
+    void containerContentAndMissingTypes() {
         roundTrip(new ClientboundContainerSetContentPacket(2, 7, List.of(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3), org.domi.furnace.api.item.ItemStack.EMPTY), org.domi.furnace.api.item.ItemStack.EMPTY));
         roundTrip(new ClientboundContainerSetContentPacket(0, 0, List.of(), org.domi.furnace.api.item.ItemStack.EMPTY));
-        var links = new ClientboundServerLinksPacket(List.of(new ClientboundServerLinksPacket.Link(ClientboundServerLinksPacket.Known.ANNOUNCEMENTS, null, "https://a"),
-                new ClientboundServerLinksPacket.Link(null, Text.text("Hi"), "https://b")));
-        roundTrip(links);
-        assertEquals("0201090968747470733a2f2f610008", ByteBufUtil.hexDump(body(links)).substring(0, 30), "GenericHandPacketTest 의 바닐라 바이트 앞부분");
-        assertThrows(IllegalArgumentException.class, () -> new ClientboundServerLinksPacket.Link(ClientboundServerLinksPacket.Known.NEWS, Text.text("x"), "u"));
-        assertThrows(IllegalArgumentException.class, () -> new ClientboundServerLinksPacket.Link(null, null, "u"));
-        assertEquals("0106706c7567696e0178", ByteBufUtil.hexDump(body(new ClientboundCustomReportDetailsPacket(java.util.Map.of("plugin", "x")))));
-        roundTrip(new ClientboundCustomReportDetailsPacket(java.util.Map.of()));
-        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundCustomReportDetailsPacket(java.util.Map.of("k".repeat(129), "x"))), "키는 128자까지");
+        // 이 판에 없는 패킷은 레코드로 만들 수는 있어도 보내면 거절된다(PacketService.isSupported 가 false)
+        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundCustomReportDetailsPacket(java.util.Map.of("plugin", "x"))));
+        assertThrows(IllegalArgumentException.class, () -> body(new ClientboundTransferPacket("play.example.com", 25566)));
     }
 
     @Test

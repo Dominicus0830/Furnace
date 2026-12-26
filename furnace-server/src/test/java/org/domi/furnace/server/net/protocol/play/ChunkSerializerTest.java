@@ -1,6 +1,7 @@
 // 청크 직렬화 헤더(좌표) + 섹션/라이트 카운트 스모크 검증
 package org.domi.furnace.server.net.protocol.play;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
@@ -40,6 +41,7 @@ class ChunkSerializerTest {
         buf.readInt(); // chunkX
         buf.readInt(); // chunkZ
         buf.readByte(); // TAG_COMPOUND (root)
+        buf.readShort(); // 루트 이름(빈 글)
 
         assertEquals(0x0c, buf.readByte()); // TAG_LONG_ARRAY
         assertEquals("MOTION_BLOCKING", readNbtString(buf));
@@ -128,6 +130,7 @@ class ChunkSerializerTest {
         buf.readInt(); // chunkX
         buf.readInt(); // chunkZ
         buf.readByte(); // TAG_COMPOUND (root)
+        buf.readShort(); // 루트 이름(빈 글)
         skipLongArrayTag(buf); // MOTION_BLOCKING
         skipLongArrayTag(buf); // WORLD_SURFACE
         buf.readByte(); // TAG_END(root 종료)
@@ -169,7 +172,7 @@ class ChunkSerializerTest {
     @Test
     void setCenterChunk_writesVarIntCoords() {
         SetCenterChunk p = new SetCenterChunk(3, -5);
-        assertEquals(0x54, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_CHUNK_CACHE_CENTER, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(3, Types.readVarInt(buf));

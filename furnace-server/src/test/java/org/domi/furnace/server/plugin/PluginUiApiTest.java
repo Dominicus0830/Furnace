@@ -27,6 +27,7 @@ import org.domi.furnace.server.menu.AbstractContainerMenu;
 import org.domi.furnace.server.menu.ClickType;
 import org.domi.furnace.server.menu.SimpleContainer;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
@@ -37,7 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PluginUiApiTest {
 
-    private static final int BOSS = 0x0A, OBJECTIVE = 0x5E, DISPLAY = 0x57, SCORE = 0x61, RESET = 0x44;
+    private static final int BOSS = PacketIds.PLAY_CLIENTBOUND_BOSS_EVENT, OBJECTIVE = PacketIds.PLAY_CLIENTBOUND_SET_OBJECTIVE, DISPLAY = PacketIds.PLAY_CLIENTBOUND_SET_DISPLAY_OBJECTIVE, SCORE = PacketIds.PLAY_CLIENTBOUND_SET_SCORE, RESET = 0x44;
 
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;

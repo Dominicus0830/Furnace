@@ -26,7 +26,7 @@ public final class StackedContents {
         if (s == null || s.isEmpty()) return;
         boolean damaged = ItemTools.isDamageable(s) && ItemTools.damage(s) > 0;
         boolean enchanted = !org.domi.furnace.server.item.EnchantTools.levels(s, org.domi.furnace.server.item.EnchantTools.ENCHANTMENTS).isEmpty();
-        boolean named = ItemTools.component(s, "minecraft:custom_name") != null;
+        boolean named = ItemTools.hasCustomName(s);
         if (!damaged && !enchanted && !named) accountStack(s, ItemStackCodecs.maxStackSize(s));
     }
 
