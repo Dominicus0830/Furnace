@@ -185,6 +185,7 @@ class HologramEntitiesTest {
     /** 접속 직후 핸들은 아직 원점에 있다 — 평지 월드 지면(y<0)에 선 위치를 볼 때까지 틱을 돌린다. */
     private static org.domi.furnace.api.world.Location settled(FurnaceTestServer server, TestPlayer tp) {
         server.tick(3);
+        server.awaitPlayersTicking();
         for (int i = 0; i < 100 && tp.player().location().y() >= 0; i++) server.tick();
         var loc = tp.player().location();
         assertTrue(loc.y() < 0, () -> "플레이어가 지면에 서지 않았다: " + loc);
@@ -218,6 +219,8 @@ class HologramEntitiesTest {
             server.execute("holo build " + x + " " + y + " " + z + " §aLine_one");
             server.tick(3);
             ok();
+            // 투명 표시는 돼지가 틱한 뒤에 켜진다 — 청크가 아직 엔티티를 틱하지 않으면 정해진 틱 수로는 모자란다
+            server.tickUntil(() -> server.onRegion(pos, () -> ((org.bukkit.entity.Entity) HoloProbe.pig).getTicksLived() >= 2), "the pig ticked");
             assertEquals(List.of(), HoloProbe.log("setCanTick"), "Paper 전용 setCanTick 이 있다(helper 가 반사로 찾아 부른다)");
             assertEquals(List.of("effect:true", "ride:true"), HoloProbe.LOG.stream().filter(s -> s.startsWith("effect") || s.startsWith("ride")).toList());
             assertInstanceOf(ArmorStand.class, HoloProbe.stand);

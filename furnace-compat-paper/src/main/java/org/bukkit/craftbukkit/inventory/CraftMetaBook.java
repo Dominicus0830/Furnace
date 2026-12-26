@@ -45,14 +45,6 @@ public class CraftMetaBook extends CraftMetaItem implements BookMeta {
     static final int MAX_PAGE_LENGTH = 320;
     static final int MAX_TITLE_LENGTH = 32;
 
-    /** Adventure 는 쓰는 플러그인이 있을 때만 있으므로 이 클래스를 올릴 때가 아니라 처음 쓸 때 만든다. */
-    static final class Legacy {
-        /** 16색으로 낮추는 변환(제목·지은이는 JSON 이 아니라 § 글이다). */
-        static final LegacyComponentSerializer DOWNSAMPLING = LegacyComponentSerializer.builder().character('§').build();
-
-        private Legacy() {}
-    }
-
     protected String title;
     protected String author;
     protected List<String> pages;
@@ -104,8 +96,8 @@ public class CraftMetaBook extends CraftMetaItem implements BookMeta {
 
     CraftMetaBook(Component title, Component author) {
         super((CraftMetaItem) Bukkit.getItemFactory().getItemMeta(Material.WRITABLE_BOOK));
-        this.title = title == null ? null : Legacy.DOWNSAMPLING.serialize(title);
-        this.author = author == null ? null : Legacy.DOWNSAMPLING.serialize(author);
+        this.title = title == null ? null : org.domi.furnace.compat.paper.BookLegacyText.DOWNSAMPLING.serialize(title);
+        this.author = author == null ? null : org.domi.furnace.compat.paper.BookLegacyText.DOWNSAMPLING.serialize(author);
     }
 
     // ------------------------------------------------------------------ 쪽을 적는 꼴(다 쓴 책이 바꾼다)
@@ -231,20 +223,20 @@ public class CraftMetaBook extends CraftMetaItem implements BookMeta {
     public void setResolved(boolean resolved) { this.resolved = resolved; }
 
     @Override
-    public Component title() { return title == null ? null : Legacy.DOWNSAMPLING.deserialize(title); }
+    public Component title() { return title == null ? null : org.domi.furnace.compat.paper.BookLegacyText.DOWNSAMPLING.deserialize(title); }
 
     @Override
     public BookMeta title(Component title) {
-        setTitle(title == null ? null : Legacy.DOWNSAMPLING.serialize(title));
+        setTitle(title == null ? null : org.domi.furnace.compat.paper.BookLegacyText.DOWNSAMPLING.serialize(title));
         return this;
     }
 
     @Override
-    public Component author() { return author == null ? null : Legacy.DOWNSAMPLING.deserialize(author); }
+    public Component author() { return author == null ? null : org.domi.furnace.compat.paper.BookLegacyText.DOWNSAMPLING.deserialize(author); }
 
     @Override
     public BookMeta author(Component author) {
-        setAuthor(author == null ? null : Legacy.DOWNSAMPLING.serialize(author));
+        setAuthor(author == null ? null : org.domi.furnace.compat.paper.BookLegacyText.DOWNSAMPLING.serialize(author));
         return this;
     }
 

@@ -28,6 +28,7 @@ class BukkitEntityObjectMembersTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("ObjMem");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         origin = new BlockPos((int) Math.floor(loc.x()), -20, (int) Math.floor(loc.z()));
         server.loadChunk(origin.chunkX(), origin.chunkZ());
@@ -179,10 +180,14 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void fallingBlock() {
-        FallingBlock fb = spawn(EntityType.FALLING_BLOCK);
+        FallingBlock air = spawn(EntityType.FALLING_BLOCK);
+        FallingBlock fb = owner(() -> world.spawnFallingBlock(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), Material.GRAVEL.createBlockData()));
         try {
             owner(() -> {
-                assertEquals(Material.AIR, fb.getBlockData().getMaterial(), "Paper 1.20.1: spawnEntity 는 그 칸의 블록(빈 칸)으로 만든다");
+                assertEquals(Material.AIR, air.getMaterial(), "종류로 소환하면 그 칸의 블록(여기는 공기)이다(Paper CraftRegionAccessor)");
+                air.remove();
+                assertEquals(Material.GRAVEL, fb.getBlockData().getMaterial());
+                assertEquals(Material.GRAVEL, fb.getMaterial());
                 assertTrue(fb.getDropItem());
                 fb.setDropItem(false);
                 assertFalse(fb.getDropItem());

@@ -9,7 +9,6 @@ class net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity
   lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.blockEntity port   # 다시 채우기 기록 보기(서버 용기에 묶임, 2026-12-22)
 class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   load(Lnet/minecraft/nbt/CompoundTag;)V -> org.domi.furnace.compat.nms.NmsBlockEntityMisc.load read=any
-  cachedBurnDurations = null   # 1.20.1 연료 표 늦은 캐시 — Paper 도 처음엔 null, 처음 getFuel 이 짠다
   # 쓴 레시피·레시피 찾개(12-22 안쪽 상태)
   recipesUsed:Lit/unimi/dsi/fastutil/objects/Object2IntOpenHashMap; => org.domi.furnace.compat.nms.NmsRecipesUsed.of port   # 서버 표의 살아 있는 보기
   quickCheck:Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.furnaceCheck port
@@ -200,6 +199,11 @@ class net.minecraft.world.level.block.entity.HopperBlockEntity
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.JukeboxBlockEntity
   load(Lnet/minecraft/nbt/CompoundTag;)V -> org.domi.furnace.compat.nms.NmsBlockEntityMisc.load read=any
+  # 재생 상태: 서버 주크박스의 같은 이름 필드
+  ticksSinceLastEvent:I => server=JukeboxBlockEntity port write
+  tickCount:J => server=JukeboxBlockEntity port write
+  recordStartedTick:J => server=JukeboxBlockEntity port write
+  isPlaying:Z => server=JukeboxBlockEntity port write
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockEntityItems.jukebox port   # 음반(값만 — 재생은 setTheItem, 12-22)
 class net.minecraft.world.level.block.entity.LecternBlockEntity
   load(Lnet/minecraft/nbt/CompoundTag;)V -> org.domi.furnace.compat.nms.NmsBlockEntityMisc.load read=any
@@ -253,6 +257,8 @@ class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity$AnimationStat
 class net.minecraft.world.level.block.entity.SkullBlockEntity
   load(Lnet/minecraft/nbt/CompoundTag;)V -> org.domi.furnace.compat.nms.NmsBlockEntityMisc.load read=any
   # 프로필 캐시와 주 스레드 실행기(12-22 2차): Paper 는 서버가 켜질 때 setup 으로 채운다
+  profileCache = org.domi.furnace.compat.nms.NmsSkullProfiles.profileCache()
+  sessionService = org.domi.furnace.compat.nms.NmsSkullProfiles.sessionService()
   updateGameprofile(Lcom/mojang/authlib/GameProfile;Ljava/util/function/Consumer;)V -> org.domi.furnace.compat.nms.NmsSkullProfiles.updateGameprofile read=any
   mainThreadExecutor = org.domi.furnace.compat.nms.NmsSkullProfiles.mainThread()
   owner:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner port write   # 머리 주인·소리(12-22)

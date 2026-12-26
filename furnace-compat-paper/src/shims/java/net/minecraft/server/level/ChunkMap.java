@@ -200,6 +200,9 @@ class ChunkMap {
     /** 바닐라 randomState: 이 월드 생성기의 난수 상태. */
     protected net.minecraft.world.level.levelgen.RandomState randomState() { return level.getChunkSource().randomState(); }
 
+    /** Furnace: {@code playerMobDistanceMap} 자리에 마지막으로 만들어 준 표({@link org.domi.furnace.compat.nms.NmsPlayerAreaMaps}). */
+    public volatile java.lang.ref.WeakReference<org.domi.furnace.compat.nms.NmsPlayerAreaMaps.Built> furnaceMobDistance = new java.lang.ref.WeakReference<>(null);
+
     /**
      * Paper: 몹 하나를 틱 거리 안에 둔 플레이어마다 그 종류의 몹 수를 하나 올린다. Paper 는 거리 표(playerMobDistanceMap — 틱 거리의 정사각형)로 찾고
      * 여기서는 같은 정사각형을 그 자리에서 견준다.

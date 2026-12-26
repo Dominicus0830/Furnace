@@ -79,6 +79,9 @@ public final class ShimLootableProbe {
         call(data, "saveNbt", saved);
         check(out, "saved nextRefill", 12345L, saved.getCompound("Paper.LootableData").getLong("nextRefill"));
         check(out, "saved looted list", 1, saved.getCompound("Paper.LootableData").getList("lootedPlayers", 10).size());
+        CompoundTag byBody = new CompoundTag();
+        call(chest, "trySaveLootTable", byBody);
+        check(out, "paper body saves the same record", 12345L, byBody.getCompound("Paper.LootableData").getLong("nextRefill"));
         // loadNbt 는 있는 칸만 덮어쓴다
         CompoundTag in = new CompoundTag();
         CompoundTag root = new CompoundTag();

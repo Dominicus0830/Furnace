@@ -1864,7 +1864,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         for (var c : data.cursors) {
             if (!c.isVisible()) continue;
             String caption = c.getCaption();
-            cursors.add(new org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo(org.bukkit.craftbukkit.map.CraftMapCursor.toName(c.getType()),
+            cursors.add(new org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo(org.domi.furnace.compat.paper.MapCursors.toName(c.getType()),
                     c.getX(), c.getY(), c.getDirection(), caption == null ? null : org.domi.furnace.api.text.Text.text(caption)));
         }
         org.domi.furnace.compat.nms.NmsChunks.bridge().mapSend(handle, map.getId(), map.getScale().getValue(), map.isLocked(),

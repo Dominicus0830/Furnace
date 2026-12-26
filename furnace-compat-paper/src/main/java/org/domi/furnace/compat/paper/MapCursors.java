@@ -1,12 +1,12 @@
-package org.bukkit.craftbukkit.map;
+package org.domi.furnace.compat.paper;
 
 import java.util.Locale;
 import org.bukkit.map.MapCursor;
 
 /** 지도 표식 종류의 서버 이름(minecraft:player) ↔ Bukkit 1.20.1 {@link MapCursor.Type}(번호 = 와이어 번호). */
-public final class CraftMapCursor {
+public final class MapCursors {
 
-    private CraftMapCursor() {}
+    private MapCursors() {}
 
     /** 1.20.1 표식 이름(번호 순). */
     public static final java.util.List<String> NAMES = java.util.List.of("player", "frame", "red_marker", "blue_marker", "target_x", "target_point",

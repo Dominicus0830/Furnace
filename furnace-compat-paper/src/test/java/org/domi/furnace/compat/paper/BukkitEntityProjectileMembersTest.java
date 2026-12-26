@@ -27,6 +27,7 @@ class BukkitEntityProjectileMembersTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("ProjA");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         origin = new BlockPos((int) Math.floor(loc.x()), -20, (int) Math.floor(loc.z()));
         server.loadChunk(origin.chunkX(), origin.chunkZ());
@@ -71,15 +72,15 @@ class BukkitEntityProjectileMembersTest {
                 arrow.setHitSound(org.bukkit.Sound.BLOCK_ANVIL_LAND);
                 assertEquals(org.bukkit.Sound.BLOCK_ANVIL_LAND, arrow.getHitSound());
                 assertEquals(org.bukkit.Material.ARROW, arrow.getItemStack().getType());
-                var mirror = arrow.getItemStack();
-                mirror.setAmount(1);
-                mirror.setType(org.bukkit.Material.ARROW);   // 거울을 고치면 화살의 줍는 아이템이 바뀐다(Paper 거울)
+                arrow.getItemStack().setType(org.bukkit.Material.SPECTRAL_ARROW);
+                assertEquals(org.bukkit.Material.ARROW, arrow.getItemStack().getType(), "1.20.1 은 부를 때마다 새로 만든 아이템이라 고쳐도 화살은 그대로다");
                 assertFalse(arrow.isShotFromCrossbow());
 
                 assertNull(arrow.getColor());
                 assertFalse(arrow.hasCustomEffects());
                 var eff = new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 1);
                 assertTrue(arrow.addCustomEffect(eff, false));
+                assertEquals(org.bukkit.Material.TIPPED_ARROW, arrow.getItemStack().getType(), "효과가 있으면 물약 화살로 줍는다");
                 assertFalse(arrow.addCustomEffect(eff, false));
                 assertTrue(arrow.addCustomEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 50, 2), true));
                 assertEquals(1, arrow.getCustomEffects().size());
@@ -87,6 +88,7 @@ class BukkitEntityProjectileMembersTest {
                 assertTrue(arrow.hasCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
                 assertNotNull(arrow.getColor());
                 arrow.setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SPEED, true, false));
+                assertEquals(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SPEED, true, false), arrow.getBasePotionData());
                 assertTrue(arrow.removeCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
                 assertFalse(arrow.removeCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
                 arrow.setColor(org.bukkit.Color.fromRGB(0x112233));
@@ -115,6 +117,7 @@ class BukkitEntityProjectileMembersTest {
     void fireballsBulletsPotionsLightning() {
         Fireball fireball = spawn(EntityType.FIREBALL);
         ShulkerBullet bullet = spawn(EntityType.SHULKER_BULLET);
+        ThrownPotion potion = spawn(EntityType.SPLASH_POTION);
         Snowball snowball = spawn(EntityType.SNOWBALL);
         LightningStrike bolt = spawn(EntityType.LIGHTNING);
         try {
@@ -141,18 +144,32 @@ class BukkitEntityProjectileMembersTest {
 
                 assertEquals(org.bukkit.Material.SNOWBALL, snowball.getItem().getType());
 
+                potion.setItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.SPLASH_POTION));
+                org.bukkit.inventory.meta.PotionMeta pm = potion.getPotionMeta();
+                pm.setColor(org.bukkit.Color.RED);
+                potion.setPotionMeta(pm);
+                assertEquals(org.bukkit.Color.RED, potion.getPotionMeta().getColor());
+                assertEquals(org.bukkit.Material.SPLASH_POTION, potion.getItem().getType());
+                potion.setItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.LINGERING_POTION));
+                assertEquals(org.bukkit.Material.LINGERING_POTION, potion.getItem().getType());
+                assertTrue(potion.getEffects().isEmpty());
+                assertThrows(IllegalArgumentException.class, () -> potion.setItem(null));
+
                 bolt.setLifeTicks(1);
                 assertEquals(1, bolt.getLifeTicks());
+                assertTrue(bolt.getFlashCount() >= 1 && bolt.getFlashCount() <= 3, "번쩍임 횟수는 만들 때 난수로 1~3");
                 bolt.setFlashCount(2);
                 assertEquals(2, bolt.getFlashCount());
                 assertThrows(IllegalArgumentException.class, () -> bolt.setFlashCount(-1));
                 bolt.setCausingPlayer(Bukkit.getPlayer("ProjA"));
+                assertEquals(Bukkit.getPlayer("ProjA").getUniqueId(), bolt.getCausingEntity().getUniqueId());
                 bolt.setCausingPlayer(null);
                 assertNull(bolt.getCausingEntity());
                 assertNotNull(bolt.spigot());
                 return null;
             });
         } finally {
+            owner(() -> { for (Entity e : new Entity[] {fireball, bullet, potion, snowball, bolt}) e.remove(); return null; });
         }
     }
 

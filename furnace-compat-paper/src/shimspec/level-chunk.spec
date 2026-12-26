@@ -61,6 +61,7 @@ class net.minecraft.world.level.chunk.HashMapPalette
 class net.minecraft.world.level.chunk.LevelChunk
   isPostProcessingDone:Z => org.domi.furnace.compat.nms.NmsLevelChunkFields.isPostProcessingDone port write
 class net.minecraft.world.level.chunk.LevelChunkSection
+  tickingList:Lcom/destroystokyo/paper/util/maplist/IBlockDataList; => org.domi.furnace.compat.nms.NmsLevelChunkFields.tickingList port
 class net.minecraft.world.level.chunk.LinearPalette
 class net.minecraft.world.level.chunk.MissingPaletteEntryException
 class net.minecraft.world.level.chunk.Palette

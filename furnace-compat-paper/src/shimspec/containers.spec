@@ -96,6 +96,9 @@ class net.minecraft.world.item.trading.Merchant
 # 레드스톤 가루 우클릭·쇠뇌 장전 소리가 읽는 Paper 필드(12-23)
 class net.minecraft.world.level.block.RedStoneWireBlock
   crossState:Lnet/minecraft/world/level/block/state/BlockState; => org.domi.furnace.compat.nms.NmsRedstoneCross.crossState pure
+ref net.minecraft.world.level.block.PressurePlateBlock$Sensitivity
+  EVERYTHING
+  MOBS
 class net.minecraft.world.item.CrossbowItem
   startSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.startSoundPlayed port write
   midLoadSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.midLoadSoundPlayed port write

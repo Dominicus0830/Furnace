@@ -46,8 +46,7 @@ public class CraftPotionBrewer implements PotionBrewer {
 
     @Override
     public void resetPotionMixes() {
-        NmsChunks.bridge().resetPotionMixes();
-        org.domi.furnace.compat.nms.NmsPotionBrewing.reset();
+        org.domi.furnace.compat.nms.NmsPotionBrewing.reload();   // 서버 쪽도 함께 비운다
     }
 
     /** Paper PaperPotionMix#convert: 조건 하나를 서버 아이템 조건으로(Bukkit 사본으로 바꿔 RecipeChoice 에 묻는다). */

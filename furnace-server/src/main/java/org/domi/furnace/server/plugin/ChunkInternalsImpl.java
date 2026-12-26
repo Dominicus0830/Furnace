@@ -519,6 +519,65 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean dispenseNow(org.domi.furnace.api.world.World world, int x, int y, int z) {
+        RegionLevel lv = ownedLevel(world, x, z, "Dispenser#dispense");
+        if (lv == null) return false;
+        Pos pos = new Pos(x, y, z);
+        int state = lv.getBlockState(pos);
+        if (!(org.domi.furnace.server.block.BlockBehaviors.of(state) instanceof org.domi.furnace.server.block.types.DispenserBlock dispenser)) return false;
+        dispenser.dispenseFrom(lv, state, pos);
+        return true;
+    }
+
+    @Override
+    public boolean tryShriekNow(org.domi.furnace.api.world.World world, int x, int y, int z, org.domi.furnace.api.entity.Player player) {
+        RegionLevel lv = ownedLevel(world, x, z, "SculkShrieker#tryShriek");
+        if (lv == null || !(lv.getBlockEntity(new Pos(x, y, z)) instanceof org.domi.furnace.server.block.entity.SculkShriekerBlockEntity shrieker)) return false;
+        if (player != null) shrieker.tryShriek(lv, (org.domi.furnace.server.entity.Player) ((PlayerHandle) player).handle());
+        return true;
+    }
+
+    @Override
+    public boolean bloomNow(org.domi.furnace.api.world.World world, int x, int y, int z, int cx, int cy, int cz, int charge) {
+        RegionLevel lv = ownedLevel(world, x, z, "SculkCatalyst#bloom");
+        Pos pos = new Pos(x, y, z);
+        if (lv == null || !(lv.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst)) return false;
+        org.domi.furnace.server.block.entity.SculkCatalystBlockEntity.bloom(lv, pos, lv.getBlockState(pos), lv.random());
+        catalyst.getSculkSpreader().addCursors(lv, new Pos(cx, cy, cz), charge);
+        return true;
+    }
+
+    /** 월드 생성기마다 훅 없는 바닐라 사본 하나(만드는 값이 커서 다시 쓴다). */
+    private final java.util.Map<org.domi.furnace.server.world.gen.NoiseWorldSource, org.domi.furnace.server.world.gen.NoiseWorldSource> vanillaCopies =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    @Override
+    public org.domi.furnace.api.world.BlockData[] vanillaChunkBlocks(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        WorldHandle h = handle(world);
+        var src = h.handle().worldSource();
+        if (src instanceof org.domi.furnace.server.world.gen.AnvilWorldSource a) src = a.base();
+        if (src instanceof org.domi.furnace.server.world.gen.ScratchWorldSource t) src = t.base();
+        var col = src instanceof org.domi.furnace.server.world.gen.NoiseWorldSource noise
+                ? vanillaCopies.computeIfAbsent(noise, n -> {
+                    var copy = n.freshCopy(n.seed());
+                    copy.generationHooks(null);
+                    return copy;
+                }).generateDetached(chunkX, chunkZ)
+                : src.generate(chunkX, chunkZ);
+        int minY = minY(world), height = height(world);
+        var out = new org.domi.furnace.api.world.BlockData[height * 256];
+        var blocks = h.handle().blockRegistry();
+        int top = Math.min(minY + height, col.maxY() + 1);
+        for (int y = Math.max(minY, col.minY()); y < top; y++) {
+            for (int i = 0; i < 256; i++) {
+                int state = col.getBlock(i & 15, y, i >> 4);
+                if (state != 0) out[(y - minY) << 8 | i] = ApiConvert.block(state, blocks);
+            }
+        }
+        return out;
+    }
+
+    @Override
     public byte[] itemStackWireBytes(org.domi.furnace.api.item.ItemStack stack) {
         io.netty.buffer.ByteBuf b = io.netty.buffer.Unpooled.buffer();
         try {
@@ -4578,6 +4637,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public boolean removePotionMix(String key) { return org.domi.furnace.server.item.PotionBrewing.removeCustomMix(key); }
+
+    @Override
+    public int[] recordItem(String item) {
+        var d = org.domi.furnace.server.item.RecordItems.of(item);
+        return d == null ? null : new int[] {d.analogOutput(), d.lengthInTicks()};
+    }
 
     @Override
     public void resetPotionMixes() { org.domi.furnace.server.item.PotionBrewing.resetCustomMixes(); }

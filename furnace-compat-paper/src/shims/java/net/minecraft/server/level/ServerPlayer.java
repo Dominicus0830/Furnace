@@ -729,4 +729,16 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#restoreFrom");
         org.domi.furnace.compat.nms.NmsPlayerRestore.restore(this, old, alive);
     }
+
+    private volatile com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> furnaceSingleSet;
+
+    /** Paper {@code cachedSingleHashSet} 필드(명세 {@code =>} 줄): 이 플레이어 하나만 든 묶음. */
+    public com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> furnaceSingleSet() {
+        var set = furnaceSingleSet;
+        if (set != null) return set;
+        synchronized (this) {
+            if (furnaceSingleSet == null) furnaceSingleSet = new com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<>(this);
+            return furnaceSingleSet;
+        }
+    }
 }

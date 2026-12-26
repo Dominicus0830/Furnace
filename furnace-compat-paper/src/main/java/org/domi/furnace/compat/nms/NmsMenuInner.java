@@ -92,7 +92,7 @@ public final class NmsMenuInner {
         }
 
         private String idOf(Object holder) {
-            String id = NmsMenuCalls.call(holder, "id").toString();
+            String id = NmsMenuCalls.call(holder, "getId").toString();   // 1.20.1 Recipe#getId
             seen.put(id, holder);
             return id;
         }
@@ -138,13 +138,11 @@ public final class NmsMenuInner {
         throw new UnsupportedNmsCall("MerchantMenu#getOffers", "the merchant of this window is not available");
     }
 
-    /** {@code cost}: NMS {@code ItemCost}. 조건 판정은 그대로 그 객체가 한다(서버 값으로 바꾸면 조건 일부가 빠진다). */
+    /** 1.20.1 {@code MerchantMenu#moveFromInventoryToPaymentSlot}: 같은 아이템·태그인 인벤토리 칸을 지불 칸으로 옮긴다(빈 값이면 아무것도 안 함). */
     public static void payment(AbstractContainerMenu menu, int slot, ItemStack cost) {
         Objects.requireNonNull(cost, "cost");
         if (slot != 0 && slot != 1) throw new UnsupportedNmsCall("MerchantMenu#moveFromInventoryToPaymentSlot", "only the payment slots 0 and 1: " + slot);
-        java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> test = item ->
-                !cost.isEmpty() && ItemStack.isSameItemSameTags(cost, ItemStack.fromFurnace(item, item.amount()));
-        inner(menu, "payment", test, slot);
+        if (!cost.isEmpty()) inner(menu, "payment", cost.furnaceValue(), slot);
     }
 
     /** 배너 무늬는 1.20.1 에서 내장 레지스트리다. 얇은 틀에는 그 필드가 없어 이름으로 읽는다. */

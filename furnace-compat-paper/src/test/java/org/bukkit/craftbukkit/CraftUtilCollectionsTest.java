@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
-import org.bukkit.craftbukkit.util.ApiVersion;
+import org.domi.furnace.compat.paper.ApiVersion;
 import org.bukkit.craftbukkit.util.LazyHashSet;
 import org.bukkit.craftbukkit.util.UnsafeList;
 import org.bukkit.craftbukkit.util.Waitable;

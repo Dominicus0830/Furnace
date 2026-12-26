@@ -637,4 +637,24 @@ class ServerLevel {
         }
         return null;
     }
+
+    /** Paper: 그 자리 둘레의 플레이어 가운데 조건에 맞는 가장 가까운 사람. */
+    public final ServerPlayer getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+                                               double centerX, double centerY, double centerZ) {
+        return org.domi.furnace.compat.nms.NmsNearbyPlayers.nearest(this, net.minecraft.util.Mth.floor(centerX) >> 4, net.minecraft.util.Mth.floor(centerZ) >> 4,
+                centerX, centerY, centerZ, Double.MAX_VALUE, p -> condition.test(source, (ServerPlayer) p));
+    }
+
+    /** Paper: 상자 안에서 조건에 맞는 플레이어들. */
+    public List<net.minecraft.world.entity.player.Player> getNearbyPlayers(net.minecraft.world.entity.ai.targeting.TargetingConditions targetPredicate,
+                                                                           net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.phys.AABB box) {
+        int x = net.minecraft.util.Mth.floor((box.maxX + box.minX) * 0.5) >> 4, z = net.minecraft.util.Mth.floor((box.maxZ + box.minZ) * 0.5) >> 4;
+        List<net.minecraft.world.entity.player.Player> out = new java.util.ArrayList<>();
+        for (ServerPlayer p : org.domi.furnace.compat.nms.NmsNearbyPlayers.around(this, x, z)) {
+            double px = p.getX(), py = p.getY(), pz = p.getZ();
+            boolean inside = px >= box.minX && px < box.maxX && py >= box.minY && py < box.maxY && pz >= box.minZ && pz < box.maxZ;
+            if (inside && targetPredicate.test(entity, p)) out.add(p);
+        }
+        return out;
+    }
 }
