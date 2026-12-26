@@ -555,15 +555,13 @@ public final class NmsReflect {
             throws NoSuchFieldException, IllegalAccessException {
         VarHandle v = l.findVarHandle(c, name, type);
         NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, name, type);
-        if (m != null) throw NmsFieldMirrors.varHandle(m, plugin);
-        return v;
+        return m == null ? v : NmsVarHandles.mirror(m, v, plugin);
     }
 
     public static VarHandle unreflectVarHandle(MethodHandles.Lookup l, Field f, String plugin) throws IllegalAccessException {
         VarHandle v = l.unreflectVarHandle(f);
         NmsFieldMirrors.Mirror m = Modifier.isStatic(f.getModifiers()) ? null : NmsFieldMirrors.of(f);
-        if (m != null) throw NmsFieldMirrors.varHandle(m, plugin);
-        return v;
+        return m == null ? v : NmsVarHandles.mirror(m, v, plugin);
     }
 
     // ------------------------------------------------------------------ version-package=versioned 의 이름 읽기

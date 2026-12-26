@@ -38,6 +38,9 @@ public interface ScoreboardInternals {
     /** 바닐라 {@code ObjectiveCriteria#byName}: 이름 있는 기준 또는 통계 기준({@code 종류:값}, 점 구분). 모르면 null. */
     Criteria criteria(String name);
 
+    /** 서버가 켜질 때부터 있는 기준 전부(바닐라 {@code ObjectiveCriteria.CRITERIA_CACHE} 의 처음 내용): 이름 있는 기준과 {@code minecraft.custom} 통계. */
+    default java.util.List<Criteria> defaultCriteria() { return java.util.List.of(); }
+
     /** 기준 하나(이름은 바닐라 정규 이름). */
     record Criteria(String name, boolean readOnly, String renderType) {}
 
