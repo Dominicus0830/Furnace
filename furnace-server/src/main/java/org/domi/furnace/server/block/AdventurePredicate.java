@@ -1,78 +1,31 @@
-// 바닐라 AdventureModePredicate.test(BlockInWorld): 술어 중 하나라도 맞으면 참. 술어는 BlockPredicate(blocks·state·nbt).
-// 값은 can_place_on/can_break 구성 요소의 정규 값({predicates:[…], show_in_tooltip}).
+// 바닐라 1.20.1 AdventureModeCheck.test: 모험 모드에서 손 아이템의 CanDestroy·CanPlaceOn 목록(블록 술어 글자)이 그 칸에 맞는가.
 package org.domi.furnace.server.block;
 
-import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.item.Val;
+import org.domi.furnace.server.command.arguments.BlockPredicateArgument;
+import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
+import org.domi.furnace.server.command.brigadier.StringReader;
+import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 
-@VanillaPort("net.minecraft.world.item.AdventureModePredicate")
+@VanillaPort("net.minecraft.world.item.AdventureModeCheck")
 public final class AdventurePredicate {
     private AdventurePredicate() {}
 
-    public static boolean test(Object component, BlockLevel level, Pos pos) {
-        Object preds = Val.map(component).get("predicates");
-        if (preds == null) return false;
-        int state = level.getBlockState(pos);
-        for (Object p : Val.list(preds)) if (matches(Val.map(p), state, level, pos)) return true;
-        return false;
-    }
+    public static final String CAN_DESTROY = "CanDestroy", CAN_PLACE_ON = "CanPlaceOn";
 
-    /** BlockPredicate.matches(BlockInWorld). */
-    static boolean matches(Map<String, Object> p, int state, BlockLevel level, Pos pos) {
-        Object blocks = p.get("blocks");
-        if (blocks != null && !inHolderSet(blocks, state)) return false;
-        Object props = p.get("state");
-        if (props != null && !stateMatches(Val.map(props), state)) return false;
-        // nbt: 블록 엔티티가 있어야 맞출 수 있다 — 블록 엔티티 저장 형태가 들어오기 전에는 거짓
-        return p.get("nbt") == null;
-    }
-
-    private static boolean inHolderSet(Object set, int state) {
-        Blocks b = Blocks.get();
-        if (Val.isList(set)) {
-            for (Object o : Val.list(set)) if (b.blockOf(state) == b.block(Val.string(o))) return true;
-            return false;
-        }
-        String s = Val.string(set);
-        if (s.startsWith("#")) return B.isTag(state, s.substring(1));
-        return b.blockOf(state) == b.block(s);
-    }
-
-    /** StatePropertiesPredicate: 각 항목이 그 블록의 속성이고 값이 같거나(문자열) 범위 안이어야(min·max, 문자열 비교는 값 파싱). */
-    static boolean stateMatches(Map<String, Object> props, int state) {
-        Blocks b = Blocks.get();
-        for (var e : props.entrySet()) {
-            Prop prop = b.prop(e.getKey());
-            if (prop == null || !prop.has(state)) return false;
-            String actual = prop.valueName(state);
-            Object want = e.getValue();
-            if (Val.isMap(want)) {
-                Map<String, Object> r = Val.map(want);
-                String[] values = prop.values(state);
-                int idx = indexOf(values, actual);
-                Object min = r.get("min"), max = r.get("max");
-                if (min != null) {
-                    int i = indexOf(values, Val.string(min));
-                    if (i < 0 || idx < i) return false;
-                }
-                if (max != null) {
-                    int i = indexOf(values, Val.string(max));
-                    if (i < 0 || idx > i) return false;
-                }
-            } else if (!actual.equals(Val.string(want))) {
-                return false;
+    /** key 목록의 술어 중 하나라도 맞으면 참. 목록이 없으면 거짓, 읽을 수 없는 술어는 건너뛴다. */
+    public static boolean test(ItemStack stack, String key, BlockLevel level, Pos pos) {
+        if (stack.isEmpty()) return false;
+        NbtList l = stack.tag().getList(key, NbtIo.TAG_STRING);
+        for (int i = 0; i < l.size(); i++) {
+            try {
+                if (BlockPredicateArgument.blockPredicate().parse(new StringReader(l.getString(i))).test(level, pos)) return true;
+            } catch (CommandSyntaxException e) {
+                // 바닐라도 읽을 수 없는 술어는 조용히 넘긴다
             }
         }
-        return true;
-    }
-
-    /** 값의 비교 순위(Comparable 순서): 불리언은 false < true, 정수는 수, 열거는 선언 순서(=값 목록 순서). */
-    private static int indexOf(String[] values, String v) {
-        if (values.length == 2 && (values[0].equals("true") || values[0].equals("false"))) {
-            return v.equals("false") ? 0 : v.equals("true") ? 1 : -1;
-        }
-        for (int i = 0; i < values.length; i++) if (values[i].equals(v)) return i;
-        return -1;
+        return false;
     }
 }

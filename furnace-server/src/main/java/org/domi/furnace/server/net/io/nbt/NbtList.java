@@ -9,7 +9,7 @@ import org.domi.furnace.server.VanillaPort;
 public final class NbtList {
 
     private byte elementType;
-    private final List<Object> items = new ArrayList<>();
+    private List<Object> items = new ArrayList<>();
 
     public NbtList(byte elementType) {
         this.elementType = elementType;
@@ -25,6 +25,7 @@ public final class NbtList {
 
     /** ListTag.updateType: 이 종류의 원소를 받을 수 있는가(빈 리스트면 종류를 정한다). */
     private boolean updateType(byte type) {
+        if (frozen) throw new UnsupportedOperationException("frozen NBT list");
         if (type == NbtIo.TAG_END) return false;
         if (elementType == NbtIo.TAG_END || items.isEmpty()) {
             elementType = type;
@@ -59,6 +60,23 @@ public final class NbtList {
         items.clear();
         elementType = NbtIo.TAG_END;
     }
+
+    static void freezeValue(Object v) {
+        if (v instanceof NbtCompound c) c.freeze();
+        else if (v instanceof NbtList l && !l.frozen) {
+            for (Object o : l.items) freezeValue(o);
+            l.items = java.util.Collections.unmodifiableList(l.items);
+            l.frozen = true;
+        }
+    }
+
+    private boolean frozen;
+
+    /** 바닐라 getCompound(i): 그 자리가 compound 가 아니면 빈 compound. */
+    public NbtCompound getCompound(int i) { return i >= 0 && i < items.size() && items.get(i) instanceof NbtCompound c ? c : new NbtCompound(); }
+
+    /** 바닐라 getString(i): 그 자리가 글자가 아니면 그 값의 글자 꼴 대신 빈 글자(글자 목록에서만 쓴다). */
+    public String getString(int i) { return i >= 0 && i < items.size() && items.get(i) instanceof String s ? s : ""; }
 
     static Object copyValue(Object v) {
         if (v instanceof NbtCompound c) return c.copy();

@@ -19,22 +19,22 @@ public final class ItemContext {
     public static void install(TagRegistries r) {
         regs = r;
         names.clear();
-        maxStackCache = new int[0];
+        props = new ItemProps.Props[0];
     }
 
-    /** 아이템 번호 → 기본 최대 수량 기억(ItemStackCodecs.defaultMaxStackSize). 설치 때 새로 만든다. 0 = 아직 안 구함. */
-    private static volatile int[] maxStackCache = new int[0];
+    /** 아이템 번호 → 종류 값(ItemProps). 설치 때마다 새로 만든다. 칸마다 도는 곳(깔때기·인벤토리·스택 만들기)이 이름을 거치지 않게. */
+    private static volatile ItemProps.Props[] props = new ItemProps.Props[0];
 
-    public static int[] maxStackCache() {
-        int[] c = maxStackCache;
-        if (c.length == 0 && regs != null) {
-            int n = size("minecraft:item");
-            if (n > 0) {
-                c = new int[n];
-                maxStackCache = c;
-            }
+    static ItemProps.Props[] propsTable() {
+        ItemProps.Props[] t = props;
+        TagRegistries r = regs;
+        if (t.length == 0 && r != null) {
+            List<ResourceId> l = r.names("minecraft:item");
+            t = new ItemProps.Props[l.size()];
+            for (int i = 0; i < t.length; i++) t[i] = ItemProps.of(l.get(i).toString());
+            if (r == regs) props = t;   // 그 사이 다시 깔렸으면 다음에 만든다
         }
-        return c;
+        return t;
     }
 
     public static TagRegistries regs() {
