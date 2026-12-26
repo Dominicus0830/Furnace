@@ -6,10 +6,15 @@
 const path = require('path');
 const zlib = require('zlib');
 const readline = require('readline');
-const mc = require(path.join(process.env.BOT_MODULES || path.join(__dirname, '..', 'bot-test', 'node_modules'), 'minecraft-protocol'));
+const MODULES = process.env.BOT_MODULES || path.join(__dirname, '..', 'bot-test', 'node_modules');
+const mc = require(path.join(MODULES, 'minecraft-protocol'));
 
 const cfg = JSON.parse(process.argv[2]);
-const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', joinMs = 100 } = cfg;
+const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', light = false, joinMs = 100, version = '1.21.1' } = cfg;
+// 패킷 번호는 판마다 다르다
+const IDS = Object.fromEntries(Object.entries(require(path.join(MODULES, 'minecraft-data'))(version).protocol.play.toClient.types.packet[1][0].type[1].mappings).map(e => [e[1], Number(e[0])]));
+const MAP_CHUNK = IDS.map_chunk;
+const AIR = { onGround: false, flags: { onGround: false, hasHorizontalCollision: false } };   // 1.21.1 은 onGround, 1.21.3 은 flags 를 읽는다
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Number(process.hrtime.bigint()) / 1e6;
 const HEIGHT = new Map();           // 청크 → MOTION_BLOCKING 높이맵 원본(청크 검증·땅 높이)
@@ -63,33 +68,69 @@ function fill(st) {
 function makeBot(i) {
   const g = offset + i, name = 'b' + g;
   const st = { name, g, have: new Set(), x: null, y: 0, z: null, joinAt: now(), fullAt: null, firstChunkAt: null, chunks: 0, seq: 0, sent: new Map(), acks: [], corr: 0, stall: 0, walk: 0, fillSamples: [], kicked: null };
-  const c = mc.createClient({ host: '127.0.0.1', port, username: name, version: '1.21.1', auth: 'offline' });
+  const c = mc.createClient({ host: '127.0.0.1', port, username: name, version, auth: 'offline' });
   st.c = c;
+  const ack = seq => { const t = now(); for (const [q, at] of st.sent) if (q <= seq) { if (measuring) st.acks.push(t - at); st.sent.delete(q); } };
+  st.lighten = () => lighten(c, ack);
   const patch = () => {      // 청크 본문은 풀지 않는다(봇이 병목이 되지 않게)
     const d = c.deserializer; if (!d || d.__fast) return; d.__fast = true;
     const orig = d.parsePacketBuffer.bind(d);
-    d.parsePacketBuffer = buf => (c.state === 'play' && buf[0] === 0x27)
+    d.parsePacketBuffer = buf => (c.state === 'play' && buf[0] === MAP_CHUNK)
       ? (heightmapOf(buf), { data: { name: 'map_chunk', params: { x: buf.readInt32BE(1), z: buf.readInt32BE(5), size: buf.length } }, metadata: { size: buf.length }, buffer: buf })
       : orig(buf);
   };
   c.on('state', s => { if (s === 'play') setImmediate(patch); });
-  c.on('login', () => { patch(); c.write('settings', { locale: 'en_us', viewDistance, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true }); st.logged = true; });
+  c.on('login', () => { patch(); c.write('settings', { locale: 'en_us', viewDistance, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true, particleStatus: 'all' }); st.logged = true; });
   c.on('position', p => {
-    const f = typeof p.flags === 'number' ? p.flags : 0;
+    const g = p.flags, f = typeof g === 'number' ? g : g ? (g.x ? 1 : 0) | (g.y ? 2 : 0) | (g.z ? 4 : 0) : 0;   // 1.21.3 부터 이름 붙은 깃발
     st.x = (f & 1) ? (st.x || 0) + p.x : p.x; st.y = (f & 2) ? st.y + p.y : p.y; st.z = (f & 4) ? (st.z || 0) + p.z : p.z;
     if (measuring) st.corr++;
-    try { c.write('teleport_confirm', { teleportId: p.teleportId }); c.write('position_look', { x: st.x, y: st.y, z: st.z, yaw: p.yaw, pitch: p.pitch, onGround: false }); } catch (e) { /* 끊긴 봇 */ }
+    try { c.write('teleport_confirm', { teleportId: p.teleportId }); c.write('position_look', { x: st.x, y: st.y, z: st.z, yaw: p.yaw, pitch: p.pitch, ...AIR }); } catch (e) { /* 끊긴 봇 */ }
   });
   c.on('map_chunk', d => { st.have.add(d.x + ',' + d.z); if (!st.firstChunkAt) st.firstChunkAt = now(); if (measuring) { st.chunks++; chunkBytes += d.size || 0; } });
   c.on('unload_chunk', d => st.have.delete(d.chunkX + ',' + d.chunkZ));
   c.on('chunk_batch_finished', () => c.write('chunk_batch_received', { chunksPerTick: 64 }));
-  c.on('acknowledge_player_digging', d => { const t = now(); for (const [seq, at] of st.sent) if (seq <= d.sequenceId) { if (measuring) st.acks.push(t - at); st.sent.delete(seq); } });
+  c.on('acknowledge_player_digging', d => ack(d.sequenceId));
   c.on('block_change', () => { if (measuring) blockUpdates++; });
   c.on('multi_block_change', d => { if (measuring) blockUpdates += (d.records || []).length; });
   c.on('kick_disconnect', r => { st.kicked = JSON.stringify(r).slice(0, 200); });
   c.on('error', e => { st.err = e.message; });
   c.on('end', () => { st.ended = true; });
   return st;
+}
+
+// 가벼운 받기(light): 엔티티 수만 개가 쏟아지는 장면에서는 패킷을 하나하나 푸는 봇이 서버보다 느려 클릭 반응에 봇이 밀린 시간이 섞인다.
+// 잴 때부터 소켓을 직접 읽어 클릭 답·블록 변경만 세고, 접속을 지키는 데 필요한 패킷만 원래 해석기로 넘기고, 나머지는 길이만 보고 버린다.
+const KEEP = new Set(['position', 'keep_alive', 'ping', 'kick_disconnect', 'map_chunk', 'unload_chunk', 'chunk_batch_finished'].map(n => IDS[n]));
+function lighten(c, ack) {
+  let rest = c.splitter.buffer || Buffer.alloc(0), p = 0, buf = rest;
+  const varint = () => { let v = 0, s = 0, b; do { if (p >= buf.length) return -1; b = buf[p++]; v |= (b & 127) << s; s += 7; } while (b & 128); return v; };
+  const frame = (from, end) => {
+    p = from;
+    let whole = buf, plain = c.compressor ? varint() : 0, at = p, to = end;
+    if (plain > 0) { whole = zlib.inflateSync(buf.subarray(p, end), { finishFlush: zlib.constants.Z_SYNC_FLUSH }); at = 0; to = whole.length; }
+    const id = whole[at] < 128 ? whole[at] : (whole[at] & 127) | whole[at + 1] << 7;
+    if (id === IDS.acknowledge_player_digging || id === IDS.multi_block_change) {
+      const saved = buf; buf = whole; p = at + (id < 128 ? 1 : 2) + (id === IDS.multi_block_change ? 8 : 0);
+      const n = varint(); buf = saved;
+      if (id === IDS.acknowledge_player_digging) ack(n); else if (measuring) blockUpdates += n;
+    } else if (id === IDS.block_change) {
+      if (measuring) blockUpdates++;
+    } else if (KEEP.has(id)) c.deserializer.write(Buffer.from(whole.subarray(at, to)));
+  };
+  const read = chunk => {
+    buf = rest.length ? Buffer.concat([rest, chunk]) : chunk; let from = 0;
+    for (;;) {
+      p = from; const len = varint();
+      if (len < 0 || p + len > buf.length) break;
+      const end = p + len; frame(p, end); from = end;
+    }
+    rest = buf.subarray(from);
+  };
+  c.socket.unpipe(c.splitter);
+  read(Buffer.alloc(0));
+  c.socket.on('data', read);
+  c.socket.resume();
 }
 
 const bots = [];
@@ -117,7 +158,7 @@ function step() {
       s.y = Math.abs(target - s.y) > 1.5 ? s.y + Math.sign(target - s.y) * 1.5 : target;
       s.x = nx; s.z = nz;
     } else s.stall += dt;
-    try { s.c.write('position', { x: s.x, y: s.y, z: s.z, onGround: false }); } catch (e) { /* 끊긴 봇 */ }
+    try { s.c.write('position', { x: s.x, y: s.y, z: s.z, ...AIR }); } catch (e) { /* 끊긴 봇 */ }
   }
 }
 
@@ -156,9 +197,12 @@ function report() {
     const cmd = line.trim();
     if (cmd === 'measure') {
       measuring = true; measureAt = now(); lastTick = now(); cpu0 = process.cpuUsage(); blockUpdates = 0; chunkBytes = 0; lag.length = 0;
+      if (light) for (const s of bots) if (s.logged && !s.ended) s.lighten();
       for (const s of bots) { s.acks = []; s.sent.clear(); s.chunks = 0; s.corr = 0; s.x0 = s.x; s.z0 = s.z; s.stall = 0; s.walk = 0; s.fillSamples = []; try { s.c.write('abilities', { flags: 2 }); } catch (e) { /* 끊긴 봇 */ } }
-      let k = 0;          // 봇마다 0.5초에 한 번, 시각을 흩어서(Furnace 의 limits.use-window-ms=300 보다 드물게)
-      setInterval(() => { const n = bots.length; for (let i = k % 10; i < n; i += 10) probe(bots[i]); k++; }, 50);
+      // 봇마다 0.53초에 한 번, 시각을 흩어서(Furnace 의 limits.use-window-ms=300 보다 드물게). 50ms 의 배수로 보내면 클릭이 늘 틱의 같은 때에
+      // 닿아 한가한 장면의 중앙값이 판마다 0~50ms 사이 아무 값이나 된다.
+      let k = 0;
+      setInterval(() => { const n = bots.length; for (let i = k % 10; i < n; i += 10) probe(bots[i]); k++; }, 53);
       console.log('MEASURING');
     } else if (cmd === 'reset') {       // 순간이동 뒤: 시야를 다 받은 때를 다시 잰다
       for (const s of bots) { s.fullAt = null; s.joinAt = now(); }
