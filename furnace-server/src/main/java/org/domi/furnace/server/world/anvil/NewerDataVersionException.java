@@ -1,5 +1,5 @@
-// 이 서버(1.21.1, DataVersion 3955)보다 새 판으로 저장된 데이터를 열지 않는다(A05-03).
-// 바닐라 1.21.1 은 판 계열("main")만 비교해 새 판 월드를 그대로 열고, 모르는 블록을 공기로 읽어 다음 저장에서 지운다.
+// 이 서버(1.20.1, DataVersion 3465)보다 새 판으로 저장된 데이터를 열지 않는다(A05-03).
+// 바닐라는 판 계열("main")만 비교해 새 판 월드를 그대로 열고, 모르는 블록을 공기로 읽어 다음 저장에서 지운다.
 // Paper 는 "Do not let the server load chunks from newer versions" 패치로 그런 청크를 만나면 서버를 멈춘다(-DPaper.ignoreWorldDataVersion=true 로 끈다).
 // Furnace 는 기동 때 level.dat 판을 보고 멈추고(LevelStorage), 청크 하나만 새 판이면 그 청크를 올리지 않는다(새로 생성해 덮지도 않는다).
 package org.domi.furnace.server.world.anvil;
@@ -9,7 +9,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 public final class NewerDataVersionException extends UnsupportedDataVersionException {
 
-    /** 이 서버가 읽고 쓰는 데이터 판(1.21.1). */
+    /** 이 서버가 읽고 쓰는 데이터 판(1.20.1). */
     public static final int CURRENT = AnvilChunkCodec.DATA_VERSION;
 
     /** Paper 와 같은 이름의 탈출구: 켜면 새 판 데이터도 연다(모르는 블록·아이템은 지워진다). */

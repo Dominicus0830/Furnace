@@ -1,15 +1,12 @@
 // 엔티티(구조물 entities[].nbt 와 그 탑승자·스포너 자료) 고침.
 package org.domi.furnace.server.datafix;
 
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
-import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 
 final class EntityFixes {
@@ -159,28 +156,6 @@ final class EntityFixes {
         return e;
     }
 
-    // ---- 3813 BlockPosFormatAndRenamesFix (엔티티 쪽)
-
-    private static final List<String> PATROLLERS = List.of(
-        "minecraft:witch", "minecraft:ravager", "minecraft:pillager", "minecraft:illusioner", "minecraft:evoker", "minecraft:vindicator");
-
-    static NbtCompound blockPosFields(NbtCompound e) {
-        String id = FixUtil.id(e);
-        switch (id) {
-            case "minecraft:bee" -> {
-                BlockEntityFixes.renameAndFixPos(e, "HivePos", "hive_pos");
-                BlockEntityFixes.renameAndFixPos(e, "FlowerPos", "flower_pos");
-            }
-            case "minecraft:end_crystal" -> BlockEntityFixes.renameAndFixPos(e, "BeamTarget", "beam_target");
-            case "minecraft:wandering_trader" -> BlockEntityFixes.renameAndFixPos(e, "WanderTarget", "wander_target");
-            default -> {
-                if (PATROLLERS.contains(id)) BlockEntityFixes.renameAndFixPos(e, "PatrolTarget", "patrol_target");
-            }
-        }
-        BlockEntityFixes.renameAndFixPos(e, "Leash", "leash");
-        return e;
-    }
-
     // ---- 능력치: 2514 수정자 UUID, 2523·3814 이름 바꾸기, 3945 AttributeIdFix
 
     static NbtCompound attributeModifierUuids(NbtCompound e) {
@@ -205,87 +180,4 @@ final class EntityFixes {
         };
     }
 
-    static NbtCompound attributeIds(NbtCompound e) {
-        if (!e.contains("Attributes")) return e;
-        Object v = e.tags().remove("Attributes");
-        if (v instanceof NbtList attrs) {
-            NbtList out = new NbtList(attrs.elementType());
-            for (Object o : attrs.items()) {
-                if (!(o instanceof NbtCompound a)) {
-                    out.add(o);
-                    continue;
-                }
-                FixUtil.rename(a, "Name", "id");
-                FixUtil.rename(a, "Base", "base");
-                if (a.contains("Modifiers")) {
-                    Object mv = a.tags().remove("Modifiers");
-                    if (mv instanceof NbtList mods) {
-                        NbtList renamed = new NbtList(mods.elementType());
-                        for (Object m : mods.items()) {
-                            if (m instanceof NbtCompound mod) {
-                                FixUtil.rename(mod, "UUID", "uuid");
-                                FixUtil.rename(mod, "Name", "name");
-                                FixUtil.rename(mod, "Amount", "amount");
-                                if (mod.contains("Operation")) {
-                                    Object op = mod.tags().remove("Operation");
-                                    mod.putString("operation", switch (op instanceof Number n ? n.intValue() : 0) {
-                                        case 0 -> "add_value";
-                                        case 1 -> "add_multiplied_base";
-                                        case 2 -> "add_multiplied_total";
-                                        default -> "invalid";
-                                    });
-                                }
-                            }
-                            renamed.add(m);
-                        }
-                        mv = fixModifierIds(renamed);
-                    }
-                    a.tags().remove("modifiers");
-                    a.tags().put("modifiers", mv);
-                }
-                out.add(a);
-            }
-            v = out;
-        }
-        e.tags().put("attributes", v);
-        return e;
-    }
-
-    /** AttributeIdFix.fixModifiers: 알려진 UUID·이름은 새 id 로, 같은 이름 보너스는 amount 를 더해 합친다. */
-    static NbtList fixModifierIds(NbtList mods) {
-        Map<String, NbtCompound> byId = new LinkedHashMap<>();
-        for (Object o : mods.items()) {
-            if (!(o instanceof NbtCompound m)) continue;
-            UUID uuid = m.tags().get("uuid") instanceof int[] a && a.length == 4
-                ? new UUID((long) a[0] << 32 | (long) a[1] & 0xFFFFFFFFL, (long) a[2] << 32 | (long) a[3] & 0xFFFFFFFFL) : null;
-            String name = m.tags().get("name") instanceof String s ? s : "";
-            String known = uuid != null ? AttributeIds.BY_UUID.get(uuid) : null;
-            String byName = AttributeIds.BY_NAME.get(name);
-            if (known != null) {
-                m.putString("id", known);
-                m.tags().remove("uuid");
-                m.tags().remove("name");
-                byId.put(known, m);
-            } else if (byName != null) {
-                NbtCompound prev = byId.get(byName);
-                if (prev == null) {
-                    m.putString("id", byName);
-                    m.tags().remove("uuid");
-                    m.tags().remove("name");
-                    byId.put(byName, m);
-                } else {
-                    prev.putDouble("amount", prev.getDouble("amount") + m.getDouble("amount"));
-                }
-            } else {
-                String id = "minecraft:" + (uuid != null ? uuid.toString().toLowerCase(Locale.ROOT) : "unknown");
-                m.putString("id", id);
-                m.tags().remove("uuid");
-                m.tags().remove("name");
-                byId.put(id, m);
-            }
-        }
-        NbtList out = new NbtList(NbtIo.TAG_COMPOUND);
-        for (NbtCompound m : byId.values()) out.add(m);
-        return out;
-    }
 }

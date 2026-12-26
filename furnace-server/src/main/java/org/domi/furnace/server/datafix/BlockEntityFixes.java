@@ -1,8 +1,6 @@
 // 블록 엔티티(구조물 blocks[].nbt) 고침. 각 손잡이는 바닐라 NamedEntityFix 처럼 해당 id 의 블록 엔티티만 고친다.
 package org.domi.furnace.server.datafix;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -163,38 +161,29 @@ final class BlockEntityFixes {
     // ---- 3439 BlockEntitySignDoubleSidedEditableTextFix (sign·hanging_sign)
 
     static NbtCompound signDoubleSided(NbtCompound be) {
-        String empty = FixUtil.plainText("");
         NbtCompound front = new NbtCompound();
-        List<Object> messages = new ArrayList<>(4);
-        NbtList msgs = new NbtList(NbtIo.TAG_STRING);
-        for (int i = 1; i <= 4; i++) {
-            Object t = be.tags().get("Text" + i);
-            Object v = t != null ? t : empty;
-            messages.add(v);
-            msgs.add(v);
-        }
-        front.putList("messages", msgs);
+        front.putList("messages", signLines(be, "Text"));
+        front.putList("filtered_messages", signLines(be, "FilteredText"));
         front.put("color", be.contains("Color") ? be.tags().get("Color") : "black");
         front.put("has_glowing_text", be.contains("GlowingText") ? be.tags().get("GlowingText") : (byte) 0);
-        front.putBoolean("_filtered_correct", true);
-        boolean anyFiltered = false;
-        for (int i = 1; i <= 4; i++) anyFiltered |= be.contains("FilteredText" + i);
-        if (anyFiltered) {
-            NbtList filtered = new NbtList(NbtIo.TAG_STRING);
-            for (int i = 1; i <= 4; i++) {
-                Object f = be.tags().get("FilteredText" + i);
-                filtered.add(f != null ? f : messages.get(i - 1));
-            }
-            front.putList("filtered_messages", filtered);
-        }
-        NbtCompound back = new NbtCompound();
-        back.putList("messages", FixUtil.stringList(empty, empty, empty, empty));
+        NbtCompound back = new NbtCompound(), none = new NbtCompound();
+        back.putList("messages", signLines(none, "Text"));
+        back.putList("filtered_messages", signLines(none, "Text"));
         back.putString("color", "black");
         back.putBoolean("has_glowing_text", false);
         be.putCompound("front_text", front);
         be.putCompound("back_text", back);
-        be.putBoolean("is_waxed", false);
         return be;
+    }
+
+    /** 네 줄(없는 줄은 빈 글). */
+    private static NbtList signLines(NbtCompound be, String prefix) {
+        NbtList out = new NbtList(NbtIo.TAG_STRING);
+        for (int i = 1; i <= 4; i++) {
+            Object line = be.tags().get(prefix + i);
+            out.add(line != null ? line : FixUtil.plainText(""));
+        }
+        return out;
     }
 
     // ---- 3448 DecoratedPotFieldRenameFix (스키마 필드 이름 shards → sherds)
@@ -204,185 +193,4 @@ final class BlockEntityFixes {
         return be;
     }
 
-    // ---- 3564 DropInvalidSignDataFix (sign·hanging_sign)
-
-    private static final String[] OLD_SIGN_KEYS = {
-        "Text1", "Text2", "Text3", "Text4", "FilteredText1", "FilteredText2", "FilteredText3", "FilteredText4", "Color", "GlowingText"};
-
-    static NbtCompound dropInvalidSignData(NbtCompound be) {
-        FixUtil.update(be, "front_text", BlockEntityFixes::fixSignSide);
-        FixUtil.update(be, "back_text", BlockEntityFixes::fixSignSide);
-        for (String k : OLD_SIGN_KEYS) be.tags().remove(k);
-        return be;
-    }
-
-    private static Object fixSignSide(Object v) {
-        if (!(v instanceof NbtCompound side)) return v;
-        if (side.getBoolean("_filtered_correct")) {
-            side.tags().remove("_filtered_correct");
-            return side;
-        }
-        if (!(side.tags().get("filtered_messages") instanceof NbtList filtered)) return side;
-        String empty = FixUtil.plainText("");
-        List<Object> messages = side.tags().get("messages") instanceof NbtList m ? m.items() : List.of();
-        NbtList out = new NbtList(NbtIo.TAG_STRING);
-        boolean allEmpty = true;
-        for (int i = 0; i < filtered.size(); i++) {
-            Object f = filtered.get(i);
-            Object msg = i < messages.size() ? messages.get(i) : empty;
-            Object r = empty.equals(f) ? msg : f;
-            if (!empty.equals(r)) allEmpty = false;
-            out.add(r);
-        }
-        if (allEmpty) side.tags().remove("filtered_messages");
-        else side.putList("filtered_messages", out);
-        return side;
-    }
-
-    // ---- 3813 BlockPosFormatAndRenamesFix (블록 엔티티 쪽)
-
-    static NbtCompound beehivePos(NbtCompound be) {
-        renameAndFixPos(be, "FlowerPos", "flower_pos");
-        return be;
-    }
-
-    static NbtCompound endGatewayPos(NbtCompound be) {
-        renameAndFixPos(be, "ExitPortal", "exit_portal");
-        return be;
-    }
-
-    /** Dynamic.renameAndFixField(k, to, fixBlockPos). */
-    static void renameAndFixPos(NbtCompound c, String from, String to) {
-        if (!c.contains(from)) return;
-        Object v = FixUtil.blockPos(c.tags().remove(from));
-        c.tags().remove(to);
-        c.tags().put(to, v);
-    }
-
-    // ---- 3818 BeehiveFieldRenameFix (minecraft:beehive) — Bees·EntityData 는 스키마 필드 이름이 바뀐다
-
-    static NbtCompound beehiveFields(NbtCompound be) {
-        FixUtil.rename(be, "Bees", "bees");
-        if (be.tags().get("bees") instanceof NbtList bees) {
-            for (Object o : bees.items()) {
-                if (!(o instanceof NbtCompound bee)) continue;
-                FixUtil.rename(bee, "EntityData", "entity_data");
-                FixUtil.rename(bee, "TicksInHive", "ticks_in_hive");
-                FixUtil.rename(bee, "MinOccupationTicks", "min_ticks_in_hive");
-            }
-        }
-        return be;
-    }
-
-    // ---- 3818_1 BannerPatternFormatFix (minecraft:banner)
-
-    private static final Map<String, String> PATTERN_IDS = Map.ofEntries(
-        Map.entry("b", "minecraft:base"), Map.entry("bl", "minecraft:square_bottom_left"), Map.entry("br", "minecraft:square_bottom_right"),
-        Map.entry("tl", "minecraft:square_top_left"), Map.entry("tr", "minecraft:square_top_right"), Map.entry("bs", "minecraft:stripe_bottom"),
-        Map.entry("ts", "minecraft:stripe_top"), Map.entry("ls", "minecraft:stripe_left"), Map.entry("rs", "minecraft:stripe_right"),
-        Map.entry("cs", "minecraft:stripe_center"), Map.entry("ms", "minecraft:stripe_middle"), Map.entry("drs", "minecraft:stripe_downright"),
-        Map.entry("dls", "minecraft:stripe_downleft"), Map.entry("ss", "minecraft:small_stripes"), Map.entry("cr", "minecraft:cross"),
-        Map.entry("sc", "minecraft:straight_cross"), Map.entry("bt", "minecraft:triangle_bottom"), Map.entry("tt", "minecraft:triangle_top"),
-        Map.entry("bts", "minecraft:triangles_bottom"), Map.entry("tts", "minecraft:triangles_top"), Map.entry("ld", "minecraft:diagonal_left"),
-        Map.entry("rd", "minecraft:diagonal_up_right"), Map.entry("lud", "minecraft:diagonal_up_left"), Map.entry("rud", "minecraft:diagonal_right"),
-        Map.entry("mc", "minecraft:circle"), Map.entry("mr", "minecraft:rhombus"), Map.entry("vh", "minecraft:half_vertical"),
-        Map.entry("hh", "minecraft:half_horizontal"), Map.entry("vhr", "minecraft:half_vertical_right"), Map.entry("hhb", "minecraft:half_horizontal_bottom"),
-        Map.entry("bo", "minecraft:border"), Map.entry("cbo", "minecraft:curly_border"), Map.entry("gra", "minecraft:gradient"),
-        Map.entry("gru", "minecraft:gradient_up"), Map.entry("bri", "minecraft:bricks"), Map.entry("glb", "minecraft:globe"),
-        Map.entry("cre", "minecraft:creeper"), Map.entry("sku", "minecraft:skull"), Map.entry("flo", "minecraft:flower"),
-        Map.entry("moj", "minecraft:mojang"), Map.entry("pig", "minecraft:piglin"));
-
-    /** BannerPatternFormatFix.fixColor. */
-    static String dyeColor(int c) {
-        return switch (c) {
-            case 1 -> "orange";
-            case 2 -> "magenta";
-            case 3 -> "light_blue";
-            case 4 -> "yellow";
-            case 5 -> "lime";
-            case 6 -> "pink";
-            case 7 -> "gray";
-            case 8 -> "light_gray";
-            case 9 -> "cyan";
-            case 10 -> "purple";
-            case 11 -> "blue";
-            case 12 -> "brown";
-            case 13 -> "green";
-            case 14 -> "red";
-            case 15 -> "black";
-            default -> "white";
-        };
-    }
-
-    static NbtCompound bannerPatterns(NbtCompound be) {
-        if (!be.contains("Patterns")) return be;
-        Object v = be.tags().remove("Patterns");
-        if (v instanceof NbtList list) {
-            NbtList out = new NbtList(NbtIo.TAG_COMPOUND);
-            for (Object o : list.items()) {
-                if (o instanceof NbtCompound p) {
-                    if (p.contains("Pattern")) {
-                        Object pat = p.tags().remove("Pattern");
-                        p.put("pattern", pat instanceof String s ? PATTERN_IDS.getOrDefault(s, s) : pat);
-                    }
-                    String color = dyeColor(p.getInt("Color"));
-                    p.putString("color", color);
-                    p.tags().remove("Color");
-                    out.add(p);
-                } else {
-                    out.add(o);
-                }
-            }
-            v = out;
-        }
-        be.tags().remove("patterns");
-        be.tags().put("patterns", v);
-        return be;
-    }
-
-    // ---- 3820 PlayerHeadBlockProfileFix (minecraft:skull)
-
-    static NbtCompound skullProfile(NbtCompound be) {
-        Object owner = be.tags().get("SkullOwner");
-        if (owner == null) owner = be.tags().get("ExtraType");
-        if (owner == null) return be;
-        be.tags().remove("SkullOwner");
-        be.tags().remove("ExtraType");
-        be.putCompound("profile", ItemStackFixes.fixProfile(owner));
-        return be;
-    }
-
-    // ---- 3825 BannerEntityCustomNameToOverrideComponentFix (minecraft:banner)
-
-    static NbtCompound bannerOminousName(NbtCompound be) {
-        String name = FixUtil.str(be, "CustomName");
-        if (name == null || !FixUtil.translationKey(name).filter("block.minecraft.ominous_banner"::equals).isPresent()) return be;
-        NbtCompound comps = be.tags().get("components") instanceof NbtCompound c ? c : new NbtCompound();
-        comps.putString("minecraft:item_name", name);
-        comps.putCompound("minecraft:hide_additional_tooltip", new NbtCompound());
-        be.putCompound("components", comps);
-        be.tags().remove("CustomName");
-        return be;
-    }
-
-    // ---- 3833 RemoveEmptyItemInBrushableBlockFix
-
-    static NbtCompound brushableEmptyItem(NbtCompound be) {
-        if (be.tags().get("item") instanceof NbtCompound item) {
-            String id = item.tags().get("id") instanceof String s ? FixUtil.ns(s) : "minecraft:air";
-            if (id.equals("minecraft:air") || item.getInt("count") == 0) be.tags().remove("item");
-        }
-        return be;
-    }
-
-    // ---- 3945 JukeboxTicksSinceSongStartedFix
-
-    static NbtCompound jukeboxTicks(NbtCompound be) {
-        long ticks = be.getLong("TickCount") - be.getLong("RecordStartTick");
-        be.tags().remove("IsPlaying");
-        be.tags().remove("TickCount");
-        be.tags().remove("RecordStartTick");
-        if (ticks > 0L) be.putLong("ticks_since_song_started", ticks);
-        return be;
-    }
 }
