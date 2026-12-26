@@ -12,10 +12,10 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
-import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -126,7 +126,7 @@ public class ExportTables {
             out.print("# 스폰 알 색(바닐라 " + Vanilla.mc() + " Items 의 SpawnEggItem 생성자 인자, Paper 서버 jar 바이트코드에서 추출): 엔티티종류 배경색 점색(0xRRGGBB)\n");
             for (Item item : BuiltInRegistries.ITEM)
                 if (item instanceof SpawnEggItem egg)
-                    out.print(BuiltInRegistries.ENTITY_TYPE.getKey((EntityType<?>) Vanilla.call(egg, "getType", new net.minecraft.world.item.ItemStack(egg))) + " "
+                    out.print(BuiltInRegistries.ENTITY_TYPE.getKey((EntityType<?>) egg.getType(null)) + " "
                             + ((int) Vanilla.call(egg, "getColor", 0) & 0xFFFFFF) + " " + ((int) Vanilla.call(egg, "getColor", 1) & 0xFFFFFF) + "\n");
         }
     }
@@ -146,24 +146,12 @@ public class ExportTables {
 
     static void paintings(HolderLookup.Provider data, String path) throws IOException {
         Map<String, String> rows = new TreeMap<>();
-        var ops = data.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
-        data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h -> {
-            // 제목·작가는 1.21.2 부터 있다. 필드를 바로 부르면 옛 판에서 컴파일되지 않으므로 코덱 출력에서 읽는다
-            var o = net.minecraft.world.entity.decoration.PaintingVariant.DIRECT_CODEC.encodeStart(ops, h.value()).getOrThrow().getAsJsonObject();
-            String text = o.has("title") || o.has("author") ? " " + paintingText(o, "title") + " " + paintingText(o, "author") : "";
-            rows.put(Vanilla.path(h.key()), h.value().width() + " " + h.value().height() + text);
-        });
+        // 내장 레지스트리이고 크기는 픽셀(16 = 한 칸)이다. 번호는 등록 순이지만 표는 이름순으로 쓴다(번호는 builtin 표에 있다)
+        for (var v : BuiltInRegistries.PAINTING_VARIANT)
+            rows.put(BuiltInRegistries.PAINTING_VARIANT.getKey(v).getPath(), v.getWidth() / 16 + " " + v.getHeight() / 16);
         try (PrintStream out = open(path)) {
             rows.forEach((k, v) -> out.print(k + " " + v + "\n"));
         }
-    }
-
-    /** 색 하나 + 번역 키 하나인 글을 "색:키" 로, 없으면 "-". 다른 모양이면 표로 옮길 수 없으므로 멈춘다. */
-    private static String paintingText(com.google.gson.JsonObject o, String key) {
-        if (!o.has(key)) return "-";
-        var t = o.getAsJsonObject(key);
-        if (t.size() != 2 || !t.has("color") || !t.has("translate")) throw new IllegalStateException("painting " + key + " has a new shape: " + t);
-        return t.get("color").getAsString() + ":" + t.get("translate").getAsString();
     }
 
     static void biomes(HolderLookup.Provider data, String overworld, String nether, String temperatures, String spawners) throws IOException {
@@ -245,17 +233,18 @@ public class ExportTables {
         }
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     /** 접속 때 보내는 동기화 레지스트리의 항목, 그리고 클라이언트가 아는 레지스트리 이름 전부. */
     static void registries(HolderLookup.Provider data, String synced, String client) throws IOException {
         TreeSet<String> names = new TreeSet<>();
-        for (var r : BuiltInRegistries.REGISTRY) names.add(Vanilla.location(r.key()).toString());
+        for (Registry<?> r : BuiltInRegistries.REGISTRY) names.add(Vanilla.location(r.key()).toString());
         TreeSet<String> remote = new TreeSet<>();
         try (PrintStream out = open(synced)) {
-            for (var reg : RegistryDataLoader.SYNCHRONIZED_REGISTRIES) {
-                String name = Vanilla.location(reg.key()).toString();
+            for (ResourceKey<? extends Registry<?>> reg : networked()) {
+                String name = Vanilla.location(reg).toString();
                 remote.add(name);
                 TreeSet<String> elements = new TreeSet<>();
-                data.lookupOrThrow(reg.key()).listElementIds().forEach(k -> elements.add(Vanilla.location(k).toString()));
+                ((HolderLookup.RegistryLookup<?>) data.lookupOrThrow((ResourceKey) reg)).listElementIds().forEach(k -> elements.add(Vanilla.location(k).toString()));
                 for (String e : elements) out.print(name + " " + e + "\n");
             }
         }
@@ -264,6 +253,18 @@ public class ExportTables {
             out.print("# 정적 " + names.size() + "개: 바닐라 서버 jar 의 BuiltInRegistries.REGISTRY 를 돌려 뽑음. 동기화 " + remote.size() + "개: RegistrySynchronization.NETWORKABLE_REGISTRIES(= registries/" + Vanilla.mc() + ".txt 의 첫 열).\n");
             for (String n : names) out.print(n + "\n");
             for (String n : remote) out.print(n + "\n");
+        }
+    }
+
+    /** 게임 시작 패킷에 싣는 레지스트리(RegistrySynchronization 의 비공개 지도, 등록 순). */
+    @SuppressWarnings("unchecked")
+    static Iterable<ResourceKey<? extends Registry<?>>> networked() {
+        try {
+            Field f = net.minecraft.core.RegistrySynchronization.class.getDeclaredField("NETWORKABLE_REGISTRIES");
+            f.setAccessible(true);
+            return ((Map<ResourceKey<? extends Registry<?>>, ?>) f.get(null)).keySet();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 

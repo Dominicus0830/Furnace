@@ -11,19 +11,6 @@ I minecraft:cobbled_deepslate block minecraft:cobbled_deepslate
 I minecraft:polished_deepslate block minecraft:polished_deepslate
 I minecraft:calcite block minecraft:calcite
 I minecraft:tuff block minecraft:tuff
-I minecraft:tuff_slab block minecraft:tuff_slab
-I minecraft:tuff_stairs block minecraft:tuff_stairs
-I minecraft:tuff_wall block minecraft:tuff_wall
-I minecraft:chiseled_tuff block minecraft:chiseled_tuff
-I minecraft:polished_tuff block minecraft:polished_tuff
-I minecraft:polished_tuff_slab block minecraft:polished_tuff_slab
-I minecraft:polished_tuff_stairs block minecraft:polished_tuff_stairs
-I minecraft:polished_tuff_wall block minecraft:polished_tuff_wall
-I minecraft:tuff_bricks block minecraft:tuff_bricks
-I minecraft:tuff_brick_slab block minecraft:tuff_brick_slab
-I minecraft:tuff_brick_stairs block minecraft:tuff_brick_stairs
-I minecraft:tuff_brick_wall block minecraft:tuff_brick_wall
-I minecraft:chiseled_tuff_bricks block minecraft:chiseled_tuff_bricks
 I minecraft:dripstone_block block minecraft:dripstone_block
 I minecraft:grass_block block minecraft:grass_block
 I minecraft:dirt block minecraft:dirt
@@ -83,7 +70,6 @@ I minecraft:coal_block block minecraft:coal_block
 I minecraft:raw_iron_block block minecraft:raw_iron_block
 I minecraft:raw_copper_block block minecraft:raw_copper_block
 I minecraft:raw_gold_block block minecraft:raw_gold_block
-I minecraft:heavy_core block minecraft:heavy_core
 I minecraft:amethyst_block block minecraft:amethyst_block
 I minecraft:budding_amethyst block minecraft:budding_amethyst
 I minecraft:iron_block block minecraft:iron_block
@@ -94,10 +80,6 @@ I minecraft:netherite_block block minecraft:netherite_block
 I minecraft:exposed_copper block minecraft:exposed_copper
 I minecraft:weathered_copper block minecraft:weathered_copper
 I minecraft:oxidized_copper block minecraft:oxidized_copper
-I minecraft:chiseled_copper block minecraft:chiseled_copper
-I minecraft:exposed_chiseled_copper block minecraft:exposed_chiseled_copper
-I minecraft:weathered_chiseled_copper block minecraft:weathered_chiseled_copper
-I minecraft:oxidized_chiseled_copper block minecraft:oxidized_chiseled_copper
 I minecraft:cut_copper block minecraft:cut_copper
 I minecraft:exposed_cut_copper block minecraft:exposed_cut_copper
 I minecraft:weathered_cut_copper block minecraft:weathered_cut_copper
@@ -114,10 +96,6 @@ I minecraft:waxed_copper_block block minecraft:waxed_copper_block
 I minecraft:waxed_exposed_copper block minecraft:waxed_exposed_copper
 I minecraft:waxed_weathered_copper block minecraft:waxed_weathered_copper
 I minecraft:waxed_oxidized_copper block minecraft:waxed_oxidized_copper
-I minecraft:waxed_chiseled_copper block minecraft:waxed_chiseled_copper
-I minecraft:waxed_exposed_chiseled_copper block minecraft:waxed_exposed_chiseled_copper
-I minecraft:waxed_weathered_chiseled_copper block minecraft:waxed_weathered_chiseled_copper
-I minecraft:waxed_oxidized_chiseled_copper block minecraft:waxed_oxidized_chiseled_copper
 I minecraft:waxed_cut_copper block minecraft:waxed_cut_copper
 I minecraft:waxed_exposed_cut_copper block minecraft:waxed_exposed_cut_copper
 I minecraft:waxed_weathered_cut_copper block minecraft:waxed_weathered_cut_copper
@@ -193,7 +171,7 @@ I minecraft:sandstone block minecraft:sandstone
 I minecraft:chiseled_sandstone block minecraft:chiseled_sandstone
 I minecraft:cut_sandstone block minecraft:cut_sandstone
 I minecraft:cobweb block minecraft:cobweb
-I minecraft:short_grass block minecraft:short_grass
+I minecraft:grass block minecraft:grass
 I minecraft:fern block minecraft:fern
 I minecraft:azalea block minecraft:azalea
 I minecraft:flowering_azalea block minecraft:flowering_azalea
@@ -720,14 +698,6 @@ I minecraft:mangrove_door double_high minecraft:mangrove_door
 I minecraft:bamboo_door double_high minecraft:bamboo_door
 I minecraft:crimson_door double_high minecraft:crimson_door
 I minecraft:warped_door double_high minecraft:warped_door
-I minecraft:copper_door double_high minecraft:copper_door
-I minecraft:exposed_copper_door double_high minecraft:exposed_copper_door
-I minecraft:weathered_copper_door double_high minecraft:weathered_copper_door
-I minecraft:oxidized_copper_door double_high minecraft:oxidized_copper_door
-I minecraft:waxed_copper_door double_high minecraft:waxed_copper_door
-I minecraft:waxed_exposed_copper_door double_high minecraft:waxed_exposed_copper_door
-I minecraft:waxed_weathered_copper_door double_high minecraft:waxed_weathered_copper_door
-I minecraft:waxed_oxidized_copper_door double_high minecraft:waxed_oxidized_copper_door
 I minecraft:iron_trapdoor block minecraft:iron_trapdoor
 I minecraft:oak_trapdoor block minecraft:oak_trapdoor
 I minecraft:spruce_trapdoor block minecraft:spruce_trapdoor
@@ -740,14 +710,6 @@ I minecraft:mangrove_trapdoor block minecraft:mangrove_trapdoor
 I minecraft:bamboo_trapdoor block minecraft:bamboo_trapdoor
 I minecraft:crimson_trapdoor block minecraft:crimson_trapdoor
 I minecraft:warped_trapdoor block minecraft:warped_trapdoor
-I minecraft:copper_trapdoor block minecraft:copper_trapdoor
-I minecraft:exposed_copper_trapdoor block minecraft:exposed_copper_trapdoor
-I minecraft:weathered_copper_trapdoor block minecraft:weathered_copper_trapdoor
-I minecraft:oxidized_copper_trapdoor block minecraft:oxidized_copper_trapdoor
-I minecraft:waxed_copper_trapdoor block minecraft:waxed_copper_trapdoor
-I minecraft:waxed_exposed_copper_trapdoor block minecraft:waxed_exposed_copper_trapdoor
-I minecraft:waxed_weathered_copper_trapdoor block minecraft:waxed_weathered_copper_trapdoor
-I minecraft:waxed_oxidized_copper_trapdoor block minecraft:waxed_oxidized_copper_trapdoor
 I minecraft:oak_fence_gate block minecraft:oak_fence_gate
 I minecraft:spruce_fence_gate block minecraft:spruce_fence_gate
 I minecraft:birch_fence_gate block minecraft:birch_fence_gate
@@ -809,7 +771,6 @@ I minecraft:brown_bed bed minecraft:brown_bed
 I minecraft:green_bed bed minecraft:green_bed
 I minecraft:red_bed bed minecraft:red_bed
 I minecraft:black_bed bed minecraft:black_bed
-I minecraft:crafter block minecraft:crafter
 I minecraft:pumpkin_seeds item_name minecraft:pumpkin_stem
 I minecraft:melon_seeds item_name minecraft:melon_stem
 I minecraft:nether_wart item_name minecraft:nether_wart
@@ -906,24 +867,6 @@ I minecraft:ochre_froglight block minecraft:ochre_froglight
 I minecraft:verdant_froglight block minecraft:verdant_froglight
 I minecraft:pearlescent_froglight block minecraft:pearlescent_froglight
 I minecraft:frogspawn place_on_water minecraft:frogspawn
-I minecraft:copper_grate block minecraft:copper_grate
-I minecraft:exposed_copper_grate block minecraft:exposed_copper_grate
-I minecraft:weathered_copper_grate block minecraft:weathered_copper_grate
-I minecraft:oxidized_copper_grate block minecraft:oxidized_copper_grate
-I minecraft:waxed_copper_grate block minecraft:waxed_copper_grate
-I minecraft:waxed_exposed_copper_grate block minecraft:waxed_exposed_copper_grate
-I minecraft:waxed_weathered_copper_grate block minecraft:waxed_weathered_copper_grate
-I minecraft:waxed_oxidized_copper_grate block minecraft:waxed_oxidized_copper_grate
-I minecraft:copper_bulb block minecraft:copper_bulb
-I minecraft:exposed_copper_bulb block minecraft:exposed_copper_bulb
-I minecraft:weathered_copper_bulb block minecraft:weathered_copper_bulb
-I minecraft:oxidized_copper_bulb block minecraft:oxidized_copper_bulb
-I minecraft:waxed_copper_bulb block minecraft:waxed_copper_bulb
-I minecraft:waxed_exposed_copper_bulb block minecraft:waxed_exposed_copper_bulb
-I minecraft:waxed_weathered_copper_bulb block minecraft:waxed_weathered_copper_bulb
-I minecraft:waxed_oxidized_copper_bulb block minecraft:waxed_oxidized_copper_bulb
-I minecraft:trial_spawner block minecraft:trial_spawner
-I minecraft:vault block minecraft:vault
 B minecraft:air minecraft:air
 B minecraft:stone minecraft:stone
 B minecraft:granite minecraft:granite
@@ -1047,7 +990,7 @@ B minecraft:powered_rail minecraft:powered_rail
 B minecraft:detector_rail minecraft:detector_rail
 B minecraft:sticky_piston minecraft:sticky_piston
 B minecraft:cobweb minecraft:cobweb
-B minecraft:short_grass minecraft:short_grass
+B minecraft:grass minecraft:grass
 B minecraft:fern minecraft:fern
 B minecraft:dead_bush minecraft:dead_bush
 B minecraft:seagrass minecraft:seagrass
@@ -1179,6 +1122,7 @@ B minecraft:clay minecraft:clay
 B minecraft:sugar_cane minecraft:sugar_cane
 B minecraft:jukebox minecraft:jukebox
 B minecraft:oak_fence minecraft:oak_fence
+B minecraft:pumpkin minecraft:pumpkin
 B minecraft:netherrack minecraft:netherrack
 B minecraft:soul_sand minecraft:soul_sand
 B minecraft:soul_soil minecraft:soul_soil
@@ -1235,7 +1179,6 @@ B minecraft:mushroom_stem minecraft:mushroom_stem
 B minecraft:iron_bars minecraft:iron_bars
 B minecraft:chain minecraft:chain
 B minecraft:glass_pane minecraft:glass_pane
-B minecraft:pumpkin minecraft:pumpkin
 B minecraft:melon minecraft:melon
 B minecraft:attached_pumpkin_stem minecraft:air
 B minecraft:attached_melon_stem minecraft:air
@@ -1834,19 +1777,6 @@ B minecraft:large_amethyst_bud minecraft:large_amethyst_bud
 B minecraft:medium_amethyst_bud minecraft:medium_amethyst_bud
 B minecraft:small_amethyst_bud minecraft:small_amethyst_bud
 B minecraft:tuff minecraft:tuff
-B minecraft:tuff_slab minecraft:tuff_slab
-B minecraft:tuff_stairs minecraft:tuff_stairs
-B minecraft:tuff_wall minecraft:tuff_wall
-B minecraft:polished_tuff minecraft:polished_tuff
-B minecraft:polished_tuff_slab minecraft:polished_tuff_slab
-B minecraft:polished_tuff_stairs minecraft:polished_tuff_stairs
-B minecraft:polished_tuff_wall minecraft:polished_tuff_wall
-B minecraft:chiseled_tuff minecraft:chiseled_tuff
-B minecraft:tuff_bricks minecraft:tuff_bricks
-B minecraft:tuff_brick_slab minecraft:tuff_brick_slab
-B minecraft:tuff_brick_stairs minecraft:tuff_brick_stairs
-B minecraft:tuff_brick_wall minecraft:tuff_brick_wall
-B minecraft:chiseled_tuff_bricks minecraft:chiseled_tuff_bricks
 B minecraft:calcite minecraft:calcite
 B minecraft:tinted_glass minecraft:tinted_glass
 B minecraft:powder_snow minecraft:powder_snow_bucket
@@ -1856,24 +1786,16 @@ B minecraft:sculk minecraft:sculk
 B minecraft:sculk_vein minecraft:sculk_vein
 B minecraft:sculk_catalyst minecraft:sculk_catalyst
 B minecraft:sculk_shrieker minecraft:sculk_shrieker
-B minecraft:copper_block minecraft:copper_block
-B minecraft:exposed_copper minecraft:exposed_copper
-B minecraft:weathered_copper minecraft:weathered_copper
 B minecraft:oxidized_copper minecraft:oxidized_copper
+B minecraft:weathered_copper minecraft:weathered_copper
+B minecraft:exposed_copper minecraft:exposed_copper
+B minecraft:copper_block minecraft:copper_block
 B minecraft:copper_ore minecraft:copper_ore
 B minecraft:deepslate_copper_ore minecraft:deepslate_copper_ore
 B minecraft:oxidized_cut_copper minecraft:oxidized_cut_copper
 B minecraft:weathered_cut_copper minecraft:weathered_cut_copper
 B minecraft:exposed_cut_copper minecraft:exposed_cut_copper
 B minecraft:cut_copper minecraft:cut_copper
-B minecraft:oxidized_chiseled_copper minecraft:oxidized_chiseled_copper
-B minecraft:weathered_chiseled_copper minecraft:weathered_chiseled_copper
-B minecraft:exposed_chiseled_copper minecraft:exposed_chiseled_copper
-B minecraft:chiseled_copper minecraft:chiseled_copper
-B minecraft:waxed_oxidized_chiseled_copper minecraft:waxed_oxidized_chiseled_copper
-B minecraft:waxed_weathered_chiseled_copper minecraft:waxed_weathered_chiseled_copper
-B minecraft:waxed_exposed_chiseled_copper minecraft:waxed_exposed_chiseled_copper
-B minecraft:waxed_chiseled_copper minecraft:waxed_chiseled_copper
 B minecraft:oxidized_cut_copper_stairs minecraft:oxidized_cut_copper_stairs
 B minecraft:weathered_cut_copper_stairs minecraft:weathered_cut_copper_stairs
 B minecraft:exposed_cut_copper_stairs minecraft:exposed_cut_copper_stairs
@@ -1898,38 +1820,6 @@ B minecraft:waxed_oxidized_cut_copper_slab minecraft:waxed_oxidized_cut_copper_s
 B minecraft:waxed_weathered_cut_copper_slab minecraft:waxed_weathered_cut_copper_slab
 B minecraft:waxed_exposed_cut_copper_slab minecraft:waxed_exposed_cut_copper_slab
 B minecraft:waxed_cut_copper_slab minecraft:waxed_cut_copper_slab
-B minecraft:copper_door minecraft:copper_door
-B minecraft:exposed_copper_door minecraft:exposed_copper_door
-B minecraft:oxidized_copper_door minecraft:oxidized_copper_door
-B minecraft:weathered_copper_door minecraft:weathered_copper_door
-B minecraft:waxed_copper_door minecraft:waxed_copper_door
-B minecraft:waxed_exposed_copper_door minecraft:waxed_exposed_copper_door
-B minecraft:waxed_oxidized_copper_door minecraft:waxed_oxidized_copper_door
-B minecraft:waxed_weathered_copper_door minecraft:waxed_weathered_copper_door
-B minecraft:copper_trapdoor minecraft:copper_trapdoor
-B minecraft:exposed_copper_trapdoor minecraft:exposed_copper_trapdoor
-B minecraft:oxidized_copper_trapdoor minecraft:oxidized_copper_trapdoor
-B minecraft:weathered_copper_trapdoor minecraft:weathered_copper_trapdoor
-B minecraft:waxed_copper_trapdoor minecraft:waxed_copper_trapdoor
-B minecraft:waxed_exposed_copper_trapdoor minecraft:waxed_exposed_copper_trapdoor
-B minecraft:waxed_oxidized_copper_trapdoor minecraft:waxed_oxidized_copper_trapdoor
-B minecraft:waxed_weathered_copper_trapdoor minecraft:waxed_weathered_copper_trapdoor
-B minecraft:copper_grate minecraft:copper_grate
-B minecraft:exposed_copper_grate minecraft:exposed_copper_grate
-B minecraft:weathered_copper_grate minecraft:weathered_copper_grate
-B minecraft:oxidized_copper_grate minecraft:oxidized_copper_grate
-B minecraft:waxed_copper_grate minecraft:waxed_copper_grate
-B minecraft:waxed_exposed_copper_grate minecraft:waxed_exposed_copper_grate
-B minecraft:waxed_weathered_copper_grate minecraft:waxed_weathered_copper_grate
-B minecraft:waxed_oxidized_copper_grate minecraft:waxed_oxidized_copper_grate
-B minecraft:copper_bulb minecraft:copper_bulb
-B minecraft:exposed_copper_bulb minecraft:exposed_copper_bulb
-B minecraft:weathered_copper_bulb minecraft:weathered_copper_bulb
-B minecraft:oxidized_copper_bulb minecraft:oxidized_copper_bulb
-B minecraft:waxed_copper_bulb minecraft:waxed_copper_bulb
-B minecraft:waxed_exposed_copper_bulb minecraft:waxed_exposed_copper_bulb
-B minecraft:waxed_weathered_copper_bulb minecraft:waxed_weathered_copper_bulb
-B minecraft:waxed_oxidized_copper_bulb minecraft:waxed_oxidized_copper_bulb
 B minecraft:lightning_rod minecraft:lightning_rod
 B minecraft:pointed_dripstone minecraft:pointed_dripstone
 B minecraft:dripstone_block minecraft:dripstone_block
@@ -1980,7 +1870,3 @@ B minecraft:pearlescent_froglight minecraft:pearlescent_froglight
 B minecraft:frogspawn minecraft:frogspawn
 B minecraft:reinforced_deepslate minecraft:reinforced_deepslate
 B minecraft:decorated_pot minecraft:decorated_pot
-B minecraft:crafter minecraft:crafter
-B minecraft:trial_spawner minecraft:trial_spawner
-B minecraft:vault minecraft:vault
-B minecraft:heavy_core minecraft:heavy_core

@@ -1,4 +1,4 @@
-# 자동 생성: tools/vanilla-data/ExportMapColors.java (바닐라 1.21.1 MapColor). 줄: 번호 RGB
+# 자동 생성: tools/vanilla-data/ExportMapColors.java (바닐라 1.20.1 MapColor). 줄: 번호 RGB
 0 0
 1 8368696
 2 16247203
