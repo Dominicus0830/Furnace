@@ -64,11 +64,7 @@ public final class ItemUse {
     private static final String[] WAXABLE = {"copper_block", "exposed_copper", "weathered_copper", "oxidized_copper",
             "cut_copper", "exposed_cut_copper", "weathered_cut_copper", "oxidized_cut_copper", "cut_copper_slab",
             "exposed_cut_copper_slab", "weathered_cut_copper_slab", "oxidized_cut_copper_slab", "cut_copper_stairs",
-            "exposed_cut_copper_stairs", "weathered_cut_copper_stairs", "oxidized_cut_copper_stairs", "chiseled_copper",
-            "exposed_chiseled_copper", "weathered_chiseled_copper", "oxidized_chiseled_copper", "copper_door", "exposed_copper_door",
-            "weathered_copper_door", "oxidized_copper_door", "copper_trapdoor", "exposed_copper_trapdoor", "weathered_copper_trapdoor",
-            "oxidized_copper_trapdoor", "copper_grate", "exposed_copper_grate", "weathered_copper_grate", "oxidized_copper_grate",
-            "copper_bulb", "exposed_copper_bulb", "weathered_copper_bulb", "oxidized_copper_bulb"};
+            "exposed_cut_copper_stairs", "weathered_cut_copper_stairs", "oxidized_cut_copper_stairs"};
     private static final Map<Integer, Integer> WAX_ON = new java.util.HashMap<>(), WAX_OFF = new java.util.HashMap<>();
 
     static {

@@ -1,5 +1,3 @@
-org.domi.furnace.server.block.ItemEffectsTest#cauldronWashesDyedArmorBannerAndShulkerBox
-org.domi.furnace.server.block.ItemEffectsTest#ominousBottleGivesBadOmenWithAmplifier
 org.domi.furnace.server.entity.MaceEnchantTest#breachAppliesThroughMeleeAgainstArmoredPlayer
 org.domi.furnace.server.entity.MaceEnchantTest#breachReducesArmorEffectiveness
 org.domi.furnace.server.entity.MaceEnchantTest#densityAddsHalfPerBlockPerLevel
