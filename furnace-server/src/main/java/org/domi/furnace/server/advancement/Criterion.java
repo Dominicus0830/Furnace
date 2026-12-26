@@ -175,7 +175,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     public record CuredEvent(LootContext zombie, LootContext villager) {}
 
     static Criterion parse(JsonObject o, LootRegistries regs) {
-        if (!o.has("trigger")) throw new IllegalArgumentException("Missing trigger, expected to find a string");
+        if (!(o.get("trigger") instanceof com.google.gson.JsonPrimitive t && t.isString())) throw new IllegalArgumentException("Missing trigger, expected to find a string");
         String trigger = ResourceId.parse(o.get("trigger").getAsString()).toString();
         if (!trigger.startsWith("minecraft:") || !TRIGGERS.contains(trigger.substring(10))) {
             throw new IllegalArgumentException("Invalid criterion trigger: " + trigger);

@@ -57,4 +57,14 @@ class RecipeParse1201Test {
     void blankPatternIsRejected() {
         rejected("{\"type\":\"crafting_shaped\",\"key\":{},\"pattern\":[\"  \"]," + RESULT + "}");
     }
+
+    // 1.20.1 StackedContents 는 겹치기 한도가 아니라 칸마다 64개까지 센다.
+    @Test
+    void stackedContentsCountsUpToSixtyFour() {
+        StackedContents sc = new StackedContents();
+        int pearl = ctx.itemId(ResourceId.parse("minecraft:ender_pearl"));
+        sc.accountSimpleStack(new org.domi.furnace.server.entity.ItemStack(pearl, 40));
+        sc.accountSimpleStack(new org.domi.furnace.server.entity.ItemStack(pearl, 99));
+        assertEquals(104, sc.contents.get(pearl));
+    }
 }
