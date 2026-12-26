@@ -363,7 +363,7 @@ class PlayerSleepingTest {
         var actor = new PlayerActor(p);
         int foot = level.getBlockState(FOOT);
         // 발 칸을 눌러도 머리 칸으로 잔다
-        assertEquals(InteractionResult.SUCCESS, B.behavior(foot).useWithoutItem(foot, level, FOOT, actor, new Hit(FOOT, Dir.UP, 0.5, -59.5, 0.5, false)));
+        assertEquals(InteractionResult.SUCCESS, B.behavior(foot).use(foot, level, FOOT, actor, 0, new Hit(FOOT, Dir.UP, 0.5, -59.5, 0.5, false)));
         assertTrue(p.isSleeping());
         assertEquals(HEAD, p.sleepingPos());
 
@@ -375,8 +375,7 @@ class PlayerSleepingTest {
         placeBed(nether);
         var q = player(nether, 1.5, -60, 0.5);
         int head = nether.getBlockState(HEAD);
-        assertEquals(InteractionResult.SUCCESS, B.behavior(head).useWithoutItem(head, nether, HEAD, new PlayerActor(q),
-                new Hit(HEAD, Dir.UP, 0.5, -59.5, 1.5, false)));
+        assertEquals(InteractionResult.SUCCESS, B.behavior(head).use(head, nether, HEAD, new PlayerActor(q), 0, new Hit(HEAD, Dir.UP, 0.5, -59.5, 1.5, false)));
         assertFalse(B.isTag(nether.getBlockState(HEAD), "minecraft:beds"), "두 칸 다 지운다");
         assertFalse(B.isTag(nether.getBlockState(FOOT), "minecraft:beds"));
         assertFalse(q.isSleeping());
@@ -405,7 +404,7 @@ class PlayerSleepingTest {
         var actor = new PlayerActor(p);
         var hit = new Hit(HEAD, Dir.UP, 0.5, -59.5, 1.5, false);
 
-        assertEquals(InteractionResult.SUCCESS, B.behavior(head).useWithoutItem(head, level, HEAD, actor, hit));
+        assertEquals(InteractionResult.SUCCESS, B.behavior(head).use(head, level, HEAD, actor, 0, hit));
         assertEquals(1, seenProblem[0], "NOT_POSSIBLE_NOW");
         assertFalse(seenExplode[0], "오버월드에서는 폭발이 기본이 아니다");
         assertTrue(hadMessage[0], "메시지가 실린다");
@@ -413,12 +412,12 @@ class PlayerSleepingTest {
 
         mode[0] = 1;
         seenProblem[0] = -9;
-        B.behavior(head).useWithoutItem(head, level, HEAD, actor, hit);
+        B.behavior(head).use(head, level, HEAD, actor, 0, hit);
         assertEquals(1, seenProblem[0]);
         assertTrue(B.isTag(level.getBlockState(HEAD), "minecraft:beds"), "취소하면 그대로");
 
         mode[0] = 2;
-        B.behavior(head).useWithoutItem(head, level, HEAD, actor, hit);
+        B.behavior(head).use(head, level, HEAD, actor, 0, hit);
         assertFalse(B.isTag(level.getBlockState(HEAD), "minecraft:beds"), "willExplode 면 침대가 터진다");
         assertFalse(B.isTag(level.getBlockState(FOOT), "minecraft:beds"));
     }

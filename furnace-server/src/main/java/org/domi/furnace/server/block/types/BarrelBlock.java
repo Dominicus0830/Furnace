@@ -23,7 +23,7 @@ public class BarrelBlock extends BaseEntityBlock {
     public BarrelBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openContainer(pos);
         player.awardStat("minecraft:open_barrel");
         level.angerNearbyPiglins(player, true);

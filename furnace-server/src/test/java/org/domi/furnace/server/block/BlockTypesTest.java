@@ -93,7 +93,7 @@ class BlockTypesTest {
         int floor = B.prop("face").with(B.defaultState("minecraft:lever"), "floor");
         level.setBlock(p, floor, 3);
         var a = new BlockPlacementTest.Actor();
-        BlockBehaviors.of(floor).useWithoutItem(floor, level, p, a, new Hit(p, Dir.UP, 0.5, -59.9, 0.5, false));
+        BlockBehaviors.of(floor).use(floor, level, p, a, 0, new Hit(p, Dir.UP, 0.5, -59.9, 0.5, false));
         assertTrue(B.prop("powered").is(level.getBlockState(p)));
     }
 

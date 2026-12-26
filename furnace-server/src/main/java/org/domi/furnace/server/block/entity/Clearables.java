@@ -25,15 +25,12 @@ public final class Clearables {
     /**
      * 바닐라 clearContent(종류별):
      * 담는 블록 엔티티·모닥불·조각된 책장은 칸을 모두 비운다(전리품 표는 그대로 — getItems().clear()).
-     * 장식 단지는 removeTheItem → splitTheItem: 전리품을 먼저 풀고 비운다.
      * 주크박스는 removeTheItem → setTheItem(EMPTY): has_record 끄기·재생 멈춤.
      * 독서대는 setBook(EMPTY): 쪽 0·저장 표시(has_book 상태는 그대로).
      * @return 비울 수 있는 종류였는가
      */
     public static boolean tryClear(Object be, BlockLevel level) {
-        if (be instanceof DecoratedPotBlockEntity pot) {
-            pot.setTheItem(ItemStack.EMPTY, level);   // unpackLootTable(null) 뒤 item.split(최대) — 칸이 빈다
-        } else if (be instanceof ChiseledBookShelfBlockEntity c) {
+        if (be instanceof ChiseledBookShelfBlockEntity c) {
             c.clearContent();
         } else if (be instanceof ContainerBlockEntity c) {
             java.util.Arrays.fill(c.items, ItemStack.EMPTY);

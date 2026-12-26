@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -118,27 +117,19 @@ public class LecternBlock extends BaseEntityBlock {
         return HAS_BOOK.is(state) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.LecternBlockEntity be ? be.redstoneSignal() : 0;
     }
 
+    // 책 올리기는 WritableBookItem·WrittenBookItem.useOn(ItemUse → tryPlaceBook).
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (HAS_BOOK.is(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (isLecternBook(stack)) {
-            return tryPlaceBook(player, level, pos, state, hand, stack) ? ItemInteractionResult.CONSUME : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        }
-        return stack.isEmpty() && hand == BlockActor.MAIN_HAND
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    private static boolean isLecternBook(ItemStack s) { return B.holdsTag(s, "minecraft:lectern_books"); }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (HAS_BOOK.is(state)) {
             player.openContainer(pos);
             player.awardStat("minecraft:interact_with_lectern");
-            return InteractionResult.CONSUME;
+            return InteractionResult.sidedSuccess(false);
         }
-        return InteractionResult.CONSUME;
+        ItemStack stack = player.itemInHand(hand);
+        return !stack.isEmpty() && !isLecternBook(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
+
+    private static boolean isLecternBook(ItemStack s) { return B.holdsTag(s, "minecraft:lectern_books"); }
 
     @Override
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) {

@@ -23,7 +23,8 @@ public abstract class OpenersBlockEntity extends BlockEntity {
     /** 열린 창을 가진 플레이어가 있는 동안 5틱마다 다시 센다. */
     private static final int RECHECK_TICK_DELAY = 5;
     /** 플레이어 블록 상호작용 거리(기본 4.5) — 다시 셀 범위의 바탕. */
-    private static final double INTERACTION_RANGE = 4.5;
+    /** ContainerOpenersCounter.getOpenCount: 블록 둘레 5칸 안의 플레이어만 센다. */
+    private static final double OPENER_RANGE = 5.0;
 
     /** 이 종류가 여는 사람 수를 세는가(상자·통). 셜커 상자는 자기 방식으로 센다. */
     protected boolean usesOpenersCounter() { return false; }
@@ -69,7 +70,7 @@ public abstract class OpenersBlockEntity extends BlockEntity {
     public final void recheckOpen(BlockLevel level) {
         if (!usesOpenersCounter() || !rechecksOpeners()) return;
         int state = level.getBlockState(pos);
-        int count = level.countContainerOpeners(pos, INTERACTION_RANGE + 4.0, this) + (apiOpened ? 1 : 0);
+        int count = level.countContainerOpeners(pos, OPENER_RANGE, this) + (apiOpened ? 1 : 0);
         int old = openCount;
         if (old != count) {
             boolean now = count != 0, was = old != 0;
