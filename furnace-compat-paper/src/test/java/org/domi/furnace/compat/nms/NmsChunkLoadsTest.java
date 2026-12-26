@@ -162,7 +162,7 @@ class NmsChunkLoadsTest {
         assertNull(load(cx, cz, true, ChunkStatus.FULL, false), "티켓 없이는 불러오지 않는다");
         assertFalse(level.getChunkSource().hasChunk(cx, cz));
         // 바닐라 getChunkFuture 도 같은 규칙
-        ChunkAccess f = level.getChunkSource().getChunkFuture(cx, cz, ChunkStatus.EMPTY, true).get(60, TimeUnit.SECONDS).orElse(null);
+        ChunkAccess f = level.getChunkSource().getChunkFuture(cx, cz, ChunkStatus.EMPTY, true).get(60, TimeUnit.SECONDS).left().orElse(null);
         assertSame(ChunkStatus.EMPTY, f.getPersistedStatus());
         assertFalse(level.getChunkSource().hasChunk(cx, cz));
     }

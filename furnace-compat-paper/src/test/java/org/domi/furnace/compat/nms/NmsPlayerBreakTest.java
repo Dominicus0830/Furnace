@@ -12,7 +12,6 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -50,10 +49,9 @@ import org.junit.jupiter.api.TestInstance;
 class NmsPlayerBreakTest {
 
     static final GameProfile PROFILE = new GameProfile(UUID.nameUUIDFromBytes("breaker".getBytes()), "[Breaker]");
-    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false);
 
     static final class FakePlayer extends ServerPlayer {
-        FakePlayer(ServerLevel level) { super(level.getServer(), level, PROFILE, INFO); }
+        FakePlayer(ServerLevel level) { super(level.getServer(), level, PROFILE); }
     }
 
     FurnaceTestServer server;

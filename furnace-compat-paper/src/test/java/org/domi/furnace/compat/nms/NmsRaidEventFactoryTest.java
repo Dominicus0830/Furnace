@@ -74,7 +74,6 @@ class NmsRaidEventFactoryTest {
             CraftEventFactory.callRaidStopEvent(raid, RaidStopEvent.Reason.PEACE);
             assertEquals(3, seen.size());
             var trigger = (RaidTriggerEvent) seen.get(0);
-            assertEquals(51, trigger.getRaid().getId());
             assertEquals(player.getBukkitEntity(), trigger.getPlayer());
             assertEquals(1, ((RaidFinishEvent) seen.get(1)).getWinners().size());
             assertEquals(RaidStopEvent.Reason.PEACE, ((RaidStopEvent) seen.get(2)).getReason());

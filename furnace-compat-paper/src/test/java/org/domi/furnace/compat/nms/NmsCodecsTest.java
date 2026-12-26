@@ -50,13 +50,13 @@ class NmsCodecsTest {
     static void stop() { server.close(); }
 
     static String error(DataResult<?> r) {
-        assertTrue(r.isError(), "오류여야 한다");
+        assertTrue(r.error().isPresent(), "오류여야 한다");
         return r.error().get().message();
     }
 
     static Tag encode(Codec<?> codec, Object value) {
         @SuppressWarnings("unchecked") Codec<Object> c = (Codec<Object>) codec;
-        return c.encodeStart(NbtOps.INSTANCE, value).getOrThrow(IllegalStateException::new);
+        return c.encodeStart(NbtOps.INSTANCE, value).getOrThrow(false, msg -> {});
     }
 
     static StringTag s(String v) { return StringTag.valueOf(v); }
@@ -74,7 +74,7 @@ class NmsCodecsTest {
         assertEquals("straight", props.getString("shape"));
         assertEquals("false", props.getString("waterlogged"));
         assertEquals(4, props.size());
-        assertSame(stairs, BlockState.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow(IllegalStateException::new), "같은 상태 객체");
+        assertSame(stairs, BlockState.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow(false, msg -> {}), "같은 상태 객체");
 
         CompoundTag stone = (CompoundTag) encode(BlockState.CODEC, Blocks.STONE.defaultBlockState());
         assertEquals("minecraft:stone", stone.getString("Name"));
@@ -86,11 +86,11 @@ class NmsCodecsTest {
         BlockState def = Blocks.OAK_STAIRS.defaultBlockState();
         CompoundTag noProps = new CompoundTag();
         noProps.putString("Name", "minecraft:oak_stairs");
-        assertSame(def, BlockState.CODEC.parse(NbtOps.INSTANCE, noProps).getOrThrow(IllegalStateException::new));
+        assertSame(def, BlockState.CODEC.parse(NbtOps.INSTANCE, noProps).getOrThrow(false, msg -> {}));
 
         CompoundTag notMap = noProps.copy();
         notMap.putString("Properties", "facing=east");
-        assertSame(def, BlockState.CODEC.parse(NbtOps.INSTANCE, notMap).getOrThrow(IllegalStateException::new), "맵이 아니면 없는 것");
+        assertSame(def, BlockState.CODEC.parse(NbtOps.INSTANCE, notMap).getOrThrow(false, msg -> {}), "맵이 아니면 없는 것");
 
         CompoundTag bad = noProps.copy();
         CompoundTag p = new CompoundTag();
@@ -98,12 +98,12 @@ class NmsCodecsTest {
         p.putString("half", "top");
         bad.put("Properties", p);
         assertSame(def.setValue(BlockStateProperties.HALF, net.minecraft.world.level.block.state.properties.Half.TOP),
-                BlockState.CODEC.parse(NbtOps.INSTANCE, bad).getOrThrow(IllegalStateException::new));
+                BlockState.CODEC.parse(NbtOps.INSTANCE, bad).getOrThrow(false, msg -> {}));
 
         CompoundTag extra = new CompoundTag();
         extra.putString("Name", "minecraft:stone");
         extra.put("Properties", p.copy());
-        assertSame(Blocks.STONE.defaultBlockState(), BlockState.CODEC.parse(NbtOps.INSTANCE, extra).getOrThrow(IllegalStateException::new), "속성 없는 블록은 무시");
+        assertSame(Blocks.STONE.defaultBlockState(), BlockState.CODEC.parse(NbtOps.INSTANCE, extra).getOrThrow(false, msg -> {}), "속성 없는 블록은 무시");
     }
 
     @Test
@@ -123,7 +123,7 @@ class NmsCodecsTest {
                 error(BlockState.CODEC.parse(NbtOps.INSTANCE, invalid)));
 
         assertTrue(error(BlockState.CODEC.parse(NbtOps.INSTANCE, s("minecraft:stone"))).startsWith("Not a map: "));
-        assertFalse(BlockState.CODEC.parse(NbtOps.INSTANCE, unknown).resultOrPartial().isPresent(), "이름 오류는 부분 결과가 없다");
+        assertFalse(BlockState.CODEC.parse(NbtOps.INSTANCE, unknown).resultOrPartial(msg -> {}).isPresent(), "이름 오류는 부분 결과가 없다");
     }
 
     // ------------------------------------------------------------------ PalettedContainer.codecRW
@@ -145,14 +145,14 @@ class NmsCodecsTest {
         // 3 항목 → ceillog2 2 → 배열 팔레트 설정이 4 비트 → 4096 칸 / 16 = 256 long
         assertEquals(256, ((LongArrayTag) tag.get("data")).getAsLongArray().length);
 
-        PalettedContainer<BlockState> back = states().parse(NbtOps.INSTANCE, tag).getOrThrow(IllegalStateException::new);
+        PalettedContainer<BlockState> back = states().parse(NbtOps.INSTANCE, tag).getOrThrow(false, msg -> {});
         for (int i = 0; i < 4096; i++) assertSame(c.get(i), back.get(i), "칸 " + i);
 
         PalettedContainer<BlockState> air = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
         CompoundTag single = (CompoundTag) encode(states(), air);
         assertEquals(1, single.getList("palette", Tag.TAG_COMPOUND).size());
         assertFalse(single.contains("data"), "0 비트는 data 를 쓰지 않는다");
-        assertSame(Blocks.AIR.defaultBlockState(), states().parse(NbtOps.INSTANCE, single).getOrThrow(IllegalStateException::new).get(7, 7, 7));
+        assertSame(Blocks.AIR.defaultBlockState(), states().parse(NbtOps.INSTANCE, single).getOrThrow(false, msg -> {}).get(7, 7, 7));
     }
 
     @Test
@@ -163,7 +163,7 @@ class NmsCodecsTest {
         ((CompoundTag) tag.getList("palette", Tag.TAG_COMPOUND).get(1)).putString("Name", "minecraft:gone");
         var r = states().parse(NbtOps.INSTANCE, tag);
         assertEquals("(Unknown registry key in ResourceKey[minecraft:root / minecraft:block]: minecraft:gone -> using default)", error(r));
-        PalettedContainer<BlockState> partial = r.resultOrPartial().orElseThrow();
+        PalettedContainer<BlockState> partial = r.resultOrPartial(msg -> {}).orElseThrow();
         assertSame(Blocks.DIRT.defaultBlockState(), partial.get(0, 0, 0));
         assertSame(Blocks.AIR.defaultBlockState(), partial.get(1, 0, 0), "못 읽은 항목 자리는 기본값");
     }
@@ -180,12 +180,12 @@ class NmsCodecsTest {
         var r = states().parse(NbtOps.INSTANCE, tag);
         String key = "Unknown registry key in ResourceKey[minecraft:root / minecraft:block]: ";
         assertEquals("(" + key + "minecraft:gone2 -> using default); (" + key + "minecraft:gone -> using default)", error(r));
-        assertSame(Blocks.AIR.defaultBlockState(), r.resultOrPartial().orElseThrow().get(0, 0, 0));
+        assertSame(Blocks.AIR.defaultBlockState(), r.resultOrPartial(msg -> {}).orElseThrow().get(0, 0, 0));
 
         tag.remove("data");   // 뒤 단계(풀기)도 틀리면 그 문구가 끝에 붙고 부분 결과는 없다
         var r2 = states().parse(NbtOps.INSTANCE, tag);
         assertEquals("(" + key + "minecraft:gone2 -> using default); (" + key + "minecraft:gone -> using default); Missing values for non-zero storage", error(r2));
-        assertTrue(r2.resultOrPartial().isEmpty());
+        assertTrue(r2.resultOrPartial(msg -> {}).isEmpty());
     }
 
     @Test
@@ -220,7 +220,7 @@ class NmsCodecsTest {
         CompoundTag tag = (CompoundTag) encode(codec, c);
         assertEquals(List.of("minecraft:desert", "minecraft:plains"), tag.getList("palette", Tag.TAG_STRING).stream().map(Tag::getAsString).toList());
         assertEquals(1, ((LongArrayTag) tag.get("data")).getAsLongArray().length, "64 칸 × 1 비트, 팔레트는 0번 칸부터 처음 나온 순서");
-        PalettedContainerRO<Holder<Biome>> back = codec.parse(NbtOps.INSTANCE, tag).getOrThrow(IllegalStateException::new);
+        PalettedContainerRO<Holder<Biome>> back = codec.parse(NbtOps.INSTANCE, tag).getOrThrow(false, msg -> {});
         assertSame(reg.getHolderOrThrow(Biomes.DESERT), back.get(0, 0, 0));
         assertSame(plains, back.get(3, 3, 3));
 
@@ -229,7 +229,7 @@ class NmsCodecsTest {
         PalettedContainer<Holder<Biome>> g = new PalettedContainer<>(ids, plains, PalettedContainer.Strategy.SECTION_BIOMES);
         for (int i = 0; i < many.size(); i++) g.set(i & 3, i >> 2 & 3, i >> 4, many.get(i));
         CompoundTag gt = (CompoundTag) encode(codec, g);
-        PalettedContainerRO<Holder<Biome>> gb = codec.parse(NbtOps.INSTANCE, gt).getOrThrow(IllegalStateException::new);
+        PalettedContainerRO<Holder<Biome>> gb = codec.parse(NbtOps.INSTANCE, gt).getOrThrow(false, msg -> {});
         for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 4; z++) assertSame(g.get(x, y, z), gb.get(x, y, z));
 
         ListTag broken = tag.getList("palette", Tag.TAG_STRING).copy();
@@ -237,7 +237,7 @@ class NmsCodecsTest {
         tag.put("palette", broken);
         var r = codec.parse(NbtOps.INSTANCE, tag);
         assertEquals("(Unknown registry key in ResourceKey[minecraft:root / minecraft:worldgen/biome]: minecraft:nowhere -> using default)", error(r));
-        assertSame(plains, r.resultOrPartial().orElseThrow().get(0, 0, 0), "못 읽은 바이옴은 기본값(평원)");
+        assertSame(plains, r.resultOrPartial(msg -> {}).orElseThrow().get(0, 0, 0), "못 읽은 바이옴은 기본값(평원)");
     }
 
     @Test
@@ -248,6 +248,6 @@ class NmsCodecsTest {
         assertTrue(m.startsWith("Unregistered holder in ResourceKey[minecraft:root / minecraft:worldgen/biome]: "), m);
         assertNotNull(reg.byNameCodec());
         assertEquals("minecraft:plains", reg.holderByNameCodec().encodeStart(NbtOps.INSTANCE, reg.getHolderOrThrow(Biomes.PLAINS))
-                .getOrThrow(IllegalStateException::new).getAsString());
+                .getOrThrow(false, msg -> {}).getAsString());
     }
 }

@@ -286,9 +286,7 @@ class NmsEntityFieldRedirectTest {
     void fakePlayerHurtFieldsWork() {
         // FAWE·NPC 꼴: 월드·접속자 목록에 없는 ServerPlayer
         var profile = new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("hurty-npc".getBytes()), "HurtyNpc");
-        var info = new net.minecraft.server.level.ClientInformation("en_US", 16, net.minecraft.world.entity.player.ChatVisiblity.FULL, true, 0,
-                net.minecraft.world.entity.HumanoidArm.RIGHT, false, false);
-        var npc = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile, info);
+        var npc = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile);
         assertEquals(0, call("hurtTime", npc));
         call("hurtTime", npc, 7);
         call("hurtDuration", npc, 9);

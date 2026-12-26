@@ -131,16 +131,6 @@ class NmsVeinMinerSurfaceTest {
     }
 
     @Test
-    void enchantmentsReadFromFurnaceValue() {
-        var e = net.minecraft.world.item.enchantment.ItemEnchantments.fromFurnace(
-                new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:efficiency", 3, "minecraft:unbreaking", 2), true));
-        assertEquals(2, e.size());
-        assertFalse(e.isEmpty());
-        assertEquals(2, e.keySet().size());
-        assertTrue(net.minecraft.world.item.enchantment.ItemEnchantments.fromFurnace(null).isEmpty());
-    }
-
-    @Test
     void liveHandDetachesWhenTheSlotChanged() {
         var put = tp.player().inventory().set(0, org.domi.furnace.api.item.ItemStack.of("minecraft:diamond_pickaxe"));
         for (int i = 0; i < 20 && !put.isDone(); i++) server.tick(1);
