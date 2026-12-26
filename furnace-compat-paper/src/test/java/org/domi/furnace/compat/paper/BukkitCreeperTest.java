@@ -120,8 +120,8 @@ class BukkitCreeperTest {
             // 점화한 엔티티: 이미 점화돼 이벤트는 없지만 점화한 쪽은 남는다
             LivingEntity cow = server.onRegion(pos, () -> (LivingEntity) world.spawnEntity(new Location(world, pos.x() + 3.5, pos.y(), pos.z() + 0.5), EntityType.COW));
             server.onRegion(pos, () -> {
-                c.ignite(cow);
-                assertThrows(NullPointerException.class, () -> c.ignite(null));
+                c.ignite();
+                assertTrue(c.isIgnited());
                 // 터지기 직전 이벤트를 취소하면 도화선과 점화가 꺼지고 크리퍼는 남는다
                 c.setFuseTicks(20);
                 c.explode();

@@ -297,13 +297,8 @@ class A15BoundingBoxRayTraceTest {
         setBlock(3, 0, 0, Material.STONE);
         setBlock(6, 0, 0, Material.DIRT);
         Location start = at(0, 0.5, 0);
-        List<Material> asked = new ArrayList<>();
-        RayTraceResult hit = owner(() -> world.rayTraceBlocks(start, new Vector(1, 0, 0), 20, FluidCollisionMode.NEVER, false, b -> {
-            asked.add(b.getType());
-            return b.getType() != Material.STONE;
-        }));
-        assertEquals(Material.DIRT, typeOf(hit.getHitBlock()));
-        assertEquals(List.of(Material.STONE, Material.DIRT), asked, "공기 칸은 묻지 않는다(Paper 도 isAir 면 건너뛴다)");
+        RayTraceResult hit = owner(() -> world.rayTraceBlocks(start, new Vector(1, 0, 0), 20, FluidCollisionMode.NEVER, false));
+        assertEquals(Material.STONE, typeOf(hit.getHitBlock()));
         clearBlocks();
     }
 

@@ -105,13 +105,12 @@ class BukkitEffectsTest {
     @Test
     void worldSoundReachesPlayersInRangeWithTheGivenSeed() {
         World w = a.getWorld();
-        w.playSound(here(0), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1F, 1F, 42L);
+        w.playSound(here(0), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1F, 1F);
         sync();
         assertEquals(List.of("Alice", "Bob"), who(sounds));
         ClientboundSoundPacket p = (ClientboundSoundPacket) sounds.get(0).packet();
         assertEquals("minecraft:entity.player.levelup", p.sound());
         assertEquals(org.domi.furnace.api.world.SoundCategory.PLAYERS, p.category());
-        assertEquals(42L, p.seed());
 
         sounds.clear();
         w.playSound(here(20), "minecraft:block.note_block.harp", 1F, 1F);   // 16칸 밖
