@@ -1,6 +1,6 @@
 // 바닐라 ServerFunctionManager(alg) — 함수 라이브러리 참조, #minecraft:tick 스냅샷, 리로드 뒤 첫 틱의 #minecraft:load.
 // 전역 스레드 전용(ticking·postReload 는 전역 틱이 읽는다). 라이브러리 참조만 volatile — 명령 인자 해석·자동완성이 읽는다.
-// 함수 호출 하나는 CommandQueue 의 별개 최상위 컨텍스트다(바닐라도 함수마다 executeCommandInContext).
+// 함수 호출 하나는 CommandQueue 의 별개 최상위 컨텍스트다(바닐라도 함수마다 새 ServerFunctionManager.ExecutionContext).
 package org.domi.furnace.server.function;
 
 import java.util.Collection;
@@ -12,7 +12,6 @@ import org.domi.furnace.api.event.server.FunctionExecuteEvent.Trigger;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.exec.CallFunction;
-import org.domi.furnace.server.command.exec.ResultCallback;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
@@ -74,33 +73,16 @@ public final class FunctionManager {
         for (CommandFunction f : functions) enqueue(f, source, trigger);
     }
 
-    /** 바닐라 alg.a(ig, et): 함수 하나를 새 최상위 컨텍스트로(콜백 EMPTY). */
+    /** 함수 하나를 새 최상위 컨텍스트로. */
     public void execute(CommandFunction function, CommandSource source) { enqueue(function, source, Trigger.SCHEDULED); }
 
     /** 호출 경로를 지정해 실행(플러그인 FunctionExecuteEvent 의 trigger 로 전해진다). */
     public void execute(CommandFunction function, CommandSource source, Trigger trigger) { enqueue(function, source, trigger); }
 
-    /** 매크로 인자를 주어 실행(플러그인이 인스턴스화 인자를 준 경우 — 바닐라 instantiate(args) 뒤 같은 새 최상위 실행). */
-    public void execute(CommandFunction function, org.domi.furnace.server.net.io.nbt.NbtCompound args, CommandSource source) {
-        enqueue(function, args, source, Trigger.SCHEDULED);
-    }
-
-    private void enqueue(CommandFunction function, CommandSource source, Trigger trigger) { enqueue(function, null, source, trigger); }
-
-    private void enqueue(CommandFunction function, org.domi.furnace.server.net.io.nbt.NbtCompound args, CommandSource source, Trigger trigger) {
+    private void enqueue(CommandFunction function, CommandSource source, Trigger trigger) {
         boolean tick = trigger == Trigger.TICK;
         checkThread();
         ResourceId id = function.id();
-        CommandFunction.PlainTextFunction instantiated;
-        try {
-            // 바닐라 alg.a: 인자 없이 인스턴스화 — 매크로 함수는 missing_arguments 로 조용히 실행만 실패한다(태그는 그대로)
-            instantiated = function.instantiate(args, server.commands().getDispatcher());
-        } catch (FunctionInstantiationException e) {
-            return;
-        } catch (Exception e) {
-            log.warn("Failed to execute function {}", id, e);   // 바닐라 alg.java:59-60
-            return;
-        }
         if (tick) {
             if (waitingTick.contains(id)) {
                 if (warnedSkip.add(id)) log.warn(Lang.t("function.tick-skipped", id));
@@ -110,7 +92,8 @@ public final class FunctionManager {
         }
         server.commands().queue().enqueue(source, "function " + id, ctx -> {
             if (tick) waitingTick.remove(id);
-            CallFunction.queueInitial(ctx, instantiated, source, ResultCallback.EMPTY, trigger);
+            org.domi.furnace.server.command.exec.ExecutionContext.queueInitialAction(ctx,
+                    new CallFunction(function, source, trigger, (context, executed, returned) -> {}));
         });
     }
 

@@ -73,50 +73,35 @@ class ExecuteAsyncStageTest {
     private void inRegion(Runnable task) { inRegion(() -> { task.run(); return null; }); }
 
     /** 한 컨텍스트로 한 줄을 돌려 끝날 때까지 기다린다. */
-    private void runLine(String line, int forkLimit, Duration timeout) {
+    private void runLine(String line, Duration timeout) {
         var g = (GlobalThread) sched.global();
         var src = CommandSource.console(core);
         var d = core.commands().getDispatcher();
         g.submit(() -> {
-            ExecutionContext ctx = new ExecutionContext(1000, forkLimit, g, r -> g.execute(r), timeout);
+            ExecutionContext ctx = new ExecutionContext(() -> 1000, g, r -> g.execute(r), timeout);
             ContextChain<CommandSource> chain = ContextChain.tryFlatten(d.parse(line, src).getContext().build(line)).orElseThrow();
-            ExecutionContext.queueInitialCommandExecution(ctx, line, chain, src, ResultCallback.EMPTY);
+            ExecutionContext.queueInitialCommandExecution(ctx, line, chain, src);
             ctx.run();
             return ctx.onFinished();
         }).thenCompose(f -> f).orTimeout(20, TimeUnit.SECONDS).join();
     }
 
     @Test
-    void forkLimitStopsChainWithMessage() {
-        // 소 둘: 0 + 2 >= 2 → 한도 초과로 체인 중단(실행 없음)
-        runLine("execute as @e[type=cow] run probe", 2, Duration.ofSeconds(10));
-        assertTrue(probed.isEmpty());
-        assertTrue(messages.isEmpty(), "포크 뒤라 한도 오류도 무음(바닐라 handleError(forkedMode)): " + messages);
-        // 비포크에서 한도 1: 0 + 1 >= 1 → 메시지와 함께 중단
-        runLine("execute positioned 1 1 1 run probe", 1, Duration.ofSeconds(10));
-        assertTrue(probed.isEmpty());
-        assertEquals(List.of(Text.translatable("command.forkLimit", 1).getString()), messages);
-        messages.clear();
-        runLine("execute as @e[type=cow] run probe", 3, Duration.ofSeconds(10));
-        assertEquals(2, probed.size(), "한도 3 이면 둘이 들어간다");
-    }
-
-    @Test
     void failuresAreSilentWhenForkedAndMessagedWhenNot() {
         // 비포크: in 이 실패하면 빨간 메시지
-        runLine("execute in minecraft:the_end run probe", 100, Duration.ofSeconds(10));
+        runLine("execute in minecraft:the_end run probe", Duration.ofSeconds(10));
         assertTrue(probed.isEmpty());
         assertEquals(1, messages.size(), messages.toString());
         messages.clear();
         // 포크 뒤(as @e): 소마다 실패해도 메시지는 없다
-        runLine("execute as @e[type=cow] in minecraft:the_end run probe", 100, Duration.ofSeconds(10));
+        runLine("execute as @e[type=cow] in minecraft:the_end run probe", Duration.ofSeconds(10));
         assertTrue(probed.isEmpty());
         assertTrue(messages.isEmpty(), "forked 에서는 실패가 무음: " + messages);
     }
 
     @Test
     void timeoutEndsChainAndLateCompletionIsDiscarded() {
-        runLine("hang probe", 100, Duration.ofMillis(200));
+        runLine("hang probe", Duration.ofMillis(200));
         assertTrue(probed.isEmpty());
         assertTrue(messages.isEmpty(), "hang 은 포크라 타임아웃 메시지가 없다(체인은 끝난다): " + messages);
         // 늦게 끝나도(세대 토큰 폐기) 아무 일도 일어나지 않는다
@@ -131,7 +116,7 @@ class ExecuteAsyncStageTest {
 
     @Test
     void repeatedSuspendResumeKeepsSourceOrder() {
-        runLine("execute as @e[type=cow] run slow probe", 100, Duration.ofSeconds(10));
+        runLine("execute as @e[type=cow] run slow probe", Duration.ofSeconds(10));
         assertEquals(4, probed.size());
         // 소0 의 두 갈래 → 소1 의 두 갈래, 소스 순서 유지
         assertSame(cows[0], probed.get(0).entity());
@@ -151,9 +136,9 @@ class ExecuteAsyncStageTest {
             tnt.addTag("t");
             lvl.addFreshEntity(tnt);
         });
-        runLine("execute as @e[tag=b] on controller run tag @s add ctl", 100, Duration.ofSeconds(10));
+        runLine("execute as @e[tag=b] on controller run tag @s add ctl", Duration.ofSeconds(10));
         assertTrue(inRegion(() -> cows[0].getTags().contains("ctl")), "cow1 을 조종하는 건 위에 탄 cow0");
-        runLine("execute as @e[tag=t] on origin run tag @s add o", 100, Duration.ofSeconds(10));
+        runLine("execute as @e[tag=t] on origin run tag @s add o", Duration.ofSeconds(10));
         assertTrue(inRegion(() -> cows[0].getTags().contains("o")), "TNT 의 점화자");
     }
 }

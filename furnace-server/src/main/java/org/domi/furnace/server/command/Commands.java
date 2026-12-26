@@ -49,7 +49,7 @@ public final class Commands {
         BuiltinCommands.registerAll(dispatcher);
         var global = server.scheduler().global();
         this.queue = new CommandQueue(global, (ThreadOwner) global,
-                () -> server.gameRules().getInt("maxCommandChainLength"), () -> server.gameRules().getInt("maxCommandForkCount"),
+                () -> server.gameRules().getInt("maxCommandChainLength"),
                 CommandQueue.DEFAULT_DEFERRED_TIMEOUT);
         // 종료 순서: 명령 큐를 전역 스레드보다 먼저 닫는다(스케줄러 close 훅은 global.close() 전에 돈다)
         if (server.scheduler() instanceof org.domi.furnace.server.sched.FurnaceSchedulerImpl impl) impl.addCloseHook(queue::close);
@@ -164,7 +164,7 @@ public final class Commands {
 
     private CompletableFuture<Void> enqueue(CommandSource source, String command, ContextChain<CommandSource> chain) {
         return queue.enqueue(source, command,
-                ctx -> ExecutionContext.queueInitialCommandExecution(ctx, command, chain, source, ResultCallback.EMPTY));
+                ctx -> ExecutionContext.queueInitialCommandExecution(ctx, command, chain, source));
     }
 
     public static void validateParseResults(ParseResults<CommandSource> parse) throws CommandSyntaxException {
