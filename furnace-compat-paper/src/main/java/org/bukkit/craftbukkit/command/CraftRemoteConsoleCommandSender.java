@@ -60,6 +60,6 @@ public class CraftRemoteConsoleCommandSender extends ServerCommandSender impleme
     /** RCON 연결의 주소. Furnace 발신자가 주소를 넘기지 않으면 루프백이다. */
     @Override
     public java.net.SocketAddress getAddress() {
-        return listener != null ? listener.rconSocketAddress() : new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0);
+        return listener != null ? listener.socketAddress : new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0);
     }
 }

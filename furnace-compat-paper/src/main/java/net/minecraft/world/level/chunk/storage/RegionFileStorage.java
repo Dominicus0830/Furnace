@@ -49,11 +49,15 @@ public class RegionFileStorage implements AutoCloseable {
         return regionCache.getAndMoveToFirst(ChunkPos.asLong(pos.getRegionX(), pos.getRegionZ()));
     }
 
+    public CompoundTag read(ChunkPos pos) throws IOException { return paperRead(pos); }
+
     @NmsPaperBody("read")
-    public CompoundTag read(ChunkPos pos) throws IOException { throw noBody("read"); }
+    private CompoundTag paperRead(ChunkPos pos) throws IOException { throw noBody("read"); }
+
+    protected void write(ChunkPos pos, CompoundTag tag) throws IOException { paperWrite(pos, tag); }
 
     @NmsPaperBody("write")
-    protected void write(ChunkPos pos, CompoundTag tag) throws IOException { throw noBody("write"); }
+    private void paperWrite(ChunkPos pos, CompoundTag tag) throws IOException { throw noBody("write"); }
 
     /** 호환 모듈 전용: {@link #write}(Paper 에서는 하위 클래스만 부른다). */
     public final void furnaceWrite(ChunkPos pos, CompoundTag tag) throws IOException { write(pos, tag); }

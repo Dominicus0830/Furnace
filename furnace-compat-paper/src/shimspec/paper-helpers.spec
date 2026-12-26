@@ -32,6 +32,7 @@ ref net.minecraft.server.network.TextFilter
 
 # RCON 발신자(CraftRemoteConsoleCommandSender 생성자·getListener 가 받는 형식)
 ref net.minecraft.server.rcon.RconConsoleSource
+  socketAddress
   sendSystemMessage
 
 # CraftRecipe.getCategory 가 이름으로 옮기는 레시피 책 갈래
