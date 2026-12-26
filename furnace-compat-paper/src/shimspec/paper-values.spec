@@ -29,6 +29,7 @@ ref net.minecraft.world.item.crafting.RecipeManager
   removeRecipe
   clearRecipes
   replaceRecipes
+  fromJson(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/Recipe;
 ref net.minecraft.tags.TagNetworkSerialization
 ref net.minecraft.tags.TagNetworkSerialization$NetworkPayload
 # 폭발(2026-12-20 폭발 결과 다리): 손 Level#explode 가 Paper 생성자로 폭발 객체를 만들고 서버 결과(터진 칸·맞은 플레이어·취소)를 채운다
@@ -94,6 +95,18 @@ ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator
 ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator$Output
   accept(Lnet/minecraft/advancements/Advancement;Z)V
 ref net.minecraft.world.level.storage.loot.LootDataManager
+  <init>
+  getElement
+  getKeys
+  lootTableToKey
+ref net.minecraft.world.level.storage.loot.LootDataId
+  type()Lnet/minecraft/world/level/storage/loot/LootDataType;
+  location()Lnet/minecraft/resources/ResourceLocation;
+ref net.minecraft.world.level.storage.loot.LootDataType
+  TABLE
+  PREDICATE
+  MODIFIER
+  deserialize
 ref net.minecraft.server.ServerAdvancementManager
   <init>
   advancements
@@ -104,7 +117,6 @@ ref net.minecraft.advancements.critereon.DeserializationContext
   <init>(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootDataManager;)V
 ref net.minecraft.advancements.TreeNodePosition
   run
-ref net.minecraft.advancements.AdvancementRewards
 ref net.minecraft.advancements.Advancement
   getParent
   getRoot()Lnet/minecraft/advancements/Advancement;

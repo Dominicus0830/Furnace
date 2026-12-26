@@ -215,7 +215,7 @@ public final class NmsGeneratorSwap {
         public void fillFromNoise(GeneratorInternals.StageChunk chunk, Runnable nativeStep) {
             NmsStageChunk c = new NmsStageChunk(world, chunk);
             bound(Stage.NOISE, c, nativeStep,
-                    () -> generator.fillFromNoise(null, level.getChunkSource().randomState(), level.structureManager(), c).join());
+                    () -> generator.fillFromNoise(Runnable::run, null, level.getChunkSource().randomState(), level.structureManager(), c).join());
         }
 
         @Override

@@ -23,8 +23,6 @@ ref net.minecraft.server.packs.resources.Resource
   sourcePackId
 ref net.minecraft.server.packs.resources.IoSupplier
   get
-ref net.minecraft.advancements.TreeNodePosition
-  run
 # 플러그인이 API 로 더한 레시피(원문 JSON 없음)를 Paper Craft*Recipe.addToCraftingManager 와 같은 생성자로 만든다
 ref io.papermc.paper.inventory.recipe.RecipeBookExactChoiceRecipe
 ref net.minecraft.world.item.crafting.ShapedRecipe

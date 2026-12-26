@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.entity.ConduitBlockEntity;
-import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
@@ -47,8 +46,6 @@ import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity;
 import net.minecraft.world.level.block.entity.TheEndPortalBlockEntity;
 import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
-import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
-import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 
 /**
  * 블록 엔티티 종류 id → 바닐라 1.21.1 클래스 표(N2b-6). {@code EntityBlock.newBlockEntity} 가 종류에 맞는 클래스를 만들어 주어,
@@ -91,7 +88,6 @@ public final class NmsBlockEntityClasses {
             case "minecraft:command_block" -> new CommandBlockEntity(pos, state);
             case "minecraft:comparator" -> new ComparatorBlockEntity(pos, state);
             case "minecraft:conduit" -> new ConduitBlockEntity(pos, state);
-            case "minecraft:crafter" -> new CrafterBlockEntity(pos, state);
             case "minecraft:daylight_detector" -> new DaylightDetectorBlockEntity(pos, state);
             case "minecraft:decorated_pot" -> new DecoratedPotBlockEntity(pos, state);
             case "minecraft:dispenser" -> new DispenserBlockEntity(pos, state);
@@ -115,8 +111,6 @@ public final class NmsBlockEntityClasses {
             case "minecraft:skull" -> new SkullBlockEntity(pos, state);
             case "minecraft:mob_spawner" -> new SpawnerBlockEntity(pos, state);
             case "minecraft:structure_block" -> new StructureBlockEntity(pos, state);
-            case "minecraft:trial_spawner" -> new TrialSpawnerBlockEntity(pos, state);
-            case "minecraft:vault" -> new VaultBlockEntity(pos, state);
             default -> new BlockEntity(BlockEntityType.furnaceOf(typeId), pos, state) {};
         };
     }

@@ -1,133 +1,80 @@
 package com.mojang.serialization;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * DataFixerUpper 8.0.16 대역(컴파일·시험 전용). 진짜처럼 인터페이스이고 {@code Error} 는 최종 클래스(진짜는 record)라 같은 바이트코드로 링크된다.
+ * DataFixerUpper 6.0.8 대역(컴파일·시험 전용). 진짜처럼 클래스이고 오류 쪽은 {@link PartialResult} 라 같은 바이트코드로 링크된다.
  * 호환 계층이 쓰는 멤버만, 오류 결과는 문구와 (있으면) 일부 값을 쥔다.
  */
-public interface DataResult<R> {
+public class DataResult<R> {
 
-    static <R> DataResult<R> success(R result) { return new Success<>(result); }
+    private final R value;
+    private final PartialResult<R> error;
 
-    static <R> DataResult<R> error(Supplier<String> message) { return new Error<>(message, Optional.empty()); }
+    private DataResult(R value, PartialResult<R> error) {
+        this.value = value;
+        this.error = error;
+    }
 
-    static <R> DataResult<R> error(Supplier<String> message, R partial) { return new Error<>(message, Optional.of(partial)); }
+    public static <R> DataResult<R> success(R result) { return new DataResult<>(result, null); }
+
+    public static <R> DataResult<R> error(Supplier<String> message) { return new DataResult<>(null, new PartialResult<>(message, Optional.empty())); }
+
+    public static <R> DataResult<R> error(Supplier<String> message, R partial) { return new DataResult<>(null, new PartialResult<>(message, Optional.of(partial))); }
 
     /** 성공했을 때의 값(오류 결과는 빈 값 — 일부 값이 있어도 비어 있다). */
-    Optional<R> result();
+    public Optional<R> result() { return error == null ? Optional.of(value) : Optional.empty(); }
 
     /** 오류 결과(성공이면 빈 값). */
-    Optional<Error<R>> error();
-
-    boolean isSuccess();
-
-    default boolean isError() { return !isSuccess(); }
-
-    /** 성공이거나 일부 값이 있는 오류일 때의 값. */
-    Optional<R> resultOrPartial();
+    public Optional<PartialResult<R>> error() { return Optional.ofNullable(error); }
 
     /** 오류면 문구를 넘기고 일부 값을 준다. */
-    default Optional<R> resultOrPartial(java.util.function.Consumer<String> onError) {
-        error().ifPresent(e -> onError.accept(e.message()));
-        return resultOrPartial();
+    public Optional<R> resultOrPartial(Consumer<String> onError) {
+        if (error == null) return Optional.of(value);
+        onError.accept(error.message());
+        return error.partial;
     }
 
-    default DataResult<R> ifSuccess(java.util.function.Consumer<? super R> ifSuccess) {
-        result().ifPresent(ifSuccess);
-        return this;
+    /** 오류면 문구를 넘기고, 일부 값을 받아 주면(allowPartial) 그것을, 아니면 던진다. */
+    public R getOrThrow(boolean allowPartial, Consumer<String> onError) {
+        if (error == null) return value;
+        onError.accept(error.message());
+        if (allowPartial && error.partial.isPresent()) return error.partial.get();
+        throw new RuntimeException(error.message());
     }
 
-    default DataResult<R> ifError(java.util.function.Consumer<? super Error<R>> ifError) {
-        error().ifPresent(ifError);
-        return this;
+    public <T> DataResult<T> map(Function<? super R, ? extends T> function) {
+        return error == null ? success(function.apply(value)) : new DataResult<>(null, new PartialResult<>(error.message, error.partial.map(function)));
     }
 
-    <E extends Throwable> R getOrThrow(Function<String, E> onError) throws E;
-
-    default R getOrThrow() { return getOrThrow(IllegalStateException::new); }
-
-    <T> DataResult<T> map(Function<? super R, ? extends T> function);
-
-    <R2> DataResult<R2> flatMap(Function<? super R, ? extends DataResult<R2>> function);
-
-    DataResult<R> mapError(UnaryOperator<String> function);
-
-    record Success<R>(R value) implements DataResult<R> {
-        @Override
-        public Optional<R> result() { return Optional.of(value); }
-
-        @Override
-        public Optional<Error<R>> error() { return Optional.empty(); }
-
-        @Override
-        public boolean isSuccess() { return true; }
-
-        @Override
-        public Optional<R> resultOrPartial() { return Optional.of(value); }
-
-        @Override
-        public <E extends Throwable> R getOrThrow(Function<String, E> onError) { return value; }
-
-        @Override
-        public <T> DataResult<T> map(Function<? super R, ? extends T> function) { return new Success<>(function.apply(value)); }
-
-        @Override
-        public <R2> DataResult<R2> flatMap(Function<? super R, ? extends DataResult<R2>> function) { return function.apply(value); }
-
-        @Override
-        public DataResult<R> mapError(UnaryOperator<String> function) { return this; }
-
-        @Override
-        public String toString() { return "DataResult.Success['" + value + "']"; }
+    public <R2> DataResult<R2> flatMap(Function<? super R, ? extends DataResult<R2>> function) {
+        return error == null ? function.apply(value) : error(error.message);
     }
 
-    final class Error<R> implements DataResult<R> {
+    public DataResult<R> mapError(UnaryOperator<String> function) {
+        return error == null ? this : new DataResult<>(null, new PartialResult<>(() -> function.apply(error.message()), error.partial));
+    }
+
+    @Override
+    public String toString() { return "DataResult[" + (error == null ? value : error) + "]"; }
+
+    /** 오류 문구와 일부 값. */
+    public static class PartialResult<R> {
         private final Supplier<String> message;
         private final Optional<R> partial;
 
-        Error(Supplier<String> message, Optional<R> partial) {
+        public PartialResult(Supplier<String> message, Optional<R> partial) {
             this.message = message;
             this.partial = partial;
         }
 
-        /** 진짜 record 의 message() 와 같다. */
         public String message() { return message.get(); }
 
-        public Optional<R> partialValue() { return partial; }
-
         @Override
-        public Optional<R> result() { return Optional.empty(); }
-
-        @Override
-        public Optional<Error<R>> error() { return Optional.of(this); }
-
-        @Override
-        public boolean isSuccess() { return false; }
-
-        @Override
-        public Optional<R> resultOrPartial() { return partial; }
-
-        @Override
-        public <E extends Throwable> R getOrThrow(Function<String, E> onError) throws E { throw onError.apply(message()); }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public <T> DataResult<T> map(Function<? super R, ? extends T> function) {
-            return new Error<>(message, partial.map(v -> (T) function.apply(v)));
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public <R2> DataResult<R2> flatMap(Function<? super R, ? extends DataResult<R2>> function) { return new Error<>(message, Optional.empty()); }
-
-        @Override
-        public DataResult<R> mapError(UnaryOperator<String> function) { return new Error<>(() -> function.apply(message.get()), partial); }
-
-        @Override
-        public String toString() { return "DataResult.Error['" + message() + "']"; }
+        public String toString() { return "DynamicException[" + message() + " " + partial + "]"; }
     }
 }

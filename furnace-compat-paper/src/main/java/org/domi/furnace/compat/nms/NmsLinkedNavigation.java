@@ -122,7 +122,7 @@ public final class NmsLinkedNavigation {
                 WALKED = lookup.findVarHandle(Node.class, "walkedDistance", float.class);
                 MALUS = lookup.findVarHandle(Node.class, "costMalus", float.class);
                 CLOSED = lookup.findVarHandle(Node.class, "closed", boolean.class);
-                Class<?> type = Class.forName("net.minecraft.world.level.pathfinder.PathType", true, Node.class.getClassLoader());
+                Class<?> type = Class.forName("net.minecraft.world.level.pathfinder.BlockPathTypes", true, Node.class.getClassLoader());
                 TYPE = lookup.findVarHandle(Node.class, "type", type);
                 G = lookup.findVarHandle(Node.class, "g", float.class);
                 H = lookup.findVarHandle(Node.class, "h", float.class);

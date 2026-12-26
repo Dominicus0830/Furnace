@@ -132,10 +132,9 @@ ref net.minecraft.commands.arguments.item.ItemInput
   serialize
 ref net.minecraft.commands.arguments.item.ItemParser
   parseForItem
-  serialize
 ref net.minecraft.commands.arguments.item.ItemParser$ItemResult
-  item
-  nbt
+  item()Lnet/minecraft/core/Holder;
+  nbt()Lnet/minecraft/nbt/CompoundTag;
 ref net.minecraft.world.level.gameevent.BlockPositionSource
   <init>
 ref net.minecraft.world.level.chunk.ChunkStatus$ChunkType
