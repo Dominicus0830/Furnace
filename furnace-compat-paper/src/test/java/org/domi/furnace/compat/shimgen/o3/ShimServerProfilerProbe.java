@@ -106,14 +106,6 @@ public final class ShimServerProfilerProbe {
         int before = NmsServerFields.ticksUntilAutosave(mc);
         server.tick(5);
         check(out, "counts down", before - 5, NmsServerFields.ticksUntilAutosave(mc));
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "tick rate 1");
-        waitFor(server, () -> mc.tickRateManager().tickrate() == 1F);
-        mc.onTickRateChanged();
-        check(out, "shortened", 300, NmsServerFields.ticksUntilAutosave(mc));
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "tick rate 20");
-        waitFor(server, () -> mc.tickRateManager().tickrate() == 20F);
-        mc.onTickRateChanged();
-        check(out, "never lengthened", true, NmsServerFields.ticksUntilAutosave(mc) <= 300);
     }
 
     static void lists(List<String> out, MinecraftServer mc) throws Exception {

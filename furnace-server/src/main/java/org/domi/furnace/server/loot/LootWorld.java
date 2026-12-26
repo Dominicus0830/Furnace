@@ -29,7 +29,7 @@ public interface LootWorld {
     /** exploration_map — 가까운 구조물 블록 좌표 {x, z}(없으면 null). */
     default int[] findNearestMapStructure(String structureTag, double[] origin, int radius, boolean skipExisting) { return null; }
 
-    /** exploration_map — 새 지도 id 를 받고 그 지도의 컴포넌트(map_id·map_decorations 등)를 스택에 쓴다. */
+    /** exploration_map — 새 지도 id 를 받고 그 지도의 태그(map·Decorations 등)를 스택에 쓴다. */
     default LootStack createExplorationMap(int x, int z, int zoom, String decoration) { return null; }
 
     /** location_check 등 — 그 자리의 블록 상태(모르면 null). */

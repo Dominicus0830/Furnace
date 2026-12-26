@@ -25,8 +25,6 @@ class CraftDataPackApiTest {
         assertEquals("제목", p.getTitle());
         assertEquals("설명", p.getDescription());
         assertEquals(48, p.getPackFormat());
-        assertEquals(41, p.getMinSupportedPackFormat());
-        assertEquals(48, p.getMaxSupportedPackFormat());
         assertEquals(DataPack.Compatibility.OLD, p.getCompatibility());
         assertEquals(DataPack.Source.DEFAULT, p.getSource(), "Paper: 플러그인 같은 모르는 출처는 DEFAULT");
         assertEquals(new NamespacedKey("minecraft", "file/x.zip"), p.getKey());

@@ -11,6 +11,7 @@ G=(./gradlew -q)
 # T-263: 연결 추론·몸통 복사가 바닐라와 Paper 몸통을 견주도록 캐시에 한 벌(커밋·배포 안 함). 표도 이 한 벌로 만든다
 PS="${FURNACE_VANILLA_CACHE:-$HOME/.cache/furnace-vanilla-extract}/$MC/work/paper-server-mojmap.jar"
 if tools/cloud/paper-server-jar.sh "$MC" "$PS"; then
+  "${G[@]}" -PskipOracle=true :vanilla-extract:run -Pmc="$MC" -Pmode=plain-craft -PsigJar="$PS"   # 1.20.4 까지의 v1_20_R1 폴더를 접미사 없는 이름으로(prepare-shim-env.sh 와 같은 표가 되게)
   "${G[@]}" -PskipOracle=true :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigJar="$PS" -PsigName=paper-server -PsigPrefix=net/minecraft/,com/mojang/,org/bukkit/,io/papermc/,com/destroystokyo/,ca/spottedleaf/,alternate/current/
   # T-262: Paper 서버 jar 의 채움 표 — 껍데기는 바닐라·Paper 두 표에서 줄이 같은 것만 채운다(Paper 가 바꾼 클래스를 바닐라 값으로 채우지 않게)
   "${G[@]}" -PskipOracle=true :vanilla-extract:run -Pmc="$MC" -Pmode=fill-table -PsigJar="$PS" -PsigName=paper -PsigPrefix=net/minecraft/,com/mojang/

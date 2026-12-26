@@ -1,20 +1,9 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
-import org.bukkit.World;
-import org.bukkit.block.Beehive;
-import org.bukkit.craftbukkit.CraftServer;
-import org.bukkit.craftbukkit.CraftWorld;
-import org.domi.furnace.compat.CompatTestPlugin;
-import org.domi.furnace.test.FurnaceTestServer;
 
-/** 블록 엔티티 components(2026-12-22) — 전체 껍데기 쪽. {@link BlockComponentsShellTest} 가 전체 껍데기 로더에 올려 부른다. */
+/** 전체 껍데기 탐침들이 함께 쓰는 도우미(비교·이름으로 부르기). */
 public final class ShimBlockComponentsProbe {
     private ShimBlockComponentsProbe() {}
 
@@ -46,62 +35,5 @@ public final class ShimBlockComponentsProbe {
             if (args[i] == null ? types[i].isPrimitive() : !t.isInstance(args[i])) return false;
         }
         return true;
-    }
-
-    public static List<String> run() throws Exception {
-        FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
-        List<String> out = new ArrayList<>();
-        try {
-            Bukkit.setServer(CraftServer.INSTANCE);
-            World w = Bukkit.getWorlds().get(0);
-            server.loadChunk(0, 0);
-            server.onRegion(new org.domi.furnace.api.world.BlockPos(3, 120, 3), () -> {
-                try {
-                    inRegion(out, w);
-                } catch (Exception e) {
-                    out.add("threw " + e);
-                }
-                return null;
-            });
-            server.tick(1);
-        } finally {
-            server.close();
-        }
-        return out;
-    }
-
-    static void inRegion(List<String> out, World w) throws Exception {
-        w.getBlockAt(3, 120, 3).setType(Material.CHEST);
-        ServerLevel level = ((CraftWorld) w).getHandle();
-        Object be = level.getBlockEntity(new BlockPos(3, 120, 3));
-        Object before = call(be, "components");
-        check(out, "empty at first", true, ((net.minecraft.core.component.DataComponentMap) before).keySet().isEmpty());
-
-        // 받아 둔 컴포넌트 하나 — 서버 블록 엔티티가 가진다
-        var damage = net.minecraft.core.component.DataComponents.DAMAGE;
-        var map = new net.minecraft.core.component.DataComponentMap() {
-            @Override @SuppressWarnings("unchecked")
-            public <T> T get(net.minecraft.core.component.DataComponentType<? extends T> t) { return t == damage ? (T) Integer.valueOf(5) : null; }
-            @Override public java.util.Set<net.minecraft.core.component.DataComponentType<?>> keySet() { return java.util.Set.of(damage); }
-        };
-        var none = new net.minecraft.core.component.DataComponentMap() {
-            @Override public <T> T get(net.minecraft.core.component.DataComponentType<? extends T> t) { return null; }
-            @Override public java.util.Set<net.minecraft.core.component.DataComponentType<?>> keySet() { return java.util.Set.of(); }
-        };
-        call(be, "setComponents", map);
-        var now = (net.minecraft.core.component.DataComponentMap) call(be, "components");
-        check(out, "value follows", 5, now.get(damage));
-        check(out, "only the stored kind", 1, now.keySet().size());
-        check(out, "server has it", true, org.domi.furnace.compat.nms.NmsChunks.bridge().blockEntityComponentsNow(
-                ((net.minecraft.world.level.block.entity.BlockEntity) be).furnaceHandle()).containsKey("minecraft:damage"));
-
-        call(be, "setComponents", none);
-        check(out, "cleared", true, ((net.minecraft.core.component.DataComponentMap) call(be, "components")).keySet().isEmpty());
-
-        // 떨어진 블록 엔티티도 받아 둔다
-        Object loose = new net.minecraft.world.level.block.entity.ChestBlockEntity(new BlockPos(0, 0, 0), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
-        call(loose, "setComponents", map);
-        check(out, "loose value", 5,
-                ((net.minecraft.core.component.DataComponentMap) call(loose, "components")).get(damage));
     }
 }

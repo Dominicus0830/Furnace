@@ -22,7 +22,7 @@ class NmsInboundTest {
 
     @Test
     void handlerMethodReachesServer() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("in.jar"), "name: In\nversion: '1'\nmain: in.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("in.jar"), "name: In\nversion: '1'\nmain: in.P\napi-version: '1.20'\n",
                 Map.of("in.P", "package in; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         try (var server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             TestPlayer tp = server.join("Inbound");

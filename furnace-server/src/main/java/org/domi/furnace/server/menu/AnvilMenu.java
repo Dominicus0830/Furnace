@@ -63,7 +63,7 @@ public class AnvilMenu extends ItemCombinerMenu {
     }
 
     /** AnvilMenu.calculateIncreasedRepairCost. */
-    public static int calculateIncreasedRepairCost(int c) { return (int) Math.min(c * 2L + 1L, Integer.MAX_VALUE); }
+    public static int calculateIncreasedRepairCost(int c) { return c * 2 + 1; }
 
     /** 결과를 가져올 수 있는 비용의 위쪽 한계(Paper AnvilMenu.maximumRepairCost, 기본 40). 이 값 이상이면 생존 모드에서 "너무 비쌈". 창마다 따로다. */
     private int maximumRepairCost = 40;
@@ -93,7 +93,7 @@ public class AnvilMenu extends ItemCombinerMenu {
         ItemStack input = inputSlots.get(0);
         cost.set(1);
         int levelCost = 0;
-        long baseCost = 0L;
+        int baseCost = 0;
         int renameCost = 0;
         if (input.isEmpty()) { empty(); return; }
         ItemStack result = input;
@@ -168,8 +168,7 @@ public class AnvilMenu extends ItemCombinerMenu {
             levelCost += 1;
             result = ItemTools.withCustomName(result, null);
         }
-        int total = (int) Math.max(0L, Math.min(baseCost + levelCost, Integer.MAX_VALUE));
-        cost.set(total);
+        cost.set(baseCost + levelCost);
         if (levelCost <= 0) result = ItemStack.EMPTY;
         if (renameCost == levelCost && renameCost > 0 && cost.get() >= maximumRepairCost) cost.set(maximumRepairCost - 1);
         if (cost.get() >= maximumRepairCost && !player.isCreative()) result = ItemStack.EMPTY;

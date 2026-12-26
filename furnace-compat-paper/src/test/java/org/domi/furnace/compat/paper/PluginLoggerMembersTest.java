@@ -24,7 +24,7 @@ class PluginLoggerMembersTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of(), RecorderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);

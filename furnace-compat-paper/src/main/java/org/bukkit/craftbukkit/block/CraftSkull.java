@@ -77,7 +77,7 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     @Override
     public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
         Objects.requireNonNull(profile, "profile");
-        this.profile = ((SharedPlayerProfile) profile).buildValue();
+        this.profile = ((com.destroystokyo.paper.profile.CraftPlayerProfile) profile).clone().buildValue();
     }
 
     @Override

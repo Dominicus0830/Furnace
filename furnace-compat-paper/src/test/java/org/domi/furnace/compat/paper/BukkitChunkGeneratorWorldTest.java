@@ -46,7 +46,7 @@ class BukkitChunkGeneratorWorldTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar).start();
     }
@@ -273,7 +273,6 @@ class BukkitChunkGeneratorWorldTest {
                 // Paper 1.21.1 LimitedRegion 멤버: getWorld·getKey·Vector 판은 바로, 블록 틱·유체 상태는 UnsupportedFeature(T-218)
                 checks.add((region.getWorld() == w) + " " + region.getKey() + " " + region.getBlockData(new Vector(bx, -61, bz)).getMaterial());
                 assertThrows(UnsupportedFeature.class, () -> region.scheduleBlockUpdate(new Vector(bx, -61, bz)));
-                assertThrows(UnsupportedFeature.class, () -> region.getFluidData(bx, -61, bz));
             }
         }
     }

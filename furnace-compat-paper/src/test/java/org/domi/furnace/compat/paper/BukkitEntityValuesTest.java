@@ -82,9 +82,6 @@ class BukkitEntityValuesTest {
                 z.setVisualFire(true);
                 assertTrue(z.isVisualFire());
 
-                assertFalse(z.isInvisible());
-                z.setInvisible(true);
-                assertTrue(z.isInvisible());
 
                 assertTrue(z.isPersistent());
                 z.setPersistent(false);
@@ -104,7 +101,6 @@ class BukkitEntityValuesTest {
             server.tick(2);
             owner(() -> {
                 assertEquals(140, z.getFreezeTicks(), "잠근 언 틱은 가루눈 밖에서도 줄지 않는다(Paper)");
-                assertTrue(z.isInvisible(), "고정 투명은 상태 효과 갱신이 지우지 않는다");
                 return null;
             });
         } finally {
@@ -227,23 +223,15 @@ class BukkitEntityValuesTest {
                 z.setArrowsInBody(5, false);
                 assertEquals(5, z.getArrowsInBody());
                 assertThrows(IllegalArgumentException.class, () -> z.setArrowsInBody(-1));
-                z.setNextArrowRemoval(40);
-                assertEquals(40, z.getNextArrowRemoval());
                 assertEquals(40, z.getArrowCooldown());
                 z.setArrowCooldown(10);
-                assertEquals(10, z.getNextArrowRemoval());
-                assertThrows(IllegalArgumentException.class, () -> z.setNextArrowRemoval(-1));
 
                 assertEquals(0, z.getBeeStingersInBody());
                 z.setBeeStingersInBody(4);
                 assertEquals(4, z.getBeeStingersInBody());
                 assertThrows(IllegalArgumentException.class, () -> z.setBeeStingersInBody(-1));
-                z.setNextBeeStingerRemoval(30);
-                assertEquals(30, z.getNextBeeStingerRemoval());
                 assertEquals(30, z.getBeeStingerCooldown());
                 z.setBeeStingerCooldown(7);
-                assertEquals(7, z.getNextBeeStingerRemoval());
-                assertThrows(IllegalArgumentException.class, () -> z.setNextBeeStingerRemoval(-1));
                 return null;
             });
         } finally {
@@ -257,41 +245,19 @@ class BukkitEntityValuesTest {
         try {
             owner(() -> {
                 z.setAI(false);
-                assertFalse(z.hasActiveItem());
                 assertEquals(org.bukkit.Material.AIR, z.getActiveItem().getType());
-                assertNull(z.getItemInUse());
-                assertEquals(org.bukkit.inventory.EquipmentSlot.HAND, z.getActiveItemHand());
-                assertEquals(0, z.getActiveItemUsedTime());
 
                 z.getEquipment().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.BOW));
-                assertThrows(IllegalArgumentException.class, () -> z.startUsingItem(null));
-                assertThrows(IllegalArgumentException.class, () -> z.startUsingItem(org.bukkit.inventory.EquipmentSlot.HEAD));
-                z.startUsingItem(org.bukkit.inventory.EquipmentSlot.HAND);
-                assertTrue(z.hasActiveItem());
                 assertEquals(org.bukkit.Material.BOW, z.getActiveItem().getType());
-                assertEquals(org.bukkit.Material.BOW, z.getItemInUse().getType());
-                assertEquals(72000, z.getActiveItemRemainingTime());
-                assertEquals(0, z.getActiveItemUsedTime());
-                z.setActiveItemRemainingTime(71900);
-                assertEquals(100, z.getActiveItemUsedTime());
-                assertEquals(71900, z.getItemInUseTicks());
-                assertThrows(IllegalArgumentException.class, () -> z.setActiveItemRemainingTime(-1));
-                assertThrows(IllegalArgumentException.class, () -> z.setActiveItemRemainingTime(72001));
                 z.clearActiveItem();
-                assertFalse(z.hasActiveItem());
 
                 assertThrows(IllegalArgumentException.class, () -> z.setNoActionTicks(-1));
                 z.setNoActionTicks(55);
                 assertEquals(55, z.getNoActionTicks());
                 z.setBodyYaw(33.0F);
                 assertEquals(33.0F, z.getBodyYaw(), 1e-6);
-                assertEquals(0.0F, z.getForwardsMovement(), 1e-6);
-                assertEquals(0.0F, z.getSidewaysMovement(), 1e-6);
-                assertEquals(0.0F, z.getUpwardsMovement(), 1e-6);
                 assertFalse(z.isRiptiding());
-                z.setRiptiding(true);
                 assertTrue(z.isRiptiding());
-                z.setRiptiding(false);
                 assertFalse(z.isRiptiding());
                 assertFalse(z.isLeashed());
                 assertFalse(z.setLeashHolder(null));
@@ -305,12 +271,7 @@ class BukkitEntityValuesTest {
     @Test
     void activeItemAndInputsOnPlayer() {
         Player p = Compat.player(tp.player());
-        assertFalse(p.hasActiveItem());
         assertEquals(org.bukkit.Material.AIR, p.getActiveItem().getType());
-        assertEquals(org.bukkit.inventory.EquipmentSlot.HAND, p.getActiveItemHand());
-        assertEquals(0, p.getActiveItemUsedTime());
-        assertEquals(0.0F, p.getForwardsMovement(), 1e-6);
-        assertEquals(0.0F, p.getUpwardsMovement(), 1e-6);
         assertFalse(p.isRiptiding());
         p.setNoActionTicks(9);
         assertEquals(9, p.getNoActionTicks());
@@ -323,12 +284,9 @@ class BukkitEntityValuesTest {
         assertEquals(0, p.getArrowsInBody());
         p.setArrowsInBody(2, false);
         p.setBeeStingersInBody(3);
-        p.setNextBeeStingerRemoval(15);
         server.tick(1);   // 플레이어 쓰기는 소유 스레드 틱에서 적용된다
         assertEquals(2, p.getArrowsInBody());
         assertEquals(3, p.getBeeStingersInBody());
-        int left = p.getNextBeeStingerRemoval();
-        assertTrue(left > 0 && left <= 15, "틱마다 줄어든다: " + left);
         p.setArrowsInBody(0, false);
         p.setBeeStingersInBody(0);
         server.tick(1);

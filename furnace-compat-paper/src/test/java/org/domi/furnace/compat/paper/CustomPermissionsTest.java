@@ -32,7 +32,7 @@ class CustomPermissionsTest {
             name: Perms
             version: '1'
             main: perms.PermsPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             default-permission: not op
             permissions:
               perms.use:

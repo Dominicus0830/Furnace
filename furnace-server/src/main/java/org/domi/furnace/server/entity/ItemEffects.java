@@ -37,12 +37,13 @@ public final class ItemEffects {
 
     /**
      * 합창 열매를 먹은 뒤: 최대 16번 시도한다. 시도마다 플레이어 난수로 x(±8 실수) → y(정수 -8..7, 높이 범위로 고정) → z(±8 실수)를 뽑고,
-     * 탈것에서 내린 뒤 randomTeleport(발밑이 단단해질 때까지 내려가 몸이 들어맞는지)를 본다. 성공하면 teleport 게임 이벤트(옛 위치)·소리·낙하 거리 초기화로 끝.
-     * 끝나면 (성공 여부와 무관하게) 충격 맥락을 지우고 20틱 재사용 대기.
+     * 탈것에서 내린 뒤 randomTeleport(발밑이 단단해질 때까지 내려가 몸이 들어맞는지)를 본다. 성공하면 teleport 게임 이벤트(옛 위치)·소리(떠난 자리와 도착한 자리)로 끝.
+     * 끝나면 (성공 여부와 무관하게) 20틱 재사용 대기.
      * 차이: 서버가 플레이어를 옮기는 일은 연결 스레드로 넘어가므로(Player.teleportTo) 몸이 들어맞는지는 후보 위치로 옮긴 상자로 본다(바닐라는 옮겼다 되돌린다).
      */
     public static void chorusFruitTeleport(Player p, ChunkLevel level) {
         var r = p.random();
+        double x0 = p.x(), y0 = p.y(), z0 = p.z();
         int min = level.minBuildHeight(), max = min + level.dimensionType().logicalHeight() - 1;
         for (int i = 0; i < 16; i++) {
             double d0 = p.x() + (r.nextDouble() - 0.5) * 16.0;
@@ -58,8 +59,9 @@ public final class ItemEffects {
                 p.send(ev);
                 p.vitals().broadcastToTrackers(ev);
                 level.gameEvent(GameEvent.TELEPORT, old, GameEventContext.of(p));
-                level.playSound(null, at.x(), at.y(), at.z(), "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);
-                p.vitals().resetFallDistance();
+                // 떠난 자리에서는 모두에게, 도착한 자리에서는 본인을 뺀 모두에게(user.playSound)
+                level.playSound(null, x0, y0, z0, "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);
+                level.playSound(new org.domi.furnace.server.block.PlayerActor(p), at.x(), at.y(), at.z(), "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);
                 break;
             }
         }
@@ -120,9 +122,9 @@ public final class ItemEffects {
     }
 
     /**
-     * Mob.checkAndHandleImportantInteractions 의 스폰 알(SpawnEggItem.spawnOffspringFromSpawnEgg): 든 알의 종류(entity_data 의 id, 없으면 알의 기본 종류)가
+     * Mob.checkAndHandleImportantInteractions 의 스폰 알(SpawnEggItem.spawnOffspringFromSpawnEgg): 든 알의 종류(EntityTag 의 id, 없으면 알의 기본 종류)가
      * 이 몹과 같으면 같은 종류의 새끼를 이 몹 자리에 낳는다. AgeableMob 은 getBreedOffspring, 그 밖은 같은 종류를 새로 만들어 아기로 바꾼다
-     * (아기가 될 수 없는 종류면 아무것도 안 한다). 알의 이름(custom_name)이 새끼 이름이 되고 알이 하나 줄어든다(크리에이티브 제외).
+     * (아기가 될 수 없는 종류면 아무것도 안 한다). 알의 이름(display.Name)이 새끼 이름이 되고 알이 하나 줄어든다(크리에이티브 제외).
      * 알이 아니거나 종류가 다르거나 새끼가 안 만들어지면 넘긴다(false). 알 종류 판정과 달리 Fox 는 새끼가 주인을 믿는다.
      */
     public static boolean spawnEggOffspring(Player p, int hand, ItemStack held, Mob target) {

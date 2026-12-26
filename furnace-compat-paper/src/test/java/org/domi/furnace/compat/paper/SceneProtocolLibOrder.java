@@ -94,7 +94,7 @@ public final class SceneProtocolLibOrder extends CompatScene {
     @Override
     public void play(Size size, SceneHash.Recorder rec, Probe probe) throws Exception {
         Path tmp = Files.createTempDirectory("compat-scene-plb");
-        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.20'\n",
                 Map.of("plb.P", "package plb; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
@@ -119,7 +119,7 @@ public final class SceneProtocolLibOrder extends CompatScene {
                         if (t.getGameTime() == 4001L) return new net.minecraft.network.protocol.game.ClientboundSetTimePacket(4777L, 8L, true);
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket m) {
-                        String text = net.minecraft.network.chat.Component.furnace(m.content()).plainText();
+                        String text = org.bukkit.craftbukkit.util.CraftChatMessage.fromJSON(m.content()).getString();
                         seen.add("chat:" + text);
                         if (text.equals("secret")) return null;
                         if (text.equals("nest") || text.equals("b2")) {   // 리스너 안의 sendServerPacket·sendMessage

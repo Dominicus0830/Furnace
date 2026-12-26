@@ -30,7 +30,7 @@ class BukkitDeathDropsTest {
             name: DeathUser
             version: '1'
             main: du.DeathUser
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """
@@ -127,8 +127,8 @@ class BukkitDeathDropsTest {
             }
             """;
 
-    private static final ItemStack CURSED = new ItemStack("minecraft:iron_sword", 1,
-            Map.of("minecraft:enchantments", "{levels:{\"minecraft:vanishing_curse\":1}}"), java.util.Set.of());
+    private static final ItemStack CURSED = new ItemStack("minecraft:iron_sword", 1)
+            .withTag("{Enchantments:[{id:\"minecraft:vanishing_curse\",lvl:1s}]}");
 
     @TempDir
     Path tmp;

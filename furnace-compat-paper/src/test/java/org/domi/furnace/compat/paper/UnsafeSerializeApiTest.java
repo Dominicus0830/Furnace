@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** Paper UnsafeValues 의 serializeItem·deserializeItem·serializeEntity·deserializeEntity·getMaterial(String,int). 기대값은 Paper 1.21.1 jar(javap)의 동작. */
+/** Paper UnsafeValues 의 serializeItem·deserializeItem·serializeEntity·deserializeEntity·getMaterial(String,int). 기대값은 Paper 1.20.1 jar(javap)의 동작. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class UnsafeSerializeApiTest {
 
@@ -80,8 +80,8 @@ class UnsafeSerializeApiTest {
         int current = Bukkit.getUnsafe().getDataVersion();
         assertEquals(Material.STONE, Bukkit.getUnsafe().getMaterial("STONE", current));
         assertThrows(IllegalArgumentException.class, () -> Bukkit.getUnsafe().getMaterial("STONE", current + 1));
-        // 1.20.1(3465) 의 grass 는 1.20.3 부터 short_grass 다(Paper 는 데이터 픽서로 올린다)
-        assertEquals(Material.GRASS, Bukkit.getUnsafe().getMaterial("GRASS", 3465));
+        // 1.13(1519) 의 sign 은 1.14 부터 oak_sign 이다(Paper 는 데이터 픽서로 올린다)
+        assertEquals(Material.OAK_SIGN, Bukkit.getUnsafe().getMaterial("SIGN", 1519));
     }
 
     @Test
@@ -102,35 +102,12 @@ class UnsafeSerializeApiTest {
     }
 
     @Test
-    void creativeCategoryTagsAndVersionFetcherFollowPaper() {
+    void creativeCategoryAndVersionFetcherFollowPaper() {
         var unsafe = Bukkit.getUnsafe();
-        assertEquals(org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS, unsafe.getCreativeCategory(Material.STONE));
-        assertEquals(null, unsafe.getCreativeCategory(Material.WATER));
-        var fluids = io.papermc.paper.registry.tag.TagKey.create(io.papermc.paper.registry.RegistryKey.FLUID, net.kyori.adventure.key.Key.key("minecraft:water"));
-        var tag = unsafe.getTag(fluids);
-        assertEquals(fluids, tag.tagKey());
-        assertEquals(true, tag.values().stream().anyMatch(v -> v.key().asString().equals("minecraft:flowing_water")));
-        var missing = io.papermc.paper.registry.tag.TagKey.create(io.papermc.paper.registry.RegistryKey.ENTITY_TYPE, net.kyori.adventure.key.Key.key("furnace:nope"));
-        assertEquals(null, unsafe.getTag(missing));
-        var blocks = io.papermc.paper.registry.tag.TagKey.create(io.papermc.paper.registry.RegistryKey.BLOCK, net.kyori.adventure.key.Key.key("minecraft:logs"));
-        assertThrows(UnsupportedOperationException.class, () -> unsafe.getTag(blocks));
+        // Paper 1.20.1 은 무엇을 물어도 건축 블록이라고 답한다
+        for (Material m : new Material[] {Material.STONE, Material.DIAMOND_SWORD, Material.WATER})
+            assertEquals(org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS, unsafe.getCreativeCategory(m));
         assertEquals(-1L, unsafe.getVersionFetcher().getCacheTime());
     }
 
-    @Test
-    void spawnEggColorsComeFromTheVanillaEggTable() {
-        var unsafe = Bukkit.getUnsafe();
-        assertEquals(org.bukkit.Color.fromRGB(56063), unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 0));
-        assertEquals(org.bukkit.Color.fromRGB(44543), unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ALLAY, 1));
-        assertEquals(null, unsafe.getSpawnEggLayerColor(org.bukkit.entity.EntityType.ARROW, 0));
-    }
-
-    @Test
-    void internalPotionDataMirrorsThePotionType() {
-        var data = Bukkit.getUnsafe().getInternalPotionData(org.bukkit.NamespacedKey.minecraft("strong_swiftness"));
-        assertEquals(org.bukkit.potion.PotionEffectType.SPEED, data.getEffectType());
-        assertEquals(1, data.getPotionEffects().size());
-        assertEquals(1, data.getPotionEffects().get(0).getAmplifier());
-        assertThrows(java.util.NoSuchElementException.class, () -> Bukkit.getUnsafe().getInternalPotionData(org.bukkit.NamespacedKey.minecraft("nope")));
-    }
 }

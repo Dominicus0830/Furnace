@@ -33,7 +33,7 @@ class PlugManStyleReloadTest {
                 name: Swap
                 version: '%s'
                 main: swap.SwapPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 commands:
                   swapver: {}
                 """.formatted(ver);

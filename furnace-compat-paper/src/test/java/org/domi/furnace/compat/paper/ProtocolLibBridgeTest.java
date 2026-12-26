@@ -45,7 +45,7 @@ class ProtocolLibBridgeTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.20'\n",
                 Map.of("plb.P", "package plb; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -165,7 +165,7 @@ class ProtocolLibBridgeTest {
                     if (!(packet instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket b)) return packet;
                     var kept = new java.util.ArrayList<Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>>();
                     for (var p : b.subPackets()) if (((net.minecraft.network.protocol.game.ClientboundSetTimePacket) p).getGameTime() != 2L) kept.add(p);
-                    return new net.minecraft.network.protocol.game.ClientboundBundlePacket(kept);
+                    return new net.minecraft.network.protocol.game.ClientboundBundlePacket((Iterable) kept);
                 });
                 tp.clearReceived();
                 Furnace.server().packets().sendBundle(tp.player(), List.of(new ClientboundSetTimePacket(1L, 1L), new ClientboundSetTimePacket(2L, 2L)));
@@ -220,7 +220,7 @@ class ProtocolLibBridgeTest {
                         return new net.minecraft.network.protocol.game.ClientboundSetTimePacket(777L, 888L, true);
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket s
-                            && net.minecraft.network.chat.Component.furnace(s.content()).plainText().equals("secret")) {
+                            && org.bukkit.craftbukkit.util.CraftChatMessage.fromJSON(s.content()).getString().equals("secret")) {
                         return null;
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket) {
@@ -253,7 +253,7 @@ class ProtocolLibBridgeTest {
                 long times = seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSetTimePacket t && t.getGameTime() == 777L).count();
                 assertEquals(0, times, "라이브러리가 바꾼 결과는 다시 보이지 않는다");
                 long replaced = seen.stream().filter(s -> s.packet() instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket m
-                        && net.minecraft.network.chat.Component.furnace(m.content()).plainText().equals("was title")).count();
+                        && org.bukkit.craftbukkit.util.CraftChatMessage.fromJSON(m.content()).getString().equals("was title")).count();
                 assertEquals(0, replaced, "다른 종류로 바꾼 결과도 다시 보이지 않는다");
 
                 // 플러그인이 NMS 로 보낸 것(2b-1 경로)은 라이브러리가 한 번만 본다 — Furnace 쪽 다리가 또 보이지 않는다
@@ -318,7 +318,7 @@ class ProtocolLibBridgeTest {
                 List<Integer> motionSeen = new CopyOnWriteArrayList<>();
                 install(c, packet -> {
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket m) {
-                        String text = net.minecraft.network.chat.Component.furnace(m.content()).plainText();
+                        String text = org.bukkit.craftbukkit.util.CraftChatMessage.fromJSON(m.content()).getString();
                         if (text.equals("nest") || text.equals("b2")) {   // ProtocolLib 리스너 안의 sendServerPacket·sendMessage
                             ((CraftPlayer) Bukkit.getPlayer("Nest")).getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(4242L, 1L, true));
                             Bukkit.getPlayer("Nest").sendMessage("echo-" + text);

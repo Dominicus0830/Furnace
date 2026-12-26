@@ -36,10 +36,8 @@ final class ShimPaperValueChecks {
             world.getBlockAt(spot.x(), spot.y() - 1, spot.z()).setType(Material.STONE);
             world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.REDSTONE_WIRE);
             wire(sp, pos, out);
-            world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.TRIAL_SPAWNER);
         });
         server.tick(2);
-        run(server, spot, out, "trial spawner", () -> trialSpawner(sp, pos, out));
         run(server, spot, out, "sculk save", () -> world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.SCULK_CATALYST));
         server.tick(2);
         run(server, spot, out, "sculk save", () -> sculk(sp, pos, out));
@@ -187,25 +185,6 @@ final class ShimPaperValueChecks {
                 out.add("redstone toggle to " + side + ": " + result + " " + after);
             }
         }
-    }
-
-    /** Paper TrialSpawnerBlockEntity: 같은 입력을 loadAdditional 한 뒤의 저장 꼴. */
-    private static void trialSpawner(ServerPlayer sp, BlockPos pos, List<String> out) throws Exception {
-        var parser = Class.forName("net.minecraft.nbt.TagParser").getMethod("parseTag", String.class);
-        Object in = parser.invoke(null, "{normal_config:{simultaneous_mobs:3.0f,total_mobs:7.0f,spawn_range:5},ominous_config:{total_mobs:9.0f},"
-                + "target_cooldown_length:1200,required_player_range:20,cooldown_ends_at:5L,total_mobs_spawned:2}");
-        Object want = parser.invoke(null, "{cooldown_ends_at:5L,normal_config:{simultaneous_mobs:3.0f,spawn_range:5,total_mobs:7.0f},"
-                + "ominous_config:{simultaneous_mobs:3.0f,spawn_range:5,total_mobs:9.0f},required_player_range:20,target_cooldown_length:1200,total_mobs_spawned:2}");
-        Object be = on(sp.level(), "getBlockEntity", pos);
-        Object registries = call(sp.level(), "registryAccess");
-        for (var m : be.getClass().getDeclaredMethods()) {
-            if (m.getName().equals("loadAdditional")) {
-                m.setAccessible(true);
-                m.invoke(be, in, registries);
-            }
-        }
-        Object got = on(be, "saveWithoutMetadata", registries);
-        if (!want.equals(got)) out.add("trial spawner save: " + got + " want " + want);
     }
 
     /** 새 덩어리 하나의 저장 꼴(Paper SculkSpreader#save). */

@@ -28,6 +28,20 @@ class StartupLoadOrderTest {
         StartupProbe.LOG.clear();
         StartupProbe.CREATE_ON_ENABLE = null;
         StartupProbe.DISABLE_SELF = false;
+        StartupProbe.NMS_ON_LOAD = null;
+    }
+
+    /** Paper 는 월드를 만들기 전에 레벨 데이터를 읽어 두므로 onLoad 의 MinecraftServer.getWorldData·getWorldPath 가 된다(CommandAPI 가 onLoad 에서 읽는다). */
+    @Test
+    void levelDataIsReadableInOnLoad() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(true).pluginJar(jar("Early", null)).start()) {
+            String later = server.onGlobal(() -> {
+                var nms = net.minecraft.server.MinecraftServer.getServer();
+                return nms.getWorldData().getLevelName() + " " + nms.getWorldData().worldGenOptions().seed() + " "
+                        + nms.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+            });
+            assertEquals(later, StartupProbe.NMS_ON_LOAD);
+        }
     }
 
     /** Paper 는 STARTUP 플러그인을 월드 뒤 차례에 다시 켜지 않는다 — 켜다 스스로 꺼진 것도 한 번만 켠다. */
@@ -42,7 +56,7 @@ class StartupLoadOrderTest {
 
     private Path jar(String name, String load) throws Exception {
         return Jars.bukkit(tmp.resolve(name + ".jar"), "plugin.yml", "name: " + name + "\nversion: 1\nmain: " + StartupProbe.class.getName()
-                + "\napi-version: '1.21'\n" + (load == null ? "" : "load: " + load + "\n"), StartupProbe.class);
+                + "\napi-version: '1.20'\n" + (load == null ? "" : "load: " + load + "\n"), StartupProbe.class);
     }
 
     @Test
@@ -72,7 +86,7 @@ class StartupLoadOrderTest {
                 + " System.getProperty(\"furnace.test.order\", \"\") + s + ' '); } public P() { log(\"%1$s:new\"); } @Override public void onLoad() { log(\"%1$s:load\"); } }";
         List<Path> jars = new ArrayList<>();
         for (String n : List.of("pa", "pb")) {
-            jars.add(org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve(n + ".jar"), "name: " + n + "\nversion: '1'\nmain: " + n + ".P\napi-version: '1.21'\n"
+            jars.add(org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve(n + ".jar"), "name: " + n + "\nversion: '1'\nmain: " + n + ".P\napi-version: '1.20'\n"
                     + (n.equals("pb") ? "depend: [pa]\n" : ""), java.util.Map.of(n + ".P", body.formatted(n)), java.util.Set.of()));
         }
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(true).pluginJar(jars.get(0)).pluginJar(jars.get(1)).start()) {

@@ -77,7 +77,7 @@ public final class ShimAdvancementInternalsProbe {
         // 스스로 든 객체: 월드 밖 플레이어로 생성자를 부른다(설계 2장·4장)
         var craftLevel = ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
         var npc = new net.minecraft.server.level.ServerPlayer(craftLevel.getServer(), craftLevel,
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"), net.minecraft.server.level.ClientInformation.createDefault());
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"));
         var file = java.nio.file.Files.createTempDirectory("advancement-own").resolve("sub/npc.json");
         var ctor = java.util.Arrays.stream(PlayerAdvancements.class.getConstructors()).filter(c -> c.getParameterCount() == 5).findFirst().orElseThrow();
         Object playerList = call(net.minecraft.server.MinecraftServer.getServer(), "getPlayerList");

@@ -13,7 +13,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.TagTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -138,7 +137,7 @@ public final class ShimSmallPartsProbe {
         for (String k : keys) skipOne(out, k, c.get(k));
         skipOne(out, "compound", c);
         var in = new DataInputStream(new ByteArrayInputStream(new byte[24]));
-        TagTypes.getType(net.minecraft.nbt.Tag.TAG_LONG).skip(in, 3, NbtAccounter.unlimitedHeap());
+        TagTypes.getType(net.minecraft.nbt.Tag.TAG_LONG).skip(in, 3);
         check(out, "three longs skipped", 0, in.available());
     }
 
@@ -148,7 +147,7 @@ public final class ShimSmallPartsProbe {
         tag.write(data);
         data.writeInt(0x5AFE);
         var in = new DataInputStream(new ByteArrayInputStream(bytes.toByteArray()));
-        TagTypes.getType(tag.getId()).skip(in, NbtAccounter.unlimitedHeap());
+        TagTypes.getType(tag.getId()).skip(in);
         check(out, "skip " + what, 0x5AFE, in.readInt());
     }
 
@@ -219,7 +218,7 @@ public final class ShimSmallPartsProbe {
         Class<?> type = Class.forName("net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool");
         for (Object pool : pools) {
             Holder<?> next = (Holder<?>) call(pool, type, "getFallback", new Class<?>[0]);
-            check(out, pools.getKey(pool) + " fallback", true, next.isBound() && pools.getKey(next.value()) != null && pools.getHolder(next.unwrapKey().get().location()).get() == next);
+            check(out, pools.getKey(pool) + " fallback", true, next.isBound() && pools.getKey(next.value()) != null && pools.getHolder(net.minecraft.resources.ResourceKey.create(pools.key(), next.unwrapKey().get().location())).get() == next);
         }
         Object empty = pools.get(new net.minecraft.resources.ResourceLocation("empty"));
         check(out, "empty pool leads to itself", empty, ((Holder<?>) call(empty, type, "getFallback", new Class<?>[0])).value());

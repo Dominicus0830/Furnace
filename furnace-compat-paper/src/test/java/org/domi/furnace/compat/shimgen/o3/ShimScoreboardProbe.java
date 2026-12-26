@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerScoreboard;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Team;
@@ -19,7 +19,6 @@ import org.bukkit.craftbukkit.CraftWorld;
 import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.compat.CompatTestPlugin;
-import org.domi.furnace.compat.nms.NmsLinkedScoreboard;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
 
@@ -28,6 +27,9 @@ import org.domi.furnace.test.FurnaceTestServer;
  * 서버 주 점수판에 닿고, 서버 값을 같은 NMS 객체로 읽는지 본다.
  */
 public final class ShimScoreboardProbe {
+
+    /** 바닐라 1.20.1 {@code Scoreboard.DISPLAY_SLOT_SIDEBAR}·{@code DISPLAY_SLOT_TEAMS_SIDEBAR_START}. */
+    static final int SIDEBAR = 1, TEAMS_SIDEBAR_START = 3;
 
     private ShimScoreboardProbe() {}
 
@@ -41,6 +43,17 @@ public final class ShimScoreboardProbe {
             out.add(what + ": did not throw");
         } catch (Throwable t) {
             if (!type.isInstance(t)) out.add(what + ": threw " + t);
+        }
+    }
+
+    /** {@code Score#add} — 축소 껍데기에는 없어 반사로 부르고, 던진 것은 그대로 올린다. */
+    static void add(net.minecraft.world.scores.Score score, int amount) {
+        try {
+            ShimBlockComponentsProbe.call(score, "add", amount);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -66,38 +79,39 @@ public final class ShimScoreboardProbe {
             check(out, "criteria stat", "minecraft.custom:minecraft.jump",
                     ObjectiveCriteria.byName("minecraft.custom:minecraft.jump").map(ObjectiveCriteria::getName).orElse(null));
             check(out, "criteria unknown", false, ObjectiveCriteria.byName("nope:nothing").isPresent());
-            check(out, "display slot id", 1, DisplaySlot.SIDEBAR.id());
-            check(out, "display slot name", "sidebar.team.red", DisplaySlot.teamColorToSlot(ChatFormatting.RED).getSerializedName());
+            check(out, "display slot id", SIDEBAR, Scoreboard.class.getField("DISPLAY_SLOT_SIDEBAR").getInt(null));
+            check(out, "display slot name", "sidebar.team.red", Scoreboard.class.getMethod("getDisplaySlotName", int.class).invoke(null, TEAMS_SIDEBAR_START + ChatFormatting.RED.getId()));
 
             // 목표
-            Objective o = sb.addObjective("probe", ObjectiveCriteria.DUMMY, Component.literal("Probe"), ObjectiveCriteria.RenderType.INTEGER, true, null);
+            Objective o = sb.addObjective("probe", ObjectiveCriteria.DUMMY, Component.literal("Probe"), ObjectiveCriteria.RenderType.INTEGER);
             check(out, "server objective", "Probe", real.objective("probe") == null ? null : real.objective("probe").displayName().plainText());
             check(out, "same objective", true, o == sb.getObjective("probe"));
             check(out, "objective scoreboard", true, o.getScoreboard() == sb);
             throwsA(out, "duplicate objective", IllegalArgumentException.class,
-                    () -> sb.addObjective("probe", ObjectiveCriteria.DUMMY, Component.literal("x"), ObjectiveCriteria.RenderType.INTEGER, true, null));
+                    () -> sb.addObjective("probe", ObjectiveCriteria.DUMMY, Component.literal("x"), ObjectiveCriteria.RenderType.INTEGER));
             o.setDisplayName(Component.literal("Renamed"));
             check(out, "renamed on the server", "Renamed", real.objective("probe").displayName().plainText());
             o.setRenderType(ObjectiveCriteria.RenderType.HEARTS);
             check(out, "render type", "hearts", real.objective("probe").renderType());
-            sb.setDisplayObjective(DisplaySlot.SIDEBAR, o);
-            check(out, "display objective", true, sb.getDisplayObjective(DisplaySlot.SIDEBAR) == o);
+            sb.setDisplayObjective(SIDEBAR, o);
+            check(out, "display objective", true, sb.getDisplayObjective(SIDEBAR) == o);
             check(out, "server sidebar", "probe", real.displayObjective(1) == null ? null : real.displayObjective(1).name());
             check(out, "display slot count", 1, sb.getObjectiveDisplaySlotCount(o));
 
             // 점수
-            var alice = NmsLinkedScoreboard.holder("alice");
-            sb.getOrCreatePlayerScore(alice, o).set(7);
-            check(out, "score info", 7, sb.getPlayerScoreInfo(alice, o).value());
+            String alice = "alice";
+            sb.getOrCreatePlayerScore(alice, o).setScore(7);
+            check(out, "score info", 7, sb.getOrCreatePlayerScore(alice, o).getScore());
             check(out, "server score", 7, real.scoreInfo("alice", real.objective("probe")).value());
-            check(out, "add", 10, sb.getOrCreatePlayerScore(alice, o).add(3));
-            check(out, "listed", 1, sb.listPlayerScores(o).size());
+            ShimBlockComponentsProbe.call(sb.getOrCreatePlayerScore(alice, o), "add", 3);
+            check(out, "add", 10, sb.getOrCreatePlayerScore(alice, o).getScore());
+            check(out, "listed", 1, sb.getPlayerScores(o).size());
             check(out, "tracked", true, sb.getTrackedPlayers().size() >= 1);
-            check(out, "by holder", 10, sb.listPlayerScores(alice).getInt(o));
-            Objective hp = sb.addObjective("hp", ObjectiveCriteria.HEALTH, Component.literal("HP"), ObjectiveCriteria.RenderType.HEARTS, false, null);
-            throwsA(out, "read-only score", IllegalStateException.class, () -> sb.getOrCreatePlayerScore(alice, hp).set(1));
-            sb.resetSinglePlayerScore(alice, o);
-            check(out, "reset", null, sb.getPlayerScoreInfo(alice, o));
+            check(out, "by holder", 10, sb.getPlayerScores(alice).get(o).getScore());
+            Objective hp = sb.addObjective("hp", ObjectiveCriteria.HEALTH, Component.literal("HP"), ObjectiveCriteria.RenderType.HEARTS);
+            throwsA(out, "read-only score", IllegalStateException.class, () -> add(sb.getOrCreatePlayerScore(alice, hp), 1));
+            sb.resetPlayerScore(alice, o);
+            check(out, "reset", false, sb.hasPlayerScore(alice, o));
 
             // 팀
             PlayerTeam t = sb.addPlayerTeam("red");
@@ -131,23 +145,23 @@ public final class ShimScoreboardProbe {
             // Paper forAllObjectives: 한 점수판(NMS), 모든 점수판(CraftScoreboardManager — 플러그인이 만든 것도)
             var second = server.onGlobal(manager::getNewScoreboard);
             var kills = ObjectiveCriteria.byName("playerKillCount").orElseThrow();
-            sb.addObjective("kills", kills, Component.literal("Kills"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+            sb.addObjective("kills", kills, Component.literal("Kills"), ObjectiveCriteria.RenderType.INTEGER);
             var plugin = second.getHandle();
-            plugin.addObjective("other", kills, Component.literal("Other"), ObjectiveCriteria.RenderType.INTEGER, false, null);
-            java.util.function.Consumer<net.minecraft.world.scores.ScoreAccess> two = a -> a.add(2);
+            plugin.addObjective("other", kills, Component.literal("Other"), ObjectiveCriteria.RenderType.INTEGER);
+            java.util.function.Consumer<net.minecraft.world.scores.Score> two = a -> add(a, 2);
             ShimBlockComponentsProbe.call(sb, "forAllObjectives", kills, alice, two);
-            check(out, "one scoreboard", 2, sb.getPlayerScoreInfo(alice, sb.getObjective("kills")).value());
-            check(out, "other scoreboard untouched", null, plugin.getPlayerScoreInfo(alice, plugin.getObjective("other")));
-            manager.forAllObjectives(kills, alice, two);
-            check(out, "every scoreboard, main", 4, sb.getPlayerScoreInfo(alice, sb.getObjective("kills")).value());
-            check(out, "every scoreboard, plugin", 2, plugin.getPlayerScoreInfo(alice, plugin.getObjective("other")).value());
+            check(out, "one scoreboard", 2, sb.getOrCreatePlayerScore(alice, sb.getObjective("kills")).getScore());
+            check(out, "other scoreboard untouched", false, plugin.hasPlayerScore(alice, plugin.getObjective("other")));
+            ShimBlockComponentsProbe.call(manager, "forAllObjectives", kills, alice, two);
+            check(out, "every scoreboard, main", 4, sb.getOrCreatePlayerScore(alice, sb.getObjective("kills")).getScore());
+            check(out, "every scoreboard, plugin", 2, plugin.getOrCreatePlayerScore(alice, plugin.getObjective("other")).getScore());
             sb.removeObjective(sb.getObjective("kills"));
 
             sb.removeObjective(o);
             sb.removeObjective(hp);
             check(out, "objective removed", null, sb.getObjective("probe"));
             check(out, "server objective removed", null, real.objective("probe"));
-            check(out, "sidebar cleared", null, sb.getDisplayObjective(DisplaySlot.SIDEBAR));
+            check(out, "sidebar cleared", null, sb.getDisplayObjective(SIDEBAR));
         } catch (Throwable t) {
             var w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));

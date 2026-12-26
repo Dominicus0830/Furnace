@@ -12,13 +12,9 @@ public class CraftLectern extends org.bukkit.craftbukkit.block.CraftBlockEntityS
         this.page = Math.clamp(snapshotNbt().getInt("Page"), 0, Math.max(pageCount - 1, 0));
     }
 
-    /** 바닐라 LecternBlockEntity.pageCountOf: 책 아이템 컴포넌트의 pages 길이(쓴 책·쓸 수 있는 책). */
+    /** 바닐라 1.20.1 WrittenBookItem.getPageCount: 책 아이템 태그 pages 의 길이. */
     private static int pageCountOf(org.domi.furnace.api.nbt.NbtCompound book) {
-        var components = book.getCompound("components");
-        for (String comp : new String[] {"minecraft:written_book_content", "minecraft:writable_book_content"}) {
-            if (components.get(comp) instanceof org.domi.furnace.api.nbt.NbtCompound c && c.get("pages") instanceof org.domi.furnace.api.nbt.NbtList l) return l.size();
-        }
-        return 0;
+        return book.getCompound("tag").get("pages") instanceof org.domi.furnace.api.nbt.NbtList l ? l.size() : 0;
     }
 
     @Override

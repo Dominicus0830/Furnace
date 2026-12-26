@@ -8,7 +8,7 @@ class TemptGoal {
 
     protected TemptGoal(org.domi.furnace.compat.nms.ShimCtor tag) { super(tag); }
 
-    public TemptGoal(net.minecraft.world.entity.PathfinderMob mob, double speed, java.util.function.Predicate<net.minecraft.world.item.ItemStack> items, boolean canScare) {
+    public TemptGoal(net.minecraft.world.entity.PathfinderMob mob, double speed, net.minecraft.world.item.crafting.Ingredient items, boolean canScare) {
         super(org.domi.furnace.compat.nms.NmsGoals.vanilla(mob, "TemptGoal", speed, org.domi.furnace.compat.nms.NmsGoals.items(items), canScare));
     }
 }

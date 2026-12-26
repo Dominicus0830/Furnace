@@ -126,6 +126,8 @@ class EyeOfEnderTest {
         var copy = new EyeOfEnder(level, level.nextEntityId());
         copy.load(eye.saveAsPassenger());
         assertEquals("minecraft:ender_eye", ItemTools.itemName(copy.getItem()));
+        eye.setItem(new ItemStack(ItemContext.id("minecraft:item", "ender_eye"), 1));
+        assertTrue(((ItemStack) eye.entityData.get(EyeOfEnder.DATA_ITEM_STACK)).isEmpty(), "기본 아이템은 데이터에 두지 않는다(1.20.1)");
     }
 
     @Test

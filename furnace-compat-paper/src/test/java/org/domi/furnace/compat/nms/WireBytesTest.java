@@ -62,7 +62,7 @@ class WireBytesTest {
 
     @BeforeEach
     void start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.20'\n",
                 Map.of("pt.P", "package pt; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -256,37 +256,6 @@ class WireBytesTest {
         }
     }
 
-    /** 옛 클라이언트에는 구성 단계가 없다 — 플러그인이 서버가 보내는 것을 보는 그 자리에서 대신 답한다. */
-    @Test
-    void answersInjectedWhileTheServerIsWritingArriveAfterThatWrite() throws Exception {
-        Bytes h = listen();
-        boolean[] config = {false};
-        h.onRead = b -> {
-            if (!config[0]) {
-                config[0] = b.length == 1 && b[0] == 0x03;       // login_acknowledged
-                return b;
-            }
-            return b.length == 1 && b[0] == 0x03 || b[0] == 0x07 ? null : b;   // 클라이언트의 finish_configuration·select_known_packs 답은 버린다
-        };
-        int[] answered = {0};
-        h.onWrite = b -> {
-            if (config[0] && answered[0] == 0 && b[0] == 0x0E) {
-                answered[0]++;
-                h.reader.fireChannelRead(Unpooled.wrappedBuffer(new byte[] {0x07, 0x00}));   // 아는 팩 없음
-            } else if (config[0] && answered[0] == 1 && b.length == 1 && b[0] == 0x03) {
-                answered[0]++;
-                h.reader.fireChannelRead(Unpooled.wrappedBuffer(new byte[] {0x03}));         // 구성 끝
-            }
-            return b;
-        };
-        try (TestPlayer p = server.join("Old")) {
-            settle(p);
-            assertEquals(2, answered[0]);
-            assertTrue(p.isConnected());
-            assertNotNull(Bukkit.getPlayer("Old"));
-        }
-    }
-
     @Test
     void objectHandlersStillSeePacketsNextToByteHandlers() throws Exception {
         Bytes h = listen();
@@ -375,8 +344,10 @@ class WireBytesTest {
         try (TestPlayer p = server.join("Early")) {
             settle(p);
             // 이름만 있는 껍데기에서는 게임 전 단계 가운데 플러그인 메시지(서버 이름)만 풀 수 있다. 나머지는 LoginStageShellTest
-            assertTrue(objects.getFirst() instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket, () -> String.valueOf(objects.getFirst()));
-            assertTrue(objects.get(1) instanceof net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket, () -> String.valueOf(objects.get(1)));
+            int brand = 0;
+            while (brand < objects.size() && !(objects.get(brand) instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket)) brand++;
+            assertTrue(brand + 1 < objects.size(), () -> String.valueOf(objects));
+            assertTrue(objects.get(brand + 1) instanceof net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket, () -> String.valueOf(objects));
             assertTrue(p.isConnected());
         }
     }

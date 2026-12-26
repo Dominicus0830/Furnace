@@ -28,7 +28,7 @@ class PaperArgumentTypesTest {
             name: Args
             version: '1'
             main: ar.ArPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

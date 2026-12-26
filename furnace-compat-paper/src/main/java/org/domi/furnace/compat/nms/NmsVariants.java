@@ -41,6 +41,9 @@ public final class NmsVariants {
         return r;
     }
 
+    /** 상수 {@code FrogVariant.TEMPERATE} 들: 레지스트리의 같은 객체. */
+    public static FrogVariant frog(String name) { return frogs().get(new ResourceLocation(name)); }
+
     public static Registry<FrogVariant> frogs() {
         var r = frogs;
         if (r == null) {

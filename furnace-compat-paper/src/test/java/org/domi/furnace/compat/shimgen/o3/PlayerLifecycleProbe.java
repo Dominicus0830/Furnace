@@ -149,7 +149,7 @@ public final class PlayerLifecycleProbe {
 
             // 끊김 처리: 알리기까지, 한 번만
             var dp = ((CraftPlayer) Bukkit.getPlayer(d.uuid())).getHandle();
-            var why = new net.minecraft.network.DisconnectionDetails(net.minecraft.network.chat.Component.literal("probe"), java.util.Optional.empty(), java.util.Optional.empty());
+            var why = net.minecraft.network.chat.Component.literal("probe");
             server.onGlobal(() -> {
                 dp.connection.onDisconnect(why, Component.text("bye D"));
                 dp.connection.onDisconnect(why);

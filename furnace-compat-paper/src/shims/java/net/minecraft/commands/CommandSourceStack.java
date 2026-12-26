@@ -348,11 +348,17 @@ class CommandSourceStack {
         return c;
     }
 
-    public CommandSourceStack withSigningContext(net.minecraft.commands.CommandSigningContext signingContext, net.minecraft.util.TaskChainer chainer) {
-        if (signingContext == this.signingContext && chainer == chatMessageChainer) return this;
+    public CommandSourceStack withChatMessageChainer(net.minecraft.util.TaskChainer chainer) {
+        if (chainer == chatMessageChainer) return this;
+        var c = copy();
+        c.chatMessageChainer = chainer;
+        return c;
+    }
+
+    public CommandSourceStack withSigningContext(net.minecraft.commands.CommandSigningContext signingContext) {
+        if (signingContext == this.signingContext) return this;
         var c = copy();
         c.signingContext = signingContext;
-        c.chatMessageChainer = chainer;
         return c;
     }
 

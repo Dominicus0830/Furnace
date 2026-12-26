@@ -2082,7 +2082,8 @@ public final class Region {
             if (players.get(p.entityId()) != p) continue;
             if (level != null) checkInsidePortals(p);
             if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); continue; }
-            org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
+            org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime(),   // Inventory.tick 의 지도·나침반 + 갱신 패킷
+                    (stack, slot) -> org.domi.furnace.server.item.LodestoneCompasses.tick(p, slot, stack, level, world));
             var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();
             if (enchantHooks != null) enchantHooks.tick(p);
             var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 같은 자리의 플러그인 아이템 동작 inventoryTick
@@ -2905,11 +2906,13 @@ public final class Region {
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
             writeBackHand(p, actor);
+            resendAfterUse(p, actor, hand);
             return;
         }
         var result = org.domi.furnace.server.block.ItemUse.useItem(level(), actor, hand);
-        if (result.shouldSwing()) p.swing(hand, true);   // handleUseItem: SUCCESS 류면 본인 포함 animate(서버 쪽 결과는 대개 CONSUME)
         writeBackHand(p, actor);
+        resendAfterUse(p, actor, hand);
+        if (result.shouldSwing()) p.swing(hand, true);   // handleUseItem: SUCCESS 류면 본인 포함 animate(서버 쪽 결과는 대개 CONSUME)
         if (actor.hasPendingOpenBook()) {   // 바닐라 openItemGui: 풀렸으면 containerMenu.broadcastChanges() → open_book
             try (var menuHeld = p.menuLock().hold()) { var m = p.containerMenu(); if (m != null) m.broadcastChanges(); }
         }
@@ -3311,6 +3314,15 @@ public final class Region {
 
             public boolean owns(org.domi.furnace.server.block.Pos pos) { return ownedChunk(pos.x() >> 4, pos.z() >> 4) != null; }
         };
+    }
+
+    /** ServerPlayerGameMode.useItem 끝: 손의 아이템 종류·개수·내구도가 바뀌었고 계속 쓰는 중이 아니면 인벤토리 창을 통째로 다시 보낸다(태그만 바뀐 책·꾸러미는 칸만). */
+    private static void resendAfterUse(Player p, org.domi.furnace.server.block.BreakerActor actor, int hand) {
+        if (!actor.handChanged(hand) || p.usingHand >= 0 || p.inventoryMenu() == null) return;
+        ItemStack before = hand == org.domi.furnace.server.block.BlockActor.MAIN_HAND ? actor.originalMainHand() : actor.originalOffHand(), now = actor.itemInHand(hand);
+        if (before.itemId() == now.itemId() && before.count() == now.count()
+                && org.domi.furnace.server.item.ItemTools.damage(before) == org.domi.furnace.server.item.ItemTools.damage(now)) return;
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
     }
 
     /** 바뀐 손·갑옷 칸(도구 내구도·부서짐·양동이·장착)을 연결의 인벤토리에 반영한다. */

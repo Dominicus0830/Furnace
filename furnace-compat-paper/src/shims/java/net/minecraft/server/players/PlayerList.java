@@ -117,22 +117,39 @@ class PlayerList {
     }
 
     /** Paper: 되살아날 자리를 찾고 PlayerRespawnEvent(그 까닭)를 부른 뒤 되살린다. */
-    public ServerPlayer respawn(ServerPlayer player, boolean alive, net.minecraft.world.entity.Entity.RemovalReason removalReason,
+    public ServerPlayer respawn(ServerPlayer player, boolean alive, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason) {
+        return respawn(player, null, alive, null, true, reason);
+    }
+
+    public ServerPlayer respawn(ServerPlayer player, net.minecraft.server.level.ServerLevel world, boolean alive, org.bukkit.Location location, boolean avoidSuffocation,
                                 org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason) {
-        return respawn(player, alive, removalReason, reason, null);
+        return respawn(player, world, alive, location, avoidSuffocation, reason, new org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag[0]);
     }
 
     /**
-     * Paper: location 이 있으면 자리를 찾지도 이벤트를 부르지도 않고 그리로 보낸다. 바닐라는 새 ServerPlayer 를 만들어 돌려주지만 Furnace 는 접속 내내 같은 객체다.
-     * 이벤트 처리기가 그 플레이어를 끊었으면 바닐라처럼 null. region 틱 안에서 부르면 이 메서드가 돌아온 뒤 곧 끝난다(플레이어의 새 자리가 그 스레드 것이 아닐 수 있다).
+     * Paper: location 이 있으면 자리를 찾지도 이벤트를 부르지도 않고 그리로 보낸다(avoidSuffocation 이면 블록에 끼지 않을 때까지 위로 올린다). world 는 Paper 에서도
+     * 갈 자리를 정하지 않는다. 바닐라는 새 ServerPlayer 를 만들어 돌려주지만 Furnace 는 접속 내내 같은 객체라 받은 것을 준다. 이벤트 처리기가 그
+     * 플레이어를 끊었으면 바닐라처럼 null. region 틱 안에서 부르면 이 메서드가 돌아온 뒤 곧 끝난다. flags 는 서버가 정하는 값이라 이벤트에 더하지 않는다.
      */
-    public ServerPlayer respawn(ServerPlayer player, boolean alive, net.minecraft.world.entity.Entity.RemovalReason removalReason,
-                                org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.Location location) {
+    public ServerPlayer respawn(ServerPlayer player, net.minecraft.server.level.ServerLevel world, boolean alive, org.bukkit.Location location, boolean avoidSuffocation,
+                                org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag... flags) {
+        if (location != null && avoidSuffocation) location = furnaceUnstuck(player, location);
         var why = reason == null ? org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN
                 : org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.valueOf(reason.name());
-        org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, removalReason.name(), why,
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, "DISCARDED", why,
                 location == null ? null : org.domi.furnace.compat.paper.Compat.location(location));
         return location == null && player.hasDisconnected() ? null : player;
+    }
+
+    /** 바닐라: 플레이어 상자가 그 자리에서 무엇에 닿는 동안 한 칸씩 올린다(그 칸의 주인 스레드에서 본다). */
+    private static org.bukkit.Location furnaceUnstuck(ServerPlayer player, org.bukkit.Location at) {
+        var level = ((org.bukkit.craftbukkit.CraftWorld) at.getWorld()).getHandle();
+        return org.domi.furnace.compat.nms.NmsOwner.call(level.getWorld().furnaceHandle(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), "PlayerList#respawn", () -> {
+            org.bukkit.Location to = at.clone();
+            while (to.getY() < level.getMaxBuildHeight() && level.getWorld().hasCollisionsIn(
+                    new org.bukkit.util.BoundingBox(to.getX() - 0.3, to.getY(), to.getZ() - 0.3, to.getX() + 0.3, to.getY() + 1.8, to.getZ() + 0.3))) to.add(0.0, 1.0, 0.0);
+            return to;
+        });
     }
 
     /** Paper: 보통 퇴장 문구("… 나갔습니다")로 아래를 부른다. */

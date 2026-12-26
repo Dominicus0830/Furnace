@@ -25,6 +25,6 @@ class NmsMenuKindsTest {
             assertEquals(w[2], NmsKinds.menuClass(w[1]), "the runtime table has " + w[1]);
             n++;
         }
-        assertEquals(25, n, "vanilla 1.21.1 registers 25 window kinds, all with a window class here (generic_9x1..6 share ChestMenu)");
+        assertEquals(24, n, "vanilla 1.20.1 registers 24 window kinds, all with a window class here (generic_9x1..6 share ChestMenu)");
     }
 }

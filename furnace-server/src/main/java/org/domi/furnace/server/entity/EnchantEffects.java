@@ -137,8 +137,13 @@ public final class EnchantEffects {
     }
 
     private static void thorns(ChunkLevel level, Targetable victim, Targetable attacker, ItemStack carrier) {
-        int lvl = ItemTools.enchantmentLevel(carrier, "minecraft:thorns");
-        if (lvl <= 0) return;
+        var enchantments = carrier.tag().enchantments();
+        for (int i = 0; i < enchantments.size(); i++) {
+            if ("minecraft:thorns".equals(enchantments.ids()[i]) && enchantments.levels()[i] > 0) thorns(level, victim, attacker, enchantments.levels()[i]);
+        }
+    }
+
+    private static void thorns(ChunkLevel level, Targetable victim, Targetable attacker, int lvl) {
         var random = randomOf(victim);
         EquipmentSlot[] worn = new EquipmentSlot[ARMOR.length];
         int n = 0;
@@ -162,11 +167,14 @@ public final class EnchantEffects {
     }
 
     private static void bane(Targetable attacker, Targetable victim, ItemStack weapon) {
-        int lvl = ItemTools.enchantmentLevel(weapon, "minecraft:bane_of_arthropods");
-        if (lvl <= 0 || !(victim instanceof LivingEntity le) || le.getMobType() != MobType.ARTHROPOD) return;
-        int ticks = 20 + randomOf(attacker).nextInt(10 * lvl);
-        le.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SLOWNESS, ticks, 3),
-                org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+        if (!(victim instanceof LivingEntity le) || le.getMobType() != MobType.ARTHROPOD) return;
+        var enchantments = weapon.tag().enchantments();
+        for (int i = 0; i < enchantments.size(); i++) {
+            if (!"minecraft:bane_of_arthropods".equals(enchantments.ids()[i]) || enchantments.levels()[i] <= 0) continue;
+            int ticks = 20 + randomOf(attacker).nextInt(10 * enchantments.levels()[i]);
+            le.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SLOWNESS, ticks, 3),
+                    org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+        }
     }
 
     private static org.domi.furnace.server.block.RandomSource randomOf(Targetable t) {

@@ -37,7 +37,7 @@ class NmsEntityBlockTest {
 
     private static BlockEntity make(Block b) { return ((EntityBlock) b).newBlockEntity(ZERO, b.defaultBlockState()); }
 
-    private static CompoundTag save(BlockEntity be) { return be.saveWithId(MinecraftServer.getServer().registryAccess()); }
+    private static CompoundTag save(BlockEntity be) { return be.saveWithId(); }
 
     @Test
     void membershipMatchesServerHasBlockEntitySet() {
@@ -70,9 +70,9 @@ class NmsEntityBlockTest {
         }
         assertEquals("minecraft:chest", save(make(Blocks.CHEST)).getString("id"));
         assertNull(make(Blocks.MOVING_PISTON));   // 바닐라 MovingPistonBlock.newBlockEntity 는 null
-        CompoundTag full = make(Blocks.BEACON).saveWithFullMetadata(MinecraftServer.getServer().registryAccess());
+        CompoundTag full = make(Blocks.BEACON).saveWithFullMetadata();
         assertEquals(0, full.getInt("x"));
-        assertTrue(make(Blocks.BEACON).saveWithoutMetadata(MinecraftServer.getServer().registryAccess()).getAllKeys().stream().noneMatch(k -> k.equals("id") || k.equals("x")));
+        assertTrue(make(Blocks.BEACON).saveWithoutMetadata().getAllKeys().stream().noneMatch(k -> k.equals("id") || k.equals("x")));
     }
 
     @Test

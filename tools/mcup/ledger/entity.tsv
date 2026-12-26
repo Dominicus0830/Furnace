@@ -559,7 +559,6 @@ cf7942b1bc91	ae23762a253a	옮김	이름	entity.LivingEntity#onEffectRemoved
 41b3c8a85dd7	6af12c80ed65	옮김	이름	entity.LivingEntity#remove
 c2bda85c787a	147e4fde7471	옮김	이름	entity.LivingEntity#removeAllEffects
 82246e1dd563	f31a7f18a13e	옮김	이름	entity.LivingEntity#removeEffect
-bff34cb89394	94ae84315e73	옮김	이름	entity.LivingEntity#shouldTriggerItemUseEffects
 586b084d1193	1bd8ccc78828	옮김	이름	entity.LivingEntity#tick
 6461968238dc	b0ec5fdafe51	옮김	이름	entity.LivingEntity#tickEffects
 2250f28444e3	6c77485cdaf2	옮김	이름	entity.LivingEntity#travel

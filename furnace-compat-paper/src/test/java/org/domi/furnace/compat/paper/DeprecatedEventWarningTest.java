@@ -33,7 +33,7 @@ class DeprecatedEventWarningTest {
                 name: Dep
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.DeprecatedListenerPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 authors: [Nag]
                 """, Map.of(), DeprecatedListenerPlugin.class);
         java.io.PrintStream oldOut = System.out;

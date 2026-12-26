@@ -24,7 +24,7 @@ class ItemSerializationPluginTest {
             name: Ser
             version: '1'
             main: ser.SerPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     /** helper 5.6.14 InventorySerialization 의 encodeItemStack/decodeItemStack/encodeItemStacks/decodeItemStacks 와 같은 흐름. */

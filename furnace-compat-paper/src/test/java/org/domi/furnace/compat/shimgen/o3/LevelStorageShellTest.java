@@ -43,7 +43,7 @@ class LevelStorageShellTest {
             runProbe(ShimDataStorageProbe.class);
             java.nio.file.Path file = java.nio.file.Path.of(System.getProperty(ShimDataStorageProbe.DIR + ".data")).resolve("probe_counter.dat");
             assertTrue(java.nio.file.Files.isRegularFile(file), "written on the server save: " + file);
-            var root = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            var root = net.minecraft.nbt.NbtIo.readCompressed(file.toFile());
             assertEquals(42, root.getCompound("data").getInt("value"));
             assertEquals(net.minecraft.SharedConstants.WORLD_VERSION, root.getInt("DataVersion"));
             assertTrue(!java.nio.file.Files.exists(file.resolveSibling("probe_scratch.dat")), "scratch data stays in memory");

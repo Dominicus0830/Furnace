@@ -47,7 +47,7 @@ public class ResultSlot extends Slot {
         CraftingInput input = positioned.input();
         int left = positioned.left(), top = positioned.top();
         var recipes = player.recipes();
-        List<ItemStack> remaining = recipes != null ? recipes.remainingItems(input) : input.items();
+        List<ItemStack> remaining = recipes != null ? recipes.remainingItems(input, container instanceof ResultContainer rc ? rc.currentRecipe() : null) : input.items();
         for (int y = 0; y < input.height(); y++) {
             for (int x = 0; x < input.width(); x++) {
                 int idx = x + left + (y + top) * craftSlots.width();

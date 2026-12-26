@@ -75,16 +75,13 @@ class AsyncEntityLookupTest {
     }
 
     @Test
-    void nmsChunkSlicesAndBox() throws Exception {
+    void nmsEntityLookupBox() throws Exception {
         var level = ((org.bukkit.craftbukkit.CraftWorld) world).getHandle();
-        var slices = async(() -> level.moonrise$getEntityLookup().getChunk(chunk.getX(), chunk.getZ()).getAllEntities());
-        assertEquals(expected, slices.stream().map(net.minecraft.world.entity.Entity::getUUID).collect(Collectors.toSet()));
-
         double x = chunk.getX() * 16, z = chunk.getZ() * 16;
         var box = new net.minecraft.world.phys.AABB(x, -64, z, x + 16, 320, z + 16);
         var found = async(() -> {
             var out = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
-            level.moonrise$getEntityLookup().getEntities((net.minecraft.world.entity.Entity) null, box, out, null);
+            level.getEntityLookup().getEntities((net.minecraft.world.entity.Entity) null, box, out, null);
             return out;
         });
         assertTrue(found.stream().map(net.minecraft.world.entity.Entity::getUUID).collect(Collectors.toSet()).containsAll(expected));

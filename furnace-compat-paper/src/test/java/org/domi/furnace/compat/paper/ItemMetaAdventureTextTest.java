@@ -16,7 +16,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
-/** ItemMeta 의 Adventure·BungeeCord 이름·설명 판(Paper 1.21.1 CraftMetaItem — 문자열 판과 같은 칸, 256 줄 제한, 빈 목록 규칙). */
+/** ItemMeta 의 Adventure·BungeeCord 이름·설명 판(Paper 1.20.1 CraftMetaItem — 문자열 판과 같은 칸, 빈 목록 규칙). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ItemMetaAdventureTextTest {
 
@@ -36,7 +36,6 @@ class ItemMetaAdventureTextTest {
         ItemStack stack = new ItemStack(Material.DIAMOND_SWORD);
         ItemMeta meta = stack.getItemMeta();
         assertNull(meta.displayName());
-        assertEquals(Component.empty(), meta.itemName(), "기본 이름이 없으면 빈 글");
         assertNull(meta.lore());
 
         Component name = Component.text("칼", NamedTextColor.RED);
@@ -59,14 +58,8 @@ class ItemMetaAdventureTextTest {
         again.displayName(null);
         assertFalse(again.hasDisplayName());
 
-        List<Component> tooMany = new ArrayList<>(Collections.nCopies(257, Component.text("x")));
-        var e = assertThrows(IllegalArgumentException.class, () -> again.lore(tooMany));
-        assertEquals("lore cannot have more than 256 lines", e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> again.setLore(Collections.nCopies(257, "x")));
-
-        again.itemName(Component.text("기본"));
-        assertEquals(Component.text("기본"), again.itemName());
-        assertEquals("기본", again.getItemName());
+        again.lore(new ArrayList<>(Collections.nCopies(257, Component.text("x"))));
+        assertEquals(257, again.lore().size(), "1.20.1 에는 줄 수 한도가 없다");
     }
 
     @Test

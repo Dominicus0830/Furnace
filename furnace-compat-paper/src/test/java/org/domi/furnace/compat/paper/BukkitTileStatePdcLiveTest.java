@@ -2,7 +2,6 @@ package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.List;
 import java.util.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -64,9 +63,7 @@ class BukkitTileStatePdcLiveTest {
                 PersistentDataContainer inner = p.getAdapterContext().newPersistentDataContainer();
                 inner.set(k("x"), PersistentDataType.STRING, "in");
                 p.set(k("tag"), PersistentDataType.TAG_CONTAINER, inner);
-                p.set(k("ls"), PersistentDataType.LIST.strings(), List.of("a", "b"));
-                p.set(k("lc"), PersistentDataType.LIST.dataContainers(), List.of(inner));
-                p.set(k("empty"), PersistentDataType.LIST.strings(), List.of());
+                p.set(k("tags"), PersistentDataType.TAG_CONTAINER_ARRAY, new PersistentDataContainer[] {inner});
                 assertTrue(s.update());
 
                 PersistentDataContainer q = ((TileState) Compat.block(dim, pos).getState()).getPersistentDataContainer();
@@ -82,9 +79,7 @@ class BukkitTileStatePdcLiveTest {
                 assertArrayEquals(new int[] {3, 4}, q.get(k("ia"), PersistentDataType.INTEGER_ARRAY));
                 assertArrayEquals(new long[] {5, 6}, q.get(k("la"), PersistentDataType.LONG_ARRAY));
                 assertEquals("in", q.get(k("tag"), PersistentDataType.TAG_CONTAINER).get(k("x"), PersistentDataType.STRING));
-                assertEquals(List.of("a", "b"), q.get(k("ls"), PersistentDataType.LIST.strings()));
-                assertEquals("in", q.get(k("lc"), PersistentDataType.LIST.dataContainers()).get(0).get(k("x"), PersistentDataType.STRING));
-                assertEquals(List.of(), q.get(k("empty"), PersistentDataType.LIST.strings()));
+                assertEquals("in", q.get(k("tags"), PersistentDataType.TAG_CONTAINER_ARRAY)[0].get(k("x"), PersistentDataType.STRING));
                 var nbt = w.blockEntityNbtNow(pos).orElseThrow().getCompound("PublicBukkitValues");
                 assertEquals((byte) 1, nbt.get("rv:bool"), "BOOLEAN 은 바이트 1 로 저장(CraftPersistentDataContainer 와 같은 꼴)");
             } finally {

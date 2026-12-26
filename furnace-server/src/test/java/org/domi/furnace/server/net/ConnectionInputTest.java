@@ -900,9 +900,30 @@ class ConnectionInputTest {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         int pearl = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:ender_pearl");
+        settle();
+        drainOutbound();
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(36); writeSlot(b, 64, pearl); }));
         settle();
         assertEquals(64, slotsOf()[36].count());
+        assertEquals(1, count(drainOutbound(), ContainerSetSlot.ID), "1.20.1: 놓은 칸을 되돌려 보낸다");
+    }
+
+    /** Inventory.placeItemBackInInventory: 채운 칸마다 창 -2 로 바로 알리고, 조합책이 격자를 비울 때(send=false)는 알리지 않는다. */
+    @Test
+    void itemsPutBackAnnounceEachFilledSlot() throws Exception {
+        join(new SpawnPoint(0, -60, 0, 0f));
+        world.setRegistries(BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt"),
+                org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
+        settle();
+        slotsOf()[36] = new ItemStack(1, 60, null);
+        drainOutbound();
+        var im = p.inventoryMenu();
+        im.setCarried(new ItemStack(1, 10, null));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, 0)));
+        settle();
+        assertEquals(64, slotsOf()[36].count());
+        assertEquals(6, slotsOf()[37].count());
+        assertTrue(count(drainOutbound(), ContainerSetSlot.ID) >= 2, "채운 칸 둘");
     }
 
     /** 컨트롤+가운데 클릭으로 집은 상자: 클라이언트가 보낸 BlockEntityTag 의 자리(x·y·z)를 보고 서버가 아는 상자 속을 싣는다. 자리는 남지 않는다. */

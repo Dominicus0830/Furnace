@@ -33,7 +33,7 @@ class BukkitDamageCauseTest {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, OrderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
@@ -74,7 +74,6 @@ class BukkitDamageCauseTest {
         assertEquals(64, b.getDamager().getY());
         assertNull(b.getDamagerBlockState());
         assertEquals(DamageCause.HOT_FLOOR, fire("minecraft:hot_floor", null, null, at, null, null, null, 0).getCause());
-        assertEquals(DamageCause.CAMPFIRE, fire("minecraft:campfire", null, null, at, null, null, null, 0).getCause());
         assertEquals(DamageCause.MAGIC, fire("minecraft:magic", null, null, at, null, null, null, 0).getCause(), "전달체");
     }
 
@@ -137,10 +136,6 @@ class BukkitDamageCauseTest {
         var at = new org.domi.furnace.api.event.entity.EntityDamageEvent(pig, "minecraft:generic", 2.0F, null, null, null)
                 .withLocation(new org.domi.furnace.api.world.Location(world, 1.5, 64.0, 2.5));
         server.api().events().call(at);
-        var loc = seen.get(0).getDamageSource().getDamageLocation();
-        assertEquals(1.5, loc.getX());
-        assertEquals(2.5, loc.getZ());
-        assertNull(loc.getWorld(), "Paper: 월드는 원인 엔티티의 월드(없으면 null)");
     }
 
     @Test
@@ -148,7 +143,7 @@ class BukkitDamageCauseTest {
         final List<org.bukkit.event.entity.EntityCombustEvent> burns = new ArrayList<>();
         var l = new org.bukkit.event.Listener() {
             @org.bukkit.event.EventHandler
-            public void on(org.bukkit.event.entity.EntityCombustEvent e) { burns.add(e); if (e instanceof org.bukkit.event.entity.EntityCombustByEntityEvent) e.setDuration(3.0F); }
+            public void on(org.bukkit.event.entity.EntityCombustEvent e) { burns.add(e); if (e instanceof org.bukkit.event.entity.EntityCombustByEntityEvent) e.setDuration(3); }
         };
         Bukkit.getPluginManager().registerEvents(l, Bukkit.getPluginManager().getPlugin("Order"));
         try {

@@ -39,7 +39,7 @@ final class SchemaPacketReverse {
     private static final PacketSchema SCHEMA = PacketSchema.current();
 
     /** 서버 범용 코덱이 play 연결로 다루는 단계(SchemaPacketBridge 와 같다). */
-    private static final List<String> PLAY_STATES = List.of("game", "common", "cookie", "ping");
+    private static final List<String> PLAY_STATES = List.of("game");
 
     /** 값 하나의 역변환(at = 오류 글에 쓸 자리). */
     private interface Inv {

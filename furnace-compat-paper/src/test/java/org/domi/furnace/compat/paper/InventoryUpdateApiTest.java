@@ -60,6 +60,24 @@ class InventoryUpdateApiTest {
         }
     }
 
+    /** Paper CraftInventoryPlayer#setItem: 다른 메뉴가 열려 있어도 그 칸(방어구 포함)을 0번 창으로 바로 보낸다. */
+    @Test
+    void settingASlotBehindAnOpenMenuIsShownAtOnce() throws Exception {
+        try (TestPlayer tp = server.join("Armored")) {
+            server.tick(2);
+            Player p = Bukkit.getPlayerExact("Armored");
+            p.openInventory(Bukkit.createInventory(null, 9, "open"));
+            server.tick(3);
+            tp.sync();
+            tp.clearReceived();
+            p.getInventory().setHelmet(new ItemStack(Material.DIAMOND_HELMET));
+            server.tick(3);
+            tp.sync();
+            var sent = tp.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.CONTAINER_SET_SLOT);
+            assertTrue(sent.stream().anyMatch(s -> s.containerId() == 0 && s.slot() == 5), sent.toString());
+        }
+    }
+
     @Test
     void outOfRangeFailsLikeGetAndSet() throws Exception {
         try (TestPlayer tp = server.join("Ranger")) {
@@ -95,7 +113,7 @@ class InventoryUpdateApiTest {
                     var raw = serverPlayer.inventory().get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(0));
                     serverPlayer.inventory().add(raw.withCount(5), false, 64, false);
                 }
-                return cur.withComponent("minecraft:custom_name", "\"Marked\"").withAmount(cur.amount());
+                return cur.withTag("{display:{Name:'\"Marked\"'}}");
             }));
             assertTrue(changed);
             assertEquals(2, calls.get(), "칸이 그새 바뀌어 fn 이 다시 불렸다");
@@ -112,7 +130,7 @@ class InventoryUpdateApiTest {
             Player p = Bukkit.getPlayerExact("Equaler");
             Inventory inv = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).furnaceHandle().inventory();
             p.getInventory().setItem(3, new ItemStack(Material.STONE, 2));
-            assertFalse(done(inv.update(3, cur -> new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount(), cur.components(), cur.removedComponents()))),
+            assertFalse(done(inv.update(3, cur -> new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount(), cur.tag()))),
                     "같은 값의 새 스택은 바꾼 것이 아니다(불필요한 칸 갱신 패킷 없음)");
         }
     }

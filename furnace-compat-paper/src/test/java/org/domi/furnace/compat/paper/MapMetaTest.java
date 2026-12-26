@@ -13,11 +13,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.craftbukkit.inventory.SerializableMeta;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.MapMeta;
-import org.domi.furnace.api.item.ItemComponents;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -60,23 +59,19 @@ class MapMetaTest {
         assertFalse(meta.hasLocationName());
         assertThrows(IllegalStateException.class, meta::getMapId);
         assertThrows(IllegalStateException.class, meta::getMapView);
-        // 아이템 기본 지도 색(바닐라 filled_map 의 기본값)은 정한 값이 아니다 — Paper 는 컴포넌트 패치만 읽는다
         assertTrue(meta.serialize().keySet().stream().noneMatch(k -> k.equals("map-id") || k.equals("scaling") || k.equals("display-map-color")));
         assertEquals("MAP", meta.serialize().get("meta-type"));
     }
 
     @Test
-    void valuesLandOnTheItemComponents() {
+    void valuesLandOnTheItemTag() {
         ItemStack stack = new ItemStack(Material.FILLED_MAP);
         MapMeta meta = (MapMeta) stack.getItemMeta();
         meta.setMapId(7);
         meta.setScaling(true);
         meta.setColor(Color.fromRGB(0x123456));
         assertTrue(stack.setItemMeta(meta));
-        var furnace = stack.asFurnace();
-        assertEquals(7, furnace.get(ItemComponents.MAP_ID));
-        assertEquals(0x123456, furnace.get(ItemComponents.MAP_COLOR));
-        assertEquals("\"scale\"", furnace.components().get("minecraft:map_post_processing"));
+        assertEquals(ItemTag.parse("{map:7,map_is_scaling:1b,display:{MapColor:1193046}}"), stack.asFurnace().tag());
 
         MapMeta back = (MapMeta) stack.getItemMeta();
         assertTrue(back.hasMapId());

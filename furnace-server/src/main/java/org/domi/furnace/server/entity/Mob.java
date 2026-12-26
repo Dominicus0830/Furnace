@@ -1137,8 +1137,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             deathLootTable = lt;
             deathLootTableSeed = tag.tags().get("DeathLootTableSeed") instanceof Number n ? n.longValue() : 0L;
         }
-        byte b = (byte) ((tag.getBoolean("LeftHanded") ? 2 : 0));
-        entityData.set(DATA_MOB_FLAGS, b);
+        setLeftHanded(tag.getBoolean("LeftHanded"));
         setNoAi(tag.getBoolean("NoAI"));
         if (tag.tags().containsKey("Bukkit.Aware")) aware = tag.getBoolean("Bukkit.Aware");
     }

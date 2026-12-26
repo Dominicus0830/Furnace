@@ -26,7 +26,7 @@ class EnchantmentTableShellTest {
         for (String line : Files.readAllLines(Path.of(System.getProperty("furnace.vdiff.classpath")), StandardCharsets.UTF_8)) {
             if (line.isBlank()) continue;
             try (ZipFile z = new ZipFile(line.trim())) {
-                if (z.getEntry("data/minecraft/enchantment/sharpness.json") != null) {
+                if (z.getEntry("data/minecraft/tags/items/planks.json") != null) {
                     jar = Path.of(line.trim());
                     break;
                 }

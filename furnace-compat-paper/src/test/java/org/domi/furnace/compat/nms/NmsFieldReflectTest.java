@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.VarHandle;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -33,7 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * 필드 리다이렉트 2단계(설계 shell-refs-and-field-redirect-2026-11-27 4.4·4.8, PR D): shim 의 거울 필드가 리플렉션에 Paper 와 같은 Field 를 주고,
  * 값은 늘 접근자로 오간다 — {@code Field.get*·set*}(NMS 이름이 없는 범용 도우미 클래스 포함), {@code findGetter·findSetter·unreflectGetter·unreflectSetter},
- * VarHandle 거절, 접근 검사는 원래 호출 그대로, 동시 쓰기가 사라지지 않음. 대역 shim(net.minecraft.zy)·접근자(zygen.Probe)·색인은 임시 폴더.
+ * VarHandle 의 읽기·쓰기(견주고 바꾸기는 거절), 접근 검사는 원래 호출 그대로, 동시 쓰기가 사라지지 않음. 대역 shim(net.minecraft.zy)·접근자(zygen.Probe)·색인은 임시 폴더.
  */
 class NmsFieldReflectTest {
 
@@ -93,6 +94,13 @@ class NmsFieldReflectTest {
             "");
 
     static final Map<String, String> PLUGIN = Map.of(
+            "fx.HandleUser", """
+                    package fx;
+                    /** 핸들을 만드는 쪽(Lookup)을 모르고 받아서 쓰기만 하는 클래스. */
+                    public class HandleUser {
+                        public static Object read(java.lang.invoke.VarHandle h, Object o) { return h.get(o); }
+                    }
+                    """,
             // NMS 이름 글자가 하나도 없는 범용 도우미(클래스·이름을 인자로 받는다) — 걸개가 문턱 없이 붙어야 한다(검토 4)
             "fx.Util", """
                     package fx;
@@ -137,6 +145,17 @@ class NmsFieldReflectTest {
                         public static MethodHandle unreflectSetter(Field f) throws Exception { return MethodHandles.lookup().unreflectSetter(f); }
                         public static Object varHandle(Class<?> c, String n) throws Exception { return MethodHandles.lookup().findVarHandle(c, n, int.class); }
                         public static Object unreflectVarHandle(Field f) throws Exception { return MethodHandles.lookup().unreflectVarHandle(f); }
+                        public static Object vhGet(Object h, Object o) { return ((java.lang.invoke.VarHandle) h).get(o); }
+                        public static int vhGetInt(Object h, Object o) { return (int) ((java.lang.invoke.VarHandle) h).getAcquire(o); }
+                        public static long vhWide(Object h, Object o) { return (long) ((java.lang.invoke.VarHandle) h).getVolatile(o); }
+                        public static void vhSet(Object h, Object o, Object v) { ((java.lang.invoke.VarHandle) h).set(o, v); }
+                        public static void vhSetInt(Object h, Object o, int v) { ((java.lang.invoke.VarHandle) h).setRelease(o, v); }
+                        public static boolean vhCas(Object h, Object o, int a, int b) { return ((java.lang.invoke.VarHandle) h).compareAndSet(o, a, b); }
+                        public static int vhArray(int[] a, int i) {
+                            java.lang.invoke.VarHandle h = MethodHandles.arrayElementVarHandle(int[].class);
+                            h.set(a, i, 7);
+                            return (int) h.get(a, i);
+                        }
                     }
                     """,
             // 생성자 super() 앞 인자 계산 안의 setLong 을 바이트코드로 만드는 바탕(자바 21 원문으로는 super 앞에 문장을 못 쓴다)
@@ -395,7 +414,7 @@ class NmsFieldReflectTest {
     }
 
     @Test
-    void methodHandlesBridgeToTheAccessorAndVarHandlesAreRefused() throws Throwable {
+    void methodHandlesBridgeToTheAccessor() throws Throwable {
         Object z = mob("Zombie");
         MethodHandle g = (MethodHandle) call("fx.Util", "getter", shim.loadClass("net.minecraft.zy.Zombie"), "hurtTime", int.class);
         assertEquals(5, (int) g.invoke(z));
@@ -410,12 +429,36 @@ class NmsFieldReflectTest {
         assertEquals(List.of("get Zombie", "set 11", "get Zombie", "set 12"), calls());
         MethodHandle og = (MethodHandle) call("fx.Util", "getter", mobClass(), "other", int.class);
         assertEquals(1, (int) og.invoke(z), "리다이렉트가 아닌 필드의 핸들은 그대로");
-        for (Throwable t : List.of(
-                assertThrows(Throwable.class, () -> call("fx.Util", "varHandle", mobClass(), "hurtTime")),
-                assertThrows(Throwable.class, () -> call("fx.Util", "unreflectVarHandle", field("hurtTime"))))) {
-            assertInstanceOf(UnsupportedNmsCall.class, t, t::toString);
-        }
-        call("fx.Util", "varHandle", mobClass(), "other");   // 리다이렉트가 아니면 그대로
+    }
+
+    @Test
+    void varHandleReadsAndWritesGoThroughTheAccessor() throws Throwable {
+        Object z = mob("Zombie");
+        VarHandle h = (VarHandle) call("fx.Util", "varHandle", mobClass(), "hurtTime");
+        assertEquals(int.class, h.varType());
+        assertEquals(List.of(mobClass()), h.coordinateTypes());
+        assertEquals(5, call("fx.Util", "vhGet", h, z));
+        assertEquals(5, call("fx.Util", "vhGetInt", h, z));
+        assertEquals(5L, call("fx.Util", "vhWide", h, z), "넓히기(int → long)");
+        assertEquals(5, call("fx.HandleUser", "read", h, z), "만든 클래스와 쓰는 클래스가 다르다");
+        call("fx.Util", "vhSet", h, z, 9);
+        assertEquals(9, hurt());
+        VarHandle u = (VarHandle) call("fx.Util", "unreflectVarHandle", field("hurtTime"));
+        call("fx.Util", "vhSetInt", u, z, 4);
+        assertEquals(4, hurt());
+        assertEquals(List.of("get Zombie", "get Zombie", "get Zombie", "get Zombie", "set 9", "set 4"), calls());
+        assertThrows(ClassCastException.class, () -> call("fx.Util", "vhGet", h, "not a mob"));
+        // 견주고 바꾸기와, 변환되지 않은 코드의 접근은 거울을 조용히 만지지 않고 거절한다
+        assertInstanceOf(UnsupportedNmsCall.class, assertThrows(Throwable.class, () -> call("fx.Util", "vhCas", h, z, 4, 5)));
+        assertThrows(UnsupportedNmsCall.class, () -> h.get(z));
+        assertEquals(4, hurt());
+        // 리다이렉트가 아닌 필드와 배열 핸들은 그대로
+        Object other = call("fx.Util", "varHandle", mobClass(), "other");
+        assertEquals(1, call("fx.Util", "vhGet", other, z));
+        call("fx.Util", "vhSetInt", other, z, 2);
+        assertTrue((boolean) call("fx.Util", "vhCas", other, z, 2, 3));
+        assertEquals(3, call("fx.Util", "vhGet", other, z));
+        assertEquals(7, call("fx.Util", "vhArray", new int[2], 1));
     }
 
     @Test

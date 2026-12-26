@@ -28,7 +28,7 @@ public record ContainerSetContent(int containerId, int stateId, ItemStack[] item
         writeSlot(buf, carried);
     }
 
-    /** Slot 와이어(바닐라 ItemStack.OPTIONAL_STREAM_CODEC): 개수 0 이면 끝, 아니면 아이템 id + 컴포넌트 패치. */
+    /** Slot 와이어(바닐라 FriendlyByteBuf.writeItem): 있음 표시, 있으면 아이템 id + 개수 + 태그. */
     public static void writeSlot(ByteBuf buf, ItemStack item) {
         org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, item);
     }
