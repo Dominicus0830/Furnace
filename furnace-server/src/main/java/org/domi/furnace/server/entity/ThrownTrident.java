@@ -1,5 +1,5 @@
 // 바닐라 ThrownTrident: 던진 삼지창. 피해 8, 맞히면 튕겨 나가고(속도 ×(-0.01,-0.1,-0.01)), 충성 마법이 있으면 던진 뒤 주인에게 돌아온다.
-// 집전(channeling): 뇌우 중 하늘이 보이는 대상을 맞히거나 피뢰침을 맞히면 번개(마법 효과 summon_entity + play_sound). 꿰뚫기(impaling) 피해 추가.
+// 집전(channeling): 뇌우 중 하늘이 보이는 대상을 맞히면 번개(피뢰침 벼락은 LightningRodBlock.onProjectileHit). 꿰뚫기(impaling) 피해 추가.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -114,26 +114,13 @@ public class ThrownTrident extends AbstractArrow {
         return 2.5F + 2.5F * (lvl - 1);
     }
 
-    private boolean hasChanneling() { return ItemTools.enchantmentLevel(getPickupItem(), "minecraft:channeling") > 0; }
+    public boolean isChanneling() { return ItemTools.enchantmentLevel(getPickupItem(), "minecraft:channeling") > 0; }
 
     /** channeling post_attack: 뇌우이고 맞은 대상 위치에서 하늘이 보이면 그 위치에 번개 + 천둥 소리(대상의 소리 분류). */
     private void channelingPostAttack(Targetable victim) {
-        if (!hasChanneling() || !level.isThundering() || !level.canSeeSky(victim.blockPosition())) return;
+        if (!isChanneling() || !level.isThundering() || !level.canSeeSky(victim.blockPosition())) return;
         boolean silent = victim instanceof Entity e && e.isSilent();
         summonLightning(victim.x(), victim.y(), victim.z(), silent, victim instanceof Entity e ? e.soundSource() : "players");
-    }
-
-    /** channeling hit_block: 뇌우이고 맞은 점(블록 안으로 자른 위치)에서 하늘이 보이고 피뢰침이면 번개. */
-    @Override
-    protected void onHitBlock(Hit hit) {
-        int state = level.getBlockState(hit.blockPos());
-        super.onHitBlock(hit);
-        if (!hasChanneling() || !level.isThundering()) return;
-        var bp = hit.blockPos();
-        double ox = Math.clamp(hit.x(), bp.x(), bp.x() + 1.0), oy = Math.clamp(hit.y(), bp.y(), bp.y() + 1.0), oz = Math.clamp(hit.z(), bp.z(), bp.z() + 1.0);
-        var at = new org.domi.furnace.server.block.Pos(floor(ox), floor(oy), floor(oz));
-        if (!level.canSeeSky(at) || !org.domi.furnace.server.block.B.is(state, "lightning_rod")) return;
-        summonLightning(ox, oy, oz, isSilent(), soundSource());
     }
 
     /**

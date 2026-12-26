@@ -1,5 +1,5 @@
 // 투사체가 블록에 맞았을 때(Block.onProjectileHit): 양초·모닥불·TNT 점화, 자수정 소리, 종, 큰 흘림잎, 후렴화·장식 단지·뾰족한 점적석 파괴,
-// Projectile.mayInteract(쏜 쪽이 몹이면 mobGriefing)·mayBreak(impact_projectiles + projectilesCanBreakBlocks).
+// Projectile.mayInteract(쏜 쪽이 몹이면 mobGriefing)·mayBreak(impact_projectiles).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -28,7 +28,7 @@ class ProjectileBlockHitTest {
 
     /** 게임룰을 바꿀 수 있고 소리를 적어 두는 시험 레벨. */
     static final class Level extends BlockPlacementTest.TestLevel {
-        boolean griefing = true, projectilesBreak = true;
+        boolean griefing = true;
         final List<String> sounds = new ArrayList<>();
         final List<Float> pitches = new ArrayList<>();
         final List<String> events = new ArrayList<>();
@@ -40,7 +40,6 @@ class ProjectileBlockHitTest {
                 @Override public boolean gameRule(String name) {
                     return switch (name) {
                         case "mobGriefing" -> griefing;
-                        case "projectilesCanBreakBlocks" -> projectilesBreak;
                         default -> super.gameRule(name);
                     };
                 }
@@ -143,13 +142,10 @@ class ProjectileBlockHitTest {
     }
 
     @Test
-    void mayBreakNeedsImpactProjectileAndGameRule() {
+    void mayBreakNeedsImpactProjectile() {
         var level = new Level();
         var a = arrow(level, null, false);
         assertTrue(a.mayBreak(level), "화살은 impact_projectiles");
-        level.projectilesBreak = false;
-        assertFalse(a.mayBreak(level), "projectilesCanBreakBlocks 가 꺼지면 못 부순다");
-        level.projectilesBreak = true;
         var potion = new ThrownPotion(level, level.nextEntityId());
         assertFalse(potion.mayBreak(level), "물약은 impact_projectiles 가 아니다");
     }
@@ -280,11 +276,6 @@ class ProjectileBlockHitTest {
         var level = new Level();
         level.setBlock(AT.below(), state("end_stone"), 3);
         level.setBlock(AT, state("chorus_flower"), 3);
-        level.projectilesBreak = false;
-        arrow(level, null, false).onHitBlock(hit());
-        assertTrue(B.is(level.getBlockState(AT), B.id("minecraft:chorus_flower")), "게임룰이 꺼지면 그대로");
-
-        level.projectilesBreak = true;
         level.griefing = false;
         arrow(level, new Skeleton(level, level.nextEntityId()), false).onHitBlock(hit());
         assertTrue(B.is(level.getBlockState(AT), B.id("minecraft:chorus_flower")), "몹 화살은 mobGriefing 도 본다");
@@ -306,18 +297,6 @@ class ProjectileBlockHitTest {
         assertTrue(snowball.mayBreak(level), "눈덩이는 impact_projectiles");
         snowball.onHitBlock(hit());
         assertTrue(B.isAir(level.getBlockState(AT)), "눈덩이도 후렴화를 부순다");
-    }
-
-    @Test
-    void decoratedPotCracksAndShatters() {
-        var level = new Level();
-        level.setBlock(AT, state("decorated_pot"), 3);
-        arrow(level, null, false).onHitBlock(hit());
-        assertTrue(B.isAir(level.getBlockState(AT)), "부서진다");
-        var drops = level.entities().tickSnapshot().stream().filter(e -> e instanceof ItemEntity).map(e -> ((ItemEntity) e).getItem()).toList();
-        assertEquals(4, drops.size(), "금 간 단지는 조각 4개(무늬 없으면 벽돌): " + drops);
-        Integer brick = ItemContext.id("minecraft:item", "minecraft:brick");
-        for (ItemStack s : drops) assertEquals((int) brick, s.itemId());
     }
 
     @Test

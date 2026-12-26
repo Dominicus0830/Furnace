@@ -392,9 +392,9 @@ public abstract class Projectile extends Entity {
         return o == null || level.gameRule("mobGriefing");
     }
 
-    /** Projectile.mayBreak(level): impact_projectiles 종류이고 게임룰 projectilesCanBreakBlocks. */
+    /** 1.20.1: 블록을 부술 수 있는 것은 impact_projectiles 종류(게임룰 없음). */
     public boolean mayBreak(org.domi.furnace.server.block.BlockLevel level) {
-        return type().is("minecraft:impact_projectiles") && level.gameRule("projectilesCanBreakBlocks");
+        return type().is("minecraft:impact_projectiles");
     }
 
     /** ProjectileUtil.rotateTowardsMovement: 날아가는 방향으로 factor 만큼 튼다(updateRotation 과 각도 기준이 다르다). */
