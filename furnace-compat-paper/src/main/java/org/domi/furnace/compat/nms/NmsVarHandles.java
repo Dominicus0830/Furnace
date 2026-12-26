@@ -68,13 +68,13 @@ public final class NmsVarHandles {
         throw NmsFieldMirrors.refuse(plugin, target, CompatLang.t("nms.field-redirect-varhandle"));
     }
 
+    /** 변환기가 돌리는 읽기·쓰기 이름. */
+    static final java.util.Set<String> GETS = java.util.Set.of("get", "getVolatile", "getOpaque", "getAcquire");
+    static final java.util.Set<String> SETS = java.util.Set.of("set", "setVolatile", "setOpaque", "setRelease");
+
     /** 변환기가 돌리는 호출인가: 인스턴스 필드 꼴의 읽기(객체 하나)·쓰기(객체와 값). 배열·바이트 보기·메모리 조각 접근은 거울일 수 없다. */
     static boolean rewrites(String name, String desc) {
-        int values = switch (name) {
-            case "get", "getVolatile", "getOpaque", "getAcquire" -> 0;
-            case "set", "setVolatile", "setOpaque", "setRelease" -> 1;
-            default -> -1;
-        };
+        int values = GETS.contains(name) ? 0 : SETS.contains(name) ? 1 : -1;
         if (values < 0) return false;
         Type[] args = Type.getArgumentTypes(desc);
         return args.length == values + 1 && args[0].getSort() == Type.OBJECT && !args[0].getInternalName().startsWith("java/lang/foreign/");

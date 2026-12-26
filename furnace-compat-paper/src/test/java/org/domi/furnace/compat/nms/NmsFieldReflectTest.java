@@ -94,6 +94,13 @@ class NmsFieldReflectTest {
             "");
 
     static final Map<String, String> PLUGIN = Map.of(
+            "fx.HandleUser", """
+                    package fx;
+                    /** 핸들을 만드는 쪽(Lookup)을 모르고 받아서 쓰기만 하는 클래스. */
+                    public class HandleUser {
+                        public static Object read(java.lang.invoke.VarHandle h, Object o) { return h.get(o); }
+                    }
+                    """,
             // NMS 이름 글자가 하나도 없는 범용 도우미(클래스·이름을 인자로 받는다) — 걸개가 문턱 없이 붙어야 한다(검토 4)
             "fx.Util", """
                     package fx;
@@ -433,12 +440,13 @@ class NmsFieldReflectTest {
         assertEquals(5, call("fx.Util", "vhGet", h, z));
         assertEquals(5, call("fx.Util", "vhGetInt", h, z));
         assertEquals(5L, call("fx.Util", "vhWide", h, z), "넓히기(int → long)");
+        assertEquals(5, call("fx.HandleUser", "read", h, z), "만든 클래스와 쓰는 클래스가 다르다");
         call("fx.Util", "vhSet", h, z, 9);
         assertEquals(9, hurt());
         VarHandle u = (VarHandle) call("fx.Util", "unreflectVarHandle", field("hurtTime"));
         call("fx.Util", "vhSetInt", u, z, 4);
         assertEquals(4, hurt());
-        assertEquals(List.of("get Zombie", "get Zombie", "get Zombie", "set 9", "set 4"), calls());
+        assertEquals(List.of("get Zombie", "get Zombie", "get Zombie", "get Zombie", "set 9", "set 4"), calls());
         assertThrows(ClassCastException.class, () -> call("fx.Util", "vhGet", h, "not a mob"));
         // 견주고 바꾸기와, 변환되지 않은 코드의 접근은 거울을 조용히 만지지 않고 거절한다
         assertInstanceOf(UnsupportedNmsCall.class, assertThrows(Throwable.class, () -> call("fx.Util", "vhCas", h, z, 4, 5)));
