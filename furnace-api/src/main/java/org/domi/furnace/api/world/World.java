@@ -1040,4 +1040,7 @@ public interface World {
 
     /** 이 월드의 스폰 청크(1.20.1 START 티켓, 거리 11)를 올려 두기 시작한다. 주 월드는 늘 켜져 있고, 추가 월드는 부르기 전에는 꺼져 있다. */
     default void enableSpawnChunks() {}
+
+    /** {@link #enableSpawnChunks()} 를 거둔다. 그 청크는 볼 사람이나 다른 까닭이 없으면 내려간다. */
+    default void disableSpawnChunks() {}
 }

@@ -57,8 +57,11 @@ public final class NmsBlockFields {
     public static net.minecraft.resources.ResourceLocation drops(BlockBehaviour self) {
         String id = NmsBlockStates.bridge().blockLootTable(stateId(self));
         if (id == null) throw new IllegalStateException("no loot table for " + self);
-        return new net.minecraft.resources.ResourceLocation(id);
+        return DROPS.computeIfAbsent(id, net.minecraft.resources.ResourceLocation::new);
     }
+
+    /** 바닐라는 noLootTable 블록이 모두 BuiltInLootTables.EMPTY 한 객체를, dropsLike 블록이 본뜬 블록의 이름 객체를 쓴다. */
+    private static final java.util.Map<String, net.minecraft.resources.ResourceLocation> DROPS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 바닐라 FlowerPotBlock.potted: 화분에 든 블록(빈 화분은 공기) — 블록 정의 인자 potted. */
     public static Block potted(net.minecraft.world.level.block.FlowerPotBlock self) { return NmsBlocks.get(param(self, "potted")); }

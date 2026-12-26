@@ -855,7 +855,7 @@ class PalettedContainer {
         }
 
         public int getSerializedSize() {
-            return 1 + palette.getSerializedSize() + FriendlyByteBuf.getVarIntSize(storage.getRaw().length) + storage.getRaw().length * 8;
+            return 1 + palette.getSerializedSize() + FriendlyByteBuf.getVarIntSize(storage.getSize()) + storage.getRaw().length * 8;
         }
 
         public void write(FriendlyByteBuf buf) { write(buf, null, 0); }

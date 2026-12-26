@@ -158,14 +158,14 @@ class NmsEntityLookTest {
         warden.getEntityData().set(pose, net.minecraft.world.entity.Pose.EMERGING);
         assertEquals(1.0F, warden.getBbHeight());
         assertEquals(0.85F, warden.getEyeHeight());
-        // 크기 칸: 저장의 Size 2 는 크기 3 — 0.52·3 너비·키, 눈 0.325·3
+        // 크기 칸: 저장의 Size 2 는 크기 3 — 2.04 에 0.255·3 을 곱한 너비·키, 눈은 키의 0.625
         Entity slime = EntityType.SLIME.create(level);
         var size = new net.minecraft.nbt.CompoundTag();
         size.putInt("Size", 2);
         slime.load(size);
-        assertEquals(0.52F * 3, slime.getBbWidth());
-        assertEquals(0.52F * 3, slime.getBbHeight());
-        assertEquals(0.325F * 3, slime.getEyeHeight());
+        assertEquals(2.04F * (0.255F * 3), slime.getBbWidth());
+        assertEquals(2.04F * (0.255F * 3), slime.getBbHeight());
+        assertEquals(0.625F * (2.04F * (0.255F * 3)), slime.getEyeHeight());
     }
 
     /** 충돌 상자(바닐라 getBoundingBox — EntityDimensions.makeBoundingBox: 발 가운데에서 너비 반씩·키만큼): 플레이어, 월드의 좀비, 월드 밖 좀비(자리·아기 재생). */

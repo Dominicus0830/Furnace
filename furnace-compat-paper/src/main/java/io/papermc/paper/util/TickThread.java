@@ -4,7 +4,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.domi.furnace.compat.nms.NmsChunks;
@@ -27,15 +27,15 @@ public class TickThread extends Thread {
         if (!isTickThread()) fail(reason);
     }
 
-    public static void ensureTickThread(final Level world, final BlockPos pos, final String reason) {
+    public static void ensureTickThread(final ServerLevel world, final BlockPos pos, final String reason) {
         if (!isTickThreadFor(world, pos)) fail(reason);
     }
 
-    public static void ensureTickThread(final Level world, final ChunkPos pos, final String reason) {
+    public static void ensureTickThread(final ServerLevel world, final ChunkPos pos, final String reason) {
         if (!isTickThreadFor(world, pos)) fail(reason);
     }
 
-    public static void ensureTickThread(final Level world, final int chunkX, final int chunkZ, final String reason) {
+    public static void ensureTickThread(final ServerLevel world, final int chunkX, final int chunkZ, final String reason) {
         if (!isTickThreadFor(world, chunkX, chunkZ)) fail(reason);
     }
 
@@ -43,11 +43,11 @@ public class TickThread extends Thread {
         if (!isTickThreadFor(entity)) fail(reason);
     }
 
-    public static void ensureTickThread(final Level world, final AABB aabb, final String reason) {
+    public static void ensureTickThread(final ServerLevel world, final AABB aabb, final String reason) {
         if (!isTickThreadFor(world, aabb)) fail(reason);
     }
 
-    public static void ensureTickThread(final Level world, final double blockX, final double blockZ, final String reason) {
+    public static void ensureTickThread(final ServerLevel world, final double blockX, final double blockZ, final String reason) {
         if (!isTickThreadFor(world, blockX, blockZ)) fail(reason);
     }
 
@@ -86,39 +86,39 @@ public class TickThread extends Thread {
         return false;
     }
 
-    public static boolean isTickThreadFor(final Level world, final BlockPos pos) {
+    public static boolean isTickThreadFor(final ServerLevel world, final BlockPos pos) {
         return isTickThreadFor(world, pos.getX() >> 4, pos.getZ() >> 4);
     }
 
-    public static boolean isTickThreadFor(final Level world, final ChunkPos pos) {
+    public static boolean isTickThreadFor(final ServerLevel world, final ChunkPos pos) {
         return isTickThreadFor(world, pos.x, pos.z);
     }
 
-    public static boolean isTickThreadFor(final Level world, final Vec3 pos) {
+    public static boolean isTickThreadFor(final ServerLevel world, final Vec3 pos) {
         return isTickThreadFor(world, pos.x, pos.z);
     }
 
-    public static boolean isTickThreadFor(final Level world, final int chunkX, final int chunkZ) {
+    public static boolean isTickThreadFor(final ServerLevel world, final int chunkX, final int chunkZ) {
         return NmsChunks.bridge().ownsChunk(((org.bukkit.craftbukkit.CraftWorld) world.getWorld()).furnaceHandle(), chunkX, chunkZ);
     }
 
-    public static boolean isTickThreadFor(final Level world, final AABB aabb) {
+    public static boolean isTickThreadFor(final ServerLevel world, final AABB aabb) {
         return isTickThreadFor(world, floorToChunk(aabb.minX), floorToChunk(aabb.minZ), floorToChunk(aabb.maxX), floorToChunk(aabb.maxZ));
     }
 
-    public static boolean isTickThreadFor(final Level world, final double blockX, final double blockZ) {
+    public static boolean isTickThreadFor(final ServerLevel world, final double blockX, final double blockZ) {
         return isTickThreadFor(world, floorToChunk(blockX), floorToChunk(blockZ));
     }
 
     /** 위치에서 속도만큼(buffer 칸 더) 움직일 범위의 청크를 모두 가졌는가. */
-    public static boolean isTickThreadFor(final Level world, final Vec3 position, final Vec3 deltaMovement, final int buffer) {
+    public static boolean isTickThreadFor(final ServerLevel world, final Vec3 position, final Vec3 deltaMovement, final int buffer) {
         final int fromX = floorToChunk(position.x - buffer), fromZ = floorToChunk(position.z - buffer);
         final int toX = floorToChunk(position.x + deltaMovement.x + buffer), toZ = floorToChunk(position.z + deltaMovement.z + buffer);
         return isTickThreadFor(world, Math.min(fromX, toX), Math.min(fromZ, toZ), Math.max(fromX, toX), Math.max(fromZ, toZ));
     }
 
     /** 두 청크 모서리가 이루는 네모 안의 청크를 모두 가졌는가. */
-    public static boolean isTickThreadFor(final Level world, final int fromChunkX, final int fromChunkZ, final int toChunkX, final int toChunkZ) {
+    public static boolean isTickThreadFor(final ServerLevel world, final int fromChunkX, final int fromChunkZ, final int toChunkX, final int toChunkZ) {
         for (int x = Math.min(fromChunkX, toChunkX), maxX = Math.max(fromChunkX, toChunkX); x <= maxX; ++x) {
             for (int z = Math.min(fromChunkZ, toChunkZ), maxZ = Math.max(fromChunkZ, toChunkZ); z <= maxZ; ++z) {
                 if (!isTickThreadFor(world, x, z)) return false;
@@ -128,7 +128,7 @@ public class TickThread extends Thread {
     }
 
     /** 가운데 청크에서 radius 만큼 둘레의 청크를 모두 가졌는가. */
-    public static boolean isTickThreadFor(final Level world, final int chunkX, final int chunkZ, final int radius) {
+    public static boolean isTickThreadFor(final ServerLevel world, final int chunkX, final int chunkZ, final int radius) {
         return isTickThreadFor(world, chunkX - radius, chunkZ - radius, chunkX + radius, chunkZ + radius);
     }
 

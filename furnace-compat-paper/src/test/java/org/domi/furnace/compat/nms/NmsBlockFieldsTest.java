@@ -51,7 +51,7 @@ class NmsBlockFieldsTest {
     void dropsAreTheVanillaLootTableKeys() {
         assertEquals("minecraft:blocks/stone", NmsBlockFields.drops(Blocks.STONE).toString());
         assertEquals("minecraft:empty", NmsBlockFields.drops(Blocks.AIR).toString(), "noLootTable = BuiltInLootTables.EMPTY");
-        assertSame(NmsBlockFields.drops(Blocks.AIR), NmsBlockFields.drops(Blocks.WATER), "열쇠는 내부 표로 같은 객체");
+        assertSame(NmsBlockFields.drops(Blocks.AIR), NmsBlockFields.drops(Blocks.WATER), "빈 표 이름은 한 객체");
     }
 
     @Test

@@ -30,6 +30,9 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public void enableSpawnChunks() { world.enableSpawnChunks(); }
 
+    @Override
+    public void disableSpawnChunks() { world.disableSpawnChunks(); }
+
     private final SpawnPolicyImpl spawnPolicy;
 
     WorldHandle(PluginHost host, World world) {
