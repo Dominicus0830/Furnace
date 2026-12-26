@@ -17,19 +17,4 @@ class PortBridgeServerCommandsStatsTest {
         assertEquals(false, ServerCommandsStatsPorts.ServerGamePacketListenerImpl$isChatMessageIllegal(""));
         assertEquals(false, ServerCommandsStatsPorts.ServerGamePacketListenerImpl$isChatMessageIllegal("한글 ok ~"));
     }
-
-    @Test
-    void viewDistanceMatchesVanillaFormula() {
-        // 바닐라 isWithinDistance(…, false): 둘레 한 겹 뺀 안쪽
-        for (int d = 0; d < 12; d++) {
-            for (int x = -14; x <= 14; x++) {
-                for (int z = -14; z <= 14; z++) {
-                    int dx = Math.max(0, Math.abs(x) - 1), dz = Math.max(0, Math.abs(z) - 1);
-                    long major = Math.max(0, Math.max(dx, dz)), minor = Math.min(dx, dz);
-                    boolean expect = minor * minor + major * major < (long) (d * d);
-                    assertEquals(expect, ServerCommandsStatsPorts.ChunkTrackingView$isInViewDistance(0, 0, d, x, z), d + " " + x + "," + z);
-                }
-            }
-        }
-    }
 }

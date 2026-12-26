@@ -22,19 +22,19 @@ import org.domi.furnace.test.FurnaceTestServer;
 public final class ShimDataStorageProbe {
     private ShimDataStorageProbe() {}
 
-    /** 시험용 저장 데이터 — 정수 하나. {@code save(CompoundTag, Provider)} 는 Paper 추상 메서드를 껍데기에서 구현한다. */
+    /** 시험용 저장 데이터 — 정수 하나. {@code save(CompoundTag)} 는 Paper 추상 메서드를 껍데기에서 구현한다. */
     public static final class Counter extends SavedData {
         int value;
 
         public Counter() {}
 
-        public static Counter load(CompoundTag tag, HolderLookup.Provider registries) {
+        public static Counter load(CompoundTag tag) {
             Counter c = new Counter();
             c.value = tag.getInt("value");
             return c;
         }
 
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        public CompoundTag save(CompoundTag tag) {
             tag.putInt("value", value);
             return tag;
         }
@@ -42,8 +42,6 @@ public final class ShimDataStorageProbe {
 
     /** 바깥 시험이 정한 서버 폴더(닫은 뒤 파일을 본다). */
     public static final String DIR = "furnace.test.dataStorageDir";
-
-    static final SavedData.Factory<Counter> FACTORY = new SavedData.Factory<>(Counter::new, Counter::load, null);
 
     static void check(List<String> out, String what, Object expected, Object actual) {
         if (!Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
@@ -74,21 +72,21 @@ public final class ShimDataStorageProbe {
             Path data = server.overworld().folder().resolve("data");
             System.setProperty(DIR + ".data", data.toString());
 
-            Counter c = storage.computeIfAbsent(FACTORY, "probe_counter");
-            check(out, "computeIfAbsent keeps one object", true, c == storage.computeIfAbsent(FACTORY, "probe_counter"));
+            Counter c = storage.computeIfAbsent(Counter::load, Counter::new, "probe_counter");
+            check(out, "computeIfAbsent keeps one object", true, c == storage.computeIfAbsent(Counter::load, Counter::new, "probe_counter"));
             c.value = 42;
             setDirty(c);
             // 서버가 주인인 이름
             String r;
-            if ((r = refusal("get raids", () -> storage.get(FACTORY, "raids"))) != null) out.add(r);
+            if ((r = refusal("get raids", () -> storage.get(Counter::load, "raids"))) != null) out.add(r);
             if ((r = refusal("set map_0", () -> storage.set("map_0", new Counter()))) != null) out.add(r);
-            if ((r = refusal("computeIfAbsent scoreboard", () -> storage.computeIfAbsent(FACTORY, "scoreboard"))) != null) out.add(r);
-            if ((r = refusal("command storage", () -> storage.get(FACTORY, "command_storage_minecraft"))) != null) out.add(r);
+            if ((r = refusal("computeIfAbsent scoreboard", () -> storage.computeIfAbsent(Counter::load, Counter::new, "scoreboard"))) != null) out.add(r);
+            if ((r = refusal("command storage", () -> storage.get(Counter::load, "command_storage_minecraft"))) != null) out.add(r);
 
             // 따로 떨어진 저장소(폴더 없음): 캐시만
-            var scratch = new DimensionDataStorage(null, null, w.getHandle().registryAccess());
-            Counter s = scratch.computeIfAbsent(FACTORY, "probe_scratch");
-            check(out, "scratch cache", true, s == scratch.get(FACTORY, "probe_scratch"));
+            var scratch = new DimensionDataStorage(null, null);
+            Counter s = scratch.computeIfAbsent(Counter::load, Counter::new, "probe_scratch");
+            check(out, "scratch cache", true, s == scratch.get(Counter::load, "probe_scratch"));
             scratch.furnaceSaveNow();
 
             // 서버 저장 차례(시험 서버는 닫을 때 flushAll 로 저장한다) — 파일 내용은 바깥 시험이 읽어 본다(Paper 의 NBT 읽기 몸통은 아직 막혀 있다)

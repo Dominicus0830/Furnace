@@ -140,9 +140,9 @@ public final class ShimRegistryRootsProbe {
 
     static void persistentData(List<String> out) {
         CraftPersistentDataTypeRegistry types = new CraftPersistentDataTypeRegistry();
-        check(out, "wrap", IntTag.valueOf(5), types.wrap(PersistentDataType.INTEGER, 5));
-        check(out, "extract", 5, types.extract(PersistentDataType.INTEGER, IntTag.valueOf(5)));
-        check(out, "other type", false, types.isInstanceOf(PersistentDataType.STRING, IntTag.valueOf(5)));
+        check(out, "wrap", IntTag.valueOf(5), types.wrap(Integer.class, 5));
+        check(out, "extract", 5, types.extract(Integer.class, IntTag.valueOf(5)));
+        check(out, "other type", false, types.isInstanceOf(String.class, IntTag.valueOf(5)));
         CraftPersistentDataContainer c = new CraftPersistentDataContainer(Map.of("probe:n", IntTag.valueOf(3)), types);
         NamespacedKey n = new NamespacedKey("probe", "n");
         check(out, "container from tags", 3, c.get(n, PersistentDataType.INTEGER));

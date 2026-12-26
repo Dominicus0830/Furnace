@@ -94,12 +94,12 @@ class NmsSpawnRecipeEventFactoryTest {
     }
 
     @Test
-    void shearEventMapsHandAndDrops() {
+    void shearEventMapsHandAndItem() {
         listen(PlayerShearEntityEvent.getHandlerList());
         var shears = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHEARS, 1);
-        var drops = List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHITE_WOOL, 2));
-        var event = CraftEventFactory.handlePlayerShearEntityEvent(player, player, shears, InteractionHand.OFF_HAND, drops);
-        assertEquals(List.of(event), seen);
+        assertTrue(CraftEventFactory.handlePlayerShearEntityEvent(player, player, shears, InteractionHand.OFF_HAND));
+        assertEquals(1, seen.size());
+        var event = (PlayerShearEntityEvent) seen.get(0);
         assertEquals(EquipmentSlot.OFF_HAND, event.getHand());
         assertEquals(Material.SHEARS, event.getItem().getType());
     }

@@ -231,6 +231,10 @@ public final class ShimRegistriesStorageProbe {
         return d;
     }
 
+    private static Dynamic<Tag> levelData(Path dir) throws Exception {
+        return new Dynamic<>(NbtOps.INSTANCE, net.minecraft.nbt.NbtIo.readCompressed(dir.resolve("level.dat").toFile()).getCompound("Data"));
+    }
+
     /** 플러그인이 따로 연 월드 폴더: Paper 처럼 잠그고, 쓰고, 읽고, 백업하고, 지운다. */
     private static void pluginFolder(ServerLevel level) throws Exception {
         Path root = Files.createTempDirectory("furnace-levels");
@@ -239,7 +243,6 @@ public final class ShimRegistriesStorageProbe {
         Path dir = root.resolve("worlds/mine");
         check("folder and lock made", true, Files.isRegularFile(dir.resolve("session.lock")));
         refused("a second handle on a locked folder", "OverlappingFileLockException", () -> source.createAccess("mine", LevelStem.OVERWORLD));
-        check("no data yet", false, call(a, LevelStorageSource.LevelStorageAccess.class, "hasWorldData", NONE));
 
         PrimaryLevelData made = data(level, "first name");
         made.setSpawn(new BlockPos(5, 70, -9), 90F);
@@ -251,8 +254,10 @@ public final class ShimRegistriesStorageProbe {
         call(a, LevelStorageSource.LevelStorageAccess.class, "saveDataTag", new Class<?>[] {RegistryAccess.class, net.minecraft.world.level.storage.WorldData.class},
                 RegistryAccess.SERVER, made);
         check("level.dat written", true, Files.isRegularFile(dir.resolve("level.dat")));
-        Dynamic<?> tag = call(a, LevelStorageSource.LevelStorageAccess.class, "getDataTag", NONE);
-        PrimaryLevelData back = PrimaryLevelData.parse(tag, made.getLevelSettings(), PrimaryLevelData.SpecialWorldProperty.FLAT, made.worldGenOptions(), Lifecycle.stable());
+        Dynamic<Tag> tag = levelData(dir);
+        CompoundTag raw = (CompoundTag) tag.getValue();
+        PrimaryLevelData back = PrimaryLevelData.parse(tag, net.minecraft.util.datafix.DataFixers.getDataFixer(), raw.getInt("DataVersion"), null, made.getLevelSettings(),
+                net.minecraft.world.level.storage.LevelVersion.parse(tag), PrimaryLevelData.SpecialWorldProperty.FLAT, made.worldGenOptions(), Lifecycle.stable());
         check("spawn", new BlockPos(5, 70, -9), back.getSpawnPos());
         check("spawn angle", 90F, back.getSpawnAngle());
         check("game time", 1234L, back.getGameTime());
@@ -267,26 +272,24 @@ public final class ShimRegistriesStorageProbe {
         check("level name on disk", "first name", tag.get("LevelName").asString(""));
 
         call(a, LevelStorageSource.LevelStorageAccess.class, "renameLevel", new Class<?>[] {String.class}, "second name");
-        check("renamed", "second name", ((Dynamic<?>) call(a, LevelStorageSource.LevelStorageAccess.class, "getDataTag", NONE)).get("LevelName").asString(""));
+        check("renamed", "second name", levelData(dir).get("LevelName").asString(""));
         check("the old file is kept", true, Files.isRegularFile(dir.resolve("level.dat_old")));
-        check("restore from the old file", true, a.restoreLevelDataFromOld());
-        check("the first name is back", "first name", ((Dynamic<?>) call(a, LevelStorageSource.LevelStorageAccess.class, "getDataTag", NONE)).get("LevelName").asString(""));
 
         PlayerDataStorage players = a.createPlayerStorage();
         check("player folder", a.getLevelPath(LevelResource.PLAYER_DATA_DIR).toFile(), players.getPlayerDir());
         String id = java.util.UUID.randomUUID().toString();
-        check("nobody saved", false, players.load("Nobody", id).isPresent());
+        check("nobody saved", null, players.getPlayerData(id));
         CompoundTag stored = new CompoundTag();
         stored.putInt("DataVersion", 3465);
         stored.putString("mark", "hello");
         net.minecraft.nbt.NbtIo.writeCompressed(stored, players.getPlayerDir().toPath().resolve(id + ".dat").toFile());
-        check("a saved player", "hello", players.load("Nobody", id).map(t -> t.getString("mark")).orElse(null));
+        check("a saved player", "hello", players.getPlayerData(id).getString("mark"));
 
         long backup = call(a, LevelStorageSource.LevelStorageAccess.class, "makeWorldBackup", NONE);
         check("backup made", true, backup > 0 && Files.isDirectory(root.resolve("backups")));
         a.deleteLevel();
         check("folder deleted", false, Files.exists(dir));
-        refused("a deleted level", "IllegalStateException", () -> call(a, LevelStorageSource.LevelStorageAccess.class, "getDataTag", NONE));
+        refused("a deleted level", "IllegalStateException", a::createPlayerStorage);
         try (var again = source.createAccess("mine", LevelStem.OVERWORLD)) {
             check("the name can be used again", true, Files.isDirectory(dir));
         }
@@ -301,7 +304,7 @@ public final class ShimRegistriesStorageProbe {
         check("tag: level name", level.getWorld().getName(), tag.getString("LevelName"));
         check("tag: day time", level.getWorld().getFullTime(), tag.getLong("DayTime"));
         check("tag: spawn", level.serverLevelData.getSpawnPos().getX(), tag.getInt("SpawnX"));
-        check("tag: version", 3955, tag.getInt("DataVersion"));
+        check("tag: version", 3465, tag.getInt("DataVersion"));
         check("tag: rules", "true", tag.getCompound("GameRules").getString("doDaylightCycle"));
         check("tag: border", level.getWorldBorder().getSize(), tag.getDouble("BorderSize"));
         check("tag: difficulty", (byte) ((net.minecraft.world.Difficulty) call(level, "getDifficulty")).getId(), tag.getByte("Difficulty"));

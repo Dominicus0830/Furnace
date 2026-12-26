@@ -164,13 +164,6 @@ class LevelStorageSource {
             }
         }
 
-        /** level.dat_old 되살리기(지금 것은 level.dat_corrupted_시각 으로 남긴다). */
-        public boolean restoreLevelDataFromOld() {
-            refuseServerWorld("restoreLevelDataFromOld", SERVER_WRITES);
-            return org.domi.furnace.compat.nms.NmsFileSwap.replace(levelDirectory.dataFile(), levelDirectory.oldDataFile(),
-                    levelDirectory.corruptedDataFile(java.time.LocalDateTime.now()), true);
-        }
-
         /** 폴더 지우기: 잠금 파일은 끝까지 쥐고 있다가 마지막에 놓고 지운다. 실패하면 0.5초 뒤 다시, 다섯 번까지. */
         public void deleteLevel() throws java.io.IOException {
             refuseServerWorld("deleteLevel", "the server is running this world");
