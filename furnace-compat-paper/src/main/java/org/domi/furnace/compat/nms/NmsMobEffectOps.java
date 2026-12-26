@@ -96,12 +96,6 @@ public final class NmsMobEffectOps {
         return true;
     }
 
-    /** Paper addEffect(…, fireEvent=false). */
-    public static boolean addSilently(net.minecraft.world.entity.LivingEntity e, MobEffectInstance effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
-        NmsEntityOwner.write(e, "LivingEntity#addEffect");
-        return (Boolean) e.furnaceEffectEdit("LivingEntity#addEffect", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.AddEffect(furnace(effect), cause(cause), false));
-    }
-
     /** 바닐라 forceAddEffect: 지금 효과와 견주지 않고 갈아 끼운다(이벤트 없음). */
     public static void force(net.minecraft.world.entity.LivingEntity e, MobEffectInstance effect) {
         if (e.furnaceIsConnectedPlayer()) throw new UnsupportedNmsCall("LivingEntity#forceAddEffect", "not supported for connected players");

@@ -70,7 +70,7 @@ class LivingEntity {
      * 주인 스레드면 곧바로 읽고 쓰고, 다른 스레드의 쓰기는 주인 스레드로 넘긴다(NMS shim 3번 묶음, {@link net.minecraft.world.entity.ai.attributes.AttributeInstance}).
      */
     public net.minecraft.world.entity.ai.attributes.AttributeInstance getAttribute(
-            net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+            net.minecraft.world.entity.ai.attributes.Attribute attribute) {
         // 월드에 넣기 전 엔티티(플러그인 하위 클래스 생성자 등)는 세션 위 기록 상태를 본다 — Paper 처럼 속성을 읽고 쓰고, 쓰기는 넣을 때 재생된다
         if (getBukkitEntity().furnaceHandle() instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stateNow().orElse(null) instanceof org.domi.furnace.api.entity.LivingEntityState st)
             return net.minecraft.world.entity.ai.attributes.AttributeInstance.furnaceOfDetached(this, st, attribute);
@@ -83,26 +83,25 @@ class LivingEntity {
         return net.minecraft.world.entity.ai.attributes.AttributeMap.furnaceOf(this);
     }
 
-    private java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>> furnaceActiveEnchantments;
-
-    /** 바닐라 activeLocationDependentEnchantments: 위치에 따라 켜져 있는 마법 부여 효과(영혼 가속·차가운 걸음). */
-    public java.util.Map<net.minecraft.world.item.enchantment.Enchantment, java.util.Set<net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect>> activeLocationDependentEnchantments() {
-        return furnaceActiveEnchantments = org.domi.furnace.compat.nms.NmsLocationEnchantments.refresh(this, furnaceActiveEnchantments);
-    }
-
     /** 바닐라: 그 속성의 값. 가지지 않으면 IllegalArgumentException("Can't find attribute " + 이름) — 바닐라 AttributeSupplier 와 같다. */
-    public double getAttributeValue(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+    public double getAttributeValue(net.minecraft.world.entity.ai.attributes.Attribute attribute) {
         return need(attribute).getValue();
     }
 
     /** 바닐라: 그 속성의 기본값(수정자를 뺀 값). 가지지 않으면 {@link #getAttributeValue} 와 같은 예외. */
-    public double getAttributeBaseValue(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+    public double getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attribute attribute) {
         return need(attribute).getBaseValue();
     }
 
-    private net.minecraft.world.entity.ai.attributes.AttributeInstance need(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+    public double getAttributeValue(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) { return getAttributeValue(attribute.value()); }
+
+    public double getAttributeBaseValue(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+        return getAttributeBaseValue(attribute.value());
+    }
+
+    private net.minecraft.world.entity.ai.attributes.AttributeInstance need(net.minecraft.world.entity.ai.attributes.Attribute attribute) {
         var i = getAttribute(attribute);
-        if (i == null) throw new IllegalArgumentException("Can't find attribute " + attribute.getRegisteredName());
+        if (i == null) throw new IllegalArgumentException("Can't find attribute " + org.domi.furnace.compat.nms.NmsAttributes.name(attribute));
         return i;
     }
 
@@ -111,16 +110,16 @@ class LivingEntity {
     // ---- 상태 효과(NmsEffects: 몹은 소유 스레드, 플레이어는 PlayerVitals). 읽은 MobEffectInstance 는 사본이다.
 
     /** 바닐라 getEffect: 그 효과의 사본(없으면 null). 숨은 효과는 담기지 않는다. */
-    public net.minecraft.world.effect.MobEffectInstance getEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+    public net.minecraft.world.effect.MobEffectInstance getEffect(net.minecraft.world.effect.MobEffect effect) {
         return org.domi.furnace.compat.nms.NmsMobEffectOps.get(furnaceLiving(), effect);
     }
 
-    public boolean hasEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) { return getEffect(effect) != null; }
+    public boolean hasEffect(net.minecraft.world.effect.MobEffect effect) { return getEffect(effect) != null; }
 
     /** 바닐라 getActiveEffects: 걸린 효과들의 사본(걸린 순서). */
     public java.util.Collection<net.minecraft.world.effect.MobEffectInstance> getActiveEffects() { return org.domi.furnace.compat.nms.NmsMobEffectOps.list(furnaceLiving()); }
 
-    public java.util.Map<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>, net.minecraft.world.effect.MobEffectInstance> getActiveEffectsMap() {
+    public java.util.Map<net.minecraft.world.effect.MobEffect, net.minecraft.world.effect.MobEffectInstance> getActiveEffectsMap() {
         return org.domi.furnace.compat.nms.NmsMobEffectOps.map(furnaceLiving());
     }
 
@@ -130,7 +129,7 @@ class LivingEntity {
     /** 바닐라 addEffect(효과, 준 엔티티): 준 엔티티는 효과 변경 발전 과제의 출처로만 쓰여 지금은 무시한다. */
     public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source) { return addEffect(effect); }
 
-    public boolean removeEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+    public boolean removeEffect(net.minecraft.world.effect.MobEffect effect) {
         return org.domi.furnace.compat.nms.NmsMobEffectOps.remove(furnaceLiving(), effect);
     }
 
@@ -147,7 +146,7 @@ class LivingEntity {
     }
 
     /** Paper removeEffect(종류, 원인). */
-    public boolean removeEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
+    public boolean removeEffect(net.minecraft.world.effect.MobEffect effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
         return org.domi.furnace.compat.nms.NmsMobEffectOps.remove(furnaceLiving(), effect, org.domi.furnace.compat.nms.NmsMobEffectOps.cause(cause));
     }
 
@@ -171,11 +170,10 @@ class LivingEntity {
     public net.minecraft.world.item.ItemStack getItemBySlot(EquipmentSlot slot) {
         if (this instanceof Mob m) {
             // switch 를 쓰지 않는다: enum switch 는 합성 클래스 LivingEntity$1 을 만들어 Paper 의 LivingEntity$1(익명 Function)과 서명 관문에서 부딪친다
-            if (slot == EquipmentSlot.BODY) return m.furnaceBodyArmorRead();
             return m.furnaceEquipmentField(slot.getType() == EquipmentSlot.Type.HAND ? 0 : 1).get(slot.getIndex());
         }
         if (this instanceof net.minecraft.world.entity.decoration.ArmorStand) {
-            return slot == EquipmentSlot.BODY ? net.minecraft.world.item.ItemStack.EMPTY : furnaceEquipmentField(slot.getType() == EquipmentSlot.Type.HAND ? 0 : 1).get(slot.getIndex());
+            return furnaceEquipmentField(slot.getType() == EquipmentSlot.Type.HAND ? 0 : 1).get(slot.getIndex());
         }
         if (furnaceHandleOrNull() == null) {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#getItemBySlot", "this living entity is not in a world yet");
@@ -374,7 +372,6 @@ class LivingEntity {
     }
 
     /**
-     * 바닐라 {@code refreshDirtyAttributes()}: 줄어든 최대 체력·최대 흡수로 넘친 값을 자른다. 바닐라는 바뀐 속성 표를 돌며 자르는데,
      * 체력·흡수를 쓰는 자리가 늘 최대로 자르므로 넘친 값은 속성이 바뀐 뒤에만 있다 — 넘쳤는지만 봐도 결과가 같다.
      */
     private void refreshDirtyAttributes() {
@@ -384,23 +381,14 @@ class LivingEntity {
         if (getBukkitEntity().getAbsorptionAmount() > absorption) getBukkitEntity().setAbsorptionAmount(absorption);
     }
 
-    /**
-     * Paper addEffect(효과, 준 엔티티, 원인, fireEvent): fireEvent 가 참이면 3개짜리와 같다. 거짓이면 이벤트 없이 거는데, 월드 밖과 접속한 플레이어는
-     * UnsupportedNmsCall 이다. 준 엔티티는 {@link #addEffect(net.minecraft.world.effect.MobEffectInstance, Entity)} 처럼 무시한다.
-     */
-    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source, org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) {
-        if (fireEvent) return addEffect(effect, source, cause);
-        return org.domi.furnace.compat.nms.NmsMobEffectOps.addSilently(this, effect, cause);
-    }
-
     /** 바닐라 forceAddEffect(효과, 준 엔티티): 견주지 않고 갈아 끼운다. 접속한 플레이어는 UnsupportedNmsCall. */
     public void forceAddEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#forceAddEffect");
         org.domi.furnace.compat.nms.NmsMobEffectOps.force(this, effect);
     }
 
-    /** Paper removeEffectNoUpdate(종류, 원인): 이벤트를 내고 목록에서만 뺀다. 없거나 취소되면 null. 월드 밖과 접속한 플레이어는 UnsupportedNmsCall. */
-    public net.minecraft.world.effect.MobEffectInstance removeEffectNoUpdate(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect,
+    /** CraftBukkit c(종류, 원인): 이벤트를 내고 목록에서만 뺀다. 없거나 취소되면 null. 월드 밖과 접속한 플레이어는 UnsupportedNmsCall. */
+    public net.minecraft.world.effect.MobEffectInstance c(net.minecraft.world.effect.MobEffect effect,
             org.bukkit.event.entity.EntityPotionEffectEvent.Cause cause) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#removeEffectNoUpdate");
         return org.domi.furnace.compat.nms.NmsMobEffectOps.removeNoUpdate(this, effect, cause);

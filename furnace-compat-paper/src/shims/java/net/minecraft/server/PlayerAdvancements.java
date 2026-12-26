@@ -1,6 +1,6 @@
 package net.minecraft.server;
 
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -20,14 +20,12 @@ class PlayerAdvancements {
     private final boolean furnaceOwn;
     private net.minecraft.server.players.PlayerList playerList;
     private java.nio.file.Path playerSavePath;
-    private net.minecraft.advancements.AdvancementTree tree;
-    private java.util.Map<AdvancementHolder, net.minecraft.advancements.AdvancementProgress> progress;
-    private java.util.Set<AdvancementHolder> visible;
-    private java.util.Set<AdvancementHolder> progressChanged;
-    private java.util.Set<net.minecraft.advancements.AdvancementNode> rootsToUpdate;
-    private AdvancementHolder lastSelectedTab;
+    private java.util.Map<Advancement, net.minecraft.advancements.AdvancementProgress> progress;
+    private java.util.Set<Advancement> visible;
+    private java.util.Set<Advancement> progressChanged;
+    private java.util.Set<Advancement> rootsToUpdate;
+    private Advancement lastSelectedTab;
     private boolean isFirstPacket;
-    private com.mojang.serialization.Codec<PlayerAdvancements.Data> codec;
     /** 저장 파일을 읽지 못했으면 덮어쓰지 않는다. */
     private boolean furnaceKeepFile;
 
@@ -47,7 +45,7 @@ class PlayerAdvancements {
 
     /**
      * Paper 생성자. 접속한 플레이어로 부르면 서버 진행을 비추는 객체가 되고(파일의 주인은 서버 하나), 월드 밖 플레이어면 경로의 파일을 스스로 읽고 쓴다.
-     * DataFixer 는 쓰지 않는다: 1.21.1 파일만 읽는다.
+     * DataFixer 는 쓰지 않는다: 1.20.1 파일만 읽는다.
      */
     public PlayerAdvancements(com.mojang.datafixers.DataFixer dataFixer, net.minecraft.server.players.PlayerList playerList,
                               ServerAdvancementManager advancementLoader, java.nio.file.Path filePath, ServerPlayer owner) {
@@ -56,14 +54,12 @@ class PlayerAdvancements {
         this.furnaceOwn = owner.furnaceDetached();
         this.playerList = playerList;
         this.playerSavePath = filePath;
-        this.codec = PlayerAdvancements.Data.CODEC;
         if (!furnaceOwn) return;
         this.progress = new java.util.LinkedHashMap<>();
         this.visible = new java.util.HashSet<>();
         this.progressChanged = new java.util.HashSet<>();
         this.rootsToUpdate = new java.util.HashSet<>();
         this.isFirstPacket = true;
-        this.tree = advancementLoader.tree();
         org.domi.furnace.compat.nms.NmsAdvancements.detachedAdvancements(owner, this);
         load(advancementLoader);
     }
@@ -76,8 +72,8 @@ class PlayerAdvancements {
         return p.furnaceDetached() ? null : (org.domi.furnace.api.entity.Player) p.getBukkitEntity().furnaceHandle();
     }
 
-    private org.domi.furnace.api.advancement.Advancements.Progress progress(AdvancementHolder advancement) {
-        return progress(advancement.id().toString());
+    private org.domi.furnace.api.advancement.Advancements.Progress progress(Advancement advancement) {
+        return progress(advancement.getId().toString());
     }
 
     private org.domi.furnace.api.advancement.Advancements.Progress progress(String id) {
@@ -86,13 +82,13 @@ class PlayerAdvancements {
     }
 
     /** 바닐라 getOrStartProgress: 그 과제의 진행(같은 과제면 같은 객체, 서버 진행을 비춘다 — 모르는 과제·월드 밖 플레이어는 빈 진행). */
-    public net.minecraft.advancements.AdvancementProgress getOrStartProgress(AdvancementHolder advancement) {
+    public net.minecraft.advancements.AdvancementProgress getOrStartProgress(Advancement advancement) {
         if (furnaceOwn) {
             var own = progress.get(advancement);
             if (own == null) startProgress(advancement, own = new net.minecraft.advancements.AdvancementProgress());
             return own;
         }
-        return furnaceProgress.computeIfAbsent(advancement.id().toString(),
+        return furnaceProgress.computeIfAbsent(advancement.getId().toString(),
                 id -> new org.domi.furnace.compat.nms.NmsAdvancementProgress(() -> progress(id)));
     }
 
@@ -118,7 +114,6 @@ class PlayerAdvancements {
             isFirstPacket = true;
             lastSelectedTab = null;
             furnaceKeepFile = false;
-            tree = manager.tree();
             load(manager);
             return;
         }
@@ -128,57 +123,27 @@ class PlayerAdvancements {
     }
 
     /** 바닐라 award: 그 기준을 달성(이미 했거나 없는 기준이면 거짓). 과제를 다 이루면 서버가 보상·알림·이벤트를 바닐라 순서대로 낸다. */
-    public boolean award(AdvancementHolder advancement, String criterionName) {
+    public boolean award(Advancement advancement, String criterionName) {
         if (furnaceOwn) return furnaceAward(advancement, criterionName);
         var p = progress(advancement);
         return p != null && p.award(criterionName);
     }
 
     /** 바닐라 revoke: 그 기준을 취소(안 했거나 없는 기준이면 거짓). */
-    public boolean revoke(AdvancementHolder advancement, String criterionName) {
+    public boolean revoke(Advancement advancement, String criterionName) {
         if (furnaceOwn) return furnaceRevoke(advancement, criterionName);
         var p = progress(advancement);
         return p != null && p.revoke(criterionName);
     }
 
-    /** 바닐라 비공개 asData: 하나라도 이룬 진행. */
-    private PlayerAdvancements.Data asData() {
-        if (furnaceOwn) {
-            java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.AdvancementProgress> map = new java.util.LinkedHashMap<>();
-            progress.forEach((holder, one) -> {
-                if (one.hasProgress()) map.put(holder.id(), one);
-            });
-            return new PlayerAdvancements.Data(map);
-        }
-        return org.domi.furnace.compat.nms.NmsAdvancementData.read(PlayerAdvancements.Data.CODEC, api());
-    }
-
-    /** 바닐라 비공개 applyFrom: 보상·알림 없이 진행만 덮어 넣는다. */
-    private void applyFrom(ServerAdvancementManager manager, PlayerAdvancements.Data data) {
-        if (furnaceOwn) {
-            data.map().forEach((id, one) -> {
-                AdvancementHolder holder = manager.get(id);
-                if (holder == null) {
-                    if (id.getNamespace().equals("minecraft")) LOG.warn("Ignored advancement '{}' in progress file {} - it doesn't exist anymore?", id, playerSavePath);
-                    return;
-                }
-                startProgress(holder, one);
-                progressChanged.add(holder);
-                markForVisibilityUpdate(holder);
-            });
-            return;
-        }
-        org.domi.furnace.compat.nms.NmsAdvancementData.apply(PlayerAdvancements.Data.CODEC, api(), data);
-    }
-
     /** 바닐라 비공개 startProgress: 그 진행을 과제의 조건에 맞춰 서버에 넣는다. */
-    private void startProgress(AdvancementHolder advancement, net.minecraft.advancements.AdvancementProgress progress) {
+    private void startProgress(Advancement advancement, net.minecraft.advancements.AdvancementProgress progress) {
         if (furnaceOwn) {
-            progress.update(advancement.value().requirements());
+            progress.update(advancement.getCriteria(), advancement.getRequirements());
             this.progress.put(advancement, progress);
             return;
         }
-        progress.update(advancement.value().requirements());
+        progress.update(advancement.getCriteria(), advancement.getRequirements());
         org.domi.furnace.compat.nms.NmsAdvancementData.apply(api(), advancement, progress);
     }
 
@@ -192,31 +157,29 @@ class PlayerAdvancements {
         if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsReload(api);
     }
 
-    private void markForVisibilityUpdate(AdvancementHolder advancement) {
+    private void markForVisibilityUpdate(Advancement advancement) {
         if (furnaceOwn) {
-            var node = tree.get(advancement.id());
-            if (node != null) rootsToUpdate.add(node.root());
+            rootsToUpdate.add(advancement.getRoot());
             return;
         }
         var api = api();
-        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsMarkVisibility(api, advancement.id().toString());
+        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsMarkVisibility(api, advancement.getId().toString());
     }
 
     /** 처음 쓸 때 서버가 보이는 집합을 베낀다. 여기서 바꾼 것은 서버로 보내지 않는다(서버는 같은 식으로 스스로 센다). */
     private java.util.Set<String> furnaceVisible;
 
-    private void updateTreeVisibility(net.minecraft.advancements.AdvancementNode root, java.util.Set<AdvancementHolder> added,
+    private void updateTreeVisibility(Advancement root, java.util.Set<Advancement> added,
                                       java.util.Set<net.minecraft.resources.ResourceLocation> removed) {
         if (furnaceOwn) {
-            net.minecraft.server.advancements.AdvancementVisibilityEvaluator.evaluateVisibility(root, node -> getOrStartProgress(node.holder()).isDone(),
-                    (node, shown) -> {
-                        AdvancementHolder holder = node.holder();
+            net.minecraft.server.advancements.AdvancementVisibilityEvaluator.evaluateVisibility(root, one -> getOrStartProgress(one).isDone(),
+                    (holder, shown) -> {
                         if (shown) {
                             if (visible.add(holder)) {
                                 added.add(holder);
                                 if (progress.containsKey(holder)) progressChanged.add(holder);
                             }
-                        } else if (visible.remove(holder)) removed.add(holder.id());
+                        } else if (visible.remove(holder)) removed.add(holder.getId());
                     });
             return;
         }
@@ -224,12 +187,11 @@ class PlayerAdvancements {
             var api = api();
             furnaceVisible = new java.util.HashSet<>(api == null ? java.util.Set.<String>of() : org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsVisible(api));
         }
-        net.minecraft.server.advancements.AdvancementVisibilityEvaluator.evaluateVisibility(root, node -> getOrStartProgress(node.holder()).isDone(),
-                (node, visible) -> {
-                    AdvancementHolder holder = node.holder();
+        net.minecraft.server.advancements.AdvancementVisibilityEvaluator.evaluateVisibility(root, one -> getOrStartProgress(one).isDone(),
+                (holder, visible) -> {
                     if (visible) {
-                        if (furnaceVisible.add(holder.id().toString())) added.add(holder);
-                    } else if (furnaceVisible.remove(holder.id().toString())) removed.add(holder.id());
+                        if (furnaceVisible.add(holder.getId().toString())) added.add(holder);
+                    } else if (furnaceVisible.remove(holder.getId().toString())) removed.add(holder.getId());
                 });
     }
 
@@ -244,17 +206,17 @@ class PlayerAdvancements {
     }
 
     /** 바닐라 setSelectedTab: 보이는 뿌리 과제면 그 탭, 아니면 없음 — 바뀌면 알린다. */
-    public void setSelectedTab(AdvancementHolder advancement) {
+    public void setSelectedTab(Advancement advancement) {
         if (furnaceOwn) {
             var old = lastSelectedTab;
-            lastSelectedTab = advancement != null && advancement.value().parent().isEmpty() && advancement.value().display().isPresent() ? advancement : null;
+            lastSelectedTab = advancement != null && advancement.getParent() == null && advancement.getDisplay() != null ? advancement : null;
             if (old != lastSelectedTab && this.player.connection != null) {
-                this.player.connection.send(new net.minecraft.network.protocol.game.ClientboundSelectAdvancementsTabPacket(lastSelectedTab == null ? null : lastSelectedTab.id()));
+                this.player.connection.send(new net.minecraft.network.protocol.game.ClientboundSelectAdvancementsTabPacket(lastSelectedTab == null ? null : lastSelectedTab.getId()));
             }
             return;
         }
         var api = api();
-        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsSelectTab(api, advancement == null ? null : advancement.id().toString());
+        if (api != null) org.domi.furnace.compat.nms.NmsChunks.bridge().advancementsSelectTab(api, advancement == null ? null : advancement.getId().toString());
     }
 
     /** 바닐라 save: 진행을 지금 파일에 쓴다. */
@@ -270,21 +232,21 @@ class PlayerAdvancements {
     // ------------------------------------------------------------------ 스스로 든 객체(Paper 몸통 순서)
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("net.minecraft.server.PlayerAdvancements");
-    /** 1.21.1 세계 데이터 판. 이보다 낮은 파일은 올리지 않고 그대로 둔다. */
-    private static final int DATA_VERSION = 3955;
+    /** 1.20.1 세계 데이터 판. 이보다 낮은 파일은 올리지 않고 그대로 둔다. */
+    private static final int DATA_VERSION = 3465;
 
-    private static org.bukkit.advancement.Advancement furnaceBukkit(AdvancementHolder advancement) {
-        var id = advancement.id();
+    private static org.bukkit.advancement.Advancement furnaceBukkit(Advancement advancement) {
+        var id = advancement.getId();
         return org.bukkit.Bukkit.getAdvancement(new org.bukkit.NamespacedKey(id.getNamespace(), id.getPath()));
     }
 
     /** 기준 표(이름 → Criterion). Criterion 형식은 전체 껍데기에만 있다. */
     @SuppressWarnings("unchecked")
-    private static java.util.Set<java.util.Map.Entry<Object, Object>> furnaceCriteria(AdvancementHolder advancement) {
-        return ((java.util.Map<Object, Object>) (java.util.Map<?, ?>) advancement.value().criteria()).entrySet();
+    private static java.util.Set<java.util.Map.Entry<Object, Object>> furnaceCriteria(Advancement advancement) {
+        return ((java.util.Map<Object, Object>) (java.util.Map<?, ?>) advancement.getCriteria()).entrySet();
     }
 
-    private boolean furnaceAward(AdvancementHolder advancement, String criterionName) {
+    private boolean furnaceAward(Advancement advancement, String criterionName) {
         boolean granted = false;
         var one = getOrStartProgress(advancement);
         boolean wasDone = one.isDone();
@@ -297,25 +259,23 @@ class PlayerAdvancements {
             progressChanged.add(advancement);
             granted = true;
             if (!wasDone && one.isDone()) {
-                net.kyori.adventure.text.Component message = advancement.value().display()
-                        .flatMap(display -> java.util.Optional.ofNullable(display.shouldAnnounceChat()
-                                ? io.papermc.paper.adventure.PaperAdventure.asAdventure(display.getType().createAnnouncement(advancement, player)) : null))
-                        .orElse(null);
+                var display = advancement.getDisplay();
+                net.kyori.adventure.text.Component message = display != null && display.shouldAnnounceChat()
+                        ? io.papermc.paper.adventure.PaperAdventure.asAdventure(net.minecraft.network.chat.Component.translatable(
+                                "chat.type.advancement." + display.getFrame().getName(), player.getDisplayName(), advancement.getChatComponent())) : null;
                 var done = new org.bukkit.event.player.PlayerAdvancementDoneEvent(player.getBukkitEntity(), furnaceBukkit(advancement), message);
                 org.bukkit.Bukkit.getPluginManager().callEvent(done);
-                org.domi.furnace.compat.nms.NmsAdvancements.grant(advancement.value().rewards(), player);
-                advancement.value().display().ifPresent(display -> {
-                    if (done.message() != null && player.serverLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_ANNOUNCE_ADVANCEMENTS)) {
-                        playerList.broadcastSystemMessage(io.papermc.paper.adventure.PaperAdventure.asVanilla(done.message()), false);
-                    }
-                });
+                org.domi.furnace.compat.nms.NmsAdvancements.grant(advancement.getRewards(), player);
+                if (done.message() != null && player.serverLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_ANNOUNCE_ADVANCEMENTS)) {
+                    playerList.broadcastSystemMessage(io.papermc.paper.adventure.PaperAdventure.asVanilla(done.message()), false);
+                }
             }
         }
         if (!wasDone && one.isDone()) markForVisibilityUpdate(advancement);
         return granted;
     }
 
-    private boolean furnaceRevoke(AdvancementHolder advancement, String criterionName) {
+    private boolean furnaceRevoke(Advancement advancement, String criterionName) {
         boolean revoked = false;
         var one = getOrStartProgress(advancement);
         boolean wasDone = one.isDone();
@@ -335,7 +295,16 @@ class PlayerAdvancements {
                 var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
                 var version = json.remove("DataVersion");
                 if (version == null || version.getAsInt() < DATA_VERSION) throw new com.google.gson.JsonParseException("Unsupported data version: " + version);
-                applyFrom(manager, org.domi.furnace.compat.nms.NmsAdvancementData.parse(codec, json));
+                org.domi.furnace.compat.nms.NmsAdvancementData.parse(json).forEach((id, one) -> {
+                    Advancement advancement = manager.getAdvancement(id);
+                    if (advancement == null) {
+                        if (id.getNamespace().equals("minecraft")) LOG.warn("Ignored advancement '{}' in progress file {} - it doesn't exist anymore?", id, playerSavePath);
+                        return;
+                    }
+                    startProgress(advancement, one);
+                    progressChanged.add(advancement);
+                    markForVisibilityUpdate(advancement);
+                });
             } catch (java.io.IOException e) {
                 furnaceKeepFile = true;
                 LOG.error("Couldn't access player advancements in {}", playerSavePath, e);
@@ -345,19 +314,22 @@ class PlayerAdvancements {
             }
         }
         // checkForAutomaticTriggers: 기준이 없는 과제는 바로 보상
-        for (AdvancementHolder holder : manager.getAllAdvancements()) {
-            var advancement = holder.value();
-            if (advancement.criteria().isEmpty()) {
-                furnaceAward(holder, "");
-                org.domi.furnace.compat.nms.NmsAdvancements.grant(advancement.rewards(), player);
+        for (Advancement advancement : manager.getAllAdvancements()) {
+            if (advancement.getCriteria().isEmpty()) {
+                furnaceAward(advancement, "");
+                org.domi.furnace.compat.nms.NmsAdvancements.grant(advancement.getRewards(), player);
             }
         }
-        for (AdvancementHolder holder : manager.getAllAdvancements()) registerListeners(holder);
+        for (Advancement holder : manager.getAllAdvancements()) registerListeners(holder);
     }
 
     private void furnaceSave() {
         if (furnaceKeepFile) return;
-        var encoded = org.domi.furnace.compat.nms.NmsAdvancementData.encode(codec, asData()).getAsJsonObject();
+        java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.AdvancementProgress> kept = new java.util.LinkedHashMap<>();
+        progress.forEach((advancement, one) -> {
+            if (one.hasProgress()) kept.put(advancement.getId(), one);
+        });
+        var encoded = org.domi.furnace.compat.nms.NmsAdvancementData.encode(kept);
         encoded.addProperty("DataVersion", DATA_VERSION);
         try {
             if (playerSavePath.getParent() != null) java.nio.file.Files.createDirectories(playerSavePath.getParent());
@@ -369,7 +341,7 @@ class PlayerAdvancements {
         }
     }
 
-    private void registerListeners(AdvancementHolder advancement) {
+    private void registerListeners(Advancement advancement) {
         var one = getOrStartProgress(advancement);
         if (one.isDone()) return;
         for (var entry : furnaceCriteria(advancement)) {
@@ -380,7 +352,7 @@ class PlayerAdvancements {
         }
     }
 
-    private void unregisterListeners(AdvancementHolder advancement) {
+    private void unregisterListeners(Advancement advancement) {
         var one = getOrStartProgress(advancement);
         for (var entry : furnaceCriteria(advancement)) {
             var criterion = one.getCriterion((String) entry.getKey());
@@ -393,12 +365,12 @@ class PlayerAdvancements {
     private void furnaceFlush(ServerPlayer target) {
         if (!isFirstPacket && rootsToUpdate.isEmpty() && progressChanged.isEmpty()) return;
         java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.AdvancementProgress> changed = new java.util.HashMap<>();
-        java.util.Set<AdvancementHolder> added = new java.util.HashSet<>();
+        java.util.Set<Advancement> added = new java.util.HashSet<>();
         java.util.Set<net.minecraft.resources.ResourceLocation> removed = new java.util.HashSet<>();
         for (var root : rootsToUpdate) updateTreeVisibility(root, added, removed);
         rootsToUpdate.clear();
-        for (AdvancementHolder holder : progressChanged) {
-            if (visible.contains(holder)) changed.put(holder.id(), progress.get(holder));
+        for (Advancement holder : progressChanged) {
+            if (visible.contains(holder)) changed.put(holder.getId(), progress.get(holder));
         }
         progressChanged.clear();
         if ((!changed.isEmpty() || !added.isEmpty() || !removed.isEmpty()) && target.connection != null) {

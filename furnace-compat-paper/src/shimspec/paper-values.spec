@@ -86,6 +86,7 @@ ref net.minecraft.advancements.CriterionProgress
   isDone()Z
   getObtained()Ljava/util/Date;
   serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
+  fromJson
 # PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다). 2026-12-20: 서버 과제 표를 비추는 하위 클래스(NmsAdvancementManager)가 덮는 것
 # 발전 과제 비공개 메서드(2026-12-23): 진행 묶음 코덱과 보임 판정 몸통
 ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator
@@ -95,8 +96,37 @@ ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator$Output
 ref net.minecraft.world.level.storage.loot.LootDataManager
 ref net.minecraft.server.ServerAdvancementManager
   <init>
+  advancements
   getAdvancement
   getAllAdvancements
+ref net.minecraft.advancements.Criterion
+ref net.minecraft.advancements.critereon.DeserializationContext
+  <init>(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootDataManager;)V
+ref net.minecraft.advancements.TreeNodePosition
+  run
+ref net.minecraft.advancements.AdvancementRewards
+ref net.minecraft.advancements.Advancement
+  getParent
+  getRoot()Lnet/minecraft/advancements/Advancement;
+  getDisplay
+  getRewards
+  getCriteria
+  getId
+  getRequirements
+  getChatComponent
+ref net.minecraft.advancements.Advancement$Builder
+  canBuild
+  serializeToJson
+  fromJson
+ref net.minecraft.advancements.AdvancementList
+  <init>
+  advancements
+  remove(Ljava/util/Set;)V
+  add
+  clear
+  getRoots
+  getAllAdvancements
+  get
 
 # 채팅 꾸밈·측정 기록·등록표와 태그를 따로 읽는 도구(2026-12-22): 손 클래스(ImprovedChatDecorator·NmsMetrics·PaperRegistryListenerManager·PaperTagListenerManager)의 서술자에 든 형
 ref net.minecraft.util.profiling.metrics.profiling.MetricsRecorder

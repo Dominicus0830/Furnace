@@ -1,140 +1,137 @@
 package org.domi.furnace.compat.nms;
 
 import com.google.common.collect.ForwardingMap;
-import com.google.common.collect.ImmutableMap;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.advancements.AdvancementNode;
-import net.minecraft.advancements.AdvancementTree;
+import net.minecraft.advancements.AdvancementList;
 import net.minecraft.advancements.TreeNodePosition;
+import net.minecraft.advancements.critereon.DeserializationContext;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ServerAdvancementManager;
+import net.minecraft.world.level.storage.loot.LootDataManager;
 import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.compat.CompatInternals;
 
 /**
  * 서버 발전 과제 표를 비추는 Paper {@code ServerAdvancementManager}(2026-12-20, {@code MinecraftServer.resources} 다리).
- * 서버 표가 바뀔 때마다(다시 읽기·플러그인이 더한 과제) 서버가 받아들인 원문 JSON 을 Paper {@code Advancement.CODEC} 으로 읽어 Paper 와 같은 순서로
- * 쌓는다: 데이터 팩 과제는 {@code apply} 처럼(HashMap, 트리에 한꺼번에 넣고 표시가 있는 뿌리마다 자리 계산), 플러그인이 더한 과제는 더한 차례로
- * {@code CraftMagicNumbers.loadAdvancement} 처럼(ImmutableMap 에 덧붙이고, 트리에 하나씩 넣고 그 뿌리 자리를 다시 계산). 공개 칸
- * {@code advancements} 도 지금 한 벌을 가리키는 보기다. 검사·"Loaded" 로그는 서버가 이미 했으므로 다시 하지 않는다.
+ * 서버 표가 바뀔 때마다(다시 읽기·플러그인이 더한 과제) 서버가 받아들인 원문 JSON 을 Paper {@code Advancement.Builder.fromJson} 으로 읽어 Paper 와 같은 순서로
+ * 쌓는다: 데이터 팩 과제는 {@code apply} 처럼 한꺼번에 넣고 표시가 있는 뿌리마다 자리를 정하고, 플러그인이 더한 과제는 더한 차례로
+ * {@code CraftMagicNumbers.loadAdvancement} 처럼 하나씩 넣는다. 공개 칸 {@code advancements} 도 지금 한 벌을 가리키는 보기다. 검사는 서버가 이미 했다.
  */
 public final class NmsAdvancementManager extends ServerAdvancementManager {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(ServerAdvancementManager.class);
 
-    private record Snapshot(Internals.DataSources sources, Map<ResourceLocation, AdvancementHolder> advancements, AdvancementTree tree) {}
+    private record Snapshot(Internals.DataSources sources, AdvancementList list) {}
 
+    private final LootDataManager loot;
     private volatile Snapshot snapshot;
 
-    public NmsAdvancementManager() {
-        super(net.minecraft.core.RegistryAccess.SERVER);
-        Fields.ADVANCEMENTS.set(this, new Live());
+    public NmsAdvancementManager(LootDataManager loot) {
+        super(loot);
+        this.loot = loot;
+        this.advancements = new Live();
     }
 
-    private Snapshot snapshot() {
+    private AdvancementList list() {
         Internals.DataSources src = CompatInternals.get().advancementSources();
         Snapshot s = snapshot;
-        if (s != null && s.sources() == src) return s;
+        if (s != null && s.sources() == src) return s.list();
         synchronized (this) {
             s = snapshot;
-            if (s != null && s.sources() == src) return s;
-            snapshot = s = Lib.build(src);
-            return s;
+            if (s == null || s.sources() != src) snapshot = s = new Snapshot(src, build(src));
+            return s.list();
         }
     }
 
     @Override
-    public AdvancementHolder get(ResourceLocation id) { return snapshot().advancements().get(id); }
+    public Advancement getAdvancement(ResourceLocation id) { return list().get(id); }
 
     @Override
-    public AdvancementTree tree() { return snapshot().tree(); }
+    public Collection<Advancement> getAllAdvancements() { return list().getAllAdvancements(); }
 
-    @Override
-    public Collection<AdvancementHolder> getAllAdvancements() { return snapshot().advancements().values(); }
+    /** {@code advancements} 칸: 읽기는 지금 서버 표 한 벌, 더하고 빼기는 서버 표로 간다. */
+    private final class Live extends AdvancementList {
 
-    /** {@code advancements} 칸: 지금 서버 표 한 벌. */
-    private final class Live extends ForwardingMap<ResourceLocation, AdvancementHolder> {
-        @Override protected Map<ResourceLocation, AdvancementHolder> delegate() { return snapshot().advancements(); }
-    }
-
-    /** DFU 를 만지는 몸통 — DFU 가 붙은 뒤에만 링크된다(CompatLinkTest). */
-    static final class Lib {
-
-        private Lib() {}
-
-        static Snapshot build(Internals.DataSources src) {
-            if (src == null) return new Snapshot(null, Map.of(), new AdvancementTree());
-            var ops = net.minecraft.resources.RegistryOps.create(NmsDataDrivenRegistries.Lib.jsonOps(), net.minecraft.core.RegistryAccess.SERVER);
-            com.mojang.serialization.Codec<Advancement> codec = codec();
-            List<String> order = src.order();
-            int packs = Math.min(src.fromPacks(), order.size());
-            // Paper apply: ImmutableMap.Builder(원문 순서) → new HashMap
-            ImmutableMap.Builder<ResourceLocation, AdvancementHolder> builder = ImmutableMap.builder();
-            for (int i = 0; i < packs; i++) {
-                AdvancementHolder h = decode(codec, ops, order.get(i), src.json().get(order.get(i)));
-                if (h != null) builder.put(h.id(), h);
-            }
-            Map<ResourceLocation, AdvancementHolder> map = new HashMap<>(builder.buildOrThrow());
-            AdvancementTree tree = new AdvancementTree();
-            tree.addAll(map.values());
-            for (AdvancementNode root : tree.roots()) {
-                if (root.holder().value().display().isPresent()) TreeNodePosition.run(root);
-            }
-            // CraftMagicNumbers.loadAdvancement: 하나씩
-            for (int i = packs; i < order.size(); i++) {
-                AdvancementHolder h = decode(codec, ops, order.get(i), src.json().get(order.get(i)));
-                if (h == null) continue;
-                map = ImmutableMap.<ResourceLocation, AdvancementHolder>builder().putAll(map).put(h.id(), h).build();
-                tree.addAll(List.of(h));
-                AdvancementNode node = tree.get(h.id());
-                if (node != null) {
-                    AdvancementNode root = node.root();
-                    if (root.holder().value().display().isPresent()) TreeNodePosition.run(root);
-                }
-            }
-            return new Snapshot(src, map, tree);
-        }
-
-        private static AdvancementHolder decode(com.mojang.serialization.Codec<Advancement> codec,
-                                                com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops, String id, String json) {
-            ResourceLocation key = new ResourceLocation(id);
-            if (json == null) return null;   // 서버는 과제마다 원문을 가진다 — 없으면 표가 바뀌는 중에 지워진 것
-            try {
-                Advancement a = codec.parse(ops, com.google.gson.JsonParser.parseString(json)).getOrThrow(com.google.gson.JsonParseException::new);
-                return new AdvancementHolder(key, a);
-            } catch (Exception e) {
-                LOGGER.error("Parsing error loading custom advancement {}: {}", key, e.getMessage());   // Paper apply 와 같은 문구
-                return null;
-            }
-        }
-
-        @SuppressWarnings("unchecked")
-        private static com.mojang.serialization.Codec<Advancement> codec() {
-            try {
-                return (com.mojang.serialization.Codec<Advancement>) Advancement.class.getField("CODEC").get(null);
+        Live() {
+            try {   // 공개 칸 advancements.advancements(표 그 자체)도 지금 한 벌을 보인다
+                var f = AdvancementList.class.getField("advancements");
+                f.setAccessible(true);
+                f.set(this, new ForwardingMap<ResourceLocation, Advancement>() {
+                    @Override protected Map<ResourceLocation, Advancement> delegate() { return java.util.Collections.unmodifiableMap(list().advancements); }
+                });
             } catch (ReflectiveOperationException e) {
-                throw new UnsupportedNmsCall("ServerAdvancementManager", "the full shell Advancement is not loaded");
+                throw new UnsupportedNmsCall("AdvancementList#advancements", "the full shell AdvancementList is not loaded");
             }
         }
+
+        @Override public Advancement get(ResourceLocation id) { return list().get(id); }
+
+        @Override public Iterable<Advancement> getRoots() { return list().getRoots(); }
+
+        @Override public Collection<Advancement> getAllAdvancements() { return list().getAllAdvancements(); }
+
+        /** 바닐라처럼 부모가 먼저 들어가게 여러 번 돌며 서버에 넣는다. 끝내 부모가 없는 것은 바닐라와 같은 오류 줄. */
+        @Override
+        public void add(Map<ResourceLocation, Advancement.Builder> builders) {
+            Map<ResourceLocation, Advancement.Builder> left = new HashMap<>(builders);
+            while (!left.isEmpty()) {
+                boolean moved = left.entrySet().removeIf(e -> e.getValue().canBuild(this::get)
+                        && load(e.getKey(), e.getValue().serializeToJson().toString()));
+                if (moved) continue;
+                left.forEach((id, b) -> LOGGER.error("Couldn't load advancement {}: {}", id, b));
+                return;
+            }
+        }
+
+        private boolean load(ResourceLocation id, String json) {
+            org.domi.furnace.compat.paper.Compat.furnace().advancements().load(id.toString(), json);
+            return true;
+        }
+
+        @Override
+        public void remove(Set<ResourceLocation> ids) {
+            for (ResourceLocation id : ids) {
+                if (get(id) == null) LOGGER.warn("Told to remove advancement {} but I don't know what that is", id);
+                else org.domi.furnace.compat.paper.Compat.furnace().advancements().unload(id.toString());
+            }
+        }
+
+        @Override public void clear() { throw new UnsupportedNmsCall("AdvancementList#clear", "the server owns the advancement table - remove advancements one by one"); }
     }
 
-    /** 껍데기(Paper) 공개 칸 — 이 클래스가 상속하므로 틀에 칸을 적을 수 없어(감싸개 검사) 이름으로 닿는다. */
-    private static final class Fields {
-        static final VarHandle ADVANCEMENTS;
+    private AdvancementList build(Internals.DataSources src) {
+        AdvancementList out = new AdvancementList();
+        if (src == null) return out;
+        List<String> order = src.order();
+        int packs = Math.min(src.fromPacks(), order.size());
+        Map<ResourceLocation, Advancement.Builder> made = new HashMap<>();
+        for (int i = 0; i < packs; i++) {
+            ResourceLocation id = new ResourceLocation(order.get(i));
+            Advancement.Builder b = decode(id, src.json().get(order.get(i)));
+            if (b != null) made.put(id, b);
+        }
+        out.add(made);
+        for (Advancement root : out.getRoots()) if (root.getDisplay() != null) TreeNodePosition.run(root);
+        for (int i = packs; i < order.size(); i++) {   // CraftMagicNumbers.loadAdvancement: 하나씩
+            ResourceLocation id = new ResourceLocation(order.get(i));
+            Advancement.Builder b = decode(id, src.json().get(order.get(i)));
+            if (b != null) out.add(new HashMap<>(Map.of(id, b)));
+        }
+        return out;
+    }
 
-        static {
-            try {
-                ADVANCEMENTS = MethodHandles.publicLookup().findVarHandle(ServerAdvancementManager.class, "advancements", Map.class);
-            } catch (ReflectiveOperationException e) {
-                throw new UnsupportedNmsCall("ServerAdvancementManager.advancements", "the full shell ServerAdvancementManager is not loaded");
-            }
+    private Advancement.Builder decode(ResourceLocation id, String json) {
+        if (json == null) return null;   // 서버는 과제마다 원문을 가진다 — 없으면 표가 바뀌는 중에 지워진 것
+        try {
+            return Advancement.Builder.fromJson(com.google.gson.JsonParser.parseString(json).getAsJsonObject(), new DeserializationContext(id, loot));
+        } catch (Exception e) {
+            LOGGER.error("Parsing error loading custom advancement {}: {}", id, e.getMessage());   // Paper apply 와 같은 문구
+            return null;
         }
     }
 }

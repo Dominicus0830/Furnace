@@ -219,12 +219,6 @@ class Mob {
         return o;
     }
 
-    /** 호환 모듈 전용(필드 리다이렉트 {@code bodyArmorItem}): 월드에 있으면 서버 몹의 body 칸, 밖이면 월드 밖 상태의 칸. */
-    public net.minecraft.world.item.ItemStack furnaceBodyArmorRead() { return furnaceEquipmentField(2).get(0); }
-
-    /** 호환 모듈 전용: {@code bodyArmorItem} 쓰기 — 소리·이벤트 없이 칸만 바꾼다(필드 쓰기와 같다). */
-    public void furnaceBodyArmorWrite(net.minecraft.world.item.ItemStack value) { furnaceEquipmentField(2).set(0, value); }
-
     /** 바닐라 {@code Mob#dropLeash(broadcast, dropItem)}: 매인 끈을 푼다(서버 몹의 같은 메서드 — 이동 제한도 지운다). */
     public void dropLeash(boolean broadcastPacket, boolean dropLeash) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#dropLeash");

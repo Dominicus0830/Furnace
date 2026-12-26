@@ -179,6 +179,9 @@ class net.minecraft.world.entity.player.Inventory
 
 # 손 EntityType.dimensions 를 바닐라 Builder.build 처럼 짓는 데 쓰는 껍데기(몸통 복사로 살아 있음)
 ref net.minecraft.world.entity.EntityDimensions
+  width
+  height
+  fixed:Z
   fixed(FF)Lnet/minecraft/world/entity/EntityDimensions;
   scalable
   scale(FF)Lnet/minecraft/world/entity/EntityDimensions;

@@ -93,6 +93,7 @@ ref net.minecraft.world.LockCode
   <init>(Ljava/lang/String;)V
   NO_LOCK
 ref net.minecraft.advancements.FrameType
+  getName
   TASK
   CHALLENGE
   GOAL
