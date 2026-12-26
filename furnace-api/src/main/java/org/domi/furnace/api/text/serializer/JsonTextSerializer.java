@@ -180,8 +180,8 @@ public final class JsonTextSerializer {
                     Map<String, Object> c = (Map<String, Object>) cm;
                     if (c.get("id") == null) return null;
                     int count = c.get("count") instanceof Number n ? n.intValue() : c.get("Count") instanceof Number n2 ? n2.intValue() : 1;
-                    Object comps = c.containsKey("components") ? c.get("components") : c.get("tag");
-                    return new HoverEvent.ShowItem(str(c.get("id")), count, comps == null ? null : comps instanceof String cs ? cs : snbt(comps));
+                    Object tag = c.get("tag");
+                    return new HoverEvent.ShowItem(str(c.get("id")), count, tag == null ? null : tag instanceof String ts ? ts : snbt(tag));
                 }
                 if (contents instanceof String s) {
                     Matcher idm = SNBT_ID.matcher(s);

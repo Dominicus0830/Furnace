@@ -127,8 +127,8 @@ public class BlockBehavior {
                                               Float explosionRadius) {
         String table = INFO.lootTable(block);
         if (table == null || table.equals("minecraft:empty")) return java.util.List.of();
-        // block_entity: 부르는 쪽(이 칸의 region 스레드)에서 컴포넌트를 모아 넘긴다
-        java.util.Map<String, Object> be = blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity b ? b.collectComponents() : null;
+        // block_entity: 부르는 쪽(이 칸의 region 스레드)에서 저장 꼴을 만들어 넘긴다
+        org.domi.furnace.server.net.io.nbt.NbtCompound be = blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity b ? b.saveWithFullMetadata() : null;
         return level.lootDrops(table, state, pos, entity, tool, explosionRadius, be);
     }
 

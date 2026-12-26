@@ -1,4 +1,4 @@
-// 아이템 사용 효과 몇 가지(바닐라 Item.finishUsingItem / interactLivingEntity): 합창 열매 순간이동, 불길한 병, 이름표.
+// 아이템 사용 효과 몇 가지(바닐라 Item.finishUsingItem / interactLivingEntity): 합창 열매 순간이동, 이름표.
 // 플레이어 쪽만 다룬다(여우가 합창 열매를 먹는 경우는 아직 없다). region 스레드에서만 부른다.
 package org.domi.furnace.server.entity;
 
@@ -24,25 +24,10 @@ public final class ItemEffects {
     /** 염소 뿔 악기 8종(Instruments.bootstrap): 소리는 item.goat_horn.sound.N, 사용 140틱, 범위 256. */
     private static final String[] GOAT_HORNS = {"ponder", "sing", "seek", "feel", "admire", "call", "yearn", "dream"};
 
-    /**
-     * getInstrument(stack): instrument 컴포넌트(이름 또는 직접 정의), 없으면 goat_horns 태그의 첫 번째(ponder_goat_horn).
-     * 모르는 이름이면 null(FAIL).
-     */
+    /** getInstrument(stack): 태그의 악기(없으면 goat_horns 태그의 첫 번째). 모르는 이름이면 null(FAIL). */
     public static Instrument instrumentOf(ItemStack horn) {
-        Object c = ItemTools.component(horn, "minecraft:instrument");
-        if (c == null) return goatHorn(0);
-        if (c instanceof String id) {
-            for (int i = 0; i < GOAT_HORNS.length; i++) if (id.equals("minecraft:" + GOAT_HORNS[i] + "_goat_horn")) return goatHorn(i);
-            return null;
-        }
-        if (c instanceof java.util.Map<?, ?> m) {
-            Object se = m.get("sound_event");
-            String sound = se instanceof String s ? s : se instanceof java.util.Map<?, ?> sm ? String.valueOf(sm.get("sound_id")) : null;
-            if (sound == null) return null;
-            int dur = m.get("use_duration") instanceof Number n ? n.intValue() : 0;
-            float range = m.get("range") instanceof Number n ? n.floatValue() : 0.0F;
-            return new Instrument(sound, dur, range);
-        }
+        String id = org.domi.furnace.server.item.Instruments.of(horn);
+        for (int i = 0; i < GOAT_HORNS.length; i++) if (("minecraft:" + GOAT_HORNS[i] + "_goat_horn").equals(id)) return goatHorn(i);
         return null;
     }
 
@@ -103,34 +88,16 @@ public final class ItemEffects {
         return level.noCollision(p, nx, d3, nz, box) && !level.containsAnyLiquid(box) ? new double[] {nx, d3, nz} : null;
     }
 
-    // ------------------------------------------------------------------ 불길한 병(OminousBottleItem.finishUsingItem)
-
-    /** 사용 시간(틱). */
-    public static final int OMINOUS_BOTTLE_TICKS = 32;
-    public static final int BAD_OMEN_TICKS = 120000;
-
-    /**
-     * 마시기를 마쳤을 때: 소모는 호출한 쪽이. 소리(플레이어 기준 칸에서 모두에게) 뒤 불길한 징조를 component 증폭(0~4)으로 12만 틱,
-     * 아이콘만 보이게(앰비언트·입자 없음) 건다. 음식 컴포넌트(영양 1)는 쓰이지 않는다(finishUsingItem 이 super 를 부르지 않는다).
-     */
-    public static void ominousBottleDrunk(Player p, ChunkLevel level, ItemStack bottle) {
-        if (level != null) {   // 소리만 레벨이 필요하다. 나쁜 징조는 레벨 없이도 건다
-            Pos pos = new Pos((int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()));
-            level.playSound(null, pos, "minecraft:item.ominous_bottle.dispose", "players", 1.0F, 1.0F);
-        }
-        int amplifier = ItemTools.component(bottle, "minecraft:ominous_bottle_amplifier") instanceof Number n ? n.intValue() : 0;
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.byName("minecraft:bad_omen"), BAD_OMEN_TICKS, amplifier, false, false, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
-    }
-
     // ------------------------------------------------------------------ 이름표(NameTagItem.interactLivingEntity)
 
     /**
-     * 이름표(custom_name 이 있는 것)를 플레이어가 아닌 생물에게: 살아 있으면 이름을 붙이고(몹은 사라지지 않게), 이름표를 하나 쓴다. 크리에이티브는 복사본을 쓰므로 줄지 않는다.
+     * 이름표(붙인 이름이 있는 것)를 플레이어가 아닌 생물에게: 살아 있으면 이름을 붙이고(몹은 사라지지 않게), 이름표를 하나 쓴다. 크리에이티브는 복사본을 쓰므로 줄지 않는다.
      * 이름이 없거나 플레이어면 넘긴다(false). 이름이 있으면 죽은 대상이어도 소비된 것으로 본다(true — 서버는 CONSUME).
      */
     public static boolean nameTag(Player p, int hand, ItemStack held, LivingEntity target) {
         if (held.isEmpty() || !ItemTools.itemName(held).equals("minecraft:name_tag")) return false;
-        if (!(ItemTools.component(held, "minecraft:custom_name") instanceof String json)) return false;
+        String json = ItemTools.customName(held);
+        if (json == null) return false;
         if (target instanceof Mob m0 && m0.getLeashHolder() == p) return false;   // Mob.interact: 내가 맨 끈 풀기가 이름표보다 먼저(끈 맺기 lead 는 이름표가 앞선다)
         if (target instanceof Mob && !target.isAlive()) return false;   // Mob.interact: 죽었으면 PASS
         if (target.isAlive()) {
@@ -179,7 +146,7 @@ public final class ItemEffects {
         if (baby == null || !baby.isBaby()) return false;
         baby.moveTo(target.x(), target.y(), target.z(), 0.0F, 0.0F);
         level.addFreshEntityWithPassengers(baby.spawnReason("SPAWNER_EGG"));
-        if (ItemTools.component(held, "minecraft:custom_name") instanceof String json) {
+        if (ItemTools.customName(held) instanceof String json) {
             try {
                 baby.setCustomName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
             } catch (RuntimeException ignored) {

@@ -147,9 +147,11 @@ public final class AdvancementManager {
         return m;
     }
 
-    /** 표시 아이콘(바닐라 DisplayInfo.icon). */
+    /** 표시 아이콘(바닐라 DisplayInfo.icon) — 태그까지 든 서버 스택. */
     public static org.domi.furnace.server.entity.ItemStack iconStack(DisplayInfo d, org.domi.furnace.server.loot.NetworkComponents items) {
-        return items.toItemStack(new org.domi.furnace.server.loot.LootStack(d.iconItem, 1));
+        org.domi.furnace.server.loot.LootStack icon = new org.domi.furnace.server.loot.LootStack(d.iconItem, 1);
+        if (d.iconTag != null) icon.setTag(d.iconTag.copy());
+        return items.toItemStack(icon);
     }
 
     private static byte[] encode(Advancement a, org.domi.furnace.server.loot.NetworkComponents items) {

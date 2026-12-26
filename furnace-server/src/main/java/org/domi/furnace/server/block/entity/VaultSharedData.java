@@ -37,7 +37,7 @@ public class VaultSharedData {
 
     private static boolean same(ItemStack a, ItemStack b) {
         if (a.isEmpty() || b.isEmpty()) return a.isEmpty() && b.isEmpty();
-        return a.count() == b.count() && a.sameItemSameComponents(b);
+        return a.count() == b.count() && a.sameItemSameTags(b);
     }
 
     /** setDisplayItem: 달라졌으면 복사해 두고 갱신 표시. */

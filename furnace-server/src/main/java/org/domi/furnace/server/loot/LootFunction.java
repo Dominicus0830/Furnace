@@ -249,10 +249,8 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
             case "minecraft:copy_name" -> {
                 String source = LootJson.req(o, "source").getAsString();
                 yield (s, c) -> {
-                    if (source.equals("block_entity") && c.param(LootParams.BLOCK_ENTITY) instanceof Map<?, ?> be
-                            && be.get("minecraft:custom_name") != null) {
-                        s.set("minecraft:custom_name", be.get("minecraft:custom_name"));
-                    }
+                    if (source.equals("block_entity") && c.param(LootParams.BLOCK_ENTITY) instanceof org.domi.furnace.server.net.io.nbt.NbtCompound be
+                            && be.tags().get("CustomName") instanceof String name) s.set("minecraft:custom_name", name);
                     return s;
                 };
             }

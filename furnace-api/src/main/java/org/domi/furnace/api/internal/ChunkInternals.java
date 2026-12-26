@@ -751,19 +751,6 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("blockEntityCommandBlockNow");
     }
 
-    /**
-     * 주인 스레드: 블록 엔티티가 아이템에서 받아 둔(그 종류가 읽지 않은) 컴포넌트 — 이름 → SNBT(바닐라 BlockEntity.components). 해석한 서버 블록
-     * 엔티티가 아니면 IllegalArgumentException.
-     */
-    default java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
-        throw new UnsupportedOperationException("blockEntityComponentsNow");
-    }
-
-    /** {@link #blockEntityComponentsNow} 의 쓰기 — 바닐라 setComponents 처럼 통째로 바꾼다(저장 표시·패킷 없음). 알 수 없는 컴포넌트·잘못된 값이면 IllegalArgumentException. */
-    default void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
-        throw new UnsupportedOperationException("blockEntitySetComponentsNow");
-    }
-
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
     default void blockEntitySetNamedFieldNow(Object blockEntity, String key, Object value) {
         throw new UnsupportedOperationException("blockEntitySetNamedFieldNow");
@@ -1460,14 +1447,13 @@ public interface ChunkInternals {
     default void ackBlockChanges(org.domi.furnace.api.entity.Player player, int sequence) { throw new UnsupportedOperationException("ackBlockChanges"); }
 
     /** {@link #placeStepNow} 종류. */
-    int PLACE_CUSTOM_DATA = 0, PLACE_APPLY_COMPONENTS = 1, PLACE_SET_PLACED_BY = 2;
+    int PLACE_CUSTOM_DATA = 0, PLACE_SET_PLACED_BY = 1;
 
     /**
      * 바닐라 BlockItem.place 의 뒷일 조각 하나를 그 칸 주인 스레드에서 서버의 같은 코드로 한다(NMS shim 5d — Axiom 블록 놓기). 청크가 로드돼 있지 않으면 -1.
      * <ul>
-     *   <li>CUSTOM_DATA: BlockItem.updateCustomBlockEntityTag — 아이템의 block_entity_data 를 그 칸 블록 엔티티에 싣는다. 관리자만 쓸 수 있는 종류는
+     *   <li>CUSTOM_DATA: BlockItem.updateCustomBlockEntityTag — 아이템의 BlockEntityTag 를 그 칸 블록 엔티티에 싣는다. 관리자만 쓸 수 있는 종류는
      *       opData 가 참일 때만(부르는 쪽이 Paper 규칙으로 정한다). 실었으면 1, 아니면 0</li>
-     *   <li>APPLY_COMPONENTS: BlockEntity.applyComponentsFromItemStack — 그 칸 블록 엔티티(있으면)가 아이템 컴포넌트를 받는다. 0</li>
      *   <li>SET_PLACED_BY(state): Block.setPlacedBy(level, pos, state, placer, item) — placer 는 null 이거나 플레이어(월드에 없는 플레이어 포함). 0</li>
      * </ul>
      */
@@ -2990,8 +2976,8 @@ public interface ChunkInternals {
     default boolean lootTableExists(String tableId) { throw new UnsupportedOperationException("lootTableExists"); }
 
     /**
-     * Paper UnsafeValues#modifyItemStack: arguments 를 명령 아이템 문법("아이템[컴포넌트=값,!컴포넌트]")으로 읽어 그 컴포넌트만 stack 에 덧붙인
-     * 새 스택(바닐라 ItemStack.applyComponents — 아이템 종류는 바꾸지 않는다). 읽을 수 없으면 IllegalArgumentException(명령 오류 문구). 아무 스레드.
+     * Paper UnsafeValues#modifyItemStack: arguments 를 명령 아이템 문법("아이템{태그}")으로 읽어 그 태그로 stack 의 태그를 바꾼
+     * 새 스택(바닐라 ItemStack.setTag — 아이템 종류는 바꾸지 않는다). 읽을 수 없으면 IllegalArgumentException(명령 오류 문구). 아무 스레드.
      */
     default org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
         throw new UnsupportedOperationException("applyItemArguments");
@@ -3004,20 +2990,11 @@ public interface ChunkInternals {
     default void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                               java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) { throw new UnsupportedOperationException("addPotionMix"); }
 
-    /** 바닐라 {@code ItemStack.save}: {id, count, components} 저장 NBT(빈 스택은 빈 태그). 아무 스레드. */
+    /** 바닐라 {@code ItemStack.save}: {id, Count, tag} 저장 NBT(빈 스택은 빈 태그). 아무 스레드. */
     default org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToNbt"); }
 
-    /** 바닐라 {@code ItemStack.parse}: {@link #itemToNbt} 의 반대. 읽을 수 없는 태그(모르는 아이템·count 없음)면 null. 아무 스레드. */
+    /** 바닐라 {@code ItemStack.parse}: {@link #itemToNbt} 의 반대. 읽을 수 없는 태그(모르는 아이템·Count 없음)면 null. 아무 스레드. */
     default org.domi.furnace.api.item.ItemStack itemFromNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("itemFromNbt"); }
-
-    /**
-     * 바닐라 {@code ItemStack.CODEC} + JsonOps(Paper serializeItemAsJson): {id, count, components?} 를 Map·List·String·Boolean·수 나무로.
-     * CustomData 류는 Paper 처럼 SNBT 문자열. 빈 스택이면 IllegalArgumentException. DataVersion 은 붙이지 않는다. 아무 스레드.
-     */
-    default java.util.Map<String, Object> itemToJson(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToJson"); }
-
-    /** {@link #itemToJson} 의 반대. dataVersion 이 옛것이면 데이터 픽서를 거친다. 읽을 수 없으면 IllegalArgumentException(코덱 오류 문구). 아무 스레드. */
-    default org.domi.furnace.api.item.ItemStack itemFromJson(java.util.Map<String, Object> json, int dataVersion) { throw new UnsupportedOperationException("itemFromJson"); }
 
     /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
     default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }

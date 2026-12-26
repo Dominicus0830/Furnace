@@ -133,13 +133,12 @@ public abstract class AbstractArrow extends Projectile {
     }
 
     /**
-     * AbstractArrow(type, owner, level, pickupItem, firedFromWeapon) 생성자의 나머지: 줍는 아이템(intangible_projectile 이면 창조 전용),
+     * AbstractArrow(type, owner, level, pickupItem, firedFromWeapon) 생성자의 나머지: 줍는 아이템,
      * 무기 사본, 관통 수(projectile_piercing), 발사체 생성 효과(화염: 100초 불), 마지막에 소유자(플레이어면 줍기 허용).
      */
     public void initFromItem(Targetable owner, ItemStack pickup, ItemStack weapon) {
         pickupItem = pickup;
         EntityStackConfig.applyName(pickup, this);
-        if (pickup.patch().entries().get("minecraft:intangible_projectile") != null) this.pickup = Pickup.CREATIVE_ONLY;
         if (weapon != null) {
             firedFromWeapon = weapon;
             int pierce = Math.max(0, org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:piercing"));

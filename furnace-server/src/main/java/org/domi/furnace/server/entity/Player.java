@@ -3125,7 +3125,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 방어구 칸(Player.doesEmitEquipEvent)은 equip/unequip 게임 이벤트. 플러그인의 인벤토리 쓰기는 Paper 처럼 이 길을 타지 않는다.
      */
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
-        if (org.domi.furnace.server.menu.Stacks.isSameItemSameComponents(oldItem, newItem) || oldItem.isEmpty() && newItem.isEmpty()) return;
+        if (org.domi.furnace.server.menu.Stacks.isSameItemSameTags(oldItem, newItem) || oldItem.isEmpty() && newItem.isEmpty()) return;
         if (vitals().tickCount() == 0 || gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
         boolean sound = !newItem.isEmpty() && DispenserEquip.equipableSlot(newItem) == slot;
         boolean event = slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR;

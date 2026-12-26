@@ -3,6 +3,7 @@
 // ItemStack 이 불변이라 바닐라가 스택을 그 자리에서 바꾸는 곳은 새 스택으로 다시 set 한다. 가방(bundle) 클릭 재정의는 tryItemClickBehaviourOverride.
 package org.domi.furnace.server.menu;
 
+import org.domi.furnace.server.item.BundleItems;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -291,7 +292,7 @@ public abstract class AbstractContainerMenu {
 
     public static boolean canItemQuickReplace(Slot slot, ItemStack stack, boolean ignoreSize) {
         boolean empty = slot == null || !slot.hasItem();
-        if (!empty && Stacks.isSameItemSameComponents(stack, slot.getItem())) {
+        if (!empty && Stacks.isSameItemSameTags(stack, slot.getItem())) {
             return slot.getItem().count() + (ignoreSize ? 0 : stack.count()) <= Stacks.maxStack(stack);
         }
         return empty;
@@ -407,14 +408,14 @@ public abstract class AbstractContainerMenu {
                                 slot.onTake(player, s);
                             });
                         } else if (slot.mayPlace(held)) {
-                            if (Stacks.isSameItemSameComponents(slotItem, held)) {
+                            if (Stacks.isSameItemSameTags(slotItem, held)) {
                                 int n = primary ? held.count() : 1;
                                 setCarried(slot.safeInsert(held, n));
                             } else if (held.count() <= slot.getMaxStackSize(held)) {
                                 setCarried(slotItem);
                                 slot.setByPlayer(held);
                             }
-                        } else if (Stacks.isSameItemSameComponents(slotItem, held)) {
+                        } else if (Stacks.isSameItemSameTags(slotItem, held)) {
                             Optional<ItemStack> taken = slot.tryRemove(slotItem.count(), Stacks.maxStack(held) - held.count(), player);
                             taken.ifPresent(s -> {
                                 setCarried(held.withCount(held.count() + s.count()));
@@ -501,47 +502,40 @@ public abstract class AbstractContainerMenu {
 
     /**
      * tryItemClickBehaviourOverride: 든 아이템이 가방이면 overrideStackedOnOther(가방을 든 채 칸을 우클릭), 아니면 칸의 아이템이 가방일 때
-     * overrideOtherStackedOnMe(가방 칸을 다른 걸 든 채 우클릭). 1.21.1 의 가방 아이템은
-     * 요구 기능이 없어(Items 등록에 requiredFeatures 호출 없음) 늘 켜진 아이템이다 — 기능 플래그 minecraft:bundle 은 제작법 데이터팩만 켠다.
-     * 가방은 스택을 제자리에서 바꾸므로 여기서는 새 스택을 칸·커서에 다시 둔다.
+     * overrideOtherStackedOnMe(가방 칸을 다른 걸 든 채 우클릭). 가방은 스택을 제자리에서 바꾸므로 여기서는 새 스택을 칸·커서에 다시 둔다.
      */
     private boolean tryItemClickBehaviourOverride(MenuPlayer player, boolean primary, Slot slot, ItemStack slotItem, ItemStack held) {
         if (primary) return false;   // ClickAction.PRIMARY 는 가방이 쓰지 않는다
         if (isBundle(held)) {   // BundleItem.overrideStackedOnOther
-            BundleContents c = BundleContents.of(held);
-            if (c != null) {
-                if (slotItem.isEmpty()) {
-                    player.playBundleSound("minecraft:item.bundle.remove_one");
-                    ItemStack one = c.removeOne();
-                    if (one != null) c.tryInsert(slot.safeInsert(one));
-                } else if (BundleContents.canFitInside(slotItem)) {
-                    if (c.tryTransfer(slot, player) > 0) player.playBundleSound("minecraft:item.bundle.insert");
-                }
-                setCarried(c.applyTo(held));
-                return true;
+            if (slotItem.isEmpty()) {
+                player.playBundleSound("minecraft:item.bundle.remove_one");
+                BundleItems.Removed r = BundleItems.removeOne(held);
+                setCarried(r.stack().isEmpty() ? r.bundle() : BundleItems.add(r.bundle(), slot.safeInsert(r.stack())).bundle());
+            } else if (BundleItems.fits(slotItem)) {
+                int room = (BundleItems.MAX_WEIGHT - BundleItems.contentWeight(held)) / BundleItems.weight(slotItem);
+                BundleItems.Added a = BundleItems.add(held, slot.safeTake(slotItem.count(), Math.max(0, room), player));
+                if (a.count() > 0) player.playBundleSound("minecraft:item.bundle.insert");
+                setCarried(a.bundle());
             }
+            return true;
         }
         if (isBundle(slotItem) && slot.allowModification(player)) {   // overrideOtherStackedOnMe
-            BundleContents c = BundleContents.of(slotItem);
-            if (c != null) {
-                ItemStack newCarried = held;
-                if (held.isEmpty()) {
-                    ItemStack one = c.removeOne();
-                    if (one != null) {
-                        player.playBundleSound("minecraft:item.bundle.remove_one");
-                        newCarried = one;
-                    }
-                } else {
-                    int n = c.tryInsert(held);
-                    if (n > 0) {
-                        player.playBundleSound("minecraft:item.bundle.insert");
-                        newCarried = held.withCount(held.count() - n);
-                    }
+            if (held.isEmpty()) {
+                BundleItems.Removed r = BundleItems.removeOne(slotItem);
+                if (!r.stack().isEmpty()) {
+                    player.playBundleSound("minecraft:item.bundle.remove_one");
+                    setCarried(r.stack());
                 }
-                slot.set(c.applyTo(slotItem));
-                setCarried(newCarried);
-                return true;
+                slot.set(r.bundle());
+            } else {
+                BundleItems.Added a = BundleItems.add(slotItem, held);
+                if (a.count() > 0) {
+                    player.playBundleSound("minecraft:item.bundle.insert");
+                    setCarried(held.withCount(held.count() - a.count()));
+                }
+                slot.set(a.bundle());
             }
+            return true;
         }
         return false;
     }
@@ -565,7 +559,7 @@ public abstract class AbstractContainerMenu {
             while (!stack.isEmpty() && (reverse ? i >= start : i < end)) {
                 Slot s = slots.get(i);
                 ItemStack target = s.getItem();
-                if (!target.isEmpty() && Stacks.isSameItemSameComponents(stack, target)) {
+                if (!target.isEmpty() && Stacks.isSameItemSameTags(stack, target)) {
                     int sum = target.count() + stack.count();
                     int max = s.getMaxStackSize(target);
                     if (sum <= max) {

@@ -898,7 +898,7 @@ public final class Explosion {
         int max = org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack);
         for (Object[] d : drops) {
             ItemStack s = (ItemStack) d[0];
-            if (s.count() + stack.count() > max || !s.sameItemSameComponents(stack)) continue;
+            if (s.count() + stack.count() > max || !s.sameItemSameTags(stack)) continue;
             int moved = Math.min(Math.min(max, 16) - s.count(), stack.count());
             d[0] = s.withCount(s.count() + moved);
             stack = stack.withCount(stack.count() - moved);

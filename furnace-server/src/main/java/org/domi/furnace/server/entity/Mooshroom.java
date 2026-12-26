@@ -27,7 +27,7 @@ public class Mooshroom extends Cow {
     }
 
     public static final int DATA_TYPE = EntityDataIds.MushroomCow_DATA_TYPE;
-    private List<Object> stewEffects;
+    private StewEffects.Stew stewEffects;
 
     public Mooshroom(ChunkLevel level, int id) { super(EntityType.MOOSHROOM, level, id); }
 
@@ -55,7 +55,7 @@ public class Mooshroom extends Cow {
             ItemStack out;
             if (stewEffects != null) {
                 suspicious = true;
-                out = ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "suspicious_stew"), 1), "minecraft:suspicious_stew_effects", stewEffects);
+                out = org.domi.furnace.server.item.PotionItems.withStewEffect(new ItemStack(ItemContext.id("minecraft:item", "suspicious_stew"), 1), stewEffects.effect(), stewEffects.duration());
                 stewEffects = null;
             } else {
                 out = new ItemStack(ItemContext.id("minecraft:item", "mushroom_stew"), 1);
@@ -69,7 +69,7 @@ public class Mooshroom extends Cow {
         }
         if (mushroomType().equals("brown") && ItemTags.is(held, "minecraft:small_flowers")) {
             if (stewEffects != null) return true;   // 이미 가지고 있으면 연기 입자만
-            List<Object> fx = StewEffects.of(name);
+            StewEffects.Stew fx = StewEffects.of(name);
             if (fx == null) return false;
             if (!p.vitals().isCreative()) {
                 var inv = p.inventory();
@@ -157,15 +157,8 @@ public class Mooshroom extends Cow {
         super.addAdditionalSaveData(tag);
         tag.putString("Type", mushroomType());
         if (stewEffects != null) {
-            var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
-            for (Object o : stewEffects) {
-                var m = (java.util.Map<?, ?>) o;
-                var c = new NbtCompound();
-                c.putString("id", (String) m.get("id"));
-                c.putInt("duration", ((Number) m.get("duration")).intValue());
-                list.add(c);
-            }
-            tag.putList("stew_effects", list);
+            tag.putInt("EffectId", stewEffects.effect().registryId());
+            tag.putInt("EffectDuration", stewEffects.duration());
         }
     }
 
@@ -173,39 +166,18 @@ public class Mooshroom extends Cow {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         setMushroomType(tag.tags().get("Type") instanceof String s && s.equals("brown") ? "brown" : "red");
-        if (tag.contains("stew_effects")) {
-            stewEffects = new java.util.ArrayList<>();
-            for (Object o : tag.getList("stew_effects").items()) {
-                var c = (NbtCompound) o;
-                var m = new java.util.LinkedHashMap<String, Object>();
-                m.put("id", c.tags().get("id"));
-                m.put("duration", c.getInt("duration"));
-                stewEffects.add(m);
-            }
-        }
+        var effect = tag.contains("EffectId", 99) ? org.domi.furnace.server.effect.MobEffect.byId(tag.getInt("EffectId")) : null;
+        stewEffects = effect == null ? null : new StewEffects.Stew(effect, tag.contains("EffectDuration", 99) ? tag.getInt("EffectDuration") : 0);
     }
 
-    /** Paper stewEffects(SuspiciousStewEffects): 없으면 null, 있으면 {효과 키, 지속} 복사본(빈 목록도 "있음"). */
+    /** 다음에 짤 수상한 스튜의 효과(1.20.1 은 하나뿐): 없으면 null, 있으면 {효과 이름, 지속} 하나. */
     public List<java.util.Map.Entry<String, Integer>> stewEffectEntries() {
-        if (stewEffects == null) return null;
-        List<java.util.Map.Entry<String, Integer>> out = new java.util.ArrayList<>();
-        for (Object o : stewEffects) {
-            var m = (java.util.Map<?, ?>) o;
-            out.add(java.util.Map.entry((String) m.get("id"), ((Number) m.get("duration")).intValue()));
-        }
-        return out;
+        return stewEffects == null ? null : List.of(java.util.Map.entry(stewEffects.effect().name(), stewEffects.duration()));
     }
 
-    /** null = 없음. 빈 목록은 그대로 빈 "있음"(Paper 의 withEffectRemoved 결과와 같다). */
+    /** null 이나 빈 목록이면 없음. 여럿이면 첫 효과만 둔다. */
     public void setStewEffectEntries(List<java.util.Map.Entry<String, Integer>> list) {
-        if (list == null) { stewEffects = null; return; }
-        List<Object> out = new java.util.ArrayList<>();
-        for (var e : list) {
-            var m = new java.util.LinkedHashMap<String, Object>();
-            m.put("id", e.getKey());
-            m.put("duration", e.getValue());
-            out.add(m);
-        }
-        stewEffects = out;
+        stewEffects = list == null || list.isEmpty() ? null
+                : new StewEffects.Stew(org.domi.furnace.server.effect.MobEffect.byName(list.get(0).getKey()), list.get(0).getValue());
     }
 }

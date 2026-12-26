@@ -1,6 +1,8 @@
-// 먹기·마시기(바닐라 LivingEntity.startUsingItem/completeUsingItem): 음식(food 컴포넌트)·물약·우유·꿀을 오래 쓰다 끝나면 적용한다.
+// 먹기·마시기(바닐라 LivingEntity.startUsingItem/completeUsingItem): 음식·물약·우유·꿀을 오래 쓰다 끝나면 적용한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
+import org.domi.furnace.server.item.ItemProps;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.effect.MobEffect;
@@ -12,7 +14,24 @@ import org.domi.furnace.server.item.ItemTools;
 public final class Consuming {
     private Consuming() { }
 
-    private static final int DRINK_TICKS = 32, HONEY_TICKS = 40, OMINOUS_BOTTLE_TICKS = 120000, SPYGLASS_TICKS = 1200;
+    /** BowlFoodItem: 먹으면 그릇이 남는다. */
+    private static final java.util.Set<String> BOWL_FOOD = java.util.Set.of("minecraft:mushroom_stew", "minecraft:rabbit_stew", "minecraft:beetroot_soup");
+
+    /** 효과를 거는 자리(LivingEntity.addEffect·PlayerVitals.addEffect). */
+    interface EffectSink { Object add(MobEffectInstance e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause); }
+
+    /** LivingEntity.addEatEffect: 효과마다 레벨 난수 하나, 확률 미만이면 건다. */
+    static void addEatEffect(ItemStack s, org.domi.furnace.server.block.RandomSource levelRandom, EffectSink sink) {
+        ItemProps.Food f = ItemProps.of(s).food();
+        if (f == null) return;
+        for (ItemProps.FoodEffect e : f.effects()) {
+            if (levelRandom.nextFloat() < e.probability()) {
+                sink.add(new MobEffectInstance(MobEffect.byName(e.effect()), e.duration(), e.amplifier()), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
+            }
+        }
+    }
+
+    private static final int DRINK_TICKS = 32, HONEY_TICKS = 40, SPYGLASS_TICKS = 1200;
 
     /** SpyglassItem.stopUsing: 쓰기를 멈추는 소리(플레이어 본인에겐 안 보낸다). */
     public static void spyglassStopSound(Player p) {
@@ -26,15 +45,11 @@ public final class Consuming {
         switch (n) {
             case "minecraft:potion": return DRINK_TICKS;
             case "minecraft:milk_bucket": return DRINK_TICKS;
-            case "minecraft:ominous_bottle": return ItemEffects.OMINOUS_BOTTLE_TICKS;   // ItemUtils.startUsingInstantly — 허기 검사 없음
             case "minecraft:honey_bottle": return HONEY_TICKS;   // HoneyBottleItem.use = ItemUtils.startUsingInstantly — 배가 불러도 마신다(허기 검사 없음)
             default: break;
         }
-        if (!(ItemTools.component(s, "minecraft:food") instanceof Map<?, ?> f)) return -1;
-        boolean always = Boolean.TRUE.equals(f.get("can_always_eat"));
-        if (!p.vitals().canEat(always)) return -1;
-        double secs = f.get("eat_seconds") instanceof Number x ? x.doubleValue() : 1.6;
-        return (int) (secs * 20.0F);
+        ItemProps.Food f = ItemProps.of(s).food();
+        return f == null || !p.vitals().canEat(f.alwaysEat()) ? -1 : f.eatTicks();
     }
 
     /** 사용 시작: 쓸 수 있으면 true. */
@@ -110,8 +125,8 @@ public final class Consuming {
 
     private static int duration0(ItemStack s) {
         String n = ItemTools.itemName(s);
-        return n.equals("minecraft:potion") || n.equals("minecraft:milk_bucket") || n.equals("minecraft:honey_bottle") || n.equals("minecraft:ominous_bottle")
-                || ItemTools.component(s, "minecraft:food") instanceof Map ? 1 : -1;
+        return n.equals("minecraft:potion") || n.equals("minecraft:milk_bucket") || n.equals("minecraft:honey_bottle")
+                || ItemProps.of(s).food() != null ? 1 : -1;
     }
 
     private static void gameEventAt(Player p, org.domi.furnace.server.world.gameevent.GameEvent event) {
@@ -123,37 +138,22 @@ public final class Consuming {
         PlayerVitals v = p.vitals();
         String n = ItemTools.itemName(s);
         String leftover = null;
-        if (n.equals("minecraft:ominous_bottle")) {   // OminousBottleItem.finishUsingItem: super(음식)를 부르지 않는다
-            consumeTrigger(p, s);   // 사용 통계(used)도 여기서 오른다
-            ItemEffects.ominousBottleDrunk(p, region == null ? null : region.level(), s);
-            if (!v.isCreative()) inv.set(ws, s.withCount(s.count() - 1));
-            return;
-        }
         if (n.equals("minecraft:potion")) {
             finishPotion(p, region == null ? null : region.level(), inv, ws, s);
             return;
         }
-        if (n.equals("minecraft:suspicious_stew") && ItemTools.component(s, "minecraft:suspicious_stew_effects") instanceof List<?> stew) {
-            for (Object o : stew) {   // SuspiciousStewItem.finishUsingItem: 음식 먹기 전에 효과부터(증폭 0, 아이콘·입자 보임)
-                if (!(o instanceof Map<?, ?> m)) continue;
-                int dur = m.get("duration") instanceof Number x ? x.intValue() : 160;
-                v.addEffect(new MobEffectInstance(MobEffect.byName(String.valueOf(m.get("id"))), dur, 0, false, true, true), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
-            }
-        }
-        if (ItemTools.component(s, "minecraft:food") instanceof Map<?, ?> f) {
-            int nutrition = f.get("nutrition") instanceof Number x ? x.intValue() : 0;
-            float sat = f.get("saturation") instanceof Number x ? x.floatValue() : 0;
-            v.eatFood(nutrition, sat, s);
+        ItemProps.Food f = ItemProps.of(s).food();
+        if (f != null) {
+            v.eatFood(f.nutrition(), f.saturation(), s);
             consumeTrigger(p, s);   // 바닐라 Player.eat: foodData.eat → consume_item → super.eat(효과)
-            if (f.get("effects") instanceof List<?> fx) {
-                for (Object o : fx) {
-                    if (!(o instanceof Map<?, ?> m) || !(m.get("effect") instanceof Map<?, ?> e)) continue;
-                    float prob = m.get("probability") instanceof Number x ? x.floatValue() : 1.0F;
-                    if (p.random().nextFloat() < prob) v.addEffect(fromMap(e), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
-                }
-            }
-            if (f.get("using_converts_to") instanceof Map<?, ?> c && c.get("id") instanceof String id) leftover = id;
+            addEatEffect(s, region == null ? p.random() : region.level().random(), v::addEffect);
             gameEventAt(p, org.domi.furnace.server.world.gameevent.GameEvent.EAT);   // LivingEntity.eat 끝
+        }
+        if (n.equals("minecraft:suspicious_stew")) {   // SuspiciousStewItem.finishUsingItem: 먹은 뒤 효과
+            for (MobEffectInstance e : PotionItems.stewEffects(s)) v.addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
+            leftover = "minecraft:bowl";
+        } else if (BOWL_FOOD.contains(n)) {
+            leftover = "minecraft:bowl";
         }
         // 바닐라 HoneyBottle·MilkBucketItem.finishUsingItem: 고유 효과 전에 consume_item(꿀은 음식 경로와 합쳐 두 번)
         if (n.equals("minecraft:honey_bottle") || n.equals("minecraft:milk_bucket")) consumeTrigger(p, s);
@@ -164,7 +164,9 @@ public final class Consuming {
         }
         boolean creative = v.isCreative();
         if (!creative) {
-            ItemStack rest = s.withCount(s.count() - 1);
+            // BowlFoodItem·SuspiciousStewItem 은 남은 개수와 상관없이 그릇 하나를, MilkBucketItem 은 다 비웠을 때만 빈 양동이를 손에 남긴다
+            ItemStack rest = "minecraft:bowl".equals(leftover) ? ItemStack.EMPTY : s.withCount(s.count() - 1);
+            if (n.equals("minecraft:milk_bucket") && !rest.isEmpty()) leftover = null;
             inv.set(ws, rest);
             if (leftover != null) {
                 ItemStack lo = new ItemStack(ItemContext.id("minecraft:item", leftover.replace("minecraft:", "")), 1);
@@ -179,34 +181,13 @@ public final class Consuming {
     }
 
     /**
-     * consume_item 트리거와 사용 통계: 바닐라는 같은 자리에서 둘 다 낸다(Player.eat·PotionItem·MilkBucketItem·HoneyBottleItem·OminousBottleItem 의
+     * consume_item 트리거와 사용 통계: 바닐라는 같은 자리에서 둘 다 낸다(Player.eat·PotionItem·MilkBucketItem·HoneyBottleItem 의
      * finishUsingItem). 꿀은 음식 경로와 꿀 고유 경로에서 각각 불려 두 번 오른다(바닐라도 둘 다 award).
      */
     private static void consumeTrigger(Player p, ItemStack s) {
         p.awardStat("minecraft:used:" + ItemTools.itemName(s), 1);
         var adv = p.advancements();
         if (adv != null) adv.trigger("minecraft:consume_item", org.domi.furnace.server.ServerCore.lootStackOf(s));
-    }
-
-    /** PotionContents.getAllEffects: 기본 물약 효과 + 사용자 지정 효과. */
-    public static List<MobEffectInstance> potionEffects(ItemStack s) {
-        List<MobEffectInstance> list = new java.util.ArrayList<>();
-        if (!(ItemTools.component(s, "minecraft:potion_contents") instanceof Map<?, ?> pc)) return list;
-        if (pc.get("potion") instanceof String id) for (var e : Potions.effectsOf(id)) list.add(e.deepCopy());
-        if (pc.get("custom_effects") instanceof List<?> ce) for (Object o : ce) if (o instanceof Map<?, ?> m) list.add(fromMap(m));
-        return list;
-    }
-
-    /** PotionContents.getPotion 이 물인가. */
-    public static boolean isWaterPotion(ItemStack s) {
-        return ItemTools.component(s, "minecraft:potion_contents") instanceof Map<?, ?> pc && "minecraft:water".equals(pc.get("potion"))
-                && !(pc.get("custom_effects") instanceof List<?> l && !l.isEmpty());
-    }
-
-    /** PotionContents.getColor: 사용자 지정 색이 있으면 그 값 그대로, 없으면 보이는 효과 색의 (단계+1) 가중 평균(없으면 물 색). */
-    public static int potionColor(ItemStack s) {
-        if (ItemTools.component(s, "minecraft:potion_contents") instanceof Map<?, ?> pc && pc.get("custom_color") instanceof Number n) return n.intValue();
-        return Creeper.effectsColor(potionEffects(s));
     }
 
     /**
@@ -219,7 +200,7 @@ public final class Consuming {
         PlayerVitals v = p.vitals();
         consumeTrigger(p, s);
         List<MobEffectInstance> instant = new java.util.ArrayList<>();
-        for (MobEffectInstance i : potionEffects(s)) {
+        for (MobEffectInstance i : PotionItems.effects(s)) {
             if (i.effect().isInstantaneous()) instant.add(i);
             else v.addEffect(i, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
         }
@@ -240,15 +221,5 @@ public final class Consuming {
             else inv.add(bottle, false, 64, false);
         }
         gameEventAt(p, org.domi.furnace.server.world.gameevent.GameEvent.DRINK);
-    }
-
-    static MobEffectInstance fromMap(Map<?, ?> e) {
-        MobEffect eff = MobEffect.byName(String.valueOf(e.get("id")));
-        int amp = e.get("amplifier") instanceof Number x ? x.intValue() : 0;
-        int dur = e.get("duration") instanceof Number x ? x.intValue() : 0;
-        boolean amb = Boolean.TRUE.equals(e.get("ambient"));
-        boolean particles = !Boolean.FALSE.equals(e.get("show_particles"));
-        boolean icon = !Boolean.FALSE.equals(e.get("show_icon"));
-        return new MobEffectInstance(eff, dur, amp, amb, particles, icon);
     }
 }

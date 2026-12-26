@@ -1428,7 +1428,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
                             public org.domi.furnace.server.entity.ItemStack get(int slot) { return jb.theItem(); }
 
-                            public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { jb.setTheItem(s == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : s, r.level()); }
+                            public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { jb.setItem(0, s, r.level()); }
                         });
                         @SuppressWarnings("unchecked") T t = (T) o[0];
                         return t;
@@ -1850,7 +1850,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var level = ownedLevelAt(pos, "jukeboxStartNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
         if (jb == null || jb.theItem().isEmpty() || jb.isPlaying()) return false;
-        jb.tryForcePlaySong(level);
+        jb.startPlaying(level);
         return true;
     }
 
@@ -1858,14 +1858,14 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void jukeboxStopNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "jukeboxStopNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
-        if (jb != null) jb.stopSong(level);
+        if (jb != null && jb.isPlaying()) jb.stopPlaying(level);
     }
 
     @Override
     public void jukeboxRefreshNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "jukeboxRefreshNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
-        if (jb != null) jb.setTheItem(jb.theItem(), level);
+        if (jb != null) jb.setItem(0, jb.theItem(), level);
     }
 
     @Override
@@ -1873,7 +1873,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var level = ownedLevelAt(pos, "jukeboxEjectNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
         if (jb == null || jb.theItem().isEmpty()) return false;
-        jb.popOutTheItem(level);
+        jb.popOutRecord(level);
         return true;
     }
 
