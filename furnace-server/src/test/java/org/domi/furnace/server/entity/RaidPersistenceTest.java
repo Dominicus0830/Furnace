@@ -63,7 +63,7 @@ class RaidPersistenceTest {
         Raid r = new Raid(level, raidTag(7, "ONGOING"));
         assertEquals(7, r.id());
         assertEquals(new Pos(40, -60, -20), r.center());
-        assertEquals(3, r.raidOmenLevel());
+        assertEquals(3, r.badOmenLevel());
         assertEquals(2, r.groupsSpawned());
         assertEquals(77, r.raidCooldownTicks());
         assertEquals(5, r.numGroups());

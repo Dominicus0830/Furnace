@@ -514,7 +514,7 @@ public final class PlayerData {
             "CustomNameVisible", "Glowing", "HasVisualFire", "SleepingX", "SleepingY", "SleepingZ", "ShoulderEntityLeft", "ShoulderEntityRight",
             "Bukkit.persist", "Bukkit.invisible", "Bukkit.MaxAirSupply", "Paper.FreezeLock", "Paper.FrictionState",
             "previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
-            "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "enteredNetherPosition", "Tags", "BukkitValues"};
+            "SpawnAngle", "SpawnDimension", "LastDeathLocation", "enteredNetherPosition", "Tags", "BukkitValues"};
 
     /**
      * 저장의 바탕(모르는 필드를 보존). .dat 이 없거나 깨졌으면 .dat_old — 저장 이동 사이에 꺼진 뒤에도 이어 쓴다.

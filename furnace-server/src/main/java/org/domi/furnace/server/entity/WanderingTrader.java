@@ -135,7 +135,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     public MerchantOffers offersRaw() { return offers; }
 
     /**
-     * 바닐라 updateTrades(trade_rebalance 끔): 첫 묶음에서 5개(addOffersFromItemListings), 둘째 묶음에서 nextInt(길이)로 1개.
+     * 바닐라 updateTrades: 첫 묶음에서 5개(addOffersFromItemListings), 둘째 묶음에서 nextInt(길이)로 1개.
      * 지도 거래는 locate 가 없어 표에서 null 을 돌려주므로 더해지지 않는다. 난수는 넘긴 것을 쓴다(시험·재현용).
      */
     public void updateTrades(org.domi.furnace.server.block.RandomSource r) {
@@ -234,7 +234,13 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         }
         writeInventoryToSave(tag);   // AbstractVillager.addAdditionalSaveData: Offers 다음 Inventory
         tag.putInt("DespawnDelay", despawnDelay);
-        if (wanderTarget != null) tag.putIntArray("wander_target", new int[] {wanderTarget.x(), wanderTarget.y(), wanderTarget.z()});
+        if (wanderTarget != null) {
+            NbtCompound t = new NbtCompound();
+            t.putInt("X", wanderTarget.x());
+            t.putInt("Y", wanderTarget.y());
+            t.putInt("Z", wanderTarget.z());
+            tag.putCompound("WanderTarget", t);
+        }
     }
 
     @Override
@@ -249,7 +255,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         }
         readInventoryFromSave(tag);
         if (tag.tags().get("DespawnDelay") instanceof Number n) despawnDelay = n.intValue();
-        if (tag.tags().get("wander_target") instanceof int[] a && a.length == 3) wanderTarget = new Pos(a[0], a[1], a[2]);
+        if (tag.contains("WanderTarget")) wanderTarget = tag.tags().get("WanderTarget") instanceof NbtCompound t ? new Pos(t.getInt("X"), t.getInt("Y"), t.getInt("Z")) : new Pos(0, 0, 0);
     }
 
     // ------------------------------------------------------------------ 목표

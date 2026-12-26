@@ -1401,13 +1401,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     public int entityId() { return detached && detachedNumber != null ? detachedNumber : entityId; }
-    /** ServerPlayer.raidOmenPosition: 습격 징조를 받은 자리(끝날 때 습격을 연다). 저장은 PlayerVitals(raid_omen_position). */
-    public org.domi.furnace.server.block.Pos raidOmenPosition() { return vitals().raidOmenPosition(); }
-
-    public void setRaidOmenPosition(org.domi.furnace.server.block.Pos p) { vitals().raidOmenPosition(p); }
-    /** ServerPlayer.clearRaidOmenPosition: raidOmenPosition = null. */
-    public void clearRaidOmenPosition() { vitals().raidOmenPosition(null); }
-
     /** ServerPlayer.getRespawnPosition: 리스폰 자리(없으면 null). 저장은 PlayerVitals 정수 세 칸. */
     public org.domi.furnace.server.block.Pos getRespawnPosition() {
         int[] p = vitals().respawnPos();

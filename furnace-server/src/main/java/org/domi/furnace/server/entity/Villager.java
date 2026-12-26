@@ -688,18 +688,22 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         if (listings != null) addOffersFromItemListings(offers, listings, 2, r);
     }
 
-    /** 바닐라 AbstractVillager.addOffersFromItemListings: 후보에서 하나씩 무작위로 뽑아(nextInt(남은 수)) 거래가 만들어지면 더한다. 모두 count 개가 될 때까지. */
+    /**
+     * 바닐라 AbstractVillager.addOffersFromItemListings: 후보가 count 보다 많으면 서로 다른 번호 count 개가 모일 때까지 nextInt(후보 수)를 뽑고, 아니면 모두 쓴다.
+     * 거래는 HashSet 이 도는 순서로 만든다(목록 순서와 거래가 쓰는 난수 순서가 여기에 달렸다). 만들 수 없는 거래는 빈자리로 남는다.
+     */
     static void addOffersFromItemListings(MerchantOffers target, VillagerTrades.ItemListing[] listings, int count,
                                           org.domi.furnace.server.block.RandomSource r, VillagerTrades.TradeContext ctx, Entity merchant) {
-        java.util.ArrayList<VillagerTrades.ItemListing> pool = new java.util.ArrayList<>(java.util.Arrays.asList(listings));
-        int added = 0;
-        while (added < count && !pool.isEmpty()) {
-            MerchantOffer offer = pool.remove(r.nextInt(pool.size())).getOffer(ctx, r);
-            if (offer != null) {
-                added++;   // Paper: 이벤트가 취소한 거래도 수에는 든다
-                offer = acquire(merchant, offer);
-                if (offer != null) target.add(offer);
-            }
+        java.util.Set<Integer> picked = new java.util.HashSet<>();
+        if (listings.length > count) {
+            while (picked.size() < count) picked.add(r.nextInt(listings.length));
+        } else {
+            for (int i = 0; i < listings.length; i++) picked.add(i);
+        }
+        for (Integer i : picked) {
+            MerchantOffer offer = listings[i].getOffer(ctx, r);
+            if (offer != null) offer = acquire(merchant, offer);
+            if (offer != null) target.add(offer);
         }
     }
 

@@ -21,10 +21,6 @@ final class LootTypeSpecific {
         switch (key) {
             case "size":
                 return e instanceof Slime s ? (Object) s.getSize() : null;
-            case "is_captain":
-                return e instanceof Raider r ? (Object) r.isCaptain() : null;
-            case "has_raid":
-                return e instanceof Raider r ? (Object) r.hasRaid() : null;
             case "blocks_set_on_fire":
                 return e instanceof LightningBolt b ? (Object) b.blocksSetOnFire() : null;
             case "entity_struck": {
@@ -46,7 +42,7 @@ final class LootTypeSpecific {
         switch (type) {
             case "minecraft:axolotl": return byIndex(AXOLOTL, nbt(e).getInt("Variant"));
             case "minecraft:boat", "minecraft:chest_boat": return nbt(e).getString("Type");
-            case "minecraft:cat", "minecraft:frog", "minecraft:painting", "minecraft:wolf": return id(nbt(e).getString("variant"));
+            case "minecraft:cat", "minecraft:frog", "minecraft:painting": return id(nbt(e).getString("variant"));
             case "minecraft:fox", "minecraft:mooshroom": return nbt(e).getString("Type");
             case "minecraft:horse": return byIndex(HORSE, nbt(e).getInt("Variant") & 255);
             case "minecraft:llama", "minecraft:trader_llama": return byIndex(LLAMA, nbt(e).getInt("Variant"));

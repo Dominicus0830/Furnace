@@ -13,20 +13,17 @@ class net.minecraft.server.level.ChunkTrackingView = world.ChunkTrackingView kin
 class net.minecraft.server.network.ServerGamePacketListenerImpl = chat.ChatCharacters kind=value
   static isChatMessageIllegal(Ljava/lang/String;)Z -> isChatMessageIllegal check=pure
 # 플레이어 받는 쪽(kind=player, 2026-12-05 — 설계 docs/roadmap/port-kinds-batch-2026-12-05.md 플레이어 절). 주인 region 스레드에서 서버 플레이어를 받는다(check=entity),
-# 메뉴를 고치는 줄은 check=entity menulock(주인 스레드로 넘긴 뒤 메뉴 잠금). 바닐라 ServerPlayer: raidOmenPosition 필드 읽기·쓰기(null 가능, 서버 PlayerVitals 같은 필드·같은 저장 키),
+# 메뉴를 고치는 줄은 check=entity menulock(주인 스레드로 넘긴 뒤 메뉴 잠금). 바닐라 ServerPlayer:
 # allowsListing 필드 읽기(클라이언트 정보 allowsListing 에서 받은 값 — 서버 Player 같은 필드)
 class net.minecraft.server.level.ServerPlayer = entity.Player kind=player
-  getRaidOmenPosition()Lnet/minecraft/core/BlockPos; -> raidOmenPosition check=entity
-  setRaidOmenPosition(Lnet/minecraft/core/BlockPos;)V -> setRaidOmenPosition check=entity
   allowsListing()Z -> allowsListing check=entity
 # ServerPlayer 값 읽기·쓰기(바닐라 바이트코드 대조): getLastActionTime=필드 lastActionTime, resetLastActionTime=현재 밀리초(Util.getMillis=System.currentTimeMillis),
-# getRespawnPosition/Angle/isRespawnForced=필드(서버는 PlayerVitals 저장 칸), clearRaidOmenPosition=raidOmenPosition=null, getIpAddress=Guava toAddrString(포트 없는 IP; 서버 InetText 가 같은 글)
+# getRespawnPosition/Angle/isRespawnForced=필드(서버는 PlayerVitals 저장 칸), getIpAddress=Guava toAddrString(포트 없는 IP; 서버 InetText 가 같은 글)
   getLastActionTime()J -> lastActionTime check=entity
   resetLastActionTime()V -> resetLastActionTime check=entity
   getRespawnPosition()Lnet/minecraft/core/BlockPos; -> getRespawnPosition check=entity
   getRespawnAngle()F -> getRespawnAngle check=entity
   isRespawnForced()Z -> isRespawnForced check=entity
-  clearRaidOmenPosition()V -> clearRaidOmenPosition check=entity
   getIpAddress()Ljava/lang/String; -> ipAddress check=entity
 # 경험치(바닐라 ServerPlayer: Player 몸통 뒤 lastSentExp = -1; setExperiencePoints 는 거부 없이 진행도를 [0,(필요량-1)/필요량] 으로 자름)
   giveExperiencePoints(I)V -> giveExperiencePoints check=entity

@@ -190,7 +190,7 @@ class PlayerRaidEventHooksTest {
         final GameEvents events = new GameEvents() {
             @Override
             public boolean raidTrigger(Raid raid, Player who) {
-                log.add("trigger " + raid.raidOmenLevel());
+                log.add("trigger " + raid.badOmenLevel());
                 return allow;
             }
 
@@ -258,7 +258,7 @@ class PlayerRaidEventHooksTest {
         level.allow = true;
         var raid = level.raids().createOrExtendRaid(p, pos);
         assertSame(raid, level.raids().get(raid.id()));
-        assertEquals(2, raid.raidOmenLevel());
+        assertEquals(2, raid.badOmenLevel());
         assertEquals(List.of("trigger 0", "trigger 0"), level.log, "단계를 더하기 전에 묻는다");
     }
 
