@@ -390,6 +390,7 @@ class LivingEntity {
         return org.domi.furnace.compat.nms.NmsMobEffectOps.removeNoUpdate(this, effect, cause);
     }
 
+    /** 바닐라 {@code removeEffectNoUpdate(MobEffect)}: Paper 처럼 까닭 UNKNOWN 으로 넘긴다. */
     public net.minecraft.world.effect.MobEffectInstance removeEffectNoUpdate(net.minecraft.world.effect.MobEffect effect) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#removeEffectNoUpdate");
         return c(effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN);

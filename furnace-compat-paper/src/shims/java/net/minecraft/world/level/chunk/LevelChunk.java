@@ -77,6 +77,7 @@ class LevelChunk {
             if (e.getKey().keepAfterWorldgen()) heightmaps.get(e.getKey()).setRawData(this, e.getKey(), e.getValue().getRawData());
         }
         setLightCorrect(from.isLightCorrect());
+        skyLightSources = from.getSkyLightSources();
         setBlockNibbles(from.getBlockNibbles());
         setSkyNibbles(from.getSkyNibbles());
         setSkyEmptinessMap(from.getSkyEmptinessMap());

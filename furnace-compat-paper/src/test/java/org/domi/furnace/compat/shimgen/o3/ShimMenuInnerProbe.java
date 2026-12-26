@@ -71,7 +71,7 @@ public final class ShimMenuInnerProbe {
                     Object manager = call(sp.level(), "getRecipeManager");
                     var byKey = manager.getClass().getMethod("byKey", net.minecraft.resources.ResourceLocation.class);
                     Object first = recipes.get(0);
-                    Object looked = ((java.util.Optional<?>) byKey.invoke(manager, call(first, "id"))).orElseThrow();
+                    Object looked = ((java.util.Optional<?>) byKey.invoke(manager, call(first, "getId"))).orElseThrow();
                     if (looked != first) out.add("recipe element is not the manager's object");
                     Object second = recipes.get(1);
                     int before = recipes.size();
@@ -262,7 +262,7 @@ public final class ShimMenuInnerProbe {
                 own.add(Class.forName("net.minecraft.world.level.block.SculkSpreader$ChargeCursor")
                         .getConstructor(net.minecraft.core.BlockPos.class, int.class).newInstance(new net.minecraft.core.BlockPos(1, 2, 3), 40));
                 if (((List<?>) call(spreader, "getCursors")).size() != 1) out.add("loose cursors: " + call(spreader, "getCursors"));
-                Object saved = on(loose, "saveCustomOnly", call(sp.level(), "registryAccess"));
+                Object saved = on(loose, "saveWithoutMetadata");   // 1.20.1 은 레지스트리를 받지 않는다
                 if (!String.valueOf(saved).contains("cursors")) out.add("loose save has no cursors: " + saved);
             } catch (Throwable e) {
                 out.add("sculk ticks: " + trace(e.getCause() == null ? e : e.getCause()));

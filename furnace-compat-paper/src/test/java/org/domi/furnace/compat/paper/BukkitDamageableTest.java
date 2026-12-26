@@ -33,6 +33,7 @@ class BukkitDamageableTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("Hurt");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         origin = new BlockPos((int) Math.floor(loc.x()) + 3, -50, (int) Math.floor(loc.z()));
         server.loadChunk(origin.chunkX(), origin.chunkZ());

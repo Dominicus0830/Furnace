@@ -88,6 +88,8 @@ class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
   wireHandler:Lalternate/current/wire/WireHandler; => org.domi.furnace.compat.nms.NmsLevelFields.wireHandler pure
   structureCheck:Lnet/minecraft/world/level/levelgen/structure/StructureCheck; => org.domi.furnace.compat.nms.NmsLevelFields.structureCheck pure
+  chunkTickMutablePosition:Lnet/minecraft/core/BlockPos$MutableBlockPos; => org.domi.furnace.compat.nms.NmsLevelFields.chunkTickPosition port   # tickChunk 가 쓰는 임시 자리
+  randomTickRandom:Lio/papermc/paper/util/math/ThreadUnsafeRandom; => org.domi.furnace.compat.nms.NmsLevelFields.randomTickRandom port
   sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.of port write   # 레벨마다 하나, 서버 전투에 묶인 보기(12-22)
 ref alternate.current.wire.WireHandler
@@ -95,6 +97,8 @@ ref alternate.current.wire.WireHandler
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   changeDimension(Lnet/minecraft/server/level/ServerLevel;Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)Lnet/minecraft/world/entity/Entity; -> @hand write
   seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
+  # 가까운 플레이어 표(PlayerAreaMap)가 한 사람뿐인 칸에 두는 묶음
+  cachedSingleHashSet:Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.single read=any
   # 플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)가 읽고 쓰는 공개 필드(gameProfile 은 Player 의 손 필드)(2026-12-22)
   listName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsPlayerState.listName read=any write
   # ServerPlayer.updateWeather(PlayerList.sendLevelInfo 가 부름)가 읽는 그 플레이어 날씨의 비 세기 — 읽기만
@@ -225,6 +229,7 @@ ref net.minecraft.util.SortedArraySet
   size()I
 class net.minecraft.server.level.ChunkMap
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
+  playerMobDistanceMap:Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.mobDistance read=any
 class net.minecraft.server.level.ChunkHolder
   playerProvider = @hand
 class net.minecraft.server.level.ChunkHolder$PlayerProvider

@@ -235,7 +235,7 @@ public final class ShimDimensionProbe {
         listen(org.bukkit.event.entity.EntityDeathEvent.class, e -> {
             StringBuilder b = new StringBuilder();
             for (var d : e.getDrops()) b.append(d.getType()).append(' ');
-            seen.add(e.getEntityType() + " " + b + " " + e.shouldPlayDeathSound() + " " + e.getDeathSound());
+            seen.add(e.getEntityType() + " " + b + e.shouldPlayDeathSound() + " " + e.getDeathSound());
             if (cancel[0]) e.setCancelled(true);
             else e.getDrops().add(new org.bukkit.inventory.ItemStack(org.bukkit.Material.GOLD_INGOT, 3));
         });

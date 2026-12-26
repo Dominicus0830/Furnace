@@ -52,6 +52,7 @@ class BukkitRegainHealthTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Hale");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
             var cancel = new java.util.concurrent.atomic.AtomicBoolean(true);
             listen(new Listener() {
@@ -89,6 +90,7 @@ class BukkitRegainHealthTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Sate");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
             listen(new Listener() {
                 @EventHandler

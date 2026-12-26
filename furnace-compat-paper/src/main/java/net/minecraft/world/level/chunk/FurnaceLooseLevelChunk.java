@@ -5,7 +5,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -87,7 +86,7 @@ final class FurnaceLooseLevelChunk {
         BlockState here = c.getBlockState(pos);
         BlockEntity be;
         if (!"DUMMY".equals(tag.getString("id"))) {
-            be = Load.of(pos, here, tag, c.level.registryAccess());
+            be = Load.of(pos, here, tag);
         } else {
             be = create(pos, here);
             if (be == null) LOG.warn("Tried to load a DUMMY block entity @ {} but found not block entity block {} at location", pos, here);
@@ -108,15 +107,15 @@ final class FurnaceLooseLevelChunk {
         static {
             try {
                 STATIC = MethodHandles.lookup().findStatic(BlockEntity.class, "loadStatic",
-                        MethodType.methodType(BlockEntity.class, BlockPos.class, BlockState.class, CompoundTag.class, HolderLookup.Provider.class));
+                        MethodType.methodType(BlockEntity.class, BlockPos.class, BlockState.class, CompoundTag.class));
             } catch (ReflectiveOperationException e) {
                 throw new ExceptionInInitializerError(e);
             }
         }
 
-        static BlockEntity of(BlockPos pos, BlockState state, CompoundTag tag, HolderLookup.Provider registries) {
+        static BlockEntity of(BlockPos pos, BlockState state, CompoundTag tag) {
             try {
-                return (BlockEntity) STATIC.invokeExact(pos, state, tag, registries);
+                return (BlockEntity) STATIC.invokeExact(pos, state, tag);
             } catch (RuntimeException | Error e) {
                 throw e;
             } catch (Throwable e) {

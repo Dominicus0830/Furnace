@@ -957,6 +957,17 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return spawnOn(r, cp, id, at, reason, randomizeData);
     }
 
+    /** 월드에 넣기 전 손질: Paper 처럼 그동안 isValid 는 거짓이고 isDead 도 거짓이다. */
+    private static void setup(org.domi.furnace.server.entity.Entity e, Entity api, java.util.function.Consumer<Entity> beforeAdd) {
+        if (beforeAdd == null) return;
+        e.spawnPending = true;
+        try {
+            beforeAdd.accept(api);
+        } finally {
+            e.spawnPending = false;
+        }
+    }
+
     @Override
     public Entity shootFromDispenserNow(BlockPos at, String item, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
         Region r = loadedOwnedRegion(at, "shootFromDispenserNow(" + at + ")");
@@ -972,7 +983,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         if (proj == null) throw new IllegalArgumentException("not a projectile item: " + item);
         if (velocity != null) proj.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
         Entity out = EntityHandle.of(host, proj);
-        if (beforeAdd != null) beforeAdd.accept(out);
+        setup(proj, out, beforeAdd);
         level.addFreshEntity(proj);
         return out;
     }
@@ -991,7 +1002,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             proj.hurtMarked = true;
         }
         Entity out = EntityHandle.of(host, proj);
-        if (beforeAdd != null) beforeAdd.accept(out);
+        setup(proj, out, beforeAdd);
         if (!level.addFreshEntity(proj)) {   // Paper: 취소돼도 만든 투사체를 돌려주고, 그것은 지워진 상태다(값은 계속 읽고 쓴다)
             if (!proj.isRemoved()) proj.discard();
             proj.apiTasks().keep(proj);
@@ -1013,7 +1024,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
         }
         Entity out = EntityHandle.of(host, e);
-        if (beforeAdd != null) beforeAdd.accept(out);
+        setup(e, out, beforeAdd);
         level.addFreshEntity(e.spawnReason(reason));   // Paper addEntityToWorld: 승객 없이 이 엔티티만, 결과는 보지 않는다
         return out;
     }

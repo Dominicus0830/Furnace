@@ -12,5 +12,8 @@ public class CraftDispenser extends org.bukkit.craftbukkit.block.CraftLootable i
     }
 
     @Override
-    public boolean dispense() { throw new org.domi.furnace.compat.paper.UnsupportedFeature("Dispenser#dispense", "the server has no call that fires a dispenser"); }
+    public boolean dispense() {
+        if (getBlock().getType() != org.bukkit.Material.DISPENSER) return false;
+        return org.domi.furnace.compat.CompatInternals.get().chunks().dispenseNow(((org.bukkit.craftbukkit.CraftWorld) getWorld()).furnaceHandle(), getX(), getY(), getZ());
+    }
 }
