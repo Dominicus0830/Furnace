@@ -137,17 +137,6 @@ class LevelChunk {
         return true;
     }
 
-    /** Paper: 둘레 플레이어 표에서 가장 가까운 플레이어({@link Level#getNearestPlayer} 와 같다). */
-    public net.minecraft.server.level.ServerPlayer findNearestPlayer(double sourceX, double sourceY, double sourceZ, double maxRange,
-            java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
-        return level.getNearestPlayer(null, sourceX, sourceY, sourceZ, maxRange, predicate);
-    }
-
-    public void getNearestPlayers(double sourceX, double sourceY, double sourceZ, java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate, double range,
-            java.util.List<net.minecraft.server.level.ServerPlayer> ret) {
-        ret.addAll(level.getNearbyPlayers(null, sourceX, sourceY, sourceZ, range, predicate));
-    }
-
     /**
      * 높이 밖·공기뿐인 섹션은 minecraft:air(바닐라 LevelChunk.getBlockState — 섹션의 바닐라 hasOnlyAir(nonEmptyBlockCount == 0)를 본다. 동굴 공기만
      * 있는 섹션도 air 를 주고, 컨테이너 원시 쓰기로 개수가 0 인 채 블록이 든 섹션도 바닐라처럼 air 를 준다).
@@ -437,30 +426,6 @@ class LevelChunk {
             if (predicate == null || predicate.test(p)) ret.add(p);
         }
     }
-
-    /** Paper: 반경 3 안의 이웃 청크(로드 안 됐으면 null). 반경 밖은 Paper 도 배열 예외다. */
-    public final LevelChunk getRelativeNeighbourIfLoaded(int relativeX, int relativeZ) {
-        java.util.Objects.checkIndex(relativeX + NEIGHBOUR_CACHE_RADIUS, 2 * NEIGHBOUR_CACHE_RADIUS + 1);
-        java.util.Objects.checkIndex(relativeZ + NEIGHBOUR_CACHE_RADIUS, 2 * NEIGHBOUR_CACHE_RADIUS + 1);
-        return level.getChunkIfLoaded(getPos().x + relativeX, getPos().z + relativeZ);
-    }
-
-    public final boolean isNeighbourLoaded(int relativeX, int relativeZ) { return getRelativeNeighbourIfLoaded(relativeX, relativeZ) != null; }
-
-    public final boolean isAnyNeighborsLoaded() {
-        for (int x = -NEIGHBOUR_CACHE_RADIUS; x <= NEIGHBOUR_CACHE_RADIUS; x++) {
-            for (int z = -NEIGHBOUR_CACHE_RADIUS; z <= NEIGHBOUR_CACHE_RADIUS; z++) if (isNeighbourLoaded(x, z)) return true;
-        }
-        return false;
-    }
-
-    public final boolean areNeighboursLoaded(int radius) {
-        if (radius < 0 || radius > NEIGHBOUR_CACHE_RADIUS) throw new IllegalArgumentException("Radius not recognized: " + radius);
-        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) if (!isNeighbourLoaded(x, z)) return false;
-        return true;
-    }
-
-    static final int NEIGHBOUR_CACHE_RADIUS = 3;
 
     /** 바닐라 runPostLoad: 청크를 올린 뒤 한 번 할 일을 한다. 서버 청크는 서버가 이미 했다. */
     public void runPostLoad() {

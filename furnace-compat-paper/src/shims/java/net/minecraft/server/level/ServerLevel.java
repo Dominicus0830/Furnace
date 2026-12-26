@@ -550,10 +550,7 @@ class ServerLevel {
     // ------------------------------------------------------------------ 몹 AI 가 묻는 가까운 플레이어(1.20.1 Paper: 그 구역 둘레 40청크 안의 플레이어만 본다)
 
     private List<ServerPlayer> furnacePlayersAround(double x, double z) {
-        int cx = net.minecraft.util.Mth.floor(x) >> 4, cz = net.minecraft.util.Mth.floor(z) >> 4;
-        List<ServerPlayer> out = players();
-        out.removeIf(p -> Math.max(Math.abs((net.minecraft.util.Mth.floor(p.getX()) >> 4) - cx), Math.abs((net.minecraft.util.Mth.floor(p.getZ()) >> 4) - cz)) > 40);
-        return out;
+        return org.domi.furnace.compat.nms.NmsNearbyPlayers.around(this, net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4);
     }
 
     public final ServerPlayer getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
@@ -636,25 +633,5 @@ class ServerLevel {
             for (var part : dragon.getSubEntities()) if (part.getId() == id) return part;
         }
         return null;
-    }
-
-    /** Paper: 그 자리 둘레의 플레이어 가운데 조건에 맞는 가장 가까운 사람. */
-    public final ServerPlayer getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
-                                               double centerX, double centerY, double centerZ) {
-        return org.domi.furnace.compat.nms.NmsNearbyPlayers.nearest(this, net.minecraft.util.Mth.floor(centerX) >> 4, net.minecraft.util.Mth.floor(centerZ) >> 4,
-                centerX, centerY, centerZ, Double.MAX_VALUE, p -> condition.test(source, (ServerPlayer) p));
-    }
-
-    /** Paper: 상자 안에서 조건에 맞는 플레이어들. */
-    public List<net.minecraft.world.entity.player.Player> getNearbyPlayers(net.minecraft.world.entity.ai.targeting.TargetingConditions targetPredicate,
-                                                                           net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.phys.AABB box) {
-        int x = net.minecraft.util.Mth.floor((box.maxX + box.minX) * 0.5) >> 4, z = net.minecraft.util.Mth.floor((box.maxZ + box.minZ) * 0.5) >> 4;
-        List<net.minecraft.world.entity.player.Player> out = new java.util.ArrayList<>();
-        for (ServerPlayer p : org.domi.furnace.compat.nms.NmsNearbyPlayers.around(this, x, z)) {
-            double px = p.getX(), py = p.getY(), pz = p.getZ();
-            boolean inside = px >= box.minX && px < box.maxX && py >= box.minY && py < box.maxY && pz >= box.minZ && pz < box.maxZ;
-            if (inside && targetPredicate.test(entity, p)) out.add(p);
-        }
-        return out;
     }
 }
