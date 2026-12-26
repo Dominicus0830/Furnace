@@ -120,6 +120,29 @@ class PotionEffectEventTest {
     }
 
     @Test
+    void effectTickCancelKeepsHealth() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        var block = new java.util.concurrent.atomic.AtomicBoolean(true);
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.entity.EntityEffectTickEvent.class, e -> {
+            log.add(e.effect() + ":" + e.amplifier());
+            if (block.get()) e.setCancelled(true);
+        });
+        float[] res = at(r -> {
+            Cow c = cow(r);
+            c.setHealth(5);
+            c.addEffect(new MobEffectInstance(MobEffect.REGENERATION, 100, 5));   // 증폭 5 면 매 틱 일한다
+            c.baseTick();
+            float cancelled = c.health();
+            block.set(false);
+            c.baseTick();
+            return new float[] {cancelled, c.health()};
+        });
+        assertEquals(List.of("minecraft:regeneration:5", "minecraft:regeneration:5"), log);
+        assertEquals(5.0F, res[0], "취소하면 이번 적용을 건너뛴다");
+        assertEquals(6.0F, res[1]);
+    }
+
+    @Test
     void mobRemoveClearAndCancelledClearKeepsEffect() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(e -> {

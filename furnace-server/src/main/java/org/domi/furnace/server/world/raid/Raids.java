@@ -160,7 +160,7 @@ public final class Raids {
     public void tickOmens(Player p) {
         if (p.vitals().isDeadOrDying()) return;
         MobEffectInstance bad = p.vitals().getEffect(MobEffect.BAD_OMEN);
-        if (bad != null && !p.isSpectator() && level.difficulty() != 0) {
+        if (bad != null && p.gameEvents().effectTick(p, MobEffect.BAD_OMEN.name(), bad.amplifier()) && !p.isSpectator() && level.difficulty() != 0) {
             Pos pos = p.blockPosition();
             if (level.isVillage(pos)) {
                 Raid raid = getRaidAt(pos);
@@ -172,7 +172,7 @@ public final class Raids {
             }
         }
         MobEffectInstance omen = p.vitals().getEffect(MobEffect.RAID_OMEN);
-        if (omen != null && omen.duration() == 1 && p.raidOmenPosition() != null) {
+        if (omen != null && omen.duration() == 1 && p.gameEvents().effectTick(p, MobEffect.RAID_OMEN.name(), omen.amplifier()) && p.raidOmenPosition() != null) {
             createOrExtendRaid(p, p.raidOmenPosition());
             p.setRaidOmenPosition(null);
         }

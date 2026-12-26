@@ -12,7 +12,46 @@ final class PlayerEntityEventMappings {
 
     private static EquipmentSlot hand(boolean main) { return main ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND; }
 
+    private record Change(org.domi.furnace.api.item.ItemStack before, org.domi.furnace.api.item.ItemStack after)
+            implements io.papermc.paper.event.entity.EntityEquipmentChangedEvent.EquipmentChange {
+        public org.bukkit.inventory.ItemStack oldItem() { return CompatItems.copyOf(before); }
+
+        public org.bukkit.inventory.ItemStack newItem() { return CompatItems.copyOf(after); }
+    }
+
+    private static EquipmentSlot slot(String name) {
+        return switch (name) {
+            case "mainhand" -> EquipmentSlot.HAND;
+            case "offhand" -> EquipmentSlot.OFF_HAND;
+            default -> EquipmentSlot.valueOf(name.toUpperCase(java.util.Locale.ROOT));
+        };
+    }
+
     static void register() {
+        // Paper LivingEntity#collectEquipmentChanges 끝의 EntityEquipmentChangedEvent: 알림만
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityEquipmentChangedEvent.class, io.papermc.paper.event.entity.EntityEquipmentChangedEvent.class,
+                f -> {
+                    if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le)) return null;
+                    var changes = new java.util.EnumMap<EquipmentSlot, io.papermc.paper.event.entity.EntityEquipmentChangedEvent.EquipmentChange>(EquipmentSlot.class);
+                    for (var c : f.changes()) changes.put(slot(c.slot()), new Change(c.oldItem(), c.newItem()));
+                    return new io.papermc.paper.event.entity.EntityEquipmentChangedEvent(le, changes);
+                }, (f, b) -> {});
+        // Paper MobEffectInstance#tickServer 의 EntityEffectTickEvent: 취소만 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityEffectTickEvent.class, io.papermc.paper.event.entity.EntityEffectTickEvent.class,
+                f -> {
+                    var type = org.bukkit.potion.PotionEffectType.getByKey(org.bukkit.NamespacedKey.fromString(f.effect()));
+                    return type != null && Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le
+                            ? new io.papermc.paper.event.entity.EntityEffectTickEvent(le, type, f.amplifier()) : null;
+                }, (f, b) -> {});
+        // Paper MaceItem#hurtEnemy 의 EntityAttemptSmashAttackEvent: 결과(ALLOW·DENY·DEFAULT)를 돌려준다
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityAttemptSmashAttackEvent.class, io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent.class,
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity attacker && Compat.entity(f.target()) instanceof org.bukkit.entity.LivingEntity target
+                        ? new io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent(attacker, target, CompatItems.copyOf(f.weapon()), f.originalResult()) : null,
+                (f, b) -> f.result(org.domi.furnace.api.event.entity.EntityAttemptSmashAttackEvent.Result.valueOf(b.getResult().name())));
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerClientTickEndEvent.class, io.papermc.paper.event.packet.ClientTickEndEvent.class,
+                f -> new io.papermc.paper.event.packet.ClientTickEndEvent(p(f.player())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerClientLoadedWorldEvent.class, io.papermc.paper.event.player.PlayerClientLoadedWorldEvent.class,
+                f -> new io.papermc.paper.event.player.PlayerClientLoadedWorldEvent(p(f.player()), f.isTimeout()), (f, b) -> {});
         // Bukkit PlayerItemConsumeEvent: 취소하면 효과도 소비도 없다(서버가 손 칸을 되돌린다). 사본을 주므로 getItem 변경은 영향 없다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemConsumeEvent.class, org.bukkit.event.player.PlayerItemConsumeEvent.class,
                 f -> new org.bukkit.event.player.PlayerItemConsumeEvent(p(f.player()), CompatItems.copyOf(f.item()), hand(f.isMainHand())),

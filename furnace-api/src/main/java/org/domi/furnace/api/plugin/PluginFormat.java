@@ -200,6 +200,9 @@ public interface PluginFormat {
      */
     default org.domi.furnace.api.registry.RegistryEditor registryEditor() { return null; }
 
+    /** 팩 저장소가 팩을 찾을 때마다(시작·/reload·/datapack) 부른다 — Paper 의 LifecycleEvents.DATAPACK_DISCOVERY 자리. 부트스트랩이 끝난 뒤에만. */
+    default void discoverDatapacks(org.domi.furnace.api.datapack.DatapackDiscovery discovery) {}
+
     /**
      * 이 형식 플러그인의 클래스로더. 그 형식의 플러그인이 자기 로더를 정해진 타입으로 보는 경우(Paper 의 {@code ConfiguredPluginClassLoader})에
      * 어댑터가 {@link PluginJarLoader} 를 상속해 준다. null(기본)이면 서버가 기본 로더를 만든다.

@@ -322,7 +322,7 @@ class DimensionChangeTest {
                 return new org.domi.furnace.server.plugin.GameEvents() {
                     @Override public boolean listensPlayerRespawn() { return true; }
                     @Override public TeleportTarget playerRespawn(Player pl, TeleportTarget at, boolean worldSpawn, int kind,
-                                                                  org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) {
+                                                                  org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason, boolean missing) {
                         asked.add(reason + " from " + pl.dimension() + " to " + at.dimension() + " worldSpawn=" + worldSpawn);
                         return new TeleportTarget(at.dimension(), 24.5, -58, 8.5, 90f, 0f);
                     }

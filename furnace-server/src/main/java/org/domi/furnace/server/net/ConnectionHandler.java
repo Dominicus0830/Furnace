@@ -3285,7 +3285,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED -> { // player_loaded(내용 없음): 클라이언트가 지형을 다 그렸다 — 이제부터 이동·행동을 받는다
                 Player p = player != null ? player : joining;   // 접속을 마치는 사이에 와도 잃지 않는다
-                if (p != null) p.vitals().clientLoaded(true);
+                if (p != null && !p.vitals().hasClientLoaded()) {
+                    p.vitals().clientLoaded(true);   // 뒤따르는 행동 패킷을 버리지 않게 바로 켜고, 이벤트는 소유 스레드에서
+                    p.runOnOwner(() -> p.gameEvents().clientLoadedWorld(p, false));
+                } else if (p != null) {
+                    p.vitals().clientLoaded(true);
+                }
             }
             case PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM -> { // Set Held Item(serverbound): Short slot(0~8)
                 int slot = frame.readShort();
@@ -5578,7 +5583,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.ServerCore core = login.core;
         if (core == null || !pluginEvents().listensPlayerRespawn()) return at;
         var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(at.world().dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch());
-        var l = pluginEvents().playerRespawn(p, first, at.worldSpawn(), at.kind(), reason);
+        var l = pluginEvents().playerRespawn(p, first, at.worldSpawn(), at.kind(), reason, at.missing());
         if (l.equals(first)) return at;
         World to = core.world(l.dimension());
         if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드

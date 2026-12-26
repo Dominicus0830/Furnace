@@ -122,6 +122,8 @@ public final class DynamicRegistries {
             }
             if (editor != null && registry.equals("minecraft:enchantment") && wantsEnchantments(editor)) editEnchantments(entries, editor);
             if (editor != null && registry.equals("minecraft:painting_variant") && wantsPaintingVariants(editor)) editPaintingVariants(entries, editor);
+            if (editor != null && registry.equals("minecraft:banner_pattern")) editBannerPatterns(entries, editor);
+            if (editor != null && registry.equals("minecraft:damage_type")) editDamageTypes(entries, editor);
             // 내장 목록(바닐라 core 팩)은 늘 있다 — 바닐라 데이터를 읽지 못하고 돌 때(시험 등)도 번호가 클라와 맞게 정의 없이 넣는다
             for (String b : base.entries(registry)) entries.putIfAbsent(ResourceId.parse(b), new Def(null, true, null));
             List<String> ids = new ArrayList<>(entries.size());
@@ -209,6 +211,13 @@ public final class DynamicRegistries {
                     ResourceId id = ResourceId.tryParse(key);
                     return id != null && entries.containsKey(id);
                 }
+
+                @Override
+                public org.domi.furnace.api.registry.EnchantmentDefinition get(String key) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    Def def = id == null ? null : entries.get(id);
+                    return def == null || def.json() == null ? null : EnchantmentCodec.definition(def.json());
+                }
             });
         } catch (RuntimeException e) {
             log.error("A registry editor failed while freezing minecraft:enchantment", e);
@@ -259,6 +268,13 @@ public final class DynamicRegistries {
                     ResourceId id = ResourceId.tryParse(key);
                     return id != null && entries.containsKey(id);
                 }
+
+                @Override
+                public org.domi.furnace.api.registry.PaintingVariant get(String key) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    Def def = id == null ? null : entries.get(id);
+                    return def == null || def.json() == null ? null : PaintingVariantCodec.definition(def.json());
+                }
             });
         } catch (RuntimeException e) {
             log.error("A registry editor failed while freezing minecraft:painting_variant", e);
@@ -273,6 +289,87 @@ public final class DynamicRegistries {
             entries.put(id, new Def(PaintingVariantCodec.json(edited), false, EDITOR_SOURCE));
         } catch (RuntimeException e) {
             log.error("A registry editor failed on the painting variant {}; it stays as defined", id, e);
+        }
+    }
+
+    private static void editBannerPatterns(Map<ResourceId, Def> entries, org.domi.furnace.api.registry.RegistryEditor editor) {
+        editSimple(entries, "banner_pattern", editor::wantsBannerPatterns,
+                o -> new org.domi.furnace.api.registry.BannerPatternDefinition(o.get("asset_id").getAsString(), o.get("translation_key").getAsString()),
+                p -> {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("asset_id", p.assetId());
+                    o.addProperty("translation_key", p.translationKey());
+                    return o;
+                },
+                editor::bannerPatternAdded, editor::bannerPatternsFreeze);
+    }
+
+    private static void editDamageTypes(Map<ResourceId, Def> entries, org.domi.furnace.api.registry.RegistryEditor editor) {
+        editSimple(entries, "damage_type", editor::wantsDamageTypes,
+                o -> new org.domi.furnace.api.registry.DamageTypeDefinition(o.get("message_id").getAsString(), o.get("exhaustion").getAsFloat(),
+                        o.get("scaling").getAsString(), o.has("effects") ? o.get("effects").getAsString() : "hurt",
+                        o.has("death_message_type") ? o.get("death_message_type").getAsString() : "default"),
+                d -> {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("message_id", d.messageId());
+                    o.addProperty("scaling", d.scaling());
+                    o.addProperty("exhaustion", d.exhaustion());
+                    if (!d.effects().equals("hurt")) o.addProperty("effects", d.effects());
+                    if (!d.deathMessageType().equals("default")) o.addProperty("death_message_type", d.deathMessageType());
+                    return o;
+                },
+                editor::damageTypeAdded, editor::damageTypesFreeze);
+    }
+
+    /** {@link #editPaintingVariants} 와 같은 순서(항목마다 추가 사건, 다 읽은 뒤 고정 사건)의 공용 몸. */
+    private static <D> void editSimple(Map<ResourceId, Def> entries, String registry, java.util.function.BooleanSupplier wants,
+                                       java.util.function.Function<JsonObject, D> decode, java.util.function.Function<D, JsonObject> encode,
+                                       java.util.function.BiFunction<String, D, D> added,
+                                       java.util.function.Consumer<org.domi.furnace.api.registry.RegistryEditor.Adder<D>> freeze) {
+        try {
+            if (!wants.getAsBoolean()) return;
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed to answer for minecraft:{}", registry, e);
+            return;
+        }
+        java.util.function.Consumer<ResourceId> apply = id -> {
+            Def def = entries.get(id);
+            if (def.json() == null) return;
+            try {
+                D old = decode.apply(def.json());
+                D edited = added.apply(id.toString(), old);
+                if (edited != null && !edited.equals(old)) entries.put(id, new Def(encode.apply(edited), false, EDITOR_SOURCE));
+            } catch (RuntimeException e) {
+                log.error("A registry editor failed on the {} {}; it stays as defined", registry, id, e);
+            }
+        };
+        for (ResourceId id : new ArrayList<>(entries.keySet())) apply.accept(id);
+        try {
+            freeze.accept(new org.domi.furnace.api.registry.RegistryEditor.Adder<D>() {
+                @Override
+                public void add(String key, D definition) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    if (id == null) throw new IllegalArgumentException("invalid key (namespace:path): " + key);
+                    if (entries.containsKey(id)) throw new IllegalArgumentException("Tried to register a duplicate key: " + id);
+                    entries.put(id, new Def(encode.apply(definition), false, EDITOR_SOURCE));
+                    apply.accept(id);
+                }
+
+                @Override
+                public boolean contains(String key) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    return id != null && entries.containsKey(id);
+                }
+
+                @Override
+                public D get(String key) {
+                    ResourceId id = ResourceId.tryParse(key);
+                    Def def = id == null ? null : entries.get(id);
+                    return def == null || def.json() == null ? null : decode.apply(def.json());
+                }
+            });
+        } catch (RuntimeException e) {
+            log.error("A registry editor failed while freezing minecraft:{}", registry, e);
         }
     }
 

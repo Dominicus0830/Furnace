@@ -62,6 +62,7 @@ final class VanillaArgs {
             case GAME_PROFILE -> GameProfileArgument.gameProfile();
             case BLOCK_POS -> BlockPosArgument.blockPos();
             case VEC3 -> Vec3Argument.vec3(v.option() != 0);
+            case ROTATION -> org.domi.furnace.server.command.arguments.RotationArgument.rotation();
             case VEC2 -> org.domi.furnace.server.command.arguments.Vec2Argument.vec2(v.option() != 0);
             case BLOCK_PREDICATE -> org.domi.furnace.server.command.arguments.BlockPredicateArgument.blockPredicate();
             case BLOCK_STATE -> BlockStateArgument.block();
@@ -155,6 +156,13 @@ final class VanillaArgs {
                 yield (VanillaArg.Coordinates) view -> {
                     double[] p = c.getPosition(source(host, view));
                     return new Vector3d(p[0], p[1], p[2]);
+                };
+            }
+            case ROTATION -> {
+                var r = (org.domi.furnace.server.command.arguments.RotationArgument.Rotation) raw;
+                yield (VanillaArg.Coordinates) view -> {
+                    var v2 = r.get(source(host, view));
+                    return new Vector3d(v2.x(), v2.y(), 0);
                 };
             }
             case BLOCK_PREDICATE -> raw;

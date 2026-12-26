@@ -75,6 +75,8 @@ public final class CommandBuilder {
         String input();
         int cursor();
         void cursor(int cursor);
+        /** 읽는 명령의 출처(Paper CustomArgumentType#parse(reader, source)). 출처 없이 읽는 자리면 null. */
+        default CommandSourceView source() { return null; }
     }
 
     /** 자동완성 후보 하나: 명령 줄의 [start, end) 를 text 로 바꾼다. integer 면 숫자 후보(정렬이 숫자 순). */

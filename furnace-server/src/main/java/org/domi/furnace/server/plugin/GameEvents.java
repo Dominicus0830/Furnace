@@ -189,7 +189,26 @@ public interface GameEvents {
 
     /** PlayerRespawnEvent: 되살아날 자리(at)를 처리기가 정한 자리로 돌려준다(다른 월드일 수 있다). kind 는 {@code RespawnFinder.KIND_*}. */
     default TeleportTarget playerRespawn(Player p, TeleportTarget at, boolean worldSpawn, int kind,
-                                         org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) { return at; }
+                                         org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason, boolean missingRespawnBlock) { return at; }
+
+    /** EntityEquipmentChangedEvent 를 듣는가 — 듣지 않으면 바뀐 칸을 모으지 않는다. */
+    default boolean wantsEquipmentChanged() { return false; }
+
+    /** EntityEquipmentChangedEvent: slots·olds·news 는 같은 순서. */
+    default void equipmentChanged(org.domi.furnace.server.entity.Rider who, java.util.List<org.domi.furnace.server.entity.EquipmentSlot> slots,
+                                  java.util.List<ItemStack> olds, java.util.List<ItemStack> news) {}
+
+    /** EntityEffectTickEvent: 거짓이면 이번 적용을 건너뛴다. */
+    default boolean effectTick(org.domi.furnace.server.entity.Rider who, String effect, int amplifier) { return true; }
+
+    /** EntityAttemptSmashAttackEvent: 내려찍기를 낼지. original 은 바닐라 판정. */
+    default boolean smashAttack(org.domi.furnace.server.entity.Rider attacker, org.domi.furnace.server.entity.Rider target, ItemStack weapon, boolean original) { return original; }
+
+    /** PlayerClientTickEndEvent. */
+    default void clientTickEnd(Player p) {}
+
+    /** PlayerClientLoadedWorldEvent. */
+    default void clientLoadedWorld(Player p, boolean timeout) {}
 
     /** PlayerTeleportEvent 를 듣는가 — 차원문 이동이 목적지를 정한 뒤 떠나온 region 에 돌아와 물을지 정한다. */
     default boolean listensPlayerTeleport() { return false; }

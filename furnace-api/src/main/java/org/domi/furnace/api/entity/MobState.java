@@ -756,6 +756,17 @@ public interface MobState extends LivingEntityState, LeashableState {
 
     default void goatRam(double x, double y, double z) { throw new UnsupportedOperationException("goatRam"); }
 
+    /** 크리킹이 깨어 있는가(Paper Creaking.isActive). */
+    default boolean creakingActive() { throw new UnsupportedOperationException("creakingActive"); }
+
+    /** 크리킹을 불러낸 심장 자리(Paper Creaking.getHome). 없으면 null. */
+    default org.domi.furnace.api.world.BlockPos creakingHome() { throw new UnsupportedOperationException("creakingHome"); }
+
+    /** 그 플레이어를 표적으로 깨운다(Paper Creaking.activate). */
+    default void creakingActivate(java.util.UUID player) { throw new UnsupportedOperationException("creakingActivate"); }
+
+    default void creakingDeactivate() { throw new UnsupportedOperationException("creakingDeactivate"); }
+
     default int wardenAnger(java.util.UUID id) { throw new UnsupportedOperationException("wardenAnger"); }
 
     default int wardenTargetAnger() { throw new UnsupportedOperationException("wardenTargetAnger"); }

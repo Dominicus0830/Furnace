@@ -175,14 +175,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     @Override
     public org.bukkit.entity.Entity deserializeEntity(byte[] data, org.bukkit.World world, boolean preserveUUID) {
-        com.google.common.base.Preconditions.checkNotNull(data, "null cannot be deserialized");
-        com.google.common.base.Preconditions.checkArgument(data.length > 0, "cannot deserialize nothing");
-        net.minecraft.nbt.CompoundTag tag = deserializeNbtFromBytes(data);
-        int version = dataVersionOfTag(tag);
-        if (version < getDataVersion()) tag = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.api.Furnace.server().dataFixer().fixEntity(tag.furnace(), version));
-        if (!preserveUUID) tag.remove("UUID");
-        return net.minecraft.world.entity.EntityType.create(tag, ((org.bukkit.craftbukkit.CraftWorld) world).getHandle(), net.minecraft.world.entity.EntitySpawnReason.LOAD)
-                .orElseThrow(() -> new IllegalArgumentException("An ID was not found for the data. Did you downgrade?")).getBukkitEntity();
+        return deserializeEntity(data, world, preserveUUID, false);
     }
 
     @Override
@@ -460,9 +453,29 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return serializeNbtToBytes(tag);
     }
 
+    /** 묶음 전체(승객 포함)의 UUID 를 지운다(Paper deserializeEntity 의 preserveUUID 거짓). */
+    private static void removeUuids(net.minecraft.nbt.CompoundTag tag) {
+        tag.remove("UUID");
+        if (!tag.contains("Passengers", net.minecraft.nbt.Tag.TAG_LIST)) return;
+        net.minecraft.nbt.ListTag riders = tag.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < riders.size(); i++) removeUuids(riders.getCompound(i));
+    }
+
     @Override
     public org.bukkit.entity.Entity deserializeEntity(byte[] data, org.bukkit.World world, boolean preserveUUID, boolean preservePassengers) {
-        if (preservePassengers) throw new UnsupportedOperationException("deserializeEntity with preservePassengers is not supported by Furnace yet");
-        return deserializeEntity(data, world, preserveUUID);
+        com.google.common.base.Preconditions.checkNotNull(data, "null cannot be deserialized");
+        com.google.common.base.Preconditions.checkArgument(data.length > 0, "Cannot deserialize empty data");
+        net.minecraft.nbt.CompoundTag tag = deserializeNbtFromBytes(data);
+        int version = dataVersionOfTag(tag);
+        if (version < getDataVersion()) tag = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.api.Furnace.server().dataFixer().fixEntity(tag.furnace(), version));
+        if (!preservePassengers) tag.remove("Passengers");
+        if (!preserveUUID) removeUuids(tag);
+        var level = ((org.bukkit.craftbukkit.CraftWorld) world).getHandle();
+        var reason = net.minecraft.world.entity.EntitySpawnReason.LOAD;
+        net.minecraft.world.entity.Entity root = preservePassengers
+                ? net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, reason, e -> e)   // 승객은 강제로 태운 묶음으로
+                : net.minecraft.world.entity.EntityType.create(tag, level, reason).orElse(null);
+        if (root == null) throw new IllegalArgumentException("An ID was not found for the data. Did you downgrade?");
+        return root.getBukkitEntity();
     }
 }

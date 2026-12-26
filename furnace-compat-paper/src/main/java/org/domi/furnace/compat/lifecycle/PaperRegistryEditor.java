@@ -112,12 +112,14 @@ public final class PaperRegistryEditor implements RegistryEditor {
         final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.ENCHANTMENT);
         if (!RegistryEventTypes.hasHandlers(type)) return;
         final boolean[] open = {true};
-        final WritableRegistry<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder> registry = writable((typed, consumer) -> {
+        final WritableRegistry<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder> registry = writable(typed -> {
+            if (!open[0]) throw frozen(RegistryKey.ENCHANTMENT, typed);
+        }, PaperEnchantmentRegistryEntry.PaperBuilder::new, source -> {
+            final EnchantmentDefinition from = adder.get(source.key().asString());
+            return from == null ? null : new PaperEnchantmentRegistryEntry.PaperBuilder(from);
+        }, (typed, builder) -> {
             final String id = typed.key().asString();
-            if (!open[0]) throw new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(RegistryKey.ENCHANTMENT, id) + ")");
-            final PaperEnchantmentRegistryEntry.PaperBuilder builder = new PaperEnchantmentRegistryEntry.PaperBuilder();
-            consumer.accept(builder);
-            final EnchantmentDefinition def = builder.toDefinition();   // 설정이 빠졌으면 IllegalStateException("<이름> has not been configured")
+            final EnchantmentDefinition def = ((PaperEnchantmentRegistryEntry.PaperBuilder) builder).toDefinition();   // 설정이 빠졌으면 IllegalStateException("<이름> has not been configured")
             if (adder.contains(id)) throw new IllegalStateException("Adding duplicate key '" + resourceKey(RegistryKey.ENCHANTMENT, id) + "' to registry");
             try {
                 adder.add(id, def);
@@ -159,12 +161,14 @@ public final class PaperRegistryEditor implements RegistryEditor {
         final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.PAINTING_VARIANT);
         if (!RegistryEventTypes.hasHandlers(type)) return;
         final boolean[] open = {true};
-        final WritableRegistry<org.bukkit.Art, PaintingVariantRegistryEntry.Builder> registry = writable((typed, consumer) -> {
+        final WritableRegistry<org.bukkit.Art, PaintingVariantRegistryEntry.Builder> registry = writable(typed -> {
+            if (!open[0]) throw frozen(RegistryKey.PAINTING_VARIANT, typed);
+        }, PaperPaintingVariantRegistryEntry.PaperBuilder::new, source -> {
+            final PaintingVariant from = adder.get(source.key().asString());
+            return from == null ? null : new PaperPaintingVariantRegistryEntry.PaperBuilder(from);
+        }, (typed, builder) -> {
             final String id = typed.key().asString();
-            if (!open[0]) throw new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(RegistryKey.PAINTING_VARIANT, id) + ")");
-            final PaperPaintingVariantRegistryEntry.PaperBuilder builder = new PaperPaintingVariantRegistryEntry.PaperBuilder();
-            consumer.accept(builder);
-            final PaintingVariant def = builder.toDefinition();   // 설정이 빠졌으면 IllegalStateException("<이름> has not been configured")
+            final PaintingVariant def = ((PaperPaintingVariantRegistryEntry.PaperBuilder) builder).toDefinition();   // 설정이 빠졌으면 IllegalStateException("<이름> has not been configured")
             if (adder.contains(id)) throw new IllegalStateException("Adding duplicate key '" + resourceKey(RegistryKey.PAINTING_VARIANT, id) + "' to registry");
             try {
                 adder.add(id, def);
@@ -177,6 +181,102 @@ public final class PaperRegistryEditor implements RegistryEditor {
         } finally {
             open[0] = false;
         }
+    }
+
+    @Override
+    public boolean wantsBannerPatterns() {
+        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.BANNER_PATTERN) || RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(RegistryKey.BANNER_PATTERN));
+    }
+
+    @Override
+    public org.domi.furnace.api.registry.BannerPatternDefinition bannerPatternAdded(final String key, final org.domi.furnace.api.registry.BannerPatternDefinition definition) {
+        if (!RegistryEventTypes.hasEntryAddHandlers(RegistryKey.BANNER_PATTERN)) return definition;
+        final io.papermc.paper.registry.data.PaperBannerPatternRegistryEntry.PaperBuilder builder = new io.papermc.paper.registry.data.PaperBannerPatternRegistryEntry.PaperBuilder(definition);
+        final TypedKey<org.bukkit.block.banner.PatternType> typed = TypedKey.create(RegistryKey.BANNER_PATTERN, Key.key(key));
+        RegistryEventTypes.callEntryAdd(RegistryKey.BANNER_PATTERN, new RegistryEntryAddEventImpl<org.bukkit.block.banner.PatternType, io.papermc.paper.registry.data.BannerPatternRegistryEntry.Builder>(typed, builder, RegistryKey.BANNER_PATTERN));
+        try {
+            return builder.toDefinition();
+        } catch (RuntimeException e) {
+            LOG.warn(CompatLang.t("compat.registry-entry-invalid", RegistryKey.BANNER_PATTERN.key().asString(), key, e.getMessage()));
+            return definition;
+        }
+    }
+
+    @Override
+    public void bannerPatternsFreeze(final Adder<org.domi.furnace.api.registry.BannerPatternDefinition> adder) {
+        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.BANNER_PATTERN);
+        if (!RegistryEventTypes.hasHandlers(type)) return;
+        final boolean[] open = {true};
+        final WritableRegistry<org.bukkit.block.banner.PatternType, io.papermc.paper.registry.data.BannerPatternRegistryEntry.Builder> registry = writable(typed -> {
+            if (!open[0]) throw frozen(RegistryKey.BANNER_PATTERN, typed);
+        }, io.papermc.paper.registry.data.PaperBannerPatternRegistryEntry.PaperBuilder::new, source -> {
+            final org.domi.furnace.api.registry.BannerPatternDefinition from = adder.get(source.key().asString());
+            return from == null ? null : new io.papermc.paper.registry.data.PaperBannerPatternRegistryEntry.PaperBuilder(from);
+        }, (typed, builder) -> {
+            final String id = typed.key().asString();
+            final org.domi.furnace.api.registry.BannerPatternDefinition def = ((io.papermc.paper.registry.data.PaperBannerPatternRegistryEntry.PaperBuilder) builder).toDefinition();
+            if (adder.contains(id)) throw new IllegalStateException("Adding duplicate key '" + resourceKey(RegistryKey.BANNER_PATTERN, id) + "' to registry");
+            try {
+                adder.add(id, def);
+            } catch (IllegalArgumentException e) {
+                LOG.warn(CompatLang.t("compat.registry-entry-add-rejected", RegistryKey.BANNER_PATTERN.key().asString(), id, e.getMessage()));
+            }
+        });
+        try {
+            LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<org.bukkit.block.banner.PatternType, io.papermc.paper.registry.data.BannerPatternRegistryEntry.Builder>(RegistryKey.BANNER_PATTERN, registry), h -> true);
+        } finally {
+            open[0] = false;
+        }
+    }
+
+    @Override
+    public boolean wantsDamageTypes() {
+        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.DAMAGE_TYPE) || RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(RegistryKey.DAMAGE_TYPE));
+    }
+
+    @Override
+    public org.domi.furnace.api.registry.DamageTypeDefinition damageTypeAdded(final String key, final org.domi.furnace.api.registry.DamageTypeDefinition definition) {
+        if (!RegistryEventTypes.hasEntryAddHandlers(RegistryKey.DAMAGE_TYPE)) return definition;
+        final io.papermc.paper.registry.data.PaperDamageTypeRegistryEntry.PaperBuilder builder = new io.papermc.paper.registry.data.PaperDamageTypeRegistryEntry.PaperBuilder(definition);
+        final TypedKey<org.bukkit.damage.DamageType> typed = TypedKey.create(RegistryKey.DAMAGE_TYPE, Key.key(key));
+        RegistryEventTypes.callEntryAdd(RegistryKey.DAMAGE_TYPE, new RegistryEntryAddEventImpl<org.bukkit.damage.DamageType, io.papermc.paper.registry.data.DamageTypeRegistryEntry.Builder>(typed, builder, RegistryKey.DAMAGE_TYPE));
+        try {
+            return builder.toDefinition();
+        } catch (RuntimeException e) {
+            LOG.warn(CompatLang.t("compat.registry-entry-invalid", RegistryKey.DAMAGE_TYPE.key().asString(), key, e.getMessage()));
+            return definition;
+        }
+    }
+
+    @Override
+    public void damageTypesFreeze(final Adder<org.domi.furnace.api.registry.DamageTypeDefinition> adder) {
+        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.DAMAGE_TYPE);
+        if (!RegistryEventTypes.hasHandlers(type)) return;
+        final boolean[] open = {true};
+        final WritableRegistry<org.bukkit.damage.DamageType, io.papermc.paper.registry.data.DamageTypeRegistryEntry.Builder> registry = writable(typed -> {
+            if (!open[0]) throw frozen(RegistryKey.DAMAGE_TYPE, typed);
+        }, io.papermc.paper.registry.data.PaperDamageTypeRegistryEntry.PaperBuilder::new, source -> {
+            final org.domi.furnace.api.registry.DamageTypeDefinition from = adder.get(source.key().asString());
+            return from == null ? null : new io.papermc.paper.registry.data.PaperDamageTypeRegistryEntry.PaperBuilder(from);
+        }, (typed, builder) -> {
+            final String id = typed.key().asString();
+            final org.domi.furnace.api.registry.DamageTypeDefinition def = ((io.papermc.paper.registry.data.PaperDamageTypeRegistryEntry.PaperBuilder) builder).toDefinition();
+            if (adder.contains(id)) throw new IllegalStateException("Adding duplicate key '" + resourceKey(RegistryKey.DAMAGE_TYPE, id) + "' to registry");
+            try {
+                adder.add(id, def);
+            } catch (IllegalArgumentException e) {
+                LOG.warn(CompatLang.t("compat.registry-entry-add-rejected", RegistryKey.DAMAGE_TYPE.key().asString(), id, e.getMessage()));
+            }
+        });
+        try {
+            LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<org.bukkit.damage.DamageType, io.papermc.paper.registry.data.DamageTypeRegistryEntry.Builder>(RegistryKey.DAMAGE_TYPE, registry), h -> true);
+        } finally {
+            open[0] = false;
+        }
+    }
+
+    private static IllegalStateException frozen(final RegistryKey<?> key, final TypedKey<?> typed) {
+        return new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(key, typed.key().asString()) + ")");
     }
 
     private static String resourceKey(final RegistryKey<?> registry, final String id) { return "ResourceKey[" + registry.key().asString() + " / " + id + "]"; }
@@ -200,12 +300,14 @@ public final class PaperRegistryEditor implements RegistryEditor {
         final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(key);
         if (!RegistryEventTypes.hasHandlers(type)) return;
         final boolean[] open = {true};
-        final WritableRegistry<GameEvent, GameEventRegistryEntry.Builder> registry = writable((typed, consumer) -> {
+        final WritableRegistry<GameEvent, GameEventRegistryEntry.Builder> registry = writable(typed -> {
+            if (!open[0]) throw frozen(key, typed);
+        }, PaperGameEventRegistryEntry.PaperBuilder::new, source -> {
+            final GameEvent from = GameEvent.getByKey(new NamespacedKey(source.key().namespace(), source.key().value()));
+            return from == null ? null : new PaperGameEventRegistryEntry.PaperBuilder(from.getRange());
+        }, (typed, builder) -> {
             final String id = typed.key().asString();
-            if (!open[0]) throw new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(key, id) + ")");
-            final PaperGameEventRegistryEntry.PaperBuilder builder = new PaperGameEventRegistryEntry.PaperBuilder();
-            consumer.accept(builder);
-            final int range = builder.range();   // 설정이 빠졌으면 IllegalStateException("range has not been configured")
+            final int range = ((PaperGameEventRegistryEntry.PaperBuilder) builder).range();   // 설정이 빠졌으면 IllegalStateException("range has not been configured")
             final NamespacedKey nk = new NamespacedKey(typed.key().namespace(), typed.key().value());
             if (GameEvent.getByKey(nk) != null) throw new IllegalStateException("Adding duplicate key '" + resourceKey(key, id) + "' to registry");
             final GameEvent added = GameEvent.registerPlugin(nk, range);
@@ -222,13 +324,37 @@ public final class PaperRegistryEditor implements RegistryEditor {
         }
     }
 
-    /** 등록 몸(키, 빌더를 고치는 손)을 Paper 의 WritableRegistry 로: factory.empty() 는 몸이 만든 빌더를 준다. */
+    /**
+     * 등록 몸을 Paper 의 WritableRegistry 로. check 는 처리기를 부르기 전 검사, empty·copy 는 빌더, finish 는 채운 빌더를 넣는 몸.
+     * factory 는 empty()·copyFrom() 중 하나를 한 번만 받는다(Paper).
+     */
     private static <T, B extends io.papermc.paper.registry.RegistryBuilder<T>> WritableRegistry<T, B> writable(
-            final java.util.function.BiConsumer<TypedKey<T>, java.util.function.Consumer<B>> register) {
-        return (key, value) -> register.accept(key, builder -> value.accept(new io.papermc.paper.registry.RegistryBuilderFactory<T, B>() {
-            @Override public B empty() { return builder; }
+            final java.util.function.Consumer<TypedKey<T>> check, final java.util.function.Supplier<B> empty,
+            final java.util.function.Function<TypedKey<T>, B> copy, final java.util.function.BiConsumer<TypedKey<T>, B> finish) {
+        return (key, value) -> {
+            check.accept(key);
+            final Object[] made = new Object[1];
+            value.accept(new io.papermc.paper.registry.RegistryBuilderFactory<T, B>() {
+                private B once(final java.util.function.Supplier<B> make) {
+                    if (made[0] != null) throw new IllegalStateException("Already called empty() or copyFrom()");
+                    final B b = make.get();
+                    made[0] = b;
+                    return b;
+                }
 
-            @Override public B copyFrom(final TypedKey<T> source) { throw new UnsupportedOperationException("RegistryBuilderFactory#copyFrom is not supported by Furnace yet"); }
-        }));
+                @Override public B empty() { return once(empty); }
+
+                @Override public B copyFrom(final TypedKey<T> source) {
+                    return once(() -> {
+                        final B b = copy.apply(source);
+                        if (b == null) throw new IllegalArgumentException(source + " doesn't exist");
+                        return b;
+                    });
+                }
+            });
+            @SuppressWarnings("unchecked") final B builder = (B) made[0];
+            if (builder == null) throw new IllegalStateException("No builder was created for " + key);
+            finish.accept(key, builder);
+        };
     }
 }

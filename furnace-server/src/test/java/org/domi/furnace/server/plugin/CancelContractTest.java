@@ -76,6 +76,7 @@ class CancelContractTest {
         TABLE.put("EntityTameEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "tameCancelKeepsWolfWild"));
         TABLE.put("EntityPotionEffectEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PotionEffectEventTest#mobAddChangeCancelAndOverride",
                 "plugin.PotionEffectEventTest#mobRemoveClearAndCancelledClearKeepsEffect", "plugin.PotionEffectEventTest#playerAddCancelClearAndExpiration"));
+        TABLE.put("EntityEffectTickEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PotionEffectEventTest#effectTickCancelKeepsHealth"));
         TABLE.put("EntityToggleSitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "toggleSitCancelKeepsPoseAndLoadDoesNotFire"));
         TABLE.put("EntityTargetEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "targetEventFiresOnChangeOnlyAndCancelKeepsOldTarget"));
         TABLE.put("EntityRegainHealthEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "regainHealthCancelKeepsHealthAndAmountIsUsed"));

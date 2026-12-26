@@ -32,6 +32,7 @@ public final class NativeArgumentTypes {
             case "coordinates.BlockPosArgument": return CommandBuilder.ArgType.vanilla(VanillaArg.BLOCK_POS);
             case "coordinates.Vec3Argument": return CommandBuilder.ArgType.vanilla(VanillaArg.VEC3, bool(t, "centerCorrect") ? 1 : 0);
             case "coordinates.Vec2Argument": return CommandBuilder.ArgType.vanilla(VanillaArg.VEC2, bool(t, "centerCorrect") ? 1 : 0);
+            case "coordinates.RotationArgument": return CommandBuilder.ArgType.vanilla(VanillaArg.ROTATION);
             case "blocks.BlockStateArgument": return CommandBuilder.ArgType.vanilla(VanillaArg.BLOCK_STATE);
             case "blocks.BlockPredicateArgument": return CommandBuilder.ArgType.vanilla(VanillaArg.BLOCK_PREDICATE);
             case "item.ItemArgument": return CommandBuilder.ArgType.vanilla(VanillaArg.ITEM_STACK);

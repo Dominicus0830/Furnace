@@ -66,7 +66,7 @@ class HumanEntityWindowsPluginTest {
                             InventoryView l = MenuType.LOOM.create(p, net.kyori.adventure.text.Component.text("Ll"));
                             p.openInventory(l);
                             log("mt.loom=" + p.getOpenInventory().getType());
-                            for (MenuType.Typed<?> mt : java.util.List.of(MenuType.FURNACE, MenuType.BLAST_FURNACE, MenuType.SMOKER, MenuType.BREWING_STAND, MenuType.BEACON, MenuType.LECTERN, MenuType.CRAFTER_3X3)) {
+                            for (MenuType.Typed<?, ?> mt : java.util.List.of(MenuType.FURNACE, MenuType.BLAST_FURNACE, MenuType.SMOKER, MenuType.BREWING_STAND, MenuType.BEACON, MenuType.LECTERN, MenuType.CRAFTER_3X3)) {
                                 InventoryView w = mt.create(p, net.kyori.adventure.text.Component.text("W-" + mt.getKey().getKey()));
                                 w.open();
                                 log("mt.blockless=" + mt.getKey().getKey() + ":" + p.getOpenInventory().getType() + ":" + p.getOpenInventory().getTitle());

@@ -16,6 +16,10 @@ public final class LifecycleEvents {
     public static final LifecycleEventType.Prioritizable<LifecycleEventOwner, ReloadableRegistrarEvent<Commands>> COMMANDS = prioritized("commands", LifecycleEventOwner.class);
 
     /** 태그 고치기: 레지스트리마다 풀기 전(preFlatten)·푼 뒤(postFlatten) 사건. 부트스트래퍼 주인만 건다. */
+    public static final LifecycleEventType.Prioritizable<io.papermc.paper.plugin.bootstrap.BootstrapContext,
+            io.papermc.paper.plugin.lifecycle.event.registrar.RegistrarEvent<io.papermc.paper.datapack.DatapackRegistrar>> DATAPACK_DISCOVERY =
+            prioritized("datapack_discovery", io.papermc.paper.plugin.bootstrap.BootstrapContext.class);
+
     public static final TagEventTypeProvider TAGS = org.domi.furnace.compat.lifecycle.RegistryEventTypes.tags();
 
     static <E extends LifecycleEvent> LifecycleEventType.Monitorable<Plugin, E> plugin(final String name) {

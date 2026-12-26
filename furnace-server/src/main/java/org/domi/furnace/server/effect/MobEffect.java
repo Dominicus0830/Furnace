@@ -171,6 +171,9 @@ public final class MobEffect {
 
         /** 언데드는 치유/피해가 뒤집힌다(지금은 없음). */
         default boolean invertedHealAndHarm() { return false; }
+
+        /** EntityEffectTickEvent: 거짓이면 이번 적용을 건너뛴다. */
+        default boolean effectTickAllowed(MobEffect effect, int amplifier) { return true; }
     }
 
     /** 틱마다 효과를 적용할 차례인가(shouldApplyEffectTickThisTick). */
@@ -233,6 +236,7 @@ public final class MobEffect {
      */
     public void applyInstantenousEffect(Host h, int amplifier, double proximity) {
         if (kind == Kind.INSTANT_HEALTH || kind == Kind.INSTANT_DAMAGE) {
+            if (!h.effectTickAllowed(this, amplifier)) return;
             boolean heals = (kind == Kind.INSTANT_HEALTH) != h.invertedHealAndHarm();
             if (heals) h.heal((int) (proximity * (4 << amplifier) + 0.5), org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
             else h.hurtBy("magic", (int) (proximity * (6 << amplifier) + 0.5));

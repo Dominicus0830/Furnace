@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.zip.ZipFile;
 import org.domi.furnace.api.text.Text;
@@ -40,6 +41,7 @@ public final class PackRepository {
 
     /** jar(zip) 안 폴더 하나로 된 팩. prefix 는 "" 이거나 '/' 로 끝난다. */
     public record JarPack(String id, Text title, Path jar, String prefix) {}
+    private volatile Consumer<org.domi.furnace.api.datapack.DatapackDiscovery> discoveryHook;
     private Map<String, Pack> available = Map.of();
     private List<Pack> selected = List.of();
 
@@ -53,6 +55,18 @@ public final class PackRepository {
 
     /** 플러그인 팩 공급자를 단다(다음 reload 부터 반영). */
     public void pluginPacks(java.util.function.Supplier<List<JarPack>> supplier) { this.pluginPacks = supplier; }
+
+    /** 플러그인 형식의 팩 찾기 훅을 단다(다른 팩을 다 찾은 뒤에 부른다). */
+    public void discoveryHook(Consumer<org.domi.furnace.api.datapack.DatapackDiscovery> hook) { this.discoveryHook = hook; }
+
+    /** 플러그인·API 에 보이는 팩 사본. */
+    public static org.domi.furnace.api.datapack.DataPacks.Pack view(Pack p, boolean enabled) {
+        return new org.domi.furnace.api.datapack.DataPacks.Pack(p.id(), p.title(), p.description(), p.required(),
+                org.domi.furnace.api.datapack.DataPacks.Compatibility.valueOf(p.compatibility().name()), Set.copyOf(p.requestedFeatures()),
+                org.domi.furnace.api.datapack.DataPacks.Source.valueOf(p.source().name()), enabled, p.chatLink(enabled),
+                p.metadata().packFormat(), p.metadata().supportedFormats().map(r -> r.min()).orElse(p.metadata().packFormat()),
+                p.metadata().supportedFormats().map(r -> r.max()).orElse(p.metadata().packFormat()));
+    }
 
     /** 다시 찾는다(선택은 id 로 유지). */
     public synchronized void reload() {
@@ -146,6 +160,8 @@ public final class PackRepository {
                 if (pack != null && out.putIfAbsent(jp.id(), pack) != null) log.warn("Duplicate pack id {}, ignoring", jp.id());
             }
         }
+        var hook = discoveryHook;
+        if (hook != null) hook.accept(new Discovery(out));
         return out;
     }
 
@@ -251,6 +267,42 @@ public final class PackRepository {
 
     /** 바닐라 Pack.readPackMetadata — 메타데이터가 없거나 읽지 못하면 null(경고). */
     private static Pack create(String id, Text title, Pack.Source source, Function<List<String>, PackResources> opener) {
+        return create(id, title, source, false, Pack.Position.TOP, false, opener);
+    }
+
+    /** {@link DatapackDiscovery} — Paper 처럼 지금까지 찾은 표를 그대로 고친다(같은 이름은 덮는다). */
+    private record Discovery(Map<String, Pack> found) implements org.domi.furnace.api.datapack.DatapackDiscovery {
+
+        @Override
+        public Map<String, org.domi.furnace.api.datapack.DataPacks.Pack> discovered() {
+            var copy = new java.util.LinkedHashMap<String, org.domi.furnace.api.datapack.DataPacks.Pack>();
+            found.forEach((id, p) -> copy.put(id, view(p, false)));
+            return copy;
+        }
+
+        @Override
+        public boolean remove(String id) { return found.remove(id) != null; }
+
+        @Override
+        public org.domi.furnace.api.datapack.DataPacks.Pack add(String id, Text title, Path path, boolean required, boolean top, boolean fixed) {
+            Function<List<String>, PackResources> opener;
+            if (Files.isDirectory(path) && Files.isRegularFile(path.resolve("pack.mcmeta"))) {
+                opener = overlays -> openFolder(id, path, overlays);
+            } else if (Files.isRegularFile(path) && path.getFileSystem() == java.nio.file.FileSystems.getDefault()) {
+                opener = overlays -> openZip(id, path, "", overlays);
+            } else {
+                log.info("Found non-pack entry '{}', ignoring", path);
+                return null;
+            }
+            Pack pack = create(id, title, Pack.Source.PLUGIN, required, top ? Pack.Position.TOP : Pack.Position.BOTTOM, fixed, opener);
+            if (pack == null) return null;
+            found.put(id, pack);
+            return view(pack, false);
+        }
+    }
+
+    private static Pack create(String id, Text title, Pack.Source source, boolean required, Pack.Position position, boolean fixed,
+                               Function<List<String>, PackResources> opener) {
         try (PackResources r = opener.apply(List.of())) {
             PackMetadata meta = PackMetadata.read(r.getRootResource("pack.mcmeta"));
             if (meta == null) {
@@ -259,7 +311,7 @@ public final class PackRepository {
             }
             PackMetadata.FormatRange range = meta.declaredRange(id, log);
             Pack.Compatibility compat = Pack.Compatibility.of(range, DATA_PACK_FORMAT);
-            return new Pack(id, title, source, meta, compat, false, Pack.Position.TOP, false, opener);
+            return new Pack(id, title, source, meta, compat, required, position, fixed, opener);
         } catch (Exception e) {
             log.warn("Failed to read pack {} metadata", id, e);
             return null;

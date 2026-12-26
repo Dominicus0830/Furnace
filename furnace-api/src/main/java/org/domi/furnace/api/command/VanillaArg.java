@@ -68,7 +68,9 @@ public enum VanillaArg {
     /** 구조물 뒤집기(String, 바닐라 열거 이름 "NONE"·"LEFT_RIGHT"·"FRONT_BACK"). */
     TEMPLATE_MIRROR,
     /** 구조물 돌리기(String, 바닐라 열거 이름 "NONE"·"CLOCKWISE_90"·"CLOCKWISE_180"·"COUNTERCLOCKWISE_90"). */
-    TEMPLATE_ROTATION;
+    TEMPLATE_ROTATION,
+    /** 바닐라 RotationArgument("yaw pitch"). 값은 {@link Coordinates} — x 가 pitch, y 가 yaw(바닐라 WorldCoordinates 와 같은 자리). */
+    ROTATION;
 
     /** 엔티티 선택자. 출처의 권한·위치로 푼다. 틀리면 {@link CommandParseException}(문구만, 입력 자리 없음). */
     public interface Selector {

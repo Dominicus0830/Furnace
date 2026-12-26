@@ -109,6 +109,9 @@ public interface GameRegistries {
      */
     default org.domi.furnace.api.text.Text itemDisplayName(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemDisplayName"); }
 
+    /** 대괄호·희귀도 색 없는 이름(바닐라 ItemStack.getHoverName): custom_name → 책 제목 → item_name → 아이템 이름. */
+    default org.domi.furnace.api.text.Text itemHoverName(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemHoverName"); }
+
     /**
      * 월드젠 레지스트리(minecraft:worldgen/configured_feature · placed_feature · structure)의 항목 id 별 연결 정보(id 순). NMS 호환용.
      * configured_feature·structure 는 그 항목의 "type"(예: minecraft:tree), placed_feature 는 가리키는 configured_feature id(안에 직접 적었으면 빈 문자열).

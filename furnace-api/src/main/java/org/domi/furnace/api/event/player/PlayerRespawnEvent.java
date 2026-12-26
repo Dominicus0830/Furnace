@@ -12,6 +12,7 @@ public final class PlayerRespawnEvent extends PlayerEvent {
     private final boolean anchorSpawn;
     private final boolean bedSpawn;
     private final RespawnReason reason;
+    private boolean missingRespawnBlock;
 
     /** 되살아나는 까닭. */
     public enum RespawnReason {
@@ -44,6 +45,16 @@ public final class PlayerRespawnEvent extends PlayerEvent {
         this.worldSpawn = worldSpawn;
         this.anchorSpawn = anchorSpawn;
     }
+
+    /** 서버가 만든다: 리스폰 블록이 없어져 월드 스폰으로 가는지까지. */
+    public PlayerRespawnEvent(Player player, Location respawnLocation, boolean worldSpawn, boolean anchorSpawn, boolean bedSpawn, RespawnReason reason,
+                              boolean missingRespawnBlock) {
+        this(player, respawnLocation, worldSpawn, anchorSpawn, bedSpawn, reason);
+        this.missingRespawnBlock = missingRespawnBlock;
+    }
+
+    /** 정한 리스폰 블록(침대·정박기)이 없거나 막혔는가. */
+    public boolean isMissingRespawnBlock() { return missingRespawnBlock; }
 
     /** 리스폰 정박기에서 되살아나는가(침대가 아니라). */
     public boolean isAnchorSpawn() { return anchorSpawn; }

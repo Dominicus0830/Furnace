@@ -58,11 +58,12 @@ public final class DataPackManager implements AutoCloseable {
     public record PluginHooks(java.util.function.Supplier<List<PackRepository.JarPack>> packs,
                               java.util.function.Supplier<List<DynamicRegistries.Contribution>> registryEntries,
                               java.util.function.Supplier<List<TagAddition>> tags,
-                              java.util.function.Supplier<org.domi.furnace.api.registry.RegistryEditor> editor) {
+                              java.util.function.Supplier<org.domi.furnace.api.registry.RegistryEditor> editor,
+                              java.util.function.Consumer<org.domi.furnace.api.datapack.DatapackDiscovery> discovery) {
         public PluginHooks(java.util.function.Supplier<List<PackRepository.JarPack>> packs,
                            java.util.function.Supplier<List<DynamicRegistries.Contribution>> registryEntries,
                            java.util.function.Supplier<List<TagAddition>> tags) {
-            this(packs, registryEntries, tags, null);
+            this(packs, registryEntries, tags, null, null);
         }
     }
 
@@ -80,7 +81,7 @@ public final class DataPackManager implements AutoCloseable {
                                         boolean newWorld, List<String> initialEnabled, List<String> initialDisabled,
                                         java.util.function.Supplier<List<PackRepository.JarPack>> pluginPacks) {
         return start(vanillaRoot, worldDir, levelData, dynamicRegistries, newWorld, initialEnabled, initialDisabled,
-                new PluginHooks(pluginPacks, null, null));
+                new PluginHooks(pluginPacks, null, null));   // 형식 어댑터 훅 없음
     }
 
     /**
@@ -92,6 +93,7 @@ public final class DataPackManager implements AutoCloseable {
                                         PluginHooks hooks) {
         PackRepository repo = new PackRepository(vanillaRoot, worldDir.resolve("datapacks"));
         if (hooks != null && hooks.packs() != null) repo.pluginPacks(hooks.packs());
+        if (hooks != null && hooks.discovery() != null) repo.discoveryHook(hooks.discovery());
         DataPackManager m = new DataPackManager(repo, levelData);
         if (hooks != null && hooks.tags() != null) m.tagAdditions = hooks.tags();
         if (hooks != null && hooks.editor() != null) m.editor = hooks.editor();

@@ -32,8 +32,11 @@ public final class RegistryEventTypes {
     private static final Map<RegistryKey<?>, LifecycleEventType<?, ?, ?>> PRE = new IdentityHashMap<>();
     private static final Map<RegistryKey<?>, LifecycleEventType<?, ?, ?>> POST = new IdentityHashMap<>();
 
-    /** Paper 는 항목 추가·고정 사건을 마법부여·게임 이벤트에만 둔다(Modifiable·Addable). */
-    private static boolean supportsEntryEvents(final RegistryKey<?> key) { return key == RegistryKey.ENCHANTMENT || key == RegistryKey.GAME_EVENT; }
+    /** Paper 가 항목 추가·고정 사건을 두는 레지스트리(Modifiable·Addable). */
+    private static boolean supportsEntryEvents(final RegistryKey<?> key) {
+        return key == RegistryKey.ENCHANTMENT || key == RegistryKey.GAME_EVENT || key == RegistryKey.PAINTING_VARIANT
+                || key == RegistryKey.BANNER_PATTERN || key == RegistryKey.DAMAGE_TYPE;
+    }
 
     private static void requireKnown(final RegistryKey<?> key) {
         if (PaperRegistries.entryOrNull(key) == null) throw new IllegalArgumentException(key + " doesn't have an api RegistryKey");
