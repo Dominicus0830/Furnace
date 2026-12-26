@@ -8,7 +8,4 @@ org.domi.furnace.server.scene.SceneLibraryTest#explosion
 org.domi.furnace.server.scene.SceneLibraryTest#farm
 org.domi.furnace.server.scene.SceneLibraryTest#fluid
 org.domi.furnace.server.scene.SceneLibraryTest#mobs
-org.domi.furnace.server.scene.SceneLibraryTest#noise-quick
 org.domi.furnace.server.scene.SceneLibraryTest#piston
-org.domi.furnace.server.scene.SceneLibraryTest#shared-pipeline
-org.domi.furnace.server.scene.SceneLibraryTest#village
