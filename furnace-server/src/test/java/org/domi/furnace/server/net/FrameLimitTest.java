@@ -1,6 +1,7 @@
 // 단계별 프레임 상한: 핸드셰이크·상태 단계에서 큰 프레임은 본문을 버퍼링하기 전에 끊고, 바닐라 최대 크기 패킷은 받는다
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -20,10 +21,10 @@ class FrameLimitTest {
         return ch;
     }
 
-    /** 1.21.1 최대 크기 핸드셰이크(주소 255자 × 3바이트 UTF-8, 5바이트 VarInt 들). */
+    /** 바닐라 최대 크기 핸드셰이크(주소 255자 × 3바이트 UTF-8, 5바이트 VarInt 들). */
     private static ByteBuf maxHandshake(int nextState) {
         ByteBuf body = Unpooled.buffer();
-        Types.writeVarInt(body, 0x00);
+        Types.writeVarInt(body, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION);
         Types.writeVarInt(body, Integer.MIN_VALUE);
         Types.writeString(body, "가".repeat(255));
         body.writeShort(25565);
@@ -40,9 +41,8 @@ class FrameLimitTest {
         ByteBuf hs = maxHandshake(1);
         assertTrue(hs.readableBytes() <= ConnectionHandler.frameLimit(ConnectionState.HANDSHAKE));
         hs.release();
-        // 로그인·구성은 바닐라가 받는 가장 큰 패킷까지(핸드셰이크·상태 다음), 플레이는 바닐라 21비트 프레임
+        // 로그인은 바닐라가 받는 가장 큰 패킷까지(핸드셰이크·상태 다음), 플레이는 바닐라 21비트 프레임
         assertEquals(ConnectionLimits.LOGIN_FRAME_DEFAULT, ConnectionHandler.frameLimit(ConnectionState.LOGIN));
-        assertEquals(ConnectionLimits.CONFIGURATION_FRAME_DEFAULT, ConnectionHandler.frameLimit(ConnectionState.CONFIGURATION));
         assertEquals(ConnectionLimits.HARD_FRAME_MAX, ConnectionHandler.frameLimit(ConnectionState.PLAY));
     }
 

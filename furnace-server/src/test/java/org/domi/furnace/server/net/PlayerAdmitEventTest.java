@@ -26,6 +26,7 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.LoginPlay;
 import org.domi.furnace.server.net.protocol.play.SystemChat;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -48,7 +49,7 @@ class PlayerAdmitEventTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "admit", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, maxPlayers, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, maxPlayers, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -67,17 +68,13 @@ class PlayerAdmitEventTest {
 
     private TestClient hello(String name) throws Exception {
         TestClient c = TestClient.open(port);
-        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(port); Types.writeVarInt(b, 2); });
-        c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
+        c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(port); Types.writeVarInt(b, 2); });
+        c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
         return c;
     }
 
     private static void enter(TestClient c) throws Exception {
-        c.await(0x02);
-        c.write(0x03, null);
-        c.write(0x07, b -> Types.writeVarInt(b, 0));
-        c.await(0x03);
-        c.write(0x03, null);
+        c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
         c.await(LoginPlay.ID);
     }
 
@@ -125,10 +122,10 @@ class PlayerAdmitEventTest {
         });
         on(PlayerQuitEvent.class, e -> seen.add("quit"));
         try (TestClient c = hello("Guest")) {
-            assertTrue(Types.readString(c.await(0x00), 262144).contains("multiplayer.disconnect.server_full"));
+            assertTrue(Types.readString(c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT), 262144).contains("multiplayer.disconnect.server_full"));
         }
         try (TestClient c = hello("Nope")) {
-            assertTrue(Types.readString(c.await(0x00), 262144).contains("not today"), "로그인 단계의 끊기 패킷으로 알린다");
+            assertTrue(Types.readString(c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT), 262144).contains("not today"), "로그인 단계의 끊기 패킷으로 알린다");
         }
         try (TestClient c = hello("Vip")) {
             enter(c);
@@ -155,33 +152,6 @@ class PlayerAdmitEventTest {
     }
 
     @Test
-    void loginWaitsForTheCookiesAskedForInTheEvent() throws Exception {
-        start(20);
-        CompletableFuture<byte[]> got = new CompletableFuture<>();
-        on(PlayerAdmitEvent.class, e -> e.connection().requestCookie("test:token").thenAccept(got::complete));
-        try (TestClient c = hello("Alex")) {
-            assertEquals("test:token", Types.readString(c.await(0x05), 32767));
-            assertNull(c.poll(200), "쿠키가 올 때까지 로그인을 잇지 않는다");
-            c.write(0x04, b -> { Types.writeString(b, "test:token"); b.writeBoolean(true); Types.writeVarInt(b, 2); b.writeBytes(new byte[] {7, 8}); });
-            enter(c);
-        }
-        assertArrayEquals(new byte[] {7, 8}, got.get(10, TimeUnit.SECONDS));
-    }
-
-    @Test
-    void aCookieNobodyAskedForStillEndsTheLogin() throws Exception {
-        start(20);
-        CompletableFuture<Void> release = new CompletableFuture<>();
-        on(PlayerAdmitEvent.class, e -> release.orTimeout(10, TimeUnit.SECONDS).join());
-        try (TestClient c = hello("Alex")) {
-            c.write(0x04, b -> { Types.writeString(b, "test:token"); b.writeBoolean(false); });
-            release.complete(null);
-            ByteBuf f = c.await(0x00);
-            assertTrue(Types.readString(f, 262144).contains("unexpected_query_response"));
-        }
-    }
-
-    @Test
     void aConnectionLostBeforeEnteringLeavesNoPlayerBehind() throws Exception {
         start(20);
         List<org.domi.furnace.api.entity.Player> players = new CopyOnWriteArrayList<>();
@@ -190,8 +160,7 @@ class PlayerAdmitEventTest {
         on(PlayerQuitEvent.class, e -> log.add("quit"));
         on(PlayerConnectionCloseEvent.class, e -> log.add("close:" + e.joined() + ":" + players.get(0).isOnline()));
         try (TestClient c = hello("Alex")) {
-            c.await(0x02);
-            c.write(0x03, null);   // 구성 단계에서 끊는다
+            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
         }
         until(() -> !log.isEmpty(), "끊김 이벤트");
         assertEquals(List.of("close:false:false"), log);

@@ -35,7 +35,7 @@ class ListNameTest {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched, 2);
         core.world().startTicking();
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -60,8 +60,8 @@ class ListNameTest {
         return null;
     }
 
-    /** 표시 이름 갱신(액션 0x20 하나뿐인 패킷)의 (UUID, 이름 바이트 — 없으면 null). */
-    private record NameUpdate(UUID uuid, byte[] nbt) {}
+    /** 표시 이름 갱신(액션 0x20 하나뿐인 패킷)의 (UUID, 이름 JSON — 없으면 null). */
+    private record NameUpdate(UUID uuid, String json) {}
 
     private static NameUpdate nameUpdate(ByteBuf f) {
         int id = Types.readVarInt(f);
@@ -69,9 +69,7 @@ class ListNameTest {
         if (f.readUnsignedByte() != 0x20) return null;
         Types.readVarInt(f);
         UUID u = Types.readUuid(f);
-        byte[] nbt = null;
-        if (f.readBoolean()) { nbt = new byte[f.readableBytes()]; f.readBytes(nbt); }
-        return new NameUpdate(u, nbt);
+        return new NameUpdate(u, f.readBoolean() ? Types.readString(f, 262144) : null);
     }
 
     private static List<NameUpdate> readUpdates(TestClient c, Predicate<List<NameUpdate>> done, long millis) throws Exception {
@@ -99,14 +97,14 @@ class ListNameTest {
                 List<NameUpdate> got = readUpdates(c, u -> !u.isEmpty(), 5_000);
                 assertEquals(1, got.size());
                 assertEquals(alex.uuid, got.get(0).uuid());
-                assertArrayEquals(name.networkNbt(), got.get(0).nbt());
+                assertEquals(name.toJson(), got.get(0).json());
             }
             core.plugins().player(alexP).listName(name);   // 같은 값도 다시 보낸다(Paper 는 부를 때마다 브로드캐스트)
             assertEquals(1, readUpdates(bob, u -> !u.isEmpty(), 5_000).size());
             core.plugins().player(alexP).listName(null);   // 되돌림: "없음" 칸
             List<NameUpdate> back = readUpdates(bob, u -> !u.isEmpty(), 5_000);
             assertEquals(1, back.size());
-            assertNull(back.get(0).nbt());
+            assertNull(back.get(0).json());
             assertNull(core.plugins().player(alexP).listName());
         }
     }
@@ -129,9 +127,9 @@ class ListNameTest {
                     byte[] all = new byte[f.readableBytes()];
                     f.getBytes(f.readerIndex(), all);
                     if (Types.readVarInt(f) != PlayerInfoUpdate.ID) continue;
-                    if (indexOf(all, name.networkNbt()) >= 0) found = true;
+                    if (indexOf(all, name.toJson().getBytes(java.nio.charset.StandardCharsets.UTF_8)) >= 0) found = true;
                 }
-                assertTrue(found, "접속 탭 항목에 표시 이름 NBT");
+                assertTrue(found, "접속 탭 항목에 표시 이름");
             }
         }
     }

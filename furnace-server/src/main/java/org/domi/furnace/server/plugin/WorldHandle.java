@@ -689,13 +689,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void setTickRate(float rate) {
         if (!(rate >= 1.0F && rate <= 10000.0F)) throw new IllegalArgumentException("tick rate must be 1~10000: " + rate);
         world.tickRateOverride(rate);
-        core().broadcastTickState();
     }
 
     @Override
     public void resetTickRate() {
         world.tickRateOverride(0);
-        core().broadcastTickState();
     }
 
     @Override

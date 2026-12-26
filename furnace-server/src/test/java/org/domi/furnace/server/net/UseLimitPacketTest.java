@@ -35,7 +35,7 @@ class UseLimitPacketTest {
         core.world().startTicking();
         Properties p = new Properties();
         p.setProperty("limits.use-window-ms", Integer.toString(windowMs));
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core).limits(ConnectionLimits.fromProperties(p, m -> { }));
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         return server.start();
@@ -62,8 +62,6 @@ class UseLimitPacketTest {
         c.write(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> {
             Types.writeVarInt(b, 0);
             Types.writeVarInt(b, seq);
-            b.writeFloat(0F);
-            b.writeFloat(0F);
         });
     }
 

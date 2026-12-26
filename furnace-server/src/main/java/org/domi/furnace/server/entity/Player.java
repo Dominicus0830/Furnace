@@ -145,9 +145,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 인벤토리를 가진 쪽(연결)이 내주는 통로. 인벤토리는 연결 스레드 것이라 region 은 사본을 읽고, 바꿀 때는 이 통로로 맡긴다. */
     public interface InventoryHost {
-        /** 플러그인의 설정 단계 되돌리기(Paper switchToConfig). 할 수 없으면 거짓. */
-        default boolean switchToConfig(Runnable held) { return false; }
-
         /** 창 칸(0 결과, 5..8 머리·가슴·다리·발, 9..35 주, 36..44 핫바, 45 왼손)의 지금 스택. */
         ItemStack slot(int windowSlot);
 
@@ -4374,17 +4371,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void genWantNanos(long t) { this.genWantNanos = t; }
 
-    /** 보낸 청크 배치의 Finished 가 아직 안 나갔다(auto·숫자 chunks-per-tick 모두, 아무 스레드). 열려 있으면 새 배치를 열지 않는다. */
+    /** 보내기로 한 청크 묶음이 아직 다 안 나갔다(auto·숫자 chunks-per-tick 모두, 아무 스레드). 열려 있으면 새 묶음을 열지 않는다. */
     private volatile boolean chunkBatchOpen;
 
     public boolean chunkBatchOpen() { return chunkBatchOpen; }
 
     public void chunkBatchOpen(boolean open) { this.chunkBatchOpen = open; }
 
-    private final org.domi.furnace.server.world.ChunkSendRate chunkSendRate = new org.domi.furnace.server.world.ChunkSendRate();
-
-    /** 클라이언트가 알려 주는 틱당 청크 수에 맞춘 전송 속도(바닐라 PlayerChunkSender). */
-    public org.domi.furnace.server.world.ChunkSendRate chunkSendRate() { return chunkSendRate; }
+    /** 앞서 보낸 것이 아직 소켓에 밀려 있지 않은가. 이 판의 클라이언트는 청크를 받는 속도를 알려 주지 않아 이것으로 느린 접속을 가린다. */
+    public boolean chunkSendWritable() { return channel == null || channel.isWritable(); }
 
     /** 플러그인이 정한 틱당 청크 전송 상한(0 = 없음). */
     private volatile int chunkSendLimit;

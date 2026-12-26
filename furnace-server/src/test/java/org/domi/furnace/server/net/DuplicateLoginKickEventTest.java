@@ -15,6 +15,7 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ class DuplicateLoginKickEventTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "dup", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -53,8 +54,8 @@ class DuplicateLoginKickEventTest {
     }
 
     private static void startLogin(TestClient c, String name) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-        c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
+        c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
     }
 
     @Test
@@ -64,8 +65,8 @@ class DuplicateLoginKickEventTest {
         core.plugins().eventsImpl().subscribe(plugin, PlayerKickEvent.class, e -> { causes.add(e.cause()); threads.add(Thread.currentThread().getName()); });
         try (TestClient first = TestClient.join(port, "Twin"); TestClient second = TestClient.open(port)) {
             startLogin(second, "Twin");
-            second.await(0x02);                                  // 새 접속은 Login Success 까지 간다
-            first.await(0x1D);                                   // 옛 세션은 Disconnect 를 받는다
+            second.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);                                  // 새 접속은 Login Success 까지 간다
+            first.await(PacketIds.PLAY_CLIENTBOUND_DISCONNECT);                                   // 옛 세션은 Disconnect 를 받는다
             assertEquals(List.of(PlayerKickEvent.Cause.DUPLICATE_LOGIN), causes);
             assertFalse(threads.get(0).startsWith("nioEventLoop") || threads.get(0).contains("epoll"), "이벤트는 네트워크 스레드가 아니라 전역 스레드에서: " + threads.get(0));
         }
@@ -81,7 +82,7 @@ class DuplicateLoginKickEventTest {
         });
         try (TestClient first = TestClient.join(port, "Twin"); TestClient second = TestClient.open(port)) {
             startLogin(second, "Twin");
-            second.await(0x02);
+            second.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
             long gotSuccess = System.nanoTime();
             assertNotEquals(0L, quitFinished.get(), "옛 플레이어 퇴장 처리가 끝나기 전에 새 접속이 로그인을 마쳤다");
             assertTrue(gotSuccess >= quitFinished.get());
@@ -95,13 +96,13 @@ class DuplicateLoginKickEventTest {
         });
         try (TestClient first = TestClient.join(port, "Twin"); TestClient second = TestClient.open(port)) {
             startLogin(second, "Twin");
-            // 새 접속은 Login Success(0x02)가 아니라 Login Disconnect(0x00)를 받는다
+            // 새 접속은 Login Success가 아니라 Login Disconnect를 받는다
             int id;
             do {
                 ByteBuf f = second.read();
                 id = Types.readVarInt(f);
-                assertNotEquals(0x02, id, "취소했는데 새 접속이 로그인을 마쳤다 — 같은 계정 이중 접속");
-            } while (id != 0x00);
+                assertNotEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, id, "취소했는데 새 접속이 로그인을 마쳤다 — 같은 계정 이중 접속");
+            } while (id != PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT);
         }
     }
 }

@@ -1,5 +1,5 @@
 // S→C 팀(0x60): String 팀 이름, byte 방식(0 추가·1 제거·2 갱신·3 멤버 추가·4 멤버 제거),
-// 0/2 면 매개변수(텍스트 NBT 표시 이름, byte 옵션, String 이름표 보임, String 충돌 규칙, VarInt 색 ChatFormatting ordinal, 텍스트 NBT 접두사, 접미사),
+// 0/2 면 매개변수(글(JSON) 표시 이름, byte 옵션, String 이름표 보임, String 충돌 규칙, VarInt 색 ChatFormatting ordinal, 글(JSON) 접두사, 접미사),
 // 0/3/4 면 VarInt 개수 + String 멤버들. 바닐라 ClientboundSetPlayerTeamPacket(1.21.1). 사망 메시지 보임은 보내지 않는다.
 package org.domi.furnace.server.net.protocol.play;
 
@@ -48,13 +48,13 @@ public record SetPlayerTeam(String name, int method, Parameters parameters, List
         buf.writeByte(method);
         if (method == METHOD_ADD || method == METHOD_CHANGE) {
             Parameters p = parameters;
-            buf.writeBytes(p.displayName().networkNbt());
+            Types.writeText(buf, p.displayName());
             buf.writeByte(p.options());
             Types.writeString(buf, p.nametagVisibility());
             Types.writeString(buf, p.collisionRule());
             Types.writeVarInt(buf, p.color().ordinal());
-            buf.writeBytes(p.prefix().networkNbt());
-            buf.writeBytes(p.suffix().networkNbt());
+            Types.writeText(buf, p.prefix());
+            Types.writeText(buf, p.suffix());
         }
         if (method == METHOD_ADD || method == METHOD_JOIN || method == METHOD_LEAVE) {
             Types.writeVarInt(buf, players.size());

@@ -15,8 +15,6 @@ public record SignableCommand(List<Argument> arguments) {
 
     public record Argument(String name, String value) {}
 
-    public static boolean hasSignableArguments(ParseResults<CommandSource> parse) { return !of(parse).arguments().isEmpty(); }
-
     public static SignableCommand of(ParseResults<CommandSource> parse) {
         String input = parse.getReader().getString();
         CommandContextBuilder<CommandSource> root = parse.getContext();
@@ -39,10 +37,5 @@ public record SignableCommand(List<Argument> arguments) {
             }
         }
         return out;
-    }
-
-    public Argument get(String name) {
-        for (Argument a : arguments) if (a.name().equals(name)) return a;
-        return null;
     }
 }

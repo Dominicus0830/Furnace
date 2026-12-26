@@ -1,6 +1,7 @@
 // S→C 시스템 채팅(0x6C) — 명령 결과·서버 공지. overlay=true 면 액션바.
 package org.domi.furnace.server.net.protocol.play;
 
+import org.domi.furnace.server.net.io.Types;
 import io.netty.buffer.ByteBuf;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.net.io.nbt.NbtWriter;
@@ -18,7 +19,7 @@ public record SystemChat(Text content, boolean overlay) implements Packet {
 
     @Override
     public void write(ByteBuf buf) {
-        buf.writeBytes(content.networkNbt());
+        Types.writeText(buf, content);
         buf.writeBoolean(overlay);
     }
 }

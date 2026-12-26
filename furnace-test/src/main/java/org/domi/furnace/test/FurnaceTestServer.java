@@ -383,18 +383,18 @@ public final class FurnaceTestServer implements AutoCloseable {
      */
     public TestPlayer join(String name) { return join(name, new String[0]); }
 
-    /** {@link #join(String)} 과 같고, 구성 단계에서 그 채널들을 minecraft:register 로 알린다(모드 클라이언트·프록시처럼). */
-    public TestPlayer join(String name, String... configChannels) {
+    /** {@link #join(String)} 과 같고, 게임 시작 패킷을 받자마자 그 채널들을 minecraft:register 로 알린다(모드 클라이언트·프록시처럼). */
+    public TestPlayer join(String name, String... joinChannels) {
         checkOpen();
         ensureNetwork();
-        TestPlayer p = TestPlayer.connect(this, port, name, configChannels);
+        TestPlayer p = TestPlayer.connect(this, port, name, joinChannels);
         players.add(p);
         return p;
     }
 
     private synchronized void ensureNetwork() {
         if (network != null) return;
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, false, options.maxPlayers, "Furnace test",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, false, options.maxPlayers, "Furnace test",
                 null, null, core.lists(), null, null).core(core);
         network = new NetworkServer(0, -1, login, scheduler, world, world.entityIds()).bindHost("127.0.0.1");   // 오프라인 서버 — 밖에서 못 닿게
         port = network.start();

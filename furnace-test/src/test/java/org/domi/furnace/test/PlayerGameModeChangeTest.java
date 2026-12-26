@@ -1,6 +1,7 @@
 // 게임 모드 바꾸기(바닐라·Paper ServerPlayer.setGameMode): 까닭, 관전자가 되면 탈것에서 내림, 관전을 끝내면 자기 시점, 하드코어 죽음 뒤 관전자.
 package org.domi.furnace.test;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -85,7 +86,7 @@ class PlayerGameModeChangeTest {
         var world = tp.player().world();
         world.setHardcore(true);
         on(r -> { nms().vitals().hurt(DamageType.byKey("generic_kill"), Float.MAX_VALUE); return null; });
-        tp.sendPacket(0x09, b -> b.writeByte(0));   // client_command: 되살아나기
+        tp.sendPacket(PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> b.writeByte(0));   // client_command: 되살아나기
         until("관전자로 되살아난다", () -> tp.player().gameMode() == GameMode.SPECTATOR);
         assertEquals(List.of("SPECTATOR HARDCORE_DEATH"), events);
         assertEquals("false", world.gameRule("spectatorsGenerateChunks"));
