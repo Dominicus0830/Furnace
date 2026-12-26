@@ -87,7 +87,7 @@ class SpecialRecipesTest {
         ItemStack out = craft(in);
         assertEquals(2, out.count());
         assertEquals("{author:\"A\",generation:1,title:\"T\"}", TagItems.sorted(out.tag().nbt()));
-        List<ItemStack> rem = rm.remainingItems(in);
+        List<ItemStack> rem = rm.remainingItems(in, null);
         assertEquals(1, rem.stream().filter(s -> !s.isEmpty() && name(s).equals("minecraft:written_book")).count(), "원본 책은 격자에 남는다");
         // 사본의 사본(generation 2)은 못 만든다
         ItemStack copyOfCopy = TagItems.with(item("written_book"), "{title:\"T\",author:\"A\",generation:2}");
@@ -112,7 +112,7 @@ class SpecialRecipesTest {
         ItemStack out = craft(row(patterned, item("white_banner")));
         assertEquals(1, out.count());
         assertEquals(patterned.tag(), out.tag());
-        List<ItemStack> rem = rm.remainingItems(row(patterned, item("white_banner")));
+        List<ItemStack> rem = rm.remainingItems(row(patterned, item("white_banner")), null);
         assertEquals(1, rem.stream().filter(s -> !s.isEmpty()).count(), "무늬 있는 깃발은 격자에 남는다");
         assertNull(rm.findCrafting(row(patterned, item("red_banner")), null), "색이 다르면 안 된다");
     }

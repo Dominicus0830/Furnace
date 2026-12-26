@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** 아이템 스택의 정체(2026-12-22): 컴포넌트 지도·Bukkit 거울·스택이 한 값을 보는가 — 전체 껍데기 jar 로더에서({@link ShimItemStackIdentityProbe}). */
+/** 아이템 스택의 정체(2026-12-22): 태그·Bukkit 거울·스택이 한 값을 보는가 — 전체 껍데기 jar 로더에서({@link ShimItemStackIdentityProbe}). */
 @Tag("full-shells")
 class ItemStackIdentityShellTest {
 

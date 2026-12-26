@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import org.bukkit.Bukkit;
@@ -26,7 +25,6 @@ import org.domi.furnace.compat.nms.NmsCommandBlocks;
 import org.domi.furnace.compat.nms.NmsFurnaceData;
 import org.domi.furnace.compat.nms.NmsLinkedGossipContainer;
 import org.domi.furnace.compat.nms.NmsLinkedItemCooldowns;
-import org.domi.furnace.compat.nms.NmsLinkedPortalProcessor;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
 
@@ -62,15 +60,13 @@ public final class OwnedViewsProbe {
         });
     }
 
-    static WeakReference<Object> entity(List<String> out, ServerLevel level, Portal portal) {
+    static WeakReference<Object> entity(List<String> out, ServerLevel level) {
         return on(() -> {
             Villager v = (Villager) EntityType.VILLAGER.create(level);
             v.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             same(out, "gossips outside the world", () -> gossips(v));   // 월드에 들어가며 해시가 바뀐다
             level.addFreshEntity(v, SpawnReason.CUSTOM);
             same(out, "gossips", () -> gossips(v));
-            NmsLinkedPortalProcessor.write(v, new net.minecraft.world.entity.PortalProcessor(portal, v.blockPosition()));
-            same(out, "portalProcess", () -> NmsLinkedPortalProcessor.read(v));
             same(out, "serverEntity", () -> level.getChunkSource().chunkMap.furnaceTracked(v).serverEntity);
             v.getBukkitEntity().remove();
             return new WeakReference<>(v);
@@ -114,7 +110,7 @@ public final class OwnedViewsProbe {
             names.add("furnace"); refs.add(block(out, level, Material.FURNACE, NmsFurnaceData::dataAccess));
             names.add("beehive"); refs.add(block(out, level, Material.BEEHIVE, NmsBeehive::stored));
             names.add("command block"); refs.add(block(out, level, Material.COMMAND_BLOCK, be -> NmsCommandBlocks.block((CommandBlockEntity) be)));
-            names.add("villager"); refs.add(entity(out, level, (Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL));
+            names.add("villager"); refs.add(entity(out, level));
             names.add("player"); refs.add(quit(out, "ViewsQuit"));
             for (int i = 0; i < 4; i++) block(out, level, Material.CHEST, NmsBlockItems::items);   // 서버·청크 거울이 마지막 것을 잠깐 들고 있을 수 있다
             for (int i = 0; i < 100 && refs.stream().anyMatch(r -> r.get() != null); i++) {

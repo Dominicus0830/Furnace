@@ -1,4 +1,4 @@
-// 바닐라 EnchantmentHelper 의 생물별 계산: 입고 든 것에서 가장 높은 단계, 공격 피해 보너스, 불·폭발 밀림 줄이기, 내구성.
+// 바닐라 EnchantmentHelper 의 생물별 계산: 입고 든 것에서 가장 높은 단계, 공격 피해 보너스, 불·폭발 밀림 줄이기.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.RandomSource;
@@ -36,11 +36,13 @@ public final class Enchants {
     public static float damageBonus(ItemStack weapon, MobType type) {
         if (weapon.isEmpty()) return 0.0F;
         float sum = 0.0F;
-        int l = ItemTools.enchantmentLevel(weapon, "minecraft:sharpness");
-        if (l > 0) sum += 1.0F + Math.max(0, l - 1) * 0.5F;
-        if (type == MobType.UNDEAD) sum += ItemTools.enchantmentLevel(weapon, "minecraft:smite") * 2.5F;
-        if (type == MobType.ARTHROPOD) sum += ItemTools.enchantmentLevel(weapon, "minecraft:bane_of_arthropods") * 2.5F;
-        if (type == MobType.WATER) sum += ItemTools.enchantmentLevel(weapon, "minecraft:impaling") * 2.5F;
+        var enchantments = weapon.tag().enchantments();
+        for (int i = 0; i < enchantments.size(); i++) {
+            if ("minecraft:sharpness".equals(enchantments.ids()[i])) sum += 1.0F + Math.max(0, enchantments.levels()[i] - 1) * 0.5F;
+        }
+        if (type == MobType.UNDEAD) sum += ItemTools.enchantmentLevelSum(weapon, "minecraft:smite") * 2.5F;
+        if (type == MobType.ARTHROPOD) sum += ItemTools.enchantmentLevelSum(weapon, "minecraft:bane_of_arthropods") * 2.5F;
+        if (type == MobType.WATER) sum += ItemTools.enchantmentLevelSum(weapon, "minecraft:impaling") * 2.5F;
         return sum;
     }
 

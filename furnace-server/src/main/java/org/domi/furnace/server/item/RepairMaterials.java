@@ -1,5 +1,5 @@
 // 바닐라 Item.isValidRepairItem: 모루가 쓰는 "이 재료로 이 아이템을 고칠 수 있는가".
-// 1.21.1 에는 repairable 컴포넌트가 없어 아이템 클래스(ArmorItem·TieredItem·Elytra·Mace·Shield)에 흩어져 있다 — 디컴파일 원본에서 옮긴 표.
+// 1.20.1 은 아이템 클래스(ArmorItem·TieredItem·Elytra·Shield)에 흩어져 있다 — 그 값을 모은 표.
 package org.domi.furnace.server.item;
 
 import java.util.List;
@@ -12,7 +12,6 @@ import org.domi.furnace.server.entity.ItemStack;
         "net.minecraft.world.item.ArmorItem",
         "net.minecraft.world.item.TieredItem",
         "net.minecraft.world.item.ElytraItem",
-        "net.minecraft.world.item.MaceItem",
         "net.minecraft.world.item.ShieldItem",
         "net.minecraft.world.item.ArmorMaterial"})
 public final class RepairMaterials {

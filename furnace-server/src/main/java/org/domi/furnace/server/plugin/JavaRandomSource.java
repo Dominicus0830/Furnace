@@ -1,10 +1,10 @@
-// Paper RandomSourceWrapper: 플러그인이 준 java.util.Random 을 서버 난수 자리에 꽂는다(Bukkit Structure#place). 값은 모두 그 Random 에서 꺼낸다.
+// Paper RandomSourceWrapper: 플러그인이 준 java.util.Random 을 서버 난수 자리에 꽂는다(Bukkit Structure#place, ItemFactory#enchantWithLevels). 값은 모두 그 Random 에서 꺼낸다.
 package org.domi.furnace.server.plugin;
 
 import java.util.Random;
 import org.domi.furnace.server.world.gen.carver.LegacyRandom;
 
-final class JavaRandomSource extends LegacyRandom {
+final class JavaRandomSource extends LegacyRandom implements org.domi.furnace.server.block.RandomSource {
 
     private final Random random;
 

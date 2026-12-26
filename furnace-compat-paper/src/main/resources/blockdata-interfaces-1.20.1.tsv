@@ -1,4 +1,4 @@
-# 블록 → Paper 1.21.1 BlockData 하위 인터페이스(org.bukkit.block.data. 기준). craft-identity 관측에서 만든다.
+# 블록 → Paper 1.20.1 BlockData 하위 인터페이스(org.bukkit.block.data. 기준). craft-identity 관측에서 만든다.
 minecraft:acacia_button	Directional,FaceAttachable,Powerable,type.Switch
 minecraft:acacia_door	Bisected,Directional,Openable,Powerable,type.Door
 minecraft:acacia_fence	MultipleFacing,Waterlogged,type.Fence
@@ -52,7 +52,7 @@ minecraft:bamboo_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,ty
 minecraft:bamboo_wall_hanging_sign	Directional,Waterlogged,type.WallHangingSign
 minecraft:bamboo_wall_sign	Directional,Waterlogged,type.WallSign
 minecraft:barrel	Directional,Openable,type.Barrel
-minecraft:barrier	Waterlogged
+minecraft:barrier	
 minecraft:basalt	Orientable
 minecraft:beacon	
 minecraft:bedrock	
@@ -183,7 +183,6 @@ minecraft:cherry_wood	Orientable
 minecraft:chest	Directional,Waterlogged,type.Chest
 minecraft:chipped_anvil	Directional
 minecraft:chiseled_bookshelf	Directional,type.ChiseledBookshelf
-minecraft:chiseled_copper	
 minecraft:chiseled_deepslate	
 minecraft:chiseled_nether_bricks	
 minecraft:chiseled_polished_blackstone	
@@ -191,8 +190,6 @@ minecraft:chiseled_quartz_block
 minecraft:chiseled_red_sandstone	
 minecraft:chiseled_sandstone	
 minecraft:chiseled_stone_bricks	
-minecraft:chiseled_tuff	
-minecraft:chiseled_tuff_bricks	
 minecraft:chorus_flower	Ageable
 minecraft:chorus_plant	MultipleFacing
 minecraft:clay	
@@ -214,21 +211,16 @@ minecraft:comparator	Directional,Powerable,type.Comparator
 minecraft:composter	Levelled
 minecraft:conduit	Waterlogged
 minecraft:copper_block	
-minecraft:copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:copper_grate	Waterlogged
 minecraft:copper_ore	
-minecraft:copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:cornflower	
 minecraft:cracked_deepslate_bricks	
 minecraft:cracked_deepslate_tiles	
 minecraft:cracked_nether_bricks	
 minecraft:cracked_polished_blackstone_bricks	
 minecraft:cracked_stone_bricks	
-minecraft:crafter	type.Crafter
 minecraft:crafting_table	
-minecraft:creeper_head	Powerable,Rotatable,type.Skull
-minecraft:creeper_wall_head	Directional,Powerable,type.WallSkull
+minecraft:creeper_head	Rotatable
+minecraft:creeper_wall_head	Directional
 minecraft:crimson_button	Directional,FaceAttachable,Powerable,type.Switch
 minecraft:crimson_door	Bisected,Directional,Openable,Powerable,type.Door
 minecraft:crimson_fence	MultipleFacing,Waterlogged,type.Fence
@@ -342,8 +334,8 @@ minecraft:dirt
 minecraft:dirt_path	
 minecraft:dispenser	Directional,type.Dispenser
 minecraft:dragon_egg	
-minecraft:dragon_head	Powerable,Rotatable,type.Skull
-minecraft:dragon_wall_head	Directional,Powerable,type.WallSkull
+minecraft:dragon_head	Rotatable
+minecraft:dragon_wall_head	Directional
 minecraft:dried_kelp_block	
 minecraft:dripstone_block	
 minecraft:dropper	Directional,type.Dispenser
@@ -360,12 +352,7 @@ minecraft:end_stone_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
 minecraft:end_stone_brick_wall	Waterlogged,type.Wall
 minecraft:end_stone_bricks	
 minecraft:ender_chest	Directional,Waterlogged,type.EnderChest
-minecraft:exposed_chiseled_copper	
 minecraft:exposed_copper	
-minecraft:exposed_copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:exposed_copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:exposed_copper_grate	Waterlogged
-minecraft:exposed_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:exposed_cut_copper	
 minecraft:exposed_cut_copper_slab	Waterlogged,type.Slab
 minecraft:exposed_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
@@ -394,6 +381,7 @@ minecraft:granite
 minecraft:granite_slab	Waterlogged,type.Slab
 minecraft:granite_stairs	Bisected,Directional,Waterlogged,type.Stairs
 minecraft:granite_wall	Waterlogged,type.Wall
+minecraft:grass	
 minecraft:grass_block	Snowable
 minecraft:gravel	
 minecraft:gray_banner	Rotatable
@@ -427,7 +415,6 @@ minecraft:green_wool
 minecraft:grindstone	Directional,FaceAttachable,type.Grindstone
 minecraft:hanging_roots	Waterlogged
 minecraft:hay_block	Orientable
-minecraft:heavy_core	Waterlogged
 minecraft:heavy_weighted_pressure_plate	AnaloguePowerable
 minecraft:honey_block	
 minecraft:honeycomb_block	
@@ -636,12 +623,7 @@ minecraft:orange_tulip
 minecraft:orange_wall_banner	Directional
 minecraft:orange_wool	
 minecraft:oxeye_daisy	
-minecraft:oxidized_chiseled_copper	
 minecraft:oxidized_copper	
-minecraft:oxidized_copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:oxidized_copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:oxidized_copper_grate	Waterlogged
-minecraft:oxidized_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:oxidized_cut_copper	
 minecraft:oxidized_cut_copper_slab	Waterlogged,type.Slab
 minecraft:oxidized_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
@@ -650,8 +632,8 @@ minecraft:packed_mud
 minecraft:pearlescent_froglight	Orientable
 minecraft:peony	Bisected
 minecraft:petrified_oak_slab	Waterlogged,type.Slab
-minecraft:piglin_head	Powerable,Rotatable,type.Skull
-minecraft:piglin_wall_head	Directional,Powerable,type.WallSkull
+minecraft:piglin_head	Rotatable
+minecraft:piglin_wall_head	Directional
 minecraft:pink_banner	Rotatable
 minecraft:pink_bed	Directional,type.Bed
 minecraft:pink_candle	Lightable,Waterlogged,type.Candle
@@ -672,8 +654,8 @@ minecraft:piston	Directional,type.Piston
 minecraft:piston_head	Directional,type.PistonHead,type.TechnicalPiston
 minecraft:pitcher_crop	Ageable,Bisected,type.PitcherCrop
 minecraft:pitcher_plant	Bisected
-minecraft:player_head	Powerable,Rotatable,type.Skull
-minecraft:player_wall_head	Directional,Powerable,type.WallSkull
+minecraft:player_head	Rotatable
+minecraft:player_wall_head	Directional
 minecraft:podzol	Snowable
 minecraft:pointed_dripstone	Waterlogged,type.PointedDripstone
 minecraft:polished_andesite	
@@ -700,10 +682,6 @@ minecraft:polished_diorite_stairs	Bisected,Directional,Waterlogged,type.Stairs
 minecraft:polished_granite	
 minecraft:polished_granite_slab	Waterlogged,type.Slab
 minecraft:polished_granite_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:polished_tuff	
-minecraft:polished_tuff_slab	Waterlogged,type.Slab
-minecraft:polished_tuff_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:polished_tuff_wall	Waterlogged,type.Wall
 minecraft:poppy	
 minecraft:potatoes	Ageable
 minecraft:potted_acacia_sapling	
@@ -831,11 +809,10 @@ minecraft:sculk_vein	MultipleFacing,Waterlogged,type.SculkVein
 minecraft:sea_lantern	
 minecraft:sea_pickle	Waterlogged,type.SeaPickle
 minecraft:seagrass	
-minecraft:short_grass	
 minecraft:shroomlight	
 minecraft:shulker_box	Directional
-minecraft:skeleton_skull	Powerable,Rotatable,type.Skull
-minecraft:skeleton_wall_skull	Directional,Powerable,type.WallSkull
+minecraft:skeleton_skull	Rotatable
+minecraft:skeleton_wall_skull	Directional
 minecraft:slime_block	
 minecraft:small_amethyst_bud	Directional,Waterlogged,type.AmethystCluster
 minecraft:small_dripleaf	Bisected,Directional,Waterlogged,type.Dripleaf,type.SmallDripleaf
@@ -932,7 +909,6 @@ minecraft:torch
 minecraft:torchflower	
 minecraft:torchflower_crop	Ageable
 minecraft:trapped_chest	Directional,Waterlogged,type.Chest
-minecraft:trial_spawner	type.TrialSpawner
 minecraft:tripwire	Attachable,MultipleFacing,Powerable,type.Tripwire
 minecraft:tripwire_hook	Attachable,Directional,Powerable,type.TripwireHook
 minecraft:tube_coral	Waterlogged
@@ -940,17 +916,9 @@ minecraft:tube_coral_block
 minecraft:tube_coral_fan	Waterlogged
 minecraft:tube_coral_wall_fan	Directional,Waterlogged,type.CoralWallFan
 minecraft:tuff	
-minecraft:tuff_brick_slab	Waterlogged,type.Slab
-minecraft:tuff_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:tuff_brick_wall	Waterlogged,type.Wall
-minecraft:tuff_bricks	
-minecraft:tuff_slab	Waterlogged,type.Slab
-minecraft:tuff_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:tuff_wall	Waterlogged,type.Wall
 minecraft:turtle_egg	Hatchable,type.TurtleEgg
 minecraft:twisting_vines	Ageable
 minecraft:twisting_vines_plant	
-minecraft:vault	Directional,type.Vault
 minecraft:verdant_froglight	Orientable
 minecraft:vine	MultipleFacing
 minecraft:void_air	
@@ -976,48 +944,23 @@ minecraft:warped_wall_sign	Directional,Waterlogged,type.WallSign
 minecraft:warped_wart_block	
 minecraft:water	Levelled
 minecraft:water_cauldron	Levelled
-minecraft:waxed_chiseled_copper	
 minecraft:waxed_copper_block	
-minecraft:waxed_copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:waxed_copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:waxed_copper_grate	Waterlogged
-minecraft:waxed_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:waxed_cut_copper	
 minecraft:waxed_cut_copper_slab	Waterlogged,type.Slab
 minecraft:waxed_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:waxed_exposed_chiseled_copper	
 minecraft:waxed_exposed_copper	
-minecraft:waxed_exposed_copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:waxed_exposed_copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:waxed_exposed_copper_grate	Waterlogged
-minecraft:waxed_exposed_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:waxed_exposed_cut_copper	
 minecraft:waxed_exposed_cut_copper_slab	Waterlogged,type.Slab
 minecraft:waxed_exposed_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:waxed_oxidized_chiseled_copper	
 minecraft:waxed_oxidized_copper	
-minecraft:waxed_oxidized_copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:waxed_oxidized_copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:waxed_oxidized_copper_grate	Waterlogged
-minecraft:waxed_oxidized_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:waxed_oxidized_cut_copper	
 minecraft:waxed_oxidized_cut_copper_slab	Waterlogged,type.Slab
 minecraft:waxed_oxidized_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:waxed_weathered_chiseled_copper	
 minecraft:waxed_weathered_copper	
-minecraft:waxed_weathered_copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:waxed_weathered_copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:waxed_weathered_copper_grate	Waterlogged
-minecraft:waxed_weathered_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:waxed_weathered_cut_copper	
 minecraft:waxed_weathered_cut_copper_slab	Waterlogged,type.Slab
 minecraft:waxed_weathered_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
-minecraft:weathered_chiseled_copper	
 minecraft:weathered_copper	
-minecraft:weathered_copper_bulb	Lightable,Powerable,type.CopperBulb
-minecraft:weathered_copper_door	Bisected,Directional,Openable,Powerable,type.Door
-minecraft:weathered_copper_grate	Waterlogged
-minecraft:weathered_copper_trapdoor	Bisected,Directional,Openable,Powerable,Waterlogged,type.TrapDoor
 minecraft:weathered_cut_copper	
 minecraft:weathered_cut_copper_slab	Waterlogged,type.Slab
 minecraft:weathered_cut_copper_stairs	Bisected,Directional,Waterlogged,type.Stairs
@@ -1041,8 +984,8 @@ minecraft:white_tulip
 minecraft:white_wall_banner	Directional
 minecraft:white_wool	
 minecraft:wither_rose	
-minecraft:wither_skeleton_skull	Powerable,Rotatable,type.Skull
-minecraft:wither_skeleton_wall_skull	Directional,Powerable,type.WallSkull
+minecraft:wither_skeleton_skull	Rotatable
+minecraft:wither_skeleton_wall_skull	Directional
 minecraft:yellow_banner	Rotatable
 minecraft:yellow_bed	Directional,type.Bed
 minecraft:yellow_candle	Lightable,Waterlogged,type.Candle
@@ -1057,5 +1000,5 @@ minecraft:yellow_stained_glass_pane	MultipleFacing,Waterlogged,type.GlassPane
 minecraft:yellow_terracotta	
 minecraft:yellow_wall_banner	Directional
 minecraft:yellow_wool	
-minecraft:zombie_head	Powerable,Rotatable,type.Skull
-minecraft:zombie_wall_head	Directional,Powerable,type.WallSkull
+minecraft:zombie_head	Rotatable
+minecraft:zombie_wall_head	Directional

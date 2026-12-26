@@ -1,7 +1,6 @@
 package net.minecraft.world.level.storage;
 
 import java.io.File;
-import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import org.domi.furnace.compat.nms.NmsPlayerFiles;
@@ -39,9 +38,11 @@ class PlayerDataStorage {
         else NmsPlayerFiles.save(player);
     }
 
-    public Optional<CompoundTag> load(Player player) { return furnaceMade != null ? furnaceMade.load(player) : NmsPlayerFiles.load(player); }
+    /** 바닐라 load: 읽어서 {@code player.load(tag)} 하고 그 태그를 준다(없거나 못 읽으면 null). */
+    public CompoundTag load(Player player) { return furnaceMade != null ? furnaceMade.load(player) : NmsPlayerFiles.load(player); }
 
-    public Optional<CompoundTag> load(String name, String uuid) { return furnaceMade != null ? furnaceMade.load(name, uuid) : NmsPlayerFiles.load(name, uuid); }
+    /** CraftBukkit getPlayerData: 그 이름(UUID)의 파일 태그만(없거나 못 읽으면 null). */
+    public CompoundTag getPlayerData(String uuid) { return furnaceMade != null ? furnaceMade.read(uuid) : NmsPlayerFiles.read(uuid); }
 
     public File getPlayerDir() { return playerDir; }
 }

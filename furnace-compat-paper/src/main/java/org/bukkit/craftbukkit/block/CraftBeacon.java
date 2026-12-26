@@ -2,7 +2,6 @@ package org.bukkit.craftbukkit.block;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -11,7 +10,7 @@ import org.domi.furnace.api.nbt.NbtType;
 import org.domi.furnace.compat.paper.Compat;
 
 /**
- * Paper CraftBeacon: 신호기 블록 상태. 값은 사본 NBT(바닐라 BeaconBlockEntity 저장 꼴: Levels·primary_effect·secondary_effect, Paper 는
+ * Paper CraftBeacon: 신호기 블록 상태. 값은 사본 NBT(바닐라 BeaconBlockEntity 저장 꼴: Levels·Primary·Secondary(효과 번호, 없으면 0), Paper 는
  * Paper.Range)에서 읽고 쓴다. 효과 지속·증폭은 Paper 식(지속 (9+단*2)*20, 4단에서 첫째와 둘째가 같으면 증폭 1).
  */
 public class CraftBeacon extends CraftBlockEntityState implements org.bukkit.block.Beacon {
@@ -46,45 +45,44 @@ public class CraftBeacon extends CraftBlockEntityState implements org.bukkit.blo
     private static int duration(int levels) { return (9 + levels * 2) * 20; }
 
     /** Paper getAmplification: 4단 이상이고 첫째와 둘째가 같으면 1. */
-    private static int amplification(int levels, String primary, String secondary) {
+    private static int amplification(int levels, PotionEffectType primary, PotionEffectType secondary) {
         return levels >= 4 && java.util.Objects.equals(primary, secondary) ? 1 : 0;
     }
 
-    private String power(String key) {
-        return snapshotNbt().get(key) instanceof String s ? s : null;
-    }
-
-    private static PotionEffectType type(String id) {
-        return PotionEffectType.getByKey(NamespacedKey.fromString(id));
+    /** 저장된 효과(1.20.1 은 번호, 없으면 0). */
+    @SuppressWarnings("deprecation")
+    private PotionEffectType power(String key) {
+        int id = snapshotNbt().getInt(key);
+        return id <= 0 ? null : PotionEffectType.getById(id);
     }
 
     @Override
     public PotionEffect getPrimaryEffect() {
-        String primary = power("primary_effect");
+        PotionEffectType primary = power("Primary");
         if (primary == null) return null;
         int levels = getTier();
-        return new PotionEffect(type(primary), duration(levels), amplification(levels, primary, power("secondary_effect")), true, true);
+        return new PotionEffect(primary, duration(levels), amplification(levels, primary, power("Secondary")), true, true);
     }
 
     /** Paper hasSecondaryEffect: 4단 이상, 첫째와 둘째가 다르고 둘째가 있어야 둘째 효과가 있다. */
     @Override
     public PotionEffect getSecondaryEffect() {
-        String primary = power("primary_effect");
-        String secondary = power("secondary_effect");
+        PotionEffectType primary = power("Primary");
+        PotionEffectType secondary = power("Secondary");
         int levels = getTier();
         if (!(levels >= 4 && !java.util.Objects.equals(primary, secondary) && secondary != null)) return null;
-        return new PotionEffect(type(secondary), duration(levels), amplification(levels, primary, secondary), true, true);
+        return new PotionEffect(secondary, duration(levels), amplification(levels, primary, secondary), true, true);
     }
 
     @Override
-    public void setPrimaryEffect(PotionEffectType effect) { setPower("primary_effect", effect); }
+    public void setPrimaryEffect(PotionEffectType effect) { setPower("Primary", effect); }
 
     @Override
-    public void setSecondaryEffect(PotionEffectType effect) { setPower("secondary_effect", effect); }
+    public void setSecondaryEffect(PotionEffectType effect) { setPower("Secondary", effect); }
 
+    @SuppressWarnings("deprecation")
     private void setPower(String key, PotionEffectType effect) {
-        if (effect == null) snapshotNbt().remove(key);
-        else snapshotNbt().putString(key, effect.getKey().toString());
+        snapshotNbt().putInt(key, effect == null ? 0 : effect.getId());
     }
 
     /** Paper getEffectRange: 범위를 정했으면(0 이상) 그것, 아니면 단*10+10. */

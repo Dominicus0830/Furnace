@@ -130,20 +130,6 @@ public class NbtOps implements DynamicOps<Tag> {
     }
 
     @Override
-    public DataResult<Tag> mergeToMap(Tag map, Map<Tag, Tag> values) {
-        if (!(map instanceof CompoundTag) && !(map instanceof EndTag)) return DataResult.error(() -> "mergeToMap called with not a map: " + map, map);
-        CompoundTag out = map instanceof CompoundTag c ? c.shallowCopy() : new CompoundTag();
-        java.util.ArrayList<Tag> missed = new java.util.ArrayList<>();
-        for (Map.Entry<Tag, Tag> e : values.entrySet()) {
-            Tag key = e.getKey();
-            if (key instanceof StringTag) out.put(key.getAsString(), e.getValue());
-            else missed.add(key);
-        }
-        if (!missed.isEmpty()) return DataResult.error(() -> "some keys are not strings: " + missed, out);
-        return DataResult.success(out);
-    }
-
-    @Override
     public DataResult<Stream<Pair<Tag, Tag>>> getMapValues(Tag tag) {
         if (tag instanceof CompoundTag c) return DataResult.success(c.entrySet().stream().map(e -> Pair.of(createString(e.getKey()), e.getValue())));
         return DataResult.error(() -> "Not a map: " + tag);

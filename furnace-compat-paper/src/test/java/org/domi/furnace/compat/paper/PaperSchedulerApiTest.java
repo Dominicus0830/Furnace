@@ -33,7 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
 class PaperSchedulerApiTest {
 
     private static String yml(String name) {
-        return "name: " + name + "\nversion: '1'\nmain: sched.SchedPlugin\napi-version: '1.21'\nauthors: [Ann]\n";
+        return "name: " + name + "\nversion: '1'\nmain: sched.SchedPlugin\napi-version: '1.20'\nauthors: [Ann]\n";
     }
 
     private static final String SRC = """

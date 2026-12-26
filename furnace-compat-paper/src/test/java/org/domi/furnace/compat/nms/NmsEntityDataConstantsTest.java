@@ -34,7 +34,7 @@ class NmsEntityDataConstantsTest {
             String[] p = l.split("\t");
             if (p.length >= 4 && p[0].equals("F") && p[3].equals("Lnet/minecraft/network/syncher/EntityDataAccessor;")) fields.add(p);
         }
-        assertEquals(49, fields.size(), "Paper 1.21.1 의 public/protected 칸 상수 수");
+        assertEquals(44, fields.size(), "Paper 1.20.1 의 public/protected 칸 상수 수");
         Map<String, Class<?>> kinds = kinds();
         List<String> bad = new ArrayList<>();
         int checked = 0;

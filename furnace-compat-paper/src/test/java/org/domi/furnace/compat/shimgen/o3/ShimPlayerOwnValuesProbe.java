@@ -70,8 +70,8 @@ public final class ShimPlayerOwnValuesProbe {
                 part(out, "breaking", () -> breaking(out));
                 part(out, "experience", () -> experience(out));
                 part(out, "positions", () -> positions(out));
-                part(out, "impulse", () -> impulse(out));
                 part(out, "warden", () -> warden(out));
+                part(out, "flying fall damage", () -> flyingFallDamage(out));
                 part(out, "scores", () -> scores(out));
                 part(out, "bed", () -> bed(out));
                 return null;
@@ -156,13 +156,7 @@ public final class ShimPlayerOwnValuesProbe {
         check(out, "eyes in water", false, call(player, "updateIsUnderwater"));
     }
 
-    private static void impulse(List<String> out) {
-        call(player, "onExplosionHit", new Object[] {null});
-        check(out, "impulse position", player.position(), get(player, "Player$currentImpulseImpactPos"));
-        check(out, "impulse cause", null, get(player, "Player$currentExplosionCause"));
-        check(out, "server impulse", true, server.vitals().currentImpulsePos() != null);
-        call(player, "resetCurrentImpulseContext");
-        check(out, "impulse cleared", null, server.vitals().currentImpulsePos());
+    private static void flyingFallDamage(List<String> out) {
         check(out, "flying fall damage", net.kyori.adventure.util.TriState.NOT_SET, get(player, "Player$flyingFallDamage"));
         set(player, "Player$flyingFallDamage", net.kyori.adventure.util.TriState.TRUE);
         check(out, "server flying fall damage", Boolean.TRUE, server.vitals().flyingFallDamage());

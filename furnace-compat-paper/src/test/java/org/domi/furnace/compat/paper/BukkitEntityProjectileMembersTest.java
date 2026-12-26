@@ -241,15 +241,12 @@ class BukkitEntityProjectileMembersTest {
             owner(() -> {
                 Player p = Bukkit.getPlayer("ProjA");
                 assertNull(arrow.getShooter());
-                arrow.setShooter(p, true);
+                arrow.setShooter(p);
                 assertEquals(p.getUniqueId(), arrow.getOwnerUniqueId());
                 assertEquals(p.getUniqueId(), ((Entity) arrow.getShooter()).getUniqueId());
                 assertEquals(AbstractArrow.PickupStatus.ALLOWED, arrow.getPickupStatus());
                 arrow.setPickupStatus(AbstractArrow.PickupStatus.CREATIVE_ONLY);
-                arrow.setShooter(p, true);
-                assertEquals(AbstractArrow.PickupStatus.CREATIVE_ONLY, arrow.getPickupStatus());   // Paper: DISALLOWED 일 때만 ALLOWED
                 arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
-                arrow.setShooter(p, false);
                 assertEquals(AbstractArrow.PickupStatus.DISALLOWED, arrow.getPickupStatus());
 
                 assertFalse(fireball.hasLeftShooter());

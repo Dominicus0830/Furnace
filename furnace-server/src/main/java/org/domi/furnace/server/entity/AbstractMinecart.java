@@ -64,7 +64,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         entityData.define(DATA_ID_CUSTOM_DISPLAY, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
-    /** createMinecart(level, x, y, z, type, stack, player): 종류별 수레를 그 자리에(xo 까지) 만든다. TODO(아이템 컴포넌트): 이름·엔티티 데이터. */
+    /** createMinecart(level, x, y, z, type): 종류별 수레를 그 자리에(xo 까지) 만든다. */
     public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type) {
         AbstractMinecart m = switch (type) {
             case CHEST -> new MinecartChest(level, level.nextEntityId());
@@ -82,11 +82,10 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         return m;
     }
 
-    /** AbstractMinecart.createMinecart(…, stack, player): 만들고 위치를 둔 뒤 아이템의 이름·entity_data 를 입힌다. player 가 null 이면 발사기. */
-    public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type, ItemStack stack,
-            org.domi.furnace.server.block.BlockActor player) {
+    /** MinecartItem: 만들고 위치를 둔 뒤 아이템의 이름만 입힌다(EntityTag 는 옮기지 않는다). */
+    public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type, ItemStack stack) {
         AbstractMinecart m = create(level, x, y, z, type);
-        EntityStackConfig.apply(level, stack, player, m);
+        EntityStackConfig.applyName(stack, m);
         return m;
     }
 

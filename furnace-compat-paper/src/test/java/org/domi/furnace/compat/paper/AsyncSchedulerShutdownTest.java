@@ -23,7 +23,7 @@ class AsyncSchedulerShutdownTest {
             name: Slow
             version: '1'
             main: slow.SlowPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             authors: [Ann]
             """;
 

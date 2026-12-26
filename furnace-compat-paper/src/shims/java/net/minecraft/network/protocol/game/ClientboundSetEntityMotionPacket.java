@@ -37,11 +37,11 @@ class ClientboundSetEntityMotionPacket implements NmsPacket {
 
     public int getId() { return id; }
 
-    public double getXa() { return xa / 8000.0; }
+    public int getXa() { return xa; }
 
-    public double getYa() { return ya / 8000.0; }
+    public int getYa() { return ya; }
 
-    public double getZa() { return za / 8000.0; }
+    public int getZa() { return za; }
 
     @Override
     public ClientboundPacket toFurnace() {

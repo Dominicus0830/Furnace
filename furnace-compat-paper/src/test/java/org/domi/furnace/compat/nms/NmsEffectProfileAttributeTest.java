@@ -96,8 +96,8 @@ class NmsEffectProfileAttributeTest {
         var hidden = new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 2, false, false);
         assertFalse(hidden.isVisible());
         assertFalse(hidden.showIcon(), "5인자 생성자는 아이콘을 입자 표시와 같게");
-        assertEquals(255, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, 9999).getAmplifier());
-        assertEquals(0, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, -5).getAmplifier());
+        assertEquals(9999, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, 9999).getAmplifier(), "1.20.1 은 자르지 않는다");
+        assertEquals(-5, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, -5).getAmplifier());
         assertTrue(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION).isInfiniteDuration());
         assertSame(MobEffects.MOVEMENT_SPEED, e.getEffect());
     }
@@ -398,7 +398,7 @@ class NmsEffectProfileAttributeTest {
     void scratchLevelDataKeepsWhatWasWritten() {
         var settings = ((PrimaryLevelData) MinecraftServer.getServer().getWorldData()).getLevelSettings();
         var mine = new PrimaryLevelData(new net.minecraft.world.level.LevelSettings("mine", net.minecraft.world.level.GameType.CREATIVE, false,
-                net.minecraft.world.Difficulty.HARD, true, settings.gameRules(), settings.getDataConfiguration()),
+                net.minecraft.world.Difficulty.HARD, true, settings.gameRules(), null),
                 new net.minecraft.world.level.levelgen.WorldOptions(42L, true, false), PrimaryLevelData.SpecialWorldProperty.NONE, com.mojang.serialization.Lifecycle.stable());
         assertEquals("mine", mine.getLevelName());
         assertEquals(net.minecraft.world.level.GameType.CREATIVE, mine.getGameType());

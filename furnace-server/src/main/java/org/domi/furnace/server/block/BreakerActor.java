@@ -57,7 +57,6 @@ public class BreakerActor extends PlayerActor {
         return (inventory == null || inventory.mayInteract(pos.x(), pos.z())) && level.withinBorder(pos);
     }
 
-
     /** Inventory.add: 다 넣었으면 true(일부만 들어가도 그만큼은 들어간다 — 남은 것은 부르는 쪽이 떨군다). */
     @Override
     public boolean addToInventory(ItemStack stack) {

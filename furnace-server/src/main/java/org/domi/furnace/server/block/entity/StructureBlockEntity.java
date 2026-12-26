@@ -136,7 +136,7 @@ public class StructureBlockEntity extends BlockEntity {
         // updateBlockState 는 레벨이 있을 때만 — afterLoad
     }
 
-    /** 레벨에 놓인 뒤 읽었으면(아이템의 block_entity_data 등) 블록 상태의 mode 를 맞춘다. */
+    /** 레벨에 놓인 뒤 읽었으면(아이템의 BlockEntityTag 등) 블록 상태의 mode 를 맞춘다. */
     @Override
     public void afterLoad(BlockLevel level) { updateBlockState(level); }
 

@@ -36,9 +36,7 @@ class RegistryOracleTest {
         EntityOracleTest.compileVanillaProbe(tmp, vanPaths, "VanillaRegistryProbe");
         vanUrls.add(0, tmp.toUri().toURL());
         int complete = 0, partial = 0, entries = 0, holes = 0, emptyFields = 0;
-        int compSame = 0, compNotBuilt = 0, compVanillaError = 0, compShimError = 0;
         List<String> failures = new ArrayList<>();
-        List<String> compFailures = new ArrayList<>();
         StringBuilder table = new StringBuilder("# registry oracle (names - build output only)\n\n| registry | result |\n|---|---|\n");
         ClassLoader old = Thread.currentThread().getContextClassLoader();
         try (URLClassLoader van = new URLClassLoader("vanilla", vanUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader());
@@ -95,33 +93,11 @@ class RegistryOracleTest {
                         table.append("| ").append(reg).append(" | same where present, missing ").append(missing).append(" |\n");
                     }
                 }
-                // 아이템 기본 컴포넌트: Paper 몸통이 만든 데이터 컴포넌트 종류의 코덱으로 서버 값을 읽고 다시 쓴 저장 꼴이 바닐라가 쓴 것과 같은가
-                String vc = (String) vp.getMethod("components").invoke(null);
-                java.lang.reflect.Method comp = sp.getMethod("component", String.class, String.class);
-                table.append("\n## item default components through Paper-built component codecs\n\n");
-                for (String line : vc.split("\n")) {
-                    if (line.isBlank()) continue;
-                    String[] p = line.split(" ", 3);
-                    String sv = (String) comp.invoke(null, p[0], p[1]);
-                    if (sv.equals("-")) {
-                        compNotBuilt++;
-                    } else if (p[2].equals("!error")) {
-                        compVanillaError++;   // 바닐라도 데이터 팩 레지스트리 없이는 못 쓰는 값(노래 등)
-                    } else if (sv.equals(p[2])) {
-                        compSame++;
-                    } else if (sv.startsWith("!")) {
-                        compShimError++;   // 아직 shim 이 못 하는 값(던지는 껍데기 등) — 다른 답이 아니라 실패로 센다
-                        table.append("- ").append(p[0]).append(' ').append(p[1]).append(": shim cannot encode yet: ").append(sv).append('\n');
-                    } else {
-                        compFailures.add(p[0] + " " + p[1]);
-                        table.append("- ").append(p[0]).append(' ').append(p[1]).append(": vanilla=").append(p[2]).append(" shim=").append(sv).append('\n');
-                    }
-                }
-                // 아이템 스택 저장·읽기: Paper 몸통 CODEC(components 는 필드 사슬로 손 스택의 패치) — 바닐라가 쓴 SNBT 와 같고, 바닐라 SNBT 를 읽어 다시 써도 같다
+                // 아이템 스택 저장·읽기: ItemStack.save·of — 바닐라가 쓴 SNBT 와 같고, 바닐라 SNBT 를 읽어 다시 써도 같다
                 String vs = (String) vp.getMethod("stacks").invoke(null);
                 String ss = (String) sp.getMethod("stacks").invoke(null);
-                assertEquals(vs, ss, "ItemStack.saveOptional differs");
-                assertEquals(vs, sp.getMethod("reparse", String.class).invoke(null, vs), "ItemStack.parseOptional of vanilla SNBT differs");
+                assertEquals(vs, ss, "ItemStack.save differs");
+                assertEquals(vs, sp.getMethod("reparse", String.class).invoke(null, vs), "ItemStack.of of vanilla SNBT differs");
                 assertEquals(vs, vp.getMethod("reparse", String.class).invoke(null, vs));
                 System.out.printf("[registry oracle] item stack save/parse same=%d%n", vs.split("\n").length);
             } finally {
@@ -134,11 +110,7 @@ class RegistryOracleTest {
         Files.createDirectories(report.getParent());
         Files.writeString(report, table);
         System.out.printf("[registry oracle] complete=%d partial=%d emptyFields=%d entries=%d holes=%d differ=%d%n", complete, partial, emptyFields, entries, holes, failures.size());
-        System.out.printf("[registry oracle] components same=%d differ=%d shimCannotEncode=%d notPaperBuilt=%d vanillaCannotEncode=%d%n", compSame, compFailures.size(),
-                compShimError, compNotBuilt, compVanillaError);
         assertEquals(List.of(), failures);
         assertTrue(complete > 0, "no registry was complete");
-        assertEquals(List.of(), compFailures, "item default components differ (see build/reports/registry-oracle.md)");
-        assertTrue(compSame > 0, "no item component went through a Paper-built codec");
     }
 }

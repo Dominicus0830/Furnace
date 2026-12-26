@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
  */
 class NmsMissingClassLogPluginTest {
 
-    private static final String YML = "name: MissLogUser\nversion: '1'\nmain: misslog.P\napi-version: '1.21'\n";
+    private static final String YML = "name: MissLogUser\nversion: '1'\nmain: misslog.P\napi-version: '1.20'\n";
 
     private static final String PLUGIN = """
             package misslog;

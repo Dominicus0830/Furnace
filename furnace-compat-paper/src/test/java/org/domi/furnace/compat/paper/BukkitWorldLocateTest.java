@@ -46,7 +46,7 @@ class BukkitWorldLocateTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar).start();
     }
@@ -78,10 +78,10 @@ class BukkitWorldLocateTest {
             assertNull(w.locateNearestStructure(origin, org.bukkit.StructureType.END_CITY, 100, false));
 
             // 바이옴
-            assertEquals(w.locateNearestBiome(origin, 3000, 8, 8, Biome.DESERT).getLocation(), w.locateNearestBiome(origin, Biome.DESERT, 3000), "옛 3인자는 간격 8");
-            assertEquals(w.locateNearestBiome(origin, 3000, 16, 16, Biome.DESERT).getLocation(), w.locateNearestBiome(origin, Biome.DESERT, 3000, 16));
-            assertNull(w.locateNearestBiome(origin, 100, Biome.MUSHROOM_FIELDS));
-            assertThrows(IllegalArgumentException.class, () -> w.locateNearestBiome(origin, 100, Biome.CUSTOM));
+            assertEquals(w.locateNearestBiome(origin, Biome.DESERT, 3000, 8), w.locateNearestBiome(origin, Biome.DESERT, 3000), "간격을 안 주면 8");
+            assertNotNull(w.locateNearestBiome(origin, Biome.DESERT, 3000, 16));
+            assertNull(w.locateNearestBiome(origin, Biome.MUSHROOM_FIELDS, 100));
+            assertThrows(IllegalArgumentException.class, () -> w.locateNearestBiome(origin, Biome.CUSTOM, 100));
         }
     }
 }

@@ -23,7 +23,7 @@ public final class HelperUsageProbe {
             name: HelperUser
             version: '1'
             main: hu.HelperUser
-            api-version: '1.21'
+            api-version: '1.20'
             depend: [helper]
             """;
 

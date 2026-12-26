@@ -61,9 +61,9 @@ class PacketValueShimsTest {
 
     @Test
     void chatMessageJsonRoundTripsAndFallsBackToLegacy() {
-        Component c = CraftChatMessage.fromJSON("{\"text\":\"a\",\"color\":\"red\"}");
+        Component c = CraftChatMessage.fromJSON("{\"color\":\"red\",\"text\":\"a\"}");
         assertEquals("a", c.getString());
-        assertEquals("{\"text\":\"a\",\"color\":\"red\"}", CraftChatMessage.toJSON(c));
+        assertEquals("{\"color\":\"red\",\"text\":\"a\"}", CraftChatMessage.toJSON(c));
         assertNull(CraftChatMessage.fromJSONOrNull("{not json"));
         assertEquals("plain", CraftChatMessage.fromJSONOrString("plain").getString());
         assertEquals("b", CraftChatMessage.fromJSONOrString("{\"text\":\"b\"}").getString());

@@ -1,5 +1,5 @@
 // 무작위 지형(울타리·물·용암·문·레일·꿀·선인장·가루눈·반 블록 섞음)에서 여러 몹이 찾은 길의 노드·비용·종류가 노드 표를 바꾸기 전과 같은지
-// (해시는 바꾸기 전 코드로 잰 값), 잇달아 찾기(batch)와 후보 뽑기(JumpCandidates)가 따로 하는 것과 같은지 본다.
+// (해시는 1.20.1 길찾기 규칙으로 잰 값), 잇달아 찾기(batch)와 후보 뽑기(JumpCandidates)가 따로 하는 것과 같은지 본다.
 package org.domi.furnace.server.entity.ai;
 
 import static org.junit.jupiter.api.Assertions.*;

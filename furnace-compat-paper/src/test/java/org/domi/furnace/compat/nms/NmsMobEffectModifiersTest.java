@@ -72,7 +72,7 @@ class NmsMobEffectModifiersTest {
                 Attribute a = BuiltInRegistries.ATTRIBUTE.get(new ResourceLocation("minecraft:" + m.attribute()));
                 var t = e.getAttributeModifiers().get(a);
                 assertEquals(m.id(), t.getId(), id);
-                assertEquals(m.amount(), t.getAmount(), id);
+                assertEquals(m.amount(), e.getAttributeModifierValue(0, t), id);
                 assertEquals(m.operation(), t.getOperation().toValue(), id);
             }
         }

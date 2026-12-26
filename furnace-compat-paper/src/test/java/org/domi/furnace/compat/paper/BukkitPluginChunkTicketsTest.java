@@ -26,7 +26,7 @@ class BukkitPluginChunkTicketsTest {
             name: TicketUser
             version: '1'
             main: bpct.P
-            api-version: '1.21'
+            api-version: '1.20'
             """;
     private static final String PLUGIN = """
             package bpct;

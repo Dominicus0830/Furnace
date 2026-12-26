@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * 단계별 청크 목록·가까운 플레이어 표·자연 스폰 셈(2026-12-23, 설계 docs/compat/spawning-and-chunk-lists-2026-12-23.md) — 전체 껍데기 jar 로더에서({@link ShimSpawningProbe}).
+ * 단계별 청크 목록·스폰 거리·자연 스폰 셈(2026-12-23, 설계 docs/compat/spawning-and-chunk-lists-2026-12-23.md) — 전체 껍데기 jar 로더에서({@link ShimSpawningProbe}).
  */
 @Tag("full-shells")
 class SpawningShellTest {

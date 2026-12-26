@@ -123,8 +123,8 @@ public final class ShimControlProbe {
                 Class<?> sNav = org.domi.furnace.server.entity.ai.navigation.PathNavigation.class;
 
                 // 길 종류별 비용(Mob.getPathfindingMalus·setPathfindingMalus): 서버 몹의 표, 표에 없으면 종류 기본값
-                var water = net.minecraft.world.level.pathfinder.PathType.valueOf("WATER");
-                var lava = net.minecraft.world.level.pathfinder.PathType.valueOf("LAVA");
+                var water = net.minecraft.world.level.pathfinder.BlockPathTypes.valueOf("WATER");
+                var lava = net.minecraft.world.level.pathfinder.BlockPathTypes.valueOf("LAVA");
                 check(out, "malus default water", 8.0F, chicken.getPathfindingMalus(water));
                 check(out, "malus default lava", -1.0F, chicken.getPathfindingMalus(lava));
                 chicken.setPathfindingMalus(water, 3.5F);
@@ -332,14 +332,12 @@ public final class ShimControlProbe {
                 // Entity.valid·inWorld: 월드에 넣은 엔티티는 참, 만들기만 한 것은 거짓
                 var fresh = EntityType.CHICKEN.create(level);
                 check(out, "valid in world", true, FieldRedirects.get$Entity$valid(chicken));
-                check(out, "inWorld in world", true, FieldRedirects.get$Entity$inWorld(chicken));
                 check(out, "valid not added", false, FieldRedirects.get$Entity$valid(fresh));
 
                 // Entity.dimensions: 종류 기본 크기는 같은 객체, 아기(월드 밖 load)는 줄어든 크기, 같은 크기만 쓴다
                 var dimTypeDims = FieldRedirects.get$Entity$dimensions(chicken);
-                check(out, "dimensions width", chicken.getBbWidth(), dimTypeDims.width());
-                check(out, "dimensions height", chicken.getBbHeight(), dimTypeDims.height());
-                check(out, "dimensions eye", chicken.getEyeHeight(), dimTypeDims.eyeHeight());
+                check(out, "dimensions width", chicken.getBbWidth(), dimTypeDims.width);
+                check(out, "dimensions height", chicken.getBbHeight(), dimTypeDims.height);
                 FieldRedirects.set$Entity$dimensions(chicken, dimTypeDims);
                 try {
                     FieldRedirects.set$Entity$dimensions(chicken, net.minecraft.world.entity.EntityDimensions.fixed(9.0F, 9.0F));
@@ -352,10 +350,9 @@ public final class ShimControlProbe {
                 var babyChicken = EntityType.CHICKEN.create(level);
                 babyChicken.load(babyTag);
                 var babyDims = FieldRedirects.get$Entity$dimensions(babyChicken);
-                check(out, "baby dimensions width", babyChicken.getBbWidth(), babyDims.width());
-                check(out, "baby dimensions height", babyChicken.getBbHeight(), babyDims.height());
-                check(out, "baby dimensions eye", babyChicken.getEyeHeight(), babyDims.eyeHeight());
-                check(out, "baby is smaller", true, babyDims.height() < dimTypeDims.height());
+                check(out, "baby dimensions width", babyChicken.getBbWidth(), babyDims.width);
+                check(out, "baby dimensions height", babyChicken.getBbHeight(), babyDims.height);
+                check(out, "baby is smaller", true, babyDims.height < dimTypeDims.height);
 
                 // Entity.mainSupportingBlockPos: 서버 지지 블록(없으면 비어 있고, 다른 값 쓰기는 거절)
                 var supOpt = FieldRedirects.get$Entity$mainSupportingBlockPos(chicken);
@@ -441,7 +438,7 @@ public final class ShimControlProbe {
                 FieldRedirects.set$LivingEntity$useItemRemaining(chicken, 9);
                 check(out, "useItemRemaining written", 9, FieldRedirects.get$LivingEntity$useItemRemaining(chicken));
                 FieldRedirects.set$LivingEntity$useItemRemaining(chicken, 0);
-                FieldRedirects.set$LivingEntity$useItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 2, java.util.Map.of(), java.util.Set.of()), 2));
+                FieldRedirects.set$LivingEntity$useItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 2), 2));
                 check(out, "useItem written", 2, FieldRedirects.get$LivingEntity$useItem(chicken).getCount());
                 FieldRedirects.set$LivingEntity$useItem(chicken, net.minecraft.world.item.ItemStack.EMPTY);
                 check(out, "player useItem none", true, FieldRedirects.get$LivingEntity$useItem(shimPlayerUse).isEmpty());
@@ -456,30 +453,14 @@ public final class ShimControlProbe {
                 check(out, "savedFlowerPos written", new net.minecraft.core.BlockPos(5, 71, 6), FieldRedirects.get$Bee$savedFlowerPos(beeMob));
                 FieldRedirects.set$Bee$hivePos(beeMob, null);
                 check(out, "hivePos cleared", null, FieldRedirects.get$Bee$hivePos(beeMob));
-                // ItemEntity.thrower·cachedThrower: 던진 사람의 UUID 는 서버 값, 캐시는 그 UUID 로 찾은 엔티티(없으면 null)
+                // ItemEntity.thrower: 던진 사람의 UUID 는 서버 값
                 var itemEnt = (net.minecraft.world.entity.item.ItemEntity) EntityType.ITEM.create(level);
                 itemEnt.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(itemEnt, SpawnReason.CUSTOM);
                 check(out, "thrower none", null, FieldRedirects.get$ItemEntity$thrower(itemEnt));
-                check(out, "cachedThrower none", null, FieldRedirects.get$ItemEntity$cachedThrower(itemEnt));
                 FieldRedirects.set$ItemEntity$thrower(itemEnt, chicken.getUUID());
                 check(out, "thrower written", chicken.getUUID(), FieldRedirects.get$ItemEntity$thrower(itemEnt));
-                check(out, "cachedThrower follows the thrower", true, FieldRedirects.get$ItemEntity$cachedThrower(itemEnt) == chicken);
-                FieldRedirects.set$ItemEntity$cachedThrower(itemEnt, null);
-                try {
-                    FieldRedirects.set$ItemEntity$cachedThrower(itemEnt, parrot);
-                    out.add("cachedThrower write of another entity must be refused");
-                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
-                    // 던진 사람은 setThrower 로
-                }
                 FieldRedirects.set$ItemEntity$thrower(itemEnt, null);
-                check(out, "cachedThrower after the thrower is cleared", null, FieldRedirects.get$ItemEntity$cachedThrower(itemEnt));
-                // Entity.forceDrops: Paper 쪽 상태 — 엔티티마다 제 값(몸통이 읽는다)
-                check(out, "forceDrops default", false, FieldRedirects.get$Entity$forceDrops(chicken));
-                FieldRedirects.set$Entity$forceDrops(chicken, true);
-                check(out, "forceDrops set", true, FieldRedirects.get$Entity$forceDrops(chicken));
-                check(out, "forceDrops per entity", false, FieldRedirects.get$Entity$forceDrops(parrot));
-                FieldRedirects.set$Entity$forceDrops(chicken, false);
                 // Entity.projectileSource: 쓴 값(null 도)을 그대로 기억한다, 쓴 적 없으면 투사체의 서버 주인에서 얻는다(몹이라 null)
                 check(out, "projectileSource unset", null, FieldRedirects.get$Entity$projectileSource(chicken));
                 var fakeSource = (org.bukkit.projectiles.ProjectileSource) java.lang.reflect.Proxy.newProxyInstance(org.bukkit.projectiles.ProjectileSource.class.getClassLoader(), new Class<?>[] {org.bukkit.projectiles.ProjectileSource.class}, (pr, m, a) -> null);
@@ -522,17 +503,17 @@ public final class ShimControlProbe {
                 check(out, "player fluidOnEyes water", serverPlayer.motion().eyeInWater(), FieldRedirects.get$Entity$fluidOnEyes(shimPlayer).contains(net.minecraft.tags.FluidTags.WATER));
                 check(out, "player fluidHeight water", serverPlayer.motion().fluidHeight(true), FieldRedirects.get$Entity$fluidHeight(shimPlayer).getDouble(net.minecraft.tags.FluidTags.WATER));
 
-                // BlockAttachedEntity.pos: 걸이 엔티티가 걸린 칸(월드 밖에서 태그로 불러온 값), 다른 칸 쓰기는 거절
-                var frame = (net.minecraft.world.entity.decoration.BlockAttachedEntity) EntityType.ITEM_FRAME.create(level);
+                // HangingEntity.pos: 걸이 엔티티가 걸린 칸(월드 밖에서 태그로 불러온 값), 다른 칸 쓰기는 거절
+                var frame = (net.minecraft.world.entity.decoration.HangingEntity) EntityType.ITEM_FRAME.create(level);
                 var frameTag = new net.minecraft.nbt.CompoundTag();
                 frameTag.putInt("TileX", at.x() + 9);
                 frameTag.putInt("TileY", at.y() + 1);
                 frameTag.putInt("TileZ", at.z() + 9);
                 frameTag.putByte("Facing", (byte) 2);
                 frame.load(frameTag);
-                check(out, "attached pos", new net.minecraft.core.BlockPos(at.x() + 9, at.y() + 1, at.z() + 9), FieldRedirects.get$BlockAttachedEntity$pos(frame));
+                check(out, "attached pos", new net.minecraft.core.BlockPos(at.x() + 9, at.y() + 1, at.z() + 9), redirect("get$HangingEntity$pos", frame));
                 try {
-                    FieldRedirects.set$BlockAttachedEntity$pos(frame, new net.minecraft.core.BlockPos(1, 2, 3));
+                    redirect("set$HangingEntity$pos", frame, new net.minecraft.core.BlockPos(1, 2, 3));
                     out.add("attached pos write of another cell must be refused");
                 } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                     // 서버가 정한다
@@ -661,19 +642,18 @@ public final class ShimControlProbe {
                 check(out, "handItems size", 2, hands.size());
                 check(out, "armorItems size", 4, armor.size());
                 check(out, "handItems start empty", true, hands.get(0).isEmpty());
-                hands.set(0, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 3, java.util.Map.of(), java.util.Set.of()), 3));
+                hands.set(0, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 3), 3));
                 check(out, "handItems main hand written", 3, hands.get(0).getCount());
                 check(out, "handItems off hand untouched", true, hands.get(1).isEmpty());
                 check(out, "getItemBySlot MAINHAND sees the hand", 3, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).getCount());
                 check(out, "getItemInHand main sees the hand", 3, chicken.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getCount());
-                chicken.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 7, java.util.Map.of(), java.util.Set.of()), 7));
+                chicken.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 7), 7));
                 check(out, "setItemInHand off hand written", 7, hands.get(1).getCount());
                 check(out, "getOffhandItem sees it", 7, chicken.getOffhandItem().getCount());
                 hands.set(1, net.minecraft.world.item.ItemStack.EMPTY);
                 check(out, "CraftCreature#getHandle is the shim", true, ((org.bukkit.craftbukkit.entity.CraftCreature) chicken.getBukkitEntity()).getHandle() == chicken);
                 check(out, "getItemBySlot FEET empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).isEmpty());
-                check(out, "getItemBySlot BODY empty", true, chicken.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY).isEmpty());
-                armor.set(3, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:carved_pumpkin", 1, java.util.Map.of(), java.util.Set.of()), 1));
+                armor.set(3, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:carved_pumpkin", 1), 1));
                 check(out, "armorItems head written", false, armor.get(3).isEmpty());
                 check(out, "armorItems feet untouched", true, armor.get(0).isEmpty());
                 hands.get(0).shrink(1);   // 칸에 묶인 스택을 고치면 서버 칸이 바뀐다
@@ -739,18 +719,6 @@ public final class ShimControlProbe {
                 check(out, "charge setTarget reaches server", "1.0,2.0,3.0", sChargeTarget.x() + "," + sChargeTarget.y() + "," + sChargeTarget.z());
                 ((net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingFlamingPhase) pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING)).resetFlameCount();
                 check(out, "all eleven phases are distinct subclasses", 11L, java.util.stream.IntStream.range(0, 11).mapToObj(n -> pm.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.getById(n)).getClass()).distinct().count());
-                // Mob.bodyArmorItem: 서버 몹의 body 칸
-                check(out, "bodyArmorItem starts empty", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
-                FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:leather_horse_armor", 1, java.util.Map.of(), java.util.Set.of()), 1));
-                check(out, "bodyArmorItem written", false, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
-                FieldRedirects.set$Mob$bodyArmorItem(chicken, net.minecraft.world.item.ItemStack.EMPTY);
-                check(out, "bodyArmorItem cleared", true, FieldRedirects.get$Mob$bodyArmorItem(chicken).isEmpty());
-                // Mob.bodyArmorDropChance(protected float): 서버 몹의 동물 갑옷 드롭 확률(기본 0.085)
-                check(out, "bodyArmorDropChance default", 0.085F, FieldRedirects.get$Mob$bodyArmorDropChance(chicken));
-                FieldRedirects.set$Mob$bodyArmorDropChance(chicken, 0.25F);
-                check(out, "bodyArmorDropChance set", 0.25F, FieldRedirects.get$Mob$bodyArmorDropChance(chicken));
-                check(out, "bodyArmorDropChance reaches server", 0.25F, ((org.domi.furnace.server.entity.Mob) s).bodyArmorDropChance());
-                FieldRedirects.set$Mob$bodyArmorDropChance(chicken, 0.085F);
                 // Entity.removalReason·LivingEntity.lastClimbablePos·frictionState: 살아 있는 서버 몹의 값
                 check(out, "removalReason alive", null, FieldRedirects.get$Entity$removalReason(chicken));
                 check(out, "lastClimbablePos none", java.util.Optional.empty(), FieldRedirects.get$LivingEntity$lastClimbablePos(chicken));
@@ -790,7 +758,7 @@ public final class ShimControlProbe {
                 check(out, "barter empty again", true, FieldRedirects.get$Piglin$allowedBarterItems(piglin).isEmpty());
                 // AbstractVillager.offers: 서버 거래 목록에 묶인 같은 목록, 고치면 서버로 되쓰고 서버가 바꾸면 따라온다
                 // 직업 없는 주민은 목록이 비어 있다 — 서버에 거래 둘을 넣고(다른 거래 값 모양: 재료 하나·둘) 껍데기가 따라오는지 본다
-                java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n, java.util.Map.of(), java.util.Set.of());
+                java.util.function.BiFunction<String, Integer, org.domi.furnace.api.item.ItemStack> api = (id, n) -> new org.domi.furnace.api.item.ItemStack(id, n);
                 villager.furnaceOffersEdit("probe offers", "write", java.util.List.of(
                         new org.domi.furnace.api.entity.MerchantRecipe(api.apply("minecraft:emerald", 3), api.apply("minecraft:paper", 1), api.apply("minecraft:bread", 2), 1, 8, 5, 0.25f, false, 4, 2, true),
                         org.domi.furnace.api.entity.MerchantRecipe.of(api.apply("minecraft:wheat", 20), org.domi.furnace.api.item.ItemStack.EMPTY, api.apply("minecraft:emerald", 1), 16)), null);
@@ -798,8 +766,8 @@ public final class ShimControlProbe {
                 check(out, "offers two from server", 2, offers.size());
                 var o0 = offers.get(0);
                 check(out, "offers[0] fields", "1/8/5/0.25/false/4/2/true", o0.getUses() + "/" + o0.getMaxUses() + "/" + o0.getXp() + "/" + o0.getPriceMultiplier() + "/" + o0.shouldRewardExp() + "/" + o0.getDemand() + "/" + o0.getSpecialPriceDiff() + "/" + o0.ignoreDiscounts);
-                check(out, "offers[0] costB present", true, o0.getItemCostB().isPresent());
-                check(out, "offers[1] costB empty", false, offers.get(1).getItemCostB().isPresent());
+                check(out, "offers[0] costB present", true, !o0.getCostB().isEmpty());
+                check(out, "offers[1] costB empty", false, !offers.get(1).getCostB().isEmpty());
                 check(out, "offers same list", true, offers == FieldRedirects.get$AbstractVillager$offers(villager));
                 var sOffers = sVillager.offers();
                 check(out, "offers size follows server", sOffers.size(), offers.size());
@@ -825,12 +793,6 @@ public final class ShimControlProbe {
                 hInv.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE, 1));
                 check(out, "horse saddle read back", net.minecraft.world.item.Items.SADDLE, hInv.getItem(0).getItem());
 
-                // AbstractArrow.pickupItemStack: 서버 화살의 줍는 아이템 그대로, 쓰면 서버 값이 바뀐다
-                var abArrow = (net.minecraft.world.entity.projectile.AbstractArrow) arrow;
-                var sArrow = (org.domi.furnace.server.entity.AbstractArrow) Internals.get().entityNow(((CraftEntity) arrow.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Entity.class);
-                FieldRedirects.set$AbstractArrow$pickupItemStack(abArrow, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW, 1));
-                check(out, "server pickup after plugin set", "minecraft:arrow", org.domi.furnace.server.item.ItemTools.itemName(sArrow.pickupItemRaw()));
-                check(out, "plugin pickup read back", net.minecraft.world.item.Items.ARROW, FieldRedirects.get$AbstractArrow$pickupItemStack(abArrow).getItem());
 
                 // Player.containerMenu·inventoryMenu: 열린 창이 없으면 같은 인벤토리 창, 닫기를 불러도 같다
                 var sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
@@ -915,8 +877,8 @@ public final class ShimControlProbe {
                 check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
                 // 눈높이·발 칸 블록 상태·방패 지연(필드 리다이렉트): 서버 값을 읽고, 지연은 쓰면 서버가 바뀐다
                 check(out, "eyeHeight", ((org.domi.furnace.server.entity.Entity) serverMob(catMob)).eyeHeight(), FieldRedirects.get$Entity$eyeHeight(catMob));
-                check(out, "inBlockState", net.minecraft.world.level.block.Block.stateById(((org.domi.furnace.server.entity.Entity) serverMob(catMob)).inBlockState()),
-                        FieldRedirects.get$Entity$inBlockState(catMob));
+                check(out, "feetBlockState", net.minecraft.world.level.block.Block.stateById(((org.domi.furnace.server.entity.Entity) serverMob(catMob)).inBlockState()),
+                        FieldRedirects.get$Entity$feetBlockState(catMob));
                 check(out, "shieldBlockingDelay default", 5, FieldRedirects.get$LivingEntity$shieldBlockingDelay(catMob));
                 FieldRedirects.set$LivingEntity$shieldBlockingDelay(catMob, 9);
                 check(out, "server shieldBlockingDelay", 9, ((org.domi.furnace.server.entity.LivingEntity) serverMob(catMob)).shieldBlockingDelay);
@@ -957,7 +919,7 @@ public final class ShimControlProbe {
                     FieldRedirects.set$BaseSpawner$requiredPlayerRange(dsp, 9);
                     FieldRedirects.set$BaseSpawner$spawnCount(dsp, 6);
                     check(out, "spawner be detached read back", 9, FieldRedirects.get$BaseSpawner$requiredPlayerRange(dsp));
-                    check(out, "spawner be detached saved", 6, (int) det.saveWithoutMetadata(null).getShort("SpawnCount"));
+                    check(out, "spawner be detached saved", 6, (int) det.saveWithoutMetadata().getShort("SpawnCount"));
                     level.setBlock(bpos, bstate, 3);
                     var live = (net.minecraft.world.level.block.entity.SpawnerBlockEntity) level.getBlockEntity(bpos);
                     var lsp = live.getSpawner();
@@ -1016,18 +978,18 @@ public final class ShimControlProbe {
                     check(out, "spawner nextSpawnData id", "minecraft:zombie", nextData.entityToSpawn().getString("id"));
                     var skeleton = new net.minecraft.nbt.CompoundTag();
                     skeleton.putString("id", "minecraft:skeleton");
-                    FieldRedirects.set$BaseSpawner$nextSpawnData(spwn, new net.minecraft.world.level.SpawnData(skeleton, java.util.Optional.empty(), java.util.Optional.empty()));
+                    FieldRedirects.set$BaseSpawner$nextSpawnData(spwn, new net.minecraft.world.level.SpawnData(skeleton, java.util.Optional.empty()));
                     check(out, "spawner nextSpawnData write", "minecraft:skeleton", FieldRedirects.get$BaseSpawner$nextSpawnData(spwn).entityToSpawn().getString("id"));
                     check(out, "spawner nextSpawnData write reached server", "minecraft:skeleton",
                             spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").getString("id"));
                     var husk = new net.minecraft.nbt.CompoundTag();
                     husk.putString("id", "minecraft:husk");
                     FieldRedirects.set$BaseSpawner$spawnPotentials(spwn, net.minecraft.util.random.SimpleWeightedRandomList.single(
-                            new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty())));
+                            new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty())));
                     var pots = FieldRedirects.get$BaseSpawner$spawnPotentials(spwn).unwrap();
                     check(out, "spawner potentials size", 1, pots.size());
-                    check(out, "spawner potentials id", "minecraft:husk", ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) pots.get(0)).data()).entityToSpawn().getString("id"));
-                    spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty()));
+                    check(out, "spawner potentials id", "minecraft:husk", ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) pots.get(0)).getData()).entityToSpawn().getString("id"));
+                    spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty()));
                     check(out, "spawner setNextSpawnData", "minecraft:husk", FieldRedirects.get$BaseSpawner$nextSpawnData(spwn).entityToSpawn().getString("id"));
                     // 3단계: 받은 태그를 고치면 서버 스포너에 되쓴다(쓰기 통과 태그)
                     var live = FieldRedirects.get$BaseSpawner$nextSpawnData(spwn);
@@ -1046,14 +1008,14 @@ public final class ShimControlProbe {
                     check(out, "spawner remove reached server", false,
                             spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").contains("Inner"));
                     // 서버가 값을 바꾸면(setNextSpawnData) 옛 객체는 끊어진다
-                    spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty()));
+                    spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty()));
                     live.entityToSpawn().putString("id", "minecraft:ghast");
                     check(out, "spawner stale data not written", "minecraft:husk",
                             spwn.save(new net.minecraft.nbt.CompoundTag()).getCompound("SpawnData").getCompound("entity").getString("id"));
                     var entries = FieldRedirects.get$BaseSpawner$spawnPotentials(spwn);
-                    ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) entries.unwrap().get(0)).data()).entityToSpawn().putString("id", "minecraft:drowned");
+                    ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) entries.unwrap().get(0)).getData()).entityToSpawn().putString("id", "minecraft:drowned");
                     check(out, "spawner potentials edit reached server", "minecraft:drowned",
-                            ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) FieldRedirects.get$BaseSpawner$spawnPotentials(spwn).unwrap().get(0)).data()).entityToSpawn().getString("id"));
+                            ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.WeightedEntry.Wrapper<?>) FieldRedirects.get$BaseSpawner$spawnPotentials(spwn).unwrap().get(0)).getData()).entityToSpawn().getString("id"));
                     var load = new net.minecraft.nbt.CompoundTag();
                     load.putShort("Delay", (short) 77);
                     spwn.load(level, nmsAt, load);
@@ -1070,10 +1032,10 @@ public final class ShimControlProbe {
                     check(out, "command block be default track", true, dcb.isTrackOutput());
                     check(out, "command block be default count", 0, dcb.getSuccessCount());
                     dcb.setCommand("say detached");
-                    dcb.setCustomName(net.minecraft.network.chat.Component.literal("Det"));
+                    dcb.setName(net.minecraft.network.chat.Component.literal("Det"));
                     check(out, "command block be detached read back", "say detached", dcb.getCommand());
                     check(out, "command block be detached name", "Det", dcb.getName().getString());
-                    check(out, "command block be detached saved", "say detached", det.saveWithoutMetadata(null).getString("Command"));
+                    check(out, "command block be detached saved", "say detached", det.saveWithoutMetadata().getString("Command"));
                     level.setBlock(bpos, bstate, 3);
                     var live = (net.minecraft.world.level.block.entity.CommandBlockEntity) level.getBlockEntity(bpos);
                     var lcb = commandBlockOf(live);
@@ -1085,7 +1047,7 @@ public final class ShimControlProbe {
                     check(out, "command block be live read back", "say live", lcb.getCommand());
                     check(out, "command block be live count", 3, lcb.getSuccessCount());
                     check(out, "command block be live output", "hello", lcb.getLastOutput().getString());
-                    var savedBe = live.saveWithoutMetadata(null);
+                    var savedBe = live.saveWithoutMetadata();
                     check(out, "command block be server command", "say live", savedBe.getString("Command"));
                     check(out, "command block be server count", 3, savedBe.getInt("SuccessCount"));
                     var awardStats = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<net.minecraft.stats.Stat<?>>();
@@ -1104,14 +1066,14 @@ public final class ShimControlProbe {
                     check(out, "command block be live perform", true, lcb.performCommand(level));
                     lcb.setCommand("say live");
                     lcb.setTrackOutput(false);
-                    check(out, "command block be server track", false, live.saveWithoutMetadata(null).getBoolean("TrackOutput"));
-                    var viaSave = lcb.save(new net.minecraft.nbt.CompoundTag(), null);
+                    check(out, "command block be server track", false, live.saveWithoutMetadata().getBoolean("TrackOutput"));
+                    var viaSave = lcb.save(new net.minecraft.nbt.CompoundTag());
                     check(out, "command block be view save command", "say live", viaSave.getString("Command"));
                     var toLoad = new net.minecraft.nbt.CompoundTag();
                     toLoad.putString("Command", "say loaded");
                     toLoad.putInt("SuccessCount", 9);
-                    lcb.load(toLoad, null);
-                    check(out, "command block be load reached server", "say loaded", live.saveWithoutMetadata(null).getString("Command"));
+                    lcb.load(toLoad);
+                    check(out, "command block be load reached server", "say loaded", live.saveWithoutMetadata().getString("Command"));
                     check(out, "command block be load count", 9, lcb.getSuccessCount());
                 }
                 // 명령 블록 수레의 getCommandBlock: 수레마다 같은 보기, 월드 밖은 칸 값·기록, 월드 안은 서버 수레의 명령 블록
@@ -1122,7 +1084,7 @@ public final class ShimControlProbe {
                     check(out, "command cart default command", "", ccb.getCommand());
                     check(out, "command cart default track", true, ccb.isTrackOutput());
                     ccb.setCommand("say cart");
-                    ccb.setCustomName(net.minecraft.network.chat.Component.literal("Cart"));
+                    ccb.setName(net.minecraft.network.chat.Component.literal("Cart"));
                     ccb.setSuccessCount(2);
                     check(out, "command cart detached read back", "say cart", ccb.getCommand());
                     check(out, "command cart detached name", "Cart", ccb.getName().getString());
@@ -1141,7 +1103,7 @@ public final class ShimControlProbe {
                     check(out, "command cart output reached server", "out", sc.commandBlock().lastOutput().plainText());
                     ccb.setTrackOutput(false);
                     check(out, "command cart track reached server", false, sc.commandBlock().isTrackOutput());
-                    var cartSave = ccb.save(new net.minecraft.nbt.CompoundTag(), null);
+                    var cartSave = ccb.save(new net.minecraft.nbt.CompoundTag());
                     check(out, "command cart view save", "say two", cartSave.getString("Command"));
                 }
                 return null;
@@ -1154,5 +1116,15 @@ public final class ShimControlProbe {
             server.close();
         }
         return out;
+    }
+
+    /** 아직 없는 필드 리다이렉트를 이름으로 부른다(생기면 그대로 돈다, 없으면 그 검사만 던진다). */
+    private static Object redirect(String name, Object... args) {
+        try {
+            for (var m : FieldRedirects.class.getMethods()) if (m.getName().equals(name)) return m.invoke(null, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(name, e);
+        }
+        throw new IllegalStateException("no accessor " + name);
     }
 }

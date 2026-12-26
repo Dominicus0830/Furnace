@@ -25,7 +25,7 @@ class BukkitMenuPluginTest {
             name: MenuUser
             version: '1'
             main: mu.MenuUser
-            api-version: '1.21'
+            api-version: '1.20'
             commands:
               menu: {}
               bar: {}

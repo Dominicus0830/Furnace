@@ -9,26 +9,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import java.util.List;
+import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.EquipmentSlotGroup;
-import org.bukkit.inventory.ItemRarity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.domi.furnace.api.item.AttributeModifiers;
-import org.domi.furnace.api.item.ItemComponents;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** ItemMeta 속성 수정자·희귀도·최대 묶음 수 등 Paper 1.21.1 CraftMetaItem 멤버(패치 칸만 보는 규칙). */
+/** ItemMeta 속성 수정자와 마법 부여 도우미 — Paper 1.20.1 CraftMetaItem 기준. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ItemMetaAttributeModifiersTest {
 
@@ -43,8 +40,25 @@ class ItemMetaAttributeModifiersTest {
     @AfterAll
     void stop() { server.close(); }
 
-    static AttributeModifier mod(String key, double amount, EquipmentSlotGroup slot) {
-        return new AttributeModifier(NamespacedKey.fromString(key), amount, AttributeModifier.Operation.ADD_NUMBER, slot);
+    static AttributeModifier mod(int id, String name, double amount, EquipmentSlot slot) {
+        return new AttributeModifier(new UUID(0, id), name, amount, AttributeModifier.Operation.ADD_NUMBER, slot);
+    }
+
+    /** Paper: 마법 부여·속성 칸이 없으면 숨김 표시만으로 컴포넌트가 생기지 않는다. 빈 속성 목록을 넣었으면 숨긴 빈 속성이 붙는다. */
+    @Test
+    void hideFlagsAloneAddNoComponents() {
+        ItemStack star = new ItemStack(Material.NETHER_STAR);
+        star.editMeta(m -> m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS, org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
+        assertTrue(star.isSimilar(new ItemStack(Material.NETHER_STAR)), "안 건드린 아이템과 겹쳐야 한다");
+        assertFalse(star.hasItemFlag(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
+
+        ItemStack hidden = new ItemStack(Material.NETHER_STAR);
+        hidden.editMeta(m -> {
+            m.setAttributeModifiers(LinkedHashMultimap.create());
+            m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
+        });
+        assertTrue(hidden.hasItemFlag(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
+        assertFalse(hidden.isSimilar(star));
     }
 
     /** 종류 기본값(검의 공격력)은 메타 칸이 아니다: Paper 처럼 없음. */
@@ -62,82 +76,60 @@ class ItemMetaAttributeModifiersTest {
     void addReadRemoveRoundTripsThroughTheStack() {
         ItemStack s = new ItemStack(Material.STICK);
         ItemMeta m = s.getItemMeta();
-        AttributeModifier speed = mod("test:speed", 0.25, EquipmentSlotGroup.MAINHAND);
-        AttributeModifier armor = mod("test:armor", 3, EquipmentSlotGroup.ARMOR);
+        AttributeModifier speed = mod(1, "speed", 0.25, EquipmentSlot.HAND);
+        AttributeModifier armor = mod(2, "armor", 3, EquipmentSlot.CHEST);
+        AttributeModifier luck = mod(3, "luck", 1, null);
         assertTrue(m.addAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, speed));
         assertTrue(m.addAttributeModifier(Attribute.GENERIC_ARMOR, armor));
-        // 같은 속성에 같은 키는 거절, 다른 속성이면 괜찮다
-        IllegalArgumentException dup = assertThrows(IllegalArgumentException.class, () -> m.addAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, speed));
+        assertTrue(m.addAttributeModifier(Attribute.GENERIC_LUCK, luck));
+        // 같은 UUID 는 속성이 달라도 거절한다
+        IllegalArgumentException dup = assertThrows(IllegalArgumentException.class, () -> m.addAttributeModifier(Attribute.GENERIC_ARMOR, speed));
         assertEquals("Cannot register AttributeModifier. Modifier is already applied! " + speed, dup.getMessage());
         assertThrows(NullPointerException.class, () -> m.addAttributeModifier(null, speed));
 
         assertTrue(m.hasAttributeModifiers());
-        assertEquals(2, m.getAttributeModifiers().size());
+        assertEquals(3, m.getAttributeModifiers().size());
         assertEquals(List.of(speed), List.copyOf(m.getAttributeModifiers(Attribute.GENERIC_MOVEMENT_SPEED)));
-        assertEquals(1, m.getAttributeModifiers(EquipmentSlot.HAND).size());
-        assertEquals(1, m.getAttributeModifiers(EquipmentSlot.CHEST).size());
-        assertTrue(m.getAttributeModifiers(EquipmentSlot.OFF_HAND).isEmpty());
+        // 자리를 안 정한 수정자는 모든 자리에서 보인다
+        assertEquals(List.of(speed, luck), List.copyOf(m.getAttributeModifiers(EquipmentSlot.HAND).values()));
+        assertEquals(List.of(armor, luck), List.copyOf(m.getAttributeModifiers(EquipmentSlot.CHEST).values()));
+        assertEquals(List.of(luck), List.copyOf(m.getAttributeModifiers(EquipmentSlot.OFF_HAND).values()));
 
         s.setItemMeta(m);
-        AttributeModifiers c = CompatItems.toFurnace(s).get(ItemComponents.ATTRIBUTE_MODIFIERS);
-        assertEquals(2, c.modifiers().size());
-        assertEquals(new AttributeModifiers.Entry("minecraft:generic.movement_speed", "test:speed", 0.25, AttributeModifiers.Operation.ADD_VALUE, "mainhand"),
-                c.modifiers().get(0));
+        assertEquals(ItemTag.parse("{AttributeModifiers:["
+                + "{Amount:0.25d,AttributeName:\"minecraft:generic.movement_speed\",Name:\"speed\",Operation:0,Slot:\"mainhand\",UUID:[I;0,0,0,1]},"
+                + "{Amount:3.0d,AttributeName:\"minecraft:generic.armor\",Name:\"armor\",Operation:0,Slot:\"chest\",UUID:[I;0,0,0,2]},"
+                + "{Amount:1.0d,AttributeName:\"minecraft:generic.luck\",Name:\"luck\",Operation:0,UUID:[I;0,0,0,3]}]}"), s.asFurnace().tag());
 
         ItemMeta back = s.getItemMeta();
         assertEquals(m.getAttributeModifiers(), back.getAttributeModifiers());
-        assertTrue(back.removeAttributeModifier(EquipmentSlot.FEET));   // armor 묶음은 발에도 걸린다
-        assertFalse(back.removeAttributeModifier(Attribute.GENERIC_ARMOR));
-        assertTrue(back.removeAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, mod("test:speed", 9, EquipmentSlotGroup.ANY)));   // 키로 찾는다
+        assertTrue(back.removeAttributeModifier(EquipmentSlot.FEET));   // 자리를 안 정한 luck 이 지워진다
+        assertFalse(back.removeAttributeModifier(Attribute.GENERIC_LUCK));
+        assertTrue(back.removeAttributeModifier(Attribute.GENERIC_MOVEMENT_SPEED, mod(1, "other", 9, null)));   // UUID 로 찾는다
+        assertTrue(back.removeAttributeModifier(Attribute.GENERIC_ARMOR));
         assertFalse(back.hasAttributeModifiers());
     }
 
+    /** 1.20.1 에서는 빈 목록과 null 이 같다: 태그를 안 적으므로 종류 기본값이 살아 있다. */
     @Test
-    void setAttributeModifiersEmptyClearsDefaultsAndNullRestoresThem() {
+    void emptyAndNullModifiersLeaveNoTag() {
         ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
-        ItemMeta m = sword.getItemMeta();
-        m.setAttributeModifiers(LinkedHashMultimap.create());
-        sword.setItemMeta(m);
-        assertTrue(CompatItems.toFurnace(sword).get(ItemComponents.ATTRIBUTE_MODIFIERS).modifiers().isEmpty());
-
-        ItemMeta m2 = sword.getItemMeta();
-        m2.setAttributeModifiers(null);
-        sword.setItemMeta(m2);
-        assertEquals(new ItemStack(Material.DIAMOND_SWORD), sword);
+        for (Multimap<Attribute, AttributeModifier> none : java.util.Arrays.<Multimap<Attribute, AttributeModifier>>asList(LinkedHashMultimap.create(), null)) {
+            ItemMeta m = sword.getItemMeta();
+            m.addAttributeModifier(Attribute.GENERIC_ARMOR, mod(1, "a", 1, null));
+            m.setAttributeModifiers(none);
+            assertFalse(m.hasAttributeModifiers());
+            sword.setItemMeta(m);
+            assertEquals(ItemTag.NONE, sword.asFurnace().tag());
+            assertEquals(new ItemStack(Material.DIAMOND_SWORD), sword);
+        }
 
         Multimap<Attribute, AttributeModifier> withNulls = LinkedHashMultimap.create();
-        withNulls.put(Attribute.GENERIC_LUCK, mod("test:luck", 1, EquipmentSlotGroup.ANY));
+        withNulls.put(Attribute.GENERIC_LUCK, mod(1, "luck", 1, null));
+        withNulls.put(Attribute.GENERIC_ARMOR, null);
+        ItemMeta m2 = sword.getItemMeta();
         m2.setAttributeModifiers(withNulls);
         assertEquals(1, m2.getAttributeModifiers().size());
-    }
-
-    @Test
-    void rarityStackSizeGlintAndFireResistantReadOnlyThePatch() {
-        ItemMeta netherite = new ItemStack(Material.NETHERITE_SWORD).getItemMeta();
-        assertFalse(netherite.isFireResistant());   // 종류 기본값은 메타 칸이 아니다(Paper)
-        ItemMeta apple = new ItemStack(Material.ENCHANTED_GOLDEN_APPLE).getItemMeta();
-        assertFalse(apple.hasEnchantmentGlintOverride());
-        assertFalse(apple.hasRarity());
-        assertThrows(IllegalStateException.class, apple::getRarity);
-        assertFalse(apple.hasMaxStackSize());
-        assertThrows(IllegalStateException.class, apple::getMaxStackSize);
-
-        ItemStack s = new ItemStack(Material.STICK);
-        ItemMeta m = s.getItemMeta();
-        assertThrows(IllegalArgumentException.class, () -> m.setMaxStackSize(0));
-        assertThrows(IllegalArgumentException.class, () -> m.setMaxStackSize(100));
-        m.setMaxStackSize(16);
-        m.setRarity(ItemRarity.EPIC);
-        s.setItemMeta(m);
-        ItemMeta back = s.getItemMeta();
-        assertEquals(16, back.getMaxStackSize());
-        assertEquals(ItemRarity.EPIC, back.getRarity());
-        assertEquals(16, s.getMaxStackSize());
-        back.setMaxStackSize(null);
-        back.setRarity(null);
-        s.setItemMeta(back);
-        assertEquals(new ItemStack(Material.STICK), s);
-        assertEquals(net.kyori.adventure.text.format.NamedTextColor.LIGHT_PURPLE, ItemRarity.EPIC.color());
     }
 
     @Test
@@ -146,14 +138,20 @@ class ItemMetaAttributeModifiersTest {
         ItemMeta m = s.getItemMeta();
         assertFalse(m.hasConflictingEnchant(Enchantment.DAMAGE_ALL));   // 아무것도 없으면 거짓
         m.addEnchant(Enchantment.DAMAGE_ALL, 3, true);
-        assertTrue(m.hasConflictingEnchant(Enchantment.DAMAGE_ALL));   // 같은 것도 충돌(시험 서버엔 마법 부여 정의가 없어 다른 짝은 정답기 몫)
-        m.removeEnchantments();
+        assertTrue(m.hasConflictingEnchant(Enchantment.DAMAGE_ALL));   // 같은 것도 충돌
+        assertTrue(m.hasConflictingEnchant(Enchantment.DAMAGE_UNDEAD));
+        assertFalse(m.hasConflictingEnchant(Enchantment.DURABILITY));
+        assertTrue(m.removeEnchant(Enchantment.DAMAGE_ALL));
         assertFalse(m.hasEnchants());
         s.setItemMeta(m);
-        assertEquals(new ItemStack(Material.DIAMOND_SWORD), s);   // 지움 표시 없이 패치에서 빠진다
+        assertEquals(new ItemStack(Material.DIAMOND_SWORD), s);
 
         m.setDisplayName("x");
         assertFalse(m.hasLocalizedName());
-        assertEquals("x", m.getLocalizedName());
+        m.setLocalizedName("loc");
+        assertTrue(m.hasLocalizedName());
+        s.setItemMeta(m);
+        assertEquals("loc", s.getItemMeta().getLocalizedName());
+        assertEquals("x", s.getItemMeta().getDisplayName());
     }
 }
