@@ -147,7 +147,7 @@ public class CraftEntityEquipment implements EntityEquipment {
 
     @Override
     public void clear() {
-        for (String s : new String[] {"mainhand", "offhand", "feet", "legs", "chest", "head", "body"}) setEquipment(s, null, false);
+        for (String s : new String[] {"mainhand", "offhand", "feet", "legs", "chest", "head"}) setEquipment(s, null, false);
     }
 
     @Override public Entity getHolder() { return entity; }

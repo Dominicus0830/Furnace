@@ -57,6 +57,7 @@ class StateDefinitionOracleTest {
         ClassLoader old = Thread.currentThread().getContextClassLoader();
         try (URLClassLoader van = new URLClassLoader("vanilla", vanUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader());
              URLClassLoader shim = new URLClassLoader("shim", shimUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            Thread.currentThread().setContextClassLoader(van);   // 정적 초기화의 로거가 시험 JVM 의 logback 을 줍지 않게 먼저 바꾼다
             Class<?> vp = Class.forName("furnaceo3.VanillaBlockProbe", true, van);
             Class<?> sp = Class.forName(ShimBlockProbe.class.getName(), true, shim);
             assertTrue(sp.getClassLoader() == shim, "shim probe must come from the isolated loader");

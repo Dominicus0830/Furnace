@@ -94,7 +94,7 @@ class BukkitValueTypesTest {
         assertEquals(org.bukkit.block.data.BlockData.class, Particle.BLOCK_CRACK.getDataType());
         assertEquals(org.bukkit.block.data.BlockData.class, Particle.FALLING_DUST.getDataType());
         assertEquals(org.bukkit.inventory.ItemStack.class, Particle.ITEM_CRACK.getDataType());
-        assertEquals(Color.class, Particle.SPELL_MOB.getDataType());
+        assertEquals(Void.class, Particle.SPELL_MOB.getDataType(), "1.20.1 은 색을 offset 으로 준다");
         assertEquals(org.bukkit.Vibration.class, Particle.VIBRATION.getDataType());
         assertEquals(Float.class, Particle.SCULK_CHARGE.getDataType());
         assertEquals(Integer.class, Particle.SHRIEK.getDataType());

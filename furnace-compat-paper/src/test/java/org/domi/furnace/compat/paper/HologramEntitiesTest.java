@@ -242,12 +242,12 @@ class HologramEntitiesTest {
             assertTrue(pg.getBoolean("NoGravity"), pg::toString);
             assertTrue(pg.getBoolean("Invulnerable"), pg::toString);
             assertFalse(pg.getBoolean("CustomNameVisible"), pg::toString);
-            var effects = pg.getList("active_effects");
+            var effects = pg.getList("ActiveEffects");
             assertEquals(1, effects.size(), pg::toString);
             NbtCompound inv = effects.getCompound(0);
-            assertEquals("minecraft:invisibility", inv.getString("id"));
-            assertEquals(0, inv.getInt("amplifier"));
-            assertTrue(inv.getInt("duration") > 2_000_000_000, "Integer.MAX_VALUE 틱(무한 -1 이 아니다): " + inv);
+            assertEquals(14, inv.getInt("Id"), "1.20.1 NBT 는 효과 번호");
+            assertEquals(0, inv.getInt("Amplifier"));
+            assertTrue(inv.getInt("Duration") > 2_000_000_000, "Integer.MAX_VALUE 틱(무한 -1 이 아니다): " + inv);
             assertFalse(inv.getBoolean("ambient"));
             assertEquals(0, inv.getByte("show_particles"), "입자 숨김: " + inv);
 

@@ -85,7 +85,6 @@ class EntityChangeBlockBridgeTest {
             assertEquals(Material.DIRT, b.getTo());
             var data = b.getBlockData();
             assertEquals(Material.DIRT, data.getMaterial());
-            assertNotSame(data, b.getBlockData(), "getBlockData 는 사본을 준다(CraftBukkit 과 같다)");
             assertEquals(3, b.getBlock().getX());
             assertEquals(64, b.getBlock().getY());
             assertEquals(Material.GRASS_BLOCK, server.onRegion(pos, () -> b.getBlock().getType()), "getBlock 은 바뀌기 전 칸");

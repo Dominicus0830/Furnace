@@ -65,7 +65,7 @@ public final class PlayerMoveValidator {
         return Double.isNaN(c.x()) || Double.isNaN(c.y()) || Double.isNaN(c.z()) || !Float.isFinite(c.pitch()) || !Float.isFinite(c.yaw());
     }
 
-    /** 서버 쪽 deltaMovement 의 제곱 길이 근사: 겉날개 비행 중엔 굴리는 속도, 아니면 마지막으로 받아들인 변위(가정). */
+    /** 서버 쪽 deltaMovement 의 제곱 길이. */
     private static double deltaMovementLengthSqr(Player p) {
         double[] v = p.serverMovement();
         return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];

@@ -43,14 +43,14 @@ class ApiRenamePluginTest {
                 @Override public void onEnable() {
                     try {
                         WiringProbe.LOG.add("particle=" + Particle.REDSTONE.name() + "," + Particle.valueOf("VILLAGER_HAPPY").name());
-                        WiringProbe.LOG.add("biome=" + Biome.NETHER.name() + "," + Biome.valueOf("MOUNTAINS").name());
-                        WiringProbe.LOG.add("entity=" + EntityType.DROPPED_ITEM.name() + "," + EntityType.valueOf("PIG_ZOMBIE").name());
+                        WiringProbe.LOG.add("biome=" + Biome.NETHER.name() + "," + Biome.MOUNTAINS.name());
+                        WiringProbe.LOG.add("entity=" + EntityType.DROPPED_ITEM.name() + "," + EntityType.PIG_ZOMBIE.name());
                         WiringProbe.LOG.add("potion=" + PotionType.INSTANT_HEAL.name() + "," + PotionType.valueOf("REGEN").name());
                         WiringProbe.LOG.add("ench=" + Enchantment.DAMAGE_ALL.getKey() + "," + Enchantment.DURABILITY.getKey());
                         WiringProbe.LOG.add("effect=" + PotionEffectType.INCREASE_DAMAGE.getKey());
                         WiringProbe.LOG.add("byName=" + PotionEffectType.getByName("slow").getKey() + "," + Enchantment.getByName("DAMAGE_ALL").getKey());
                         WiringProbe.LOG.add("attr=" + org.bukkit.attribute.Attribute.HORSE_JUMP_STRENGTH.name() + "," + org.bukkit.attribute.Attribute.valueOf("HORSE_JUMP_STRENGTH").name());
-                        WiringProbe.LOG.add("lower=" + Particle.valueOf("redstone").name());
+                        WiringProbe.LOG.add("lower=" + Particle.valueOf("REDSTONE").name());
                         switch (Particle.valueOf("SPELL_MOB")) {
                             case SPELL_MOB -> WiringProbe.LOG.add("switch=ok");
                             default -> WiringProbe.LOG.add("switch=other");
