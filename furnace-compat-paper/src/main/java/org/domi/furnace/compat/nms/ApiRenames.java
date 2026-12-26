@@ -1,52 +1,57 @@
 package org.domi.furnace.compat.nms;
 
 import java.util.Map;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * Paper 1.21.1 이 옛 플러그인을 위해 클래스를 올릴 때 바꿔 주는 Bukkit 필드 이름(CraftBukkit {@code FieldRename}) 가운데 이 호환 계층에
- * 해당 형이 있는 것. 필드 읽기({@code GETSTATIC})는 새 이름으로, 열거형의 {@code valueOf(String)} 은 옛 이름도 받는 다리로 바꾼다.
- * 모든 api-version 에 같은 규칙이다(Paper 의 {@code forAllVersions}). 1.21.1 뒤에 생긴 이름 바꿈(속성 GENERIC_ 떼기·소리 등)은 넣지 않는다.
- * {@code valueOf}·{@code getByName} 다리는 Paper 처럼 이름을 대문자로 바꾼 뒤 찾는다({@code FieldRenameData.getReplacement}) — 소문자도 받는다.
- * 1.21.1 표에는 PatternType·MusicInstrument·LootTables·MapCursor.Type·DisplaySlot 도 있다 — 호환 계층에 그 형이 생기면 여기 같이 넣는다.
+ * Paper 1.20.1 이 옛 플러그인을 위해 클래스를 올릴 때 바꿔 주는 Bukkit 이름(CraftBukkit {@code Commodore}). 정적 필드 읽기는 새 이름으로,
+ * 꼴이 바뀐 메서드는 새 꼴로 부른다. api-version 이 있는 플러그인에 하는 것만 옮겼다 — 옛 숫자 id 메서드와 {@code LEGACY_} 재료로 돌리는 것은
+ * 하지 않는다. 1.20.5 에서 바뀐 이름(입자·마법 부여·물약·엔티티 종류 등)은 이 판에 없으므로 표에 없다: 그 이름을 쓰는 플러그인은 Paper 1.20.1
+ * 에서도 {@code NoSuchFieldError} 다.
  */
 public final class ApiRenames {
 
     static final String INTERNAL = Type.getInternalName(ApiRenames.class);
-    static final String ITEM_FLAG = "org/bukkit/inventory/ItemFlag";
-    static final String PARTICLE = "org/bukkit/Particle";
-    static final String BIOME = "org/bukkit/block/Biome";
-    static final String ENTITY_TYPE = "org/bukkit/entity/EntityType";
-    static final String POTION_TYPE = "org/bukkit/potion/PotionType";
-    static final String ENCHANTMENT = "org/bukkit/enchantments/Enchantment";
-    static final String POTION_EFFECT_TYPE = "org/bukkit/potion/PotionEffectType";
-    static final String ATTRIBUTE = "org/bukkit/attribute/Attribute";
-    static final String MATERIAL = "org/bukkit/Material";
+    private static final String BIOME = "org/bukkit/block/Biome";
+    private static final String ENTITY_TYPE = "org/bukkit/entity/EntityType";
+    private static final String LOOT_TABLES = "org/bukkit/loot/LootTables";
+    private static final String DISPLAY_SLOT = "org/bukkit/scoreboard/DisplaySlot";
+    private static final String MATERIAL = "org/bukkit/Material";
+    private static final String MAP_VIEW = "org/bukkit/map/MapView";
+    private static final String OLD_ALIGNMENT = "org/bukkit/entity/TextDisplay$TextAligment";
+    private static final String ALIGNMENT = "org/bukkit/entity/TextDisplay$TextAlignment";
+    private static final String CRAFT = "org/bukkit/craftbukkit/";
 
-    /** 변환기가 클래스를 열어 볼지 고르는 바이트 열(상수 풀에 이 이름이 있어야 바꿀 것이 있다). */
-    static final String[] OWNERS = {ITEM_FLAG, PARTICLE, BIOME, ENTITY_TYPE, POTION_TYPE, ENCHANTMENT, POTION_EFFECT_TYPE, ATTRIBUTE, MATERIAL};
+    private static final String MAP_BY_SHORT = "(S)Lorg/bukkit/map/MapView;";
+    private static final String BUKKIT_PROFILE = "()Lorg/bukkit/profile/PlayerProfile;";
+    private static final String BUKKIT_DISPLAY = ")Lorg/bukkit/advancement/AdvancementDisplay;";
+    private static final String TRISTATE_VOID = "(Lnet/kyori/adventure/util/TriState;)V";
+    private static final String EGG_STACK = "(Lorg/bukkit/entity/EntityType;)Lorg/bukkit/inventory/ItemStack;";
 
-    /** 1.20.5 아이템 설명 숨김 표시. */
-    private static final Map<String, String> ITEM_FLAG_RENAMES = Map.of("HIDE_POTION_EFFECTS", "HIDE_ADDITIONAL_TOOLTIP");
+    /** 변환기가 클래스를 열어 볼지 고르는 바이트 열(상수 풀에 하나라도 있어야 바꿀 것이 있다). */
+    static final String[] OWNERS = {BIOME, ENTITY_TYPE, LOOT_TABLES, DISPLAY_SLOT, MATERIAL, MAP_VIEW, OLD_ALIGNMENT,
+            BUKKIT_PROFILE, BUKKIT_DISPLAY, TRISTATE_VOID, EGG_STACK};
 
-    /** 1.20.5 입자 이름(레지스트리 키와 맞춤). */
-    private static final Map<String, String> PARTICLE_RENAMES = Map.ofEntries(
+    /** 입자 이름 → 레지스트리 키 이름(소문자로 바꾸기 전). 여기 없으면 이름 그대로다(CraftParticle 의 키). */
+    private static final Map<String, String> PARTICLE_KEYS = Map.ofEntries(
             Map.entry("EXPLOSION_NORMAL", "POOF"), Map.entry("EXPLOSION_LARGE", "EXPLOSION"), Map.entry("EXPLOSION_HUGE", "EXPLOSION_EMITTER"),
             Map.entry("FIREWORKS_SPARK", "FIREWORK"), Map.entry("WATER_BUBBLE", "BUBBLE"), Map.entry("WATER_SPLASH", "SPLASH"),
             Map.entry("WATER_WAKE", "FISHING"), Map.entry("SUSPENDED", "UNDERWATER"), Map.entry("SUSPENDED_DEPTH", "UNDERWATER"),
             Map.entry("CRIT_MAGIC", "ENCHANTED_HIT"), Map.entry("SMOKE_NORMAL", "SMOKE"), Map.entry("SMOKE_LARGE", "LARGE_SMOKE"),
             Map.entry("SPELL", "EFFECT"), Map.entry("SPELL_INSTANT", "INSTANT_EFFECT"), Map.entry("SPELL_MOB", "ENTITY_EFFECT"),
+            Map.entry("SPELL_MOB_AMBIENT", "AMBIENT_ENTITY_EFFECT"),
             Map.entry("SPELL_WITCH", "WITCH"), Map.entry("DRIP_WATER", "DRIPPING_WATER"), Map.entry("DRIP_LAVA", "DRIPPING_LAVA"),
             Map.entry("VILLAGER_ANGRY", "ANGRY_VILLAGER"), Map.entry("VILLAGER_HAPPY", "HAPPY_VILLAGER"), Map.entry("TOWN_AURA", "MYCELIUM"),
             Map.entry("ENCHANTMENT_TABLE", "ENCHANT"), Map.entry("REDSTONE", "DUST"), Map.entry("SNOWBALL", "ITEM_SNOWBALL"),
             Map.entry("SNOW_SHOVEL", "ITEM_SNOWBALL"), Map.entry("SLIME", "ITEM_SLIME"), Map.entry("ITEM_CRACK", "ITEM"),
             Map.entry("BLOCK_CRACK", "BLOCK"), Map.entry("BLOCK_DUST", "BLOCK"), Map.entry("WATER_DROP", "RAIN"),
-            Map.entry("MOB_APPEARANCE", "ELDER_GUARDIAN"), Map.entry("TOTEM", "TOTEM_OF_UNDYING"), Map.entry("GUST_EMITTER", "GUST_EMITTER_LARGE"));
+            Map.entry("MOB_APPEARANCE", "ELDER_GUARDIAN"), Map.entry("TOTEM", "TOTEM_OF_UNDYING"));
 
-    /** 입자 옛 이름 → 레지스트리 키 이름(없으면 그대로). 호환 계층이 1.20.1 키를 만들 때 쓴다. */
-    public static String particle(String name) { return PARTICLE_RENAMES.getOrDefault(name, name); }
+    /** 입자 상수 이름 → 레지스트리 키 이름(없으면 그대로). */
+    public static String particle(String name) { return PARTICLE_KEYS.getOrDefault(name, name); }
 
-    /** 1.18 바이옴 이름. */
     private static final Map<String, String> BIOME_RENAMES = Map.ofEntries(
             Map.entry("NETHER", "NETHER_WASTES"), Map.entry("TALL_BIRCH_FOREST", "OLD_GROWTH_BIRCH_FOREST"),
             Map.entry("GIANT_TREE_TAIGA", "OLD_GROWTH_PINE_TAIGA"), Map.entry("GIANT_SPRUCE_TAIGA", "OLD_GROWTH_SPRUCE_TAIGA"),
@@ -55,138 +60,84 @@ public final class ApiRenames {
             Map.entry("GRAVELLY_MOUNTAINS", "WINDSWEPT_GRAVELLY_HILLS"), Map.entry("SHATTERED_SAVANNA", "WINDSWEPT_SAVANNA"),
             Map.entry("WOODED_BADLANDS_PLATEAU", "WOODED_BADLANDS"));
 
-    /** 1.20.5 엔티티 종류 이름(과 그 전의 옛 이름들). */
-    private static final Map<String, String> ENTITY_TYPE_RENAMES = Map.ofEntries(
-            Map.entry("PIG_ZOMBIE", "ZOMBIFIED_PIGLIN"), Map.entry("DROPPED_ITEM", "ITEM"), Map.entry("LEASH_HITCH", "LEASH_KNOT"),
-            Map.entry("ENDER_SIGNAL", "EYE_OF_ENDER"), Map.entry("SPLASH_POTION", "POTION"), Map.entry("THROWN_EXP_BOTTLE", "EXPERIENCE_BOTTLE"),
-            Map.entry("PRIMED_TNT", "TNT"), Map.entry("FIREWORK", "FIREWORK_ROCKET"), Map.entry("MINECART_COMMAND", "COMMAND_BLOCK_MINECART"),
-            Map.entry("MINECART_CHEST", "CHEST_MINECART"), Map.entry("MINECART_FURNACE", "FURNACE_MINECART"),
-            Map.entry("MINECART_TNT", "TNT_MINECART"), Map.entry("MINECART_HOPPER", "HOPPER_MINECART"),
-            Map.entry("MINECART_MOB_SPAWNER", "SPAWNER_MINECART"), Map.entry("MUSHROOM_COW", "MOOSHROOM"), Map.entry("SNOWMAN", "SNOW_GOLEM"),
-            Map.entry("FISHING_HOOK", "FISHING_BOBBER"), Map.entry("LIGHTNING", "LIGHTNING_BOLT"), Map.entry("XP_ORB", "EXPERIENCE_ORB"),
-            Map.entry("EYE_OF_ENDER_SIGNAL", "EYE_OF_ENDER"), Map.entry("XP_BOTTLE", "EXPERIENCE_BOTTLE"),
-            Map.entry("FIREWORKS_ROCKET", "FIREWORK_ROCKET"), Map.entry("EVOCATION_FANGS", "EVOKER_FANGS"),
-            Map.entry("EVOCATION_ILLAGER", "EVOKER"), Map.entry("VINDICATION_ILLAGER", "VINDICATOR"),
-            Map.entry("ILLUSION_ILLAGER", "ILLUSIONER"), Map.entry("COMMANDBLOCK_MINECART", "COMMAND_BLOCK_MINECART"),
-            Map.entry("VILLAGER_GOLEM", "IRON_GOLEM"), Map.entry("ENDER_CRYSTAL", "END_CRYSTAL"), Map.entry("ZOMBIE_PIGMAN", "ZOMBIFIED_PIGLIN"));
-
-    /** 1.20.5 물약 종류 이름. */
-    private static final Map<String, String> POTION_TYPE_RENAMES = Map.of(
-            "JUMP", "LEAPING", "SPEED", "SWIFTNESS", "INSTANT_HEAL", "HEALING", "INSTANT_DAMAGE", "HARMING", "REGEN", "REGENERATION");
-
-    /** 1.20.5 마법 부여 상수 이름(레지스트리 키와 맞춤). */
-    private static final Map<String, String> ENCHANTMENT_RENAMES = Map.ofEntries(
-            Map.entry("PROTECTION_ENVIRONMENTAL", "PROTECTION"), Map.entry("PROTECTION_FIRE", "FIRE_PROTECTION"),
-            Map.entry("PROTECTION_FALL", "FEATHER_FALLING"), Map.entry("PROTECTION_EXPLOSIONS", "BLAST_PROTECTION"),
-            Map.entry("PROTECTION_PROJECTILE", "PROJECTILE_PROTECTION"), Map.entry("OXYGEN", "RESPIRATION"),
-            Map.entry("WATER_WORKER", "AQUA_AFFINITY"), Map.entry("DAMAGE_ALL", "SHARPNESS"), Map.entry("DAMAGE_UNDEAD", "SMITE"),
-            Map.entry("DAMAGE_ARTHROPODS", "BANE_OF_ARTHROPODS"), Map.entry("LOOT_BONUS_MOBS", "LOOTING"), Map.entry("DIG_SPEED", "EFFICIENCY"),
-            Map.entry("DURABILITY", "UNBREAKING"), Map.entry("LOOT_BONUS_BLOCKS", "FORTUNE"), Map.entry("ARROW_DAMAGE", "POWER"),
-            Map.entry("ARROW_KNOCKBACK", "PUNCH"), Map.entry("ARROW_FIRE", "FLAME"), Map.entry("ARROW_INFINITE", "INFINITY"),
-            Map.entry("LUCK", "LUCK_OF_THE_SEA"), Map.entry("SWEEPING", "SWEEPING_EDGE"));
-
-    /** 1.20.5 상태 효과 상수 이름. */
-    private static final Map<String, String> POTION_EFFECT_TYPE_RENAMES = Map.of(
-            "SLOW", "SLOWNESS", "FAST_DIGGING", "HASTE", "SLOW_DIGGING", "MINING_FATIGUE", "INCREASE_DAMAGE", "STRENGTH",
-            "HEAL", "INSTANT_HEALTH", "HARM", "INSTANT_DAMAGE", "JUMP", "JUMP_BOOST", "CONFUSION", "NAUSEA", "DAMAGE_RESISTANCE", "RESISTANCE");
-
-    /** 1.20.5 속성 이름(FieldRename 의 HORSE.JUMP_STRENGTH → GENERIC.JUMP_STRENGTH, '.' 은 '_'). */
-    private static final Map<String, String> ATTRIBUTE_RENAMES = Map.of("HORSE_JUMP_STRENGTH", "GENERIC_JUMP_STRENGTH");
+    private static final Map<String, String> MATERIAL_RENAMES = Map.of(
+            "CACTUS_GREEN", "GREEN_DYE", "DANDELION_YELLOW", "YELLOW_DYE", "ROSE_RED", "RED_DYE", "SIGN", "OAK_SIGN", "WALL_SIGN", "OAK_WALL_SIGN",
+            "ZOMBIE_PIGMAN_SPAWN_EGG", "ZOMBIFIED_PIGLIN_SPAWN_EGG", "GRASS_PATH", "DIRT_PATH");
 
     private static final Map<String, Map<String, String>> FIELDS = Map.of(
-            ITEM_FLAG, ITEM_FLAG_RENAMES, PARTICLE, PARTICLE_RENAMES, BIOME, BIOME_RENAMES, ENTITY_TYPE, ENTITY_TYPE_RENAMES,
-            POTION_TYPE, POTION_TYPE_RENAMES, ENCHANTMENT, ENCHANTMENT_RENAMES, POTION_EFFECT_TYPE, POTION_EFFECT_TYPE_RENAMES,
-            ATTRIBUTE, ATTRIBUTE_RENAMES);
-
-    /** valueOf 다리가 있는 열거형 → 다리 메서드 이름. */
-    private static final Map<String, String> VALUE_OF = Map.of(
-            ITEM_FLAG, "valueOfItemFlag", PARTICLE, "valueOfParticle", BIOME, "valueOfBiome", ENTITY_TYPE, "valueOfEntityType",
-            POTION_TYPE, "valueOfPotionType", ATTRIBUTE, "valueOfAttribute", MATERIAL, "valueOfMaterial");
-
-    /** getByName(String) 다리가 있는 형 → 다리 메서드 이름(Paper FieldRename 의 getByName_*). */
-    private static final Map<String, String> GET_BY_NAME = Map.of(
-            POTION_EFFECT_TYPE, "getByNamePotionEffectType", ENCHANTMENT, "getByNameEnchantment");
+            BIOME, BIOME_RENAMES, ENTITY_TYPE, Map.of("PIG_ZOMBIE", "ZOMBIFIED_PIGLIN"),
+            LOOT_TABLES, Map.of("ZOMBIE_PIGMAN", "ZOMBIFIED_PIGLIN"), MATERIAL, MATERIAL_RENAMES);
 
     private ApiRenames() {}
 
     /** owner 의 정적 필드 이름을 이 서버의 이름으로. 바꿀 것이 없으면 그대로. */
     static String field(String owner, String name) {
+        if (owner.equals(DISPLAY_SLOT) && name.startsWith("SIDEBAR_") && !name.startsWith("SIDEBAR_TEAM_")) return name.replace("SIDEBAR_", "SIDEBAR_TEAM_");
         Map<String, String> m = FIELDS.get(owner);
         return m == null ? name : m.getOrDefault(name, name);
     }
 
-    static boolean reroutesValueOf(String owner, String desc) {
-        return VALUE_OF.containsKey(owner) && desc.equals("(Ljava/lang/String;)L" + owner + ";");
+    /** 철자를 고친 열거형({@code TextAligment})의 이름·서술자. 바꿀 것이 없으면 그대로. */
+    static String type(String s) { return s.contains(OLD_ALIGNMENT) ? s.replace(OLD_ALIGNMENT, ALIGNMENT) : s; }
+
+    /** 메서드 호출 하나를 새 꼴로 쓴다. 바꿀 것이 없으면 아무것도 쓰지 않고 false. */
+    static boolean method(MethodVisitor out, int opcode, String owner, String name, String desc, boolean itf) {
+        if (owner.equals(MATERIAL)) {
+            boolean values = opcode == Opcodes.INVOKESTATIC && name.equals("values") && desc.equals("()[Lorg/bukkit/Material;");
+            boolean ordinal = opcode == Opcodes.INVOKEVIRTUAL && name.equals("ordinal") && desc.equals("()I");
+            if (values) out.visitMethodInsn(Opcodes.INVOKESTATIC, INTERNAL, "valuesMaterial", desc, false);
+            if (ordinal) out.visitMethodInsn(Opcodes.INVOKESTATIC, INTERNAL, "ordinalMaterial", "(Lorg/bukkit/Material;)I", false);
+            return values || ordinal;
+        }
+        if (owner.equals(MAP_VIEW) && name.equals("getId") && desc.equals("()S")) {
+            out.visitMethodInsn(opcode, owner, name, "()I", itf);
+            return true;
+        }
+        if (name.equals("getMap") && desc.equals(MAP_BY_SHORT) && (owner.equals("org/bukkit/Bukkit") || owner.equals("org/bukkit/Server"))) {
+            out.visitMethodInsn(opcode, owner, name, "(I)Lorg/bukkit/map/MapView;", itf);
+            return true;
+        }
+        if (owner.equals(OLD_ALIGNMENT) || desc.contains(OLD_ALIGNMENT)) {
+            out.visitMethodInsn(opcode, type(owner), name, type(desc), itf);
+            return true;
+        }
+        if (name.equals("getPlayerProfile") && desc.equals(BUKKIT_PROFILE) && (owner.equals("org/bukkit/OfflinePlayer") || owner.equals("org/bukkit/entity/Player"))) {
+            out.visitMethodInsn(opcode, owner, name, "()Lcom/destroystokyo/paper/profile/PlayerProfile;", itf);
+            return true;
+        }
+        if (owner.equals("org/bukkit/advancement/Advancement") && name.equals("getDisplay") && desc.endsWith(BUKKIT_DISPLAY)) {
+            String craft = CRAFT + "advancement/CraftAdvancement";
+            out.visitTypeInsn(Opcodes.CHECKCAST, craft);
+            out.visitMethodInsn(Opcodes.INVOKEVIRTUAL, craft, "getDisplay0", desc, false);
+            return true;
+        }
+        if (owner.equals("org/bukkit/WorldCreator") && name.equals("keepSpawnLoaded") && desc.equals(TRISTATE_VOID)) {
+            out.visitMethodInsn(opcode, owner, name, "(Lnet/kyori/adventure/util/TriState;)Lorg/bukkit/WorldCreator;", itf);
+            out.visitInsn(Opcodes.POP);
+            return true;
+        }
+        if (owner.equals("org/bukkit/inventory/ItemFactory") && name.equals("getSpawnEgg") && desc.equals(EGG_STACK)) {
+            String craft = CRAFT + "inventory/CraftItemFactory";
+            out.visitInsn(Opcodes.SWAP);
+            out.visitTypeInsn(Opcodes.CHECKCAST, craft);
+            out.visitInsn(Opcodes.SWAP);
+            out.visitMethodInsn(Opcodes.INVOKEVIRTUAL, craft, "getSpawnEgg0", desc, false);
+            return true;
+        }
+        return false;
     }
 
-    static String valueOfName(String owner) { return VALUE_OF.get(owner); }
+    /** {@code Material.values()} 다리: 옛(LEGACY_) 상수를 뺀 새 배열(CraftLegacy.modern_values). */
+    public static org.bukkit.Material[] valuesMaterial() { return ModernMaterials.ALL.clone(); }
 
-    /** {@code Material.values()} 는 옛(LEGACY_) 상수를 뺀 현대 상수만 돌려준다(Paper Commodore 가 현대 플러그인에 하는 다리). */
-    static boolean reroutesValues(String owner, String desc) { return MATERIAL.equals(owner) && desc.equals("()[Lorg/bukkit/Material;"); }
-
-    /** {@code Material.values()} 다리 — 옛 상수를 뺀 새 배열. */
-    public static org.bukkit.Material[] valuesMaterial() {
-        return ModernMaterials.ALL.clone();
+    /** {@code Material.ordinal()} 다리(CraftLegacy.modern_ordinal): 옛 상수의 번호는 {@link #valuesMaterial()} 밖이라 거절한다. */
+    public static int ordinalMaterial(org.bukkit.Material material) {
+        if (material.isLegacy()) throw new NoSuchFieldError("Legacy field ordinal: " + material);
+        return material.ordinal();
     }
 
     /** 처음 부를 때 한 번 거른다(enum 값은 바뀌지 않는다). 플러그인마다 돌며 부르는 일이 잦다. */
     private static final class ModernMaterials {
         static final org.bukkit.Material[] ALL = java.util.Arrays.stream(org.bukkit.Material.values()).filter(m -> !m.isLegacy()).toArray(org.bukkit.Material[]::new);
-    }
-
-    /** {@code Material.valueOf} 다리 — 옛 상수 이름은 없는 이름으로 본다. */
-    public static org.bukkit.Material valueOfMaterial(String name) {
-        if (name != null && name.startsWith(org.bukkit.Material.LEGACY_PREFIX)) throw new IllegalArgumentException("No enum constant org.bukkit.Material." + name);
-        return org.bukkit.Material.valueOf(name);
-    }
-
-    static boolean reroutesGetByName(String owner, String desc) {
-        return GET_BY_NAME.containsKey(owner) && desc.equals("(Ljava/lang/String;)L" + owner + ";");
-    }
-
-    static String getByNameName(String owner) { return GET_BY_NAME.get(owner); }
-
-    /** Paper FieldRenameData.getReplacement: 대문자로 바꾼 뒤 표에서 찾는다(null 은 그대로 — Enum.valueOf 의 NPE). */
-    private static String renamed(Map<String, String> m, String name) {
-        if (name == null) return null;
-        String up = name.toUpperCase(java.util.Locale.ROOT);
-        return m.getOrDefault(up, up);
-    }
-
-    /** {@code ItemFlag.valueOf} 다리: 옛 이름도 받는다(Paper 의 {@code FieldRename.valueOf_ItemFlag}). */
-    public static org.bukkit.inventory.ItemFlag valueOfItemFlag(String name) {
-        return org.bukkit.inventory.ItemFlag.valueOf(renamed(ITEM_FLAG_RENAMES, name));
-    }
-
-    /** {@code Particle.valueOf} 다리. */
-    public static org.bukkit.Particle valueOfParticle(String name) { return org.bukkit.Particle.valueOf(renamed(PARTICLE_RENAMES, name)); }
-
-    /** {@code Biome.valueOf} 다리. */
-    public static org.bukkit.block.Biome valueOfBiome(String name) { return org.bukkit.block.Biome.valueOf(renamed(BIOME_RENAMES, name)); }
-
-    /** {@code EntityType.valueOf} 다리. */
-    public static org.bukkit.entity.EntityType valueOfEntityType(String name) {
-        return org.bukkit.entity.EntityType.valueOf(renamed(ENTITY_TYPE_RENAMES, name));
-    }
-
-    /** {@code PotionType.valueOf} 다리. */
-    public static org.bukkit.potion.PotionType valueOfPotionType(String name) {
-        return org.bukkit.potion.PotionType.valueOf(renamed(POTION_TYPE_RENAMES, name));
-    }
-
-    /** {@code Attribute.valueOf} 다리(Paper 는 '.' 을 '_' 로도 바꾼다). */
-    public static org.bukkit.attribute.Attribute valueOfAttribute(String name) {
-        String n = renamed(ATTRIBUTE_RENAMES, name == null ? null : name.replace('.', '_'));
-        return org.bukkit.attribute.Attribute.valueOf(n);
-    }
-
-    /** {@code PotionEffectType.getByName} 다리: 옛 이름(SLOW·slow)도 찾는다. */
-    public static org.bukkit.potion.PotionEffectType getByNamePotionEffectType(String name) {
-        return org.bukkit.potion.PotionEffectType.getByName(renamed(POTION_EFFECT_TYPE_RENAMES, name));
-    }
-
-    /** {@code Enchantment.getByName} 다리: 옛 이름(DAMAGE_ALL)도 찾는다. */
-    public static org.bukkit.enchantments.Enchantment getByNameEnchantment(String name) {
-        return org.bukkit.enchantments.Enchantment.getByName(renamed(ENCHANTMENT_RENAMES, name));
     }
 }

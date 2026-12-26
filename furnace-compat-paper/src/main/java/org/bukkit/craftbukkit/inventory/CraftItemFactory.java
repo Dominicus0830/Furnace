@@ -102,6 +102,12 @@ public final class CraftItemFactory implements ItemFactory {
         return egg != null && egg.isItem() ? egg : null;
     }
 
+    /** 옛 {@code ItemFactory#getSpawnEgg}(스택을 돌려주던 때)로 컴파일한 플러그인이 여기로 온다. */
+    public ItemStack getSpawnEgg0(EntityType type) {
+        Material egg = getSpawnEgg(type);
+        return egg == null ? null : CraftItemStack.asCraftCopy(new ItemStack(egg));
+    }
+
     @Override
     public ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random) { throw enchantUnsupported(); }
 
