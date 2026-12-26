@@ -32,6 +32,10 @@ public abstract class AbstractSchoolingFish extends AbstractFish {
     @Override
     protected boolean canRandomSwim() { return !isFollower(); }
 
+    public int schoolSize() { return schoolSize; }
+
+    public AbstractSchoolingFish leader() { return leader; }
+
     public boolean isFollower() { return leader != null && leader.isAlive(); }
 
     public AbstractSchoolingFish startFollowing(AbstractSchoolingFish leader) {
