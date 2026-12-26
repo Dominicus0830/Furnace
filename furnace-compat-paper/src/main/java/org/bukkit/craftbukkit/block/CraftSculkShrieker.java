@@ -1,4 +1,3 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.craftbukkit.block;
 
 /** 블록 엔티티 sculk_shrieker 의 블록 상태(Paper CraftSculkShrieker 이름). */
@@ -13,5 +12,9 @@ public class CraftSculkShrieker extends org.bukkit.craftbukkit.block.CraftBlockE
     public void setWarningLevel(int level) { snapshotNbt().putInt("warning_level", level); }
 
     @Override
-    public void tryShriek(org.bukkit.entity.Player player) { throw new org.domi.furnace.compat.paper.UnsupportedFeature("SculkShrieker#tryShriek", "the server has no call that makes a shrieker shriek"); }
+    public void tryShriek(org.bukkit.entity.Player player) {
+        requirePlaced();
+        org.domi.furnace.compat.CompatInternals.get().chunks().tryShriekNow(((org.bukkit.craftbukkit.CraftWorld) getWorld()).furnaceHandle(), getX(), getY(), getZ(),
+                player == null ? null : ((org.bukkit.craftbukkit.entity.CraftPlayer) player).furnaceHandle());
+    }
 }

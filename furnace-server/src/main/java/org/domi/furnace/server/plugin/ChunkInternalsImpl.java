@@ -519,6 +519,35 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean dispenseNow(org.domi.furnace.api.world.World world, int x, int y, int z) {
+        RegionLevel lv = ownedLevel(world, x, z, "Dispenser#dispense");
+        if (lv == null) return false;
+        Pos pos = new Pos(x, y, z);
+        int state = lv.getBlockState(pos);
+        if (!(org.domi.furnace.server.block.BlockBehaviors.of(state) instanceof org.domi.furnace.server.block.types.DispenserBlock dispenser)) return false;
+        dispenser.dispenseFrom(lv, state, pos);
+        return true;
+    }
+
+    @Override
+    public boolean tryShriekNow(org.domi.furnace.api.world.World world, int x, int y, int z, org.domi.furnace.api.entity.Player player) {
+        RegionLevel lv = ownedLevel(world, x, z, "SculkShrieker#tryShriek");
+        if (lv == null || !(lv.getBlockEntity(new Pos(x, y, z)) instanceof org.domi.furnace.server.block.entity.SculkShriekerBlockEntity shrieker)) return false;
+        if (player != null) shrieker.tryShriek(lv, (org.domi.furnace.server.entity.Player) ((PlayerHandle) player).handle());
+        return true;
+    }
+
+    @Override
+    public boolean bloomNow(org.domi.furnace.api.world.World world, int x, int y, int z, int cx, int cy, int cz, int charge) {
+        RegionLevel lv = ownedLevel(world, x, z, "SculkCatalyst#bloom");
+        Pos pos = new Pos(x, y, z);
+        if (lv == null || !(lv.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst)) return false;
+        org.domi.furnace.server.block.entity.SculkCatalystBlockEntity.bloom(lv, pos, lv.getBlockState(pos), lv.random());
+        catalyst.getSculkSpreader().addCursors(lv, new Pos(cx, cy, cz), charge);
+        return true;
+    }
+
+    @Override
     public byte[] itemStackWireBytes(org.domi.furnace.api.item.ItemStack stack) {
         io.netty.buffer.ByteBuf b = io.netty.buffer.Unpooled.buffer();
         try {

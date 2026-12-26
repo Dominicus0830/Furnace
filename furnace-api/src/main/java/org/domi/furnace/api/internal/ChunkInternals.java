@@ -314,6 +314,23 @@ public interface ChunkInternals {
      */
     boolean blockTickNow(World world, int x, int y, int z, int stateId, java.util.random.RandomGenerator random);
 
+    /**
+     * 그 칸의 발사기·공급기를 지금 한 번 작동한다(바닐라 {@code dispenseFrom}). 그 칸의 주인 region 스레드에서만. 로드돼 있지 않거나 그 블록이 아니면 false.
+     */
+    default boolean dispenseNow(World world, int x, int y, int z) { throw new UnsupportedOperationException("dispenseNow"); }
+
+    /**
+     * 바닐라 {@code SculkShriekerBlockEntity#tryShriek}: player 가 원인인 비명(player 가 null 이면 바닐라처럼 아무 일도 없다). 주인 스레드에서만.
+     * 로드돼 있지 않거나 비명체가 아니면 false.
+     */
+    default boolean tryShriekNow(World world, int x, int y, int z, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("tryShriekNow"); }
+
+    /**
+     * 그 칸의 스컬크 촉매를 피어나게 하고(바닐라 {@code bloom}) 칸 (cx, cy, cz) 에 charge 만큼 번짐 덩어리를 넣는다(SculkBloomEvent). 주인 스레드에서만.
+     * 로드돼 있지 않거나 촉매가 아니면 false.
+     */
+    default boolean bloomNow(World world, int x, int y, int z, int cx, int cy, int cz, int charge) { throw new UnsupportedOperationException("bloomNow"); }
+
     /** 바닐라 {@code ItemStack.OPTIONAL_STREAM_CODEC} 의 바이트(빈 스택은 VarInt 0 하나). 아무 스레드. 알 수 없는 아이템·컴포넌트면 IllegalArgumentException. */
     byte[] itemStackWireBytes(org.domi.furnace.api.item.ItemStack stack);
 
