@@ -219,4 +219,7 @@ public class ItemFrame extends HangingEntity {
         setInvisible(tag.getBoolean("Invisible"));
         fixed = tag.getBoolean("Fixed");
     }
+
+    @Override
+    protected float getEyeHeight(int pose, EntityDimensions d) { return 0.0F; }
 }

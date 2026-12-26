@@ -276,12 +276,6 @@ public class CompatBlockData extends CraftBlockData {
     }
 
     @Override
-    public org.bukkit.Color getMapColor() {
-        int id = stateIdOrNeg();
-        return org.bukkit.Color.fromRGB(id < 0 ? 0 : states().table().mapColor()[id] & 0xFFFFFF);
-    }
-
-    @Override
     public boolean requiresCorrectToolForDrops() {
         int id = stateIdOrNeg();
         return id >= 0 && org.domi.furnace.compat.nms.NmsChunks.bridge().stateRequiresCorrectTool(id);
@@ -348,14 +342,6 @@ public class CompatBlockData extends CraftBlockData {
     }
 
     @Override
-    public void copyTo(BlockData other) {
-        CompatBlockData o = (CompatBlockData) other;
-        for (var e : data.properties().entrySet()) {
-            if (o.data.properties().containsKey(e.getKey())) o.setRawProp(e.getKey(), e.getValue());
-        }
-    }
-
-    @Override
     public BlockData merge(BlockData other) {
         CompatBlockData o = (CompatBlockData) other;
         if (o.specified == null || o.specified.isEmpty()) throw new IllegalArgumentException("Data not created via string parsing");
@@ -376,4 +362,29 @@ public class CompatBlockData extends CraftBlockData {
 
     @Override
     public String toString() { return "CraftBlockData{" + data + "}"; }
+
+    // ---- 1.20.1: 버팀·돌리기
+
+    @Override
+    public boolean isSupported(org.bukkit.block.Block block) {
+        com.google.common.base.Preconditions.checkArgument(block != null, "block must not be null");
+        return block.canPlace(this);
+    }
+
+    @Override
+    public boolean isSupported(org.bukkit.Location location) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "location must not be null");
+        return isSupported(location.getBlock());
+    }
+
+    /** 서버에 블록 상태 돌리기·뒤집기 길이 아직 없다. */
+    @Override
+    public void rotate(org.bukkit.block.structure.StructureRotation rotation) {
+        throw new UnsupportedFeature("BlockData#rotate", "the server does not expose block state rotation yet");
+    }
+
+    @Override
+    public void mirror(org.bukkit.block.structure.Mirror mirror) {
+        throw new UnsupportedFeature("BlockData#mirror", "the server does not expose block state mirroring yet");
+    }
 }

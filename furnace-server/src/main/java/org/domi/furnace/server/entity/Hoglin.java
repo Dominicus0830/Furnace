@@ -13,7 +13,6 @@ import org.domi.furnace.server.effect.MobEffectInstance;
 import org.domi.furnace.server.entity.ai.brain.Brain;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.SensorType;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -21,7 +20,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Hoglin extends Animal implements Enemy, HoglinBase {
     /** canBeLeashed(디컴파일 y): Hoglin(clh)은 Enemy 여도 맬 수 있다. */
     @Override
-    public boolean canBeLeashed() { return true; }
+    public boolean canBeLeashed() { return !isLeashed(); }
 
 
     public static final int DATA_IMMUNE_TO_ZOMBIFICATION = EntityDataIds.Hoglin_DATA_IMMUNE_TO_ZOMBIFICATION;
@@ -42,8 +41,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
                 MemoryModuleType.NEAREST_VISIBLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, MemoryModuleType.LOOK_TARGET, MemoryModuleType.WALK_TARGET,
                 MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, MemoryModuleType.PATH, MemoryModuleType.ATTACK_TARGET, MemoryModuleType.ATTACK_COOLING_DOWN,
                 MemoryModuleType.NEAREST_VISIBLE_ADULT_PIGLIN, MemoryModuleType.AVOID_TARGET, MemoryModuleType.VISIBLE_ADULT_PIGLIN_COUNT, MemoryModuleType.VISIBLE_ADULT_HOGLIN_COUNT,
-                MemoryModuleType.NEAREST_VISIBLE_ADULT_HOGLINS, MemoryModuleType.NEAREST_VISIBLE_ADULT, MemoryModuleType.NEAREST_REPELLENT, MemoryModuleType.PACIFIED,
-                MemoryModuleType.IS_PANICKING),
+                MemoryModuleType.NEAREST_VISIBLE_ADULT_HOGLINS, MemoryModuleType.NEAREST_VISIBLE_ADULT, MemoryModuleType.NEAREST_REPELLENT, MemoryModuleType.PACIFIED),
                 (java.util.List) java.util.List.of(SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS, SensorType.NEAREST_ADULT, SensorType.HOGLIN_SPECIFIC));
         return HoglinAi.makeBrain(b);
     }
@@ -128,9 +126,8 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 
     @Override public int getAttackAnimationRemainingTicks() { return attackAnimationRemainingTicks; }
 
-    @Override public Targetable getTarget() { return getTargetFromBrain(); }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:hoglin_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:crimson_fungus"); }
 
     public boolean isAdult() { return !isBaby(); }
 
@@ -222,4 +219,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
     @Override protected String getSwimSound() { return "minecraft:entity.hostile.swim"; }
 
     @Override protected String swimSplashSound() { return "minecraft:entity.hostile.splash"; }
+
+    @Override
+    public double getPassengersRidingOffset() { return bbHeight() - (isBaby() ? 0.2 : 0.15); }
 }

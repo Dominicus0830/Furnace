@@ -38,12 +38,8 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
 
     private int numPlayers;
     private boolean hidePlayers;
-    @NotNull private final List<ListedPlayerInfo> listedPlayers = new ArrayList<>();
-    @NotNull private final TransformingRandomAccessList<ListedPlayerInfo, PlayerProfile> playerSample = new TransformingRandomAccessList<>(
-        listedPlayers,
-        info -> new UncheckedPlayerProfile(info.name(), info.id()),
-        profile -> new ListedPlayerInfo(profile.getName(), profile.getId())
-    );
+
+    @NotNull private final List<PlayerProfile> playerSample = new ArrayList<>();
 
     @NotNull private String version;
     private int protocolVersion;
@@ -137,14 +133,14 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      * Returns whether all player related information is hidden in the server
      * list. This will cause {@link #getNumPlayers()}, {@link #getMaxPlayers()}
      * and {@link #getPlayerSample()} to be skipped in the response.
-     * <p>
-     * The Vanilla Minecraft client will display the player count as {@code ???}
-     * when this option is enabled.
+     *
+     * <p>The Vanilla Minecraft client will display the player count as {@code ???}
+     * when this option is enabled.</p>
      *
      * @return {@code true} if the player count is hidden
      */
     public boolean shouldHidePlayers() {
-        return this.hidePlayers;
+        return hidePlayers;
     }
 
     /**
@@ -161,19 +157,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         this.hidePlayers = hidePlayers;
     }
 
-    /**
-     * Returns a mutable list of {@link ListedPlayerInfo} that will be displayed
-     * as online players on the client.
-     * <p>
-     * The Vanilla Minecraft client will display them when hovering the
-     * player count with the mouse.
-     *
-     * @return The mutable player sample list
-     */
-    @NotNull
-    public List<ListedPlayerInfo> getListedPlayers() {
-        return this.listedPlayers;
-    }
+
 
     /**
      * Returns a mutable list of {@link PlayerProfile} that will be displayed
@@ -198,7 +182,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      */
     @NotNull
     public String getVersion() {
-        return this.version;
+        return version;
     }
 
     /**
@@ -218,7 +202,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      * has not finished initialization yet
      */
     public int getProtocolVersion() {
-        return this.protocolVersion;
+        return protocolVersion;
     }
 
     /**
@@ -366,137 +350,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         }
     }
 
-    /**
-     * Represents a player that will be displayed in the player sample of the server list.
-     *
-     * @param name name of the listed player
-     * @param id   UUID of the listed player
-     */
-    public record ListedPlayerInfo(@NotNull String name, @NotNull UUID id) {
-    }
 
-    @ApiStatus.Internal
-    private static final class UncheckedPlayerProfile implements PlayerProfile {
-        private String name;
-        private UUID uuid;
 
-        public UncheckedPlayerProfile(final @NotNull String name, final @NotNull UUID uuid) {
-            Preconditions.checkNotNull(name, "name cannot be null");
-            Preconditions.checkNotNull(uuid, "uuid cannot be null");
-            this.name = name;
-            this.uuid = uuid;
-        }
 
-        @Override
-        public @Nullable UUID getUniqueId() {
-            return uuid;
-        }
-
-        @Override
-        public @Nullable String getName() {
-            return name;
-        }
-
-        @Override
-        public @NotNull String setName(@Nullable final String name) {
-            Preconditions.checkNotNull(name, "name cannot be null");
-            return this.name = name;
-        }
-
-        @Override
-        public @Nullable UUID getId() {
-            return uuid;
-        }
-
-        @Override
-        public @Nullable UUID setId(@Nullable final UUID uuid) {
-            Preconditions.checkNotNull(uuid, "uuid cannot be null");
-            return this.uuid = uuid;
-        }
-
-        @Override
-        public @NotNull PlayerTextures getTextures() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void setTextures(@Nullable final PlayerTextures textures) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public @NotNull Set<ProfileProperty> getProperties() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean hasProperty(@Nullable final String property) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void setProperty(@NotNull final ProfileProperty property) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void setProperties(@NotNull final Collection<ProfileProperty> properties) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean removeProperty(@Nullable final String property) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void clearProperties() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean isComplete() {
-            return false;
-        }
-
-        @Override
-        public boolean completeFromCache() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean completeFromCache(final boolean onlineMode) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean completeFromCache(final boolean lookupUUID, final boolean onlineMode) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean complete(final boolean textures) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean complete(final boolean textures, final boolean onlineMode) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public @NotNull CompletableFuture<PlayerProfile> update() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public org.bukkit.profile.@NotNull PlayerProfile clone() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public @NotNull Map<String, Object> serialize() {
-            throw new UnsupportedOperationException();
-        }
-    }
 }

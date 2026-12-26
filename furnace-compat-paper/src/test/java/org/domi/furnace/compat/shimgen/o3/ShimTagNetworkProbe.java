@@ -59,7 +59,7 @@ public final class ShimTagNetworkProbe {
             check(out, "has block tags", true, sent.containsKey("minecraft:block") && !sent.get("minecraft:block").isEmpty());
             for (var e : sent.entrySet()) {
                 if (e.getValue().isEmpty()) continue;
-                Object p = payloads.get(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.parse(e.getKey())));
+                Object p = payloads.get(ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(e.getKey())));
                 if (p == null) { out.add("missing payload for " + e.getKey()); continue; }
                 int size = (int) MethodHandles.publicLookup().findVirtual(p.getClass(), "size", MethodType.methodType(int.class)).invoke(p);
                 check(out, e.getKey() + " size", e.getValue().size(), size);

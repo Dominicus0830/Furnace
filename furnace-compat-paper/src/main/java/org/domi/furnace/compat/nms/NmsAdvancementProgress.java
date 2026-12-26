@@ -2,15 +2,14 @@ package org.domi.furnace.compat.nms;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.advancements.AdvancementProgress;
-import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.CriterionProgress;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import org.domi.furnace.api.advancement.Advancements;
 
 /**
@@ -55,7 +54,7 @@ public final class NmsAdvancementProgress extends AdvancementProgress {
     }
 
     /** 서버 과제 정의가 요구사항을 정한다 — 바닐라처럼 진행을 고쳐 맞출 것이 없다. */
-    public void update(AdvancementRequirements requirements) {}
+    public void update(Map<String, net.minecraft.advancements.Criterion> criteria, String[][] requirements) {}
 
     public boolean isDone() {
         var p = progress.get();
@@ -82,7 +81,12 @@ public final class NmsAdvancementProgress extends AdvancementProgress {
         int i = s.criteria().indexOf(criterion);
         if (i < 0) return null;
         Instant t = s.obtained().get(i);
-        return t == null ? new CriterionProgress() : new CriterionProgress(t);
+        return criterion(t);
+    }
+
+    /** 달성 시각을 든 바닐라 기준 진행(시각을 받는 생성자가 1.20.1 에는 없어 저장 글로 만든다). */
+    private static CriterionProgress criterion(Instant t) {
+        return t == null ? new CriterionProgress() : CriterionProgress.fromJson(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.ROOT).format(Date.from(t)));
     }
 
     public float getPercent() {
@@ -91,12 +95,12 @@ public final class NmsAdvancementProgress extends AdvancementProgress {
         return (float) completedRequirements(s) / (float) s.requirements().size();
     }
 
-    public Component getProgressText() {
+    public String getProgressText() {
         var s = snap();
         if (s.criteria().isEmpty()) return null;
         int total = s.requirements().size();
         if (total <= 1) return null;
-        return Component.translatable("advancements.progress", completedRequirements(s), total);
+        return completedRequirements(s) + "/" + total;
     }
 
     public Iterable<String> getRemainingCriteria() {
@@ -113,15 +117,15 @@ public final class NmsAdvancementProgress extends AdvancementProgress {
         return out;
     }
 
-    public Instant getFirstProgressDate() {
+    public Date getFirstProgressDate() {
         Instant min = null;
         for (Instant t : snap().obtained()) if (t != null && (min == null || t.isBefore(min))) min = t;
-        return min;
+        return min == null ? null : Date.from(min);
     }
 
     /** 바닐라 compareTo: 처음 달성한 시각이 이른 쪽이 앞, 아무것도 안 이룬 쪽이 뒤. */
     public int compareTo(AdvancementProgress other) {
-        Instant a = getFirstProgressDate(), b = other.getFirstProgressDate();
+        Date a = getFirstProgressDate(), b = other.getFirstProgressDate();
         if (a == null && b != null) return 1;
         if (a != null && b == null) return -1;
         return a == null ? 0 : a.compareTo(b);
@@ -131,7 +135,7 @@ public final class NmsAdvancementProgress extends AdvancementProgress {
         Map<String, CriterionProgress> m = new LinkedHashMap<>();
         for (int i = 0; i < s.criteria().size(); i++) {
             Instant t = s.obtained().get(i);
-            m.put(s.criteria().get(i), t == null ? new CriterionProgress() : new CriterionProgress(t));
+            m.put(s.criteria().get(i), criterion(t));
         }
         return m;
     }
@@ -144,6 +148,6 @@ public final class NmsAdvancementProgress extends AdvancementProgress {
     @Override
     public String toString() {
         var s = snap();
-        return "AdvancementProgress{criteria=" + criteria(s) + ", requirements=" + new AdvancementRequirements(s.requirements()) + "}";
+        return "AdvancementProgress{criteria=" + criteria(s) + ", requirements=" + s.requirements() + "}";
     }
 }

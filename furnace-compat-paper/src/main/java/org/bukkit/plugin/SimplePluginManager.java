@@ -1,5 +1,25 @@
 package org.bukkit.plugin;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.graph.GraphBuilder;
+import com.google.common.graph.Graphs;
+import com.google.common.graph.MutableGraph;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Modifier;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.PluginCommandYamlParser;
+import org.bukkit.event.HandlerList;
+import org.bukkit.util.FileUtil;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.domi.furnace.compat.i18n.CompatLang;
 import java.io.File;
 import java.lang.invoke.MethodHandle;
@@ -152,12 +172,7 @@ public final class SimplePluginManager implements PluginManager {
         return new Plugin[0];
     }
 
-    @Override
-    public Plugin[] loadPlugins(File[] files) {
-        if (files == null) throw new IllegalArgumentException("File list cannot be null");
-        if (files.length > 0) server.getLogger().warning(CompatLang.t("compat.load-plugins-ignored-list"));
-        return new Plugin[0];
-    }
+
 
     /** Bukkit 플러그인을 켠 순서의 반대로 끈다. */
     @Override

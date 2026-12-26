@@ -41,8 +41,8 @@ class NmsFluidsTest {
         assertEquals(List.of(Fluids.EMPTY, Fluids.FLOWING_WATER, Fluids.WATER, Fluids.FLOWING_LAVA, Fluids.LAVA),
                 List.of(BuiltInRegistries.FLUID.byId(0), BuiltInRegistries.FLUID.byId(1), BuiltInRegistries.FLUID.byId(2),
                         BuiltInRegistries.FLUID.byId(3), BuiltInRegistries.FLUID.byId(4)));
-        assertEquals(ResourceLocation.withDefaultNamespace("flowing_lava"), BuiltInRegistries.FLUID.getKey(Fluids.FLOWING_LAVA));
-        assertSame(Fluids.EMPTY, BuiltInRegistries.FLUID.get(ResourceLocation.withDefaultNamespace("honey")), "기본값은 empty");
+        assertEquals(new ResourceLocation("flowing_lava"), BuiltInRegistries.FLUID.getKey(Fluids.FLOWING_LAVA));
+        assertSame(Fluids.EMPTY, BuiltInRegistries.FLUID.get(new ResourceLocation("honey")), "기본값은 empty");
         assertSame(Fluids.WATER, Fluids.WATER.builtInRegistryHolder().value());
     }
 

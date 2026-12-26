@@ -103,7 +103,7 @@ public class MaterialTags {
      */
     public static final MaterialSetTag DOORS = new MaterialSetTag(keyFor("doors"))
         .endsWith("_DOOR")
-        .ensureSize("DOORS", 20).lock();
+        .ensureSize("DOORS", 12).lock();
 
     /**
      * Covers all dyes.
@@ -317,7 +317,7 @@ public class MaterialTags {
      */
     public static final MaterialSetTag SPAWN_EGGS = new MaterialSetTag(keyFor("spawn_eggs"))
         .endsWith("_SPAWN_EGG")
-        .ensureSize("SPAWN_EGGS", 80).lock();
+        .ensureSize("SPAWN_EGGS", 77).lock();
 
     /**
      * Covers all colors of stained glass.
@@ -338,7 +338,7 @@ public class MaterialTags {
      */
     public static final MaterialSetTag TRAPDOORS = new MaterialSetTag(keyFor("trapdoors"))
         .endsWith("_TRAPDOOR")
-        .ensureSize("TRAPDOORS", 20).lock();
+        .ensureSize("TRAPDOORS", 12).lock();
 
     /**
      * Covers all wood variants of doors.
@@ -346,7 +346,6 @@ public class MaterialTags {
     public static final MaterialSetTag WOODEN_DOORS = new MaterialSetTag(keyFor("wooden_doors"))
         .endsWith("_DOOR")
         .not(Material.IRON_DOOR)
-        .notContains("COPPER")
         .ensureSize("WOODEN_DOORS", 11).lock();
 
     /**
@@ -363,7 +362,6 @@ public class MaterialTags {
     public static final MaterialSetTag WOODEN_TRAPDOORS = new MaterialSetTag(keyFor("wooden_trapdoors"))
         .endsWith("_TRAPDOOR")
         .not(Material.IRON_TRAPDOOR)
-        .notContains("COPPER")
         .ensureSize("WOODEN_TRAPDOORS", 11).lock();
 
     /**
@@ -397,7 +395,7 @@ public class MaterialTags {
     /**
      * Covers the variants of a redstone torch.
      */
-    public static final MaterialSetTag REDSTONE_TORCH = new MaterialSetTag(keyFor("redstone_torch"))
+    public static final MaterialSetTag REDSTONE_TORCH = new MaterialSetTag(keyFor("restone_torch"))
         .add(Material.REDSTONE_TORCH, Material.REDSTONE_WALL_TORCH)
         .ensureSize("REDSTONE_TORCH", 2).lock();
 
@@ -564,12 +562,8 @@ public class MaterialTags {
      */
     public static final MaterialSetTag ENCHANTABLE = new MaterialSetTag(keyFor("enchantable"))
         .add(PICKAXES, SWORDS, SHOVELS, AXES, HOES, HELMETS, CHEST_EQUIPPABLE, LEGGINGS, BOOTS, BOWS)
-        .add(Material.TRIDENT, Material.SHIELD, Material.FISHING_ROD, Material.SHEARS,
-            Material.FLINT_AND_STEEL, Material.CARROT_ON_A_STICK, Material.WARPED_FUNGUS_ON_A_STICK,
-            Material.BRUSH, Material.CARVED_PUMPKIN, Material.COMPASS, Material.SKELETON_SKULL,
-            Material.WITHER_SKELETON_SKULL, Material.PLAYER_HEAD, Material.ZOMBIE_HEAD,
-            Material.CREEPER_HEAD, Material.DRAGON_HEAD, Material.PIGLIN_HEAD)
-        .ensureSize("ENCHANTABLE", 75).lock();
+        .add(Material.TRIDENT, Material.SHIELD, Material.FISHING_ROD, Material.SHEARS, Material.FLINT_AND_STEEL, Material.CARROT_ON_A_STICK, Material.WARPED_FUNGUS_ON_A_STICK)
+        .ensureSize("ENCHANTABLE", 65).lock();
 
     /**
      * Covers the variants of raw ores.
@@ -594,29 +588,25 @@ public class MaterialTags {
      * Covers all oxidized copper blocks.
      */
     public static final MaterialSetTag OXIDIZED_COPPER_BLOCKS = new MaterialSetTag(keyFor("oxidized_copper_blocks"))
-        .startsWith("OXIDIZED_").startsWith("WAXED_OXIDIZED_").ensureSize("OXIDIZED_COPPER_BLOCKS", 18).lock();
+        .startsWith("OXIDIZED_").startsWith("WAXED_OXIDIZED_").ensureSize("OXIDIZED_COPPER_BLOCKS", 8).lock();
 
     /**
      * Covers all weathered copper blocks.
      */
     public static final MaterialSetTag WEATHERED_COPPER_BLOCKS = new MaterialSetTag(keyFor("weathered_copper_blocks"))
-        .startsWith("WEATHERED_").startsWith("WAXED_WEATHERED_").ensureSize("WEATHERED_COPPER_BLOCKS", 18).lock();
+        .startsWith("WEATHERED_").startsWith("WAXED_WEATHERED_").ensureSize("WEATHERED_COPPER_BLOCKS", 8).lock();
 
     /**
      * Covers all exposed copper blocks.
      */
     public static final MaterialSetTag EXPOSED_COPPER_BLOCKS = new MaterialSetTag(keyFor("exposed_copper_blocks"))
-        .startsWith("EXPOSED_").startsWith("WAXED_EXPOSED_").ensureSize("EXPOSED_COPPER_BLOCKS", 18).lock();
+        .startsWith("EXPOSED_").startsWith("WAXED_EXPOSED_").ensureSize("EXPOSED_COPPER_BLOCKS", 8).lock();
 
     /**
      * Covers all un-weathered copper blocks.
      */
     public static final MaterialSetTag UNAFFECTED_COPPER_BLOCKS = new MaterialSetTag(keyFor("unaffected_copper_blocks"))
-        .startsWith("CUT_COPPER").startsWith("WAXED_CUT_COPPER")
-        .startsWith("WAXED_COPPER_").startsWith("COPPER_")
-        .add(Material.CHISELED_COPPER, Material.WAXED_CHISELED_COPPER)
-        .not(Material.COPPER_INGOT, Material.COPPER_ORE)
-        .ensureSize("UNAFFECTED_COPPER_BLOCKS", 18).lock();
+        .startsWith("CUT_COPPER").startsWith("WAXED_CUT_COPPER").add(Material.COPPER_BLOCK).add(Material.WAXED_COPPER_BLOCK).ensureSize("UNAFFECTED_COPPER_BLOCKS", 8).lock();
 
     /**
      * Covers all waxed copper blocks.
@@ -624,7 +614,7 @@ public class MaterialTags {
      * Combine with other copper-related tags to filter is-waxed or not.
      */
     public static final MaterialSetTag WAXED_COPPER_BLOCKS = new MaterialSetTag(keyFor("waxed_copper_blocks"))
-        .add(m -> m.name().startsWith("WAXED_") && m.name().contains("COPPER")).ensureSize("WAXED_COPPER_BLOCKS", 36).lock();
+        .add(m -> m.name().startsWith("WAXED_") && m.name().contains("COPPER")).ensureSize("WAXED_COPPER_BLOCKS", 16).lock();
 
     /**
      * Covers all un-waxed copper blocks.
@@ -632,25 +622,22 @@ public class MaterialTags {
      * Combine with other copper-related tags to filter is-un-waxed or not.
      */
     public static final MaterialSetTag UNWAXED_COPPER_BLOCKS = new MaterialSetTag(keyFor("unwaxed_copper_blocks"))
-        .startsWith("EXPOSED_").startsWith("WEATHERED_").startsWith("OXIDIZED_")
-        .startsWith("CUT_COPPER")
-        .add(Material.COPPER_BLOCK, Material.CHISELED_COPPER, Material.COPPER_DOOR, Material.COPPER_TRAPDOOR, Material.COPPER_GRATE, Material.COPPER_BULB)
-        .ensureSize("UNWAXED_COPPER_BLOCKS", 36).lock();
+        .contains("CUT_COPPER").endsWith("_COPPER").notContains("WAXED").add(Material.COPPER_BLOCK).not(Material.RAW_COPPER).ensureSize("UNWAXED_COPPER_BLOCKS", 16).lock();
 
     /**
      * Covers all copper block variants.
      */
     public static final MaterialSetTag COPPER_BLOCKS = new MaterialSetTag(keyFor("copper_blocks"))
-        .add(WAXED_COPPER_BLOCKS).add(UNWAXED_COPPER_BLOCKS).ensureSize("COPPER_BLOCKS", 72).lock();
+        .add(WAXED_COPPER_BLOCKS).add(UNWAXED_COPPER_BLOCKS).ensureSize("COPPER_BLOCKS", 32).lock();
 
     /**
      * Covers all weathering/waxed states of the plain copper block.
      */
     public static final MaterialSetTag FULL_COPPER_BLOCKS = new MaterialSetTag(keyFor("full_copper_blocks"))
-        .endsWith("OXIDIZED_COPPER")
-        .endsWith("WEATHERED_COPPER")
-        .endsWith("EXPOSED_COPPER")
-        .endsWith("COPPER_BLOCK")
+        .contains("OXIDIZED_COPPER")
+        .contains("WEATHERED_COPPER")
+        .contains("EXPOSED_COPPER")
+        .contains("COPPER_BLOCK")
         .not(Material.RAW_COPPER_BLOCK)
         .ensureSize("FULL_COPPER_BLOCKS", 8).lock();
 

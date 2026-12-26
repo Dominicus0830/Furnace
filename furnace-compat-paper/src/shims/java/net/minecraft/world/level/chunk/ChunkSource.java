@@ -1,6 +1,6 @@
 package net.minecraft.world.level.chunk;
 
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 
 /** 청크 공급원(Mojang 이름, N2a). 청크를 동기로 불러오지 않는다 — {@link net.minecraft.server.level.ServerChunkCache} 참고. */
 class ChunkSource {

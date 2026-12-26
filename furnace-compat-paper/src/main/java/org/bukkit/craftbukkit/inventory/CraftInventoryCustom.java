@@ -126,14 +126,14 @@ public class CraftInventoryCustom extends CraftInventory {
         if (inventory.getType() == InventoryType.ENDER_CHEST && inventory instanceof CraftInventory ender && !(inventory instanceof CraftInventoryCustom)
                 && ender.getHolder() instanceof org.bukkit.craftbukkit.entity.CraftPlayer owner) {
             p.furnaceHandle().openEnderChest(owner.furnaceHandle());
-            return new CraftInventoryView(p, ender, InventoryType.ENDER_CHEST, InventoryType.ENDER_CHEST.getDefaultTitle(), null);
+            return new CraftInventoryView(p, ender, InventoryType.ENDER_CHEST, InventoryType.ENDER_CHEST.getDefaultTitle());
         }
         if (!(inventory instanceof CraftInventoryCustom own)) {
             throw new UnsupportedFeature("HumanEntity#openInventory(" + inventory.getType() + ")",
                     "Furnace can only open inventories made by a plugin (Bukkit.createInventory) as a window - opening block or entity storage windows is not available yet");
         }
         p.furnaceHandle().openMenu(own.menu);
-        return new CraftInventoryView(p, own, own.getType(), own.title, null);
+        return new CraftInventoryView(p, own, own.getType(), own.title);
     }
 
     /** HumanEntity#getOpenInventory. */

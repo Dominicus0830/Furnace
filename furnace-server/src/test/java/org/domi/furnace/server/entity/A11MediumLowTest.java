@@ -207,31 +207,9 @@ class A11MediumLowTest {
         assertEquals(afterHit - 1.0F, cow.health(), 0.0F, "바닐라: 10틱째에 첫 위더 피해 1");
     }
 
-    // ---------------------------------------------------------------- A11-12 플레이어 낙하 속성
+    // ---------------------------------------------------------------- A11-12 플레이어 낙하
 
-    /** 바닐라 calculateFallDamage 는 generic.safe_fall_distance·generic.fall_damage_multiplier 속성을 읽는다. 점프 강화는 safe_fall_distance 수정자라 같은 식. */
-    @Test
-    void playerFallDamageReadsFallAttributes() {
-        var p = survivalPlayer();
-        p.syncAttributes();
-        p.attributes().get(Attribute.SAFE_FALL_DISTANCE).setBaseValue(10.0);
-        p.syncAttributes();
-        float before = p.vitals().health();
-        p.vitals().causePassengerFallDamage(8.0F, 1.0F, "minecraft:fall");
-        assertEquals(before, p.vitals().health(), 0.0F, "안전 거리 10 이면 8칸 낙하는 피해 없음");
-        p.vitals().causePassengerFallDamage(12.0F, 1.0F, "minecraft:fall");
-        assertEquals(before - 2.0F, p.vitals().health(), 0.0F, "12 − 10 = 2");
-
-        var q = survivalPlayer();
-        q.syncAttributes();
-        q.attributes().get(Attribute.FALL_DAMAGE_MULTIPLIER).setBaseValue(0.5);
-        q.syncAttributes();
-        float qb = q.vitals().health();
-        q.vitals().causePassengerFallDamage(11.0F, 1.0F, "minecraft:fall");
-        assertEquals(qb - 4.0F, q.vitals().health(), 0.0F, "ceil((11 − 3) × 0.5) = 4");
-    }
-
-    /** 점프 강화(안전 거리 +1 × (단계+1))는 속성 경로로 바뀌어도 같은 결과. */
+    /** 점프 강화는 단계마다 안전 낙하 거리를 1 늘린다. */
     @Test
     void playerJumpBoostStillRaisesSafeFallDistance() {
         var p = survivalPlayer();
@@ -244,7 +222,7 @@ class A11MediumLowTest {
 
     // ---------------------------------------------------------------- A11-13 무적 시간 우회 태그
 
-    /** 무적 시간 창 우회는 #bypasses_cooldown(1.21.1 데이터에는 항목 없음) — 월드 밖 피해도 창을 거친다. */
+    /** 무적 시간 창 우회는 #bypasses_cooldown(1.20.1 데이터에는 항목 없음) — 월드 밖 피해도 창을 거친다. */
     @Test
     void outOfWorldDamageObeysInvulnerabilityFrames() {
         var level = new SkeletonCombatTest.ArenaLevel();
@@ -258,39 +236,6 @@ class A11MediumLowTest {
         // /kill 은 Float.MAX_VALUE 라 창과 상관없이 죽는다
         cow.kill();
         assertTrue(cow.isDeadOrDying());
-    }
-
-    // ---------------------------------------------------------------- A11-14 step_height
-
-    private static final class MoveLevel extends org.domi.furnace.server.block.BlockPlacementTest.TestLevel {}
-
-    private static Player walker(double x) {
-        var p = new Player(7, UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
-        p.vitals().env(new PlayerVitalsTest.TestEnv());
-        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
-        p.applyMove(x, -60, 0.5, 0, 0, true);
-        p.applyMove(x, -60, 0.5, 0, 0, true);
-        PlayerMoveValidator.tick(p);
-        return p;
-    }
-
-    /**
-     * Entity.maxUpStep = generic.step_height. 땅 위에서 블록 높이 1 인 돌에 부딪히는 수평 이동(0.7): 기본 0.6 은 막혀 x = 1.7 에 서고,
-     * 속성이 1 이면 걸어 올라 (1.9, -59) 에 선다 — 서버 move(handleMovePlayer)와 클라이언트의 판정이 같아야 "moved wrongly" 오탐이 없다.
-     */
-    @Test
-    void playerMoveReadsStepHeightAttribute() {
-        var l = new MoveLevel();
-        l.setBlock(new Pos(2, -60, 0), Blocks.get().defaultState("minecraft:stone"), 3);   // 윗면 -59
-        var def = walker(1.2);
-        double[] r0 = PlayerMoveValidator.move(l, def, 0.7, 0.0, 0.0, false);
-        assertEquals(1.7, r0[0], 1.0E-6, "기본 step_height 0.6: 돌에 막힌다");
-        assertEquals(-60.0, r0[1], 1.0E-6);
-        var high = walker(1.2);
-        high.attributes().get(Attribute.STEP_HEIGHT).setBaseValue(1.0);
-        double[] r1 = PlayerMoveValidator.move(l, high, 0.7, 0.0, 0.0, false);
-        assertEquals(1.9, r1[0], 1.0E-6, "step_height 1: 걸어 올라간다");
-        assertEquals(-59.0, r1[1], 1.0E-6);
     }
 
     // ---------------------------------------------------------------- NoAI 몹 중력

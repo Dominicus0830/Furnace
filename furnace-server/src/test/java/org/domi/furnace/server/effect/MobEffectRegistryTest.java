@@ -25,20 +25,10 @@ class MobEffectRegistryTest {
         }
         List<String> ours = MobEffect.all().stream().map(MobEffect::name).toList();
         assertEquals(vanilla, ours);
-        assertEquals(39, ours.size());
+        assertEquals(33, ours.size());
     }
 
-    @Test
-    void newInTrialChambersEffectsUseVanillaColorAndCategory() {
-        assertEffect(MobEffect.TRIAL_OMEN, 1484454, MobEffect.Category.NEUTRAL);
-        assertEffect(MobEffect.RAID_OMEN, 14565464, MobEffect.Category.NEUTRAL);
-        assertEffect(MobEffect.WIND_CHARGED, 12438015, MobEffect.Category.HARMFUL);
-        assertEffect(MobEffect.WEAVING, 7891290, MobEffect.Category.HARMFUL);
-        assertEffect(MobEffect.OOZING, 10092451, MobEffect.Category.HARMFUL);
-        assertEffect(MobEffect.INFESTED, 9214860, MobEffect.Category.HARMFUL);
-    }
-
-    /** 바닐라 1.21.1 에서 InstantenousMobEffect 를 잇는 효과는 즉시 치유·즉시 피해·포화 셋뿐이다. */
+    /** 바닐라 1.20.1 에서 InstantenousMobEffect 를 잇는 효과는 즉시 치유·즉시 피해·포화 셋뿐이다. */
     @Test
     void onlyHealDamageAndSaturationAreInstantaneous() {
         List<String> instant = MobEffect.all().stream().filter(MobEffect::isInstantaneous).map(MobEffect::name).toList();
@@ -53,6 +43,7 @@ class MobEffectRegistryTest {
             public float health() { return 20; }
             public float maxHealth() { return 20; }
             public void heal(float a) { }
+            public void setHealth(float h) { }
             public boolean hurtBy(String k, float a) { return false; }
             public boolean isPlayer() { return true; }
             public void causeFoodExhaustion(float a) { }
@@ -65,9 +56,5 @@ class MobEffectRegistryTest {
         assertEquals(1.0F, mod[0]);
     }
 
-    private static void assertEffect(MobEffect e, int color, MobEffect.Category category) {
-        assertNotNull(e);
-        assertEquals(color, e.color(), e.name());
-        assertEquals(category, e.category(), e.name());
-    }
+
 }

@@ -63,7 +63,7 @@ class EntitySelector {
     public static EntitySelector furnaceOf(org.domi.furnace.api.command.VanillaArg.Selector selector, int maxResults, boolean includesEntities, boolean currentEntity, boolean usesSelector) {
         EntitySelector s = new EntitySelector(maxResults, includesEntities, false, List.of(), null, java.util.function.Function.identity(), null, ORDER_ARBITRARY,
                 currentEntity, null, null, selector.onlyType() == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
-                        .get(net.minecraft.resources.ResourceLocation.parse(selector.onlyType())), usesSelector);
+                        .get(new net.minecraft.resources.ResourceLocation(selector.onlyType())), usesSelector);
         s.furnaceSelector = selector;
         return s;
     }

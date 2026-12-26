@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.projectiles;
 
-import java.util.function.Consumer;
+import org.bukkit.util.Consumer;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Projectile;
 import org.bukkit.projectiles.BlockProjectileSource;
@@ -16,7 +16,6 @@ import org.bukkit.entity.SpectralArrow;
 import org.bukkit.entity.ThrownExpBottle;
 import org.bukkit.entity.ThrownPotion;
 import org.bukkit.entity.TippedArrow;
-import org.bukkit.entity.WindCharge;
 import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.compat.paper.Compat;
 
@@ -36,7 +35,7 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
     public Block getBlock() { return block; }
 
     @Override
-    public <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, Consumer<? super T> function) {
+    public <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, Consumer<T> function) {
         String item = item(projectile);
         double[] v = velocity == null ? null : new double[] {velocity.getX(), velocity.getY(), velocity.getZ()};
         var world = ((org.bukkit.craftbukkit.CraftWorld) block.getWorld()).furnaceHandle();
@@ -58,8 +57,7 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
             else if (SpectralArrow.class.isAssignableFrom(type)) name = "spectral_arrow";
             else if (Arrow.class.isAssignableFrom(type)) name = "arrow";
             else throw unsupported(type);   // 삼지창·AbstractArrow 자체는 발사기 아이템이 없다
-        } else if (WindCharge.class.isAssignableFrom(type)) name = "wind_charge";
-        else if (SmallFireball.class.isAssignableFrom(type)) name = "fire_charge";
+        } else if (SmallFireball.class.isAssignableFrom(type)) name = "fire_charge";
         else if (Firework.class.isAssignableFrom(type)) name = "firework_rocket";
         else throw unsupported(type);
         return "minecraft:" + name;

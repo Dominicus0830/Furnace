@@ -40,7 +40,7 @@ public final class TagLoader {
 
     private TagLoader() {}
 
-    /** 바닐라 TagManager.getTagDir — 다섯 레지스트리만 복수형 폴더이고 나머지는 "tags/<path>"(이름공간은 안 붙는다). */
+    /** 바닐라 TagManager.getTagDir — 다섯 레지스트리만 복수형 폴더이고 나머지는 "tags/<path>"(이름공간은 안 붙는다). 함수 태그는 ServerFunctionLibrary 가 "tags/functions" 를 쓴다. */
     public static String tagsDir(String registry) {
         ResourceId r = ResourceId.parse(registry);
         return "tags/" + switch (r.toString()) {
@@ -49,6 +49,7 @@ public final class TagLoader {
             case "minecraft:entity_type" -> "entity_types";
             case "minecraft:fluid" -> "fluids";
             case "minecraft:game_event" -> "game_events";
+            case "minecraft:function" -> "functions";
             default -> r.path();
         };
     }

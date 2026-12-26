@@ -50,7 +50,6 @@ class PlayerDamageModifiersTest {
         assertEquals(1, seen.size());
         var pv = seen.get(0);
         assertTrue(pv.human(), "플레이어는 방패 단계가 붙는다");
-        assertFalse(pv.freezeType());
         assertFalse(pv.helmetType());
         assertFalse(pv.blocked());
         assertFalse(pv.resistanceApplies());

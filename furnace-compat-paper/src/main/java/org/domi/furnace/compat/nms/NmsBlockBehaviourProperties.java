@@ -87,7 +87,7 @@ final class NmsBlockBehaviourProperties {
             p.noLootTable();
             return;
         }
-        net.minecraft.resources.ResourceLocation t = net.minecraft.resources.ResourceLocation.parse(loot);
+        net.minecraft.resources.ResourceLocation t = new net.minecraft.resources.ResourceLocation(loot);
         if (!t.getPath().startsWith("blocks/")) throw new IllegalStateException("block loot table outside blocks/: " + loot + " for " + k);
         p.dropsLike(NmsBlocks.get(t.getNamespace() + ":" + t.getPath().substring("blocks/".length())));
     }

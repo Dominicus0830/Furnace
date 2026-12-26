@@ -1,7 +1,7 @@
 package net.minecraft.world.entity.ai.goal;
 
 import java.util.EnumSet;
-import ca.spottedleaf.moonrise.common.set.OptimizedSmallEnumSet;
+import com.destroystokyo.paper.util.set.OptimizedSmallEnumSet;
 import org.domi.furnace.compat.nms.NmsGoals;
 
 /**

@@ -59,7 +59,7 @@ public class GrindstoneMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
-        return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
+        return access.stillBlock() && player.canReachBlock(blockPos);
     }
 
     @Override

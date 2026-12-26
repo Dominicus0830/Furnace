@@ -15,7 +15,7 @@ public final class NmsLevelCodecs {
     /** 이벤트 이름 → 등록표 묶음(Paper 의 GameEvent 코덱이 서버 등록표에서 찾는다). */
     public static net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> gameEvent(String name) {
         return EVENTS.computeIfAbsent(name, n -> {
-            var ops = net.minecraft.server.MinecraftServer.getServer().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+            var ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, net.minecraft.server.MinecraftServer.getServer().registryAccess());
             return net.minecraft.world.level.gameevent.GameEvent.CODEC.parse(ops, net.minecraft.nbt.StringTag.valueOf(n))
                     .getOrThrow(m -> new IllegalStateException("unknown game event " + n + ": " + m));
         });
@@ -74,7 +74,7 @@ public final class NmsLevelCodecs {
     /** 월드 생성 설정 칸({@code WorldGenSettings}): 차원 줄기 목록은 레벨이 가진 것, 없으면 레지스트리 묶음의 것. */
     public static void putWorldGen(CompoundTag tag, net.minecraft.core.RegistryAccess access, net.minecraft.world.level.levelgen.WorldOptions options,
                                    net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> stems) {
-        var ops = access.createSerializationContext(NbtOps.INSTANCE);
+        var ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, access);
         @SuppressWarnings("unchecked")
         var from = stems != null ? stems : (net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem>) (net.minecraft.core.Registry<?>)
                 access.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM);

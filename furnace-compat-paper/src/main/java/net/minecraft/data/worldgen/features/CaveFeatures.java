@@ -34,6 +34,6 @@ public class CaveFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> SCULK_VEIN = key("sculk_vein");
 
     private static ResourceKey<ConfiguredFeature<?, ?>> key(String name) {
-        return ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, new ResourceLocation(name));
     }
 }

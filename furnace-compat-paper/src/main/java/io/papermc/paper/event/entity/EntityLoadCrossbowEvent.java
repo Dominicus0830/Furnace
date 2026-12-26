@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -28,9 +30,10 @@ public class EntityLoadCrossbowEvent extends EntityEvent implements Cancellable 
         this.hand = hand;
     }
 
+    @NotNull
     @Override
     public LivingEntity getEntity() {
-        return (LivingEntity) super.getEntity();
+        return (LivingEntity) entity;
     }
 
     /**
@@ -38,8 +41,9 @@ public class EntityLoadCrossbowEvent extends EntityEvent implements Cancellable 
      *
      * @return the crossbow involved in this event
      */
+    @NotNull
     public ItemStack getCrossbow() {
-        return this.crossbow;
+        return crossbow;
     }
 
     /**
@@ -47,15 +51,17 @@ public class EntityLoadCrossbowEvent extends EntityEvent implements Cancellable 
      *
      * @return the hand
      */
+    @NotNull
     public EquipmentSlot getHand() {
-        return this.hand;
+        return hand;
     }
 
     /**
+     *
      * @return should the itemstack be consumed
      */
     public boolean shouldConsumeItem() {
-        return this.consumeItem;
+        return consumeItem;
     }
 
     /**
@@ -67,7 +73,7 @@ public class EntityLoadCrossbowEvent extends EntityEvent implements Cancellable 
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**

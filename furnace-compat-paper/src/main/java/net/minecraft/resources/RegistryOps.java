@@ -25,7 +25,7 @@ public class RegistryOps<T> extends DelegatingOps<T> {
     public static <T> RegistryOps<T> create(DynamicOps<T> delegate, RegistryInfoLookup lookup) { return new RegistryOps<>(delegate, lookup); }
 
     public static <T> Dynamic<T> injectRegistryContext(Dynamic<T> dynamic, HolderLookup.Provider provider) {
-        return new Dynamic<>(provider.createSerializationContext(dynamic.getOps()), dynamic.getValue());
+        return new Dynamic<>(RegistryOps.create(dynamic.getOps(), provider), dynamic.getValue());
     }
 
     private RegistryOps(DynamicOps<T> delegate, RegistryInfoLookup lookup) {

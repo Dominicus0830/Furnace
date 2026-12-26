@@ -4,53 +4,96 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
-import org.bukkit.event.block.BlockExpEvent;
+import org.bukkit.event.block.BlockEvent;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * 서버가 블록을 부수기 직전(Paper — NMS Level#destroyBlock: 받침을 잃은 선인장, 물에 쓸리는 블록, 엔티티·명령·플러그인이 부수는 블록 등).
- * 플레이어가 손으로 부수는 것은 BlockBreakEvent. 취소·효과 블록·효과 끄기·떨굼·경험치를 바꿀 수 있다. Furnace 서버 BlockDestroyEvent 에서 온다(T-224).
+ * Fired anytime the server intends to 'destroy' a block through some triggering reason.
+ * This does not fire anytime a block is set to air, but only with more direct triggers such
+ * as physics updates, pistons, Entities changing blocks, commands set to "Destroy".
+ *
+ * This event is associated with the game playing a sound effect at the block in question, when
+ * something can be described as "intend to destroy what is there",
+ *
+ * Events such as leaves decaying, pistons retracting (where the block is moving), does NOT fire this event.
+ *
  */
-public class BlockDestroyEvent extends BlockExpEvent implements Cancellable {
+public class BlockDestroyEvent extends BlockEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+    private static final HandlerList handlers = new HandlerList();
 
-    private final BlockData newState;
+    @NotNull private final BlockData newState;
     private boolean willDrop;
     private boolean playEffect = true;
-    private BlockData effectBlock;
-    private boolean cancelled;
 
-    public BlockDestroyEvent(Block block, BlockData newState, BlockData effectBlock, int xp, boolean willDrop) {
-        super(block, xp);
+    private boolean cancelled = false;
+
+    public BlockDestroyEvent(@NotNull Block block, @NotNull BlockData newState, boolean willDrop) {
+        super(block);
         this.newState = newState;
-        this.effectBlock = effectBlock;
         this.willDrop = willDrop;
     }
 
-    /** 부서지는 효과(입자·소리)에 쓸 블록. */
-    public BlockData getEffectBlock() { return effectBlock; }
+    /**
+     * @return The new state of this block (Air, or a Fluid type)
+     */
+    @NotNull
+    public BlockData getNewState() {
+        return newState;
+    }
 
-    public void setEffectBlock(BlockData effectBlock) { this.effectBlock = effectBlock; }
+    /**
+     * @return If the server is going to drop the block in question with this destroy event
+     */
+    public boolean willDrop() {
+        return this.willDrop;
+    }
 
-    /** 부서진 뒤 그 칸(복사본). */
-    public BlockData getNewState() { return newState.clone(); }
+    /**
+     * @param willDrop If the server is going to drop the block in question with this destroy event
+     */
+    public void setWillDrop(boolean willDrop) {
+        this.willDrop = willDrop;
+    }
 
-    public boolean willDrop() { return willDrop; }
+    /**
+     * @return If the server is going to play the sound effect for this destruction
+     */
+    public boolean playEffect() {
+        return this.playEffect;
+    }
 
-    public void setWillDrop(boolean willDrop) { this.willDrop = willDrop; }
+    /**
+     * @param playEffect If the server should play the sound effect for this destruction
+     */
+    public void setPlayEffect(boolean playEffect) {
+        this.playEffect = playEffect;
+    }
 
-    public boolean playEffect() { return playEffect; }
-
-    public void setPlayEffect(boolean playEffect) { this.playEffect = playEffect; }
-
+    /**
+     * @return If the event is cancelled, meaning the block will not be destroyed
+     */
     @Override
-    public boolean isCancelled() { return cancelled; }
+    public boolean isCancelled() {
+        return cancelled;
+    }
 
+    /**
+     * If the event is cancelled, the block will remain in its previous state.
+     * @param cancel true if you wish to cancel this event
+     */
     @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
+    }
 
-    @Override
-    public HandlerList getHandlers() { return HANDLER_LIST; }
+    @NotNull
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return HANDLER_LIST; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 }

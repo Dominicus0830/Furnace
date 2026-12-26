@@ -67,19 +67,19 @@ public final class ServerResourcesProbe {
     @SuppressWarnings("unchecked")
     static Optional<RecipeHolder<?>> byKey(RecipeManager rm, String id) throws Throwable {
         return (Optional<RecipeHolder<?>>) MethodHandles.publicLookup().findVirtual(RecipeManager.class, "byKey",
-                MethodType.methodType(Optional.class, ResourceLocation.class)).invoke(rm, ResourceLocation.parse(id));
+                MethodType.methodType(Optional.class, ResourceLocation.class)).invoke(rm, new ResourceLocation(id));
     }
 
     @SuppressWarnings("unchecked")
     /** 연 팩의 파일 읽기(PackResources) — 서버 팩 읽기와 같은 바이트, 경로 검사, pack.mcmeta 조각. */
     static void packFiles(List<String> out, PackRepository repo, String planks) throws Exception {
-        ResourceLocation id = ResourceLocation.parse("minecraft:recipe/oak_planks.json");
+        ResourceLocation id = new ResourceLocation("minecraft:recipe/oak_planks.json");
         try (PackResources pack = repo.getPack("vanilla").open()) {
             try (InputStream in = pack.getResource(PackType.SERVER_DATA, id).get()) {
                 check(out, "pack bytes", planks, new String(in.readAllBytes(), StandardCharsets.UTF_8));
             }
-            check(out, "pack missing", null, pack.getResource(PackType.SERVER_DATA, ResourceLocation.parse("minecraft:recipe/none.json")));
-            check(out, "pack path escape", null, pack.getResource(PackType.SERVER_DATA, ResourceLocation.parse("minecraft:../minecraft/recipe/oak_planks.json")));
+            check(out, "pack missing", null, pack.getResource(PackType.SERVER_DATA, new ResourceLocation("minecraft:recipe/none.json")));
+            check(out, "pack path escape", null, pack.getResource(PackType.SERVER_DATA, new ResourceLocation("minecraft:../minecraft/recipe/oak_planks.json")));
             check(out, "pack client side", true, pack.getNamespaces(PackType.CLIENT_RESOURCES).isEmpty());
             check(out, "pack namespaces", true, pack.getNamespaces(PackType.SERVER_DATA).contains("minecraft"));
             List<String> listed = new ArrayList<>();
@@ -162,7 +162,7 @@ public final class ServerResourcesProbe {
                 check(out, "recipe count after add", all.size() + 1,
                         ((Collection<?>) call(rm, "getRecipes", MethodType.methodType(Collection.class))).size());
                 // NMS 로 같은 값을 다른 id 로 더하면 서버 표에 올라간다(Bukkit 에서 보임, 정확한 재료 유지)
-                RecipeHolder<?> copy = new RecipeHolder<>(ResourceLocation.parse("probe:copy"), exact.get().value());
+                RecipeHolder<?> copy = new RecipeHolder<>(new ResourceLocation("probe:copy"), exact.get().value());
                 server.onGlobal(() -> { rm.addRecipe(copy); return null; });
                 var back = Bukkit.getRecipe(new NamespacedKey("probe", "copy"));
                 check(out, "nms add reaches server", true, back instanceof ShapedRecipe);
@@ -177,31 +177,31 @@ public final class ServerResourcesProbe {
                 });
                 check(out, "duplicate add", "Duplicate recipe ignored with ID probe:copy", dup);
             }
-            check(out, "nms remove", true, rm.removeRecipe(ResourceLocation.parse("probe:exact")));
+            check(out, "nms remove", true, rm.removeRecipe(new ResourceLocation("probe:exact")));
             check(out, "removed from server", null, Bukkit.getRecipe(key));
             check(out, "removed from view", false, byKey(rm, "probe:exact").isPresent());
-            check(out, "nms remove again", false, rm.removeRecipe(ResourceLocation.parse("probe:exact")));
+            check(out, "nms remove again", false, rm.removeRecipe(new ResourceLocation("probe:exact")));
 
             // 발전 과제
             check(out, "advancement count", Furnace.server().advancements().keys().size(), am.getAllAdvancements().size());
-            AdvancementHolder root = am.get(ResourceLocation.parse("minecraft:story/root"));
+            AdvancementHolder root = am.get(new ResourceLocation("minecraft:story/root"));
             check(out, "story root", true, root != null);
             var tree = am.tree();
-            check(out, "tree node", true, tree.get(ResourceLocation.parse("minecraft:story/mine_stone")) != null);
+            check(out, "tree node", true, tree.get(new ResourceLocation("minecraft:story/mine_stone")) != null);
             check(out, "tree parent", "minecraft:story/root",
-                    String.valueOf(tree.get(ResourceLocation.parse("minecraft:story/mine_stone")).parent().holder().id()));
+                    String.valueOf(tree.get(new ResourceLocation("minecraft:story/mine_stone")).parent().holder().id()));
             NamespacedKey advKey = new NamespacedKey("probe", "child");
             Bukkit.getUnsafe().loadAdvancement(advKey, "{\"parent\":\"minecraft:story/root\",\"criteria\":{\"x\":{\"trigger\":\"minecraft:impossible\"}},"
                     + "\"display\":{\"icon\":{\"id\":\"minecraft:paper\"},\"title\":\"Probe\",\"description\":\"d\"}}");
-            AdvancementHolder child = am.get(ResourceLocation.parse("probe:child"));
+            AdvancementHolder child = am.get(new ResourceLocation("probe:child"));
             check(out, "plugin advancement visible", true, child != null);
-            var childNode = am.tree().get(ResourceLocation.parse("probe:child"));
+            var childNode = am.tree().get(new ResourceLocation("probe:child"));
             check(out, "plugin advancement in tree", "minecraft:story/root", childNode == null ? null : String.valueOf(childNode.parent().holder().id()));
             check(out, "advancements field live", true, ((Map<ResourceLocation, AdvancementHolder>) lookup.findGetter(ServerAdvancementManager.class, "advancements", Map.class)
-                    .invoke(am)).containsKey(ResourceLocation.parse("probe:child")));
+                    .invoke(am)).containsKey(new ResourceLocation("probe:child")));
 
             // 자원
-            Optional<Resource> file = rsm.getResource(ResourceLocation.parse("minecraft:recipe/oak_planks.json"));
+            Optional<Resource> file = rsm.getResource(new ResourceLocation("minecraft:recipe/oak_planks.json"));
             check(out, "resource present", true, file.isPresent());
             if (file.isPresent()) {
                 String text;

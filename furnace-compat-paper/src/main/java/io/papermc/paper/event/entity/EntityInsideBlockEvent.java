@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
@@ -58,13 +60,14 @@ public class EntityInsideBlockEvent extends EntityEvent implements Cancellable {
      *
      * @return the block
      */
+    @NotNull
     public Block getBlock() {
-        return this.block;
+        return block;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override

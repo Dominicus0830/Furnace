@@ -120,7 +120,7 @@ public final class ShimPluginWorldgenProbe {
     private static void placements(ServerLevel level) throws Exception {
         var engine = NoiseWorldSource.of(((org.domi.furnace.server.plugin.WorldHandle) level.getWorld().furnaceHandle()).handle().worldSource()).structureEngine();
         net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>> key =
-                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
+                net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("worldgen/structure_set"));
         var sets = level.registryAccess().registryOrThrow(key);
         check("structure sets", engine.registry().sets().keySet(), sets.keySet().stream().map(Object::toString).collect(java.util.stream.Collectors.toSet()));
         Object state = go(level.getChunkSource(), "getGeneratorState");
@@ -210,7 +210,7 @@ public final class ShimPluginWorldgenProbe {
         var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
         Class<?> settingsType = Class.forName("net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings");
         Class<?> layerType = Class.forName("net.minecraft.world.level.levelgen.flat.FlatLayerInfo");
-        var plains = biomes.getHolder(ResourceLocation.parse("minecraft:plains")).orElseThrow();
+        var plains = biomes.getHolder(new ResourceLocation("minecraft:plains")).orElseThrow();
         Object settings = make(settingsType, Optional.empty(), plains, List.of());
         List<Object> layers = go(settings, "getLayersInfo");
         layers.add(make(layerType, 1, Blocks.BEDROCK));
@@ -227,7 +227,7 @@ public final class ShimPluginWorldgenProbe {
         check("flat base height", -59, flat.getBaseHeight(0, 0, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()));
     }
 
-    private static Structure structure(String id) { return NmsWorldgen.structures().get(ResourceLocation.parse(id)); }
+    private static Structure structure(String id) { return NmsWorldgen.structures().get(new ResourceLocation(id)); }
 
     private static void structures(CraftWorld w, ServerLevel level) throws Exception {
         Structure treasure = structure("minecraft:buried_treasure"), village = structure("minecraft:village_plains"), outpost = structure("minecraft:pillager_outpost");

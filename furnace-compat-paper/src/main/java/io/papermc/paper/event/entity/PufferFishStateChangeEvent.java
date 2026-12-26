@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.PufferFish;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -11,7 +13,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PufferFishStateChangeEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final int newPuffState;
     private boolean cancelled;
@@ -22,9 +24,10 @@ public class PufferFishStateChangeEvent extends EntityEvent implements Cancellab
         this.newPuffState = newPuffState;
     }
 
+    @NotNull
     @Override
     public PufferFish getEntity() {
-        return (PufferFish) super.getEntity();
+        return (PufferFish) entity;
     }
 
     /**
@@ -41,20 +44,18 @@ public class PufferFishStateChangeEvent extends EntityEvent implements Cancellab
 
     /**
      * Get if the {@link PufferFish} is going to inflate.
-     *
-     * @return If it's going to inflate
+     * @return If its going to inflate
      */
     public boolean isInflating() {
-        return this.newPuffState > this.getEntity().getPuffState();
+        return getNewPuffState() > getEntity().getPuffState();
     }
 
     /**
      * Get if the {@link PufferFish} is going to deflate.
-     *
-     * @return If it's going to deflate
+     * @return If its going to deflate
      */
     public boolean isDeflating() {
-        return this.newPuffState < this.getEntity().getPuffState();
+        return getNewPuffState() < getEntity().getPuffState();
     }
 
     /**
@@ -69,15 +70,19 @@ public class PufferFishStateChangeEvent extends EntityEvent implements Cancellab
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

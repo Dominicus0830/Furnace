@@ -1,19 +1,53 @@
 package org.bukkit.block;
 
-/** Paper 1.21.1 ChiseledBookshelf 의 형(종류 가르기용). */
-public interface ChiseledBookshelf extends io.papermc.paper.block.TileStateInventoryHolder {
+import org.bukkit.inventory.BlockInventoryHolder;
+import org.bukkit.inventory.ChiseledBookshelfInventory;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 
-    /** 앞면에서 position(0..1 블록 안 좌표)이 가리키는 책 칸(0..5), 앞면이 수평이 아니면 -1. */
-    int getSlot(org.bukkit.util.Vector position);
+/**
+ * Represents a captured state of a chiseled bookshelf.
+ */
+public interface ChiseledBookshelf extends TileState, BlockInventoryHolder {
 
-    /** 마지막으로 넣거나 뺀 칸(없으면 -1). */
+    /**
+     * Gets the last interacted inventory slot.
+     *
+     * @return the last interacted slot
+     */
     int getLastInteractedSlot();
 
+    /**
+     * Sets the last interacted inventory slot.
+     *
+     * @param lastInteractedSlot the new last interacted slot
+     */
     void setLastInteractedSlot(int lastInteractedSlot);
 
+    /**
+     * @return inventory
+     * @see Container#getInventory()
+     */
+    @NotNull
     @Override
-    org.bukkit.inventory.ChiseledBookshelfInventory getInventory();
+    ChiseledBookshelfInventory getInventory();
 
-    @Override
-    org.bukkit.inventory.ChiseledBookshelfInventory getSnapshotInventory();
+    /**
+     * @return snapshot inventory
+     * @see Container#getSnapshotInventory()
+     */
+    @NotNull
+    ChiseledBookshelfInventory getSnapshotInventory();
+
+    /**
+     * Gets the appropriate slot based on a vector relative to this block.<br>
+     * Will return -1 if the given vector is not within the bounds of any slot.
+     * <p>
+     * The supplied vector should only contain components with values between 0.0
+     * and 1.0, inclusive.
+     *
+     * @param position a vector relative to this block
+     * @return the slot under the given vector or -1
+     */
+    int getSlot(@NotNull Vector position);
 }

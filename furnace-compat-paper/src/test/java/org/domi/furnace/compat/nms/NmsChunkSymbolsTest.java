@@ -17,7 +17,7 @@ class NmsChunkSymbolsTest {
 
     static final String POS = "Lnet/minecraft/core/BlockPos;", STATE = "Lnet/minecraft/world/level/block/state/BlockState;",
             FLUID = "Lnet/minecraft/world/level/material/FluidState;", CHUNK = "Lnet/minecraft/world/level/chunk/LevelChunk;",
-            ACCESS = "Lnet/minecraft/world/level/chunk/ChunkAccess;", STATUS = "Lnet/minecraft/world/level/chunk/status/ChunkStatus;",
+            ACCESS = "Lnet/minecraft/world/level/chunk/ChunkAccess;", STATUS = "Lnet/minecraft/world/level/chunk/ChunkStatus;",
             SECTION = "Lnet/minecraft/world/level/chunk/LevelChunkSection;", TYPES = "Lnet/minecraft/world/level/levelgen/Heightmap$Types;",
             HOLDER = "Lnet/minecraft/core/Holder;", PC = "Lnet/minecraft/world/level/chunk/PalettedContainer;";
 
@@ -96,9 +96,9 @@ class NmsChunkSymbolsTest {
             {"net/minecraft/server/MinecraftServer", "getLevel", "(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/server/level/ServerLevel;"},
             {"net/minecraft/server/MinecraftServer", "overworld", "()Lnet/minecraft/server/level/ServerLevel;"},
             {"net/minecraft/server/MinecraftServer", "levelKeys", "()Ljava/util/Set;"},
-            {"net/minecraft/world/level/chunk/status/ChunkStatus", "isOrAfter", "(" + STATUS + ")Z"},
-            {"net/minecraft/world/level/chunk/status/ChunkStatus", "byName", "(Ljava/lang/String;)" + STATUS},
-            {"net/minecraft/world/level/chunk/status/ChunkStatus", "getStatusList", "()Ljava/util/List;"},
+            {"net/minecraft/world/level/chunk/ChunkStatus", "isOrAfter", "(" + STATUS + ")Z"},
+            {"net/minecraft/world/level/chunk/ChunkStatus", "byName", "(Ljava/lang/String;)" + STATUS},
+            {"net/minecraft/world/level/chunk/ChunkStatus", "getStatusList", "()Ljava/util/List;"},
             {"net/minecraft/world/level/levelgen/Heightmap", "getFirstAvailable", "(II)I"},
             {"net/minecraft/world/level/levelgen/Heightmap", "getHighestTaken", "(II)I"},
             {"net/minecraft/world/level/levelgen/Heightmap", "getRawData", "()[J"},
@@ -144,7 +144,7 @@ class NmsChunkSymbolsTest {
         for (String[] m : PRESENT) if (!NmsSymbols.RUNTIME.hasMethod(m[0], m[1], m[2])) missing.add(m[0] + "#" + m[1] + m[2]);
         assertEquals(List.of(), missing);
         assertTrue(NmsSymbols.RUNTIME.hasField("net/minecraft/world/level/chunk/LevelChunkSection", "SECTION_SIZE", "I"));
-        assertTrue(NmsSymbols.RUNTIME.hasField("net/minecraft/world/level/chunk/status/ChunkStatus", "FULL", STATUS));
+        assertTrue(NmsSymbols.RUNTIME.hasField("net/minecraft/world/level/chunk/ChunkStatus", "FULL", STATUS));
         assertTrue(NmsSymbols.RUNTIME.hasField("net/minecraft/world/level/Level", "OVERWORLD", "Lnet/minecraft/resources/ResourceKey;"));
     }
 

@@ -261,10 +261,7 @@ class net.minecraft.world.entity.ai.goal.PanicGoal
   posX:D => goal-own port write
   posY:D => goal-own port write
   posZ:D => goal-own port write
-  panicCausingDamageTypes:Ljava/util/function/Function; => goal-own port
   <init>(Lnet/minecraft/world/entity/PathfinderMob;D)V -> @hand
-  <init>(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Function;)V -> @hand
-  <init>(Lnet/minecraft/world/entity/PathfinderMob;DLnet/minecraft/tags/TagKey;)V -> @hand
 class net.minecraft.world.entity.ai.goal.PathfindToRaidGoal
   mob:Lnet/minecraft/world/entity/raid/Raider; => goal-own port
   recruitmentTick:I => goal-own port write
@@ -354,7 +351,7 @@ class net.minecraft.world.entity.ai.goal.TemptGoal
   mob:Lnet/minecraft/world/entity/PathfinderMob; => goal-own port
   targetingConditions:Lnet/minecraft/world/entity/ai/targeting/TargetingConditions; => goal-own port
   player:Lnet/minecraft/world/entity/LivingEntity; => goal-own port write
-  items:Ljava/util/function/Predicate; => goal-own port
+  items:Lnet/minecraft/world/item/crafting/Ingredient; => goal-own port
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal
   mob:Lnet/minecraft/world/entity/npc/AbstractVillager; => goal-own port
@@ -423,7 +420,8 @@ class net.minecraft.world.entity.ai.goal.target.TargetGoal
 # 몹: 두 선택기 필드(플러그인이 바로 읽는다 — 생성기 전용 생성자에서 채운다)와 AI 끄기
 class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   lootTable => org.domi.furnace.compat.nms.NmsMobValueFields.lootTable read=owner write
-  leashData:Lnet/minecraft/world/entity/Leashable$LeashData; => org.domi.furnace.compat.nms.NmsLeashes.data read=owner write
+  leashHolder:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsLeashes.holder read=owner write
+  leashInfoTag:Lnet/minecraft/nbt/CompoundTag; => org.domi.furnace.compat.nms.NmsLeashes.pendingTag read=owner write
   lootTableSeed => org.domi.furnace.compat.nms.NmsMobValueFields.lootTableSeed read=owner write
   goalSelector = @hand
   targetSelector = @hand
@@ -446,8 +444,6 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   armorItems => org.domi.furnace.compat.nms.NmsEntityFields.armorItems read=any
   handDropChances => org.domi.furnace.compat.nms.NmsEntityFields.handDropChances read=owner
   armorDropChances => org.domi.furnace.compat.nms.NmsEntityFields.armorDropChances read=owner
-  bodyArmorItem => org.domi.furnace.compat.nms.NmsEntityFields.bodyArmorItem read=any write
-  bodyArmorDropChance:F => org.domi.furnace.compat.nms.NmsEntityFields.bodyArmorDropChance read=owner write
   getLookControl -> @hand read=owner
   getJumpControl -> @hand read=owner
   # 공격 대상(서버 몹의 target — 월드 밖 몹은 setTarget 이 UnsupportedNmsCall)

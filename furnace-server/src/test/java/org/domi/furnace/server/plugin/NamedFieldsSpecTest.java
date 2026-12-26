@@ -25,20 +25,11 @@ class NamedFieldsSpecTest {
             "org.domi.furnace.server.entity.");   // BaseSpawner(스포너 수레), ItemBasedSteering(돼지·스트라이더 막대 가속, 2026-12-19)
 
     private static final java.util.Set<String> WRITABLE_VIEW_BUILT = java.util.Set.of("BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials",
-            "TrialSpawner#normalConfig", "TrialSpawner#ominousConfig",
-            "TrialSpawnerData#nextSpawnData", "TrialSpawnerData#ejectingLootTable", "TrialSpawner#playerDetector",
-            "VaultSharedData#displayItem", "VaultSharedData#connectedPlayers", "Data#currentVibration");
+            "Data#currentVibration");
 
     /** 서버 필드가 아니라 보기가 만드는 객체 필드(읽기 전용) — 서버에 같은 이름 칸이 있는지만 본다. */
     private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors", "BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials",
-            "TrialSpawner#normalConfig", "TrialSpawner#ominousConfig", "TrialSpawner#data",
-            "TrialSpawnerData#detectedPlayers", "TrialSpawnerData#currentMobs", "TrialSpawnerData#nextSpawnData", "TrialSpawnerData#ejectingLootTable",
-            "TrialSpawner#stateAccessor", "TrialSpawner#playerDetector", "BeeData#occupant",
-            "VaultServerData#rewardedPlayers", "VaultServerData#itemsToEject", "VaultSharedData#displayItem", "VaultSharedData#connectedPlayers",
-            "Data#currentVibration", "Data#selectionStrategy");
-
-    /** 서버에 칸이 없고 보기가 Paper 의 늘 같은 값을 주는 칸(읽기 전용) — 시련 스포너 엔티티 고르기(Paper 블록 엔티티가 늘 SELECT_FROM_LEVEL). */
-    private static final java.util.Set<String> VIEW_ONLY = java.util.Set.of("TrialSpawner#entitySelector");
+            "BeeData#occupant", "Data#currentVibration", "Data#selectionStrategy");
 
     /** 서버에 칸이 없고 보기가 스스로 답하는 칸 — 퍼지는 덩어리의 월드는 그 촉매의 월드다(NmsSculk, 다른 월드 쓰기는 거절). */
     private static final java.util.Set<String> VIEW_SERVED = java.util.Set.of("SculkSpreader#level");
@@ -119,10 +110,6 @@ class NamedFieldsSpecTest {
                     String simple = binary.substring(binary.lastIndexOf('$') + 1);
                     String where = f.getFileName() + ": " + simple + "#" + name;
                     if (VIEW_SERVED.contains(simple + "#" + name)) continue;
-                    if (VIEW_ONLY.contains(simple + "#" + name)) {
-                        if (List.of(rhs).contains("write")) problems.add(where + " — 보기만의 칸은 읽기 전용");
-                        continue;
-                    }
                     String[] elsewhere = ELSEWHERE.get(simple + "#" + name);
                     if (elsewhere != null) {
                         try {

@@ -8,11 +8,16 @@ public abstract class ParticleType<T extends ParticleOptions> {
 
     private final boolean alwaysShown;
 
-    protected ParticleType(boolean overrideLimiter) { this.alwaysShown = overrideLimiter; }
+    private final ParticleOptions.Deserializer<T> optionReader;
+
+    protected ParticleType(boolean overrideLimiter, ParticleOptions.Deserializer<T> deserializer) {
+        this.alwaysShown = overrideLimiter;
+        this.optionReader = deserializer;
+    }
 
     public boolean getOverrideLimiter() { return alwaysShown; }
 
-    public abstract com.mojang.serialization.MapCodec<T> codec();
+    public ParticleOptions.Deserializer<T> getDeserializer() { return optionReader; }
 
-    public abstract net.minecraft.network.codec.StreamCodec<? super net.minecraft.network.RegistryFriendlyByteBuf, T> streamCodec();
+    public abstract com.mojang.serialization.Codec<T> codec();
 }

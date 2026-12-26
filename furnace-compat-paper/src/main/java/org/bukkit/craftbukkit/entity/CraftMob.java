@@ -4,7 +4,7 @@ import org.domi.furnace.api.entity.MobState;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** AI 가 있는 몹(CraftBukkit 계층 칸). */
-public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.entity.Mob, io.papermc.paper.entity.PaperLeashable {
+public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.entity.Mob {
 
     /** 하위 종류가 부른다. */
     protected CraftMob(org.domi.furnace.api.entity.Mob handle) {
@@ -29,18 +29,31 @@ public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.e
 
     @Override public long getSeed() { return EntityStates.read(furnaceHandle(), M, MobState::lootSeed, 0L, "Mob#getSeed"); }
 
-    // Paper CraftMob: PaperLeashable 몸통을 그대로 쓴다.
-    @Override public boolean isLeashed() { return io.papermc.paper.entity.PaperLeashable.super.isLeashed(); }
+    private static final Class<org.domi.furnace.api.entity.LeashableState> L = org.domi.furnace.api.entity.LeashableState.class;
 
-    @Override public org.bukkit.entity.Entity getLeashHolder() throws IllegalStateException { return io.papermc.paper.entity.PaperLeashable.super.getLeashHolder(); }
+    @Override
+    public boolean isLeashed() { return EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LeashableState::leashHolder, null, "LivingEntity#isLeashed") != null; }
 
-    @Override public boolean setLeashHolder(org.bukkit.entity.Entity holder) { return io.papermc.paper.entity.PaperLeashable.super.setLeashHolder(holder); }
+    @Override
+    public org.bukkit.entity.Entity getLeashHolder() throws IllegalStateException {
+        java.util.UUID id = EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LeashableState::leashHolder, null, "LivingEntity#getLeashHolder");
+        com.google.common.base.Preconditions.checkState(id != null, "Entity not leashed");
+        return org.bukkit.Bukkit.getEntity(id);
+    }
+
+    @Override
+    public boolean setLeashHolder(org.bukkit.entity.Entity holder) {
+        if (holder == null) return EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LeashableState::unleash, false, "LivingEntity#setLeashHolder");
+        if (holder.isDead()) return false;
+        java.util.UUID id = holder.getUniqueId();
+        return EntityStates.read(furnaceHandle(), L, s -> s.leashTo(id), false, "LivingEntity#setLeashHolder");
+    }
 
     @Override
     public org.bukkit.Sound getAmbientSound() {
         String key = EntityStates.read(furnaceHandle(), MobState.class, MobState::mobAmbientSound, null, "Mob#getAmbientSound");
         if (key == null) return null;
-        org.bukkit.Sound sound = org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key));
+        org.bukkit.Sound sound = org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(key));
         if (sound == null) throw new IllegalArgumentException();
         return sound;
     }

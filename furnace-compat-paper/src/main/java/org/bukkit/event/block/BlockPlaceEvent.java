@@ -7,27 +7,16 @@ import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * 플레이어가 블록을 놓는다. CraftBukkit 은 블록을 놓은 뒤에 부르지만 Furnace 는 놓기 전에 불러, {@link #getBlockPlaced()} 가 "놓일 블록"을 보이고
- * {@link #getBlockReplacedState()} 는 그 자리의 원래 상태다. 막는 것은 취소거나 {@link #canBuild()} 가 거짓일 때다.
+ * Called when a block is placed by a player.
+ * <p>
+ * If a Block Place event is cancelled, the block will not be placed.
  */
 public class BlockPlaceEvent extends BlockEvent implements Cancellable {
-
     private static final HandlerList handlers = new HandlerList();
-
-    @Override
-    public HandlerList getHandlers() { return handlers; }
-
-    public static HandlerList getHandlerList() { return handlers; }
-
-    private boolean cancelled;
-
-    @Override
-    public boolean isCancelled() { return cancelled; }
-
-    @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    protected boolean cancel;
     protected boolean canBuild;
     protected Block placedAgainst;
     protected BlockState replacedBlockState;
@@ -36,12 +25,11 @@ public class BlockPlaceEvent extends BlockEvent implements Cancellable {
     protected EquipmentSlot hand;
 
     @Deprecated
-    public BlockPlaceEvent(Block placedBlock, BlockState replacedBlockState, Block placedAgainst, ItemStack itemInHand, Player thePlayer, boolean canBuild) {
+    public BlockPlaceEvent(@NotNull final Block placedBlock, @NotNull final BlockState replacedBlockState, @NotNull final Block placedAgainst, @NotNull final ItemStack itemInHand, @NotNull final Player thePlayer, final boolean canBuild) {
         this(placedBlock, replacedBlockState, placedAgainst, itemInHand, thePlayer, canBuild, EquipmentSlot.HAND);
     }
 
-    public BlockPlaceEvent(Block placedBlock, BlockState replacedBlockState, Block placedAgainst, ItemStack itemInHand, Player thePlayer, boolean canBuild,
-                           EquipmentSlot hand) {
+    public BlockPlaceEvent(@NotNull final Block placedBlock, @NotNull final BlockState replacedBlockState, @NotNull final Block placedAgainst, @NotNull final ItemStack itemInHand, @NotNull final Player thePlayer, final boolean canBuild, @NotNull final EquipmentSlot hand) {
         super(placedBlock);
         this.placedAgainst = placedAgainst;
         this.itemInHand = itemInHand;
@@ -49,21 +37,112 @@ public class BlockPlaceEvent extends BlockEvent implements Cancellable {
         this.replacedBlockState = replacedBlockState;
         this.canBuild = canBuild;
         this.hand = hand;
+        cancel = false;
     }
 
-    public Player getPlayer() { return player; }
+    @Override
+    public boolean isCancelled() {
+        return cancel;
+    }
 
-    public Block getBlockPlaced() { return getBlock(); }
+    @Override
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
+    }
 
-    public BlockState getBlockReplacedState() { return replacedBlockState; }
+    /**
+     * Gets the player who placed the block involved in this event.
+     *
+     * @return The Player who placed the block involved in this event
+     */
+    @NotNull
+    public Player getPlayer() {
+        return player;
+    }
 
-    public Block getBlockAgainst() { return placedAgainst; }
+    /**
+     * Clarity method for getting the placed block. Not really needed except
+     * for reasons of clarity.
+     *
+     * @return The Block that was placed
+     */
+    @NotNull
+    public Block getBlockPlaced() {
+        return getBlock();
+    }
 
-    public ItemStack getItemInHand() { return itemInHand; }
+    /**
+     * Gets the BlockState for the block which was replaced. Material type air
+     * mostly.
+     *
+     * @return The BlockState for the block which was replaced.
+     */
+    @NotNull
+    public BlockState getBlockReplacedState() {
+        return this.replacedBlockState;
+    }
 
-    public EquipmentSlot getHand() { return hand; }
+    /**
+     * Gets the block that this block was placed against
+     *
+     * @return Block the block that the new block was placed against
+     */
+    @NotNull
+    public Block getBlockAgainst() {
+        return placedAgainst;
+    }
 
-    public boolean canBuild() { return canBuild; }
+    /**
+     * Gets the item in the player's hand when they placed the block.
+     *
+     * @return The ItemStack for the item in the player's hand when they
+     *     placed the block
+     */
+    @NotNull
+    public ItemStack getItemInHand() {
+        return itemInHand;
+    }
 
-    public void setBuild(boolean canBuild) { this.canBuild = canBuild; }
+    /**
+     * Gets the hand which placed the block
+     * @return Main or off-hand, depending on which hand was used to place the block
+     */
+    @NotNull
+    public EquipmentSlot getHand() {
+        return this.hand;
+    }
+
+    /**
+     * Gets the value whether the player would be allowed to build here.
+     * Defaults to false if the server was going to stop them (such as, the
+     * player is in Spawn). Note that this is an entirely different check
+     * than BLOCK_CANBUILD, as this refers to a player, not universe-physics
+     * rule like cactus on dirt.
+     *
+     * @return boolean whether the server would allow a player to build here
+     */
+    public boolean canBuild() {
+        return this.canBuild;
+    }
+
+    /**
+     * Sets the canBuild state of this event. Set to true if you want the
+     * player to be able to build.
+     *
+     * @param canBuild true if you want the player to be able to build
+     */
+    public void setBuild(boolean canBuild) {
+        this.canBuild = canBuild;
+    }
+
+    @NotNull
+    @Override
+    public HandlerList getHandlers() {
+        return handlers;
+    }
+
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 }

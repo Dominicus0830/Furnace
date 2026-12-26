@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 
 class PlayerDeathDropsTest {
 
-    private static final ItemStack CURSED = new ItemStack("minecraft:iron_sword", 1,
-            Map.of("minecraft:enchantments", "{levels:{\"minecraft:vanishing_curse\":1}}"), java.util.Set.of());
+    private static final ItemStack CURSED = new ItemStack("minecraft:iron_sword", 1)
+            .withTag("{Enchantments:[{id:\"minecraft:vanishing_curse\",lvl:1s}]}");
 
     private record Setup(FurnaceTestServer server, TestPlayer tp) {}
 

@@ -54,6 +54,6 @@ class AdvancementAddTest {
         assertNull(added.node(id));
         assertEquals(m.treeSize(), added.treeSize());
         RuntimeException e = assertThrows(RuntimeException.class, () -> m.parse(id, JsonParser.parseString("{}")));
-        assertEquals("No key criteria in MapLike[{}]", e.getMessage());
+        assertEquals("Missing criteria, expected to find a JsonObject", e.getMessage());
     }
 }

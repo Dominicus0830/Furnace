@@ -1,5 +1,9 @@
 package org.bukkit;
 
+import com.google.common.collect.Maps;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -18,8 +22,16 @@ public enum WorldType {
 
     public String getName() { return name; }
 
-    /** 옛 이름(DEFAULT, FLAT, LARGEBIOMES, AMPLIFIED — 대소문자 무시)으로, 없으면 null. */
-    public static WorldType getByName(String name) { return BY_NAME.get(name.toUpperCase(Locale.ROOT)); }
+    /**
+     * Gets a WorldType by its name
+     *
+     * @param name Name of the WorldType to get
+     * @return Requested WorldType, or null if not found
+     */
+    @Nullable
+    public static WorldType getByName(@NotNull String name) {
+        return BY_NAME.get(name.toUpperCase(java.util.Locale.ENGLISH));
+    }
 
     static {
         for (WorldType type : values()) BY_NAME.put(type.name, type);

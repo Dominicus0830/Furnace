@@ -3,7 +3,6 @@ package io.papermc.paper.potion;
 import com.google.common.base.Preconditions;
 import java.util.Collection;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.potion.PotionBrewer;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionType;
@@ -13,16 +12,21 @@ import org.domi.furnace.compat.paper.CompatItems;
 /** Paper PaperPotionBrewer: 플러그인 양조 레시피를 서버 양조 목록에 더하고 뺀다. */
 public class PaperPotionBrewer implements PotionBrewer {
 
+    /** CraftBukkit 1.20.1: 지속 시간 배수는 늘 1.0(Paper)이라 그대로 만든다. */
+    @Override
+    public PotionEffect createEffect(org.bukkit.potion.PotionEffectType potion, int duration, int amplifier) {
+        return new PotionEffect(potion, duration, amplifier);
+    }
+
+    /** 1.20.1 에서 동작하지 않는 옛 API(CraftBukkit 도 빈 목록). */
+    @Override
+    @Deprecated
+    public Collection<PotionEffect> getEffectsFromDamage(int damage) { return new java.util.ArrayList<>(); }
+
     @Override
     public Collection<PotionEffect> getEffects(PotionType type, boolean upgraded, boolean extended) {
-        Preconditions.checkArgument(!type.getKey().getKey().startsWith("strong_"), "Strong potion type cannot be used directly, got %s", type);
-        Preconditions.checkArgument(!type.getKey().getKey().startsWith("long_"), "Extended potion type cannot be used directly, got %s", type);
-        NamespacedKey key = type.getKey();
-        if (upgraded) key = new NamespacedKey(key.namespace(), "strong_" + key.getKey());
-        else if (extended) key = new NamespacedKey(key.namespace(), "long_" + key.getKey());
-        PotionType real = Registry.POTION.get(key);
-        Preconditions.checkNotNull(real, "Unknown potion type from data %s", key.asMinimalString());
-        return real.getPotionEffects();
+        String key = org.bukkit.craftbukkit.potion.CraftPotionUtil.fromBukkit(new org.bukkit.potion.PotionData(type, extended, upgraded));
+        return org.bukkit.craftbukkit.potion.CraftPotionUtil.effects(key);
     }
 
     @Override

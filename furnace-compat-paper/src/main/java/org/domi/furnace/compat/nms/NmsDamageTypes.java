@@ -35,7 +35,7 @@ public final class NmsDamageTypes {
             NmsMappedRegistry<DamageType> r = new NmsMappedRegistry<>(Registries.DAMAGE_TYPE);
             for (String id : ids) {
                 var d = regs.damageType(id).orElseThrow(() -> new IllegalStateException("the server has no definition for damage type " + id));
-                r.add(ResourceLocation.parse(id), new DamageType(d.msgId(), named(DamageScaling.values(), d.scaling()), d.exhaustion(),
+                r.add(new ResourceLocation(id), new DamageType(d.msgId(), named(DamageScaling.values(), d.scaling()), d.exhaustion(),
                         named(DamageEffects.values(), d.effects()), named(DeathMessageType.values(), d.deathMessageType())));
             }
             cache = new Synced(server, ids, r);

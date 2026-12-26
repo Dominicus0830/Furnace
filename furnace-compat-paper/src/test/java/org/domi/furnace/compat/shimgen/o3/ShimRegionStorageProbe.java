@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.shimgen.o3;
 
 import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
-import ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread;
+import io.papermc.paper.chunk.system.io.RegionFileIOThread;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;

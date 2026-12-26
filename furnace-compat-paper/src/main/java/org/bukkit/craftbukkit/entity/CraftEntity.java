@@ -122,7 +122,7 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public java.util.Set<org.bukkit.entity.Player> getTrackedBy() {
+    public java.util.Set<org.bukkit.entity.Player> getTrackedPlayers() {
         java.util.Set<org.bukkit.entity.Player> out = new java.util.LinkedHashSet<>();
         for (java.util.UUID id : CompatInternals.get().trackingPlayers(furnaceHandle())) {
             org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(id);
@@ -130,9 +130,6 @@ public class CraftEntity implements Entity {
         }
         return java.util.Collections.unmodifiableSet(out);
     }
-
-    @Override
-    public java.util.Set<org.bukkit.entity.Player> getTrackedPlayers() { return getTrackedBy(); }
 
     @Override
     public String getScoreboardEntryName() { return this instanceof org.bukkit.entity.Player p ? p.getName() : getUniqueId().toString(); }
@@ -270,17 +267,6 @@ public class CraftEntity implements Entity {
             return !EntityStates.read(handle, EntityState.class, EntityState::isSpawning, false, "Entity#isDead");
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException | UnsupportedFeature raced) {
             return true;
-        }
-    }
-
-    /** Paper isInWorld: 월드에 붙어 있으면 true(죽는 중이라도 지워지기 전까지). */
-    @Override
-    public boolean isInWorld() {
-        if (!EntityStates.live(handle)) return handle.isValid();
-        try {
-            return EntityStates.read(handle, EntityState.class, EntityState::isValid, false, "Entity#isInWorld");
-        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException | UnsupportedFeature raced) {
-            return handle.isValid();
         }
     }
 
@@ -452,13 +438,6 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public CompletableFuture<Boolean> teleportAsync(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags) {
-        int bits = flagBits(teleportFlags);
-        if (bits == 0 || handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportAsyncWithCause(location, cause);
-        return handle.teleport(Compat.location(location), cause.name(), bits);
-    }
-
-    @Override
     public boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         if (location == null) throw new IllegalArgumentException("location cannot be null");
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportDetached(d, location);
@@ -502,38 +481,11 @@ public class CraftEntity implements Entity {
     /** 종류는 엔티티가 사는 동안 안 바뀐다 — 처음 한 번만 문자열을 정규화해 찾고 객체에 붙여 둔다(T-078). 없는 종류는 붙이지 않고 매번 같은 예외. */
     private volatile org.bukkit.entity.EntityType kind;
 
-    @Override
-    public org.bukkit.entity.EntitySnapshot createSnapshot() { return CraftEntitySnapshot.create(this); }
-
     /** Paper CraftEntity#copy(level): 위치·UUID 를 뺀 저장 태그로 새 엔티티(승객까지). */
     private net.minecraft.world.entity.Entity copy(net.minecraft.world.level.Level level) {
         var tag = new net.minecraft.nbt.CompoundTag();
         getHandle().saveAsPassenger(tag, false);
         return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, java.util.function.Function.identity());
-    }
-
-    @Override
-    public org.bukkit.entity.Entity copy() {
-        var copy = copy(getHandle().level());
-        com.google.common.base.Preconditions.checkArgument(copy != null, "Error creating new entity.");
-        return copy.getBukkitEntity();
-    }
-
-    @Override
-    public org.bukkit.entity.Entity copy(Location location) {
-        com.google.common.base.Preconditions.checkArgument(location.getWorld() != null, "Location has no world");
-        var level = ((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).getHandle();
-        var copy = copy(level);
-        com.google.common.base.Preconditions.checkArgument(copy != null, "Error creating new entity.");
-        copy.setPos(location.getX(), location.getY(), location.getZ());
-        level.addFreshEntityWithPassengers(copy, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);   // World#addEntity
-        return copy.getBukkitEntity();
-    }
-
-    @Override
-    public String getAsString() {
-        var tag = new net.minecraft.nbt.CompoundTag();
-        return getHandle().saveAsPassenger(tag, false) ? tag.getAsString() : null;
     }
 
     /**
@@ -564,12 +516,6 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public void broadcastHurtAnimation(java.util.Collection<org.bukkit.entity.Player> players) {
-        com.google.common.base.Preconditions.checkArgument(!players.contains(this), "Cannot broadcast hurt animation to self without a yaw");
-        for (org.bukkit.entity.Player p : players) ((CraftPlayer) p).sendHurtAnimation(0.0F, this);
-    }
-
-    @Override
     public org.bukkit.Sound getSwimSound() { return sound(st(org.domi.furnace.api.entity.EntityValues::swimSound, "minecraft:entity.generic.swim", "Entity#getSwimSound")); }
 
     @Override
@@ -582,7 +528,7 @@ public class CraftEntity implements Entity {
         return sound(st(org.domi.furnace.api.entity.EntityValues::swimHighSpeedSplashSound, "minecraft:entity.generic.splash", "Entity#getSwimHighSpeedSplashSound"));
     }
 
-    private static org.bukkit.Sound sound(String key) { return org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key)); }
+    private static org.bukkit.Sound sound(String key) { return org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(key)); }
 
     @Override
     public net.kyori.adventure.text.Component teamDisplayName() {
@@ -595,7 +541,7 @@ public class CraftEntity implements Entity {
         org.bukkit.entity.EntityType t = kind;
         if (t != null) return t;
         String key = handle.type();
-        t = org.bukkit.entity.EntityType.fromKey(key);
+        t = org.bukkit.Registry.ENTITY_TYPE.get(org.bukkit.NamespacedKey.fromString(key));
         if (t == null) throw new UnsupportedFeature("Entity#getType(" + key + ")", "kind is not in the Bukkit EntityType enum (an entity added by a plugin)");
         return kind = t;
     }
@@ -799,12 +745,12 @@ public class CraftEntity implements Entity {
     // ---- Paper Entity 값(바닐라·Paper 필드 — 소유 스레드면 지금 값, 쓰기는 소유 스레드로)
 
     /** 값 읽기: 플레이어는 핸들이 곧 값, 그 밖은 소유 스레드의 상태 손잡이. */
-    private <T> T st(java.util.function.Function<org.domi.furnace.api.entity.EntityValues, T> f, T dflt, String what) {
+    <T> T st(java.util.function.Function<org.domi.furnace.api.entity.EntityValues, T> f, T dflt, String what) {
         if (handle instanceof org.domi.furnace.api.entity.Player p) return f.apply(p);
         return EntityStates.read(handle, EntityState.class, f, dflt, what);
     }
 
-    private void stWrite(java.util.function.Consumer<org.domi.furnace.api.entity.EntityValues> f, String what) {
+    void stWrite(java.util.function.Consumer<org.domi.furnace.api.entity.EntityValues> f, String what) {
         if (handle instanceof org.domi.furnace.api.entity.Player p) f.accept(p);
         else EntityStates.write(handle, EntityState.class, f, what);
     }
@@ -943,30 +889,10 @@ public class CraftEntity implements Entity {
     public void setVisualFire(boolean fire) { stWrite(s -> s.setVisualFire(fire), "Entity#setVisualFire"); }
 
     @Override
-    public boolean isInvisible() { return st(EntityValues::isInvisible, false, "Entity#isInvisible"); }
-
-    @Override
-    public void setInvisible(boolean invisible) { stWrite(s -> s.setInvisible(invisible), "Entity#setInvisible"); }
-
-    @Override
     public boolean isPersistent() { return st(EntityValues::persistent, true, "Entity#isPersistent"); }
 
     @Override
     public void setPersistent(boolean persistent) { stWrite(s -> s.setPersistent(persistent), "Entity#setPersistent"); }
-
-    @Override
-    public boolean hasNoPhysics() {
-        var h = handle;
-        if (h instanceof org.domi.furnace.api.entity.Player) return h.noPhysics();
-        return EntityStates.read(h, EntityState.class, EntityState::noPhysics, false, "Entity#hasNoPhysics");
-    }
-
-    @Override
-    public void setNoPhysics(boolean noPhysics) {
-        var h = handle;
-        if (h instanceof org.domi.furnace.api.entity.Player) h.setNoPhysics(noPhysics);
-        else EntityStates.write(h, EntityState.class, s -> s.setNoPhysics(noPhysics), "Entity#setNoPhysics");
-    }
 
     @Override
     public boolean isSneaking() { return st(EntityValues::sneaking, false, "Entity#isSneaking"); }
@@ -1044,11 +970,11 @@ public class CraftEntity implements Entity {
 
     @Override
     public void remove() {
-        // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard(생성 중이면 원인 없음, 아니면 PLUGIN → 지우기 직전 EntityRemoveEvent)
+        // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) {
             var nms = getHandle();
             org.domi.furnace.compat.nms.NmsEntityFields.pluginRemoved(nms, true);
-            nms.discard(nms.furnaceGenerationField() ? null : org.bukkit.event.entity.EntityRemoveEvent.Cause.PLUGIN);
+            nms.discard();
             return;
         }
         // 소유 스레드면 곧바로 지운다(Paper 처럼 바로 뒤의 isValid 가 false), 아니면 소유 스레드로 예약. 플레이어는 상태 손잡이가 없어 핸들 경로

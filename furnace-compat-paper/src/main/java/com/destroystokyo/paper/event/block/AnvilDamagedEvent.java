@@ -1,5 +1,9 @@
 package com.destroystokyo.paper.event.block;
 
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.Cancellable;
@@ -14,7 +18,7 @@ public class AnvilDamagedEvent extends InventoryEvent implements Cancellable {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private DamageState damageState;
-    private boolean cancelled;
+
 
     public AnvilDamagedEvent(InventoryView inventory, BlockData blockData) {
         super(inventory);
@@ -24,25 +28,47 @@ public class AnvilDamagedEvent extends InventoryEvent implements Cancellable {
     @Override
     public AnvilInventory getInventory() { return (AnvilInventory) super.getInventory(); }
 
-    public DamageState getDamageState() { return this.damageState; }
+    /**
+     * Gets the new state of damage on the anvil
+     *
+     * @return Damage state
+     */
+    @NotNull
+    public DamageState getDamageState() {
+        return damageState;
+    }
 
     public void setDamageState(DamageState damageState) { this.damageState = damageState; }
 
-    public boolean isBreaking() { return this.damageState == DamageState.BROKEN; }
+    /**
+     * Gets if anvil is breaking on this use
+     *
+     * @return True if breaking
+     */
+    public boolean isBreaking() {
+        return damageState == DamageState.BROKEN;
+    }
 
+    /**
+     * Sets if anvil is breaking on this use
+     *
+     * @param breaking True if breaking
+     */
     public void setBreaking(boolean breaking) {
         if (breaking) {
-            this.damageState = DamageState.BROKEN;
-        } else if (this.damageState == DamageState.BROKEN) {
-            this.damageState = DamageState.DAMAGED;
+            damageState = DamageState.BROKEN;
+        } else if (damageState == DamageState.BROKEN) {
+            damageState = DamageState.DAMAGED;
         }
     }
 
-    @Override
-    public boolean isCancelled() { return this.cancelled; }
+    public boolean isCancelled() {
+        return cancel;
+    }
 
-    @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
+    }
 
     @Override
     public HandlerList getHandlers() { return HANDLER_LIST; }
@@ -60,7 +86,15 @@ public class AnvilDamagedEvent extends InventoryEvent implements Cancellable {
 
         DamageState(Material material) { this.material = material; }
 
-        public Material getMaterial() { return this.material; }
+        /**
+         * Get block material of this state
+         *
+         * @return Material
+         */
+        @NotNull
+        public Material getMaterial() {
+            return material;
+        }
 
         public static DamageState getState(BlockData blockData) {
             return blockData == null ? BROKEN : getState(blockData.getMaterial());
@@ -74,4 +108,6 @@ public class AnvilDamagedEvent extends InventoryEvent implements Cancellable {
             throw new IllegalArgumentException("Material is not an anvil state");
         }
     }
+
+    private boolean cancel;
 }

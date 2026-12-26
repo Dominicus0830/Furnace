@@ -1,5 +1,10 @@
 package com.destroystokyo.paper.event.player;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import org.jetbrains.annotations.NotNull;
+
 import java.util.Set;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -18,7 +23,7 @@ import static org.bukkit.Material.*;
  */
 public class PlayerArmorChangeEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final SlotType slotType;
     private final ItemStack oldItem;
@@ -59,13 +64,15 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
         return this.newItem;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
 
     public enum SlotType {
@@ -74,10 +81,10 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
         LEGS(NETHERITE_LEGGINGS, DIAMOND_LEGGINGS, GOLDEN_LEGGINGS, IRON_LEGGINGS, CHAINMAIL_LEGGINGS, LEATHER_LEGGINGS),
         FEET(NETHERITE_BOOTS, DIAMOND_BOOTS, GOLDEN_BOOTS, IRON_BOOTS, CHAINMAIL_BOOTS, LEATHER_BOOTS);
 
-        private final Set<Material> types;
 
-        SlotType(final Material... types) {
-            this.types = Set.of(types);
+
+        SlotType(Material... types) {
+            this.mutableTypes.addAll(Arrays.asList(types));
         }
 
         /**
@@ -86,8 +93,13 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
          *
          * @return immutable set of material types
          */
+        @NotNull
         public Set<Material> getTypes() {
-            return this.types;
+            if (immutableTypes == null) {
+                immutableTypes = Collections.unmodifiableSet(mutableTypes);
+            }
+
+            return immutableTypes;
         }
 
         /**
@@ -114,5 +126,16 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
         public static boolean isEquipable(final Material material) {
             return getByMaterial(material) != null;
         }
+    
+        private final Set<Material> mutableTypes = new HashSet<>();
+
+        private Set<Material> immutableTypes;
+}
+
+    private static final HandlerList HANDLERS = new HandlerList();
+
+    @Override
+    public String toString() {
+        return "ArmorChangeEvent{" + "player=" + player + ", slotType=" + slotType + ", oldItem=" + oldItem + ", newItem=" + newItem + '}';
     }
 }

@@ -16,7 +16,7 @@ public sealed interface Particle {
     String type();
 
     /** 블록 상태를 옵션으로 갖는 종류(BlockParticleOption). */
-    Set<String> BLOCK_TYPES = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar");
+    Set<String> BLOCK_TYPES = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust");
 
     /** 옵션 없는 종류. 옵션이 필요한 종류 이름이면 IllegalArgumentException. */
     static Particle of(String type) {
@@ -37,7 +37,11 @@ public sealed interface Particle {
                 ((toRgb >> 16) & 0xFF) / 255f, ((toRgb >> 8) & 0xFF) / 255f, (toRgb & 0xFF) / 255f, scale);
     }
 
-    /** 물약 효과 입자(entity_effect): 0xAARRGGBB. */
+    /**
+     * 이 판(1.20.1)에서는 안 된다: entity_effect 입자는 색을 담지 않는다. 언제나 UnsupportedOperationException 을 던진다.
+     * 색 있는 물약 입자는 level_particles 를 count 0, xDist·yDist·zDist 에 빨강·초록·파랑(0~1), maxSpeed 1 로 보낸다
+     * (World.spawnParticle 에 ParticleEffect.ColorEffect 를 주면 서버가 그렇게 보낸다).
+     */
     static Particle entityEffect(int argb) { return new Color("minecraft:entity_effect", argb); }
 
     static Particle item(ItemStack item) { return new Item(item); }
@@ -50,7 +54,7 @@ public sealed interface Particle {
         }
     }
 
-    /** block·block_marker·falling_dust·dust_pillar. */
+    /** block·block_marker·falling_dust. */
     record Block(String type, BlockData block) implements Particle {
         public Block {
             type = ns(type);
@@ -73,11 +77,11 @@ public sealed interface Particle {
         @Override public String type() { return "minecraft:dust_color_transition"; }
     }
 
-    /** 색 하나를 갖는 종류(1.21.1 은 entity_effect 뿐): 0xAARRGGBB. */
+    /** 색 하나를 갖는 종류. 이 판(1.20.1)에는 그런 입자가 없어 만들 수 없다(UnsupportedOperationException, {@link #entityEffect} 참고). */
     record Color(String type, int argb) implements Particle {
         public Color {
-            type = ns(type);
-            if (Kind.of(type) != Kind.COLOR) throw new IllegalArgumentException(type + " is not a color particle");
+            throw new UnsupportedOperationException("particles do not carry a color in this Minecraft version (" + type
+                    + "); send level_particles with count 0 and the color in xDist, yDist and zDist");
         }
     }
 
@@ -130,7 +134,7 @@ public sealed interface Particle {
 
     /** 종류 이름별 옵션 모양. */
     enum Kind {
-        SIMPLE("of"), BLOCK("block"), DUST("dust"), DUST_TRANSITION("dustTransition"), COLOR("entityEffect"), ITEM("item"),
+        SIMPLE("of"), BLOCK("block"), DUST("dust"), DUST_TRANSITION("dustTransition"), ITEM("item"),
         SCULK_CHARGE("SculkCharge"), SHRIEK("Shriek"), VIBRATION("Vibration");
 
         final String factory;
@@ -142,7 +146,6 @@ public sealed interface Particle {
             return switch (type) {
                 case "minecraft:dust" -> DUST;
                 case "minecraft:dust_color_transition" -> DUST_TRANSITION;
-                case "minecraft:entity_effect" -> COLOR;
                 case "minecraft:item" -> ITEM;
                 case "minecraft:sculk_charge" -> SCULK_CHARGE;
                 case "minecraft:shriek" -> SHRIEK;

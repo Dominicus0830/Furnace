@@ -33,8 +33,7 @@ class ServerPlayer {
         this.gameMode = new ServerPlayerGameMode(this);
         if (org.domi.furnace.compat.paper.Compat.isEntering(bukkit.furnaceHandle())) {
             var login = org.domi.furnace.compat.nms.ServerChannels.loginListener(bukkit.furnaceHandle());
-            if (login != null) login.authenticatedProfile = getGameProfile();
-            transferCookieConnection = login;
+            if (login != null) login.gameProfile = getGameProfile();
         } else {
             furnaceEntered();
         }
@@ -44,7 +43,6 @@ class ServerPlayer {
     public void furnaceEntered() {
         if (connection != null) return;
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
-        transferCookieConnection = connection;
     }
 
     /**
@@ -53,12 +51,11 @@ class ServerPlayer {
      * null 이다(바닐라도 목록에 넣을 때 정한다). 이 플레이어로 낸 이벤트의 플레이어 칸도 같은 CraftPlayer 다.
      * <p>Paper 와 다른 점: 통계·발전 과제를 들지 않고 그 UUID 의 파일을 읽거나 쓰지 않는다(결정 S3). clientInformation(언어·주 손 등)은 바닐라처럼 넣는다.
      */
-    public ServerPlayer(net.minecraft.server.MinecraftServer server, ServerLevel level, com.mojang.authlib.GameProfile profile, ClientInformation clientInformation) {
+    public ServerPlayer(net.minecraft.server.MinecraftServer server, ServerLevel level, com.mojang.authlib.GameProfile profile) {
         super(org.domi.furnace.compat.nms.ShimCtor.carrying(detachedCraftPlayer(level, profile)));
         this.furnaceDetached = true;
         this.gameMode = new ServerPlayerGameMode(this);
         getBukkitEntity().adoptHandle(this);   // 플러그인 하위 클래스가 재정의했으면 제 CraftPlayer 를 여기서 만든다(Paper 생성자도 부른다)
-        if (clientInformation != null) furnaceApply(clientInformation);   // 바닐라 생성자의 updateOptions
         furnaceRefreshMenus();   // 바닐라처럼 inventoryMenu·containerMenu 가 처음부터 있다(제 칸의 인벤토리 창)
     }
 
@@ -78,7 +75,6 @@ class ServerPlayer {
         furnacePluginMade = true;
         // Paper placeNewPlayer 는 늘 새 처리기를 단다(플러그인이 미리 단 것은 갈아 끼운다)
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
-        transferCookieConnection = connection;
         org.domi.furnace.compat.CompatInternals.get().lifecycle().drive(cp.furnaceHandle(), furnaceBody(),
                 org.domi.furnace.compat.nms.NmsEntityOverrides.playerHooks(this));
         var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
@@ -131,12 +127,12 @@ class ServerPlayer {
      * 바닐라·Paper {@code updateOptionsNoEvents}: 클라이언트 설정(언어·시야·채팅·스킨 부위·주 손·필터·목록 공개)을 서버 플레이어에 적용한다.
      * 서버가 상태를 가지므로 서버 쪽 한 호출로 넘기고 기다린다. 서버에 붙지 않은 플레이어는 들 상태가 없어 할 일이 없다.
      */
-    public void updateOptionsNoEvents(ClientInformation info) {
+    public void updateOptions(net.minecraft.network.protocol.game.ServerboundClientInformationPacket info) {
         if (furnaceDetached) return;
         furnaceApply(info);
     }
 
-    private void furnaceApply(ClientInformation info) {
+    private void furnaceApply(net.minecraft.network.protocol.game.ServerboundClientInformationPacket info) {
         getBukkitEntity().furnaceHandle().applyClientInformation(info.language(), info.viewDistance(), info.chatVisibility().ordinal(),
                 info.chatColors(), info.modelCustomisation(), info.mainHand() == net.minecraft.world.entity.HumanoidArm.LEFT ? 0 : 1,
                 info.textFilteringEnabled(), info.allowsListing());
@@ -215,29 +211,29 @@ class ServerPlayer {
         org.domi.furnace.compat.CompatInternals.get().lifecycle().reset(getBukkitEntity().furnaceHandle());
     }
 
-    /**
-     * Paper {@code ServerPlayer#changeDimension}: PlayerTeleportEvent 를 내고 그 자리로 옮긴다(Bukkit {@code teleport} 와 같은 서버 길). 자는 중이면 옮기지 않고 이
-     * 객체, 지워졌거나 취소됐으면 null. 다른 레벨이면 닿는 것은 목적지 region 이 받을 때라 {@code postDimensionTransition} 도 그때 부른다. 다른 레벨로 갈 때 태운
-     * 승객은 먼저 내린다. 엔드 관문 안에 선 플레이어에게 플러그인이 부르면 Paper 는 PlayerTeleportEndGatewayEvent 를, 여기서는 PlayerTeleportEvent 를 낸다.
-     */
+    /** 바닐라 {@code ServerPlayer#changeDimension(레벨)}: 원인 없이 부르면 UNKNOWN. */
     @Override
-    public net.minecraft.world.entity.Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition t) {
+    public net.minecraft.world.entity.Entity changeDimension(ServerLevel destination) {
+        return changeDimension(destination, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
+    }
+
+    /**
+     * Paper {@code ServerPlayer#changeDimension(레벨, 원인)}: 닿을 자리를 Paper 몸통({@code findDimensionEntryPoint})으로 정하고 PlayerTeleportEvent 를 낸 뒤 옮긴다
+     * (Bukkit {@code teleport} 와 같은 서버 길). 자는 중이면 옮기지 않고 이 객체, 지워졌거나 자리가 없거나 취소됐으면 null. 태운 승객은 먼저 내린다.
+     * Paper 와의 차이: 엔드에서 오버월드로 부르면 엔딩 화면 없이 바로 오버월드에 선다.
+     */
+    public net.minecraft.world.entity.Entity changeDimension(ServerLevel destination, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#changeDimension");
         if (getBukkitEntity().isSleeping()) return this;
         if (isRemoved()) return null;
-        if (t.missingRespawnBlock()) {
-            connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
-                    net.minecraft.network.protocol.game.ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE, 0.0F));
-        }
-        var to = new org.bukkit.Location(t.newLevel().getWorld(), t.pos().x, t.pos().y, t.pos().z, t.yRot(), t.xRot());
+        var t = org.domi.furnace.compat.nms.NmsEntityOps.entryPoint(this, destination);
+        if (t == null) return null;
+        var to = new org.bukkit.Location((t.world != null ? t.world : destination).getWorld(), t.pos.x, t.pos.y, t.pos.z, t.yRot, t.xRot);
         boolean here = to.getWorld().equals(getBukkitEntity().getWorld());
         if (!here && !getBukkitEntity().getPassengers().isEmpty()) ejectPassengers();
-        var arrived = getBukkitEntity().furnaceHandle().teleport(org.domi.furnace.compat.paper.Compat.location(to), t.cause().name(),
+        var arrived = getBukkitEntity().furnaceHandle().teleport(org.domi.furnace.compat.paper.Compat.location(to), cause.name(),
                 here ? org.domi.furnace.api.entity.Entity.TP_RETAIN_PASSENGERS : 0);
         if (arrived.isDone() && !arrived.isCompletedExceptionally() && !arrived.join()) return null;
-        arrived.whenComplete((ok, err) -> {
-            if (err == null && ok) t.postDimensionTransition().onTransition(this);
-        });
         return this;
     }
 

@@ -65,7 +65,7 @@ public final class NmsLinkedItemCooldowns extends ServerItemCooldowns implements
         try {
             var ctor = Class.forName("net.minecraft.world.item.ItemCooldowns$CooldownInstance").getDeclaredConstructor(int.class, int.class);
             ctor.setAccessible(true);
-            for (var e : all.entrySet()) out.put(BuiltInRegistries.ITEM.get(ResourceLocation.parse(e.getKey())), ctor.newInstance(e.getValue()[0], e.getValue()[1]));
+            for (var e : all.entrySet()) out.put(BuiltInRegistries.ITEM.get(new ResourceLocation(e.getKey())), ctor.newInstance(e.getValue()[0], e.getValue()[1]));
         } catch (ReflectiveOperationException e) {
             throw new UnsupportedNmsCall("ItemCooldowns#cooldowns", "cannot build a cooldown entry: " + e);
         }

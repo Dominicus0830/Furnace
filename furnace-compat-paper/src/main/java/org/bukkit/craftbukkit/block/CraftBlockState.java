@@ -134,16 +134,6 @@ public class CraftBlockState implements BlockState {
     @Override
     public boolean isPlaced() { return dimension != null; }
 
-    @Override
-    public CraftBlockState copy() { return copyTo(dimension, pos); }
-
-    @Override
-    public BlockState copy(Location location) {
-        if (location == null || location.getWorld() == null) return copyTo(null, new BlockPos(0, 0, 0));
-        return copyTo(((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).furnaceHandle().dimension(),
-                new BlockPos(location.getBlockX(), location.getBlockY(), location.getBlockZ()));
-    }
-
     /** 사본 하나(하위 클래스는 같은 종류로, 블록 엔티티 상태는 스냅숏까지 옮긴다). */
     protected CraftBlockState copyTo(String dim, BlockPos p) {
         CraftBlockState c = org.domi.furnace.compat.paper.CompatBlockStates.create(dim, p, data);

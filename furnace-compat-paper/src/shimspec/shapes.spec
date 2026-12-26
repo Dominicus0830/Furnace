@@ -12,8 +12,3 @@ ref net.minecraft.core.AxisCycle
 ref net.minecraft.world.phys.shapes.DiscreteVoxelShape
   isEmpty
   isFull(III)Z
-
-# 손 VoxelShape 가 쥐는 Paper 의 캐시 필드 형식
-ref ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData
-ref ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs
-ref ca.spottedleaf.moonrise.patches.collisions.shape.MergedORCache

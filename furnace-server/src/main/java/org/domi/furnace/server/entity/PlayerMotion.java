@@ -212,7 +212,7 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
-    /** getJumpPower: 점프 속성 × 블록 점프 계수 + 점프 강화(0.1 × (레벨+1)). */
+    /** getJumpPower: 0.42 × 블록 점프 계수 + 점프 강화(0.1 × (레벨+1)). */
     private float jumpPower(ChunkLevel lvl, double x, double y, double z) {
         float factor = BlockInfo.get().jumpFactor(B.block(lvl.getBlockState(new Pos(Entity.floor(x), Entity.floor(y), Entity.floor(z)))));
         if ((double) factor == 1.0) {
@@ -221,7 +221,7 @@ public final class PlayerMotion implements MotionBody {
         }
         MobEffectInstance boost = p.vitals().getEffect(MobEffect.JUMP_BOOST);
         float boostPower = boost == null ? 0.0F : 0.1F * (boost.amplifier() + 1.0F);
-        return (float) p.attributes().value(Attribute.JUMP_STRENGTH) * 1.0F * factor + boostPower;
+        return 0.42F * factor + boostPower;
     }
 
     // ------------------------------------------------------------------ 클라이언트 이동의 서버 move (handleMovePlayer ②)
@@ -487,7 +487,7 @@ public final class PlayerMotion implements MotionBody {
             vx = vy = vz = 0.0;
         }
         var box = box();
-        float step = (float) p.attributes().value(Attribute.STEP_HEIGHT);
+        float step = Player.MAX_UP_STEP;
         if (backOff) {
             double[] back = PlayerMoveValidator.maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
             dx = back[0];
@@ -564,8 +564,7 @@ public final class PlayerMotion implements MotionBody {
             int st = level.getBlockState(pos);
             var beh = B.behavior(st);
             if (beh instanceof WebBlock) {
-                if (p.vitals().hasEffect(MobEffect.WEAVING)) makeStuckInBlock(WebBlock.WEAVING_XZ, WebBlock.WEAVING_Y, WebBlock.WEAVING_XZ);
-                else makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
+                makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
             } else if (beh instanceof SweetBerryBushBlock) {
                 makeStuckInBlock(SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
             } else if (beh instanceof PowderSnowBlock) {
@@ -677,7 +676,7 @@ public final class PlayerMotion implements MotionBody {
     @Override public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
     @Override public double getFluidJumpThreshold() { return p.eyeHeight() < 0.4 ? 0.0 : 0.4; }
     @Override public float getWaterSlowDown() { return 0.8F; }
-    @Override public double attributeValue(Attribute a) { return p.attributes().value(a); }
+    @Override public int depthStrider() { return Enchants.level("minecraft:depth_strider", p); }
     @Override public boolean hasEffect(MobEffect e) { return p.vitals().hasEffect(e); }
     @Override public MobEffectInstance getEffect(MobEffect e) { return p.vitals().getEffect(e); }
     @Override public boolean isNoGravity() { return false; }
@@ -695,7 +694,6 @@ public final class PlayerMotion implements MotionBody {
         return B.is(level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz))), POWDER_SNOW)
                 && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(p);
     }
-    @Override public boolean isFlyingAnimal() { return false; }
 
     @Override public void resetFallDistance() {}
 

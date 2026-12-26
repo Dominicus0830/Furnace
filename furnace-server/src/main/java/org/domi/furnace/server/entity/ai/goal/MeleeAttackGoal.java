@@ -37,7 +37,7 @@ public class MeleeAttackGoal extends Goal {
         if (target == null) return false;
         if (!target.isAlive()) return false;
         path = mob.getNavigation().createPath(target, 0);
-        return path != null ? true : mob.isWithinMeleeAttackRange(target);
+        return path != null ? true : getAttackReachSqr(target) >= distanceToSqr(target);
     }
 
     @Override
@@ -73,6 +73,7 @@ public class MeleeAttackGoal extends Goal {
         Targetable target = mob.getTarget();
         if (target == null) return;
         mob.getLookControl().setLookAt(target.x(), target.eyeY(), target.z(), 30.0F, 30.0F);
+        double d = mob.getPerceivedTargetDistanceSquareForMeleeAttack(target);
         ticksUntilNextPathRecalculation = Math.max(ticksUntilNextPathRecalculation - 1, 0);
         double dxp = target.x() - pathedTargetX, dyp = target.y() - pathedTargetY, dzp = target.z() - pathedTargetZ;
         if ((followingTargetEvenIfNotSeen || mob.hasLineOfSight(target)) && ticksUntilNextPathRecalculation <= 0
@@ -81,19 +82,22 @@ public class MeleeAttackGoal extends Goal {
             pathedTargetY = target.y();
             pathedTargetZ = target.z();
             ticksUntilNextPathRecalculation = 4 + mob.random().nextInt(7);
-            double dx = mob.x() - target.x(), dy = mob.y() - target.y(), dz = mob.z() - target.z();
-            double d = dx * dx + dy * dy + dz * dz;
             if (d > 1024.0) ticksUntilNextPathRecalculation += 10;
             else if (d > 256.0) ticksUntilNextPathRecalculation += 5;
             if (!mob.getNavigation().moveTo(target, speedModifier)) ticksUntilNextPathRecalculation += 15;
             ticksUntilNextPathRecalculation = adjustedTickDelay(ticksUntilNextPathRecalculation);
         }
         ticksUntilNextAttack = Math.max(ticksUntilNextAttack - 1, 0);
-        checkAndPerformAttack(target);
+        checkAndPerformAttack(target, d);
     }
 
-    protected void checkAndPerformAttack(Targetable target) {
-        if (canPerformAttack(target)) {
+    private double distanceToSqr(Targetable target) {
+        double dx = mob.x() - target.x(), dy = mob.y() - target.y(), dz = mob.z() - target.z();
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    protected void checkAndPerformAttack(Targetable target, double distSqr) {
+        if (distSqr <= getAttackReachSqr(target) && ticksUntilNextAttack <= 0) {
             resetAttackCooldown();
             mob.swing(0);
             mob.doHurtTarget(target);
@@ -104,9 +108,10 @@ public class MeleeAttackGoal extends Goal {
 
     protected boolean isTimeToAttack() { return ticksUntilNextAttack <= 0; }
 
-    protected boolean canPerformAttack(Targetable target) { return isTimeToAttack() && mob.isWithinMeleeAttackRange(target) && mob.hasLineOfSight(target); }
-
     protected int getTicksUntilNextAttack() { return ticksUntilNextAttack; }
 
     protected int getAttackInterval() { return adjustedTickDelay(20); }
+
+    /** getAttackReachSqr: 몸 너비 두 배의 제곱 + 상대 너비(float 로 셈한다). */
+    protected double getAttackReachSqr(Targetable target) { return mob.bbWidth() * 2.0F * (mob.bbWidth() * 2.0F) + target.bbWidth(); }
 }

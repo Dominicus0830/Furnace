@@ -188,14 +188,13 @@ class MobGameEventsTest {
 
     /**
      * Paper actuallyHurt(몹 갈래): 흡수 체력이 ABSORPTION 만큼 먼저 빠지고, 체력에서 빠지는 값이 0 이어도 전투 기록·ENTITY_DAMAGE 는 낸다
-     * (바닐라는 남은 값이 0 이면 내지 않는다 — Paper 가 다르다). 흡수 체력은 최대 흡수(generic.max_absorption)까지만 담긴다.
+     * (바닐라는 남은 값이 0 이면 내지 않는다 — Paper 가 다르다). 흡수 체력에는 상한이 없다.
      */
     @Test
     void entityDamageUsesValueAfterAbsorption() {
         var level = new RecLevel();
         Zombie z = spawn(level, "minecraft:zombie", 0.5, 0.5);
         var bypass = new Entity.Damage("starve", false, false, true);
-        z.attributes().get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION).setBaseValue(5.0);
         z.setAbsorptionAmount(5.0F);
         float hp = z.health();
         level.events.clear();

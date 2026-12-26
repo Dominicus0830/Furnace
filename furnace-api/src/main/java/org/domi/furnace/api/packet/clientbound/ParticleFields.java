@@ -18,8 +18,8 @@ final class ParticleFields {
             case Particle.Block b -> s.with("state", b.block());
             case Particle.Dust d -> s.with("color", vec(d.red(), d.green(), d.blue())).with("scale", d.scale());
             case Particle.DustTransition d -> s.with("from_color", vec(d.fromRed(), d.fromGreen(), d.fromBlue()))
-                    .with("to_color", vec(d.toRed(), d.toGreen(), d.toBlue())).with("scale", d.scale());
-            case Particle.Color c -> s.with("color", c.argb());
+                    .with("scale", d.scale()).with("to_color", vec(d.toRed(), d.toGreen(), d.toBlue()));
+            case Particle.Color c -> throw new UnsupportedOperationException("particles do not carry a color in this Minecraft version");
             case Particle.Item i -> s.with("item_stack", i.item());
             case Particle.SculkCharge c -> s.with("roll", c.roll());
             case Particle.Shriek x -> s.with("delay", x.delay());
@@ -42,7 +42,6 @@ final class ParticleFields {
                 PacketStruct a = (PacketStruct) s.get("from_color"), b = (PacketStruct) s.get("to_color");
                 yield new Particle.DustTransition(f(a, "x"), f(a, "y"), f(a, "z"), f(b, "x"), f(b, "y"), f(b, "z"), (Float) s.get("scale"));
             }
-            case "minecraft:entity_effect" -> new Particle.Color(type, (Integer) s.get("color"));
             case "minecraft:item" -> Particle.item((ItemStack) s.get("item_stack"));
             case "minecraft:sculk_charge" -> new Particle.SculkCharge((Float) s.get("roll"));
             case "minecraft:shriek" -> new Particle.Shriek((Integer) s.get("delay"));

@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.server;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.ApiStatus;
@@ -11,7 +13,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class WhitelistToggleEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final boolean enabled;
 
@@ -26,15 +28,19 @@ public class WhitelistToggleEvent extends Event {
      * @return Whether whitelist is going to be enabled or not
      */
     public boolean isEnabled() {
-        return this.enabled;
+        return enabled;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

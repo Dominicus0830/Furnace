@@ -1,10 +1,12 @@
-// 바닐라 MobEffect(상태 효과) 정의: 이름·분류·색, 틱 때 하는 일. 효과 39종(minecraft:mob_effect 레지스트리)을 레지스트리 순서대로 둔다.
-// 속성 수정(이동 속도 등)은 클라이언트가 효과 패킷으로 스스로 계산하므로 서버에는 두지 않는다 — 서버가 쓰는 건 체력 증가·흡수만.
+// 바닐라 MobEffect(상태 효과) 정의: 이름·분류·색, 틱 때 하는 일. 효과 33종(minecraft:mob_effect 레지스트리, 번호는 1부터)을 레지스트리 순서대로 둔다.
 package org.domi.furnace.server.effect;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.domi.furnace.server.attribute.Attribute;
+import org.domi.furnace.server.attribute.AttributeModifier;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.VanillaPort;
 
@@ -68,34 +70,29 @@ public final class MobEffect {
     public static final MobEffect BAD_OMEN = of("bad_omen", Category.NEUTRAL, 745784);
     public static final MobEffect HERO_OF_THE_VILLAGE = of("hero_of_the_village", Category.BENEFICIAL, 4521796);
     public static final MobEffect DARKNESS = of("darkness", Category.HARMFUL, 2696993);
-    public static final MobEffect TRIAL_OMEN = of("trial_omen", Category.NEUTRAL, 1484454);
-    public static final MobEffect RAID_OMEN = of("raid_omen", Category.NEUTRAL, 14565464);
-    public static final MobEffect WIND_CHARGED = of("wind_charged", Category.HARMFUL, 12438015);
-    public static final MobEffect WEAVING = of("weaving", Category.HARMFUL, 7891290);
-    public static final MobEffect OOZING = of("oozing", Category.HARMFUL, 10092451);
-    public static final MobEffect INFESTED = of("infested", Category.HARMFUL, 9214860);
 
-    /**
-     * 효과가 거는 속성 수정자(바닐라 MobEffect.addAttributeModifier + getAttributeModifierValue): {속성 이름, 수정자 UUID, 단계당 양, 연산(0 더하기·1 기본 곱·
-     * 2 총 곱)}. 힘·나약함은 AttackDamageMobEffect 의 배수다. 최대 체력(HealthBoost)·흡수(Absoption)는 따로 처리한다.
-     */
-    public java.util.List<Object[]> attributeModifiers() {
-        return switch (name) {
-            case "minecraft:speed" -> mod("generic.movement_speed", "91aeaa56-376b-4498-935b-2f7f68070635", 0.2F, 2);
-            case "minecraft:slowness" -> mod("generic.movement_speed", "7107de5e-7ce8-4030-940e-514c1f160890", -0.15F, 2);
-            case "minecraft:haste" -> mod("generic.attack_speed", "af8b6e3f-3328-4c0a-aa36-5ba2bb9dbef3", 0.1F, 2);
-            case "minecraft:mining_fatigue" -> mod("generic.attack_speed", "55fced67-e92a-486e-9800-b47f202c4386", -0.1F, 2);
-            case "minecraft:strength" -> mod("generic.attack_damage", "648d7064-6a60-4f59-8abe-c2c23a6dd7a9", 3.0, 0);
-            case "minecraft:weakness" -> mod("generic.attack_damage", "22653b89-116e-49dc-9b6b-9971489b5be5", -4.0, 0);
-            case "minecraft:health_boost" -> mod("generic.max_health", "5d6f0ba2-1186-46ac-b896-c61c5cee99cc", 4.0, 0);
-            case "minecraft:luck" -> mod("generic.luck", "03c3c89d-7037-4b42-869f-b146bcb64d2e", 1.0, 0);
-            case "minecraft:unluck" -> mod("generic.luck", "cc5af142-2bd2-4215-b636-2605aed11727", -1.0, 0);
-            default -> java.util.List.of();
-        };
-    }
+    /** 효과가 거는 속성 수정자 하나. amount 는 단계마다 곱하는 양. */
+    public record EffectModifier(Attribute attribute, UUID id, double amount, int operation) {}
 
-    private static java.util.List<Object[]> mod(String attribute, String uuid, double amount, int operation) {
-        return java.util.List.<Object[]>of(new Object[] {attribute, uuid, amount, operation});
+    /** 효과가 거는 속성 수정자(바닐라 MobEffect.addAttributeModifier). */
+    private static final Map<MobEffect, List<EffectModifier>> MODIFIERS = Map.of(
+            SPEED, modifier(Attribute.MOVEMENT_SPEED, "91AEAA56-376B-4498-935B-2F7F68070635", 0.2F, AttributeModifier.ADD_MULTIPLIED_TOTAL),
+            SLOWNESS, modifier(Attribute.MOVEMENT_SPEED, "7107DE5E-7CE8-4030-940E-514C1F160890", -0.15F, AttributeModifier.ADD_MULTIPLIED_TOTAL),
+            HASTE, modifier(Attribute.ATTACK_SPEED, "AF8B6E3F-3328-4C0A-AA36-5BA2BB9DBEF3", 0.1F, AttributeModifier.ADD_MULTIPLIED_TOTAL),
+            MINING_FATIGUE, modifier(Attribute.ATTACK_SPEED, "55FCED67-E92A-486E-9800-B47F202C4386", -0.1F, AttributeModifier.ADD_MULTIPLIED_TOTAL),
+            STRENGTH, modifier(Attribute.ATTACK_DAMAGE, "648D7064-6A60-4F59-8ABE-C2C23A6DD7A9", 3.0, AttributeModifier.ADD_VALUE),
+            WEAKNESS, modifier(Attribute.ATTACK_DAMAGE, "22653B89-116E-49DC-9B6B-9971489B5BE5", -4.0, AttributeModifier.ADD_VALUE),
+            HEALTH_BOOST, modifier(Attribute.MAX_HEALTH, "5D6F0BA2-1186-46AC-B896-C61C5CEE99CC", 4.0, AttributeModifier.ADD_VALUE),
+            LUCK, modifier(Attribute.LUCK, "03C3C89D-7037-4B42-869F-B146BCB64D2E", 1.0, AttributeModifier.ADD_VALUE),
+            UNLUCK, modifier(Attribute.LUCK, "CC5AF142-2BD2-4215-B636-2605AED11727", -1.0, AttributeModifier.ADD_VALUE));
+
+    private static List<EffectModifier> modifier(Attribute a, String id, double amount, int op) { return List.of(new EffectModifier(a, UUID.fromString(id), amount, op)); }
+
+    public List<EffectModifier> attributeModifiers() { return MODIFIERS.getOrDefault(this, List.of()); }
+
+    /** 이 단계의 수정자. 바닐라처럼 이름은 번역 키 + 단계, 양은 단계마다 곱한다. */
+    public AttributeModifier modifierFor(EffectModifier m, int amplifier) {
+        return new AttributeModifier(m.id(), translationKey() + " " + amplifier, m.amount() * (amplifier + 1), m.operation());
     }
 
     /** 이름("minecraft:speed")으로 찾는다(없으면 null). */
@@ -104,9 +101,9 @@ public final class MobEffect {
         return BY_NAME.get(name);
     }
 
-    /** 바닐라 MobEffect.byId: 레지스트리 번호(1..33)로. 없으면 null. */
+    /** 레지스트리 번호로 찾는다(없으면 null). */
     public static MobEffect byId(int id) {
-        String n = ItemContext.name("minecraft:mob_effect", id);
+        String n = id <= 0 ? null : ItemContext.name("minecraft:mob_effect", id);
         return n == null ? null : BY_NAME.get(n);
     }
 
@@ -122,7 +119,7 @@ public final class MobEffect {
 
     public boolean isBeneficial() { return category == Category.BENEFICIAL; }
 
-    /** 바닐라 InstantenousMobEffect 를 잇는 효과: 즉시 치유·즉시 피해와 포화(SaturationMobEffect). 1.21.1 바이트코드로 확인. */
+    /** 바닐라 InstantenousMobEffect 를 잇는 효과: 즉시 치유·즉시 피해와 포화(SaturationMobEffect). */
     public boolean isInstantaneous() { return kind == Kind.INSTANT_HEALTH || kind == Kind.INSTANT_DAMAGE || kind == Kind.SATURATION; }
 
     /** 레지스트리 번호(update_mob_effect·remove_mob_effect 에 실린다). */
@@ -131,27 +128,8 @@ public final class MobEffect {
         return id == null ? 0 : id;
     }
 
-    /** 환경(비콘·전달체) 효과 입자의 알파: 바닐라 MobEffect.AMBIENT_ALPHA = floor(0.15 * 255). */
-    public static final int AMBIENT_PARTICLE_ALPHA = 38;
-
-    /**
-     * 바닐라 MobEffect.createParticleOptions: 몸에서 나는 입자. 대부분은 효과 색의 entity_effect(환경 효과면 반투명)이고,
-     * 고유 입자를 쓰는 6종(1.21.1 MobEffects 바이트코드 확인)은 색 없이 그 입자를 쓴다.
-     */
-    public org.domi.furnace.server.net.protocol.play.ParticleOptions particle(boolean ambient) {
-        String special = switch (name) {
-            case "minecraft:trial_omen" -> "minecraft:trial_omen";
-            case "minecraft:raid_omen" -> "minecraft:raid_omen";
-            case "minecraft:wind_charged" -> "minecraft:small_gust";
-            case "minecraft:weaving" -> "minecraft:item_cobweb";
-            case "minecraft:oozing" -> "minecraft:item_slime";
-            case "minecraft:infested" -> "minecraft:infested";
-            default -> null;
-        };
-        if (special != null) return new org.domi.furnace.server.net.protocol.play.ParticleOptions.Simple(special);
-        int alpha = ambient ? AMBIENT_PARTICLE_ALPHA : 255;
-        return new org.domi.furnace.server.net.protocol.play.ParticleOptions.Color(alpha << 24 | color & 0xFFFFFF);
-    }
+    /** 바닐라 createFactorData: 어둠만 있다. */
+    MobEffectInstance.FactorData createFactorData() { return this == DARKNESS ? new MobEffectInstance.FactorData(22) : null; }
 
     /** 번역 키(effect.minecraft.speed → "effect.minecraft.speed"). */
     public String translationKey() { return "effect." + name.replace(':', '.'); }
@@ -163,6 +141,8 @@ public final class MobEffect {
         float maxHealth();
 
         void heal(float amount);
+
+        void setHealth(float health);
 
         /** Paper heal(amount, reason): 재생은 MAGIC_REGEN, 즉시 치유는 MAGIC. */
         default void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason) { heal(amount); }
@@ -184,7 +164,7 @@ public final class MobEffect {
         default boolean invertedHealAndHarm() { return false; }
     }
 
-    /** 틱마다 효과를 적용할 차례인가(shouldApplyEffectTickThisTick). */
+    /** 틱마다 효과를 적용할 차례인가(바닐라 isDurationEffectTick). */
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
         return switch (kind) {
             case REGENERATION -> {
@@ -199,15 +179,14 @@ public final class MobEffect {
                 int i = 40 >> amplifier;
                 yield i > 0 ? duration % i == 0 : true;
             }
-            case HUNGER, ABSORPTION -> true;
+            case HUNGER -> true;
             // 바닐라 InstantenousMobEffect: 남은 지속시간이 1 이상인 틱마다 적용(/effect give 는 지속시간만큼 매 틱 건다)
             case SATURATION, INSTANT_HEALTH, INSTANT_DAMAGE -> duration >= 1;
             default -> false;
         };
     }
 
-    /** applyEffectTick: false 를 돌려주면 효과를 지운다(흡수가 다 닳았을 때). */
-    public boolean applyEffectTick(Host h, int amplifier) {
+    public void applyEffectTick(Host h, int amplifier) {
         switch (kind) {
             case REGENERATION -> {
                 if (h.health() < h.maxHealth()) h.heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC_REGEN);
@@ -222,9 +201,6 @@ public final class MobEffect {
             case SATURATION -> {
                 if (h.isPlayer()) h.eat(amplifier + 1, 1.0F);
             }
-            case ABSORPTION -> {
-                return h.absorption() > 0.0F;
-            }
             case INSTANT_HEALTH -> {
                 if (!h.invertedHealAndHarm()) h.heal(Math.max(4 << amplifier, 0), org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.MAGIC);
                 else h.hurtBy("magic", 6 << amplifier);
@@ -235,7 +211,6 @@ public final class MobEffect {
             }
             default -> { }
         }
-        return true;
     }
 
     /**
@@ -259,8 +234,14 @@ public final class MobEffect {
         return heals ? -1 : (int) (proximity * (6 << amplifier) + 0.5);
     }
 
-    /** onEffectStarted: 흡수는 시작할 때 흡수량을 올린다. */
-    public void onEffectStarted(Host h, int amplifier) {
-        if (kind == Kind.ABSORPTION) h.setAbsorption(Math.max(h.absorption(), 4 * (1 + amplifier)));
+    /** addAttributeModifiers 의 흡수(AbsoptionMobEffect): 걸릴 때 흡수량을 더한다. 속성 수정자는 호출자가 단다. */
+    public void onModifiersAdded(Host h, int amplifier) {
+        if (kind == Kind.ABSORPTION) h.setAbsorption(h.absorption() + 4 * (amplifier + 1));
+    }
+
+    /** removeAttributeModifiers 의 흡수·체력 강화: 흡수는 더했던 만큼 빼고, 체력 강화는 넘친 체력을 깎는다(속성 수정자를 뗀 뒤에 부른다). */
+    public void onModifiersRemoved(Host h, int amplifier) {
+        if (kind == Kind.ABSORPTION) h.setAbsorption(h.absorption() - 4 * (amplifier + 1));
+        else if (kind == Kind.HEALTH_BOOST && h.health() > h.maxHealth()) h.setHealth(h.maxHealth());
     }
 }
