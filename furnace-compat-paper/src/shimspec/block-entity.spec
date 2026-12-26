@@ -163,7 +163,7 @@ class net.minecraft.world.level.block.entity.DispenserBlockEntity
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.DropperBlockEntity
 class net.minecraft.world.level.block.entity.EnchantingTableBlockEntity
-  name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.enchantingName port write   # 월드 밖은 저장 꼴 CustomName — 서버는 마법 부여대 블록 엔티티를 두지 않는다
+  name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.enchantingName port write   # 월드 밖은 저장 꼴 CustomName
   # 책 움직임(클라이언트만 — Paper 서버도 처음 값 0 그대로)
   time:I
   flip:F

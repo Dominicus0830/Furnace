@@ -1741,7 +1741,7 @@ public final class Region {
         world.assertOwns(this);
         players.put(p.entityId(), p);
         observedPlayers = players.size();
-        world.playerOnline(p);   // 멱등 — 접속 등록이 누락돼도 탭/가시성 기준 집합에 항상 포함
+        world.playerAdopted(p);   // 멱등 — 접속 등록이 누락돼도 탭/가시성 기준 집합에 항상 포함
         p.takeLeftBehind().forEach(p::send);   // 부활 패킷 없이 같은 레벨로 돌아왔다(엔드 관문·되돌림) — 클라이언트에 남은 떠난 자리의 엔티티
         RiderGroup riders = p.stowedRiders();
         if (riders != null) {   // 이 플레이어 위에 탄 채 함께 넘어온 것
@@ -3263,7 +3263,9 @@ public final class Region {
             public void openAnvil(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.ANVIL, at); }
 
             @Override
-            public void openEnchanting(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.ENCHANTING_TABLE, at); }
+            public void openEnchanting(org.domi.furnace.server.block.Pos at, org.domi.furnace.api.text.Text title) {
+                if (inv != null) inv.openBlockMenu(org.domi.furnace.api.menu.BlockMenu.ENCHANTING_TABLE, at.x(), at.y(), at.z(), false, title, new java.util.concurrent.CompletableFuture<>());
+            }
 
             @Override
             public void openSmithing(org.domi.furnace.server.block.Pos at) { menu(org.domi.furnace.api.menu.BlockMenu.SMITHING_TABLE, at); }

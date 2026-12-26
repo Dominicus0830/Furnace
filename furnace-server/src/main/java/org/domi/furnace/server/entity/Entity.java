@@ -2523,8 +2523,8 @@ public abstract non-sealed class Entity implements Rider {
      */
     public boolean plainBlockExplosion() { return true; }
 
-    /** 폭발 밀림 방향 계산에 쓰는 높이(생물은 눈높이, 점화된 TNT 는 발치). */
-    public double eyeYForExplosion() { return y() + bbHeight() * 0.85; }
+    /** 폭발 밀림 방향 계산에 쓰는 높이: 바닐라 getEyeY(점화된 TNT 만 발치). */
+    public double eyeYForExplosion() { return eyeY(); }
 
     /**
      * moveTowardsClosestSpace(x, y, z): 블록에 끼었으면 가까운 빈 쪽(북·남·서·동·위 중 꽉 찬 블록이 아닌 곳)으로 민다.

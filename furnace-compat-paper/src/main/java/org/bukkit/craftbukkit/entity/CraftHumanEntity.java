@@ -380,8 +380,14 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
             org.domi.furnace.api.menu.BlockMenu kind) {
         if (location == null) location = getLocation();
         if (!force && location.getBlock().getType() != material) return null;
+        // Paper openEnchanting: 그 자리에 이름 붙인 마법 부여대가 있으면 창 제목은 그 이름
+        org.domi.furnace.api.text.Text title = null;
+        if (kind == org.domi.furnace.api.menu.BlockMenu.ENCHANTING_TABLE && location.getBlock().getType() == material
+                && location.getBlock().getState() instanceof org.bukkit.block.EnchantingTable table && table.customName() != null) {
+            title = org.domi.furnace.compat.paper.AdventureBridge.text(table.customName());
+        }
         try {
-            human().openBlockMenu(kind, location.getBlockX(), location.getBlockY(), location.getBlockZ(), force).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            human().openBlockMenu(kind, location.getBlockX(), location.getBlockY(), location.getBlockZ(), force, title).get(10, java.util.concurrent.TimeUnit.SECONDS);
         } catch (java.util.concurrent.ExecutionException e) {
             throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
         } catch (InterruptedException e) {

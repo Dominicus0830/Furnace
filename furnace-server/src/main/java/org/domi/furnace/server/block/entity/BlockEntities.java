@@ -26,6 +26,7 @@ public final class BlockEntities {
         FACTORIES.put("minecraft:blast_furnace", FurnaceBlockEntity::blastFurnace);
         FACTORIES.put("minecraft:smoker", FurnaceBlockEntity::smoker);
         FACTORIES.put("minecraft:brewing_stand", BrewingStandBlockEntity::new);
+        FACTORIES.put("minecraft:enchanting_table", EnchantingTableBlockEntity::new);
         FACTORIES.put("minecraft:lectern", LecternBlockEntity::new);
         FACTORIES.put("minecraft:beacon", BeaconBlockEntity::new);
         FACTORIES.put("minecraft:campfire", CampfireBlockEntity::new);

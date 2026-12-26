@@ -207,7 +207,7 @@ public class Creeper extends Monster {
         level.addFreshEntity(cloud);
     }
 
-    /** PotionContents.getColor(effects): 보이는 효과 색을 (증폭 + 1) 비중으로 평균한다. 보이는 것이 없으면 기본 -13083194. */
+    /** PotionContents.getColor(effects): 보이는 효과 색을 (증폭 + 1) 비중으로 평균한다. 보이는 것이 없으면 기본 -13083194. 늘 불투명(알파 255)이다. */
     static int effectsColor(java.util.List<org.domi.furnace.server.effect.MobEffectInstance> list) {
         int r = 0, g = 0, b = 0, count = 0;
         for (var e : list) {
@@ -219,7 +219,7 @@ public class Creeper extends Monster {
             count += amp;
         }
         if (count == 0) return -13083194;
-        return r / count << 16 | g / count << 8 | b / count;
+        return 0xFF000000 | r / count << 16 | g / count << 8 | b / count;
     }
 
     /** Creeper.setTarget: 염소는 대상으로 삼지 않는다. */
