@@ -66,7 +66,15 @@ public final class MobItemUse {
     }
 
     /** Item.getEatingSound. */
-    public static String eatingSound(ItemStack s) { return "minecraft:entity.generic.eat"; }
+    public static String eatingSound(ItemStack s) {
+        return name(s).equals("minecraft:honey_bottle") ? "minecraft:item.honey_bottle.drink" : "minecraft:entity.generic.eat";
+    }
+
+    /** LivingEntity.shouldTriggerItemUseEffects: 빨리 먹는 음식이거나 쓴 지 7틱이 지났고, 남은 틱이 4 의 배수. */
+    static boolean showsUseEffects(ItemStack s, int remaining) {
+        var f = food(s);
+        return (f != null && f.fast() || remaining <= duration(s) - 7) && remaining % 4 == 0;
+    }
 
     /**
      * ItemStack.finishUsingItem(level, entity) — 플레이어가 아닌 생물. 돌려준 것이 손에 들 스택이다(서버 스택은 불변이라 바닐라의 제자리 consume 을
@@ -123,7 +131,7 @@ public final class MobItemUse {
     }
 
     /**
-     * PotionItem.finishUsingItem — 플레이어가 아니면 소모하지 않는다. Paper 1.21.1 을 따른다(javap 대조, user-todo U3c):
+     * PotionItem.finishUsingItem — 플레이어가 아니면 소모하지 않는다. Paper 를 따른다(javap 대조, user-todo U3c):
      * Paper 는 forEachEffect 람다에서 지속 효과만 바로 걸고(원인 POTION_DRINK) 즉시 효과는 ArrayList 에 모았다가 그 뒤에 근접도 1.0 으로 적용한다.
      * 바닐라는 같은 람다에서 즉시 효과도 그 자리에서 적용한다(목록 순서대로).
      * Paper: 마신 쪽이 죽었고 keepInventory 가 아니면 유리병을 떨어뜨리고 빈 손(drink 게임 이벤트 없음).
@@ -146,12 +154,12 @@ public final class MobItemUse {
 
     /**
      * ChorusFruitItem.finishUsingItem 의 순간이동(먹은 뒤): 최대 16번, 엔티티 난수로 x(±8)·y(정수 −8..7, 높이 범위 고정)·z(±8), 탈것에서 내린 뒤
-     * randomTeleport(입자 켬). 성공하면 옛 위치에 teleport 게임 이벤트, 새 위치에서 소리(여우는 fox.teleport·neutral, 그 밖은 chorus_fruit.teleport·players),
-     * 낙하 거리 초기화.
+     * randomTeleport(입자 켬). 성공하면 옛 위치에 teleport 게임 이벤트와 소리(players), 새 위치에서 그 엔티티의 소리(여우는 fox.teleport, 그 밖은 chorus_fruit.teleport).
      */
     private static void chorusTeleport(LivingEntity e) {
         var level = e.level();
         var r = e.random();
+        double x0 = e.x(), y0 = e.y(), z0 = e.z();
         int min = level.minBuildHeight(), max = min + level.dimensionType().logicalHeight() - 1;
         for (int i = 0; i < 16; i++) {
             double d0 = e.x() + (r.nextDouble() - 0.5) * 16.0;
@@ -163,10 +171,9 @@ public final class MobItemUse {
             if (moved == null) break;   // 이벤트 취소
             if (moved) {
                 level.gameEvent(GameEvent.TELEPORT, old, GameEventContext.of(e));
-                boolean fox = e instanceof Fox;
-                level.playSound(null, e.x(), e.y(), e.z(), fox ? "minecraft:entity.fox.teleport" : "minecraft:item.chorus_fruit.teleport",
-                        fox ? "neutral" : "players", 1.0F, 1.0F);
-                e.resetFallDistance();
+                String sound = e instanceof Fox ? "minecraft:entity.fox.teleport" : "minecraft:item.chorus_fruit.teleport";
+                level.playSound(null, x0, y0, z0, sound, "players", 1.0F, 1.0F);
+                e.playSound(sound, 1.0F, 1.0F);
                 break;
             }
         }

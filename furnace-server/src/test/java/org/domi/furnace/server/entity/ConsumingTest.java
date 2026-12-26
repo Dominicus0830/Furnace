@@ -240,4 +240,13 @@ class ConsumingTest {
         run(1);
         assertEquals(-1, player.usingHand, "다른 아이템으로 바뀌면 끝");
     }
+
+    /** shouldTriggerItemUseEffects: 보통 음식은 쓴 지 7틱 뒤부터 4틱마다, 빨리 먹는 말린 켈프는 처음부터. 꿀은 먹는 소리도 마시는 소리다. */
+    @Test
+    void useEffectsShowEveryFourTicks() {
+        java.util.function.Function<ItemStack, java.util.List<Integer>> shown = s -> java.util.stream.IntStream.rangeClosed(1, MobItemUse.duration(s)).filter(t -> MobItemUse.showsUseEffects(s, t)).boxed().toList();
+        assertEquals(java.util.List.of(4, 8, 12, 16, 20, 24), shown.apply(TestRecipes.item("golden_apple", 1)));
+        assertEquals(java.util.List.of(4, 8, 12, 16), shown.apply(TestRecipes.item("dried_kelp", 1)));
+        assertEquals("minecraft:item.honey_bottle.drink", MobItemUse.eatingSound(TestRecipes.item("honey_bottle", 1)));
+    }
 }

@@ -43,6 +43,7 @@ public final class ItemEffects {
      */
     public static void chorusFruitTeleport(Player p, ChunkLevel level) {
         var r = p.random();
+        double x0 = p.x(), y0 = p.y(), z0 = p.z();
         int min = level.minBuildHeight(), max = min + level.dimensionType().logicalHeight() - 1;
         for (int i = 0; i < 16; i++) {
             double d0 = p.x() + (r.nextDouble() - 0.5) * 16.0;
@@ -58,8 +59,8 @@ public final class ItemEffects {
                 p.send(ev);
                 p.vitals().broadcastToTrackers(ev);
                 level.gameEvent(GameEvent.TELEPORT, old, GameEventContext.of(p));
-                level.playSound(null, at.x(), at.y(), at.z(), "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);
-                p.vitals().resetFallDistance();
+                level.playSound(null, x0, y0, z0, "minecraft:item.chorus_fruit.teleport", "players", 1.0F, 1.0F);   // 떠난 자리
+                Shields.playSoundExceptSelf(p, level, "minecraft:item.chorus_fruit.teleport", "players", at.x(), at.y(), at.z(), 1.0F, 1.0F);   // Player.playSound: 도착한 자리, 본인 빼고
                 break;
             }
         }

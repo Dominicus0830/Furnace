@@ -85,12 +85,12 @@ public final class Consuming {
             return;
         }
         if (n0(s).equals("minecraft:goat_horn")) {   // 염소 뿔: 사용 시간(instrument 의 use_duration)이 지나면 끝
-            if (--p.usingTicks <= 0) p.stopUsingItem();
+            if (--p.usingTicks <= 0) complete(p, s);
             return;
         }
         if (Brushing.isBrush(s)) {   // 솔: 매 틱 onUseTick(남은 틱은 줄이기 전 값), 시선이 블록을 벗어나면 놓는다
             if (region == null || !region.tickBrush(p)) { p.stopUsingItem(); return; }
-            if (--p.usingTicks <= 0) p.stopUsingItem();
+            if (--p.usingTicks <= 0) complete(p, s);
             return;
         }
         if (RangedWeapons.usesRelease(s)) {   // 활·쇠뇌·삼지창: 놓을 때 처리
@@ -99,26 +99,50 @@ public final class Consuming {
         }
         if (n0(s).equals("minecraft:spyglass")) {   // 망원경: 1200틱이 다 되면 finishUsingItem → stopUsing(소리)
             if (--p.usingTicks <= 0) {
-                p.stopUsingItem();
+                complete(p, s);
                 spyglassStopSound(p);
             }
             return;
         }
         if (n0(s).equals("minecraft:ender_eye")) return;   // 엔더의 눈: startUsingItem 만 하고 사용 시간 0 — 놓거나 아이템이 바뀔 때까지 사용 중 표시가 남는다
         if (Shields.isShield(s)) {   // 방패: 72000틱이 다 되면 그냥 끝(finishUsingItem 은 그대로)
-            if (--p.usingTicks <= 0) p.stopUsingItem();
+            if (--p.usingTicks <= 0) complete(p, s);
             return;
         }
         if (s.isEmpty() || duration0(s) < 0) { p.stopUsingItem(); return; }
+        if (MobItemUse.showsUseEffects(s, p.usingTicks)) useEffects(p, s, 5);
         if (--p.usingTicks > 0) return;
         int hand = p.usingHand;
-        p.stopUsingItem();
+        complete(p, s);
         // 플러그인 PlayerItemConsumeEvent 취소: 효과·소비 없이, 클라이언트가 먼저 줄인 손 칸을 되돌린다
         if (!p.vitals().env().gameEvents().playerConsume(p, s, hand)) {
             org.domi.furnace.server.plugin.ClientResync.slot(p, ws);
             return;
         }
         finish(p, region, inv, ws, s);
+    }
+
+    /** ServerPlayer.completeUsingItem: 다 썼다는 신호(9)를 본인에게 보내고 효과(16)를 낸 뒤 쓰기를 끝낸다. */
+    private static void complete(Player p, ItemStack s) {
+        p.send(new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 9));
+        useEffects(p, s, 16);
+        p.stopUsingItem();
+    }
+
+    /** LivingEntity.triggerItemUseEffects 의 플레이어 쪽: 소리는 Player.playSound 라 본인을 뺀다. 난수 순서는 {@link LivingEntity#triggerItemUseEffects} 와 같다. */
+    private static void useEffects(Player p, ItemStack s, int count) {
+        var level = p.currentLevel;
+        if (level == null) return;
+        MobItemUse.Anim anim = MobItemUse.anim(s);
+        if (anim == MobItemUse.Anim.DRINK) {
+            Shields.playSoundExceptSelf(p, level, MobItemUse.drinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+        } else if (anim == MobItemUse.Anim.EAT) {
+            var r = p.random();
+            for (int i = 0; i < count * 3; i++) r.nextFloat();   // spawnItemParticles: 입자마다 셋
+            float vol = 0.5F + 0.5F * (float) r.nextInt(2);
+            float a = r.nextFloat(), b = r.nextFloat();
+            Shields.playSoundExceptSelf(p, level, MobItemUse.eatingSound(s), vol, (a - b) * 0.2F + 1.0F);
+        }
     }
 
     private static String n0(ItemStack s) { return s.isEmpty() ? "" : ItemTools.itemName(s); }
@@ -137,6 +161,7 @@ public final class Consuming {
     private static void finish(Player p, org.domi.furnace.server.world.Region region, PlayerInventory inv, int ws, ItemStack s) {
         PlayerVitals v = p.vitals();
         String n = ItemTools.itemName(s);
+        var level = p.currentLevel;
         String leftover = null;
         if (n.equals("minecraft:potion")) {
             finishPotion(p, region == null ? null : region.level(), inv, ws, s);
@@ -145,7 +170,13 @@ public final class Consuming {
         ItemProps.Food f = ItemProps.of(s).food();
         if (f != null) {
             v.eatFood(f.nutrition(), f.saturation(), s);
-            consumeTrigger(p, s);   // 바닐라 Player.eat: foodData.eat → consume_item → super.eat(효과)
+            // 바닐라 Player.eat: foodData.eat → 트림(레벨 난수) → consume_item → LivingEntity.eat(먹는 소리 — 레벨 난수 둘 → 효과)
+            if (level != null) level.playSound(null, p.x(), p.y(), p.z(), "minecraft:entity.player.burp", "players", 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+            consumeTrigger(p, s);
+            if (level != null) {
+                float a = level.random().nextFloat(), b = level.random().nextFloat();
+                level.playSound(null, p.x(), p.y(), p.z(), MobItemUse.eatingSound(s), "neutral", 1.0F, 1.0F + (a - b) * 0.4F);
+            }
             addEatEffect(s, region == null ? p.random() : region.level().random(), v::addEffect);
             gameEventAt(p, org.domi.furnace.server.world.gameevent.GameEvent.EAT);   // LivingEntity.eat 끝
         }
@@ -191,7 +222,7 @@ public final class Consuming {
     }
 
     /**
-     * Paper 1.21.1 PotionItem.finishUsingItem(플레이어, javap 대조 — user-todo U3c 코디네이터 확정): consume_item·사용 통계 → 지속 효과는 바로 걸고
+     * Paper PotionItem.finishUsingItem(플레이어, javap 대조 — user-todo U3c 코디네이터 확정): consume_item·사용 통계 → 지속 효과는 바로 걸고
      * 즉시 효과는 모아 둔다 → 크리에이티브가 아니면 하나 소모 → 모은 즉시 효과(근접도 1.0) → 크리에이티브가 아니면 유리병: 죽었고 keepInventory 가
      * 아니면 발밑에 떨어뜨리고 칸을 비운 채 끝(drink 게임 이벤트 없음), 물약이 다 떨어졌으면 그 칸에, 아니면 인벤토리에 넣는다(가득이면 사라진다 —
      * Inventory.add 의 반환값을 버린다) → drink 게임 이벤트. 바닐라는 즉시 효과를 목록 순서대로 그 자리에서 적용한다.

@@ -233,7 +233,7 @@ class BrushingTest {
         Lvl level = new Lvl();
         ((LegacyRandomSource) level.random()).setSeed(5L);
         var ref = new LegacyRandomSource(5L);
-        int n = ref.nextInt(6) + 7;   // nextIntBetweenInclusive(7, 12)
+        int n = 7 + ref.nextInt(5);   // nextInt(7, 12)
         for (int i = 0; i < n; i++) {
             ref.nextDouble();
             ref.nextDouble();
@@ -308,20 +308,6 @@ class BrushingTest {
         p.applyMove(0.5, -59, 0.5, 0f, 90f, false);
         actor.y = -59;
         assertEquals(new Pos(0, -60, 0), Brushing.calculateBlockHit(level, actor, p).pos());
-    }
-
-    @Test
-    void spawnsDustMatchesRenderShapeAndTerrainParticleFlags() {
-        assertTrue(Brushing.spawnsDust(B.defaultState("stone")));
-        assertTrue(Brushing.spawnsDust(B.defaultState("suspicious_sand")));
-        assertTrue(Brushing.spawnsDust(B.defaultState("piston_head")));
-        assertTrue(Brushing.spawnsDust(B.defaultState("chest")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("barrier")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("structure_void")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("oak_sign")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("white_banner")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("player_head")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("air")));
     }
 
     @Test

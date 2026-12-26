@@ -1,6 +1,6 @@
 // 바닐라 BrushItem: 솔(brush)을 블록에 대고 오래 쓴다. useOn 이 사용을 시작하고(200틱, CONSUME), 매 틱 onUseTick 이 10틱마다(5번째 틱)
 // 솔질 한 번을 한다: 시선 판정(블록·엔티티) → (파티클용 난수) → 소리 → 블록 엔티티 brush → 다 닦이면 솔 내구도 1.
-// 파티클은 클라이언트 쪽이지만 서버도 같은 난수를 뽑는다(레벨 난수: nextIntBetweenInclusive(7,12) + 반복마다 nextDouble 2번).
+// 파티클은 클라이언트 쪽이지만 서버도 같은 난수를 뽑는다(레벨 난수: nextInt(7, 12) + 반복마다 nextDouble 2번).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
@@ -43,10 +43,10 @@ public final class Brushing {
         final double fx = tx, fy = ty, fz = tz;
         boolean[] entity = {false};
         for (var e : level.getEntities(null, box, x -> !x.isSpectator() && x.isPickable())) {
-            if (e.boundingBox().clip(ex, ey, ez, tx, ty, tz) != null) entity[0] = true;
+            if (e.boundingBox().inflate(0.3F).clip(ex, ey, ez, tx, ty, tz) != null) entity[0] = true;
         }
         level.forEachPlayerIn(box, o -> {   // 다른 플레이어도 시선을 가린다(자신 제외)
-            if (o != p && !o.isSpectator() && o.isPickable() && o.boundingBox().clip(ex, ey, ez, fx, fy, fz) != null) entity[0] = true;
+            if (o != p && !o.isSpectator() && o.isPickable() && o.boundingBox().inflate(0.3F).clip(ex, ey, ez, fx, fy, fz) != null) entity[0] = true;
         });
         return entity[0] || hit.miss() ? null : hit;
     }
@@ -68,13 +68,11 @@ public final class Brushing {
         int elapsed = USE_DURATION - remaining + 1;
         if (elapsed % BRUSH_INTERVAL != 5) return true;
         int state = level.getBlockState(hit.pos());
-        if (spawnsDust(state)) {   // 파티클은 보내지 않지만 서버 난수는 소모한다(spawnDustParticles)
-            var r = level.random();
-            int n = 7 + r.nextInt(6);   // nextIntBetweenInclusive(7, 12)
-            for (int i = 0; i < n; i++) {
-                r.nextDouble();   // 속도 x
-                r.nextDouble();   // 속도 z
-            }
+        var r = level.random();   // 파티클은 보내지 않지만 서버 난수는 소모한다(spawnDustParticles, 어느 블록이든)
+        int n = 7 + r.nextInt(5);   // nextInt(7, 12)
+        for (int i = 0; i < n; i++) {
+            r.nextDouble();   // 속도 x
+            r.nextDouble();   // 속도 z
         }
         String sound = B.behavior(state) instanceof BrushableBlock bb ? bb.brushSound() : "minecraft:item.brush.brushing.generic";
         level.playSound(actor, hit.pos(), sound, "blocks", 1.0F, 1.0F);
@@ -82,20 +80,5 @@ public final class Brushing {
             BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), 1);
         }
         return true;
-    }
-
-    /**
-     * shouldSpawnTerrainParticles && renderShape != INVISIBLE: 안 보이는 블록(공기·유체·표지판·깃발·머리·장벽·빛·구조 빈 칸·움직이는 피스톤·
-     * 엔드 차원문/관문·장식 항아리·거품 기둥)이거나 지형 파티클이 꺼진 블록(장벽·구조 빈 칸)이면 거짓.
-     */
-    public static boolean spawnsDust(int state) {
-        String n = org.domi.furnace.server.block.Blocks.get().name(B.block(state));
-        if (n.startsWith("minecraft:")) n = n.substring("minecraft:".length());
-        if (n.endsWith("_air") || n.equals("air") || n.equals("water") || n.equals("lava")) return false;
-        if (n.endsWith("_sign") || n.endsWith("_banner") || n.endsWith("_skull") || n.endsWith("_head") && !n.equals("piston_head")) return false;
-        return switch (n) {
-            case "barrier", "light", "structure_void", "moving_piston", "end_portal", "end_gateway", "decorated_pot", "bubble_column" -> false;
-            default -> true;
-        };
     }
 }

@@ -2902,18 +2902,34 @@ public final class Region {
         }
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
         actor = breakerActor(p);
+        ItemStack held = actor.itemInHand(hand);
+        boolean usable = p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(held.itemId());
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
+            ItemStack after = actor.itemInHand(hand);
             writeBackHand(p, actor);
+            resendAfterUse(p, held, after, org.domi.furnace.server.entity.RangedWeapons.isCharged(held));
             return;
         }
         var result = org.domi.furnace.server.block.ItemUse.useItem(level(), actor, hand);
         if (result.shouldSwing()) p.swing(hand, true);   // handleUseItem: SUCCESS 류면 본인 포함 animate(서버 쪽 결과는 대개 CONSUME)
+        ItemStack after = actor.itemInHand(hand);
         writeBackHand(p, actor);
+        if (usable) resendAfterUse(p, held, after, result != org.domi.furnace.server.block.InteractionResult.FAIL);
         if (actor.hasPendingOpenBook()) {   // 바닐라 openItemGui: 풀렸으면 containerMenu.broadcastChanges() → open_book
             try (var menuHeld = p.menuLock().hold()) { var m = p.containerMenu(); if (m != null) m.broadcastChanges(); }
         }
         actor.flushOpenBook();   // 쪽을 푼 서명된 책: 칸 갱신 뒤에 open_book
+    }
+
+    /**
+     * ServerPlayerGameMode.useItem 의 끝: 아이템이 달라졌거나 오래 쓰는 아이템인데 쓰는 중이 아니면 인벤토리 창 전체를 다시 보낸다.
+     * 오래 쓰는 아이템이 FAIL 이면 보내지 않는다.
+     */
+    private static void resendAfterUse(Player p, ItemStack before, ItemStack after, boolean notFailed) {
+        boolean longUse = org.domi.furnace.server.entity.MobItemUse.duration(after) > 0;
+        if (after.equals(before) && !(longUse && notFailed) || p.usingHand >= 0) return;
+        try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
     }
 
     /**
