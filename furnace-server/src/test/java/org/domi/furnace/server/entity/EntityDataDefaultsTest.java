@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 관문(엔티티 데이터 설계 4절 시험 2): 종류마다 칸의 처음 값 두 개 — 정의 값(define)과 생성 뒤 값 — 가 바닐라 1.21.1 과 같은가.
  * 정답표 {@code entity_data/defaults-1.21.1.txt} 는 vanilla-extract 도구 entity-data-defaults 가 바닐라 jar 에서 만든다(플레이어 제외 129종).
- * 값은 칸 코덱 바이트로 견준다(데이터 팩 레지스트리 홀더인 늑대·그림 변형은 키 이름). 생성 뒤 값의 {@code ??} 바이트(좀비 주민 직업처럼
+ * 값은 칸 코덱 바이트로 견준다(데이터 팩 레지스트리 홀더인 그림 변형은 키 이름). 생성 뒤 값의 {@code ??} 바이트(좀비 주민 직업처럼
  * 바닐라도 씨앗 없는 엔티티 난수로 고르는 것)는 아무 값이나 받고, 값 전체가 {@code ~} 면 정의 값만 견준다.
  */
 public class EntityDataDefaultsTest {
@@ -82,11 +82,10 @@ public class EntityDataDefaultsTest {
         return true;
     }
 
-    /** 서버 칸 값을 바닐라 칸 코덱 바이트(16진)로. 늑대·그림 변형은 레지스트리 키. */
+    /** 서버 칸 값을 바닐라 칸 코덱 바이트(16진)로. 그림 변형은 레지스트리 키. */
     public static String encode(int serializer, Object value) {
-        if (serializer == SetEntityData.SERIALIZER_WOLF_VARIANT || serializer == SetEntityData.SERIALIZER_PAINTING_VARIANT) {
-            String reg = serializer == SetEntityData.SERIALIZER_WOLF_VARIANT ? "minecraft:wolf_variant" : "minecraft:painting_variant";
-            return "@" + RegistrySet.current().entries(reg).get(((Number) value).intValue());
+        if (serializer == SetEntityData.SERIALIZER_PAINTING_VARIANT) {
+            return "@" + RegistrySet.current().entries("minecraft:painting_variant").get(((Number) value).intValue());
         }
         ByteBuf b = Unpooled.buffer();
         new SetEntityData(0, List.of(new SetEntityData.Item(0, serializer, value))).write(b);

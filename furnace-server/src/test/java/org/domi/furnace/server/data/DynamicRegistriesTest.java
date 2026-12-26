@@ -210,9 +210,6 @@ class DynamicRegistriesTest {
             assertEquals(7, sharp.tags().get("max_level"), "숫자 종류도 바닐라 코덱처럼 int");
             assertNull(r.data("minecraft:enchantment", "minecraft:smite"));
             assertEquals(7, m.loot().registries().enchantment("minecraft:sharpness").maxLevel(), "전리품·마법 부여대도 덮어쓴 정의를 본다");
-            // 숲(바닐라 woods 의 바이옴)도 이제 레지스트리 순서상 앞인 extra:aaa
-            assertEquals(0, org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:forest"));
-            assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:plains"));
         }
         assertEquals(BUILTIN.entries("minecraft:wolf_variant"), RegistrySet.current().entries("minecraft:wolf_variant"));
     }

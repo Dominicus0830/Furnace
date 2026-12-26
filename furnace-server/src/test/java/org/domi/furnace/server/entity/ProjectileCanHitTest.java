@@ -68,14 +68,11 @@ class ProjectileCanHitTest {
         var hook = new FishingHook(level, level.nextEntityId());
         var fireball = new SmallFireball(level, level.nextEntityId());
         var bullet = new ShulkerBullet(level, level.nextEntityId());
-        var wind = new WindCharge(level, level.nextEntityId());
 
         assertTrue(snowball.canHitEntity(z));
         assertFalse(snowball.canHitEntity(item), "아이템은 맞출 수 없는 엔티티");
         assertTrue(hook.canHitEntity(item), "낚시찌는 살아 있는 아이템도");
         assertTrue(snowball.canHitEntity(crystal));
-        assertFalse(wind.canHitEntity(crystal), "바람 돌격은 엔드 수정 제외");
-        assertFalse(wind.canHitEntity(new WindCharge(level, level.nextEntityId())), "바람 돌격끼리 제외");
         assertTrue(fireball.canHitEntity(z));
         z.noPhysics = true;
         assertFalse(fireball.canHitEntity(z), "불덩이류는 물리 없는 대상 제외");

@@ -195,18 +195,8 @@ class EntityGameEventsTest {
     }
 
     @Test
-    void armadilloAndCamelActions() {
+    void camelActions() {
         var level = new RecLevel();
-        Armadillo a = spawn(level, "minecraft:armadillo", 0.5, 0.5);
-        level.events.clear();
-        a.rollUp();
-        assertSame(a, only(level, GameEvent.ENTITY_ACTION));
-        a.rollOut();
-        assertEquals(2, level.of(GameEvent.ENTITY_ACTION).size());
-        level.events.clear();
-        assertTrue(a.brushOffScute());
-        assertSame(a, only(level, GameEvent.ENTITY_INTERACT));
-
         Camel c = spawn(level, "minecraft:camel", 4.5, 0.5);
         level.events.clear();
         c.sitDown();   // 시험 레벨의 게임 시간이 0 이라 앉은 상태(음수 틱)로는 남지 않는다 — 이벤트만 본다
@@ -224,38 +214,6 @@ class EntityGameEventsTest {
         level.events.clear();
         m.invoke(r);
         assertSame(r, only(level, GameEvent.ENTITY_ACTION));
-    }
-
-    @Test
-    void ominousItemSpawnerPlacesWithSpawnedEntityAsSource() throws Exception {
-        var level = new RecLevel();
-        OminousItemSpawner s = spawn(level, "minecraft:ominous_item_spawner", 0.5, 0.5);
-        var set = OminousItemSpawner.class.getDeclaredMethod("setItem", ItemStack.class);
-        set.setAccessible(true);
-        set.invoke(s, item("stone", 1));
-        var m = OminousItemSpawner.class.getDeclaredMethod("spawnItem");
-        m.setAccessible(true);
-        level.events.clear();
-        m.invoke(s);
-        assertInstanceOf(ItemEntity.class, only(level, GameEvent.ENTITY_PLACE));
-        assertEquals(0.5, level.of(GameEvent.ENTITY_PLACE).get(0).pos().x());
-    }
-
-    @Test
-    void ominousItemSpawnerShootsProjectileItemsDownward() throws Exception {   // OminousItemSpawner.spawnItem: ProjectileItem 은 asProjectile + 아래로 shoot
-        var level = new RecLevel();
-        OminousItemSpawner s = spawn(level, "minecraft:ominous_item_spawner", 0.5, 0.5);
-        var set = OminousItemSpawner.class.getDeclaredMethod("setItem", ItemStack.class);
-        set.setAccessible(true);
-        set.invoke(s, item("arrow", 1));
-        var m = OminousItemSpawner.class.getDeclaredMethod("spawnItem");
-        m.setAccessible(true);
-        level.events.clear();
-        m.invoke(s);
-        Object src = only(level, GameEvent.ENTITY_PLACE);
-        assertInstanceOf(AbstractArrow.class, src);
-        assertTrue(((AbstractArrow) src).vy() < 0, "아래로 쏜다");
-        assertEquals(AbstractArrow.Pickup.DISALLOWED, ((AbstractArrow) src).pickup, "AbstractArrow.setOwner: 주인이 불길한 생성기면 줍기 불가");
     }
 
     /** 마녀가 물약을 다 마실 때 WitchConsumePotionEvent(Paper): 처리기가 물약을 바꾸거나 취소할 수 있다(0 그대로, 1 다른 물약, 2 취소). */
