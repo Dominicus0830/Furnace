@@ -69,7 +69,7 @@ final class VanillaArgs {
             case ITEM_PREDICATE -> ItemPredicateArgument.itemPredicate();
             case COLOR -> ScoreboardArguments.color();
             case COMPONENT -> ComponentArgument.textComponent();
-            case STYLE -> throw new UnsupportedOperationException("the style argument is not available in 1.20.1");
+            case STYLE -> throw new UnsupportedOperationException("the style argument is not available in " + org.domi.furnace.api.GameVersion.MINECRAFT);
             case MESSAGE -> MessageArgument.message();
             case SCOREBOARD_SLOT -> ScoreboardArguments.displaySlot();
             case RESOURCE_LOCATION -> ResourceLocationArgument.id();
