@@ -551,7 +551,7 @@ public final class AnvilChunkCodec {
         if (e.tags().get("LootTable") instanceof String table) {
             chest.lootTable = table;
             chest.lootableData().load(e);   // Paper tryLoadLootTable
-            chest.lootSeed = e.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
+            chest.lootSeed = e.getLong("LootTableSeed");
         }
         chest.customName = e.tags().get("CustomName") instanceof String n ? n : null;
         chest.lock = e.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;

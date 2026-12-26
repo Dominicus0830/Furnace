@@ -8,7 +8,7 @@ public final class TextColor {
     private final char legacyCode; // § 서식 코드(이름 있는 색만), 없으면 0
 
     TextColor(int value, String name, char legacyCode) {
-        this.value = value & 0xFFFFFF;
+        this.value = value;
         this.name = name;
         this.legacyCode = legacyCode;
     }
@@ -20,7 +20,7 @@ public final class TextColor {
     public static TextColor color(int rgb) {
         NamedTextColor.ensureLoaded();
         TextColor named = NamedTextColor.byValue(rgb & 0xFFFFFF);
-        return named != null ? named : new TextColor(rgb, null, (char) 0);
+        return named != null ? named : new TextColor(rgb & 0xFFFFFF, null, (char) 0);
     }
 
     /**
@@ -45,11 +45,21 @@ public final class TextColor {
         return color(v);
     }
 
-    /** 바닐라 TextColor.parseColor: "#RRGGBB" 또는 16색 이름. 아니면 null. */
+    /**
+     * 바닐라 TextColor.parseColor: "#" 뒤의 16진수(여섯 자리가 아니어도 된다) 또는 16색 이름. 아니면 null.
+     * "#FF5555" 는 {@link NamedTextColor#RED} 와 값이 같아도 이름 없는 색이라, 다시 쓰면 "red" 가 아니라 "#FF5555" 다.
+     */
     public static TextColor parse(String s) {
         if (s == null) return null;
-        if (s.startsWith("#")) return fromHexString(s);
-        return NamedTextColor.byName(s);
+        if (!s.startsWith("#")) {
+            TextColor named = NamedTextColor.byName(s);
+            return named != null && named.name.equals(s) ? named : null;   // 바닐라 표는 대소문자를 가리고 별칭이 없다
+        }
+        try {
+            return rgb(Integer.parseInt(s, 1, s.length(), 16));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     public int value() { return value; }
@@ -67,8 +77,9 @@ public final class TextColor {
 
     char legacyCode() { return legacyCode; }
 
-    /** "#RRGGBB"(대문자, 바닐라 formatValue). */
+    /** "#RRGGBB"(대문자, 바닐라 formatValue "%06X" — {@link #rgb}·{@link #parse} 가 받은 24비트를 넘는 값은 여섯 자리보다 길다). */
     public String asHexString() {
+        if (value >>> 24 != 0) return "#" + Integer.toHexString(value).toUpperCase(java.util.Locale.ROOT);
         char[] c = new char[7];
         c[0] = '#';
         for (int i = 0; i < 6; i++) c[6 - i] = "0123456789ABCDEF".charAt(value >>> (4 * i) & 15);

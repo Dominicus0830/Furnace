@@ -145,6 +145,13 @@ class SpawnChunkTicketTest {
         w.defaultSpawn(new SpawnPoint(-400, Y, 640, 0f));   // /setworldspawn
         assertEquals(new World.SpawnTicket(-25, 40, 11), w.spawnTicket());
         assertFalse(w.ticketed(Regionizer.chunkKey(0, 0)), "옛 자리 티켓은 놓았다");
+
+        w.keepSpawnInMemory(false);   // Paper World#setKeepSpawnInMemory(false)
+        assertNull(w.spawnTicket());
+        w.defaultSpawn(new SpawnPoint(0, Y, 0, 0f));
+        assertNull(w.spawnTicket(), "꺼 둔 동안에는 스폰을 옮겨도 걸지 않는다");
+        w.keepSpawnInMemory(true);
+        assertEquals(new World.SpawnTicket(0, 0, 11), w.spawnTicket());
     }
 
     /**

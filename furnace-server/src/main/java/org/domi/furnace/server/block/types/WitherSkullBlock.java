@@ -5,6 +5,8 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.BlockPatternFind;
+import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -16,34 +18,21 @@ public class WitherSkullBlock extends SkullBlock {
     @Override
     public void setPlacedBy(BlockLevel level, Pos pos, int state, BlockActor placer, ItemStack stack) { checkSpawn(level, pos); }
 
-    private static boolean isSkull(BlockLevel level, Pos p) {
-        int s = level.getBlockState(p);
-        return B.is(s, "minecraft:wither_skeleton_skull") || B.is(s, "minecraft:wither_skeleton_wall_skull");
-    }
+    private static final String[] WITHER = {"^^^", "###", "~#~"};
 
-    private static boolean isBase(BlockLevel level, Pos p) { return B.isTag(level.getBlockState(p), "minecraft:wither_summon_base_blocks"); }
+    private static boolean isSkull(int s) { return B.is(s, "minecraft:wither_skeleton_skull") || B.is(s, "minecraft:wither_skeleton_wall_skull"); }
 
     /**
-     * checkSpawn: 평화로움이 아니고, 방금 놓은 해골이 속한 틀(위 줄 해골 셋, 가운데 줄 #wither_summon_base_blocks 셋, 맨 아래 가운데 같은 블록 + 양옆 공기)이
-     * x 축이나 z 축으로 맞으면 위더를 넣고(막히면 그대로 둔다) 블록을 지운다.
+     * checkSpawn: 평화로움이 아니고, 방금 놓은 것이 위더 해골이며, 틀(해골 셋, #wither_summon_base_blocks T자, 아래 양옆 공기)이
+     * 근처에서 어느 방향으로든 맞으면 위더를 넣고(막히면 그대로 둔다) 블록을 지운다.
      */
     public static void checkSpawn(BlockLevel level, Pos pos) {
-        if (pos.y() < level.minBuildHeight() || level.difficulty() == 0 || !isSkull(level, pos)) return;
-        for (int axis = 0; axis < 2; axis++) {
-            int dx = axis == 0 ? 1 : 0, dz = axis == 0 ? 0 : 1;
-            for (int col = -1; col <= 1; col++) {
-                Pos top = pos.offset(-col * dx, 0, -col * dz);   // 위 줄 가운데
-                Pos mid = top.below(), bottom = mid.below();
-                Pos[] cells = {top.offset(-dx, 0, -dz), top, top.offset(dx, 0, dz), mid.offset(-dx, 0, -dz), mid, mid.offset(dx, 0, dz),
-                        bottom.offset(-dx, 0, -dz), bottom, bottom.offset(dx, 0, dz)};
-                boolean ok = true;
-                for (int i = 0; i < 3 && ok; i++) ok = isSkull(level, cells[i]);
-                for (int i = 3; i < 6 && ok; i++) ok = isBase(level, cells[i]);
-                ok = ok && B.isAir(level.getBlockState(cells[6])) && isBase(level, cells[7]) && B.isAir(level.getBlockState(cells[8]));
-                if (!ok) continue;
-                if (level.spawnWither(bottom, axis == 0, () -> CarvedPumpkinBlock.clear(level, cells))) CarvedPumpkinBlock.update(level, cells);
-                return;
-            }
-        }
+        if (pos.y() < level.minBuildHeight() || level.difficulty() == 0 || !isSkull(level.getBlockState(pos))) return;
+        BlockPatternFind.Match match = BlockPatternFind.find(level, pos, WITHER,
+                st -> B.isTag(st, "minecraft:wither_summon_base_blocks"), WitherSkullBlock::isSkull);
+        if (match == null) return;
+        Pos[] cells = match.cells();
+        boolean forwardsX = Dir.DX[match.forwards()] != 0;
+        if (level.spawnWither(match.cell(1, 2), forwardsX, () -> CarvedPumpkinBlock.clear(level, cells))) CarvedPumpkinBlock.update(level, cells);
     }
 }
