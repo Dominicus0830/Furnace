@@ -63,7 +63,7 @@ public final class NmsRecipeManager extends RecipeManager {
     /** Paper apply(데이터 팩 레시피) 뒤 addRecipe(플러그인 레시피, 더한 차례) 와 같은 모양으로 만든다. */
     private static Snapshot build(Internals.DataSources src) {
         Map<Object, Object2ObjectLinkedOpenHashMap<ResourceLocation, Recipe<?>>> byType = new HashMap<>();
-        for (Object type : net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE) byType.put(type, new Object2ObjectLinkedOpenHashMap<>());
+        for (Object type : net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.RECIPE_TYPE)) byType.put(type, new Object2ObjectLinkedOpenHashMap<>());
         Map<ResourceLocation, Recipe<?>> byName = new HashMap<>();
         if (src == null) return new Snapshot(null, byType, byName);
         List<Recipe<?>> added = new ArrayList<>();

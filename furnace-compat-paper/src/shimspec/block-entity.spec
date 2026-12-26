@@ -58,9 +58,10 @@ class net.minecraft.world.level.block.entity.BeehiveBlockEntity
   savedFlowerPos:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsBeehive.savedFlowerPos port write
 # 담긴 벌 하나(Paper BeeData — 나가기 칸 exitTickCounter 는 Paper 추가): 서버 BeeData 에 묶인 할당 보기(NmsBeehive)
 ref net.minecraft.world.level.block.entity.BeehiveBlockEntity$BeeData
+  entityData:Lnet/minecraft/nbt/CompoundTag; => bound port
+  minOccupationTicks:I => bound port
   ticksInHive:I => bound port write
   exitTickCounter:I => bound port write
-# 벌 레코드(Paper 코덱으로 서버 저장 꼴과 오간다 — NmsBeeCodecs)
 class net.minecraft.world.level.block.entity.BellBlockEntity
   nearbyEntities:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBlockEntityParts.bellNearby port write   # 모은 주변 생물(12-22 2차)
   ticks:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.bellTicks port write

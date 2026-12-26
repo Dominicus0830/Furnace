@@ -217,7 +217,7 @@ public final class NmsAdvancements {
                 a.state == null ? null : a.state.furnaceStateId(), a.pos == null ? null : new int[] {a.pos.getX(), a.pos.getY(), a.pos.getZ()},
                 a.position == null ? null : new double[] {a.position.x, a.position.y, a.position.z}, a.value, a.distanceSqr,
                 a.dealt, a.taken, a.blocked,
-                damage == null ? null : damage.typeHolder().getRegisteredName(), damage == null ? null : api(damage.getEntity()),
+                damage == null ? null : damage.typeHolder().unwrapKey().map(k -> k.location().toString()).orElse(null), damage == null ? null : api(damage.getEntity()),
                 damage == null ? null : api(damage.getDirectEntity()), a.id, a.id2);
         Runnable call = () -> NmsChunks.bridge().advancementTrigger(apiPlayer, id, args);
         org.domi.furnace.api.entity.Entity owner = firstForeign(args);
@@ -353,7 +353,7 @@ public final class NmsAdvancements {
     @LinkTarget(check = "api", mutates = true)
     public static void brewedPotion(Object self, ServerPlayer player, net.minecraft.world.item.alchemy.Potion potion) {
         var a = args();
-        a.id = net.minecraft.core.registries.BuiltInRegistries.POTION.getKey(potion).toString();
+        a.id = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.POTION).getKey(potion).toString();
         send(self, player, "BrewedPotionTrigger#trigger", a);
     }
 

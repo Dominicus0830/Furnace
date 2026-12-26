@@ -127,6 +127,7 @@ ref net.minecraft.advancements.Advancement
   getId
   getRequirements
   getChatComponent
+  deconstruct
 ref net.minecraft.advancements.Advancement$Builder
   canBuild
   serializeToJson
