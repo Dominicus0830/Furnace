@@ -64,7 +64,7 @@ class RegistryEditorTest {
                 return tags;
             }
         };
-        try (ResourceManager rm = packs("minecraft/tags/item/t.json", "{\"values\":[\"minecraft:stone\"]}")) {
+        try (ResourceManager rm = packs("minecraft/tags/items/t.json", "{\"values\":[\"minecraft:stone\"]}")) {
             Map<String, int[]> tags = TagLoader.load(rm, "minecraft:item", id -> IDS.get(id.toString()), NAMES, editor, true);
             assertArrayEquals(new int[] {0, 2}, tags.get("minecraft:t"));
             assertArrayEquals(new int[] {1}, tags.get("minecraft:n"));
@@ -87,7 +87,7 @@ class RegistryEditorTest {
             @Override public Map<String, List<TagEntryRef>> preFlatten(String r, boolean i, Map<String, List<TagEntryRef>> t) { throw new IllegalStateException("boom"); }
             @Override public Map<String, List<String>> postFlatten(String r, boolean i, Map<String, List<String>> t, Predicate<String> e) { throw new IllegalStateException("boom"); }
         };
-        try (ResourceManager rm = packs("minecraft/tags/item/t.json", "{\"values\":[\"minecraft:stone\",\"minecraft:dirt\"]}")) {
+        try (ResourceManager rm = packs("minecraft/tags/items/t.json", "{\"values\":[\"minecraft:stone\",\"minecraft:dirt\"]}")) {
             Map<String, int[]> tags = TagLoader.load(rm, "minecraft:item", id -> IDS.get(id.toString()), NAMES, editor, true);
             assertArrayEquals(new int[] {0, 1}, tags.get("minecraft:t"));
         }

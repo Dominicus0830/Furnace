@@ -3,7 +3,7 @@ package org.domi.furnace.server.data;
 
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.Supplier;
 import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.VanillaPort;
@@ -39,9 +39,10 @@ public final class Pack {
 
         public boolean isCompatible() { return this == COMPATIBLE; }
 
-        static Compatibility of(PackMetadata.FormatRange range, int current) {
-            if (range.max() < current) return TOO_OLD;
-            return current < range.min() ? TOO_NEW : COMPATIBLE;
+        /** 바닐라 1.20.1 PackCompatibility.forFormat. */
+        static Compatibility of(int format, int current) {
+            if (format < current) return TOO_OLD;
+            return current < format ? TOO_NEW : COMPATIBLE;
         }
     }
 
@@ -52,10 +53,10 @@ public final class Pack {
     private final Compatibility compatibility;
     private final boolean required, fixedPosition;
     private final Position defaultPosition;
-    private final Function<List<String>, PackResources> opener;   // 오버레이 디렉터리 → 리소스
+    private final Supplier<PackResources> opener;
 
     Pack(String id, Text title, Source source, PackMetadata metadata, Compatibility compatibility, boolean required,
-         Position defaultPosition, boolean fixedPosition, Function<List<String>, PackResources> opener) {
+         Position defaultPosition, boolean fixedPosition, Supplier<PackResources> opener) {
         this.id = id;
         this.title = title;
         this.source = source;
@@ -78,8 +79,7 @@ public final class Pack {
     public boolean fixedPosition() { return fixedPosition; }
     public Position defaultPosition() { return defaultPosition; }
 
-    /** 현재 형식의 오버레이를 반영해 연다. */
-    public PackResources open() { return opener.apply(metadata.activeOverlays(PackRepository.DATA_PACK_FORMAT)); }
+    public PackResources open() { return opener.get(); }
 
     /**
      * 바닐라 PackLocationInfo.createChatLink — [출처로 꾸민 id] (켜졌으면 초록·아니면 빨강), 삽입 텍스트 = id(필요하면 따옴표),

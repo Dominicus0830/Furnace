@@ -80,25 +80,25 @@ class ComponentUtilsTest {
         var pts = board.addObjective("pts", ObjectiveCriteria.DUMMY, Text.text("pts"), ObjectiveCriteria.RenderType.INTEGER);
         board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Alice"), pts).set(7);
 
-        assertEquals("\"7\"", FlatText.stable(resolve(score("Alice", "pts"))), "스타일 없는 숫자 글자");
+        assertEquals("{\"text\":\"7\"}", FlatText.stable(resolve(score("Alice", "pts"))), "스타일 없는 숫자 글자");
         Text red = score("Alice", "pts").color(NamedTextColor.RED);
         assertEquals("{\"color\":\"red\",\"text\":\"7\"}", FlatText.stable(resolve(red)), "원래 텍스트의 스타일이 입혀진다");
-        assertEquals("\"\"", FlatText.stable(resolve(score("Bob", "pts"))), "점수가 없으면 빈 텍스트");
-        assertEquals("\"\"", FlatText.stable(resolve(score("Alice", "nope"))), "목표가 없으면 빈 텍스트");
-        assertEquals("\"\"", FlatText.stable(resolve(score("*", "pts"))), "entity 없이 * 는 이름 \"*\" 그대로");
-        assertEquals("\"\"", FlatText.stable(resolve(score("@p", "pts"))), "선택자가 아무도 못 찾으면 이름 그대로(\"@p\" 점수 없음)");
+        assertEquals("{\"text\":\"\"}", FlatText.stable(resolve(score("Bob", "pts"))), "점수가 없으면 빈 텍스트");
+        assertEquals("{\"text\":\"\"}", FlatText.stable(resolve(score("Alice", "nope"))), "목표가 없으면 빈 텍스트");
+        assertEquals("{\"text\":\"\"}", FlatText.stable(resolve(score("*", "pts"))), "entity 없이 * 는 이름 \"*\" 그대로");
+        assertEquals("{\"text\":\"\"}", FlatText.stable(resolve(score("@p", "pts"))), "선택자가 아무도 못 찾으면 이름 그대로(\"@p\" 점수 없음)");
 
         // 자식은 풀린 결과 뒤에 이어 붙는다
         Text withChild = score("Alice", "pts").append(Text.text("!"));
-        assertEquals("{\"extra\":[\"!\"],\"text\":\"7\"}", FlatText.stable(resolve(withChild)));
+        assertEquals("{\"extra\":[{\"text\":\"!\"}],\"text\":\"7\"}", FlatText.stable(resolve(withChild)));
     }
 
     @Test
     void selectorWithoutTargetsIsEmptyAndBadPatternIsEmpty() throws Exception {
         Text sel = Text.of(new Content.Selector("@a", null), Style.empty(), List.of());
-        assertEquals("\"\"", FlatText.stable(resolve(sel)));
+        assertEquals("{\"text\":\"\"}", FlatText.stable(resolve(sel)));
         Text bad = Text.of(new Content.Selector("@q[", null), Style.empty(), List.of());
-        assertEquals("\"\"", FlatText.stable(resolve(bad)));
+        assertEquals("{\"text\":\"\"}", FlatText.stable(resolve(bad)));
     }
 
     @Test
@@ -107,7 +107,7 @@ class ComponentUtilsTest {
         var pts = board.addObjective("p", ObjectiveCriteria.DUMMY, Text.text("p"), ObjectiveCriteria.RenderType.INTEGER);
         board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("A"), pts).set(3);
         Text tr = Text.of(new Content.Translatable("k", null, List.of(score("A", "p"), "s")), Style.empty(), List.of());
-        assertEquals("{\"translate\":\"k\",\"with\":[\"3\",\"s\"]}", FlatText.stable(resolve(tr)));
+        assertEquals("{\"translate\":\"k\",\"with\":[{\"text\":\"3\"},\"s\"]}", FlatText.stable(resolve(tr)));
     }
 
     private static Player player(int id, String name) {
@@ -120,14 +120,14 @@ class ComponentUtilsTest {
         Text one = ComponentUtils.formatList(List.<Rider>of(a), ComponentUtils.defaultSeparator());
         assertEquals(a.displayName(), one, "하나면 빈 텍스트로 감싸지 않고 표시 이름 그대로");
         assertEquals("{\"clickEvent\":{\"action\":\"suggest_command\",\"value\":\"/tell Ann \"},"
-                + "\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"id\":[0,1,0,1],\"name\":\"Ann\",\"type\":\"minecraft:player\"}},"
+                + "\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"id\":\"00000000-0000-0001-0000-000000000001\",\"name\":{\"text\":\"Ann\"},\"type\":\"minecraft:player\"}},"
                 + "\"insertion\":\"Ann\",\"text\":\"Ann\"}", FlatText.stable(one), "바닐라 Player.getDisplayName: 클릭·엔티티 호버·삽입");
         Text many = ComponentUtils.formatList(List.<Rider>of(a, b), ComponentUtils.defaultSeparator());
         assertEquals("", many.literal());
         assertEquals(3, many.children().size());
         assertEquals("Ann, Ben", many.getString());
         assertEquals(NamedTextColor.GRAY, many.children().get(1).style().color());
-        assertEquals("\"\"", FlatText.stable(ComponentUtils.formatList(List.<Rider>of(), ComponentUtils.defaultSeparator())));
+        assertEquals("{\"text\":\"\"}", FlatText.stable(ComponentUtils.formatList(List.<Rider>of(), ComponentUtils.defaultSeparator())));
     }
 
     @Test
@@ -138,7 +138,7 @@ class ComponentUtilsTest {
         Text sel = Text.of(new Content.Selector("@s", null), Style.empty().color(NamedTextColor.GOLD).insertion("x"), List.of());
         Text resolved = ComponentUtils.resolve(src, sel, null).join();
         assertEquals("{\"clickEvent\":{\"action\":\"suggest_command\",\"value\":\"/tell Cid \"},\"color\":\"gold\","
-                + "\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"id\":[0,3,0,3],\"name\":\"Cid\",\"type\":\"minecraft:player\"}},"
+                + "\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"id\":\"00000000-0000-0003-0000-000000000003\",\"name\":{\"text\":\"Cid\"},\"type\":\"minecraft:player\"}},"
                 + "\"insertion\":\"x\",\"text\":\"Cid\"}", FlatText.stable(resolved));
     }
     @Test

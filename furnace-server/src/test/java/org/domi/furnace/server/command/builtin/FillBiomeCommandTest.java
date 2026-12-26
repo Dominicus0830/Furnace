@@ -109,7 +109,7 @@ class FillBiomeCommandTest {
         int[] one = new int[64];
         java.util.Arrays.fill(one, 5);
         var pkt = new ChunksBiomes(List.of(new ChunksBiomes.Entry(-1, 2, new int[][]{one, one})), 6);
-        assertEquals(0x0E, pkt.id());
+        assertEquals(0x0D, pkt.id());
         ByteBuf out = Unpooled.buffer();
         pkt.write(out);
         ByteBuf expected = Unpooled.buffer();

@@ -144,10 +144,9 @@ class TextResolveCommandsTest {
     @Test
     void resolvedTextKeepsItsOwnStyleAndTheComponentStyleOverlaysIt() {
         run("scoreboard objectives add pts dummy");
-        run("scoreboard objectives modify pts numberformat styled {\"color\":\"red\"}");
         run("scoreboard players set Foo pts 7");
         Text score = Text.of(new Content.Score("Foo", "pts"), org.domi.furnace.api.text.Style.empty(), List.of());
-        assertEquals(org.domi.furnace.api.text.NamedTextColor.RED, resolve(score).color(), "점수의 숫자 형식 색은 남는다");
+        assertEquals("7", resolve(score).getString());
         Text blue = Text.of(new Content.Score("Foo", "pts"), org.domi.furnace.api.text.Style.style(org.domi.furnace.api.text.NamedTextColor.BLUE), List.of());
         assertEquals(org.domi.furnace.api.text.NamedTextColor.BLUE, resolve(blue).color(), "글 자신의 스타일이 덮는다");
     }

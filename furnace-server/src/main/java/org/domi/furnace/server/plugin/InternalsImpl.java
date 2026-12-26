@@ -1046,7 +1046,7 @@ public final class InternalsImpl implements Internals {
             default -> null;
         };
         return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
-                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+                java.util.List.of(), known);   // 1.20.1 에는 겹침 폴더가 없다
     }
 
     @Override

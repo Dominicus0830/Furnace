@@ -213,49 +213,4 @@ public interface PackResources extends AutoCloseable {
 
         @Override public void close() {}
     }
-
-    // ------------------------------------------------------------------ 오버레이 합성(바닐라 CompositePackResources)
-
-    /** 주 팩 + 오버레이들. 오버레이는 뒤에 적힌 것이 우선, 모든 오버레이가 주 팩보다 우선. 루트 파일은 주 팩에서. */
-    final class Composite implements PackResources {
-        private final PackResources primary;
-        private final List<PackResources> stack;   // 우선순위 높은 것부터
-
-        public Composite(PackResources primary, List<PackResources> overlays) {
-            this.primary = primary;
-            List<PackResources> s = new ArrayList<>(overlays.size() + 1);
-            for (int i = overlays.size() - 1; i >= 0; i--) s.add(overlays.get(i));
-            s.add(primary);
-            this.stack = List.copyOf(s);
-        }
-
-        @Override public IoSupplier<InputStream> getRootResource(String name) { return primary.getRootResource(name); }
-
-        @Override
-        public IoSupplier<InputStream> getResource(ResourceId rid) {
-            for (PackResources p : stack) {
-                IoSupplier<InputStream> r = p.getResource(rid);
-                if (r != null) return r;
-            }
-            return null;
-        }
-
-        @Override
-        public void listResources(String namespace, String dir, BiConsumer<ResourceId, IoSupplier<InputStream>> out) {
-            Map<ResourceId, IoSupplier<InputStream>> m = new HashMap<>();
-            for (PackResources p : stack) p.listResources(namespace, dir, m::putIfAbsent);
-            m.forEach(out);
-        }
-
-        @Override
-        public Set<String> namespaces() {
-            Set<String> s = new HashSet<>();
-            for (PackResources p : stack) s.addAll(p.namespaces());
-            return s;
-        }
-
-        @Override public String packId() { return primary.packId(); }
-
-        @Override public void close() { stack.forEach(PackResources::close); }
-    }
 }

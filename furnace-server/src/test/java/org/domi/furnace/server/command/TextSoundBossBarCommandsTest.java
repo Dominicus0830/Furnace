@@ -100,7 +100,7 @@ class TextSoundBossBarCommandsTest {
         assertEquals(2, Types.readVarInt(b));
         assertEquals("minecraft:a.b", Types.readString(b, 32767));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x6A, StopSound.ID);
+        assertEquals(0x63, StopSound.ID);
     }
 
     @Test
@@ -119,12 +119,6 @@ class TextSoundBossBarCommandsTest {
     }
 
     // ------------------------------------------------------------------ 메시지 키 분기
-
-    @Test
-    void transferNeedsPlayerWhenNoTargetGiven() {
-        assertEquals(List.of("A player is required to run this command here"), run("transfer example.org"));
-        assertEquals(List.of("No player was found"), run("transfer example.org 25565 @a"));
-    }
 
     @Test
     void stopsoundWithoutTargetsSaysNotFound() {
@@ -180,7 +174,7 @@ class TextSoundBossBarCommandsTest {
         assertEquals(0, tag.getByte("Visible"));
         assertEquals(1, tag.getByte("DarkenScreen"));
         assertEquals(0, tag.getByte("PlayBossMusic"));
-        assertEquals("{\"text\":\"Boss\",\"color\":\"gold\"}", tag.getString("Name"));
+        assertEquals("{\"color\":\"gold\",\"text\":\"Boss\"}", tag.getString("Name"));
         assertArrayEquals(CustomBossEvents.uuidToInts(u), (int[]) tag.getList("Players").get(0));
 
         CustomBossEvents b = new CustomBossEvents(x -> null);

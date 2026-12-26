@@ -51,7 +51,7 @@ class DataPackTest {
             assertEquals("B1", read(rm.getResource(ResourceId.parse("x:loot_tables/one.json")).orElseThrow()));
             assertEquals("A2", read(rm.getResource(ResourceId.parse("x:loot_tables/two.json")).orElseThrow()));
             // b 의 filter 가 y 네임스페이스를 아래 팩(a)에서 숨긴다.
-            assertTrue(rm.getResource(ResourceId.parse("y:recipe/r.json")).isEmpty());
+            assertTrue(rm.getResource(ResourceId.parse("y:recipes/r.json")).isEmpty());
             assertEquals(2, rm.listResources("loot_tables", id -> true).size());
             assertTrue(rm.listResources("recipes", id -> true).isEmpty());
             List<ResourceManager.Resource> stack = rm.getResourceStack(ResourceId.parse("x:loot_tables/one.json"));
@@ -61,31 +61,30 @@ class DataPackTest {
         repo.setSelected(List.of("file/b", "file/a"));
         try (ResourceManager rm = repo.openResourceManager()) {
             assertEquals("A1", read(rm.getResource(ResourceId.parse("x:loot_tables/one.json")).orElseThrow()));
-            assertTrue(rm.getResource(ResourceId.parse("y:recipe/r.json")).isPresent());
+            assertTrue(rm.getResource(ResourceId.parse("y:recipes/r.json")).isPresent());
         }
     }
 
     @Test
-    void overlaysAndZipPacks() throws IOException {
+    void zipPacksAndOverlaysAreIgnored() throws IOException {
+        // 1.20.1 에는 overlays·supported_formats 가 없다: 모르는 항목은 무시한다
         Path world = tmp.resolve("datapacks");
-        write(world.resolve("o/pack.mcmeta"), meta(15, ",\"overlays\":{\"entries\":[{\"formats\":[40,50],\"directory\":\"new\"},"
-            + "{\"formats\":{\"min_inclusive\":10,\"max_inclusive\":20},\"directory\":\"old\"}]}"));
+        write(world.resolve("o/pack.mcmeta"), meta(15, ",\"overlays\":{\"entries\":[{\"formats\":[10,20],\"directory\":\"old\"}]}"));
         write(world.resolve("o/data/x/f/a.json"), "base");
-        write(world.resolve("o/new/data/x/f/a.json"), "overlay");
         write(world.resolve("o/old/data/x/f/a.json"), "old");
         Files.createDirectories(world);
         try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(world.resolve("z.zip")))) {
             z.putNextEntry(new ZipEntry("pack.mcmeta"));
-            z.write(meta(30, ",\"pack\":{\"description\":\"z\",\"pack_format\":30,\"supported_formats\":[30,60]}").getBytes());
+            z.write("{\"pack\":{\"description\":\"z\",\"pack_format\":30,\"supported_formats\":[10,60]}}".getBytes());
             z.putNextEntry(new ZipEntry("data/x/f/b.json"));
             z.write("zip".getBytes());
         }
         PackRepository repo = new PackRepository(null, world);
         repo.reload();
-        assertEquals(Pack.Compatibility.COMPATIBLE, repo.pack("file/z.zip").compatibility());
+        assertEquals(Pack.Compatibility.TOO_NEW, repo.pack("file/z.zip").compatibility());
         repo.setSelected(List.of("file/o", "file/z.zip"));
         try (ResourceManager rm = repo.openResourceManager()) {
-            assertEquals("overlay", read(rm.getResource(ResourceId.parse("x:f/a.json")).orElseThrow()));
+            assertEquals("base", read(rm.getResource(ResourceId.parse("x:f/a.json")).orElseThrow()));
             assertEquals("zip", read(rm.getResource(ResourceId.parse("x:f/b.json")).orElseThrow()));
             assertEquals(List.of("x:f/a.json", "x:f/b.json"),
                 rm.listResources("f", id -> true).keySet().stream().map(Object::toString).toList());

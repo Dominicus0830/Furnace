@@ -134,7 +134,7 @@ class NamespacedCommandsTest {
     @Test
     void tabCompletionWorksOnTheNameAndOnArguments() throws Exception {
         List<String> names = suggest("/minecraft:ti");
-        assertTrue(names.containsAll(List.of("minecraft:time", "minecraft:tick")), names.toString());
+        assertTrue(names.containsAll(List.of("minecraft:time", "minecraft:title")), names.toString());
         assertEquals(suggest("/gamemode "), suggest("/minecraft:gamemode "));
         assertEquals(suggest("/time set "), suggest("/minecraft:time set "));
         // 접두 없이 /ti 를 완성하면 이름공간 명령은 섞이지 않는다
