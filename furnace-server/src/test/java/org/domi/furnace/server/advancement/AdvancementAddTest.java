@@ -18,7 +18,7 @@ class AdvancementAddTest {
 
     private static final String CHILD = """
             {"parent":"minecraft:story/root","criteria":{"never":{"trigger":"minecraft:impossible"}},
-             "display":{"icon":{"id":"minecraft:stick"},"title":"Extra","description":"Added by a plugin"}}""";
+             "display":{"icon":{"item":"minecraft:stick"},"title":"Extra","description":"Added by a plugin"}}""";
 
     @Test
     void addedAdvancementJoinsTheTreeAndOldManagerIsUntouched() throws Exception {

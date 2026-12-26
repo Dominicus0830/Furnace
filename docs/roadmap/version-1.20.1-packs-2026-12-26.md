@@ -97,5 +97,20 @@ python3 tools/mcup/mcup.py todo 1.20.1 --pack <묶음>
 ### item(인챈트 포함), network, world, compat-nms
 먼저 연 네 스레드가 앞 일을 끝낸 뒤 이어서 한다. 범위는 계획 문서 5절의 표를 따른다. 코드에 박힌 인챈트 39종은 item 이다.
 
+### 이름만 1.20.1 이고 내용은 아직 1.21.1 인 시험 자료
+이 자료로 통과한 시험은 1.20.1 과 같다는 증거가 아니다. 맡은 묶음이 바닐라 1.20.1 에서 다시 뽑는다.
+
+| 자료 | 묶음 |
+|---|---|
+| `furnace-server/src/test/resources/worldgen/fixtures/1.20.1/` | world |
+| `storage/1.20.1/`(청크 둘, `level.dat`) | world |
+| `loot/1.20.1/`(상자, 블록, 엔티티) | recipe-loot |
+| `snbt/vanilla-tagparser-1.20.1.tsv` | command-server |
+| `furnace-api/src/test/resources/text/1.20.1/vanilla-golden.tsv` | network |
+| `furnace-compat-paper/src/test/resources/n2b/1.20.1/` 의 `material-oracle`·`block-state-properties` | compat-api |
+| `identity/1.20.1/`(서버와 호환 모듈, 우리 서버의 옛 결과를 굳힌 것) | 그 장면을 바꾼 묶음 |
+
+추출기로 이미 1.20.1 에서 뽑은 것: `entity_data/defaults`, `collision/context-shapes`, `n2b` 의 `section-oracle`·`rawwrite-oracle`·`palette-oracle`, `vanilla/section-ticking-golden`, `commands/vanilla-commands`.
+
 ### 마지막 확인
-목록이 비었는지, 바닐라 1.20.1 과 장면·지형 견주기, 플러그인 100개, 성능, 공개 순서. 러너가 필요하다.
+목록이 비었는지, 위 자료를 모두 다시 뽑았는지, 바닐라 1.20.1 과 장면·지형 견주기, 플러그인 100개, 성능, 공개 순서. 러너가 필요하다.

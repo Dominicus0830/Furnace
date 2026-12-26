@@ -39,7 +39,7 @@ public class DispenserBlockEntity extends ContainerBlockEntity {
         int max = Math.min(99, ItemStackCodecs.maxStackSize(stack));
         for (int i = 0; i < items.length; i++) {
             ItemStack cur = items[i];
-            if (cur.isEmpty() || Stacks.isSameItemSameComponents(stack, cur)) {
+            if (cur.isEmpty() || Stacks.isSameItemSameTags(stack, cur)) {
                 int n = Math.min(stack.count(), max - cur.count());
                 if (n > 0) {
                     items[i] = cur.isEmpty() ? stack.withCount(n) : cur.withCount(cur.count() + n);

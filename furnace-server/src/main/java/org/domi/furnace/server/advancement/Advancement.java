@@ -84,19 +84,12 @@ public record Advancement(ResourceId id, ResourceId parent, DisplayInfo display,
         JsonElement iconEl = d.get("icon");
         if (!iconEl.isJsonObject()) throw new IllegalArgumentException("Not a JSON object: " + iconEl);
         JsonObject icon = iconEl.getAsJsonObject();
-        String item = parseId(icon.get("id").getAsString()).toString();
-        if (item.equals("minecraft:air")) throw new IllegalArgumentException("Item must not be minecraft:air");
-        if (!ItemData.vanilla().exists(item)) throw new IllegalArgumentException("Unknown item " + item);
-        int count = 1;
-        if (icon.has("count")) {
-            try {
-                int c = icon.get("count").getAsInt();
-                if (c >= 1 && c <= 99) count = c;   // 범위 밖은 바닐라처럼 1
-            } catch (RuntimeException ignored) {
-                // 잘못된 개수도 1
-            }
-        }
-        Map<String, Object> comps = icon.has("components") ? (Map<String, Object>) Components.fromJson(icon.get("components")) : Map.of();
+        if (!icon.has("item")) throw new IllegalArgumentException("Unsupported icon type, currently only items are supported (add 'item' key)");
+        String item = parseId(icon.get("item").getAsString()).toString();
+        if (!ItemData.vanilla().exists(item)) throw new IllegalArgumentException("Unknown item '" + item + "'");
+        if (icon.has("data")) throw new IllegalArgumentException("Disallowed data tag found");
+        org.domi.furnace.server.net.io.nbt.NbtCompound tag = null;
+        if (icon.has("nbt")) tag = org.domi.furnace.server.item.Snbt.parse(icon.get("nbt").getAsString()) instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c ? c : null;
         if (!d.has("title")) throw new IllegalArgumentException("No key title in MapLike[" + d + "]");
         if (!d.has("description")) throw new IllegalArgumentException("No key description in MapLike[" + d + "]");
         DisplayInfo.Frame frame = DisplayInfo.Frame.TASK;
@@ -109,7 +102,7 @@ public record Advancement(ResourceId id, ResourceId parent, DisplayInfo display,
                 default -> throw new IllegalArgumentException("Unknown element name:" + f);
             };
         }
-        return new DisplayInfo(item, count, comps, d.get("title"), d.get("description"),
+        return new DisplayInfo(item, 1, tag, d.get("title"), d.get("description"),
                 d.has("background") ? parseId(d.get("background").getAsString()).toString() : null, frame,
                 !d.has("show_toast") || d.get("show_toast").getAsBoolean(), !d.has("announce_to_chat") || d.get("announce_to_chat").getAsBoolean(),
                 d.has("hidden") && d.get("hidden").getAsBoolean());
