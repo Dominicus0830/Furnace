@@ -63,4 +63,10 @@ public class WitherSkeleton extends AbstractSkeleton {
         super.dropCustomDeathLoot(source, byPlayer);
         Creeper.dropSkullIfCharged(this, damageSourceEntity(), "wither_skeleton_skull");
     }
+
+    @Override public String preferredWeaponTag() { return null; }
+
+    @Override public boolean canHoldItem(ItemStack stack) {
+        return !org.domi.furnace.server.item.ItemTags.is(stack, "minecraft:wither_skeleton_disliked_weapons") && super.canHoldItem(stack);
+    }
 }

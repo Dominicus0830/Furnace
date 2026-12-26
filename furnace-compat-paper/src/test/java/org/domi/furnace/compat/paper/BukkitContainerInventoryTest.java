@@ -293,8 +293,8 @@ class BukkitContainerInventoryTest {
                 assertEquals("true", ((CompatBlockData) f.getBlockData()).furnace().properties().get("lit"), "SPIGOT-844: 불붙이기");
                 assertTrue(f.update());
                 var nbt = w.blockEntityNbtNow(pos).orElseThrow();
-                assertEquals(50, nbt.getShort("CookTime"));
-                assertEquals(200, nbt.getShort("CookTimeTotal"));
+                assertEquals(50, nbt.getShort("cooking_time_spent"));
+                assertEquals(200, nbt.getShort("cooking_total_time"));
                 assertEquals("true", w.block(pos).data().properties().get("lit"));
                 var again = (org.bukkit.block.Furnace) Compat.block(dim, pos).getState();
                 assertEquals(50, again.getCookTime());
@@ -346,7 +346,7 @@ class BukkitContainerInventoryTest {
                 f.setCookTimeTotal(123);
                 assertTrue(f.update());
                 var nbt = w.blockEntityNbtNow(pos).orElseThrow();
-                assertEquals(300, nbt.getShort("BurnTime"), "M01");
+                assertEquals(300, nbt.getShort("lit_time_remaining"), "M01");
                 var again = (org.bukkit.block.Furnace) Compat.block(dim, pos).getState();
                 assertEquals(300, again.getBurnTime());
                 assertEquals(7, again.getCookTime());

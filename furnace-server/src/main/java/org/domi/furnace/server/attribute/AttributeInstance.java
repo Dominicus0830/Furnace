@@ -41,8 +41,16 @@ public final class AttributeInstance {
     /** 새로 만들었지만 바뀐 것으로 치지 않는다(바닐라 registerAttribute). */
     void markPresent() { present = true; }
 
+    /** 공급자의 기본값. 공급자에 없던 속성(나중에 등록)은 null. */
+    private Double supplierBase;
+
     /** 공급자 틀로 되돌린다({@link AttributeMap#supplierDone}). */
-    void unmaterialize() { present = false; }
+    void unmaterialize() {
+        present = false;
+        supplierBase = base;
+    }
+
+    Double supplierBase() { return supplierBase; }
 
     public void setBaseValue(double v) {
         if (v == base) {

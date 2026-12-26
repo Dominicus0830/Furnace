@@ -77,13 +77,13 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     @Override
     public void load(NbtCompound tag) {
         super.load(tag);
-        litTime = tag.getIntOr0("BurnTime");
-        cookingProgress = tag.getIntOr0("CookTime");
-        cookingTotalTime = tag.getIntOr0("CookTimeTotal");
+        cookingProgress = tag.getIntOr0("cooking_time_spent");
+        cookingTotalTime = tag.getIntOr0("cooking_total_time");
+        litTime = tag.getIntOr0("lit_time_remaining");
+        litDuration = tag.getIntOr0("lit_total_time");
         double loaded = tag.contains("Paper.CookSpeedMultiplier") ? tag.getDouble("Paper.CookSpeedMultiplier") : 1.0;
         if (loaded != cookSpeedMultiplier) multiplierChanged = true;
         cookSpeedMultiplier = loaded;
-        litDuration = 0;   // UNKNOWN_LIT_DURATION: 다음 틱이 연료를 보고 정한다
         recipesUsed.clear();
         if (tag.contains("RecipesUsed")) {
             NbtCompound used = tag.getCompound("RecipesUsed");
@@ -94,9 +94,10 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     @Override
     protected void saveAdditional(NbtCompound tag) {
         super.saveAdditional(tag);
-        tag.putShort("BurnTime", (short) litTime);
-        tag.putShort("CookTime", (short) cookingProgress);
-        tag.putShort("CookTimeTotal", (short) cookingTotalTime);
+        tag.putShort("cooking_time_spent", (short) cookingProgress);
+        tag.putShort("cooking_total_time", (short) cookingTotalTime);
+        tag.putShort("lit_time_remaining", (short) litTime);
+        tag.putShort("lit_total_time", (short) litDuration);
         if (cookSpeedMultiplier != 1.0) tag.putDouble("Paper.CookSpeedMultiplier", cookSpeedMultiplier);
         NbtCompound used = new NbtCompound();
         for (var e : recipesUsed.entrySet()) used.putInt(e.getKey().toString(), e.getValue());
@@ -156,7 +157,6 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (isLit()) litTime--;
         ItemStack fuel = items[1], input = items[0];
         boolean hasInput = !input.isEmpty(), hasFuel = !fuel.isEmpty();
-        if (litDuration == 0 && hasFuel) litDuration = burnDuration(fuel);
         if (isLit() || hasFuel && hasInput) {
             var recipe = hasInput ? find(rm, input) : null;
             int maxStack = 99;

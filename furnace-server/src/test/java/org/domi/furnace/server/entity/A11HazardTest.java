@@ -220,18 +220,17 @@ class A11HazardTest {
     }
 
     /**
-     * 보고서 A11-09 바로잡기: 바닐라 btn.aw 는 눈이 물속이면 숨을 쉴 수 있어도(물숨쉬기·무적) 공기를 줄이지 않을 뿐 차오르게 하지 않는다
-     * (오프셋 308 ifeq → 477 → goto 541, 채움 가지 518 은 물 밖일 때만). 플레이어는 원래 맞았고, 몹이 물속에서 채우던 것을 고쳤다.
+     * 1.21.4 LivingEntity.baseTick: 눈이 물속이어도 익사하지 않는 상태(물숨쉬기·무적)면 공기가 틱마다 4씩 차오른다(1.21.3 까지는 그대로였다).
      */
     @Test
-    void waterBreathingDoesNotRefillAirUnderwater() {
+    void waterBreathingRefillsAirUnderwater() {
         var p = survivalPlayer();
         for (int i = 0; i < 100; i++) p.vitals().tick(UNDERWATER);   // 공기 소모
         int low = p.vitals().air();
         assertTrue(low < 300);
         p.vitals().addEffect(new MobEffectInstance(MobEffect.WATER_BREATHING, 2000, 0, true, true));
         for (int i = 0; i < 20; i++) p.vitals().tick(UNDERWATER);
-        assertEquals(low, p.vitals().air(), "플레이어: 물속에서는 그대로");
+        assertEquals(Math.min(300, low + 80), p.vitals().air(), "플레이어: 물속에서도 차오른다");
 
         var level = new SkeletonCombatTest.ArenaLevel();
         level.dayTime = 18000;
@@ -246,7 +245,7 @@ class A11HazardTest {
         assertTrue(mobLow < cow.getMaxAirSupply());
         cow.addEffect(new MobEffectInstance(MobEffect.WATER_BREATHING, 5000, 0));
         tick(level, 20);
-        assertEquals(mobLow, cow.getAirSupply(), "몹: 물속에서는 그대로");
+        assertEquals(Math.min(cow.getMaxAirSupply(), mobLow + 80), cow.getAirSupply(), "몹: 물속에서도 차오른다");
     }
 
     /**

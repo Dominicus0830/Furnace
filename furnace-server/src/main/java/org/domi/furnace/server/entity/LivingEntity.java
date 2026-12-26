@@ -58,9 +58,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
         for (double eyeY : eyeYs) {
             Vec3 to = new Vec3(x() - looker.x(), eyeY - looker.eyeY(), z() - looker.z());
             double len = Math.sqrt(to.x() * to.x() + to.y() * to.y() + to.z() * to.z());
-            if (view.dot(to.normalize()) > 1.0 - tolerance / (scaled ? len : 1.0)) {
-                return looker.dimension().equals(level.dimension())
-                        && lineOfSight(level, org.domi.furnace.server.block.CollisionContext.of(looker), looker.x(), looker.eyeY(), looker.z(), x(), eyeY, z(), visual);
+            if (view.dot(to.normalize()) > 1.0 - tolerance / (scaled ? len : 1.0) && looker.dimension().equals(level.dimension())
+                    && lineOfSight(level, org.domi.furnace.server.block.CollisionContext.of(looker), looker.x(), looker.eyeY(), looker.z(), x(), eyeY, z(), visual)) {
+                return true;   // 1.21.4: 첫 눈높이가 가려져도 다음 높이를 마저 본다
             }
         }
         return false;
@@ -1717,12 +1717,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (isInWall()) hurt(new Damage("in_wall", false, false, false), 1.0F);
             if (isEyeInWater() && !B.is(level.getBlockState(new org.domi.furnace.server.block.Pos((int) Math.floor(x()), (int) Math.floor(eyeY()), (int) Math.floor(z()))), "minecraft:bubble_column")) {
                 boolean drowns = !canBreatheUnderwater() && !hasWaterBreathing(this);
-                if (drowns) {   // 숨을 쉴 수 있으면 줄지 않을 뿐 물속에서 차오르지는 않는다(btn.aw 오프셋 308 → 477)
+                if (drowns) {
                     setAirSupply(decreaseAirSupply(getAirSupply()));
                     if (getAirSupply() == -20) {
                         setAirSupply(0);
                         hurt(new Damage("drown", false, false, false), 2.0F);
                     }
+                } else if (getAirSupply() < maxAirSupplyNow()) {   // 1.21.4: 숨을 쉴 수 있으면 물속에서도 차오른다
+                    setAirSupply(increaseAirSupply(getAirSupply()));
                 }
                 // 바닐라 btn.aw 오프셋 487~512: 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater(말·돼지·거미 등)면 내린다
                 Entity v = vehicleEntity();   // 플레이어 종류는 이 태그에 없다

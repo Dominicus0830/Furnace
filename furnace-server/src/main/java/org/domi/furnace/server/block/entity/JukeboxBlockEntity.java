@@ -121,10 +121,14 @@ public class JukeboxBlockEntity extends BlockEntity {
         if (song != null) {
             song = null;
             ticksSinceSongStarted = 0L;
-            level.gameEvent("minecraft:jukebox_stop_play", pos, null, state);
-            level.levelEvent(null, 1011, pos, 0);
-            onSongChanged(level);
+            announceStop(level, state);
         }
+    }
+
+    private void announceStop(BlockLevel level, int state) {
+        level.gameEvent("minecraft:jukebox_stop_play", pos, null, state);
+        level.levelEvent(null, 1011, pos, 0);
+        onSongChanged(level);
     }
 
     /** Paper tryForcePlaySong: 음반의 노래를 처음부터 틀기(음반이 노래가 아니면 아무것도 안 한다). */
@@ -170,8 +174,20 @@ public class JukeboxBlockEntity extends BlockEntity {
         }
     }
 
+    /** 방금 읽은 값이 틀던 음반을 없앴다. */
+    private boolean stoppedByLoad;
+
+    @Override
+    public void afterLoad(BlockLevel level) {
+        if (!stoppedByLoad) return;
+        stoppedByLoad = false;
+        announceStop(level, level.getBlockState(pos));
+    }
+
     @Override
     public void load(NbtCompound tag) {
+        // 1.21.4: 음반이 없는 값을 읽으면 틀던 노래를 멈춘다(알림은 레벨이 있는 afterLoad 에서)
+        stoppedByLoad = song != null && !(tag.tags().get("RecordItem") instanceof NbtCompound);
         item = ItemStack.EMPTY;
         song = null;
         ticksSinceSongStarted = 0L;

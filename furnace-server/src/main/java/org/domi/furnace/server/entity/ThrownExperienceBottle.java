@@ -16,7 +16,7 @@ public class ThrownExperienceBottle extends ThrowableProjectile {
         super.onHit(hit);
         // Paper ExpBottleEvent: 경험치를 먼저 뽑고 처리기가 바꾼 값과 효과 표시를 쓴다
         var use = level.gameEvents().expBottle(this, hit, 3 + level.random().nextInt(5) + level.random().nextInt(5));
-        if (use.showEffect()) level.levelEvent(null, 2002, blockPosition(), 0x385DC6);
+        if (use.showEffect()) level.levelEvent(null, 2002, blockPosition(), -13083194);   // 물의 색(불투명 0xFF385DC6)
         ExperienceOrb.award(level, x(), y(), z(), use.experience(), ExperienceOrb.EXP_BOTTLE, ExperienceOrb.uuidOf(getOwner()), uuid());
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }

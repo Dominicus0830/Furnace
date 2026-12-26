@@ -11,11 +11,13 @@ public class Salmon extends AbstractSchoolingFish {
 
     public Salmon(ChunkLevel level, int id) { super(EntityType.SALMON, level, id); }
 
-    /** 크기 변종의 저장 이름(small·medium·large). 모르는 이름은 medium. */
-    public String variant() { return (String) entityData.get(DATA_TYPE); }
+    private static final String[] VARIANTS = {"small", "medium", "large"};
+
+    /** 크기 변종의 저장 이름. 1.21.4 부터 메타데이터는 번호(범위 밖은 끝값)이고 저장은 이름 그대로다. */
+    public String variant() { return VARIANTS[Math.max(0, Math.min((Integer) entityData.get(DATA_TYPE), VARIANTS.length - 1))]; }
 
     public void setVariant(String name) {
-        entityData.set(DATA_TYPE, name.equals("small") || name.equals("large") ? name : "medium");
+        entityData.set(DATA_TYPE, name.equals("small") ? 0 : name.equals("large") ? 2 : 1);
     }
 
     public float getSalmonScale() {
@@ -75,7 +77,7 @@ public class Salmon extends AbstractSchoolingFish {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_TYPE, SetEntityData.SERIALIZER_STRING, "medium");
+        entityData.define(DATA_TYPE, SetEntityData.SERIALIZER_INT, 1);
     }
 
     @Override public int getMaxSchoolSize() { return 5; }

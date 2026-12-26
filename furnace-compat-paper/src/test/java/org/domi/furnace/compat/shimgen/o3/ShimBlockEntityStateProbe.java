@@ -108,8 +108,8 @@ public final class ShimBlockEntityStateProbe {
         check(out, "furnace ints", "0 0 0 0", ints(f));
         check(out, "furnace slots", "3 true", slots(f, "getItems"));
         check(out, "furnace used", 0, NmsRecipesUsed.of(f).size());
-        check(out, "furnace fresh save", nbt("{BurnTime:0s,CookTime:0s,CookTimeTotal:0s,Items:[],RecipesUsed:{}}"), serverSave(f, level));
-        String cooked = "{BurnTime:100s,CookTime:30s,CookTimeTotal:200s,Items:[{Slot:0b,count:3,id:\"minecraft:sand\"}],"
+        check(out, "furnace fresh save", nbt("{lit_time_remaining:0s,cooking_time_spent:0s,cooking_total_time:0s,lit_total_time:0s,Items:[],RecipesUsed:{}}"), serverSave(f, level));
+        String cooked = "{lit_time_remaining:100s,cooking_time_spent:30s,cooking_total_time:200s,lit_total_time:0s,Items:[{Slot:0b,count:3,id:\"minecraft:sand\"}],"
                 + "\"Paper.CookSpeedMultiplier\":2.0d,RecipesUsed:{\"minecraft:glass\":2}}";
         f.loadWithComponents(nbt(cooked), level.registryAccess());
         check(out, "furnace loaded ints", "100 0 30 200", ints(f));
@@ -168,7 +168,7 @@ public final class ShimBlockEntityStateProbe {
                 {Material.DECORATED_POT, "{sherds:[\"minecraft:brick\",\"minecraft:angler_pottery_sherd\",\"minecraft:brick\",\"minecraft:arms_up_pottery_sherd\"],item:" + stack + "}"},
                 {Material.DECORATED_POT, "{LootTable:\"minecraft:pots/trial_chambers/corridor\",LootTableSeed:7L}"},
                 {Material.CAMPFIRE, "{Items:[{Slot:1b,id:\"minecraft:potato\",count:1}],CookingTimes:[I;1,2,3,4],CookingTotalTimes:[I;100,200,300,400]}"},
-                {Material.FURNACE, "{BurnTime:5s,CookTime:6s,CookTimeTotal:200s,RecipesUsed:{\"a:one\":2,\"a:two\":3}}"},
+                {Material.FURNACE, "{lit_time_remaining:5s,cooking_time_spent:6s,cooking_total_time:200s,lit_total_time:0s,RecipesUsed:{\"a:one\":2,\"a:two\":3}}"},
                 {Material.PLAYER_HEAD, "{profile:{name:\"no!such\"},note_block_sound:\"a:b\"}"},   // 진짜 이름이면 인터넷이 되는 기계에서 조회 결과로 바뀐다
                 {Material.BREWING_STAND, "{BrewTime:20s,Fuel:3b,Items:[{Slot:3b,id:\"minecraft:nether_wart\",count:2}]}"},
                 {Material.VAULT, "{config:{loot_table:\"a:b\",activation_range:2.0d,key_item:" + stack + "},server_data:{rewarded_players:[[I;1,2,3,4]],state_updating_resumes_at:9L,"

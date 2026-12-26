@@ -1,7 +1,6 @@
 // 바닐라 Sheep: 색깔(데이터 17 의 하위 4비트)·깎임(16 비트), 풀 먹고 양털 다시 자람, 가위로 깎기. 새끼 색은 염료 섞기 레시피(2칸) 결과.
 package org.domi.furnace.server.entity;
 
-import java.util.Map;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.BlockActor;
@@ -26,20 +25,6 @@ public class Sheep extends Animal {
         eatAnimationTick = eatBlockGoal.getEatAnimationTick();
         super.customServerAiStep();
     }
-
-    /** 염료 섞기 레시피(순서 무관 2칸): 바닐라 crafting_shapeless 중 재료 2개짜리. */
-    private static final Map<Long, DyeColor> MIX = Map.of(
-            key(DyeColor.RED, DyeColor.YELLOW), DyeColor.ORANGE,
-            key(DyeColor.RED, DyeColor.WHITE), DyeColor.PINK,
-            key(DyeColor.BLACK, DyeColor.WHITE), DyeColor.GRAY,
-            key(DyeColor.GRAY, DyeColor.WHITE), DyeColor.LIGHT_GRAY,
-            key(DyeColor.GREEN, DyeColor.WHITE), DyeColor.LIME,
-            key(DyeColor.BLUE, DyeColor.WHITE), DyeColor.LIGHT_BLUE,
-            key(DyeColor.BLUE, DyeColor.GREEN), DyeColor.CYAN,
-            key(DyeColor.BLUE, DyeColor.RED), DyeColor.PURPLE,
-            key(DyeColor.PURPLE, DyeColor.PINK), DyeColor.MAGENTA);
-
-    private static long key(DyeColor a, DyeColor b) { return Math.min(a.id(), b.id()) * 16L + Math.max(a.id(), b.id()); }
 
     public Sheep(ChunkLevel level, int id) { super(EntityType.SHEEP, level, id); }
 
@@ -176,15 +161,8 @@ public class Sheep extends Animal {
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
         Sheep child = new Sheep(level, level.nextEntityId());
-        child.setColor(getOffspringColor(this, (Sheep) partner));
+        child.setColor(DyeColor.getMixedColor(level.random(), getColor(), ((Sheep) partner).getColor()));
         return child;
-    }
-
-    private DyeColor getOffspringColor(Sheep a, Sheep b) {
-        DyeColor ca = a.getColor(), cb = b.getColor();
-        DyeColor mixed = MIX.get(key(ca, cb));
-        if (mixed != null) return mixed;
-        return level.random().nextBoolean() ? ca : cb;
     }
 
     @Override public String getAmbientSound() { return "entity.sheep.ambient"; }

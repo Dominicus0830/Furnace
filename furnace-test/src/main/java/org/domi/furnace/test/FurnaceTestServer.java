@@ -272,16 +272,18 @@ public final class FurnaceTestServer implements AutoCloseable {
         }
     }
 
-    /** 접속한 모든 플레이어가 region 에서 처음 틱될 때까지 틱을 돈다(접속 직후 부하로 아직 안 붙었으면 그만큼만 더 돈다). */
+    /**
+     * 접속한 모든 플레이어가 region 에서 처음 틱될 때까지 틱을 돈다(접속 직후 부하로 아직 안 붙었으면 그만큼만 더 돈다). 살아 있으면 지형을 다 그렸다는
+     * 알림(player_loaded)이 서버에 닿기도 기다린다 — 그 전에는 바닐라처럼 행동과 모든 피해(kill 포함)가 막힌다.
+     */
     public void awaitPlayersTicking() {
         tickUntil(() -> {
             for (TestPlayer p : players()) {
                 var sp = core.playerByName(p.name());
-                // 1.21.4: 클라이언트가 player_loaded 를 보내기 전에는 서버가 피해(죽이기 포함)를 버린다
-                if (sp != null && (sp.ownerRegion == null || !sp.vitals().hasClientLoaded())) return false;
+                if (sp != null && (sp.ownerRegion == null || !sp.vitals().isDeadOrDying() && !sp.vitals().hasClientLoaded())) return false;
             }
             return true;
-        }, "joined player attached to a region");
+        }, "joined player attached to a region and finished loading");
     }
 
     private void tickOnce() {

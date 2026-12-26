@@ -60,7 +60,7 @@ class FurnaceCookSpeedMultiplierTest {
         // 플러그인: setCookSpeedMultiplier(1.0) → 사본 총 시간 200, update 로 키 지움
         var tag = be.saveWithoutMetadata();
         tag.tags().remove("Paper.CookSpeedMultiplier");
-        tag.putShort("CookTimeTotal", (short) 200);
+        tag.putShort("cooking_total_time", (short) 200);
         be.load(tag);
         assertEquals(1.0, be.cookSpeedMultiplier);
         be.tick(r.level());
@@ -98,12 +98,7 @@ class FurnaceCookSpeedMultiplierTest {
             assertEquals(Integer.parseInt(c[2]), be.litTime, c[0]);
             assertEquals(Integer.parseInt(c[2]), be.litDuration, c[0]);
             be.load(be.saveWithoutMetadata());
-            assertEquals(0, be.litDuration, c[0] + ": 연료 칸이 비면 0");
-            be.items[1] = item("coal", 1);
-            be.load(be.saveWithoutMetadata());
-            assertEquals(0, be.litDuration, c[0] + ": 불러올 때는 0");
-            be.tick(r.level());
-            assertEquals(Integer.parseInt(c[2]), be.litDuration, c[0] + ": 첫 틱에 남은 연료로 다시 잰다");
+            assertEquals(Integer.parseInt(c[2]), be.litDuration, c[0] + ": lit_total_time 으로 저장·복원");
             be.items[1] = ItemStack.EMPTY;
             for (int i = 0; i < 1700; i++) be.tick(r.level());
             assertEquals(8, be.items[2].count(), c[0]);
@@ -134,7 +129,7 @@ class FurnaceCookSpeedMultiplierTest {
         var be = r.be();
         setInput(r, item("beef", 1));
         assertEquals(100, be.cookingTotalTime);
-        assertEquals(java.util.Set.of("BurnTime", "CookTime", "CookTimeTotal", "Items", "RecipesUsed"),
+        assertEquals(java.util.Set.of("cooking_time_spent", "cooking_total_time", "lit_time_remaining", "lit_total_time", "Items", "RecipesUsed"),
                 be.saveWithoutMetadata().tags().keySet());
         be.cookSpeedMultiplier = 2.0;
         assertEquals(2.0, be.saveWithoutMetadata().getDouble("Paper.CookSpeedMultiplier"));
@@ -164,7 +159,7 @@ class FurnaceCookSpeedMultiplierTest {
         be.items[1] = item("coal", 1);
         be.tick(r.level());
         var tag = be.saveWithoutMetadata();
-        tag.putShort("CookTime", (short) 199);   // 플러그인이 250 을 적은 update 결과
+        tag.putShort("cooking_time_spent", (short) 199);   // 플러그인이 250 을 적은 update 결과
         be.load(tag);
         be.tick(r.level());
         assertEquals("minecraft:iron_ingot", ItemTools.itemName(be.items[2]));

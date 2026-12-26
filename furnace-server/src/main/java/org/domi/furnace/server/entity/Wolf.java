@@ -444,7 +444,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             if (isTame()) {
                 child.setOwnerUUID(getOwnerUUID());
                 child.setTame(true, true);
-                child.setCollarColor(random.nextBoolean() ? getCollarColor() : ((Wolf) partner).getCollarColor());
+                child.setCollarColor(DyeColor.getMixedColor(level.random(), getCollarColor(), ((Wolf) partner).getCollarColor()));   // 1.21.4: 염료처럼 섞인다
             }
         }
         return child;

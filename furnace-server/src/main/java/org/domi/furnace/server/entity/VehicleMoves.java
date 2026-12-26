@@ -27,7 +27,7 @@ public final class VehicleMoves {
         return Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(z) || !Float.isFinite(xRot) || !Float.isFinite(yRot);
     }
 
-    public static Result handle(Player p, double px, double py, double pz, float pyRot, float pxRot) {
+    public static Result handle(Player p, double px, double py, double pz, float pyRot, float pxRot, boolean onGround) {
         if (!(p.rootVehicle() instanceof Entity v) || v.getControllingPassenger() != p || v != p.lastVehicle) return Result.IGNORED;
         double ox = v.x(), oy = v.y(), oz = v.z();
         double tx = Math.clamp(px, -3.0E7, 3.0E7), ty = Math.clamp(py, -2.0E7, 2.0E7), tz = Math.clamp(pz, -3.0E7, 3.0E7);
@@ -70,6 +70,9 @@ public final class VehicleMoves {
         p.clientVehicleIsFloating = requestedDy >= -0.03125 && !wasOnGroundBelow && !v.level().flightAllowed() && !v.isNoGravity()
                 && PlayerMoveValidator.noBlocksAround(v.level(), v.boundingBox());
         p.handlePlayerKnownMovement(v.x() - ox, v.y() - oy, v.z() - oz);
+        // 1.21.4: 클라이언트가 모는 탈것의 move 는 낙하를 재지 않는다 — 패킷의 onGround 와 실제로 옮겨진 만큼으로 여기서 잰다
+        v.setOnGroundWithMovement(onGround, v.x() - ox, v.y() - oy, v.z() - oz);
+        v.doCheckFallDamage(v.x() - ox, v.y() - oy, v.z() - oz, onGround);
         p.vehicleLastGood[0] = v.x();
         p.vehicleLastGood[1] = v.y();
         p.vehicleLastGood[2] = v.z();

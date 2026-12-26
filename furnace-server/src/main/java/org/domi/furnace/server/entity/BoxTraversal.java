@@ -1,4 +1,4 @@
-// 1.21.3 바닐라 BlockGetter.boxTraverseBlocks 와 AABB.collidedAlongVector: 몸통이 지나온 길의 칸과, 그 길이 블록 모양에 닿았는지.
+// 1.21.4 바닐라 BlockGetter.boxTraverseBlocks 와 AABB.collidedAlongVector: 몸통이 지나온 길의 칸과, 그 길이 블록 모양에 닿았는지.
 package org.domi.furnace.server.entity;
 
 import java.util.LinkedHashSet;
@@ -31,10 +31,8 @@ final class BoxTraversal {
     /** 길게 움직였을 때의 칸 순서: 몸통의 작은 쪽 모서리가 지나온 길의 칸(17번까지), 그다음 몸통이 지금 걸친 칸. */
     static Iterable<Pos> cells(double fx, double fy, double fz, double tx, double ty, double tz, AABB box) {
         double dx = tx - fx, dy = ty - fy, dz = tz - fz;
-        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double ex = dx / len * 1.0E-7, ey = dy / len * 1.0E-7, ez = dz / len * 1.0E-7;
         LinkedHashSet<Pos> out = new LinkedHashSet<>();
-        alongTravel(out, box.minX() - dx - ex, box.minY() - dy - ey, box.minZ() - dz - ez, box.minX() + ex, box.minY() + ey, box.minZ() + ez, box);
+        alongTravel(out, box.minX() - dx, box.minY() - dy, box.minZ() - dz, box.minX(), box.minY(), box.minZ(), box);
         int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
         int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
         for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) out.add(new Pos(x, y, z));
@@ -78,11 +76,10 @@ final class BoxTraversal {
         }
     }
 
-    /** 몸통 bb 가 (f → t) 로 움직이는 길에서 칸 p 의 모양에 닿았는가. */
+    /** 출발 자리 몸통 bb 가 (f → t) 로 움직이는 길에서 칸 p 의 모양에 닿았는가. */
     static boolean touches(AABB bb, double fx, double fy, double fz, double tx, double ty, double tz, Pos p, Shape shape) {
         double cx = mid(bb.minX(), bb.maxX()), cy = mid(bb.minY(), bb.maxY()), cz = mid(bb.minZ(), bb.maxZ());
-        AABB at = bb.move(-cx, -cy, -cz).move(tx, ty, tz);   // 도착점을 한가운데로 한 몸통
-        double ex = cx + (fx - mid(at.minX(), at.maxX())), ey = cy + (fy - at.minY()), ez = cz + (fz - mid(at.minZ(), at.maxZ()));
+        double ex = cx + (tx - fx), ey = cy + (ty - fy), ez = cz + (tz - fz);
         double hx = bb.getXsize() * 0.5, hy = bb.getYsize() * 0.5, hz = bb.getZsize() * 0.5;
         for (int i = 0; i < shape.boxCount(); i++) {
             AABB grown = new AABB(shape.boxValue(i, 0) + p.x(), shape.boxValue(i, 1) + p.y(), shape.boxValue(i, 2) + p.z(),

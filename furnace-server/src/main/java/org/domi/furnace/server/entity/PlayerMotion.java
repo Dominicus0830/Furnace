@@ -488,7 +488,7 @@ public final class PlayerMotion implements MotionBody {
         int feet = level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz)));   // getInBlockState
         inBlockState = feet;
         boolean flying = p.vitals().isFlying();   // 날고 있으면 끼지도 끌리지도 않는다(거품 입자는 그대로)
-        p.passedBlocks.walk(level, box(), p.x(), p.y(), p.z(), sx, sy, sz, (pos, st) -> {
+        p.passedBlocks.walk(level, p::boundingBoxAt, p.x(), p.y(), p.z(), sx, sy, sz, (pos, st) -> {
             var beh = B.behavior(st);
             if (beh instanceof WebBlock) {
                 if (p.vitals().hasEffect(MobEffect.WEAVING)) makeStuckInBlock(flying, WebBlock.WEAVING_XZ, WebBlock.WEAVING_Y, WebBlock.WEAVING_XZ);
@@ -634,10 +634,10 @@ public final class PlayerMotion implements MotionBody {
 
     @Override public void resetFallDistance() {}
 
-    /** onClimbable: 사다리·덩굴(climbable 태그) 또는 아래가 받쳐 주는 다락문. 관전자는 아니다. */
+    /** onClimbable: 사다리·덩굴(climbable 태그) 또는 아래가 받쳐 주는 다락문. 관전자와 나는 중(Player.onClimbable)은 아니다. */
     @Override
     public boolean onClimbable() {
-        if (p.gameMode() == GameMode.SPECTATOR) return false;
+        if (p.gameMode() == GameMode.SPECTATOR || p.vitals().isFlying()) return false;
         Pos pos = new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz));
         int st = level.getBlockState(pos);
         boolean climbable = B.isTag(st, "minecraft:climbable");

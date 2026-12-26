@@ -201,6 +201,7 @@ public class BeehiveBlockEntity extends BlockEntity {
         }
         Entity.stopRidingForced(e);
         e.ejectPassengers();
+        if (e instanceof org.domi.furnace.server.entity.Mob m) m.dropLeash(true, true);
         storeBee(Occupant.of(e));
         if (level != null) {
             if (e instanceof Bee bee && bee.hasSavedFlowerPos() && (savedFlowerPos == null || level.random().nextBoolean())) {

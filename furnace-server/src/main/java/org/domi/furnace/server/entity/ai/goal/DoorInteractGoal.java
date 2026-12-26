@@ -44,7 +44,7 @@ public abstract class DoorInteractGoal extends Goal {
         if (!mob.horizontalCollision) return false;
         GroundPathNavigation nav = (GroundPathNavigation) mob.getNavigation();
         var path = nav.getPath();
-        if (path == null || path.isDone() || !nav.canOpenDoors()) return false;
+        if (path == null || path.isDone()) return false;
         for (int i = 0; i < Math.min(path.getNextNodeIndex() + 2, path.getNodeCount()); i++) {
             var node = path.getNode(i);
             doorPos = new Pos(node.x, node.y + 1, node.z);

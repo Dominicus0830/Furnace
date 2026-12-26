@@ -33,7 +33,6 @@ public class Ravager extends Raider {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(3, new AvoidEntityGoal(this, Creaking.class, 8.0F, 1.0, 1.2));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, true));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.4));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, 6.0F));

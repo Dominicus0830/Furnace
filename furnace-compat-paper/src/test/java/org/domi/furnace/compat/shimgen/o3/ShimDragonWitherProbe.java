@@ -82,11 +82,20 @@ public final class ShimDragonWitherProbe {
         }
     }
 
-    /** 이름과 인자 수로 찾은 메서드(하위 → 상위). */
+    /** 같은 이름의 겹친 메서드(1.21.4 setCreakingInfo(UUID)·(Creaking))를 가르는 참조 인자 검사. */
+    private static boolean accepts(Method m, Object[] args) {
+        Class<?>[] types = m.getParameterTypes();
+        for (int i = 0; i < args.length; i++) {
+            if (args[i] != null && !types[i].isPrimitive() && !types[i].isInstance(args[i])) return false;
+        }
+        return true;
+    }
+
+    /** 이름·인자 수·참조 인자의 타입으로 찾은 메서드(하위 → 상위). */
     static Object call(Object self, String name, Object... args) {
         for (Class<?> c = self.getClass(); c != null; c = c.getSuperclass()) {
             for (Method m : c.getDeclaredMethods()) {
-                if (!m.getName().equals(name) || m.getParameterCount() != args.length || m.isBridge()) continue;
+                if (!m.getName().equals(name) || m.getParameterCount() != args.length || m.isBridge() || !accepts(m, args)) continue;
                 try {
                     m.setAccessible(true);
                     return m.invoke(self, args);

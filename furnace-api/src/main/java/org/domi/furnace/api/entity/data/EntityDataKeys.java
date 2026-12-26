@@ -406,13 +406,17 @@ public final class EntityDataKeys {
         public static final EntityDataKey<Integer> COLLAR_COLOR = k("Cat", "collar_color", EntityDataType.INT);
     }
 
-    /** 바닐라 Creaking(1.21.3). */
+    /** 바닐라 Creaking. */
     public static final class Creaking {
         private Creaking() {}
         /** 칸 16. */
         public static final EntityDataKey<Boolean> CAN_MOVE = k("Creaking", "can_move", EntityDataType.BOOLEAN);
         /** 칸 17. */
         public static final EntityDataKey<Boolean> IS_ACTIVE = k("Creaking", "is_active", EntityDataType.BOOLEAN);
+        /** 칸 18(1.21.4). */
+        public static final EntityDataKey<Boolean> IS_TEARING_DOWN = k("Creaking", "is_tearing_down", EntityDataType.BOOLEAN);
+        /** 칸 19(1.21.4): 심장 자리. */
+        public static final EntityDataKey<Optional<BlockPos>> HOME_POS = k("Creaking", "home_pos", EntityDataType.OPTIONAL_BLOCK_POS);
     }
 
     /** 바닐라 Creeper. */
@@ -749,8 +753,8 @@ public final class EntityDataKeys {
     /** 바닐라 Salmon. */
     public static final class Salmon {
         private Salmon() {}
-        /** 칸 17: 크기 이름(small·medium·large). */
-        public static final EntityDataKey<String> TYPE = k("Salmon", "type", EntityDataType.STRING);
+        /** 칸 17: 크기 번호(0 small, 1 medium, 2 large). 1.21.3 까지는 이름 문자열이었다. */
+        public static final EntityDataKey<Integer> TYPE = k("Salmon", "type", EntityDataType.INT);
     }
 
     /** 바닐라 Sheep. */

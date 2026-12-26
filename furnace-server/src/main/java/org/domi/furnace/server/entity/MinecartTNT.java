@@ -14,6 +14,8 @@ public class MinecartTNT extends AbstractMinecart {
     private static final float DEFAULT_EXPLOSION_POWER_BASE = 4.0F;
 
     private int fuse = -1;
+    /** explosion_speed_factor: 속도에 따라 더해지는 세기의 배율(0~128, 1.21.4). */
+    public float explosionSpeedFactor = 1.0F;
     /** explosion_power: 폭발 세기의 바탕(0~128). */
     public float explosionPowerBase = DEFAULT_EXPLOSION_POWER_BASE;
     /** Paper isIncendiary: 터질 때 불을 붙이는가(저장하지 않는다). */
@@ -70,11 +72,11 @@ public class MinecartTNT extends AbstractMinecart {
     /** damageSourceIgnitesTnt: is_fire 또는 is_explosion. */
     private static boolean ignitesTnt(Damage source) { return source.fire() || source.explosion(); }
 
-    /** hurt: 불붙은 화살이 직접 원인이면 먼저 화살 속도²로 터진 뒤 평소 피해(이미 지워졌으면 그대로 true). */
+    /** hurt: 불붙은 투사체가 직접 원인이면 먼저 그 속도²로 터진 뒤 평소 피해(이미 지워졌으면 그대로 true). */
     @Override
     protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) {
-        if (direct instanceof AbstractArrow arrow && arrow.isOnFire()) {
-            explode(attacker, arrow.vx() * arrow.vx() + arrow.vy() * arrow.vy() + arrow.vz() * arrow.vz());
+        if (direct instanceof Projectile pr && pr.isOnFire()) {
+            explode(attacker, pr.vx() * pr.vx() + pr.vy() * pr.vy() + pr.vz() * pr.vz());
         }
         return hurtBy(source, amount, attacker);
     }
@@ -86,7 +88,7 @@ public class MinecartTNT extends AbstractMinecart {
     protected void explode(Targetable causing, double power) {
         double d = Math.sqrt(power);
         if (d > 5.0) d = 5.0;
-        var prime = level.gameEvents().explosionPrime(this, (float) (explosionPowerBase + random.nextDouble() * 1.5 * d), isIncendiary);
+        var prime = level.gameEvents().explosionPrime(this, (float) (explosionPowerBase + explosionSpeedFactor * random.nextDouble() * 1.5 * d), isIncendiary);
         if (prime == null) {   // Paper: 취소하면 불이 꺼지고 수레는 남는다
             fuse = -1;
             return;
@@ -133,14 +135,16 @@ public class MinecartTNT extends AbstractMinecart {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("TNTFuse", fuse);
+        tag.putInt("fuse", fuse);
         if (explosionPowerBase != DEFAULT_EXPLOSION_POWER_BASE) tag.putFloat("explosion_power", explosionPowerBase);
+        if (explosionSpeedFactor != 1.0F) tag.putFloat("explosion_speed_factor", explosionSpeedFactor);
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.containsNumber("TNTFuse")) fuse = tag.getIntOr0("TNTFuse");
+        if (tag.containsNumber("fuse")) fuse = tag.getIntOr0("fuse");
         if (tag.containsNumber("explosion_power")) explosionPowerBase = Math.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F);
+        if (tag.containsNumber("explosion_speed_factor")) explosionSpeedFactor = Math.clamp(tag.getFloat("explosion_speed_factor"), 0.0F, 128.0F);
     }
 }

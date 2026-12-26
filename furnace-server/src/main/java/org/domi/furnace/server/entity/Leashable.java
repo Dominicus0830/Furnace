@@ -26,8 +26,25 @@ public interface Leashable {
     /** b(holder, broadcast): holder 에 맨다. 타고 있던 탈것에서는 내린다. */
     void setLeashedTo(Rider holder, boolean broadcast);
 
-    /** a(broadcast, dropItem): 풀고 끈 아이템을 떨군다. */
+    /** dropLeash(broadcast, dropItem): 붙잡은 쪽이 있으면 풀고(바닐라 dropLeash = 둘 다 참, removeLeash = 아이템 없이), {@link #onLeashRemoved}. */
     void dropLeash(boolean broadcast, boolean dropItem);
+
+    /** 끈이 풀린 바로 뒤(아이템·패킷 앞). 몹은 제한 구역을 푼다. */
+    default void onLeashRemoved() {}
+
+    /** readLeashData: 저장에서 읽은 끈(UUID·울타리 Pos, 없으면 null)으로 바꾼다. 매여 있는데 저장에 끈이 없으면 풀고 알린다(아이템 없이). */
+    default void readLeash(Object saved) {
+        if (getLeashHolder() != null && saved == null) dropLeash(true, false);
+        leashData(null, saved);
+    }
+
+    /** 저장의 "leash" 태그 → 못 이은 끈(UUID 또는 울타리 Pos). 없거나 읽을 수 없으면 null. */
+    static Object savedLeash(Object tag) {
+        if (tag instanceof org.domi.furnace.server.net.io.nbt.NbtCompound l && l.tags().get("UUID") instanceof int[] u && u.length == 4) {
+            return new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
+        }
+        return tag instanceof int[] p && p.length == 3 ? new org.domi.furnace.server.block.Pos(p[0], p[1], p[2]) : null;
+    }
 
     /**
      * 플러그인에 알리고 푼다(Paper EntityUnleashEvent). keepOnCancel 이 false 면 취소해도 풀린다(붙잡은 쪽이 없어진 때처럼 Paper 가 취소를 안 보는 자리).

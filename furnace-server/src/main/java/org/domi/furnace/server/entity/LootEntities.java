@@ -183,12 +183,12 @@ public final class LootEntities {
             double[] v = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
             double tx = ex + v[0] * 100.0, ty = ey + v[1] * 100.0, tz = ez + v[2] * 100.0;
             AABB box = new AABB(Math.min(ex, tx), Math.min(ey, ty), Math.min(ez, tz), Math.max(ex, tx), Math.max(ey, ty), Math.max(ez, tz)).inflate(1.0);
-            // Level.getEntities(player, box, !spectator): 엔더 드래곤을 잡으면 그 바로 뒤에 파트가 조건만으로 붙는다. 플레이어는 따로 훑는다.
+            // Level.getEntities(player, box, !spectator): 엔티티 뒤에 상자에 걸친 드래곤 파트가 붙는다. 플레이어는 따로 훑는다.
             List<Object> cands = new ArrayList<>();
             for (Entity e : level.getEntities(null, box, x -> !x.isSpectator())) {
                 cands.add(e);
-                if (e instanceof EnderDragon d) for (EnderDragonPart part : d.subEntities) cands.add(part);
             }
+            level.entities().forEachDragonPart(box, null, cands::add);
             level.forEachPlayerIn(box, o -> {
                 if (o != p && !o.isSpectator()) cands.add(o);
             });

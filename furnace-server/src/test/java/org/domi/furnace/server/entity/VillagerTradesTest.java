@@ -78,7 +78,7 @@ class VillagerTradesTest {
         assertNull(VillagerTrades.TRADES.get("none"));
         assertNull(VillagerTrades.TRADES.get("nitwit"));
         assertEquals(2, VillagerTrades.WANDERING_TRADER_TRADES.length);
-        assertEquals(64, VillagerTrades.WANDERING_TRADER_TRADES[0].length);
+        assertEquals(68, VillagerTrades.WANDERING_TRADER_TRADES[0].length);   // 1.21.4: 창백한 참나무 쪽 4개
         assertEquals(6, VillagerTrades.WANDERING_TRADER_TRADES[1].length);
     }
 

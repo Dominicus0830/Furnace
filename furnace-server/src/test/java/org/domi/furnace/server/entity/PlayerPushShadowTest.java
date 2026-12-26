@@ -66,14 +66,14 @@ class PlayerPushShadowTest {
     }
 
     @Test
-    void explosionVelocityIsAddedWithoutImpulseOrPacket() {
+    void velocityIsAddedWithoutImpulseOrPacket() {
         var ch = new ConcurrentEmbeddedChannel();
         var p = player(0.5, 0.5, ch);
         motionPackets(ch);
         p.motion().setVelocity(0.0, -0.1, 0.0);
         p.addVelocityNoImpulse(0.5, 0.25, -0.5);
         assertArrayEquals(new double[] {0.5, 0.15, -0.5}, p.motion().velocity(), 1e-12);
-        assertFalse(p.motion().hasImpulse(), "Explosion 은 setDeltaMovement 라 hasImpulse 를 세우지 않는다");
+        assertFalse(p.motion().hasImpulse(), "addDeltaMovement(바닐라)는 hasImpulse 를 세우지 않는다");
         assertEquals(0, motionPackets(ch));
     }
 

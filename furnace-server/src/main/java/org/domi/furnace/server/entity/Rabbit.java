@@ -68,13 +68,13 @@ public class Rabbit extends Animal {
     @Override
     protected float getJumpPower() {
         float f = 0.3F;
-        if (horizontalCollision || moveControl.hasWanted() && moveControl.getWantedY() > y() + 0.5) f = 0.5F;
+        if (moveControl.getSpeedModifier() <= 0.6) f = 0.2F;
         var path = navigation.getPath();
         if (path != null && !path.isDone()) {
             double[] p = path.getNextEntityPos(this);
             if (p[1] > y() + 0.5) f = 0.5F;
         }
-        if (moveControl.getSpeedModifier() <= 0.6) f = 0.2F;
+        if (horizontalCollision || isJumping() && moveControl.getWantedY() > y() + 0.5) f = 0.5F;
         return super.getJumpPower(f / 0.42F);
     }
 
@@ -302,7 +302,7 @@ public class Rabbit extends Animal {
         public void tick() {
             if (rabbit.onGround() && !rabbit.isJumping() && !((RabbitJumpControl) rabbit.jumpControl).wantJump()) {
                 rabbit.setSpeedModifier(0.0);
-            } else if (hasWanted()) {
+            } else if (hasWanted() || operation == Operation.JUMPING) {
                 rabbit.setSpeedModifier(nextJumpSpeed);
             }
             super.tick();

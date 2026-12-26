@@ -412,12 +412,13 @@ public final class Explosion {
                 continue;
             }
             affectEntity(e, f2, g);
-            // 바닐라 Level.getEntities: 드래곤 바로 뒤에 그 파트들(상자 검사 없이). 파트마다 자기 위치·상자·눈높이로 피해, 밀림은 효과가 없어 생략
-            if (e instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
-                for (var part : dragon.subEntities) affect(part.x(), part.y(), part.eyeY(), part.z(), part.boundingBox(), f2, part, g);
-            }
             if (g != null) g.refresh(level);
         }
+        // 바닐라 Level.getEntities: 엔티티를 다 훑은 뒤 상자에 걸친 드래곤 파트들. 파트마다 자기 위치·상자·눈높이로 피해, 밀림은 효과가 없어 생략
+        level.entities().forEachDragonPart(box, excludeSourceFromDamage ? source : null, part -> {
+            affect(part.x(), part.y(), part.eyeY(), part.z(), part.boundingBox(), f2, part, g);
+            if (g != null) g.refresh(level);
+        });
         List<Player> players = new ArrayList<>();
         level.forEachPlayerIn(box, players::add);
         for (Player p : players) {
@@ -430,7 +431,7 @@ public final class Explosion {
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
             // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
             vec = knockbackEvent(p, pm, p.motion().velocity(), vec);
-            p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
+            p.addDeltaMovement(vec[0], vec[1], vec[2]);   // 바닐라 Entity.push: 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
             if (!p.vitals().isCreative() || !p.vitals().isFlying()) hitPlayers.put(p, vec);
             p.vitals().onExplosionHit(source);
         }
@@ -453,7 +454,7 @@ public final class Explosion {
         if (dist > 1.0 || len == 0.0) return;
         float seen = g.nearAir() && f2 <= g.center - 4 ? 1.0F : getSeenPercent(level, x, y, z, t.boundingBox(), null, t, g);
         double m = (1.0 - dist) * seen;
-        t.setDeltaMovement(t.vx() + dx / len * m, t.vy() + dy / len * m, t.vz() + dz / len * m);
+        t.push(dx / len * m, dy / len * m, dz / len * m);
     }
 
     /** 광선 방향 1352개(껍질 순서 j → k → l)의 한 걸음(단위 방향 × 0.3F). */
@@ -719,7 +720,7 @@ public final class Explosion {
             // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터
             vec = knockbackEvent(le, m, new double[] {e.vx(), e.vy(), e.vz()}, vec);
         }
-        e.setDeltaMovement(e.vx() + vec[0], e.vy() + vec[1], e.vz() + vec[2]);
+        e.push(vec[0], vec[1], vec[2]);
     }
 
     /**
