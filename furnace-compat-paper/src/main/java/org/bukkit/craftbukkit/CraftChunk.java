@@ -44,6 +44,9 @@ public final class CraftChunk implements Chunk {
     }
 
     @Override
+    public org.bukkit.ChunkSnapshot getChunkSnapshot() { return getChunkSnapshot(true, false, false); }
+
+    @Override
     public org.bukkit.ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain) {
         var cells = org.domi.furnace.compat.CompatInternals.get().chunks().chunkCellsNow(furnace(), x, z);
         if (cells == null) {
@@ -59,6 +62,26 @@ public final class CraftChunk implements Chunk {
 
     @Override
     public int getZ() { return z; }
+
+    @Override
+    public org.bukkit.block.Block getBlock(int bx, int by, int bz) {
+        com.google.common.base.Preconditions.checkArgument(bx >= 0 && bx <= 15, "x out of range (expected 0-15, got %s)", bx);
+        com.google.common.base.Preconditions.checkArgument(bz >= 0 && bz <= 15, "z out of range (expected 0-15, got %s)", bz);
+        return getWorld().getBlockAt((x << 4) | bx, by, (z << 4) | bz);
+    }
+
+    @Override
+    public boolean isForceLoaded() { return getWorld().isChunkForceLoaded(getX(), getZ()); }
+
+    @Override
+    public boolean isGenerated() { return getWorld().isChunkGenerated(getX(), getZ()); }
+
+    /** 서버는 청크와 엔티티를 함께 올린다. */
+    @Override
+    public boolean isEntitiesLoaded() { return isLoaded(); }
+
+    @Override
+    public void setForceLoaded(boolean forced) { getWorld().setChunkForceLoaded(getX(), getZ(), forced); }
 
     @Override
     public boolean addPluginChunkTicket(org.bukkit.plugin.Plugin plugin) { return getWorld().addPluginChunkTicket(getX(), getZ(), plugin); }
@@ -129,6 +152,11 @@ public final class CraftChunk implements Chunk {
         // Paper CraftChunk#getEntities 는 AsyncCatcher 가 없다 — 비동기에서도 읽는다(FAWE 의 엔티티 복사)
         for (var e : org.domi.furnace.compat.nms.NmsChunks.bridge().entitiesInChunkAnyThread(w, x, z)) out.add(Compat.entity(e));
         return out.toArray(new org.bukkit.entity.Entity[0]);
+    }
+
+    @Override
+    public org.bukkit.block.BlockState[] getTileEntities(boolean useSnapshot) {
+        return getTileEntities(block -> true, useSnapshot).toArray(new org.bukkit.block.BlockState[0]);
     }
 
     @Override

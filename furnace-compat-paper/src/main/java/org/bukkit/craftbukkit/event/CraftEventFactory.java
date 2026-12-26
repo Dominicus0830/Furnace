@@ -1365,10 +1365,6 @@ public class CraftEventFactory {
         var functions = new java.util.EnumMap<DamageModifier, com.google.common.base.Function<? super Double, Double>>(DamageModifier.class);
         modifiers.put(DamageModifier.BASE, rawDamage);
         functions.put(DamageModifier.BASE, ZERO);
-        if (source.is(net.minecraft.world.damagesource.DamageTypes.FREEZE)) {
-            modifiers.put(DamageModifier.FREEZING, freezingModifier);
-            functions.put(DamageModifier.FREEZING, freezing);
-        }
         if (source.is(net.minecraft.tags.DamageTypeTags.DAMAGES_HELMET)) {
             modifiers.put(DamageModifier.HARD_HAT, hardHatModifier);
             functions.put(DamageModifier.HARD_HAT, hardHat);
