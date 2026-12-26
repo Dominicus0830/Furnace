@@ -94,8 +94,8 @@ public final class RecipeManager {
             Types.writeVarInt(buf, byName.size());
             for (var group : byType.values()) {
                 for (var e : group) {
+                    Types.writeString(buf, e.getValue().type());
                     Types.writeString(buf, e.getKey().toString());
-                    Types.writeVarInt(buf, ctx.serializerId(e.getValue().type()));
                     e.getValue().encode(buf, ctx);
                 }
             }

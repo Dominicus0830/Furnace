@@ -27,6 +27,7 @@ public final class PlayerChatState {
     private final ChatChain chain = new ChatChain();
     // 바닐라 chatSpamThrottler: 메시지마다 +20, 틱마다 -1, 200 초과면(OP 제외) 킥.
     private int spamTicks;
+    private java.time.Instant lastChatTimeStamp = java.time.Instant.EPOCH;
     private long spamUpdatedNanos = System.nanoTime();
 
     public PlayerChatState(UUID ownerUuid, BooleanSupplier enforcesSecureChat) {
@@ -56,6 +57,13 @@ public final class PlayerChatState {
     public void decodeWith(RemoteChatSession s) {
         this.session = s;
         this.decoder = s.createMessageDecoder(ownerUuid);
+    }
+
+    /** 바닐라 updateChatOrder: 채팅·명령의 시각이 앞의 것보다 이르면 false(그때는 기준 시각을 그대로 둔다). */
+    public synchronized boolean updateChatOrder(java.time.Instant timeStamp) {
+        if (timeStamp.isBefore(lastChatTimeStamp)) return false;
+        lastChatTimeStamp = timeStamp;
+        return true;
     }
 
     public int visibility() { return visibility; }

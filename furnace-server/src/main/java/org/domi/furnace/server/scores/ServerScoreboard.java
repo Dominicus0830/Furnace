@@ -20,7 +20,6 @@ import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.protocol.Packet;
-import org.domi.furnace.server.net.protocol.play.ResetScore;
 import org.domi.furnace.server.net.protocol.play.SetDisplayObjective;
 import org.domi.furnace.server.net.protocol.play.SetObjective;
 import org.domi.furnace.server.net.protocol.play.SetPlayerTeam;
@@ -80,7 +79,7 @@ public final class ServerScoreboard extends Scoreboard {
 
     @Override
     protected void onScoreChanged(ScoreHolder holder, Objective o, Score score) {
-        if (trackedObjectives.contains(o)) broadcast(new SetScore(holder.scoreboardName(), o.name(), score.value, score.display, score.numberFormat));
+        if (trackedObjectives.contains(o)) broadcast(SetScore.change(holder.scoreboardName(), o.name(), score.value));
         setDirty();
     }
 
@@ -89,13 +88,13 @@ public final class ServerScoreboard extends Scoreboard {
 
     @Override
     protected void onPlayerRemoved(ScoreHolder holder) {
-        broadcast(new ResetScore(holder.scoreboardName(), null));
+        broadcast(SetScore.remove(holder.scoreboardName(), null));
         setDirty();
     }
 
     @Override
     protected void onPlayerScoreRemoved(ScoreHolder holder, Objective o) {
-        if (trackedObjectives.contains(o)) broadcast(new ResetScore(holder.scoreboardName(), o.name()));
+        if (trackedObjectives.contains(o)) broadcast(SetScore.remove(holder.scoreboardName(), o.name()));
         setDirty();
     }
 
@@ -187,7 +186,7 @@ public final class ServerScoreboard extends Scoreboard {
         List<Packet> out = new ArrayList<>();
         out.add(SetObjective.of(o, SetObjective.METHOD_ADD));
         for (DisplaySlot slot : DisplaySlot.values()) if (getDisplayObjective(slot) == o) out.add(SetDisplayObjective.of(slot, o));
-        for (PlayerScoreEntry e : listPlayerScores(o)) out.add(new SetScore(e.owner(), o.name(), e.value(), e.display(), e.numberFormatOverride()));
+        for (PlayerScoreEntry e : listPlayerScores(o)) out.add(SetScore.change(e.owner(), o.name(), e.value()));
         return out;
     }
 

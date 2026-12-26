@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.api.text.Text;
@@ -434,7 +435,7 @@ class PlayerVitalsTest {
         v.giveExperienceLevels(2);
         v.tick(DRY);
         channel.runPendingTasks();
-        assertTrue(drain().contains(0x5C), "경험치가 바뀌면 SetExperience");
+        assertTrue(drain().contains(PacketIds.PLAY_CLIENTBOUND_SET_EXPERIENCE), "경험치가 바뀌면 SetExperience");
     }
 
     private List<Integer> drain() {
