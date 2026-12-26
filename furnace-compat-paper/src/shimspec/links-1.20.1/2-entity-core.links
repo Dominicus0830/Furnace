@@ -15,8 +15,6 @@ class net.minecraft.world.entity.Interaction
   setWidth(F)V -> @idiom(entity-data-set, #ebe32cdfc5) write via=G1 proof=review                        # 반응: 상자 다시 만들기(Interaction 훅)
 class net.minecraft.world.entity.animal.Pufferfish
   setPuffState(I)V -> @idiom(entity-data-set, #a2424dd73d) write via=G1 proof=review                   # 반응: 크기 다시 재기 + 자리 밀기(Pufferfish 훅 → Entity.setDimensions)
-class net.minecraft.world.entity.animal.armadillo.Armadillo
-  switchToState(Lnet/minecraft/world/entity/animal/armadillo/Armadillo$ArmadilloState;)V -> @idiom(entity-data-set, #4a381951f2) write via=G1 proof=review   # 반응: 상태 틱 0(Armadillo 훅)
 class net.minecraft.world.entity.animal.camel.Camel
   setDashing(Z)V -> @idiom(entity-data-set, net.minecraft.world.entity.animal.camel.Camel.DASH) write via=G1 proof=review   # 반응: 돌진 대기 55(Camel 훅)
 class net.minecraft.world.entity.decoration.Painting

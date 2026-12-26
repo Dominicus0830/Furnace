@@ -14,7 +14,7 @@ public record SetEntityData(int entityId, List<Item> items) implements Packet {
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_DATA;
     /** EntityDataSerializers 순번. */
     public static final int SERIALIZER_BYTE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_BYTE, SERIALIZER_INT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_INT, SERIALIZER_LONG = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_LONG, SERIALIZER_FLOAT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_FLOAT, SERIALIZER_STRING = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_STRING, SERIALIZER_ITEM = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_ITEM_STACK, SERIALIZER_BOOLEAN = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_BOOLEAN, SERIALIZER_COMPOUND = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_COMPOUND_TAG,
-            SERIALIZER_DIRECTION = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_DIRECTION, SERIALIZER_FROG_VARIANT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_FROG_VARIANT, SERIALIZER_WOLF_VARIANT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_WOLF_VARIANT, SERIALIZER_ARMADILLO_STATE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_ARMADILLO_STATE, SERIALIZER_SNIFFER_STATE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_SNIFFER_STATE, SERIALIZER_BLOCK_POS = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_BLOCK_POS, SERIALIZER_OPTIONAL_BLOCK_POS = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_BLOCK_POS, SERIALIZER_OPTIONAL_UUID = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_UUID, SERIALIZER_BLOCK_STATE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_BLOCK_STATE, SERIALIZER_OPTIONAL_BLOCK_STATE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_BLOCK_STATE, SERIALIZER_CAT_VARIANT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_CAT_VARIANT, SERIALIZER_OPTIONAL_INT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_UNSIGNED_INT, SERIALIZER_VILLAGER_DATA = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_VILLAGER_DATA, SERIALIZER_POSE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_POSE, SERIALIZER_PARTICLE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_PARTICLE, SERIALIZER_PARTICLES = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_PARTICLES, SERIALIZER_COMPONENT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_COMPONENT, SERIALIZER_OPTIONAL_COMPONENT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_COMPONENT, SERIALIZER_PAINTING_VARIANT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_PAINTING_VARIANT, SERIALIZER_ROTATIONS = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_ROTATIONS, SERIALIZER_VECTOR3 = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_VECTOR3, SERIALIZER_QUATERNION = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_QUATERNION;
+            SERIALIZER_DIRECTION = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_DIRECTION, SERIALIZER_FROG_VARIANT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_FROG_VARIANT, SERIALIZER_SNIFFER_STATE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_SNIFFER_STATE, SERIALIZER_BLOCK_POS = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_BLOCK_POS, SERIALIZER_OPTIONAL_BLOCK_POS = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_BLOCK_POS, SERIALIZER_OPTIONAL_UUID = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_UUID, SERIALIZER_BLOCK_STATE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_BLOCK_STATE, SERIALIZER_OPTIONAL_BLOCK_STATE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_BLOCK_STATE, SERIALIZER_CAT_VARIANT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_CAT_VARIANT, SERIALIZER_OPTIONAL_INT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_UNSIGNED_INT, SERIALIZER_VILLAGER_DATA = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_VILLAGER_DATA, SERIALIZER_POSE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_POSE, SERIALIZER_PARTICLE = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_PARTICLE, SERIALIZER_COMPONENT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_COMPONENT, SERIALIZER_OPTIONAL_COMPONENT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_OPTIONAL_COMPONENT, SERIALIZER_PAINTING_VARIANT = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_PAINTING_VARIANT, SERIALIZER_ROTATIONS = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_ROTATIONS, SERIALIZER_VECTOR3 = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_VECTOR3, SERIALIZER_QUATERNION = org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_QUATERNION;
     /** Entity.DATA_AIR_SUPPLY_ID, LivingEntity.DATA_HEALTH_ID, Player.DATA_SCORE_ID. */
     public static final int AIR_SUPPLY = 1, HEALTH = 9, SCORE = 16, PLAYER_ABSORPTION = 15;
 
@@ -35,7 +35,7 @@ public record SetEntityData(int entityId, List<Item> items) implements Packet {
             Types.writeVarInt(buf, it.serializer());
             switch (it.serializer()) {
                 case SERIALIZER_BYTE -> buf.writeByte(((Number) it.value()).byteValue());
-                case SERIALIZER_INT, SERIALIZER_DIRECTION, SERIALIZER_FROG_VARIANT, SERIALIZER_ARMADILLO_STATE, SERIALIZER_SNIFFER_STATE, SERIALIZER_POSE, SERIALIZER_CAT_VARIANT, SERIALIZER_BLOCK_STATE -> Types.writeVarInt(buf, ((Number) it.value()).intValue());
+                case SERIALIZER_INT, SERIALIZER_DIRECTION, SERIALIZER_FROG_VARIANT, SERIALIZER_SNIFFER_STATE, SERIALIZER_POSE, SERIALIZER_CAT_VARIANT, SERIALIZER_BLOCK_STATE -> Types.writeVarInt(buf, ((Number) it.value()).intValue());
                 case SERIALIZER_LONG -> Types.writeVarLong(buf, ((Number) it.value()).longValue());
                 case SERIALIZER_STRING -> Types.writeString(buf, (String) it.value());
                 case SERIALIZER_FLOAT -> buf.writeFloat(((Number) it.value()).floatValue());
@@ -67,8 +67,6 @@ public record SetEntityData(int entityId, List<Item> items) implements Packet {
                     Types.writeVarInt(buf, d[2]);
                 }
                 case SERIALIZER_PAINTING_VARIANT -> Types.writeVarInt(buf, ((Number) it.value()).intValue() + 1);   // 레지스트리 홀더
-                // 늑대 종류도 바닐라 1.21.1 은 ByteBufCodecs.holder(WOLF_VARIANT, 직접 코덱) — 0 은 직접 정의, 등록된 종류는 번호 + 1(그림과 같음)
-                case SERIALIZER_WOLF_VARIANT -> Types.writeVarInt(buf, ((Number) it.value()).intValue() + 1);
                 case SERIALIZER_COMPOUND -> new org.domi.furnace.server.net.io.nbt.NbtWriter(buf).writeCompound((org.domi.furnace.server.net.io.nbt.NbtCompound) it.value());   // CompoundTag: 무명 루트 NBT
                 case SERIALIZER_COMPONENT -> buf.writeBytes(((org.domi.furnace.api.text.Text) it.value()).networkNbt());
                 case SERIALIZER_OPTIONAL_COMPONENT -> {   // Optional<Component>: 있으면 true + 텍스트 NBT. 값은 null 또는 Text
@@ -80,12 +78,6 @@ public record SetEntityData(int entityId, List<Item> items) implements Packet {
                     for (float f : (float[]) it.value()) buf.writeFloat(f);
                 }
                 case SERIALIZER_PARTICLE -> ((ParticleOptions) it.value()).write(buf);   // 입자 한 개(종류 id + 옵션). 값은 ParticleOptions
-                case SERIALIZER_PARTICLES -> {   // List<ParticleOptions>(효과 입자): 개수 VarInt + 입자마다 종류·옵션. 값은 List<ParticleOptions>
-                    @SuppressWarnings("unchecked")
-                    var list = (List<ParticleOptions>) it.value();
-                    Types.writeVarInt(buf, list.size());
-                    for (ParticleOptions p : list) p.write(buf);
-                }
                 default -> throw new IllegalArgumentException("serializer " + it.serializer());
             }
         }

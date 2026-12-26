@@ -75,9 +75,6 @@ class net.minecraft.world.entity.Mob
   isLeftHanded()Z -> @idiom(entity-data-flag-get, #02b37f21b8, 2) read=owner via=G1 proof=shape
   requiresCustomPersistence()Z -> this.isPassenger pure via=G3 proof=shape
   wantsToPickUp(Lnet/minecraft/world/item/ItemStack;)Z -> this.canHoldItem pure via=G3 proof=shape
-class net.minecraft.world.entity.OminousItemSpawner
-  getItem()Lnet/minecraft/world/item/ItemStack; -> @idiom(entity-data-get, #b9243a43f3) read=owner via=G1 proof=shape
-  setItem(Lnet/minecraft/world/item/ItemStack;)V -> @idiom(entity-data-set, #b9243a43f3) write via=G1 proof=shape
 class net.minecraft.world.entity.TamableAnimal
   isInSittingPose()Z -> @idiom(entity-data-flag-get, net.minecraft.world.entity.TamableAnimal.DATA_FLAGS_ID, 1) read=owner via=G1 proof=shape
   isTame()Z -> @idiom(entity-data-flag-get, net.minecraft.world.entity.TamableAnimal.DATA_FLAGS_ID, 4) read=owner via=G1 proof=shape
@@ -152,8 +149,6 @@ class net.minecraft.world.entity.animal.Wolf
 class net.minecraft.world.entity.animal.allay.Allay
   canDuplicate()Z -> @idiom(entity-data-get, #7f02e334fd) read=owner via=G1 proof=shape
   isDancing()Z -> @idiom(entity-data-get, #fe29e86b9d) read=owner via=G1 proof=shape
-class net.minecraft.world.entity.animal.armadillo.Armadillo
-  getState()Lnet/minecraft/world/entity/animal/armadillo/Armadillo$ArmadilloState; -> @idiom(entity-data-get, #4a381951f2) read=owner via=G1 proof=shape
 class net.minecraft.world.entity.animal.axolotl.Axolotl
   fromBucket()Z -> @idiom(entity-data-get, #11f162fbc2) read=owner via=G1 proof=shape
   isPlayingDead()Z -> @idiom(entity-data-get, #82a61fb189) read=owner via=G1 proof=shape
@@ -208,9 +203,6 @@ class net.minecraft.world.entity.item.PrimedTnt
   setFuse(I)V -> @idiom(entity-data-set, #2c4f767cb9) write via=G1 proof=shape
 class net.minecraft.world.entity.monster.Blaze
   #224c1d6d4a()Z -> @idiom(entity-data-flag-get, #38fb2fb44b, 1) read=owner via=G1 proof=shape
-class net.minecraft.world.entity.monster.Bogged
-  isSheared()Z -> @idiom(entity-data-get, #d3c6707ec5) read=owner via=G1 proof=shape
-  setSheared(Z)V -> @idiom(entity-data-set, #d3c6707ec5) write via=G1 proof=shape
 class net.minecraft.world.entity.monster.Creeper
   getSwellDir()I -> @idiom(entity-data-get, #d15013715b) read=owner via=G1 proof=shape
   isIgnited()Z -> @idiom(entity-data-get, #8d77d506b6) read=owner via=G1 proof=shape
@@ -298,8 +290,6 @@ class net.minecraft.world.entity.projectile.ThrownTrident
 class net.minecraft.world.entity.projectile.WitherSkull
   isDangerous()Z -> @idiom(entity-data-get, #9c618d619e) read=owner via=G1 proof=shape
   setDangerous(Z)V -> @idiom(entity-data-set, #9c618d619e) write via=G1 proof=shape
-class net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge
-  getLiquidInertia()F -> this.getInertia pure via=G3 proof=shape
 class net.minecraft.world.entity.raid.Raider
   isCelebrating()Z -> @idiom(entity-data-get, net.minecraft.world.entity.raid.Raider.IS_CELEBRATING) read=owner via=G1 proof=shape
   setCelebrating(Z)V -> @idiom(entity-data-set, net.minecraft.world.entity.raid.Raider.IS_CELEBRATING) write via=G1 proof=shape

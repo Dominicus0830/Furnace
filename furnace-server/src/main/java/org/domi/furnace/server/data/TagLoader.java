@@ -40,10 +40,17 @@ public final class TagLoader {
 
     private TagLoader() {}
 
-    /** 바닐라 Registries.tagsDirPath — minecraft 레지스트리는 "tags/<path>", 아니면 "tags/<ns>/<path>". */
+    /** 바닐라 TagManager.getTagDir — 다섯 레지스트리만 복수형 폴더이고 나머지는 "tags/<path>"(이름공간은 안 붙는다). */
     public static String tagsDir(String registry) {
         ResourceId r = ResourceId.parse(registry);
-        return "tags/" + (r.namespace().equals("minecraft") ? r.path() : r.namespace() + "/" + r.path());
+        return "tags/" + switch (r.toString()) {
+            case "minecraft:block" -> "blocks";
+            case "minecraft:item" -> "items";
+            case "minecraft:entity_type" -> "entity_types";
+            case "minecraft:fluid" -> "fluids";
+            case "minecraft:game_event" -> "game_events";
+            default -> r.path();
+        };
     }
 
     /**

@@ -35,7 +35,7 @@ public final class TemplateManager {
 
     private static final Logger log = LoggerFactory.getLogger(TemplateManager.class);
     private static final String EXT = ".nbt";
-    private static final String DIR = "structure";
+    private static final String DIR = "structures";
     private static final Map<Path, TemplateManager> BY_DIR = new ConcurrentHashMap<>();
     /** 켜진 데이터 팩의 리소스(없으면 null — 시험·도구). */
     private static volatile ResourceManager dataPacks;

@@ -227,8 +227,6 @@ class net.minecraft.world.entity.vehicle.Boat = entity.Boat kind=entity
   getPaddleState(I)Z -> getPaddleState check=entity
 class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
   isScared()Z -> isScared check=entity
-class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
-  isScared()Z -> isScared check=entity
 class net.minecraft.world.entity.monster.Creeper = entity.Creeper kind=entity
   canDropMobsSkull()Z -> canDropMobsSkull check=entity
 class net.minecraft.world.entity.monster.Slime = entity.Slime kind=entity
@@ -267,8 +265,6 @@ class net.minecraft.world.entity.animal.frog.Frog = entity.Frog kind=entity
   isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
 class net.minecraft.world.entity.animal.camel.Camel = entity.Camel kind=entity
   isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
-class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
-  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
 class net.minecraft.world.entity.animal.Ocelot = entity.Ocelot kind=entity
   isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
 class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
@@ -296,8 +292,6 @@ class net.minecraft.world.entity.animal.Dolphin = entity.Dolphin kind=entity
 class net.minecraft.world.entity.animal.Panda = entity.Panda kind=entity
   getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
 class net.minecraft.world.entity.animal.PolarBear = entity.PolarBear kind=entity
-  getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
-class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
   getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
 class net.minecraft.world.entity.animal.axolotl.Axolotl = entity.Axolotl kind=entity
   getAmbientSound()Lnet/minecraft/sounds/SoundEvent; -> getAmbientSound check=entity
@@ -418,10 +412,6 @@ class net.minecraft.world.entity.animal.MushroomCow = entity.Mooshroom kind=enti
   readyForShearing()Z -> readyForShearing check=entity
 class net.minecraft.world.entity.animal.SnowGolem = entity.SnowGolem kind=entity
   readyForShearing()Z -> readyForShearing check=entity
-class net.minecraft.world.entity.monster.Bogged = entity.Bogged kind=entity
-  readyForShearing()Z -> readyForShearing check=entity
-class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
-  canStayRolledUp()Z -> canStayRolledUp check=entity
 class net.minecraft.world.entity.animal.sniffer.Sniffer = entity.Sniffer kind=entity
   canSniff()Z -> canSniff check=entity
 class net.minecraft.world.entity.animal.horse.AbstractHorse = entity.AbstractHorse kind=entity
@@ -449,9 +439,6 @@ class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
   getArmorValue()I -> getArmorValue check=entity players
 class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
   hasPickUpDelay()Z -> hasPickUpDelay check=entity
-class net.minecraft.world.entity.animal.armadillo.Armadillo = entity.Armadillo kind=entity
-  shouldHideInShell()Z -> shouldHideInShell check=entity
-  shouldSwitchToScaredState()Z -> shouldSwitchToScaredState check=entity
 class net.minecraft.world.entity.npc.Villager = entity.Villager kind=entity
   wantsToSpawnGolem(J)Z -> wantsToSpawnGolem check=entity
 class net.minecraft.world.entity.Entity = entity.Entity kind=entity
@@ -536,5 +523,3 @@ class net.minecraft.world.entity.projectile.FishingHook = entity.FishingHook kin
   getPlayerOwner()Lnet/minecraft/world/entity/player/Player; -> getPlayerOwner check=entity
 class net.minecraft.world.entity.monster.Ravager = entity.Ravager kind=entity
   hasLineOfSight(Lnet/minecraft/world/entity/Entity;)Z -> hasLineOfSight check=entity
-class net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge = entity.AbstractWindCharge kind=entity
-  canCollideWith(Lnet/minecraft/world/entity/Entity;)Z -> canCollideWith check=entity

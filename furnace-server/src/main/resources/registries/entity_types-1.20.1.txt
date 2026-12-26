@@ -1,6 +1,5 @@
 minecraft:allay
 minecraft:area_effect_cloud
-minecraft:armadillo
 minecraft:armor_stand
 minecraft:arrow
 minecraft:axolotl
@@ -9,9 +8,6 @@ minecraft:bee
 minecraft:blaze
 minecraft:block_display
 minecraft:boat
-minecraft:bogged
-minecraft:breeze
-minecraft:breeze_wind_charge
 minecraft:camel
 minecraft:cat
 minecraft:cave_spider
@@ -59,7 +55,6 @@ minecraft:iron_golem
 minecraft:item
 minecraft:item_display
 minecraft:item_frame
-minecraft:ominous_item_spawner
 minecraft:fireball
 minecraft:leash_knot
 minecraft:lightning_bolt
@@ -115,7 +110,6 @@ minecraft:villager
 minecraft:vindicator
 minecraft:wandering_trader
 minecraft:warden
-minecraft:wind_charge
 minecraft:witch
 minecraft:wither
 minecraft:wither_skeleton

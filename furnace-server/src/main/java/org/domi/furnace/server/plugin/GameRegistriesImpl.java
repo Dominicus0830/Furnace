@@ -68,7 +68,7 @@ final class GameRegistriesImpl implements GameRegistries {
 
     @Override
     public Optional<org.domi.furnace.api.registry.WolfVariant> wolfVariant(String key) {
-        return Optional.ofNullable(org.domi.furnace.server.entity.Wolf.definition(normalize(key)));
+        return Optional.empty();   // 늑대 무늬는 1.20.5 부터
     }
 
     @Override

@@ -166,8 +166,8 @@ public final class RecipeManager {
     public static RecipeManager load(ResourceManager rm, RecipeContext ctx) {
         // 바닐라 SimpleJsonResourceReloadListener.scanDirectory → HashMap(파일 id 순으로 put)
         Map<ResourceId, JsonObject> prepared = new HashMap<>();
-        String prefix = "recipe/";
-        for (var e : rm.listResources("recipe", id -> id.path().endsWith(".json")).entrySet()) {
+        String prefix = "recipes/";
+        for (var e : rm.listResources("recipes", id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
             ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
             try (InputStream in = e.getValue().open().get()) {

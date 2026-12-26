@@ -730,7 +730,7 @@ public class PlayerVitals {
     public synchronized void onExplosionHit(Entity source) {
         impulsePos = new double[] {player.x(), player.y(), player.z()};
         setCurrentImpulseCause(source);
-        setIgnoreFallDamageFromCurrentImpulse(source instanceof WindCharge);
+        setIgnoreFallDamageFromCurrentImpulse(false);
     }
 
     public synchronized void resetFallDistance() { fallDistance = 0.0f; }
@@ -2621,13 +2621,13 @@ public class PlayerVitals {
         return out;
     }
 
-    /** 바닐라 updateSynchronizedMobEffectParticles 의 입자 목록(효과가 없으면 빈 목록). */
-    public synchronized java.util.List<org.domi.furnace.server.net.protocol.play.ParticleOptions> effectParticles() {
-        return MobEffectInstance.visibleParticles(effects.values());
+    /** 바닐라 updateInvisibilityStatus 의 효과 색(효과가 없으면 0). */
+    public synchronized int effectColor() {
+        return MobEffectInstance.particleColor(effects.values());
     }
 
-    /** 모든 효과가 환경 효과인가. 효과가 없으면 null — 바닐라 removeEffectParticles 는 환경 표시를 그대로 둔다. */
-    public synchronized Boolean effectsAmbient() { return effects.isEmpty() ? null : MobEffectInstance.allAmbient(effects.values()); }
+    /** 효과가 있고 모두 환경 효과인가(없으면 false — 바닐라 removeEffectParticles). */
+    public synchronized boolean effectsAmbient() { return !effects.isEmpty() && MobEffectInstance.allAmbient(effects.values()); }
 
     /** 바닐라 addEffect: 새로 걸면 패킷 + 시작 효과, 이미 있으면 update(더 센 쪽). 바뀌었으면 true. 원인 UNKNOWN(Paper). */
     public boolean addEffect(MobEffectInstance incoming) { return addEffect(incoming, null, Cause.UNKNOWN); }

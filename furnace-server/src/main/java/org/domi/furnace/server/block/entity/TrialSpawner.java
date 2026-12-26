@@ -25,7 +25,6 @@ import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.EquipmentSlot;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Mob;
-import org.domi.furnace.server.entity.OminousItemSpawner;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
@@ -218,7 +217,6 @@ public final class TrialSpawner {
                 }
                 int extra = data.countAdditionalPlayers();
                 data.tryDetectPlayers(level, pos, this);
-                if (isOminous) spawnOminousItemSpawner(level, pos);
                 if (data.hasFinishedSpawningAllMobs(config, extra)) {
                     if (data.haveAllCurrentMobsDied()) {
                         data.cooldownEndsAt = level.gameTime() + targetCooldownLength;
@@ -274,69 +272,6 @@ public final class TrialSpawner {
             default:
                 return state;
         }
-    }
-
-    // ------------------------------------------------------------------ 불길한 아이템 생성기
-
-    /**
-     * spawnOminousItemSpawner: 불길한 아이템 하나를 추첨(난수 한 번 — 비어 있으면 없음)하고, 시각이 되었으면 감지된 플레이어/몹 위에
-     * OminousItemSpawner 를 놓고(시작 소리 pitch 난수 2번), 다음 시각을 160틱 뒤로.
-     */
-    private void spawnOminousItemSpawner(ChunkLevel level, Pos pos) {
-        ItemStack stack = data.pickDispensingItem(level, getConfig(), pos, level.random());
-        if (stack.isEmpty() || level.gameTime() < data.cooldownEndsAt) return;
-        calculatePositionToSpawnSpawner(level, pos).ifPresent(v -> {
-            OminousItemSpawner e = OminousItemSpawner.create(level, stack);
-            e.setPos(v[0], v[1], v[2]);
-            level.addFreshEntity(e);
-            float pitch = (level.random().nextFloat() - level.random().nextFloat()) * 0.2F + 1.0F;
-            level.playSound(null, new Pos((int) Math.floor(v[0]), (int) Math.floor(v[1]), (int) Math.floor(v[2])),
-                    "minecraft:block.trial_spawner.spawn_item_begin", "hostile", 1.0F, pitch);
-            data.cooldownEndsAt = level.gameTime() + ominousConfig.ticksBetweenItemSpawners();
-        });
-    }
-
-    private static double sqr(int v) { return (double) v * v; }
-
-    /** calculatePositionToSpawnSpawner: 범위 안 살아 있는 플레이어 중에서(없으면 없음) 몹 또는 플레이어를 골라 그 위쪽. 후보 = {x, y, z, 키}. */
-    private Optional<double[]> calculatePositionToSpawnSpawner(ChunkLevel level, Pos pos) {
-        double cx = pos.x() + 0.5, cy = pos.y() + 0.5, cz = pos.z() + 0.5;
-        double limit = sqr(requiredPlayerRange);
-        List<double[]> players = new ArrayList<>();
-        for (UUID u : data.detectedPlayers) {
-            Player p = level.playerByUuid(u);
-            if (p == null || p.gameMode() == GameMode.CREATIVE || p.isSpectator() || !p.isAlive()) continue;
-            double dx = p.x() - cx, dy = p.y() - cy, dz = p.z() - cz;
-            if (dx * dx + dy * dy + dz * dz <= limit) players.add(new double[] {p.x(), p.y(), p.z(), p.bbHeight()});
-        }
-        if (players.isEmpty()) return Optional.empty();
-        // selectEntityToSpawnItemAbove: 난수 nextBoolean — 참이면 추적 중인 몹, 거짓이면 플레이어 중에서(둘 이상이면 nextInt(크기))
-        boolean fromMobs = level.random().nextBoolean();
-        List<double[]> list = players;
-        if (fromMobs) {
-            list = new ArrayList<>();
-            for (UUID u : data.currentMobs) {
-                Entity e = level.entities().get(u);
-                if (e == null || !e.isAlive()) continue;
-                double dx = e.x() - cx, dy = e.y() - cy, dz = e.z() - cz;
-                if (dx * dx + dy * dy + dz * dz <= limit) list.add(new double[] {e.x(), e.y(), e.z(), e.bbHeight()});
-            }
-        }
-        if (list.isEmpty()) return Optional.empty();
-        double[] target = list.size() == 1 ? list.get(0) : list.get(level.random().nextInt(list.size()));
-        return calculatePositionAbove(target, level);
-    }
-
-    /** calculatePositionAbove: 엔티티 위 (키 + 2 + nextInt(4)) 까지 시각 모양(VISUAL)으로 쏴서 맞은 칸 가운데의 한 칸 아래. 충돌 모양이 비어 있어야 한다. */
-    private static Optional<double[]> calculatePositionAbove(double[] e, ChunkLevel level) {
-        double fx = e[0], fy = e[1], fz = e[2];
-        double ty = fy + (((float) e[3]) + 2.0F + level.random().nextInt(4));
-        Clip.Result hit = Clip.clipVisual(level, fx, fy, fz, fx, ty, fz);   // 바닐라: VISUAL, 문맥 없음
-        Pos hp = hit.pos();
-        double[] v = {hp.x() + 0.5, hp.y() + 0.5 - 1.0, hp.z() + 0.5};
-        Pos vp = new Pos((int) Math.floor(v[0]), (int) Math.floor(v[1]), (int) Math.floor(v[2]));
-        int st = level.getBlockState(vp);
-        return !B.behavior(st).getCollisionShape(st, level, vp, org.domi.furnace.server.block.CollisionContext.EMPTY).isEmpty() ? Optional.empty() : Optional.of(v);
     }
 
     // ------------------------------------------------------------------ 몹 생성
