@@ -85,7 +85,7 @@ class GameplayFlowTest {
 
                 c.write(PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> Types.writeVarInt(b, 0));   // client_command: 리스폰
                 ByteBuf respawn = c.await(PacketIds.PLAY_CLIENTBOUND_RESPAWN);
-                Types.readVarInt(respawn);                              // 차원 종류
+                assertEquals("minecraft:overworld", Types.readString(respawn, 32767), "차원 종류");
                 assertEquals("minecraft:overworld", Types.readString(respawn, 32767));
                 respawn.readLong();
                 assertEquals(1, respawn.readByte(), "게임 모드 유지");

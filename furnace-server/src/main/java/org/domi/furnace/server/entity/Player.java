@@ -1287,7 +1287,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * 로그인·구성 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
+     * 로그인 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
      */
     private volatile boolean entering;
 

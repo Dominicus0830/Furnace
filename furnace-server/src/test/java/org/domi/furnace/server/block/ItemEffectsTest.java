@@ -96,7 +96,7 @@ class ItemEffectsTest {
         assertEquals(1, out.count());
         assertEquals("제목", out.tag().nbt().getString("title"));
         assertEquals("Steve", out.tag().nbt().getString("author"));
-        assertEquals("['{\"text\":\"hi\"}', '{\"text\":\"둘째\"}']", TagItems.at(out, "pages"));
+        assertEquals("['{\"text\":\"hi\"}','{\"text\":\"둘째\"}']", TagItems.at(out, "pages"));
     }
 
     @Test
