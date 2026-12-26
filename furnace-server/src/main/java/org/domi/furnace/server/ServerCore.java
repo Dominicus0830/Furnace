@@ -31,6 +31,8 @@ public final class ServerCore {
     private final PlayerLists lists;
     private final GameProfileCache profileCache;
     private final org.domi.furnace.server.item.ProfileFill.Service profileFill;
+    /** 옛 저장이 이름으로 적은 몹 주인을 찾는 곳(OldUsersConverter). */
+    private final java.util.function.Function<String, java.util.Optional<org.domi.furnace.server.players.GameProfile>> mobOwnerLookup;
     private final World world;
     private final LevelData levelData;
     private final FurnaceScheduler scheduler;
@@ -60,6 +62,8 @@ public final class ServerCore {
         this.settings = settings;
         this.lists = lists;
         this.profileCache = profileCache;
+        this.mobOwnerLookup = n -> profileCache.get(n);
+        if (profileCache != null) org.domi.furnace.server.players.MobOwners.install(mobOwnerLookup);
         // 이름·UUID 만 있는 머리의 스킨 확인(PlayerHeadItem.verifyComponentsAfterLoad) — 접속자·사용자 캐시·Mojang 이름 조회와 세션 서버. 서버가 멈출 때 closeProfileFill 이 뗀다.
         this.profileFill = org.domi.furnace.server.item.ProfileFill.install(new org.domi.furnace.server.players.HeadProfileBackend(
                 n -> java.util.Optional.ofNullable(playerByName(n)).map(ServerCore::profileOf), profileCache,
@@ -2658,8 +2662,11 @@ public final class ServerCore {
     /** Paper World#save: 그 월드만 저장을 시작한다(플레이어는 저장하지 않는다). 기다림은 저장 스레드에서. */
     public java.util.concurrent.CompletableFuture<Void> saveWorldAsync(World world) { return saveWorld.save(world); }
 
-    /** 서버가 멈출 때: 머리 스킨 확인 서비스(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
-    public void closeProfileFill() { org.domi.furnace.server.item.ProfileFill.uninstall(profileFill); }
+    /** 서버가 멈출 때: 머리 스킨 확인·몹 주인 이름 조회(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
+    public void closeProfileFill() {
+        org.domi.furnace.server.item.ProfileFill.uninstall(profileFill);
+        org.domi.furnace.server.players.MobOwners.uninstall(mobOwnerLookup);
+    }
 
     /**
      * /stop — 새 "Server Shutdown Thread" 에서 종료 단계(플러그인 끄기·저장)를 다 돈 뒤 JVM 을 끝낸다. Paper 처럼 onDisable 이 JVM 종료 훅보다

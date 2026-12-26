@@ -181,7 +181,7 @@ public class Axolotl extends Animal implements Bucketable {
         return Bucketable.bucketMobPickup(p, hand, held, this, region) || super.interact(p, hand, held, region);
     }
 
-    /** Axolotl.usePlayerItem: 열대어 양동이를 먹이로 주면 물 양동이가 남는다(ItemUtils.createFilledResult, 중복 방지). */
+    /** Axolotl.usePlayerItem: 열대어 양동이를 먹이로 주면 손에 물 양동이가 남는다. */
     @Override
     protected void usePlayerItem(Player p, int hand, ItemStack held) {
         if (!org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:tropical_fish_bucket")) {
@@ -190,18 +190,7 @@ public class Axolotl extends Animal implements Bucketable {
         }
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
-        ItemStack water = stackOf("water_bucket");
-        if (p.vitals().instabuild()) {
-            if (!inv.contains(water)) inv.add(water, false, 64, false);
-            return;
-        }
-        ItemStack rest = held.withCount(held.count() - 1);
-        if (rest.isEmpty()) {
-            inv.set(ws, water);
-        } else {
-            inv.set(ws, rest);
-            inv.add(water, false, 64, false);
-        }
+        inv.set(ws, stackOf("water_bucket"));   // 1.20.1: 크리에이티브여도 손에 든 것을 바꾼다
     }
 
     /** Axolotl.saveToBucketTag: 공통 데이터 + Variant·Age·HuntingCooldown(남은 틱). */
