@@ -180,7 +180,7 @@ public class Guardian extends Monster {
                 double cos = Math.cos(guardian.yRot() * (float) (Math.PI / 180.0));
                 double sin = Math.sin(guardian.yRot() * (float) (Math.PI / 180.0));
                 double b = Math.sin((guardian.tickCount + guardian.id()) * 0.75) * 0.05;
-                guardian.setDeltaMovement(guardian.vx() + a * cos, guardian.vy() + b * (sin + cos) * 0.25 + s * ny * 0.1, guardian.vz() + a * sin);
+                guardian.setDeltaMovement(guardian.vx() + a * cos, guardian.vy() + (b * (sin + cos) * 0.25 + s * ny * 0.1), guardian.vz() + a * sin);
                 var look = guardian.getLookControl();
                 double lx = guardian.x() + nx * 2.0, ly = guardian.eyeY() + ny / len, lz = guardian.z() + nz * 2.0;
                 double cx = look.getWantedX(), cy = look.getWantedY(), cz = look.getWantedZ();
