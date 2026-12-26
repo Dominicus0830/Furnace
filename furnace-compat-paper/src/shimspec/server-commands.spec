@@ -247,7 +247,7 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
-# 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 로그인 단계 플레이어의 transferCookieConnection 이 쓴다
+# 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 접속이 로그인 단계에 들어설 때 Connection 이 쓴다
 class net.minecraft.server.network.ServerLoginPacketListenerImpl
   <init> -> @hand
   gameProfile = @hand

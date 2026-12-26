@@ -3315,9 +3315,12 @@ public final class Region {
         };
     }
 
-    /** ServerPlayerGameMode.useItem 끝: 손의 아이템이 바뀌었고 계속 쓰는 중이 아니면 인벤토리 창을 통째로 다시 보낸다. */
+    /** ServerPlayerGameMode.useItem 끝: 손의 아이템 종류·개수·내구도가 바뀌었고 계속 쓰는 중이 아니면 인벤토리 창을 통째로 다시 보낸다(태그만 바뀐 책·꾸러미는 칸만). */
     private static void resendAfterUse(Player p, org.domi.furnace.server.block.BreakerActor actor, int hand) {
         if (!actor.handChanged(hand) || p.usingHand >= 0 || p.inventoryMenu() == null) return;
+        ItemStack before = hand == org.domi.furnace.server.block.BlockActor.MAIN_HAND ? actor.originalMainHand() : actor.originalOffHand(), now = actor.itemInHand(hand);
+        if (before.itemId() == now.itemId() && before.count() == now.count()
+                && org.domi.furnace.server.item.ItemTools.damage(before) == org.domi.furnace.server.item.ItemTools.damage(now)) return;
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
     }
 

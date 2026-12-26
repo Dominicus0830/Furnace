@@ -21,7 +21,6 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.WorldGenContext;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -44,7 +43,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 생성기 바꿔 끼우기(2026-12-16, Terra 꼴): WorldInitEvent 처리기가 {@code ChunkMap.worldGenContext} 를 리플렉션으로 바꿔 자기 NMS 생성기를 끼우면,
+ * 생성기 바꿔 끼우기(2026-12-16, Terra 꼴): WorldInitEvent 처리기가 {@code ChunkMap.generator} 를 바꿔 자기 NMS 생성기를 끼우면,
  * 서버 생성이 그 생성기의 단계를 부르고, 그 생성기가 원래 생성기 객체로 부른 단계는 서버의 원래 단계(Bukkit 생성기 노이즈)로 돈다.
  */
 class NmsGeneratorSwapTest {
@@ -125,7 +124,7 @@ class NmsGeneratorSwapTest {
         }
     }
 
-    /** WorldInitEvent 에서 생성 문맥을 바꿔 끼우는 처리기(Terra NMSInjectListener 꼴). */
+    /** WorldInitEvent 에서 생성기를 바꿔 끼우는 처리기(Terra NMSInjectListener 꼴). */
     static final class Injector implements Listener {
         volatile Swapped swapped;
 
@@ -136,8 +135,7 @@ class NmsGeneratorSwapTest {
             var vanilla = level.getChunkSource().getGenerator();
             ChunkMap map = level.getChunkSource().chunkMap;
             swapped = new Swapped(vanilla);
-            var f = ChunkMap.class.getDeclaredField("worldGenContext");
-            f.setAccessible(true);
+            map.generator = swapped;
         }
     }
 
@@ -147,7 +145,7 @@ class NmsGeneratorSwapTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar).start()) {
             Injector inj = new Injector();
@@ -155,7 +153,7 @@ class NmsGeneratorSwapTest {
             World w = Bukkit.createWorld(new WorldCreator("swapped").seed(42L).generator(new StoneBelow40()));
             assertNotNull(inj.swapped, "WorldInitEvent 에서 바꿔 끼웠다");
             var level = ((org.bukkit.craftbukkit.CraftWorld) w).getHandle();
-            assertSame(inj.swapped, level.getChunkSource().getGenerator(), "Paper: getGenerator 는 생성 문맥의 생성기");
+            assertSame(inj.swapped, level.getChunkSource().getGenerator(), "Paper: getGenerator 는 바꿔 끼운 생성기");
             assertNotSame(inj.swapped, level.getChunkSource().chunkMap.furnaceNativeGenerator());
 
             var fw = ((org.bukkit.craftbukkit.CraftWorld) w).furnaceHandle();
