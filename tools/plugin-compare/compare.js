@@ -26,8 +26,8 @@ function parseArgs (argv) {
     else if (a === '--serial') opts.parallel = false
     else opts.scenarios.push(path.resolve(a))
   }
-  if (!opts.paper || !opts.furnace || !opts.plugins || !opts.scenarios.length) {
-    console.error('사용: node compare.js <각본.json...> --paper paper.jar --furnace furnace.jar --plugins <폴더> [--out out] [--port 25701] [--serial]')
+  if (!opts.paper || !opts.plugins || !opts.scenarios.length) {
+    console.error('사용: node compare.js <각본.json...> --paper paper.jar [--furnace furnace.jar] --plugins <폴더> [--out out] [--port 25701] [--serial]')
     process.exit(2)
   }
   return opts
@@ -136,13 +136,11 @@ function text (component, bot) {
 function itemText (item, bot) {
   if (!item) return null
   const parts = [`${item.name}x${item.count}`]
-  const comps = item.components || []
-  const data = c => c && c.data
-  const name = comps.find(c => c.type === 'custom_name') || comps.find(c => c.type === 'item_name')
-  if (name) parts.push('이름=' + text(data(name), bot))
-  const lore = comps.find(c => c.type === 'lore')
-  if (lore) parts.push('설명=' + [].concat(data(lore) || []).map(l => text(l, bot)).join(' / '))
-  const others = comps.map(c => c.type).filter(t => !['custom_name', 'item_name', 'lore'].includes(t)).sort()
+  const tag = item.nbt ? require(require.resolve('prismarine-nbt', { paths: [process.env.BOT_MODULES || __dirname] })).simplify(item.nbt) : {}
+  const display = tag.display || {}
+  if (display.Name) parts.push('이름=' + text(display.Name, bot))
+  if (display.Lore) parts.push('설명=' + display.Lore.map(l => text(l, bot)).join(' / '))
+  const others = [...Object.keys(tag).filter(k => k !== 'display'), ...Object.keys(display).filter(k => k !== 'Name' && k !== 'Lore').map(k => 'display.' + k)].sort()
   if (others.length) parts.push('속성=' + others.join(','))
   return parts.join(' ')
 }
@@ -158,8 +156,8 @@ function snapshot (bot) {
     const extra = []
     meta.forEach((v, i) => {
       if (i === 2 && v) extra.push('name=' + text(v, bot))
-      if (i === 23 && e.name === 'text_display' && v) extra.push('text=' + JSON.stringify(text(v, bot)))
-      if (i === 23 && e.name === 'item_display' && v && v.itemCount) extra.push('item=' + (bot.registry.items[v.itemId] || {}).name)
+      if (i === 22 && e.name === 'text_display' && v) extra.push('text=' + JSON.stringify(text(v, bot)))
+      if (i === 22 && e.name === 'item_display' && v && v.itemCount) extra.push('item=' + (bot.registry.items[v.itemId] || {}).name)
       if (i === 8 && e.name === 'item' && v && v.itemCount) extra.push('item=' + (bot.registry.items[v.itemId] || {}).name + 'x' + v.itemCount)
     })
     if (meta[0]) extra.push('flags=' + meta[0])
@@ -325,6 +323,11 @@ async function main () {
     fs.mkdirSync(path.join(opts.out, scenario.name), { recursive: true })
     const port = opts.port + 2 * index++
     const run = (side, jar, p) => runSide(side, jar, scenario, opts, p)
+    if (!opts.furnace) {   // Paper 쪽만 미리 돌려 각본이 이 판에서 도는지 본다
+      const paper = await run('paper', opts.paper, port)
+      console.log(`${scenario.name}: Paper 만 돌림, 오류 ${paper.steps.flatMap(st => st.error).length}개 → ${path.join(opts.out, scenario.name, 'paper.json')}`)
+      continue
+    }
     let paper, furnace
     if (opts.parallel) [paper, furnace] = await Promise.all([run('paper', opts.paper, port), run('furnace', opts.furnace, port + 1)])
     else { paper = await run('paper', opts.paper, port); furnace = await run('furnace', opts.furnace, port + 1) }
