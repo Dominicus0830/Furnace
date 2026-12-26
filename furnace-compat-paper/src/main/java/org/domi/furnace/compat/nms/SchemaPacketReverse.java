@@ -261,6 +261,7 @@ final class SchemaPacketReverse {
             case "damage_event" -> SchemaPacketReverse::damageEvent;
             case "player_chat" -> SchemaPacketReverse::playerChat;
             case "update_attributes" -> SchemaPacketReverse::attributes;
+            case "set_score" -> SchemaPacketReverse::score;
             case "award_stats" -> SchemaPacketReverse::awardStats;
             case "s:container_click" -> SchemaPacketReverse::containerClick;
             default -> null;   // set_player_team·set_objective·map_item_data 는 2b-4
@@ -423,7 +424,14 @@ final class SchemaPacketReverse {
                 inv(b, idx(b, "source_position"), m.get("source_position"), at)};
     }
 
-    /** 속성 갱신(SchemaPacketBridge.attributes 의 반대): 속성은 레지스트리의 Holder, 수정자는 (id, amount, operation 이름). */
+    /** 점수(SchemaPacketBridge.score 의 반대): 스키마 차례는 owner, objectiveName, score, method. */
+    private static Object[] score(PacketStruct m, Back b, String at) {
+        Optional<?> objective = (Optional<?>) need(m.get("objective_name"), at + ".objective_name"), value = (Optional<?>) need(m.get("score"), at + ".score");
+        return new Object[] {need(m.get("owner"), at + ".owner"), objective.orElse(null), value.map(x -> num(x, at + ".score").intValue()).orElse(0),
+                inv(b, idx(b, "method"), m.get("method"), at)};
+    }
+
+    /** 속성 갱신(SchemaPacketBridge.attributes 의 반대): 속성은 레지스트리의 값, 수정자는 (UUID, amount, operation 이름) — 이름은 바닐라 읽기와 같은 글. */
     private static Object[] attributes(PacketStruct m, Back b, String at) {
         List<Object> out = new ArrayList<>();
         int i = 0;
@@ -436,11 +444,11 @@ final class SchemaPacketReverse {
                 String mh = here + ".modifiers[" + j++ + "]";
                 var e = (PacketStruct) need(mo, mh);
                 mods.add(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                        new net.minecraft.resources.ResourceLocation((String) need(e.get("id"), mh + ".id")), num(e.get("amount"), mh + ".amount").doubleValue(),
+                        (java.util.UUID) need(e.get("id"), mh + ".id"), "Unknown synced attribute modifier", num(e.get("amount"), mh + ".amount").doubleValue(),
                         net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.valueOf((String) need(e.get("operation"), mh + ".operation"))));
             }
             @SuppressWarnings("unchecked")
-            var h = (net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>) holder(a.get("attribute"), "Attribute", here + ".attribute");
+            var h = ((net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>) holder(a.get("attribute"), "Attribute", here + ".attribute")).value();
             out.add(new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot(h, num(a.get("base"), here + ".base").doubleValue(), mods));
         }
         return new Object[] {num(m.get("entity_id"), at + ".entity_id").intValue(), out};
@@ -586,7 +594,6 @@ final class SchemaPacketReverse {
                             num(s.get("z"), at + ".z").doubleValue());
                 };
                 case "registry_id" -> registryValue(bin);
-                case "number_format" -> SchemaPacketReverse::numberFormat;
                 case "argument_signatures" -> ChatValues::argumentSignaturesFrom;
                 case "chat_session" -> ChatValues::chatSessionFrom;
                 case "last_seen_update" -> ChatValues::lastSeenFrom;
@@ -669,19 +676,6 @@ final class SchemaPacketReverse {
     static net.minecraft.world.level.block.state.BlockState blockState(Object v, String at) {
         var data = (org.domi.furnace.api.world.BlockData) need(v, at);
         return net.minecraft.world.level.block.Block.stateById(Furnace.server().blockTypes().stateId(data));
-    }
-
-    /** 서버 숫자 형식 값({type, …}) → 바닐라 숫자 형식 셋. styled 는 NBT 스타일을 다시 풀 길이 아직 없어 거절(2b-4). */
-    private static Object numberFormat(Object v, String at) {
-        PacketStruct s = (PacketStruct) need(v, at);
-        String type = (String) need(s.get("type"), at + ".type");
-        return switch (type) {
-            case "minecraft:blank" -> net.minecraft.network.chat.numbers.BlankFormat.INSTANCE;
-            case "minecraft:fixed" -> new net.minecraft.network.chat.numbers.FixedFormat(
-                    net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) need(s.get("value"), at + ".value")));
-            case "minecraft:styled" -> throw new UnsupportedNmsCall("fromFurnace(number_format)", "there is no way yet to convert the NBT style of the styled number format back to a shim Style");
-            default -> throw new IllegalArgumentException(at + ": unknown number format " + type);
-        };
     }
 
     /**

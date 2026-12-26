@@ -287,8 +287,6 @@ public final class NmsLinkedNavigation {
         @Override
         public boolean moveTo(double x, double y, double z, double speed) { return L.moveTo(this, x, y, z, 1, speed); }
         @Override
-        public boolean moveTo(double x, double y, double z, int accuracy, double speed) { return L.moveTo(this, x, y, z, accuracy, speed); }
-        @Override
         public boolean moveTo(net.minecraft.world.entity.Entity entity, double speed) { return L.moveTo(this, entity, speed); }
         @Override
         public boolean moveTo(Path path, double speed) { return L.moveTo(this, path, speed); }
@@ -369,8 +367,6 @@ public final class NmsLinkedNavigation {
         @Override
         public boolean moveTo(double x, double y, double z, double speed) { return L.moveTo(this, x, y, z, 1, speed); }
         @Override
-        public boolean moveTo(double x, double y, double z, int accuracy, double speed) { return L.moveTo(this, x, y, z, accuracy, speed); }
-        @Override
         public boolean moveTo(net.minecraft.world.entity.Entity entity, double speed) { return L.moveTo(this, entity, speed); }
         @Override
         public boolean moveTo(Path path, double speed) { return L.moveTo(this, path, speed); }
@@ -450,8 +446,6 @@ public final class NmsLinkedNavigation {
         public Path createPath(net.minecraft.world.entity.Entity entity, int accuracy) { return L.createPath(this, entity, accuracy); }
         @Override
         public boolean moveTo(double x, double y, double z, double speed) { return L.moveTo(this, x, y, z, 1, speed); }
-        @Override
-        public boolean moveTo(double x, double y, double z, int accuracy, double speed) { return L.moveTo(this, x, y, z, accuracy, speed); }
         @Override
         public boolean moveTo(net.minecraft.world.entity.Entity entity, double speed) { return L.moveTo(this, entity, speed); }
         @Override
@@ -537,8 +531,6 @@ public final class NmsLinkedNavigation {
         @Override
         public boolean moveTo(double x, double y, double z, double speed) { return L.moveTo(this, x, y, z, 1, speed); }
         @Override
-        public boolean moveTo(double x, double y, double z, int accuracy, double speed) { return L.moveTo(this, x, y, z, accuracy, speed); }
-        @Override
         public boolean moveTo(net.minecraft.world.entity.Entity entity, double speed) { return L.moveTo(this, entity, speed); }
         @Override
         public boolean moveTo(Path path, double speed) { return L.moveTo(this, path, speed); }
@@ -606,8 +598,6 @@ public final class NmsLinkedNavigation {
         public Path createPath(net.minecraft.world.entity.Entity entity, int accuracy) { return L.createPath(this, entity, accuracy); }
         @Override
         public boolean moveTo(double x, double y, double z, double speed) { return L.moveTo(this, x, y, z, 1, speed); }
-        @Override
-        public boolean moveTo(double x, double y, double z, int accuracy, double speed) { return L.moveTo(this, x, y, z, accuracy, speed); }
         @Override
         public boolean moveTo(net.minecraft.world.entity.Entity entity, double speed) { return L.moveTo(this, entity, speed); }
         @Override

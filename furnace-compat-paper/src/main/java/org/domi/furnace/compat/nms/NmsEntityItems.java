@@ -6,7 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import org.bukkit.entity.HumanEntity;
@@ -95,15 +95,13 @@ public final class NmsEntityItems {
     }
 
     /** 아직 안 푼 전리품 표(없으면 null). */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static ResourceKey lootTable(Entity self) {
+    public static ResourceLocation lootTable(Entity self) {
         String id = (String) self.furnaceNamedField("ContainerEntity#lootTable", lootKey(self));
-        return id == null ? null : NmsBlockFields.lootTable(id);
+        return id == null ? null : new ResourceLocation(id);
     }
 
-    @SuppressWarnings("rawtypes")
-    public static void lootTable(Entity self, ResourceKey v) {
-        self.furnaceSetNamedField("ContainerEntity#lootTable", lootKey(self), v == null ? null : v.location().toString());
+    public static void lootTable(Entity self, ResourceLocation v) {
+        self.furnaceSetNamedField("ContainerEntity#lootTable", lootKey(self), v == null ? null : v.toString());
     }
 
     /**

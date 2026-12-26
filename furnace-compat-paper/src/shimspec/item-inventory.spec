@@ -119,7 +119,6 @@ ref net.minecraft.stats.StatFormatter
 
 # 아이템 스택(12-22): 값의 주인은 손 ItemStack 하나. Paper 몸통이 읽는 components 는 그 스택을 비추는 살아 있는 지도다.
 class net.minecraft.world.item.ItemStack
-  tag:Lnet/minecraft/nbt/CompoundTag; => NmsItemFields.stackTag port write
 # 갑옷 재질(ArmorItem.material)
 ref net.minecraft.world.item.ArmorMaterial
 
@@ -130,6 +129,7 @@ ref net.minecraft.commands.arguments.item.ItemInput
   <init>
   createItemStack
   serialize
+  test(Lnet/minecraft/world/item/ItemStack;)Z
 ref net.minecraft.commands.arguments.item.ItemParser
   parseForItem
 ref net.minecraft.commands.arguments.item.ItemParser$ItemResult

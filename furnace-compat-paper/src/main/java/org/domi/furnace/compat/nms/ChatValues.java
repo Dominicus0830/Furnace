@@ -163,8 +163,9 @@ final class ChatValues {
         return key.toString();
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static net.minecraft.core.Registry<ChatType> chatTypes() {
-        return net.minecraft.server.MinecraftServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CHAT_TYPE);
+        return (net.minecraft.core.Registry) net.minecraft.server.MinecraftServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CHAT_TYPE);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

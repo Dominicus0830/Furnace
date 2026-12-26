@@ -52,7 +52,7 @@ public final class NmsVariants {
         return r;
     }
 
-    private static volatile NmsMappedRegistry<PaintingVariant> paintings;
+    private static volatile NmsDefaultedRegistry<PaintingVariant> paintings;
 
     /** 그림 종류 레지스트리. 크기는 서버 정의({@code paintingVariant})에서 읽는다. 기본값은 바닐라처럼 minecraft:kebab. */
     public static DefaultedRegistry<PaintingVariant> paintings() {
@@ -60,7 +60,7 @@ public final class NmsVariants {
         if (r == null) {
             synchronized (NmsVariants.class) {
                 if ((r = paintings) == null) {
-                    r = new NmsMappedRegistry<>(Registries.PAINTING_VARIANT, new ResourceLocation("kebab"));
+                    r = new NmsDefaultedRegistry<>(Registries.PAINTING_VARIANT, new ResourceLocation("kebab"));
                     r.fillOnFirstRead(reg -> {
                         var regs = Furnace.server().gameRegistries();
                         var ids = regs.builtIn("minecraft:painting_variant");

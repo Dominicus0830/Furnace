@@ -55,6 +55,8 @@ ref net.minecraft.world.item.trading.MerchantOffer
   maxUses
   rewardExp
   specialPriceDiff
+  getBaseCostA
+  getCostB
   demand
   priceMultiplier
   xp
@@ -92,6 +94,7 @@ ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
 ref net.minecraft.world.LockCode
   <init>(Ljava/lang/String;)V
   NO_LOCK
+  key
 ref net.minecraft.advancements.FrameType
   getName
   TASK
