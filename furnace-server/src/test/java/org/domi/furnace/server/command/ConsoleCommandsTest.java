@@ -63,6 +63,18 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Whitelist is now turned off"), run("whitelist off"));
     }
 
+    /** 바닐라 1.20.1 performPrefixedCommand 가 돌려주는 수: 명령 결과, 실패·모르는 명령은 0. */
+    @Test
+    void performForResultReturnsTheCommandResult() {
+        java.util.function.ToIntFunction<String> result = c -> sched.global()
+                .submit(() -> core.commands().performForResult(CommandSource.console(core), c)).join();
+        assertEquals(1, result.applyAsInt("whitelist add Steve"));
+        assertEquals(1, result.applyAsInt("whitelist add Alex"));
+        assertEquals(2, result.applyAsInt("whitelist list"));
+        assertEquals(0, result.applyAsInt("whitelist add Steve"), "실패는 0");
+        assertEquals(0, result.applyAsInt("no_such_command"));
+    }
+
     @Test
     void banFlow() {
         assertEquals(List.of("There are no bans"), run("banlist"));
