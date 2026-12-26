@@ -503,9 +503,9 @@ val bundledLibraries by configurations.creating {
     isTransitive = false
 }
 dependencies {
-    bundledLibraries("com.google.guava:guava:32.1.2-jre")
+    bundledLibraries("com.google.guava:guava:31.1-jre")
     bundledLibraries("com.google.guava:failureaccess:1.0.1")
-    bundledLibraries("org.yaml:snakeyaml:2.2")
+    bundledLibraries("org.yaml:snakeyaml:2.0")
     bundledLibraries("org.joml:joml:1.10.5")
 }
 val serverLibrariesSource = file("src/main/java/org/domi/furnace/server/plugin/library/ServerLibraries.java")
@@ -551,7 +551,7 @@ val datafixTestLibraries = tasks.register<Jar>("datafixTestLibraries") {
     archiveFileName = "furnace-datafix-test-libraries.jar"
     destinationDirectory = layout.buildDirectory.dir("datafix-test-libraries")
     into("META-INF/furnace/datafix") {
-        from(configurations.detachedConfiguration(dependencies.create("com.google.guava:guava:32.1.2-jre"), dependencies.create("com.google.guava:failureaccess:1.0.1"))
+        from(configurations.detachedConfiguration(dependencies.create("com.google.guava:guava:31.1-jre"), dependencies.create("com.google.guava:failureaccess:1.0.1"))
             .also { it.isTransitive = false })
     }
 }
