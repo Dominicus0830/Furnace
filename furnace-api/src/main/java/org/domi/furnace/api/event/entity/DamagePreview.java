@@ -9,7 +9,7 @@ package org.domi.furnace.api.event.entity;
 public interface DamagePreview {
 
     /** 단계 번호(Bukkit EntityDamageEvent.DamageModifier 순서). {@link EntityDamageEvent#modifier(int)} 의 칸이다. */
-    int BASE = 0, FREEZING = 1, HARD_HAT = 2, BLOCKING = 3, ARMOR = 4, RESISTANCE = 5, MAGIC = 6, ABSORPTION = 7, COUNT = 8;
+    int BASE = 0, HARD_HAT = 1, BLOCKING = 2, ARMOR = 3, RESISTANCE = 4, MAGIC = 5, ABSORPTION = 6, COUNT = 7;
 
     /** 피해 종류가 #damages_helmet 인가(이 피해에 투구 단계가 붙는가). */
     boolean helmetType();
@@ -46,7 +46,7 @@ public interface DamagePreview {
      */
     default double stage(int slot, double f) {
         switch (slot) {
-            case BASE: case FREEZING: return -0.0;
+            case BASE: return -0.0;
             case HARD_HAT: return helmetType() && wearsHelmet() ? -(f - f * 0.75) : -0.0;
             case BLOCKING: return -(blocked() ? f : 0.0);
             case ARMOR: return -(f - (double) afterArmor((float) f));
@@ -65,11 +65,10 @@ public interface DamagePreview {
 
     /**
      * 이 피해에 그 단계가 붙는가(Paper CraftEventFactory.handleLivingEntityDamageEvent): BASE·ARMOR·RESISTANCE·MAGIC·ABSORPTION 은 늘,
-     * FREEZING 은 붙지 않고(얼음 5배는 단계 앞에서 한다), HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 플레이어만. 붙지 않는 단계의 값은 0 이다.
+     * HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 플레이어만. 붙지 않는 단계의 값은 0 이다.
      */
     default boolean included(int slot) {
         switch (slot) {
-            case FREEZING: return false;
             case HARD_HAT: return helmetType();
             case BLOCKING: return human();
             case BASE: case ARMOR: case RESISTANCE: case MAGIC: case ABSORPTION: return true;
@@ -78,14 +77,14 @@ public interface DamagePreview {
     }
 
     /**
-     * 받은 피해 raw 의 처음 단계 값 8칸(Paper damageEntity0): 단계마다 식 값을 float 로 잘라 앞 단계 합에 float 로 더해 가며 다음 단계에 넘긴다.
+     * 받은 피해 raw 의 처음 단계 값 일곱 칸(Paper damageEntity0): 단계마다 식 값을 float 로 잘라 앞 단계 합에 float 로 더해 가며 다음 단계에 넘긴다.
      * 붙지 않는 단계는 0(그래도 식은 계산해 다음 단계로 넘긴다 — 몹이 방패로 막으면 BLOCKING 은 빠지고 뒤 단계는 0 에서 계산된다).
      */
     default double[] initial(float raw) {
         double[] m = new double[COUNT];
         m[BASE] = raw;
         float a = raw;
-        for (int slot = FREEZING; slot <= ABSORPTION; slot++) {
+        for (int slot = HARD_HAT; slot <= ABSORPTION; slot++) {
             float v = (float) stage(slot, a);
             if (included(slot)) m[slot] = v;
             a += v;

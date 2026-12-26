@@ -490,6 +490,69 @@ public final class SpigotMappings {
         return out;
     }
 
+    // ------------------------------------------------------------------ 이름 읽기 (실행 중인 Mojang 이름 → Paper 1.20.1 이 돌려주는 Spigot 이름)
+
+    /** 클래스 → Spigot 점 표기(패킷 처리기처럼 자주 묻는 곳이 있어 클래스마다 기억한다). */
+    private final ClassValue<String> spigotNames = new ClassValue<>() {
+        @Override
+        protected String computeValue(Class<?> c) {
+            String name = c.getName();
+            String obf = mojangToObf.get(name.replace('.', '/'));
+            if (obf == null) return name;
+            String spigot = obfToSpigot.get(obf);
+            if (spigot != null) return spigot.replace('/', '.');
+            int d = obf.lastIndexOf('$');   // 표에 없는 안쪽 클래스: 바깥의 Spigot 이름 + 같은 꼬리
+            String outer = d < 0 ? null : obfToSpigot.get(obf.substring(0, d));
+            return outer == null ? name : (outer + obf.substring(d)).replace('/', '.');
+        }
+    };
+
+    /** 멤버 → 실행 때 이름의 반대 표. 이름을 읽는 플러그인이 있을 때만 만든다. */
+    private record MemberNames(Map<String, String> fields, Map<String, String> methods) {}
+
+    private volatile MemberNames memberNames;
+
+    private MemberNames memberNames() {
+        MemberNames n = memberNames;
+        if (n != null) return n;
+        synchronized (this) {
+            if (memberNames != null) return memberNames;
+            Map<String, String> renamed = new HashMap<>();   // "obfOwner obfName[desc]" → Spigot 이 붙인 이름
+            for (Map.Entry<String, String> e : spigotMembers.entrySet()) {
+                int sp = e.getKey().indexOf(' '), open = e.getKey().indexOf('(');
+                String owner = e.getKey().substring(0, sp + 1);
+                renamed.put(owner + e.getValue() + (open < 0 ? "" : e.getKey().substring(open)), e.getKey().substring(sp + 1, open < 0 ? e.getKey().length() : open));
+            }
+            Map<String, String> f = new HashMap<>(), m = new HashMap<>();
+            for (Map.Entry<String, String> e : fields.entrySet()) {
+                int sp = e.getKey().indexOf(' ');
+                f.put(e.getKey().substring(0, sp + 1) + e.getValue(), renamed.getOrDefault(e.getKey(), e.getKey().substring(sp + 1)));
+            }
+            for (Map.Entry<String, String> e : methods.entrySet()) {
+                int sp = e.getKey().indexOf(' '), open = e.getKey().indexOf('(');
+                m.put(e.getKey().substring(0, sp + 1) + e.getValue() + e.getKey().substring(open),
+                        renamed.getOrDefault(e.getKey(), e.getKey().substring(sp + 1, open)));
+            }
+            return memberNames = new MemberNames(f, m);
+        }
+    }
+
+    /** 실행 중인 NMS 클래스의 Spigot 이름(점 표기). 표에 없으면 그대로. */
+    String spigotClassName(Class<?> c) { return spigotNames.get(c); }
+
+    /** NMS 필드의 Paper 실행 때 이름(Spigot 이 붙인 이름, 없으면 난독화 이름). 표에 없으면(Paper·Furnace 가 더한 필드) 그대로. */
+    String spigotFieldName(java.lang.reflect.Field f) {
+        String obf = obfOf(f.getDeclaringClass());
+        return obf == null ? f.getName() : memberNames().fields().getOrDefault(obf + " " + f.getName(), f.getName());
+    }
+
+    /** NMS 메서드의 Paper 실행 때 이름. */
+    String spigotMethodName(java.lang.reflect.Method method) {
+        String obf = obfOf(method.getDeclaringClass());
+        return obf == null ? method.getName()
+                : memberNames().methods().getOrDefault(obf + " " + method.getName() + obfDesc(Type.getMethodDescriptor(method)), method.getName());
+    }
+
     /** 표 크기(로그용): 클래스 수. */
     public int classCount() { return obfToSpigot.size(); }
 
