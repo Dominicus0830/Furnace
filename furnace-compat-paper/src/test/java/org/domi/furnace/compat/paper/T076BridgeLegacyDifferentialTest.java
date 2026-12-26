@@ -106,7 +106,10 @@ class T076BridgeLegacyDifferentialTest {
                     b.getItem().setItemMeta(meta);
                 }
             }
-            case 4 -> b.getItem().addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 1 + r.nextInt(2));
+            case 4 -> {
+                int level = 1 + r.nextInt(2);
+                if (b.getItem().getItemMeta() != null) b.getItem().addUnsafeEnchantment(Enchantment.DAMAGE_ALL, level);   // 빈 거울 스택은 Paper 처럼 예외
+            }
             case 5 -> b.setItem(new org.bukkit.inventory.ItemStack(r.nextBoolean() ? Material.STONE : Material.DIAMOND, 1 + r.nextInt(3)));
             case 6 -> w.kept.add(b.getItem());                                         // 참조 남겨 두기
             case 7 -> { if (!w.kept.isEmpty()) w.kept.get(r.nextInt(w.kept.size())).setAmount(r.nextInt(4)); else r.nextInt(4); }   // 남긴 참조 변경(낡았을 수도)

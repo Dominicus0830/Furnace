@@ -2,6 +2,7 @@ package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -120,11 +121,11 @@ class ItemMetaMoreKindsTest {
         assertNull(m.getLodestone());
         org.bukkit.World world = Bukkit.getWorlds().get(0);
         m.setLodestone(new org.bukkit.Location(world, 10, 64, -3));
-        assertTrue(m.isLodestoneTracked());
-        m.setLodestoneTracked(false);
+        assertFalse(m.isLodestoneTracked(), "1.20.1 은 따로 켜야 한다");
+        m.setLodestoneTracked(true);
         CompassMeta back = roundTrip(Material.COMPASS, m);
         assertTrue(back.hasLodestone());
-        assertFalse(back.isLodestoneTracked());
+        assertTrue(back.isLodestoneTracked());
         assertEquals(new org.bukkit.Location(world, 10, 64, -3), back.getLodestone());
         back.setLodestone(null);
         assertFalse(back.hasLodestone());
@@ -191,7 +192,7 @@ class ItemMetaMoreKindsTest {
         m.setBlockState(banner);
         ItemStack shield = new ItemStack(Material.SHIELD);
         shield.setItemMeta(m);
-        assertEquals(ItemTag.parse("{BlockEntityTag:{Base:3,Patterns:[{Color:14,Pattern:\"cr\"}],id:\"minecraft:banner\"}}"), shield.asFurnace().tag());
+        assertEquals(ItemTag.parse("{BlockEntityTag:{Base:3,Patterns:[{Color:14,Pattern:\"cr\"}],id:\"minecraft:banner\",x:0,y:0,z:0}}"), shield.asFurnace().tag());
         Banner back = (Banner) roundTrip(Material.SHIELD, m).getBlockState();
         assertEquals(DyeColor.LIGHT_BLUE, back.getBaseColor());
         assertEquals(banner.getPatterns(), back.getPatterns());
@@ -204,7 +205,16 @@ class ItemMetaMoreKindsTest {
         Stairs stairs = (Stairs) Material.OAK_STAIRS.createBlockData();
         stairs.setShape(Stairs.Shape.OUTER_LEFT);
         m.setBlockData(stairs);
-        BlockDataMeta back = roundTrip(Material.OAK_STAIRS, m);
+        ItemStack stack = new ItemStack(Material.OAK_STAIRS);
+        stack.setItemMeta(m);
+        assertEquals(ItemTag.parse("{BlockStateTag:{facing:\"north\",half:\"bottom\",shape:\"outer_left\",waterlogged:\"false\"}}"), stack.asFurnace().tag());
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("i", stack);
+        YamlConfiguration read = new YamlConfiguration();
+        read.loadFromString(y.saveToString());
+        // Paper 1.20.1 은 설정 파일에서 읽을 때 "false" 를 byte 0 으로 바꾼다: 스택은 달라지지만 블록 데이터는 같다
+        assertNotEquals(stack, read.getItemStack("i"));
+        BlockDataMeta back = (BlockDataMeta) read.getItemStack("i").getItemMeta();
         assertEquals(Stairs.Shape.OUTER_LEFT, ((Stairs) back.getBlockData(Material.OAK_STAIRS)).getShape());
     }
 

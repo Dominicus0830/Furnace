@@ -249,7 +249,13 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getItemAttributes(
             Material material, org.bukkit.inventory.EquipmentSlot slot) {
-        com.google.common.base.Preconditions.checkArgument(material.isItem(), material + " is not an item and does not have default attributes");
+        com.google.common.base.Preconditions.checkArgument(getItem(material) != null, "%s is not an item and therefore does not have attributes", material);
+        return getDefaultAttributeModifiers(material, slot);
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
+            Material material, org.bukkit.inventory.EquipmentSlot slot) {
         var out = com.google.common.collect.ImmutableMultimap.<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier>builder();
         getItem(material).getDefaultAttributeModifiers(org.bukkit.craftbukkit.CraftEquipmentSlot.getNMS(slot)).forEach((attribute, m) -> out.put(
                 org.bukkit.craftbukkit.attribute.CraftAttributeMap.fromMinecraft(net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(attribute).toString()),
@@ -350,10 +356,10 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @SuppressWarnings("deprecation")
     public net.kyori.adventure.text.serializer.plain.PlainComponentSerializer plainComponentSerializer() { return io.papermc.paper.adventure.PaperAdventure.PLAIN; }
 
-    /** Paper: Material.getCreativeCategory → ItemType.getCreativeCategory 는 늘 BUILDING_BLOCKS(아이템이 아니면 null). */
+    /** Paper 1.20.1 은 아이템이 아니어도 늘 BUILDING_BLOCKS 를 준다. */
     @Override
     public org.bukkit.inventory.CreativeCategory getCreativeCategory(Material material) {
-        return material.isItem() ? org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS : null;
+        return org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS;
     }
 
     @Override
@@ -382,11 +388,5 @@ public final class CraftMagicNumbers implements UnsafeValues {
     public org.bukkit.FeatureFlag getFeatureFlag(org.bukkit.NamespacedKey key) {
         com.google.common.base.Preconditions.checkArgument(key != null, "NamespacedKey cannot be null");
         return () -> key;
-    }
-
-    @Override
-    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
-            Material material, org.bukkit.inventory.EquipmentSlot slot) {
-        return getItemAttributes(material, slot);
     }
 }
