@@ -42,7 +42,7 @@ public final class VehicleMoves {
         }
         boolean wasFree = v.level().noCollision(v, v.boundingBox().deflate(0.0625));
         dx = tx - p.vehicleLastGood[0];
-        dy = ty - p.vehicleLastGood[1] - 1.0E-6;
+        dy = ty - p.vehicleLastGood[1];
         dz = tz - p.vehicleLastGood[2];
         double requestedDy = dy;   // 비행 킥 판정은 move 전에 요청한 세로 변위로 한다
         boolean wasOnGroundBelow = v.verticalCollisionBelow;

@@ -127,7 +127,7 @@ class A05NewerWorldRefusalTest {
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
         }
-        for (int v : new int[] {2860, 3955, 4080, 4081}) {
+        for (int v : new int[] {2860, 3955, 4082, 4187, 4189}) {
             writeLevel(dir.resolve("level.dat"), v, v, "1.x", "main");
             try (LevelStorage ls = LevelStorage.open(dir)) {
                 assertNotNull(ls.loadLevelData(), "데이터 버전 " + v);

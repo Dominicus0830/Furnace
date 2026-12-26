@@ -143,7 +143,7 @@ b32cf14dbc68	243131e5ab29	옮김	사람	block.types.PortalShape#isValid
 61aa8051cf2e	e4de835612d6	옮김	사람	command.CommandSource
 874b9c29572d	f3deea020017	옮김	사람	command.CommandSource
 c371ed0b3437	9a31ebb2a15c	옮김	사람	command.CommandSource
-0733cf714020	9527d884aed0	옮김	사람	data.FeatureFlags
+0733cf714020	94f7da725555	옮김	사람	data.FeatureFlags
 346abbfb6e5a	b88084eb8781	옮김	사람	entity.BoxTraversal
 e9dc1ed7bbb3	74b8998e2f4b	옮김	사람	entity.BoxTraversal
 4fd4526215ad	21e6791ca74a	옮김	사람	entity.EndDragonFight
@@ -163,7 +163,7 @@ c165ed929c81	e308b349bf27	옮김	사람	entity.EntityStore
 787d8cd481bc	723060a8ed66	옮김	사람	entity.EntityTracker
 b1551cb8e77f	8a29f21119f8	옮김	사람	entity.EntityTracker
 b91d746017ff	3fc89bb9f3ca	옮김	사람	entity.EntityTracker
-e35b16b5fd38	b09514bae125	옮김	사람	entity.EntityTracker
+e35b16b5fd38	1cb40bc04ca8	옮김	사람	entity.EntityTracker
 abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
 42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
@@ -466,6 +466,7 @@ ff7c6c739693	e142a7ae4156	옮김	사람	world.ChunkColumn,world.gen.pipeline.Pro
 93d9f778e47d	40dff1abec23	옮김	사람	world.ChunkPos
 cd954f6b0754	10c76faeeea9	옮김	사람	world.ChunkPos
 e64042d1ac32	f134707a6864	옮김	이름	world.ChunkSection#<init>
+5e218905d433	2e917ad4d669	옮김	사람	world.ChunkTrackingView
 03348e0a4cfc	3647d84438ed	옮김	사람	world.DimensionType
 2d969b668773	339c96440ba8	옮김	사람	world.DimensionType
 523e6a13105b	fa6c0c6d3e6d	옮김	사람	world.DimensionType

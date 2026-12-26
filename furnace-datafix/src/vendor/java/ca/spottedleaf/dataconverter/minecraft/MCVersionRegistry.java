@@ -249,7 +249,14 @@ public final class MCVersionRegistry {
             4067,
             4068,
             4081,
-            // All up to 1.21.3
+            4173,
+            4175,
+            4176,
+            4180,
+            4181,
+            4185,
+            4187
+            // All up to 1.21.4
         };
         Arrays.sort(converterVersions);
 

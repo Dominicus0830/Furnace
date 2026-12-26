@@ -1,4 +1,8 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
+593f7828b7b9	b7f6aaf2047f	옮김	사람	command.SharedSuggestions#matchesSubStr
+8fdd0998d5f1	d10b1f851ce6	옮김	사람	command.SharedSuggestions#matchesSubStr
+1ddfcec1ac33	8a51840e3dc6	옮김	사람	command.arguments.BlockStateArgument#overwriteWithDefined
+ffc1e85e8fd9	69380c875cc0	옮김	사람	command.arguments.BlockStateArgument#overwriteWithDefined
 19ab8d6d703e	5859298198c5	옮김	사람	command.arguments.ComponentArgument
 2d819324c87f	6f5b6eb9def8	옮김	사람	command.arguments.ComponentArgument
 31de2c13b751	caff3560bc75	옮김	사람	command.arguments.ComponentArgument
@@ -19,11 +23,14 @@ d684c141a84f	41095b99daaa	옮김	사람	command.arguments.ResourceKeyArgument#ge
 5357fd0320bd	ce64cddb7d3b	옮김	사람	command.arguments.ResourceLocationArgument
 0c11cc2c2930	a69b73162f3a	옮김	사람	command.builtin.AdvancementCommands
 1a1560613a04	57acb5acaf61	옮김	사람	command.builtin.AdvancementCommands
+eff967a9aef0	d62d3dc3c6a0	옮김	사람	command.builtin.AttributeCommand#suggestModifiers
+2722b40905bf	7d91536087fc	옮김	사람	command.builtin.BlockCommands#place
 2fa5d19ac041	436481f72b5a	옮김	사람	command.builtin.ItemCommands
 2faae26aec48	32f1970d5175	옮김	이름	command.builtin.LocateCommand#locateStructure
 a05c156400f9	19c7d0e209e9	옮김	사람	command.builtin.LootCommand
 f0855ff4d951	95a9043e9760	옮김	사람	command.builtin.LootCommand
 f095b71331b4	e50b212fb283	옮김	사람	command.builtin.LootCommand
+380d23df28f5	fb8affcd0692	옮김	사람	command.builtin.ParticleCommand
 5c645f702d50	d4b67d3f1cb0	옮김	사람	command.builtin.PlayerStateCommands
 d073cbb86980	4b07bce0160f	옮김	사람	command.builtin.RecipeCommands#register
 0b1c67d6376e	9b48d186e68a	옮김	사람	command.builtin.RotateCommand
@@ -45,16 +52,18 @@ af2e6c32d33e	09b847ebc3e8	옮김	사람	command.builtin.TickCommand
 b4a270e1c186	1819ce24b5b4	옮김	사람	command.builtin.TickCommand
 04f8a147688b	5a0b5c4427be	옮김	사람	command.builtin.WorldCommands
 19ab09939f23	4badfaf0f85b	옮김	사람	command.builtin.WorldCommands
+7e8cfa3f413d	5526433d664c	옮김	사람	command.builtin.WorldCommands,world.WorldClock#requestSync
+b9344bedd1ca	726a7a44647e	옮김	사람	command.builtin.WorldCommands,world.WorldClock#requestSync
 4b27bede98a4	85128993201e	해당없음	사람	Entity.kill 모양만 바뀌고 명령 동작은 같다
 46f1cfa4df87	37c76f825bc1	해당없음	사람	hurt 모양(hurtServer)만 바뀌고 명령 동작은 같다
 1c3a499a1ee7	08f149529db0	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 4f383f876ae8	c9bffa84151e	해당없음	사람	개발용 명령이라 정식 서버에는 없다
-51450c3a959a	66cf09679ccf	해당없음	사람	개발용 명령이라 정식 서버에는 없다
-9c4548798d75	ba414ac2ba64	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+51450c3a959a	ea2f207146dc	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+9c4548798d75	2ab1ac232093	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 dfafc60b811d	6f15786c14cc	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 1f9e46c3d654	4a87bf400e0e	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
 b8cdd7f3714b	6a3bcb54c849	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
-f851ac14ca02	1cdd653f8a0f	해당없음	사람	높이 질의 이름만 바뀌고 값이 같다
+f851ac14ca02	0270a659071e	해당없음	사람	높이 질의 이름만 바뀌고 값이 같다
 a7d84238cfad	402404593c37	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 866990374629	afc5af6ab4b8	해당없음	사람	레지스트리 조회 메서드 이름만 바뀌고 결과가 같다
 3adc3d224aaa	5b65e29c9c18	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
