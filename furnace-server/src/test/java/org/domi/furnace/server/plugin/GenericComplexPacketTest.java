@@ -346,7 +346,7 @@ class GenericComplexPacketTest {
     @Test
     void serverParticlesAndExplosionsReadAsNamedFields() {
         ByteBuf b = Unpooled.buffer();
-        new org.domi.furnace.server.net.protocol.play.LevelParticles(true, 1, 2, 3, 0f, 0f, 0f, 0.5f, 4,
+        new org.domi.furnace.server.net.protocol.play.LevelParticles(true, false, 1, 2, 3, 0f, 0f, 0f, 0.5f, 4,
                 new org.domi.furnace.server.net.protocol.play.ParticleOptions.Shriek(9)).write(b);
         org.domi.furnace.api.packet.clientbound.ClientboundLevelParticlesPacket p = decode(Clientbound.LEVEL_PARTICLES, ByteBufUtil.hexDump(b));
         assertEquals(new org.domi.furnace.api.particle.Particle.Shriek(9), p.particle());

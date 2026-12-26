@@ -115,7 +115,7 @@ class PacketLayoutLockTest {
         Result r = compare(PacketSchema.current(), PacketLayoutLock.load(GameVersion.PROTOCOL));
         assertTrue(r.problems().isEmpty(), "schema ≠ extracted layout:\n" + String.join("\n", r.problems()));
         // 대조한 패킷이 줄지 않게 지킨다 — 추출기가 못 푸는 것이 늘면 알아챈다.
-        assertEquals(211, PacketSchema.current().packets().size());
+        assertEquals(213, PacketSchema.current().packets().size());
         assertTrue(r.compared() >= 150, "compared packets: " + r.compared());
         assertTrue(r.lockCustom() <= 17, "lock custom: " + r.lockCustom());
     }
@@ -135,7 +135,7 @@ class PacketLayoutLockTest {
     void lockHasEveryPacketOnce() {
         PacketLayoutLock lock = PacketLayoutLock.load(GameVersion.PROTOCOL);
         assertEquals(GameVersion.PROTOCOL, lock.protocol());
-        assertEquals(211, lock.entries().size());
+        assertEquals(213, lock.entries().size());
         assertTrue(lock.entry("game", PacketDirection.CLIENTBOUND, "set_time").isPresent());
         var set = lock.entry("game", PacketDirection.CLIENTBOUND, "set_time").orElseThrow();
         assertEquals("i64 i64 bool", String.join(" ", set.tokens().stream().map(PacketLayoutLock.Token::wire).toList()));

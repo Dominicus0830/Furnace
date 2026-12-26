@@ -34,8 +34,9 @@ class LevelParticlesTest {
 
     @Test
     void simpleParticle_layout() {
-        ByteBuf b = encode(new LevelParticles(false, 1.5, 2.5, -3.5, 0.2F, 0.0F, 0.2F, 0.1F, 2, ParticleOptions.simple("sculk_soul")));
+        ByteBuf b = encode(new LevelParticles(false, true, 1.5, 2.5, -3.5, 0.2F, 0.0F, 0.2F, 0.1F, 2, ParticleOptions.simple("sculk_soul")));
         assertFalse(b.readBoolean());
+        assertTrue(b.readBoolean());   // 늘 보임
         assertEquals(1.5, b.readDouble());
         assertEquals(2.5, b.readDouble());
         assertEquals(-3.5, b.readDouble());
@@ -50,8 +51,8 @@ class LevelParticlesTest {
 
     @Test
     void dust_floatsAndScaleClamp() {
-        ByteBuf b = encode(new LevelParticles(true, 0, 0, 0, 0, 0, 0, 0, 1, new ParticleOptions.Dust(1.0F, 0.5F, 0.25F, 9.0F)));
-        b.skipBytes(1 + 24 + 16 + 4);
+        ByteBuf b = encode(new LevelParticles(true, false, 0, 0, 0, 0, 0, 0, 0, 1, new ParticleOptions.Dust(1.0F, 0.5F, 0.25F, 9.0F)));
+        b.skipBytes(2 + 24 + 16 + 4);
         assertEquals(13, Types.readVarInt(b));
         assertEquals(0xFF8040, b.readInt());   // 색은 Int 하나
         assertEquals(4.0F, b.readFloat());   // 크기는 4 로 죈다

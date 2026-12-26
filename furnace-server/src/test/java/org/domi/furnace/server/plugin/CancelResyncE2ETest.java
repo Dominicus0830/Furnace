@@ -827,16 +827,18 @@ class CancelResyncE2ETest {
     /** Paper PlayerPickItemEvent: 취소하면 칸이 그대로, 바꾼 단축 칸으로 옮긴다. */
     @Test
     void pickItemCancelAndRedirect() throws Exception {
-        give(9, "minecraft:diamond", 1);   // 창 칸 9 = 인벤토리 번호 9
+        Pos block = new Pos(gx, GY + 1, gz);
+        at(r -> r.level().setBlock(block, B.defaultState("minecraft:diamond_block"), 3));
+        give(9, "minecraft:diamond_block", 1);   // 창 칸 9 = 인벤토리 번호 9
         boolean[] stop = {true};
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PlayerPickItemEvent.class, e -> { log.add(e.targetSlot() + " " + e.sourceSlot()); e.targetSlot(4); e.setCancelled(stop[0]); });
-        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM, b -> Types.writeVarInt(b, 9)));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_BLOCK, b -> { Types.writeBlockPos(b, block.x(), block.y(), block.z()); b.writeBoolean(false); }));
         until(() -> log.size() == 1, "고르기 이벤트");
         tick(1);
         assertEquals(1, count(9));
         stop[0] = false;
-        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM, b -> Types.writeVarInt(b, 9)));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_BLOCK, b -> { Types.writeBlockPos(b, block.x(), block.y(), block.z()); b.writeBoolean(false); }));
         until(() -> count(40) == 1, "넷째 단축 칸으로");
         assertEquals(4, p.inventory().selected());
         assertEquals("0 9", log.getFirst());

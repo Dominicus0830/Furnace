@@ -1,4 +1,4 @@
-// 1.21.3 창백한 정원: winter_drop 팩을 켠 월드만 오버월드 바이옴 목록이 바뀌고, 그 바이옴에서 창백한 참나무·크리킹 심장·창백한 이끼가 생긴다.
+// 1.21.4 창백한 정원: 기본 오버월드에 들어 있고, 그 바이옴에서 창백한 참나무·크리킹 심장·창백한 이끼가 생긴다.
 package org.domi.furnace.server.world.gen;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,7 +10,6 @@ import java.util.Map;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.ItemContextExtension;
 import org.domi.furnace.server.data.DataPackManager;
-import org.domi.furnace.server.data.FeatureFlags;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ChunkColumn;
@@ -34,24 +33,18 @@ class PaleGardenWorldgenTest {
     }
 
     @Test
-    void onlyWinterDropWorldsGetPaleGarden() throws Exception {
+    void paleGardenIsPartOfTheDefaultOverworld() throws Exception {
         try (DataPackManager packs = start(List.of("vanilla"))) {
-            RegistrySet regs = packs.dynamicRegistries().registries();
-            assertEquals(-1, regs.indexOf(BIOME, "minecraft:pale_garden"));
-        }
-        try (DataPackManager packs = start(List.of("vanilla", "winter_drop"))) {
             RegistrySet regs = packs.dynamicRegistries().registries();
             int pale = regs.indexOf(BIOME, "minecraft:pale_garden");
             assertTrue(pale >= 0);
-            assertTrue(NoiseWorldSource.overworld(1L, REG, regs).possibleBiomeIds().contains(pale), "팩이 덮은 오버월드 바이옴 목록");
-        } finally {
-            FeatureFlags.install(java.util.Set.of(FeatureFlags.VANILLA));
+            assertTrue(NoiseWorldSource.overworld(1L, REG, regs).possibleBiomeIds().contains(pale));
         }
     }
 
     @Test
     void paleGardenGrowsPaleOaksMossAndHearts() throws Exception {
-        try (DataPackManager packs = start(List.of("vanilla", "winter_drop"))) {
+        try (DataPackManager packs = start(List.of("vanilla"))) {
             RegistrySet regs = packs.dynamicRegistries().registries();
             NoiseWorldSource gen = NoiseWorldSource.overworld(77L, REG, regs, "minecraft:overworld", "minecraft:pale_garden");
             Map<String, Integer> counts = new HashMap<>();
@@ -74,8 +67,6 @@ class PaleGardenWorldgenTest {
                     "tall_side")) {   // 나무를 놓은 뒤의 모양 갱신이 위로 자란 면을 tall 로 바꾼다(바닐라 대조로 잡음)
                 assertTrue(counts.getOrDefault(block, 0) > 0, block + " 없음: " + counts);
             }
-        } finally {
-            FeatureFlags.install(java.util.Set.of(FeatureFlags.VANILLA));
         }
     }
 }
