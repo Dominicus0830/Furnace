@@ -97,19 +97,19 @@ class DynamicRegistriesTest {
     }
 
     /**
-     * minecraft:core 를 모르는 클라에게 보내는 바닐라 항목의 NBT(숫자 종류까지) — 바닐라 1.21.3 의 동기화 코덱(NbtOps)이 쓰는 것을 {@link #canonical} 로 적은 값의
-     * SHA-256 앞 16자리(2026-12-25, 1.21.1 과 같은 항목은 Paper 가 보낸 것과도 같음). 채팅 유형은 바닐라 7개만.
+     * minecraft:core 를 모르는 클라에게 보내는 바닐라 항목의 NBT(숫자 종류까지) — 바닐라 1.21.4 의 동기화 코덱(NbtOps)이 쓰는 것을 {@link #canonical} 로 적은 값의
+     * SHA-256 앞 16자리(2026-12-26, 바닐라 1.21.4 서버에 봇으로 접속해 받은 내용과 같음). 채팅 유형은 바닐라 7개만.
      */
     private static final java.util.Map<String, String> PAPER_FULL_DATA = java.util.Map.ofEntries(
             java.util.Map.entry("minecraft:banner_pattern", "ba9dd5627674504e"),
             java.util.Map.entry("minecraft:chat_type", "f45775429ac2d664"),
             java.util.Map.entry("minecraft:damage_type", "9516b465476f76f6"),
             java.util.Map.entry("minecraft:dimension_type", "89aa9e2eb84d9842"),
-            java.util.Map.entry("minecraft:enchantment", "891c980579d159b6"),
+            java.util.Map.entry("minecraft:enchantment", "71c4353fe8e63923"),
             java.util.Map.entry("minecraft:instrument", "6cd9748facbed998"),
             java.util.Map.entry("minecraft:jukebox_song", "0e6ddb629bffad3e"),
             java.util.Map.entry("minecraft:painting_variant", "9d79ba29b92b0019"),
-            java.util.Map.entry("minecraft:trim_material", "336184572856fcd0"),
+            java.util.Map.entry("minecraft:trim_material", "c04a8342a8aef63a"),
             java.util.Map.entry("minecraft:trim_pattern", "d663fc1428126639"),
             java.util.Map.entry("minecraft:wolf_variant", "cd45678edf062a75"),
             java.util.Map.entry("minecraft:worldgen/biome", "3e6a772d6aef711b"));
@@ -143,6 +143,7 @@ class DynamicRegistriesTest {
         try (ResourceManager rm = repo.openResourceManager()) {
             RegistrySet set = DynamicRegistries.load(BUILTIN, rm, List.of()).registries();
             assertEquals(PAPER_FULL_DATA.keySet(), java.util.Set.copyOf(set.registryKeys()));
+            var got = new java.util.TreeMap<String, String>();
             for (String r : set.registryKeys()) {
                 StringBuilder all = new StringBuilder();
                 for (String e : set.entries(r)) {
@@ -153,8 +154,9 @@ class DynamicRegistriesTest {
                     all.append(all.isEmpty() ? "" : "\n").append(e).append(' ').append(canonical(full));
                 }
                 byte[] sha = java.security.MessageDigest.getInstance("SHA-256").digest(all.toString().getBytes(StandardCharsets.UTF_8));
-                assertEquals(PAPER_FULL_DATA.get(r), java.util.HexFormat.of().formatHex(sha).substring(0, 16), r);
+                got.put(r, java.util.HexFormat.of().formatHex(sha).substring(0, 16));
             }
+            assertEquals(new java.util.TreeMap<>(PAPER_FULL_DATA), got);
         }
         assertNull(BUILTIN.fullData("minecraft:damage_type", "minecraft:arrow"), "바닐라 데이터가 없으면 데이터 없이");
     }

@@ -3284,7 +3284,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (pp != null) onLine(pp, r -> org.domi.furnace.server.world.PickItems.fromEntity(r, pp, entityId));
             }
             case PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED -> { // player_loaded(내용 없음): 클라이언트가 지형을 다 그렸다 — 이제부터 이동·행동을 받는다
-                Player p = player;
+                Player p = player != null ? player : joining;   // 접속을 마치는 사이에 와도 잃지 않는다
                 if (p != null) p.vitals().clientLoaded(true);
             }
             case PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM -> { // Set Held Item(serverbound): Short slot(0~8)

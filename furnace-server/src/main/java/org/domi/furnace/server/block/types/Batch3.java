@@ -13,7 +13,7 @@ final class Batch3 {
         Reg.type("minecraft:shulker_box", ShulkerBoxBlock::new);
         Reg.type("minecraft:pressure_plate", PressurePlateBlock::new);
         Reg.type("minecraft:weighted_pressure_plate", WeightedPressurePlateBlock::new);
-        Reg.type("minecraft:cherry_leaves", CherryLeavesBlock::new);
+        Reg.type("minecraft:particle_leaves", ParticleLeavesBlock::new);
         Reg.type("minecraft:leaves", LeavesBlock::new);
         Reg.type("minecraft:mangrove_leaves", MangroveLeavesBlock::new);
         Reg.type("minecraft:scaffolding", ScaffoldingBlock::new);

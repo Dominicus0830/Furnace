@@ -27,6 +27,7 @@ public final class SceneKit {
         var p = new org.domi.furnace.server.entity.Player(id, new java.util.UUID(0x5CE4EL, id), name, new org.domi.furnace.server.ConcurrentEmbeddedChannel());
         p.inventory(new org.domi.furnace.server.entity.PlayerInventory());
         p.vitals().loadGameTypes(null, org.domi.furnace.server.world.GameMode.SURVIVAL, false);
+        p.vitals().clientLoaded(false);   // 틱이 안 도는 플레이어라 계속 피해를 받지 않는다 — 몹 수·움직임만 보는 장면이다
         p.applyMove(x, y, z, 0, 0, true);
         p.publishPosition(x, y, z, 0, 0, true);
         level.players.add(p);

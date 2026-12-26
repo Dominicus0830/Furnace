@@ -68,7 +68,7 @@ class DataPackTest {
     @Test
     void overlaysAndZipPacks() throws IOException {
         Path world = tmp.resolve("datapacks");
-        write(world.resolve("o/pack.mcmeta"), meta(org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA, ",\"overlays\":{\"entries\":[{\"formats\":[40,60],\"directory\":\"new\"},"
+        write(world.resolve("o/pack.mcmeta"), meta(org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA, ",\"overlays\":{\"entries\":[{\"formats\":[40," + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + "],\"directory\":\"new\"},"
             + "{\"formats\":{\"min_inclusive\":10,\"max_inclusive\":20},\"directory\":\"old\"}]}"));
         write(world.resolve("o/data/x/f/a.json"), "base");
         write(world.resolve("o/new/data/x/f/a.json"), "overlay");
@@ -76,7 +76,7 @@ class DataPackTest {
         Files.createDirectories(world);
         try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(world.resolve("z.zip")))) {
             z.putNextEntry(new ZipEntry("pack.mcmeta"));
-            z.write(meta(30, ",\"pack\":{\"description\":\"z\",\"pack_format\":30,\"supported_formats\":[30,60]}").getBytes());
+            z.write(meta(30, ",\"pack\":{\"description\":\"z\",\"pack_format\":30,\"supported_formats\":[30," + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + "]}").getBytes());
             z.putNextEntry(new ZipEntry("data/x/f/b.json"));
             z.write("zip".getBytes());
         }

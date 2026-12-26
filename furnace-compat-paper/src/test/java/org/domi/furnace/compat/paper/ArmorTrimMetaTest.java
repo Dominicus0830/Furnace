@@ -87,7 +87,7 @@ class ArmorTrimMetaTest {
 
     @Test
     void registriesHoldTheVanillaValuesAsOneObjectPerKey() {
-        assertEquals(10, Registry.TRIM_MATERIAL.stream().count());
+        assertEquals(11, Registry.TRIM_MATERIAL.stream().count());
         assertEquals(18, Registry.TRIM_PATTERN.stream().count());
         assertSame(TrimMaterial.QUARTZ, Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("quartz")));
         assertSame(TrimPattern.SENTRY, Registry.TRIM_PATTERN.getOrThrow(NamespacedKey.minecraft("sentry")));

@@ -138,7 +138,7 @@ class NmsRegistryAccessTest {
     void biomeRegistryIsWritableAndNumberedLikeChunkShims() {
         Registry<Biome> reg = access.lookupOrThrow(Registries.BIOME);
         assertInstanceOf(WritableRegistry.class, reg, "FAWE 가 (WritableRegistry<Biome>) 로 캐스팅한다");
-        assertEquals(64, reg.size(), "바닐라 1.21.1 바이옴 64개");
+        assertEquals(65, reg.size(), "바닐라 1.21.4 바이옴 65개");
         assertEquals(NmsChunks.BIOME_IDS.size(), reg.size());
         for (int i = 0; i < reg.size(); i++) {
             Holder<Biome> h = NmsChunks.BIOME_IDS.byId(i);
@@ -150,7 +150,7 @@ class NmsRegistryAccessTest {
             assertSame(h, reg.get(i).orElseThrow(), "같은 손잡이 객체(== 비교)");
         }
         List<ResourceLocation> viaStream = reg.stream().map(reg::getKey).toList();
-        assertEquals(64, viaStream.size());
+        assertEquals(65, viaStream.size());
         assertTrue(viaStream.contains(ResourceLocation.withDefaultNamespace("cherry_grove")));
         assertTrue(viaStream.contains(ResourceLocation.withDefaultNamespace("the_void")));
         assertEquals(-1, reg.getId(null));
@@ -184,7 +184,7 @@ class NmsRegistryAccessTest {
         Set<String> cf = dataIds("configured_feature");
         Set<String> got = access.lookupOrThrow(Registries.CONFIGURED_FEATURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(cf, got);
-        assertEquals(200, got.size());
+        assertEquals(204, got.size());
         Set<String> st = dataIds("structure");
         Set<String> gotSt = access.lookupOrThrow(Registries.STRUCTURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(st, gotSt);
@@ -192,7 +192,7 @@ class NmsRegistryAccessTest {
         Set<String> pf = dataIds("placed_feature");
         Set<String> gotPf = access.lookupOrThrow(Registries.PLACED_FEATURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(pf, gotPf);
-        assertEquals(235, gotPf.size());
+        assertEquals(238, gotPf.size());
         Structure village = access.lookupOrThrow(Registries.STRUCTURE).getValue(ResourceLocation.withDefaultNamespace("village_plains"));
         assertEquals(TYPE.matcher(json("structure", "minecraft:village_plains")).results().findFirst().orElseThrow().group(1), ((net.minecraft.world.level.levelgen.structure.FurnaceStructure) village).furnaceTypeId());
     }

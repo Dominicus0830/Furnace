@@ -50,7 +50,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.block.banner.PatternType> BANNER_PATTERN = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.BannerPatternRegistry());
     /** 바닐라 바이옴(CUSTOM 은 없다). */
     Registry<Biome> BIOME = org.domi.furnace.compat.paper.CompatRegistries.fixed(Biome.class,
-            java.util.Arrays.stream(Biome.values()).filter(b -> b != Biome.CUSTOM && b != Biome.PALE_GARDEN).toList());
+            java.util.Arrays.stream(Biome.values()).filter(b -> b != Biome.CUSTOM).toList());
     /** 고양이 무늬 종류(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Cat.Type> CAT_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Cat.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.CAT, null, k -> new org.bukkit.craftbukkit.entity.CraftCat.CraftType(k, null)));
