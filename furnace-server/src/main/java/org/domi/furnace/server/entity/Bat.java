@@ -141,7 +141,7 @@ public class Bat extends PathfinderMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         if (isResting() && toggles(true)) setResting(false);
         return super.hurtByBody(source, amount, attacker);
     }
@@ -164,7 +164,7 @@ public class Bat extends PathfinderMob {
 
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
-    protected boolean isFlapping() { return !isResting() && tickCount % 10 == 0; }
+    protected boolean isFlapping() { return !isResting() && tickCount % 3 == 0; }
 
     /** getStandingEyeHeight(1.20.1). */
     @Override

@@ -60,7 +60,7 @@ public final class FrogAi {
     private static void initIdleActivity(Brain<Frog> brain) {
         brain.addActivityWithConditions(Activity.IDLE, List.of(
                 p(0, SetEntityLookTargetSometimes.createPlayers(6.0F, UniformInt.of(30, 60))),
-                p(0, new AnimalMakeLove(EntityType.FROG)),
+                p(0, new AnimalMakeLove(EntityType.FROG, 1.0F)),
                 p(1, new FollowTemptation(m -> SPEED_MULTIPLIER_WHEN_TEMPTED)),
                 p(2, StartAttacking.create(FrogAi::canAttack, m -> m.getBrain().getMemory(MemoryModuleType.NEAREST_ATTACKABLE))),
                 p(3, TryFindLand.create(6, SPEED_MULTIPLIER_ON_LAND)),

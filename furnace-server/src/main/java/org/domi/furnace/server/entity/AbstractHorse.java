@@ -3,6 +3,7 @@
 // 서버는 회전만 맞추고 속도를 지운다). 길들이기는 RunAroundLikeCrazyGoal 의 템퍼 판정. 인벤토리 창은 HorseInventoryMenu(웅크려 우클릭·타고 인벤토리 키).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.entity.ai.control.Mth;
 import java.util.UUID;
 import java.util.function.DoubleSupplier;
 import java.util.function.IntUnaryOperator;
@@ -13,7 +14,6 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -65,7 +65,7 @@ public abstract class AbstractHorse extends Animal {
 
     protected void addBehaviourGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.25, s -> ItemTags.is(s, "minecraft:horse_tempt_items"), false));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.25, s -> MobItems.is(s, "minecraft:golden_carrot", "minecraft:golden_apple", "minecraft:enchanted_golden_apple"), false));
     }
 
     @Override
@@ -101,11 +101,10 @@ public abstract class AbstractHorse extends Animal {
 
     public void setEating(boolean v) { setFlag(FLAG_EATING, v); }
 
-    /** AbstractHorse.checkLeashDistance: 6칸 넘게 당기면 풀을 뜯다가 멈춘다(PathfinderMob 의 5칸 제한은 부르지 않는다). */
+    /** 6칸 넘게 당기면 풀을 뜯다가 멈춘다. */
     @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
+    protected void onLeashDistance(float dist) {
         if (dist > 6.0F && isEating()) setEating(false);
-        return true;
     }
 
     public boolean isStanding() { return getFlag(FLAG_STANDING); }
@@ -187,10 +186,11 @@ public abstract class AbstractHorse extends Animal {
 
     protected String getSaddleSoundEvent() { return "entity.horse.saddle"; }
 
-    /** getControllingPassenger: 안장이 있고 첫 승객이 플레이어면 그가 조종한다. */
+    /** getControllingPassenger: 첫 승객이 몹이면 그 몹, 안장이 있고 플레이어면 그 플레이어. */
     @Override
     public Rider getControllingPassenger() {
-        return isSaddled() && firstPassenger() instanceof Player p ? p : super.getControllingPassenger();
+        if (firstPassenger() instanceof Mob m) return m;
+        return isSaddled() && firstPassenger() instanceof Player p ? p : null;
     }
 
     /** tickRidden: 몸·머리 방향을 탄 플레이어 시선(세로는 절반)으로. 서버에서는 조종이 클라이언트 쪽이라 점프·이동은 하지 않는다. */
@@ -418,7 +418,8 @@ public abstract class AbstractHorse extends Animal {
     public void makeMad() {
         if (!isStanding()) {
             standIfPossible();
-            playSound(getAngrySound(), getSoundVolume(), getVoicePitch());
+            String angry = getAngrySound();
+            if (angry != null) playSound(angry, getSoundVolume(), getVoicePitch());
         }
     }
 
@@ -442,7 +443,7 @@ public abstract class AbstractHorse extends Animal {
         if (isAlive()) {
             if (random.nextInt(900) == 0 && deathTime == 0) heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
             if (canEatGrass()) {
-                if (!isEating() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
+                if (!isEating() && !isVehicle() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
                 if (isEating() && ++eatingCounter > 50) {
                     eatingCounter = 0;
                     setEating(false);
@@ -518,7 +519,7 @@ public abstract class AbstractHorse extends Animal {
     // ------------------------------------------------------------------ 먹이·상호작용
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:horse_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat", "minecraft:sugar", "minecraft:hay_block", "minecraft:apple", "minecraft:golden_carrot", "minecraft:golden_apple", "minecraft:enchanted_golden_apple"); }
 
     /**
      * AbstractHorse.mobInteract: 누가 탔거나 아기면 동물 기본(먹이). 길들인 말에 웅크려 쓰면 인벤토리(TODO). 손에 든 것이 있으면
@@ -557,8 +558,8 @@ public abstract class AbstractHorse extends Animal {
         int temperDelta = 0;
         String n = ItemTools.itemName(s);
         switch (n) {
-            case "minecraft:sugar" -> { heal = 2.0F; age = 20; temperDelta = 3; }
-            case "minecraft:wheat" -> { heal = 1.0F; age = 30; temperDelta = 3; }
+            case "minecraft:wheat" -> { heal = 2.0F; age = 20; temperDelta = 3; }
+            case "minecraft:sugar" -> { heal = 1.0F; age = 30; temperDelta = 3; }
             case "minecraft:hay_block" -> { heal = 20.0F; age = 180; }
             case "minecraft:apple" -> { heal = 3.0F; age = 60; temperDelta = 3; }
             case "minecraft:golden_carrot" -> {
@@ -596,13 +597,11 @@ public abstract class AbstractHorse extends Animal {
         return used;
     }
 
-    /** 먹이 상호작용(소비 포함). */
+    /** 먹이 상호작용: 먹지 않았어도 손의 것은 하나 준다(1.20.1 fedFood). */
     protected boolean fedFood(Player p, int hand, ItemStack s) {
         boolean ok = handleEating(p, s);
-        if (ok) {
-            usePlayerItem(p, hand, s);
-            p.swing(hand, true);   // SUCCESS
-        }
+        usePlayerItem(p, hand, s);
+        if (ok) p.swing(hand, true);   // SUCCESS
         return ok;
     }
 
@@ -674,7 +673,7 @@ public abstract class AbstractHorse extends Animal {
     }
 
     private void setOffspringAttribute(AgeableMob partner, AbstractHorse child, Attribute a, double min, double max) {
-        double v = createOffspringAttribute(attributeValue(a), ((AbstractHorse) partner).attributeValue(a), min, max, random);
+        double v = createOffspringAttribute(attributes().baseValue(a), partner.attributes().baseValue(a), min, max, random);
         child.attributes().get(a).setBaseValue(v);
     }
 

@@ -46,20 +46,12 @@ final class ItemFunctions {
     /** 처리하는 함수면 만들어 돌려주고, 아니면 null. */
     static LootFunction parse(String type, JsonObject o, LootRegistries regs) {
         return switch (type) {
-            case "minecraft:set_custom_data" -> setCustomData(o);
-            case "minecraft:copy_custom_data" -> copyCustomData(o);
             case "minecraft:set_attributes" -> setAttributes(o, regs);
             case "minecraft:set_contents" -> setContents(o, regs);
-            case "minecraft:modify_contents" -> modifyContents(o, regs);
             case "minecraft:set_loot_table" -> setLootTable(o, regs);
             case "minecraft:set_lore" -> setLore(o);
             case "minecraft:fill_player_head" -> fillPlayerHead(o);
             case "minecraft:set_banner_pattern" -> setBannerPattern(o);
-            case "minecraft:set_fireworks" -> setFireworks(o);
-            case "minecraft:set_firework_explosion" -> setFireworkExplosion(o);
-            case "minecraft:set_book_cover" -> setBookCover(o);
-            case "minecraft:set_written_book_pages" -> setWrittenBookPages(o);
-            case "minecraft:set_writable_book_pages" -> setWritableBookPages(o);
             default -> null;
         };
     }

@@ -199,7 +199,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         super.dropEquipment();
         for (ItemStack s : inventory.removeAllItems()) spawnAtLocation(s);
         ItemStack inHand = getItemBySlot(EquipmentSlot.MAINHAND);
-        if (!inHand.isEmpty()) {   // TODO(인챈트): 장비 떨굼 방지(귀속 저주)
+        if (!inHand.isEmpty() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(inHand, "minecraft:vanishing_curse") == 0) {
             spawnAtLocation(inHand);
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         }
@@ -208,6 +208,8 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     @Override public boolean removeWhenFarAway(double distSqr) { return false; }
 
     @Override public MobInventory getInventory() { return inventory; }
+
+    public boolean isPanicking() { return getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING); }
 
     public boolean isDancing() { return (Boolean) entityData.get(DATA_DANCING); }
 

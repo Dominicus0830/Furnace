@@ -50,7 +50,6 @@ class CancelContractTest {
         TABLE.put("EntityCollideEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.CancelResyncE2ETest#collideCancelKeepsMobsStill"));
         TABLE.put("PlayerOpenBookEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.CancelResyncE2ETest#openBookCancelSendsNoBookScreen"));
         TABLE.put("PrivateMessageEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.CancelResyncE2ETest#privateMessageCancelAndCommandExecutedIsReported"));
-        TABLE.put("CrafterCraftEvent", new Entry(Kind.SERVER_DRIVEN, "block.CrafterBlockEntityTest#crafterCraftEventCancelKeepsIngredients"));
         TABLE.put("BlockBreakEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockBreakCancelKeepsBlockAndResendsIt", E2E + "blockBreakCancelResendsBlockEntityToo"));
         TABLE.put("BlockPlaceEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockPlaceCancelKeepsWorldAndResendsHandAndBlock"));
         TABLE.put("BlockIgniteEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "blockIgniteCancelKeepsFireOutAndResendsBlock"));
@@ -173,8 +172,6 @@ class CancelContractTest {
         TABLE.put("PlayerShearBlockEvent", new Entry(Kind.SERVER_DRIVEN, E2E + "shearingAPumpkinCanBeCancelledOrDropSomethingElse"));
         TABLE.put("BlockReceiveGameEvent", new Entry(Kind.SERVER_DRIVEN, "world.gameevent.SculkSensorVibrationTest#blockReceiveGameEventCancelLeavesSensorQuiet"));
         TABLE.put("SculkBloomEvent", new Entry(Kind.SERVER_DRIVEN, "block.types.SculkSpreaderTest#sculkBloomEventCanRechargeOrCancelNewCursors"));
-        TABLE.put("BlockDispenseLootEvent", new Entry(Kind.SERVER_DRIVEN, "block.entity.VaultBlockEntityTest#cancelledLootAndDisplayEventsKeepTheVaultAsItIs"));
-        TABLE.put("VaultDisplayItemEvent", new Entry(Kind.SERVER_DRIVEN, "block.entity.VaultBlockEntityTest#cancelledLootAndDisplayEventsKeepTheVaultAsItIs"));
         TABLE.put("BlockShearEntityEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShearEventTest#dispenserShearAsksWithTheDropsAndCancelSkipsTheSheep"));
         TABLE.put("FluidLevelChangeEvent", new Entry(Kind.SERVER_DRIVEN, "block.FluidLevelChangeEventTest#cancelKeepsTheWaterAndTheAnswerReplacesIt"));
         TABLE.put("TntPrimeEvent", new Entry(Kind.SERVER_DRIVEN, "block.TntPrimeCancelTest#cancelledPrimeKeepsTheTntBlock"));
@@ -213,7 +210,6 @@ class CancelContractTest {
         TABLE.put("AreaEffectCloudApplyEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PotionMobEventHooksTest#cloudAppliesOnlyToWhatTheEventLeaves"));
         TABLE.put("ProjectileCollideEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.PluginApiStage3Test#cancelledCollideCancelsTheHit"));
         TABLE.put("SpawnerSpawnEvent", new Entry(Kind.SERVER_DRIVEN, "block.SpawnerBlockEntityTest#spawnerSpawnCancelCountsAsSpawned"));
-        TABLE.put("TrialSpawnerSpawnEvent", new Entry(Kind.SERVER_DRIVEN, "block.entity.TrialSpawnerBlockEntityTest#spawnCancelKeepsTheMobOut"));
         TABLE.put("EntityZapEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PotionMobEventHooksTest#lightningTurnsPigsAndVillagersUnlessTheEventRefuses"));
         TABLE.put("VillagerCareerChangeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PotionMobEventHooksTest#villagerKeepsTheJobWhenTheEventRefuses"));
         TABLE.put("EntityEnterLoveModeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PotionMobEventHooksTest#loveModeUsesTheEventsTicks"));

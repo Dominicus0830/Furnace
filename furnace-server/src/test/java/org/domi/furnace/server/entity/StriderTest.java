@@ -211,7 +211,7 @@ class StriderTest {
         assertEquals("minecraft:warped_fungus_on_a_stick", ItemTools.itemName(z.getItemBySlot(EquipmentSlot.MAINHAND)));
         assertTrue(s.isSaddled());
         assertEquals(0.0F, data.babySpawnChance);
-        assertSame(z, s.getControllingPassenger(), "AI 기수가 조종한다");
+        assertNull(s.getControllingPassenger(), "1.20.1: 균류 막대를 든 플레이어만 조종한다");
         assertEquals(s.x(), z.x(), 1e-9);
         assertFalse(s.isBaby());
     }

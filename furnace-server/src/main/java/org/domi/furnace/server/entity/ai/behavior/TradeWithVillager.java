@@ -36,7 +36,7 @@ public class TradeWithVillager extends Behavior<Villager> {
     @Override
     protected void start(ChunkLevel level, Villager v, long time) {
         Villager t = (Villager) v.getBrain().getMemory(MemoryModuleType.INTERACTION_TARGET).get();
-        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F, 2);
+        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F);
         trades = figureOutWhatIAmWillingToTrade(v, t);
     }
 
@@ -44,7 +44,7 @@ public class TradeWithVillager extends Behavior<Villager> {
     protected void tick(ChunkLevel level, Villager v, long time) {
         Villager t = (Villager) v.getBrain().getMemory(MemoryModuleType.INTERACTION_TARGET).get();
         if (BehaviorUtils.distSqr(v, t) > 5.0) return;
-        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F, 2);
+        BehaviorUtils.lockGazeAndWalkToEachOther(v, t, 0.5F);
         v.gossip(level, t, time);
         if (v.hasExcessFood() && (v.profession().equals("farmer") || t.wantsMoreFood())) throwHalfStack(v, Villager.FOOD_POINTS.keySet(), t);
         if (t.profession().equals("farmer") && v.getInventory().countItem("minecraft:wheat") > ItemStackCodecs.maxStackSize(B.stack("minecraft:wheat", 1)) / 2) {
