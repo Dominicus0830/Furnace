@@ -41,7 +41,7 @@ class BukkitPlayerMendingTest {
                 assertEquals(java.util.List.of("MAIN_HAND 20/10 true"), log);
 
                 cap[0] = 4;
-                assertEquals(0, call(server, pool, () -> p.applyMending(10)), "고칠 양을 바꿔도 쓴 경험치는 처음 값 그대로");
+                assertEquals(8, call(server, pool, () -> p.applyMending(10)), "1.20.1: 쓴 경험치는 바꾼 양(4)으로 다시 센다");
                 assertEquals(76, damage(server, pool, p));
 
                 cap[0] = -1;
