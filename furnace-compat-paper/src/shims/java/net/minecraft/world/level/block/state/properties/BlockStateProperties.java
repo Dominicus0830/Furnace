@@ -16,8 +16,10 @@ class BlockStateProperties {
 
     public static final BooleanProperty ACTIVE = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "active", "true", "false");
     public static final BooleanProperty ATTACHED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "attached", "true", "false");
-    public static final BooleanProperty NATURAL = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "natural", "true", "false");
+    public static final BooleanProperty BERRIES = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "berries", "true", "false");
+    public static final BooleanProperty BLOOM = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "bloom", "true", "false");
     public static final BooleanProperty BOTTOM = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "bottom", "true", "false");
+    public static final BooleanProperty CAN_SUMMON = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "can_summon", "true", "false");
     public static final BooleanProperty CONDITIONAL = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "conditional", "true", "false");
     public static final BooleanProperty DISARMED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "disarmed", "true", "false");
     public static final BooleanProperty DRAG = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "drag", "true", "false");
@@ -34,22 +36,20 @@ class BlockStateProperties {
     public static final BooleanProperty INVERTED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "inverted", "true", "false");
     public static final BooleanProperty IN_WALL = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "in_wall", "true", "false");
     public static final BooleanProperty LIT = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "lit", "true", "false");
-    public static final BooleanProperty TIP = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "tip", "true", "false");
     public static final BooleanProperty LOCKED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "locked", "true", "false");
+    public static final BooleanProperty NATURAL = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "natural", "true", "false");
     public static final BooleanProperty OCCUPIED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "occupied", "true", "false");
     public static final BooleanProperty OPEN = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "open", "true", "false");
     public static final BooleanProperty PERSISTENT = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "persistent", "true", "false");
     public static final BooleanProperty POWERED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "powered", "true", "false");
     public static final BooleanProperty SHORT = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "short", "true", "false");
+    public static final BooleanProperty SHRIEKING = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "shrieking", "true", "false");
     public static final BooleanProperty SIGNAL_FIRE = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "signal_fire", "true", "false");
     public static final BooleanProperty SNOWY = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "snowy", "true", "false");
+    public static final BooleanProperty TIP = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "tip", "true", "false");
     public static final BooleanProperty TRIGGERED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "triggered", "true", "false");
     public static final BooleanProperty UNSTABLE = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "unstable", "true", "false");
     public static final BooleanProperty WATERLOGGED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "waterlogged", "true", "false");
-    public static final BooleanProperty BERRIES = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "berries", "true", "false");
-    public static final BooleanProperty BLOOM = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "bloom", "true", "false");
-    public static final BooleanProperty SHRIEKING = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "shrieking", "true", "false");
-    public static final BooleanProperty CAN_SUMMON = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "can_summon", "true", "false");
     public static final EnumProperty<net.minecraft.core.Direction.Axis> HORIZONTAL_AXIS = (EnumProperty<net.minecraft.core.Direction.Axis>) NmsBlockProperties.vanilla(Kind.ENUM, "axis", "x", "z");
     public static final EnumProperty<net.minecraft.core.Direction.Axis> AXIS = (EnumProperty<net.minecraft.core.Direction.Axis>) NmsBlockProperties.vanillaEnum("axis", net.minecraft.core.Direction.Axis.class);
     public static final BooleanProperty UP = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "up", "true", "false");

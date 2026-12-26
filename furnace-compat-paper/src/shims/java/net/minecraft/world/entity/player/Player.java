@@ -10,6 +10,8 @@ import org.bukkit.craftbukkit.entity.CraftHumanEntity;
 @org.domi.furnace.compat.nms.NmsInheritable
 class Player {
 
+    public static final int CLIENT_LOADED_TIMEOUT_TIME = 60;
+
     /**
      * 바닐라·Paper 처럼 공개 GameProfile 필드(플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)도 대입한다 — 서버 프로필이 바뀌기 전까지는 그 값이 남는다. ProtocolLib WrappedGameProfile.fromPlayer·WrappedServerPing 이 타입으로 찾는다). uuid·이름·속성(스킨)은
      * 지금 프로필 값이다 — setPlayerProfile 뒤에는 getGameProfile 이 다시 맞춘다(필드를 직접 읽는 쪽은 그 뒤에 새 값을 본다).

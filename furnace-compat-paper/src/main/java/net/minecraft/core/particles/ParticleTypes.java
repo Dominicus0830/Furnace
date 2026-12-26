@@ -43,6 +43,7 @@ public class ParticleTypes {
     public static final SimpleParticleType FLAME = register("flame", false);
     public static final SimpleParticleType INFESTED = register("infested", false);
     public static final SimpleParticleType CHERRY_LEAVES = register("cherry_leaves", false);
+    public static final SimpleParticleType PALE_OAK_LEAVES = register("pale_oak_leaves", false);
     public static final SimpleParticleType SCULK_SOUL = register("sculk_soul", false);
     public static final ParticleType<SculkChargeParticleOptions> SCULK_CHARGE = register("sculk_charge", true, SculkChargeParticleOptions.class);
     public static final SimpleParticleType SCULK_CHARGE_POP = register("sculk_charge_pop", true);

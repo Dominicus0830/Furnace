@@ -54,7 +54,7 @@ class PlayerInfoShimTest {
     void entryHasTheVanillaPublicConstructor() throws Exception {
         // ProtocolLib PlayerInfoData 변환기가 찾는 생성자(1.19.3+)
         Constructor<?> k = net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry.class.getConstructor(UUID.class,
-                com.mojang.authlib.GameProfile.class, boolean.class, int.class, GameType.class, Component.class, int.class, RemoteChatSession.Data.class);
+                com.mojang.authlib.GameProfile.class, boolean.class, int.class, GameType.class, Component.class, boolean.class, int.class, RemoteChatSession.Data.class);
         assertTrue(Modifier.isPublic(k.getModifiers()));
     }
 

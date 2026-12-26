@@ -78,7 +78,7 @@ class NmsEntityDataConstantsTest {
                 if (p.length == 3 && p[0].equals("E")) out.put(p[1], Class.forName(p[2], false, NmsEntityDataConstantsTest.class.getClassLoader()));
             }
         }
-        assertEquals(149, out.size());
+        assertEquals(148, out.size());
         return out;
     }
 }

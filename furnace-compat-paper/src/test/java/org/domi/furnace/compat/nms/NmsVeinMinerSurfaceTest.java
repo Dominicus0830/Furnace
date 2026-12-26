@@ -93,9 +93,9 @@ class NmsVeinMinerSurfaceTest {
     }
 
     @Test
-    void packVersionsAreVanilla1_21_1() {
-        assertEquals(42, DetectedVersion.BUILT_IN.getPackVersion(PackType.CLIENT_RESOURCES));
-        assertEquals(57, DetectedVersion.BUILT_IN.getPackVersion(PackType.SERVER_DATA));
+    void packVersionsAreVanilla1_21_4() {
+        assertEquals(46, DetectedVersion.BUILT_IN.getPackVersion(PackType.CLIENT_RESOURCES));
+        assertEquals(61, DetectedVersion.BUILT_IN.getPackVersion(PackType.SERVER_DATA));
     }
 
     @Test
