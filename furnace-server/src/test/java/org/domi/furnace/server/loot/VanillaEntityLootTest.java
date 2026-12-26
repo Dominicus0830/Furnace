@@ -1,4 +1,4 @@
-// 바닐라 1.21.1 서버(월드 시드 1)에서 콘솔 /loot ... kill 로 뽑은 엔티티 드롭 정답지(63종 × 4회)와 Furnace 결과가
+// 바닐라 1.20.1 서버(월드 시드 1)에서 콘솔 /loot ... kill 로 뽑은 엔티티 드롭 정답지(63종 × 4회)와 Furnace 결과가
 // 같은지(공격자 없음, 마법 피해). 엔티티 표도 random_sequence 를 쓰므로 4회 연속으로 시퀀스 이어짐까지 확인된다.
 package org.domi.furnace.server.loot;
 
@@ -45,7 +45,6 @@ class VanillaEntityLootTest {
             while ((line = r.readLine()) != null) {
                 if (line.startsWith("#") || line.isBlank()) continue;
                 String[] p = line.split(" ", 3);
-                if (p[1].equals("0")) seqs.clear();
                 String type = "minecraft:" + p[0];
                 LootEntity entity = new LootEntity() {
                     public String type() { return type; }
@@ -56,11 +55,7 @@ class VanillaEntityLootTest {
                     }
                 };
                 Map<Integer, String> expected = new TreeMap<>();
-                for (Object o : (List<?>) Snbt.parse(p[2])) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> it = (Map<String, Object>) o;
-                    expected.put(((Number) it.get("Slot")).intValue(), describe((String) it.get("id"), ((Number) it.get("count")).intValue(), it.get("components")));
-                }
+                for (LootAnswers.Item it : LootAnswers.parse(p[2])) expected.put(it.slot(), it.text());
                 // 바닐라 getLootTable: 털 깎지 않은 양은 색깔별 표
                 String tableId = type.equals("minecraft:sheep") ? "minecraft:entities/sheep/white" : type.replace("minecraft:", "minecraft:entities/");
                 LootTable table = data.table(tableId);
@@ -70,17 +65,13 @@ class VanillaEntityLootTest {
                 List<LootStack> items = table.getRandomItems(table.context(data, world, params, 0L));
                 for (int i = 0; i < items.size(); i++) {
                     LootStack s = items.get(i);
-                    if (!s.isEmpty()) actual.put(i, describe(s.item(), s.count(), s.tag()));
+                    if (!s.isEmpty()) actual.put(i, LootAnswers.describe(s));
                 }
                 cases++;
                 if (!expected.equals(actual)) failures.add(p[0] + " #" + p[1] + "\n  바닐라 " + expected + "\n  Furnace " + actual);
             }
         }
-        assertEquals(252, cases);
+        assertEquals(244, cases);
         assertTrue(failures.isEmpty(), failures.size() + "건 불일치:\n" + String.join("\n", failures.subList(0, Math.min(8, failures.size()))));
-    }
-
-    private static String describe(String item, int count, Object components) {
-        return item + " x" + count + (components == null || ((Map<?, ?>) components).isEmpty() ? "" : " " + Components.canon(components));
     }
 }

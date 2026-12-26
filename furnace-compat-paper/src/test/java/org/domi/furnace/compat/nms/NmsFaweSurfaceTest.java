@@ -126,7 +126,7 @@ class NmsFaweSurfaceTest {
     @Test
     void blockStatePropertiesMatchPaperAndAreTheBlocksOwnObjects() throws Exception {
         List<String> rows = lines("/n2b/" + GameVersion.RESOURCE_TAG + "/block-state-properties.tsv", false);
-        assertEquals(114, rows.size());
+        assertEquals(110, rows.size());
         List<String> seen = new ArrayList<>();
         for (Field f : BlockStateProperties.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !(f.get(null) instanceof Property<?> p)) continue;
@@ -152,7 +152,7 @@ class NmsFaweSurfaceTest {
     }
 
     /**
-     * FAWE PaperweightBlockMaterial 이 읽는 술어를 상태 26,684 개 모두 Paper 와 견준다. 피스톤 반응은 Paper 값이다 — Paper 는 부술 수 없는 블록 10종
+     * FAWE PaperweightBlockMaterial 이 읽는 술어를 상태 24,135 개 모두 Paper 와 견준다. 피스톤 반응은 Paper 값이다 — Paper 는 부술 수 없는 블록 10종
      * (기반암·차단벽·엔드 차원문 틀 등)을 늘 BLOCK 으로 준다(바닐라 블록 속성은 NORMAL).
      */
     @Test
@@ -180,7 +180,7 @@ class NmsFaweSurfaceTest {
             }
             n++;
         }
-        assertEquals(26684, n);
+        assertEquals(24135, n);
         assertEquals(java.util.Map.of(), cols, () -> String.join("\n", diffs));
     }
 

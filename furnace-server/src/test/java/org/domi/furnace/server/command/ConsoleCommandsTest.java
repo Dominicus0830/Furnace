@@ -97,7 +97,6 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Gamerule doDaylightCycle is now set to: false"), run("gamerule doDaylightCycle false"));
         assertFalse(core.gameRules().getBoolean("doDaylightCycle"));
         assertEquals(List.of("Gamerule randomTickSpeed is now set to: 10"), run("gamerule randomTickSpeed 10"));
-        assertEquals(List.of("Integer must not be more than 32, found 40\n...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
         // 시간 정지면 SetTime 의 하루 시간이 음수
         assertTrue(core.clock().timePacket(core.gameRules()).dayTime() < 0);
     }
@@ -212,7 +211,7 @@ class ConsoleCommandsTest {
                 "minecraft:village_snowy", "minecraft:village_taiga"), sug.apply("/locate structure village_"));
         assertEquals(List.of("#minecraft:village"), sug.apply("/locate structure #vil"));
         List<String> all = sug.apply("/locate structure ");
-        assertEquals(34 + 13, all.size(), "구조물 34 + 태그 13");
+        assertEquals(33 + 12, all.size(), "구조물 33 + 태그 12");
         assertTrue(all.contains("#minecraft:mineshaft") && all.contains("minecraft:ancient_city"));
         List<String> biomes = sug.apply("/locate biome plai");
         List<String> poi = sug.apply("/locate poi #vil");

@@ -50,9 +50,11 @@ public final class TestClient implements AutoCloseable {
     }
 
     /** chat_command 본문(1.20.1): 명령, 시각, 소금, 서명한 인자(없음), 마지막으로 본 메시지(없음). */
-    public static void writeCommand(ByteBuf b, String command) {
+    public static void writeCommand(ByteBuf b, String command) { writeCommand(b, command, System.currentTimeMillis()); }
+
+    public static void writeCommand(ByteBuf b, String command, long time) {
         Types.writeString(b, command);
-        b.writeLong(System.currentTimeMillis());
+        b.writeLong(time);
         b.writeLong(0L);
         Types.writeVarInt(b, 0);
         Types.writeVarInt(b, 0);

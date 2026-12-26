@@ -45,7 +45,7 @@ public final class NmsEntityVibrations {
             if (i < 0) return now;
             if (values[i] != null && Objects.equals(saved[i], now)) return values[i];
             NbtCompound n = (NbtCompound) now;
-            return keep(i, n, n == null ? null : i == 0 ? NmsBlockEntityCodecs.vibration(n) : NmsBlockEntityParts.candidate(n));
+            return keep(i, n, n == null ? null : i == 0 ? NmsVibrationCodecs.vibration(n) : NmsBlockEntityParts.candidate(n));
         }
 
         @Override
@@ -56,7 +56,7 @@ public final class NmsEntityVibrations {
                 NmsEntityFields.setNamed(mob, key, value);
                 return;
             }
-            NmsEntityFields.setNamed(mob, key, i == 1 ? NmsBlockEntityParts.candidate((Optional<?>) value) : value == null ? null : NmsBlockEntityCodecs.vibration((VibrationInfo) value));
+            NmsEntityFields.setNamed(mob, key, i == 1 ? NmsBlockEntityParts.candidate((Optional<?>) value) : value == null ? null : NmsVibrationCodecs.vibration((VibrationInfo) value));
             keep(i, NmsEntityFields.named(mob, key), value);
         }
 
@@ -84,7 +84,7 @@ public final class NmsEntityVibrations {
         VibrationInfo current = v.getCurrentVibration();
         int travel = v.getTravelTimeInTicks();
         boolean reload = v.shouldReloadVibrationParticle();
-        NmsEntityFields.setNamed(mob, CANDIDATE, NmsBlockEntityCodecs.selector(v.getSelectionStrategy()));
+        NmsEntityFields.setNamed(mob, CANDIDATE, NmsVibrationCodecs.selector(v.getSelectionStrategy()));
         to.setCurrentVibration(current);
         to.setTravelTimeInTicks(travel);
         to.setReloadVibrationParticle(reload);
@@ -104,7 +104,7 @@ public final class NmsEntityVibrations {
     /** 주크박스 듣개(알레이 — 반경 10 은 바닐라 {@code JUKEBOX_PLAY} 의 알림 반경). */
     public static DynamicGameEventListener<?> jukeboxListener(Entity mob) {
         return mob.furnacePaperValue("jukeboxListener", () -> new DynamicGameEventListener<>((GameEventListener) paper("animal.allay.Allay$JukeboxListener",
-                mob, allayUser(mob).getPositionSource(), net.minecraft.world.level.gameevent.GameEvent.JUKEBOX_PLAY.value().notificationRadius())));
+                mob, allayUser(mob).getPositionSource(), net.minecraft.world.level.gameevent.GameEvent.JUKEBOX_PLAY.getNotificationRadius())));
     }
 
     /** Paper 의 안쪽 클래스 객체(전체 껍데기에만 있다). */

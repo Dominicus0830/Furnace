@@ -98,14 +98,14 @@ public final class ServerPlaceRecipe {
         if (shift) {
             n = biggest;
         } else if (matches) {
-            n = Integer.MAX_VALUE;
+            n = 64;
             for (int i = 0; i < menu.gridSize(); i++) {
                 if (i != menu.resultSlotIndex()) {
                     ItemStack s = menu.slot(i).getItem();
                     if (!s.isEmpty() && n > s.count()) n = s.count();
                 }
             }
-            if (n != Integer.MAX_VALUE) n++;
+            if (n < 64) n++;
         }
         return n;
     }

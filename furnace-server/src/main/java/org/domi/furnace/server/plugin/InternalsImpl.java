@@ -140,7 +140,7 @@ public final class InternalsImpl implements Internals {
         var p = core.settings().get();
         ResourcePack pack = java.util.Optional.ofNullable(core.serverResourcePack()).map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
         return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, core.allowFlight(), p.hardcore,
-                core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
+                core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, false,
                 p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
                 java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
     }
@@ -822,12 +822,12 @@ public final class InternalsImpl implements Internals {
         java.util.Objects.requireNonNull(where, "where");
         var core = host.core();
         if (rid == null || core.functions().library().function(rid).isEmpty()) return false;
-        var serverArgs = args == null ? null : ApiNbt.toServer(args);
+        if (args != null) throw new UnsupportedOperationException("function macros are not available in 1.20.1");
         Runnable run = () -> core.functions().library().function(rid).ifPresent(f -> {
             var src = VanillaArgs.source(host, where);
             if (permission >= 0 && permission != src.permissionLevel()) src = src.withPermission(permission);
             if (silent) src = src.withSilent();
-            core.functions().execute(f, serverArgs, src);
+            core.functions().execute(f, src);
         });
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
             run.run();
@@ -1045,7 +1045,7 @@ public final class InternalsImpl implements Internals {
             default -> null;
         };
         return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
-                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+                java.util.List.of(), known);   // 1.20.1 에는 겹침 폴더가 없다
     }
 
     @Override

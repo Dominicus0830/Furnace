@@ -1,10 +1,10 @@
-// 구조물 템플릿 데이터 픽서(Q8): 옛 DataVersion 의 구조물 NBT 를 1.21.1(3955) 꼴로 올린다.
+// 구조물 템플릿 데이터 픽서(Q8): 옛 DataVersion 의 구조물 NBT 를 1.20.1(3465) 꼴로 올린다.
 // 바닐라 StructureTemplateManager.readStructure 는 DataFixTypes.STRUCTURE 로 전체 데이터 픽서를 돌린다. 여기서는 그중
 // 구조물 템플릿에 실제로 나오는 것(팔레트 블록 상태, blocks[].nbt 블록 엔티티, entities[].nbt 엔티티와 그 안의 아이템)에 닿는
 // 고침만 바닐라 순서대로 옮겼다. 고친 범위·뺀 것은 docs/feature-parity/structure-datafixer-2026-11-07.md 의 표.
 //
-// 지원 범위: DataVersion 1452(1.13 평탄화 직후) ~ 3955. 그보다 옛 판(평탄화 전 숫자 블록·1.12 이하)이나 DataVersion 이 없는 파일,
-// 3955 보다 새 판은 고치지 않고 그대로 읽는다(호출하는 쪽이 경고를 남긴다).
+// 지원 범위: DataVersion 1452(1.13 평탄화 직후) ~ 3465. 그보다 옛 판(평탄화 전 숫자 블록·1.12 이하)이나 DataVersion 이 없는 파일,
+// 3465 보다 새 판은 고치지 않고 그대로 읽는다(호출하는 쪽이 경고를 남긴다).
 package org.domi.furnace.server.datafix;
 
 import org.domi.furnace.api.GameVersion;
@@ -19,7 +19,7 @@ import org.domi.furnace.server.net.io.nbt.NbtList;
 public final class StructureDataFixer {
     private StructureDataFixer() {}
 
-    /** 1.21.1 SharedConstants.WORLD_VERSION. */
+    /** 1.20.1 SharedConstants.WORLD_VERSION. */
     public static final int CURRENT_VERSION = GameVersion.DATA_VERSION;
     /** 이 판부터 고칠 수 있다(1451 하위 버전들의 평탄화는 옮기지 않았다). */
     public static final int MIN_SUPPORTED_VERSION = 1452;
@@ -31,7 +31,7 @@ public final class StructureDataFixer {
 
     /**
      * root(구조물 템플릿 NBT)를 제자리에서 고쳐 DataVersion 을 3955 로 맞춘다. 지원 범위 밖이면 아무것도 하지 않고 false.
-     * 이미 3955 면 아무것도 하지 않고 true.
+     * 이미 3465 면 아무것도 하지 않고 true.
      */
     public static boolean update(NbtCompound root, int dataVersion) {
         if (!supports(dataVersion)) return false;
@@ -175,7 +175,7 @@ public final class StructureDataFixer {
     /** 엔티티 안의 아이템 자리(바닐라 스키마의 엔티티별 필드를 이름으로 모았다). */
     private static final List<String> ENTITY_ITEM_LISTS = List.of("Items", "HandItems", "ArmorItems", "Inventory");
     private static final List<String> ENTITY_ITEMS = List.of(
-        "Item", "item", "SaddleItem", "ArmorItem", "DecorItem", "body_armor_item", "FireworksItem", "Trident", "weapon");
+        "Item", "item", "SaddleItem", "ArmorItem", "DecorItem", "FireworksItem", "Trident");
     private static final Set<String> TRADE_ITEMS = Set.of("buy", "buyB", "sell");
     /**
      * 엔티티 안의 블록 상태 자리(바닐라 스키마): falling_block BlockState, enderman carriedBlockState, 수레 DisplayState,
@@ -189,9 +189,7 @@ public final class StructureDataFixer {
         visitItemSlots(be, BE_ITEM_LISTS, BE_ITEMS, v);
         visitBlockStates(be, BE_BLOCK_STATES, v);
         visitSpawner(be, v);
-        visitVault(be, v);
-        if (be.tags().get("bees") instanceof NbtList bees) visitBees(bees, "entity_data", v);
-        if (be.tags().get("Bees") instanceof NbtList bees) visitBees(bees, "EntityData", v);
+        if (be.tags().get("Bees") instanceof NbtList bees) visitBees(bees, v);
         return v.blockEntity(be);
     }
 
@@ -219,19 +217,6 @@ public final class StructureDataFixer {
                 if (tag.tags().get(k) instanceof NbtList l) replaceCompounds(l, x -> visitItem(x, v));
             }
         }
-        if (it.tags().get("components") instanceof NbtCompound comps) {
-            if (comps.tags().get("minecraft:container") instanceof NbtList c) {
-                for (Object o : c.items()) {
-                    if (o instanceof NbtCompound slot && slot.tags().get("item") instanceof NbtCompound inner) slot.put("item", visitItem(inner, v));
-                }
-            }
-            for (String k : new String[] {"minecraft:bundle_contents", "minecraft:charged_projectiles"}) {
-                if (comps.tags().get(k) instanceof NbtList l) replaceCompounds(l, x -> visitItem(x, v));
-            }
-            if (comps.tags().get("minecraft:bees") instanceof NbtList bees) visitBees(bees, "entity_data", v);
-            if (comps.tags().get("minecraft:block_entity_data") instanceof NbtCompound be) comps.put("minecraft:block_entity_data", visitBlockEntity(be, v));
-            if (comps.tags().get("minecraft:entity_data") instanceof NbtCompound et) comps.put("minecraft:entity_data", visitEntity(et, v));
-        }
         return v.item(it);
     }
 
@@ -244,26 +229,10 @@ public final class StructureDataFixer {
         for (String k : keys) if (c.tags().get(k) instanceof NbtCompound st) c.put(k, v.blockState(st));
     }
 
-    /** 금고(vault): config.key_item, server_data.items_to_eject, shared_data.display_item. */
-    private static void visitVault(NbtCompound be, Visitor v) {
-        if (be.tags().get("config") instanceof NbtCompound cfg && cfg.tags().get("key_item") instanceof NbtCompound it) cfg.put("key_item", visitItem(it, v));
-        if (be.tags().get("server_data") instanceof NbtCompound sd && sd.tags().get("items_to_eject") instanceof NbtList l) replaceCompounds(l, x -> visitItem(x, v));
-        if (be.tags().get("shared_data") instanceof NbtCompound sh && sh.tags().get("display_item") instanceof NbtCompound it) sh.put("display_item", visitItem(it, v));
-    }
-
     /**
      * 스포너(블록 엔티티·수레)의 생성 자료: 옛 꼴(SpawnData=엔티티, SpawnPotentials[].Entity)과 새 꼴({entity}, [].data.entity).
-     * 시련 스포너(1.20.3~4 실험 판)의 spawn_data·spawn_potentials 도 같은 새 꼴이다.
      */
     private static void visitSpawner(NbtCompound c, Visitor v) {
-        if (c.tags().get("spawn_data") instanceof NbtCompound sd && sd.tags().get("entity") instanceof NbtCompound ent) sd.put("entity", visitEntity(ent, v));
-        if (c.tags().get("spawn_potentials") instanceof NbtList sp) {
-            for (Object o : sp.items()) {
-                if (o instanceof NbtCompound p && p.tags().get("data") instanceof NbtCompound data && data.tags().get("entity") instanceof NbtCompound ent) {
-                    data.put("entity", visitEntity(ent, v));
-                }
-            }
-        }
         if (c.tags().get("SpawnData") instanceof NbtCompound sd) {
             if (sd.tags().get("entity") instanceof NbtCompound ent && !sd.contains("id")) sd.put("entity", visitEntity(ent, v));
             else if (sd.contains("id")) c.put("SpawnData", visitEntity(sd, v));
@@ -279,9 +248,9 @@ public final class StructureDataFixer {
         }
     }
 
-    private static void visitBees(NbtList bees, String key, Visitor v) {
+    private static void visitBees(NbtList bees, Visitor v) {
         for (Object o : bees.items()) {
-            if (o instanceof NbtCompound bee && bee.tags().get(key) instanceof NbtCompound ent) bee.put(key, visitEntity(ent, v));
+            if (o instanceof NbtCompound bee && bee.tags().get("EntityData") instanceof NbtCompound ent) bee.put("EntityData", visitEntity(ent, v));
         }
     }
 

@@ -9,11 +9,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 
-/** Brigadier 1.3.10 대역(컴파일 전용). */
+/** Brigadier 1.1.8 대역(컴파일 전용). */
 public interface ArgumentType<T> {
     T parse(StringReader reader) throws CommandSyntaxException;
-
-    default <S> T parse(StringReader reader, S source) throws CommandSyntaxException { return parse(reader); }
 
     default <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) { return Suggestions.empty(); }
 

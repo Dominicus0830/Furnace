@@ -296,7 +296,7 @@ class PluginLevelStructureTest {
             var witch = witches.get(0);
             assertTrue(witch.isPersistenceRequired(), "바닐라 SwampHutPiece: setPersistenceRequired");
             double bonus = 0.0 + 0.11485000000000001 * (expect.nextDouble() - expect.nextDouble());
-            var mod = witch.attributes().get(org.domi.furnace.server.attribute.Attribute.FOLLOW_RANGE).getModifier("minecraft:random_spawn_bonus");
+            var mod = witch.attributes().get(org.domi.furnace.server.attribute.Attribute.FOLLOW_RANGE).modifiers().values().stream().filter(m -> m.name().equals("Random spawn bonus")).findFirst().orElse(null);
             assertNotNull(mod);
             assertEquals(bonus, mod.amount(), 0.0, "Mob.finalizeSpawn 의 triangle 이 레벨 난수의 첫 뽑기");
             assertEquals(expect.nextFloat() < 0.05F, witch.isLeftHanded());

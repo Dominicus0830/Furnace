@@ -214,11 +214,11 @@ class AdvancementTriggersTest {
         Player victim = new Player(2, UUID.randomUUID(), "V", new ConcurrentEmbeddedChannel());
         killer.scoreboard(board);
         victim.scoreboard(board);
-        Objective total = board.addObjective("total", ObjectiveCriteria.KILL_COUNT_ALL, Text.text("t"), ObjectiveCriteria.RenderType.INTEGER, false, null);
-        Objective players = board.addObjective("players", ObjectiveCriteria.KILL_COUNT_PLAYERS, Text.text("p"), ObjectiveCriteria.RenderType.INTEGER, false, null);
-        Objective tk = board.addObjective("tk", ObjectiveCriteria.byName("teamkill.red").orElseThrow(), Text.text("tk"), ObjectiveCriteria.RenderType.INTEGER, false, null);
-        Objective kbt = board.addObjective("kbt", ObjectiveCriteria.byName("killedByTeam.blue").orElseThrow(), Text.text("kbt"), ObjectiveCriteria.RenderType.INTEGER, false, null);
-        Objective pk = board.addObjective("pk", ObjectiveCriteria.byName("minecraft.custom:minecraft.player_kills").orElseThrow(), Text.text("pk"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        Objective total = board.addObjective("total", ObjectiveCriteria.KILL_COUNT_ALL, Text.text("t"), ObjectiveCriteria.RenderType.INTEGER);
+        Objective players = board.addObjective("players", ObjectiveCriteria.KILL_COUNT_PLAYERS, Text.text("p"), ObjectiveCriteria.RenderType.INTEGER);
+        Objective tk = board.addObjective("tk", ObjectiveCriteria.byName("teamkill.red").orElseThrow(), Text.text("tk"), ObjectiveCriteria.RenderType.INTEGER);
+        Objective kbt = board.addObjective("kbt", ObjectiveCriteria.byName("killedByTeam.blue").orElseThrow(), Text.text("kbt"), ObjectiveCriteria.RenderType.INTEGER);
+        Objective pk = board.addObjective("pk", ObjectiveCriteria.byName("minecraft.custom:minecraft.player_kills").orElseThrow(), Text.text("pk"), ObjectiveCriteria.RenderType.INTEGER);
         PlayerTeam red = board.addPlayerTeam("r");
         red.color(ChatFormatting.RED);
         PlayerTeam blue = board.addPlayerTeam("b");

@@ -1,4 +1,4 @@
-// 바닐라 GameEvent 레지스트리(1.21.1): 이름·레지스트리 순번·알림 반경(notificationRadius). 태그는 tags-1.21.1.txt 의 game_event 쪽.
+// 바닐라 GameEvent 레지스트리(1.20.1): 이름·레지스트리 순번·알림 반경(notificationRadius). 태그는 tags-1.20.1.txt 의 game_event 쪽.
 // 진동 주파수 표(VibrationSystem.VIBRATION_FREQUENCY_FOR_EVENT)와 공명 이벤트(resonate_1..15)도 여기 둔다.
 package org.domi.furnace.server.world.gameevent;
 
@@ -8,14 +8,14 @@ import java.util.Map;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.gameevent.GameEvent")
 public final class GameEvent {
 
-    /** 레지스트리 순서(builtin-1.21.1.txt 와 같다). */
+    /** 레지스트리 순서(builtin-1.20.1.txt 와 같다). */
     private static final String[] NAMES = {
             "block_activate", "block_attach", "block_change", "block_close", "block_deactivate", "block_destroy", "block_detach",
             "block_open", "block_place", "container_close", "container_open", "drink", "eat", "elytra_glide", "entity_damage",
-            "entity_die", "entity_dismount", "entity_interact", "entity_mount", "entity_place", "entity_action", "equip", "explode",
+            "entity_die", "entity_dismount", "entity_interact", "entity_mount", "entity_place", "entity_roar", "entity_shake", "equip", "explode",
             "flap", "fluid_pickup", "fluid_place", "hit_ground", "instrument_play", "item_interact_finish", "item_interact_start",
             "jukebox_play", "jukebox_stop_play", "lightning_strike", "note_block_play", "prime_fuse", "projectile_land",
-            "projectile_shoot", "sculk_sensor_tendrils_clicking", "shear", "shriek", "splash", "step", "swim", "teleport", "unequip",
+            "projectile_shoot", "sculk_sensor_tendrils_clicking", "shear", "shriek", "splash", "step", "swim", "teleport",
             "resonate_1", "resonate_2", "resonate_3", "resonate_4", "resonate_5", "resonate_6", "resonate_7", "resonate_8",
             "resonate_9", "resonate_10", "resonate_11", "resonate_12", "resonate_13", "resonate_14", "resonate_15"};
 
@@ -39,7 +39,7 @@ public final class GameEvent {
             BLOCK_PLACE = byName("block_place"), CONTAINER_CLOSE = byName("container_close"), CONTAINER_OPEN = byName("container_open"),
             DRINK = byName("drink"), EAT = byName("eat"), ELYTRA_GLIDE = byName("elytra_glide"), ENTITY_DAMAGE = byName("entity_damage"),
             ENTITY_DIE = byName("entity_die"), ENTITY_DISMOUNT = byName("entity_dismount"), ENTITY_INTERACT = byName("entity_interact"),
-            ENTITY_MOUNT = byName("entity_mount"), ENTITY_PLACE = byName("entity_place"), ENTITY_ACTION = byName("entity_action"),
+            ENTITY_MOUNT = byName("entity_mount"), ENTITY_PLACE = byName("entity_place"), ENTITY_ROAR = byName("entity_roar"), ENTITY_SHAKE = byName("entity_shake"),
             EQUIP = byName("equip"), EXPLODE = byName("explode"), FLAP = byName("flap"), FLUID_PICKUP = byName("fluid_pickup"),
             FLUID_PLACE = byName("fluid_place"), HIT_GROUND = byName("hit_ground"), INSTRUMENT_PLAY = byName("instrument_play"),
             ITEM_INTERACT_FINISH = byName("item_interact_finish"), ITEM_INTERACT_START = byName("item_interact_start"),
@@ -47,8 +47,7 @@ public final class GameEvent {
             LIGHTNING_STRIKE = byName("lightning_strike"), NOTE_BLOCK_PLAY = byName("note_block_play"), PRIME_FUSE = byName("prime_fuse"),
             PROJECTILE_LAND = byName("projectile_land"), PROJECTILE_SHOOT = byName("projectile_shoot"),
             SCULK_SENSOR_TENDRILS_CLICKING = byName("sculk_sensor_tendrils_clicking"), SHEAR = byName("shear"), SHRIEK = byName("shriek"),
-            SPLASH = byName("splash"), STEP = byName("step"), SWIM = byName("swim"), TELEPORT = byName("teleport"),
-            UNEQUIP = byName("unequip");
+            SPLASH = byName("splash"), STEP = byName("step"), SWIM = byName("swim"), TELEPORT = byName("teleport");
 
     /** 태그 이름(짧은 꼴). */
     public static final String VIBRATIONS = "minecraft:vibrations", WARDEN_CAN_LISTEN = "minecraft:warden_can_listen",
@@ -61,8 +60,8 @@ public final class GameEvent {
     static {
         Object[][] table = {
                 {"step", 1}, {"swim", 1}, {"flap", 1}, {"projectile_land", 2}, {"hit_ground", 2}, {"splash", 2},
-                {"item_interact_finish", 3}, {"projectile_shoot", 3}, {"instrument_play", 3}, {"entity_action", 4},
-                {"elytra_glide", 4}, {"unequip", 4}, {"entity_dismount", 5}, {"equip", 5}, {"entity_interact", 6}, {"shear", 6},
+                {"item_interact_finish", 3}, {"projectile_shoot", 3}, {"instrument_play", 3}, {"entity_roar", 4}, {"entity_shake", 4},
+                {"elytra_glide", 4}, {"entity_dismount", 5}, {"equip", 5}, {"entity_interact", 6}, {"shear", 6},
                 {"entity_mount", 6}, {"entity_damage", 7}, {"drink", 8}, {"eat", 8}, {"container_close", 9}, {"block_close", 9},
                 {"block_deactivate", 9}, {"block_detach", 9}, {"container_open", 10}, {"block_open", 10}, {"block_activate", 10},
                 {"block_attach", 10}, {"prime_fuse", 10}, {"note_block_play", 10}, {"block_change", 11}, {"block_destroy", 12},

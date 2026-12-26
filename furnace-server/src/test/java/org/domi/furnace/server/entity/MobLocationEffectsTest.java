@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class MobLocationEffectsTest {
 
     private static final String SOUL = "minecraft:soul_speed", FROST = "minecraft:frost_walker";
-    private static final String MODIFIER = "minecraft:enchantment.soul_speed/feet";
+    private static final java.util.UUID MODIFIER = java.util.UUID.fromString("87f46a96-686f-4796-b035-22e16ee9e038");
 
     @BeforeAll
     static void install() {
@@ -49,49 +49,53 @@ class MobLocationEffectsTest {
         var z = zombie(level, "minecraft:soul_sand", boots(SOUL, 2));
         double base = z.attributeValue(Attribute.MOVEMENT_SPEED);
         z.onChangedBlock();
-        assertEquals(base + 0.0405F + 0.0105F, z.attributeValue(Attribute.MOVEMENT_SPEED), 1e-6);
-        assertEquals(1.0, z.attributeValue(Attribute.MOVEMENT_EFFICIENCY));
-        assertEquals(3, z.activeLocationEffects(SOUL) & 3);
+        assertEquals(base + 0.03F * (1.0F + 2 * 0.35F), z.attributeValue(Attribute.MOVEMENT_SPEED), 1e-9);
+        assertTrue(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER));
 
-        // 켜진 채 공중이면 속도는 남고 이동 효율만 꺼진다. 다른 땅을 밟으면 모두 꺼진다.
+        // 켜진 채 공중(0.2 아래 칸이 공기)이면 속도가 남는다. 다른 땅을 밟으면 꺼진다.
         z.moveTo(0.5, -57, 0.5, 0, 0);
         z.setOnGround(false);
         z.onChangedBlock();
         assertTrue(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER));
-        assertEquals(0.0, z.attributeValue(Attribute.MOVEMENT_EFFICIENCY));
+        level.setBlock(new Pos(3, -61, 3), B.defaultState("minecraft:stone"), 2, 0);
+        z.moveTo(3.5, -60, 3.5, 0, 0);
         z.setOnGround(true);
         z.onChangedBlock();
         assertEquals(base, z.attributeValue(Attribute.MOVEMENT_SPEED), 1e-9);
-        assertEquals(0, z.activeLocationEffects(SOUL) & 3);
     }
 
+    /** 바닐라 1.20.1: 신발을 갈아 신어도 블록 칸이 바뀔 때까지는 그대로다. */
     @Test
-    void takingTheBootsOffTurnsSoulSpeedOff() {
+    void changingBootsWaitsForTheNextBlock() {
         var level = new BlockPlacementTest.TestLevel();
         var z = zombie(level, "minecraft:soul_sand", ItemStack.EMPTY);
-        z.detectEquipmentUpdates();
+        z.onChangedBlock();
         z.setItemSlot(EquipmentSlot.FEET, boots(SOUL, 1));
         z.detectEquipmentUpdates();
-        assertTrue(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER), "신으면 칸이 그대로여도 바로 켜진다");
+        assertFalse(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER));
+        z.onChangedBlock();
+        assertTrue(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER));
         z.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
         z.detectEquipmentUpdates();
+        assertTrue(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER));
+        z.onChangedBlock();
         assertFalse(z.attributes().get(Attribute.MOVEMENT_SPEED).hasModifier(MODIFIER));
-        assertEquals(0, z.activeLocationEffects(SOUL));
     }
 
     @Test
-    void frostWalkerFreezesWaterUnderAMobWhenItMovesOrLands() {
+    void frostWalkerFreezesWaterUnderAMobWhenItMoves() {
         var level = new BlockPlacementTest.TestLevel();
         var z = zombie(level, "minecraft:water", boots(FROST, 1));
         z.setOnGround(false);
         z.onChangedBlock();
         assertEquals(0, ice(level), "공중에서는 얼리지 않는다");
-        // 떨어진 뒤 땅에 닿으면 칸이 그대로여도 얼린다(checkFallDamage)
+        // 땅에 닿기만 해서는 얼리지 않는다(checkFallDamage 는 영혼 가속만 다시 본다)
         z.setOnGround(true);
         z.fallDistance = 0.5F;
         z.checkFallDamage(0.0, true, B.defaultState("minecraft:stone"), new Pos(0, -61, 0));
-        assertEquals(25, ice(level));
-        assertEquals(1, z.activeLocationEffects(FROST));
+        assertEquals(0, ice(level));
+        z.onChangedBlock();
+        assertEquals(25, ice(level), "반지름 3 안(가운데 사이 거리 3 미만)");
     }
 
     @Test

@@ -226,10 +226,6 @@ class net.minecraft.commands.CommandSourceStack
   entity:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.stackEntity read=any
   rotation:Lnet/minecraft/world/phys/Vec2; => org.domi.furnace.compat.nms.NmsServerFields.stackRotation read=any
   displayName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsServerFields.stackDisplayName read=any
-ref net.minecraft.advancements.Advancement
-  getId
-  deconstruct
-ref net.minecraft.advancements.Advancement$Builder
 class net.minecraft.advancements.AdvancementRewards
 class net.minecraft.commands.CommandSigningContext
 class net.minecraft.commands.arguments.EntityAnchorArgument

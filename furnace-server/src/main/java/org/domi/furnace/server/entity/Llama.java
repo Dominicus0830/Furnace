@@ -45,7 +45,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
         goalSelector.addGoal(3, new RangedAttackGoal(this, 1.25, 40, 20.0F));
         goalSelector.addGoal(3, new PanicGoal(this, 1.2));
         goalSelector.addGoal(4, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(5, new TemptGoal(this, 1.25, s -> ItemTags.is(s, "minecraft:llama_tempt_items"), false));
+        goalSelector.addGoal(5, new TemptGoal(this, 1.25, s -> MobItems.is(s, "minecraft:hay_block"), false));
         goalSelector.addGoal(6, new FollowParentGoal(this, 1.0));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, 6.0F));
@@ -145,7 +145,10 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     // ------------------------------------------------------------------ 먹이
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:llama_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat", "minecraft:hay_block"); }
+
+    /** 라마는 아무도 조종하지 못한다. */
+    @Override public Rider getControllingPassenger() { return null; }
 
     @Override public boolean canWearArmor() { return true; }
 

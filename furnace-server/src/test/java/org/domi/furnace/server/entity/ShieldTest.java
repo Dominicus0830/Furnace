@@ -27,6 +27,8 @@ class ShieldTest {
 
     private static ItemStack item(String name) { return new ItemStack(ItemContext.id("minecraft:item", name), 1, null); }
 
+    private static final Vec3 WEST = new Vec3(-1, 0, 0);
+
     /** x=7.5 에서 -x 쪽(yaw 90)을 보는 플레이어, 주 손에 방패. */
     private static Player player(ZombieCombatTest.ArenaLevel level, GameMode mode) { return player(level, mode, new ConcurrentEmbeddedChannel()); }
 
@@ -89,7 +91,7 @@ class ShieldTest {
         assertEquals(0, shieldDamage(p), "3 미만은 내구도 그대로");
         p.vitals().env(new PlayerVitalsTest.TestEnv());
         for (int i = 0; i < 20; i++) p.vitals().tick(DRY);   // 무적 시간 지나기
-        Shields.hurtCurrentlyUsedShield(p, 3.5F, null);
+        Shields.hurtCurrentlyUsedShield(p, 3.5F, level, null);
         assertEquals(4, shieldDamage(p), "1 + floor(3.5)");
     }
 
@@ -119,11 +121,11 @@ class ShieldTest {
         float hp = p.vitals().health();
         assertTrue(p.vitals().hurt(DamageType.MAGIC, 2.0F, z), "마법은 안 막힌다");
         assertTrue(p.vitals().health() < hp);
-        assertFalse(Shields.isDamageSourceBlocked(true, 90, 7.5, 0.5, new Shields.Source("minecraft:starve", true, 0.5, 0.5, z, true, false, null)));
-        assertFalse(Shields.isDamageSourceBlocked(true, 90, 7.5, 0.5, new Shields.Source("minecraft:out_of_world", true, 0.5, 0.5, z, true, false, null)));
-        assertFalse(Shields.isDamageSourceBlocked(true, 90, 7.5, 0.5, Shields.Source.none("minecraft:mob_attack")), "위치 없는 피해");
-        assertFalse(Shields.isDamageSourceBlocked(true, 90, 7.5, 0.5, new Shields.Source("minecraft:arrow", true, 0.5, 0.5, null, false, true, null)), "관통 화살");
-        assertTrue(Shields.isDamageSourceBlocked(true, 90, 7.5, 0.5, new Shields.Source("minecraft:arrow", true, 0.5, 0.5, null, false, false, null)));
+        assertFalse(Shields.isDamageSourceBlocked(true, WEST, 7.5, 0.5, 0.5, new Shields.Source("minecraft:starve", true, 0.5, 0.5, 0.5, z, true, false, null)));
+        assertFalse(Shields.isDamageSourceBlocked(true, WEST, 7.5, 0.5, 0.5, new Shields.Source("minecraft:out_of_world", true, 0.5, 0.5, 0.5, z, true, false, null)));
+        assertFalse(Shields.isDamageSourceBlocked(true, WEST, 7.5, 0.5, 0.5, Shields.Source.none("minecraft:mob_attack")), "위치 없는 피해");
+        assertFalse(Shields.isDamageSourceBlocked(true, WEST, 7.5, 0.5, 0.5, new Shields.Source("minecraft:arrow", true, 0.5, 0.5, 0.5, null, false, true, null)), "관통 화살");
+        assertTrue(Shields.isDamageSourceBlocked(true, WEST, 7.5, 0.5, 0.5, new Shields.Source("minecraft:arrow", true, 0.5, 0.5, 0.5, null, false, false, null)));
     }
 
     @Test
@@ -132,7 +134,7 @@ class ShieldTest {
         var p = player(level, GameMode.CREATIVE);
         raise(p, 5);
         assertFalse(p.hurtByMob(MOB, 5.0F, zombie(level, 0.5)), "크리에이티브는 애초에 안 맞는다");
-        Shields.hurtCurrentlyUsedShield(p, 10.0F, null);
+        Shields.hurtCurrentlyUsedShield(p, 10.0F, level, null);
         assertEquals(0, shieldDamage(p), "무한 재료면 내구도 그대로");
     }
 

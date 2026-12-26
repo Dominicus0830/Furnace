@@ -21,7 +21,6 @@ import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.net.io.nbt.NbtTags;
-import org.domi.furnace.server.scores.NumberFormat;
 import org.domi.furnace.server.scores.ScoreHolder;
 import org.domi.furnace.server.VanillaPort;
 
@@ -30,7 +29,6 @@ public final class ComponentUtils {
 
     private static final int MAX_DEPTH = 100;
     /** 바닐라 StyledFormat.NO_STYLE: 스타일 없는 수 그대로. */
-    private static final NumberFormat NO_STYLE = new NumberFormat.Styled(Style.empty());
 
     private ComponentUtils() {}
 
@@ -201,7 +199,7 @@ public final class ComponentUtils {
         if (objective == null) return Text.empty();
         var info = board.getPlayerScoreInfo(resolved, objective);
         if (info == null) return Text.empty();
-        return info.formatValue(objective.numberFormatOrDefault(NO_STYLE));
+        return Text.text(Integer.toString(info.value()));   // 1.20.1 ScoreContents
     }
 
     // ---------------------------------------------------------------- NBT

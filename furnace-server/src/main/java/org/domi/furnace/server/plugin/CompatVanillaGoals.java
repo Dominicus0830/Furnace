@@ -85,10 +85,6 @@ final class CompatVanillaGoals {
             case "LookAtPlayerGoal(TFFZ)" -> lookAt(mob, t(a, 0), f(a, 1), f(a, 2), z(a, 3));
             case "RandomLookAroundGoal" -> new RandomLookAroundGoal(mob);
             case "PanicGoal(D)" -> new PanicGoal(pathfinder(mob), d(a, 0));
-            case "PanicGoal(DG)" -> {
-                Goal[] self = {null};
-                yield self[0] = new PanicGoal(pathfinder(mob), d(a, 0), damageTag(mob, self, g(a, 1)));
-            }
             case "AvoidEntityGoal(TFDD)" -> avoid(pathfinder(mob), t(a, 0), f(a, 1), d(a, 2), d(a, 3));
             case "AvoidEntityGoal(TFDDE)" -> {
                 // 바닐라 6인자: 피할 조건 늘 참, 마지막 판정이 길찾기 조건 자리

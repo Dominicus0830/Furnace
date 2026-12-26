@@ -6,7 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import java.util.List;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). */
 public class FloatArgumentType implements ArgumentType<Float> {
     private static final Collection<String> EXAMPLES = List.of("0", "1.2", ".5", "-1", "-.5", "-1234.56");
 

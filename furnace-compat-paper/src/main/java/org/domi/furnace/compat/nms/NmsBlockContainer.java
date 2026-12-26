@@ -93,7 +93,8 @@ public final class NmsBlockContainer {
     public static void setItem(BlockEntity be, int slot, ItemStack stack, int maxStack) {
         String what = "Container#setItem";
         checkSlot(be, slot);
-        stack.limitSize(Math.min(maxStack, stack.getMaxStackSize()));
+        int limit = Math.min(maxStack, stack.getMaxStackSize());
+        if (!stack.isEmpty() && stack.getCount() > limit) stack.setCount(limit);
         put(be, slot, stack, what);
     }
 

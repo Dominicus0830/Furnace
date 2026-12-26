@@ -27,7 +27,6 @@ class BlockEntityType {
     public static final BlockEntityType<CommandBlockEntity> COMMAND_BLOCK = typed("minecraft:command_block");
     public static final BlockEntityType<ComparatorBlockEntity> COMPARATOR = typed("minecraft:comparator");
     public static final BlockEntityType<ConduitBlockEntity> CONDUIT = typed("minecraft:conduit");
-    public static final BlockEntityType<CrafterBlockEntity> CRAFTER = typed("minecraft:crafter");
     public static final BlockEntityType<DaylightDetectorBlockEntity> DAYLIGHT_DETECTOR = typed("minecraft:daylight_detector");
     public static final BlockEntityType<DecoratedPotBlockEntity> DECORATED_POT = typed("minecraft:decorated_pot");
     public static final BlockEntityType<DispenserBlockEntity> DISPENSER = typed("minecraft:dispenser");
@@ -53,8 +52,6 @@ class BlockEntityType {
     public static final BlockEntityType<SmokerBlockEntity> SMOKER = typed("minecraft:smoker");
     public static final BlockEntityType<StructureBlockEntity> STRUCTURE_BLOCK = typed("minecraft:structure_block");
     public static final BlockEntityType<TrappedChestBlockEntity> TRAPPED_CHEST = typed("minecraft:trapped_chest");
-    public static final BlockEntityType<TrialSpawnerBlockEntity> TRIAL_SPAWNER = typed("minecraft:trial_spawner");
-    public static final BlockEntityType<net.minecraft.world.level.block.entity.vault.VaultBlockEntity> VAULT = typed("minecraft:vault");
 
     private final ResourceLocation id;
 

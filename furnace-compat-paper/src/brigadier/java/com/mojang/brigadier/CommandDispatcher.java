@@ -7,7 +7,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 
 /**
- * Brigadier 1.3.10 대역(컴파일·시험 전용) — 등록과 루트만. 파싱·실행은 진짜 라이브러리(서버가 붙이는 brigadier 묶음)가 한다.
+ * Brigadier 1.1.8 대역(컴파일·시험 전용) — 등록과 루트만. 파싱·실행은 진짜 라이브러리(서버가 붙이는 brigadier 묶음)가 한다.
  * 파싱·실행·자동완성 메서드는 서명만 있다(덮어쓰는 하위 클래스 컴파일용 — 대역에서 부르면 던진다).
  */
 public class CommandDispatcher<S> {
@@ -25,6 +25,8 @@ public class CommandDispatcher<S> {
         root.addChild(build);
         return build;
     }
+
+    public void setConsumer(ResultConsumer<S> consumer) { throw new UnsupportedOperationException("brigadier stub"); }
 
     public RootCommandNode<S> getRoot() { return root; }
 

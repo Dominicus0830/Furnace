@@ -5,7 +5,6 @@ import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.goal.*;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -47,7 +46,7 @@ public class Ocelot extends Animal {
 
     @Override
     protected void registerGoals() {
-        temptGoal = new OcelotTemptGoal(this, 0.6, s -> ItemTags.is(s, "minecraft:ocelot_food"), true);
+        temptGoal = new OcelotTemptGoal(this, 0.6, s -> MobItems.is(s, "minecraft:cod", "minecraft:salmon"), true);
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(3, temptGoal);
         goalSelector.addGoal(7, new LeapAtTargetGoal(this, 0.3F));
@@ -130,7 +129,10 @@ public class Ocelot extends Animal {
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Ocelot(level, level.nextEntityId()); }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:ocelot_food"); }
+    @Override
+    public boolean doHurtTarget(Targetable t) { return t.hurtByMob(mobAttack(), (float) attributeValue(Attribute.ATTACK_DAMAGE), this); }
+
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:cod", "minecraft:salmon"); }
 
     @Override
     public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {

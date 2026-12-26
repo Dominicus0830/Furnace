@@ -3,7 +3,7 @@ package com.mojang.serialization;
 import com.mojang.datafixers.util.Pair;
 import java.util.stream.Stream;
 
-/** DataFixerUpper 8.0.16 대역(컴파일·시험 전용): 진짜와 같은 서술자. */
+/** DataFixerUpper 6.0.8 대역(컴파일·시험 전용): 진짜와 같은 서술자. */
 public interface MapLike<T> {
     T get(T key);
 

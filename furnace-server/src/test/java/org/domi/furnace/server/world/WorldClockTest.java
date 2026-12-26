@@ -61,7 +61,7 @@ class WorldClockTest {
         GameRules g = GameRules.fromStrings(java.util.Map.of("keepInventory", "true", "randomTickSpeed", "abc", "unknownRule", "1"));
         assertTrue(g.getBoolean("keepInventory"));
         assertEquals(0, g.getInt("randomTickSpeed"), "잘못된 정수는 경고 후 0(바닐라)");
-        assertEquals(51, GameRules.RULES.size());
+        assertEquals(45, GameRules.RULES.size(), "바닐라 1.20.1 규칙 45개");
         assertEquals("true", g.toStrings().get("keepInventory"));
         assertEquals(org.domi.furnace.server.world.storage.LevelData.DEFAULT_GAME_RULES.keySet(), new GameRules().toStrings().keySet());
     }

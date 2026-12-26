@@ -20,7 +20,7 @@ import org.domi.furnace.compat.CompatInternals;
  * <li>{@code sendPairingData}: 서버 추적기의 스폰 묶음(몹·물건은 {@code EntityTracker#pairingPackets}, 플레이어는 {@code Region#playerPairing})을
  *     API 패킷을 거쳐 NMS 패킷으로 바꿔 소비자에게 넘긴다.</li>
  * <li>{@code addPairing}·{@code removePairing}: 그 플레이어에게 스폰 묶음·지우기를 보낸다(보는 사람 목록은 그대로 — 바닐라와 같다).</li>
- * <li>{@code sendChanges}: 바뀐 위치·회전·데이터를 지금 보낸다. {@code getPositionBase}·{@code getLastSent*}: 서버 추적기가 마지막으로 보낸 값.</li>
+ * <li>{@code sendChanges}: 바뀐 위치·회전·데이터를 지금 보낸다.</li>
  * </ul>
  * 몹·물건은 그 엔티티를 가진 스레드에서 돈다({@link NmsEntities#call}). 플레이어 대상은 아무 스레드(바꾸기는 서버가 주인 스레드로 넘긴다).
  * 엔티티마다 하나(같은 객체).
@@ -92,41 +92,5 @@ public final class NmsServerEntity extends net.minecraft.server.level.ServerEnti
         List<org.domi.furnace.api.packet.ClientboundPacket> packets = onOwner("ServerEntity#sendPairingData", () -> CompatInternals.get().trackerPairing(handle));
         if (packets == null) return;
         for (var p : packets) consumer.accept((Packet<ClientGamePacketListener>) PacketDelivery.fromFurnace(p));
-    }
-
-    private double[] sent() {
-        var handle = entity.furnaceHandleOrNull();
-        return handle == null ? null : onOwner("ServerEntity#getLastSent", () -> CompatInternals.get().trackerSentState(handle));
-    }
-
-    /** 바닐라: 마지막으로 보낸 자리. 추적하지 않으면 지금 자리. */
-    @Override
-    public Vec3 getPositionBase() {
-        double[] s = sent();
-        return s == null ? entity.position() : new Vec3(s[0], s[1], s[2]);
-    }
-
-    @Override
-    public Vec3 getLastSentMovement() {
-        double[] s = sent();
-        return s == null ? entity.getDeltaMovement() : new Vec3(s[3], s[4], s[5]);
-    }
-
-    @Override
-    public float getLastSentXRot() {
-        double[] s = sent();
-        return s == null ? entity.getXRot() : (float) s[7];
-    }
-
-    @Override
-    public float getLastSentYRot() {
-        double[] s = sent();
-        return s == null ? entity.getYRot() : (float) s[6];
-    }
-
-    @Override
-    public float getLastSentYHeadRot() {
-        double[] s = sent();
-        return s == null ? entity.getYHeadRot() : (float) s[8];
     }
 }

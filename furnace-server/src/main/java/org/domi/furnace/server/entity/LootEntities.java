@@ -66,6 +66,7 @@ public final class LootEntities {
         EntityView(Entity e) { this.e = e; }
 
         public String type() { return e.typeName(); }
+        public org.domi.furnace.api.text.Text customDisplayName() { return e.hasCustomName() ? e.displayName() : null; }
         public boolean isOnFire() { return e.isOnFire(); }
         public boolean onGround() { return e.onGround(); }
         public double[] position() { return new double[] {e.x(), e.y(), e.z()}; }

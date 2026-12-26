@@ -8,6 +8,8 @@ ref net.minecraft.world.scores.Scoreboard
   addPlayerToTeam
   getDisplayObjective
   getObjective
+  hasObjective
+  hasPlayerScore
   getObjectiveNames
   getObjectives
   getOrCreatePlayerScore
@@ -61,6 +63,13 @@ ref net.minecraft.world.scores.Objective
   getRenderType
   setDisplayName
   setRenderType
+ref net.minecraft.world.scores.Score
+  <init>
+  getScore
+  setScore
+  getOwner
+  isLocked
+  setLocked
 ref net.minecraft.world.scores.Team
   isAlliedTo
 ref net.minecraft.world.scores.Team$Visibility
@@ -100,6 +109,3 @@ ref net.minecraft.world.scores.PlayerTeam
   unpackOptions
   setColor
   getColor
-ref net.minecraft.world.scores.Score
-  <init>
-  setLocked

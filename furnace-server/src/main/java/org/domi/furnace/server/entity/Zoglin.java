@@ -21,7 +21,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Zoglin extends Monster implements HoglinBase {
     /** canBeLeashed(디컴파일 y): Zoglin(ckv)은 Enemy 여도 맬 수 있다. */
     @Override
-    public boolean canBeLeashed() { return true; }
+    public boolean canBeLeashed() { return !isLeashed(); }
 
 
     public static final int DATA_BABY = EntityDataIds.Zoglin_DATA_BABY_ID;
@@ -124,7 +124,6 @@ public class Zoglin extends Monster implements HoglinBase {
         super.tick();
     }
 
-    @Override public Targetable getTarget() { return getTargetFromBrain(); }
 
     @Override public int getAttackAnimationRemainingTicks() { return attackAnimationRemainingTicks; }
 

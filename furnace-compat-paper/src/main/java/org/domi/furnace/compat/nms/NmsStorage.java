@@ -49,7 +49,7 @@ public final class NmsStorage {
         try {
             var own = NmsLevelStorages.own(level, kind);
             if (own != null) {
-                synchronized (own) { own.write(new ChunkPos(chunkX, chunkZ), tag); }
+                synchronized (own) { own.furnaceWrite(new ChunkPos(chunkX, chunkZ), tag); }
                 return CompletableFuture.completedFuture(null);
             }
             byte[] bytes = null;

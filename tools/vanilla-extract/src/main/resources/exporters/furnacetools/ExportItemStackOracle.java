@@ -62,7 +62,7 @@ public class ExportItemStackOracle {
     static final HexFormat HEX = HexFormat.of();
     static final String[] COLUMNS = {"save", "net", "damage", "flags", "maxStack", "rarity", "hoverName", "displayName", "descriptionId", "repairCost",
             "enchantments", "attributes", "potion", "tooltip", "tooltipAdvanced", "setDamage5", "setDamage-1", "setHoverName", "resetHoverName",
-            "setRepairCost3", "enchantSharpness3", "setEnchantmentsUnbreaking2", "removeEnchantments", "removeDisplay", "hideDye"};
+            "setRepairCost3", "enchantSharpness3", "setEnchantmentsUnbreaking2", "removeEnchantments", "removeDisplay"};
 
     public static void main(String[] a) throws Exception {
         Vanilla.boot();
@@ -124,7 +124,18 @@ public class ExportItemStackOracle {
         t.putString("id", id);
         t.putByte("Count", (byte) 3);
         t.put("tag", TagParser.parseTag(snbt));
-        return ItemStack.of(t);
+        return sorted(ItemStack.of(t));
+    }
+
+    /**
+     * Paper 는 읽기·태그 바꾸기·enchant 뒤에 Enchantments 를 id 순서로 줄 세운다(processEnchantOrder, 안정 정렬). 바닐라에는 없는 차이라 여기서 같은 일을 해
+     * 나머지를 견준다. setEnchantments 는 Paper 도 줄 세우지 않는다.
+     */
+    static ItemStack sorted(ItemStack s) {
+        if (s.getTag() == null || !s.getTag().contains("Enchantments", 9)) return s;
+        ListTag l = s.getTag().getList("Enchantments", 10);
+        if (l.size() > 1) l.sort(java.util.Comparator.comparing(e -> ((CompoundTag) e).getString("id")));
+        return s;
     }
 
     interface Fact { String get() throws Exception; }
@@ -147,6 +158,7 @@ public class ExportItemStackOracle {
         });
     }
 
+    /** 바닐라 getHoverName 은 읽을 수 없는 이름을 태그에서 지운다 — 앞 칸이 뒤 칸을 바꾸지 않게 글 칸은 사본으로 묻는다. */
     static List<String> facts(ItemStack s) {
         List<String> f = new ArrayList<>();
         f.add(attempt(() -> HEX.formatHex(canon(s.save(new CompoundTag())))));
@@ -168,12 +180,12 @@ public class ExportItemStackOracle {
             return HEX.formatHex(h) + HEX.formatHex(tag) + "/" + HEX.formatHex(canon(back.save(new CompoundTag())));
         }));
         f.add(attempt(() -> s.getDamageValue() + "/" + s.getMaxDamage()));
-        f.add(attempt(() -> bit("damageable", s.isDamageableItem()) + bit("damaged", s.isDamaged()) + bit("stackable", s.isStackable()) + bit("foil", s.hasFoil())
+        f.add(attempt(() -> bit("damageable", s.isDamageableItem()) + bit("damaged", s.isDamaged()) + bit("stackable", s.isStackable())
                 + bit("enchantable", s.isEnchantable()) + bit("enchanted", s.isEnchanted()) + bit("named", s.hasCustomHoverName()) + bit("edible", s.isEdible())));
         f.add(attempt(() -> String.valueOf(s.getMaxStackSize())));
         f.add(attempt(() -> s.getRarity().name().toLowerCase(java.util.Locale.ROOT)));
-        f.add(attempt(() -> json(s.getHoverName())));
-        f.add(attempt(() -> json(s.getDisplayName())));
+        f.add(attempt(() -> json(s.copy().getHoverName())));
+        f.add(attempt(() -> json(s.copy().getDisplayName())));
         f.add(attempt(() -> s.getDescriptionId()));
         f.add(attempt(() -> String.valueOf(s.getBaseRepairCost())));
         f.add(attempt(() -> {
@@ -200,18 +212,20 @@ public class ExportItemStackOracle {
             for (MobEffectInstance e : PotionUtils.getMobEffects(s)) b.append(HEX.formatHex(canon(e.save(new CompoundTag())))).append(',');
             return b.append(PotionUtils.getColor(s)).toString();
         }));
-        f.add(attempt(() -> lines(s.getTooltipLines(null, TooltipFlag.Default.NORMAL))));
-        f.add(attempt(() -> lines(s.getTooltipLines(null, TooltipFlag.Default.ADVANCED))));
+        f.add(attempt(() -> lines(s.copy().getTooltipLines(null, TooltipFlag.Default.NORMAL))));
+        f.add(attempt(() -> lines(s.copy().getTooltipLines(null, TooltipFlag.Default.ADVANCED))));
         f.add(edited(s, c -> c.setDamageValue(5)));
         f.add(edited(s, c -> c.setDamageValue(-1)));
         f.add(edited(s, c -> c.setHoverName(Component.literal("X"))));
         f.add(edited(s, ItemStack::resetHoverName));
         f.add(edited(s, c -> c.setRepairCost(3)));
-        f.add(edited(s, c -> c.enchant(Enchantments.SHARPNESS, 3)));
+        f.add(edited(s, c -> {
+            c.enchant(Enchantments.SHARPNESS, 3);
+            sorted(c);
+        }));
         f.add(edited(s, c -> EnchantmentHelper.setEnchantments(Map.of(Enchantments.UNBREAKING, 2), c)));
         f.add(edited(s, c -> EnchantmentHelper.setEnchantments(Map.of(), c)));
         f.add(edited(s, c -> c.removeTagKey("display")));
-        f.add(edited(s, c -> c.hideTooltipPart(ItemStack.TooltipPart.DYE)));
         return f;
     }
 

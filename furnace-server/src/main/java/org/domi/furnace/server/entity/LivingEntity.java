@@ -179,7 +179,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** 종류별 속성 공급자(바닐라 AttributeSupplier): 이 엔티티가 가지는 속성과 기본값. 하위 클래스가 덧붙인다(필드를 쓰지 말 것). */
     protected void createAttributes(AttributeMap map) {   // LivingEntity.createLivingAttributes
-        map.add(Attribute.MAX_HEALTH, 20.0).add(Attribute.KNOCKBACK_RESISTANCE, 0.0).add(Attribute.MOVEMENT_SPEED, 0.7)
+        map.add(Attribute.MAX_HEALTH, 20.0).add(Attribute.KNOCKBACK_RESISTANCE, 0.0).add(Attribute.MOVEMENT_SPEED, 0.7F)
                 .add(Attribute.ARMOR, 0.0).add(Attribute.ARMOR_TOUGHNESS, 0.0);
     }
 
@@ -1963,19 +1963,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /**
      * LivingEntity.onEquipItem(slot, old, new): 둘 다 비었거나 같은 아이템·컴포넌트이거나 첫 틱이면 없음. 관전자가 아니면,
-     * 조용하지 않고 새 것이 이 칸에 입는 장착 아이템이면 그 장착 소리(엔티티 난수 씨앗), doesEmitEquipEvent 면 장착 아이템이면 equip, 아니면 unequip.
+     * 새 것이 이 칸에 입는 장착 아이템일 때만 — 조용하지 않으면 장착 소리(엔티티 난수는 안 쓴다), doesEmitEquipEvent 면 equip.
      */
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
         if (newItem.isEmpty() && oldItem.isEmpty() || org.domi.furnace.server.menu.Stacks.isSameItemSameTags(oldItem, newItem) || firstTick) return;
         if (level == null || isSpectator()) return;
         EquipmentSlot equipSlot = DispenserEquip.equipableSlot(newItem);
         if (!isSilent() && equipSlot == slot) {
-            level.playSeededSound(null, x(), y(), z(), org.domi.furnace.server.block.ItemUse.equipSound(org.domi.furnace.server.item.ItemTools.itemName(newItem)), soundSource(),
-                    1.0F, 1.0F, random.nextLong());
+            level.playSound(null, x(), y(), z(), org.domi.furnace.server.block.ItemUse.equipSound(org.domi.furnace.server.item.ItemTools.itemName(newItem)), soundSource(), 1.0F, 1.0F);
         }
-        if (doesEmitEquipEvent(slot)) {
-            gameEvent(equipSlot != null ? org.domi.furnace.server.world.gameevent.GameEvent.EQUIP : org.domi.furnace.server.world.gameevent.GameEvent.UNEQUIP);
-        }
+        if (equipSlot == slot && doesEmitEquipEvent(slot)) gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
     }
 
     /** doesEmitEquipEvent: 몹·거치대는 모든 칸(플레이어만 방어구 칸 — ConnectionHandler 쪽). */

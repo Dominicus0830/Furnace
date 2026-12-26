@@ -32,7 +32,7 @@ public final class NmsLevelFields {
     public static it.unimi.dsi.fastutil.longs.Long2ObjectMap<it.unimi.dsi.fastutil.objects.ObjectSet<net.minecraft.server.level.ServerPlayer>> playersPerChunk(
             net.minecraft.server.level.DistanceManager self) {
         var out = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.objects.ObjectSet<net.minecraft.server.level.ServerPlayer>>();
-        for (var p : self.moonrise$getChunkMap().level.players()) {
+        for (var p : ((net.minecraft.server.level.ChunkMap) NmsBoundFields.named(self, net.minecraft.server.level.DistanceManager.class, "chunkMap", "DistanceManager#chunkMap")).level.players()) {
             out.computeIfAbsent(p.chunkPosition().toLong(), k -> new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>()).add(p);
         }
         return it.unimi.dsi.fastutil.longs.Long2ObjectMaps.unmodifiable(out);

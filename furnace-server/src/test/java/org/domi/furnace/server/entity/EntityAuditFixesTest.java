@@ -70,12 +70,9 @@ class EntityAuditFixesTest {
     void rabbitAttributesAndKillerBunny() {
         var r = (Rabbit) Entities.create(new BlockPlacementTest.TestLevel(), "minecraft:rabbit");
         assertEquals(0.0, r.attributes().get(Attribute.ARMOR).value());
-        assertEquals(3.0, r.attributes().get(Attribute.ATTACK_DAMAGE).value());
+        assertNull(r.attributes().get(Attribute.ATTACK_DAMAGE), "1.20.1 토끼는 공격력 속성이 없다(때릴 때 3·8 을 직접 쓴다)");
         r.setVariant(99);
         assertEquals(8.0, r.attributes().get(Attribute.ARMOR).value());
-        assertEquals(8.0, r.attributes().get(Attribute.ATTACK_DAMAGE).value());
-        r.setVariant(0);
-        assertEquals(3.0, r.attributes().get(Attribute.ATTACK_DAMAGE).value());
     }
 
     @Test

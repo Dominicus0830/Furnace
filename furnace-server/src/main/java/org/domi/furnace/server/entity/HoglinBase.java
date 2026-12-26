@@ -16,7 +16,10 @@ public interface HoglinBase {
         if (!attacker.isBaby() && (int) f > 0) f1 = f / 2.0F + attacker.level().random().nextInt((int) f);
         else f1 = f;
         boolean hurt = target.hurtByMob(new Entity.Damage("mob_attack", false, false, false), f1, attacker);
-        if (hurt && !attacker.isBaby()) throwTarget(attacker, target);
+        if (hurt) {
+            attacker.enchantDamageEffects(target);
+            if (!attacker.isBaby()) throwTarget(attacker, target);
+        }
         return hurt;
     }
 

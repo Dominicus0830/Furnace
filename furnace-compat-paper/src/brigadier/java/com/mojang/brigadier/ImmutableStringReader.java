@@ -1,6 +1,6 @@
 package com.mojang.brigadier;
 
-/** Brigadier 1.3.10 대역(컴파일 전용 — jar 에 넣지 않는다, build.gradle.kts 의 brigadier 소스셋). */
+/** Brigadier 1.1.8 대역(컴파일 전용 — jar 에 넣지 않는다, build.gradle.kts 의 brigadier 소스셋). */
 public interface ImmutableStringReader {
     String getString();
 

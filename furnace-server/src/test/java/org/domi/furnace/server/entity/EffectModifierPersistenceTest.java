@@ -14,15 +14,16 @@ import org.junit.jupiter.api.Test;
 
 class EffectModifierPersistenceTest {
 
+    private static final java.util.UUID SPEED = java.util.UUID.fromString("91AEAA56-376B-4498-935B-2F7F68070635");
     private static final double BASE = (double) 0.2F;   // 소 기본 이동 속도(float 상수)
 
-    /** 속성 NBT 에 저장된 수정자 id 들. */
-    private static java.util.List<String> savedModifierIds(Cow c) {
-        var out = new java.util.ArrayList<String>();
+    /** 속성 NBT 에 저장된 수정자 UUID 들. */
+    private static java.util.List<java.util.UUID> savedModifierIds(Cow c) {
+        var out = new java.util.ArrayList<java.util.UUID>();
         var list = c.attributes().save();
         for (int k = 0; k < list.size(); k++) {
-            if (list.get(k) instanceof NbtCompound t && t.tags().get("modifiers") instanceof NbtList mods) {
-                for (int j = 0; j < mods.size(); j++) out.add((String) ((NbtCompound) mods.get(j)).tags().get("id"));
+            if (list.get(k) instanceof NbtCompound t && t.tags().get("Modifiers") instanceof NbtList mods) {
+                for (int j = 0; j < mods.size(); j++) out.add(org.domi.furnace.server.attribute.AttributeModifier.load((NbtCompound) mods.get(j)).id());
             }
         }
         return out;
@@ -52,8 +53,8 @@ class EffectModifierPersistenceTest {
         var a = cow(level);
         a.addEffect(new MobEffectInstance(MobEffect.SPEED, 600, 0));
         var inst = a.attributes().get(Attribute.MOVEMENT_SPEED);
-        assertFalse(inst.isTransient("minecraft:effect.speed"));
-        assertTrue(savedModifierIds(a).contains("minecraft:effect.speed"));
+        assertFalse(inst.isTransient(SPEED));
+        assertTrue(savedModifierIds(a).contains(SPEED));
     }
 
     @Test
@@ -65,7 +66,7 @@ class EffectModifierPersistenceTest {
         b.load(a.save());
         assertTrue(b.removeEffect(MobEffect.SPEED));
         assertEquals(BASE, b.attributeValue(Attribute.MOVEMENT_SPEED), 1e-9);
-        assertFalse(savedModifierIds(b).contains("minecraft:effect.speed"));
+        assertFalse(savedModifierIds(b).contains(SPEED));
     }
 
     @Test

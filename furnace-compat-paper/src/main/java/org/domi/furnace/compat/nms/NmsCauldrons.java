@@ -39,43 +39,32 @@ public final class NmsCauldrons {
         return Class.forName("net.minecraft.core.cauldron.CauldronInteraction" + inner, true, NmsCauldrons.class.getClassLoader());
     }
 
-    /** Paper {@code CauldronInteraction.EMPTY}·{@code LAVA} — 빈 가마솥·용암 가마솥이 생성자에서 박는 표. */
-    public static CauldronInteraction.InteractionMap constant(String field) {
-        try {
-            return (CauldronInteraction.InteractionMap) type("").getField(field).get(null);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** Paper {@code CauldronInteraction.INTERACTIONS} 에서 이름으로. 모르는 이름이면 null. */
-    public static CauldronInteraction.InteractionMap named(String name) {
-        try {
-            return (CauldronInteraction.InteractionMap) ((Map<?, ?>) type("").getField("INTERACTIONS").get(null)).get(name);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** Paper {@code CauldronInteraction.newInteractionMap}: 없는 아이템은 "블록 기본 동작으로". */
+    /** Paper {@code CauldronInteraction.EMPTY}·{@code WATER}·{@code LAVA}·{@code POWDER_SNOW} — 가마솥 블록이 생성자에서 받는 표. */
     @SuppressWarnings("unchecked")
-    public static CauldronInteraction.InteractionMap newMap(String name) {
+    public static Map<net.minecraft.world.item.Item, CauldronInteraction> constant(String field) {
+        try {
+            return (Map<net.minecraft.world.item.Item, CauldronInteraction>) type("").getField(field).get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Paper {@code CauldronInteraction.newInteractionMap}: 없는 아이템은 "넘김". */
+    @SuppressWarnings("unchecked")
+    public static Map<net.minecraft.world.item.Item, CauldronInteraction> newMap() {
         try {
             Class<?> action = type("");
             Object pass = java.lang.reflect.Proxy.newProxyInstance(action.getClassLoader(), new Class<?>[] {action}, (self, method, args) -> switch (method.getName()) {
                 case "hashCode" -> System.identityHashCode(self);
                 case "equals" -> self == args[0];
                 case "toString" -> "CauldronInteraction[pass]";
-                default -> Class.forName("net.minecraft.world.ItemInteractionResult", true, action.getClassLoader())
-                        .getField("PASS_TO_DEFAULT_BLOCK_INTERACTION").get(null);
+                default -> net.minecraft.world.InteractionResult.PASS;
             });
             Object2ObjectOpenHashMap<Object, Object> real = new Object2ObjectOpenHashMap<>();
             real.defaultReturnValue(pass);
-            Object map = type("$InteractionMap").getConstructor(String.class, Map.class).newInstance(name, new Table(real));
-            ((Map<Object, Object>) action.getField("INTERACTIONS").get(null)).put(name, map);
-            return (CauldronInteraction.InteractionMap) map;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("cannot make the cauldron table " + name, e);
+            return (Map<net.minecraft.world.item.Item, CauldronInteraction>) (Map<?, ?>) new Table(real);
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("cannot make a cauldron table", e);
         }
     }
 

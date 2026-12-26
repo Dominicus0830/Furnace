@@ -18,11 +18,11 @@ class ServerLevel {
 
     private final ServerChunkCache chunkSource;
 
-    /** Paper(Moonrise): 이 레벨의 청크 스케줄러 — 자리·티켓을 서버 청크로 옮기는 보기 하나(2026-12-22). */
-    private final io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler chunkTaskScheduler =
+    /** Paper: 이 레벨의 청크 스케줄러 — 자리·티켓을 서버 청크로 옮기는 보기 하나(2026-12-22). */
+    public final io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler chunkTaskScheduler =
             io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler.furnaceFor(this);
 
-    /** 호환 모듈 전용({@code moonrise$getChunkTaskScheduler} 는 전체 껍데기에만 있다). */
+    /** 호환 모듈 전용. */
     public io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
 
     /**
@@ -30,13 +30,6 @@ class ServerLevel {
      * 구독자가 없을 때 이벤트를 불러도 관측 결과는 같으므로(취소할 쪽이 없다) 늘 참이다.
      */
     public boolean hasPhysicsEvent = true;
-
-    /**
-     * 바닐라 길 종류 캐시(PathfindingContext 가 {@code getPathTypeCache()} 로 받는다). Paper 는 칸별 해시 캐시를 sendBlockUpdated 마다 무효화한다. 서버 길찾기는
-     * 길 종류가 블록 상태 하나로 정해져 늘 최신 값을 쓰므로(상태별 메모) shim 도 늘 계산하는 하위 클래스다 — 무효화 이음이 필요 없고 region 스레드 여럿이 나눠도 안전하다.
-     * 설계 docs/compat/level-shim-roots-design-2026-12-16.md 1.1.
-     */
-    private final net.minecraft.world.level.pathfinder.PathTypeCache pathTypesByPosCache = org.domi.furnace.compat.nms.NmsPathTypeCache.create();
 
     /**
      * 바닐라 습격 목록 칸(getRaids·getRaidAt·isRaided 가 읽는다): 서버 습격을 비추는 보기 하나(설계 level-shim-roots-design 1.2). 습격 틱은 서버가 돌린다.
@@ -443,39 +436,27 @@ class ServerLevel {
      */
     @Override
     public net.minecraft.world.level.entity.LevelEntityGetter<Entity> getEntities() {
-        // Paper(Moonrise): 엔티티 찾기가 EntityLookup 이다 — GSit 같은 어댑터가 instanceof EntityLookup 으로 Paper 길을 고른다
-        return moonrise$getEntityLookup();
+        // Paper: 엔티티 찾기가 EntityLookup 이다 — GSit 같은 어댑터가 instanceof EntityLookup 으로 Paper 길을 고른다
+        return getEntityLookup();
+    }
+
+    private volatile io.papermc.paper.chunk.system.entity.EntityLookup entityLookup;
+
+    /** Paper: 이 월드의 엔티티 찾기(N2b-6 — 청크별 엔티티 묶음만). */
+    public final io.papermc.paper.chunk.system.entity.EntityLookup getEntityLookup() {
+        var l = entityLookup;
+        if (l == null) entityLookup = l = new io.papermc.paper.chunk.system.entity.EntityLookup(this);
+        return l;
     }
 
     /** 바닐라: 플레이어 없는 월드가 엔티티 틱을 쉬기까지 세는 수를 처음으로. */
     public void resetEmptyTime() { org.domi.furnace.compat.nms.NmsLevels.bridge().resetEmptyTime(getWorld().furnaceHandle()); }
 
-    /** Moonrise: 한 번에 청크 일을 나누는 구역의 크기(64칸, Paper 고정값). Furnace region 의 크기와는 다르다. */
-    public final int moonrise$getRegionChunkShift() { return 6; }
+    /** Paper: 틱 사이의 청크 일이 마지막으로 밀린 때(나노초). 이 서버는 청크 일을 틱 사이에 끼우지 않아 적는 쪽은 부른 플러그인뿐이다. */
+    public long lastMidTickExecuteFailure;
 
-    /** Moonrise: 틱 사이의 청크 일이 마지막으로 밀린 때(나노초). 이 서버는 청크 일을 틱 사이에 끼우지 않아 적는 쪽은 부른 플러그인뿐이다. */
-    private long lastMidTickFailure;
-    /** Paper: 예약 틱을 여덟 번 돌릴 때마다 청크 일을 돌보려고 세는 수. */
-    private long tickedBlocksOrFluids;
-
-    /**
-     * Moonrise: 로드된 청크, 그중 블록 틱·엔티티 틱 단계까지 오른 것. Paper 는 살아 있는 목록을 주지만 여기서는 부를 때마다 새 목록이다(넣고 빼도 서버는 안 바뀐다).
-     * 단계는 region 마다 그 region 에서 읽는다.
-     */
-    public final com.destroystokyo.paper.util.maplist.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getLoadedChunks() {
-        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.INACCESSIBLE);
-    }
-
-    public final com.destroystokyo.paper.util.maplist.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getTickingChunks() {
-        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.BLOCK_TICKING);
-    }
-
-    public final com.destroystokyo.paper.util.maplist.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getEntityTickingChunks() {
-        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.ENTITY_TICKING);
-    }
-
-    /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.ChunkStatus, boolean)} 와 같은 규칙. */
-    public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.ChunkStatus status) {
+    /** Paper: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.ChunkStatus, boolean)} 와 같은 규칙. */
+    public net.minecraft.world.level.chunk.ChunkAccess syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.ChunkStatus status) {
         if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
         return getChunk(chunkX, chunkZ, status, true);
     }
@@ -568,11 +549,8 @@ class ServerLevel {
      */
     public net.minecraft.world.level.Explosion explode(Entity entity, net.minecraft.world.damagesource.DamageSource damageSource,
             net.minecraft.world.level.ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire,
-            Level.ExplosionInteraction explosionSourceType, net.minecraft.core.particles.ParticleOptions particle,
-            net.minecraft.core.particles.ParticleOptions emitterParticle, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> soundEvent,
-            java.util.function.Consumer<net.minecraft.world.level.Explosion> configurator) {
-        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType,
-                particle, emitterParticle, soundEvent, configurator, true);
+            Level.ExplosionInteraction explosionSourceType) {
+        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType, true);
     }
 
     /** 바닐라 setDefaultSpawnPos: 스폰을 바꾸고 이벤트·알림·스폰 청크 티켓까지 서버가 한다(Bukkit World#setSpawnLocation 과 같은 길). */

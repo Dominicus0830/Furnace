@@ -65,7 +65,7 @@ public final class GoatAi {
     private static void initIdleActivity(Brain<Goat> brain) {
         brain.addActivityWithConditions(Activity.IDLE, List.of(
                 p(0, SetEntityLookTargetSometimes.createPlayers(6.0F, UniformInt.of(30, 60))),
-                p(0, new AnimalMakeLove(EntityType.GOAT)),
+                p(0, new AnimalMakeLove(EntityType.GOAT, 1.0F)),
                 p(1, new FollowTemptation(m -> SPEED_MULTIPLIER_WHEN_TEMPTED)),
                 p(2, BabyFollowAdult.create(ADULT_FOLLOW_RANGE, SPEED_MULTIPLIER_WHEN_FOLLOWING_ADULT)),
                 p(3, new RunOne<Goat>(List.<Map.Entry<? extends BehaviorControl<? super Goat>, Integer>>of(w(RandomStroll.stroll(SPEED_MULTIPLIER_WHEN_IDLING), 2),

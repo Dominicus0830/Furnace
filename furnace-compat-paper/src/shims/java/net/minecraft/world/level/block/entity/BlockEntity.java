@@ -120,34 +120,6 @@ class BlockEntity {
         c.furnaceBlockEntitySetNamedField(this, what, key, value);
     }
 
-    /** 떨어진 블록 엔티티가 받아 둔 컴포넌트(이름 → SNBT). 월드의 보기는 서버 블록 엔티티가 가진다. */
-    private volatile java.util.Map<String, String> furnaceComponents = java.util.Map.of();
-
-    /**
-     * 바닐라 components(): 아이템에서 받았으나 이 종류가 읽지 않은 컴포넌트의 읽기 전용 지도. 월드의 보기는 서버 블록 엔티티의 것을 부를 때마다 읽는다
-     * (바닐라는 이 객체 자체를 쥐지만 DataComponentMap 은 읽기 전용이라 값으로는 같다).
-     */
-    public net.minecraft.core.component.DataComponentMap components() {
-        return org.domi.furnace.compat.nms.NmsBlockEntityComponents.of(this);
-    }
-
-    /** 바닐라 setComponents: 통째로 바꾼다(저장 표시·패킷 없음). */
-    public void setComponents(net.minecraft.core.component.DataComponentMap map) {
-        furnaceSetComponentSnbt(org.domi.furnace.compat.nms.NmsBlockEntityComponents.snbtOf(map));
-    }
-
-    /** 호환 모듈 전용: 받아 둔 컴포넌트(이름 → SNBT). */
-    public final java.util.Map<String, String> furnaceComponentSnbt() {
-        ChunkAccess c = furnaceChunk;
-        return c == null ? furnaceComponents : c.furnaceBlockEntityComponents(this, "BlockEntity#components");
-    }
-
-    /** 호환 모듈 전용: {@link #furnaceComponentSnbt} 의 쓰기. */
-    public final void furnaceSetComponentSnbt(java.util.Map<String, String> snbt) {
-        ChunkAccess c = furnaceChunk;
-        if (c == null) furnaceComponents = java.util.Map.copyOf(snbt);
-        else c.furnaceBlockEntitySetComponents(this, "BlockEntity#components", snbt);
-    }
 
     /** 호환 모듈 전용: 묶인 서버 손잡이(없으면 null). */
     public final Object furnaceHandle() { return furnaceHandle; }
@@ -324,7 +296,7 @@ class BlockEntity {
                 : NmsChunks.bridge().detachedBlockEntityUpdateTag(blockState.furnaceStateId(), base());
         if (t == null) return null;
         CompoundTag tag = (CompoundTag) NbtBridge.fromFurnace(t);
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this, (be, registries) -> tag);
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this, be -> tag);
     }
 
     /** Paper sanitizeSentNbt: 클라이언트로 나가는 태그에서 영속 데이터(PublicBukkitValues)를 뺀다(넘긴 태그를 고쳐 돌려준다). */
@@ -380,17 +352,4 @@ class BlockEntity {
 
     @Override
     public String toString() { return getClass().getSimpleName() + "{" + BlockEntityType.getKey(type) + "@" + worldPosition + "}"; }
-
-    /**
-     * 바닐라: 아이템의 컴포넌트(이름·잠금·내용물 등 종류별)를 이 블록 엔티티가 받는다(NMS shim 5d — Axiom 블록 놓기). 월드의 보기면 그 칸 서버 블록 엔티티가
-     * 서버의 같은 코드로 받는다({@link org.domi.furnace.compat.nms.NmsOwner} 규칙). 월드 밖 블록 엔티티는 종류별 컴포넌트 읽기가 서버에만 있어 UnsupportedNmsCall.
-     */
-    public void applyComponentsFromItemStack(net.minecraft.world.item.ItemStack stack) {
-        if (furnaceChunk == null || level == null) {
-            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockEntity#applyComponentsFromItemStack",
-                    "reading item components into a block entity outside the world");
-        }
-        org.domi.furnace.compat.nms.NmsEffects.place(level, worldPosition, org.domi.furnace.api.internal.ChunkInternals.PLACE_APPLY_COMPONENTS, 0, null,
-                (stack == null ? net.minecraft.world.item.ItemStack.EMPTY : stack).furnaceValue(), false, "BlockEntity#applyComponentsFromItemStack");
-    }
 }
