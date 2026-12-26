@@ -179,6 +179,28 @@ class BlockEntityComponentsTest {
         assertEquals(77, ((SpawnerBlockEntity) level.getBlockEntity(p)).saveCustomOnly().getShort("Delay"));
     }
 
+    @Test
+    void blockEntityDataOnlyOpForLectern() {
+        var level = new BlockPlacementTest.TestLevel();
+        Pos p = new Pos(2, -60, 2);
+        level.setBlock(p, Blocks.get().defaultState("minecraft:lectern"), 3);
+        var book = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        book.putString("id", "minecraft:writable_book");
+        book.putInt("count", 1);
+        var data = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        data.putString("id", "minecraft:lectern");
+        data.putCompound("Book", book);
+        var stack = ItemTools.with(new ItemStack(item("minecraft:lectern"), 1), "minecraft:block_entity_data", data);
+        var be = (org.domi.furnace.server.block.entity.LecternBlockEntity) level.getBlockEntity(p);
+        assertFalse(BlockPlacement.updateCustomBlockEntityTag(level, new BlockPlacementTest.Actor(), p, stack), "권한 없으면 적용하지 않는다");
+        assertTrue(be.book().isEmpty());
+        var op = new BlockPlacementTest.Actor() {
+            @Override public boolean canUseGameMasterBlocks() { return true; }
+        };
+        assertTrue(BlockPlacement.updateCustomBlockEntityTag(level, op, p, stack));
+        assertEquals("minecraft:writable_book", ItemTools.itemName(be.book()));
+    }
+
     private static org.domi.furnace.server.net.io.nbt.NbtCompound spawnerData() {
         var t = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         t.putString("id", "minecraft:mob_spawner");

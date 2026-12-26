@@ -25,6 +25,9 @@ public class LecternBlockEntity extends BlockEntity {
 
     @Override public boolean isValid(int state) { return B.is(state, "lectern"); }
 
+    /** onlyOpCanSetNbt: 아이템에 담긴 블록 데이터(block_entity_data)는 관리자만 넣는다. */
+    @Override public boolean onlyOpCanSetNbt() { return true; }
+
     public ItemStack book() { return book; }
 
     public boolean hasBook() { return !book.isEmpty(); }

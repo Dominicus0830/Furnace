@@ -102,4 +102,22 @@ class EntityContentsSlotTest {
         ItemSlots.of(a, 0).set(ContainerEntityParityTest.item("minecraft:arrow", 1));
         assertEquals(-1, (int) (Integer) a.entityData().get(Arrow.DATA_EFFECT_COLOR), "바닐라는 일반 화살로 바꾸면 색이 -1");
     }
+
+    /** Arrow.addEffect → updateColor: 물약과 더한 효과를 함께 센 불투명 색. 빈 내용물은 -1. */
+    @Test
+    void arrowColorFollowsContents() {
+        var level = new ContainerEntityParityTest.Lvl();
+        var a = new Arrow(level, level.nextEntityId());
+        var slow = new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SLOWNESS, 600, 0);
+        var poison = new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.POISON, 100, 0);
+        a.addEffect(slow);
+        assertEquals(0xFF000000 | slow.effect().color(), a.color());
+        a.addEffect(poison);
+        assertEquals(Creeper.effectsColor(java.util.List.of(slow, poison)), a.color());
+        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1), "minecraft:potion_contents", java.util.Map.of()));
+        assertEquals(-1, a.color(), "빈 potion_contents");
+        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
+                "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:poison", "custom_color", 0x112233)));
+        assertEquals(0x112233, a.color(), "사용자 지정 색은 그대로");
+    }
 }
