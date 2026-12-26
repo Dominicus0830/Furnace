@@ -1049,7 +1049,6 @@ bb69df4f6a90	492b783673c4	옮김	이름	entity.ai.sensing.TemptingSensor#<clinit
 34bde618a236	9d73a4018008	옮김	이름	entity.ai.sensing.TemptingSensor#doTick
 8fbde529be37	1936378902a5	옮김	이름	entity.ai.sensing.VillagerHostilesSensor#isMatchingEntity
 e842c6c1c928	41925a3e7051	옮김	이름	entity.ai.targeting.TargetingConditions#test
-8c455af44231	84979c7fb5ef	옮김	사람	entity.ai.util.DefaultRandomPos#movePosUpOutOfSolid
 c146ee4b2080	c7e0f17126eb	옮김	사람	entity.ai.util.FlyingRandomPos
 e9518710add8	77946775e927	옮김	사람	entity.ai.util.FlyingRandomPos
 169e9006e012	813b635ace55	옮김	이름	entity.ai.util.GoalUtils#isOutsideLimits
