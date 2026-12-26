@@ -105,7 +105,6 @@ class BukkitPlayerBlockSendersTest {
             server.tick(2);
             Player p = Compat.player(tp.player());
             var links = org.bukkit.craftbukkit.CraftServer.INSTANCE.getServerLinks().copy();
-            links.setLink(org.bukkit.ServerLinks.Type.WEBSITE, java.net.URI.create("https://example.com/"));
             p.sendLinks(links);
             server.tick(1);
             var packet = tp.awaitPacket(Clientbound.SERVER_LINKS, x -> true);

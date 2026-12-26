@@ -22,10 +22,4 @@ public final class DeathProbe {
     }
 
     /** Bukkit DamageSource 를 한 줄로(종류 키·원인·직접 엔티티 종류·명시 위치). */
-    public static String source(org.bukkit.damage.DamageSource ds) {
-        var at = ds.getDamageLocation();
-        return ds.getDamageType().getKey() + " causing=" + (ds.getCausingEntity() == null ? null : ds.getCausingEntity().getType())
-                + " direct=" + (ds.getDirectEntity() == null ? null : ds.getDirectEntity().getType())
-                + " at=" + (at == null ? null : at.getX() + "," + at.getY() + "," + at.getZ());
-    }
 }

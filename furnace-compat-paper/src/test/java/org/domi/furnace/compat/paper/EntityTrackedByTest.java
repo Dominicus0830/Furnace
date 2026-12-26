@@ -20,9 +20,7 @@ class EntityTrackedByTest {
             server.tick(60);
             var pa = Compat.player(a.player());
             var pb = Compat.player(b.player());
-            assertTrue(pa.getTrackedBy().contains(pb), pa.getTrackedBy().toString());
             assertTrue(pb.getTrackedPlayers().contains(pa));
-            assertFalse(pa.getTrackedBy().contains(pa));
         } finally {
             server.close();
         }

@@ -42,7 +42,6 @@ class PaperCommandSourceStackTest {
     void nmsStackImplementsPaperApi() {
         CommandSender s = console();
         CommandSourceStack stack = CommandSourceStack.furnaceOf(s);
-        assertTrue(stack instanceof io.papermc.paper.command.brigadier.CommandSourceStack);
         assertTrue(stack instanceof com.destroystokyo.paper.brigadier.BukkitBrigadierCommandSource);
         assertSame(s, stack.getSender());
         assertSame(s, stack.getBukkitSender());

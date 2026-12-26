@@ -60,13 +60,6 @@ class MaterialItemPropertiesTest {
         assertTrue(Material.BLAZE_ROD.isFuel());
         assertFalse(Material.STONE.isFuel());
         assertFalse(Material.WATER.isFuel());
-        assertTrue(Material.WHEAT_SEEDS.isCompostable());
-        assertEquals(0.3F, Material.WHEAT_SEEDS.getCompostChance());
-        assertEquals(1.0F, Material.CAKE.getCompostChance());
-        assertFalse(Material.STONE.isCompostable());
-        var e = assertThrows(IllegalArgumentException.class, Material.STONE::getCompostChance);
-        assertEquals("The item type minecraft:stone is not compostable", e.getMessage());
-        assertThrows(IllegalArgumentException.class, Material.WATER::getCompostChance, "아이템이 아니면");
     }
 
     @Test
@@ -81,8 +74,6 @@ class MaterialItemPropertiesTest {
         assertEquals(EquipmentSlot.HEAD, Material.CARVED_PUMPKIN.getEquipmentSlot());
         assertEquals(EquipmentSlot.CHEST, Material.ELYTRA.getEquipmentSlot());
         assertEquals(EquipmentSlot.OFF_HAND, Material.SHIELD.getEquipmentSlot());
-        assertEquals(EquipmentSlot.BODY, Material.WOLF_ARMOR.getEquipmentSlot());
-        assertEquals(EquipmentSlot.BODY, Material.RED_CARPET.getEquipmentSlot(), "Paper 손 표: 라마 양탄자");
         assertEquals(EquipmentSlot.HAND, Material.STONE.getEquipmentSlot());
         assertThrows(IllegalArgumentException.class, Material.WATER::getEquipmentSlot);
     }

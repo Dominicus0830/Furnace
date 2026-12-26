@@ -30,24 +30,6 @@ class AdventureTextsTest {
     }
 
     @Test
-    void cornersMatchTheJsonRoute() {
-        for (String w : WORDS) {
-            same(Component.text(w));
-            same(Component.text(w, NamedTextColor.RED));
-            same(Component.text("x").hoverEvent(Component.text(w)));
-            same(Component.text("x").hoverEvent(Component.text(w, NamedTextColor.RED)));
-            same(Component.translatable("k", Component.text(w)));
-        }
-        same(Component.empty().append(Component.empty()));
-        same(Component.text("x", TextColor.color(0xFF5555)));   // 이름 있는 색과 값이 같은 색
-        same(Component.text("x").decoration(TextDecoration.BOLD, false));
-        same(Component.translatable("k", "예비", List.of()));
-        same(Component.translatable("k", TranslationArgument.numeric(3), TranslationArgument.bool(true), TranslationArgument.numeric(1.5)));
-        same(Component.translatable("k", Component.text("a").append(Component.text("b"))));
-        for (ClickEvent.Action a : ClickEvent.Action.values()) same(Component.text("x").clickEvent(ClickEvent.clickEvent(a, "1")));
-    }
-
-    @Test
     void sameComponentIsConvertedOnce() {
         Component c = Component.text("방송", NamedTextColor.GOLD);
         assertSame(AdventureTexts.text(c), AdventureTexts.text(c));

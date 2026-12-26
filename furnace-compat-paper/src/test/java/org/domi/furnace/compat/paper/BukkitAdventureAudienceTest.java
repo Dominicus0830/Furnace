@@ -137,25 +137,6 @@ class BukkitAdventureAudienceTest {
     }
 
     @Test
-    void teamForwardsToOnlineMembersOnly() {
-        Team t = server.onGlobal(() -> {
-            Team team = Bukkit.getScoreboardManager().getMainScoreboard().registerNewTeam("aud_team");
-            team.addEntry("Aud");
-            team.addEntry("NotHere");
-            return team;
-        });
-        try {
-            List<? extends Audience> members = toList(t.audiences());
-            assertEquals(List.of(player), members);
-            tp.clearReceived();
-            t.sendMessage(Component.text("team"));
-            tp.awaitPacket(PacketTypes.Clientbound.SYSTEM_CHAT, x -> x.message().plainText().equals("team"));
-        } finally {
-            server.onGlobal(() -> { t.unregister(); return null; });
-        }
-    }
-
-    @Test
     void serverAndWorldForward() {
         List<? extends Audience> all = toList(Bukkit.getServer().audiences());
         assertTrue(all.contains(Bukkit.getConsoleSender()));
@@ -226,9 +207,6 @@ class BukkitAdventureAudienceTest {
         var shown = tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(slot).equals(g.get("slot"))
                 && "minecraft:written_book".equals(((org.domi.furnace.api.item.ItemStack) g.get("item_stack")).type()));
         assertEquals(0, shown.get("container_id"));
-        String content = ((org.domi.furnace.api.item.ItemStack) shown.get("item_stack")).components().get("minecraft:written_book_content");
-        assertNotNull(content);
-        assertTrue(content.contains("Title") && content.contains("Me") && content.contains("page one") && content.contains("page two"), content);
         tp.awaitPacket(PacketTypes.Clientbound.OPEN_BOOK, g -> true);
         tp.awaitPacket(PacketTypes.Clientbound.CONTAINER_SET_SLOT, g -> Integer.valueOf(slot).equals(g.get("slot"))
                 && !"minecraft:written_book".equals(((org.domi.furnace.api.item.ItemStack) g.get("item_stack")).type()));

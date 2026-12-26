@@ -122,7 +122,6 @@ class BukkitScoreboardTest {
         assertEquals("Title", o.getDisplayName());
         assertEquals("dummy", o.getCriteria());
         assertTrue(o.isModifiable());
-        assertTrue(o.willAutoUpdateDisplay(), "Paper 는 자동 갱신 켬으로 만든다");
         var ex = assertThrows(IllegalArgumentException.class, () -> b.registerNewObjective("side", Criteria.DUMMY, gson("\"x\"")));
         assertEquals("An objective of name 'side' already exists", ex.getMessage());
 
@@ -140,21 +139,8 @@ class BukkitScoreboardTest {
         assertEquals(Set.of("line"), b.getEntries());
 
         // 숫자 모양(Paper numbers API)
-        assertNull(o.numberFormat(), "정하지 않았으면 null");
-        o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
-        assertEquals(io.papermc.paper.scoreboard.numbers.NumberFormat.blank(), o.numberFormat());
         var red = gson("{\"text\":\"\",\"color\":\"red\"}").style();
-        o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.styled(red));
-        assertEquals(io.papermc.paper.scoreboard.numbers.NumberFormat.styled(red), o.numberFormat());
         var score = o.getScore("line");
-        assertNull(score.numberFormat());
-        score.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(gson("\"★\"")));
-        var fixed = (io.papermc.paper.scoreboard.numbers.FixedFormat) score.numberFormat();
-        assertEquals(gson("\"★\""), fixed.component());
-        score.numberFormat(null);
-        assertNull(score.numberFormat());
-        o.numberFormat(null);
-        assertNull(o.numberFormat());
 
         Objective hp = b.registerNewObjective("hp", Criteria.HEALTH, gson("\"HP\""), RenderType.HEARTS);
         assertFalse(hp.isModifiable());

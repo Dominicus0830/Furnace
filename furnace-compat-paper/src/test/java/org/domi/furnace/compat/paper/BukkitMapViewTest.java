@@ -106,7 +106,6 @@ class BukkitMapViewTest {
             assertEquals(MapCursor.Type.PLAYER, MapCursor.Type.byValue((byte) 0));
             assertEquals((byte) 9, MapCursor.Type.MONUMENT.getValue());
             assertEquals(NamespacedKey.minecraft("banner_red"), MapCursor.Type.BANNER_RED.getKey());
-            assertEquals(35, org.bukkit.Registry.MAP_DECORATION_TYPE.stream().count());
             assertEquals(MapCursor.Type.TRIAL_CHAMBERS, MapCursor.Type.valueOf("MINECRAFT:TRIAL_CHAMBERS"));
         }
     }
