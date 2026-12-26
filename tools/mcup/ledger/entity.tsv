@@ -1060,10 +1060,10 @@ a5c287981ace	f996bbdd064a	옮김	사람	entity.spawn.SpawnReason
 831fe6afc7b0	d8a8fe1a2c14	옮김	주석	menu.ServerPlaceRecipe#findSlotMatchingUnusedItem
 67b2f712f2ab	359895af8b05	옮김	사람	net.protocol.play.SyncPlayerPosition
 7f88760933ed	4d85aa4baeb0	옮김	이름	recipe.StackedContents#<init>
-01c44bec8267	c34c04f29a4f	옮김	이름	recipe.StackedContents#accountSimpleStack
+01c44bec8267	09c8073e15b5	옮김	사람	recipe.StackedContents#accountSimpleStack
 35b86c337825	f8b289892e6d	옮김	사람	recipe.StackedContents#accountStack
 6c16c8dff8d8	3c3949bc2dfd	옮김	이름	recipe.StackedContents#accountStack
-dd17ae6cc5fd	f15a0981056e	옮김	이름	recipe.StackedContents#accountStack
+dd17ae6cc5fd	51c4af79ae35	옮김	사람	recipe.StackedContents#accountStack
 3ff5ab56eb7f	e50bfe5a5466	옮김	사람	recipe.StackedContents#add
 585bdfefd12c	577295a6e712	옮김	이름	recipe.StackedContents#canCraft
 c7c2071a4014	aa0e42aab25f	옮김	이름	recipe.StackedContents#canCraft
@@ -1071,6 +1071,7 @@ c7c2071a4014	aa0e42aab25f	옮김	이름	recipe.StackedContents#canCraft
 cba3bb352b88	8b867058225d	옮김	이름	recipe.StackedContents#fromStackingIndex
 0328e30f87e2	f7a0403f73ae	옮김	이름	recipe.StackedContents#getBiggestCraftableStack
 c0ac0ba8d4d7	3eeb0847610e	옮김	이름	recipe.StackedContents#getBiggestCraftableStack
+cfaa74d1cf3e	84089f10b1a0	옮김	사람	recipe.StackedContents#getBiggestCraftableStack
 5a97b68ce4de	15c2bec9c961	옮김	이름	recipe.StackedContents#has
 df60a9d3a5f2	75d3ace341ba	옮김	이름	recipe.StackedContents#take
 07a1061f59ca	df0e35a90532	옮김	사람	recipe.StackedContents$Picker
@@ -1084,7 +1085,7 @@ dc6deddd6735	0d5456c58e63	옮김	사람	recipe.StackedContents$Picker
 de2ef7005f21	583ec015e9fc	옮김	사람	recipe.StackedContents$Picker
 f6f3a09accce	c5e6db0cc3f4	옮김	사람	recipe.StackedContents$Picker
 fc22eec8d098	e69b313083da	옮김	사람	recipe.StackedContents$Picker
-f4c8a04e7bbd	90407989442f	옮김	이름	recipe.StackedContents$Picker#tryPick
+f4c8a04e7bbd	055bbf635f6d	옮김	사람	recipe.StackedContents$Picker#tryPick
 49428fc93dd2	6ecfd6e1fe6a	옮김	이름	recipe.StackedContents$Picker#visit
 89a6684f557b	2c33707ee54d	옮김	사람	trade.VillagerTrades#enchantBookForEmeralds
 f157a8cc9064	508d80af5a6e	옮김	사람	trade.VillagerTrades#enchantedItemForEmeralds
