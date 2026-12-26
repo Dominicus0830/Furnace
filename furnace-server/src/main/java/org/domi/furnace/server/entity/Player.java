@@ -311,6 +311,11 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public InventoryHost inventoryHost() { return inventoryHost; }
 
+    /** Player.mayInteract → Level.mayInteract: 스폰 보호 밖이고 월드 보더 안. */
+    public boolean mayInteract(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+        return (inventoryHost == null || inventoryHost.mayInteract(pos.x(), pos.z())) && level.withinBorder(pos);
+    }
+
     public void inventoryHost(InventoryHost h) { this.inventoryHost = h; }
 
     public Player(int entityId, UUID uuid, String name, Channel channel) {
@@ -1682,23 +1687,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();
             motion.setVelocity(v[0] * 0.6, v[1], v[2] * 0.6);
-        });
-    }
-
-    /** push 뒤 ServerPlayer 속도 패킷을 바로 보낸다(MaceItem.knockback). 더하기·보내기가 주인 스레드에서 쪼개지지 않는다. */
-    public void pushAndSendNow(double dx, double dy, double dz) {
-        runOnOwnerOrNow(() -> {
-            motion.push(dx, dy, dz);
-            sendCurrentVelocity();
-        });
-    }
-
-    /** 속도 Y 만 바꾸고(setDeltaMovement(with Y)) 현재 속도를 바로 보낸다(MaceItem.hurtEnemy). */
-    public void setVelocityYAndSendNow(double vy) {
-        runOnOwnerOrNow(() -> {
-            double[] v = motion.velocity();
-            motion.setVelocity(v[0], vy, v[2]);
-            sendCurrentVelocity();
         });
     }
 
