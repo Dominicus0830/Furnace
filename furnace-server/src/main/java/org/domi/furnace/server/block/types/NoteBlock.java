@@ -14,7 +14,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -122,13 +121,8 @@ public class NoteBlock extends BlockBehavior {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        return B.holdsTag(stack, "minecraft:noteblock_top_instruments") && hit.face() == Dir.UP
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (B.holdsTag(player.itemInHand(hand), "minecraft:noteblock_top_instruments") && hit.face() == Dir.UP) return InteractionResult.PASS;
         int s = NOTE.cycle(state);
         level.setBlock(pos, s, 3);
         playNote(player, s, level, pos);

@@ -20,7 +20,6 @@ import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.event.inventory.InventoryType;
-import org.bukkit.inventory.view.AnvilView;
 import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.compat.nms.gen.FieldRedirects;
 import org.domi.furnace.compat.paper.Compat;
@@ -117,7 +116,7 @@ class NmsPluginAnvilMenuTest {
         assertEquals("hello", FieldRedirects.get$AnvilMenu$itemName(menu));
         assertEquals(Items.PAPER, menu.getSlot(2).getItem().getItem(), "결과 칸 = 플러그인 계산");
         assertEquals(Material.PAPER, view.getTopInventory().getItem(2).getType());
-        assertEquals("hello", ((AnvilView) menu.getBukkitView()).getRenameText());
+        assertEquals("hello", ((org.bukkit.inventory.AnvilInventory) menu.getBukkitView().getTopInventory()).getRenameText());
 
         // 닫기 → 플러그인 removed(아이템을 돌려주지 않는다)
         sp.doCloseContainer();
@@ -135,7 +134,7 @@ class NmsPluginAnvilMenuTest {
         menu.setItemName("named");
         // 바닐라 모루: 이름만 바꿔도 결과가 생기고 비용은 1 이상
         assertEquals(Items.DIRT, menu.getSlot(2).getItem().getItem());
-        assertTrue(((AnvilView) menu.getBukkitView()).getRepairCost() >= 1);
+        assertTrue(((org.bukkit.inventory.AnvilInventory) menu.getBukkitView().getTopInventory()).getRepairCost() >= 1);
         // 덮지 않은 닫기 = 바닐라: 입력 칸을 플레이어에게 돌려준다(결과는 사라진다)
         sp.doCloseContainer();
         server.tick(1);

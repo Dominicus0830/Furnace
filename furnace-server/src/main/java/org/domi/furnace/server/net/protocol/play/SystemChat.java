@@ -1,4 +1,4 @@
-// S→C 시스템 채팅(0x6C) — 명령 결과·서버 공지. overlay=true 면 액션바.
+// S→C 시스템 채팅(0x64) — 명령 결과·서버 공지. overlay=true 면 액션바.
 package org.domi.furnace.server.net.protocol.play;
 
 import org.domi.furnace.server.net.io.Types;

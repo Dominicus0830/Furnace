@@ -498,4 +498,8 @@ public class Cat extends TamableAnimal {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
+
+    @Override public int getAmbientSoundInterval() { return 120; }
+
+    @Override public boolean isSteppingCarefully() { return isCrouching() || super.isSteppingCarefully(); }
 }

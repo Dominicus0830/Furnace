@@ -73,8 +73,7 @@ class ArrowHitsPlayerTest {
     private double pushed(int punch) {
         var p = victim();
         var a = arrow();
-        var bow = new ItemStack(ItemContext.id("minecraft:item", "bow"), 1);
-        a.setFiredFromWeapon(punch == 0 ? bow : EnchantTools.enchant(bow, "minecraft:punch", punch));
+        a.setKnockback(punch);
         hit(a, p);
         return p.motion().velocity()[0];
     }

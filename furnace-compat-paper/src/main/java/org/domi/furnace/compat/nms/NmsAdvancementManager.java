@@ -62,7 +62,14 @@ public final class NmsAdvancementManager extends ServerAdvancementManager {
                 var f = AdvancementList.class.getField("advancements");
                 f.setAccessible(true);
                 f.set(this, new ForwardingMap<ResourceLocation, Advancement>() {
-                    @Override protected Map<ResourceLocation, Advancement> delegate() { return java.util.Collections.unmodifiableMap(list().advancements); }
+                    @SuppressWarnings("unchecked")
+                    @Override protected Map<ResourceLocation, Advancement> delegate() { 
+                        try {
+                            return java.util.Collections.unmodifiableMap((Map<ResourceLocation, Advancement>) f.get(list()));
+                        } catch (IllegalAccessException e) {
+                            throw new IllegalStateException(e);
+                        }
+                    }
                 });
             } catch (ReflectiveOperationException e) {
                 throw new UnsupportedNmsCall("AdvancementList#advancements", "the full shell AdvancementList is not loaded");

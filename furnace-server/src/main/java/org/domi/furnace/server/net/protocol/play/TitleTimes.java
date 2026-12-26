@@ -1,4 +1,4 @@
-// S→C 제목 시간(0x66): 나타남·유지·사라짐 틱.
+// S→C 제목 시간(0x60): 나타남·유지·사라짐 틱.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

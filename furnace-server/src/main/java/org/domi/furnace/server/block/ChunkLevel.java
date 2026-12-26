@@ -2034,8 +2034,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 엔티티 사망 전리품 평가(services 위임). */
     public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-            String damageType, Player attacker, Player lastPlayer, long seed) {
-        return services().entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+            org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+        return services().entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
     }
 
     /** 낚시 전리품 평가(services 위임). */
@@ -2396,15 +2396,7 @@ public abstract class ChunkLevel implements BlockLevel {
         return e;
     }
 
-    /** 계산기·입자·소리를 지정한 폭발(윈드 차지). */
-    public Explosion explode(Entity source, double x, double y, double z, float radius, Explosion.Calculator calc, int small, int large, String sound) {
-        Explosion e = new Explosion(this, source, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK).withCalculator(calc, small, large, sound);
-        e.explode();
-        e.finalizeExplosion(true);
-        return e;
-    }
-
-    /** ExplosionInteraction → BlockInteraction (게임 규칙 반영). kind: NONE, BLOCK, MOB, TNT, TRIGGER. */
+    /** ExplosionInteraction → BlockInteraction (게임 규칙 반영). kind: NONE, BLOCK, MOB, TNT, STANDARD(그 밖은 블록을 두지 않음). */
     public Explosion.BlockInteraction destroyType(String kind) { return destroyType(kind, this::gameRule); }
 
     /** {@link #destroyType(String)} 의 몸통: gameRule 은 참거짓 게임 규칙 읽기(NMS Level#explode 다리가 서버 규칙으로 부른다). */
@@ -2417,7 +2409,7 @@ public abstract class ChunkLevel implements BlockLevel {
                     : Explosion.BlockInteraction.KEEP;
             case "STANDARD" -> Explosion.BlockInteraction.DESTROY;
             case "TNT" -> gameRule.test("tntExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
-            default -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+            default -> Explosion.BlockInteraction.KEEP;
         };
     }
 

@@ -153,7 +153,7 @@ class EntityViewPlayersTest {
         // 대상 쪽(자기 화면)은 바뀌지 않는다
         assertFalse(ids(chTgt).contains(AddPlayer.ID));
 
-        // 지우면 플레이어로 돌아온다
+        // 지우면 플레이어로 돌아온다(플레이어 전용 스폰 패킷)
         EntityViewRules.setAppearance(OWNER, tgt.uuid(), obs, null, null, true);
         tick();
         int back = -1;

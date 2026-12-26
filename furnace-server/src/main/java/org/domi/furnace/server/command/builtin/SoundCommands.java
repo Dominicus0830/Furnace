@@ -68,15 +68,13 @@ public final class SoundCommands {
     private static final SimpleCommandExceptionType ERROR_TOO_FAR = new SimpleCommandExceptionType(Text.translatable("commands.playsound.failed"));
 
     public static void registerPlaySound(CommandDispatcher<CommandSource> d) {
-        var sound = argument("sound", ResourceLocationArgument.id()).suggests(AVAILABLE_SOUNDS)
-                .executes(c -> play(c, SoundSource.MASTER, caller(c.getSource()), pos(c.getSource()), 1.0F, 1.0F, 0.0F));
+        var sound = argument("sound", ResourceLocationArgument.id()).suggests(AVAILABLE_SOUNDS);
         for (SoundSource src : SoundSource.values()) sound.then(sourceNode(src));
         d.register(literal("playsound").requires(s -> s.hasPermission(2)).then(sound));
     }
 
     private static LiteralArgumentBuilder<CommandSource> sourceNode(SoundSource src) {
         return literal(src.key())
-                .executes(c -> play(c, src, caller(c.getSource()), pos(c.getSource()), 1.0F, 1.0F, 0.0F))
                 .then(argument("targets", EntityArgument.players())
                         .executes(c -> play(c, src, EntityArgument.getPlayers(c, "targets"), pos(c.getSource()), 1.0F, 1.0F, 0.0F))
                         .then(argument("pos", Vec3Argument.vec3())
@@ -94,7 +92,6 @@ public final class SoundCommands {
 
     private static double[] pos(CommandSource s) { return new double[] {s.x(), s.y(), s.z()}; }
 
-    private static Collection<Player> caller(CommandSource s) { return s.getPlayer() == null ? List.of() : List.of(s.getPlayer()); }
 
     private static int play(CommandContext<CommandSource> c, SoundSource src, Collection<Player> targets, double[] pos, float volume, float pitch,
                             float minVolume) throws CommandSyntaxException {

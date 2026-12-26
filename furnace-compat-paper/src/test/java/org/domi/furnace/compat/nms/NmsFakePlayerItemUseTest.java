@@ -12,12 +12,10 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.item.ItemStack;
@@ -49,10 +47,9 @@ import org.junit.jupiter.api.TestInstance;
 class NmsFakePlayerItemUseTest {
 
     static final GameProfile PROFILE = new GameProfile(UUID.nameUUIDFromBytes("worldedit".getBytes()), "[WorldEdit]");
-    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.LEFT, false, false);
 
     static final class FakePlayer extends ServerPlayer {
-        FakePlayer(ServerLevel level) { super(level.getServer(), level, PROFILE, INFO); }
+        FakePlayer(ServerLevel level) { super(level.getServer(), level, PROFILE); }
     }
 
     FurnaceTestServer server;
@@ -139,7 +136,7 @@ class NmsFakePlayerItemUseTest {
         set(base, Blocks.FLOWER_POT.defaultBlockState());
         ItemStack flower = new ItemStack(Items.DANDELION, 1);
         BlockHitResult hit = aim(flower, base, Direction.UP);
-        ItemInteractionResult r = get(base).useItemOn(flower, level, fake, InteractionHand.MAIN_HAND, hit);
+        InteractionResult r = get(base).use(level, fake, InteractionHand.MAIN_HAND, hit);
         assertTrue(r.consumesAction());
         assertSame(Blocks.POTTED_DANDELION.defaultBlockState(), get(base));
         assertEquals(0, flower.getCount());
@@ -197,7 +194,7 @@ class NmsFakePlayerItemUseTest {
         BlockHitResult hit = aim(stack, base, Direction.UP);
         InteractionResult result = stack.useOn(new UseOnContext(fake, InteractionHand.MAIN_HAND, hit));
         if (result != InteractionResult.SUCCESS) {
-            if (get(base).useItemOn(stack, level, fake, InteractionHand.MAIN_HAND, hit).consumesAction()) result = InteractionResult.SUCCESS;
+            if (get(base).use(level, fake, InteractionHand.MAIN_HAND, hit).consumesAction()) result = InteractionResult.SUCCESS;
             else result = stack.getItem().use(level, fake, InteractionHand.MAIN_HAND).getResult();
         }
         assertFalse(result == InteractionResult.SUCCESS);
@@ -234,7 +231,7 @@ class NmsFakePlayerItemUseTest {
         aim(trident, base, Direction.UP);
         assertEquals(InteractionResult.CONSUME, Items.TRIDENT.use(level, fake, InteractionHand.MAIN_HAND).getResult());
 
-        ItemStack worn = ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:trident", 1).withComponent("minecraft:damage", "249"), 1);
+        ItemStack worn = ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:trident", 1).withTag("{Damage:249}"), 1);
         aim(worn, base, Direction.UP);
         var r = Items.TRIDENT.use(level, fake, InteractionHand.MAIN_HAND);
         assertEquals(InteractionResult.FAIL, r.getResult());
@@ -269,7 +266,7 @@ class NmsFakePlayerItemUseTest {
                         + (Compat.entity(e.entity()) instanceof org.bukkit.entity.Projectile pr && pr.getShooter() == fake.getBukkitEntity())));
         try {
             ItemStack charged = ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:crossbow", 1)
-                    .withComponent("minecraft:charged_projectiles", "[{id:\"minecraft:arrow\",count:1}]"), 1);
+                    .withTag("{Charged:1b,ChargedProjectiles:[{id:\"minecraft:arrow\",Count:1b}]}"), 1);
             fake.setItemInHand(InteractionHand.MAIN_HAND, charged);
             fake.absMoveTo(target.getX() + 0.5, target.getY() + 1, target.getZ() + 0.5, 0.0F, 90.0F);   // 돌 바로 위에서 아래로 쏜다
             var r = Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND);

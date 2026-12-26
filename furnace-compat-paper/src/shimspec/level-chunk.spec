@@ -205,6 +205,8 @@ class net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 class net.minecraft.world.level.storage.loot.LootParams
 # 플러그인이 만든 전리품 표: 손 조각이 내용을 들고, 굴리기는 Paper 몸통이 아래 형식들로 한다(서버 데이터 팩 표는 서버 다리)
 class net.minecraft.world.level.storage.loot.LootTable
+  pools:[Lnet/minecraft/world/level/storage/loot/LootPool; => net.minecraft.world.level.storage.loot.LootTable.furnacePools pure
+  functions:[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction; => net.minecraft.world.level.storage.loot.LootTable.furnaceFunctions pure
 ref net.minecraft.world.level.storage.loot.LootContext
   getRandom
 ref net.minecraft.world.level.storage.loot.LootContext$Builder

@@ -93,4 +93,6 @@ public class Skeleton extends AbstractSkeleton {
         super.dropCustomDeathLoot(source, looting, byPlayer);
         Creeper.dropSkullIfCharged(this, damageSourceEntity(), "skeleton_skull");
     }
+
+    @Override public boolean canFreeze() { return false; }
 }

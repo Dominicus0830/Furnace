@@ -23,7 +23,6 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.network.protocol.game.ClientboundLightUpdatePacket;
@@ -74,7 +73,7 @@ class ChunkPacketShimTest {
         assertEquals(List.of("blockEntitiesData", "extraPackets"), lists.stream().map(Field::getName).toList());
         Class<?> info = (Class<?>) ((ParameterizedType) lists.getFirst().getGenericType()).getActualTypeArguments()[0];
         assertEquals("BlockEntityInfo", info.getSimpleName());
-        assertTrue(FriendlyByteBuf.class.isAssignableFrom(chunk.getConstructor(RegistryFriendlyByteBuf.class, int.class, int.class).getParameterTypes()[0]));
+        assertTrue(FriendlyByteBuf.class.isAssignableFrom(chunk.getConstructor(FriendlyByteBuf.class, int.class, int.class).getParameterTypes()[0]));
         // BlockEntityInfo: int 둘(packedXZ, y 순서)·종류·태그, 네 값 생성자
         List<Field> ints = fields(info, int.class);
         assertEquals(List.of("packedXZ", "y"), ints.stream().map(Field::getName).toList());
@@ -99,7 +98,7 @@ class ChunkPacketShimTest {
     @Test
     void anEmptyBufferGivesEmptyDataTheLibraryThenFills() {
         // ProtocolLib ChunkData·LightData.fromValues: 0 버퍼로 만든 뒤 setter·addAll 로 채운다
-        var buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(new byte[64]), null);
+        var buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(new byte[64]));
         var chunk = new ClientboundLevelChunkPacketData(buf, 0, 0);
         assertTrue(chunk.getHeightmaps().isEmpty());
         assertEquals(0, chunk.furnaceBuffer().length);
@@ -135,7 +134,7 @@ class ChunkPacketShimTest {
         // ProtocolLib StructureCache 의 빈 자료용 직렬화기는 NbtAccounter 를 이름으로 찾는다 — 없으면 fromValues·createPacket 이 NPE
         Class<?> accounter = Class.forName("net.minecraft.nbt.NbtAccounter");
         assertNotNull(accounter.getMethod("unlimitedHeap").invoke(null));
-        var chunk = new ClientboundLevelChunkPacketData(new RegistryFriendlyByteBuf(new ZeroLikeBuffer(), null), 0, 0);
+        var chunk = new ClientboundLevelChunkPacketData(new FriendlyByteBuf(new ZeroLikeBuffer()), 0, 0);
         assertTrue(chunk.getHeightmaps().isEmpty());
         assertEquals(0, chunk.furnaceBuffer().length);
         assertTrue(chunk.furnaceBlockEntities().isEmpty());
@@ -196,7 +195,7 @@ class ChunkPacketShimTest {
             assertTrue(PacketDelivery.reversible(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT));
 
             // 바이트로 쓰고 다시 읽어도 같다(바닐라 write·읽기 생성자 모양)
-            var out = new RegistryFriendlyByteBuf(Unpooled.buffer(), null);
+            var out = new FriendlyByteBuf(Unpooled.buffer());
             shim.getChunkData().write(out);
             var again = new ClientboundLevelChunkPacketData(out, 0, 0);
             assertEquals(0, out.readableBytes());

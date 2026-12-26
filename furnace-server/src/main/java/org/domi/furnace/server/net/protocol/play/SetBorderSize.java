@@ -1,4 +1,4 @@
-// S→C 월드 보더 크기 즉시 설정(0x4F): double (바닐라는 getLerpTarget 을 싣는다).
+// S→C 월드 보더 크기 즉시 설정(0x49): double (바닐라는 getLerpTarget 을 싣는다).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

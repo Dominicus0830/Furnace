@@ -20,7 +20,7 @@ class Projectile {
     public void setOwner(Entity entity) {
         if (entity == null) return;
         NmsEntityOwner.write(this, "Projectile#setOwner");
-        var op = new EntityEdit.OwnerCall(entity.getUUID(), false, false);
+        var op = new EntityEdit.OwnerCall(entity.getUUID());
         if (furnaceNotInWorld()) furnaceDetachedOp("Projectile#setOwner", op);
         else furnaceEditOf("Projectile#setOwner", op);
         furnaceOwnerObject = entity;

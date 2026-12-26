@@ -75,19 +75,19 @@ class RidingTest {
         Zombie z = zombie(level);
         z.startRiding(c);
         c.positionRider(z);
-        // 닭 승객점 (0, 0.7, -0.1) − 좀비 탈것점 (0, 0.7, 0)
+        // 닭: 몸 가운데 높이(0.35) + 좀비 getMyRidingOffset(-0.45), 몸 방향 뒤로 0.1
         assertEquals(0.5, z.x(), 1e-6);
-        assertEquals(-60.0, z.y(), 1e-6);
+        assertEquals(-60 + 0.35 - 0.45, z.y(), 1e-6);
         assertEquals(0.4, z.z(), 1e-6);
-        // 아기 좀비: 탈것점 0.5 배, 닭이 90 도 돌면 승객점도 돈다(x = +0.1)
+        // 아기 좀비: getMyRidingOffset 0, 닭의 몸이 90 도 돌면 승객 자리도 돈다(x = +0.1)
         Zombie baby = zombie(level);
         baby.setBaby(true);
         z.stopRiding();
         assertTrue(baby.startRiding(c, true));
-        c.setYRot(90.0F);
+        c.yBodyRot = 90.0F;
         c.positionRider(baby);
         assertEquals(0.6, baby.x(), 1e-6);
-        assertEquals(-60 + 0.7 - 0.35, baby.y(), 1e-6);
+        assertEquals(-60 + 0.35, baby.y(), 1e-6);
         assertEquals(0.5, baby.z(), 1e-6);
     }
 
@@ -102,7 +102,7 @@ class RidingTest {
         int zombieTicks = z.tickCount;
         level.tickEntities(k -> true);
         assertEquals(zombieTicks + 1, z.tickCount, "승객은 탈것이 한 번만 틱한다");
-        assertEquals(c.y(), z.y(), 1e-6);
+        assertEquals(c.y() + 0.35 - 0.45, z.y(), 1e-6);
         assertEquals(c.z() - 0.1, z.z(), 1e-6);
         c.discard();
         assertNull(z.vehicle(), "탈것이 사라지면 내린다");
@@ -228,7 +228,7 @@ class RidingTest {
         assertEquals(List.of(p, z), c.passengers(), "플레이어는 맨 앞(조종자)");
         assertSame(p, c.getControllingPassenger());
         c.positionRider(p);
-        assertEquals(-60 + 0.7 - 0.6, p.y(), 1e-6, "플레이어 탈것점 (0, 0.6, 0)");
+        assertEquals(-60 + 0.35 - 0.35, p.y(), 1e-6, "플레이어 getMyRidingOffset -0.35");
         // 탄 동안 발행된 위치는 회전만 반영
         double y = p.y();
         p.publishPosition(100, 100, 100, 45.0F, 10.0F, false);
@@ -348,7 +348,7 @@ class RidingTest {
         return p;
     }
 
-    /** 플레이어 위 승객 자리: 자세의 몸 높이 × 크기 속성 − 승객의 탈것 부착점. 고리·자기 자신은 거절. */
+    /** 플레이어 위 승객 자리: 자세의 몸 높이 × 0.75 + 승객의 getMyRidingOffset. 고리·자기 자신은 거절. */
     @Test
     void passengerOnPlayerSitsOnTopOfTheCurrentPose() {
         var level = new BlockPlacementTest.TestLevel();
@@ -361,10 +361,10 @@ class RidingTest {
         assertNull(z.save(), "플레이어 위의 것은 청크에 저장하지 않는다(바닐라: 승객은 탈것이 저장)");
         p.positionRider(z);
         assertEquals(0.5, z.x(), 1e-9);
-        assertEquals(-60 + 1.8 - 0.7, z.y(), 1e-6);
+        assertEquals(-60 + 1.8 * 0.75 - 0.45, z.y(), 1e-6);
         p.sneaking(true);
         p.positionRider(z);
-        assertEquals(-60 + 1.5 - 0.7, z.y(), 1e-6, "웅크리면 낮아진다");
+        assertEquals(-60 + 1.5 * 0.75 - 0.45, z.y(), 1e-6, "웅크리면 낮아진다");
         p.sneaking(false);
         Player top = player(level, 911, new ConcurrentEmbeddedChannel());
         assertTrue(top.startRiding(z, true));

@@ -1,4 +1,4 @@
-// 클릭 이벤트(바닐라 ClickEvent, 1.21.1: action + 문자열 value).
+// 클릭 이벤트(바닐라 ClickEvent: action + 문자열 value).
 package org.domi.furnace.api.text;
 
 import java.util.Objects;

@@ -1,4 +1,4 @@
-// S→C 월드 보더 경고 시간(0x50): VarInt 초 (ClientboundSetBorderWarningDelayPacket).
+// S→C 월드 보더 경고 시간(0x4A): VarInt 초 (ClientboundSetBorderWarningDelayPacket).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

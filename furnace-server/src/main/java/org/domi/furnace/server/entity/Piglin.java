@@ -294,4 +294,13 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 
     @Override
     public double getPassengersRidingOffset() { return bbHeight() * 0.92; }
+
+    /** Piglin.startRiding: 아기가 호글린에 탈 때는 이미 탄 아기 위로(셋까지) 올라탄다. */
+    @Override
+    public boolean startRiding(Rider v, boolean force) {
+        if (isBaby() && v instanceof Hoglin) {
+            for (int i = 3; i != 1 && v.firstPassenger() != null; i--) v = v.firstPassenger();
+        }
+        return super.startRiding(v, force);
+    }
 }

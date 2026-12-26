@@ -212,48 +212,6 @@ class NmsDetachedBukkitEntityTest {
         assertFalse(pig.save(new net.minecraft.nbt.CompoundTag()), "지운 엔티티는 저장하지 않는다");
     }
 
-    /** Paper: 월드 밖 엔티티도 원인 있는 지우기 직전에 EntityRemoveEvent(Bukkit remove = PLUGIN, 생성 중이면 없음, 원인 없는 discard 는 없음). */
-    @Test
-    void removingADetachedEntityFiresEntityRemoveEventLikePaper() {
-        List<String> seen = new CopyOnWriteArrayList<>();
-        List<Object> entities = new CopyOnWriteArrayList<>();
-        var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
-            var ev = (org.bukkit.event.entity.EntityRemoveEvent) e;
-            seen.add(ev.getCause().name());
-            entities.add(ev.getEntity());
-        }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
-        org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().register(rl);
-        try {
-            Entity a = create("minecraft:pig", 0.5, 56.5);
-            CraftEntity ab = a.getBukkitEntity();
-            ab.remove();
-            assertEquals(List.of("PLUGIN"), seen, "Bukkit remove 는 원인 PLUGIN");
-            assertSame(ab, entities.get(0), "이벤트의 엔티티가 그 Bukkit 엔티티");
-            assertTrue(a.isRemoved());
-            assertFalse(on(() -> level.addFreshEntity(a, SpawnReason.CUSTOM)), "지운 엔티티는 넣지 않는다");
-            ab.remove();
-            assertEquals(List.of("PLUGIN", "PLUGIN"), seen, "이미 지워진 엔티티도 원인이 있으면 다시 낸다(Paper setRemoved)");
-
-            seen.clear();
-            Entity b = create("minecraft:cow", 0.5, 57.5);
-            b.discard();
-            assertEquals(List.of(), seen, "원인 없는 discard 는 이벤트 없음");
-            Entity c = create("minecraft:cow", 0.5, 58.5);
-            c.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-            assertEquals(List.of("DESPAWN"), seen);
-            assertTrue(c.isRemoved());
-
-            seen.clear();
-            Entity g = create("minecraft:cow", 0.5, 59.5);
-            g.furnaceSetGenerationField(true);
-            g.getBukkitEntity().remove();
-            assertEquals(List.of(), seen, "월드 생성 중에는 원인이 없다(Paper CraftEntity#remove)");
-            assertTrue(g.isRemoved());
-        } finally {
-            org.bukkit.event.entity.EntityRemoveEvent.getHandlerList().unregister(rl);
-        }
-    }
-
     /** Paper: 월드 밖 엔티티의 효과 변경도 부른 때 EntityPotionEffectEvent 를 낸다(취소·덮기). 넣을 때는 그 결정을 이벤트 없이 쓴다 — 한 번만 난다. */
     @Test
     void potionEffectEventsFireWhenCalledAndAreNotRefiredWhenAdded() {
@@ -264,14 +222,14 @@ class NmsDetachedBukkitEntityTest {
         var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
             var ev = (org.bukkit.event.entity.EntityPotionEffectEvent) e;
             seen.add(ev.getAction() + ":" + ev.getCause() + ":" + ev.getModifiedType().getKey().getKey());
-            if (cancelSlow[0] && ev.getModifiedType() == org.bukkit.potion.PotionEffectType.SLOWNESS) ev.setCancelled(true);
+            if (cancelSlow[0] && ev.getModifiedType() == org.bukkit.potion.PotionEffectType.SLOW) ev.setCancelled(true);
         }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
         try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 200, 1)));
-            assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 200, 0)), "Paper addPotionEffect 는 취소돼도 true");
+            assertTrue(b.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW, 200, 0)), "Paper addPotionEffect 는 취소돼도 true");
             assertTrue(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SPEED));
-            assertFalse(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS), "취소한 효과는 없다");
+            assertFalse(b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOW), "취소한 효과는 없다");
             assertEquals(List.of("ADDED:PLUGIN:speed", "ADDED:PLUGIN:slowness"), seen);
 
             seen.clear();
@@ -279,7 +237,7 @@ class NmsDetachedBukkitEntityTest {
             assertEquals(List.of(), seen, "넣을 때 효과 이벤트를 다시 내지 않는다");
             var world = on(() -> new org.bukkit.potion.PotionEffectType[] {
                     b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SPEED) ? org.bukkit.potion.PotionEffectType.SPEED : null,
-                    b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS) ? org.bukkit.potion.PotionEffectType.SLOWNESS : null});
+                    b.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOW) ? org.bukkit.potion.PotionEffectType.SLOW : null});
             assertEquals(org.bukkit.potion.PotionEffectType.SPEED, world[0], "넣은 엔티티에 걸린 효과");
             assertEquals(null, world[1], "취소한 효과는 넣은 엔티티에도 없다(그때의 결정을 쓴다)");
             on(() -> { b.remove(); return null; });
@@ -579,9 +537,8 @@ class NmsDetachedBukkitEntityTest {
         assertTrue(java.lang.reflect.Modifier.isStatic(field.getModifiers()) && java.lang.reflect.Modifier.isFinal(field.getModifiers()));
         var dims = net.minecraft.world.entity.player.Player.STANDING_DIMENSIONS;
         if (dims != null) {
-            assertEquals(0.6F, dims.width(), 0.0F);
-            assertEquals(1.8F, dims.height(), 0.0F);
-            assertEquals(1.62F, dims.eyeHeight(), 0.0F);
+            assertEquals(0.6F, dims.width, 0.0F);
+            assertEquals(1.8F, dims.height, 0.0F);
         }
         var handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
         var sp = ((org.domi.furnace.server.plugin.PlayerHandle) tp.player()).handle();

@@ -72,7 +72,7 @@ public record ClientboundSetEntityDataPacket(int entityId, List<Entry> entries) 
         static Value ofText(Text v) { return new TextValue(v); }
         /** 텍스트 또는 없음(null). 커스텀 이름 같은 옵션 텍스트 칸에 쓴다. */
         static Value ofOptionalText(Text v) { return new OptionalTextValue(v); }
-        /** 자세 번호(Pose.id()). 1.21.1 순서로 0 서 있음, 1 겉날개 비행, 2 잠, 3 수영, 4 회전 공격, 5 웅크림, 6 긴 점프, 7 죽음 …이다. */
+        /** 자세 번호(Pose.id()). 0 서 있음, 1 겉날개 비행, 2 잠, 3 수영, 4 회전 공격, 5 웅크림, 6 긴 점프, 7 죽음 …이다. */
         static Value ofPose(int pose) { return new PoseValue(pose); }
     }
 

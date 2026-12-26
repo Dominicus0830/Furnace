@@ -1,4 +1,4 @@
-// S→C 시뮬레이션 거리(0x62): VarInt.
+// S→C 시뮬레이션 거리(0x5C): VarInt.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

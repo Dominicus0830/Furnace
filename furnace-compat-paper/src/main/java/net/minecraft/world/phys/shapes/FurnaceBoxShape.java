@@ -9,7 +9,7 @@ final class FurnaceBoxShape extends VoxelShape {
     FurnaceBoxShape(double[] boxes) { super(boxes); }
 
     @Override
-    public it.unimi.dsi.fastutil.doubles.DoubleList getCoords(net.minecraft.core.Direction.Axis axis) {
+    protected it.unimi.dsi.fastutil.doubles.DoubleList getCoords(net.minecraft.core.Direction.Axis axis) {
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("VoxelShape#getCoords", "box-list shape without full shells");
     }
 }

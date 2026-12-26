@@ -291,7 +291,7 @@ class StructuresApiTest {
         frame.put("Rotation", rot);
         NbtCompound item = new NbtCompound();
         item.putString("id", "minecraft:stone");
-        item.putInt("count", 1);
+        item.putByte("Count", (byte) 1);
         frame.put("Item", item);
         frame.putByte("ItemRotation", (byte) 2);
         importHangingTemplate("test:frame", frame, 0.96875, 0.5, 0.5);

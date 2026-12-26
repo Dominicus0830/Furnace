@@ -144,9 +144,9 @@ public final class NmsBeehive {
             if (!beeDataClass().isInstance(bee)) throw new ClassCastException(String.valueOf(bee));
             if (NmsBoundCalls.view(bee) instanceof Bee b) return b.token;
             NbtCompound saved = new NbtCompound();
-            saved.put("entity_data", ((CompoundTag) own(bee, "entityData")).furnace());
-            saved.putInt("ticks_in_hive", (Integer) own(bee, "ticksInHive"));
-            saved.putInt("min_ticks_in_hive", (Integer) own(bee, "minOccupationTicks"));
+            saved.put("EntityData", ((CompoundTag) own(bee, "entityData")).furnace());
+            saved.putInt("TicksInHive", (Integer) own(bee, "ticksInHive"));
+            saved.putInt("MinOccupationTicks", (Integer) own(bee, "minOccupationTicks"));
             return new Object[] {saved, own(bee, "ticksInHive"), own(bee, "exitTickCounter")};
         }
 
@@ -187,10 +187,10 @@ public final class NmsBeehive {
             switch (key) {
                 case "BeeData#ticksInHive": return read()[0];
                 case "BeeData#exitTickCounter": return read()[1];
-                case "BeeData#minOccupationTicks": return ((NbtCompound) read()[2]).getInt("min_ticks_in_hive");
+                case "BeeData#minOccupationTicks": return ((NbtCompound) read()[2]).getInt("MinOccupationTicks");
                 case "BeeData#entityData": {
                     CompoundTag t = entityData;
-                    if (t == null) entityData = t = CompoundTag.fromFurnace(((NbtCompound) read()[2]).getCompound("entity_data"));
+                    if (t == null) entityData = t = CompoundTag.fromFurnace(((NbtCompound) read()[2]).getCompound("EntityData"));
                     return t;
                 }
                 default: throw new IllegalArgumentException(key);

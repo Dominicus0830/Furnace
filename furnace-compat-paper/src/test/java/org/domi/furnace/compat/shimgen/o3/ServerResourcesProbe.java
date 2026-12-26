@@ -101,7 +101,7 @@ public final class ServerResourcesProbe {
             @Override
             public String fromJson(com.google.gson.JsonObject json) { return json.get("pack_format").getAsString(); }
         };
-        try (PackResources paper = repo.getPack("paper").open()) {
+        try (PackResources paper = repo.getPack("file/bukkit").open()) {
             check(out, "pack metadata", "41", paper.getMetadataSection(format));
         }
     }

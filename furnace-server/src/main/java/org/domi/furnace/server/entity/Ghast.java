@@ -5,7 +5,6 @@ import java.util.EnumSet;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
-import org.domi.furnace.server.block.Clip;
 import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.control.MoveControl;
 import org.domi.furnace.server.entity.ai.control.Mth;
@@ -223,16 +222,16 @@ public class Ghast extends FlyingMob implements Enemy {
                     chargeTime++;
                     if (chargeTime == 10 && !ghast.isSilent()) level.levelEvent(null, 1015, ghast.blockPosition(), 0);
                     if (chargeTime == 20) {
-                        double[] v = Clip.viewVector(ghast.xRot(), ghast.yRot());
-                        double dx = t.x() - (ghast.x() + v[0] * 4.0);
+                        Vec3 v = ghast.getViewVector(1.0F);
+                        double dx = t.x() - (ghast.x() + v.x() * 4.0);
                         double dy = t.y() + t.bbHeight() * 0.5 - (0.5 + ghast.y() + ghast.bbHeight() * 0.5);
-                        double dz = t.z() - (ghast.z() + v[2] * 4.0);
+                        double dz = t.z() - (ghast.z() + v.z() * 4.0);
                         if (!ghast.isSilent()) level.levelEvent(null, 1016, ghast.blockPosition(), 0);
                         LargeFireball fireball = new LargeFireball(level, level.nextEntityId());
                         fireball.setExplosionPower(ghast.getExplosionPower());
                         fireball.bukkitYield = ghast.getExplosionPower();   // Paper
                         fireball.launchFrom(ghast, dx, dy, dz);
-                        fireball.setPos(ghast.x() + v[0] * 4.0, ghast.y() + ghast.bbHeight() * 0.5 + 0.5, fireball.z() + v[2] * 4.0);
+                        fireball.setPos(ghast.x() + v.x() * 4.0, ghast.y() + ghast.bbHeight() * 0.5 + 0.5, fireball.z() + v.z() * 4.0);
                         level.addFreshEntity(fireball);
                         chargeTime = -40;
                     }

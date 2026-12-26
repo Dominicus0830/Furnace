@@ -1,4 +1,4 @@
-// 바닐라 Fireball(AbstractHurtingProjectile + 아이템 모양): 클라이언트가 그릴 아이템(기본 불쏘시개)을 데이터(8)로 가진다. 맞을 수 없다(hurt 거짓).
+// 바닐라 Fireball(AbstractHurtingProjectile + 아이템 모양): 클라이언트가 그릴 아이템(기본 불쏘시개)을 데이터(8)로 가진다. 기본 모양이면 빈 스택을 둔다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -16,26 +16,29 @@ public abstract class Fireball extends AbstractHurtingProjectile {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_ITEM_STACK, SetEntityData.SERIALIZER_ITEM, defaultItem());
+        entityData.define(DATA_ITEM_STACK, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
     }
 
-    public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ITEM_STACK); }
+    private ItemStack itemRaw() { return (ItemStack) entityData.get(DATA_ITEM_STACK); }
 
-    public void setItem(ItemStack stack) { entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? defaultItem() : stack.withCount(1)); }
+    public ItemStack getItem() {
+        ItemStack raw = itemRaw();
+        return raw.isEmpty() ? defaultItem() : raw;
+    }
+
+    public void setItem(ItemStack stack) {
+        if (stack.itemId() != defaultItem().itemId() || stack.tag().present()) entityData.set(DATA_ITEM_STACK, stack.withCount(1));
+    }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putCompound("Item", ItemStackNbt.write(getItem()));
+        if (!itemRaw().isEmpty()) tag.putCompound("Item", ItemStackNbt.write(itemRaw()));
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("Item") instanceof NbtCompound c) setItem(ItemStackNbt.read(c));
-        else setItem(ItemStack.EMPTY);
+        setItem(ItemStackNbt.read(tag.getCompound("Item")));
     }
-
-    /** 바닐라 Fireball.hurt: 받지 않는다(화살은 튕겨 남고, 불덩이는 사라지지 않는다). */
-    @Override protected boolean hurtBody(Damage source, float amount) { return false; }
 }

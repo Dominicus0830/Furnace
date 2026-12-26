@@ -34,7 +34,7 @@ class MyPluginTest {
 
     @Test
     void greetsOnJoin(FurnaceTestServer server) {
-        TestPlayer steve = server.join("Steve");            // 실제 접속 흐름(핸드셰이크 → 로그인 → 구성 → 플레이)
+        TestPlayer steve = server.join("Steve");            // 실제 접속 흐름(핸드셰이크 → 로그인 → 플레이)
         steve.awaitMessage(s -> s.contains("Welcome"));      // 입장 이벤트에서 보낸 메시지
 
         steve.command("/home set");                          // 서버가 처리한 뒤 돌아온다

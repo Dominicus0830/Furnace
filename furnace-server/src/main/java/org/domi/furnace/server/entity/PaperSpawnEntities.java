@@ -85,7 +85,7 @@ public final class PaperSpawnEntities {
                 if (e instanceof AbstractHurtingProjectile p) {
                     p.moveTo(x, y, z, yaw, pitch);
                     double ry = Math.toRadians(yaw), rp = Math.toRadians(pitch), xz = Math.cos(rp);   // Location.getDirection
-                    p.assignDirectionalMovement(-xz * Math.sin(ry), -Math.sin(rp), xz * Math.cos(ry), 1.0);
+                    p.setDirection(-xz * Math.sin(ry), -Math.sin(rp), xz * Math.cos(ry));
                 } else if (e != null) {   // 생물(ABS_MOVE)
                     e.absMoveTo(x, y, z, yaw, pitch);
                     if (e instanceof LivingEntity living) living.setYHeadRot(yaw);

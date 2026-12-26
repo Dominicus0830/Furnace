@@ -93,9 +93,13 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
         if (brewing) {
             brewTime--;
             boolean done = brewTime == 0;
-            if (done && brewable) doBrew(level);
-            else if (!brewable || ing.itemId() != ingredientItem) brewTime = 0;
-            setChanged(level);
+            if (done && brewable) {
+                doBrew(level);
+                setChanged(level);
+            } else if (!brewable || ing.itemId() != ingredientItem) {
+                brewTime = 0;
+                setChanged(level);
+            }
         } else if (brewable && fuel > 0) {
             fuel--;
             // 플러그인 BrewingStartEvent: 남은 시간·레시피 시간을 처리기가 바꾼다(Paper 와 같은 자리, 연료를 줄인 직후)

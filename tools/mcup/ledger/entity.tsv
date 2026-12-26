@@ -35,7 +35,6 @@ ef2692326f2b	3ee2f061e4ec	옮김	사람	entity.AbstractArrow#<init>
 0a5a17f54139	506a901a9f6f	옮김	이름	entity.AbstractArrow#addAdditionalSaveData
 3a919d2c6ec1	accd92b6bb73	옮김	주석	entity.AbstractArrow#canHit
 2d8846e35289	3525fe2016ad	옮김	이름	entity.AbstractArrow#defineSynchedData
-d015f5a7a3cf	f31f81a50afc	옮김	이름	entity.AbstractArrow#isPickable
 f82aa6e1c46c	78cfa62c0d39	옮김	이름	entity.AbstractArrow#onHitBlock
 fc49f045bca8	b5ad2600f79e	옮김	이름	entity.AbstractArrow#onHitEntity
 6554c04ad130	67f0d0a5efba	옮김	이름	entity.AbstractArrow#playerTouch
@@ -184,7 +183,6 @@ ed2c3c9a42b9	f218fa5deb4f	옮김	사람	entity.Boat#defaultGravity
 3712922d91d9	d31b996f94f3	옮김	이름	entity.Boat#defineSynchedData
 ceb1bb92d9cf	fc776b5611ca	옮김	사람	entity.Boat#defineSynchedData
 4fb01ca38c7f	fb73c77c99b7	옮김	사람	entity.Boat#dropItem
-8ff95ad580c2	69de32fb7bea	옮김	이름	entity.Boat#elasticRangeLeashBehaviour
 0441e81688ef	883c53966dd5	옮김	이름	entity.Boat#floatBoat
 e73a3ab090ea	f224b86ac973	옮김	이름	entity.Boat#getBubbleTime
 c664733f1460	331f56ef2059	옮김	이름	entity.Boat#getControllingPassenger
@@ -204,13 +202,10 @@ d1dd7335736f	d97cc755c762	옮김	이름	entity.Boat#getPaddleState
 9a0226f2afc2	9a31ebb2a15c	옮김	이름	entity.Boat#isPushable
 78e88d7ddd83	e24002a4aa02	옮김	이름	entity.Boat#isUnderWater
 0f16033fc513	17c018aa659b	옮김	이름	entity.Boat#isUnderwater
-219ab48f22fe	cc6c89aaed72	옮김	사람	entity.Boat#leashData
-e36721eb55a5	e857691b0fab	옮김	사람	entity.Boat#leashData
 1c110710b7d9	38f7456604d1	옮김	이름	entity.Boat#onAboveBubbleCol
 8aac857eca8b	0a735558eb42	옮김	사람	entity.Boat#placeRider
 b61b67ca2017	0afde8d07b8a	옮김	이름	entity.Boat#push
 4d0c14ef1930	582b27abc489	옮김	이름	entity.Boat#readAdditionalSaveData
-48ef199839c7	eb23880c1b46	옮김	이름	entity.Boat#remove
 2ec36777509e	479fe472cb4f	옮김	이름	entity.Boat#setBubbleTime
 de3df6baa6e1	52ba38544dae	옮김	이름	entity.Boat#setPaddleState
 4e150f1e243f	3a19bc5dfd46	옮김	이름	entity.Boat#setVariant
@@ -272,6 +267,9 @@ ea8a7d7534e4	2e9bbc4e2b7f	옮김	이름	entity.ChestBoat#openCustomInventoryScre
 1cb3384f3e94	82ae624c0b00	옮김	이름	entity.Chicken#createAttributes
 b72e881484b1	0c7d873c5648	옮김	이름	entity.Chicken#getBreedOffspring
 d80b83e4550d	5fb9e147c0e4	옮김	사람	entity.Chicken#getExperienceReward
+55bf70954767	a41ad64edf89	옮김	사람	entity.Consuming
+8809a99a9f04	a34fbf775d3e	옮김	사람	entity.Consuming
+881a818aaf93	d3e5ed139872	옮김	사람	entity.Consuming
 ecb9849e947b	7fad6d4162c1	옮김	사람	entity.Consuming#tick
 f052acabd21b	63ee4478e18e	옮김	사람	entity.Consuming#tick,entity.PlayerVitals#eat
 6832a35df94b	d53cdcbf204e	옮김	사람	entity.ContainerEntity
@@ -305,7 +303,6 @@ c94d429cad63	4ef55548e268	옮김	이름	entity.Dolphin#tick
 22593a66dcbb	0a383b3cf811	옮김	이름	entity.Dolphin#travel
 74038714c268	abd5fae35804	옮김	이름	entity.Dolphin$DolphinSwimWithPlayerGoal#canUse
 5241ea3e3e6d	60ed37f1e396	옮김	이름	entity.Donkey#getBreedOffspring
-9ae6411b7516	41cf48b6b916	옮김	사람	entity.DragonFireball#hurtBody
 050922b335ef	09090f634b23	옮김	사람	entity.DragonPhase
 28651da0a83e	996aafb4900f	옮김	사람	entity.DragonPhase
 4ee8ad3ee1dd	1df9898e169d	옮김	사람	entity.DragonPhase
@@ -411,8 +408,6 @@ aa4fc7b7a263	b31cf24149e3	옮김	이름	entity.EvokerFangs#dealDamageTo
 cb6896c462a5	d8a83c83f2ff	옮김	사람	entity.FallingBlockEntity
 57d809fe107e	08d9a3eefbd4	옮김	이름	entity.FallingBlockEntity#causeFallDamage
 9c256b122c71	29cd7fb14b11	옮김	이름	entity.FallingBlockEntity#tick
-ac2cab01917f	41cf48b6b916	옮김	사람	entity.Fireball#hurtBody
-c8f3605e7958	41cf48b6b916	옮김	주석	entity.Fireball#hurtBody
 d3e9fc474952	b84635ccfff1	옮김	이름	entity.FireworkRocketEntity#dealExplosionDamage
 eef05f20f270	49503340de8e	옮김	이름	entity.FireworkRocketEntity#explode
 39dfab439d33	5401395a9855	옮김	이름	entity.FireworkRocketEntity#onHitBlock
@@ -638,7 +633,7 @@ f049a3b414b1	9de142b59c9d	옮김	이름	entity.Mob#populateDefaultEquipmentEncha
 4148872566ed	8cc24b5a5dfe	옮김	이름	entity.Mob#populateDefaultEquipmentSlots
 451150de8d99	d06f4f977657	옮김	주석	entity.Mob#rayHasLineOfSight
 d91639a32d79	d22d3377a41d	옮김	이름	entity.Mob#readAdditionalSaveData
-cf09124560b8	e2433fa003b0	옮김	사람	entity.Mob#restoreLeashFromSave,entity.Boat#restoreLeashFromSave
+cf09124560b8	e2433fa003b0	옮김	사람	entity.Mob#restoreLeashFromSave
 07e8c248dfd0	27fd5c10d72b	옮김	이름	entity.Mob#serverAiStep
 4ebed1ca5f1d	dca3b2ffe74b	옮김	이름	entity.Mob#spawnAnim
 3a71d4f3a065	ee119b2c2c42	옮김	주석	entity.Mob#tickLeash
@@ -775,9 +770,7 @@ eaf2fbb03e4a	641e9129f358	옮김	이름	entity.PrimedTnt#readAdditionalSaveData
 ca3b7f196884	b02dff8ba10d	옮김	이름	entity.PrimedTnt#tick
 b9a22ca838df	f76acb7f9fb7	옮김	사람	entity.Projectile
 6ad6e36a5f02	de342ec6d810	옮김	이름	entity.Projectile#checkLeftOwner
-01b45992ef6b	a83bce00641b	옮김	이름	entity.Projectile#deflect
 815f0a5a9b55	3dc7a8764df0	옮김	이름	entity.Projectile#getOwner
-1c4f87136b81	9816836f4cc9	옮김	이름	entity.Projectile#hitTargetOrDeflectSelf
 12ed07bc3bf1	0187636877e3	옮김	이름	entity.Projectile#readAdditionalSaveData
 d649b3f14428	022b19245535	옮김	이름	entity.Pufferfish#<clinit>
 ecf6add4fddf	1470233b3060	옮김	이름	entity.Pufferfish#aiStep
@@ -893,7 +886,6 @@ e5c77f18f5a8	d6a8a3d26e42	옮김	이름	entity.ThrownPotion#<init>
 ea9ac5eb8045	80734144e532	옮김	이름	entity.ThrownPotion#applySplash
 e7d5a8a53224	2b456801cfbb	옮김	이름	entity.ThrownPotion#applyWater
 c7f8820ec748	8e521eb23bf6	옮김	이름	entity.ThrownPotion#onHit
-75be3a30c3b0	4df72b3e7157	옮김	사람	entity.ThrownTrident#onHitBlock
 52bf7173630a	2d6aa61b8694	옮김	이름	entity.ThrownTrident#onHitEntity
 48ff0b8d9998	855f3d6c72cf	옮김	이름	entity.ThrownTrident#tick
 7e368f0db06d	d5a0ac5ffcae	옮김	이름	entity.TraderLlama#makeNewLlama
@@ -948,7 +940,6 @@ fcbe54216cee	f5adc3a4cad9	옮김	이름	entity.Witch#registerGoals
 b2567a00f83e	73329ef74c93	옮김	이름	entity.WitherBoss#performRangedAttack
 d0dcd0b28b7b	ed07ee09dc38	옮김	이름	entity.WitherSkeleton#doHurtTarget
 2eaf3195cb45	33e8cea6a1af	옮김	이름	entity.WitherSkeleton#dropCustomDeathLoot
-712b16ce0996	41cf48b6b916	옮김	사람	entity.WitherSkull#hurtBody
 e01ef32eb22e	4bd70777f791	옮김	이름	entity.WitherSkull#onHit
 8513aad7c55b	2d1cbed3ed86	옮김	이름	entity.WitherSkull#onHitEntity
 7c20167d6d7b	fd91c8a0756a	옮김	사람	entity.Wolf
@@ -1064,9 +1055,6 @@ fa25fe7e32a8	f27bd53fc2ab	옮김	이름	entity.spawn.CatSpawner#spawnCat
 806927e893e3	2380ca3ede4b	옮김	주석	entity.spawn.SpawnPlacements#mob
 10b36986377e	91de0f8b83f3	옮김	주석	entity.spawn.SpawnPlacements#slime
 a5c287981ace	f996bbdd064a	옮김	사람	entity.spawn.SpawnReason
-55bf70954767	a41ad64edf89	옮김	사람	entity.Consuming
-8809a99a9f04	a34fbf775d3e	옮김	사람	entity.Consuming
-881a818aaf93	d3e5ed139872	옮김	사람	entity.Consuming
 5dc869b5300b	c2f0c0507204	옮김	사람	item.ItemNames
 8a1ed1b1abd5	67d11b310081	옮김	사람	menu.MenuPlayer
 98873ee05d3c	32d41f3d6098	옮김	사람	menu.MenuPlayer

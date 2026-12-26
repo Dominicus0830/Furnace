@@ -19,7 +19,7 @@ public class ThrownPotion extends ThrowableProjectile {
 
     @Override protected String defaultItem() { return "minecraft:splash_potion"; }
 
-    @Override protected double defaultGravity() { return 0.05; }
+    @Override protected double defaultGravity() { return 0.05F; }
 
     /** onHitBlock: 물 물약이면 맞은 칸 바깥쪽(면 맞은편 포함)과 그 수평 네 칸의 불을 끈다. 터뜨림은 onHit(바닐라 순서). */
     @Override
@@ -184,7 +184,4 @@ public class ThrownPotion extends ThrowableProjectile {
 
     private double distSqr(double px, double py, double pz) { return (px - x()) * (px - x()) + (py - y()) * (py - y()) + (pz - z()) * (pz - z()); }
 
-    /** 물약은 속도가 아니라 대상 위치 − 물약 위치. */
-    @Override
-    public double[] hurtKnockbackDirection(Targetable target) { return new double[] {target.x() - x(), target.z() - z()}; }
 }

@@ -438,11 +438,6 @@ public abstract non-sealed class Entity implements Rider {
     /** getFluidJumpThreshold: 눈높이가 0.4 보다 낮으면 0, 아니면 0.4. */
     public double getFluidJumpThreshold() { return (double) dimEye < 0.4 ? 0.0 : 0.4; }
 
-    /** getDefaultGravity(기본 0)·getGravity(중력 없음이면 0). */
-    public double getDefaultGravity() { return 0.0; }
-
-    public final double getGravity() { return isNoGravity() ? 0.0 : getDefaultGravity(); }
-
     /** isDescending·isDiscrete: 웅크리는 중인가. */
     public boolean isDescending() { return isShiftKeyDown(); }
 
@@ -620,16 +615,16 @@ public abstract non-sealed class Entity implements Rider {
         else rideTick();
     }
 
-    /** Paper postTick(tick·rideTick 바로 뒤): 살아 있으면 차원문을 처리한다 — 건너간 옛 엔티티가 틱을 이어 돌지 않게 틱 끝으로 미뤘다. */
-    public final void postTick() {
-        if (isAlive()) handlePortalEntry();
-    }
-
-    /** {@code handlePortal()} 을 가상 호출하는 자리의 입구. */
+    /** 차원문 처리({@link #postTick})의 입구: 플러그인이 재정의했으면 그것. */
     protected final void handlePortalEntry() {
         var o = overrides;
         if (o != null && o.has(EntityHooks.HANDLE_PORTAL)) o.handlePortal();
         else handlePortal();
+    }
+
+    /** Paper Entity.postTick: tick(탄 채면 rideTick) 바로 뒤에 차원문을 처리한다 — 떨어지는 블록·점화된 TNT 도 지난다. */
+    public final void postTick() {
+        if (!isRemoved() && isAlive()) handlePortalEntry();
     }
 
     /** 바닐라가 탈것의 {@code dismountsUnderwater()} 를 묻는 자리(LivingEntity.baseTick — 눈이 물에 잠긴 승객)의 입구. */
@@ -691,6 +686,7 @@ public abstract non-sealed class Entity implements Rider {
         if (boardingCooldown > 0) boardingCooldown--;
         xRotO = xRot;
         yRotO = yRot;
+        if (canSpawnSprintParticle()) spawnSprintParticle();
         wasInPowderSnow = isInPowderSnow;
         isInPowderSnow = false;
         updateInWaterStateAndDoFluidPushing();
@@ -735,10 +731,8 @@ public abstract non-sealed class Entity implements Rider {
     /** 플러그인(NMS {@code portalProcess} 쓰기)이 처리기를 바꾼다(null 은 없앰). 주인 스레드에서. */
     public void portalProcess(PortalProcessor p) { this.portalProcess = p; }
 
-    /** getDimensionChangingDelay: 넘어간 뒤 포털을 다시 못 쓰는 틱. 첫 승객이 플레이어면 플레이어 값(10). */
-    public int getDimensionChangingDelay() {
-        return !passengers.isEmpty() && passengers.get(0) instanceof Player ? Player.DIMENSION_CHANGING_DELAY : 300;
-    }
+    /** getDimensionChangingDelay: 넘어간 뒤 포털을 다시 못 쓰는 틱(플레이어는 {@link Player#DIMENSION_CHANGING_DELAY}). */
+    public int getDimensionChangingDelay() { return 300; }
 
     public void setPortalCooldown() { portalCooldown = getDimensionChangingDelay(); }
 
@@ -746,12 +740,6 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 차원문에 들 수 있는가(Paper canChangeDimensions): 탄 것도 태운 것도 없이 살아 있다. allowPassengers 는 탄 채도 허용. */
     public boolean canUsePortal(boolean allowPassengers) { return (allowPassengers || vehicle == null && passengers.isEmpty()) && isAlive(); }
-
-    /** canChangeDimensions(old, new): 기본은 언제나. */
-    public boolean canChangeDimensions(ChunkLevel from, ChunkLevel to) { return canChangeDimensions(from.dimension(), to.dimension()); }
-
-    /** 차원 이름판(목적 레벨이 다른 스레드 소유일 때). */
-    public boolean canChangeDimensions(String from, String to) { return true; }
 
     /** handleInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 들어온 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
     public void setAsInsidePortal(Portal portal, Pos pos) {
@@ -811,7 +799,7 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** 앞 틱에 닿은 엔드 차원문으로 떠난다. 머무는 시간도 재사용 대기도 없다. */
-    private void tickEndPortal() {
+    protected final void tickEndPortal() {
         Pos pos = endPortalEntry;
         if (pos == null) return;
         var portal = endPortal;
@@ -852,19 +840,19 @@ public abstract non-sealed class Entity implements Rider {
     private void changeDimensionHere(DimensionTransition t) {
         if (t == null) return;
         ChunkLevel target = t.newLevel();
-        if (target == level || target.dimension().equals(level.dimension()) || canChangeDimensions(level, target)) changeDimension(t);
+        changeDimension(t);
     }
 
     /** EntityPortalEvent(취소·바뀐 도착 자리·반경)를 묻고 떠난다. */
     private void askThenTravel(PortalTravel plan, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, int cause) {
         if (plan.exit() == null) {
-            if (canChangeDimensions(level.dimension(), plan.targetDimension()) && level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
+            if (level.gameEvents().entityPortal(this, plan.targetDimension(), cause)) travelAcross(plan, travel);
             return;
         }
         PortalTravel.Exit to = level.gameEvents().entityPortal(this, plan.exit(), cause);
         if (to == null || !isAlive() || isRemoved() || !travel.isLevelEnabled(to.dimension())) return;
         PortalTravel go = to.equals(plan.exit()) ? plan : plan.redirect().apply(to);
-        if (go.targetDimension().equals(level.dimension()) || canChangeDimensions(level.dimension(), go.targetDimension())) travelAcross(go, travel);
+        travelAcross(go, travel);
     }
 
     /**
@@ -1363,6 +1351,9 @@ public abstract non-sealed class Entity implements Rider {
             POSE_EMERGING = 13, POSE_DIGGING = 14, POSE_SLIDING = 15, POSE_SHOOTING = 16, POSE_INHALING = 17;
 
     public int getPose() { return (Integer) entityData.get(DATA_POSE); }
+
+    /** Entity.isCrouching: 자세가 웅크리기다(여우는 제 표지). */
+    public boolean isCrouching() { return getPose() == POSE_CROUCHING; }
 
     /**
      * Paper {@code Entity.fixedPose}: 참이면 {@link #setPose} 가 자세를 바꾸지 않는다(플러그인 setPose(pose, true) — AI·서버도 못 바꾼다). 저장하지 않는다.
@@ -2253,6 +2244,17 @@ public abstract non-sealed class Entity implements Rider {
         } else {
             onGroundNoBlocks = false;
             supportingBlock = null;
+        }
+    }
+
+    /** Entity.canSpawnSprintParticle: 달리는 중이고 물·용암 밖이며 웅크리지 않은 산 것. */
+    public boolean canSpawnSprintParticle() { return isSprinting() && !isInWater() && !isSpectator() && !isCrouching() && !isInLava() && isAlive(); }
+
+    /** Entity.spawnSprintParticle: 서버에서는 보내는 것 없이 엔티티 난수 두 번만 쓴다(발밑이 보이는 블록일 때). */
+    protected void spawnSprintParticle() {
+        if (SprintParticles.visible(level.getBlockState(getOnPosLegacy()))) {
+            random.nextDouble();
+            random.nextDouble();
         }
     }
 
@@ -3322,8 +3324,22 @@ public abstract non-sealed class Entity implements Rider {
     /** 스폰 패킷의 data 칸(getAddEntityPacket). 대부분 0. */
     public int spawnData() { return 0; }
 
+    /** 스폰 패킷의 위치 칸(getAddEntityPacket). 걸린 엔티티는 붙은 블록 자리다. */
+    public double spawnX() { return x(); }
+
+    public double spawnY() { return y(); }
+
+    public double spawnZ() { return z(); }
+
+    /** trackingPosition: 추적기가 이동 델타를 재는 자리. 그림만 블록 자리다. */
+    public double trackingX() { return x(); }
+
+    public double trackingY() { return y(); }
+
+    public double trackingZ() { return z(); }
+
     /** 스폰 패킷을 add_entity 대신 따로 보내는 종류(경험치 구슬 등)의 패킷. 기본 null. */
-    public org.domi.furnace.server.net.protocol.Packet customSpawnPacket(double baseX, double baseY, double baseZ) { return null; }
+    public org.domi.furnace.server.net.protocol.Packet customSpawnPacket() { return null; }
 
     /** 시야 갱신 대상인가(broadcastToPlayer). */
     public boolean broadcastToPlayer(Player p) { return true; }

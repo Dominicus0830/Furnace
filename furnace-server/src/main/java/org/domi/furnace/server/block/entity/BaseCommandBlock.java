@@ -108,7 +108,7 @@ public abstract class BaseCommandBlock implements BlockCommandSink {
     public NbtCompound save(NbtCompound tag) {
         tag.putString("Command", command);
         tag.putInt("SuccessCount", successCount);
-        if (customName != null) tag.putString("CustomName", FlatText.stable(customName));
+        tag.putString("CustomName", FlatText.stable(name()));
         tag.putBoolean("TrackOutput", trackOutput);
         if (lastOutput != null && trackOutput) tag.putString("LastOutput", FlatText.stable(lastOutput));
         tag.putBoolean("UpdateLastExecution", updateLastExecution);
@@ -119,16 +119,12 @@ public abstract class BaseCommandBlock implements BlockCommandSink {
     public void load(NbtCompound tag) {
         command = tag.getString("Command");
         successCount = tag.getInt("SuccessCount");
-        if (tag.tags().get("CustomName") instanceof String s) {
-            Text n;
+        if (tag.tags().get("CustomName") instanceof String s) {   // 없으면 있던 이름을 둔다
             try {
-                n = FlatText.parse(s);
+                customName = FlatText.parse(s);
             } catch (RuntimeException e) {
-                n = null;   // 읽을 수 없는 이름은 없는 것으로(parseCustomNameSafe)
+                customName = null;   // 읽을 수 없는 이름은 없는 것으로
             }
-            customName = n;
-        } else {
-            customName = null;
         }
         if (tag.tags().get("TrackOutput") instanceof Byte) trackOutput = tag.getBoolean("TrackOutput");
         if (tag.tags().get("LastOutput") instanceof String s && trackOutput) {
