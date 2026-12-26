@@ -148,14 +148,11 @@ public final class ShimRulesAndLootProbe {
 
     static void folderPack(List<String> out) throws Exception {
         Path dir = Files.createTempDirectory("probe-pack");
-        Files.createDirectories(dir.resolve("data/probe/loot_table"));
-        Files.writeString(dir.resolve("data/probe/loot_table/one.json"), "{}");
-        Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"probe\"}}");
-        var location = new net.minecraft.server.packs.PackLocationInfo("probe", net.minecraft.network.chat.Component.literal("probe"),
-                net.minecraft.server.packs.repository.PackSource.DEFAULT, java.util.Optional.empty());
-        var supplier = (net.minecraft.server.packs.repository.Pack.ResourcesSupplier) Class.forName("net.minecraft.server.packs.PathPackResources$PathResourcesSupplier")
-                .getConstructor(Path.class).newInstance(dir);
-        try (var pack = supplier.openPrimary(location)) {
+        Files.createDirectories(dir.resolve("data/probe/loot_tables"));
+        Files.writeString(dir.resolve("data/probe/loot_tables/one.json"), "{}");
+        Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"probe\"}}");
+        try (var pack = (net.minecraft.server.packs.PackResources) Class.forName("net.minecraft.server.packs.PathPackResources")
+                .getConstructor(String.class, Path.class, boolean.class).newInstance("probe", dir, false)) {
             check(out, "pack id", "probe", pack.packId());
             check(out, "namespaces", java.util.Set.of("probe"), call(pack, "getNamespaces", PackType.SERVER_DATA));
             check(out, "root file", true, call(pack, "getRootResource", (Object) new String[] {"pack.mcmeta"}) != null);
@@ -173,7 +170,7 @@ public final class ShimRulesAndLootProbe {
     @SuppressWarnings("unchecked")
     static void pluginLoot(List<String> out, ServerLevel level) throws Exception {
         Codec<LootTable> codec = (Codec<LootTable>) LootTable.class.getField("DIRECT_CODEC").get(null);
-        LootTable table = codec.parse(ops("com.mojang.serialization.JsonOps"), JsonParser.parseString(TABLE)).getOrThrow();
+        LootTable table = codec.parse(ops("com.mojang.serialization.JsonOps"), JsonParser.parseString(TABLE)).getOrThrow(false, bad -> { });
         check(out, "parameter set by name", true, table.getParamSet() == LootContextParamSets.CHEST);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, new Vec3(8, 80, 8)).create(LootContextParamSets.CHEST);
         for (long seed = 1; seed <= 20; seed++) {
@@ -186,7 +183,7 @@ public final class ShimRulesAndLootProbe {
             for (int i = 0; i < 27; i++) cells.add(chest.getItem(i).isEmpty() ? "-" : text(chest.getItem(i)));
             check(out, "fill " + seed, ServerLootRolls.fill(TABLE, seed), cells);
         }
-        check(out, "written back", true, codec.encodeStart(ops("com.mojang.serialization.JsonOps"), table).getOrThrow().toString().startsWith("{\"type\":\"minecraft:chest\""));
+        check(out, "written back", true, codec.encodeStart(ops("com.mojang.serialization.JsonOps"), table).getOrThrow(false, bad -> { }).toString().startsWith("{\"type\":\"minecraft:chest\""));
     }
 
     static String text(ItemStack s) { return s.getCount() + " " + BuiltInRegistries.ITEM.getKey(s.getItem()); }

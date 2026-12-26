@@ -48,7 +48,7 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
     private static final Map<LevelChunkSection[], WeakReference<FurnaceChunkMirror>> ARRAYS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static final int SECTION_SET = 0, CONTAINER_SET = 1, BIOME_SET = 2, CHUNK_SET = 3, HM_RAW = 4, HM_UPDATE = 5, UNSAVED = 6;
-    /** 블록 엔티티 일지(T-198): 지우기·만들기(IMMEDIATE)·싣기(loadWithComponents)·setChanged. target 은 그 보기, extra 는 실을 NBT. */
+    /** 블록 엔티티 일지(T-198): 지우기·만들기(IMMEDIATE)·싣기(load)·setChanged. target 은 그 보기, extra 는 실을 NBT. */
     private static final int BE_REMOVE = 7, BE_CREATE = 8, BE_LOAD = 9, BE_CHANGED = 10, BE_STATE = 11;
     /** 블록 엔티티 덧칠의 "지웠다" 표시. */
     static final Object BE_REMOVED = new Object();
@@ -727,7 +727,7 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
         noteWrite();
     }
 
-    /** BlockEntity#loadWithComponents·다른 스레드: 주인이 그 보기의 블록 엔티티에 tag(사본)를 싣는다. */
+    /** BlockEntity#load·다른 스레드: 주인이 그 보기의 블록 엔티티에 tag(사본)를 싣는다. */
     void blockEntityLoad(net.minecraft.world.level.block.entity.BlockEntity view, org.domi.furnace.api.nbt.NbtCompound tag) {
         var p = view.getBlockPos();
         synchronized (lock) {

@@ -92,7 +92,7 @@ public final class PlayerFieldsProbe {
             check(out, "respawn none pos", null, FieldRedirects.get$ServerPlayer$respawnPosition(sp));
             check(out, "respawn none dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
             var bw = sp.getBukkitEntity().getWorld();
-            sp.getBukkitEntity().setRespawnLocation(new org.bukkit.Location(bw, 10, 70, -4, 90.0F, 0.0F), true);
+            sp.getBukkitEntity().setBedSpawnLocation(new org.bukkit.Location(bw, 10, 70, -4, 90.0F, 0.0F), true);
             check(out, "respawn pos", new net.minecraft.core.BlockPos(10, 70, -4), FieldRedirects.get$ServerPlayer$respawnPosition(sp));
             check(out, "respawn angle", 90.0F, FieldRedirects.get$ServerPlayer$respawnAngle(sp));
             check(out, "respawn forced", true, FieldRedirects.get$ServerPlayer$respawnForced(sp));
@@ -149,13 +149,14 @@ public final class PlayerFieldsProbe {
             if (sp.connection.player != sp) out.add("listener player");
             if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");
-            String lang = FieldRedirects.get$ServerPlayer$language(sp);
+            String lang = language(sp);
             check(out, "language", sp.getBukkitEntity().getLocale(), lang);
             try {
                 net.minecraft.stats.ServerRecipeBook book = FieldRedirects.get$ServerPlayer$recipeBook(sp);
                 // 시험 서버에는 데이터 팩(레시피)이 없다 — 모르는 레시피는 0 개로 끝나고 주인 스레드 홉이 막히지 않는 것까지만 본다(발견·잊기 수는 서버 PluginRecipeApiTest 가 증명)
                 var id = new net.minecraft.resources.ResourceLocation("furnaceprobe:bones");
-                var holder = new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, null);
+                net.minecraft.world.item.crafting.Recipe<?> holder = new net.minecraft.world.item.crafting.ShapelessRecipe(id, "", net.minecraft.world.item.crafting.CraftingBookCategory.MISC,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL), net.minecraft.core.NonNullList.create());
                 check(out, "recipe before", false, book.contains(id));
                 check(out, "recipe unknown add", 0, ticking(server, () -> book.addRecipes(List.of(holder), sp)));
                 check(out, "recipe unknown contains", false, book.contains(holder));
@@ -195,11 +196,11 @@ public final class PlayerFieldsProbe {
             }
             try {
                 ticking(server, () -> {
-                    sp.updateOptionsNoEvents(new net.minecraft.server.level.ClientInformation("de_de", 6, net.minecraft.world.entity.player.ChatVisiblity.SYSTEM,
+                    sp.updateOptions(new net.minecraft.network.protocol.game.ServerboundClientInformationPacket("de_de", 6, net.minecraft.world.entity.player.ChatVisiblity.SYSTEM,
                             false, 0x7f, net.minecraft.world.entity.HumanoidArm.LEFT, false, false));
                     return 0;
                 });
-                check(out, "language after options", "de_de", FieldRedirects.get$ServerPlayer$language(sp));
+                check(out, "language after options", "de_de", language(sp));
                 check(out, "chatVisibility after options", "SYSTEM", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
                 check(out, "skin parts", 0x7f, sp.getBukkitEntity().furnaceHandle().skinParts());
             } catch (Throwable e) {
@@ -225,5 +226,14 @@ public final class PlayerFieldsProbe {
 
     private static void check(List<String> out, String what, Object expected, Object actual) {
         if (!java.util.Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
+    }
+
+    /** 바닐라 {@code ServerPlayer#locale} 필드(플러그인이 직접 읽는다). */
+    private static String language(net.minecraft.server.level.ServerPlayer sp) {
+        try {
+            return (String) net.minecraft.server.level.ServerPlayer.class.getField("locale").get(sp);
+        } catch (ReflectiveOperationException e) {
+            return "no locale field: " + e;
+        }
     }
 }

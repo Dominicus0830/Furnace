@@ -588,9 +588,9 @@ public interface Internals {
 
     /**
      * <b>호환 어댑터 전용</b>(NMS {@code Commands#performPrefixedCommand}): 명령 한 줄을 서버 명령 큐로 실행한다(앞 '/' 는 떼고, 실패는 출처에 빨간 문구).
-     * 아무 스레드 — 전역이 아니면 전역으로 넘기고 바로 돌아온다. 불안정.
+     * 아무 스레드 — 전역 스레드면 그 자리에서 실행해 바닐라 1.20.1 결과 수(실패는 0)를, 그 밖에는 전역으로 넘기고 0 을 돌려준다. 불안정.
      */
-    default void performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+    default int performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
         throw new UnsupportedOperationException("performCommand");
     }
 

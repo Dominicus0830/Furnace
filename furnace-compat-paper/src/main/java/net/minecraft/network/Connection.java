@@ -644,7 +644,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public PacketFlow getSending() { return PacketFlow.CLIENTBOUND; }
 
     /** 바닐라(Paper): 접속한 플레이어. 게임 처리자면 그 플레이어, 아니면 공통 처리자의 Bukkit 플레이어의 핸들(없으면 null). */
-    public final net.minecraft.server.level.ServerPlayer getPlayer() {
+    public net.minecraft.server.level.ServerPlayer getPlayer() {
         if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl g) return g.getPlayer();
         return null;
     }

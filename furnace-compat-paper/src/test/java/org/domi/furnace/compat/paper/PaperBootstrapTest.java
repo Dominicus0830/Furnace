@@ -104,7 +104,7 @@ class PaperBootstrapTest {
                 name: Bs
                 version: '1'
                 main: bs.Main
-                api-version: '1.21'
+                api-version: '1.20'
                 bootstrapper: bs.Boot
                 loader: bs.Loader
                 """, Map.of("bs.Boot", BOOT, "bs.Main", MAIN, "bs.Loader", LOADER), Set.of(), List.of());
@@ -126,7 +126,7 @@ class PaperBootstrapTest {
                 name: Bad
                 version: '1'
                 main: bad.Main
-                api-version: '1.21'
+                api-version: '1.20'
                 bootstrapper: bad.Boot
                 """, Map.of("bad.Boot", BAD_BOOT, "bad.Main", BAD_MAIN), Set.of(), List.of());
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {

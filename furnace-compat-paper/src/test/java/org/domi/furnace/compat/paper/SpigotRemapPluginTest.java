@@ -38,7 +38,7 @@ class SpigotRemapPluginTest {
             name: SpigUser
             version: '1'
             main: spig.SpigPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

@@ -53,7 +53,7 @@ class JavaPluginWiringTest {
             name: Wiring
             version: '1'
             main: wiring.WiringPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             commands:
               wire:
                 description: Wire things
@@ -478,7 +478,7 @@ class JavaPluginWiringTest {
 
     @Test
     void aPluginWhoseConstructorThrowsLeavesNoLoaderBinding() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("broken.jar"), "name: Broken\nversion: '1'\nmain: broken.Main\napi-version: '1.21'\n", Map.of("broken.Main", """
+        Path jar = JarCompiler.jar(tmp.resolve("broken.jar"), "name: Broken\nversion: '1'\nmain: broken.Main\napi-version: '1.20'\n", Map.of("broken.Main", """
                 package broken;
                 import org.domi.furnace.compat.paper.fixtures.WiringProbe;
                 public final class Main extends org.bukkit.plugin.java.JavaPlugin {

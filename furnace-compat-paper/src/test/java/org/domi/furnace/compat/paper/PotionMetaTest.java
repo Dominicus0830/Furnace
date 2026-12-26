@@ -8,13 +8,15 @@ import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.potion.PotionData;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
-/** PotionMeta(Paper CraftMetaPotion) — 종류·사용자 효과·색·이름·옛 PotionData·직렬화 왕복. */
+/** PotionMeta(Paper CraftMetaPotion) — 기본 물약(PotionData)·사용자 효과·색·직렬화 왕복. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PotionMetaTest {
 
@@ -38,15 +40,14 @@ class PotionMetaTest {
     }
 
     @Test
-    void typeEffectsColorAndName() {
+    void baseEffectsAndColor() {
         ItemStack s = new ItemStack(Material.POTION);
         PotionMeta m = (PotionMeta) s.getItemMeta();
-        assertFalse(m.hasBasePotionType());
-        assertNull(m.getBasePotionType());
-        m.setBasePotionType(PotionType.STRONG_SWIFTNESS);
-        assertEquals(PotionType.STRONG_SWIFTNESS, m.getBasePotionType());
-        assertTrue(m.getBasePotionData().isUpgraded());
-        assertEquals(PotionType.SPEED, m.getBasePotionData().getType());
+        assertEquals(new PotionData(PotionType.UNCRAFTABLE), m.getBasePotionData(), "물약 종류가 없으면 UNCRAFTABLE");
+        PotionData strongSwiftness = new PotionData(PotionType.SPEED, false, true);
+        m.setBasePotionData(strongSwiftness);
+        assertEquals(strongSwiftness, m.getBasePotionData());
+        assertThrows(IllegalArgumentException.class, () -> m.setBasePotionData(null));
 
         PotionEffect speed = new PotionEffect(PotionEffectType.SPEED, 200, 1);
         PotionEffect jump = new PotionEffect(PotionEffectType.JUMP, 100, 0, false, false, false);
@@ -62,19 +63,17 @@ class PotionMetaTest {
         assertFalse(m.getCustomEffects().get(0).hasParticles());
 
         m.setColor(Color.fromRGB(0x112233));
-        m.setCustomName("brew");
         s.setItemMeta(m);
+        assertEquals(ItemTag.parse("{CustomPotionColor:1122867,CustomPotionEffects:[{Ambient:0b,Amplifier:0b,Duration:100,Id:8b,ShowIcon:0b,ShowParticles:0b}],"
+                + "Potion:\"minecraft:strong_swiftness\"}"), s.asFurnace().tag());
 
         PotionMeta back = (PotionMeta) s.getItemMeta();
-        assertEquals(PotionType.STRONG_SWIFTNESS, back.getBasePotionType());
+        assertEquals(strongSwiftness, back.getBasePotionData());
         assertEquals(Color.fromRGB(0x112233), back.getColor());
-        assertEquals("brew", back.getCustomName());
         assertEquals(jump, back.getCustomEffects().get(0));
         assertTrue(back.clearCustomEffects());
         assertFalse(back.clearCustomEffects());
-        back.setBasePotionType(null);
         back.setColor(null);
-        back.setCustomName(null);
         assertFalse(back.hasColor());
     }
 
@@ -83,13 +82,13 @@ class PotionMetaTest {
     void serializesAndComesBack() {
         ItemStack s = new ItemStack(Material.SPLASH_POTION);
         PotionMeta m = (PotionMeta) s.getItemMeta();
-        m.setBasePotionType(PotionType.WATER);
+        m.setBasePotionData(new PotionData(PotionType.WATER));
         m.addCustomEffect(new PotionEffect(PotionEffectType.SPEED, 20, 0), true);
         s.setItemMeta(m);
         Map<String, Object> ser = s.serialize();
         ItemStack back = ItemStack.deserialize(ser);
         PotionMeta bm = (PotionMeta) back.getItemMeta();
-        assertEquals(PotionType.WATER, bm.getBasePotionType());
+        assertEquals(new PotionData(PotionType.WATER), bm.getBasePotionData());
         assertEquals(1, bm.getCustomEffects().size());
         assertEquals("POTION", ((org.bukkit.inventory.meta.ItemMeta) ser.get("meta")).serialize().get("meta-type"));
     }

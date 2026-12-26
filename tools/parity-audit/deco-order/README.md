@@ -7,4 +7,6 @@ worldgen-oracle 은 청크를 정해진 순서로 장식하는데, 벚나무 숲
 3. 켜지면 `gamerule randomTickSpeed 0`, `tick freeze`, 찾는 청크 둘레 3×3 을 `forceload add`, 몇 초 뒤 `save-all flush`, `stop`. 장식 순서는 `deco.txt` 에 남는다.
 4. `BLOCKS_JSON=<판>/generated/reports/blocks.json python3 -I mca2fixture.py <시드> <x> <z> <서버 폴더> <정답 파일>`. 찍힌 순서에서 ±3 청크 안의 것을 시험에 적는다.
 
+1.20.1 에는 `tick freeze` 가 없다. 저장본에 든 흐른 물·불·먹힌 풀은 지형 차이가 아니니 따로 가른다.
+
 바닐라 jar 와 저장본은 커밋하지 않는다.

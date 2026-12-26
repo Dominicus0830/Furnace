@@ -20,7 +20,7 @@ class MinecraftServer {
     public CraftServer server = CraftServer.INSTANCE;
 
     /** 바닐라 MinecraftServer.ServerResourcePackInfo: 서버 리소스 팩 설정 한 건(Paper CraftResourcePack 이 감싼다). */
-    public record ServerResourcePackInfo(java.util.UUID id, String url, String hash, boolean isRequired, net.minecraft.network.chat.Component prompt) {}
+    public record ServerResourcePackInfo(String url, String hash, boolean isRequired, net.minecraft.network.chat.Component prompt) {}
 
     /**
      * Paper: 서버 인스턴스(생성자가 넣는다). 리플렉션으로 바로 읽는 플러그인이 있다(packetevents·GrimAC, 2026-12-21 실측) —

@@ -4521,6 +4521,29 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, java.util.Random random) {
+        var bare = org.domi.furnace.server.ServerCore.toLootStack(ApiConvert.item(stack.editTag(t -> t.remove("Enchantments"))));
+        var out = org.domi.furnace.server.loot.Enchantments.enchantItem(new org.domi.furnace.server.loot.LegacyNoiseRandom(new JavaRandomSource(random)), bare, levels, treasure, null);
+        var made = new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", out.item()), out.count());
+        return apiItem(out.tag() == null ? made : made.withTag(out.tag().copy()));
+    }
+
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound blockEntityFullNbt(String type, int stateId, int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound tag) {
+        var be = org.domi.furnace.server.block.entity.BlockEntities.create(type, new Pos(x, y, z), stateId);
+        if (be != null) {
+            if (tag != null) be.loadWithBukkitValues(ApiNbt.toServer(tag));
+            return ApiNbt.toApi(be.saveWithFullMetadata());
+        }
+        var out = tag == null ? new org.domi.furnace.api.nbt.NbtCompound() : tag.copy();
+        out.putString("id", type);
+        out.putInt("x", x);
+        out.putInt("y", y);
+        out.putInt("z", z);
+        return out;
+    }
+
+    @Override
     public void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                              java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) {
         org.domi.furnace.server.item.PotionBrewing.addCustomMix(key, ApiConvert.item(result), s -> input.test(apiItem(s)), s -> ingredient.test(apiItem(s)));

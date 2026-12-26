@@ -45,7 +45,7 @@ class InteractAndBlockEventsTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -70,7 +70,7 @@ class InteractAndBlockEventsTest {
                 name: Detect
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.PaperDetectPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of(), PaperDetectPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             assertEquals(List.of("paper=true", "PaperConfig=true", "VersionHistoryManager$VersionData=true", "timings owner=null"), PaperDetectPlugin.LOG);

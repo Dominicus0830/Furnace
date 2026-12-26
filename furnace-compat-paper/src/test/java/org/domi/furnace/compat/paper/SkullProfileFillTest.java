@@ -262,7 +262,7 @@ class SkullProfileFillTest {
     }
 
     @Test
-    void aHeadWithOnlyAUuidGetsItsSkin() throws Exception {
+    void aHeadWithOnlyAUuidIsNotLookedUp() throws Exception {
         try (TestPlayer tp = server.join("UuidOnly")) {
             server.tick(2);
             Player p = Bukkit.getPlayerExact("UuidOnly");
@@ -270,10 +270,29 @@ class SkullProfileFillTest {
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             meta.setPlayerProfile(Bukkit.createProfile(NOTCH));   // 이름 없음
             head.setItemMeta(meta);
+            int sessions = sessionCalls.get();
             p.getInventory().setItem(7, head);
-            await(() -> hasSkin(p.getInventory().getItem(7)), "uuid-only head gets textures");
-            SkullMeta filled = (SkullMeta) p.getInventory().getItem(7).getItemMeta();
-            assertEquals(NOTCH, filled.getPlayerProfile().getId());
+            for (int i = 0; i < 5; i++) {
+                server.tick(1);
+                Thread.sleep(30);
+            }
+            assertFalse(hasSkin(p.getInventory().getItem(7)), "바닐라 1.20.1 updateGameprofile 은 이름이 없으면 묻지 않는다");
+            assertEquals(sessions, sessionCalls.get());
+        }
+    }
+
+    @Test
+    void aNameWinsOverAWrongUuid() throws Exception {
+        try (TestPlayer tp = server.join("WrongId")) {
+            server.tick(2);
+            Player p = Bukkit.getPlayerExact("WrongId");
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta meta = (SkullMeta) head.getItemMeta();
+            meta.setPlayerProfile(Bukkit.createProfile(UUID.randomUUID(), "Notch"));
+            head.setItemMeta(meta);
+            p.getInventory().setItem(7, head);
+            await(() -> hasSkin(p.getInventory().getItem(7)), "head with a wrong uuid gets textures");
+            assertEquals(NOTCH, ((SkullMeta) p.getInventory().getItem(7).getItemMeta()).getPlayerProfile().getId(), "이름으로 찾은 프로필로 통째로 바뀐다");
         }
     }
 
@@ -287,7 +306,8 @@ class SkullProfileFillTest {
             int sessions = sessionCalls.get();
             p.getInventory().setItem(8, namedHead("Zed"));
             UUID offline = org.domi.furnace.server.players.GameProfile.offlineUuid("Zed");
-            await(() -> ((SkullMeta) p.getInventory().getItem(8).getItemMeta()).getPlayerProfile().getId().equals(offline), "offline uuid filled");
+            await(() -> ((SkullMeta) p.getInventory().getItem(8).getItemMeta()).getPlayerProfile().getId() != null, "offline uuid filled");
+            assertEquals(offline, ((SkullMeta) p.getInventory().getItem(8).getItemMeta()).getPlayerProfile().getId());
             assertEquals(sessions, sessionCalls.get(), "조회가 꺼져 있으면 세션 서버에 묻지 않는다");
         } finally {
             cache.setProfileLookups(true);
@@ -318,10 +338,13 @@ class SkullProfileFillTest {
         try (TestPlayer tp = server.join("Strange")) {
             server.tick(2);
             Player p = Bukkit.getPlayerExact("Strange");
-            // 속성이 17개(Paper 의 한도 16 초과)인 프로필 — 저장된 아이템에서 올 수 있다. 칸 쓰기가 터지면 안 된다(쓰기는 되고 채우기만 건너뛴다).
+            // 속성이 17개인 프로필 — 저장된 아이템에서 올 수 있다. 칸 쓰기가 터지면 안 된다(쓰기는 되고 채우기만 건너뛴다).
             StringBuilder props = new StringBuilder();
-            for (int i = 0; i < 17; i++) props.append(i == 0 ? "" : ",").append("{name:\"p").append(i).append("\",value:\"v\"}");
+            for (int i = 0; i < 17; i++) props.append(i == 0 ? "" : ",").append("p").append(i).append(":[{Value:\"v\"}]");
+            var odd = new org.domi.furnace.api.item.ItemStack("minecraft:player_head", 1).withTag("{SkullOwner:{Name:\"Odd\",Properties:{" + props + "}}}");
+            p.getInventory().setItem(9, CompatItems.copyOf(odd));
             assertEquals(Material.PLAYER_HEAD, p.getInventory().getItem(9).getType());
+            assertEquals(odd, p.getInventory().getItem(9).asFurnace(), "쓰인 그대로");
         }
     }
 

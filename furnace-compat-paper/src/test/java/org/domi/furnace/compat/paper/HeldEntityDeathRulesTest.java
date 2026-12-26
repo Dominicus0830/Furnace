@@ -31,7 +31,7 @@ class HeldEntityDeathRulesTest {
             name: A16Death
             version: '1'
             main: a16.A16Death
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

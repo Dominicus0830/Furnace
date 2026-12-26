@@ -140,7 +140,7 @@ public final class ShimDragonWitherProbe {
         EndDragonFight f = (EndDragonFight) call(level, "getDragonFight");
         check(out, "one fight object per level", true, f == call(level, "getDragonFight"));
         check(out, "no fight in the overworld", null, call(((CraftWorld) Bukkit.getWorlds().get(0)).getHandle(), "getDragonFight"));
-        b.setPreviouslyKilled(true);
+        set(f, "EndDragonFight$previouslyKilled", true);
         check(out, "previouslyKilled follows the server", true, call(f, "hasPreviouslyKilledDragon"));
         set(f, "EndDragonFight$previouslyKilled", false);
         check(out, "previouslyKilled written", false, b.hasBeenPreviouslyKilled());

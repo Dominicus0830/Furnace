@@ -9,19 +9,18 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.craftbukkit.inventory.SerializableMeta;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.KnowledgeBookMeta;
-import org.bukkit.inventory.meta.WritableBookMeta;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** BookMeta·WritableBookMeta·KnowledgeBookMeta — Paper 1.21.1 CraftMetaBook·CraftMetaBookSigned·CraftMetaKnowledgeBook 바이트코드 기준. */
+/** BookMeta·KnowledgeBookMeta — Paper 1.20.1 CraftMetaBook·CraftMetaBookSigned·CraftMetaKnowledgeBook 바이트코드 기준. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BukkitBookMetaTest {
 
@@ -42,14 +41,14 @@ class BukkitBookMetaTest {
     void writableBookPages() {
         ItemStack stack = new ItemStack(Material.WRITABLE_BOOK);
         BookMeta meta = (BookMeta) stack.getItemMeta();
-        assertInstanceOf(WritableBookMeta.class, meta);
         assertEquals("org.bukkit.craftbukkit.inventory.CraftMetaBook", meta.getClass().getName());
         assertFalse(meta.hasPages());
         assertEquals(0, meta.getPageCount());
         assertTrue(meta.getPages().isEmpty());
         assertFalse(meta.hasTitle() || meta.hasAuthor() || meta.hasGeneration());
-        assertFalse(meta.setTitle("x"), "책과 깃펜은 제목이 없다");
-        assertNull(meta.getTitle());
+        assertTrue(meta.setTitle("x"), "1.20.1 은 책과 깃펜에도 제목을 적는다");
+        assertEquals("x", meta.getTitle());
+        meta.setTitle(null);
 
         meta.addPage("one", "two§c!", null);
         assertEquals(List.of("one", "two§c!", ""), meta.getPages());
@@ -60,7 +59,7 @@ class BukkitBookMetaTest {
         e = assertThrows(IllegalArgumentException.class, () -> meta.setPage(0, "x"));
         assertEquals("Invalid page number (0/3)", e.getMessage());
         meta.setPage(1, "x".repeat(1100));
-        assertEquals(1024, meta.getPage(1).length(), "쪽은 1024자로 자른다");
+        assertEquals(320, meta.getPage(1).length(), "쪽은 320자로 자른다");
         assertEquals(Component.text("two").append(Component.text("!").color(net.kyori.adventure.text.format.NamedTextColor.RED)), meta.page(2));
 
         assertTrue(stack.setItemMeta(meta));
@@ -107,8 +106,7 @@ class BukkitBookMetaTest {
         meta.addPage("a", "b");
         Map<String, Object> map = new LinkedHashMap<>(meta.serialize());
         ItemMeta back = SerializableMeta.deserialize(map);
-        assertInstanceOf(WritableBookMeta.class, back);
-        assertEquals(List.of("a", "b"), ((WritableBookMeta) back).getPages());
+        assertEquals(List.of("a", "b"), ((BookMeta) back).getPages());
         assertEquals(meta, back);
     }
 
@@ -122,7 +120,7 @@ class BukkitBookMetaTest {
         assertFalse(meta.hasTitle() || meta.hasAuthor() || meta.hasPages() || meta.hasGeneration());
         assertNull(meta.getTitle());
         assertNull(meta.getAuthor());
-        assertEquals(BookMeta.Generation.ORIGINAL, meta.getGeneration());
+        assertNull(meta.getGeneration());
         assertFalse(meta.setTitle("x".repeat(33)), "제목은 32자까지");
         assertFalse(meta.hasTitle());
         assertTrue(meta.setTitle("x".repeat(32)));
@@ -137,7 +135,7 @@ class BukkitBookMetaTest {
         assertEquals(Component.text("Me"), meta.author());
         meta.setGeneration(null);
         assertFalse(meta.hasGeneration());
-        assertEquals(BookMeta.Generation.ORIGINAL, meta.getGeneration());
+        assertNull(meta.getGeneration());
 
         meta.setGeneration(BookMeta.Generation.TATTERED);
         meta.addPages(Component.text("page one"), Component.text("two").color(net.kyori.adventure.text.format.NamedTextColor.GOLD));
@@ -149,13 +147,11 @@ class BukkitBookMetaTest {
         assertEquals("changed", meta.getPage(1));
         meta.setPage(2, "plain");
         assertEquals(List.of("changed", "plain"), meta.getPages());
-        assertEquals("Invalid page number (5/2)", assertThrows(IllegalArgumentException.class, () -> meta.page(5)).getMessage());
+        assertEquals("Invalid page number", assertThrows(IllegalArgumentException.class, () -> meta.page(5)).getMessage());
 
         assertTrue(stack.setItemMeta(meta));
-        // 스택에는 바닐라 코덱이 요구하는 칸이 다 있다
-        String raw = stack.asFurnace().components().get("minecraft:written_book_content");
-        assertNotNull(raw);
-        assertTrue(raw.contains("title") && raw.contains("author") && raw.contains("pages") && raw.contains("generation"), raw);
+        // 쪽은 저마다 글 하나(JSON)로 적힌다
+        assertEquals(ItemTag.parse("{author:\"Me\",generation:3,pages:['{\"text\":\"changed\"}','{\"extra\":[{\"text\":\"plain\"}],\"text\":\"\"}'],title:\"Title\"}"), stack.asFurnace().tag());
         BookMeta back = (BookMeta) stack.getItemMeta();
         assertEquals("Title", back.getTitle());
         assertEquals("Me", back.getAuthor());
@@ -165,15 +161,16 @@ class BukkitBookMetaTest {
     }
 
     @Test
-    void writtenBookAppliesDefaultsForUnsetCover() {
+    void writtenBookLeavesUnsetCoverUnset() {
         ItemStack stack = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta meta = (BookMeta) stack.getItemMeta();
         meta.setAuthor("Only Author");
         assertTrue(stack.setItemMeta(meta));
         BookMeta back = (BookMeta) stack.getItemMeta();
         assertEquals("Only Author", back.getAuthor());
-        assertTrue(back.hasTitle(), "Paper: 적용할 때 제목을 빈 글로 채우므로 되읽으면 제목이 있다");
-        assertEquals("", back.getTitle());
+        assertFalse(back.hasTitle());
+        assertNull(back.getTitle());
+        assertEquals(ItemTag.parse("{author:\"Only Author\"}"), stack.asFurnace().tag());
         assertTrue(back.getPages().isEmpty());
         assertEquals(0, back.getPageCount());
     }
@@ -220,10 +217,12 @@ class BukkitBookMetaTest {
     }
 
     @Test
-    void booksOnlyApplyToTheirItems() {
+    void bothBookKindsShareTheirMeta() {
         BookMeta writable = (BookMeta) new ItemStack(Material.WRITABLE_BOOK).getItemMeta();
         writable.addPage("x");
-        assertFalse(new ItemStack(Material.WRITTEN_BOOK).setItemMeta(writable), "깃펜 메타는 서명한 책에 붙지 않는다");
+        ItemStack written = new ItemStack(Material.WRITTEN_BOOK);
+        assertTrue(written.setItemMeta(writable), "Paper 1.20.1: 깃펜 메타를 서명한 책에 붙이면 쪽을 JSON 으로 바꿔 적는다");
+        assertEquals(ItemTag.parse("{pages:['{\"extra\":[{\"text\":\"x\"}],\"text\":\"\"}']}"), written.asFurnace().tag());
         assertFalse(new ItemStack(Material.STONE).setItemMeta(writable));
         assertTrue(new ItemStack(Material.WRITABLE_BOOK).setItemMeta(writable));
     }

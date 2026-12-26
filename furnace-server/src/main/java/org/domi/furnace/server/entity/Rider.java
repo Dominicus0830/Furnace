@@ -136,8 +136,6 @@ public sealed interface Rider permits Entity, Player {
     /** isShiftKeyDown. */
     boolean isShiftKeyDown();
 
-    /** 바닐라 canControlVehicle: non_controlling_rider 종류가 아니다. */
-    default boolean canControlVehicle() { return true; }
 
     /** 몸 높이(탈것 내릴 자리 계산용). */
     float bbHeight();

@@ -53,7 +53,7 @@ class JavaPluginPaperShapeTest {
 
     @Test
     void getLoggerCanBeOverridden() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("lg.jar"), "name: Lg\nversion: '1'\nmain: lg.Main\napi-version: '1.21'\n", Map.of("lg.Main", LOGGER_MAIN), Set.of(), List.of());
+        Path jar = JarCompiler.jar(tmp.resolve("lg.jar"), "name: Lg\nversion: '1'\nmain: lg.Main\napi-version: '1.20'\n", Map.of("lg.Main", LOGGER_MAIN), Set.of(), List.of());
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             assertTrue(CommandProbe.LOG.contains("logger:lg-own"), CommandProbe.LOG.toString());
             assertTrue(server.plugin("Lg").isEnabled());
@@ -62,7 +62,7 @@ class JavaPluginPaperShapeTest {
 
     @Test
     void setEnabledFalseInsideOnEnableDisablesThePlugin() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("qt.jar"), "name: Qt\nversion: '1'\nmain: qt.Main\napi-version: '1.21'\n", Map.of("qt.Main", QUIT_MAIN), Set.of(), List.of());
+        Path jar = JarCompiler.jar(tmp.resolve("qt.jar"), "name: Qt\nversion: '1'\nmain: qt.Main\napi-version: '1.20'\n", Map.of("qt.Main", QUIT_MAIN), Set.of(), List.of());
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             assertTrue(CommandProbe.LOG.contains("disable"), CommandProbe.LOG.toString());
             assertTrue(CommandProbe.LOG.contains("after:false"), CommandProbe.LOG.toString());
@@ -89,7 +89,7 @@ class JavaPluginPaperShapeTest {
     /** Paper 의 onDisable 은 주 스레드: 서버를 끌 때 블록·엔티티를 곧바로 읽는다(ClearLag 가 엔티티 PDC 를 읽는다, 2026-12-21). */
     @Test
     void onDisableAtShutdownRunsOnThePrimaryThreadAndReadsTheWorld() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("dt.jar"), "name: Dt\nversion: '1'\nmain: dt.Main\napi-version: '1.21'\n", Map.of("dt.Main", DISABLE_MAIN), Set.of(), List.of());
+        Path jar = JarCompiler.jar(tmp.resolve("dt.jar"), "name: Dt\nversion: '1'\nmain: dt.Main\napi-version: '1.20'\n", Map.of("dt.Main", DISABLE_MAIN), Set.of(), List.of());
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             assertTrue(server.plugin("Dt").isEnabled());
         }

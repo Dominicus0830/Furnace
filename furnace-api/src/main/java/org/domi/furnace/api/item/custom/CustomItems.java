@@ -8,10 +8,10 @@ import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 
 /**
- * 이름·텍스처·최대 개수·동작을 한 번에 등록하고 키로 꺼낸다.
+ * 이름·텍스처·동작을 한 번에 등록하고 키로 꺼낸다.
  * {@snippet :
  * var wand = server.customItems().register(this, "testitem",
- *         CustomItemSpec.of("minecraft:stick").name(Text.text("시험 지팡이")).model(1001).maxStackSize(16),
+ *         CustomItemSpec.of("minecraft:stick").name(Text.text("시험 지팡이")).model(1001),
  *         new ItemBehavior() { ... });
  * inventory.addItem(wand.stack(3));
  * }

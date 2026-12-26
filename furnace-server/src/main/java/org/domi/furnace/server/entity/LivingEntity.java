@@ -609,19 +609,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * completeUsingItem. Paper 의 실시간 먹기 보정(nanoTime)은 하지 않는다 — 틱 기준이 바닐라다.
      */
     private void tickUsingItem(ItemStack s) {
-        if (shouldTriggerItemUseEffects()) triggerItemUseEffects(s, 5);
+        if (MobItemUse.shouldTriggerUseEffects(useItem, useItemRemaining)) triggerItemUseEffects(s, 5);
         if (--useItemRemaining == 0 && !MobItemUse.useOnRelease(s)) {
             useItemRemaining = 0;
             completeUsingItem();
         }
-    }
-
-    /** LivingEntity.shouldTriggerItemUseEffects: 사용 시간의 7/32 를 지났고 남은 틱이 4 의 배수. */
-    private boolean shouldTriggerItemUseEffects() {
-        int d = getUseDuration(useItem);
-        int elapsed = d - useItemRemaining;
-        int threshold = (int) ((float) d * 0.21875F);
-        return elapsed > threshold && useItemRemaining % 4 == 0;
     }
 
     /**

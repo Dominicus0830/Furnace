@@ -1,7 +1,6 @@
 package net.minecraft.world.level.block.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtBridge;
 import net.minecraft.world.level.Level;
@@ -15,7 +14,7 @@ import org.domi.furnace.compat.nms.NmsChunks;
  * 블록 엔티티(Mojang 이름 shim, N2b-6·T-198). 두 가지가 있다.
  * <ul>
  * <li><b>떨어진</b> 블록 엔티티 — 플러그인이 만든 것({@code EntityBlock.newBlockEntity}·생성자). 자기 내용을 스스로 든다: 처음엔 그 상태의 갓 만든 바닐라
- *     블록 엔티티와 같은 NBT, {@link #loadWithComponents} 하면 서버가 바닐라처럼 읽고 다시 쓴 꼴. {@link #setLevel} 해도 월드의 것이 되지 않는다(바닐라 그대로).</li>
+ *     블록 엔티티와 같은 NBT, {@link #load} 하면 서버가 바닐라처럼 읽고 다시 쓴 꼴. {@link #setLevel} 해도 월드의 것이 되지 않는다(바닐라 그대로).</li>
  * <li><b>월드의</b> 블록 엔티티 보기 — 청크 shim 이 준 것({@code LevelChunk#getBlockEntity}·{@code getBlockEntities}·{@code Level#getBlockEntity}).
  *     서버 블록 엔티티 객체 하나에 묶이고(바닐라: 그 객체 자체), 같은 청크 shim 에서는 같은 칸·같은 서버 객체면 같은 보기다. 저장·싣기·setChanged 는 그 칸의
  *     주인 region 스레드에서 서버 객체에 하고, 다른 스레드의 싣기·setChanged 는 거울 일지로 주인이 재생한다(N2b-4). 지워진 뒤에도 그 객체의 마지막 내용을 저장한다
@@ -152,20 +151,13 @@ class BlockEntity {
     public BlockState getBlockState() { return blockState; }
 
     /**
-     * 바닐라 setBlockState: 이 종류가 받을 수 있는 상태인지 보고(아니면 IllegalStateException — 바닐라 validateBlockState) 든 상태를 바꾼다. 칸의 블록은
-     * 그대로다. 월드의 보기는 서버 블록 엔티티가 든 상태도 바꾼다(주인은 바로, 다른 스레드는 거울 일지 — NMS shim 5d, Axiom 이 섹션에 직접 쓴 뒤 맞춘다).
+     * 바닐라 setBlockState: 든 상태만 바꾼다(1.20.1 은 맞는 종류인지 보지 않는다). 칸의 블록은 그대로다. 월드의 보기는 서버 블록 엔티티가 든 상태도 바꾼다
+     * (주인은 바로, 다른 스레드는 거울 일지 - Axiom 이 섹션에 직접 쓴 뒤 부른다).
      */
     public void setBlockState(BlockState state) {
-        if (!isValidBlockState(state)) {
-            throw new IllegalStateException("Invalid block entity " + BlockEntityType.getKey(type) + " // " + getClass().getCanonicalName() + " state at "
-                    + worldPosition + ", got " + state);
-        }
         this.blockState = state;
         if (furnaceChunk != null) furnaceChunk.furnaceBlockEntityState(this, state);
     }
-
-    /** 바닐라 isValidBlockState: 이 종류가 그 상태의 블록에 붙을 수 있는가. */
-    public boolean isValidBlockState(BlockState state) { return type.isValid(state); }
 
     /** 호환 모듈 전용 — 떨어진 블록 엔티티가 든 내용(실은 적이 없으면 null — 그 상태의 갓 만든 모습). 월드의 보기는 null. */
     public final NbtCompound furnaceDetachedData() {
@@ -198,10 +190,13 @@ class BlockEntity {
     public void clearRemoved() { remove = false; }
 
     /**
-     * 바닐라 loadWithComponents: 종류별 필드·영속 데이터·컴포넌트를 싣는다(저장 표시·패킷·이웃 알림 없음 — 바닐라 그대로). 월드의 보기는 서버 블록 엔티티에
+     * 바닐라 load: 종류별 필드·영속 데이터를 싣는다(저장 표시·패킷·이웃 알림 없음 — 바닐라 그대로). 월드의 보기는 서버 블록 엔티티에
      * (다른 스레드면 거울 일지로 주인이 재생), 떨어진 것은 자기 내용에.
      */
-    public final void loadWithComponents(CompoundTag tag, HolderLookup.Provider registries) {
+    public void load(CompoundTag tag) { furnaceLoad(tag); }
+
+    /** 호환 모듈 전용: {@link #load} 의 몸. 종류별 하위 클래스의 load 도 이리로 온다(NmsBlockEntityMisc.load) - 서버가 종류별 값을 한 번에 싣는다. */
+    public final void furnaceLoad(CompoundTag tag) {
         NbtCompound n = (NbtCompound) NbtBridge.toFurnace(tag);
         if (furnaceChunk != null) {
             furnaceSnapshot = null;   // 지운 객체에도 실을 수 있다(바닐라) — 그 뒤 저장은 객체에서
@@ -221,7 +216,7 @@ class BlockEntity {
         return base();
     }
 
-    /** 호환 모듈 전용 — 떨어진 블록 엔티티의 내용을 saveWithoutMetadata 꼴 n 으로 바꾼다(loadWithComponents 와 같은 정규화). */
+    /** 호환 모듈 전용 — 떨어진 블록 엔티티의 내용을 saveWithoutMetadata 꼴 n 으로 바꾼다(load 와 같은 정규화). */
     public final void furnaceDetachedLoad(NbtCompound n) {
         if (furnaceChunk != null) throw new IllegalStateException("not a detached block entity");
         NbtCompound out = NmsChunks.bridge().normalizeBlockEntityNbt(blockState.furnaceStateId(), n);
@@ -305,8 +300,8 @@ class BlockEntity {
         return tag;
     }
 
-    /** 바닐라 saveWithoutMetadata: 종류별 필드(+ 남은 컴포넌트)만, id·좌표 없음. */
-    public final CompoundTag saveWithoutMetadata(HolderLookup.Provider registries) {
+    /** 바닐라 saveWithoutMetadata: 종류별 필드만, id·좌표 없음. */
+    public final CompoundTag saveWithoutMetadata() {
         NbtCompound c = base();
         c.remove("id");
         c.remove("x");
@@ -316,15 +311,15 @@ class BlockEntity {
     }
 
     /** 바닐라 saveWithId: saveWithoutMetadata + "id". */
-    public final CompoundTag saveWithId(HolderLookup.Provider registries) {
-        CompoundTag tag = saveWithoutMetadata(registries);
+    public final CompoundTag saveWithId() {
+        CompoundTag tag = saveWithoutMetadata();
         tag.putString("id", BlockEntityType.getKey(type).toString());
         return tag;
     }
 
     /** 바닐라 saveWithFullMetadata: saveWithoutMetadata + id + x·y·z. */
-    public final CompoundTag saveWithFullMetadata(HolderLookup.Provider registries) {
-        CompoundTag tag = saveWithId(registries);
+    public final CompoundTag saveWithFullMetadata() {
+        CompoundTag tag = saveWithId();
         tag.putInt("x", worldPosition.getX());
         tag.putInt("y", worldPosition.getY());
         tag.putInt("z", worldPosition.getZ());

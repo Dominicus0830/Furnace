@@ -561,7 +561,7 @@ public abstract class AbstractContainerMenu {
                 ItemStack target = s.getItem();
                 if (!target.isEmpty() && Stacks.isSameItemSameTags(stack, target)) {
                     int sum = target.count() + stack.count();
-                    int max = s.getMaxStackSize(target);
+                    int max = Stacks.maxStack(stack);
                     if (sum <= max) {
                         stack = ItemStack.EMPTY;
                         s.setCountInPlace(target.withCount(sum));
@@ -581,8 +581,7 @@ public abstract class AbstractContainerMenu {
                 Slot s = slots.get(i);
                 ItemStack target = s.getItem();
                 if (target.isEmpty() && s.mayPlace(stack)) {
-                    int max = s.getMaxStackSize(stack);
-                    int n = Math.min(stack.count(), max);
+                    int n = Math.min(stack.count(), s.getMaxStackSize());
                     s.setByPlayer(stack.withCount(n));
                     stack = stack.withCount(stack.count() - n);
                     changed = true;

@@ -98,25 +98,25 @@ class MobLocationEffectsTest {
         assertEquals(25, ice(level), "반지름 3 안(가운데 사이 거리 3 미만)");
     }
 
+    /** 바닐라 1.20.1: 차가운 걸음은 그 피해에 면역이 되는 것이 아니라 마그마 블록·모닥불이 피해를 주지 않는다. */
     @Test
-    void frostWalkerBootsStopDamageFromStepping() throws Exception {
+    void frostWalkerBootsStopMagmaAndCampfireOnly() {
         var level = new BlockPlacementTest.TestLevel();
         var z = zombie(level, "minecraft:stone", boots(FROST, 1));
-        assertTrue(z.isInvulnerableTo(Entity.Damage.HOT_FLOOR));
-        assertTrue(z.isInvulnerableTo(new Entity.Damage("campfire", true, false, false)));
-        assertFalse(z.isInvulnerableTo(new Entity.Damage("in_fire", true, false, false)));
-        z.setItemSlot(EquipmentSlot.FEET, boots(SOUL, 1));
         assertFalse(z.isInvulnerableTo(Entity.Damage.HOT_FLOOR));
-        var p = new Player(9, java.util.UUID.randomUUID(), "Alex", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
-        p.vitals().env(new PlayerVitalsTest.TestEnv());
-        p.vitals().loadGameTypes(null, org.domi.furnace.server.world.GameMode.SURVIVAL, false);
-        var spawn = PlayerVitals.class.getDeclaredField("spawnInvulnerableTime");   // 스폰 무적 해제(바닐라는 60틱 뒤)
-        spawn.setAccessible(true);
-        spawn.setInt(p.vitals(), 0);
-        p.inventory().set(8, boots(FROST, 1));
-        assertFalse(p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("minecraft:campfire"), 1.0F));
-        p.inventory().set(8, ItemStack.EMPTY);
-        assertTrue(p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("minecraft:campfire"), 1.0F));
+        int magma = B.defaultState("minecraft:magma_block"), fire = B.defaultState("minecraft:campfire");
+        Pos below = new Pos(0, -61, 0), at = new Pos(0, -60, 0);
+        float full = z.health();
+        B.behavior(magma).stepOn(level, below, magma, z);
+        B.behavior(fire).entityInside(fire, level, at, z);
+        assertEquals(full, z.health());
+        z.setItemSlot(EquipmentSlot.FEET, boots(SOUL, 1));
+        B.behavior(magma).stepOn(level, below, magma, z);
+        assertTrue(z.health() < full);
+        float burnt = z.health();
+        z.invulnerableTime = 0;
+        B.behavior(fire).entityInside(fire, level, at, z);
+        assertTrue(z.health() < burnt);
     }
 
     private static int ice(BlockPlacementTest.TestLevel level) {

@@ -116,7 +116,7 @@ class CraftingMatchTest {
         // 케이크: 우유 양동이 3 → 빈 양동이 3이 남는다
         CraftingInput cake = grid(3, 3, "milk_bucket", "milk_bucket", "milk_bucket", "sugar", "egg", "sugar", "wheat", "wheat", "wheat");
         assertEquals("minecraft:cakex1", resultOf(cake));
-        List<ItemStack> rem = rm.remainingItems(cake);
+        List<ItemStack> rem = rm.remainingItems(cake, null);
         long buckets = rem.stream().filter(s -> !s.isEmpty() && s.itemId() == item("bucket").itemId()).count();
         assertEquals(3, buckets);
         assertTrue(rem.get(3).isEmpty() && rem.get(4).isEmpty());

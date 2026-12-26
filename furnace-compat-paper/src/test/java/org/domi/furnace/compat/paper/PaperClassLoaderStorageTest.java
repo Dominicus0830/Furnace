@@ -37,7 +37,7 @@ class PaperClassLoaderStorageTest {
 
     private static String box(String pkg) { return "package " + pkg + "; public final class Box {}"; }
 
-    private static String yml(String name, String more) { return "name: " + name + "\nversion: '1'\nmain: " + name.toLowerCase() + ".Main\napi-version: '1.21'\n" + more; }
+    private static String yml(String name, String more) { return "name: " + name + "\nversion: '1'\nmain: " + name.toLowerCase() + ".Main\napi-version: '1.20'\n" + more; }
 
     /** Base ← Lib ← Mid(softdepend) ← User(depend), 따로 노는 Alone, paper-plugin.yml 인 Closed(Lib 에만 의존)·Open(has-open-classloader). */
     private FurnaceTestServer start() throws Exception {

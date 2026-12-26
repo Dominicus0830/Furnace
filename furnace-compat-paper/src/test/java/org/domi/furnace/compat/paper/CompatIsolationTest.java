@@ -77,7 +77,7 @@ class CompatIsolationTest {
                 name: Recorder
                 version: 1.0
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, java.util.Map.of(), RecorderPlugin.class);
     }
 
@@ -126,7 +126,7 @@ class CompatIsolationTest {
                 name: StaticServer
                 version: 1.0
                 main: org.domi.furnace.compat.paper.fixtures.StaticServerPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, java.util.Map.of(), org.domi.furnace.compat.paper.fixtures.StaticServerPlugin.class);
         Run r = run(dir, e -> true);
         assertEquals(0, r.exit(), r.output());
