@@ -282,7 +282,7 @@ public final class ShimRestoreFromProbe {
     private static void outside(List<String> out, TestPlayer a) {
         ServerPlayer src = ((CraftPlayer) Bukkit.getPlayer(a.uuid())).getHandle();
         ServerPlayer npc = on(() -> new ServerPlayer(net.minecraft.server.MinecraftServer.getServer(), level,
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"), net.minecraft.server.level.ClientInformation.createDefault()));
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc")));
         on(() -> { npc.restoreFrom(src, true); return null; });
         check(out, "npc level", 12, on(() -> npc.getBukkitEntity().getLevel()));
         check(out, "npc item", new ItemStack(Material.DIAMOND, 5), on(() -> npc.getBukkitEntity().getInventory().getItem(2)));

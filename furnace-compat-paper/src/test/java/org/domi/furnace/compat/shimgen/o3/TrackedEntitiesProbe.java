@@ -138,9 +138,6 @@ public final class TrackedEntitiesProbe {
             server.onRegion(pos, () -> { se.sendPairingData(a.getHandle(), pairing::add); return null; });
             yes(out, !pairing.isEmpty() && pairing.get(0) instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket add
                     && add.getId() == pig.getEntityId(), "sendPairingData starts with add_entity: " + pairing);
-            var base = server.onRegion(pos, se::getPositionBase);
-            var nmsPig = ((org.bukkit.craftbukkit.entity.CraftEntity) pig).getHandle();
-            yes(out, base.distanceTo(nmsPig.position()) < 0.5, "position base " + base + " near " + nmsPig.position());
             alice.clearReceived();
             server.onRegion(pos, () -> { se.removePairing(a.getHandle()); return null; });
             alice.sync();

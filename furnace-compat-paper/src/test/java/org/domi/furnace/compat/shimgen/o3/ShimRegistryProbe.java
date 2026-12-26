@@ -83,40 +83,15 @@ public final class ShimRegistryProbe {
         }
     }
 
-    /**
-     * 아이템 기본 컴포넌트 값 하나를 Paper 몸통이 만든 종류의 코덱으로 쓴 저장 꼴 SNBT(서버 값 → 코덱 읽기 → 코덱 쓰기). 그 종류가 Paper 몸통이
-     * 만든 것이 아니면 "-", 스택에 값이 없으면 "absent", 던지면 "!" + 예외 클래스.
-     */
-    public static String component(String itemId, String componentId) {
-        var type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(new ResourceLocation(componentId));
-        if (!(type instanceof net.minecraft.core.component.DataComponents.Type<?, ?> t) || !t.furnacePaperBuilt()) return "-";
-        try {
-            var stack = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(itemId)));
-            return encode(t, stack);
-        } catch (VirtualMachineError e) {
-            throw e;
-        } catch (Throwable e) {
-            return "!" + e.getClass().getName() + ": " + e.getMessage();
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> String encode(net.minecraft.core.component.DataComponents.Type<?, T> t, net.minecraft.world.item.ItemStack stack) {
-        T v = stack.get((net.minecraft.core.component.DataComponentType<T>) t);
-        return v == null ? "absent" : org.domi.furnace.compat.nms.NmsComponentCodecs.encode(t.codec(), t.furnaceKey(), v);
-    }
-
-    /** 바닐라 VanillaRegistryProbe.stacks 와 같은 스택을 Paper 몸통 ItemStack.saveOptional(CODEC) 로. */
+    /** 바닐라 VanillaRegistryProbe.stacks 와 같은 스택을 ItemStack.save 로. */
     public static String stacks() throws Exception {
-        var provider = net.minecraft.core.RegistryAccess.SERVER;
         StringBuilder sb = new StringBuilder();
         var stone = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("stone")), 32);
         var sword = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("diamond_sword")));
-        sword.set(net.minecraft.core.component.DataComponents.DAMAGE, 5);
-        sword.set(net.minecraft.core.component.DataComponents.REPAIR_COST, 3);
+        shellCall(sword, "setDamageValue", 5);
+        shellCall(sword, "setRepairCost", 3);
         var pick = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("iron_pickaxe")));
-        pick.remove(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE);
-        for (var s : List.of(stone, sword, pick, net.minecraft.world.item.ItemStack.EMPTY)) sb.append(shellCall(s, "saveOptional", provider)).append('\n');
+        for (var s : List.of(stone, sword, pick, net.minecraft.world.item.ItemStack.EMPTY)) sb.append(shellCall(s, "save", new net.minecraft.nbt.CompoundTag())).append('\n');
         return sb.toString();
     }
 
@@ -129,15 +104,14 @@ public final class ShimRegistryProbe {
         throw new NoSuchMethodException(c.getName() + "." + name);
     }
 
-    /** SNBT 줄마다 Paper 몸통 ItemStack.parseOptional → saveOptional. */
+    /** SNBT 줄마다 ItemStack.of → save. */
     public static String reparse(String lines) throws Exception {
-        var provider = net.minecraft.core.RegistryAccess.SERVER;
         StringBuilder sb = new StringBuilder();
         for (String l : lines.split("\n")) {
             if (l.isBlank()) continue;
             Object tag = shellCall(Class.forName("net.minecraft.nbt.TagParser"), "parseTag", l);
-            Object stack = shellCall(net.minecraft.world.item.ItemStack.class, "parseOptional", provider, tag);
-            sb.append(shellCall(stack, "saveOptional", provider)).append('\n');
+            Object stack = shellCall(net.minecraft.world.item.ItemStack.class, "of", tag);
+            sb.append(shellCall(stack, "save", new net.minecraft.nbt.CompoundTag())).append('\n');
         }
         return sb.toString();
     }

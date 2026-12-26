@@ -273,12 +273,11 @@ class EntityType {
         if (d == null) furnaceDescription = d = net.minecraft.network.chat.Component.translatable(getDescriptionId());
         return d;
     }
-    private volatile net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> furnaceLootTable;
+    private volatile ResourceLocation furnaceLootTable;
     /** 바닐라 getDefaultLootTable: "minecraft:entities/zombie"(처음 물을 때 한 번 만들어 같은 객체). */
-    public net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getDefaultLootTable() {
+    public ResourceLocation getDefaultLootTable() {
         var t = furnaceLootTable;
-        if (t == null) furnaceLootTable = t = net.minecraft.resources.ResourceKey.create(
-                net.minecraft.resources.ResourceKey.createRegistryKey(new ResourceLocation("loot_table")), key.withPrefix("entities/"));
+        if (t == null) furnaceLootTable = t = key.withPrefix("entities/");
         return t;
     }
 }

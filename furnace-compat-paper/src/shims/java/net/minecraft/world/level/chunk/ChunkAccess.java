@@ -840,7 +840,7 @@ class ChunkAccess {
         return NmsChunks.bridge().blockEntitySaveNow(h);
     }
 
-    /** 호환 모듈 전용 — 보기에 tag 를 싣는다(바닐라 loadWithComponents). 주인은 바로, 다른 스레드는 거울 일지. 내린 청크는 월드에 닿지 않는다. */
+    /** 호환 모듈 전용 — 보기에 tag 를 싣는다(바닐라 load). 주인은 바로, 다른 스레드는 거울 일지. 내린 청크는 월드에 닿지 않는다. */
     public void furnaceBlockEntityLoad(net.minecraft.world.level.block.entity.BlockEntity view, org.domi.furnace.api.nbt.NbtCompound tag) {
         if (furnaceMirror.dead()) return;
         if (!furnaceOwner()) {

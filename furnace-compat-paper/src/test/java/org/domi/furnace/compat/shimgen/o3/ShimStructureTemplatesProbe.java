@@ -165,30 +165,9 @@ public final class ShimStructureTemplatesProbe {
         var at = new org.domi.furnace.api.world.BlockPos(6, 100, 4);
         check("reads through", Blocks.GOLD_BLOCK.defaultBlockState(), server.onRegion(at, () -> a.getBlockState(gold)));
         check("height", level.getMinBuildHeight(), a.getMinBuildHeight());
-        check("no transformer", null, call(access, t, "getStructureTransformer", new Class<?>[0]));
         check("writes through", Blocks.DIRT.defaultBlockState(), server.onRegion(at, () -> {
             a.setBlock(gold, Blocks.DIRT.defaultBlockState(), 2);
             return level.getBlockState(gold);
         }));
-
-        // 변형기: 놓을 블록을 플러그인이 바꾸고, 영역으로 그 레벨을 읽고 쓴다
-        List<String> seen = new ArrayList<>();
-        org.bukkit.util.BlockTransformer swap = (region, x, y, z, current, state) -> {
-            seen.add(current.getType() + " over " + state.getWorld().getType() + " in " + region.getType(x, y, z) + " " + region.getCenterChunkX() + "," + region.getCenterChunkZ());
-            region.setType(x, y + 1, z, org.bukkit.Material.GLASS);
-            var out = current.copy();
-            out.setType(org.bukkit.Material.DIAMOND_BLOCK);
-            return out;
-        };
-        Class<?> c = Class.forName("org.bukkit.craftbukkit.util.CraftStructureTransformer");
-        Object transformer = c.getConstructor(WorldGenLevel.class, net.minecraft.world.level.ChunkPos.class, java.util.Collection.class, java.util.Collection.class)
-                .newInstance(level, new net.minecraft.world.level.ChunkPos(0, 0), List.of(swap), List.of());
-        call(access, t, "setStructureTransformer", new Class<?>[] {c}, transformer);
-        check("transformed", List.of(Blocks.DIAMOND_BLOCK.defaultBlockState(), Blocks.GLASS.defaultBlockState()), server.onRegion(at, () -> {
-            a.setBlock(gold, Blocks.IRON_BLOCK.defaultBlockState(), 2);
-            return List.of(level.getBlockState(gold), level.getBlockState(gold.above()));
-        }));
-        check("transformer saw", List.of("IRON_BLOCK over DIRT in DIRT 0,0"), seen);
-        call(transformer, c, "discard", new Class<?>[0]);
     }
 }

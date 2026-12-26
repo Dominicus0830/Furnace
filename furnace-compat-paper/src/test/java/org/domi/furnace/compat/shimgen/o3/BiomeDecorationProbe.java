@@ -151,8 +151,8 @@ public final class BiomeDecorationProbe {
                 List<PlacementModifier> mine = placed.get(id).placement();
                 check(out, id + " placement size", src.size(), mine.size());
                 for (int i = 0; i < Math.min(src.size(), mine.size()); i++) {
-                    PlacementModifier paper = modifier.parse(ops, src.get(i)).getOrThrow();
-                    check(out, id + " placement " + i, modifier.encodeStart(ops, paper).getOrThrow(), modifier.encodeStart(ops, mine.get(i)).getOrThrow());
+                    PlacementModifier paper = modifier.parse(ops, src.get(i)).getOrThrow(false, bad -> { });
+                    check(out, id + " placement " + i, modifier.encodeStart(ops, paper).getOrThrow(false, bad -> { }), modifier.encodeStart(ops, mine.get(i)).getOrThrow(false, bad -> { }));
                     modifiers++;
                 }
             }
@@ -165,8 +165,8 @@ public final class BiomeDecorationProbe {
                     carvers.keySet().stream().map(ResourceLocation::toString).sorted().toList());
             for (ResourceLocation id : carvers.keySet()) {
                 JsonObject src = json(server, "minecraft:worldgen/configured_carver", id.toString());
-                ConfiguredWorldCarver<?> paper = carver.parse(ops, src).getOrThrow();
-                check(out, id + " carver", carver.encodeStart(ops, paper).getOrThrow(), carver.encodeStart(ops, carvers.get(id)).getOrThrow());
+                ConfiguredWorldCarver<?> paper = carver.parse(ops, src).getOrThrow(false, bad -> { });
+                check(out, id + " carver", carver.encodeStart(ops, paper).getOrThrow(false, bad -> { }), carver.encodeStart(ops, carvers.get(id)).getOrThrow(false, bad -> { }));
             }
 
             // 3. 들판 바이옴의 생성 설정: 장식 단계마다 내장 JSON 의 이름 순서 그대로, 카버는 공기 단계에 셋
@@ -235,8 +235,8 @@ public final class BiomeDecorationProbe {
                         List<PlacementModifier> got = sub.value().placement();
                         check(out, id + " patch placement size", srcPlacement.size(), got.size());
                         for (int k = 0; k < Math.min(srcPlacement.size(), got.size()); k++) {
-                            PlacementModifier paper = modifier.parse(ops, srcPlacement.get(k)).getOrThrow();
-                            check(out, id + " patch placement " + k, modifier.encodeStart(ops, paper).getOrThrow(), modifier.encodeStart(ops, got.get(k)).getOrThrow());
+                            PlacementModifier paper = modifier.parse(ops, srcPlacement.get(k)).getOrThrow(false, bad -> { });
+                            check(out, id + " patch placement " + k, modifier.encodeStart(ops, paper).getOrThrow(false, bad -> { }), modifier.encodeStart(ops, got.get(k)).getOrThrow(false, bad -> { }));
                         }
                     }
                 }
@@ -271,8 +271,8 @@ public final class BiomeDecorationProbe {
                 ConfiguredFeature<?, ?> mine = configured.get(id);
                 String type = src.get("type").getAsString();
                 check(out, id + " feature is Paper's", featureRegistry.get(new ResourceLocation(type)), mine.feature());
-                Object paper = direct.parse(ops, src).getOrThrow();
-                check(out, id + " config", direct.encodeStart(ops, paper).getOrThrow(), direct.encodeStart(ops, mine).getOrThrow());
+                Object paper = direct.parse(ops, src).getOrThrow(false, bad -> { });
+                check(out, id + " config", direct.encodeStart(ops, paper).getOrThrow(false, bad -> { }), direct.encodeStart(ops, mine).getOrThrow(false, bad -> { }));
                 decoded++;
             }
             check(out, "configs decoded", configured.keySet().size(), decoded);
@@ -283,8 +283,8 @@ public final class BiomeDecorationProbe {
                     processorLists.keySet().stream().map(ResourceLocation::toString).sorted().toList());
             for (ResourceLocation id : processorLists.keySet()) {
                 JsonObject src = json(server, "minecraft:worldgen/processor_list", id.toString());
-                check(out, id + " processors", processorCodec.encodeStart(ops, processorCodec.parse(ops, src).getOrThrow()).getOrThrow(),
-                        processorCodec.encodeStart(ops, processorLists.get(id)).getOrThrow());
+                check(out, id + " processors", processorCodec.encodeStart(ops, processorCodec.parse(ops, src).getOrThrow(false, bad -> { })).getOrThrow(false, bad -> { }),
+                        processorCodec.encodeStart(ops, processorLists.get(id)).getOrThrow(false, bad -> { }));
             }
             Object fossil = configured.get(new ResourceLocation("minecraft:fossil_coal")).config();
             Holder<?> rot = (Holder<?>) fossil.getClass().getField("fossilProcessors").get(fossil);
@@ -299,7 +299,7 @@ public final class BiomeDecorationProbe {
             @SuppressWarnings({"unchecked", "rawtypes"})
             ConfiguredFeature<?, ?> pluginMade = new ConfiguredFeature(iron.feature(), iron.config());
             check(out, "plugin-made configured feature is written for the server",
-                    direct.encodeStart(ops, direct.parse(ops, json(server, CONFIGURED, "minecraft:ore_iron")).getOrThrow()).getOrThrow().toString(),
+                    direct.encodeStart(ops, direct.parse(ops, json(server, CONFIGURED, "minecraft:ore_iron")).getOrThrow(false, bad -> { })).getOrThrow(false, bad -> { }).toString(),
                     NmsWorldgen.inlineJson(pluginMade));
 
             // 7. 정의가 없는 바이옴 키는 EMPTY(서버도 장식하지 않는다) — 내장 데이터에 없는 이름으로 확인

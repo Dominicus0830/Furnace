@@ -26,7 +26,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
-import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -260,15 +259,6 @@ public final class ShimPluginChunkProbe {
         Class<?> s = ChunkStatus.class;
         check("worldgen heightmaps", EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG), call(ChunkStatus.SURFACE, s, "heightmapsAfter", NONE));
         check("final heightmaps", 4, ((EnumSet<?>) call(ChunkStatus.CARVERS, s, "heightmapsAfter", NONE)).size());
-        check("next", ChunkStatus.NOISE, call(ChunkStatus.BIOMES, s, "moonrise$getNextStatus", NONE));
-        check("last", ChunkStatus.FULL, call(ChunkStatus.FULL, s, "moonrise$getNextStatus", NONE));
         check("type", "LEVELCHUNK", String.valueOf((Object) call(ChunkStatus.FULL, s, "getChunkType", NONE)));
-        var features = ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES);
-        Class<?> k = features.getClass();
-        List<String> around = new ArrayList<>();
-        for (int r = 0; r <= 9; r++) around.add(call(features, k, "moonrise$getRequiredStatusAtRadius", new Class<?>[] {int.class}, r).toString().substring(10));
-        check("required around", List.of("carvers", "carvers", "biomes", "structure_starts", "structure_starts", "structure_starts", "structure_starts", "structure_starts",
-                "structure_starts", "structure_starts"), around);
-        check("steps", 12, ChunkPyramid.LOADING_PYRAMID.steps().size());
     }
 }

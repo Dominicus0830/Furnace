@@ -108,7 +108,7 @@ public final class NmsPlacement {
         @Override
         public org.domi.furnace.api.nbt.NbtCompound blockEntityAt(int x, int y, int z) {
             var be = l.getBlockEntity(new BlockPos(x, y, z));
-            return be == null ? null : (org.domi.furnace.api.nbt.NbtCompound) NbtBridge.toFurnace(be.saveWithoutMetadata(net.minecraft.core.RegistryAccess.SERVER));
+            return be == null ? null : (org.domi.furnace.api.nbt.NbtCompound) NbtBridge.toFurnace(be.saveWithoutMetadata());
         }
 
         @Override public int minBuildHeight() { return l.getMinBuildHeight(); }

@@ -39,7 +39,6 @@ public final class ShimBlockEntityTickProbe {
             server.onRegion(new org.domi.furnace.api.world.BlockPos(3, 120, 3), () -> {
                 ShimBlockEntityStateProbe.part(out, "spawn eggs", () -> eggs(out));
                 ShimBlockEntityStateProbe.part(out, "beacon", () -> beacon(out, w));
-                ShimBlockEntityStateProbe.part(out, "trial spawner", () -> trialSpawner(out, w));
                 return null;
             });
         } finally {
@@ -48,8 +47,7 @@ public final class ShimBlockEntityTickProbe {
         return out;
     }
 
-    /** Paper {@code SpawnEggItem#getColor} = 생성자 인자. 바닐라 1.21.1 의 두 알을 적어 두고 모든 알은 Bukkit 쪽 값과 같은지 본다. */
-    @SuppressWarnings("deprecation")
+    /** Paper {@code SpawnEggItem#getColor} = 생성자 인자. 바닐라 1.20.1 의 알레이 알 색을 적어 두고 알의 수를 본다. */
     static void eggs(List<String> out) throws Exception {
         SpawnEggItem allay = (SpawnEggItem) net.minecraft.world.item.Items.ALLAY_SPAWN_EGG;
         check(out, "allay background", 56063, color(allay, 0));
@@ -57,13 +55,7 @@ public final class ShimBlockEntityTickProbe {
         check(out, "allay other layer", 44543, color(allay, 2));
         int eggs = 0;
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
-            if (!(item instanceof SpawnEggItem egg)) continue;
-            eggs++;
-            var type = org.bukkit.entity.EntityType.fromName(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(egg).getPath().replace("_spawn_egg", ""));
-            for (int layer = 0; layer < 2; layer++) {
-                var color = Bukkit.getUnsafe().getSpawnEggLayerColor(type, layer);
-                check(out, type + " layer " + layer, color == null ? null : color.asRGB(), color(egg, layer));
-            }
+            if (item instanceof SpawnEggItem) eggs++;
         }
         check(out, "egg count", true, eggs > 70);
     }
@@ -94,20 +86,5 @@ public final class ShimBlockEntityTickProbe {
         ShimBlockComponentsProbe.call(net.minecraft.world.level.block.entity.BeaconBlockEntity.class, "tick", level, POS, state, be);
         check(out, "direct tick", 149, lastCheckY(be));
         for (int y = 121; y <= 160; y++) w.getBlockAt(3, y, 3).setType(Material.AIR);
-    }
-
-    /** 시련 스포너: 나올 몹이 없는 채 기다리는 상태면 서버 틱 한 번이 비활성으로 돌린다(바닐라 TrialSpawnerState.tickAndGetNext). */
-    @SuppressWarnings("unchecked")
-    static void trialSpawner(List<String> out, World w) throws Exception {
-        BlockEntity be = ShimBlockEntityStateProbe.place(w, Material.TRIAL_SPAWNER);
-        w.getBlockAt(3, 120, 3).setBlockData(Bukkit.createBlockData("minecraft:trial_spawner[trial_spawner_state=waiting_for_players]"), false);
-        ServerLevel level = ((CraftWorld) w).getHandle();
-        be = level.getBlockEntity(POS);
-        BlockState state = level.getBlockState(POS);
-        check(out, "wrong type", null, ticker(level, state, BlockEntityType.CHEST));
-        check(out, "before", true, w.getBlockAt(3, 120, 3).getBlockData().getAsString().contains("waiting_for_players"));
-        ticker(level, state, BlockEntityType.TRIAL_SPAWNER).tick(level, POS, state, be);
-        String after = w.getBlockAt(3, 120, 3).getBlockData().getAsString();
-        check(out, "after " + after, true, after.contains("trial_spawner_state=inactive"));
     }
 }

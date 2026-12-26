@@ -43,7 +43,7 @@ public final class FurnaceStructureType implements StructureType<Structure> {
     }
 
     @Override
-    public com.mojang.serialization.MapCodec<Structure> codec() { throw new IllegalStateException("structure type " + key + " is not registered"); }
+    public com.mojang.serialization.Codec<Structure> codec() { throw new IllegalStateException("structure type " + key + " is not registered"); }
 
     @Override
     public String furnaceKey() { return key; }

@@ -10,11 +10,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 record FrogVariant {
 
-    public static final ResourceKey<FrogVariant> TEMPERATE = createKey("temperate");
-    public static final ResourceKey<FrogVariant> WARM = createKey("warm");
-    public static final ResourceKey<FrogVariant> COLD = createKey("cold");
-
-    private static ResourceKey<FrogVariant> createKey(String name) {
-        return ResourceKey.create(Registries.FROG_VARIANT, new ResourceLocation(name));
-    }
+    public static final FrogVariant TEMPERATE = org.domi.furnace.compat.nms.NmsVariants.frog("temperate");
+    public static final FrogVariant WARM = org.domi.furnace.compat.nms.NmsVariants.frog("warm");
+    public static final FrogVariant COLD = org.domi.furnace.compat.nms.NmsVariants.frog("cold");
 }
