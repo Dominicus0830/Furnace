@@ -30,6 +30,7 @@ class EntityApiGapPart2Test {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("McGap2");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         origin = new BlockPos((int) Math.floor(loc.x()), -20, (int) Math.floor(loc.z()));
         server.loadChunk(origin.chunkX(), origin.chunkZ());
@@ -49,14 +50,6 @@ class EntityApiGapPart2Test {
         assertThrows(IllegalArgumentException.class, EntityType.ARROW::getDefaultAttributes);
         assertTrue(EntityType.PIG.isEnabledByFeature(world));
         assertThrows(IllegalArgumentException.class, () -> EntityType.UNKNOWN.isEnabledByFeature(world));
-    }
-
-    @Test
-    void playerCanUseEverySlotButBodyAndChunkSentOverload() throws Exception {
-        var p = Compat.player(tp.player());
-        // 읽기 자체는 region 스레드 대기라 시험 스레드에서 못 부른다 — 겹쳐 쓴 메서드가 아니라 기본 메서드로 있는지만 본다
-        var m = org.bukkit.entity.Player.class.getMethod("isChunkSent", org.bukkit.Chunk.class);
-        assertTrue(m.isDefault());
     }
 
     @Test

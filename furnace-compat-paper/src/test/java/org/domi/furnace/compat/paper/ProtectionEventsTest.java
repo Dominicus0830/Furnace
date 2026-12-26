@@ -233,36 +233,42 @@ class ProtectionEventsTest {
     }
 
     /**
-     * Paper callEntityKnockbackEvent: Bukkit 이벤트(원인 엔티티가 있으면 ByEntity)는 최종 속도를, Paper 이벤트(때린 엔티티가 없으면 기본)는 더할 벡터를 고친다.
-     * 둘의 고침이 서버의 더할 벡터로 합쳐지고, 어느 쪽이 취소해도 서버가 취소한다.
+     * 1.20.1 Paper: 때린 쪽이 있는 밀림은 EntityKnockbackByEntityEvent 하나다(더할 벡터를 고치거나 취소). 폭발은 LivingEntity.knockback 을 거치지 않아 이벤트가 없다.
      */
     @Test
-    @SuppressWarnings("removal")
-    void knockbackEventsEditTheVectorAndCancelReachTheServer() throws Exception {
+    void knockbackEventEditsTheVectorAndCancelReachTheServer() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
             var dana = server.join("Dana").player();
             server.tick(2);
+            server.awaitPlayersTicking();
             var bus = server.api().events();
             var pig = (org.domi.furnace.api.entity.LivingEntity) server.await(server.overworld().spawnEntity("minecraft:pig", dana.location()));
             var pos = new BlockPos((int) Math.floor(pig.location().x()), (int) Math.floor(pig.location().y()), (int) Math.floor(pig.location().z()));
             RecorderPlugin.ACTIONS.put("EntityKnockbackByEntityEvent", e -> {
+                var k = (com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent) e;
+                k.getAcceleration().add(new org.bukkit.util.Vector(0, 1, 0));
             });
-            RecorderPlugin.ACTIONS.put("EntityKnockbackEvent", e -> {
-            });
-            var Cause = org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.EXPLOSION;
-            var ev = server.onRegion(pos, () -> bus.call(new org.domi.furnace.api.event.entity.EntityKnockbackEvent(pig, pig, null, Cause, 0.75,
-                    new double[] {1, 2, 3}, new double[] {0.5, 0.25, -0.5})));
+            java.util.function.Function<org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause, org.domi.furnace.api.event.entity.EntityKnockbackEvent> hit =
+                    cause -> server.onRegion(pos, () -> bus.call(new org.domi.furnace.api.event.entity.EntityKnockbackEvent(pig, dana, dana, cause, 0.75,
+                            new double[] {1, 2, 3}, new double[] {0.5, 0.25, -0.5})));
+            var ev = hit.apply(org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK);
             assertFalse(ev.isCancelled());
-            assertEquals(List.of(5.0, 1.25, -0.5), java.util.Arrays.stream(ev.knockback()).boxed().toList(), "두 고침이 합쳐진다");
-            // 두 Bukkit 이벤트의 처리기는 한 플러그인 클래스의 메서드 순서(JVM 이 정함)로 이어지므로, Paper 이벤트의 고침(x=5)이 먼저 반영됐는지는 정해져 있지 않다.
-            // 그래서 y·z 만 확인한다(둘 다 고치지 않은 값).
+            assertEquals(List.of(0.5, 1.25, -0.5), java.util.Arrays.stream(ev.knockback()).boxed().toList(), "고친 벡터가 서버로 간다");
+            var paper = only(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class);
+            assertEquals(0.75F, paper.getKnockbackStrength());
+            assertEquals(dana.uniqueId(), paper.getHitBy().getUniqueId());
+            assertEquals(pig.uniqueId(), paper.getEntity().getUniqueId());
 
-            // Paper 이벤트가 취소하면 서버도 취소
+            // 폭발은 부르지 않는다
+            RecorderPlugin.SEEN.clear();
+            var blast = hit.apply(org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.EXPLOSION);
+            assertEquals(List.of(0.5, 0.25, -0.5), java.util.Arrays.stream(blast.knockback()).boxed().toList());
+            assertEquals(List.of(), seen(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class));
+
+            // 취소하면 서버도 취소
             RecorderPlugin.reset();
-            RecorderPlugin.ACTIONS.put("EntityKnockbackEvent", e -> ((org.bukkit.event.Cancellable) e).setCancelled(true));
-            var cancelled = server.onRegion(pos, () -> bus.call(new org.domi.furnace.api.event.entity.EntityKnockbackEvent(pig, pig, null, Cause, 0.75,
-                    new double[] {1, 2, 3}, new double[] {0.5, 0.25, -0.5})));
-            assertTrue(cancelled.isCancelled());
+            RecorderPlugin.ACTIONS.put("EntityKnockbackByEntityEvent", e -> ((org.bukkit.event.Cancellable) e).setCancelled(true));
+            assertTrue(hit.apply(org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK).isCancelled());
         }
     }
 

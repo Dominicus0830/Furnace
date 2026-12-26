@@ -40,7 +40,7 @@ class BukkitDragonBattleTest {
                 assertThrows(IllegalArgumentException.class, () -> b.setRespawnPhase(DragonBattle.RespawnPhase.NONE));
                 assertEquals(0, b.getGatewayCount());
                 assertFalse(b.initiateRespawn(java.util.List.of()), "처치된 적이 없으면 부활하지 않는다");
-                assertTrue(b.hasBeenPreviouslyKilled());
+                assertFalse(b.hasBeenPreviouslyKilled());
                 var bar = b.getBossBar();
                 assertEquals("Ender Dragon", bar.getTitle());
                 assertEquals(BarColor.PINK, bar.getColor());

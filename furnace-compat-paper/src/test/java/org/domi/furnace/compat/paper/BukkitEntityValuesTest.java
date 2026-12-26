@@ -17,7 +17,7 @@ import org.domi.furnace.test.TestPlayer;
 import org.junit.jupiter.api.*;
 
 /**
- * Paper 1.21.1 Entity 값(바닥·물·틱·낙하·차원문·얼음·불·투명·저장·크기·방향·옛 탑승). 몸통은 Paper CraftEntity(바닐라 필드 그대로)와 같다.
+ * Paper 1.20.1 Entity 값(바닥·물·틱·낙하·차원문·얼음·불·투명·저장·크기·방향·옛 탑승). 몸통은 Paper CraftEntity(바닐라 필드 그대로)와 같다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BukkitEntityValuesTest {
@@ -33,6 +33,7 @@ class BukkitEntityValuesTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("Val");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         origin = new BlockPos((int) Math.floor(loc.x()), -20, (int) Math.floor(loc.z()));
         server.loadChunk(origin.chunkX(), origin.chunkZ());
@@ -82,6 +83,10 @@ class BukkitEntityValuesTest {
                 z.setVisualFire(true);
                 assertTrue(z.isVisualFire());
 
+                var living = (org.bukkit.entity.LivingEntity) z;   // 1.20.1 은 투명이 LivingEntity 에 있다
+                assertFalse(living.isInvisible());
+                living.setInvisible(true);
+                assertTrue(living.isInvisible());
 
                 assertTrue(z.isPersistent());
                 z.setPersistent(false);
@@ -101,6 +106,7 @@ class BukkitEntityValuesTest {
             server.tick(2);
             owner(() -> {
                 assertEquals(140, z.getFreezeTicks(), "잠근 언 틱은 가루눈 밖에서도 줄지 않는다(Paper)");
+                assertTrue(((org.bukkit.entity.LivingEntity) z).isInvisible(), "고정 투명은 상태 효과 갱신이 지우지 않는다");
                 return null;
             });
         } finally {
@@ -223,15 +229,19 @@ class BukkitEntityValuesTest {
                 z.setArrowsInBody(5, false);
                 assertEquals(5, z.getArrowsInBody());
                 assertThrows(IllegalArgumentException.class, () -> z.setArrowsInBody(-1));
-                assertEquals(40, z.getArrowCooldown());
+                assertEquals(0, z.getArrowCooldown(), "아직 틱이 돌지 않아 처음 값");
                 z.setArrowCooldown(10);
+                assertEquals(10, z.getArrowCooldown());
+                z.setArrowCooldown(-1);   // 1.20.1 은 거르지 않는다
+                assertEquals(-1, z.getArrowCooldown());
 
                 assertEquals(0, z.getBeeStingersInBody());
                 z.setBeeStingersInBody(4);
                 assertEquals(4, z.getBeeStingersInBody());
                 assertThrows(IllegalArgumentException.class, () -> z.setBeeStingersInBody(-1));
-                assertEquals(30, z.getBeeStingerCooldown());
+                assertEquals(0, z.getBeeStingerCooldown());
                 z.setBeeStingerCooldown(7);
+                assertEquals(7, z.getBeeStingerCooldown());
                 return null;
             });
         } finally {
@@ -248,8 +258,20 @@ class BukkitEntityValuesTest {
                 assertEquals(org.bukkit.Material.AIR, z.getActiveItem().getType());
 
                 z.getEquipment().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.BOW));
+                assertFalse(z.isHandRaised());
+                assertEquals(org.bukkit.inventory.EquipmentSlot.HAND, z.getHandRaised());
+                assertEquals(0, z.getItemUseRemainingTime());
+                assertEquals(0, z.getHandRaisedTime());
+
+                var inner = (org.domi.furnace.server.entity.LivingEntity) server.internals().world().regionizer().ownerOf(origin.chunkX(), origin.chunkZ()).level().entities().get(z.getUniqueId());   // 1.20.1 API 에는 쓰기 시작이 없다
+                inner.startUsingItem(0);
+                assertTrue(z.isHandRaised());
                 assertEquals(org.bukkit.Material.BOW, z.getActiveItem().getType());
+                assertEquals(72000, z.getItemUseRemainingTime());
+                assertEquals(0, z.getHandRaisedTime());
                 z.clearActiveItem();
+                assertFalse(z.isHandRaised());
+                assertEquals(org.bukkit.Material.AIR, z.getActiveItem().getType());
 
                 assertThrows(IllegalArgumentException.class, () -> z.setNoActionTicks(-1));
                 z.setNoActionTicks(55);
@@ -257,7 +279,9 @@ class BukkitEntityValuesTest {
                 z.setBodyYaw(33.0F);
                 assertEquals(33.0F, z.getBodyYaw(), 1e-6);
                 assertFalse(z.isRiptiding());
+                inner.setAutoSpinAttackFlag(true);
                 assertTrue(z.isRiptiding());
+                inner.setAutoSpinAttackFlag(false);
                 assertFalse(z.isRiptiding());
                 assertFalse(z.isLeashed());
                 assertFalse(z.setLeashHolder(null));

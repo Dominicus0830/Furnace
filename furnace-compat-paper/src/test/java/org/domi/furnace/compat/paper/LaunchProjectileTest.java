@@ -42,7 +42,21 @@ class LaunchProjectileTest {
             server.onRegion(cell, () -> {
                 Player player = org.bukkit.Bukkit.getPlayer("Dana");
                 LivingEntity mob = (LivingEntity) Compat.entity(pig);
+                List<Class<? extends Projectile>> kinds = List.of(Snowball.class, Egg.class, EnderPearl.class, Arrow.class, TippedArrow.class,
+                        SpectralArrow.class, Trident.class, ThrownPotion.class, LingeringPotion.class, ThrownExpBottle.class, SmallFireball.class,
+                        WitherSkull.class, DragonFireball.class, LargeFireball.class, LlamaSpit.class, ShulkerBullet.class, Firework.class);
                 for (LivingEntity shooter : new LivingEntity[] {player, mob}) {
+                    for (var kind : kinds) {
+                        RecorderPlugin.reset();
+                        List<Boolean> validBefore = new ArrayList<>();
+                        Projectile made = shooter.launchProjectile(kind, null, x -> validBefore.add(x.isValid()));
+                        String what = shooter.getType() + " " + kind.getSimpleName();
+                        assertTrue(kind.isInstance(made) || kind == TippedArrow.class, what + " " + made.getType());   // Paper CraftTippedArrow 는 Arrow 만 구현한다
+                        assertEquals(List.of(false), validBefore, what);
+                        assertEquals(shooter.getUniqueId(), made.getOwnerUniqueId(), what);
+                        assertTrue(RecorderPlugin.SEEN.stream().anyMatch(e -> e instanceof ProjectileLaunchEvent l && l.getEntity().getUniqueId().equals(made.getUniqueId())), what + " " + RecorderPlugin.SEEN);
+                        made.remove();
+                    }
                 }
 
                 // 속도를 주면 그 값으로
@@ -74,6 +88,7 @@ class LaunchProjectileTest {
                 List<String> during = new ArrayList<>();
                 RecorderPlugin.ACTIONS.put("ProjectileLaunchEvent", e -> {
                     var spawn = (EntitySpawnEvent) e;
+                    during.add(spawn.getEntity().isValid() + " " + spawn.getEntity().isDead());
                     spawn.setCancelled(true);
                 });
                 Arrow cancelled = player.launchProjectile(Arrow.class);
@@ -83,7 +98,7 @@ class LaunchProjectileTest {
                 assertEquals(AbstractArrow.PickupStatus.ALLOWED, cancelled.getPickupStatus());
                 cancelled.setVelocity(new Vector(0.0, 1.0, 0.0));
                 assertEquals(new Vector(0.0, 1.0, 0.0), cancelled.getVelocity());
-                assertEquals(List.of("false false false"), during);
+                assertEquals(List.of("false false"), during);
                 assertNotNull(cancelled);
                 assertFalse(cancelled.isValid(), "취소되면 월드에 들어가지 않는다");
                 return null;

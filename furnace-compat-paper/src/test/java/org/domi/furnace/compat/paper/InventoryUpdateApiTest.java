@@ -44,6 +44,7 @@ class InventoryUpdateApiTest {
     void updatesAPlayerSlotAtomically() throws Exception {
         try (TestPlayer tp = server.join("Updater")) {
             server.tick(2);
+            server.awaitPlayersTicking();   // region 에 붙기 전에는 쓰기가 미뤄진다
             Player p = Bukkit.getPlayerExact("Updater");
             Inventory inv = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).furnaceHandle().inventory();
             p.getInventory().setItem(4, new ItemStack(Material.STONE, 5));
@@ -65,6 +66,7 @@ class InventoryUpdateApiTest {
     void settingASlotBehindAnOpenMenuIsShownAtOnce() throws Exception {
         try (TestPlayer tp = server.join("Armored")) {
             server.tick(2);
+            server.awaitPlayersTicking();   // region 에 붙기 전에는 쓰기가 미뤄진다
             Player p = Bukkit.getPlayerExact("Armored");
             p.openInventory(Bukkit.createInventory(null, 9, "open"));
             server.tick(3);
@@ -82,6 +84,7 @@ class InventoryUpdateApiTest {
     void outOfRangeFailsLikeGetAndSet() throws Exception {
         try (TestPlayer tp = server.join("Ranger")) {
             server.tick(2);
+            server.awaitPlayersTicking();   // region 에 붙기 전에는 쓰기가 미뤄진다
             Inventory inv = ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayerExact("Ranger")).furnaceHandle().inventory();
             var f = inv.update(99, cur -> cur);
             try {
@@ -101,6 +104,7 @@ class InventoryUpdateApiTest {
     void aWriteThatSlipsBetweenReadAndWriteIsNotLost() throws Exception {
         try (TestPlayer tp = server.join("Slipper")) {
             server.tick(2);
+            server.awaitPlayersTicking();   // region 에 붙기 전에는 쓰기가 미뤄진다
             Player p = Bukkit.getPlayerExact("Slipper");
             Inventory inv = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).furnaceHandle().inventory();
             p.getInventory().setHeldItemSlot(0);
@@ -127,6 +131,7 @@ class InventoryUpdateApiTest {
     void anEqualResultIsNotAChangeOnEveryImplementation() throws Exception {
         try (TestPlayer tp = server.join("Equaler")) {
             server.tick(2);
+            server.awaitPlayersTicking();   // region 에 붙기 전에는 쓰기가 미뤄진다
             Player p = Bukkit.getPlayerExact("Equaler");
             Inventory inv = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).furnaceHandle().inventory();
             p.getInventory().setItem(3, new ItemStack(Material.STONE, 2));

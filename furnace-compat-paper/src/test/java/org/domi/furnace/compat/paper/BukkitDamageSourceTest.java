@@ -53,7 +53,10 @@ class BukkitDamageSourceTest {
         try {
             owner(() -> {
                 double before = cow.getHealth();
-                assertTrue(cow.getHealth() < before);
+                cow.damage(2.0, z);
+                assertEquals(before - 2.0, cow.getHealth(), 1e-6);
+                var hit = (org.domi.furnace.server.entity.LivingEntity) server.internals().world().regionizer().ownerOf(origin.chunkX(), origin.chunkZ()).level().entities().get(cow.getUniqueId());
+                assertEquals(z.getUniqueId(), ((org.domi.furnace.server.entity.Entity) hit.getLastHurtByMob()).uuid(), "때린 엔티티를 피해 원인으로 넘긴다(mobAttack)");
                 return null;
             });
         } finally {
