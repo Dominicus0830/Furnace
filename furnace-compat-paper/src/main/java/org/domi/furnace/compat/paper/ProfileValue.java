@@ -24,6 +24,13 @@ public record ProfileValue(UUID id, String name, List<ProfileProperty> propertie
         return out;
     }
 
+    /** 속성을 공개 API 형으로. */
+    public List<org.domi.furnace.api.entity.ProfileProperty> apiProperties() {
+        List<org.domi.furnace.api.entity.ProfileProperty> out = new ArrayList<>(properties.size());
+        for (ProfileProperty p : properties) out.add(new org.domi.furnace.api.entity.ProfileProperty(p.getName(), p.getValue(), p.getSignature()));
+        return out;
+    }
+
     /** SkullOwner 묶음 → 프로필. 이름도 UUID 도 없거나 UUID 글자가 틀렸으면 null(바닐라 readGameProfile). */
     public static ProfileValue fromNbt(NbtCompound c) {
         String name = c.get("Name") instanceof String s ? s : null;

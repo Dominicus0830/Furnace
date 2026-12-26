@@ -90,7 +90,7 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
 
     private void setProfile(GameProfile profile) {
         this.profile = serializedFrom = profile;
-        serializedProfile = profile == null ? null : CompoundTag.fromFurnace(new ProfileValue(profile.getId(), profile.getName(), Profiles.properties(profile)).toNbt());
+        serializedProfile = profile == null ? null : CompoundTag.fromFurnace(new ProfileValue(profile.getId(), profile.getName(), ProfileValue.fromApi(Profiles.properties(profile))).toNbt());
     }
 
     /** 플러그인이 리플렉션으로 profile 칸만 바꿨으면 저장 꼴을 맞춘다. */
@@ -102,7 +102,7 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
         if (value != null && value.id() == null && (value.name() == null || value.name().isBlank())) {
             throw new IllegalArgumentException("Name and ID cannot both be blank");   // authlib GameProfile 과 같다
         }
-        profile = serializedFrom = value == null ? null : Profiles.of(value.id(), value.name(), value.properties());
+        profile = serializedFrom = value == null ? null : Profiles.of(value.id(), value.name(), value.apiProperties());
         serializedProfile = value == null ? null : CompoundTag.fromFurnace(value.toNbt());
     }
 
