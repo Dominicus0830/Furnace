@@ -264,12 +264,12 @@ public final class ShimHeldPartsProbe {
             check(out, "villager type", net.minecraft.world.entity.npc.VillagerType.DESERT, call(call(made, "getVillagerData"), "getType"));
             // 생성자가 월드 밖에서 켠 문 열기(Paper 생성자)는 넣은 뒤에도 남는다
             var nav = (net.minecraft.world.entity.ai.navigation.GroundPathNavigation) ((net.minecraft.world.entity.Mob) made).getNavigation();
-            check(out, "opens doors before adding", true, ShimDragonWitherProbe.call(ShimDragonWitherProbe.get(nav, "PathNavigation$nodeEvaluator"), "canOpenDoors"));
+            check(out, "opens doors before adding", true, nav.getNodeEvaluator().canOpenDoors());
             check(out, "floats before adding", true, nav.canFloat());
             nav.setCanFloat(false);
             check(out, "villager added", true, level.addFreshEntity((Entity) made));
             nav = (net.minecraft.world.entity.ai.navigation.GroundPathNavigation) ((net.minecraft.world.entity.Mob) made).getNavigation();
-            check(out, "opens doors after adding", true, ShimDragonWitherProbe.call(ShimDragonWitherProbe.get(nav, "PathNavigation$nodeEvaluator"), "canOpenDoors"));
+            check(out, "opens doors after adding", true, nav.getNodeEvaluator().canOpenDoors());
             check(out, "float setting carried over", false, nav.canFloat());
             ((Entity) made).discard();
             farmer.discard();
@@ -279,7 +279,7 @@ public final class ShimHeldPartsProbe {
 
     private static void madeByPlugins(List<String> out, ServerPlayer sp) {
         on(() -> {
-            var hook = (net.minecraft.world.entity.projectile.FishingHook) construct(net.minecraft.world.entity.projectile.FishingHook.class, sp, level, 3, 200, new ItemStack(Items.FISHING_ROD));
+            var hook = (net.minecraft.world.entity.projectile.FishingHook) construct(net.minecraft.world.entity.projectile.FishingHook.class, sp, level, 3, 200);
             check(out, "luck", 3, get(hook, "FishingHook$luck"));
             check(out, "lure speed", 200, get(hook, "FishingHook$lureSpeed"));
             check(out, "owner", sp, call(hook, "getOwner"));

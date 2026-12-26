@@ -454,6 +454,8 @@ final class BodyCopies {
             // 잠그지 않는 LCG 난수(엔티티마다 하나)와, 물이 지나갈 수 있는지 적어 두는 표의 열쇠 레코드
             "ca/spottedleaf/moonrise/common/util/ThreadUnsafeRandom", "ca/spottedleaf/moonrise/patches/collisions/util/FluidOcclusionCacheKey",
             "ca/spottedleaf/moonrise/common/PlatformHooks", "ca/spottedleaf/moonrise/common/PlatformHooks$Holder", "ca/spottedleaf/moonrise/paper/PaperHooks",
+            // 1.21.4: PaperHooks 의 청크 시스템 훅 상위 클래스(생성자가 있어야 PlatformHooks.get() 이 선다)
+            "ca/spottedleaf/moonrise/paper/util/BaseChunkSystemHooks",
             "ca/spottedleaf/moonrise/common/util/MoonriseConstants");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
