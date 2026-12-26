@@ -25,7 +25,7 @@ class MaterialBlockPropertiesTest {
         assertFalse(Material.WATER.isSolid());
         assertFalse(Material.AIR.isSolid());
         assertFalse(Material.TORCH.isSolid());
-        assertFalse(Material.SHORT_GRASS.isSolid());
+        assertFalse(Material.GRASS.isSolid());
         assertFalse(Material.DIAMOND.isSolid(), "블록이 아니면 false");
     }
 
@@ -114,16 +114,16 @@ class MaterialBlockPropertiesTest {
         for (EntityType t : new EntityType[] {EntityType.ZOMBIE, EntityType.PLAYER, EntityType.ARMOR_STAND, EntityType.ENDER_DRAGON,
                 EntityType.BAT, EntityType.COD, EntityType.VILLAGER, EntityType.BREEZE, EntityType.GIANT})
             assertTrue(t.isAlive(), t.name());
-        for (EntityType t : new EntityType[] {EntityType.ITEM, EntityType.ARROW, EntityType.BOAT, EntityType.MINECART, EntityType.ITEM_FRAME,
-                EntityType.PAINTING, EntityType.TNT, EntityType.FALLING_BLOCK, EntityType.EXPERIENCE_ORB, EntityType.END_CRYSTAL,
-                EntityType.LIGHTNING_BOLT, EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.UNKNOWN})
+        for (EntityType t : new EntityType[] {EntityType.DROPPED_ITEM, EntityType.ARROW, EntityType.BOAT, EntityType.MINECART, EntityType.ITEM_FRAME,
+                EntityType.PAINTING, EntityType.PRIMED_TNT, EntityType.FALLING_BLOCK, EntityType.EXPERIENCE_ORB, EntityType.ENDER_CRYSTAL,
+                EntityType.LIGHTNING, EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.UNKNOWN})
             assertFalse(t.isAlive(), t.name());
         assertFalse(EntityType.PLAYER.isSpawnable());
-        assertFalse(EntityType.FISHING_BOBBER.isSpawnable());
+        assertFalse(EntityType.FISHING_HOOK.isSpawnable());
         assertFalse(EntityType.UNKNOWN.isSpawnable());
         assertTrue(EntityType.ZOMBIE.isSpawnable());
-        assertTrue(EntityType.LIGHTNING_BOLT.isSpawnable());
-        assertTrue(EntityType.ITEM.isSpawnable());
+        assertTrue(EntityType.LIGHTNING.isSpawnable());
+        assertTrue(EntityType.DROPPED_ITEM.isSpawnable());
         assertEquals(EntityType.values().length - 3, Arrays.stream(EntityType.values()).filter(EntityType::isSpawnable).count());
     }
 }

@@ -12,7 +12,6 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.BarrelBlockEntity;
 import org.domi.furnace.server.block.entity.BlockEntities;
-import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.config.LootableSettings;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.AbstractMinecart;
@@ -215,7 +214,6 @@ class LootableReplenishTest {
         assertEquals(7L, back.lootSeed);
         assertEquals(9, back.items[4].count());
         assertEquals(barrel.lootableData().nextRefill(), back.lootableData().nextRefill());
-        assertNull(new DecoratedPotBlockEntity(new Pos(0, 0, 0), -1).lootableData(), "장식 항아리는 다시 채우지 않는다(Paper lootableData null)");
     }
 
     @Test

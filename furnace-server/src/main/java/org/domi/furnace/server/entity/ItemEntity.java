@@ -135,9 +135,10 @@ public final class ItemEntity extends Entity {
         yo = y();
         zo = z();
         double pvx = vx(), pvy = vy(), pvz = vz();
-        if (isInWater() && fluidHeight(true) > 0.1F) {
+        float f0 = eyeHeight() - 0.11111111F;
+        if (isInWater() && fluidHeight(true) > f0) {
             setUnderwaterMovement();
-        } else if (isInLava() && fluidHeight(false) > 0.1F) {
+        } else if (isInLava() && fluidHeight(false) > f0) {
             setUnderLavaMovement();
         } else {
             applyGravity();

@@ -32,15 +32,6 @@ public class CraftBrewingStand extends CraftContainer implements org.bukkit.bloc
     public void setBrewingTime(int brewTime) { this.brewTime = brewTime; }
 
     @Override
-    public void setRecipeBrewTime(int recipeBrewTime) {
-        if (recipeBrewTime <= 0) throw new IllegalArgumentException("recipeBrewTime must be positive");
-        this.recipeBrewTime = recipeBrewTime;
-    }
-
-    @Override
-    public int getRecipeBrewTime() { return recipeBrewTime; }
-
-    @Override
     public int getFuelLevel() { return fuel; }
 
     @Override

@@ -22,9 +22,6 @@ public class CraftCrashReport implements Supplier<String> {
     public String get() {
         StringWriter value = new StringWriter();
         try {
-            io.papermc.paper.ServerBuildInfo buildInfo = io.papermc.paper.ServerBuildInfo.buildInfo();
-            value.append("\n   BrandInfo: ").append(String.format("%s (%s) version %s", buildInfo.brandName(), buildInfo.brandId(),
-                    buildInfo.asString(io.papermc.paper.ServerBuildInfo.StringRepresentation.VERSION_FULL)));
             value.append("\n   Running: ").append(Bukkit.getName()).append(" version ").append(Bukkit.getVersion())
                     .append(" (Implementing API version ").append(Bukkit.getBukkitVersion()).append(") ")
                     .append(String.valueOf(Bukkit.getOnlineMode()));

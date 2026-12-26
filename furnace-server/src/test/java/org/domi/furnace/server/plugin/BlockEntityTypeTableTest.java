@@ -7,17 +7,17 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
-/** GameRegistries.blockEntityType: 바닐라 1.21.1 BlockEntityType 의 유효 블록 표를 거꾸로 본 것(호환 계층의 블록 상태 형 고르기용). */
+/** GameRegistries.blockEntityType: 바닐라 1.20.1 BlockEntityType 의 유효 블록 표를 거꾸로 본 것(호환 계층의 블록 상태 형 고르기용). */
 class BlockEntityTypeTableTest {
 
-    /** 바닐라 1.21.1 minecraft:block_entity_type 레지스트리 전체(44종). 모든 종류가 적어도 한 블록에서 나와야 한다. */
+    /** 바닐라 1.20.1 minecraft:block_entity_type 레지스트리 전체(41종). 모든 종류가 적어도 한 블록에서 나와야 한다. */
     private static final Set<String> VANILLA = Set.of(
             "furnace", "chest", "trapped_chest", "ender_chest", "jukebox", "dispenser", "dropper", "sign", "hanging_sign",
             "mob_spawner", "piston", "brewing_stand", "enchanting_table", "end_portal", "beacon", "skull", "daylight_detector",
             "hopper", "comparator", "banner", "structure_block", "end_gateway", "command_block", "shulker_box", "bed", "conduit",
             "barrel", "smoker", "blast_furnace", "lectern", "bell", "jigsaw", "campfire", "beehive", "sculk_sensor",
             "calibrated_sculk_sensor", "sculk_catalyst", "sculk_shrieker", "chiseled_bookshelf", "brushable_block",
-            "decorated_pot", "crafter", "trial_spawner", "vault");
+            "decorated_pot");
 
     @Test
     void everyVanillaTypeHasBlocks() {

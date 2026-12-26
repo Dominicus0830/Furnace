@@ -166,4 +166,7 @@ public abstract class MetadataStoreBase<T> {
      */
     @NotNull
     protected abstract String disambiguate(@NotNull T subject, @NotNull String metadataKey);
+
+    /** 호환 모듈 전용: {@link #disambiguate} 가 prefix 로 시작하는 문자열을 준 값을 모두 버린다. */
+    protected final void removePrefix(String prefix) { metadataMap.keySet().removeIf(k -> k.startsWith(prefix)); }
 }

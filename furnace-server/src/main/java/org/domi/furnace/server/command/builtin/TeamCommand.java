@@ -219,9 +219,7 @@ public final class TeamCommand {
         if (members.isEmpty()) {
             s.sendSuccess(() -> Text.translatable("commands.team.list.members.empty", t.formattedDisplayName()), false);
         } else {
-            List<Text> names = new ArrayList<>();
-            for (String m : members) names.add(Text.text(m));
-            s.sendSuccess(() -> Text.translatable("commands.team.list.members.success", t.formattedDisplayName(), members.size(), formatList(names)), false);
+            s.sendSuccess(() -> Text.translatable("commands.team.list.members.success", t.formattedDisplayName(), members.size(), ComponentUtils.formatNames(members)), false);
         }
         return members.size();
     }

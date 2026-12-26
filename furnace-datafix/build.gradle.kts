@@ -27,7 +27,7 @@ dependencies {
     compileOnly("com.google.code.gson:gson:2.11.0")
     compileOnly("org.slf4j:slf4j-api:2.0.16")
     compileOnly("it.unimi.dsi:fastutil-core:8.5.12")
-    compileOnly("com.google.guava:guava:32.1.2-jre")
+    compileOnly("com.google.guava:guava:31.1-jre")
     compileOnly("org.apache.commons:commons-lang3:3.14.0")
 }
 

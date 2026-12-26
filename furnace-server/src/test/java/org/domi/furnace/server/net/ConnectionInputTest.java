@@ -305,10 +305,10 @@ class ConnectionInputTest {
                 org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        // 0x32: 돌 65개 — 최대 스택(64)을 넘으면 바닐라처럼 조용히 무시
+        // 돌 65개 — 64개를 넘으면 바닐라처럼 조용히 무시
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(36); writeSlot(b, 65, 1); }));
         if (ch.isActive()) settle();
-        assertTrue(slotsOf()[36].isEmpty(), "최대 스택을 넘는 개수는 거부돼야 한다");
+        assertTrue(slotsOf()[36].isEmpty(), "64개를 넘는 개수는 거부돼야 한다");
         // 정상 아이템은 그대로 들어간다
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(38); writeSlot(b, 3, 1); }));
         if (ch.isActive()) settle();
@@ -891,6 +891,41 @@ class ConnectionInputTest {
         }));
         if (ch.isActive()) settle();
         assertTrue(ch.isActive(), "태그 달린 아이템 하나로 접속이 끊겼다");
+    }
+
+    /** 크리에이티브 칸은 종류의 최대 묶음이 아니라 64개까지 받는다(엔더 진주 64개도 된다). */
+    @Test
+    void creativeSlotTakesUpToSixtyFourOfAnyItem() throws Exception {
+        join(new SpawnPoint(0, -60, 0, 0f));
+        org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        int pearl = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:ender_pearl");
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(36); writeSlot(b, 64, pearl); }));
+        settle();
+        assertEquals(64, slotsOf()[36].count());
+    }
+
+    /** 컨트롤+가운데 클릭으로 집은 상자: 클라이언트가 보낸 BlockEntityTag 의 자리(x·y·z)를 보고 서버가 아는 상자 속을 싣는다. 자리는 남지 않는다. */
+    @Test
+    void creativeSlotFillsBlockDataFromTheServerBlockEntity() throws Exception {
+        join(new SpawnPoint(0, -60, 0, 0f));
+        BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+        world.setRegistries(reg, org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
+        RegionPos rp = new RegionPos(0, 0);
+        sched.region(rp).execute(() -> {
+            var r = world.regionAt(rp);
+            r.placeBlock(2, -60, 2, reg.stateIdOrAir("minecraft:chest", Map.of("facing", "north", "type", "single", "waterlogged", "false")));
+            var chest = (org.domi.furnace.server.block.entity.ContainerBlockEntity) r.level().getBlockEntity(new org.domi.furnace.server.block.Pos(2, -60, 2));
+            chest.items[4] = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:diamond"), 7);
+        }).get();
+        int chest = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:chest");
+        ItemStack picked = TagItems.with(new ItemStack(chest, 1), "{BlockEntityTag:{id:'minecraft:chest',x:2,y:-60,z:2}}");
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
+            b.writeShort(36);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, picked);
+        }));
+        settle();
+        assertEquals(TagItems.tag("{BlockEntityTag:{id:'minecraft:chest',Items:[{Slot:4b,id:'minecraft:diamond',Count:7b}]}}"), slotsOf()[36].tag());
     }
 
     /** limits.item.display-name: 켜면 상한을 넘는 이름의 아이템은 디코드 실패처럼 연결을 끊고, 기본(꺼짐)에서는 그대로 받는다. */

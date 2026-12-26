@@ -40,7 +40,7 @@ public interface Scoreboard {
     /** 그 자리에 목표를 건다(null 이면 비운다). */
     default void display(DisplaySlot slot, Objective objective) { display(slot.key(), objective); }
 
-    /** 바닐라 자리 이름(list·sidebar·below_name·sidebar.team.red …)으로. 모르는 이름이면 IllegalArgumentException. */
+    /** 바닐라 자리 이름(list·sidebar·belowName·sidebar.team.red …)으로. 모르는 이름이면 IllegalArgumentException. */
     void display(String slot, Objective objective);
 
     /** 그 자리에 걸린 목표, 없으면 null. */

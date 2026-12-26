@@ -1,261 +1,230 @@
-// Bukkit PotionMeta(Paper POTION) — 값은 minecraft:potion_contents 컴포넌트({potion, custom_color, custom_effects, custom_name})에서 읽고 쓴다.
 package org.bukkit.craftbukkit.inventory;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import org.bukkit.Color;
-import org.bukkit.NamespacedKey;
+import org.bukkit.Material;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
+import org.bukkit.craftbukkit.potion.CraftPotionUtil;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionData;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
-import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.api.nbt.NbtCompound;
-import org.domi.furnace.api.nbt.NbtList;
-import org.domi.furnace.api.nbt.Snbt;
-import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
 
-@DelegateDeserialization(SerializableMeta.class)
+/** 물약·물약 화살: 종류(Potion — 메타를 쓰면 늘 적힌다), 더한 효과(CustomPotionEffects), 색(CustomPotionColor). */
+@DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
 class CraftMetaPotion extends CraftMetaItem implements PotionMeta {
 
-    private static final String ID = "minecraft:potion_contents";
+    static final ItemMetaKey AMPLIFIER = new ItemMetaKey("Amplifier", "amplifier");
+    static final ItemMetaKey AMBIENT = new ItemMetaKey("Ambient", "ambient");
+    static final ItemMetaKey DURATION = new ItemMetaKey("Duration", "duration");
+    static final ItemMetaKey SHOW_PARTICLES = new ItemMetaKey("ShowParticles", "has-particles");
+    static final ItemMetaKey SHOW_ICON = new ItemMetaKey("ShowIcon", "has-icon");
+    static final ItemMetaKey POTION_EFFECTS = new ItemMetaKey("CustomPotionEffects", "custom-effects");
+    static final ItemMetaKey POTION_COLOR = new ItemMetaKey("CustomPotionColor", "custom-color");
+    static final ItemMetaKey ID = new ItemMetaKey("Id", "potion-id");
+    static final ItemMetaKey DEFAULT_POTION = new ItemMetaKey("Potion", "potion-type");
 
-    CraftMetaPotion(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(work, flags, pdc);
+    private PotionData type = new PotionData(PotionType.UNCRAFTABLE, false, false);
+    private List<PotionEffect> customEffects;
+    private Color color;
+
+    CraftMetaPotion(CraftMetaItem meta) {
+        super(meta);
+        if (!(meta instanceof CraftMetaPotion other)) return;
+        type = other.type;
+        color = other.color;
+        if (other.hasCustomEffects()) customEffects = new ArrayList<>(other.customEffects);
     }
 
-    @Override
-    MetaKind kind() { return MetaKind.POTION; }
-
-    // ---- 컴포넌트 읽고 쓰기
-
-    private NbtCompound contents() {
-        String snbt = work.components().get(ID);
-        return snbt == null ? new NbtCompound() : NbtCompound.parse(snbt);
-    }
-
-    /** 칸이 모두 비면 컴포넌트를 떼고(Paper 는 정하지 않은 칸을 적용하지 않는다), 아니면 쓴다. */
-    private void store(NbtCompound c) {
-        if (c.isEmpty()) clearComponent(ID);
-        else setComponent(ID, Snbt.write(c));
-    }
-
-    private static PotionEffect effectOf(NbtCompound e) {
-        PotionEffectType type = PotionEffectType.getByKey(NamespacedKey.fromString(e.getString("id")));
-        if (type == null) return null;
-        boolean particles = !e.contains("show_particles") || e.getBoolean("show_particles");
-        boolean icon = e.contains("show_icon") ? e.getBoolean("show_icon") : particles;
-        return new PotionEffect(type, e.contains("duration") ? e.getInt("duration") : 0, e.getByte("amplifier"), e.getBoolean("ambient"), particles, icon);
-    }
-
-    private static NbtCompound compoundOf(PotionEffect p) {
-        NbtCompound e = new NbtCompound();
-        e.putString("id", p.getType().getKey().toString());
-        e.putByte("amplifier", (byte) p.getAmplifier());
-        e.putInt("duration", p.getDuration());
-        e.putBoolean("ambient", p.isAmbient());
-        e.putBoolean("show_particles", p.hasParticles());
-        e.putBoolean("show_icon", p.hasIcon());
-        return e;
-    }
-
-    private List<PotionEffect> effects() {
-        List<PotionEffect> out = new ArrayList<>();
-        for (Object o : contents().getList("custom_effects").values()) {
-            if (o instanceof NbtCompound e) {
-                PotionEffect p = effectOf(e);
-                if (p != null) out.add(p);
+    @SuppressWarnings("deprecation")
+    CraftMetaPotion(CompoundTag tag) {
+        super(tag);
+        if (tag.contains(DEFAULT_POTION.NBT)) type = CraftPotionUtil.toBukkit(tag.getString(DEFAULT_POTION.NBT));
+        if (tag.contains(POTION_COLOR.NBT)) {
+            try {
+                color = Color.fromRGB(tag.getInt(POTION_COLOR.NBT));
+            } catch (IllegalArgumentException outOfRange) {
+                // 색 범위를 넘는 값은 없는 것으로 본다
             }
         }
-        return out;
-    }
-
-    private void storeEffects(List<PotionEffect> list) {
-        NbtCompound c = contents();
-        if (list.isEmpty()) c.remove("custom_effects");
-        else {
-            NbtList l = new NbtList();
-            for (PotionEffect p : list) l.add(compoundOf(p));
-            c.putList("custom_effects", l);
+        if (!tag.contains(POTION_EFFECTS.NBT)) return;
+        ListTag list = tag.getList(POTION_EFFECTS.NBT, Tag.TAG_COMPOUND);
+        customEffects = new ArrayList<>(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag effect = list.getCompound(i);
+            PotionEffectType effectType = PotionEffectType.getById(effect.getByte(ID.NBT));
+            if (effectType == null) continue;
+            boolean particles = !effect.contains(SHOW_PARTICLES.NBT, Tag.TAG_BYTE) || effect.getBoolean(SHOW_PARTICLES.NBT);
+            boolean icon = effect.contains(SHOW_ICON.NBT, Tag.TAG_BYTE) ? effect.getBoolean(SHOW_ICON.NBT) : particles;
+            customEffects.add(new PotionEffect(effectType, effect.getInt(DURATION.NBT), effect.getByte(AMPLIFIER.NBT), effect.getBoolean(AMBIENT.NBT), particles, icon));
         }
-        store(c);
     }
 
-    private static int indexOf(List<PotionEffect> list, PotionEffectType type) {
-        for (int i = 0; i < list.size(); i++) if (list.get(i).getType().equals(type)) return i;
-        return -1;
+    CraftMetaPotion(Map<String, Object> map) {
+        super(map);
+        type = CraftPotionUtil.toBukkit(SerializableMeta.getString(map, DEFAULT_POTION.BUKKIT, true));
+        color = SerializableMeta.getObject(Color.class, map, POTION_COLOR.BUKKIT, true);
+        Iterable<?> from = SerializableMeta.getObject(Iterable.class, map, POTION_EFFECTS.BUKKIT, true);
+        if (from == null) return;
+        for (Object o : from) {
+            Preconditions.checkArgument(o instanceof PotionEffect, "Object (%s) in effect list is not valid", o.getClass());
+            addCustomEffect((PotionEffect) o, true);
+        }
     }
 
-    // ---- 물약 종류
-
-    @Override
-    public void setBasePotionType(PotionType type) {
-        NbtCompound c = contents();
-        if (type == null) c.remove("potion");
-        else c.putString("potion", type.getKey().toString());
-        store(c);
-    }
-
-    @Override
-    public PotionType getBasePotionType() {
-        NbtCompound c = contents();
-        return c.contains("potion") ? PotionType.byKey(NamespacedKey.fromString(c.getString("potion"))) : null;
-    }
-
-    @Override
-    public boolean hasBasePotionType() { return contents().contains("potion"); }
-
-    /** Paper 옛 표현: 연장은 LONG_, 강화는 STRONG_ 종류로 옮긴다. 종류가 없으면 WATER. */
     @Override
     @SuppressWarnings("deprecation")
+    void applyToItem(CompoundTag tag) {
+        super.applyToItem(tag);
+        tag.putString(DEFAULT_POTION.NBT, CraftPotionUtil.fromBukkit(type));
+        if (hasColor()) tag.putInt(POTION_COLOR.NBT, color.asRGB());
+        if (customEffects == null) return;
+        ListTag list = new ListTag();
+        for (PotionEffect effect : customEffects) {
+            CompoundTag out = new CompoundTag();
+            out.putByte(ID.NBT, (byte) effect.getType().getId());
+            out.putByte(AMPLIFIER.NBT, (byte) effect.getAmplifier());
+            out.putInt(DURATION.NBT, effect.getDuration());
+            out.putBoolean(AMBIENT.NBT, effect.isAmbient());
+            out.putBoolean(SHOW_PARTICLES.NBT, effect.hasParticles());
+            out.putBoolean(SHOW_ICON.NBT, effect.hasIcon());
+            list.add(out);
+        }
+        tag.put(POTION_EFFECTS.NBT, list);
+    }
+
+    @Override
+    boolean isEmpty() { return super.isEmpty() && isPotionEmpty(); }
+
+    boolean isPotionEmpty() { return type.getType() == PotionType.UNCRAFTABLE && !hasCustomEffects() && !hasColor(); }
+
+    @Override
+    boolean applicableTo(Material type) { return MetaKind.of(type) == MetaKind.POTION; }
+
+    @Override
+    public CraftMetaPotion clone() {
+        CraftMetaPotion c = (CraftMetaPotion) super.clone();
+        if (customEffects != null) c.customEffects = new ArrayList<>(customEffects);
+        return c;
+    }
+
+    @Override
     public void setBasePotionData(PotionData data) {
-        if (data == null) { setBasePotionType(null); return; }
-        PotionType t = data.getType();
-        String name = t.getKey().getKey();
-        PotionType resolved = data.isExtended() ? PotionType.byKey(NamespacedKey.minecraft("long_" + name))
-                : data.isUpgraded() ? PotionType.byKey(NamespacedKey.minecraft("strong_" + name)) : t;
-        setBasePotionType(resolved == null ? t : resolved);
+        Preconditions.checkArgument(data != null, "PotionData cannot be null");
+        type = data;
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public PotionData getBasePotionData() {
-        PotionType t = getBasePotionType();
-        if (t == null) return new PotionData(PotionType.WATER);
-        String name = t.getKey().getKey();
-        if (name.startsWith("long_")) {
-            PotionType base = PotionType.byKey(NamespacedKey.minecraft(name.substring(5)));
-            if (base != null) return new PotionData(base, true, false);
-        } else if (name.startsWith("strong_")) {
-            PotionType base = PotionType.byKey(NamespacedKey.minecraft(name.substring(7)));
-            if (base != null) return new PotionData(base, false, true);
-        }
-        return new PotionData(t);
-    }
-
-    // ---- 사용자 효과
+    public PotionData getBasePotionData() { return type; }
 
     @Override
-    public boolean hasCustomEffects() { return contents().getList("custom_effects").size() > 0; }
+    public boolean hasCustomEffects() { return customEffects != null; }
 
     @Override
-    public List<PotionEffect> getCustomEffects() { return List.copyOf(effects()); }
+    public List<PotionEffect> getCustomEffects() { return hasCustomEffects() ? ImmutableList.copyOf(customEffects) : ImmutableList.of(); }
 
     @Override
     public boolean addCustomEffect(PotionEffect effect, boolean overwrite) {
-        java.util.Objects.requireNonNull(effect, "PotionEffect cannot be null");
-        List<PotionEffect> list = effects();
-        int index = indexOf(list, effect.getType());
-        if (index != -1) {
-            if (!overwrite) return false;
-            if (list.get(index).equals(effect)) return false;
-            list.set(index, effect);
-        } else {
-            list.add(effect);
+        Preconditions.checkArgument(effect != null, "Potion effect cannot be null");
+        int index = indexOfEffect(effect.getType());
+        if (index == -1) {
+            if (customEffects == null) customEffects = new ArrayList<>();
+            customEffects.add(effect);
+            return true;
         }
-        storeEffects(list);
+        if (!overwrite) return false;
+        PotionEffect old = customEffects.get(index);
+        if (old.getAmplifier() == effect.getAmplifier() && old.getDuration() == effect.getDuration() && old.isAmbient() == effect.isAmbient()) return false;
+        customEffects.set(index, effect);
         return true;
     }
 
     @Override
     public boolean removeCustomEffect(PotionEffectType type) {
-        java.util.Objects.requireNonNull(type, "PotionEffectType cannot be null");
-        List<PotionEffect> list = effects();
-        boolean removed = list.removeIf(p -> p.getType().equals(type));
-        if (removed) storeEffects(list);
-        return removed;
+        Preconditions.checkArgument(type != null, "Potion effect type cannot be null");
+        if (!hasCustomEffects()) return false;
+        boolean changed = customEffects.removeIf(e -> type.equals(e.getType()));
+        if (customEffects.isEmpty()) customEffects = null;
+        return changed;
     }
 
     @Override
     public boolean hasCustomEffect(PotionEffectType type) {
-        java.util.Objects.requireNonNull(type, "PotionEffectType cannot be null");
-        return indexOf(effects(), type) != -1;
+        Preconditions.checkArgument(type != null, "Potion effect type cannot be null");
+        return indexOfEffect(type) != -1;
     }
 
-    @Override
-    public boolean setMainEffect(PotionEffectType type) {
-        java.util.Objects.requireNonNull(type, "PotionEffectType cannot be null");
-        List<PotionEffect> list = effects();
-        int index = indexOf(list, type);
-        if (index == -1 || index == 0) return false;
-        PotionEffect old = list.get(0);
-        list.set(0, list.get(index));
-        list.set(index, old);
-        storeEffects(list);
-        return true;
+    private int indexOfEffect(PotionEffectType type) {
+        if (!hasCustomEffects()) return -1;
+        for (int i = 0; i < customEffects.size(); i++) if (customEffects.get(i).getType().equals(type)) return i;
+        return -1;
     }
 
     @Override
     public boolean clearCustomEffects() {
-        boolean had = hasCustomEffects();
-        storeEffects(List.of());
-        return had;
-    }
-
-    // ---- 색·이름
-
-    @Override
-    public boolean hasColor() { return contents().contains("custom_color"); }
-
-    @Override
-    public Color getColor() { return hasColor() ? Color.fromRGB(contents().getInt("custom_color") & 0xFFFFFF) : null; }
-
-    @Override
-    public void setColor(Color color) {
-        NbtCompound c = contents();
-        if (color == null) c.remove("custom_color");
-        else c.putInt("custom_color", color.asRGB());
-        store(c);
+        boolean changed = hasCustomEffects();
+        customEffects = null;
+        return changed;
     }
 
     @Override
-    public boolean hasCustomName() { return contents().contains("custom_name"); }
-
-    @Override
-    public String getCustomName() { return hasCustomName() ? contents().getString("custom_name") : null; }
-
-    @Override
-    public void setCustomName(String customName) {
-        NbtCompound c = contents();
-        if (customName == null) c.remove("custom_name");
-        else c.putString("custom_name", customName);
-        store(c);
+    @SuppressWarnings("deprecation")
+    public boolean setMainEffect(PotionEffectType type) {
+        Preconditions.checkArgument(type != null, "Potion effect type cannot be null");
+        int index = indexOfEffect(type);
+        if (index == -1 || index == 0) return false;
+        PotionEffect first = customEffects.get(0);
+        customEffects.set(0, customEffects.get(index));
+        customEffects.set(index, first);
+        return true;
     }
 
     @Override
-    public CraftMetaPotion clone() { return (CraftMetaPotion) super.clone(); }
-
-    // ---- 직렬화(Paper 1.21.1 키 — 가정: potion-type·custom-effects·custom-color·custom-name)
+    public boolean hasColor() { return color != null; }
 
     @Override
-    void serializeKind(Map<String, Object> out) {
-        if (hasBasePotionType()) out.put("potion-type", getBasePotionType().getKey().toString());
-        if (hasCustomEffects()) out.put("custom-effects", new ArrayList<>(effects()));
-        if (hasColor()) out.put("custom-color", getColor());
-        if (hasCustomName()) out.put("custom-name", getCustomName());
+    public Color getColor() { return color; }
+
+    @Override
+    public void setColor(Color color) { this.color = color; }
+
+    @Override
+    int applyHash() {
+        int original = super.applyHash();
+        int hash = original;
+        if (type.getType() != PotionType.UNCRAFTABLE) hash = 73 * hash + type.hashCode();
+        if (hasColor()) hash = 73 * hash + color.hashCode();
+        if (hasCustomEffects()) hash = 73 * hash + customEffects.hashCode();
+        return original != hash ? CraftMetaPotion.class.hashCode() ^ hash : hash;
     }
 
     @Override
-    void deserializeKind(Map<String, Object> map) {
-        Object type = map.get("potion-type");
-        if (type instanceof String s) {
-            PotionType t = PotionType.byKey(NamespacedKey.fromString(s));
-            if (t != null) setBasePotionType(t);
-        } else if (type instanceof PotionType t) {
-            setBasePotionType(t);
-        }
-        if (map.get("custom-effects") instanceof List<?> l) {
-            List<PotionEffect> list = new ArrayList<>();
-            for (Object o : l) if (o instanceof PotionEffect p) list.add(p);
-            if (!list.isEmpty()) storeEffects(list);
-        }
-        if (map.get("custom-color") instanceof Color c) setColor(c);
-        if (map.get("custom-name") instanceof String n) setCustomName(n);
+    public boolean equalsCommon(CraftMetaItem meta) {
+        if (!super.equalsCommon(meta)) return false;
+        return !(meta instanceof CraftMetaPotion that)
+                || type.equals(that.type) && Objects.equals(customEffects, that.customEffects) && Objects.equals(color, that.color);
+    }
+
+    @Override
+    boolean notUncommon(CraftMetaItem meta) { return super.notUncommon(meta) && (meta instanceof CraftMetaPotion || isPotionEmpty()); }
+
+    @Override
+    ImmutableMap.Builder<String, Object> serialize(ImmutableMap.Builder<String, Object> builder) {
+        super.serialize(builder);
+        if (type.getType() != PotionType.UNCRAFTABLE) builder.put(DEFAULT_POTION.BUKKIT, CraftPotionUtil.fromBukkit(type));
+        if (hasColor()) builder.put(POTION_COLOR.BUKKIT, color);
+        if (hasCustomEffects()) builder.put(POTION_EFFECTS.BUKKIT, ImmutableList.copyOf(customEffects));
+        return builder;
     }
 }

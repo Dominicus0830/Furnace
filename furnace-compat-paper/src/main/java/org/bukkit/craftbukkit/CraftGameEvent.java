@@ -28,13 +28,13 @@ public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.c
 
     /** Paper 생성자. 진동 세기는 같은 이름의 등록된 이벤트 것이고, 없으면 0. */
     public CraftGameEvent(NamespacedKey key, GameEvent handle) {
-        this(key, handle.notificationRadius(), level(key));
+        this(key, handle.getNotificationRadius(), level(key));
         this.handle = handle;
     }
 
     private static int level(NamespacedKey key) {
         org.bukkit.GameEvent known = org.bukkit.GameEvent.getByKey(key);
-        return known == null ? 0 : known.getVibrationLevel();
+        return known instanceof CraftGameEvent craft ? craft.vibrationLevel : 0;
     }
 
     /** 호환 모듈 전용: 등록표에 있는(또는 플러그인이 더하는) 이벤트. */
@@ -61,15 +61,9 @@ public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.c
     @Override
     public GameEvent getHandle() {
         GameEvent h = handle;
-        if (h == null) handle = h = org.domi.furnace.compat.nms.NmsLevelCodecs.gameEvent(key.toString()).value();
+        if (h == null) handle = h = org.domi.furnace.compat.nms.NmsGameEventRegistry.event(key.toString());
         return h;
     }
-
-    @Override
-    public int getRange() { return range; }
-
-    @Override
-    public int getVibrationLevel() { return vibrationLevel; }
 
     @Override
     public NamespacedKey getKey() { return key; }

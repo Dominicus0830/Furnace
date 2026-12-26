@@ -64,11 +64,7 @@ public final class ItemUse {
     private static final String[] WAXABLE = {"copper_block", "exposed_copper", "weathered_copper", "oxidized_copper",
             "cut_copper", "exposed_cut_copper", "weathered_cut_copper", "oxidized_cut_copper", "cut_copper_slab",
             "exposed_cut_copper_slab", "weathered_cut_copper_slab", "oxidized_cut_copper_slab", "cut_copper_stairs",
-            "exposed_cut_copper_stairs", "weathered_cut_copper_stairs", "oxidized_cut_copper_stairs", "chiseled_copper",
-            "exposed_chiseled_copper", "weathered_chiseled_copper", "oxidized_chiseled_copper", "copper_door", "exposed_copper_door",
-            "weathered_copper_door", "oxidized_copper_door", "copper_trapdoor", "exposed_copper_trapdoor", "weathered_copper_trapdoor",
-            "oxidized_copper_trapdoor", "copper_grate", "exposed_copper_grate", "weathered_copper_grate", "oxidized_copper_grate",
-            "copper_bulb", "exposed_copper_bulb", "weathered_copper_bulb", "oxidized_copper_bulb"};
+            "exposed_cut_copper_stairs", "weathered_cut_copper_stairs", "oxidized_cut_copper_stairs"};
     private static final Map<Integer, Integer> WAX_ON = new java.util.HashMap<>(), WAX_OFF = new java.util.HashMap<>();
 
     static {
@@ -335,7 +331,7 @@ public final class ItemUse {
             t.startAt(owner);
             t.setItem(stack);
         }
-        proj.shootFromRotation(player.xRot(), player.yRot(), zOffset, power, 1.0F, player.knownMovement(), player.onGround());
+        proj.shootFromRotation(player.xRot(), player.yRot(), zOffset, power, 1.0F, player.deltaMovement(), player.onGround());
         boolean consume = true;
         if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerLaunchProjectileEvent: 쏜 직후 월드에 넣기 전
             var launch = cl.gameEvents().playerLaunchProjectile(pl, stack, proj);
@@ -701,6 +697,7 @@ public final class ItemUse {
         String n = name(stack);
         switch (n) {
             case "minecraft:flint_and_steel": return flintAndSteel(level, player, hand, hit, stack);
+            case "minecraft:writable_book", "minecraft:written_book": return bookOn(level, player, hand, hit, stack);
             case "minecraft:fire_charge": return fireCharge(level, player, hand, hit, stack);
             case "minecraft:bone_meal": return boneMeal(level, player, hand, hit, stack);
             case "minecraft:honeycomb": return honeycomb(level, player, hand, hit, stack);
@@ -718,6 +715,7 @@ public final class ItemUse {
             case "minecraft:brush": return level instanceof ChunkLevel cl ? org.domi.furnace.server.entity.Brushing.useOn(cl, player, hand) : InteractionResult.PASS;
             default: break;
         }
+        if (B.holdsTag(stack, "minecraft:music_discs")) return recordOn(level, player, hand, hit, stack);
         if (n.endsWith("_hoe")) return hoe(level, player, hand, hit, stack);
         if (n.endsWith("_shovel")) return shovel(level, player, hand, hit, stack);
         if (n.endsWith("_axe")) return axe(level, player, hand, hit, stack);
@@ -735,6 +733,27 @@ public final class ItemUse {
     }
 
     /** LeadItem.useOn: 울타리면 끌던 몹을 묶는다. 아니면 넘긴다(몹에게 쓰는 것은 엔티티 상호작용). */
+    /** WritableBookItem·WrittenBookItem.useOn: 빈 독서대에 책을 올린다. */
+    private static InteractionResult bookOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        int state = level.getBlockState(hit.pos());
+        if (!B.is(state, "minecraft:lectern")) return InteractionResult.PASS;
+        return org.domi.furnace.server.block.types.LecternBlock.tryPlaceBook(player, level, hit.pos(), state, hand, stack)
+                ? InteractionResult.sidedSuccess(false) : InteractionResult.PASS;
+    }
+
+    /** RecordItem.useOn: 빈 주크박스에 음반 한 장을 넣는다(손에서 줄이기는 만들기 모드여도 하고 useItemOn 이 되돌린다). */
+    private static InteractionResult recordOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        int state = level.getBlockState(hit.pos());
+        if (!B.is(state, "minecraft:jukebox") || org.domi.furnace.server.block.B.prop("has_record").is(state)) return InteractionResult.PASS;
+        if (level.getBlockEntity(hit.pos()) instanceof org.domi.furnace.server.block.entity.JukeboxBlockEntity be) {
+            be.setItem(0, stack.withCount(1), level);
+            level.gameEvent("minecraft:block_change", hit.pos(), player, state);
+        }
+        player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+        player.awardStat("minecraft:play_record");
+        return InteractionResult.sidedSuccess(false);
+    }
+
     private static InteractionResult leadOn(BlockLevel level, BlockActor player, int hand, Hit hit) {
         Pos pos = hit.pos();
         if (!B.isTag(level.getBlockState(pos), "minecraft:fences")) return InteractionResult.PASS;

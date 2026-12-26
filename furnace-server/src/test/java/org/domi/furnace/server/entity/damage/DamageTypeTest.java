@@ -77,8 +77,6 @@ class DamageTypeTest {
         assertTrue(DamageType.DROWN.isDrowning());
         assertTrue(DamageType.byKey("stalagmite").isFall());
         assertTrue(DamageType.OUT_OF_WORLD.alwaysMostSignificantFall());
-        assertTrue(DamageType.MAGIC.noKnockback());
-        assertFalse(DamageType.byKey("thorns").noKnockback());
         assertTrue(DamageType.byKey("sonic_boom").bypassesEnchantments());
         assertTrue(DamageType.STARVE.bypassesEffects());
         assertTrue(DamageType.byKey("fireworks").isExplosion());

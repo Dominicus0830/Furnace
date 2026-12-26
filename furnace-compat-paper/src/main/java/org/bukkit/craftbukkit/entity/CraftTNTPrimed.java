@@ -37,15 +37,4 @@ public class CraftTNTPrimed extends org.bukkit.craftbukkit.entity.CraftEntity im
         org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), O, s -> s.setTntSource(id), "TNTPrimed#setSource");
     }
 
-    @Override
-    public void setBlockData(org.bukkit.block.data.BlockData data) {
-        com.google.common.base.Preconditions.checkArgument(data != null, "The visual block data of this tnt cannot be null. To reset it just set to the TNT default block data");
-        org.domi.furnace.api.world.BlockData d = ((org.domi.furnace.compat.paper.CompatBlockData) data).furnace();
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), O, s -> s.setTntBlock(d), "TNTPrimed#setBlockData");
-    }
-
-    @Override
-    public org.bukkit.block.data.BlockData getBlockData() {
-        return org.domi.furnace.compat.paper.CompatBlockData.of(org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::tntBlock, null, "TNTPrimed#getBlockData"));
-    }
 }

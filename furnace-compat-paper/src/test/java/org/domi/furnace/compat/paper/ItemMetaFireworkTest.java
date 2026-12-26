@@ -101,7 +101,7 @@ class ItemMetaFireworkTest {
         var loc = tp.player().location();
         var at = new org.domi.furnace.api.world.BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 3);
         org.bukkit.World w = p.getWorld();
-        Firework fw = (Firework) server.onRegion(at, () -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK_ROCKET));
+        Firework fw = (Firework) server.onRegion(at, () -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK));
         server.onRegion(at, () -> {
             FireworkMeta m = fw.getFireworkMeta();
             m.setPower(4);

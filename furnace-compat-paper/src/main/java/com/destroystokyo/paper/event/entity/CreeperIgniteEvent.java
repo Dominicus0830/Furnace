@@ -28,10 +28,10 @@ public class CreeperIgniteEvent extends EntityEvent implements Cancellable {
     public void setIgnited(boolean ignited) { this.ignited = ignited; }
 
     @Override
-    public boolean isCancelled() { return cancelled; }
+    public boolean isCancelled() { return canceled; }
 
     @Override
-    public void setCancelled(boolean cancel) { cancelled = cancel; }
+    public void setCancelled(boolean cancel) { canceled = cancel; }
 
     @NotNull
     @Override

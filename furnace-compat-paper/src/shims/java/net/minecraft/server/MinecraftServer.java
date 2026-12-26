@@ -320,6 +320,9 @@ class MinecraftServer {
     /** 바닐라: 층으로 쌓은 서버 레지스트리({@code compositeAccess()} 가 {@link #registryAccess()} 와 같은 묶음). */
     public net.minecraft.core.LayeredRegistryAccess<RegistryLayer> registries() { return LAYERED; }
 
+    /** 바닐라: 발전 과제 표({@code resources} 가 든 것과 같은 객체). */
+    public net.minecraft.server.ServerAdvancementManager getAdvancements() { return org.domi.furnace.compat.nms.NmsServerResources.advancements(this); }
+
     /** 바닐라: 전리품 표·조건·아이템 수정자 관리자. 데이터 팩을 다시 읽으면 같은 객체가 새 내용을 본다({@link org.domi.furnace.compat.nms.NmsLootData}). */
     public net.minecraft.world.level.storage.loot.LootDataManager getLootData() { return org.domi.furnace.compat.nms.NmsLootData.shared(); }
 
@@ -405,9 +408,6 @@ class MinecraftServer {
     public void finishRecordingMetrics() { org.domi.furnace.compat.CompatInternals.get().finishRecordingMetrics(); }
 
     public void cancelRecordingMetrics() { org.domi.furnace.compat.CompatInternals.get().cancelRecordingMetrics(); }
-
-    /** 바닐라 onTickRateChanged: 자동 저장까지 남은 틱이 새 간격보다 크면 줄인다. Paper 처럼 이 수는 저장 시각을 정하지 않는다. */
-    public void onTickRateChanged() { org.domi.furnace.compat.nms.NmsServerFields.onTickRateChanged(this); }
 
     /** 바닐라 isRecordingMetrics: /perf start 기록이 진행 중인가. */
     public boolean isRecordingMetrics() { return org.domi.furnace.compat.CompatInternals.get().recordingMetrics(); }

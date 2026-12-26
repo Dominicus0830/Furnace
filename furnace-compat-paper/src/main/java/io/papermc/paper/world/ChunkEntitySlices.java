@@ -15,7 +15,10 @@ public final class ChunkEntitySlices {
     public final int chunkZ;
     private final ServerLevel level;
 
-    ChunkEntitySlices(ServerLevel level, int chunkX, int chunkZ) {
+    /** 호환 모듈 전용 — 그 청크의 보기. */
+    public static ChunkEntitySlices furnaceOf(ServerLevel level, int chunkX, int chunkZ) { return new ChunkEntitySlices(level, chunkX, chunkZ); }
+
+    private ChunkEntitySlices(ServerLevel level, int chunkX, int chunkZ) {
         this.level = level;
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;

@@ -1848,7 +1848,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             int i = 3 - k, ws = 5 + i;
             ItemStack stack = inventory.get(ws);
             if (stack.isEmpty() || fire && org.domi.furnace.server.item.ItemTools.isFireResistant(stack)) continue;
-            if (!Enchants.isArmorItem(stack) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
+            if (!org.domi.furnace.server.loot.Enchantment.Category.isArmor(org.domi.furnace.server.item.ItemTools.itemName(stack)) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
             // ItemStack.hurtAndBreak: 내구성 인챈트 확률·PlayerItemDamageEvent·PlayerItemBreakEvent
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);

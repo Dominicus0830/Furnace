@@ -141,7 +141,6 @@ final class BlockWorldMappings {
                     var drops = new java.util.ArrayList<org.bukkit.inventory.ItemStack>(f.drops().size());
                     for (var d : f.drops()) drops.add(CompatItems.copyOf(d));
                     var ev = new io.papermc.paper.event.block.BlockBreakBlockEvent(Compat.block(f.world(), f.pos()), Compat.block(f.world(), f.source()), drops);
-                    ev.setExpToDrop(f.expToDrop());
                     return ev;
                 },
                 (f, b) -> {
@@ -149,7 +148,6 @@ final class BlockWorldMappings {
                     for (var d : b.getDrops()) keep.add(CompatItems.toFurnace(d));
                     f.drops().clear();
                     f.drops().addAll(keep);
-                    f.setExpToDrop(b.getExpToDrop());
                 });
         // Paper BlockPreDispenseEvent·BlockFailedDispenseEvent(발사기 내보내기 직전·실패 소리 직전)
         EventBridge.reg(org.domi.furnace.api.event.block.BlockPreDispenseEvent.class, io.papermc.paper.event.block.BlockPreDispenseEvent.class,
@@ -253,26 +251,13 @@ final class BlockWorldMappings {
                             : new com.destroystokyo.paper.event.block.TNTPrimeEvent(Compat.block(f.world(), f.pos()), reason, f.entity() == null ? null : Compat.entity(f.entity()));
                 },
                 (f, b) -> {});
-        // Paper BlockBreakProgressUpdateEvent: 부수는 금(취소 없음)
-        EventBridge.reg(org.domi.furnace.api.event.block.BlockBreakProgressUpdateEvent.class, io.papermc.paper.event.block.BlockBreakProgressUpdateEvent.class,
-                f -> {
-                    var e = Compat.entity(f.entity());
-                    return e == null ? null : new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(Compat.block(f.world(), f.pos()), f.progress(), e);
-                },
-                (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.BlockShearEntityEvent.class, org.bukkit.event.block.BlockShearEntityEvent.class,
                 f -> {
                     var e = Compat.entity(f.entity());
                     if (e == null) return null;
-                    var drops = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
-                    for (var s : f.drops()) drops.add(CompatItems.copyOf(s));
-                    return new org.bukkit.event.block.BlockShearEntityEvent(Compat.block(f.world(), f.pos()), e, CompatItems.copyOf(f.tool()), drops);
+                    return new org.bukkit.event.block.BlockShearEntityEvent(Compat.block(f.world(), f.pos()), e, CompatItems.copyOf(f.tool()));
                 },
-                (f, b) -> {
-                    var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
-                    for (var s : b.getDrops()) out.add(CompatItems.toFurnace(s));
-                    if (!out.equals(f.drops())) f.setDrops(out);
-                });
+                (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.block.FluidLevelChangeEvent.class, org.bukkit.event.block.FluidLevelChangeEvent.class,
                 f -> new org.bukkit.event.block.FluidLevelChangeEvent(Compat.block(f.world(), f.pos()), CompatBlockData.of(f.newData())),
                 (f, b) -> {

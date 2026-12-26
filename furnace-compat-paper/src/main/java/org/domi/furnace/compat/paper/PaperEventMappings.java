@@ -62,10 +62,6 @@ public final class PaperEventMappings {
                     f.message(b.getMessage() == null ? null : AdventureBridge.text(b.getMessage()));
                 },
                 (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
-        // Bukkit PlayerLinksSendEvent: 이 접속자에게 보낼 링크 사본을 플러그인이 바꾸고, 바뀐 목록을 돌려받는다
-        EventBridge.reg(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class, org.bukkit.event.player.PlayerLinksSendEvent.class,
-                f -> new org.bukkit.event.player.PlayerLinksSendEvent(p(f.player()), org.bukkit.craftbukkit.CraftServerLinks.detachedOf(f.links())),
-                (f, b) -> f.links(((org.bukkit.craftbukkit.CraftServerLinks) b.getLinks()).furnaceLinks()));
         // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전 발사체(스폰 이벤트와 같은 핸들), 취소·아이템 소모 여부
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class, com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class,
                 f -> Compat.entity(f.projectile()) instanceof org.bukkit.entity.Projectile pr
@@ -75,14 +71,12 @@ public final class PaperEventMappings {
         // Paper PlayerShearEntityEvent: 깎기 직전, 손 · 취소 (깎기 전리품 목록은 Paper 기본 목록을 비운 채 넘긴다 — 아직 서버가 안 읽는다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerShearEntityEvent.class, org.bukkit.event.player.PlayerShearEntityEvent.class,
                 f -> new org.bukkit.event.player.PlayerShearEntityEvent(p(f.player()), Compat.entity(f.entity()), CompatItems.copyOf(f.item()),
-                        f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND,
-                        new java.util.ArrayList<>()),
+                        f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND),
                 (f, b) -> { });
         // Paper PlayerElytraBoostEvent: 월드에 넣기 전 폭죽, 손, 취소·아이템 소모 여부
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class, com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class,
                 f -> Compat.entity(f.firework()) instanceof org.bukkit.entity.Firework fw
-                        ? new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent(p(f.player()), CompatItems.copyOf(f.item()), fw,
-                                f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND) : null,
+                        ? new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent(p(f.player()), CompatItems.copyOf(f.item()), fw) : null,
                 (f, b) -> f.consumeItem(b.shouldConsume()),
                 (f, b) -> b.setShouldConsume(f.consumeItem()));
         // Paper PlayerArmSwingEvent: Bukkit PlayerAnimationEvent 의 하위 — 부모 목록에 묶인다. 취소하면 휘두르기를 보내지 않는다
@@ -165,7 +159,7 @@ public final class PaperEventMappings {
 
     private static java.util.List<org.domi.furnace.api.event.server.ServerListPingEvent.Sample> pingSample(com.destroystokyo.paper.event.server.PaperServerListPingEvent b) {
         var out = new java.util.ArrayList<org.domi.furnace.api.event.server.ServerListPingEvent.Sample>();
-        for (var i : b.getListedPlayers()) out.add(new org.domi.furnace.api.event.server.ServerListPingEvent.Sample(i.name(), i.id()));
+        for (var i : b.getPlayerSample()) out.add(new org.domi.furnace.api.event.server.ServerListPingEvent.Sample(i.getName(), i.getId()));
         return out;
     }
 
@@ -201,7 +195,7 @@ public final class PaperEventMappings {
                     var b = new com.destroystokyo.paper.event.server.PaperServerListPingEvent(new PingClient(new java.net.InetSocketAddress(addr, 0), f.clientProtocol(), vhost),
                             AdventureBridge.component(f.motd()), f.numPlayers(), f.maxPlayers(), f.versionName(), f.protocol(), null);
                     b.setHidePlayers(f.hidePlayers());
-                    for (var e : f.sample()) b.getListedPlayers().add(new com.destroystokyo.paper.event.server.PaperServerListPingEvent.ListedPlayerInfo(e.name(), e.id()));
+                    for (var e : f.sample()) b.getPlayerSample().add(org.bukkit.Bukkit.createProfile(e.id(), e.name()));
                     return b;
                 },
                 (f, bb) -> {
@@ -226,8 +220,8 @@ public final class PaperEventMappings {
                     if (!b.getVersion().equals(f.versionName())) b.setVersion(f.versionName());
                     if (b.getProtocolVersion() != f.protocol()) b.setProtocolVersion(f.protocol());
                     if (!pingSample(b).equals(f.sample())) {
-                        b.getListedPlayers().clear();
-                        for (var e : f.sample()) b.getListedPlayers().add(new com.destroystokyo.paper.event.server.PaperServerListPingEvent.ListedPlayerInfo(e.name(), e.id()));
+                        b.getPlayerSample().clear();
+                        for (var e : f.sample()) b.getPlayerSample().add(org.bukkit.Bukkit.createProfile(e.id(), e.name()));
                     }
                     if (b.isCancelled() != f.isCancelled()) b.setCancelled(f.isCancelled());
                 });

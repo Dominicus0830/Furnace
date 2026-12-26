@@ -51,6 +51,7 @@ ref net.minecraft.network.chat.MessageSignatureCache
   push(Lnet/minecraft/network/chat/PlayerChatMessage;)V
 ref net.minecraft.network.chat.ChatDecorator$Result
 ref net.minecraft.util.TaskChainer$DelayedTask
+  submit
 ref net.minecraft.util.FutureChain
   <init>
   append

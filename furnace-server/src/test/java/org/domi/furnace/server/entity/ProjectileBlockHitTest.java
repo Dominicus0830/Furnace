@@ -300,18 +300,6 @@ class ProjectileBlockHitTest {
     }
 
     @Test
-    void decoratedPotCracksAndShatters() {
-        var level = new Level();
-        level.setBlock(AT, state("decorated_pot"), 3);
-        arrow(level, null, false).onHitBlock(hit());
-        assertTrue(B.isAir(level.getBlockState(AT)), "부서진다");
-        var drops = level.entities().tickSnapshot().stream().filter(e -> e instanceof ItemEntity).map(e -> ((ItemEntity) e).getItem()).toList();
-        assertEquals(4, drops.size(), "금 간 단지는 조각 4개(무늬 없으면 벽돌): " + drops);
-        Integer brick = ItemContext.id("minecraft:item", "minecraft:brick");
-        for (ItemStack s : drops) assertEquals((int) brick, s.itemId());
-    }
-
-    @Test
     void pointedDripstoneBreaksOnlyForFastTrident() {
         var level = new Level();
         level.setBlock(AT.above(), state("stone"), 3);

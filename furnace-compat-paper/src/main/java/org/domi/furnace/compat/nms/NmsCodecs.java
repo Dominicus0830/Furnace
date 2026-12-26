@@ -82,7 +82,7 @@ public final class NmsCodecs {
     /** {@code ResourceLocation.CODEC} 로 읽고(바닐라 {@code ResourceLocation.read} 문구) 레지스트리에서 찾는다(바닐라 {@code referenceHolderWithLifecycle}). */
     private static <E, T> DataResult<Holder.Reference<E>> lookup(Registry<E> registry, DynamicOps<T> ops, T input) {
         DataResult<String> s = ops.getStringValue(input);
-        if (s.isError()) {
+        if (s.error().isPresent()) {
             String m = s.error().get().message();
             return DataResult.error(() -> m);
         }
@@ -125,13 +125,13 @@ public final class NmsCodecs {
                 T elementName = m.get("Name");
                 if (elementName == null) return DataResult.error(() -> "Input does not contain a key [Name]: " + m);
                 DataResult<Pair<Block, T>> block = name().decode(ops, elementName);
-                if (block.isError()) return relay(block);
+                if (block.error().isPresent()) return relay(block);
                 BlockState def = block.result().get().getFirst().defaultBlockState();
                 if (def.getValues().isEmpty()) return DataResult.success(Pair.of(def, input));   // MapCodec.unit
                 T props = m.get("Properties");
                 if (props == null) return DataResult.success(Pair.of(def, input));
                 DataResult<MapLike<T>> pm = ops.getMap(props);
-                if (pm.isError()) return DataResult.success(Pair.of(def, input));   // lenientOptionalFieldOf: 못 읽으면 없는 것
+                if (pm.error().isPresent()) return DataResult.success(Pair.of(def, input));   // lenientOptionalFieldOf: 못 읽으면 없는 것
                 DataResult<BlockState> state = NmsStateCodec.<BlockState>direct(def).decode(ops, pm.result().get());
                 return DataResult.success(Pair.of(state.result().orElse(def), input));
             }
@@ -181,7 +181,7 @@ public final class NmsCodecs {
                     DataResult<Pair<T, O>> r = entry.decode(ops, v);
                     if (r.error().isPresent()) {
                         // ExtraCodecs.orElsePartial: 부분 결과가 없으면 문구를 "(… -> using default)" 로 감싸고 기본값을 부분 결과로, 있으면 그대로
-                        Optional<T> partial = r.resultOrPartial(m -> { }).map(Pair::getFirst);
+                        Optional<T> partial = r.resultOrPartial(ignored -> { }).map(Pair::getFirst);
                         String message = r.error().get().message();
                         errors.add(partial.isPresent() ? message : "(" + message + " -> using default)");
                         entries.add(partial.orElse(defaultValue));

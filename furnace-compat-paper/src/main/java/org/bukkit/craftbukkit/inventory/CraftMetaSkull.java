@@ -1,218 +1,238 @@
-// Bukkit SkullMeta — 소유자는 minecraft:profile(Paper 1.20.1 처럼 GameProfile), 음표 소리는 minecraft:note_block_sound 컴포넌트에서 읽고 쓴다.
-// 프로필 값은 블록 쪽(CraftSkull)과 같은 ProfileValue. 서버가 Mojang 에 물어 스킨을 채우지는 않는다(받은 값 그대로 둔다).
 package org.bukkit.craftbukkit.inventory;
 
 import com.destroystokyo.paper.profile.SharedPlayerProfile;
-import java.util.EnumSet;
+import com.google.common.collect.ImmutableMap;
+import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
-import com.mojang.authlib.GameProfile;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.craftbukkit.util.CraftNamespacedKey;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.profile.PlayerProfile;
-import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.compat.nms.Profiles;
-import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
 import org.domi.furnace.compat.paper.ProfileValue;
-import org.domi.furnace.compat.paper.SkullProfileFill;
-import org.domi.furnace.api.nbt.Snbt;
 
-@DelegateDeserialization(SerializableMeta.class)
+/**
+ * 머리: 주인(SkullOwner)과 소리 블록 소리(BlockEntityTag.note_block_sound). 스킨이 없는 주인은 칸에 쓰인 뒤 서버가 채운다
+ * ({@link org.domi.furnace.compat.paper.SkullProfileFill}).
+ */
+@DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
 class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
 
-    static final String NOTE_BLOCK_SOUND = "minecraft:note_block_sound";
+    static final ItemMetaKey SKULL_PROFILE = new ItemMetaKey("SkullProfile");
+    static final ItemMetaKey SKULL_OWNER = new ItemMetaKey("SkullOwner", "skull-owner");
+    static final ItemMetaKey BLOCK_ENTITY_TAG = new ItemMetaKey("BlockEntityTag");
+    static final ItemMetaKey NOTE_BLOCK_SOUND = new ItemMetaKey("note_block_sound");
     static final int MAX_OWNER_LENGTH = 16;
-    private static final UUID NIL_UUID = new UUID(0L, 0L);
 
-    CraftMetaSkull(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(work, flags, pdc);
-        sync();
-    }
-
-    @Override
-    MetaKind kind() { return MetaKind.SKULL; }
-
-    /** Paper 와 같은 이름의 칸 — 플러그인이 리플렉션으로 읽고 쓴다. 바뀌었는지는 {@link #sync()} 가 {@link #seen} 과 견줘 안다. */
+    // profile·serializedProfile·setProfile 은 Paper 와 같은 이름이다. 머리 스킨을 넣는 플러그인이 리플렉션으로 읽고 쓰거나 부른다.
+    // authlib 은 그것을 쓰는 플러그인이 있을 때만 있어(없으면 profile 이 늘 null) 값은 serializedProfile 이 가진다.
+    // 넷 다 deserializeInternal(위 생성자 안에서 불린다)이 채우므로 초기값을 적지 않는다.
     private GameProfile profile;
-    private GameProfile seen;
-    private String seenRaw;
+    private CompoundTag serializedProfile;
+    /** serializedProfile 을 만든 profile. 다르면 플러그인이 profile 칸만 바꾼 것이다. */
+    private GameProfile serializedFrom;
+    private ResourceLocation noteBlockSound;
 
-    /** Paper 와 같은 비공개 메서드 — 머리 텍스처를 넣는 플러그인이 리플렉션으로 부른다. */
-    private void setProfile(GameProfile profile) { this.profile = profile; }
+    CraftMetaSkull(CraftMetaItem meta) {
+        super(meta);
+        if (!(meta instanceof CraftMetaSkull other)) return;
+        other.sync();
+        profile = serializedFrom = other.profile;
+        serializedProfile = other.serializedProfile;
+        noteBlockSound = other.noteBlockSound;
+    }
 
-    /** {@link #profile} 칸과 컴포넌트를 맞춘다: 칸이 바뀌었으면 컴포넌트를 쓰고, 컴포넌트가 바뀌었으면 칸을 다시 읽는다. */
-    private void sync() {
-        if (profile != seen) {
-            if (profile == null) clearComponent(SkullProfileFill.PROFILE);
-            else setComponent(SkullProfileFill.PROFILE, Snbt.write(new ProfileValue(profile.getId(), profile.getName(), Profiles.properties(profile)).toNbt()));
-            seen = profile;
-            seenRaw = work.components().get(SkullProfileFill.PROFILE);
-            return;
+    CraftMetaSkull(CompoundTag tag) {
+        super(tag);
+        Tag owner = tag.get(SKULL_OWNER.NBT);
+        if (owner instanceof CompoundTag c) readOwner(c);
+        else if (owner != null && owner.getId() == Tag.TAG_STRING && !owner.getAsString().isBlank()) owner(new ProfileValue(null, owner.getAsString(), List.of()));
+        readSound(tag);
+    }
+
+    CraftMetaSkull(Map<String, Object> map) {
+        super(map);
+        if (serializedProfile == null) {
+            if (map.get(SKULL_OWNER.BUKKIT) instanceof PlayerProfile p) setOwnerProfile(p);
+            else setOwner(SerializableMeta.getString(map, SKULL_OWNER.BUKKIT, true));
         }
-        String raw = work.components().get(SkullProfileFill.PROFILE);
-        if (Objects.equals(raw, seenRaw)) return;
-        ProfileValue v = raw == null ? null : ProfileValue.fromNbt(Snbt.parse(raw));
-        profile = seen = v == null ? null : Profiles.of(v.id(), v.name(), v.properties());
-        seenRaw = raw;
-    }
-
-    private ProfileValue profile() {
-        sync();
-        String raw = work.components().get(SkullProfileFill.PROFILE);
-        return raw == null ? null : ProfileValue.fromNbt(Snbt.parse(raw));
-    }
-
-    private void setValue(ProfileValue value) {
-        sync();
-        if (value == null) clearComponent(SkullProfileFill.PROFILE);
-        else setComponent(SkullProfileFill.PROFILE, Snbt.write(value.toNbt()));
-        sync();
+        if (noteBlockSound == null) setNoteBlockSound(SerializableMeta.getObject(NamespacedKey.class, map, NOTE_BLOCK_SOUND.BUKKIT, true));
     }
 
     @Override
-    ItemStack applyTo(ItemStack stack) {
+    void deserializeInternal(CompoundTag tag, Object context) {
+        super.deserializeInternal(tag, context);
+        if (tag.contains(SKULL_PROFILE.NBT, Tag.TAG_COMPOUND)) readOwner(tag.getCompound(SKULL_PROFILE.NBT));
+        readSound(tag);
+    }
+
+    /** 읽을 수 없는 주인(이름도 UUID 도 없음, 틀린 UUID)은 없는 것으로 본다. */
+    private void readOwner(CompoundTag tag) {
+        ProfileValue value = ProfileValue.fromNbt(tag.furnace());
+        if (value != null) owner(value);
+    }
+
+    private void readSound(CompoundTag tag) {
+        CompoundTag block = tag.getCompound(BLOCK_ENTITY_TAG.NBT);
+        if (block.contains(NOTE_BLOCK_SOUND.NBT, Tag.TAG_STRING)) noteBlockSound = ResourceLocation.tryParse(block.getString(NOTE_BLOCK_SOUND.NBT));
+    }
+
+    private void setProfile(GameProfile profile) {
+        this.profile = serializedFrom = profile;
+        serializedProfile = profile == null ? null : CompoundTag.fromFurnace(new ProfileValue(profile.getId(), profile.getName(), ProfileValue.fromApi(Profiles.properties(profile))).toNbt());
+    }
+
+    /** 플러그인이 리플렉션으로 profile 칸만 바꿨으면 저장 꼴을 맞춘다. */
+    private void sync() {
+        if (profile != serializedFrom) setProfile(profile);
+    }
+
+    private void owner(ProfileValue value) {
+        if (value != null && value.id() == null && (value.name() == null || value.name().isBlank())) {
+            throw new IllegalArgumentException("Name and ID cannot both be blank");   // authlib GameProfile 과 같다
+        }
+        profile = serializedFrom = value == null ? null : Profiles.of(value.id(), value.name(), value.apiProperties());
+        serializedProfile = value == null ? null : CompoundTag.fromFurnace(value.toNbt());
+    }
+
+    private ProfileValue owner() {
         sync();
-        return super.applyTo(stack);
+        return serializedProfile == null ? null : ProfileValue.fromNbt(serializedProfile.furnace());
     }
 
     @Override
-    ItemStack work() {
-        sync();
-        return super.work();
+    void applyToItem(CompoundTag tag) {
+        super.applyToItem(tag);
+        if (profile != null || serializedFrom != null) setProfile(profile);   // 넣은 뒤에 속성을 더한 프로필도 지금 값으로
+        if (serializedProfile != null) tag.put(SKULL_OWNER.NBT, serializedProfile);
+        if (noteBlockSound == null) return;
+        CompoundTag block = new CompoundTag();   // Paper: BlockEntityTag 의 다른 값은 남지 않는다
+        block.putString(NOTE_BLOCK_SOUND.NBT, noteBlockSound.toString());
+        tag.put(BLOCK_ENTITY_TAG.NBT, block);
     }
 
     @Override
-    ItemStack effective() {
+    boolean isEmpty() { return super.isEmpty() && isSkullEmpty(); }
+
+    boolean isSkullEmpty() {
         sync();
-        return super.effective();
+        return serializedProfile == null && noteBlockSound == null;
     }
 
     @Override
-    CraftMetaItem asKind(MetaKind target) {
-        sync();
-        return super.asKind(target);
-    }
+    boolean applicableTo(Material type) { return MetaKind.of(type) == MetaKind.SKULL; }
 
     @Override
-    boolean isEmpty() {
-        sync();
-        return super.isEmpty();
-    }
+    public CraftMetaSkull clone() { return (CraftMetaSkull) super.clone(); }
 
-    // ------------------------------------------------------------------ 소유자
+    // ------------------------------------------------------------------ 주인
 
+    /** 이름이 있어야 주인이 있는 것이다(UUID 만 있는 머리는 {@link #getPlayerProfile()} 로만 보인다). */
     @Override
-    public boolean hasOwner() { return profile() != null; }
+    public boolean hasOwner() { return getOwner() != null; }
 
     @Override
     public String getOwner() {
-        ProfileValue p = profile();
+        ProfileValue p = owner();
         return p == null ? null : p.name();
     }
 
     @Override
     public boolean setOwner(String name) {
         if (name != null && name.length() > MAX_OWNER_LENGTH) return false;
-        if (name == null) {
-            setValue(null);
-            return true;
-        }
-        // Paper: 접속 중인 플레이어면 그 프로필(스킨 포함), 아니면 UUID 0 + 이름
-        org.bukkit.entity.Player online = Bukkit.getPlayerExact(name);
-        if (online instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) setValue(((SharedPlayerProfile) craft.getPlayerProfile()).buildValue());
-        else setValue(new ProfileValue(NIL_UUID, name, List.of()));
+        if (name == null) owner((ProfileValue) null);
+        else if (Bukkit.getPlayerExact(name) instanceof CraftPlayer online) owner(profileOf(online));   // 접속 중이면 스킨까지
+        else owner(new ProfileValue(null, name, List.of()));
         return true;
     }
 
+    private static ProfileValue profileOf(CraftPlayer player) { return ((SharedPlayerProfile) player.getPlayerProfile()).buildValue(); }
+
     @Override
     public OfflinePlayer getOwningPlayer() {
-        ProfileValue p = profile();
-        if (p == null) return null;
-        if (p.id() != null && !p.id().equals(NIL_UUID)) return Bukkit.getOfflinePlayer(p.id());
-        if (p.name() != null && !p.name().isEmpty()) return Bukkit.getOfflinePlayer(p.name());
-        return null;
+        ProfileValue p = owner();
+        if (p == null || p.name() == null) return null;
+        return p.id() != null ? Bukkit.getOfflinePlayer(p.id()) : Bukkit.getOfflinePlayer(p.name());
     }
 
     @Override
     public boolean setOwningPlayer(OfflinePlayer owner) {
-        if (owner == null) setValue(null);
-        else if (owner instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) setValue(((SharedPlayerProfile) craft.getPlayerProfile()).buildValue());
-        else setValue(new ProfileValue(owner.getUniqueId(), owner.getName() == null ? "" : owner.getName(), List.of()));
+        if (owner == null) owner((ProfileValue) null);
+        else if (owner instanceof CraftPlayer online) owner(profileOf(online));
+        else owner(new ProfileValue(owner.getUniqueId(), owner.getName(), List.of()));
         return true;
     }
 
     @Override
     public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
-        setValue(profile == null ? null : ((SharedPlayerProfile) profile).buildValue());
+        owner(profile == null ? null : ((SharedPlayerProfile) profile).buildValue());
     }
 
     @Override
     public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() {
-        ProfileValue p = profile();
+        ProfileValue p = owner();
         return p == null ? null : new com.destroystokyo.paper.profile.CraftPlayerProfile(p);
     }
 
     @Override
-    public PlayerProfile getOwnerProfile() {
-        ProfileValue p = profile();
-        return p == null ? null : new org.bukkit.craftbukkit.profile.CraftPlayerProfile(p);
-    }
+    @Deprecated
+    public PlayerProfile getOwnerProfile() { return hasOwner() ? new org.bukkit.craftbukkit.profile.CraftPlayerProfile(owner()) : null; }
 
     @Override
+    @Deprecated
     public void setOwnerProfile(PlayerProfile profile) {
-        // Paper: 이 계층이 만든 프로필이 아니면 지운다
-        if (profile instanceof SharedPlayerProfile shared) setValue(org.bukkit.craftbukkit.profile.CraftPlayerProfile.validateSkullProfile(shared.buildValue()));
-        else setValue(null);
+        owner(profile == null ? null : org.bukkit.craftbukkit.profile.CraftPlayerProfile.validateSkullProfile(((SharedPlayerProfile) profile).buildValue()));
     }
 
-    // ------------------------------------------------------------------ 음표 소리
+    // ------------------------------------------------------------------ 소리
 
     @Override
-    public void setNoteBlockSound(NamespacedKey noteBlockSound) {
-        if (noteBlockSound == null) clearComponent(NOTE_BLOCK_SOUND);
-        else setComponent(NOTE_BLOCK_SOUND, Snbt.write(noteBlockSound.toString()));
+    public void setNoteBlockSound(NamespacedKey noteBlockSound) { this.noteBlockSound = noteBlockSound == null ? null : CraftNamespacedKey.toMinecraft(noteBlockSound); }
+
+    @Override
+    public NamespacedKey getNoteBlockSound() { return noteBlockSound == null ? null : CraftNamespacedKey.fromMinecraft(noteBlockSound); }
+
+    // ------------------------------------------------------------------ 메타 공통
+
+    @Override
+    int applyHash() {
+        int original = super.applyHash();
+        int hash = original;
+        ProfileValue p = owner();
+        if (p != null && p.name() != null) hash = 61 * hash + (31 * (p.id() == null ? 0 : p.id().hashCode()) + p.name().hashCode());   // GameProfile#hashCode
+        if (noteBlockSound != null) hash = 61 * hash + noteBlockSound.hashCode();
+        return original != hash ? CraftMetaSkull.class.hashCode() ^ hash : hash;
     }
 
     @Override
-    public NamespacedKey getNoteBlockSound() {
-        String raw = work.components().get(NOTE_BLOCK_SOUND);
-        return raw != null && Snbt.parse(raw) instanceof String s ? NamespacedKey.fromString(s) : null;
-    }
-
-    @Override
-    public CraftMetaSkull clone() {
+    boolean equalsCommon(CraftMetaItem meta) {
+        if (!super.equalsCommon(meta)) return false;
+        if (!(meta instanceof CraftMetaSkull that)) return true;
         sync();
-        return (CraftMetaSkull) super.clone();
-    }
-
-    // ------------------------------------------------------------------ 직렬화
-
-    @Override
-    void serializeKind(Map<String, Object> out) {
-        ProfileValue p = profile();
-        if (p != null) out.put("skull-owner", new com.destroystokyo.paper.profile.CraftPlayerProfile(p));
-        NamespacedKey sound = getNoteBlockSound();
-        if (sound != null) out.put("note_block_sound", sound.toString());
+        that.sync();
+        return Objects.equals(serializedProfile, that.serializedProfile) && Objects.equals(noteBlockSound, that.noteBlockSound);
     }
 
     @Override
-    void deserializeKind(Map<String, Object> map) {
-        if (!work.components().containsKey(SkullProfileFill.PROFILE)) {
-            Object owner = map.get("skull-owner");
-            if (owner instanceof PlayerProfile profile) setOwnerProfile(profile);
-            else if (owner == null || owner instanceof String) setOwner((String) owner);
-            else throw new IllegalArgumentException("skull-owner(" + owner + ") is not a valid " + String.class);
-        }
-        if (!work.components().containsKey(NOTE_BLOCK_SOUND)) {
-            Object sound = map.get("note_block_sound");
-            if (sound != null) setNoteBlockSound(NamespacedKey.fromString(sound.toString()));
-        }
+    boolean notUncommon(CraftMetaItem meta) { return super.notUncommon(meta) && (meta instanceof CraftMetaSkull || isSkullEmpty()); }
+
+    /** Paper: 주인이 있으면 소리는 적지 않는다. */
+    @Override
+    ImmutableMap.Builder<String, Object> serialize(ImmutableMap.Builder<String, Object> builder) {
+        super.serialize(builder);
+        ProfileValue p = owner();
+        if (p != null) return builder.put(SKULL_OWNER.BUKKIT, new com.destroystokyo.paper.profile.CraftPlayerProfile(p));
+        return noteBlockSound == null ? builder : builder.put(NOTE_BLOCK_SOUND.BUKKIT, getNoteBlockSound());
     }
 }

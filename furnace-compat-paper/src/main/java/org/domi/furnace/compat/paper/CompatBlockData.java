@@ -377,14 +377,22 @@ public class CompatBlockData extends CraftBlockData {
         return isSupported(location.getBlock());
     }
 
-    /** 서버에 블록 상태 돌리기·뒤집기 길이 아직 없다. */
+    /** 바닐라 {@code BlockState#rotate}. Bukkit 열거 순서는 바닐라 Rotation 과 같다. */
     @Override
     public void rotate(org.bukkit.block.structure.StructureRotation rotation) {
-        throw new UnsupportedFeature("BlockData#rotate", "the server does not expose block state rotation yet");
+        transform(0, rotation.ordinal());
     }
 
+    /** 바닐라 {@code BlockState#mirror}. Bukkit 열거 순서는 바닐라 Mirror 와 같다. */
     @Override
     public void mirror(org.bukkit.block.structure.Mirror mirror) {
-        throw new UnsupportedFeature("BlockData#mirror", "the server does not expose block state mirroring yet");
+        transform(mirror.ordinal(), 0);
+    }
+
+    private void transform(int mirror, int rotation) {
+        int id = stateIdOrNeg();
+        if (id < 0) throw new IllegalStateException("state unknown to the server " + data);
+        int out = CompatInternals.get().chunks().transformState(id, mirror, rotation);
+        if (out != id) data = Compat.furnace().blockTypes().byStateId(out).orElseThrow(() -> new IllegalStateException("state id unknown to the server " + out));
     }
 }

@@ -9,7 +9,7 @@ public class ThrownExperienceBottle extends ThrowableProjectile {
 
     @Override protected String defaultItem() { return "minecraft:experience_bottle"; }
 
-    @Override protected double defaultGravity() { return 0.07; }
+    @Override protected double defaultGravity() { return 0.07F; }
 
     @Override
     protected void onHit(Hit hit) {

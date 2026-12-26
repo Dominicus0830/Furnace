@@ -92,6 +92,8 @@ class JsonSerializerTest {
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":\"minecraft:stone\"}}").hoverEvent());
         assertEquals(new HoverEvent.ShowItem("minecraft:stone", 3, null),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"value\":\"{id:\\\"minecraft:stone\\\",Count:3b}\"}}").hoverEvent(), "옛 SNBT value");
+        assertEquals(new HoverEvent.ShowItem("minecraft:bow", 1, "{display:{Name:'{\"text\":\"a,b\"}'},Enchantments:[{id:\"power\",lvl:5s}]}"),
+                JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"value\":\"{tag:{display:{Name:'{\\\"text\\\":\\\"a,b\\\"}'},Enchantments:[{id:\\\"power\\\",lvl:5s}]},id:'minecraft:bow',Count:1b}\"}}").hoverEvent(), "옛 형식의 아이템 데이터도 넘어간다");
         assertEquals(new HoverEvent.ShowItem("a:b", 1, "{Damage:5}"),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"a:b\",\"tag\":\"{Damage:5}\"}}}").hoverEvent());
         assertEquals(new HoverEvent.ShowEntity("minecraft:pig", id, Text.text("Pig")),

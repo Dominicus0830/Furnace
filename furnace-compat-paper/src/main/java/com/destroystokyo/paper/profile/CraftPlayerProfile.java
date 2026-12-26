@@ -72,7 +72,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
             return it.next();
         }
 
-        private static ProfileProperty api(com.mojang.authlib.properties.Property p) { return new ProfileProperty(p.name(), p.value(), p.signature()); }
+        private static ProfileProperty api(com.mojang.authlib.properties.Property p) { return new ProfileProperty(p.getName(), p.getValue(), p.getSignature()); }
 
         @Override
         public ProfileProperty get(int index) { return api(at(index)); }
@@ -88,7 +88,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         @Override
         public ProfileProperty remove(int index) {
             var p = at(index);
-            map.get(p.name()).remove(p);
+            map.get(p.getName()).remove(p);
             return api(p);
         }
     }

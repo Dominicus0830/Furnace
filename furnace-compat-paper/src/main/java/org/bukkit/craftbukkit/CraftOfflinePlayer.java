@@ -57,11 +57,7 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
 
     @Override
     @Deprecated
-    public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
-
-    /** Paper: 저장 파일의 SpawnX·Y·Z(모두 있어야), 월드는 SpawnDimension 의 월드(없으면 옛 SpawnWorld 이름), yaw 는 SpawnAngle. */
-    @Override
-    public org.bukkit.Location getRespawnLocation() {
+    public org.bukkit.Location getBedSpawnLocation() {
         var s = furnace().savedRespawnNow();
         if (s == null) return null;
         org.bukkit.World w = s.worldName() == null ? null : org.bukkit.Bukkit.getWorld(s.worldName());
@@ -139,9 +135,6 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
         if (s == null) return null;
         return new org.bukkit.Location(Compat.world(s.dimension()), s.x(), s.y(), s.z(), s.yaw(), s.pitch());
     }
-
-    @Override
-    public org.bukkit.Location getLocation() { return at(furnace().savedLocationNow()); }
 
     @Override
     public org.bukkit.Location getLastDeathLocation() { return at(furnace().savedLastDeathLocationNow()); }

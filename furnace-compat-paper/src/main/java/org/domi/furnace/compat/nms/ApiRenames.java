@@ -43,6 +43,9 @@ public final class ApiRenames {
             Map.entry("BLOCK_CRACK", "BLOCK"), Map.entry("BLOCK_DUST", "BLOCK"), Map.entry("WATER_DROP", "RAIN"),
             Map.entry("MOB_APPEARANCE", "ELDER_GUARDIAN"), Map.entry("TOTEM", "TOTEM_OF_UNDYING"), Map.entry("GUST_EMITTER", "GUST_EMITTER_LARGE"));
 
+    /** 입자 옛 이름 → 레지스트리 키 이름(없으면 그대로). 호환 계층이 1.20.1 키를 만들 때 쓴다. */
+    public static String particle(String name) { return PARTICLE_RENAMES.getOrDefault(name, name); }
+
     /** 1.18 바이옴 이름. */
     private static final Map<String, String> BIOME_RENAMES = Map.ofEntries(
             Map.entry("NETHER", "NETHER_WASTES"), Map.entry("TALL_BIRCH_FOREST", "OLD_GROWTH_BIRCH_FOREST"),

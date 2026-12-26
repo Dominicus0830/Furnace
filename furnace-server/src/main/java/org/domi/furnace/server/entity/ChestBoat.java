@@ -56,14 +56,12 @@ public class ChestBoat extends Boat implements ContainerEntity {
     @Override
     public String dropItem() { return "minecraft:" + getVariant().name + (getVariant() == Type.BAMBOO ? "_chest_raft" : "_chest_boat"); }
 
-    /** destroy: 배 아이템 뒤 chestVehicleDestroyed(엔티티 드롭 규칙이면 내용물, 플레이어가 부수면 피글린 분노). */
+    /** destroy: 배 아이템 뒤 chestVehicleDestroyed(내용물, 플레이어가 직접 부수면 피글린 분노). 드롭 규칙은 hurt 가 먼저 본다. */
     @Override
     protected void destroy(Targetable attacker) {
         super.destroy(attacker);
-        if (level.gameRule("doEntityDrops")) {   // chestVehicleDestroyed: 규칙이 꺼져 있으면 피글린 분노도 없다
-            dropContents();
-            if (attacker instanceof Player p) PiglinAi.angerNearbyPiglins(level, p, true);
-        }
+        dropContents();
+        if (directHit == null && attacker instanceof Player p) PiglinAi.angerNearbyPiglins(level, p, true);
     }
 
     /** remove: 없애는 이유(죽음·버림)면 내용물을 쏟는다(Containers.dropContents — 이미 비었으면 아무것도). */
@@ -83,13 +81,12 @@ public class ChestBoat extends Boat implements ContainerEntity {
     }
 
     /**
-     * interact: 웅크리지 않았으면 배처럼 타 본다. 자리가 남았는데 웅크리지 않았으면 PASS, 아니면 상자 창.
+     * interact: 자리가 남았고 웅크리지 않았으면 배처럼 탄다. 아니면 상자 창.
      * 열면 그 플레이어를 출처로 container_open, 주변 피글린이 화낸다.
      */
     @Override
     public boolean interact(Player p, int hand) {
-        if (!p.sneaking() && super.interact(p, hand)) return true;
-        if (canAddPassenger(p) && !p.sneaking()) return false;
+        if (canAddPassenger(p) && !p.sneaking()) return super.interact(p, hand);
         interactWithContainerVehicle(p);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.CONTAINER_OPEN, p);
         PiglinAi.angerNearbyPiglins(level, p, true);

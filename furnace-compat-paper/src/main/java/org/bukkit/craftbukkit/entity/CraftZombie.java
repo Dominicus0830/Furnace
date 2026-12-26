@@ -68,9 +68,9 @@ public class CraftZombie extends org.bukkit.craftbukkit.entity.CraftMonster impl
     @Override public void setShouldBurnInDay(boolean shouldBurnInDay) { EntityStates.write(furnaceHandle(), M, s -> s.setZombieBurnsInDay(shouldBurnInDay), "Zombie#setShouldBurnInDay"); }
 
     /** Paper: 몹의 공격 자세(aggressive). */
-    @Override public boolean isArmsRaised() { return isAggressive(); }
+    @Override public boolean isArmsRaised() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.MobState::aggressive, false, "Zombie#isArmsRaised"); }
 
-    @Override public void setArmsRaised(boolean raised) { setAggressive(raised); }
+    @Override public void setArmsRaised(boolean raised) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.MobState.class, s -> s.setAggressive(raised), "Zombie#setArmsRaised"); }
 
     @Override public boolean supportsBreakingDoors() { return EntityStates.read(furnaceHandle(), M, MobState::zombieSupportsBreakingDoors, true, "Zombie#supportsBreakingDoors"); }
 

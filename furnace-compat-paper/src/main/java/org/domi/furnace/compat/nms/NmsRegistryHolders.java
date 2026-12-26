@@ -17,21 +17,21 @@ public final class NmsRegistryHolders {
 
     /** 바닐라 EntityType.builtInRegistryHolder. */
     public static Holder.Reference<EntityType<?>> entityType(EntityType<?> self) {
-        return BuiltInRegistries.ENTITY_TYPE.getHolder(EntityType.getKey(self)).orElseThrow();
+        return BuiltInRegistries.ENTITY_TYPE.furnaceHolder(EntityType.getKey(self)).orElseThrow();
     }
 
     /** 바닐라 Block.builtInRegistryHolder. */
     public static Holder.Reference<Block> block(Block self) {
-        return BuiltInRegistries.BLOCK.getHolder(BuiltInRegistries.BLOCK.getKey(self)).orElseThrow();
+        return BuiltInRegistries.BLOCK.furnaceHolder(BuiltInRegistries.BLOCK.getKey(self)).orElseThrow();
     }
 
     /** 바닐라 Item.builtInRegistryHolder. */
     public static Holder.Reference<Item> item(Item self) {
-        return BuiltInRegistries.ITEM.getHolder(BuiltInRegistries.ITEM.getKey(self)).orElseThrow();
+        return BuiltInRegistries.ITEM.furnaceHolder(BuiltInRegistries.ITEM.getKey(self)).orElseThrow();
     }
 
     /** 바닐라 BlockEntityType.builtInRegistryHolder. */
     public static Holder.Reference<BlockEntityType<?>> blockEntityType(BlockEntityType<?> self) {
-        return BuiltInRegistries.BLOCK_ENTITY_TYPE.getHolder(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(self)).orElseThrow();
+        return BuiltInRegistries.BLOCK_ENTITY_TYPE.furnaceHolder(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(self)).orElseThrow();
     }
 }
