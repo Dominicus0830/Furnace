@@ -1418,12 +1418,12 @@ public final class ItemUse {
         eye.setItem(stack);
         Pos target = new Pos(found[0], found[1], found[2]);
         eye.signalTo(target);
+        cl.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_SHOOT, new org.domi.furnace.server.entity.Vec3(eye.x(), eye.y(), eye.z()),
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         if (!cl.addFreshEntity(eye)) {
             player.resyncHands();
             return Holder.fail(stack);
         }
-        cl.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.PROJECTILE_SHOOT, new org.domi.furnace.server.entity.Vec3(eye.x(), eye.y(), eye.z()),
-                org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         player.usedEnderEye(target);
         cl.playSound(null, player.x(), player.y(), player.z(), "minecraft:entity.ender_eye.launch", "neutral", 0.5F, 0.4F / (cl.random().nextFloat() * 0.4F + 0.8F));
         cl.levelEvent(null, 1003, new Pos((int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z())), 0);

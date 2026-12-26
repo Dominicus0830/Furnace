@@ -67,9 +67,9 @@ class PacketValueShimsTest {
         assertNull(CraftChatMessage.fromJSONOrNull("{not json"));
         assertEquals("plain", CraftChatMessage.fromJSONOrString("plain").getString());
         assertEquals("b", CraftChatMessage.fromJSONOrString("{\"text\":\"b\"}").getString());
-        // 바닐라의 관대 읽기: 따옴표 없는 한 낱말은 글자 그대로, 낱말 둘 이상이면 JSON 이 아니다
-        assertEquals("plain", CraftChatMessage.fromJSON("plain").getString());
-        assertEquals("§chello", CraftChatMessage.fromJSONOrString("§chello").getString());
+        // 1.20.1 바닐라는 엄격하게 읽는다: 따옴표 없는 낱말은 JSON 이 아니고, OrString 이 글자 그대로 받는다
+        assertThrows(RuntimeException.class, () -> CraftChatMessage.fromJSON("plain"));
+        assertEquals("hello", CraftChatMessage.fromJSONOrString("§chello").getString());   // 색 기호는 모양이 된다
         assertThrows(RuntimeException.class, () -> CraftChatMessage.fromJSON("plain text"));
         assertEquals("plain text", CraftChatMessage.fromJSONOrString("plain text").getString());
     }

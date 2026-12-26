@@ -149,7 +149,7 @@ class NmsVillagersTest {
         BuiltInRegistries.FROG_VARIANT.holders().forEach(h -> frogs.add(h.key().location().toString()));
         assertEquals(List.of("minecraft:temperate", "minecraft:warm", "minecraft:cold"), frogs);
         assertEquals("minecraft:textures/entity/frog/warm_frog.png",
-                BuiltInRegistries.FROG_VARIANT.getOrThrow(net.minecraft.world.entity.animal.FrogVariant.WARM).texture().toString());
+                net.minecraft.world.entity.animal.FrogVariant.WARM.texture().toString());
         var stray = new net.minecraft.world.entity.animal.CatVariant(new ResourceLocation("x:y"));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> EntityDataBridge.toApi("cat_variant", stray, "test"),
                 "등록되지 않은 무늬는 바닐라처럼 실패");

@@ -34,7 +34,7 @@ public interface LootEntry {
         List<LootCondition> conditions = LootCondition.list(o, "conditions", regs);
         return switch (type) {
             case "minecraft:alternatives", "minecraft:sequence", "minecraft:group" -> {
-                List<LootEntry> children = LootJson.list(o, "children", x -> parse(x, regs));
+                List<LootEntry> children = LootJson.reqList(o, "children", x -> parse(x, regs));
                 yield new Composite(type, conditions, children);
             }
             default -> singleton(type, o, conditions, regs);

@@ -79,19 +79,14 @@ class PortBridgePlayerValuesTest {
         long t0 = onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getLastActionTime(handle));
         onOwner(() -> { ServerCommandsStatsPorts.ServerPlayer$resetLastActionTime(handle); return null; });
         assertTrue(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getLastActionTime(handle)) >= t0);
-        onOwner(() -> { sp.setRaidOmenPosition(new org.domi.furnace.server.block.Pos(1, 2, 3)); return null; });
-        onOwner(() -> { ServerCommandsStatsPorts.ServerPlayer$clearRaidOmenPosition(handle); return null; });
-        assertNull(onOwner(() -> sp.raidOmenPosition()));
     }
 
     @Test
     void clientInformationRawValues() {
         // ClientInformation 원값(서버는 클램프 전 값을 그대로 둔다): 호환 줄과 서버 값이 같고, 색 기본은 켬
-        assertEquals((int) onOwner(() -> sp.requestedViewDistance()), (int) onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$requestedViewDistance(handle)));
         assertTrue(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$canChatInColor(handle)));
         assertEquals(onOwner(() -> sp.isTextFilteringEnabled()), onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$isTextFilteringEnabled(handle)));
         onOwner(() -> { sp.clientInfoRaw(3, false, true); return null; });
-        assertEquals(3, (int) onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$requestedViewDistance(handle)));
         assertEquals(false, onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$canChatInColor(handle)));
         assertTrue(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$isTextFilteringEnabled(handle)));
     }

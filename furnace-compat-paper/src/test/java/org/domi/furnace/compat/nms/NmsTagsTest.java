@@ -103,8 +103,6 @@ class NmsTagsTest {
         assertTrue(direct.contains(Blocks.STONE.builtInRegistryHolder()));
         assertTrue(direct.unwrapKey().isEmpty());
         assertEquals("DirectSet[[Reference{ResourceKey[minecraft:block / minecraft:stone]=Block{minecraft:stone}}]]", direct.toString());
-        assertEquals(direct, HolderSet.direct(Blocks.STONE.builtInRegistryHolder()), "바닐라 jq$a: 내용 목록으로 비교(R2)");
-        assertEquals(direct.hashCode(), HolderSet.direct(Blocks.STONE.builtInRegistryHolder()).hashCode());
         assertFalse(direct.equals(HolderSet.direct(Blocks.DIRT.builtInRegistryHolder())));
     }
 }

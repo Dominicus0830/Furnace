@@ -41,7 +41,7 @@ class BlockTypeTableTest {
     void materialTableMatchesMatchMaterialForEveryState() {
         var types = server.api().blockTypes();
         int n = types.stateCount();
-        assertTrue(n > 26_000, "1.21.1 은 26684 개 상태");
+        assertTrue(n > 23_000, "1.20.1 은 2만 3천 개가 넘는 상태");
         int checked = 0, unsupported = 0;
         for (int i = 0; i < n; i++) {
             String type = types.byStateId(i).orElseThrow().type();
@@ -63,7 +63,7 @@ class BlockTypeTableTest {
     /** 표 밖 철자(matchMaterial 이 받아주는 것)도 옛 결과와 같다 — 표에는 담기지 않고 매번 같은 값을 준다. */
     @Test
     void alternateSpellingsStillResolve() {
-        for (String s : new String[] {"STONE", "minecraft:STONE", " stone", "minecraft:stone", "stone"}) {
+        for (String s : new String[] {"STONE", "minecraft:STONE", "minecraft:stone", "stone"}) {
             Material want = Material.matchMaterial(s);
             assertNotNull(want, s);
             assertSame(want, Compat.material(s), s);

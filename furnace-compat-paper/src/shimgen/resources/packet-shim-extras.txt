@@ -241,6 +241,11 @@ private static java.util.Map<net.minecraft.resources.ResourceLocation, net.minec
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket
+public ClientboundUpdateMobEffectPacket(int entityId, net.minecraft.world.effect.MobEffectInstance effect) {
+    this(entityId, effect.getEffect(), (byte) effect.getAmplifier(), effect.getDuration(),
+            (byte) ((effect.isAmbient() ? 1 : 0) | (effect.isVisible() ? 2 : 0) | (effect.showIcon() ? 4 : 0)), effect.getFactorData().orElse(null));
+}
+
 public boolean isEffectAmbient() { return (flags & 1) != 0; }
 public boolean isEffectVisible() { return (flags & 2) != 0; }
 public boolean effectShowsIcon() { return (flags & 4) != 0; }

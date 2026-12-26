@@ -136,7 +136,7 @@ public interface Entity {
     int TP_RETAIN_PASSENGERS = 2;
     /** Paper TeleportFlag.EntityState.RETAIN_OPEN_INVENTORY: 플레이어의 열린 창을 닫지 않는다. */
     int TP_RETAIN_OPEN_INVENTORY = 4;
-    /** Paper TeleportFlag.Relative X·Y·Z·YAW·PITCH: 그 축은 목적지 값을 지금 값에 더한다(플레이어만). */
+    /** Paper TeleportFlag.Relative X·Y·Z·YAW·PITCH: 값은 목적지 그대로이고, 그 축은 클라이언트에 지금 값과의 차이로 보낸다(플레이어만). */
     int TP_RELATIVE_X = 8, TP_RELATIVE_Y = 16, TP_RELATIVE_Z = 32, TP_RELATIVE_YAW = 64, TP_RELATIVE_PITCH = 128;
 
     /** Paper teleport(loc, cause, TeleportFlag...) — flags 는 위 TP_* 비트. 0 이면 {@link #teleport(Location, String)} 과 같다. 모르는 구현은 플래그를 무시한다. */
