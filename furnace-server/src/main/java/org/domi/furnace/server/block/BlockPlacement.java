@@ -97,7 +97,7 @@ public final class BlockPlacement {
         else if (b instanceof org.domi.furnace.server.block.types.StonecutterBlock) player.openStonecutter(pos);
         else if (b instanceof org.domi.furnace.server.block.types.GrindstoneBlock) player.openGrindstone(pos);
         else if (b instanceof org.domi.furnace.server.block.types.AnvilBlock) player.openAnvil(pos);
-        else if (b instanceof org.domi.furnace.server.block.types.EnchantingTableBlock) player.openEnchanting(pos);
+        else if (b instanceof org.domi.furnace.server.block.types.EnchantingTableBlock) player.openEnchanting(pos, org.domi.furnace.server.block.types.EnchantingTableBlock.screenName(level, pos));
         else if (b instanceof org.domi.furnace.server.block.types.LoomBlock) player.openLoom(pos);
         else if (b instanceof org.domi.furnace.server.block.types.CartographyTableBlock) player.openCartography(pos);
         else {
