@@ -492,6 +492,21 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
         throw new UnsupportedOperationException("dropSelected");
     }
 
+    /**
+     * stack 을 이 플레이어 자리에서 던진다(인벤토리에서 빼는 일은 부르는 쪽, Paper HumanEntity.dropItem). dropAround 면 사방 아무 쪽,
+     * includeThrower 면 던진 사람·통계를 남기고, callEvent 면 PlayerDropItemEvent 를 부른다(취소하면 인벤토리로 돌아가고 null).
+     * beforeSpawn 은 월드에 넣기 전, 이벤트 전에 그 아이템 엔티티를 손본다. 던진 것이 없으면 null.
+     */
+    default java.util.concurrent.CompletableFuture<Entity> dropItem(org.domi.furnace.api.item.ItemStack stack, boolean dropAround, boolean includeThrower,
+                                                                    boolean callEvent, java.util.function.Consumer<Entity> beforeSpawn) {
+        throw new UnsupportedOperationException("dropItem");
+    }
+
+    /** 사망 화면 점수(Paper Player.getDeathScreenScore). */
+    default int deathScreenScore() { throw new UnsupportedOperationException("deathScreenScore"); }
+
+    default void setDeathScreenScore(int score) { throw new UnsupportedOperationException("setDeathScreenScore"); }
+
     /** 어깨에 앉은 몹의 저장 NBT 사본(왼쪽이면 left). 비었으면 빈 묶음(Paper getShoulderEntityLeft/Right 의 원본). */
     default org.domi.furnace.api.nbt.NbtCompound shoulderEntity(boolean left) { throw new UnsupportedOperationException("shoulderEntity"); }
 

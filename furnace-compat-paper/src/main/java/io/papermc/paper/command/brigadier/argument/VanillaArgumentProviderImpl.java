@@ -338,6 +338,9 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
 
     @Override
     public ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver> rotation() {
-        throw new UnsupportedOperationException("ArgumentTypes#rotation is not supported by Furnace yet");
+        return this.wrap(VanillaArg.ROTATION, 0, result -> (io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver) source -> {
+            var p = resolve(() -> ((VanillaArg.Coordinates) result).resolve(BrigadierCommands.view(source)));
+            return io.papermc.paper.math.Rotation.rotation((float) p.y(), (float) p.x());
+        });
     }
 }

@@ -315,10 +315,15 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
      * 열리지 않으면(InventoryOpenEvent 가 막음) null. 연결 스레드에서 이뤄지므로 끝날 때까지 최대 10초 기다린다.
      */
     public org.bukkit.inventory.InventoryView furnaceOpenMenu(org.domi.furnace.api.menu.BlockMenu kind, net.kyori.adventure.text.Component title) {
-        org.bukkit.Location location = getLocation();
+        return furnaceOpenMenu(kind, getLocation(), true, title);
+    }
+
+    /** location 칸의 작업 창을 연다. force 면 그 블록이 없거나 멀어도 열린 채로 둔다. */
+    public org.bukkit.inventory.InventoryView furnaceOpenMenu(org.domi.furnace.api.menu.BlockMenu kind, org.bukkit.Location location, boolean force,
+            net.kyori.adventure.text.Component title) {
         boolean opened;
         try {
-            opened = human().openBlockMenu(kind, location.getBlockX(), location.getBlockY(), location.getBlockZ(), true,
+            opened = human().openBlockMenu(kind, location.getBlockX(), location.getBlockY(), location.getBlockZ(), force,
                     title == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(title)).get(10, java.util.concurrent.TimeUnit.SECONDS);
         } catch (java.util.concurrent.ExecutionException e) {
             throw e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
@@ -551,13 +556,43 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
     }
 
     @Override
-    public org.bukkit.entity.Item dropItem(int slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) { throw new UnsupportedOperationException("HumanEntity#dropItem is not supported by Furnace yet"); }
+    public org.bukkit.entity.Item dropItem(int slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {
+        org.bukkit.inventory.PlayerInventory inventory = ((org.bukkit.entity.HumanEntity) this).getInventory();
+        com.google.common.base.Preconditions.checkArgument(slot >= 0 && slot < inventory.getSize(), "Slot %s is not a valid inventory slot.", slot);
+        return dropFromInventory(inventory.getItem(slot), left -> inventory.setItem(slot, left), amount, throwRandomly, entityOperation);
+    }
+
+    /** Paper internalDropItemFromInventory: 칸에서 amount 만큼 떼어 던진다(PlayerDropItemEvent 를 부른다). */
+    private org.bukkit.entity.Item dropFromInventory(org.bukkit.inventory.ItemStack stack, java.util.function.Consumer<org.bukkit.inventory.ItemStack> write,
+                                                     int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {
+        if (stack == null || stack.isEmpty() || amount <= 0) return null;
+        org.bukkit.inventory.ItemStack dropped = stack.clone();
+        dropped.setAmount(Math.min(amount, stack.getAmount()));
+        org.bukkit.inventory.ItemStack left = stack.clone();
+        left.setAmount(stack.getAmount() - dropped.getAmount());
+        write.accept(left);
+        return throwItem(dropped, throwRandomly, true, entityOperation);
+    }
+
+    private org.bukkit.entity.Item throwItem(org.bukkit.inventory.ItemStack stack, boolean throwRandomly, boolean callEvent,
+                                             java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {
+        return (org.bukkit.entity.Item) org.domi.furnace.compat.paper.Compat.entity(awaitFuture(human().dropItem(
+                org.domi.furnace.compat.paper.CompatItems.toFurnace(stack), throwRandomly, true, callEvent,
+                entityOperation == null ? null : e -> entityOperation.accept((org.bukkit.entity.Item) org.domi.furnace.compat.paper.Compat.entity(e)))));
+    }
 
     @Override
-    public org.bukkit.entity.Item dropItem(org.bukkit.inventory.EquipmentSlot slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) { throw new UnsupportedOperationException("HumanEntity#dropItem is not supported by Furnace yet"); }
+    public org.bukkit.entity.Item dropItem(org.bukkit.inventory.EquipmentSlot slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {
+        org.bukkit.inventory.PlayerInventory inventory = ((org.bukkit.entity.HumanEntity) this).getInventory();
+        return dropFromInventory(inventory.getItem(slot), left -> inventory.setItem(slot, left), amount, throwRandomly, entityOperation);
+    }
 
     @Override
-    public org.bukkit.entity.Item dropItem(org.bukkit.inventory.ItemStack itemStack, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) { throw new UnsupportedOperationException("HumanEntity#dropItem is not supported by Furnace yet"); }
+    public org.bukkit.entity.Item dropItem(org.bukkit.inventory.ItemStack itemStack, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) {
+        com.google.common.base.Preconditions.checkArgument(itemStack != null, "Cannot drop a null itemstack");
+        if (itemStack.isEmpty()) return null;
+        return throwItem(itemStack, throwRandomly, false, entityOperation);   // Paper 도 이 길은 PlayerDropItemEvent 를 부르지 않는다
+    }
 
     /** Paper: 플레이어의 부활 지점을 확인 없이 그대로(없으면 null). */
     @Override

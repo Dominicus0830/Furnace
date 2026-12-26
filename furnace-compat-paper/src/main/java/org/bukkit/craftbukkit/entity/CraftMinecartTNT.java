@@ -41,8 +41,8 @@ public final class CraftMinecartTNT extends org.bukkit.craftbukkit.entity.CraftM
     }
 
     @Override
-    public float getExplosionSpeedFactor() { throw new UnsupportedOperationException("ExplosiveMinecart#getExplosionSpeedFactor is not supported by Furnace yet"); }
+    public float getExplosionSpeedFactor() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::minecartExplosionSpeedFactor, 1.0F, "ExplosiveMinecart#getExplosionSpeedFactor"); }
 
     @Override
-    public void setExplosionSpeedFactor(float factor) { throw new UnsupportedOperationException("ExplosiveMinecart#setExplosionSpeedFactor is not supported by Furnace yet"); }
+    public void setExplosionSpeedFactor(float factor) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartExplosionSpeedFactor(factor), "ExplosiveMinecart#setExplosionSpeedFactor"); }
 }

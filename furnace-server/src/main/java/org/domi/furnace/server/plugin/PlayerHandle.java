@@ -641,6 +641,24 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public int deathScreenScore() { return p.vitals().score(); }
+
+    @Override
+    public void setDeathScreenScore(int score) { p.vitals().setScore(score); }   // 다음 틱 메타데이터 동기화가 보낸다
+
+    @Override
+    public java.util.concurrent.CompletableFuture<org.domi.furnace.api.entity.Entity> dropItem(org.domi.furnace.api.item.ItemStack stack, boolean dropAround,
+            boolean includeThrower, boolean callEvent, java.util.function.Consumer<org.domi.furnace.api.entity.Entity> beforeSpawn) {
+        return onOwner(() -> {
+            var region = p.ownerRegion;
+            if (region == null) return null;   // 월드에 없으면 던질 곳이 없다
+            var dropped = region.playerDrop(p, ApiConvert.item(stack), dropAround, includeThrower, callEvent,
+                    beforeSpawn == null ? null : e -> beforeSpawn.accept(EntityHandle.of(host, e)));
+            return dropped == null ? null : EntityHandle.of(host, dropped);
+        });
+    }
+
+    @Override
     public java.util.concurrent.CompletableFuture<Boolean> dropSelected(boolean all) {
         var done = new java.util.concurrent.CompletableFuture<Boolean>();
         if (p.isDisconnected()) { done.completeExceptionally(new IllegalStateException("disconnected player: " + p.name())); return RegionFuture.wrap(done); }

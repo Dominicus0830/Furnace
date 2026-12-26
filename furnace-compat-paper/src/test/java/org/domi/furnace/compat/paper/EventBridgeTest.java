@@ -339,6 +339,13 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent.class,
                     () -> new org.domi.furnace.api.event.player.PlayerAttackEntityCooldownResetEvent(p, turtle, 0.5F));
             // 플레이어·엔티티·탈것 이벤트(PlayerEntityEventMappings)
+            fire.put(io.papermc.paper.event.entity.EntityEquipmentChangedEvent.class, () -> new org.domi.furnace.api.event.entity.EntityEquipmentChangedEvent(pig, java.util.List.of(
+                    new org.domi.furnace.api.event.entity.EntityEquipmentChangedEvent.Change("mainhand", org.domi.furnace.api.item.ItemStack.EMPTY, org.domi.furnace.api.item.ItemStack.of("minecraft:stick")))));
+            fire.put(io.papermc.paper.event.entity.EntityEffectTickEvent.class, () -> new org.domi.furnace.api.event.entity.EntityEffectTickEvent(pig, "minecraft:poison", 0));
+            fire.put(io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent.class, () -> new org.domi.furnace.api.event.entity.EntityAttemptSmashAttackEvent(p, pig,
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:mace"), true));
+            fire.put(io.papermc.paper.event.packet.ClientTickEndEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientTickEndEvent(p));
+            fire.put(io.papermc.paper.event.player.PlayerClientLoadedWorldEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientLoadedWorldEvent(p, true));
             fire.put(org.bukkit.event.player.PlayerItemConsumeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerItemConsumeEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), true));
             fire.put(org.bukkit.event.player.PlayerSwapHandItemsEvent.class, () -> new org.domi.furnace.api.event.player.PlayerSwapHandItemsEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:bread"), org.domi.furnace.api.item.ItemStack.of("minecraft:stick")));

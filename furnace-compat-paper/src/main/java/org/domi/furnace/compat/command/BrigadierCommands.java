@@ -436,7 +436,9 @@ public final class BrigadierCommands implements Commands, CompatRegistrar<Lifecy
         StringReader sr = new StringReader(reader.input());
         sr.setCursor(reader.cursor());
         try (PrimaryThread.Scope ignored = onGlobal() ? PrimaryThread.enter() : null) {
-            Object v = type.parse(sr);
+            // Paper: CustomArgumentType 은 출처를 받는 parse 를 부른다(기본 구현은 출처 없는 parse)
+            Object v = type instanceof CustomArgumentType<?, ?> custom && reader.source() != null
+                    ? custom.parse(sr, source(reader.source())) : type.parse(sr);
             reader.cursor(sr.getCursor());
             return v;
         } catch (CommandSyntaxException e) {

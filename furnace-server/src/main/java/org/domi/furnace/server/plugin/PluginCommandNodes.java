@@ -150,7 +150,7 @@ final class PluginCommandNodes {
                 case GREEDY -> Arguments.greedyString();
             };
             case CommandBuilder.ArgType.Vanilla v -> new VanillaArgs.Native(host, v, VanillaArgs.type(v));
-            case CommandBuilder.ArgType.Custom c -> new Foreign(argType(c.client()), c.parser());
+            case CommandBuilder.ArgType.Custom c -> new Foreign(host, argType(c.client()), c.parser());
         };
     }
 
@@ -158,11 +158,16 @@ final class PluginCommandNodes {
      * 서버 밖 읽개를 쓰는 인자(Paper WrappedArgumentCommandNode): 클라이언트에는 client 형으로 보이고(패킷 번호·속성·예시·기본 자동완성),
      * 읽기는 플러그인이 한다.
      */
-    record Foreign(ArgumentType<?> client, CommandBuilder.ArgParser parser) implements ArgumentType<Object> {
+    record Foreign(PluginHost host, ArgumentType<?> client, CommandBuilder.ArgParser parser) implements ArgumentType<Object> {
         @Override
-        public Object parse(StringReader reader) throws CommandSyntaxException {
+        public Object parse(StringReader reader) throws CommandSyntaxException { return parse(reader, (Object) null); }
+
+        @Override
+        public <S> Object parse(StringReader reader, S source) throws CommandSyntaxException {
+            CommandSourceView view = source instanceof CommandSource s ? new View(host, s) : null;
             CommandBuilder.ArgReader r = new CommandBuilder.ArgReader() {
                 public String input() { return reader.getString(); }
+                @Override public CommandSourceView source() { return view; }
                 public int cursor() { return reader.getCursor(); }
                 public void cursor(int cursor) {
                     if (cursor < 0 || cursor > reader.getTotalLength()) throw new IndexOutOfBoundsException("cursor " + cursor);

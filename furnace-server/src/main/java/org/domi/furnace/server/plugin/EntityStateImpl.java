@@ -3018,6 +3018,25 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return m.level().getTargetableByUuid(id) instanceof org.domi.furnace.server.entity.Targetable t ? t : null;
         }
 
+        private org.domi.furnace.server.entity.Creaking asCreaking() {
+            if (m instanceof org.domi.furnace.server.entity.Creaking c) return c;
+            throw new UnsupportedOperationException("not a creaking: " + m);
+        }
+
+        @Override public boolean creakingActive() { check(); return asCreaking().isActive(); }
+
+        @Override public org.domi.furnace.api.world.BlockPos creakingHome() {
+            check();
+            var home = asCreaking().getHomePos();
+            return home == null ? null : new org.domi.furnace.api.world.BlockPos(home.x(), home.y(), home.z());
+        }
+
+        @Override public void creakingActivate(java.util.UUID player) {
+            if (writable() && lookup(player) instanceof org.domi.furnace.server.entity.Player target) asCreaking().activate(target);
+        }
+
+        @Override public void creakingDeactivate() { if (writable()) asCreaking().deactivate(); }
+
         @Override public int wardenAnger(java.util.UUID id) { check(); var x = asWarden(); return x.angerManagement().getActiveAnger(lookup(id)); }
 
         @Override public int wardenTargetAnger() { check(); var x = asWarden(); return x.angerManagement().getActiveAnger(x.getTarget()); }
@@ -3680,6 +3699,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setMinecartFuse(int v) { var m = tntCart(); if (writable()) m.setFuse(v); }
         @Override public float minecartYield() { check(); return tntCart().explosionPowerBase; }
         @Override public void setMinecartYield(float v) { var m = tntCart(); if (writable()) m.explosionPowerBase = v; }
+        @Override public float minecartExplosionSpeedFactor() { check(); return tntCart().explosionSpeedFactor; }
+        @Override public void setMinecartExplosionSpeedFactor(float v) { var m = tntCart(); if (writable()) m.explosionSpeedFactor = v; }
         @Override public boolean minecartIncendiary() { check(); return tntCart().isIncendiary; }
         @Override public void setMinecartIncendiary(boolean v) { var m = tntCart(); if (writable()) m.isIncendiary = v; }
         @Override public boolean minecartPrimed() { check(); return tntCart().isPrimed(); }

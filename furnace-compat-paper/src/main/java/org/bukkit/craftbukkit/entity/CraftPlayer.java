@@ -2278,12 +2278,12 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     }
 
     @Override
-    public int getDeathScreenScore() { throw new UnsupportedOperationException("Player#getDeathScreenScore is not supported by Furnace yet"); }
+    public int getDeathScreenScore() { return handle.deathScreenScore(); }
 
     @Override
-    public void setDeathScreenScore(int score) { throw new UnsupportedOperationException("Player#setDeathScreenScore is not supported by Furnace yet"); }
+    public void setDeathScreenScore(int score) { handle.setDeathScreenScore(score); }
 
-    /** Paper Player#give: 넘친 것을 던지는 쪽(dropIfFull)은 서버 지원 전이라 아직 안 된다. */
+    /** Paper Player#give: 넘친 것은 남기거나(dropIfFull 거짓) 발밑 방향으로 던진다(PlayerDropItemEvent 없음). */
     @Override
     public io.papermc.paper.entity.PlayerGiveResult give(java.util.Collection<org.bukkit.inventory.ItemStack> items, boolean dropIfFull) {
         com.google.common.base.Preconditions.checkArgument(items != null, "items cannot be null");
@@ -2293,9 +2293,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
             com.google.common.base.Preconditions.checkArgument(!stack.isEmpty(), "ItemStack cannot be empty");
             com.google.common.base.Preconditions.checkArgument(stack.getAmount() <= stack.getMaxStackSize(), "ItemStack amount cannot be greater than its max stack size");
         }
-        if (dropIfFull) throw new UnsupportedOperationException("Player#give with dropIfFull is not supported by Furnace yet");
         java.util.List<org.bukkit.inventory.ItemStack> left = new java.util.ArrayList<>();
-        for (org.bukkit.inventory.ItemStack stack : items) left.addAll(getInventory().addItem(stack.clone()).values());
-        return new io.papermc.paper.entity.PaperPlayerGiveResult(left, java.util.List.of());
+        java.util.List<org.bukkit.entity.Item> dropped = new java.util.ArrayList<>();
+        for (org.bukkit.inventory.ItemStack stack : items) {
+            for (org.bukkit.inventory.ItemStack over : getInventory().addItem(stack.clone()).values()) {
+                left.add(over);
+                if (!dropIfFull) continue;
+                org.bukkit.entity.Item item = dropItem(over, false, null);
+                if (item != null) dropped.add(item);
+            }
+        }
+        return new io.papermc.paper.entity.PaperPlayerGiveResult(left, dropped);
     }
 }

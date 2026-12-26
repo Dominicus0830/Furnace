@@ -1165,6 +1165,18 @@ public final class PluginBootstrapper {
         return out;
     }
 
+    /** 형식 어댑터(Paper DATAPACK_DISCOVERY)의 팩 찾기. 어댑터가 던져도 다른 팩은 그대로다. */
+    private void discoverFormatPacks(org.domi.furnace.api.datapack.DatapackDiscovery discovery) {
+        if (formats == null || !formats.loaded()) return;
+        for (PluginFormat f : formats.get()) {
+            try {
+                f.discoverDatapacks(discovery);
+            } catch (Throwable t) {
+                log.warn(Lang.t("plugin.format-datapack-discovery-failed", f.id()), t);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ 게임 레지스트리 훅
 
     /** 만들어 둔 형식 어댑터 중 레지스트리·태그 고치기 걸이를 가진 것(없으면 null). 어댑터가 둘 이상이면 먼저 만든 것만 쓴다. */
@@ -1189,7 +1201,8 @@ public final class PluginBootstrapper {
 
     /** 데이터 팩 매니저에 넘길 플러그인 훅 묶음. */
     public org.domi.furnace.server.data.DataPackManager.PluginHooks dataPackHooks() {
-        return new org.domi.furnace.server.data.DataPackManager.PluginHooks(this::discoverPacks, this::gameRegistryEntries, this::tagAdditions, this::registryEditor);
+        return new org.domi.furnace.server.data.DataPackManager.PluginHooks(this::discoverPacks, this::gameRegistryEntries, this::tagAdditions, this::registryEditor,
+                this::discoverFormatPacks);
     }
 
     private record Datapacks(PluginDescription d, Path jar, List<PackRepository.JarPack> out) implements DatapackRegistrar {

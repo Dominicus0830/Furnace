@@ -2108,7 +2108,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public synchronized void tickDetached(String method) {
         switch (method) {
             case "tick" -> {
-                vitals.tickClientLoadTimeout();
+                if (vitals.tickClientLoadTimeout()) gameEvents().clientLoadedWorld(this, true);
                 wardenSpawnTracker().tick();
             }
             case "doTick" -> {
@@ -2552,6 +2552,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             lastEquipment[slot.ordinal()] = cur;
             int armor = slot == EquipmentSlot.HEAD ? 0 : slot == EquipmentSlot.CHEST ? 1 : slot == EquipmentSlot.LEGS ? 2 : slot == EquipmentSlot.FEET ? 3 : -1;
             if (armor >= 0) gameEvents().playerArmorChange(this, armor, last, cur);   // Paper PlayerArmorChangeEvent(collectEquipmentChanges 안, 방어구 칸만)
+        }
+        if (out != null && gameEvents().wantsEquipmentChanged()) {
+            var slots = new java.util.ArrayList<EquipmentSlot>(out.size());
+            var news = new java.util.ArrayList<ItemStack>(out.size());
+            for (var e : out) {
+                slots.add(e.slot());
+                news.add(e.stack());
+            }
+            gameEvents().equipmentChanged(this, slots, java.util.List.copyOf(lasts.subList(lasts.size() - out.size(), lasts.size())), news);
         }
         return out;
     }
@@ -3363,6 +3372,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** handleClientTickEnd: 이 틱에 이동이 없었으면 knownMovement 를 0 으로. */
     public void handleClientTickEnd() {
+        gameEvents().clientTickEnd(this);
         if (!receivedMovementThisTick) moveDx = moveDy = moveDz = 0.0;
         receivedMovementThisTick = false;
     }

@@ -563,7 +563,8 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
      * @return the effective name of this item stack
      */
     public @NotNull Component effectiveName() {
-        throw new UnsupportedOperationException("ItemStack#effectiveName is not supported by Furnace yet");
+        return org.domi.furnace.compat.paper.AdventureBridge.component(org.domi.furnace.compat.paper.Compat.furnace().gameRegistries()
+                .itemHoverName(isEmpty() ? org.domi.furnace.api.item.ItemStack.EMPTY : asFurnace()));
     }
 
     /**

@@ -56,8 +56,11 @@ public final class MaceSmash {
      * MaceItem.hurtEnemy (플레이어가 맞힌 뒤): 충격 맥락을 잡고 위로 0.01 속도를 보내며 소리를 내고 주변을 민다.
      */
     public static void hurtEnemy(PlayerMelee.World w, Player p, ItemStack weapon, Targetable target) {
-        if (!isMace(weapon) || !canSmash(p)) return;
+        if (!isMace(weapon)) return;
         ChunkLevel level = w.level();
+        boolean smash = canSmash(p);
+        if (level != null) smash = level.gameEvents().smashAttack(p, target instanceof Rider r ? r : null, weapon, smash);
+        if (!smash) return;
         var v = p.vitals();
         double[] pos = {p.x(), p.y(), p.z()};
         double[] cur = v.currentImpulsePos();
@@ -76,7 +79,8 @@ public final class MaceSmash {
 
     /** MaceItem.hurtEnemy 의 몹 쪽(Mob.doHurtTarget 이 부른다): 속도 Y 를 0.01 로 하고 소리와 충격파. 낙하 거리는 그대로 둔다(postHurtEnemy 는 플레이어 공격만). */
     static void hurtEnemy(Mob m, ItemStack weapon, Targetable target) {
-        if (!isMace(weapon) || !canSmash(m)) return;
+        if (!isMace(weapon)) return;
+        if (!m.level().gameEvents().smashAttack(m, target instanceof Rider r ? r : null, weapon, canSmash(m))) return;
         m.setDeltaMovement(m.vx(), (double) 0.01F, m.vz());
         m.level().playSound(null, m.x(), m.y(), m.z(), sound(m, target), m.soundSource(), 1.0F, 1.0F);
         List<Player> players = new ArrayList<>();

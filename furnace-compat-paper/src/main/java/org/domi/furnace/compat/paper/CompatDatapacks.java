@@ -78,19 +78,21 @@ public final class CompatDatapacks implements DatapackManager {
         public void setEnabled(boolean enabled) { packs().setEnabled(pack.id(), enabled); }
 
         @Override
-        public DatapackSource getSource() {
-            return switch (pack.source()) {
-                case DEFAULT -> DatapackSource.DEFAULT;
-                case BUILT_IN -> DatapackSource.BUILT_IN;
-                case FEATURE -> DatapackSource.FEATURE;
-                case WORLD -> DatapackSource.WORLD;
-                case SERVER -> DatapackSource.SERVER;
-                case PLUGIN -> PLUGIN;
-            };
-        }
+        public DatapackSource getSource() { return source(pack.source()); }
 
         @Override
         public String toString() { return "Datapack{" + pack.id() + "}"; }
+    }
+
+    public static DatapackSource source(DataPacks.Source source) {
+        return switch (source) {
+            case DEFAULT -> DatapackSource.DEFAULT;
+            case BUILT_IN -> DatapackSource.BUILT_IN;
+            case FEATURE -> DatapackSource.FEATURE;
+            case WORLD -> DatapackSource.WORLD;
+            case SERVER -> DatapackSource.SERVER;
+            case PLUGIN -> PLUGIN;
+        };
     }
 
     /** Furnace 플러그인 jar 팩(Paper 의 이름 모를 출처처럼 새 이름으로). */

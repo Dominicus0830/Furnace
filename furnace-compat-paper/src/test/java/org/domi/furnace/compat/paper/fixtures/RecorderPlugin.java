@@ -524,4 +524,9 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(com.destroystokyo.paper.event.profile.PreFillProfileEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.profile.FillProfileEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.server.GS4QueryEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityEquipmentChangedEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityEffectTickEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.packet.ClientTickEndEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerClientLoadedWorldEvent e) { rec(e); }
 }

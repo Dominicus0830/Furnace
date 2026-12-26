@@ -3026,14 +3026,21 @@ public final class Region {
      * (SPIGOT-2942). 아이템은 이미 인벤토리에 들어갔으므로 취소할 것이 없다.
      */
     public org.domi.furnace.server.entity.ItemEntity playerDrop(Player p, ItemStack stack, boolean dropAround, boolean includeThrower, boolean callEvent) {
+        return playerDrop(p, stack, dropAround, includeThrower, callEvent, null);
+    }
+
+    /** beforeSpawn: 아이템 엔티티를 만든 직후(이벤트·월드 편입 전)에 플러그인이 손보는 자리(Paper drop 의 entityOperation). */
+    public org.domi.furnace.server.entity.ItemEntity playerDrop(Player p, ItemStack stack, boolean dropAround, boolean includeThrower, boolean callEvent,
+                                                                java.util.function.Consumer<org.domi.furnace.server.entity.ItemEntity> beforeSpawn) {
         world.assertOwns(this);
         if (stack.isEmpty()) return null;
         var events = callEvent ? world.levelServices().gameEvents() : null;
         // CraftBukkit 순서: 구독자가 있으면 던질 아이템 엔티티(와 속도)를 먼저 만들어 PlayerDropItemEvent 에 보이고, 취소하면 들어가지 않는다.
         // 구독자가 없으면 이전과 같이 난수·엔티티 번호를 쓰지 않는다.
-        boolean early = events != null && events.wantsPlayerDrop();
+        boolean early = beforeSpawn != null || events != null && events.wantsPlayerDrop();
         RegionLevel l = level();
         var ie = early ? throwItem(p, stack, dropAround, includeThrower, l) : null;
+        if (beforeSpawn != null) beforeSpawn.accept(ie);
         if (events != null && !(early ? events.playerDrop(p, stack, ie) : events.playerDrop(p, stack))) {
             // 플러그인 PlayerDropItemEvent 취소(CraftBukkit): 든 칸으로 돌려놓고 — 안 되면 첫 빈 칸 — 클라이언트가 먼저 비운 칸·커서를 되돌려 보낸다
             stack = org.domi.furnace.server.plugin.ClientResync.returnToSlot(p, p.inventory().heldWindowSlot(), stack);
@@ -3042,7 +3049,10 @@ public final class Region {
             if (stack.isEmpty()) return null;
             ie = null;   // 일부만 돌아가면 남은 만큼 아래에서 새로 던진다(이전 동작)
         }
-        if (ie == null) ie = throwItem(p, stack, dropAround, includeThrower, l);
+        if (ie == null) {
+            ie = throwItem(p, stack, dropAround, includeThrower, l);
+            if (beforeSpawn != null) beforeSpawn.accept(ie);
+        }
         l.addFreshEntity(ie);
         if (includeThrower) {   // ITEM_DROPPED · DROP 통계
             p.awardStat("minecraft:dropped:" + org.domi.furnace.server.item.ItemTools.itemName(stack), stack.count());
@@ -3869,7 +3879,7 @@ public final class Region {
             }
             src.runAt(p.x(), p.z(), r -> {   // Paper findRespawnPositionAndUseSpawnBlock: 자리를 정한 뒤 아직 떠나는 월드에서 PlayerRespawnEvent
                 var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(rl.world().dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
-                var to = events.playerRespawn(p, first, worldSpawn, kind, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL);
+                var to = events.playerRespawn(p, first, worldSpawn, kind, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL, t.missingRespawnBlock());
                 if (p.isDisconnected() || !src.travelService().isLevelEnabled(to.dimension())) {
                     r.adopt(p);
                     return;

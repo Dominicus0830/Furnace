@@ -1870,17 +1870,23 @@ public class PlayerVitals {
     }
 
     /** 바닐라 Player.tickClientLoadTimeout. */
-    public synchronized void tickClientLoadTimeout() {
-        if (!clientLoaded) clientLoadedTimeoutTimer--;
+    public synchronized boolean tickClientLoadTimeout() {
+        if (clientLoaded || --clientLoadedTimeoutTimer > 0) return false;
+        clientLoaded = true;
+        return true;   // 시간 초과로 방금 켜졌다(PlayerClientLoadedWorldEvent)
     }
 
     /** 바닐라 broadcastAll(UPDATE_HAT). */
     public void broadcastHat() { env.broadcastAll(PlayerInfoUpdate.updateHat(player.uuid(), player.showsHat())); }
 
     /** Paper {@code ServerPlayer#tick} 머리의 두 시계(접속 완료 기다림·피격 무적). */
-    public synchronized void tickTimers() {
-        if (invulnerableTime > 0) invulnerableTime--;
-        tickClientLoadTimeout();
+    public void tickTimers() {
+        boolean timedOut;
+        synchronized (this) {
+            if (invulnerableTime > 0) invulnerableTime--;
+            timedOut = tickClientLoadTimeout();
+        }
+        if (timedOut) env.gameEvents().clientLoadedWorld(player, true);
     }
 
     public void tick(Surroundings s, TickParts parts) {
@@ -1899,7 +1905,7 @@ public class PlayerVitals {
                 tickCount++;
                 if (impulseGrace > 0) impulseGrace--;
                 if (invulnerableTime > 0) invulnerableTime--;
-                tickClientLoadTimeout();
+                if (tickClientLoadTimeout()) after.add(() -> env.gameEvents().clientLoadedWorld(player, true));
             }
             alive = health > 0.0f;
             if (parts.base()) {
@@ -2575,6 +2581,8 @@ public class PlayerVitals {
     // ------------------------------------------------------------------ 상태 효과(LivingEntity.activeEffects)
 
     private final MobEffect.Host effectHost = new MobEffect.Host() {
+        @Override public boolean effectTickAllowed(MobEffect effect, int amplifier) { return env.gameEvents().effectTick(player, effect.name(), amplifier); }
+
         public float health() { return health; }
 
         public float maxHealth() { return maxHealthLocked(); }
@@ -2709,6 +2717,9 @@ public class PlayerVitals {
     /** 마시기 같은 즉시 효과(근접도 1.0). */
     /** 즉시 효과가 이 플레이어를 때릴 양(피해가 아니면 -1) — 때리는 쪽이 원인(물약·주인)을 붙여 때린다. */
     public int instantHarmAmount(MobEffect effect, int amplifier, double proximity) { return effect.instantHarmAmount(effectHost, amplifier, proximity); }
+
+    /** 효과가 일하기 전에 플러그인이 막을 수 있는지(EntityEffectTickEvent). */
+    boolean effectTickAllowed(MobEffect effect, int amplifier) { return effectHost.effectTickAllowed(effect, amplifier); }
 
     public void applyInstantaneousEffect(MobEffect effect, int amplifier, double proximity) {
         synchronized (this) { effect.applyInstantenousEffect(effectHost, amplifier, proximity); }

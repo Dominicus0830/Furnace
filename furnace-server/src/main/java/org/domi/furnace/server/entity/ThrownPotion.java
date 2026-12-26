@@ -168,13 +168,13 @@ public class ThrownPotion extends ThrowableProjectile {
     static void applyInstant(Rider r, MobEffectInstance mi, double proximity, Entity direct, Targetable owner) {
         if (r instanceof Player p) {
             int harm = p.vitals().instantHarmAmount(mi.effect(), mi.amplifier(), proximity);
-            if (harm >= 0) p.hurtByVia(INDIRECT_MAGIC, harm, owner, direct);
+            if (harm >= 0) { if (p.vitals().effectTickAllowed(mi.effect(), mi.amplifier())) p.hurtByVia(INDIRECT_MAGIC, harm, owner, direct); }
             else p.vitals().applyInstantaneousEffect(mi.effect(), mi.amplifier(), proximity);
             return;
         }
         LivingEntity le = (LivingEntity) r;
         int harm = mi.effect().instantHarmAmount(le.effectHost(), mi.amplifier(), proximity);
-        if (harm >= 0) le.hurtByVia(INDIRECT_MAGIC, harm, owner, direct);
+        if (harm >= 0) { if (le.effectHost().effectTickAllowed(mi.effect(), mi.amplifier())) le.hurtByVia(INDIRECT_MAGIC, harm, owner, direct); }
         else mi.effect().applyInstantenousEffect(le.effectHost(), mi.amplifier(), proximity);
     }
 

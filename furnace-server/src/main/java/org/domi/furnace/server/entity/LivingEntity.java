@@ -713,6 +713,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
     private final java.util.Map<org.domi.furnace.server.effect.MobEffect, org.domi.furnace.server.effect.MobEffectInstance> activeEffects = new java.util.LinkedHashMap<>();
 
     private final org.domi.furnace.server.effect.MobEffect.Host effectHost = new org.domi.furnace.server.effect.MobEffect.Host() {
+        @Override public boolean effectTickAllowed(org.domi.furnace.server.effect.MobEffect effect, int amplifier) {
+            return level == null || level.gameEvents().effectTick(LivingEntity.this, effect.name(), amplifier);
+        }
+
         public float health() { return LivingEntity.this.health(); }
 
         public float maxHealth() { return LivingEntity.this.maxHealth(); }
@@ -2173,6 +2177,15 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 if (inst != null) inst.addOrReplaceTransientModifier(m);
             });
             if (slot == EquipmentSlot.FEET) locationEffects.run(level, locationHost);
+        }
+        if (level != null && level.gameEvents().wantsEquipmentChanged()) {
+            var slots = new java.util.ArrayList<EquipmentSlot>(changes.size());
+            var news = new java.util.ArrayList<ItemStack>(changes.size());
+            for (var c : changes) {
+                slots.add(c.slot());
+                news.add(c.stack());
+            }
+            level.gameEvents().equipmentChanged(this, slots, java.util.List.copyOf(removed), news);
         }
         if (takeHandSwap(changes, removed)) broadcastEntityEvent(HAND_SWAP_EVENT);
         if (!changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));

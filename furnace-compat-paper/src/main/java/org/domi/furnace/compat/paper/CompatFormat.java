@@ -318,6 +318,11 @@ public final class CompatFormat implements PluginFormat {
         return bootstrapped ? org.domi.furnace.compat.lifecycle.PaperRegistryEditor.INSTANCE : null;
     }
 
+    @Override
+    public void discoverDatapacks(org.domi.furnace.api.datapack.DatapackDiscovery discovery) {
+        if (bootstrapped) org.domi.furnace.compat.lifecycle.PaperDatapackRegistrar.fire(discovery);
+    }
+
     /** 이름이 같은 jar 가 둘일 때(부트스트랩이 하나를 버린다) 버려진 쪽 설명이 덮어쓰지 않게 main 클래스까지 키로 쓴다. */
     private static String key(String name, String main) { return name.toLowerCase(Locale.ROOT) + "|" + main; }
 

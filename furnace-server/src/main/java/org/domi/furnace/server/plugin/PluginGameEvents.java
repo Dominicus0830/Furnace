@@ -259,7 +259,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode, wEquipmentChanged, wEffectTick, wSmashAttack, wClientTickEnd, wClientLoaded;
     private final EventBusImpl.Flag wVaultState, wTrialSpawnerState, wSnifferState, wCrafterCraft;
     private final EventBusImpl.Flag wItemMoved, wExtinguish, wFireTicks, wEntityPlace, wCollide, wCauldronWash, wOpenBook, wBowNoArrow, wTeleportBlocked;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
@@ -545,6 +545,11 @@ public final class PluginGameEvents implements GameEvents {
         wVehicleUpdate = b.flag(org.domi.furnace.api.event.vehicle.VehicleUpdateEvent.class);
         wVehicleMove = b.flag(org.domi.furnace.api.event.vehicle.VehicleMoveEvent.class);
         wPlayerArmorChange = b.flag(org.domi.furnace.api.event.player.PlayerArmorChangeEvent.class);
+        wEquipmentChanged = b.flag(org.domi.furnace.api.event.entity.EntityEquipmentChangedEvent.class);
+        wEffectTick = b.flag(org.domi.furnace.api.event.entity.EntityEffectTickEvent.class);
+        wSmashAttack = b.flag(org.domi.furnace.api.event.entity.EntityAttemptSmashAttackEvent.class);
+        wClientTickEnd = b.flag(org.domi.furnace.api.event.player.PlayerClientTickEndEvent.class);
+        wClientLoaded = b.flag(org.domi.furnace.api.event.player.PlayerClientLoadedWorldEvent.class);
         wPlayerTakeLecternBook = b.flag(org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent.class);
         wLecternPageChange = b.flag(org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.class);
         wFireworkExplode = b.flag(org.domi.furnace.api.event.entity.FireworkExplodeEvent.class);
@@ -1158,12 +1163,56 @@ public final class PluginGameEvents implements GameEvents {
 
     @Override
     public TeleportTarget playerRespawn(Player p, TeleportTarget at, boolean worldSpawn, int kind,
-                                        org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) {
+                                        org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason, boolean missingRespawnBlock) {
         if (!wPlayerRespawn.on()) return at;
         Location l = bus().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(host.player(p),
                 new Location(at.dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch()), worldSpawn,
-                kind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, kind == org.domi.furnace.server.world.RespawnFinder.KIND_BED, reason)).respawnLocation();
+                kind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, kind == org.domi.furnace.server.world.RespawnFinder.KIND_BED, reason, missingRespawnBlock)).respawnLocation();
         return new TeleportTarget(l.world(), l.x(), l.y(), l.z(), l.yaw(), l.pitch());
+    }
+
+    @Override
+    public boolean wantsEquipmentChanged() { return wEquipmentChanged.on(); }
+
+    @Override
+    public void equipmentChanged(org.domi.furnace.server.entity.Rider who, java.util.List<org.domi.furnace.server.entity.EquipmentSlot> slots,
+                                 java.util.List<org.domi.furnace.server.entity.ItemStack> olds, java.util.List<org.domi.furnace.server.entity.ItemStack> news) {
+        if (!wEquipmentChanged.on()) return;
+        var handle = riderHandle(who);
+        if (handle == null) return;
+        var changes = new java.util.ArrayList<org.domi.furnace.api.event.entity.EntityEquipmentChangedEvent.Change>(slots.size());
+        for (int i = 0; i < slots.size(); i++) {
+            changes.add(new org.domi.furnace.api.event.entity.EntityEquipmentChangedEvent.Change(slots.get(i).slotName(),
+                    ApiConvert.item(olds.get(i), items()), ApiConvert.item(news.get(i), items())));
+        }
+        bus().call(new org.domi.furnace.api.event.entity.EntityEquipmentChangedEvent(handle, changes));
+    }
+
+    @Override
+    public boolean effectTick(org.domi.furnace.server.entity.Rider who, String effect, int amplifier) {
+        if (!wEffectTick.on()) return true;
+        var handle = riderHandle(who);
+        return handle == null || !bus().call(new org.domi.furnace.api.event.entity.EntityEffectTickEvent(handle, effect, amplifier)).isCancelled();
+    }
+
+    @Override
+    public boolean smashAttack(org.domi.furnace.server.entity.Rider attacker, org.domi.furnace.server.entity.Rider target,
+                               org.domi.furnace.server.entity.ItemStack weapon, boolean original) {
+        if (!wSmashAttack.on()) return original;
+        var from = riderHandle(attacker);
+        var to = target == null ? null : riderHandle(target);
+        if (from == null || to == null) return original;
+        return bus().call(new org.domi.furnace.api.event.entity.EntityAttemptSmashAttackEvent(from, to, ApiConvert.item(weapon, items()), original)).allowed();
+    }
+
+    @Override
+    public void clientTickEnd(Player p) {
+        if (wClientTickEnd.on()) bus().call(new org.domi.furnace.api.event.player.PlayerClientTickEndEvent(host.player(p)));
+    }
+
+    @Override
+    public void clientLoadedWorld(Player p, boolean timeout) {
+        if (wClientLoaded.on()) bus().call(new org.domi.furnace.api.event.player.PlayerClientLoadedWorldEvent(host.player(p), timeout));
     }
 
     @Override

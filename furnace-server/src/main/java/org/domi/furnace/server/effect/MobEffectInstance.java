@@ -144,7 +144,7 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
     public boolean tick(MobEffect.Host host, int entityTickCount, Runnable onRefresh, Runnable onRemove) {
         if (isActive()) {
             int d = isInfiniteDuration() ? entityTickCount : duration;
-            if (effect.shouldApplyEffectTickThisTick(d, amplifier) && !effect.applyEffectTick(host, amplifier)) {
+            if (effect.shouldApplyEffectTickThisTick(d, amplifier) && host.effectTickAllowed(effect, amplifier) && !effect.applyEffectTick(host, amplifier)) {
                 duration = 0;   // 흡수가 다 닳아 이 효과를 지운다
                 return false;
             }

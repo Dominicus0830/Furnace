@@ -49,11 +49,38 @@ public interface RegistryEditor {
     /** 고정하기 전 한 번. 항목을 더하려면 adder 를 쓴다(더한 항목에도 paintingVariantAdded 가 불린다). */
     default void paintingVariantsFreeze(PaintingVariantAdder adder) {}
 
+    /** 현수막 무늬(minecraft:banner_pattern) 항목 사건을 받는 처리기가 있는가. */
+    default boolean wantsBannerPatterns() { return false; }
+
+    default BannerPatternDefinition bannerPatternAdded(String key, BannerPatternDefinition pattern) { return pattern; }
+
+    default void bannerPatternsFreeze(Adder<BannerPatternDefinition> adder) {}
+
+    /** 피해 종류(minecraft:damage_type) 항목 사건을 받는 처리기가 있는가. */
+    default boolean wantsDamageTypes() { return false; }
+
+    default DamageTypeDefinition damageTypeAdded(String key, DamageTypeDefinition type) { return type; }
+
+    default void damageTypesFreeze(Adder<DamageTypeDefinition> adder) {}
+
+    /** 고정 단계에서 항목을 더하는 손잡이. 약속은 {@link EnchantmentAdder} 와 같다. */
+    interface Adder<D> {
+        void add(String key, D definition);
+
+        boolean contains(String key);
+
+        /** 지금까지 있는 항목(바닐라·팩·앞서 더한 것). 없으면 null. */
+        D get(String key);
+    }
+
     /** 고정 단계에서 그림 변종을 더하는 손잡이. 약속은 {@link EnchantmentAdder} 와 같다. */
     interface PaintingVariantAdder {
         void add(String key, PaintingVariant variant);
 
         boolean contains(String key);
+
+        /** 지금까지 있는 항목. 없으면 null. */
+        default PaintingVariant get(String key) { return null; }
     }
 
     /** 고정 단계에서 마법부여를 더하는 손잡이. 키는 "namespace:path". 이미 있는 키면 IllegalArgumentException. */
@@ -62,5 +89,8 @@ public interface RegistryEditor {
 
         /** 지금까지 있는 키(바닐라·팩·앞서 더한 것)인가. */
         boolean contains(String key);
+
+        /** 지금까지 있는 항목. 없으면 null. */
+        default EnchantmentDefinition get(String key) { return null; }
     }
 }
