@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.nio.file.Path;
-import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -31,7 +31,7 @@ class ListenerKeepAliveTest {
         try (FurnaceTestServer server = start()) {
             server.join("Ka");
             server.tick(2);
-            ServerCommonPacketListenerImpl l = ((CraftPlayer) Bukkit.getPlayer("Ka")).getHandle().connection;
+            ServerGamePacketListenerImpl l = ((CraftPlayer) Bukkit.getPlayer("Ka")).getHandle().connection;
             long before = NmsServerFields.keepAliveChallenge(l);
             // 15초 전에 보냈다고 쓰면(Paper 플러그인이 keepAliveTime 을 당기는 것) 서버가 바로 새 것을 보낸다
             NmsServerFields.keepAliveTime(l, millis() - 15_000L);
@@ -52,7 +52,7 @@ class ListenerKeepAliveTest {
             server.join("Lat");
             server.tick(2);
             var player = Bukkit.getPlayer("Lat");
-            ServerCommonPacketListenerImpl l = ((CraftPlayer) player).getHandle().connection;
+            ServerGamePacketListenerImpl l = ((CraftPlayer) player).getHandle().connection;
             assertEquals(player.getPing(), NmsServerFields.listenerLatency(l));
             NmsServerFields.listenerLatency(l, 123);
             assertEquals(123, player.getPing());

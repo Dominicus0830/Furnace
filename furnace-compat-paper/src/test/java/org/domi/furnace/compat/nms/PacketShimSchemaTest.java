@@ -138,7 +138,6 @@ class PacketShimSchemaTest {
         assertEquals(42L, sound.getSeed());
 
         assertEquals(3, typeId(ClientboundGameEventPacket.CHANGE_GAME_MODE));
-        assertEquals(13, typeId(ClientboundGameEventPacket.LEVEL_CHUNKS_LOAD_START));
 
         var rot = new ServerboundMovePlayerPacket.Rot(10.0F, 20.0F, true);
         assertEquals(99.0, rot.getX(99.0), "위치 없는 이동 패킷은 기본값");

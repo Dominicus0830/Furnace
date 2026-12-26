@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -316,8 +315,7 @@ class NmsInventoryMenuTest {
     @Test
     void aPlayerNotInTheWorldHasItsOwnInventory() {
         var level = ((CraftWorld) bukkit.getWorld()).getHandle();
-        var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("inv".getBytes()), "[Inv]"),
-                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
+        var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("inv".getBytes()), "[Inv]"));
         Inventory inv = fake.getInventory();
         assertTrue(inv.isEmpty());
         ItemStack stone = new ItemStack(Items.STONE, 3);

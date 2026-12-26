@@ -65,7 +65,6 @@ class LevelgenValueShimTest {
         var h = f.fromHashOf("minecraft:test");
         assertEquals(712883558, h.nextInt());
         assertEquals(0.7488483F, h.nextFloat());
-        assertEquals(-5119754439980850796L, f.fromSeed(99L).nextLong());
         var g = new net.minecraft.world.level.levelgen.SingleThreadedRandomSource(777L).forkPositional();
         sb = new StringBuilder();
         g.parityConfigString(sb);
@@ -115,7 +114,6 @@ class LevelgenValueShimTest {
         assertEquals("seedLo: -427546222996335712, seedHi: -6591573495626427012", sb.toString());
         assertEquals(611195606777952842L, pf.at(-3, 70, 12).nextLong());
         assertEquals(-6051231260954320192L, pf.fromHashOf("minecraft:ore").nextLong());
-        assertEquals(2426626644426068205L, pf.fromSeed(31L).nextLong());
         assertEquals(6807859099481836695L, new net.minecraft.world.level.levelgen.XoroshiroRandomSource(0L, 0L).nextLong());   // 전부 0 은 상수로 바뀐다
         var u = net.minecraft.world.level.levelgen.RandomSupport.upgradeSeedTo128bit(123L);
         assertEquals(1592121443578202627L, u.seedLo());

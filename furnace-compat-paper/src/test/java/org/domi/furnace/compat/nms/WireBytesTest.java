@@ -319,7 +319,7 @@ class WireBytesTest {
             assertEquals(1, h.seen(h.in, "cccc"));
             assertTrue(objects.stream().noneMatch(ByteBuf.class::isInstance), "객체 처리기에는 바이트가 가지 않는다");
             assertEquals(2, objects.stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance)
-                    .map(o -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) o).content().getString()).filter(Set.of("twice?", "zqown")::contains).count(), () -> objects.toString());
+                    .map(o -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) o).content()).filter(json -> json.contains("twice?") || json.contains("zqown")).count(), () -> objects.toString());
             assertEquals(1, objects.stream().filter(net.minecraft.network.protocol.game.ServerboundChatCommandPacket.class::isInstance).count());
         }
     }

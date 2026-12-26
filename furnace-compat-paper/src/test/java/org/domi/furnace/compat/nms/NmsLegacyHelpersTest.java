@@ -11,8 +11,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonParseException;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.StringUtil;
@@ -76,15 +74,16 @@ class NmsLegacyHelpersTest {
         assertSame(DyeColor.BLACK, DyeColor.byName("nope", DyeColor.BLACK));
         assertEquals("light_gray", DyeColor.LIGHT_GRAY.getSerializedName());
         assertEquals("light_gray", DyeColor.LIGHT_GRAY.toString());
-        assertEquals(0xFFF9FFFE, DyeColor.WHITE.getTextureDiffuseColor(), "천 색은 불투명 알파");
+        assertArrayEquals(new float[] {0xF9 / 255.0F, 0xFF / 255.0F, 0xFE / 255.0F}, DyeColor.WHITE.getTextureDiffuseColors());
         assertEquals(0x0000FF, DyeColor.BLUE.getTextColor());
         assertSame(DyeColor.GREEN, DyeColor.byFireworkColor(0x3B511A));
         assertNull(DyeColor.byFireworkColor(0x123456));
         assertSame(MapColor.COLOR_LIGHT_GREEN, DyeColor.LIME.getMapColor());
     }
 
-    static ItemStack stack(String id, Map<String, String> components) {
-        return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(id, 1, components, Set.of()), 1);
+    static ItemStack stack(String id, String tag) {
+        var s = new org.domi.furnace.api.item.ItemStack(id, 1);
+        return ItemStack.fromFurnace(tag == null ? s : s.withTag(tag), 1);
     }
 
     @Test
@@ -97,24 +96,24 @@ class NmsLegacyHelpersTest {
         assertEquals("item.minecraft.nether_wart", Item.byKey("minecraft:nether_wart").getDescriptionId(), "ItemNameBlockItem");
         assertEquals("item.minecraft.wheat_seeds", Item.byKey("minecraft:wheat_seeds").getDescriptionId());
         assertEquals("item.minecraft.powder_snow_bucket", Item.byKey("minecraft:powder_snow_bucket").getDescriptionId());
-        assertEquals("block.minecraft.stone", stack("minecraft:stone", Map.of()).getDescriptionId());
+        assertEquals("block.minecraft.stone", stack("minecraft:stone", (String) null).getDescriptionId());
     }
 
     @Test
     void stackDescriptionIdsOfPotionsShieldsAndCompasses() {
         assertEquals("item.minecraft.potion.effect.swiftness",
-                stack("minecraft:potion", Map.of("minecraft:potion_contents", "{potion:\"minecraft:long_swiftness\"}")).getDescriptionId());
+                stack("minecraft:potion", "{Potion:\"minecraft:long_swiftness\"}").getDescriptionId());
         assertEquals("item.minecraft.splash_potion.effect.water",
-                stack("minecraft:splash_potion", Map.of("minecraft:potion_contents", "\"minecraft:water\"")).getDescriptionId(), "짧은 꼴");
+                stack("minecraft:splash_potion", "{Potion:\"minecraft:water\"}").getDescriptionId(), "물");
         assertEquals("item.minecraft.lingering_potion.effect.turtle_master",
-                stack("minecraft:lingering_potion", Map.of("minecraft:potion_contents", "{potion:\"minecraft:strong_turtle_master\"}")).getDescriptionId());
-        assertEquals("item.minecraft.tipped_arrow.effect.empty", stack("minecraft:tipped_arrow", Map.of()).getDescriptionId(), "물약이 없으면 empty");
+                stack("minecraft:lingering_potion", "{Potion:\"minecraft:strong_turtle_master\"}").getDescriptionId());
+        assertEquals("item.minecraft.tipped_arrow.effect.empty", stack("minecraft:tipped_arrow", (String) null).getDescriptionId(), "물약이 없으면 empty");
         assertEquals("item.minecraft.potion.effect.empty",
-                stack("minecraft:potion", Map.of("minecraft:potion_contents", "{custom_color:255}")).getDescriptionId());
-        assertEquals("item.minecraft.shield.red", stack("minecraft:shield", Map.of("minecraft:base_color", "\"red\"")).getDescriptionId());
-        assertEquals("item.minecraft.shield", stack("minecraft:shield", Map.of()).getDescriptionId());
+                stack("minecraft:potion", "{CustomPotionColor:255}").getDescriptionId());
+        assertEquals("item.minecraft.shield.red", stack("minecraft:shield", "{BlockEntityTag:{Base:14}}").getDescriptionId());
+        assertEquals("item.minecraft.shield", stack("minecraft:shield", (String) null).getDescriptionId());
         assertEquals("item.minecraft.lodestone_compass",
-                stack("minecraft:compass", Map.of("minecraft:lodestone_tracker", "{tracked:0b}")).getDescriptionId());
-        assertEquals("item.minecraft.compass", stack("minecraft:compass", Map.of()).getDescriptionId());
+                stack("minecraft:compass", "{LodestonePos:{X:0,Y:0,Z:0},LodestoneTracked:0b}").getDescriptionId());
+        assertEquals("item.minecraft.compass", stack("minecraft:compass", (String) null).getDescriptionId());
     }
 }

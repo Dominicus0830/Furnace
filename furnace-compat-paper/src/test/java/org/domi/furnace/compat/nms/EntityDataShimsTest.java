@@ -82,8 +82,9 @@ class EntityDataShimsTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().directory(tmp.resolve("srv")).start()) {
             var flags = EntityDataSerializers.BYTE.createAccessor(0);
             var health = EntityDataSerializers.FLOAT.createAccessor(1);
-            var data = new SynchedEntityData(null, new SynchedEntityData.DataItem<?>[] {
-                new SynchedEntityData.DataItem<>(flags, (byte) 0), new SynchedEntityData.DataItem<>(health, 1f)});
+            var data = new SynchedEntityData(null);
+            data.define(flags, (byte) 0);
+            data.define(health, 1f);
             assertNull(data.getNonDefaultValues());
             assertNull(data.packDirty());
             data.set(health, 1f);
@@ -98,7 +99,6 @@ class EntityDataShimsTest {
             assertFalse(data.isDirty());
             assertEquals(1, data.getNonDefaultValues().size());
             assertNotNull(SynchedEntityData.DataValue.create(health, 2f));
-            assertThrows(Exception.class, () -> EntityDataSerializers.BYTE.codec(), "바이트 변환은 아직 연결되지 않았다");
         }
     }
 }
