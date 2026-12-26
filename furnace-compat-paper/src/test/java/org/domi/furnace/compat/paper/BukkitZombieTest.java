@@ -107,13 +107,13 @@ class BukkitZombieTest {
                 zv.setConversionTime(200, false);
                 assertTrue(zv.isConverting());
                 assertEquals(200, zv.getConversionTime());
-                assertTrue(zv.hasPotionEffect(org.bukkit.potion.PotionEffectType.STRENGTH), "치료는 힘 효과를 준다");
+                assertTrue(zv.hasPotionEffect(org.bukkit.potion.PotionEffectType.INCREASE_DAMAGE), "치료는 힘 효과를 준다");
                 zv.setConversionPlayer(player);
                 assertEquals(player.getUniqueId(), zv.getConversionPlayer().getUniqueId());
                 zv.setConversionTime(-1);
                 assertFalse(zv.isConverting());
                 assertNull(zv.getConversionPlayer());
-                assertFalse(zv.hasPotionEffect(org.bukkit.potion.PotionEffectType.STRENGTH), "멈추면 힘 효과를 지운다");
+                assertFalse(zv.hasPotionEffect(org.bukkit.potion.PotionEffectType.INCREASE_DAMAGE), "멈추면 힘 효과를 지운다");
 
                 PigZombie pz = spawn(world, pos, 8, EntityType.ZOMBIFIED_PIGLIN);
                 assertFalse(pz.isAngry());

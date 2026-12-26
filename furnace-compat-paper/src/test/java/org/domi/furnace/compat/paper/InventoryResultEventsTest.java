@@ -244,7 +244,7 @@ class InventoryResultEventsTest {
                 log.add(o[0].getEnchantment().getKey() + ":" + o[0].getEnchantmentLevel() + ":" + o[0].getCost() + "," + o[1] + "," + o[2] + ","
                         + pe.getEnchantmentBonus() + "," + Arrays.toString(pe.getExpLevelCostsOffered()) + "," + (pe.getView().getOffers() == o) + ","
                         + pe.getEnchantBlock().getX() + "," + pe.getItem().getType());
-                o[2] = new EnchantmentOffer(Enchantment.UNBREAKING, 2, 9);
+                o[2] = new EnchantmentOffer(Enchantment.DURABILITY, 2, 9);
             });
             var offers = new ArrayList<>(Arrays.asList(new org.domi.furnace.api.inventory.EnchantmentOffer("minecraft:sharpness", 1, 5),
                     new org.domi.furnace.api.inventory.EnchantmentOffer(null, 0, 8), null));
@@ -265,7 +265,7 @@ class InventoryResultEventsTest {
                 } catch (IllegalArgumentException ex) {
                     log.add(ex.getMessage());
                 }
-                ee.getEnchantsToAdd().put(Enchantment.UNBREAKING, 3);
+                ee.getEnchantsToAdd().put(Enchantment.DURABILITY, 3);
                 ee.setExpLevelCost(2);
             });
             Map<String, Integer> map = new LinkedHashMap<>();

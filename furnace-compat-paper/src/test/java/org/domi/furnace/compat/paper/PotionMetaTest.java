@@ -46,19 +46,19 @@ class PotionMetaTest {
         m.setBasePotionType(PotionType.STRONG_SWIFTNESS);
         assertEquals(PotionType.STRONG_SWIFTNESS, m.getBasePotionType());
         assertTrue(m.getBasePotionData().isUpgraded());
-        assertEquals(PotionType.SWIFTNESS, m.getBasePotionData().getType());
+        assertEquals(PotionType.SPEED, m.getBasePotionData().getType());
 
         PotionEffect speed = new PotionEffect(PotionEffectType.SPEED, 200, 1);
-        PotionEffect jump = new PotionEffect(PotionEffectType.JUMP_BOOST, 100, 0, false, false, false);
+        PotionEffect jump = new PotionEffect(PotionEffectType.JUMP, 100, 0, false, false, false);
         assertTrue(m.addCustomEffect(speed, false));
         assertFalse(m.addCustomEffect(speed, true), "같은 효과는 바뀐 게 없다");
         assertFalse(m.addCustomEffect(speed.withDuration(5), false), "덮어쓰지 않는다");
         assertTrue(m.addCustomEffect(jump, false));
-        assertTrue(m.setMainEffect(PotionEffectType.JUMP_BOOST));
-        assertEquals(PotionEffectType.JUMP_BOOST, m.getCustomEffects().get(0).getType());
-        assertFalse(m.setMainEffect(PotionEffectType.JUMP_BOOST));
+        assertTrue(m.setMainEffect(PotionEffectType.JUMP));
+        assertEquals(PotionEffectType.JUMP, m.getCustomEffects().get(0).getType());
+        assertFalse(m.setMainEffect(PotionEffectType.JUMP));
         assertTrue(m.removeCustomEffect(PotionEffectType.SPEED));
-        assertTrue(m.hasCustomEffect(PotionEffectType.JUMP_BOOST));
+        assertTrue(m.hasCustomEffect(PotionEffectType.JUMP));
         assertFalse(m.getCustomEffects().get(0).hasParticles());
 
         m.setColor(Color.fromRGB(0x112233));

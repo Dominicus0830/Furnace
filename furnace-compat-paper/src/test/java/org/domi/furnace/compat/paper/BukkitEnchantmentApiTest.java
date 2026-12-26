@@ -44,28 +44,28 @@ class BukkitEnchantmentApiTest {
             installDefinitions();
             Enchantment[] all = Enchantment.values();
             assertEquals(42, all.length);
-            assertSame(Enchantment.AQUA_AFFINITY, all[0], "레지스트리(키) 순");
-            assertEquals("DAMAGE_ALL", Enchantment.SHARPNESS.getName());
-            assertEquals("LOOT_BONUS_BLOCKS", Enchantment.FORTUNE.getName());
+            assertSame(Enchantment.WATER_WORKER, all[0], "레지스트리(키) 순");
+            assertEquals("DAMAGE_ALL", Enchantment.DAMAGE_ALL.getName());
+            assertEquals("LOOT_BONUS_BLOCKS", Enchantment.LOOT_BONUS_BLOCKS.getName());
             assertEquals("MENDING", Enchantment.MENDING.getName());
 
-            assertEquals("enchantment.minecraft.sharpness", Enchantment.SHARPNESS.translationKey());
-            assertEquals(Component.translatable("enchantment.minecraft.sharpness"), Enchantment.SHARPNESS.description());
+            assertEquals("enchantment.minecraft.sharpness", Enchantment.DAMAGE_ALL.translationKey());
+            assertEquals(Component.translatable("enchantment.minecraft.sharpness"), Enchantment.DAMAGE_ALL.description());
             assertEquals(Component.translatable("enchantment.minecraft.sharpness").color(NamedTextColor.GRAY)
-                    .append(Component.text(" ")).append(Component.translatable("enchantment.level.5")), Enchantment.SHARPNESS.displayName(5));
+                    .append(Component.text(" ")).append(Component.translatable("enchantment.level.5")), Enchantment.DAMAGE_ALL.displayName(5));
             assertEquals(Component.translatable("enchantment.minecraft.sharpness").color(NamedTextColor.GRAY)
-                    .append(Component.text(" ")).append(Component.translatable("enchantment.level.1")), Enchantment.SHARPNESS.displayName(1),
+                    .append(Component.text(" ")).append(Component.translatable("enchantment.level.1")), Enchantment.DAMAGE_ALL.displayName(1),
                     "최대 레벨이 1 이 아니면 1 레벨도 붙인다");
             assertEquals(Component.translatable("enchantment.minecraft.mending").color(NamedTextColor.GRAY), Enchantment.MENDING.displayName(1));
             assertEquals(NamedTextColor.RED, Enchantment.BINDING_CURSE.displayName(1).color(), "저주는 빨강");
 
-            assertTrue(Enchantment.SHARPNESS.isTradeable());
-            assertTrue(Enchantment.SHARPNESS.isDiscoverable());
+            assertTrue(Enchantment.DAMAGE_ALL.isTradeable());
+            assertTrue(Enchantment.DAMAGE_ALL.isDiscoverable());
             assertFalse(Enchantment.SOUL_SPEED.isTradeable());
-            assertEquals(Set.of(EquipmentSlotGroup.MAINHAND), Enchantment.SHARPNESS.getActiveSlotGroups());
-            assertEquals(Set.of(EquipmentSlotGroup.ARMOR), Enchantment.PROTECTION.getActiveSlotGroups());
+            assertEquals(Set.of(EquipmentSlotGroup.MAINHAND), Enchantment.DAMAGE_ALL.getActiveSlotGroups());
+            assertEquals(Set.of(EquipmentSlotGroup.ARMOR), Enchantment.PROTECTION_ENVIRONMENTAL.getActiveSlotGroups());
             assertEquals(Set.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.BODY),
-                    Enchantment.PROTECTION.getActiveSlots());
+                    Enchantment.PROTECTION_ENVIRONMENTAL.getActiveSlots());
         }
     }
 }
