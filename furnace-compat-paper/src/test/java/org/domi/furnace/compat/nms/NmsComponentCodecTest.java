@@ -48,11 +48,11 @@ class NmsComponentCodecTest {
     @AfterAll
     static void stop() { server.close(); }
 
-    private static <R> R ok(DataResult<R> r) { return r.getOrThrow(false, m -> {}); }
+    private static <R> R ok(DataResult<R> r) { return r.getOrThrow(false, msg -> {}); }
 
     private static String error(DataResult<?> r) {
         try {
-            r.getOrThrow(false, m -> {});
+            r.getOrThrow(false, msg -> {});
         } catch (IllegalStateException e) {
             return e.getMessage();
         }
