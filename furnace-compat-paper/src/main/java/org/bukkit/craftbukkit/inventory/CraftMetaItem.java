@@ -1018,27 +1018,29 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     public void setVersion(int version) { this.version = version; }
 
     /** 메타가 풀어 들고 있는 태그 이름 — 이 밖의 최상위 태그는 모두 그대로 보존한다(Paper 와 같은 목록). */
-    public static Set<String> getHandledTags() { return HandledTags.NAMES; }
+    public static synchronized Set<String> getHandledTags() {
+        if (handledTags == null) handledTags = Set.copyOf(List.of(
+            DISPLAY.NBT, CUSTOM_MODEL_DATA.NBT, BLOCK_DATA.NBT, REPAIR.NBT, ENCHANTMENTS.NBT, HIDEFLAGS.NBT, UNBREAKABLE.NBT, DAMAGE.NBT,
+            BUKKIT_CUSTOM_TAG.NBT, ATTRIBUTES.NBT, ATTRIBUTES_IDENTIFIER.NBT, ATTRIBUTES_NAME.NBT, ATTRIBUTES_VALUE.NBT, ATTRIBUTES_UUID_HIGH.NBT,
+            ATTRIBUTES_UUID_LOW.NBT, ATTRIBUTES_SLOT.NBT, CAN_DESTROY.NBT, CAN_PLACE_ON.NBT,
+            CraftMetaArmor.TRIM.NBT, CraftMetaArmor.TRIM_MATERIAL.NBT, CraftMetaArmor.TRIM_PATTERN.NBT,
+            CraftMetaMap.MAP_SCALING.NBT, CraftMetaMap.MAP_COLOR.NBT, CraftMetaMap.MAP_ID.NBT,
+            CraftMetaPotion.POTION_EFFECTS.NBT, CraftMetaPotion.DEFAULT_POTION.NBT, CraftMetaPotion.POTION_COLOR.NBT,
+            CraftMetaSkull.SKULL_OWNER.NBT, CraftMetaSkull.SKULL_PROFILE.NBT, CraftMetaSpawnEgg.ENTITY_TAG.NBT, CraftMetaBlockState.BLOCK_ENTITY_TAG.NBT,
+            CraftMetaBook.BOOK_TITLE.NBT, CraftMetaBook.BOOK_AUTHOR.NBT, CraftMetaBook.BOOK_PAGES.NBT, CraftMetaBook.RESOLVED.NBT, CraftMetaBook.GENERATION.NBT,
+            CraftMetaFirework.FIREWORKS.NBT, CraftMetaEnchantedBook.STORED_ENCHANTMENTS.NBT, CraftMetaCharge.EXPLOSION.NBT,
+            CraftMetaKnowledgeBook.BOOK_RECIPES.NBT, CraftMetaTropicalFishBucket.VARIANT.NBT, CraftMetaAxolotlBucket.VARIANT.NBT,
+            CraftMetaCrossbow.CHARGED.NBT, CraftMetaCrossbow.CHARGED_PROJECTILES.NBT, CraftMetaSuspiciousStew.EFFECTS.NBT,
+            CraftMetaArmorStand.INVISIBLE.NBT, CraftMetaArmorStand.NO_BASE_PLATE.NBT, CraftMetaArmorStand.SHOW_ARMS.NBT,
+            CraftMetaArmorStand.SMALL.NBT, CraftMetaArmorStand.MARKER.NBT,
+            CraftMetaCompass.LODESTONE_DIMENSION.NBT, CraftMetaCompass.LODESTONE_POS.NBT, CraftMetaCompass.LODESTONE_TRACKED.NBT,
+            CraftMetaBundle.ITEMS.NBT, CraftMetaMusicInstrument.GOAT_HORN_INSTRUMENT.NBT).stream().distinct().toList());
+        return handledTags;
+    }
 
     /** 하위 클래스의 이름표를 모으므로 처음 물을 때 만든다. */
-    private static final class HandledTags {
-        static final Set<String> NAMES = Set.copyOf(List.of(
-                DISPLAY.NBT, CUSTOM_MODEL_DATA.NBT, BLOCK_DATA.NBT, REPAIR.NBT, ENCHANTMENTS.NBT, HIDEFLAGS.NBT, UNBREAKABLE.NBT, DAMAGE.NBT,
-                BUKKIT_CUSTOM_TAG.NBT, ATTRIBUTES.NBT, ATTRIBUTES_IDENTIFIER.NBT, ATTRIBUTES_NAME.NBT, ATTRIBUTES_VALUE.NBT, ATTRIBUTES_UUID_HIGH.NBT,
-                ATTRIBUTES_UUID_LOW.NBT, ATTRIBUTES_SLOT.NBT, CAN_DESTROY.NBT, CAN_PLACE_ON.NBT,
-                CraftMetaArmor.TRIM.NBT, CraftMetaArmor.TRIM_MATERIAL.NBT, CraftMetaArmor.TRIM_PATTERN.NBT,
-                CraftMetaMap.MAP_SCALING.NBT, CraftMetaMap.MAP_COLOR.NBT, CraftMetaMap.MAP_ID.NBT,
-                CraftMetaPotion.POTION_EFFECTS.NBT, CraftMetaPotion.DEFAULT_POTION.NBT, CraftMetaPotion.POTION_COLOR.NBT,
-                CraftMetaSkull.SKULL_OWNER.NBT, CraftMetaSkull.SKULL_PROFILE.NBT, CraftMetaSpawnEgg.ENTITY_TAG.NBT, CraftMetaBlockState.BLOCK_ENTITY_TAG.NBT,
-                CraftMetaBook.BOOK_TITLE.NBT, CraftMetaBook.BOOK_AUTHOR.NBT, CraftMetaBook.BOOK_PAGES.NBT, CraftMetaBook.RESOLVED.NBT, CraftMetaBook.GENERATION.NBT,
-                CraftMetaFirework.FIREWORKS.NBT, CraftMetaEnchantedBook.STORED_ENCHANTMENTS.NBT, CraftMetaCharge.EXPLOSION.NBT,
-                CraftMetaKnowledgeBook.BOOK_RECIPES.NBT, CraftMetaTropicalFishBucket.VARIANT.NBT, CraftMetaAxolotlBucket.VARIANT.NBT,
-                CraftMetaCrossbow.CHARGED.NBT, CraftMetaCrossbow.CHARGED_PROJECTILES.NBT, CraftMetaSuspiciousStew.EFFECTS.NBT,
-                CraftMetaArmorStand.INVISIBLE.NBT, CraftMetaArmorStand.NO_BASE_PLATE.NBT, CraftMetaArmorStand.SHOW_ARMS.NBT,
-                CraftMetaArmorStand.SMALL.NBT, CraftMetaArmorStand.MARKER.NBT,
-                CraftMetaCompass.LODESTONE_DIMENSION.NBT, CraftMetaCompass.LODESTONE_POS.NBT, CraftMetaCompass.LODESTONE_TRACKED.NBT,
-                CraftMetaBundle.ITEMS.NBT, CraftMetaMusicInstrument.GOAT_HORN_INSTRUMENT.NBT).stream().distinct().toList());
-    }
+    private static Set<String> handledTags;
+
 
     // ------------------------------------------------------------------ 모험 모드: 부술 수 있는·놓을 수 있는 블록
 
@@ -1127,7 +1129,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     // ------------------------------------------------------------------
 
     /** 키 이름 순서로 놓이는 마법 부여 표. */
-    static class EnchantmentMap extends TreeMap<Enchantment, Integer> {
+    private static class EnchantmentMap extends TreeMap<Enchantment, Integer> {
 
         private EnchantmentMap() { super(Comparator.comparing(e -> e.getKey().toString())); }
 

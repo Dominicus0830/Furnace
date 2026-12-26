@@ -2,7 +2,6 @@ package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.bukkit.craftbukkit.util.ApiVersion;
 import org.domi.furnace.api.GameVersion;
 import org.junit.jupiter.api.Test;
 
