@@ -199,14 +199,13 @@ class PluginBlockMenuE2ETest {
         }
     }
 
-    /** Paper MenuType#create 의 블록 없는 창: 화로·양조대·신호기·책 선반·제작기가 안 놓인 블록 엔티티로 열리고, 준 제목으로 열린다. */
+    /** Paper MenuType#create 의 블록 없는 창: 화로·양조대·신호기·책 선반이 안 놓인 블록 엔티티로 열리고, 준 제목으로 열린다. */
     @Test
     void detachedKindsOpenWithoutABlock() throws Exception {
         var K = org.domi.furnace.api.menu.BlockMenu.class;
         Object[][] cases = {{org.domi.furnace.api.menu.BlockMenu.FURNACE, "minecraft:furnace"}, {org.domi.furnace.api.menu.BlockMenu.BLAST_FURNACE, "minecraft:blast_furnace"},
                 {org.domi.furnace.api.menu.BlockMenu.SMOKER, "minecraft:smoker"}, {org.domi.furnace.api.menu.BlockMenu.BREWING_STAND, "minecraft:brewing_stand"},
-                {org.domi.furnace.api.menu.BlockMenu.BEACON, "minecraft:beacon"}, {org.domi.furnace.api.menu.BlockMenu.LECTERN, "minecraft:lectern"},
-                {org.domi.furnace.api.menu.BlockMenu.CRAFTER, "minecraft:crafter_3x3"}};
+                {org.domi.furnace.api.menu.BlockMenu.BEACON, "minecraft:beacon"}, {org.domi.furnace.api.menu.BlockMenu.LECTERN, "minecraft:lectern"}};
         int x = (int) Math.floor(p.x()), y = (int) Math.floor(p.y()), z = (int) Math.floor(p.z());
         for (Object[] c : cases) {
             out.clear();

@@ -17,10 +17,6 @@ import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
 import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
 import org.domi.furnace.server.block.entity.SkullBlockEntity;
-import org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity;
-import org.domi.furnace.server.block.entity.VaultBlockEntity;
-import org.domi.furnace.server.block.entity.VaultConfig;
-import org.domi.furnace.server.block.entity.VaultSharedData;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.LivingEntity;
@@ -76,15 +72,6 @@ final class BlockEntityValueOps {
                 String name = JukeboxSongs.nameOf(song);
                 yield name == null ? "" : name;
             }
-            case "VaultBlockEntity#config" -> ApiNbt.toApi(as(be, VaultBlockEntity.class, key).config().save());
-            case "VaultServerData#rewardedPlayers" -> new ArrayList<>(as(be, VaultBlockEntity.class, key).serverData().rewardedPlayers());
-            case "VaultServerData#itemsToEject" -> {
-                List<org.domi.furnace.api.item.ItemStack> out = new ArrayList<>();
-                for (ItemStack s : as(be, VaultBlockEntity.class, key).serverData().itemsToEject()) out.add(ApiConvert.item(s));
-                yield out;
-            }
-            case "VaultSharedData#connectedPlayers" -> new ArrayList<>(as(be, VaultBlockEntity.class, key).sharedData().connectedPlayers());
-            case "VaultSharedData#displayItem" -> ApiConvert.item(as(be, VaultBlockEntity.class, key).sharedData().displayItem());
             // 진동: 저장 꼴(없으면 null). 선택기는 후보와 틱을 함께 담은 저장 꼴
             case "Data#currentVibration" -> {
                 var v = vibration(be, key).getCurrentVibration();
@@ -154,7 +141,6 @@ final class BlockEntityValueOps {
         switch (key) {
             // 값이 아니라 "서버 틱 한 번"(NMS 틱·틱커)
             case "BeaconBlockEntity#tick" -> as(be, BeaconBlockEntity.class, key).tickByPlugin();
-            case "TrialSpawnerBlockEntity#tick" -> as(be, TrialSpawnerBlockEntity.class, key).tickByPlugin();
             case "ContainerBlockEntity#items" -> writeItems(as(be, ContainerBlockEntity.class, key).items, key, value);
             case "AbstractFurnaceBlockEntity#recipesUsed" -> {   // {이름: 횟수, 뺄 것은 null} — 적힌 것만 바꾼다
                 if (!(value instanceof Map<?, ?> patch)) throw new IllegalArgumentException(key + " takes a map of recipe counts: " + value);
@@ -187,19 +173,6 @@ final class BlockEntityValueOps {
                 JukeboxSongs.Song song = value == null ? null : JukeboxSongs.byName((String) value);
                 if (value != null && song == null) throw new IllegalArgumentException("unknown jukebox song " + value);
                 NamedBlockEntityFields.setRaw(as(be, JukeboxBlockEntity.class, key), "song", song);
-            }
-            case "VaultBlockEntity#config" -> {
-                VaultConfig c = VaultConfig.load(compound(key, value));
-                if (c == null) throw new IllegalArgumentException("the activation range of a vault cannot exceed its deactivation range: " + value);
-                as(be, VaultBlockEntity.class, key).setConfig(c);
-            }
-            case "VaultServerData#rewardedPlayers" -> as(be, VaultBlockEntity.class, key).serverData().replaceRewardedPlayers(uuids(key, value));
-            case "VaultServerData#itemsToEject" -> as(be, VaultBlockEntity.class, key).serverData().replaceItemsToEject(itemList(key, value));
-            case "VaultSharedData#connectedPlayers" -> as(be, VaultBlockEntity.class, key).sharedData().replaceConnectedPlayers(uuids(key, value));
-            case "VaultSharedData#displayItem" -> {   // 아이템 또는 {기대, 다음, boolean[1]}
-                VaultSharedData d = as(be, VaultBlockEntity.class, key).sharedData();
-                if (!(value instanceof Object[] a)) d.putDisplayItem(item(key, value));
-                else if (swaps(d.displayItem(), a[0], (boolean[]) a[2])) d.putDisplayItem(item(key, a[1]));
             }
             case "Data#currentVibration" -> {
                 VibrationInfo v = value == null ? null : VibrationInfo.load(compound(key, value));

@@ -23,7 +23,6 @@ final class Batch5 {
         Reg.type("minecraft:bed", BedBlock::new);
         Reg.type("minecraft:trip_wire_hook", TripWireHookBlock::new);
         Reg.type("minecraft:trapdoor", TrapDoorBlock::new);
-        Reg.type("minecraft:weathering_copper_trap_door", WeatheringCopperTrapDoorBlock::new);
         Reg.type("minecraft:respawn_anchor", RespawnAnchorBlock::new);
         Reg.type("minecraft:powder_snow", PowderSnowBlock::new);
         Reg.type("minecraft:stem", StemBlock::new);
@@ -31,7 +30,6 @@ final class Batch5 {
         Reg.type("minecraft:pink_petals", PinkPetalsBlock::new);
         Reg.type("minecraft:stonecutter", StonecutterBlock::new);
         Reg.type("minecraft:netherrack", NetherrackBlock::new);
-        Reg.type("minecraft:heavy_core", HeavyCoreBlock::new);
         Reg.type("minecraft:spawner", SpawnerBlock::new);
         Reg.type("minecraft:nether_sprouts", NetherSproutsBlock::new);
     }

@@ -390,7 +390,6 @@ class ContainerLockE2ETest {
         expect.put("dispenser", "DispenserMenu");
         expect.put("dropper", "DispenserMenu");
         expect.put("brewing_stand", "BrewingStandMenu");
-        expect.put("crafter", "CrafterMenu");
         expect.put("shulker_box", "ShulkerBoxMenu");
         expect.put("trapped_chest", "ChestMenu");
         expect.put("chest", "ChestMenu");
@@ -539,10 +538,10 @@ class ContainerLockE2ETest {
         assertEquals(4, Types.readVarInt(bb), "blocks");
     }
 
-    /** 다른 용기 종류(화로·깔때기·셜커 상자·제작기)도 막힌다. */
+    /** 다른 용기 종류(화로·깔때기·셜커 상자·발사기)도 막힌다. */
     @Test
     void otherContainersBlocked() throws Exception {
-        for (String block : new String[] {"minecraft:furnace", "minecraft:hopper", "minecraft:shulker_box", "minecraft:dispenser", "minecraft:brewing_stand", "minecraft:crafter"}) {
+        for (String block : new String[] {"minecraft:furnace", "minecraft:hopper", "minecraft:shulker_box", "minecraft:dispenser", "minecraft:brewing_stand"}) {
             at(r -> {
                 r.level().setBlock(spot, B.defaultState("minecraft:air"), 3);
                 r.level().setBlock(spot, B.defaultState(block), 3);

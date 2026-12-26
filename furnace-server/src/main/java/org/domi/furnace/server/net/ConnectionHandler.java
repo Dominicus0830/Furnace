@@ -3468,13 +3468,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null) onLineAwait(p, r -> handleContainerButtonClick(r, p, containerId, buttonId));   // 인벤토리 줄(A04)
             }
-            case PacketIds.PLAY_SERVERBOUND_CONTAINER_SLOT_STATE_CHANGED -> { // container_slot_state_changed: VarInt slotId, VarInt containerId, Boolean newState(true = 풀림)
-                int slotId = Types.readVarInt(frame);
-                int containerId = Types.readVarInt(frame);
-                boolean newState = frame.readBoolean();
-                Player p = player;
-                if (p != null) handleContainerSlotStateChanged(p, slotId, containerId, newState);
-            }
             case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE -> { // Container Close(serverbound): VarInt containerId — 바닐라는 번호를 보지 않고 열린 창을 닫는다(doCloseContainer)
                 Types.readVarInt(frame);
                 Player p = player;
@@ -4303,19 +4296,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         world.runAt(bp[0], bp[2], region -> runOnBlockRegion(region, p, menu, bp, body));
     }
 
-    /**
-     * 바닐라 handleContainerSlotStateChanged: 관전자가 아니고 열린 창 번호가 같고 제작기 창이면 setSlotState(빈 칸만 바뀐다).
-     * 바닐라는 stillValid 를 보지 않는다. 데이터 칸 변경은 다음 틱 broadcastChanges 가 보낸다.
-     */
-    private void handleContainerSlotStateChanged(Player p, int slotId, int containerId, boolean newState) {
-        if (!(p.containerMenu() instanceof org.domi.furnace.server.menu.CrafterMenu menu) || menu.containerId != containerId) return;
-        int[] bp = menu.containerBlockPos();
-        world.runAt(bp[0], bp[2], region -> runOnBlockRegion(region, p, menu, bp, () -> {
-            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-            menu.crafter().setSlotState(slotId, newState, region.level());
-        }));
-    }
-
     /** 바닐라 handleContainerButtonClick: 열린 창이 맞고 관전자가 아니며 유효하면 clickMenuButton, 바뀌었으면 broadcastChanges. */
     private java.util.concurrent.CompletableFuture<?> handleContainerButtonClick(org.domi.furnace.server.world.Region here, Player p, int containerId, int buttonId) {
         var menu = p.containerMenu();
@@ -4634,11 +4614,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     titleKey = "container.brewing";
                     menu = new org.domi.furnace.server.menu.BrewingStandMenu(containerId, inv,
                             new org.domi.furnace.server.world.DetachedContainer(new org.domi.furnace.server.block.entity.BrewingStandBlockEntity(pos, 0)), bp);
-                }
-                case CRAFTER -> {
-                    titleKey = "container.crafter";
-                    menu = new org.domi.furnace.server.menu.CrafterMenu(containerId, inv,
-                            new org.domi.furnace.server.world.DetachedContainer(new org.domi.furnace.server.block.entity.CrafterBlockEntity(pos, 0)), bp, menus);
                 }
                 case BEACON -> {
                     titleKey = "container.beacon";
@@ -7677,7 +7652,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         new org.domi.furnace.server.menu.FurnaceMenu(f.type(), containerId, inventory, c, bp, menus);
                     case "minecraft:brewing_stand" -> new org.domi.furnace.server.menu.BrewingStandMenu(containerId, inventory, c, bp);
                     case "minecraft:dispenser", "minecraft:dropper" -> new org.domi.furnace.server.menu.DispenserMenu(containerId, inventory, c, bp, menus);
-                    case "minecraft:crafter" -> new org.domi.furnace.server.menu.CrafterMenu(containerId, inventory, c, bp, menus);
                     default -> org.domi.furnace.server.menu.ChestMenu.threeRows(containerId, inventory, c, bp, menus);   // 상자·통
                 };
             }

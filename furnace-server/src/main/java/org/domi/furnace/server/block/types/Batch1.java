@@ -17,9 +17,7 @@ final class Batch1 {
         Reg.type("minecraft:brushable", BrushableBlock::new);
         Reg.type("minecraft:target", TargetBlock::new);
         Reg.type("minecraft:end_portal_frame", EndPortalFrameBlock::new);
-        Reg.type("minecraft:vault", VaultBlock::new);
         Reg.type("minecraft:nether_wart", NetherWartBlock::new);
-        Reg.type("minecraft:trial_spawner", TrialSpawnerBlock::new);
         Reg.type("minecraft:air", AirBlock::new);
     }
 }

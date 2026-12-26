@@ -43,7 +43,6 @@ public final class BlockEntities {
         FACTORIES.put("minecraft:sculk_catalyst", SculkCatalystBlockEntity::new);
         FACTORIES.put("minecraft:sign", SignBlockEntity::new);
         FACTORIES.put("minecraft:mob_spawner", SpawnerBlockEntity::new);
-        FACTORIES.put("minecraft:crafter", CrafterBlockEntity::new);
         FACTORIES.put("minecraft:chiseled_bookshelf", ChiseledBookShelfBlockEntity::new);
         FACTORIES.put("minecraft:hanging_sign", SignBlockEntity::hanging);
         FACTORIES.put("minecraft:beehive", BeehiveBlockEntity::new);
@@ -52,8 +51,6 @@ public final class BlockEntities {
         FACTORIES.put("minecraft:skull", SkullBlockEntity::new);
         FACTORIES.put("minecraft:brushable_block", BrushableBlockEntity::new);
         FACTORIES.put("minecraft:command_block", CommandBlockEntity::new);
-        FACTORIES.put("minecraft:trial_spawner", TrialSpawnerBlockEntity::new);
-        FACTORIES.put("minecraft:vault", VaultBlockEntity::new);
         FACTORIES.put("minecraft:end_gateway", EndGatewayBlockEntity::new);
         FACTORIES.put("minecraft:end_portal", EndPortalBlockEntity::new);
         FACTORIES.put("minecraft:conduit", ConduitBlockEntity::new);

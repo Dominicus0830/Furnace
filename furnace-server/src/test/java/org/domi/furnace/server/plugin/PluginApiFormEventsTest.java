@@ -12,7 +12,6 @@ import java.util.concurrent.TimeUnit;
 import org.domi.furnace.api.event.block.BlockFadeEvent;
 import org.domi.furnace.api.event.block.BlockFormEvent;
 import org.domi.furnace.api.event.block.BlockSpreadEvent;
-import org.domi.furnace.api.event.block.TrialSpawnerStateChangeEvent;
 import org.domi.furnace.api.event.entity.CreatureSpawnEvent;
 import org.domi.furnace.api.event.entity.DismountReason;
 import org.domi.furnace.api.event.entity.SnifferStateChangeEvent;
@@ -570,11 +569,9 @@ class PluginApiFormEventsTest {
     }
 
     @Test
-    void snifferAndTrialSpawnerStateChangesAreReported() throws Exception {
+    void snifferStateChangesAreReported() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(SnifferStateChangeEvent.class, e -> log.add(e.oldState() + ">" + e.newState()));
-        on(TrialSpawnerStateChangeEvent.class, e -> log.add(e.oldState() + ">" + e.newState() + ":" + e.ominous()));
-        Pos p = new Pos(8, -50, 8);
         at(r -> {
             var l = r.level();
             var sniffer = new org.domi.furnace.server.entity.Sniffer(l, l.nextEntityId());
@@ -582,11 +579,8 @@ class PluginApiFormEventsTest {
             l.addFreshEntity(sniffer);
             sniffer.transitionTo(org.domi.furnace.server.entity.Sniffer.State.SEARCHING);
             sniffer.transitionTo(org.domi.furnace.server.entity.Sniffer.State.SEARCHING);
-            l.setBlock(p, B.defaultState("minecraft:trial_spawner"), 3);
-            var be = (org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity) l.getBlockEntity(p);
-            be.setState(l, org.domi.furnace.server.block.entity.TrialSpawnerState.ACTIVE);
             return null;
         });
-        assertEquals(List.of("IDLING>SEARCHING", "INACTIVE>ACTIVE:false"), log);
+        assertEquals(List.of("IDLING>SEARCHING"), log);
     }
 }

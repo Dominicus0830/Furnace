@@ -62,18 +62,9 @@ public final class NamedBlockEntityFields {
 
     private NamedBlockEntityFields() {}
 
-    /**
-     * 블록 엔티티가 품은 바닐라 객체의 필드(2026-12-20): key 가 {@code TrialSpawner#…} 면 시련 스포너 블록 엔티티의 TrialSpawner 객체에서
-     * 같은 이름 필드를 읽고 쓴다({@link NamedFields} — 그 클래스에 선언된 원시형·열거형 필드). 아니면 null.
-     */
+    /** 블록 엔티티가 품은 바닐라 객체({@code Data#…} 면 진동 데이터). 아니면 null. */
     private static Object inner(BlockEntity be, String key) {
-        if (be instanceof org.domi.furnace.server.block.entity.VaultBlockEntity v) {
-            return key.startsWith("VaultServerData#") ? v.serverData() : key.startsWith("VaultSharedData#") ? v.sharedData() : null;
-        }
         if (key.startsWith("Data#") && be instanceof org.domi.furnace.server.world.gameevent.VibrationSystem s) return s.getVibrationData();
-        if (!(be instanceof org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity t)) return null;
-        if (key.startsWith("TrialSpawner#")) return t.trialSpawner();
-        if (key.startsWith("TrialSpawnerData#")) return t.trialSpawner().getData();
         return null;
     }
 
@@ -134,53 +125,11 @@ public final class NamedBlockEntityFields {
         }
     }
 
-    /** 시련 스포너 데이터의 객체 칸(집합은 UUID 목록, 다음 스폰 데이터는 저장 꼴 API NBT, 배출 전리품 표는 이름) 쓰기. 그런 칸이 아니면 거짓. */
-    @SuppressWarnings("unchecked")
-    private static boolean writeData(org.domi.furnace.server.block.entity.TrialSpawnerData d, String key, Object value) {
-        switch (key) {
-            case "TrialSpawnerData#detectedPlayers", "TrialSpawnerData#currentMobs" -> {
-                if (!(value instanceof java.util.Collection<?> c) || c.stream().anyMatch(x -> x != null && !(x instanceof java.util.UUID)))
-                    throw new IllegalArgumentException(key + " takes a collection of UUID: " + value);
-                if (key.endsWith("#detectedPlayers")) d.replaceDetectedPlayers((java.util.Collection<java.util.UUID>) c);
-                else d.replaceCurrentMobs((java.util.Collection<java.util.UUID>) c);
-                return true;
-            }
-            case "TrialSpawnerData#nextSpawnData" -> {
-                if (value != null && !(value instanceof org.domi.furnace.api.nbt.NbtCompound)) throw new IllegalArgumentException(key + " takes a saved spawn data: " + value);
-                d.setNextSpawnDataSaved(value == null ? null : ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) value));
-                return true;
-            }
-            case "TrialSpawnerData#ejectingLootTable" -> {
-                if (value != null && !(value instanceof String)) throw new IllegalArgumentException(key + " takes a loot table name: " + value);
-                d.setEjectingLootTable((String) value);
-                return true;
-            }
-            default -> {
-                return false;
-            }
-        }
-    }
-
-    /** 서버 플레이어 감지 → 바닐라 상수 이름(서버는 이 둘만 둔다). */
-    private static String detectorName(org.domi.furnace.server.block.entity.TrialSpawner.PlayerDetector d) {
-        if (d == org.domi.furnace.server.block.entity.TrialSpawner.PlayerDetector.PLAYERS) return "NO_CREATIVE_PLAYERS";
-        if (d == org.domi.furnace.server.block.entity.TrialSpawner.PlayerDetector.INCLUDING_CREATIVE_PLAYERS) return "INCLUDING_CREATIVE_PLAYERS";
-        throw new IllegalStateException("trial spawner player detector without a vanilla name: " + d);
-    }
-
-    /** 시련 스포너 설정 칸(저장 꼴 API NBT 로 오간다 — 서버 TrialSpawnerConfig save·load, 바닐라 코덱과 같은 키). */
-    private static boolean isConfig(String key) { return key.equals("TrialSpawner#normalConfig") || key.equals("TrialSpawner#ominousConfig"); }
-
     /** 읽기(그 칸의 주인 스레드에서, 떨어진 것은 아무 스레드). */
     public static Object read(BlockEntity be, String key) {
         Object special = BlockEntityValueOps.read(be, key);
         if (special != BlockEntityValueOps.PASS) return special;
         if (be instanceof org.domi.furnace.server.block.entity.SculkSensorBlockEntity s && key.equals("SculkSensorBlockEntity#rangeOverride")) return s.rangeOverride();
-        if (be instanceof org.domi.furnace.server.block.entity.CrafterBlockEntity c && key.equals("CrafterBlockEntity#containerData")) {
-            int[] data = new int[10];
-            for (int i = 0; i < data.length; i++) data[i] = c.dataValue(i);
-            return data;
-        }
         if (be instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst && key.equals("SculkSpreader#cursors")) {
             return new java.util.ArrayList<Object>(catalyst.getSculkSpreader().getCursors());
         }
@@ -192,21 +141,6 @@ public final class NamedBlockEntityFields {
             }
         }
         Object in = inner(be, key);
-        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key))
-            return ApiNbt.toApi((key.endsWith("#normalConfig") ? ts.getNormalConfig() : ts.getOminousConfig()).save());
-        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && key.equals("TrialSpawner#playerDetector")) return detectorName(ts.getPlayerDetector());
-        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawnerData d) {
-            switch (key) {
-                case "TrialSpawnerData#detectedPlayers": return new java.util.ArrayList<>(d.detectedPlayers());
-                case "TrialSpawnerData#currentMobs": return new java.util.ArrayList<>(d.currentMobs());
-                case "TrialSpawnerData#nextSpawnData": {
-                    var saved = d.nextSpawnDataSaved();
-                    return saved == null ? null : ApiNbt.toApi(saved);
-                }
-                case "TrialSpawnerData#ejectingLootTable": return d.ejectingLootTable().orElse(null);
-                default: break;
-            }
-        }
         if (in != null) return NamedFields.read(in, key);
         Slot s = slot(be, key);
         Object v = s.handle.get(be);
@@ -226,35 +160,9 @@ public final class NamedBlockEntityFields {
             sensor.setRangeOverride((Integer) value);
             return;
         }
-        if (be instanceof org.domi.furnace.server.block.entity.CrafterBlockEntity c && key.equals("CrafterBlockEntity#containerData")) {
-            if (!(value instanceof int[] a && a.length == 2)) throw new IllegalArgumentException(key + " takes {index, value}: " + value);
-            c.setDataValue(a[0], a[1]);
-            return;
-        }
         if (be instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity hive && writeHive(hive, key, value)) return;
         if (be instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst && writeSculk(catalyst, key, value)) return;
         Object in = inner(be, key);
-        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && key.equals("TrialSpawner#load")) {
-            if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved spawner compound: " + value);
-            ts.load(ApiNbt.toServer(tag));
-            return;
-        }
-        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && isConfig(key)) {
-            if (!(value instanceof org.domi.furnace.api.nbt.NbtCompound tag)) throw new IllegalArgumentException(key + " takes the saved config compound: " + value);
-            var c = org.domi.furnace.server.block.entity.TrialSpawnerConfig.load(ApiNbt.toServer(tag));
-            if (key.endsWith("#normalConfig")) ts.setNormalConfig(c);
-            else ts.setOminousConfig(c);
-            return;
-        }
-        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawner ts && key.equals("TrialSpawner#playerDetector")) {
-            ts.setPlayerDetector(switch (String.valueOf(value)) {
-                case "NO_CREATIVE_PLAYERS" -> org.domi.furnace.server.block.entity.TrialSpawner.PlayerDetector.PLAYERS;
-                case "INCLUDING_CREATIVE_PLAYERS" -> org.domi.furnace.server.block.entity.TrialSpawner.PlayerDetector.INCLUDING_CREATIVE_PLAYERS;
-                default -> throw new IllegalArgumentException(key + " takes NO_CREATIVE_PLAYERS or INCLUDING_CREATIVE_PLAYERS: " + value);
-            });
-            return;
-        }
-        if (in instanceof org.domi.furnace.server.block.entity.TrialSpawnerData d && writeData(d, key, value)) return;
         if (in != null) {
             NamedFields.write(in, key, value);
             return;
