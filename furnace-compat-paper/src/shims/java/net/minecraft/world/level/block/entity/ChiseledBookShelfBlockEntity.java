@@ -60,8 +60,9 @@ class ChiseledBookShelfBlockEntity {
         return new org.bukkit.Location(level.getWorld(), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
     }
 
+    /** 수와 관계없이 칸을 통째로 비운다. */
     @Override
-    public ItemStack removeItem(int slot, int amount) { return NmsBlockContainer.removeItem(this, slot, amount); }
+    public ItemStack removeItem(int slot, int amount) { return NmsBlockContainer.removeItemNoUpdate(this, slot); }
 
     /** 바닐라 count: 책이 든 칸 수. */
     public int count() {
@@ -70,9 +71,9 @@ class ChiseledBookShelfBlockEntity {
         return n;
     }
 
-    /** 바닐라 canPlaceItem: bookshelf_books 태그, 빈 칸, 수는 최대 쌓기(1). */
+    /** 바닐라 1.20.1 canPlaceItem: bookshelf_books 태그이고 칸이 비었을 때(수는 보지 않는다). */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return stack.is(net.minecraft.tags.ItemTags.BOOKSHELF_BOOKS) && getItem(slot).isEmpty() && stack.getCount() == getMaxStackSize();
+        return stack.is(net.minecraft.tags.ItemTags.BOOKSHELF_BOOKS) && getItem(slot).isEmpty();
     }
 }

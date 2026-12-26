@@ -20,6 +20,7 @@ class net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity
   litDuration:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceLitDuration port write
   cookingProgress:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceCookingProgress port write
   cookingTotalTime:I => org.domi.furnace.compat.nms.NmsBlockEntityInts.furnaceCookingTotalTime port write
+  cachedBurnDurations = null   # Paper 도 처음 null 인 늦은 캐시 — Paper getFuel 몸통이 처음 불릴 때 바닐라 연료 표를 짠다
   dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsFurnaceData.dataAccess port   # 창 숫자 4칸 보기(위 네 필드로 읽고 씀)
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 # 화로 창 숫자 칸(12-20): 화로 dataAccess 보기 NmsFurnaceData 가 구현한다

@@ -12,9 +12,12 @@ ref net.minecraft.network.protocol.status.ServerStatus$Favicon
 ref net.minecraft.network.protocol.status.ServerStatus
 ref net.minecraft.server.network.TextFilterClient
   close
-ref net.minecraft.world.item.alchemy.PotionBrewing
-  addPotionMix
-  removePotionMix
+# 양조 목록(1.20.1 은 정적): 바닐라 목록은 처음 볼 때 Paper bootStrap 몸통이 채우고, 플러그인 목록은 서버 양조와 이어진 맵이다(NmsPotionBrewing)
+class net.minecraft.world.item.alchemy.PotionBrewing
+  POTION_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.vanillaList()
+  CONTAINER_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.vanillaList()
+  ALLOWED_CONTAINERS = org.domi.furnace.compat.nms.NmsPotionBrewing.vanillaList()
+  CUSTOM_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.customMixes()
 ref net.minecraft.stats.RecipeBookSettings
   <init>()V
   isOpen(Lnet/minecraft/world/inventory/RecipeBookType;)Z

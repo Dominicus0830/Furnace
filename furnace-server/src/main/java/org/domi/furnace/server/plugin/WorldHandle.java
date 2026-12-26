@@ -1446,7 +1446,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
                         return t;
                     }
                     if (original instanceof org.domi.furnace.server.block.entity.ChiseledBookShelfBlockEntity bs) {
-                        // 바닐라 setItem: 책만 들어가고(그 밖은 무시), 빈 스택은 removeItem — 블록 상태(책 보임)·비교기 알림은 updateState 가
+                        // Paper setItem: 책과 빈 스택만 들어가고(그 밖은 무시), 블록 상태(책 보임)·비교기 알림은 updateState 가
                         Object[] o = new Object[1];
                         o[0] = op.apply(new OwnedInventory.Slots() {
                             public int size() { return 6; }

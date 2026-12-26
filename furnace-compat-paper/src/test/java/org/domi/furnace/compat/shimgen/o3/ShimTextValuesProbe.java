@@ -62,6 +62,31 @@ public final class ShimTextValuesProbe {
         check("adventure text round trip", "hi", Component.Serializer.fromJson(Component.Serializer.toJson(wrapped)).getString());
     }
 
+    public static List<String> run() {
+        OUT.clear();
+        try {
+            server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var world = (CraftWorld) Bukkit.getWorlds().get(0);
+            server.join("TextValues");
+            server.awaitPlayersTicking();
+            part("adventure text", ShimTextValuesProbe::adventureText);
+            part("style", ShimTextValuesProbe::style);
+            part("hover", ShimTextValuesProbe::hover);
+            part("registries", ShimTextValuesProbe::registries);
+            part("upgrade data", ShimTextValuesProbe::upgradeData);
+            part("converter", ShimTextValuesProbe::converter);
+            part("server", () -> server(world));
+            part("brewing", ShimTextValuesProbe::brewing);
+            part("map", () -> map(world));
+        } catch (Throwable t) {
+            part("setup", () -> { throw t instanceof Exception x ? x : new RuntimeException(t); });
+        } finally {
+            if (server != null) server.close();
+        }
+        return List.copyOf(OUT);
+    }
+
     @SuppressWarnings("unchecked")
     private static <T> Codec<T> codec(String owner, String name) throws Exception {
         return (Codec<T>) Class.forName(owner).getField(name).get(null);

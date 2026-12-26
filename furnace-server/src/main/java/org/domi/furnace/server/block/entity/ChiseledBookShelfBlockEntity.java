@@ -67,9 +67,9 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         return s;
     }
 
-    /** setItem: 책이면 넣고 상태 갱신. 빈 스택을 포함해 그 밖에는 무시(1.20.1). */
+    /** setItem: 책이나 빈 스택이면 넣고 상태 갱신, 그 밖에는 무시. 바닐라 1.20.1 은 빈 스택도 무시하지만 Paper 는 받는다(플러그인이 칸을 비울 수 있게). */
     public void setItem(int slot, ItemStack s, BlockLevel level) {
-        if (isBook(s)) {
+        if (s.isEmpty() || isBook(s)) {
             items[slot] = s;
             updateState(slot, level);
         }
