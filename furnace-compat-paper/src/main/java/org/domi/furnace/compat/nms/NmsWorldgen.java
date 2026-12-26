@@ -127,7 +127,7 @@ public final class NmsWorldgen {
                 biomes = HolderSet.direct(holders);
             }
             JsonObject spawns = json.has("spawn_overrides") ? json.getAsJsonObject("spawn_overrides") : new JsonObject();
-            Map overrides = spawns.isEmpty() ? Map.of() : new LazyMap<Object, Object>("Structure#spawnOverrides(" + id + ")", () -> {
+            Map overrides = spawns.size() == 0 ? Map.of() : new LazyMap<Object, Object>("Structure#spawnOverrides(" + id + ")", () -> {
                 Map<Object, Object> out = new java.util.LinkedHashMap<>();
                 for (var category : net.minecraft.world.entity.MobCategory.values()) {
                     if (spawns.has(category.getName())) out.put(category, NmsFeatureCodecs.decodeSpawnOverride(spawns.getAsJsonObject(category.getName())));

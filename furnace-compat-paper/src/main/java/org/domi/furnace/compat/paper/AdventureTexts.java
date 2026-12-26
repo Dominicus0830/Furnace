@@ -56,9 +56,8 @@ final class AdventureTexts {
             content = new Content.Literal(s);
         } else if (c.getClass() == TRANSLATABLE) {
             TranslatableComponent t = (TranslatableComponent) c;
-            List<Object> args = new ArrayList<>(t.arguments().size());
-            for (var a : t.arguments()) {
-                if (!(a.value() instanceof Component x)) return viaJson(c);   // 수·참거짓 인자는 JSON 을 거친 꼴로
+            List<Object> args = new ArrayList<>(t.args().size());
+            for (Component x : t.args()) {
                 String plain = plain(x);
                 args.add(plain != null ? plain : convert(x));
             }
