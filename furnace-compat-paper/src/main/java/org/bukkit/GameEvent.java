@@ -107,6 +107,36 @@ public abstract class GameEvent implements Keyed {
 
     public static final GameEvent TELEPORT = register("teleport", 16, 14);
 
+    public static final GameEvent RESONATE_1 = register("resonate_1", 16, 1);
+
+    public static final GameEvent RESONATE_2 = register("resonate_2", 16, 2);
+
+    public static final GameEvent RESONATE_3 = register("resonate_3", 16, 3);
+
+    public static final GameEvent RESONATE_4 = register("resonate_4", 16, 4);
+
+    public static final GameEvent RESONATE_5 = register("resonate_5", 16, 5);
+
+    public static final GameEvent RESONATE_6 = register("resonate_6", 16, 6);
+
+    public static final GameEvent RESONATE_7 = register("resonate_7", 16, 7);
+
+    public static final GameEvent RESONATE_8 = register("resonate_8", 16, 8);
+
+    public static final GameEvent RESONATE_9 = register("resonate_9", 16, 9);
+
+    public static final GameEvent RESONATE_10 = register("resonate_10", 16, 10);
+
+    public static final GameEvent RESONATE_11 = register("resonate_11", 16, 11);
+
+    public static final GameEvent RESONATE_12 = register("resonate_12", 16, 12);
+
+    public static final GameEvent RESONATE_13 = register("resonate_13", 16, 13);
+
+    public static final GameEvent RESONATE_14 = register("resonate_14", 16, 14);
+
+    public static final GameEvent RESONATE_15 = register("resonate_15", 16, 15);
+
     /** 옛 이름 — BLOCK_ACTIVATE 과 같다. */
     @Deprecated
     public static final GameEvent BLOCK_PRESS = BLOCK_ACTIVATE;
