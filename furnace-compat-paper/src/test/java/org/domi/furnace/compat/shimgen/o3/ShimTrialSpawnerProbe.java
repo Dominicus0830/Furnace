@@ -135,12 +135,14 @@ public final class ShimTrialSpawnerProbe {
         check(out, "iterator remove", java.util.Set.of(u2), new java.util.HashSet<>(detected));
         // Paper 몸통이 묶인 필드로 돈다: 다 죽은 현재 몹(없음)·쿨다운 끝 시각
         check(out, "all current mobs died", true, call(data, "haveAllCurrentMobsDied"));
-        // 다음 스폰 데이터: Paper setEntityId 가 고친 태그가 서버에 닿는다(쓰기 통과)
+        // 1.21.4 setEntityId: 데이터를 비우고 두 설정의 소환 후보를 그 종류 하나로 바꾼다(서버에 닿는다)
         call(be, "setEntityId", net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.util.RandomSource.create(1));
         net.minecraft.nbt.CompoundTag after2 = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
-        check(out, "spawn data entity id", "minecraft:zombie", after2.getCompound("spawn_data").getCompound("entity").getString("id"));
-        Object next = call(dataHandle, "furnaceBoundField", "TrialSpawnerData#nextSpawnData");
-        check(out, "same next spawn data", true, next == call(dataHandle, "furnaceBoundField", "TrialSpawnerData#nextSpawnData"));
+        check(out, "spawn data cleared", "", after2.getCompound("spawn_data").getCompound("entity").getString("id"));
+        for (String config : new String[] {"normal_config", "ominous_config"}) {
+            check(out, config + " spawn potential", "minecraft:zombie", after2.getCompound(config).getList("spawn_potentials", 10)
+                    .getCompound(0).getCompound("data").getCompound("entity").getString("id"));
+        }
         // 4단계: 상태 접근은 블록 엔티티, 감지는 Paper 상수
         check(out, "state accessor is the block entity", true, call(spawner, "getState") == call(be, "getState"));
         Class<?> det = Class.forName("net.minecraft.world.level.block.entity.trialspawner.PlayerDetector");
