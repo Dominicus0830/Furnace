@@ -111,8 +111,9 @@ class StructureManagerApiTest {
         });
     }
 
+    /** 1.20.1 에는 블록·엔티티 변형기가 없다. 채운 구조물을 다른 자리에 놓으면 블록과 엔티티가 그대로 놓인다. */
     @Test
-    void transformersSeeEveryBlockAndEntity() {
+    void placeCopiesBlocksAndEntities() {
         StructureManager m = Bukkit.getStructureManager();
         server.onRegion(at, () -> {
             int bx = at.x(), by = at.y() + 6, bz = at.z();
@@ -124,20 +125,9 @@ class StructureManagerApiTest {
             stand.remove();
             assertEquals(1, s.getEntityCount());
             assertEquals(org.bukkit.entity.EntityType.ARMOR_STAND, s.getEntities().get(0).getType());
-
-            // 블록 변형기: 금 → 다이아몬드. 원래 상태는 놓으려던 것, 엔티티 변형기가 false 면 넣지 않는다
-            java.util.List<Material> originals = new java.util.ArrayList<>();
-            java.util.List<org.bukkit.entity.EntityType> seen = new java.util.ArrayList<>();
-            int px = bx, py = by + 3, pz = bz;
-            assertEquals(Material.STONE, world.getBlockAt(px, py, pz).getType());
-            assertEquals(Material.DIAMOND_BLOCK, world.getBlockAt(px + 1, py, pz).getType());
-            assertTrue(originals.contains(Material.GOLD_BLOCK), originals.toString());
-            assertEquals(java.util.List.of(org.bukkit.entity.EntityType.ARMOR_STAND), seen);
-            assertTrue(world.getNearbyEntities(new Location(world, px + 0.5, py + 1, pz + 0.5), 1.5, 1.5, 1.5).stream()
-                    .noneMatch(e -> e.getType() == org.bukkit.entity.EntityType.ARMOR_STAND));
-            // 엔티티 변형기가 허락하면 넣는다
-            s.place(new Location(world, px, py, pz), true, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, new Random(3),
-                    java.util.List.of(), java.util.List.of((region, x, y, z, entity, allowed) -> allowed));
+            s.place(new Location(world, bx, by + 3, bz), true, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, new Random(3));
+            assertEquals(Material.STONE, world.getBlockAt(bx, by + 3, bz).getType());
+            assertEquals(Material.GOLD_BLOCK, world.getBlockAt(bx + 1, by + 3, bz).getType());
             return null;
         });
         server.tick(1);

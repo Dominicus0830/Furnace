@@ -17,10 +17,8 @@ class DamageModifiersTest {
         boolean human = true, blocked, helmetType, wearsHelmet, freezeType, freezeExtra, resistance = true;
         float absorption = 2.0F;
 
-        @Override public boolean freezeType() { return freezeType; }
         @Override public boolean helmetType() { return helmetType; }
         @Override public boolean human() { return human; }
-        @Override public boolean freezeExtra() { return freezeExtra; }
         @Override public boolean wearsHelmet() { return wearsHelmet; }
         @Override public boolean blocked() { return blocked; }
         @Override public float afterArmor(float amount) { return amount * 0.6F; }
@@ -32,7 +30,7 @@ class DamageModifiersTest {
 
     private static EntityDamageEvent event(DamagePreview p, float raw) {
         var m = DamageModifiers.living(p, p.initial(raw));
-        return new EntityDamageEvent(null, EntityDamageEvent.DamageCause.FALL, null, m.values, m.functions);
+        return new EntityDamageEvent(null, EntityDamageEvent.DamageCause.FALL, m.values, m.functions);
     }
 
     /** 바닐라 float 순서: 방어력 → 저항(×20/25) → 보호 → 흡수. */

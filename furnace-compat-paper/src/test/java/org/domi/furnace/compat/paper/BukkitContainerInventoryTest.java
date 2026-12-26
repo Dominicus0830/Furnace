@@ -406,27 +406,19 @@ class BukkitContainerInventoryTest {
 
     // ------------------------------------------------------------------ #397 검토 시험(사본 NBT 왕복·전리품 표·방향별 칸 순서)
 
-    static org.domi.furnace.api.item.ItemStack api(String id, int n, Map<String, String> c, Set<String> removed) {
-        return new org.domi.furnace.api.item.ItemStack(id, n, c, removed);
+    static org.domi.furnace.api.item.ItemStack api(String id, int n, String tag) {
+        var stack = org.domi.furnace.api.item.ItemStack.of(id).withAmount(n);
+        return tag.isEmpty() ? stack : stack.withTag(tag);
     }
 
     static final org.domi.furnace.api.item.ItemStack[] RICH = {
-            api("minecraft:diamond_sword", 1, Map.of(
-                    "minecraft:damage", "5",
-                    "minecraft:custom_name", "'{\"text\":\"Key\",\"color\":\"red\"}'",
-                    "minecraft:enchantments", "{levels:{\"minecraft:sharpness\":5},show_in_tooltip:0b}",
-                    "minecraft:lore", "['\"line one\"','{\"text\":\"two\",\"italic\":false}']",
-                    "minecraft:unbreakable", "{}",
-                    "minecraft:attribute_modifiers", "{modifiers:[{type:\"minecraft:generic.attack_damage\",id:\"minecraft:review\",amount:3.25d,operation:\"add_value\",slot:\"mainhand\"}]}"),
-                    Set.of()),
-            api("minecraft:stick", 7, Map.of(
-                    "minecraft:custom_data", "{a:1b,arr:[I;1,2,3],big:9000000000L,d:1.5d,f:2.5f,l:[L;5L,6L],bytes:[B;1B,2B],s:3s,str:\"x'y\\\"z\",nested:[{z:1},{z:2}],\"odd key\":1}"),
-                    Set.of()),
-            api("minecraft:apple", 3, Map.of(), Set.of("minecraft:food")),
-            api("minecraft:shulker_box", 1, Map.of(
-                    "minecraft:container", "[{slot:0,item:{id:\"minecraft:stone\",count:3}},{slot:5,item:{id:\"minecraft:diamond\",count:1,components:{\"minecraft:custom_name\":'\"inner\"'}}}]"),
-                    Set.of()),
-            api("minecraft:potion", 1, Map.of("minecraft:potion_contents", "{potion:\"minecraft:swiftness\",custom_color:123456}"), Set.of()),
+            api("minecraft:diamond_sword", 1, "{Damage:5,Unbreakable:1b,HideFlags:1,Enchantments:[{id:\"minecraft:sharpness\",lvl:5s}],"
+                    + "display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['\"line one\"','{\"text\":\"two\",\"italic\":false}']},"
+                    + "AttributeModifiers:[{AttributeName:\"minecraft:generic.attack_damage\",Name:\"review\",Amount:3.25d,Operation:0,UUID:[I;1,2,3,4],Slot:\"mainhand\"}]}"),
+            api("minecraft:stick", 7, "{a:1b,arr:[I;1,2,3],big:9000000000L,d:1.5d,f:2.5f,l:[L;5L,6L],bytes:[B;1B,2B],s:3s,str:\"x'y\\\"z\",nested:[{z:1},{z:2}],\"odd key\":1}"),
+            api("minecraft:apple", 3, ""),
+            api("minecraft:shulker_box", 1, "{BlockEntityTag:{Items:[{Slot:0b,id:\"minecraft:stone\",Count:3b},{Slot:5b,id:\"minecraft:diamond\",Count:1b,tag:{display:{Name:'\"inner\"'}}}]}}"),
+            api("minecraft:potion", 1, "{Potion:\"minecraft:swiftness\",CustomPotionColor:123456}"),
     };
 
     /** 살아 있는 칸에 넣은 아이템을 사본 인벤토리로 읽으면 API 아이템이 그대로(컴포넌트 SNBT 까지) 같고, 손대고 update 해도 그대로 돌아온다. */
@@ -494,8 +486,8 @@ class BukkitContainerInventoryTest {
                 w.block(pos).set(new BlockData("minecraft:chest", Map.of("facing", k.facing, "type", "left")));
                 w.block(other).set(new BlockData("minecraft:chest", Map.of("facing", k.facing, "type", "right")));
                 try {
-                    w.inventoryAtNow(other).orElseThrow().set(0, api("minecraft:diamond", 1, Map.of(), Set.of())).join();
-                    w.inventoryAtNow(pos).orElseThrow().set(0, api("minecraft:emerald", 1, Map.of(), Set.of())).join();
+                    w.inventoryAtNow(other).orElseThrow().set(0, api("minecraft:diamond", 1, "")).join();
+                    w.inventoryAtNow(pos).orElseThrow().set(0, api("minecraft:emerald", 1, "")).join();
                     Inventory big = ((Chest) Compat.block(dim, pos).getState()).getInventory();
                     assertEquals(54, big.getSize(), k.facing);
                     assertEquals(org.bukkit.Material.DIAMOND, big.getItem(0).getType(), k.facing + " 왼쪽 = type=right");

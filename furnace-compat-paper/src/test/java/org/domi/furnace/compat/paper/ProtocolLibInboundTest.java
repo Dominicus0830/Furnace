@@ -128,7 +128,7 @@ class ProtocolLibInboundTest {
                 List<Seen> seen = inject(c, packet -> {
                     if (packet instanceof net.minecraft.network.protocol.game.ServerboundChatCommandPacket cmd) {
                         if (cmd.command().startsWith("secret")) return null;   // 취소
-                        if (cmd.command().equals("plin one")) return new net.minecraft.network.protocol.game.ServerboundChatCommandPacket("plin two");
+                        if (cmd.command().equals("plin one")) return command("plin two");
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ServerboundChatPacket chat && chat.message().equals("swap")) {
                         return new net.minecraft.network.protocol.game.ServerboundSwingPacket(net.minecraft.world.InteractionHand.OFF_HAND);
@@ -164,7 +164,7 @@ class ProtocolLibInboundTest {
                 // receiveClientPacket(라이브러리가 이미 리스너를 불렀다) → Connection#read(null, 패킷) → 서버. 라이브러리에 다시 보이지 않는다
                 seen.clear();
                 got.clear();
-                c.read(null, new net.minecraft.network.protocol.game.ServerboundChatCommandPacket("plin three"));
+                c.read(null, command("plin three"));
                 tp.sync();
                 assertTrue(got.stream().anyMatch(g -> g.packet() instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatCommandPacket cmd
                         && cmd.command().equals("plin three") && g.plugin() && !g.cancelled()), "넣은 패킷이 서버에 간다: " + got);
@@ -233,7 +233,7 @@ class ProtocolLibInboundTest {
                 inject(c, (Hook) (ctx, packet) -> {
                     if (packet instanceof net.minecraft.network.protocol.game.ServerboundChatCommandPacket cmd) {
                         switch (cmd.command()) {
-                            case "inject" -> c.read(null, new net.minecraft.network.protocol.game.ServerboundChatCommandPacket("injected"));   // receiveClientPacket
+                            case "inject" -> c.read(null, command("injected"));   // receiveClientPacket
                             case "later" -> {   // SYNC 리스너: 주 스레드로 미뤘다가 넘긴다(ProtocolLib processInboundInternal)
                                 Bukkit.getScheduler().runTask(Bukkit.getPluginManager().getPlugin("Plin"), () -> {
                                     laterPrimary.add(Bukkit.isPrimaryThread());
@@ -250,7 +250,7 @@ class ProtocolLibInboundTest {
                         } catch (InterruptedException ie) {
                             Thread.currentThread().interrupt();
                         }
-                        return new net.minecraft.network.protocol.game.ServerboundChatCommandPacket("swapped");
+                        return command("swapped");
                     }
                     return packet;
                 });
@@ -295,5 +295,10 @@ class ProtocolLibInboundTest {
         other[0] = 1;
         assertFalse(org.domi.furnace.compat.nms.ServerboundBridge.same(a, new org.domi.furnace.api.packet.serverbound.ServerboundChatPacket("x", java.time.Instant.EPOCH, 1L, other, 0, 5)));
         assertFalse(org.domi.furnace.compat.nms.ServerboundBridge.same(a, new org.domi.furnace.api.packet.serverbound.ServerboundChatPacket("y", java.time.Instant.EPOCH, 1L, sig, 0, 5)));
+    }
+
+    private static net.minecraft.network.protocol.game.ServerboundChatCommandPacket command(String text) {
+        return new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(text, java.time.Instant.now(), 0L,
+                net.minecraft.commands.arguments.ArgumentSignatures.EMPTY, new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet()));
     }
 }

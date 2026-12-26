@@ -63,6 +63,10 @@ class BukkitValueTypesTest {
         return out;
     }
 
+    private static String key(PotionType type, boolean extended, boolean upgraded) {
+        return org.bukkit.craftbukkit.potion.CraftPotionUtil.fromBukkit(new org.bukkit.potion.PotionData(type, extended, upgraded));
+    }
+
     private static <T extends org.bukkit.Keyed> Set<String> keys(Iterable<T> values) {
         Set<String> out = new TreeSet<>();
         for (T t : values) out.add(t.getKey().toString());
@@ -83,7 +87,7 @@ class BukkitValueTypesTest {
     void particleMatchesTheRegistryWithBukkitDataTypes() throws Exception {
         Set<String> reg = new TreeSet<>();
         for (String[] p : lines("/registries/particle_types-" + GameVersion.RESOURCE_TAG + ".txt")) reg.add(p[0]);
-        assertEquals(reg, keys(List.of(Particle.values())));
+        assertEquals(reg, java.util.Arrays.stream(Particle.values()).map(CompatEffects::particleKey).collect(java.util.stream.Collectors.toCollection(TreeSet::new)));
         assertEquals(0, Particle.EXPLOSION_NORMAL.ordinal());   // 순서는 1.21.1 Bukkit(레지스트리 순서가 아니다)
         assertEquals(Particle.BLOCK_MARKER, Particle.values()[Particle.values().length - 1]);
         assertEquals(Particle.DustOptions.class, Particle.REDSTONE.getDataType());
@@ -134,9 +138,13 @@ class BukkitValueTypesTest {
 
     @Test
     void potionTypeMatchesServerPotions() throws Exception {
-        assertEquals(builtin("minecraft:potion"), keys(List.of(PotionType.values())));
+        Set<String> potions = new TreeSet<>();
         for (PotionType t : PotionType.values()) {
+            potions.add(key(t, false, false));
+            if (t.isExtendable()) potions.add(key(t, true, false));
+            if (t.isUpgradeable()) potions.add(key(t, false, true));
         }
+        assertEquals(builtin("minecraft:potion"), potions);
         assertEquals(PotionType.TURTLE_MASTER, PotionType.values()[PotionType.LUCK.ordinal() + 1]);   // 1.21.1 Bukkit 순서
         assertTrue(PotionType.SPEED.isUpgradeable() && PotionType.SPEED.isExtendable());
         assertFalse(PotionType.INSTANT_HEAL.isExtendable());
